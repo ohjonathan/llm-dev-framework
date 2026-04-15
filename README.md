@@ -29,6 +29,7 @@ development lifecycle (Spec → Spec Review → Implementation → Code Review).
 | `manifest/generator-spec.md`            | Spec for a manifest→prompt-suite generator (implementation deferred to v2) |
 | `examples/walkthrough-mini-deliverable.md` | End-to-end mental walkthrough                                           |
 | `CHANGELOG.md`                          | Version history                                                            |
+| `ROADMAP.md`                            | Proposed trajectory for v1.x, v2, and speculative v3                       |
 
 ## 10-minute adoption
 
