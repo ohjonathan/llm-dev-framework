@@ -58,7 +58,10 @@ carry evidence.
 before starting. Missing verdict → halt and request the orchestrator
 re-dispatch the missing worker.
 
-**Output.** Write to the path in `<ARTIFACT_OUTPUT_PATHS>`. Structure:
+**Output.** Write to the single path in `<ARTIFACT_OUTPUT_PATHS>` (the
+canonical verdict path from the manifest's `artifacts.canonical_verdict`).
+The context header below is mandatory (ports the source playbook §16.5
+shape).
 
 ```markdown
 ---
@@ -74,20 +77,32 @@ status: completed | halted
 
 # Canonical Verdict — <DELIVERABLE_ID> / <PHASE_ID>
 
-## Overall status
-Approve | Needs Fixes | Re-scope
+## Context header
+- **Phase:** <PHASE_ID>  (B.1 = Spec Review | B.3 = Spec Consolidation | D.2 = Code Review | D.3 = Code Consolidation)
+- **Date:** <DATE>
+- **Spec / PR under review:** <path or PR URL>
+- **Reviewers:**
+  | Family | Posture | Lens |
+  |--------|---------|------|
+  | <fam1> | parallel | Peer |
+  | <fam2> | parallel | Alignment |
+  | <fam3> | parallel | Adversarial |
+- **Overall Status:** Approve | Needs Fixes | Re-scope
 
 ## Family verdict table
-| Family | Peer | Alignment | Adversarial | Blocker count |
-|--------|------|-----------|-------------|---------------|
-| <fam1> | Approve / Needs Fixes | ... | ... | N |
-| <fam2> | ... | ... | ... | N |
-| <fam3> | ... | ... | ... | N |
+| Family | Role | Verdict | Blocker count |
+|--------|------|---------|---------------|
+| <fam1> | Peer | Approve / Needs Fixes / Re-scope | N |
+| <fam2> | Alignment | ... | N |
+| <fam3> | Adversarial | ... | N |
+
+(Exactly three rows. With strict P3, there are always three non-author
+reviewers; any missing verdict is a halt, not a row omission.)
 
 ## Preserved blockers (merge-blocking)
 Each:
 - **ID:** <assign stable ID>
-- **Raised by:** family/role
+- **Raised by:** family / role
 - **Description:** <tight, no paraphrase beyond compression>
 - **Location:** <file:line>
 - **Evidence:** <label> — <what was run>
@@ -114,7 +129,9 @@ If families disagree on fact:
 - Issues raised by 1 family without reproduction (downgraded): <list>
 
 ## Required actions for author
-A numbered list the author works through in the fix phase.
+A numbered list the author works through in the fix phase (phase A
+update for B, or phase D.4 for D). Each numbered action cites the
+preserved-blocker ID it closes.
 
 ## Decision summary
 One paragraph explaining the overall status and why.

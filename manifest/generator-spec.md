@@ -69,10 +69,19 @@ manifest and the project-local fill. A substitution pass must leave zero
 2. Load token fill (project-local).
 3. Build a token-resolution map:
    - Scalars from the token fill.
-   - Derived tokens from the manifest (e.g., `<SCOPE_LOCK_PATHS>` ←
-     `scope.allowed_paths` joined by comma).
-   - Per-phase, per-role, per-family tokens (e.g., `<ARTIFACT_OUTPUT_PATHS>`
-     ← `artifacts.verdict` with `<phase>`, `<family>`, `<role>` filled).
+   - Derived tokens from the manifest (e.g., `<SCOPE_LOCK_PATHS[]>` ←
+     `scope.allowed_paths`).
+   - Per-phase, per-role, per-family tokens:
+     - For family reviewers (roles peer / alignment / adversarial /
+       verifier): `<ARTIFACT_OUTPUT_PATHS>` ← `artifacts.family_verdict`
+       with `<phase>`, `<family>`, `<role>` filled.
+     - For the meta-consolidator: `<ARTIFACT_OUTPUT_PATHS>` ←
+       `artifacts.canonical_verdict` with `<phase>` filled (no
+       `<family>` or `<role>` placeholders — enforced by invariant 10).
+     - For D.5 verifiers: `<ARTIFACT_OUTPUT_PATHS>` ←
+       `artifacts.verification` with `<family>` filled.
+     - For the fix author (phase D.4): `<ARTIFACT_OUTPUT_PATHS>` ←
+       `artifacts.fix_summary` (no placeholders).
 4. For each entry in `model_assignments`:
    a. Pick the wrapping template per role.
    b. Inline `01-worker-session-contract.md` into `02-phase-dispatch-handoff.md`.
@@ -91,17 +100,22 @@ manifest and the project-local fill. A substitution pass must leave zero
 
 ## Invariants the generator enforces
 
-| # | Invariant                                                                 | Failure action                      |
-|---|--------------------------------------------------------------------------|-------------------------------------|
-| 1 | Manifest validates against schema                                         | abort                                |
-| 2 | Every required token is defined in the fill                               | abort with missing-token list        |
-| 3 | No orphan tokens remain after substitution                                | abort with orphan-token list         |
-| 4 | Model-diversity rule (P3) holds for every phase                           | abort with conflict report           |
-| 5 | Author family does not review its own artifact (P3)                       | abort                                |
-| 6 | `gate_prerequisites` has ≥10 items (P9)                                   | abort                                |
-| 7 | `cli_capability_matrix` has an entry for every family used in assignments | abort                                |
-| 8 | `scope.cardinality_assertions` are shell-runnable (dry-run parse OK)      | warn (does not abort)                |
-| 9 | Every artifact output path is inside the project                          | abort                                |
+| #  | Invariant                                                                                              | Failure action                      | Enforced by |
+|----|--------------------------------------------------------------------------------------------------------|-------------------------------------|-------------|
+|  1 | Manifest validates against schema                                                                       | abort                                | `scripts/verify-schema.sh` |
+|  2 | Every required token is defined in the fill                                                             | abort with missing-token list        | generator + `scripts/verify-tokens.sh` |
+|  3 | No orphan tokens remain after substitution                                                              | abort with orphan-token list         | generator + `scripts/verify-tokens.sh` |
+|  4 | Strict P3: phases `B.1`, `D.2`, `D.5` have ≥3 distinct non-author families                              | abort with conflict report           | `scripts/verify-p3.sh` |
+|  5 | Author family does not hold any reviewer role on the same artifact in the same phase                   | abort                                | `scripts/verify-p3.sh` |
+|  6 | `gate_prerequisites` covers ≥1 item in each of the six categories (test, scope, cardinality, verdict-presence, blocker-closure, branch) | abort | `scripts/verify-gate-categories.sh` |
+|  7 | `cli_capability_matrix` has an entry for every family used in `model_assignments`                       | abort                                | generator |
+|  8 | `scope.cardinality_assertions` and `smoke_checks.*.expect` conform to the expectation grammar            | abort                                | generator + `scripts/verify-schema.sh` |
+|  9 | Every artifact output path is inside the project                                                        | abort                                | generator |
+| 10 | `artifacts.canonical_verdict` does NOT contain `<family>` or `<role>` placeholders                       | abort                                | generator |
+| 11 | `artifacts.family_verdict` DOES contain `<phase>`, `<family>`, AND `<role>` placeholders                 | abort                                | generator |
+| 12 | Every template body `<ANGLE_UPPER>` appears in that template's frontmatter, and vice versa              | abort                                | `scripts/verify-frontmatter.sh` |
+| 13 | No computed pseudo-tokens (e.g., `<PHASE_ID+1>`) remain in any emitted prompt                            | abort                                | `scripts/verify-tokens.sh` |
+| 14 | Each `model_assignments` entry's phase id is a valid member of the schema's `phase_id` enum             | abort                                | `scripts/verify-schema.sh` |
 
 ---
 
