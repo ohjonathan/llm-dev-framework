@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
-# verify-artifact-paths.sh — enforce the placeholder-shape invariants for
-# the three artifact path fields in example-manifest.yaml.
+# verify-artifact-paths.sh — enforce placeholder-shape invariants for
+# artifact path fields across every example manifest.
 #
-# Invariants (generator-spec.md 10, 11):
+# Invariants (generator-spec.md 10, 11, 15):
 #   - artifacts.canonical_verdict MUST contain <phase> AND must NOT
 #     contain <family> or <role>.
 #   - artifacts.family_verdict     MUST contain <phase> AND <family> AND
 #     <role>.
 #   - artifacts.verification       MUST contain <family>.
+#   - artifacts.product_verdict (v1.1, when present) MUST contain
+#     <phase> AND <family>; must NOT contain <role>. The Product lens
+#     is always per-family and phase-scoped; role is fixed to "product"
+#     in template 19's output schema and does not belong in the path.
 #
 # These invariants catch JSON-Schema-shaped "type: string" approvals of
 # wrong-shape paths that the generator or downstream consumers would
@@ -19,51 +23,75 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 bundle="$(cd "$here/.." && pwd)"
-manifest="$bundle/manifest/example-manifest.yaml"
 
-python3 - "$manifest" <<'PY'
+manifests=(
+  "$bundle/manifest/example-manifest.yaml"
+  "$bundle/manifest/example-user-facing-manifest.yaml"
+)
+
+python3 - "${manifests[@]}" <<'PY'
 import sys, yaml
 
-path = sys.argv[1]
-with open(path) as f:
-    m = yaml.safe_load(f)
+paths = sys.argv[1:]
+failures = []  # list of diagnostic strings; any entry = overall failure.
 
-artifacts = m.get("artifacts", {}) or {}
-canonical = artifacts.get("canonical_verdict", "")
-family    = artifacts.get("family_verdict", "")
-verify    = artifacts.get("verification", "")
-
-rc = 0
-
-def require(needle, where, field):
-    global rc
+def require(needle, where, field, manifest_path):
     if needle not in where:
-        print(f"verify-artifact-paths: artifacts.{field} missing required "
-              f"placeholder '{needle}': {where!r}", file=sys.stderr)
-        rc = 1
+        failures.append(
+            f"verify-artifact-paths: {manifest_path}: artifacts.{field} "
+            f"missing required placeholder '{needle}': {where!r}"
+        )
 
-def forbid(needle, where, field):
-    global rc
+def forbid(needle, where, field, manifest_path):
     if needle in where:
-        print(f"verify-artifact-paths: artifacts.{field} must NOT contain "
-              f"'{needle}': {where!r}", file=sys.stderr)
-        rc = 1
+        failures.append(
+            f"verify-artifact-paths: {manifest_path}: artifacts.{field} "
+            f"must NOT contain '{needle}': {where!r}"
+        )
 
-# canonical_verdict: <phase> required; <family>, <role> forbidden.
-require("<phase>",  canonical, "canonical_verdict")
-forbid ("<family>", canonical, "canonical_verdict")
-forbid ("<role>",   canonical, "canonical_verdict")
+for path in paths:
+    with open(path) as f:
+        m = yaml.safe_load(f)
 
-# family_verdict: <phase>, <family>, <role> all required.
-require("<phase>",  family, "family_verdict")
-require("<family>", family, "family_verdict")
-require("<role>",   family, "family_verdict")
+    artifacts = m.get("artifacts", {}) or {}
+    canonical = artifacts.get("canonical_verdict", "")
+    family    = artifacts.get("family_verdict", "")
+    verify    = artifacts.get("verification", "")
+    product   = artifacts.get("product_verdict", "")
 
-# verification: <family> required.
-require("<family>", verify, "verification")
+    # canonical_verdict: <phase> required; <family>, <role> forbidden.
+    require("<phase>",  canonical, "canonical_verdict", path)
+    forbid ("<family>", canonical, "canonical_verdict", path)
+    forbid ("<role>",   canonical, "canonical_verdict", path)
 
-if rc == 0:
-    print("verify-artifact-paths: OK "
-          "(canonical_verdict / family_verdict / verification placeholders valid)")
-sys.exit(rc)
+    # family_verdict: <phase>, <family>, <role> all required.
+    require("<phase>",  family, "family_verdict", path)
+    require("<family>", family, "family_verdict", path)
+    require("<role>",   family, "family_verdict", path)
+
+    # verification: <family> required.
+    require("<family>", verify, "verification", path)
+
+    # product_verdict (v1.1): when present, <phase> + <family> required;
+    # <role> forbidden. An empty string counts as "not present" and is
+    # accepted; if the manifest declares product_verdict at all, it must
+    # be shaped correctly. (Presence-when-user_facing is enforced by
+    # verify-p3.sh, not here — this script is strictly about placeholder
+    # shape.)
+    if product:
+        require("<phase>",  product, "product_verdict", path)
+        require("<family>", product, "product_verdict", path)
+        forbid ("<role>",   product, "product_verdict", path)
+
+for diag in failures:
+    print(diag, file=sys.stderr)
+
+if failures:
+    sys.exit(1)
+
+print(
+    f"verify-artifact-paths: OK "
+    f"(canonical_verdict / family_verdict / verification / product_verdict "
+    f"placeholders valid across {len(paths)} manifests)"
+)
 PY

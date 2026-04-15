@@ -89,7 +89,30 @@ for path in paths:
             overall_rc = 1
 
     if user_facing:
+        # Presence: artifacts.product_verdict must be declared and non-empty
+        # (template 06's 4-row intake reads this path verbatim; absence
+        # causes a runtime halt at meta-consolidation).
+        artifacts = m.get("artifacts", {}) or {}
+        pv = artifacts.get("product_verdict")
+        if not pv or not isinstance(pv, str) or not pv.strip():
+            print(
+                f"verify-p3: {path}: user_facing=true but "
+                f"artifacts.product_verdict is missing or empty (v1.1 P3 "
+                f"extension + generator-spec invariant 15 require a non-empty "
+                f"product_verdict path when user_facing: true)",
+                file=sys.stderr,
+            )
+            overall_rc = 1
+
+        # Per-phase role + singular-product checks.
         user_facing_phases = {"B.1", "B.2", "D.2"}
+        # Count `product` role occurrences per phase across all entries.
+        phase_product_count = defaultdict(int)
+        for entry in assignments:
+            p = entry.get("phase")
+            for role in entry.get("assignments", {}).values():
+                if role == "product":
+                    phase_product_count[p] += 1
         for phase in user_facing_phases:
             roles = phase_roles.get(phase, set())
             if "product" not in roles:
@@ -98,6 +121,18 @@ for path in paths:
                     f"`product` role in any model_assignments entry (v1.1 P3 "
                     f"extension requires Product reviewer on B.1/B.2/D.2 when "
                     f"user_facing: true)",
+                    file=sys.stderr,
+                )
+                overall_rc = 1
+            if phase_product_count.get(phase, 0) > 1:
+                print(
+                    f"verify-p3: {path}: phase {phase} has "
+                    f"{phase_product_count[phase]} `product` role entries; "
+                    f"v1.1 singular-product policy (generator-spec invariant "
+                    f"15c) allows at most one Product reviewer per phase "
+                    f"because template 06's 4-row intake reads a single "
+                    f"<PRODUCT_VERDICT_PATH>. Either remove the extra entry, "
+                    f"or upgrade template 06 intake to a list first.",
                     file=sys.stderr,
                 )
                 overall_rc = 1
