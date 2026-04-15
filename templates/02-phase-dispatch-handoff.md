@@ -19,9 +19,16 @@ required_tokens:
   - HALT_REPORT_PATH
 optional_tokens:
   - DOC_INDEX_ACTIVATION
+  - DOC_INDEX_ARCHIVE
   - FORBIDDEN_SYMBOLS
   - CARDINALITY_ASSERTIONS
   - COMMIT_PREFIX
+  - CLI_DRIFT_NOTES
+  - PREFLIGHT_EVIDENCE
+  - RUN_ORDER_NOTES
+  - REFERENCE_DOCS
+  - ARTIFACT_UNDER_REVIEW
+  - HALT_CATALOG_BLOCK
 depends_on: [00-orchestrator-runbook.md, 01-worker-session-contract.md]
 ---
 
@@ -46,17 +53,18 @@ do not rely on stale defaults.
 - Worktree: `<WORKTREE_ROOT>/<DELIVERABLE_ID>/<ROLE>-<FAMILY>`
 - Branch: `<BRANCH_CONVENTION>` (off `<DEFAULT_BRANCH>`, clean working tree verified)
 - Commit prefix: `<COMMIT_PREFIX>`
-- CLI drift notes: _(fill in any live drift vs documented CLI, e.g. command renames)_
-- Preflight evidence already in the tracker: _(list rows the orchestrator has filled)_
+- CLI drift notes: `<CLI_DRIFT_NOTES?>`
+- Preflight evidence already in the tracker: `<PREFLIGHT_EVIDENCE?>`
+- Run-order notes for this dispatch: `<RUN_ORDER_NOTES?>`
 
 ### Read before acting (in order)
 
 1. `framework.md` (doctrine; skim principles P1–P12)
 2. `01-worker-session-contract.md` (inlined below)
 3. The role-specific wrapping template: one of `03`, `04`, `05`, `06`, `07`,
-   `08`, `09`, `11` depending on `<ROLE>`
-4. Approved reference documents for the deliverable (list paths here)
-5. Artifact under review or spec under implementation (list paths here)
+   `08`, `09`, `11`, `12`, `13`, `14`, `15` depending on `<ROLE>`
+4. Approved reference documents: `<REFERENCE_DOCS?>`
+5. Artifact under review or spec under implementation: `<ARTIFACT_UNDER_REVIEW?>`
 
 ### Allowed writes (exclusive)
 
@@ -86,10 +94,13 @@ Cardinality checks: <CARDINALITY_ASSERTIONS>
 
 ### Halt conditions for `<ROLE>`
 
-_(Inline the relevant subsection from `01-worker-session-contract.md`'s
-role-specific halt-condition catalog. If the role is not in the catalog, add a
-new subsection to the catalog and inline it here. Dispatch is invalid
-without a role-specific halt catalog entry.)_
+`<HALT_CATALOG_BLOCK>`
+
+(The orchestrator or generator substitutes this token with the exact
+subsection text from `01-worker-session-contract.md`'s role-specific
+halt-condition catalog, keyed by `<ROLE>`. If the role is not present in
+the catalog, dispatch is invalid — the catalog must be updated in a
+separate pass first; do not mutate templates at dispatch time.)
 
 ### Evidence-label guidance
 

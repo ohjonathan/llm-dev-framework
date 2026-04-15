@@ -17,9 +17,13 @@ required_tokens:
 optional_tokens:
   - DOC_INDEX_TOOL
   - DOC_INDEX_ACTIVATION
+  - DOC_INDEX_ARCHIVE
   - CLI_CLAUDE
   - CLI_CODEX
   - CLI_GEMINI
+  - NEXT_PHASE_ID
+  - LOGS_DIR
+  - DATE
 depends_on: [framework.md, 01-worker-session-contract.md]
 ---
 
@@ -137,6 +141,6 @@ At the end of each phase, the orchestrator emits this block to the log:
 - Gate results: <gate> = pass|fail  (evidence: direct-run)
 - Worker artifacts: <paths>
 - Tracker row: <owner> | <status> | <artifact>
-- Next phase: <PHASE_ID+1> or HALT:<reason>
+- Next phase: <NEXT_PHASE_ID?> or HALT:<reason>
 - Notes: <free-form>
 ```

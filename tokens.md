@@ -14,10 +14,61 @@ here, the template is invalid and must be amended.
 Operators fill in a project-local copy of this file and commit it alongside
 the framework bundle.
 
-## Notation
+## Grammar (normative)
+
+The token system is mechanically resolvable. A substitution pass must leave
+zero `<ANGLE_UPPER>` strings in the dispatched prompt, except for
+template-local schema placeholders explicitly reserved (currently only
+`<FINAL_REPORT_SCHEMA>`).
+
+### Syntactic forms
+
+| Form            | Meaning                                                   | Resolution                                 |
+|-----------------|-----------------------------------------------------------|--------------------------------------------|
+| `<TOKEN>`       | **Required** scalar. Substitution with empty or undefined value is an error. | Substituted with the scalar from the fill. |
+| `<TOKEN?>`      | **Optional** scalar. Renders empty string if undefined; templates must tolerate empty. | Substituted with the scalar or empty.      |
+| `<TOKEN[]>`     | **List** token. Rendered as a newline-joined block inside a fenced code block or bullet list — never inline in a markdown table cell. | Substituted with the list elements; orchestrator wraps in `` ``` `` or prefixes with `- ` per template. |
+| `<TOKEN:LIST>`  | Deprecated. Legacy spelling of `<TOKEN[]>`. Tokens currently spelled this way (see categories below) are valid but new templates use `[]`. | Equivalent to `<TOKEN[]>`. |
+| `{{#if TOKEN}}…{{/if}}` | Conditional block. The body renders only if `TOKEN` is defined and non-empty. Used when an optional token appears inline in prose. | Orchestrator/generator removes the block or emits the body. |
+| `{{#unless TOKEN}}…{{/unless}}` | Inverse conditional. Body renders only when `TOKEN` is undefined or empty. | Orchestrator/generator emits the body or removes it. |
+
+### Multiline and list rendering
+
+- Lists never render inline inside markdown tables. Templates that need a
+  list token in a tabular context place the list in a fenced block
+  immediately after the table, with a marker row.
+- Multiline scalars (e.g., `<SMOKE_CHECKS[]>`) render with each element
+  on its own line, indented to the context. The template dictates
+  whether a bullet prefix is added.
+- A list token that is empty renders as "(none)" inside a fenced block,
+  not as blank.
+
+### Forbidden patterns
+
+- **Computed pseudo-tokens** (e.g., `<PHASE_ID+1>`). The orchestrator or
+  generator must pre-compute and pass as a normal optional scalar
+  (e.g., `<NEXT_PHASE_ID?>`). No arithmetic, no string concatenation, no
+  slicing inside a token reference.
+- **Nested tokens.** A token's value must not itself contain unresolved
+  `<ANGLE_UPPER>` references. Nested references are a substitution
+  failure.
+- **Tokens inside code fences.** Fenced code blocks are substituted the
+  same as prose; authors must not use `<ANGLE_UPPER>` to mean a literal
+  placeholder in example code — escape with backticks or use a different
+  placeholder notation (e.g., `{{placeholder}}`).
+
+### Frontmatter coverage invariant
+
+Every `<ANGLE_UPPER>` referenced in a template's body must appear in the
+template's frontmatter `required_tokens` or `optional_tokens` list (or be
+the allowed `<FINAL_REPORT_SCHEMA>` placeholder). Every entry in
+`required_tokens`/`optional_tokens` must be referenced at least once in
+the body. `scripts/verify-frontmatter.sh` enforces this mechanically.
+
+## Notation (legacy shorthand used in category tables below)
 
 - `<TOKEN>` — simple scalar substitution
-- `<TOKEN:LIST>` — comma-separated or newline-separated list
+- `<TOKEN:LIST>` — list (equivalent to `<TOKEN[]>` in the grammar above)
 - `<TOKEN?>` — optional; templates must handle absence gracefully
 
 ---
@@ -40,6 +91,7 @@ the framework bundle.
 | `<DELIVERABLE_ID>` | Short unique id for the deliverable | `currency-converter` |
 | `<DELIVERABLE_SLUG>` | Filesystem-safe slug | `currency-converter` |
 | `<PHASE_ID>` | Phase letter (0,A,B,C,D,E) optionally with sub-step | `D.2` |
+| `<NEXT_PHASE_ID?>` | Next phase identifier, pre-computed by the orchestrator | `D.3` |
 | `<ROLE>` | Worker role label | `peer`, `alignment`, `adversarial`, `author`, `verifier`, `meta-consolidator`, `final-approval`, `retro` |
 | `<FAMILY>` | Model family label | `claude`, `codex`, `gemini` |
 | `<SCOPE_LOCK_PATHS:LIST>` | Paths the worker may touch | `src/currency/, tests/test_currency.py` |
@@ -111,6 +163,19 @@ the framework bundle.
 |-------|---------|--------------|
 | `<INCIDENT_DATE?>` | ISO date of the incident | `2026-04-12` |
 | `<INCIDENT_SLUG?>` | Short slug for the incident | `api-timeout-cascade` |
+
+## Category 12 — Dispatch preamble runtime facts
+
+Used by `templates/02-phase-dispatch-handoff.md`. All optional; render
+empty when the orchestrator has nothing to inject.
+
+| Token | Meaning | Example fill |
+|-------|---------|--------------|
+| `<CLI_DRIFT_NOTES?>` | Live differences between documented CLI and observed CLI | `tool health → tool doctor` |
+| `<PREFLIGHT_EVIDENCE?>` | Tracker rows the orchestrator already filled before dispatch | `G4=pass direct-run 2026-04-15T…` |
+| `<RUN_ORDER_NOTES?>` | Phase-specific order or sequence hints | `Peer first, then Alignment, then Adversarial` |
+| `<ARTIFACT_UNDER_REVIEW?>` | Path to the artifact the worker is reviewing or implementing against | `docs/specs/currency-converter-spec.md` |
+| `<HALT_CATALOG_BLOCK>` | Inlined role-specific halt-catalog entry from `01-worker-session-contract.md` | (multiline block) |
 
 ## Category 11 — End-to-end authoring (templates 12–15)
 
