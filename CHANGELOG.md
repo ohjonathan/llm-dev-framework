@@ -3,7 +3,12 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
-## v1.1.0 — Unreleased (pending review board)
+## v1.1.0 — Released 2026-04-15 (PR #4)
+
+Canonical 3-family review-board verdict: **Approve** (commit `6bde749`,
+`review-board/v1.1.0-spec-verdict.md`). All preserved blockers across
+Claude + Codex + Gemini closed prior to meta-consolidation; conformance
+suite 8/8 green; backward-compat regression guards intact.
 
 Four additive scope items per `ROADMAP.md` plus Apache 2.0 licensing.
 All additions are opt-in; v1.0.0 manifests, templates, and workflows

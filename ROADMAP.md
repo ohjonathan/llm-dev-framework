@@ -31,12 +31,11 @@ gate (10 rows / 6 categories) passed.
 
 ---
 
-## v1.1.0 — Unreleased (pending v1.1 review board)
+## v1.1.0 — Released 2026-04-15
 
-**Status.** Scope-complete on branch `frameworks/llm-dev-v1.1`. Phases 0
-through 5 of `docs/v1.1-build-plan.md` shipped; Phase 7 (3-family review
-board) pending. Doctrine decisions captured in
-`docs/v1.1-doctrine-decisions.md`.
+**Status.** Released via PR #4. Canonical 3-family review-board
+verdict: **Approve** (commit `6bde749`, `review-board/v1.1.0-spec-verdict.md`).
+No git tag (tags reserved for a future extracted project).
 
 **Scope shipped.**
 
@@ -63,11 +62,12 @@ board) pending. Doctrine decisions captured in
 breaking schema changes — v1.0.0 manifests validate under v1.1
 unchanged (mechanically verified by `scripts/verify-schema.sh`).
 
-**Exit (remaining).** 3-family review board produces canonical verdict
-at `review-board/v1.1.0-spec-verdict.md`; all preserved blockers
-closed; CHANGELOG stamped; session archived. Same playbook as v1.0.0;
-expect a focused re-review pass (mechanics slice) if the initial
-review finds RR-scope blockers.
+**Exit criteria met.** 3-family review board produced canonical verdict
+at `review-board/v1.1.0-spec-verdict.md` (**Approve**, commit
+`6bde749`); all preserved blockers closed across Batches A-F with
+commit references; CHANGELOG stamped; session archived via
+`ontos log -e "v1-1-0-release"`. Three rounds of Codex re-review closed
+the last mechanics gap (Codex-7). Same playbook as v1.0.0.
 
 > **Note.** End-to-end template coverage (Phase A author, implementation
 > author, fix summary, verifier) and the strict ≥3-family P3 policy
