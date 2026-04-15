@@ -348,3 +348,28 @@ properties:
         path:      { type: string }
         version:   { type: string }
         relevance: { type: string }
+
+# ---------------------------------------------------------------------------
+# Cross-field invariants (v1.1 additions)
+# ---------------------------------------------------------------------------
+#
+# Defense-in-depth for the user_facing / product_verdict cross-field
+# invariant. Schema enforcement runs alongside verify-p3.sh (which
+# additionally checks model_assignments for a `product` role; the
+# schema can only see the artifacts.product_verdict path).
+#
+# Without this block, a manifest with user_facing: true but
+# artifacts.product_verdict missing would pass schema-only validation
+# and only be caught by verify-p3.sh. Downstream consumers running
+# check-jsonschema without the full verify-all suite would see false
+# green. The if/then below closes that gap at the schema layer.
+allOf:
+  - if:
+      properties:
+        user_facing:
+          const: true
+      required: [user_facing]
+    then:
+      properties:
+        artifacts:
+          required: [product_verdict]

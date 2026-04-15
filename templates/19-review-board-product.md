@@ -105,26 +105,54 @@ are they trying to do? Does the artifact bring that job closer to done?
 Two to four paragraphs; cite the problem statement.
 
 ## 2. Product-surface cross-reference
-Every user-facing surface declared in the spec must appear in the
-implementation, and vice versa. Parallels Template 03's "Diagram-prose
+
+This section is **phase-aware**. In Phase B (Spec Review) there is no
+implementation yet, so only §2.1 applies; in Phase D (Code Review) both
+§2.1 and §2.2 apply. Parallels Template 03's "Diagram-prose
 cross-reference" at the Product lens: the diagram equivalent for
 Product is the **inventory of user-visible surfaces** the artifact
-promised vs what it actually exposes. Mismatches are **blocking**
-(per the framework's prose-vs-implementation gate) — a promised CTA
-that ships disabled, an error state that the spec declared but the
-code never reaches, or an implementation surface the spec never
-mentioned all qualify.
+promised vs what it actually exposes.
 
-| Spec-declared surface | In implementation? | Implementation surface | In spec? |
-|-----------------------|--------------------|------------------------|----------|
+### 2.1 Spec-declared user-visible surfaces (always required)
+Inventory every user-visible surface the spec promises. A surface is
+any place a user reads text, interacts with a control, sees a state
+change, or hears assistive-tech output. Missing surfaces (named in
+prose but not inventoried, or inventoried without prose-level detail)
+are **blocking** findings — a spec that says "the user can save their
+preferences" without declaring the save control, its label, its
+disabled state, and the post-save confirmation is an incomplete spec.
 
-(Fill one row per surface in either column. A missing "yes" in either
-direction is a blocking finding routed to §7.)
+| ID | Surface type (control / copy / state / aria) | Spec reference (§ / paragraph) | User action that reaches it |
+|----|----------------------------------------------|--------------------------------|-----------------------------|
+| S-<n> | ... | spec § X.Y | ... |
 
-Also verify: copy strings inventoried in the spec (button labels,
-error messages, empty states, confirmation toasts) match the strings
-the implementation actually renders. Drift here is a blocker because
-copy is the artifact the user reads.
+Also verify within §2.1: copy strings inventoried in the spec (button
+labels, error messages, empty states, confirmation toasts) are
+complete, unambiguous, and consistent across the spec's prose and any
+mockups. Copy gaps at spec time are blockers because copy is the
+contract the implementation must match.
+
+### 2.2 Spec-vs-implementation cross-reference (Phase D.2 only)
+For code reviews (Phase D.2 and later), verify every spec-declared
+surface from §2.1 appears in the implementation, and every
+implementation surface appears in §2.1. Mismatches in either
+direction are **blocking** — a promised CTA that ships disabled, an
+error state the spec declared but the code never reaches, or an
+implementation surface the spec never mentioned all qualify.
+
+When phase is B.1 / B.2: **skip §2.2**. Mark it "n/a (Phase B — no
+implementation to cross-reference)" and proceed to §3. Attempting to
+evaluate §2.2 at spec time requires either a prototype that was
+explicitly included in the Phase A spec (rare) or halting per the
+halt catalog's "artifact under review is a spec, not an
+implementation" guard.
+
+| Spec-declared surface (from §2.1) | In implementation? | Implementation surface | In §2.1? |
+|-----------------------------------|--------------------|------------------------|----------|
+
+Also verify within §2.2: rendered copy strings match the spec-declared
+strings exactly. Drift here is a blocker because the user reads what
+the code renders, not what the spec documented.
 
 ## 3. UX-friction inventory
 Flows that add steps, cognitive load, or rough edges. Walk the golden
@@ -193,6 +221,14 @@ briefly; depth belongs in Peer / Alignment).
   (`user_facing: true` was set in error). Halt; request reclassification.
 - You cannot identify a user-value claim to evaluate (the artifact is
   entirely internal plumbing). Halt; the Product lens does not apply.
+- Phase is B.1 or B.2 AND the spec declares no user-visible surfaces in
+  any form (prose, mockup, copy inventory) that §2.1 can evaluate. The
+  Product lens has nothing to review at spec time. Halt; the Phase A
+  author must inventory user surfaces before Phase B dispatch.
+- Phase is B.1 or B.2 AND you feel pressed to evaluate §2.2 (spec-vs-
+  implementation cross-reference) without a spec-included prototype.
+  Do not hallucinate an implementation; mark §2.2 "n/a (Phase B)" and
+  proceed. Only halt if §2.1 is also empty (see prior condition).
 - Product and Adversarial lenses produce contradictory failure-
   visibility findings. Record both; do not arbitrate — P4 preserves
   each lens's framing.

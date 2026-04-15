@@ -172,12 +172,23 @@ Each produces a verdict. Per manifest `artifacts.family_verdict` and
 - `docs/reviews/notification-preferences-B.1-codex-adversarial.md`
 - `docs/reviews/notification-preferences-B.1-codex-product.md`
 
-Say `codex` (Product) raises a blocker: "The failure-visibility
-section documents a toast for save-failed, but the spec does not
-specify the toast's live-region semantics; screen-reader users will
-not be notified of the failure. `direct-run` reproduction: tested
-draft mockup with VoiceOver; no announcement on save-failed state."
-Evidence: `direct-run`. Blocker.
+Say `codex` (Product) raises a blocker via Template 19 §2.1
+(spec-declared surface inventory): "The failure-visibility section
+documents a toast for save-failed, but the spec's accessibility matrix
+does not include `aria-live` semantics for that toast. Screen-reader
+users cannot be notified of save failures if the implementation
+follows the spec literally. Evidence: `static-inspection` —
+`spec §7 Failure visibility` lists the toast but the Phase A
+accessibility matrix (§5) has no row for `role=alert` or
+`aria-live=polite` on the toast container." Blocker.
+
+Template 19 §2.2 (spec-vs-implementation cross-reference) is marked
+`n/a (Phase B — no implementation yet)` per the template's phase-aware
+guidance. It would be exercised at Phase D.2 once the implementation
+lands. This walkthrough's Phase B.1 Product review relies entirely on
+static inspection of the spec text and matrices; prototype testing is
+out of scope at Phase B unless the Phase A spec explicitly includes a
+runnable prototype.
 
 ## Phase B.3 — Meta-consolidation (template 06, 4-row intake)
 

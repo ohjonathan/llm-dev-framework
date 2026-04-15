@@ -100,7 +100,7 @@ status: completed | halted
   | <fam2> | parallel | Alignment |
   | <fam3> | parallel | Adversarial |
   | <prodfam> | parallel | Product |  <!-- only when USER_FACING is true -->
-- **User-facing:** <USER_FACING>  (true | false; default false = v1.0.0 behavior)
+- **User-facing:** {{#if USER_FACING}}<USER_FACING>{{/if}}{{#unless USER_FACING}}false{{/unless}}  (true | false; unset / empty renders as false = v1.0.0 default-path behavior)
 - **Overall Status:** Approve | Needs Fixes | Re-scope
 
 ## Family verdict table
