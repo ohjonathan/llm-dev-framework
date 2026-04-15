@@ -10,6 +10,7 @@ required_tokens:
 optional_tokens:
   - INCIDENT_DATE
   - INCIDENT_SLUG
+  - INCIDENTS_DIR
 depends_on: [framework.md, 01-worker-session-contract.md]
 ---
 

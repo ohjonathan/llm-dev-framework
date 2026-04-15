@@ -14,6 +14,7 @@ optional_tokens:
   - POWER_RESILIENCE_TOOL
   - PACKAGE_MANIFEST
   - FAMILY_CLI_MAP
+  - PR_TOOL
 depends_on: [framework.md, 01-worker-session-contract.md]
 ---
 

@@ -9,7 +9,6 @@ phase: C
 required_tokens:
   - DELIVERABLE_ID
   - FAMILY
-  - ARTIFACT_OUTPUT_PATHS
   - SCOPE_LOCK_PATHS
   - NO_TOUCH_PATHS
   - SMOKE_CHECKS

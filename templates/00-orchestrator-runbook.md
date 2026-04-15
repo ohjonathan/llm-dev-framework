@@ -5,23 +5,23 @@ role: meta-prompt
 audience: orchestrator
 required_tokens:
   - WORKSPACE
-  - REPO_URL
   - DEFAULT_BRANCH
   - BRANCH_CONVENTION
   - WORKTREE_ROOT
-  - PR_TOOL
   - TRACKER_PATH
   - TRACKER_ROW_SCHEMA
   - REVIEW_BOARD_FAMILIES
   - TEST_COMMAND
 optional_tokens:
-  - DOC_INDEX_TOOL
-  - DOC_INDEX_ACTIVATION
+  - DELIVERABLE_ID
+  - PHASE_ID
+  - NEXT_PHASE_ID
+  - ROLE
+  - FAMILY
   - DOC_INDEX_ARCHIVE
   - CLI_CLAUDE
   - CLI_CODEX
   - CLI_GEMINI
-  - NEXT_PHASE_ID
   - LOGS_DIR
   - DATE
 depends_on: [framework.md, 01-worker-session-contract.md]

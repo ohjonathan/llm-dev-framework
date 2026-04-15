@@ -10,6 +10,8 @@ required_tokens:
   - FAMILY
   - ARTIFACT_OUTPUT_PATHS
   - REVIEW_BOARD_FAMILIES
+optional_tokens:
+  - DATE
 depends_on: [framework.md, 01-worker-session-contract.md, 03-review-board-peer.md, 04-review-board-alignment.md, 05-review-board-adversarial.md]
 ---
 

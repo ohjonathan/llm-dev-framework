@@ -70,6 +70,32 @@ development lifecycle (Spec → Spec Review → Implementation → Code Review).
    consistent for your project's fill.
 6. Dispatch.
 
+## Verification
+
+The `scripts/` directory ships a conformance suite that the bundle
+passes as-is. Run `bash scripts/verify-all.sh` after any change.
+
+| Script                         | Checks                                                                                         |
+|--------------------------------|------------------------------------------------------------------------------------------------|
+| `verify-schema.sh`             | `manifest/example-manifest.yaml` validates against `manifest/deliverable-manifest.schema.yaml` |
+| `verify-tokens.sh`             | every `<TOKEN>` used in templates is defined in `tokens.md`                                     |
+| `verify-frontmatter.sh`        | each template's `required_tokens` + `optional_tokens` ⇔ body usage                             |
+| `verify-p3.sh`                 | phases B.1 / D.2 / D.5 each have ≥3 distinct non-author families                               |
+| `verify-gate-categories.sh`    | `gate_prerequisites` covers the six required categories                                        |
+| `verify-portability.sh`        | no host-project strings in normative files                                                     |
+| `verify-all.sh`                | runs all of the above; exit non-zero on any failure                                            |
+
+**Install dependencies**:
+
+```bash
+pipx install check-jsonschema
+python3 -m pip install --user --break-system-packages pyyaml   # or use a venv
+```
+
+If a dependency is missing the individual script exits 2; `verify-all.sh`
+treats that as skipped (not failed) and prints which checks were
+skipped so CI can catch the gap.
+
 ## Versioning
 
 This bundle versions as a unit: `llm-dev-v1.MINOR.PATCH`. See `CHANGELOG.md`.

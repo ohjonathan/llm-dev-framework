@@ -16,9 +16,7 @@ required_tokens:
   - SCOPE_LOCK_PATHS
   - NO_TOUCH_PATHS
   - SMOKE_CHECKS
-  - HALT_REPORT_PATH
 optional_tokens:
-  - DOC_INDEX_ACTIVATION
   - DOC_INDEX_ARCHIVE
   - FORBIDDEN_SYMBOLS
   - CARDINALITY_ASSERTIONS
@@ -137,7 +135,7 @@ _(Paste the body of the role-specific template: `03`, `04`, `05`, `06`,
 
 ## Orchestrator checklist before sending
 
-- [ ] All tokens substituted. No `<ANGLE_UPPER>` strings remaining except
+- [ ] All tokens substituted. No unresolved angle-bracket placeholders remaining except
       `<FINAL_REPORT_SCHEMA>` placeholders explicitly carried forward.
 - [ ] Branch, worktree, and workspace state verified clean.
 - [ ] Role-specific halt-condition entry inlined.

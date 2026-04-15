@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# verify-tokens.sh — every <ANGLE_UPPER> token used in any template body
+# is defined in tokens.md (and vice versa, modulo the allowed
+# <FINAL_REPORT_SCHEMA> placeholder).
+#
+# Exits 0 on success, non-zero with a list of offending tokens otherwise.
+
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+bundle="$(cd "$here/.." && pwd)"
+
+templates_dir="$bundle/templates"
+framework="$bundle/framework.md"
+playbook="$bundle/playbook.md"
+generator_spec="$bundle/manifest/generator-spec.md"
+tokens="$bundle/tokens.md"
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+# Tokens actually used in template bodies (+ framework / playbook /
+# generator-spec). Strip frontmatter optional/required markers and
+# list-form brackets; normalize to <NAME>.
+grep -rhoE '<[A-Z][A-Z0-9_]+(\[\])?\??>' \
+     "$templates_dir" "$framework" "$playbook" "$generator_spec" \
+  | sed -E 's/\[\]|\?//g' \
+  | sort -u > "$tmp/used"
+
+# Tokens declared in tokens.md (Category tables use `<TOKEN>` / `<TOKEN?>` /
+# `<TOKEN:LIST>` / `<TOKEN[]>`). Two passes so :LIST and [] forms both
+# normalize to the bare `<TOKEN>` form.
+grep -oE '<[A-Z][A-Z0-9_]+(:LIST|\[\])?\??>' "$tokens" \
+  | sed -E 's/:LIST|\[\]|\?//g' \
+  | sort -u > "$tmp/defined"
+
+# Add the explicit exemption: <FINAL_REPORT_SCHEMA> is a template-local
+# schema placeholder, intentionally not defined in tokens.md.
+echo "<FINAL_REPORT_SCHEMA>" >> "$tmp/defined"
+sort -u "$tmp/defined" -o "$tmp/defined"
+
+used_not_defined=$(comm -23 "$tmp/used" "$tmp/defined")
+defined_not_used=$(comm -13 "$tmp/used" "$tmp/defined")
+
+rc=0
+
+if [[ -n "$used_not_defined" ]]; then
+  echo "verify-tokens: tokens used but NOT defined in tokens.md:" >&2
+  printf '  %s\n' $used_not_defined >&2
+  rc=1
+fi
+
+if [[ -n "$defined_not_used" ]]; then
+  # Defined-but-unused is a warning, not a failure — some tokens are
+  # reserved for future templates. Print them but do not fail.
+  echo "verify-tokens: [warn] tokens defined but not referenced:" >&2
+  printf '  %s\n' $defined_not_used >&2
+fi
+
+if [[ $rc -eq 0 ]]; then
+  echo "verify-tokens: OK (all template tokens are defined)"
+fi
+exit $rc

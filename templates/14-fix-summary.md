@@ -15,7 +15,6 @@ required_tokens:
   - SMOKE_CHECKS
   - CANONICAL_VERDICT_PATH
 optional_tokens:
-  - SPEC_REFERENCE_PATH
   - CARDINALITY_ASSERTIONS
 depends_on: [framework.md, 01-worker-session-contract.md, 02-phase-dispatch-handoff.md, 06-meta-consolidator.md]
 ---

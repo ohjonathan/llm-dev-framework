@@ -8,11 +8,9 @@ required_tokens:
   - DELIVERABLE_ID
   - ARTIFACT_OUTPUT_PATHS
   - GATE_PREREQUISITES
-  - TEST_COMMAND
   - DEFAULT_BRANCH
 optional_tokens:
   - CARDINALITY_ASSERTIONS
-  - FORBIDDEN_SYMBOLS
 depends_on: [framework.md, 01-worker-session-contract.md, 06-meta-consolidator.md]
 ---
 
