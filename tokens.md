@@ -1,0 +1,137 @@
+---
+id: tokens
+version: 1.0.0
+role: glossary
+---
+
+# Substitution Token Glossary
+
+Every template in `templates/` uses `<ANGLE_UPPER>` placeholders that an
+operator (or the manifest generator) substitutes before dispatch. This
+glossary is the canonical list. If a template references a token not listed
+here, the template is invalid and must be amended.
+
+Operators fill in a project-local copy of this file and commit it alongside
+the framework bundle.
+
+## Notation
+
+- `<TOKEN>` — simple scalar substitution
+- `<TOKEN:LIST>` — comma-separated or newline-separated list
+- `<TOKEN?>` — optional; templates must handle absence gracefully
+
+---
+
+## Category 1 — Workspace & VCS
+
+| Token | Meaning | Example fill |
+|-------|---------|--------------|
+| `<WORKSPACE>` | Absolute path to the repo root on the orchestrator host | `/home/me/myrepo` |
+| `<REPO_URL>` | Canonical git remote URL | `git@github.com:me/myrepo.git` |
+| `<DEFAULT_BRANCH>` | Branch merges target | `main` |
+| `<BRANCH_CONVENTION>` | Pattern for worker branches | `feat/<DELIVERABLE_ID>-<role>` |
+| `<WORKTREE_ROOT>` | Directory where per-deliverable worktrees live | `/tmp/myrepo-worktrees` |
+| `<PR_TOOL>` | CLI or API name for PR creation | `gh` |
+
+## Category 2 — Identity & scope
+
+| Token | Meaning | Example fill |
+|-------|---------|--------------|
+| `<DELIVERABLE_ID>` | Short unique id for the deliverable | `currency-converter` |
+| `<DELIVERABLE_SLUG>` | Filesystem-safe slug | `currency-converter` |
+| `<PHASE_ID>` | Phase letter (0,A,B,C,D,E) optionally with sub-step | `D.2` |
+| `<ROLE>` | Worker role label | `peer`, `alignment`, `adversarial`, `author`, `verifier`, `meta-consolidator`, `final-approval`, `retro` |
+| `<FAMILY>` | Model family label | `claude`, `codex`, `gemini` |
+| `<SCOPE_LOCK_PATHS:LIST>` | Paths the worker may touch | `src/currency/, tests/test_currency.py` |
+| `<NO_TOUCH_PATHS:LIST>` | Paths the worker must not touch | `src/auth/, migrations/` |
+| `<FORBIDDEN_SYMBOLS:LIST?>` | Strings that must not appear in the artifact | `pydantic, sqlite` |
+| `<CARDINALITY_ASSERTIONS:LIST?>` | Runnable assertions (command + expected value) | `len(MATRIX) == 64` |
+
+## Category 3 — Artifact locations
+
+| Token | Meaning | Example fill |
+|-------|---------|--------------|
+| `<SPEC_DIR>` | Where specs live | `docs/specs/` |
+| `<REVIEWS_DIR>` | Where review verdicts live | `docs/reviews/` |
+| `<RETRO_DIR>` | Where retrospectives live | `docs/retros/` |
+| `<INCIDENTS_DIR>` | Where postmortems live | `docs/incidents/` |
+| `<LOGS_DIR>` | Where session logs live | `docs/logs/` |
+| `<ARTIFACT_OUTPUT_PATHS:LIST>` | Exact output paths allowed for the current worker | `docs/reviews/currency-converter-D-claude-peer.md` |
+
+## Category 4 — Tooling
+
+| Token | Meaning | Example fill |
+|-------|---------|--------------|
+| `<DOC_INDEX_TOOL?>` | Project-specific documentation indexer | `ontos`, `docindex`, or empty |
+| `<DOC_INDEX_ACTIVATION?>` | Command to run at worker start to load context | `ontos map` |
+| `<DOC_INDEX_ARCHIVE?>` | Command to run at worker end to archive session | `ontos log -e "<SLUG>"` |
+| `<CLI_CLAUDE?>` | CLI invocation for Claude worker | `claude --print --model claude-opus-4-6` |
+| `<CLI_CODEX?>` | CLI invocation for Codex worker | `codex --no-interactive` |
+| `<CLI_GEMINI?>` | CLI invocation for Gemini worker | `gemini --headless` |
+| `<TEST_COMMAND>` | Full test suite command | `pytest -xvs` |
+| `<SMOKE_CHECKS:LIST>` | Per-phase fast checks (name + command) | `import: python -c "import currency"` |
+| `<STATIC_CHECKS:LIST?>` | Linters, typecheckers | `ruff check`, `mypy .` |
+
+## Category 5 — Tracker & gates
+
+| Token | Meaning | Example fill |
+|-------|---------|--------------|
+| `<TRACKER_PATH>` | Location of the phase-state tracker | `docs/trackers/currency-converter.md` |
+| `<TRACKER_ROW_SCHEMA:LIST>` | Column names of the tracker | `phase, owner, status, artifact, evidence` |
+| `<GATE_PREREQUISITES:LIST>` | Yes/no items for the final-approval gate | `full test suite passes; no spec deviations; scope lock intact` |
+
+## Category 6 — Review board composition
+
+| Token | Meaning | Example fill |
+|-------|---------|--------------|
+| `<REVIEW_BOARD_FAMILIES:LIST>` | Families participating in review | `claude, codex, gemini` |
+| `<MODEL_ASSIGNMENTS:LIST>` | Family → role map for the current phase | `claude=peer, codex=alignment, gemini=adversarial` |
+| `<META_CONSOLIDATOR_FAMILY>` | Family that consolidates the phase | `codex` |
+| `<AUTHOR_FAMILY>` | Family that authored the artifact being reviewed (excluded from review of its own artifact) | `claude` |
+
+## Category 7 — Commit & reporting
+
+| Token | Meaning | Example fill |
+|-------|---------|--------------|
+| `<COMMIT_PREFIX>` | Prefix for commit messages | `feat(currency):` |
+| `<PR_TITLE_PATTERN>` | Pattern for PR titles | `<DELIVERABLE_ID>: <PHASE_ID> — <short>` |
+| `<HALT_REPORT_PATH>` | Where a halting worker writes its halt report | `docs/logs/<DATE>-<DELIVERABLE_ID>-<PHASE_ID>-halt.md` |
+| `<FINAL_REPORT_SCHEMA>` | Schema the worker must match in its final report (defined per template) | (template-local) |
+| `<DATE>` | Current date, ISO 8601 | `2026-04-15` |
+
+## Category 8 — Review-board specific
+
+| Token | Meaning | Example fill |
+|-------|---------|--------------|
+| `<AUTHOR_RISK_LEVEL?>` | Author-declared risk rating on the artifact being adversarially reviewed | `low`, `medium`, `high` |
+
+## Category 9 — Incident postmortem
+
+| Token | Meaning | Example fill |
+|-------|---------|--------------|
+| `<INCIDENT_DATE?>` | ISO date of the incident | `2026-04-12` |
+| `<INCIDENT_SLUG?>` | Short slug for the incident | `api-timeout-cascade` |
+
+## Category 10 — Infra bootstrap
+
+| Token | Meaning | Example fill |
+|-------|---------|--------------|
+| `<CONTROL_PLANE_HOST?>` | Hostname of the orchestrator host | `mac-mini-1.local` |
+| `<CONTROL_PLANE_OS?>` | OS name and version | `macOS 15.x` |
+| `<SESSION_TOOL?>` | Terminal multiplexer / supervisor | `tmux`, `screen`, `systemd-run` |
+| `<REMOTE_ACCESS_TOOL?>` | Remote access mesh / tunnel | `Tailscale`, `Wireguard`, direct SSH |
+| `<POWER_RESILIENCE_TOOL?>` | UPS or smart-plug integration | `apcupsd`, `Shelly`, `Tasmota` |
+| `<PACKAGE_MANIFEST?>` | Package bootstrap manifest | `Brewfile`, `apt-packages.txt`, `requirements.txt` |
+
+---
+
+## How to fill this in
+
+1. Copy this file to `tokens.local.md` (git-ignored if you want).
+2. Replace the "Example fill" values with your project's actual values.
+3. When dispatching a worker, substitute every `<TOKEN>` reference in the chosen
+   template with the value from your fill. The manifest generator (v2) will do
+   this mechanically; v1 does it by hand.
+4. A substitution pass must leave zero `<ANGLE_UPPER>` strings remaining in the
+   dispatched prompt, excepting `<FINAL_REPORT_SCHEMA>` and other template-local
+   placeholders explicitly marked in the template.

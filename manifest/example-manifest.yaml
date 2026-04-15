@@ -1,0 +1,153 @@
+# Example deliverable manifest.
+#
+# Toy deliverable: add a pure-Python currency-converter module with a
+# 1-function public API and a small ISO-4217 table. Chosen to be obviously
+# portable and have no johnny-os specifics.
+#
+# Validate: this example must conform to deliverable-manifest.schema.yaml.
+
+manifest_version: "1.0.0"
+id: currency-converter
+slug: currency-converter
+summary: "Pure-Python currency conversion helper with a fixed ISO-4217 lookup table and a single public convert() function."
+
+owners:
+  - "Example Owner"
+
+scope:
+  allowed_paths:
+    - src/currency/
+    - tests/test_currency.py
+  forbidden_paths:
+    - src/auth/
+    - migrations/
+    - .github/
+  forbidden_symbols:
+    - "requests."
+    - "httpx."
+    - "import asyncio"
+  cardinality_assertions:
+    - name: "ISO table has exactly 20 entries"
+      command: "python -c 'from src.currency import CURRENCIES; print(len(CURRENCIES))'"
+      expect: "20"
+    - name: "Public API exports exactly one function"
+      command: "python -c 'import src.currency as m; print([n for n in dir(m) if not n.startswith(\"_\")])'"
+      expect: "['CURRENCIES', 'convert']"
+
+artifacts:
+  spec: "docs/specs/currency-converter-spec.md"
+  verdict: "docs/reviews/currency-converter-<phase>-<family>-<role>.md"
+  fix_summary: "docs/reviews/currency-converter-D.4-fix-summary.md"
+  final_approval: "docs/reviews/currency-converter-final-approval.md"
+  retro: "docs/retros/currency-converter-retro.md"
+
+model_assignments:
+  - phase: "A"
+    assignments: { claude: author }
+  - phase: "B"
+    assignments: { codex: peer, gemini: alignment, claude: adversarial }
+  - phase: "B.consolidate"
+    assignments: { codex: meta-consolidator }
+  - phase: "C"
+    assignments: { claude: author }
+  - phase: "D.2"
+    assignments: { gemini: peer, claude: alignment, codex: adversarial }
+  - phase: "D.3"
+    assignments: { codex: meta-consolidator }
+  - phase: "D.4"
+    assignments: { claude: author }
+  - phase: "D.5"
+    assignments: { codex: verifier, gemini: verifier, claude: verifier }
+  - phase: "D.6"
+    assignments: { codex: final-approval }
+  - phase: "E"
+    assignments: { gemini: retro }
+
+cli_capability_matrix:
+  claude:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  codex:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  gemini:
+    shell: false
+    git: false
+    test_runner: false
+    doc_index: true
+
+smoke_checks:
+  - phase: "C"
+    checks:
+      - name: "module imports"
+        command: "python -c 'import src.currency'"
+        expect: "exit-0"
+      - name: "full test suite"
+        command: "pytest -xvs tests/test_currency.py"
+        expect: "exit-0"
+  - phase: "D.2"
+    checks:
+      - name: "no forbidden symbols"
+        command: "rg -n 'requests\\.|httpx\\.|import asyncio' src/currency/ tests/test_currency.py"
+        expect: "exit-nonzero"
+  - phase: "D.6"
+    checks:
+      - name: "branch ahead of main by at least 1"
+        command: "git rev-list --count main..HEAD"
+        expect: ">=1"
+
+regression_guards:
+  # None yet — first deliverable.
+
+gate_prerequisites:
+  - id: G1
+    description: "Full test suite passes."
+    verification: { command: "pytest -xvs", expect: "exit-0" }
+  - id: G2
+    description: "No spec deviations (every spec section has implementation)."
+    verification: { command: "scripts/spec-coverage.sh currency-converter", expect: "exit-0" }
+  - id: G3
+    description: "Scope lock intact: forbidden symbols absent."
+    verification: { command: "rg -n 'requests\\.|httpx\\.|import asyncio' src/currency/", expect: "exit-nonzero" }
+  - id: G4
+    description: "Cardinality: ISO table has exactly 20 entries."
+    verification:
+      command: "python -c 'from src.currency import CURRENCIES; assert len(CURRENCIES) == 20'"
+      expect: "exit-0"
+  - id: G5
+    description: "Canonical B verdict exists."
+    verification: { command: "test -f docs/reviews/currency-converter-B-verdict.md", expect: "exit-0" }
+  - id: G6
+    description: "Canonical D.3 verdict exists."
+    verification: { command: "test -f docs/reviews/currency-converter-D.3-verdict.md", expect: "exit-0" }
+  - id: G7
+    description: "D.5 verification present for every reviewing family."
+    verification: { command: "ls docs/reviews/currency-converter-D.5-*-verifier.md | wc -l", expect: "3" }
+  - id: G8
+    description: "No open blockers in any canonical verdict."
+    verification: { command: "scripts/no-open-blockers.sh currency-converter", expect: "exit-0" }
+  - id: G9
+    description: "Branch clean (no uncommitted changes)."
+    verification: { command: "git status --porcelain", expect: "" }
+  - id: G10
+    description: "Branch is behind main by zero commits."
+    verification: { command: "git rev-list --count HEAD..main", expect: "0" }
+
+tracker:
+  path: "docs/trackers/currency-converter.md"
+  columns: [phase, owner, status, artifact, evidence, timestamp]
+
+branch_map:
+  default: "feat/currency-converter-<PHASE_ID>-<ROLE>-<FAMILY>"
+
+references:
+  - path: "docs/architecture.md"
+    version: "2026-04"
+    relevance: "Layer rules — currency module lives in src/, no network calls."
+  - path: "docs/roadmap.md"
+    version: "2026-Q2"
+    relevance: "Currency conversion planned for Q2; no dependencies on other Q2 items."

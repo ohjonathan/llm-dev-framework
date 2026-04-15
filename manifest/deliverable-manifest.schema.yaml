@@ -1,0 +1,203 @@
+# Deliverable Manifest Schema — v1.0.0
+#
+# A deliverable manifest is a typed YAML document that declares everything a
+# manifest-to-prompt-suite generator needs to emit a complete orchestration run:
+# scope locks, artifact output paths, regression guards, model assignments,
+# gate prerequisites, CLI capability matrix.
+#
+# This file is schema-shaped (structure + types + docs); strict validators
+# (JSON Schema, cue, jsonschema-to-yaml) can be derived from it mechanically.
+#
+# Generator semantics live in generator-spec.md.
+
+$schema: "https://json-schema.org/draft-07/schema#"
+$id: "deliverable-manifest-v1"
+type: object
+required:
+  - manifest_version
+  - id
+  - slug
+  - summary
+  - scope
+  - artifacts
+  - model_assignments
+  - smoke_checks
+  - gate_prerequisites
+additionalProperties: false
+
+properties:
+
+  manifest_version:
+    description: Semver of this schema (tied to bundle version).
+    type: string
+    const: "1.0.0"
+
+  id:
+    description: Unique deliverable identifier (fills <DELIVERABLE_ID>).
+    type: string
+    pattern: "^[a-z][a-z0-9-]*$"
+
+  slug:
+    description: Filesystem-safe slug (fills <DELIVERABLE_SLUG>).
+    type: string
+    pattern: "^[a-z][a-z0-9-]*$"
+
+  summary:
+    description: One-sentence description of the deliverable.
+    type: string
+    minLength: 20
+
+  owners:
+    description: Roadmap / product owner names, for traceability.
+    type: array
+    items:
+      type: string
+
+  scope:
+    description: Paths, forbidden symbols, and runnable cardinality asserts.
+    type: object
+    required: [allowed_paths, forbidden_paths]
+    additionalProperties: false
+    properties:
+      allowed_paths:
+        description: Fills <SCOPE_LOCK_PATHS>.
+        type: array
+        items: { type: string }
+      forbidden_paths:
+        description: Fills <NO_TOUCH_PATHS>.
+        type: array
+        items: { type: string }
+      forbidden_symbols:
+        description: Fills <FORBIDDEN_SYMBOLS>. Strings that must not appear.
+        type: array
+        items: { type: string }
+      cardinality_assertions:
+        description: Runnable assertions (shell or language) that must pass.
+        type: array
+        items:
+          type: object
+          required: [name, command, expect]
+          properties:
+            name:     { type: string }
+            command:  { type: string }
+            expect:   { type: string, description: "Exact expected stdout or 'exit-0' / 'exit-nonzero'." }
+
+  artifacts:
+    description: Per-phase expected artifact output paths.
+    type: object
+    required: [spec, verdict, fix_summary, final_approval, retro]
+    additionalProperties: false
+    properties:
+      spec:           { type: string }
+      verdict:        { type: string, description: "Pattern with <phase>, <family>, <role> placeholders for family verdicts; canonical verdict omits <family> and <role>." }
+      fix_summary:    { type: string }
+      final_approval: { type: string }
+      retro:          { type: string }
+
+  model_assignments:
+    description: Family → role map per phase. Enforces P3 (model diversity) and P10 (one role per session).
+    type: array
+    items:
+      type: object
+      required: [phase, assignments]
+      properties:
+        phase:
+          type: string
+          enum: ["A", "B", "C", "D.2", "D.3", "D.4", "D.5", "D.6", "E"]
+        assignments:
+          description: Map from family to role. The same family may not appear twice in a phase.
+          type: object
+          additionalProperties:
+            type: string
+            enum: [author, peer, alignment, adversarial, meta-consolidator, verifier, final-approval, retro]
+
+  cli_capability_matrix:
+    description: What each family's CLI can do. Drives halt classification.
+    type: object
+    additionalProperties:
+      type: object
+      properties:
+        shell:      { type: boolean }
+        git:        { type: boolean }
+        test_runner:{ type: boolean }
+        doc_index:  { type: boolean }
+
+  smoke_checks:
+    description: Per-phase fast checks. Fills <SMOKE_CHECKS>.
+    type: array
+    items:
+      type: object
+      required: [phase, checks]
+      properties:
+        phase:
+          type: string
+          enum: ["A", "B", "C", "D.2", "D.4", "D.5", "D.6"]
+        checks:
+          type: array
+          items:
+            type: object
+            required: [name, command, expect]
+            properties:
+              name:    { type: string }
+              command: { type: string }
+              expect:  { type: string }
+
+  regression_guards:
+    description: Tests from prior deliverables that must continue to pass.
+    type: array
+    items:
+      type: object
+      required: [name, command]
+      properties:
+        name:    { type: string }
+        command: { type: string }
+        owns_deliverable_id: { type: string }
+
+  gate_prerequisites:
+    description: Fills <GATE_PREREQUISITES> in 07-final-approval-gate.md.
+    type: array
+    minItems: 10
+    items:
+      type: object
+      required: [id, description, verification]
+      properties:
+        id:          { type: string }
+        description: { type: string }
+        verification:
+          type: object
+          required: [command, expect]
+          properties:
+            command: { type: string }
+            expect:  { type: string }
+
+  tracker:
+    description: Location and row schema for the deliverable tracker.
+    type: object
+    required: [path, columns]
+    properties:
+      path:    { type: string }
+      columns: { type: array, items: { type: string } }
+
+  branch_map:
+    description: Branch naming per phase/role. Drives <BRANCH_CONVENTION>.
+    type: object
+    properties:
+      default:     { type: string, description: "Pattern with <DELIVERABLE_ID>, <PHASE_ID>, <ROLE>, <FAMILY> placeholders." }
+      overrides:
+        type: array
+        items:
+          type: object
+          properties:
+            phase:   { type: string }
+            pattern: { type: string }
+
+  references:
+    description: Approved reference documents the review board must consult.
+    type: array
+    items:
+      type: object
+      required: [path, relevance]
+      properties:
+        path:      { type: string }
+        version:   { type: string }
+        relevance: { type: string }

@@ -1,0 +1,137 @@
+---
+id: phase-dispatch-handoff
+version: 1.0.0
+role: meta-prompt
+audience: orchestrator
+required_tokens:
+  - DELIVERABLE_ID
+  - PHASE_ID
+  - ROLE
+  - FAMILY
+  - WORKSPACE
+  - DEFAULT_BRANCH
+  - BRANCH_CONVENTION
+  - WORKTREE_ROOT
+  - ARTIFACT_OUTPUT_PATHS
+  - SCOPE_LOCK_PATHS
+  - NO_TOUCH_PATHS
+  - SMOKE_CHECKS
+  - HALT_REPORT_PATH
+optional_tokens:
+  - DOC_INDEX_ACTIVATION
+  - FORBIDDEN_SYMBOLS
+  - CARDINALITY_ASSERTIONS
+  - COMMIT_PREFIX
+depends_on: [00-orchestrator-runbook.md, 01-worker-session-contract.md]
+---
+
+# Phase Dispatch Handoff (Meta-Prompt)
+
+The orchestrator emits one instance of this prompt per worker dispatch. It
+composes with `01-worker-session-contract.md` (inlined) and the role-specific
+reviewer/author template. Inject **runtime facts** (branch name, worktree
+path, live CLI notes, corrected smoke checks, preflight evidence) so workers
+do not rely on stale defaults.
+
+## BEGIN DISPATCH PREAMBLE
+
+**Deliverable:** `<DELIVERABLE_ID>`
+**Phase:** `<PHASE_ID>`
+**Role:** `<ROLE>`
+**Family:** `<FAMILY>`
+
+### Runtime facts (orchestrator-verified)
+
+- Workspace: `<WORKSPACE>`
+- Worktree: `<WORKTREE_ROOT>/<DELIVERABLE_ID>/<ROLE>-<FAMILY>`
+- Branch: `<BRANCH_CONVENTION>` (off `<DEFAULT_BRANCH>`, clean working tree verified)
+- Commit prefix: `<COMMIT_PREFIX>`
+- CLI drift notes: _(fill in any live drift vs documented CLI, e.g. command renames)_
+- Preflight evidence already in the tracker: _(list rows the orchestrator has filled)_
+
+### Read before acting (in order)
+
+1. `framework.md` (doctrine; skim principles P1–P12)
+2. `01-worker-session-contract.md` (inlined below)
+3. The role-specific wrapping template: one of `03`, `04`, `05`, `06`, `07`,
+   `08`, `09`, `11` depending on `<ROLE>`
+4. Approved reference documents for the deliverable (list paths here)
+5. Artifact under review or spec under implementation (list paths here)
+
+### Allowed writes (exclusive)
+
+```
+<ARTIFACT_OUTPUT_PATHS>
+```
+
+### No-touch paths
+
+```
+<NO_TOUCH_PATHS>
+```
+
+### Scope lock
+
+```
+Allowed paths:      <SCOPE_LOCK_PATHS>
+Forbidden symbols:  <FORBIDDEN_SYMBOLS>
+Cardinality checks: <CARDINALITY_ASSERTIONS>
+```
+
+### Smoke checks to run before completion
+
+```
+<SMOKE_CHECKS>
+```
+
+### Halt conditions for `<ROLE>`
+
+_(Inline the relevant subsection from `01-worker-session-contract.md`'s
+role-specific halt-condition catalog. If the role is not in the catalog, add a
+new subsection to the catalog and inline it here. Dispatch is invalid
+without a role-specific halt catalog entry.)_
+
+### Evidence-label guidance
+
+- `direct-run` — you executed the check in this session.
+- `orchestrator-preflight` — the orchestrator executed it (see runtime facts).
+- `static-inspection` — you inferred from the artifact, did not run.
+- `not-run` — the check was not performed.
+
+Blocking findings (if your role produces findings) require `direct-run` or
+`orchestrator-preflight` with file:line citation and reproduction.
+
+### Session archive
+
+At session end, run `<DOC_INDEX_ARCHIVE>` if defined, then emit the final
+report per the wrapping template's `<FINAL_REPORT_SCHEMA>`.
+
+---
+
+## Inlined worker session contract
+
+_(Verbatim paste of `01-worker-session-contract.md`'s BEGIN/END block with
+tokens substituted.)_
+
+---
+
+## Wrapping template body
+
+_(Paste the body of the role-specific template: `03`, `04`, `05`, `06`,
+`07`, `08`, `09`, or `11`.)_
+
+## END DISPATCH PREAMBLE
+
+---
+
+## Orchestrator checklist before sending
+
+- [ ] All tokens substituted. No `<ANGLE_UPPER>` strings remaining except
+      `<FINAL_REPORT_SCHEMA>` placeholders explicitly carried forward.
+- [ ] Branch, worktree, and workspace state verified clean.
+- [ ] Role-specific halt-condition entry inlined.
+- [ ] Smoke checks reflect the **current** scope lock and cardinality, not
+      defaults copied from a prior phase (prompts are software — P12).
+- [ ] Approved reference documents exist at the cited paths.
+- [ ] Tracker row for this dispatch exists with `orchestrator` owner and
+      phase `<PHASE_ID>`.

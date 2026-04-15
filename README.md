@@ -1,0 +1,55 @@
+# LLM Development Framework — v1.0.0
+
+A portable, project-agnostic meta-prompt framework for LLM-driven software development.
+Drop this bundle into any repo, fill in the tokens in `tokens.md`, and you have a
+working orchestration contract for cross-model LLM workers across a four-phase
+development lifecycle (Spec → Spec Review → Implementation → Code Review).
+
+## What's in the bundle
+
+| File / dir                              | What it is                                                                 |
+|-----------------------------------------|----------------------------------------------------------------------------|
+| `framework.md`                          | Doctrine: numbered principles, phase state machine, review board design    |
+| `playbook.md`                           | Operator walkthrough: how to wire the templates together                   |
+| `tokens.md`                             | Canonical `<ANGLE_UPPER>` substitution-token glossary                      |
+| `templates/00-orchestrator-runbook.md`  | Meta-prompt for the orchestrator LLM session                               |
+| `templates/01-worker-session-contract.md` | Canonical boilerplate every worker prompt inlines                        |
+| `templates/02-phase-dispatch-handoff.md` | Phase-specific step-by-step dispatch instructions                         |
+| `templates/03-review-board-peer.md`     | Peer reviewer meta-prompt ("is this good?")                                |
+| `templates/04-review-board-alignment.md` | Alignment reviewer meta-prompt ("matches approved docs?")                 |
+| `templates/05-review-board-adversarial.md` | Adversarial reviewer meta-prompt ("how does this fail?")                |
+| `templates/06-meta-consolidator.md`     | Adjudicates family verdicts into a canonical verdict                       |
+| `templates/07-final-approval-gate.md`   | Structured yes/no prerequisite gate before merge                           |
+| `templates/08-retrospective.md`         | Post-merge orchestration report generator                                  |
+| `templates/09-incident-postmortem.md`   | Root-cause investigation template                                          |
+| `templates/10-infra-bootstrap.md`       | Control-plane setup meta-prompt with fallback chains                       |
+| `templates/11-continuation-prompt.md`   | Resume-after-halt template                                                 |
+| `manifest/deliverable-manifest.schema.yaml` | Schema for a typed YAML manifest describing a deliverable              |
+| `manifest/example-manifest.yaml`        | Worked example against a toy deliverable                                   |
+| `manifest/generator-spec.md`            | Spec for a manifest→prompt-suite generator (implementation deferred to v2) |
+| `examples/walkthrough-mini-deliverable.md` | End-to-end mental walkthrough                                           |
+| `CHANGELOG.md`                          | Version history                                                            |
+
+## 10-minute adoption
+
+1. Copy `frameworks/llm-dev-v1/` into your repo (or git-submodule it).
+2. Open `tokens.md` and fill in the substitution values for your project
+   (workspace path, branch convention, doc index tool, model CLIs, etc.).
+3. Read `framework.md` end to end. It's short. It's the spine.
+4. Pick your entry point in `playbook.md`:
+   - New deliverable from scratch → write a manifest, then use
+     `02-phase-dispatch-handoff.md`.
+   - Resuming after an interruption → use `11-continuation-prompt.md`.
+   - Running just a review board → use `03`/`04`/`05` + `06`.
+5. Dispatch.
+
+## Versioning
+
+This bundle versions as a unit: `llm-dev-v1.MINOR.PATCH`. See `CHANGELOG.md`.
+Breaking changes to template contracts bump the major (→ `llm-dev-v2/`).
+
+## Provenance
+
+Derived from an internal four-phase playbook and a post-mortem orchestration
+report from a multi-model deliverable. Every numbered principle in
+`framework.md` carries a provenance comment pointing back to its source.
