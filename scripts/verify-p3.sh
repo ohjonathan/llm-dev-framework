@@ -52,10 +52,13 @@ for path in paths:
                     author_families.add(fam)
 
     # Aggregate by phase: all family → role mappings across entries.
-    # phase_families[phase] -> set of distinct families across all entries.
-    # phase_roles[phase] -> set of roles across all entries.
+    # phase_families[phase]      -> set of distinct families across all entries.
+    # phase_roles[phase]         -> set of roles across all entries.
+    # phase_family_roles[(p, f)] -> list of all roles family f holds on phase p
+    #                               across every entry (preserves duplicates).
     phase_families = defaultdict(set)
     phase_roles = defaultdict(set)
+    phase_family_roles = defaultdict(list)
     for entry in assignments:
         phase = entry.get("phase")
         amap = entry.get("assignments", {})
@@ -65,6 +68,31 @@ for path in paths:
         fams_in_entry = list(amap.keys())
         if len(fams_in_entry) != len(set(fams_in_entry)):
             print(f"verify-p3: {path}: phase {phase}: duplicate family in one assignments map (P10 per-session)", file=sys.stderr)
+            overall_rc = 1
+        for fam, role in amap.items():
+            phase_family_roles[(phase, fam)].append(role)
+
+    # P3 per-(phase, family) cross-entry check: a family may hold AT MOST ONE
+    # non-Product role per phase. The v1.1 user-facing extension allows a
+    # Product role to overlap an engineering role IF dispatched in a separate
+    # P10 session (separate model_assignments entry); no other overlaps are
+    # allowed. Without this aggregation check, a manifest can split
+    # `codex: peer` and `codex: adversarial` into two B.1 entries and pass
+    # the per-entry P10 guard while still violating P3.
+    for (phase, fam), roles in phase_family_roles.items():
+        non_product_roles = [r for r in roles if r != "product"]
+        if len(non_product_roles) > 1:
+            print(
+                f"verify-p3: {path}: phase {phase}: family {fam!r} holds "
+                f"{len(non_product_roles)} non-Product roles "
+                f"({sorted(non_product_roles)}) across model_assignments "
+                f"entries. P3: a family may hold at most one role per phase. "
+                f"v1.1 user-facing extension only allows Product (in a "
+                f"separate P10 session) to overlap an engineering role; "
+                f"multiple non-Product roles for one family on one phase "
+                f"is a P3 violation regardless of session count.",
+                file=sys.stderr,
+            )
             overall_rc = 1
 
     # v1.0 mandatory review phases (always require ≥3 non-author engineering families).
