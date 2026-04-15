@@ -1,4 +1,4 @@
-# Deliverable Manifest Schema — v1.0.0
+# Deliverable Manifest Schema — v1.1.0 (backward-compatible with v1.0.0)
 #
 # Structural + typed spec for a deliverable manifest. A manifest drives the
 # prompt-suite generator (see generator-spec.md) and is the source of truth
@@ -7,7 +7,24 @@
 # This file is JSON Schema draft-07-shaped. A validator can consume it
 # directly (e.g., check-jsonschema). Additional invariants that JSON Schema
 # cannot express (strict ≥3 non-author family rule, command-expectation
-# grammar conformance) are enforced by scripts/verify-*.sh.
+# grammar conformance, pre-A coherence) are enforced by scripts/verify-*.sh.
+#
+# v1.1 additions (all additive — no v1.0.0 manifest is rejected):
+#   - manifest_version accepts "1.0.0" or "1.1.0".
+#   - phase_id enum gains three pre-A variants (-A.proposal, -A.triage,
+#     -A.validation) for optional entry points before Phase A.
+#   - role_label enum gains `product` (user-facing review lens) plus
+#     `proposal-reviewer`, `triage-author`, `validation-run-author`
+#     (pre-A worker roles).
+#   - artifacts.product_verdict is an optional path pattern for the
+#     per-family Product-lens verdict on user-facing deliverables.
+#   - user_facing (top-level boolean, default false) flips the P3
+#     extension on — Phase B.1/B.2/D.2 require a Product reviewer.
+#     Enforcement lives in verify-p3.sh (JSON Schema alone cannot
+#     express the cross-field invariant).
+#   - pre_a (top-level optional block) declares the pre-A entry point
+#     and its artifact path. Generator-spec invariant 16 requires the
+#     artifact to exist before Phase A dispatches.
 
 $schema: "https://json-schema.org/draft-07/schema#"
 $id: "deliverable-manifest-v1"
@@ -44,10 +61,14 @@ definitions:
     pattern: "^(exit-0|exit-nonzero|empty|literal:.+|regex:.+|gte:-?[0-9]+|lte:-?[0-9]+|eq:-?[0-9]+)$"
 
   # The valid phase identifier set. B.1 / B.2 / B.3 and D.1 .. D.6 are
-  # explicit sub-phases. E is retrospective. 0 is scoping.
+  # explicit sub-phases. E is retrospective. 0 is scoping. v1.1 adds three
+  # optional pre-A variants (-A.proposal, -A.triage, -A.validation).
   phase_id:
     type: string
     enum:
+      - "-A.proposal"
+      - "-A.triage"
+      - "-A.validation"
       - "0"
       - "A"
       - "B.1"
@@ -70,6 +91,7 @@ definitions:
       - peer
       - alignment
       - adversarial
+      - product
       - meta-consolidator
       - fix-author
       - verifier
@@ -77,6 +99,9 @@ definitions:
       - retro
       - investigator
       - infra-bootstrap
+      - proposal-reviewer
+      - triage-author
+      - validation-run-author
 
 # ---------------------------------------------------------------------------
 # Top-level properties
@@ -84,9 +109,33 @@ definitions:
 properties:
 
   manifest_version:
-    description: Semver of this schema (tied to bundle version).
+    description: Semver of this schema (tied to bundle version). v1.1 accepts v1.0.0 manifests unchanged.
     type: string
-    const: "1.0.0"
+    enum: ["1.0.0", "1.1.0"]
+
+  user_facing:
+    description: When true, Phases B.1/B.2/D.2 require a Product reviewer (Template 19) in model_assignments. Enforcement lives in verify-p3.sh. Default false preserves v1.0.0 behavior.
+    type: boolean
+    default: false
+
+  pre_a:
+    description: |
+      Optional pre-A entry point. When set, the artifact at artifact_path
+      must be produced before Phase A dispatches (generator-spec
+      invariant 16). Pick one of three variants:
+        - proposal  — Template 16; new direction to validate
+        - triage    — Template 17; pile of findings to categorize
+        - validation — Template 18; observation run over deployed code
+    type: object
+    required: [entry, artifact_path]
+    additionalProperties: false
+    properties:
+      entry:
+        type: string
+        enum: [proposal, triage, validation]
+      artifact_path:
+        description: Resolved path for the pre-A artifact. Must be produced before Phase A.
+        type: string
 
   id:
     description: Unique deliverable identifier (fills <DELIVERABLE_ID>).
@@ -152,12 +201,24 @@ properties:
       canonical_verdict:
         description: Pattern for the meta-consolidated canonical verdict. Must contain <phase> and must NOT contain <family> or <role>.
         type: string
+      product_verdict:
+        description: Pattern for per-family Product-lens verdicts on user-facing deliverables (Template 19). Must contain <phase> and <family>; must NOT contain <role> (the role is always "product"). Optional; required when user_facing is true (verify-artifact-paths.sh enforces).
+        type: string
       fix_summary:       { type: string }
       verification:
         description: Pattern for D.5 verifier artifacts, one per verifying family. Must contain <family>.
         type: string
       final_approval:    { type: string }
       retro:             { type: string }
+      proposal_verdict:
+        description: Path for the pre-A.proposal consolidated verdict (Template 16). Optional; required when pre_a.entry is "proposal".
+        type: string
+      triage_report:
+        description: Path for the pre-A.triage consolidated report (Template 17). Optional; required when pre_a.entry is "triage".
+        type: string
+      validation_run_report:
+        description: Path for the pre-A.validation observation report (Template 18). Optional; required when pre_a.entry is "validation".
+        type: string
 
   model_assignments:
     description: Family → role map per phase. Enforces P3 (strict ≥3 non-author families for B.1/B.2 and D.2) and P10 (one role per session).
