@@ -56,8 +56,9 @@ fi
 #
 # Scope: only <UPPER_TOKEN><operator><UPPER_OR_DIGIT> shapes are
 # flagged. Lowercase placeholders (<free-form>, <phase>) and HTML
-# comments are not pseudo-tokens.
-pseudo_hits=$(grep -rnE '<[A-Z][A-Z0-9_]*[+*/][A-Z0-9_]+>' "$templates_dir" \
+# comments are not pseudo-tokens. The `-` is placed LAST in the
+# character class so it is treated as a literal hyphen, not a range.
+pseudo_hits=$(grep -rnE '<[A-Z][A-Z0-9_]*[+*/-][A-Z0-9_]+>' "$templates_dir" \
               "$framework" "$playbook" "$generator_spec" 2>/dev/null \
   | grep -vE '<!--' \
   || true)
