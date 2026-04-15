@@ -1,6 +1,6 @@
 ---
 id: meta-consolidator
-version: 1.0.0
+version: 1.1.0
 role: meta-prompt
 audience: worker
 wraps: 01-worker-session-contract.md
@@ -12,7 +12,9 @@ required_tokens:
   - REVIEW_BOARD_FAMILIES
 optional_tokens:
   - DATE
-depends_on: [framework.md, 01-worker-session-contract.md, 03-review-board-peer.md, 04-review-board-alignment.md, 05-review-board-adversarial.md]
+  - USER_FACING
+  - PRODUCT_VERDICT_PATH
+depends_on: [framework.md, 01-worker-session-contract.md, 03-review-board-peer.md, 04-review-board-alignment.md, 05-review-board-adversarial.md, 19-review-board-product.md]
 ---
 
 # Meta-Consolidator Meta-Prompt
@@ -27,6 +29,14 @@ orchestrator reads to decide phase advance.
 `<PHASE_ID>`, operating in family `<FAMILY>`. You read all family verdicts
 across `<REVIEW_BOARD_FAMILIES>` × {peer, alignment, adversarial} and emit a
 canonical verdict.
+
+**User-facing intake (v1.1).** When `<USER_FACING>` is `true`, additionally
+read the Product-lens verdict at `<PRODUCT_VERDICT_PATH>` (a single path;
+one Product reviewer per phase per the v1.1 extension, see `framework.md` §
+P3 user-facing extension). The Product verdict participates in consolidation
+as a fourth family-verdict row; every P5 rule below applies to it. When
+`<USER_FACING>` is `false` (default; matches v1.0.0 behavior), skip the
+Product intake entirely — three rows, unchanged.
 
 **Your job is adjudication, not summarization.** Do not paraphrase the
 findings. Rank them, reconcile contradictions, and preserve the ones that
@@ -89,6 +99,8 @@ status: completed | halted
   | <fam1> | parallel | Peer |
   | <fam2> | parallel | Alignment |
   | <fam3> | parallel | Adversarial |
+  | <prodfam> | parallel | Product |  <!-- only when USER_FACING is true -->
+- **User-facing:** <USER_FACING>  (true | false; default false = v1.0.0 behavior)
 - **Overall Status:** Approve | Needs Fixes | Re-scope
 
 ## Family verdict table
@@ -97,9 +109,14 @@ status: completed | halted
 | <fam1> | Peer | Approve / Needs Fixes / Re-scope | N |
 | <fam2> | Alignment | ... | N |
 | <fam3> | Adversarial | ... | N |
+| <prodfam> | Product | ... | N |  <!-- only when USER_FACING is true -->
 
-(Exactly three rows. With strict P3, there are always three non-author
-reviewers; any missing verdict is a halt, not a row omission.)
+(Exactly three rows when `<USER_FACING>` is `false` or unset, matching
+v1.0.0 behavior. Exactly four rows when `<USER_FACING>` is `true` — the
+fourth row is the Product-lens verdict from `<PRODUCT_VERDICT_PATH>`. The
+Product family may be the same as one of the three engineering families,
+provided it ran in a separate session under P10. Any missing verdict in
+either mode is a halt, not a row omission.)
 
 ## Preserved blockers (merge-blocking)
 Each:
@@ -142,6 +159,10 @@ One paragraph explaining the overall status and why.
 **Halt conditions (extending the contract's meta-consolidator entry).**
 
 - A family verdict is missing.
+- When `<USER_FACING>` is `true`, the Product verdict at
+  `<PRODUCT_VERDICT_PATH>` is missing, empty, or unreadable. Halt — the
+  v1.1 user-facing extension requires a Product verdict on B.1 / B.2 /
+  D.2 (see `framework.md` § P3 user-facing extension).
 - Two family verdicts contradict each other on facts you cannot resolve
   by direct inspection of the artifact.
 - A blocker without evidence is raised by ≥2 families — downgrade to
