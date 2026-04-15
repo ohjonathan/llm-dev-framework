@@ -3,7 +3,7 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
-## v1.1.0 — Released 2026-04-15 (PR #4)
+## v1.1.0 — Released 2026-04-15 (PR #4, merge `2ec49e7`)
 
 Canonical 3-family review-board verdict: **Approve** (commit `6bde749`,
 `review-board/v1.1.0-spec-verdict.md`). All preserved blockers across
