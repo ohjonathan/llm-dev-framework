@@ -67,15 +67,33 @@ for path in paths:
             print(f"verify-p3: {path}: phase {phase}: duplicate family in one assignments map (P10 per-session)", file=sys.stderr)
             overall_rc = 1
 
+    # v1.0 mandatory review phases (always require ≥3 non-author engineering families).
+    # v1.1 adds B.2 to this set when a manifest declares B.2 in model_assignments
+    # (B.2 is a review-board phase by playbook §B; v1.0 example happened not to use it).
+    # Generator-spec invariant 4 (rev v1.1) names B.1 + B.2 (when declared) + D.2 + D.5.
     review_phases = {"B.1", "D.2", "D.5"}
+    if "B.2" in phase_families:
+        review_phases = review_phases | {"B.2"}
     for phase in review_phases:
         fams = phase_families.get(phase, set())
-        non_author = fams - author_families
+        # Engineering-family count: subtract `product` role entries (Product
+        # may overlap an engineering family per the v1.1 user-facing extension;
+        # the engineering ≥3 floor must be satisfied independently of Product).
+        engineering_fams = set()
+        for entry in assignments:
+            if entry.get("phase") != phase:
+                continue
+            for fam, role in entry.get("assignments", {}).items():
+                if role != "product":
+                    engineering_fams.add(fam)
+        non_author = engineering_fams - author_families
         if len(non_author) < 3:
             print(
                 f"verify-p3: {path}: phase {phase}: {len(non_author)} non-author "
-                f"family assignments across all entries (need ≥3). Found: "
-                f"{sorted(non_author)}; author: {sorted(author_families)}",
+                f"engineering family assignments across all entries (need ≥3; "
+                f"Product role doesn't count toward the engineering floor). "
+                f"Found engineering families: {sorted(non_author)}; author: "
+                f"{sorted(author_families)}",
                 file=sys.stderr,
             )
             overall_rc = 1

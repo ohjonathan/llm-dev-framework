@@ -4,13 +4,21 @@
 # For each example manifest, if `pre_a` is declared, assert:
 #   1. `pre_a.entry` is one of {proposal, triage, validation}.
 #   2. `pre_a.artifact_path` is a non-empty string.
-#   3. The corresponding `artifacts.<entry>_verdict` / `artifacts.<entry>_report`
-#      field is declared in the manifest (so the generator can route the
-#      pre-A artifact to a stable path).
+#   3. The corresponding `artifacts.<entry>_verdict` /
+#      `artifacts.<entry>_report` field is declared in the manifest (so
+#      the generator can route the pre-A artifact to a stable path).
+#   4. (v1.1 strengthened — Codex review) `pre_a.artifact_path` equals
+#      the corresponding `artifacts.<entry>_*` field exactly. Without
+#      this check, the worker can write to one path while the
+#      orchestrator gates on another (route-vs-write divergence).
 #
-# Runtime presence of the artifact at artifact_path is the orchestrator's
-# responsibility (generator-spec invariant 16 runtime half); this script
-# covers the static (schema-plus-coherence) half.
+# Runtime presence of the artifact at `artifact_path` (the "exists
+# before Phase A" half of generator-spec invariant 16) remains the
+# orchestrator's responsibility — this script does not run from a live
+# deliverable's worktree, only from the bundle's example manifests, so
+# it cannot stat the artifact at runtime. Adopters' orchestration code
+# (or the manifest generator at v2) MUST add the runtime existence
+# check before dispatching Phase A.
 #
 # Manifests without a `pre_a` block are accepted silently (pre-A is
 # optional).
@@ -83,6 +91,23 @@ for path in paths:
             f"artifacts.{expected_field} to be declared (and non-empty), "
             f"so the generator can route the pre-A artifact. Got "
             f"artifacts.{expected_field}={artifacts.get(expected_field)!r}",
+            file=sys.stderr,
+        )
+        overall_rc = 1
+        continue
+
+    # Path consistency (v1.1 strengthened — Codex review): pre_a.artifact_path
+    # MUST equal artifacts.<entry>_field. If the worker writes to one path and
+    # the orchestrator gates on a different path, dispatch silently fails.
+    declared_artifact = artifacts.get(expected_field)
+    if artifact_path != declared_artifact:
+        print(
+            f"verify-pre-a: {path}: pre_a.artifact_path "
+            f"({artifact_path!r}) must equal artifacts.{expected_field} "
+            f"({declared_artifact!r}). The worker writes to "
+            f"pre_a.artifact_path; the orchestrator routes via "
+            f"artifacts.{expected_field}; divergence silently breaks "
+            f"dispatch.",
             file=sys.stderr,
         )
         overall_rc = 1

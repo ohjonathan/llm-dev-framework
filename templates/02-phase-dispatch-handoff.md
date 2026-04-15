@@ -59,8 +59,17 @@ do not rely on stale defaults.
 
 1. `framework.md` (doctrine; skim principles P1–P12)
 2. `01-worker-session-contract.md` (inlined below)
-3. The role-specific wrapping template: one of `03`, `04`, `05`, `06`, `07`,
-   `08`, `09`, `11`, `12`, `13`, `14`, `15` depending on `<ROLE>`
+3. The role-specific wrapping template, picked from `<ROLE>`:
+   - `03` peer (B/D)  ·  `04` alignment (B/D)  ·  `05` adversarial (B/D)
+   - `06` meta-consolidator (B.3, D.3)  ·  `07` final-approval gate (D.6)
+   - `08` retrospective (E)  ·  `09` incident postmortem (ad hoc)
+   - `11` continuation prompt (resume after halt)
+   - `12` spec author (A)  ·  `13` implementation author (C)
+   - `14` fix-summary author (D.4)  ·  `15` verifier (D.5)
+   - **v1.1 additions:** `16` proposal reviewer (`-A.proposal`) ·
+     `17` triage author (`-A.triage`) ·
+     `18` validation-run author (`-A.validation`) ·
+     `19` product reviewer (B.1 / B.2 / D.2 when `user_facing: true`)
 4. Approved reference documents: `<REFERENCE_DOCS?>`
 5. Artifact under review or spec under implementation: `<ARTIFACT_UNDER_REVIEW?>`
 
@@ -126,8 +135,11 @@ tokens substituted.)_
 
 ## Wrapping template body
 
-_(Paste the body of the role-specific template: `03`, `04`, `05`, `06`,
-`07`, `08`, `09`, or `11`.)_
+_(Paste the body of the role-specific template per the picker in
+"Read before acting" §3 above. v1.0 reviewer/consolidator/gate
+templates: `03`, `04`, `05`, `06`, `07`, `08`, `09`, `11`. v1.0
+end-to-end author templates: `12`, `13`, `14`, `15`. v1.1 pre-A and
+Product templates: `16`, `17`, `18`, `19`.)_
 
 ## END DISPATCH PREAMBLE
 

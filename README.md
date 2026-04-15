@@ -1,9 +1,18 @@
-# LLM Development Framework — v1.0.0
+# LLM Development Framework — v1.1.0 (pending review board)
 
 A portable, project-agnostic meta-prompt framework for LLM-driven software development.
 Drop this bundle into any repo, fill in the tokens in `tokens.md`, and you have a
 working orchestration contract for cross-model LLM workers across a four-phase
-development lifecycle (Spec → Spec Review → Implementation → Code Review).
+development lifecycle (Spec → Spec Review → Implementation → Code Review),
+with optional pre-A entry points (Proposal / Triage / Validation Run) and an
+optional Product lens for user-facing deliverables.
+
+> **Status note.** v1.1.0 is scope-complete on branch
+> `frameworks/llm-dev-v1.1` (PR #4) but still pending the canonical
+> 3-family review board verdict. CHANGELOG status will flip to
+> "Released" after the canonical verdict is `Approve`. Until then,
+> adopters can use the v1.0.0 frozen baseline at commit
+> `1a1d9e5` on `main`.
 
 ## What's in the bundle
 
@@ -32,10 +41,12 @@ development lifecycle (Spec → Spec Review → Implementation → Code Review).
 | `templates/17-triage.md`                | Pre-A.triage backlog categorization (3-lens; playbook §12-aligned)          |
 | `templates/18-validation-run.md`        | Pre-A.validation observation protocol over deployed code (playbook §15.3 Validation/Observation Runs) |
 | `templates/19-review-board-product.md`  | Product lens: "Is this the right thing to build/ship?" (user-facing only)   |
-| `manifest/deliverable-manifest.schema.yaml` | Schema for a typed YAML manifest describing a deliverable              |
-| `manifest/example-manifest.yaml`        | Worked example against a toy deliverable                                   |
+| `manifest/deliverable-manifest.schema.yaml` | Schema for a typed YAML manifest describing a deliverable (v1.1 adds optional `user_facing`, `pre_a`, `product_verdict`) |
+| `manifest/example-manifest.yaml`        | v1.0.0-shape worked example (currency-converter; non-user-facing). Validates unchanged under v1.1 schema (backward-compat witness). |
+| `manifest/example-user-facing-manifest.yaml` | v1.1-shape worked example (notification-preferences UI; `user_facing: true`, `pre_a` block, Product reviewer in B.1/B.2/D.2) |
 | `manifest/generator-spec.md`            | Spec for a manifest→prompt-suite generator (implementation deferred to v2) |
-| `examples/walkthrough-mini-deliverable.md` | End-to-end mental walkthrough                                           |
+| `examples/walkthrough-mini-deliverable.md` | End-to-end mental walkthrough — currency-converter (v1.0.0; non-user-facing path)            |
+| `examples/walkthrough-user-facing.md`   | End-to-end mental walkthrough — notification-preferences (v1.1; user-facing path with pre-A.proposal + Product lens) |
 | `CHANGELOG.md`                          | Version history                                                            |
 | `ROADMAP.md`                            | Proposed trajectory for v1.x, v2, and speculative v3                       |
 | `PROVENANCE.md`                         | Normative vs non-normative file inventory; downstream-adoption notes       |

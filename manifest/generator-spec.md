@@ -33,11 +33,15 @@ The generator creates, under the output directory:
 ```
 <out>/
 ├── prompts/
+│   # v1.0 main-line dispatches
 │   ├── phase-A-author-<family>.md           # full dispatch, tokens substituted
-│   ├── phase-B-peer-<family>.md
-│   ├── phase-B-alignment-<family>.md
-│   ├── phase-B-adversarial-<family>.md
-│   ├── phase-B-consolidate-<family>.md
+│   ├── phase-B.1-peer-<family>.md
+│   ├── phase-B.1-alignment-<family>.md
+│   ├── phase-B.1-adversarial-<family>.md
+│   ├── phase-B.2-peer-<family>.md           # emitted only when B.2 is in model_assignments
+│   ├── phase-B.2-alignment-<family>.md      # emitted only when B.2 is in model_assignments
+│   ├── phase-B.2-adversarial-<family>.md    # emitted only when B.2 is in model_assignments
+│   ├── phase-B.3-consolidate-<family>.md
 │   ├── phase-C-author-<family>.md
 │   ├── phase-D.2-peer-<family>.md
 │   ├── phase-D.2-alignment-<family>.md
@@ -46,7 +50,15 @@ The generator creates, under the output directory:
 │   ├── phase-D.4-author-<family>.md
 │   ├── phase-D.5-verifier-<family>.md       # one per verifying family
 │   ├── phase-D.6-final-approval.md
-│   └── phase-E-retro.md
+│   ├── phase-E-retro.md
+│   # v1.1 pre-A entry-point dispatches (emitted only when manifest declares pre_a)
+│   ├── phase--A.proposal-proposal-reviewer-<family>.md       # template 16; pre_a.entry == "proposal"
+│   ├── phase--A.triage-triage-author-<family>.md             # template 17; pre_a.entry == "triage"
+│   ├── phase--A.validation-validation-run-author-<family>.md # template 18; pre_a.entry == "validation"
+│   # v1.1 user-facing Product-lens dispatches (emitted only when user_facing: true)
+│   ├── phase-B.1-product-<family>.md        # template 19; separate session per P10
+│   ├── phase-B.2-product-<family>.md        # template 19; only when B.2 has a product role
+│   └── phase-D.2-product-<family>.md        # template 19
 ├── tracker.md                                # initial tracker with rows keyed per phase
 ├── branch-map.md                             # branch + worktree plan per phase/role
 ├── validation-plan.sh                        # executable; one function per gate
@@ -54,11 +66,13 @@ The generator creates, under the output directory:
 └── manifest.resolved.yaml                    # manifest with tokens resolved, checked in for provenance
 ```
 
-Each `prompts/*.md` is a dispatchable prompt: the relevant wrapping template
-(03–11) composed with `02-phase-dispatch-handoff.md` and
-`01-worker-session-contract.md`, with every token substituted from the
-manifest and the project-local fill. A substitution pass must leave zero
-`<ANGLE_UPPER>` strings remaining in a prompt, except `<FINAL_REPORT_SCHEMA>`.
+Each `prompts/*.md` is a dispatchable prompt: the relevant wrapping
+template (`03`–`19` per the role-to-template picker in
+`02-phase-dispatch-handoff.md` § "Read before acting" item 3) composed
+with `02-phase-dispatch-handoff.md` and `01-worker-session-contract.md`,
+with every token substituted from the manifest and the project-local
+fill. A substitution pass must leave zero `<ANGLE_UPPER>` strings
+remaining in a prompt, except `<FINAL_REPORT_SCHEMA>`.
 
 ---
 
@@ -82,8 +96,55 @@ manifest and the project-local fill. A substitution pass must leave zero
        `artifacts.verification` with `<family>` filled.
      - For the fix author (phase D.4): `<ARTIFACT_OUTPUT_PATHS>` ←
        `artifacts.fix_summary` (no placeholders).
+     - **v1.1 — for the Product reviewer (role `product`, phases B.1 /
+       B.2 / D.2 when `user_facing: true`):** `<ARTIFACT_OUTPUT_PATHS>`
+       ← `artifacts.product_verdict` with `<phase>` and `<family>`
+       filled (no `<role>` placeholder — enforced by
+       `verify-artifact-paths.sh`). Token `<USER_FACING>` is set to
+       `true`; `<PRODUCT_VERDICT_PATH>` is set to the resolved path
+       for the meta-consolidator's 4-row intake (template 06).
+     - **v1.1 — for the Proposal Reviewer (role `proposal-reviewer`,
+       phase `-A.proposal`):** `<ARTIFACT_OUTPUT_PATHS>` ←
+       `artifacts.proposal_verdict` (no placeholders;
+       `pre_a.artifact_path` MUST equal this string per invariant 16
+       coherence check). `<PROPOSAL_DOC_PATH>` is set from the
+       upstream input (typically a `docs/proposals/<id>.md` path
+       declared by the human operator).
+     - **v1.1 — for the Triage Author (role `triage-author`, phase
+       `-A.triage`):** `<ARTIFACT_OUTPUT_PATHS>` ←
+       `artifacts.triage_report` (no placeholders;
+       `pre_a.artifact_path` MUST equal this string).
+       `<TRIAGE_INPUT_PATH>` is set from the upstream input (findings
+       list path).
+     - **v1.1 — for the Validation-Run Author (role
+       `validation-run-author`, phase `-A.validation`):**
+       `<ARTIFACT_OUTPUT_PATHS>` ← `artifacts.validation_run_report`
+       (no placeholders; `pre_a.artifact_path` MUST equal this
+       string). `<VALIDATION_RUN_INPUT_PATH>` and
+       `<VALIDATION_RUN_BUDGET?>` are set from the upstream
+       run-input spec.
 4. For each entry in `model_assignments`:
-   a. Pick the wrapping template per role.
+   a. Pick the wrapping template per role:
+
+      | Role label                 | Wrapping template                  |
+      |----------------------------|------------------------------------|
+      | `spec-author`              | `12-spec-author.md`                |
+      | `implementation-author`    | `13-implementation-author.md`      |
+      | `peer`                     | `03-review-board-peer.md`          |
+      | `alignment`                | `04-review-board-alignment.md`     |
+      | `adversarial`              | `05-review-board-adversarial.md`   |
+      | `meta-consolidator`        | `06-meta-consolidator.md`          |
+      | `fix-author`               | `14-fix-summary.md`                |
+      | `verifier`                 | `15-verifier.md`                   |
+      | `final-approval`           | `07-final-approval-gate.md`        |
+      | `retro`                    | `08-retrospective.md`              |
+      | `investigator`             | `09-incident-postmortem.md`        |
+      | `infra-bootstrap`          | `10-infra-bootstrap.md`            |
+      | `proposal-reviewer` (v1.1) | `16-proposal-review.md`            |
+      | `triage-author` (v1.1)     | `17-triage.md`                     |
+      | `validation-run-author` (v1.1) | `18-validation-run.md`         |
+      | `product` (v1.1)           | `19-review-board-product.md`       |
+
    b. Inline `01-worker-session-contract.md` into `02-phase-dispatch-handoff.md`.
    c. Append the wrapping template's body.
    d. Substitute tokens.
@@ -105,7 +166,7 @@ manifest and the project-local fill. A substitution pass must leave zero
 |  1 | Manifest validates against schema                                                                       | abort                                | `scripts/verify-schema.sh` |
 |  2 | Every required token is defined in the fill                                                             | abort with missing-token list        | generator + `scripts/verify-tokens.sh` |
 |  3 | No orphan tokens remain after substitution                                                              | abort with orphan-token list         | generator + `scripts/verify-tokens.sh` |
-|  4 | Strict P3: phases `B.1`, `D.2`, `D.5` have ≥3 distinct non-author families                              | abort with conflict report           | `scripts/verify-p3.sh` |
+|  4 | Strict P3: phases `B.1`, `B.2` (when declared in `model_assignments`), `D.2`, `D.5` have ≥3 distinct non-author families | abort with conflict report           | `scripts/verify-p3.sh` |
 |  5 | Author family does not hold any reviewer role on the same artifact in the same phase                   | abort                                | `scripts/verify-p3.sh` |
 |  6 | `gate_prerequisites` covers ≥1 item in each of the six categories (test, scope, cardinality, verdict-presence, blocker-closure, branch) | abort | `scripts/verify-gate-categories.sh` |
 |  7 | `cli_capability_matrix` has an entry for every family used in `model_assignments`                       | abort                                | generator |
