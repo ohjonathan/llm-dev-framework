@@ -112,6 +112,16 @@ the framework bundle.
 | `<INCIDENT_DATE?>` | ISO date of the incident | `2026-04-12` |
 | `<INCIDENT_SLUG?>` | Short slug for the incident | `api-timeout-cascade` |
 
+## Category 11 — End-to-end authoring (templates 12–15)
+
+| Token | Meaning | Example fill |
+|-------|---------|--------------|
+| `<SPEC_REFERENCE_PATH>` | Path to the approved spec the implementation author reads | `docs/specs/currency-converter-spec.md` |
+| `<CANONICAL_VERDICT_PATH>` | Path to the canonical D.3 (or B.3) verdict | `docs/reviews/currency-converter-D.3-verdict.md` |
+| `<FIX_SUMMARY_PATH>` | Path to the D.4 fix summary | `docs/reviews/currency-converter-D.4-fix-summary.md` |
+| `<REFERENCE_DOCS?>` | Approved architecture / roadmap / strategy docs the spec author must consult | `docs/architecture.md, docs/roadmap.md` |
+| `<SPEC_RISK_LEVEL?>` | Author-declared risk rating on the spec | `low`, `medium`, `high` |
+
 ## Category 10 — Infra bootstrap
 
 | Token | Meaning | Example fill |

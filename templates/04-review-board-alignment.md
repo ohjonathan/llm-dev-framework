@@ -48,7 +48,8 @@ deviation and cites authority to override.
 cites the exact approved document and line range being violated AND the
 file:line in the artifact that violates it.
 
-**Output.** Write to the path in `<ARTIFACT_OUTPUT_PATHS>`. Structure:
+**Output.** Write to the path in `<ARTIFACT_OUTPUT_PATHS>`. The fixed
+scaffolding below is mandatory.
 
 ```markdown
 ---
@@ -64,27 +65,54 @@ status: completed | halted
 
 # Alignment Review — <DELIVERABLE_ID> / <PHASE_ID> / <FAMILY>
 
-## Summary
-- Verdict: Approve | Needs Fixes | Re-scope
-- Blocker count: N
-- Should-fix count: N
-- Minor count: N
+## 1. Architecture compliance
+Layer violations, import rules, patterns. Cite architecture doc and
+artifact location.
 
-## Reference documents consulted
-- `<path>` (version: <ver>, commit: <sha>, relevant sections: <list>)
+## 2. Diagram-architecture cross-reference
+Diagrams match architecture doc. Components, boundaries, and data flows
+in diagrams consistent with prose. Mismatches are **blocking**.
 
-## Blocking findings
-Each finding:
-- **ID:** A-<short>
-- **Description:** <deviation>
-- **Authority violated:** <document path>:<line range>
-- **Artifact location:** <file:line>
-- **Evidence:** <label> — <what you ran / read>
-- **Suggested action:** <bring into compliance OR document deviation with authority>
+## 3. Roadmap alignment
+Does the artifact implement what was planned? Cite roadmap entry and
+artifact location.
 
-## Should-fix findings
-## Minor findings
-## Notes
+## 4. Constraint verification
+Each architecture / roadmap / prior-decision constraint checked with
+evidence.
+
+| Constraint | Source (doc:lines) | Verified? | Evidence |
+|------------|--------------------|-----------|----------|
+
+## 5. Backward compatibility
+Breaking changes identified; deprecation paths verified; CLI / output /
+exit-code changes flagged.
+
+## 6. Consistency check
+Conflicts with prior decisions, prior specs, prior merged PRs in the
+same area.
+
+## 7. Deviation report
+Any divergence from approved documents. A deviation with authority
+cited is `should-fix`; without authority it is `blocking`.
+
+| Divergence | Authority cited? | Authority source | Severity |
+|------------|------------------|------------------|----------|
+
+## 8. Issues found
+
+### Blocking
+| ID | Description | Authority violated | Artifact location | Evidence | Suggested action |
+|----|-------------|--------------------|-------------------|----------|------------------|
+| A-<n> | … | doc:lines | file:line | direct-run / orchestrator-preflight | … |
+
+### Should-fix
+### Minor
+
+## 9. Verdict
+Approve | Needs Fixes | Re-scope
+
+## 10. Notes
 ```
 
 **Halt conditions (extending the contract's Alignment entry).**

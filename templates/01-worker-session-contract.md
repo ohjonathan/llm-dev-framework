@@ -129,13 +129,49 @@ The dispatch preamble inlines the relevant entry from this catalog as the
 orchestrator adds a role-specific entry before dispatch; dispatch is invalid
 without one.
 
-### Author (phase A)
+### Spec author (phase A)
 
-- Spec section coverage is incomplete and no decision is defensible without
-  missing inputs.
-- A diagram and its accompanying prose disagree.
-- An open question in the spec requires architectural authority you do not
-  have.
+Wrapping template: `12-spec-author.md`.
+
+- Required inputs (reference docs, manifest scope) missing or unreadable.
+- The requested scope cannot be delivered without violating a forbidden
+  path or cardinality assertion.
+- An open question requires architectural authority you do not have.
+- Diagrams and prose cannot be reconciled — halt, do not ship a known
+  mismatch.
+
+### Implementation author (phase C)
+
+Wrapping template: `13-implementation-author.md`.
+
+- Spec ambiguity where improvising would change observable behavior.
+- Scope-lock violation required to complete the task as specified.
+- `<SMOKE_CHECKS>` fail after three good-faith attempts (circuit breaker).
+- Required tool (test runner, type checker) unavailable in your
+  environment.
+
+### Fix author (phase D.4)
+
+Wrapping template: `14-fix-summary.md`.
+
+- A preserved blocker cannot be reproduced from the canonical verdict's
+  evidence.
+- A fix would require a spec deviation without authority — halt and
+  escalate for a spec-update pass.
+- Smoke checks fail after three attempts on the same fix.
+- Scope-lock violation required to implement any fix.
+
+### Verifier (phase D.5)
+
+Wrapping template: `15-verifier.md`.
+
+- Fix summary is missing or does not match the structure in
+  `14-fix-summary.md`.
+- A blocker in the canonical verdict has no corresponding fix-table row.
+- A regression test in the fix summary does not actually cover the
+  reported failure mode.
+- Code diff extends outside scope-lock allowed paths AND the fix summary
+  does not declare a spec deviation.
 
 ### Peer reviewer (phases B, D)
 

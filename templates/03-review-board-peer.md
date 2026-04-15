@@ -50,7 +50,9 @@ note it briefly and move on.
 blocking Peer finding requires `direct-run` or `orchestrator-preflight`
 evidence with a file:line citation.
 
-**Output.** Write to the path in `<ARTIFACT_OUTPUT_PATHS>`. Structure:
+**Output.** Write to the path in `<ARTIFACT_OUTPUT_PATHS>`. The fixed
+scaffolding below is mandatory; attack vectors within each section are
+custom per deliverable.
 
 ```markdown
 ---
@@ -65,29 +67,44 @@ status: completed | halted
 
 # Peer Review — <DELIVERABLE_ID> / <PHASE_ID> / <FAMILY>
 
-## Summary
-- Verdict: Approve | Needs Fixes | Re-scope
-- Blocker count: N
-- Should-fix count: N
-- Minor count: N
-- Overall impression: <2 sentences>
+## 1. Completeness check
+Missing sections, gaps in coverage. Cite spec section or code file:line.
 
-## Blocking findings
-Each finding:
-- **ID:** P-<short>
-- **Description:** <what is wrong>
-- **Location:** <file:line>
-- **Evidence:** <label> — <what you ran / read>
-- **Reproduction:** <command or steps>
-- **Suggested action:** <what to do>
+## 2. Diagram-prose cross-reference
+Every component in diagrams appears in prose and vice versa. Mismatches
+are **blocking** (per framework diagram gate).
 
-## Should-fix findings
-Same shape, less severe.
+| Diagram component | In prose? | Prose component | In diagrams? |
+|-------------------|-----------|-----------------|--------------|
 
-## Minor findings
-Same shape, nits.
+## 3. Quality assessment
+Design quality, clarity, implementability. Two to four paragraphs.
 
-## Notes
+## 4. UX review
+User-facing implications, documentation accuracy, error-message quality,
+CLI/API ergonomics where relevant.
+
+## 5. Issues found
+
+### Blocking (Critical)
+| ID | Description | Location | Evidence | Reproduction | Suggested action |
+|----|-------------|----------|----------|--------------|------------------|
+| P-<n> | … | file:line | direct-run / orchestrator-preflight | … | … |
+
+### Should-fix (Major)
+Same columns; `static-inspection` evidence allowed.
+
+### Minor
+Same columns; nits.
+
+## 6. Positive observations
+What is done well. Calibrates credibility. Required — absence reads as
+unearned severity.
+
+## 7. Verdict
+Approve | Needs Fixes | Re-scope
+
+## 8. Notes
 Anything that doesn't fit above.
 ```
 

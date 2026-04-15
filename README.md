@@ -24,6 +24,10 @@ development lifecycle (Spec → Spec Review → Implementation → Code Review).
 | `templates/09-incident-postmortem.md`   | Root-cause investigation template                                          |
 | `templates/10-infra-bootstrap.md`       | Control-plane setup meta-prompt with fallback chains                       |
 | `templates/11-continuation-prompt.md`   | Resume-after-halt template                                                 |
+| `templates/12-spec-author.md`           | Phase A spec author (10-section spec + two diagrams)                        |
+| `templates/13-implementation-author.md` | Phase C implementation author                                               |
+| `templates/14-fix-summary.md`           | Phase D.4 fix author (consumes D.3 canonical verdict)                       |
+| `templates/15-verifier.md`              | Phase D.5 verifier (confirms each blocker addressed, no regression)         |
 | `manifest/deliverable-manifest.schema.yaml` | Schema for a typed YAML manifest describing a deliverable              |
 | `manifest/example-manifest.yaml`        | Worked example against a toy deliverable                                   |
 | `manifest/generator-spec.md`            | Spec for a manifest→prompt-suite generator (implementation deferred to v2) |

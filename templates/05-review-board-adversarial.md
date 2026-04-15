@@ -25,10 +25,16 @@ phase `<PHASE_ID>`, family `<FAMILY>`. Your lens is failure.
 **Core question.** How does this fail? What inputs break it? What
 assumptions are wrong? What security, regression, or edge-case risks exist?
 
-**Mandatory stance.** Your default stance is skeptical. The author rated
-this `<AUTHOR_RISK_LEVEL>`. Prove them wrong. An artifact with zero
-adversarial blockers either has been reviewed by a sharp adversary (rare) or
-has not been stressed hard enough (common).
+**Mandatory stance.** Your default stance is skeptical.
+{{#if AUTHOR_RISK_LEVEL}}The author rated this `<AUTHOR_RISK_LEVEL>`.
+Prove them wrong.{{/if}}{{#unless AUTHOR_RISK_LEVEL}}The author did not
+declare a risk level; assume they would rate this low, and prove that
+wrong.{{/unless}} An artifact with zero adversarial blockers either has
+been reviewed by a sharp adversary (rare) or has not been stressed hard
+enough (common).
+
+(Conditional syntax: the orchestrator or manifest generator substitutes
+this block before dispatch — see `tokens.md` § Grammar.)
 
 **What to look for.**
 
@@ -52,7 +58,10 @@ A failure hypothesis without reproduction is a should-fix, not a blocker. If
 you cannot construct a reproduction, label the finding `static-inspection`
 and place it in should-fix or minor, not blockers.
 
-**Output.** Write to the path in `<ARTIFACT_OUTPUT_PATHS>`. Structure:
+**Output.** Write to the path in `<ARTIFACT_OUTPUT_PATHS>`. The fixed
+scaffolding below is mandatory; the specific attacks and failure modes
+are custom per deliverable. The orchestrator identifies the 2–3
+highest-risk surfaces before dispatch; address those in sections 1–5.
 
 ```markdown
 ---
@@ -67,27 +76,58 @@ status: completed | halted
 
 # Adversarial Review — <DELIVERABLE_ID> / <PHASE_ID> / <FAMILY>
 
-## Summary
-- Verdict: Approve | Needs Fixes | Re-scope
-- Blocker count: N (each must include reproduction)
-- Should-fix count: N
-- Minor count: N
+## 1. Assumption attack
+| Assumption | Why it might be wrong | Impact if wrong |
+|------------|------------------------|-----------------|
 
-## Blocking findings
-Each finding:
-- **ID:** X-<short>
-- **Description:** <failure mode>
-- **Location:** <file:line>
-- **Evidence:** direct-run | orchestrator-preflight (REQUIRED for blockers)
-- **Reproduction:** <exact command / input / steps>
-- **Observed vs expected:** <what happens vs what should happen>
-- **Suggested action:** <fix direction>
+## 2. Failure mode analysis
+| Failure | How it happens | Would we notice? |
+|---------|----------------|-------------------|
 
-## Should-fix findings
+## 3. Diagram completeness attack
+Error paths described in prose but missing from the state/sequence
+diagram? Components in prose absent from the architecture diagram?
+Mismatches are **blocking**.
+
+## 4. Edge case inventory
+Specific inputs or scenarios that could break the artifact. Empty,
+maximum-size, malformed, adversarial inputs; null / undefined; boundary
+values; encoding corner cases.
+
+## 5. Security surface
+Attack vectors relevant to this artifact: authN / authZ, injection
+(SQL, command, path, template), unsafe defaults, secret exposure,
+deserialization, SSRF, race conditions leading to auth bypass.
+
+## 6. Blind-spot identification
+What is the author not seeing? What seems too simple? Where does the
+design rely on "users will not do X"? Which components are undertested
+relative to their risk?
+
+## 7. Risk-assessment override
+Does the reviewer agree with the author's risk rating
+{{#if AUTHOR_RISK_LEVEL}}(`<AUTHOR_RISK_LEVEL>`){{/if}}? If not, what
+should the rating be, and why?
+
+## 8. Issues found
+
+### Blocking (Critical)
+Each blocker must include a reproduction. A failure hypothesis without
+reproduction is **not** a blocker — it is a should-fix.
+
+| ID | Description | Location | Evidence | Reproduction | Observed vs expected | Suggested action |
+|----|-------------|----------|----------|--------------|----------------------|------------------|
+| X-<n> | … | file:line | direct-run / orchestrator-preflight | … | … | … |
+
+### Should-fix (Major)
 Same shape; `static-inspection` evidence allowed.
 
-## Minor findings
-## Notes
+### Minor
+
+## 9. Verdict
+Approve | Needs Fixes | Re-scope
+
+## 10. Notes
 ```
 
 **Halt conditions (extending the contract's Adversarial entry).**
