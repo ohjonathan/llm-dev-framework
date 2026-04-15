@@ -50,6 +50,23 @@ if [[ -n "$used_not_defined" ]]; then
   rc=1
 fi
 
+# Pseudo-token scan (generator-spec.md invariant 13). Computed forms
+# such as <PHASE_ID+1>, <N*2>, <X/Y>, <PHASE_A-PHASE_B> must never
+# appear in any template body.
+#
+# Scope: only <UPPER_TOKEN><operator><UPPER_OR_DIGIT> shapes are
+# flagged. Lowercase placeholders (<free-form>, <phase>) and HTML
+# comments are not pseudo-tokens.
+pseudo_hits=$(grep -rnE '<[A-Z][A-Z0-9_]*[+*/][A-Z0-9_]+>' "$templates_dir" \
+              "$framework" "$playbook" "$generator_spec" 2>/dev/null \
+  | grep -vE '<!--' \
+  || true)
+if [[ -n "$pseudo_hits" ]]; then
+  echo "verify-tokens: computed pseudo-token forms detected (invariant 13):" >&2
+  echo "$pseudo_hits" >&2
+  rc=1
+fi
+
 if [[ -n "$defined_not_used" ]]; then
   # Defined-but-unused is a warning, not a failure — some tokens are
   # reserved for future templates. Print them but do not fail.

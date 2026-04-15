@@ -13,6 +13,7 @@ checks=(
   "verify-frontmatter.sh"
   "verify-p3.sh"
   "verify-gate-categories.sh"
+  "verify-artifact-paths.sh"
   "verify-portability.sh"
 )
 

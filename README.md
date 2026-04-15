@@ -82,6 +82,7 @@ passes as-is. Run `bash scripts/verify-all.sh` after any change.
 | `verify-frontmatter.sh`        | each template's `required_tokens` + `optional_tokens` ⇔ body usage                             |
 | `verify-p3.sh`                 | phases B.1 / D.2 / D.5 each have ≥3 distinct non-author families                               |
 | `verify-gate-categories.sh`    | `gate_prerequisites` covers the six required categories                                        |
+| `verify-artifact-paths.sh`     | `canonical_verdict` / `family_verdict` / `verification` placeholder shapes valid                |
 | `verify-portability.sh`        | no host-project strings in normative files                                                     |
 | `verify-all.sh`                | runs all of the above; exit non-zero on any failure                                            |
 

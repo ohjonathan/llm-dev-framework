@@ -111,10 +111,10 @@ manifest and the project-local fill. A substitution pass must leave zero
 |  7 | `cli_capability_matrix` has an entry for every family used in `model_assignments`                       | abort                                | generator |
 |  8 | `scope.cardinality_assertions` and `smoke_checks.*.expect` conform to the expectation grammar            | abort                                | generator + `scripts/verify-schema.sh` |
 |  9 | Every artifact output path is inside the project                                                        | abort                                | generator |
-| 10 | `artifacts.canonical_verdict` does NOT contain `<family>` or `<role>` placeholders                       | abort                                | generator |
-| 11 | `artifacts.family_verdict` DOES contain `<phase>`, `<family>`, AND `<role>` placeholders                 | abort                                | generator |
+| 10 | `artifacts.canonical_verdict` contains `<phase>` and does NOT contain `<family>` or `<role>`             | abort                                | `scripts/verify-artifact-paths.sh` |
+| 11 | `artifacts.family_verdict` contains `<phase>`, `<family>`, AND `<role>`; `artifacts.verification` contains `<family>` | abort                | `scripts/verify-artifact-paths.sh` |
 | 12 | Every template body `<ANGLE_UPPER>` appears in that template's frontmatter, and vice versa              | abort                                | `scripts/verify-frontmatter.sh` |
-| 13 | No computed pseudo-tokens (e.g., `<PHASE_ID+1>`) remain in any emitted prompt                            | abort                                | `scripts/verify-tokens.sh` |
+| 13 | No computed pseudo-tokens (angle-bracketed identifiers containing arithmetic operators, e.g. PHASE_ID followed by `+1`) remain in any emitted prompt. See tokens.md § Forbidden patterns. | abort | `scripts/verify-tokens.sh` |
 | 14 | Each `model_assignments` entry's phase id is a valid member of the schema's `phase_id` enum             | abort                                | `scripts/verify-schema.sh` |
 
 ---
