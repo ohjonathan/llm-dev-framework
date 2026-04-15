@@ -199,6 +199,18 @@ empty when the orchestrator has nothing to inject.
 | `<PACKAGE_MANIFEST?>` | Package bootstrap manifest | `Brewfile`, `apt-packages.txt`, `requirements.txt` |
 | `<FAMILY_CLI_MAP?>` | YAML fragment mapping family → CLI invocation + capabilities. Used by `templates/10-infra-bootstrap.md` to avoid hardcoding specific model families. | (multiline YAML; see template 10 for example shape) |
 
+## Category 13 — Pre-A variants (v1.1)
+
+Used by templates `16-proposal-review.md`, `17-triage.md`, and
+`18-validation-run.md` for the optional pre-Phase-A entry points.
+
+| Token | Meaning | Example fill |
+|-------|---------|--------------|
+| `<PROPOSAL_DOC_PATH>` | Path to the proposal document under Pre-A.proposal review | `docs/proposals/new-billing-tier.md` |
+| `<TRIAGE_INPUT_PATH>` | Path to the findings input (bug reports / audit output / backlog dump) for Pre-A.triage | `docs/triage/2026-04-q2-audit-findings.md` |
+| `<VALIDATION_RUN_INPUT_PATH>` | Path to the run-input spec (what to observe, which target, expected measurements) for Pre-A.validation | `docs/runs/2026-04-load-test-plan.md` |
+| `<VALIDATION_RUN_BUDGET?>` | Budget envelope for the validation run (wall-clock, API spend, sample size) | `60m wall-clock; $5 API spend; 1000 requests` |
+
 ---
 
 ## How to fill this in

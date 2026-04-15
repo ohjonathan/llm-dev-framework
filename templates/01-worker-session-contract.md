@@ -20,6 +20,11 @@ optional_tokens:
   - DOC_INDEX_ARCHIVE
   - FORBIDDEN_SYMBOLS
   - CARDINALITY_ASSERTIONS
+  - AUTHOR_FAMILY
+  - PROPOSAL_DOC_PATH
+  - TRIAGE_INPUT_PATH
+  - VALIDATION_RUN_INPUT_PATH
+  - VALIDATION_RUN_BUDGET
 depends_on: [framework.md]
 ---
 
@@ -213,6 +218,61 @@ Wrapping template: `15-verifier.md`.
 
 - You cannot reach the failing system from the current environment. Record
   the environment and halt.
+
+### Proposal reviewer (phase -A.proposal)
+
+Wrapping template: `16-proposal-review.md`.
+
+- Proposal doc at `<PROPOSAL_DOC_PATH>` is missing or truncated.
+- You are the same family as `<AUTHOR_FAMILY>`. Halt — a different
+  non-author family must review.
+- You are on Round 3 AND cannot identify any finding after two passes.
+  Halt and request the orchestrator either split, timebox a final round
+  with a different reviewer, or escalate to a strategic-decision pass
+  per playbook §13.5.
+- Product-vs-Technical disagreements on *facts* (not judgments) cannot
+  be resolved by direct inspection of the proposal doc. Halt and record
+  the contradiction.
+
+### Triage author (phase -A.triage)
+
+Wrapping template: `17-triage.md`.
+
+- Findings input at `<TRIAGE_INPUT_PATH>` is missing or unreadable.
+- A finding's severity cannot be verified by `direct-run` and cannot be
+  determined from the input. Halt; do not assign In-Scope disposition on
+  unverified severity.
+- Fast-patch route claimed but the regression test is not writable in
+  one session. Halt; reclassify as full-spec In-Scope or Deferred.
+- Pre-A.4 blocking challenges require spec-deviation authority you do
+  not have. Halt and escalate for a spec-update pass.
+
+### Validation-run author (phase -A.validation)
+
+Wrapping template: `18-validation-run.md`.
+
+- Run input at `<VALIDATION_RUN_INPUT_PATH>` is missing or unreadable.
+- Target system not reachable from your execution environment. Do not
+  substitute static inspection for direct observation.
+- Run would require writing to the target beyond what the run input
+  declared. Do not silently escalate write scope.
+- Critical-severity defect observed. Emit the report with verdict
+  "Run exposed defect — escalate to hotfix or incident" and halt.
+- `<VALIDATION_RUN_BUDGET>` exhausted without conclusive observation.
+  Mark Run inconclusive, halt.
+
+### Product reviewer (phases B, D — user-facing only)
+
+Wrapping template: `19-review-board-product.md`.
+
+- The artifact under review does not declare a user-facing surface
+  (`user_facing: true` in the manifest was set in error). Halt and
+  request the orchestrator reclassify the deliverable.
+- You cannot identify a user-value claim to evaluate (the artifact is
+  entirely internal plumbing). Halt; the Product lens does not apply.
+- Product and Adversarial lenses produce contradictory failure-
+  visibility findings. Record both; do not arbitrate (per P4, each
+  lens preserves its own framing).
 
 ---
 
