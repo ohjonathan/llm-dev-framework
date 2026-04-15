@@ -12,159 +12,226 @@ every template in the bundle. If a step cannot be completed with the
 templates provided, the framework has a gap — the walkthrough is a
 dogfood check.
 
-**Scenario.** A project wants a pure-Python `currency-converter` module with
-a 1-function public API, a fixed 20-entry ISO-4217 table, and no network I/O.
-Three model families are available: Claude, Codex, Gemini. Claude and Codex
-have full shell / git / test capability; Gemini can author artifacts and
-consult a doc index but cannot run shell.
+**Scenario.** A project wants a pure-Python `currency-converter` module
+with a 1-function public API (`convert`), a fixed 20-entry ISO-4217 table
+(`CURRENCIES`), and no network I/O.
+
+**Four model families are configured** (per manifest + strict P3):
+
+| Family           | shell | git | tests | doc index | Role in this deliverable           |
+|------------------|:-----:|:---:|:-----:|:---------:|------------------------------------|
+| `claude-opus`    |  ✓    |  ✓  |  ✓    |    ✓     | Author (A, C, D.4)                  |
+| `claude-sonnet`  |  ✓    |  ✓  |  ✓    |    ✓     | Reviewer and verifier (non-author)  |
+| `codex`          |  ✓    |  ✓  |  ✓    |    ✓     | Reviewer, meta-consolidator, gate   |
+| `gemini`         |  —    |  —  |  —    |    ✓     | Reviewer (doc-only, advisory verifier), retro |
+
+With strict P3, every review board for B.1 and D.2 uses exactly the
+three non-author families. The author family (`claude-opus`) never
+reviews its own artifact.
 
 ---
 
 ## Phase 0 — Scoping and manifest authoring
 
-A human operator (or a scoping LLM) drafts the manifest
-(`manifest/example-manifest.yaml`). The key commitments:
+A human operator (or a scoping LLM) drafts the manifest at
+`manifest/example-manifest.yaml`. Key commitments:
 
 - **Allowed paths:** `src/currency/`, `tests/test_currency.py`.
 - **Forbidden symbols:** `requests.`, `httpx.`, `import asyncio` — the
   module must be synchronous and dependency-free.
 - **Cardinality:** table has exactly 20 entries; public API exports
   `convert` and `CURRENCIES`.
-- **Model assignments:** Claude authors (A, C, D.4); Codex and Gemini
-  rotate through Peer / Alignment / Adversarial across B and D.2; Codex
-  consolidates and runs final approval; all three verify in D.5.
-- **Gate prerequisites:** 10 items (G1–G10) with runnable verification.
+- **Gate prerequisites:** 10 entries spanning the 6 mandatory categories
+  (test, scope, cardinality, verdict-presence, blocker-closure, branch),
+  all self-contained commands.
 
-The operator validates the manifest against
-`deliverable-manifest.schema.yaml` (in v1, by eye — the v2 generator does
-this mechanically).
+The operator validates the manifest:
 
----
-
-## Phase A — Spec authoring
-
-The orchestrator (loaded with `00-orchestrator-runbook.md`) dispatches a
-Claude worker using `02-phase-dispatch-handoff.md` wrapped around a spec-
-author template (a phase-A-author template — not a review template; the
-bundle uses the session contract + dispatch preamble + a project-local
-spec template when phase A runs; for v1 the spec template is
-project-local).
-
-The worker produces `docs/specs/currency-converter-spec.md` with 10
-sections: Overview, Scope, Dependencies, Technical Design, Open Questions,
-Test Strategy, Migration/Compatibility, Risk Assessment, Exclusion List,
-Diagrams. Two text-based diagrams: architecture + state machine.
-
-**Orchestrator exit gate (phase A).** All 10 sections present; diagrams
-and prose agree; open questions resolved or deferred; no `<ANGLE_UPPER>`
-stragglers; cardinality claims (20-entry table, 1 public function) are
-testable.
+```bash
+bash scripts/verify-schema.sh    # manifest conforms to schema
+bash scripts/verify-p3.sh        # review boards have ≥3 non-author families
+bash scripts/verify-gate-categories.sh  # gate covers all 6 categories
+```
 
 ---
 
-## Phase B — Spec review
+## Phase A — Spec authoring (template 12)
 
-The orchestrator dispatches three workers in parallel:
+The orchestrator (loaded with `00-orchestrator-runbook.md`) dispatches
+`claude-opus` via `02-phase-dispatch-handoff.md` wrapped around
+`12-spec-author.md`.
 
-- Codex as Peer (`03-review-board-peer.md`).
-- Gemini as Alignment (`04-review-board-alignment.md`).
-- Claude is the author and is excluded; adversarial role goes to the family
-  that was not author. Per the manifest, Claude is also adversarial in
-  B — which **violates P3**. The manifest generator (v2) would reject
-  this; in v1 the operator catches it and rotates: Gemini → adversarial,
-  Codex → alignment, and we add a secondary Peer. For the walkthrough we
-  rotate as: Codex peer, Gemini alignment, Codex adversarial (two Codex
-  sessions in distinct roles — also violates P10 one-role-per-session).
-  The correct fix: accept that with only two non-author families we can
-  run 2 of 3 lenses; skip the least critical lens (Peer for a small
-  greenfield module) and run Alignment + Adversarial, noting the gap in
-  the tracker.
+The worker produces `docs/specs/currency-converter-spec.md` with the ten
+mandatory sections: Overview, Scope, Dependencies, Technical Design,
+Open Questions, Test Strategy, Migration/Compatibility, Risk Assessment,
+Exclusion List, Diagrams. Two text-based diagrams: architecture +
+state machine (showing both happy path and error paths).
 
-Each produces a family verdict at
-`docs/reviews/currency-converter-B-<family>-<role>.md`.
+**Diagram-gate check (A.5).** Every component named in the diagram
+appears in the prose, and vice versa. Error paths are in the state
+machine, not just the happy path. External dependencies are visually
+distinct (e.g., dashed borders) from internal components.
 
-Codex then runs `06-meta-consolidator.md` and writes
-`docs/reviews/currency-converter-B-verdict.md`. Say Codex (adversarial)
-raised a blocker with file:line: "`CURRENCIES` is a module-level list,
-exposing it to mutation by callers; the spec claims immutability." This
-blocker has evidence and reproduction — it is preserved.
+**Orchestrator exit gate (phase A).** Ten sections present; diagrams
+and prose agree; open questions resolved or deferred with authority;
+A.5 self-review summary block present in the spec's final report.
 
-Claude consumes the canonical verdict and writes a fix: switch
-`CURRENCIES` to a frozen tuple of tuples, update the spec's type claim.
+---
+
+## Phase B.1 — Spec review (templates 03, 04, 05)
+
+The orchestrator dispatches three workers in parallel. Per manifest
+assignments:
+
+| Family          | Role         | Template |
+|-----------------|--------------|----------|
+| `codex`         | Peer         | `03`     |
+| `gemini`        | Alignment    | `04`     |
+| `claude-sonnet` | Adversarial  | `05`     |
+
+(`claude-opus` is excluded — it authored the spec.)
+
+Each produces a family verdict. Per manifest `artifacts.family_verdict`,
+the paths are:
+
+- `docs/reviews/currency-converter-B.1-codex-peer.md`
+- `docs/reviews/currency-converter-B.1-gemini-alignment.md`
+- `docs/reviews/currency-converter-B.1-claude-sonnet-adversarial.md`
+
+Say `claude-sonnet` (adversarial) raises a blocker with direct-run
+evidence and reproduction: "`CURRENCIES` is a module-level list,
+exposing it to mutation by callers; the spec claims immutability."
+Claude (family, not author) knew where to look.
+
+## Phase B.3 — Meta-consolidation (template 06)
+
+`codex` runs `06-meta-consolidator.md`. Output:
+`docs/reviews/currency-converter-B.3-verdict.md` (canonical path
+without `<family>` / `<role>` placeholders, per schema invariant 10).
+
+Preserved blocker (evidenced, single-family raised): the mutability
+concern. Canonical verdict: **Needs Fixes**.
+
+`claude-opus` (author) reads the canonical verdict, updates the spec:
+`CURRENCIES` becomes a frozen tuple-of-tuples; type annotation updated;
+Open Questions updated with authority citation (self-override is
+recorded as a spec-update pass per `templates/14-fix-summary.md`
+structure, even for pre-implementation changes).
+
 Re-run B → Approve.
 
 ---
 
-## Phase C — Implementation
+## Phase C — Implementation (template 13)
 
-The orchestrator dispatches Claude as implementation author. Output:
+`claude-opus` implements via `13-implementation-author.md`. Output:
 `src/currency/__init__.py` with `CURRENCIES: tuple[tuple[str, float], ...]`
-and `def convert(amount: float, src: str, dst: str) -> float`. Tests at
+and `def convert(amount: float, src: str, dst: str) -> float`. Tests in
 `tests/test_currency.py`.
 
 **Phase C smoke checks** (from manifest):
 
-- `python -c 'import src.currency'` → exit 0.
-- `pytest -xvs tests/test_currency.py` → exit 0.
+| Check | Command | Expect |
+|-------|---------|--------|
+| module imports | `python -c 'import src.currency'` | `exit-0` |
+| full test suite | `pytest -xvs tests/test_currency.py` | `exit-0` |
 
-Worker final report declares both pass with `direct-run` evidence.
+Worker final report declares both pass with `direct-run` evidence,
+lists files touched keyed by spec section, and declares zero spec
+deviations.
 
 ---
 
-## Phase D.2 — Code review
+## Phase D.2 — Code review (templates 03, 04, 05)
 
-Same three-lens rotation, different family mix (manifest: Gemini peer,
-Claude alignment, Codex adversarial). Family verdicts land. Codex
-raises a finding: `convert` silently rounds to 2 decimal places, spec
-says no rounding. `direct-run` evidence + reproduction: blocker.
+Same three-lens structure, different family mix (manifest rotates
+roles so no family holds the same lens across B.1 and D.2 for the
+same deliverable):
 
-## Phase D.3 — Consolidation
+| Family          | Role         |
+|-----------------|--------------|
+| `gemini`        | Peer         |
+| `claude-sonnet` | Alignment    |
+| `codex`         | Adversarial  |
 
-Codex meta-consolidator canonicalizes. One preserved blocker. Verdict:
-Needs Fixes.
+`codex` (adversarial) raises a finding: `convert` silently rounds
+returned amounts to 2 decimal places, but the spec says no rounding.
+`direct-run` reproduction attached. Blocker.
 
-## Phase D.4 — Fix
+## Phase D.3 — Consolidation (template 06)
 
-Claude author removes the rounding. Adds a regression test: `convert(1.0,
-"USD", "USD") returns 1.0` exactly (no float drift). Fix summary written.
+`codex` meta-consolidates. One preserved blocker. Canonical verdict:
+**Needs Fixes**.
 
-## Phase D.5 — Verification
+## Phase D.4 — Fix (template 14)
 
-All three families verify the fix. Gemini can only `static-inspection`
-the code; Gemini's verdict labels evidence accordingly. Claude and Codex
-run tests (`direct-run`). All three confirm: fix addresses finding; no
-regression. Test count: baseline + 1 regression test.
+`claude-opus` runs `14-fix-summary.md`:
 
-## Phase D.6 — Final-approval gate
+1. Writes a regression test asserting `convert(1.0, "USD", "USD") == 1.0`
+   (not `0.99999…` or `1.00`).
+2. Removes the rounding.
+3. Confirms the regression test fails pre-fix and passes post-fix.
+4. Runs all smoke + cardinality checks.
+5. Declares zero spec deviations (rounding was never in the spec —
+   removing it restores compliance).
+6. Emits the fix summary at
+   `docs/reviews/currency-converter-D.4-fix-summary.md`.
 
-Codex runs `07-final-approval-gate.md` against the 10 prerequisites.
+## Phase D.5 — Verification (template 15)
 
-| # | Prerequisite | Result | Evidence |
-|---|--------------|--------|----------|
-| G1 | Full test suite passes | yes | direct-run |
-| G2 | No spec deviations | yes | direct-run (spec-coverage.sh) |
-| G3 | No forbidden symbols | yes | direct-run (rg) |
-| G4 | Table cardinality = 20 | yes | direct-run (python -c) |
-| G5 | B verdict exists | yes | direct-run (test -f) |
-| G6 | D.3 verdict exists | yes | direct-run |
-| G7 | D.5 verification for 3 families | yes | direct-run (ls wc) |
-| G8 | No open blockers | yes | direct-run (no-open-blockers.sh) |
-| G9 | Working tree clean | yes | direct-run (git status) |
-| G10 | Branch behind main by 0 | yes | direct-run (git rev-list) |
+All three non-author families verify:
 
-Gate: PASSED. Orchestrator merges per P8: fresh clone, `--no-ff`.
+| Family          | Evidence mode        | Role in verification                                    |
+|-----------------|----------------------|---------------------------------------------------------|
+| `codex`         | `direct-run`         | Reproduces original failure; runs regression test.      |
+| `claude-sonnet` | `direct-run`         | Independent reproduction; confirms fix addresses scope. |
+| `gemini`        | `static-inspection`  | Reads diff + fix summary; advisory only (no shell).     |
 
-## Phase E — Retrospective
+Per template 15's evidence rule: with `codex` and `claude-sonnet`
+contributing `direct-run` evidence, the D.5 phase has the ≥1
+non-static-inspection verifier the final-approval gate requires
+(template 07). `gemini`'s verdict is archived for transparency but
+does not count toward the verdict-presence category.
 
-Gemini runs `08-retrospective.md`. Learnings include:
-- P3 enforcement is manual in v1. The generator (v2) should reject
-  assignments that violate it.
-- With only two non-author families, one lens must be skipped or
-  double-rolled. The framework should declare "minimum 2 of 3 lenses
-  per review" explicitly; currently implicit.
-- Gemini's static-inspection-only verifier was still valuable — it
-  caught a docstring mismatch missed by test-runners. Keep no-shell
-  families in the verifier pool.
+Regression check (full smoke suite + cardinality assertions) passes
+on the post-fix commit.
+
+## Phase D.6 — Final-approval gate (template 07)
+
+`codex` runs `07-final-approval-gate.md` against the 10 prerequisites,
+grouped by category:
+
+| # | Category          | Prereq                                                  | Result | Evidence |
+|---|-------------------|---------------------------------------------------------|--------|----------|
+| G-test-1 | test      | Full test suite passes                                  | yes    | direct-run |
+| G-scope-1 | scope     | No forbidden symbols in allowed paths                   | yes    | direct-run |
+| G-scope-2 | scope     | No changes outside allowed paths                        | yes    | direct-run |
+| G-cardinality-1 | cardinality | Table has exactly 20 entries                      | yes    | direct-run |
+| G-verdict-1 | verdict-presence | B.3 canonical verdict exists                   | yes    | direct-run |
+| G-verdict-2 | verdict-presence | D.3 canonical verdict exists                   | yes    | direct-run |
+| G-verdict-3 | verdict-presence | D.5 verifier artifacts from 3 families exist   | yes    | direct-run |
+| G-blocker-1 | blocker-closure | No open blockers in any canonical verdict        | yes    | direct-run |
+| G-branch-1 | branch    | Working tree clean                                      | yes    | direct-run |
+| G-branch-2 | branch    | Branch behind `main` by 0                              | yes    | direct-run |
+
+All six categories covered, all yes, all `direct-run`. Gate: **PASSED**.
+
+Orchestrator merges per P8: **fresh non-local clone** (not a worktree),
+`--no-ff`, push from the fresh clone.
+
+## Phase E — Retrospective (template 08)
+
+`gemini` runs `08-retrospective.md`. Typical learnings:
+
+- Strict P3 prevented the "what lens do we drop?" debate entirely —
+  the operator configured 4 families up front and no review board
+  decision was needed mid-deliverable.
+- `gemini`'s advisory verifier verdict caught a docstring mismatch
+  that neither `direct-run` verifier flagged. Advisory verifiers are
+  worth keeping in the pool even though they don't satisfy the
+  gate on their own.
+- The fix-summary template's explicit "no spec deviations declared"
+  row forced `claude-opus` to prove compliance, not just claim it.
 
 Retrospective feeds the next deliverable's manifest.
 
@@ -172,14 +239,17 @@ Retrospective feeds the next deliverable's manifest.
 
 ## What this walkthrough tests in the framework
 
-| Concern | Checked by |
-|---------|-----------|
-| Every template is reachable from an orchestration path | All 12 templates referenced above |
-| Scope lock enforcement end-to-end | P6 via cardinality + forbidden symbols |
-| Evidence discipline works with a no-shell family | Gemini's static-inspection labels in D.5 |
-| Meta-consolidator preserves evidenced single-family blocker | Codex's rounding blocker in D.2/D.3 |
-| Final-approval gate is structured, not vibes | 10-row yes/no table with direct-run evidence |
-| Retrospective feeds framework improvements | P3 enforcement gap noted, routed to v2 |
+| Concern                                                         | Checked by |
+|-----------------------------------------------------------------|-----------|
+| Every template is reachable from an orchestration path         | All 16 templates referenced above |
+| Strict P3 is executable without mid-run doctrine debates       | 4-family manifest; verify-p3.sh |
+| Scope lock enforcement end-to-end                              | Cardinality + forbidden symbols + allowed-path diff check |
+| Evidence discipline across a no-shell family                   | `gemini` verifier labeled static-inspection; advisory-only per template 07 |
+| Meta-consolidator preserves evidenced single-family blocker    | `claude-sonnet`'s mutability blocker in B.1 → B.3 canonical verdict |
+| Final-approval gate is structured, not vibes                   | 10-row / 6-category yes/no table; all direct-run |
+| Schema validates example manifest mechanically                 | `scripts/verify-schema.sh` |
+| Templates survive round-trip substitution                      | `scripts/verify-tokens.sh` + `scripts/verify-frontmatter.sh` |
 
-If a future walkthrough reveals a path that cannot be executed with only
-the bundle's templates, that is a framework gap and bumps a patch version.
+If a future walkthrough reveals a path that cannot be executed with
+only the bundle's templates, that is a framework gap and bumps a patch
+version.

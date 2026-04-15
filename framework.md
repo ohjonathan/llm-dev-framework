@@ -220,6 +220,23 @@ generator (see `manifest/generator-spec.md`) exists to eliminate hand-cloning.
 Every artifact carries frontmatter: `id`, `deliverable_id`, `phase`, `role`,
 `family`, `evidence_labels_used`, `status`.
 
+### Template frontmatter metadata keys (formal list)
+
+Every template under `templates/` carries frontmatter with these keys:
+
+| Key               | Required | Meaning                                                             |
+|-------------------|----------|---------------------------------------------------------------------|
+| `id`              | yes      | Template identifier, kebab-case.                                    |
+| `version`         | yes      | Semver, tied to bundle version.                                     |
+| `role`            | yes      | Always `meta-prompt` for templates in this bundle.                   |
+| `audience`        | yes      | One of: `orchestrator`, `worker`, `[orchestrator, worker]`, `human-operator`. |
+| `wraps`           | no       | When set, names the template this one composes with (typically `01-worker-session-contract.md`). Enforces composition order. |
+| `lens`            | no       | For review-board templates: `peer`, `alignment`, `adversarial`, `verifier`, `author`. |
+| `phase`           | no       | The phase id this template is dispatched in. Used by the generator to pick templates per manifest `model_assignments`. |
+| `required_tokens` | yes      | List of `<TOKEN>` forms that must be substituted before dispatch.   |
+| `optional_tokens` | no       | List of `<TOKEN?>` forms that may be substituted.                    |
+| `depends_on`      | no       | Other bundle files this template expects to be present.             |
+
 ---
 
 ## Failure modes and framework remediations

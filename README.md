@@ -34,6 +34,8 @@ development lifecycle (Spec → Spec Review → Implementation → Code Review).
 | `examples/walkthrough-mini-deliverable.md` | End-to-end mental walkthrough                                           |
 | `CHANGELOG.md`                          | Version history                                                            |
 | `ROADMAP.md`                            | Proposed trajectory for v1.x, v2, and speculative v3                       |
+| `PROVENANCE.md`                         | Normative vs non-normative file inventory; downstream-adoption notes       |
+| `scripts/verify-*.sh`                   | Mechanical conformance suite (schema, tokens, frontmatter, P3, portability) |
 
 ## Prerequisites (read before adopting)
 
