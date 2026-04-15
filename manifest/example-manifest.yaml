@@ -1,11 +1,13 @@
-# Example deliverable manifest.
+# Example deliverable manifest (v1.0.0 shape).
 #
 # Toy deliverable: add a pure-Python currency-converter module with a
 # 1-function public API and a small ISO-4217 table. Chosen to be obviously
 # portable and have no host-project specifics.
 #
-# This example conforms to deliverable-manifest.schema.yaml. Running
-# `bash scripts/verify-schema.sh` validates it mechanically.
+# This example conforms to deliverable-manifest.schema.yaml and validates
+# unchanged under v1.1 (backward-compat guard). See
+# `example-user-facing-manifest.yaml` for a v1.1 manifest that exercises
+# user_facing: true, pre_a, and the Product role.
 #
 # Four model families are configured (claude-opus, claude-sonnet, codex,
 # gemini) so the strict ≥3 non-author rule (P3) can be satisfied for

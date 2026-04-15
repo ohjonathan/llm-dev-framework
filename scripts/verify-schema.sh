@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# verify-schema.sh — validate manifest/example-manifest.yaml against
-# manifest/deliverable-manifest.schema.yaml.
+# verify-schema.sh — validate both example manifests against
+# manifest/deliverable-manifest.schema.yaml:
+#   1. example-manifest.yaml (v1.0.0 shape; backward-compat guard)
+#   2. example-user-facing-manifest.yaml (v1.1 shape; user_facing + pre_a)
 #
 # Dependency: `check-jsonschema` (https://check-jsonschema.readthedocs.io/).
 # Install:    pip install check-jsonschema   (or: pipx install check-jsonschema)
@@ -13,7 +15,10 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 bundle="$(cd "$here/.." && pwd)"
 
 schema="$bundle/manifest/deliverable-manifest.schema.yaml"
-manifest="$bundle/manifest/example-manifest.yaml"
+manifests=(
+  "$bundle/manifest/example-manifest.yaml"
+  "$bundle/manifest/example-user-facing-manifest.yaml"
+)
 
 if ! command -v check-jsonschema >/dev/null 2>&1; then
   echo "verify-schema: check-jsonschema is not installed." >&2
@@ -21,6 +26,8 @@ if ! command -v check-jsonschema >/dev/null 2>&1; then
   exit 2
 fi
 
-echo "verify-schema: validating $manifest against $schema"
-check-jsonschema --schemafile "$schema" "$manifest"
-echo "verify-schema: OK"
+for manifest in "${manifests[@]}"; do
+  echo "verify-schema: validating $manifest against $schema"
+  check-jsonschema --schemafile "$schema" "$manifest"
+done
+echo "verify-schema: OK (${#manifests[@]} manifests validated)"

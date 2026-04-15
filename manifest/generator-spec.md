@@ -116,6 +116,9 @@ manifest and the project-local fill. A substitution pass must leave zero
 | 12 | Every template body `<ANGLE_UPPER>` appears in that template's frontmatter, and vice versa              | abort                                | `scripts/verify-frontmatter.sh` |
 | 13 | No computed pseudo-tokens (angle-bracketed identifiers containing arithmetic operators, e.g. PHASE_ID followed by `+1`) remain in any emitted prompt. See tokens.md § Forbidden patterns. | abort | `scripts/verify-tokens.sh` |
 | 14 | Each `model_assignments` entry's phase id is a valid member of the schema's `phase_id` enum             | abort                                | `scripts/verify-schema.sh` |
+| 15 | **Product presence (v1.1).** When `user_facing` is `true`, at least one `model_assignments` entry for each of phases B.1, B.2, and D.2 has a `product` role in its `assignments`. The Product family may overlap an engineering family from the same phase's other entries, but only if the Product assignment lives in a separate list entry (separate worker session per P10). | abort | `scripts/verify-p3.sh` (user-facing branch) |
+| 16 | **Pre-A exit (v1.1).** When `pre_a` is set, its `artifact_path` is declared and the artifact exists (or is produced) before any Phase A dispatch is emitted. Generator performs a static check on the example; runtime check that the artifact is present before Phase A is the orchestrator's job. | abort on static failure | `scripts/verify-pre-a.sh` |
+| 17 | **Pre-A-variant coherence (v1.1).** (a) `pre_a.entry == "triage"` with all findings classified as `rejected` routes the generator to emit a Phase C-direct dispatch sequence (skipping A and B) plus the per-finding regression test as scope-lock. (b) `pre_a.entry == "validation"` with a `Run exposed defect` verdict halts the deliverable and routes to an incident-postmortem dispatch or an Evidence-Based Patch via Phase A, per the verdict's `exit_path` field. (c) `pre_a.entry == "proposal"` with `Abandon direction` verdict halts the deliverable with no downstream emission. | abort on malformed routing | `scripts/verify-pre-a.sh` |
 
 ---
 
@@ -147,7 +150,10 @@ manifest and the project-local fill. A substitution pass must leave zero
 
 ## Versioning coupling
 
-The generator targets `manifest_version: 1.0.0`. A manifest with a higher
-version is rejected with a message indicating the generator version gap.
-Breaking changes to the manifest schema bump the bundle to `llm-dev-v2/`
-and the generator follows.
+The generator targets `manifest_version: 1.0.0` or `1.1.0`. v1.1 is
+backward-compatible with v1.0.0 manifests: v1.1 additions (`user_facing`,
+`pre_a`, `product_verdict`, pre-A phase enums, new role labels) are all
+optional and default to v1.0.0 behavior when absent. A manifest with a
+higher version than the generator supports is rejected with a message
+indicating the generator version gap. Breaking changes to the manifest
+schema bump the bundle to `llm-dev-v2/` and the generator follows.
