@@ -13,6 +13,7 @@ optional_tokens:
   - REMOTE_ACCESS_TOOL
   - POWER_RESILIENCE_TOOL
   - PACKAGE_MANIFEST
+  - FAMILY_CLI_MAP
 depends_on: [framework.md, 01-worker-session-contract.md]
 ---
 
@@ -53,13 +54,33 @@ blips, and power events.
    the host is ready: ssh works, `<SESSION_TOOL>` starts, service
    auto-restarts, etc.
 
-**Fallback chains.** For each critical function, document a fallback:
+**Fallback chains.** For each critical function, document a fallback.
+Tool choices below are example fills; select tools per project in
+`tokens.local.md`.
 
-| Function         | Primary                   | Fallback                   |
-|------------------|---------------------------|----------------------------|
-| Remote access    | `<REMOTE_ACCESS_TOOL>`    | direct SSH over public IP  |
-| Power resilience | `<POWER_RESILIENCE_TOOL>` | cron-triggered safe-shutdown |
-| Git remote       | local `<PR_TOOL>`         | web UI                     |
+| Function         | Primary                   | Fallback                     |
+|------------------|---------------------------|------------------------------|
+| Remote access    | `<REMOTE_ACCESS_TOOL?>`   | direct SSH over public IP    |
+| Power resilience | `<POWER_RESILIENCE_TOOL?>` | cron-triggered safe-shutdown |
+| Git remote       | local `<PR_TOOL>`         | web UI                       |
+| Model CLIs       | per `<FAMILY_CLI_MAP?>`   | fall back to web UI for authoring-only workers |
+
+**Model-family CLI map.** The worker CLIs this host must support are
+listed in `<FAMILY_CLI_MAP?>`. Example fill (replace per project):
+
+```yaml
+# Example only; fill per project in tokens.local.md
+claude-opus:
+  invocation: "claude --print --model claude-opus-4-6"
+  capabilities: { shell: true, git: true, test_runner: true, doc_index: true }
+codex:
+  invocation: "codex --no-interactive"
+  capabilities: { shell: true, git: true, test_runner: true, doc_index: true }
+```
+
+The template does not hardcode any specific model family, vendor, or CLI.
+Infra tokens have example fills in `tokens.md`; those are examples, not
+the framework's dependencies.
 
 **Evidence.** Every verification-checklist item must include the command
 used and the expected output.

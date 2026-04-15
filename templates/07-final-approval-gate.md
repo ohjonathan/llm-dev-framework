@@ -35,29 +35,35 @@ close. You produce one artifact: the gate result.
 - The tracker.
 - The spec of record (latest approved version).
 
-**Gate prerequisites.** Run each item below. Each must be reproducibly yes.
-One no fails the gate. Do not round up.
+**Gate prerequisites.** Run each item in `<GATE_PREREQUISITES[]>` below.
+Each must be reproducibly yes. One no fails the gate. Do not round up.
 
 ```
-<GATE_PREREQUISITES>
+<GATE_PREREQUISITES[]>
 ```
 
-Minimum prerequisites every gate must include (extend as the project
-requires):
+**Category coverage (mandatory).** The gate must include at least one
+prerequisite in each of the six categories. The schema enforces the
+minimum; this template is the consumer.
 
-1. `<TEST_COMMAND>` passes on the merged-candidate branch with zero failures.
-2. No spec deviations: every spec clause has a corresponding implementation.
-3. Scope lock intact: forbidden symbols absent; allowed paths not exceeded.
-4. Cardinality assertions pass: `<CARDINALITY_ASSERTIONS>` all true.
-5. Canonical verdicts present: B verdict, D.3 verdict, D.5 verification.
-6. No open blockers in any canonical verdict.
-7. Branch is ahead of `<DEFAULT_BRANCH>` by N commits; behind by 0.
-8. Working tree clean on the candidate branch.
-9. Generated-file conflicts (if any) resolved by regeneration per P7.
-10. Regression guards for prior deliverables still pass (list which).
+| Category          | What it covers                                                          |
+|-------------------|-------------------------------------------------------------------------|
+| test              | Full test suite or equivalent passes                                    |
+| scope             | Scope-lock intact: forbidden symbols absent, no changes outside allowed |
+| cardinality       | Manifest's `<CARDINALITY_ASSERTIONS[]>` all pass                         |
+| verdict-presence  | All required canonical verdicts (B.3, D.3) and D.5 verifier artifacts present |
+| blocker-closure   | No open / preserved blocker lines remain in any canonical verdict       |
+| branch            | Branch hygiene: working tree clean, ahead of `<DEFAULT_BRANCH>` by N, behind by 0 |
 
-**Evidence.** Every `yes` requires `direct-run` or `orchestrator-preflight`
-evidence. `static-inspection` is not sufficient for the gate.
+**Evidence (strict).**
+
+- Every `yes` row carries `direct-run` or `orchestrator-preflight`
+  evidence. `static-inspection` is NOT sufficient for the gate.
+- For the `verdict-presence` category, D.5 verifier artifacts count only
+  if at least one of the three verifiers' own evidence label is
+  `direct-run` or `orchestrator-preflight`. Verifier artifacts whose
+  own `evidence_mode` is `static-inspection` are advisory — they do
+  not satisfy this category on their own.
 
 **Output.** Write to `<ARTIFACT_OUTPUT_PATHS>`. Structure:
 
@@ -87,8 +93,11 @@ PASSED (all prerequisites yes, all evidence direct-run or
 orchestrator-preflight) OR FAILED (first failing row: #N).
 
 ## Recommended next action for orchestrator
-If PASSED: merge per P8 (fresh clone, `--no-ff`).
-If FAILED: loop back to the phase that owns the first failing row.
+If PASSED: merge per P8 using a **fresh non-local clone** (not a
+worktree), `--no-ff`, push from the fresh clone.
+If FAILED: loop back to the phase that owns the first failing row's
+category (e.g., `scope` failure → D.4 fix pass; `verdict-presence`
+failure → re-dispatch the missing reviewer / verifier).
 ```
 
 **Halt conditions (extending the contract's final-approval entry).**

@@ -197,6 +197,7 @@ empty when the orchestrator has nothing to inject.
 | `<REMOTE_ACCESS_TOOL?>` | Remote access mesh / tunnel | `Tailscale`, `Wireguard`, direct SSH |
 | `<POWER_RESILIENCE_TOOL?>` | UPS or smart-plug integration | `apcupsd`, `Shelly`, `Tasmota` |
 | `<PACKAGE_MANIFEST?>` | Package bootstrap manifest | `Brewfile`, `apt-packages.txt`, `requirements.txt` |
+| `<FAMILY_CLI_MAP?>` | YAML fragment mapping family → CLI invocation + capabilities. Used by `templates/10-infra-bootstrap.md` to avoid hardcoding specific model families. | (multiline YAML; see template 10 for example shape) |
 
 ---
 
