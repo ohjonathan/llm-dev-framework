@@ -1,10 +1,21 @@
 #!/usr/bin/env bash
-# verify-p3.sh — confirm the example manifest's `model_assignments` for
-# phases B.1, D.2, D.5 each contain ≥3 distinct non-author families.
-# Author family is inferred from the phase-A assignment (role:
-# spec-author).
+# verify-p3.sh — confirm each example manifest's `model_assignments`
+# satisfies the strict P3 rule:
+#   - Phases B.1, D.2, D.5 each have ≥3 distinct non-author families
+#     (across all entries for that phase, aggregated).
+#   - No family holds two roles in the same assignments map (per-entry
+#     check; same family across separate entries is allowed as
+#     same-family-separate-session per P10).
+#   - Author family (inferred from phase-A spec-author role) never
+#     appears as a reviewer on the same phase.
 #
-# Dependency: `python3` with pyyaml (stdlib json + pyyaml).
+# v1.1 user-facing extension: when `user_facing: true`, additionally
+# assert that at least one entry for each of B.1, B.2, D.2 has a
+# `product` role in its assignments. The Product family may overlap
+# an engineering family from another entry on the same phase, provided
+# the Product assignment lives in its own list entry.
+#
+# Dependency: `python3` with pyyaml.
 #
 # Exits 0 on success, non-zero with diagnostics otherwise.
 
@@ -12,58 +23,87 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 bundle="$(cd "$here/.." && pwd)"
-manifest="$bundle/manifest/example-manifest.yaml"
 
-python3 - "$manifest" <<'PY'
+manifests=(
+  "$bundle/manifest/example-manifest.yaml"
+  "$bundle/manifest/example-user-facing-manifest.yaml"
+)
+
+python3 - "${manifests[@]}" <<'PY'
 import sys, yaml
+from collections import defaultdict
 
-path = sys.argv[1]
-with open(path) as f:
-    m = yaml.safe_load(f)
+paths = sys.argv[1:]
+overall_rc = 0
 
-assignments = m.get("model_assignments", [])
+for path in paths:
+    with open(path) as f:
+        m = yaml.safe_load(f)
 
-# Find the author family(ies) from phase A.
-author_families = set()
-for entry in assignments:
-    if entry.get("phase") == "A":
-        for fam, role in entry.get("assignments", {}).items():
-            if role == "spec-author":
-                author_families.add(fam)
+    assignments = m.get("model_assignments", [])
+    user_facing = bool(m.get("user_facing", False))
 
-review_phases = {"B.1", "D.2", "D.5"}
-rc = 0
+    # Author family(ies) from phase A spec-author role.
+    author_families = set()
+    for entry in assignments:
+        if entry.get("phase") == "A":
+            for fam, role in entry.get("assignments", {}).items():
+                if role == "spec-author":
+                    author_families.add(fam)
 
-for entry in assignments:
-    phase = entry.get("phase")
-    if phase not in review_phases:
-        continue
-    fams = set(entry.get("assignments", {}).keys())
-    non_author = fams - author_families
-    if len(non_author) < 3:
-        print(
-            f"verify-p3: phase {phase}: {len(non_author)} non-author family "
-            f"assignments (need ≥3). Found: {sorted(non_author)}; "
-            f"author: {sorted(author_families)}",
-            file=sys.stderr,
-        )
-        rc = 1
-    # P10 check: no family appears twice in the same phase's assignments.
-    fam_list = list(entry.get("assignments", {}).keys())
-    if len(fam_list) != len(set(fam_list)):
-        print(f"verify-p3: phase {phase}: duplicate family in assignments", file=sys.stderr)
-        rc = 1
-    # P3 author-exclusion check.
-    overlap = fams & author_families
-    if overlap:
-        print(
-            f"verify-p3: phase {phase}: author family(ies) {sorted(overlap)} "
-            f"also review — P3 violation",
-            file=sys.stderr,
-        )
-        rc = 1
+    # Aggregate by phase: all family → role mappings across entries.
+    # phase_families[phase] -> set of distinct families across all entries.
+    # phase_roles[phase] -> set of roles across all entries.
+    phase_families = defaultdict(set)
+    phase_roles = defaultdict(set)
+    for entry in assignments:
+        phase = entry.get("phase")
+        amap = entry.get("assignments", {})
+        phase_families[phase].update(amap.keys())
+        phase_roles[phase].update(amap.values())
+        # P10 per-entry: no family appears twice in one assignments map.
+        fams_in_entry = list(amap.keys())
+        if len(fams_in_entry) != len(set(fams_in_entry)):
+            print(f"verify-p3: {path}: phase {phase}: duplicate family in one assignments map (P10 per-session)", file=sys.stderr)
+            overall_rc = 1
 
-if rc == 0:
-    print("verify-p3: OK (B.1, D.2, D.5 all have ≥3 distinct non-author families)")
-sys.exit(rc)
+    review_phases = {"B.1", "D.2", "D.5"}
+    for phase in review_phases:
+        fams = phase_families.get(phase, set())
+        non_author = fams - author_families
+        if len(non_author) < 3:
+            print(
+                f"verify-p3: {path}: phase {phase}: {len(non_author)} non-author "
+                f"family assignments across all entries (need ≥3). Found: "
+                f"{sorted(non_author)}; author: {sorted(author_families)}",
+                file=sys.stderr,
+            )
+            overall_rc = 1
+        overlap = fams & author_families
+        if overlap:
+            print(
+                f"verify-p3: {path}: phase {phase}: author family(ies) {sorted(overlap)} "
+                f"also review — P3 violation",
+                file=sys.stderr,
+            )
+            overall_rc = 1
+
+    if user_facing:
+        user_facing_phases = {"B.1", "B.2", "D.2"}
+        for phase in user_facing_phases:
+            roles = phase_roles.get(phase, set())
+            if "product" not in roles:
+                print(
+                    f"verify-p3: {path}: user_facing=true but phase {phase} has no "
+                    f"`product` role in any model_assignments entry (v1.1 P3 "
+                    f"extension requires Product reviewer on B.1/B.2/D.2 when "
+                    f"user_facing: true)",
+                    file=sys.stderr,
+                )
+                overall_rc = 1
+
+if overall_rc == 0:
+    suffix = f" (user-facing extension checked on {sum(1 for p in paths if yaml.safe_load(open(p)).get('user_facing', False))} of {len(paths)} manifests)"
+    print(f"verify-p3: OK — all manifests satisfy strict P3{suffix}")
+sys.exit(overall_rc)
 PY

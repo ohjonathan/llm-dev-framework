@@ -12,6 +12,7 @@ checks=(
   "verify-tokens.sh"
   "verify-frontmatter.sh"
   "verify-p3.sh"
+  "verify-pre-a.sh"
   "verify-gate-categories.sh"
   "verify-artifact-paths.sh"
   "verify-portability.sh"

@@ -11,43 +11,70 @@ bundle to `frameworks/llm-dev-vN+1/`.
 
 ---
 
-## v1.0.0 — Unreleased (current)
+## v1.0.0 — Released 2026-04-15
 
-**Status.** Draft complete; pending LLM review board.
+**Status.** Released. Merged via PR #3 at commit `1a1d9e5` on 2026-04-15.
+No git tag (tags reserved for a future extracted project).
 
-**Scope.** The bundle as it exists on this branch: doctrine, 12 meta-prompt
-templates, manifest schema + example + generator spec, playbook, tokens
-glossary, worked walkthrough, build-plan archive.
+**Scope as shipped.** The bundle as it existed at v1.0.0 merge: doctrine
+(P1-P12), 16 meta-prompt templates, manifest schema + example +
+generator-spec, playbook, tokens glossary (9 categories), worked
+walkthrough, mechanical conformance suite (7 verify scripts), build-plan
+archive, and canonical review-board verdict + response doc + focused
+re-review round.
 
-**Exit.** Review board produces canonical verdict (`06-meta-consolidator`);
-all preserved blockers fixed; final-approval gate (`07-final-approval-gate`)
-run against the bundle itself returns all-yes. Tag `llm-dev-v1.0.0`.
+**Exit criteria met.** 3-family review board (Claude + Codex + Gemini)
+produced canonical verdict; 7 preserved blockers + 11 should-fixes
+closed in D.4; focused re-review surfaced two RR-CODEX blockers (both
+closed); subtraction-operator pseudo-token gap patched; final-approval
+gate (10 rows / 6 categories) passed.
 
 ---
 
-## v1.1.0 — Planned
+## v1.1.0 — Unreleased (pending v1.1 review board)
 
-**Trigger.** v1.0.0 is stamped; we're about to use v1 on a real
-deliverable in another project.
+**Status.** Scope-complete on branch `frameworks/llm-dev-v1.1`. Phases 0
+through 5 of `docs/v1.1-build-plan.md` shipped; Phase 7 (3-family review
+board) pending. Doctrine decisions captured in
+`docs/v1.1-doctrine-decisions.md`.
 
-**Scope.**
+**Scope shipped.**
 
-- **Proposal Review pre-phase.** Source playbook construct deferred from
-  v1.0.0 (see `framework.md` § Compatibility). v1.1 ships a template for
-  the pre-A proposal/direction review.
-- **Product lens.** Fourth review lens (beyond Peer / Alignment /
-  Adversarial) for user-facing deliverables. Deferred from v1.0.0.
-- **Triage and Validation pre-phase variants.** Playbook supports these
-  as alternative entry points; deferred from v1.0.0.
-- **Any re-review blockers from v1.0.0 that are patch-sized.**
+- **Proposal Review pre-phase** — `templates/16-proposal-review.md`
+  implements playbook §13 (2-lens, Product + Technical) with pre-A
+  carve-out from strict P3.
+- **Triage pre-phase variant** — `templates/17-triage.md` implements
+  playbook §12 (3-lens categorization) including the fast-patch route
+  via `Proceed to Phase C-direct`.
+- **Validation Run pre-phase variant** —
+  `templates/18-validation-run.md` implements playbook §15.3.1
+  observation protocol over deployed code.
+- **Product lens** — `templates/19-review-board-product.md` is a 4th
+  reviewer on Phase B.1 / B.2 / D.2 when `user_facing: true`.
+- **Apache 2.0 licensing** — `LICENSE` at bundle root.
+- **Schema + conformance** — `manifest_version` widens to 1.1.0;
+  backward-compatible additions for `user_facing`, `pre_a`,
+  `product_verdict`. `verify-p3.sh` extended; `verify-pre-a.sh` added.
+- **User-facing example + walkthrough** —
+  `examples/walkthrough-user-facing.md` and
+  `manifest/example-user-facing-manifest.yaml`.
 
-**Non-goals.** No manifest-generator implementation (still v2). No schema
-changes — v1.1 must remain backward-compatible with `v1.0.0` manifests.
+**Non-goals held.** No manifest-generator implementation (still v2). No
+breaking schema changes — v1.0.0 manifests validate under v1.1
+unchanged (mechanically verified by `scripts/verify-schema.sh`).
+
+**Exit (remaining).** 3-family review board produces canonical verdict
+at `review-board/v1.1.0-spec-verdict.md`; all preserved blockers
+closed; CHANGELOG stamped; session archived. Same playbook as v1.0.0;
+expect a focused re-review pass (mechanics slice) if the initial
+review finds RR-scope blockers.
 
 > **Note.** End-to-end template coverage (Phase A author, implementation
 > author, fix summary, verifier) and the strict ≥3-family P3 policy
 > originally planned for v1.1 shipped in v1.0.0 instead, following the
-> LLM review board's verdict on the v1.0.0 draft.
+> LLM review board's verdict on the v1.0.0 draft. v1.1 delivers the
+> scope items that were deferred *from* v1.0.0 (Proposal Review,
+> Product lens, Triage, Validation Run) plus licensing.
 
 ---
 

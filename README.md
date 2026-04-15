@@ -39,7 +39,8 @@ development lifecycle (Spec → Spec Review → Implementation → Code Review).
 | `CHANGELOG.md`                          | Version history                                                            |
 | `ROADMAP.md`                            | Proposed trajectory for v1.x, v2, and speculative v3                       |
 | `PROVENANCE.md`                         | Normative vs non-normative file inventory; downstream-adoption notes       |
-| `scripts/verify-*.sh`                   | Mechanical conformance suite (schema, tokens, frontmatter, P3, portability) |
+| `LICENSE`                               | Apache License 2.0 (canonical text)                                        |
+| `scripts/verify-*.sh`                   | Mechanical conformance suite (schema, tokens, frontmatter, P3, pre-A, portability) |
 
 ## Prerequisites (read before adopting)
 
@@ -81,10 +82,11 @@ passes as-is. Run `bash scripts/verify-all.sh` after any change.
 
 | Script                         | Checks                                                                                         |
 |--------------------------------|------------------------------------------------------------------------------------------------|
-| `verify-schema.sh`             | `manifest/example-manifest.yaml` validates against `manifest/deliverable-manifest.schema.yaml` |
+| `verify-schema.sh`             | both example manifests (`example-manifest.yaml`, `example-user-facing-manifest.yaml`) validate against `manifest/deliverable-manifest.schema.yaml` |
 | `verify-tokens.sh`             | every `<TOKEN>` used in templates is defined in `tokens.md`                                     |
 | `verify-frontmatter.sh`        | each template's `required_tokens` + `optional_tokens` ⇔ body usage                             |
-| `verify-p3.sh`                 | phases B.1 / D.2 / D.5 each have ≥3 distinct non-author families                               |
+| `verify-p3.sh`                 | phases B.1 / D.2 / D.5 each have ≥3 distinct non-author families; user-facing manifests additionally assert Product role on B.1 / B.2 / D.2 |
+| `verify-pre-a.sh`              | (v1.1) if `pre_a` is declared, entry + artifact_path coherent and the matching `artifacts.*` path is declared |
 | `verify-gate-categories.sh`    | `gate_prerequisites` covers the six required categories                                        |
 | `verify-artifact-paths.sh`     | `canonical_verdict` / `family_verdict` / `verification` placeholder shapes valid                |
 | `verify-portability.sh`        | no host-project strings in normative files                                                     |
@@ -111,3 +113,17 @@ Breaking changes to template contracts bump the major (→ `llm-dev-v2/`).
 Derived from an internal four-phase playbook and a post-mortem orchestration
 report from a multi-model deliverable. Every numbered principle in
 `framework.md` carries a provenance comment pointing back to its source.
+
+## License
+
+Apache License 2.0. See `LICENSE` at the bundle root for the full text.
+Downstream adopters copying this bundle must retain `LICENSE` in the
+downstream copy. Apache 2.0 is permissive, includes an explicit
+patent grant, and is compatible with most commercial and open-source
+licenses.
+
+If your project uses a different license, Apache 2.0 §4 permits
+redistribution and relicensing under its terms — include `LICENSE`,
+preserve the copyright and NOTICE if/when one ships, and document any
+modifications you make to the bundle. See `PROVENANCE.md` § License for
+the framework-maintainer rationale.
