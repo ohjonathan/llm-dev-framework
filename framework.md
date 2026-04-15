@@ -33,7 +33,11 @@ The framework runs on two foundational ideas:
 | **Worker (Peer)**           | B, D.2 | Reviews for quality: "Is this good?" Template `03`.                     |
 | **Worker (Alignment)**      | B, D.2 | Reviews for compliance: "Does this match approved docs?" Template `04`. |
 | **Worker (Adversarial)**    | B, D.2 | Reviews for failure: "How does this fail?" Template `05`.               |
+| **Worker (Product)**        | B.1, B.2, D.2 (user-facing only) | Reviews for user impact: "Is this the right thing to build / ship?" Template `19`. |
 | **Meta-Consolidator**       | B.3, D.3 | Adjudicates family verdicts into a canonical verdict. Template `06`. |
+| **Worker (Proposal Reviewer)** | -A.proposal | Pre-A direction review; 2-lens (Adversarial+Product, Alignment+Technical) per playbook §13.4. Template `16`. |
+| **Worker (Triage Author)**  | -A.triage | Pre-A backlog triage; 3-lens (Peer, Alignment, Adversarial) per playbook §12.4. Template `17`. |
+| **Worker (Validation-Run Author)** | -A.validation | Pre-A observation protocol over deployed code per playbook §15.3.1. Template `18`. |
 | **Verifier**                | D.5    | Confirms each D.3 blocker is addressed and no regression. Template `15`. |
 | **Final-Approval Gate**     | D.6    | Runs a structured yes/no prerequisite checklist before merge. Template `07`. |
 | **Retrospective Author**    | E      | Post-merge orchestration report. Template `08`.                         |
@@ -58,18 +62,36 @@ emerge when one session carries more than one. See P10.
                 └─────────── re-scope ◀── re-spec         └─────────── re-implement ◀┘
 ```
 
+**Pre-A variants (optional).** v1.1 adds three optional entry points that
+execute before Phase A when the work is not yet a known-scope deliverable:
+
+```
+  New direction to validate   ──▶ -A.proposal   ──▶ A (Proceed) | 0 (Revise) | 0 (Split) | ∅ (Abandon)
+  Pile of findings to sort    ──▶ -A.triage     ──▶ A (In-scope work) | C direct (trivial fix) | ∅ (Deferred only)
+  Deployed run to observe     ──▶ -A.validation ──▶ A (revised plan) | hotfix/incident | re-run
+```
+
+Pre-A variants are optional; a known-scope deliverable enters at Phase 0 as
+before. Manifests that declare a `pre_a` block produce the pre-A artifact
+before Phase A dispatches (generator-spec invariant 16).
+
 **Entry / exit criteria (summary).** Full exit criteria live in each template.
 
-| Phase | Entry                                   | Exit                                                       |
-|-------|-----------------------------------------|------------------------------------------------------------|
-| 0     | New request or roadmap item             | Scope lock: paths, forbidden paths, cardinality, gates     |
-| A     | Scope lock                              | Spec v1.0 with all mandatory sections + diagrams           |
-| B     | Spec v1.0                               | Canonical verdict == "Approve" or escalate to A            |
-| C     | Spec vN (approved)                      | Pull request against target branch with worker session log |
-| D     | Pull request                            | Canonical verdict + final-approval gate passes → merge     |
-| E     | Merged deliverable                      | Retrospective report; learnings fed back to framework      |
+| Phase           | Entry                                   | Exit                                                       |
+|-----------------|-----------------------------------------|------------------------------------------------------------|
+| -A.proposal     | New direction or approach to validate    | Proposal decision: Proceed to A / Revise / Split / Abandon |
+| -A.triage       | Pile of findings to categorize           | Approved scope: In-Scope / Deferred / Rejected per finding |
+| -A.validation   | Deployed code to observe                 | Observation report + run verdict (clean / inconclusive / defect) |
+| 0               | New request or roadmap item             | Scope lock: paths, forbidden paths, cardinality, gates     |
+| A               | Scope lock (or pre-A exit verdict)       | Spec v1.0 with all mandatory sections + diagrams           |
+| B               | Spec v1.0                               | Canonical verdict == "Approve" or escalate to A            |
+| C               | Spec vN (approved)                      | Pull request against target branch with worker session log |
+| D               | Pull request                            | Canonical verdict + final-approval gate passes → merge     |
+| E               | Merged deliverable                      | Retrospective report; learnings fed back to framework      |
 
-Phases B and D both run the three-lens review board (P4).
+Phases B and D both run the three-lens review board (P4). When
+`user_facing: true` in the manifest, the Phase B.1 / B.2 / D.2 boards add a
+Product reviewer (P3 extension; see P3 below).
 
 ---
 
@@ -114,7 +136,32 @@ version. A phase may contain multiple rounds. Each round produces exactly
 three family verdicts (Peer, Alignment, Adversarial) from three distinct
 non-author families, plus one canonical verdict from the meta-consolidator.
 
-<!-- Provenance: playbook §2 intentional model diversity; v1.0.0 review board verdict §7 B1 -->
+**Pre-A carve-out.** P3 applies to review boards on phase-advance artifacts
+(Phases B and D). The pre-A variants are scoped differently and do not all
+share the strict P3 floor:
+
+- **Proposal Review** (Template `16`, phase `-A.proposal`) uses the 2-reviewer
+  configuration from playbook §13.4 (Reviewer 1 = Adversarial + Product
+  lens; Reviewer 2 = Alignment + Technical lens). It does not gate a phase
+  advance and does not require ≥3 families.
+- **Triage** (Template `17`, phase `-A.triage`) uses the standard 3-lens
+  board (Peer, Alignment, Adversarial) per playbook §12.4 and satisfies P3
+  automatically.
+- **Validation Run** (Template `18`, phase `-A.validation`) is an observation
+  protocol rather than a review board; it has no P3 floor.
+
+**User-facing extension.** When a deliverable's manifest declares
+`user_facing: true`, Phase B.1 / B.2 / D.2 review boards must additionally
+include a Product reviewer (Template `19`). The Product family may be the
+same as one of the three engineering families, provided the Product review
+runs in a separate worker session under P10. This keeps the adoption floor
+at four families while adding the user-impact voice for user-facing
+deliverables. `verify-p3.sh` enforces the branched check. Adopters who prefer
+a strictly-disjoint 5-family composition (1 author + 3 engineering + 1
+Product, all distinct families) may configure their manifest that way; v1.1
+does not mandate it.
+
+<!-- Provenance: playbook §2 intentional model diversity; v1.0.0 review board verdict §7 B1; v1.1 extension scope per docs/v1.1-doctrine-decisions.md §3 -->
 
 ### P4 — Three-lens review
 
@@ -211,11 +258,15 @@ generator (see `manifest/generator-spec.md`) exists to eliminate hand-cloning.
 |---------------------|-------------|----------------------|---------------------------------------|
 | Spec vN             | A           | Author               | `<SPEC_DIR>/<DELIVERABLE_ID>-spec.md` |
 | Family verdict      | B, D        | Peer/Alignment/Adversarial per family | `<REVIEWS_DIR>/<DELIVERABLE_ID>-<phase>-<family>-<role>.md` |
+| Product verdict     | B, D (user-facing only) | Product per family | `<REVIEWS_DIR>/<DELIVERABLE_ID>-<phase>-<family>-product.md` |
 | Canonical verdict   | B, D        | Meta-Consolidator    | `<REVIEWS_DIR>/<DELIVERABLE_ID>-<phase>-verdict.md` |
 | Fix summary         | B, D        | Author               | `<REVIEWS_DIR>/<DELIVERABLE_ID>-<phase>-fix-summary.md` |
 | Final-approval gate | D (final)   | Final-Approval Gate  | `<REVIEWS_DIR>/<DELIVERABLE_ID>-final-approval.md` |
 | Retrospective       | E           | Retrospective author | `<RETRO_DIR>/<DELIVERABLE_ID>-retro.md` |
 | Incident postmortem | ad hoc      | Investigator         | `<INCIDENTS_DIR>/<DATE>-<slug>.md`    |
+| Proposal review verdict | -A.proposal | Proposal Reviewer | `<REVIEWS_DIR>/<DELIVERABLE_ID>-proposal-verdict.md` |
+| Triage report       | -A.triage   | Triage Author        | `<REVIEWS_DIR>/<DELIVERABLE_ID>-triage-report.md` |
+| Validation run report | -A.validation | Validation-Run Author | `<REVIEWS_DIR>/<DELIVERABLE_ID>-validation-run.md` |
 
 Every artifact carries frontmatter: `id`, `deliverable_id`, `phase`, `role`,
 `family`, `evidence_labels_used`, `status`.
@@ -231,7 +282,7 @@ Every template under `templates/` carries frontmatter with these keys:
 | `role`            | yes      | Always `meta-prompt` for templates in this bundle.                   |
 | `audience`        | yes      | One of: `orchestrator`, `worker`, `[orchestrator, worker]`, `human-operator`. |
 | `wraps`           | no       | When set, names the template this one composes with (typically `01-worker-session-contract.md`). Enforces composition order. |
-| `lens`            | no       | For review-board templates: `peer`, `alignment`, `adversarial`, `verifier`, `author`. |
+| `lens`            | no       | For review-board templates: `peer`, `alignment`, `adversarial`, `product`, `verifier`, `author`. |
 | `phase`           | no       | The phase id this template is dispatched in. Used by the generator to pick templates per manifest `model_assignments`. |
 | `required_tokens` | yes      | List of `<TOKEN>` forms that must be substituted before dispatch.   |
 | `optional_tokens` | no       | List of `<TOKEN?>` forms that may be substituted.                    |
@@ -270,9 +321,19 @@ source construct lands in v1. The table below makes the gap explicit.
 | Ten-section spec                   | Shipped (template `12`)                             |
 | One-revision cap                   | Shipped as a halt circuit breaker (three halts on same deliverable/phase/role/family → escalate). See `playbook.md` § Halt circuit breaker. |
 | Spec deviation protocol            | Shipped (template `14` requires deviation declaration with authority citation). |
-| Proposal Review pre-phase          | **Deferred to v1.1.** See `ROADMAP.md`.             |
-| Product lens                       | **Deferred to v1.1.** See `ROADMAP.md`.             |
-| Triage / Validation pre-phase variants | **Deferred to v1.1.** See `ROADMAP.md`.        |
+| Proposal Review pre-phase          | Shipped in v1.1 (template `16`; playbook §13-aligned). |
+| Product lens                       | Shipped in v1.1 as an optional Phase B / D reviewer on user-facing deliverables (template `19`; see extension note below). |
+| Triage pre-phase variant           | Shipped in v1.1 (template `17`; playbook §12-aligned). |
+| Validation / Observation Run       | Shipped in v1.1 (template `18`; playbook §15.3.1-aligned). |
+
+**v1.1 extension note.** Source playbook §13.4 scopes the Product lens to
+Proposal Review only. v1.1 extends Product as an optional fourth reviewer
+on Phase B.1 / B.2 / D.2 when `user_facing: true` in the manifest. This is
+a deliberate framework extension, not a port. Rationale: user-facing
+regressions surface at code time, not proposal time, and the 3-lens board
+does not have a designated user-impact voice. The doctrine decisions
+behind this and other v1.1 additions are recorded in
+`docs/v1.1-doctrine-decisions.md`.
 
 ## Out of scope for this framework
 

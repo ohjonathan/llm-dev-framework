@@ -30,10 +30,13 @@ your first deliverable.
 
 | Situation                                             | Start here                                  |
 |------------------------------------------------------|---------------------------------------------|
+| New direction / approach to validate before specifying | `16-proposal-review.md` (pre-A.proposal)    |
+| Pile of findings / backlog to triage before specifying | `17-triage.md` (pre-A.triage)               |
+| Deployed code to observe under a real-world run        | `18-validation-run.md` (pre-A.validation)   |
 | New deliverable, nothing written yet                  | Draft a manifest (see `manifest/example-manifest.yaml`), then dispatch via `02-phase-dispatch-handoff.md` for phase A |
 | Manifest already drafted, need to run a phase         | `02-phase-dispatch-handoff.md` — the orchestrator wraps it around the role template |
 | A worker halted mid-phase                             | `11-continuation-prompt.md`                 |
-| Need a review board on an artifact someone else wrote | `03`, `04`, `05` in parallel, then `06` to consolidate |
+| Need a review board on an artifact someone else wrote | `03`, `04`, `05` (+ `19` for user-facing) in parallel, then `06` to consolidate |
 | Final sign-off before merge                           | `07-final-approval-gate.md`                 |
 | Post-merge learnings                                  | `08-retrospective.md`                       |
 | Incident in tooling / infra during a run              | `09-incident-postmortem.md`                 |
@@ -100,6 +103,59 @@ The `manifest/deliverable-manifest.schema.yaml` invariant rejects
 `model_assignments` entries for phases `B` and `D.2` that do not satisfy
 these constraints. The orchestrator confirms the constraint at dispatch
 time and halts on failure.
+
+**User-facing addendum (v1.1).** When the manifest declares
+`user_facing: true`, Phase B.1 / B.2 / D.2 boards add a Product reviewer
+(Template `19`). The Product family may overlap one of the three engineering
+families, provided the Product review runs in a separate worker session
+under P10. `verify-p3.sh` enforces both the 3-engineering-family floor AND
+the Product-presence requirement on user-facing deliverables. See
+`framework.md` § P3 for the full rule.
+
+## When the Product lens applies
+
+Trigger: the artifact touches a **user-facing surface**. Examples:
+
+- UI copy, error messages, empty-state strings
+- UX flows (step count, cognitive load, failure visibility)
+- Public API signatures that external users compose against
+- Pricing or billing surfaces (including free-tier bounds)
+- Marketing claims, landing-page promises, onboarding copy
+- Accessibility surfaces (contrast, keyboard nav, screen-reader hints,
+  localization hooks)
+
+Product review is **not** applicable for internal-only code (build scripts,
+test harnesses, CI glue, infra) unless that code produces artifacts the
+user will read. When unsure, mark `user_facing: true` — an unused Product
+reviewer is cheap; a user-facing regression caught post-ship is not.
+
+## Pre-A entry-point selection
+
+Pick a pre-A variant instead of entering Phase 0 directly when:
+
+- **Proposal Review (`-A.proposal`, Template `16`)** — you have an approach
+  to validate, not a pile of findings. Multiple proposed directions; the
+  team needs to converge before committing to a spec. Verdict set: Proceed
+  to A / Revise / Split / Abandon. Per playbook §13, this uses a 2-reviewer
+  board (Adversarial+Product, Alignment+Technical); strict P3 does not
+  apply (see `framework.md` § P3 pre-A carve-out).
+
+- **Triage (`-A.triage`, Template `17`)** — an audit, bug report, or
+  discovery phase surfaced multiple findings that need categorization before
+  a release. Each finding is classified In-Scope / Deferred / Rejected. The
+  board is the standard 3-lens (Peer / Alignment / Adversarial); P3 holds.
+  Fast-patch branch: a triage verdict with only trivial findings may jump
+  straight to C-direct (fix + regression test, skipping A and B) —
+  generator-spec invariant 17 enforces this.
+
+- **Validation Run (`-A.validation`, Template `18`)** — there is deployed
+  or runnable code and you need a structured observation report (field
+  test, performance benchmark, corpus run, pre-release acceptance). Per
+  playbook §15.3.1, this is a gate protocol, not a review board; no P3
+  floor. Verdict set: Run clean (proceed to A) / Run inconclusive (re-run) /
+  Run exposed defect (escalate to hotfix or incident).
+
+If none of the above applies, enter at Phase 0 as before.
 
 ## Halt circuit breaker
 
@@ -169,19 +225,23 @@ an ergonomic upgrade, not a correctness upgrade.
 
 ---
 
-## Known limits of v1
+## Known limits of v1.1
 
 - Requires at least four model-family CLIs (one author + three non-author
-  reviewers). Projects with fewer cannot use v1; there are no degraded
-  modes. See README "Prerequisites" for the exact rule.
+  reviewers). Projects with fewer cannot use v1.x; there are no degraded
+  modes. See README "Prerequisites" for the exact rule. User-facing
+  deliverables may reuse one of those four families as the Product reviewer
+  in a separate P10 session (no raised floor).
 - Manifest generator is spec-only; hand-composition is the v1 workflow.
   Implementation ships in v2 (see `ROADMAP.md` and
   `manifest/generator-spec.md`).
-- Proposal Review pre-phase and Product lens are deferred to v1.1 (see
-  `framework.md` § Compatibility with source playbook).
 - The `infra-bootstrap` template is opt-in and intentionally
   hardware-agnostic; project-specific infra details live in your local
   `tokens.local.md`, not the template body.
+- Pre-A Validation Run (Template `18`) observes a run; it does not *drive*
+  one. Workers that need to execute deployed code depend on the orchestrator
+  (or host-project CI) to produce the run; the template consumes the run's
+  output.
 
 ---
 
