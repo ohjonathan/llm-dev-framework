@@ -27,28 +27,27 @@ run against the bundle itself returns all-yes. Tag `llm-dev-v1.0.0`.
 
 ## v1.1.0 — Planned
 
-**Trigger.** Review-board fixes landed; we're about to use v1 on a real
+**Trigger.** v1.0.0 is stamped; we're about to use v1 on a real
 deliverable in another project.
 
 **Scope.**
 
-- **Phase-A author meta-prompt.** Today the bundle skips an explicit spec-
-  author template (`playbook.md` § "Known limits of v1"). v1.1 ships
-  `templates/12-spec-author.md` with the 10-section spec structure +
-  diagram-alignment rules from `framework.md`.
-- **Review-board rotation policy for 3-family projects.** When only two
-  non-author families are available, v1.1 prescribes which lens to drop
-  (or how to double-role) rather than leaving it per-deliverable. Adds a
-  decision tree to `playbook.md` and a frontmatter field on family
-  verdicts marking the lens-selection rationale.
-- **Fix-summary template.** Extracts the fix-summary artifact (currently
-  implicit between D.3 and D.4) into `templates/13-fix-summary.md` with
-  explicit schema: which blockers addressed, how, regression tests added,
-  scope-lock unchanged proof.
-- **Any review-board blockers from v1.0.0 that are patch-sized.**
+- **Proposal Review pre-phase.** Source playbook construct deferred from
+  v1.0.0 (see `framework.md` § Compatibility). v1.1 ships a template for
+  the pre-A proposal/direction review.
+- **Product lens.** Fourth review lens (beyond Peer / Alignment /
+  Adversarial) for user-facing deliverables. Deferred from v1.0.0.
+- **Triage and Validation pre-phase variants.** Playbook supports these
+  as alternative entry points; deferred from v1.0.0.
+- **Any re-review blockers from v1.0.0 that are patch-sized.**
 
 **Non-goals.** No manifest-generator implementation (still v2). No schema
 changes — v1.1 must remain backward-compatible with `v1.0.0` manifests.
+
+> **Note.** End-to-end template coverage (Phase A author, implementation
+> author, fix summary, verifier) and the strict ≥3-family P3 policy
+> originally planned for v1.1 shipped in v1.0.0 instead, following the
+> LLM review board's verdict on the v1.0.0 draft.
 
 ---
 

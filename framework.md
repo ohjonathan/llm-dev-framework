@@ -15,6 +15,8 @@ The framework runs on two foundational ideas:
 
 - **Model diversity catches what single-model review misses.** Different
   model families produce different risk thresholds, not just more prose.
+  The framework requires ≥3 non-author families for every review board
+  (P3).
 - **Evidence is the currency of consensus.** A verdict without file:line
   citations and reproduction is a preference, not a finding.
 
@@ -22,16 +24,21 @@ The framework runs on two foundational ideas:
 
 ## Roles
 
-| Role                 | Purpose                                                                      |
-|----------------------|------------------------------------------------------------------------------|
-| **Orchestrator**     | Owns phase state, branch hygiene, worker dispatch, gate validation, tracker. Never authors deliverable artifacts. |
-| **Worker (Author)**  | Produces a deliverable artifact under a binding session contract.            |
-| **Worker (Peer)**    | Reviews for quality: "Is this good?"                                         |
-| **Worker (Alignment)**| Reviews for compliance: "Does this match approved docs?"                    |
-| **Worker (Adversarial)**| Reviews for failure: "How does this fail?"                                |
-| **Meta-Consolidator** | Adjudicates family verdicts into a canonical verdict. Preserves supported blockers; downgrades unsupported ones. |
-| **Verifier**         | Confirms fixes did not regress and that the fix addresses the finding.       |
-| **Final-Approval Gate** | Runs a structured yes/no prerequisite checklist before merge.             |
+| Role                        | Phase  | Purpose                                                                |
+|-----------------------------|--------|------------------------------------------------------------------------|
+| **Orchestrator**            | all    | Owns phase state, branch hygiene, worker dispatch, gate validation, tracker. Never authors deliverable artifacts. |
+| **Worker (Spec Author)**    | A      | Produces the spec. Template `12`.                                       |
+| **Worker (Impl Author)**    | C      | Implements the spec. Template `13`.                                     |
+| **Worker (Fix Author)**     | D.4    | Applies fixes from D.3 canonical verdict. Template `14`.                |
+| **Worker (Peer)**           | B, D.2 | Reviews for quality: "Is this good?" Template `03`.                     |
+| **Worker (Alignment)**      | B, D.2 | Reviews for compliance: "Does this match approved docs?" Template `04`. |
+| **Worker (Adversarial)**    | B, D.2 | Reviews for failure: "How does this fail?" Template `05`.               |
+| **Meta-Consolidator**       | B.3, D.3 | Adjudicates family verdicts into a canonical verdict. Template `06`. |
+| **Verifier**                | D.5    | Confirms each D.3 blocker is addressed and no regression. Template `15`. |
+| **Final-Approval Gate**     | D.6    | Runs a structured yes/no prerequisite checklist before merge. Template `07`. |
+| **Retrospective Author**    | E      | Post-merge orchestration report. Template `08`.                         |
+| **Investigator**            | ad hoc | Incident postmortem. Template `09`.                                      |
+| **Infra-Bootstrap Worker**  | ad hoc | Control-plane setup. Template `10`.                                      |
 
 A single worker session holds exactly one role. Role fatigue and blind spots
 emerge when one session carries more than one. See P10.
@@ -93,13 +100,21 @@ at consolidation (P5).
 
 <!-- Provenance: D2 report §3 evidence labels; playbook §9.3 role instructions -->
 
-### P3 — Model diversity
+### P3 — Model diversity (strict)
 
-Every review board uses at least two model families. The same model family may
-not hold more than one role on the same artifact in the same round. The author
-model family may not also review its own authored artifact in that phase.
+Every review board uses **at least three non-author model families**. The
+author family is excluded from reviewing its own artifact in the same phase.
+The same family holds no more than one role per phase. Sessions are
+single-role (P10). No degraded modes: there is no "skip a lens" or
+"double-role" path in v1. If a project has fewer than four model-family
+CLIs configured (three reviewers + one author), it cannot use v1.
 
-<!-- Provenance: playbook §2 intentional model diversity -->
+A **round** is one pass of the full review board on a single artifact
+version. A phase may contain multiple rounds. Each round produces exactly
+three family verdicts (Peer, Alignment, Adversarial) from three distinct
+non-author families, plus one canonical verdict from the meta-consolidator.
+
+<!-- Provenance: playbook §2 intentional model diversity; v1.0.0 review board verdict §7 B1 -->
 
 ### P4 — Three-lens review
 
@@ -116,8 +131,9 @@ Each lens carries a mandatory stance:
 
 ### P5 — Evidence-weighted consensus
 
-A single-family blocker with file:line evidence and a reproduction overrides
-two approvals. Consolidation is not arithmetic voting. The meta-consolidator:
+A blocker raised by a single reviewing family, carrying file:line evidence
+and a reproduction, overrides two approvals from the other families.
+Consolidation is not arithmetic voting. The meta-consolidator:
 
 - preserves blockers that carry evidence (P2), regardless of family count
 - downgrades blockers that do not carry evidence to should-fix
@@ -221,13 +237,33 @@ Every artifact carries frontmatter: `id`, `deliverable_id`, `phase`, `role`,
 
 ---
 
+## Compatibility with source playbook (v1 scope map)
+
+This framework derives from a source LLM-development playbook. Not every
+source construct lands in v1. The table below makes the gap explicit.
+
+| Source playbook construct          | v1 status                                          |
+|-----------------------------------|----------------------------------------------------|
+| Four-phase lifecycle (A / B / C / D) | Shipped (framework.md § Phase state machine)    |
+| Three-lens review board            | Shipped (templates `03` / `04` / `05`)             |
+| Meta-consolidation to canonical verdict | Shipped (template `06`)                        |
+| Fix / Verify loop                  | Shipped (templates `14` / `15`)                     |
+| Final-approval gate                | Shipped (template `07`)                             |
+| Retrospective                      | Shipped (template `08`)                             |
+| Ten-section spec                   | Shipped (template `12`)                             |
+| One-revision cap                   | Shipped as a halt circuit breaker (three halts on same deliverable/phase/role/family → escalate). See `playbook.md` § Halt circuit breaker. |
+| Spec deviation protocol            | Shipped (template `14` requires deviation declaration with authority citation). |
+| Proposal Review pre-phase          | **Deferred to v1.1.** See `ROADMAP.md`.             |
+| Product lens                       | **Deferred to v1.1.** See `ROADMAP.md`.             |
+| Triage / Validation pre-phase variants | **Deferred to v1.1.** See `ROADMAP.md`.        |
+
 ## Out of scope for this framework
 
 - Language/stack-specific test harnesses. The framework declares `<SMOKE_CHECKS>`
   as a token; the project fills it in.
 - CI/CD pipeline integration. The framework assumes a human or orchestrator LLM
   drives dispatch; wiring into CI is project-specific.
-- Auto-activation hooks (e.g., CLAUDE.md, AGENTS.md). The framework is
-  tool-agnostic; activation is a project concern.
+- Tool-specific auto-activation hooks (e.g., agent configuration files). The
+  framework is tool-agnostic; activation is a project concern.
 - Generator implementation. `manifest/generator-spec.md` defines what a
   generator must emit; building it is a v2 task.

@@ -31,6 +31,24 @@ development lifecycle (Spec → Spec Review → Implementation → Code Review).
 | `CHANGELOG.md`                          | Version history                                                            |
 | `ROADMAP.md`                            | Proposed trajectory for v1.x, v2, and speculative v3                       |
 
+## Prerequisites (read before adopting)
+
+- **≥4 model-family CLIs configured.** v1 requires one author family plus
+  three distinct non-author families for every review board, with no
+  degraded modes. A second variant of the same family (e.g., a smaller
+  sibling model) counts as a distinct family so long as it is a separate
+  CLI invocation.
+- **Git + shell access** on the orchestrator host. Workers may have
+  reduced capability (some families cannot execute shell); the
+  orchestrator always does.
+- **A YAML schema validator** for `manifest/example-manifest.yaml`
+  (`check-jsonschema` works; see `scripts/verify-schema.sh`).
+- **The `infra-bootstrap` template is opt-in.** It parameterizes a
+  control-plane host; fill its tokens only if you're standing one up.
+- **The manifest generator is spec-only in v1.** Prompts are hand-
+  composed from templates. See `manifest/generator-spec.md` and
+  `ROADMAP.md` for the v2 implementation.
+
 ## 10-minute adoption
 
 1. Copy `frameworks/llm-dev-v1/` into your repo (or git-submodule it).
@@ -42,7 +60,9 @@ development lifecycle (Spec → Spec Review → Implementation → Code Review).
      `02-phase-dispatch-handoff.md`.
    - Resuming after an interruption → use `11-continuation-prompt.md`.
    - Running just a review board → use `03`/`04`/`05` + `06`.
-5. Dispatch.
+5. Run `bash scripts/verify-all.sh` to confirm the bundle is internally
+   consistent for your project's fill.
+6. Dispatch.
 
 ## Versioning
 

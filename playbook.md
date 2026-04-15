@@ -85,24 +85,43 @@ into orchestration (P1 violation) — halt and escalate.
 
 ---
 
-## Review board — how the three-lens rotation works
+## Review board — strict three-lens composition
 
-With three families and three lenses (Peer, Alignment, Adversarial), and
-the author family excluded, you have exactly two non-author families and
-three lenses. Choose one of:
+v1 requires **at least four model families configured**: one author family
+plus three distinct non-author families for every review board. No
+degraded modes — no "skip a lens", no "double-role same family", no
+"single-family" fallback. If only three families are available, one of
+them can be split into a second variant (e.g., `claude-opus` +
+`claude-sonnet`) so long as the variants are independent CLI invocations.
+If fewer than four distinct families/variants can be configured, v1 is
+not the right tool for the project.
 
-- **Drop the least critical lens.** For greenfield code with no existing
-  architecture, Alignment is often thinner than Peer/Adversarial. Drop it
-  and document the gap in the tracker.
-- **Double-role one family with two sessions.** Same family holds Peer
-  in one session and Adversarial in a separate session. P10
-  (one-role-per-session) is preserved because the sessions are separate.
-  More cost; more coverage.
-- **Add a fourth family.** Add a second Claude run with a different
-  system prompt or different model variant if your CLI matrix supports
-  this.
+The `manifest/deliverable-manifest.schema.yaml` invariant rejects
+`model_assignments` entries for phases `B` and `D.2` that do not satisfy
+these constraints. The orchestrator confirms the constraint at dispatch
+time and halts on failure.
 
-Record the choice in the tracker row for the phase.
+## Halt circuit breaker
+
+If a worker halts three times on the same
+`(deliverable, phase, role, family)` tuple, the orchestrator must
+escalate — do not dispatch a fourth time. Escalation paths:
+
+- Scope-violation loops → return to phase 0 (re-scope the manifest).
+- Capability-mismatch loops → reassign to a different family.
+- Spec-defect loops → return to phase A with a spec-update worker.
+- Framework-defect loops → record the defect against the bundle version
+  and stop; do not patch templates from an in-flight deliverable.
+
+This implements the source playbook's one-revision cap.
+
+## Merge safety (P8 clarification)
+
+For the final merge, use a **fresh non-local clone** (not a worktree).
+Worktrees share the parent clone's `.git`; if the origin state is
+poisoned or tampered with, a worktree inherits the poison. For routine
+per-phase dispatch, a worktree remains acceptable. The final-merge step
+alone requires the fresh clone.
 
 ---
 
@@ -152,16 +171,17 @@ an ergonomic upgrade, not a correctness upgrade.
 
 ## Known limits of v1
 
-- Model assignments are validated by eye, not a schema-aware tool. The
-  walkthrough (`examples/walkthrough-mini-deliverable.md`) catches this
-  explicitly when there are fewer than three non-author families.
-- The review-board rotation for a 3-family project necessarily drops one
-  lens or double-roles. The framework does not yet prescribe which lens
-  to drop; this is recorded per deliverable in the tracker.
-- No phase-A author template in the bundle. Phase A authoring is
-  currently project-local (spec structure is in `framework.md` but the
-  meta-prompt to produce one is not). Candidate for v1.1.
-- Generator is spec-only. Hand-composition is the v1 workflow.
+- Requires at least four model-family CLIs (one author + three non-author
+  reviewers). Projects with fewer cannot use v1; there are no degraded
+  modes. See README "Prerequisites" for the exact rule.
+- Manifest generator is spec-only; hand-composition is the v1 workflow.
+  Implementation ships in v2 (see `ROADMAP.md` and
+  `manifest/generator-spec.md`).
+- Proposal Review pre-phase and Product lens are deferred to v1.1 (see
+  `framework.md` § Compatibility with source playbook).
+- The `infra-bootstrap` template is opt-in and intentionally
+  hardware-agnostic; project-specific infra details live in your local
+  `tokens.local.md`, not the template body.
 
 ---
 
