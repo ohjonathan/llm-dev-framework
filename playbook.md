@@ -151,7 +151,7 @@ Pick a pre-A variant instead of entering Phase 0 directly when:
 - **Validation Run (`-A.validation`, Template `18`)** — there is deployed
   or runnable code and you need a structured observation report (field
   test, performance benchmark, corpus run, pre-release acceptance). Per
-  playbook §15.3.1, this is a gate protocol, not a review board; no P3
+  playbook §15.3 Validation/Observation Runs, this is a gate protocol, not a review board; no P3
   floor. Verdict set: Run clean (proceed to A) / Run inconclusive (re-run) /
   Run exposed defect (escalate to hotfix or incident).
 

@@ -104,7 +104,29 @@ Does this artifact solve a real user problem? Who is the user? What job
 are they trying to do? Does the artifact bring that job closer to done?
 Two to four paragraphs; cite the problem statement.
 
-## 2. UX-friction inventory
+## 2. Product-surface cross-reference
+Every user-facing surface declared in the spec must appear in the
+implementation, and vice versa. Parallels Template 03's "Diagram-prose
+cross-reference" at the Product lens: the diagram equivalent for
+Product is the **inventory of user-visible surfaces** the artifact
+promised vs what it actually exposes. Mismatches are **blocking**
+(per the framework's prose-vs-implementation gate) — a promised CTA
+that ships disabled, an error state that the spec declared but the
+code never reaches, or an implementation surface the spec never
+mentioned all qualify.
+
+| Spec-declared surface | In implementation? | Implementation surface | In spec? |
+|-----------------------|--------------------|------------------------|----------|
+
+(Fill one row per surface in either column. A missing "yes" in either
+direction is a blocking finding routed to §7.)
+
+Also verify: copy strings inventoried in the spec (button labels,
+error messages, empty states, confirmation toasts) match the strings
+the implementation actually renders. Drift here is a blocker because
+copy is the artifact the user reads.
+
+## 3. UX-friction inventory
 Flows that add steps, cognitive load, or rough edges. Walk the golden
 path and one representative edge path; record what the user has to
 think about at each step.
@@ -113,14 +135,14 @@ think about at each step.
 |----|-----------|----------|------------------------------------------|----------|
 | U-<n> | … | … | … | direct-run / ... |
 
-## 3. Copy review
+## 4. Copy review
 Clarity, tone, honesty — including error messages and empty states.
 Flag copy that misleads, hedges, or reads as written-by-engineers-for-
 engineers when the audience is end users.
 
 | ID | Surface (button / banner / error / empty state / ...) | Current copy | Issue | Suggested alternative |
 
-## 4. Accessibility surface
+## 5. Accessibility surface
 Contrast, keyboard navigation, screen-reader hints, focus order,
 localization hooks. Note that accessibility is a feature, not a polish
 pass; blocking findings are appropriate when an inaccessible surface
@@ -128,13 +150,13 @@ ships.
 
 | Concern | Evidence | Severity | Remediation category (contrast / keyboard / aria / localization / focus) |
 
-## 5. Failure-visibility
+## 6. Failure-visibility
 How the user learns something failed; recoverable vs dead-end states.
 For each user-visible failure path:
 
 | Failure path | User-visible signal | Recovery available? | Evidence |
 
-## 6. Issues found
+## 7. Issues found
 
 ### Blocking (Critical — user-facing regression, inaccessible surface, failure dead-end, misleading copy in error path)
 | ID | Description | Location | Evidence | Reproduction | Suggested action |
@@ -148,18 +170,18 @@ Blocking per P5).
 ### Minor
 Same columns; nits and polish.
 
-## 7. Positive observations
+## 8. Positive observations
 What is done well from a user-impact perspective. Required — absence
 reads as unearned severity. Calibrates credibility so Blocking
 findings register as signal, not default skepticism.
 
-## 8. Verdict
+## 9. Verdict
 Approve | Needs Fixes | Re-scope
 
 (Same verdict set as Peer / Alignment / Adversarial. Meta-consolidator
 reads these verbatim — do not invent new verdict labels.)
 
-## 9. Notes
+## 10. Notes
 Anything that doesn't fit above, including cross-cutting concerns where
 a product decision has obvious technical consequences (surface these
 briefly; depth belongs in Peer / Alignment).

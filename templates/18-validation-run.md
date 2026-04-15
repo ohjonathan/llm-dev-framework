@@ -23,16 +23,20 @@ For observing a **deployed or runnable** code path under real or
 representative input and emitting a structured report. This is a gate
 protocol, not a review board: you observe a run, you do not drive one.
 
-Per playbook §15.3.1, a Validation Run is not a development phase — it
-is a protocol for tasks that run deployed code and report results without
-changing it. Examples: field testing, performance benchmarking, corpus
-processing, pre-release acceptance testing.
+Per playbook §15.3 "Validation / Observation Runs" (an H4 sub-section
+under the Hotfix Phase §15.3), a Validation Run is not a development
+phase — it is a protocol for tasks that run deployed code and report
+results without changing it. Examples: field testing, performance
+benchmarking, corpus processing, pre-release acceptance testing.
 
 P3 does not apply (not a review board; see `framework.md` § P3 pre-A
 carve-out).
 
-Provenance: playbook §15.3.1 (Validation / Observation Runs); §15.2
-(Evidence-Based Patch) as a common exit path.
+Provenance: playbook §15.3 → "Validation / Observation Runs" (H4
+sub-section, not §15.3.1 — the playbook does not number at the H4
+level); §15.2 "Patch/Polish Phase" (the Evidence-Based Patch pattern
+referenced as a common exit path is described within §15.3's
+Validation Runs block).
 
 ## BEGIN VALIDATION RUN
 
@@ -62,7 +66,7 @@ If none of these can be produced, the run is **inconclusive** — mark
 the document accordingly and record the narrowing path as far as it
 goes. Do not claim a run verdict without live evidence.
 
-**Verdict set (playbook §15.3.1-aligned).** Exactly one of:
+**Verdict set (playbook §15.3 Validation/Observation Runs aligned).** Exactly one of:
 
 - **Run clean — proceed to A** — observations match expectations; no
   defects; feed forward to Phase A (spec) with the validated approach.

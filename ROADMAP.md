@@ -47,7 +47,7 @@ board) pending. Doctrine decisions captured in
   playbook §12 (3-lens categorization) including the fast-patch route
   via `Proceed to Phase C-direct`.
 - **Validation Run pre-phase variant** —
-  `templates/18-validation-run.md` implements playbook §15.3.1
+  `templates/18-validation-run.md` implements playbook §15.3 Validation/Observation Runs
   observation protocol over deployed code.
 - **Product lens** — `templates/19-review-board-product.md` is a 4th
   reviewer on Phase B.1 / B.2 / D.2 when `user_facing: true`.

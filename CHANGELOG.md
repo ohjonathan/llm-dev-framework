@@ -24,7 +24,7 @@ Shipped:
   exit includes `Proceed to Phase C-direct` fast-patch route
   (generator-spec invariant 17).
 - **Validation Run pre-phase variant**
-  (`templates/18-validation-run.md`). Playbook §15.3.1-aligned
+  (`templates/18-validation-run.md`). Playbook §15.3 (Validation/Observation Runs) aligned
   observation protocol over deployed code; mandatory `direct-run`
   or `orchestrator-preflight` evidence. Verdicts:
   `Run clean — proceed to A | Run inconclusive — re-run with revised
@@ -77,7 +77,7 @@ Shipped:
   License provides downstream-adoption pointer.
 - **Doctrine annex** (`docs/v1.1-doctrine-decisions.md`): records
   the four doctrine decisions that shaped v1.1 execution (Template
-  18 = Validation Run per playbook §15.3.1; Template 16 verdict
+  18 = Validation Run per playbook §15.3; Template 16 verdict
   labels per playbook §13.5; P3 user-facing extension with
   same-family-separate-session; walkthrough supplement). Non-
   normative.

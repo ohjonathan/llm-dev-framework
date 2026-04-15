@@ -37,7 +37,7 @@ The framework runs on two foundational ideas:
 | **Meta-Consolidator**       | B.3, D.3 | Adjudicates family verdicts into a canonical verdict. Template `06`. |
 | **Worker (Proposal Reviewer)** | -A.proposal | Pre-A direction review; 2-lens (Adversarial+Product, Alignment+Technical) per playbook §13.4. Template `16`. |
 | **Worker (Triage Author)**  | -A.triage | Pre-A backlog triage; 3-lens (Peer, Alignment, Adversarial) per playbook §12.4. Template `17`. |
-| **Worker (Validation-Run Author)** | -A.validation | Pre-A observation protocol over deployed code per playbook §15.3.1. Template `18`. |
+| **Worker (Validation-Run Author)** | -A.validation | Pre-A observation protocol over deployed code per playbook §15.3 Validation/Observation Runs. Template `18`. |
 | **Verifier**                | D.5    | Confirms each D.3 blocker is addressed and no regression. Template `15`. |
 | **Final-Approval Gate**     | D.6    | Runs a structured yes/no prerequisite checklist before merge. Template `07`. |
 | **Retrospective Author**    | E      | Post-merge orchestration report. Template `08`.                         |
@@ -324,7 +324,7 @@ source construct lands in v1. The table below makes the gap explicit.
 | Proposal Review pre-phase          | Shipped in v1.1 (template `16`; playbook §13-aligned). |
 | Product lens                       | Shipped in v1.1 as an optional Phase B / D reviewer on user-facing deliverables (template `19`; see extension note below). |
 | Triage pre-phase variant           | Shipped in v1.1 (template `17`; playbook §12-aligned). |
-| Validation / Observation Run       | Shipped in v1.1 (template `18`; playbook §15.3.1-aligned). |
+| Validation / Observation Run       | Shipped in v1.1 (template `18`; playbook §15.3 Validation/Observation Runs aligned). |
 
 **v1.1 extension note.** Source playbook §13.4 scopes the Product lens to
 Proposal Review only. v1.1 extends Product as an optional fourth reviewer

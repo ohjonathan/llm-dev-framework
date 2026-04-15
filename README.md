@@ -30,7 +30,7 @@ development lifecycle (Spec → Spec Review → Implementation → Code Review).
 | `templates/15-verifier.md`              | Phase D.5 verifier (confirms each blocker addressed, no regression)         |
 | `templates/16-proposal-review.md`       | Pre-A.proposal direction review (2-lens; playbook §13-aligned)              |
 | `templates/17-triage.md`                | Pre-A.triage backlog categorization (3-lens; playbook §12-aligned)          |
-| `templates/18-validation-run.md`        | Pre-A.validation observation protocol over deployed code (playbook §15.3.1) |
+| `templates/18-validation-run.md`        | Pre-A.validation observation protocol over deployed code (playbook §15.3 Validation/Observation Runs) |
 | `templates/19-review-board-product.md`  | Product lens: "Is this the right thing to build/ship?" (user-facing only)   |
 | `manifest/deliverable-manifest.schema.yaml` | Schema for a typed YAML manifest describing a deliverable              |
 | `manifest/example-manifest.yaml`        | Worked example against a toy deliverable                                   |
