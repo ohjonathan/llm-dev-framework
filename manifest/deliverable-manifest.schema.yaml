@@ -9,7 +9,11 @@
 # cannot express (strict ≥3 non-author family rule, command-expectation
 # grammar conformance, pre-A coherence) are enforced by scripts/verify-*.sh.
 #
-# v1.1 additions (all additive — no v1.0.0 manifest is rejected):
+# v1.1 additions (all additive — any manifest that already carried
+# `manifest_version: "1.0.0"` validates unchanged against the v1.1
+# schema; manifests drafted before `manifest_version` was required
+# still need the field added — the `required` list itself is
+# unchanged from v1.0.0):
 #   - manifest_version accepts "1.0.0" or "1.1.0".
 #   - phase_id enum gains three pre-A variants (-A.proposal, -A.triage,
 #     -A.validation) for optional entry points before Phase A.
@@ -134,8 +138,9 @@ properties:
         type: string
         enum: [proposal, triage, validation]
       artifact_path:
-        description: Resolved path for the pre-A artifact. Must be produced before Phase A.
+        description: Resolved path for the pre-A artifact. Must be produced before Phase A. Non-empty string (minLength enforced; verify-pre-a.sh also rejects whitespace-only values).
         type: string
+        minLength: 1
 
   id:
     description: Unique deliverable identifier (fills <DELIVERABLE_ID>).
