@@ -103,7 +103,44 @@ passes as-is. Run `bash scripts/verify-all.sh` after any change.
 | `verify-portability.sh`        | no host-project strings in normative files                                                     |
 | `verify-d6-gate.sh` (v1.2)     | parses a D.6 final-approval gate artifact and asserts every row is `PASSED` with an allowed evidence-class tag. Per-deliverable: `bash scripts/verify-d6-gate.sh <final-approval-path>`. `verify-all.sh` runs it against `examples/d6-gate-fixture.md` as a regression. |
 | `verify-circuit-breaker.sh` (v1.2) | validates `review_rounds` schema and reports per-phase CB state (fires on ID overlap across rounds; quiescent on new IDs). Called by `verify-all.sh` on the two example manifests; adopters can invoke `bash scripts/verify-circuit-breaker.sh <manifest-path>` per-deliverable. |
+| `verify-adopter.sh` (v1.2)     | unified adopter entrypoint. Runs schema / p3 / gate-categories / artifact-paths against a single adopter manifest path with `--manifest` flag. Per-deliverable: `bash scripts/verify-adopter.sh <manifest-path>`. |
 | `verify-all.sh`                | runs all of the above; exit non-zero on any failure                                            |
+
+## Adopter CI integration (v1.2+)
+
+Adopters copying this bundle into their repo (or referencing it via
+submodule / subtree) typically care about two different verification
+surfaces:
+
+- **The bundle itself.** Did the upstream copy land intact? `bash
+  scripts/verify-all.sh` walks the bundle's own invariants (schema
+  validity, token coverage, template frontmatter, portability, etc.)
+  and the two bundled example manifests. Runs without args; exits
+  non-zero on any gap. Appropriate in bundle-upgrade CI (when
+  re-copying a new bundle version).
+- **Your own manifest.** Does an adopter-authored deliverable manifest
+  satisfy the framework's manifest-scoped invariants? `bash
+  scripts/verify-adopter.sh <manifest-path>` runs the four
+  manifest-scoped checks (schema, P3, gate-categories,
+  artifact-paths) against a single adopter manifest path.
+  Appropriate in per-deliverable CI.
+
+Each of the four manifest-scoped scripts also accepts a
+`--manifest <path>` flag if you want to invoke them individually. The
+default (no flag) remains the bundle-maintainer behavior (validate
+the two bundled examples) so existing `verify-all.sh` runs are
+unchanged.
+
+Example adopter CI pattern (GitHub Actions):
+
+```yaml
+- name: Validate adopter manifest
+  run: bash ops/llm-dev-v1/scripts/verify-adopter.sh ops/manifests/my-deliverable.yaml
+```
+
+`verify-circuit-breaker.sh <manifest-path>` is runtime-state-aware
+(reads `review_rounds`); invoke it post-round rather than in manifest
+CI.
 
 **Install dependencies**:
 
