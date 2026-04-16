@@ -96,11 +96,12 @@ passes as-is. Run `bash scripts/verify-all.sh` after any change.
 | `verify-schema.sh`             | both example manifests (`example-manifest.yaml`, `example-user-facing-manifest.yaml`) validate against `manifest/deliverable-manifest.schema.yaml` |
 | `verify-tokens.sh`             | every `<TOKEN>` used in templates is defined in `tokens.md`                                     |
 | `verify-frontmatter.sh`        | each template's `required_tokens` + `optional_tokens` ⇔ body usage                             |
-| `verify-p3.sh`                 | phases B.1 / D.2 / D.5 each have ≥3 distinct non-author families; user-facing manifests additionally assert Product role on B.1 / B.2 / D.2 |
+| `verify-p3.sh`                 | phases B.1 / D.2 / D.5 each have ≥3 distinct non-author families; user-facing manifests additionally assert Product role on B.1 / B.2 / D.2; v1.2+ manifests additionally require adversarial ≠ author provider (escape hatch: `gate_prerequisites` id prefix `G-xprov-adv-<phase>`) |
 | `verify-pre-a.sh`              | (v1.1) if `pre_a` is declared, entry + artifact_path coherent and the matching `artifacts.*` path is declared |
 | `verify-gate-categories.sh`    | `gate_prerequisites` covers the six required categories                                        |
 | `verify-artifact-paths.sh`     | `canonical_verdict` / `family_verdict` / `verification` placeholder shapes valid                |
 | `verify-portability.sh`        | no host-project strings in normative files                                                     |
+| `verify-d6-gate.sh` (v1.2)     | parses a D.6 final-approval gate artifact and asserts every row is `PASSED` with an allowed evidence-class tag. Per-deliverable: `bash scripts/verify-d6-gate.sh <final-approval-path>`. `verify-all.sh` runs it against `examples/d6-gate-fixture.md` as a regression. |
 | `verify-all.sh`                | runs all of the above; exit non-zero on any failure                                            |
 
 **Install dependencies**:

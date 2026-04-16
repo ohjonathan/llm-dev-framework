@@ -187,6 +187,39 @@ poisoned or tampered with, a worktree inherits the poison. For routine
 per-phase dispatch, a worktree remains acceptable. The final-merge step
 alone requires the fresh clone.
 
+## D.6 Final-approval gate (v1.2+)
+
+The D.6 gate is structural: one `FAILED` row fails the gate. Template
+`07-final-approval-gate.md` produces the gate artifact with a
+machine-readable table — columns `#`, `Prerequisite`, `Result`,
+`Evidence class`, `Reproduction`. Result tokens are exact
+`PASSED`/`FAILED`; Evidence class uses the allowed tag set defined in
+Template 07.
+
+**Primary mechanism (v1.2+).** `scripts/verify-d6-gate.sh
+<final-approval-path>` parses the gate table and asserts every row is
+`PASSED` with an allowed Evidence-class tag (`test-pass`,
+`file-exists`, `grep-empty`, etc. — see Template 07 for the
+definitive list). The script emits row-level diagnostics on failure
+and exits non-zero. This is the default D.6 gate for v1.2+
+deliverables; adopters run it against their deliverable's
+final-approval artifact before invoking the merge sequence.
+
+**Reviewer-dispatched alternative (edge cases only).** For
+deliverables whose final-approval shape diverges from the standard
+(multi-deliverable merges, specialized post-merge audits, manual
+overrides), dispatch a reviewer family using Template 07 directly.
+The reviewer produces the same artifact shape; the orchestrator
+inspects the Gate outcome line manually. This path is deprecated for
+routine deliverables — keep it available, but prefer the script for
+reproducibility.
+
+**Fixture regression.** `scripts/verify-all.sh` runs
+`verify-d6-gate.sh` against `examples/d6-gate-fixture.md` on every
+invocation as a regression guard. If the script's parser or the gate
+schema drifts, the fixture check fails before any adopter's
+deliverable run does.
+
 ---
 
 ## Failure-mode catalog (observed → framework remediation)
