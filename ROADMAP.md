@@ -78,9 +78,10 @@ the last mechanics gap (Codex-7). Same playbook as v1.0.0.
 
 ---
 
-## v1.1.1 — Released 2026-04-16
+## v1.1.1 — Candidate (2026-04-16)
 
-**Status.** Released via PR #TBD (merge `TBD`). Cherry-picked from
+**Status.** Under review as PR #7 (merge SHA `TBD` until the
+cross-family canonical verdict reaches Approve). Cherry-picked from
 folio.love PR #51 (merge `ab4bc2735660`) — the first production
 adopter of v1.1.0 surfaced five backward-compat-safe bug fixes; the
 framework maintainer pulled them into the canonical bundle so the two
@@ -104,16 +105,21 @@ copies stay byte-equivalent.
   normative. Template 06 adds a 3-step procedure; `playbook.md`
   cross-references it in the review-board section.
 
-**Non-goals held.** No schema contract changes — v1.0.0 and v1.1.0
-example manifests validate under v1.1.1 unchanged (mechanically
-confirmed by `scripts/verify-schema.sh`). No template introduced or
-removed. `verify-all.sh` remains 8-script / 8 green.
+**Non-goals held.** No breaking schema changes, no schema renames, no
+new templates, no token removals. Existing templates and scripts
+receive patch-level normative clarifications only (Template 06 B.3
+cardinality re-baseline; Template 08 archive ordering; verify-schema
+exit-semantics; verify-tokens orchestrator-only suppression; `id`
+regex widening). v1.0.0 and v1.1.0 example manifests validate under
+v1.1.1 unchanged (mechanically confirmed by `scripts/verify-schema.sh`).
+`verify-all.sh` remains 8-script / 8 green.
 
-**Exit criteria met.** 2-family review board (Claude + Codex) per
-patch-release policy; Gemini runs reviewer-of-reviewer on the
-meta-consolidator output. Canonical verdict at
-`frameworks/llm-dev-v1/review-board/v1.1.1-spec-verdict.md`. CHANGELOG
-stamped; session archived via `ontos log -e "v1-1-1-release"`.
+**Exit criteria (pending merge).** 2-family review board (Claude +
+Codex) per patch-release policy; Gemini reviewer-of-reviewer audits
+the cross-family meta-consolidator. Canonical verdict at
+`frameworks/llm-dev-v1/review-board/v1.1.1-spec-verdict.md` upon
+Approve. Post-merge stamp replaces TBD PR# and merge SHA; session
+archived via `ontos log -e "v1-1-1-release"`.
 
 ---
 
