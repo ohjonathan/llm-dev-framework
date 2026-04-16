@@ -1,4 +1,4 @@
-# Deliverable Manifest Schema — v1.1.0 (backward-compatible with v1.0.0)
+# Deliverable Manifest Schema — v1.2.0 (backward-compatible with v1.0.0, v1.1.0, v1.1.1)
 #
 # Structural + typed spec for a deliverable manifest. A manifest drives the
 # prompt-suite generator (see generator-spec.md) and is the source of truth
@@ -14,7 +14,12 @@
 # schema; manifests drafted before `manifest_version` was required
 # still need the field added — the `required` list itself is
 # unchanged from v1.0.0):
-#   - manifest_version accepts "1.0.0" or "1.1.0".
+#   - manifest_version accepts "1.0.0", "1.1.0", "1.1.1", or "1.2.0".
+#     v1.1.1 adopters may stamp "1.1.1" even though v1.1.1 added no
+#     schema fields — the version string tracks bundle identity.
+#     v1.2.0 unlocks review_rounds[] + cli_capability_matrix[].evidence_cap
+#     (both optional + additive) and the P3 adversarial-family
+#     MUST-differ-provider invariant enforced by verify-p3.sh.
 #   - phase_id enum gains three pre-A variants (-A.proposal, -A.triage,
 #     -A.validation) for optional entry points before Phase A.
 #   - role_label enum gains `product` (user-facing review lens) plus
@@ -113,9 +118,16 @@ definitions:
 properties:
 
   manifest_version:
-    description: Semver of this schema (tied to bundle version). v1.1 accepts v1.0.0 manifests unchanged.
+    description: |
+      Semver of this schema (tied to bundle version). Each enum value is
+      the bundle version the manifest targets. v1.2.0 accepts v1.0.0,
+      v1.1.0, and v1.1.1 manifests unchanged. Adopters upgrading from an
+      older bundle should bump this field to the target bundle version
+      to opt into any new enforcement layered on top (e.g., v1.2+
+      adversarial-family MUST-differ-provider in verify-p3.sh is
+      version-gated on manifest_version ≥ 1.2.0).
     type: string
-    enum: ["1.0.0", "1.1.0"]
+    enum: ["1.0.0", "1.1.0", "1.1.1", "1.2.0"]
 
   user_facing:
     description: When true, Phases B.1/B.2/D.2 require a Product reviewer (Template 19) in model_assignments. Enforcement lives in verify-p3.sh. Default false preserves v1.0.0 behavior.
