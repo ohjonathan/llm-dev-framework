@@ -168,12 +168,21 @@ hyphen-delimited segment of the family name: `claude-opus` and
 `claude-sonnet` share provider `claude`; `codex` and `gemini` each form
 their own provider. Same-provider adversarial review is `advisory-only`
 — its blockers do not gate phase advance on their own — and is permitted
-only when the manifest's `gate_prerequisites` includes an entry with id
-prefix `G-xprov-adv-<phase>` documenting a cross-provider second pass
-artifact that runs before D.6. `verify-p3.sh` enforces this mechanically
-on v1.2+ manifests; v1.0 / v1.1 / v1.1.1 manifests are grandfathered.
+only when the manifest declares a `cross_provider_adversarial_passes[]`
+entry with:
+1. `provider` different from any author family's provider (second pass
+   is genuinely cross-provider);
+2. `artifact_path` referenced by at least one `gate_prerequisites` entry
+   of category `verdict-presence` (the second-pass artifact is
+   mechanically checked at D.6).
+`verify-p3.sh` enforces both conditions on v1.2+ manifests;
+v1.0 / v1.1 / v1.1.1 manifests are grandfathered. The v1.2.0-RC1
+gate-id-prefix convention (`G-xprov-adv-<phase>`) was removed in the
+v1.2 fix-pass after Codex Alignment demonstrated a bypass using a
+dummy gate entry.
 Evidence: D3 Manifest Spec retro (same-provider + sandbox adversarial
-produced advisory-only quality 5× in one run); folio.love F-006.
+produced advisory-only quality 5× in one run); folio.love F-006; v1.2.0
+Codex Alignment ALIGN-BLOCKER1.
 
 <!-- Provenance: playbook §2 intentional model diversity; v1.0.0 review board verdict §7 B1; v1.1 extension scope per docs/v1.1-doctrine-decisions.md §3; v1.2 adversarial-family invariant per docs/v1.2-build-plan.md §Phase-1.1 -->
 

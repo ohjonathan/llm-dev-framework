@@ -19,9 +19,10 @@
 # the adversarial family at B.1 / B.2 / D.2 must not share a provider
 # with the author family (provider = first hyphen-delimited segment of
 # the family name). Same-provider adversarial is advisory-only and
-# requires a `gate_prerequisites` entry with id prefix
-# `G-xprov-adv-<phase>` to authorize. Pre-v1.2 manifests are
-# grandfathered.
+# requires a structured `cross_provider_adversarial_passes[]` entry
+# whose provider differs from the author's AND whose artifact_path is
+# referenced by a `gate_prerequisites` entry of category
+# verdict-presence. Pre-v1.2 manifests are grandfathered.
 #
 # Dependency: `python3` with pyyaml.
 #
@@ -167,14 +168,65 @@ for path in paths:
             return str(family).split("-", 1)[0]
 
         author_providers = {_provider_of(f) for f in author_families if f}
-        # Escape-hatch phases: any gate_prerequisites entry with id prefix
-        # `G-xprov-adv-<phase>` authorizes same-provider adversarial for
-        # that phase as advisory-only (with a cross-provider second pass).
+
+        # v1.2 escape hatch (structured; replaces the v1.2.0-RC1 gate-id-prefix
+        # convention that Codex ALIGN-BLOCKER1 showed was bypassable by a
+        # dummy gate prerequisite). The manifest declares
+        # `cross_provider_adversarial_passes[]` with
+        # {phase, family, provider, artifact_path}; verify-p3 asserts:
+        #   1. provider != any author provider (the second pass IS
+        #      cross-provider);
+        #   2. a `gate_prerequisites` entry of category `verdict-presence`
+        #      references `artifact_path` in its `verification.command`
+        #      (the second-pass artifact is mechanically checked at D.6).
+        # If both conditions hold, the phase is authorized for advisory-only
+        # same-provider adversarial.
+        xprov_passes = m.get("cross_provider_adversarial_passes") or []
+        gate_prereqs = m.get("gate_prerequisites") or []
         escape_phases = set()
-        for gp in (m.get("gate_prerequisites") or []):
-            gid = str(gp.get("id", "") or "")
-            if gid.startswith("G-xprov-adv-"):
-                escape_phases.add(gid[len("G-xprov-adv-"):])
+        for i, xp in enumerate(xprov_passes):
+            xp_phase = xp.get("phase")
+            xp_family = xp.get("family")
+            xp_provider = xp.get("provider")
+            xp_artifact = xp.get("artifact_path")
+            ok = True
+            # Provider cross-reference: must be different from author providers.
+            if xp_provider in author_providers:
+                print(
+                    f"verify-p3: {path}: cross_provider_adversarial_passes[{i}] "
+                    f"provider {xp_provider!r} is the SAME as an author provider "
+                    f"{sorted(author_providers)}; the second pass must be cross-"
+                    f"provider to act as a v1.2 escape hatch.",
+                    file=sys.stderr,
+                )
+                overall_rc = 1
+                ok = False
+            # verdict-presence gate cross-reference: some gate_prerequisites entry
+            # of category verdict-presence must reference xp_artifact in its
+            # verification.command string. This ties the escape hatch to a
+            # mechanically-checkable D.6 gate row.
+            artifact_referenced = False
+            for gp in gate_prereqs:
+                if gp.get("category") != "verdict-presence":
+                    continue
+                cmd = ((gp.get("verification") or {}).get("command") or "")
+                if xp_artifact and xp_artifact in cmd:
+                    artifact_referenced = True
+                    break
+            if not artifact_referenced:
+                print(
+                    f"verify-p3: {path}: cross_provider_adversarial_passes[{i}] "
+                    f"artifact_path {xp_artifact!r} is not referenced by any "
+                    f"`gate_prerequisites` entry with category=verdict-presence. "
+                    f"The escape hatch requires a mechanical D.6 check that the "
+                    f"second-pass artifact exists — add a gate_prerequisite whose "
+                    f"verification.command contains this artifact_path.",
+                    file=sys.stderr,
+                )
+                overall_rc = 1
+                ok = False
+            if ok:
+                escape_phases.add(xp_phase)
 
         adv_check_phases = {"B.1", "B.2", "D.2"}
         for entry in assignments:
@@ -193,9 +245,11 @@ for path in paths:
                         f"invariant (manifest_version {manifest_version}) "
                         f"requires a different provider; same-provider "
                         f"adversarial is advisory-only and must be authorized "
-                        f"via a gate_prerequisites entry with id "
-                        f"`G-xprov-adv-{phase}` that names a cross-provider "
-                        f"second-pass artifact (see framework.md § P3).",
+                        f"via a `cross_provider_adversarial_passes[]` entry "
+                        f"for phase {phase} with a cross-provider `provider` "
+                        f"and an `artifact_path` that a verdict-presence "
+                        f"`gate_prerequisites` entry references (see "
+                        f"framework.md § P3 Adversarial-family invariant).",
                         file=sys.stderr,
                     )
                     overall_rc = 1

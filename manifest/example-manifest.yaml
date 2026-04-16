@@ -154,6 +154,20 @@ review_rounds:
     round: 1
     preserved_blocker_ids: ["SPEC-1", "SPEC-2"]
 
+# (v1.2+) Demo of the structured same-provider-adversarial escape hatch.
+# This manifest's B.1 assigns claude-sonnet (adversarial) with claude-opus
+# as author — both share provider `claude`. Under v1.2+ the P3
+# Adversarial-family invariant (framework.md § P3) requires declaring a
+# cross-provider second-pass here AND a matching verdict-presence gate
+# (see gate_prerequisites below). verify-p3.sh validates both.
+# (This manifest_version is 1.0.0 so the check is grandfathered — the
+# entry demonstrates shape only.)
+cross_provider_adversarial_passes:
+  - phase: "B.1"
+    family: codex
+    provider: codex
+    artifact_path: "docs/reviews/currency-converter-B.1-r2-codex-adversarial.md"
+
 # Gate prerequisites organized by category. Every category has ≥1 entry.
 # Self-contained commands only — no project-local scripts required.
 gate_prerequisites:
@@ -217,6 +231,16 @@ gate_prerequisites:
     verification:
       command: "git rev-list --count HEAD..main"
       expect: "eq:0"
+  # (v1.2+) verdict-presence gate paired with the cross_provider_adversarial_passes
+  # entry above. Demonstrates the structural linkage verify-p3.sh requires:
+  # the escape-hatch artifact_path must appear in a verdict-presence gate's
+  # verification.command string for the escape hatch to authorize the phase.
+  - id: G-xprov-adv-B.1
+    category: verdict-presence
+    description: "(v1.2+) Cross-provider adversarial second-pass artifact exists (codex adversary review of B.1 under the structured escape hatch)."
+    verification:
+      command: "test -f docs/reviews/currency-converter-B.1-r2-codex-adversarial.md"
+      expect: "exit-0"
 
 tracker:
   path: "docs/trackers/currency-converter.md"

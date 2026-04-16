@@ -31,8 +31,11 @@ provider with the author family under a `manifest_version: 1.2.0` or later
 manifest, halt immediately: emit zero blockers, mark the session
 `advisory-only` in your output frontmatter, and signal the orchestrator to
 either reassign adversarial to a cross-provider family or authorize the
-advisory-only path via a `gate_prerequisites` entry with id prefix
-`G-xprov-adv-<phase>` that names a cross-provider second-pass artifact.
+advisory-only path by declaring a
+`cross_provider_adversarial_passes[]` entry in the manifest whose
+`provider` differs from the author's and whose `artifact_path` is
+referenced by a `gate_prerequisites` entry of category
+`verdict-presence`.
 Under pre-v1.2 manifests the rule is advisory: proceed normally but note
 the same-provider dispatch in section 10. See `framework.md § P3`.
 
@@ -203,9 +206,11 @@ Approve | Needs Fixes | Re-scope
   shares a provider with the author family. Halt immediately. Do NOT emit
   blockers. Write the frontmatter with `status: halted` and a stub body
   that names the provider collision. Signal the orchestrator to either
-  reassign to a cross-provider family or add a `gate_prerequisites` entry
-  with id prefix `G-xprov-adv-<phase>` to authorize advisory-only mode
-  with a cross-provider second pass. See `framework.md § P3
+  reassign to a cross-provider family or declare a
+  `cross_provider_adversarial_passes[]` entry in the manifest (with
+  cross-provider `provider` and an `artifact_path` referenced by a
+  verdict-presence `gate_prerequisites` entry) to authorize advisory-only
+  mode with a cross-provider second pass. See `framework.md § P3
   Adversarial-family invariant`.
 
 ## END ADVERSARIAL REVIEW

@@ -343,6 +343,43 @@ properties:
             command: { type: string }
             expect:  { "$ref": "#/definitions/expectation" }
 
+  cross_provider_adversarial_passes:
+    description: |
+      (v1.2+) When the manifest assigns an `adversarial` role whose family
+      shares a provider with the author family on B.1, B.2, or D.2 (e.g.,
+      claude-sonnet adversarial with claude-opus author), the v1.2 P3
+      adversarial-family invariant requires a cross-provider second-pass
+      review artifact to authorize the same-provider adversarial as
+      advisory-only. This field is the structured declaration of that
+      second pass.
+      verify-p3.sh enforces two conditions per entry:
+        1. `provider` MUST be different from any author provider (the
+           second pass is genuinely cross-provider).
+        2. At least one `gate_prerequisites` entry of category
+           `verdict-presence` MUST reference `artifact_path` in its
+           `verification.command` string (the second-pass artifact is
+           mechanically checked at D.6).
+      Replaces the v1.2.0-RC1 gate-id-prefix convention, which was
+      bypassable by a dummy `gate_prerequisites` entry (folio.love-style
+      ALIGN-BLOCKER1; Codex Alignment review of v1.2.0 candidate).
+      Pre-v1.2 manifests ignore this field.
+    type: array
+    items:
+      type: object
+      required: [phase, family, provider, artifact_path]
+      additionalProperties: false
+      properties:
+        phase: { "$ref": "#/definitions/phase_id" }
+        family: { type: string, minLength: 1 }
+        provider:
+          description: Provider label; must differ from the author family's provider (first hyphen-delimited segment of the author family name).
+          type: string
+          minLength: 1
+        artifact_path:
+          description: Path pattern for the cross-provider second-pass review artifact. Must be referenced by a verdict-presence gate_prerequisites entry.
+          type: string
+          minLength: 1
+
   review_rounds:
     description: |
       (v1.2+) Optional log of completed review-board rounds per phase.
