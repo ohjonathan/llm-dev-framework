@@ -82,8 +82,24 @@ the body. `scripts/verify-frontmatter.sh` enforces this mechanically.
 | `<DEFAULT_BRANCH>` | Branch merges target | `main` |
 | `<BRANCH_CONVENTION>` | Pattern for worker branches | `feat/<DELIVERABLE_ID>-<role>` |
 | `<WORKTREE_ROOT>` | Directory where per-deliverable worktrees live | `/tmp/myrepo-worktrees` |
+| `<MERGE_WORKSPACE?>` | (v1.2+) Fresh non-local clone used at final merge per `playbook.md § Merge safety`. Distinct from `<WORKSPACE>` (orchestrator-host repo) and per-phase worktrees under `<WORKTREE_ROOT>`. Required only on D.6 → merge; leave empty until then. | `/tmp/myrepo-mergeclone-<deliverable-id>` |
 | `<MANIFEST_DIR>` | (v1.2+) Directory where adopter deliverable manifests live. Convention: `frameworks/manifests/` for monorepos that host the bundle alongside manifests; `manifests/` for standalone adopter repos. Required fill; referenced by `examples/day-one.sh` bootstrap. | `frameworks/manifests/` or `manifests/` |
 | `<PR_TOOL>` | CLI or API name for PR creation | `gh` |
+
+**Workspace / worktree / merge-workspace clarifier (v1.2+).** Three
+related directory tokens that the orchestrator must not confuse —
+D3 retro §1 recorded one such confusion during merge. Distinct
+purposes; distinct lifetimes:
+
+| Token | Purpose | Lifetime | Location |
+|-------|---------|----------|----------|
+| `<WORKSPACE>` | Orchestrator-host repo; source of truth for branch state, commits, manifest reads. | Persistent; one per project on the orchestrator host. | `/home/me/myrepo` (example) |
+| `<WORKTREE_ROOT>` (+ per-phase subdirs) | Per-phase / per-role sandboxes where workers execute. Share the parent clone's `.git`. Cheap to create / destroy; one per `(deliverable, role, family)` dispatch. | Ephemeral (lifetime of the dispatch + any follow-up debugging). | `/tmp/myrepo-worktrees/<DELIVERABLE_ID>/<ROLE>-<FAMILY>` |
+| `<MERGE_WORKSPACE?>` | Final-merge-only fresh non-local clone (not a worktree — worktrees share `.git` with the parent, which defeats the integrity guarantee). Used once per merge; then deleted. | Single-use. Created at D.6 gate pass, deleted post-merge. | `/tmp/myrepo-mergeclone-<DELIVERABLE_ID>` |
+
+Rule-of-thumb: phase dispatches use `<WORKTREE_ROOT>` children; the
+final merge step uses `<MERGE_WORKSPACE?>`. Manifest reads, canonical
+verdict paths, and tracker updates always happen on `<WORKSPACE>`.
 
 ## Category 2 — Identity & scope
 
