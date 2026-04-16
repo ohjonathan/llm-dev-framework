@@ -50,6 +50,14 @@ carry evidence.
 2. **Downgrade unsupported blockers.** A blocker without `direct-run` or
    `orchestrator-preflight` evidence is moved to should-fix. Annotate the
    downgrade.
+   **(v1.2+ evidence-cap rule.)** If the raising family declares
+   `cli_capability_matrix[<FAMILY>].evidence_cap` in the manifest AND
+   the claimed evidence class exceeds that cap (e.g., a family capped
+   at `static-inspection` claims `direct-run`), auto-downgrade the
+   blocker to should-fix with a note — regardless of the reproduction
+   text. Pre-declared caps formalize the scope-proposal §6 pattern
+   where sandboxed Gemini reviewers repeatedly needed post-hoc
+   downgrade; declarative caps are enforced here.
 3. **Separate contradictions from blockers.** If families disagree on a
    fact (not a judgment), list the contradiction under a dedicated section
    and halt if you cannot determine which fact is correct from direct

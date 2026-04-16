@@ -116,6 +116,11 @@ cli_capability_matrix:
     git: false
     test_runner: false
     doc_index: true
+    # (v1.2+) Gemini's sandbox blocks shell/git/test-runner per the row
+    # above; declaring evidence_cap here lets Template 06 auto-downgrade
+    # any blocker Gemini claims with direct-run evidence (which it
+    # cannot actually produce).
+    evidence_cap: static-inspection
 
 smoke_checks:
   - phase: "C"

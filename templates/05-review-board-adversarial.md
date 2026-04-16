@@ -12,6 +12,7 @@ required_tokens:
   - ARTIFACT_OUTPUT_PATHS
 optional_tokens:
   - AUTHOR_RISK_LEVEL
+  - EVIDENCE_CAP
 depends_on: [framework.md, 01-worker-session-contract.md, 02-phase-dispatch-handoff.md]
 ---
 
@@ -70,6 +71,19 @@ this block before dispatch — see `tokens.md` § Grammar.)
 A failure hypothesis without reproduction is a should-fix, not a blocker. If
 you cannot construct a reproduction, label the finding `static-inspection`
 and place it in should-fix or minor, not blockers.
+
+**Evidence cap (v1.2+).** Your family's `<EVIDENCE_CAP?>` (from
+`cli_capability_matrix[<FAMILY>].evidence_cap` in the manifest) is the
+maximum evidence class you may claim for blocker-grade findings. If
+absent or empty, the cap defaults to `direct-run` (no effective cap).
+If set to `orchestrator-preflight`, do not claim `direct-run` — flag
+findings as `orchestrator-preflight` and name what command the
+orchestrator ran. If set to `static-inspection`, do not claim anything
+stronger — all your findings belong in should-fix or minor, not
+blockers. Template 06 auto-downgrades any blocker whose claimed
+evidence exceeds the cap, so an inflated claim does not survive
+consolidation; declaring the correct class on your side avoids the
+reactive downgrade.
 
 **Output.** Write to the path in `<ARTIFACT_OUTPUT_PATHS>`. The fixed
 scaffolding below is mandatory; the specific attacks and failure modes

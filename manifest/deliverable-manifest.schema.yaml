@@ -256,6 +256,20 @@ properties:
         git:         { type: boolean }
         test_runner: { type: boolean }
         doc_index:   { type: boolean }
+        evidence_cap:
+          description: |
+            (v1.2+) Maximum evidence class this family's reviewers may claim
+            for blocker-grade findings. Absent / null = no cap (direct-run
+            permitted). Allowed values: `direct-run` (no cap),
+            `orchestrator-preflight` (no self-run; orchestrator reports),
+            `static-inspection` (reader-only). Template 06 auto-downgrades
+            any claimed blocker whose evidence class exceeds the reviewing
+            family's cap — mechanizes the scope-proposal §6 pattern where
+            sandboxed Gemini repeatedly needed post-hoc P5 downgrade to
+            static-inspection. Setting the cap pre-dispatch makes the
+            downgrade declarative rather than reactive.
+          type: string
+          enum: [direct-run, orchestrator-preflight, static-inspection]
 
   smoke_checks:
     description: Per-phase fast checks. Fills <SMOKE_CHECKS[]>.

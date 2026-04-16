@@ -141,6 +141,7 @@ the body. `scripts/verify-frontmatter.sh` enforces this mechanically.
 | `<MODEL_ASSIGNMENTS:LIST>` | Family → role map for the current phase | `claude=peer, codex=alignment, gemini=adversarial` |
 | `<META_CONSOLIDATOR_FAMILY>` | Family that consolidates the phase | `codex` |
 | `<AUTHOR_FAMILY>` | Family that authored the artifact being reviewed (excluded from review of its own artifact) | `claude` |
+| `<EVIDENCE_CAP?>` | (v1.2+) Maximum evidence class this reviewer family may claim for blocker-grade findings. Read from `cli_capability_matrix[family].evidence_cap`. Template 05 embeds this so the reviewer self-enforces; Template 06 auto-downgrades claims that exceed the cap. Absent → `direct-run` (no cap). | `direct-run`, `orchestrator-preflight`, `static-inspection` |
 | `<USER_FACING?>` | Whether the deliverable touches a user-facing surface (drives the Product lens requirement on B.1/B.2/D.2 per the v1.1 P3 extension). Default `false` matches v1.0.0 behavior. | `true`, `false` |
 | `<PRODUCT_VERDICT_PATH?>` | Path to the Product-lens verdict, read by `06-meta-consolidator.md` when `<USER_FACING>` is true. Single path (one Product reviewer per phase). | `docs/reviews/billing-B.1-codex-product.md` |
 
