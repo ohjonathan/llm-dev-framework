@@ -3,15 +3,17 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
-## v1.2.0 — Candidate 2026-04-16 (PR #TBD, merge `TBD`)
+## v1.2.0 — Released 2026-04-16 (PR #8, merge `e40b5c3`)
 
 Minor release; first v1.x release to merge cross-run findings from two
 independent adopter retros: the framework maintainer's D3 Manifest Spec
 retro and folio.love's v1.1.0 adoption retro (5 slices). Full 3-family
 review board (Claude + Codex + Gemini) per minor-release policy —
-distinct from v1.1.1's 2-family focused review. Canonical verdict path:
-`review-board/v1.2.0-spec-verdict.md` (pending Gemini reviewer-of-
-reviewer audit on top of the consolidated family verdicts).
+distinct from v1.1.1's 2-family focused review. Canonical verdict:
+**Approve** at `review-board/v1.2.0-spec-verdict.md` (commit
+`232c971`, revised once after Gemini reviewer-of-reviewer Q2 Dissent).
+Gemini reviewer-of-reviewer **Concur** at
+`review-board/v1.2.0-gemini-audit.md` (re-audit commit `7962b24`).
 
 **Non-goals held.** No breaking schema changes, no schema renames, no
 token removals. New schema fields (`review_rounds[]`,

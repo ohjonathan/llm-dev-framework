@@ -124,11 +124,10 @@ via PR #7 at `4dfa01f`; CHANGELOG stamped; session archived via
 
 ---
 
-## v1.2.0 — Candidate (2026-04-16)
+## v1.2.0 — Released 2026-04-16
 
-**Status.** Under review as PR #TBD (merge SHA `TBD` until the full
-3-family review-board canonical verdict reaches Approve). First v1.x
-minor release to merge cross-run findings from two independent adopter
+**Status.** Released via PR #8 (merge `e40b5c3`). First v1.x minor
+release to merge cross-run findings from two independent adopter
 retros: the framework maintainer's D3 Manifest Spec retro and
 folio.love's v1.1 first-adoption 5-slice retro.
 
@@ -166,13 +165,17 @@ grandfathered for pre-v1.2 manifests by `verify-p3.sh` and show shape
 only. v1.0.0 walkthrough byte-unchanged. Conformance suite 10/10
 green throughout the build.
 
-**Exit criteria (pending merge).** Full 3-family review board (Claude
-+ Codex + Gemini) per minor-release policy — distinct from v1.1.1's
-2-family focused review. Claude family internal 3-lens review + family
-meta-consolidator run in-session; Codex + Gemini family dispatches
-handled externally by the orchestrator. Cross-family canonical verdict
-at `review-board/v1.2.0-spec-verdict.md`. Post-merge stamp replaces
-TBD PR# + merge SHA; session archived via `ontos log -e "v1-2-0-release"`.
+**Exit criteria met.** Full 3-family review board (Claude + Codex +
+Gemini) per minor-release policy. Family verdicts: Claude Approve
+(0/4/10), Codex Needs-Fixes → Concur on focused RR after 4-commit
+fix-pass (closes ALIGN-B1 + ALIGN-BLOCKER1 + 3 SF), Gemini Approve
+(0/2/1). Cross-family canonical **Approve** at
+`frameworks/llm-dev-v1/review-board/v1.2.0-spec-verdict.md` (commit
+`232c971`, revised once after Gemini reviewer-of-reviewer Q2
+Dissent). Gemini reviewer-of-reviewer **Concur** at
+`frameworks/llm-dev-v1/review-board/v1.2.0-gemini-audit.md` (re-audit
+commit `7962b24`). Merged via PR #8 at `e40b5c3`. CHANGELOG stamped;
+session archived via `ontos log -e "v1-2-0-release"`.
 
 ---
 
