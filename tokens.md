@@ -119,6 +119,7 @@ the body. `scripts/verify-frontmatter.sh` enforces this mechanically.
 | `<DOC_INDEX_ARCHIVE?>` | Command to run at worker end to archive session. For Phase E retrospectives, runs as the final step **after** the retro is committed — see `templates/08-retrospective.md`. | `ontos log -e "<DELIVERABLE_SLUG>"` |
 | `<CLI_CLAUDE?>` | CLI invocation for Claude worker | `claude --print --model claude-opus-4-6` |
 | `<CLI_CODEX?>` | CLI invocation for Codex worker | `codex --no-interactive` |
+| `<CLI_CODEX_MODEL?>` | Model name the Codex CLI should target (v1.2+). Paired with `<CLI_CODEX?>`. `<CLI_CODEX?>` binds the binary; this token binds the model. The Codex CLI may accept a model per `<CLI_CODEX?>` invocation but fail at dispatch if the account lacks access. Preflight: `bash scripts/verify-tokens.sh --probe-codex-model <model>`. | `gpt-5.4`, `gpt-5`, or `o3` |
 | `<CLI_GEMINI?>` | CLI invocation for Gemini worker | `gemini --headless` |
 | `<TEST_COMMAND>` | Full test suite command | `pytest -xvs` |
 | `<SMOKE_CHECKS:LIST>` | Per-phase fast checks (name + command) | `import: python -c "import currency"` |
