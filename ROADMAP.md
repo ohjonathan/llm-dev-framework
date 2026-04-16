@@ -87,7 +87,7 @@ adopter of v1.1.0 surfaced five backward-compat-safe bug fixes; the
 framework maintainer pulled them into the canonical bundle so the two
 copies stay byte-equivalent.
 
-**Scope shipped.** Five fixes; no schema or template-contract changes:
+**Scope shipped.** Five fixes; patch-level normative clarifications only:
 
 - **C-1** (F-011): `id` regex accepts dot separators for semver
   fragments (`manifest/deliverable-manifest.schema.yaml`). `slug`
