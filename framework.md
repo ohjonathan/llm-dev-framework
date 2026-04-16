@@ -161,7 +161,21 @@ a strictly-disjoint 5-family composition (1 author + 3 engineering + 1
 Product, all distinct families) may configure their manifest that way; v1.1
 does not mandate it.
 
-<!-- Provenance: playbook §2 intentional model diversity; v1.0.0 review board verdict §7 B1; v1.1 extension scope per docs/v1.1-doctrine-decisions.md §3 -->
+**Adversarial-family invariant (v1.2+).** Under `manifest_version: 1.2.0`
+or later, the family assigned `adversarial` at B.1, B.2, or D.2 MUST NOT
+share a **provider** with the author family. Provider is the first
+hyphen-delimited segment of the family name: `claude-opus` and
+`claude-sonnet` share provider `claude`; `codex` and `gemini` each form
+their own provider. Same-provider adversarial review is `advisory-only`
+— its blockers do not gate phase advance on their own — and is permitted
+only when the manifest's `gate_prerequisites` includes an entry with id
+prefix `G-xprov-adv-<phase>` documenting a cross-provider second pass
+artifact that runs before D.6. `verify-p3.sh` enforces this mechanically
+on v1.2+ manifests; v1.0 / v1.1 / v1.1.1 manifests are grandfathered.
+Evidence: D3 Manifest Spec retro (same-provider + sandbox adversarial
+produced advisory-only quality 5× in one run); folio.love F-006.
+
+<!-- Provenance: playbook §2 intentional model diversity; v1.0.0 review board verdict §7 B1; v1.1 extension scope per docs/v1.1-doctrine-decisions.md §3; v1.2 adversarial-family invariant per docs/v1.2-build-plan.md §Phase-1.1 -->
 
 ### P4 — Three-lens review
 

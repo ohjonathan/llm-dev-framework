@@ -22,6 +22,19 @@ depends_on: [framework.md, 01-worker-session-contract.md, 02-phase-dispatch-hand
 **Your role.** You are the Adversarial reviewer for `<DELIVERABLE_ID>` at
 phase `<PHASE_ID>`, family `<FAMILY>`. Your lens is failure.
 
+**Family-diversity invariant (v1.2+ manifests).** The adversarial family
+MUST differ in **provider** from the author family. Provider is the first
+hyphen-delimited segment of the family name (`claude-opus` and
+`claude-sonnet` both share provider `claude`). If `<FAMILY>` shares a
+provider with the author family under a `manifest_version: 1.2.0` or later
+manifest, halt immediately: emit zero blockers, mark the session
+`advisory-only` in your output frontmatter, and signal the orchestrator to
+either reassign adversarial to a cross-provider family or authorize the
+advisory-only path via a `gate_prerequisites` entry with id prefix
+`G-xprov-adv-<phase>` that names a cross-provider second-pass artifact.
+Under pre-v1.2 manifests the rule is advisory: proceed normally but note
+the same-provider dispatch in section 10. See `framework.md § P3`.
+
 **Core question.** How does this fail? What inputs break it? What
 assumptions are wrong? What security, regression, or edge-case risks exist?
 
@@ -136,6 +149,14 @@ Approve | Needs Fixes | Re-scope
   halt — downgrade to static-inspection and label accordingly. Only halt if
   the artifact under review is not executable in your environment AND you
   have no shared state with an orchestrator who can run checks.
+- **Same-provider adversarial dispatch under a v1.2+ manifest.** `<FAMILY>`
+  shares a provider with the author family. Halt immediately. Do NOT emit
+  blockers. Write the frontmatter with `status: halted` and a stub body
+  that names the provider collision. Signal the orchestrator to either
+  reassign to a cross-provider family or add a `gate_prerequisites` entry
+  with id prefix `G-xprov-adv-<phase>` to authorize advisory-only mode
+  with a cross-provider second pass. See `framework.md § P3
+  Adversarial-family invariant`.
 
 ## END ADVERSARIAL REVIEW
 

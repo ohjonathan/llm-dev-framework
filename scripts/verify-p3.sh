@@ -15,6 +15,14 @@
 # an engineering family from another entry on the same phase, provided
 # the Product assignment lives in its own list entry.
 #
+# v1.2 adversarial-family invariant: under manifest_version ≥ 1.2.0,
+# the adversarial family at B.1 / B.2 / D.2 must not share a provider
+# with the author family (provider = first hyphen-delimited segment of
+# the family name). Same-provider adversarial is advisory-only and
+# requires a `gate_prerequisites` entry with id prefix
+# `G-xprov-adv-<phase>` to authorize. Pre-v1.2 manifests are
+# grandfathered.
+#
 # Dependency: `python3` with pyyaml.
 #
 # Exits 0 on success, non-zero with diagnostics otherwise.
@@ -133,6 +141,54 @@ for path in paths:
                 file=sys.stderr,
             )
             overall_rc = 1
+
+    # v1.2 adversarial-family provider invariant (grandfathered for < 1.2.0).
+    def _version_tuple(v):
+        try:
+            return tuple(int(x) for x in str(v).split("."))
+        except Exception:
+            return (0, 0, 0)
+
+    manifest_version = m.get("manifest_version", "1.0.0")
+    if _version_tuple(manifest_version) >= (1, 2, 0):
+        def _provider_of(family):
+            if not family:
+                return ""
+            return str(family).split("-", 1)[0]
+
+        author_providers = {_provider_of(f) for f in author_families if f}
+        # Escape-hatch phases: any gate_prerequisites entry with id prefix
+        # `G-xprov-adv-<phase>` authorizes same-provider adversarial for
+        # that phase as advisory-only (with a cross-provider second pass).
+        escape_phases = set()
+        for gp in (m.get("gate_prerequisites") or []):
+            gid = str(gp.get("id", "") or "")
+            if gid.startswith("G-xprov-adv-"):
+                escape_phases.add(gid[len("G-xprov-adv-"):])
+
+        adv_check_phases = {"B.1", "B.2", "D.2"}
+        for entry in assignments:
+            phase = entry.get("phase")
+            if phase not in adv_check_phases:
+                continue
+            for fam, role in entry.get("assignments", {}).items():
+                if role != "adversarial":
+                    continue
+                fam_provider = _provider_of(fam)
+                if fam_provider in author_providers and phase not in escape_phases:
+                    print(
+                        f"verify-p3: {path}: phase {phase}: adversarial family "
+                        f"{fam!r} shares provider {fam_provider!r} with author "
+                        f"{sorted(author_families)!r}. v1.2 adversarial-family "
+                        f"invariant (manifest_version {manifest_version}) "
+                        f"requires a different provider; same-provider "
+                        f"adversarial is advisory-only and must be authorized "
+                        f"via a gate_prerequisites entry with id "
+                        f"`G-xprov-adv-{phase}` that names a cross-provider "
+                        f"second-pass artifact (see framework.md § P3).",
+                        file=sys.stderr,
+                    )
+                    overall_rc = 1
 
     if user_facing:
         # Presence: artifacts.product_verdict must be declared and non-empty
