@@ -3,13 +3,14 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
-## v1.1.1 — Candidate 2026-04-16 (PR #7, merge `TBD`)
+## v1.1.1 — Released 2026-04-16 (PR #7, merge `4dfa01f`)
 
 Five bug fixes cherry-picked from folio.love's first production adoption
-of v1.1.0. Light-touch 2-family review (Claude + Codex) per patch-release
-policy; full 3-family board reserved for v1.2. Release stamp flips from
-"Candidate" to "Released" and `merge TBD` to the real SHA after the
-cross-family canonical verdict reaches Approve.
+of v1.1.0. Canonical 2-family review-board verdict: **Approve** at
+`review-board/v1.1.1-spec-verdict.md`; Gemini reviewer-of-reviewer
+**Concur** at `review-board/v1.1.1-gemini-audit.md`. Patch-release
+policy (light-touch 2-family board); full 3-family board reserved for
+v1.2.
 
 **Non-goals held.** No breaking schema changes, no schema renames, no new
 templates, no token removals. Existing templates and scripts receive

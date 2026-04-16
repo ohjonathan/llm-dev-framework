@@ -1,4 +1,4 @@
-# LLM Development Framework — v1.1.1 (patch-release candidate)
+# LLM Development Framework — v1.1.1
 
 A portable, project-agnostic meta-prompt framework for LLM-driven software development.
 Drop this bundle into any repo, fill in the tokens in `tokens.md`, and you have a
@@ -7,11 +7,9 @@ development lifecycle (Spec → Spec Review → Implementation → Code Review),
 with optional pre-A entry points (Proposal / Triage / Validation Run) and an
 optional Product lens for user-facing deliverables.
 
-> **Status note.** v1.1.0 is released (`main` @ `2ec49e7`). v1.1.1 is a
-> patch-release candidate under review on PR #7; merge SHA is `TBD`
-> until the 2-family canonical verdict reaches Approve. Adopters
-> pulling today should anchor on v1.1.0 at `2ec49e7`; re-copy after
-> v1.1.1 merges. See `CHANGELOG.md` for the full release log.
+> **Status note.** v1.1.1 released on `main` @ `4dfa01f`. Previous
+> releases: v1.1.0 at `2ec49e7`, v1.0.0 at `1a1d9e5`. See
+> `CHANGELOG.md` for the full release log.
 
 ## What's in the bundle
 

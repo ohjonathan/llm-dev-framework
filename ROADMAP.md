@@ -78,10 +78,9 @@ the last mechanics gap (Codex-7). Same playbook as v1.0.0.
 
 ---
 
-## v1.1.1 — Candidate (2026-04-16)
+## v1.1.1 — Released 2026-04-16
 
-**Status.** Under review as PR #7 (merge SHA `TBD` until the
-cross-family canonical verdict reaches Approve). Cherry-picked from
+**Status.** Released via PR #7 (merge `4dfa01f`). Cherry-picked from
 folio.love PR #51 (merge `ab4bc2735660`) — the first production
 adopter of v1.1.0 surfaced five backward-compat-safe bug fixes; the
 framework maintainer pulled them into the canonical bundle so the two
@@ -114,12 +113,14 @@ regex widening). v1.0.0 and v1.1.0 example manifests validate under
 v1.1.1 unchanged (mechanically confirmed by `scripts/verify-schema.sh`).
 `verify-all.sh` remains 8-script / 8 green.
 
-**Exit criteria (pending merge).** 2-family review board (Claude +
-Codex) per patch-release policy; Gemini reviewer-of-reviewer audits
-the cross-family meta-consolidator. Canonical verdict at
-`frameworks/llm-dev-v1/review-board/v1.1.1-spec-verdict.md` upon
-Approve. Post-merge stamp replaces TBD PR# and merge SHA; session
-archived via `ontos log -e "v1-1-1-release"`.
+**Exit criteria met.** 2-family review board (Claude + Codex) per
+patch-release policy produced canonical **Approve** at
+`frameworks/llm-dev-v1/review-board/v1.1.1-spec-verdict.md`
+(re-evaluation after stamp-prose residuals fix-pass `1ba23b1`). Gemini
+reviewer-of-reviewer **Concur** at
+`frameworks/llm-dev-v1/review-board/v1.1.1-gemini-audit.md`. Merged
+via PR #7 at `4dfa01f`; CHANGELOG stamped; session archived via
+`ontos log -e "v1-1-1-release"`.
 
 ---
 
