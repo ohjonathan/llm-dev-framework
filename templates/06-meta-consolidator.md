@@ -155,6 +155,32 @@ If families disagree on fact:
 - Issues raised by 1 family with reproduction (evidence-preserved): <list>
 - Issues raised by 1 family without reproduction (downgraded): <list>
 
+## Metrics (v1.2+)
+
+Make the preserve-vs-downgrade ratio directly readable from the canonical
+verdict so retros and dashboards do not have to reconstruct it
+(scope-proposal §6 rec #8).
+
+| Counter | Value |
+|---------|-------|
+| Blockers claimed (all families)      | N |
+| Blockers preserved                    | N |
+| Blockers downgraded to should-fix     | N |
+| Should-fix findings (total)           | N |
+| Minor findings (total)                | N |
+
+| Family | Claimed | Preserved | Downgraded | Evidence cap |
+|--------|---------|-----------|------------|--------------|
+| <fam1> | N | N | N | direct-run / static-inspection / ... |
+| <fam2> | N | N | N | ... |
+| <fam3> | N | N | N | ... |
+| <prodfam> | N | N | N | ... |  <!-- only when USER_FACING is true -->
+
+`Evidence cap` column reports the family's declared
+`cli_capability_matrix[<family>].evidence_cap` (v1.2+) so readers can
+see whether a low preservation rate correlates with a capped
+evidence class. Leave blank if no cap is declared.
+
 ## Required actions for author
 A numbered list the author works through in the fix phase (phase A
 update for B, or phase D.4 for D). Each numbered action cites the
