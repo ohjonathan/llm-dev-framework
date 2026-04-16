@@ -214,6 +214,46 @@ When your consolidation run is part of a multi-round phase, include a
 round's preserved IDs so the reader can see the carry-forward at a
 glance.
 
+**User-authorized CB override (v1.2+ escalation record).** When the
+mechanical CB fires on ID overlap but the orchestrator judges that
+review is in fact converging — typically because an author-side fix
+commit landed between the round's consolidation and the CB check — the
+orchestrator MAY authorize a one-round override. The override is an
+explicit record, not a silent continuation.
+
+*New-vs-recurring judgment rule:*
+- **Same IDs, no in-flight author fix** — genuine stagnation. CB fires
+  correctly. Do NOT override; escalate per `playbook.md § Halt circuit
+  breaker`.
+- **Same IDs, author-side fix committed after the round's consolidator
+  run** — CB is looking at stale data. Override legitimate for ONE
+  round only.
+- **New IDs in round N+1** — CB already quiescent; no override needed.
+- **Mixed (some same, some new)** — default to no-override unless the
+  "same" IDs are demonstrably closed by an in-flight fix commit.
+
+*Escalation-record format.* The orchestrator authors a commit on the
+review-board branch with subject
+`v<version>: CB override — <PHASE_ID> round <round-n>` and body
+containing:
+
+- `Override authorized by:` orchestrator identity (person + tool
+  invoking the override).
+- `CB-fire evidence:` verbatim output from
+  `scripts/verify-circuit-breaker.sh` showing the carry-forward IDs.
+- `Progress evidence:` the concrete artifact the orchestrator cites to
+  show convergence (e.g., "D.4 fix commit <fix-sha> closed SPEC-1 +
+  SPEC-2; the carry-forward list is stale until the next consolidator
+  run re-reads the current artifact").
+- `Scope of override:` the single round this record authorizes. Each
+  override covers exactly one round — repeat authorization requires a
+  new record.
+
+*After the override round.* The next consolidator run produces a fresh
+`preserved_blocker_ids` list. If that list still overlaps the
+pre-override round, the override judgment was wrong; escalate
+unconditionally and do not author a second override.
+
 ## END META-CONSOLIDATION
 
 ## `<FINAL_REPORT_SCHEMA>`
