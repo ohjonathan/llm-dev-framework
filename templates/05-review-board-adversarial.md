@@ -85,10 +85,46 @@ evidence exceeds the cap, so an inflated claim does not survive
 consolidation; declaring the correct class on your side avoids the
 reactive downgrade.
 
+**Codex targeted-prompt pattern (v1.2+).** Codex adversarial workers
+converge faster and produce higher-signal findings when the dispatch
+prompt is targeted rather than open-ended. Folio.love's Slice-4
+workaround (F-042, F-044) is codified here as the framework's
+prescribed pattern for Codex adversarial sessions — apply when
+`<FAMILY>` is Codex and the artifact under review has a well-defined
+attack surface:
+
+1. **Role (unchanged).** Keep this template's role header — Codex
+   benefits from the same skeptical-stance preamble as other families.
+2. **Sparingly-read file list.** Do NOT dump the full artifact path
+   tree into the dispatch preamble. Enumerate the 2–5 files (or
+   specific sections of large files) the reviewer should read, each
+   with a one-line relevance note. Other files remain accessible via
+   grep, but aren't pre-loaded. Keeps the Codex context tight and
+   focused on the likely attack surface.
+3. **Explicit target failure modes.** Instead of "find problems",
+   pre-declare 3–5 failure categories the orchestrator wants audited:
+   e.g., `{authN bypass, injection, race, unchecked error path,
+   resource exhaustion}`. The reviewer produces a row per category
+   (even if the finding is "no issue surfaced in this category").
+   Makes it mechanical to detect when the reviewer missed a category
+   the orchestrator explicitly surfaced.
+4. **Classified output.** Findings are classified by failure category
+   (aligning with §3's list) AND by evidence class. Column order in
+   the blocker table: ID / Category / Description / Location /
+   Evidence / Reproduction / Observed vs expected / Suggested action.
+
+This pattern does NOT replace the output scaffolding below — it
+front-loads the dispatch preamble so the reviewer arrives with a
+scoped task rather than an open-ended "audit this". Use it for Codex;
+other families may benefit but are less sensitive to open-endedness.
+
 **Output.** Write to the path in `<ARTIFACT_OUTPUT_PATHS>`. The fixed
 scaffolding below is mandatory; the specific attacks and failure modes
 are custom per deliverable. The orchestrator identifies the 2–3
 highest-risk surfaces before dispatch; address those in sections 1–5.
+When using the Codex targeted-prompt pattern above, add a Category
+column to the §8 blocker / should-fix / minor tables so the mapping
+between pre-declared failure categories and findings is explicit.
 
 ```markdown
 ---
