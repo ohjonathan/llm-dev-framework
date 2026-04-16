@@ -15,10 +15,18 @@ reviewer audit on top of the consolidated family verdicts).
 
 **Non-goals held.** No breaking schema changes, no schema renames, no
 token removals. New schema fields (`review_rounds[]`,
-`cli_capability_matrix[].evidence_cap`) are additive and optional —
-v1.0.0, v1.1.0, v1.1.1 example manifests validate under v1.2.0
-unchanged. The v1.0.0 walkthrough (`examples/walkthrough-mini-
-deliverable.md`) is byte-unchanged.
+`cli_capability_matrix[].evidence_cap`,
+`cross_provider_adversarial_passes[]`) are additive and optional —
+v1.0.0 / v1.1.0 / v1.1.1 manifest CONTRACTS are preserved (a manifest
+drafted under any earlier version still validates under the v1.2.0
+schema). The bundled `manifest/example-manifest.yaml` file stays at
+`manifest_version: "1.0.0"` but gained v1.2 demonstration entries
+(`evidence_cap` on gemini in `cli_capability_matrix`; one-entry
+`review_rounds[]`; one-entry `cross_provider_adversarial_passes[]`
++ matching verdict-presence gate) — these are grandfathered for
+pre-v1.2 manifests by `verify-p3.sh` and are there only to show the
+shape v1.2 adopters use. The v1.0.0 walkthrough
+(`examples/walkthrough-mini-deliverable.md`) is byte-unchanged.
 
 Source evidence: merged via evidence-weight priority from
 `docs/v1.2-build-plan.md`. Cross-run findings (both retros concur) get

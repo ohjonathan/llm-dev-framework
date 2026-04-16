@@ -156,10 +156,15 @@ folio.love's v1.1 first-adoption 5-slice retro.
 
 **Non-goals held.** No breaking schema changes, no schema renames, no
 token removals. New schema fields (`review_rounds[]`,
-`cli_capability_matrix[].evidence_cap`) are additive and optional;
-v1.0.0, v1.1.0, v1.1.1 example manifests validate under v1.2.0
-unchanged. v1.0.0 walkthrough byte-unchanged. Conformance suite
-10/10 green throughout the build.
+`cli_capability_matrix[].evidence_cap`,
+`cross_provider_adversarial_passes[]`) are additive and optional;
+v1.0.0 / v1.1.0 / v1.1.1 manifest contracts are preserved (any earlier-
+version manifest still validates under the v1.2.0 schema). The bundled
+`manifest/example-manifest.yaml` gained v1.2 demonstration entries
+while keeping `manifest_version: "1.0.0"` — the demo entries are
+grandfathered for pre-v1.2 manifests by `verify-p3.sh` and show shape
+only. v1.0.0 walkthrough byte-unchanged. Conformance suite 10/10
+green throughout the build.
 
 **Exit criteria (pending merge).** Full 3-family review board (Claude
 + Codex + Gemini) per minor-release policy — distinct from v1.1.1's
