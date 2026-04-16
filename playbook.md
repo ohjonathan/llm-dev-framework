@@ -120,6 +120,30 @@ Stale assertions surface as false D.6 failures (F-026, F-027 in the
 v1.1 adoption friction log). Template `06-meta-consolidator.md` prescribes
 the re-baseline as a normative B.3 step.
 
+**Orchestrator consolidation fast-path (v1.2+).** When all lens verdicts
+in a B.3 or D.3 round return the *same* overall verdict (all Approve or
+all Needs-Fixes) AND no blocker conflicts exist across the lens tables
+(same-ID rulings agree; no family raises a finding another family
+explicitly rejects), the orchestrator MAY author the canonical verdict
+directly without dispatching a separate meta-consolidator family
+session. The canonical artifact still uses Template 06's output
+scaffolding (frontmatter, family verdict table, preserved blockers,
+metrics, decision summary), but the orchestrator writes it in-session
+and tags the frontmatter with `consolidation_mode: fast-path`. Reserved
+for non-split verdicts: any disagreement between lenses (including a
+lens raising a finding a peer rejected) requires the full
+meta-consolidator family dispatch so P5 + cross-family contradiction
+handling runs with its own reviewer. Template 06 §3 consolidation
+workflow notes the fast-path; the body of the template (input
+inventory, consolidation rules, contradiction section) runs on the
+split-verdict path.
+
+This streamlines the unanimous case that folio.love's B.2 and D.3
+rounds hit repeatedly — dispatching a 4th family session just to
+rubber-stamp unanimous Approve burned meaningful time (folio F-023,
+F-028, F-029). Split-verdict rounds continue to use the full
+consolidator dispatch; no acceptance loss.
+
 ## When the Product lens applies
 
 Trigger: the artifact touches a **user-facing surface**. Examples:
