@@ -71,20 +71,105 @@ optional Product lens for user-facing deliverables.
   composed from templates. See `manifest/generator-spec.md` and
   `ROADMAP.md` for the v2 implementation.
 
-## 10-minute adoption
+## Adopter onboarding (v1.2+)
 
-1. Copy `frameworks/llm-dev-v1/` into your repo (or git-submodule it).
-2. Open `tokens.md` and fill in the substitution values for your project
-   (workspace path, branch convention, doc index tool, model CLIs, etc.).
-3. Read `framework.md` end to end. It's short. It's the spine.
-4. Pick your entry point in `playbook.md`:
-   - New deliverable from scratch → write a manifest, then use
-     `02-phase-dispatch-handoff.md`.
-   - Resuming after an interruption → use `11-continuation-prompt.md`.
-   - Running just a review board → use `03`/`04`/`05` + `06`.
-5. Run `bash scripts/verify-all.sh` to confirm the bundle is internally
-   consistent for your project's fill.
-6. Dispatch.
+This section replaces the v1.0 "10-minute adoption" checklist with a
+durable flow: one variable to fill (`<adopter-repo-root>`), a bootstrap
+script, per-language scope-lock starting points, and mechanical
+preflights.
+
+### 1. Drop the bundle into your repo
+
+Copy `frameworks/llm-dev-v1/` into `<adopter-repo-root>/ops/llm-dev-v1/`
+(or any path — the bundle is self-contained). Verbatim copy is the
+recommended mode for your first deliverable. Subtree / submodule
+alternatives live in the adoption handoff referenced by any
+maintainer-authored project handoff.
+
+### 2. Run the bootstrap
+
+```bash
+cd <adopter-repo-root>
+bash ops/llm-dev-v1/examples/day-one.sh <deliverable-id>
+```
+
+`examples/day-one.sh` creates:
+- `<MANIFEST_DIR>/<deliverable-id>.yaml` — manifest skeleton derived
+  from `manifest/example-manifest.yaml` with `id` and `slug`
+  substituted. Default `<MANIFEST_DIR>`: `<adopter-repo-root>/manifests/`
+  (override via `MANIFEST_DIR` env var — convention is
+  `frameworks/manifests/` for monorepos that host the bundle
+  alongside manifests, `manifests/` for standalone adopter repos).
+- `docs/trackers/<deliverable-id>.md` — empty tracker skeleton.
+- `tokens.local.md` (alongside `tokens.md` inside the bundle copy) if
+  absent — a starter fill file.
+
+### 3. Fill `tokens.local.md`
+
+Open `ops/llm-dev-v1/tokens.local.md` and populate at minimum:
+
+- `<WORKSPACE>` — absolute path to `<adopter-repo-root>`.
+- `<REPO_URL>`, `<DEFAULT_BRANCH>` — your VCS identity.
+- `<CLI_CLAUDE?>` / `<CLI_CODEX?>` / `<CLI_CODEX_MODEL?>` /
+  `<CLI_GEMINI?>` — your CLI invocations + the Codex model.
+- `<TEST_COMMAND>` — your test runner (see per-language defaults
+  below).
+- `<MANIFEST_DIR>` — where your manifests live.
+
+### 4. Preflight + verify-adopter
+
+```bash
+bash ops/llm-dev-v1/scripts/verify-tokens.sh --probe-codex-model <CLI_CODEX_MODEL>
+bash ops/llm-dev-v1/scripts/verify-adopter.sh <MANIFEST_DIR>/<deliverable-id>.yaml
+```
+
+Both must pass before any worker dispatches. The Codex probe catches
+the D3 FL#2 failure mode (model-access denied despite CLI working);
+`verify-adopter` runs the four manifest-scoped conformance checks
+(schema, P3, gate-categories, artifact-paths).
+
+### 5. Dispatch
+
+Follow the entry-point table in `playbook.md` (Proposal / Triage /
+Validation / Phase 0). Workers use the templates under `templates/`.
+Resume a halted session via `11-continuation-prompt.md`; run a
+standalone review board via `03`/`04`/`05` + `06`.
+
+### Per-language scope-lock starting points (v1.2+ appendix)
+
+Scope-lock blocks (`scope.allowed_paths`, `scope.forbidden_paths`,
+`scope.forbidden_symbols`) depend on your project's language. These
+are starting points, not prescriptions.
+
+**Python**
+- `allowed_paths`: `src/<module>/`, `tests/test_<module>.py`.
+- `forbidden_paths`: `migrations/`, `.github/`, secrets paths.
+- `forbidden_symbols`: `requests.`, `httpx.`, `import asyncio` (for
+  sync/offline modules); adjust per deliverable.
+- `<TEST_COMMAND>`: `pytest -xvs`.
+
+**TypeScript / Node.js**
+- `allowed_paths`: `src/<feature>/`, `src/components/<feature>/`,
+  `tests/<feature>.test.ts` (or `.spec.ts`).
+- `forbidden_paths`: `node_modules/`, `.next/`, `dist/`, `build/`,
+  `.github/`.
+- `forbidden_symbols`: `any` (typed-out), `@ts-ignore`, raw `fetch(`
+  if a project wrapper exists.
+- `<TEST_COMMAND>`: `vitest run`, `jest --ci`, or `npm test`.
+
+**Go**
+- `allowed_paths`: `internal/<package>/`, `pkg/<package>/`, adjacent
+  `*_test.go` files.
+- `forbidden_paths`: `vendor/`, `.github/`.
+- `forbidden_symbols`: `fmt.Println` (prefer a logger),
+  `interface{}`, `time.Sleep` outside tests.
+- `<TEST_COMMAND>`: `go test ./... -race`.
+
+Other languages follow the same shape — source root + test path in
+`allowed_paths`; generated code + dependency caches in
+`forbidden_paths`; language anti-patterns in `forbidden_symbols`.
+`verify-portability.sh` guarantees the bundle itself carries no
+language-specific strings, so your scope-lock is adopter-local.
 
 ## Verification
 

@@ -82,6 +82,7 @@ the body. `scripts/verify-frontmatter.sh` enforces this mechanically.
 | `<DEFAULT_BRANCH>` | Branch merges target | `main` |
 | `<BRANCH_CONVENTION>` | Pattern for worker branches | `feat/<DELIVERABLE_ID>-<role>` |
 | `<WORKTREE_ROOT>` | Directory where per-deliverable worktrees live | `/tmp/myrepo-worktrees` |
+| `<MANIFEST_DIR>` | (v1.2+) Directory where adopter deliverable manifests live. Convention: `frameworks/manifests/` for monorepos that host the bundle alongside manifests; `manifests/` for standalone adopter repos. Required fill; referenced by `examples/day-one.sh` bootstrap. | `frameworks/manifests/` or `manifests/` |
 | `<PR_TOOL>` | CLI or API name for PR creation | `gh` |
 
 ## Category 2 — Identity & scope
@@ -219,6 +220,9 @@ Orchestrator-only tokens:
 
 - `<DELIVERABLE_SLUG>` — filesystem-safe slug consumed by artifact-path
   construction in the orchestrator.
+- `<MANIFEST_DIR>` — (v1.2+) directory where adopter manifests live;
+  referenced by `README.md § Adopter onboarding` and `examples/day-one.sh`
+  bootstrap, not by template bodies.
 - `<META_CONSOLIDATOR_FAMILY>` — manifest-level role assignment read by the
   dispatch layer when selecting the B.3 / D.3 consolidator.
 - `<MODEL_ASSIGNMENTS>` — manifest-level family → role map consumed by the
