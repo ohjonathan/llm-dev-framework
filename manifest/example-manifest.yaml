@@ -139,6 +139,16 @@ smoke_checks:
 
 regression_guards: []
 
+# (v1.2+) Optional review-round log. Orchestrator appends one entry per
+# meta-consolidator run; verify-circuit-breaker.sh reads this array to
+# detect cross-round ID overlap (halt) vs new IDs (not a halt). Demo-only
+# entry below: B.1 round 1 preserved two blockers. A real deliverable
+# would accrue entries as rounds land.
+review_rounds:
+  - phase: "B.1"
+    round: 1
+    preserved_blocker_ids: ["SPEC-1", "SPEC-2"]
+
 # Gate prerequisites organized by category. Every category has ≥1 entry.
 # Self-contained commands only — no project-local scripts required.
 gate_prerequisites:

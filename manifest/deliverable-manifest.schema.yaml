@@ -317,6 +317,32 @@ properties:
             command: { type: string }
             expect:  { "$ref": "#/definitions/expectation" }
 
+  review_rounds:
+    description: |
+      (v1.2+) Optional log of completed review-board rounds per phase.
+      Each entry records the canonical verdict's preserved-blocker IDs for
+      that round. v1.2+ circuit-breaker fires only on ID overlap across
+      rounds (same IDs cycling across rounds = halt; new IDs found in an
+      improved artifact = not a halt). Orchestrators append an entry after
+      each meta-consolidator run (Template 06 emit guidance).
+      scripts/verify-circuit-breaker.sh validates the schema and reports
+      per-phase CB state. Absent / empty is valid for deliverables that
+      have not yet started review rounds.
+    type: array
+    items:
+      type: object
+      required: [phase, round, preserved_blocker_ids]
+      additionalProperties: false
+      properties:
+        phase: { "$ref": "#/definitions/phase_id" }
+        round:
+          type: integer
+          minimum: 1
+        preserved_blocker_ids:
+          description: List of stable blocker IDs preserved by the canonical verdict for this round. Empty list allowed (round produced Approve).
+          type: array
+          items: { type: string }
+
   tracker:
     description: Location and row schema for the deliverable tracker.
     type: object

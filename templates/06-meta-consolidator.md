@@ -185,6 +185,35 @@ Skipping this step is a documented cause of false D.6 failures (F-026,
 F-027 in the v1.1 adoption friction log). The re-baseline is normative
 for v1.1.1 B.3 consolidation regardless of deliverable type.
 
+**Preserved-blocker-ID emit (v1.2+).** Your canonical verdict frontmatter
+MUST include `preserved_blocker_ids: ["SPEC-1", "SPEC-2", ...]` — the flat
+list of stable IDs extracted from the `## Preserved blockers` section
+(replace the example strings with this round's real IDs; empty list is
+valid when the round produced Approve). After writing the canonical
+verdict, the orchestrator appends an entry to the manifest's
+`review_rounds` array:
+
+```yaml
+review_rounds:
+  - phase: <PHASE_ID>
+    round: N   # monotonically increasing integer per phase
+    preserved_blocker_ids: ["SPEC-1", "SPEC-2"]
+```
+
+The v1.2 circuit-breaker rule: for any phase with ≥2 rounds, if
+round N+1's `preserved_blocker_ids` **overlaps** round N's, the
+reviewer board is stagnating (same blockers cycling) and the
+orchestrator halts before dispatching round N+2. If round N+1's
+IDs are all **new** (no overlap with round N), the board is
+converging (different problems surfaced by an improved artifact) and
+the orchestrator may continue. `scripts/verify-circuit-breaker.sh`
+mechanizes this check against the manifest's review_rounds array.
+
+When your consolidation run is part of a multi-round phase, include a
+`## Round history` section listing prior rounds' preserved IDs + this
+round's preserved IDs so the reader can see the carry-forward at a
+glance.
+
 ## END META-CONSOLIDATION
 
 ## `<FINAL_REPORT_SCHEMA>`

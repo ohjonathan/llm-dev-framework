@@ -21,6 +21,7 @@ checks=(
   "verify-gate-categories.sh"
   "verify-artifact-paths.sh"
   "verify-portability.sh"
+  "verify-circuit-breaker.sh"
 )
 
 failed=()
