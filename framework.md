@@ -136,6 +136,20 @@ version. A phase may contain multiple rounds. Each round produces exactly
 three family verdicts (Peer, Alignment, Adversarial) from three distinct
 non-author families, plus one canonical verdict from the meta-consolidator.
 
+**Fast-path exception (v1.2+ manifests).** Under
+`manifest_version: 1.2.0` or later, when all lens verdicts in a
+B.3 or D.3 round are unanimous (all-Approve or all-Needs-Fixes) AND no
+cross-lens finding conflicts exist, the orchestrator MAY author the
+canonical verdict directly without dispatching a separate
+meta-consolidator family session. The canonical artifact uses Template
+06's output scaffolding and carries `consolidation_mode: fast-path`
+in its frontmatter. Split-verdict rounds (any disagreement, any
+rejected finding, any contradiction) continue to require the full
+meta-consolidator dispatch so P5 + contradiction handling runs with
+its own reviewer. Pre-v1.2 manifests (v1.0.0, v1.1.0, v1.1.1) retain
+the mandatory meta-consolidator path. See `playbook.md § Review board
+§ Orchestrator consolidation fast-path` for the dispatch-side rules.
+
 **Pre-A carve-out.** P3 applies to review boards on phase-advance artifacts
 (Phases B and D). The pre-A variants are scoped differently and do not all
 share the strict P3 floor:
@@ -282,7 +296,7 @@ generator (see `manifest/generator-spec.md`) exists to eliminate hand-cloning.
 | Spec vN             | A           | Author               | `<SPEC_DIR>/<DELIVERABLE_ID>-spec.md` |
 | Family verdict      | B, D        | Peer/Alignment/Adversarial per family | `<REVIEWS_DIR>/<DELIVERABLE_ID>-<phase>-<family>-<role>.md` |
 | Product verdict     | B, D (user-facing only) | Product per family | `<REVIEWS_DIR>/<DELIVERABLE_ID>-<phase>-<family>-product.md` |
-| Canonical verdict   | B, D        | Meta-Consolidator    | `<REVIEWS_DIR>/<DELIVERABLE_ID>-<phase>-verdict.md` |
+| Canonical verdict   | B, D        | Meta-Consolidator (default); Orchestrator on unanimous non-split rounds under `manifest_version ≥ 1.2.0` (fast-path; see playbook § Orchestrator consolidation fast-path) | `<REVIEWS_DIR>/<DELIVERABLE_ID>-<phase>-verdict.md` |
 | Fix summary         | B, D        | Author               | `<REVIEWS_DIR>/<DELIVERABLE_ID>-<phase>-fix-summary.md` |
 | Final-approval gate | D (final)   | Final-Approval Gate  | `<REVIEWS_DIR>/<DELIVERABLE_ID>-final-approval.md` |
 | Retrospective       | E           | Retrospective author | `<RETRO_DIR>/<DELIVERABLE_ID>-retro.md` |

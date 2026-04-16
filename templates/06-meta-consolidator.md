@@ -42,16 +42,23 @@ Product intake entirely — three rows, unchanged.
 findings. Rank them, reconcile contradictions, and preserve the ones that
 carry evidence.
 
-**Fast-path note (v1.2+).** When all lens verdicts are unanimous AND no
-cross-lens conflicts exist, the playbook's § "Orchestrator consolidation
-fast-path" permits the orchestrator to author the canonical verdict
-directly without dispatching this template. The output scaffolding below
-still applies; tag the frontmatter `consolidation_mode: fast-path`. This
-template body runs on split-verdict rounds — any disagreement between
-lenses, any finding a peer rejects, any contradiction — because P5 +
-contradiction handling needs its own reviewer. If you are reading this
-template and all lenses agree, stop and check whether the fast-path
-applies before starting.
+**Fast-path note (v1.2+ manifests only).** Under
+`manifest_version: 1.2.0` or later, when all lens verdicts are
+unanimous AND no cross-lens conflicts exist, the playbook's §
+"Orchestrator consolidation fast-path" permits the orchestrator to
+author the canonical verdict directly without dispatching this
+template. The output scaffolding below still applies; tag the
+frontmatter `consolidation_mode: fast-path`. This template body runs
+on split-verdict rounds — any disagreement between lenses, any
+finding a peer rejects, any contradiction — because P5 +
+contradiction handling needs its own reviewer. If you are reading
+this template and all lenses agree, stop and check whether the
+fast-path applies before starting.
+
+Pre-v1.2 manifests (v1.0.0 / v1.1.0 / v1.1.1) are NOT eligible for
+the fast-path: they retain the mandatory meta-consolidator ownership
+from `framework.md § Artifact contracts`. Confirm
+`manifest_version >= 1.2.0` before taking the fast-path.
 
 **Rules (P5).**
 
