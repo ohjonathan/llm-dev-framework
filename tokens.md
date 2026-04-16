@@ -116,7 +116,7 @@ the body. `scripts/verify-frontmatter.sh` enforces this mechanically.
 |-------|---------|--------------|
 | `<DOC_INDEX_TOOL?>` | Project-specific documentation indexer | `ontos`, `docindex`, or empty |
 | `<DOC_INDEX_ACTIVATION?>` | Command to run at worker start to load context | `ontos map` |
-| `<DOC_INDEX_ARCHIVE?>` | Command to run at worker end to archive session | `ontos log -e "<SLUG>"` |
+| `<DOC_INDEX_ARCHIVE?>` | Command to run at worker end to archive session. For Phase E retrospectives, runs as the final step **after** the retro is committed — see `templates/08-retrospective.md`. | `ontos log -e "<DELIVERABLE_SLUG>"` |
 | `<CLI_CLAUDE?>` | CLI invocation for Claude worker | `claude --print --model claude-opus-4-6` |
 | `<CLI_CODEX?>` | CLI invocation for Codex worker | `codex --no-interactive` |
 | `<CLI_GEMINI?>` | CLI invocation for Gemini worker | `gemini --headless` |
