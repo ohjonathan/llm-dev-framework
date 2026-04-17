@@ -129,18 +129,29 @@ verdict paths, and tracker updates always happen on `<WORKSPACE>`.
 
 ## Category 4 — Tooling
 
+**CLI canonical invocations (v1.3+).** Run `bash scripts/cli-probe.sh --output tokens.local.md` at 0-setup to append a verified Category-4 stanza to your local fills file. The script probes each installed CLI's `--help` for the canonical flag set and writes an up-to-date version + invocation table — preventing the CLI-flag drift that caused the D3/D4/D5+D6/D7 `FL-CLI-*` class (4 drift events across 3 consecutive deliverables under v1.2.0). Handoff templates no longer inline the flag text; dispatch reads from the probed fills.
+
 | Token | Meaning | Example fill |
 |-------|---------|--------------|
 | `<DOC_INDEX_TOOL?>` | Project-specific documentation indexer | `ontos`, `docindex`, or empty |
 | `<DOC_INDEX_ACTIVATION?>` | Command to run at worker start to load context | `ontos map` |
 | `<DOC_INDEX_ARCHIVE?>` | Command to run at worker end to archive session. For Phase E retrospectives, runs as the final step **after** the retro is committed — see `templates/08-retrospective.md`. | `ontos log -e "<DELIVERABLE_SLUG>"` |
-| `<CLI_CLAUDE?>` | CLI invocation for Claude worker | `claude --print --model claude-opus-4-6` |
-| `<CLI_CODEX?>` | CLI invocation for Codex worker | `codex --no-interactive` |
+| `<CLI_CLAUDE?>` | CLI invocation for Claude worker. Re-derive with `scripts/cli-probe.sh`. | `claude --permission-mode bypassPermissions --add-dir .` |
+| `<CLI_CODEX?>` | CLI invocation for Codex worker. Re-derive with `scripts/cli-probe.sh`. | `codex exec --full-auto` |
 | `<CLI_CODEX_MODEL?>` | Model name the Codex CLI should target (v1.2+). Paired with `<CLI_CODEX?>`. `<CLI_CODEX?>` binds the binary; this token binds the model. The Codex CLI may accept a model per `<CLI_CODEX?>` invocation but fail at dispatch if the account lacks access. Preflight: `bash scripts/verify-tokens.sh --probe-codex-model <model>`. | `gpt-5.4`, `gpt-5`, or `o3` |
-| `<CLI_GEMINI?>` | CLI invocation for Gemini worker | `gemini --headless` |
+| `<CLI_GEMINI?>` | CLI invocation for Gemini worker. Re-derive with `scripts/cli-probe.sh`. `-p` emits to stdout; wire `cli_capability_matrix.gemini.writes_files_non_interactively: false` so dispatcher captures stdout to a file (v1.3+). | `gemini -p` |
 | `<TEST_COMMAND>` | Full test suite command | `pytest -xvs` |
 | `<SMOKE_CHECKS:LIST>` | Per-phase fast checks (name + command) | `import: python -c "import currency"` |
 | `<STATIC_CHECKS:LIST?>` | Linters, typecheckers | `ruff check`, `mypy .` |
+
+**Canonical-flag drift (v1.3).** Known-broken fallbacks — listed so operators can recognize the symptom:
+
+| Family | Broken flag | Symptom | Canonical replacement |
+|--------|-------------|---------|-----------------------|
+| claude | `--dangerously-skip-permissions` | Stalls silently at 0.1% CPU, 0 bytes output (D7 FL-claude-flags). | `--permission-mode bypassPermissions --add-dir .` |
+| codex  | `--no-interactive`              | Flag does not exist; dispatch errors immediately (D4 FL#1). | `exec --full-auto` |
+| gemini | `--headless`                    | Flag does not exist; dispatch errors immediately (D4 FL#1). | `-p` |
+| claude | model `claude-opus-4-6`         | Stale identifier; provider returns "model not found" (D7 FL-opus-4-7). | `claude-opus-4-7` (probe to confirm latest) |
 
 ## Category 5 — Tracker & gates
 

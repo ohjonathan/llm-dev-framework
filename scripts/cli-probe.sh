@@ -1,0 +1,149 @@
+#!/usr/bin/env bash
+# cli-probe.sh — v1.3
+#
+# Probe the worker-CLI binaries (claude, codex, gemini) at 0-setup and
+# emit a verified Category-4 stanza suitable for `tokens.local.md`.
+# This replaces the pattern of inlining stale flag text into handoffs
+# (D3 FL#2, D4 FL#1, D5+D6 FL-CLI, D7 FL-CLI-1/-2/-opus-4-7/-claude-flags —
+# 4 drift events across 3 consecutive deliverables).
+#
+# Usage:
+#   bash scripts/cli-probe.sh                 # write stanza to stdout
+#   bash scripts/cli-probe.sh --output FILE   # append stanza to FILE
+#
+# Exit codes:
+#   0 — all 3 families probed and canonical flags confirmed.
+#   1 — at least one family's binary missing; report still emitted with notes.
+#   2 — at least one canonical flag absent in the installed CLI's --help
+#       (invocation likely drifted upstream; adopter must re-derive).
+#
+# The script is deliberately adopter-friendly: missing binaries do not hard
+# fail (exit 1, not 2) so adopters with only a subset of families still get
+# a usable stanza. Canonical-flag drift fails louder (exit 2) because that
+# is the failure mode that silently breaks dispatch.
+
+set -u
+
+output=""
+exit_code=0
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --output)
+      shift
+      output="${1:-}"
+      ;;
+    -h|--help)
+      sed -n '2,30p' "$0"
+      exit 0
+      ;;
+    *)
+      echo "cli-probe: unknown argument: $1" >&2
+      echo "usage: bash scripts/cli-probe.sh [--output FILE]" >&2
+      exit 64
+      ;;
+  esac
+  shift || true
+done
+
+emit() {
+  if [[ -n "$output" ]]; then
+    printf "%s\n" "$*" >> "$output"
+  else
+    printf "%s\n" "$*"
+  fi
+}
+
+probe_family() {
+  local family="$1"
+  local binary="$2"
+  local canonical_flags=("${@:3}")
+
+  local bin_path version_out help_out missing_flag=""
+
+  bin_path="$(command -v "$binary" 2>/dev/null || true)"
+  if [[ -z "$bin_path" ]]; then
+    emit "| \`$family\` | _(not installed)_ | — | \`command -v $binary\` returned empty; skip dispatch for this family or install the CLI. |"
+    exit_code=1
+    return
+  fi
+
+  version_out="$("$binary" --version 2>&1 | head -1 || true)"
+
+  # Use --help if the binary supports it; fall back to help subcommand for codex.
+  if help_out="$("$binary" --help 2>&1)"; then
+    :
+  elif help_out="$("$binary" help 2>&1)"; then
+    :
+  else
+    help_out=""
+  fi
+
+  for flag in "${canonical_flags[@]}"; do
+    if ! printf "%s" "$help_out" | grep -qF -- "$flag"; then
+      missing_flag="$flag"
+      exit_code=2
+      break
+    fi
+  done
+
+  local invocation notes
+  case "$family" in
+    claude)
+      invocation="claude --permission-mode bypassPermissions --add-dir ."
+      notes="v2.1+ canonical. Do NOT use \`--dangerously-skip-permissions\` (stalls silently — D7 FL-claude-flags)."
+      ;;
+    codex)
+      invocation="codex exec --full-auto"
+      notes="v0.120+ canonical. Pair with \`<CLI_CODEX_MODEL?>\` for per-model targeting; \`--no-interactive\` does not exist (D4 FL#1)."
+      ;;
+    gemini)
+      invocation="gemini -p"
+      notes="v0.37+ canonical. \`-p\` emits to stdout; redirect per \`writes_files_non_interactively\` capability when capturing to a file (v1.3+). \`--headless\` does not exist (D4 FL#1)."
+      ;;
+    *)
+      invocation="$binary"
+      notes=""
+      ;;
+  esac
+
+  if [[ -n "$missing_flag" ]]; then
+    emit "| \`$family\` | \`$version_out\` | \`$invocation\` | **Canonical flag \`$missing_flag\` not found in --help.** CLI drift suspected; re-derive invocation from $bin_path --help. |"
+    return
+  fi
+
+  emit "| \`$family\` | \`$version_out\` | \`$invocation\` | $notes |"
+}
+
+stanza_header() {
+  local date_iso="$(date -u +%Y-%m-%d)"
+  emit ""
+  emit "<!-- cli-probe.sh output — regenerate with \`bash scripts/cli-probe.sh\` -->"
+  emit ""
+  emit "## Category 4 — Tooling (verified by cli-probe.sh on $date_iso)"
+  emit ""
+  emit "| Family | Version | Canonical invocation | Notes |"
+  emit "|--------|---------|----------------------|-------|"
+}
+
+stanza_footer() {
+  emit ""
+  emit "Re-run \`bash scripts/cli-probe.sh --output tokens.local.md\` after CLI upgrades."
+  emit ""
+}
+
+stanza_header
+probe_family claude claude --permission-mode --add-dir
+probe_family codex  codex  exec --full-auto
+probe_family gemini gemini -p
+stanza_footer
+
+if [[ "$exit_code" -eq 0 ]]; then
+  echo "cli-probe: OK (3/3 families probed; canonical flags confirmed)" >&2
+elif [[ "$exit_code" -eq 1 ]]; then
+  echo "cli-probe: PARTIAL (one or more families not installed; see stanza)" >&2
+elif [[ "$exit_code" -eq 2 ]]; then
+  echo "cli-probe: CLI DRIFT (canonical flag absent; see stanza — re-derive invocation)" >&2
+fi
+
+exit "$exit_code"

@@ -65,7 +65,12 @@ validated by you. Writes outside ownership are reverted.
 **Dispatch lifecycle (per worker).**
 
 1. **Auth preflight.** Confirm the worker CLI authenticates. Record the
-   result in the tracker as `orchestrator-preflight` evidence.
+   result in the tracker as `orchestrator-preflight` evidence. Run
+   `bash scripts/cli-probe.sh --output tokens.local.md` once at 0-setup
+   (v1.3+) to verify canonical flags against the installed CLI binaries
+   and regenerate `tokens.local.md`'s Category-4 stanza; re-run after
+   any CLI upgrade. Do NOT inline flag text into handoffs — read from
+   the probed fills.
 2. **Worktree setup.** Create `<WORKTREE_ROOT>/<DELIVERABLE_ID>/<ROLE>-<FAMILY>`
    on branch `<BRANCH_CONVENTION>` off `<DEFAULT_BRANCH>`. Verify clean status.
 3. **Dispatch preamble.** Construct the preamble for the worker using
