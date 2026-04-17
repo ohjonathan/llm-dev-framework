@@ -51,12 +51,20 @@ via the fix-summary template and require authority citation.
    - Apply the declared constraints.
    - Stop if the spec's instruction is ambiguous or conflicts with the
      current codebase state.
-6. Write tests per the Test Strategy section.
-7. Run `<SMOKE_CHECKS>` and fix failures before committing.
-8. Commit with prefix `<COMMIT_PREFIX?>`, one commit per logical unit.
-9. Do not touch `<NO_TOUCH_PATHS>`. Do not introduce
-   `<FORBIDDEN_SYMBOLS?>`.
-10. Run the cardinality assertions (`<CARDINALITY_ASSERTIONS?>`) and
+6. **Consume the spec's § 11 Contract enumeration checklist (v1.2+).**
+   For each row in the spec's § 11 table, verify that the declared
+   implementation anchor (function / class / method / cli-flag /
+   exception / schema-field / test) resolves to concrete code in this
+   branch. Rows marked `(deferred)` with a § 9 Exclusion-List link are
+   skipped. Any anchor whose `Anchor type` is not `deferred` but which
+   does not resolve is a spec-vs-code divergence — halt per Template
+   01 Phase-C halt catalog "Spec-vs-implementation divergence" (v1.3+).
+7. Write tests per the Test Strategy section.
+8. Run `<SMOKE_CHECKS>` and fix failures before committing.
+9. Commit with prefix `<COMMIT_PREFIX?>`, one commit per logical unit.
+10. Do not touch `<NO_TOUCH_PATHS>`. Do not introduce
+    `<FORBIDDEN_SYMBOLS?>`.
+11. Run the cardinality assertions (`<CARDINALITY_ASSERTIONS?>`) and
     confirm each passes.
 
 **Task-ordering rules.**
@@ -97,6 +105,10 @@ artifact. Your session final report (below) summarizes what you did.
 ### Cardinality assertions
 | Assertion | Result | Evidence |
 |-----------|--------|----------|
+
+### § 11 Contract-enumeration anchor coverage (v1.3+)
+| Anchor row (spec §) | Enum value | Anchor | Resolved? | Evidence |
+|---------------------|-----------|--------|-----------|----------|
 
 ### Spec deviations
 None, OR list each with authority citation from the spec's Open Questions
