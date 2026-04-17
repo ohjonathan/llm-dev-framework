@@ -154,6 +154,18 @@ Wrapping template: `13-implementation-author.md`.
 - `<SMOKE_CHECKS>` fail after three good-faith attempts (circuit breaker).
 - Required tool (test runner, type checker) unavailable in your
   environment.
+- **Spec-vs-implementation divergence (v1.3+).** You notice during test
+  authoring that the code the spec describes differs from the code
+  actually present (method signatures, return shapes, field names,
+  ordering guarantees, error-class identity). **STOP** — do NOT write
+  a test that blesses the gap (a test that asserts the observed code's
+  behavior rather than the spec's). The divergence is a spec-code
+  defect; halt and escalate for either (a) a spec-update pass (Phase
+  A round) or (b) an implementation-fix pass. Writing a blessing test
+  buries the defect and ships it as "verified." Evidence: folio F-062
+  (caught by 2-lens at D.2); folio slice 4 DC-1 (spec §5.1 listed 6
+  surfaces, impl wired 5); folio slice 7 B-201 (spec §10.4 ordering
+  vs impl).
 
 ### Fix author (phase D.4)
 
