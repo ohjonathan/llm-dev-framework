@@ -299,6 +299,20 @@ properties:
           items:
             type: string
             minLength: 1
+        writes_files_non_interactively:
+          description: |
+            (v1.3+) True if the family's CLI writes directly to a file
+            path when dispatched in headless mode. False instructs the
+            dispatcher to capture stdout and redirect to the worker's
+            `<ARTIFACT_OUTPUT_PATHS>` target on the worker's behalf
+            (gemini `-p` emits verdict to stdout wrapped in ``` fences;
+            the orchestrator sed-extracts and writes the file).
+            Absent = true (claude + codex default behavior). Only
+            declare false when the family's headless mode demonstrably
+            writes to stdout instead of the requested file path.
+            Addresses folio F-015 + F-061 (2 slices stuck on sed-extract
+            workaround; absorbs folio B-4 stdout-worker-adapter scope).
+          type: boolean
 
   smoke_checks:
     description: Per-phase fast checks. Fills <SMOKE_CHECKS[]>.

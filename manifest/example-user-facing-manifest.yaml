@@ -154,6 +154,9 @@ cli_capability_matrix:
     # Required on v1.3+ when a family with test_runner: false is assigned
     # as verifier (verify-p3 cross-check).
     evidence_cap: static-inspection
+    # (v1.3+) Gemini `-p` writes to stdout instead of the requested file
+    # path; dispatcher auto-redirects per Template 02 preamble.
+    writes_files_non_interactively: false
 
 smoke_checks:
   - phase: "C"

@@ -94,6 +94,33 @@ degradation.
 Absent `fallback_models` → no fall-through; provider-side capacity
 errors hard-fail as before.
 
+## Stdout-to-file redirect (v1.3+)
+
+Some family CLIs in headless mode write the worker's final report to
+stdout instead of the path named in `<ARTIFACT_OUTPUT_PATHS>` (e.g.,
+gemini `-p` emits verdict text wrapped in ``` fences on stdout;
+claude and codex write per the worker's explicit file-write instructions).
+When the manifest declares
+`cli_capability_matrix.<FAMILY>.writes_files_non_interactively: false`,
+the orchestrator captures the family's stdout and redirects to the
+worker's declared artifact path on the worker's behalf:
+
+```bash
+# When writes_files_non_interactively: false for <FAMILY>:
+<CLI_family> "<prompt>" > "<ARTIFACT_OUTPUT_PATHS>.raw"
+# Strip leading/trailing ``` fences if present:
+sed -e '1{/^```/d;}' -e '${/^```$/d;}' "<ARTIFACT_OUTPUT_PATHS>.raw" \
+  > "<ARTIFACT_OUTPUT_PATHS>"
+rm "<ARTIFACT_OUTPUT_PATHS>.raw"
+```
+
+Workers continue to write their artifact per contract; the orchestrator
+only intervenes when the family's CLI cannot write non-interactively.
+Absorbs folio B-4 (stdout-worker adapter): pre-declaring the capability
+on the manifest lets the dispatcher handle the redirect mechanically,
+eliminating the ad-hoc sed-extract workaround observed across folio
+F-015 and F-061 (2 slices).
+
 ## BEGIN DISPATCH PREAMBLE
 
 **Deliverable:** `<DELIVERABLE_ID>`

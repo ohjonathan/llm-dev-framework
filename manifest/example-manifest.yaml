@@ -130,6 +130,11 @@ cli_capability_matrix:
       - gemini-3.1-pro-preview
       - gemini-2.5-pro
       - gemini-2.5-flash
+    # (v1.3+) Gemini `-p` emits its verdict to stdout wrapped in fences
+    # instead of writing to the requested file path; dispatcher captures
+    # stdout and redirects per Template 02 preamble. Absorbs folio B-4
+    # (stdout-worker adapter) + F-015 + F-061.
+    writes_files_non_interactively: false
 
 smoke_checks:
   - phase: "C"
