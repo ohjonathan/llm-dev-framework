@@ -397,6 +397,44 @@ properties:
           type: string
           minLength: 1
 
+  reviewer_family_substitutes:
+    description: |
+      (v1.3+) Optional list of pre-declared operator-authorized substitute
+      families for specific lens roles on specific phases. The dispatcher
+      honors these when the primary is unavailable (capacity exhaustion
+      per `fallback_models`, missing credentials, sandbox restrictions).
+      Each entry:
+        - `primary`: family name that would normally hold the lens (string)
+        - `substitute`: alternative family; MUST differ from `primary`
+        - `lens`: role label the substitution applies to
+          (peer / alignment / adversarial / product / verifier)
+        - `condition`: free-form description of when the swap fires
+          (e.g., "primary 429 for >1h", "credentials missing")
+      verify-p3.sh honors substitutes as pre-authorized swaps: a
+      substitute for lens=adversarial inherits the v1.2 adversarial-family
+      provider-distinct invariant and fails if the substitute shares a
+      provider with any author family.
+      Addresses folio F-054 + F-055 (gemini capacity outages hard-blocking
+      dispatches under v1.2.0's stricter P3).
+    type: array
+    items:
+      type: object
+      required: [primary, substitute, lens, condition]
+      additionalProperties: false
+      properties:
+        primary:
+          type: string
+          minLength: 1
+        substitute:
+          type: string
+          minLength: 1
+        lens:
+          type: string
+          enum: [peer, alignment, adversarial, product, verifier]
+        condition:
+          type: string
+          minLength: 1
+
   review_rounds:
     description: |
       (v1.2+) Optional log of completed review-board rounds per phase.

@@ -254,6 +254,65 @@ for path in paths:
                     )
                     overall_rc = 1
 
+    # v1.3 reviewer_family_substitutes validation. Structural checks
+    # (primary ≠ substitute, primary referenced in model_assignments) run
+    # on any manifest that declares the field. The adversarial-substitute
+    # provider-distinct rule is gated on manifest_version ≥ 1.2.0 because
+    # the invariant itself is v1.2+. Evidence: folio F-054/F-055 (gemini
+    # capacity outages hard-blocking v1.2.0 dispatches).
+    substitutes = m.get("reviewer_family_substitutes") or []
+    for i, sub in enumerate(substitutes):
+        primary = sub.get("primary")
+        substitute = sub.get("substitute")
+        lens = sub.get("lens")
+        if primary and substitute and primary == substitute:
+            print(
+                f"verify-p3: {path}: reviewer_family_substitutes[{i}] "
+                f"primary {primary!r} is identical to substitute; declare "
+                f"distinct families (v1.3 reviewer_family_substitutes).",
+                file=sys.stderr,
+            )
+            overall_rc = 1
+        # Soft check: warn if primary isn't referenced anywhere in the
+        # manifest's assignments — a substitute for an un-assigned primary
+        # cannot fire.
+        all_assignment_families = set()
+        for entry in assignments:
+            all_assignment_families.update(entry.get("assignments", {}).keys())
+        if primary and primary not in all_assignment_families:
+            print(
+                f"verify-p3: {path}: reviewer_family_substitutes[{i}] "
+                f"primary {primary!r} is not assigned to any phase in "
+                f"model_assignments; substitute declaration has no effect "
+                f"(v1.3 reviewer_family_substitutes).",
+                file=sys.stderr,
+            )
+            overall_rc = 1
+        # Adversarial-substitute provider-distinct rule, v1.2+ only.
+        if (
+            _version_tuple(manifest_version) >= (1, 2, 0)
+            and lens == "adversarial"
+            and substitute
+        ):
+            def _provider_of(family):
+                return str(family).split("-", 1)[0] if family else ""
+
+            sub_provider = _provider_of(substitute)
+            author_providers = {_provider_of(f) for f in author_families if f}
+            if sub_provider in author_providers:
+                print(
+                    f"verify-p3: {path}: reviewer_family_substitutes[{i}] "
+                    f"substitute {substitute!r} (provider {sub_provider!r}) "
+                    f"shares provider with author families "
+                    f"{sorted(author_providers)!r}. v1.2 adversarial-family "
+                    f"invariant applies to substitutes too — pick a "
+                    f"cross-provider substitute or add a "
+                    f"cross_provider_adversarial_passes[] entry covering "
+                    f"this swap.",
+                    file=sys.stderr,
+                )
+                overall_rc = 1
+
     if user_facing:
         # Presence: artifacts.product_verdict must be declared and non-empty
         # (template 06's 4-row intake reads this path verbatim; absence

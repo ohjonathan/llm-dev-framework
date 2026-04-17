@@ -163,6 +163,21 @@ review_rounds:
     round: 1
     preserved_blocker_ids: ["SPEC-1", "SPEC-2"]
 
+# (v1.3+) Demo of reviewer_family_substitutes — pre-declared operator-
+# authorized swaps used when primary is unavailable. The dispatcher picks
+# the substitute at dispatch time via fallback_models[] probing + this
+# declaration. verify-p3 validates that substitutes are distinct from
+# primaries and honor the v1.2 adversarial-family provider invariant.
+reviewer_family_substitutes:
+  - primary: gemini
+    substitute: codex
+    lens: verifier
+    condition: "primary 429 for >1h after fallback_models exhausted"
+  - primary: gemini
+    substitute: codex
+    lens: alignment
+    condition: "primary credentials missing on operator host"
+
 # (v1.2+) Demo of the structured same-provider-adversarial escape hatch.
 # This manifest's B.1 assigns claude-sonnet (adversarial) with claude-opus
 # as author — both share provider `claude`. Under v1.2+ the P3
