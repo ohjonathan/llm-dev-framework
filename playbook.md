@@ -71,6 +71,58 @@ emits each composed prompt.
 
 ---
 
+## Phase 0 scope-audit (v1.3+)
+
+Before dispatching Phase A, the orchestrator runs a **scope audit** to
+catch scope-miss failures at manifest-draft time rather than at B / D
+review time. This mechanizes the "manifest scope authoring
+under-samples the real surface" pattern: folio slice 2 SCOPE-1
+(provenance.py missed), slice 6a F-047 (cross-cutting regression files
+missed), slice 6b.1 F-056 (gate-command paths typoed) — 3 slices of
+the same root cause.
+
+**Audit procedure.** For every primary identifier the deliverable
+introduces or modifies (field name, function name, class name, error
+code, CLI flag, schema key, env var, table name, ...):
+
+```bash
+# Full-repo grep for the identifier:
+git grep -nE '<identifier>' -- . ':!docs/reviews/' ':!docs/retros/'
+
+# Count callers / consumers / co-occurrences:
+git grep -lE '<identifier>' | wc -l
+```
+
+Each hit is categorized:
+
+- **In-scope.** Add to `scope.allowed_paths` in the manifest (or assert
+  it is already covered by an existing pattern).
+- **Out-of-scope but touched.** Add to `scope.forbidden_paths` so
+  Phase C workers cannot silently modify it. Document the decision
+  in the manifest's `summary` or `references`.
+- **Latent / pre-existing.** Hit is unrelated to this deliverable;
+  note in the tracker so reviewers do not flag it as a surface gap.
+
+Persist the audit output as a tracker row (phase `0`, owner
+`orchestrator`, evidence `direct-run`) before Phase A dispatches.
+Reviewers at B.1 / D.2 consult the audit output when the review-lens
+rubric asks "what else does this touch?" — the audit is the
+authoritative answer, not the spec's prose.
+
+**When to skip.** Lean renames (e.g., folio PROV-1) where every hit is
+mechanically identical still benefit from the audit as a sanity check,
+but the "categorize each hit" step collapses to a single row. Only
+truly isolated deliverables with zero cross-file surface (a single
+new module, no touched callers) can skip safely — and those are
+rare.
+
+Evidence: folio M-3 (promoted from B-1 on 3-slice recurrence);
+folio §4 Pattern 3 (manifest scope authoring under-samples); D7
+FL-gate-spec-scope (similar pattern on the review-gate side, covered
+separately in Phase 5.5).
+
+---
+
 ## Running a phase — orchestrator's fixed loop
 
 1. Read the tracker row for the current phase.
