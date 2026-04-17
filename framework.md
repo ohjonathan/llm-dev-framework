@@ -198,7 +198,45 @@ Evidence: D3 Manifest Spec retro (same-provider + sandbox adversarial
 produced advisory-only quality 5× in one run); folio.love F-006; v1.2.0
 Codex Alignment ALIGN-BLOCKER1.
 
-<!-- Provenance: playbook §2 intentional model diversity; v1.0.0 review board verdict §7 B1; v1.1 extension scope per docs/v1.1-doctrine-decisions.md §3; v1.2 adversarial-family invariant per docs/v1.2-build-plan.md §Phase-1.1 -->
+**Reviewer-family unavailability ladder (v1.3+).** When a required
+family's CLI returns provider-side capacity errors (429, "no capacity",
+model-not-available, sustained network exhaustion), the orchestrator
+follows a three-tier escalation instead of hard-failing the round:
+
+1. **Fall-through (≤1h).** Consult `cli_capability_matrix.<FAMILY>.fallback_models[]`;
+   pick the first responsive candidate via
+   `scripts/model-availability-probe.sh`. Re-dispatch the worker
+   immediately with the chosen model. Retry window is the orchestrator's
+   typical dispatch timeout (≈1h end-to-end including per-model probe
+   timeouts). No user escalation required.
+
+2. **Halt (≤24h).** If no fallback model responds within the retry
+   window but the outage is plausibly transient, halt the phase with a
+   recovery report (per Template 15 "provider-side capacity error" halt
+   class). Re-dispatch automatically up to 24h after the initial
+   halt — most provider capacity outages resolve inside that window.
+
+3. **Documented 3-lens fallback + supplementary round (>24h).** If the
+   outage exceeds 24h, the orchestrator MAY proceed on the two remaining
+   lenses (minus the unavailable family's lens) AND authors a
+   supplementary review-round once the family recovers. The
+   supplementary round is recorded as a `review_rounds[]` entry with
+   the same blocker-ID carry-forward semantics; it does not count as a
+   new round for circuit-breaker purposes. This path MUST be
+   documented in the tracker with: the outage start time, the models
+   attempted, the chosen 2-lens board composition, and the commitment
+   to a supplementary round. Proven workable on folio slice 6b.1 (where
+   a gemini outage bridged two days).
+
+The ladder applies to any family assignment (author, Peer, Alignment,
+Adversarial, Verifier, Product). It does NOT override the
+adversarial-family provider invariant — if the unavailable family is
+the only cross-provider candidate, the phase must halt at tier 2 until
+a cross-provider substitute is available. Evidence: D4 FL#4 +
+D5+D6 FL#2 + D7 FL-gemini-capacity; folio F-054 (hard-block under v1.2.0);
+folio §6 M-1.
+
+<!-- Provenance: playbook §2 intentional model diversity; v1.0.0 review board verdict §7 B1; v1.1 extension scope per docs/v1.1-doctrine-decisions.md §3; v1.2 adversarial-family invariant per docs/v1.2-build-plan.md §Phase-1.1; v1.3 reviewer-family unavailability ladder per docs/v1.3-build-plan.md §Phase-1.3 -->
 
 ### P4 — Three-lens review
 
