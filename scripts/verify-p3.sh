@@ -254,6 +254,54 @@ for path in paths:
                     )
                     overall_rc = 1
 
+    # v1.3 capability × role cross-check. When cli_capability_matrix declares
+    # capabilities for a family and those capabilities are insufficient for
+    # the family's role assignment on any phase, flag the violation. Silent
+    # on families not declared in the matrix (backward compat — v1.0/1.1
+    # manifests that omit the matrix continue to pass).
+    # Evidence: folio F-055 (gemini CLI in operator env lacks shell + test
+    # runner but was assigned D.5 verifier — caught manually at manifest
+    # review). Mechanizes that check.
+    capability_matrix = m.get("cli_capability_matrix") or {}
+    ROLES_REQUIRING_DIRECT_RUN_STRICT = {
+        "implementation-author": ["shell", "git", "test_runner"],
+        "fix-author":            ["shell", "git", "test_runner"],
+    }
+    for entry in assignments:
+        phase = entry.get("phase")
+        for fam, role in entry.get("assignments", {}).items():
+            fam_caps = capability_matrix.get(fam)
+            if not fam_caps:
+                continue  # silent on undeclared families (backward-compat)
+            required_caps = ROLES_REQUIRING_DIRECT_RUN_STRICT.get(role, [])
+            missing_strict = [c for c in required_caps if fam_caps.get(c) is False]
+            if missing_strict:
+                print(
+                    f"verify-p3: {path}: phase {phase}: family {fam!r} "
+                    f"role {role!r} requires capabilities {required_caps} "
+                    f"but cli_capability_matrix declares missing: "
+                    f"{missing_strict}. v1.3 capability × role cross-check "
+                    f"(folio F-055): this role cannot run with the declared "
+                    f"capability profile.",
+                    file=sys.stderr,
+                )
+                overall_rc = 1
+            # Verifier advisory-only path: test_runner=false must be paired
+            # with evidence_cap: static-inspection (Template 15 halt rule).
+            if role == "verifier" and fam_caps.get("test_runner") is False:
+                if fam_caps.get("evidence_cap") != "static-inspection":
+                    print(
+                        f"verify-p3: {path}: phase {phase}: family {fam!r} "
+                        f"assigned as verifier has test_runner=false but no "
+                        f"evidence_cap: static-inspection declared. Advisory-"
+                        f"only verifiers require evidence_cap: "
+                        f"static-inspection so Template 15's halt rule "
+                        f"excludes them from the final-approval gate's "
+                        f"direct-run verifier count.",
+                        file=sys.stderr,
+                    )
+                    overall_rc = 1
+
     # v1.3 reviewer_family_substitutes validation. Structural checks
     # (primary ≠ substitute, primary referenced in model_assignments) run
     # on any manifest that declares the field. The adversarial-substitute

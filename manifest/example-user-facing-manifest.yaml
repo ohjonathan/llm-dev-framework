@@ -148,6 +148,12 @@ cli_capability_matrix:
     git: false
     test_runner: false
     doc_index: true
+    # (v1.2+) Gemini's sandbox blocks shell/git/test-runner; pre-declaring
+    # evidence_cap lets Template 06 auto-downgrade blocker-grade claims and
+    # makes gemini-as-verifier run advisory-only (Template 15 halt rule).
+    # Required on v1.3+ when a family with test_runner: false is assigned
+    # as verifier (verify-p3 cross-check).
+    evidence_cap: static-inspection
 
 smoke_checks:
   - phase: "C"
