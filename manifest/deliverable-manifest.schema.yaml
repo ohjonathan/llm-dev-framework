@@ -282,6 +282,23 @@ properties:
             downgrade declarative rather than reactive.
           type: string
           enum: [direct-run, orchestrator-preflight, static-inspection]
+        fallback_models:
+          description: |
+            (v1.3+) Ordered list of model identifiers the dispatcher should
+            try when the primary model returns 429 / "no capacity" / other
+            provider-side availability errors. The orchestrator (or
+            `scripts/model-availability-probe.sh`) picks the first
+            responsive candidate at dispatch time; Template 02 carries the
+            fall-through preamble; Template 15 carries the "provider-side
+            capacity error" halt class that resumes from the next fallback.
+            Absent / empty = no fallback policy; hard-fail on primary
+            unavailability. Addresses D4 FL#4 + D5+D6 FL#2 + D7
+            FL-gemini-capacity (3-deliverable recurrence of
+            gemini-3.1-pro-preview 429s).
+          type: array
+          items:
+            type: string
+            minLength: 1
 
   smoke_checks:
     description: Per-phase fast checks. Fills <SMOKE_CHECKS[]>.

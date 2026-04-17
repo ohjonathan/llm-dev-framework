@@ -171,6 +171,17 @@ Approve | Request Further Fixes
 - The code diff extends outside scope-lock allowed paths AND the fix
   summary does not declare a spec deviation. Halt — escalate to
   orchestrator.
+- **Provider-side capacity error (v1.3+).** If your CLI returns
+  `429` / "no capacity" / model-not-available / equivalent
+  provider-exhaustion error after a reasonable retry window (10 retries
+  or ~60 seconds of backoff), halt with a recovery report naming:
+  (a) the exhausted model identifier, (b) the error class, (c) the
+  last quiescent phase state. The orchestrator consults
+  `cli_capability_matrix.<FAMILY>.fallback_models[]`, runs
+  `scripts/model-availability-probe.sh <FAMILY> <candidates...>`, picks
+  the first responsive model, and re-dispatches from the recorded
+  quiescent state. Do NOT keep retrying the exhausted model in-process
+  — graceful fall-through is the orchestrator's job, not the worker's.
 
 ## END VERIFIER
 

@@ -62,6 +62,38 @@ This preflight is orchestrator-side and not inlined into worker
 prompts. Workers see only the BEGIN DISPATCH PREAMBLE block that
 follows.
 
+## Provider-capacity fall-through (v1.3+)
+
+Before invoking a worker, the orchestrator resolves the target model
+for the family's dispatch. If the manifest declares
+`cli_capability_matrix.<FAMILY>.fallback_models[]`, the orchestrator
+tries each candidate in order and uses the first that responds:
+
+```bash
+# Pick the first responsive model from the fallback list:
+bash scripts/model-availability-probe.sh <family> \
+  $(yq -r '.cli_capability_matrix.<family>.fallback_models[]' <manifest-path>)
+```
+
+On 429 / "no capacity" / model-not-available errors during the probe,
+the script falls through to the next candidate and emits the chosen
+identifier to stdout. The orchestrator then invokes the family's
+canonical CLI with that model (e.g., `-m <chosen-model>` for Gemini,
+`--model <chosen-model>` for Codex / Claude). If no candidate
+responds (exit 1), escalate per `framework.md § P3` (1h retry →
+≤24h halt → documented 3-lens fallback + supplementary round).
+
+Fall-through also applies **during** a dispatch: if the worker reports
+a provider-side capacity error mid-run (Template 15 halt class
+"provider-side capacity error"), the orchestrator re-runs the probe,
+picks the next responsive model, and re-dispatches from the last
+quiescent phase state. This converts what was a hard-blocking failure
+under v1.2.0's stricter P3 (D7 FL-gemini-capacity) into graceful
+degradation.
+
+Absent `fallback_models` → no fall-through; provider-side capacity
+errors hard-fail as before.
+
 ## BEGIN DISPATCH PREAMBLE
 
 **Deliverable:** `<DELIVERABLE_ID>`
