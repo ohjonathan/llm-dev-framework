@@ -106,6 +106,36 @@ reviewer read the wrong tree state) + F-053 (reviewer reported "file
 missing" when it could not `ls` from its working directory, without
 verifying via git).
 
+**Test-blessed divergence audit (v1.3+, D phases only).** On Phase D
+code reviews, specifically grep the touched test suite for comments
+or assertions that document spec-vs-code mismatches rather than
+catching them:
+
+```bash
+# Suspicious comment patterns:
+git grep -nE "does NOT raise|accept(s|ing)? .*despite|keeps working|TODO.*spec|XXX|HACK|FIXME" -- ':(glob)**/test_*.py' ':(glob)**/*.spec.*'
+# Assertion negatives where the spec implied raising:
+git grep -nE "assertNotRaises|assertFalse\(raised|pytest\.mark\.xfail.*spec|skip.*spec" -- ':(glob)**/test_*.py'
+```
+
+Each hit is either (a) a legitimate isolation comment ("does not
+raise under valid input") or (b) a blessing-test that documents a
+spec-vs-code gap without escalating. Category (b) is **blocker-grade**
+— the underlying spec-vs-code divergence is shipping-as-verified via
+a test that passes the wrong thing. Escalate per Template 01's
+Phase-C "Spec-vs-implementation divergence" halt (v1.3+) — Phase C
+should have halted, but did not.
+
+Adversarial has a head-start on this audit: blessing-tests are a
+canonical failure-mode pattern that Peer frequently grades minor
+(the test itself looks clean) while Adversarial recognizes the
+latent spec deviation. When Peer grades a blessing-test row as
+minor but the underlying divergence is real, Adversarial MUST
+upgrade — the v1.3 meta-consolidator fast-path blocker-count-parity
+rule (Phase 6.1 clarification) does not hide this.
+
+Skip on Phase B (no Phase-C code yet). Addresses folio F-062.
+
 **Codex targeted-prompt pattern (v1.2+).** Codex adversarial workers
 converge faster and produce higher-signal findings when the dispatch
 prompt is targeted rather than open-ended. Folio.love's Slice-4
