@@ -155,6 +155,35 @@ Rules:
 Omitting this checklist triggers the halt condition in the list
 below.
 
+## 12. Helper-divergence disclosure (v1.3+)
+
+When the spec proposes consuming an existing helper family (any
+module, class, or function the deliverable did not itself introduce),
+the author MUST either (a) extend the helper's existing signature /
+shape so the new use case fits cleanly, or (b) document the
+divergence explicitly with rationale. Silent divergence — Phase C
+shipping a parallel helper whose shape deviates from the existing
+family without spec acknowledgement — is the failure mode that
+shipped folio F-050.
+
+| Helper (path / signature) | Existing consumer shape | New consumer need | Disposition | Rationale |
+|---------------------------|-------------------------|-------------------|-------------|-----------|
+| `my_pkg.utils.create_X(a, b)` | single-call, synchronous | batched, async | **Extend** | Add `batch: bool = False` param; upstream patch ships with Phase C. |
+| `my_pkg.fmt.render(doc, style)` | fixed style set | custom style string | **Diverge (own helper)** | Existing `style` enum is load-bearing across 14 callers; adding custom breaks type coverage. Ship `render_custom` in this deliverable's module; regression_guards[] cover both. |
+
+Extension is the default; divergence is a last resort and carries
+scope + test obligations (the new helper lives in the deliverable's
+own module; `regression_guards[]` must cover both the existing
+helper's behavior and the new helper's).
+
+Skip this section entirely if the spec introduces no external-helper
+dependency.
+
+Omitting this section when the spec imports or wraps an existing
+helper triggers the halt condition in the list below (and at Phase C,
+the "Spec-vs-implementation divergence" halt in Template 01's
+implementation-author catalog).
+
 ```
 
 **Halt conditions (extending the contract's spec-author entry).**
@@ -171,6 +200,11 @@ below.
   enumeration checklist (v1.2+). Every enum value must have an
   implementation anchor or an explicit `(deferred)` link to §9
   Exclusion List.
+- The spec imports or wraps an existing helper family (any module,
+  class, or function the deliverable did not introduce) without a
+  § 12 Helper-divergence disclosure row documenting either the
+  extension plan or the divergence rationale (v1.3+). Evidence:
+  folio F-050.
 
 ## END SPEC AUTHOR
 
