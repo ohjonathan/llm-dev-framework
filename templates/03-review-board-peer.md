@@ -59,6 +59,24 @@ note it briefly and move on.
 blocking Peer finding requires `direct-run` or `orchestrator-preflight`
 evidence with a file:line citation.
 
+**File-existence verification (v1.3+).** Before claiming a file, path,
+or section is absent — or that any `grep`/`ls` came up empty — run
+this three-command attestation and cite the output in your finding:
+
+```bash
+git branch --show-current    # Confirm you are on the expected branch
+git rev-parse HEAD           # Confirm commit identity
+git ls-files <path>          # Confirm whether the path is tracked
+```
+
+"File not found" / "path missing" findings without this attestation
+are downgraded to `static-inspection` at consolidation (Template 06)
+and cannot gate phase advance on their own. Addresses folio F-052
+(working tree silently switched from feature branch to main during
+subprocess inheritance — reviewer read the wrong tree state) + F-053
+(reviewer reported "file missing" by default when it could not `ls`
+from its working directory, without verifying via git).
+
 **Output.** Write to the path in `<ARTIFACT_OUTPUT_PATHS>`. The fixed
 scaffolding below is mandatory; attack vectors within each section are
 custom per deliverable.

@@ -88,6 +88,24 @@ evidence exceeds the cap, so an inflated claim does not survive
 consolidation; declaring the correct class on your side avoids the
 reactive downgrade.
 
+**File-existence verification (v1.3+).** Before claiming a file, path,
+or section is absent — or that any `grep`/`ls` came up empty — run
+this three-command attestation and cite the output in your finding:
+
+```bash
+git branch --show-current    # Confirm you are on the expected branch
+git rev-parse HEAD           # Confirm commit identity
+git ls-files <path>          # Confirm whether the path is tracked
+```
+
+"File not found" / "path missing" findings without this attestation
+are downgraded to `static-inspection` at consolidation (Template 06)
+and cannot gate phase advance on their own. Addresses folio F-052
+(working tree silently switched during subprocess inheritance —
+reviewer read the wrong tree state) + F-053 (reviewer reported "file
+missing" when it could not `ls` from its working directory, without
+verifying via git).
+
 **Codex targeted-prompt pattern (v1.2+).** Codex adversarial workers
 converge faster and produce higher-signal findings when the dispatch
 prompt is targeted rather than open-ended. Folio.love's Slice-4
