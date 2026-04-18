@@ -254,131 +254,195 @@ for path in paths:
                     )
                     overall_rc = 1
 
-    # v1.3 capability × role cross-check. When cli_capability_matrix declares
-    # capabilities for a family and those capabilities are insufficient for
-    # the family's role assignment on any phase, flag the violation. Silent
-    # on families not declared in the matrix (backward compat — v1.0/1.1
-    # manifests that omit the matrix continue to pass).
-    # Evidence: folio F-055 (gemini CLI in operator env lacks shell + test
-    # runner but was assigned D.5 verifier — caught manually at manifest
-    # review). Mechanizes that check.
-    capability_matrix = m.get("cli_capability_matrix") or {}
-    ROLES_REQUIRING_DIRECT_RUN_STRICT = {
-        "implementation-author": ["shell", "git", "test_runner"],
-        "fix-author":            ["shell", "git", "test_runner"],
-    }
-    for entry in assignments:
-        phase = entry.get("phase")
-        for fam, role in entry.get("assignments", {}).items():
-            fam_caps = capability_matrix.get(fam)
-            if not fam_caps:
-                continue  # silent on undeclared families (backward-compat)
-            required_caps = ROLES_REQUIRING_DIRECT_RUN_STRICT.get(role, [])
-            missing_strict = [c for c in required_caps if fam_caps.get(c) is False]
-            if missing_strict:
-                print(
-                    f"verify-p3: {path}: phase {phase}: family {fam!r} "
-                    f"role {role!r} requires capabilities {required_caps} "
-                    f"but cli_capability_matrix declares missing: "
-                    f"{missing_strict}. v1.3 capability × role cross-check "
-                    f"(folio F-055): this role cannot run with the declared "
-                    f"capability profile.",
-                    file=sys.stderr,
-                )
-                overall_rc = 1
-            # Verifier advisory-only path: test_runner=false must be paired
-            # with evidence_cap: static-inspection (Template 15 halt rule).
-            if role == "verifier" and fam_caps.get("test_runner") is False:
-                if fam_caps.get("evidence_cap") != "static-inspection":
+    # v1.3 checks — gated on manifest_version >= 1.3.0 to preserve
+    # backward-compat with v1.0.0 / v1.1.0 / v1.1.1 / v1.2.0 manifests
+    # (CHANGELOG non-goal: "manifest contracts preserved"). Mirrors the
+    # v1.2 adversarial-family-invariant pattern. Closes CLAUDE-BLK-1 +
+    # CLAUDE-BLK-2 (version-gate) + CLAUDE-SF-6 (reconciles with the
+    # framework-default evidence cap doctrine).
+    if _version_tuple(manifest_version) >= (1, 3, 0):
+        # v1.3 capability × role cross-check. When cli_capability_matrix declares
+        # capabilities for a family and those capabilities are insufficient for
+        # the family's role assignment on any phase, flag the violation. Silent
+        # on families not declared in the matrix (backward compat — v1.0/1.1
+        # manifests that omit the matrix continue to pass).
+        # Evidence: folio F-055 (gemini CLI in operator env lacks shell + test
+        # runner but was assigned D.5 verifier — caught manually at manifest
+        # review). Mechanizes that check.
+        capability_matrix = m.get("cli_capability_matrix") or {}
+        ROLES_REQUIRING_DIRECT_RUN_STRICT = {
+            "implementation-author": ["shell", "git", "test_runner"],
+            "fix-author":            ["shell", "git", "test_runner"],
+        }
+        for entry in assignments:
+            phase = entry.get("phase")
+            for fam, role in entry.get("assignments", {}).items():
+                fam_caps = capability_matrix.get(fam)
+                if not fam_caps:
+                    continue  # silent on undeclared families (backward-compat)
+                required_caps = ROLES_REQUIRING_DIRECT_RUN_STRICT.get(role, [])
+                missing_strict = [c for c in required_caps if fam_caps.get(c) is False]
+                if missing_strict:
                     print(
                         f"verify-p3: {path}: phase {phase}: family {fam!r} "
-                        f"assigned as verifier has test_runner=false but no "
-                        f"evidence_cap: static-inspection declared. Advisory-"
-                        f"only verifiers require evidence_cap: "
-                        f"static-inspection so Template 15's halt rule "
-                        f"excludes them from the final-approval gate's "
-                        f"direct-run verifier count.",
+                        f"role {role!r} requires capabilities {required_caps} "
+                        f"but cli_capability_matrix declares missing: "
+                        f"{missing_strict}. v1.3 capability × role cross-check "
+                        f"(folio F-055): this role cannot run with the declared "
+                        f"capability profile.",
                         file=sys.stderr,
                     )
                     overall_rc = 1
+                # Verifier advisory-only path: test_runner=false must be paired
+                # with evidence_cap: static-inspection (Template 15 halt rule).
+                # v1.3+ only. Framework-default evidence cap (framework.md §
+                # "Framework-default evidence caps (v1.3+)") says absence
+                # defaults to static-inspection when any capability is false —
+                # so we accept that as equivalent to an explicit declaration.
+                if role == "verifier" and fam_caps.get("test_runner") is False:
+                    cap = fam_caps.get("evidence_cap")
+                    any_cap_false = any(
+                        fam_caps.get(k) is False for k in ("shell", "git", "test_runner")
+                    )
+                    # Accept explicit static-inspection OR absent + any capability false
+                    # (framework-default resolves to static-inspection).
+                    if cap != "static-inspection" and not (cap is None and any_cap_false):
+                        print(
+                            f"verify-p3: {path}: phase {phase}: family {fam!r} "
+                            f"assigned as verifier has test_runner=false but no "
+                            f"evidence_cap: static-inspection declared. Advisory-"
+                            f"only verifiers require evidence_cap: "
+                            f"static-inspection so Template 15's halt rule "
+                            f"excludes them from the final-approval gate's "
+                            f"direct-run verifier count.",
+                            file=sys.stderr,
+                        )
+                        overall_rc = 1
 
-    # v1.3 P13 Self-review caveats detection + enforcement.
-    # A family is "self-review" when it holds Phase C
-    # `implementation-author` AND one or more *review* roles on
-    # D.2 (peer / alignment / adversarial / product), D.3
-    # (meta-consolidator), or D.5 (verifier). `fix-author` is
-    # deliberately excluded — D.4 is continuation of authoring, not
-    # review; C-author serving D.4 is the default pattern, not
-    # self-review. Under 4-family composition (claude-opus author +
-    # claude-sonnet + codex + gemini), codex frequently serves
-    # Phase C + D.2 alignment + D.3 meta + D.5 verifier — this is
-    # the D4 FL#3 / D7 §What broke #5 recurrence pattern that P13
-    # codifies.
-    post_c_review_roles = {"peer", "alignment", "adversarial", "product",
-                           "meta-consolidator", "verifier"}
-    family_phase_roles_map = defaultdict(lambda: defaultdict(set))
-    for entry in assignments:
-        ph = entry.get("phase")
-        for fam, role in entry.get("assignments", {}).items():
-            family_phase_roles_map[fam][ph].add(role)
+        # v1.3 P13 Self-review caveats detection + enforcement.
+        # A family is "self-review" when it holds Phase C
+        # `implementation-author` AND one or more *review* roles on
+        # D.2 (peer / alignment / adversarial / product), D.3
+        # (meta-consolidator), or D.5 (verifier). `fix-author` is
+        # deliberately excluded on D.4 only — D.4 is continuation of
+        # authoring, not review. Under 4-family composition (claude-opus
+        # author + claude-sonnet + codex + gemini), codex frequently
+        # serves Phase C + D.2 alignment + D.3 meta + D.5 verifier —
+        # this is the D4 FL#3 / D7 §What broke #5 recurrence pattern
+        # that P13 codifies.
+        # v1.3 CLAUDE-SF-9 expansion: include additional post-C roles
+        # (`investigator`, `retro`, `final-approval`) in the detection
+        # set so a family can't escape via non-standard role labels.
+        post_c_review_roles = {"peer", "alignment", "adversarial", "product",
+                               "meta-consolidator", "verifier",
+                               "investigator", "retro", "final-approval"}
+        # Phase-gate the fix-author exclusion: D.4 fix-author is author
+        # continuation; fix-author on ANY other phase counts as a review
+        # role (prevents an adversarial manifest from placing fix-author
+        # on B or E to mint a synthetic exclusion).
+        family_phase_roles_map = defaultdict(lambda: defaultdict(set))
+        for entry in assignments:
+            ph = entry.get("phase")
+            for fam, role in entry.get("assignments", {}).items():
+                family_phase_roles_map[fam][ph].add(role)
 
-    detected_self_review = set()
-    for fam, ph_roles in family_phase_roles_map.items():
-        has_c_author = "C" in ph_roles and "implementation-author" in ph_roles.get("C", set())
-        has_post_c = any(
-            ph in {"D.2", "D.3", "D.5"}
-            and roles & post_c_review_roles
-            for ph, roles in ph_roles.items()
-        )
-        if has_c_author and has_post_c:
-            detected_self_review.add(fam)
+        detected_self_review = {}  # fam -> set of overlap phases
+        for fam, ph_roles in family_phase_roles_map.items():
+            has_c_author = "C" in ph_roles and "implementation-author" in ph_roles.get("C", set())
+            overlap_phases = set()
+            for ph, roles in ph_roles.items():
+                if ph in {"D.2", "D.3", "D.5"} and (roles & post_c_review_roles):
+                    overlap_phases.add(ph)
+                # fix-author on any post-C phase other than D.4 counts as review.
+                if "fix-author" in roles and ph not in {"D.4", "C"}:
+                    overlap_phases.add(ph)
+            if has_c_author and overlap_phases:
+                detected_self_review[fam] = overlap_phases
 
-    declared_caveats = m.get("self_review_caveats") or []
-    declared_families = {c.get("family") for c in declared_caveats}
+        declared_caveats = m.get("self_review_caveats") or []
+        # Build a per-family map of declared phases for content cross-check
+        # (CLAUDE-SF-10).
+        caveat_map = {}
+        for c in declared_caveats:
+            fam_c = c.get("family")
+            if fam_c:
+                caveat_map[fam_c] = {
+                    "phases": set(c.get("phases") or []),
+                    "rationale": c.get("rationale") or "",
+                }
 
-    for fam in detected_self_review:
-        if fam not in declared_families:
-            print(
-                f"verify-p3: {path}: P13 self-review overlap — family "
-                f"{fam!r} holds Phase C `implementation-author` AND one "
-                f"or more non-author roles on D.2/D.3/D.4/D.5 but no "
-                f"`self_review_caveats[]` entry is declared. v1.3+ "
-                f"requires explicit declaration; add an entry with "
-                f"`family`, `phases`, and `rationale`. Evidence: D4 "
-                f"FL#3 + D7 §What broke #5.",
-                file=sys.stderr,
-            )
-            overall_rc = 1
+        for fam, overlap_phases in detected_self_review.items():
+            caveat = caveat_map.get(fam)
+            if caveat is None:
+                print(
+                    f"verify-p3: {path}: P13 self-review overlap — family "
+                    f"{fam!r} holds Phase C `implementation-author` AND one "
+                    f"or more non-author roles on {sorted(overlap_phases)} "
+                    f"but no `self_review_caveats[]` entry is declared. v1.3+ "
+                    f"requires explicit declaration; add an entry with "
+                    f"`family`, `phases`, and `rationale`. Evidence: D4 "
+                    f"FL#3 + D7 §What broke #5.",
+                    file=sys.stderr,
+                )
+                overall_rc = 1
+                continue
+            # CLAUDE-SF-10: caveat content cross-check. Declared phases must
+            # include the detected overlap phases.
+            missing = overlap_phases - caveat["phases"]
+            if missing:
+                print(
+                    f"verify-p3: {path}: P13 self-review caveat for family "
+                    f"{fam!r} is declared but its `phases[]` does not include "
+                    f"the detected overlap phase(s) {sorted(missing)}. "
+                    f"Update the caveat's phases[] to cover the actual "
+                    f"overlap (detected: {sorted(overlap_phases)}; "
+                    f"declared: {sorted(caveat['phases'])}). v1.3+ "
+                    f"CLAUDE-SF-10 cross-check.",
+                    file=sys.stderr,
+                )
+                overall_rc = 1
+            # CLAUDE-SF-10: rationale minLength (10 chars) to deter
+            # placeholder entries.
+            if len(caveat["rationale"].strip()) < 10:
+                print(
+                    f"verify-p3: {path}: P13 self-review caveat for family "
+                    f"{fam!r} has `rationale` shorter than 10 characters "
+                    f"({caveat['rationale']!r}). Write a meaningful rationale "
+                    f"(why is this family serving multiple roles despite the "
+                    f"P13 principle?). v1.3+ CLAUDE-SF-10 cross-check.",
+                    file=sys.stderr,
+                )
+                overall_rc = 1
 
-    # D.5 cross-family verifier requirement when fix-author ∈ D.5 verifiers.
-    d4_fix_authors = set()
-    d5_verifiers = set()
-    for entry in assignments:
-        phase = entry.get("phase")
-        for fam, role in entry.get("assignments", {}).items():
-            if phase == "D.4" and role == "fix-author":
-                d4_fix_authors.add(fam)
-            if phase == "D.5" and role == "verifier":
-                d5_verifiers.add(fam)
-    overlap_verifier = d4_fix_authors & d5_verifiers
-    if overlap_verifier:
-        capmat = m.get("cli_capability_matrix") or {}
-        other_verifiers = d5_verifiers - d4_fix_authors
-        direct_run_capable = [
-            v for v in other_verifiers
-            if capmat.get(v, {}).get("test_runner") is not False
-        ]
-        if not direct_run_capable:
-            print(
-                f"verify-p3: {path}: P13 self-review — fix-author "
-                f"family(ies) {sorted(overlap_verifier)} also serve "
-                f"D.5 verifier but no non-self-review D.5 verifier with "
-                f"`test_runner: true` is scheduled. v1.3+ P13 requires "
-                f">=1 non-self-review verifier with direct-run capability "
-                f"when the fix-author is a D.5 verifier.",
-                file=sys.stderr,
-            )
-            overall_rc = 1
+        # D.5 cross-family verifier requirement when fix-author ∈ D.5 verifiers.
+        d4_fix_authors = set()
+        d5_verifiers = set()
+        for entry in assignments:
+            phase = entry.get("phase")
+            for fam, role in entry.get("assignments", {}).items():
+                if phase == "D.4" and role == "fix-author":
+                    d4_fix_authors.add(fam)
+                if phase == "D.5" and role == "verifier":
+                    d5_verifiers.add(fam)
+        overlap_verifier = d4_fix_authors & d5_verifiers
+        if overlap_verifier:
+            capmat = m.get("cli_capability_matrix") or {}
+            other_verifiers = d5_verifiers - d4_fix_authors
+            direct_run_capable = [
+                v for v in other_verifiers
+                if capmat.get(v, {}).get("test_runner") is not False
+            ]
+            if not direct_run_capable:
+                print(
+                    f"verify-p3: {path}: P13 self-review — fix-author "
+                    f"family(ies) {sorted(overlap_verifier)} also serve "
+                    f"D.5 verifier but no non-self-review D.5 verifier with "
+                    f"`test_runner: true` is scheduled. v1.3+ P13 requires "
+                    f">=1 non-self-review verifier with direct-run capability "
+                    f"when the fix-author is a D.5 verifier.",
+                    file=sys.stderr,
+                )
+                overall_rc = 1
 
     # v1.3 reviewer_family_substitutes validation. Structural checks
     # (primary ≠ substitute, primary referenced in model_assignments) run
