@@ -159,6 +159,14 @@ Approve | Needs Fixes | Re-scope
 Anything that doesn't fit above.
 ```
 
+**Workers write, orchestrator commits (v1.3+).** Do NOT run `git commit`
+on your verdict artifact. Write the file, emit your final report, and
+exit; the orchestrator stages and commits on your behalf. This rule is
+in Template 01's Commit-split-by-role block (v1.3+); restated here
+because Peer is the most common lens in multi-family parallel dispatch
+and historical divergence (D5+D6 FL#3: claude-sonnet auto-commit) cost
+an orchestrator intervention.
+
 **Halt conditions (extending the contract's Peer entry).**
 
 - Artifact under review is missing or truncated.

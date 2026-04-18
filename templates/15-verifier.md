@@ -160,6 +160,14 @@ Approve | Request Further Fixes
 |---------|----------|--------------------------|
 ```
 
+**Workers write, orchestrator commits (v1.3+).** Do NOT run `git commit`
+on your verifier artifact. Write the file, emit your final report, and
+exit; the orchestrator stages and commits on your behalf. This rule is
+in Template 01's Commit-split-by-role block (v1.3+); restated here
+because the Verifier runs in parallel with other verifier families on
+D.5 and historical divergence (D5+D6 FL#3: claude-sonnet auto-commit
+on D.5) cost an orchestrator intervention.
+
 **Halt conditions (extending the contract's verifier entry).**
 
 - The fix summary is missing or does not match the structure in

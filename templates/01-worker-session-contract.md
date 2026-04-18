@@ -111,6 +111,29 @@ Commit with the prefix specified in the dispatch preamble. Do not force-push.
 Do not rebase. Do not amend commits that reference prior work. Push only to
 the branch named in the dispatch preamble.
 
+**Commit split by role (v1.3+).**
+
+- **Authoring workers** — Phase A `spec-author`, Phase C
+  `implementation-author`, Phase D.4 `fix-author`, Phase E
+  `retrospective-author`, and all pre-A authors (proposal-reviewer,
+  triage-author, validation-run-author) — commit their own artifacts
+  per the discipline above.
+- **Review-phase workers** — Peer (Template 03), Alignment (Template
+  04), Adversarial (Template 05), Meta-consolidator (Template 06),
+  Product (Template 19), Verifier (Template 15) — **DO NOT** run
+  `git commit`. Write your artifact, emit your final report, and
+  exit. The orchestrator stages + commits on your behalf (proven
+  across D4 + D5+D6 + D7 parallel dispatches; zero git races when
+  workers do not commit). The canonical Claude dispatch includes
+  `--disallowed-tools "Bash(git commit*)"` to enforce this
+  mechanically for that family; equivalent enforcement for other
+  families runs via the dispatch preamble's Halt conditions.
+  Rationale: multi-family parallel dispatch with workers-commit
+  produces git races on `index.lock`; orchestrator-commits serializes
+  writes. Evidence: D4 FL#5 (4 parallel phases clean under
+  orchestrator-commits) + D5+D6 FL#3 (claude-sonnet auto-commit
+  diverged from pattern).
+
 **Halt conditions (role-agnostic).** Halt and write a report to
 `<HALT_REPORT_PATH>` if any of the following occur:
 
