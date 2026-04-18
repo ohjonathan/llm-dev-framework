@@ -128,10 +128,35 @@ fi
 # flagged. Lowercase placeholders (<free-form>, <phase>) and HTML
 # comments are not pseudo-tokens. The `-` is placed LAST in the
 # character class so it is treated as a literal hyphen, not a range.
-pseudo_hits=$(grep -rnE '<[A-Z][A-Z0-9_]*[+*/-][A-Z0-9_]+>' "$templates_dir" \
-              "$framework" "$playbook" "$generator_spec" 2>/dev/null \
-  | grep -vE '<!--' \
-  || true)
+#
+# v1.3+ backtick + fence exemption. Inline backticked prose
+# (`<ID-1>` placeholder examples) and fenced code-block bodies
+# (```...```) are exempt — they are prose illustrations, not template
+# tokens. Addresses v1.2-build-retro #4 + #11 (3rd recurrence of
+# prose <UPPER-n> placeholders tripping the scanner).
+pseudo_files=()
+for _f in "$templates_dir"/*.md "$framework" "$playbook" "$generator_spec"; do
+  [[ -r "$_f" ]] && pseudo_files+=("$_f")
+done
+
+pseudo_hits="$(
+  for _f in "${pseudo_files[@]}"; do
+    awk -v fn="$_f" '
+      BEGIN { in_fence = 0 }
+      /^```/ { in_fence = !in_fence; next }
+      in_fence { next }
+      {
+        stripped = $0
+        # Strip inline backticked regions from the detection string
+        # but preserve the original line for reporting.
+        gsub(/`[^`]*`/, " ", stripped)
+        if (stripped ~ /<[A-Z][A-Z0-9_]*[+*\/-][A-Z0-9_]+>/ && stripped !~ /<!--/) {
+          printf "%s:%d:%s\n", fn, NR, $0
+        }
+      }
+    ' "$_f"
+  done
+)"
 if [[ -n "$pseudo_hits" ]]; then
   echo "verify-tokens: computed pseudo-token forms detected (invariant 13):" >&2
   echo "$pseudo_hits" >&2

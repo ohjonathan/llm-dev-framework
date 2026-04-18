@@ -57,6 +57,24 @@ template-local schema placeholders explicitly reserved (currently only
   placeholder in example code — escape with backticks or use a different
   placeholder notation (e.g., `{{placeholder}}`).
 
+### Prose placeholder convention (v1.3+)
+
+When a template needs to show an ILLUSTRATIVE placeholder in prose
+(not a real token the orchestrator must substitute), two forms are safe:
+
+1. **Backticked angle-form** — `` `<ID-1>` ``, `` `<SHA>` ``, `` `<VERSION>` ``.
+   The `verify-tokens.sh` pseudo-token scanner exempts inline backticked
+   spans (v1.3+) and fenced code blocks, so `<UPPER-digit>` style works
+   inside backticks without tripping the invariant-13 detector.
+2. **Lowercase-angle** — `<free-form>`, `<phase>`, `<your-fill-here>`.
+   The pseudo-token scanner only flags UPPER-prefixed tokens; lowercase
+   placeholders are never flagged regardless of quoting.
+
+Avoid bare unbackticked `<UPPER-digit>` in prose — the scanner cannot
+distinguish a prose illustration from a real computed token and will
+flag it. This pattern recurred 3× inside v1.2 build (retro #4 + #11)
+before the backtick exemption shipped.
+
 ### Frontmatter coverage invariant
 
 Every `<ANGLE_UPPER>` referenced in a template's body must appear in the
