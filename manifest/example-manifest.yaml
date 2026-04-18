@@ -25,6 +25,13 @@ scope:
   allowed_paths:
     - src/currency/
     - tests/test_currency.py
+  # (v1.3+) Glob patterns unioned with allowed_paths. Demo-only entry
+  # here; currency-converter's tight surface doesn't actually need
+  # glob coverage. A real adopter might use
+  # `tests/**/regression_currency_*.py` to preemptively include
+  # cross-cutting regression files that land during Phase C.
+  # Evidence: folio F-047.
+  allowed_path_patterns: []
   forbidden_paths:
     - src/auth/
     - migrations/

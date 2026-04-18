@@ -187,9 +187,25 @@ properties:
     additionalProperties: false
     properties:
       allowed_paths:
-        description: Fills <SCOPE_LOCK_PATHS[]>.
+        description: Fills <SCOPE_LOCK_PATHS[]>. Exact path prefixes.
         type: array
         items: { type: string }
+      allowed_path_patterns:
+        description: |
+          (v1.3+) Glob patterns unioned with `allowed_paths`. A path is
+          in-scope if it matches any entry in `allowed_paths` OR any
+          glob in `allowed_path_patterns`. Use when cross-cutting
+          regression-guard files, per-language test scaffolds, or
+          Round-N validation artifacts need preemptive inclusion
+          without per-file enumeration. Glob syntax matches git's
+          pathspec — e.g., `tests/**/regression_*.py`,
+          `docs/reviews/*-D.5-*-verifier.md`.
+          Addresses folio F-047 (slice 6a manifest scope gap requiring
+          mid-slice amendment).
+        type: array
+        items:
+          type: string
+          minLength: 1
       forbidden_paths:
         description: Fills <NO_TOUCH_PATHS[]>.
         type: array
