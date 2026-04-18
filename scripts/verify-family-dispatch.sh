@@ -145,6 +145,25 @@ def under_invalidated(path_str):
     return "/review-board/_invalidated/" in path_str.replace("\\", "/")
 
 
+def resolve_artifact_path(bundle, artifact_path):
+    """Resolve an intent/result artifact_path to an absolute Path under bundle.
+
+    Paths starting with 'frameworks/' are treated as repo-root-relative (bundle
+    lives under frameworks/<bundle-name>). Paths starting with 'review-board/'
+    or non-absolute paths are resolved relative to bundle. Absolute paths are
+    returned as-is.
+    """
+    repo_root = bundle.parent.parent if "frameworks" in str(bundle) else bundle
+    if artifact_path.startswith("frameworks/"):
+        return repo_root / artifact_path
+    if artifact_path.startswith("review-board/"):
+        return bundle / artifact_path
+    p = Path(artifact_path)
+    if not p.is_absolute():
+        return bundle / artifact_path
+    return p
+
+
 def parse_verdict_frontmatter(path):
     # Return dict of frontmatter + list of evidence labels in body.
     with open(path) as f:
@@ -194,6 +213,26 @@ if dup_ids:
         print(f"FAIL duplicate-dispatch-id in intent: {did}", file=sys.stderr)
     sys.exit(1)
 
+# Fail-fast: every intent.expected_artifact MUST resolve under
+# <bundle>/review-board/. This catches malformed intent files before
+# per-dispatch hashing ever runs.
+review_board_root = (bundle / "review-board").resolve()
+for d in dispatches:
+    exp_artifact = d.get("expected_artifact", "")
+    if not exp_artifact:
+        print(f"FAIL intent-parse: {d.get('dispatch_id', '<unnamed>')} — missing expected_artifact", file=sys.stderr)
+        sys.exit(1)
+    resolved = resolve_artifact_path(bundle, exp_artifact).resolve()
+    try:
+        resolved.relative_to(review_board_root)
+    except ValueError:
+        print(
+            f"FAIL intent-parse: {d.get('dispatch_id', '<unnamed>')} — "
+            f"expected_artifact {exp_artifact!r} resolves outside {review_board_root}: {resolved}",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
 # Load result (may not exist yet in allow-pending mode).
 results_by_id = {}
 result_loaded = False
@@ -219,7 +258,6 @@ if os.path.isfile(result_path):
 # Per-dispatch checks.
 fail_count = 0
 info_count = 0
-warn_count = 0
 print(f"=== verify-family-dispatch ({mode}) ===")
 print(f"Intent:  {intent_path} ({len(dispatches)} dispatches)")
 completed = sum(1 for d in dispatches if results_by_id.get(d.get('dispatch_id', ''), {}).get('status') == 'completed')
@@ -242,6 +280,17 @@ for d in dispatches:
 
     # A. Result entry missing.
     if res is None:
+        # A0. An intent entry claiming `status: completed` with no matching
+        # result is a provenance lie, even in allow-pending mode — the
+        # orchestrator asserted completion but the wrapper never landed an
+        # entry. FAIL hard regardless of mode.
+        if intent_status == "completed":
+            print(
+                f"FAIL intent-vs-result: {did} — intent.status=completed but no result entry",
+                file=sys.stderr,
+            )
+            fail_count += 1
+            continue
         if mode == "require-complete":
             print(f"FAIL pending:          {did} — no matching result entry", file=sys.stderr)
             fail_count += 1
@@ -270,8 +319,22 @@ for d in dispatches:
         continue
 
     problems = []
-    is_orch_consolidation = (intent_dispatch_method == "orchestrator-consolidation"
-                             or res.get("dispatch_method") == "orchestrator-consolidation")
+    # F3: dispatch_method authority is intent-only. A result that self-labels
+    # as orchestrator-consolidation when the intent declared external-cli
+    # would otherwise bypass provider/CLI/executable/cap checks. We honor
+    # the intent and treat any result.dispatch_method mismatch as a FAIL.
+    is_orch_consolidation = (intent_dispatch_method == "orchestrator-consolidation")
+    res_method = res.get("dispatch_method", "external-cli")
+
+    # B0. Result dispatch_method must agree with intent (closes laundering path).
+    if not is_orch_consolidation and res_method != "external-cli":
+        problems.append(
+            f"result.dispatch_method {res_method!r} disagrees with intent.dispatch_method='external-cli'"
+        )
+    if is_orch_consolidation and res_method != "orchestrator-consolidation":
+        problems.append(
+            f"result.dispatch_method {res_method!r} disagrees with intent.dispatch_method='orchestrator-consolidation'"
+        )
 
     # B1–B3. Provider / CLI / model match (skip provider/CLI for
     # orchestrator-consolidation entries, which have no CLI).
@@ -289,28 +352,21 @@ for d in dispatches:
     if artifact_path != exp_artifact:
         problems.append(f"artifact_path {artifact_path!r} != expected {exp_artifact!r}")
 
-    # Resolve artifact against repo root (bundle parent of review-board).
-    # The bundle is .../frameworks/llm-dev-v1. review-board paths are
-    # relative to repo root in the intent, so we resolve against the
-    # grandparent if the path starts with frameworks/... otherwise
-    # relative to bundle.
-    repo_root = bundle.parent.parent if "frameworks" in str(bundle) else bundle
-    if artifact_path.startswith("frameworks/"):
-        resolved_artifact = repo_root / artifact_path
-    elif artifact_path.startswith("review-board/"):
-        resolved_artifact = bundle / artifact_path
-    else:
-        resolved_artifact = Path(artifact_path)
-        if not resolved_artifact.is_absolute():
-            resolved_artifact = bundle / artifact_path
+    # Resolve artifact against repo root via shared helper. F4: realpath
+    # must live under <bundle>/review-board/ — the previous substring check
+    # would accept any repo that happened to contain a path segment called
+    # "review-board" (including symlinks to external paths).
+    resolved_artifact = resolve_artifact_path(bundle, artifact_path)
 
     if not resolved_artifact.is_file():
         problems.append(f"expected_artifact not on disk: {resolved_artifact}")
     else:
-        # Realpath must sit under review-board/ somewhere.
-        rp = str(resolved_artifact.resolve())
-        if "/review-board/" not in rp.replace("\\", "/"):
-            problems.append(f"artifact realpath not under review-board/: {rp}")
+        resolved_real = resolved_artifact.resolve()
+        rp = str(resolved_real)
+        try:
+            resolved_real.relative_to(review_board_root)
+        except ValueError:
+            problems.append(f"artifact realpath not under {review_board_root}: {rp}")
         if under_invalidated(rp):
             problems.append(f"artifact realpath sits under _invalidated/: {rp}")
 
@@ -322,19 +378,20 @@ for d in dispatches:
         elif actual_hash != claimed_hash:
             problems.append(f"artifact_sha256 mismatch: on-disk {actual_hash} vs result {claimed_hash}")
 
-        # B8. Verdict frontmatter must not self-report execution_provider
-        # (workers may not own that field per ownership invariants).
+        # B8. Verdict frontmatter MUST NOT carry execution_provider at all.
+        # Doctrine (templates/02 § Ownership invariants): the field is
+        # reserved for wrapper-injected provenance in v1.4+; in v1.3 the
+        # worker's body + frontmatter must be silent on it. Prior revision
+        # WARNed on a matching self-report; that's too lenient because it
+        # trains reviewers to write a field the contract says must be
+        # absent. Any presence → FAIL.
         fm, body_labels = parse_verdict_frontmatter(resolved_artifact)
         if "execution_provider" in fm:
             self_reported = fm["execution_provider"]
-            if self_reported != res.get("execution_provider"):
-                problems.append(
-                    f"verdict self-reports execution_provider={self_reported!r} "
-                    f"which differs from result.execution_provider={res.get('execution_provider')!r}"
-                )
-            else:
-                warn_count += 1
-                print(f"WARN self-provenance:  {did} — verdict frontmatter carries execution_provider (worker-owned; should be wrapper-injected)")
+            problems.append(
+                f"verdict frontmatter carries execution_provider={self_reported!r} "
+                f"(worker-owned field; must be absent in v1.3)"
+            )
 
         # B9. Evidence-cap post-scan.
         if intent_cap is not None and not is_orch_consolidation:
