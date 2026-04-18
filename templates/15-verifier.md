@@ -91,14 +91,17 @@ git show <pre-sha>:<path> > <path>
 
 # 4. Run the regression test. It MUST fail (the test covers the
 #    blocker's failure mode; pre-fix code should trigger it).
-pytest <test-file> -xvs
+#    `--cache-clear` is mandatory (v1.3+): pytest's __pycache__ retains
+#    compiled bytecode across git show swaps, so a stale .pyc can
+#    shadow the freshly-extracted .py and produce a silent false PASS.
+pytest <test-file> -xvs --cache-clear
 echo "exit=$?"   # expect non-zero
 
 # 5. Restore the post-fix version.
 git checkout <path>
 
 # 6. Run the regression test again. It MUST pass.
-pytest <test-file> -xvs
+pytest <test-file> -xvs --cache-clear
 echo "exit=$?"   # expect 0
 ```
 
@@ -108,6 +111,16 @@ test passes in step 4 (pre-fix) or fails in step 6 (post-fix), the
 regression test does NOT actually cover the blocker — halt per the
 "regression test does not cover the reported failure mode" condition
 below.
+
+**Bytecode cache invariant (v1.3+).** The `--cache-clear` flag on every
+pytest invocation inside a loader-swap block is mandatory — not
+advisory. `python -B -m pytest ...` (suppress `.pyc` writes) is the
+equivalent for non-pytest runners. D5+D6 FL#4 recorded a C-A-3
+loader-swap first-run **false PASS** because pytest's `__pycache__`
+retained compiled bytecode from the post-fix commit while the
+checked-out file was the pre-fix source; the stale `.pyc` shadowed
+the fresh `.py` and the test "passed" against bytecode that no longer
+matched the source. `--cache-clear` (or `-B`) is the cheap fix.
 
 Use any test-runner equivalent for non-Python stacks (`npm test`,
 `go test ./...`, `cargo test`, etc.). The pattern is language-
