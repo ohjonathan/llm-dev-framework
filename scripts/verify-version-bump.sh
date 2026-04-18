@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# verify-version-bump.sh — v1.3
+#
+# Asserts that the latest `## vX.Y.Z — Released ...` entry in
+# CHANGELOG.md is present in the `manifest_version` enum of
+# `manifest/deliverable-manifest.schema.yaml`. Catches the v1.1.1
+# regression that let a stamped release ship with an unwidened
+# schema enum — v1.2 fix-pass ALIGN-B1 (v1.2-build-retro #17).
+#
+# Rule of thumb: every bundle-version bump MUST also widen the
+# `manifest_version` enum so adopters can declare the new version
+# in their manifests. Version-gated invariants (like v1.2's
+# adversarial-family provider rule) are dead-letter until the enum
+# allows the version string to appear.
+#
+# Exits 0 on success; 1 on enum/version mismatch; 2 if CHANGELOG.md
+# or the schema is missing.
+
+set -u
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+bundle="$(cd "$here/.." && pwd)"
+
+changelog="$bundle/CHANGELOG.md"
+schema="$bundle/manifest/deliverable-manifest.schema.yaml"
+
+if [[ ! -r "$changelog" ]]; then
+  echo "verify-version-bump: CHANGELOG.md not readable at $changelog" >&2
+  exit 2
+fi
+if [[ ! -r "$schema" ]]; then
+  echo "verify-version-bump: schema not readable at $schema" >&2
+  exit 2
+fi
+
+python3 - "$changelog" "$schema" <<'PY'
+import sys, re, yaml
+
+changelog_path = sys.argv[1]
+schema_path = sys.argv[2]
+
+# Extract the latest `## vX.Y.Z — Released ...` version from CHANGELOG.
+latest = None
+with open(changelog_path) as f:
+    for line in f:
+        m = re.match(r"^##\s+v(\d+\.\d+\.\d+)\s+—\s+Released", line)
+        if m:
+            latest = m.group(1)
+            break
+
+if latest is None:
+    print("verify-version-bump: no `## vX.Y.Z — Released ...` entry found in CHANGELOG.md", file=sys.stderr)
+    sys.exit(1)
+
+# Extract manifest_version enum from schema.
+with open(schema_path) as f:
+    schema = yaml.safe_load(f)
+
+enum = (
+    (schema.get("properties") or {})
+    .get("manifest_version", {})
+    .get("enum", [])
+)
+
+if latest not in enum:
+    print(
+        f"verify-version-bump: CHANGELOG.md latest-released version {latest!r} "
+        f"is NOT in the manifest_version enum {enum}. Every bundle-version "
+        f"bump MUST widen the enum so adopters can declare the new version "
+        f"in their manifests (v1.2-build-retro #17 / ALIGN-B1).",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+
+print(f"verify-version-bump: OK (CHANGELOG latest {latest!r} ∈ enum {enum})")
+sys.exit(0)
+PY

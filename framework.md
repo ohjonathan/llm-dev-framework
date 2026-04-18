@@ -448,6 +448,34 @@ does not have a designated user-impact voice. The doctrine decisions
 behind this and other v1.1 additions are recorded in
 `docs/v1.1-doctrine-decisions.md`.
 
+## Release discipline (v1.3+)
+
+Every bundle-version bump (patch / minor / major) obeys two
+mechanical invariants beyond the usual CHANGELOG / ROADMAP stamp:
+
+1. **Schema `manifest_version` enum widening.** The
+   `manifest/deliverable-manifest.schema.yaml` `manifest_version`
+   enum MUST include the newly-released version string. Without
+   this, adopters cannot declare `manifest_version: "X.Y.Z"` in
+   their own manifests and any version-gated invariants (e.g., the
+   v1.2 adversarial-family provider rule gated on
+   `manifest_version >= 1.2.0`) remain dead-letter for the new
+   release. `scripts/verify-version-bump.sh` enforces this at
+   conformance time: it parses CHANGELOG.md's latest
+   `## vX.Y.Z — Released ...` entry and asserts membership in the
+   schema enum. v1.2-build-retro #17 recorded the regression this
+   prevents (v1.1.1 shipped without widening the enum; the v1.2
+   adversarial-invariant was gated on a version adopters couldn't
+   stamp).
+2. **Release stamp on merge SHA, not pre-merge.** CHANGELOG /
+   ROADMAP entries are stamped `TBD` on the working branch and
+   rewritten with the real merge SHA in a separate post-merge
+   commit. Pre-merge stamping collides under parallel execution
+   (playbook § Parallel execution) and produces stale SHAs on the
+   branch history.
+
+<!-- Provenance: v1.2-build-retro friction #17 (enum widening) + #20 (Phase-completeness silent deferral); v1.3 build plan §Phase 5.4 -->
+
 ## Out of scope for this framework
 
 - Language/stack-specific test harnesses. The framework declares `<SMOKE_CHECKS>`

@@ -23,6 +23,7 @@ checks=(
   "verify-portability.sh"
   "verify-circuit-breaker.sh"
   "verify-shellcheck.sh"
+  "verify-version-bump.sh"
 )
 
 failed=()
