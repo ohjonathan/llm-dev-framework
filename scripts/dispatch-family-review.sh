@@ -254,6 +254,61 @@ PY
 intent_cap="${intent_check#OK }"
 intent_cap="${intent_cap## }"
 
+# F19: canonicalize the artifact path BEFORE any CLI invocation or file
+# write and require it to live under $bundle/review-board/ (excluding
+# _invalidated/). Without this gate, a malformed intent with something
+# like `expected_artifact: frameworks/llm-dev-v1/playbook.md` (or a
+# `review-board/../...` traversal variant) would let the wrapper overwrite
+# arbitrary repo files — for Gemini, the wrapper itself writes stdout to
+# the resolved path; for Codex/Claude, the CLI is driven by a worker
+# prompt that trusts the path. Either way, the write happens before the
+# verifier ever sees the result.
+artifact_check="$(python3 - "$artifact_path" "$bundle" <<'PY'
+import os, sys
+from pathlib import Path
+rel, bundle = sys.argv[1:3]
+bundle = Path(bundle)
+repo_root = bundle.parent.parent if "frameworks" in str(bundle) else bundle
+if rel.startswith("frameworks/"):
+    p = repo_root / rel
+elif rel.startswith("review-board/"):
+    p = bundle / rel
+elif os.path.isabs(rel):
+    p = Path(rel)
+else:
+    p = bundle / rel
+resolved = p.resolve()
+review_board_root = (bundle / "review-board").resolve()
+try:
+    resolved.relative_to(review_board_root)
+except ValueError:
+    print(f"OUTSIDE:{resolved}", end="")
+    sys.exit(1)
+if "/review-board/_invalidated/" in str(resolved).replace("\\", "/"):
+    print(f"INVALIDATED:{resolved}", end="")
+    sys.exit(1)
+print(f"OK:{resolved}", end="")
+PY
+)" || true
+case "$artifact_check" in
+  OK:*)
+    resolved_artifact="${artifact_check#OK:}"
+    ;;
+  OUTSIDE:*)
+    echo "dispatch-family-review: refusing — --artifact-path resolves outside $bundle/review-board/: ${artifact_check#OUTSIDE:}" >&2
+    echo "    (malformed intent would otherwise let the wrapper overwrite repo files during dispatch)" >&2
+    exit 64
+    ;;
+  INVALIDATED:*)
+    echo "dispatch-family-review: refusing — --artifact-path resolves under _invalidated/: ${artifact_check#INVALIDATED:}" >&2
+    exit 64
+    ;;
+  *)
+    echo "dispatch-family-review: artifact-path canonicalization failed: $artifact_check" >&2
+    exit 1
+    ;;
+esac
+
 # F6: --evidence-cap may only STRENGTHEN the intent cap (narrower = lower
 # rank). Operators can tighten a dispatch at runtime; they cannot widen
 # one. The committed intent cap is the authoritative ceiling.
@@ -317,25 +372,9 @@ ended_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 # ---- artifact handling ----------------------------------------------
 
-# Resolve artifact path against repo root (parent of parent of bundle
-# when bundle lives under frameworks/llm-dev-v1) or bundle-relative.
-resolve_artifact() {
-  local p="$1"
-  if [[ "$p" = /* ]]; then
-    printf '%s' "$p"
-  elif [[ "$p" == frameworks/* ]]; then
-    # Relative to repo root.
-    local repo_root
-    repo_root="$(cd "$bundle/../.." && pwd)"
-    printf '%s' "$repo_root/$p"
-  elif [[ "$p" == review-board/* ]]; then
-    printf '%s' "$bundle/$p"
-  else
-    printf '%s' "$bundle/$p"
-  fi
-}
-
-resolved_artifact="$(resolve_artifact "$artifact_path")"
+# resolved_artifact was canonicalized + boundary-checked in the F19 pre-
+# dispatch block above. It is guaranteed to live under
+# $bundle/review-board/ (not _invalidated/); no further resolution needed.
 
 artifact_status="completed"
 problems=()
