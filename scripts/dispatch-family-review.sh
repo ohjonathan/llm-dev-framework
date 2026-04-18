@@ -142,6 +142,19 @@ raw_rel_dir="review-board/.raw"
 raw_abs_dir="$bundle/$raw_rel_dir"
 mkdir -p "$prompts_abs_dir" "$raw_abs_dir"
 
+# F22: symlink-safe canonical dirs. A pre-existing symlink at
+# review-board/.prompts/ or review-board/.raw/ would redirect every
+# subsequent wrapper write (prompt copy, stdout redirect, stderr
+# redirect) to wherever the symlink points. The F19 artifact-path
+# boundary check does not catch this because .prompts/ and .raw/ are
+# the wrapper's OWN write paths, not expected_artifact.
+for d in "$prompts_abs_dir" "$raw_abs_dir"; do
+  if [[ -L "$d" ]]; then
+    echo "dispatch-family-review: refusing — canonical dir is a symlink: $d" >&2
+    exit 1
+  fi
+done
+
 # If the caller's --prompt-file already sits under review-board/.prompts/,
 # use as-is (repo-relative). Otherwise, copy to a canonical location named
 # by dispatch_id so the committed result has a stable in-repo anchor.
@@ -151,8 +164,21 @@ if [[ "$prompt_abs_input" == "$prompts_abs_dir/"* ]]; then
   canonical_prompt_abs="$prompt_abs_input"
 else
   canonical_prompt_abs="$prompts_abs_dir/${dispatch_id}.md"
+  # F22: rm -f before cp removes any pre-existing entry (including
+  # symlinks) at the canonical path. Without this, a symlink planted
+  # at .prompts/<dispatch-id>.md → ../../playbook.md would redirect
+  # cp's write to playbook.md. rm -f deletes the symlink itself, not
+  # its target; the subsequent cp creates a new regular file.
+  rm -f "$canonical_prompt_abs"
   cp "$prompt_file" "$canonical_prompt_abs"
   prompt_path_rel="$prompts_rel_dir/${dispatch_id}.md"
+fi
+# F22: the canonical prompt must end up as a regular file (not a symlink
+# the adopter may have pre-placed when passing --prompt-file pointing
+# inside .prompts/). Defense-in-depth against the use-as-is branch.
+if [[ -L "$canonical_prompt_abs" ]]; then
+  echo "dispatch-family-review: refusing — canonical prompt path is a symlink: $canonical_prompt_abs" >&2
+  exit 1
 fi
 raw_output_path_rel="$raw_rel_dir/${dispatch_id}.raw.txt"
 
@@ -343,6 +369,12 @@ started_epoch="$(date -u +%s)"
 
 raw_stdout="$raw_abs_dir/${dispatch_id}.raw.txt"
 raw_stderr="$raw_abs_dir/${dispatch_id}.stderr.txt"
+
+# F22: remove any pre-existing symlink at raw_stdout / raw_stderr before
+# the shell redirects. Bash `> file` follows symlinks and truncates the
+# target; `rm -f` deletes the symlink itself (not its target) so the
+# redirect creates a fresh regular file.
+rm -f "$raw_stdout" "$raw_stderr"
 
 # Build argv per family.
 # F2: Codex CLI uses positional prompt or stdin sentinel '-' — there is no
