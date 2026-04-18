@@ -47,11 +47,43 @@ minimum; this template is the consumer.
 | Category          | What it covers                                                          |
 |-------------------|-------------------------------------------------------------------------|
 | test              | Full test suite or equivalent passes                                    |
-| scope             | Scope-lock intact: forbidden symbols absent, no changes outside allowed |
+| scope             | Scope-lock intact: forbidden symbols absent from code; no changes outside allowed paths (see **Scope-lock split (v1.3+)** below) |
 | cardinality       | Manifest's `<CARDINALITY_ASSERTIONS[]>` all pass                         |
 | verdict-presence  | All required canonical verdicts (B.3, D.3) and D.5 verifier artifacts present |
 | blocker-closure   | No open / preserved blocker lines remain in any canonical verdict       |
 | branch            | Branch hygiene: working tree clean, ahead of `<DEFAULT_BRANCH>` by N, behind by 0 |
+
+**Scope-lock split (v1.3+).** `category: scope` gates MUST target
+either **code-path** surfaces (strict) OR **doc-prose** surfaces
+(allowlist-bounded) — never both in a single pattern. A single
+`grep -rE` that scans the whole branch for a forbidden symbol is
+forbidden: the spec / tracker / review-artifact prose will
+legitimately cite the symbol in negative-space paragraphs, which
+the grep cannot distinguish from a real code violation (D7
+FL-gate-spec-scope + FL-gate-scope-3).
+
+- **Code-path gates** — scan `src/`, `tests/`, the manifest's
+  `scope.allowed_paths`. No exemptions. Canonical helper:
+  `scripts/grep-code-only.sh <pattern>` which wraps `git grep` with
+  default exclusions for documentation (`docs/`, `*.md`,
+  `README*`, `CHANGELOG*`, `ROADMAP*`, `PROVENANCE*`,
+  `review-board/`, `frameworks/*/docs/`, `examples/*.md`). Example
+  `verification.command`:
+  `bash scripts/grep-code-only.sh 'pydantic|sqlite3\.connect'`.
+- **Doc-prose gates** — may scan prose surfaces but MUST include an
+  explicit allowlist of permitted negative-space references.
+  Typically implemented as a `grep -rE` output filtered through a
+  second `grep -vF -f <allowlist-file>`. Example: a spec that
+  exists to document a home-directory credential path requires
+  many legitimate mentions of that path; the doc-prose gate
+  explicitly allowlists the spec / tracker / review-artifact paths
+  that may cite it.
+
+A gate row whose description promises code-level scope-lock but
+whose command scans prose too is a **rewrite candidate**, not a
+merge-gate row. v1.2.0-RC1 shipped with this exact class of bug
+(ALIGN-BLOCKER1 around the `G-xprov-adv-` prefix convention; later
+rewritten to a structured field + gate cross-reference).
 
 **Evidence (strict).**
 
