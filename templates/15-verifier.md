@@ -182,6 +182,18 @@ Approve | Request Further Fixes
   the first responsive model, and re-dispatches from the recorded
   quiescent state. Do NOT keep retrying the exhausted model in-process
   — graceful fall-through is the orchestrator's job, not the worker's.
+- **P13 Self-review cross-family verifier gap (v1.3+).** If your
+  `<FAMILY>` is also the Phase D.4 fix-author on this deliverable AND
+  the dispatch preamble lists no non-self-review D.5 verifier with
+  `test_runner: true` (per `cli_capability_matrix`), halt. Your
+  verdict carries `self_review: true` in frontmatter and is treated
+  as advisory-only under P13 — the final-approval gate requires
+  ≥1 non-self-review family verifier with direct-run evidence.
+  verify-p3.sh catches this at manifest-validation time; this halt
+  is belt-and-suspenders for adopters who skip verify-p3 (adoption
+  anti-pattern; halt so the orchestrator fixes manifest composition
+  rather than forcing the verifier to ship advisory-only without
+  a cross-family peer).
 
 ## END VERIFIER
 

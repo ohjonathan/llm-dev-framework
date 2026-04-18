@@ -325,6 +325,44 @@ generator (see `manifest/generator-spec.md`) exists to eliminate hand-cloning.
 
 <!-- Provenance: D2 report §3 "prompt suites are software artifacts" -->
 
+### P13 — Self-review caveats (v1.3+)
+
+When a worker family serves more than one role on the same artifact
+lifecycle — e.g., the Phase C `implementation-author` also serves
+Phase D.2 alignment, D.3 meta-consolidator, D.4 fix-author, or D.5
+verifier — the overlap is a **self-review caveat**. Self-review is
+permissible under adopter constraint (≤ 4 families forces some
+overlap) but MUST be mechanically visible.
+
+**Enforcement.**
+
+1. The manifest MUST declare each overlapping (family, phases) pair
+   in a top-level `self_review_caveats[]` array with a free-form
+   `rationale`. `verify-p3.sh` fails any manifest where a detected
+   self-review overlap is undeclared.
+2. The overlapping family's verdict artifacts on the affected phases
+   MUST carry `self_review: true` in frontmatter. Reviewers consuming
+   the verdict treat self-review findings with the same evidence
+   discipline as external findings (P2/P5) but the meta-consolidator
+   treats them with explicit agreement-check for P5 priority.
+3. When the fix-author family (Phase D.4) is also a D.5 verifier,
+   Phase D.5 MUST include at least one **non-self-review** verifier
+   (a different family) with `test_runner: true` declared in
+   `cli_capability_matrix`. Template 15's halt catalog rejects the
+   dispatch if this condition is not met.
+
+**Rationale.** Self-review without declaration silently erodes the
+independence that P3 + P4 build. Declaring it mechanically keeps P5
+("consensus is evidence, not arithmetic") honest: reviewers and
+orchestrators can weigh self-review evidence appropriately rather than
+treating it as equivalent to external review.
+
+Evidence: D4 FL#3 + D7 §What broke #5 (codex self-review chain across
+C / D.2 / D.3 / D.4 / D.5 on both deliverables); D7 Rec #6 (P13
+proposal).
+
+<!-- Provenance: D4 retro recommendation #1 + D7 retro recommendation #6; v1.3 build plan §Phase 3.2 -->
+
 ---
 
 ## Artifact contracts

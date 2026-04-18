@@ -411,6 +411,32 @@ properties:
           type: string
           minLength: 1
 
+  self_review_caveats:
+    description: |
+      (v1.3+, P13) Explicit declarations of cases where a family serves
+      more than one role on the same artifact lifecycle. P13 requires
+      every detected self-review overlap (Phase C implementation-author
+      + one or more of D.2 alignment / D.3 meta-consolidator / D.4
+      fix-author / D.5 verifier) to appear here with a rationale.
+      verify-p3.sh enforces the declaration and the D.5 cross-family
+      verifier requirement. Evidence: D4 FL#3 + D7 §What broke #5.
+    type: array
+    items:
+      type: object
+      required: [family, phases, rationale]
+      additionalProperties: false
+      properties:
+        family:
+          type: string
+          minLength: 1
+        phases:
+          type: array
+          items: {"$ref": "#/definitions/phase_id"}
+          minItems: 1
+        rationale:
+          type: string
+          minLength: 1
+
   reviewer_family_substitutes:
     description: |
       (v1.3+) Optional list of pre-declared operator-authorized substitute

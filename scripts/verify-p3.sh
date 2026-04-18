@@ -302,6 +302,84 @@ for path in paths:
                     )
                     overall_rc = 1
 
+    # v1.3 P13 Self-review caveats detection + enforcement.
+    # A family is "self-review" when it holds Phase C
+    # `implementation-author` AND one or more *review* roles on
+    # D.2 (peer / alignment / adversarial / product), D.3
+    # (meta-consolidator), or D.5 (verifier). `fix-author` is
+    # deliberately excluded — D.4 is continuation of authoring, not
+    # review; C-author serving D.4 is the default pattern, not
+    # self-review. Under 4-family composition (claude-opus author +
+    # claude-sonnet + codex + gemini), codex frequently serves
+    # Phase C + D.2 alignment + D.3 meta + D.5 verifier — this is
+    # the D4 FL#3 / D7 §What broke #5 recurrence pattern that P13
+    # codifies.
+    post_c_review_roles = {"peer", "alignment", "adversarial", "product",
+                           "meta-consolidator", "verifier"}
+    family_phase_roles_map = defaultdict(lambda: defaultdict(set))
+    for entry in assignments:
+        ph = entry.get("phase")
+        for fam, role in entry.get("assignments", {}).items():
+            family_phase_roles_map[fam][ph].add(role)
+
+    detected_self_review = set()
+    for fam, ph_roles in family_phase_roles_map.items():
+        has_c_author = "C" in ph_roles and "implementation-author" in ph_roles.get("C", set())
+        has_post_c = any(
+            ph in {"D.2", "D.3", "D.5"}
+            and roles & post_c_review_roles
+            for ph, roles in ph_roles.items()
+        )
+        if has_c_author and has_post_c:
+            detected_self_review.add(fam)
+
+    declared_caveats = m.get("self_review_caveats") or []
+    declared_families = {c.get("family") for c in declared_caveats}
+
+    for fam in detected_self_review:
+        if fam not in declared_families:
+            print(
+                f"verify-p3: {path}: P13 self-review overlap — family "
+                f"{fam!r} holds Phase C `implementation-author` AND one "
+                f"or more non-author roles on D.2/D.3/D.4/D.5 but no "
+                f"`self_review_caveats[]` entry is declared. v1.3+ "
+                f"requires explicit declaration; add an entry with "
+                f"`family`, `phases`, and `rationale`. Evidence: D4 "
+                f"FL#3 + D7 §What broke #5.",
+                file=sys.stderr,
+            )
+            overall_rc = 1
+
+    # D.5 cross-family verifier requirement when fix-author ∈ D.5 verifiers.
+    d4_fix_authors = set()
+    d5_verifiers = set()
+    for entry in assignments:
+        phase = entry.get("phase")
+        for fam, role in entry.get("assignments", {}).items():
+            if phase == "D.4" and role == "fix-author":
+                d4_fix_authors.add(fam)
+            if phase == "D.5" and role == "verifier":
+                d5_verifiers.add(fam)
+    overlap_verifier = d4_fix_authors & d5_verifiers
+    if overlap_verifier:
+        capmat = m.get("cli_capability_matrix") or {}
+        other_verifiers = d5_verifiers - d4_fix_authors
+        direct_run_capable = [
+            v for v in other_verifiers
+            if capmat.get(v, {}).get("test_runner") is not False
+        ]
+        if not direct_run_capable:
+            print(
+                f"verify-p3: {path}: P13 self-review — fix-author "
+                f"family(ies) {sorted(overlap_verifier)} also serve "
+                f"D.5 verifier but no non-self-review D.5 verifier with "
+                f"`test_runner: true` is scheduled. v1.3+ P13 requires "
+                f">=1 non-self-review verifier with direct-run capability "
+                f"when the fix-author is a D.5 verifier.",
+                file=sys.stderr,
+            )
+            overall_rc = 1
+
     # v1.3 reviewer_family_substitutes validation. Structural checks
     # (primary ≠ substitute, primary referenced in model_assignments) run
     # on any manifest that declares the field. The adversarial-substitute
