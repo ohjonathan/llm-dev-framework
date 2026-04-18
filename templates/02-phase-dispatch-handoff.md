@@ -217,18 +217,20 @@ files co-located with the deliverable's review-board:
       role:                          <role>
       execution_provider:            <fam>              # MUST equal intent.expected_provider
       execution_cli:                 <cli>
-      resolved_executable:           <absolute path>
-      resolved_executable_realpath:  <symlink-resolved> # basename in {codex,gemini,claude}
+      resolved_executable:           <absolute path on dispatch host>
+      resolved_executable_realpath:  <symlink-resolved; basename matches wrapper allowlist regex, stem == family>
       cli_version:                   <from --version>
       provider_probe_hash:           sha256:<hash of version/help output>
       model_id:                      <actually used>
       command_argv_redacted:         [...]              # prompt content elided
-      prompt_path:                   <path>
+      prompt_path:                   review-board/.prompts/<dispatch-id>.md   # repo-relative (wrapper-copied)
       prompt_sha256:                 sha256:<hash>
+      stdin_path:                    review-board/.prompts/<dispatch-id>.md   # codex only; else null
+      stdin_sha256:                  sha256:<hash>                              # codex only; else null
       exit_code:                     <0 on success>
       started_at:                    <iso-8601 UTC>
       ended_at:                      <iso-8601 UTC>
-      raw_output_path:               review-board/.raw/<fam>-<lens>.raw.txt
+      raw_output_path:               review-board/.raw/<family>-<lens>.raw.txt  # repo-relative
       raw_output_hash:               sha256:<hash>
       evidence_cap:                  <cap or null>
       evidence_labels_used:          [<labels from verdict frontmatter + body>]
@@ -253,6 +255,15 @@ files co-located with the deliverable's review-board:
   self-reported value matches the wrapper's record. The worker's
   contract is to leave the field absent; the verifier enforces that
   contract without a warn-only branch.
+- **Result portability.** The wrapper records repo-relative paths for
+  `prompt_path`, `stdin_path`, and `raw_output_path` — prompts are
+  copied into `review-board/.prompts/<dispatch-id>.md` (or used in-place
+  if already there), raw stdout lands in `review-board/.raw/`, and the
+  committed `dispatch-result.yaml` re-hashes identically on any
+  checkout (CI, reviewer host, etc.). `resolved_executable_realpath`
+  is host-local by definition; `verify-family-dispatch.sh` enforces
+  only portable checks on it (basename regex + stem) by default,
+  with `--host-audit` opting into a same-host file-exists audit.
 - **No simulation.** The Agent tool executes Claude, period. Spawning
   an Agent subagent with `family: gemini` or `family: codex` labels
   produces Claude output with foreign labels — zero provider-diversity
