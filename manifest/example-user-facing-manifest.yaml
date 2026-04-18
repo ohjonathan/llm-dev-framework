@@ -37,6 +37,10 @@ scope:
     - src/auth/
     - migrations/
     - .github/
+    # (v1.3+) docs/logs/ reserved for orchestrator's session-archive;
+    # reviewer / consolidator / verifier workers never write here
+    # mid-lifecycle (D5+D6 FL#1).
+    - docs/logs/
   forbidden_symbols:
     - "document.cookie"
     - "localStorage."

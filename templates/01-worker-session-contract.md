@@ -21,6 +21,7 @@ optional_tokens:
   - FORBIDDEN_SYMBOLS
   - CARDINALITY_ASSERTIONS
   - AUTHOR_FAMILY
+  - LOGS_DIR
   - PROPOSAL_DOC_PATH
   - TRIAGE_INPUT_PATH
   - VALIDATION_RUN_INPUT_PATH
@@ -63,6 +64,22 @@ Read the dispatch preamble's "Read before acting" list in order.
 ```
 <NO_TOUCH_PATHS>
 ```
+
+**Implicit logs-path prohibition (v1.3+).** For reviewer / consolidator
+/ verifier sessions (Peer / Alignment / Adversarial / Product /
+Meta-consolidator / Verifier / Retrospective-author roles), the
+`<LOGS_DIR>` (default `docs/logs/`) is **implicitly** a no-touch
+path regardless of what `<NO_TOUCH_PATHS>` lists. This path is
+reserved for the orchestrator's `<DOC_INDEX_ARCHIVE>` at session
+END under the parallel-execution protocol; mid-lifecycle writes
+confuse archive ordering and break reciprocal scope-lock between
+concurrent deliverables. Phase C implementation-author and Phase
+D.4 fix-author sessions do NOT have this implicit prohibition —
+they are authoring sessions whose output is code, not review text.
+Adopters should also list `docs/logs/` in the manifest's
+`scope.forbidden_paths` as belt-and-suspenders. Evidence: D5+D6
+FL#1 (codex alignment worker wrote a session log mid-lifecycle;
+orchestrator deleted pre-commit).
 
 **Scope lock.** Your deliverable is bounded by:
 

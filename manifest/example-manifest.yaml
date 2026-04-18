@@ -29,6 +29,11 @@ scope:
     - src/auth/
     - migrations/
     - .github/
+    # (v1.3+) docs/logs/ is the orchestrator's session-archive
+    # directory; reviewer / consolidator / verifier workers must
+    # never write here mid-lifecycle (Template 01 implicit
+    # prohibition; D5+D6 FL#1).
+    - docs/logs/
   forbidden_symbols:
     - "requests."
     - "httpx."
