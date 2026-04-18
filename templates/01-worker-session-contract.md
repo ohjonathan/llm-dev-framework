@@ -53,6 +53,17 @@ dispatch preamble; do not create new branches.
 **Context load.** At session start, run `<DOC_INDEX_ACTIVATION>` if defined.
 Read the dispatch preamble's "Read before acting" list in order.
 
+**Skip-failing-activation (v1.3+).** If `<DOC_INDEX_ACTIVATION>`
+fails (non-zero exit, missing binary, tool error) on your first
+invocation, log a one-line note in your final report's Notes section
+(`activation command failed: <exit-code> <short stderr>; proceeding
+without doc-index context`) and CONTINUE with the session. Do NOT
+loop on the failing command — folio F-060 recorded a 30-minute
+orchestrator idle when a worker re-ran the activation command after
+each failure waiting for success. The activation is convenience
+context, not a gate: the dispatch preamble's explicit file list
+remains authoritative regardless of activation success.
+
 **Allowed writes.** You may write only to these paths:
 
 ```
