@@ -146,17 +146,31 @@ fi
 resolved_realpath="$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$resolved_exec")"
 realpath_base="$(basename "$resolved_realpath")"
 
-case "$realpath_base" in
-  codex|gemini|claude) ;;
-  *)
-    echo "dispatch-family-review: refusing — resolved binary basename '$realpath_base' not in allowlist {codex,gemini,claude}" >&2
-    echo "    resolved path: $resolved_realpath" >&2
-    exit 1
-    ;;
-esac
+# F1: real CLIs resolve to names like `codex-aarch64-apple-darwin`
+# (Homebrew binary naming) or `gemini.js` (npm script entrypoint), so strict
+# equality against {codex,gemini,claude} rejects the real installed CLIs.
+# The regex below allows the stem-name optionally followed by either a
+# known script extension (.js/.mjs/.cjs/.py/.exe) or a dash-separated tail
+# (arch/version triples etc.). Anchored at both ends.
+stem_of_basename() {
+  # Leading stem: everything before the first '.' or '-'.
+  #   codex                       -> codex
+  #   codex-aarch64-apple-darwin  -> codex
+  #   gemini.js                   -> gemini
+  local b="$1"
+  printf '%s' "${b%%[.-]*}"
+}
 
-if [[ "$realpath_base" != "$family" ]]; then
-  echo "dispatch-family-review: refusing — --family='$family' but resolved binary basename is '$realpath_base'" >&2
+allow_re='^(codex|gemini|claude)(\.(js|mjs|cjs|py|exe)|-[A-Za-z0-9._-]+)?$'
+if [[ ! "$realpath_base" =~ $allow_re ]]; then
+  echo "dispatch-family-review: refusing — resolved binary basename '$realpath_base' does not match allowlist pattern $allow_re" >&2
+  echo "    resolved path: $resolved_realpath" >&2
+  exit 1
+fi
+
+realpath_stem="$(stem_of_basename "$realpath_base")"
+if [[ "$realpath_stem" != "$family" ]]; then
+  echo "dispatch-family-review: refusing — --family='$family' but resolved binary stem is '$realpath_stem' (basename: '$realpath_base')" >&2
   echo "    resolved path: $resolved_realpath" >&2
   echo "    this is the guard against the v1.3.0 incident class (wrapper pointing at wrong provider)" >&2
   exit 1
@@ -219,10 +233,14 @@ raw_stdout="$raw_base.raw.txt"
 raw_stderr="$raw_base.stderr.txt"
 
 # Build argv per family.
+# F2: Codex CLI uses positional prompt or stdin sentinel '-' — there is no
+# --prompt-file flag. Feed the prompt file via stdin redirection so large
+# prompts are safe and the prompt path is recorded in result.stdin_path.
 set +e
 case "$family" in
   codex)
-    "$resolved_realpath" exec --full-auto --model "$model" --prompt-file "$prompt_file" >"$raw_stdout" 2>"$raw_stderr"
+    "$resolved_realpath" exec --full-auto --model "$model" - \
+      <"$prompt_file" >"$raw_stdout" 2>"$raw_stderr"
     ;;
   gemini)
     prompt_body="$(cat "$prompt_file")"
@@ -383,15 +401,23 @@ trap 'rm -f "$lock_file"' EXIT
 mkdir -p "$(dirname "$result_file")"
 
 # Build argv redaction — replace prompt content with path placeholder.
+# F2: Codex receives its prompt via stdin ('-' sentinel); record that
+# explicitly so provenance shows how the prompt was delivered.
 case "$family" in
   codex)
-    argv_redacted='["codex","exec","--full-auto","--model","'"$model"'","--prompt-file","<prompt-file>"]'
+    argv_redacted='["codex","exec","--full-auto","--model","'"$model"'","-"]'
+    stdin_path="$prompt_file"
+    stdin_sha256="$prompt_sha256"
     ;;
   gemini)
     argv_redacted='["gemini","-p","<prompt-body-redacted>","-m","'"$model"'"]'
+    stdin_path=""
+    stdin_sha256=""
     ;;
   claude)
     argv_redacted='["claude","--permission-mode","bypassPermissions","--add-dir",".","-p","<prompt-body-redacted>","--model","'"$model"'"]'
+    stdin_path=""
+    stdin_sha256=""
     ;;
 esac
 
@@ -400,7 +426,7 @@ python3 - \
   "$dispatch_id" "$family" "$lens" "$expected_cli" \
   "$resolved_exec" "$resolved_realpath" "$cli_version" "$provider_probe_hash" \
   "$model" "$argv_redacted" \
-  "$prompt_file" "$prompt_sha256" "$exit_code" \
+  "$prompt_file" "$prompt_sha256" "$stdin_path" "$stdin_sha256" "$exit_code" \
   "$started_at" "$ended_at" \
   "$raw_stdout" "$raw_output_hash" \
   "${intent_cap:-}" "$evidence_labels_used_json" "$evidence_cap_violations" \
@@ -411,7 +437,7 @@ import sys, yaml, os, json, tempfile, shutil
  dispatch_id, family, role, execution_cli,
  resolved_exec, resolved_realpath, cli_version, provider_probe_hash,
  model_id, argv_redacted_json,
- prompt_path, prompt_sha256, exit_code_str,
+ prompt_path, prompt_sha256, stdin_path, stdin_sha256, exit_code_str,
  started_at, ended_at,
  raw_output_path, raw_output_hash,
  evidence_cap, evidence_labels_json, evidence_cap_violations_str,
@@ -431,6 +457,8 @@ entry = {
     "command_argv_redacted": json.loads(argv_redacted_json),
     "prompt_path": prompt_path,
     "prompt_sha256": prompt_sha256,
+    "stdin_path": stdin_path or None,
+    "stdin_sha256": stdin_sha256 or None,
     "exit_code": int(exit_code_str),
     "started_at": started_at,
     "ended_at": ended_at,
