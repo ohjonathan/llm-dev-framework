@@ -45,6 +45,7 @@ bundle="$(cd "$here/.." && pwd)"
 mode="allow-pending"
 intent_override=""
 result_override=""
+host_audit="no"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -52,10 +53,12 @@ while [[ $# -gt 0 ]]; do
     --require-complete)  mode="require-complete" ;;
     --intent)            shift; intent_override="${1:-}" ;;
     --result)            shift; result_override="${1:-}" ;;
+    --host-audit)        host_audit="yes" ;;
     -h|--help)
       cat <<'USAGE'
 usage: verify-family-dispatch.sh [--allow-pending|--require-complete]
                                  [--intent <path>] [--result <path>]
+                                 [--host-audit]
 
 Cross-verify v1.3+ external family dispatch attestation files. Reads
 review-board/<ver>-dispatch-intent.yaml and review-board/<ver>-dispatch-
@@ -65,6 +68,14 @@ hash, executable allowlist, and evidence-cap enforcement.
 Modes:
   --allow-pending     (default) pending intent entries emit INFO
   --require-complete  pending or missing intent entries FAIL
+  --host-audit        opt-in same-host audit: require that
+                      resolved_executable_realpath exists as a regular
+                      file on this host (host-local check; off by
+                      default for portable cross-host verification).
+
+Default discovery verifies EVERY *-dispatch-intent.yaml under review-
+board/ (not just the latest); a bad earlier intent cannot be masked
+by a pending later one.
 
 See templates/02-phase-dispatch-handoff.md § Dispatch provenance
 contract for the schema definitions.
@@ -95,39 +106,52 @@ fi
 # ---- intent-file discovery ------------------------------------------
 
 if [[ -n "$intent_override" ]]; then
-  intent_file="$intent_override"
+  intent_files=("$intent_override")
 else
-  # F8: Template 02 tells adopters to name the file
-  # <DELIVERABLE_ID>-dispatch-intent.yaml, which is not always version-shaped.
-  # Broaden the glob from v*.*.*-... to *-... so non-semver deliverable IDs
-  # are discovered. sort -V still orders semver-shaped names naturally; non-
-  # semver names sort lexically after, which is the desired fallback.
-  intent_file=""
+  # F8 + F16: discover ALL *-dispatch-intent.yaml files under review-board/
+  # (not just the latest sort-V match). A review-board with multiple
+  # adopter-named intents needs every one verified — an earlier bad
+  # intent cannot be masked by a pending later one. sort -V keeps semver
+  # natural ordering for adopter reporting; non-semver names sort
+  # lexically.
+  intent_files=()
   while IFS= read -r candidate; do
-    intent_file="$candidate"
+    intent_files+=("$candidate")
   done < <(find "$bundle/review-board" -maxdepth 1 -name '*-dispatch-intent.yaml' -type f 2>/dev/null | sort -V)
 fi
 
-if [[ -z "$intent_file" || ! -r "$intent_file" ]]; then
+if [[ ${#intent_files[@]} -eq 0 ]]; then
   echo "verify-family-dispatch: no dispatch intent found; skipping"
   exit 0
 fi
 
-if [[ -n "$result_override" ]]; then
-  result_file="$result_override"
-else
-  # Sibling of intent (swap suffix).
-  result_file="${intent_file%-dispatch-intent.yaml}-dispatch-result.yaml"
-fi
+# ---- main verification (python payload, run per intent file) --------
 
-# ---- main verification (python payload) -----------------------------
+rc_overall=0
+for intent_file in "${intent_files[@]}"; do
+  if [[ ! -r "$intent_file" ]]; then
+    echo "verify-family-dispatch: cannot read intent: $intent_file" >&2
+    rc_overall=1
+    continue
+  fi
+  if [[ -n "$result_override" ]]; then
+    result_file="$result_override"
+  else
+    # Sibling of intent (swap suffix).
+    result_file="${intent_file%-dispatch-intent.yaml}-dispatch-result.yaml"
+  fi
 
-python3 - "$intent_file" "$result_file" "$mode" "$bundle" <<'PY'
+  # `|| rc=$?` captures a non-zero exit without tripping `set -e`, so the
+  # loop continues through all discovered intents and reports the worst
+  # outcome via rc_overall.
+  rc=0
+  python3 - "$intent_file" "$result_file" "$mode" "$bundle" "$host_audit" <<'PY' || rc=$?
 import os, sys, yaml, hashlib, subprocess, re
 from pathlib import Path
 
-intent_path, result_path, mode, bundle = sys.argv[1:5]
+intent_path, result_path, mode, bundle, host_audit_arg = sys.argv[1:6]
 bundle = Path(bundle)
+host_audit = (host_audit_arg == "yes")
 cap_rank = {"direct-run": 2, "orchestrator-preflight": 1, "static-inspection": 0}
 
 # F12: mirror the wrapper's basename allowlist exactly. Real CLIs resolve
@@ -458,21 +482,23 @@ for d in dispatches:
             except (TypeError, ValueError):
                 problems.append(f"exit_code invalid: {ec!r}")
 
-    # B7. resolved_executable_realpath: MUST exist, basename MUST match
-    # the ALLOW_RE pattern (mirrored from the wrapper so real CLI names
-    # like `codex-aarch64-apple-darwin` and `gemini.js` are accepted),
-    # and the leading stem MUST equal execution_provider. The existence
-    # check closes a forged-provenance path: a result could otherwise
-    # cite any plausible-looking absolute path without it being real on
-    # this host.
+    # B7. resolved_executable_realpath: portable attestation vs optional
+    # same-host audit (F15). The realpath is host-local by definition;
+    # requiring the file to exist at verification time breaks cross-host
+    # verification (CI, other checkouts) even when the committed artifact
+    # and hashes are correct. Portable checks (always on):
+    #   - basename matches ALLOW_RE (same regex as wrapper)
+    #   - stem equals execution_provider
+    # Same-host audit (--host-audit, opt-in):
+    #   - file exists as a regular file on this host
     if not is_orch_consolidation:
         re_real = res.get("resolved_executable_realpath", "")
         if not re_real:
             problems.append("result missing resolved_executable_realpath")
         else:
-            if not Path(re_real).is_file():
+            if host_audit and not Path(re_real).is_file():
                 problems.append(
-                    f"resolved_executable_realpath does not exist as a regular file: {re_real}"
+                    f"resolved_executable_realpath does not exist as a regular file on this host: {re_real}"
                 )
             base = os.path.basename(re_real)
             if not ALLOW_RE.match(base):
@@ -547,3 +573,9 @@ else:
     print(f"verify-family-dispatch: OK — {len(dispatches)} dispatches verified")
 sys.exit(0)
 PY
+  if (( rc > rc_overall )); then
+    rc_overall=$rc
+  fi
+done
+
+exit "$rc_overall"

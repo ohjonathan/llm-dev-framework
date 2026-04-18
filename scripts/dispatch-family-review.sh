@@ -21,9 +21,18 @@
 #     --result-file <path to dispatch-result.yaml>
 #
 # Optional:
-#   --raw-dir <path>          default review-board/.raw/
 #   --cli-binary <path>       override PATH lookup (testing)
-#   --evidence-cap <label>    override intent.evidence_cap
+#   --evidence-cap <label>    override intent.evidence_cap (may only
+#                             STRENGTHEN — narrower or equal to intent)
+#
+# Portability (v1.3 F15): prompt, stdin, and raw-stdout paths are
+# normalized to live under review-board/ in the repo; the wrapper
+# copies the input prompt to review-board/.prompts/<dispatch-id>.md if
+# it is not already there. The dispatch-result.yaml records repo-
+# relative paths for all three fields so the committed result is
+# portable across checkouts (CI, reviewer machines) — the earlier
+# host-local paths would have failed cross-host verification even with
+# a correctly-dispatched verdict.
 #
 # Exit codes:
 #   0   — dispatch complete, result entry appended, caps respected
@@ -47,7 +56,6 @@ dispatch_id=""
 artifact_path=""
 intent_file=""
 result_file=""
-raw_dir=""
 cli_binary_override=""
 cap_override=""
 
@@ -65,7 +73,6 @@ while [[ $# -gt 0 ]]; do
     --artifact-path)  shift; artifact_path="${1:-}" ;;
     --intent-file)    shift; intent_file="${1:-}" ;;
     --result-file)    shift; result_file="${1:-}" ;;
-    --raw-dir)        shift; raw_dir="${1:-}" ;;
     --cli-binary)     shift; cli_binary_override="${1:-}" ;;
     --evidence-cap)   shift; cap_override="${1:-}" ;;
     -h|--help)        usage; exit 0 ;;
@@ -112,10 +119,29 @@ fi
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 bundle="$(cd "$here/.." && pwd)"
 
-if [[ -z "$raw_dir" ]]; then
-  raw_dir="$bundle/review-board/.raw"
+# F15: canonical prompt + raw dirs under review-board/. Both are repo-
+# relative so the committed dispatch-result.yaml is portable across
+# checkouts (CI, reviewer hosts). Host-local --raw-dir override was
+# dropped — portability wins over flexibility here.
+prompts_rel_dir="review-board/.prompts"
+prompts_abs_dir="$bundle/$prompts_rel_dir"
+raw_rel_dir="review-board/.raw"
+raw_abs_dir="$bundle/$raw_rel_dir"
+mkdir -p "$prompts_abs_dir" "$raw_abs_dir"
+
+# If the caller's --prompt-file already sits under review-board/.prompts/,
+# use as-is (repo-relative). Otherwise, copy to a canonical location named
+# by dispatch_id so the committed result has a stable in-repo anchor.
+prompt_abs_input="$(python3 -c 'import os,sys; print(os.path.abspath(sys.argv[1]))' "$prompt_file")"
+if [[ "$prompt_abs_input" == "$prompts_abs_dir/"* ]]; then
+  prompt_path_rel="${prompt_abs_input#"$bundle"/}"
+  canonical_prompt_abs="$prompt_abs_input"
+else
+  canonical_prompt_abs="$prompts_abs_dir/${dispatch_id}.md"
+  cp "$prompt_file" "$canonical_prompt_abs"
+  prompt_path_rel="$prompts_rel_dir/${dispatch_id}.md"
 fi
-mkdir -p "$raw_dir"
+raw_output_path_rel="$raw_rel_dir/${family}-${lens}.raw.txt"
 
 # ---- prerequisite check ---------------------------------------------
 
@@ -238,7 +264,6 @@ fi
 
 # ---- provider probe -------------------------------------------------
 
-raw_base="$raw_dir/${family}-${lens}"
 probe_out="$("$resolved_realpath" --version 2>&1 || true)"
 cli_version="$(printf '%s' "$probe_out" | head -n1)"
 provider_probe_hash="sha256:$(printf '%s' "$probe_out" | shasum -a 256 | awk '{print $1}')"
@@ -248,25 +273,27 @@ provider_probe_hash="sha256:$(printf '%s' "$probe_out" | shasum -a 256 | awk '{p
 started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 started_epoch="$(date -u +%s)"
 
-raw_stdout="$raw_base.raw.txt"
-raw_stderr="$raw_base.stderr.txt"
+raw_stdout="$raw_abs_dir/${family}-${lens}.raw.txt"
+raw_stderr="$raw_abs_dir/${family}-${lens}.stderr.txt"
 
 # Build argv per family.
 # F2: Codex CLI uses positional prompt or stdin sentinel '-' — there is no
 # --prompt-file flag. Feed the prompt file via stdin redirection so large
 # prompts are safe and the prompt path is recorded in result.stdin_path.
+# F15: invoke via the canonical (in-repo) prompt copy so the committed
+# result's hash matches the in-repo prompt, not a transient host path.
 set +e
 case "$family" in
   codex)
     "$resolved_realpath" exec --full-auto --model "$model" - \
-      <"$prompt_file" >"$raw_stdout" 2>"$raw_stderr"
+      <"$canonical_prompt_abs" >"$raw_stdout" 2>"$raw_stderr"
     ;;
   gemini)
-    prompt_body="$(cat "$prompt_file")"
+    prompt_body="$(cat "$canonical_prompt_abs")"
     "$resolved_realpath" -p "$prompt_body" -m "$model" >"$raw_stdout" 2>"$raw_stderr"
     ;;
   claude)
-    prompt_body="$(cat "$prompt_file")"
+    prompt_body="$(cat "$canonical_prompt_abs")"
     "$resolved_realpath" --permission-mode bypassPermissions --add-dir "$bundle/.." -p "$prompt_body" --model "$model" >"$raw_stdout" 2>"$raw_stderr"
     ;;
 esac
@@ -356,7 +383,7 @@ file_hash() {
 
 raw_output_hash="$(file_hash "$raw_stdout")"
 artifact_sha256="$(file_hash "$resolved_artifact")"
-prompt_sha256="$(file_hash "$prompt_file")"
+prompt_sha256="$(file_hash "$canonical_prompt_abs")"
 
 # ---- evidence-cap post-scan -----------------------------------------
 
@@ -437,10 +464,12 @@ mkdir -p "$(dirname "$result_file")"
 # Build argv redaction — replace prompt content with path placeholder.
 # F2: Codex receives its prompt via stdin ('-' sentinel); record that
 # explicitly so provenance shows how the prompt was delivered.
+# F15: stdin_path is the repo-relative canonical path (same as
+# prompt_path_rel for codex).
 case "$family" in
   codex)
     argv_redacted='["codex","exec","--full-auto","--model","'"$model"'","-"]'
-    stdin_path="$prompt_file"
+    stdin_path="$prompt_path_rel"
     stdin_sha256="$prompt_sha256"
     ;;
   gemini)
@@ -460,9 +489,9 @@ python3 - \
   "$dispatch_id" "$family" "$lens" "$expected_cli" \
   "$resolved_exec" "$resolved_realpath" "$cli_version" "$provider_probe_hash" \
   "$model" "$argv_redacted" \
-  "$prompt_file" "$prompt_sha256" "$stdin_path" "$stdin_sha256" "$exit_code" \
+  "$prompt_path_rel" "$prompt_sha256" "$stdin_path" "$stdin_sha256" "$exit_code" \
   "$started_at" "$ended_at" \
-  "$raw_stdout" "$raw_output_hash" \
+  "$raw_output_path_rel" "$raw_output_hash" \
   "${intent_cap:-}" "$evidence_labels_used_json" "$evidence_cap_violations" \
   "$artifact_path" "$artifact_sha256" "$artifact_status" \
 <<'PY'
