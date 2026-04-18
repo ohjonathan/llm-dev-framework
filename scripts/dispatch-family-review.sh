@@ -32,7 +32,7 @@
 #   64  — argument error
 #
 # References:
-#   plans/rosy-wondering-bee.md § Codex outside-the-box + R2 #2/#4/#5
+#   playbook.md § External family dispatch (v1.3+)
 #   templates/02-phase-dispatch-handoff.md § Dispatch provenance contract
 
 set -euo pipefail

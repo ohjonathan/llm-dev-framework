@@ -8,7 +8,8 @@
 #     consolidator, NO Codex (Codex was asserted to have run but no
 #     file landed), and TWO fake Gemini verdicts (Claude-simulated via
 #     Agent tool; now quarantined at review-board/_invalidated/
-#     provider-simulation/). See plans/rosy-wondering-bee.md.
+#     provider-simulation/). See playbook.md § External family dispatch
+#     (v1.3+) for the incident class and remediation doctrine.
 #
 # Plan for this intent:
 #   - Codex runs a focused-adversarial lens on the 5 remediation
@@ -19,10 +20,9 @@
 #     on the post-remediation v1.3.0 bundle + a CLI-dispatched family
 #     meta-consolidator on its 3 lens outputs. This gives Gemini its
 #     first real verdict on v1.3.0.
-#   - Claude re-review for remediation scope is a separate session
-#     (see plans/rosy-wondering-bee.md step 7) — family: claude stays
-#     on Agent-tool dispatch and does NOT flow through this wrapper
-#     file.
+#   - Claude re-review for remediation scope is a separate session —
+#     family: claude stays on Agent-tool dispatch and does NOT flow
+#     through this wrapper file.
 
 dispatches:
   - dispatch_id: llm-dev-v1.3.0-codex-adversarial
