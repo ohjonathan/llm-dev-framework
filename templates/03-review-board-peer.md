@@ -77,6 +77,20 @@ subprocess inheritance — reviewer read the wrong tree state) + F-053
 (reviewer reported "file missing" by default when it could not `ls`
 from its working directory, without verifying via git).
 
+**Rule-reachability audit (v1.3+).** For each new validation-layer
+rule the artifact introduces (schema validator, gate prerequisite,
+new halt class, new scope-lock pattern), cite ONE concrete input or
+test case that would trigger the rule end-to-end. A rule that is
+statically present but cannot be reached by any dispatched worker is
+dead code — validator logic that looks sound but an upstream filter /
+guard / earlier rule prevents the input from ever reaching it. List
+rules + triggering cases in your "Issues found" section under a
+sub-heading "Reachability gaps" if any rule lacks a citable trigger.
+Evidence: folio F-057 (slice 6b.1 `supported_relation` gate rule was
+unreachable end-to-end because an upstream filter suppressed
+candidates; peer, alignment, adversarial all missed; only
+product-lens direct-run caught it).
+
 **Test-blessed divergence audit (v1.3+, D phases only).** On Phase D
 code reviews, specifically grep the touched test suite for comments
 or assertions that document spec-vs-code mismatches rather than

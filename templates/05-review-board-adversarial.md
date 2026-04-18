@@ -106,6 +106,20 @@ reviewer read the wrong tree state) + F-053 (reviewer reported "file
 missing" when it could not `ls` from its working directory, without
 verifying via git).
 
+**Rule-reachability audit (v1.3+).** For each new validation-layer
+rule the artifact introduces (schema validator, gate prerequisite,
+new halt class, new scope-lock pattern), construct ONE concrete
+adversarial input that reaches the rule end-to-end. An unreachable
+rule is a gift to the adversary: it looks like coverage but isn't.
+List rules whose triggering inputs you could NOT construct in your
+"should-fix" section labeled "Reachability gaps" — each such gap is
+a latent exploit surface (upstream filter / guard / earlier rule
+may be suppressing the input). Evidence: folio F-057 (slice 6b.1
+`supported_relation` gate rule was unreachable end-to-end; peer /
+alignment / adversarial all missed it because all three read the
+rule statically; only product-lens direct-run exercised the
+end-to-end path).
+
 **Test-blessed divergence audit (v1.3+, D phases only).** On Phase D
 code reviews, specifically grep the touched test suite for comments
 or assertions that document spec-vs-code mismatches rather than
