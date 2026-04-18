@@ -123,13 +123,30 @@ fi
 # ---- main verification (python payload) -----------------------------
 
 python3 - "$intent_file" "$result_file" "$mode" "$bundle" <<'PY'
-import os, sys, yaml, hashlib, subprocess
+import os, sys, yaml, hashlib, subprocess, re
 from pathlib import Path
 
 intent_path, result_path, mode, bundle = sys.argv[1:5]
 bundle = Path(bundle)
-allowlist = {"codex", "gemini", "claude"}
 cap_rank = {"direct-run": 2, "orchestrator-preflight": 1, "static-inspection": 0}
+
+# F12: mirror the wrapper's basename allowlist exactly. Real CLIs resolve
+# to names like `codex-aarch64-apple-darwin` (Homebrew) or `gemini.js`
+# (npm entrypoint). The wrapper accepts these; the verifier MUST accept
+# the same pattern or real dispatches pass the wrapper and fail at
+# --require-complete (split-brain).
+ALLOW_RE = re.compile(r"^(codex|gemini|claude)(\.(js|mjs|cjs|py|exe)|-[A-Za-z0-9._-]+)?$")
+
+
+def stem_of_basename(basename):
+    # Leading stem: everything before the first '.' or '-'.
+    #   codex                       -> codex
+    #   codex-aarch64-apple-darwin  -> codex
+    #   gemini.js                   -> gemini
+    for i, c in enumerate(basename):
+        if c in ('.', '-'):
+            return basename[:i]
+    return basename
 
 
 def sha256_file(p):
@@ -431,21 +448,35 @@ for d in dispatches:
             except (TypeError, ValueError):
                 problems.append(f"exit_code invalid: {ec!r}")
 
-    # B7. resolved_executable_realpath basename in allowlist.
+    # B7. resolved_executable_realpath: MUST exist, basename MUST match
+    # the ALLOW_RE pattern (mirrored from the wrapper so real CLI names
+    # like `codex-aarch64-apple-darwin` and `gemini.js` are accepted),
+    # and the leading stem MUST equal execution_provider. The existence
+    # check closes a forged-provenance path: a result could otherwise
+    # cite any plausible-looking absolute path without it being real on
+    # this host.
     if not is_orch_consolidation:
         re_real = res.get("resolved_executable_realpath", "")
         if not re_real:
             problems.append("result missing resolved_executable_realpath")
         else:
-            base = os.path.basename(re_real)
-            if base not in allowlist:
-                problems.append(f"resolved_executable_realpath basename {base!r} not in allowlist {sorted(allowlist)}")
-            # Provider → basename coherence.
-            if res.get("execution_provider") and base != res.get("execution_provider"):
+            if not Path(re_real).is_file():
                 problems.append(
-                    f"resolved_executable_realpath basename {base!r} "
-                    f"does not match execution_provider {res.get('execution_provider')!r}"
+                    f"resolved_executable_realpath does not exist as a regular file: {re_real}"
                 )
+            base = os.path.basename(re_real)
+            if not ALLOW_RE.match(base):
+                problems.append(
+                    f"resolved_executable_realpath basename {base!r} does not match allowlist pattern {ALLOW_RE.pattern}"
+                )
+            else:
+                stem = stem_of_basename(base)
+                exp_prov = res.get("execution_provider", "")
+                if exp_prov and stem != exp_prov:
+                    problems.append(
+                        f"resolved_executable_realpath stem {stem!r} (basename: {base!r}) "
+                        f"does not match execution_provider {exp_prov!r}"
+                    )
 
     # Emit per-dispatch result.
     if problems:
