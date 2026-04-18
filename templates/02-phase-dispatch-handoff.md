@@ -62,9 +62,9 @@ for e in m.get("model_assignments", []) or []:
 Count the entries. Record each as "pending dispatch" in the tracker
 with the family, role, and lens. Explicit checkpoint: **"Confirm all
 assignments dispatched. Proceed?"** — halt if the dispatch queue
-count does not match the `yq` count. Only after this checkpoint does
-the orchestrator start emitting per-worker BEGIN-DISPATCH-PREAMBLE
-instances below.
+count does not match the python3-reported count. Only after this
+checkpoint does the orchestrator start emitting per-worker
+BEGIN-DISPATCH-PREAMBLE instances below.
 
 This preflight is orchestrator-side and not inlined into worker
 prompts. Workers see only the BEGIN DISPATCH PREAMBLE block that

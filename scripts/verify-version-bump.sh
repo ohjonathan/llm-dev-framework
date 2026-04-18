@@ -72,6 +72,33 @@ if latest not in enum:
     )
     sys.exit(1)
 
-print(f"verify-version-bump: OK (CHANGELOG latest {latest!r} ∈ enum {enum})")
+# CLAUDE-MIN-14 (v1.3+): assert that ALL historically-released versions
+# (every `## vX.Y.Z — Released` heading in CHANGELOG) appear in the enum.
+# Accidental prune of `"1.0.0"` mid-release would otherwise pass the
+# latest-only check silently, breaking backward compatibility for
+# adopters whose manifests stamp older versions.
+all_released = []
+with open(changelog_path) as f:
+    for line in f:
+        m = re.match(r"^##\s+v(\d+\.\d+\.\d+)\s+—\s+Released", line)
+        if m:
+            all_released.append(m.group(1))
+
+missing_historical = [v for v in all_released if v not in enum]
+if missing_historical:
+    print(
+        f"verify-version-bump: the following previously-released "
+        f"version(s) are missing from the manifest_version enum: "
+        f"{missing_historical}. Enum widening must be additive — never "
+        f"prune older versions or backward-compat breaks for manifests "
+        f"stamped at those versions. Current enum: {enum}.",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+
+print(
+    f"verify-version-bump: OK (CHANGELOG latest {latest!r} ∈ enum {enum}; "
+    f"all {len(all_released)} historical version(s) preserved)"
+)
 sys.exit(0)
 PY

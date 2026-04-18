@@ -190,6 +190,22 @@ for path in paths:
             xp_provider = xp.get("provider")
             xp_artifact = xp.get("artifact_path")
             ok = True
+            # CLAUDE-MIN-12 (v1.3+): cross-check that the declared
+            # `provider` actually matches the family's provider segment.
+            # An adopter declaring `provider: claude` for family
+            # `claude-sonnet` would pass pre-v1.3; now flagged.
+            if xp_family and xp_provider and _provider_of(xp_family) != xp_provider:
+                print(
+                    f"verify-p3: {path}: cross_provider_adversarial_passes[{i}] "
+                    f"declares family {xp_family!r} with provider "
+                    f"{xp_provider!r}, but `_provider_of({xp_family})` is "
+                    f"{_provider_of(xp_family)!r}. Provider must match the "
+                    f"family's first-hyphen-segment; correct the provider or "
+                    f"the family to match.",
+                    file=sys.stderr,
+                )
+                overall_rc = 1
+                ok = False
             # Provider cross-reference: must be different from author providers.
             if xp_provider in author_providers:
                 print(

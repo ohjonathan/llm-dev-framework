@@ -193,6 +193,21 @@ review_rounds:
 # the substitute at dispatch time via fallback_models[] probing + this
 # declaration. verify-p3 validates that substitutes are distinct from
 # primaries and honor the v1.2 adversarial-family provider invariant.
+# (v1.3+) Demo of self_review_caveats — empty for this toy example
+# because claude-opus is both spec-author (A) and implementation-author (C)
+# but is NOT assigned to any review role on D.2/D.3/D.5 (those are
+# codex/gemini/claude-sonnet). Real adopters with ≤4 families where the
+# C-author also serves a D.2 / D.3 / D.5 review role declare the overlap
+# here with a ≥10-char rationale. See framework.md § P13.
+self_review_caveats: []
+
+# (v1.3+) Demo of consolidation_mode. Default `external` means a
+# dispatched meta-consolidator family handles B.3 / D.3. Alternatives:
+# `fast-path` (orchestrator-direct on unanimous, v1.2+) or
+# `author-direct-with-external-lens` (author consolidates with external
+# lens citations, v1.3+). See Template 06 for the full rules.
+consolidation_mode: external
+
 reviewer_family_substitutes:
   - primary: gemini
     substitute: codex

@@ -267,5 +267,5 @@ briefly; depth belongs in Peer / Alignment).
 ## `<FINAL_REPORT_SCHEMA>`
 
 The structured output block above IS the final report for this role.
-Emit it verbatim at session end and commit it at the single path
+Emit it verbatim at session end and save it to the single path
 declared in `<ARTIFACT_OUTPUT_PATHS>`.

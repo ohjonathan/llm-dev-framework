@@ -62,7 +62,7 @@ template-local schema placeholders explicitly reserved (currently only
 When a template needs to show an ILLUSTRATIVE placeholder in prose
 (not a real token the orchestrator must substitute), two forms are safe:
 
-1. **Backticked angle-form** — `` `<ID-1>` ``, `` `<SHA>` ``, `` `<VERSION>` ``.
+1. **Backticked angle-form** — `` `<EX-1>` ``, `` `<EX-2>` ``, `` `<ANY-DASH-UPPER>` ``.
    The `verify-tokens.sh` pseudo-token scanner exempts inline backticked
    spans (v1.3+) and fenced code blocks, so `<UPPER-digit>` style works
    inside backticks without tripping the invariant-13 detector.
@@ -268,6 +268,9 @@ Orchestrator-only tokens:
 - `<MANIFEST_DIR>` — (v1.2+) directory where adopter manifests live;
   referenced by `README.md § Adopter onboarding` and `examples/day-one.sh`
   bootstrap, not by template bodies.
+- `<MERGE_WORKSPACE>` — (v1.2+) fresh non-local clone used at final-merge
+  time per `playbook.md § Merge safety`. Orchestrator-only; templates do
+  not substitute it inside worker prompts.
 - `<META_CONSOLIDATOR_FAMILY>` — manifest-level role assignment read by the
   dispatch layer when selecting the B.3 / D.3 consolidator.
 - `<MODEL_ASSIGNMENTS>` — manifest-level family → role map consumed by the

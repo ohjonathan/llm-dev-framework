@@ -162,6 +162,12 @@ cli_capability_matrix:
     # path; dispatcher auto-redirects per Template 02 preamble.
     writes_files_non_interactively: false
 
+# (v1.3+) Demo entries for new v1.3 schema fields.
+# See example-manifest.yaml for richer demos + rationale.
+self_review_caveats: []
+consolidation_mode: external
+sibling_deliverable_ids: []
+
 smoke_checks:
   - phase: "C"
     checks:

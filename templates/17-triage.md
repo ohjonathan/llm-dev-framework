@@ -185,5 +185,5 @@ Anything that doesn't fit above.
 ## `<FINAL_REPORT_SCHEMA>`
 
 The structured output block above IS the final report. Emit it verbatim
-at session end and commit it at the single path in
+at session end and save it to the single path in
 `<ARTIFACT_OUTPUT_PATHS>`.
