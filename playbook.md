@@ -222,6 +222,58 @@ test harnesses, CI glue, infra) unless that code produces artifacts the
 user will read. When unsure, mark `user_facing: true` — an unused Product
 reviewer is cheap; a user-facing regression caught post-ship is not.
 
+## External family dispatch (v1.3+)
+
+**The Agent tool runs Claude only.** Spawning an Agent-tool subagent
+with `family: gemini` or `family: codex` labels produces a Claude
+execution with foreign labels — zero provider-diversity signal. P3
+(adversarial family MUST differ on provider) is violated silently.
+The v1.3.0 Phase 7 incident burned ~457K tokens before this was
+detected; two fake Gemini verdicts carrying `family: gemini` labels
+were committed, and Codex was asserted to have run without a
+file on disk.
+
+**For any family whose CLI is not `claude`, dispatch via the external
+wrapper:**
+
+1. Write `<DELIVERABLE_ID>-dispatch-intent.yaml` (schema in
+   `02-phase-dispatch-handoff.md` § Dispatch provenance contract).
+   One entry per dispatch (per lens, not per family — peer /
+   alignment / adversarial / meta-consolidator is its own
+   `dispatch_id`).
+2. Commit the intent file BEFORE launching workers.
+   `scripts/verify-family-dispatch.sh --allow-pending` tolerates
+   pending entries so verify-all stays green during the dispatch
+   window.
+3. Run `bash scripts/dispatch-family-review.sh --family <fam> ...`
+   for each dispatch. The wrapper invokes the real CLI (realpath-
+   resolved against the allowlist `{codex, gemini, claude}`),
+   captures stdout to `review-board/.raw/`, hashes artifacts,
+   and appends the result entry atomically. Workers may not
+   hand-author result entries; orchestrators commit the wrapper-
+   produced file but may not compose it from memory.
+4. Before consolidation (B.3 / D.3), run
+   `bash scripts/verify-family-dispatch.sh --require-complete`.
+   Template 06 halts on any mismatch, pending entry, or
+   evidence-cap violation.
+
+**Evidence caps are enforced at verification, not at consolidation
+(v1.3+).** A family declared `evidence_cap: static-inspection` in
+`cli_capability_matrix` (or in the dispatch-intent entry) cannot
+ship a verdict citing `direct-run` evidence — the wrapper fails
+the dispatch and `verify-family-dispatch.sh` fails the bundle
+check. Template 06 still auto-downgrades over-cap evidence for
+pre-v1.3 artifacts (no breaking change); v1.3+ verdicts fail hard
+at the verification layer. The policy is: fail at verify, not
+silently downgrade at consolidate.
+
+**Claude family continues to use Agent-tool dispatch unchanged.**
+The external wrapper is for provider-diverse families (codex,
+gemini) whose CLIs are not the Agent tool. v1.3 ships doctrine +
+tooling; adopter-side `external_cli: true` flagging in the
+capability matrix is a v1.4 schema-enforcement concern, not a v1.3
+blocker.
+
 ## Pre-A entry-point selection
 
 Pick a pre-A variant instead of entering Phase 0 directly when:

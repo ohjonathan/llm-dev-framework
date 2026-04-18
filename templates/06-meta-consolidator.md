@@ -117,6 +117,39 @@ canonical verdict path from the manifest's `artifacts.canonical_verdict`).
 The context header below is mandatory (ports the source playbook §16.5
 shape).
 
+## Pre-consolidation setup (v1.3+)
+
+Before consuming any family verdict:
+
+1. **Verify dispatch completeness.** When the deliverable's review-board
+   has a `<DELIVERABLE_ID>-dispatch-intent.yaml` (any family dispatched
+   via external CLI), run:
+
+   ```bash
+   bash scripts/verify-family-dispatch.sh --require-complete \
+     --intent review-board/<DELIVERABLE_ID>-dispatch-intent.yaml \
+     --result review-board/<DELIVERABLE_ID>-dispatch-result.yaml
+   ```
+
+   Any FAIL (pending entry, provider mismatch, hash drift, missing
+   artifact, evidence-cap violation) → HALT. The orchestrator must
+   re-dispatch the offending family through
+   `scripts/dispatch-family-review.sh` before consolidation resumes.
+2. **Exclude quarantined artifacts.** Any verdict glob or discovery
+   scan MUST exclude `review-board/_invalidated/**`. Invalidated
+   artifacts carry `status: invalidated` and `do_not_consolidate: true`
+   frontmatter — they exist for audit provenance, not consumption.
+   Consuming them violates the no-fake-provenance rule (v1.3.0
+   incident: Claude-produced files labeled `gemini` were queued as
+   cross-family evidence).
+3. **Confirm verdict count matches intent.** The number of real
+   family verdicts available MUST equal the non-`orchestrator-
+   consolidation` entries in `dispatch-intent.yaml` for external
+   families, plus the Agent-tool-dispatched Claude verdicts. If the
+   counts differ while `verify-family-dispatch.sh --require-complete`
+   reports PASS, there is a schema-drift bug — HALT and escalate to
+   the orchestrator.
+
 ```markdown
 ---
 id: <DELIVERABLE_ID>-<PHASE_ID>-verdict
@@ -242,6 +275,13 @@ One paragraph explaining the overall status and why.
 **Halt conditions (extending the contract's meta-consolidator entry).**
 
 - A family verdict is missing.
+- `verify-family-dispatch.sh --require-complete` fails (v1.3+). HALT
+  and request the orchestrator re-dispatch the missing or mismatched
+  family. Do NOT consolidate from a file whose hash, provider, or
+  evidence-cap does not match the dispatch-result record.
+- A verdict file under review carries `status: invalidated` or
+  `do_not_consolidate: true` frontmatter (v1.3+). HALT — invalidated
+  artifacts are quarantined for audit, not for consumption.
 - When `<USER_FACING>` is `true`, the Product verdict at
   `<PRODUCT_VERDICT_PATH>` is missing, empty, or unreadable. Halt — the
   v1.1 user-facing extension requires a Product verdict on B.1 / B.2 /

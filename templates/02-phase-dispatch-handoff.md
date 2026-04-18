@@ -129,6 +129,29 @@ reason about sibling state without reading the sibling's manifest.
 When `sibling_deliverable_ids[]` is empty or absent, this section
 is omitted from the preamble entirely.
 
+## Verdict-file verification (v1.3+ family-dispatch phases)
+
+Before invoking the meta-consolidator (B.3 / D.3), the orchestrator MUST
+mechanically verify that every expected family verdict exists on disk
+with a matching dispatch-result entry. Orchestrator assertions like
+"Codex family verdict landed" do not substitute for the filesystem
+check. Run:
+
+```bash
+bash scripts/verify-family-dispatch.sh --require-complete \
+  --intent   review-board/<DELIVERABLE_ID>-dispatch-intent.yaml \
+  --result   review-board/<DELIVERABLE_ID>-dispatch-result.yaml
+```
+
+Any FAIL (missing artifact, provider mismatch, hash drift, pending
+entry, evidence-cap violation) → HALT the consolidation and re-dispatch
+the bad family. Template 06 encodes the same check as a precondition.
+
+Rationale (v1.3.0 incident): the orchestrator session asserted "Codex
+verdict landed" with no file on disk, and the next-phase consolidator
+proceeded on that assertion. `verify-family-dispatch.sh` is the
+mechanical gate that blocks this failure mode.
+
 ## Stdout-to-file redirect (v1.3+)
 
 Some family CLIs in headless mode write the worker's final report to
@@ -155,6 +178,127 @@ Absorbs folio B-4 (stdout-worker adapter): pre-declaring the capability
 on the manifest lets the dispatcher handle the redirect mechanically,
 eliminating the ad-hoc sed-extract workaround observed across folio
 F-015 and F-061 (2 slices).
+
+## Dispatch provenance contract (v1.3+ — normative schema reference)
+
+External family dispatches (any family whose CLI is NOT the Agent tool
+— in practice, anything other than `claude`) require two attestation
+files co-located with the deliverable's review-board:
+
+- `<DELIVERABLE_ID>-dispatch-intent.yaml` — orchestrator writes and
+  commits BEFORE any worker launches. Declarative schema:
+
+  ```yaml
+  dispatches:
+    - dispatch_id: <stable-id, e.g., llm-dev-v1.3.0-gemini-peer>
+      family:            <codex | gemini | claude>
+      role:              <peer | alignment | adversarial | meta-consolidator>
+      review_mode:       <focused-adversarial | full-3-lens | meta-consolidation>
+      expected_provider: <codex | gemini | claude>   # MUST match family
+      expected_cli:      <codex | gemini | claude>   # CLI binary name
+      expected_model:    <model-id>                  # e.g., o3, gemini-2.5-flash
+      expected_artifact: <path relative to repo root>
+      evidence_cap:      <direct-run | orchestrator-preflight | static-inspection>
+      dispatch_method:   <external-cli | orchestrator-consolidation>  # default external-cli
+      status: pending
+  ```
+
+- `<DELIVERABLE_ID>-dispatch-result.yaml` — dispatch wrapper writes
+  AFTER each dispatch completes. ONE result entry per dispatch_id
+  (per lens, not per family). Workers MAY NOT hand-author this file;
+  orchestrators commit the file but MAY NOT compose its contents from
+  memory. Schema (wrapper-produced fields, see
+  `scripts/dispatch-family-review.sh`):
+
+  ```yaml
+  results:
+    - dispatch_id:                   <matches intent>
+      family:                        <fam>
+      role:                          <role>
+      execution_provider:            <fam>              # MUST equal intent.expected_provider
+      execution_cli:                 <cli>
+      resolved_executable:           <absolute path>
+      resolved_executable_realpath:  <symlink-resolved> # basename in {codex,gemini,claude}
+      cli_version:                   <from --version>
+      provider_probe_hash:           sha256:<hash of version/help output>
+      model_id:                      <actually used>
+      command_argv_redacted:         [...]              # prompt content elided
+      prompt_path:                   <path>
+      prompt_sha256:                 sha256:<hash>
+      exit_code:                     <0 on success>
+      started_at:                    <iso-8601 UTC>
+      ended_at:                      <iso-8601 UTC>
+      raw_output_path:               review-board/.raw/<fam>-<lens>.raw.txt
+      raw_output_hash:               sha256:<hash>
+      evidence_cap:                  <cap or null>
+      evidence_labels_used:          [<labels from verdict frontmatter + body>]
+      evidence_cap_violations:       <int; MUST be 0 or verify-family-dispatch fails>
+      artifact_path:                 <matches intent.expected_artifact>
+      artifact_sha256:               sha256:<hash>
+      status:                        <completed | failed>
+      dispatch_method:               <external-cli | orchestrator-consolidation>
+  ```
+
+### Ownership invariants (do not violate)
+
+- **Orchestrator owns intent.** Writes and commits `dispatch-intent.yaml`
+  before any dispatch. Never writes `dispatch-result.yaml`.
+- **Wrapper owns result.** `scripts/dispatch-family-review.sh` atomically
+  appends one entry per dispatch. Never hand-authored.
+- **Worker owns verdict body + verdict frontmatter.** MAY NOT write
+  `execution_provider` in verdict frontmatter — that field is reserved
+  for wrapper-injected provenance (v1.4). In v1.3, it must be absent.
+  `verify-family-dispatch.sh` FAILS on self-reported
+  `execution_provider` that mismatches the result, and WARNs on a
+  matching self-report (the worker should not be writing the field
+  at all).
+- **No simulation.** The Agent tool executes Claude, period. Spawning
+  an Agent subagent with `family: gemini` or `family: codex` labels
+  produces Claude output with foreign labels — zero provider-diversity
+  signal. `dispatch-family-review.sh` refuses `--family gemini` when
+  `command -v gemini` resolves to a wrapper whose basename is not
+  `gemini`.
+
+### Wrapper invocation
+
+```bash
+bash scripts/dispatch-family-review.sh \
+  --family       <fam>                     \
+  --lens         <peer|alignment|adversarial|meta-consolidator> \
+  --prompt-file  <path>                    \
+  --model        <model-id>                \
+  --dispatch-id  <matches intent>          \
+  --artifact-path <path>                   \
+  --intent-file  review-board/<DELIVERABLE_ID>-dispatch-intent.yaml \
+  --result-file  review-board/<DELIVERABLE_ID>-dispatch-result.yaml
+```
+
+The wrapper resolves the CLI via `command -v`, checks the realpath
+basename against the allowlist `{codex, gemini, claude}`, probes the
+version, invokes the CLI, captures raw output, hashes everything,
+scans the verdict for evidence-cap violations, and appends the result
+entry atomically. It refuses provider mismatch (e.g., `--family gemini`
+when the resolved binary basename is `claude`).
+
+### Orchestrator-consolidation entries (exception to wrapper-owned rule)
+
+Family consolidation verdicts MAY be produced by the orchestrator
+directly (no separate CLI dispatch) when the family has only a single
+lens or when the orchestrator assembles the family verdict from
+already-verified lens artifacts. Such entries declare
+`dispatch_method: orchestrator-consolidation` in both intent and
+result. The result entry for orchestrator-consolidation is
+orchestrator-authored (not wrapper-produced) but still atomic —
+append via file edit with a commit message citing the lens artifacts
+consumed. `verify-family-dispatch.sh` skips provider/CLI/executable
+checks on orchestrator-consolidation entries but still enforces
+artifact presence + hash match.
+
+This schema is the **normative reference** for dispatch provenance
+fields. The manifest schema (`manifest/deliverable-manifest.schema.yaml`)
+validates adopter manifests, not verdict artifacts; the
+dispatch-intent/result structure is schema-by-convention anchored
+here. `verify-family-dispatch.sh` is the mechanical enforcement.
 
 ## BEGIN DISPATCH PREAMBLE
 
@@ -188,6 +332,11 @@ F-015 and F-061 (2 slices).
      `17` triage author (`-A.triage`) ·
      `18` validation-run author (`-A.validation`) ·
      `19` product reviewer (B.1 / B.2 / D.2 when `user_facing: true`)
+   - **v1.3 additions:** external family dispatch requires a
+     `<DELIVERABLE_ID>-dispatch-intent.yaml` committed before worker
+     launch (see § Dispatch provenance contract above) and MUST be
+     invoked via `scripts/dispatch-family-review.sh`. Agent-tool
+     dispatch remains Claude-only.
 4. Approved reference documents: `<REFERENCE_DOCS?>`
 5. Artifact under review or spec under implementation: `<ARTIFACT_UNDER_REVIEW?>`
 

@@ -39,6 +39,34 @@ Provenance: framework.md P1, P2, P6, P10, P11.
 
 ---
 
+## Preconditions (binding, v1.3+)
+
+Before executing any action that relies on an orchestrator assertion about
+another worker's output, verify the assertion against the filesystem:
+
+- If the orchestrator preamble says "family X verdict landed at path P,"
+  run `git ls-files P`. Absent file → HALT with
+  `precondition-failure: orchestrator assertion unverified: <assertion>`.
+  Do NOT use `test -f P` alone — that resolves symlinks out of tree; the
+  `git ls-files` check proves the committed repo state matches the claim.
+- If the orchestrator says "family X is external-CLI dispatched," the
+  verdict MUST have a matching entry in the deliverable's
+  `<DELIVERABLE_ID>-dispatch-result.yaml` with
+  `status: completed`, matching `artifact_sha256`, and
+  `evidence_cap_violations: 0`. See `02-phase-dispatch-handoff.md` §
+  Dispatch provenance contract. Absent / mismatched → HALT.
+- If an orchestrator assertion cannot be verified from committed repo
+  state, HALT rather than proceed on assumed state.
+
+Rationale: the v1.3.0 Phase 7 incident had an orchestrator session
+announce "Codex verdict landed" with no file on disk and "Gemini family
+review complete" where the verdicts were Claude-produced subagent
+outputs carrying Gemini labels. Prompts are software — an unverified
+claim in the preamble is a bug, and workers who proceed on unverified
+assertions propagate the bug downstream.
+
+---
+
 ## BEGIN WORKER SESSION CONTRACT
 
 **Identity.** You are a `<ROLE>` worker in the `<FAMILY>` family, operating on
