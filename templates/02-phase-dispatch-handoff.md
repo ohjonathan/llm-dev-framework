@@ -47,8 +47,16 @@ F-045 failure mode: silently-missing review-family dispatches that
 leave B.3 consolidation short a lens.
 
 ```bash
-# Run at the top of a B.1 / D.2 launch:
-yq '.model_assignments[] | select(.phase == "<PHASE_ID>")' <manifest-path>
+# Run at the top of a B.1 / D.2 launch (python3 + pyyaml; v1.3+ —
+# replaces the v1.2 `yq` preflight, which was an undocumented
+# adopter dependency per v1.2-build-retro #14):
+python3 -c '
+import sys, yaml
+m = yaml.safe_load(open(sys.argv[1]))
+for e in m.get("model_assignments", []) or []:
+    if e.get("phase") == sys.argv[2]:
+        print(yaml.safe_dump(e, default_flow_style=False, sort_keys=False))
+' <manifest-path> <PHASE_ID>
 ```
 
 Count the entries. Record each as "pending dispatch" in the tracker
@@ -70,9 +78,16 @@ for the family's dispatch. If the manifest declares
 tries each candidate in order and uses the first that responds:
 
 ```bash
-# Pick the first responsive model from the fallback list:
+# Pick the first responsive model from the fallback list (python3 +
+# pyyaml; v1.3+ — replaces the v1.2-draft `yq -r` one-liner):
 bash scripts/model-availability-probe.sh <family> \
-  $(yq -r '.cli_capability_matrix.<family>.fallback_models[]' <manifest-path>)
+  $(python3 -c '
+import sys, yaml
+m = yaml.safe_load(open(sys.argv[1]))
+fam = (m.get("cli_capability_matrix") or {}).get(sys.argv[2]) or {}
+for x in fam.get("fallback_models", []) or []:
+    print(x)
+' <manifest-path> <family>)
 ```
 
 On 429 / "no capacity" / model-not-available errors during the probe,
