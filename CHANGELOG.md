@@ -3,6 +3,86 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
+## v1.3.0 — Released TBD (PR #<TBD>, merge `<TBD>`)
+
+First v1.x release to merge friction data from **two adopter projects
+across six independent retro sources** — the framework maintainer
+(v1.2-build-retro + four deliverable retros D3 / D4 / D5+D6 / D7)
+and one external adopter (folio.love: consolidated v1.3 framework-input
+covering 9 lifecycle slices under v1.1.0 / v1.1.1 / v1.2.0). Full
+3-family review board (Claude + Codex + Gemini) per minor-release
+policy. Scoping via evidence-weight merge: cross-source findings
+(2+ retros) → must-ship; single-source → should-ship unless
+coherence-critical; explicit defer with rationale.
+
+**Non-goals held.** No breaking schema changes, no schema renames, no
+token removals. New schema fields are additive + optional —
+v1.0.0 / v1.1.0 / v1.1.1 / v1.2.0 manifest contracts preserved. The
+bundled example manifests stay at `manifest_version: "1.0.0"` /
+`"1.1.0"` but gained v1.3 demonstration entries (`fallback_models`,
+`reviewer_family_substitutes`, `sibling_deliverable_ids`,
+`writes_files_non_interactively`). v1.0.0 walkthrough byte-unchanged.
+
+**Must-ship shipped (12 items — cross-source OR coherence-critical).**
+
+| Item | Summary | Files |
+|------|---------|-------|
+| 1.1 | `scripts/cli-probe.sh` + canonical-flags table. Probes claude / codex / gemini `--help` for canonical flag presence; writes verified Category-4 stanza to `tokens.local.md`. Addresses 6-source CLI drift recurrence (D3 FL#2 + D4 FL#1 + D5+D6 FL-CLI + D7 FL-CLI-1/-2/-opus-4-7/-claude-flags). | `scripts/cli-probe.sh`, `tokens.md`, `templates/00-orchestrator-runbook.md` |
+| 1.2 | `cli_capability_matrix.<family>.fallback_models[]` + `scripts/model-availability-probe.sh`. Template 02 "Provider-capacity fall-through" preamble; Template 15 "provider-side capacity error" halt class. | `manifest/deliverable-manifest.schema.yaml`, `scripts/model-availability-probe.sh`, `templates/02-phase-dispatch-handoff.md`, `templates/15-verifier.md`, `manifest/example-manifest.yaml` |
+| 1.3 | framework.md § P3 reviewer-family unavailability ladder (1h fall-through → ≤24h halt → documented 2-lens + supplementary round). | `framework.md` |
+| 2.1 | Template 01 Phase-C "Spec-vs-implementation divergence" halt clause. STOP and escalate on test-time divergence; do NOT write a blessing-test. | `templates/01-worker-session-contract.md` |
+| 2.2 | Template 13 consumes spec's § 11 Contract-enumeration checklist + final-report anchor-coverage row. | `templates/13-implementation-author.md` |
+| 2.3 | `playbook.md § Phase 0 scope-audit` — full-repo grep procedure for primary identifiers, categorize each hit, persist as tracker row. | `playbook.md` |
+| 2.4 | File-existence three-command attestation (Templates 03 / 05 / 19): `git branch --show-current`; `git rev-parse HEAD`; `git ls-files <path>`. Findings without attestation downgrade to static-inspection. | `templates/03-review-board-peer.md`, `templates/05-review-board-adversarial.md`, `templates/19-review-board-product.md` |
+| 3.1 | `scripts/check-handoff.sh` mechanical 0-setup check: rejects `pydantic` in `forbidden_symbols` when Phase C uses pydantic; rejects Phase-C-author family as D.2 adversarial (family-level, stricter than verify-p3's v1.2 provider-level). Wired into verify-all fixture regression. | `scripts/check-handoff.sh`, `scripts/verify-all.sh` |
+| 3.2 | framework.md P13 "Self-review caveats" principle. Schema `self_review_caveats[]`; verify-p3 detects Phase C + D.2/D.3/D.5 review-role overlap (excludes `fix-author`) and enforces ≥1 non-self-review D.5 verifier with `test_runner: true`; Template 15 halt class. | `framework.md`, `manifest/deliverable-manifest.schema.yaml`, `scripts/verify-p3.sh`, `templates/15-verifier.md` |
+| 4.1 | `playbook.md § Parallel execution (v1.3+, expert mode)`. Codifies 4-axis disjointness gate + doc-index hygiene + TBD stamps + sibling declaration + orchestrator-gated merge + rebase-clean policy + known-limit disclosures. | `playbook.md` |
+| 4.2 | `scripts/post-rebase-tracker-restamp.sh` — rewrites stale SHA citations in a tracker's Evidence column after rebase-onto-sibling-merge; matches by commit-message subject. Portable on bash 3.2. | `scripts/post-rebase-tracker-restamp.sh` |
+| 5.1 | `verify-tokens.sh` pseudo-token scanner exempts backticked + fenced regions. `tokens.md` § "Prose placeholder convention" documents the two safe forms (backticked angle + lowercase-angle). Closes 3rd recurrence of backticked-prose false-positives from v1.2 build. | `scripts/verify-tokens.sh`, `tokens.md` |
+
+**Should-ship shipped (22 items).**
+
+| Item | Summary |
+|------|---------|
+| 1.4 | `reviewer_family_substitutes[]` schema field — operator-authorized swaps when primary unavailable; verify-p3 enforces primary ≠ substitute, primary-referenced, adversarial-substitute v1.2 provider-distinct. |
+| 1.5 | `verify-p3.sh` capability × role cross-check — implementation/fix-author require shell+git+test_runner; verifier with `test_runner: false` requires `evidence_cap: static-inspection`. |
+| 1.6 | `writes_files_non_interactively` capability + Template 02 stdout-to-file redirect for `-p`-stdout families (absorbs folio B-4). |
+| 2.5 | Template 12 § 12 Helper-divergence disclosure — extend-vs-diverge decision before Phase C. |
+| 2.6 | Templates 03 + 05 test-blessed divergence audit on Phase D. |
+| 3.3 | Template 04 + example-manifest `docs/logs/` in forbidden_paths + Template 01 implicit logs-path prohibition for review-phase workers. |
+| 3.4 | Template 01 Commit-split-by-role: authoring workers commit; review-phase workers do not. Templates 03 + 15 reinforce; tokens.md `<CLI_CLAUDE?>` documents `--disallowed-tools "Bash(git commit*)"`. |
+| 4.3 | Template 02 parallel-execution context per-dispatch pointer to `playbook.md § Parallel execution`. |
+| 4.4 | Schema `sibling_deliverable_ids[]` top-level field + check-handoff informational note. |
+| 5.2 | `scripts/verify-shellcheck.sh` + verify-all integration (severity=warning; soft-skip when shellcheck absent). Side fixes for SC2155 (cli-probe.sh) + SC2034 (verify-portability.sh). |
+| 5.3 | Template 02 B.1/D.2 + fallback_models preflights rewritten in pure python3 + pyyaml (removes `yq` dependency). |
+| 5.4 | framework.md § Release discipline + `scripts/verify-version-bump.sh`. Asserts CHANGELOG's latest released version is in schema `manifest_version` enum. |
+| 5.5 | Template 07 scope-lock split (code-path strict vs doc-prose allowlist) + `scripts/grep-code-only.sh` canonical helper. |
+| 5.6 | Templates 06 + 14 smoke-check re-baseline checkbox — fix-author flags shape-changing closures; meta-consolidator flags per-blocker. |
+| 5.7 | Template 15 canonical loader-swap mandates `pytest --cache-clear` (or `python -B -m pytest`) — bytecode-cache false-PASS invariant. |
+| 5.8 | Framework-default evidence caps: family with `shell: false` OR `git: false` OR `test_runner: false` AND no explicit cap → implicit `static-inspection` default. |
+| 5.9 | Template 08 required 7-subsection framework-learnings (token-fill / template gaps / multi-family dispatch / verify-script / manifest ergonomics / v(N+1) recs / parallel-execution). |
+| 5.10 | `scripts/verify-gate-commands.sh` — adopter-side dry-run that EXECUTES declared cardinality + gate_prerequisites commands against the adopter's workspace. |
+| 5.11 | Schema `scope.allowed_path_patterns: [glob, ...]` — union with `allowed_paths` for cross-cutting regression-guard files. |
+| 5.12 | Templates 03 + 05 rule-reachability audit — cite one concrete triggering input per new validation rule. |
+| 5.13 | Schema `consolidation_mode` enum (`external` / `fast-path` / `author-direct-with-external-lens`) + Template 06 author-direct variant. |
+| 5.14 | Template 01 skip-failing-activation — if `<DOC_INDEX_ACTIVATION>` fails, log and continue; do NOT loop. |
+
+**Nice-to-have deferred to v1.3.1.** Phase 6 items (fast-path blocker-count-parity clarification · Template 03 Agreement-check section · Template 04 revision_history structure · line-budget-advisory mode · verify-fix-anchors.sh · verify-build-plan-completeness.sh) are single-occurrence polish and defer to a v1.3.1 patch release when driven by real adopter friction.
+
+**Deferred (14 items) per build plan.** folio close-as-mitigated (C-9 codex targeted-prompt template already landed in v1.2 Phase 3.7; C-13 B.1 role-overlap reduction already in v1.2 Phase 3.9); folio defers (B-6 `<SCOPE_BASE_COMMIT>`; B-7 `regression_guards` inherits-from; C-3 rate-limit observability subsumed by 1.3 escalation ladder; C-6 Pre-A posture suffix; C-8 partial-closure state; C-10 Template 12 planner's findings; C-11 forbidden-path globs; C-14 D.4 line-citation regen; T-15 G-scope-N line-cap). Maintainer defers (bulk schema expansions beyond Phase 1/3/4/6 explicit; coordination dashboard for n≥3; ADV-SF5 v2 generator). Folio informational (F-031..F-041 numbering gap; F-048 doc-index auto-regen is adopter-tool-side).
+
+**Schema manifest_version enum.** Widened to include `"1.3.0"` per framework.md § Release discipline (5.4). Adopters may now stamp their manifests as v1.3.0 to opt into v1.3+ invariants (P13 self-review enforcement, capability × role cross-check, reviewer_family_substitutes adversarial-substitute provider rule, self-review-caveat detection).
+
+**Conformance suite.** 11/11 green throughout the build. Adds
+`verify-shellcheck.sh` (10th check; soft-skip if shellcheck absent) +
+`verify-version-bump.sh` (11th check) + `check-handoff.sh` fixture
+regression loop over both bundled example manifests.
+
+Source evidence: merged via evidence-weight priority from
+`docs/v1.3-build-plan.md`. Full friction log from the build itself
+at `docs/retros/v1.3-build-retro.md` (13 friction events across
+Phases 1–5, all caught mechanically within one cycle).
+
 ## v1.2.0 — Released 2026-04-16 (PR #8, merge `e40b5c3`)
 
 Minor release; first v1.x release to merge cross-run findings from two

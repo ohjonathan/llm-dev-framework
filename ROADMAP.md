@@ -179,6 +179,74 @@ session archived via `ontos log -e "v1-2-0-release"`.
 
 ---
 
+## v1.3.0 — Released TBD
+
+**Status.** Released via PR #<TBD> (merge `<TBD>`). First evidence-
+driven v1.x release merging friction data from **two adopter projects
+across six independent retro sources** — the framework maintainer
+(v1.2-build-retro + four deliverable retros D3 / D4 / D5+D6 / D7)
+and one external adopter (folio.love: consolidated v1.3 framework-input
+covering 9 lifecycle slices under v1.1.0 / v1.1.1 / v1.2.0).
+
+**Scope shipped.** 34 items across 5 build phases (per
+`docs/v1.3-build-plan.md`; Phase 6 nice-to-have deferred to v1.3.1):
+
+- **Phase 1 — dispatch-infrastructure cluster (6 items).** cli-probe.sh
+  + canonical-flags table (M-1) · `fallback_models[]` + model-
+  availability probe + Template 02/15 (M-2) · framework.md § P3
+  reviewer-family unavailability ladder (M-3) · reviewer_family_
+  substitutes[] + verify-p3 handling (S-1) · verify-p3 capability ×
+  role cross-check (S-2) · writes_files_non_interactively +
+  stdout-to-file redirect (S-10).
+- **Phase 2 — author-process cluster (6 items).** Phase-C spec-vs-
+  implementation escalation clause (M-4) · Template 13 consumes §11
+  checklist (M-5) · playbook § Phase 0 scope-audit (M-6) · file-
+  existence verification preamble (M-7) · § 12 helper-divergence
+  disclosure (S-6) · test-blessed divergence audit (S-8).
+- **Phase 3 — self-review + handoff-hygiene cluster (4 items).**
+  check-handoff.sh + verify-all regression (M-9) · P13 Self-review
+  caveats principle (M-12) · `docs/logs/` mid-lifecycle forbidden
+  paths (S-17) · workers-write + orchestrator-commits (S-18).
+- **Phase 4 — parallel-execution codification (4 items).** playbook
+  § Parallel execution (M-10) · post-rebase-tracker-restamp.sh (M-11)
+  · Template 02 parallel-execution context pointer (S-16) ·
+  sibling_deliverable_ids[] manifest field.
+- **Phase 5 — should-ship tail (14 items).** Pseudo-token scanner
+  backtick + fence exemption (M-8, 3rd-recurrence fix) ·
+  verify-shellcheck.sh in conformance suite (S-20) · yq →
+  python3 + pyyaml rewrite (S-21) · verify-version-bump.sh + §
+  Release discipline (S-22) · scope-lock gate split + grep-code-only.sh
+  (S-11) · smoke-check re-baseline checkbox (S-12) · `pytest
+  --cache-clear` in loader-swap (S-13) · framework-default evidence
+  caps (S-14) · 7-subsection learnings in Template 08 (S-19) ·
+  verify-gate-commands.sh (S-3) · scope.allowed_path_patterns glob
+  (S-4) · rule-reachability audit (S-5) · Template 06 author-direct
+  variant + consolidation_mode (S-7) · skip-failing-activation clause
+  (S-9).
+- **Phase 6 — nice-to-have (0 shipped; 6 deferred to v1.3.1).**
+  Fast-path blocker-count-parity clarification · Template 03
+  Agreement-check section · Template 04 revision_history structure ·
+  line-budget-advisory mode · verify-fix-anchors.sh ·
+  verify-build-plan-completeness.sh.
+
+**Non-goals held.** No breaking schema changes, no schema renames, no
+token removals. New schema fields (`fallback_models[]`,
+`reviewer_family_substitutes[]`, `writes_files_non_interactively`,
+`self_review_caveats[]`, `sibling_deliverable_ids[]`,
+`consolidation_mode`, `scope.allowed_path_patterns[]`) are additive +
+optional — v1.0.0 / v1.1.0 / v1.1.1 / v1.2.0 manifest contracts
+preserved. Schema `manifest_version` enum widened to include
+`"1.3.0"`. v1.0.0 walkthrough byte-unchanged. Conformance suite 11/11
+green throughout the build.
+
+**Exit criteria met.** Full 3-family review board (Claude + Codex +
+Gemini) per minor-release policy — TBD verdicts pending dispatch.
+Canonical cross-family **<TBD>** at `frameworks/llm-dev-v1/review-board/v1.3.0-spec-verdict.md`.
+Gemini reviewer-of-reviewer **<TBD>**. Merged via PR #<TBD> at `<TBD>`.
+CHANGELOG stamped; session archived via `ontos log -e "v1-3-0-release"`.
+
+---
+
 ## v1.x — Continuous improvements
 
 **Trigger.** Per-deliverable retrospectives.
