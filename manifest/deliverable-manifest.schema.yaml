@@ -456,8 +456,7 @@ properties:
       obliges the orchestrator to:
         - verify each sibling's manifest reciprocally lists this
           deliverable's `id` (reciprocity check — currently orchestrator-
-          manual; future hook: check-handoff.sh extended with
-          `--sibling-manifest <path>`);
+          manual; deferred to v1.3.1, see CHANGELOG "deferred" list);
         - list each sibling's `scope.allowed_paths` in THIS manifest's
           `scope.forbidden_paths` (scope-isolation axis);
         - include a "Parallel-execution context" section in the
@@ -467,12 +466,17 @@ properties:
         - run scripts/post-rebase-tracker-restamp.sh on the tracker
           after any rebase onto post-sibling-merge main.
       Empty or absent = sequential run, no coordination needed.
+      Bounded at `maxItems: 2` (n=2 proven; n>=3 untested per playbook
+      § Parallel execution known-limits). Adopters who need n>=3
+      must remove the `maxItems` in their fork AND validate the
+      protocol empirically before shipping.
       Evidence: D5+D6 Rec #7 + D7 Rec #5 + folio §7.
     type: array
     items:
       type: string
       pattern: "^[a-z][a-z0-9]*([.-][a-z0-9]+)*$"
     uniqueItems: true
+    maxItems: 2
 
   self_review_caveats:
     description: |

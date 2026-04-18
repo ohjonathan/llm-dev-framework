@@ -155,9 +155,18 @@ if _version_tuple(manifest_version) >= (1, 3, 0):
 
 siblings = m.get("sibling_deliverable_ids") or []
 if siblings:
+    # CLAUDE-MIN-11: truncate long lists in the NOTE output — for
+    # large sibling lists (hypothetical pre-maxItems schemas or an
+    # adopter fork that raised the cap), don't dump 50 IDs on one
+    # line. Show first 5 + "... and N more".
+    shown = sorted(siblings)
+    if len(shown) > 5:
+        display = shown[:5] + [f"... and {len(shown) - 5} more"]
+    else:
+        display = shown
     print(
         f"check-handoff: NOTE — {path} declares "
-        f"sibling_deliverable_ids: {sorted(siblings)}. "
+        f"sibling_deliverable_ids: {display}. "
         f"Reciprocity check (each sibling's manifest reciprocally lists "
         f"this deliverable's `id`) is the orchestrator's manual duty at "
         f"0-setup. See playbook.md § Parallel execution.",
