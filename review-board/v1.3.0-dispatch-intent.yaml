@@ -1,0 +1,140 @@
+# Dispatch intent for v1.3.0 remediation review board.
+#
+# Schema reference: templates/02-phase-dispatch-handoff.md
+#                   § Dispatch provenance contract (v1.3+).
+#
+# Scope:
+#   - The original v1.3.0 Phase 7 review produced a real Claude family
+#     consolidator, NO Codex (Codex was asserted to have run but no
+#     file landed), and TWO fake Gemini verdicts (Claude-simulated via
+#     Agent tool; now quarantined at review-board/_invalidated/
+#     provider-simulation/). See plans/rosy-wondering-bee.md.
+#
+# Plan for this intent:
+#   - Codex runs a focused-adversarial lens on the 5 remediation
+#     commits only (quarantine + verifier + wrapper + templates/playbook
+#     + this intent file). Codex meta-consolidator is orchestrator-
+#     produced (only one lens; no external consolidation needed).
+#   - Gemini runs the full 3-lens board (peer + alignment + adversarial)
+#     on the post-remediation v1.3.0 bundle + a CLI-dispatched family
+#     meta-consolidator on its 3 lens outputs. This gives Gemini its
+#     first real verdict on v1.3.0.
+#   - Claude re-review for remediation scope is a separate session
+#     (see plans/rosy-wondering-bee.md step 7) — family: claude stays
+#     on Agent-tool dispatch and does NOT flow through this wrapper
+#     file.
+
+dispatches:
+  - dispatch_id: llm-dev-v1.3.0-codex-adversarial
+    family: codex
+    role: adversarial
+    review_mode: focused-adversarial
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: o3
+    expected_artifact: frameworks/llm-dev-v1/review-board/v1.3.0-review-codex-adversarial.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    scope: |
+      Review remediation commits on branch frameworks/llm-dev-v1.3:
+        216ba99 — quarantine provider-simulated verdicts
+        deac393 — add verify-family-dispatch.sh
+        8401b5d — add dispatch-family-review.sh
+        4fb135a — wire external-dispatch doctrine into templates + playbook
+        <this commit> — dogfood dispatch-intent (self-reference)
+      Focus: dispatch-attestation system soundness, wrapper provider-
+      mismatch enforcement, evidence-cap verification logic, quarantine
+      completeness, template/playbook doctrine coherence.
+    status: pending
+
+  - dispatch_id: llm-dev-v1.3.0-codex-consolidator
+    family: codex
+    role: meta-consolidator
+    review_mode: meta-consolidation
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: o3
+    expected_artifact: frameworks/llm-dev-v1/review-board/v1.3.0-review-codex.md
+    evidence_cap: direct-run
+    dispatch_method: orchestrator-consolidation
+    notes: |
+      Orchestrator-produced family consolidation from the single Codex
+      focused-adversarial lens. No separate CLI invocation — the
+      orchestrator assembles the family verdict from the verified
+      adversarial artifact. This entry documents the consolidation so
+      verify-family-dispatch.sh can cross-check artifact presence,
+      even though the wrapper is not invoked.
+    status: pending
+
+  - dispatch_id: llm-dev-v1.3.0-gemini-peer
+    family: gemini
+    role: peer
+    review_mode: full-3-lens
+    expected_provider: gemini
+    expected_cli: gemini
+    expected_model: gemini-2.5-flash
+    expected_artifact: frameworks/llm-dev-v1/review-board/v1.3.0-review-gemini-peer.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    scope: |
+      Peer review of the full post-remediation v1.3.0 bundle (HEAD of
+      frameworks/llm-dev-v1.3 after remediation commits 1-5 land).
+      Replaces the quarantined fake at
+      review-board/_invalidated/provider-simulation/
+      v1.3.0-review-gemini-peer.md. Evidence cap: static-inspection
+      (Gemini family default per cli_capability_matrix).
+    status: pending
+
+  - dispatch_id: llm-dev-v1.3.0-gemini-alignment
+    family: gemini
+    role: alignment
+    review_mode: full-3-lens
+    expected_provider: gemini
+    expected_cli: gemini
+    expected_model: gemini-2.5-flash
+    expected_artifact: frameworks/llm-dev-v1/review-board/v1.3.0-review-gemini-alignment.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    scope: |
+      Alignment review (deviations-from-approved-docs stance) over
+      CHANGELOG, build plan, framework.md, playbook.md, schema, and
+      the fix-pass response doc plus the remediation commits.
+      Replaces the quarantined fake at
+      review-board/_invalidated/provider-simulation/
+      v1.3.0-review-gemini-alignment.md.
+    status: pending
+
+  - dispatch_id: llm-dev-v1.3.0-gemini-adversarial
+    family: gemini
+    role: adversarial
+    review_mode: full-3-lens
+    expected_provider: gemini
+    expected_cli: gemini
+    expected_model: gemini-2.5-flash
+    expected_artifact: frameworks/llm-dev-v1/review-board/v1.3.0-review-gemini-adversarial.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    scope: |
+      Adversarial lens (v1.3.0 first real Gemini adversarial on this
+      release). Target: any remaining provider-simulation surface,
+      bypass paths around verify-family-dispatch.sh, wrapper edge
+      cases (missing prompt file, nonzero exit code, cap overrides),
+      and incident-recurrence scenarios.
+    status: pending
+
+  - dispatch_id: llm-dev-v1.3.0-gemini-consolidator
+    family: gemini
+    role: meta-consolidator
+    review_mode: meta-consolidation
+    expected_provider: gemini
+    expected_cli: gemini
+    expected_model: gemini-2.5-flash
+    expected_artifact: frameworks/llm-dev-v1/review-board/v1.3.0-review-gemini.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    scope: |
+      CLI-dispatched family meta-consolidation over the 3 Gemini lens
+      outputs (peer + alignment + adversarial). Produces the Gemini
+      family canonical verdict. Max provider-diversity signal — this
+      is the first v1.3.0 verdict authored entirely by real Gemini.
+    status: pending
