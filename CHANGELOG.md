@@ -46,7 +46,7 @@ bundled example manifests stay at `manifest_version: "1.0.0"` /
 |------|---------|
 | 1.4 | `reviewer_family_substitutes[]` schema field — operator-authorized swaps when primary unavailable; verify-p3 enforces primary ≠ substitute, primary-referenced, adversarial-substitute v1.2 provider-distinct. |
 | 1.5 | `verify-p3.sh` capability × role cross-check — implementation/fix-author require shell+git+test_runner; verifier with `test_runner: false` requires `evidence_cap: static-inspection`. |
-| 1.6 | `writes_files_non_interactively` capability + Template 02 stdout-to-file redirect for `-p`-stdout families (absorbs folio B-4). |
+| 1.6 | `writes_files_non_interactively` capability + Template 02 stdout-to-file redirect for `-p`-stdout families (absorbs folio B-4). **Declarative only in v1.3** — no dispatcher-redirect verification script ships; adopter orchestrators apply the redirect per Template 02 prose. Mechanical consumer deferred to v1.4. |
 | 2.5 | Template 12 § 12 Helper-divergence disclosure — extend-vs-diverge decision before Phase C. |
 | 2.6 | Templates 03 + 05 test-blessed divergence audit on Phase D. |
 | 3.3 | Template 01 implicit logs-path prohibition for review-phase workers (inherited by Templates 03 / 04 / 05 / 06 / 15 / 19 via `wraps: 01-worker-session-contract.md` composition) + example-manifests `docs/logs/` in `scope.forbidden_paths` (belt-and-suspenders). |
@@ -62,12 +62,19 @@ bundled example manifests stay at `manifest_version: "1.0.0"` /
 | 5.8 | Framework-default evidence caps: family with `shell: false` OR `git: false` OR `test_runner: false` AND no explicit cap → implicit `static-inspection` default. |
 | 5.9 | Template 08 required 7-subsection framework-learnings (token-fill / template gaps / multi-family dispatch / verify-script / manifest ergonomics / v(N+1) recs / parallel-execution). |
 | 5.10 | `scripts/verify-gate-commands.sh` — adopter-side dry-run that EXECUTES declared cardinality + gate_prerequisites commands against the adopter's workspace. |
-| 5.11 | Schema `scope.allowed_path_patterns: [glob, ...]` — union with `allowed_paths` for cross-cutting regression-guard files. |
+| 5.11 | Schema `scope.allowed_path_patterns: [glob, ...]` — union with `allowed_paths` for cross-cutting regression-guard files. **Declarative only in v1.3** — no verify-*.sh consumer resolves the globs against a commit's changed-path list. Worker-side scope-lock enforcement per Template 01 continues to be authoritative. Mechanical consumer (extend verify-artifact-paths.sh) deferred to v1.4. |
 | 5.12 | Templates 03 + 05 rule-reachability audit — cite one concrete triggering input per new validation rule. |
-| 5.13 | Schema `consolidation_mode` enum (`external` / `fast-path` / `author-direct-with-external-lens`) + Template 06 author-direct variant. |
+| 5.13 | Schema `consolidation_mode` enum (`external` / `fast-path` / `author-direct-with-external-lens`) + Template 06 author-direct variant. **Declarative only in v1.3** — verify-p3.sh does not cross-check that the adversarial lens remains non-author when `author-direct-with-external-lens` is declared. Mechanical consumer (extend verify-p3.sh with consolidation_mode-aware adversarial validation) deferred to v1.4. |
 | 5.14 | Template 01 skip-failing-activation — if `<DOC_INDEX_ACTIVATION>` fails, log and continue; do NOT loop. |
 
 **Nice-to-have deferred to v1.3.1.** Phase 6 items (fast-path blocker-count-parity clarification · Template 03 Agreement-check section · Template 04 revision_history structure · line-budget-advisory mode · verify-fix-anchors.sh · verify-build-plan-completeness.sh) are single-occurrence polish and defer to a v1.3.1 patch release when driven by real adopter friction.
+
+**Additional v1.3.1 deferrals from the Phase 7 review-board fix-pass.**
+
+- **Sibling reciprocity check (CLAUDE-SF-8).** Schema `sibling_deliverable_ids[]` ships with `maxItems: 2` + informational NOTE in `check-handoff.sh`, but mechanical reciprocity verification (asserting each sibling's manifest reciprocally lists this deliverable's `id`) remains orchestrator-manual. Deferred to v1.3.1 via extending `check-handoff.sh` with `--sibling-manifest <path>`.
+- **verify-verdict-frontmatter.sh (CLAUDE-SF-2).** P13 Rule 2 (`self_review: true` in verdict frontmatter) is downgraded from MUST to SHOULD in framework.md § P13 with an explicit enforcement-gap note. Mechanical verifier deferred to v1.4.
+- **verify-gate-commands.sh fixture-mode wiring into verify-all.sh (CLAUDE-SF-4 half).** Warning banner + `mktemp` hygiene shipped in v1.3. Fixture-mode wiring (needs `examples/gate-commands-fixture.yaml` whose commands reference bundle-internal paths only) deferred to v1.3.1.
+- **Mechanical consumers for declarative-only v1.3 schema fields (CLAUDE-SF-3).** See 1.6 / 5.11 / 5.13 notes above — `writes_files_non_interactively`, `scope.allowed_path_patterns`, `consolidation_mode` each ship schema-only in v1.3; mechanical consumers deferred to v1.4.
 
 **Deferred (14 items) per build plan.** folio close-as-mitigated (C-9 codex targeted-prompt template already landed in v1.2 Phase 3.7; C-13 B.1 role-overlap reduction already in v1.2 Phase 3.9); folio defers (B-6 `<SCOPE_BASE_COMMIT>`; B-7 `regression_guards` inherits-from; C-3 rate-limit observability subsumed by 1.3 escalation ladder; C-6 Pre-A posture suffix; C-8 partial-closure state; C-10 Template 12 planner's findings; C-11 forbidden-path globs; C-14 D.4 line-citation regen; T-15 G-scope-N line-cap). Maintainer defers (bulk schema expansions beyond Phase 1/3/4/6 explicit; coordination dashboard for n≥3; ADV-SF5 v2 generator). Folio informational (F-031..F-041 numbering gap; F-048 doc-index auto-regen is adopter-tool-side).
 
