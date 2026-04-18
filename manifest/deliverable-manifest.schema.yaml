@@ -427,6 +427,27 @@ properties:
           type: string
           minLength: 1
 
+  consolidation_mode:
+    description: |
+      (v1.3+) Consolidation mode for B.3 / D.3 canonical verdicts.
+      Default `external` (dispatched meta-consolidator family from
+      model_assignments); `fast-path` authorizes orchestrator-direct
+      consolidation on unanimous Approve + no cross-lens conflicts
+      under `manifest_version >= 1.2.0` (framework.md § P3 fast-path
+      exception, playbook §Orchestrator consolidation fast-path);
+      `author-direct-with-external-lens` authorizes the artifact's
+      AUTHOR to consolidate external family verdicts directly,
+      provided each external verdict is cited with an evidence row
+      in the canonical. `verify-p3.sh` continues to enforce the
+      adversarial-family provider-distinct invariant on the external
+      adversarial lens regardless of consolidation mode — author-
+      direct does NOT permit the author to author their own adversarial
+      critique. Evidence: folio F-029 / F-030 / F-059 (7 successful
+      applications across slices 6a / 7 / 6b.1 / 6b.2).
+    type: string
+    enum: [external, fast-path, author-direct-with-external-lens]
+    default: external
+
   sibling_deliverable_ids:
     description: |
       (v1.3+) List of deliverable IDs that are running concurrently

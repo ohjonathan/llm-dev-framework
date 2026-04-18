@@ -60,6 +60,22 @@ the fast-path: they retain the mandatory meta-consolidator ownership
 from `framework.md § Artifact contracts`. Confirm
 `manifest_version >= 1.2.0` before taking the fast-path.
 
+**Author-direct variant (v1.3+ manifests only).** When the manifest
+declares `consolidation_mode: author-direct-with-external-lens`, the
+artifact's AUTHOR (Phase A spec-author for B.3; Phase C / D.4
+author for D.3) may author the canonical verdict directly, provided
+each external family verdict is cited with an evidence row in the
+"Family verdict table" section below. The external adversarial lens
+MUST be a non-author family with a provider distinct from the
+author (v1.2 P3 invariant — `verify-p3.sh` enforces); author-direct
+does NOT relax the adversarial-provider rule, it relaxes the
+dispatch of a SEPARATE meta-consolidator family. Frontmatter tag:
+`consolidation_mode: author-direct-with-external-lens`. Typical use:
+surgical fixes where the author has the freshest context on the
+intent of the change and the external lens citations are short.
+Evidence: folio F-029 / F-030 / F-059 (7 successful applications
+across slices 6a / 7 / 6b.1 / 6b.2; all held through D.6).
+
 **Rules (P5).**
 
 1. **Preserve supported blockers.** A blocker with file:line evidence and a
