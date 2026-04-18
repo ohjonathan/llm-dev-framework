@@ -59,6 +59,24 @@ else
 fi
 echo
 
+# v1.3 regression: check-handoff.sh runs per-deliverable at 0-setup on the
+# adopter's manifest, not per-bundle. The bundle check validates the script
+# against the two example manifests (both should pass cleanly).
+for fixture in "$bundle/manifest/example-manifest.yaml" "$bundle/manifest/example-user-facing-manifest.yaml"; do
+  echo "::: check-handoff.sh ($(basename "$fixture")) :::"
+  if bash "$here/check-handoff.sh" --manifest "$fixture"; then
+    :
+  else
+    status=$?
+    if [[ $status -eq 2 ]]; then
+      skipped+=("check-handoff.sh($(basename "$fixture"))")
+    else
+      failed+=("check-handoff.sh($(basename "$fixture"))")
+    fi
+  fi
+  echo
+done
+
 echo "-----------------------------------------------------------------"
 if [[ ${#failed[@]} -gt 0 ]]; then
   echo "verify-all: FAILED: ${failed[*]}"
