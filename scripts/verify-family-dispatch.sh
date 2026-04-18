@@ -227,15 +227,20 @@ def parse_verdict_frontmatter(path):
                 fm = yaml.safe_load(text[3:end]) or {}
             except yaml.YAMLError:
                 fm = {}
-    # Body evidence grep.
+    # Body evidence label scan. F21: prior revision only matched labels
+    # on lines that also contained the word "evidence" — a verdict could
+    # say "I ran the test suite and cite this as direct-run support" and
+    # bypass the cap entirely. Scan for each label with a boundary that
+    # rejects alphanumeric/hyphen neighbors (so `some-direct-run-foo`
+    # does not false-match `direct-run`). The body's stance is now:
+    # labels appear only in evidence_labels_used frontmatter; any
+    # in-body mention counts against the cap.
     body_labels = set()
     for line in text.splitlines():
-        # Only match Evidence labels in body.
         low = line.lower()
         for label in ("direct-run", "orchestrator-preflight", "static-inspection"):
-            if "evidence" in low and label in low:
+            if re.search(rf"(^|[^a-z0-9-]){re.escape(label)}([^a-z0-9-]|$)", low):
                 body_labels.add(label)
-                break
     return fm, body_labels
 
 
@@ -549,6 +554,20 @@ for d in dispatches:
     # result would otherwise be able to cite prompt/stdin/raw paths with
     # bogus hashes — the paths either don't exist, or they exist but the
     # hashes don't match. Either case is a provenance failure.
+    #
+    # F20: additionally anchor each path under its wrapper-canonical
+    # sub-directory of review-board/. The wrapper writes prompts to
+    # review-board/.prompts/ and raw outputs to review-board/.raw/; a
+    # result citing /tmp/... or any other out-of-tree path is not from
+    # our wrapper and the hash recomputation would pass trivially for
+    # adversary-chosen files. Anchor first, then re-hash.
+    prompts_root = (bundle / "review-board" / ".prompts").resolve()
+    raw_root = (bundle / "review-board" / ".raw").resolve()
+    required_roots = {
+        "prompt_path":     prompts_root,
+        "stdin_path":      prompts_root,
+        "raw_output_path": raw_root,
+    }
     if not is_orch_consolidation:
         for field_path, field_hash, label in (
             ("prompt_path",     "prompt_sha256",   "prompt"),
@@ -564,6 +583,18 @@ for d in dispatches:
                 problems.append(f"result has {field_path} but missing {field_hash}")
                 continue
             p = resolve_artifact_path(bundle, path_val)
+            # F20 boundary check: the resolved path must sit under the
+            # wrapper's canonical sub-dir. Skip the is_file/hash checks
+            # on failure — an out-of-tree path is already disqualified.
+            required = required_roots[field_path]
+            try:
+                p.resolve().relative_to(required)
+            except ValueError:
+                problems.append(
+                    f"{label}_path not anchored under {required}: {p} "
+                    f"(wrapper writes prompts to review-board/.prompts/ and raw to review-board/.raw/)"
+                )
+                continue
             if not p.is_file():
                 problems.append(f"{label}_path file missing: {p}")
                 continue
