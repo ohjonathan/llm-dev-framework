@@ -335,6 +335,78 @@ case "$artifact_check" in
     ;;
 esac
 
+# F23: canonicalize --result-file and require it to live under
+# $bundle/review-board/. The wrapper writes the result yaml (and its
+# .tmp sibling) through python; without this gate, a malformed
+# --result-file like manifest/example-manifest.yaml lets the wrapper
+# overwrite arbitrary bundle files at commit time. Filename must end
+# with `-dispatch-result.yaml` so the result co-locates with an intent.
+# Reject if result_file already exists as a symlink — the adopter
+# contract is that the result file is a regular committed file.
+result_check="$(python3 - "$result_file" "$bundle" <<'PY'
+import os, sys
+from pathlib import Path
+raw, bundle = sys.argv[1:3]
+bundle = Path(bundle)
+repo_root = bundle.parent.parent if "frameworks" in str(bundle) else bundle
+if raw.startswith("frameworks/"):
+    p = repo_root / raw
+elif raw.startswith("review-board/"):
+    p = bundle / raw
+elif os.path.isabs(raw):
+    p = Path(raw)
+else:
+    p = bundle / raw
+# Resolve against parent existence — the file itself may not exist yet
+# (first dispatch creates it), but the parent dir must resolve cleanly.
+parent = p.parent.resolve()
+review_board_root = (bundle / "review-board").resolve()
+try:
+    parent.relative_to(review_board_root)
+except ValueError:
+    print(f"OUTSIDE:{parent / p.name}", end="")
+    sys.exit(1)
+resolved = parent / p.name
+if "/review-board/_invalidated/" in str(resolved).replace("\\", "/"):
+    print(f"INVALIDATED:{resolved}", end="")
+    sys.exit(1)
+if not str(resolved).endswith("-dispatch-result.yaml"):
+    print(f"WRONGSUFFIX:{resolved}", end="")
+    sys.exit(1)
+if os.path.islink(str(resolved)):
+    print(f"SYMLINK:{resolved}", end="")
+    sys.exit(1)
+print(f"OK:{resolved}", end="")
+PY
+)" || true
+case "$result_check" in
+  OK:*)
+    result_file="${result_check#OK:}"
+    ;;
+  OUTSIDE:*)
+    echo "dispatch-family-review: refusing — --result-file resolves outside $bundle/review-board/: ${result_check#OUTSIDE:}" >&2
+    echo "    (malformed --result-file would otherwise let the wrapper overwrite bundle files at commit time)" >&2
+    exit 64
+    ;;
+  INVALIDATED:*)
+    echo "dispatch-family-review: refusing — --result-file resolves under _invalidated/: ${result_check#INVALIDATED:}" >&2
+    exit 64
+    ;;
+  WRONGSUFFIX:*)
+    echo "dispatch-family-review: refusing — --result-file must end with '-dispatch-result.yaml': ${result_check#WRONGSUFFIX:}" >&2
+    echo "    (convention: sibling of the intent file, swap '-intent.yaml' for '-result.yaml')" >&2
+    exit 64
+    ;;
+  SYMLINK:*)
+    echo "dispatch-family-review: refusing — --result-file exists as a symlink: ${result_check#SYMLINK:}" >&2
+    exit 1
+    ;;
+  *)
+    echo "dispatch-family-review: --result-file canonicalization failed: $result_check" >&2
+    exit 1
+    ;;
+esac
+
 # F6: --evidence-cap may only STRENGTHEN the intent cap (narrower = lower
 # rank). Operators can tighten a dispatch at runtime; they cannot widen
 # one. The committed intent cap is the authoritative ceiling.
@@ -490,12 +562,19 @@ if text.startswith("---"):
         except yaml.YAMLError:
             fm = {}
 labels = set(fm.get("evidence_labels_used") or [])
+# F24: mirror the verifier F21 label scan — no "evidence" keyword
+# gate, word-boundary match against alphanumeric/hyphen neighbors so
+# `some-direct-run-foo` does not false-match `direct-run`. Body-stance
+# is uniform with the verifier: labels appear only in
+# evidence_labels_used frontmatter; any in-body mention counts against
+# the cap. Without this parity, the wrapper would write
+# status: completed + evidence_cap_violations: 0 for a verdict that
+# body-labels over the cap, and only the later verifier would catch it.
 for line in text.splitlines():
     low = line.lower()
-    if "evidence" in low:
-        for label in ("direct-run", "orchestrator-preflight", "static-inspection"):
-            if label in low:
-                labels.add(label)
+    for label in ("direct-run", "orchestrator-preflight", "static-inspection"):
+        if re.search(rf"(^|[^a-z0-9-]){re.escape(label)}([^a-z0-9-]|$)", low):
+            labels.add(label)
 violations = 0
 if cap and cap in cap_rank:
     cap_r = cap_rank[cap]
@@ -633,7 +712,18 @@ results.append(entry)
 doc["results"] = results
 
 tmp = result_file + ".tmp"
-with open(tmp, "w") as f:
+# F23: O_EXCL|O_NOFOLLOW refuses to open tmp if it already exists or is
+# a symlink. Removing any stale tmp first (unlink removes the symlink
+# itself, not its target) guarantees the O_CREAT succeeds on a fresh
+# regular file. os.replace(tmp, result_file) on POSIX replaces the
+# destination atomically and does not follow a symlink at the
+# destination — the symlink itself is swapped out, not its target.
+try:
+    os.unlink(tmp)
+except FileNotFoundError:
+    pass
+fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+with os.fdopen(fd, "w") as f:
     yaml.safe_dump(doc, f, default_flow_style=False, sort_keys=False)
 os.replace(tmp, result_file)
 PY
