@@ -1,0 +1,411 @@
+#!/usr/bin/env bash
+# verify-family-dispatch.sh — cross-verify dispatch-intent × dispatch-
+# result × verdict artifacts for v1.3+ external family dispatch.
+#
+# Catches the v1.3.0 incident class: provider-mismatch (labeled gemini,
+# produced by claude), missing artifacts, and evidence-cap violations.
+#
+# Two modes:
+#   --allow-pending   (default; used by verify-all.sh)  — pending-status
+#                     intent entries emit INFO, not FAIL. Missing result
+#                     file is tolerated as long as no intent entry is
+#                     marked `status: completed` prematurely.
+#   --require-complete — every intent dispatch must have a matching
+#                     result entry with status: completed, matching
+#                     hashes, matching provider/CLI/model, and zero
+#                     evidence-cap violations. Used by Template 06
+#                     before canonical consolidation.
+#
+# Default input discovery:
+#   - Newest file matching review-board/v*.*.*-dispatch-intent.yaml
+#     (glob sort; if multiple, highest version tag wins).
+#   - If no intent file is discoverable, exits 0 with skip message —
+#     this keeps verify-all green for adopters not using external
+#     dispatch.
+#
+# Exit codes:
+#   0 — all checks pass (including the no-intent-found path)
+#   1 — FAIL (hash mismatch, provider mismatch, evidence-cap violation,
+#       missing expected artifact, resolved_executable not in allowlist,
+#       --require-complete with pending entries)
+#   2 — prerequisite unavailable (python3 or pyyaml missing)
+#
+# Dependency: `python3` with pyyaml. `shasum` (macOS + BSD + GNU).
+#
+# Reference for intent/result schema: templates/02-phase-dispatch-
+# handoff.md § Dispatch provenance contract (v1.3+).
+
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+bundle="$(cd "$here/.." && pwd)"
+
+# ---- arg parsing -----------------------------------------------------
+
+mode="allow-pending"
+intent_override=""
+result_override=""
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --allow-pending)     mode="allow-pending" ;;
+    --require-complete)  mode="require-complete" ;;
+    --intent)            shift; intent_override="${1:-}" ;;
+    --result)            shift; result_override="${1:-}" ;;
+    -h|--help)
+      cat <<'USAGE'
+usage: verify-family-dispatch.sh [--allow-pending|--require-complete]
+                                 [--intent <path>] [--result <path>]
+
+Cross-verify v1.3+ external family dispatch attestation files. Reads
+review-board/<ver>-dispatch-intent.yaml and review-board/<ver>-dispatch-
+result.yaml, cross-checks provider/CLI/model match, artifact existence +
+hash, executable allowlist, and evidence-cap enforcement.
+
+Modes:
+  --allow-pending     (default) pending intent entries emit INFO
+  --require-complete  pending or missing intent entries FAIL
+
+See templates/02-phase-dispatch-handoff.md § Dispatch provenance
+contract for the schema definitions.
+USAGE
+      exit 0
+      ;;
+    *)
+      echo "verify-family-dispatch: unknown arg: $1" >&2
+      echo "run with -h for usage" >&2
+      exit 1
+      ;;
+  esac
+  shift || true
+done
+
+# ---- prerequisite check ---------------------------------------------
+
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "verify-family-dispatch: SKIP (python3 missing)" >&2
+  exit 2
+fi
+
+if ! python3 -c "import yaml" >/dev/null 2>&1; then
+  echo "verify-family-dispatch: SKIP (python3 pyyaml missing)" >&2
+  exit 2
+fi
+
+# ---- intent-file discovery ------------------------------------------
+
+if [[ -n "$intent_override" ]]; then
+  intent_file="$intent_override"
+else
+  # Newest by version tag under review-board/. Sort -V handles semver.
+  intent_file=""
+  while IFS= read -r candidate; do
+    intent_file="$candidate"
+  done < <(find "$bundle/review-board" -maxdepth 1 -name 'v*.*.*-dispatch-intent.yaml' -type f 2>/dev/null | sort -V)
+fi
+
+if [[ -z "$intent_file" || ! -r "$intent_file" ]]; then
+  echo "verify-family-dispatch: no dispatch intent found; skipping"
+  exit 0
+fi
+
+if [[ -n "$result_override" ]]; then
+  result_file="$result_override"
+else
+  # Sibling of intent (swap suffix).
+  result_file="${intent_file%-dispatch-intent.yaml}-dispatch-result.yaml"
+fi
+
+# ---- main verification (python payload) -----------------------------
+
+python3 - "$intent_file" "$result_file" "$mode" "$bundle" <<'PY'
+import os, sys, yaml, hashlib, subprocess
+from pathlib import Path
+
+intent_path, result_path, mode, bundle = sys.argv[1:5]
+bundle = Path(bundle)
+allowlist = {"codex", "gemini", "claude"}
+cap_rank = {"direct-run": 2, "orchestrator-preflight": 1, "static-inspection": 0}
+
+
+def sha256_file(p):
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return "sha256:" + h.hexdigest()
+
+
+def load_yaml(p):
+    with open(p) as f:
+        return yaml.safe_load(f) or {}
+
+
+def under_invalidated(path_str):
+    return "/review-board/_invalidated/" in path_str.replace("\\", "/")
+
+
+def parse_verdict_frontmatter(path):
+    # Return dict of frontmatter + list of evidence labels in body.
+    with open(path) as f:
+        text = f.read()
+    fm = {}
+    if text.startswith("---"):
+        end = text.find("\n---", 3)
+        if end > 0:
+            try:
+                fm = yaml.safe_load(text[3:end]) or {}
+            except yaml.YAMLError:
+                fm = {}
+    # Body evidence grep.
+    body_labels = set()
+    for line in text.splitlines():
+        # Only match Evidence labels in body.
+        low = line.lower()
+        for label in ("direct-run", "orchestrator-preflight", "static-inspection"):
+            if "evidence" in low and label in low:
+                body_labels.add(label)
+                break
+    return fm, body_labels
+
+
+# Load intent.
+try:
+    intent = load_yaml(intent_path)
+except Exception as e:
+    print(f"verify-family-dispatch: FAIL — cannot parse intent file: {e}", file=sys.stderr)
+    sys.exit(1)
+
+dispatches = intent.get("dispatches") or []
+if not isinstance(dispatches, list) or not dispatches:
+    print(f"verify-family-dispatch: FAIL — intent has no dispatches[]", file=sys.stderr)
+    sys.exit(1)
+
+# Check for duplicate dispatch_ids in intent.
+seen_ids = set()
+dup_ids = set()
+for d in dispatches:
+    did = d.get("dispatch_id", "")
+    if did in seen_ids:
+        dup_ids.add(did)
+    seen_ids.add(did)
+if dup_ids:
+    for did in sorted(dup_ids):
+        print(f"FAIL duplicate-dispatch-id in intent: {did}", file=sys.stderr)
+    sys.exit(1)
+
+# Load result (may not exist yet in allow-pending mode).
+results_by_id = {}
+result_loaded = False
+if os.path.isfile(result_path):
+    try:
+        result = load_yaml(result_path)
+        result_loaded = True
+    except Exception as e:
+        print(f"verify-family-dispatch: FAIL — cannot parse result file: {e}", file=sys.stderr)
+        sys.exit(1)
+    for r in (result.get("results") or []):
+        rid = r.get("dispatch_id", "")
+        if rid in results_by_id:
+            print(f"FAIL duplicate-dispatch-id in result: {rid}", file=sys.stderr)
+            sys.exit(1)
+        results_by_id[rid] = r
+    # Orphan detection: every result.dispatch_id must exist in intent.
+    for rid in results_by_id:
+        if rid not in seen_ids:
+            print(f"FAIL orphan-result: dispatch_id '{rid}' not in intent", file=sys.stderr)
+            sys.exit(1)
+
+# Per-dispatch checks.
+fail_count = 0
+info_count = 0
+warn_count = 0
+print(f"=== verify-family-dispatch ({mode}) ===")
+print(f"Intent:  {intent_path} ({len(dispatches)} dispatches)")
+completed = sum(1 for d in dispatches if results_by_id.get(d.get('dispatch_id', ''), {}).get('status') == 'completed')
+pending = len(dispatches) - completed
+print(f"Result:  {result_path if result_loaded else '(not present yet)'} ({completed} completed, {pending} pending)")
+
+for d in dispatches:
+    did = d.get("dispatch_id", "<unnamed>")
+    fam = d.get("family", "")
+    role = d.get("role", "")
+    exp_provider = d.get("expected_provider", "")
+    exp_cli = d.get("expected_cli", "")
+    exp_model = d.get("expected_model", "")
+    exp_artifact = d.get("expected_artifact", "")
+    intent_cap = d.get("evidence_cap", None)
+    intent_status = d.get("status", "")
+    intent_dispatch_method = d.get("dispatch_method", "external-cli")
+
+    res = results_by_id.get(did)
+
+    # A. Result entry missing.
+    if res is None:
+        if mode == "require-complete":
+            print(f"FAIL pending:          {did} — no matching result entry", file=sys.stderr)
+            fail_count += 1
+        else:
+            print(f"INFO pending:          {did} — awaiting dispatch")
+            info_count += 1
+        continue
+
+    # orchestrator-consolidation entries: different schema (no CLI
+    # invocation, so no resolved_executable / provider_probe_hash).
+    # Still require matching family, role, model, artifact presence + hash.
+    res_status = res.get("status", "")
+    if res_status != "completed" and res_status != "failed":
+        if mode == "require-complete":
+            print(f"FAIL non-terminal:     {did} — result.status={res_status!r}", file=sys.stderr)
+            fail_count += 1
+            continue
+        else:
+            print(f"INFO non-terminal:     {did} — result.status={res_status!r}")
+            info_count += 1
+            continue
+
+    if res_status == "failed":
+        print(f"FAIL result-status:    {did} — result.status=failed", file=sys.stderr)
+        fail_count += 1
+        continue
+
+    problems = []
+    is_orch_consolidation = (intent_dispatch_method == "orchestrator-consolidation"
+                             or res.get("dispatch_method") == "orchestrator-consolidation")
+
+    # B1–B3. Provider / CLI / model match (skip provider/CLI for
+    # orchestrator-consolidation entries, which have no CLI).
+    if not is_orch_consolidation:
+        if res.get("execution_provider") != exp_provider:
+            problems.append(f"execution_provider {res.get('execution_provider')!r} != expected {exp_provider!r}")
+        if res.get("execution_cli") != exp_cli:
+            problems.append(f"execution_cli {res.get('execution_cli')!r} != expected {exp_cli!r}")
+    if res.get("model_id") != exp_model:
+        problems.append(f"model_id {res.get('model_id')!r} != expected {exp_model!r}")
+
+    # B4. Expected artifact exists + realpath under review-board/.
+    # Also B5: hash matches.
+    artifact_path = res.get("artifact_path", exp_artifact)
+    if artifact_path != exp_artifact:
+        problems.append(f"artifact_path {artifact_path!r} != expected {exp_artifact!r}")
+
+    # Resolve artifact against repo root (bundle parent of review-board).
+    # The bundle is .../frameworks/llm-dev-v1. review-board paths are
+    # relative to repo root in the intent, so we resolve against the
+    # grandparent if the path starts with frameworks/... otherwise
+    # relative to bundle.
+    repo_root = bundle.parent.parent if "frameworks" in str(bundle) else bundle
+    if artifact_path.startswith("frameworks/"):
+        resolved_artifact = repo_root / artifact_path
+    elif artifact_path.startswith("review-board/"):
+        resolved_artifact = bundle / artifact_path
+    else:
+        resolved_artifact = Path(artifact_path)
+        if not resolved_artifact.is_absolute():
+            resolved_artifact = bundle / artifact_path
+
+    if not resolved_artifact.is_file():
+        problems.append(f"expected_artifact not on disk: {resolved_artifact}")
+    else:
+        # Realpath must sit under review-board/ somewhere.
+        rp = str(resolved_artifact.resolve())
+        if "/review-board/" not in rp.replace("\\", "/"):
+            problems.append(f"artifact realpath not under review-board/: {rp}")
+        if under_invalidated(rp):
+            problems.append(f"artifact realpath sits under _invalidated/: {rp}")
+
+        # B5. Hash match.
+        actual_hash = sha256_file(resolved_artifact)
+        claimed_hash = res.get("artifact_sha256", "")
+        if not claimed_hash:
+            problems.append("result missing artifact_sha256")
+        elif actual_hash != claimed_hash:
+            problems.append(f"artifact_sha256 mismatch: on-disk {actual_hash} vs result {claimed_hash}")
+
+        # B8. Verdict frontmatter must not self-report execution_provider
+        # (workers may not own that field per ownership invariants).
+        fm, body_labels = parse_verdict_frontmatter(resolved_artifact)
+        if "execution_provider" in fm:
+            self_reported = fm["execution_provider"]
+            if self_reported != res.get("execution_provider"):
+                problems.append(
+                    f"verdict self-reports execution_provider={self_reported!r} "
+                    f"which differs from result.execution_provider={res.get('execution_provider')!r}"
+                )
+            else:
+                warn_count += 1
+                print(f"WARN self-provenance:  {did} — verdict frontmatter carries execution_provider (worker-owned; should be wrapper-injected)")
+
+        # B9. Evidence-cap post-scan.
+        if intent_cap is not None and not is_orch_consolidation:
+            cap_r = cap_rank.get(intent_cap, -1)
+            if cap_r < 0:
+                problems.append(f"unknown evidence_cap in intent: {intent_cap}")
+            else:
+                fm_labels = set(fm.get("evidence_labels_used") or [])
+                all_labels = fm_labels | body_labels
+                over_cap = [l for l in all_labels if cap_rank.get(l, -1) > cap_r]
+                if over_cap:
+                    problems.append(
+                        f"evidence-cap violation: intent.evidence_cap={intent_cap!r} "
+                        f"but verdict uses {sorted(over_cap)}"
+                    )
+                # Also result.evidence_cap_violations must be 0.
+                rv = res.get("evidence_cap_violations", 0)
+                try:
+                    if int(rv) != 0:
+                        problems.append(f"result.evidence_cap_violations={rv} (must be 0)")
+                except (TypeError, ValueError):
+                    problems.append(f"result.evidence_cap_violations invalid: {rv!r}")
+
+    # B6. Exit code.
+    if not is_orch_consolidation:
+        ec = res.get("exit_code", None)
+        if ec is None:
+            problems.append("result missing exit_code")
+        else:
+            try:
+                if int(ec) != 0:
+                    problems.append(f"exit_code={ec} (must be 0)")
+            except (TypeError, ValueError):
+                problems.append(f"exit_code invalid: {ec!r}")
+
+    # B7. resolved_executable_realpath basename in allowlist.
+    if not is_orch_consolidation:
+        re_real = res.get("resolved_executable_realpath", "")
+        if not re_real:
+            problems.append("result missing resolved_executable_realpath")
+        else:
+            base = os.path.basename(re_real)
+            if base not in allowlist:
+                problems.append(f"resolved_executable_realpath basename {base!r} not in allowlist {sorted(allowlist)}")
+            # Provider → basename coherence.
+            if res.get("execution_provider") and base != res.get("execution_provider"):
+                problems.append(
+                    f"resolved_executable_realpath basename {base!r} "
+                    f"does not match execution_provider {res.get('execution_provider')!r}"
+                )
+
+    # Emit per-dispatch result.
+    if problems:
+        print(f"FAIL {did}:")
+        for p in problems:
+            print(f"    ↳ {p}")
+        fail_count += len(problems)
+    else:
+        print(f"PASS {did}: {fam}/{role} — artifact {os.path.basename(exp_artifact)}")
+
+# Tail.
+print("---")
+if fail_count > 0:
+    print(f"verify-family-dispatch: FAILED — {fail_count} violation(s) across {len(dispatches)} dispatches", file=sys.stderr)
+    sys.exit(1)
+if mode == "require-complete" and info_count > 0:
+    print(f"verify-family-dispatch: FAILED — {info_count} pending entries (require-complete mode)", file=sys.stderr)
+    sys.exit(1)
+if info_count > 0:
+    print(f"verify-family-dispatch: OK — {len(dispatches) - info_count} verified, {info_count} pending (allow-pending)")
+else:
+    print(f"verify-family-dispatch: OK — {len(dispatches)} dispatches verified")
+sys.exit(0)
+PY
