@@ -136,6 +136,7 @@ cap_rank = {"direct-run": 2, "orchestrator-preflight": 1, "static-inspection": 0
 # the same pattern or real dispatches pass the wrapper and fail at
 # --require-complete (split-brain).
 ALLOW_RE = re.compile(r"^(codex|gemini|claude)(\.(js|mjs|cjs|py|exe)|-[A-Za-z0-9._-]+)?$")
+PROBE_HASH_RE = re.compile(r"^sha256:[a-f0-9]{64}$")
 
 
 def stem_of_basename(basename):
@@ -357,6 +358,15 @@ for d in dispatches:
             f"result.dispatch_method {res_method!r} disagrees with intent.dispatch_method='orchestrator-consolidation'"
         )
 
+    # F13: wrapper-owned result identity fields MUST agree with intent.
+    # A fabricated result would otherwise be able to attach itself to any
+    # dispatch_id while claiming a different family/role — which was exactly
+    # the provenance class Codex demonstrated could still pass.
+    if res.get("family") != fam:
+        problems.append(f"result.family {res.get('family')!r} != intent.family {fam!r}")
+    if res.get("role") != role:
+        problems.append(f"result.role {res.get('role')!r} != intent.role {role!r}")
+
     # B1–B3. Provider / CLI / model match (skip provider/CLI for
     # orchestrator-consolidation entries, which have no CLI).
     if not is_orch_consolidation:
@@ -477,6 +487,42 @@ for d in dispatches:
                         f"resolved_executable_realpath stem {stem!r} (basename: {base!r}) "
                         f"does not match execution_provider {exp_prov!r}"
                     )
+
+    # B10. provider_probe_hash format sanity. We don't recompute because
+    # --version output changes across CLI releases and between hosts; the
+    # format check is a cheap sanity gate against fabricated / empty hashes.
+    if not is_orch_consolidation:
+        pph = res.get("provider_probe_hash", "")
+        if not pph:
+            problems.append("result missing provider_probe_hash")
+        elif not PROBE_HASH_RE.match(pph):
+            problems.append(f"provider_probe_hash format invalid: {pph!r} (expected sha256:<64 hex chars>)")
+
+    # B11. F13: recompute sha256 for wrapper-captured paths. A fabricated
+    # result would otherwise be able to cite prompt/stdin/raw paths with
+    # bogus hashes — the paths either don't exist, or they exist but the
+    # hashes don't match. Either case is a provenance failure.
+    if not is_orch_consolidation:
+        for field_path, field_hash, label in (
+            ("prompt_path",     "prompt_sha256",   "prompt"),
+            ("stdin_path",      "stdin_sha256",    "stdin"),
+            ("raw_output_path", "raw_output_hash", "raw_output"),
+        ):
+            path_val = res.get(field_path)
+            hash_val = res.get(field_hash)
+            # stdin_path/sha256 are null for non-codex families; skip.
+            if not path_val:
+                continue
+            if not hash_val:
+                problems.append(f"result has {field_path} but missing {field_hash}")
+                continue
+            p = resolve_artifact_path(bundle, path_val)
+            if not p.is_file():
+                problems.append(f"{label}_path file missing: {p}")
+                continue
+            actual = sha256_file(p)
+            if actual != hash_val:
+                problems.append(f"{label}_sha256 mismatch: on-disk {actual} vs result {hash_val}")
 
     # Emit per-dispatch result.
     if problems:
