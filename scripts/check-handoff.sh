@@ -55,7 +55,7 @@ if [[ -z "$manifest" || ! -r "$manifest" ]]; then
 fi
 
 python3 - "$manifest" <<'PY'
-import sys, yaml
+import re, sys, yaml
 
 path = sys.argv[1]
 with open(path) as f:
@@ -63,65 +63,95 @@ with open(path) as f:
 
 rc = 0
 
-# -------------------------------------------------------------------
-# Check A: pydantic in forbidden_symbols while Phase C uses pydantic
-# -------------------------------------------------------------------
-forbidden = set(m.get("scope", {}).get("forbidden_symbols", []) or [])
-# Phase C smoke-check commands — the most reliable signal that the
-# deliverable actually depends on pydantic (smoke-check bodies import
-# or exercise pydantic models).
-smoke_cmds = []
-for phase_block in m.get("smoke_checks", []) or []:
-    if phase_block.get("phase") == "C":
-        for check in phase_block.get("checks", []) or []:
-            smoke_cmds.append(check.get("command", "") or "")
+def _version_tuple(v):
+    try:
+        return tuple(int(x) for x in str(v).split("."))
+    except Exception:
+        return (0, 0, 0)
 
-if "pydantic" in forbidden and any("pydantic" in cmd for cmd in smoke_cmds):
-    print(
-        f"check-handoff: {path}: `pydantic` is in scope.forbidden_symbols "
-        f"but Phase C smoke_checks reference pydantic — Phase C uses "
-        f"pydantic as the framework's lightweight-impl default. Drop "
-        f"pydantic from forbidden_symbols (keep sqlite3.connect and "
-        f"state.db if the deliverable should not touch D1's storage). "
-        f"Carry-forward from D4 FL#0-A + D5+D6 FL#0-A + D7 D-1 — three "
-        f"consecutive deliverables required this manual correction at "
-        f"plan time.",
-        file=sys.stderr,
-    )
-    rc = 1
+manifest_version = m.get("manifest_version", "1.0.0")
+# v1.3+ version gate — Checks A and B are v1.3 rules; pre-v1.3
+# manifests (v1.0.0 / v1.1.0 / v1.1.1 / v1.2.0) skip these checks
+# silently to preserve the CHANGELOG non-goal "manifest contracts
+# preserved." Mirrors the v1.2 adversarial-family-invariant pattern
+# in verify-p3.sh. Closes CLAUDE-BLK-2.
+if _version_tuple(manifest_version) >= (1, 3, 0):
+    # ---------------------------------------------------------------
+    # Check A: pydantic in forbidden_symbols while Phase C uses pydantic
+    # ---------------------------------------------------------------
+    forbidden = set(m.get("scope", {}).get("forbidden_symbols", []) or [])
+    # Phase C smoke-check commands — the most reliable signal that the
+    # deliverable actually depends on pydantic (smoke-check bodies import
+    # or exercise pydantic models).
+    smoke_cmds = []
+    for phase_block in m.get("smoke_checks", []) or []:
+        if phase_block.get("phase") == "C":
+            for check in phase_block.get("checks", []) or []:
+                smoke_cmds.append(check.get("command", "") or "")
 
-# -------------------------------------------------------------------
-# Check B: Phase C implementation-author == Phase D.2 adversarial
-# (family-level, stricter than verify-p3's provider-level invariant)
-# -------------------------------------------------------------------
-assignments = m.get("model_assignments", []) or []
-c_authors = set()
-d2_adversarials = set()
-for entry in assignments:
-    phase = entry.get("phase")
-    amap = entry.get("assignments", {}) or {}
-    if phase == "C":
-        for fam, role in amap.items():
-            if role == "implementation-author":
-                c_authors.add(fam)
-    if phase == "D.2":
-        for fam, role in amap.items():
-            if role == "adversarial":
-                d2_adversarials.add(fam)
+    # CLAUDE-MIN-10: word-boundary match avoids false positives on
+    # `pydantic_core`, `pydantic-extra-types`, etc.
+    pyd_re = re.compile(r"(?<![A-Za-z0-9_])pydantic(?![A-Za-z0-9_])")
 
-overlap = c_authors & d2_adversarials
-if overlap:
-    print(
-        f"check-handoff: {path}: family(ies) {sorted(overlap)} hold "
-        f"BOTH `implementation-author` on Phase C AND `adversarial` on "
-        f"Phase D.2. This is stricter than verify-p3's v1.2 provider-"
-        f"level adversarial-family invariant — check-handoff enforces "
-        f"family-level equality to catch the codex self-review chain "
-        f"(D4 FL#0-B + D5+D6 FL#0-B + D7 D-2). Swap D.2 adversarial to "
-        f"a non-C-author family at plan time.",
-        file=sys.stderr,
-    )
-    rc = 1
+    if "pydantic" in forbidden and any(pyd_re.search(cmd) for cmd in smoke_cmds):
+        print(
+            f"check-handoff: {path}: `pydantic` is in scope.forbidden_symbols "
+            f"but Phase C smoke_checks reference pydantic — Phase C uses "
+            f"pydantic as the framework's lightweight-impl default. Drop "
+            f"pydantic from forbidden_symbols (keep sqlite3.connect and "
+            f"state.db if the deliverable should not touch D1's storage). "
+            f"Carry-forward from D4 FL#0-A + D5+D6 FL#0-A + D7 D-1 — three "
+            f"consecutive deliverables required this manual correction at "
+            f"plan time.",
+            file=sys.stderr,
+        )
+        rc = 1
+
+    # ---------------------------------------------------------------
+    # Check B: Phase C implementation-author == any Phase D.2 review role
+    # (family-level, stricter than verify-p3's provider-level invariant)
+    # CLAUDE-SF-11: widened from adversarial-only to any post-C review role
+    # (peer / alignment / adversarial / product / meta-consolidator /
+    # verifier). The D4 FL#3 / D7 §5 "codex self-review chain" pattern
+    # hit multiple D-phase roles, not just adversarial.
+    # ---------------------------------------------------------------
+    REVIEW_ROLES = {"peer", "alignment", "adversarial", "product",
+                    "meta-consolidator", "verifier"}
+    assignments = m.get("model_assignments", []) or []
+    c_authors = set()
+    d2_reviewers = set()
+    for entry in assignments:
+        phase = entry.get("phase")
+        amap = entry.get("assignments", {}) or {}
+        if phase == "C":
+            for fam, role in amap.items():
+                if role == "implementation-author":
+                    c_authors.add(fam)
+        if phase == "D.2":
+            for fam, role in amap.items():
+                if role in REVIEW_ROLES:
+                    d2_reviewers.add((fam, role))
+
+    d2_reviewer_families = {f for f, _ in d2_reviewers}
+    overlap = c_authors & d2_reviewer_families
+    if overlap:
+        # Build per-family role list for the error message
+        overlap_detail = []
+        for fam in sorted(overlap):
+            roles = sorted({r for f, r in d2_reviewers if f == fam})
+            overlap_detail.append(f"{fam} ({', '.join(roles)})")
+        print(
+            f"check-handoff: {path}: family(ies) {', '.join(overlap_detail)} "
+            f"hold BOTH `implementation-author` on Phase C AND one or more "
+            f"review roles on Phase D.2. This is stricter than verify-p3's "
+            f"v1.2 provider-level adversarial-family invariant — "
+            f"check-handoff enforces family-level equality on every D.2 "
+            f"review role to catch the codex self-review chain (D4 "
+            f"FL#0-B + D5+D6 FL#0-B + D7 D-2). Swap D.2 review roles to "
+            f"non-C-author families at plan time.",
+            file=sys.stderr,
+        )
+        rc = 1
 
 siblings = m.get("sibling_deliverable_ids") or []
 if siblings:
