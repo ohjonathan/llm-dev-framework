@@ -97,11 +97,15 @@ fi
 if [[ -n "$intent_override" ]]; then
   intent_file="$intent_override"
 else
-  # Newest by version tag under review-board/. Sort -V handles semver.
+  # F8: Template 02 tells adopters to name the file
+  # <DELIVERABLE_ID>-dispatch-intent.yaml, which is not always version-shaped.
+  # Broaden the glob from v*.*.*-... to *-... so non-semver deliverable IDs
+  # are discovered. sort -V still orders semver-shaped names naturally; non-
+  # semver names sort lexically after, which is the desired fallback.
   intent_file=""
   while IFS= read -r candidate; do
     intent_file="$candidate"
-  done < <(find "$bundle/review-board" -maxdepth 1 -name 'v*.*.*-dispatch-intent.yaml' -type f 2>/dev/null | sort -V)
+  done < <(find "$bundle/review-board" -maxdepth 1 -name '*-dispatch-intent.yaml' -type f 2>/dev/null | sort -V)
 fi
 
 if [[ -z "$intent_file" || ! -r "$intent_file" ]]; then
