@@ -22,6 +22,7 @@ checks=(
   "verify-artifact-paths.sh"
   "verify-portability.sh"
   "verify-circuit-breaker.sh"
+  "verify-shellcheck.sh"
 )
 
 failed=()

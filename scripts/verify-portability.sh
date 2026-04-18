@@ -29,7 +29,11 @@ scan_paths=(
   "$bundle/examples"
 )
 
-# Patterns that indicate a host-project leak.
+# Patterns that indicate a host-project leak. This variable documents
+# the full intended regex (PCRE form) for human readers; the actual
+# grep below uses a simpler BRE-compatible subset because `grep -E`
+# does not support negative lookaheads.
+# shellcheck disable=SC2034
 host_patterns='(johnny-os|Ontos_Context_Map|phase-1/deliverable|\bD[12]\b(?!\s*(section|review|report|pattern|comment)))'
 
 # First pass: raw grep.

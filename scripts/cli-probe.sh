@@ -116,7 +116,8 @@ probe_family() {
 }
 
 stanza_header() {
-  local date_iso="$(date -u +%Y-%m-%d)"
+  local date_iso
+  date_iso="$(date -u +%Y-%m-%d)"
   emit ""
   emit "<!-- cli-probe.sh output — regenerate with \`bash scripts/cli-probe.sh\` -->"
   emit ""
