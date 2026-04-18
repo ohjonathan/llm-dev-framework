@@ -198,6 +198,20 @@ Evidence: D3 Manifest Spec retro (same-provider + sandbox adversarial
 produced advisory-only quality 5× in one run); folio.love F-006; v1.2.0
 Codex Alignment ALIGN-BLOCKER1.
 
+**Framework-default evidence caps (v1.3+).** When a manifest's
+`cli_capability_matrix.<family>.evidence_cap` is absent and the
+family's capability row declares `shell: false`, `git: false`, OR
+`test_runner: false`, Template 06 (meta-consolidator) and Template 05
+(adversarial reviewer) apply an **implicit default cap of
+`static-inspection`** — the family cannot produce direct-run evidence
+for blocker-grade findings, so its claims downgrade automatically.
+Manifests MAY set an explicit `evidence_cap` value (including
+`direct-run` if the family's sandbox profile allows self-run) to
+override the default. This promotes the 3-deliverable recurrence
+(D3 / D4 / D5+D6 + D7 all declared `gemini.evidence_cap:
+static-inspection` by inheritance) from per-manifest boilerplate to
+framework doctrine. Evidence: D5+D6 Rec #6; D7 §What-worked #2.
+
 **Reviewer-family unavailability ladder (v1.3+).** When a required
 family's CLI returns provider-side capacity errors (429, "no capacity",
 model-not-available, sustained network exhaustion), the orchestrator
