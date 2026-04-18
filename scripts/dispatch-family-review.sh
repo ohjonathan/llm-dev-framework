@@ -384,10 +384,31 @@ elif os.path.isabs(raw):
     p = Path(raw)
 else:
     p = bundle / raw
+# F27: walk every component from bundle/review-board down to the leaf
+# and refuse any symlink — mirror of F26 on --artifact-path. Without
+# this, a parent-component symlink like review-board/alias could
+# route --result-file writes to another *-dispatch-result.yaml via
+# the alias (still inside review-board so the boundary check and
+# suffix check pass).
+rb_lexical = bundle / "review-board"
+if os.path.islink(str(rb_lexical)):
+    print(f"SYMLINK:{rb_lexical}", end="")
+    sys.exit(1)
+try:
+    rel_parts = p.relative_to(rb_lexical).parts
+except ValueError:
+    rel_parts = None  # p not under rb; boundary check handles below
+if rel_parts is not None:
+    cur = rb_lexical
+    for part in rel_parts:
+        cur = cur / part
+        if os.path.islink(str(cur)):
+            print(f"SYMLINK:{cur}", end="")
+            sys.exit(1)
 # Resolve against parent existence — the file itself may not exist yet
 # (first dispatch creates it), but the parent dir must resolve cleanly.
 parent = p.parent.resolve()
-review_board_root = (bundle / "review-board").resolve()
+review_board_root = rb_lexical.resolve()
 try:
     parent.relative_to(review_board_root)
 except ValueError:
@@ -399,9 +420,6 @@ if "/review-board/_invalidated/" in str(resolved).replace("\\", "/"):
     sys.exit(1)
 if not str(resolved).endswith("-dispatch-result.yaml"):
     print(f"WRONGSUFFIX:{resolved}", end="")
-    sys.exit(1)
-if os.path.islink(str(resolved)):
-    print(f"SYMLINK:{resolved}", end="")
     sys.exit(1)
 print(f"OK:{resolved}", end="")
 PY
