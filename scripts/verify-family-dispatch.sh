@@ -161,6 +161,11 @@ cap_rank = {"direct-run": 2, "orchestrator-preflight": 1, "static-inspection": 0
 # --require-complete (split-brain).
 ALLOW_RE = re.compile(r"^(codex|gemini|claude)(\.(js|mjs|cjs|py|exe)|-[A-Za-z0-9._-]+)?$")
 PROBE_HASH_RE = re.compile(r"^sha256:[a-f0-9]{64}$")
+# F18: dispatch_id must be a safe basename — the wrapper interpolates it
+# into prompt/raw filenames, so traversal-unsafe values (e.g.,
+# '../../playbook') could overwrite repo files. Reject during intent
+# parse so malformed committed intents fail fast.
+DISPATCH_ID_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 
 
 def stem_of_basename(basename):
@@ -246,11 +251,20 @@ if not isinstance(dispatches, list) or not dispatches:
     print(f"verify-family-dispatch: FAIL — intent has no dispatches[]", file=sys.stderr)
     sys.exit(1)
 
-# Check for duplicate dispatch_ids in intent.
+# Check for duplicate dispatch_ids in intent + enforce safe-basename
+# character set (F18).
 seen_ids = set()
 dup_ids = set()
 for d in dispatches:
     did = d.get("dispatch_id", "")
+    if not DISPATCH_ID_RE.match(did):
+        print(
+            f"FAIL invalid-dispatch-id in intent: {did!r} "
+            f"— must match {DISPATCH_ID_RE.pattern} (traversal-unsafe values refused; "
+            f"dispatch_id is interpolated into prompt/raw filenames by the wrapper)",
+            file=sys.stderr,
+        )
+        sys.exit(1)
     if did in seen_ids:
         dup_ids.add(did)
     seen_ids.add(did)
@@ -291,6 +305,13 @@ if os.path.isfile(result_path):
         sys.exit(1)
     for r in (result.get("results") or []):
         rid = r.get("dispatch_id", "")
+        if not DISPATCH_ID_RE.match(rid):
+            print(
+                f"FAIL invalid-dispatch-id in result: {rid!r} "
+                f"— must match {DISPATCH_ID_RE.pattern}",
+                file=sys.stderr,
+            )
+            sys.exit(1)
         if rid in results_by_id:
             print(f"FAIL duplicate-dispatch-id in result: {rid}", file=sys.stderr)
             sys.exit(1)

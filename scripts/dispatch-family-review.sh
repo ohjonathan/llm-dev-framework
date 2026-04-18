@@ -107,6 +107,19 @@ case "$family" in
     ;;
 esac
 
+# F18: dispatch_id is interpolated into canonical prompt/raw filenames
+# (review-board/.prompts/<dispatch-id>.md etc.). A traversal-unsafe
+# value — e.g., '../../playbook' — would resolve outside review-board/
+# and could overwrite arbitrary repo files. Reject anything outside the
+# safe-basename character set BEFORE any file write. Matches the
+# verifier's intent-parse validation.
+dispatch_id_re='^[A-Za-z0-9._-]+$'
+if [[ ! "$dispatch_id" =~ $dispatch_id_re ]]; then
+  echo "dispatch-family-review: --dispatch-id '$dispatch_id' must match $dispatch_id_re" >&2
+  echo "    dispatch_id is interpolated into prompt/raw filenames; traversal-unsafe values are refused." >&2
+  exit 64
+fi
+
 if [[ ! -r "$prompt_file" ]]; then
   echo "dispatch-family-review: --prompt-file not readable: $prompt_file" >&2
   exit 64
