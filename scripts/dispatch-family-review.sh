@@ -214,7 +214,25 @@ PY
 # Parse "OK <cap>" or blank.
 intent_cap="${intent_check#OK }"
 intent_cap="${intent_cap## }"
+
+# F6: --evidence-cap may only STRENGTHEN the intent cap (narrower = lower
+# rank). Operators can tighten a dispatch at runtime; they cannot widen
+# one. The committed intent cap is the authoritative ceiling.
+#   direct-run (2) > orchestrator-preflight (1) > static-inspection (0)
 if [[ -n "$cap_override" ]]; then
+  if ! python3 -c '
+import sys
+rank = {"direct-run": 2, "orchestrator-preflight": 1, "static-inspection": 0}
+intent, override = sys.argv[1:3]
+# Absent intent cap = no cap = rank 2 (anything allowed).
+i_rank = rank.get(intent, 2) if intent else 2
+o_rank = rank.get(override, -1)
+sys.exit(0 if 0 <= o_rank <= i_rank else 1)
+' "$intent_cap" "$cap_override"; then
+    echo "dispatch-family-review: --evidence-cap=$cap_override would weaken intent cap=${intent_cap:-<absent>}; refusing" >&2
+    echo "    cap ranks: direct-run=2 > orchestrator-preflight=1 > static-inspection=0" >&2
+    exit 64
+  fi
   intent_cap="$cap_override"
 fi
 
@@ -228,6 +246,7 @@ provider_probe_hash="sha256:$(printf '%s' "$probe_out" | shasum -a 256 | awk '{p
 # ---- invoke CLI -----------------------------------------------------
 
 started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+started_epoch="$(date -u +%s)"
 
 raw_stdout="$raw_base.raw.txt"
 raw_stderr="$raw_base.stderr.txt"
@@ -308,6 +327,21 @@ if [[ $exit_code -eq 0 && ! -f "$resolved_artifact" ]]; then
   # Absent → fail the dispatch (no fabrication).
   artifact_status="failed"
   problems+=("expected artifact not produced at: $resolved_artifact")
+fi
+
+# F7: stale-artifact detection for codex/claude. If the CLI exited 0 but
+# did not actually write the expected artifact, and a stale file with that
+# name already existed, the wrapper would silently hash the old content
+# and record a "completed" dispatch. Compare artifact mtime against the
+# dispatch start epoch — any mtime older than start means the CLI didn't
+# touch it. Gemini is exempt: the wrapper writes gemini artifacts itself
+# from stdout, so the mtime is always post-start by construction.
+if [[ "$family" != "gemini" && $exit_code -eq 0 && -f "$resolved_artifact" ]]; then
+  artifact_mtime="$(python3 -c 'import os,sys; print(int(os.path.getmtime(sys.argv[1])))' "$resolved_artifact")"
+  if (( artifact_mtime < started_epoch )); then
+    artifact_status="failed"
+    problems+=("stale artifact: mtime ($artifact_mtime) predates dispatch start ($started_epoch) — CLI did not write expected_artifact")
+  fi
 fi
 
 # ---- hashing --------------------------------------------------------
