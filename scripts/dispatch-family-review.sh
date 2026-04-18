@@ -1,0 +1,483 @@
+#!/usr/bin/env bash
+# dispatch-family-review.sh — minimal wrapper for v1.3+ external family
+# dispatch. Reads an intent entry, invokes the real CLI, captures raw
+# output, writes a result entry atomically, enforces provider-family
+# match and evidence-cap post-run.
+#
+# This is the wrapper that closes the v1.3.0 incident class: orchestrator
+# sessions can no longer hand-author dispatch-result entries or simulate
+# provider diversity by spawning Claude subagents with foreign family
+# labels. All external-CLI dispatches MUST go through this wrapper.
+#
+# Usage:
+#   bash scripts/dispatch-family-review.sh \
+#     --family <codex|gemini|claude> \
+#     --lens <peer|alignment|adversarial|meta-consolidator> \
+#     --prompt-file <path> \
+#     --model <model-id> \
+#     --dispatch-id <id matching intent.dispatches[].dispatch_id> \
+#     --artifact-path <path> \
+#     --intent-file <path to dispatch-intent.yaml> \
+#     --result-file <path to dispatch-result.yaml>
+#
+# Optional:
+#   --raw-dir <path>          default review-board/.raw/
+#   --cli-binary <path>       override PATH lookup (testing)
+#   --evidence-cap <label>    override intent.evidence_cap
+#
+# Exit codes:
+#   0   — dispatch complete, result entry appended, caps respected
+#   1   — dispatch failure (CLI nonzero, provider mismatch, cap violation)
+#   2   — prerequisite missing (python3/pyyaml/CLI binary)
+#   64  — argument error
+#
+# References:
+#   plans/rosy-wondering-bee.md § Codex outside-the-box + R2 #2/#4/#5
+#   templates/02-phase-dispatch-handoff.md § Dispatch provenance contract
+
+set -euo pipefail
+
+# ---- defaults / args -------------------------------------------------
+
+family=""
+lens=""
+prompt_file=""
+model=""
+dispatch_id=""
+artifact_path=""
+intent_file=""
+result_file=""
+raw_dir=""
+cli_binary_override=""
+cap_override=""
+
+usage() {
+  sed -n '2,36p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --family)         shift; family="${1:-}" ;;
+    --lens)           shift; lens="${1:-}" ;;
+    --prompt-file)    shift; prompt_file="${1:-}" ;;
+    --model)          shift; model="${1:-}" ;;
+    --dispatch-id)    shift; dispatch_id="${1:-}" ;;
+    --artifact-path)  shift; artifact_path="${1:-}" ;;
+    --intent-file)    shift; intent_file="${1:-}" ;;
+    --result-file)    shift; result_file="${1:-}" ;;
+    --raw-dir)        shift; raw_dir="${1:-}" ;;
+    --cli-binary)     shift; cli_binary_override="${1:-}" ;;
+    --evidence-cap)   shift; cap_override="${1:-}" ;;
+    -h|--help)        usage; exit 0 ;;
+    *)
+      echo "dispatch-family-review: unknown arg: $1" >&2
+      usage >&2
+      exit 64
+      ;;
+  esac
+  shift || true
+done
+
+missing=()
+[[ -z "$family" ]] && missing+=("--family")
+[[ -z "$lens" ]] && missing+=("--lens")
+[[ -z "$prompt_file" ]] && missing+=("--prompt-file")
+[[ -z "$model" ]] && missing+=("--model")
+[[ -z "$dispatch_id" ]] && missing+=("--dispatch-id")
+[[ -z "$artifact_path" ]] && missing+=("--artifact-path")
+[[ -z "$intent_file" ]] && missing+=("--intent-file")
+[[ -z "$result_file" ]] && missing+=("--result-file")
+if [[ ${#missing[@]} -gt 0 ]]; then
+  echo "dispatch-family-review: missing required args: ${missing[*]}" >&2
+  exit 64
+fi
+
+case "$family" in
+  codex|gemini|claude) ;;
+  *)
+    echo "dispatch-family-review: unsupported --family: $family (allowed: codex|gemini|claude)" >&2
+    exit 64
+    ;;
+esac
+
+if [[ ! -r "$prompt_file" ]]; then
+  echo "dispatch-family-review: --prompt-file not readable: $prompt_file" >&2
+  exit 64
+fi
+if [[ ! -r "$intent_file" ]]; then
+  echo "dispatch-family-review: --intent-file not readable: $intent_file" >&2
+  exit 64
+fi
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+bundle="$(cd "$here/.." && pwd)"
+
+if [[ -z "$raw_dir" ]]; then
+  raw_dir="$bundle/review-board/.raw"
+fi
+mkdir -p "$raw_dir"
+
+# ---- prerequisite check ---------------------------------------------
+
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "dispatch-family-review: python3 missing" >&2
+  exit 2
+fi
+if ! python3 -c "import yaml" >/dev/null 2>&1; then
+  echo "dispatch-family-review: python3 pyyaml missing" >&2
+  exit 2
+fi
+
+# ---- CLI binary resolution ------------------------------------------
+
+expected_cli="$family"
+
+if [[ -n "$cli_binary_override" ]]; then
+  resolved_exec="$cli_binary_override"
+else
+  resolved_exec="$(command -v "$expected_cli" 2>/dev/null || true)"
+fi
+
+if [[ -z "$resolved_exec" || ! -x "$resolved_exec" ]]; then
+  echo "dispatch-family-review: CLI binary '$expected_cli' not found on PATH" >&2
+  exit 2
+fi
+
+resolved_realpath="$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$resolved_exec")"
+realpath_base="$(basename "$resolved_realpath")"
+
+case "$realpath_base" in
+  codex|gemini|claude) ;;
+  *)
+    echo "dispatch-family-review: refusing — resolved binary basename '$realpath_base' not in allowlist {codex,gemini,claude}" >&2
+    echo "    resolved path: $resolved_realpath" >&2
+    exit 1
+    ;;
+esac
+
+if [[ "$realpath_base" != "$family" ]]; then
+  echo "dispatch-family-review: refusing — --family='$family' but resolved binary basename is '$realpath_base'" >&2
+  echo "    resolved path: $resolved_realpath" >&2
+  echo "    this is the guard against the v1.3.0 incident class (wrapper pointing at wrong provider)" >&2
+  exit 1
+fi
+
+# ---- intent cross-check ---------------------------------------------
+
+intent_check="$(python3 - "$intent_file" "$dispatch_id" "$family" "$expected_cli" "$model" "$artifact_path" <<'PY'
+import sys, yaml
+intent_path, did, fam, cli, model, artifact = sys.argv[1:7]
+with open(intent_path) as f:
+    intent = yaml.safe_load(f) or {}
+entries = [d for d in (intent.get("dispatches") or []) if d.get("dispatch_id") == did]
+if not entries:
+    print(f"ERR no intent entry with dispatch_id={did!r}")
+    sys.exit(1)
+if len(entries) > 1:
+    print(f"ERR multiple intent entries with dispatch_id={did!r}")
+    sys.exit(1)
+d = entries[0]
+problems = []
+if d.get("family") != fam:
+    problems.append(f"intent.family={d.get('family')!r} != --family={fam!r}")
+if d.get("expected_cli") != cli:
+    problems.append(f"intent.expected_cli={d.get('expected_cli')!r} != --family derived cli={cli!r}")
+if d.get("expected_model") != model:
+    problems.append(f"intent.expected_model={d.get('expected_model')!r} != --model={model!r}")
+if d.get("expected_artifact") != artifact:
+    problems.append(f"intent.expected_artifact={d.get('expected_artifact')!r} != --artifact-path={artifact!r}")
+if problems:
+    print("ERR " + "; ".join(problems))
+    sys.exit(1)
+print("OK " + (d.get("evidence_cap") or ""))
+PY
+)" || {
+  echo "dispatch-family-review: intent cross-check failed" >&2
+  echo "    $intent_check" >&2
+  exit 1
+}
+
+# Parse "OK <cap>" or blank.
+intent_cap="${intent_check#OK }"
+intent_cap="${intent_cap## }"
+if [[ -n "$cap_override" ]]; then
+  intent_cap="$cap_override"
+fi
+
+# ---- provider probe -------------------------------------------------
+
+raw_base="$raw_dir/${family}-${lens}"
+probe_out="$("$resolved_realpath" --version 2>&1 || true)"
+cli_version="$(printf '%s' "$probe_out" | head -n1)"
+provider_probe_hash="sha256:$(printf '%s' "$probe_out" | shasum -a 256 | awk '{print $1}')"
+
+# ---- invoke CLI -----------------------------------------------------
+
+started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+raw_stdout="$raw_base.raw.txt"
+raw_stderr="$raw_base.stderr.txt"
+
+# Build argv per family.
+set +e
+case "$family" in
+  codex)
+    "$resolved_realpath" exec --full-auto --model "$model" --prompt-file "$prompt_file" >"$raw_stdout" 2>"$raw_stderr"
+    ;;
+  gemini)
+    prompt_body="$(cat "$prompt_file")"
+    "$resolved_realpath" -p "$prompt_body" -m "$model" >"$raw_stdout" 2>"$raw_stderr"
+    ;;
+  claude)
+    prompt_body="$(cat "$prompt_file")"
+    "$resolved_realpath" --permission-mode bypassPermissions --add-dir "$bundle/.." -p "$prompt_body" --model "$model" >"$raw_stdout" 2>"$raw_stderr"
+    ;;
+esac
+exit_code=$?
+set -e
+
+ended_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+# ---- artifact handling ----------------------------------------------
+
+# Resolve artifact path against repo root (parent of parent of bundle
+# when bundle lives under frameworks/llm-dev-v1) or bundle-relative.
+resolve_artifact() {
+  local p="$1"
+  if [[ "$p" = /* ]]; then
+    printf '%s' "$p"
+  elif [[ "$p" == frameworks/* ]]; then
+    # Relative to repo root.
+    local repo_root
+    repo_root="$(cd "$bundle/../.." && pwd)"
+    printf '%s' "$repo_root/$p"
+  elif [[ "$p" == review-board/* ]]; then
+    printf '%s' "$bundle/$p"
+  else
+    printf '%s' "$bundle/$p"
+  fi
+}
+
+resolved_artifact="$(resolve_artifact "$artifact_path")"
+
+artifact_status="completed"
+problems=()
+
+if [[ $exit_code -ne 0 ]]; then
+  artifact_status="failed"
+  problems+=("CLI exit_code=$exit_code")
+fi
+
+if [[ "$family" == "gemini" && $exit_code -eq 0 ]]; then
+  # Gemini writes to stdout. Strip leading/trailing markdown fences.
+  mkdir -p "$(dirname "$resolved_artifact")"
+  python3 - "$raw_stdout" "$resolved_artifact" <<'PY'
+import sys, re
+raw_path, out_path = sys.argv[1:3]
+with open(raw_path) as f:
+    text = f.read()
+# Strip optional opening fence (```markdown / ```md / ```).
+text = re.sub(r"^\s*```[a-zA-Z0-9_+-]*\s*\n", "", text, count=1)
+# Strip optional trailing fence.
+text = re.sub(r"\n\s*```\s*$", "\n", text)
+with open(out_path, "w") as f:
+    f.write(text)
+PY
+fi
+
+if [[ $exit_code -eq 0 && ! -f "$resolved_artifact" ]]; then
+  # Codex/Claude are expected to have written artifact directly.
+  # Absent → fail the dispatch (no fabrication).
+  artifact_status="failed"
+  problems+=("expected artifact not produced at: $resolved_artifact")
+fi
+
+# ---- hashing --------------------------------------------------------
+
+file_hash() {
+  if [[ -f "$1" ]]; then
+    printf 'sha256:%s' "$(shasum -a 256 "$1" | awk '{print $1}')"
+  else
+    printf 'sha256:missing'
+  fi
+}
+
+raw_output_hash="$(file_hash "$raw_stdout")"
+artifact_sha256="$(file_hash "$resolved_artifact")"
+prompt_sha256="$(file_hash "$prompt_file")"
+
+# ---- evidence-cap post-scan -----------------------------------------
+
+evidence_labels_used_json="[]"
+evidence_cap_violations=0
+
+if [[ -f "$resolved_artifact" && "$artifact_status" == "completed" ]]; then
+  scan_out="$(python3 - "$resolved_artifact" "$intent_cap" <<'PY'
+import sys, yaml, json, re
+path, cap = sys.argv[1:3]
+cap_rank = {"direct-run": 2, "orchestrator-preflight": 1, "static-inspection": 0}
+with open(path) as f:
+    text = f.read()
+fm = {}
+if text.startswith("---"):
+    end = text.find("\n---", 3)
+    if end > 0:
+        try:
+            fm = yaml.safe_load(text[3:end]) or {}
+        except yaml.YAMLError:
+            fm = {}
+labels = set(fm.get("evidence_labels_used") or [])
+for line in text.splitlines():
+    low = line.lower()
+    if "evidence" in low:
+        for label in ("direct-run", "orchestrator-preflight", "static-inspection"):
+            if label in low:
+                labels.add(label)
+violations = 0
+if cap and cap in cap_rank:
+    cap_r = cap_rank[cap]
+    for l in labels:
+        if cap_rank.get(l, -1) > cap_r:
+            violations += 1
+print(json.dumps({"labels": sorted(labels), "violations": violations}))
+PY
+)"
+  evidence_labels_used_json="$(printf '%s' "$scan_out" | python3 -c 'import sys,json; print(json.dumps(json.loads(sys.stdin.read())["labels"]))')"
+  evidence_cap_violations="$(printf '%s' "$scan_out" | python3 -c 'import sys,json; print(json.loads(sys.stdin.read())["violations"])')"
+fi
+
+if [[ "$evidence_cap_violations" -gt 0 ]]; then
+  artifact_status="failed"
+  problems+=("evidence_cap_violations=$evidence_cap_violations (cap=$intent_cap)")
+fi
+
+# ---- atomic result-file append --------------------------------------
+
+lock_file="$result_file.lock"
+# Simple PID-file lock (macOS-safe; flock not guaranteed).
+acquire_lock() {
+  local attempts=50
+  while (( attempts > 0 )); do
+    if ( set -C; echo "$$" > "$lock_file" ) 2>/dev/null; then
+      return 0
+    fi
+    # Check if lock owner is alive.
+    local owner
+    owner="$(cat "$lock_file" 2>/dev/null || true)"
+    if [[ -n "$owner" ]] && ! kill -0 "$owner" 2>/dev/null; then
+      rm -f "$lock_file"
+    fi
+    sleep 0.1
+    (( attempts -= 1 ))
+  done
+  return 1
+}
+
+if ! acquire_lock; then
+  echo "dispatch-family-review: could not acquire lock on $lock_file" >&2
+  exit 1
+fi
+trap 'rm -f "$lock_file"' EXIT
+
+# Build result entry + atomic write via python.
+mkdir -p "$(dirname "$result_file")"
+
+# Build argv redaction — replace prompt content with path placeholder.
+case "$family" in
+  codex)
+    argv_redacted='["codex","exec","--full-auto","--model","'"$model"'","--prompt-file","<prompt-file>"]'
+    ;;
+  gemini)
+    argv_redacted='["gemini","-p","<prompt-body-redacted>","-m","'"$model"'"]'
+    ;;
+  claude)
+    argv_redacted='["claude","--permission-mode","bypassPermissions","--add-dir",".","-p","<prompt-body-redacted>","--model","'"$model"'"]'
+    ;;
+esac
+
+python3 - \
+  "$result_file" \
+  "$dispatch_id" "$family" "$lens" "$expected_cli" \
+  "$resolved_exec" "$resolved_realpath" "$cli_version" "$provider_probe_hash" \
+  "$model" "$argv_redacted" \
+  "$prompt_file" "$prompt_sha256" "$exit_code" \
+  "$started_at" "$ended_at" \
+  "$raw_stdout" "$raw_output_hash" \
+  "${intent_cap:-}" "$evidence_labels_used_json" "$evidence_cap_violations" \
+  "$artifact_path" "$artifact_sha256" "$artifact_status" \
+<<'PY'
+import sys, yaml, os, json, tempfile, shutil
+(_script, result_file,
+ dispatch_id, family, role, execution_cli,
+ resolved_exec, resolved_realpath, cli_version, provider_probe_hash,
+ model_id, argv_redacted_json,
+ prompt_path, prompt_sha256, exit_code_str,
+ started_at, ended_at,
+ raw_output_path, raw_output_hash,
+ evidence_cap, evidence_labels_json, evidence_cap_violations_str,
+ artifact_path, artifact_sha256, status) = sys.argv
+
+entry = {
+    "dispatch_id": dispatch_id,
+    "family": family,
+    "role": role,
+    "execution_provider": family,
+    "execution_cli": execution_cli,
+    "resolved_executable": resolved_exec,
+    "resolved_executable_realpath": resolved_realpath,
+    "cli_version": cli_version,
+    "provider_probe_hash": provider_probe_hash,
+    "model_id": model_id,
+    "command_argv_redacted": json.loads(argv_redacted_json),
+    "prompt_path": prompt_path,
+    "prompt_sha256": prompt_sha256,
+    "exit_code": int(exit_code_str),
+    "started_at": started_at,
+    "ended_at": ended_at,
+    "raw_output_path": raw_output_path,
+    "raw_output_hash": raw_output_hash,
+    "evidence_cap": evidence_cap or None,
+    "evidence_labels_used": json.loads(evidence_labels_json),
+    "evidence_cap_violations": int(evidence_cap_violations_str),
+    "artifact_path": artifact_path,
+    "artifact_sha256": artifact_sha256,
+    "status": status,
+    "dispatch_method": "external-cli",
+}
+
+if os.path.isfile(result_file):
+    with open(result_file) as f:
+        doc = yaml.safe_load(f) or {}
+else:
+    doc = {}
+
+results = doc.get("results") or []
+# Remove any prior entry with same dispatch_id (idempotent retry).
+results = [r for r in results if r.get("dispatch_id") != dispatch_id]
+results.append(entry)
+doc["results"] = results
+
+tmp = result_file + ".tmp"
+with open(tmp, "w") as f:
+    yaml.safe_dump(doc, f, default_flow_style=False, sort_keys=False)
+os.replace(tmp, result_file)
+PY
+
+rm -f "$lock_file"
+trap - EXIT
+
+# ---- summary --------------------------------------------------------
+
+short_hash="${artifact_sha256#sha256:}"
+short_hash="${short_hash:0:12}"
+
+if [[ "$artifact_status" == "completed" ]]; then
+  echo "dispatch-family-review: OK — $dispatch_id — artifact $(basename "$artifact_path") ($short_hash)"
+  exit 0
+else
+  echo "dispatch-family-review: FAILED — $dispatch_id" >&2
+  for p in "${problems[@]}"; do
+    echo "    ↳ $p" >&2
+  done
+  exit 1
+fi
