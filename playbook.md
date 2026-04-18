@@ -307,6 +307,116 @@ deliverable run does.
 
 ---
 
+## Parallel execution (v1.3+, expert mode)
+
+Parallel execution is running **two or more deliverables concurrently**
+on distinct feature branches. Each deliverable retains its own
+manifest, tracker, review board, and final-approval gate. Validated
+at n=2 with zero merge conflicts, zero doc-index-map races, zero
+scope-lock near-misses. A second adopter explicitly recommends
+codifying as **expert mode** with disjointness gates before n≥3.
+This section codifies the protocol.
+
+<!-- Provenance: validated at n=2 on johnny-os D5+D6 ∥ D7 (2026-04-17); folio.love retro §7 expert-mode guidance -->
+
+
+**When parallel execution is permissible.** Disjointness across all
+four axes MUST hold — if any axis fails, run sequentially.
+
+1. **Code surface.** The deliverables' `scope.allowed_paths` sets
+   are non-overlapping. Reciprocal `scope.forbidden_paths` entries
+   list the sibling's `allowed_paths`, so each worker halts if it
+   would touch the other's surface.
+2. **Review surface.** Neither deliverable's review verdicts / retros
+   reference the other's artifacts. Review-board independence holds
+   (each deliverable runs its own 3-family board).
+3. **Upstream learning.** Neither deliverable's manifest / spec
+   depends on the other's lifecycle output. If the retro of A would
+   meaningfully change the scope of B, they must run sequentially
+   so A's retro lands before B's Phase 0.
+4. **CLI dispatch budget.** Parallel runs double (or triple) the
+   CLI-family dispatch rate. Adopter must have headroom on the
+   flakiest family's provider-side capacity (typically Gemini).
+   If a fall-through model list (`cli_capability_matrix.<FAMILY>.fallback_models[]`)
+   is empty, parallel is not safe.
+
+**Core protocol.**
+
+- **Doc-index hygiene (single-touch).** Each deliverable runs the
+  project's `<DOC_INDEX_ACTIVATION?>` command exactly once at session
+  START and `<DOC_INDEX_ARCHIVE?>` exactly once at session END. No
+  mid-lifecycle regeneration. Any shared doc-index state file (the
+  auto-generated context map, the AI-agent conventions file) is
+  touched only by the orchestrator, never by mid-lifecycle workers —
+  Template 01 implicit logs-path prohibition covers `<LOGS_DIR>`; the
+  shared doc-index files should also appear in each deliverable's
+  `scope.forbidden_paths`.
+- **Shared-sequencing files use TBD stamps.** `CHANGELOG.md` and
+  `ROADMAP.md` accrue `TBD` placeholder stamps during each
+  deliverable's lifecycle; the orchestrator replaces TBDs with real
+  merge SHAs post-merge, one deliverable at a time.
+- **Manifest declares siblings.** Each manifest lists the concurrent
+  deliverables in `sibling_deliverable_ids[]` (v1.3+ schema). The
+  orchestrator verifies **reciprocal declaration** at 0-setup
+  (`check-handoff.sh` can be extended to check both manifests as
+  a pair; currently the orchestrator does this manually).
+- **Orchestrator-gated merge.** Each deliverable halts at D.6 PASSED
+  and awaits explicit merge authorization. The orchestrator chooses
+  merge order (typically "whichever was ready first") and runs
+  merges serially. Post-merge: the second deliverable rebases onto
+  the new main state BEFORE running verify-all.sh again, and
+  invokes `scripts/post-rebase-tracker-restamp.sh <tracker-path>`
+  to rewrite pre-rebase SHAs in the tracker's Evidence column.
+- **Rebase-clean policy.** The post-rebase `verify-all.sh` must
+  remain green. If the rebase introduces conflicts on non-generated
+  files, halt — do NOT auto-resolve; the sibling's merge has
+  changed semantics that the second deliverable must consciously
+  adopt.
+
+**Parallel-execution context in the deliverable handoff (S-16).** When
+a deliverable is part of a parallel run, its orchestration handoff
+document (`docs/handoffs/YYYY-MM-DD_<slug>-<version>-orchestration.md`)
+carries a top-level "Parallel execution context" section with:
+
+1. **Sibling deliverable IDs.** Each concurrent deliverable named by
+   `id` and branch.
+2. **Merge-order policy.** "First to D.6 merges first" / "Deterministic
+   order per manifest" / etc. Explicit so the orchestrator's gated-merge
+   step doesn't race.
+3. **Shared-file TBD-stamp list.** Which files will carry TBD stamps
+   and which the post-merge stamp pass will rewrite.
+4. **Coordination checkpoints.** Named tracker rows where each
+   deliverable pauses to confirm the sibling's state (typically at
+   0-setup, C, D.5, D.6 entrance, pre-merge).
+
+This structure is mandatory when `sibling_deliverable_ids[]` is
+non-empty in the manifest. A handoff that declares siblings without
+the context section is malformed (belt-and-suspenders; verify-adopter
+could be extended to check this at 0-setup).
+
+**Known limits (n=2 proven).** At n=2 with disjoint code surfaces and
+adequate CLI budget the protocol is clean. Unknowns carried forward:
+- n≥3 behavior — needs empirical test before scaling past 2.
+- Non-disjoint code-surface pairs — not tested; assume sequential
+  until tested.
+- Failure-mode: orchestrator forgets one of two `ontos log -e`
+  calls. Currently no recovery step; Rec for v1.4 — a post-merge
+  ontos-log completeness check.
+
+**Tracker-SHA re-stamp after rebase.** `scripts/post-rebase-tracker-restamp.sh
+<tracker-path>` walks the tracker's Evidence column, matches
+pre-rebase SHAs by commit message (via `git log --format='%H %s'` on
+the post-rebase branch), and rewrites to the post-rebase SHAs.
+Addresses D7 §What-broke #6 (tracker SHA staleness observed after
+the D7 rebase onto post-D5+D6 main). Run as the first post-rebase
+step; commit as its own small tracker-only commit.
+
+Evidence: D5+D6 Rec #7 + D7 Rec #5 (cross-deliverable recommendation
+to codify); D7 Rec #12 (tracker re-stamp helper); folio §7 (codify
+as expert mode with disjointness requirements, 4 axes above).
+
+---
+
 ## Failure-mode catalog (observed → framework remediation)
 
 | Failure mode                                                   | What goes wrong                                     | Framework remediation                                                              |
