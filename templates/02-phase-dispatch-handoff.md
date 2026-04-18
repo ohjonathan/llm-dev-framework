@@ -94,6 +94,26 @@ degradation.
 Absent `fallback_models` → no fall-through; provider-side capacity
 errors hard-fail as before.
 
+## Parallel-execution context (v1.3+)
+
+If the dispatching deliverable declares `sibling_deliverable_ids[]`
+in its manifest (v1.3+ schema field), the dispatch preamble's
+Runtime-facts section MUST include a short "Parallel-execution
+context" note summarizing:
+
+- Sibling deliverable IDs + their branches
+- Merge-order policy ("first to D.6 merges first" / explicit order)
+- Shared-file TBD-stamp list for this deliverable
+- Coordination checkpoint the worker should pause at (if any)
+
+Full structural definition lives in `playbook.md § Parallel
+execution`. The context note is adopter-authored per dispatch;
+the orchestrator inlines it into Runtime facts so the worker can
+reason about sibling state without reading the sibling's manifest.
+
+When `sibling_deliverable_ids[]` is empty or absent, this section
+is omitted from the preamble entirely.
+
 ## Stdout-to-file redirect (v1.3+)
 
 Some family CLIs in headless mode write the worker's final report to
