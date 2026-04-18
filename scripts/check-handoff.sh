@@ -123,6 +123,17 @@ if overlap:
     )
     rc = 1
 
+siblings = m.get("sibling_deliverable_ids") or []
+if siblings:
+    print(
+        f"check-handoff: NOTE — {path} declares "
+        f"sibling_deliverable_ids: {sorted(siblings)}. "
+        f"Reciprocity check (each sibling's manifest reciprocally lists "
+        f"this deliverable's `id`) is the orchestrator's manual duty at "
+        f"0-setup. See playbook.md § Parallel execution.",
+        file=sys.stderr,
+    )
+
 if rc == 0:
     print(f"check-handoff: OK — handoff checks pass for {path}")
 sys.exit(rc)

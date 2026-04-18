@@ -163,6 +163,14 @@ smoke_checks:
 
 regression_guards: []
 
+# (v1.3+) Demo of sibling_deliverable_ids — empty for this toy
+# example because currency-converter is a standalone deliverable.
+# An adopter running parallel execution would declare:
+#   sibling_deliverable_ids: [other-deliverable-id]
+# AND list the sibling's scope.allowed_paths in this manifest's
+# scope.forbidden_paths. See playbook.md § Parallel execution.
+sibling_deliverable_ids: []
+
 # (v1.2+) Optional review-round log. Orchestrator appends one entry per
 # meta-consolidator run; verify-circuit-breaker.sh reads this array to
 # detect cross-round ID overlap (halt) vs new IDs (not a halt). Demo-only

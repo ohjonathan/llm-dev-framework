@@ -411,6 +411,32 @@ properties:
           type: string
           minLength: 1
 
+  sibling_deliverable_ids:
+    description: |
+      (v1.3+) List of deliverable IDs that are running concurrently
+      with this one under the parallel-execution protocol (playbook
+      § Parallel execution, expert mode). Non-empty declaration
+      obliges the orchestrator to:
+        - verify each sibling's manifest reciprocally lists this
+          deliverable's `id` (reciprocity check — currently orchestrator-
+          manual; future hook: check-handoff.sh extended with
+          `--sibling-manifest <path>`);
+        - list each sibling's `scope.allowed_paths` in THIS manifest's
+          `scope.forbidden_paths` (scope-isolation axis);
+        - include a "Parallel-execution context" section in the
+          deliverable's orchestration handoff (Template 02 subsection
+          with sibling IDs + merge-order policy + TBD-stamp list +
+          coordination checkpoints);
+        - run scripts/post-rebase-tracker-restamp.sh on the tracker
+          after any rebase onto post-sibling-merge main.
+      Empty or absent = sequential run, no coordination needed.
+      Evidence: D5+D6 Rec #7 + D7 Rec #5 + folio §7.
+    type: array
+    items:
+      type: string
+      pattern: "^[a-z][a-z0-9]*([.-][a-z0-9]+)*$"
+    uniqueItems: true
+
   self_review_caveats:
     description: |
       (v1.3+, P13) Explicit declarations of cases where a family serves
