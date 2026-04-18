@@ -204,6 +204,21 @@ A numbered list the author works through in the fix phase (phase A
 update for B, or phase D.4 for D). Each numbered action cites the
 preserved-blocker ID it closes.
 
+## Smoke-check re-baseline implications (v1.3+)
+For each preserved blocker, flag whether closing it will change the
+shape of an artifact that a manifest `smoke_checks[*].checks[*].command`
+regex consumes. Fix-author MUST re-baseline affected regexes as part
+of D.4 (Template 14 § Smoke-check re-baseline).
+
+| Blocker ID | Changes artifact shape? | Smoke-check(s) implicated | Re-baseline action |
+|------------|-------------------------|---------------------------|--------------------|
+| <id>       | yes / no                | <phase>.<check-name>      | <what regex changes> / n/a |
+
+If every row is "no", the D.4 fix-author confirms no smoke re-baseline
+needed. Prevents D7 FL-manifest-smoke-regex — a spec change at A-r3
+introduced inline comments to `.env.example` which broke the Phase C
+smoke regex `=(.*)$`, false-failing D.5 codex until mid-D.5 re-baseline.
+
 ## Decision summary
 One paragraph explaining the overall status and why.
 ```

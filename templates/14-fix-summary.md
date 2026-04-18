@@ -109,6 +109,24 @@ None, OR list each:
 | Check | Result | Evidence |
 |-------|--------|----------|
 
+## Smoke-check re-baseline (v1.3+)
+Check ONE:
+
+- [ ] No fix in this summary changes the shape of an artifact that a
+  manifest `smoke_checks[*].checks[*].command` regex consumes.
+  `smoke_checks` as authored at Phase 0 remain correct.
+- [ ] At least one fix changes artifact shape (new file format, new
+  comment convention, new field ordering, etc.). Manifest
+  `smoke_checks` regexes were diffed against the post-fix artifact
+  shape and updated in commit `<sha>` to match. Evidence: <diff
+  summary>.
+
+Unchecked = unknown state; D.5 verifiers may re-fail smoke checks on
+the post-fix branch. Evidence: D7 FL-manifest-smoke-regex (Phase C
+smoke regex `=(.*)$` captured inline-comment text after SPEC-6's
+§4.9.2 inline-comment format landed at A-r3; false-failed D.5 codex
+verification until regex re-baselined mid-D.5 to `=([^#\n]*)`).
+
 ## Commits
 | SHA | Blocker addressed | Message |
 |-----|-------------------|---------|
