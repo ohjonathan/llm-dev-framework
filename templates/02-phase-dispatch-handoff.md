@@ -230,7 +230,7 @@ files co-located with the deliverable's review-board:
       exit_code:                     <0 on success>
       started_at:                    <iso-8601 UTC>
       ended_at:                      <iso-8601 UTC>
-      raw_output_path:               review-board/.raw/<family>-<lens>.raw.txt  # repo-relative
+      raw_output_path:               review-board/.raw/<dispatch-id>.raw.txt  # repo-relative, keyed by dispatch_id
       raw_output_hash:               sha256:<hash>
       evidence_cap:                  <cap or null>
       evidence_labels_used:          [<labels from verdict frontmatter + body>]

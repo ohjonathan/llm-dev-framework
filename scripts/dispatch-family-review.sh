@@ -141,7 +141,7 @@ else
   cp "$prompt_file" "$canonical_prompt_abs"
   prompt_path_rel="$prompts_rel_dir/${dispatch_id}.md"
 fi
-raw_output_path_rel="$raw_rel_dir/${family}-${lens}.raw.txt"
+raw_output_path_rel="$raw_rel_dir/${dispatch_id}.raw.txt"
 
 # ---- prerequisite check ---------------------------------------------
 
@@ -273,8 +273,8 @@ provider_probe_hash="sha256:$(printf '%s' "$probe_out" | shasum -a 256 | awk '{p
 started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 started_epoch="$(date -u +%s)"
 
-raw_stdout="$raw_abs_dir/${family}-${lens}.raw.txt"
-raw_stderr="$raw_abs_dir/${family}-${lens}.stderr.txt"
+raw_stdout="$raw_abs_dir/${dispatch_id}.raw.txt"
+raw_stderr="$raw_abs_dir/${dispatch_id}.stderr.txt"
 
 # Build argv per family.
 # F2: Codex CLI uses positional prompt or stdin sentinel '-' — there is no
