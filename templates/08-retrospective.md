@@ -93,6 +93,51 @@ Each:
 - **Evidence:** <path>
 - **Implication:** <what this tells us about the framework or the problem>
 
+## Framework learnings (v1.3+ — 7 subsections, required)
+
+Feed v(N+1) scope. All seven subsections are required; none may be
+empty (write "none observed this run" explicitly if a category
+produced no signal — silence is indistinguishable from
+not-reviewed). Subsections 1–5 pair with the retrospective
+body above and the 7-subsection structure is the v(N+1) scoping
+surface.
+
+### 1. Token-fill friction
+Which tokens were hard to fill, ambiguous, or unused? Any missing
+tokens the templates needed but `tokens.md` didn't define?
+
+### 2. Template gaps
+Where did a template force improvisation or work-around a missing
+section? Any halt condition that fired unnecessarily, or one that
+should have fired but didn't?
+
+### 3. Multi-family dispatch friction
+How well did the parallel 3-family dispatch work in practice? CLI
+reliability per family, context-window pressure, verdict-quality
+differences. Quote provider-side capacity events (429s, model
+unavailability) with fall-through outcomes.
+
+### 4. Verify-script accuracy
+Did `verify-all.sh` catch real issues? Miss any? False positives?
+Cite per-script observations.
+
+### 5. Manifest / schema ergonomics
+Was the deliverable manifest easy to draft? Schema validation
+helpful or noisy? Any field gaps that forced prose workarounds?
+
+### 6. Concrete v(N+1) recommendations (ranked)
+Ranked list of what to fix, add, or remove in the framework — each
+tied to a specific friction event from this run. One-line each;
+use format `Target: <file>. Change: <edit>. Rationale: <event>`.
+
+### 7. Parallel-execution friction (v1.3+)
+If this deliverable ran concurrently with any sibling, record the
+observed friction (scope-isolation near-misses, ontos-map races,
+rebase pain, tracker SHA staleness, coordination overhead). If the
+deliverable ran sequentially, write "sequential run; N/A" — the
+subsection is still required so v(N+1) can distinguish "no parallel"
+from "unexamined."
+
 ## Recommended framework updates
 A numbered list the framework maintainer works through. Each entry:
 - Target file: <template or framework.md>
