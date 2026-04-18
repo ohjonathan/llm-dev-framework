@@ -248,10 +248,11 @@ files co-located with the deliverable's review-board:
 - **Worker owns verdict body + verdict frontmatter.** MAY NOT write
   `execution_provider` in verdict frontmatter — that field is reserved
   for wrapper-injected provenance (v1.4). In v1.3, it must be absent.
-  `verify-family-dispatch.sh` FAILS on self-reported
-  `execution_provider` that mismatches the result, and WARNs on a
-  matching self-report (the worker should not be writing the field
-  at all).
+  `verify-family-dispatch.sh` FAILS on ANY presence of
+  `execution_provider` in verdict frontmatter, whether or not the
+  self-reported value matches the wrapper's record. The worker's
+  contract is to leave the field absent; the verifier enforces that
+  contract without a warn-only branch.
 - **No simulation.** The Agent tool executes Claude, period. Spawning
   an Agent subagent with `family: gemini` or `family: codex` labels
   produces Claude output with foreign labels — zero provider-diversity
