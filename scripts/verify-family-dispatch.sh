@@ -279,15 +279,28 @@ if dup_ids:
     sys.exit(1)
 
 # Fail-fast: every intent.expected_artifact MUST resolve under
-# <bundle>/review-board/. This catches malformed intent files before
-# per-dispatch hashing ever runs.
+# <bundle>/review-board/ AND the leaf path MUST NOT be a symlink (F25).
+# Without the symlink check, an adversary can pre-plant a symlink at
+# expected_artifact → v1.3.0-dispatch-intent.yaml; resolve() follows
+# it and the boundary check passes because the target is still under
+# review-board/. The wrapper then writes to the target, and the
+# verifier validates the corrupted file. Catch the lexical symlink
+# here so a committed attack never passes parse.
 review_board_root = (bundle / "review-board").resolve()
 for d in dispatches:
     exp_artifact = d.get("expected_artifact", "")
     if not exp_artifact:
         print(f"FAIL intent-parse: {d.get('dispatch_id', '<unnamed>')} — missing expected_artifact", file=sys.stderr)
         sys.exit(1)
-    resolved = resolve_artifact_path(bundle, exp_artifact).resolve()
+    lexical = resolve_artifact_path(bundle, exp_artifact)
+    if lexical.is_symlink():
+        print(
+            f"FAIL intent-parse: {d.get('dispatch_id', '<unnamed>')} — "
+            f"expected_artifact {exp_artifact!r} is a symlink: {lexical} → {lexical.resolve()}",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    resolved = lexical.resolve()
     try:
         resolved.relative_to(review_board_root)
     except ValueError:
@@ -439,7 +452,17 @@ for d in dispatches:
     # "review-board" (including symlinks to external paths).
     resolved_artifact = resolve_artifact_path(bundle, artifact_path)
 
-    if not resolved_artifact.is_file():
+    # F25: reject a symlink at the artifact path. Without this, a
+    # post-dispatch symlink plant (redirecting to another review-board
+    # file) would pass the boundary check and the hash recomputation
+    # would hash the symlink target — the verifier would accept the
+    # corrupted dispatch.
+    if resolved_artifact.is_symlink():
+        problems.append(
+            f"expected_artifact is a symlink: {resolved_artifact} → "
+            f"{resolved_artifact.resolve()}"
+        )
+    elif not resolved_artifact.is_file():
         problems.append(f"expected_artifact not on disk: {resolved_artifact}")
     else:
         resolved_real = resolved_artifact.resolve()

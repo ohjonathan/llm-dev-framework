@@ -303,6 +303,15 @@ elif os.path.isabs(rel):
     p = Path(rel)
 else:
     p = bundle / rel
+# F25: reject a pre-planted symlink at the expected artifact path.
+# Without this gate the earlier F19 boundary check (which calls
+# .resolve()) would follow the symlink and accept its target — even
+# when the target is a totally different repo file like
+# review-board/v1.3.0-dispatch-intent.yaml. The wrapper would then
+# write Gemini stdout to the symlink target, silently overwriting it.
+if os.path.islink(str(p)):
+    print(f"SYMLINK:{p}", end="")
+    sys.exit(1)
 resolved = p.resolve()
 review_board_root = (bundle / "review-board").resolve()
 try:
@@ -328,6 +337,11 @@ case "$artifact_check" in
   INVALIDATED:*)
     echo "dispatch-family-review: refusing — --artifact-path resolves under _invalidated/: ${artifact_check#INVALIDATED:}" >&2
     exit 64
+    ;;
+  SYMLINK:*)
+    echo "dispatch-family-review: refusing — --artifact-path is a symlink: ${artifact_check#SYMLINK:}" >&2
+    echo "    (the artifact path must be a regular file or nonexistent leaf; a symlink would redirect the wrapper write to the symlink target)" >&2
+    exit 1
     ;;
   *)
     echo "dispatch-family-review: artifact-path canonicalization failed: $artifact_check" >&2
