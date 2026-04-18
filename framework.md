@@ -343,22 +343,35 @@ generator (see `manifest/generator-spec.md`) exists to eliminate hand-cloning.
 
 When a worker family serves more than one role on the same artifact
 lifecycle — e.g., the Phase C `implementation-author` also serves
-Phase D.2 alignment, D.3 meta-consolidator, D.4 fix-author, or D.5
-verifier — the overlap is a **self-review caveat**. Self-review is
-permissible under adopter constraint (≤ 4 families forces some
-overlap) but MUST be mechanically visible.
+Phase D.2 alignment, D.3 meta-consolidator, OR D.5 verifier — the
+overlap is a **self-review caveat**. Phase D.4 fix-author is
+deliberately EXCLUDED from the overlap detection: D.4 is continuation
+of authoring, not review; C-author serving D.4 is the default
+pattern (fix-author on any other phase still counts as review, to
+prevent an adversarial manifest from minting a synthetic exclusion).
+Self-review is permissible under adopter constraint (≤ 4 families
+forces some overlap) but MUST be mechanically visible.
 
 **Enforcement.**
 
 1. The manifest MUST declare each overlapping (family, phases) pair
-   in a top-level `self_review_caveats[]` array with a free-form
-   `rationale`. `verify-p3.sh` fails any manifest where a detected
-   self-review overlap is undeclared.
+   in a top-level `self_review_caveats[]` array with a `rationale`
+   of at least 10 characters. `verify-p3.sh` fails any manifest
+   where a detected self-review overlap is undeclared; it also
+   cross-checks that the declared `phases[]` includes the actual
+   overlap phase(s) and that `rationale` is not a placeholder.
 2. The overlapping family's verdict artifacts on the affected phases
-   MUST carry `self_review: true` in frontmatter. Reviewers consuming
-   the verdict treat self-review findings with the same evidence
-   discipline as external findings (P2/P5) but the meta-consolidator
-   treats them with explicit agreement-check for P5 priority.
+   SHOULD carry `self_review: true` in frontmatter. Reviewers
+   consuming the verdict treat self-review findings with the same
+   evidence discipline as external findings (P2/P5) but the
+   meta-consolidator treats them with explicit agreement-check for
+   P5 priority. **Enforcement gap (v1.3+):** no `verify-*.sh`
+   inspects emitted verdict frontmatter for the tag. Adopters who
+   need mechanical assurance should wire a bundled
+   `verify-verdict-frontmatter.sh` in their CI or defer to v1.4 scope
+   (a framework-shipped verifier is an open item for the next minor
+   release). Rule downgraded from MUST to SHOULD until the mechanical
+   check ships.
 3. When the fix-author family (Phase D.4) is also a D.5 verifier,
    Phase D.5 MUST include at least one **non-self-review** verifier
    (a different family) with `test_runner: true` declared in

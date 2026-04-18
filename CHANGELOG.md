@@ -49,7 +49,7 @@ bundled example manifests stay at `manifest_version: "1.0.0"` /
 | 1.6 | `writes_files_non_interactively` capability + Template 02 stdout-to-file redirect for `-p`-stdout families (absorbs folio B-4). |
 | 2.5 | Template 12 § 12 Helper-divergence disclosure — extend-vs-diverge decision before Phase C. |
 | 2.6 | Templates 03 + 05 test-blessed divergence audit on Phase D. |
-| 3.3 | Template 04 + example-manifest `docs/logs/` in forbidden_paths + Template 01 implicit logs-path prohibition for review-phase workers. |
+| 3.3 | Template 01 implicit logs-path prohibition for review-phase workers (inherited by Templates 03 / 04 / 05 / 06 / 15 / 19 via `wraps: 01-worker-session-contract.md` composition) + example-manifests `docs/logs/` in `scope.forbidden_paths` (belt-and-suspenders). |
 | 3.4 | Template 01 Commit-split-by-role: authoring workers commit; review-phase workers do not. Templates 03 + 15 reinforce; tokens.md `<CLI_CLAUDE?>` documents `--disallowed-tools "Bash(git commit*)"`. |
 | 4.3 | Template 02 parallel-execution context per-dispatch pointer to `playbook.md § Parallel execution`. |
 | 4.4 | Schema `sibling_deliverable_ids[]` top-level field + check-handoff informational note. |
