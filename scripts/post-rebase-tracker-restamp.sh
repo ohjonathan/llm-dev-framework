@@ -119,13 +119,34 @@ for sha in "${candidates[@]}"; do
   # Preserve the original's length (7-char short SHAs stay short).
   replacement="${new_sha:0:${#sha}}"
 
-  # Portable in-place replace (BSD sed on macOS + GNU sed on Linux both
-  # accept `-i.bak`; we delete the .bak afterward).
-  if sed -i.bak "s/\\b${sha}\\b/${replacement}/g" "$tracker"; then
-    rm -f "${tracker}.bak"
+  # v1.3 CLAUDE-BLK-3 + CLAUDE-SF-13 closure: use Python re.sub for
+  # the word-boundary substitution (BSD sed on macOS does NOT
+  # interpret `\b` as a word boundary; it treats the escape as
+  # literal `b`, producing silent no-ops). Python's re `\b` works
+  # cross-platform. Also: cmp the file before/after and only
+  # increment rewrites if the content actually changed — closes the
+  # counting-masks-failure defect where the old script reported
+  # rewrites>0 on a no-op sed.
+  pre_hash="$(python3 -c 'import hashlib,sys; print(hashlib.sha1(open(sys.argv[1],"rb").read()).hexdigest())' "$tracker")"
+
+  if python3 - "$tracker" "$sha" "$replacement" <<'PY'
+import re, sys
+path, sha, repl = sys.argv[1], sys.argv[2], sys.argv[3]
+with open(path) as f:
+    content = f.read()
+new_content = re.sub(r"\b" + re.escape(sha) + r"\b", repl, content)
+with open(path, "w") as f:
+    f.write(new_content)
+PY
+  then
+    post_hash="$(python3 -c 'import hashlib,sys; print(hashlib.sha1(open(sys.argv[1],"rb").read()).hexdigest())' "$tracker")"
+    if [[ "$pre_hash" == "$post_hash" ]]; then
+      echo "post-rebase-tracker-restamp: $sha not found via \\b word-boundary in $tracker (no change) — skip" >&2
+      unresolved=$((unresolved + 1))
+      continue
+    fi
   else
-    rm -f "${tracker}.bak"
-    echo "post-rebase-tracker-restamp: sed replace failed for $sha" >&2
+    echo "post-rebase-tracker-restamp: python3 re.sub failed for $sha" >&2
     unresolved=$((unresolved + 1))
     continue
   fi

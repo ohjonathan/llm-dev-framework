@@ -79,6 +79,29 @@ for fixture in "$bundle/manifest/example-manifest.yaml" "$bundle/manifest/exampl
   echo
 done
 
+# v1.3 regression: post-rebase-tracker-restamp.sh is adopter-invoked
+# post-rebase, not per-bundle. Fixture exercises the script's
+# runs-cleanly-on-unmatchable-input path — deadbeefdeadbeef SHAs filter
+# as false-positive hex, rewrites=0 unresolved=0, exit 0. Closes
+# CLAUDE-SF-7 (fixture-regression wiring deferred in build plan).
+echo "::: post-rebase-tracker-restamp.sh (fixture) :::"
+# Copy fixture to a tmp file so the script's in-place edit doesn't
+# touch the bundled fixture (which is git-tracked).
+fixture_copy="$(mktemp)"
+cp "$bundle/examples/tracker-rebase-fixture.md" "$fixture_copy"
+if bash "$here/post-rebase-tracker-restamp.sh" --tracker "$fixture_copy"; then
+  :
+else
+  status=$?
+  if [[ $status -eq 2 ]]; then
+    skipped+=("post-rebase-tracker-restamp.sh(fixture)")
+  else
+    failed+=("post-rebase-tracker-restamp.sh(fixture)")
+  fi
+fi
+rm -f "$fixture_copy"
+echo
+
 echo "-----------------------------------------------------------------"
 if [[ ${#failed[@]} -gt 0 ]]; then
   echo "verify-all: FAILED: ${failed[*]}"
