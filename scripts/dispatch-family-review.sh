@@ -303,17 +303,30 @@ elif os.path.isabs(rel):
     p = Path(rel)
 else:
     p = bundle / rel
-# F25: reject a pre-planted symlink at the expected artifact path.
-# Without this gate the earlier F19 boundary check (which calls
-# .resolve()) would follow the symlink and accept its target — even
-# when the target is a totally different repo file like
-# review-board/v1.3.0-dispatch-intent.yaml. The wrapper would then
-# write Gemini stdout to the symlink target, silently overwriting it.
-if os.path.islink(str(p)):
-    print(f"SYMLINK:{p}", end="")
+# F26: reject a symlink at ANY component along the lexical path from
+# bundle/review-board down to the leaf. F25 only checked the final
+# leaf, which misses attacks like `review-board/alias -> .` where
+# `alias` is a parent-component symlink — os.path.islink(leaf) returns
+# False there because the leaf itself is a regular file (reached via
+# the parent symlink). The .resolve() boundary check above would still
+# accept the write because the resolved target is under review-board.
+rb_lexical = bundle / "review-board"
+if os.path.islink(str(rb_lexical)):
+    print(f"SYMLINK:{rb_lexical}", end="")
     sys.exit(1)
+try:
+    rel_parts = p.relative_to(rb_lexical).parts
+except ValueError:
+    rel_parts = None  # p not under review-board; boundary check handles it
+if rel_parts is not None:
+    cur = rb_lexical
+    for part in rel_parts:
+        cur = cur / part
+        if os.path.islink(str(cur)):
+            print(f"SYMLINK:{cur}", end="")
+            sys.exit(1)
 resolved = p.resolve()
-review_board_root = (bundle / "review-board").resolve()
+review_board_root = rb_lexical.resolve()
 try:
     resolved.relative_to(review_board_root)
 except ValueError:

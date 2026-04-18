@@ -279,24 +279,42 @@ if dup_ids:
     sys.exit(1)
 
 # Fail-fast: every intent.expected_artifact MUST resolve under
-# <bundle>/review-board/ AND the leaf path MUST NOT be a symlink (F25).
-# Without the symlink check, an adversary can pre-plant a symlink at
-# expected_artifact → v1.3.0-dispatch-intent.yaml; resolve() follows
-# it and the boundary check passes because the target is still under
-# review-board/. The wrapper then writes to the target, and the
-# verifier validates the corrupted file. Catch the lexical symlink
-# here so a committed attack never passes parse.
+# <bundle>/review-board/ AND no component of the lexical path may be a
+# symlink. F25 only checked the leaf, which misses parent-component
+# symlinks like review-board/alias -> . that redirect writes without
+# making the leaf itself a symlink. F26 walks every component.
 review_board_root = (bundle / "review-board").resolve()
+rb_lexical = bundle / "review-board"
+
+
+def first_symlink_component(lexical, rb):
+    """Return the first path (lexical) along rb → leaf that is a symlink,
+    or None. rb itself included so a symlinked review-board/ trips the gate."""
+    if os.path.islink(str(rb)):
+        return rb
+    try:
+        rel_parts = lexical.relative_to(rb).parts
+    except ValueError:
+        return None  # lexical not under rb; boundary check will handle it
+    cur = rb
+    for part in rel_parts:
+        cur = cur / part
+        if os.path.islink(str(cur)):
+            return cur
+    return None
+
+
 for d in dispatches:
     exp_artifact = d.get("expected_artifact", "")
     if not exp_artifact:
         print(f"FAIL intent-parse: {d.get('dispatch_id', '<unnamed>')} — missing expected_artifact", file=sys.stderr)
         sys.exit(1)
     lexical = resolve_artifact_path(bundle, exp_artifact)
-    if lexical.is_symlink():
+    sym = first_symlink_component(lexical, rb_lexical)
+    if sym is not None:
         print(
             f"FAIL intent-parse: {d.get('dispatch_id', '<unnamed>')} — "
-            f"expected_artifact {exp_artifact!r} is a symlink: {lexical} → {lexical.resolve()}",
+            f"expected_artifact {exp_artifact!r} traverses a symlink at {sym} → {sym.resolve()}",
             file=sys.stderr,
         )
         sys.exit(1)
@@ -452,15 +470,17 @@ for d in dispatches:
     # "review-board" (including symlinks to external paths).
     resolved_artifact = resolve_artifact_path(bundle, artifact_path)
 
-    # F25: reject a symlink at the artifact path. Without this, a
-    # post-dispatch symlink plant (redirecting to another review-board
-    # file) would pass the boundary check and the hash recomputation
-    # would hash the symlink target — the verifier would accept the
-    # corrupted dispatch.
-    if resolved_artifact.is_symlink():
+    # F26: reject a symlink at ANY component along the lexical path.
+    # Without this, a post-parse plant (either a leaf symlink — F25 —
+    # or a parent-component symlink that F25 missed) would pass the
+    # boundary check and the hash recomputation would hash the symlink
+    # target. Use first_symlink_component() which walks review-board
+    # → leaf.
+    sym_component = first_symlink_component(resolved_artifact, rb_lexical)
+    if sym_component is not None:
         problems.append(
-            f"expected_artifact is a symlink: {resolved_artifact} → "
-            f"{resolved_artifact.resolve()}"
+            f"expected_artifact traverses a symlink at {sym_component} → "
+            f"{sym_component.resolve()}"
         )
     elif not resolved_artifact.is_file():
         problems.append(f"expected_artifact not on disk: {resolved_artifact}")
