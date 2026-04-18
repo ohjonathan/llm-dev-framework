@@ -56,8 +56,29 @@ if [[ -z "$manifest" || ! -r "$manifest" ]]; then
   exit 2
 fi
 
+# CLAUDE-SF-4 warning banner (v1.3+): this script EXECUTES manifest-
+# declared command strings via `eval`. Any adopter running it against
+# a vendored or sibling manifest is running those commands with their
+# own permissions. Print the warning unconditionally on start so the
+# operator has no "I didn't realize" defense.
+cat >&2 <<BANNER
+==============================================================================
+WARNING: verify-gate-commands.sh executes manifest-declared commands verbatim
+         via the shell (bash `eval`). Only run against a manifest you trust.
+         Malicious or buggy commands will execute with your shell's permissions.
+         Manifest: $manifest
+==============================================================================
+BANNER
+
+# CLAUDE-SF-4 mktemp (v1.3+): replace /tmp/<pid> with mktemp to avoid
+# TOCTOU symlink-race on multi-user hosts. Previous pattern could be
+# pre-planted as a symlink to an arbitrary path and tricked into
+# overwriting.
+rows_file="$(mktemp)"
+trap 'rm -f "$rows_file"' EXIT
+
 # Emit a newline-delimited TSV on stdout: category<TAB>id<TAB>command<TAB>expect
-python3 - "$manifest" <<'PY' > /tmp/verify-gate-commands-rows.$$
+python3 - "$manifest" <<'PY' > "$rows_file"
 import sys, yaml
 
 path = sys.argv[1]
@@ -192,9 +213,9 @@ echo
 while IFS=$'\t' read -r category id cmd expect; do
   [[ -z "$category" ]] && continue
   check_row "$category" "$id" "$cmd" "$expect"
-done < /tmp/verify-gate-commands-rows.$$
+done < "$rows_file"
 
-rm -f /tmp/verify-gate-commands-rows.$$
+# rows_file cleanup handled by trap above.
 
 echo
 if [[ $rc -eq 0 ]]; then
