@@ -1,10 +1,25 @@
 #!/usr/bin/env bash
-# model-availability-probe.sh — v1.3
+# model-availability-probe.sh — v1.3 (pre-P14 legacy; same-family use only)
 #
 # Probe a family's fallback_models[] list by issuing a cheap "ok" request to
 # each candidate in order. Emit the identifier of the first responsive model
 # to stdout. Pairs with `cli_capability_matrix.<family>.fallback_models[]` in
-# the manifest schema and the Template 02 fall-through dispatch preamble.
+# the manifest schema.
+#
+# P14 narrowing (R-32 / v1.3): cross-provider dispatch MUST go through
+# `scripts/dispatch-family-review.sh --model auto`. That wrapper delegates
+# model selection to the target CLI's own default configuration (Claude
+# uses published aliases; Codex/Gemini omit -m and inherit CLI config).
+# Passing a concrete competitor model to a competitor CLI via -m/--model
+# is rejected by the wrapper under P14 (cross-provider literal → exit 64).
+#
+# This script is retained as pre-P14 infrastructure for SAME-FAMILY
+# fallback probing (e.g., a Claude orchestrator probing its own alias
+# list). Cross-provider use is superseded by the R-21 doctrine
+# (playbook.md § External family dispatch): on P3 fallback ladder
+# trigger, append a NEW dispatch-intent entry with expected_model: auto
+# and a distinct dispatch_id for the substitute family. Mechanical
+# cross-provider fall-through (auto-append + auto-dispatch) is v1.4.
 #
 # Addresses D4 FL#4 + D5+D6 FL#2 + D7 FL-gemini-capacity (3-deliverable
 # recurrence of gemini-3.1-pro-preview 429s / "no capacity" hard-stops

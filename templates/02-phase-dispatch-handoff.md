@@ -70,44 +70,54 @@ This preflight is orchestrator-side and not inlined into worker
 prompts. Workers see only the BEGIN DISPATCH PREAMBLE block that
 follows.
 
-## Provider-capacity fall-through (v1.3+)
+## Provider-capacity fall-through (v1.3 — declarative; mechanical consumers v1.4)
 
-Before invoking a worker, the orchestrator resolves the target model
-for the family's dispatch. If the manifest declares
-`cli_capability_matrix.<FAMILY>.fallback_models[]`, the orchestrator
-tries each candidate in order and uses the first that responds:
+Under v1.3, `cli_capability_matrix.<FAMILY>.fallback_models[]` is
+**declarative-only** (R-22 pattern). It documents the family's
+ordered fallback preference for adopter readability but is NOT
+consumed mechanically as a cross-provider model-selection driver.
+Passing a concrete fallback model to an external CLI via `-m` /
+`--model` is rejected by `dispatch-family-review.sh` under P14 —
+cross-provider literal `expected_model` is a framework violation
+(R-2 / R-3, unchanged since v1.3.0).
 
-```bash
-# Pick the first responsive model from the fallback list (python3 +
-# pyyaml; v1.3+ — replaces the v1.2-draft `yq -r` one-liner):
-bash scripts/model-availability-probe.sh <family> \
-  $(python3 -c '
-import sys, yaml
-m = yaml.safe_load(open(sys.argv[1]))
-fam = (m.get("cli_capability_matrix") or {}).get(sys.argv[2]) or {}
-for x in fam.get("fallback_models", []) or []:
-    print(x)
-' <manifest-path> <family>)
-```
+**Operational fallback under v1.3 (R-21 doctrine — see
+`playbook.md § External family dispatch`).** When the P3 reviewer-
+family ladder triggers (primary family fails `1h retry → ≤24h halt
+→ documented fallback` per `framework.md § P3`), the orchestrator
+resolves the fallback by **appending a new dispatch-intent entry**
+with a distinct `dispatch_id`, the substitute family's `family` /
+`expected_provider` / `expected_cli`, and `expected_model: auto`.
+The original pending entry is NEVER mutated. The wrapper delegates
+model selection to the substitute family's CLI default per
+`framework.md § P14` Enforcement rule 1. If no substitute family
+can respond, escalate per `framework.md § P3` (documented 3-lens
+fallback + supplementary round).
 
-On 429 / "no capacity" / model-not-available errors during the probe,
-the script falls through to the next candidate and emits the chosen
-identifier to stdout. The orchestrator then invokes the family's
-canonical CLI with that model (e.g., `-m <chosen-model>` for Gemini,
-`--model <chosen-model>` for Codex / Claude). If no candidate
-responds (exit 1), escalate per `framework.md § P3` (1h retry →
-≤24h halt → documented 3-lens fallback + supplementary round).
+Fall-through also applies **during** a dispatch: if the worker
+reports a provider-side capacity error mid-run (Template 15 halt
+class "provider-side capacity error"), the orchestrator appends a
+new intent entry for the substitute family with `expected_model:
+auto` and re-dispatches via the wrapper. The original entry's
+status records the ladder position; the substitute entry carries
+the canonical verdict.
 
-Fall-through also applies **during** a dispatch: if the worker reports
-a provider-side capacity error mid-run (Template 15 halt class
-"provider-side capacity error"), the orchestrator re-runs the probe,
-picks the next responsive model, and re-dispatches from the last
-quiescent phase state. This converts what was a hard-blocking failure
-under v1.2.0's stricter P3 (D7 FL-gemini-capacity) into graceful
-degradation.
+Absent `fallback_models[]` → no documented fallback preference;
+provider-side capacity errors hard-fail unless the orchestrator
+authors a substitute-family intent entry ad hoc.
 
-Absent `fallback_models` → no fall-through; provider-side capacity
-errors hard-fail as before.
+**`scripts/model-availability-probe.sh` (pre-P14 legacy).** The
+probe script remains available for **same-family** capacity
+checking (e.g., a Claude orchestrator probing its own fallback
+aliases). Cross-provider use of the probe — passing a concrete
+competitor model to the competitor CLI — violates P14 and is
+rejected by `dispatch-family-review.sh`. The probe is not the v1.3
+fallback mechanism; R-21 + `--model auto` is.
+
+**v1.4 scope.** Mechanical cross-provider fall-through (auto-
+append intent entry + auto-dispatch via wrapper + per-family
+availability signal) is tracked as a v1.4 item under the signal-
+density lens-scaling doctrine's external-work list.
 
 ## Parallel-execution context (v1.3+)
 

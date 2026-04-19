@@ -404,12 +404,33 @@ cannot pick Claude's model; a Codex orchestrator cannot pick
 Gemini's model; a Claude orchestrator cannot pick anyone else's
 model. Each provider's CLI determines its own best available model.
 
-**Enforcement.**
+**Enforcement (v1.3 — consistency-verified delegation).**
+
+The v1.3 wrapper delegates model selection for external families
+to the target CLI's own default configuration and records the
+selection post-dispatch as audit provenance. This is a narrower
+guarantee than generalized "probe the latest available model and
+halt on uncertainty" — no external family CLI in v1.3 (Codex 0.121,
+Gemini 0.37.1) exposes a cheap model-enumeration endpoint, so
+mechanical latest-selection is deferred to v1.4. The narrowing is
+doctrine-only; the wrapper + verifier rejection surfaces below
+remain strictly enforced.
 
 1. `dispatch-family-review.sh --model auto` (default when `--model`
-   is omitted) probes the target CLI for available models and selects
-   mechanically. If the probe fails or cannot determine the latest
-   model → halt. Do not fall back to a stale default.
+   is omitted) delegates model selection to the target CLI per a
+   family-specific rule recorded in the dispatch-result entry:
+   - **claude:** strongest published alias (`opus` > `sonnet` >
+     `haiku`) parsed from `claude --help`; the Claude CLI resolves
+     the alias to the latest concrete model at runtime.
+   - **codex:** omit `-m` / `--model`; the Codex CLI uses its own
+     configured default. `resolved_model` is parsed post-dispatch
+     from the Codex stderr `model: <name>` banner.
+   - **gemini:** omit `-m` / `--model`; the Gemini CLI uses its own
+     configured default. Gemini's `-p` headless mode does not
+     reliably banner the model; `resolved_model: cli-default-unknown`
+     is accepted provenance when the banner is absent.
+   The orchestrator is fully out of the selection loop for non-self
+   families; delegating to CLI defaults is the P14-compliant path.
 2. When `--model <literal>` is provided AND `--family` differs from
    the orchestrator's own family (declared via
    `--orchestrator-family <family>`), the wrapper **rejects** the
@@ -424,6 +445,15 @@ model. Each provider's CLI determines its own best available model.
    `resolved_model`, `model_probe_command`, `model_candidate_list`,
    `model_selection_rule`, and `model_selection_rule_version` fields.
    Verification gates reject result entries that elide these fields.
+   `resolved_model: cli-default-unknown` is accepted when the target
+   CLI does not surface the selected model post-dispatch (gemini
+   `-p` headless mode; other CLIs if similar).
+
+**v1.4 scope (mechanical strengthening).** Latest-model selection +
+halt-on-unknown requires either (a) each external CLI exposing a
+cheap model-enumeration endpoint or (b) an independent per-family
+version-signature / trusted-path check. Tracked under the v1.4
+signal-density lens-scaling doctrine's external-work list.
 
 **Rationale.** Any model-based orchestrator has a structural conflict
 of interest in multi-provider review: it benefits — in tokens, context

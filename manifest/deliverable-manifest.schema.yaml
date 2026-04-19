@@ -300,17 +300,25 @@ properties:
           enum: [direct-run, orchestrator-preflight, static-inspection]
         fallback_models:
           description: |
-            (v1.3+) Ordered list of model identifiers the dispatcher should
-            try when the primary model returns 429 / "no capacity" / other
-            provider-side availability errors. The orchestrator (or
-            `scripts/model-availability-probe.sh`) picks the first
-            responsive candidate at dispatch time; Template 02 carries the
-            fall-through preamble; Template 15 carries the "provider-side
-            capacity error" halt class that resumes from the next fallback.
-            Absent / empty = no fallback policy; hard-fail on primary
-            unavailability. Addresses D4 FL#4 + D5+D6 FL#2 + D7
-            FL-gemini-capacity (3-deliverable recurrence of
-            gemini-3.1-pro-preview 429s).
+            (v1.3+) Ordered list of model identifiers documenting the
+            family's fallback preference under provider-side capacity
+            errors. **Declarative in v1.3 — mechanical cross-provider
+            fall-through is deferred to v1.4** (R-22 pattern, narrowed
+            by R-32). Do not rely on this field to gate wrapper
+            behavior in v1.3 adopter code. Under v1.3, operational
+            fallback triggers the R-21 new-intent-entry path with
+            `expected_model: auto`; the substitute family's CLI
+            default resolves the model selection per
+            `framework.md § P14`. Passing a concrete fallback model
+            to an external CLI via `-m`/`--model` is rejected by
+            `scripts/dispatch-family-review.sh`.
+            `scripts/model-availability-probe.sh` remains usable for
+            same-family probing only; cross-provider concrete-model
+            dispatch violates P14. Absent / empty = no documented
+            fallback preference. Originally motivated by D4 FL#4 +
+            D5+D6 FL#2 + D7 FL-gemini-capacity (3-deliverable
+            recurrence of gemini-3.1-pro-preview 429s under v1.2.0's
+            stricter P3).
           type: array
           items:
             type: string
