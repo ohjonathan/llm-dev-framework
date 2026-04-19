@@ -149,3 +149,30 @@ dispatches:
       family canonical verdict. Max provider-diversity signal — this
       is the first v1.3.0 verdict authored entirely by real Gemini.
     status: pending
+
+  # Phase 4.1.a (R-14.7, #47): Codex peer lens under the new signal-
+  # density lens-scaling doctrine (authorized 2026-04-19; memory
+  # project_v1_4_lens_scaling_doctrine.md; v1.4 framework scope).
+  # First dogfood of the doctrine in-flight. Closes Codex family to
+  # symmetric 3-lens coverage alongside existing adversarial (Phase
+  # 2) and the new alignment entry below. Separate CLI session from
+  # the adversarial lens per one-lens-per-session rule.
+  - dispatch_id: llm-dev-v1.3.0-codex-peer
+    family: codex
+    role: peer
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: frameworks/llm-dev-v1/review-board/v1.3.0-review-codex-peer.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    scope: |
+      Peer review of full post-remediation v1.3.0 bundle (HEAD of
+      frameworks/llm-dev-v1.3 at dispatch time). Design quality,
+      contract clarity, ownership invariants, interface ergonomics.
+      Direct-run cap permits running example manifests + verify-all
+      to confirm docs match behavior. New lens under signal-density
+      scaling doctrine: fills cross-family peer coverage (currently
+      only Gemini peer exists externally).
+    status: pending
