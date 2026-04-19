@@ -176,3 +176,27 @@ dispatches:
       scaling doctrine: fills cross-family peer coverage (currently
       only Gemini peer exists externally).
     status: pending
+
+  # Phase 4.1.b (R-14.8, #48): Codex alignment lens. Separate CLI
+  # session from Codex peer (#47) and the existing adversarial lens
+  # (Phase 2) per one-lens-per-session rule. Closes Codex to
+  # symmetric 3-lens coverage alongside the peer entry above.
+  - dispatch_id: llm-dev-v1.3.0-codex-alignment
+    family: codex
+    role: alignment
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: frameworks/llm-dev-v1/review-board/v1.3.0-review-codex-alignment.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    scope: |
+      Alignment review — deviations-from-approved-docs stance over
+      CHANGELOG, ROADMAP, framework.md, playbook.md, schema,
+      templates, response doc + Phase 3 addendum, and remediation
+      commit chain. Direct-run cap permits grep/diff against
+      committed state. New lens under signal-density scaling
+      doctrine: fills cross-family alignment coverage (currently
+      only Gemini alignment externally).
+    status: pending
