@@ -278,6 +278,53 @@ if dup_ids:
         print(f"FAIL duplicate-dispatch-id in intent: {did}", file=sys.stderr)
     sys.exit(1)
 
+# R-3 (P14): cross-provider model-pin check. No orchestrator may
+# specify a literal model version for another provider family. The
+# intent MUST declare its top-level `authoring_session_family` when
+# any dispatch carries `expected_model` != "auto". A mismatch between
+# the authoring session's family and any dispatch's family (for a
+# literal expected_model) is a framework violation — FAIL (no phase-
+# in period per framework.md § P14 + R-3).
+authoring_session_family = (intent.get("authoring_session_family") or "").strip()
+for d in dispatches:
+    did = d.get("dispatch_id", "<unnamed>")
+    exp_model = (d.get("expected_model") or "").strip()
+    fam = (d.get("family") or "").strip()
+    if not exp_model:
+        print(
+            f"FAIL intent-parse: {did} — missing expected_model "
+            f"(use 'auto' to delegate selection to the target CLI per P14)",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    if exp_model == "auto":
+        continue  # delegation is always safe under P14
+    # Literal expected_model. Require authoring_session_family.
+    if not authoring_session_family:
+        print(
+            f"FAIL p14-model-pin: {did} — expected_model={exp_model!r} is a "
+            f"literal but intent lacks top-level `authoring_session_family`. "
+            f"Under P14 (R-3), literal model pins require explicit "
+            f"orchestrator-family attestation at the intent level. "
+            f"Set `authoring_session_family: <claude|codex|gemini>` at the "
+            f"intent's top level, or switch expected_model to 'auto' to "
+            f"delegate selection to the target CLI.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    if fam != authoring_session_family:
+        print(
+            f"FAIL p14-model-pin: {did} — family={fam!r} with literal "
+            f"expected_model={exp_model!r}, but intent "
+            f"authoring_session_family={authoring_session_family!r}. "
+            f"Framework P14 (R-3): the orchestrator may not specify model "
+            f"versions for another provider family. Use `expected_model: "
+            f"auto` (wrapper delegates to the target CLI) or re-author this "
+            f"intent from a same-family orchestrator session.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
 # Fail-fast: every intent.expected_artifact MUST resolve under
 # <bundle>/review-board/ AND no component of the lexical path may be a
 # symlink. F25 only checked the leaf, which misses parent-component

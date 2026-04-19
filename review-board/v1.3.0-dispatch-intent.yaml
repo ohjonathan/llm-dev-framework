@@ -24,6 +24,17 @@
 #     family: claude stays on Agent-tool dispatch and does NOT flow
 #     through this wrapper file.
 
+# R-3 / P14 (v1.3+): authoring_session_family declares the orchestrator
+# session's own family. Under P14 the orchestrator may not specify
+# model versions for any other provider family; expected_model: auto
+# delegates mechanically to the target CLI's own default at dispatch
+# time (see dispatch-family-review.sh --model auto). This intent is
+# authored by a Claude orchestrator session; all cross-provider entries
+# (codex + gemini) therefore MUST carry expected_model: auto. Any
+# non-auto literal with family != claude would be rejected by
+# verify-family-dispatch.sh.
+authoring_session_family: claude
+
 dispatches:
   - dispatch_id: llm-dev-v1.3.0-codex-adversarial
     family: codex
@@ -31,7 +42,7 @@ dispatches:
     review_mode: focused-adversarial
     expected_provider: codex
     expected_cli: codex
-    expected_model: o3
+    expected_model: auto
     expected_artifact: frameworks/llm-dev-v1/review-board/v1.3.0-review-codex-adversarial.md
     evidence_cap: direct-run
     dispatch_method: external-cli
@@ -53,7 +64,7 @@ dispatches:
     review_mode: meta-consolidation
     expected_provider: codex
     expected_cli: codex
-    expected_model: o3
+    expected_model: auto
     expected_artifact: frameworks/llm-dev-v1/review-board/v1.3.0-review-codex.md
     evidence_cap: direct-run
     dispatch_method: orchestrator-consolidation
@@ -72,7 +83,7 @@ dispatches:
     review_mode: full-3-lens
     expected_provider: gemini
     expected_cli: gemini
-    expected_model: gemini-2.5-flash
+    expected_model: auto
     expected_artifact: frameworks/llm-dev-v1/review-board/v1.3.0-review-gemini-peer.md
     evidence_cap: static-inspection
     dispatch_method: external-cli
@@ -91,7 +102,7 @@ dispatches:
     review_mode: full-3-lens
     expected_provider: gemini
     expected_cli: gemini
-    expected_model: gemini-2.5-flash
+    expected_model: auto
     expected_artifact: frameworks/llm-dev-v1/review-board/v1.3.0-review-gemini-alignment.md
     evidence_cap: static-inspection
     dispatch_method: external-cli
@@ -110,7 +121,7 @@ dispatches:
     review_mode: full-3-lens
     expected_provider: gemini
     expected_cli: gemini
-    expected_model: gemini-2.5-flash
+    expected_model: auto
     expected_artifact: frameworks/llm-dev-v1/review-board/v1.3.0-review-gemini-adversarial.md
     evidence_cap: static-inspection
     dispatch_method: external-cli
@@ -128,7 +139,7 @@ dispatches:
     review_mode: meta-consolidation
     expected_provider: gemini
     expected_cli: gemini
-    expected_model: gemini-2.5-flash
+    expected_model: auto
     expected_artifact: frameworks/llm-dev-v1/review-board/v1.3.0-review-gemini.md
     evidence_cap: static-inspection
     dispatch_method: external-cli
