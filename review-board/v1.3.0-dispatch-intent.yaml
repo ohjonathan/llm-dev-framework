@@ -277,3 +277,38 @@ dispatches:
       narrowing — evaluate as resolved-post-fix evidence against
       the Phase 4.1 addendum, not as an open blocker.
     status: pending
+
+  # Phase 4.3: Gemini reviewer-of-reviewer audit over the B.3
+  # canonical. Third-family audit (distinct from the Claude
+  # orchestrator + Codex canonical author). Gemini evaluates whether
+  # B.3 correctly aggregates family votes, dispositions accepted
+  # residuals, surfaces contradictions, and preserves blockers.
+  # Emits Concur or Dissent. Static-inspection cap per Gemini family
+  # default (cli_capability_matrix); all inputs inlined in the
+  # prompt so no repo access is required at dispatch time.
+  - dispatch_id: llm-dev-v1.3.0-gemini-audit
+    family: gemini
+    role: audit
+    review_mode: reviewer-of-reviewer
+    expected_provider: gemini
+    expected_cli: gemini
+    expected_model: auto
+    expected_artifact: frameworks/llm-dev-v1/review-board/v1.3.0-gemini-audit.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    scope: |
+      Reviewer-of-reviewer audit over the B.3 cross-family canonical
+      (`v1.3.0-spec-verdict.md`). Gemini reads the B.3 canonical +
+      the three family consolidator verdicts (Claude + Codex v2 +
+      Gemini, inlined) + the response doc + Phase 4.1 addendum
+      (inlined). Evaluates: (a) did B.3 correctly aggregate family
+      votes under one-vote-per-family weighting; (b) are the
+      accepted residuals (CX-B1/ADV-01 + CX-B2/ADV-03 under R-18/
+      R-19) properly dispositioned; (c) is CODEX-PEER-B1 + CA-SF-1
+      correctly treated as closed-by-R-32; (d) are cross-family
+      agreement findings faithful to the inputs; (e) CA-BLK-1
+      triage reasoning sound; (f) R-10 attestation present. Emits
+      Concur (proceed to merge authorization) or Dissent (return
+      to mini fix-pass). Static-inspection cap: Gemini reasons
+      over inlined text only; no repo read required.
+    status: pending
