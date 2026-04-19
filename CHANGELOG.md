@@ -67,7 +67,7 @@ bundled example manifests stay at `manifest_version: "1.0.0"` /
 
 | Item | Summary |
 |------|---------|
-| 1.4 | `reviewer_family_substitutes[]` schema field — operator-authorized swaps when primary unavailable; verify-p3 enforces primary ≠ substitute, primary-referenced, adversarial-substitute v1.2 provider-distinct. |
+| 1.4 | `reviewer_family_substitutes[]` schema field — operator-authorized swaps when primary unavailable; verify-p3 enforces primary ≠ substitute, primary-referenced, adversarial-substitute v1.2 provider-distinct. **Mechanical consumer: verify-p3 (v1.3+).** |
 | 1.5 | `verify-p3.sh` capability × role cross-check — implementation/fix-author require shell+git+test_runner; verifier with `test_runner: false` requires `evidence_cap: static-inspection`. |
 | 1.6 | `writes_files_non_interactively` capability + Template 02 stdout-to-file redirect for `-p`-stdout families (absorbs folio B-4). **Declarative only in v1.3** — no dispatcher-redirect verification script ships; adopter orchestrators apply the redirect per Template 02 prose. Mechanical consumer deferred to v1.4. |
 | 2.5 | Template 12 § 12 Helper-divergence disclosure — extend-vs-diverge decision before Phase C. |
@@ -75,7 +75,7 @@ bundled example manifests stay at `manifest_version: "1.0.0"` /
 | 3.3 | Template 01 implicit logs-path prohibition for review-phase workers (inherited by Templates 03 / 04 / 05 / 06 / 15 / 19 via `wraps: 01-worker-session-contract.md` composition) + example-manifests `docs/logs/` in `scope.forbidden_paths` (belt-and-suspenders). |
 | 3.4 | Template 01 Commit-split-by-role: authoring workers commit; review-phase workers do not. Templates 03 + 15 reinforce; tokens.md `<CLI_CLAUDE?>` documents `--disallowed-tools "Bash(git commit*)"`. |
 | 4.3 | Template 02 parallel-execution context per-dispatch pointer to `playbook.md § Parallel execution`. |
-| 4.4 | Schema `sibling_deliverable_ids[]` top-level field + check-handoff informational note. |
+| 4.4 | Schema `sibling_deliverable_ids[]` top-level field + check-handoff informational note. **Mechanical consumer: partial — `check-handoff.sh` emits informational note only; full reciprocity check (assert each sibling's manifest reciprocally lists this deliverable's `id`) deferred to v1.3.1.** |
 | 5.2 | `scripts/verify-shellcheck.sh` + verify-all integration (severity=warning; soft-skip when shellcheck absent). Side fixes for SC2155 (cli-probe.sh) + SC2034 (verify-portability.sh). |
 | 5.3 | Template 02 B.1/D.2 + fallback_models preflights rewritten in pure python3 + pyyaml (removes `yq` dependency). |
 | 5.4 | framework.md § Release discipline + `scripts/verify-version-bump.sh`. Asserts CHANGELOG's latest released version is in schema `manifest_version` enum. |
