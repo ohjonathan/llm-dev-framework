@@ -867,14 +867,17 @@ labels = set(fm.get("evidence_labels_used") or [])
 # status: completed + evidence_cap_violations: 0 for a verdict that
 # body-labels over the cap, and only the later verifier would catch it.
 # R-17 (#32 / Gemini ADV-06): strip fenced code blocks and inline
-# backtick spans before the scan so meta-discussion of label classes
+# code spans before the scan so meta-discussion of label classes
 # (e.g., adversarial lenses that quote the F21/F24 regex or name the
 # labels they are auditing) does not false-positive. Standard Markdown
-# fences + backticks only; unfenced prose mentions still count against
-# the cap (authors use backticks for label literals per convention).
-scan_text = re.sub(r"```[\s\S]*?```", "", text)
+# fences + inline code only; unfenced prose mentions still count
+# against the cap (authors use code spans for label literals per
+# convention). Backtick character built via chr(96) to avoid bash
+# consuming it during the enclosing command-substitution parse.
+_bt = chr(96)
+scan_text = re.sub(_bt * 3 + r"[\s\S]*?" + _bt * 3, "", text)
 scan_text = re.sub(r"~~~[\s\S]*?~~~", "", scan_text)
-scan_text = re.sub(r"`[^`\n]*`", "", scan_text)
+scan_text = re.sub(_bt + r"[^" + _bt + r"\n]*" + _bt, "", scan_text)
 for line in scan_text.splitlines():
     low = line.lower()
     for label in ("direct-run", "orchestrator-preflight", "static-inspection"):
