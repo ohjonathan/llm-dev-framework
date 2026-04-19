@@ -18,17 +18,28 @@
 #      the C-author and D.2-adversarial, catching the codex self-review
 #      chain that D4/D5+D6/D7 all hit (FL#0 / FL#0-B / D-2).
 #
+#   C. (v1.3+ R-7) Cross-provider literal `expected_model` pins in a
+#      dispatch-intent file. Under framework.md § P14 the orchestrator
+#      may not select model versions for other provider families.
+#      Optional: pass `--dispatch-intent <path>` alongside `--manifest`
+#      to scan a committed dispatch-intent for P14 violations at
+#      handoff-authoring time. WARN in v1.3 (rc=0 so handoff authoring
+#      doesn't block) — the runtime verifier (verify-family-dispatch.sh)
+#      FAILs the same class under --require-complete. v1.4+ elevates
+#      this to FAIL at authoring time too.
+#
 # Usage:
-#   bash scripts/check-handoff.sh --manifest <path>
+#   bash scripts/check-handoff.sh --manifest <path> [--dispatch-intent <path>]
 #
 # Exit codes:
-#   0  — both checks pass.
-#   1  — at least one check fails (see stderr for details).
+#   0  — Checks A/B pass; Check C WARNs only.
+#   1  — Check A or B fails (see stderr for details).
 #   64 — usage error.
 
 set -u
 
 manifest=""
+dispatch_intent=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -36,13 +47,17 @@ while [[ $# -gt 0 ]]; do
       shift
       manifest="${1:-}"
       ;;
+    --dispatch-intent)
+      shift
+      dispatch_intent="${1:-}"
+      ;;
     -h|--help)
-      sed -n '2,30p' "$0"
+      sed -n '2,42p' "$0"
       exit 0
       ;;
     *)
       echo "check-handoff: unknown argument: $1" >&2
-      echo "usage: bash scripts/check-handoff.sh --manifest <path>" >&2
+      echo "usage: bash scripts/check-handoff.sh --manifest <path> [--dispatch-intent <path>]" >&2
       exit 64
       ;;
   esac
@@ -54,10 +69,11 @@ if [[ -z "$manifest" || ! -r "$manifest" ]]; then
   exit 64
 fi
 
-python3 - "$manifest" <<'PY'
-import re, sys, yaml
+python3 - "$manifest" "$dispatch_intent" <<'PY'
+import re, sys, yaml, os
 
 path = sys.argv[1]
+dispatch_intent_path = sys.argv[2] if len(sys.argv) > 2 else ""
 with open(path) as f:
     m = yaml.safe_load(f)
 
@@ -152,6 +168,76 @@ if _version_tuple(manifest_version) >= (1, 3, 0):
             file=sys.stderr,
         )
         rc = 1
+
+# ---------------------------------------------------------------
+# Check C (v1.3+ R-7): P14 model-pin guard at handoff-authoring time
+# ---------------------------------------------------------------
+# When --dispatch-intent is supplied, scan the intent file for
+# cross-provider literal expected_model pins. Emits WARN (not FAIL)
+# in v1.3 — the authoritative FAIL gate is verify-family-dispatch.sh
+# (R-3), which runs at conformance and pre-consolidation time.
+# v1.4+ elevates this to FAIL at authoring time too.
+#
+# The scan does not attempt to mutate the intent; it reports findings
+# so the handoff author can correct the intent before committing.
+if dispatch_intent_path:
+    if not os.path.isfile(dispatch_intent_path):
+        print(
+            f"check-handoff: WARN — --dispatch-intent {dispatch_intent_path!r} "
+            f"is not a readable file; Check C skipped.",
+            file=sys.stderr,
+        )
+    else:
+        try:
+            with open(dispatch_intent_path) as f:
+                intent = yaml.safe_load(f) or {}
+        except yaml.YAMLError as e:
+            print(
+                f"check-handoff: WARN — cannot parse dispatch-intent "
+                f"{dispatch_intent_path!r}: {e}. Check C skipped.",
+                file=sys.stderr,
+            )
+            intent = None
+
+        if intent is not None:
+            authoring_fam = (intent.get("authoring_session_family") or "").strip()
+            dispatches = intent.get("dispatches") or []
+            c_warnings = []
+            for d in dispatches:
+                did = d.get("dispatch_id", "<unnamed>")
+                exp_model = (d.get("expected_model") or "").strip()
+                fam = (d.get("family") or "").strip()
+                if not exp_model or exp_model == "auto":
+                    continue
+                if not authoring_fam:
+                    c_warnings.append(
+                        f"{did}: expected_model={exp_model!r} is a literal but "
+                        f"intent lacks `authoring_session_family` (framework.md § P14)"
+                    )
+                    continue
+                if fam != authoring_fam:
+                    c_warnings.append(
+                        f"{did}: family={fam!r} with literal expected_model="
+                        f"{exp_model!r} under authoring_session_family="
+                        f"{authoring_fam!r} (framework.md § P14 / R-7 cross-"
+                        f"provider pin)"
+                    )
+            if c_warnings:
+                print(
+                    f"check-handoff: WARN — Check C (P14 R-7) on "
+                    f"{dispatch_intent_path}:",
+                    file=sys.stderr,
+                )
+                for w in c_warnings:
+                    print(f"    ↳ {w}", file=sys.stderr)
+                print(
+                    f"    Resolution: switch expected_model to 'auto' (wrapper "
+                    f"delegates via --model auto at dispatch time) or re-author "
+                    f"the intent from a same-family orchestrator session. "
+                    f"verify-family-dispatch.sh FAILs on the same class; this "
+                    f"is the earlier catch. (v1.4 elevates to FAIL here.)",
+                    file=sys.stderr,
+                )
 
 siblings = m.get("sibling_deliverable_ids") or []
 if siblings:
