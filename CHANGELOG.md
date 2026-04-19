@@ -23,6 +23,29 @@ bundled example manifests stay at `manifest_version: "1.0.0"` /
 `reviewer_family_substitutes`, `sibling_deliverable_ids`,
 `writes_files_non_interactively`). v1.0.0 walkthrough byte-unchanged.
 
+> **⚠️ Declarative-only v1.3 schema fields.** The following fields
+> are **declarative in v1.3** — no `scripts/verify-*.sh` consumer
+> enforces behavior gating. Adopter orchestrators apply the behavior
+> per template prose; mechanical consumers land in v1.4 (tracked as
+> R-30 / issue #36). **Do not rely on these fields to gate behavior
+> in v1.3 adopter code.**
+>
+> | Field | Status |
+> |---|---|
+> | `writes_files_non_interactively` | declarative only; Template 02 stdout-to-file prose is the contract |
+> | `consolidation_mode` | declarative only; Template 06 prose is the contract |
+> | `scope.allowed_path_patterns` | declarative only; worker-side scope-lock per Template 01 is authoritative |
+> | `sibling_deliverable_ids[]` | partial — `check-handoff.sh` emits an informational note; full reciprocity enforcement deferred to v1.3.1 |
+>
+> `reviewer_family_substitutes[]` is **fully mechanical** in v1.3 via
+> verify-p3 (primary ≠ substitute, primary-referenced, adversarial-
+> substitute provider-distinct). It is NOT in the declarative-only set.
+>
+> This warning addresses R-22 (PEER-2, Gemini peer): adopters could
+> reasonably expect any v1.3 schema field to gate behavior mechanically;
+> the distinction between schema presence and mechanical consumer is now
+> explicit.
+
 **Must-ship shipped (12 items — cross-source OR coherence-critical).**
 
 | Item | Summary | Files |

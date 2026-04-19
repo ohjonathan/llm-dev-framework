@@ -308,6 +308,29 @@ This rule is addressed by R-21 (PEER-1, gemini peer) — the
 v1.3 doctrine was ambiguous on whether fallback rewrites the
 existing entry or appends a new one.
 
+### Declarative-only v1.3 schema fields
+
+The following fields are **declarative in v1.3** — no
+`scripts/verify-*.sh` consumer enforces behavior gating. Adopter
+orchestrators apply the behavior per template prose; mechanical
+consumers land in v1.4 (R-30 / issue #36). Do not rely on these
+fields to gate behavior in v1.3 adopter code:
+
+- `writes_files_non_interactively` — Template 02 stdout-to-file
+  prose is the contract.
+- `consolidation_mode` — Template 06 prose is the contract.
+- `scope.allowed_path_patterns` — worker-side scope-lock per
+  Template 01 is authoritative.
+- `sibling_deliverable_ids[]` — partial: `check-handoff.sh` emits
+  an informational note; full reciprocity enforcement deferred to
+  v1.3.1.
+
+`reviewer_family_substitutes[]` is **fully mechanical** in v1.3 via
+verify-p3 (primary ≠ substitute, primary-referenced, adversarial-
+substitute provider-distinct). It is NOT in the declarative-only set.
+
+This clarification addresses R-22 (PEER-2, gemini peer).
+
 ### Model selection for external families
 
 The orchestrator writes dispatch-intents. It does NOT choose models
