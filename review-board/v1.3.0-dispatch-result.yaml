@@ -100,3 +100,41 @@ results:
   status: completed
   dispatch_method: external-cli
   test_mode: false
+- dispatch_id: llm-dev-v1.3.0-gemini-alignment
+  family: gemini
+  role: alignment
+  execution_provider: gemini
+  execution_cli: gemini
+  resolved_executable: /opt/homebrew/bin/gemini
+  resolved_executable_realpath: /opt/homebrew/Cellar/gemini-cli/0.37.1/libexec/lib/node_modules/@google/gemini-cli/bundle/gemini.js
+  cli_version: 0.37.1
+  provider_probe_hash: sha256:3cd720fabe8035a27e8deb8b97426c43310eb076dcc21a0f1dbe8583a2dda3c5
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - gemini
+  - -p
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/llm-dev-v1.3.0-gemini-alignment.md
+  prompt_sha256: sha256:e4c9ef95f4a32b621adc53ccfb4f59c6e5418a4f8829152a59db0b5c9eb4495f
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-04-19T13:44:01Z'
+  ended_at: '2026-04-19T13:44:55Z'
+  raw_output_path: review-board/.raw/llm-dev-v1.3.0-gemini-alignment.raw.txt
+  raw_output_hash: sha256:28e178900c1c8d488836a4f56ce1858c6cce2cab13ee00bd9e186dcf413415cd
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: frameworks/llm-dev-v1/review-board/v1.3.0-review-gemini-alignment.md
+  artifact_sha256: sha256:28e178900c1c8d488836a4f56ce1858c6cce2cab13ee00bd9e186dcf413415cd
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false

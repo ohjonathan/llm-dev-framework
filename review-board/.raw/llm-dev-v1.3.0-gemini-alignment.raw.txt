@@ -1,0 +1,59 @@
+---
+id: llm-dev-v1.3.0-spec-gemini-alignment
+deliverable_id: llm-dev-v1.3.0
+phase: spec
+role: alignment
+family: gemini
+evidence_labels_used: [static-inspection]
+reference_documents_consulted: [CHANGELOG.md, ROADMAP.md, framework.md, playbook.md, templates/01, templates/02, templates/06]
+status: completed
+---
+
+# Alignment Review — llm-dev-v1.3.0 / spec / gemini
+
+## 1. Architecture compliance
+The v1.3.0 framework release successfully codifies architectural constraints introduced during the Phase 7 remediation. It formally integrates the external family dispatch wrapper, ensuring strict compliance with P3 Model diversity by making cross-provider validation mechanical. P13 (Self-review caveats) is correctly implemented with native schema support, explicitly highlighting the enforcement gap for frontmatter validation. The external dispatch rules respect the architectural boundaries outlined in Templates 01, 02, and 06.
+
+## 2. Diagram-architecture cross-reference
+No architectural diagrams were specified or modified in this release scope. All text-based normative models (e.g., Template 02 Ownership invariants) align exactly with the architecture.
+
+## 3. Roadmap alignment
+ROADMAP.md matches CHANGELOG.md strictly. The 34 items explicitly scoped for v1.3.0 across 5 phases are correctly accounted for. The 6 deferred Phase 6 items are documented accurately in both the Roadmap and the Changelog. The post-scope Phase 7 remediation is also well-documented and authorized in the Roadmap as the justification for overriding the initial 3-lens board results.
+
+## 4. Constraint verification
+| Constraint | Source (doc:lines) | Verified? | Evidence |
+| :--- | :--- | :--- | :--- |
+| No breaking schema changes | CHANGELOG.md / ROADMAP.md | Yes | static-inspection |
+| P3 Reviewer-family unavailability ladder | framework.md | Yes | static-inspection |
+| External dispatch invariants (8 total) | templates/02 | Yes | static-inspection |
+| Explicit enforcement gap for P13 Rule 2 | framework.md | Yes | static-inspection |
+
+## 5. Backward compatibility
+Backward compatibility has been fully maintained. The `manifest_version` enumeration was widened to include `"1.3.0"`. All new schema fields (`fallback_models[]`, `reviewer_family_substitutes[]`, `writes_files_non_interactively`, `self_review_caveats[]`, `sibling_deliverable_ids[]`, `consolidation_mode`, `scope.allowed_path_patterns[]`) are additive and optional. Pre-v1.3.0 manifests remain valid.
+
+## 6. Consistency check
+The wrapper (`scripts/dispatch-family-review.sh`) and verifier (`scripts/verify-family-dispatch.sh`) behaviors natively enforce the specifications laid out in `templates/02-phase-dispatch-handoff.md`. The verifier successfully isolates execution provider bounds (e.g., B8 absolute fail on frontmatter presence of `execution_provider`), matching the framework's intent to enforce provenance via the wrapper rather than worker assertions.
+
+## 7. Deviation report
+| Divergence | Authority cited? | Authority source | Severity |
+| :--- | :--- | :--- | :--- |
+| Phase 7 remediation overrides prior Claude/Codex verdicts | Yes | ROADMAP.md § Phase 7 review board + remediation | None |
+| P13 Rule 2 downgraded to SHOULD | Yes | CHANGELOG.md & framework.md P13 | None |
+
+## 8. Issues found
+### Blocking
+None.
+
+### Should-fix
+| ID | Description | Authority violated | Artifact location | Evidence | Suggested action |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| ALIGN-1 | Missing declarative/mechanical label for new schema fields. | Surface enumeration audit (v1.2+) | CHANGELOG.md | static-inspection | Explicitly label `reviewer_family_substitutes[]` (1.4) and `sibling_deliverable_ids[]` (4.4) as having mechanical consumers, to match the precision of 1.6, 5.11, and 5.13. |
+
+### Minor
+None.
+
+## 9. Verdict
+Approve
+
+## 10. Notes
+The integration of the external family dispatch properly resolves the root cause of the Phase 7 provider-simulation incident. All framework definitions now support the mechanical attestation necessary to trust multi-model orchestrations.
