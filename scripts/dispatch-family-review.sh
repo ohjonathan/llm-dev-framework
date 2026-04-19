@@ -14,13 +14,35 @@
 #     --family <codex|gemini|claude> \
 #     --lens <peer|alignment|adversarial|meta-consolidator> \
 #     --prompt-file <path> \
-#     --model <model-id> \
+#     --model <auto|model-id> \
 #     --dispatch-id <id matching intent.dispatches[].dispatch_id> \
 #     --artifact-path <path> \
 #     --intent-file <path to dispatch-intent.yaml> \
 #     --result-file <path to dispatch-result.yaml>
 #
+# Model selection (v1.3+ R-2, P14):
+#   --model auto              (default when --model is omitted) — the
+#                             wrapper delegates model choice to the
+#                             target CLI's own default configuration
+#                             and records the resolved model via post-
+#                             dispatch banner parse. For claude, this
+#                             expands to the published alias 'opus'
+#                             (CLI resolves to latest). For codex and
+#                             gemini, the wrapper omits -m/--model and
+#                             lets the CLI pick.
+#   --model <literal>         requires --orchestrator-family to be
+#                             declared AND match --family. Otherwise
+#                             the wrapper exits 64 citing P14
+#                             (orchestrator cannot specify model for
+#                             another provider family).
+#
 # Optional:
+#   --orchestrator-family <f> the orchestrator session's own family.
+#                             Required when passing a literal --model
+#                             for same-family dispatch; otherwise
+#                             ignored. Default (absent) treats any
+#                             literal --model as cross-provider and
+#                             rejects it — safe default under P14.
 #   --cli-binary <path>       override PATH lookup (testing)
 #   --evidence-cap <label>    override intent.evidence_cap (may only
 #                             STRENGTHEN — narrower or equal to intent)
@@ -58,24 +80,26 @@ intent_file=""
 result_file=""
 cli_binary_override=""
 cap_override=""
+orchestrator_family=""
 
 usage() {
-  sed -n '2,36p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,60p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --family)         shift; family="${1:-}" ;;
-    --lens)           shift; lens="${1:-}" ;;
-    --prompt-file)    shift; prompt_file="${1:-}" ;;
-    --model)          shift; model="${1:-}" ;;
-    --dispatch-id)    shift; dispatch_id="${1:-}" ;;
-    --artifact-path)  shift; artifact_path="${1:-}" ;;
-    --intent-file)    shift; intent_file="${1:-}" ;;
-    --result-file)    shift; result_file="${1:-}" ;;
-    --cli-binary)     shift; cli_binary_override="${1:-}" ;;
-    --evidence-cap)   shift; cap_override="${1:-}" ;;
-    -h|--help)        usage; exit 0 ;;
+    --family)              shift; family="${1:-}" ;;
+    --lens)                shift; lens="${1:-}" ;;
+    --prompt-file)         shift; prompt_file="${1:-}" ;;
+    --model)               shift; model="${1:-}" ;;
+    --dispatch-id)         shift; dispatch_id="${1:-}" ;;
+    --artifact-path)       shift; artifact_path="${1:-}" ;;
+    --intent-file)         shift; intent_file="${1:-}" ;;
+    --result-file)         shift; result_file="${1:-}" ;;
+    --cli-binary)          shift; cli_binary_override="${1:-}" ;;
+    --evidence-cap)        shift; cap_override="${1:-}" ;;
+    --orchestrator-family) shift; orchestrator_family="${1:-}" ;;
+    -h|--help)             usage; exit 0 ;;
     *)
       echo "dispatch-family-review: unknown arg: $1" >&2
       usage >&2
@@ -85,11 +109,16 @@ while [[ $# -gt 0 ]]; do
   shift || true
 done
 
+# --model is no longer required — omit or pass 'auto' to delegate
+# model selection to the target CLI per P14 (R-2).
+if [[ -z "$model" ]]; then
+  model="auto"
+fi
+
 missing=()
 [[ -z "$family" ]] && missing+=("--family")
 [[ -z "$lens" ]] && missing+=("--lens")
 [[ -z "$prompt_file" ]] && missing+=("--prompt-file")
-[[ -z "$model" ]] && missing+=("--model")
 [[ -z "$dispatch_id" ]] && missing+=("--dispatch-id")
 [[ -z "$artifact_path" ]] && missing+=("--artifact-path")
 [[ -z "$intent_file" ]] && missing+=("--intent-file")
@@ -97,6 +126,47 @@ missing=()
 if [[ ${#missing[@]} -gt 0 ]]; then
   echo "dispatch-family-review: missing required args: ${missing[*]}" >&2
   exit 64
+fi
+
+# R-2 (P14): cross-provider literal --model rejection. Orchestrator may
+# only pass a literal model for same-family dispatch (self-selection).
+# Any other case → exit 64 citing P14. No --force / --confirm bypass.
+#
+# The safe default: when --orchestrator-family is unset and --model is
+# a literal (non-auto), the wrapper treats it as cross-provider and
+# rejects. This preserves P14 symmetry (a Codex orchestrator must
+# explicitly declare --orchestrator-family codex to pass a literal
+# --model for codex dispatch).
+if [[ "$model" != "auto" ]]; then
+  if [[ -z "$orchestrator_family" ]]; then
+    cat >&2 <<EOF
+dispatch-family-review: refusing — literal --model='$model' requires
+    --orchestrator-family <family> to be declared (must match --family).
+
+    Framework P14 (model-selection exclusion, v1.3+): no orchestrator
+    session may specify model versions for any other provider family.
+    Use --model auto to delegate model selection to the target CLI,
+    or pass --orchestrator-family=<family> (must equal --family) for
+    same-family self-selection. See framework.md § P14 and
+    docs/proposals/2026-04-18_model-integrity-proposal.md.
+EOF
+    exit 64
+  fi
+  if [[ "$orchestrator_family" != "$family" ]]; then
+    cat >&2 <<EOF
+dispatch-family-review: refusing — cross-provider literal --model.
+
+    orchestrator-family='$orchestrator_family', --family='$family',
+    --model='$model' (literal).
+
+    Framework P14 (model-selection exclusion, v1.3+): the orchestrator
+    cannot specify a model for another provider family. Pass
+    --model auto (the wrapper delegates selection to the target CLI),
+    or re-dispatch from a same-family orchestrator. See framework.md
+    § P14 and docs/proposals/2026-04-18_model-integrity-proposal.md.
+EOF
+    exit 64
+  fi
 fi
 
 case "$family" in
@@ -479,6 +549,90 @@ probe_out="$("$resolved_realpath" --version 2>&1 || true)"
 cli_version="$(printf '%s' "$probe_out" | head -n1)"
 provider_probe_hash="sha256:$(printf '%s' "$probe_out" | shasum -a 256 | awk '{print $1}')"
 
+# ---- R-2 / R-9: resolve --model auto via per-family selection rule --
+#
+# Under --model auto, the wrapper must not hardcode a competitor model
+# name (P14). For each family, the selection rule is:
+#
+#   claude  — pass published alias 'opus' (CLI resolves to latest
+#             opus at runtime); candidate list is parsed from the
+#             installed CLI's --help output (aliases only, not
+#             hardcoded).
+#   codex   — omit -m/--model entirely; CLI falls back to its own
+#             config/account default. After dispatch, resolved_model
+#             is extracted from the Codex stderr banner line
+#             'model: <name>'.
+#   gemini  — omit -m entirely; CLI uses its own config default.
+#             Gemini's headless -p mode does not banner the model;
+#             resolved_model records 'cli-default-unknown' when the
+#             actual model cannot be observed. Post-dispatch parse
+#             best-effort scans stderr for 'model:' lines.
+#
+# On --model auto, the wrapper will NEVER pass a competitor-family
+# model literal to the CLI. The CLI's own default is the selection.
+
+model_probe_command=""
+model_candidate_list_json="[]"
+model_selection_rule=""
+model_selection_rule_version="v1.3.0"
+pre_dispatch_model=""  # value actually passed to the CLI's -m/--model
+
+if [[ "$model" == "auto" ]]; then
+  case "$family" in
+    claude)
+      # Claude CLI publishes model aliases in --help ('opus', 'sonnet').
+      # Aliases resolve to the latest concrete model at runtime. Pick
+      # the strongest published alias; the CLI decides the concrete
+      # model version. No hardcoded version string.
+      model_probe_command="claude --help 2>&1 | grep -oE \"'(opus|sonnet|haiku)'\" | sort -u"
+      candidates="$(claude --help 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | tr -d "'" | sort -u)"
+      # Prefer opus > sonnet > haiku.
+      if printf '%s\n' "$candidates" | grep -qx "opus"; then
+        pre_dispatch_model="opus"
+      elif printf '%s\n' "$candidates" | grep -qx "sonnet"; then
+        pre_dispatch_model="sonnet"
+      elif printf '%s\n' "$candidates" | grep -qx "haiku"; then
+        pre_dispatch_model="haiku"
+      else
+        echo "dispatch-family-review: refusing — --model auto for claude but CLI --help exposes no published alias; cannot resolve without hardcoding (P14 halt)" >&2
+        exit 1
+      fi
+      model_candidate_list_json="$(python3 -c '
+import json, sys
+text = sys.stdin.read().strip()
+aliases = sorted({line.strip() for line in text.splitlines() if line.strip()})
+print(json.dumps(aliases))
+' <<<"$candidates")"
+      model_selection_rule="claude-cli-alias-strongest"
+      ;;
+    codex)
+      # No cheap enumeration; delegate to codex config default. The
+      # wrapper omits -m; codex picks per ~/.codex/config.toml or the
+      # account's backend default. Post-dispatch parse extracts the
+      # actual model from the banner line.
+      model_probe_command="(post-dispatch) grep -E '^model: ' <raw_stderr> | head -1"
+      model_candidate_list_json='["cli-config-default"]'
+      model_selection_rule="cli-config-default+post-dispatch-banner-parse"
+      pre_dispatch_model=""  # omit -m
+      ;;
+    gemini)
+      # Same shape as codex but gemini -p does not banner the model.
+      # Best-effort post-dispatch scan; record 'cli-default-unknown'
+      # when unparsed.
+      model_probe_command="(post-dispatch) grep -iE 'model:' <raw_stderr> | head -1"
+      model_candidate_list_json='["cli-config-default"]'
+      model_selection_rule="cli-config-default+post-dispatch-best-effort"
+      pre_dispatch_model=""  # omit -m
+      ;;
+  esac
+else
+  # Literal --model (already validated cross-provider-safe above).
+  pre_dispatch_model="$model"
+  model_probe_command="(none) same-family literal accepted under P14"
+  model_candidate_list_json="[\"$model\"]"
+  model_selection_rule="same-family-literal"
+fi
+
 # ---- invoke CLI -----------------------------------------------------
 
 started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -500,24 +654,76 @@ rm -f "$raw_stdout" "$raw_stderr"
 # F15: invoke via the canonical (in-repo) prompt copy so the committed
 # result's hash matches the in-repo prompt, not a transient host path.
 set +e
+# R-2: when pre_dispatch_model is empty (auto + codex/gemini), omit
+# -m/--model entirely so the CLI uses its own config default. Non-
+# empty values are passed through — the CLI chooses whether to accept.
 case "$family" in
   codex)
-    "$resolved_realpath" exec --full-auto --model "$model" - \
-      <"$canonical_prompt_abs" >"$raw_stdout" 2>"$raw_stderr"
+    if [[ -n "$pre_dispatch_model" ]]; then
+      "$resolved_realpath" exec --full-auto --model "$pre_dispatch_model" - \
+        <"$canonical_prompt_abs" >"$raw_stdout" 2>"$raw_stderr"
+    else
+      "$resolved_realpath" exec --full-auto - \
+        <"$canonical_prompt_abs" >"$raw_stdout" 2>"$raw_stderr"
+    fi
     ;;
   gemini)
     prompt_body="$(cat "$canonical_prompt_abs")"
-    "$resolved_realpath" -p "$prompt_body" -m "$model" >"$raw_stdout" 2>"$raw_stderr"
+    if [[ -n "$pre_dispatch_model" ]]; then
+      "$resolved_realpath" -p "$prompt_body" -m "$pre_dispatch_model" >"$raw_stdout" 2>"$raw_stderr"
+    else
+      "$resolved_realpath" -p "$prompt_body" >"$raw_stdout" 2>"$raw_stderr"
+    fi
     ;;
   claude)
     prompt_body="$(cat "$canonical_prompt_abs")"
-    "$resolved_realpath" --permission-mode bypassPermissions --add-dir "$bundle/.." -p "$prompt_body" --model "$model" >"$raw_stdout" 2>"$raw_stderr"
+    if [[ -n "$pre_dispatch_model" ]]; then
+      "$resolved_realpath" --permission-mode bypassPermissions --add-dir "$bundle/.." -p "$prompt_body" --model "$pre_dispatch_model" >"$raw_stdout" 2>"$raw_stderr"
+    else
+      "$resolved_realpath" --permission-mode bypassPermissions --add-dir "$bundle/.." -p "$prompt_body" >"$raw_stdout" 2>"$raw_stderr"
+    fi
     ;;
 esac
 exit_code=$?
 set -e
 
 ended_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+# ---- R-9: post-dispatch resolved_model extraction -------------------
+#
+# Extract the actual model used by the CLI so `resolved_model` is
+# observed, not claimed. For codex, the stderr banner contains a
+# 'model: <name>' line. For gemini/claude, no reliable banner in
+# headless mode; record 'cli-default-unknown' when unparsed.
+
+resolved_model=""
+case "$family" in
+  codex)
+    # Banner line: 'model: <name>' (literal, start-of-line).
+    if [[ -f "$raw_stderr" ]]; then
+      resolved_model="$(grep -E '^model: ' "$raw_stderr" 2>/dev/null | head -1 | sed 's/^model: //' | tr -d '[:space:]')"
+    fi
+    ;;
+  gemini)
+    # Gemini's -p headless mode does not reliably banner the model in
+    # stderr; best-effort scan.
+    if [[ -f "$raw_stderr" ]]; then
+      resolved_model="$(grep -iE '^model:|using model[:[:space:]]' "$raw_stderr" 2>/dev/null | head -1 | sed -E 's/.*model[:[:space:]]+//i' | tr -d '[:space:]')"
+    fi
+    ;;
+  claude)
+    # Claude Code CLI does not banner the model in -p mode; the pre-
+    # dispatch alias ('opus' etc.) is the most reliable anchor.
+    resolved_model="$pre_dispatch_model"
+    ;;
+esac
+if [[ -z "$resolved_model" ]]; then
+  if [[ -n "$pre_dispatch_model" ]]; then
+    resolved_model="$pre_dispatch_model"
+  else
+    resolved_model="cli-default-unknown"
+  fi
+fi
 
 # ---- artifact handling ----------------------------------------------
 
@@ -674,19 +880,34 @@ mkdir -p "$(dirname "$result_file")"
 # explicitly so provenance shows how the prompt was delivered.
 # F15: stdin_path is the repo-relative canonical path (same as
 # prompt_path_rel for codex).
+# R-2: when pre_dispatch_model is empty (auto + codex/gemini), the
+# -m/--model flag is absent from argv. Record accurately so the
+# committed provenance reflects what ran.
 case "$family" in
   codex)
-    argv_redacted='["codex","exec","--full-auto","--model","'"$model"'","-"]'
+    if [[ -n "$pre_dispatch_model" ]]; then
+      argv_redacted='["codex","exec","--full-auto","--model","'"$pre_dispatch_model"'","-"]'
+    else
+      argv_redacted='["codex","exec","--full-auto","-"]'
+    fi
     stdin_path="$prompt_path_rel"
     stdin_sha256="$prompt_sha256"
     ;;
   gemini)
-    argv_redacted='["gemini","-p","<prompt-body-redacted>","-m","'"$model"'"]'
+    if [[ -n "$pre_dispatch_model" ]]; then
+      argv_redacted='["gemini","-p","<prompt-body-redacted>","-m","'"$pre_dispatch_model"'"]'
+    else
+      argv_redacted='["gemini","-p","<prompt-body-redacted>"]'
+    fi
     stdin_path=""
     stdin_sha256=""
     ;;
   claude)
-    argv_redacted='["claude","--permission-mode","bypassPermissions","--add-dir",".","-p","<prompt-body-redacted>","--model","'"$model"'"]'
+    if [[ -n "$pre_dispatch_model" ]]; then
+      argv_redacted='["claude","--permission-mode","bypassPermissions","--add-dir",".","-p","<prompt-body-redacted>","--model","'"$pre_dispatch_model"'"]'
+    else
+      argv_redacted='["claude","--permission-mode","bypassPermissions","--add-dir",".","-p","<prompt-body-redacted>"]'
+    fi
     stdin_path=""
     stdin_sha256=""
     ;;
@@ -702,6 +923,8 @@ python3 - \
   "$raw_output_path_rel" "$raw_output_hash" \
   "${intent_cap:-}" "$evidence_labels_used_json" "$evidence_cap_violations" \
   "$artifact_path" "$artifact_sha256" "$artifact_status" \
+  "$resolved_model" "$model_probe_command" "$model_candidate_list_json" \
+  "$model_selection_rule" "$model_selection_rule_version" \
 <<'PY'
 import sys, yaml, os, json, tempfile, shutil
 (_script, result_file,
@@ -712,7 +935,9 @@ import sys, yaml, os, json, tempfile, shutil
  started_at, ended_at,
  raw_output_path, raw_output_hash,
  evidence_cap, evidence_labels_json, evidence_cap_violations_str,
- artifact_path, artifact_sha256, status) = sys.argv
+ artifact_path, artifact_sha256, status,
+ resolved_model, model_probe_command, model_candidate_list_json,
+ model_selection_rule, model_selection_rule_version) = sys.argv
 
 entry = {
     "dispatch_id": dispatch_id,
@@ -725,6 +950,11 @@ entry = {
     "cli_version": cli_version,
     "provider_probe_hash": provider_probe_hash,
     "model_id": model_id,
+    "resolved_model": resolved_model,
+    "model_probe_command": model_probe_command,
+    "model_candidate_list": json.loads(model_candidate_list_json),
+    "model_selection_rule": model_selection_rule,
+    "model_selection_rule_version": model_selection_rule_version,
     "command_argv_redacted": json.loads(argv_redacted_json),
     "prompt_path": prompt_path,
     "prompt_sha256": prompt_sha256,
