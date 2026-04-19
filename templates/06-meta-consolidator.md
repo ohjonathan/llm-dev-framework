@@ -135,6 +135,52 @@ Before consuming any family verdict:
    artifact, evidence-cap violation) → HALT. The orchestrator must
    re-dispatch the offending family through
    `scripts/dispatch-family-review.sh` before consolidation resumes.
+
+1a. **Independent verification attestation (v1.3+ R-10).** The
+    `verify-family-dispatch.sh --require-complete` output MUST be
+    confirmed by a **non-orchestrator** agent (a Codex or Gemini
+    session, or the human user) before consolidation may proceed.
+    The orchestrator is not the sole verifier of its own dispatch
+    integrity (P14 corollary — the orchestrator has a structural
+    conflict of interest on the question "did my own dispatches
+    actually go through"). Capture the attestation in the canonical
+    verdict frontmatter:
+
+    ```yaml
+    verify_family_dispatch_verified_by:
+      family:                <codex | gemini | human-user>   # MUST NOT equal orchestrator family
+      session_id:            <session identifier or user name>
+      at:                    <ISO 8601 UTC timestamp>
+      command_output_sha256: <sha256 of the captured --require-complete output>
+    ```
+
+    **HALT conditions:**
+
+    - `verify_family_dispatch_verified_by.family` equals the
+      orchestrator's own family → HALT. Re-dispatch the verification
+      to a non-orchestrator agent. (This is mechanically encoded: a
+      canonical verdict committed without a non-orchestrator
+      attestation is out-of-contract and must be re-issued.)
+    - `command_output_sha256` does not match the sha256 of the
+      actual verify-family-dispatch output captured at consolidation
+      time → HALT (attestation drift or fabrication).
+    - `verify_family_dispatch_verified_by` absent → HALT. The field
+      is required in v1.3+ whenever `dispatch-intent.yaml` is
+      present.
+
+    **Fallback.** If no non-orchestrator agent is available, the
+    user may run the command and commit the attestation with
+    `family: human-user`. This fallback is the exception, not the
+    design — adopter orchestrators should prefer a real
+    non-orchestrator family attestation. The user's role is
+    approver and escalation authority, not routine verification
+    labor.
+
+    Mechanical enforcement of the halt conditions is a v1.4 scope
+    item (a dedicated verifier that inspects canonical verdict
+    frontmatter). v1.3 ships the prose contract; the orchestrator
+    MUST honor it.
+
 2. **Exclude quarantined artifacts.** Any verdict glob or discovery
    scan MUST exclude `review-board/_invalidated/**`. Invalidated
    artifacts carry `status: invalidated` and `do_not_consolidate: true`

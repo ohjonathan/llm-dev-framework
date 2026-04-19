@@ -152,6 +152,29 @@ verdict landed" with no file on disk, and the next-phase consolidator
 proceeded on that assertion. `verify-family-dispatch.sh` is the
 mechanical gate that blocks this failure mode.
 
+**Independent verification (v1.3+ R-10, P14 corollary).** The
+orchestrator MUST NOT be the sole verifier of its own dispatch
+integrity. Before B.3 / D.3 canonical consolidation, the output of
+`verify-family-dispatch.sh --require-complete` must be confirmed by
+a **non-orchestrator** agent (a Codex or Gemini session, or the
+human user). The canonical verdict frontmatter records the
+attestation:
+
+```yaml
+verify_family_dispatch_verified_by:
+  family:                <codex | gemini | human-user>   # MUST NOT equal orchestrator family
+  session_id:            <session identifier or user name>
+  at:                    <ISO 8601 UTC timestamp>
+  command_output_sha256: <sha256 of the captured verify-family-dispatch output>
+```
+
+Template 06 encodes the full halt-condition catalog. The field is
+required whenever `dispatch-intent.yaml` is present. If
+`verify_family_dispatch_verified_by.family` equals the orchestrator's
+own family → HALT (self-verification does not satisfy P14's
+structural-conflict remediation). Mechanical enforcement of the
+halt is a v1.4 scope item; v1.3 ships the prose contract.
+
 ## Stdout-to-file redirect (v1.3+)
 
 Some family CLIs in headless mode write the worker's final report to
