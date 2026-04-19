@@ -179,9 +179,9 @@ session archived via `ontos log -e "v1-2-0-release"`.
 
 ---
 
-## v1.3.0 — Released TBD
+## v1.3.0 — Released 2026-04-19
 
-**Status.** Released via PR #<TBD> (merge `<TBD>`). First evidence-
+**Status.** Released via PR #13 (merge `<MERGE-SHA-TBD>`). First evidence-
 driven v1.x release merging friction data from **two adopter projects
 across six independent retro sources** — the framework maintainer
 (v1.2-build-retro + four deliverable retros D3 / D4 / D5+D6 / D7)
@@ -266,10 +266,13 @@ lens-scaling doctrine's symmetric coverage (Claude 3-lens +
 consolidator; Codex 3-lens + consolidator v2; Gemini 3-lens +
 consolidator) — Codex v2 supersedes the historical N=1 orchestrator-
 consolidated artifact. `verify-family-dispatch.sh --require-complete`:
-PASS 9/9 at Phase 4.1 close. Canonical cross-family **<TBD>** at
-`frameworks/llm-dev-v1/review-board/v1.3.0-spec-verdict.md`.
-Gemini reviewer-of-reviewer **<TBD>**. Merged via PR #<TBD> at `<TBD>`.
-CHANGELOG stamped; session archived via `ontos log -e "v1-3-0-release"`.
+PASS 9/9 at Phase 4.1 close, 10/10 at Phase 4.2 close, **11/11 at
+Phase 4.3 close**. Canonical cross-family **Approve** at
+`frameworks/llm-dev-v1/review-board/v1.3.0-spec-verdict.md` (Codex-
+authored via hardened wrapper). Gemini reviewer-of-reviewer **Concur**
+at `frameworks/llm-dev-v1/review-board/v1.3.0-gemini-audit.md`. Merged
+via PR #13 at `<MERGE-SHA-TBD>`. CHANGELOG stamped; session archived
+via `ontos log -e "v1-3-0-release"`.
 
 ---
 

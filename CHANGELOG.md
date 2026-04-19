@@ -3,7 +3,7 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
-## v1.3.0 — Released TBD (PR #<TBD>, merge `<TBD>`)
+## v1.3.0 — Released 2026-04-19 (PR #13, merge `<MERGE-SHA-TBD>`)
 
 First v1.x release to merge friction data from **two adopter projects
 across six independent retro sources** — the framework maintainer
