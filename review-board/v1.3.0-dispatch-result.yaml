@@ -374,3 +374,41 @@ results:
   status: completed
   dispatch_method: external-cli
   test_mode: false
+- dispatch_id: llm-dev-v1.3.0-gemini-audit
+  family: gemini
+  role: audit
+  execution_provider: gemini
+  execution_cli: gemini
+  resolved_executable: /opt/homebrew/bin/gemini
+  resolved_executable_realpath: /opt/homebrew/Cellar/gemini-cli/0.38.2/libexec/lib/node_modules/@google/gemini-cli/bundle/gemini.js
+  cli_version: 0.38.2
+  provider_probe_hash: sha256:f64620764754f8e003bd18be394159b3550f7812e8c0504f2424af67d8197398
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - gemini
+  - -p
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/llm-dev-v1.3.0-gemini-audit.md
+  prompt_sha256: sha256:f8476ac5b74ed0a7c66e76e5263b3d811c0e41f66acdc24415f1e6e9b6852fcd
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-04-19T17:55:59Z'
+  ended_at: '2026-04-19T17:56:57Z'
+  raw_output_path: review-board/.raw/llm-dev-v1.3.0-gemini-audit.raw.txt
+  raw_output_hash: sha256:4fb1524aa9ee3b33fae3076ab3e70ec4a0ec96293993d288d190729f48b1507f
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: frameworks/llm-dev-v1/review-board/v1.3.0-gemini-audit.md
+  artifact_sha256: sha256:a47e81b893e511c0328b64319c359b539e330f6a71bb9578a4adf0f6291ed603
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
