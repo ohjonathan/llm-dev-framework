@@ -200,3 +200,43 @@ dispatches:
       doctrine: fills cross-family alignment coverage (currently
       only Gemini alignment externally).
     status: pending
+
+  # Phase 4.1.c (R-14.9, #49): Re-authored Codex family consolidator
+  # over the full 3-lens Codex coverage (adversarial + peer +
+  # alignment). Matches the Gemini consolidator pattern (CLI-
+  # dispatched; provider-diversity at consolidator level) and the
+  # lens-scaling doctrine's "CLI-dispatched consolidator when N ≥ 2".
+  # Supersedes the orchestrator-produced N=1 Codex consolidator at
+  # llm-dev-v1.3.0-codex-consolidator. The verifier does NOT
+  # recognize a supersedes: schema field (grep confirmed), so this
+  # uses v2-suffix artifact naming: the superseding canonical lives
+  # at v1.3.0-review-codex-v2.md and the original N=1 artifact at
+  # v1.3.0-review-codex.md stays on disk as historical evidence.
+  # The B.3 canonical consolidation reads the v2 artifact.
+  - dispatch_id: llm-dev-v1.3.0-codex-consolidator-v2
+    family: codex
+    role: meta-consolidator
+    review_mode: meta-consolidation
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: frameworks/llm-dev-v1/review-board/v1.3.0-review-codex-v2.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    notes: |
+      Supersedes llm-dev-v1.3.0-codex-consolidator (orchestrator-
+      produced, N=1 over adversarial only). Recorded as supersession
+      in prose here because the verifier lacks a supersedes: schema
+      field; the original entry + its artifact remain on disk as
+      historical N=1 evidence.
+    scope: |
+      Family consolidation over 3 Codex lenses (peer + alignment +
+      adversarial) under the signal-density lens-scaling doctrine.
+      CLI-dispatched for provider-diverse consolidation; applies
+      "one vote per family" weighting (lens-count does not inflate
+      the family vote). Preserves supported direct-run blockers per
+      the Codex family cap. Inline the three lens artifacts by
+      content with sha256 values in the prompt (no disk read
+      required at review time, mirroring the Gemini consolidator
+      pattern).
+    status: pending
