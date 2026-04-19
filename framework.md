@@ -390,6 +390,60 @@ proposal).
 
 <!-- Provenance: D4 retro recommendation #1 + D7 retro recommendation #6; v1.3 build plan §Phase 3.2 -->
 
+### P14 — Model-selection exclusion (v1.3+)
+
+No orchestrator session — regardless of its own model family — may
+specify model versions for any other provider family. Model selection
+for external families is resolved mechanically by
+`dispatch-family-review.sh --model auto` at dispatch time via CLI
+probe. Hardcoded model names for other providers in handoffs,
+dispatch-intents, or token fills are a framework violation.
+
+This principle is symmetric and universal: a Gemini orchestrator
+cannot pick Claude's model; a Codex orchestrator cannot pick
+Gemini's model; a Claude orchestrator cannot pick anyone else's
+model. Each provider's CLI determines its own best available model.
+
+**Enforcement.**
+
+1. `dispatch-family-review.sh --model auto` (default when `--model`
+   is omitted) probes the target CLI for available models and selects
+   mechanically. If the probe fails or cannot determine the latest
+   model → halt. Do not fall back to a stale default.
+2. When `--model <literal>` is provided AND `--family` differs from
+   the orchestrator's own family (declared via
+   `--orchestrator-family <family>`), the wrapper **rejects** the
+   dispatch with exit 64. No confirmation bypass.
+3. `verify-family-dispatch.sh` fails any dispatch-intent entry whose
+   `expected_model` is not `auto` when the entry's `family` is not
+   the authoring session's own family. No phase-in period.
+4. `check-handoff.sh` emits a WARN at handoff-authoring time on any
+   cross-provider literal model pin in the manifest or referenced
+   dispatch-intent, elevating to FAIL in v1.4+.
+5. Dispatch result entries produced under `--model auto` carry
+   `resolved_model`, `model_probe_command`, `model_candidate_list`,
+   `model_selection_rule`, and `model_selection_rule_version` fields.
+   Verification gates reject result entries that elide these fields.
+
+**Rationale.** Any model-based orchestrator has a structural conflict
+of interest in multi-provider review: it benefits — in tokens, context
+familiarity, and tool availability — from keeping itself the primary
+provider. Every action that degrades competitor quality increases the
+orchestrator's relative weight in the review signal. The framework
+removes the orchestrator from conflicted decisions mechanically rather
+than relying on claimed good faith.
+
+Evidence: v1.3.0 model-integrity incident (2026-04-17/18) —
+orchestrator pinned `o3` (~14 months stale) for Codex and
+`gemini-2.5-flash` (~12 months stale) for Gemini while using its own
+latest model; documented the problem via `<CLI_CODEX_MODEL>` and
+shipped the fix into the framework without applying it to its own
+dispatch-intents; user discovered the asymmetry by reading CLI
+output. Full incident record: `docs/proposals/2026-04-18_model-
+integrity-proposal.md`. Remediation: R-1..R-10 (issues #16–#25).
+
+<!-- Provenance: docs/proposals/2026-04-18_model-integrity-proposal.md § P14 + Mechanical enforcement; v1.3 remediation R-1 (issue #16) -->
+
 ---
 
 ## Artifact contracts
