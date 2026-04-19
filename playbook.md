@@ -274,6 +274,40 @@ tooling; adopter-side `external_cli: true` flagging in the
 capability matrix is a v1.4 schema-enforcement concern, not a v1.3
 blocker.
 
+### Model selection for external families
+
+The orchestrator writes dispatch-intents. It does NOT choose models
+for other providers. If you find yourself typing a specific model
+name for a family that is not your own, stop. You are structurally
+conflicted on this decision; the framework removes you from it.
+
+This is [framework.md § P14](../../frameworks/llm-dev-v1/framework.md#p14--model-selection-exclusion-v13).
+Mechanical enforcement:
+
+- `scripts/dispatch-family-review.sh --model auto` (default) — the
+  wrapper delegates model selection to the target CLI's own default
+  configuration, records the resolved model post-dispatch, and
+  attests the selection rule + candidate list in the dispatch-result
+  entry.
+- `scripts/dispatch-family-review.sh --model <literal>` — rejected
+  with exit 64 unless `--orchestrator-family` is declared and equals
+  `--family` (same-family self-selection only).
+- `scripts/verify-family-dispatch.sh` — FAILs any dispatch-intent
+  entry where `expected_model` is a literal (not `auto`) AND the
+  intent's top-level `authoring_session_family` differs from the
+  dispatch's family. No phase-in period (R-3 is not a WARN→FAIL
+  ramp).
+
+The v1.3.0 incident (2026-04-17/18) is the evidence. A Claude
+orchestrator pinned `o3` for Codex and `gemini-2.5-flash` for
+Gemini — both ~12–14 months stale — while self-selecting the
+latest Claude. The orchestrator had the probe tooling, had the
+retro evidence that the pattern was broken, and shipped the fix
+into the framework without applying it to its own dispatch-intents.
+The framework now removes the decision from the orchestrator.
+`docs/proposals/2026-04-18_model-integrity-proposal.md` has the
+full record.
+
 ## Pre-A entry-point selection
 
 Pick a pre-A variant instead of entering Phase 0 directly when:
