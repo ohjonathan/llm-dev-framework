@@ -738,15 +738,22 @@ resolved_model=""
 case "$family" in
   codex)
     # Banner line: 'model: <name>' (literal, start-of-line).
+    # R-16 (#31 / CX-B3): `|| true` keeps a no-match grep from tripping
+    # pipefail + set -e before the `cli-default-unknown` fallback runs.
     if [[ -f "$raw_stderr" ]]; then
-      resolved_model="$(grep -E '^model: ' "$raw_stderr" 2>/dev/null | head -1 | sed 's/^model: //' | tr -d '[:space:]')"
+      resolved_model="$(grep -E '^model: ' "$raw_stderr" 2>/dev/null | head -1 | sed 's/^model: //' | tr -d '[:space:]' || true)"
     fi
     ;;
   gemini)
     # Gemini's -p headless mode does not reliably banner the model in
-    # stderr; best-effort scan.
+    # stderr; best-effort scan. R-16 (#31 / CX-B3): same empty-stderr
+    # guard as the codex branch — without `|| true`, a no-match pipeline
+    # under pipefail aborts the wrapper before the documented fallback
+    # at the `[[ -z "$resolved_model" ]]` block below can run. Gemini
+    # peer dispatch reproduced this in v1.3.0 Phase 2 (raw review wrote
+    # to stdout; stderr was 0 bytes; wrapper exited 1 with no result).
     if [[ -f "$raw_stderr" ]]; then
-      resolved_model="$(grep -iE '^model:|using model[:[:space:]]' "$raw_stderr" 2>/dev/null | head -1 | sed -E 's/.*model[:[:space:]]+//i' | tr -d '[:space:]')"
+      resolved_model="$(grep -iE '^model:|using model[:[:space:]]' "$raw_stderr" 2>/dev/null | head -1 | sed -E 's/.*model[:[:space:]]+//i' | tr -d '[:space:]' || true)"
     fi
     ;;
   claude)
