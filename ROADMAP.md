@@ -276,6 +276,169 @@ via `ontos log -e "v1-3-0-release"`.
 
 ---
 
+## v1.3.1 — Model-integrity mechanical closures
+
+**Trigger.** v1.3.0 merged; doctrine-narrowed residuals from
+Phase 3/4 fix-passes need mechanical closure before v1.4 work
+depends on provenance-authenticated dispatch.
+
+**Scope (5 items, all issue-tracked).**
+
+| # | R-item | Summary |
+|---|--------|---------|
+| #26 | R-11 | Audit authorship prohibition (Claude excluded from model-provenance audit). |
+| #27 | R-12 | Model-provenance audit matrix per deliverable (Codex / Gemini authored). |
+| #33 | R-27 | Mechanical provider-authentication beyond realpath basename (closes CX-B1 / ADV-01 mechanically). |
+| #34 | R-28 | Tamper-evident provenance on `dispatch-result.yaml` (closes CX-B2 mechanically). |
+| #35 | R-29 | Cryptographic proof of wrapper execution (closes ADV-03 mechanically). |
+
+**Shape.** Patch release. 2-family review pattern (Claude + Codex)
+per prior v1.1.1 precedent since this is closure work, not new
+doctrine.
+
+**Blocks.** v1.4 scoping assumes R-27/R-28/R-29 mechanical
+closures land first — otherwise v1.4's review board would still
+run under v1.3-era consistency-verified / not-authenticated
+doctrine.
+
+---
+
+## v1.4 — Signal-density lens-scaling + Agent Teams workflow
+
+**Trigger.** v1.3.1 patch lands; symmetric 3-lens doctrine proven
+in-flight during v1.3 Phase 4.1; Agent Teams
+(`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`, Claude Code v2.1.32+)
+available as an optional execution substrate for parallel-lens
+debate depth.
+
+**Scope (three clusters, ~17 items, bundled to ~15).**
+
+### Cluster A — Lens-scaling doctrine codification (8 items)
+
+Codifies the signal-density doctrine authorized 2026-04-19 and
+first applied in v1.3 Phase 4.1.
+
+- Playbook doctrine section ("Signal-density lens-scaling") with
+  three-axis refinement: (1) breadth across family × lens-type
+  cells, (2) within-cell adversarial debate-depth, (3) no repeat
+  without debate.
+- Template 06 (family meta-consolidator) update — one-vote-per-
+  family weighting, lens-type agreement surface.
+- Template for B.3 cross-family canonical — iterate by lens-type
+  × family matrix.
+- Default external-family review-mode = `full-3-lens`;
+  `focused-adversarial` as resource-constrained override.
+- One-lens-per-session guard in `check-handoff.sh` /
+  `dispatch-family-review.sh`.
+- `supersedes:` field in dispatch-intent schema for re-authored
+  consolidators / artifacts.
+- Schema enum bump (v1.4.0).
+- Retro-source slot in v1.4 build plan for v1.3 Phase 4.1
+  friction capture.
+
+### Cluster B — Agent Teams workflow integration (9 items)
+
+Codifies Agent Teams as an **optional execution substrate** for
+parallel lens work + review synthesis, without hard-coupling the
+framework to the experimental feature.
+
+- Playbook section on Agent Teams as orchestration substrate.
+- Template 02 variant for teammate-invoker dispatch context.
+- Template 06 variant for team-based synthesis (bundles with
+  Cluster A Template 06 update).
+- Handoff conventions for team-based execution.
+- R-10 interaction with team authorship (within-team pre-check).
+- R-13 interaction — Agent Teams as concrete execution path for
+  blind-review (bundles with Cluster C #28).
+- Adversarial-depth protocol codified — 3–5 teammate debate
+  pattern as framework primitive.
+- Token-cost documentation (3–5x per team session).
+- Orchestrator-family coordination asymmetry note in
+  `framework.md` (coordination substrate currently Claude-only).
+
+### Cluster C — Official R-items (3 items, already issue-tracked)
+
+| # | R-item | Summary |
+|---|--------|---------|
+| #28 | R-13 | Blind Review Protocols — reasoning laundering prevention. Implementation likely uses Agent Teams as substrate. |
+| #36 | R-30 | Mechanical consumers for declarative-only v1.3 schema fields. |
+| #37 | R-31 | Full mechanical author-family ≠ reviewer-family enforcement (supersedes R-25 tactical B8.5). |
+
+### Spec authoring process
+
+**v1.4 spec itself is reviewed under the Agent Teams-enhanced
+board.** First release dogfooding the new doctrine on its own
+specification:
+
+- Claude family: 3-lens via Agent Teams; adversarial teammate
+  team-of-3 for debate depth (the feature under review — dogfood
+  is especially valuable).
+- Codex family: 3-lens via hardened wrapper, single session per
+  lens.
+- Gemini family: 3-lens via hardened wrapper, single session per
+  lens.
+- Cross-family canonical (Codex-authored) + Gemini reviewer-of-
+  reviewer audit, same pattern as v1.3.0.
+
+### Blocks
+
+- v1.5 depends on v1.4 — spinoff review board assumes the v1.4
+  Agent Teams-enhanced workflow is available.
+
+---
+
+## v1.5 — Spinoff prep + extraction
+
+**Trigger.** v1.4 ships; framework bundle is self-consistent
+enough to audit for boundary cleanliness and extract as a
+standalone repo.
+
+**Scope (6 prep items + post-merge execution tasks).**
+
+### Cluster A — Spinoff preparation (6 items, v1.5 must-ship)
+
+- Boundary audit of the framework bundle for cross-references
+  to paths/files/concepts outside the framework subdirectory
+  (host-project deliverable names, adopter-specific examples
+  used as if normative).
+- Standalone README rewrite for a reader landing cold on the
+  extracted GitHub repo.
+- LICENSE + CONTRIBUTING.md audit/add.
+- `ADOPTERS.md` migration doc — version-pinning (tags, not SHAs),
+  compatibility guarantee, friction-return pattern, current
+  adopter list + pin points.
+- Post-spinoff git-tag convention in ROADMAP — every minor/patch
+  gets a tag after extraction; retroactive tag plan v1.0.0 through
+  v1.5.0 at extraction time.
+- Subtree-safety discipline during v1.5 dev — clearly-named
+  commits for any file renames crossing the framework boundary,
+  so `git subtree split` handles them cleanly.
+
+### Cluster B — Post-v1.5-merge extraction (separate work)
+
+Executed after v1.5 merges; tracked here for planning:
+
+- `git subtree split` / `git filter-repo` extraction with
+  preserved history.
+- Create standalone `vibing-fsm` GitHub repo.
+- Retroactive tag cut (v1.0.0 through v1.5.0) at corresponding
+  extracted-history commits.
+- Standalone CI workflow in the new repo.
+- Adopter migration PRs — each adopter repoints from the in-tree
+  framework bundle path → the standalone repo at the tagged
+  release, and deletes its local copy where applicable.
+- Framework-related issue migration/closure across trackers.
+- Folder rename/deletion in host projects post-adopter-migration.
+
+### Review board
+
+Full Agent Teams-enhanced board per v1.4 pattern (see v1.4 spec
+authoring process). Peer + alignment carry most signal for
+extraction-prep work (doc-heavy, boundary-sensitive); adversarial
+has less surface to attack.
+
+---
+
 ## v1.x — Continuous improvements
 
 **Trigger.** Per-deliverable retrospectives.
