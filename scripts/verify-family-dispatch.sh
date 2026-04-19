@@ -486,6 +486,21 @@ for d in dispatches:
             f"result.dispatch_method {res_method!r} disagrees with intent.dispatch_method='orchestrator-consolidation'"
         )
 
+    # B0.5 (R-8). test_mode: true marks the result as a --cli-binary
+    # overridden fixture run. Production pre-consolidation verification
+    # (--require-complete) refuses these — the wrapper was invoked with
+    # a synthetic binary path, so the dispatch is not an attested
+    # provider run. --allow-pending tolerates test_mode: true so adopter
+    # CI fixtures can commit wrapper-produced test results without
+    # tripping verify-all.
+    if res.get("test_mode") is True and mode == "require-complete":
+        problems.append(
+            f"test_mode: true (wrapper was invoked with --cli-binary + "
+            f"--test-mode); refused under --require-complete. Real "
+            f"pre-consolidation dispatches must resolve the CLI via PATH "
+            f"+ stem allowlist (framework.md § P14 / R-8)."
+        )
+
     # F13: wrapper-owned result identity fields MUST agree with intent.
     # A fabricated result would otherwise be able to attach itself to any
     # dispatch_id while claiming a different family/role — which was exactly

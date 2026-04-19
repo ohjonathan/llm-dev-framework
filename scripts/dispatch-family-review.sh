@@ -43,7 +43,19 @@
 #                             ignored. Default (absent) treats any
 #                             literal --model as cross-provider and
 #                             rejects it — safe default under P14.
-#   --cli-binary <path>       override PATH lookup (testing)
+#   --cli-binary <path>       override PATH lookup. (v1.3+ R-8):
+#                             requires --test-mode; rejected in
+#                             production dispatch. Real dispatches
+#                             MUST resolve the CLI binary via the
+#                             PATH allowlist (codex|gemini|claude
+#                             stem allowlist; see F1).
+#   --test-mode               opt-in test-fixture mode. Required
+#                             when --cli-binary is used. Records
+#                             test_mode: true in the dispatch-result
+#                             entry; verify-family-dispatch.sh
+#                             --require-complete refuses result
+#                             entries with test_mode: true (they are
+#                             not production dispatches).
 #   --evidence-cap <label>    override intent.evidence_cap (may only
 #                             STRENGTHEN — narrower or equal to intent)
 #
@@ -81,6 +93,7 @@ result_file=""
 cli_binary_override=""
 cap_override=""
 orchestrator_family=""
+test_mode=0
 
 usage() {
   sed -n '2,60p' "$0" | sed 's/^# \{0,1\}//'
@@ -99,6 +112,7 @@ while [[ $# -gt 0 ]]; do
     --cli-binary)          shift; cli_binary_override="${1:-}" ;;
     --evidence-cap)        shift; cap_override="${1:-}" ;;
     --orchestrator-family) shift; orchestrator_family="${1:-}" ;;
+    --test-mode)           test_mode=1 ;;
     -h|--help)             usage; exit 0 ;;
     *)
       echo "dispatch-family-review: unknown arg: $1" >&2
@@ -125,6 +139,30 @@ missing=()
 [[ -z "$result_file" ]] && missing+=("--result-file")
 if [[ ${#missing[@]} -gt 0 ]]; then
   echo "dispatch-family-review: missing required args: ${missing[*]}" >&2
+  exit 64
+fi
+
+# R-8 (v1.3+): --cli-binary production rejection. Test fixtures may
+# pass a synthetic binary path for unit-style testing (e.g., pointing
+# at /bin/echo to exercise the wrapper's arg-validation path without
+# a real LLM dispatch), but production dispatches MUST resolve the
+# CLI via the PATH allowlist. --test-mode is the opt-in flag; absent
+# that, --cli-binary is refused.
+if [[ -n "$cli_binary_override" && "$test_mode" -ne 1 ]]; then
+  cat >&2 <<EOF
+dispatch-family-review: refusing — --cli-binary requires --test-mode.
+
+    --cli-binary='$cli_binary_override' (no --test-mode)
+
+    R-8 (v1.3+): production dispatches resolve the CLI binary via
+    PATH + the wrapper's stem allowlist (codex|gemini|claude). The
+    --cli-binary override is restricted to test fixtures. To run a
+    test-mode dispatch, pass --test-mode alongside. The result entry
+    will be tagged test_mode: true and will FAIL
+    verify-family-dispatch.sh --require-complete. See
+    docs/proposals/2026-04-18_model-integrity-proposal.md § --cli-
+    binary production rejection.
+EOF
   exit 64
 fi
 
@@ -925,6 +963,7 @@ python3 - \
   "$artifact_path" "$artifact_sha256" "$artifact_status" \
   "$resolved_model" "$model_probe_command" "$model_candidate_list_json" \
   "$model_selection_rule" "$model_selection_rule_version" \
+  "$test_mode" \
 <<'PY'
 import sys, yaml, os, json, tempfile, shutil
 (_script, result_file,
@@ -937,7 +976,8 @@ import sys, yaml, os, json, tempfile, shutil
  evidence_cap, evidence_labels_json, evidence_cap_violations_str,
  artifact_path, artifact_sha256, status,
  resolved_model, model_probe_command, model_candidate_list_json,
- model_selection_rule, model_selection_rule_version) = sys.argv
+ model_selection_rule, model_selection_rule_version,
+ test_mode_str) = sys.argv
 
 entry = {
     "dispatch_id": dispatch_id,
@@ -972,6 +1012,7 @@ entry = {
     "artifact_sha256": artifact_sha256,
     "status": status,
     "dispatch_method": "external-cli",
+    "test_mode": test_mode_str == "1",
 }
 
 if os.path.isfile(result_file):
