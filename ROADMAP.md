@@ -181,7 +181,7 @@ session archived via `ontos log -e "v1-2-0-release"`.
 
 ## v1.3.0 — Released 2026-04-19
 
-**Status.** Released via PR #13 (merge `<MERGE-SHA-TBD>`). First evidence-
+**Status.** Released via PR #56 (merge `23d1122`). First evidence-
 driven v1.x release merging friction data from **two adopter projects
 across six independent retro sources** — the framework maintainer
 (v1.2-build-retro + four deliverable retros D3 / D4 / D5+D6 / D7)
@@ -271,7 +271,7 @@ Phase 4.3 close**. Canonical cross-family **Approve** at
 `frameworks/llm-dev-v1/review-board/v1.3.0-spec-verdict.md` (Codex-
 authored via hardened wrapper). Gemini reviewer-of-reviewer **Concur**
 at `frameworks/llm-dev-v1/review-board/v1.3.0-gemini-audit.md`. Merged
-via PR #13 at `<MERGE-SHA-TBD>`. CHANGELOG stamped; session archived
+via PR #56 at `23d1122`. CHANGELOG stamped; session archived
 via `ontos log -e "v1-3-0-release"`.
 
 ---

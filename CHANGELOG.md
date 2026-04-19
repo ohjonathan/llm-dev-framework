@@ -3,7 +3,7 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
-## v1.3.0 — Released 2026-04-19 (PR #13, merge `<MERGE-SHA-TBD>`)
+## v1.3.0 — Released 2026-04-19 (PR #56, merge `23d1122`)
 
 First v1.x release to merge friction data from **two adopter projects
 across six independent retro sources** — the framework maintainer
@@ -138,6 +138,8 @@ Source evidence: merged via evidence-weight priority from
 `docs/v1.3-build-plan.md`. Full friction log from the build itself
 at `docs/retros/v1.3-build-retro.md` (13 friction events across
 Phases 1–5, all caught mechanically within one cycle).
+
+- ROADMAP: v1.3.1 / v1.4 / v1.5 forward-looking sections added as post-canonical housekeeping (see PR #56 body for the v1.4 → v1.3.1 + v1.4 + v1.5 scope split).
 
 ## v1.2.0 — Released 2026-04-16 (PR #8, merge `e40b5c3`)
 
