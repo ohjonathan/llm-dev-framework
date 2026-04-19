@@ -520,6 +520,34 @@ for d in dispatches:
     if res.get("model_id") != exp_model:
         problems.append(f"model_id {res.get('model_id')!r} != expected {exp_model!r}")
 
+    # B3.5 (R-9). Auditable selection evidence. When intent declared
+    # expected_model: auto, the result MUST carry the probe provenance
+    # fields so a future reviewer can reproduce or audit the selection.
+    # Missing fields indicate either a hand-authored result (ownership
+    # invariant violation) or a wrapper invocation that pre-dates v1.3
+    # R-2. Either case fails the integrity check.
+    if exp_model == "auto" and not is_orch_consolidation:
+        required_r9_fields = {
+            "resolved_model":                 "non-empty model identifier observed post-dispatch",
+            "model_probe_command":            "non-empty string naming the probe/resolution mechanism",
+            "model_selection_rule":           "non-empty string naming the rule applied",
+            "model_selection_rule_version":   "non-empty string pinning the rule version",
+        }
+        for field, hint in required_r9_fields.items():
+            val = res.get(field)
+            if not val:
+                problems.append(
+                    f"R-9 missing/empty {field!r} (intent.expected_model=auto "
+                    f"requires {hint}; see templates/02-phase-dispatch-handoff.md "
+                    f"§ Dispatch provenance contract)"
+                )
+        cands = res.get("model_candidate_list")
+        if cands is None or not isinstance(cands, list):
+            problems.append(
+                f"R-9 missing/invalid 'model_candidate_list' (intent.expected_model=auto "
+                f"requires a list of observed candidates, possibly ['cli-config-default'])"
+            )
+
     # B4. Expected artifact exists + realpath under review-board/.
     # Also B5: hash matches.
     artifact_path = res.get("artifact_path", exp_artifact)

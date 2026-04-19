@@ -189,6 +189,13 @@ files co-located with the deliverable's review-board:
   commits BEFORE any worker launches. Declarative schema:
 
   ```yaml
+  # v1.3+ R-3 (P14): authoring_session_family documents the
+  # orchestrator session's own family. Required at top level whenever
+  # any dispatch carries a literal expected_model (non-'auto'). The
+  # orchestrator's family MUST match the dispatch's family for any
+  # literal expected_model; otherwise verify-family-dispatch.sh FAILs.
+  authoring_session_family: <codex | gemini | claude>   # optional if all expected_model are 'auto'
+
   dispatches:
     - dispatch_id: <stable-id, e.g., llm-dev-v1.3.0-gemini-peer>
       family:            <codex | gemini | claude>
@@ -196,12 +203,24 @@ files co-located with the deliverable's review-board:
       review_mode:       <focused-adversarial | full-3-lens | meta-consolidation>
       expected_provider: <codex | gemini | claude>   # MUST match family
       expected_cli:      <codex | gemini | claude>   # CLI binary name
-      expected_model:    <model-id>                  # e.g., o3, gemini-2.5-flash
+      expected_model:    auto                        # v1.3+ default under P14 (see below)
       expected_artifact: <path relative to repo root>
       evidence_cap:      <direct-run | orchestrator-preflight | static-inspection>
       dispatch_method:   <external-cli | orchestrator-consolidation>  # default external-cli
       status: pending
   ```
+
+  **`expected_model` discipline (v1.3+ R-2/R-3/R-9, P14).** The
+  `expected_model` field should be `auto` for every cross-provider
+  dispatch. Under framework.md § P14, the orchestrator may not specify
+  model versions for other provider families. A literal
+  `expected_model` (e.g., `o3`, `gemini-2.5-flash`) is permitted only
+  when the dispatch's family equals the intent's
+  `authoring_session_family` — same-family self-selection.
+  `verify-family-dispatch.sh` FAILs any cross-provider literal
+  (R-3, no phase-in period). The dispatch wrapper's `--model auto`
+  delegates selection to the target CLI at dispatch time and records
+  the resolved model post-hoc (see result schema below).
 
 - `<DELIVERABLE_ID>-dispatch-result.yaml` — dispatch wrapper writes
   AFTER each dispatch completes. ONE result entry per dispatch_id
@@ -221,7 +240,16 @@ files co-located with the deliverable's review-board:
       resolved_executable_realpath:  <symlink-resolved; basename matches wrapper allowlist regex, stem == family>
       cli_version:                   <from --version>
       provider_probe_hash:           sha256:<hash of version/help output>
-      model_id:                      <actually used>
+      model_id:                      <value passed to --model, or 'auto'>
+      # R-9 (v1.3+): auditable selection evidence. Required whenever
+      # intent.expected_model == 'auto'. Optional but recommended for
+      # literal self-selection. Verifier cross-checks presence +
+      # non-empty when intent expected_model: auto.
+      resolved_model:                <actual model used, parsed post-dispatch; for claude, the alias passed (e.g., 'opus')>
+      model_probe_command:           <exact command or description used to resolve>
+      model_candidate_list:          [<candidates>]     # wrapper records full list; 'cli-config-default' for delegated
+      model_selection_rule:          <claude-cli-alias-strongest | cli-config-default+post-dispatch-banner-parse | cli-config-default+post-dispatch-best-effort | same-family-literal>
+      model_selection_rule_version:  v1.3.0
       command_argv_redacted:         [...]              # prompt content elided
       prompt_path:                   review-board/.prompts/<dispatch-id>.md   # repo-relative (wrapper-copied)
       prompt_sha256:                 sha256:<hash>
@@ -239,7 +267,20 @@ files co-located with the deliverable's review-board:
       artifact_sha256:               sha256:<hash>
       status:                        <completed | failed>
       dispatch_method:               <external-cli | orchestrator-consolidation>
+      test_mode:                     <bool; R-8; true only when --cli-binary + --test-mode were used>
   ```
+
+  **R-9 audit fields (v1.3+).** When `intent.expected_model: auto`,
+  `verify-family-dispatch.sh` requires the five audit fields
+  (`resolved_model`, `model_probe_command`, `model_candidate_list`,
+  `model_selection_rule`, `model_selection_rule_version`) to be
+  populated and non-empty. These are the auditable evidence trail
+  that the wrapper delegated selection mechanically and observed the
+  outcome — not a claim the orchestrator could fabricate after the
+  fact. A future reviewer comparing the candidate list + selection
+  rule + resolved model can reproduce the selection or identify
+  drift. The `model_selection_rule_version` is bumped when the rule
+  body changes so adopters can pin to a specific version's behavior.
 
 ### Ownership invariants (do not violate)
 
