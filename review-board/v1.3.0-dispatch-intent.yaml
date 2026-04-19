@@ -240,3 +240,40 @@ dispatches:
       required at review time, mirroring the Gemini consolidator
       pattern).
     status: pending
+
+  # Phase 4.2: B.3 cross-family canonical consolidation. Dispatched
+  # to Codex CLI (single-family authorship, provider-diverse vs
+  # Claude-as-orchestrator). Reads all 12 family artifacts + the
+  # Phase 3 response doc (now extended with Phase 4.1 addendum).
+  # "One vote per family" weighting (lens-count does not inflate).
+  # Surfaces lens-type × family cross-family agreement matrix.
+  # Historical Codex N=1 consolidator (v1.3.0-review-codex.md) is
+  # NOT a B.3 input; B.3 reads the superseding v2 only. Quarantined
+  # fake Gemini artifacts at _invalidated/ are NOT inputs (do not
+  # consolidate).
+  - dispatch_id: llm-dev-v1.3.0-b3-canonical
+    family: codex
+    role: canonical-consolidator
+    review_mode: cross-family-canonical
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: frameworks/llm-dev-v1/review-board/v1.3.0-spec-verdict.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    scope: |
+      Cross-family canonical consolidation under v1.3-era rules +
+      signal-density lens-scaling doctrine. Reads: Claude 3-lens +
+      consolidator (pre-incident Agent-tool, legitimate), Codex
+      3-lens + consolidator v2 (Phase 2 adversarial + Phase 4.1
+      peer/alignment + re-authored v2), Gemini 3-lens + consolidator
+      (Phase 2), Phase 3 response doc + Phase 4.1 addendum. Weight
+      by family vote, not lens count. Surface lens-type × family
+      cross-family agreement matrix explicitly. Preserve CX-B1 ≡
+      ADV-01 and CX-B2 ≡ ADV-03 as pre-existing cross-family
+      blockers with R-18 / R-19 doctrine-narrowing acceptance per
+      response doc. The v2 consolidator's preserved_blocker_id
+      CODEX-PEER-B1 (+ CA-SF-1) is now CLOSED by R-32 doctrine
+      narrowing — evaluate as resolved-post-fix evidence against
+      the Phase 4.1 addendum, not as an open blocker.
+    status: pending
