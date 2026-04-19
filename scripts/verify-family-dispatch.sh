@@ -146,7 +146,7 @@ for intent_file in "${intent_files[@]}"; do
   # outcome via rc_overall.
   rc=0
   python3 - "$intent_file" "$result_file" "$mode" "$bundle" "$host_audit" <<'PY' || rc=$?
-import os, sys, yaml, hashlib, subprocess, re
+import os, sys, yaml, hashlib, subprocess, re, unicodedata
 from pathlib import Path
 
 intent_path, result_path, mode, bundle, host_audit_arg = sys.argv[1:6]
@@ -260,7 +260,27 @@ def parse_verdict_frontmatter(path):
     # (e.g., adversarial lenses that quote the F21/F24 regex or name the
     # labels they are auditing) does not false-positive. Parity with
     # dispatch-family-review.sh F24 scan.
-    scan_text = re.sub(r"```[\s\S]*?```", "", text)
+    # R-24 (#43 / Gemini ADV-02): NFKC normalize + strip invisible /
+    # zero-width characters BEFORE the backtick-strip and label regex
+    # so a label like `direct\u200Brun` (zero-width space between
+    # `direct-` and `run`) cannot slip past the regex's alphanumeric/
+    # hyphen boundary. Without normalization the verifier ignored the
+    # label while the downstream LLM consolidator read it natively as
+    # the higher-tier tag. NFKC also collapses compat-decomposable
+    # variants (e.g., fullwidth or compatibility-ligature letters). The
+    # codepoint list covers ZWSP/ZWNJ/ZWJ/WJ/BOM, NBSP, and line/
+    # paragraph separators; extend here if a new parser differential
+    # surfaces.
+    INVISIBLE_CODEPOINTS = {
+        0x200B, 0x200C, 0x200D, 0x2060, 0xFEFF,   # zero-width + WJ + BOM
+        0x00A0,                                    # non-breaking space
+        0x2028, 0x2029,                            # line / paragraph sep
+    }
+    def _normalize_for_scan(s):
+        s = unicodedata.normalize("NFKC", s)
+        return "".join(ch for ch in s if ord(ch) not in INVISIBLE_CODEPOINTS)
+    scan_text = _normalize_for_scan(text)
+    scan_text = re.sub(r"```[\s\S]*?```", "", scan_text)
     scan_text = re.sub(r"~~~[\s\S]*?~~~", "", scan_text)
     scan_text = re.sub(r"`[^`\n]*`", "", scan_text)
     body_labels = set()

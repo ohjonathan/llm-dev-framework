@@ -858,7 +858,7 @@ evidence_cap_violations=0
 
 if [[ -f "$resolved_artifact" && "$artifact_status" == "completed" ]]; then
   scan_out="$(python3 - "$resolved_artifact" "$intent_cap" <<'PY'
-import sys, yaml, json, re
+import sys, yaml, json, re, unicodedata
 path, cap = sys.argv[1:3]
 cap_rank = {"direct-run": 2, "orchestrator-preflight": 1, "static-inspection": 0}
 with open(path) as f:
@@ -888,8 +888,26 @@ labels = set(fm.get("evidence_labels_used") or [])
 # against the cap (authors use code spans for label literals per
 # convention). Backtick character built via chr(96) to avoid bash
 # consuming it during the enclosing command-substitution parse.
+# R-24 (#43 / Gemini ADV-02): NFKC normalize + strip zero-width /
+# invisible chars BEFORE the backtick-strip and label regex so a
+# label like direct[U+200B]run cannot slip past the regex
+# alphanumeric/hyphen boundary. Parity with verify-family-dispatch
+# F21 scan so wrapper-rejects == verifier-rejects holds. No literal
+# apostrophe in this comment -- odd-count of single-quote chars
+# inside a <<PY heredoc that sits inside $(...) breaks bash parse
+# of the enclosing command substitution (same class as R-17
+# backtick followup, different token).
+INVISIBLE_CODEPOINTS = {
+    0x200B, 0x200C, 0x200D, 0x2060, 0xFEFF,
+    0x00A0,
+    0x2028, 0x2029,
+}
+def _normalize_for_scan(s):
+    s = unicodedata.normalize("NFKC", s)
+    return "".join(ch for ch in s if ord(ch) not in INVISIBLE_CODEPOINTS)
 _bt = chr(96)
-scan_text = re.sub(_bt * 3 + r"[\s\S]*?" + _bt * 3, "", text)
+scan_text = _normalize_for_scan(text)
+scan_text = re.sub(_bt * 3 + r"[\s\S]*?" + _bt * 3, "", scan_text)
 scan_text = re.sub(r"~~~[\s\S]*?~~~", "", scan_text)
 scan_text = re.sub(_bt + r"[^" + _bt + r"\n]*" + _bt, "", scan_text)
 for line in scan_text.splitlines():

@@ -116,6 +116,19 @@ else
 fi
 echo
 
+# R-24 (ADV-02) fixture: confirm that the F21 / F24 evidence-label
+# body scans normalize Unicode (NFKC + invisible-codepoint strip) so
+# zero-width-space-injected labels and fullwidth-hyphen variants do
+# not bypass the verifier while still being read natively by a
+# downstream LLM consolidator.
+echo "::: r24-unicode-label-fixture.py :::"
+if python3 "$bundle/examples/r24-unicode-label-fixture.py"; then
+  :
+else
+  failed+=("r24-unicode-label-fixture.py")
+fi
+echo
+
 echo "-----------------------------------------------------------------"
 if [[ ${#failed[@]} -gt 0 ]]; then
   echo "verify-all: FAILED: ${failed[*]}"
