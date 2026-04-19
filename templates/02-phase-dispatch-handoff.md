@@ -309,8 +309,27 @@ files co-located with the deliverable's review-board:
 
 - **Orchestrator owns intent.** Writes and commits `dispatch-intent.yaml`
   before any dispatch. Never writes `dispatch-result.yaml`.
-- **Wrapper owns result.** `scripts/dispatch-family-review.sh` atomically
-  appends one entry per dispatch. Never hand-authored.
+- **Wrapper writes result; verifier checks consistency (v1.3).**
+  `scripts/dispatch-family-review.sh` atomically appends one entry per
+  dispatch — probe hashes, argv, R-9 audit fields, file hashes, atomic
+  append. `scripts/verify-family-dispatch.sh` cross-checks intent ↔
+  result ↔ artifact for schema + file-hash consistency. What the
+  v1.3 framework cannot mechanically prove is **provenance** — whether
+  the wrapper (vs. a careful hand author) wrote a given result entry.
+  A hand-authored entry with internally consistent sha256 values and
+  realistic probe fields passes `--require-complete`. This is a
+  consistency checker, not a cryptographic non-repudiation system.
+  Tamper-evident provenance (bot-owned commit identity, signed result
+  YAML, HMAC / session-key cryptographic signing) is tracked as
+  R-28 / R-29 (GitHub issues #34 / #35) for v1.3.1; R-19 narrowing
+  (v1.3) corrects the claim, R-28 + R-29 will close the class.
+
+  **Residual risk (accepted for v1.3):** an orchestrator that
+  controls the shell can author a `dispatch-result.yaml` entry that
+  the verifier cannot distinguish from a wrapper-produced one. The
+  v1.3 contract is "the result file is schema-consistent"; adopters
+  should not read it as "the result file is cryptographically
+  attributed to the wrapper."
 - **Worker owns verdict body + verdict frontmatter.** MAY NOT write
   `execution_provider` in verdict frontmatter — that field is reserved
   for wrapper-injected provenance (v1.4). In v1.3, it must be absent.
