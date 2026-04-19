@@ -40,3 +40,25 @@ results:
   status: completed
   dispatch_method: external-cli
   test_mode: false
+- dispatch_id: llm-dev-v1.3.0-codex-consolidator
+  family: codex
+  role: meta-consolidator
+  model_id: auto
+  prompt_path: null
+  prompt_sha256: null
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-04-19T06:20:00Z'
+  ended_at: '2026-04-19T06:25:00Z'
+  raw_output_path: null
+  raw_output_hash: null
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - orchestrator-consolidation
+  evidence_cap_violations: 0
+  artifact_path: frameworks/llm-dev-v1/review-board/v1.3.0-review-codex.md
+  artifact_sha256: sha256:9097c5b7c840d5539f10559cf2108c7fcc55b9cc4ffad77d9f297704009c82dd
+  status: completed
+  dispatch_method: orchestrator-consolidation
+  test_mode: false
