@@ -235,8 +235,16 @@ def parse_verdict_frontmatter(path):
     # does not false-match `direct-run`). The body's stance is now:
     # labels appear only in evidence_labels_used frontmatter; any
     # in-body mention counts against the cap.
+    # R-17 (#32 / Gemini ADV-06): strip fenced code blocks and inline
+    # backtick spans before the scan so meta-discussion of label classes
+    # (e.g., adversarial lenses that quote the F21/F24 regex or name the
+    # labels they are auditing) does not false-positive. Parity with
+    # dispatch-family-review.sh F24 scan.
+    scan_text = re.sub(r"```[\s\S]*?```", "", text)
+    scan_text = re.sub(r"~~~[\s\S]*?~~~", "", scan_text)
+    scan_text = re.sub(r"`[^`\n]*`", "", scan_text)
     body_labels = set()
-    for line in text.splitlines():
+    for line in scan_text.splitlines():
         low = line.lower()
         for label in ("direct-run", "orchestrator-preflight", "static-inspection"):
             if re.search(rf"(^|[^a-z0-9-]){re.escape(label)}([^a-z0-9-]|$)", low):
