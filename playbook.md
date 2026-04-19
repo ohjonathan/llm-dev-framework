@@ -274,6 +274,40 @@ tooling; adopter-side `external_cli: true` flagging in the
 capability matrix is a v1.4 schema-enforcement concern, not a v1.3
 blocker.
 
+### Fallback via new intent entry (not intent mutation)
+
+When the P3 reviewer-family unavailability ladder triggers (primary
+family fails `1h retry → ≤24h halt → documented fallback`, per
+`framework.md § P3`), the orchestrator resolves the fallback by
+**appending a new dispatch-intent entry** (new `dispatch_id`, new
+`family`, new row). The original pending entry is NEVER mutated.
+
+The dispatch-intent file is append-only — rewriting an existing
+entry's `family` / `expected_model` / `expected_artifact` would
+break the wrapper's `prompt_sha256` / `artifact_sha256`
+reproducibility, break the `verify-family-dispatch.sh` cross-check
+(intent-vs-result entry matching), and corrupt the attestation
+history. Intent-file immutability is a framework invariant
+(`templates/02-phase-dispatch-handoff.md § Ownership invariants`);
+the orchestrator owns the intent but may only append to it, never
+overwrite prior entries.
+
+Concretely, a fallback dispatch looks like this: the original
+intent entry keeps `status: pending` (or `status: halted` if the
+orchestrator explicitly marks the retry ladder exhausted); a new
+entry is appended with a distinct `dispatch_id` (e.g.,
+`<orig-id>-fallback-<substitute-family>`), the substitute family's
+`family` + `expected_provider` + `expected_cli`, and
+`expected_model: auto`. The wrapper invocation uses the new
+`dispatch_id`. The result file accumulates entries for both the
+original (if it attempted) and the fallback; a canonical
+consolidation reads the fallback verdict as the authoritative
+family input.
+
+This rule is addressed by R-21 (PEER-1, gemini peer) — the
+v1.3 doctrine was ambiguous on whether fallback rewrites the
+existing entry or appends a new one.
+
 ### Model selection for external families
 
 The orchestrator writes dispatch-intents. It does NOT choose models
