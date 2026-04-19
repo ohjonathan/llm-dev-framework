@@ -1,0 +1,11 @@
+Created [v1.3.0-review-codex-v2.md](/Users/jonathanoh/johnny-os/frameworks/llm-dev-v1/review-board/v1.3.0-review-codex-v2.md).
+
+Key outcome: canonical Codex family status is `Needs Fixes`, with only `CODEX-PEER-B1` preserved as an open merge blocker. `CA-BLK-1` is explicitly triaged as orchestrator-overlay/authority-set drift, not a framework blocker.
+
+Verification completed:
+- No `execution_provider` in frontmatter.
+- No R-15 disclosure block emitted.
+- `git diff --check` passed for the new file.
+- No `git add`, commit, or push run.
+
+Ontos activation note: `ontos map` was blocked by sandbox when trying to write the root context map, and `python3 -m ontos map` was unavailable. I read the existing `Ontos_Context_Map.md` and used the inlined lens verdicts as the authoritative consolidation inputs.

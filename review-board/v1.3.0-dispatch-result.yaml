@@ -294,3 +294,43 @@ results:
   status: completed
   dispatch_method: external-cli
   test_mode: false
+- dispatch_id: llm-dev-v1.3.0-codex-consolidator-v2
+  family: codex
+  role: meta-consolidator
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.121.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.121.0
+  provider_probe_hash: sha256:1828b3cf1f668ed8cfa29313b9bb9bc081f9a9e62785184fc68a71e58f61ac5a
+  model_id: auto
+  resolved_model: gpt-5.4
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --full-auto
+  - '-'
+  prompt_path: review-board/.prompts/llm-dev-v1.3.0-codex-consolidator-v2.md
+  prompt_sha256: sha256:73ae1f58848d6aad518b74a8f4d6867f6eae649e078ca717c85de3afd6cc63b7
+  stdin_path: review-board/.prompts/llm-dev-v1.3.0-codex-consolidator-v2.md
+  stdin_sha256: sha256:73ae1f58848d6aad518b74a8f4d6867f6eae649e078ca717c85de3afd6cc63b7
+  exit_code: 0
+  started_at: '2026-04-19T17:03:11Z'
+  ended_at: '2026-04-19T17:07:22Z'
+  raw_output_path: review-board/.raw/llm-dev-v1.3.0-codex-consolidator-v2.raw.txt
+  raw_output_hash: sha256:0e6c091847525aa3e503fa1f89ed87c29640de8d939b1c56d40fb317e3d730fc
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: frameworks/llm-dev-v1/review-board/v1.3.0-review-codex-v2.md
+  artifact_sha256: sha256:d1ef677079d1ae989381821585774a00cc474f161d8fa1dbff41502648c05b25
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
