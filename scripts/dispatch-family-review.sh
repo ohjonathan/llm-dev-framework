@@ -440,7 +440,15 @@ try:
 except ValueError:
     print(f"OUTSIDE:{resolved}", end="")
     sys.exit(1)
-if "/review-board/_invalidated/" in str(resolved).replace("\\", "/"):
+# R-26 (MIN-01): component-based _invalidated/ check relative to the
+# repo root so a repo cloned into a parent directory whose path
+# contains "_invalidated/" does NOT false-fail. Prior absolute-path
+# substring match fired on any ancestor component.
+try:
+    rel_to_repo = resolved.relative_to(repo_root)
+except ValueError:
+    rel_to_repo = None
+if rel_to_repo is not None and "_invalidated" in rel_to_repo.parts:
     print(f"INVALIDATED:{resolved}", end="")
     sys.exit(1)
 print(f"OK:{resolved}", end="")
@@ -523,7 +531,13 @@ except ValueError:
     print(f"OUTSIDE:{parent / p.name}", end="")
     sys.exit(1)
 resolved = parent / p.name
-if "/review-board/_invalidated/" in str(resolved).replace("\\", "/"):
+# R-26 (MIN-01): component-based _invalidated/ check relative to the
+# repo root — see artifact_check for the full rationale.
+try:
+    rel_to_repo = resolved.relative_to(repo_root)
+except ValueError:
+    rel_to_repo = None
+if rel_to_repo is not None and "_invalidated" in rel_to_repo.parts:
     print(f"INVALIDATED:{resolved}", end="")
     sys.exit(1)
 if not str(resolved).endswith("-dispatch-result.yaml"):

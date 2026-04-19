@@ -151,6 +151,10 @@ from pathlib import Path
 
 intent_path, result_path, mode, bundle, host_audit_arg = sys.argv[1:6]
 bundle = Path(bundle)
+# R-26 (MIN-01): promote repo_root to module scope so under_invalidated
+# can take a relative-path check (see below). Previously computed only
+# inside resolve_artifact_path.
+repo_root = bundle.parent.parent if "frameworks" in str(bundle) else bundle
 host_audit = (host_audit_arg == "yes")
 cap_rank = {"direct-run": 2, "orchestrator-preflight": 1, "static-inspection": 0}
 
@@ -192,8 +196,24 @@ def load_yaml(p):
         return yaml.safe_load(f) or {}
 
 
-def under_invalidated(path_str):
-    return "/review-board/_invalidated/" in path_str.replace("\\", "/")
+def under_invalidated(resolved_path):
+    # R-26 (MIN-01, Gemini adversarial): component-based check against
+    # repo-relative path so a repo cloned into a parent directory whose
+    # path happens to contain "_invalidated/" does NOT false-fail every
+    # artifact. The pre-fix substring match on the absolute path fired
+    # on any ancestor component — e.g., a repo cloned into
+    # /tmp/review-board/_invalidated/mock-clone/ made verify-all
+    # systematically fail for that user. The component check only
+    # fires when _invalidated/ sits inside the repo root's relative
+    # path, which is the only case that actually indicates a
+    # quarantined artifact.
+    try:
+        rel = resolved_path.relative_to(repo_root)
+    except ValueError:
+        # Resolved outside repo_root; the repo-boundary check is the
+        # authority on that. under_invalidated reports no concern.
+        return False
+    return "_invalidated" in rel.parts
 
 
 def resolve_artifact_path(bundle, artifact_path):
@@ -589,7 +609,7 @@ for d in dispatches:
             resolved_real.relative_to(review_board_root)
         except ValueError:
             problems.append(f"artifact realpath not under {review_board_root}: {rp}")
-        if under_invalidated(rp):
+        if under_invalidated(resolved_real):
             problems.append(f"artifact realpath sits under _invalidated/: {rp}")
 
         # B5. Hash match.

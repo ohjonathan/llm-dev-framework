@@ -103,6 +103,19 @@ fi
 rm -f "$fixture_copy"
 echo
 
+# R-26 (MIN-01) fixture: confirm that the `_invalidated/` quarantine
+# gate in both verify-family-dispatch.sh and dispatch-family-review.sh
+# uses a repo-relative component check, not an absolute substring
+# match. A repo cloned into a parent dir whose path happens to contain
+# "_invalidated/" must not systematically fail unaffected artifacts.
+echo "::: r26-relative-path-fixture.py :::"
+if python3 "$bundle/examples/r26-relative-path-fixture.py"; then
+  :
+else
+  failed+=("r26-relative-path-fixture.py")
+fi
+echo
+
 echo "-----------------------------------------------------------------"
 if [[ ${#failed[@]} -gt 0 ]]; then
   echo "verify-all: FAILED: ${failed[*]}"
