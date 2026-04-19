@@ -361,17 +361,24 @@ forces some overlap) but MUST be mechanically visible.
    cross-checks that the declared `phases[]` includes the actual
    overlap phase(s) and that `rationale` is not a placeholder.
 2. The overlapping family's verdict artifacts on the affected phases
-   SHOULD carry `self_review: true` in frontmatter. Reviewers
-   consuming the verdict treat self-review findings with the same
-   evidence discipline as external findings (P2/P5) but the
-   meta-consolidator treats them with explicit agreement-check for
-   P5 priority. **Enforcement gap (v1.3+):** no `verify-*.sh`
-   inspects emitted verdict frontmatter for the tag. Adopters who
-   need mechanical assurance should wire a bundled
-   `verify-verdict-frontmatter.sh` in their CI or defer to v1.4 scope
-   (a framework-shipped verifier is an open item for the next minor
-   release). Rule downgraded from MUST to SHOULD until the mechanical
-   check ships.
+   MUST carry `self_review: true` in frontmatter. Reviewers consuming
+   the verdict treat self-review findings with the same evidence
+   discipline as external findings (P2/P5); the meta-consolidator
+   treats them with explicit agreement-check for P5 priority.
+   **Tactical enforcement (v1.3+, R-25 / B8.5):**
+   `scripts/verify-family-dispatch.sh` FAILs any verdict whose
+   `family` matches the intent's top-level `authoring_session_family`
+   and whose frontmatter is missing `self_review: true` (an
+   orchestrator-consolidation entry is exempted by dispatch_method).
+   This uses `authoring_session_family` as a **proxy** for
+   deliverable-author family — tight in the common case where the
+   orchestrator is also the author. **Known narrow gap:** when
+   author-family ≠ orchestrator-session-family (rare; requires a
+   non-authoring orchestrator dispatching a self-review), the proxy
+   does not fire. Full mechanical author-family ≠ reviewer-family
+   enforcement (separating `author_family` from
+   `authoring_session_family`) is tracked as R-31 / #37 for v1.4;
+   that work supersedes the tactical B8.5 check.
 3. When the fix-author family (Phase D.4) is also a D.5 verifier,
    Phase D.5 MUST include at least one **non-self-review** verifier
    (a different family) with `test_runner: true` declared in

@@ -491,10 +491,20 @@ properties:
       (v1.3+, P13) Explicit declarations of cases where a family serves
       more than one role on the same artifact lifecycle. P13 requires
       every detected self-review overlap (Phase C implementation-author
-      + one or more of D.2 alignment / D.3 meta-consolidator / D.4
-      fix-author / D.5 verifier) to appear here with a rationale.
-      verify-p3.sh enforces the declaration and the D.5 cross-family
-      verifier requirement. Evidence: D4 FL#3 + D7 §What broke #5.
+      + one or more of D.2 alignment / D.3 meta-consolidator / D.5
+      verifier) to appear here with a rationale. **D.4 fix-author is
+      DELIBERATELY EXCLUDED from the overlap set** (framework.md § P13):
+      D.4 is continuation of authoring, not review, so C-author
+      serving D.4 is the default pattern and does NOT require a
+      caveat; fix-author on any phase OTHER than D.4 still counts as
+      review. verify-p3.sh enforces the declaration for D.2/D.3/D.5
+      overlaps and the D.5 cross-family verifier requirement.
+      Additionally (v1.3+, R-25 / B8.5), verify-family-dispatch.sh
+      tactically checks verdict frontmatter for `self_review: true`
+      when the verdict's family matches intent.authoring_session_
+      family (orchestrator-session proxy for author-family); full
+      mechanical author-family ≠ reviewer-family enforcement is R-31
+      v1.4 scope. Evidence: D4 FL#3 + D7 §What broke #5.
     type: array
     items:
       type: object
