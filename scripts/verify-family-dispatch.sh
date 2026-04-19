@@ -644,8 +644,8 @@ for d in dispatches:
         # Doctrine (templates/02 § Ownership invariants): the field is
         # reserved for wrapper-injected provenance in v1.4+; in v1.3 the
         # worker's body + frontmatter must be silent on it. Prior revision
-        # WARNed on a matching self-report; that's too lenient because it
-        # trains reviewers to write a field the contract says must be
+        # WARNed on a matching self-report; that was too lenient because
+        # it trained reviewers to write a field the contract says must be
         # absent. Any presence → FAIL.
         fm, body_labels = parse_verdict_frontmatter(resolved_artifact)
         if "execution_provider" in fm:
@@ -653,6 +653,34 @@ for d in dispatches:
             problems.append(
                 f"verdict frontmatter carries execution_provider={self_reported!r} "
                 f"(worker-owned field; must be absent in v1.3)"
+            )
+
+        # B8.5 (R-25 / #44 / Gemini ADV-04): tactical self-review detection.
+        # When the verdict's `family` equals the intent's top-level
+        # `authoring_session_family`, the verdict MUST carry `self_review:
+        # true` in frontmatter (P13 Rule 2). Without a mechanical check,
+        # a family can review its own output under the orchestrator
+        # without declaring the caveat, poisoning consensus silently.
+        # This is a TACTICAL partial closure — it uses `authoring_session_
+        # family` as a proxy for deliverable-author family (tight in the
+        # common case where orchestrator IS the author). Full mechanical
+        # author-family ≠ reviewer-family enforcement (separating
+        # `author_family` from `authoring_session_family`) is tracked as
+        # R-31 (#37) for v1.4; that work will supersede this check.
+        verdict_family = fm.get("family")
+        if (
+            verdict_family
+            and authoring_session_family
+            and verdict_family == authoring_session_family
+            and not fm.get("self_review")
+            and not is_orch_consolidation
+        ):
+            problems.append(
+                f"B8.5 self-review: verdict family={verdict_family!r} matches "
+                f"intent.authoring_session_family={authoring_session_family!r}; "
+                f"P13 Rule 2 requires `self_review: true` in frontmatter for "
+                f"cross-role self-review. Full mechanical author-family ≠ "
+                f"reviewer-family enforcement tracked as R-31 (v1.4)."
             )
 
         # B9. Evidence-cap post-scan.

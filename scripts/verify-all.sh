@@ -129,6 +129,20 @@ else
 fi
 echo
 
+# R-25 (ADV-04) fixture: confirm that the B8.5 self-review check
+# distinguishes the four cases (cross-family / self-review-sans-caveat
+# / self-review-with-caveat / orchestrator-consolidation) correctly.
+# This is a tactical partial closure; R-31 (v1.4, issue #37)
+# supersedes with full mechanical author-family != reviewer-family
+# enforcement.
+echo "::: r25-self-review-fixture.py :::"
+if python3 "$bundle/examples/r25-self-review-fixture.py"; then
+  :
+else
+  failed+=("r25-self-review-fixture.py")
+fi
+echo
+
 echo "-----------------------------------------------------------------"
 if [[ ${#failed[@]} -gt 0 ]]; then
   echo "verify-all: FAILED: ${failed[*]}"
