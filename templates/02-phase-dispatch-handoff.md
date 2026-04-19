@@ -335,6 +335,41 @@ files co-located with the deliverable's review-board:
   `command -v gemini` resolves to a wrapper whose basename is not
   `gemini`.
 
+### Executable resolution — consistency, not provenance (v1.3)
+
+Scope-accurate doctrine for the CLI-resolution layer (R-18
+narrowing of CX-B1 / ADV-01):
+
+The wrapper confirms a **provider-named executable on PATH** by:
+
+1. Resolving the CLI via `command -v <family>`.
+2. Canonicalizing via `os.path.realpath` to strip symlinks.
+3. Matching the realpath basename against the
+   `{codex, gemini, claude}` allowlist regex (F1).
+4. Asserting the basename stem equals `--family` (F1 / symlink-
+   provider-mismatch).
+
+This is **consistency-verified**, not **provenance-authenticated**.
+The wrapper proves that *a binary with a provider-shaped name
+resolved by PATH ran*. It does NOT prove that the binary was the
+genuine provider CLI. A malicious or stale shell-script shim named
+`gemini` earlier on `PATH` — emitting a plausible `--version` and
+a `model:` stderr line — passes every v1.3 check.
+
+**Residual risk (accepted for v1.3):** the class of same-name-shim
+PATH bypass (Codex CX-B1 direct-run; Gemini ADV-01 static-inspection)
+remains open. The v1.3 contract says "provider-named executable
+ran"; it does NOT say "the real provider CLI ran." Adopters should
+not over-read the attestation.
+
+**v1.3.1 closure (tracked as R-27, issue #33):** mechanical provider
+authentication beyond basename. Candidates: per-family `--version`
+signature check against a pinned regex in `cli_capability_matrix`,
+trusted executable-path policy, signed CI dispatch attestations.
+Until R-27 lands, the attestation is consistency-only and adopters
+relying on the diversity signal must treat PATH hygiene as
+out-of-band adopter responsibility.
+
 ### Wrapper invocation
 
 ```bash
