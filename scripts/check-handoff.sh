@@ -11,12 +11,18 @@
 #      schema-deliverable forbidden set; every Pydantic-using deliverable
 #      since has had to strip it at plan time.
 #
-#   B. Phase C `implementation-author` family is also assigned as Phase D.2
-#      `adversarial`. This is stricter than verify-p3's v1.2 provider-level
-#      adversarial-family invariant (which compares against Phase A author
-#      providers) — check-handoff enforces **family-level** equality between
-#      the C-author and D.2-adversarial, catching the codex self-review
-#      chain that D4/D5+D6/D7 all hit (FL#0 / FL#0-B / D-2).
+#   B. Phase C `implementation-author` family is also assigned to ANY
+#      Phase D.2 review role (peer / alignment / adversarial / product /
+#      meta-consolidator / verifier). This is stricter than verify-p3's
+#      v1.2 provider-level adversarial-family invariant (which compares
+#      against Phase A author providers only) — check-handoff enforces
+#      **family-level** equality between the C-author and any D.2 review
+#      role, catching the codex self-review chain that D4/D5+D6/D7 all
+#      hit (FL#0 / FL#0-B / D-2). Widened from adversarial-only by
+#      CLAUDE-SF-11 after the D7 recurrence affected multiple D.2 roles,
+#      not just adversarial; R-35 / #53 updated the header comment to
+#      match the code. The error message lists the actual overlapping
+#      roles per family.
 #
 #   C. (v1.3+ R-7) Cross-provider literal `expected_model` pins in a
 #      dispatch-intent file. Under framework.md § P14 the orchestrator
