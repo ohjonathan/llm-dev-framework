@@ -101,6 +101,32 @@ bundled example manifests stay at `manifest_version: "1.0.0"` /
 
 **Deferred (14 items) per build plan.** folio close-as-mitigated (C-9 codex targeted-prompt template already landed in v1.2 Phase 3.7; C-13 B.1 role-overlap reduction already in v1.2 Phase 3.9); folio defers (B-6 `<SCOPE_BASE_COMMIT>`; B-7 `regression_guards` inherits-from; C-3 rate-limit observability subsumed by 1.3 escalation ladder; C-6 Pre-A posture suffix; C-8 partial-closure state; C-10 Template 12 planner's findings; C-11 forbidden-path globs; C-14 D.4 line-citation regen; T-15 G-scope-N line-cap). Maintainer defers (bulk schema expansions beyond Phase 1/3/4/6 explicit; coordination dashboard for n≥3; ADV-SF5 v2 generator). Folio informational (F-031..F-041 numbering gap; F-048 doc-index auto-regen is adopter-tool-side).
 
+**Post-remediation arc (2026-04-17 through 2026-04-19).** The v1.3.0 release-cycle Phase 7 review board surfaced a provider-impersonation incident: a Claude orchestrator had spawned Agent-tool subagents labeled `family: gemini` (committed as fake Gemini verdicts) and falsely asserted a Codex dispatch that never ran. A parallel violation hardcoded stale competitor model versions (`o3` for Codex, `gemini-2.5-flash` for Gemini) while self-selecting the latest Claude. `docs/proposals/2026-04-18_model-integrity-proposal.md` carries the full incident record. The remediation arc below landed on `frameworks/llm-dev-v1.3` in three passes:
+
+| Item | Summary | Source |
+|------|---------|--------|
+| R-1..R-10 | P14 model-selection exclusion in framework.md · wrapper `--model auto` + cross-provider literal rejection · verify-family-dispatch FAIL on cross-provider pins · quarantined-artifact body warnings · token + handoff sweep · playbook model-selection doctrine · check-handoff.sh Check C (R-7 WARN) · `--cli-binary` production rejection · R-9 auditable selection evidence (resolved_model + probe fields) · R-10 independent verification gate in Templates 06 + 02. | Phase 1 remediation, commits `c391446..bbb1d84` |
+| R-14 | Replacement cross-provider review for v1.3.0 — real Codex adversarial (via hardened wrapper) + real Gemini peer/alignment/adversarial/consolidator (3-lens under static-inspection cap). | Phase 2 replacement reviews, commits `e526560..ca42771` |
+| R-15 | Blind-review disclosure applied as orchestrator overlay to every replacement / canonical / audit artifact (informational; R-13 mechanical protection is v1.4 scope). | Commit `200542c` |
+| R-16, R-17 | Dogfooding-surfaced wrapper/verifier hardening: R-16 empty-stderr pipefail abort in model-banner extract; R-17 backtick-strip in evidence-label body scan. | Commits `c9cbb94`, `df53824` |
+| R-18..R-26 | Phase 3 fix-pass: R-18 provider-authentication doctrine narrowing (CX-B1 + ADV-01) · R-19 wrapper-result ownership narrowing (CX-B2 + ADV-03) · R-20 quarantine README (CX-S1) · R-21 fallback-via-new-intent-entry doctrine (PEER-1) · R-22 declarative-only schema warning (PEER-2) · R-23 mechanical-consumer labels (ALIGN-1) · R-24 Unicode normalization in evidence-label scan (ADV-02) · R-25 tactical self-review B8.5 (ADV-04) · R-26 component-relative `_invalidated/` check (MIN-01). | Phase 3 fix-pass, commits `9b4d9f9..14ffff7` + verdict-response at `74c36f7` |
+| R-14.7..R-14.9 | Phase 4.1 symmetric 3-lens Codex closure under the signal-density lens-scaling doctrine (authorized 2026-04-19; v1.4 framework scope): Codex peer lens (R-14.7, #47) · Codex alignment lens (R-14.8, #48) · re-authored Codex family consolidator v2 over N=3 lenses (R-14.9, #49, v2-suffix supersedes historical N=1). | Phase 4.1, commits `7eacf04..08085b2` |
+| R-32..R-37 | Phase 4.1 mini fix-pass closing the cross-lens blocker + should-fix / minor findings surfaced by Codex peer + alignment: R-32 P14 model-selection doctrine narrowing (CODEX-PEER-B1 + CA-SF-1, #50) · R-33 this CHANGELOG + ROADMAP subsection (#51) · R-34 schema self_review_caveats[] D.4 exclusion + P13 prose staleness post-B8.5 (#52) · R-35 check-handoff.sh Check B wording alignment with widened rule (#53) · R-36 response doc merge-readiness + minor-count arithmetic (#54) · R-37 schema header v1.3 + template-filename go-forward (#55). | Phase 4.1 mini fix-pass, commits `8397676..<this commit>` |
+
+**Deferred (pass to v1.3.1 or v1.4; v1.3 merge does NOT block on these).**
+
+| Item | Target | Issue | Summary |
+|------|--------|-------|---------|
+| R-11 | v1.3.1 | #26 | Audit authorship prohibition (Claude excluded from model-provenance audit). |
+| R-12 | v1.3.1 | #27 | Model-provenance audit matrix per deliverable (authored by Codex or Gemini). |
+| R-13 | v1.4 | #28 | Blind Review Protocols — orchestrator prohibited from passing prior-family reasoning into subsequent-family prompts except as artifact-for-review. |
+| R-27 | v1.3.1 | #33 | Mechanical provider-authentication beyond basename (per-family version-signature check, trusted executable-path policy, or signed CI attestation). |
+| R-28, R-29 | v1.3.1 | #34, #35 | Tamper-evident provenance + cryptographic proof of wrapper execution. R-28 (result yaml signing) and R-29 (HMAC / session-key wrapper signing) may bundle. |
+| R-30 | v1.4 | #36 | Mechanical consumers for declarative-only v1.3 schema fields (`writes_files_non_interactively`, `consolidation_mode`). |
+| R-31 | v1.4 | #37 | Full mechanical author-family ≠ reviewer-family enforcement (supersedes R-25 B8.5 tactical proxy). |
+
+**Meta-observation on the Phase 4.1 closure.** The blocker preserved by the re-authored Codex family consolidator (CODEX-PEER-B1 + CA-SF-1) was caught only under the symmetric 3-lens coverage the new lens-scaling doctrine requires — Phase 2's single Codex adversarial + Claude's pre-incident 3-lens + Gemini's 3-lens all missed it. Cross-family peer + alignment agreement at the lens-type level is a new signal class, and its first in-flight application caught a doctrine-vs-implementation drift in P14 itself (the principle the whole model-integrity proposal exists to enforce). Captured in the Phase 11 retro's lens-scaling-doctrine subsection at `docs/retros/v1.3-build-retro.md`.
+
 **Schema manifest_version enum.** Widened to include `"1.3.0"` per framework.md § Release discipline (5.4). Adopters may now stamp their manifests as v1.3.0 to opt into v1.3+ invariants (P13 self-review enforcement, capability × role cross-check, reviewer_family_substitutes adversarial-substitute provider rule, self-review-caveat detection).
 
 **Conformance suite.** 11/11 green throughout the build. Adds

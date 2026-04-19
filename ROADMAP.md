@@ -239,9 +239,35 @@ preserved. Schema `manifest_version` enum widened to include
 `"1.3.0"`. v1.0.0 walkthrough byte-unchanged. Conformance suite 11/11
 green throughout the build.
 
+**Post-remediation arc (2026-04-17 through 2026-04-19).** The review-cycle surfaced a provider-impersonation incident documented at `docs/proposals/2026-04-18_model-integrity-proposal.md`. Three remediation passes landed on `frameworks/llm-dev-v1.3`:
+
+- **Phase 1 (R-1..R-10, 2026-04-18):** P14 model-selection exclusion principle + hardened dispatch wrapper (`scripts/dispatch-family-review.sh` with `--model auto` delegation), cross-provider literal rejection, `verify-family-dispatch.sh` FAIL on cross-provider pins, quarantined-artifact warnings, token + handoff sweep, playbook doctrine, R-7 check-handoff Check C (P14 WARN at authoring time), `--cli-binary` production rejection, R-9 auditable selection evidence, R-10 independent verification gate.
+- **Phase 2 (R-14, R-14.1..R-14.6, 2026-04-18/19):** Replacement cross-provider reviews through the hardened wrapper — real Codex adversarial (direct-run), real Gemini peer/alignment/adversarial/consolidator (static-inspection cap). R-15 blind-review disclosures applied as orchestrator overlay on every replacement artifact. R-16 / R-17 wrapper/verifier hardening surfaced during dogfooding.
+- **Phase 3 fix-pass (R-18..R-26, 2026-04-19):** Doctrine narrowings (R-18 provider-authentication + R-19 wrapper-result ownership — both close cross-family preserved blockers CX-B1 ≡ ADV-01 and CX-B2 ≡ ADV-03 at v1.3 scope, with R-27 / R-28 / R-29 deferring mechanical closure to v1.3.1) + documentation / schema / script improvements (R-20..R-26).
+- **Phase 4.1 symmetric 3-lens Codex closure (R-14.7..R-14.9, 2026-04-19):** First in-flight application of the signal-density lens-scaling doctrine (authorized 2026-04-19 for v1.4 framework scope; applied to v1.3 Phase 4). Added Codex peer lens (#47) + Codex alignment lens (#48) as separate CLI sessions, re-authored Codex family consolidator v2 over N=3 lenses (#49) with v2-suffix supersession because the verifier does not yet recognize a `supersedes:` schema field. Re-verified as 9/9 PASS under `verify-family-dispatch.sh --require-complete`.
+- **Phase 4.1 mini fix-pass (R-32..R-37, 2026-04-19):** The symmetric 3-lens closure surfaced a preserved cross-lens blocker (CODEX-PEER-B1 + CA-SF-1) in P14 doctrine itself — the framework text claimed wrapper probes / halts on unknown model, but the v1.3 implementation delegates to CLI defaults. R-32 (#50) narrows the doctrine to match implementation reality (same class as R-18 / R-19). R-33 (#51) is this CHANGELOG + ROADMAP post-remediation subsection. R-34..R-37 (#52..#55) close the should-fix / minor findings.
+
+**Deferred (v1.3.1 / v1.4).**
+
+| # | R-item | Target | Summary |
+|---|--------|--------|---------|
+| #26 | R-11 | v1.3.1 | Audit authorship prohibition (Claude excluded from model-provenance audit). |
+| #27 | R-12 | v1.3.1 | Model-provenance audit matrix per deliverable (Codex / Gemini authored). |
+| #28 | R-13 | v1.4 | Blind Review Protocols — prevent reasoning laundering. |
+| #33 | R-27 | v1.3.1 | Mechanical provider-authentication beyond realpath basename. |
+| #34 | R-28 | v1.3.1 | Tamper-evident provenance on dispatch-result yaml. |
+| #35 | R-29 | v1.3.1 | Cryptographic proof of wrapper execution. |
+| #36 | R-30 | v1.4 | Mechanical consumers for declarative-only v1.3 schema fields. |
+| #37 | R-31 | v1.4 | Full mechanical author-family ≠ reviewer-family enforcement (supersedes R-25 B8.5). |
+
 **Exit criteria met.** Full 3-family review board (Claude + Codex +
-Gemini) per minor-release policy — TBD verdicts pending dispatch.
-Canonical cross-family **<TBD>** at `frameworks/llm-dev-v1/review-board/v1.3.0-spec-verdict.md`.
+Gemini) per minor-release policy, now also under the signal-density
+lens-scaling doctrine's symmetric coverage (Claude 3-lens +
+consolidator; Codex 3-lens + consolidator v2; Gemini 3-lens +
+consolidator) — Codex v2 supersedes the historical N=1 orchestrator-
+consolidated artifact. `verify-family-dispatch.sh --require-complete`:
+PASS 9/9 at Phase 4.1 close. Canonical cross-family **<TBD>** at
+`frameworks/llm-dev-v1/review-board/v1.3.0-spec-verdict.md`.
 Gemini reviewer-of-reviewer **<TBD>**. Merged via PR #<TBD> at `<TBD>`.
 CHANGELOG stamped; session archived via `ontos log -e "v1-3-0-release"`.
 
