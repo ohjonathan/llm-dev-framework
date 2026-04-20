@@ -1,0 +1,138 @@
+# D8 Runtime + State Services — dispatch intent (v1.3+).
+#
+# Schema reference: templates/02-phase-dispatch-handoff.md § Dispatch
+# provenance contract (v1.3+).
+#
+# D8 is non-user-facing (internal runtime infrastructure). The review
+# board uses the signal-density lens-scaling doctrine at 1-lens-per-
+# external-family (codex=alignment, gemini=adversarial), mirroring D7
+# precedent. Claude-sonnet peer runs via internal Agent-tool subagent
+# and does NOT flow through this wrapper file.
+#
+# Author family: claude-opus (authored the spec v1.0 at 4aa14ac).
+# Author-family exclusion: per P3, claude-opus cannot review its own
+# work. claude-sonnet (sibling-variant) handles the peer lens under
+# D7 precedent; codex + gemini provide cross-provider coverage.
+#
+# This intent covers Phase B.1 only. Phase D.2 (code review), D.3
+# (code consolidator), and D.5 (verifiers) will be authored into a
+# v2 of this intent file (or a D.2-specific sibling) when Phase C
+# code is ready for review.
+
+authoring_session_family: claude
+
+dispatches:
+  # Phase B.1 — Alignment lens (Codex).
+  # Codex checks spec alignment with approved Phase 1 contracts
+  # (D1 schema, D2 authority, D3 manifest, D4 events, D5+D6 approval
+  # policy, D7 secrets) and with the Phase 2 scope proposal + round-2
+  # seam dispositions. Direct-run evidence cap: codex may grep/diff
+  # against committed state to verify spec claims.
+  - dispatch_id: d8-runtime-state-B.1-codex-alignment
+    family: codex
+    role: alignment
+    review_mode: single-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: docs/.project-internal/reviews/d8-runtime-state-B.1-codex-alignment.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    scope: |
+      Alignment review of `docs/atom/runtime-state-spec-v1.0.md`
+      against:
+      (1) Phase 1 contracts: D1 schema (schema-spec-v1.1.md,
+          schema.sql), D2 authority matrix
+          (authority-matrix-spec-v1.1.md), D3 manifest
+          (manifest-spec-v1.2.md), D4 event taxonomy
+          (event-taxonomy-spec-v1.0.md), D5+D6 approval policy
+          (approval-policy-spec-v1.0.md), D7 secrets
+          (secrets-management-spec-v1.0.md).
+      (2) Phase 2 scope proposal §§ 1, 2, 3
+          (docs/proposals/2026-04-19_johnny-os-phase-2-scope.md).
+      (3) The six must-resolve seam dispositions baked into the
+          spec (§ 4 of the spec and § "D8 must-resolve seam
+          dispositions" in the orchestration handoff).
+      Focus: does the spec correctly compose D2 via the PolicyService
+      facade; does the repository layer respect D1 FK/CHECK
+      constraints; does the event write path honor D4 payload
+      validation; does the secrets runtime-hook core preserve D7
+      credential inventory + rotation semantics; does the boot-mode
+      matrix preserve D7 security intent; does the identity
+      translation respect Phase 1 row-model ULID invariants.
+      Direct-run cap permits grep/diff against committed state plus
+      running the Phase A smoke checks listed in
+      frameworks/manifests/d8-runtime-state.yaml § smoke_checks[A].
+    status: pending
+
+  # Phase B.1 — Adversarial lens (Gemini).
+  # Gemini runs the adversarial lens on the spec under the static-
+  # inspection cap (per D4/D7 FL-gemini-capacity precedent). Focus
+  # on break scenarios: what could go wrong, where do contracts
+  # leak, where do ownership boundaries drift, what incidents does
+  # the spec NOT prevent.
+  - dispatch_id: d8-runtime-state-B.1-gemini-adversarial
+    family: gemini
+    role: adversarial
+    review_mode: single-lens
+    expected_provider: gemini
+    expected_cli: gemini
+    expected_model: auto
+    expected_artifact: docs/.project-internal/reviews/d8-runtime-state-B.1-gemini-adversarial.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    scope: |
+      Adversarial review of `docs/atom/runtime-state-spec-v1.0.md`.
+      Pre-declared attack categories:
+      (a) Boot-mode bypass — can a hostile or misconfigured caller
+          force `cli-only` mode when `full` is required (e.g., via
+          JOHNNY_BOOT_MODE env override) to bypass Telegram auth?
+      (b) Policy-facade leakage — can D9 or D10 bypass the facade
+          by reading D2 helpers directly; does the spec forbid this
+          explicitly?
+      (c) Identity collision — can deterministic ULID derivation
+          collide for legitimate manifest IDs; what is the recovery
+          path?
+      (d) Event idempotency spoofing — can a replay attack on
+          event_id produce inconsistent writes if the event_id
+          collides across aggregates?
+      (e) Secrets leak via redaction bypass — can a caller skip
+          `compose_middleware()` and write unredacted payload_json?
+      (f) Notification delivery confusion — are notifications
+          delivered twice if D10 delivery + D11 retry race?
+      (g) Manifest-sync drift — if a manifest row is archived in
+          refresh mode while a surface still references it, what
+          happens?
+      Static-inspection cap: gemini reasons over spec text only;
+      no repo access at dispatch time.
+    status: pending
+
+  # Phase B.3 — Codex meta-consolidator.
+  # Consolidates the 3 B.1 lens verdicts (claude-sonnet peer + codex
+  # alignment + gemini adversarial) into a canonical B.3 verdict.
+  # Single-family authorship (codex) per D7 precedent. Inline the
+  # 3 lens artifacts in the prompt so the consolidator reasons over
+  # inlined text (mirrors v1.3.0 pattern).
+  - dispatch_id: d8-runtime-state-B.3-codex-consolidator
+    family: codex
+    role: meta-consolidator
+    review_mode: meta-consolidation
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: docs/.project-internal/reviews/d8-runtime-state-B.3-verdict.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    scope: |
+      Meta-consolidation over the three B.1 lens verdicts:
+      - docs/.project-internal/reviews/d8-runtime-state-B.1-claude-sonnet-peer.md
+      - docs/.project-internal/reviews/d8-runtime-state-B.1-codex-alignment.md
+      - docs/.project-internal/reviews/d8-runtime-state-B.1-gemini-adversarial.md
+      Produce canonical verdict: Approve or Needs-Fixes. Preserve
+      direct-run-evidenced blockers from Claude-sonnet peer + Codex
+      alignment; downgrade Gemini blockers to SF unless corroborated
+      (static-inspection cap). Emit preserved_blocker_ids list and
+      consolidation_mode field.
+      Direct-run cap permits cross-checking verdict claims against
+      the spec at `docs/atom/runtime-state-spec-v1.0.md`.
+    status: pending
