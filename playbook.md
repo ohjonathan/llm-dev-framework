@@ -123,6 +123,122 @@ separately in Phase 5.5).
 
 ---
 
+## Phase A — D8-publication-gap resolution (v1.4+, M4)
+
+When a downstream deliverable's Phase-A spec needs to consume a
+surface that an upstream foundation-tier deliverable (conventionally
+"D8" — the first foundation-tier deliverable in a phase) did not
+publish, the orchestrator MUST select ONE of three named resolution
+paths. Selecting a fourth ad-hoc path is a framework violation:
+each of the three paths was validated live in Phase 2 of JohnnyOS
+across D9 / D11 / D12, and the taxonomy exists to prevent future
+downstream deliverables from either re-inventing a fourth path or
+defaulting to the heaviest.
+
+### Three-branch decision tree
+
+```
+downstream deliverable needs an upstream-owned surface that
+upstream did not publish in its frozen contract
+ │
+ ├── Path (a) — D.3.1 scope-refinement
+ │     Condition: the ACCEPTANCE RULE in the downstream spec
+ │     references an upstream surface that either does not exist
+ │     or cannot be satisfied under strict reading. The spec text
+ │     is the source of the gap — NOT the code, NOT the upstream
+ │     deliverable's surface.
+ │
+ │     Action: orchestrator authors a D.3.1 scope-refinement artifact
+ │     (Template 20) under user authorization at D.5 r1 halt-trigger-#8.
+ │     The spec wording is clarified; no code moves; no upstream
+ │     surface expands. See playbook § D.5 verifier halt for the
+ │     full path-(a) decision tree.
+ │
+ │     Evidence: D9 D.3.1 canonical exemplar — § 8 wording required
+ │     D9 to consume a D8-published factory that D8 § 16 did not
+ │     publish; acceptance rule clarified to permit consuming D8-
+ │     owned Default* implementations where D8 publishes no
+ │     Protocol-returning factory.
+ │
+ ├── Path (b) — Downstream-compose (Template 21)
+ │     Condition: the upstream deliverable HAS PUBLISHED sufficient
+ │     primitives for the downstream to compose; the gap is that
+ │     the downstream spec's current prose does not cite the
+ │     narrow-composition precedent. The upstream's existing
+ │     surface is adequate under a narrower reading.
+ │
+ │     Action: downstream spec adds a composition_targets[] entry
+ │     (v1.4 schema; M9 commit 2.3) + a Template 21
+ │     downstream-compose-rationale artifact citing the upstream's
+ │     existing precedent. No upstream surface change; no D.3.1;
+ │     no acceptance-rule change. The downstream composes narrowly
+ │     with a single-line citation to the upstream's already-
+ │     published shape.
+ │
+ │     Evidence: D11 A-r6 sanctioned direct-SQL precedent — D11
+ │     needed to read job_runs.status='running' for lease reclaim;
+ │     upstream (D8) had not published a Protocol-returning factory
+ │     for this read. Instead of requesting a D8 surface change OR
+ │     clarifying the acceptance rule, D11's A-r6 composed narrowly
+ │     by citing D8 § 7.3's existing sanctioned direct-SQL precedent.
+ │     No new D8 surface; no D.3.1.
+ │
+ └── Path (c) — D8.1 mini-escalation (Template 22)
+       Condition: the upstream deliverable must publish a minimal
+       new surface (a re-export, a one-line factory, a narrow
+       boundary widening) because no existing upstream primitive
+       suffices AND no narrower downstream reading satisfies the
+       acceptance rule. The GAP is genuinely in upstream's surface.
+
+       Action: upstream publishes a narrow surface addition under
+       a D8.1 mini-escalation — a sanctioned, bounded D8-owned
+       additive-only change. Authorized via the downstream
+       manifest's scope.allowed_paths carve-out PLUS a one-line
+       scope.forbidden_paths comment explaining the carve-out's
+       scope. Template 22 captures the rationale + boundary +
+       authorization.
+
+       Evidence: D12 D.4 r2 D8.1 mini-escalation first live
+       instance — D12 needed policy/__init__.py to re-export
+       AuthorityAction; D8 had not published this. D8.1 added
+       one-line re-export + manifest scope carve-out; no wider
+       D8 rewrite.
+```
+
+### Selection rule (HARD)
+
+1. **Prefer (b) over (c) where both satisfy.** Path (c) is
+   inherently heavier — it changes upstream's surface. Path (b)
+   leaves upstream unchanged and composes narrowly. If a narrow
+   composition against existing upstream primitives suffices, take
+   it. Only promote to (c) when narrow composition demonstrably
+   cannot satisfy the acceptance rule.
+2. **Prefer (a) only when spec wording is the source of the
+   disagreement, not the code.** D.3.1 is a reading-clarification
+   path. If the code is the problem (wrong implementation, missing
+   upstream surface, etc.), D.3.1 is the WRONG path; return to (b)
+   or (c) as appropriate.
+3. **Do not invent a fourth path.** If none of (a), (b), or (c)
+   satisfies, the deliverable's scope or upstream contract needs
+   re-scoping at the project level — not a one-deliverable
+   workaround. **HALT** and escalate to the user.
+
+### Cross-references
+
+- Path (a) full mechanics: playbook § D.5 verifier halt +
+  Template 20 (`20-d31-scope-refinement.md`) + retro §5 M2.
+- Path (b) manifest declaration: schema
+  `scope.composition_targets[]` (v1.4+; commit 2.3 b73c519) +
+  Template 21 (`21-downstream-compose-rationale.md`).
+- Path (c) manifest authorization: downstream manifest
+  `scope.allowed_paths` carve-out + `scope.forbidden_paths` comment
+  + Template 22 (`22-dn1-mini-escalation.md`).
+- Retro §5 M4 + §9 guard-rails #7 / #11 / #16.
+
+<!-- Provenance: docs/retros/phase-2-build-retro.md § 5 M4 three-class D8-publication-gap taxonomy; D9 D.3.1 + D11 A-r6 + D12 D.4 r2 D8.1 live examples; v1.4 Phase 3 commit 3.3 (M4) -->
+
+---
+
 ## Running a phase — orchestrator's fixed loop
 
 1. Read the tracker row for the current phase.
