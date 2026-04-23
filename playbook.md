@@ -576,9 +576,27 @@ halt-trigger-#8 fires (D.5 r1 external-family disagreement)
  │         clarification (D.3.1 requires user authorization — it
  │         is NOT an orchestrator override path).
  │
+ │     **Disjoint-lens review** (v1.4+ MB-02 fix). Before injection,
+ │     the orchestrator dispatches a disjoint-lens review of the
+ │     D.3.1 artifact. The reviewing family MUST differ from:
+ │       (a) the orchestrator's authoring family, AND
+ │       (b) the D.5 r1 halt-trigger-#8 losing verifier's family.
+ │     Evidence cap: direct-run or orchestrator-preflight. The review
+ │     artifact lands at
+ │       <REVIEWS_DIR>/<DELIVERABLE_ID>-D.3.1-review.md
+ │     and MUST return Approve for the D.3.1 to become injectable.
+ │     The disjoint-review artifact path + reviewer family + verdict
+ │     are recorded in the D.3.1 artifact's `disjoint_review:`
+ │     frontmatter. Self-certified non-fix attestations in Template
+ │     20's entry-criteria checklist are necessary-but-NOT-sufficient;
+ │     the disjoint-lens review is the independent structural check.
+ │
  │     Exit: D.5 r2 is re-dispatched with verifier prompts injecting
  │     the D.3.1 artifact via Template 15's `clarification_artifacts:`
- │     frontmatter list.
+ │     frontmatter list. Each `clarification_artifacts[]` entry
+ │     MUST cite both the D.3.1 path AND the disjoint_review
+ │     artifact path (Template 15 example-shape documents the
+ │     object schema).
  │
  └── Path (b) — D.4 re-round
        Condition: the finding is a real code defect — one verifier

@@ -60,6 +60,19 @@ supersedes: []   # v1.4: explicitly empty per scope-refinement doctrine
 authorization:
   user_directive: "<quote the user directive that authorized D.3.1>"
   timestamp: "<ISO-8601 UTC>"
+# v1.4+ MB-02 fix (mini-board Phase 3 fix-pass F2): disjoint-lens
+# review of this D.3.1 artifact is REQUIRED before Template 15
+# clarification_artifacts: can cite it. The review MUST be authored
+# by a family that is NOT the orchestrator's authoring family AND
+# NOT the D.5 r1 halt-trigger-#8 losing verifier. Self-certification
+# alone is insufficient — the non-fix attestation checkboxes are a
+# necessary-but-not-sufficient gate. See Entry criteria item 5 + the
+# playbook § D.5 verifier halt Path (a) Action block.
+disjoint_review:
+  reviewer_family: "<codex | gemini | claude — MUST differ from orchestrator family>"
+  review_artifact: "<REVIEWS_DIR>/<DELIVERABLE_ID>-D.3.1-review.md"
+  evidence_mode: "<direct-run | orchestrator-preflight>"
+  verdict: "<Approve | Approve-with-fixes | Needs-fixes>"  # MUST be Approve for injection
 # What the clarification impacts downstream. Names the D.4 and D.5
 # r2 artifacts that must re-evaluate under the clarified rule.
 impact:
@@ -83,7 +96,7 @@ verifier artifacts by path; quote the specific conflicting claims.
 
 ## Entry criteria check
 
-Confirm all four are satisfied (see `playbook.md § D.5 verifier halt`):
+Confirm all five are satisfied (see `playbook.md § D.5 verifier halt`):
 
 - [ ] External-family D.5 verifiers disagree on the same round.
 - [ ] Codex direct-run confirms the strict reading is literal.
@@ -91,6 +104,14 @@ Confirm all four are satisfied (see `playbook.md § D.5 verifier halt`):
       acceptance criterion.
 - [ ] User has explicitly authorized the scope-refinement (cite in
       `authorization:` frontmatter).
+- [ ] **Disjoint-lens review of this D.3.1 artifact exists + returned
+      Approve** (v1.4+ MB-02 fix). The review artifact is authored
+      by a family that differs from the orchestrator's family AND
+      differs from the D.5 r1 halt-trigger-#8 losing verifier's
+      family. Cite the review artifact path + family + verdict in
+      `disjoint_review:` frontmatter. Without this, Template 15
+      `clarification_artifacts:` MUST NOT inject this D.3.1 into
+      D.5 r2 (see playbook § D.5 verifier halt Path (a) Action).
 
 ## Clarification
 
@@ -148,6 +169,15 @@ resolution. Return to D.4 re-round path.
 - `supersedes:` non-empty → the artifact is attempting to rewrite
   D.3 verdict text, not clarify acceptance rule reading. **HALT.**
   D.3.1 preserves verdict text by design.
+- `disjoint_review.verdict` != `Approve` OR `disjoint_review`
+  fields empty / placeholder → **HALT.** D.3.1 may NOT inject into
+  D.5 r2 without a disjoint-lens Approve. If `disjoint_review`
+  returned `Needs-fixes`, address its findings + re-dispatch the
+  disjoint review; only on `Approve` does the D.3.1 become
+  injectable. (v1.4+ MB-02 fix.)
+- `disjoint_review.reviewer_family` equals the orchestrator family
+  OR equals the D.5 r1 halt-trigger-#8 losing verifier family →
+  **HALT.** The review must be genuinely disjoint. (v1.4+ MB-02.)
 
 ## Provenance
 
