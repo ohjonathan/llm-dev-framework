@@ -481,6 +481,52 @@ integrity-proposal.md`. Remediation: R-1..R-10 (issues #16–#25).
 
 <!-- Provenance: docs/proposals/2026-04-18_model-integrity-proposal.md § P14 + Mechanical enforcement; v1.3 remediation R-1 (issue #16) -->
 
+### P15 — Watch-item NORMATIVE carry-forward (v1.4+)
+
+A deliverable's manifest MAY declare a top-level `watch_item: <str>`
+naming a NORMATIVE cross-round invariant the review chain MUST
+re-attest at every B.1 / B.3 / D.2 / D.3 / D.4 / D.5 artifact.
+Declaration turns on the full discipline below; absence is the v1.3
+default (no watch-item; no re-attestation requirement; Phase 6
+`verify-watch-item.sh` is a no-op for the deliverable).
+
+When a `watch_item` is declared:
+
+1. **Every B.1 / B.3 / D.2 / D.3 / D.4 / D.5 review artifact MUST
+   carry a `## Watch-item re-attestation` section.** The section
+   lists each distinct invariant the watch-item names + a
+   per-lens CLEAN / BREACHED attestation. Phase 6
+   `verify-watch-item.sh` enforces section presence at verify time.
+2. **BREACHED is blocker-grade regardless of lens.** A single lens
+   BREACHED on any invariant blocks consolidation until addressed.
+   The orchestrator MAY NOT downgrade or override a BREACHED
+   attestation. Only the user may authorize a watch-item change
+   (either a re-scoped NORMATIVE directive or — explicitly and in a
+   committed log — approval of the divergence).
+3. **D.6 gates carry a dedicated `| Watch item | Status |` row at
+   the top** of the gate table. A `G-cardinality-N: watch-item
+   wording in spec` gate uses grep-count verification on the spec's
+   watch-item phrasing to detect silent spec edits that drop the
+   invariant.
+4. **Carry-forward across rounds.** The attestation is restated in
+   every round's consolidator + verifier output — not inherited
+   from a prior round's CLEAN.
+
+**Rationale.** Informal patterns fail silently. The v1.3-era
+approach (orchestrator discipline + prose in review artifacts)
+relied on operator memory + convention. D11 proved the mechanics
+work when enforced (~47 CLEAN re-attestations across 10 B-rounds
+plus D.2 / D.4 / D.5 / D.6); D12 proved the early-warning shape
+(B.1 r1+r2 BREACHED → r3 CLEAN across 5 lenses after fix). Without
+first-class framework support, invariants were enforced by
+orchestrator memory alone — fragile + hard to audit.
+
+Evidence: retro §5 M3 (D11 + D12 two-deliverable convergence + v1.3
+queued-input carry-forward) + retro §9 guard-rail #10 (do not make
+watch-item breach non-blocking).
+
+<!-- Provenance: docs/retros/phase-2-build-retro.md § 5 M3 + § 9 guard-rail #10; v1.4 Phase 3 commit 3.1 (M3); declared in manifest schema (v1.4+ watch_item top-level property) + Template 06 `## Watch-item re-attestation` section + D.6 G-cardinality-N gate + Phase 6 verify-watch-item.sh -->
+
 ---
 
 ## Artifact contracts

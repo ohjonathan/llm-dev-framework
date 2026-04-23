@@ -239,6 +239,58 @@ Product family may be the same as one of the three engineering families,
 provided it ran in a separate session under P10. Any missing verdict in
 either mode is a halt, not a row omission.)
 
+## Watch-item re-attestation (v1.4+)
+
+Required whenever the manifest declares a top-level `watch_item:`. Omit
+the section entirely when `watch_item` is absent / empty — v1.3-style
+consolidators without a declared watch-item remain byte-unchanged. When
+present, the section MUST precede Preserved blockers so a BREACHED
+attestation is treated as a first-class preserved blocker in the rest
+of the verdict.
+
+**Watch-item text (verbatim from manifest):** <copy the exact
+`watch_item:` string from the manifest here>
+
+**Per-lens attestation:**
+
+| Lens | Status | Invariants breached (if any) |
+|------|--------|------------------------------|
+| <fam1> Peer | CLEAN / BREACHED | <inline list of invariants the lens saw breached — cite file:line evidence> |
+| <fam2> Alignment | CLEAN / BREACHED | ... |
+| <fam3> Adversarial | CLEAN / BREACHED | ... |
+| <prodfam> Product | CLEAN / BREACHED | ... |  <!-- only when USER_FACING is true -->
+
+**Invariant enumeration** — each distinct invariant the watch-item
+names, with its aggregate disposition across lenses:
+
+- **Invariant 1:** <quote or paraphrase the specific clause>
+  - Status: CLEAN / BREACHED
+  - Evidence cited: <file:line per breaching lens, or "no lens flagged" for CLEAN>
+- **Invariant 2:** ...
+
+**Rules (P15 — framework.md):**
+
+1. **BREACHED is blocker-grade regardless of lens.** A single lens
+   BREACHED on any invariant MUST appear as a preserved blocker in
+   the "Preserved blockers" section below. The meta-consolidator
+   MAY NOT downgrade a BREACHED watch-item attestation.
+2. **Orchestrator override is prohibited.** Only the user may
+   authorize a watch-item change (either a re-scoped NORMATIVE
+   directive or explicit documented approval of divergence). If the
+   consolidator judges that a BREACHED attestation is spurious, the
+   resolution path is to **HALT** and escalate, not to override the
+   lens's disposition.
+3. **Carry-forward discipline.** This section is restated in every
+   round's consolidator + verifier output — NOT inherited from a
+   prior round's CLEAN. The attestation re-asserts the invariant
+   against the *current* artifacts, not against the round-N-minus-1
+   verdict.
+4. **D.6 gate row.** A dedicated `| Watch item | Status |` row
+   appears at the top of the D.6 gate table for this deliverable.
+   Phase 6 `scripts/verify-watch-item.sh` validates section-presence
+   on every B.1 / B.3 / D.2 / D.3 / D.4 / D.5 artifact for
+   manifests with `watch_item:` declared.
+
 ## Preserved blockers (merge-blocking)
 Each:
 - **ID:** <assign stable ID>

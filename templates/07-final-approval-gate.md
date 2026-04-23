@@ -112,6 +112,26 @@ status: passed | failed
 # Final-Approval Gate — <DELIVERABLE_ID>
 
 ## Gate table
+
+> **Watch-item row (v1.4+).** When the manifest declares a top-level
+> `watch_item:`, a dedicated first row MUST appear at the top of the
+> gate table:
+>
+> ```
+> | 0 | Watch item: "<verbatim watch_item text>" — re-attested CLEAN
+>       at every B.1 / B.3 / D.2 / D.3 / D.4 / D.5 lens. | PASSED |
+>       count-gte | `bash scripts/verify-watch-item.sh <manifest>` |
+> ```
+>
+> The watch-item row precedes the numbered prerequisites. Its
+> evidence class is `count-gte` — paired with the
+> `G-cardinality-N: watch-item wording in spec` gate command that
+> greps the spec for the watch-item phrase (count MUST stay ≥ 1 per
+> round). Phase 6 `verify-watch-item.sh` enforces section-presence
+> on every B.1 / B.3 / D.2 / D.3 / D.4 / D.5 review artifact. When
+> `watch_item` is absent from the manifest, this row is omitted
+> entirely; v1.3 behavior preserved byte-for-byte.
+
 | # | Prerequisite | Result | Evidence class | Reproduction |
 |---|--------------|--------|----------------|--------------|
 | 1 | <prereq>     | PASSED | test-pass      | `pytest -xvs tests/` |

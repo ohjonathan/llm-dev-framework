@@ -273,6 +273,18 @@ gate_prerequisites:
     verification:
       command: "python -c 'from src.currency import CURRENCIES; assert len(CURRENCIES) == 20'"
       expect: "exit-0"
+  # v1.4+ M3: watch-item wording-in-spec gate (G-cardinality-N pattern).
+  # Paired with the manifest's top-level `watch_item:` field. The spec
+  # text MUST contain a recognizable phrasing of the watch-item so the
+  # invariant survives across A-rounds (silent spec edits that drop the
+  # invariant are caught by the grep-count). Reuses the D11 G-cardinality-3
+  # precedent that grepped for "helper-only" phrasing in spec § 2.3 + § 12.2.
+  - id: G-cardinality-2
+    category: cardinality
+    description: "Watch-item wording appears in spec (carries forward the manifest's watch_item NORMATIVE invariant)."
+    verification:
+      command: "grep -c 'pure-Python' docs/specs/currency-converter-spec.md"
+      expect: "gte:1"
   - id: G-verdict-1
     category: verdict-presence
     description: "Canonical B.3 verdict exists."

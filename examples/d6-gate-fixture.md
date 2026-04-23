@@ -8,8 +8,9 @@ status: passed
 # Final-Approval Gate — currency-converter
 
 Known-good fixture for `scripts/verify-d6-gate.sh` regression testing.
-Mirrors the 10 `gate_prerequisites` of `manifest/example-manifest.yaml`
-with the v1.2+ machine-readable gate table schema (Result =
+Mirrors the `gate_prerequisites` of `manifest/example-manifest.yaml`
+(10 v1.3 entries + 1 v1.4 M3 watch-item row = 11 total) with the
+v1.2+ machine-readable gate table schema (Result =
 `PASSED`/`FAILED`; Evidence class drawn from the allowed tag set
 defined in `templates/07-final-approval-gate.md`).
 
@@ -23,6 +24,7 @@ regression test.
 ## Gate table
 | # | Prerequisite | Result | Evidence class | Reproduction |
 |---|--------------|--------|----------------|--------------|
+| 0 | Watch item: "Currency conversion stays pure-Python with no network calls. Any import of urllib, requests, httpx, or the socket module is a BREACH — cite the exact import site + justify inline or remove." — re-attested CLEAN at every B.1/B.3/D.2/D.3/D.4/D.5 lens; G-cardinality-N asserts watch-item wording appears ≥1 time in spec. | PASSED | count-gte | `grep -c "pure-Python" docs/specs/currency-converter-spec.md` |
 | 1 | Full test suite passes. | PASSED | test-pass | `pytest -xvs` |
 | 2 | Scope lock intact: forbidden symbols absent from allowed paths. | PASSED | grep-empty | `! grep -rE 'requests\.\|httpx\.\|import asyncio' src/currency/` |
 | 3 | No changes outside scope-lock allowed paths. | PASSED | grep-empty | `! git diff --name-only main..HEAD \| grep -vE '^(src/currency/\|tests/test_currency\.py$)'` |
@@ -41,8 +43,11 @@ diagnosis required for this fixture.
 
 ## Gate outcome
 
-PASSED (10 rows, all PASSED, all evidence-class tags from the allowed
-set: test-pass, grep-empty, count-eq, file-exists, count-gte).
+PASSED (11 rows, all PASSED, all evidence-class tags from the allowed
+set: test-pass, grep-empty, count-eq, count-gte, file-exists). The
+watch-item row (#0) is the v1.4 M3 addition — re-attested CLEAN at
+every B.1 / B.3 / D.2 / D.3 / D.4 / D.5 lens + G-cardinality-2
+asserts the watch-item phrase appears ≥ 1 time in the spec.
 
 ## Recommended next action for orchestrator
 
