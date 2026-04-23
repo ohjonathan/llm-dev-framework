@@ -32,6 +32,20 @@ scope:
   # cross-cutting regression files that land during Phase C.
   # Evidence: folio F-047.
   allowed_path_patterns: []
+  # (v1.4+) M9 composition_targets — paths this deliverable composes
+  # narrowly (read-through) without owning. Distinct from allowed_paths
+  # (write-owned). The M4 downstream-compose branch: prefer narrow
+  # composition to an upstream's already-published primitives over
+  # requesting a new upstream surface (D8.1 mini-escalation) or a
+  # spec re-clarification (D.3.1 scope-refinement). Demo-only entry
+  # below; currency-converter doesn't actually compose an upstream
+  # deliverable. A real adopter with an upstream FX-rate provider
+  # might narrowly read src/fx_rates/table.py here rather than
+  # requesting fx_rates to publish a Protocol-returning factory.
+  composition_targets:
+    - path: "src/fx_rates/table.py"
+      rationale: "Read-through narrow citation: currency-converter's convert() composes the fx-rates static table via module import; no owned write surface. Prefer narrow compose over requesting fx_rates to publish a new factory (D8.1 mini-escalation) or re-clarifying this deliverable's spec (D.3.1)."
+      shares_with_deliverable_id: "fx-rates"
   forbidden_paths:
     - src/auth/
     - migrations/

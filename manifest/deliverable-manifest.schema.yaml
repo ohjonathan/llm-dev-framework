@@ -253,6 +253,52 @@ properties:
         items:
           type: string
           minLength: 1
+      composition_targets:
+        description: |
+          (v1.4+) Paths the deliverable composes narrowly WITHOUT
+          owning — distinct from `allowed_paths` (write-owned
+          surface). composition_targets name read-through narrow
+          citations to an upstream-deliverable-owned path. This is
+          the M4 "downstream-compose" branch of the three-class
+          D8-publication-gap taxonomy: the downstream deliverable
+          composes published primitives with a single-line citation
+          to an upstream precedent, rather than requiring the
+          upstream to publish a new surface (D8.1 mini-escalation)
+          or the spec to be re-clarified (D.3.1 scope-refinement).
+
+          Each entry is an object: `path` (the composed target),
+          `rationale` (why this deliverable narrowly composes rather
+          than expanding its own surface), `shares_with_deliverable_id`
+          (the upstream deliverable whose owned_paths includes path).
+
+          Declarative in v1.4 Phase 2. Phase 3 playbook §A decision
+          tree documents the selection rule (prefer downstream-compose
+          over D8.1 mini-escalation where both satisfy; prefer D.3.1
+          only when spec wording is the source of disagreement, not
+          the code).
+
+          Originally motivated by D11 A-r6 sanctioned direct-SQL
+          precedent ("mirrors A-r5 § 7.3's existing precedent for
+          reading job_runs.status='running' directly for lease
+          reclaim").
+        type: array
+        items:
+          type: object
+          required: [path, rationale, shares_with_deliverable_id]
+          additionalProperties: false
+          properties:
+            path:
+              description: The composed target path. MAY overlap another deliverable's allowed_paths; MUST NOT be in this deliverable's own allowed_paths (use allowed_paths for write-owned surfaces).
+              type: string
+              minLength: 1
+            rationale:
+              description: Short prose explaining why narrow composition beats D8.1 mini-escalation or D.3.1 scope-refinement.
+              type: string
+              minLength: 1
+            shares_with_deliverable_id:
+              description: The upstream deliverable whose allowed_paths owns this path. MUST match an existing deliverable id in the project's manifest set.
+              type: string
+              minLength: 1
       forbidden_paths:
         description: Fills <NO_TOUCH_PATHS[]>.
         type: array
