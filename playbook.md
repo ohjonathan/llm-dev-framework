@@ -429,6 +429,96 @@ escalate — do not dispatch a fourth time. Escalation paths:
 
 This implements the source playbook's one-revision cap.
 
+## D.5 verifier halt — external-family disagreement (v1.4+, M2)
+
+When two external-family D.5 verifiers produce divergent verdicts
+(e.g., codex `Needs-fixes` vs gemini `Approve` on the same
+round) — informally "halt-trigger-#8" after the D9 canonical
+exemplar — the orchestrator MUST triage the disagreement into one
+of two distinct resolution paths BEFORE dispatching D.5 r2. The
+triage determines whether the problem is in the code or in the
+spec; misclassifying either direction is load-bearing.
+
+### Decision tree
+
+```
+halt-trigger-#8 fires (D.5 r1 external-family disagreement)
+ │
+ ├── Path (a) — D.3.1 scope-refinement
+ │     Condition: the disagreement is traceable to an ambiguous or
+ │     literally-impossible acceptance rule (spec wording gap).
+ │     The finding is strictly correct under the spec's text but
+ │     the spec's text makes the rule impossible to satisfy OR
+ │     admits multiple incompatible readings.
+ │
+ │     Action: orchestrator authors
+ │       <REVIEWS_DIR>/<DELIVERABLE_ID>-D.3.1-scope-refinement.md
+ │     from templates/20-d31-scope-refinement.md. The artifact:
+ │       - preserves D.3 verdict text (does NOT rewrite D.3);
+ │       - adds a binding clarification of the acceptance rule;
+ │       - cites the user directive that authorized the
+ │         clarification (D.3.1 requires user authorization — it
+ │         is NOT an orchestrator override path).
+ │
+ │     Exit: D.5 r2 is re-dispatched with verifier prompts injecting
+ │     the D.3.1 artifact via Template 15's `clarification_artifacts:`
+ │     frontmatter list.
+ │
+ └── Path (b) — D.4 re-round
+       Condition: the finding is a real code defect — one verifier
+       has direct-run capacity the other doesn't (static-inspection
+       cap), or the defect is visible only via direct inspection.
+       The spec wording is unambiguous; the code does not meet it.
+
+       Action: re-enter D.4 with a fix-author round. D.3.1 is NOT
+       used. D.5 r2 is re-dispatched against the fixed code under
+       the original spec.
+```
+
+### Non-fix clause (HARD)
+
+**D.3.1 MUST NOT be used as orchestrator override of legitimate D.5
+findings.** If the finding is a real code defect (path (b)), the
+correct path is D.4 re-round. Authoring a D.3.1 scope-refinement to
+"explain away" a real defect is a framework violation: it rewrites
+acceptance-rule intent post-hoc to match broken code. D.3.1 exists
+solely for genuine spec ambiguities that were not apparent at spec
+freeze.
+
+### Entry criteria checklist (before authoring a D.3.1 artifact)
+
+Orchestrator MUST verify all four:
+
+1. External-family D.5 verifiers disagree on the same round.
+2. Codex direct-run inspection of the code confirms the verifier is
+   reading the spec clause strictly.
+3. The strict reading produces an acceptance criterion that is
+   either impossible to satisfy OR admits multiple incompatible
+   readings of the same clause.
+4. The user has explicitly authorized the scope-refinement (cite
+   the directive in the D.3.1 artifact's `authorization:` field).
+
+If any of the four fails → path (b) D.4 re-round. Do not author
+D.3.1.
+
+### Evidence
+
+- **D9 canonical exemplar (path (a)):** D.5 r1 codex `Needs-fixes`
+  vs gemini `Approve` on ALIGN-D9-D2-001; the § 8 wording required
+  D9 to consume a D8-published factory that D8 § 16 did not
+  publish, reducing the strict reading to "D9 cannot consume D8 at
+  all." User-authorized D.3.1 clarified the acceptance rule. D.5
+  r2 consensus Approve under clarified rule.
+- **D12 counter-exemplar (path (b)):** D.5 r1 divergent, but the
+  codex finding traced to a real code defect (AuthorityActionLike
+  workaround + duck-typed acceptance). D.3.1 NOT used; D.4 r2
+  fixed the code; D.5 r2 Approve under original spec.
+
+Together D9 and D12 prove the taxonomy is load-bearing — same
+trigger, different root causes, different resolution paths.
+
+<!-- Provenance: docs/retros/phase-2-build-retro.md § 5 M2 + § 9 (do not collapse halt-trigger-#8 resolution into a single path); docs/.project-internal/reviews/d9-cli-surface-D.3.1-scope-refinement.md (exemplar); v1.4 Phase 3 commit 3.2 (M2) -->
+
 ## Merge safety (P8 clarification)
 
 For the final merge, use a **fresh non-local clone** (not a worktree).

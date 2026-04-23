@@ -1,0 +1,163 @@
+---
+id: 20-d31-scope-refinement
+role: d31-scope-refinement
+version: 1.4.0
+required_tokens:
+  - DELIVERABLE_ID
+  - REVIEWS_DIR
+---
+
+# Template 20 — D.3.1 Scope-Refinement (v1.4+, M2)
+
+Template for the orchestrator-authored scope-refinement artifact used
+to resolve a D.5 external-family halt-trigger-#8 fire when — and ONLY
+when — the disagreement traces to an ambiguous or literally-impossible
+acceptance rule in the approved spec. See `playbook.md § D.5 verifier
+halt` for the decision tree + entry criteria.
+
+This artifact is orchestrator-authored, user-authorized, and
+mechanically injected into D.5 r2 verifier prompts via Template 15's
+optional `clarification_artifacts:` frontmatter.
+
+**Non-fix clause (HARD).** D.3.1 MUST NOT be used as orchestrator
+override of legitimate D.5 findings. If the finding is a real code
+defect, the correct path is D.4 re-round. Authoring a D.3.1 artifact
+to explain away a real defect is a framework violation (it rewrites
+acceptance-rule intent post-hoc to match broken code). If you are
+reading this template for that reason, stop.
+
+**Dispatch composition.** This template wraps around
+`01-worker-session-contract.md` like all other role templates, but
+the dispatch is synchronous + orchestrator-authored. No external CLI
+is invoked; the artifact is committed directly by the orchestrator
+under user authorization.
+
+---
+
+## BEGIN D.3.1 ARTIFACT
+
+```markdown
+---
+role: d31-scope-refinement
+deliverable_id: <DELIVERABLE_ID>
+phase: D.3.1
+# What the scope-refinement clarifies. MUST cite the D.3 canonical
+# verdict (e.g., <REVIEWS_DIR>/<DELIVERABLE_ID>-D.3-verdict.md) and
+# name the specific acceptance-rule clause the clarification
+# addresses (e.g., spec § 8 row 3).
+clarifies:
+  - path: <REVIEWS_DIR>/<DELIVERABLE_ID>-D.3-verdict.md
+    section: <spec section or verdict section>
+# What the clarification does NOT supersede. This field is a
+# reminder that D.3.1 preserves D.3 verdict TEXT — only the
+# acceptance-rule reading is clarified. Any blocker that was
+# preserved at D.3 remains preserved unless the clarification
+# resolves its root cause.
+supersedes: []   # v1.4: explicitly empty per scope-refinement doctrine
+# User authorization. The directive that authorized D.3.1 to open.
+# Without user authorization, this artifact is invalid (see entry
+# criteria).
+authorization:
+  user_directive: "<quote the user directive that authorized D.3.1>"
+  timestamp: "<ISO-8601 UTC>"
+# What the clarification impacts downstream. Names the D.4 and D.5
+# r2 artifacts that must re-evaluate under the clarified rule.
+impact:
+  affects_d4: <true | false>
+  affects_d5_r2: true
+  re-dispatched_verifier_artifacts:
+    - <REVIEWS_DIR>/<DELIVERABLE_ID>-D.5-<family>-verifier.md
+# Short name for the clarification, machine-readable.
+slug: <short-kebab-case-name>
+---
+
+# D.3.1 Scope-Refinement — <DELIVERABLE_ID>
+
+## Context
+
+Which D.5 disagreement triggered this scope-refinement. Cite both
+verifier artifacts by path; quote the specific conflicting claims.
+
+- **Codex D.5 r1:** <path> — <quoted finding>
+- **Gemini D.5 r1:** <path> — <quoted finding>
+
+## Entry criteria check
+
+Confirm all four are satisfied (see `playbook.md § D.5 verifier halt`):
+
+- [ ] External-family D.5 verifiers disagree on the same round.
+- [ ] Codex direct-run confirms the strict reading is literal.
+- [ ] The strict reading produces an impossible or multiply-readable
+      acceptance criterion.
+- [ ] User has explicitly authorized the scope-refinement (cite in
+      `authorization:` frontmatter).
+
+## Clarification
+
+Preserve D.3 verdict text. Add a binding clarification of the
+acceptance rule. The clarification is a READING of the existing
+spec, not a REWRITE.
+
+- **Rule as written (spec § <N>):** <quote the exact spec text>
+- **Strict reading (per D.5 codex):** <what the verifier enforced>
+- **Binding clarification:** <prose that names the intended
+  reading and cites user authorization>
+
+## Impact on D.4
+
+If the clarification does NOT require code changes (the clarified
+rule is already satisfied by the as-written implementation):
+`affects_d4: false`, and the path forward is directly to D.5 r2
+with the clarification injected.
+
+If the clarification DOES require code changes:
+`affects_d4: true`, and a fix-author round precedes D.5 r2.
+
+## Impact on D.5 r2
+
+D.5 r2 verifier prompts MUST inject this artifact via Template 15
+`clarification_artifacts:` so both verifiers evaluate against the
+clarified rule. Re-dispatch both external-family verifier roles
+under the clarified rule.
+
+## Non-fix attestation
+
+Confirm D.3.1 is NOT being used to override a real code defect:
+
+- [ ] The codex finding is not a real code defect that direct-run
+      detected + the spec wording agrees on.
+- [ ] The clarification is a reading of existing spec text, not a
+      rewrite that changes intent.
+- [ ] Preserved blockers from D.3 remain preserved.
+
+If any checkbox cannot be checked → ABORT. D.3.1 is not the right
+resolution. Return to D.4 re-round path.
+```
+
+## END D.3.1 ARTIFACT
+
+---
+
+## Halt conditions
+
+- `user_directive` empty or placeholder → orchestrator-authored
+  override attempt. **HALT.** User authorization is a hard
+  requirement.
+- Any entry-criteria checkbox unchecked → wrong resolution path.
+  **HALT.** Return to D.4 re-round.
+- `supersedes:` non-empty → the artifact is attempting to rewrite
+  D.3 verdict text, not clarify acceptance rule reading. **HALT.**
+  D.3.1 preserves verdict text by design.
+
+## Provenance
+
+- Retro §5 M2 (halt-trigger-#8 / D.3.1 formalization).
+- D9 canonical exemplar:
+  `docs/.project-internal/reviews/d9-cli-surface-D.3.1-scope-refinement.md`
+  — the D9 run that validated the pattern live.
+- D12 counter-exemplar: halt-trigger-#8 fired but D.3.1 was NOT
+  used (real code defect → D.4 re-round).
+- Retro §9 guard-rail #15 (do not collapse halt-trigger-#8 resolution
+  into a single path) — both paths (a) and (b) are first-class.
+
+v1.4 Phase 3 commit 3.2 (M2) introduced this template.

@@ -146,6 +146,13 @@ phase: D.5
 evidence_mode: direct-run | orchestrator-preflight | static-inspection
 canonical_verdict_consumed: <CANONICAL_VERDICT_PATH>
 fix_summary_consumed: <FIX_SUMMARY_PATH>
+# v1.4+ M2: optional. When D.3.1 scope-refinement is triggered by a
+# D.5 r1 halt-trigger-#8 disagreement, the D.5 r2 verifier prompts
+# inject the D.3.1 artifact(s) here so both external-family verifiers
+# evaluate against the clarified acceptance rule. Absent for r1 and
+# for rounds that did NOT fire halt-trigger-#8. Declarative in v1.4;
+# mechanical injection + cross-check deferred to v1.4.1+.
+clarification_artifacts: []
 status: completed | halted
 verdict: Approve | Request Further Fixes
 ---
