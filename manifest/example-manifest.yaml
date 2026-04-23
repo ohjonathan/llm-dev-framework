@@ -325,3 +325,17 @@ references:
 # this invariant at every B.1 / B.3 / D.2 / D.3 / D.4 / D.5 artifact.
 # BREACHED is blocker-grade regardless of lens (retro guard-rail #10).
 watch_item: "Currency conversion stays pure-Python with no network calls. Any import of urllib, requests, httpx, or the socket module is a BREACH — cite the exact import site + justify inline or remove."
+
+# v1.4+ M9 optional additive field. Escalation-only advisory lenses
+# that are NOT counted in P3 family cardinality math (retro guard-
+# rail #16). Phase 3 formalizes the entry criteria + Template 06
+# columns; Phase 6 verify-advisory-stress-test.sh asserts non-
+# cardinality mechanically. When the primary adversarial family's
+# evidence cap is static-inspection (gemini for this example), an
+# advisory codex sidecar can catch defects the formal adversarial
+# lens cannot — direct-run capacity vs static-inspection.
+advisory_sidecars:
+  - family: codex
+    role: adversarial-advisory
+    entry_criteria: "foundation_tier OR seam_heavy OR b_chain_expected >= 5 OR formal_adversarial_static_capped"
+    evidence_cap: direct-run

@@ -694,6 +694,64 @@ properties:
     type: string
     minLength: 1
 
+  advisory_sidecars:
+    description: |
+      (v1.4+) Escalation-only advisory-adversarial lens declarations
+      (retro §5 M1). Each entry names family / role / entry_criteria
+      / (optional) evidence_cap. Phase 3 promotes the v1.3
+      codex-adversarial-advisory sidecar to a first-class framework
+      role with explicit escalation-only gating (foundation_tier OR
+      seam_heavy OR b_chain_expected >= 5 OR
+      formal_adversarial_static_capped).
+
+      Family rule (retro §9 guard-rail #16, HARD): advisory_sidecars
+      entries are NOT counted in P3 family cardinality math and NOT
+      in D.6 prerequisites. Severable-non-gating framing survives
+      promotion. Phase 6 `verify-advisory-stress-test.sh` asserts
+      non-cardinality mechanically + enforces Template 06 `## 5.
+      Advisory stress-test section` presence.
+
+      Originally motivated by four-deliverable Phase 2 convergence
+      (D9 + D10 + D11 + D12). Preserve-list: D11 solo-catch at
+      spec line 643; D12 ADV-002 third confirmation with declining
+      r1→r2→r3 marginal-value curve.
+
+      Declarative in v1.4 Phase 2. Phase 3 playbook + framework.md
+      document the entry-criteria semantics; Phase 6 mechanical
+      consumer lands the non-cardinality assertion.
+    type: array
+    items:
+      type: object
+      required: [family, role, entry_criteria]
+      additionalProperties: false
+      properties:
+        family:
+          description: Provider family for the advisory lens (e.g., codex).
+          type: string
+          minLength: 1
+        role:
+          description: |
+            Lens label. Convention (v1.4): `adversarial-advisory` for
+            the canonical escalation-only role; additional advisory
+            roles may be declared with a descriptive hyphenated
+            label. Not bound to the formal `role_label` enum —
+            advisory entries are declarative sidecars and do not
+            participate in cardinality math.
+          type: string
+          minLength: 1
+        entry_criteria:
+          description: |
+            Free-text expression naming the escalation gate
+            (foundation_tier / seam_heavy / b_chain_expected >= 5 /
+            formal_adversarial_static_capped). Phase 3 framework.md
+            P-series documents the canonical four-OR rule.
+          type: string
+          minLength: 1
+        evidence_cap:
+          description: Optional cap — direct-run / orchestrator-preflight / static-inspection. When absent, inherits dispatch-level cap.
+          type: string
+          enum: [direct-run, orchestrator-preflight, static-inspection]
+
 # ---------------------------------------------------------------------------
 # Cross-field invariants (v1.1 additions)
 # ---------------------------------------------------------------------------
