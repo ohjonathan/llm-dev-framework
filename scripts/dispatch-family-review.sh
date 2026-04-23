@@ -305,6 +305,30 @@ if [[ -n "$artifact_root_eff" ]]; then
     echo "dispatch-family-review: refusing — artifact_root must be repo-relative, got absolute: '$artifact_root_eff'" >&2
     exit 64
   fi
+  # M8 (1.1-fix): reject values that resolve OUTSIDE the repo root.
+  # A value like '../outside' or '../../tmp/evil' would otherwise
+  # relocate the trusted F19/F23 boundary to an arbitrary filesystem
+  # location, defeating the entire overwrite-containment guarantee.
+  # Check uses .resolve() (filesystem-aware, follows symlinks) so
+  # in-repo symlinks pointing outside are also rejected. Repo_root is
+  # resolved too (handles /var vs /private/var on macOS).
+  if ! python3 - "$repo_root" "$artifact_root_eff" <<'PY'
+import sys
+from pathlib import Path
+repo_root = Path(sys.argv[1]).resolve()
+artifact_root = sys.argv[2]
+candidate = (repo_root / artifact_root).resolve()
+try:
+    candidate.relative_to(repo_root)
+except ValueError:
+    sys.exit(1)
+sys.exit(0)
+PY
+  then
+    echo "dispatch-family-review: refusing — artifact_root='$artifact_root_eff' resolves outside repo root '$repo_root'" >&2
+    echo "    (values like '../outside' or in-repo symlinks pointing outside the repo are rejected; artifact_root must stay inside the repo boundary)" >&2
+    exit 64
+  fi
   rb_lexical_abs="$repo_root/$artifact_root_eff"
   prompts_rel_dir="$artifact_root_eff/.prompts"
   prompts_abs_dir="$repo_root/$prompts_rel_dir"

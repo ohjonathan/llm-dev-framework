@@ -401,6 +401,27 @@ if _intent_artifact_root:
             file=sys.stderr,
         )
         sys.exit(1)
+    # M8 (1.1-fix): reject values that resolve OUTSIDE the repo root.
+    # A value like '../outside' or '../../tmp/evil' would otherwise
+    # relocate the trusted F19/F23 boundary to an arbitrary filesystem
+    # location, defeating the overwrite-containment guarantee. .resolve()
+    # is filesystem-aware (follows symlinks), so an in-repo symlink
+    # pointing outside is also caught. Both sides resolved so /var vs
+    # /private/var on macOS compares cleanly.
+    _candidate = (repo_root / _intent_artifact_root).resolve()
+    try:
+        _candidate.relative_to(repo_root.resolve())
+    except ValueError:
+        print(
+            f"verify-family-dispatch: FAIL intent.artifact_root "
+            f"{_intent_artifact_root!r} resolves outside repo root "
+            f"{repo_root!s}: {_candidate!s} "
+            f"(values like '../outside' or in-repo symlinks pointing "
+            f"outside the repo are rejected; artifact_root must stay "
+            f"inside the repo boundary)",
+            file=sys.stderr,
+        )
+        sys.exit(1)
     rb_lexical = repo_root / _intent_artifact_root
 else:
     rb_lexical = bundle / "review-board"

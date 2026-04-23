@@ -4,7 +4,7 @@
 Reproduces the path-resolution and boundary-containment logic in
 scripts/dispatch-family-review.sh (F19/F23 heredoc) and
 scripts/verify-family-dispatch.sh (resolve_artifact_path + boundary
-check) across five scenarios:
+check) across six scenarios:
 
   case 1: legacy default (no artifact_root declared anywhere) —
           non-prefix non-absolute paths resolve bundle-relative;
@@ -30,6 +30,13 @@ check) across five scenarios:
           component along the lexical path (mimicking F26) is
           rejected even when the resolved target happens to be
           inside the configured root.
+
+  case 6 (1.1-fix): artifact_root escape rejection — a declared
+          artifact_root that resolves OUTSIDE the repo root (via
+          `../outside`, `../../tmp/evil`, absolute, etc.) relocates
+          the trusted F19/F23 boundary to an arbitrary filesystem
+          location. Must be rejected at intent-parse / CLI-parse
+          time, before any boundary check runs.
 
 Pure-logic fixture — no subprocess, no tmp files. Ports the
 normative check logic into Python to assert the same invariants
@@ -86,6 +93,28 @@ def reconcile_roots(cli_root, intent_root):
     if cli and intent and cli != intent:
         return ("", f"mismatch: --artifact-root={cli!r} vs intent.artifact_root={intent!r}")
     return (intent or cli, None)
+
+
+def validate_root_in_repo(repo_root, artifact_root):
+    """Port of dispatch-family-review.sh + verify-family-dispatch.sh M8
+    1.1-fix containment check: the declared artifact_root must resolve
+    INSIDE the repo_root. Rejects absolute paths and values that escape
+    via `../`. Returns True if valid, False otherwise.
+
+    Uses Path.resolve() for filesystem-aware normalization (follows
+    symlinks where they exist; lexically normalizes when they don't).
+    Matches the production check exactly: in-repo symlinks pointing
+    outside the repo are rejected (when they exist), and so are
+    lexical `..` escapes regardless of filesystem state.
+    """
+    if os.path.isabs(artifact_root):
+        return False
+    try:
+        candidate = (Path(repo_root) / artifact_root).resolve()
+        candidate.relative_to(Path(repo_root).resolve())
+        return True
+    except ValueError:
+        return False
 
 
 def main():
@@ -248,6 +277,61 @@ def main():
                 f"case 5 walk order: expected {expected_walk!s}, got {actual_walk!s}"
             )
 
+    # -------- case 6 (1.1-fix): artifact_root escape rejection --------
+    # A declared artifact_root that resolves outside repo_root MUST be
+    # rejected at intent-parse (or CLI-parse) time. This protects the
+    # F19/F23 boundary from being relocated to an arbitrary filesystem
+    # location via `../` traversal.
+    #
+    # Use a concrete repo_root with actual filesystem presence so
+    # .resolve() normalizes correctly across POSIX variants (/var ↔
+    # /private/var on macOS).
+    real_repo = Path(__file__).resolve().parent.parent.parent.parent
+
+    # Sub-case 6.a — escape via `..`: must be rejected.
+    if validate_root_in_repo(real_repo, "../outside"):
+        failures.append(
+            "case 6.a: '../outside' must be rejected "
+            "(escapes repo root)"
+        )
+
+    # Sub-case 6.b — deeper escape: must be rejected.
+    if validate_root_in_repo(real_repo, "../../tmp/evil"):
+        failures.append(
+            "case 6.b: '../../tmp/evil' must be rejected "
+            "(escapes repo root two levels up)"
+        )
+
+    # Sub-case 6.c — absolute path: must be rejected.
+    if validate_root_in_repo(real_repo, "/etc/passwd"):
+        failures.append(
+            "case 6.c: absolute path '/etc/passwd' must be rejected "
+            "(absolute paths violate the repo-relative contract)"
+        )
+
+    # Sub-case 6.d — sibling escape via bundle: must be rejected.
+    if validate_root_in_repo(real_repo, "../sibling-project/leak"):
+        failures.append(
+            "case 6.d: '../sibling-project/leak' must be rejected "
+            "(escapes to a sibling repo)"
+        )
+
+    # Sub-case 6.e — legitimate in-repo deliverable root: must be accepted.
+    if not validate_root_in_repo(real_repo, "docs/.project-internal/reviews"):
+        failures.append(
+            "case 6.e: 'docs/.project-internal/reviews' must be ACCEPTED "
+            "(legitimate in-repo deliverable-review root)"
+        )
+
+    # Sub-case 6.f — legitimate in-repo path with `..` that still stays
+    # inside the repo: accepted. The check is resolved-path-based, not
+    # lexical-string-based, so benign `..` normalization is fine.
+    if not validate_root_in_repo(real_repo, "docs/../docs/.project-internal/reviews"):
+        failures.append(
+            "case 6.f: 'docs/../docs/.project-internal/reviews' must be "
+            "ACCEPTED (benign `..` that normalizes to an in-repo path)"
+        )
+
     if failures:
         print("M8 artifact-root fixture: FAIL", file=sys.stderr)
         for f in failures:
@@ -256,7 +340,7 @@ def main():
     print(
         "M8 artifact-root fixture: PASS — legacy default preserved, configured "
         "root accepted, CLI/intent mismatch rejected, traversal + symlink walk "
-        "rejection hold."
+        "rejection hold, artifact_root escape rejected (1.1-fix)."
     )
 
 
