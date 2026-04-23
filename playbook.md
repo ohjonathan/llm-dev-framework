@@ -226,13 +226,13 @@ upstream did not publish in its frozen contract
 ### Cross-references
 
 - Path (a) full mechanics: playbook § D.5 verifier halt +
-  Template 20 (`20-d31-scope-refinement.md`) + retro §5 M2.
+  Template 20 (`templates/20-d31-scope-refinement.md`) + retro §5 M2.
 - Path (b) manifest declaration: schema
   `scope.composition_targets[]` (v1.4+; commit 2.3 b73c519) +
-  Template 21 (`21-downstream-compose-rationale.md`).
+  Template 21 (`templates/21-downstream-compose-rationale.md`).
 - Path (c) manifest authorization: downstream manifest
   `scope.allowed_paths` carve-out + `scope.forbidden_paths` comment
-  + Template 22 (`22-dn1-mini-escalation.md`).
+  + Template 22 (`templates/22-dn1-mini-escalation.md`).
 - Retro §5 M4 + §9 guard-rails #7 / #11 / #16.
 
 <!-- Provenance: docs/retros/phase-2-build-retro.md § 5 M4 three-class D8-publication-gap taxonomy; D9 D.3.1 + D11 A-r6 + D12 D.4 r2 D8.1 live examples; v1.4 Phase 3 commit 3.3 (M4) -->

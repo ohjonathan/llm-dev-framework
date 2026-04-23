@@ -508,6 +508,20 @@ When a `watch_item` is declared:
    wording in spec` gate uses grep-count verification on the spec's
    watch-item phrasing to detect silent spec edits that drop the
    invariant.
+
+   **Watch-Item Anchor comment convention (v1.4+ SF-02 fix).** To
+   decouple the G-cardinality-N grep target from narrative prose
+   that may paraphrase across A-rounds, specs MAY declare a
+   `<!-- watch-item-anchor: <short-slug> -->` comment at each point
+   the invariant is referenced in spec prose. When the spec carries
+   anchor comments, the D.6 gate command SHOULD grep for the
+   anchor comment (stable, machine-targeted) rather than the
+   verbatim watch-item phrase (subject to prose evolution). The
+   anchor slug MUST match across all declaration sites within a
+   single spec. Example: `<!-- watch-item-anchor: pure-python -->`
+   paired with `grep -c "watch-item-anchor: pure-python" docs/specs/X.md`
+   expecting gte:1. Adopters who prefer the verbatim-phrase grep
+   may continue to use it; the anchor convention is opt-in per-spec.
 4. **Carry-forward across rounds.** The attestation is restated in
    every round's consolidator + verifier output — not inherited
    from a prior round's CLEAN.
