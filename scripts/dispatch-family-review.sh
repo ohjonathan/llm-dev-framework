@@ -51,6 +51,27 @@
 #                             F22 / F23 / F25 / F26 / F27 symlink +
 #                             traversal + _invalidated/ checks) apply
 #                             unchanged under the configured root.
+#
+# Provider-capacity fallback (v1.4+ M5):
+#   When the dispatch's intent entry declares an optional
+#   `fallback_models: [<model>, ...]` list AND the primary CLI
+#   invocation returns a non-zero exit with a 429-pattern stderr
+#   (regex: (^|[^0-9])429([^0-9]|$) | too many requests | rate-?limit
+#   | quota-?exceeded | RESOURCE_EXHAUSTED, case-insensitive), the
+#   wrapper iterates the declared chain bounded at 2 fallback attempts
+#   (3 total invocations max, including primary). Each fallback
+#   invokes the CLI with the literal candidate model (-m / --model).
+#   Success criterion for a fallback attempt: exit_code == 0 AND
+#   stderr does NOT match the 429 pattern. On success, the
+#   candidate's raw_stdout/raw_stderr are promoted to the canonical
+#   paths; the result entry records fallback_reason, fallback_
+#   candidate_chain, fallback_attempts[] (one entry per attempt with
+#   model, exit_code, stderr_tail_200, started_at, ended_at,
+#   429_detected, resolved_model). On chain exhaustion, the wrapper
+#   exits non-zero with fallback_reason='429_exhausted' and prints
+#   the last attempt's stderr tail. No silent retry maze; no
+#   unbounded loop; no behavior change when fallback_models is
+#   absent or when the primary succeeds.
 #   --orchestrator-family <f> the orchestrator session's own family.
 #                             Required when passing a literal --model
 #                             for same-family dispatch; otherwise
@@ -490,6 +511,34 @@ PY
 intent_cap="${intent_check#OK }"
 intent_cap="${intent_cap## }"
 
+# ---- M5 (v1.4+): extract fallback_models chain for this dispatch ----
+#
+# Optional per-dispatch `fallback_models: [<model>, ...]` field in the
+# intent entry names pre-authorized substitute models. On 429 detected
+# on the primary invocation, the wrapper iterates the chain bounded at
+# 2 attempts. Pre-declaration satisfies P14 (the orchestrator authored
+# the chain at intent time; fallback is triggered by a provider-side
+# capacity signal, not orchestrator whim at dispatch time).
+#
+# Output is a JSON array string. Empty array '[]' means no chain
+# declared; no fallback will trigger.
+fallback_models_json="$(python3 - "$intent_file" "$dispatch_id" <<'PY'
+import sys, yaml, json
+with open(sys.argv[1]) as f:
+    intent = yaml.safe_load(f) or {}
+for d in (intent.get("dispatches") or []):
+    if d.get("dispatch_id") == sys.argv[2]:
+        chain = d.get("fallback_models") or []
+        # Defensive: reject non-list or non-string items.
+        if not isinstance(chain, list):
+            chain = []
+        chain = [str(x) for x in chain if isinstance(x, str) and x.strip()]
+        print(json.dumps(chain))
+        sys.exit(0)
+print("[]")
+PY
+)"
+
 # F19: canonicalize the artifact path BEFORE any CLI invocation or file
 # write and require it to live under the configured artifact root
 # (excluding _invalidated/). Without this gate, a malformed intent with
@@ -811,51 +860,156 @@ started_epoch="$(date -u +%s)"
 raw_stdout="$raw_abs_dir/${dispatch_id}.raw.txt"
 raw_stderr="$raw_abs_dir/${dispatch_id}.stderr.txt"
 
-# F22: remove any pre-existing symlink at raw_stdout / raw_stderr before
-# the shell redirects. Bash `> file` follows symlinks and truncates the
-# target; `rm -f` deletes the symlink itself (not its target) so the
-# redirect creates a fresh regular file.
-rm -f "$raw_stdout" "$raw_stderr"
+# M5 (v1.4+): 429 detection regex. Matches the common provider-
+# capacity stderr shapes: HTTP 429 (bounded by non-digit neighbors
+# to avoid false-matching random 429-substrings), "too many
+# requests", "rate limit" / "rate-limit", "quota exceeded" /
+# "quota-exceeded", and Google's "RESOURCE_EXHAUSTED".
+M5_429_PATTERN='(^|[^0-9])429([^0-9]|$)|too many requests|rate.?limit|quota.?exceeded|RESOURCE_EXHAUSTED'
 
-# Build argv per family.
-# F2: Codex CLI uses positional prompt or stdin sentinel '-' — there is no
-# --prompt-file flag. Feed the prompt file via stdin redirection so large
-# prompts are safe and the prompt path is recorded in result.stdin_path.
-# F15: invoke via the canonical (in-repo) prompt copy so the committed
-# result's hash matches the in-repo prompt, not a transient host path.
-set +e
-# R-2: when pre_dispatch_model is empty (auto + codex/gemini), omit
-# -m/--model entirely so the CLI uses its own config default. Non-
-# empty values are passed through — the CLI chooses whether to accept.
-case "$family" in
-  codex)
-    if [[ -n "$pre_dispatch_model" ]]; then
-      "$resolved_realpath" exec --full-auto --model "$pre_dispatch_model" - \
-        <"$canonical_prompt_abs" >"$raw_stdout" 2>"$raw_stderr"
-    else
-      "$resolved_realpath" exec --full-auto - \
-        <"$canonical_prompt_abs" >"$raw_stdout" 2>"$raw_stderr"
+# Return 0 when $1 (stderr file path) matches the 429 pattern.
+is_429_stderr() {
+  [[ -f "$1" ]] || return 1
+  grep -iqE "$M5_429_PATTERN" "$1"
+}
+
+# Invoke the CLI once with the given model + raw path pair. Per-family
+# argv branching identical to v1.3 behavior. Returns CLI exit code;
+# does NOT inspect stderr for 429 (caller's responsibility).
+invoke_cli_attempt() {
+  local model_to_use="$1" stdout_path="$2" stderr_path="$3"
+  local rc=0
+  # F22: remove any pre-existing symlink at the output paths before
+  # the shell redirects. `>` follows symlinks and truncates the
+  # target; `rm -f` deletes the symlink itself (not its target) so
+  # the redirect creates a fresh regular file.
+  rm -f "$stdout_path" "$stderr_path"
+  set +e
+  # R-2: when model_to_use is empty, omit -m/--model entirely so the
+  # CLI uses its own config default. Non-empty values are passed
+  # through — the CLI chooses whether to accept.
+  case "$family" in
+    codex)
+      if [[ -n "$model_to_use" ]]; then
+        "$resolved_realpath" exec --full-auto --model "$model_to_use" - \
+          <"$canonical_prompt_abs" >"$stdout_path" 2>"$stderr_path"
+      else
+        "$resolved_realpath" exec --full-auto - \
+          <"$canonical_prompt_abs" >"$stdout_path" 2>"$stderr_path"
+      fi
+      ;;
+    gemini)
+      local prompt_body
+      prompt_body="$(cat "$canonical_prompt_abs")"
+      if [[ -n "$model_to_use" ]]; then
+        "$resolved_realpath" -p "$prompt_body" -m "$model_to_use" >"$stdout_path" 2>"$stderr_path"
+      else
+        "$resolved_realpath" -p "$prompt_body" >"$stdout_path" 2>"$stderr_path"
+      fi
+      ;;
+    claude)
+      local prompt_body
+      prompt_body="$(cat "$canonical_prompt_abs")"
+      if [[ -n "$model_to_use" ]]; then
+        "$resolved_realpath" --permission-mode bypassPermissions --add-dir "$bundle/.." -p "$prompt_body" --model "$model_to_use" >"$stdout_path" 2>"$stderr_path"
+      else
+        "$resolved_realpath" --permission-mode bypassPermissions --add-dir "$bundle/.." -p "$prompt_body" >"$stdout_path" 2>"$stderr_path"
+      fi
+      ;;
+  esac
+  rc=$?
+  set -e
+  return $rc
+}
+
+# Append one attempt entry to fallback_attempts_json. Each entry
+# captures what was requested + what happened. stderr_tail is capped
+# to 200 chars for audit without flooding the result file.
+append_attempt() {
+  # Arg positions: $1=attempt_n, $2=mode, $3=model_requested,
+  # $4=stderr_path (stdout_path tracked implicitly via canonical
+  # paths; not needed here), $5=exit_code, $6=started_at, $7=ended_at.
+  local attempt_n="$1" mode="$2" model="$3" stderr_p="$4"
+  local ec="$5" started="$6" ended="$7"
+  local detected_429=false
+  if is_429_stderr "$stderr_p"; then
+    detected_429=true
+  fi
+  local tail=""
+  if [[ -f "$stderr_p" ]]; then
+    # Cap at last 200 chars; strip leading/trailing whitespace for
+    # compact yaml.
+    tail="$(tail -c 200 "$stderr_p" 2>/dev/null | tr -d '\r' || true)"
+  fi
+  fallback_attempts_json="$(python3 - "$fallback_attempts_json" "$attempt_n" "$mode" "$model" "$ec" "$started" "$ended" "$detected_429" "$tail" <<'PY'
+import sys, json
+existing, n, mode, model, ec, started, ended, detected, tail = sys.argv[1:10]
+arr = json.loads(existing)
+arr.append({
+    "attempt": int(n),
+    "mode": mode,  # 'primary' | 'fallback'
+    "model_requested": model,
+    "exit_code": int(ec),
+    "started_at": started,
+    "ended_at": ended,
+    "detected_429": (detected == "true"),
+    "stderr_tail_200": tail,
+})
+print(json.dumps(arr))
+PY
+)"
+}
+
+# Primary attempt.
+fallback_attempts_json='[]'
+fallback_reason="none"
+primary_model_requested="$pre_dispatch_model"
+effective_model="$pre_dispatch_model"
+
+attempt_started_at="$started_at"
+invoke_cli_attempt "$pre_dispatch_model" "$raw_stdout" "$raw_stderr" && exit_code=0 || exit_code=$?
+attempt_ended_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+append_attempt 1 primary "$pre_dispatch_model" "$raw_stderr" "$exit_code" "$attempt_started_at" "$attempt_ended_at"
+
+# M5 retry loop: only triggers on 429 + declared chain + primary
+# failure. Bounded at 2 fallback attempts (3 total invocations).
+if [[ $exit_code -ne 0 ]] && is_429_stderr "$raw_stderr" && [[ "$fallback_models_json" != "[]" ]]; then
+  fallback_reason="429_on_primary_${pre_dispatch_model:-cli-default}"
+  num_fallbacks="$(python3 -c 'import json, sys; print(min(len(json.loads(sys.argv[1])), int(sys.argv[2])))' "$fallback_models_json" 2)"
+  for i in $(seq 0 $((num_fallbacks - 1))); do
+    attempt_n=$((i + 2))
+    sleep_s=$((5 + 10 * i))  # 5s before attempt 2, 15s before attempt 3
+    echo "dispatch-family-review: primary dispatch 429; sleeping ${sleep_s}s before fallback attempt $attempt_n" >&2
+    sleep "$sleep_s"
+    candidate_model="$(python3 -c 'import json, sys; print(json.loads(sys.argv[1])[int(sys.argv[2])])' "$fallback_models_json" "$i")"
+    fallback_stdout="$raw_abs_dir/${dispatch_id}.attempt-${attempt_n}.raw.txt"
+    fallback_stderr="$raw_abs_dir/${dispatch_id}.attempt-${attempt_n}.stderr.txt"
+    attempt_started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    invoke_cli_attempt "$candidate_model" "$fallback_stdout" "$fallback_stderr" && attempt_exit=0 || attempt_exit=$?
+    attempt_ended_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    append_attempt "$attempt_n" fallback "$candidate_model" "$fallback_stderr" "$attempt_exit" "$attempt_started_at" "$attempt_ended_at"
+    if [[ $attempt_exit -eq 0 ]] && ! is_429_stderr "$fallback_stderr"; then
+      # Success. Promote this attempt's raw files to canonical paths
+      # so the downstream resolved_model extraction + result-file
+      # writing uses the successful attempt's output.
+      mv -f "$fallback_stdout" "$raw_stdout"
+      mv -f "$fallback_stderr" "$raw_stderr"
+      exit_code=0
+      effective_model="$candidate_model"
+      # pre_dispatch_model is used by the resolved_model extraction
+      # block below; update it so extracted model reflects the
+      # fallback that succeeded.
+      pre_dispatch_model="$candidate_model"
+      break
     fi
-    ;;
-  gemini)
-    prompt_body="$(cat "$canonical_prompt_abs")"
-    if [[ -n "$pre_dispatch_model" ]]; then
-      "$resolved_realpath" -p "$prompt_body" -m "$pre_dispatch_model" >"$raw_stdout" 2>"$raw_stderr"
-    else
-      "$resolved_realpath" -p "$prompt_body" >"$raw_stdout" 2>"$raw_stderr"
-    fi
-    ;;
-  claude)
-    prompt_body="$(cat "$canonical_prompt_abs")"
-    if [[ -n "$pre_dispatch_model" ]]; then
-      "$resolved_realpath" --permission-mode bypassPermissions --add-dir "$bundle/.." -p "$prompt_body" --model "$pre_dispatch_model" >"$raw_stdout" 2>"$raw_stderr"
-    else
-      "$resolved_realpath" --permission-mode bypassPermissions --add-dir "$bundle/.." -p "$prompt_body" >"$raw_stdout" 2>"$raw_stderr"
-    fi
-    ;;
-esac
-exit_code=$?
-set -e
+  done
+  if [[ $exit_code -ne 0 ]]; then
+    fallback_reason="429_exhausted_after_${num_fallbacks}_fallbacks"
+    echo "dispatch-family-review: fallback chain exhausted; last stderr tail:" >&2
+    tail -c 400 "$raw_stderr" 2>/dev/null >&2 || true
+    echo "" >&2
+  fi
+fi
 
 ended_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
@@ -1133,6 +1287,8 @@ python3 - \
   "$resolved_model" "$model_probe_command" "$model_candidate_list_json" \
   "$model_selection_rule" "$model_selection_rule_version" \
   "$test_mode" \
+  "$primary_model_requested" "$effective_model" \
+  "$fallback_models_json" "$fallback_attempts_json" "$fallback_reason" \
 <<'PY'
 import sys, yaml, os, json, tempfile, shutil
 (_script, result_file,
@@ -1146,7 +1302,9 @@ import sys, yaml, os, json, tempfile, shutil
  artifact_path, artifact_sha256, status,
  resolved_model, model_probe_command, model_candidate_list_json,
  model_selection_rule, model_selection_rule_version,
- test_mode_str) = sys.argv
+ test_mode_str,
+ primary_model_requested, effective_model,
+ fallback_chain_json, fallback_attempts_json, fallback_reason) = sys.argv
 
 entry = {
     "dispatch_id": dispatch_id,
@@ -1182,6 +1340,12 @@ entry = {
     "status": status,
     "dispatch_method": "external-cli",
     "test_mode": test_mode_str == "1",
+    # M5 (v1.4+) provider-capacity fallback provenance.
+    "primary_model_requested": primary_model_requested or None,
+    "model_used": effective_model or resolved_model,
+    "fallback_candidate_chain": json.loads(fallback_chain_json),
+    "fallback_attempts": json.loads(fallback_attempts_json),
+    "fallback_reason": fallback_reason,
 }
 
 if os.path.isfile(result_file):

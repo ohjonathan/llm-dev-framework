@@ -252,6 +252,15 @@ files co-located with the deliverable's review-board:
       expected_artifact: <path relative to repo root>
       evidence_cap:      <direct-run | orchestrator-preflight | static-inspection>
       dispatch_method:   <external-cli | orchestrator-consolidation>  # default external-cli
+      # v1.4+ M5 (optional): pre-authorized substitute model chain
+      # used by dispatch-family-review.sh on a detected 429 from the
+      # primary invocation. Bounded at 2 fallback attempts (3 total
+      # invocations including primary). Absent/empty → no fallback
+      # triggers; v1.3 behavior preserved. The chain SHOULD mirror
+      # the manifest's cli_capability_matrix.<family>.fallback_models
+      # declaration for the dispatch's family (manifest documents;
+      # intent authorizes per-dispatch).
+      fallback_models: []
       status: pending
   ```
 
@@ -304,6 +313,16 @@ files co-located with the deliverable's review-board:
       started_at:                    <iso-8601 UTC>
       ended_at:                      <iso-8601 UTC>
       raw_output_path:               review-board/.raw/<dispatch-id>.raw.txt  # bundle-rel (legacy) OR <artifact_root>/.raw/<dispatch-id>.raw.txt (v1.4 M8)
+      # v1.4+ M5 provider-capacity fallback provenance. All four fields
+      # are always present (empty arrays / "none" default when no
+      # fallback triggered). Downstream verifiers MAY rely on them for
+      # audit but MUST continue to validate prompt/raw hashes against
+      # raw_output_path etc. above.
+      primary_model_requested:       <model passed to primary invocation or null for CLI-default>
+      model_used:                    <final model that produced the canonical raw_output_path — same as resolved_model when no fallback fired>
+      fallback_candidate_chain:      [<model>, ...]                            # copy of intent.dispatches[].fallback_models
+      fallback_attempts:             [{attempt, mode: primary|fallback, model_requested, exit_code, started_at, ended_at, detected_429, stderr_tail_200}]
+      fallback_reason:               none | 429_on_primary_<model> | 429_exhausted_after_<N>_fallbacks
       raw_output_hash:               sha256:<hash>
       evidence_cap:                  <cap or null>
       evidence_labels_used:          [<labels from verdict frontmatter + body>]

@@ -155,6 +155,19 @@ else
 fi
 echo
 
+# M5 (v1.4+) fixture: confirm that the dispatch wrapper's 429
+# detection + bounded fallback-chain retry logic honors the contract:
+# primary success = no-op, non-429 errors not retried, empty chain
+# escalates, bound at 2 fallback attempts, chain exhaustion records
+# reason, 429-regex doesn't false-match digit-adjacent substrings.
+echo "::: m5-fallback-chain-fixture.py :::"
+if python3 "$bundle/examples/m5-fallback-chain-fixture.py"; then
+  :
+else
+  failed+=("m5-fallback-chain-fixture.py")
+fi
+echo
+
 echo "-----------------------------------------------------------------"
 if [[ ${#failed[@]} -gt 0 ]]; then
   echo "verify-all: FAILED: ${failed[*]}"
