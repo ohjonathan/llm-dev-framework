@@ -216,23 +216,33 @@ def under_invalidated(resolved_path):
     return "_invalidated" in rel.parts
 
 
-def resolve_artifact_path(bundle, artifact_path):
-    """Resolve an intent/result artifact_path to an absolute Path under bundle.
+def resolve_artifact_path(bundle, artifact_path, rb_lexical=None):
+    """Resolve an intent/result artifact_path to an absolute Path.
 
-    Paths starting with 'frameworks/' are treated as repo-root-relative (bundle
-    lives under frameworks/<bundle-name>). Paths starting with 'review-board/'
-    or non-absolute paths are resolved relative to bundle. Absolute paths are
-    returned as-is.
+    Paths starting with 'frameworks/' are treated as repo-root-relative
+    (bundle lives under frameworks/<bundle-name>). Paths starting with
+    'review-board/' are resolved relative to bundle in the v1.3 legacy
+    mode only. Absolute paths are returned as-is.
+
+    For non-prefix non-absolute paths, the reference frame depends on
+    whether a configured artifact_root is in play (M8, v1.4+):
+      - Legacy mode (rb_lexical == bundle/review-board OR rb_lexical is
+        None): bundle-relative (v1.3 behavior).
+      - Deliverable/configured mode (rb_lexical is a different path,
+        e.g. docs/.project-internal/reviews): repo-root-relative.
+    Containment under rb_lexical is enforced by the caller.
     """
     repo_root = bundle.parent.parent if "frameworks" in str(bundle) else bundle
+    legacy_rb = bundle / "review-board"
+    is_legacy = (rb_lexical is None) or (Path(rb_lexical) == legacy_rb)
     if artifact_path.startswith("frameworks/"):
         return repo_root / artifact_path
-    if artifact_path.startswith("review-board/"):
+    if artifact_path.startswith("review-board/") and is_legacy:
         return bundle / artifact_path
     p = Path(artifact_path)
-    if not p.is_absolute():
-        return bundle / artifact_path
-    return p
+    if p.is_absolute():
+        return p
+    return (bundle / artifact_path) if is_legacy else (repo_root / artifact_path)
 
 
 def parse_verdict_frontmatter(path):
@@ -373,13 +383,28 @@ for d in dispatches:
         )
         sys.exit(1)
 
-# Fail-fast: every intent.expected_artifact MUST resolve under
-# <bundle>/review-board/ AND no component of the lexical path may be a
-# symlink. F25 only checked the leaf, which misses parent-component
-# symlinks like review-board/alias -> . that redirect writes without
-# making the leaf itself a symlink. F26 walks every component.
-review_board_root = (bundle / "review-board").resolve()
-rb_lexical = bundle / "review-board"
+# Fail-fast: every intent.expected_artifact MUST resolve under the
+# configured artifact root AND no component of the lexical path may
+# be a symlink. F25 only checked the leaf, which misses parent-
+# component symlinks like `<root>/alias -> .` that redirect writes
+# without making the leaf itself a symlink. F26 walks every component.
+#
+# M8 (v1.4+): read optional top-level `artifact_root:` from intent.
+# When declared, it's a repo-relative path; containment under it
+# replaces the v1.3 bundle/review-board default.
+_intent_artifact_root = (intent.get("artifact_root") or "").strip().rstrip("/")
+if _intent_artifact_root:
+    if os.path.isabs(_intent_artifact_root):
+        print(
+            f"verify-family-dispatch: FAIL intent.artifact_root must be "
+            f"repo-relative, got absolute: {_intent_artifact_root!r}",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    rb_lexical = repo_root / _intent_artifact_root
+else:
+    rb_lexical = bundle / "review-board"
+review_board_root = rb_lexical.resolve()
 
 
 def first_symlink_component(lexical, rb):
@@ -404,7 +429,7 @@ for d in dispatches:
     if not exp_artifact:
         print(f"FAIL intent-parse: {d.get('dispatch_id', '<unnamed>')} — missing expected_artifact", file=sys.stderr)
         sys.exit(1)
-    lexical = resolve_artifact_path(bundle, exp_artifact)
+    lexical = resolve_artifact_path(bundle, exp_artifact, rb_lexical)
     sym = first_symlink_component(lexical, rb_lexical)
     if sym is not None:
         print(
@@ -603,10 +628,11 @@ for d in dispatches:
         problems.append(f"artifact_path {artifact_path!r} != expected {exp_artifact!r}")
 
     # Resolve artifact against repo root via shared helper. F4: realpath
-    # must live under <bundle>/review-board/ — the previous substring check
-    # would accept any repo that happened to contain a path segment called
-    # "review-board" (including symlinks to external paths).
-    resolved_artifact = resolve_artifact_path(bundle, artifact_path)
+    # must live under the configured artifact root — the previous
+    # substring check would accept any repo that happened to contain a
+    # path segment called "review-board" (including symlinks to
+    # external paths).
+    resolved_artifact = resolve_artifact_path(bundle, artifact_path, rb_lexical)
 
     # F26: reject a symlink at ANY component along the lexical path.
     # Without this, a post-parse plant (either a leaf symlink — F25 —
@@ -770,8 +796,12 @@ for d in dispatches:
     # result citing /tmp/... or any other out-of-tree path is not from
     # our wrapper and the hash recomputation would pass trivially for
     # adversary-chosen files. Anchor first, then re-hash.
-    prompts_root = (bundle / "review-board" / ".prompts").resolve()
-    raw_root = (bundle / "review-board" / ".raw").resolve()
+    # M8 (v1.4+): anchor under the configured root's .prompts / .raw.
+    # Legacy (rb_lexical == bundle/review-board) preserves v1.3
+    # behavior; deliverable mode anchors under
+    # <repo_root>/<artifact_root>/.prompts and .raw.
+    prompts_root = (rb_lexical / ".prompts").resolve()
+    raw_root = (rb_lexical / ".raw").resolve()
     required_roots = {
         "prompt_path":     prompts_root,
         "stdin_path":      prompts_root,
@@ -791,7 +821,7 @@ for d in dispatches:
             if not hash_val:
                 problems.append(f"result has {field_path} but missing {field_hash}")
                 continue
-            p = resolve_artifact_path(bundle, path_val)
+            p = resolve_artifact_path(bundle, path_val, rb_lexical)
             # F20 boundary check: the resolved path must sit under the
             # wrapper's canonical sub-dir. Skip the is_file/hash checks
             # on failure — an out-of-tree path is already disqualified.
@@ -801,7 +831,7 @@ for d in dispatches:
             except ValueError:
                 problems.append(
                     f"{label}_path not anchored under {required}: {p} "
-                    f"(wrapper writes prompts to review-board/.prompts/ and raw to review-board/.raw/)"
+                    f"(wrapper writes prompts to <artifact_root>/.prompts/ and raw to <artifact_root>/.raw/)"
                 )
                 continue
             if not p.is_file():

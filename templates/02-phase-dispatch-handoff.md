@@ -229,6 +229,18 @@ files co-located with the deliverable's review-board:
   # literal expected_model; otherwise verify-family-dispatch.sh FAILs.
   authoring_session_family: <codex | gemini | claude>   # optional if all expected_model are 'auto'
 
+  # v1.4+ M8 (optional): repo-relative path naming the boundary root
+  # for this intent's expected_artifact / dispatch-result / .prompts /
+  # .raw paths. When absent, the legacy default <bundle>/review-board
+  # is used (v1.3 behavior preserved). When set (e.g., deliverable
+  # reviews under docs/.project-internal/reviews), all F19 / F22 / F23
+  # / F25 / F26 / F27 boundary + symlink + traversal checks apply
+  # identically under the configured root. The wrapper accepts a
+  # matching --artifact-root CLI flag; any mismatch between CLI flag
+  # and intent.artifact_root is rejected (exit 64). Intent declaration
+  # is authoritative.
+  artifact_root: <repo-relative path>                   # optional; see v1.4 M8 build plan
+
   dispatches:
     - dispatch_id: <stable-id, e.g., llm-dev-v1.3.0-gemini-peer>
       family:            <codex | gemini | claude>
@@ -284,14 +296,14 @@ files co-located with the deliverable's review-board:
       model_selection_rule:          <claude-cli-alias-strongest | cli-config-default+post-dispatch-banner-parse | cli-config-default+post-dispatch-best-effort | same-family-literal>
       model_selection_rule_version:  v1.3.0
       command_argv_redacted:         [...]              # prompt content elided
-      prompt_path:                   review-board/.prompts/<dispatch-id>.md   # repo-relative (wrapper-copied)
+      prompt_path:                   review-board/.prompts/<dispatch-id>.md   # bundle-rel (v1.3 legacy) OR <artifact_root>/.prompts/<dispatch-id>.md (v1.4 M8)
       prompt_sha256:                 sha256:<hash>
-      stdin_path:                    review-board/.prompts/<dispatch-id>.md   # codex only; else null
+      stdin_path:                    review-board/.prompts/<dispatch-id>.md   # codex only; else null. Same frame as prompt_path.
       stdin_sha256:                  sha256:<hash>                              # codex only; else null
       exit_code:                     <0 on success>
       started_at:                    <iso-8601 UTC>
       ended_at:                      <iso-8601 UTC>
-      raw_output_path:               review-board/.raw/<dispatch-id>.raw.txt  # repo-relative, keyed by dispatch_id
+      raw_output_path:               review-board/.raw/<dispatch-id>.raw.txt  # bundle-rel (legacy) OR <artifact_root>/.raw/<dispatch-id>.raw.txt (v1.4 M8)
       raw_output_hash:               sha256:<hash>
       evidence_cap:                  <cap or null>
       evidence_labels_used:          [<labels from verdict frontmatter + body>]

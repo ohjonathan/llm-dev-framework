@@ -143,6 +143,18 @@ else
 fi
 echo
 
+# M8 (v1.4+) fixture: confirm that the dispatch wrapper + verifier
+# honor the optional intent.artifact_root field + --artifact-root CLI
+# flag while preserving legacy bundle/review-board behavior and all
+# F19/F22/F23/F25/F26/F27 boundary + traversal + symlink invariants.
+echo "::: m8-artifact-root-fixture.py :::"
+if python3 "$bundle/examples/m8-artifact-root-fixture.py"; then
+  :
+else
+  failed+=("m8-artifact-root-fixture.py")
+fi
+echo
+
 echo "-----------------------------------------------------------------"
 if [[ ${#failed[@]} -gt 0 ]]; then
   echo "verify-all: FAILED: ${failed[*]}"

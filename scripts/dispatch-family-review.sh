@@ -37,6 +37,20 @@
 #                             another provider family).
 #
 # Optional:
+#   --artifact-root <path>    (v1.4+ M8) repo-relative path naming the
+#                             boundary root under which expected_artifact,
+#                             --result-file, .prompts/, and .raw/ all
+#                             live. When absent, defaults to the intent
+#                             file's top-level `artifact_root:` field
+#                             if declared, else the legacy
+#                             `<bundle>/review-board/` root (v1.3
+#                             behavior preserved). If BOTH this flag
+#                             and the intent's `artifact_root:` are
+#                             given, they MUST match (mismatch →
+#                             exit 64). Security invariants (F19 /
+#                             F22 / F23 / F25 / F26 / F27 symlink +
+#                             traversal + _invalidated/ checks) apply
+#                             unchanged under the configured root.
 #   --orchestrator-family <f> the orchestrator session's own family.
 #                             Required when passing a literal --model
 #                             for same-family dispatch; otherwise
@@ -93,6 +107,7 @@ result_file=""
 cli_binary_override=""
 cap_override=""
 orchestrator_family=""
+artifact_root_arg=""
 test_mode=0
 
 usage() {
@@ -109,6 +124,7 @@ while [[ $# -gt 0 ]]; do
     --artifact-path)       shift; artifact_path="${1:-}" ;;
     --intent-file)         shift; intent_file="${1:-}" ;;
     --result-file)         shift; result_file="${1:-}" ;;
+    --artifact-root)       shift; artifact_root_arg="${1:-}" ;;
     --cli-binary)          shift; cli_binary_override="${1:-}" ;;
     --evidence-cap)        shift; cap_override="${1:-}" ;;
     --orchestrator-family) shift; orchestrator_family="${1:-}" ;;
@@ -239,15 +255,77 @@ fi
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 bundle="$(cd "$here/.." && pwd)"
+repo_root="$(cd "$bundle/../.." && pwd)"
 
-# F15: canonical prompt + raw dirs under review-board/. Both are repo-
-# relative so the committed dispatch-result.yaml is portable across
-# checkouts (CI, reviewer hosts). Host-local --raw-dir override was
-# dropped — portability wins over flexibility here.
-prompts_rel_dir="review-board/.prompts"
-prompts_abs_dir="$bundle/$prompts_rel_dir"
-raw_rel_dir="review-board/.raw"
-raw_abs_dir="$bundle/$raw_rel_dir"
+# ---- M8: artifact-root resolution ------------------------------------
+#
+# Resolve the configured `artifact_root` (repo-relative path) from the
+# intent's top-level field and/or the --artifact-root CLI flag. Both
+# are OPTIONAL; when both are declared, they MUST match (mismatch →
+# exit 64). When neither declares, the default is the legacy
+# `<bundle>/review-board` root (v1.3 behavior).
+#
+# Security invariants preserved under the configured root:
+# - F19 / F22 / F23 / F25 / F26 / F27 symlink + traversal + _invalidated/
+#   checks apply to the configured root identically.
+# - No CLI-flag-provided root is accepted if the intent declares a
+#   different root (prevents orchestrator-side override of the intent's
+#   declared boundary).
+intent_artifact_root="$(python3 - "$intent_file" <<'PY'
+import sys, yaml
+with open(sys.argv[1]) as f:
+    intent = yaml.safe_load(f) or {}
+v = intent.get("artifact_root") or ""
+print(v.strip().rstrip("/"))
+PY
+)"
+cli_artifact_root="${artifact_root_arg%/}"
+
+# Reconcile.
+if [[ -n "$cli_artifact_root" && -n "$intent_artifact_root" ]]; then
+  if [[ "$cli_artifact_root" != "$intent_artifact_root" ]]; then
+    echo "dispatch-family-review: refusing — --artifact-root='$cli_artifact_root' disagrees with intent.artifact_root='$intent_artifact_root'" >&2
+    echo "    (intent's declaration is authoritative; either align the CLI flag or omit it)" >&2
+    exit 64
+  fi
+fi
+if [[ -n "$intent_artifact_root" ]]; then
+  artifact_root_eff="$intent_artifact_root"
+elif [[ -n "$cli_artifact_root" ]]; then
+  artifact_root_eff="$cli_artifact_root"
+else
+  artifact_root_eff=""
+fi
+
+# Compute lexical absolute root + relative prefixes used downstream.
+if [[ -n "$artifact_root_eff" ]]; then
+  # v1.4+ configured root: repo-relative. All expected_artifact /
+  # result-file / .prompts / .raw paths live under this root.
+  if [[ "${artifact_root_eff:0:1}" == "/" ]]; then
+    echo "dispatch-family-review: refusing — artifact_root must be repo-relative, got absolute: '$artifact_root_eff'" >&2
+    exit 64
+  fi
+  rb_lexical_abs="$repo_root/$artifact_root_eff"
+  prompts_rel_dir="$artifact_root_eff/.prompts"
+  prompts_abs_dir="$repo_root/$prompts_rel_dir"
+  raw_rel_dir="$artifact_root_eff/.raw"
+  raw_abs_dir="$repo_root/$raw_rel_dir"
+  relative_strip_prefix="$repo_root"
+else
+  # Legacy v1.3 default: bundle/review-board.
+  rb_lexical_abs="$bundle/review-board"
+  prompts_rel_dir="review-board/.prompts"
+  prompts_abs_dir="$bundle/$prompts_rel_dir"
+  raw_rel_dir="review-board/.raw"
+  raw_abs_dir="$bundle/$raw_rel_dir"
+  relative_strip_prefix="$bundle"
+fi
+
+# F15 (v1.3+): canonical prompt + raw dirs under the configured root.
+# Both paths are repo-relative OR bundle-relative (legacy) so the
+# committed dispatch-result.yaml is portable across checkouts.
+# Host-local --raw-dir override was dropped — portability wins over
+# flexibility here.
 mkdir -p "$prompts_abs_dir" "$raw_abs_dir"
 
 # F22: symlink-safe canonical dirs. A pre-existing symlink at
@@ -268,7 +346,7 @@ done
 # by dispatch_id so the committed result has a stable in-repo anchor.
 prompt_abs_input="$(python3 -c 'import os,sys; print(os.path.abspath(sys.argv[1]))' "$prompt_file")"
 if [[ "$prompt_abs_input" == "$prompts_abs_dir/"* ]]; then
-  prompt_path_rel="${prompt_abs_input#"$bundle"/}"
+  prompt_path_rel="${prompt_abs_input#"$relative_strip_prefix"/}"
   canonical_prompt_abs="$prompt_abs_input"
 else
   canonical_prompt_abs="$prompts_abs_dir/${dispatch_id}.md"
@@ -389,43 +467,53 @@ intent_cap="${intent_check#OK }"
 intent_cap="${intent_cap## }"
 
 # F19: canonicalize the artifact path BEFORE any CLI invocation or file
-# write and require it to live under $bundle/review-board/ (excluding
-# _invalidated/). Without this gate, a malformed intent with something
-# like `expected_artifact: frameworks/llm-dev-v1/playbook.md` (or a
-# `review-board/../...` traversal variant) would let the wrapper overwrite
-# arbitrary repo files — for Gemini, the wrapper itself writes stdout to
-# the resolved path; for Codex/Claude, the CLI is driven by a worker
-# prompt that trusts the path. Either way, the write happens before the
-# verifier ever sees the result.
-artifact_check="$(python3 - "$artifact_path" "$bundle" <<'PY'
+# write and require it to live under the configured artifact root
+# (excluding _invalidated/). Without this gate, a malformed intent with
+# something like `expected_artifact: frameworks/llm-dev-v1/playbook.md`
+# (or a `<root>/../...` traversal variant) would let the wrapper
+# overwrite arbitrary repo files — for Gemini, the wrapper itself
+# writes stdout to the resolved path; for Codex/Claude, the CLI is
+# driven by a worker prompt that trusts the path. Either way, the write
+# happens before the verifier ever sees the result.
+#
+# M8 (v1.4+): $rb_lexical_abs is either the default `<bundle>/review-board`
+# (legacy v1.3 behavior) or the configured `artifact_root` under the
+# repo root. All security invariants apply identically under either.
+artifact_check="$(python3 - "$artifact_path" "$bundle" "$rb_lexical_abs" <<'PY'
 import os, sys
 from pathlib import Path
-rel, bundle = sys.argv[1:3]
+rel, bundle, rb_lexical_str = sys.argv[1:4]
 bundle = Path(bundle)
+rb_lexical = Path(rb_lexical_str)
 repo_root = bundle.parent.parent if "frameworks" in str(bundle) else bundle
+legacy_rb = (bundle / "review-board")
+is_legacy = (rb_lexical.resolve() == legacy_rb.resolve()) if legacy_rb.exists() else (str(rb_lexical) == str(legacy_rb))
 if rel.startswith("frameworks/"):
     p = repo_root / rel
-elif rel.startswith("review-board/"):
+elif rel.startswith("review-board/") and is_legacy:
+    # v1.3 legacy prefix: bundle-relative review-board/
     p = bundle / rel
 elif os.path.isabs(rel):
     p = Path(rel)
 else:
-    p = bundle / rel
+    # Non-prefix, non-absolute. Legacy = bundle-relative; v1.4
+    # deliverable mode = repo-root-relative. Containment is enforced
+    # downstream against $rb_lexical.
+    p = (bundle / rel) if is_legacy else (repo_root / rel)
 # F26: reject a symlink at ANY component along the lexical path from
-# bundle/review-board down to the leaf. F25 only checked the final
-# leaf, which misses attacks like `review-board/alias -> .` where
-# `alias` is a parent-component symlink — os.path.islink(leaf) returns
-# False there because the leaf itself is a regular file (reached via
-# the parent symlink). The .resolve() boundary check above would still
-# accept the write because the resolved target is under review-board.
-rb_lexical = bundle / "review-board"
+# the configured root down to the leaf. F25 only checked the final
+# leaf, which misses attacks like `<root>/alias -> .` where `alias` is
+# a parent-component symlink — os.path.islink(leaf) returns False
+# there because the leaf itself is a regular file (reached via the
+# parent symlink). The .resolve() boundary check would still accept
+# the write because the resolved target is under the configured root.
 if os.path.islink(str(rb_lexical)):
     print(f"SYMLINK:{rb_lexical}", end="")
     sys.exit(1)
 try:
     rel_parts = p.relative_to(rb_lexical).parts
 except ValueError:
-    rel_parts = None  # p not under review-board; boundary check handles it
+    rel_parts = None  # p not under configured root; boundary check handles it
 if rel_parts is not None:
     cur = rb_lexical
     for part in rel_parts:
@@ -459,7 +547,7 @@ case "$artifact_check" in
     resolved_artifact="${artifact_check#OK:}"
     ;;
   OUTSIDE:*)
-    echo "dispatch-family-review: refusing — --artifact-path resolves outside $bundle/review-board/: ${artifact_check#OUTSIDE:}" >&2
+    echo "dispatch-family-review: refusing — --artifact-path resolves outside $rb_lexical_abs/: ${artifact_check#OUTSIDE:}" >&2
     echo "    (malformed intent would otherwise let the wrapper overwrite repo files during dispatch)" >&2
     exit 64
     ;;
@@ -478,35 +566,41 @@ case "$artifact_check" in
     ;;
 esac
 
-# F23: canonicalize --result-file and require it to live under
-# $bundle/review-board/. The wrapper writes the result yaml (and its
-# .tmp sibling) through python; without this gate, a malformed
+# F23: canonicalize --result-file and require it to live under the
+# configured artifact root. The wrapper writes the result yaml (and
+# its .tmp sibling) through python; without this gate, a malformed
 # --result-file like manifest/example-manifest.yaml lets the wrapper
 # overwrite arbitrary bundle files at commit time. Filename must end
 # with `-dispatch-result.yaml` so the result co-locates with an intent.
 # Reject if result_file already exists as a symlink — the adopter
 # contract is that the result file is a regular committed file.
-result_check="$(python3 - "$result_file" "$bundle" <<'PY'
+#
+# M8 (v1.4+): same parameterization as F19 — $rb_lexical_abs is either
+# legacy `<bundle>/review-board` or a configured `artifact_root` under
+# repo root.
+result_check="$(python3 - "$result_file" "$bundle" "$rb_lexical_abs" <<'PY'
 import os, sys
 from pathlib import Path
-raw, bundle = sys.argv[1:3]
+raw, bundle, rb_lexical_str = sys.argv[1:4]
 bundle = Path(bundle)
+rb_lexical = Path(rb_lexical_str)
 repo_root = bundle.parent.parent if "frameworks" in str(bundle) else bundle
+legacy_rb = (bundle / "review-board")
+is_legacy = (rb_lexical.resolve() == legacy_rb.resolve()) if legacy_rb.exists() else (str(rb_lexical) == str(legacy_rb))
 if raw.startswith("frameworks/"):
     p = repo_root / raw
-elif raw.startswith("review-board/"):
+elif raw.startswith("review-board/") and is_legacy:
     p = bundle / raw
 elif os.path.isabs(raw):
     p = Path(raw)
 else:
-    p = bundle / raw
-# F27: walk every component from bundle/review-board down to the leaf
+    p = (bundle / raw) if is_legacy else (repo_root / raw)
+# F27: walk every component from the configured root down to the leaf
 # and refuse any symlink — mirror of F26 on --artifact-path. Without
-# this, a parent-component symlink like review-board/alias could
-# route --result-file writes to another *-dispatch-result.yaml via
-# the alias (still inside review-board so the boundary check and
+# this, a parent-component symlink like `<root>/alias` could route
+# --result-file writes to another *-dispatch-result.yaml via the
+# alias (still inside the configured root so the boundary check and
 # suffix check pass).
-rb_lexical = bundle / "review-board"
 if os.path.islink(str(rb_lexical)):
     print(f"SYMLINK:{rb_lexical}", end="")
     sys.exit(1)
@@ -551,7 +645,7 @@ case "$result_check" in
     result_file="${result_check#OK:}"
     ;;
   OUTSIDE:*)
-    echo "dispatch-family-review: refusing — --result-file resolves outside $bundle/review-board/: ${result_check#OUTSIDE:}" >&2
+    echo "dispatch-family-review: refusing — --result-file resolves outside $rb_lexical_abs/: ${result_check#OUTSIDE:}" >&2
     echo "    (malformed --result-file would otherwise let the wrapper overwrite bundle files at commit time)" >&2
     exit 64
     ;;

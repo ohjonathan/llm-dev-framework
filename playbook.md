@@ -274,6 +274,28 @@ tooling; adopter-side `external_cli: true` flagging in the
 capability matrix is a v1.4 schema-enforcement concern, not a v1.3
 blocker.
 
+### Artifact-root scope (v1.4+, M8)
+
+By default the wrapper and `verify-family-dispatch.sh` treat the
+bundle's `review-board/` as the boundary for expected_artifact,
+dispatch-result, `.prompts/`, and `.raw/` paths — matching v1.3
+behavior. Deliverable reviews that live outside the bundle (under
+an adopter-owned path like `docs/.project-internal/reviews/`) can
+opt into that root by:
+
+1. Declaring `artifact_root: <repo-relative path>` as an optional
+   top-level field in `<DELIVERABLE_ID>-dispatch-intent.yaml`.
+2. Optionally passing a matching `--artifact-root <path>` to
+   `scripts/dispatch-family-review.sh` (intent's declaration is
+   authoritative; any CLI/intent mismatch exits 64).
+
+All F19 / F22 / F23 / F25 / F26 / F27 boundary + symlink +
+traversal + `_invalidated/` checks apply identically under the
+configured root. The wrapper writes `.prompts/` and `.raw/` under
+the configured root rather than the bundle's `review-board/`. When
+`artifact_root` is absent from both intent and CLI, legacy v1.3
+behavior is preserved (bundle `review-board/` is the boundary).
+
 ### Fallback via new intent entry (not intent mutation)
 
 When the P3 reviewer-family unavailability ladder triggers (primary

@@ -21,6 +21,13 @@
 
 authoring_session_family: claude
 
+# M8 (v1.4+): expected_artifact, dispatch-result, .prompts/, and .raw/
+# all live under docs/.project-internal/reviews/ (deliverable-review
+# root) rather than the bundle's review-board/ (framework-review root).
+# This is the exact gap aggregate retro §5 M8 named; v1.4 Phase 1
+# commit 1.1 closes the baseline verify-all FAIL.
+artifact_root: docs/.project-internal/reviews
+
 dispatches:
   # Phase B.1 — Alignment lens (Codex).
   # Codex checks spec alignment with approved Phase 1 contracts
