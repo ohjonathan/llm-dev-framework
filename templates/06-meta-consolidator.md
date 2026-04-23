@@ -268,28 +268,35 @@ names, with its aggregate disposition across lenses:
   - Evidence cited: <file:line per breaching lens, or "no lens flagged" for CLEAN>
 - **Invariant 2:** ...
 
-**Rules (P15 — framework.md):**
+**Rules (P15 — framework.md, carried verbatim):**
 
-1. **BREACHED is blocker-grade regardless of lens.** A single lens
-   BREACHED on any invariant MUST appear as a preserved blocker in
-   the "Preserved blockers" section below. The meta-consolidator
-   MAY NOT downgrade a BREACHED watch-item attestation.
-2. **Orchestrator override is prohibited.** Only the user may
-   authorize a watch-item change (either a re-scoped NORMATIVE
-   directive or explicit documented approval of divergence). If the
-   consolidator judges that a BREACHED attestation is spurious, the
-   resolution path is to **HALT** and escalate, not to override the
-   lens's disposition.
-3. **Carry-forward discipline.** This section is restated in every
-   round's consolidator + verifier output — NOT inherited from a
-   prior round's CLEAN. The attestation re-asserts the invariant
-   against the *current* artifacts, not against the round-N-minus-1
-   verdict.
-4. **D.6 gate row.** A dedicated `| Watch item | Status |` row
-   appears at the top of the D.6 gate table for this deliverable.
-   Phase 6 `scripts/verify-watch-item.sh` validates section-presence
-   on every B.1 / B.3 / D.2 / D.3 / D.4 / D.5 artifact for
-   manifests with `watch_item:` declared.
+1. **Every B.1 / B.3 / D.2 / D.3 / D.4 / D.5 review artifact MUST
+   carry a `## Watch-item re-attestation` section.** The section
+   lists each distinct invariant the watch-item names + a
+   per-lens CLEAN / BREACHED attestation. Phase 6
+   `verify-watch-item.sh` enforces section presence at verify time.
+2. **BREACHED is blocker-grade regardless of lens.** A single lens
+   BREACHED on any invariant blocks consolidation until addressed.
+   The orchestrator MAY NOT downgrade or override a BREACHED
+   attestation. Only the user may authorize a watch-item change
+   (either a re-scoped NORMATIVE directive or — explicitly and in a
+   committed log — approval of the divergence).
+3. **D.6 gates carry a dedicated `| Watch item | Status |` row at
+   the top** of the gate table. A `G-cardinality-N: watch-item
+   wording in spec` gate uses grep-count verification on the spec's
+   watch-item phrasing to detect silent spec edits that drop the
+   invariant.
+4. **Carry-forward across rounds.** The attestation is restated in
+   every round's consolidator + verifier output — not inherited
+   from a prior round's CLEAN.
+
+**Consolidator applicability note.** Rule 2's second sentence
+("orchestrator MAY NOT downgrade or override") applies to the
+meta-consolidator: if the consolidator judges a BREACHED
+attestation spurious, the resolution path is to **HALT** and
+escalate, not to override the lens's disposition. The attestation
+re-asserts the invariant against the *current* artifacts, not
+against the round-N-minus-1 verdict (rule 4).
 
 ## Preserved blockers (merge-blocking)
 Each:
