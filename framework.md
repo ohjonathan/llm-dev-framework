@@ -527,6 +527,113 @@ watch-item breach non-blocking).
 
 <!-- Provenance: docs/retros/phase-2-build-retro.md § 5 M3 + § 9 guard-rail #10; v1.4 Phase 3 commit 3.1 (M3); declared in manifest schema (v1.4+ watch_item top-level property) + Template 06 `## Watch-item re-attestation` section + D.6 G-cardinality-N gate + Phase 6 verify-watch-item.sh -->
 
+### P16 — Escalation-only advisory-adversarial (v1.4+)
+
+A deliverable's manifest MAY declare one or more entries in the
+top-level `advisory_sidecars[]` array (v1.4+ schema; commit 2.2)
+naming escalation-only advisory lenses — non-formal reviewer seats
+that surface evidence-backed findings that formal lenses can miss.
+Promoted to a first-class framework role in v1.4 after
+four-deliverable Phase-2 convergence (D9 + D10 + D11 + D12); the
+hard guardrail is that **advisory sidecars are advisory only, never
+a stealth formal seat**.
+
+#### Entry criteria gate (four-OR)
+
+An advisory sidecar is AUTHORIZED for a given deliverable ONLY when
+at least ONE of the following holds:
+
+1. **foundation_tier** — the deliverable sits at the foundation of
+   a project phase (typically D8-class; other deliverables import
+   its frozen contract).
+2. **seam_heavy** — the deliverable crosses two or more
+   foundation-tier seams (e.g., D12 approval-flow integrates D8 +
+   D2 + D5+D6 + D10 + D11).
+3. **b_chain_expected >= 5** — spec authoring is anticipated to
+   need ≥5 B-rounds (D11 baseline was 10 B-rounds; D8 was 5;
+   advisory ROI scales with cycle count).
+4. **formal_adversarial_static_capped** — the formal adversarial
+   lens is declared `evidence_cap: static-inspection` for this
+   deliverable. An advisory sidecar with direct-run capacity
+   catches defects the formal lens cannot see.
+
+Deliverables that do NOT satisfy the gate MUST NOT declare
+`advisory_sidecars[]`. Routine surface-tier deliverables keep the
+v1.3 3-lens board; the advisory lens is reserved for the cases
+where four-deliverable Phase-2 evidence showed it paid back the
+dispatch cost.
+
+#### Family rule
+
+An advisory sidecar entry MUST:
+
+- **NOT** set `family` equal to the author family for any phase-A
+  / phase-C assignment (author cannot self-review at advisory
+  level — the sidecar is a non-author voice).
+- **NOT** set `family` equal to the formal adversarial lens
+  family for the same phase (the sidecar is a DIFFERENT family
+  from formal adversarial; same-provider is not a substitute for
+  cross-provider coverage).
+- MAY overlap the peer/alignment family as long as the sidecar
+  runs in a separate worker session per P10 (one role per
+  session — the sidecar's worker session MUST NOT be the same
+  CLI invocation as the peer/alignment seat).
+
+#### Non-gating cardinality rule (HARD)
+
+**Advisory sidecars are advisory only, never a stealth formal
+seat.** Specifically:
+
+1. Advisory findings MUST NOT count in P3 family cardinality math.
+   A deliverable with 3 formal lenses + 1 advisory sidecar is a
+   3-lens board for P3 purposes. An attempt to count the sidecar
+   as a 4th seat violates P3 + guard-rail #16.
+2. Advisory findings MUST NOT appear as a D.6 gate prerequisite.
+   A deliverable's D.6 is not blocked by advisory verdict status;
+   only the formal 3-lens (or 4-lens with Product) board's
+   verdicts + the watch-item row (when declared) block D.6.
+3. Advisory findings MUST NOT auto-promote to formal blockers.
+   The meta-consolidator (Template 06 § 5 Advisory stress-test
+   section) evaluates each advisory finding and decides
+   explicitly whether it corresponds to a new formal major — the
+   decision is authored + logged, not implicit.
+4. The severable-non-gating framing survives the v1.4 promotion.
+   "Advisory" means "findings worth surfacing even if they do not
+   meet the evidence bar to formally block" — the role enables
+   honest dissent; it does not gate.
+
+#### What the advisory sidecar IS for
+
+The advisory lens earns its keep by catching:
+- Drift between spec prose and published contract surface (D10
+  A-r4 column fiction).
+- Harmonization gaps 3 formal lenses unanimously miss (D11 A-r9
+  line-643 solo-catch — the paradigm case).
+- Declining-marginal-value confirmation across rounds (D12 ADV-002
+  r1→r2→r3 with 1 net-new + 3 corroborations + 2 validations →
+  0 + 1 + 4 → 0 + 0 + 4 — the curve tells the orchestrator when
+  to stop).
+- Structural-coherence stress-tests of escalation semantics
+  (retro §10 mini-board dogfood itself uses this role).
+
+#### Mechanical enforcement
+
+Phase 6 `scripts/verify-advisory-stress-test.sh` (ships next in
+this build's Phase 6) enforces:
+- Template 06 `## 5. Advisory stress-test section` MUST be present
+  whenever `advisory_sidecars[]` is non-empty.
+- P3 cardinality math MUST NOT count `advisory_sidecars[]` entries.
+- No `gate_prerequisites[]` entry MAY reference an advisory
+  sidecar's verdict artifact as a gate.
+
+Evidence: retro §5 M1 (four-deliverable Phase-2 convergence — D9 +
+D10 + D11 + D12) + retro §9 guard-rail #16 (do not convert
+advisory-adversarial into a fourth family blocker) + retro §10
+cross-cutting principle 8.1 (named escalation paths with explicit
+entry/exit criteria and preserved non-gating semantics).
+
+<!-- Provenance: docs/retros/phase-2-build-retro.md § 5 M1 + § 9 guard-rail #16 + § 10 cross-cutting principle 8.1; v1.4 Phase 3 commit 3.4 (M1); declared in manifest schema (v1.4+ advisory_sidecars top-level property) + Template 06 `## 5. Advisory stress-test section` + Phase 6 verify-advisory-stress-test.sh -->
+
 ---
 
 ## Artifact contracts

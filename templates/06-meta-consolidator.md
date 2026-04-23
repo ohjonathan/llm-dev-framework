@@ -320,6 +320,87 @@ If families disagree on fact:
 - Issues raised by 1 family with reproduction (evidence-preserved): <list>
 - Issues raised by 1 family without reproduction (downgraded): <list>
 
+## 5. Advisory stress-test section (v1.4+)
+
+Required whenever the manifest declares a non-empty top-level
+`advisory_sidecars[]` array. Omit the section entirely when the
+array is absent / empty — v1.3-style consolidators without an
+advisory sidecar remain byte-unchanged.
+
+**Advisory sidecars are advisory only, never a stealth formal
+seat** (framework.md P16 + retro §9 guard-rail #16 — HARD).
+
+**Non-gating cardinality attestation:**
+
+- [ ] No advisory sidecar entry is counted as a 4th (or Nth) P3
+      formal seat in the Family verdict table above.
+- [ ] No D.6 `gate_prerequisites` entry references an advisory
+      sidecar verdict artifact.
+
+Both checkboxes MUST be checked before the Decision summary. If
+either cannot be checked → HALT. The consolidator MAY NOT ship a
+canonical verdict that silently promotes an advisory lens to a
+formal seat.
+
+**Per-finding disposition table:**
+
+| Advisory signal (fam/role + ID) | Consolidated disposition | New formal major? | Non-preservation rationale (if not promoted) |
+|---------------------------------|--------------------------|-------------------|----------------------------------------------|
+| <fam/role + finding-id>         | promote-to-formal / corroborate-existing / advisory-only-preserved / dismiss | yes / no | <explicit reason this advisory finding does NOT become a formal major, or "N/A — promoted"> |
+
+**Column semantics:**
+
+- **Advisory signal** cites the family + role (e.g., `codex /
+  adversarial-advisory`) + the finding ID from the advisory
+  sidecar's verdict artifact.
+- **Consolidated disposition** MUST be one of:
+  - `promote-to-formal` — the advisory finding corresponds to a
+    new formal major; the consolidator has added it as a preserved
+    blocker in the section above (cite the preserved-blocker ID).
+  - `corroborate-existing` — the advisory finding restates a
+    finding already raised by a formal lens; cite the formal
+    finding's ID. Adds evidence weight but not a new blocker.
+  - `advisory-only-preserved` — the advisory finding is real but
+    does not meet the formal evidence bar. Preserved in the
+    advisory trail for the author to consider; does NOT block
+    consolidation.
+  - `dismiss` — the advisory finding is not reproducible or rests
+    on a misreading of the artifact. Cite direct-inspection
+    evidence for the dismissal.
+- **New formal major?** yes / no. When `yes`, the corresponding
+  row in the Preserved blockers section above MUST cite this
+  advisory finding's ID as its origin.
+- **Non-preservation rationale** is REQUIRED whenever `New formal
+  major?` is `no`. The rationale explains explicitly why the
+  advisory finding does NOT escalate — "below direct-run evidence
+  bar", "contradicted by direct inspection", "same-finding
+  already preserved via <formal-id>", etc. Empty rationale with
+  `no` is a HALT condition.
+
+**Declining-marginal-value observation (D12 pattern):**
+
+If the advisory sidecar is on round N > 1, note the declining-
+marginal-value curve compared to prior rounds. Pattern: net-new
+findings ↓ + corroborations ↑ + validations ↑ across rounds (the
+D12 ADV-002 shape). When net-new + corroborations both = 0 at a
+round, the advisory lens has converged — subsequent rounds likely
+do not justify the dispatch cost.
+
+**Rules (P16 — framework.md):**
+
+1. **Advisory findings MUST NOT count in P3 family cardinality
+   math.** A 3-formal + 1-advisory board is a 3-lens board for
+   P3.
+2. **Advisory findings MUST NOT appear as D.6 gate
+   prerequisites.** D.6 is blocked by formal verdicts + watch-item
+   row; advisory is not a gate.
+3. **Advisory findings MUST NOT auto-promote.** Each advisory
+   finding's disposition is authored here explicitly; silent
+   promotion is prohibited.
+4. **Non-preservation rationale is REQUIRED** when disposition is
+   `advisory-only-preserved` or `dismiss`. The rationale is the
+   audit trail for the promotion decision.
+
 ## Metrics (v1.2+)
 
 Make the preserve-vs-downgrade ratio directly readable from the canonical
