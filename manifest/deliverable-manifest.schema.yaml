@@ -60,6 +60,27 @@
 #     (mechanical consumer: verify-p3.sh for D.2/D.3/D.5 detection;
 #     tactical self_review: true frontmatter check via R-25 B8.5 in
 #     verify-family-dispatch.sh).
+#
+# v1.4 additions (all additive + optional; declarative in v1.4 Phase
+# 2; Phase 3 Template 06 + D.6 gate + Phase 6 verify-*.sh scripts
+# consume them mechanically):
+#   - top-level watch_item: <str> — a free-text NORMATIVE invariant
+#     the deliverable's review chain must re-attest at every B.1 /
+#     B.3 / D.2 / D.3 / D.4 / D.5 artifact (retro §5 M3). BREACHED
+#     is blocker-grade regardless of lens; only user may authorize a
+#     watch-item change (retro §9 guard-rail #10).
+#   - top-level advisory_sidecars[] — escalation-only advisory-
+#     adversarial lens declarations (retro §5 M1). Each entry names
+#     family / role / entry_criteria / evidence_cap. NOT counted in
+#     P3 family cardinality math (retro §9 guard-rail #16); the
+#     Phase 6 verify-advisory-stress-test.sh cross-check asserts
+#     non-cardinality mechanically.
+#   - scope.composition_targets[] — paths the deliverable composes
+#     narrowly without owning (retro §5 M4 downstream-compose
+#     branch). Distinct from scope.allowed_paths (write-owned
+#     surface); composition_targets are read-through narrow citations
+#     to upstream-deliverable-owned paths. Phase 3 playbook §A
+#     decision tree documents the selection rule.
 
 $schema: "https://json-schema.org/draft-07/schema#"
 $id: "deliverable-manifest-v1"
@@ -648,6 +669,30 @@ properties:
         path:      { type: string }
         version:   { type: string }
         relevance: { type: string }
+
+  watch_item:
+    description: |
+      (v1.4+) Free-text NORMATIVE invariant the deliverable's review
+      chain must re-attest at every B.1 / B.3 / D.2 / D.3 / D.4 /
+      D.5 artifact. Phase 3 Template 06 introduces a mandatory
+      `## Watch-item re-attestation` section that carries CLEAN /
+      BREACHED per lens + sub-bullet enumeration of every invariant
+      the watch-item names. D.6 gates add a dedicated
+      `| Watch item | Status |` row + a G-cardinality-N gate for
+      watch-item wording in spec. Phase 6 `verify-watch-item.sh`
+      enforces section-presence mechanically.
+
+      Retro guard-rail #10 (retro §9): BREACHED is blocker-grade
+      regardless of lens; orchestrator MAY NOT override; only the
+      user may authorize a watch-item change. Absent / empty = no
+      watch-item declared; Phase 6 verify-watch-item.sh is a no-op.
+
+      Originally motivated by D11 `approval_timeouts` helper-only
+      boundary (2026-04-20 user NORMATIVE directive, re-attested
+      CLEAN at ~47 checkpoints) + D12 `AuthorityAction` boundary
+      (BREACHED at B.1 r1+r2, CLEAN at r3 across 5 lenses).
+    type: string
+    minLength: 1
 
 # ---------------------------------------------------------------------------
 # Cross-field invariants (v1.1 additions)

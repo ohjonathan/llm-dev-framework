@@ -320,3 +320,8 @@ references:
   - path: "docs/roadmap.md"
     version: "2026-Q2"
     relevance: "Currency conversion planned for Q2; no dependencies on other Q2 items."
+
+# v1.4+ M9 optional additive field. The review chain must re-attest
+# this invariant at every B.1 / B.3 / D.2 / D.3 / D.4 / D.5 artifact.
+# BREACHED is blocker-grade regardless of lens (retro guard-rail #10).
+watch_item: "Currency conversion stays pure-Python with no network calls. Any import of urllib, requests, httpx, or the socket module is a BREACH — cite the exact import site + justify inline or remove."
