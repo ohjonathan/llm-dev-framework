@@ -146,32 +146,46 @@ phase: D.5
 evidence_mode: direct-run | orchestrator-preflight | static-inspection
 canonical_verdict_consumed: <CANONICAL_VERDICT_PATH>
 fix_summary_consumed: <FIX_SUMMARY_PATH>
-# v1.4+ M2 (extended by MB-02 fix, Phase 3 fix-pass F2): optional.
-# When D.3.1 scope-refinement is triggered by a D.5 r1 halt-trigger-#8
-# disagreement, the D.5 r2 verifier prompts inject the D.3.1
-# artifact(s) here so both external-family verifiers evaluate
-# against the clarified acceptance rule.
+# v1.4+ M2 (extended by MB-02 fix Phase 3 fix-pass F2 + MB-02-R2
+# fix Phase 3 fix-pass F5): optional. When D.3.1 scope-refinement
+# is triggered by a D.5 r1 halt-trigger-#8 disagreement, the D.5
+# r2 verifier prompts inject the D.3.1 artifact(s) here so both
+# external-family verifiers evaluate against the clarified
+# acceptance rule.
 #
 # Each entry is an object with:
-#   path:            <D.3.1 artifact path>
-#   disjoint_review: <path to the disjoint-lens review artifact
-#                     that returned Approve on this D.3.1>
-# The disjoint_review field is REQUIRED when path is set. Template
-# 20 authorizes the D.3.1 for injection ONLY when a disjoint-lens
-# review exists + returned Approve + the review's reviewer_family
-# differs from both orchestrator and D.5 r1 losing verifier. An
-# entry without disjoint_review is a halt condition — do not dispatch
-# D.5 r2 until the disjoint review lands.
+#   path:             <D.3.1 artifact path>
+#   disjoint_review:  <path to the disjoint-lens review artifact
+#                      that returned Approve on this D.3.1 —
+#                      dispatched under templates/23-d31-review.md>
+#   injection_ready:  <bool — orchestrator attests all four
+#                      orchestrator_verified_* booleans on the D.3.1
+#                      artifact's injection_readiness frontmatter
+#                      are true>
+# All three fields are REQUIRED when path is set. Template 20
+# authorizes the D.3.1 for injection ONLY when:
+#   (a) a disjoint-lens review exists + returned Approve;
+#   (b) the review was dispatched under templates/23-d31-review.md;
+#   (c) the review's reviewer_family differs from orchestrator
+#       AND from D.5 r1 losing verifier (family-distinctness rule);
+#   (d) all four injection_readiness attestations on the D.3.1
+#       artifact are true (artifact exists + verdict Approve +
+#       family matches + template-id matches).
+# An entry missing any of these fields OR with injection_ready:
+# false is a HALT condition — do not dispatch D.5 r2 until the
+# full chain is ready.
 #
 # Absent for r1 and for rounds that did NOT fire halt-trigger-#8.
-# Declarative in v1.4; mechanical cross-check (verify that the cited
-# disjoint_review artifact exists + carries Approve + distinct-family
-# frontmatter) deferred to v1.4.1+ via verify-p3.sh extension.
+# Self-certified in v1.4 (greppable); mechanical cross-check
+# (verify disjoint_review path exists + carries Approve + distinct-
+# family frontmatter + template-id match + injection_readiness
+# booleans all true) lands in v1.4.1+ via verify-p3.sh extension.
 clarification_artifacts: []
 # Example shape (when non-empty):
 #   clarification_artifacts:
 #     - path: docs/.project-internal/reviews/<deliverable>-D.3.1-scope-refinement.md
 #       disjoint_review: docs/.project-internal/reviews/<deliverable>-D.3.1-review.md
+#       injection_ready: true
 status: completed | halted
 verdict: Approve | Request Further Fixes
 ---

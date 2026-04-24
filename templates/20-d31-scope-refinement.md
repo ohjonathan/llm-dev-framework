@@ -68,11 +68,31 @@ authorization:
 # alone is insufficient — the non-fix attestation checkboxes are a
 # necessary-but-not-sufficient gate. See Entry criteria item 5 + the
 # playbook § D.5 verifier halt Path (a) Action block.
+#
+# Template 23 (`templates/23-d31-review.md`) is the canonical prompt
+# for dispatching the disjoint-lens reviewer. Ad-hoc reviewer prompts
+# are prohibited (v1.4+ MB-02-R2 fix): the reviewer MUST be dispatched
+# under Template 23 so the strict-reading validation + Non-fix-clause
+# enforcement + halt conditions are normatively applied.
 disjoint_review:
   reviewer_family: "<codex | gemini | claude — MUST differ from orchestrator family>"
   review_artifact: "<REVIEWS_DIR>/<DELIVERABLE_ID>-D.3.1-review.md"
+  review_template: "templates/23-d31-review.md"  # v1.4+ MB-02-R2 fix — canonical; ad-hoc prompts prohibited
   evidence_mode: "<direct-run | orchestrator-preflight>"
   verdict: "<Approve | Approve-with-fixes | Needs-fixes>"  # MUST be Approve for injection
+# v1.4+ MB-02-R2 fix: orchestrator attestation that the cited
+# disjoint_review artifact is READY for injection. Self-certified
+# in v1.4 (greppable); mechanical cross-check in v1.4.1 via
+# verify-p3.sh extension (verifies artifact exists + verdict:
+# Approve + family matches + template ID matches). The attestation
+# becomes the mechanical check's target in v1.4.1.
+injection_readiness:
+  orchestrator_verified_artifact_exists: <true | false>       # disjoint_review.review_artifact path resolves on disk
+  orchestrator_verified_verdict_approve: <true | false>       # disjoint_review artifact's verdict frontmatter == "Approve"
+  orchestrator_verified_family_match: <true | false>          # disjoint_review artifact's family frontmatter == disjoint_review.reviewer_family
+  orchestrator_verified_template_id_match: <true | false>     # disjoint_review artifact's frontmatter id derived from 23-d31-review
+  verified_at: "<ISO-8601 UTC>"
+  verified_by: "<orchestrator family + session slug>"
 # What the clarification impacts downstream. Names the D.4 and D.5
 # r2 artifacts that must re-evaluate under the clarified rule.
 impact:
@@ -112,6 +132,18 @@ Confirm all five are satisfied (see `playbook.md § D.5 verifier halt`):
       `disjoint_review:` frontmatter. Without this, Template 15
       `clarification_artifacts:` MUST NOT inject this D.3.1 into
       D.5 r2 (see playbook § D.5 verifier halt Path (a) Action).
+- [ ] **Disjoint-lens review dispatched under Template 23**
+      (v1.4+ MB-02-R2 fix). The disjoint reviewer was dispatched
+      using `templates/23-d31-review.md` — the canonical prompt
+      with strict-reading validation + Non-fix-clause enforcement
+      + halt conditions. Ad-hoc reviewer prompts are prohibited.
+- [ ] **Orchestrator attests injection readiness** (v1.4+ MB-02-R2
+      fix). All four `injection_readiness.orchestrator_verified_*`
+      frontmatter booleans are `true`: artifact-exists + verdict-
+      approve + family-match + template-id-match. This is self-
+      certified in v1.4 (greppable in the committed artifact);
+      v1.4.1 adds `verify-p3.sh` extension to check these
+      mechanically against the cited disjoint_review artifact.
 
 ## Clarification
 
@@ -178,6 +210,17 @@ resolution. Return to D.4 re-round path.
 - `disjoint_review.reviewer_family` equals the orchestrator family
   OR equals the D.5 r1 halt-trigger-#8 losing verifier family →
   **HALT.** The review must be genuinely disjoint. (v1.4+ MB-02.)
+- `disjoint_review.review_template` != `templates/23-d31-review.md`
+  → **HALT.** The disjoint reviewer MUST be dispatched under the
+  canonical Template 23. Ad-hoc reviewer prompts bypass the
+  strict-reading validation + Non-fix-clause enforcement + halt
+  conditions that Template 23 normatively applies. (v1.4+ MB-02-R2.)
+- Any `injection_readiness.orchestrator_verified_*` boolean is
+  `false` OR absent OR placeholder → **HALT.** Orchestrator has
+  not attested the disjoint_review artifact is ready for
+  injection. Template 15 `clarification_artifacts:` MUST NOT
+  reference this D.3.1 until all four attestations are `true`.
+  (v1.4+ MB-02-R2 fix.)
 
 ## Provenance
 

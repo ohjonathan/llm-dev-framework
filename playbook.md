@@ -578,7 +578,14 @@ halt-trigger-#8 fires (D.5 r1 external-family disagreement)
  │
  │     **Disjoint-lens review** (v1.4+ MB-02 fix). Before injection,
  │     the orchestrator dispatches a disjoint-lens review of the
- │     D.3.1 artifact. The reviewing family MUST differ from:
+ │     D.3.1 artifact **under Template 23
+ │     (`templates/23-d31-review.md`)** — the canonical prompt for
+ │     the d31-reviewer role. Ad-hoc reviewer prompts are
+ │     prohibited (v1.4+ MB-02-R2 fix): Template 23 applies the
+ │     strict-reading validation criteria + Non-fix-clause
+ │     enforcement + halt conditions normatively.
+ │
+ │     The reviewing family MUST differ from:
  │       (a) the orchestrator's authoring family, AND
  │       (b) the D.5 r1 halt-trigger-#8 losing verifier's family.
  │     Evidence cap: direct-run or orchestrator-preflight. The review
@@ -586,17 +593,34 @@ halt-trigger-#8 fires (D.5 r1 external-family disagreement)
  │       <REVIEWS_DIR>/<DELIVERABLE_ID>-D.3.1-review.md
  │     and MUST return Approve for the D.3.1 to become injectable.
  │     The disjoint-review artifact path + reviewer family + verdict
- │     are recorded in the D.3.1 artifact's `disjoint_review:`
- │     frontmatter. Self-certified non-fix attestations in Template
- │     20's entry-criteria checklist are necessary-but-NOT-sufficient;
- │     the disjoint-lens review is the independent structural check.
+ │     + review_template (= `templates/23-d31-review.md`) are recorded
+ │     in the D.3.1 artifact's `disjoint_review:` frontmatter.
+ │
+ │     **Orchestrator injection-readiness attestation** (v1.4+
+ │     MB-02-R2 fix). After the disjoint-lens review returns
+ │     Approve AND BEFORE D.5 r2 injection, the orchestrator MUST
+ │     attest (via the D.3.1 artifact's `injection_readiness:`
+ │     frontmatter, 4 boolean fields) that:
+ │       (i)   the cited disjoint_review.review_artifact path
+ │             exists on disk;
+ │       (ii)  that artifact's verdict frontmatter == "Approve";
+ │       (iii) that artifact's family frontmatter ==
+ │             disjoint_review.reviewer_family;
+ │       (iv)  that artifact's id frontmatter derives from
+ │             `23-d31-review` (canonical template).
+ │     Self-certified non-fix attestations in Template 20's entry-
+ │     criteria checklist are necessary-but-NOT-sufficient; the
+ │     disjoint-lens review + injection-readiness attestation are
+ │     the independent structural checks. Self-certification is
+ │     greppable in v1.4; v1.4.1 ships verify-p3.sh extension that
+ │     cross-checks the attestation booleans mechanically.
  │
  │     Exit: D.5 r2 is re-dispatched with verifier prompts injecting
  │     the D.3.1 artifact via Template 15's `clarification_artifacts:`
  │     frontmatter list. Each `clarification_artifacts[]` entry
- │     MUST cite both the D.3.1 path AND the disjoint_review
- │     artifact path (Template 15 example-shape documents the
- │     object schema).
+ │     MUST cite the D.3.1 path AND the disjoint_review artifact
+ │     path AND `injection_ready: true` (Template 15 example-shape
+ │     documents the object schema).
  │
  └── Path (b) — D.4 re-round
        Condition: the finding is a real code defect — one verifier
