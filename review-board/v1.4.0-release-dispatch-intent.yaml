@@ -133,7 +133,7 @@ dispatches:
 
   - dispatch_id: llm-dev-v1.4.0-codex-consolidator
     family: codex
-    role: canonical-consolidator
+    role: meta-consolidator
     review_mode: cross-family-canonical
     expected_provider: codex
     expected_cli: codex
