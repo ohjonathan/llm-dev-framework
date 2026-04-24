@@ -277,3 +277,91 @@ dispatches:
       Also revisit M1-GATE-ENFORCEMENT: has anything in the r2
       fix-pass moved advisory_sidecars[] four-OR gate closer to
       mechanical, or is it still pure doctrine?
+
+  # --- Round 4 (post fix-pass round 3, Path C) ---------------------
+  #
+  # r3 returned Needs-fixes. User directed Path C: narrow r3
+  # fix-pass (F9-F13) + explicit MB-R3-02 scoped defer record (NOT
+  # silent omission). Commits 74b9a0b + c8a0793 land the closures.
+  # r4 re-dispatches to validate.
+  #
+  # Path C framing for r4 reviewers: MB-R3-02 (declarative-only
+  # enforcement gameable) is EXPLICITLY deferred to v1.4.1 — it is
+  # NOT a v1.4 blocker under Path C. The deferral is auditable at
+  # 3 locations:
+  #   - frameworks/llm-dev-v1/docs/v1.4.1-scope-candidates.md
+  #     § SC-1.4.1-01 (committed v1.4.1 closure scope).
+  #   - frameworks/llm-dev-v1/docs/v1.4-build-plan.md § "Known
+  #     limits + v1.4.1 scope commitments" (release-facing record).
+  #   - Templates 20 + 15 inline KNOWN LIMIT callouts pointing at
+  #     the scope-candidates doc.
+  # r4 reviewers should evaluate the fix-pass CLOSURES (MB-R3-01,
+  # MB-R3-03, SF-R3-01, SF-R3-02, SF-R3-03) and the explicit-
+  # deferral FRAMING for MB-R3-02, not re-litigate the defer
+  # decision. If r4 still preserves MB-R3-02 as a blocker despite
+  # the explicit framing, that is a board-governance disagreement
+  # (escalate to user, do NOT silently widen v1.4 scope).
+
+  - dispatch_id: v1.4-phase-3-checkpoint-codex-alignment-r4
+    family: codex
+    role: alignment
+    review_mode: single-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1.4-phase-3-checkpoint/v1.4-phase-3-checkpoint-codex-alignment-r4.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    status: pending
+    scope: |
+      r4 narrow re-review of fix-pass round 3 (F9-F13). Confirm
+      closures land structurally:
+        (MB-R3-01) Template 23 frontmatter + Verdict section now
+          match role-prose on binary Approve | Needs-fixes.
+        (MB-R3-03) Template 20 + Template 23 + playbook § D.5 all
+          use plural-aware "EVERY D.5 r1 halt-trigger-#8 losing-
+          verifier family" wording.
+        (SF-R3-01) Template 20 lead-in says "Confirm all seven".
+        (SF-R3-02) Template 22 § Boundary discipline scope-limit
+          block documents 3 residuals + points at v1.4.1-scope-
+          candidates.
+        (SF-R3-03) framework.md P15 rule 3 eq:N paragraph includes
+          N-drift migration guidance.
+      Also confirm the MB-R3-02 explicit defer record exists at
+      3 locations (v1.4.1-scope-candidates.md SC-1.4.1-01,
+      v1.4-build-plan.md Known limits section, Templates 20 + 15
+      inline callouts). verify-all.sh still green.
+
+  - dispatch_id: v1.4-phase-3-checkpoint-gemini-adversarial-r4
+    family: gemini
+    role: adversarial
+    review_mode: single-lens
+    expected_provider: gemini
+    expected_cli: gemini
+    expected_model: auto
+    expected_artifact: review-board/v1.4-phase-3-checkpoint/v1.4-phase-3-checkpoint-gemini-adversarial-r4.md
+    evidence_cap: orchestrator-preflight
+    dispatch_method: external-cli
+    fallback_models:
+      - gemini-2.5-flash
+    status: pending
+    scope: |
+      r4 narrow re-attack against fix-pass round 3 closures.
+      Reconstruct attacks against:
+        (MB-R3-01 Template 23 binary verdict) — can a reviewer
+          still pass Approve-with-fixes somehow? Does the binary
+          contract hold at all three surfaces (frontmatter +
+          output-shape + role-prose)?
+        (MB-R3-03 plural-aware losing-verifier) — can an
+          orchestrator still game the family-distinctness check
+          by picking one losing family as the reviewer?
+      Separately evaluate the MB-R3-02 EXPLICIT DEFER FRAMING
+      (Path C): is the defer documentation sufficient for an
+      adopter to understand the v1.4 declarative-only window +
+      plan process-discipline compensation + track the v1.4.1
+      closure? IMPORTANT: do NOT re-raise MB-R3-02 as a v1.4
+      blocker — Path C has explicitly deferred it. If the defer
+      framing is INSUFFICIENT (e.g., inline callouts missing,
+      scope-candidates doc unclear, known-limit section too
+      vague), raise as a should-fix on the DEFER FRAMING, not a
+      blocker on the underlying exploit.
