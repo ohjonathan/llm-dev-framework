@@ -158,9 +158,12 @@ verdict paths, and tracker updates always happen on `<WORKSPACE>`.
 | `<CLI_CODEX?>` | CLI invocation for Codex worker. Re-derive with `scripts/cli-probe.sh`. | `codex exec --full-auto` |
 | `<CLI_CODEX_MODEL?>` | Model identifier the Codex CLI should target. Under framework.md § P14 (v1.3+), non-Claude orchestrators do **not** select this token's value — `scripts/dispatch-family-review.sh --model auto` resolves mechanically at dispatch time via the CLI's own config default and records the observed model in `resolved_model`. Hardcoding a literal Codex model identifier from a non-Codex orchestrator session is a P14 violation (`verify-family-dispatch.sh` FAILs such intents). Preflight remains available for adopter-side sanity checks: `bash scripts/verify-tokens.sh --probe-codex-model <model>`. | `auto` (resolved by dispatch wrapper at dispatch time) |
 | `<CLI_GEMINI?>` | CLI invocation for Gemini worker. Re-derive with `scripts/cli-probe.sh`. `-p` emits to stdout; wire `cli_capability_matrix.gemini.writes_files_non_interactively: false` so dispatcher captures stdout to a file (v1.3+). | `gemini -p` |
-| `<TEST_COMMAND>` | Full test suite command | `pytest -xvs` |
+| `<TEST_COMMAND>` | Full test suite command. Under v1.4+ adopters may parameterize via `<VENV_BIN?>` (see below) to avoid hardcoded interpreter paths. | `pytest -xvs` or `${VENV_BIN}/python -m pytest` |
 | `<SMOKE_CHECKS:LIST>` | Per-phase fast checks (name + command) | `import: python -c "import currency"` |
 | `<STATIC_CHECKS:LIST?>` | Linters, typecheckers | `ruff check`, `mypy .` |
+| `<VENV_BIN?>` | (v1.4+) Path to the adopter's virtualenv `bin/` directory. Orchestrator-only token; consumed when constructing `<TEST_COMMAND>` or dispatching subagent processes so the invocation stays isolated from the system Python. Absent = adopter runs tools off PATH directly (legacy v1.0–v1.3 behavior). Originally motivated by D8 + D9 convergence (retro §6 S13). | `.venv/bin` or `/home/me/myrepo/.venv/bin` |
+| `<SUBAGENT_MODEL_PRODUCT?>` | (v1.4+) Model product identifier the orchestrator passes to a same-family subagent (e.g. Claude Code's `Agent(subagent_type=…)`) when dispatching a same-family peer lens. Orchestrator-only token; framework bundle does not dispatch subagents directly (adopter's orchestrator runbook consumes it). Absent = subagent dispatch uses the runbook default. Motivated by D8 + D9 convergence — see retro §6 S13. | `claude-opus-4-7` |
+| `<SUBAGENT_SESSION_ISOLATION?>` | (v1.4+) Session-isolation mode for subagent dispatch. Orchestrator-only token; encodes whether the subagent runs in a fresh session (`fresh`), inherits the dispatcher's context (`inherit`), or uses a worktree-scoped session (`worktree`). Absent = orchestrator default (`fresh` under `feedback_fresh_opus_peer_for_foundation` discipline on foundation-tier deliverables). Motivated by D8 + D9 convergence — see retro §6 S13. | `fresh`, `inherit`, or `worktree` |
 
 **Canonical-flag drift (v1.3).** Known-broken fallbacks — listed so operators can recognize the symptom:
 
@@ -281,6 +284,15 @@ Orchestrator-only tokens:
   clone / remote-tracking operations.
 - `<STATIC_CHECKS>` — manifest-level linter/typechecker list; the
   orchestrator pipes it into its pre-merge smoke script.
+- `<VENV_BIN>` — (v1.4+) adopter virtualenv `bin/` directory;
+  consumed by the orchestrator when constructing `<TEST_COMMAND>`
+  or dispatching subagent processes. Not a template body token.
+- `<SUBAGENT_MODEL_PRODUCT>` — (v1.4+) same-family subagent model
+  product identifier; consumed by the adopter's orchestrator runbook
+  at subagent-dispatch time. Not a template body token.
+- `<SUBAGENT_SESSION_ISOLATION>` — (v1.4+) subagent session-isolation
+  mode; consumed by the adopter's orchestrator runbook at
+  subagent-dispatch time. Not a template body token.
 
 If you add a new orchestrator-only token, append it to this list so
 `verify-tokens.sh` keeps the unused-warning quiet without manual suppression.
