@@ -1,0 +1,191 @@
+# Dispatch intent for v1.4.0 cross-family release review board.
+#
+# Schema reference: templates/02-phase-dispatch-handoff.md §Dispatch
+# provenance contract (v1.3+) + v1.4 M8 artifact_root field.
+#
+# Phase 7 scope per v1.4-build-plan.md §7.2:
+#   3-family parallel dispatch (Claude peer + Codex alignment + Gemini
+#   adversarial) per minor-release policy. Artifacts under
+#   frameworks/llm-dev-v1/review-board/v1.4.0-* (default root). Explicit
+#   --artifact-root flag + intent `artifact_root:` field dogfood the
+#   Phase 1 M8 wrapper capability at release scale.
+#
+# Post-3-lens dispatches (sequential):
+#   4. codex-consolidator — cross-family canonical verdict. Codex is
+#      author-family eligible because framework release author is
+#      Claude-orchestrator, not Codex.
+#   5. gemini-audit — reviewer-of-reviewer over the canonical. Gemini
+#      is the non-canonical-author external family; Claude excluded
+#      (orchestrator); Codex excluded (canonical author).
+#
+# R-3 / P14 (v1.3+): authoring_session_family declares the orchestrator
+# session's own family. Under P14 the orchestrator may not specify
+# model versions for any other provider family; expected_model: auto
+# delegates mechanically to the target CLI's own default at dispatch
+# time (see dispatch-family-review.sh --model auto). Empty
+# fallback_models[] per entry — v1.4 M5 fallback consumption is enabled,
+# but same-provider fallback-model pinning would still violate P14's
+# spirit (Claude orchestrator picking a specific gemini-2.5-flash). On
+# 429 exhaustion the wrapper escalates non-zero; orchestrator
+# investigates + re-dispatches rather than pre-declaring a specific
+# fallback model literal.
+authoring_session_family: claude
+
+# M8 artifact_root field (v1.4+). Wrapper honors the configured root
+# for attestation artifacts (<slug>-dispatch-intent.yaml,
+# <slug>-dispatch-result.yaml), prompts (<root>/.prompts/), and raw
+# CLI captures (<root>/.raw/). This is an explicit dogfood of Phase 1
+# M8 at Phase 7 release scale — the value here happens to match the
+# legacy default <bundle>/review-board/ but the wrapper's M8 code path
+# is exercised (vs absent flag falling through to v1.3-era hardcoded
+# path). Dogfood provenance is preserved: dispatch-result.yaml
+# attestation confirms M8 code path was used.
+artifact_root: frameworks/llm-dev-v1/review-board/
+
+dispatches:
+
+  # ==========================================================
+  # Wave 1 — 3-family parallel lens dispatches (full-3-lens mode)
+  # ==========================================================
+
+  - dispatch_id: llm-dev-v1.4.0-claude-peer
+    family: claude
+    role: peer
+    review_mode: full-3-lens
+    expected_provider: claude
+    expected_cli: claude
+    expected_model: auto
+    expected_artifact: frameworks/llm-dev-v1/review-board/v1.4.0-review-claude-peer.md
+    prompt_path: frameworks/llm-dev-v1/review-board/.prompts/llm-dev-v1.4.0-claude-peer.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Peer review of the v1.4.0 release bundle at HEAD of
+      frameworks/llm-dev-v1.4. Design coherence across new v1.4
+      surfaces (M1-M10 must-ship, S4/S5/S8/S13 should-ship, 3 verify
+      gates). Adopter-facing clarity of CHANGELOG + ROADMAP + schema
+      + templates + playbook. Cross-reference density of T06/T13/T14/
+      T20/T21/T22/T23 + playbook §A, §Phase A, §Phase C, §D.5.
+      Direct-run cap permits running verify-all.sh + grep/diff against
+      committed state.
+    status: pending
+
+  - dispatch_id: llm-dev-v1.4.0-codex-alignment
+    family: codex
+    role: alignment
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: frameworks/llm-dev-v1/review-board/v1.4.0-review-codex-alignment.md
+    prompt_path: frameworks/llm-dev-v1/review-board/.prompts/llm-dev-v1.4.0-codex-alignment.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Alignment review (deviations-from-approved-docs stance) over the
+      v1.4.0 CHANGELOG + ROADMAP + build plan + aggregate retro
+      scope-lock + schema enum widening + v1.4.1-scope-candidates
+      deferred-items list. 11 alignment checks: CHANGELOG-to-commit
+      mapping; ROADMAP-to-build-plan reconciliation; schema-to-
+      CHANGELOG enum + verify-version-bump; build-plan-to-files
+      mapping per scope row; deferred-list cross-source consistency;
+      backward-compat claim via verify-schema on v1.0/v1.1 bundled
+      examples; walkthrough byte-unchanged since 1a1d9e5; verify-all
+      green claim; Phase 3 mini-board trail existence + r5 Approve;
+      MB-R3-02 defer framing consistency; M8 dogfood provenance.
+      Direct-run cap.
+    status: pending
+
+  - dispatch_id: llm-dev-v1.4.0-gemini-adversarial
+    family: gemini
+    role: adversarial
+    review_mode: full-3-lens
+    expected_provider: gemini
+    expected_cli: gemini
+    expected_model: auto
+    expected_artifact: frameworks/llm-dev-v1/review-board/v1.4.0-review-gemini-adversarial.md
+    prompt_path: frameworks/llm-dev-v1/review-board/.prompts/llm-dev-v1.4.0-gemini-adversarial.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Adversarial stress-test (static-inspection only) across 8 attack
+      surfaces: watch-item mechanical-enforcement bypass (verify-
+      watch-item.sh section+attestation); advisory-sidecar
+      cardinality-laundering bypass (verify-advisory-stress-test.sh
+      Part B); advisory-stress-test frozen-column shape bypass (Part
+      A 4-column literal + normalize_table_row); M8 artifact_root
+      containment (1.1-fix repo-containment + m8 fixture claims); M5
+      fallback-chain P14 violation smuggling (fallback_models[]
+      consumption + 429 regex anchoring); MB-R3-02 defer framing
+      resolution vs re-emergence (SC-1.4.1-01 committed closure);
+      backward-compat claim reality check (v1.0-v1.3 manifest shapes
+      under v1.4 schema); v1.0.0 walkthrough byte-unchanged claim
+      (flag as requires-direct-run confirmation). No repo access —
+      all materials inlined.
+    status: pending
+
+  # ==========================================================
+  # Wave 2 — canonical cross-family consolidator (post-3-lens)
+  # ==========================================================
+
+  - dispatch_id: llm-dev-v1.4.0-codex-consolidator
+    family: codex
+    role: canonical-consolidator
+    review_mode: cross-family-canonical
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: frameworks/llm-dev-v1/review-board/v1.4.0-spec-verdict.md
+    prompt_path: frameworks/llm-dev-v1/review-board/.prompts/llm-dev-v1.4.0-codex-consolidator.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Cross-family canonical consolidation over 3 external family lens
+      verdicts (claude peer + codex alignment + gemini adversarial).
+      Reads: 3 lens verdicts + CHANGELOG + ROADMAP + build plan +
+      v1.4.1-scope-candidates + retro + dispatch-intent + dispatch-
+      result. One-vote-per-family weighting. P5 agreement-check.
+      Evidence-cap auto-downgrade (gemini blockers > static-inspection
+      → should-fix). Watch-item re-attestation + Advisory stress-test
+      sections OMITTED (release board declares no watch_item or
+      advisory_sidecars). MB-R3-02 / SF-R3-02 / M1-GATE-ENFORCEMENT
+      are accepted v1.4.1 defers (SC-1.4.1-01/02/03) — re-frame as
+      scope-boundary observations if a lens surfaces them as blockers.
+      Direct-run cap. Codex is author-family eligible (framework
+      release author is Claude-orchestrator, not Codex).
+    status: pending
+
+  # ==========================================================
+  # Wave 3 — reviewer-of-reviewer audit (post-canonical)
+  # ==========================================================
+
+  - dispatch_id: llm-dev-v1.4.0-gemini-audit
+    family: gemini
+    role: audit
+    review_mode: reviewer-of-reviewer
+    expected_provider: gemini
+    expected_cli: gemini
+    expected_model: auto
+    expected_artifact: frameworks/llm-dev-v1/review-board/v1.4.0-gemini-audit.md
+    prompt_path: frameworks/llm-dev-v1/review-board/.prompts/llm-dev-v1.4.0-gemini-audit.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Reviewer-of-reviewer audit over the Codex-authored canonical
+      verdict (v1.4.0-spec-verdict.md). Gemini reads canonical + 3
+      lens verdicts (inlined into prompt by orchestrator
+      post-consolidator — prompt contains INJECT_* placeholders that
+      the orchestrator replaces before dispatch). 7 audit axes: vote
+      aggregation correctness; preserved-blocker disposition;
+      evidence-cap downgrade math; cross-family agreement
+      faithfulness; scope-boundary disposition (MB-R3-02 / SF-R3-02 /
+      M1-GATE-ENFORCEMENT); attestation presence; structural
+      integrity. Emits Concur (release authorized) or Dissent (return
+      to fix-pass). Static-inspection cap — reasons over inlined text
+      only; no repo access.
+    status: pending
