@@ -272,6 +272,32 @@ Wrapping template: `12-spec-author.md`.
   A-round note are binding (see Direct-read preflight in the
   contract).
 
+**Spec-author obligation for D8-mutating services (v1.4+ M10).**
+If your deliverable ships a service that (a) mutates D8-owned
+state + (b) emits D4 events + (c) optionally creates D10
+notifications or other post-commit side effects, your spec's
+Architecture section MUST:
+
+1. Cite `docs/atom/two-phase-commit-lifecycle-pattern.md` as the
+   baseline implementation shape.
+2. State Phase 1 (transactional row + event) and Phase 2 (post-
+   commit side effects) boundaries explicitly — which state
+   mutations land inside the transaction, which side effects
+   fire after.
+3. Document variance from the canonical pattern with evidence
+   when the service requires an extended shape (cross-row CAS,
+   exactly-once Phase 2 via idempotency key, etc.).
+4. Specify Phase 2 retry semantics (at-least-once is the default;
+   exactly-once requires an explicit idempotency mechanism).
+
+Variance without cited evidence is a halt condition at B.1
+alignment review. Evidence: framework.md § P17 + aggregate retro
+§5 M10 + D12 DefaultApprovalService reference implementation +
+D11 scheduler-runtime variant. Non-D8-mutating services (pure
+read, ephemeral state, non-D4 event domain) have no obligation —
+the atom doc's "When to cite vs document variance" section names
+the exemption criteria.
+
 ### Implementation author (phase C)
 
 Wrapping template: `13-implementation-author.md`.

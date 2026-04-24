@@ -684,6 +684,57 @@ entry/exit criteria and preserved non-gating semantics).
 
 <!-- Provenance: docs/retros/phase-2-build-retro.md § 5 M1 + § 9 guard-rail #16 + § 10 cross-cutting principle 8.1; v1.4 Phase 3 commit 3.4 (M1); declared in manifest schema (v1.4+ advisory_sidecars top-level property) + Template 06 `## 5. Advisory stress-test section` + Phase 6 verify-advisory-stress-test.sh -->
 
+### P17 — Two-phase commit for lifecycle services (v1.4+)
+
+Any deliverable that ships a service which (a) mutates D8-owned
+state + (b) emits D4 events + (c) optionally creates D10
+notifications or other post-commit side effects MUST follow the
+two-phase commit lifecycle-service pattern, OR document variance
+in its Phase A spec with evidence that the canonical pattern is
+insufficient.
+
+**Phase 1 (transactional lifecycle state)** is a hard durability
+boundary: row mutation + D4 event append commit atomically. No
+partial state is observable externally.
+
+**Phase 2 (post-commit side effects)** is best-effort with retry:
+notifications, external API calls, derived writes. Failures do
+NOT roll back Phase 1.
+
+The canonical pattern + reference implementation + variance
+guidance is documented at
+`docs/atom/two-phase-commit-lifecycle-pattern.md` (shipped v1.4
+Phase 4 commit 4.3 M10). D12 `DefaultApprovalService` is the
+reference implementation; D11 scheduler-runtime is a variant
+where Phase 2 side-effects are minimal.
+
+**Spec-author obligation (binding).** Phase A spec-authors of any
+D8-mutating service MUST:
+
+1. Cite the atom doc in the spec's Architecture section.
+2. State Phase 1 / Phase 2 boundaries explicitly in the spec.
+3. Document variance from the canonical pattern with evidence
+   when the service requires an extended shape (cross-row CAS,
+   exactly-once Phase 2, etc.).
+4. Specify Phase 2 retry semantics (at-least-once OK;
+   exactly-once requires idempotency key).
+
+**Rationale.** Without a named pattern + reference implementation,
+each future D8-mutating service re-invents correctness. Some
+collapse Phase 2 into Phase 1 (serializing throughput or losing
+notifications on transaction abort). Others create at-most-once
+Phase 2 delivery under network failures. Cross-service concurrent
+races get debugged ad-hoc instead of prevented by design. D12
+shipped the reference shape + codex advisory direct-run
+validation (1.285s CAS concurrent-write repro). D11 showed the
+pattern scales down. v1.4 formalizes so Phase 3+ services cite
+instead of re-deriving.
+
+Evidence: retro §5 M10 (structural-coherence gap with broad
+future applicability; D12 primary + D11 variant).
+
+<!-- Provenance: docs/retros/phase-2-build-retro.md § 5 M10 two-phase commit pattern; D12 DefaultApprovalService reference + D11 scheduler-runtime variant; v1.4 Phase 4 commit 4.3 (M10) + atom doc at docs/atom/two-phase-commit-lifecycle-pattern.md -->
+
 ---
 
 ## Artifact contracts
