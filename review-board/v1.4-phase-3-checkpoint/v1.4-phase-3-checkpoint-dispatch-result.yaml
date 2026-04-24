@@ -233,3 +233,123 @@ results:
 
       77,169'
   fallback_reason: none
+- dispatch_id: v1.4-phase-3-checkpoint-gemini-adversarial-r3
+  family: gemini
+  role: adversarial
+  execution_provider: gemini
+  execution_cli: gemini
+  resolved_executable: /opt/homebrew/bin/gemini
+  resolved_executable_realpath: /opt/homebrew/Cellar/gemini-cli/0.38.2/libexec/lib/node_modules/@google/gemini-cli/bundle/gemini.js
+  cli_version: 0.38.2
+  provider_probe_hash: sha256:f64620764754f8e003bd18be394159b3550f7812e8c0504f2424af67d8197398
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - gemini
+  - -p
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/v1.4-phase-3-checkpoint-gemini-adversarial-r3.md
+  prompt_sha256: sha256:eb7b6d8540cf0913a5af248025117a4e73db47bc5d79ea77c9d746d67a63c6b7
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-04-24T00:16:15Z'
+  ended_at: '2026-04-24T00:18:21Z'
+  raw_output_path: review-board/.raw/v1.4-phase-3-checkpoint-gemini-adversarial-r3.raw.txt
+  raw_output_hash: sha256:afc7cd8b71a5dbcc249fc074e7877dd69bac8e113efe441480168f443d521d3d
+  evidence_cap: orchestrator-preflight
+  evidence_labels_used:
+  - orchestrator-preflight
+  evidence_cap_violations: 0
+  artifact_path: review-board/v1.4-phase-3-checkpoint/v1.4-phase-3-checkpoint-gemini-adversarial-r3.md
+  artifact_sha256: sha256:af52e7f7de900de45f91f1b93f3d766ee4a4840ba4f573eb428cc255d745f213
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain:
+  - gemini-2.5-flash
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-04-24T00:16:15Z'
+    ended_at: '2026-04-24T00:18:21Z'
+    detected_429: false
+    stderr_tail_200: 'Error executing tool run_shell_command: Tool "run_shell_command"
+      not found. Did you mean one of: "grep_search", "cli_help", "read_file"?'
+  fallback_reason: none
+- dispatch_id: v1.4-phase-3-checkpoint-codex-alignment-r3
+  family: codex
+  role: alignment
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.121.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.121.0
+  provider_probe_hash: sha256:1828b3cf1f668ed8cfa29313b9bb9bc081f9a9e62785184fc68a71e58f61ac5a
+  model_id: auto
+  resolved_model: gpt-5.4
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --full-auto
+  - '-'
+  prompt_path: review-board/.prompts/v1.4-phase-3-checkpoint-codex-alignment-r3.md
+  prompt_sha256: sha256:0b2dfb8055209f05cfd3b788817486e32e3cf4e002d4d8128f026920ac339b76
+  stdin_path: review-board/.prompts/v1.4-phase-3-checkpoint-codex-alignment-r3.md
+  stdin_sha256: sha256:0b2dfb8055209f05cfd3b788817486e32e3cf4e002d4d8128f026920ac339b76
+  exit_code: 0
+  started_at: '2026-04-24T00:16:12Z'
+  ended_at: '2026-04-24T00:20:04Z'
+  raw_output_path: review-board/.raw/v1.4-phase-3-checkpoint-codex-alignment-r3.raw.txt
+  raw_output_hash: sha256:bdc05d9d3e5baa63e3f41e8576d41913934409125f640cd43eebd148d10b8f8f
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/v1.4-phase-3-checkpoint/v1.4-phase-3-checkpoint-codex-alignment-r3.md
+  artifact_sha256: sha256:e7ada1717dbdc9b4da0278fdfd239a2277a43a26705097222f57930b04998f06
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.4
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-04-24T00:16:12Z'
+    ended_at: '2026-04-24T00:20:04Z'
+    detected_429: true
+    stderr_tail_200: '-scope-refinement.md:119`, but the checklist now contains seven
+      checkboxes at `:121-146`. The checklist contents are correct; the count text
+      is stale.
+
+      +
+
+      +## Verdict
+
+      +
+
+      +Needs-fixes
+
+
+      tokens used
+
+      98,629'
+  fallback_reason: none
