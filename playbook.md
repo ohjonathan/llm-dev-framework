@@ -239,6 +239,115 @@ upstream did not publish in its frozen contract
 
 ---
 
+## Phase A — Direct-read discipline (v1.4+, M6)
+
+Any A-round (spec author) or D.4 fix-author edit that references a
+concrete downstream artifact MUST be accompanied by a direct-read
+citation before the edit lands. The rule binds:
+
+- Phase A spec-author workers (Template 12 wrapping Template 01).
+- Phase D.4 fix-author workers (Template 14 wrapping Template 01).
+- Orchestrator inline-edits of A-round or D.4 artifacts (the
+  orchestrator is bound by its own prior-round authorization;
+  inline edits inherit the authoring role's discipline).
+
+### What counts as a downstream artifact
+
+Every concrete reference to code or data committed elsewhere. The
+canonical examples (from Phase 2 friction):
+
+- Schema column or field name (e.g., `notifications.reason`).
+- Enum value on a published contract (e.g.,
+  `ApprovalStatus.PENDING`).
+- Repository method signature or class constructor shape.
+- Ops-file path, config path, or log-sink path.
+- Substrate byte-budget or cardinality limit.
+- Dispatched-CLI flag name.
+- Module-export path, test-anchor name, or artifact path.
+- Any other named citation to external committed state.
+
+If the reference is purely internal to the edit's own file (same
+spec section, same D.4 fix-summary), direct-read preflight is
+not required (self-citation is tautological). The rule targets
+cross-artifact references.
+
+### Citation shape: the `cites:` block
+
+Citations appear in ONE of two places:
+
+1. **A-round note** for Phase A edits — append a `cites:` block to
+   the A-round rationale prose. Reviewers at B.1 consult the
+   `cites:` block during review.
+2. **Commit message** for D.4 + orchestrator inline edits — embed
+   a `cites:` block in the commit message body (after the summary
+   paragraph, before the Co-Authored-By trailer).
+
+Canonical shape:
+
+```
+cites:
+  - file: <path>
+    line: <line-number>
+    claim: "<one-sentence paraphrase of what this citation supports>"
+  - file: <path>
+    line: <line-number>
+    claim: "<...>"
+```
+
+The `claim:` field is load-bearing: it tells reviewers what the
+citation is supposed to prove, so they can verify the cited
+text actually supports it. A citation without a `claim` is
+structurally incomplete; a citation with a `claim` that the
+cited text does NOT support is a reviewer catch at B.1 or D.2.
+
+### What to do when direct-read fails
+
+If the referenced artifact does not exist yet (the file has not
+been authored; the symbol is being added elsewhere in a parallel
+deliverable; the substrate measurement cannot be obtained in
+your environment): **HALT** and escalate to the orchestrator.
+Do NOT write the reference from memory.
+
+Writing from memory is the pattern that forced D10 to lose 3
+A-rounds to `notifications.reason` column fiction + `boot.log`
+path fiction + callback-byte-budget miss (D10 retro line 135+).
+D8's `[REDACTED]` vs `<REDACTED:{kind}>` marker invention (D9
+retro line 58) is the same shape. D11 A-r9 sed-shape prose edit
+treating occurrences as localized rather than scanning ALL
+"ONE direct-read" / "two sanctioned direct reads" phrasings is
+the same shape surfacing at prose level.
+
+### Orchestrator inline-edit authority
+
+Orchestrators frequently make small inline edits to A-round spec
+text between worker dispatches (typo fixes, cross-reference
+updates, wording adjustments per reviewer feedback). The
+direct-read discipline applies to these edits: if the inline
+change introduces or modifies a reference to a concrete
+downstream artifact, the orchestrator's commit message MUST
+carry the `cites:` block. The orchestrator is NOT exempt — the
+D10 3-round cost above was substantially orchestrator-authored
+inline edits, not worker output.
+
+### Enforcement surface (declarative in v1.4)
+
+v1.4 ships this as doctrine + Template 01 halt condition +
+playbook prose. A mechanical commit-message lint that rejects
+edits touching spec §5 / §6 / §16 sections without a `cites:`
+block is a v1.4.1 or adopter-side candidate (tracked in
+`frameworks/llm-dev-v1/docs/v1.4.1-scope-candidates.md` if the
+mechanical check becomes a v1.4.1 commitment; otherwise
+adopter-local `.pre-commit-config.yaml` extension).
+
+Evidence: aggregate retro §5 M6 — D9 Rec #7 + D10 Rec #1
+(D10's HIGHEST priority — "direct-run before spec edit") + D11
+A-r9 prose-level manifestation + D8 redaction-marker invention.
+Four-deliverable cross-convergent high-cost friction.
+
+<!-- Provenance: docs/retros/phase-2-build-retro.md § 5 M6 direct-read discipline; D9 Rec #7 + D10 Rec #1 (HIGHEST) + D11 A-r9 + D8 redaction-marker; v1.4 Phase 4 commit 4.1 (M6) -->
+
+---
+
 ## Running a phase — orchestrator's fixed loop
 
 1. Read the tracker row for the current phase.

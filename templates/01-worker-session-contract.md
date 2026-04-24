@@ -136,6 +136,45 @@ of four evidence labels: `direct-run`, `orchestrator-preflight`,
 `static-inspection`, `not-run`. Blocking findings require `direct-run` or
 `orchestrator-preflight` with a file:line citation and a reproduction.
 
+**Direct-read preflight (v1.4+ M6, authoring roles only).** For every
+factual reference to a DOWNSTREAM artifact your edit introduces or
+modifies — schema column name, ops-file path, repository method
+signature, substrate byte-budget, enum value, dispatched-CLI flag,
+module path, test-anchor name, any other concrete citation to code or
+data committed elsewhere — you MUST record the file:line citation
+BEFORE the edit that references it. Applies to:
+
+- Phase A `spec-author` sessions (Template 12).
+- Phase D.4 `fix-author` sessions (Template 14).
+- Orchestrator inline-edits of A-round or D.4 artifacts (same
+  discipline as authoring workers; the orchestrator is bound by
+  its own prior-round authorization).
+
+Citations must appear in the A-round note (for Phase A) or in the
+commit message's `cites:` block (for D.4 + orchestrator edits).
+Canonical shape:
+
+```
+cites:
+  - file: src/currency/types.py
+    line: 42
+    claim: "CURRENCIES dict has exactly 20 entries"
+  - file: docs/atom/schema.sql
+    line: 118
+    claim: "approval_requests.status column enum values"
+```
+
+If you cannot satisfy a direct-read for a referenced artifact (the
+file does not exist yet, the symbol is still being authored
+elsewhere), the correct move is to HALT + escalate to the
+orchestrator — NOT to write from memory. Writing from memory is
+the pattern that forced D10 to lose 3 A-rounds to `notifications.
+reason` column fiction + `boot.log` path fiction + callback-byte-
+budget miss, and D8 to ship `[REDACTED]` markers instead of the
+spec-declared `<REDACTED:{kind}>` shape. Evidence: aggregate retro
+§5 M6 (D8 + D9 + D10 + D11 cross-deliverable convergence — the
+highest-cost recurrent friction class in Phase 2).
+
 **Smoke checks.** Before declaring completion, run:
 
 ```
@@ -223,6 +262,15 @@ Wrapping template: `12-spec-author.md`.
 - An open question requires architectural authority you do not have.
 - Diagrams and prose cannot be reconciled — halt, do not ship a known
   mismatch.
+- **Direct-read preflight unavailable (v1.4+ M6).** You need to
+  reference a concrete downstream artifact (schema column, ops-file
+  path, repository method, substrate limit, enum value, etc.) but
+  cannot perform a direct-read to cite it: the file does not exist
+  yet, the symbol is being authored elsewhere, or the substrate
+  measurement cannot be obtained. **HALT** + escalate. Do NOT write
+  the reference from memory; the preflight + `cites:` block in the
+  A-round note are binding (see Direct-read preflight in the
+  contract).
 
 ### Implementation author (phase C)
 
@@ -256,6 +304,12 @@ Wrapping template: `14-fix-summary.md`.
   escalate for a spec-update pass.
 - Smoke checks fail after three attempts on the same fix.
 - Scope-lock violation required to implement any fix.
+- **Direct-read preflight unavailable (v1.4+ M6).** Same discipline
+  as Phase A `spec-author`: you need to reference a downstream
+  artifact (schema column, ops path, repo method, substrate limit)
+  but cannot perform a direct-read citation. **HALT** + escalate.
+  Writing from memory is the D10-A-r4 / D8-redaction-marker
+  recurrence pattern; the commit-message `cites:` block is binding.
 
 ### Verifier (phase D.5)
 
