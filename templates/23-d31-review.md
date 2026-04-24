@@ -162,13 +162,13 @@ template_id: 23-d31-review
 reviewed_artifact: <REVIEWS_DIR>/<DELIVERABLE_ID>-D.3.1-scope-refinement.md
 evidence_mode: direct-run | orchestrator-preflight
 status: completed
-verdict: Approve | Needs-fixes                                  # v1.4+ MB-R3-01 fix — binary for the d31-reviewer role; Approve-with-fixes is NOT permitted (see Constraints block below)
+verdict: Approve | Needs-fixes                                  # v1.4+ MB-R3-01 fix — binary for the d31-reviewer role; no third intermediate verdict value is permitted (see Constraints block below for the substantive contract)
 ---
 
 # D.3.1 Disjoint-Lens Review — <DELIVERABLE_ID>
 
 ## Disjoint-family check
-<confirm your family != orchestrator family + != D.5 r1 losing verifier family>
+<confirm your family != orchestrator family + != ANY of the D.5 r1 halt-trigger-#8 losing-verifier families (plural-aware)>
 
 ## Per-check results
 

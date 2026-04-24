@@ -154,11 +154,15 @@ return to the decision tree.
   declared ANY privacy intent, even if the other signals are
   ambiguous.
 
-  **Scope limit (v1.4+ MB-R3-02/SF-R3-02 acknowledgment, F12).**
-  The 4-signal list is a reasonable-coverage heuristic over
-  Python-privacy conventions, NOT an exhaustive privacy
-  detector. Known residuals — documented as v1.4 scope limits,
-  deferred to v1.5 for mechanical closure:
+  **Scope limit (v1.4+ MB-R3-02/SF-R3-02 acknowledgment, F12;
+  scope-candidates cite added at F14).** The 4-signal list is a
+  reasonable-coverage heuristic over Python-privacy conventions,
+  NOT an exhaustive privacy detector. Three known residuals are
+  tracked under
+  `frameworks/llm-dev-v1/docs/v1.4.1-scope-candidates.md`
+  § SC-1.4.1-02 as candidate closures for v1.5 (manifest-level
+  declarations; not committed to v1.4.1 scope yet). The residuals
+  documented here + deferred to v1.5:
   - **Mutable-state return.** A public function (e.g.,
     `get_state() -> dict`) may return a reference to upstream-
     internal mutable state. The symbol is public; the state it
