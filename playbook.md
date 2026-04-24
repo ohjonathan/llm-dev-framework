@@ -348,6 +348,116 @@ Four-deliverable cross-convergent high-cost friction.
 
 ---
 
+## Phase C — Anchors-at-first-commit (v1.4+, M7)
+
+The Phase C implementation-author MUST land **all** spec § 18
+test anchors on the **initial** C-close commit. D.4 back-filling
+of spec-declared anchors is a symptom, not a pattern to
+normalize: a healthy Phase C closes with every § 18 entry
+resolving to concrete code + tests; a D.4 round then cleans up
+reviewer findings, not anchor-coverage debt.
+
+### The standard
+
+Every anchor named in the spec's § 18 (test anchors / contract
+enumeration) MUST be one of three states at C-close:
+
+1. **Resolved to concrete code.** Anchor maps to a file:line
+   citation — a test assertion, a symbol export, a
+   configuration entry, whatever § 11 / § 18 specify. Evidence
+   label: `direct-run`.
+2. **Explicitly deferred with justification.** Anchor cannot
+   land at this C-close (depends on a future deliverable's
+   surface, requires a substrate unavailable in this
+   environment, the contract bifurcates across v1.4 / v1.4.1
+   scope). Justification appears in the C-close handoff note
+   with a named reason + expected landing round.
+3. **In-C-round correction.** Anchor was missed during initial
+   code authoring + re-added within the same C-round before
+   final commit. This is the natural "fix-before-ship" path;
+   counts as resolved but flagged for retro.
+
+**Forbidden state:** anchor listed in spec § 18 + silently
+absent from the Template 13 § 11 Contract-enumeration table
+at C-close. This is the D8 FL-C-under-tested pattern: 38 tests
+at C-close grew to 831 by D.4 via back-filling because the
+C-author chose "minimum-viable Phase C" over anchor coverage.
+That trade ate 6 D.4 iterations (D8 retro). D9 hit the same
+shape at smaller magnitude (79 → 88 tests across D.4; 9
+back-filled). D10 hit an adjacent shape via command-surface
+extrapolation (C-author added `/history` branch + no-arg
+`/notification` list without spec authorization).
+
+### Orchestrator enforcement at C-close
+
+Before authorizing B.3 / D.2 review rounds, the orchestrator
+reviews the C-close Template 13 § 11 Contract-enumeration
+anchor-coverage table against spec § 18:
+
+- Every § 18 anchor MUST appear in the table with state
+  `resolved` or `deferred`.
+- Deferrals MUST cite a reason + expected landing round.
+- Silent omissions (anchor in § 18, absent from table) HALT
+  the Phase C close. Orchestrator dispatches a Phase C
+  continuation round to cover the gap before B.3 opens.
+
+### D.6 pre-gate anchor-coverage metric
+
+At D.6 gate evaluation, the gate runner SHOULD compute the
+anchor-coverage ratio (anchors resolved at C-close + anchors
+added in D.4 via back-filling, as a percentage of spec § 18
+total). The metric is a **friction-log row, not a blocker gate**
+— Phase C under-coverage does not fail D.6 directly, but it is
+surfaced in the retro for the framework-learnings section and
+in the orchestrator's D.6 report for future Phase C discipline
+calibration.
+
+```
+## D.6 Anchor-coverage friction metric (v1.4+ M7)
+- Spec § 18 total anchors: N
+- Resolved at C-close:     M_initial
+- Added via D.4 back-fill: M_d4
+- Resolved ratio at C-close: M_initial / N
+- Healthy threshold: ≥ 0.9 (heuristic; D9 was 0.90, D11 was ~1.0)
+```
+
+The metric tracks the quality of Phase C closure. Low ratios
+(D8 ≈ 0.05 at C-close) correlate with multi-iteration D.4
+loops. The ratio is a retro signal, not a pass/fail gate.
+
+### Exception path
+
+A Phase C deliverable genuinely cannot land all spec § 18
+anchors when the anchor depends on a surface the deliverable
+does not own + that surface is not yet published (the M4
+three-class D8-publication-gap cluster handles the upstream-
+surface cases). In these situations:
+
+- Template 13 § 11 table carries the anchor with state
+  `deferred` + justification prose.
+- C-close handoff note enumerates deferred anchors + their
+  landing plan (which round; which upstream dependency; if
+  the upstream is an in-flight D8.1 mini-escalation, cite
+  Template 22 artifact).
+- D.2 reviewers verify deferral justifications are real (the
+  upstream surface truly does not exist; the deliverable
+  cannot be blamed for the gap).
+
+Silent deferrals without documented justification are forbidden:
+they masquerade as anchor coverage, breaking the metric.
+
+Evidence: aggregate retro §5 M7 three-deliverable convergence
+(D8 FL-C-under-tested 38→831, D9 79→88 D.4 back-fill, D10
+`/history` extrapolation). D8 retro line 42+: "The implementation
+author (claude-opus) made a conscious trade: ship a minimum-
+viable Phase C to enable review, defer the full test-strategy
+to D.4. That trade ate 6 D.4 iterations of test-anchor back-
+filling."
+
+<!-- Provenance: docs/retros/phase-2-build-retro.md § 5 M7 Phase C anchors-at-first-commit; D8 Rec #5 + D9 79→88 back-fill + D10 command extrapolation; v1.4 Phase 4 commit 4.2 (M7) -->
+
+---
+
 ## Running a phase — orchestrator's fixed loop
 
 1. Read the tracker row for the current phase.

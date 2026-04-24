@@ -106,9 +106,37 @@ artifact. Your session final report (below) summarizes what you did.
 | Assertion | Result | Evidence |
 |-----------|--------|----------|
 
-### § 11 Contract-enumeration anchor coverage (v1.3+)
+### § 11 Contract-enumeration anchor coverage (v1.3+; extended v1.4+ M7)
 | Anchor row (spec §) | Enum value | Anchor | Resolved? | Evidence |
 |---------------------|-----------|--------|-----------|----------|
+
+**§ 18 anchor-coverage gate (v1.4+ M7).** Every anchor named in the
+spec's § 18 (test anchors / contract enumeration) MUST have a
+concrete implementation anchor at the initial C-close commit —
+not deferred to D.4 back-filling. This row is the C-author's
+attestation that every § 18 entry resolves to real code at close.
+
+Acceptable table states:
+
+- **Resolved: yes** — anchor maps to a concrete code site with
+  a `direct-run` evidence citation (test file:line, symbol
+  import, assertion).
+- **Resolved: deferred** — anchor cannot land at this C-close
+  (e.g., anchor depends on a future deliverable's surface, a
+  substrate not available in this build). Deferrals require an
+  explicit justification row in the C-close handoff note — NOT
+  silent absence. Orchestrator reviews deferrals at C-close
+  before opening B.3 / D.2 review rounds.
+- **Resolved: no (in-C-round fix)** — anchor was missed +
+  re-added within the same C-round before final commit. Counts
+  as resolved but flagged for retro.
+
+**Forbidden state:** anchor listed in spec § 18 + not present
+in this table → silent anchor omission. This is the pattern that
+ate 6 D.4 iterations on D8 (tests at C-close: 38; final: 831 —
+most added via D.4 back-filling driven by FL-C-under-tested).
+Evidence: aggregate retro §5 M7 (D8 + D9 + D10 three-deliverable
+convergence).
 
 ### Spec deviations
 None, OR list each with authority citation from the spec's Open Questions
