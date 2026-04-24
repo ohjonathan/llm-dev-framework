@@ -134,3 +134,64 @@ dispatches:
       the very structure it reviews). Exit criterion: Approve OR
       all preserved blockers closed via an in-branch fix-pass
       before Phase 4 opens.
+
+  # --- Round 2 (post fix-pass F1-F4) --------------------------------
+  #
+  # r1 returned Needs-fixes with 3 preserved blockers (MB-01 / MB-02 /
+  # MB-03) + 2 should-fix (SF-01 / SF-02). Fix-pass commits dfa5336 /
+  # a825806 / 80d9bf9 / 6885343 landed all 5 closures on
+  # frameworks/llm-dev-v1.4. r2 re-dispatches codex alignment +
+  # gemini adversarial narrowly — the prompts target blocker
+  # closure verification rather than full cluster coverage (peer
+  # not re-run: fixes stayed within its reviewed surface).
+
+  - dispatch_id: v1.4-phase-3-checkpoint-codex-alignment-r2
+    family: codex
+    role: alignment
+    review_mode: single-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1.4-phase-3-checkpoint/v1.4-phase-3-checkpoint-codex-alignment-r2.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    status: pending
+    scope: |
+      r2 focused re-review of MB-01 (Template 06 P15 rules verbatim
+      restored at dfa5336) + SF-01 (playbook § Phase A relative-path
+      citations at 6885343). Confirm both closures + confirm SF-02
+      (framework.md P15 Watch-Item Anchor comment convention
+      addition at 6885343) is coherent doctrinal prose — not a
+      silent cardinality / gate-semantic change.
+
+  - dispatch_id: v1.4-phase-3-checkpoint-gemini-adversarial-r2
+    family: gemini
+    role: adversarial
+    review_mode: single-lens
+    expected_provider: gemini
+    expected_cli: gemini
+    expected_model: auto
+    expected_artifact: review-board/v1.4-phase-3-checkpoint/v1.4-phase-3-checkpoint-gemini-adversarial-r2.md
+    evidence_cap: orchestrator-preflight
+    dispatch_method: external-cli
+    fallback_models:
+      - gemini-2.5-flash
+    status: pending
+    scope: |
+      r2 focused re-review of MB-02 (D.3.1 disjoint-lens review
+      requirement at a825806) + MB-03 (Template 22 encapsulation-
+      leak closure at 80d9bf9). Reconstruct each r1 attack
+      against the fix and confirm whether it still succeeds.
+      Specifically:
+        (MB-02) Can an orchestrator still inject a self-certified
+          D.3.1 into D.5 r2 without a disjoint-lens Approve? Can the
+          disjoint_review.reviewer_family be gamed (e.g., same
+          family as orchestrator)?
+        (MB-03) Can a private-to-public re-export still masquerade
+          as additive-only? Does the new Halt condition + §
+          Boundary discipline rule + § Review-board hand-off
+          checklist item 5 actually prevent the exploit?
+      Also reconsider the r1 M1-GATE-ENFORCEMENT advisory
+      observation (entry-gate honor system) in light of MB-02's
+      disjoint-review precedent — does the precedent suggest M1
+      should gain an equivalent mechanical check?
