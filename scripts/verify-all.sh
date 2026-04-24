@@ -168,6 +168,19 @@ else
 fi
 echo
 
+# S8 (v1.4+) fixture: confirm that the Phase-A anchor-to-file parity
+# extractor in verify-p3.sh correctly extracts anchor-identifier sets
+# from spec §11 + §18 table rows, filters noise (separator rows, table
+# headers, prose outside tables), and reports the in-11-not-18 /
+# in-18-not-11 diff under opt-in `anchor_parity_strict: true`.
+echo "::: s8-anchor-parity-fixture.py :::"
+if python3 "$bundle/examples/s8-anchor-parity-fixture.py"; then
+  :
+else
+  failed+=("s8-anchor-parity-fixture.py")
+fi
+echo
+
 echo "-----------------------------------------------------------------"
 if [[ ${#failed[@]} -gt 0 ]]; then
   echo "verify-all: FAILED: ${failed[*]}"

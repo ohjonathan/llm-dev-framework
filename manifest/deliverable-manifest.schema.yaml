@@ -740,6 +740,31 @@ properties:
     type: string
     minLength: 1
 
+  anchor_parity_strict:
+    description: |
+      (v1.4+, S8) Opt-in mechanical Phase-A anchor-to-file parity
+      check. When true, `scripts/verify-p3.sh` reads the spec at
+      `artifacts.spec` and asserts that the anchor-identifier set
+      extracted from spec § 11 (contract-enumeration checklist)
+      matches the set extracted from spec § 18 (test-anchor
+      enumeration). Mismatch → FAIL with the specific anchor IDs
+      that differ.
+
+      Absent / false = no-op (backward-compat with v1.0.0-v1.3.0
+      manifests + v1.4 adopters whose spec shape doesn't match
+      the heuristic's §11/§18 table convention). Playbook §Phase
+      A — Anchor-to-file stability documents the freeze-at-B.3
+      discipline which applies regardless of this flag; strict
+      mode mechanizes the B.3-close enforcement.
+
+      Originally motivated by D8 Rec #6 renamed-anchor friction
+      pattern (anchors renamed across A-r1-r5 without
+      corresponding spec-side updates; Phase C consumed a moving
+      target). Retro §6 S8: freeze Phase A anchor-to-file
+      mapping at B.3 Approve.
+    type: boolean
+    default: false
+
   advisory_sidecars:
     description: |
       (v1.4+) Escalation-only advisory-adversarial lens declarations

@@ -49,11 +49,61 @@ else
 fi
 
 python3 - "${manifests[@]}" <<'PY'
-import sys, yaml
+import os, re, sys, yaml
 from collections import defaultdict
 
 paths = sys.argv[1:]
 overall_rc = 0
+
+
+# v1.4 S8 anchor-parity heuristic. Extract anchor-identifier-shaped
+# tokens from table rows under a spec's §11 and §18 headings.
+# Anchor shapes accepted: pytest-style `test_<ident>`, dashed-ID
+# like `AM-001`, or CONSTANT_CASE identifiers ≥5 chars. Scanning
+# is restricted to markdown table rows to avoid matching prose;
+# separator rows and obvious header tokens are filtered out.
+# Heuristic is opt-in (top-level `anchor_parity_strict: true`);
+# adopters whose spec shape differs leave it off.
+_ANCHOR_PATTERNS = (
+    re.compile(r"\b(test_[a-z][a-z0-9_]+)\b"),
+    re.compile(r"\b([A-Z]{2,}-\d{2,})\b"),
+    re.compile(r"\b([A-Z][A-Z0-9_]{3,}[A-Z0-9])\b"),
+)
+_HEADER_NOISE = {
+    "ANCHOR", "EVIDENCE", "RESOLVED", "FILE", "LINE", "TEST",
+    "NAME", "VALUE", "ENUM", "NOTES", "STATUS", "ROW",
+}
+
+
+def extract_spec_section_anchors(spec_text, section_num):
+    """Return set of anchor IDs found in spec's `## § <N>` section,
+    or None if the section heading is absent."""
+    heading_re = re.compile(
+        rf"^##\s*(?:§|&sect;|&#167;|&#xa7;)\s*{section_num}\b.*$",
+        re.MULTILINE | re.IGNORECASE,
+    )
+    next_h2_re = re.compile(r"^##\s", re.MULTILINE)
+    m1 = heading_re.search(spec_text)
+    if not m1:
+        return None
+    start = m1.end()
+    m2 = next_h2_re.search(spec_text, start)
+    end = m2.start() if m2 else len(spec_text)
+    body = spec_text[start:end]
+    anchors = set()
+    sep_re = re.compile(r"^\s*\|[\s\-|:]+\|\s*$")
+    for line in body.splitlines():
+        stripped = line.strip()
+        if not (stripped.startswith("|") and stripped.endswith("|")):
+            continue
+        if sep_re.match(stripped):
+            continue
+        for pat in _ANCHOR_PATTERNS:
+            for tok in pat.findall(line):
+                if tok.upper() in _HEADER_NOISE:
+                    continue
+                anchors.add(tok)
+    return anchors
 
 for path in paths:
     with open(path) as f:
@@ -518,6 +568,97 @@ for path in paths:
                     file=sys.stderr,
                 )
                 overall_rc = 1
+
+    # v1.4 anchor-parity strict mode (S8).
+    # Opt-in mechanical Phase-A anchor-to-file parity check. When
+    # top-level `anchor_parity_strict: true`, read `artifacts.spec`
+    # and assert anchor-identifier set in spec §11 == set in spec
+    # §18. Absent / false = no-op (backward-compat for v1.0-v1.3
+    # manifests + v1.4 adopters whose spec shape doesn't follow
+    # Template 13 §11 / §18 convention). Evidence: retro §6 S8 +
+    # D8 Rec #6 renamed-anchor friction pattern.
+    if bool(m.get("anchor_parity_strict", False)):
+        artifacts_map = m.get("artifacts") or {}
+        spec_path = artifacts_map.get("spec")
+        if not spec_path:
+            print(
+                f"verify-p3: {path}: anchor_parity_strict=true but "
+                f"artifacts.spec is missing (v1.4 S8 strict mode requires "
+                f"a spec path to read).",
+                file=sys.stderr,
+            )
+            overall_rc = 1
+        elif "<" in spec_path:
+            # Unresolved path placeholder (e.g. <DELIVERABLE_SLUG>).
+            # The strict check runs post-dispatch-substitution at the
+            # adopter's manifest; bundle-level validation can't resolve
+            # it. Skip with a diagnostic, do not fail.
+            print(
+                f"verify-p3: {path}: anchor_parity_strict=true + "
+                f"artifacts.spec {spec_path!r} contains an unresolved "
+                f"placeholder; strict mode resolves after dispatch "
+                f"substitution. Skipping at bundle-level validation.",
+                file=sys.stderr,
+            )
+        else:
+            if not os.path.exists(spec_path):
+                print(
+                    f"verify-p3: {path}: anchor_parity_strict=true but "
+                    f"spec file {spec_path!r} does not exist "
+                    f"(resolved relative to CWD).",
+                    file=sys.stderr,
+                )
+                overall_rc = 1
+            else:
+                with open(spec_path) as sf:
+                    spec_text = sf.read()
+                a11 = extract_spec_section_anchors(spec_text, 11)
+                a18 = extract_spec_section_anchors(spec_text, 18)
+                if a11 is None:
+                    print(
+                        f"verify-p3: {path}: anchor_parity_strict=true "
+                        f"but spec {spec_path!r} has no `^## § 11` "
+                        f"heading (S8 heuristic expects Template 13 "
+                        f"§11 / §18 convention).",
+                        file=sys.stderr,
+                    )
+                    overall_rc = 1
+                if a18 is None:
+                    print(
+                        f"verify-p3: {path}: anchor_parity_strict=true "
+                        f"but spec {spec_path!r} has no `^## § 18` "
+                        f"heading (S8 heuristic expects Template 13 "
+                        f"§11 / §18 convention).",
+                        file=sys.stderr,
+                    )
+                    overall_rc = 1
+                if a11 is not None and a18 is not None:
+                    in_11_not_18 = sorted(a11 - a18)
+                    in_18_not_11 = sorted(a18 - a11)
+                    if in_11_not_18 or in_18_not_11:
+                        print(
+                            f"verify-p3: {path}: anchor_parity_strict "
+                            f"mismatch in {spec_path!r}. Spec §11 "
+                            f"(contract-enumeration) and §18 (test-"
+                            f"anchor enumeration) must name the same "
+                            f"set of anchors at B.3 Approve (retro §6 "
+                            f"S8; playbook § Phase A — Anchor-to-file "
+                            f"stability).",
+                            file=sys.stderr,
+                        )
+                        if in_11_not_18:
+                            print(
+                                f"  anchors in §11 but NOT §18: "
+                                f"{in_11_not_18}",
+                                file=sys.stderr,
+                            )
+                        if in_18_not_11:
+                            print(
+                                f"  anchors in §18 but NOT §11: "
+                                f"{in_18_not_11}",
+                                file=sys.stderr,
+                            )
+                        overall_rc = 1
 
     if user_facing:
         # Presence: artifacts.product_verdict must be declared and non-empty

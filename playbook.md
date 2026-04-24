@@ -458,6 +458,64 @@ filling."
 
 ---
 
+## Phase A — Anchor-to-file stability (v1.4+, S8)
+
+**Anchor-to-file mapping is FROZEN at B.3 Approve.** The set of
+test anchors named in spec § 11 (contract-enumeration checklist)
+and spec § 18 (test-anchor enumeration) MUST be identical at
+B.3 close — every § 11 entry resolves to a § 18 entry and vice
+versa. After B.3 Approve, renaming, adding, or removing anchors
+requires one of the M4 three-class D8-gap resolution paths
+(D.3.1 scope-refinement for acceptance-rule ambiguity, path (b)
+downstream-compose, or a D8.1 mini-escalation) + a handoff note
+recording the authority.
+
+### Rule (binding)
+
+- Between A-r1 and B.3 Approve, anchor-set drift (new anchors,
+  renames, deletions) is a normal Phase A iteration and lands
+  via standard A-r N+1 rounds.
+- At B.3 Approve, the anchor set LOCKS. Phase C implementation
+  consumes the locked anchor-to-file mapping (Template 13 § 11
+  Contract-enumeration anchor coverage + § 18 test-anchor
+  enumeration both reference the same set).
+- Any post-B.3 anchor-set mutation is an authorized escalation
+  via M4 paths or a spec-update pass with orchestrator /
+  user authority citation in the handoff note.
+
+### D8 renamed-anchor friction pattern
+
+D8 retro: "Several anchors were renamed across r1–r5 without
+corresponding spec-side updates... Anchor-to-file mapping needs
+a spec invariant at A-close." Without a named freeze rule, A-
+rounds renamed anchors implicitly + Phase C ended up with a
+moving target. Freezing at B.3 Approve converts the normal A-
+round drift into a visible state transition.
+
+### Mechanical cross-check (verify-p3.sh extension, opt-in)
+
+`scripts/verify-p3.sh` gains an opt-in spec-anchor-parity
+check (v1.4+ S8). Adopters declare `anchor_parity_strict: true`
+at the manifest top level; verify-p3.sh then reads the
+`artifacts.spec` file + extracts anchor tokens from spec
+§ 11 + § 18 + cross-checks set-equality. Mismatch → FAIL
+with the specific anchor IDs that differ.
+
+The heuristic parses identifier-shaped tokens in markdown
+tables under headings matching `^## § ?11` and `^## § ?18`
+(case + whitespace tolerant). Adopters whose spec shape
+differs should leave `anchor_parity_strict: false` (default)
+and rely on playbook-level discipline + B.3 reviewer-driven
+enforcement.
+
+Opt-in preserves backward-compat: existing v1.0.0–v1.3.0
+manifests without the field continue to validate unchanged;
+new v1.4 adopters who want the mechanical backstop opt in.
+
+<!-- Provenance: docs/retros/phase-2-build-retro.md § 6 S8; D8 Rec #6 (anchors renamed r1-r5 without spec-side updates); v1.4 Phase 5 commit 5.3 (S8) -->
+
+---
+
 ## Running a phase — orchestrator's fixed loop
 
 1. Read the tracker row for the current phase.
