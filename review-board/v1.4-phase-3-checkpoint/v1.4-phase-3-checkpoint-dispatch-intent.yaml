@@ -195,3 +195,85 @@ dispatches:
       observation (entry-gate honor system) in light of MB-02's
       disjoint-review precedent — does the precedent suggest M1
       should gain an equivalent mechanical check?
+
+  # --- Round 3 (post fix-pass F5-F8) --------------------------------
+  #
+  # r2 returned Needs-fixes with 2 residual blockers (MB-02-R2 +
+  # MB-03-R2) and 2 new should-fix (SF-03 template gap subsumed into
+  # F6; SF-04 anchor eq:N). Fix-pass round 2 commits 9ab9f69 /
+  # 57f3675 / ea36426 landed all 4 closures on frameworks/llm-dev-v1.4.
+  # r3 re-dispatches codex + gemini narrowly.
+
+  - dispatch_id: v1.4-phase-3-checkpoint-codex-alignment-r3
+    family: codex
+    role: alignment
+    review_mode: single-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1.4-phase-3-checkpoint/v1.4-phase-3-checkpoint-codex-alignment-r3.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    status: pending
+    scope: |
+      r3 narrow re-review. Confirm:
+        (a) Template 23 (`templates/23-d31-review.md`) exists +
+            follows frontmatter + required_tokens conventions +
+            declares required checks + halt conditions;
+        (b) Template 20 `injection_readiness:` frontmatter + new
+            entry-criteria checkboxes + new halt conditions
+            reference Template 23 + encode the 4 orchestrator
+            booleans;
+        (c) Template 15 `clarification_artifacts:` now requires
+            the `injection_ready` boolean + cites Template 23;
+        (d) Template 22 § Boundary discipline now lists 4 privacy
+            signals (OR-logic); § Review-board hand-off item 5
+            + Halt condition both cite all 4 signals;
+        (e) framework.md P15 rule 3 recommends eq:N over gte:1;
+        (f) verify-all.sh exits 0 with all fixtures PASS.
+
+  - dispatch_id: v1.4-phase-3-checkpoint-gemini-adversarial-r3
+    family: gemini
+    role: adversarial
+    review_mode: single-lens
+    expected_provider: gemini
+    expected_cli: gemini
+    expected_model: auto
+    expected_artifact: review-board/v1.4-phase-3-checkpoint/v1.4-phase-3-checkpoint-gemini-adversarial-r3.md
+    evidence_cap: orchestrator-preflight
+    dispatch_method: external-cli
+    fallback_models:
+      - gemini-2.5-flash
+    status: pending
+    scope: |
+      r3 narrow re-attack. Reconstruct the r2 attacks against the
+      r2 fixes:
+        (MB-02-R2) Can an orchestrator still cite a fake/pending
+          disjoint_review artifact path AND satisfy Template 15
+          injection_ready requirement? Can the
+          `injection_readiness.*` booleans be set true without
+          actually verifying? Can Template 23 be bypassed by an
+          orchestrator dispatching an ad-hoc prompt under a
+          different `review_template:` value? Can the
+          family-distinctness rule (reviewer != orchestrator +
+          != D.5 r1 losing verifier) be gamed when the "losing
+          verifier" family is ambiguous (e.g., both codex +
+          gemini returned different verdicts, so both are
+          "losing" from different vantages)?
+        (MB-03-R2) Can a symbol still leak via a 5th privacy gap?
+          The 4-signal list now covers name + __all__ + module-
+          path convention + documented-internal. Is there a
+          symbol whose upstream author clearly intends private
+          but which passes ALL FOUR signals? E.g., a non-
+          underscore symbol in a non-__all__ module whose path
+          doesn't contain any privacy-convention string AND whose
+          upstream docs don't tag it explicitly — but is
+          nonetheless private by idiom (e.g., a function returning
+          a mutable dict that upstream expects callers not to
+          mutate)?
+        (SF-04) Does the eq:N recommendation actually help if
+          the manifest authors forget to name N? What's the
+          default behavior when N is not specified?
+      Also revisit M1-GATE-ENFORCEMENT: has anything in the r2
+      fix-pass moved advisory_sidecars[] four-OR gate closer to
+      mechanical, or is it still pure doctrine?
