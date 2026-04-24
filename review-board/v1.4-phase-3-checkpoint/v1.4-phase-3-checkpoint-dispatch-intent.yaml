@@ -365,3 +365,40 @@ dispatches:
       scope-candidates doc unclear, known-limit section too
       vague), raise as a should-fix on the DEFER FRAMING, not a
       blocker on the underlying exploit.
+
+  # --- Round 5 (codex-only re-verify after F14 narrow closure) ------
+  #
+  # r4 verdict split: gemini Approve (clean) + codex Needs-fixes
+  # (2 narrow cosmetic blockers + 1 should-fix — all literal grep-
+  # criterion failures against r4 prompt text). Fix-pass F14 commit
+  # 75ce152 lands the 3 single-line textual closures:
+  #   - Template 23:165 inline comment rephrased (Approve-with-fixes
+  #     literal removed);
+  #   - Template 22 scope-limit block now cites v1.4.1-scope-
+  #     candidates.md § SC-1.4.1-02;
+  #   - Template 23:171 output-template placeholder plural-aware
+  #     normalized.
+  # Codex r5 re-dispatches under the existing codex r4 prompt (all
+  # 7 checks identical); expected to pass on all 7 post-F14. Gemini
+  # r5 not dispatched — gemini r4 Approved, no substantive surface
+  # change since.
+
+  - dispatch_id: v1.4-phase-3-checkpoint-codex-alignment-r5
+    family: codex
+    role: alignment
+    review_mode: single-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1.4-phase-3-checkpoint/v1.4-phase-3-checkpoint-codex-alignment-r5.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    status: pending
+    scope: |
+      r5 narrow re-verify of the 3 F14 closures under the existing
+      codex r4 prompt (same 7 checks). Post-F14 tree should resolve
+      all three r4-Check failures: (r4-Check 1) zero "Approve-with-
+      fixes" matches in Template 23; (r4-Check 4) Template 22 scope-
+      limit block cites v1.4.1-scope-candidates.md § SC-1.4.1-02;
+      (r4-SF) Template 23 disjoint-family check output-template
+      placeholder now plural-aware.
