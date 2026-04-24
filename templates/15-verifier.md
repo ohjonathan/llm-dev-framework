@@ -180,6 +180,19 @@ fix_summary_consumed: <FIX_SUMMARY_PATH>
 # (verify disjoint_review path exists + carries Approve + distinct-
 # family frontmatter + template-id match + injection_readiness
 # booleans all true) lands in v1.4.1+ via verify-p3.sh extension.
+#
+# **KNOWN LIMIT — v1.4 declarative-only window (MB-R3-02, Path C).**
+# Template 15's `injection_ready: true` is currently an orchestrator
+# self-attestation; under v1.4, no mechanical script re-verifies
+# that the cited D.3.1 artifact's `injection_readiness:` object
+# actually carries 4 true booleans OR that the cited
+# `disjoint_review:` artifact on disk matches the attestation
+# claims. An orchestrator could cite a fake/pending path and this
+# Template 15 field would accept it. This is acknowledged, not
+# silent. v1.4.1 closure committed:
+# `frameworks/llm-dev-v1/docs/v1.4.1-scope-candidates.md`
+# § SC-1.4.1-01 — verify-p3.sh extension lands the mechanical
+# cross-check without requiring schema migration.
 clarification_artifacts: []
 # Example shape (when non-empty):
 #   clarification_artifacts:

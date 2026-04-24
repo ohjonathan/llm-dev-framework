@@ -89,6 +89,19 @@ disjoint_review:
 # verify-p3.sh extension (verifies artifact exists + verdict:
 # Approve + family matches + template ID matches). The attestation
 # becomes the mechanical check's target in v1.4.1.
+#
+# **KNOWN LIMIT — v1.4 declarative-only window (MB-R3-02, Path C).**
+# Under v1.4, these booleans are self-attested by the orchestrator
+# — no mechanical script re-verifies them against on-disk state.
+# An orchestrator who writes `true` without actually verifying, OR
+# who drafts a disjoint_review artifact with correct frontmatter
+# but hollow body, CAN bypass the v1.4 structural check. This is
+# an acknowledged residual, not a silent omission. Adopters who
+# opt into this chain in v1.4 MUST add a process-discipline check
+# (e.g., human review of the disjoint_review artifact's body +
+# evidence citations) until v1.4.1 mechanical cross-check lands.
+# See `frameworks/llm-dev-v1/docs/v1.4.1-scope-candidates.md`
+# § SC-1.4.1-01 for the committed closure scope + timing.
 injection_readiness:
   orchestrator_verified_artifact_exists: <true | false>       # disjoint_review.review_artifact path resolves on disk
   orchestrator_verified_verdict_approve: <true | false>       # disjoint_review artifact's verdict frontmatter == "Approve"
