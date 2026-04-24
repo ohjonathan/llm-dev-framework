@@ -27,6 +27,7 @@ checks=(
   "verify-version-bump.sh"
   "verify-watch-item.sh"
   "verify-self-review-caveat.sh"
+  "verify-advisory-stress-test.sh"
 )
 
 failed=()
@@ -210,6 +211,22 @@ if python3 "$bundle/examples/verify-self-review-caveat-fixture.py"; then
   :
 else
   failed+=("verify-self-review-caveat-fixture.py")
+fi
+echo
+
+# Phase 6.3 (v1.4+) fixture: confirm verify-advisory-stress-test.sh's
+# Part A (consolidator section + frozen 4-column header + non-
+# cardinality checkbox grep) tolerates pipe-cell whitespace + checked
+# `[x]/[X]` brackets while rejecting renamed columns + extra columns
+# + heading typos; and Part B (sidecar (family, role) collision with
+# model_assignments) correctly identifies the cardinality-laundering
+# attack surface across multi-phase + multi-sidecar scenarios.
+# Closes retro §9 guard-rail #16 + §5 M1 + §6 S5 mechanically.
+echo "::: verify-advisory-stress-test-fixture.py :::"
+if python3 "$bundle/examples/verify-advisory-stress-test-fixture.py"; then
+  :
+else
+  failed+=("verify-advisory-stress-test-fixture.py")
 fi
 echo
 
