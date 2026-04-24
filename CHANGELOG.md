@@ -3,7 +3,7 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
-## v1.4.0 — Released 2026-04-23 (PR #TBD, merge `TBD`)
+## v1.4.0 — Released 2026-04-23 (PR #65, merge `5d76e0f`)
 
 First v1.x release whose evidence base is a **single consolidated
 Phase-2 aggregate retro** (`docs/retros/phase-2-build-retro.md`,

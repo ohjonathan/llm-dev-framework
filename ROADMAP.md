@@ -305,7 +305,7 @@ doctrine.
 
 ## v1.4.0 — Released 2026-04-23
 
-**Status.** Released via PR #TBD (merge `TBD`). Second evidence-
+**Status.** Released via PR #65 (merge `5d76e0f`). Second evidence-
 driven v1.x release; **first** whose evidence base is a **single
 consolidated Phase-2 aggregate retro**
 (`docs/retros/phase-2-build-retro.md`, merge `e97873c`, post-sync
@@ -435,16 +435,18 @@ per minor-release policy via the new M8 `--artifact-root` dogfood.
   (Claude excluded as orchestrator; Codex excluded as canonical
   author). Emits Concur (merge authorized) or Dissent (return to
   fix-pass).
-- **Merge gate:** canonical Approve + audit Concur + `verify-all.sh`
-  green. On satisfied gate, merge to `main` via new PR; stamp
-  CHANGELOG + ROADMAP with actual PR # + merge SHA; close
-  `docs/retros/v1.4-build-retro.md` with 7-subsection framework-
-  learnings; run `ontos log -e "v1-4-0-release"` final archive.
+- **Merge gate (SATISFIED 2026-04-23):** canonical Approve + audit
+  Concur + `verify-all.sh` green. Merged via new PR #65 at merge
+  commit `5d76e0f` (2026-04-24T05:29:59Z). CHANGELOG + ROADMAP
+  stamped below with actual PR # + merge SHA. Retro
+  `docs/retros/v1.4-build-retro.md` closed with 7-subsection
+  framework-learnings. Ontos archive at
+  `docs/logs/2026-04-23_v1-4-0-release.md` via
+  `ontos log -e "v1-4-0-release"`.
 
-**Post-merge workflow.** CHANGELOG line 6 + ROADMAP `PR #TBD / merge
-TBD` stamps replaced with actual PR # + merge SHA in a narrow
-post-merge commit on `main` (framework.md § Release discipline
-convention).
+**Post-merge workflow.** CHANGELOG line 6 + ROADMAP stamps updated
+post-merge in a narrow stamp commit on `main` (framework.md §
+Release discipline convention).
 
 ---
 
