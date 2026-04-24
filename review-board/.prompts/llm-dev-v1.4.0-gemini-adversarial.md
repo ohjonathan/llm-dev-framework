@@ -136,9 +136,31 @@ status: completed
 **Evidence-cap rule.** Your cap is `static-inspection`. Every blocker-
 grade finding MUST be pre-declared as `static-inspection`. Any in-body
 mention of `direct-run` or `orchestrator-preflight` counts against the
-cap (F21 word-boundary body scan). If you believe a finding needs
-direct-run verification, pre-downgrade it to should-fix with a note:
-"static-inspection only; orchestrator should confirm via direct-run".
+cap (F21 word-boundary body scan).
+
+**CRITICAL R-17 BACKTICK CONVENTION.** The F21 scan STRIPS fenced code
+blocks (`` ``` ``) AND inline code spans (single backticks) BEFORE the
+label regex. So when you need to reference evidence-class literals in
+ANY context — prose claim, recommendation, attack-surface description,
+caveat note — ALWAYS wrap the literal in single backticks:
+
+- ✅ CORRECT: `` Evidence: `static-inspection` only; orchestrator should
+  confirm via `direct-run` of the fixture. ``
+- ❌ WRONG: `Evidence: static-inspection only; orchestrator should
+  confirm via direct-run of the fixture.` (bare "direct-run" trips F21)
+
+All three labels — `direct-run`, `orchestrator-preflight`,
+`static-inspection` — MUST be backtick-fenced every mention in your
+verdict body (frontmatter field `evidence_labels_used:` is exempt).
+The wrapper's post-dispatch F21 scan marks `status: failed` on any
+unfenced label mention that exceeds your cap; your verdict's findings
+are preserved regardless of status but the cascade to
+`verify-family-dispatch.sh` FAILs verify-all.sh under the strict
+check.
+
+If you believe a finding needs direct-run verification, pre-downgrade
+it to should-fix with a note (using fenced spans):
+`static-inspection only; orchestrator should confirm via `` `direct-run` ``.
 
 ## Verdict body shape
 

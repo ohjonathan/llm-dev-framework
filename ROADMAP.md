@@ -405,19 +405,46 @@ lands.
 | v1.3-retro open items | items 1, 2, 4, 5, 8, 9, 10 | v1.4.1 / v1.5 |
 | v1.3.1 residuals | CX-B1 / CX-B2 / ADV-01 / ADV-03 (#33–#35) | v1.3.1 patch (out of v1.4 regardless) |
 
-**Exit criteria met.** Full 3-family review board (Claude peer +
-Codex alignment + Gemini adversarial) per minor-release policy
-via the new M8 `--artifact-root` dogfood. Canonical cross-family
-**Approve** at
-`frameworks/llm-dev-v1/review-board/v1.4.0-spec-verdict.md`
-(Codex-authored via hardened wrapper — Codex not author-family
-for framework release). Gemini reviewer-of-reviewer **Concur** at
-`frameworks/llm-dev-v1/review-board/v1.4.0-gemini-audit.md`.
-Merged via PR #TBD at `TBD`. CHANGELOG + ROADMAP stamped;
-aggregate v1.4 build retro closed with 7-subsection framework-
-learnings at `docs/retros/v1.4-build-retro.md`; Ontos archive at
-`docs/logs/2026-04-23_v1-4-0-release.md` via
-`ontos log -e "v1-4-0-release"`.
+**Exit criteria (post-merge stamp workflow).** Full 3-family release
+review board (Claude peer + Codex alignment + Gemini adversarial)
+per minor-release policy via the new M8 `--artifact-root` dogfood.
+
+- **Wave 1 lens verdicts (pre fix-pass r1):** Claude peer
+  Approve-with-fixes (2 blockers) + Codex alignment Needs-fixes (2
+  blockers, 1 cross-lens convergent with Claude B1) + Gemini
+  adversarial Needs-fixes (r1 cap-violation; re-dispatched r2 under
+  R-17 backtick convention per SC-1.4.1-06).
+- **Phase 7.3 fix-pass r1:** closed both cross-lens B1 (verify-all
+  red from Gemini r1 status=failed — re-dispatch closes) + Claude
+  B2 (atom-doc moved to bundle-internal `docs/atom/` +
+  PROVENANCE.md normative list extended) + Codex B2 (this ROADMAP
+  section rewritten) + minor text fixes (trail counts; citation
+  drifts; build-plan reconciliation note) + 5 new v1.4.1 scope
+  candidates surfaced cross-lens (SC-1.4.1-04 / SC-1.4.1-05 /
+  SC-1.4.1-06 / SC-1.4.1-07 / SC-1.4.1-08). Per-finding response
+  doc at
+  `frameworks/llm-dev-v1/review-board/v1.4.0-spec-verdict-response.md`.
+- **Wave 2 canonical verdict:** Codex-authored at
+  `frameworks/llm-dev-v1/review-board/v1.4.0-spec-verdict.md`
+  (Codex is not author-family for framework release — framework
+  author is Claude-orchestrator; Codex eligible for canonical per
+  v1.3.0 precedent). Dispatched post-fix-pass r1.
+- **Wave 3 reviewer-of-reviewer audit:** Gemini-authored at
+  `frameworks/llm-dev-v1/review-board/v1.4.0-gemini-audit.md`.
+  Dispatched post-canonical. Non-canonical-author external family
+  (Claude excluded as orchestrator; Codex excluded as canonical
+  author). Emits Concur (merge authorized) or Dissent (return to
+  fix-pass).
+- **Merge gate:** canonical Approve + audit Concur + `verify-all.sh`
+  green. On satisfied gate, merge to `main` via new PR; stamp
+  CHANGELOG + ROADMAP with actual PR # + merge SHA; close
+  `docs/retros/v1.4-build-retro.md` with 7-subsection framework-
+  learnings; run `ontos log -e "v1-4-0-release"` final archive.
+
+**Post-merge workflow.** CHANGELOG line 6 + ROADMAP `PR #TBD / merge
+TBD` stamps replaced with actual PR # + merge SHA in a narrow
+post-merge commit on `main` (framework.md § Release discipline
+convention).
 
 ---
 

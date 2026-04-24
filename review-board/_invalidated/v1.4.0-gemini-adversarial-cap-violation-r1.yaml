@@ -1,0 +1,53 @@
+results:
+- dispatch_id: llm-dev-v1.4.0-gemini-adversarial
+  family: gemini
+  role: adversarial
+  execution_provider: gemini
+  execution_cli: gemini
+  resolved_executable: /opt/homebrew/bin/gemini
+  resolved_executable_realpath: /opt/homebrew/Cellar/gemini-cli/0.38.2/libexec/lib/node_modules/@google/gemini-cli/bundle/gemini.js
+  cli_version: 0.38.2
+  provider_probe_hash: sha256:f64620764754f8e003bd18be394159b3550f7812e8c0504f2424af67d8197398
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - gemini
+  - -p
+  - <prompt-body-redacted>
+  prompt_path: frameworks/llm-dev-v1/review-board/.prompts/llm-dev-v1.4.0-gemini-adversarial.md
+  prompt_sha256: sha256:ae7fd9f70aa0db514b3b19b1e58ec046c55f96a7ad7f4150056273afb50bd4ce
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-04-24T04:45:18Z'
+  ended_at: '2026-04-24T04:46:46Z'
+  raw_output_path: frameworks/llm-dev-v1/review-board/.raw/llm-dev-v1.4.0-gemini-adversarial.raw.txt
+  raw_output_hash: sha256:13d3dbf173a2e73ab98a6ac42370054ff78b981fed4b36df48dd50bab178e8fb
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  - direct-run
+  - static-inspection
+  evidence_cap_violations: 1
+  artifact_path: frameworks/llm-dev-v1/review-board/v1.4.0-review-gemini-adversarial.md
+  artifact_sha256: sha256:8d5cb1cbe0d82fc24084f3697a16de0dd3d1bf3d9fa7d56206ddaab9db0f4bdb
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-04-24T04:45:18Z'
+    ended_at: '2026-04-24T04:46:46Z'
+    detected_429: false
+    stderr_tail_200: ''
+  fallback_reason: none

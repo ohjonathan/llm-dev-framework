@@ -53,6 +53,11 @@ sourced from the Phase 3 escalation-cluster mini-board
 | **SC-1.4.1-01** | MB-R3-02 — D.3.1 injection-readiness declarative-only in v1.4 (exploitable by hollow Template 23 artifact + self-certified orchestrator booleans) | **Committed**: extend `verify-p3.sh` with 5-step cross-check (existence + frontmatter + body structural + family-distinctness + orchestrator-attestation reconciliation); ~80–120 lines Python + 3–4 fixtures |
 | **SC-1.4.1-02** | SF-R3-02 — Template 22 privacy-signal residuals (mutable-state returns; private-by-convention modules lacking privacy keywords; silence-defaults-to-public) | **Candidate** — manifest-level `upstream_private_symbols[]` + `upstream_mutable_state_returns[]` declaration; may defer to v1.5 |
 | **SC-1.4.1-03** | M1-GATE-ENFORCEMENT — advisory-sidecar four-OR entry gate declarative-only in framework.md P16 | **Candidate** — schema `advisory_sidecars[].justification` enum + cross-check against deliverable attributes; may defer to v1.5 |
+| **SC-1.4.1-04** | Watch-item mechanical regex is structurally weak — passes `## Watch-item re-attestation` section with only a bare `CLEAN` token in prose, skipping Template 06's per-lens table + invariant enumeration. Cross-lens convergence at Phase 7 release board (Gemini adversarial GEMINI-ADV-B01 + Claude peer CLAUDE-PEER-SF-2). | **Committed**: tighten `verify-watch-item.sh` to require `\| Lens \| Status \|` table header + row count ≥ model_assignments family count |
+| **SC-1.4.1-05** | M5 fallback-chain lacks provider-namespace validation on `candidate_model`. Orchestrator can declare cross-provider model in `fallback_models[]` for a family dispatch; 429-retry loop passes it to same-family CLI. Cross-lens convergence (Gemini adversarial GEMINI-ADV-B03 + Claude peer CLAUDE-PEER-SF-4). | **Committed**: per-family model-prefix allowlist (claude → claude-\* / opus / sonnet / haiku; codex → gpt-\* / o3\* / codex-\*; gemini → gemini-\*) with wrapper rejection at fallback-retry time |
+| **SC-1.4.1-06** | Wrapper F21 cap-scan + reviewer-prompt backtick convention — the F21/F24 word-boundary label scan strips backtick-fenced code spans (R-17) but flags bare prose mentions of `direct-run` / `orchestrator-preflight` / `static-inspection`. Templates 03/04/05/06 authoring contracts do not explicitly require backtick-fenced label literals in recommendation phrasing, so conscientious authors trip false-positive cap violations. Surfaced at Phase 7 release-board r1 Gemini dispatch (status=failed + evidence_cap_violations=1; quarantined at `review-board/_invalidated/v1.4.0-review-gemini-adversarial-cap-violation-r1.*`). | **Candidate**: update Templates 03/04/05/06 to require backtick-fenced evidence-class literals in body prose + optional `verify-reviewer-prompt-hygiene.sh` |
+| **SC-1.4.1-07** | PROVENANCE.md bundle self-containment automation — v1.4.0 extended the normative list to include `docs/atom/*.md` + non-normative table to include v1.3.0-* / v1.4-* trails (CLAUDE-PEER-B2 + -M1 closure), but ongoing enforcement that normative files do NOT cite paths outside the bundle remains manual. | **Candidate**: extend `verify-portability.sh` with a path-leakage check (grep normative files for `../docs/` or repo-absolute prefixes); v1.4.1 or v1.5 |
+| **SC-1.4.1-08** | `scope.composition_targets[]` mechanical consumer — build plan §2.3 scoped `verify-artifact-paths.sh` to honor composition-target semantics at v1.4 Phase 2, but v1.4 ships declarative-only (CODEX-ALIGN-SF1). Reconciliation: the mechanical consumer was narrowed from v1.4 to v1.4.1 scope at implementation time; the declarative surface v1.4 ships is the foundation for v1.4.1 mechanical enforcement. | **Committed**: extend `verify-artifact-paths.sh` to accept composition-target paths as a valid scope-extension (no "outside owned_paths" FAIL when the path appears in another deliverable's `allowed_paths` AND is cited in this manifest's `composition_targets`) |
 
 **Must-ship shipped (10 items — aggregate retro §5 cross-deliverable convergences).**
 
@@ -66,9 +71,9 @@ sourced from the Phase 3 escalation-cluster mini-board
 | 3.1 (M3) | Template 06 `## Watch-item re-attestation` mandatory section with CLEAN/BREACHED per lens + sub-bullet invariant enumeration. D.6 gate table `\| Watch item \| Status \|` row + G-cardinality-N grep verification. framework.md P15 principle: watch-item BREACHED is blocker-grade regardless of lens; orchestrator MAY NOT override. | `templates/06-meta-consolidator.md`, `framework.md`, `templates/07-final-approval-gate.md` |
 | 3.2 (M2) | `playbook.md § D.5` adds sub-phase `D.3.1 scope-refinement` with decision tree at halt-trigger-#8 fire (spec ambiguity → D.3.1; real defect → D.4 re-round). New `templates/20-d31-scope-refinement.md` + `templates/23-d31-review.md` disjoint-lens reviewer prompt. Template 15 `clarification_artifacts[]` frontmatter field. Explicit non-fix clause: "D.3.1 MUST NOT be used as orchestrator override of legitimate D.5 findings." | `playbook.md`, `templates/20-d31-scope-refinement.md`, `templates/23-d31-review.md`, `templates/15-verifier.md` |
 | 3.3 (M4) | Three-class D8-publication-gap taxonomy in `playbook.md § A`. Three-branch decision tree: (a) scope-refine via D.3.1 (from 3.2); (b) downstream-compose (new `templates/21-downstream-compose-rationale.md`); (c) D8.1 mini-escalation (new `templates/22-dn1-mini-escalation.md`). Selection rule: prefer (b) over (c) where both satisfy; prefer (a) only when spec wording is the source of disagreement. | `playbook.md`, `templates/21-downstream-compose-rationale.md`, `templates/22-dn1-mini-escalation.md` |
-| 3.4 (M1 + S5 paired) | Template 06 `## 5. Advisory stress-test section` with frozen 4-column shape: `advisory signal / consolidated disposition / new formal major? / non-preservation rationale`. framework.md P16 principle: `role: adversarial-advisory` catalog entry with four-OR entry-criteria gate (foundation_tier OR seam_heavy OR b_chain_expected >= 5 OR formal_adversarial_static_capped), family rule (NOT author; NOT formal adversarial; MAY overlap peer/alignment as separate worker session), non-gating cardinality rule. | `templates/06-meta-consolidator.md`, `framework.md`, `playbook.md` |
+| 3.4 (M1 + S5 paired) | Template 06 `## 5. Advisory stress-test section` with frozen 4-column shape: `advisory signal / consolidated disposition / new formal major? / non-preservation rationale`. framework.md P16 principle: `role: adversarial-advisory` catalog entry with four-OR entry-criteria gate (foundation_tier OR seam_heavy OR b_chain_expected >= 5 OR formal_adversarial_static_capped), family rule (NOT author; NOT formal adversarial; MAY overlap peer/alignment as separate worker session), non-gating cardinality rule. | `templates/06-meta-consolidator.md`, `framework.md` |
 | 4.1 (M6) | Direct-read discipline. Template 01 Phase-A preflight: for every referenced downstream artifact (schema column, ops-file path, repository method, substrate limit), record file:line citation before edit. Applies to A-author AND orchestrator inline edits. Playbook § Phase A — Direct-read discipline rule with canonical `cites:` block shape. Addresses D9 + D10 + D11 + D8 cross-deliverable high-cost friction (D10 alone lost 3 A-rounds). | `templates/01-worker-session-contract.md`, `playbook.md` |
-| 4.2 (M7) | Phase C anchors-at-first-commit standard. Playbook § Phase C — Anchors-at-first-commit section: all spec §18 anchors MUST land on the initial C-close commit. Template 13 anchor-coverage gate on C-close checklist. D.6 pre-gate friction metric (not blocker): anchor-coverage at C-close vs §18 intent. Addresses D8 (38 → 831 tests over 6 D.4 iterations) + D9 + D10 hidden `/history` branch. | `templates/13-implementation-author.md`, `playbook.md`, `templates/07-final-approval-gate.md` |
+| 4.2 (M7) | Phase C anchors-at-first-commit standard. Playbook § Phase C — Anchors-at-first-commit section: all spec §18 anchors MUST land on the initial C-close commit. Template 13 anchor-coverage gate on C-close checklist. D.6 pre-gate friction metric (not blocker): anchor-coverage at C-close vs §18 intent. Addresses D8 (38 → 831 tests over 6 D.4 iterations) + D9 + D10 hidden `/history` branch. | `templates/13-implementation-author.md`, `playbook.md` |
 | 4.3 (M10) | Two-phase commit pattern codified as framework.md P17 architecture principle + new atom doc `docs/atom/two-phase-commit-lifecycle-pattern.md` citing D12 `DefaultApprovalService` as reference implementation + D11 sentinel-ULID variant. Template 01 Phase-A M10 obligation: A-author of any D8-mutating service MUST cite the atom doc as baseline or document variance explicitly. | `docs/atom/two-phase-commit-lifecycle-pattern.md`, `framework.md`, `templates/01-worker-session-contract.md` |
 
 **Should-ship shipped (4 items).**
@@ -109,13 +114,66 @@ Phase 6 fixtures.
 mini-board discipline: 5 rounds to Approve (r1 Needs-fixes → F1-F4
 → r2 Needs-fixes → F5-F8 → r3 Needs-fixes → Path C + F9-F13 → r4
 cross-lens split → F14 → r5 Approve). Trail preserved at
-`review-board/v1.4-phase-3-checkpoint/` (21 verdict artifacts + 9
-wrapper-canonical prompts + 20 raw stdout/stderr captures).
-Diminishing-returns adversarial-review pattern observed — each
-round closed prior structural blockers while surfacing narrower
-residuals; r5 clean (codex alignment 7/7 PASS). MB-R3-02 deferred
-under user Path C directive (explicit scoped defer, not silent
-omission — see Known limits above).
+`review-board/v1.4-phase-3-checkpoint/` (16 verdict artifacts in
+checkpoint directory + 9 wrapper-canonical prompts under
+`review-board/.prompts/` + 18 raw stdout/stderr captures under
+`review-board/.raw/`). Diminishing-returns adversarial-review
+pattern observed — each round closed prior structural blockers
+while surfacing narrower residuals; r5 clean (codex alignment 7/7
+PASS). MB-R3-02 deferred under user Path C directive (explicit
+scoped defer, not silent omission — see Known limits above).
+
+**Phase 7 release review board + fix-pass r1.** Full 3-family release
+board dogfooded Phase 1 M8 `--artifact-root` at release scale. Wave 1
+lens verdicts:
+
+| Lens | Family | Verdict | Preserved blockers | Artifact |
+|------|--------|---------|---------------------|----------|
+| Peer | Claude (Agent-tool dispatch; wrapper binary-allowlist declined versioned `2.1.119` basename — v1.3.0 precedent for Claude family) | Approve-with-fixes | 2 (B1 verify-all red + B2 atom-doc out-of-bundle) | `review-board/v1.4.0-review-claude-peer.md` |
+| Alignment | Codex (wrapper dispatch; `codex exec --full-auto`) | Needs-fixes | 2 (B1 cross-lens convergent verify-all red + B2 ROADMAP premature "Exit criteria met" claim) | `review-board/v1.4.0-review-codex-alignment.md` |
+| Adversarial | Gemini (wrapper dispatch; `gemini -p`) | Needs-fixes | 4 (B01 watch-item prose bypass + B02 advisory cardinality laundering + B03 M5 cross-provider namespace + B04 sibling_deliverable_ids maxItems — Gemini r1 cap-violation; re-dispatched r2 post-fix-pass under R-17 backtick convention) | `review-board/v1.4.0-review-gemini-adversarial.md` |
+
+Phase 7.3 fix-pass r1 closures:
+
+- **B1 cross-lens verify-all red** closed by quarantining Gemini r1
+  cap-violation artifacts to `review-board/_invalidated/` + re-dispatching
+  Gemini under the R-17 backtick-convention prompt update (SC-1.4.1-06
+  candidate). Re-dispatched r2 verdict written fresh; dispatch-result
+  regenerates under a clean attestation chain.
+- **Claude peer B2 atom-doc out-of-bundle** closed by
+  `git mv docs/atom/two-phase-commit-lifecycle-pattern.md
+  frameworks/llm-dev-v1/docs/atom/two-phase-commit-lifecycle-pattern.md`.
+  PROVENANCE.md normative list extended to include `docs/atom/*.md` as a
+  v1.4+ bundle-internal normative path (framework.md P17 citation + 9
+  other bundle citations resolve bundle-relative to the new location).
+- **Codex alignment B2 ROADMAP premature claim** closed by rewriting
+  ROADMAP v1.4.0 § "Exit criteria met" to "Exit criteria (pending fix-
+  pass + audit)" with explicit post-merge stamp workflow.
+- **Codex alignment SF1 `composition_targets` build-plan drift** captured
+  as SC-1.4.1-08 committed candidate — the v1.4 declarative surface is
+  the foundation v1.4.1 mechanical enforcement lands on top of; not
+  silent omission.
+- **Codex alignment SF2 mini-board trail count overstatement** corrected
+  in the Phase 3 mini-board paragraph above (21/9/20 → 16/9/18 per
+  direct-run enumeration).
+- **Codex alignment M2 file-surface citation drifts** corrected in
+  must-ship rows 3.4 (removed `playbook.md`) + 4.2 (removed
+  `templates/07-final-approval-gate.md`).
+- **Gemini adversarial B01 / B02 / B03** cross-lens convergent with
+  Claude peer SF-2 / SF-3 / SF-4 respectively. Documented as new v1.4.1
+  scope candidates SC-1.4.1-04 / SC-1.4.1-03 (extended) / SC-1.4.1-05.
+  Not v1.4.0 blockers — Path-C-consistent declarative-to-mechanical
+  tightening trajectory.
+- **Gemini adversarial B04 `sibling_deliverable_ids` maxItems: 2 break**
+  dismissed as factually unreachable: `sibling_deliverable_ids[]` is a
+  v1.3+ field that didn't exist in pre-v1.3 manifests; no v1.0-v1.2
+  manifest shape could declare 3 siblings, so v1.4 schema `maxItems: 2`
+  doesn't retroactively invalidate compliant pre-v1.3 manifests.
+
+Response doc: `review-board/v1.4.0-spec-verdict-response.md` per v1.3
+precedent — per-finding closure table + disposition rationale + fix-
+commit SHAs. Canonical verdict + Gemini reviewer-of-reviewer audit
+dispatch after fix-pass r1 lands.
 
 **Deferred** per aggregate retro §10 + build plan. Full list in
 `frameworks/llm-dev-v1/docs/v1.4.1-scope-candidates.md` +

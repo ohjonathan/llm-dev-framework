@@ -19,6 +19,7 @@ Everything in the bundle EXCEPT the paths listed in the next section:
 - `manifest/*.yaml`, `manifest/generator-spec.md`
 - `examples/*.md`
 - `scripts/*.sh`
+- `docs/atom/*.md` (v1.4+) — bundle-internal atom docs cited normatively by framework.md principles (e.g., P17 two-phase commit pattern). Moved inside the bundle at v1.4.0 so the bundle stays self-contained; adopter copies of `frameworks/llm-dev-v1/` inherit atom docs without separate copy.
 
 Breaking changes to any normative file bump the bundle major version.
 
@@ -44,6 +45,12 @@ are not part of the contract.
 | `review-board/v1.2.0-*`          | v1.2.0 review-board artifacts (full 3-family board per minor-release policy). First v1.x release to merge cross-run findings from two independent adopter retros (johnny-os D3 + folio.love v1.1 5-slice adoption). See `docs/v1.2-build-plan.md` for the scope synthesis. |
 | `docs/v1.2-scope-proposal.md`    | v1.2 scope synthesis from the D3 Manifest Spec retro — 14 findings split across v1.1.1 and v1.2. Authored before `v1.2-build-plan.md`. |
 | `docs/v1.2-build-plan.md`        | v1.2 build plan merging johnny-os + folio.love findings by evidence weight. Drove this release. |
+| `docs/v1.3-build-plan.md`        | v1.3 build plan: 6-source evidence-weight merge (maintainer v1.2-retro + D3/D4/D5+D6/D7 retros + folio.love cross-run) synthesizing 34 scope rows across 5 phases. |
+| `review-board/v1.3.0-*`          | v1.3.0 review-board artifacts (full 3-family board per minor-release policy, including the post-remediation replacement reviews + Gemini reviewer-of-reviewer + Phase 4.1 symmetric 3-lens Codex closure under the signal-density lens-scaling doctrine first dogfood). |
+| `docs/v1.4-build-plan.md`        | v1.4 build plan: single-source aggregate-retro-driven synthesis (`docs/retros/phase-2-build-retro.md` merge `e97873c`). 20 scope rows across 7 phases. |
+| `docs/v1.4.1-scope-candidates.md`| v1.4.1 patch-scope candidates surfaced during v1.4 build + Phase 3 mini-board (SC-1.4.1-01 committed MB-R3-02 closure; SC-1.4.1-02 + SC-1.4.1-03 candidate + additional v1.4.0-release-board-surfaced candidates). Authored during v1.4 build so deferrals are auditable at the point of decision. |
+| `review-board/v1.4-phase-3-checkpoint/` | Phase 3 coupled-cluster mini-board trail (5 rounds to Approve; 14 fix-commits; 21 verdict artifacts + 9 wrapper-canonical prompts + 20 raw stdout/stderr captures). First formalized v1.4 mini-board discipline. |
+| `review-board/v1.4.0-*`          | v1.4.0 release-board artifacts (3 external family lens verdicts + Codex-authored canonical verdict + Gemini reviewer-of-reviewer audit + dispatch intent/result). First dogfood of Phase 1 M8 `--artifact-root` wrapper at release scale. |
 
 **What a downstream adopter does with these.**
 

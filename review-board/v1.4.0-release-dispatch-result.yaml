@@ -1,0 +1,109 @@
+results:
+- dispatch_id: llm-dev-v1.4.0-codex-alignment
+  family: codex
+  role: alignment
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.121.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.121.0
+  provider_probe_hash: sha256:1828b3cf1f668ed8cfa29313b9bb9bc081f9a9e62785184fc68a71e58f61ac5a
+  model_id: auto
+  resolved_model: gpt-5.4
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --full-auto
+  - '-'
+  prompt_path: frameworks/llm-dev-v1/review-board/.prompts/llm-dev-v1.4.0-codex-alignment.md
+  prompt_sha256: sha256:57bcff13508c4ae75b471e766d4a3d9587b3c16c02ecfeb9a6295979b97f8d04
+  stdin_path: frameworks/llm-dev-v1/review-board/.prompts/llm-dev-v1.4.0-codex-alignment.md
+  stdin_sha256: sha256:57bcff13508c4ae75b471e766d4a3d9587b3c16c02ecfeb9a6295979b97f8d04
+  exit_code: 0
+  started_at: '2026-04-24T04:58:58Z'
+  ended_at: '2026-04-24T05:06:06Z'
+  raw_output_path: frameworks/llm-dev-v1/review-board/.raw/llm-dev-v1.4.0-codex-alignment.raw.txt
+  raw_output_hash: sha256:b668e728bad89acb9002cda548cc475676f63a4e2e7797616f7eed6230fd48a8
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: frameworks/llm-dev-v1/review-board/v1.4.0-review-codex-alignment.md
+  artifact_sha256: sha256:156b92e92c5a20bfce02380530e65c28c8401860d6b048ce6a9833360a45aba7
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.4
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-04-24T04:58:58Z'
+    ended_at: '2026-04-24T05:06:06Z'
+    detected_429: true
+    stderr_tail_200: " 1 -type f | rg 'v1\\\\.4-phase-3-checkpoint' -n -c` \u2192\
+      \ `9`\n+  - `find frameworks/llm-dev-v1/review-board/.raw -maxdepth 1 -type\
+      \ f | rg 'v1\\\\.4-phase-3-checkpoint' -n -c` \u2192 `18`\n\ntokens used\n182,626"
+  fallback_reason: none
+- dispatch_id: llm-dev-v1.4.0-gemini-adversarial
+  family: gemini
+  role: adversarial
+  execution_provider: gemini
+  execution_cli: gemini
+  resolved_executable: /opt/homebrew/bin/gemini
+  resolved_executable_realpath: /opt/homebrew/Cellar/gemini-cli/0.38.2/libexec/lib/node_modules/@google/gemini-cli/bundle/gemini.js
+  cli_version: 0.38.2
+  provider_probe_hash: sha256:f64620764754f8e003bd18be394159b3550f7812e8c0504f2424af67d8197398
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - gemini
+  - -p
+  - <prompt-body-redacted>
+  prompt_path: frameworks/llm-dev-v1/review-board/.prompts/llm-dev-v1.4.0-gemini-adversarial.md
+  prompt_sha256: sha256:ea01db8f8274c086e1482cb2a0ab60657749d1c2e66497e2cc1d4566073539a5
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-04-24T05:08:21Z'
+  ended_at: '2026-04-24T05:13:22Z'
+  raw_output_path: frameworks/llm-dev-v1/review-board/.raw/llm-dev-v1.4.0-gemini-adversarial.raw.txt
+  raw_output_hash: sha256:590ba0fd7df07a34c9c63fd2cc84c04799a0ed258dfedcac4b8195a77fa43978
+  evidence_cap: static-inspection
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: frameworks/llm-dev-v1/review-board/v1.4.0-review-gemini-adversarial.md
+  artifact_sha256: sha256:590ba0fd7df07a34c9c63fd2cc84c04799a0ed258dfedcac4b8195a77fa43978
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-04-24T05:08:21Z'
+    ended_at: '2026-04-24T05:13:22Z'
+    detected_429: false
+    stderr_tail_200: 'ocalAgentExecutor] Skipping subagent tool ''cli_help'' for agent
+      ''generalist'' to prevent recursion.
+
+      [LocalAgentExecutor] Skipping subagent tool ''generalist'' for agent ''generalist''
+      to prevent recursion.'
+  fallback_reason: none
