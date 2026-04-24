@@ -349,11 +349,27 @@ either cannot be checked → HALT. The consolidator MAY NOT ship a
 canonical verdict that silently promotes an advisory lens to a
 formal seat.
 
-**Per-finding disposition table:**
+**Per-finding disposition table (column set FROZEN v1.4.0 per S5):**
 
 | Advisory signal (fam/role + ID) | Consolidated disposition | New formal major? | Non-preservation rationale (if not promoted) |
 |---------------------------------|--------------------------|-------------------|----------------------------------------------|
 | <fam/role + finding-id>         | promote-to-formal / corroborate-existing / advisory-only-preserved / dismiss | yes / no | <explicit reason this advisory finding does NOT become a formal major, or "N/A — promoted"> |
+
+**Column stability (v1.4+ S5 freeze).** The 4-column shape above
+is FROZEN at v1.4.0. Consolidators across deliverables MUST use
+exactly these four column headers + the four `Consolidated
+disposition` values enumerated below. Variance from the frozen
+shape (additional columns, alternate disposition values,
+renamed headers) is an alignment-review halt at B.3 / D.3.
+Rationale: S5 freeze per aggregate retro §6 S5 — D9 / D10 / D11
+B.3 rounds re-invented the same structure ad-hoc; freezing at
+v1.4.0 means downstream consolidators consume a stable shape
+across families. Additions require a scope-change directive
+(manifest-version bump to v1.4.1+); removal is a major-bump
+breaking change. This freeze is REPORTING shape only — it does
+NOT reopen advisory-sidecar doctrine (P16 non-gating cardinality
+rule is unchanged; M1 escalation-only entry criteria are
+unchanged).
 
 **Column semantics:**
 
