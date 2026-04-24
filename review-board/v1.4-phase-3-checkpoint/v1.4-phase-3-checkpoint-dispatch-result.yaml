@@ -353,3 +353,177 @@ results:
 
       98,629'
   fallback_reason: none
+- dispatch_id: v1.4-phase-3-checkpoint-gemini-adversarial-r4
+  family: gemini
+  role: adversarial
+  execution_provider: gemini
+  execution_cli: gemini
+  resolved_executable: /opt/homebrew/bin/gemini
+  resolved_executable_realpath: /opt/homebrew/Cellar/gemini-cli/0.38.2/libexec/lib/node_modules/@google/gemini-cli/bundle/gemini.js
+  cli_version: 0.38.2
+  provider_probe_hash: sha256:f64620764754f8e003bd18be394159b3550f7812e8c0504f2424af67d8197398
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - gemini
+  - -p
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/v1.4-phase-3-checkpoint-gemini-adversarial-r4.md
+  prompt_sha256: sha256:a9fd64433b0422b60b77194297d46cc88d1ed85e01702998086d304318eebb7a
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-04-24T00:47:42Z'
+  ended_at: '2026-04-24T00:48:44Z'
+  raw_output_path: review-board/.raw/v1.4-phase-3-checkpoint-gemini-adversarial-r4.raw.txt
+  raw_output_hash: sha256:595eda82a677c8bf38444dc388ed0f3a51214b7b6059fead8ff1395ce1d80cef
+  evidence_cap: orchestrator-preflight
+  evidence_labels_used:
+  - orchestrator-preflight
+  evidence_cap_violations: 0
+  artifact_path: review-board/v1.4-phase-3-checkpoint/v1.4-phase-3-checkpoint-gemini-adversarial-r4.md
+  artifact_sha256: sha256:e3308ea8182f7c3b311b4fc432969d5520f69864620896e12ad760173b9588f1
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain:
+  - gemini-2.5-flash
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-04-24T00:47:42Z'
+    ended_at: '2026-04-24T00:48:44Z'
+    detected_429: false
+    stderr_tail_200: 'ocalAgentExecutor] Skipping subagent tool ''cli_help'' for agent
+      ''generalist'' to prevent recursion.
+
+      [LocalAgentExecutor] Skipping subagent tool ''generalist'' for agent ''generalist''
+      to prevent recursion.'
+  fallback_reason: none
+- dispatch_id: v1.4-phase-3-checkpoint-codex-alignment-r4
+  family: codex
+  role: alignment
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.121.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.121.0
+  provider_probe_hash: sha256:1828b3cf1f668ed8cfa29313b9bb9bc081f9a9e62785184fc68a71e58f61ac5a
+  model_id: auto
+  resolved_model: gpt-5.4
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --full-auto
+  - '-'
+  prompt_path: review-board/.prompts/v1.4-phase-3-checkpoint-codex-alignment-r4.md
+  prompt_sha256: sha256:a4de523a6c4ae1a3677c85a68b1944fdd7ba21f009fe1e1b9604f3f5ed8a6fbb
+  stdin_path: review-board/.prompts/v1.4-phase-3-checkpoint-codex-alignment-r4.md
+  stdin_sha256: sha256:a4de523a6c4ae1a3677c85a68b1944fdd7ba21f009fe1e1b9604f3f5ed8a6fbb
+  exit_code: 0
+  started_at: '2026-04-24T00:47:38Z'
+  ended_at: '2026-04-24T00:50:43Z'
+  raw_output_path: review-board/.raw/v1.4-phase-3-checkpoint-codex-alignment-r4.raw.txt
+  raw_output_hash: sha256:55839c150730145c3e8e183c46867a5ddd3ceb53655f02ecc28f24d175dcaaaa
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/v1.4-phase-3-checkpoint/v1.4-phase-3-checkpoint-codex-alignment-r4.md
+  artifact_sha256: sha256:c3d26b769675678f0c3cdb4bf7c9fc85fdfad8140cbcde52cfc8a15f8e509ca1
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.4
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-04-24T00:47:38Z'
+    ended_at: '2026-04-24T00:50:43Z'
+    detected_429: true
+    stderr_tail_200: 'tro/check/halt surfaces are now plural-aware. This did not fail
+      the requested r4-Check 2 surfaces, but it is a copy-forward ambiguity worth
+      normalizing.
+
+      +
+
+      +## Verdict
+
+      +Needs-fixes
+
+
+      tokens used
+
+      65,185'
+  fallback_reason: none
+- dispatch_id: v1.4-phase-3-checkpoint-codex-alignment-r5
+  family: codex
+  role: alignment
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.121.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.121.0
+  provider_probe_hash: sha256:1828b3cf1f668ed8cfa29313b9bb9bc081f9a9e62785184fc68a71e58f61ac5a
+  model_id: auto
+  resolved_model: gpt-5.4
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --full-auto
+  - '-'
+  prompt_path: review-board/.prompts/v1.4-phase-3-checkpoint-codex-alignment-r5.md
+  prompt_sha256: sha256:a4de523a6c4ae1a3677c85a68b1944fdd7ba21f009fe1e1b9604f3f5ed8a6fbb
+  stdin_path: review-board/.prompts/v1.4-phase-3-checkpoint-codex-alignment-r5.md
+  stdin_sha256: sha256:a4de523a6c4ae1a3677c85a68b1944fdd7ba21f009fe1e1b9604f3f5ed8a6fbb
+  exit_code: 0
+  started_at: '2026-04-24T00:53:15Z'
+  ended_at: '2026-04-24T00:59:05Z'
+  raw_output_path: review-board/.raw/v1.4-phase-3-checkpoint-codex-alignment-r5.raw.txt
+  raw_output_hash: sha256:4c8f943fa182ae7ff7deea9e7098f4087e931d8a7fb684e148ae726b77b5a4e8
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/v1.4-phase-3-checkpoint/v1.4-phase-3-checkpoint-codex-alignment-r5.md
+  artifact_sha256: sha256:missing
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.4
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-04-24T00:53:15Z'
+    ended_at: '2026-04-24T00:59:05Z'
+    detected_429: true
+    stderr_tail_200: "urfaces are now plural-aware. This did not fail the requested\
+      \ r4-Check 2 surfaces, but it is a copy-forward ambiguity worth normalizing.\n\
+      +None.\n \n ## Verdict\n-Needs-fixes\n+Approve\n\ntokens used\n80,924"
+  fallback_reason: none

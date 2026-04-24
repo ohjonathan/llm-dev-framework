@@ -1,0 +1,59 @@
+---
+id: v1.4-phase-3-checkpoint-gemini-adversarial-r2
+deliverable_id: v1.4-phase-3-checkpoint
+role: adversarial
+family: gemini
+phase: mini-board-r2
+status: completed
+verdict: Needs-fixes
+evidence_mode: orchestrator-preflight
+---
+
+# v1.4 Phase 3 Checkpoint r2 — Adversarial Verdict (Gemini)
+
+## Summary
+The Phase 3 fix-pass implemented necessary constraints, but the execution of MB-02 and MB-03 remains partially exploitable. MB-02 defers mechanical enforcement to v1.4.1, leaving an injection-on-pending hole, and fails to provide a template for the new disjoint review. MB-03 relies on Python's weak default visibility rules, allowing state leaks from implicitly-private modules. The Watch-Item anchor (SF-02) works mechanically but its `gte:1` cardinality design fundamentally decouples the anchor from the prose it protects. Verdict is Needs-fixes.
+
+## Findings
+
+### r2-Attack 1: MB-02 post-fix
+Result: MB-02-PARTIAL
+Residual attack path:
+1. **Injection-on-pending (Deferred Verification):** Template 15 explicitly states the mechanical cross-check for the `disjoint_review` is "deferred to v1.4.1+ via verify-p3.sh extension." Because the check is declarative-only in v1.4, an orchestrator can author a D.3.1, populate the `disjoint_review` object with a path that does not exist (or is pending), and successfully inject it into D.5 r2. The Template 20 halt condition relies entirely on the orchestrator's self-certification.
+2. **Undefined Review Template:** The fix mandates a disjoint-lens review of the D.3.1 artifact, but provides **no template** (no role, no instructions, no checklist) for this review. An orchestrator can trivially synthesize a review artifact that rubber-stamps the D.3.1 without actually validating the "Non-fix clause (HARD)" because the reviewer prompt has no normative instructions to enforce it.
+
+### r2-Attack 2: MB-03 post-fix
+Result: MB-03-PARTIAL
+Residual attack path:
+The fix defines privacy via three signals: "underscore-prefixed source symbol, `__all__`-excluded, or documented-internal". This fails to protect encapsulation when upstream relies on implicit module-level privacy (e.g., a module named `policy/internal.py` that does NOT declare `__all__`).
+By Python convention, if `__all__` is absent, all non-underscore symbols are public. If the upstream spec did not explicitly tag these symbols as "internal" (a common prose omission), the symbols are mechanically public under the new rule. A downstream D{n}.1 can re-export these internal state symbols because they structurally satisfy the fix's weak definition of "additive-only" privacy, leaking internal state while passing the review-board check.
+
+### r2-Attack 3: SF-02
+Result: SF-02-CLOSED (with residual weakness)
+Residual attack path:
+The anchor convention survives rendering, but the `gte:1` cardinality design decouples the anchor from the prose it protects. A spec author can place a single `<!-- watch-item-anchor: pure-python -->` at the top of the file to satisfy the `grep -c` `gte:1` check, leaving the actual normative invariant prose elsewhere in the document completely vulnerable to silent removal or paraphrase without failing the gate. It protects the anchor's existence, not the invariant's text.
+
+### r2-Attack 4: cross-cutting — new gaps?
+Result: NEW GAP IDENTIFIED (Missing D.3.1 Review Template)
+As noted in Attack 1, the disjoint-review step requires a review artifact but introduces no template for it. This breaks the framework's strict template-driven provenance (P1/P10). An orchestrator dispatching a disjoint-lens review has no official meta-prompt to wrap the worker in, reducing the review to an unconstrained, unstructured prompt that cannot mechanically enforce the D.3.1 strict-reading criteria.
+
+### r2-Attack 5: M1-GATE-ENFORCEMENT revisit
+Observation:
+The `advisory_sidecars[]` four-OR entry gate remains an honor system in prose. Given the precedent of formalizing entry criteria, the manifest schema should require a `justification` field on each `advisory_sidecars` entry that must match an enum of the four allowed conditions (`foundation_tier`, `seam_heavy`, `b_chain_expected_gte_5`, `formal_adversarial_static_capped`). This would allow `verify-advisory-stress-test.sh` to mechanically enforce the gate rather than relying on spec-author discipline.
+
+## Preserved blockers
+
+- **MB-02 / M2-D31-INJECTION-BYPASS (Residual):** The disjoint-review requirement lacks mechanical enforcement in v1.4 (deferred to v1.4.1), permitting injection-on-pending. Furthermore, no Template exists to govern the disjoint-lens review, allowing rubber-stamp reviews that bypass the non-fix clause.
+- **MB-03 / M4-ADDITIVE-STATE-LEAK (Residual):** The additive-only privacy definition relies on `__all__` and underscore prefixes, failing to protect implicit module-level privacy (e.g., `internal.py` without `__all__`). This permits structural state leaks to pass the additive-only check.
+
+## Should-fix findings
+
+- **SF-03 / D.3.1 REVIEW TEMPLATE GAP:** The framework must define a specific Template (e.g., `23-d31-review.md`) to instruct the disjoint-lens reviewer on exactly how to validate a D.3.1 artifact against the strict-reading entry criteria.
+- **SF-04 / ANCHOR DECOUPLING:** The Watch-Item anchor convention using `gte:1` is brittle. Consider requiring anchors to be mapped to a specific occurrence count (e.g., `eq:N`) corresponding to the number of times the invariant must be structurally referenced, rather than a flat `gte:1`.
+
+## Advisory observations
+
+- **M1-GATE-ENFORCEMENT:** Consider upgrading the `advisory_sidecars` entry gate to a mechanical check via a `justification` enum field in the manifest schema for v1.4.1 or v1.5.
+
+## Verdict
+Needs-fixes
