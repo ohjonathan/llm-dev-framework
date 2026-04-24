@@ -25,6 +25,7 @@ checks=(
   "verify-family-dispatch.sh"
   "verify-shellcheck.sh"
   "verify-version-bump.sh"
+  "verify-watch-item.sh"
 )
 
 failed=()
@@ -178,6 +179,20 @@ if python3 "$bundle/examples/s8-anchor-parity-fixture.py"; then
   :
 else
   failed+=("s8-anchor-parity-fixture.py")
+fi
+echo
+
+# Phase 6.1 (v1.4+) fixture: confirm verify-watch-item.sh's section-
+# presence + per-lens CLEAN/BREACHED row detection correctly handles
+# the heading anchor (with/without (v1.4+) annotation), rejects near-
+# misses (Watch item / reattestation typos), and respects the
+# B.1/B.3/D.2/D.3/D.4/D.5 phase allowlist for candidate enumeration.
+# Closes retro §9 guard-rail #10 + §5 M3 mechanically.
+echo "::: verify-watch-item-fixture.py :::"
+if python3 "$bundle/examples/verify-watch-item-fixture.py"; then
+  :
+else
+  failed+=("verify-watch-item-fixture.py")
 fi
 echo
 
