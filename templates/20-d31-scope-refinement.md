@@ -60,11 +60,14 @@ supersedes: []   # v1.4: explicitly empty per scope-refinement doctrine
 authorization:
   user_directive: "<quote the user directive that authorized D.3.1>"
   timestamp: "<ISO-8601 UTC>"
-# v1.4+ MB-02 fix (mini-board Phase 3 fix-pass F2): disjoint-lens
-# review of this D.3.1 artifact is REQUIRED before Template 15
-# clarification_artifacts: can cite it. The review MUST be authored
-# by a family that is NOT the orchestrator's authoring family AND
-# NOT the D.5 r1 halt-trigger-#8 losing verifier. Self-certification
+# v1.4+ MB-02 fix (mini-board Phase 3 fix-pass F2), plural-aware
+# clarification at MB-R3-03 fix F10: disjoint-lens review of this
+# D.3.1 artifact is REQUIRED before Template 15 clarification_
+# artifacts: can cite it. The review MUST be authored by a family
+# that is NOT the orchestrator's authoring family AND NOT ANY of
+# the D.5 r1 halt-trigger-#8 losing verifiers — when multiple
+# verifiers returned Needs-fixes at D.5 r1, the reviewer differs
+# from EVERY losing family (plural-aware). Self-certification
 # alone is insufficient — the non-fix attestation checkboxes are a
 # necessary-but-not-sufficient gate. See Entry criteria item 5 + the
 # playbook § D.5 verifier halt Path (a) Action block.
@@ -116,7 +119,7 @@ verifier artifacts by path; quote the specific conflicting claims.
 
 ## Entry criteria check
 
-Confirm all five are satisfied (see `playbook.md § D.5 verifier halt`):
+Confirm all seven are satisfied (see `playbook.md § D.5 verifier halt`):
 
 - [ ] External-family D.5 verifiers disagree on the same round.
 - [ ] Codex direct-run confirms the strict reading is literal.
@@ -125,13 +128,16 @@ Confirm all five are satisfied (see `playbook.md § D.5 verifier halt`):
 - [ ] User has explicitly authorized the scope-refinement (cite in
       `authorization:` frontmatter).
 - [ ] **Disjoint-lens review of this D.3.1 artifact exists + returned
-      Approve** (v1.4+ MB-02 fix). The review artifact is authored
-      by a family that differs from the orchestrator's family AND
-      differs from the D.5 r1 halt-trigger-#8 losing verifier's
-      family. Cite the review artifact path + family + verdict in
-      `disjoint_review:` frontmatter. Without this, Template 15
-      `clarification_artifacts:` MUST NOT inject this D.3.1 into
-      D.5 r2 (see playbook § D.5 verifier halt Path (a) Action).
+      Approve** (v1.4+ MB-02 fix; plural-aware at MB-R3-03 fix F10).
+      The review artifact is authored by a family that differs from
+      the orchestrator's family AND differs from EVERY D.5 r1 halt-
+      trigger-#8 losing-verifier family (plural-aware — when >1
+      verifier returned Needs-fixes at D.5 r1, all losing families
+      are excluded from reviewing). Cite the review artifact path +
+      family + verdict in `disjoint_review:` frontmatter. Without
+      this, Template 15 `clarification_artifacts:` MUST NOT inject
+      this D.3.1 into D.5 r2 (see playbook § D.5 verifier halt
+      Path (a) Action).
 - [ ] **Disjoint-lens review dispatched under Template 23**
       (v1.4+ MB-02-R2 fix). The disjoint reviewer was dispatched
       using `templates/23-d31-review.md` — the canonical prompt
@@ -208,8 +214,12 @@ resolution. Return to D.4 re-round path.
   disjoint review; only on `Approve` does the D.3.1 become
   injectable. (v1.4+ MB-02 fix.)
 - `disjoint_review.reviewer_family` equals the orchestrator family
-  OR equals the D.5 r1 halt-trigger-#8 losing verifier family →
-  **HALT.** The review must be genuinely disjoint. (v1.4+ MB-02.)
+  OR equals **ANY** D.5 r1 halt-trigger-#8 losing-verifier family
+  (plural-aware — when >1 verifier returned Needs-fixes at D.5 r1,
+  the reviewer MUST differ from EVERY losing family, not just one
+  of them) → **HALT.** The review must be genuinely disjoint
+  against the full set of losing verifiers. (v1.4+ MB-02; plural-
+  aware clarification added at MB-R3-03 fix F10.)
 - `disjoint_review.review_template` != `templates/23-d31-review.md`
   → **HALT.** The disjoint reviewer MUST be dispatched under the
   canonical Template 23. Ad-hoc reviewer prompts bypass the

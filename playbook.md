@@ -587,7 +587,11 @@ halt-trigger-#8 fires (D.5 r1 external-family disagreement)
  │
  │     The reviewing family MUST differ from:
  │       (a) the orchestrator's authoring family, AND
- │       (b) the D.5 r1 halt-trigger-#8 losing verifier's family.
+ │       (b) EVERY D.5 r1 halt-trigger-#8 losing-verifier family
+ │           (plural-aware — when >1 verifier returned Needs-fixes
+ │           at D.5 r1, all losing families are excluded from
+ │           reviewing the disagreement; not just one of them).
+ │           v1.4+ MB-R3-03 fix F10.
  │     Evidence cap: direct-run or orchestrator-preflight. The review
  │     artifact lands at
  │       <REVIEWS_DIR>/<DELIVERABLE_ID>-D.3.1-review.md

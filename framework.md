@@ -540,6 +540,22 @@ When a `watch_item` is declared:
    contract (anchor-presence only; anchor-count decoupled from
    invariant-site count). The recommended default becomes `eq:N`.
 
+   **N-drift migration (v1.4+ SF-R3-03 fix F12).** When a spec
+   legitimately adds a new invariant-declaration site, the
+   adopter MUST increment N in the paired gate's `expect:`
+   clause as part of the SAME A-round that added the site. The
+   two edits (spec anchor insertion + manifest N increment)
+   are a single logical change; split commits are discouraged.
+   False-fail-on-unincremented-N is the INTENDED detection
+   shape: it surfaces the synchronization gap as a halt during
+   D.6 gate validation rather than letting the manifest silently
+   fall out of sync. Conversely, when a spec legitimately
+   REMOVES a declaration site (rare — requires demonstrating
+   the invariant no longer applies at that site), the
+   manifest N is decremented in the same A-round with the
+   deliverable's spec-author attestation cited in the A-round
+   note.
+
    Adopters who prefer the verbatim-phrase grep may continue to
    use it; the anchor convention is opt-in per-spec.
 4. **Carry-forward across rounds.** The attestation is restated in

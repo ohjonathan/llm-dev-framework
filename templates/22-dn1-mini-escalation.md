@@ -153,6 +153,41 @@ return to the decision tree.
   upstream encapsulation is preserved whenever upstream has
   declared ANY privacy intent, even if the other signals are
   ambiguous.
+
+  **Scope limit (v1.4+ MB-R3-02/SF-R3-02 acknowledgment, F12).**
+  The 4-signal list is a reasonable-coverage heuristic over
+  Python-privacy conventions, NOT an exhaustive privacy
+  detector. Known residuals — documented as v1.4 scope limits,
+  deferred to v1.5 for mechanical closure:
+  - **Mutable-state return.** A public function (e.g.,
+    `get_state() -> dict`) may return a reference to upstream-
+    internal mutable state. The symbol is public; the state it
+    exposes is private. D{n}.1 re-exporting such a symbol is
+    structurally additive-only AND passes all four signals —
+    but semantically leaks internal state. Reviewers SHOULD
+    flag this in the hand-off discussion (not via mechanical
+    halt); v1.5 candidate: manifest-level
+    `returns_mutable_state: [...]` declaration.
+  - **Private-by-convention modules without privacy-convention
+    naming.** Modules named `helpers.py`, `util.py`, or
+    variants (`internals.py` plural, etc.) may be treated as
+    internal by upstream authors but are not flagged by the
+    4-signal list. Reviewers SHOULD consult upstream's module
+    documentation; v1.5 candidate: manifest-level
+    `private_modules: [...]` declaration.
+  - **Silence-defaults-to-public.** If upstream documentation
+    is silent on a symbol's public/private status AND signals
+    (a)–(c) do not apply, the OR-logic resolves to public. An
+    upstream intending "private-by-default" must adopt one of
+    the four signal conventions; v1.5 candidate:
+    `explicit_public_symbols: [...]` manifest declaration or
+    upstream spec opt-in.
+
+  Adopters with stricter privacy requirements MAY extend their
+  own Template 22 fork with additional signals (e.g.,
+  `@internal` decorator recognition, module-docstring scan for
+  "internal" tags). Framework-bundled Template 22 ships the
+  4-signal list as the minimum safe default.
 - **D{n}.1 MUST ship tests.** The upstream deliverable's test
   suite MUST gain at least one anchor proving the new surface
   resolves (import succeeds + signature matches).

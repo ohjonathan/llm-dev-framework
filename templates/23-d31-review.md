@@ -24,9 +24,12 @@ value is a HALT condition in Template 20 + a blocker at B.1 /
 D.2 review board.
 
 **The reviewer MUST be dispatched from a family that differs from
-both** (a) the orchestrator's authoring family AND (b) the D.5 r1
-halt-trigger-#8 losing verifier's family. Same-family dispatch is
-a halt condition in Template 20.
+both** (a) the orchestrator's authoring family AND (b) EVERY D.5 r1
+halt-trigger-#8 losing-verifier family. When multiple verifiers
+returned Needs-fixes at D.5 r1, the reviewer differs from ALL
+losing families (plural-aware, v1.4+ MB-R3-03 fix F10) — not just
+one of them. Same-family dispatch is a halt condition in Template
+20.
 
 ---
 
@@ -129,10 +132,13 @@ independently against the committed tree:
    X, but we authorize bypass via Y" is NOT acceptable — that is
    a scope expansion, not a clarification.
 
-7. **Disjoint-family check.** Confirm your own family differs
-   from (a) the orchestrator's authoring family AND (b) the D.5
-   r1 halt-trigger-#8 losing verifier's family. If either
-   matches, HALT immediately — this review is invalid and must
+7. **Disjoint-family check (plural-aware, v1.4+ MB-R3-03 fix F10).**
+   Confirm your own family differs from (a) the orchestrator's
+   authoring family AND (b) EVERY D.5 r1 halt-trigger-#8
+   losing-verifier family. When >1 verifier returned Needs-fixes
+   at D.5 r1, all losing families are excluded — not just one of
+   them. If your family matches the orchestrator OR ANY losing
+   verifier, HALT immediately — this review is invalid and must
    be re-dispatched to a different family.
 
 ## Output shape
@@ -156,7 +162,7 @@ template_id: 23-d31-review
 reviewed_artifact: <REVIEWS_DIR>/<DELIVERABLE_ID>-D.3.1-scope-refinement.md
 evidence_mode: direct-run | orchestrator-preflight
 status: completed
-verdict: Approve | Approve-with-fixes | Needs-fixes
+verdict: Approve | Needs-fixes                                  # v1.4+ MB-R3-01 fix — binary for the d31-reviewer role; Approve-with-fixes is NOT permitted (see Constraints block below)
 ---
 
 # D.3.1 Disjoint-Lens Review — <DELIVERABLE_ID>
@@ -216,7 +222,7 @@ verdict MUST be Needs-fixes. No exceptions.
 <any non-blocking gaps>
 
 ## Verdict
-Approve | Approve-with-fixes | Needs-fixes
+Approve | Needs-fixes
 ```
 
 ## Constraints
@@ -246,9 +252,10 @@ Approve | Approve-with-fixes | Needs-fixes
 
 ## Halt conditions for this role
 
-- Your family matches the orchestrator's authoring family OR the
-  D.5 r1 losing verifier's family → HALT + refuse to review.
-  The orchestrator must re-dispatch under a different family.
+- Your family matches the orchestrator's authoring family OR ANY
+  of the D.5 r1 losing-verifier families (plural-aware) → HALT +
+  refuse to review. The orchestrator must re-dispatch under a
+  different family.
 - The D.3.1 artifact's `disjoint_review.review_template` does NOT
   name `templates/23-d31-review.md` → HALT + refuse to review.
   The orchestrator must update Template 20's frontmatter before
