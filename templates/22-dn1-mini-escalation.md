@@ -111,16 +111,48 @@ return to the decision tree.
 - **D{n}.1 MUST NOT change upstream behavior.** Re-exports +
   one-line factories + narrow boundary widenings only.
 - **Additive-only does NOT permit exposing previously-private
-  upstream internal state.** (v1.4+ MB-03 fix.) A re-export of a
-  symbol whose current upstream visibility is private — underscore-
-  prefixed (`_foo`, `__bar`), `__all__`-excluded, or documented as
-  internal in the upstream spec — is NOT additive-only under M4.
+  upstream internal state.** (v1.4+ MB-03 fix; extended by MB-03-R2
+  fix at F7.) A re-export of a symbol whose current upstream
+  visibility is private is NOT additive-only under M4.
   Structurally adding no removal/rename/behavior-change while
   promoting a private symbol to public is a surface expansion, not
   a narrow composition: it breaks the upstream's encapsulation
   boundary even though the mechanical "no removed symbols" check
   passes. Such changes require a full upstream re-open + spec
   revision, not a D{n}.1 mini-escalation.
+
+  **Privacy signals (a symbol is considered private if ANY of):**
+
+  1. **Symbol-name privacy** — underscore-prefixed (`_foo`,
+     `__bar`) at the definition site.
+  2. **`__all__`-declared exclusion** — upstream's module declares
+     `__all__` AND the symbol is NOT in the list.
+  3. **Module-path privacy convention** (v1.4+ MB-03-R2 fix) — the
+     symbol's defining module has any of `internal`, `_internal`,
+     `private`, `_private` as a path component or file basename
+     anywhere under the upstream's source tree. Examples:
+       - `upstream/internal.py` (file basename `internal`)
+       - `upstream/_internal/foo.py` (path component `_internal`)
+       - `upstream/private/bar.py` (path component `private`)
+       - `upstream/sub/internal/mod.py` (nested path component)
+     This closes the Python-convention gap where non-underscore
+     symbols in non-`__all__` modules named by privacy-convention
+     (e.g., `internal.py`) are *structurally public* under symbol-
+     name + `__all__` rules alone but *socially private* by the
+     upstream's module-layout convention.
+  4. **Documented-internal** — the upstream's spec / README / API
+     docs explicitly tag the symbol (or the whole module) as
+     internal / private / non-public / "not part of the public
+     API." The documentation-based signal is prose-based in v1.4;
+     a stricter declarative mechanism (e.g., manifest-level
+     `private_symbols: []` list) is candidate for v1.5.
+
+  **Any of the four signals suffices.** A symbol is considered
+  private if ANY signal applies; it is only considered public
+  when NONE of the four apply. The OR-logic is intentional:
+  upstream encapsulation is preserved whenever upstream has
+  declared ANY privacy intent, even if the other signals are
+  ambiguous.
 - **D{n}.1 MUST ship tests.** The upstream deliverable's test
   suite MUST gain at least one anchor proving the new surface
   resolves (import succeeds + signature matches).
@@ -141,13 +173,22 @@ cross-check that:
   4. The rationale_over_path_b prose shows a genuine Template 21
      narrow-composition attempt (not a shortcut).
   5. **The additive surface does NOT expose a previously-private
-     upstream internal symbol.** (v1.4+ MB-03 fix.) Verify: the
-     symbol's current upstream visibility is public (not
-     underscore-prefixed, present in `__all__` if declared, NOT
-     documented as internal in upstream spec). If the re-export
-     promotes a private symbol to public, the review MUST flag it
-     as an encapsulation leak + return Needs-fixes pointing at
-     full upstream re-open as the correct resolution path.
+     upstream internal symbol.** (v1.4+ MB-03 fix; extended by
+     MB-03-R2 fix at F7.) Verify: the symbol's current upstream
+     visibility is public under ALL FOUR privacy signals. A
+     symbol is private if ANY of:
+     (a) underscore-prefixed at definition site;
+     (b) `__all__`-declared exclusion (upstream module declares
+         `__all__` AND the symbol is not in the list);
+     (c) module-path privacy convention — defining module has
+         `internal`, `_internal`, `private`, or `_private` as a
+         path component or file basename (e.g., `upstream/internal.py`,
+         `upstream/_internal/foo.py`);
+     (d) documented-internal in upstream spec / README / API docs.
+     If the re-export promotes a private symbol to public under
+     ANY of the four signals, the review MUST flag it as an
+     encapsulation leak + return Needs-fixes pointing at full
+     upstream re-open as the correct resolution path.
 ```
 
 ## END D{n}.1 MINI-ESCALATION ARTIFACT
@@ -160,10 +201,14 @@ cross-check that:
   changes behavior of existing upstream symbols → NOT a
   mini-escalation. HALT — full upstream re-open required.
 - `additive_paths[]` includes a re-export that promotes a
-  previously-private upstream symbol to public (underscore-prefixed
-  source symbol, `__all__`-excluded, or documented-internal) →
-  encapsulation leak masquerading as additive-only. HALT — full
-  upstream re-open + spec revision required. (v1.4+ MB-03 fix.)
+  previously-private upstream symbol to public. A symbol is
+  private if ANY of: underscore-prefixed at definition; `__all__`-
+  declared exclusion; module-path privacy convention (file path
+  contains `internal`, `_internal`, `private`, or `_private` as
+  a path component or basename); documented-internal. → HALT.
+  Encapsulation leak masquerading as additive-only. Full upstream
+  re-open + spec revision required. (v1.4+ MB-03 fix; module-path
+  convention added at MB-03-R2 fix F7.)
 - `authorization.user_directive` empty or placeholder → no user
   authorization. HALT — D{n}.1 requires explicit user sign-off.
 - `downstream_carveout.allowed_paths_entry` does not match the

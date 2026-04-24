@@ -509,19 +509,39 @@ When a `watch_item` is declared:
    watch-item phrasing to detect silent spec edits that drop the
    invariant.
 
-   **Watch-Item Anchor comment convention (v1.4+ SF-02 fix).** To
-   decouple the G-cardinality-N grep target from narrative prose
-   that may paraphrase across A-rounds, specs MAY declare a
+   **Watch-Item Anchor comment convention (v1.4+ SF-02 fix;
+   tightened by SF-04 fix at F8).** To decouple the G-cardinality-N
+   grep target from narrative prose that may paraphrase across
+   A-rounds, specs MAY declare a
    `<!-- watch-item-anchor: <short-slug> -->` comment at each point
    the invariant is referenced in spec prose. When the spec carries
    anchor comments, the D.6 gate command SHOULD grep for the
    anchor comment (stable, machine-targeted) rather than the
    verbatim watch-item phrase (subject to prose evolution). The
    anchor slug MUST match across all declaration sites within a
-   single spec. Example: `<!-- watch-item-anchor: pure-python -->`
-   paired with `grep -c "watch-item-anchor: pure-python" docs/specs/X.md`
-   expecting gte:1. Adopters who prefer the verbatim-phrase grep
-   may continue to use it; the anchor convention is opt-in per-spec.
+   single spec.
+
+   **Recommended gate shape: `eq:N`, not `gte:1`.** (v1.4+ SF-04
+   fix.) A `gte:1` anchor count is satisfied by a single anchor
+   at the top of the file even if the invariant prose is
+   paraphrased, moved, or silently removed elsewhere. The stronger
+   shape is `eq:N` where N is the count of distinct declaration
+   sites the invariant requires — each site of the invariant gets
+   an anchor comment; the gate counts anchors and requires equality.
+   Name N in the manifest's watch_item description or a paired
+   comment adjacent to the gate_prerequisites entry. Example:
+   `grep -c "watch-item-anchor: pure-python" docs/specs/X.md`
+   paired with `expect: eq:3` when the invariant is required at
+   §2.3 + §7.1 + §12.2. When one anchor silently disappears, the
+   gate false-fails with a clear count mismatch; when all three
+   anchors exist, the check passes.
+
+   `gte:1` remains permitted for adopters who accept the looser
+   contract (anchor-presence only; anchor-count decoupled from
+   invariant-site count). The recommended default becomes `eq:N`.
+
+   Adopters who prefer the verbatim-phrase grep may continue to
+   use it; the anchor convention is opt-in per-spec.
 4. **Carry-forward across rounds.** The attestation is restated in
    every round's consolidator + verifier output — not inherited
    from a prior round's CLEAN.
