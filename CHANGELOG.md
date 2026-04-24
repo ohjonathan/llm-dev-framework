@@ -3,6 +3,131 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
+## v1.4.0 — Released 2026-04-23 (PR #TBD, merge `TBD`)
+
+First v1.x release whose evidence base is a **single consolidated
+Phase-2 aggregate retro** (`docs/retros/phase-2-build-retro.md`,
+merge `e97873c`, post-sync `9610fc8`) rather than a multi-source
+cross-project merge. The aggregate retro pre-ran the evidence-
+weight merge across four deliverable retros (D8 / D9 / D10 / D11 /
+D12) + one cross-deliverable retro; the v1.4 build plan
+operationalized its §5 / §6 / §10 classifications verbatim without
+re-deriving evidence weights. Full 3-family review board (Claude +
+Codex + Gemini) per minor-release policy.
+
+**Non-goals held.** No breaking schema changes, no schema renames,
+no token removals. New schema fields are additive + optional —
+v1.0.0 / v1.1.0 / v1.1.1 / v1.2.0 / v1.3.0 manifest contracts
+preserved. The bundled example manifests stay at
+`manifest_version: "1.0.0"` / `"1.1.0"` but gained v1.4
+demonstration entries (`watch_item:`, `advisory_sidecars:`,
+`scope.composition_targets:`). v1.0.0 walkthrough byte-unchanged.
+
+> **⚠️ Declarative-only v1.4 schema fields.** v1.4 lands three
+> new top-level / scope-level manifest fields. Mechanical
+> enforcement coverage differs per field:
+>
+> | Field | Mechanical consumer | Status |
+> |---|---|---|
+> | `watch_item` | `scripts/verify-watch-item.sh` (Phase 6) | **Fully mechanical in v1.4** — Template 06 `## Watch-item re-attestation` presence + per-lens CLEAN/BREACHED enforcement on B.1 / B.3 / D.2 / D.3 / D.4 / D.5 artifacts |
+> | `advisory_sidecars[]` | `scripts/verify-advisory-stress-test.sh` (Phase 6, Parts A + B) | **Fully mechanical in v1.4** — Template 06 `## 5. Advisory stress-test section` canonical 4-column header + non-cardinality structural collision assertion |
+> | `scope.composition_targets[]` | none | **Declarative only in v1.4** — `verify-artifact-paths.sh` does NOT yet honor composition-target semantics as an "outside owned_paths" exemption at review-artifact path resolution time; mechanical consumer is v1.4.1 scope |
+> | Template 20 `injection_readiness.orchestrator_verified_*` | none | **Declarative only in v1.4** — self-certified orchestrator attestations; mechanical cross-check against on-disk state is v1.4.1 scope (**SC-1.4.1-01**, see Known limits below) |
+> | Template 15 `clarification_artifacts[].injection_ready:` | none | **Declarative only in v1.4** — enforcement lives in v1.4.1 disjoint-review verification |
+>
+> Adopters who opt into Template 20 / Template 23 / Template 15
+> chain in v1.4 MUST understand the declarative window exists and
+> plan their own process-discipline check (e.g., human reviewer of
+> the `disjoint_review` artifact body + orchestrator-attested
+> boolean re-verification) until v1.4.1 lands the mechanical
+> consumer.
+
+**Known limits + v1.4.1 closure commitments.** Three v1.4 known
+limits carry committed or candidate v1.4.1 closure paths, each
+sourced from the Phase 3 escalation-cluster mini-board
+(`review-board/v1.4-phase-3-checkpoint/`) and recorded at
+`frameworks/llm-dev-v1/docs/v1.4.1-scope-candidates.md`:
+
+| ID | Known limit | v1.4.1 closure path |
+|---|---|---|
+| **SC-1.4.1-01** | MB-R3-02 — D.3.1 injection-readiness declarative-only in v1.4 (exploitable by hollow Template 23 artifact + self-certified orchestrator booleans) | **Committed**: extend `verify-p3.sh` with 5-step cross-check (existence + frontmatter + body structural + family-distinctness + orchestrator-attestation reconciliation); ~80–120 lines Python + 3–4 fixtures |
+| **SC-1.4.1-02** | SF-R3-02 — Template 22 privacy-signal residuals (mutable-state returns; private-by-convention modules lacking privacy keywords; silence-defaults-to-public) | **Candidate** — manifest-level `upstream_private_symbols[]` + `upstream_mutable_state_returns[]` declaration; may defer to v1.5 |
+| **SC-1.4.1-03** | M1-GATE-ENFORCEMENT — advisory-sidecar four-OR entry gate declarative-only in framework.md P16 | **Candidate** — schema `advisory_sidecars[].justification` enum + cross-check against deliverable attributes; may defer to v1.5 |
+
+**Must-ship shipped (10 items — aggregate retro §5 cross-deliverable convergences).**
+
+| Item | Summary | Files |
+|------|---------|-------|
+| 1.1 (M8) | `scripts/dispatch-family-review.sh` gains `--artifact-root <path>` flag + intent `artifact_root:` field; wrapper honors the configured root for attestation artifact paths, `.prompts/`, `.raw/`. 1.1-fix follow-up closes containment-escape (`../outside` resolving outside repo) with repo-containment assertion using `.resolve()`. Closes the Phase-0 baseline `verify-family-dispatch.sh` FAIL on `d8-runtime-state-dispatch-intent.yaml`. Unlocks attestation-preserving deliverable reviews under `docs/.project-internal/reviews/` while preserving default framework-internal `review-board/` root. | `scripts/dispatch-family-review.sh`, `scripts/verify-family-dispatch.sh`, `scripts/verify-all.sh`, `templates/02-phase-dispatch-handoff.md`, `playbook.md`, `review-board/d8-runtime-state-dispatch-intent.yaml`, `examples/m8-artifact-root-fixture.py` |
+| 1.2 (M5) | Gemini 429 fallback-chain automation. Wrapper detects 429 via anchored regex (case-insensitive, digit-adjacency-safe), retries through declared `fallback_models[]` chain bounded at 2 attempts (3 total), records `model_used` / `fallback_reason` / `fallback_attempts[]` provenance in dispatch-result.yaml. Chain exhaustion escalates non-zero with stderr tail preserved. | `scripts/dispatch-family-review.sh`, `scripts/verify-all.sh`, `templates/02-phase-dispatch-handoff.md`, `examples/m5-fallback-chain-fixture.py` |
+| 2.1 (M9 core 1) | Schema `watch_item: "<str>"` top-level optional field. Free-text NORMATIVE invariant the deliverable's review chain must re-attest at every B.1 / B.3 / D.2 / D.3 / D.4 / D.5 artifact. BREACHED is blocker-grade regardless of lens; only user may authorize watch-item change (retro §9 guard-rail #10). Motivated by D11 ~47-attestation baseline + D12 early-warning validation. | `manifest/deliverable-manifest.schema.yaml`, `manifest/example-manifest.yaml` |
+| 2.2 (M9 core 2) | Schema `advisory_sidecars: [{family, role, entry_criteria, evidence_cap}]` top-level optional array. Escalation-only advisory-adversarial lens declarations. NOT counted in P3 family cardinality math; NOT in D.6 prerequisites (retro §9 guard-rail #16). Motivated by four-deliverable Phase 2 convergence (D9 + D10 + D11 + D12). | `manifest/deliverable-manifest.schema.yaml`, `manifest/example-manifest.yaml` |
+| 2.3 (M9 core 3) | Schema `scope.composition_targets: [{path, rationale, shares_with_deliverable_id}]` array distinct from `scope.allowed_paths`. Names paths the deliverable composes narrowly without owning (read-through narrow citations). Downstream-compose branch of the three-class D8-publication-gap taxonomy (retro §5 M4). Motivated by D11 A-r6 sanctioned direct-SQL precedent + D9 scope-refine + D12 D8.1 mini-escalation. | `manifest/deliverable-manifest.schema.yaml`, `manifest/example-manifest.yaml` |
+| 3.1 (M3) | Template 06 `## Watch-item re-attestation` mandatory section with CLEAN/BREACHED per lens + sub-bullet invariant enumeration. D.6 gate table `\| Watch item \| Status \|` row + G-cardinality-N grep verification. framework.md P15 principle: watch-item BREACHED is blocker-grade regardless of lens; orchestrator MAY NOT override. | `templates/06-meta-consolidator.md`, `framework.md`, `templates/07-final-approval-gate.md` |
+| 3.2 (M2) | `playbook.md § D.5` adds sub-phase `D.3.1 scope-refinement` with decision tree at halt-trigger-#8 fire (spec ambiguity → D.3.1; real defect → D.4 re-round). New `templates/20-d31-scope-refinement.md` + `templates/23-d31-review.md` disjoint-lens reviewer prompt. Template 15 `clarification_artifacts[]` frontmatter field. Explicit non-fix clause: "D.3.1 MUST NOT be used as orchestrator override of legitimate D.5 findings." | `playbook.md`, `templates/20-d31-scope-refinement.md`, `templates/23-d31-review.md`, `templates/15-verifier.md` |
+| 3.3 (M4) | Three-class D8-publication-gap taxonomy in `playbook.md § A`. Three-branch decision tree: (a) scope-refine via D.3.1 (from 3.2); (b) downstream-compose (new `templates/21-downstream-compose-rationale.md`); (c) D8.1 mini-escalation (new `templates/22-dn1-mini-escalation.md`). Selection rule: prefer (b) over (c) where both satisfy; prefer (a) only when spec wording is the source of disagreement. | `playbook.md`, `templates/21-downstream-compose-rationale.md`, `templates/22-dn1-mini-escalation.md` |
+| 3.4 (M1 + S5 paired) | Template 06 `## 5. Advisory stress-test section` with frozen 4-column shape: `advisory signal / consolidated disposition / new formal major? / non-preservation rationale`. framework.md P16 principle: `role: adversarial-advisory` catalog entry with four-OR entry-criteria gate (foundation_tier OR seam_heavy OR b_chain_expected >= 5 OR formal_adversarial_static_capped), family rule (NOT author; NOT formal adversarial; MAY overlap peer/alignment as separate worker session), non-gating cardinality rule. | `templates/06-meta-consolidator.md`, `framework.md`, `playbook.md` |
+| 4.1 (M6) | Direct-read discipline. Template 01 Phase-A preflight: for every referenced downstream artifact (schema column, ops-file path, repository method, substrate limit), record file:line citation before edit. Applies to A-author AND orchestrator inline edits. Playbook § Phase A — Direct-read discipline rule with canonical `cites:` block shape. Addresses D9 + D10 + D11 + D8 cross-deliverable high-cost friction (D10 alone lost 3 A-rounds). | `templates/01-worker-session-contract.md`, `playbook.md` |
+| 4.2 (M7) | Phase C anchors-at-first-commit standard. Playbook § Phase C — Anchors-at-first-commit section: all spec §18 anchors MUST land on the initial C-close commit. Template 13 anchor-coverage gate on C-close checklist. D.6 pre-gate friction metric (not blocker): anchor-coverage at C-close vs §18 intent. Addresses D8 (38 → 831 tests over 6 D.4 iterations) + D9 + D10 hidden `/history` branch. | `templates/13-implementation-author.md`, `playbook.md`, `templates/07-final-approval-gate.md` |
+| 4.3 (M10) | Two-phase commit pattern codified as framework.md P17 architecture principle + new atom doc `docs/atom/two-phase-commit-lifecycle-pattern.md` citing D12 `DefaultApprovalService` as reference implementation + D11 sentinel-ULID variant. Template 01 Phase-A M10 obligation: A-author of any D8-mutating service MUST cite the atom doc as baseline or document variance explicitly. | `docs/atom/two-phase-commit-lifecycle-pattern.md`, `framework.md`, `templates/01-worker-session-contract.md` |
+
+**Should-ship shipped (4 items).**
+
+| Item | Summary |
+|------|---------|
+| 5.1 (S4) | Template 14 fix-author report 5-section freeze: (1) per-ID closure table; (2) test-anchor additions; (3) watch-item re-attestation (references M3); (4) scope attestation; (5) regression count. Backward-compat: v1.3 section shape preserved. |
+| 5.2 (S5) | Template 06 advisory stress-test column freeze (paired with M1 Phase 3.4 commit). Column set locked: `advisory signal / consolidated disposition / new formal major? / non-preservation rationale`. Phase 5 records formal freeze + framework.md P16 cross-reference. |
+| 5.3 (S8) | Phase A anchor-to-file mapping frozen at B.3 Approve. Playbook § Phase A — Anchor-to-file stability section. New opt-in top-level manifest field `anchor_parity_strict: true` (default false) enables `verify-p3.sh` heuristic that extracts anchor-identifier sets from spec §11 + §18 table rows + asserts set-equality. Addresses D8 Rec #6 renamed-anchor friction pattern. |
+| 5.4 (S13) | Token catalog extensions: three new optional tokens `<VENV_BIN?>`, `<SUBAGENT_MODEL_PRODUCT?>`, `<SUBAGENT_SESSION_ISOLATION?>` under Category 4 Tooling, cross-listed as orchestrator-only. `<TEST_COMMAND>` example fill extended with `${VENV_BIN}/python -m pytest` canonical form. Optional `<CLI_FAMILY?>` generic deferred per plan (v1.3 explicit enumeration already works). |
+
+**Verify gates shipped (3 items — retro §9 guard-rail mechanical closures).**
+
+| Item | Summary |
+|------|---------|
+| 6.1 | `scripts/verify-watch-item.sh` — when manifest declares `watch_item:`, every B.1 / B.3 / D.2 / D.3 / D.4 / D.5 review artifact under the dispatch-result `expected_artifact` paths must contain `## Watch-item re-attestation` section with CLEAN/BREACHED per lens. Wired into `verify-all.sh`. Closes retro §9 guard-rail #10 + §5 M3 mechanical-closure target. |
+| 6.2 | `scripts/verify-self-review-caveat.sh` — when manifest's `self_review_caveats[]` is non-empty, review artifacts under the same dispatch must carry `self_review: true` frontmatter. Wired into `verify-all.sh`. Closes retro §9 guard-rail #14 + v1.3-retro ranked item 3 (verify-verdict-frontmatter target). |
+| 6.3 | `scripts/verify-advisory-stress-test.sh` — when manifest declares non-empty `advisory_sidecars:`, Part A asserts meta-consolidator contains `## 5. Advisory stress-test section` with canonical 4-column shape; Part B asserts sidecar (family, role) tuples do NOT collide with `model_assignments[]` entries (closes the cardinality-laundering attack surface). Wired into `verify-all.sh`. Closes retro §9 guard-rail #16 + §5 M1 + §6 S5 mechanical-closure target. |
+
+**Schema manifest_version enum.** Widened to include `"1.4.0"` per
+framework.md § Release discipline (v1.3 5.4). Adopters may now stamp
+manifests as v1.4.0 to opt into v1.4+ invariants (watch-item
+re-attestation mechanical enforcement, advisory-sidecars structural
+non-cardinality assertion, optional `anchor_parity_strict` heuristic).
+
+**Conformance suite.** 15 bash checks + 12 pure-Python fixtures green
+throughout the build. New in v1.4: `verify-watch-item.sh` (13th
+check), `verify-self-review-caveat.sh` (14th check),
+`verify-advisory-stress-test.sh` (15th check); three new pure-logic
+fixtures (`verify-watch-item-fixture.py`,
+`verify-self-review-caveat-fixture.py`,
+`verify-advisory-stress-test-fixture.py`) plus M8 / M5 / S8 fixtures
+from Phases 1 / 5. Pure-logic fixture pattern (Python port of check
+logic, no subprocess) scales cleanly — 36 cases across the 3 new
+Phase 6 fixtures.
+
+**Phase 3 escalation-cluster mini-board.** First formalized v1.4
+mini-board discipline: 5 rounds to Approve (r1 Needs-fixes → F1-F4
+→ r2 Needs-fixes → F5-F8 → r3 Needs-fixes → Path C + F9-F13 → r4
+cross-lens split → F14 → r5 Approve). Trail preserved at
+`review-board/v1.4-phase-3-checkpoint/` (21 verdict artifacts + 9
+wrapper-canonical prompts + 20 raw stdout/stderr captures).
+Diminishing-returns adversarial-review pattern observed — each
+round closed prior structural blockers while surfacing narrower
+residuals; r5 clean (codex alignment 7/7 PASS). MB-R3-02 deferred
+under user Path C directive (explicit scoped defer, not silent
+omission — see Known limits above).
+
+**Deferred** per aggregate retro §10 + build plan. Full list in
+`frameworks/llm-dev-v1/docs/v1.4.1-scope-candidates.md` +
+`docs/retros/phase-2-build-retro.md`:
+
+- **9 should-ship items** (S1, S2, S3, S6, S7, S9, S10, S11, S12) — v1.4.1 patch or later.
+- **4 watchlist items** (W.1–W.4) — watchlist per aggregate retro §7.
+- **5 sub-M9 optional schema fields** — `non_defect_classifications` / `carry_forward_deferrals` / `closes_blockers_by_round` / `post_round_refinements` / `clarification_artifacts` (Template 15 pair). v1.4.1 or later.
+- **v1.3.1 residuals** (CX-B1 / CX-B2 / ADV-01 / ADV-03 → issues #33–#35) — close in v1.3.1 patch, out of v1.4 regardless.
+- **v1.3-retro open items 1, 2, 4, 5, 8, 9, 10** — v1.4.1 / v1.5.
+- **Pre-tracked v1.4 minor-queue issues #28 (R-13 Blind Review Protocols) / #36 (R-30 mechanical consumers for v1.3 declarative schema fields) / #37 (R-31 mechanical author ≠ reviewer family)** — surfaced at Phase 0 close; held out of first-cut per user "keep the first cut exactly as the aggregate retro ranked it" directive.
+
 ## v1.3.0 — Released 2026-04-19 (PR #56, merge `23d1122`)
 
 First v1.x release to merge friction data from **two adopter projects

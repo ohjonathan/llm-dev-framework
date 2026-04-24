@@ -303,87 +303,121 @@ doctrine.
 
 ---
 
-## v1.4 — Signal-density lens-scaling + Agent Teams workflow
+## v1.4.0 — Released 2026-04-23
 
-**Trigger.** v1.3.1 patch lands; symmetric 3-lens doctrine proven
-in-flight during v1.3 Phase 4.1; Agent Teams
-(`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`, Claude Code v2.1.32+)
-available as an optional execution substrate for parallel-lens
-debate depth.
+**Status.** Released via PR #TBD (merge `TBD`). Second evidence-
+driven v1.x release; **first** whose evidence base is a **single
+consolidated Phase-2 aggregate retro**
+(`docs/retros/phase-2-build-retro.md`, merge `e97873c`, post-sync
+`9610fc8`) rather than a multi-source cross-project merge. Full
+3-family review board (Claude + Codex + Gemini) per minor-release
+policy.
 
-**Scope (three clusters, ~17 items, bundled to ~15).**
+**Scope shipped.** 20 items across 7 build phases (per
+`frameworks/llm-dev-v1/docs/v1.4-build-plan.md`; Phase 3 closed
+under canonical mini-board with 5 rounds to Approve + explicit
+Path C defer for MB-R3-02):
 
-### Cluster A — Lens-scaling doctrine codification (8 items)
+- **Phase 1 — dispatch-infrastructure cluster (2 items).** M8
+  `--artifact-root` / `--deliverable-mode` wrapper flag +
+  intent `artifact_root:` field (closes pre-existing baseline
+  FAIL + unlocks attestation-preserving deliverable reviews) ·
+  M5 gemini 429 fallback-chain automation (bounded 2-attempt
+  retry + explicit `fallback_attempts[]` provenance in
+  dispatch-result.yaml).
+- **Phase 2 — schema extensions M9 core 3 (3 items).** `watch_item:`
+  top-level optional string · `advisory_sidecars:` top-level optional
+  array (with hard non-cardinality rule) · `scope.composition_targets:`
+  array distinct from `scope.allowed_paths`. All declarative in Phase
+  2; mechanical consumers land in Phase 3 / Phase 6.
+- **Phase 3 — escalation cluster shipped as coupled unit (4
+  items).** M3 watch-item re-attestation consumer (Template 06 section
+  + D.6 gate row + framework.md P15) · M2 D.3.1 scope-refinement lane
+  + Template 20 + Template 23 disjoint-lens reviewer · M4 three-class
+  D8-publication-gap taxonomy (D.3.1 / downstream-compose T21 / D8.1
+  mini-escalation T22) · M1 advisory-adversarial escalation-only
+  promotion paired with S5 Template 06 advisory stress-test columns
+  (frozen 4-column shape) + framework.md P16 with four-OR entry
+  criteria. **Canonical mini-board** ran 5 rounds to Approve (r1→r5;
+  14 fix-commits F1–F14); trail preserved at
+  `review-board/v1.4-phase-3-checkpoint/`. MB-R3-02 (declarative
+  enforcement gameable) deferred under user Path C directive to v1.4.1
+  (SC-1.4.1-01, not silent omission).
+- **Phase 4 — author-discipline cluster (3 items).** M6 direct-read
+  discipline (Template 01 preflight + playbook § Phase A — Direct-read
+  discipline with `cites:` block) · M7 Phase C anchors-at-first-commit
+  (playbook § Phase C — Anchors-at-first-commit + Template 13 anchor-
+  coverage gate + D.6 friction metric) · M10 two-phase commit pattern
+  (framework.md P17 + new atom doc
+  `docs/atom/two-phase-commit-lifecycle-pattern.md` citing D12 reference
+  implementation + D11 sentinel-ULID variant).
+- **Phase 5 — should-ship first quartet (4 items).** S4 Template 14
+  fix-author report 5-section freeze · S5 Template 06 advisory stress-
+  test column freeze (documentation stamp over M1 columns) · S8
+  Phase A anchor-to-file frozen at B.3 Approve + new opt-in
+  `anchor_parity_strict:` field + verify-p3 cross-check · S13 token
+  catalog extensions (3 new optional tokens under Category 4 Tooling,
+  orchestrator-only).
+- **Phase 6 — verify gates (3 items — retro §9 guard-rail mechanical
+  closures).** `verify-watch-item.sh` (#10) · `verify-self-review-
+  caveat.sh` (#14) · `verify-advisory-stress-test.sh` (#16, Part A
+  consolidator section + canonical 4-column header + Part B sidecar
+  non-cardinality structural collision assertion). All wired into
+  `verify-all.sh`.
+- **Phase 7 — release (1 item).** Cross-family release review board
+  dogfooding Phase 1 M8 via explicit `--artifact-root` · Codex-
+  authored canonical verdict + Gemini reviewer-of-reviewer audit ·
+  CHANGELOG + ROADMAP + schema enum widen to `"1.4.0"`.
 
-Codifies the signal-density doctrine authorized 2026-04-19 and
-first applied in v1.3 Phase 4.1.
+**Non-goals held.** No breaking schema changes, no schema renames,
+no token removals. New schema fields are additive + optional —
+v1.0.0 / v1.1.0 / v1.1.1 / v1.2.0 / v1.3.0 manifest contracts
+preserved. Schema `manifest_version` enum widened to include
+`"1.4.0"`. v1.0.0 walkthrough byte-unchanged. Conformance suite
+green throughout the build (15 bash checks + 12 pure-Python
+fixtures at Phase 6 close).
 
-- Playbook doctrine section ("Signal-density lens-scaling") with
-  three-axis refinement: (1) breadth across family × lens-type
-  cells, (2) within-cell adversarial debate-depth, (3) no repeat
-  without debate.
-- Template 06 (family meta-consolidator) update — one-vote-per-
-  family weighting, lens-type agreement surface.
-- Template for B.3 cross-family canonical — iterate by lens-type
-  × family matrix.
-- Default external-family review-mode = `full-3-lens`;
-  `focused-adversarial` as resource-constrained override.
-- One-lens-per-session guard in `check-handoff.sh` /
-  `dispatch-family-review.sh`.
-- `supersedes:` field in dispatch-intent schema for re-authored
-  consolidators / artifacts.
-- Schema enum bump (v1.4.0).
-- Retro-source slot in v1.4 build plan for v1.3 Phase 4.1
-  friction capture.
+**Known limits + v1.4.1 closure commitments.** Phase 3 mini-board
+surfaced three deferrable items captured at
+`frameworks/llm-dev-v1/docs/v1.4.1-scope-candidates.md`:
 
-### Cluster B — Agent Teams workflow integration (9 items)
+| ID | Known limit | v1.4.1 status |
+|---|---|---|
+| **SC-1.4.1-01** | MB-R3-02 — D.3.1 injection-readiness declarative-only in v1.4 | **Committed** — 5-step `verify-p3.sh` extension (existence + frontmatter + body structural + family-distinctness + orchestrator-attestation reconciliation) |
+| **SC-1.4.1-02** | SF-R3-02 — Template 22 privacy-signal residuals (3 specific gaps) | **Candidate** — manifest-level declarative extensions; may defer to v1.5 |
+| **SC-1.4.1-03** | M1-GATE-ENFORCEMENT — advisory-sidecar four-OR entry gate declarative-only | **Candidate** — schema `advisory_sidecars[].justification` enum + cross-check; may defer to v1.5 |
 
-Codifies Agent Teams as an **optional execution substrate** for
-parallel lens work + review synthesis, without hard-coupling the
-framework to the experimental feature.
+Adopters who opt into Template 20 / Template 23 / Template 15 chain in
+v1.4 MUST understand the declarative-window exposure (hollow artifact
++ self-certified orchestrator booleans can bypass the structural
+check) and plan their own process-discipline backstop until v1.4.1
+lands.
 
-- Playbook section on Agent Teams as orchestration substrate.
-- Template 02 variant for teammate-invoker dispatch context.
-- Template 06 variant for team-based synthesis (bundles with
-  Cluster A Template 06 update).
-- Handoff conventions for team-based execution.
-- R-10 interaction with team authorship (within-team pre-check).
-- R-13 interaction — Agent Teams as concrete execution path for
-  blind-review (bundles with Cluster C #28).
-- Adversarial-depth protocol codified — 3–5 teammate debate
-  pattern as framework primitive.
-- Token-cost documentation (3–5x per team session).
-- Orchestrator-family coordination asymmetry note in
-  `framework.md` (coordination substrate currently Claude-only).
+**Deferred (v1.4.1 / v1.5).** Per aggregate retro §10 + build plan
+§Explicit deferrals:
 
-### Cluster C — Official R-items (3 items, already issue-tracked)
+| Category | Items | Target |
+|---|---|---|
+| Should-ship (aggregate retro §6) | S1, S2, S3, S6, S7, S9, S10, S11, S12 — 9 items | v1.4.1 patch or later |
+| Sub-M9 optional schema fields | `non_defect_classifications` / `carry_forward_deferrals` / `closes_blockers_by_round` / `post_round_refinements` / `clarification_artifacts` (5 fields) | v1.4.1 or later |
+| Watchlist (aggregate retro §7) | W.1–W.4 | watchlist |
+| Pre-tracked v1.4 minor-queue | #28 (R-13 Blind Review Protocols) / #36 (R-30 mechanical consumers) / #37 (R-31 full author ≠ reviewer enforcement) | v1.5+ |
+| v1.3-retro open items | items 1, 2, 4, 5, 8, 9, 10 | v1.4.1 / v1.5 |
+| v1.3.1 residuals | CX-B1 / CX-B2 / ADV-01 / ADV-03 (#33–#35) | v1.3.1 patch (out of v1.4 regardless) |
 
-| # | R-item | Summary |
-|---|--------|---------|
-| #28 | R-13 | Blind Review Protocols — reasoning laundering prevention. Implementation likely uses Agent Teams as substrate. |
-| #36 | R-30 | Mechanical consumers for declarative-only v1.3 schema fields. |
-| #37 | R-31 | Full mechanical author-family ≠ reviewer-family enforcement (supersedes R-25 tactical B8.5). |
-
-### Spec authoring process
-
-**v1.4 spec itself is reviewed under the Agent Teams-enhanced
-board.** First release dogfooding the new doctrine on its own
-specification:
-
-- Claude family: 3-lens via Agent Teams; adversarial teammate
-  team-of-3 for debate depth (the feature under review — dogfood
-  is especially valuable).
-- Codex family: 3-lens via hardened wrapper, single session per
-  lens.
-- Gemini family: 3-lens via hardened wrapper, single session per
-  lens.
-- Cross-family canonical (Codex-authored) + Gemini reviewer-of-
-  reviewer audit, same pattern as v1.3.0.
-
-### Blocks
-
-- v1.5 depends on v1.4 — spinoff review board assumes the v1.4
-  Agent Teams-enhanced workflow is available.
+**Exit criteria met.** Full 3-family review board (Claude peer +
+Codex alignment + Gemini adversarial) per minor-release policy
+via the new M8 `--artifact-root` dogfood. Canonical cross-family
+**Approve** at
+`frameworks/llm-dev-v1/review-board/v1.4.0-spec-verdict.md`
+(Codex-authored via hardened wrapper — Codex not author-family
+for framework release). Gemini reviewer-of-reviewer **Concur** at
+`frameworks/llm-dev-v1/review-board/v1.4.0-gemini-audit.md`.
+Merged via PR #TBD at `TBD`. CHANGELOG + ROADMAP stamped;
+aggregate v1.4 build retro closed with 7-subsection framework-
+learnings at `docs/retros/v1.4-build-retro.md`; Ontos archive at
+`docs/logs/2026-04-23_v1-4-0-release.md` via
+`ontos log -e "v1-4-0-release"`.
 
 ---
 
