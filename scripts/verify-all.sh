@@ -26,6 +26,7 @@ checks=(
   "verify-shellcheck.sh"
   "verify-version-bump.sh"
   "verify-watch-item.sh"
+  "verify-self-review-caveat.sh"
 )
 
 failed=()
@@ -193,6 +194,22 @@ if python3 "$bundle/examples/verify-watch-item-fixture.py"; then
   :
 else
   failed+=("verify-watch-item-fixture.py")
+fi
+echo
+
+# Phase 6.2 (v1.4+) fixture: confirm verify-self-review-caveat.sh's
+# YAML frontmatter parser + (family, phase) glob substitution correctly
+# distinguishes the four artifact outcomes (PASS / SKIP / missing-key /
+# explicit-false), survives malformed frontmatter (no-close /
+# scalar / bad-yaml) without crashing, and produces correct glob
+# patterns from the manifest's family_verdict template.
+# Closes retro §9 guard-rail #14 + v1.3-retro ranked item 3
+# mechanically.
+echo "::: verify-self-review-caveat-fixture.py :::"
+if python3 "$bundle/examples/verify-self-review-caveat-fixture.py"; then
+  :
+else
+  failed+=("verify-self-review-caveat-fixture.py")
 fi
 echo
 
