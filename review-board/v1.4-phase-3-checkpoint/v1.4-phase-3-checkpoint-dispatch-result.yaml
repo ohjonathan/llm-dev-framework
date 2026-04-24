@@ -116,3 +116,120 @@ results:
 
       124,492'
   fallback_reason: none
+- dispatch_id: v1.4-phase-3-checkpoint-gemini-adversarial-r2
+  family: gemini
+  role: adversarial
+  execution_provider: gemini
+  execution_cli: gemini
+  resolved_executable: /opt/homebrew/bin/gemini
+  resolved_executable_realpath: /opt/homebrew/Cellar/gemini-cli/0.38.2/libexec/lib/node_modules/@google/gemini-cli/bundle/gemini.js
+  cli_version: 0.38.2
+  provider_probe_hash: sha256:f64620764754f8e003bd18be394159b3550f7812e8c0504f2424af67d8197398
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - gemini
+  - -p
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/v1.4-phase-3-checkpoint-gemini-adversarial-r2.md
+  prompt_sha256: sha256:1158d2c1d4f0fc04db056f73799b937a08e4cc3606e4d74a41187a16faa33183
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-04-24T00:01:12Z'
+  ended_at: '2026-04-24T00:02:42Z'
+  raw_output_path: review-board/.raw/v1.4-phase-3-checkpoint-gemini-adversarial-r2.raw.txt
+  raw_output_hash: sha256:4f5de55ed2a825870e3e9765e6e5c64a86e994a88fc0ec9a704e3ef5640b1b03
+  evidence_cap: orchestrator-preflight
+  evidence_labels_used:
+  - orchestrator-preflight
+  evidence_cap_violations: 0
+  artifact_path: review-board/v1.4-phase-3-checkpoint/v1.4-phase-3-checkpoint-gemini-adversarial-r2.md
+  artifact_sha256: sha256:4f5de55ed2a825870e3e9765e6e5c64a86e994a88fc0ec9a704e3ef5640b1b03
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain:
+  - gemini-2.5-flash
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-04-24T00:01:12Z'
+    ended_at: '2026-04-24T00:02:42Z'
+    detected_429: false
+    stderr_tail_200: 'Error executing tool run_shell_command: Tool "run_shell_command"
+      not found. Did you mean one of: "grep_search", "cli_help", "read_file"?'
+  fallback_reason: none
+- dispatch_id: v1.4-phase-3-checkpoint-codex-alignment-r2
+  family: codex
+  role: alignment
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.121.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.121.0
+  provider_probe_hash: sha256:1828b3cf1f668ed8cfa29313b9bb9bc081f9a9e62785184fc68a71e58f61ac5a
+  model_id: auto
+  resolved_model: gpt-5.4
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --full-auto
+  - '-'
+  prompt_path: review-board/.prompts/v1.4-phase-3-checkpoint-codex-alignment-r2.md
+  prompt_sha256: sha256:c5f7f01edb0de74a89a3c11e734c36bb002feca98dd2f53a78ac67f56a7c004d
+  stdin_path: review-board/.prompts/v1.4-phase-3-checkpoint-codex-alignment-r2.md
+  stdin_sha256: sha256:c5f7f01edb0de74a89a3c11e734c36bb002feca98dd2f53a78ac67f56a7c004d
+  exit_code: 0
+  started_at: '2026-04-24T00:01:01Z'
+  ended_at: '2026-04-24T00:05:16Z'
+  raw_output_path: review-board/.raw/v1.4-phase-3-checkpoint-codex-alignment-r2.raw.txt
+  raw_output_hash: sha256:4a9ebe5b557aa4af8e55a423a56e90ac3ce003f938d4438626e81333bd93ec70
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/v1.4-phase-3-checkpoint/v1.4-phase-3-checkpoint-codex-alignment-r2.md
+  artifact_sha256: sha256:38a93085e4c925e0a30932c8e6a19f23eec553253f2d59877a98d138bed7d33f
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.4
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-04-24T00:01:01Z'
+    ended_at: '2026-04-24T00:05:16Z'
+    detected_429: true
+    stderr_tail_200: 'amed fix commits. This is not a schema/script/example/fixture
+      regression, but it does fail the literal "4 fix commits only" condition as written.
+
+      +
+
+      +## Verdict
+
+      +Approve-with-fixes
+
+
+      tokens used
+
+      77,169'
+  fallback_reason: none
