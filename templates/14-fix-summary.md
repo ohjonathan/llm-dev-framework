@@ -82,10 +82,92 @@ status: completed | halted
 
 # Fix Summary — <DELIVERABLE_ID> / D.4
 
+## Canonical 5-section structure (v1.4+ S4 freeze)
+
+The fix-summary artifact carries FIVE canonical reporting
+sections, frozen at v1.4 per aggregate retro §6 S4 + Phase 2
+D10/D11/D12 D.4-report structural convergence. Existing v1.3
+sections remain (backward-compat); the freeze declares which
+sections satisfy the canonical S4 contract:
+
+1. **Per-ID closure table** (§ Per-blocker fix table below).
+   Every preserved blocker ID closed via this D.4 round, with
+   fix summary + regression-test citation + file:line + evidence
+   label.
+2. **Test-anchor additions** (§ Test-anchor additions below).
+   New tests added during this D.4 round, explicitly tied to
+   the blockers they close + the spec §18 anchors they satisfy.
+   This is the D8-FL-C-under-tested back-fill visibility (retro
+   §5 M7 Phase C anchors discipline + S4 structural reporting).
+3. **Watch-item re-attestation** (§ Watch-item re-attestation
+   below — REQUIRED only when the manifest declares
+   `watch_item:` per M3 / framework.md §P15). Per-lens
+   CLEAN/BREACHED re-attestation at D.4 close, same shape as
+   Template 06.
+4. **Scope attestation** (§ Scope-lock proof below). Forbidden-
+   paths / cardinality-assertions / forbidden-symbols evidence.
+5. **Regression count** (§ Regression count below). Explicit
+   delta: blockers closed + tests added + lines changed +
+   commits in this D.4 round.
+
+Sections beyond the canonical 5 (Should-fix disposition, Spec
+deviations declared, Smoke checks after fix, Smoke-check
+re-baseline, Commits) are v1.3 carry-forward content that
+remains in the template — they supplement the canonical 5 but
+are not part of the S4 freeze.
+
 ## Per-blocker fix table
 | Blocker ID | Fix | Regression test | File:line | Evidence |
 |------------|-----|-----------------|-----------|----------|
 | <id>       | <what changed> | <test path + name> | <file:line> | direct-run / orchestrator-preflight |
+
+## Test-anchor additions (v1.4+ S4)
+
+Tests added during this D.4 round. Each row ties a new test to
+the preserved blocker it closes + the spec § 18 anchor it
+satisfies. Sections of spec § 18 already resolved at C-close
+do NOT appear here; this is strictly the D.4 back-fill delta.
+
+| Test file:line | Test name | Closes blocker | Satisfies spec § 18 anchor | Evidence |
+|----------------|-----------|----------------|----------------------------|----------|
+| <file:line>    | <name>    | <blocker ID>   | <§ 18 entry or "regression only — no § 18 anchor"> | direct-run / orchestrator-preflight |
+
+If the D.4 round shipped zero new tests (rare: pure-prose fix
+or configuration-only change), record: "Zero test-anchor
+additions this D.4 round. All blockers closed via non-test
+artifact changes; existing test coverage unchanged."
+
+## Watch-item re-attestation (v1.4+ S4; REQUIRED when manifest declares `watch_item:`)
+
+Omit this section entirely when the deliverable's manifest does
+NOT declare `watch_item:`. When `watch_item:` is declared,
+carry the same per-lens CLEAN/BREACHED re-attestation shape as
+Template 06 § Watch-item re-attestation. The fix-author
+re-attests the watch-item against the POST-FIX artifact state
+(not against the round-N-minus-1 state; carry-forward discipline
+per framework.md § P15 rule 4).
+
+**Watch-item text (verbatim from manifest):** <copy verbatim>
+
+**Per-lens attestation:**
+
+| Lens | Status | Invariants breached (if any) |
+|------|--------|------------------------------|
+| <fam1> Peer | CLEAN / BREACHED | <inline list + file:line> |
+| <fam2> Alignment | CLEAN / BREACHED | ... |
+| <fam3> Adversarial | CLEAN / BREACHED | ... |
+
+**Invariant enumeration:**
+
+- **Invariant 1:** <quote or paraphrase>
+  - Status post-fix: CLEAN / BREACHED
+  - Evidence cited: <file:line per breaching lens, or "no lens flagged" for CLEAN>
+- **Invariant 2:** ...
+
+BREACHED at D.4 close = blocker-grade regardless of lens
+(framework.md § P15 rule 2). HALT + escalate if the fix
+introduces a watch-item breach; do NOT ship a D.4 round that
+leaves a watch-item in BREACHED state.
 
 ## Should-fix disposition
 | Finding ID | Disposition | Rationale |
@@ -104,6 +186,26 @@ None, OR list each:
 - Forbidden paths unchanged: <evidence — git diff summary showing no touches outside allowed>
 - Cardinality assertions: <each assertion + pass/fail>
 - Forbidden symbols: <rg command + exit code>
+
+## Regression count (v1.4+ S4)
+
+Explicit delta for this D.4 round. Surfaces the closure-cost
+signal for retro framework-learnings calibration (D9 A-r3 16-for-
+1 blast-radius precedent; retro §6 S9 blast-radius counter).
+
+| Counter | Value |
+|---------|-------|
+| Preserved blockers CLOSED this round | N |
+| Preserved blockers REMAINING (re-deferred or not addressed) | N |
+| New tests added | N |
+| Lines changed (git diff --shortstat summary) | +N / -N |
+| Commits in this D.4 round | N |
+| New blockers INTRODUCED by this D.4 round (surfaced at D.5 r2) | N — ideally 0 |
+
+The "new blockers introduced" row is the blast-radius counter
+per retro §6 S9. Non-zero values indicate the D.4 round widened
+scope beyond the preserved-blockers set; surfaces at D.5 r2
+and feeds retro framework-learnings.
 
 ## Smoke checks after fix
 | Check | Result | Evidence |
