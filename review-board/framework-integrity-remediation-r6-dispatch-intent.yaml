@@ -1,0 +1,216 @@
+# framework-integrity-remediation r6 dispatch intent (v1.3+ external-CLI uniform).
+#
+# Round: r6 (Phase B.1 round 6 + Phase B.3 round 6).
+#
+# Schema reference: templates/02-phase-dispatch-handoff.md § Dispatch
+# provenance contract (v1.3+) + v1.4 M8 artifact_root field.
+#
+# Author family: claude-opus (authored the spec; current spec text on
+# disk has been revised in place through A-r1..A-r5). Per P3, claude-
+# opus is excluded from review. The B.1 r6 board uses claude-sonnet
+# (sibling-variant peer), codex (alignment), and gemini (adversarial —
+# provider distinct from author per the v1.2+ family-diversity invariant).
+# The B.3 r6 meta-consolidator runs in codex.
+#
+# Round-6 rerun rules:
+# - Spec under review is the current text on disk (~2836 lines after
+#   A-r5 added 1451 lines and removed 270), NOT the efc4f12 snapshot.
+#   Reviewers must not normalize back to that commit.
+# - Prior un-suffixed B.1/B.3 artifacts AND the four `-r5-` board
+#   artifacts in this directory are NOT inputs to the r6 reviews;
+#   they describe earlier spec revisions and are preserved for audit.
+# - Output artifacts use the `-r6-` infix. Do not collide with any
+#   prior un-suffixed or `-r5-` paths.
+#
+# Scope: Phase B.1 + Phase B.3 ONLY. No Phase C, D, or E work is
+# dispatched in this cycle. Deliverable is framework-only and not
+# user-facing — no Product lens at B.1, no Product verdict at B.3
+# (per template 06 USER_FACING=false default-path), no manifest
+# declares watch_item.
+#
+# Dispatch mode: hybrid. codex (alignment), gemini (adversarial), and
+# codex (B.3 meta-consolidator) flow through the wrapper as external
+# CLI dispatches. The claude-sonnet peer is dispatched via the
+# Agent-tool subagent path (mechanism: this orchestrator session
+# spawns a Claude-Sonnet subagent in-session via the Agent tool). The
+# wrapper rejects the local claude CLI binary — the user's
+# installation has a versioned-binary layout
+# (`~/.local/share/claude/versions/2.1.119`) whose realpath basename
+# `2.1.119` does not match the wrapper's `^(codex|gemini|claude)...$`
+# allowlist. Template 06 explicitly accommodates "Agent-tool-
+# dispatched Claude verdicts" alongside external CLI dispatches; this
+# is the canonical fallback for Claude-family workers when the local
+# CLI cannot be wrapper-dispatched.
+#
+# This intent file lists ONLY the three external-CLI dispatches
+# (codex alignment, gemini adversarial, codex meta-consolidator).
+# The claude-sonnet peer verdict will land at its expected_artifact
+# path via the Agent subagent's direct write; it is NOT recorded
+# here. verify-family-dispatch.sh --require-complete therefore scopes
+# only the 3 external entries.
+
+authoring_session_family: claude
+
+artifact_root: frameworks/llm-dev-v1/review-board
+
+dispatches:
+
+  # --- Phase B.1 r6 — Alignment lens (Codex) ---
+  - dispatch_id: framework-integrity-remediation-B.1-r6-codex-alignment
+    family: codex
+    role: alignment
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: frameworks/llm-dev-v1/review-board/framework-integrity-remediation-B.1-r6-codex-alignment.md
+    prompt_path: frameworks/llm-dev-v1/review-board/.prompts/framework-integrity-remediation-B.1-r6-codex-alignment.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Round-6 alignment review (deviations-from-approved-docs stance) of
+      the framework-integrity-remediation spec against framework.md,
+      playbook.md, the kickoff handoff, the scope proposal, and the
+      build plan. The current spec text on disk (~2836 lines after the
+      author's A-r5 revision; +1451 / -270 vs. efc4f12) is the
+      artifact under review (do NOT normalize to efc4f12). Re-test the
+      spec's claimed A-r5 closures of B.3 r5 SPEC-5 (Template 19
+      missing from architecture diagram + stale external-box count) and
+      SPEC-6 (Phase B backing check missing role-set [peer/alignment/
+      adversarial] validation + missing adversarial-provider
+      distinctness) against the current spec; if either closure is
+      incomplete, raise as a blocker with file:line citations to both
+      the spec and the governing framework doctrine. Also re-validate
+      A-r4 closures of SPEC-1..SPEC-4 if the A-r5 revision touched
+      adjacent text. Verify: (1) doctrine claims (P18 + canonical mode
+      labels) align with framework.md's existing principle structure;
+      (2) the eight named template/doctrine targets match the build
+      plan §6 cluster boundaries; (3) the new mechanical verifier
+      (`scripts/verify-lifecycle-claim.sh`) and its regression fixtures
+      match the kickoff §1.5 requirement and the build plan §6.3
+      acceptance criteria — particularly that the A-r5 fixture set
+      covers missing-role and same-provider-adversarial bypasses;
+      (4) §11 contract-enumeration covers every surface; (5) v1.4.1
+      release-line stamp is consistent with build plan §9 patch-shape
+      constraints — particularly that A-r5's substantial line addition
+      stayed within patch class; (6) the optional manifest
+      `lifecycle_mode` field preserves backward compatibility for
+      v1.0–v1.3 manifests. Direct-run cap permits grep/diff against
+      committed state.
+    status: pending
+
+  # --- Phase B.1 r6 — Adversarial lens (Gemini) ---
+  - dispatch_id: framework-integrity-remediation-B.1-r6-gemini-adversarial
+    family: gemini
+    role: adversarial
+    review_mode: full-3-lens
+    expected_provider: gemini
+    expected_cli: gemini
+    expected_model: auto
+    expected_artifact: frameworks/llm-dev-v1/review-board/framework-integrity-remediation-B.1-r6-gemini-adversarial.md
+    prompt_path: frameworks/llm-dev-v1/review-board/.prompts/framework-integrity-remediation-B.1-r6-gemini-adversarial.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Round-6 adversarial review of `framework-integrity-remediation-
+      spec-v1.0.md` (current text on disk after A-r5; do NOT normalize
+      to efc4f12). Pre-declared attack surfaces (per the prompt packet,
+      mirroring the spec's own §6 + §8 plus two new r6-specific lanes
+      targeting A-r5 closures):
+      (a) loopholes in the lifecycle-backing verifier
+          (`verify-lifecycle-claim.sh`) — hollow retro slipping past
+          the `framework lifecycle` mode-label gate; forbidden-phrase
+          scan bypassed via Unicode (NFKC) normalization or paraphrase
+          (spec §5.3 / risk #3);
+      (b) label laundering — orchestrator types `framework lifecycle`
+          but skips backing artifacts; fabricated verdict file with
+          same-family triplets defeating the ≥3-distinct-non-author-
+          families check;
+      (c) hollow-artifact bypass — empty / TBD / whitespace-only
+          canonical fields in cited verdict files (risk #2); zero-
+          width-space, markdown-comment, or HTML-escape bypasses;
+      (d) under-specified archive/postmortem enforcement — Tier B
+          transcript-evidence durability + self-attestation provider-
+          collision (§4.7); `--postmortem` mode parity with
+          `--require-complete`;
+      (e) author-family-in-review bypass — declare an `author_family`
+          matching one of three Phase B verdicts; or omit
+          `author_family` entirely; case/Unicode normalization bypass
+          on the `family == author_family` comparison;
+      (f) NEW r6 — A-r5 SPEC-5 closure attack: did adding Template 19
+          to the architecture diagram introduce any new diagram/prose
+          mismatches (e.g., new external-box count somewhere still
+          reads "two" while the diagram shows three; arrow direction
+          inverted; missing read/validation flow);
+      (g) NEW r6 — A-r5 SPEC-6 closure attack: does the new role-set
+          validation enforce `{peer, alignment, adversarial}` strictly
+          or can it be satisfied by `{peer, peer, peer}`, by an
+          unknown role string, or by case-folded variants; does the
+          adversarial-provider distinctness check normalize provider
+          strings the same way `family == author_family` does; do the
+          A-r5 regression fixtures cover both missing-role and same-
+          provider-adversarial bypass cases;
+      (h) mismatch between the spec and the framework's real artifact
+          model — particularly the user-facing Product-verdict branch
+          (§4.6 + §4.9 §validate-FL-product); does the spec match
+          Template 19's actual frontmatter shape and Phase B's real
+          artifact pattern;
+      (i) patch-shape drift — does any §4 component widen the
+          implementation surface past the v1.4.1 patch boundary
+          announced in §1 / §5.1; did A-r5's 1451-line addition stay
+          within patch class.
+      Adversarial provider distinctness is satisfied: gemini ≠ claude
+      (the author's provider). Static-inspection cap per d7/d8 + v1.4.0
+      precedent — gemini reasons over the spec text as inlined; the
+      Template 06 evidence-cap rule will auto-downgrade
+      static-inspection blockers to should-fix at B.3.
+    status: pending
+
+  # --- Phase B.3 r6 — Codex meta-consolidator ---
+  - dispatch_id: framework-integrity-remediation-B.3-r6-codex-meta-consolidator
+    family: codex
+    role: meta-consolidator
+    review_mode: meta-consolidation
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: frameworks/llm-dev-v1/review-board/framework-integrity-remediation-B.3-r6-verdict.md
+    prompt_path: frameworks/llm-dev-v1/review-board/.prompts/framework-integrity-remediation-B.3-r6-codex-meta-consolidator.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Round-6 meta-consolidation over the three r6 B.1 lens verdicts:
+      - frameworks/llm-dev-v1/review-board/framework-integrity-remediation-B.1-r6-claude-sonnet-peer.md
+      - frameworks/llm-dev-v1/review-board/framework-integrity-remediation-B.1-r6-codex-alignment.md
+      - frameworks/llm-dev-v1/review-board/framework-integrity-remediation-B.1-r6-gemini-adversarial.md
+      Produce canonical verdict (Approve / Needs Fixes / Halted)
+      using Template 06's required structure. Preserve direct-run-
+      evidenced blockers from claude-sonnet peer + codex alignment;
+      auto-downgrade gemini blockers to should-fix unless
+      corroborated by a same-finding direct-run citation from
+      another lens (template 06 evidence-cap rule). Emit
+      preserved_blocker_ids list and consolidation_mode field.
+      Apply the preserved-blocker circuit-breaker check vs. the prior
+      B.3 r5 verdict's preserved set (SPEC-5, SPEC-6): explicit
+      overlap on identical IDs is a stagnation signal, note it
+      explicitly in the verdict. The author's A-r5 revision was
+      explicitly intended to close both SPEC-5 and SPEC-6; if
+      either ID is preserved again at r6, that is a circuit-breaker
+      trip and the user must decide whether to escalate.
+      No Watch-item re-attestation section (manifest declares no
+      watch_item). No Advisory stress-test section (no
+      advisory_sidecars[] declared). No Product verdict (USER_FACING
+      = false; deliverable is framework-only).
+      R-10 self-attestation: this codex session runs
+      `verify-family-dispatch.sh --require-complete --intent
+      <r6-snapshot> --result <r6-result>` itself and records the
+      captured stdout sha256 in the verdict frontmatter under
+      `verify_family_dispatch_verified_by`; codex is non-orchestrator
+      family (the orchestrator is claude-opus), so the R-10 non-
+      orchestrator rule is satisfied. Direct-run cap permits cross-
+      checking verdict claims against the spec at
+      `frameworks/llm-dev-v1/docs/framework-integrity-remediation-spec-v1.0.md`.
+    status: pending

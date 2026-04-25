@@ -1,0 +1,126 @@
+results:
+- dispatch_id: framework-integrity-remediation-D.5-codex-verifier
+  family: codex
+  role: verifier
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.125.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.125.0
+  provider_probe_hash: sha256:6b03cece86df59111946c6b4156710c549bc348ad2e6aa2bb9f8129b3c526339
+  model_id: auto
+  resolved_model: gpt-5.5
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --full-auto
+  - '-'
+  prompt_path: frameworks/llm-dev-v1/review-board/.prompts/framework-integrity-remediation-D.5-codex-verifier.prompt.md
+  prompt_sha256: sha256:097f3bf190b0e8233c4b39d2c4b7a95a59d0ff0af834686dd2a97be3f14aeaca
+  stdin_path: frameworks/llm-dev-v1/review-board/.prompts/framework-integrity-remediation-D.5-codex-verifier.prompt.md
+  stdin_sha256: sha256:097f3bf190b0e8233c4b39d2c4b7a95a59d0ff0af834686dd2a97be3f14aeaca
+  exit_code: 0
+  started_at: '2026-04-25T22:28:21Z'
+  ended_at: '2026-04-25T22:31:08Z'
+  raw_output_path: frameworks/llm-dev-v1/review-board/.raw/framework-integrity-remediation-D.5-codex-verifier.raw.txt
+  raw_output_hash: sha256:a320854f588f0606c3003e4480a4e6fb2c8e24689050ee1e9deac3c4473023be
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  - orchestrator-preflight
+  evidence_cap_violations: 0
+  artifact_path: frameworks/llm-dev-v1/review-board/framework-integrity-remediation-D.5-codex-verifier.md
+  artifact_sha256: sha256:478c435a14c5e43f20081597c7b78914917990149f1df0f5165eaf7aff9b3ecb
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.5
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-04-25T22:28:21Z'
+    ended_at: '2026-04-25T22:31:08Z'
+    detected_429: true
+    stderr_tail_200: 'pe breaches.
+
+      +
+
+      +## Verdict
+
+      +
+
+      +Approve
+
+
+      2026-04-25T22:31:08.589186Z ERROR codex_core::session: failed to record rollout
+      items: thread 019dc6c2-15b0-7e80-ae99-8c655551a6e7 not found
+
+      tokens used
+
+      121,410'
+  fallback_reason: none
+- dispatch_id: framework-integrity-remediation-D.5-gemini-verifier
+  family: gemini
+  role: verifier
+  execution_provider: gemini
+  execution_cli: gemini
+  resolved_executable: /opt/homebrew/bin/gemini
+  resolved_executable_realpath: /opt/homebrew/Cellar/gemini-cli/0.38.2/libexec/lib/node_modules/@google/gemini-cli/bundle/gemini.js
+  cli_version: 0.38.2
+  provider_probe_hash: sha256:f64620764754f8e003bd18be394159b3550f7812e8c0504f2424af67d8197398
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - gemini
+  - -p
+  - <prompt-body-redacted>
+  prompt_path: frameworks/llm-dev-v1/review-board/.prompts/framework-integrity-remediation-D.5-gemini-verifier.prompt.md
+  prompt_sha256: sha256:d57ef94bbd47102c984f591048b34b4571a99ded9a81a133473503bd790dc808
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-04-25T22:31:10Z'
+  ended_at: '2026-04-25T22:35:13Z'
+  raw_output_path: frameworks/llm-dev-v1/review-board/.raw/framework-integrity-remediation-D.5-gemini-verifier.raw.txt
+  raw_output_hash: sha256:b945acc5ab10bd05e26419d80ba9a0390045ae9b0ab2290de1d9ac5e7c0f8313
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - orchestrator-preflight
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: frameworks/llm-dev-v1/review-board/framework-integrity-remediation-D.5-gemini-verifier.md
+  artifact_sha256: sha256:d6bbe01e7e53e8ed000704d7c835dee93c8964e31098efc37bae45077ec35593
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-04-25T22:31:10Z'
+    ended_at: '2026-04-25T22:35:13Z'
+    detected_429: false
+    stderr_tail_200: 'ocalAgentExecutor] Skipping subagent tool ''cli_help'' for agent
+      ''generalist'' to prevent recursion.
+
+      [LocalAgentExecutor] Skipping subagent tool ''generalist'' for agent ''generalist''
+      to prevent recursion.'
+  fallback_reason: none

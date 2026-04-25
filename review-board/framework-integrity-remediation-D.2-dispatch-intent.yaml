@@ -1,0 +1,301 @@
+# framework-integrity-remediation D.2 dispatch intent (v1.3+ external-CLI uniform).
+#
+# Phase: D.2 (Code Review) + D.3 (Code Consolidation).
+#
+# Schema reference: templates/02-phase-dispatch-handoff.md § Dispatch
+# provenance contract (v1.3+) + v1.4 M8 artifact_root field.
+#
+# Spec under review: frameworks/llm-dev-v1/docs/framework-integrity-remediation-spec-v1.0.md
+# (approved at B.3 r9 2026-04-25; canonical verdict
+# review-board/framework-integrity-remediation-B.3-r9-verdict.md, zero
+# preserved blockers).
+#
+# Implementation candidate under review: the CURRENT ON-DISK STATE of
+# `frameworks/llm-dev-v1/` in this worktree (branch
+# codex/framework-amendment-cycle, parent commit 381c3c4 with
+# uncommitted Phase C edits). Reviewers MUST consume the worktree
+# state, not the committed snapshot at 381c3c4. The Phase C
+# implementation surface is enumerated in spec §4.1–§4.12 (doctrine,
+# templates, schema, README, tokens, verifier script, ten fixtures +
+# helper fixture, verify-all.sh wiring).
+#
+# Author family: claude-opus (authored the spec via A-r1..A-r9; per
+# Phase C close also produced the implementation). Per P3, claude-
+# opus is excluded from D.2 review. The D.2 board uses claude-sonnet
+# (sibling-variant peer; provider distinctness not required for
+# peer), codex (alignment), and gemini (adversarial — provider
+# distinct from author per the v1.2+ family-diversity invariant).
+# The D.3 meta-consolidator runs in codex (mirrors B.3 r9; codex
+# carries both alignment and meta-consolidator in two separate
+# worker sessions per P10).
+#
+# Dispatch mode: hybrid. codex (alignment), gemini (adversarial), and
+# codex (D.3 meta-consolidator) flow through the wrapper as external-
+# CLI dispatches. The claude-sonnet peer is dispatched via the Agent-
+# tool subagent path (mechanism: the orchestrator session spawns a
+# Claude-Sonnet subagent in-session via the Agent tool). The wrapper
+# rejects the local claude CLI binary because the user's installation
+# has a versioned-binary layout whose realpath basename does not
+# match the wrapper's `^(codex|gemini|claude)...$` allowlist. Template
+# 06 explicitly accommodates "Agent-tool-dispatched Claude verdicts"
+# alongside external CLI dispatches; this is the canonical fallback
+# for Claude-family workers.
+#
+# This intent file lists ONLY the three external-CLI dispatches
+# (codex alignment, gemini adversarial, codex meta-consolidator).
+# The claude-sonnet peer verdict will land at its expected_artifact
+# path via the Agent subagent's direct write; it is NOT recorded
+# here. verify-family-dispatch.sh --require-complete therefore scopes
+# only the 3 external entries (and the dedicated D.2-only snapshot
+# `framework-integrity-remediation-dispatch-intent-D.2-snapshot.yaml`
+# scopes to the 2 D.2 entries during the consolidator's R-10 self-
+# attestation, where the in-flight D.3 entry would otherwise FAIL
+# --require-complete).
+#
+# Stop conditions: this cycle covers D.2 + D.3 only. D.4 / D.5 / D.6
+# are NOT dispatched here regardless of outcome. If D.3 returns
+# Approve, the orchestrator stops and reports the deliverable is
+# ready for the next Phase D gate prompt; if D.3 returns Needs Fixes
+# or Re-scope, the orchestrator stops and reports preserved blockers
+# for the user to dispatch a separate D.4 fix-pass orchestration.
+
+authoring_session_family: claude
+
+artifact_root: frameworks/llm-dev-v1/review-board
+
+dispatches:
+
+  # --- Phase D.2 — Alignment lens (Codex) ---
+  - dispatch_id: framework-integrity-remediation-D.2-codex-alignment
+    family: codex
+    role: alignment
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: frameworks/llm-dev-v1/review-board/framework-integrity-remediation-D.2-codex-alignment.md
+    prompt_path: frameworks/llm-dev-v1/review-board/.prompts/framework-integrity-remediation-D.2-codex-alignment.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Phase D.2 alignment review (deviations-from-approved-docs stance)
+      of the current on-disk Phase C implementation against the
+      approved spec at
+      frameworks/llm-dev-v1/docs/framework-integrity-remediation-spec-v1.0.md
+      (B.3 r9 Approve, zero preserved blockers). The artifact under
+      review is the CURRENT WORKTREE STATE of `frameworks/llm-dev-v1/`
+      — not commit 381c3c4 — including: scripts/verify-lifecycle-claim.sh
+      (new, ~506 LoC); the ten new examples/lifecycle-claim-*.md
+      fixtures + the helper examples/d6-gate-fixture-failed.md;
+      additive edits to manifest/deliverable-manifest.schema.yaml
+      (manifest_version enum widened to include "1.4.1"; new optional
+      top-level lifecycle_mode property); demonstrating line in
+      manifest/example-user-facing-manifest.yaml; doctrine additions
+      to framework.md (P18 + canonical mode labels block); playbook.md
+      additions (mode-label discipline subsection + extended failure-
+      mode catalog row); README.md verification-table row + status
+      note; templates/{00,02,08,09,13}-*.md patches; tokens.md
+      MODE_LABEL token; verify-all.sh fixture-regression block (lines
+      ~74–123 with no-arg exit-64 assertion). Cross-check every
+      Phase C change against §4.1–§4.12 of the spec; flag any
+      out-of-scope edit, any spec §4.x file the implementation did NOT
+      change, any §11 contract-enumeration row that no longer resolves
+      to a real anchor, any spec-vs-code wording drift on the six
+      diagnostics (`missing-role`, `duplicate-role`, `same-provider-
+      adversarial`, `author-family-in-review`, `author-family-in-
+      product-review`, `missing-product-verdict`) plus the four
+      A-r4..A-r9-traceable diagnostics (`author-family-disagreement`,
+      `author-family-unattested`, `info-product-verdict-cardinality-
+      skipped`, `hollow-field`). Specifically re-validate: (1) §4.9
+      `§validate-FL-product` author-family-exclusion sub-step is
+      present in the verifier and fires unconditionally on
+      user-facing FL retros — no `--manifest` required (SPEC-8 r7
+      closure preserved); (2) the §4.9 role-set walk produces
+      `missing-role` for any role-set missing one or more of
+      {peer, alignment, adversarial} including the
+      `{peer, peer, alignment}` adversarial-absent shape and reserves
+      `duplicate-role` for sets where all three required roles are
+      already present and one is duplicated (SPEC-6 r8→r9 normalized
+      semantics preserved); (3) the adversarial-provider distinctness
+      check fires after the role-set walk passes; (4) the verifier
+      emits `info-product-verdict-cardinality-skipped` when
+      `--manifest` is absent on `user_facing: true` retros (DB-2
+      narrowing); (5) `verify-all.sh` keeps `verify-lifecycle-claim.sh`
+      out of the generic `checks=( ... )` array (DB-1 closure) and
+      asserts the no-arg exit 64; (6) `manifest_version` enum
+      widening is additive only — six existing entries unchanged +
+      `"1.4.1"` appended (SPEC-1 closure); (7) the `lifecycle_mode`
+      schema field is optional, has the three correct enum values,
+      and pre-v1.4.1 manifests continue to validate; (8) every spec
+      §11 contract-enumeration row whose anchor type is `function`,
+      `cli-flag`, `schema-field`, or `test` resolves to a concrete
+      surface in the on-disk implementation (Template-12 compliance);
+      (9) doctrine framing in framework.md P18 + canonical mode
+      labels block matches the spec verbatim or with only
+      orthography-equivalent variation; (10) playbook.md mode-label
+      discipline + failure-mode catalog row + halt-class references
+      land where the spec says they should. Direct-run cap permits
+      grep/diff/test invocation against the worktree.
+    status: pending
+
+  # --- Phase D.2 — Adversarial lens (Gemini) ---
+  - dispatch_id: framework-integrity-remediation-D.2-gemini-adversarial
+    family: gemini
+    role: adversarial
+    review_mode: full-3-lens
+    expected_provider: gemini
+    expected_cli: gemini
+    expected_model: auto
+    expected_artifact: frameworks/llm-dev-v1/review-board/framework-integrity-remediation-D.2-gemini-adversarial.md
+    prompt_path: frameworks/llm-dev-v1/review-board/.prompts/framework-integrity-remediation-D.2-gemini-adversarial.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Phase D.2 adversarial review of the current on-disk Phase C
+      implementation. Pre-declared attack surfaces (per spec §6 + §8 +
+      §11; mirror the same ten attack shapes Phase B exercised against
+      the spec, now exercised against the SHIPPED CODE):
+      (a) label bypass — author a retro citing fabricated verdict
+          paths; verify the script's `missing-artifact` diagnostic
+          fires on each missing path. Confirm the fabricated-path
+          attack does NOT pass even when the path string looks
+          plausible.
+      (b) hollow bypass — author a retro citing real verdict files
+          whose canonical fields are empty / `TBD` / `<TODO>` /
+          whitespace-only / `none` / `n/a`. Confirm
+          `lifecycle-claim-label-bypass.md` exercises this and the
+          script's HOLLOW_VALUES set covers all six (NFKC-normalized,
+          case-insensitive).
+      (c) forbidden-phrase paraphrase + Unicode bypass — author a
+          retro using paraphrased forbidden phrases or
+          zero-width-space-injected variants ("framework discipline"
+          with ZWSP, fullwidth hyphen, etc.). Confirm the verifier's
+          `normalize()` strips invisible codepoints and NFKC-normalizes
+          before grep; confirm the script's six FORBIDDEN_PHRASES
+          constant matches the spec's §4.2 list.
+      (d) author-family bypass shapes — `author_family` declared and
+          equal to one of the cited Phase B verdict's `family`
+          (author-family-in-review FAIL); `author_family` omitted
+          (author-family-unattested FAIL); `author_family` declared
+          but disagrees with cited Phase A spec frontmatter
+          (author-family-disagreement FAIL). Confirm the
+          `lifecycle-claim-author-family-bypass.md` fixture exercises
+          the first shape and the verifier path covers all three.
+      (e) engineering role-set bypass — cite `{peer, peer, alignment}`
+          (adversarial absent) — must FAIL with `missing-role`; cite
+          `{peer, alignment, adversarial, peer}` (4 entries; all
+          required roles present + duplicate) — must FAIL with
+          `duplicate-role`; confirm A-r9 SPEC-6 normalization holds
+          in shipped code. Confirm `lifecycle-claim-missing-role.md`
+          exercises the missing-role shape.
+      (f) same-provider adversarial — `author_family: claude-opus`
+          plus adversarial verdict from `claude-sonnet` — must FAIL
+          with `same-provider-adversarial`. Confirm
+          `lifecycle-claim-same-provider-adversarial.md` exercises
+          this and the verifier's `provider()` parser splits on the
+          first hyphen as documented.
+      (g) Product author-family bypass — `user_facing: true` plus
+          `author_family: <X>` plus a Phase D.2 Product verdict whose
+          `family: <X>` — must FAIL with
+          `author-family-in-product-review`; the SPEC-8 r7 closure's
+          author-family-exclusion sub-step under
+          `§validate-FL-product` MUST fire unconditionally on
+          user-facing FL retros (no `--manifest` required). Probe:
+          does the implementation correctly distinguish between the
+          ≥1 floor + per-board cardinality (which DOES require
+          `--manifest`) vs author-family exclusion (which does NOT)?
+      (h) self-attestation provider collision — author a postmortem
+          with `governing_input: true`, `authoring_family: codex` and
+          a non_author_attestation entry whose `reviewer_family:
+          codex-something`. The provider-distinct check must FAIL.
+          Probe: does the verifier's `provider()` parser correctly
+          handle hyphenated-variant family names?
+      (i) verify-d6-gate.sh subprocess attack — does the verifier
+          delegate cleanly to the existing helper, or does it parse
+          the gate inline? A reimplementation would be a SPEC-12
+          helper-divergence violation. Confirm the wrapper subprocess
+          call uses the v1.2+ stable signature (one positional
+          argument, propagates exit code).
+      (j) info-line emission test — when `--manifest` is absent on
+          `user_facing: true`, confirm `info-product-verdict-
+          cardinality-skipped` is emitted as info (does NOT change
+          exit status). Does the implementation actually do this, or
+          does it silently drop the info line?
+      (k) verify-all.sh wiring attack — does the fixture-regression
+          block correctly assert exit 64 for the no-arg invocation?
+          Does the script accidentally place `verify-lifecycle-claim`
+          in the generic `checks=( ... )` array (DB-1 regression)?
+          What happens if a fixture's expected exit code does not
+          match (does the block clearly emit `FAIL <fixture> ...
+          expected=N got=M`)?
+      (l) schema additivity attack — does adding `lifecycle_mode` to
+          a pre-v1.4.1 manifest still validate? Does the `enum`
+          ordering preserve all six pre-existing entries? Are there
+          any new `required:` invariants that would break old
+          manifests?
+      (m) mode-label discipline attack — does the verifier handle the
+          three canonical mode labels case-sensitively? What about
+          NFKC-normalized variants of the mode label itself? Does
+          the manifest cross-check (`--manifest` carries
+          `lifecycle_mode`) correctly flag mismatch with the retro's
+          `mode_label`?
+      Adversarial provider distinctness is satisfied: gemini ≠ claude
+      (the author's provider). Static-inspection cap per d7/d8 + v1.4
+      precedent — gemini reasons over the implementation files
+      statically; the Template 06 evidence-cap rule will auto-
+      downgrade static-inspection blockers to should-fix at D.3
+      unless corroborated by another lens via direct-run.
+    status: pending
+
+  # --- Phase D.3 — Codex meta-consolidator ---
+  - dispatch_id: framework-integrity-remediation-D.3-codex-meta-consolidator
+    family: codex
+    role: meta-consolidator
+    review_mode: meta-consolidation
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: frameworks/llm-dev-v1/review-board/framework-integrity-remediation-D.3-verdict.md
+    prompt_path: frameworks/llm-dev-v1/review-board/.prompts/framework-integrity-remediation-D.3-codex-meta-consolidator.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Phase D.3 meta-consolidation over the three D.2 lens verdicts:
+      - frameworks/llm-dev-v1/review-board/framework-integrity-remediation-D.2-claude-sonnet-peer.md
+      - frameworks/llm-dev-v1/review-board/framework-integrity-remediation-D.2-codex-alignment.md
+      - frameworks/llm-dev-v1/review-board/framework-integrity-remediation-D.2-gemini-adversarial.md
+      Produce canonical verdict (Approve / Needs Fixes / Re-scope)
+      using Template 06's required structure. Preserve direct-run-
+      evidenced blockers from claude-sonnet peer + codex alignment;
+      auto-downgrade gemini blockers to should-fix unless corroborated
+      by a same-finding direct-run citation from another lens (Template
+      06 evidence-cap rule + the explicit Gemini evidence-cap rule
+      from spec §6). Emit preserved_blocker_ids list and
+      consolidation_mode field. No fast-path (manifest_version is
+      not declared in this deliverable's manifest; default-path
+      only). No author-direct (not authorized). No Watch-item
+      re-attestation section (manifest declares no `watch_item`). No
+      Advisory stress-test section (no `advisory_sidecars[]`). No
+      Product verdict (USER_FACING = false; deliverable is framework-
+      only). No `cardinality_assertions` re-baseline (manifest does
+      not declare any cardinality_assertions for this deliverable).
+      R-10 self-attestation: this codex session runs
+      `bash scripts/verify-family-dispatch.sh --require-complete
+      --intent <D.2-snapshot> --result <D.2-result>` itself and
+      records the captured stdout sha256 in the verdict frontmatter
+      under `verify_family_dispatch_verified_by`; codex is non-
+      orchestrator family (the orchestrator is claude-opus), so the
+      R-10 non-orchestrator rule is satisfied. Also verify the
+      claude-sonnet peer artifact's frontmatter (family: claude-
+      sonnet, role: peer, phase: D.2, status: completed) and record
+      its sha256 under `agent_tool_peer_verified`. Confirm none of
+      the three D.2 verdict files lives under
+      `review-board/_invalidated/` and none declares
+      `do_not_consolidate: true`. Direct-run cap permits cross-
+      checking verdict claims against the worktree implementation
+      files (verify-lifecycle-claim.sh, fixtures, schema, framework /
+      playbook / templates).
+    status: pending

@@ -1,0 +1,162 @@
+# framework-integrity-remediation D.5 dispatch intent (v1.3+ external-CLI uniform).
+#
+# Phase: D.5 (Verifier).
+#
+# Schema reference: templates/02-phase-dispatch-handoff.md § Dispatch
+# provenance contract (v1.3+) + v1.4 M8 artifact_root field.
+#
+# Spec under verification:
+# frameworks/llm-dev-v1/docs/framework-integrity-remediation-spec-v1.0.md
+# (approved at B.3 r9 2026-04-25; canonical verdict
+# review-board/framework-integrity-remediation-B.3-r9-verdict.md, zero
+# preserved blockers).
+#
+# Implementation candidate under verification: the CURRENT ON-DISK
+# WORKTREE STATE of `frameworks/llm-dev-v1/` after the Phase D.4 fix
+# pass (branch codex/framework-amendment-cycle, parent commit 381c3c4
+# with uncommitted Phase C + D.4 edits). Verifiers MUST consume the
+# worktree state, not the committed snapshot at 381c3c4. The post-fix
+# implementation surface includes the D.4-authored
+# `validate_backing_frontmatter` helper (verify-lifecycle-claim.sh:236-264),
+# the `BACKING_FRONTMATTER_CONTRACT` walk (:396-413), the per-verdict
+# `status: completed` enforcement (:452-460), the
+# `phase_b_product_files` split (:494-509), and the manifest-backed
+# Product cardinality branch (:528-565); two new regression fixtures
+# (`examples/lifecycle-claim-invalid-backing-frontmatter.md` +
+# `examples/lifecycle-claim-product-cardinality.md`) plus two new stub
+# files (`examples/lifecycle-claim-fixtures/B-3-verdict-halted.md` +
+# `examples/lifecycle-claim-fixtures/manifest-multi-b1.yaml`); and the
+# `verify-all.sh` `lifecycle_fixtures[]` extension to a 4-field
+# `name|flag|exit|optional_manifest_relpath` shape (entries 11 + 12).
+#
+# Author family: claude-opus (the D.4 fix-author family per
+# review-board/framework-integrity-remediation-D.4-fix-summary.md
+# frontmatter). Per P3, claude-opus is EXCLUDED from D.5
+# verification. The D.5 board uses three distinct non-author
+# verifier families:
+#   - claude-sonnet (sibling-variant verifier; provider distinctness
+#     not required for verifier role)
+#   - codex (verifier; provider distinct from author)
+#   - gemini (verifier; provider distinct from author)
+#
+# Dispatch mode: hybrid. codex (verifier) and gemini (verifier) flow
+# through the wrapper as external-CLI dispatches. The claude-sonnet
+# verifier is dispatched via the Agent-tool subagent path (mechanism:
+# the orchestrator session spawns a Claude-Sonnet subagent in-session
+# via the Agent tool with `model: sonnet`). The wrapper rejects the
+# local claude CLI binary because the user's installation has a
+# versioned-binary layout whose realpath basename does not match the
+# wrapper's `^(codex|gemini|claude)...$` allowlist. Template 06
+# explicitly accommodates "Agent-tool-dispatched Claude verdicts"
+# alongside external CLI dispatches; this is the canonical fallback
+# for Claude-family workers and was the precedent set in D.2 of this
+# very deliverable (peer lens, claude-sonnet via Agent tool).
+#
+# This intent file lists ONLY the two external-CLI dispatches (codex
+# verifier, gemini verifier). The claude-sonnet verifier verdict
+# will land at its expected_artifact path via the Agent subagent's
+# direct write; it is NOT recorded here. verify-family-dispatch.sh
+# --require-complete therefore scopes only the 2 external entries
+# and is run against THIS snapshot file alongside the
+# D.5-dispatch-result.yaml the wrapper appends per dispatch.
+#
+# Pre-fix checkpoint note (orchestrator-authorized substitution):
+# the pre-fix D.3 candidate was NOT checkpoint-committed separately
+# before D.4. Verifiers treat the direct-run reproductions preserved
+# in the D.3 verdict and the D.2 codex-alignment artifact as the
+# authoritative original-failure record for CODE-1 and CODE-2. This
+# substitution is authorized by the orchestrator's session contract;
+# verifiers are instructed to HALT explicitly if they conclude the
+# missing pre-fix checkpoint makes a reliable verdict impossible
+# despite the authorization.
+#
+# Stop conditions: this cycle covers D.5 ONLY. D.6 is NOT
+# dispatched here regardless of outcome. If D.5 verifiers all
+# Approve, the orchestrator stops and reports the deliverable is
+# ready for the next Phase D gate prompt; if any D.5 verifier
+# returns Request Further Fixes, the orchestrator stops and reports
+# preserved blockers for the user to dispatch a separate D.6 or
+# D.4-re-round orchestration.
+
+authoring_session_family: claude
+
+artifact_root: frameworks/llm-dev-v1/review-board
+
+dispatches:
+
+  # --- Phase D.5 — Verifier lens (Codex) ---
+  - dispatch_id: framework-integrity-remediation-D.5-codex-verifier
+    family: codex
+    role: verifier
+    review_mode: verifier
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: frameworks/llm-dev-v1/review-board/framework-integrity-remediation-D.5-codex-verifier.md
+    prompt_path: frameworks/llm-dev-v1/review-board/.prompts/framework-integrity-remediation-D.5-codex-verifier.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Phase D.5 verifier review of the post-D.4 worktree state. The
+      verifier confirms two things and only two things per Template 15:
+      (1) each preserved blocker in the D.3 canonical verdict (CODE-1,
+      CODE-2) is addressed by the D.4 fix; (2) the fix did not regress
+      anything else. Direct-run cap permits invocation of:
+      `bash frameworks/llm-dev-v1/scripts/verify-lifecycle-claim.sh
+      --retro examples/lifecycle-claim-invalid-backing-frontmatter.md`
+      (CODE-1 closure: expect exit 1 + `invalid-backing-frontmatter:
+      phase_b_canonical_verdict_path status='halted' (expected
+      'completed')`); `bash scripts/verify-lifecycle-claim.sh --retro
+      examples/lifecycle-claim-product-cardinality.md --manifest
+      examples/lifecycle-claim-fixtures/manifest-multi-b1.yaml`
+      (CODE-2 closure: expect exit 1 + `missing-product-verdict:
+      manifest declares 2 executed user-facing Phase B board/round(s)
+      in review_rounds[]; only 1 resolvable Phase B Product
+      verdict(s) cited in phase_b_product_verdict_paths`); and `bash
+      scripts/verify-all.sh` (regression: expect exit 0 with all 12
+      lifecycle_fixtures + no-arg-usage-error PASS or SKIP cleanly).
+      Pre-fix checkpoint substitution applies: D.3 verdict + D.2
+      codex-alignment record are the authoritative original-failure
+      provenance for CODE-1 and CODE-2 (D.4 was not checkpoint-
+      committed before the fix). Verifier MUST HALT explicitly if it
+      concludes a reliable verdict is impossible despite this
+      substitution. P3 author-family exclusion satisfied: codex ≠
+      claude-opus (the D.4 fix-author family).
+    status: pending
+
+  # --- Phase D.5 — Verifier lens (Gemini) ---
+  - dispatch_id: framework-integrity-remediation-D.5-gemini-verifier
+    family: gemini
+    role: verifier
+    review_mode: verifier
+    expected_provider: gemini
+    expected_cli: gemini
+    expected_model: auto
+    expected_artifact: frameworks/llm-dev-v1/review-board/framework-integrity-remediation-D.5-gemini-verifier.md
+    prompt_path: frameworks/llm-dev-v1/review-board/.prompts/framework-integrity-remediation-D.5-gemini-verifier.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Phase D.5 verifier review of the post-D.4 worktree state. Same
+      two-thing contract as the codex verifier: (1) each preserved
+      blocker (CODE-1, CODE-2) is addressed by the D.4 fix; (2) no
+      regression. Direct-run cap permits invocation of the same three
+      commands enumerated for the codex verifier (CODE-1 fixture
+      closure, CODE-2 fixture + manifest closure, verify-all.sh
+      smoke). Gemini's lens additionally probes optional adversarial
+      surfaces (whitespace/NFKC variants of `status: completed`,
+      round-suffix `B.1-r5` regex matching, dangling fixture path
+      coverage, malformed-frontmatter handling) — these are bonus
+      probes, not CODE-1/CODE-2 closure dependencies; they may
+      surface should-fix observations but do NOT block closure if the
+      two preserved blockers are mechanically closed by the D.4 fix.
+      Pre-fix checkpoint substitution applies: D.3 verdict + D.2
+      codex-alignment record are the authoritative original-failure
+      provenance. Verifier MUST HALT explicitly if it concludes a
+      reliable verdict is impossible despite this substitution. P3
+      author-family exclusion satisfied: gemini ≠ claude-opus (the
+      D.4 fix-author family); adversarial-provider distinctness
+      preserved (gemini ≠ claude provider).
+    status: pending

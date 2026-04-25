@@ -1,0 +1,278 @@
+# framework-integrity-remediation r9 dispatch intent (v1.3+ external-CLI uniform).
+#
+# Round: r9 (Phase B.1 round 9 + Phase B.3 round 9).
+#
+# Schema reference: templates/02-phase-dispatch-handoff.md § Dispatch
+# provenance contract (v1.3+) + v1.4 M8 artifact_root field.
+#
+# Author family: claude-opus (authored the spec; current spec text on
+# disk has been revised in place through A-r1..A-r9). Per P3, claude-
+# opus is excluded from review. The B.1 r9 board uses claude-sonnet
+# (sibling-variant peer), codex (alignment), and gemini (adversarial —
+# provider distinct from author per the v1.2+ family-diversity invariant).
+# The B.3 r9 meta-consolidator runs in codex.
+#
+# Round-9 rerun rules:
+# - Spec under review is the current text on disk (3,471 lines after
+#   A-r9 closure of B.3 r8 SPEC-6 regression: §4.9 pseudocode role-set
+#   sub-bullet rewrite, §4.6 retro-template prose clause (i) rewrite,
+#   §4.6 retro-template halt-condition rewrite, A.5 self-review preamble
+#   addition, end-of-spec A-r9 closure attestation), NOT any prior
+#   commit snapshot. Reviewers must not normalize back to earlier text.
+# - Prior un-suffixed B.1/B.3 artifacts AND the fifteen `-r5-`/`-r6-`/
+#   `-r7-`/`-r8-` board artifacts in this directory are NOT inputs to
+#   the r9 reviews; they describe earlier spec revisions and are
+#   preserved for audit.
+# - Output artifacts use the `-r9-` infix. Do not collide with any
+#   prior un-suffixed, `-r5-`, `-r6-`, `-r7-`, or `-r8-` paths.
+#
+# Scope: Phase B.1 + Phase B.3 ONLY. No Phase C, D, or E work is
+# dispatched in this cycle. Deliverable is framework-only and not
+# user-facing — no Product lens at B.1, no Product verdict at B.3
+# (per template 06 USER_FACING=false default-path), no manifest
+# declares watch_item.
+#
+# Dispatch mode: hybrid. codex (alignment), gemini (adversarial), and
+# codex (B.3 meta-consolidator) flow through the wrapper as external
+# CLI dispatches. The claude-sonnet peer is dispatched via the
+# Agent-tool subagent path (mechanism: the orchestrator session
+# spawns a Claude-Sonnet subagent in-session via the Agent tool). The
+# wrapper rejects the local claude CLI binary — the user's
+# installation has a versioned-binary layout
+# (`~/.local/share/claude/versions/2.1.119`) whose realpath basename
+# `2.1.119` does not match the wrapper's `^(codex|gemini|claude)...$`
+# allowlist. Template 06 explicitly accommodates "Agent-tool-
+# dispatched Claude verdicts" alongside external CLI dispatches; this
+# is the canonical fallback for Claude-family workers when the local
+# CLI cannot be wrapper-dispatched.
+#
+# This intent file lists ONLY the three external-CLI dispatches
+# (codex alignment, gemini adversarial, codex meta-consolidator).
+# The claude-sonnet peer verdict will land at its expected_artifact
+# path via the Agent subagent's direct write; it is NOT recorded
+# here. verify-family-dispatch.sh --require-complete therefore scopes
+# only the 3 external entries (and the dedicated B.1-only snapshot
+# `framework-integrity-remediation-dispatch-intent-B.1-r9-snapshot.yaml`
+# scopes to the 2 B.1 entries during the consolidator's R-10 self-
+# attestation, where the in-flight B.3 entry would otherwise FAIL
+# --require-complete).
+
+authoring_session_family: claude
+
+artifact_root: frameworks/llm-dev-v1/review-board
+
+dispatches:
+
+  # --- Phase B.1 r9 — Alignment lens (Codex) ---
+  - dispatch_id: framework-integrity-remediation-B.1-r9-codex-alignment
+    family: codex
+    role: alignment
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: frameworks/llm-dev-v1/review-board/framework-integrity-remediation-B.1-r9-codex-alignment.md
+    prompt_path: frameworks/llm-dev-v1/review-board/.prompts/framework-integrity-remediation-B.1-r9-codex-alignment.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Round-9 alignment review (deviations-from-approved-docs stance) of
+      the framework-integrity-remediation spec against framework.md,
+      playbook.md, the kickoff handoff, the scope proposal, and the
+      build plan. The current spec text on disk (3,471 lines after the
+      author's A-r9 revision) is the artifact under review (do NOT
+      normalize to any earlier commit). Re-test the spec's claimed
+      A-r9 closure of B.3 r8 SPEC-6 (role-set diagnostic contract was
+      internally inconsistent — §4.9 pseudocode said `{peer, peer,
+      alignment}` emits `duplicate-role` while §4.10 fixture table,
+      §6 integration test, and §8 attack surface assigned `missing-role`
+      to the same shape) against the current spec; if the closure is
+      incomplete (e.g., §4.9 pseudocode still has any surface assigning
+      `duplicate-role` to a missing-required-role shape, §4.6 retro
+      prose clause (i) or halt condition still misclassifies, A.5
+      self-review preamble omits the A-r9 normalization clause, the
+      end-of-spec A-r9 closure attestation grep claims do not match
+      reality, or any cross-surface reference (§4.10 fixture, §6
+      integration test, §8 Risk #8, §10.2 state-machine box, §11
+      enumeration row) silently regressed during the §4.9/§4.6 prose
+      edits), raise as a blocker with file:line citations to both the
+      spec and any governing framework doctrine. Re-validate A-r4..A-r6
+      closures of SPEC-1..SPEC-7, A-r7 closure of DB-1/DB-2, and A-r8
+      closure of SPEC-8 did not regress when A-r9 touched §4.9 / §4.6
+      / A.5 prose. Verify: (1) the diagnostic-enum names (`missing-role`,
+      `duplicate-role`) themselves are unchanged (A-r9 normalizes only
+      the assignment of inputs to outputs, NOT the enum); (2) the
+      underlying role-set rule ({peer, alignment, adversarial} from
+      distinct non-author families) is unchanged; (3) the `adversarial
+      absent` clarifier introduced in §4.9 / §4.6 actually appears at
+      the locations the closure attestation claims; (4) fixture count
+      remains exactly ten (no new fixture added; A-r9 was prose-only);
+      (5) §10.1 architecture diagram unchanged (SPEC-7 closure
+      preserved); (6) `manifest_version` enum still appends exactly
+      `"1.4.1"` (no schema churn); (7) §11 contract-enumeration rows
+      for `missing-role` and `duplicate-role` still anchor to the
+      role-set-validation emitter function and remain unchanged;
+      (8) `§validate-FL-product` author-family-exclusion sub-step
+      remains intact (SPEC-8 closure preservation); (9) v1.4.1 release-
+      line stamp is consistent with build plan §9 patch-shape
+      constraints — particularly that A-r9's prose-only edits stayed
+      within patch class. Direct-run cap permits grep/diff against
+      committed state.
+    status: pending
+
+  # --- Phase B.1 r9 — Adversarial lens (Gemini) ---
+  - dispatch_id: framework-integrity-remediation-B.1-r9-gemini-adversarial
+    family: gemini
+    role: adversarial
+    review_mode: full-3-lens
+    expected_provider: gemini
+    expected_cli: gemini
+    expected_model: auto
+    expected_artifact: frameworks/llm-dev-v1/review-board/framework-integrity-remediation-B.1-r9-gemini-adversarial.md
+    prompt_path: frameworks/llm-dev-v1/review-board/.prompts/framework-integrity-remediation-B.1-r9-gemini-adversarial.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Round-9 adversarial review of `framework-integrity-remediation-
+      spec-v1.0.md` (current text on disk after A-r9; do NOT normalize
+      to any earlier commit). Pre-declared attack surfaces (per the
+      prompt packet, mirroring the spec's own §6 + §8 plus an r9-
+      specific lane targeting A-r9 SPEC-6 regression closure):
+      (a) loopholes in the lifecycle-backing verifier
+          (`verify-lifecycle-claim.sh`) — hollow retro slipping past
+          the `framework lifecycle` mode-label gate; forbidden-phrase
+          scan bypassed via Unicode (NFKC) normalization or paraphrase
+          (spec §5.3 / risk #3);
+      (b) label laundering — orchestrator types `framework lifecycle`
+          but skips backing artifacts; fabricated verdict file with
+          same-family triplets defeating the ≥3-distinct-non-author-
+          families check;
+      (c) hollow-artifact bypass — empty / TBD / whitespace-only
+          canonical fields in cited verdict files (risk #2); zero-
+          width-space, markdown-comment, or HTML-escape bypasses;
+      (d) under-specified archive/postmortem enforcement — Tier B
+          transcript-evidence durability + self-attestation provider-
+          collision (§4.7); `--postmortem` mode parity with
+          `--require-complete`;
+      (e) author-family-in-review bypass — declare an `author_family`
+          matching one of three Phase B verdicts; or omit
+          `author_family` entirely; case/Unicode normalization bypass
+          on the `family == author_family` comparison;
+      (f) A-r6/A-r7 SPEC-7 closure regression: did A-r9 prose edits
+          to §4.9 / §4.6 introduce any NEW diagram/prose mismatch in
+          §10.1; do README.md, manifest schema, and example manifest
+          still appear in the diagram and the prose external-box
+          enumeration;
+      (g) A-r5/A-r6 SPEC-6 closure regression (the ORIGINAL closure):
+          does the role-set validation still enforce {peer, alignment,
+          adversarial} strictly; do the two A-r6 fixtures still
+          regress missing-role + same-provider-adversarial bypass;
+      (h) mismatch between the spec and the framework's real artifact
+          model — particularly the user-facing Product-verdict branch
+          (§4.6 + §4.9 §validate-FL-product); does this still match
+          Template 19's actual frontmatter shape;
+      (i) patch-shape drift — does any §4 component widen the
+          implementation surface past the v1.4.1 patch boundary
+          announced in §1 / §5.1; did A-r9's prose-only edits stay
+          within patch class (no new principle, no phase-machine
+          change, no new fixture, no new diagnostic);
+      (j) A-r8 SPEC-8 closure attack (carried forward): is the
+          `author-family-in-product-review` diagnostic still enforced
+          unconditionally on user-facing FL retros; is the §6 seventh
+          negative self-test still a real bypass-shape exercise (not
+          a hollow paste); did A-r9 prose edits to adjacent text
+          accidentally weaken the SPEC-8 closure;
+      (k) NEW r9 — A-r9 SPEC-6 regression closure attack: did
+          normalizing the `{peer, peer, alignment}` → `missing-role`
+          mapping actually close the cross-surface inconsistency, or
+          did it introduce a NEW failure surface? Probe specifically:
+          - Does §4.9 pseudocode role-set sub-bullet now enumerate
+            both shapes (missing-required-role → `missing-role`;
+            extra-duplicate-role-when-required-present → `duplicate-
+            role`) without any leftover surface that still assigns
+            `duplicate-role` to a missing-required-role shape?
+          - Does §4.6 retro-template prose clause (i) state the
+            normalized contract, and does the §4.6 halt condition
+            (the prose clause that lifts diagnostics into a halt) use
+            the same normalized contract?
+          - Does the A.5 self-review preamble actually contain an
+            A-r9 clause referencing the diagnostic normalization, or
+            is it a hollow placeholder?
+          - Do the end-of-spec A-r9 closure attestation grep claims
+            (`grep -nE 'duplicate role with no other role of (a|the)
+            missing type'` returns zero hits; `grep -n 'adversarial
+            absent'` returns ≥1 hit in §4.9 + §4.6) actually hold
+            against the current spec text? Stale grep claims would
+            be a regression of A-r9's own attestation.
+          - Cross-surface scan: do §4.10 fixture table, §6 integration
+            test, §8 Risk #8, §10.2 state-machine box, §11 enumeration
+            rows ALL agree with the new normalized contract, or did
+            A-r9's prose-only edits in §4.9 / §4.6 leave a stale
+            cross-reference somewhere?
+          - Bypass attempts on the new normalization: does the
+            verifier classify `{alignment, alignment, alignment}`,
+            `{peer}`, `{}` as `missing-role`? Does it classify
+            `{peer, alignment, adversarial, peer}` as `duplicate-
+            role`? What about `{peer, alignment, adversarial,
+            unknown}` — does an unknown role enum get rejected?
+          - Cross-reference fidelity: are the line numbers cited in
+            the A-r9 closure attestation correct against the current
+            spec, or is it line-number rot?
+      Adversarial provider distinctness is satisfied: gemini ≠ claude
+      (the author's provider). Static-inspection cap per d7/d8 + v1.4.0
+      precedent — gemini reasons over the spec text as inlined; the
+      Template 06 evidence-cap rule will auto-downgrade
+      static-inspection blockers to should-fix at B.3.
+    status: pending
+
+  # --- Phase B.3 r9 — Codex meta-consolidator ---
+  - dispatch_id: framework-integrity-remediation-B.3-r9-codex-meta-consolidator
+    family: codex
+    role: meta-consolidator
+    review_mode: meta-consolidation
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: frameworks/llm-dev-v1/review-board/framework-integrity-remediation-B.3-r9-verdict.md
+    prompt_path: frameworks/llm-dev-v1/review-board/.prompts/framework-integrity-remediation-B.3-r9-codex-meta-consolidator.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Round-9 meta-consolidation over the three r9 B.1 lens verdicts:
+      - frameworks/llm-dev-v1/review-board/framework-integrity-remediation-B.1-r9-claude-sonnet-peer.md
+      - frameworks/llm-dev-v1/review-board/framework-integrity-remediation-B.1-r9-codex-alignment.md
+      - frameworks/llm-dev-v1/review-board/framework-integrity-remediation-B.1-r9-gemini-adversarial.md
+      Produce canonical verdict (Approve / Needs Fixes / Halted)
+      using Template 06's required structure. Preserve direct-run-
+      evidenced blockers from claude-sonnet peer + codex alignment;
+      auto-downgrade gemini blockers to should-fix unless
+      corroborated by a same-finding direct-run citation from
+      another lens (template 06 evidence-cap rule). Emit
+      preserved_blocker_ids list and consolidation_mode field.
+      Apply the preserved-blocker circuit-breaker check vs. the prior
+      B.3 r8 verdict's preserved set (SPEC-6): explicit overlap on
+      identical IDs is a stagnation signal, note it explicitly in the
+      verdict. The author's A-r9 revision was explicitly intended to
+      close the SPEC-6 regression; if the ID is preserved again at r9,
+      that is a circuit-breaker trip (this would be the THIRD time
+      SPEC-6 has surfaced — original at r5, regressed at r8, third
+      occurrence at r9) and the user must decide whether to escalate.
+      Re-emergence of any of SPEC-1..SPEC-5 / SPEC-7 / SPEC-8 (already
+      closed via A-r4/A-r5/A-r6/A-r7/A-r8) is a regression signal and
+      must be flagged. No Watch-item re-attestation section (manifest
+      declares no watch_item). No Advisory stress-test section (no
+      advisory_sidecars[] declared). No Product verdict (USER_FACING
+      = false; deliverable is framework-only).
+      R-10 self-attestation: this codex session runs
+      `verify-family-dispatch.sh --require-complete --intent
+      <r9-snapshot> --result <r9-result>` itself and records the
+      captured stdout sha256 in the verdict frontmatter under
+      `verify_family_dispatch_verified_by`; codex is non-orchestrator
+      family (the orchestrator is claude-opus), so the R-10 non-
+      orchestrator rule is satisfied. Direct-run cap permits cross-
+      checking verdict claims against the spec at
+      `frameworks/llm-dev-v1/docs/framework-integrity-remediation-spec-v1.0.md`.
+    status: pending

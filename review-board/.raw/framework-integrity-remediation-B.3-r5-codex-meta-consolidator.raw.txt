@@ -1,0 +1,16 @@
+Wrote the canonical B.3 r5 verdict to:
+
+[framework-integrity-remediation-B.3-r5-verdict.md](/private/tmp/johnny-os-framework-amendment/frameworks/llm-dev-v1/review-board/framework-integrity-remediation-B.3-r5-verdict.md)
+
+Result: **Needs Fixes**, `status: completed`.
+
+Preserved blockers:
+- `SPEC-5`: Template 19 prose/diagram mismatch.
+- `SPEC-6`: lifecycle verifier does not fully enforce P3/P4 Phase B role/provider structure.
+
+R-10 verification passed:
+- `verify-family-dispatch.sh --require-complete` exit `0`
+- output sha256: `341f44b7f94f889cd24f3bb5f33ef1537e82601b30017a0a2285341ac68d6ddc`
+- Claude peer artifact sha256: `97baa5477e38bab3ebdc9a2568578a0ca6c94e8d18598f8e2e27889385af33df`
+
+I did not edit the spec or family verdicts, and I did not run `git commit`. I also did not run `ontos log` because the task explicitly limited writes to the verdict file.

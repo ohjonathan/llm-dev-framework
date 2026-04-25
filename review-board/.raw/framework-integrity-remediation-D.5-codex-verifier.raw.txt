@@ -1,0 +1,10 @@
+Wrote the D.5 verifier artifact at [framework-integrity-remediation-D.5-codex-verifier.md](/private/tmp/johnny-os-framework-amendment/frameworks/llm-dev-v1/review-board/framework-integrity-remediation-D.5-codex-verifier.md).
+
+Verdict: `Approve`.
+
+Direct-run checks completed:
+- CODE-1 regression exited `1` with expected `invalid-backing-frontmatter` diagnostic.
+- CODE-2 regression exited `1` with expected `missing-product-verdict` diagnostic.
+- `bash frameworks/llm-dev-v1/scripts/verify-all.sh` exited `0` with `verify-all: PASSED`.
+
+No commit made, and D.6 was not started.

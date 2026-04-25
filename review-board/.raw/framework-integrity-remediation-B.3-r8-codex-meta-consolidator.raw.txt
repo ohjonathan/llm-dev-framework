@@ -1,0 +1,12 @@
+Wrote the canonical B.3 r8 verdict here:
+
+[framework-integrity-remediation-B.3-r8-verdict.md](/private/tmp/johnny-os-framework-amendment/frameworks/llm-dev-v1/review-board/framework-integrity-remediation-B.3-r8-verdict.md)
+
+Result: **Needs Fixes**. Preserved blocker: `SPEC-6`. `SPEC-8` is not preserved, so the r7 `SPEC-8` circuit breaker does not trip. Gemini’s four blockers were downgraded under the r8 static-inspection evidence-cap rule.
+
+Verification completed:
+- R-10 dispatch verifier passed for codex + gemini r8 artifacts.
+- Claude peer artifact exists, has matching frontmatter, and its sha256 is embedded.
+- Frontmatter parses successfully.
+- No spec or family verdict files were edited.
+- No git commit was run.

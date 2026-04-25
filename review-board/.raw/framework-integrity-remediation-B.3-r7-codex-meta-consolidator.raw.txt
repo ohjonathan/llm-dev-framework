@@ -1,0 +1,10 @@
+Wrote the canonical B.3 r7 verdict to [framework-integrity-remediation-B.3-r7-verdict.md](/private/tmp/johnny-os-framework-amendment/frameworks/llm-dev-v1/review-board/framework-integrity-remediation-B.3-r7-verdict.md:1).
+
+Result: `Needs Fixes`, `status: completed`, preserved blocker IDs: `[SPEC-8]`.
+
+Verification completed:
+- R-10 dispatch verifier passed for Codex + Gemini B.1 r7 artifacts.
+- Claude peer artifact exists and frontmatter matches `family: claude-sonnet`, `role: peer`, `status: completed`.
+- Verdict frontmatter parsed successfully.
+- Watch-item and advisory sections are omitted as required.
+- No commit was run, and I did not edit the spec or family verdicts.

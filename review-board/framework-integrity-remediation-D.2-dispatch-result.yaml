@@ -1,0 +1,173 @@
+results:
+- dispatch_id: framework-integrity-remediation-D.2-gemini-adversarial
+  family: gemini
+  role: adversarial
+  execution_provider: gemini
+  execution_cli: gemini
+  resolved_executable: /opt/homebrew/bin/gemini
+  resolved_executable_realpath: /opt/homebrew/Cellar/gemini-cli/0.38.2/libexec/lib/node_modules/@google/gemini-cli/bundle/gemini.js
+  cli_version: 0.38.2
+  provider_probe_hash: sha256:f64620764754f8e003bd18be394159b3550f7812e8c0504f2424af67d8197398
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - gemini
+  - -p
+  - <prompt-body-redacted>
+  prompt_path: frameworks/llm-dev-v1/review-board/.prompts/framework-integrity-remediation-D.2-gemini-adversarial.prompt.md
+  prompt_sha256: sha256:701149a4e41b7b46120b86a3eb6353d5f0d0108244c682f5058955ce000d85b5
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-04-25T21:26:36Z'
+  ended_at: '2026-04-25T21:29:30Z'
+  raw_output_path: frameworks/llm-dev-v1/review-board/.raw/framework-integrity-remediation-D.2-gemini-adversarial.raw.txt
+  raw_output_hash: sha256:4d892dc7047c85fa406a328bbf68ebcef1dde7aaca888162375a5d1fed647327
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: frameworks/llm-dev-v1/review-board/framework-integrity-remediation-D.2-gemini-adversarial.md
+  artifact_sha256: sha256:c4f23e647aedb7a26dbec80b34ea7661ce31a05f487a85608149a63e9b0810d7
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-04-25T21:26:36Z'
+    ended_at: '2026-04-25T21:29:30Z'
+    detected_429: false
+    stderr_tail_200: 'ocalAgentExecutor] Skipping subagent tool ''cli_help'' for agent
+      ''generalist'' to prevent recursion.
+
+      [LocalAgentExecutor] Skipping subagent tool ''generalist'' for agent ''generalist''
+      to prevent recursion.'
+  fallback_reason: none
+- dispatch_id: framework-integrity-remediation-D.2-codex-alignment
+  family: codex
+  role: alignment
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.125.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.125.0
+  provider_probe_hash: sha256:6b03cece86df59111946c6b4156710c549bc348ad2e6aa2bb9f8129b3c526339
+  model_id: auto
+  resolved_model: gpt-5.5
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --full-auto
+  - '-'
+  prompt_path: frameworks/llm-dev-v1/review-board/.prompts/framework-integrity-remediation-D.2-codex-alignment.prompt.md
+  prompt_sha256: sha256:9544b38913600a081839cc1fa1dd418a72ce5f19720409ece4262a1ccfbcdd57
+  stdin_path: frameworks/llm-dev-v1/review-board/.prompts/framework-integrity-remediation-D.2-codex-alignment.prompt.md
+  stdin_sha256: sha256:9544b38913600a081839cc1fa1dd418a72ce5f19720409ece4262a1ccfbcdd57
+  exit_code: 0
+  started_at: '2026-04-25T21:26:32Z'
+  ended_at: '2026-04-25T21:31:24Z'
+  raw_output_path: frameworks/llm-dev-v1/review-board/.raw/framework-integrity-remediation-D.2-codex-alignment.raw.txt
+  raw_output_hash: sha256:ff1ac2d68e2f8ba82ef9c262adeb813b436b8b097d68274ec0d465282d58d1a4
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: frameworks/llm-dev-v1/review-board/framework-integrity-remediation-D.2-codex-alignment.md
+  artifact_sha256: sha256:8c573fe809f21d24b93c85ed79e27008052581bed4dd51e6690aca05cee578d4
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.5
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-04-25T21:26:32Z'
+    ended_at: '2026-04-25T21:31:24Z'
+    detected_429: true
+    stderr_tail_200: "ct verdict \u2014 unexpectedly exited 0.\n\n2026-04-25T21:31:24.155673Z\
+      \ ERROR codex_core::session: failed to record rollout items: thread 019dc689-8019-7e10-bcc5-839681df72be\
+      \ not found\ntokens used\n168,107"
+  fallback_reason: none
+- dispatch_id: framework-integrity-remediation-D.3-codex-meta-consolidator
+  family: codex
+  role: meta-consolidator
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.125.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.125.0
+  provider_probe_hash: sha256:6b03cece86df59111946c6b4156710c549bc348ad2e6aa2bb9f8129b3c526339
+  model_id: auto
+  resolved_model: gpt-5.5
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --full-auto
+  - '-'
+  prompt_path: frameworks/llm-dev-v1/review-board/.prompts/framework-integrity-remediation-D.3-codex-meta-consolidator.prompt.md
+  prompt_sha256: sha256:fa25f5900aa6bf92b5c6016655079e472b190dc5ef84000dc54b0a497caf4c37
+  stdin_path: frameworks/llm-dev-v1/review-board/.prompts/framework-integrity-remediation-D.3-codex-meta-consolidator.prompt.md
+  stdin_sha256: sha256:fa25f5900aa6bf92b5c6016655079e472b190dc5ef84000dc54b0a497caf4c37
+  exit_code: 0
+  started_at: '2026-04-25T21:36:25Z'
+  ended_at: '2026-04-25T21:41:09Z'
+  raw_output_path: frameworks/llm-dev-v1/review-board/.raw/framework-integrity-remediation-D.3-codex-meta-consolidator.raw.txt
+  raw_output_hash: sha256:fd759c79aa08d2965d81aaf09c8c0ea0d3167fad4f42b6ef4c9719b1355946cb
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  - orchestrator-preflight
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: frameworks/llm-dev-v1/review-board/framework-integrity-remediation-D.3-verdict.md
+  artifact_sha256: sha256:450bd3cdb9aa2a8d92fd2304a6b8cf3453cec0379da20b565f9c706808eb4331
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.5
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-04-25T21:36:25Z'
+    ended_at: '2026-04-25T21:41:09Z'
+    detected_429: true
+    stderr_tail_200: 'preservation grade under Template 06.
+
+
+      2026-04-25T21:41:09.106978Z ERROR codex_core::session: failed to record rollout
+      items: thread 019dc692-8be7-7001-8d23-ad43f9716c04 not found
+
+      tokens used
+
+      147,476'
+  fallback_reason: none
