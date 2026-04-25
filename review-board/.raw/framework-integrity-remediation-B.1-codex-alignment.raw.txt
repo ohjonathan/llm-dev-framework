@@ -1,0 +1,11 @@
+Wrote the alignment review to [framework-integrity-remediation-B.1-codex-alignment.md](/private/tmp/johnny-os-framework-amendment/frameworks/llm-dev-v1/review-board/framework-integrity-remediation-B.1-codex-alignment.md).
+
+Verdict: **Needs Fixes**.
+
+Blockers found:
+- `A-1`: `v1.4.1` release posture omits required `manifest_version` enum widening.
+- `A-2`: Product verdict frontmatter contract conflicts with Template 19.
+- `A-3`: §11 contract enumeration uses non-approved anchor types.
+- `A-4`: lifecycle verifier does not enforce P3 non-author family exclusion.
+
+Verification: `git diff --check` passed for the new review artifact. Ontos activation ran; `ontos map` regenerated the context map with existing metadata warnings, and `python3 -m ontos map` was unavailable.

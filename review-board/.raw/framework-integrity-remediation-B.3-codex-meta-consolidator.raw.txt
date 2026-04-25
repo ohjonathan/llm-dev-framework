@@ -1,0 +1,14 @@
+Wrote the canonical B.3 verdict here:
+
+[framework-integrity-remediation-B.3-verdict.md](/private/tmp/johnny-os-framework-amendment/frameworks/llm-dev-v1/review-board/framework-integrity-remediation-B.3-verdict.md)
+
+Outcome: **Needs Fixes**, not halted. It preserves four blockers: `SPEC-1` through `SPEC-4`, downgrades the unsupported Gemini-only blocker claims per the static-inspection evidence cap, and includes the R-10 verification attestation.
+
+Verification completed:
+- `verify-family-dispatch.sh --require-complete` passed for codex + gemini.
+- Captured stdout SHA-256: `c1bc8b2e2e456b25efd36450273b28271f884d75fbc1f1bb59f5fd107bcc0ae0`
+- Claude peer artifact SHA-256: `8fb53a339547773b8df0858fd0e9ca86651f572c6a4322c551bc08e19a8d6742`
+- Verdict frontmatter parsed successfully.
+- `git diff --check` passed for touched files.
+
+I did not edit the spec or the B.1 family verdicts. Per Ontos session-end instructions, I also created the session log at [2026-04-24_framework-integrity-remediation-b-3-verdict.md](/private/tmp/johnny-os-framework-amendment/docs/logs/2026-04-24_framework-integrity-remediation-b-3-verdict.md) and regenerated/synced Ontos files. The Ontos map commands still exit nonzero because of existing repository validation warnings, but they generated the map and synced `AGENTS.md`.
