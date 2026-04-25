@@ -95,6 +95,39 @@ Product reviewer (P3 extension; see P3 below).
 
 ---
 
+## Canonical lifecycle mode labels (v1.4.1+)
+
+Every deliverable runs under exactly one of three canonical mode labels.
+The orchestrator declares the label at deliverable open (Template 00
+charter; tracker first row) and a worker dispatch surfaces it via the
+`**Mode:**` preamble field (Template 02 § BEGIN DISPATCH PREAMBLE).
+Mid-deliverable mode switches require user authorization. Mechanical
+enforcement lives in `scripts/verify-lifecycle-claim.sh` (P18).
+
+- `framework lifecycle` — the deliverable runs the full A → B → C → D → E
+  lifecycle as defined by P3 / P4 / P5 / P9 / P10 and produces every
+  backing artifact (Phase A spec, Phase B canonical verdict, ≥3 Phase B
+  family verdicts from distinct non-author families, Phase D.3 canonical
+  verdict, Phase D.5 verifier output, Phase D.6 final-approval-gate).
+  This is the only label under which a deliverable may use the words
+  "framework lifecycle" or claim framework certification.
+- `outside-framework direct implementation` — the deliverable ships
+  code, tests, or documentation without running the framework
+  lifecycle. Workers may use the framework's reference docs
+  (`framework.md`, `playbook.md`) for guidance, but archive logs,
+  retros, and incident reports authored under this label MUST NOT use
+  framework-execution wording.
+- `product-recovery review` — a retroactive review of work that was
+  originally produced under a non-framework process (host-project
+  product commits in scope are the canonical example). Recovery review
+  documents which commits or artifacts are being reviewed, applies
+  whichever lens(es) the recovery plan authorizes, and explicitly
+  disclaims framework certification of the reviewed work.
+
+<!-- Provenance: 2026-04-24 framework-integrity-remediation incident (b27053c anchor); remediation report § 13 defects 6 + 7. -->
+
+---
+
 ## Principles
 
 <!-- Each principle cites its source in a provenance comment. Reader-facing prose stays clean. -->
@@ -734,6 +767,90 @@ Evidence: retro §5 M10 (structural-coherence gap with broad
 future applicability; D12 primary + D11 variant).
 
 <!-- Provenance: docs/retros/phase-2-build-retro.md § 5 M10 two-phase commit pattern; D12 DefaultApprovalService reference + D11 scheduler-runtime variant; v1.4 Phase 4 commit 4.3 (M10) + atom doc at docs/atom/two-phase-commit-lifecycle-pattern.md -->
+
+### P18 — Lifecycle-backing integrity (v1.4.1+)
+
+A deliverable that claims `framework lifecycle` MUST produce every
+backing artifact named in the canonical-mode-labels definition.
+Templates 08 (retrospective) and 09 (incident postmortem) require the
+artifact paths to be cited in frontmatter or in a top-of-document
+section; mechanical enforcement lives in
+`scripts/verify-lifecycle-claim.sh`. The verifier rejects:
+
+- missing files at any cited path,
+- frontmatter with the wrong role / phase / status,
+- hollow canonical values (empty strings, whitespace-only bodies,
+  `TBD`, `TODO`, `none`, `n/a`),
+- a Phase B engineering review board missing the required role-set
+  {`peer`, `alignment`, `adversarial`} from distinct non-author
+  families (`missing-role` / `duplicate-role`),
+- a Phase B `adversarial`-role verdict whose family shares provider
+  segment (first hyphen-delimited segment of family name) with the
+  author family (`same-provider-adversarial`),
+- fewer than three distinct family verdicts at Phase B (cardinality
+  belt-and-suspenders, implied once the role-set rule above passes),
+- a non-PASSING D.6 gate (delegated to `verify-d6-gate.sh`).
+
+Self-authored incident or remediation reports (the author is also the
+orchestrator that produced the work under review) MAY NOT be promoted
+out of `docs/drafts/` to a governing-input role until at least one
+**non-author-family** attestation is committed beside them. "Non-author
+family" mirrors P3's provider-distinct rule: a Codex-authored report
+attested by another Codex session does not satisfy the rule; an
+attestation from `claude-opus`, `gemini`, or another distinct provider
+family does. v1.4.1 ships the doctrine, the template-field
+requirement, and the verifier's presence-check on the postmortem
+itself. The mechanical promotion-gate that scans Phase 0 artifacts for
+citations to postmortems lacking non-author attestations is deferred
+to a later patch (see the framework-integrity-remediation spec § 5.5).
+
+For Phase B engineering backing, the cited `phase_b_family_verdicts`
+set MUST contain the engineering role-set {`peer`, `alignment`,
+`adversarial`} from distinct non-author families (P3/P4), AND the
+`adversarial`-role verdict's family MUST have provider segment (first
+hyphen-delimited segment of family name) DIFFERENT from
+`author_family`'s provider segment (P3 v1.2+ adversarial-family
+invariant). The verifier parses each cited verdict file's `role:` and
+`family:` frontmatter and enforces both rules unconditionally on FL
+retros — there is no `manifest_version` floor on these checks because
+FL backing is itself a v1.4.1+ doctrine layer. Engineering-role-set
+breaches emit `missing-role` / `duplicate-role`; same-provider
+adversarial emits `same-provider-adversarial`. Product verdicts are
+explicitly OUT of the engineering role-set math (the next paragraph's
+user-facing extension governs Product).
+
+**User-facing extension.** Where the deliverable's manifest carries
+`user_facing: true` (P3 user-facing extension; Template 19), the
+lifecycle backing also requires a Product verdict for **every
+executed user-facing Phase B review board** (each Phase B round
+dispatched under Template 19 — the framework's actual artifact model
+produces one Product verdict per executed board/round, e.g.,
+`<deliverable>-B.1-<family>-product.md`,
+`<deliverable>-B.1-r4-<family>-product.md`, …, plus a
+`<deliverable>-B.2-<family>-product.md` if a separate B.2 board is
+dispatched), **plus the Phase D.2 Product verdict**. The
+retrospective records every executed-board Product verdict path
+under the `## Lifecycle backing artifacts` section. The verifier
+mechanically enforces a `≥1` resolvable Phase B Product verdict floor
+(always) plus the Phase D.2 Product verdict (always) when
+`user_facing: true`; per-executed-board cardinality cross-check fires
+only when `--manifest <path>` is supplied to the verifier and the
+manifest declares `review_rounds[]`. Without `--manifest`, the
+verifier emits an `info-product-verdict-cardinality-skipped` line
+(info-only) and the `≥1` floor is the binding gate. A `framework
+lifecycle` claim on a user-facing deliverable that breaches the `≥1`
+floor or omits the Phase D.2 Product verdict is rejected with a
+`missing-product-verdict` diagnostic. Provider-distinctness is NOT
+required for the Product verdict (Template 19 permits Product overlap
+with one of the three engineering families, provided the Product
+review runs in a separate worker session under P10). P3 author-family
+exclusion still applies to the Product lens — Template 19's "three
+engineering families" are the three NON-AUTHOR engineering reviewer
+families (P3 universal author-family exclusion per `framework.md`);
+a Product verdict whose `family:` frontmatter equals `author_family`
+is rejected by the verifier with `author-family-in-product-review`.
+
+<!-- Provenance: 2026-04-24 framework-integrity-remediation incident (b27053c anchor; report § 13 defects 6 + 7); framework-integrity-remediation-spec-v1.0 § 4.1 + § 4.9; v1.4.1 release. -->
 
 ---
 

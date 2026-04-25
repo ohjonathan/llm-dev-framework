@@ -68,6 +68,53 @@ it goes. Do not claim root cause without a concrete locator.
 12. **Prior-art note** — related issues, prior postmortems, commits that
     touched this area.
 
+**Mandatory v1.4.1+ sections (insert between §9 and §10 without
+renumbering).**
+
+- **`Tier B transcript-evidence durability`** — when the postmortem
+  cites local conversation transcripts as evidence for a finding (i.e.,
+  the finding is supported by dialogue not visible in committed code or
+  git metadata), the postmortem MUST include either:
+  - **(a) excerpt appendix.** A companion artifact at
+    `<INCIDENTS_DIR>/<INCIDENT_DATE>-<INCIDENT_SLUG>-transcript.md` (or a
+    sibling path co-located with the postmortem) that preserves the
+    cited excerpts verbatim with surrounding context; or
+  - **(b) durable transcript snapshot citation.** A link to a
+    repo-tracked transcript snapshot whose path the postmortem names by
+    frontmatter key `transcript_snapshot_path:`.
+
+  Findings whose evidence rests purely on un-preserved local transcripts
+  are downgraded to Tier C (interpretation) at review time. The
+  downgrade is mechanical: the postmortem is not promoted out of
+  `docs/drafts/` until durability is established.
+
+- **`Self-attestation status`** — body schema:
+
+      authoring_family: <claude-opus | claude-sonnet | codex | gemini | ...>
+      non_author_attestations:
+        - path: <path-to-attestation-file>
+          reviewer_family: <family>
+          lens: <peer | alignment | adversarial>
+          verdict: <ATTEST | ATTEST WITH CONDITIONS | NEEDS-FIXES>
+
+  A self-authored incident or remediation report (where
+  `authoring_family` matches the family that produced the work under
+  review) MAY NOT be promoted from `docs/drafts/` to a governing-input
+  role until `non_author_attestations` contains at least one entry whose
+  `reviewer_family` differs from `authoring_family` at the **provider**
+  level. Provider parses as the first hyphen-delimited segment of the
+  family name (`claude-opus` and `claude-sonnet` share provider
+  `claude`). A self-authored Codex report attested by another Codex
+  session does not satisfy the rule.
+
+  Promotion is the moment the report is referenced by a Phase 0 scope
+  proposal, kickoff handoff, build plan, or higher artifact. Until then
+  it remains an incident draft. Mechanical enforcement of this rule is
+  a later-patch verifier's forbidden-promotion gate; v1.4.1 ships the
+  doctrine + the template field + the verifier's presence-check on the
+  postmortem itself via `scripts/verify-lifecycle-claim.sh --postmortem
+  <path>` (P18).
+
 **Output.** Write to `<ARTIFACT_OUTPUT_PATHS>` (typically
 `<INCIDENTS_DIR>/<INCIDENT_DATE>-<INCIDENT_SLUG>.md`). Structure:
 
@@ -79,6 +126,8 @@ role: investigator
 family: <FAMILY>
 severity: critical | high | medium | low
 status: open | fix-proposed | fix-applied | closed
+governing_input: false   # optional (v1.4.1+); default false. Set to true when the postmortem is referenced as an amendment input — verify-lifecycle-claim.sh consults this flag and rejects governing_input: true while the postmortem still lives under docs/drafts/.
+transcript_snapshot_path: <optional repo-tracked transcript snapshot path; v1.4.1+>
 ---
 
 # Incident Postmortem — <INCIDENT_SLUG>
@@ -102,6 +151,8 @@ status: open | fix-proposed | fix-applied | closed
 ```
 
 ## 9. Secondary findings
+## Tier B transcript-evidence durability
+## Self-attestation status
 ## 10. Impact and workarounds
 ## 11. Acceptance criteria
 ## 12. Prior-art note
@@ -115,6 +166,12 @@ status: open | fix-proposed | fix-applied | closed
   (file:line, config-hash + key, provider status + id, runbook step,
   telemetry query). Label the document `status: open` and list the
   narrowing path as far as it goes; do not claim root cause.
+- (v1.4.1+) Tier B claims rely on transcripts that are not preserved
+  as an excerpt appendix or named transcript snapshot. Halt; do not
+  promote the postmortem.
+- (v1.4.1+) The postmortem is self-authored AND
+  `non_author_attestations` is empty or contains only same-provider
+  entries. Halt; do not promote the postmortem.
 
 ## END INCIDENT POSTMORTEM
 

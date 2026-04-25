@@ -22,6 +22,14 @@ summary: "User-facing settings UI to toggle notification types (account, product
 
 user_facing: true
 
+# (v1.4.1+) Canonical lifecycle mode label demonstration. Optional;
+# pre-v1.4.1 manifests validate without it. Setting to `framework
+# lifecycle` opts the deliverable into verify-lifecycle-claim.sh's
+# strict backing-artifact enforcement (P18). Pre-v1.4.1 adopters
+# omit this field entirely; v1.4.1+ adopters may set it to one of
+# the three canonical mode labels.
+lifecycle_mode: framework lifecycle
+
 pre_a:
   entry: proposal
   artifact_path: docs/reviews/notification-preferences-proposal-verdict.md

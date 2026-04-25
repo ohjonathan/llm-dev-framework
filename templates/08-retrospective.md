@@ -11,6 +11,7 @@ required_tokens:
   - TRACKER_PATH
 optional_tokens:
   - DOC_INDEX_ARCHIVE
+  - PHASE_ID
 depends_on: [framework.md, 01-worker-session-contract.md, 07-final-approval-gate.md]
 ---
 
@@ -59,6 +60,115 @@ status: completed | halted
 ---
 
 # Retrospective — <DELIVERABLE_ID>
+
+## Lifecycle backing artifacts
+
+mode_label: <framework lifecycle | outside-framework direct implementation | product-recovery review>
+user_facing: <bool>   # mirrors manifest user_facing; default false
+author_family: <claude-opus | claude-sonnet | codex | gemini | ...>   # author family for this deliverable; mirrors manifest model_assignments[phase: A] author entry AND the cited Phase A spec frontmatter `family:`. Required when mode_label = framework lifecycle. Source-of-truth for P3 author-family exclusion enforcement on phase_b_family_verdicts.
+phase_a_spec_path: <path or "n/a (outside-framework)">
+phase_b_canonical_verdict_path: <path or "n/a">
+phase_b_family_verdicts:
+  # Engineering reviewer verdicts (peer / alignment / adversarial).
+  # When mode_label = framework lifecycle, the cited set MUST contain
+  # one peer + one alignment + one adversarial verdict from distinct
+  # non-author families (P3/P4 engineering role-set) AND the verdict
+  # carrying `role: adversarial` MUST have provider != author_family's
+  # provider (P3 v1.2+ adversarial-family invariant). verify-lifecycle-
+  # claim.sh parses each verdict file's `role:` and `family:` frontmatter
+  # and enforces both rules. P3 author-family exclusion is also enforced
+  # against author_family above. ≥3 distinct non-author families is the
+  # belt-and-suspenders cardinality floor (implied once role-set is met).
+  # Product verdicts are NOT in this list — see phase_b_product_verdict_paths.
+  - <path>   # family 1 (one of: peer / alignment / adversarial)
+  - <path>   # family 2 (distinct family, distinct role)
+  - <path>   # family 3 (distinct family, distinct role)
+phase_b_product_verdict_paths:   # one entry per executed user-facing Phase B review board/round; ≥1 resolvable entry is the mechanically enforced floor when user_facing: true; per-board cardinality cross-check requires --manifest <path> at verify time
+  - <path>            # e.g., <deliverable>-B.1-<family>-product.md (round 1)
+  - <path>            # e.g., <deliverable>-B.1-r4-<family>-product.md (additional rounds, if executed)
+  # Add one entry per executed user-facing Phase B board or round.
+  # If a separate B.2 board is dispatched, list its Product verdict here too.
+phase_d2_product_verdict_path: <path or "n/a (user_facing: false)">   # required when user_facing: true
+phase_d3_canonical_verdict_path: <path or "n/a">
+phase_d5_verifier_output_path: <path or "n/a">
+phase_d6_final_approval_path: <path or "n/a">
+
+When `mode_label: outside-framework direct implementation`, the section
+MUST instead state explicitly: "no framework lifecycle was run; this
+retro records observation only and does not certify closure." All path
+fields MAY be `n/a`. When `mode_label: product-recovery review`, the
+section MUST cite the prior commits or artifacts the recovery covers
+(commit SHAs or artifact paths) and disclaim framework certification of
+those underlying commits.
+
+When `mode_label: framework lifecycle`, `author_family` MUST be
+declared. The verifier uses this field as the source of truth for P3's
+author-family exclusion: every entry in `phase_b_family_verdicts` whose
+verdict-file frontmatter carries `family: <author_family>` is rejected
+with the `author-family-in-review` diagnostic. The declared
+`author_family` MUST agree with both (a) the manifest's
+`model_assignments[phase: A].assignments` author entry when
+`--manifest <path>` is supplied to the verifier, and (b) the cited
+Phase A spec frontmatter's `family:` field resolved via
+`phase_a_spec_path`. Disagreement between the retro field and either
+source emits the `author-family-disagreement` diagnostic and FAILs.
+
+When `mode_label: framework lifecycle`, the cited
+`phase_b_family_verdicts` set MUST satisfy the engineering role-set +
+adversarial-provider invariants directly mirroring `framework.md` P3/P4
+(engineering review board) and P3 v1.2+ (adversarial-family invariant).
+Specifically: (i) parsing each cited verdict file's `role:` frontmatter,
+the set MUST contain at least one `peer`, one `alignment`, and one
+`adversarial` engineering verdict; any role-set missing one or more of
+{`peer`, `alignment`, `adversarial`} emits `missing-role` and FAILs
+(including the case where another role is duplicated in place of a
+missing required role — e.g., {peer, peer, alignment} with adversarial
+absent → `missing-role`); `duplicate-role` is reserved for role-sets
+where all three required roles are already present and one or more
+roles are duplicated (e.g., {peer, peer, alignment, adversarial} →
+`duplicate-role`). (ii) the three required-role verdicts MUST come from
+distinct non-author families (each family's frontmatter `family:` is
+parsed and the role-bearing-family triple checked for distinctness).
+(iii) the verdict carrying `role: adversarial` MUST have provider
+segment (first hyphen-delimited segment of family name; `claude-opus` →
+`claude`, `claude-sonnet` → `claude`, `codex` → `codex`, `gemini` →
+`gemini`) DIFFERENT from `author_family`'s provider segment;
+same-provider adversarial emits `same-provider-adversarial` and FAILs.
+Product verdicts are explicitly OUT of this engineering role-set math —
+Product is its own role recorded in `phase_b_product_verdict_paths`
+(Template 19 permission to overlap one **non-author** engineering
+reviewer family in a separate P10 worker session; P3 author-family
+exclusion still applies — the Product family MUST NOT equal
+`author_family`, and the verifier emits
+`author-family-in-product-review` when it does). Verifier rules live in
+`scripts/verify-lifecycle-claim.sh`.
+
+When `user_facing: true`, the `phase_b_product_verdict_paths` list MUST
+be non-empty: `≥1` resolvable Phase B Product verdict is the
+mechanically enforced floor. The framework's normative expectation is
+one Product verdict per executed user-facing Phase B review board/round
+(`B.1`, any `B.1-rN` rounds, plus a separate `B.2` board's Product
+verdict if dispatched); the per-board cardinality cross-check requires
+a manifest with `review_rounds[]` declared and is performed only when
+`--manifest <path>` is supplied to the verifier. Without `--manifest`,
+the verifier enforces the `≥1` floor and emits an
+`info-product-verdict-cardinality-skipped` line (info-only; does not
+change exit status). Every cited path MUST resolve to an existing
+Product verdict file whose frontmatter matches Template 19's documented
+shape (`role: product`, `status: completed`; the `id` field follows the
+`<DELIVERABLE_ID>-<PHASE_ID>-<FAMILY>-product` pattern). Phase B
+Product verdicts cited as backing for a `framework lifecycle` claim
+MUST carry `status: completed` — a `halted` status indicates the
+Product reviewer halted before completing the review and does not
+constitute valid backing. `phase_d2_product_verdict_path` MUST resolve
+to an existing Product verdict file (the Phase D.2 Product verdict is
+non-optional for user-facing deliverables). When `user_facing: false`,
+`phase_b_product_verdict_paths` MAY be empty and
+`phase_d2_product_verdict_path` MAY be `n/a (user_facing: false)`. The
+verifier branches on this field; an FL retro that declares
+`user_facing: true` without ≥1 resolvable Phase B Product entry, or
+without a resolvable D.2 Product entry, fails with a
+`missing-product-verdict` diagnostic.
 
 ## Context (2 sentences)
 What this deliverable was; how it was executed (phases run, families used).
@@ -157,6 +267,47 @@ deliverable, not to this one.
 
 - The tracker, merge commit, or canonical verdicts are missing. Without
   them the retrospective cannot be factually grounded.
+- (v1.4.1+) The retrospective claims `mode_label: framework lifecycle`
+  but one or more lifecycle-backing fields are missing, resolve to
+  non-existent paths, or contain hollow values. Without backing the
+  claim is non-verifiable; halt and escalate.
+- (v1.4.1+) The retrospective claims `mode_label: framework lifecycle`
+  AND `user_facing: true` but `phase_b_product_verdict_paths` is empty
+  (`≥1` floor breach), or any cited path does not resolve to an
+  existing Product verdict file, or `phase_d2_product_verdict_path`
+  is missing or does not resolve to an existing file. Halt; escalate.
+- (v1.4.1+) The retrospective claims `mode_label: framework lifecycle`
+  AND `user_facing: true` AND any cited Phase B Product verdict OR
+  the cited Phase D.2 Product verdict carries `family: <author_family>`
+  in its frontmatter (P3 author-family exclusion breach for the
+  Product lens — Template 19 permits Product overlap with one of the
+  three non-author engineering reviewer families, not with the author
+  family). Halt; escalate.
+- (v1.4.1+) The retrospective claims `mode_label: framework lifecycle`
+  but `author_family` is missing, OR any entry in
+  `phase_b_family_verdicts` carries `family: <author_family>` in its
+  frontmatter (P3 author-family exclusion breach), OR the declared
+  `author_family` disagrees with the cited Phase A spec frontmatter
+  `family:` field or (when `--manifest` supplied) with the manifest's
+  `model_assignments[phase: A].assignments` author entry. Halt;
+  escalate.
+- (v1.4.1+) The retrospective claims `mode_label: framework lifecycle`
+  but `phase_b_family_verdicts` does NOT contain the required
+  engineering role-set {`peer`, `alignment`, `adversarial`} parsed from
+  each cited verdict's `role:` frontmatter (P3/P4 engineering
+  review-board breach). Any role-set missing one or more of {`peer`,
+  `alignment`, `adversarial`} → emit `missing-role` diagnostic
+  (including the case where a role is duplicated in place of a missing
+  required role — e.g., {peer, peer, alignment} with adversarial
+  absent → `missing-role`); a role-set where all three required roles
+  are already present and one or more roles are duplicated → emit
+  `duplicate-role` diagnostic. Halt; escalate.
+- (v1.4.1+) The retrospective claims `mode_label: framework lifecycle`
+  but the verdict carrying `role: adversarial` has provider segment
+  (first hyphen-delimited segment of family name) EQUAL to
+  `author_family`'s provider segment (P3 v1.2+ adversarial-family
+  invariant breach). Emit `same-provider-adversarial` diagnostic.
+  Halt; escalate.
 
 **Archive ordering (v1.1.1).** If `<DOC_INDEX_ARCHIVE?>` is defined in
 `tokens.md`, run it as the **final step after this retrospective is

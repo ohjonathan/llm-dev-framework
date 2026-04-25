@@ -27,6 +27,7 @@ optional_tokens:
   - REFERENCE_DOCS
   - ARTIFACT_UNDER_REVIEW
   - HALT_CATALOG_BLOCK
+  - MODE_LABEL
 depends_on: [00-orchestrator-runbook.md, 01-worker-session-contract.md]
 ---
 
@@ -477,6 +478,7 @@ here. `verify-family-dispatch.sh` is the mechanical enforcement.
 **Phase:** `<PHASE_ID>`
 **Role:** `<ROLE>`
 **Family:** `<FAMILY>`
+**Mode:** `<MODE_LABEL>`   <!-- one of: framework lifecycle | outside-framework direct implementation | product-recovery review -->
 
 ### Runtime facts (orchestrator-verified)
 
@@ -546,6 +548,30 @@ subsection text from `01-worker-session-contract.md`'s role-specific
 halt-condition catalog, keyed by `<ROLE>`. If the role is not present in
 the catalog, dispatch is invalid — the catalog must be updated in a
 separate pass first; do not mutate templates at dispatch time.)
+
+### Allowed mode transitions
+
+The dispatch preamble's `**Mode:**` field is the canonical mode label for
+this dispatch. Mid-deliverable mode changes follow these rules
+(framework.md § Canonical lifecycle mode labels + § P18):
+
+- `framework lifecycle` → `outside-framework direct implementation`:
+  requires HALT + user authorization. The orchestrator records the
+  authorization in the tracker as `orchestrator-preflight` evidence
+  with the user's directive quoted verbatim.
+- `outside-framework direct implementation` → `framework lifecycle`:
+  requires HALT + Phase A re-dispatch. Pre-existing code/tests do not
+  satisfy Phase A's "spec authored under Template 12" requirement; a
+  new spec must run.
+- `product-recovery review` is its own track. Transitions in or out
+  require HALT + user authorization with explicit recovery-plan
+  citation.
+
+`MODE_LABEL` defaults to `framework lifecycle` for v1.4.1+ adopters when
+the orchestrator does not declare it explicitly; legacy adopters see
+this default rather than a hard break. The default is documentation-only
+— the verifier still requires the retro / archive-log / postmortem to
+declare its `mode_label` directly in the body schema.
 
 ### Evidence-label guidance
 

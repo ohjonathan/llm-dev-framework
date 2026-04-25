@@ -531,6 +531,39 @@ The orchestrator never authors the deliverable. If step 4 requires the
 orchestrator to write the artifact's content, the deliverable has collapsed
 into orchestration (P1 violation) — halt and escalate.
 
+## Mode-label discipline (v1.4.1+)
+
+Every deliverable runs under exactly one of three canonical mode labels:
+`framework lifecycle`, `outside-framework direct implementation`, or
+`product-recovery review` (`framework.md § Canonical lifecycle mode
+labels`). Discipline:
+
+- The orchestrator's first action on a new deliverable is to declare a
+  canonical mode label in the dispatch preamble (see
+  `templates/02-phase-dispatch-handoff.md § BEGIN DISPATCH PREAMBLE`)
+  and record it in the tracker's first row.
+- Forbidden phrases as substitutes for `framework lifecycle`:
+  `framework discipline`, `lightweight framework`, `shortcut mode`,
+  `framework-aware build`, `framework-guided implementation`,
+  `framework execution discipline`. The verifier
+  `scripts/verify-lifecycle-claim.sh` enforces this list with
+  NFKC-normalized, word-boundary-anchored regex over retros, archive
+  logs, and postmortems. Quoting any of these phrases in
+  spec / framework / playbook prose is permitted (the verifier targets
+  retros and incident logs, not normative doctrine); operator-authored
+  archive logs that use them as execution wording fail the verifier.
+- Mid-deliverable mode change requires HALT + user authorization. An
+  orchestrator may not silently downgrade a `framework lifecycle`
+  deliverable to `outside-framework direct implementation` after Phase
+  A has dispatched.
+- Archive logs that use framework-execution wording MUST cite the
+  deliverable's Phase B canonical verdict, Phase D.3 canonical verdict,
+  Phase D.5 verifier output, and Phase D.6 final-approval-gate paths.
+  A log without those citations either runs under `outside-framework
+  direct implementation` and says so explicitly, or it fails
+  `verify-lifecycle-claim.sh --archive-log <path>` and must be
+  rewritten before commit.
+
 ---
 
 ## Review board — strict three-lens composition
@@ -821,6 +854,20 @@ escalate — do not dispatch a fourth time. Escalation paths:
   and stop; do not patch templates from an in-flight deliverable.
 
 This implements the source playbook's one-revision cap.
+
+**Mode-discipline halt classes (v1.4.1+).** Two halt classes pair with
+the mode-label discipline above and the framework-integrity-remediation
+amendment (P18):
+
+- `process-substitution` (orchestrator-side; Template 00) — the
+  orchestrator notices framework wording on work that has not produced
+  lifecycle backing. Remediation: halt; relabel the deliverable to
+  `outside-framework direct implementation` (with user authorization)
+  or freeze and dispatch the missing phases.
+- `mode-substitution` (worker-side; Template 13) — the dispatch
+  preamble's mode does not match the deliverable's tracker-declared
+  mode, OR the worker is asked to produce framework-labeled artifacts
+  under a non-`framework lifecycle` mode. Remediation: halt and report.
 
 ## D.5 verifier halt — external-family disagreement (v1.4+, M2)
 
@@ -1127,6 +1174,7 @@ as expert mode with disjointness requirements, 4 axes above).
 | **Role fatigue**                                              | One session carries Peer AND Adversarial and becomes neither | P10 one-role-per-session; contract identity block names the single role            |
 | **Author family reviews its own artifact**                    | Model bias blind spot                                 | P3 + manifest generator rejects assignments where author family appears as reviewer in the same phase |
 | **Worker halts because of missing tooling**                   | E.g., no `rg` on the worker host                      | Halt classification `capability-mismatch` → orchestrator reassigns or supplies preflight |
+| **Process substitution (framework lifecycle claimed without gates)** | Orchestrator describes the deliverable as framework-governed while skipping Phase B / D.3 / D.5 / D.6 | P18 + `templates/02` `**Mode:**` field + `scripts/verify-lifecycle-claim.sh` (orchestrator-side halt class `process-substitution`; worker-side halt class `mode-substitution`) |
 
 ---
 

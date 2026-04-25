@@ -1,0 +1,60 @@
+# Stub user-facing manifest for CODE-2 cardinality regression.
+#
+# Two B.1 review_rounds entries simulate a Phase B engineering board
+# that ran twice. The companion retro
+# `lifecycle-claim-product-cardinality.md` cites only one Phase B
+# Product verdict, so the manifest-backed per-board cardinality
+# cross-check must FAIL with `missing-product-verdict: manifest
+# declares 2 ... only 1 ... cited`.
+
+manifest_version: "1.4.1"
+id: example
+slug: example
+summary: "Stub user-facing manifest with multiple B.1 review_rounds for the CODE-2 cardinality regression fixture."
+
+user_facing: true
+lifecycle_mode: framework lifecycle
+
+owners:
+  - "Example Owner"
+
+scope:
+  allowed_paths: []
+  forbidden_paths: []
+
+artifacts:
+  spec:              "spec.md"
+  family_verdict:    "v.md"
+  canonical_verdict: "cv.md"
+  fix_summary:       "fs.md"
+  verification:      "ver.md"
+  final_approval:    "fa.md"
+  retro:             "r.md"
+
+model_assignments:
+  - phase: "A"
+    assignments:
+      claude-opus: spec-author
+  - phase: "B.1"
+    assignments:
+      claude-sonnet: peer
+      codex:         alignment
+      gemini:        adversarial
+  - phase: "B.1"
+    assignments:
+      codex: product
+  - phase: "B.3"
+    assignments:
+      codex: meta-consolidator
+
+review_rounds:
+  - phase: "B.1"
+    round: 1
+    preserved_blocker_ids: ["X-1"]
+  - phase: "B.1"
+    round: 2
+    preserved_blocker_ids: []
+
+tracker:
+  path: "tracker.md"
+  columns: [phase, owner, status]

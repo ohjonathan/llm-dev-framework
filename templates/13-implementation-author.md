@@ -37,6 +37,14 @@ something is unclear or seems wrong, stop and ask. Do not deviate from
 the spec without explicit approval. Deviations are tracked in phase D.4
 via the fix-summary template and require authority citation.
 
+(v1.4.1+) Implementation may proceed only when the dispatch preamble's
+`**Mode:**` field is `framework lifecycle`. If the preamble carries
+`outside-framework direct implementation`, you are not running the
+framework lifecycle; do not produce framework-labeled archive logs at
+session end. If the preamble carries `product-recovery review`, follow
+the recovery plan's lens directives and explicitly disclaim framework
+certification of the underlying work.
+
 **Implementation checklist (in order).**
 
 1. Read the spec end-to-end.
@@ -153,6 +161,10 @@ or a documented override from the orchestrator.
   do not dispatch a fourth attempt; escalate).
 - Required tool (test runner, type checker) unavailable in your
   environment.
+- (v1.4.1+) `mode-substitution` — the dispatch preamble's mode does
+  not match the deliverable's tracker-declared mode, OR the worker is
+  asked to produce framework-labeled artifacts under a non-`framework
+  lifecycle` mode. Halt and report.
 
 ## END IMPLEMENTATION AUTHOR
 

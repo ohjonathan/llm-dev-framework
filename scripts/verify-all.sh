@@ -65,6 +65,76 @@ else
 fi
 echo
 
+# v1.4.1 fixture regression: verify-lifecycle-claim.sh runs per-deliverable
+# (--retro / --archive-log / --postmortem). The bundle check exercises the
+# verifier against ten lifecycle-claim-*.md fixtures + a no-arg invocation
+# that asserts exit 64 (DB-1 closure: the verifier requires an explicit
+# input flag, so it intentionally is NOT in the generic checks=( ... )
+# array).
+echo "::: verify-lifecycle-claim.sh (fixtures) :::"
+# Entry format: name|flag|expected_exit[|optional_manifest_relpath]
+# The optional 4th `|`-delimited field, when present, is appended to the
+# verifier invocation as `--manifest <bundle>/examples/<relpath>`. The
+# v1.4.1 fixture loop introduced 3-field entries; the optional 4th field
+# was added in the D.4 fix pass to wire the CODE-2 manifest-backed
+# cardinality regression (`lifecycle-claim-product-cardinality.md`).
+lifecycle_fixtures=(
+  "lifecycle-claim-happy-path.md|--retro|0"
+  "lifecycle-claim-hollow-artifact.md|--retro|1"
+  "lifecycle-claim-missing-artifact.md|--retro|1"
+  "lifecycle-claim-label-bypass.md|--retro|1"
+  "lifecycle-claim-outside-framework.md|--archive-log|0"
+  "lifecycle-claim-user-facing.md|--retro|0"
+  "lifecycle-claim-missing-product-verdict.md|--retro|1"
+  "lifecycle-claim-author-family-bypass.md|--retro|1"
+  "lifecycle-claim-missing-role.md|--retro|1"
+  "lifecycle-claim-same-provider-adversarial.md|--retro|1"
+  "lifecycle-claim-invalid-backing-frontmatter.md|--retro|1"
+  "lifecycle-claim-product-cardinality.md|--retro|1|lifecycle-claim-fixtures/manifest-multi-b1.yaml"
+)
+lifecycle_fail=0
+lifecycle_skip=0
+for entry in "${lifecycle_fixtures[@]}"; do
+  IFS='|' read -r name flag want manifest_rel <<<"$entry"
+  got=0
+  if [[ -n "${manifest_rel:-}" ]]; then
+    bash "$here/verify-lifecycle-claim.sh" "$flag" "$bundle/examples/$name" --manifest "$bundle/examples/$manifest_rel" >/dev/null 2>&1 || got=$?
+  else
+    bash "$here/verify-lifecycle-claim.sh" "$flag" "$bundle/examples/$name" >/dev/null 2>&1 || got=$?
+  fi
+  if [[ "$got" -eq "$want" ]]; then
+    if [[ -n "${manifest_rel:-}" ]]; then
+      echo "  PASS $name ($flag --manifest $manifest_rel, exit=$got)"
+    else
+      echo "  PASS $name ($flag, exit=$got)"
+    fi
+  elif [[ "$got" -eq 2 ]]; then
+    echo "  SKIP $name (deps missing; exit=2)"
+    lifecycle_skip=1
+  else
+    echo "  FAIL $name $flag expected=$want got=$got"
+    lifecycle_fail=1
+  fi
+done
+# DB-1 closure: no-arg invocation must exit 64 (usage error).
+got=0
+bash "$here/verify-lifecycle-claim.sh" >/dev/null 2>&1 || got=$?
+if [[ "$got" -eq 64 ]]; then
+  echo "  PASS no-arg-usage-error (exit=64)"
+elif [[ "$got" -eq 2 ]]; then
+  echo "  SKIP no-arg-usage-error (deps missing; exit=2)"
+  lifecycle_skip=1
+else
+  echo "  FAIL no-arg-usage-error expected=64 got=$got"
+  lifecycle_fail=1
+fi
+if [[ $lifecycle_fail -ne 0 ]]; then
+  failed+=("verify-lifecycle-claim.sh(fixtures)")
+elif [[ $lifecycle_skip -ne 0 ]]; then
+  skipped+=("verify-lifecycle-claim.sh(fixtures)")
+fi
+echo
+
 # v1.3 regression: check-handoff.sh runs per-deliverable at 0-setup on the
 # adopter's manifest, not per-bundle. The bundle check validates the script
 # against the two example manifests (both should pass cleanly).

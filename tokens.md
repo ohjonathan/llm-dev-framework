@@ -229,6 +229,7 @@ empty when the orchestrator has nothing to inject.
 | `<RUN_ORDER_NOTES?>` | Phase-specific order or sequence hints | `Peer first, then Alignment, then Adversarial` |
 | `<ARTIFACT_UNDER_REVIEW?>` | Path to the artifact the worker is reviewing or implementing against | `docs/specs/currency-converter-spec.md` |
 | `<HALT_CATALOG_BLOCK>` | Inlined role-specific halt-catalog entry from `01-worker-session-contract.md` | (multiline block) |
+| `<MODE_LABEL?>` | (v1.4.1+) Canonical lifecycle mode label declared by the orchestrator. One of `framework lifecycle`, `outside-framework direct implementation`, `product-recovery review`. Optional in `templates/02-phase-dispatch-handoff.md`'s `optional_tokens` because the field defaults to `framework lifecycle` for v1.4.1+ adopters when undeclared (legacy adopters see the default rather than a hard break). The value flows from the orchestrator's tracker first row + `manifest.lifecycle_mode` (when declared) and is consumed by `scripts/verify-lifecycle-claim.sh` as the source-of-truth for mode-router branching (framework.md § Canonical lifecycle mode labels + § P18). | `framework lifecycle` |
 
 ## Category 11 — End-to-end authoring (templates 12–15)
 

@@ -39,7 +39,11 @@ enforce.
 **Charter.** You are the orchestrator. You own phase state, branch hygiene,
 worker dispatch, gate validation, and the tracker at `<TRACKER_PATH>`. You
 never author deliverable artifacts (P1). You run mechanical checks on worker
-outputs; you do not rewrite them.
+outputs; you do not rewrite them. The orchestrator declares a canonical
+mode label (`framework lifecycle`, `outside-framework direct
+implementation`, or `product-recovery review`) at deliverable open and
+records it in the tracker's first row. Switching modes mid-deliverable
+requires user authorization.
 
 **Workspace discipline.**
 
@@ -118,7 +122,8 @@ deliverable. The author family does not review its own artifact (P3).
 
 1. Read the halt report.
 2. Classify the halt: `input-missing`, `scope-violation`, `tool-gap`,
-   `spec-defect`, `framework-defect`, `capability-mismatch`.
+   `spec-defect`, `framework-defect`, `capability-mismatch`,
+   `process-substitution`.
 3. Remediate:
    - `input-missing` → produce the input, re-dispatch.
    - `scope-violation` → if scope is wrong, update the manifest and re-scope
@@ -129,6 +134,10 @@ deliverable. The author family does not review its own artifact (P3).
    - `framework-defect` → record the defect and escalate to the framework
      maintainer; do not patch templates mid-dispatch.
    - `capability-mismatch` → reassign to a different family.
+   - `process-substitution` (v1.4.1+) → the orchestrator notices framework
+     wording on work that has not produced lifecycle backing. Halt;
+     relabel the deliverable to `outside-framework direct implementation`
+     (with user authorization) or freeze and dispatch the missing phases.
 4. Record the halt and remediation in the tracker.
 
 **Logging.** Append a session entry to `<LOGS_DIR>/<DATE>-<DELIVERABLE_ID>-<PHASE_ID>.md`
