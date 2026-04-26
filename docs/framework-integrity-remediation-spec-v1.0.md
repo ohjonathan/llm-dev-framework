@@ -4,7 +4,7 @@ deliverable_id: framework-integrity-remediation
 role: spec-author
 family: claude-opus
 version: 1.0
-status: draft-for-review
+status: completed
 risk_level: high
 target_release: v1.4.1
 phase: A
