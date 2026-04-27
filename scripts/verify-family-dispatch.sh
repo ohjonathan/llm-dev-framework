@@ -13,11 +13,8 @@
 #   --require-complete — every intent dispatch must have a matching
 #                     result entry with status: completed, matching
 #                     hashes, matching provider/CLI/model, and zero
-#                     evidence-cap violations. Advisory-only entries
-#                     may be non-gating only when they declare a
-#                     rationale and name a completed superseding
-#                     dispatch. Used by Template 06 before canonical
-#                     consolidation.
+#                     evidence-cap violations. Used by Template 06
+#                     before canonical consolidation.
 #
 # Default input discovery:
 #   - Newest file matching review-board/v*.*.*-dispatch-intent.yaml
@@ -313,7 +310,6 @@ except Exception as e:
     sys.exit(1)
 
 dispatches = intent.get("dispatches") or []
-intent_by_id = {d.get("dispatch_id", ""): d for d in dispatches if d.get("dispatch_id")}
 if not isinstance(dispatches, list) or not dispatches:
     print(f"verify-family-dispatch: FAIL — intent has no dispatches[]", file=sys.stderr)
     sys.exit(1)
@@ -523,48 +519,11 @@ for d in dispatches:
     intent_cap = d.get("evidence_cap", None)
     intent_status = d.get("status", "")
     intent_dispatch_method = d.get("dispatch_method", "external-cli")
-    advisory_only = d.get("advisory_only") is True
-    advisory_reason = str(d.get("advisory_reason") or "").strip()
-    superseded_by = str(d.get("superseded_by_dispatch_id") or "").strip()
-    advisory_notes = []
 
     res = results_by_id.get(did)
-    metadata_problems = []
-    if advisory_only:
-        if not advisory_reason:
-            metadata_problems.append("advisory_only=true requires advisory_reason")
-        if not superseded_by:
-            metadata_problems.append("advisory_only=true requires superseded_by_dispatch_id")
-        elif superseded_by == did:
-            metadata_problems.append("superseded_by_dispatch_id must not point at the advisory dispatch itself")
-        else:
-            superseding_intent = intent_by_id.get(superseded_by)
-            superseding_result = results_by_id.get(superseded_by)
-            if superseding_intent is None:
-                metadata_problems.append(
-                    f"superseded_by_dispatch_id {superseded_by!r} has no matching intent entry"
-                )
-            elif superseding_intent.get("advisory_only") is True:
-                metadata_problems.append(
-                    f"superseded_by_dispatch_id {superseded_by!r} points at another advisory-only entry"
-                )
-            if superseding_result is None:
-                metadata_problems.append(
-                    f"superseded_by_dispatch_id {superseded_by!r} has no matching result entry"
-                )
-            elif superseding_result.get("status") != "completed":
-                metadata_problems.append(
-                    f"superseded_by_dispatch_id {superseded_by!r} result.status={superseding_result.get('status')!r}, expected 'completed'"
-                )
 
     # A. Result entry missing.
     if res is None:
-        if metadata_problems:
-            print(f"FAIL advisory-metadata: {did}", file=sys.stderr)
-            for p in metadata_problems:
-                print(f"    ↳ {p}", file=sys.stderr)
-            fail_count += len(metadata_problems)
-            continue
         # A0. An intent entry claiming `status: completed` with no matching
         # result is a provenance lie, even in allow-pending mode — the
         # orchestrator asserted completion but the wrapper never landed an
@@ -598,20 +557,12 @@ for d in dispatches:
             info_count += 1
             continue
 
-    if res_status == "failed" and not advisory_only:
+    if res_status == "failed":
         print(f"FAIL result-status:    {did} — result.status=failed", file=sys.stderr)
         fail_count += 1
         continue
-    if res_status == "failed":
-        advisory_notes.append("result.status=failed")
 
-    problems = list(metadata_problems)
-    def add_problem(message, advisory_ok=False):
-        if advisory_only and advisory_ok:
-            advisory_notes.append(message)
-        else:
-            problems.append(message)
-
+    problems = []
     # F3: dispatch_method authority is intent-only. A result that self-labels
     # as orchestrator-consolidation when the intent declared external-cli
     # would otherwise bypass provider/CLI/executable/cap checks. We honor
@@ -621,11 +572,11 @@ for d in dispatches:
 
     # B0. Result dispatch_method must agree with intent (closes laundering path).
     if not is_orch_consolidation and res_method != "external-cli":
-        add_problem(
+        problems.append(
             f"result.dispatch_method {res_method!r} disagrees with intent.dispatch_method='external-cli'"
         )
     if is_orch_consolidation and res_method != "orchestrator-consolidation":
-        add_problem(
+        problems.append(
             f"result.dispatch_method {res_method!r} disagrees with intent.dispatch_method='orchestrator-consolidation'"
         )
 
@@ -637,7 +588,7 @@ for d in dispatches:
     # CI fixtures can commit wrapper-produced test results without
     # tripping verify-all.
     if res.get("test_mode") is True and mode == "require-complete":
-        add_problem(
+        problems.append(
             f"test_mode: true (wrapper was invoked with --cli-binary + "
             f"--test-mode); refused under --require-complete. Real "
             f"pre-consolidation dispatches must resolve the CLI via PATH "
@@ -649,19 +600,19 @@ for d in dispatches:
     # dispatch_id while claiming a different family/role — which was exactly
     # the provenance class Codex demonstrated could still pass.
     if res.get("family") != fam:
-        add_problem(f"result.family {res.get('family')!r} != intent.family {fam!r}")
+        problems.append(f"result.family {res.get('family')!r} != intent.family {fam!r}")
     if res.get("role") != role:
-        add_problem(f"result.role {res.get('role')!r} != intent.role {role!r}", advisory_ok=True)
+        problems.append(f"result.role {res.get('role')!r} != intent.role {role!r}")
 
     # B1–B3. Provider / CLI / model match (skip provider/CLI for
     # orchestrator-consolidation entries, which have no CLI).
     if not is_orch_consolidation:
         if res.get("execution_provider") != exp_provider:
-            add_problem(f"execution_provider {res.get('execution_provider')!r} != expected {exp_provider!r}")
+            problems.append(f"execution_provider {res.get('execution_provider')!r} != expected {exp_provider!r}")
         if res.get("execution_cli") != exp_cli:
-            add_problem(f"execution_cli {res.get('execution_cli')!r} != expected {exp_cli!r}")
+            problems.append(f"execution_cli {res.get('execution_cli')!r} != expected {exp_cli!r}")
     if res.get("model_id") != exp_model:
-        add_problem(f"model_id {res.get('model_id')!r} != expected {exp_model!r}")
+        problems.append(f"model_id {res.get('model_id')!r} != expected {exp_model!r}")
 
     # B3.5 (R-9). Auditable selection evidence. When intent declared
     # expected_model: auto, the result MUST carry the probe provenance
@@ -679,14 +630,14 @@ for d in dispatches:
         for field, hint in required_r9_fields.items():
             val = res.get(field)
             if not val:
-                add_problem(
+                problems.append(
                     f"R-9 missing/empty {field!r} (intent.expected_model=auto "
                     f"requires {hint}; see templates/02-phase-dispatch-handoff.md "
                     f"§ Dispatch provenance contract)"
                 )
         cands = res.get("model_candidate_list")
         if cands is None or not isinstance(cands, list):
-            add_problem(
+            problems.append(
                 f"R-9 missing/invalid 'model_candidate_list' (intent.expected_model=auto "
                 f"requires a list of observed candidates, possibly ['cli-config-default'])"
             )
@@ -695,7 +646,7 @@ for d in dispatches:
     # Also B5: hash matches.
     artifact_path = res.get("artifact_path", exp_artifact)
     if artifact_path != exp_artifact:
-        add_problem(f"artifact_path {artifact_path!r} != expected {exp_artifact!r}")
+        problems.append(f"artifact_path {artifact_path!r} != expected {exp_artifact!r}")
 
     # Resolve artifact against repo root via shared helper. F4: realpath
     # must live under the configured artifact root — the previous
@@ -712,29 +663,29 @@ for d in dispatches:
     # → leaf.
     sym_component = first_symlink_component(resolved_artifact, rb_lexical)
     if sym_component is not None:
-        add_problem(
+        problems.append(
             f"expected_artifact traverses a symlink at {sym_component} → "
             f"{sym_component.resolve()}"
-        , advisory_ok=True)
+        )
     elif not resolved_artifact.is_file():
-        add_problem(f"expected_artifact not on disk: {resolved_artifact}", advisory_ok=True)
+        problems.append(f"expected_artifact not on disk: {resolved_artifact}")
     else:
         resolved_real = resolved_artifact.resolve()
         rp = str(resolved_real)
         try:
             resolved_real.relative_to(review_board_root)
         except ValueError:
-            add_problem(f"artifact realpath not under {review_board_root}: {rp}", advisory_ok=True)
+            problems.append(f"artifact realpath not under {review_board_root}: {rp}")
         if under_invalidated(resolved_real):
-            add_problem(f"artifact realpath sits under _invalidated/: {rp}", advisory_ok=True)
+            problems.append(f"artifact realpath sits under _invalidated/: {rp}")
 
         # B5. Hash match.
         actual_hash = sha256_file(resolved_artifact)
         claimed_hash = res.get("artifact_sha256", "")
         if not claimed_hash:
-            add_problem("result missing artifact_sha256", advisory_ok=True)
+            problems.append("result missing artifact_sha256")
         elif actual_hash != claimed_hash:
-            add_problem(f"artifact_sha256 mismatch: on-disk {actual_hash} vs result {claimed_hash}", advisory_ok=True)
+            problems.append(f"artifact_sha256 mismatch: on-disk {actual_hash} vs result {claimed_hash}")
 
         # B8. Verdict frontmatter MUST NOT carry execution_provider at all.
         # Doctrine (templates/02 § Ownership invariants): the field is
@@ -746,10 +697,10 @@ for d in dispatches:
         fm, body_labels = parse_verdict_frontmatter(resolved_artifact)
         if "execution_provider" in fm:
             self_reported = fm["execution_provider"]
-            add_problem(
+            problems.append(
                 f"verdict frontmatter carries execution_provider={self_reported!r} "
                 f"(worker-owned field; must be absent in v1.3)"
-            , advisory_ok=True)
+            )
 
         # B8.5 (R-25 / #44 / Gemini ADV-04): tactical self-review detection.
         # When the verdict's `family` equals the intent's top-level
@@ -771,88 +722,77 @@ for d in dispatches:
             and not fm.get("self_review")
             and not is_orch_consolidation
         ):
-            add_problem(
+            problems.append(
                 f"B8.5 self-review: verdict family={verdict_family!r} matches "
                 f"intent.authoring_session_family={authoring_session_family!r}; "
                 f"P13 Rule 2 requires `self_review: true` in frontmatter for "
                 f"cross-role self-review. Full mechanical author-family ≠ "
                 f"reviewer-family enforcement tracked as R-31 (v1.4)."
-            , advisory_ok=True)
+            )
 
         # B9. Evidence-cap post-scan.
         if intent_cap is not None and not is_orch_consolidation:
             cap_r = cap_rank.get(intent_cap, -1)
             if cap_r < 0:
-                add_problem(f"unknown evidence_cap in intent: {intent_cap}")
+                problems.append(f"unknown evidence_cap in intent: {intent_cap}")
             else:
                 fm_labels = set(fm.get("evidence_labels_used") or [])
                 all_labels = fm_labels | body_labels
                 over_cap = [l for l in all_labels if cap_rank.get(l, -1) > cap_r]
                 if over_cap:
-                    add_problem(
+                    problems.append(
                         f"evidence-cap violation: intent.evidence_cap={intent_cap!r} "
                         f"but verdict uses {sorted(over_cap)}"
-                    , advisory_ok=True)
+                    )
                 # Also result.evidence_cap_violations must be 0.
                 rv = res.get("evidence_cap_violations", 0)
                 try:
                     if int(rv) != 0:
-                        add_problem(f"result.evidence_cap_violations={rv} (must be 0)", advisory_ok=True)
+                        problems.append(f"result.evidence_cap_violations={rv} (must be 0)")
                 except (TypeError, ValueError):
-                    add_problem(f"result.evidence_cap_violations invalid: {rv!r}", advisory_ok=True)
+                    problems.append(f"result.evidence_cap_violations invalid: {rv!r}")
 
     # B6. Exit code.
     if not is_orch_consolidation:
         ec = res.get("exit_code", None)
         if ec is None:
-            add_problem("result missing exit_code", advisory_ok=True)
+            problems.append("result missing exit_code")
         else:
             try:
                 if int(ec) != 0:
-                    add_problem(f"exit_code={ec} (must be 0)", advisory_ok=True)
+                    problems.append(f"exit_code={ec} (must be 0)")
             except (TypeError, ValueError):
-                add_problem(f"exit_code invalid: {ec!r}", advisory_ok=True)
+                problems.append(f"exit_code invalid: {ec!r}")
 
     # B7. resolved_executable_realpath: portable attestation vs optional
     # same-host audit (F15). The realpath is host-local by definition;
     # requiring the file to exist at verification time breaks cross-host
     # verification (CI, other checkouts) even when the committed artifact
     # and hashes are correct. Portable checks (always on):
-    #   - realpath basename matches ALLOW_RE, OR the provider-named
-    #     resolved_executable basename matches ALLOW_RE when a version
-    #     manager targets a numeric/versioned realpath (Claude Code)
-    #   - accepted stem equals execution_provider
+    #   - basename matches ALLOW_RE (same regex as wrapper)
+    #   - stem equals execution_provider
     # Same-host audit (--host-audit, opt-in):
     #   - file exists as a regular file on this host
     if not is_orch_consolidation:
         re_real = res.get("resolved_executable_realpath", "")
         if not re_real:
-            add_problem("result missing resolved_executable_realpath")
+            problems.append("result missing resolved_executable_realpath")
         else:
             if host_audit and not Path(re_real).is_file():
-                add_problem(
+                problems.append(
                     f"resolved_executable_realpath does not exist as a regular file on this host: {re_real}"
                 )
-            real_base = os.path.basename(re_real)
-            exec_base = os.path.basename(str(res.get("resolved_executable", "")))
-            accepted_stem = None
-            accepted_source = None
-            if ALLOW_RE.match(real_base):
-                accepted_stem = stem_of_basename(real_base)
-                accepted_source = "resolved_executable_realpath"
-            elif ALLOW_RE.match(exec_base):
-                accepted_stem = stem_of_basename(exec_base)
-                accepted_source = "resolved_executable"
-            else:
-                add_problem(
-                    f"neither resolved_executable_realpath basename {real_base!r} nor resolved_executable basename {exec_base!r} matches allowlist pattern {ALLOW_RE.pattern}"
+            base = os.path.basename(re_real)
+            if not ALLOW_RE.match(base):
+                problems.append(
+                    f"resolved_executable_realpath basename {base!r} does not match allowlist pattern {ALLOW_RE.pattern}"
                 )
-            if accepted_stem is not None:
+            else:
+                stem = stem_of_basename(base)
                 exp_prov = res.get("execution_provider", "")
-                if exp_prov and accepted_stem != exp_prov:
-                    add_problem(
-                        f"{accepted_source} stem {accepted_stem!r} "
-                        f"(realpath basename: {real_base!r}; exec basename: {exec_base!r}) "
+                if exp_prov and stem != exp_prov:
+                    problems.append(
+                        f"resolved_executable_realpath stem {stem!r} (basename: {base!r}) "
                         f"does not match execution_provider {exp_prov!r}"
                     )
 
@@ -862,9 +802,9 @@ for d in dispatches:
     if not is_orch_consolidation:
         pph = res.get("provider_probe_hash", "")
         if not pph:
-            add_problem("result missing provider_probe_hash")
+            problems.append("result missing provider_probe_hash")
         elif not PROBE_HASH_RE.match(pph):
-            add_problem(f"provider_probe_hash format invalid: {pph!r} (expected sha256:<64 hex chars>)")
+            problems.append(f"provider_probe_hash format invalid: {pph!r} (expected sha256:<64 hex chars>)")
 
     # B11. F13: recompute sha256 for wrapper-captured paths. A fabricated
     # result would otherwise be able to cite prompt/stdin/raw paths with
@@ -900,7 +840,7 @@ for d in dispatches:
             if not path_val:
                 continue
             if not hash_val:
-                add_problem(f"result has {field_path} but missing {field_hash}")
+                problems.append(f"result has {field_path} but missing {field_hash}")
                 continue
             p = resolve_artifact_path(bundle, path_val, rb_lexical)
             # F20 boundary check: the resolved path must sit under the
@@ -910,17 +850,17 @@ for d in dispatches:
             try:
                 p.resolve().relative_to(required)
             except ValueError:
-                add_problem(
+                problems.append(
                     f"{label}_path not anchored under {required}: {p} "
                     f"(wrapper writes prompts to <artifact_root>/.prompts/ and raw to <artifact_root>/.raw/)"
                 )
                 continue
             if not p.is_file():
-                add_problem(f"{label}_path file missing: {p}")
+                problems.append(f"{label}_path file missing: {p}")
                 continue
             actual = sha256_file(p)
             if actual != hash_val:
-                add_problem(f"{label}_sha256 mismatch: on-disk {actual} vs result {hash_val}")
+                problems.append(f"{label}_sha256 mismatch: on-disk {actual} vs result {hash_val}")
 
     # Emit per-dispatch result.
     if problems:
@@ -928,9 +868,6 @@ for d in dispatches:
         for p in problems:
             print(f"    ↳ {p}")
         fail_count += len(problems)
-    elif advisory_only:
-        note = "; ".join(advisory_notes) if advisory_notes else "non-gating advisory entry"
-        print(f"PASS advisory {did}: {fam}/{role} — superseded by {superseded_by} ({note})")
     else:
         print(f"PASS {did}: {fam}/{role} — artifact {os.path.basename(exp_artifact)}")
 

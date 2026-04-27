@@ -71,22 +71,16 @@ This preflight is orchestrator-side and not inlined into worker
 prompts. Workers see only the BEGIN DISPATCH PREAMBLE block that
 follows.
 
-## Provider-capacity fall-through (v1.4.1+)
+## Provider-capacity fall-through (v1.3 — declarative; mechanical consumers v1.4)
 
-`fallback_models[]` on a dispatch-intent entry is mechanically
-consumed only as a **same-family/model-chain** fallback. The wrapper
-tries at most two declared candidates when the primary returns a
-provider-capacity signal. It now treats Gemini headless `-p`
-`exit_code: 0` plus 429-pattern stderr plus non-substantive stdout as
-a failed provider-capacity signal, not a clean success. A Gemini
-`exit_code: 0` plus 429-pattern stderr plus substantive stdout is
-classified as a recovered internal retry and does not trigger wrapper
-fallback.
-
-This does not authorize cross-family model literals. Passing a
-concrete fallback model to a different provider remains rejected under
-P14. Cross-family substitution still uses a new intent entry with
-`expected_model: auto` as described below.
+Under v1.3, `cli_capability_matrix.<FAMILY>.fallback_models[]` is
+**declarative-only** (R-22 pattern). It documents the family's
+ordered fallback preference for adopter readability but is NOT
+consumed mechanically as a cross-provider model-selection driver.
+Passing a concrete fallback model to an external CLI via `-m` /
+`--model` is rejected by `dispatch-family-review.sh` under P14 —
+cross-provider literal `expected_model` is a framework violation
+(R-2 / R-3, unchanged since v1.3.0).
 
 **Operational fallback under v1.3 (R-21 doctrine — see
 `playbook.md § External family dispatch`).** When the P3 reviewer-
@@ -102,31 +96,16 @@ can respond, escalate per `framework.md § P3` (documented 3-lens
 fallback + supplementary round).
 
 Fall-through also applies **during** a dispatch: if the worker
-reports a provider-side capacity error mid-run and same-family
-wrapper fallback is absent, exhausted, or inappropriate, the
-orchestrator appends a new intent entry for the substitute family
-with `expected_model: auto` and re-dispatches via the wrapper. The
-original entry's status records the ladder position; the substitute
-entry carries the canonical verdict.
+reports a provider-side capacity error mid-run (Template 15 halt
+class "provider-side capacity error"), the orchestrator appends a
+new intent entry for the substitute family with `expected_model:
+auto` and re-dispatches via the wrapper. The original entry's
+status records the ladder position; the substitute entry carries
+the canonical verdict.
 
-Absent `fallback_models[]` -> no same-family wrapper fallback.
-Provider-side capacity errors hard-fail unless the orchestrator
-authors a substitute-family intent entry.
-
-**Retry identity rule.** Every retry that asks a model to produce a
-new artifact gets a new `dispatch_id`, new prompt path, and new
-artifact path. Do not reuse an internal prompt target or artifact path
-from a failed Gemini dispatch: headless Gemini may honor the prompt's
-write target independently of the wrapper's stdout capture, and shared
-paths can mutate earlier artifacts.
-
-**Gemini stdout-first prompt rule.** Gemini dispatch prompts SHOULD ask
-the reviewer to stream the final markdown report to stdout and SHOULD
-explicitly say not to call `write_file`. The wrapper materializes the
-artifact from raw stdout and records `artifact_source: raw_stdout`.
-If a Gemini tool-written artifact already exists at the target path,
-the wrapper overwrites it with stdout-canonical content and records
-artifact-divergence diagnostics.
+Absent `fallback_models[]` → no documented fallback preference;
+provider-side capacity errors hard-fail unless the orchestrator
+authors a substitute-family intent entry ad hoc.
 
 **`scripts/model-availability-probe.sh` (pre-P14 legacy).** The
 probe script remains available for **same-family** capacity
@@ -136,9 +115,9 @@ competitor model to the competitor CLI — violates P14 and is
 rejected by `dispatch-family-review.sh`. The probe is not the v1.3
 fallback mechanism; R-21 + `--model auto` is.
 
-**v(N+1) scope.** Mechanical cross-provider fall-through (auto-
+**v1.4 scope.** Mechanical cross-provider fall-through (auto-
 append intent entry + auto-dispatch via wrapper + per-family
-availability signal) is tracked as a future item under the signal-
+availability signal) is tracked as a v1.4 item under the signal-
 density lens-scaling doctrine's external-work list.
 
 ## Parallel-execution context (v1.3+)
@@ -266,7 +245,7 @@ files co-located with the deliverable's review-board:
   dispatches:
     - dispatch_id: <stable-id, e.g., llm-dev-v1.3.0-gemini-peer>
       family:            <codex | gemini | claude>
-      role:              <exact role label; wrapper --lens MUST match this value>
+      role:              <peer | alignment | adversarial | meta-consolidator>
       review_mode:       <focused-adversarial | full-3-lens | meta-consolidation>
       expected_provider: <codex | gemini | claude>   # MUST match family
       expected_cli:      <codex | gemini | claude>   # CLI binary name
@@ -283,19 +262,8 @@ files co-located with the deliverable's review-board:
       # declaration for the dispatch's family (manifest documents;
       # intent authorizes per-dispatch).
       fallback_models: []
-      # v1.4.1+ advisory/non-gating retention. Use only for contaminated
-      # or failed dispatch records kept for audit after a clean replacement
-      # exists. The verifier still validates provider/provenance fields,
-      # but result.status/role/artifact/evidence symptoms are non-gating.
-      advisory_only: false
-      advisory_reason: <required when advisory_only: true>
-      superseded_by_dispatch_id: <completed clean dispatch_id; required when advisory_only: true>
       status: pending
   ```
-
-  **Role/lens invariant.** `dispatches[].role` is authoritative and
-  `dispatch-family-review.sh --lens` must match it exactly. The wrapper
-  refuses a dispatch before provider execution when the values differ.
 
   **`expected_model` discipline (v1.3+ R-2/R-3/R-9, P14).** The
   `expected_model` field should be `auto` for every cross-provider
@@ -355,11 +323,7 @@ files co-located with the deliverable's review-board:
       model_used:                    <final model that produced the canonical raw_output_path — same as resolved_model when no fallback fired>
       fallback_candidate_chain:      [<model>, ...]                            # copy of intent.dispatches[].fallback_models
       fallback_attempts:             [{attempt, mode: primary|fallback, model_requested, exit_code, started_at, ended_at, detected_429, stderr_tail_200}]
-      fallback_reason:               none | 429_on_primary_<model> | 429_no_fallback_models | 429_exhausted_after_<N>_fallbacks
-      wrapper_429_classification:    none | recovered-internal-retry | failed-nonzero | failed-exit0-non-substantive | recovered-by-wrapper-fallback | failed-fallback-exhausted
-      artifact_source:               raw_stdout | worker_file
-      artifact_write_conflict:       <bool; true when a pre-existing artifact differed from stdout-canonical content>
-      artifact_prewrite_sha256:      sha256:<hash before stdout overwrite> | null
+      fallback_reason:               none | 429_on_primary_<model> | 429_exhausted_after_<N>_fallbacks
       raw_output_hash:               sha256:<hash>
       evidence_cap:                  <cap or null>
       evidence_labels_used:          [<labels from verdict frontmatter + body>]
@@ -408,15 +372,6 @@ files co-located with the deliverable's review-board:
   v1.3 contract is "the result file is schema-consistent"; adopters
   should not read it as "the result file is cryptographically
   attributed to the wrapper."
-- **Advisory-only dispatches remain auditable.** An intent entry may
-  declare `advisory_only: true` only with a non-empty
-  `advisory_reason` and `superseded_by_dispatch_id` naming a completed
-  clean dispatch. `verify-family-dispatch.sh --require-complete`
-  treats known-bad status/role/artifact/evidence symptoms as
-  non-gating for that advisory entry, but still validates provider,
-  CLI, model, executable, probe hash, prompt path/hash, raw path/hash,
-  and result-method provenance. Advisory status is not a way to launder
-  a fabricated provider record.
 - **Worker owns verdict body + verdict frontmatter.** MAY NOT write
   `execution_provider` in verdict frontmatter — that field is reserved
   for wrapper-injected provenance (v1.4). In v1.3, it must be absent.
@@ -452,11 +407,7 @@ The wrapper confirms a **provider-named executable on PATH** by:
 2. Canonicalizing via `os.path.realpath` to strip symlinks.
 3. Matching the realpath basename against the
    `{codex, gemini, claude}` allowlist regex (F1).
-   Version-manager installs whose provider-named executable points at
-   a version-numbered realpath (for example Claude Code) may instead
-   satisfy the allowlist with the provider-named executable basename;
-   the versioned realpath is still recorded.
-4. Asserting the accepted basename stem equals `--family` (F1 / symlink-
+4. Asserting the basename stem equals `--family` (F1 / symlink-
    provider-mismatch).
 
 This is **consistency-verified**, not **provenance-authenticated**.
@@ -485,7 +436,7 @@ out-of-band adopter responsibility.
 ```bash
 bash scripts/dispatch-family-review.sh \
   --family       <fam>                     \
-  --lens         <exact intent.role>        \
+  --lens         <peer|alignment|adversarial|meta-consolidator> \
   --prompt-file  <path>                    \
   --model        <model-id>                \
   --dispatch-id  <matches intent>          \
@@ -500,12 +451,6 @@ version, invokes the CLI, captures raw output, hashes everything,
 scans the verdict for evidence-cap violations, and appends the result
 entry atomically. It refuses provider mismatch (e.g., `--family gemini`
 when the resolved binary basename is `claude`).
-
-For Gemini, stdout is the canonical artifact source. The prompt should
-avoid "write exactly one file" language and should not ask Gemini to
-use `write_file`; the wrapper writes the artifact from raw stdout
-after the CLI exits and records any collision with a pre-existing
-tool-written artifact.
 
 ### Orchestrator-consolidation entries (exception to wrapper-owned rule)
 
@@ -637,24 +582,6 @@ declare its `mode_label` directly in the body schema.
 
 Blocking findings (if your role produces findings) require `direct-run` or
 `orchestrator-preflight` with file:line citation and reproduction.
-
-When prompt prose discusses evidence-label names as labels rather than
-claiming evidence, fence the literal label names in inline code spans.
-For example, write "`static-inspection` cap; `direct-run` not
-permitted." The wrapper and verifier strip inline code spans before
-body-label scanning; unfenced higher-cap label tokens in a reviewer
-artifact still count as evidence claims.
-
-### Provider-behavior monitoring
-
-When a Gemini headless dispatch triggers the W1 recurrence pattern
-(429/capacity exhaustion, stdout/artifact divergence, or repeated
-non-substantive stdout), capture full stderr, raw stdout, wrapper
-result entry, artifact bytes/hash, dispatch timing, effective auth
-tier, and any available `/stats model` output before relying on Gemini
-for another gating review. Open a tooling investigation first; a clean
-superseding dispatch may proceed only after the contaminated entry is
-marked advisory-only with the fields above.
 
 ### Session archive
 

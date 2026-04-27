@@ -241,18 +241,6 @@ else
 fi
 echo
 
-# Gemini-wrapper maintenance fixture: pins the Phase-3 wrapper lessons
-# around exit-0/non-substantive 429s, advisory-only supersession, artifact
-# divergence provenance, exact role/lens matching, and evidence-label
-# prompt hygiene.
-echo "::: gemini-wrapper-maintenance-fixture.py :::"
-if python3 "$bundle/examples/gemini-wrapper-maintenance-fixture.py"; then
-  :
-else
-  failed+=("gemini-wrapper-maintenance-fixture.py")
-fi
-echo
-
 # S8 (v1.4+) fixture: confirm that the Phase-A anchor-to-file parity
 # extractor in verify-p3.sh correctly extracts anchor-identifier sets
 # from spec §11 + §18 table rows, filters noise (separator rows, table

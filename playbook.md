@@ -531,19 +531,6 @@ The orchestrator never authors the deliverable. If step 4 requires the
 orchestrator to write the artifact's content, the deliverable has collapsed
 into orchestration (P1 violation) — halt and escalate.
 
-**Clean-boundary continuation (v1.4.1+).** A clean phase boundary does
-not require a fresh user routing decision when the lifecycle already
-authorizes the next phase. After unanimous Approve, clean
-fast-path consolidation, clean verifier output, or routine
-fresh-session rollover, the orchestrator records the boundary in the
-tracker and continues to the next lifecycle step. Halt only for a real
-decision boundary: Needs-Fixes with preserved blockers, architecture
-choice, spec-deviation authority, destructive repository operation,
-provenance contamination, cross-provider model-pin exception, or an
-explicit scope question. Advisory-only wrapper artifacts and provider
-flakiness with a clean retry/supersession path are recorded without
-derailing forward motion.
-
 ## Mode-label discipline (v1.4.1+)
 
 Every deliverable runs under exactly one of three canonical mode labels:
@@ -644,15 +631,6 @@ rubber-stamp unanimous Approve burned meaningful time (folio F-023,
 F-028, F-029). Split-verdict rounds continue to use the full
 consolidator dispatch; no acceptance loss.
 
-**Fast-path audit trail (v1.4.1+).** Every fast-path canonical verdict
-MUST include `consolidation_mode: fast-path` in frontmatter and a
-`## Fast-path rationale` body section naming: (1) the manifest version
-that permits fast-path, (2) the exact verdict set consumed, (3) the
-absence of cross-lens blocker conflicts, (4) the dispatch-verification
-command/output path when external CLI dispatch was used, and (5) the
-orchestrator commit that authored the verdict. A fast-path verdict
-without this audit trail is incomplete and must be amended before D.6.
-
 ## When the Product lens applies
 
 Trigger: the artifact touches a **user-facing surface**. Examples:
@@ -750,10 +728,7 @@ When the P3 reviewer-family unavailability ladder triggers (primary
 family fails `1h retry → ≤24h halt → documented fallback`, per
 `framework.md § P3`), the orchestrator resolves the fallback by
 **appending a new dispatch-intent entry** (new `dispatch_id`, new
-`family`, new row). The original pending entry is NEVER mutated. For
-same-family/model-chain fallback, the wrapper may consume
-`fallback_models[]` on the original entry; for cross-family
-substitution, append a new intent entry with `expected_model: auto`.
+`family`, new row). The original pending entry is NEVER mutated.
 
 The dispatch-intent file is append-only — rewriting an existing
 entry's `family` / `expected_model` / `expected_artifact` would
@@ -776,13 +751,6 @@ entry is appended with a distinct `dispatch_id` (e.g.,
 original (if it attempted) and the fallback; a canonical
 consolidation reads the fallback verdict as the authoritative
 family input.
-
-If the original entry produced a contaminated or failed wrapper result
-that must remain for audit, mark it `advisory_only: true` with
-`advisory_reason` and `superseded_by_dispatch_id` naming the clean
-replacement. `verify-family-dispatch.sh --require-complete` keeps
-provider/provenance checks hard while treating the known-bad
-artifact/status symptoms as non-gating.
 
 This rule is addressed by R-21 (PEER-1, gemini peer) — the
 v1.3 doctrine was ambiguous on whether fallback rewrites the

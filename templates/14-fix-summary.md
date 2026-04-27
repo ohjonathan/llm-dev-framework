@@ -52,9 +52,6 @@ be addressed in this session.
    - the effect on other spec clauses.
    Deviations without declared authority are themselves blockers and
    fail the fix.
-   If direct-run reproduction proves the implementation/spec contract
-   is contradictory, halt for spec-author amendment or explicit
-   deviation authority before changing code or writing a blessing test.
 
 **Process.**
 
