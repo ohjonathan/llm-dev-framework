@@ -91,8 +91,8 @@ family: <FAMILY>
 proposal_doc: <PROPOSAL_DOC_PATH>
 # evidence_labels_used: populate with the subset of labels you actually used;
 # MUST respect dispatch-intent.evidence_cap (see 02-phase-dispatch-handoff.md
-# § Dispatch provenance contract). Allowed values: direct-run,
-# orchestrator-preflight, static-inspection, not-run.
+# § Dispatch provenance contract). Allowed values: `direct-run`,
+# `orchestrator-preflight`, `static-inspection`, `not-run`.
 evidence_labels_used: []
 status: completed | halted
 ---
