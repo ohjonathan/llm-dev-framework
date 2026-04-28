@@ -225,6 +225,11 @@ the branch named in the dispatch preamble.
    CI change).
 7. Your tool capability matrix (shell, git, test runner) does not include a
    capability the task requires. Report what you tried and what failed.
+8. Your provider returns sustained capacity exhaustion (`429`,
+   model-not-available, no-capacity, or equivalent) after the wrapper's
+   bounded same-family retry path. Report stderr class, raw stdout shape,
+   dispatch ID, and last clean phase state; do not keep retrying in the
+   worker session.
 
 **Role-specific halt conditions.** The role-specific halt catalog in the
 dispatch preamble's "Halt conditions for `<ROLE>`" section extends these.
@@ -328,6 +333,12 @@ Wrapping template: `14-fix-summary.md`.
   evidence.
 - A fix would require a spec deviation without authority — halt and
   escalate for a spec-update pass.
+- **Spec-deviation contradiction (v1.4.1+).** Direct-run reproduction
+  shows the implementation can only satisfy the blocker by contradicting
+  the approved spec (method binding, field shape, ordering guarantee,
+  exception identity, or equivalent). Halt for spec-author amendment or
+  explicit deviation authority; do NOT silently change implementation or
+  bless the observed behavior with a passing test.
 - Smoke checks fail after three attempts on the same fix.
 - Scope-lock violation required to implement any fix.
 - **Direct-read preflight unavailable (v1.4+ M6).** Same discipline

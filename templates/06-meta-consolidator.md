@@ -48,9 +48,12 @@ unanimous AND no cross-lens conflicts exist, the playbook's §
 "Orchestrator consolidation fast-path" permits the orchestrator to
 author the canonical verdict directly without dispatching this
 template. The output scaffolding below still applies; tag the
-frontmatter `consolidation_mode: fast-path`. This template body runs
-on split-verdict rounds — any disagreement between lenses, any
-finding a peer rejects, any contradiction — because P5 +
+frontmatter `consolidation_mode: fast-path` and include a
+`## Fast-path rationale` section naming the manifest version, consumed
+verdict paths, no-conflict check, dispatch-verification output path
+when external CLI dispatch was used, and orchestrator commit. This
+template body runs on split-verdict rounds — any disagreement between
+lenses, any finding a peer rejects, any contradiction — because P5 +
 contradiction handling needs its own reviewer. If you are reading
 this template and all lenses agree, stop and check whether the
 fast-path applies before starting.

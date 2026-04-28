@@ -121,6 +121,8 @@ retained compiled bytecode from the post-fix commit while the
 checked-out file was the pre-fix source; the stale `.pyc` shadowed
 the fresh `.py` and the test "passed" against bytecode that no longer
 matched the source. `--cache-clear` (or `-B`) is the cheap fix.
+Record the exact command line in the verifier artifact; a loader-swap
+verification that omits `--cache-clear` or `-B` is not gating evidence.
 
 Use any test-runner equivalent for non-Python stacks (`npm test`,
 `go test ./...`, `cargo test`, etc.). The pattern is language-
@@ -250,12 +252,12 @@ on D.5) cost an orchestrator intervention.
   provider-exhaustion error after a reasonable retry window (10 retries
   or ~60 seconds of backoff), halt with a recovery report naming:
   (a) the exhausted model identifier, (b) the error class, (c) the
-  last quiescent phase state. The orchestrator consults
-  `cli_capability_matrix.<FAMILY>.fallback_models[]`, runs
-  `scripts/model-availability-probe.sh <FAMILY> <candidates...>`, picks
-  the first responsive model, and re-dispatches from the recorded
-  quiescent state. Do NOT keep retrying the exhausted model in-process
-  — graceful fall-through is the orchestrator's job, not the worker's.
+  raw stdout shape, (d) the last quiescent phase state. For Gemini W1
+  recurrence triggers, include full stderr, raw stdout, artifact
+  bytes/hash, dispatch timing, auth tier if known, and `/stats model`
+  output if available. Do NOT keep retrying the exhausted model
+  in-process — graceful fall-through and advisory supersession are the
+  orchestrator's job, not the worker's.
 - **P13 Self-review cross-family verifier gap (v1.3+).** If your
   `<FAMILY>` is also the Phase D.4 fix-author on this deliverable AND
   the dispatch preamble lists no non-self-review D.5 verifier with

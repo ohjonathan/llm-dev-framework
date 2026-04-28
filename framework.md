@@ -179,9 +179,13 @@ meta-consolidator family session. The canonical artifact uses Template
 in its frontmatter. Split-verdict rounds (any disagreement, any
 rejected finding, any contradiction) continue to require the full
 meta-consolidator dispatch so P5 + contradiction handling runs with
-its own reviewer. Pre-v1.2 manifests (v1.0.0, v1.1.0, v1.1.1) retain
-the mandatory meta-consolidator path. See `playbook.md § Review board
-§ Orchestrator consolidation fast-path` for the dispatch-side rules.
+its own reviewer. The fast-path verdict must include the audit trail
+defined in the playbook (`## Fast-path rationale`, consumed verdict
+paths, no-conflict statement, verification output path, and
+orchestrator commit). Pre-v1.2 manifests (v1.0.0, v1.1.0, v1.1.1)
+retain the mandatory meta-consolidator path. See `playbook.md §
+Review board § Orchestrator consolidation fast-path` for the
+dispatch-side rules.
 
 **Pre-A carve-out.** P3 applies to review boards on phase-advance artifacts
 (Phases B and D). The pre-A variants are scoped differently and do not all
@@ -245,34 +249,39 @@ override the default. This promotes the 3-deliverable recurrence
 static-inspection` by inheritance) from per-manifest boilerplate to
 framework doctrine. Evidence: D5+D6 Rec #6; D7 §What-worked #2.
 
-**Reviewer-family unavailability ladder (v1.3+).** When a required
+**Reviewer-family unavailability ladder (v1.4.1+).** When a required
 family's CLI returns provider-side capacity errors (429, "no capacity",
 model-not-available, sustained network exhaustion), the orchestrator
 follows a three-tier escalation instead of hard-failing the round:
 
-1. **Fall-through (≤1h).** Consult `cli_capability_matrix.<FAMILY>.fallback_models[]`;
-   pick the first responsive candidate via
-   `scripts/model-availability-probe.sh`. Re-dispatch the worker
-   immediately with the chosen model. Retry window is the orchestrator's
-   typical dispatch timeout (≈1h end-to-end including per-model probe
-   timeouts). No user escalation required.
+1. **Route alpha: same-family fall-through (<=1h).** If the dispatch
+   intent declares `fallback_models[]`, let
+   `scripts/dispatch-family-review.sh` try the same-family chain
+   mechanically. Gemini `exit_code: 0` plus 429 stderr is not enough
+   to count as recovered; stdout must be substantive or the wrapper
+   classifies the attempt as failed and tries the bounded chain.
+   Cross-family fallback is not automatic here.
 
-2. **Halt (≤24h).** If no fallback model responds within the retry
-   window but the outage is plausibly transient, halt the phase with a
-   recovery report (per Template 15 "provider-side capacity error" halt
-   class). Re-dispatch automatically up to 24h after the initial
-   halt — most provider capacity outages resolve inside that window.
+2. **Route beta: documented transient halt (<=24h).** If same-family
+   fallback is absent, exhausted, or inappropriate but the outage is
+   plausibly transient, halt the phase with a recovery report naming
+   the provider, model/SKU when known, stderr class, raw stdout shape,
+   and last clean phase state. Re-dispatch automatically up to 24h
+   after the initial halt when capacity returns.
 
-3. **Documented 3-lens fallback + supplementary round (>24h).** If the
-   outage exceeds 24h, the orchestrator MAY proceed on the two remaining
-   lenses (minus the unavailable family's lens) AND authors a
-   supplementary review-round once the family recovers. The
-   supplementary round is recorded as a `review_rounds[]` entry with
-   the same blocker-ID carry-forward semantics; it does not count as a
-   new round for circuit-breaker purposes. This path MUST be
-   documented in the tracker with: the outage start time, the models
-   attempted, the chosen 2-lens board composition, and the commitment
-   to a supplementary round. Proven workable on folio slice 6b.1 (where
+3. **Route gamma: environment/tooling investigation (>24h or W1
+   trigger).** If the outage exceeds 24h, or a Gemini W1 recurrence
+   trigger fires (capacity 429, stdout/artifact divergence, repeated
+   non-substantive stdout), open a tooling investigation before
+   relying on that family for any further gating review. Cross-family
+   substitution, if authorized, is a new dispatch-intent entry with
+   `expected_model: auto`; the contaminated entry is advisory-only and
+   superseded, not mutated. A supplementary review-round is recorded
+   once the family recovers. This path MUST be documented in the
+   tracker with: outage start time, attempted models/dispatch IDs,
+   chosen board composition, captured stderr/raw/artifact hashes, and
+   the commitment to a supplementary round. Proven workable on folio
+   slice 6b.1 (where
    a gemini outage bridged two days).
 
 The ladder applies to any family assignment (author, Peer, Alignment,

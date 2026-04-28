@@ -12,7 +12,7 @@
 # Usage:
 #   bash scripts/dispatch-family-review.sh \
 #     --family <codex|gemini|claude> \
-#     --lens <peer|alignment|adversarial|meta-consolidator> \
+#     --lens <intent.role> \
 #     --prompt-file <path> \
 #     --model <auto|model-id> \
 #     --dispatch-id <id matching intent.dispatches[].dispatch_id> \
@@ -55,23 +55,30 @@
 # Provider-capacity fallback (v1.4+ M5):
 #   When the dispatch's intent entry declares an optional
 #   `fallback_models: [<model>, ...]` list AND the primary CLI
-#   invocation returns a non-zero exit with a 429-pattern stderr
+#   invocation returns a non-zero exit with a 429-pattern stderr OR
+#   Gemini exits 0 with a 429-pattern stderr and non-verdict stdout
 #   (regex: (^|[^0-9])429([^0-9]|$) | too many requests | rate-?limit
 #   | quota-?exceeded | RESOURCE_EXHAUSTED, case-insensitive), the
-#   wrapper iterates the declared chain bounded at 2 fallback attempts
-#   (3 total invocations max, including primary). Each fallback
-#   invokes the CLI with the literal candidate model (-m / --model).
+#   wrapper iterates the declared same-family chain bounded at 2
+#   fallback attempts (3 total invocations max, including primary).
+#   Each fallback invokes the CLI with the literal candidate model
+#   (-m / --model) only after same-family validation; cross-family
+#   substitution must be represented as a separate intent entry.
 #   Success criterion for a fallback attempt: exit_code == 0 AND
-#   stderr does NOT match the 429 pattern. On success, the
-#   candidate's raw_stdout/raw_stderr are promoted to the canonical
-#   paths; the result entry records fallback_reason, fallback_
-#   candidate_chain, fallback_attempts[] (one entry per attempt with
-#   model, exit_code, stderr_tail_200, started_at, ended_at,
-#   429_detected, resolved_model). On chain exhaustion, the wrapper
-#   exits non-zero with fallback_reason='429_exhausted' and prints
-#   the last attempt's stderr tail. No silent retry maze; no
-#   unbounded loop; no behavior change when fallback_models is
-#   absent or when the primary succeeds.
+#   verdict-shaped stdout AND (stderr does NOT match the 429 pattern
+#   OR Gemini recovered internally with verdict-shaped stdout). On
+#   success, the candidate's raw_stdout/raw_stderr are promoted to the
+#   canonical paths; the result entry records fallback_reason,
+#   fallback_candidate_chain, fallback_attempts[] (one entry per
+#   attempt with model, exit_code, stderr_tail_200, started_at,
+#   ended_at, 429_detected, stdout_substantive, resolved_model). When
+#   429 is detected, stderr_tail_200 is a 429-centered excerpt so the
+#   persisted result preserves the signal that authorized fallback.
+#   On chain exhaustion, the
+#   wrapper exits non-zero with fallback_reason='429_exhausted' and
+#   prints the last attempt's stderr tail. No silent retry maze; no
+#   unbounded loop; no behavior change when fallback_models is absent
+#   or when the primary succeeds with verdict-shaped output.
 #   --orchestrator-family <f> the orchestrator session's own family.
 #                             Required when passing a literal --model
 #                             for same-family dispatch; otherwise
@@ -366,6 +373,39 @@ else
   relative_strip_prefix="$bundle"
 fi
 
+# F27 (1.2-fix): reject a symlinked artifact root or existing parent
+# component before creating .prompts/.raw or copying the prompt. The later
+# artifact-path checks are too late: mkdir -p would already write through a
+# symlinked root.
+root_symlink_check="$(python3 - "$rb_lexical_abs" <<'PY'
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+cur = Path(root.anchor) if root.is_absolute() else Path(".")
+parts = root.parts[1:] if root.is_absolute() else root.parts
+for part in parts:
+    cur = cur / part
+    if cur.is_symlink():
+        print(f"SYMLINK:{cur}", end="")
+        sys.exit(1)
+    if not cur.exists():
+        break
+print("OK", end="")
+PY
+)" || true
+case "$root_symlink_check" in
+  OK) ;;
+  SYMLINK:*)
+    echo "dispatch-family-review: refusing — artifact_root path traverses a symlink before wrapper writes: ${root_symlink_check#SYMLINK:}" >&2
+    exit 64
+    ;;
+  *)
+    echo "dispatch-family-review: artifact_root symlink preflight failed: $root_symlink_check" >&2
+    exit 1
+    ;;
+esac
+
 # F15 (v1.3+): canonical prompt + raw dirs under the configured root.
 # Both paths are repo-relative OR bundle-relative (legacy) so the
 # committed dispatch-result.yaml is portable across checkouts.
@@ -440,6 +480,7 @@ if [[ -z "$resolved_exec" || ! -x "$resolved_exec" ]]; then
 fi
 
 resolved_realpath="$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$resolved_exec")"
+resolved_exec_base="$(basename "$resolved_exec")"
 realpath_base="$(basename "$resolved_realpath")"
 
 # F1: real CLIs resolve to names like `codex-aarch64-apple-darwin`
@@ -457,26 +498,54 @@ stem_of_basename() {
   printf '%s' "${b%%[.-]*}"
 }
 
+is_known_claude_version_manager_realpath() {
+  local fam="$1"
+  local exec_path="$2"
+  local exec_base="$3"
+  local realpath="$4"
+  local real_base="$5"
+  local version_re='^[0-9]+([.][0-9]+){1,3}([-+][A-Za-z0-9._-]+)?$'
+
+  [[ "$fam" == "claude" ]] || return 1
+  [[ "$exec_base" == "claude" ]] || return 1
+  [[ "$real_base" =~ $version_re ]] || return 1
+  [[ "$exec_path" == "$HOME/.local/bin/claude" ]] || return 1
+  [[ "$realpath" == "$HOME/.local/share/claude/versions/$real_base" ]] || return 1
+  [[ -x "$realpath" && ! -L "$realpath" ]]
+}
+
 allow_re='^(codex|gemini|claude)(\.(js|mjs|cjs|py|exe)|-[A-Za-z0-9._-]+)?$'
-if [[ ! "$realpath_base" =~ $allow_re ]]; then
-  echo "dispatch-family-review: refusing — resolved binary basename '$realpath_base' does not match allowlist pattern $allow_re" >&2
-  echo "    resolved path: $resolved_realpath" >&2
+if [[ "$realpath_base" =~ $allow_re ]]; then
+  provider_stem_for_check="$(stem_of_basename "$realpath_base")"
+  provider_check_source="realpath basename"
+elif is_known_claude_version_manager_realpath "$family" "$resolved_exec" "$resolved_exec_base" "$resolved_realpath" "$realpath_base"; then
+  # Claude Code's version manager exposes `claude` as the executable while
+  # resolving from ~/.local/bin/claude to ~/.local/share/claude/versions/<version>.
+  # Keep the exception narrow: arbitrary provider-named PATH entries and
+  # /tmp/.../claude/versions/<version> shims must not launder a realpath
+  # whose basename fails the provider allowlist.
+  provider_stem_for_check="claude"
+  provider_check_source="Claude Code version-manager path"
+else
+  echo "dispatch-family-review: refusing — resolved binary basename '$realpath_base' is not a provider allowlist match, and executable-basename fallback is only allowed for Claude Code version-manager paths (exec basename '$resolved_exec_base')" >&2
+  echo "    resolved executable: $resolved_exec" >&2
+  echo "    resolved realpath: $resolved_realpath" >&2
   exit 1
 fi
 
-realpath_stem="$(stem_of_basename "$realpath_base")"
-if [[ "$realpath_stem" != "$family" ]]; then
-  echo "dispatch-family-review: refusing — --family='$family' but resolved binary stem is '$realpath_stem' (basename: '$realpath_base')" >&2
-  echo "    resolved path: $resolved_realpath" >&2
+if [[ "$provider_stem_for_check" != "$family" ]]; then
+  echo "dispatch-family-review: refusing — --family='$family' but $provider_check_source stem is '$provider_stem_for_check' (exec basename: '$resolved_exec_base'; realpath basename: '$realpath_base')" >&2
+  echo "    resolved executable: $resolved_exec" >&2
+  echo "    resolved realpath: $resolved_realpath" >&2
   echo "    this is the guard against the v1.3.0 incident class (wrapper pointing at wrong provider)" >&2
   exit 1
 fi
 
 # ---- intent cross-check ---------------------------------------------
 
-intent_check="$(python3 - "$intent_file" "$dispatch_id" "$family" "$expected_cli" "$model" "$artifact_path" <<'PY'
+intent_check="$(python3 - "$intent_file" "$dispatch_id" "$family" "$expected_cli" "$model" "$artifact_path" "$lens" <<'PY'
 import sys, yaml
-intent_path, did, fam, cli, model, artifact = sys.argv[1:7]
+intent_path, did, fam, cli, model, artifact, lens = sys.argv[1:8]
 with open(intent_path) as f:
     intent = yaml.safe_load(f) or {}
 entries = [d for d in (intent.get("dispatches") or []) if d.get("dispatch_id") == did]
@@ -496,6 +565,8 @@ if d.get("expected_model") != model:
     problems.append(f"intent.expected_model={d.get('expected_model')!r} != --model={model!r}")
 if d.get("expected_artifact") != artifact:
     problems.append(f"intent.expected_artifact={d.get('expected_artifact')!r} != --artifact-path={artifact!r}")
+if d.get("role") != lens:
+    problems.append(f"intent.role={d.get('role')!r} != --lens={lens!r}")
 if problems:
     print("ERR " + "; ".join(problems))
     sys.exit(1)
@@ -522,22 +593,65 @@ intent_cap="${intent_cap## }"
 #
 # Output is a JSON array string. Empty array '[]' means no chain
 # declared; no fallback will trigger.
-fallback_models_json="$(python3 - "$intent_file" "$dispatch_id" <<'PY'
+fallback_models_out="$(python3 - "$intent_file" "$dispatch_id" "$family" <<'PY'
+import re
 import sys, yaml, json
+
+intent_path, did, family = sys.argv[1:4]
+
+def same_family_model(family, model):
+    m = str(model).strip().lower()
+    if not m:
+        return False
+    if family == "gemini":
+        return m.startswith("gemini-")
+    if family == "claude":
+        return m in {"opus", "sonnet", "haiku"} or m.startswith("claude-")
+    if family == "codex":
+        return (
+            m.startswith("codex")
+            or m.startswith("gpt-")
+            or re.match(r"^o[0-9]", m) is not None
+        )
+    return False
+
 with open(sys.argv[1]) as f:
     intent = yaml.safe_load(f) or {}
 for d in (intent.get("dispatches") or []):
-    if d.get("dispatch_id") == sys.argv[2]:
+    if d.get("dispatch_id") == did:
         chain = d.get("fallback_models") or []
-        # Defensive: reject non-list or non-string items.
+        # Defensive: reject non-list or non-string/empty items.
         if not isinstance(chain, list):
-            chain = []
+            print("ERR:fallback_models must be a list", end="")
+            sys.exit(0)
+        bad_items = [x for x in chain if not isinstance(x, str) or not x.strip()]
+        if bad_items:
+            print("ERR:fallback_models entries must be non-empty strings", end="")
+            sys.exit(0)
         chain = [str(x) for x in chain if isinstance(x, str) and x.strip()]
+        bad = [x for x in chain if not same_family_model(family, x)]
+        if bad:
+            print(
+                "ERR:fallback_models must stay within dispatch family "
+                f"{family!r}; cross-family substitute models require a separate intent entry: {bad!r}",
+                end="",
+            )
+            sys.exit(0)
         print(json.dumps(chain))
         sys.exit(0)
 print("[]")
 PY
 )"
+case "$fallback_models_out" in
+  ERR:*)
+    echo "dispatch-family-review: refusing — ${fallback_models_out#ERR:}" >&2
+    echo "    (P14: fallback_models[] is same-family only; cross-family fallback must be a separate dispatch intent entry)" >&2
+    exit 64
+    ;;
+  *)
+    fallback_models_json="$fallback_models_out"
+    ;;
+esac
 
 # F19: canonicalize the artifact path BEFORE any CLI invocation or file
 # write and require it to live under the configured artifact root
@@ -873,6 +987,94 @@ is_429_stderr() {
   grep -iqE "$M5_429_PATTERN" "$1"
 }
 
+# Return 0 when a stderr 429 match should be treated as provider-capacity.
+# Some CLIs echo review/proposal text on stderr; for non-Gemini families,
+# a clean exit-0 transcript mentioning "429" is not a provider failure.
+attempt_detects_capacity_429() {
+  local stderr_path="$1" attempt_exit="$2"
+  is_429_stderr "$stderr_path" || return 1
+  [[ "$family" == "gemini" || "$attempt_exit" -ne 0 ]]
+}
+
+# Return a compact stderr audit excerpt. If a 429 signal was detected,
+# center the excerpt on the matched text so verification can bind
+# fallback authorization to persisted evidence even when later stderr
+# chatter would push the match out of the final tail.
+stderr_audit_excerpt() {
+  local stderr_path="$1" detected_429="$2"
+  [[ -f "$stderr_path" ]] || return 0
+  python3 - "$stderr_path" "$detected_429" "$M5_429_PATTERN" <<'PY'
+import re
+import sys
+
+path, detected, pattern = sys.argv[1:4]
+try:
+    text = open(path, encoding="utf-8", errors="replace").read().replace("\r", "")
+except OSError:
+    sys.exit(0)
+
+if detected == "true":
+    match = re.search(pattern, text, re.IGNORECASE)
+    if match:
+        start = max(0, match.start() - 90)
+        end = min(len(text), match.end() + 90)
+        print(text[start:end].strip()[:200])
+        sys.exit(0)
+
+print(text[-200:].strip())
+PY
+}
+
+# Return 0 when a stdout transcript is verdict-shaped, not a long prompt
+# echo / provider error page / closing-line-only artifact. This is used
+# only for Gemini 429 recovery paths, where the CLI can report success
+# while returning no usable verdict.
+is_substantive_raw_output() {
+  [[ -f "$1" ]] || return 1
+  python3 - "$1" <<'PY'
+import re
+import sys
+
+path = sys.argv[1]
+try:
+    text = open(path, encoding="utf-8", errors="replace").read()
+except OSError:
+    sys.exit(1)
+
+# Normalize the same optional markdown wrapper the artifact writer strips.
+text = re.sub(r"^\s*```[a-zA-Z0-9_+-]*\s*\n", "", text, count=1)
+text = re.sub(r"\n\s*```\s*$", "\n", text)
+plain = re.sub(r"\s+", " ", text).strip()
+if not plain:
+    sys.exit(1)
+
+nonempty = [line.strip() for line in text.splitlines() if line.strip()]
+if len(nonempty) <= 3 and len(plain) < 512:
+    sys.exit(1)
+
+meta_only = re.compile(
+    r"^(i (will|have) .*(generate|write|complete)|"
+    r"i have completed .*|the report (has been|is) written)",
+    re.IGNORECASE,
+)
+if len(nonempty) <= 5 and all(meta_only.search(line) for line in nonempty):
+    sys.exit(1)
+
+if nonempty and all(re.match(r"^(print\(|read_file\(|cat\s+)", line) for line in nonempty):
+    sys.exit(1)
+
+has_frontmatter = text.lstrip().startswith("---") and re.search(r"\n---\s*\n", text)
+has_heading = bool(re.search(r"(?m)^#\s+\S", text))
+has_verdict_section = bool(re.search(r"(?mi)^##\s+Verdict\b", text))
+has_verdict_value = bool(
+    re.search(r"(?mis)^##\s+Verdict\b.{0,500}\b(approve|request changes|reject|concur)\b", text)
+)
+if has_frontmatter and has_heading and has_verdict_section and has_verdict_value and len(plain) >= 512:
+    sys.exit(0)
+sys.exit(1)
+PY
+}
+
 # Invoke the CLI once with the given model + raw path pair. Per-family
 # argv branching identical to v1.3 behavior. Returns CLI exit code;
 # does NOT inspect stderr for 429 (caller's responsibility).
@@ -928,23 +1130,27 @@ invoke_cli_attempt() {
 append_attempt() {
   # Arg positions: $1=attempt_n, $2=mode, $3=model_requested,
   # $4=stderr_path (stdout_path tracked implicitly via canonical
-  # paths; not needed here), $5=exit_code, $6=started_at, $7=ended_at.
+  # paths; not needed here), $5=exit_code, $6=started_at, $7=ended_at,
+  # $8=stdout_substantive.
   local attempt_n="$1" mode="$2" model="$3" stderr_p="$4"
   local ec="$5" started="$6" ended="$7"
+  local stdout_substantive="${8:-unknown}"
   local detected_429=false
-  if is_429_stderr "$stderr_p"; then
+  if attempt_detects_capacity_429 "$stderr_p" "$ec"; then
     detected_429=true
   fi
   local tail=""
-  if [[ -f "$stderr_p" ]]; then
-    # Cap at last 200 chars; strip leading/trailing whitespace for
-    # compact yaml.
-    tail="$(tail -c 200 "$stderr_p" 2>/dev/null | tr -d '\r' || true)"
-  fi
-  fallback_attempts_json="$(python3 - "$fallback_attempts_json" "$attempt_n" "$mode" "$model" "$ec" "$started" "$ended" "$detected_429" "$tail" <<'PY'
+  tail="$(stderr_audit_excerpt "$stderr_p" "$detected_429" || true)"
+  fallback_attempts_json="$(python3 - "$fallback_attempts_json" "$attempt_n" "$mode" "$model" "$ec" "$started" "$ended" "$detected_429" "$tail" "$stdout_substantive" <<'PY'
 import sys, json
-existing, n, mode, model, ec, started, ended, detected, tail = sys.argv[1:10]
+existing, n, mode, model, ec, started, ended, detected, tail, stdout_substantive = sys.argv[1:11]
 arr = json.loads(existing)
+if stdout_substantive == "true":
+    stdout_value = True
+elif stdout_substantive == "false":
+    stdout_value = False
+else:
+    stdout_value = None
 arr.append({
     "attempt": int(n),
     "mode": mode,  # 'primary' | 'fallback'
@@ -954,6 +1160,7 @@ arr.append({
     "ended_at": ended,
     "detected_429": (detected == "true"),
     "stderr_tail_200": tail,
+    "stdout_substantive": stdout_value,
 })
 print(json.dumps(arr))
 PY
@@ -963,17 +1170,47 @@ PY
 # Primary attempt.
 fallback_attempts_json='[]'
 fallback_reason="none"
+wrapper_429_classification="none"
 primary_model_requested="$pre_dispatch_model"
 effective_model="$pre_dispatch_model"
 
 attempt_started_at="$started_at"
 invoke_cli_attempt "$pre_dispatch_model" "$raw_stdout" "$raw_stderr" && exit_code=0 || exit_code=$?
 attempt_ended_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-append_attempt 1 primary "$pre_dispatch_model" "$raw_stderr" "$exit_code" "$attempt_started_at" "$attempt_ended_at"
 
-# M5 retry loop: only triggers on 429 + declared chain + primary
-# failure. Bounded at 2 fallback attempts (3 total invocations).
-if [[ $exit_code -ne 0 ]] && is_429_stderr "$raw_stderr" && [[ "$fallback_models_json" != "[]" ]]; then
+primary_detected_429=false
+primary_stdout_substantive=true
+if attempt_detects_capacity_429 "$raw_stderr" "$exit_code"; then
+  primary_detected_429=true
+fi
+if [[ "$family" == "gemini" ]] && ! is_substantive_raw_output "$raw_stdout"; then
+  primary_stdout_substantive=false
+fi
+append_attempt 1 primary "$pre_dispatch_model" "$raw_stderr" "$exit_code" "$attempt_started_at" "$attempt_ended_at" "$primary_stdout_substantive"
+
+if [[ "$primary_detected_429" == true ]]; then
+  if [[ $exit_code -eq 0 && "$primary_stdout_substantive" == true ]]; then
+    wrapper_429_classification="recovered-internal-retry"
+  elif [[ $exit_code -eq 0 ]]; then
+    wrapper_429_classification="failed-exit0-non-substantive"
+  else
+    wrapper_429_classification="failed-nonzero"
+  fi
+fi
+
+should_try_fallback=false
+if [[ "$primary_detected_429" == true && "$fallback_models_json" != "[]" ]]; then
+  if [[ $exit_code -ne 0 || "$primary_stdout_substantive" == false ]]; then
+    should_try_fallback=true
+  fi
+fi
+
+# M5 retry loop: triggers on 429 + declared chain + primary failure.
+# Gemini's headless CLI can return exit 0 on a failed 429 stream, so
+# non-verdict Gemini stdout is treated as a provider-capacity failure.
+# Bounded at 2 fallback attempts (3 total invocations).
+fallback_success=false
+if [[ "$should_try_fallback" == true ]]; then
   fallback_reason="429_on_primary_${pre_dispatch_model:-cli-default}"
   num_fallbacks="$(python3 -c 'import json, sys; print(min(len(json.loads(sys.argv[1])), int(sys.argv[2])))' "$fallback_models_json" 2)"
   for i in $(seq 0 $((num_fallbacks - 1))); do
@@ -987,8 +1224,20 @@ if [[ $exit_code -ne 0 ]] && is_429_stderr "$raw_stderr" && [[ "$fallback_models
     attempt_started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     invoke_cli_attempt "$candidate_model" "$fallback_stdout" "$fallback_stderr" && attempt_exit=0 || attempt_exit=$?
     attempt_ended_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-    append_attempt "$attempt_n" fallback "$candidate_model" "$fallback_stderr" "$attempt_exit" "$attempt_started_at" "$attempt_ended_at"
-    if [[ $attempt_exit -eq 0 ]] && ! is_429_stderr "$fallback_stderr"; then
+    fallback_detected_429=false
+    if attempt_detects_capacity_429 "$fallback_stderr" "$attempt_exit"; then
+      fallback_detected_429=true
+    fi
+    fallback_stdout_substantive=true
+    if [[ "$family" == "gemini" ]] && ! is_substantive_raw_output "$fallback_stdout"; then
+      fallback_stdout_substantive=false
+    fi
+    append_attempt "$attempt_n" fallback "$candidate_model" "$fallback_stderr" "$attempt_exit" "$attempt_started_at" "$attempt_ended_at" "$fallback_stdout_substantive"
+    fallback_recovered_internal_retry=false
+    if [[ "$family" == "gemini" && $attempt_exit -eq 0 && "$fallback_detected_429" == true && "$fallback_stdout_substantive" == true ]]; then
+      fallback_recovered_internal_retry=true
+    fi
+    if [[ $attempt_exit -eq 0 && "$fallback_stdout_substantive" == true && ( "$fallback_detected_429" != true || "$fallback_recovered_internal_retry" == true ) ]]; then
       # Success. Promote this attempt's raw files to canonical paths
       # so the downstream resolved_model extraction + result-file
       # writing uses the successful attempt's output.
@@ -1000,14 +1249,23 @@ if [[ $exit_code -ne 0 ]] && is_429_stderr "$raw_stderr" && [[ "$fallback_models
       # block below; update it so extracted model reflects the
       # fallback that succeeded.
       pre_dispatch_model="$candidate_model"
+      fallback_success=true
+      wrapper_429_classification="recovered-by-wrapper-fallback"
       break
     fi
   done
-  if [[ $exit_code -ne 0 ]]; then
+  if [[ "$fallback_success" != true ]]; then
+    exit_code=1
     fallback_reason="429_exhausted_after_${num_fallbacks}_fallbacks"
+    wrapper_429_classification="failed-fallback-exhausted"
     echo "dispatch-family-review: fallback chain exhausted; last stderr tail:" >&2
     tail -c 400 "$raw_stderr" 2>/dev/null >&2 || true
     echo "" >&2
+  fi
+elif [[ "$primary_detected_429" == true && "$wrapper_429_classification" != "recovered-internal-retry" ]]; then
+  fallback_reason="429_no_fallback_models"
+  if [[ "$wrapper_429_classification" == "failed-exit0-non-substantive" ]]; then
+    exit_code=1
   fi
 fi
 
@@ -1064,27 +1322,68 @@ fi
 
 artifact_status="completed"
 problems=()
+artifact_source="worker_file"
+artifact_write_conflict=false
+artifact_prewrite_sha256=""
 
 if [[ $exit_code -ne 0 ]]; then
   artifact_status="failed"
   problems+=("CLI exit_code=$exit_code")
 fi
 
-if [[ "$family" == "gemini" && $exit_code -eq 0 ]]; then
-  # Gemini writes to stdout. Strip leading/trailing markdown fences.
+if [[ "$wrapper_429_classification" == "failed-exit0-non-substantive" ]]; then
+  artifact_status="failed"
+  problems+=("Gemini stderr matched 429 and stdout was not verdict-shaped despite exit_code=0")
+fi
+
+if [[ "$family" == "gemini" && $exit_code -eq 0 ]] && ! is_substantive_raw_output "$raw_stdout"; then
+  artifact_status="failed"
+  problems+=("Gemini stdout was not verdict-shaped; completed Gemini external-cli dispatches must stream verdict frontmatter and body to stdout")
+fi
+
+if [[ "$family" == "gemini" && -f "$raw_stdout" ]]; then
+  # Gemini's stdout is the canonical artifact source. Strip optional
+  # markdown fences and overwrite any tool-written artifact, recording
+  # divergence diagnostics when the pre-existing file differed.
   mkdir -p "$(dirname "$resolved_artifact")"
-  python3 - "$raw_stdout" "$resolved_artifact" <<'PY'
-import sys, re
+  artifact_source="raw_stdout"
+  if [[ -d "$resolved_artifact" ]]; then
+    artifact_status="failed"
+    problems+=("expected artifact path is a directory, not a file: $resolved_artifact")
+  else
+    gemini_artifact_diag="$(python3 - "$raw_stdout" "$resolved_artifact" <<'PY'
+import hashlib
+import json
+import os
+import re
+import sys
 raw_path, out_path = sys.argv[1:3]
-with open(raw_path) as f:
+with open(raw_path, encoding="utf-8", errors="replace") as f:
     text = f.read()
-# Strip optional opening fence (```markdown / ```md / ```).
-text = re.sub(r"^\s*```[a-zA-Z0-9_+-]*\s*\n", "", text, count=1)
+bt = chr(96)
+# Strip optional opening markdown fence.
+text = re.sub(r"^\s*" + bt * 3 + r"[a-zA-Z0-9_+-]*\s*\n", "", text, count=1)
 # Strip optional trailing fence.
-text = re.sub(r"\n\s*```\s*$", "\n", text)
-with open(out_path, "w") as f:
+text = re.sub(r"\n\s*" + bt * 3 + r"\s*$", "\n", text)
+normalized = text.encode("utf-8")
+pre_hash = ""
+conflict = False
+if os.path.exists(out_path):
+    with open(out_path, "rb") as f:
+        before = f.read()
+    pre_hash = "sha256:" + hashlib.sha256(before).hexdigest()
+    conflict = before != normalized
+with open(out_path, "w", encoding="utf-8") as f:
     f.write(text)
+print(json.dumps({
+    "artifact_write_conflict": conflict,
+    "artifact_prewrite_sha256": pre_hash,
+}))
 PY
+)"
+    artifact_write_conflict="$(printf '%s' "$gemini_artifact_diag" | python3 -c 'import sys,json; print(str(json.loads(sys.stdin.read())["artifact_write_conflict"]).lower())')"
+    artifact_prewrite_sha256="$(printf '%s' "$gemini_artifact_diag" | python3 -c 'import sys,json; print(json.loads(sys.stdin.read())["artifact_prewrite_sha256"])')"
+  fi
 fi
 
 if [[ $exit_code -eq 0 && ! -f "$resolved_artifact" ]]; then
@@ -1127,6 +1426,7 @@ prompt_sha256="$(file_hash "$canonical_prompt_abs")"
 
 evidence_labels_used_json="[]"
 evidence_cap_violations=0
+frontmatter_error=""
 
 if [[ -f "$resolved_artifact" && "$artifact_status" == "completed" ]]; then
   scan_out="$(python3 - "$resolved_artifact" "$intent_cap" <<'PY'
@@ -1135,14 +1435,27 @@ path, cap = sys.argv[1:3]
 cap_rank = {"direct-run": 2, "orchestrator-preflight": 1, "static-inspection": 0}
 with open(path) as f:
     text = f.read()
+frontmatter_text = text.lstrip()
 fm = {}
-if text.startswith("---"):
-    end = text.find("\n---", 3)
-    if end > 0:
+frontmatter_errors = []
+if frontmatter_text.startswith("---"):
+    end = frontmatter_text.find("\n---", 3)
+    if end <= 0:
+        frontmatter_errors.append("unterminated verdict frontmatter")
+    else:
         try:
-            fm = yaml.safe_load(text[3:end]) or {}
-        except yaml.YAMLError:
-            fm = {}
+            parsed = yaml.safe_load(frontmatter_text[3:end])
+        except yaml.YAMLError as e:
+            frontmatter_errors.append(f"malformed verdict frontmatter: {e}")
+        else:
+            if parsed is None:
+                fm = {}
+            elif not isinstance(parsed, dict):
+                frontmatter_errors.append(
+                    f"verdict frontmatter must be a mapping, got {type(parsed).__name__}"
+                )
+            else:
+                fm = parsed
 labels = set(fm.get("evidence_labels_used") or [])
 # F24: mirror the verifier F21 label scan — no "evidence" keyword
 # gate, word-boundary match against alphanumeric/hyphen neighbors so
@@ -1193,11 +1506,21 @@ if cap and cap in cap_rank:
     for l in labels:
         if cap_rank.get(l, -1) > cap_r:
             violations += 1
-print(json.dumps({"labels": sorted(labels), "violations": violations}))
+print(json.dumps({
+    "labels": sorted(labels),
+    "violations": violations,
+    "frontmatter_errors": frontmatter_errors,
+}))
 PY
 )"
   evidence_labels_used_json="$(printf '%s' "$scan_out" | python3 -c 'import sys,json; print(json.dumps(json.loads(sys.stdin.read())["labels"]))')"
   evidence_cap_violations="$(printf '%s' "$scan_out" | python3 -c 'import sys,json; print(json.loads(sys.stdin.read())["violations"])')"
+  frontmatter_error="$(printf '%s' "$scan_out" | python3 -c 'import sys,json; print("; ".join(json.loads(sys.stdin.read()).get("frontmatter_errors") or []))')"
+fi
+
+if [[ -n "$frontmatter_error" ]]; then
+  artifact_status="failed"
+  problems+=("$frontmatter_error")
 fi
 
 if [[ "$evidence_cap_violations" -gt 0 ]]; then
@@ -1289,6 +1612,8 @@ python3 - \
   "$test_mode" \
   "$primary_model_requested" "$effective_model" \
   "$fallback_models_json" "$fallback_attempts_json" "$fallback_reason" \
+  "$wrapper_429_classification" "$artifact_source" \
+  "$artifact_write_conflict" "$artifact_prewrite_sha256" \
 <<'PY'
 import sys, yaml, os, json, tempfile, shutil
 (_script, result_file,
@@ -1304,7 +1629,9 @@ import sys, yaml, os, json, tempfile, shutil
  model_selection_rule, model_selection_rule_version,
  test_mode_str,
  primary_model_requested, effective_model,
- fallback_chain_json, fallback_attempts_json, fallback_reason) = sys.argv
+ fallback_chain_json, fallback_attempts_json, fallback_reason,
+ wrapper_429_classification, artifact_source,
+ artifact_write_conflict_str, artifact_prewrite_sha256) = sys.argv
 
 entry = {
     "dispatch_id": dispatch_id,
@@ -1346,6 +1673,10 @@ entry = {
     "fallback_candidate_chain": json.loads(fallback_chain_json),
     "fallback_attempts": json.loads(fallback_attempts_json),
     "fallback_reason": fallback_reason,
+    "wrapper_429_classification": wrapper_429_classification,
+    "artifact_source": artifact_source,
+    "artifact_write_conflict": artifact_write_conflict_str == "true",
+    "artifact_prewrite_sha256": artifact_prewrite_sha256 or None,
 }
 
 if os.path.isfile(result_file):

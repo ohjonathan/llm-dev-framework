@@ -13,8 +13,11 @@
 #   --require-complete — every intent dispatch must have a matching
 #                     result entry with status: completed, matching
 #                     hashes, matching provider/CLI/model, and zero
-#                     evidence-cap violations. Used by Template 06
-#                     before canonical consolidation.
+#                     evidence-cap violations. Advisory-only entries
+#                     may be non-gating only when they declare a
+#                     rationale and name a completed superseding
+#                     dispatch. Used by Template 06 before canonical
+#                     consolidation.
 #
 # Default input discovery:
 #   - Newest file matching review-board/v*.*.*-dispatch-intent.yaml
@@ -170,6 +173,298 @@ PROBE_HASH_RE = re.compile(r"^sha256:[a-f0-9]{64}$")
 # '../../playbook') could overwrite repo files. Reject during intent
 # parse so malformed committed intents fail fast.
 DISPATCH_ID_RE = re.compile(r"^[A-Za-z0-9._-]+$")
+LEGACY_GEMINI_STDOUT_RESULT_KEYS = {
+    (
+        "docs/.project-internal/reviews/johnny-os-phase-3-ontos-reference-integration-scope-dispatch-result.yaml",
+        "johnny-os-phase-3-proposal-r1-gemini",
+        "sha256:11d55c83b6586db858a5136e27a1c0b7b3292db89b7bd495b4543be797a92470",
+        "sha256:3c52c1929a3fd5b042496e938af99a4ccaceb3a3dbd8daa9b9039d028678c748",
+    ),
+    (
+        "docs/.project-internal/reviews/johnny-os-phase-3-ontos-reference-integration-scope-dispatch-result.yaml",
+        "johnny-os-phase-3-proposal-round2-r2-gemini",
+        "sha256:1f10a8632223d10c6fa7ae39bc5b2b0cd1dbaf4946616d3b99a17ae35fb440b5",
+        "sha256:1f10a8632223d10c6fa7ae39bc5b2b0cd1dbaf4946616d3b99a17ae35fb440b5",
+    ),
+    (
+        "docs/.project-internal/reviews/johnny-os-phase-3-ontos-reference-integration-scope-dispatch-result.yaml",
+        "johnny-os-phase-3-r10-attestation-gemini",
+        "sha256:d055d8418b49da5cadf297b7d9e433c2eeb6419c021e5921d7c043ee263be9f6",
+        "sha256:0122b9d50c40e86a8a3a41f2214d591e813f7e75cacf6ab510b72925a9888c08",
+    ),
+    (
+        "docs/.project-internal/reviews/johnny-os-phase-3-ontos-reference-integration-scope-dispatch-result.yaml",
+        "johnny-os-phase-3-r10-attestation-gemini-rev2",
+        "sha256:0768323b8812f611ce1079a60404bf66a0786ea2f717a004b11edc215fe5b7d3",
+        "sha256:46c086555a62d23b647356b2fc6f7225453e0a0bbd249f0de37b93a8f03a3f1e",
+    ),
+    (
+        "docs/.project-internal/reviews/johnny-os-phase-3-ontos-reference-integration-scope-dispatch-result.yaml",
+        "johnny-os-phase-3-B.1-r1-gemini-adversarial",
+        "sha256:831b2cd32fed4d5c9f123b11e0a4f382b67a8ff6ecab561c7b9b6dec73b5700e",
+        "sha256:96c999e361513eb7ddbd5c50b15f92ef230b0bb7549de2e4ec7306ac33ae3a62",
+    ),
+    (
+        "docs/.project-internal/reviews/johnny-os-phase-3-ontos-reference-integration-scope-dispatch-result.yaml",
+        "johnny-os-phase-3-B.1-r2-gemini-adversarial",
+        "sha256:b1f06225320bd7912a6d3d62105aa387be61a6fb7ce8171f1cc72b4fec893941",
+        "sha256:cd6c570fc8450bc32ed0d3789588d512c6171c5540ce8f213d38efac56282210",
+    ),
+    (
+        "docs/.project-internal/reviews/johnny-os-phase-3-ontos-reference-integration-scope-dispatch-result.yaml",
+        "johnny-os-phase-3-r10-attestation-B.1-gemini",
+        "sha256:9ea219ffcf6b6a5969c17a82cb0c6cecf2f6d01fbfde24467a41d184c491ff93",
+        "sha256:d71b95b75848b81e837b65192f3ed7540c2ea56efd7f42ac57be14594740f5d3",
+    ),
+    (
+        "docs/.project-internal/reviews/johnny-os-phase-3-ontos-reference-integration-scope-dispatch-result.yaml",
+        "johnny-os-phase-3-B.1-r3-gemini-adversarial",
+        "sha256:a266af8c9da34e36dc529fe719ca0bf2f8f5c612f27f27eeb609b2110db6c9f3",
+        "sha256:a266af8c9da34e36dc529fe719ca0bf2f8f5c612f27f27eeb609b2110db6c9f3",
+    ),
+    (
+        "docs/.project-internal/reviews/johnny-os-phase-3-ontos-reference-integration-scope-dispatch-result.yaml",
+        "johnny-os-phase-3-r10-attestation-r3-gemini",
+        "sha256:c6c5eef409ffe42947820a90a14702b05064d0b77ade903e3588b69836a49305",
+        "sha256:4b93672b460ce6e691f1b2ae1d9de48ee169dd5cc286bd8f9a360f1b3cd6b8cb",
+    ),
+    (
+        "docs/.project-internal/reviews/johnny-os-phase-3-ontos-reference-integration-scope-dispatch-result.yaml",
+        "johnny-os-phase-3-B.1-r4-gemini-adversarial",
+        "sha256:614a57a854cc09558ed9071f664813af376a816e6cbbbbfd057b5c06555f95ce",
+        "sha256:614a57a854cc09558ed9071f664813af376a816e6cbbbbfd057b5c06555f95ce",
+    ),
+    (
+        "docs/.project-internal/reviews/johnny-os-phase-3-ontos-reference-integration-scope-dispatch-result.yaml",
+        "johnny-os-phase-3-B.1-r4-gemini-adversarial-fallback",
+        "sha256:614a57a854cc09558ed9071f664813af376a816e6cbbbbfd057b5c06555f95ce",
+        "sha256:614a57a854cc09558ed9071f664813af376a816e6cbbbbfd057b5c06555f95ce",
+    ),
+    (
+        "docs/.project-internal/reviews/johnny-os-phase-3-ontos-reference-integration-scope-dispatch-result.yaml",
+        "johnny-os-phase-3-B.1-r4-gemini-adversarial-clean",
+        "sha256:5c59627ea25c7fafece76a759955a1a8a40ff8c2bfde8d3f102782279d6b3d19",
+        "sha256:5c59627ea25c7fafece76a759955a1a8a40ff8c2bfde8d3f102782279d6b3d19",
+    ),
+    (
+        "docs/.project-internal/reviews/johnny-os-phase-3-ontos-reference-integration-scope-dispatch-result.yaml",
+        "johnny-os-phase-3-B.1-r4-gemini-adversarial-policy-fixed",
+        "sha256:ff3356284b15d750b9069dd3f226c74d469a905058ebb3099ed7f57f89424f82",
+        "sha256:ff3356284b15d750b9069dd3f226c74d469a905058ebb3099ed7f57f89424f82",
+    ),
+    (
+        "docs/.project-internal/reviews/johnny-os-phase-3-ontos-reference-integration-scope-dispatch-result.yaml",
+        "johnny-os-phase-3-B.1-r4-gemini-adversarial-retry",
+        "sha256:7602483b224377c4ac9c2789ab568aa86d8632697dcc2cfe6760e674c51927d4",
+        "sha256:7602483b224377c4ac9c2789ab568aa86d8632697dcc2cfe6760e674c51927d4",
+    ),
+    (
+        "docs/.project-internal/reviews/johnny-os-phase-3-ontos-reference-integration-scope-dispatch-result.yaml",
+        "johnny-os-phase-3-B.1-r4-gemini-adversarial-resume",
+        "sha256:a70c33d52007978a0000f0b302ff10e2bbb46e82b1f07027fd829ffaeed332c0",
+        "sha256:a70c33d52007978a0000f0b302ff10e2bbb46e82b1f07027fd829ffaeed332c0",
+    ),
+    (
+        "docs/.project-internal/reviews/johnny-os-phase-3-ontos-reference-integration-scope-dispatch-result.yaml",
+        "johnny-os-phase-3-B.1-r5-gemini-adversarial",
+        "sha256:4fd262d03ef725d5da7d05a29228422996d5d158d310f7da83d6d35d4d9cae3f",
+        "sha256:4fd262d03ef725d5da7d05a29228422996d5d158d310f7da83d6d35d4d9cae3f",
+    ),
+    (
+        "docs/.project-internal/reviews/johnny-os-phase-3-ontos-reference-integration-scope-dispatch-result.yaml",
+        "johnny-os-phase-3-B.1-r6-gemini-adversarial",
+        "sha256:8f42b71de3b73bc40591e4178e5dc180e6458874056f7a40a23da213e0f95a16",
+        "sha256:8f42b71de3b73bc40591e4178e5dc180e6458874056f7a40a23da213e0f95a16",
+    ),
+    (
+        "docs/.project-internal/reviews/johnny-os-phase-3-ontos-reference-integration-scope-dispatch-result.yaml",
+        "johnny-os-phase-3-r10-attestation-r5-r6-gemini",
+        "sha256:ed866abc5795e9276280b4356ab343558eedefd02e3658c0a091b2c6e2b56d82",
+        "sha256:ed866abc5795e9276280b4356ab343558eedefd02e3658c0a091b2c6e2b56d82",
+    ),
+    (
+        "docs/.project-internal/reviews/johnny-os-phase-3-ontos-reference-integration-scope-dispatch-result.yaml",
+        "johnny-os-phase-3-D.2-gemini-adversarial",
+        "sha256:ddebe1c164520ecddf41763cb86a388b7d43afbb2ba642f5e04c18e80e92bdeb",
+        "sha256:ddebe1c164520ecddf41763cb86a388b7d43afbb2ba642f5e04c18e80e92bdeb",
+    ),
+    (
+        "docs/.project-internal/reviews/johnny-os-phase-3-ontos-reference-integration-scope-dispatch-result.yaml",
+        "johnny-os-phase-3-D.2-gemini-adversarial-retry",
+        "sha256:bb8a8fe03d46f5421cc21575d87df54cc00f82f934f74aadcc26c4e7b8ff5450",
+        "sha256:bb8a8fe03d46f5421cc21575d87df54cc00f82f934f74aadcc26c4e7b8ff5450",
+    ),
+    (
+        "docs/.project-internal/reviews/johnny-os-phase-3-ontos-reference-integration-scope-dispatch-result.yaml",
+        "johnny-os-phase-3-r10-attestation-r5-r6-gemini-retry",
+        "sha256:ecec85481a0af7b01b13ab97b33e95b67059ac01459859e9c2241cd3eccefb48",
+        "sha256:ecec85481a0af7b01b13ab97b33e95b67059ac01459859e9c2241cd3eccefb48",
+    ),
+    (
+        "docs/.project-internal/reviews/johnny-os-phase-3-ontos-reference-integration-scope-dispatch-result.yaml",
+        "johnny-os-phase-3-B.1-r7-gemini-adversarial",
+        "sha256:1fa53fa961d4e2239c604fae49d06490e9fd59ce62fa418c9eea520ca9eac259",
+        "sha256:1fa53fa961d4e2239c604fae49d06490e9fd59ce62fa418c9eea520ca9eac259",
+    ),
+    (
+        "docs/.project-internal/reviews/johnny-os-phase-3-ontos-reference-integration-scope-dispatch-result.yaml",
+        "johnny-os-phase-3-D.2-r2-gemini-adversarial",
+        "sha256:bacb6e3cb63d01ee805d1519cda40ecc7a361ee77643893df16a9e0226cf4988",
+        "sha256:bacb6e3cb63d01ee805d1519cda40ecc7a361ee77643893df16a9e0226cf4988",
+    ),
+    (
+        "docs/.project-internal/reviews/johnny-os-phase-3-ontos-reference-integration-scope-dispatch-result.yaml",
+        "johnny-os-phase-3-D.2-r3-gemini-adversarial",
+        "sha256:d0036fbb2f4462d3e043aede358849c25759f7c74e0e21b34a270b36018a61bd",
+        "sha256:d0036fbb2f4462d3e043aede358849c25759f7c74e0e21b34a270b36018a61bd",
+    ),
+    (
+        "docs/.project-internal/reviews/johnny-os-phase-3-ontos-reference-integration-scope-dispatch-result.yaml",
+        "johnny-os-phase-3-D.5-gemini-verifier",
+        "sha256:39b7eef40bea43aa1970b944ca7ba03f8a8864c50727cd7a82b0b8f9b3f93def",
+        "sha256:39b7eef40bea43aa1970b944ca7ba03f8a8864c50727cd7a82b0b8f9b3f93def",
+    ),
+    (
+        "docs/.project-internal/reviews/johnny-os-phase-3-ontos-reference-integration-scope-p14exception-r4-gemini-dispatch-result.yaml",
+        "johnny-os-phase-3-B.1-r4-gemini-adversarial-pinned-25pro",
+        "sha256:cc30dd986591f246145a77620a88e1181f19d98ff5757033f34d920c50e47bec",
+        "sha256:cc30dd986591f246145a77620a88e1181f19d98ff5757033f34d920c50e47bec",
+    ),
+    (
+        "docs/.project-internal/reviews/johnny-os-phase-3-ontos-reference-integration-scope-p14exception-r4-gemini-v2-dispatch-result.yaml",
+        "johnny-os-phase-3-B.1-r4-gemini-adversarial-pinned-25pro-v2",
+        "sha256:5752a9e373cd98d9ac4a5a57ed929c786506385396321250eb5e69b548407848",
+        "sha256:f9eee732378897368a291053195315e7fab962db720310ace230584d231b87d7",
+    ),
+    (
+        "frameworks/llm-dev-v1/review-board/framework-integrity-remediation-D.2-dispatch-result.yaml",
+        "framework-integrity-remediation-D.2-gemini-adversarial",
+        "sha256:c4f23e647aedb7a26dbec80b34ea7661ce31a05f487a85608149a63e9b0810d7",
+        "sha256:4d892dc7047c85fa406a328bbf68ebcef1dde7aaca888162375a5d1fed647327",
+    ),
+    (
+        "frameworks/llm-dev-v1/review-board/framework-integrity-remediation-D.5-dispatch-result.yaml",
+        "framework-integrity-remediation-D.5-gemini-verifier",
+        "sha256:d6bbe01e7e53e8ed000704d7c835dee93c8964e31098efc37bae45077ec35593",
+        "sha256:b945acc5ab10bd05e26419d80ba9a0390045ae9b0ab2290de1d9ac5e7c0f8313",
+    ),
+    (
+        "frameworks/llm-dev-v1/review-board/framework-integrity-remediation-dispatch-result.yaml",
+        "framework-integrity-remediation-B.1-gemini-adversarial",
+        "sha256:2f7e0bd1050d611f2e144da790bceb2fecfc87aad9f4572224a2a149bfab042e",
+        "sha256:2f7e0bd1050d611f2e144da790bceb2fecfc87aad9f4572224a2a149bfab042e",
+    ),
+    (
+        "frameworks/llm-dev-v1/review-board/framework-integrity-remediation-r5-dispatch-result.yaml",
+        "framework-integrity-remediation-B.1-r5-gemini-adversarial",
+        "sha256:54b66c77c6d0334f52eb3900697380b12ff869402de899ff83fe713963407221",
+        "sha256:54b66c77c6d0334f52eb3900697380b12ff869402de899ff83fe713963407221",
+    ),
+    (
+        "frameworks/llm-dev-v1/review-board/framework-integrity-remediation-r6-dispatch-result.yaml",
+        "framework-integrity-remediation-B.1-r6-gemini-adversarial",
+        "sha256:01df4e1a15c1bcf2089c4165d21ca496f4331277548732b72fd642dab0f89f44",
+        "sha256:01df4e1a15c1bcf2089c4165d21ca496f4331277548732b72fd642dab0f89f44",
+    ),
+    (
+        "frameworks/llm-dev-v1/review-board/framework-integrity-remediation-r7-dispatch-result.yaml",
+        "framework-integrity-remediation-B.1-r7-gemini-adversarial",
+        "sha256:9deb175a46637f5963e24c92cceb87e8bc96ff71160d2d045ce304b3d4bb817a",
+        "sha256:9deb175a46637f5963e24c92cceb87e8bc96ff71160d2d045ce304b3d4bb817a",
+    ),
+    (
+        "frameworks/llm-dev-v1/review-board/framework-integrity-remediation-r8-dispatch-result.yaml",
+        "framework-integrity-remediation-B.1-r8-gemini-adversarial",
+        "sha256:d34af589fb5c7a46e7076e4e9354f41b35f43a37f1b377a1674906bc718439e6",
+        "sha256:d34af589fb5c7a46e7076e4e9354f41b35f43a37f1b377a1674906bc718439e6",
+    ),
+    (
+        "frameworks/llm-dev-v1/review-board/framework-integrity-remediation-r9-dispatch-result.yaml",
+        "framework-integrity-remediation-B.1-r9-gemini-adversarial",
+        "sha256:fa2ccad996ab92d7967e55de9b12742385135d8daf973b7311c91bbe59a6f01b",
+        "sha256:fa2ccad996ab92d7967e55de9b12742385135d8daf973b7311c91bbe59a6f01b",
+    ),
+    (
+        "frameworks/llm-dev-v1/review-board/v1.3.0-dispatch-result.yaml",
+        "llm-dev-v1.3.0-gemini-peer",
+        "sha256:78a794c681e78d6df219a5e3b8ec3fcdcde42bbcd09c4c8c759b8ce161c502ac",
+        "sha256:233b1baec753aba8707ae780660f84af3638cab012ee28e05f234fc2cdb66088",
+    ),
+    (
+        "frameworks/llm-dev-v1/review-board/v1.3.0-dispatch-result.yaml",
+        "llm-dev-v1.3.0-gemini-alignment",
+        "sha256:af7a231c9d3883661b9868fb8361d0275545e8c2f212b61c8d777e515a6859dc",
+        "sha256:28e178900c1c8d488836a4f56ce1858c6cce2cab13ee00bd9e186dcf413415cd",
+    ),
+    (
+        "frameworks/llm-dev-v1/review-board/v1.3.0-dispatch-result.yaml",
+        "llm-dev-v1.3.0-gemini-adversarial",
+        "sha256:c380ceb07a727b62dccc527852d81b95b0ff380b140e9af91a129e59de12952e",
+        "sha256:f22fe4b3ae75da5853727d8153fad0bdd315317ebdd6677f5d8a9ad6953426fc",
+    ),
+    (
+        "frameworks/llm-dev-v1/review-board/v1.3.0-dispatch-result.yaml",
+        "llm-dev-v1.3.0-gemini-consolidator",
+        "sha256:8e7b787afbf3cc559bac22cb142425e2e30ead52985e883b37cce52df9b43428",
+        "sha256:70eb9a658f37412e36d5bbb8689474471b830f1b7ebf4cb0fd0beb07be833bfe",
+    ),
+    (
+        "frameworks/llm-dev-v1/review-board/v1.3.0-dispatch-result.yaml",
+        "llm-dev-v1.3.0-gemini-audit",
+        "sha256:a47e81b893e511c0328b64319c359b539e330f6a71bb9578a4adf0f6291ed603",
+        "sha256:4fb1524aa9ee3b33fae3076ab3e70ec4a0ec96293993d288d190729f48b1507f",
+    ),
+    (
+        "frameworks/llm-dev-v1/review-board/v1.4-phase-3-checkpoint/v1.4-phase-3-checkpoint-dispatch-result.yaml",
+        "v1.4-phase-3-checkpoint-gemini-adversarial",
+        "sha256:d5f380f1b96d0737b85382c1f9ee98bf32c30e46a84f00f1c074fd76ae75e7d5",
+        "sha256:dbed80fbfe6a644c11c05a82f6625d86342c107934991226ee0d8bab129181aa",
+    ),
+    (
+        "frameworks/llm-dev-v1/review-board/v1.4-phase-3-checkpoint/v1.4-phase-3-checkpoint-dispatch-result.yaml",
+        "v1.4-phase-3-checkpoint-gemini-adversarial-r2",
+        "sha256:4f5de55ed2a825870e3e9765e6e5c64a86e994a88fc0ec9a704e3ef5640b1b03",
+        "sha256:4f5de55ed2a825870e3e9765e6e5c64a86e994a88fc0ec9a704e3ef5640b1b03",
+    ),
+    (
+        "frameworks/llm-dev-v1/review-board/v1.4-phase-3-checkpoint/v1.4-phase-3-checkpoint-dispatch-result.yaml",
+        "v1.4-phase-3-checkpoint-gemini-adversarial-r3",
+        "sha256:af52e7f7de900de45f91f1b93f3d766ee4a4840ba4f573eb428cc255d745f213",
+        "sha256:afc7cd8b71a5dbcc249fc074e7877dd69bac8e113efe441480168f443d521d3d",
+    ),
+    (
+        "frameworks/llm-dev-v1/review-board/v1.4-phase-3-checkpoint/v1.4-phase-3-checkpoint-dispatch-result.yaml",
+        "v1.4-phase-3-checkpoint-gemini-adversarial-r4",
+        "sha256:e3308ea8182f7c3b311b4fc432969d5520f69864620896e12ad760173b9588f1",
+        "sha256:595eda82a677c8bf38444dc388ed0f3a51214b7b6059fead8ff1395ce1d80cef",
+    ),
+    (
+        "frameworks/llm-dev-v1/review-board/v1.4.0-release-dispatch-result.yaml",
+        "llm-dev-v1.4.0-gemini-adversarial",
+        "sha256:590ba0fd7df07a34c9c63fd2cc84c04799a0ed258dfedcac4b8195a77fa43978",
+        "sha256:590ba0fd7df07a34c9c63fd2cc84c04799a0ed258dfedcac4b8195a77fa43978",
+    ),
+    (
+        "frameworks/llm-dev-v1/review-board/v1.4.0-release-dispatch-result.yaml",
+        "llm-dev-v1.4.0-gemini-audit",
+        "sha256:6807b604103d2f87eb5d1f8a09ac8e892ce74e02a21d671e5bcf4c05e53f851e",
+        "sha256:5a873ba8480f854f183f58081c3646c1bee229a560b356f2222f44cc302b9e34",
+    ),
+}
+
+
+def is_legacy_gemini_stdout_result(res):
+    try:
+        rel_result_path = str(Path(result_path).resolve().relative_to(repo_root.resolve()))
+    except ValueError:
+        return False
+    key = (
+        rel_result_path.replace(os.sep, "/"),
+        str(res.get("dispatch_id") or ""),
+        str(res.get("artifact_sha256") or ""),
+        str(res.get("raw_output_hash") or ""),
+    )
+    return key in LEGACY_GEMINI_STDOUT_RESULT_KEYS
 
 
 def stem_of_basename(basename):
@@ -181,6 +476,108 @@ def stem_of_basename(basename):
         if c in ('.', '-'):
             return basename[:i]
     return basename
+
+
+def same_family_model(family, model):
+    m = str(model or "").strip().lower()
+    if not m:
+        return False
+    if family == "gemini":
+        return m.startswith("gemini-")
+    if family == "claude":
+        return m in {"opus", "sonnet", "haiku"} or m.startswith("claude-")
+    if family == "codex":
+        return m.startswith("codex") or m.startswith("gpt-") or re.match(r"^o[0-9]", m) is not None
+    return False
+
+
+def same_family_or_delegated_model(family, model):
+    m = str(model or "").strip()
+    if not m or m == "cli-default-unknown":
+        return True
+    return same_family_model(family, m)
+
+
+M5_429_RE = re.compile(
+    r"(^|[^0-9])429([^0-9]|$)|too many requests|rate.?limit|quota.?exceeded|RESOURCE_EXHAUSTED",
+    re.IGNORECASE,
+)
+
+
+def has_429_evidence(value):
+    return bool(M5_429_RE.search(str(value or "")))
+
+
+def is_known_claude_version_manager_realpath(provider, exec_path, exec_base, realpath):
+    real_base = os.path.basename(realpath)
+    version_re = re.compile(r"^[0-9]+([.][0-9]+){1,3}([-+][A-Za-z0-9._-]+)?$")
+    if provider != "claude" or exec_base != "claude":
+        return False
+    if not version_re.match(real_base):
+        return False
+    m = re.match(r"^(/Users/[^/]+|/home/[^/]+)/\.local/bin/claude$", exec_path)
+    if not m:
+        return False
+    expected_realpath = f"{m.group(1)}/.local/share/claude/versions/{real_base}"
+    return realpath == expected_realpath
+
+
+def normalized_gemini_stdout_text(path):
+    with open(path, encoding="utf-8", errors="replace") as f:
+        text = f.read()
+    bt = chr(96)
+    text = re.sub(r"^\s*" + bt * 3 + r"[a-zA-Z0-9_+-]*\s*\n", "", text, count=1)
+    text = re.sub(r"\n\s*" + bt * 3 + r"\s*$", "\n", text)
+    return text
+
+
+def normalized_gemini_stdout_bytes(path):
+    return normalized_gemini_stdout_text(path).encode("utf-8")
+
+
+def is_verdict_shaped_gemini_stdout(path):
+    text = normalized_gemini_stdout_text(path)
+    plain = text.strip()
+    if not plain:
+        return False
+    low = plain.lower()
+    if re.fullmatch(r"(done|complete|completed|i have completed.*|review complete[.]?)", low):
+        return False
+    nonempty = [line.strip() for line in plain.splitlines() if line.strip()]
+    if nonempty and all(re.match(r"^(print\(|read_file\(|cat\s+)", line) for line in nonempty):
+        return False
+    has_frontmatter = text.lstrip().startswith("---") and re.search(r"\n---\s*\n", text)
+    has_heading = bool(re.search(r"(?m)^#\s+\S", text))
+    has_verdict_section = bool(re.search(r"(?mi)^##\s+Verdict\b", text))
+    has_verdict_value = bool(
+        re.search(r"(?mis)^##\s+Verdict\b.{0,500}\b(approve|request changes|reject|concur)\b", text)
+    )
+    return bool(
+        has_frontmatter
+        and has_heading
+        and has_verdict_section
+        and has_verdict_value
+        and len(plain) >= 512
+    )
+
+
+def canonical_repo_path_key(path_value, rb_lexical):
+    if not path_value:
+        return ""
+    resolved = resolve_artifact_path(bundle, str(path_value), rb_lexical).resolve()
+    try:
+        return str(resolved.relative_to(repo_root.resolve())).replace(os.sep, "/")
+    except ValueError:
+        return str(resolved)
+
+
+def is_temp_or_mock_exec_path(path_value):
+    p = str(path_value or "")
+    return (
+        p.startswith("/tmp/")
+        or p.startswith("/private/tmp/")
+        or "/mock_bin/" in p
+    )
 
 
 def sha256_file(p):
@@ -246,17 +643,32 @@ def resolve_artifact_path(bundle, artifact_path, rb_lexical=None):
 
 
 def parse_verdict_frontmatter(path):
-    # Return dict of frontmatter + list of evidence labels in body.
+    # Return dict of frontmatter + list of evidence labels in body +
+    # structural frontmatter errors. Malformed verdict metadata is a hard
+    # provenance failure; callers must not silently treat it as absent.
     with open(path) as f:
         text = f.read()
+    frontmatter_text = text.lstrip()
     fm = {}
-    if text.startswith("---"):
-        end = text.find("\n---", 3)
-        if end > 0:
+    fm_errors = []
+    if frontmatter_text.startswith("---"):
+        end = frontmatter_text.find("\n---", 3)
+        if end <= 0:
+            fm_errors.append("unterminated verdict frontmatter")
+        else:
             try:
-                fm = yaml.safe_load(text[3:end]) or {}
-            except yaml.YAMLError:
-                fm = {}
+                parsed = yaml.safe_load(frontmatter_text[3:end])
+            except yaml.YAMLError as e:
+                fm_errors.append(f"malformed verdict frontmatter: {e}")
+            else:
+                if parsed is None:
+                    fm = {}
+                elif not isinstance(parsed, dict):
+                    fm_errors.append(
+                        f"verdict frontmatter must be a mapping, got {type(parsed).__name__}"
+                    )
+                else:
+                    fm = parsed
     # Body evidence label scan. F21: prior revision only matched labels
     # on lines that also contained the word "evidence" — a verdict could
     # say "I ran the test suite and cite this as direct-run support" and
@@ -299,7 +711,7 @@ def parse_verdict_frontmatter(path):
         for label in ("direct-run", "orchestrator-preflight", "static-inspection"):
             if re.search(rf"(^|[^a-z0-9-]){re.escape(label)}([^a-z0-9-]|$)", low):
                 body_labels.add(label)
-    return fm, body_labels
+    return fm, body_labels, fm_errors
 
 
 # Load intent.
@@ -310,6 +722,7 @@ except Exception as e:
     sys.exit(1)
 
 dispatches = intent.get("dispatches") or []
+intent_by_id = {d.get("dispatch_id", ""): d for d in dispatches if d.get("dispatch_id")}
 if not isinstance(dispatches, list) or not dispatches:
     print(f"verify-family-dispatch: FAIL — intent has no dispatches[]", file=sys.stderr)
     sys.exit(1)
@@ -348,6 +761,28 @@ for d in dispatches:
     did = d.get("dispatch_id", "<unnamed>")
     exp_model = (d.get("expected_model") or "").strip()
     fam = (d.get("family") or "").strip()
+    fallback_models = d.get("fallback_models") or []
+    if not isinstance(fallback_models, list):
+        print(
+            f"FAIL p14-fallback-model: {did} — fallback_models must be a list",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    for fallback_model in fallback_models:
+        if not isinstance(fallback_model, str) or not fallback_model.strip():
+            print(
+                f"FAIL p14-fallback-model: {did} — fallback_models entries must be non-empty strings",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        if not same_family_model(fam, fallback_model):
+            print(
+                f"FAIL p14-fallback-model: {did} — fallback_models entry "
+                f"{fallback_model!r} is not in dispatch family {fam!r}; "
+                f"cross-family substitution requires a separate intent entry",
+                file=sys.stderr,
+            )
+            sys.exit(1)
     if not exp_model:
         print(
             f"FAIL intent-parse: {did} — missing expected_model "
@@ -519,11 +954,84 @@ for d in dispatches:
     intent_cap = d.get("evidence_cap", None)
     intent_status = d.get("status", "")
     intent_dispatch_method = d.get("dispatch_method", "external-cli")
+    advisory_only = d.get("advisory_only") is True
+    advisory_reason = str(d.get("advisory_reason") or "").strip()
+    superseded_by = str(d.get("superseded_by_dispatch_id") or "").strip()
+    advisory_notes = []
 
     res = results_by_id.get(did)
+    metadata_problems = []
+    if advisory_only:
+        if not advisory_reason:
+            metadata_problems.append("advisory_only=true requires advisory_reason")
+        if not superseded_by:
+            metadata_problems.append("advisory_only=true requires superseded_by_dispatch_id")
+        elif superseded_by == did:
+            metadata_problems.append("superseded_by_dispatch_id must not point at the advisory dispatch itself")
+        else:
+            superseding_intent = intent_by_id.get(superseded_by)
+            superseding_result = results_by_id.get(superseded_by)
+            if superseding_intent is None:
+                metadata_problems.append(
+                    f"superseded_by_dispatch_id {superseded_by!r} has no matching intent entry"
+                )
+            elif superseding_intent.get("advisory_only") is True:
+                metadata_problems.append(
+                    f"superseded_by_dispatch_id {superseded_by!r} points at another advisory-only entry"
+                )
+            elif superseding_intent:
+                for relation_field in (
+                    "family",
+                    "role",
+                    "expected_provider",
+                    "expected_cli",
+                    "expected_model",
+                    "evidence_cap",
+                    "dispatch_method",
+                ):
+                    if superseding_intent.get(relation_field) != d.get(relation_field):
+                        metadata_problems.append(
+                            f"superseded_by_dispatch_id {superseded_by!r} "
+                            f"{relation_field}={superseding_intent.get(relation_field)!r} "
+                            f"!= advisory {relation_field}={d.get(relation_field)!r}"
+                        )
+            if superseding_result is None:
+                metadata_problems.append(
+                    f"superseded_by_dispatch_id {superseded_by!r} has no matching result entry"
+                )
+            elif superseding_result.get("status") != "completed":
+                metadata_problems.append(
+                    f"superseded_by_dispatch_id {superseded_by!r} result.status={superseding_result.get('status')!r}, expected 'completed'"
+                )
+            if (
+                superseding_intent is not None
+                and canonical_repo_path_key(superseding_intent.get("expected_artifact"), rb_lexical)
+                == canonical_repo_path_key(d.get("expected_artifact"), rb_lexical)
+            ):
+                metadata_problems.append(
+                    f"superseded_by_dispatch_id {superseded_by!r} reuses advisory expected_artifact "
+                    f"{d.get('expected_artifact')!r}; clean superseders need a new artifact path"
+                )
+            if res is not None and superseding_result is not None:
+                for replacement_field in ("artifact_path", "prompt_path", "raw_output_path"):
+                    if (
+                        superseding_result.get(replacement_field)
+                        and canonical_repo_path_key(superseding_result.get(replacement_field), rb_lexical)
+                        == canonical_repo_path_key(res.get(replacement_field), rb_lexical)
+                    ):
+                        metadata_problems.append(
+                            f"superseded_by_dispatch_id {superseded_by!r} reuses advisory "
+                            f"{replacement_field}={res.get(replacement_field)!r}; clean superseders need new paths"
+                        )
 
     # A. Result entry missing.
     if res is None:
+        if metadata_problems:
+            print(f"FAIL advisory-metadata: {did}", file=sys.stderr)
+            for p in metadata_problems:
+                print(f"    ↳ {p}", file=sys.stderr)
+            fail_count += len(metadata_problems)
+            continue
         # A0. An intent entry claiming `status: completed` with no matching
         # result is a provenance lie, even in allow-pending mode — the
         # orchestrator asserted completion but the wrapper never landed an
@@ -557,12 +1065,20 @@ for d in dispatches:
             info_count += 1
             continue
 
-    if res_status == "failed":
+    if res_status == "failed" and not advisory_only:
         print(f"FAIL result-status:    {did} — result.status=failed", file=sys.stderr)
         fail_count += 1
         continue
+    if res_status == "failed":
+        advisory_notes.append("result.status=failed")
 
-    problems = []
+    problems = list(metadata_problems)
+    def add_problem(message, advisory_ok=False):
+        if advisory_only and advisory_ok:
+            advisory_notes.append(message)
+        else:
+            problems.append(message)
+
     # F3: dispatch_method authority is intent-only. A result that self-labels
     # as orchestrator-consolidation when the intent declared external-cli
     # would otherwise bypass provider/CLI/executable/cap checks. We honor
@@ -572,11 +1088,11 @@ for d in dispatches:
 
     # B0. Result dispatch_method must agree with intent (closes laundering path).
     if not is_orch_consolidation and res_method != "external-cli":
-        problems.append(
+        add_problem(
             f"result.dispatch_method {res_method!r} disagrees with intent.dispatch_method='external-cli'"
         )
     if is_orch_consolidation and res_method != "orchestrator-consolidation":
-        problems.append(
+        add_problem(
             f"result.dispatch_method {res_method!r} disagrees with intent.dispatch_method='orchestrator-consolidation'"
         )
 
@@ -588,11 +1104,23 @@ for d in dispatches:
     # CI fixtures can commit wrapper-produced test results without
     # tripping verify-all.
     if res.get("test_mode") is True and mode == "require-complete":
-        problems.append(
+        add_problem(
             f"test_mode: true (wrapper was invoked with --cli-binary + "
             f"--test-mode); refused under --require-complete. Real "
             f"pre-consolidation dispatches must resolve the CLI via PATH "
             f"+ stem allowlist (framework.md § P14 / R-8)."
+        )
+    if (
+        res.get("test_mode") is not True
+        and mode == "require-complete"
+        and (
+            is_temp_or_mock_exec_path(res.get("resolved_executable"))
+            or is_temp_or_mock_exec_path(res.get("resolved_executable_realpath"))
+        )
+    ):
+        add_problem(
+            "temporary/mock executable path recorded with test_mode=false; "
+            "real require-complete dispatches must not attest /tmp or mock_bin CLIs"
         )
 
     # F13: wrapper-owned result identity fields MUST agree with intent.
@@ -600,19 +1128,292 @@ for d in dispatches:
     # dispatch_id while claiming a different family/role — which was exactly
     # the provenance class Codex demonstrated could still pass.
     if res.get("family") != fam:
-        problems.append(f"result.family {res.get('family')!r} != intent.family {fam!r}")
+        add_problem(f"result.family {res.get('family')!r} != intent.family {fam!r}")
     if res.get("role") != role:
-        problems.append(f"result.role {res.get('role')!r} != intent.role {role!r}")
+        add_problem(f"result.role {res.get('role')!r} != intent.role {role!r}")
 
     # B1–B3. Provider / CLI / model match (skip provider/CLI for
     # orchestrator-consolidation entries, which have no CLI).
     if not is_orch_consolidation:
         if res.get("execution_provider") != exp_provider:
-            problems.append(f"execution_provider {res.get('execution_provider')!r} != expected {exp_provider!r}")
+            add_problem(f"execution_provider {res.get('execution_provider')!r} != expected {exp_provider!r}")
         if res.get("execution_cli") != exp_cli:
-            problems.append(f"execution_cli {res.get('execution_cli')!r} != expected {exp_cli!r}")
+            add_problem(f"execution_cli {res.get('execution_cli')!r} != expected {exp_cli!r}")
     if res.get("model_id") != exp_model:
-        problems.append(f"model_id {res.get('model_id')!r} != expected {exp_model!r}")
+        add_problem(f"model_id {res.get('model_id')!r} != expected {exp_model!r}")
+
+    # P14 fallback provenance. Wrapper-time rejection is not enough for
+    # committed result files: the verifier is the audit boundary for
+    # dispatch-result.yaml, so fallback fields must remain same-family
+    # and match the intent's pre-authorized chain when present.
+    intent_fallback_models = d.get("fallback_models") or []
+    fallback_fields_present = any(
+        key in res
+        for key in (
+            "fallback_candidate_chain",
+            "fallback_attempts",
+            "fallback_reason",
+            "primary_model_requested",
+            "model_used",
+        )
+    )
+    current_gemini_external_cli = (
+        fam == "gemini"
+        and not is_orch_consolidation
+        and res_method == "external-cli"
+        and not is_legacy_gemini_stdout_result(res)
+    )
+    requires_fallback_provenance = (
+        fallback_fields_present
+        or intent_fallback_models
+        or current_gemini_external_cli
+    )
+    if not is_orch_consolidation and requires_fallback_provenance:
+        result_chain = res.get("fallback_candidate_chain")
+        if result_chain is None:
+            add_problem("missing fallback_candidate_chain")
+            result_chain = []
+        if not isinstance(result_chain, list):
+            add_problem(f"fallback_candidate_chain must be a list, got {type(result_chain).__name__}")
+            result_chain = []
+        if result_chain != intent_fallback_models:
+            add_problem(
+                f"fallback_candidate_chain {result_chain!r} != intent.fallback_models {intent_fallback_models!r}"
+            )
+        for model_value in result_chain:
+            if not same_family_model(fam, model_value):
+                add_problem(
+                    f"fallback_candidate_chain contains cross-family model {model_value!r} "
+                    f"for dispatch family {fam!r}"
+                )
+        primary_requested = res.get("primary_model_requested")
+        attempts = res.get("fallback_attempts")
+        if attempts is None:
+            add_problem("missing fallback_attempts")
+            attempts = []
+        if not isinstance(attempts, list):
+            add_problem(f"fallback_attempts must be a list, got {type(attempts).__name__}")
+            attempts = []
+        primary_attempts = []
+        successful_fallbacks = []
+        fallback_attempt_count = 0
+        for attempt in attempts:
+            if not isinstance(attempt, dict):
+                add_problem(f"fallback_attempts entry must be a mapping, got {type(attempt).__name__}")
+                continue
+            requested = str(attempt.get("model_requested") or "").strip()
+            mode_value = attempt.get("mode")
+            attempt_exit_code = attempt.get("exit_code")
+            try:
+                attempt_exit_int = int(attempt_exit_code)
+            except (TypeError, ValueError):
+                add_problem(f"fallback_attempts entry exit_code={attempt_exit_code!r} is not an integer")
+                attempt_exit_int = None
+            if mode_value == "primary":
+                primary_attempts.append(attempt)
+                if attempt.get("attempt") != 1:
+                    add_problem(f"primary fallback_attempts entry has attempt={attempt.get('attempt')!r}, expected 1")
+            elif mode_value == "fallback":
+                fallback_attempt_count += 1
+                if attempt.get("detected_429") is True and not has_429_evidence(attempt.get("stderr_tail_200")):
+                    add_problem(
+                        "fallback attempt has detected_429=true but "
+                        "stderr_tail_200 has no 429 evidence"
+                    )
+                if requested not in intent_fallback_models:
+                    add_problem(
+                        f"fallback attempt model_requested={requested!r} is not in intent.fallback_models "
+                        f"{intent_fallback_models!r}"
+                    )
+                if not same_family_model(fam, requested):
+                    add_problem(
+                        f"fallback attempt model_requested={requested!r} is not in dispatch family {fam!r}"
+                    )
+                expected_attempt_number = fallback_attempt_count + 1
+                expected_chain_index = fallback_attempt_count - 1
+                if expected_chain_index < len(intent_fallback_models):
+                    expected_fallback_model = intent_fallback_models[expected_chain_index]
+                    if requested != expected_fallback_model:
+                        add_problem(
+                            f"fallback attempt {expected_attempt_number} model_requested={requested!r} "
+                            f"!= intent.fallback_models[{expected_chain_index}] {expected_fallback_model!r}"
+                        )
+                if attempt.get("attempt") != expected_attempt_number:
+                    add_problem(
+                        f"fallback attempt model_requested={requested!r} has attempt={attempt.get('attempt')!r}, "
+                        f"expected {expected_attempt_number}"
+                    )
+                if attempt_exit_int == 0:
+                    if attempt.get("stdout_substantive") is not True:
+                        add_problem(
+                            f"successful fallback attempt model_requested={requested!r} "
+                            "requires stdout_substantive=true"
+                        )
+                    else:
+                        successful_fallbacks.append(attempt)
+            elif mode_value:
+                add_problem(f"fallback_attempts entry mode={mode_value!r} is not primary|fallback")
+            elif requested and not same_family_or_delegated_model(fam, requested):
+                add_problem(
+                    f"primary attempt model_requested={requested!r} is not in dispatch family {fam!r}"
+                )
+        if len(primary_attempts) != 1:
+            add_problem(f"fallback_attempts must include exactly one primary attempt, got {len(primary_attempts)}")
+        else:
+            primary_requested_norm = str(primary_requested or "").strip()
+            primary_attempt_requested = str(primary_attempts[0].get("model_requested") or "").strip()
+            if primary_attempt_requested != primary_requested_norm:
+                add_problem(
+                    f"primary attempt model_requested={primary_attempt_requested!r} "
+                    f"!= primary_model_requested {primary_requested_norm!r}"
+                )
+        if fallback_attempt_count > 2:
+            add_problem(f"fallback_attempts contains {fallback_attempt_count} fallback attempts; max is 2")
+        if fallback_attempt_count > len(intent_fallback_models):
+            add_problem(
+                f"fallback_attempts contains {fallback_attempt_count} fallback attempts but "
+                f"intent.fallback_models declares {len(intent_fallback_models)}"
+            )
+        fallback_reason = res.get("fallback_reason")
+        if fallback_reason is None:
+            add_problem("missing fallback_reason")
+        elif not (
+            fallback_reason == "none"
+            or fallback_reason == "429_no_fallback_models"
+            or re.match(r"^429_on_primary_.+$", str(fallback_reason))
+            or re.match(r"^429_exhausted_after_[0-2]_fallbacks$", str(fallback_reason))
+        ):
+            add_problem(
+                f"fallback_reason={fallback_reason!r} is not one of the documented fallback reason shapes"
+            )
+        if primary_requested and not same_family_or_delegated_model(fam, primary_requested):
+            add_problem(
+                f"primary_model_requested={primary_requested!r} is not in dispatch family {fam!r}"
+            )
+        model_used = res.get("model_used")
+        if model_used and not same_family_or_delegated_model(fam, model_used):
+            add_problem(f"model_used={model_used!r} is not in dispatch family {fam!r}")
+        if fallback_attempt_count == 0 and str(fallback_reason or "") in {"429_on_primary_", "429_exhausted_after_0_fallbacks"}:
+            add_problem(f"fallback_reason={fallback_reason!r} cannot be used without fallback attempts")
+        if fallback_attempt_count == 0 and str(fallback_reason or "").startswith("429_on_primary_"):
+            add_problem(f"fallback_reason={fallback_reason!r} cannot be used without fallback attempts")
+        if fallback_attempt_count > 0 and str(fallback_reason or "") == "none":
+            add_problem("fallback_reason='none' is inconsistent with recorded fallback attempts")
+        if str(fallback_reason or "") == "429_no_fallback_models" and fallback_attempt_count > 0:
+            add_problem("fallback_reason='429_no_fallback_models' is inconsistent with recorded fallback attempts")
+        if res_status == "completed" and str(fallback_reason or "") == "429_no_fallback_models":
+            add_problem("fallback_reason='429_no_fallback_models' is inconsistent with completed result")
+        if successful_fallbacks and not str(fallback_reason or "").startswith("429_on_primary_"):
+            add_problem(
+                f"fallback_reason={fallback_reason!r} does not record primary 429 when a fallback succeeded"
+            )
+        if successful_fallbacks and str(fallback_reason or "").startswith("429_exhausted_after_"):
+            add_problem(f"fallback_reason={fallback_reason!r} is inconsistent with successful fallback attempt")
+        if fallback_attempt_count > 0 and not successful_fallbacks and str(fallback_reason or "").startswith("429_on_primary_"):
+            add_problem(f"fallback_reason={fallback_reason!r} records fallback success but no fallback attempt succeeded")
+        if str(fallback_reason or "").startswith("429_exhausted_after_"):
+            expected_exhausted = f"429_exhausted_after_{fallback_attempt_count}_fallbacks"
+            if fallback_reason != expected_exhausted:
+                add_problem(
+                    f"fallback_reason={fallback_reason!r} != expected {expected_exhausted!r} "
+                    f"from recorded fallback attempts"
+                )
+        if res_status == "completed":
+            resolved_model = str(res.get("resolved_model") or "").strip()
+            model_used_norm = str(model_used or "").strip()
+            if successful_fallbacks:
+                successful_model = str(successful_fallbacks[-1].get("model_requested") or "").strip()
+                if model_used_norm != successful_model:
+                    add_problem(
+                        f"model_used={model_used_norm!r} does not match successful fallback "
+                        f"model_requested={successful_model!r}"
+                    )
+            elif fallback_attempt_count > 0:
+                add_problem("completed result records fallback attempts but no successful fallback attempt")
+            elif resolved_model and model_used_norm != resolved_model:
+                add_problem(
+                    f"model_used={model_used_norm!r} != resolved_model {resolved_model!r} "
+                    "for primary/no-fallback result"
+                )
+        if primary_attempts:
+            primary_attempt = primary_attempts[0]
+            primary_exit = primary_attempt.get("exit_code")
+            primary_detected_429 = primary_attempt.get("detected_429") is True
+            wrapper_classification = str(res.get("wrapper_429_classification") or "none")
+            try:
+                primary_exit_int = int(primary_exit)
+            except (TypeError, ValueError):
+                primary_exit_int = None
+            if fallback_attempt_count > 0:
+                if not primary_detected_429:
+                    add_problem("recorded fallback attempts require primary detected_429=true")
+                elif not has_429_evidence(primary_attempt.get("stderr_tail_200")):
+                    add_problem(
+                        "primary attempt has detected_429=true but "
+                        "stderr_tail_200 has no 429 evidence"
+                    )
+                primary_stdout_substantive = primary_attempt.get("stdout_substantive")
+                if primary_exit_int == 0:
+                    if fam == "gemini":
+                        if primary_stdout_substantive is not False:
+                            add_problem(
+                                "recorded fallback attempts require primary failure or "
+                                "Gemini stdout_substantive=false evidence"
+                            )
+                    else:
+                        add_problem(
+                            "recorded fallback attempts require nonzero primary exit for "
+                            f"dispatch family {fam!r}"
+                        )
+                if successful_fallbacks and wrapper_classification != "recovered-by-wrapper-fallback":
+                    add_problem(
+                        f"wrapper_429_classification={wrapper_classification!r} must be "
+                        "'recovered-by-wrapper-fallback' when a fallback attempt succeeds"
+                    )
+                if not successful_fallbacks and wrapper_classification != "failed-fallback-exhausted":
+                    add_problem(
+                        f"wrapper_429_classification={wrapper_classification!r} must be "
+                        "'failed-fallback-exhausted' when recorded fallback attempts do not succeed"
+                    )
+            elif res_status == "completed" and primary_exit_int != 0:
+                add_problem(
+                    f"completed primary/no-fallback result has primary attempt exit_code={primary_exit!r}"
+                )
+            elif fallback_attempt_count == 0 and current_gemini_external_cli:
+                if primary_detected_429:
+                    if not has_429_evidence(primary_attempt.get("stderr_tail_200")):
+                        add_problem(
+                            "primary attempt has detected_429=true but "
+                            "stderr_tail_200 has no 429 evidence"
+                        )
+                    if primary_exit_int == 0 and res_status == "completed":
+                        expected_classification = "recovered-internal-retry"
+                    elif primary_exit_int == 0:
+                        expected_classification = "failed-exit0-non-substantive"
+                    elif primary_exit_int is None:
+                        expected_classification = None
+                    else:
+                        expected_classification = "failed-nonzero"
+                    if expected_classification and wrapper_classification != expected_classification:
+                        add_problem(
+                            f"wrapper_429_classification={wrapper_classification!r} must be "
+                            f"{expected_classification!r} for primary/no-fallback detected_429 result"
+                        )
+                elif wrapper_classification != "none":
+                    add_problem(
+                        f"wrapper_429_classification={wrapper_classification!r} must be 'none' "
+                        "when primary detected_429=false and no fallback ran"
+                    )
+            if (
+                fallback_attempt_count == 0
+                and primary_detected_429
+                and primary_exit_int not in (None, 0)
+                and fallback_reason != "429_no_fallback_models"
+            ):
+                add_problem(
+                    f"fallback_reason={fallback_reason!r} inconsistent with primary 429 failure "
+                    "and no recorded fallback attempts"
+                )
 
     # B3.5 (R-9). Auditable selection evidence. When intent declared
     # expected_model: auto, the result MUST carry the probe provenance
@@ -630,14 +1431,14 @@ for d in dispatches:
         for field, hint in required_r9_fields.items():
             val = res.get(field)
             if not val:
-                problems.append(
+                add_problem(
                     f"R-9 missing/empty {field!r} (intent.expected_model=auto "
                     f"requires {hint}; see templates/02-phase-dispatch-handoff.md "
                     f"§ Dispatch provenance contract)"
                 )
         cands = res.get("model_candidate_list")
         if cands is None or not isinstance(cands, list):
-            problems.append(
+            add_problem(
                 f"R-9 missing/invalid 'model_candidate_list' (intent.expected_model=auto "
                 f"requires a list of observed candidates, possibly ['cli-config-default'])"
             )
@@ -646,7 +1447,7 @@ for d in dispatches:
     # Also B5: hash matches.
     artifact_path = res.get("artifact_path", exp_artifact)
     if artifact_path != exp_artifact:
-        problems.append(f"artifact_path {artifact_path!r} != expected {exp_artifact!r}")
+        add_problem(f"artifact_path {artifact_path!r} != expected {exp_artifact!r}")
 
     # Resolve artifact against repo root via shared helper. F4: realpath
     # must live under the configured artifact root — the previous
@@ -663,29 +1464,75 @@ for d in dispatches:
     # → leaf.
     sym_component = first_symlink_component(resolved_artifact, rb_lexical)
     if sym_component is not None:
-        problems.append(
+        add_problem(
             f"expected_artifact traverses a symlink at {sym_component} → "
             f"{sym_component.resolve()}"
         )
     elif not resolved_artifact.is_file():
-        problems.append(f"expected_artifact not on disk: {resolved_artifact}")
+        add_problem(f"expected_artifact not on disk: {resolved_artifact}")
     else:
         resolved_real = resolved_artifact.resolve()
         rp = str(resolved_real)
         try:
             resolved_real.relative_to(review_board_root)
         except ValueError:
-            problems.append(f"artifact realpath not under {review_board_root}: {rp}")
+            add_problem(f"artifact realpath not under {review_board_root}: {rp}")
         if under_invalidated(resolved_real):
-            problems.append(f"artifact realpath sits under _invalidated/: {rp}")
+            add_problem(f"artifact realpath sits under _invalidated/: {rp}")
 
         # B5. Hash match.
         actual_hash = sha256_file(resolved_artifact)
         claimed_hash = res.get("artifact_sha256", "")
         if not claimed_hash:
-            problems.append("result missing artifact_sha256")
+            add_problem("result missing artifact_sha256")
         elif actual_hash != claimed_hash:
-            problems.append(f"artifact_sha256 mismatch: on-disk {actual_hash} vs result {claimed_hash}")
+            add_problem(f"artifact_sha256 mismatch: on-disk {actual_hash} vs result {claimed_hash}")
+
+        is_gemini_external_cli = fam == "gemini" and not is_orch_consolidation
+        is_legacy_gemini = is_gemini_external_cli and is_legacy_gemini_stdout_result(res)
+        if is_gemini_external_cli and not is_legacy_gemini:
+            for required_field in (
+                "artifact_source",
+                "artifact_write_conflict",
+                "artifact_prewrite_sha256",
+                "wrapper_429_classification",
+            ):
+                if required_field not in res:
+                    add_problem(
+                        f"Gemini external-cli result missing {required_field!r} "
+                        "(omitted fields require an allowlisted historical result key)"
+                    )
+            if res.get("artifact_source") != "raw_stdout":
+                add_problem(
+                    f"Gemini wrapper result artifact_source={res.get('artifact_source')!r} "
+                    "must be 'raw_stdout'"
+                )
+            raw_path_value = res.get("raw_output_path")
+            if not raw_path_value:
+                add_problem("Gemini raw_stdout artifact result missing raw_output_path")
+            else:
+                raw_path = resolve_artifact_path(bundle, raw_path_value, rb_lexical)
+                try:
+                    raw_path.resolve().relative_to((rb_lexical / ".raw").resolve())
+                except ValueError:
+                    add_problem(
+                        f"Gemini raw_output_path not anchored under {(rb_lexical / '.raw').resolve()}: {raw_path}"
+                    )
+                if not raw_path.is_file():
+                    add_problem(f"Gemini raw_output_path file missing: {raw_path}")
+                else:
+                    artifact_bytes = resolved_artifact.read_bytes()
+                    raw_bytes = normalized_gemini_stdout_bytes(raw_path)
+                    if artifact_bytes != raw_bytes:
+                        add_problem(
+                            "Gemini raw_stdout canonical mismatch: artifact bytes do not equal "
+                            "normalized raw stdout"
+                        )
+                    if res_status == "completed" and not is_verdict_shaped_gemini_stdout(raw_path):
+                        add_problem(
+                            "Gemini completed external-cli result raw stdout is empty or not "
+                            "verdict-shaped (requires verdict frontmatter, heading, and body)"
+                        )
 
         # B8. Verdict frontmatter MUST NOT carry execution_provider at all.
         # Doctrine (templates/02 § Ownership invariants): the field is
@@ -694,12 +1541,18 @@ for d in dispatches:
         # WARNed on a matching self-report; that was too lenient because
         # it trained reviewers to write a field the contract says must be
         # absent. Any presence → FAIL.
-        fm, body_labels = parse_verdict_frontmatter(resolved_artifact)
+        fm, body_labels, fm_errors = parse_verdict_frontmatter(resolved_artifact)
+        for fm_error in fm_errors:
+            add_problem(fm_error)
         if "execution_provider" in fm:
             self_reported = fm["execution_provider"]
-            problems.append(
+            add_problem(
                 f"verdict frontmatter carries execution_provider={self_reported!r} "
                 f"(worker-owned field; must be absent in v1.3)"
+            )
+        if fm.get("role") and fm.get("role") != role:
+            add_problem(
+                f"verdict frontmatter role={fm.get('role')!r} != intent.role {role!r}"
             )
 
         # B8.5 (R-25 / #44 / Gemini ADV-04): tactical self-review detection.
@@ -722,77 +1575,92 @@ for d in dispatches:
             and not fm.get("self_review")
             and not is_orch_consolidation
         ):
-            problems.append(
+            add_problem(
                 f"B8.5 self-review: verdict family={verdict_family!r} matches "
                 f"intent.authoring_session_family={authoring_session_family!r}; "
                 f"P13 Rule 2 requires `self_review: true` in frontmatter for "
                 f"cross-role self-review. Full mechanical author-family ≠ "
                 f"reviewer-family enforcement tracked as R-31 (v1.4)."
-            )
+            , advisory_ok=True)
 
         # B9. Evidence-cap post-scan.
         if intent_cap is not None and not is_orch_consolidation:
             cap_r = cap_rank.get(intent_cap, -1)
             if cap_r < 0:
-                problems.append(f"unknown evidence_cap in intent: {intent_cap}")
+                add_problem(f"unknown evidence_cap in intent: {intent_cap}")
             else:
                 fm_labels = set(fm.get("evidence_labels_used") or [])
                 all_labels = fm_labels | body_labels
                 over_cap = [l for l in all_labels if cap_rank.get(l, -1) > cap_r]
                 if over_cap:
-                    problems.append(
+                    add_problem(
                         f"evidence-cap violation: intent.evidence_cap={intent_cap!r} "
                         f"but verdict uses {sorted(over_cap)}"
-                    )
+                    , advisory_ok=True)
                 # Also result.evidence_cap_violations must be 0.
                 rv = res.get("evidence_cap_violations", 0)
                 try:
                     if int(rv) != 0:
-                        problems.append(f"result.evidence_cap_violations={rv} (must be 0)")
+                        add_problem(f"result.evidence_cap_violations={rv} (must be 0)", advisory_ok=True)
                 except (TypeError, ValueError):
-                    problems.append(f"result.evidence_cap_violations invalid: {rv!r}")
+                    add_problem(f"result.evidence_cap_violations invalid: {rv!r}", advisory_ok=True)
 
     # B6. Exit code.
     if not is_orch_consolidation:
         ec = res.get("exit_code", None)
         if ec is None:
-            problems.append("result missing exit_code")
+            add_problem("result missing exit_code", advisory_ok=True)
         else:
             try:
                 if int(ec) != 0:
-                    problems.append(f"exit_code={ec} (must be 0)")
+                    add_problem(f"exit_code={ec} (must be 0)", advisory_ok=True)
             except (TypeError, ValueError):
-                problems.append(f"exit_code invalid: {ec!r}")
+                add_problem(f"exit_code invalid: {ec!r}", advisory_ok=True)
 
     # B7. resolved_executable_realpath: portable attestation vs optional
     # same-host audit (F15). The realpath is host-local by definition;
     # requiring the file to exist at verification time breaks cross-host
     # verification (CI, other checkouts) even when the committed artifact
     # and hashes are correct. Portable checks (always on):
-    #   - basename matches ALLOW_RE (same regex as wrapper)
-    #   - stem equals execution_provider
+    #   - realpath basename matches ALLOW_RE, OR the exact Claude Code
+    #     version-manager contract is recorded:
+    #       ~/.local/bin/claude -> ~/.local/share/claude/versions/<version>
+    #   - accepted stem equals execution_provider
     # Same-host audit (--host-audit, opt-in):
     #   - file exists as a regular file on this host
     if not is_orch_consolidation:
         re_real = res.get("resolved_executable_realpath", "")
         if not re_real:
-            problems.append("result missing resolved_executable_realpath")
+            add_problem("result missing resolved_executable_realpath")
         else:
             if host_audit and not Path(re_real).is_file():
-                problems.append(
+                add_problem(
                     f"resolved_executable_realpath does not exist as a regular file on this host: {re_real}"
                 )
-            base = os.path.basename(re_real)
-            if not ALLOW_RE.match(base):
-                problems.append(
-                    f"resolved_executable_realpath basename {base!r} does not match allowlist pattern {ALLOW_RE.pattern}"
-                )
+            real_base = os.path.basename(re_real)
+            exec_base = os.path.basename(str(res.get("resolved_executable", "")))
+            accepted_stem = None
+            accepted_source = None
+            if ALLOW_RE.match(real_base):
+                accepted_stem = stem_of_basename(real_base)
+                accepted_source = "resolved_executable_realpath"
+            elif is_known_claude_version_manager_realpath(
+                res.get("execution_provider", ""), str(res.get("resolved_executable", "")), exec_base, re_real
+            ):
+                accepted_stem = "claude"
+                accepted_source = "Claude Code version-manager path"
             else:
-                stem = stem_of_basename(base)
+                add_problem(
+                    f"resolved_executable_realpath basename {real_base!r} is not a provider allowlist match, "
+                    f"and resolved_executable basename fallback is only allowed for Claude Code version-manager paths "
+                    f"(exec basename: {exec_base!r}; allowlist pattern {ALLOW_RE.pattern})"
+                )
+            if accepted_stem is not None:
                 exp_prov = res.get("execution_provider", "")
-                if exp_prov and stem != exp_prov:
-                    problems.append(
-                        f"resolved_executable_realpath stem {stem!r} (basename: {base!r}) "
+                if exp_prov and accepted_stem != exp_prov:
+                    add_problem(
+                        f"{accepted_source} stem {accepted_stem!r} "
+                        f"(realpath basename: {real_base!r}; exec basename: {exec_base!r}) "
                         f"does not match execution_provider {exp_prov!r}"
                     )
 
@@ -802,9 +1670,9 @@ for d in dispatches:
     if not is_orch_consolidation:
         pph = res.get("provider_probe_hash", "")
         if not pph:
-            problems.append("result missing provider_probe_hash")
+            add_problem("result missing provider_probe_hash")
         elif not PROBE_HASH_RE.match(pph):
-            problems.append(f"provider_probe_hash format invalid: {pph!r} (expected sha256:<64 hex chars>)")
+            add_problem(f"provider_probe_hash format invalid: {pph!r} (expected sha256:<64 hex chars>)")
 
     # B11. F13: recompute sha256 for wrapper-captured paths. A fabricated
     # result would otherwise be able to cite prompt/stdin/raw paths with
@@ -840,7 +1708,7 @@ for d in dispatches:
             if not path_val:
                 continue
             if not hash_val:
-                problems.append(f"result has {field_path} but missing {field_hash}")
+                add_problem(f"result has {field_path} but missing {field_hash}")
                 continue
             p = resolve_artifact_path(bundle, path_val, rb_lexical)
             # F20 boundary check: the resolved path must sit under the
@@ -850,17 +1718,17 @@ for d in dispatches:
             try:
                 p.resolve().relative_to(required)
             except ValueError:
-                problems.append(
+                add_problem(
                     f"{label}_path not anchored under {required}: {p} "
                     f"(wrapper writes prompts to <artifact_root>/.prompts/ and raw to <artifact_root>/.raw/)"
                 )
                 continue
             if not p.is_file():
-                problems.append(f"{label}_path file missing: {p}")
+                add_problem(f"{label}_path file missing: {p}")
                 continue
             actual = sha256_file(p)
             if actual != hash_val:
-                problems.append(f"{label}_sha256 mismatch: on-disk {actual} vs result {hash_val}")
+                add_problem(f"{label}_sha256 mismatch: on-disk {actual} vs result {hash_val}")
 
     # Emit per-dispatch result.
     if problems:
@@ -868,6 +1736,9 @@ for d in dispatches:
         for p in problems:
             print(f"    ↳ {p}")
         fail_count += len(problems)
+    elif advisory_only:
+        note = "; ".join(advisory_notes) if advisory_notes else "non-gating advisory entry"
+        print(f"PASS advisory {did}: {fam}/{role} — superseded by {superseded_by} ({note})")
     else:
         print(f"PASS {did}: {fam}/{role} — artifact {os.path.basename(exp_artifact)}")
 
