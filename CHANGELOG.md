@@ -3,6 +3,40 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
+## v1.4.1 — Released 2026-04-27 (main baseline `6ab9334`)
+
+Patch-line closeout for post-`v1.4.0` framework maintenance. This release
+packages the current `main` truth after the `v1.4.0` release baseline,
+framework-integrity-remediation, and PR #68 Gemini wrapper maintenance.
+No Johnny-OS product work is reopened, no `v1.5` scope is started, and no
+new framework implementation code is introduced by the closeout itself.
+
+**Framework-integrity-remediation.** Merged at `f3f9265`; D.6 r2 gate
+PASSED at
+`review-board/framework-integrity-remediation-D.6-r2-orchestrator-gate.md`.
+Ships the `v1.4.1+` canonical lifecycle mode-label doctrine, P18
+lifecycle-backing integrity, Template 08/09 backing-artifact requirements,
+`scripts/verify-lifecycle-claim.sh`, lifecycle-claim regression fixtures,
+and the additive `"1.4.1"` `manifest_version` enum entry.
+
+**Gemini wrapper maintenance / PR #68.** Hardened on current `main` at
+`8cdc298` with Ontos sync at `6ab9334`; final approval at
+`docs/.project-internal/reviews/gemini-wrapper-maintenance-final-approval.md`;
+merge archive at
+`docs/logs/2026-04-27_gemini-wrapper-maintenance-merge-archive.md`; Phase E
+retro restored at `docs/retros/gemini-wrapper-maintenance-retro.md`.
+The maintenance cycle strengthens Gemini headless dispatch handling,
+stdout-canonical artifact provenance, recovered-vs-failed 429
+classification, advisory-only supersession verification, role/lens
+matching, same-family fallback provenance, prompt-label hygiene, and
+clean-boundary continuation guidance.
+
+**Public release-surface closeout.** README, CHANGELOG, ROADMAP, and
+PROVENANCE now agree on `v1.4.1` as the current patch-line release.
+The Gemini maintenance proposal/tracker status surfaces are closed, and
+framework-integrity build/review artifacts are classified as
+non-normative provenance rather than adopter contract files.
+
 ## v1.4.0 — Released 2026-04-23 (PR #65, merge `5d76e0f`)
 
 First v1.x release whose evidence base is a **single consolidated

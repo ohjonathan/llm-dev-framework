@@ -1,4 +1,4 @@
-# LLM Development Framework — v1.2.0
+# LLM Development Framework — v1.4.1
 
 A portable, project-agnostic meta-prompt framework for LLM-driven software development.
 Drop this bundle into any repo, fill in the tokens in `tokens.md`, and you have a
@@ -7,12 +7,13 @@ development lifecycle (Spec → Spec Review → Implementation → Code Review),
 with optional pre-A entry points (Proposal / Triage / Validation Run) and an
 optional Product lens for user-facing deliverables.
 
-> **Status note.** v1.2.0 released on `main` @ `e40b5c3`. Previous
-> releases: v1.1.1 at `4dfa01f`, v1.1.0 at `2ec49e7`, v1.0.0 at
-> `1a1d9e5`. v1.4.1 intended release: framework-integrity-remediation
-> amendment (P18 + `verify-lifecycle-claim.sh`) — merge SHA `TBD`
-> stamped post-merge per release discipline § 1.2. See `CHANGELOG.md`
-> for the full release log.
+> **Status note.** v1.4.1 is the current post-v1.4.0 patch-line
+> closeout on `main` through `6ab9334`. It includes the v1.4.0 release
+> baseline (`5d76e0f`), framework-integrity-remediation (`f3f9265`),
+> and PR #68 Gemini wrapper maintenance (`8cdc298`). Previous releases:
+> v1.3.0 at `23d1122`, v1.2.0 at `e40b5c3`, v1.1.1 at `4dfa01f`,
+> v1.1.0 at `2ec49e7`, v1.0.0 at `1a1d9e5`. See `CHANGELOG.md` for
+> the full release log.
 
 ## What's in the bundle
 
@@ -41,8 +42,12 @@ optional Product lens for user-facing deliverables.
 | `templates/17-triage.md`                | Pre-A.triage backlog categorization (3-lens; playbook §12-aligned)          |
 | `templates/18-validation-run.md`        | Pre-A.validation observation protocol over deployed code (playbook §15.3 Validation/Observation Runs) |
 | `templates/19-review-board-product.md`  | Product lens: "Is this the right thing to build/ship?" (user-facing only)   |
-| `manifest/deliverable-manifest.schema.yaml` | Schema for a typed YAML manifest describing a deliverable (v1.1 adds optional `user_facing`, `pre_a`, `product_verdict`) |
-| `manifest/example-manifest.yaml`        | v1.0.0-shape worked example (currency-converter; non-user-facing). Validates unchanged under v1.1 schema (backward-compat witness). |
+| `templates/20-d31-scope-refinement.md`  | D.3.1 scope-refinement artifact for verifier halt-trigger resolution        |
+| `templates/21-downstream-compose-rationale.md` | Downstream-compose rationale for narrow read-through dependency use   |
+| `templates/22-dn1-mini-escalation.md`   | D8.1 mini-escalation artifact for publication-gap disputes                  |
+| `templates/23-d31-review.md`            | Disjoint-lens review prompt for D.3.1 scope-refinement artifacts            |
+| `manifest/deliverable-manifest.schema.yaml` | Schema for a typed YAML manifest describing a deliverable (through v1.4.1; additive optional fields only) |
+| `manifest/example-manifest.yaml`        | v1.0.0-shape worked example (currency-converter; non-user-facing). Validates unchanged under current schema (backward-compat witness). |
 | `manifest/example-user-facing-manifest.yaml` | v1.1-shape worked example (notification-preferences UI; `user_facing: true`, `pre_a` block, Product reviewer in B.1/B.2/D.2) |
 | `manifest/generator-spec.md`            | Spec for a manifest→prompt-suite generator (implementation deferred to v2) |
 | `examples/walkthrough-mini-deliverable.md` | End-to-end mental walkthrough — currency-converter (v1.0.0; non-user-facing path)            |
@@ -192,7 +197,7 @@ passes as-is. Run `bash scripts/verify-all.sh` after any change.
 | `verify-d6-gate.sh` (v1.2)     | parses a D.6 final-approval gate artifact and asserts every row is `PASSED` with an allowed evidence-class tag. Per-deliverable: `bash scripts/verify-d6-gate.sh <final-approval-path>`. `verify-all.sh` runs it against `examples/d6-gate-fixture.md` as a regression. |
 | `verify-circuit-breaker.sh` (v1.2) | validates `review_rounds` schema and reports per-phase CB state (fires on ID overlap across rounds; quiescent on new IDs). Called by `verify-all.sh` on the two example manifests; adopters can invoke `bash scripts/verify-circuit-breaker.sh <manifest-path>` per-deliverable. |
 | `verify-adopter.sh` (v1.2)     | unified adopter entrypoint. Runs schema / p3 / gate-categories / artifact-paths against a single adopter manifest path with `--manifest` flag. Per-deliverable: `bash scripts/verify-adopter.sh <manifest-path>`. |
-| `verify-lifecycle-claim.sh` (v1.4.1) | parses a Template-08 retro or session-archive log; asserts mode-label canonical, lifecycle-backing artifacts present + structurally valid (Phase B engineering role-set {peer, alignment, adversarial} from distinct non-author families with adversarial provider != author provider, ≥3 distinct non-author families implied; ≥1 resolvable Phase B Product verdict (per-executed-board cross-check requires `--manifest`) plus the D.2 Product verdict when `user_facing: true`; D.6 PASSED via `verify-d6-gate.sh` subprocess), forbidden-phrase grep clean for `outside-framework` mode. Per-deliverable: `bash scripts/verify-lifecycle-claim.sh --retro <path>`. Bundle regression runs ten fixtures under `examples/lifecycle-claim-*.md`. |
+| `verify-lifecycle-claim.sh` (v1.4.1) | parses a Template-08 retro or session-archive log; asserts mode-label canonical, lifecycle-backing artifacts present + structurally valid (Phase B engineering role-set {peer, alignment, adversarial} from distinct non-author families with adversarial provider != author provider, ≥3 distinct non-author families implied; ≥1 resolvable Phase B Product verdict (per-executed-board cross-check requires `--manifest`) plus the D.2 Product verdict when `user_facing: true`; D.6 PASSED via `verify-d6-gate.sh` subprocess), forbidden-phrase grep clean for `outside-framework` mode. Per-deliverable: `bash scripts/verify-lifecycle-claim.sh --retro <path>`. Bundle regression runs twelve fixtures under `examples/lifecycle-claim-*.md`. |
 | `verify-all.sh`                | runs all of the above; exit non-zero on any failure                                            |
 
 ## Adopter CI integration (v1.2+)

@@ -25,8 +25,8 @@ Breaking changes to any normative file bump the bundle major version.
 
 ## Non-normative provenance files
 
-These capture how v1.0.0, v1.1.0, v1.1.1, and v1.2.0 were built and
-reviewed. They are useful for understanding framework decisions but
+These capture how v1.0.0 through v1.4.1 were built, reviewed, and
+closed. They are useful for understanding framework decisions but
 are not part of the contract.
 
 | Path                              | What it is                                                                 |
@@ -51,6 +51,9 @@ are not part of the contract.
 | `docs/v1.4.1-scope-candidates.md`| v1.4.1 patch-scope candidates surfaced during v1.4 build + Phase 3 mini-board (SC-1.4.1-01 committed MB-R3-02 closure; SC-1.4.1-02 + SC-1.4.1-03 candidate + additional v1.4.0-release-board-surfaced candidates). Authored during v1.4 build so deferrals are auditable at the point of decision. |
 | `review-board/v1.4-phase-3-checkpoint/` | Phase 3 coupled-cluster mini-board trail (5 rounds to Approve; 14 fix-commits; 21 verdict artifacts + 9 wrapper-canonical prompts + 20 raw stdout/stderr captures). First formalized v1.4 mini-board discipline. |
 | `review-board/v1.4.0-*`          | v1.4.0 release-board artifacts (3 external family lens verdicts + Codex-authored canonical verdict + Gemini reviewer-of-reviewer audit + dispatch intent/result). First dogfood of Phase 1 M8 `--artifact-root` wrapper at release scale. |
+| `docs/framework-integrity-remediation-build-plan.md` | v1.4.1 framework-integrity-remediation build plan. Historical scope record for P18 lifecycle-backing integrity; not an adopter contract. |
+| `docs/framework-integrity-remediation-spec-v1.0.md` | v1.4.1 framework-integrity-remediation Phase A spec. Historical implementation spec; not required in downstream copies. |
+| `review-board/framework-integrity-remediation-*` | v1.4.1 framework-integrity-remediation review-board, dispatch, verifier, fix-summary, and D.6 gate artifacts. Historical release evidence; not part of the normative framework contract. |
 
 **What a downstream adopter does with these.**
 

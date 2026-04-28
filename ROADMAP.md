@@ -450,6 +450,46 @@ Release discipline convention).
 
 ---
 
+## v1.4.1 — Released 2026-04-27
+
+**Status.** Released as the post-`v1.4.0` patch-line closeout on current
+`main` through `6ab9334`. This section records the already-merged
+framework maintenance state; it does not start `v1.5`, reopen
+Johnny-OS product work, or add new framework implementation scope.
+
+**Scope shipped.**
+
+- **Framework-integrity-remediation** (`f3f9265`): canonical lifecycle
+  mode labels, P18 lifecycle-backing integrity, Template 08/09
+  backing-artifact requirements, `verify-lifecycle-claim.sh`,
+  lifecycle-claim regression fixtures, and additive schema enum
+  `"1.4.1"`. D.6 r2 gate PASSED with `verify-all.sh` green.
+- **Gemini wrapper maintenance / PR #68** (`8cdc298`, metadata sync
+  `6ab9334`): Gemini stdout-canonical artifacts, recovered-vs-failed
+  429 classification, bounded same-family fallback provenance,
+  advisory-only supersession verification, role/lens mismatch rejection,
+  prompt-label hygiene, W1 monitoring guidance, and clean-boundary
+  continuation doctrine. D.6 final approval PASSED, PR #68 merge archive
+  committed, and the dedicated Phase E retro restored at
+  `docs/retros/gemini-wrapper-maintenance-retro.md`.
+- **Release-surface closeout:** README status, CHANGELOG entry, ROADMAP
+  section, PROVENANCE classification, and Gemini lifecycle statuses now
+  agree on the current `v1.4.1` patch-line state.
+
+**Non-goals held.** No breaking schema changes, no schema renames, no
+token removals, no `v1.5` feature planning, no FSM/Ontos implementation
+work, and no Johnny-OS product resumption. The schema enum was already
+widened by framework-integrity-remediation; this closeout does not
+introduce a new `v1.4.2` stamp.
+
+**Exit criteria met.** Current closeout verification reran
+`bash frameworks/llm-dev-v1/scripts/verify-all.sh`,
+`bash frameworks/llm-dev-v1/scripts/verify-d6-gate.sh
+docs/.project-internal/reviews/gemini-wrapper-maintenance-final-approval.md`,
+`git diff --check`, and Ontos map sync.
+
+---
+
 ## v1.5 — Spinoff prep + extraction
 
 **Trigger.** v1.4 ships; framework bundle is self-consistent
