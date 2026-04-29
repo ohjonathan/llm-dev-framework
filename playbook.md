@@ -617,16 +617,17 @@ triggers fire:
   deliverable's spec. Subjective / convenience escalations do NOT
   qualify; route back to the per-deliverable Orchestrator(s).
 
-### When NOT to invoke (non-triggers)
+### When NOT to invoke (non-triggers N1–N6)
 
-- Clean per-deliverable cycle. Orchestrator handles its own Phase 0
-  → Phase E close.
-- Routine reviewer rotation within an existing review board.
-- Single-phase artifact authoring (a Worker role suffices).
-- Unanimous-Approve advancement between phases (clean-boundary
+- **N1.** Clean per-deliverable cycle. Orchestrator handles its own
+  Phase 0 → Phase E close.
+- **N2.** Routine reviewer rotation within an existing review board.
+- **N3.** Single-phase artifact authoring (a Worker role suffices).
+- **N4.** Unanimous-Approve advancement between phases (clean-boundary
   continuation; no halt needed).
-- Routine dependency bumps or typo fixes inside one deliverable.
-- Side-effect updates to a per-deliverable tracker row when a
+- **N5.** Routine dependency bumps or typo fixes inside one
+  deliverable.
+- **N6.** Side-effect updates to a per-deliverable tracker row when a
   closeout cycle crosses it. Tracker writes belong to the per-
   deliverable Orchestrator that owns the tracker; the Meta
   Orchestrator session **routes** the work, it does not edit the
@@ -674,14 +675,21 @@ remains a known-limit (see spec §11 O-I 1; future v1.4.x patch
 candidate); doctrinal enforcement comes from the Template 24
 self-check, this playbook section, and Phase E P18 backing.
 
-### Standard outputs
+### Standard outputs (O1–O6)
 
-A Meta Orchestrator session produces meta-cycle artifacts only —
-proposals, handoffs, kickoff documents (Template 24 instances),
-cross-deliverable verification ledgers, cross-deliverable scope-lock
-manifests, release-line decision artifacts. It does **not** produce
-per-deliverable product implementation, per-phase reviews, verifier
-outputs, D.6 verdicts, or per-deliverable retrospectives.
+A Meta Orchestrator session produces one or more of:
+
+- **O1.** Meta-cycle proposal under `docs/proposals/`.
+- **O2.** Meta-cycle handoff under `docs/handoffs/`.
+- **O3.** Meta-cycle kickoff document instantiated from Template 24.
+- **O4.** Cross-deliverable verification ledger.
+- **O5.** Cross-deliverable scope-lock manifest (allowlist spans paths
+  owned by ≥2 deliverables).
+- **O6.** Release-line decision artifact.
+
+The session does **not** produce per-deliverable product
+implementation, per-phase reviews, verifier outputs, D.6 verdicts,
+or per-deliverable retrospectives.
 
 ### Stop conditions (S1–S7)
 
@@ -734,6 +742,20 @@ to the playbook's circuit-breaker (3-round limit on the same
 For the full normative authority surface (M-A1..M-A4 / M-NA1..M-NA5)
 and the scope-lock manifest forbidden-paths constraint
 (F-1..F-4), see spec §3.2 and §3.5.1.
+
+### Family-rotation preflight (P3 alignment)
+
+Before opening a Meta Orchestrator session, the orchestrator MUST
+preflight family rotation: a Meta Orchestrator session MUST NOT be
+authored by the same family that authored the meta-cycle's primary
+input artifact (the spec being closed out, the deliverable that
+parked the halt-state, the deliverable whose architectural fork is
+being escalated, etc.). If the preflight detects a family conflict,
+the orchestrator halts the kickoff and re-routes to a different
+family. Same-family rotation across consecutive meta-cycles is not
+required, but same-family authorship of the primary input AND the
+meta-cycle session in the same cycle is forbidden. (Per spec §3.2
+family rotation rule.)
 
 ---
 

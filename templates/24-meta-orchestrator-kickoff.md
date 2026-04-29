@@ -123,6 +123,18 @@ Meta Orchestrator authority is **framework-native by role within
 invocation-trigger scope**. The role's authority is bounded by
 **scope**, not by user delegation per invocation.
 
+**Family-rotation preflight (P3 alignment; mandatory before kickoff
+opens).** A Meta Orchestrator session MUST NOT be authored by the
+same family that authored the meta-cycle's primary input artifact
+(the spec being closed out, the deliverable that parked the
+halt-state, the deliverable whose architectural fork is being
+escalated, etc.). The orchestrator preflights this check before
+opening the session; on family conflict, halt the kickoff and
+re-route to a different family. Same-family rotation across
+consecutive meta-cycles is not required, but same-family authorship
+of the primary input AND the meta-cycle session in the same cycle
+is forbidden. (Per spec §3.2 family rotation rule.)
+
 **Permitted (M-A1..M-A4):**
 
 - **M-A1.** Halt **its own session** on detection of a falsified
@@ -281,13 +293,20 @@ The structured output above IS the final report. Emit it verbatim at
 session end and save it under the meta-cycle's own
 `docs/handoffs/` or `docs/.project-internal/` path as appropriate.
 
-### 12. Lifecycle backing artifacts (P18)
-
-Per P18 (lifecycle-backing integrity), any cycle invoking this Meta
-Orchestrator kickoff MUST cite the kickoff document's path in its
-Phase E retrospective's lifecycle-backing inventory. Absence of
+**Lifecycle-backing requirement (per P18):** any cycle invoking this
+Meta Orchestrator kickoff MUST cite the kickoff document's path in
+its Phase E retrospective's lifecycle-backing inventory. Absence of
 that citation is a hollow-backing violation under
-`verify-lifecycle-claim.sh`.
+`verify-lifecycle-claim.sh`. (The lifecycle-backing requirement is
+encoded here, in the final-report section, rather than as a separate
+top-level section, to keep the §6.2 12-section flat list aligned with
+the canonical template-house-style requirement of "section 12 =
+Version footer".)
+
+### 12. Version footer
+
+**Template version:** v1.0.0 (initial release; framework v1.4.2 pilot
+role).
 
 ## END META-ORCHESTRATOR KICKOFF
 
@@ -297,8 +316,3 @@ The structured output block in §11 is the final report schema. Emit
 the YAML verbatim at session end with all required fields populated;
 optional fields included if the session produced an O6 release-line
 decision.
-
----
-
-**Template version:** v1.0.0 (initial release; framework v1.4.2 pilot
-role).

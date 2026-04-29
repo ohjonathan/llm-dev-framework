@@ -38,12 +38,13 @@ verdict.
 
 ## Templates inventory (v1.4.2)
 
-The bundle ships **24 normative templates** as of v1.4.2:
+The bundle ships **25 normative templates** as of v1.4.2:
 `templates/00-orchestrator-runbook.md` through
-`templates/24-meta-orchestrator-kickoff.md`. Adopter copies inherit
-all 24 templates by directory glob; PROVENANCE need only enumerate
-this count when a release adds a new template (v1.4.2 added
-Template 24 — the Meta Orchestrator kickoff).
+`templates/24-meta-orchestrator-kickoff.md` (numbered 0-indexed; 25
+files inclusive). Adopter copies inherit all 25 templates by
+directory glob; PROVENANCE need only enumerate this count when a
+release adds a new template (v1.4.2 added Template 24 — the Meta
+Orchestrator kickoff).
 
 ## Non-normative provenance files
 

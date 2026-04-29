@@ -52,7 +52,7 @@ optional Product lens for user-facing deliverables, and (v1.4.2+) an optional
 | `templates/22-dn1-mini-escalation.md`   | D8.1 mini-escalation artifact for publication-gap disputes                  |
 | `templates/23-d31-review.md`            | Disjoint-lens review prompt for D.3.1 scope-refinement artifacts            |
 | `templates/24-meta-orchestrator-kickoff.md` | (v1.4.2+) Meta Orchestrator kickoff template for cross-deliverable continuity / release-line / halt-resume / stale-assumption audits |
-| `manifest/deliverable-manifest.schema.yaml` | Schema for a typed YAML manifest describing a deliverable (through v1.4.1; additive optional fields only) |
+| `manifest/deliverable-manifest.schema.yaml` | Schema for a typed YAML manifest describing a deliverable (through v1.4.2; additive optional fields only) |
 | `manifest/example-manifest.yaml`        | v1.0.0-shape worked example (currency-converter; non-user-facing). Validates unchanged under current schema (backward-compat witness). |
 | `manifest/example-user-facing-manifest.yaml` | v1.1-shape worked example (notification-preferences UI; `user_facing: true`, `pre_a` block, Product reviewer in B.1/B.2/D.2) |
 | `manifest/generator-spec.md`            | Spec for a manifest→prompt-suite generator (implementation deferred to v2) |
