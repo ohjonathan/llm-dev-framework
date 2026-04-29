@@ -3,7 +3,7 @@ id: meta-orchestrator-role-B.1-r2-gemini-adversarial
 deliverable_id: meta-orchestrator-role
 phase: B.1
 round: 2
-role: adversarial-reviewer
+role: adversarial
 family: gemini
 spec_doc: frameworks/llm-dev-v1/docs/meta-orchestrator-role-spec-v1.0.md
 spec_revision: r2

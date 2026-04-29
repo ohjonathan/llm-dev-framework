@@ -5,7 +5,7 @@ role: spec-author
 family: claude-opus
 version: 1.0
 revision: r2
-status: draft
+status: completed
 risk_level: medium
 target_release: v1.4.2
 phase: A
