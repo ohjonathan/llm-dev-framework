@@ -305,8 +305,12 @@ recorded as O-I 1; mechanical enforcement is deferred to a future
 v1.4.x patch). The doctrinal enforcement points are:
 
 - a. **Template 24's first action** is a self-check: the session
-  reads back its own template identity from the kickoff document and
-  halts (S7) if the template is not `24-meta-orchestrator-kickoff`.
+  reads back its own template identity from the kickoff document's
+  frontmatter `id:` field and halts (S7) if the value is not
+  `meta-orchestrator-kickoff` (the canonical `id` declared by §6.1's
+  frontmatter schema; matches the file
+  `templates/24-meta-orchestrator-kickoff.md`). The self-check
+  targets the existing `id:` key — no new frontmatter key is added.
 - b. **Playbook §"Meta-orchestrator role — framework continuity"**
   explicitly mandates Template 24 for any meta-cycle and lists
   alternative-template usage as a halt-trigger.
@@ -360,10 +364,15 @@ A meta-cycle scope-lock manifest MUST NOT include any of:
   A meta-cycle that needs a per-deliverable tracker updated MUST
   route the update to that per-deliverable Orchestrator session, not
   edit the tracker directly.
-- F-3. **Per-phase artifacts under any deliverable's review-board
-  path.** A meta-cycle does not author per-phase artifacts (per
-  M-NA2). Including `frameworks/llm-dev-v1/review-board/<deliverable>-*`
-  paths in a meta-cycle's allowlist is a violation.
+- F-3. **Per-phase artifacts under another deliverable's review-board
+  path.** A meta-cycle does not author per-phase artifacts for OTHER
+  deliverables (per M-NA2). Including
+  `frameworks/llm-dev-v1/review-board/<other-deliverable>-*` paths
+  in a meta-cycle's allowlist is a violation. **Carve-out (added in
+  r2 per ADV-7 watch):** the meta-cycle's *own* review-board entries
+  — `frameworks/llm-dev-v1/review-board/<meta-cycle-id>-*` — are
+  permitted (proposal reviews, kickoff verdicts, the meta-cycle's
+  own D.6, etc.). Same shape as F-4's D.6 carve-out.
 - F-4. **D.6 final-approval gate paths** for any deliverable other
   than the meta-cycle's own (if the meta-cycle itself has a D.6, it
   is at `frameworks/llm-dev-v1/review-board/<meta-cycle-id>-D.6-orchestrator-gate.md`).
@@ -536,12 +545,14 @@ In order:
 1. **Charter** — 1–3 sentences: this is a Meta Orchestrator session;
    it is bounded to meta-cycle work; it does not replace per-deliverable
    Orchestrators.
-1.1. **Template self-check** (added in r2 per ADV-1 mitigation
-   §3.4.1.a). The session's first action is to verify the kickoff
-   document's frontmatter declares
-   `template: 24-meta-orchestrator-kickoff` (or equivalent path
-   reference). If the self-check fails, halt under S7 with a
-   self-incident log entry; do not proceed.
+   The Charter section's first paragraph MUST state the **template
+   self-check** (added in r2 per ADV-1 mitigation §3.4.1.a). The
+   session's first action is to verify its own kickoff document's
+   frontmatter `id` field equals `meta-orchestrator-kickoff`. If the
+   self-check fails, halt under S7 with a self-incident log entry;
+   do not proceed. Encoding the self-check as a Charter-paragraph
+   sentence (rather than its own section) keeps the §6.2 section
+   list flat with 12 top-level entries.
 2. **Invocation trigger** — exactly one of T1–T5 (or a composition);
    evidence locator.
 3. **Spanning deliverables** — list of deliverable IDs the meta-cycle
@@ -832,7 +843,7 @@ exact paths):
 | Artifact role | Required path | Required frontmatter `role:` | Required frontmatter `phase:` |
 |---|---|---|---|
 | Phase A spec | `frameworks/llm-dev-v1/docs/meta-orchestrator-role-spec-v1.0.md` | `spec-author` | `A` |
-| Phase B family verdicts (3 of) | `frameworks/llm-dev-v1/review-board/meta-orchestrator-role-B.1-claude-sonnet-peer.md`; `…-B.1-codex-alignment.md`; `…-B.1-gemini-adversarial.md` | `peer-reviewer` / `alignment-reviewer` / `adversarial-reviewer` | `B.1` |
+| Phase B family verdicts (final round; r1 + r2 all preserved) | `frameworks/llm-dev-v1/review-board/meta-orchestrator-role-B.1-r2-claude-sonnet-peer.md`; `…-B.1-r2-codex-alignment.md`; `…-B.1-r2-gemini-adversarial.md` (final-round Approve set; r1 needs-fixes artifacts also retained at unsuffixed `…-B.1-claude-sonnet-peer.md`, `…-B.1-codex-alignment.md`, `…-B.1-gemini-adversarial.md` for audit) | `peer-reviewer` / `alignment-reviewer` / `adversarial-reviewer` | `B.1` |
 | Phase B canonical verdict (B.3 meta-consolidator output) | `frameworks/llm-dev-v1/review-board/meta-orchestrator-role-B.3-verdict.md` | `meta-consolidator` | `B.3` |
 | Phase D.5 codex verifier | `frameworks/llm-dev-v1/review-board/meta-orchestrator-role-D.5-codex-verifier.md` | `verifier` | `D.5` |
 | Phase D.5 gemini verifier | `frameworks/llm-dev-v1/review-board/meta-orchestrator-role-D.5-gemini-verifier.md` | `verifier` | `D.5` |
@@ -902,7 +913,10 @@ r1 watches/nits. Specific changes:
   verifier remains O-I 1 for follow-up v1.4.x patch.
 - **ADV-2 (gemini blocker → resolved):** §3.5.1 scope-lock manifest
   forbidden-paths constraint (F-1..F-4). S2 enforcement now happens
-  at manifest commit time, not edit time, closing the loophole.
+  at **manifest commit time** (i.e. before any edit is attempted),
+  closing the loophole. The two phrasings — "manifest commit time"
+  and "before any edit is attempted" — are equivalent: the meta-
+  cycle's manifest is committed before any per-path write.
 - **ADV-3 (gemini should-fix → resolved):** §3.3 T5 tightened with
   3-part architectural-fork test (≥2 layers, layer-boundary
   contract, non-resolvable in one deliverable's spec).
@@ -914,6 +928,33 @@ r1 watches/nits. Specific changes:
 - **ADV-6 (gemini should-fix → resolved):** §3.2 M-A1 tightened to
   prevent Meta Orchestrator from halting sibling Meta Orchestrators
   directly; sibling halts route through user.
+
+### r2-polish (2026-04-28, post-r2-review-feedback)
+
+Same-revision tightenings applied after sonnet r2 + gemini r2
+landed; not a new revision because the changes are local fixes to
+the r2 fix-pass itself, not a new round of review findings.
+
+- **NEW-1 (sonnet r2 should-fix → resolved):** §3.4.1(a) self-check
+  now references the existing `id:` frontmatter key (value
+  `meta-orchestrator-kickoff`) instead of a phantom `template:` key.
+  No new frontmatter key is added.
+- **NEW-2 (sonnet r2 nit → resolved):** §14 ADV-2 explainer now
+  reconciles "manifest commit time" with "before any edit is
+  attempted" — both phrasings refer to the same point in the
+  meta-cycle's lifecycle (manifest committed BEFORE per-path
+  writes).
+- **NEW-3 (sonnet r2 nit → resolved):** §6.2 keeps a flat 12-section
+  list. The Template-24 self-check is folded into the Charter
+  section's first paragraph rather than a fractional "1.1"
+  subsection.
+- **ADV-7 (gemini r2 watch → resolved):** §3.5.1 F-3 now carves out
+  the meta-cycle's *own* review-board entries
+  (`<meta-cycle-id>-*`), matching F-4's D.6 carve-out. F-3 still
+  forbids inclusion of OTHER deliverables' review-board paths.
+- **ALIGN-R2-W1 (codex r2 watch → resolved):** §13 family-verdict
+  row now references the final-round r2 paths and notes that the
+  r1 unsuffixed Needs Fixes artifacts are retained for audit.
 
 ## 15. Phase B review-board obligations
 
