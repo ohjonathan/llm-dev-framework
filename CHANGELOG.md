@@ -3,6 +3,84 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
+## v1.4.2 — Released 2026-04-29
+
+Meta Orchestrator pilot role on the v1.4.x patch line. Additive
+framework-native role for cross-deliverable continuity work. Doctrine
++ playbook + Template 24 only; no FSM build, no Johnny-OS Phase 4/5,
+no Ontos changes, no removal or rename of any existing role,
+principle, or template. **`v1.5.0` stays reserved for the spinoff /
+extraction prep cut** tracked in `project_v1_5_spinoff_prep` (boundary
+audit, README, LICENSE+CONTRIBUTING, ADOPTERS.md, tag convention,
+subtree-safety, extraction execution); v1.4.2 deliberately ships
+additive doctrine on the patch line so the v1.5.0 slot stays clean
+for that extraction.
+
+**Meta Orchestrator role.** `framework.md § Roles` gains a new row
+defining the Meta Orchestrator's positive scope (cross-deliverable
+continuity, release-line custody, scope-lock recovery, stale-
+assumption audits, halt-resume escalation hand-off) and its
+negative constraint (does not replace the Orchestrator, override
+lifecycle gates, author per-phase product implementation, merge
+`llm-dev` and FSM into one system, or extend authority beyond the
+active invocation-trigger scope). Authority is framework-native by
+role within invocation-trigger scope, with seven explicit stop
+conditions (S1–S7) and a normative scope-lock manifest forbidden-
+paths constraint (F-1..F-4) enforced at manifest commit time.
+
+**Playbook section.** `playbook.md` gains a new section
+"Meta-orchestrator role — framework continuity" between the
+Mode-label-discipline and Review-board sections. The section
+documents the five invocation triggers (T1–T5), six non-triggers
+(N1–N6), six standard outputs (O1–O6), seven stop conditions
+(S1–S7), the Q1/Q2/Q3 decision procedure, the Template 24 mandate,
+the resumption / cleanup / stale-assumption entrypoint, and the
+authority limits.
+
+**Template 24.** New `templates/24-meta-orchestrator-kickoff.md`
+follows the existing template house style (Templates 02, 08, 16):
+YAML frontmatter, opening prose, BEGIN/END block, 12 mandatory
+sections (Charter with self-check, Invocation trigger, Spanning
+deliverables, Scope-lock manifest, Authority block, Decision
+procedure, Expected outputs, Stop conditions, Composition with
+Templates 00/02/11, Halt catalog, Final report schema, Lifecycle
+backing artifacts), version footer.
+
+**Tokens glossary.** `tokens.md` gains Category 14 with eight new
+Template 24 tokens (`<META_CYCLE_ID>`, `<INVOCATION_TRIGGER>`,
+`<SPANNING_DELIVERABLES[]>`, `<EXPECTED_OUTPUTS[]>`,
+`<SCOPE_LOCK_PATHS[]>`, `<PRIOR_HALT_STATE_REF?>`,
+`<RELEASE_LINE_DECISION?>`, `<PROPOSED_RESUMPTION_PROMPT?>`).
+Additive only.
+
+**Manifest schema.** `manifest_version` enum widened to include
+`"1.4.2"`. Adopters opting into the Meta Orchestrator pilot may
+stamp `manifest_version: "1.4.2"`; existing v1.0.0–v1.4.1 manifests
+remain valid unchanged. `"1.5.0"` is **not** added in this release.
+
+**Public release surfaces.** README banner bumped to v1.4.2 with
+explicit Meta Orchestrator + Template 24 mention. ROADMAP gains a
+v1.4.2 entry plus an explicit v1.4.2-vs-v1.5.0 split reaffirmation
+to guard against future drift where additive features accidentally
+consume the v1.5.0 slot. PROVENANCE updated for the v1.4.2 release
+line and Template 24 enumeration.
+
+**Out of scope (reaffirmed).** No FSM build; no FSM repository; no
+`llm-dev`/FSM RPC, API, schema, or wire format. No Johnny-OS Phase 4
+implementation; no Phase 5 implementation. No Ontos source changes.
+No new verifier scripts (mechanical-presence verifier for Template 24
+is a known limit, recorded as O-I 1 in the Phase A spec; strong
+candidate for the next v1.4.x patch). No bumping framework bundle
+version to `v1.5.0`.
+
+**Lifecycle backing.** Phase A spec at
+`docs/meta-orchestrator-role-spec-v1.0.md` (revision r2 with
+r2-polish post-review tightenings); B.1 r1 + r2 family review
+verdicts (claude-sonnet peer + codex alignment + gemini adversarial)
+preserved; B.3 canonical verdict at
+`review-board/meta-orchestrator-role-B.3-verdict.md` (Approve);
+phase D + E artifacts produced inline with the merge.
+
 ## v1.4.1 — Released 2026-04-28 (PR #69)
 
 Patch-line closeout for post-`v1.4.0` framework maintenance. This

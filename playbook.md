@@ -41,6 +41,7 @@ your first deliverable.
 | Post-merge learnings                                  | `08-retrospective.md`                       |
 | Incident in tooling / infra during a run              | `09-incident-postmortem.md`                 |
 | Setting up the control-plane host                     | `10-infra-bootstrap.md`                     |
+| Need to coordinate cross-deliverable continuity / release-line / halt-resume / stale-assumption / architectural fork | `24-meta-orchestrator-kickoff.md` (Meta Orchestrator pilot, v1.4.2+) |
 
 ---
 
@@ -576,6 +577,163 @@ labels`). Discipline:
   direct implementation` and says so explicitly, or it fails
   `verify-lifecycle-claim.sh --archive-log <path>` and must be
   rewritten before commit.
+
+---
+
+## Meta-orchestrator role — framework continuity (v1.4.2+ pilot)
+
+The **Meta Orchestrator** is a framework-native pilot role added in
+v1.4.2 that owns continuity work that does **not** belong inside any
+single deliverable's lifecycle: closeout cycles spanning ≥2
+deliverables, release-line stamping that touches a reserved slot,
+resumption after a session-spanning halt, stale-assumption audits
+across cycles, and architectural-fork escalations.
+
+Full role definition: `frameworks/llm-dev-v1/docs/meta-orchestrator-role-spec-v1.0.md`.
+Roles-table row: `framework.md § Roles`. Kickoff template: Template
+`24-meta-orchestrator-kickoff.md`.
+
+### When to invoke (T1–T5)
+
+A Meta Orchestrator session is invoked **only** when one or more
+triggers fire:
+
+- **T1.** Closeout cycle spanning ≥2 prior or concurrent deliverables.
+  Example: the v1.4.1 patch-line closeout cycle reconciled
+  `framework-integrity-remediation` plus PR #68 Gemini wrapper
+  maintenance plus public release surfaces into a single coherent
+  v1.4.1 narrative.
+- **T2.** Release-line stamping (e.g. choosing v1.4.x patch vs
+  v1.5.0 minor) when the decision spans deliverables or interacts
+  with a reserved release slot.
+- **T3.** Resumption after a session-spanning halt (parked branch
+  state a later session must safely resume).
+- **T4.** Stale-assumption audit when a new session inherits a prompt
+  or plan that may carry falsified assumptions from a prior cycle.
+- **T5.** Architectural-fork escalation. Tightened: a real
+  architectural fork requires (1) decision affects ≥2 architectural
+  layers, (2) decision touches a layer-boundary contract or framework
+  doctrine principle, (3) decision cannot be solved inside any one
+  deliverable's spec. Subjective / convenience escalations do NOT
+  qualify; route back to the per-deliverable Orchestrator(s).
+
+### When NOT to invoke (non-triggers)
+
+- Clean per-deliverable cycle. Orchestrator handles its own Phase 0
+  → Phase E close.
+- Routine reviewer rotation within an existing review board.
+- Single-phase artifact authoring (a Worker role suffices).
+- Unanimous-Approve advancement between phases (clean-boundary
+  continuation; no halt needed).
+- Routine dependency bumps or typo fixes inside one deliverable.
+- Side-effect updates to a per-deliverable tracker row when a
+  closeout cycle crosses it. Tracker writes belong to the per-
+  deliverable Orchestrator that owns the tracker; the Meta
+  Orchestrator session **routes** the work, it does not edit the
+  tracker row directly.
+
+### Decision procedure (Q1/Q2/Q3)
+
+Before opening a Meta Orchestrator session, walk this procedure:
+
+```
+Q1. Does the planned work touch ≥2 distinct deliverables, OR a
+    release-line decision that spans deliverables, OR a parked
+    halt-state from a prior session, OR an architectural fork that
+    exceeds a single deliverable's scope, OR a stale-assumption
+    audit?
+    NO  → not a Meta Orchestrator session. Continue with regular
+          Orchestrator work in the active deliverable's lifecycle.
+    YES → proceed to Q2.
+
+Q2. Is the per-deliverable Orchestrator able to handle the work
+    inside its own Phase 0–E lifecycle without crossing M-NA1
+    (halting another deliverable's lifecycle), M-NA2 (authoring
+    another deliverable's per-phase artifacts), or M-NA3 (issuing
+    another deliverable's D.6 verdict)?
+    YES → not a Meta Orchestrator session. Route to the per-
+          deliverable Orchestrator(s).
+    NO  → proceed to Q3.
+
+Q3. Is the work bounded to **meta-cycle artifacts only** (proposal /
+    handoff / closeout / kickoff / cross-deliverable verification
+    ledger / cross-deliverable scope-lock manifest) — NOT
+    per-deliverable product code or per-phase artifacts?
+    NO  → re-scope. Meta Orchestrator MUST NOT author per-deliverable
+          product artifacts.
+    YES → open the Meta Orchestrator session with **Template 24**.
+```
+
+### Template 24 mandate (normative)
+
+When Q3 returns YES, the Meta Orchestrator session **MUST** be opened
+with `templates/24-meta-orchestrator-kickoff.md`. Opening a
+meta-cycle with any other template (00, 02, 11, etc.) is a P1
+anti-collapse violation and a halt-trigger. Mechanical enforcement
+remains a known-limit (see spec §11 O-I 1; future v1.4.x patch
+candidate); doctrinal enforcement comes from the Template 24
+self-check, this playbook section, and Phase E P18 backing.
+
+### Standard outputs
+
+A Meta Orchestrator session produces meta-cycle artifacts only —
+proposals, handoffs, kickoff documents (Template 24 instances),
+cross-deliverable verification ledgers, cross-deliverable scope-lock
+manifests, release-line decision artifacts. It does **not** produce
+per-deliverable product implementation, per-phase reviews, verifier
+outputs, D.6 verdicts, or per-deliverable retrospectives.
+
+### Stop conditions (S1–S7)
+
+A Meta Orchestrator session must halt at:
+
+- **S1.** Falsified inherited assumption (halt at the assumption
+  line; do not bridge).
+- **S2.** Scope violation (would-be edit outside the active
+  scope-lock allowlist; F-1..F-4 forbidden-paths constraint enforced
+  at manifest commit time, before any edit).
+- **S3.** Architectural fork (decision branches the architecture;
+  routes to the user).
+- **S4.** Provenance contamination.
+- **S5.** Cross-provider model-pin exception (per P14: any-family
+  Meta Orchestrator must not hardcode model versions for another
+  provider's CLI; if a CLI returns a model-deprecation error or
+  persistent 429, halt — same-family fallback via
+  `dispatch-family-review.sh` `fallback_models[]` is permitted).
+- **S6.** Destructive repository operation requested or implied.
+- **S7.** Crossed authority line (M-NA1 / M-NA2 / M-NA3 / M-NA4 /
+  M-NA5 violation; halts immediately with a self-incident log entry).
+
+### Resumption / cleanup / stale-assumption entrypoint
+
+Meta Orchestrator is the **canonical entrypoint** for:
+
+- **Resumption** of session-spanning halts. Template 24's
+  `<PRIOR_HALT_STATE_REF?>` token captures the parked branch + commit;
+  the kickoff document references (does not author) any Template 11
+  continuation prompt the meta-cycle routes back to the per-
+  deliverable Orchestrator.
+- **Cleanup** of stale-assumption inheritance from prior cycles. Per
+  `feedback_halt_at_falsified_assumption` and
+  `feedback_verify_halt_plans`, the Meta Orchestrator halts at the
+  assumption line on detection, surfaces to user, and resumes only
+  with explicit re-routing.
+- **Closeout** of release-line patches that span multiple
+  deliverables (e.g. v1.4.1 closeout pattern).
+
+### Authority limits
+
+Meta Orchestrator authority is **framework-native by role within
+invocation-trigger scope**. It is bounded by scope, not by user
+delegation per invocation. Meta Orchestrator MUST NOT halt sibling
+Meta Orchestrator sessions directly — sibling halts route through
+user routing. Meta Orchestrator's own meta-cycle is itself subject
+to the playbook's circuit-breaker (3-round limit on the same
+`(meta-cycle-id, role, family)` tuple).
+
+For the full normative authority surface (M-A1..M-A4 / M-NA1..M-NA5)
+and the scope-lock manifest forbidden-paths constraint
+(F-1..F-4), see spec §3.2 and §3.5.1.
 
 ---
 

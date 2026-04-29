@@ -1,4 +1,4 @@
-# Deliverable Manifest Schema — v1.4.0 (backward-compatible with v1.0.0, v1.1.0, v1.1.1, v1.2.0, v1.3.0)
+# Deliverable Manifest Schema — v1.4.2 (backward-compatible with v1.0.0, v1.1.0, v1.1.1, v1.2.0, v1.3.0, v1.4.0, v1.4.1)
 #
 # Structural + typed spec for a deliverable manifest. A manifest drives the
 # prompt-suite generator (see generator-spec.md) and is the source of truth
@@ -14,7 +14,7 @@
 # schema; manifests drafted before `manifest_version` was required
 # still need the field added — the `required` list itself is
 # unchanged from v1.0.0):
-#   - manifest_version accepts "1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", or "1.4.0".
+#   - manifest_version accepts "1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", or "1.4.2".
 #     v1.1.1 adopters may stamp "1.1.1" even though v1.1.1 added no
 #     schema fields — the version string tracks bundle identity.
 #     v1.2.0 unlocks review_rounds[] + cli_capability_matrix[].evidence_cap
@@ -188,8 +188,16 @@ properties:
       No other enforcement is layered at the schema level for v1.4.1;
       the optional top-level lifecycle_mode field is the only other
       v1.4.1 additive change.
+      v1.4.2 widens the enum additively to accept "1.4.2" stamps for
+      adopters opting into the Meta Orchestrator pilot role
+      (framework.md § Roles; playbook § "Meta-orchestrator role —
+      framework continuity"; templates/24-meta-orchestrator-kickoff.md).
+      No new enforcement is layered at the schema level for v1.4.2;
+      the role is doctrine + playbook + template only. v1.5.0 is
+      reserved for framework spinoff/extraction prep and is NOT
+      added to the enum here.
     type: string
-    enum: ["1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1"]
+    enum: ["1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2"]
 
   user_facing:
     description: When true, Phases B.1/B.2/D.2 require a Product reviewer (Template 19) in model_assignments. Enforcement lives in verify-p3.sh. Default false preserves v1.0.0 behavior.

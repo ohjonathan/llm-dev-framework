@@ -9,6 +9,66 @@ Versioning is bundle-scoped: `llm-dev-vMAJOR.MINOR.PATCH`. Breaking changes
 to any template contract or the manifest schema bump the major and move the
 bundle to `frameworks/llm-dev-vN+1/`.
 
+> **Release-line split (v1.4.2+ reaffirmation; load-bearing).**
+> v1.4.x is the **feature** patch line for additive doctrine /
+> playbook / template work that does not break existing contracts.
+> v1.5.0 is the **spinoff / extraction prep** cut tracked in
+> `project_v1_5_spinoff_prep` (boundary audit, README,
+> LICENSE+CONTRIBUTING, ADOPTERS.md, tag convention, subtree-
+> safety, extraction execution). Additive framework features ship
+> on v1.4.x patches, not by consuming the v1.5.0 slot. This
+> reaffirmation is repeated in PROVENANCE.md and was a load-bearing
+> input to the v1.4.2 deliverable's release-line decision (see
+> v1.4.2 entry below).
+
+---
+
+## v1.4.2 — Released 2026-04-29
+
+**Status.** Released. Adds the **Meta Orchestrator pilot role** as
+an additive framework-native role for cross-deliverable continuity.
+Doctrine + playbook + Template 24 only; no FSM build, no Johnny-OS
+Phase 4/5 work, no Ontos changes, no removal or rename of any
+existing role / principle / template.
+
+**Scope as shipped.**
+
+- `framework.md § Roles` — new Meta Orchestrator row (positive
+  scope + negative constraint; Authored-by family rotation per
+  spec §3.2).
+- `playbook.md` — new section "Meta-orchestrator role — framework
+  continuity" between Mode-label discipline and Review board
+  sections; new entry-points table row pointing at Template 24.
+- `templates/24-meta-orchestrator-kickoff.md` — new kickoff
+  template (12 mandatory sections; spec §6 schema).
+- `tokens.md` — new Category 14 with 8 Meta Orchestrator tokens
+  (additive only).
+- `manifest/deliverable-manifest.schema.yaml` — `manifest_version`
+  enum widened additively with `"1.4.2"`. `"1.5.0"` NOT added.
+- `README.md`, `CHANGELOG.md`, `PROVENANCE.md` updated for v1.4.2.
+
+**Release-line decision.** This patch ships as v1.4.2, not v1.5.0,
+specifically to preserve the v1.5.0 slot for spinoff/extraction prep.
+ROADMAP and PROVENANCE both reaffirm the split:
+
+- `v1.4.x` = additive framework feature patches (this deliverable
+  belongs here).
+- `v1.5.0` = framework spinoff / extraction prep (per
+  `project_v1_5_spinoff_prep`).
+
+This reaffirmation guards against future drift where additive
+features accidentally consume the v1.5.0 slot. It was a load-bearing
+input to the v1.4.2 deliverable's pre-A canonical verdict.
+
+**Lifecycle backing.** Phase A spec at
+`docs/meta-orchestrator-role-spec-v1.0.md` (revision r2); B.1 r1 +
+r2 family review verdicts (claude-sonnet peer + codex alignment +
+gemini adversarial); B.3 canonical verdict at
+`review-board/meta-orchestrator-role-B.3-verdict.md` (Approve).
+Mechanical-presence verifier for Template 24 deferred to a later
+v1.4.x patch (recorded as O-I 1 in spec §11; doctrinal enforcement
+via §3.4.1 self-check + playbook mandate + P18 backing).
+
 ---
 
 ## v1.0.0 — Released 2026-04-15

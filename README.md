@@ -1,19 +1,24 @@
-# LLM Development Framework — v1.4.1
+# LLM Development Framework — v1.4.2
 
 A portable, project-agnostic meta-prompt framework for LLM-driven software development.
 Drop this bundle into any repo, fill in the tokens in `tokens.md`, and you have a
 working orchestration contract for cross-model LLM workers across a four-phase
 development lifecycle (Spec → Spec Review → Implementation → Code Review),
-with optional pre-A entry points (Proposal / Triage / Validation Run) and an
-optional Product lens for user-facing deliverables.
+with optional pre-A entry points (Proposal / Triage / Validation Run), an
+optional Product lens for user-facing deliverables, and (v1.4.2+) an optional
+**Meta Orchestrator** role for cross-deliverable continuity work.
 
-> **Status note.** v1.4.1 is the post-v1.4.0 patch-line closeout
-> delivered by PR #69. It includes v1.4.0 (`5d76e0f`),
-> framework-integrity-remediation (`f3f9265`), PR #68 Gemini wrapper
-> maintenance (`8cdc298`), and the closeout release/retro artifacts.
-> Previous releases: v1.3.0 at `23d1122`, v1.2.0 at `e40b5c3`,
-> v1.1.1 at `4dfa01f`, v1.1.0 at `2ec49e7`, v1.0.0 at `1a1d9e5`.
-> See `CHANGELOG.md` for the full release log.
+> **Status note.** v1.4.2 ships the **Meta Orchestrator pilot role**
+> as an additive framework-native role for cross-deliverable
+> continuity, release-line custody, scope-lock recovery, stale-
+> assumption audits, and halt-resume escalation. The role is
+> doctrine + playbook + Template 24 only — no FSM build, no
+> Johnny-OS Phase 4/5, no Ontos changes. v1.5.0 stays reserved for
+> the framework spinoff / extraction prep cut. v1.4.1 was the
+> post-v1.4.0 patch-line closeout delivered by PR #69; v1.4.2 builds
+> additively on it. Previous releases: v1.3.0 at `23d1122`, v1.2.0
+> at `e40b5c3`, v1.1.1 at `4dfa01f`, v1.1.0 at `2ec49e7`, v1.0.0 at
+> `1a1d9e5`. See `CHANGELOG.md` for the full release log.
 
 ## What's in the bundle
 
@@ -46,6 +51,7 @@ optional Product lens for user-facing deliverables.
 | `templates/21-downstream-compose-rationale.md` | Downstream-compose rationale for narrow read-through dependency use   |
 | `templates/22-dn1-mini-escalation.md`   | D8.1 mini-escalation artifact for publication-gap disputes                  |
 | `templates/23-d31-review.md`            | Disjoint-lens review prompt for D.3.1 scope-refinement artifacts            |
+| `templates/24-meta-orchestrator-kickoff.md` | (v1.4.2+) Meta Orchestrator kickoff template for cross-deliverable continuity / release-line / halt-resume / stale-assumption audits |
 | `manifest/deliverable-manifest.schema.yaml` | Schema for a typed YAML manifest describing a deliverable (through v1.4.1; additive optional fields only) |
 | `manifest/example-manifest.yaml`        | v1.0.0-shape worked example (currency-converter; non-user-facing). Validates unchanged under current schema (backward-compat witness). |
 | `manifest/example-user-facing-manifest.yaml` | v1.1-shape worked example (notification-preferences UI; `user_facing: true`, `pre_a` block, Product reviewer in B.1/B.2/D.2) |

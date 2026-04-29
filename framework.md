@@ -27,6 +27,7 @@ The framework runs on two foundational ideas:
 | Role                        | Phase  | Purpose                                                                |
 |-----------------------------|--------|------------------------------------------------------------------------|
 | **Orchestrator**            | all    | Owns phase state, branch hygiene, worker dispatch, gate validation, tracker. Never authors deliverable artifacts. |
+| **Meta Orchestrator** (v1.4.2+ pilot) | meta-cycle (cross-deliverable) | Owns cross-deliverable continuity, release-line custody, scope-lock recovery between deliverables, stale-assumption audits across cycles, halt-resume escalation hand-off. **Does not** replace the Orchestrator, override lifecycle gates, author per-phase product implementation, merge `llm-dev` and FSM into one system, or extend its authority beyond the active invocation-trigger scope. Template `24`. See `docs/meta-orchestrator-role-spec-v1.0.md` § 3 + playbook § "Meta-orchestrator role — framework continuity". |
 | **Worker (Spec Author)**    | A      | Produces the spec. Template `12`.                                       |
 | **Worker (Impl Author)**    | C      | Implements the spec. Template `13`.                                     |
 | **Worker (Fix Author)**     | D.4    | Applies fixes from D.3 canonical verdict. Template `14`.                |

@@ -23,9 +23,31 @@ Everything in the bundle EXCEPT the paths listed in the next section:
 
 Breaking changes to any normative file bump the bundle major version.
 
+## Release-line split (v1.4.2+ reaffirmation)
+
+`v1.4.x` is the **feature** patch line for additive doctrine /
+playbook / template work that does not break existing contracts.
+v1.5.0 is the **spinoff / extraction prep** cut tracked in
+`project_v1_5_spinoff_prep` (boundary audit, README,
+LICENSE+CONTRIBUTING, ADOPTERS.md, tag convention, subtree-safety,
+extraction execution). This deliverable (Meta Orchestrator pilot)
+ships as v1.4.2 on the patch line, not by consuming v1.5.0. The
+release-line split is also recorded in ROADMAP.md and was a
+load-bearing input to the v1.4.2 deliverable's pre-A canonical
+verdict.
+
+## Templates inventory (v1.4.2)
+
+The bundle ships **24 normative templates** as of v1.4.2:
+`templates/00-orchestrator-runbook.md` through
+`templates/24-meta-orchestrator-kickoff.md`. Adopter copies inherit
+all 24 templates by directory glob; PROVENANCE need only enumerate
+this count when a release adds a new template (v1.4.2 added
+Template 24 — the Meta Orchestrator kickoff).
+
 ## Non-normative provenance files
 
-These capture how v1.0.0 through v1.4.1 were built, reviewed, and
+These capture how v1.0.0 through v1.4.2 were built, reviewed, and
 closed. They are useful for understanding framework decisions but
 are not part of the contract.
 
