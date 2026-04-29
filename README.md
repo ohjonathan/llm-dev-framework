@@ -1,4 +1,4 @@
-# LLM Development Framework — v1.4.1 Closeout Candidate
+# LLM Development Framework — v1.4.1
 
 A portable, project-agnostic meta-prompt framework for LLM-driven software development.
 Drop this bundle into any repo, fill in the tokens in `tokens.md`, and you have a
@@ -7,14 +7,13 @@ development lifecycle (Spec → Spec Review → Implementation → Code Review),
 with optional pre-A entry points (Proposal / Triage / Validation Run) and an
 optional Product lens for user-facing deliverables.
 
-> **Status note.** v1.4.1 is proposed as the post-v1.4.0 patch-line
-> closeout. The pre-closeout `main` baseline through `6ab9334` already
-> includes v1.4.0 (`5d76e0f`), framework-integrity-remediation
-> (`f3f9265`), and PR #68 Gemini wrapper maintenance (`8cdc298`); final
-> v1.4.1 release date and merge SHA must be stamped after the closeout
-> PR merges. Previous releases: v1.3.0 at `23d1122`, v1.2.0 at
-> `e40b5c3`, v1.1.1 at `4dfa01f`, v1.1.0 at `2ec49e7`, v1.0.0 at
-> `1a1d9e5`. See `CHANGELOG.md` for the full release log.
+> **Status note.** v1.4.1 is the post-v1.4.0 patch-line closeout
+> delivered by PR #69. It includes v1.4.0 (`5d76e0f`),
+> framework-integrity-remediation (`f3f9265`), PR #68 Gemini wrapper
+> maintenance (`8cdc298`), and the closeout release/retro artifacts.
+> Previous releases: v1.3.0 at `23d1122`, v1.2.0 at `e40b5c3`,
+> v1.1.1 at `4dfa01f`, v1.1.0 at `2ec49e7`, v1.0.0 at `1a1d9e5`.
+> See `CHANGELOG.md` for the full release log.
 
 ## What's in the bundle
 

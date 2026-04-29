@@ -37,7 +37,7 @@ gate (10 rows / 6 categories) passed.
 verdict: **Approve** (commit `6bde749`, `review-board/v1.1.0-spec-verdict.md`).
 No git tag (tags reserved for a future extracted project).
 
-**Scope covered by closeout.**
+**Scope shipped.**
 
 - **Proposal Review pre-phase** — `templates/16-proposal-review.md`
   implements playbook §13 (2-lens, Product + Technical) with pre-A
@@ -450,13 +450,12 @@ Release discipline convention).
 
 ---
 
-## v1.4.1 — Pending closeout
+## v1.4.1 — Released 2026-04-28
 
-**Status.** Proposed as the post-`v1.4.0` patch-line closeout in PR
-#69. The pre-closeout `main` baseline through `6ab9334` already contains
-the maintenance work below; final release date and merge SHA must be
-stamped after PR #69 merges. This section does not start `v1.5`, reopen
-Johnny-OS product work, or add new framework implementation scope.
+**Status.** Released via PR #69 as the post-`v1.4.0` patch-line
+closeout. This section records the patch-line framework maintenance
+state; it does not start `v1.5`, reopen Johnny-OS product work, or add
+new framework implementation scope.
 
 **Scope shipped.**
 
@@ -474,8 +473,8 @@ Johnny-OS product work, or add new framework implementation scope.
   committed, and PR #69 restores the dedicated Phase E retro at
   `docs/retros/gemini-wrapper-maintenance-retro.md`.
 - **Release-surface closeout:** README status, CHANGELOG entry, ROADMAP
-  section, PROVENANCE classification, and Gemini lifecycle statuses are
-  prepared to agree on the `v1.4.1` patch-line state after merge.
+  section, PROVENANCE classification, and Gemini lifecycle statuses now
+  agree on the `v1.4.1` patch-line state.
 
 **Non-goals held.** No breaking schema changes, no schema renames, no
 token removals, no `v1.5` feature planning, no FSM/Ontos implementation
@@ -483,7 +482,7 @@ work, and no Johnny-OS product resumption. The schema enum was already
 widened by framework-integrity-remediation; this closeout does not
 introduce a new `v1.4.2` stamp.
 
-**Exit criteria.** The closeout branch must pass
+**Exit criteria met.** The closeout branch passed
 `bash frameworks/llm-dev-v1/scripts/verify-all.sh`,
 `bash frameworks/llm-dev-v1/scripts/verify-d6-gate.sh
 docs/.project-internal/reviews/gemini-wrapper-maintenance-final-approval.md`,
