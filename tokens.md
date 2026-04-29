@@ -310,6 +310,25 @@ Used by templates `16-proposal-review.md`, `17-triage.md`, and
 | `<VALIDATION_RUN_INPUT_PATH>` | Path to the run-input spec (what to observe, which target, expected measurements) for Pre-A.validation | `docs/runs/2026-04-load-test-plan.md` |
 | `<VALIDATION_RUN_BUDGET?>` | Budget envelope for the validation run (wall-clock, API spend, sample size) | `60m wall-clock; $5 API spend; 1000 requests` |
 
+## Category 14 — Meta-orchestrator kickoff (v1.4.2; template `24-meta-orchestrator-kickoff.md`)
+
+Used by `24-meta-orchestrator-kickoff.md` to instantiate a Meta
+Orchestrator session for cross-deliverable continuity work
+(closeout cycles, release-line decisions, halt-resume, stale-
+assumption audits, architectural-fork escalation). See
+`docs/meta-orchestrator-role-spec-v1.0.md` § 3.
+
+| Token | Meaning | Example fill |
+|-------|---------|--------------|
+| `<META_CYCLE_ID>` | Slug identifying the meta-cycle. Distinct from `<DELIVERABLE_ID>`: a meta-cycle id names the cross-deliverable scope, not a single deliverable. | `llm-dev-v1-4x-closeout`, `phase-3-resumption-2026-04-27` |
+| `<INVOCATION_TRIGGER>` | Which trigger fired (T1 closeout / T2 release-line / T3 resumption / T4 stale-assumption / T5 architectural-fork). Compositions allowed (e.g. `T1+T2`). | `T1+T2` |
+| `<SPANNING_DELIVERABLES[]>` | List of deliverable IDs this meta-cycle touches. Each entry references its own tracker. | `framework-integrity-remediation`, `gemini-wrapper-maintenance` |
+| `<EXPECTED_OUTPUTS[]>` | List of standard outputs (O1..O6) the session intends to produce. | `O1`, `O3`, `O6` |
+| `<SCOPE_LOCK_PATHS[]>` | Allowlist of paths the meta-cycle MAY write. Forbidden paths are recorded inline in the kickoff document; cardinality is enforced by the per-spec scope-lock entry. | `docs/proposals/...`, `frameworks/llm-dev-v1/CHANGELOG.md` |
+| `<PRIOR_HALT_STATE_REF?>` | Reference to the parked halt-state being resumed (T3 trigger only). Format: `<branch> @ <commit>`. | `codex/johnny-os-phase-3-resumption @ 3f8f9a4` |
+| `<RELEASE_LINE_DECISION?>` | Pre-declared release-line decision when the meta-cycle is opening for T2. Authoritative until the meta-cycle revises it. | `v1.4.2 patch; v1.5.0 reserved for spinoff` |
+| `<PROPOSED_RESUMPTION_PROMPT?>` | Path to a Template-11 continuation prompt that the meta-cycle may route work back to a per-deliverable Orchestrator with (T3 trigger). The kickoff *references* the continuation prompt; it does not author one. | `docs/handoffs/2026-04-28_phase-3-resumption-continuation.md` |
+
 ---
 
 ## How to fill this in
