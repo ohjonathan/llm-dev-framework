@@ -135,6 +135,12 @@ consecutive meta-cycles is not required, but same-family authorship
 of the primary input AND the meta-cycle session in the same cycle
 is forbidden. (Per spec §3.2 family rotation rule.)
 
+**Scope note.** This preflight constrains only the Meta Orchestrator
+session author. It does **not** constrain the family of a downstream
+per-deliverable Orchestrator parent session opened by this kickoff.
+Downstream rotation resumes at the actual author/reviewer/verifier
+roles.
+
 **Permitted (M-A1..M-A4):**
 
 - **M-A1.** Halt **its own session** on detection of a falsified
@@ -160,6 +166,18 @@ is forbidden. (Per spec §3.2 family rotation rule.)
   system by override.
 - **M-NA5.** Override the framework's circuit-breaker, P5
   evidence-weighted consensus, or any lifecycle-gate exit criteria.
+
+**Next-session prompt hygiene (mandatory if this kickoff emits a
+downstream prompt):**
+
+- Distinguish the downstream parent-session Orchestrator from rotating
+  sub-roles. Do not collapse "parent session" and "Phase A spec author"
+  into a single family rule.
+- Use only framework-defined or explicitly user-stated halts.
+- Keep one canonical next-session prompt surface. If a standalone
+  prompt file exists, either point to it with a short handoff or embed
+  byte-identical text.
+- Do not invent merge / push / PR-merge authority.
 
 ### 6. Decision procedure recap
 

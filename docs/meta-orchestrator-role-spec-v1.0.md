@@ -173,6 +173,45 @@ primary input AND the meta-cycle session in the same cycle is
 forbidden. Enforcement: orchestrator preflight check at Template 24
 kickoff time; halt and re-route if violated.
 
+**Scope note (normative).** The family-rotation rule above binds only
+the **Meta Orchestrator session itself**. It does **not** impose a
+family constraint on a downstream per-deliverable Orchestrator parent
+session opened by the kickoff. Downstream family rotation resumes at
+the actual authoring/review/verifier roles (Phase A spec author, Phase
+B / D.2 reviewers, D.5 verifiers, and any other role explicitly named
+by the framework).
+
+### 3.2.1 Kickoff / dispatch guardrails (normative)
+
+A Meta Orchestrator kickoff and any downstream prompt packet authored
+from that kickoff MUST obey the following guardrails:
+
+1. **Scope-true family rotation.** Do not extrapolate the Meta
+   Orchestrator family-rotation rule onto downstream per-deliverable
+   Orchestrator parent sessions. Parent-session family is
+   unconstrained unless another framework rule explicitly says
+   otherwise.
+2. **No invented halts.** Kickoff or dispatch prompts may introduce
+   only halt conditions already defined by the framework (for example
+   S1–S7, a per-deliverable halt catalog, or another cited normative
+   rule) or explicitly user-stated for the current task. Risk notes
+   that are not framework halts must be phrased as guidance, not as
+   prompt-local stop conditions.
+3. **Verified authority citations.** If a kickoff/dispatch cites a
+   framework rule as authority for a constraint, the author MUST
+   re-read the cited source section before writing the constraint. Do
+   not defend or propagate a rule whose scope has not been verified.
+4. **Single canonical prompt surface.** If a kickoff references a
+   standalone next-session prompt file and also includes inline prompt
+   text, the standalone file is canonical unless the kickoff says
+   otherwise explicitly. Conflicting dual prompt surfaces are invalid;
+   either embed byte-identical text or replace the kickoff body with a
+   short handoff to the canonical file.
+5. **Merge-authority hygiene.** A kickoff/dispatch MUST NOT invent
+   merge, push, or PR-merge authority. Those steps require explicit
+   current-task user authorization; otherwise the session surfaces at
+   the relevant gate instead of auto-merging.
+
 Concretely, the Meta Orchestrator may:
 
 - M-A1. **Halt its own session** on detection of a falsified inherited
@@ -612,6 +651,17 @@ Template 24 is a **kickoff** (opens a meta-cycle), not a substitute for:
 The composition rule is: Template 24 opens the meta-cycle scope,
 identifies what is in scope and what is not, and routes work back to
 the appropriate per-deliverable Orchestrator(s) for execution.
+
+When Template 24 exports a downstream next-session prompt, the kickoff
+must preserve a **single canonical prompt surface** per §3.2.1:
+
+- either the kickoff embeds the full prompt and no separate prompt file
+  exists, or
+- the kickoff provides a short handoff to a standalone canonical prompt
+  file.
+
+Do not maintain conflicting inline and standalone prompt bodies for the
+same downstream session.
 
 ## 7. Public-doc impact (concrete diff intent)
 

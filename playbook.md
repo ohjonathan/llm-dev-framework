@@ -757,6 +757,27 @@ required, but same-family authorship of the primary input AND the
 meta-cycle session in the same cycle is forbidden. (Per spec §3.2
 family rotation rule.)
 
+This preflight applies to the **Meta Orchestrator session only**. It
+does not constrain the family of a downstream per-deliverable
+Orchestrator parent session opened by the kickoff. Downstream family
+rotation resumes at the roles the framework names explicitly (Phase A
+spec author, Phase B / D.2 reviewers, D.5 verifiers, etc.).
+
+### Kickoff / dispatch guardrails
+
+When a Meta Orchestrator session emits a downstream prompt packet:
+
+- Use only framework-defined or explicitly user-stated halts. Do not
+  add safety-belt halts for imagined edge cases.
+- Verify the exact scope of any cited framework rule before using it as
+  authority in a kickoff or dispatch.
+- Keep a single canonical next-session prompt surface. If a standalone
+  prompt file exists, the kickoff should point to it or embed
+  byte-identical text, never a conflicting variant.
+- Do not include merge / push / PR-merge authority unless the user has
+  explicitly granted it in the current task. Otherwise halt or surface
+  at the relevant repository gate.
+
 ---
 
 ## Review board — strict three-lens composition
