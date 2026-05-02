@@ -139,10 +139,11 @@ non-exception warning and every non-P3 defect.
 
 When a manifest sets `require_lifecycle_dispatch_bundles: true`, strict
 `framework lifecycle` retros MUST list `required_dispatch_bundles[]`
-for the wrapper-dispatched lifecycle phases. The verifier runs
+for B.1, D.2, and D.5. The verifier runs
 `verify-family-dispatch.sh --require-complete` for every cited
-intent/result pair. This is the strict happy-path counterpart to the
-exception's warning-only bundle list.
+intent/result pair and fails if any of those required phase bundles is
+absent. This is the strict happy-path counterpart to the exception's
+warning-only bundle list.
 
 When `mode_label: framework lifecycle`, the cited
 `phase_b_family_verdicts` set MUST satisfy the engineering role-set +

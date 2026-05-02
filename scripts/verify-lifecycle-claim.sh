@@ -348,6 +348,21 @@ def validate_dispatch_bundles(bundles, label):
     return errors
 
 
+def validate_required_dispatch_bundle_phases(bundles, required_phases, label):
+    phases = set()
+    if isinstance(bundles, list):
+        for bundle in bundles:
+            if isinstance(bundle, dict) and not is_hollow(bundle.get("phase")):
+                phases.add(str(bundle.get("phase")).strip())
+    missing = set(required_phases) - phases
+    if not missing:
+        return []
+    return [
+        f"{label} missing required phase bundle(s): {sorted(missing)} "
+        f"(present: {sorted(phases)})"
+    ]
+
+
 def validate_provider_limited_exception(lba, problems):
     errors = []
     non_exception_problems = [p for p in problems if not is_provider_limited_exception_problem(p)]
@@ -695,6 +710,14 @@ def validate_FL(body, raw, lba):
     strict_dispatch_bundles = lba.get("required_dispatch_bundles")
     if isinstance(strict_dispatch_bundles, list) and strict_dispatch_bundles:
         problems.extend(validate_dispatch_bundles(strict_dispatch_bundles, "required_dispatch_bundles"))
+        if manifest is not None and manifest.get("require_lifecycle_dispatch_bundles") is True:
+            problems.extend(
+                validate_required_dispatch_bundle_phases(
+                    strict_dispatch_bundles,
+                    {"B.1", "D.2", "D.5"},
+                    "required_dispatch_bundles",
+                )
+            )
     elif (
         manifest is not None
         and manifest.get("require_lifecycle_dispatch_bundles") is True

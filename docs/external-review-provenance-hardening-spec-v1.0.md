@@ -44,7 +44,7 @@ Gemini or other stdout-oriented wrappers must preserve substantive raw output. R
 
 `verify-family-dispatch.sh --require-complete` must pass for Phase B, D.2, and D.5 bundles before consolidation or final proof.
 
-Manifests that set `require_lifecycle_dispatch_bundles: true` require strict lifecycle retros to cite `required_dispatch_bundles[]`. `verify-lifecycle-claim.sh --manifest` must verify every cited intent/result pair with `verify-family-dispatch.sh --require-complete`; this is the strict happy-path counterpart to the warning-only exception bundle list.
+Manifests that set `require_lifecycle_dispatch_bundles: true` require strict lifecycle retros to cite `required_dispatch_bundles[]` for B.1, D.2, and D.5. `verify-lifecycle-claim.sh --manifest` must verify every cited intent/result pair with `verify-family-dispatch.sh --require-complete` and fail if any of those required phase bundles is absent; this is the strict happy-path counterpart to the warning-only exception bundle list.
 
 `verify-lifecycle-claim.sh` must fail non-exception warnings even when `--allow-warn` is supplied. With `--allow-warn`, it may pass only when all of the following are true:
 
