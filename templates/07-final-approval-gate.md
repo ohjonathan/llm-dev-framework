@@ -95,6 +95,13 @@ rewritten to a structured field + gate cross-reference).
   own `evidence_mode` is `static-inspection` are advisory — they do
   not satisfy this category on their own.
 
+For lifecycle closure, strict P3 is the only full certification path.
+If the final report invokes `provider-limited-review-exception`, the
+gate result is warning-only, not strict certification. The gate must
+cite explicit user authorization, the preserved strict-P3 gap, caveat
+language, and completed wrapper dispatch bundles verified with
+`verify-family-dispatch.sh --require-complete`.
+
 **Output.** Write to `<ARTIFACT_OUTPUT_PATHS>`. The gate table's
 machine-readable schema (v1.2+) lets `scripts/verify-d6-gate.sh`
 parse the table without prose ambiguity — Result column uses exact

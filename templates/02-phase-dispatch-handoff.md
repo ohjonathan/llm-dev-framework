@@ -191,6 +191,12 @@ Any FAIL (missing artifact, provider mismatch, hash drift, pending
 entry, evidence-cap violation) → HALT the consolidation and re-dispatch
 the bad family. Template 06 encodes the same check as a precondition.
 
+Phase B, D.2, and D.5 dispatch bundles MUST pass
+`verify-family-dispatch.sh --require-complete` before consolidation or
+final proof. A pending result, failed non-advisory result, advisory-only
+entry without a completed clean superseder, 429/non-substantive stdout,
+or wrapper/intent frontmatter alone is not lifecycle role proof.
+
 Rationale (v1.3.0 incident): the orchestrator session asserted "Codex
 verdict landed" with no file on disk, and the next-phase consolidator
 proceeded on that assertion. `verify-family-dispatch.sh` is the
@@ -449,6 +455,12 @@ files co-located with the deliverable's review-board:
   waiver for lexical path aliases or path reuse.
   Advisory status is not a way to launder a fabricated provider record
   or corrupted artifact.
+- **Provider/family/model-variant claims stay separate.** Provider is the
+  service/product owner segment (`claude`, `gemini`, `codex`); family is
+  the lifecycle label; model variant is the provider-local model/SKU.
+  Same-provider variants may be recorded honestly as same-provider
+  evidence, but they are not provider diversity and must not be counted
+  as provider-distinct strict-P3 proof.
 - **Worker owns verdict body + verdict frontmatter.** MAY NOT write
   `execution_provider` in verdict frontmatter — that field is reserved
   for wrapper-injected provenance (v1.4). In v1.3, it must be absent.
@@ -666,6 +678,13 @@ the orchestrator does not declare it explicitly; legacy adopters see
 this default rather than a hard break. The default is documentation-only
 — the verifier still requires the retro / archive-log / postmortem to
 declare its `mode_label` directly in the body schema.
+
+`verify-lifecycle-claim.sh --allow-warn` is available only for
+`provider-limited-review-exception`. The lifecycle block must name that
+exception, set `certification: warning-only`, cite explicit user
+authorization, preserve the strict-P3 gap, include caveat text that
+strict P3 is not certified, and cite completed wrapper dispatch bundles.
+Non-exception warnings remain failures.
 
 ### Evidence-label guidance
 

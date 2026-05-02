@@ -88,6 +88,9 @@
 #     surface); composition_targets are read-through narrow citations
 #     to upstream-deliverable-owned paths. Phase 3 playbook §A
 #     decision tree documents the selection rule.
+#   - top-level p3_exception - optional structured record for the
+#     provider-limited-review-exception. Declarative in schema;
+#     mechanically consumed by verify-lifecycle-claim.sh --allow-warn.
 
 $schema: "https://json-schema.org/draft-07/schema#"
 $id: "deliverable-manifest-v1"
@@ -805,6 +808,74 @@ properties:
     type: string
     enum: [framework lifecycle, outside-framework direct implementation, product-recovery review]
     default: framework lifecycle
+
+  require_lifecycle_dispatch_bundles:
+    description: |
+      Optional strict lifecycle hardening flag. When true,
+      verify-lifecycle-claim.sh --manifest requires framework-lifecycle
+      retros to cite `required_dispatch_bundles[]` in the lifecycle
+      backing block, and every cited intent/result pair must pass
+      verify-family-dispatch.sh --require-complete. The named
+      provider-limited-review-exception carries its own warning-only
+      dispatch bundle list and does not become strict certification.
+    type: boolean
+    default: false
+
+  p3_exception:
+    description: |
+      Optional warning-only transition exception for provider-limited
+      environments. This object does not certify strict P3. It records
+      explicit user authorization to close a provider-limited lifecycle
+      with warnings while preserving the strict-P3 gap and citing
+      completed wrapper dispatch bundles. The only supported exception
+      name is `provider-limited-review-exception`; mechanical
+      enforcement lives in verify-lifecycle-claim.sh --allow-warn.
+    type: object
+    required:
+      - name
+      - certification
+      - authorization_ref
+      - strict_p3_gap
+      - caveat_text
+      - required_dispatch_bundles
+    additionalProperties: false
+    properties:
+      name:
+        type: string
+        enum: [provider-limited-review-exception]
+      certification:
+        type: string
+        enum: [warning-only]
+      authorization_ref:
+        description: Human-readable reference to explicit user authorization for this named exception.
+        type: string
+        minLength: 1
+      strict_p3_gap:
+        description: Plain-language statement of the strict-P3 requirement that remains unsatisfied.
+        type: string
+        minLength: 1
+      caveat_text:
+        description: Required final-report/retro caveat. Must say strict P3 is not certified and the exception is warning-only.
+        type: string
+        minLength: 1
+      required_dispatch_bundles:
+        description: Completed wrapper dispatch bundles that remain real provider evidence even though strict P3 is not certified.
+        type: array
+        minItems: 1
+        items:
+          type: object
+          required: [phase, intent_path, result_path]
+          additionalProperties: false
+          properties:
+            phase:
+              type: string
+              minLength: 1
+            intent_path:
+              type: string
+              minLength: 1
+            result_path:
+              type: string
+              minLength: 1
 
   advisory_sidecars:
     description: |

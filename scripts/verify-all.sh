@@ -135,6 +135,19 @@ elif [[ $lifecycle_skip -ne 0 ]]; then
 fi
 echo
 
+echo "::: provider-limited-exception-fixture.py :::"
+if python3 "$bundle/examples/provider-limited-exception-fixture.py"; then
+  :
+else
+  status=$?
+  if [[ $status -eq 2 ]]; then
+    skipped+=("provider-limited-exception-fixture.py")
+  else
+    failed+=("provider-limited-exception-fixture.py")
+  fi
+fi
+echo
+
 # v1.3 regression: check-handoff.sh runs per-deliverable at 0-setup on the
 # adopter's manifest, not per-bundle. The bundle check validates the script
 # against the two example manifests (both should pass cleanly).

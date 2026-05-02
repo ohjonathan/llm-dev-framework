@@ -92,6 +92,20 @@ phase_d2_product_verdict_path: <path or "n/a (user_facing: false)">   # required
 phase_d3_canonical_verdict_path: <path or "n/a">
 phase_d5_verifier_output_path: <path or "n/a">
 phase_d6_final_approval_path: <path or "n/a">
+required_dispatch_bundles: []   # required when the manifest sets require_lifecycle_dispatch_bundles: true
+  # - phase: <B.1 | D.2 | D.5 | ...>
+  #   intent_path: <path to wrapper dispatch intent>
+  #   result_path: <path to wrapper dispatch result>
+p3_exception: null   # omit/null for strict P3 success. If used, must be exactly:
+  # name: provider-limited-review-exception
+  # certification: warning-only
+  # authorization_ref: <explicit user authorization reference>
+  # strict_p3_gap: <strict-P3 provider/family/role gap that remains unsatisfied>
+  # caveat_text: <must state strict P3 is not certified and exception is warning-only>
+  # required_dispatch_bundles:
+  #   - phase: <B.1 | D.2 | D.5 | ...>
+  #     intent_path: <path to wrapper dispatch intent>
+  #     result_path: <path to wrapper dispatch result>
 
 When `mode_label: outside-framework direct implementation`, the section
 MUST instead state explicitly: "no framework lifecycle was run; this
@@ -112,6 +126,23 @@ with the `author-family-in-review` diagnostic. The declared
 Phase A spec frontmatter's `family:` field resolved via
 `phase_a_spec_path`. Disagreement between the retro field and either
 source emits the `author-family-disagreement` diagnostic and FAILs.
+
+The `provider-limited-review-exception` is the only warning-only
+transition exception. It never certifies strict P3. Use it only after
+explicit user authorization by that name, and preserve the strict-P3 gap
+in `strict_p3_gap`. Every `required_dispatch_bundles[]` entry must pass
+`verify-family-dispatch.sh --require-complete`; pending, failed,
+advisory-only-without-completed-superseder, local prose, wrapper
+frontmatter, and same-provider model-variant labels do not count as
+strict-P3 proof. `verify-lifecycle-claim.sh --allow-warn` rejects every
+non-exception warning and every non-P3 defect.
+
+When a manifest sets `require_lifecycle_dispatch_bundles: true`, strict
+`framework lifecycle` retros MUST list `required_dispatch_bundles[]`
+for the wrapper-dispatched lifecycle phases. The verifier runs
+`verify-family-dispatch.sh --require-complete` for every cited
+intent/result pair. This is the strict happy-path counterpart to the
+exception's warning-only bundle list.
 
 When `mode_label: framework lifecycle`, the cited
 `phase_b_family_verdicts` set MUST satisfy the engineering role-set +

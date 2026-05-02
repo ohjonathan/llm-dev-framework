@@ -77,6 +77,7 @@ are not part of the contract.
 | `docs/framework-integrity-remediation-build-plan.md` | v1.4.1 framework-integrity-remediation build plan. Historical scope record for P18 lifecycle-backing integrity; not an adopter contract. |
 | `docs/framework-integrity-remediation-spec-v1.0.md` | v1.4.1 framework-integrity-remediation Phase A spec. Historical implementation spec; not required in downstream copies. |
 | `review-board/framework-integrity-remediation-*` | v1.4.1 framework-integrity-remediation review-board, dispatch, verifier, fix-summary, and D.6 gate artifacts. Historical release evidence; not part of the normative framework contract. |
+| `docs/external-review-provenance-hardening-spec-v1.0.md` | Phase A spec for provider-limited-review-exception and strict-P3 provenance hardening. Historical implementation spec; not required in downstream copies. |
 
 **What a downstream adopter does with these.**
 

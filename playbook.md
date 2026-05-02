@@ -791,6 +791,15 @@ them can be split into a second variant (e.g., `claude-opus` +
 If fewer than four distinct families/variants can be configured, v1 is
 not the right tool for the project.
 
+Do not describe same-provider variants as provider diversity. A
+`claude-opus` / `claude-sonnet` split can only be recorded as
+same-provider family evidence; it does not satisfy any provider-distinct
+claim, including the P3 adversarial provider invariant. If the real
+environment cannot produce the required strict-P3 proof, halt unless the
+user explicitly authorizes `provider-limited-review-exception` by name.
+That exception is warning-only and must preserve the strict-P3 gap in the
+final report and retrospective.
+
 The `manifest/deliverable-manifest.schema.yaml` invariant rejects
 `model_assignments` entries for phases `B` and `D.2` that do not satisfy
 these constraints. The orchestrator confirms the constraint at dispatch
@@ -905,6 +914,13 @@ wrapper:**
    `bash scripts/verify-family-dispatch.sh --require-complete`.
    Template 06 halts on any mismatch, pending entry, or
    evidence-cap violation.
+
+For Phase B, D.2, and D.5 lifecycle proof, the wrapper bundle itself is
+part of the required evidence. Run `verify-family-dispatch.sh
+--require-complete` for those bundles before writing B.3, D.3, or final
+proof. Pending results, failed non-advisory results, advisory-only
+entries without completed superseders, non-substantive stdout, wrapper
+frontmatter, and local prose are not lifecycle role proof.
 
 **Evidence caps are enforced at verification, not at consolidation
 (v1.3+).** A family declared `evidence_cap: static-inspection` in

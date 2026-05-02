@@ -127,6 +127,8 @@ DISCLAIM_FRAMEWORK = re.compile(
     r"framework\s+certification\s+(of\s+the\s+reviewed\s+work\s+)?(is\s+)?disclaim(ed)?)",
     re.IGNORECASE,
 )
+P3_EXCEPTION_NAME = "provider-limited-review-exception"
+P3_EXCEPTION_CERTIFICATION = "warning-only"
 
 
 def normalize(text):
@@ -270,6 +272,112 @@ def fail(msg):
 
 def emit(diag):
     print(f"  ↳ {diag}", file=sys.stderr)
+
+
+def is_provider_limited_exception_problem(problem):
+    """Return true only for strict-P3 proof gaps that the named transition
+    exception may downgrade from FAIL to WARN.
+
+    This intentionally excludes missing lifecycle artifacts, D.6 failures,
+    Product verdict gaps, mode-label problems, author-family disagreement,
+    and forbidden phrase diagnostics. The exception is a narrow
+    provider-limited transition path, not a general warning bypass.
+    """
+    allowed_prefixes = (
+        "author-family-in-review:",
+        "duplicate-role:",
+        "engineering-cardinality-floor:",
+        "missing-role:",
+        "same-provider-adversarial:",
+        "missing-artifact: phase_b_family_verdicts",
+        "hollow-field: phase_b_family_verdicts",
+        "invalid-backing-frontmatter: phase_b_family_verdicts entry status=",
+    )
+    return any(problem.startswith(prefix) for prefix in allowed_prefixes)
+
+
+def validate_dispatch_bundles(bundles, label):
+    errors = []
+    if not isinstance(bundles, list) or not bundles:
+        errors.append(f"{label} must contain at least one dispatch bundle")
+        return errors
+
+    dispatch_script = here / "verify-family-dispatch.sh"
+    for i, bundle in enumerate(bundles, start=1):
+        item_label = f"{label}[{i}]"
+        if not isinstance(bundle, dict):
+            errors.append(f"{item_label} must be an object")
+            continue
+        phase = bundle.get("phase")
+        if is_hollow(phase):
+            errors.append(f"{item_label}.phase is required")
+        intent_value = bundle.get("intent_path")
+        result_value = bundle.get("result_path")
+        intent_path = resolve_path(intent_value)
+        result_path = resolve_path(result_value)
+        if intent_path is None or not intent_path.is_file():
+            errors.append(f"{item_label}.intent_path does not resolve: {intent_value!r}")
+            continue
+        if result_path is None or not result_path.is_file():
+            errors.append(f"{item_label}.result_path does not resolve: {result_value!r}")
+            continue
+        try:
+            r = subprocess.run(
+                [
+                    "bash",
+                    str(dispatch_script),
+                    "--require-complete",
+                    "--intent",
+                    str(intent_path),
+                    "--result",
+                    str(result_path),
+                ],
+                capture_output=True,
+                text=True,
+            )
+        except FileNotFoundError:
+            errors.append(f"{item_label} dispatch verifier unreachable: {dispatch_script}")
+            continue
+        if r.returncode != 0:
+            errors.append(
+                f"{item_label} failed verify-family-dispatch.sh --require-complete with exit {r.returncode}"
+            )
+            detail = "\n".join((r.stderr or r.stdout or "").splitlines()[:8]).strip()
+            if detail:
+                errors.append(f"dispatch-verifier-output: {detail}")
+    return errors
+
+
+def validate_provider_limited_exception(lba, problems):
+    errors = []
+    non_exception_problems = [p for p in problems if not is_provider_limited_exception_problem(p)]
+    if non_exception_problems:
+        errors.append("p3_exception cannot downgrade non-P3 lifecycle defects")
+        for p in non_exception_problems:
+            errors.append(f"non-exception-problem: {p}")
+
+    exc = lba.get("p3_exception")
+    if not isinstance(exc, dict):
+        errors.append("p3_exception missing or not an object")
+        return errors
+
+    if exc.get("name") != P3_EXCEPTION_NAME:
+        errors.append(f"p3_exception.name must be {P3_EXCEPTION_NAME!r}")
+    if exc.get("certification") != P3_EXCEPTION_CERTIFICATION:
+        errors.append("p3_exception.certification must be 'warning-only'")
+    for field in ("authorization_ref", "strict_p3_gap", "caveat_text"):
+        value = exc.get(field)
+        if is_hollow(value):
+            errors.append(f"p3_exception.{field} is required and non-hollow")
+    caveat = exc.get("caveat_text") or ""
+    if not isinstance(caveat, str) or "warning-only" not in caveat.lower() or not re.search(r"strict\s+p3", caveat, re.IGNORECASE) or not re.search(r"not\s+certif|uncertif|cannot\s+certif", caveat, re.IGNORECASE):
+        errors.append("p3_exception.caveat_text must state that strict P3 is not certified and the exception is warning-only")
+    gap = exc.get("strict_p3_gap") or ""
+    if isinstance(gap, str) and not re.search(r"provider|family|p3|adversarial|role", gap, re.IGNORECASE):
+        errors.append("p3_exception.strict_p3_gap must describe the unresolved strict-P3 provider/family/role gap")
+
+    errors.extend(validate_dispatch_bundles(exc.get("required_dispatch_bundles"), "p3_exception.required_dispatch_bundles"))
+    return errors
 
 
 # Load manifest if supplied.
@@ -584,11 +692,29 @@ def validate_FL(body, raw, lba):
         except FileNotFoundError:
             problems.append(f"d6-gate-unreachable: cannot exec {d6_script}")
 
+    strict_dispatch_bundles = lba.get("required_dispatch_bundles")
+    if isinstance(strict_dispatch_bundles, list) and strict_dispatch_bundles:
+        problems.extend(validate_dispatch_bundles(strict_dispatch_bundles, "required_dispatch_bundles"))
+    elif (
+        manifest is not None
+        and manifest.get("require_lifecycle_dispatch_bundles") is True
+        and not isinstance(lba.get("p3_exception"), dict)
+    ):
+        problems.append("missing-dispatch-bundle: required_dispatch_bundles is required by manifest.require_lifecycle_dispatch_bundles")
+
     problems.extend(scan_forbidden(body, "FL retro body"))
 
     if problems:
         if allow_warn:
-            print(f"verify-lifecycle-claim: WARN (allow-warn) — {len(problems)} issue(s) on {input_path}", file=sys.stderr)
+            exception_errors = validate_provider_limited_exception(lba, problems)
+            if exception_errors:
+                fail("allow-warn rejected; provider-limited-review-exception is missing, incomplete, or trying to downgrade non-exception defects")
+                for p in problems:
+                    emit(p)
+                for e in exception_errors:
+                    emit(e)
+                sys.exit(1)
+            print(f"verify-lifecycle-claim: WARN (provider-limited-review-exception) - {len(problems)} strict-P3 issue(s) on {input_path}", file=sys.stderr)
             for p in problems:
                 emit(p)
             sys.exit(0)

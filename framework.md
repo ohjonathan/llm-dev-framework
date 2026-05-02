@@ -165,6 +165,18 @@ single-role (P10). No degraded modes: there is no "skip a lens" or
 "double-role" path in v1. If a project has fewer than four model-family
 CLIs configured (three reviewers + one author), it cannot use v1.
 
+For provenance purposes, distinguish **provider**, **family**, and
+**model variant** explicitly. Provider is the service/product owner
+segment (for example `claude`, `gemini`, `codex`). Family is the
+lifecycle reviewer label recorded in frontmatter and manifests (for
+example `claude-opus`, `claude-sonnet`, `gemini`, `codex`). Model
+variant is a provider-local model/SKU selected by that provider's CLI.
+Same-provider variants may be useful same-provider evidence, but they
+must not be represented as provider diversity. They never satisfy the
+adversarial provider-distinct proof required below, and any artifact
+claiming provider diversity must cite actual provider-distinct wrapper
+dispatch evidence rather than variant labels alone.
+
 A **round** is one pass of the full review board on a single artifact
 version. A phase may contain multiple rounds. Each round produces exactly
 three family verdicts (Peer, Alignment, Adversarial) from three distinct
@@ -292,6 +304,20 @@ the only cross-provider candidate, the phase must halt at tier 2 until
 a cross-provider substitute is available. Evidence: D4 FL#4 +
 D5+D6 FL#2 + D7 FL-gemini-capacity; folio F-054 (hard-block under v1.2.0);
 folio §6 M-1.
+
+**Provider-limited review exception (v1.4.3 transition rule).**
+Strict P3 is the only full framework-certification path. The sole
+provider-limited transition exception is named
+`provider-limited-review-exception`, and its certification is
+`warning-only`. It requires explicit user authorization by that name,
+completed wrapper dispatch bundles that pass
+`verify-family-dispatch.sh --require-complete`, a preserved strict-P3
+gap statement, and final-report/retro caveat language stating that
+strict P3 is not certified. It may not count local prose, pending
+entries, failed entries, advisory-only entries without completed
+superseders, or same-provider model-variant labels as strict P3 proof.
+`verify-lifecycle-claim.sh --allow-warn` is reserved for this named
+exception; non-exception warnings remain failures.
 
 <!-- Provenance: playbook §2 intentional model diversity; v1.0.0 review board verdict §7 B1; v1.1 extension scope per docs/v1.1-doctrine-decisions.md §3; v1.2 adversarial-family invariant per docs/v1.2-build-plan.md §Phase-1.1; v1.3 reviewer-family unavailability ladder per docs/v1.3-build-plan.md §Phase-1.3 -->
 
@@ -800,6 +826,16 @@ section; mechanical enforcement lives in
 - fewer than three distinct family verdicts at Phase B (cardinality
   belt-and-suspenders, implied once the role-set rule above passes),
 - a non-PASSING D.6 gate (delegated to `verify-d6-gate.sh`).
+
+`--allow-warn` is not a general bypass. It exits 0 only for the named
+`provider-limited-review-exception`, only when the lifecycle block
+contains explicit authorization, warning-only certification, the
+preserved strict-P3 gap, required caveat text, and completed wrapper
+dispatch bundles verified with `verify-family-dispatch.sh
+--require-complete`. Diagnostics outside strict-P3 proof gaps (missing
+Phase A/B/D artifacts, D.6 failure, Product verdict gaps, forbidden
+mode phrases, invalid mode labels, author-family disagreement, and
+similar defects) remain hard failures even under `--allow-warn`.
 
 Self-authored incident or remediation reports (the author is also the
 orchestrator that produced the work under review) MAY NOT be promoted
