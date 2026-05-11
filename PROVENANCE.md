@@ -17,24 +17,60 @@ Everything in the bundle EXCEPT the paths listed in the next section:
   `tokens.md`, `PROVENANCE.md`, `LICENSE`, `.gitignore`
 - `templates/*.md`
 - `manifest/*.yaml`, `manifest/generator-spec.md`
-- `examples/*.md`
-- `scripts/*.sh`
+- `examples/*.md`, `examples/*.sh` (v1.5.0+; previously the only
+  bundle `.sh` under `examples/` was `day-one.sh`, now joined by
+  `install-adopter-fixture.sh`)
+- `examples/llm-dev-config.example.yaml` (v1.5.0+) — documented
+  `.llm-dev/config.yaml` example used by `scripts/install-adopter.sh`
+  and the README one-prompt install section.
+- `scripts/*.sh` and `scripts/llm-dev` (v1.5.0+; the wrapper has no
+  `.sh` extension because it is invoked as `scripts/llm-dev` in
+  adopter repos by convention).
 - `docs/atom/*.md` (v1.4+) — bundle-internal atom docs cited normatively by framework.md principles (e.g., P17 two-phase commit pattern). Moved inside the bundle at v1.4.0 so the bundle stays self-contained; adopter copies of `frameworks/llm-dev-v1/` inherit atom docs without separate copy.
 
 Breaking changes to any normative file bump the bundle major version.
 
-## Release-line split (v1.4.2+ reaffirmation)
+## Release-line split (v1.5.0 update)
 
-`v1.4.x` is the **feature** patch line for additive doctrine /
+`v1.4.x` remains the **feature** patch line for additive doctrine /
 playbook / template work that does not break existing contracts.
-v1.5.0 is the **spinoff / extraction prep** cut tracked in
-`project_v1_5_spinoff_prep` (boundary audit, README,
-LICENSE+CONTRIBUTING, ADOPTERS.md, tag convention, subtree-safety,
-extraction execution). This deliverable (Meta Orchestrator pilot)
-ships as v1.4.2 on the patch line, not by consuming v1.5.0. The
-release-line split is also recorded in ROADMAP.md and was a
-load-bearing input to the v1.4.2 deliverable's pre-A canonical
-verdict.
+`v1.5.0` was previously reserved for an abstract "spinoff /
+extraction prep" wishlist (boundary audit, ADOPTERS.md registry,
+tag convention, subtree-safety). v1.5.0 now consumes that slot
+with the **operational** form of the same goal: industrialized
+adopter onboarding. Concretely, v1.5.0 ships
+`scripts/install-adopter.sh`, the repo-local `scripts/llm-dev`
+wrapper, the `.llm-dev/config.yaml` adopter-side config, and the
+managed AGENTS.md activation block (markers
+`<!-- llm-dev-framework:start -->` / `<!-- llm-dev-framework:end -->`).
+Remaining wishlist items (ADOPTERS.md registry, subtree-safety) are
+deferred to v1.5.x or v1.6 and are NOT carried by v1.5.0. Additive
+doctrine / playbook / template features still ship on v1.4.x
+patches, not by consuming v1.5.0's slot. This split is mirrored in
+ROADMAP.md.
+
+The Meta Orchestrator pilot (v1.4.2) was the prior application of
+the split — it deliberately shipped as v1.4.2 on the patch line so
+that v1.5.0 stayed clean for an adopter-industrialization cut.
+
+## v1.5.0 public interfaces (load-bearing)
+
+The following adopter-side paths are part of v1.5.0's public
+interface; renaming any of them is a breaking change that requires
+a major bump:
+
+- `.llm-dev/config.yaml` — adopter-side framework config.
+- `.llm-dev/framework` — default adopter-side framework checkout.
+- `scripts/llm-dev` — adopter-side wrapper (copied verbatim from
+  the bundle's `scripts/llm-dev` by `scripts/install-adopter.sh`).
+- `<!-- llm-dev-framework:start -->` / `<!-- llm-dev-framework:end -->`
+  — managed AGENTS.md block markers.
+
+The bundle-side files `scripts/install-adopter.sh` and
+`scripts/llm-dev` (and the documented config example
+`examples/llm-dev-config.example.yaml`) are likewise normative;
+their command surfaces and the keys they read/write in
+`.llm-dev/config.yaml` cannot change without a major bump.
 
 ## Templates inventory (v1.4.2)
 

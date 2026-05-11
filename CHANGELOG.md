@@ -3,6 +3,124 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
+## v1.5.0 — Released 2026-05-11
+
+Industrialized adopter onboarding. Ships a one-prompt installer
+(`scripts/install-adopter.sh`), a repo-local wrapper
+(`scripts/llm-dev`) that resolves the framework checkout from
+`.llm-dev/config.yaml`, and a managed AGENTS.md activation block so
+downstream agents auto-detect and use the framework safely. The
+review-board lifecycle (B.1/B.3/D.1/D.2/D.3/D.4/D.5/D.6/E) was
+closed under the `provider-limited-review-exception (warning-only)`
+recorded in
+`docs/retros/industrialized-adopter-onboarding-retro.md` —
+strict P3 cross-provider dispatch was not executed; every B.1/D.2/D.5
+backing artifact carries `provider_limited_fallback: true` in its
+frontmatter and a top-banner caveat. D.4 fix-summary (author work)
+and D.6 orchestrator gate (validated by `verify-d6-gate.sh`) are
+not fallback. The `v1.5.0` git tag remains a maintainer action.
+
+**Release-line pivot.** v1.5.0 was previously reserved for an
+abstract "spinoff/extraction prep" wishlist (boundary audit,
+ADOPTERS.md registry, tag convention, subtree-safety). v1.5.0
+consumes that slot with the *operational* form of the same goal:
+making the framework usable from outside its host repo by adding
+canonical adopter-side public interfaces. The remaining wishlist
+items (ADOPTERS.md registry, subtree-safety) are deferred to v1.5.x
+or v1.6 and are NOT carried by this release.
+
+**New public interfaces (load-bearing; do not rename without a
+major bump).**
+
+- `.llm-dev/config.yaml` — adopter-side framework config (relative
+  paths only; no maintainer-machine absolutes). Required keys:
+  `framework_path`. Optional: `framework_repo_url`, `framework_ref`,
+  `manifest_dir`. Documented in `examples/llm-dev-config.example.yaml`.
+- `.llm-dev/framework` — default adopter-side framework checkout.
+  Default install mode: git submodule pinned to a release ref.
+  Plain checkout supported via `--from <local-path>` for offline /
+  fixture installs.
+- `scripts/llm-dev` — adopter-side wrapper. Commands:
+  `doctor`, `new <deliverable-id>`, `verify <manifest-path>`,
+  `update --to latest|vX.Y.Z|<ref>`, `agents install`. Resolves the
+  framework path from `.llm-dev/config.yaml`; never hard-codes an
+  absolute framework path.
+- AGENTS.md managed block markers:
+  `<!-- llm-dev-framework:start -->` and
+  `<!-- llm-dev-framework:end -->`. Block content overwritten on
+  every `agents install`; surrounding user-custom content preserved.
+
+**Agent activation rule (canonical, doctrinal).**
+
+- If `.llm-dev/config.yaml` exists in a repo, an agent should
+  activate the framework (run `scripts/llm-dev doctor` then use the
+  wrapper) before planning implementation work.
+- If absent, an agent should activate the framework only when the
+  user explicitly asks for `llm-dev-framework`, `/llm-dev`, or
+  framework installation.
+- Agents must never hard-code an absolute framework path; the path
+  is resolved from `.llm-dev/config.yaml`.
+
+**Bundle additions.**
+
+- `scripts/install-adopter.sh` — adopter installer (NEW; normative).
+- `scripts/llm-dev` — repo-local wrapper (NEW; normative; copied
+  verbatim into adopter repos by the installer).
+- `examples/llm-dev-config.example.yaml` — documented `.llm-dev/config.yaml`
+  example (NEW; normative).
+- `examples/install-adopter-fixture.sh` — bundle-regression fixture
+  for the installer + wrapper (NEW; normative; wired into
+  `scripts/verify-all.sh`).
+- `manifest/industrialized-adopter-onboarding.yaml` — manifest for
+  this deliverable; stamped `manifest_version: "1.5.0"`.
+- `docs/specs/industrialized-adopter-onboarding-spec.md` — Phase A
+  spec (12 sections per Template 12).
+- `docs/trackers/industrialized-adopter-onboarding.md` — Phase 0
+  tracker.
+- `docs/logs/2026-05-10-industrialized-adopter-onboarding-status.md`
+  — honest status archive (records review-board phases pending
+  dispatch).
+
+**Manifest schema.** `manifest_version` enum widened to include
+`"1.5.0"`. Adopters opting into the industrialized adopter surface
+may stamp `manifest_version: "1.5.0"`; existing v1.0.0–v1.4.2
+manifests remain valid unchanged. No new schema-level enforcement
+is layered at v1.5.0 — the surface is doctrine + scripts.
+
+**README.** Banner bumped to v1.5.0. New top-level "One-prompt
+install" section above the existing v1.2 manual onboarding flow.
+The v1.2 flow remains documented as the manual fallback path.
+
+**Lifecycle backing (load-bearing honest record).** Phase A spec
+is at `docs/specs/industrialized-adopter-onboarding-spec.md`.
+Phase 0 manifest is at
+`manifest/industrialized-adopter-onboarding.yaml`. Phase C
+implementation = the new bundle additions above. Mechanical
+verification: `bash scripts/verify-all.sh` passes (includes the
+installer fixture); `bash scripts/verify-adopter.sh
+manifest/industrialized-adopter-onboarding.yaml` passes (4/4);
+shellcheck clean over all bundle scripts including
+the extensionless `scripts/llm-dev` wrapper; no host-project
+strings under `verify-portability.sh`; `verify-d6-gate.sh`
+returns exit 0 against the final-approval gate (20 rows, all
+PASSED). Phase B.1, B.3, D.1, D.2, D.3, D.5 backing artifacts
+were authored under the
+`provider-limited-review-exception (warning-only)` declared in
+the retro at
+`docs/retros/industrialized-adopter-onboarding-retro.md`. Strict
+P3 cross-provider dispatch was NOT executed for this lifecycle;
+the fallback caveat is preserved end-to-end. D.4 (author work)
+and D.6 (orchestrator gate) are NOT fallback. The `v1.5.0` git
+tag remains a maintainer action — this entry's `Released
+2026-05-11` date marks the lifecycle close-out date; the actual
+tag is cut by the maintainer post-staging.
+
+**Out of scope.** No template changes (templates/ untouched). No
+breaking changes to existing schema fields, scripts, or doctrine.
+No ADOPTERS.md registry. No subtree-safety scaffolding. No
+removal or rename of any existing role, principle, or template. No
+v1.5.0 tag creation in this commit.
+
 ## v1.4.2 — Released 2026-04-29
 
 Meta Orchestrator pilot role on the v1.4.x patch line. Additive

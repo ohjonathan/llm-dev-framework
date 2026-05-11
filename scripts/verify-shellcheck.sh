@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # verify-shellcheck.sh — v1.3
 #
-# Run shellcheck over every .sh under scripts/ and examples/. Fails on
-# warning-level or error-level findings; info-level hints are
-# non-fatal (opt-in via --severity info for stricter linting).
+# Run shellcheck over every .sh under scripts/ and examples/, plus the
+# extensionless repo-local wrapper scripts/llm-dev. Fails on warning-level
+# or error-level findings; info-level hints are non-fatal (opt-in via
+# --severity info for stricter linting).
 #
 # Soft-skip (exit 2) when shellcheck is not installed — lets the
 # outer verify-all.sh harness surface the missing-tool dependency
@@ -30,14 +31,15 @@ if ! command -v shellcheck >/dev/null 2>&1; then
   exit 2
 fi
 
-# Collect .sh files under scripts/ and examples/.
+# Collect .sh files under scripts/ and examples/, plus extensionless
+# executable wrappers that are still bash scripts.
 targets=()
-for f in "$bundle/scripts"/*.sh "$bundle/examples"/*.sh; do
+for f in "$bundle/scripts"/*.sh "$bundle/examples"/*.sh "$bundle/scripts/llm-dev"; do
   [[ -r "$f" ]] && targets+=("$f")
 done
 
 if [[ ${#targets[@]} -eq 0 ]]; then
-  echo "verify-shellcheck: no .sh targets found under scripts/ or examples/"
+  echo "verify-shellcheck: no shell targets found under scripts/ or examples/"
   exit 0
 fi
 

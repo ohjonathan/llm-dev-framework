@@ -1031,6 +1031,62 @@ mechanical invariants beyond the usual CHANGELOG / ROADMAP stamp:
 
 <!-- Provenance: v1.2-build-retro friction #17 (enum widening) + #20 (Phase-completeness silent deferral); v1.3 build plan §Phase 5.4 -->
 
+## Industrialized adopter surface (v1.5.0+)
+
+v1.5.0 ships a canonical adopter-side public interface so any repo
+can install, pin, refresh, and auto-detect `llm-dev-framework`
+through deterministic paths and a repo-local wrapper. This section
+states the surface as doctrine; the bundle-side implementation
+lives in `scripts/install-adopter.sh` (installer), `scripts/llm-dev`
+(wrapper, copied verbatim into adopters), and
+`examples/llm-dev-config.example.yaml` (config example). The
+fixture under `examples/install-adopter-fixture.sh` is the
+mechanical regression.
+
+**Canonical adopter-side paths (load-bearing; renaming any of
+these is a breaking change that requires a major bump).**
+
+- `.llm-dev/config.yaml` — adopter-side framework config. Required
+  key: `framework_path` (relative). Optional keys:
+  `framework_repo_url`, `framework_ref`, `manifest_dir`. All paths
+  in this file MUST be repo-relative; absolute paths are a
+  portability defect.
+- `.llm-dev/framework` — default adopter-side framework checkout
+  (a git submodule pinned to a release ref by the installer).
+- `scripts/llm-dev` — repo-local wrapper. Resolves the framework
+  checkout from `.llm-dev/config.yaml`. Commands: `doctor`,
+  `new <deliverable-id>`, `verify <manifest-path>`,
+  `update --to latest|vX.Y.Z|<ref>`, `agents install`.
+- AGENTS.md managed block — between the canonical markers
+  `<!-- llm-dev-framework:start -->` and
+  `<!-- llm-dev-framework:end -->`. Block content is overwritten
+  on every `agents install`; surrounding user-custom content is
+  preserved.
+
+**Agent activation rule (canonical, doctrinal).**
+
+- If `.llm-dev/config.yaml` exists in a repo, an agent should
+  activate the framework (run `scripts/llm-dev doctor`, then use
+  the wrapper) before planning implementation work.
+- If absent, an agent should activate the framework only when the
+  user explicitly asks for `llm-dev-framework`, `/llm-dev`, or
+  framework installation.
+- An agent must never hard-code an absolute framework path; the
+  path is resolved from `.llm-dev/config.yaml` (or from the
+  wrapper's `LLM_DEV_CONFIG` override). Hard-wired
+  maintainer-machine paths are a portability defect and a
+  generator-spec invariant violation.
+
+**Backward-compatibility.** The v1.2 manual onboarding flow
+(verbatim copy + `tokens.local.md` + `examples/day-one.sh`) remains
+supported as a fallback for adopters who do not want a submodule.
+Adopters using the manual flow do not gain the `scripts/llm-dev`
+wrapper or the managed AGENTS.md block by default; they may opt in
+later by running `scripts/install-adopter.sh --force` against an
+existing checkout.
+
+<!-- Provenance: v1.5.0 industrialized-adopter-onboarding deliverable; manifest at manifest/industrialized-adopter-onboarding.yaml; spec at docs/specs/industrialized-adopter-onboarding-spec.md -->
+
 ## Out of scope for this framework
 
 - Language/stack-specific test harnesses. The framework declares `<SMOKE_CHECKS>`

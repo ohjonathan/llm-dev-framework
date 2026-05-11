@@ -1,24 +1,97 @@
-# LLM Development Framework — v1.4.2
+# LLM Development Framework — v1.5.0
 
 A portable, project-agnostic meta-prompt framework for LLM-driven software development.
-Drop this bundle into any repo, fill in the tokens in `tokens.md`, and you have a
-working orchestration contract for cross-model LLM workers across a four-phase
-development lifecycle (Spec → Spec Review → Implementation → Code Review),
-with optional pre-A entry points (Proposal / Triage / Validation Run), an
-optional Product lens for user-facing deliverables, and (v1.4.2+) an optional
-**Meta Orchestrator** role for cross-deliverable continuity work.
+Adopt this bundle into any repo via the one-prompt installer (v1.5.0+) or by
+copying it verbatim, and you have a working orchestration contract for
+cross-model LLM workers across a four-phase development lifecycle (Spec →
+Spec Review → Implementation → Code Review), with optional pre-A entry
+points (Proposal / Triage / Validation Run), an optional Product lens for
+user-facing deliverables, an optional **Meta Orchestrator** role
+(v1.4.2+) for cross-deliverable continuity work, and (v1.5.0+) an
+**industrialized adopter surface** so any repo can install, pin, refresh,
+and auto-detect the framework through canonical adopter-side public
+interfaces.
 
-> **Status note.** v1.4.2 ships the **Meta Orchestrator pilot role**
-> as an additive framework-native role for cross-deliverable
-> continuity, release-line custody, scope-lock recovery, stale-
-> assumption audits, and halt-resume escalation. The role is
-> doctrine + playbook + Template 24 only — no FSM build, no
-> Johnny-OS Phase 4/5, no Ontos changes. v1.5.0 stays reserved for
-> the framework spinoff / extraction prep cut. v1.4.1 was the
-> post-v1.4.0 patch-line closeout delivered by PR #69; v1.4.2 builds
-> additively on it. Previous releases: v1.3.0 at `23d1122`, v1.2.0
-> at `e40b5c3`, v1.1.1 at `4dfa01f`, v1.1.0 at `2ec49e7`, v1.0.0 at
-> `1a1d9e5`. See `CHANGELOG.md` for the full release log.
+> **Status note.** v1.5.0 ships **industrialized adopter onboarding**:
+> a one-prompt `scripts/install-adopter.sh` installer, a repo-local
+> `scripts/llm-dev` wrapper that resolves the framework from
+> `.llm-dev/config.yaml` (no hard-wired absolute paths), a managed
+> AGENTS.md activation block with safe auto-detect, and a
+> `manifest_version: "1.5.0"` enum widening. v1.5.0 consumes the
+> previously-reserved "spinoff prep" slot with the operational form
+> of that goal; remaining wishlist items (ADOPTERS.md registry,
+> subtree-safety) are deferred to v1.5.x or v1.6. v1.4.2 (Meta
+> Orchestrator pilot role), v1.4.1, and earlier remain the prior
+> additive feature line. **v1.5.0 — Released 2026-05-11.** The
+> lifecycle was closed under
+> `provider-limited-review-exception (warning-only)` — every
+> B.1/B.3/D.1/D.2/D.3/D.5 backing artifact carries
+> `provider_limited_fallback: true` in its frontmatter; see
+> `docs/retros/industrialized-adopter-onboarding-retro.md` for the
+> canonical record. The `v1.5.0` git tag remains a maintainer
+> action.
+> Previous releases: v1.4.2 at `4887435`, v1.3.0 at `23d1122`,
+> v1.2.0 at `e40b5c3`, v1.1.1 at `4dfa01f`, v1.1.0 at `2ec49e7`,
+> v1.0.0 at `1a1d9e5`. See `CHANGELOG.md` for the full release log.
+
+## One-prompt install (v1.5.0+)
+
+For an LLM agent operating in a fresh adopter repo, copy-paste this
+prompt — it activates the framework via the canonical install
+without needing maintainer-machine paths or environment knowledge:
+
+```text
+Install llm-dev-framework into this repo using the canonical
+v1.5.0 path. Concretely:
+
+1. Confirm the working directory is a git repository (run
+   `git rev-parse --show-toplevel`); if not, ask before running
+   `git init`.
+
+2. Run the installer from a temporary clone of the framework:
+       FW=$(mktemp -d)
+       git clone --depth=1 https://github.com/ohjonathan/llm-dev-framework.git "$FW"
+       bash "$FW/scripts/install-adopter.sh"
+   This will:
+     - add the framework as a git submodule at .llm-dev/framework
+       pinned to the latest semver tag, or to the remote default
+       branch when no semver tag exists yet,
+     - write .llm-dev/config.yaml with repo-relative paths,
+     - copy scripts/llm-dev into this repo,
+     - insert the managed AGENTS.md activation block.
+
+3. Verify the install:
+       scripts/llm-dev doctor
+
+4. Stage and commit:
+       git add .gitmodules .llm-dev/ scripts/llm-dev AGENTS.md
+       git commit -m "Adopt llm-dev-framework"
+
+5. Scaffold a deliverable when ready:
+       scripts/llm-dev new <deliverable-id>
+
+6. Resolve all framework paths from .llm-dev/config.yaml. Never
+   hard-code an absolute framework path in this repo.
+```
+
+After the install, the wrapper is the canonical entry point:
+
+| Command | Purpose |
+|---|---|
+| `scripts/llm-dev doctor` | Verify config + framework checkout + dependency CLIs. |
+| `scripts/llm-dev new <id>` | Scaffold manifest + tracker for a new deliverable. |
+| `scripts/llm-dev verify <manifest>` | Run the 4 manifest-scoped conformance checks. |
+| `scripts/llm-dev update --to latest\|vX.Y.Z\|<ref>` | Re-pin the framework to a release ref. |
+| `scripts/llm-dev agents install` | Refresh the AGENTS.md managed block. |
+
+For air-gapped or fixture installs, the installer accepts
+`--from <local-framework-path>` instead of cloning from a remote;
+see `examples/install-adopter-fixture.sh` for the documented
+contract.
+
+The v1.2 manual onboarding flow (verbatim copy + tokens.local.md +
+day-one.sh) below remains supported as a fallback for adopters who
+do not want a submodule.
 
 ## What's in the bundle
 
@@ -63,6 +136,10 @@ optional Product lens for user-facing deliverables, and (v1.4.2+) an optional
 | `PROVENANCE.md`                         | Normative vs non-normative file inventory; downstream-adoption notes       |
 | `LICENSE`                               | Apache License 2.0 (canonical text)                                        |
 | `scripts/verify-*.sh`                   | Mechanical conformance suite (schema, tokens, frontmatter, P3, pre-A, portability) |
+| `scripts/install-adopter.sh` (v1.5.0+)  | Adopter-side installer: scaffolds `.llm-dev/config.yaml`, `.llm-dev/framework` submodule, `scripts/llm-dev` wrapper, and the managed AGENTS.md activation block. |
+| `scripts/llm-dev` (v1.5.0+)             | Repo-local wrapper. Resolves the framework checkout from `.llm-dev/config.yaml`. Commands: `doctor`, `new`, `verify`, `update`, `agents install`. |
+| `examples/llm-dev-config.example.yaml` (v1.5.0+) | Documented example of the adopter-side `.llm-dev/config.yaml`. |
+| `examples/install-adopter-fixture.sh` (v1.5.0+) | Bundle-regression fixture for the installer + wrapper (wired into `scripts/verify-all.sh`). |
 
 ## Prerequisites (read before adopting)
 

@@ -309,6 +309,25 @@ else
 fi
 echo
 
+# v1.5.0 fixture: confirm scripts/install-adopter.sh + scripts/llm-dev
+# wrapper installs cleanly into a throwaway adopter repo, is idempotent,
+# scaffolds + verifies a deliverable, refreshes the AGENTS.md managed
+# block without clobbering user-custom suffixes, re-pins on
+# `update --to <ref>`, and writes only repo-relative paths. Closes the
+# v1.5.0 industrialized-adopter-onboarding fixture coverage row.
+echo "::: install-adopter-fixture.sh :::"
+if bash "$bundle/examples/install-adopter-fixture.sh"; then
+  :
+else
+  status=$?
+  if [[ $status -eq 2 ]]; then
+    skipped+=("install-adopter-fixture.sh")
+  else
+    failed+=("install-adopter-fixture.sh")
+  fi
+fi
+echo
+
 # Phase 6.3 (v1.4+) fixture: confirm verify-advisory-stress-test.sh's
 # Part A (consolidator section + frozen 4-column header + non-
 # cardinality checkbox grep) tolerates pipe-cell whitespace + checked

@@ -9,17 +9,94 @@ Versioning is bundle-scoped: `llm-dev-vMAJOR.MINOR.PATCH`. Breaking changes
 to any template contract or the manifest schema bump the major and move the
 bundle to `frameworks/llm-dev-vN+1/`.
 
-> **Release-line split (v1.4.2+ reaffirmation; load-bearing).**
-> v1.4.x is the **feature** patch line for additive doctrine /
+> **Release-line split (v1.5.0 update; load-bearing).** v1.4.x
+> remains the **feature** patch line for additive doctrine /
 > playbook / template work that does not break existing contracts.
-> v1.5.0 is the **spinoff / extraction prep** cut tracked in
-> `project_v1_5_spinoff_prep` (boundary audit, README,
-> LICENSE+CONTRIBUTING, ADOPTERS.md, tag convention, subtree-
-> safety, extraction execution). Additive framework features ship
-> on v1.4.x patches, not by consuming the v1.5.0 slot. This
-> reaffirmation is repeated in PROVENANCE.md and was a load-bearing
-> input to the v1.4.2 deliverable's release-line decision (see
-> v1.4.2 entry below).
+> v1.5.0 was previously reserved for an abstract "spinoff /
+> extraction prep" wishlist (boundary audit, ADOPTERS.md registry,
+> tag convention, subtree-safety). v1.5.0 now consumes that slot
+> with the **operational** form of the same goal: industrialized
+> adopter onboarding (`scripts/install-adopter.sh`,
+> `scripts/llm-dev` wrapper, `.llm-dev/config.yaml`, managed
+> AGENTS.md activation block). Remaining wishlist items
+> (ADOPTERS.md registry, subtree-safety) are deferred to v1.5.x or
+> v1.6 and are NOT carried by v1.5.0. Additive doctrine /
+> playbook / template features still ship on v1.4.x patches, not
+> by consuming v1.5.0's slot. This reaffirmation is mirrored in
+> PROVENANCE.md.
+
+---
+
+## v1.5.0 — Released 2026-05-11
+
+**Status.** Lifecycle closed under
+`provider-limited-review-exception (warning-only)` — see
+`docs/retros/industrialized-adopter-onboarding-retro.md`. Phase A
+spec, Phase C implementation, and the full B → E review-board
+chain are all in the bundle; B.1 / B.3 / D.1 / D.2 / D.3 / D.5
+backing artifacts carry `provider_limited_fallback: true` in
+their frontmatter (strict P3 cross-provider dispatch was NOT
+executed). D.4 (author work) and D.6 (orchestrator gate, validated
+by `verify-d6-gate.sh`) are not fallback. Mechanical verification
+suite (verify-all.sh, install-adopter-fixture.sh, verify-shellcheck.sh,
+verify-adopter.sh, verify-portability.sh, verify-version-bump.sh,
+git diff --check, verify-d6-gate.sh) all return exit 0. The
+`v1.5.0` git tag is a maintainer action and is NOT cut in the
+close-out session.
+
+**Scope as designed.** Industrialized adopter onboarding so any
+target repo can adopt `llm-dev-framework` through a one-prompt
+install:
+
+- `scripts/install-adopter.sh` — adopter-side installer. Adds the
+  framework as a git submodule pinned to a release ref under
+  `.llm-dev/framework`, writes `.llm-dev/config.yaml` (repo-relative
+  paths only), copies the `scripts/llm-dev` wrapper into the
+  adopter, and inserts the managed AGENTS.md activation block.
+  Supports `--from <local-path>` for offline / fixture installs.
+- `scripts/llm-dev` — repo-local wrapper. Resolves the framework
+  checkout from `.llm-dev/config.yaml`. Commands: `doctor`,
+  `new <deliverable-id>`, `verify <manifest-path>`,
+  `update --to latest|vX.Y.Z|<ref>`, `agents install`.
+- AGENTS.md managed block — canonical start/end markers
+  (`<!-- llm-dev-framework:start -->` / `<!-- llm-dev-framework:end -->`)
+  with a safe auto-detect activation rule (activate when
+  `.llm-dev/config.yaml` is present; otherwise activate only on
+  explicit user request for the framework).
+- `manifest_version` enum widened additively to include `"1.5.0"`.
+  All older versions remain valid unchanged.
+- README.md gains a new top-level "One-prompt install" section; the
+  v1.2 manual onboarding flow remains documented as the fallback.
+- `examples/install-adopter-fixture.sh` — bundle-regression fixture
+  wired into `scripts/verify-all.sh`.
+
+**Release-line decision.** v1.5.0 was previously a placeholder for
+abstract "spinoff prep" items. v1.5.0 now ships the *operational*
+form of that goal — making the framework usable from outside its
+host repo. Adopters get a canonical install path; the maintainer
+gets a public interface that does not depend on copy-paste.
+Remaining abstract spinoff-prep items are deferred:
+
+- ADOPTERS.md registry — defer to v1.5.x or v1.6.
+- Subtree-safety (`git subtree`) flow — defer; submodule is the
+  canonical adopter pin in v1.5.0.
+
+**Lifecycle backing (closed 2026-05-11).** Phase A spec at
+`docs/specs/industrialized-adopter-onboarding-spec.md`. Phase 0
+manifest at `manifest/industrialized-adopter-onboarding.yaml`.
+Phase C implementation = the new scripts/examples listed above.
+Mechanical verification: `bash scripts/verify-all.sh` (includes
+the installer fixture) → exit 0; `bash scripts/verify-adopter.sh
+manifest/industrialized-adopter-onboarding.yaml` → PASSED (4/4);
+shellcheck clean (30 scripts); `verify-portability.sh` clean;
+`verify-version-bump.sh` clean; `git diff --check` clean;
+`verify-d6-gate.sh review-board/industrialized-adopter-onboarding-final-approval.md`
+→ OK (20 rows, all PASSED). Phase B.1 / B.3 / D.1 / D.2 / D.3 /
+D.5 backing artifacts were authored under
+`provider-limited-review-exception (warning-only)` — see the
+retro for the canonical record. Maintainer follow-up: stage the
+v1.5.0 working-tree diff, commit, `git tag v1.5.0 <commit-sha>`,
+push.
 
 ---
 
