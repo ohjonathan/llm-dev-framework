@@ -163,9 +163,25 @@ hard-coded, (c) auto-detect rule (activate when config exists;
 otherwise only on explicit user request).
 
 Insertion semantics: an awk pass copies file content unchanged
-EXCEPT it replaces everything between the markers (inclusive)
-with the canonical block. User content outside the markers is
-preserved byte-for-byte.
+EXCEPT it replaces everything between the llm-dev markers
+(inclusive) with the canonical block. If the file has a preserved
+`<!-- USER CUSTOM -->` / `<!-- /USER CUSTOM -->` section and no
+existing llm-dev block, insert the managed block inside that section
+before the closing marker. If the llm-dev block already lives inside
+USER CUSTOM, refresh it in place. If a preserved USER CUSTOM section
+exists and an older llm-dev block is found outside it, remove that
+outside block and insert the refreshed block inside the preserved
+section. USER CUSTOM markers are recognized with leading/trailing
+whitespace and CRLF line endings; marker examples inside fenced code
+blocks are ignored. The canonical llm-dev
+`<!-- llm-dev-framework:start -->` / `<!-- llm-dev-framework:end -->`
+markers are matched with the same leading/trailing-whitespace and
+trailing-CRLF tolerance, while the emitted managed block always uses
+the canonical marker spelling. If AGENTS.md is a symlink, update the
+symlink target and preserve the symlink. Refuse with a non-zero exit
+and `llm-dev:` diagnostic when AGENTS.md is a directory, the symlink
+target cannot be read, is empty, does not exist, is a directory, or the
+resolved target is not writable.
 
 ### 4.5 Portability invariant
 
@@ -211,9 +227,19 @@ check verify this mechanically.
 - `scripts/llm-dev` is executable, has bash shebang, is
   byte-identical to the framework source.
 - `scripts/llm-dev doctor` exits 0.
+- Absolute invocation of the copied wrapper from another git repo
+  still resolves the adopter repo that owns the wrapper.
 - Config + wrapper unchanged after idempotent re-run.
 - `agents install` first run inserts the block, second run is
   byte-identical, user-custom suffix survives a refresh.
+- A generated AGENTS.md with a preserved USER CUSTOM section receives
+  the llm-dev block inside that section and preserves existing custom
+  content. A stale llm-dev block outside USER CUSTOM is migrated into
+  the section on refresh. The generated-AGENTS assertions cover
+  byte-identical reruns, CRLF markers, indented/trailing-whitespace
+  markers, fenced marker examples, symlinked AGENTS.md, canonical
+  llm-dev marker normalization, and refusal diagnostics for invalid
+  AGENTS.md paths.
 - `scripts/llm-dev new fixture-deliverable` scaffolds manifest +
   tracker.
 - `scripts/llm-dev verify <scaffolded>` exits 0.
@@ -258,14 +284,19 @@ Mechanical checks beyond the fixture:
 
 - **R-1. AGENTS.md collision with existing repo tooling.** Many
   repos already use `AGENTS.md` (Ontos, Claude Code custom
-  instructions). The managed block uses explicit comment markers
-  so it never clobbers existing content, but adopters with
-  conflicting top-level `## llm-dev-framework Activation`
-  headings could see duplicate sections. Mitigation: the block
-  inserts at EOF when markers are absent, and the markers are
-  unique enough that collision is unlikely. *Mitigation
-  evidence:* fixture assertion 9 (user-custom suffix survives
-  refresh).
+  instructions). The managed block uses explicit comment markers so
+  it never clobbers existing content. If an AGENTS.md has a preserved
+  USER CUSTOM section, the block is inserted there rather than at EOF,
+  so the owning generator can preserve it on regeneration. Whitespace,
+  CRLF line endings, fenced marker examples, canonical llm-dev marker
+  normalization, symlinked AGENTS.md, and invalid AGENTS.md path
+  refusals are handled explicitly. Adopters with conflicting top-level
+  `## llm-dev-framework Activation` headings could still see duplicate
+  human-facing headings, but only one llm-dev marker block is managed.
+  *Mitigation evidence:* fixture assertions 9-11 (idempotent marker
+  refresh, user-custom suffix preservation, generated-AGENTS USER
+  CUSTOM insertion, stale-block migration, marker normalization, fence
+  ignore, symlink preservation, and refusal diagnostics).
 - **R-2. Submodule friction.** A `git clone` without
   `--recurse-submodules` leaves `.llm-dev/framework` empty. `doctor`
   catches this and reports a FAIL with the resolution
@@ -403,12 +434,19 @@ detect .llm-dev/config.yaml?
 | §4.4 AGENTS markers | `<!-- llm-dev-framework:start -->` | `START_MARKER` in wrapper | schema-field |
 | §4.4 AGENTS markers | `<!-- llm-dev-framework:end -->` | `END_MARKER` in wrapper | schema-field |
 | §4.5 Portability | "no maintainer-machine absolute paths" | fixture assertions on `/Users/` + `/home/`; `G-scope-1` gate | test |
-| §6 Test strategy | install + idempotency | `install-adopter-fixture.sh` assertions 1–7 | test |
-| §6 Test strategy | AGENTS managed-block refresh + user-custom preservation | `install-adopter-fixture.sh` assertions 8–9 | test |
-| §6 Test strategy | scaffold + verify + update | `install-adopter-fixture.sh` assertions 10–12 | test |
-| §6 Test strategy | no-semver remote fallback | `install-adopter-fixture.sh` assertion group 13 | test |
-| §6 Test strategy | plain-copy fallback | `install-adopter-fixture.sh` assertion group 14 | test |
-| §6 Test strategy | portability invariant | `install-adopter-fixture.sh` assertion group 15 + grep check | test |
+| §6 Test strategy | install + idempotency | `install-adopter-fixture.sh` assertions 1–6 and 8 | test |
+| §6 Test strategy | absolute wrapper invocation | `install-adopter-fixture.sh` assertion 7 | test |
+| §6 Test strategy | AGENTS managed-block refresh + user-custom preservation | `install-adopter-fixture.sh` assertions 9–10 | test |
+| §6 Test strategy | generated-AGENTS USER CUSTOM insertion + stale-block migration | `install-adopter-fixture.sh` assertion 11 | test |
+| §6 Test strategy | generated-AGENTS marker normalization (CRLF + indent + fence) | `install-adopter-fixture.sh` assertion 11 | test |
+| §6 Test strategy | canonical llm-dev marker normalization | `install-adopter-fixture.sh` assertion 9 | test |
+| §6 Test strategy | generated-AGENTS symlink preservation | `install-adopter-fixture.sh` assertion 11 | test |
+| §6 Test strategy | AGENTS.md refusal diagnostics | `install-adopter-fixture.sh` assertion 11 | test |
+| §6 Test strategy | scaffold + verify + update | `install-adopter-fixture.sh` assertions 12–14 | test |
+| §6 Test strategy | no-semver remote fallback | `install-adopter-fixture.sh` assertion group 15 | test |
+| §6 Test strategy | plain-copy fallback | `install-adopter-fixture.sh` assertion group 16 | test |
+| §6 Test strategy | portability invariant | `install-adopter-fixture.sh` assertion group 17 + grep check | test |
+| §6 Test strategy | diff-check whitespace cleanliness | `install-adopter-fixture.sh` assertion 18 | test |
 | §9 Exclusion (ADOPTERS.md) | (deferred) | §9 link | deferred |
 | §9 Exclusion (subtree) | (deferred) | §9 link | deferred |
 | §9 Exclusion (v1.5.0 tag) | (deferred) | §9 link; ROADMAP release checklist | deferred |

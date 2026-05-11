@@ -58,7 +58,9 @@ v1.5.0 path. Concretely:
        branch when no semver tag exists yet,
      - write .llm-dev/config.yaml with repo-relative paths,
      - copy scripts/llm-dev into this repo,
-     - insert the managed AGENTS.md activation block.
+     - insert the managed AGENTS.md activation block. If AGENTS.md
+       has a preserved USER CUSTOM section, the block is inserted
+       inside that section so the file's owning generator keeps it.
 
 3. Verify the install:
        scripts/llm-dev doctor
@@ -88,6 +90,19 @@ For air-gapped or fixture installs, the installer accepts
 `--from <local-framework-path>` instead of cloning from a remote;
 see `examples/install-adopter-fixture.sh` for the documented
 contract.
+
+For repos where another tool owns AGENTS.md (for example, an
+Ontos-generated AGENTS.md), keep that tool as the owner. The wrapper
+places the llm-dev managed block inside an existing
+`<!-- USER CUSTOM -->` / `<!-- /USER CUSTOM -->` section when present;
+otherwise it appends the block at EOF between its own start/end
+markers. Re-running `scripts/llm-dev agents install` also moves an
+older llm-dev block from outside USER CUSTOM into that preserved section.
+Whitespace around USER CUSTOM markers and CRLF line endings are accepted;
+canonical llm-dev start/end markers are matched with the same tolerance.
+Marker examples inside fenced code blocks are ignored. If AGENTS.md is a
+symlink, the wrapper updates the symlink target and leaves the link in
+place; invalid AGENTS.md paths are refused with a diagnostic.
 
 The v1.2 manual onboarding flow (verbatim copy + tokens.local.md +
 day-one.sh) below remains supported as a fallback for adopters who

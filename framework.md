@@ -1061,7 +1061,18 @@ these is a breaking change that requires a major bump).**
   `<!-- llm-dev-framework:start -->` and
   `<!-- llm-dev-framework:end -->`. Block content is overwritten
   on every `agents install`; surrounding user-custom content is
-  preserved.
+  preserved. If AGENTS.md already has a preserved
+  `<!-- USER CUSTOM -->` / `<!-- /USER CUSTOM -->` section, the managed
+  block lives inside that section so the owning generator keeps it;
+  reruns move any older llm-dev block from outside the section into it.
+  USER CUSTOM markers tolerate leading/trailing whitespace and CRLF
+  line endings; canonical llm-dev start/end markers are matched with
+  the same tolerance while the emitted block keeps canonical marker
+  spelling. Marker examples inside fenced code blocks are ignored, and
+  symlinked AGENTS.md files keep the symlink while updating the target.
+  Invalid AGENTS.md paths (directories, unreadable or empty symlink
+  targets, missing symlink targets, directory symlink targets, and
+  non-writable resolved targets) are refused with a diagnostic.
 
 **Agent activation rule (canonical, doctrinal).**
 
