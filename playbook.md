@@ -997,9 +997,23 @@ family input.
 If the original entry produced a contaminated or failed wrapper result
 that must remain for audit, mark it `advisory_only: true` with
 `advisory_reason` and `superseded_by_dispatch_id` naming the clean
-replacement. `verify-family-dispatch.sh --require-complete` keeps
-provider/provenance checks hard while treating the known-bad
-artifact/status symptoms as non-gating.
+replacement. Same-family supersession remains strict: the replacement
+must match family, role, provider, CLI, model selector, evidence cap,
+and dispatch method.
+
+For cross-family substitution after real provider failure, the failed
+entry additionally declares
+`supersession_mode: cross_family_substitution`,
+`provider_failure_class`, `substitution_authority`,
+`substitution_reason`, and `substitution_scope: single_dispatch`.
+The substitute is a separate non-advisory `external-cli` entry with
+`expected_model: auto`, the same role/evidence cap, a different
+family/provider, and distinct prompt/raw/artifact paths. The failed
+result must stay `status: failed` with prompt/raw evidence preserved;
+the substitute result must be `status: completed`. The verifier reports
+the failed entry as superseded by authorized cross-family substitution,
+not as absent or clean. This is a one-dispatch authority path, not a
+blanket provider waiver.
 
 This rule is addressed by R-21 (PEER-1, gemini peer) — the
 v1.3 doctrine was ambiguous on whether fallback rewrites the

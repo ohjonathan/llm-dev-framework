@@ -258,6 +258,11 @@ on D.5) cost an orchestrator intervention.
   output if available. Do NOT keep retrying the exhausted model
   in-process — graceful fall-through and advisory supersession are the
   orchestrator's job, not the worker's.
+  If the orchestrator later re-dispatches you as an authorized
+  cross-family substitute for another failed verifier, disclose that
+  substitution at the top of your artifact and cite the authority ID
+  from the dispatch preamble. Do not broaden it into a provider waiver
+  for future verifier rounds.
 - **P13 Self-review cross-family verifier gap (v1.3+).** If your
   `<FAMILY>` is also the Phase D.4 fix-author on this deliverable AND
   the dispatch preamble lists no non-self-review D.5 verifier with

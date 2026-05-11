@@ -5,6 +5,9 @@ with a real provider dispatch:
 
 - advisory-only failed dispatches verify as non-gating only when they
   declare a rationale and point at a completed superseding dispatch;
+- authorized cross-family substitution is allowed only for explicit
+  provider failure with preserved failed evidence and a completed
+  wrapper-dispatched substitute;
 - advisory entries still validate provider/provenance fields;
 - role/lens mismatch is a wrapper-time error shape;
 - fallback model literals are same-family only under P14;
@@ -29,8 +32,15 @@ from pathlib import Path
 import yaml
 
 
-ROOT = Path(__file__).resolve().parents[3]
-BUNDLE = ROOT / "frameworks" / "llm-dev-v1"
+def find_bundle_root() -> Path:
+    for parent in Path(__file__).resolve().parents:
+        if (parent / "scripts" / "verify-family-dispatch.sh").is_file():
+            return parent
+    raise RuntimeError("could not locate llm-dev bundle root")
+
+
+BUNDLE = find_bundle_root()
+ROOT = BUNDLE.parent.parent if BUNDLE.parent.name == "frameworks" else BUNDLE
 VERIFY = BUNDLE / "scripts" / "verify-family-dispatch.sh"
 DISPATCH = BUNDLE / "scripts" / "dispatch-family-review.sh"
 PROBE_HASH = "sha256:" + ("0" * 64)
@@ -79,29 +89,31 @@ def result_entry(
     prompt: Path,
     raw: Path,
     *,
+    family: str = "gemini",
     status: str = "completed",
     artifact_hash: str | None = None,
     omit_wrapper_fields: bool = False,
     started_at: str = "2026-04-27T05:00:00Z",
     ended_at: str = "2026-04-27T05:00:01Z",
 ) -> dict:
+    provider = family.split("-", 1)[0]
     entry = {
         "dispatch_id": dispatch_id,
-        "family": "gemini",
+        "family": family,
         "role": role,
-        "execution_provider": "gemini",
-        "execution_cli": "gemini",
-        "resolved_executable": "/opt/homebrew/bin/gemini",
-        "resolved_executable_realpath": "/opt/homebrew/bin/gemini",
-        "cli_version": "gemini fixture",
+        "execution_provider": provider,
+        "execution_cli": provider,
+        "resolved_executable": f"/opt/homebrew/bin/{provider}",
+        "resolved_executable_realpath": f"/opt/homebrew/bin/{provider}",
+        "cli_version": f"{provider} fixture",
         "provider_probe_hash": PROBE_HASH,
         "model_id": "auto",
         "resolved_model": "cli-default-unknown",
-        "model_probe_command": "(post-dispatch) grep -iE 'model:' <raw_stderr> | head -1",
+        "model_probe_command": "(post-dispatch) provider fixture model probe",
         "model_candidate_list": ["cli-config-default"],
         "model_selection_rule": "cli-config-default+post-dispatch-best-effort",
         "model_selection_rule_version": "v1.3.0",
-        "command_argv_redacted": ["gemini", "-p", "<prompt-body-redacted>"],
+        "command_argv_redacted": [provider, "-p", "<prompt-body-redacted>"],
         "prompt_path": rel(prompt),
         "prompt_sha256": sha256_file(prompt),
         "stdin_path": None,
@@ -143,7 +155,7 @@ def result_entry(
                 "wrapper_429_classification": "none"
                 if status == "completed"
                 else "failed-nonzero",
-                "artifact_source": "raw_stdout",
+                "artifact_source": "raw_stdout" if provider == "gemini" else "worker_file",
                 "artifact_write_conflict": status != "completed",
                 "artifact_prewrite_sha256": None,
             }
@@ -225,6 +237,15 @@ def build_case(
     missing_recovered_classification: bool = False,
     false_recovered_classification: bool = False,
     omit_fallback_provenance_fields: bool = False,
+    cross_family_substitution: bool = False,
+    missing_substitution_authority: bool = False,
+    missing_provider_failure_class: bool = False,
+    blanket_provider_waiver: bool = False,
+    substitute_not_completed: bool = False,
+    missing_failed_raw_evidence: bool = False,
+    substitute_same_provider: bool = False,
+    substitute_orchestrator_consolidation: bool = False,
+    substitute_literal_model: bool = False,
 ) -> tuple[Path, Path]:
     artifact_root = tmp_root / "review-board"
     prompt_bad = artifact_root / ".prompts" / "bad.md"
@@ -250,6 +271,8 @@ def build_case(
         "\n# Bad advisory artifact\n\nStatic-inspection cap; direct-run not permitted.\n",
     )
     clean_role = "adversarial" if corrupt_superseder_relation else "r10-attestor"
+    clean_family = "claude" if cross_family_substitution and not substitute_same_provider else "gemini"
+    clean_provider = clean_family.split("-", 1)[0]
     clean_artifact_role = "adversarial" if corrupt_artifact_role else clean_role
     clean_body = (
         "\n# Clean artifact\n\n"
@@ -266,7 +289,7 @@ def build_case(
     clean_text = (
         ""
         if empty_completed_stdout
-        else verdict("gemini", clean_artifact_role, ["static-inspection"], clean_body)
+        else verdict(clean_family, clean_artifact_role, ["static-inspection"], clean_body)
     )
     if malformed_artifact_frontmatter or leading_malformed_artifact_frontmatter:
         clean_text = clean_text.replace(
@@ -309,19 +332,46 @@ def build_case(
             },
             {
                 "dispatch_id": "gemini-clean-superseder",
-                "family": "gemini",
+                "family": clean_family,
                 "role": clean_role,
                 "review_mode": "focused-adversarial",
-                "expected_provider": "gemini",
-                "expected_cli": "gemini",
-                "expected_model": "auto",
+                "expected_provider": clean_provider,
+                "expected_cli": clean_provider,
+                "expected_model": "opus" if substitute_literal_model else "auto",
                 "expected_artifact": rel(clean_artifact),
                 "evidence_cap": "static-inspection",
-                "dispatch_method": "external-cli",
+                "dispatch_method": "orchestrator-consolidation"
+                if substitute_orchestrator_consolidation
+                else "external-cli",
                 "status": "completed",
             },
         ],
     }
+    if cross_family_substitution:
+        if substitute_literal_model:
+            intent["authoring_session_family"] = clean_family
+        failed_entry = intent["dispatches"][0]
+        failed_entry.update(
+            {
+                "supersession_mode": "cross_family_substitution",
+                "provider_failure_class": ""
+                if missing_provider_failure_class
+                else "429_exhausted",
+                "substitution_authority": ""
+                if missing_substitution_authority
+                else "blanket-provider-waiver"
+                if blanket_provider_waiver
+                else "D-FIXTURE-017",
+                "substitution_reason": "blanket waiver for future Gemini outages"
+                if blanket_provider_waiver
+                else "Gemini provider exhausted real wrapper attempts; substitute narrowly authorized.",
+                "substitution_scope": "blanket_provider_waiver"
+                if blanket_provider_waiver
+                else "single_dispatch",
+            }
+        )
+        intent["dispatches"][1]["substituted_for_dispatch_id"] = "gemini-advisory-failed"
+        intent["dispatches"][1]["failed_dispatch_ids"] = ["gemini-advisory-failed"]
     result = {
         "results": [
             result_entry(
@@ -342,9 +392,29 @@ def build_case(
                 if legacy_timestamp_spoof
                 else "2026-04-27T05:00:01Z",
             ),
-            result_entry("gemini-clean-superseder", clean_role, clean_artifact, prompt_clean, raw_clean),
+            result_entry(
+                "gemini-clean-superseder",
+                clean_role,
+                clean_artifact,
+                prompt_clean,
+                raw_clean,
+                family=clean_family,
+                status="failed" if substitute_not_completed else "completed",
+            ),
         ]
     }
+    if cross_family_substitution:
+        failed_result = result["results"][0]
+        failed_result["fallback_reason"] = "429_no_fallback_models"
+        failed_result["wrapper_429_classification"] = "failed-nonzero"
+        failed_result["fallback_attempts"][0]["detected_429"] = True
+        failed_result["fallback_attempts"][0]["stderr_tail_200"] = "RESOURCE_EXHAUSTED: 429 quota exceeded"
+        failed_result["fallback_attempts"][0]["stdout_substantive"] = False
+    if missing_failed_raw_evidence:
+        result["results"][0].pop("raw_output_path", None)
+        result["results"][0].pop("raw_output_hash", None)
+    if substitute_orchestrator_consolidation:
+        result["results"][1]["dispatch_method"] = "orchestrator-consolidation"
     if corrupt_fallback_provenance:
         result["results"][1]["fallback_candidate_chain"] = ["claude-3-opus-20240229"]
         result["results"][1]["fallback_attempts"].append(
@@ -1251,6 +1321,150 @@ def main() -> int:
             failures.append(
                 "advisory verifier: expected good advisory case to pass; "
                 f"rc={good.returncode}\nstdout={good.stdout}\nstderr={good.stderr}"
+            )
+
+        cross_intent, cross_result = build_case(tmp_parent / "good-cross-family", cross_family_substitution=True)
+        cross = run_verify(cross_intent, cross_result)
+        if (
+            cross.returncode != 0
+            or "authorized cross-family substitution gemini-clean-superseder" not in cross.stdout
+        ):
+            failures.append(
+                "cross-family substitution verifier: expected authorized provider-failure substitution to pass; "
+                f"rc={cross.returncode}\nstdout={cross.stdout}\nstderr={cross.stderr}"
+            )
+
+        missing_authority_intent, missing_authority_result = build_case(
+            tmp_parent / "bad-cross-family-missing-authority",
+            cross_family_substitution=True,
+            missing_substitution_authority=True,
+        )
+        missing_authority = run_verify(missing_authority_intent, missing_authority_result)
+        if (
+            missing_authority.returncode == 0
+            or "requires substitution_authority" not in (missing_authority.stdout + missing_authority.stderr)
+        ):
+            failures.append(
+                "cross-family substitution verifier: expected missing substitution authority to fail; "
+                f"rc={missing_authority.returncode}\nstdout={missing_authority.stdout}\n"
+                f"stderr={missing_authority.stderr}"
+            )
+
+        missing_class_intent, missing_class_result = build_case(
+            tmp_parent / "bad-cross-family-missing-class",
+            cross_family_substitution=True,
+            missing_provider_failure_class=True,
+        )
+        missing_failure_class = run_verify(missing_class_intent, missing_class_result)
+        if (
+            missing_failure_class.returncode == 0
+            or "requires provider_failure_class" not in (
+                missing_failure_class.stdout + missing_failure_class.stderr
+            )
+        ):
+            failures.append(
+                "cross-family substitution verifier: expected missing provider failure class to fail; "
+                f"rc={missing_failure_class.returncode}\nstdout={missing_failure_class.stdout}\n"
+                f"stderr={missing_failure_class.stderr}"
+            )
+
+        missing_raw_intent, missing_raw_result = build_case(
+            tmp_parent / "bad-cross-family-missing-raw",
+            cross_family_substitution=True,
+            missing_failed_raw_evidence=True,
+        )
+        missing_raw = run_verify(missing_raw_intent, missing_raw_result)
+        if (
+            missing_raw.returncode == 0
+            or "failed dispatch missing raw_output_path" not in (missing_raw.stdout + missing_raw.stderr)
+        ):
+            failures.append(
+                "cross-family substitution verifier: expected missing failed raw evidence to fail; "
+                f"rc={missing_raw.returncode}\nstdout={missing_raw.stdout}\nstderr={missing_raw.stderr}"
+            )
+
+        incomplete_substitute_intent, incomplete_substitute_result = build_case(
+            tmp_parent / "bad-cross-family-incomplete-substitute",
+            cross_family_substitution=True,
+            substitute_not_completed=True,
+        )
+        incomplete_substitute = run_verify(incomplete_substitute_intent, incomplete_substitute_result)
+        if (
+            incomplete_substitute.returncode == 0
+            or "expected 'completed'" not in (
+                incomplete_substitute.stdout + incomplete_substitute.stderr
+            )
+        ):
+            failures.append(
+                "cross-family substitution verifier: expected incomplete substitute to fail; "
+                f"rc={incomplete_substitute.returncode}\nstdout={incomplete_substitute.stdout}\n"
+                f"stderr={incomplete_substitute.stderr}"
+            )
+
+        same_provider_intent, same_provider_result = build_case(
+            tmp_parent / "bad-cross-family-same-provider",
+            cross_family_substitution=True,
+            substitute_same_provider=True,
+        )
+        same_provider = run_verify(same_provider_intent, same_provider_result)
+        if (
+            same_provider.returncode == 0
+            or "must change family" not in (same_provider.stdout + same_provider.stderr)
+        ):
+            failures.append(
+                "cross-family substitution verifier: expected same-provider substitute to fail; "
+                f"rc={same_provider.returncode}\nstdout={same_provider.stdout}\n"
+                f"stderr={same_provider.stderr}"
+            )
+
+        blanket_intent, blanket_result = build_case(
+            tmp_parent / "bad-cross-family-blanket-waiver",
+            cross_family_substitution=True,
+            blanket_provider_waiver=True,
+        )
+        blanket = run_verify(blanket_intent, blanket_result)
+        if (
+            blanket.returncode == 0
+            or "blanket/permanent/provider-wide waivers are refused" not in (
+                blanket.stdout + blanket.stderr
+            )
+        ):
+            failures.append(
+                "cross-family substitution verifier: expected blanket provider waiver to fail; "
+                f"rc={blanket.returncode}\nstdout={blanket.stdout}\nstderr={blanket.stderr}"
+            )
+
+        orch_sub_intent, orch_sub_result = build_case(
+            tmp_parent / "bad-cross-family-orchestrator-substitute",
+            cross_family_substitution=True,
+            substitute_orchestrator_consolidation=True,
+        )
+        orch_sub = run_verify(orch_sub_intent, orch_sub_result)
+        if (
+            orch_sub.returncode == 0
+            or "must be wrapper-dispatched external-cli" not in (orch_sub.stdout + orch_sub.stderr)
+        ):
+            failures.append(
+                "cross-family substitution verifier: expected non-wrapper substitute to fail; "
+                f"rc={orch_sub.returncode}\nstdout={orch_sub.stdout}\nstderr={orch_sub.stderr}"
+            )
+
+        literal_model_intent, literal_model_result = build_case(
+            tmp_parent / "bad-cross-family-literal-model",
+            cross_family_substitution=True,
+            substitute_literal_model=True,
+        )
+        literal_model = run_verify(literal_model_intent, literal_model_result)
+        if (
+            literal_model.returncode == 0
+            or "expected_model='opus', expected 'auto'" not in (
+                literal_model.stdout + literal_model.stderr
+            )
+        ):
+            failures.append(
+                "cross-family substitution verifier: expected literal-model substitute to fail; "
+                f"rc={literal_model.returncode}\nstdout={literal_model.stdout}\n"
+                f"stderr={literal_model.stderr}"
             )
 
         bad_intent, bad_result = build_case(tmp_parent / "bad", bad_advisory_metadata=True)

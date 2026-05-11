@@ -192,12 +192,16 @@ Before consuming any family verdict:
    incident: Claude-produced files labeled `gemini` were queued as
    cross-family evidence).
 3. **Confirm verdict count matches intent.** The number of real
-   family verdicts available MUST equal the non-`orchestrator-
-   consolidation` entries in `dispatch-intent.yaml` for external
-   families, plus the Agent-tool-dispatched Claude verdicts. If the
-   counts differ while `verify-family-dispatch.sh --require-complete`
-   reports PASS, there is a schema-drift bug — HALT and escalate to
-   the orchestrator.
+   family verdicts available MUST equal the non-advisory, non-
+   `orchestrator-consolidation` completed entries in
+   `dispatch-intent.yaml` for external families, plus the Agent-tool-
+   dispatched Claude verdicts. Failed advisory entries are never
+   counted as family verdicts; when
+   `verify-family-dispatch.sh --require-complete` reports authorized
+   cross-family substitution, count only the completed substitute
+   verdict and preserve the failed provider attempt in provenance. If
+   the counts differ while verification reports PASS, there is a
+   schema-drift bug — HALT and escalate to the orchestrator.
 
 ```markdown
 ---

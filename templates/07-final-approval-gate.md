@@ -102,6 +102,14 @@ cite explicit user authorization, the preserved strict-P3 gap, caveat
 language, and completed wrapper dispatch bundles verified with
 `verify-family-dispatch.sh --require-complete`.
 
+Authorized cross-family substitution is acceptable only when
+`verify-family-dispatch.sh --require-complete` passes the bundle and
+prints the failed provider dispatch as superseded by authorized
+cross-family substitution. Count the completed substitute verdict, not
+the failed advisory entry. A blanket provider waiver, omitted failed
+evidence, pending substitute, or hand-authored substitute is a failed
+gate prerequisite.
+
 **Output.** Write to `<ARTIFACT_OUTPUT_PATHS>`. The gate table's
 machine-readable schema (v1.2+) lets `scripts/verify-d6-gate.sh`
 parse the table without prose ambiguity — Result column uses exact

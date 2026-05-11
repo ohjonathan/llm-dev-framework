@@ -81,7 +81,7 @@ import sys, os, re, glob, yaml
 from pathlib import Path
 
 bundle = Path(sys.argv[1])
-repo_root = bundle.parent.parent if "frameworks" in str(bundle) else bundle
+repo_root = bundle.parent.parent if bundle.parent.name == "frameworks" else bundle
 manifests = sys.argv[2:]
 
 

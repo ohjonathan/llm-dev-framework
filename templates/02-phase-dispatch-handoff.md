@@ -312,6 +312,18 @@ files co-located with the deliverable's review-board:
       advisory_only: false
       advisory_reason: <required when advisory_only: true>
       superseded_by_dispatch_id: <completed clean dispatch_id; required when advisory_only: true>
+      # v1.4.x+ provider-unavailability substitution. Omit these
+      # fields for normal and same-family advisory supersession. When
+      # cross-family substitution is authorized after real wrapper
+      # failure, the failed entry stays advisory-only and records:
+      supersession_mode: same_family | cross_family_substitution
+      provider_failure_class: 429_exhausted | fallback_exhausted | non_verdict_stdout | provider_cli_error | provider_unavailable | operator_aborted_after_provider_failure
+      substitution_authority: <decision-log id or explicit operator authorization>
+      substitution_reason: <narrow reason; not a blanket provider waiver>
+      substitution_scope: single_dispatch
+      # The substitute entry MAY also name:
+      substituted_for_dispatch_id: <failed dispatch_id>
+      failed_dispatch_ids: [<failed dispatch_id>, ...]
       status: pending
   ```
 
@@ -455,6 +467,20 @@ files co-located with the deliverable's review-board:
   waiver for lexical path aliases or path reuse.
   Advisory status is not a way to launder a fabricated provider record
   or corrupted artifact.
+- **Cross-family substitution is a named provider-failure path.** Use
+  `supersession_mode: cross_family_substitution` only after a real
+  wrapper-dispatched provider attempt has a failed result entry with
+  prompt/raw evidence and an explicit `provider_failure_class`.
+  The failed entry must carry `substitution_authority`,
+  `substitution_reason`, and `substitution_scope: single_dispatch`.
+  The substitute must be a separate non-advisory `external-cli`
+  dispatch with `expected_model: auto`, a completed result, the same
+  role and evidence cap, a different family/provider, and distinct
+  prompt/raw/artifact paths. `verify-family-dispatch.sh
+  --require-complete` reports the failed entry as superseded by
+  authorized cross-family substitution; it does not hide the failure.
+  This is not a permanent provider waiver and must not carry into later
+  deliverables.
 - **Provider/family/model-variant claims stay separate.** Provider is the
   service/product owner segment (`claude`, `gemini`, `codex`); family is
   the lifecycle label; model variant is the provider-local model/SKU.

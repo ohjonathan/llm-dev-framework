@@ -20,8 +20,15 @@ from pathlib import Path
 import yaml
 
 
-ROOT = Path(__file__).resolve().parents[3]
-BUNDLE = ROOT / "frameworks" / "llm-dev-v1"
+def find_bundle_root() -> Path:
+    for parent in Path(__file__).resolve().parents:
+        if (parent / "scripts" / "verify-family-dispatch.sh").is_file():
+            return parent
+    raise RuntimeError("could not locate llm-dev bundle root")
+
+
+BUNDLE = find_bundle_root()
+ROOT = BUNDLE.parent.parent if BUNDLE.parent.name == "frameworks" else BUNDLE
 VERIFY_LIFECYCLE = BUNDLE / "scripts" / "verify-lifecycle-claim.sh"
 VERIFY_DISPATCH = BUNDLE / "scripts" / "verify-family-dispatch.sh"
 D6_FIXTURE = BUNDLE / "examples" / "d6-gate-fixture.md"

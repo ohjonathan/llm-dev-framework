@@ -283,7 +283,11 @@ fi
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 bundle="$(cd "$here/.." && pwd)"
-repo_root="$(cd "$bundle/../.." && pwd)"
+if [[ "$(basename "$(dirname "$bundle")")" == "frameworks" ]]; then
+  repo_root="$(cd "$bundle/../.." && pwd)"
+else
+  repo_root="$bundle"
+fi
 
 # ---- M8: artifact-root resolution ------------------------------------
 #
@@ -672,7 +676,7 @@ from pathlib import Path
 rel, bundle, rb_lexical_str = sys.argv[1:4]
 bundle = Path(bundle)
 rb_lexical = Path(rb_lexical_str)
-repo_root = bundle.parent.parent if "frameworks" in str(bundle) else bundle
+repo_root = bundle.parent.parent if bundle.parent.name == "frameworks" else bundle
 legacy_rb = (bundle / "review-board")
 is_legacy = (rb_lexical.resolve() == legacy_rb.resolve()) if legacy_rb.exists() else (str(rb_lexical) == str(legacy_rb))
 if rel.startswith("frameworks/"):
@@ -771,7 +775,7 @@ from pathlib import Path
 raw, bundle, rb_lexical_str = sys.argv[1:4]
 bundle = Path(bundle)
 rb_lexical = Path(rb_lexical_str)
-repo_root = bundle.parent.parent if "frameworks" in str(bundle) else bundle
+repo_root = bundle.parent.parent if bundle.parent.name == "frameworks" else bundle
 legacy_rb = (bundle / "review-board")
 is_legacy = (rb_lexical.resolve() == legacy_rb.resolve()) if legacy_rb.exists() else (str(rb_lexical) == str(legacy_rb))
 if raw.startswith("frameworks/"):
