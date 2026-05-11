@@ -59,7 +59,7 @@ DELIVERABLE_ROOT = REPO_ROOT / "docs/.project-internal/reviews"
 
 def resolve_artifact_path(bundle, artifact_path, rb_lexical=None):
     """Port of verify-family-dispatch.sh resolve_artifact_path (M8)."""
-    repo_root = bundle.parent.parent if "frameworks" in str(bundle) else bundle
+    repo_root = bundle.parent.parent if bundle.parent.name == "frameworks" else bundle
     legacy_rb = bundle / "review-board"
     is_legacy = (rb_lexical is None) or (Path(rb_lexical) == legacy_rb)
     if artifact_path.startswith("frameworks/"):

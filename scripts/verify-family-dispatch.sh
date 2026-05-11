@@ -150,14 +150,16 @@ for intent_file in "${intent_files[@]}"; do
   rc=0
   python3 - "$intent_file" "$result_file" "$mode" "$bundle" "$host_audit" <<'PY' || rc=$?
 import os, sys, yaml, hashlib, subprocess, re, unicodedata
+from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlparse
 
 intent_path, result_path, mode, bundle, host_audit_arg = sys.argv[1:6]
 bundle = Path(bundle)
 # R-26 (MIN-01): promote repo_root to module scope so under_invalidated
 # can take a relative-path check (see below). Previously computed only
 # inside resolve_artifact_path.
-repo_root = bundle.parent.parent if "frameworks" in str(bundle) else bundle
+repo_root = bundle.parent.parent if bundle.parent.name == "frameworks" else bundle
 host_audit = (host_audit_arg == "yes")
 cap_rank = {"direct-run": 2, "orchestrator-preflight": 1, "static-inspection": 0}
 
@@ -168,6 +170,9 @@ cap_rank = {"direct-run": 2, "orchestrator-preflight": 1, "static-inspection": 0
 # --require-complete (split-brain).
 ALLOW_RE = re.compile(r"^(codex|gemini|claude)(\.(js|mjs|cjs|py|exe)|-[A-Za-z0-9._-]+)?$")
 PROBE_HASH_RE = re.compile(r"^sha256:[a-f0-9]{64}$")
+# Computed once from the active bundle plus the historical v1 bundle
+# prefix so extracted checkouts and old dispatch records both resolve.
+BUNDLE_PREFIXES = tuple(dict.fromkeys((f"frameworks/{bundle.name}/", "frameworks/llm-dev-v1/")))
 # F18: dispatch_id must be a safe basename — the wrapper interpolates it
 # into prompt/raw filenames, so traversal-unsafe values (e.g.,
 # '../../playbook') could overwrite repo files. Reject during intent
@@ -458,13 +463,21 @@ def is_legacy_gemini_stdout_result(res):
         rel_result_path = str(Path(result_path).resolve().relative_to(repo_root.resolve()))
     except ValueError:
         return False
-    key = (
-        rel_result_path.replace(os.sep, "/"),
-        str(res.get("dispatch_id") or ""),
-        str(res.get("artifact_sha256") or ""),
-        str(res.get("raw_output_hash") or ""),
+    rel_key = rel_result_path.replace(os.sep, "/")
+    rel_candidates = [rel_key]
+    if bundle.parent.name != "frameworks" and not any(rel_key.startswith(prefix) for prefix in BUNDLE_PREFIXES):
+        for prefix in BUNDLE_PREFIXES:
+            rel_candidates.append(prefix + rel_key)
+    return any(
+        (
+            candidate,
+            str(res.get("dispatch_id") or ""),
+            str(res.get("artifact_sha256") or ""),
+            str(res.get("raw_output_hash") or ""),
+        )
+        in LEGACY_GEMINI_STDOUT_RESULT_KEYS
+        for candidate in rel_candidates
     )
-    return key in LEGACY_GEMINI_STDOUT_RESULT_KEYS
 
 
 def stem_of_basename(basename):
@@ -502,10 +515,307 @@ M5_429_RE = re.compile(
     r"(^|[^0-9])429([^0-9]|$)|too many requests|rate.?limit|quota.?exceeded|RESOURCE_EXHAUSTED",
     re.IGNORECASE,
 )
+SUPERSESSION_MODES = {"same_family", "cross_family_substitution"}
+PROVIDER_FAILURE_CLASSES = {
+    "429_exhausted",
+    "fallback_exhausted",
+    "non_verdict_stdout",
+    "provider_cli_error",
+    "provider_unavailable",
+    "operator_aborted_after_provider_failure",
+}
+BROAD_SUBSTITUTION_RE = re.compile(
+    r"\b("
+    r"blanket|permanent(?:e)?|provider[- ]?wide|future[- ]deliverable|"
+    r"indefinite(?:ly)?|evergreen|until\s+further\s+notice|"
+    r"all\s+dispatches|all\s+future|subsequent\s+deliverables?"
+    r")\b",
+    re.IGNORECASE,
+)
+SUBSTITUTION_AUTHORITY_ID_RE = re.compile(r"^D-[A-Z0-9][A-Z0-9-]*-[0-9]{2,}$")
+PROVIDER_UNAVAILABLE_RE = re.compile(
+    r"\b("
+    r"502\s+(bad\s+gateway|service\s+unavailable)|"
+    r"503\s+service\s+unavailable|"
+    r"504\s+(gateway\s+)?timeout|"
+    r"service\s+unavailable|temporarily\s+unavailable|provider\s+unavailable|"
+    r"(service|provider)\s+outage|server\s+overloaded|"
+    r"(request|provider|gateway)\s+tim(eout|ed\s+out)|"
+    r"connection\s+refused|dns\s+(resolution\s+)?fail(ed|ure)|"
+    r"network\s+(error|failure)"
+    r")\b",
+    re.IGNORECASE,
+)
+PROVIDER_FAILURE_EVIDENCE_SOURCES = {"status_page", "monitoring_dashboard", "cli_stderr"}
+OPERATOR_ID_RE = re.compile(r"^[A-Za-z0-9._@-]{3,}$")
+ABORT_WINDOW_SECONDS = 24 * 60 * 60
+# Keep the default authority surface narrow. Forks with a different
+# decision-log layout can audit and change this one tuple without hunting
+# through the resolver; do not widen it implicitly from environment state.
+CFS_AUTHORITY_ROOTS = ("docs/logs", "docs/decisions")
+CFS_AUTHORITY_PREFIXES = tuple(f"{root}/" for root in CFS_AUTHORITY_ROOTS)
+# Stable diagnostic rule ids. Keep these tokens append-only so fixtures,
+# review-board harnesses, and downstream adopters can assert the rule id
+# without coupling to the explanatory prose.
+CFS_RULE = {
+    "SUPERSEDER_ROLE": "CFS-01",
+    "SUPERSEDER_FAMILY": "CFS-02",
+    "SUPERSEDER_PROVIDER": "CFS-03",
+    "SUPERSEDER_MODEL": "CFS-04",
+    "SUPERSEDER_METHOD": "CFS-05",
+    "FAILED_METHOD": "CFS-06",
+    "SUBSTITUTED_FOR": "CFS-07",
+    "FAILED_IDS_TYPE": "CFS-08",
+    "FAILED_IDS_INCLUDE": "CFS-09",
+    "BACKLINK": "CFS-10",
+    "ADVERSARIAL_AUTHOR_FAMILY": "CFS-11",
+    "ADVERSARIAL_PROVIDER_DISTINCT": "CFS-12",
+    "EVIDENCE_CAP_KNOWN": "CFS-13",
+    "EVIDENCE_CAP_BOUND": "CFS-14",
+    "PROVIDER_FAILURE_CLASS": "CFS-15",
+    "AUTHORITY_REQUIRED": "CFS-16",
+    "AUTHORITY_PRINTABLE": "CFS-17",
+    "AUTHORITY_RESOLVES": "CFS-18",
+    "REASON_REQUIRED": "CFS-19",
+    "REASON_PRINTABLE": "CFS-20",
+    "REASON_SCOPED": "CFS-21",
+    "SCOPE_SINGLE": "CFS-22",
+    "BROAD_WAIVER": "CFS-23",
+    "FAILED_STATUS": "CFS-24",
+    "FAILED_EVIDENCE": "CFS-25",
+    "EXIT_CODE_INT": "CFS-26",
+    "FALLBACK_REASON_429": "CFS-27",
+    "RECORDED_429": "CFS-28",
+    "PROVIDER_CLI_NONZERO": "CFS-29",
+    "PROVIDER_UNAVAILABLE_EVIDENCE": "CFS-30",
+    "NON_VERDICT_STDOUT": "CFS-31",
+    "OPERATOR_ABORT_RECORD": "CFS-32",
+    "OPERATOR_ABORT_EVIDENCE": "CFS-33",
+    "SUPERSEDER_RESULT_EXISTS": "CFS-34",
+    "SUPERSEDER_RESULT_COMPLETED": "CFS-35",
+    "EXPECTED_ARTIFACT_DISTINCT": "CFS-36",
+    "REPLACEMENT_PATH_DISTINCT": "CFS-37",
+}
+INVISIBLE_CODEPOINTS = {
+    0x200B, 0x200C, 0x200D, 0x2060, 0xFEFF,   # zero-width + WJ + BOM
+    0x00A0,                                    # non-breaking space
+    0x2028, 0x2029,                            # line / paragraph sep
+    0x034F, 0x180E,                            # CGJ + historical MVS
+    0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x202D, 0x202E,
+    0x2061, 0x2062, 0x2063,
+    *range(0xFE00, 0xFE10),                    # variation selectors
+}
+CONTROL_CHAR_RE = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 
 
 def has_429_evidence(value):
     return bool(M5_429_RE.search(str(value or "")))
+
+
+def cfs_problem(rule_key, message):
+    return f"[{CFS_RULE[rule_key]}] {message}"
+
+
+def normalize_audit_text(value):
+    text = unicodedata.normalize("NFKC", str(value or ""))
+    return "".join(
+        ch
+        for ch in text
+        if ord(ch) not in INVISIBLE_CODEPOINTS and unicodedata.category(ch) != "Cf"
+    )
+
+
+def has_control_char(value):
+    text = str(value or "")
+    return bool(CONTROL_CHAR_RE.search(text)) or any(
+        ord(ch) in INVISIBLE_CODEPOINTS or unicodedata.category(ch) == "Cf"
+        for ch in text
+    )
+
+
+def broad_substitution_match(value):
+    return BROAD_SUBSTITUTION_RE.search(normalize_audit_text(value))
+
+
+def path_mentions_dispatch(path, failed_dispatch_id, substitute_dispatch_id):
+    try:
+        text = path.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return False
+    dispatch_ids = [str(value) for value in (failed_dispatch_id, substitute_dispatch_id) if str(value or "")]
+    return bool(dispatch_ids) and any(dispatch_id in text for dispatch_id in dispatch_ids)
+
+
+def is_safe_repo_relative_authority_path(value, failed_dispatch_id, substitute_dispatch_id):
+    raw = str(value or "").strip()
+    if not raw or raw.startswith(("/", "~")):
+        return False
+    parts = Path(raw).parts
+    if ".." in parts or raw.startswith("review-board/") or raw.startswith("."):
+        return False
+    if not any(raw.startswith(prefix) for prefix in CFS_AUTHORITY_PREFIXES):
+        return False
+    candidate = repo_root / raw
+    try:
+        resolved = candidate.resolve()
+        resolved.relative_to(repo_root.resolve())
+    except (OSError, ValueError):
+        return False
+    return candidate.is_file() and path_mentions_dispatch(candidate, failed_dispatch_id, substitute_dispatch_id)
+
+
+def authority_id_is_recorded(value, failed_dispatch_id, substitute_dispatch_id):
+    raw = str(value or "").strip()
+    if not SUBSTITUTION_AUTHORITY_ID_RE.match(raw):
+        return False
+    search_roots = [repo_root / Path(root) for root in CFS_AUTHORITY_ROOTS]
+    for root in search_roots:
+        paths = [root] if root.is_file() else list(root.rglob("*.md")) if root.is_dir() else []
+        for path in paths:
+            try:
+                text = path.read_text(encoding="utf-8", errors="ignore")
+                dispatch_ids = [
+                    str(value)
+                    for value in (failed_dispatch_id, substitute_dispatch_id)
+                    if str(value or "")
+                ]
+                if raw in text and dispatch_ids and any(dispatch_id in text for dispatch_id in dispatch_ids):
+                    return True
+            except OSError:
+                continue
+    return False
+
+
+def substitution_authority_resolves(value, failed_dispatch_id, substitute_dispatch_id):
+    raw = str(value or "").strip()
+    return is_safe_repo_relative_authority_path(
+        raw,
+        failed_dispatch_id,
+        substitute_dispatch_id,
+    ) or authority_id_is_recorded(raw, failed_dispatch_id, substitute_dispatch_id)
+
+
+def substitution_reason_is_scoped(value, dispatch_id):
+    text = normalize_audit_text(value)
+    return str(dispatch_id or "") in text
+
+
+def parse_iso_datetime(value):
+    raw = str(value or "").strip()
+    if not raw:
+        return None
+    if raw.endswith("Z"):
+        raw = raw[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(raw)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def timestamp_within_failed_result_window(value, res):
+    target = parse_iso_datetime(value)
+    if target is None:
+        return False
+    anchors = [
+        parse_iso_datetime(res.get("started_at")),
+        parse_iso_datetime(res.get("ended_at")),
+    ]
+    anchors = [anchor for anchor in anchors if anchor is not None]
+    if not anchors:
+        return False
+    return any(abs((target - anchor).total_seconds()) <= ABORT_WINDOW_SECONDS for anchor in anchors)
+
+
+def valid_provider_evidence_url(value):
+    parsed = urlparse(str(value or ""))
+    return parsed.scheme in {"http", "https"} and bool(parsed.netloc)
+
+
+def provider_unavailable_text_has_signal(value):
+    return PROVIDER_UNAVAILABLE_RE.search(str(value or "")) is not None
+
+
+def provider_segment(value):
+    text = normalize_audit_text(value).strip().casefold()
+    return text.split("-", 1)[0] if text else ""
+
+
+def strict_int(value):
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    return None
+
+
+def has_recorded_429_attempt(res):
+    for attempt in res.get("fallback_attempts") or []:
+        if not isinstance(attempt, dict):
+            continue
+        if attempt.get("detected_429") is True and has_429_evidence(attempt.get("stderr_tail_200")):
+            return True
+    return False
+
+
+def primary_attempts_for_result(res):
+    return [
+        attempt
+        for attempt in (res.get("fallback_attempts") or [])
+        if isinstance(attempt, dict) and attempt.get("mode") == "primary"
+    ]
+
+
+def has_provider_unavailable_evidence(res, dispatch_id):
+    if strict_int(res.get("exit_code")) is None:
+        return False
+    for attempt in primary_attempts_for_result(res):
+        if provider_unavailable_text_has_signal(attempt.get("stderr_tail_200")):
+            return True
+    failure_evidence = res.get("provider_failure_evidence")
+    if isinstance(failure_evidence, dict):
+        source = str(failure_evidence.get("source") or "").strip()
+        detail = str(failure_evidence.get("detail") or "").strip()
+        evidence_url = str(failure_evidence.get("evidence_url") or "").strip()
+        if (
+            source in PROVIDER_FAILURE_EVIDENCE_SOURCES
+            and valid_provider_evidence_url(evidence_url)
+            and str(dispatch_id or "") in detail
+            and not has_control_char(detail)
+            and provider_unavailable_text_has_signal(detail)
+        ):
+            return True
+    return False
+
+
+def has_non_verdict_stdout_evidence(res):
+    if strict_int(res.get("exit_code")) != 0:
+        return False
+    for attempt in primary_attempts_for_result(res):
+        if strict_int(attempt.get("exit_code")) == 0 and attempt.get("stdout_substantive") is False:
+            return True
+    return False
+
+
+def has_operator_abort_record(res, dispatch_id):
+    record = res.get("operator_abort_record")
+    if not isinstance(record, dict):
+        return False
+    for field in ("aborted_by", "aborted_at", "reason"):
+        value = record.get(field)
+        if not isinstance(value, str) or not value.strip() or has_control_char(value):
+            return False
+    if not OPERATOR_ID_RE.match(record.get("aborted_by", "").strip()):
+        return False
+    if not timestamp_within_failed_result_window(record.get("aborted_at"), res):
+        return False
+    return substitution_reason_is_scoped(record.get("reason"), dispatch_id)
+
+
+def has_operator_abort_provider_failure_evidence(res, dispatch_id):
+    return has_recorded_429_attempt(res) or has_provider_unavailable_evidence(res, dispatch_id)
 
 
 def is_known_claude_version_manager_realpath(provider, exec_path, exec_base, realpath):
@@ -571,6 +881,21 @@ def canonical_repo_path_key(path_value, rb_lexical):
         return str(resolved)
 
 
+def repo_or_bundle_prefixed_path(path_value):
+    raw = str(path_value or "")
+    for prefix in BUNDLE_PREFIXES:
+        if raw.startswith(prefix):
+            repo_candidate = repo_root / raw
+            if bundle.parent.name == "frameworks" or repo_candidate.exists():
+                return repo_candidate
+            return bundle / raw[len(prefix):]
+        if raw == prefix.rstrip("/"):
+            return bundle
+    if raw.startswith("frameworks/"):
+        return repo_root / raw
+    return None
+
+
 def is_temp_or_mock_exec_path(path_value):
     p = str(path_value or "")
     return (
@@ -629,11 +954,12 @@ def resolve_artifact_path(bundle, artifact_path, rb_lexical=None):
         e.g. docs/.project-internal/reviews): repo-root-relative.
     Containment under rb_lexical is enforced by the caller.
     """
-    repo_root = bundle.parent.parent if "frameworks" in str(bundle) else bundle
+    repo_root = bundle.parent.parent if bundle.parent.name == "frameworks" else bundle
     legacy_rb = bundle / "review-board"
     is_legacy = (rb_lexical is None) or (Path(rb_lexical) == legacy_rb)
-    if artifact_path.startswith("frameworks/"):
-        return repo_root / artifact_path
+    prefixed = repo_or_bundle_prefixed_path(artifact_path)
+    if prefixed is not None:
+        return prefixed
     if artifact_path.startswith("review-board/") and is_legacy:
         return bundle / artifact_path
     p = Path(artifact_path)
@@ -843,7 +1169,8 @@ if _intent_artifact_root:
     # is filesystem-aware (follows symlinks), so an in-repo symlink
     # pointing outside is also caught. Both sides resolved so /var vs
     # /private/var on macOS compares cleanly.
-    _candidate = (repo_root / _intent_artifact_root).resolve()
+    _candidate_path = repo_or_bundle_prefixed_path(_intent_artifact_root) or (repo_root / _intent_artifact_root)
+    _candidate = _candidate_path.resolve()
     try:
         _candidate.relative_to(repo_root.resolve())
     except ValueError:
@@ -857,7 +1184,7 @@ if _intent_artifact_root:
             file=sys.stderr,
         )
         sys.exit(1)
-    rb_lexical = repo_root / _intent_artifact_root
+    rb_lexical = _candidate_path
 else:
     rb_lexical = bundle / "review-board"
 review_board_root = rb_lexical.resolve()
@@ -957,11 +1284,22 @@ for d in dispatches:
     advisory_only = d.get("advisory_only") is True
     advisory_reason = str(d.get("advisory_reason") or "").strip()
     superseded_by = str(d.get("superseded_by_dispatch_id") or "").strip()
+    supersession_mode = str(d.get("supersession_mode") or "same_family").strip()
+    provider_failure_class = str(d.get("provider_failure_class") or "").strip()
+    substitution_authority_raw = d.get("substitution_authority")
+    substitution_reason_raw = d.get("substitution_reason")
+    substitution_authority = str(substitution_authority_raw or "").strip()
+    substitution_reason = str(substitution_reason_raw or "").strip()
+    substitution_scope = str(d.get("substitution_scope") or "").strip()
     advisory_notes = []
 
     res = results_by_id.get(did)
     metadata_problems = []
     if advisory_only:
+        if supersession_mode not in SUPERSESSION_MODES:
+            metadata_problems.append(
+                f"supersession_mode={supersession_mode!r} is not one of {sorted(SUPERSESSION_MODES)!r}"
+            )
         if not advisory_reason:
             metadata_problems.append("advisory_only=true requires advisory_reason")
         if not superseded_by:
@@ -979,38 +1317,185 @@ for d in dispatches:
                 metadata_problems.append(
                     f"superseded_by_dispatch_id {superseded_by!r} points at another advisory-only entry"
                 )
-            elif superseding_intent:
-                for relation_field in (
-                    "family",
-                    "role",
-                    "expected_provider",
-                    "expected_cli",
-                    "expected_model",
-                    "evidence_cap",
-                    "dispatch_method",
-                ):
-                    if superseding_intent.get(relation_field) != d.get(relation_field):
+            else:
+                if supersession_mode == "same_family":
+                    for relation_field in (
+                        "family",
+                        "role",
+                        "expected_provider",
+                        "expected_cli",
+                        "expected_model",
+                        "evidence_cap",
+                        "dispatch_method",
+                    ):
+                        if superseding_intent.get(relation_field) != d.get(relation_field):
+                            metadata_problems.append(
+                                f"superseded_by_dispatch_id {superseded_by!r} "
+                                f"{relation_field}={superseding_intent.get(relation_field)!r} "
+                                f"!= advisory {relation_field}={d.get(relation_field)!r}"
+                            )
+                elif supersession_mode == "cross_family_substitution":
+                    if superseding_intent.get("role") != role:
                         metadata_problems.append(
-                            f"superseded_by_dispatch_id {superseded_by!r} "
-                            f"{relation_field}={superseding_intent.get(relation_field)!r} "
-                            f"!= advisory {relation_field}={d.get(relation_field)!r}"
+                            cfs_problem(
+                                "SUPERSEDER_ROLE",
+                                f"cross_family_substitution superseder {superseded_by!r} "
+                                f"role={superseding_intent.get('role')!r} != failed role={role!r}",
+                            )
+                        )
+                    if superseding_intent.get("family") == fam:
+                        metadata_problems.append(
+                            cfs_problem(
+                                "SUPERSEDER_FAMILY",
+                                f"cross_family_substitution superseder {superseded_by!r} "
+                                f"must change family from failed family {fam!r}",
+                            )
+                        )
+                    if provider_segment(superseding_intent.get("expected_provider")) == provider_segment(exp_provider):
+                        metadata_problems.append(
+                            cfs_problem(
+                                "SUPERSEDER_PROVIDER",
+                                f"cross_family_substitution superseder {superseded_by!r} "
+                                f"expected_provider={superseding_intent.get('expected_provider')!r} "
+                                f"does not differ from failed expected_provider={exp_provider!r}",
+                            )
+                        )
+                    if superseding_intent.get("expected_model") != "auto":
+                        metadata_problems.append(
+                            cfs_problem(
+                                "SUPERSEDER_MODEL",
+                                f"cross_family_substitution superseder {superseded_by!r} "
+                                f"expected_model={superseding_intent.get('expected_model')!r}, expected 'auto'",
+                            )
+                        )
+                    if superseding_intent.get("dispatch_method", "external-cli") != "external-cli":
+                        metadata_problems.append(
+                            cfs_problem(
+                                "SUPERSEDER_METHOD",
+                                f"cross_family_substitution superseder {superseded_by!r} "
+                                "must be wrapper-dispatched external-cli",
+                            )
+                        )
+                    if intent_dispatch_method != "external-cli":
+                        metadata_problems.append(
+                            cfs_problem(
+                                "FAILED_METHOD",
+                                "cross_family_substitution failed dispatch must be an external-cli wrapper attempt",
+                            )
+                        )
+                    substituted_for = superseding_intent.get("substituted_for_dispatch_id")
+                    failed_ids_raw = superseding_intent.get("failed_dispatch_ids")
+                    failed_ids = failed_ids_raw or []
+                    if substituted_for not in (None, "", did):
+                        metadata_problems.append(
+                            cfs_problem(
+                                "SUBSTITUTED_FOR",
+                                f"cross_family_substitution superseder {superseded_by!r} "
+                                f"substituted_for_dispatch_id={substituted_for!r} "
+                                f"!= failed dispatch {did!r}",
+                            )
+                        )
+                    if failed_ids_raw is not None and not isinstance(failed_ids_raw, list):
+                        metadata_problems.append(
+                            cfs_problem(
+                                "FAILED_IDS_TYPE",
+                                f"cross_family_substitution superseder {superseded_by!r} "
+                                f"failed_dispatch_ids must be a list, got {type(failed_ids_raw).__name__}",
+                            )
+                        )
+                        failed_ids = []
+                    elif failed_ids_raw is not None and did not in failed_ids:
+                        metadata_problems.append(
+                            cfs_problem(
+                                "FAILED_IDS_INCLUDE",
+                                f"cross_family_substitution superseder {superseded_by!r} "
+                                f"failed_dispatch_ids={failed_ids!r} does not include failed dispatch {did!r}",
+                            )
+                        )
+                    if substituted_for != did and did not in failed_ids:
+                        metadata_problems.append(
+                            cfs_problem(
+                                "BACKLINK",
+                                f"cross_family_substitution superseder {superseded_by!r} must carry "
+                                f"substituted_for_dispatch_id={did!r} or failed_dispatch_ids including {did!r}",
+                            )
+                        )
+                    if (
+                        role == "adversarial"
+                        and not authoring_session_family
+                    ):
+                        metadata_problems.append(
+                            cfs_problem(
+                                "ADVERSARIAL_AUTHOR_FAMILY",
+                                f"cross_family_substitution superseder {superseded_by!r} requires "
+                                "top-level authoring_session_family for adversarial substitutions",
+                            )
+                        )
+                    if (
+                        role == "adversarial"
+                        and authoring_session_family
+                        and provider_segment(superseding_intent.get("expected_provider"))
+                        == provider_segment(authoring_session_family)
+                    ):
+                        metadata_problems.append(
+                            cfs_problem(
+                                "ADVERSARIAL_PROVIDER_DISTINCT",
+                                f"cross_family_substitution superseder {superseded_by!r} "
+                                f"provider {superseding_intent.get('expected_provider')!r} violates "
+                                f"the adversarial provider-distinct invariant for authoring_session_family "
+                                f"{authoring_session_family!r}",
+                            )
+                        )
+                    failed_cap_rank = cap_rank.get(d.get("evidence_cap"), -1)
+                    substitute_cap_rank = cap_rank.get(superseding_intent.get("evidence_cap"), -1)
+                    if failed_cap_rank < 0 or substitute_cap_rank < 0:
+                        metadata_problems.append(
+                            cfs_problem(
+                                "EVIDENCE_CAP_KNOWN",
+                                f"cross_family_substitution superseder {superseded_by!r} "
+                                f"uses unknown evidence cap relation "
+                                f"failed={d.get('evidence_cap')!r}, substitute={superseding_intent.get('evidence_cap')!r}",
+                            )
+                        )
+                    elif substitute_cap_rank > failed_cap_rank:
+                        metadata_problems.append(
+                            cfs_problem(
+                                "EVIDENCE_CAP_BOUND",
+                                f"cross_family_substitution superseder {superseded_by!r} "
+                                f"evidence_cap={superseding_intent.get('evidence_cap')!r} "
+                                f"exceeds failed evidence_cap={d.get('evidence_cap')!r}",
+                            )
                         )
             if superseding_result is None:
+                problem = f"superseded_by_dispatch_id {superseded_by!r} has no matching result entry"
+                if supersession_mode == "cross_family_substitution":
+                    problem = cfs_problem("SUPERSEDER_RESULT_EXISTS", problem)
                 metadata_problems.append(
-                    f"superseded_by_dispatch_id {superseded_by!r} has no matching result entry"
+                    problem
                 )
             elif superseding_result.get("status") != "completed":
+                problem = (
+                    f"superseded_by_dispatch_id {superseded_by!r} "
+                    f"result.status={superseding_result.get('status')!r}, expected 'completed'"
+                )
+                if supersession_mode == "cross_family_substitution":
+                    problem = cfs_problem("SUPERSEDER_RESULT_COMPLETED", problem)
                 metadata_problems.append(
-                    f"superseded_by_dispatch_id {superseded_by!r} result.status={superseding_result.get('status')!r}, expected 'completed'"
+                    problem
                 )
             if (
                 superseding_intent is not None
                 and canonical_repo_path_key(superseding_intent.get("expected_artifact"), rb_lexical)
                 == canonical_repo_path_key(d.get("expected_artifact"), rb_lexical)
             ):
-                metadata_problems.append(
+                problem = (
                     f"superseded_by_dispatch_id {superseded_by!r} reuses advisory expected_artifact "
                     f"{d.get('expected_artifact')!r}; clean superseders need a new artifact path"
+                )
+                if supersession_mode == "cross_family_substitution":
+                    problem = cfs_problem("EXPECTED_ARTIFACT_DISTINCT", problem)
+                metadata_problems.append(
+                    problem
                 )
             if res is not None and superseding_result is not None:
                 for replacement_field in ("artifact_path", "prompt_path", "raw_output_path"):
@@ -1019,10 +1504,180 @@ for d in dispatches:
                         and canonical_repo_path_key(superseding_result.get(replacement_field), rb_lexical)
                         == canonical_repo_path_key(res.get(replacement_field), rb_lexical)
                     ):
-                        metadata_problems.append(
+                        problem = (
                             f"superseded_by_dispatch_id {superseded_by!r} reuses advisory "
                             f"{replacement_field}={res.get(replacement_field)!r}; clean superseders need new paths"
                         )
+                        if supersession_mode == "cross_family_substitution":
+                            problem = cfs_problem("REPLACEMENT_PATH_DISTINCT", problem)
+                        metadata_problems.append(
+                            problem
+                        )
+        if supersession_mode == "cross_family_substitution":
+            if provider_failure_class not in PROVIDER_FAILURE_CLASSES:
+                metadata_problems.append(
+                    cfs_problem(
+                        "PROVIDER_FAILURE_CLASS",
+                        f"cross_family_substitution requires provider_failure_class to be one of "
+                        f"{sorted(PROVIDER_FAILURE_CLASSES)!r}, got {provider_failure_class!r}",
+                    )
+                )
+            if not substitution_authority:
+                metadata_problems.append(
+                    cfs_problem("AUTHORITY_REQUIRED", "cross_family_substitution requires substitution_authority")
+                )
+            elif str(substitution_authority_raw or "") != substitution_authority or has_control_char(substitution_authority_raw):
+                metadata_problems.append(
+                    cfs_problem(
+                        "AUTHORITY_PRINTABLE",
+                        "cross_family_substitution substitution_authority must be trimmed printable text with no control characters",
+                    )
+                )
+            elif not substitution_authority_resolves(substitution_authority, did, superseded_by):
+                metadata_problems.append(
+                    cfs_problem(
+                        "AUTHORITY_RESOLVES",
+                        "cross_family_substitution substitution_authority must resolve to a docs/logs or "
+                        "docs/decisions path, or recorded decision id, whose file names this failed or substitute dispatch",
+                    )
+                )
+            if not substitution_reason:
+                metadata_problems.append(
+                    cfs_problem("REASON_REQUIRED", "cross_family_substitution requires substitution_reason")
+                )
+            elif str(substitution_reason_raw or "") != substitution_reason or has_control_char(substitution_reason_raw):
+                metadata_problems.append(
+                    cfs_problem(
+                        "REASON_PRINTABLE",
+                        "cross_family_substitution substitution_reason must be trimmed printable text with no control characters",
+                    )
+                )
+            elif not substitution_reason_is_scoped(substitution_reason, did):
+                metadata_problems.append(
+                    cfs_problem(
+                        "REASON_SCOPED",
+                        f"cross_family_substitution substitution_reason must name failed dispatch {did!r}",
+                    )
+                )
+            if substitution_scope != "single_dispatch":
+                metadata_problems.append(
+                    cfs_problem(
+                        "SCOPE_SINGLE",
+                        f"cross_family_substitution substitution_scope={substitution_scope!r}; "
+                        "expected 'single_dispatch' (blanket provider waivers are refused)",
+                    )
+                )
+            authority_broad_match = broad_substitution_match(substitution_authority)
+            reason_broad_match = broad_substitution_match(substitution_reason)
+            if authority_broad_match or reason_broad_match:
+                offending = (authority_broad_match or reason_broad_match).group(0)
+                metadata_problems.append(
+                    cfs_problem(
+                        "BROAD_WAIVER",
+                        "cross_family_substitution must be narrow and named; broad, permanent, provider-wide, "
+                        f"or future-deliverable waiver language is refused (matched {offending!r})",
+                    )
+                )
+            if res is not None:
+                if res.get("status") != "failed":
+                    metadata_problems.append(
+                        cfs_problem(
+                            "FAILED_STATUS",
+                            f"cross_family_substitution failed dispatch result.status={res.get('status')!r}, expected 'failed'",
+                        )
+                    )
+                for evidence_field in ("prompt_path", "prompt_sha256", "raw_output_path", "raw_output_hash"):
+                    if not res.get(evidence_field):
+                        metadata_problems.append(
+                            cfs_problem(
+                                "FAILED_EVIDENCE",
+                                f"cross_family_substitution failed dispatch missing {evidence_field}",
+                            )
+                        )
+                failed_exit_code = strict_int(res.get("exit_code"))
+                if failed_exit_code is None:
+                    metadata_problems.append(
+                        cfs_problem(
+                            "EXIT_CODE_INT",
+                            "cross_family_substitution failed dispatch exit_code must be a strict integer",
+                        )
+                    )
+                if provider_failure_class in {"429_exhausted", "fallback_exhausted"}:
+                    fallback_reason = str(res.get("fallback_reason") or "")
+                    if not (
+                        fallback_reason == "429_no_fallback_models"
+                        or re.match(r"^429_exhausted_after_[0-2]_fallbacks$", fallback_reason)
+                    ):
+                        metadata_problems.append(
+                            cfs_problem(
+                                "FALLBACK_REASON_429",
+                                f"cross_family_substitution provider_failure_class={provider_failure_class!r} "
+                                f"requires 429 fallback_reason, got {fallback_reason!r}",
+                            )
+                        )
+                    if not has_recorded_429_attempt(res):
+                        metadata_problems.append(
+                            cfs_problem(
+                                "RECORDED_429",
+                                f"cross_family_substitution provider_failure_class={provider_failure_class!r} "
+                                "requires recorded 429 attempt evidence",
+                            )
+                        )
+                if provider_failure_class == "provider_cli_error":
+                    if failed_exit_code in (None, 0):
+                        metadata_problems.append(
+                            cfs_problem(
+                                "PROVIDER_CLI_NONZERO",
+                                "cross_family_substitution provider_failure_class='provider_cli_error' "
+                                "requires strict nonzero failed dispatch exit_code",
+                            )
+                        )
+                if provider_failure_class == "provider_unavailable" and not has_provider_unavailable_evidence(res, did):
+                    metadata_problems.append(
+                        cfs_problem(
+                            "PROVIDER_UNAVAILABLE_EVIDENCE",
+                            "cross_family_substitution provider_failure_class='provider_unavailable' "
+                            "requires provider-unavailable evidence in primary stderr or structured provider_failure_evidence",
+                        )
+                    )
+                if provider_failure_class == "non_verdict_stdout" and not has_non_verdict_stdout_evidence(res):
+                    metadata_problems.append(
+                        cfs_problem(
+                            "NON_VERDICT_STDOUT",
+                            "cross_family_substitution provider_failure_class='non_verdict_stdout' "
+                            "requires exit_code=0 primary attempt with stdout_substantive=false",
+                        )
+                    )
+                if provider_failure_class == "operator_aborted_after_provider_failure":
+                    if not has_operator_abort_record(res, did):
+                        metadata_problems.append(
+                            cfs_problem(
+                                "OPERATOR_ABORT_RECORD",
+                                "cross_family_substitution provider_failure_class='operator_aborted_after_provider_failure' "
+                                "requires operator_abort_record with scoped printable reason",
+                            )
+                        )
+                    if not has_operator_abort_provider_failure_evidence(res, did):
+                        metadata_problems.append(
+                            cfs_problem(
+                                "OPERATOR_ABORT_EVIDENCE",
+                                "cross_family_substitution provider_failure_class='operator_aborted_after_provider_failure' "
+                                "requires recorded provider failure evidence before the abort",
+                            )
+                        )
+        elif supersession_mode == "same_family":
+            for cross_field in (
+                "provider_failure_class",
+                "substitution_authority",
+                "substitution_reason",
+                "substitution_scope",
+                "substituted_for_dispatch_id",
+                "failed_dispatch_ids",
+            ):
+                if d.get(cross_field) not in (None, "", []):
+                    metadata_problems.append(
+                        f"same_family advisory must not carry cross-family-only field {cross_field}"
+                    )
 
     # A. Result entry missing.
     if res is None:
@@ -1738,7 +2393,13 @@ for d in dispatches:
         fail_count += len(problems)
     elif advisory_only:
         note = "; ".join(advisory_notes) if advisory_notes else "non-gating advisory entry"
-        print(f"PASS advisory {did}: {fam}/{role} — superseded by {superseded_by} ({note})")
+        if supersession_mode == "cross_family_substitution":
+            print(
+                f"PASS advisory {did}: {fam}/{role} — superseded by authorized "
+                f"cross-family substitution {superseded_by} ({provider_failure_class}; {note})"
+            )
+        else:
+            print(f"PASS advisory {did}: {fam}/{role} — superseded by {superseded_by} ({note})")
     else:
         print(f"PASS {did}: {fam}/{role} — artifact {os.path.basename(exp_artifact)}")
 

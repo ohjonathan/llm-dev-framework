@@ -137,6 +137,15 @@ frontmatter, and same-provider model-variant labels do not count as
 strict-P3 proof. `verify-lifecycle-claim.sh --allow-warn` rejects every
 non-exception warning and every non-P3 defect.
 
+If a provider failed but an authorized cross-family substitute was
+wrapper-dispatched and `verify-family-dispatch.sh --require-complete`
+reported the failed entry as superseded by authorized cross-family
+substitution, record the failed provider attempt and the substitute
+authority in the timeline, including the failure class and the
+substitute dispatch id. Do not invoke
+`provider-limited-review-exception` for that strict bundle, and do not
+describe the authority as a blanket provider waiver.
+
 When a manifest sets `require_lifecycle_dispatch_bundles: true`, strict
 `framework lifecycle` retros MUST list `required_dispatch_bundles[]`
 for B.1, D.2, and D.5. The verifier runs

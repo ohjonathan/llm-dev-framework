@@ -75,7 +75,7 @@ bundle = Path(sys.argv[1])
 # sits two levels under repo root (frameworks/<name>/), go up two
 # directories; otherwise treat bundle itself as the repo root (used
 # in adopter installs that vendor the bundle elsewhere).
-repo_root = bundle.parent.parent if "frameworks" in str(bundle) else bundle
+repo_root = bundle.parent.parent if bundle.parent.name == "frameworks" else bundle
 manifests = sys.argv[2:]
 
 # P15 rule 1 enumerates the six review-artifact phases that MUST carry

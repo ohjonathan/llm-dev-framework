@@ -288,10 +288,23 @@ follows a three-tier escalation instead of hard-failing the round:
    non-substantive stdout), open a tooling investigation before
    relying on that family for any further gating review. Cross-family
    substitution, if authorized, is a new dispatch-intent entry with
-   `expected_model: auto`; the contaminated entry is advisory-only and
-   superseded, not mutated. A supplementary review-round is recorded
-   once the family recovers. This path MUST be documented in the
-   tracker with: outage start time, attempted models/dispatch IDs,
+   `expected_model: auto`; the contaminated/failed entry is
+   advisory-only, `status: failed`, and superseded, not mutated. The
+   failed entry must record `supersession_mode:
+   cross_family_substitution`, an explicit `provider_failure_class`
+   with class-specific evidence, `substitution_authority` resolving to
+   a `docs/logs/` or `docs/decisions/` path, or recorded decision id,
+   whose file names the failed or substitute dispatch,
+   `substitution_reason` naming the failed dispatch id,
+   and `substitution_scope: single_dispatch`. `verify-family-dispatch.sh
+   --require-complete` keeps the failed provider evidence visible and
+   reports it as superseded by authorized cross-family substitution
+   only when the substitute is a completed wrapper-dispatched entry
+   with the same role, an evidence cap no higher than the failed
+   attempt's cap, different family/provider, a matching substitute
+   back-link, and distinct prompt/raw/artifact paths. A supplementary review-round is
+   recorded once the family recovers. This path MUST be documented in
+   the tracker with: outage start time, attempted models/dispatch IDs,
    chosen board composition, captured stderr/raw/artifact hashes, and
    the commitment to a supplementary round. Proven workable on folio
    slice 6b.1 (where
@@ -318,6 +331,13 @@ entries, failed entries, advisory-only entries without completed
 superseders, or same-provider model-variant labels as strict P3 proof.
 `verify-lifecycle-claim.sh --allow-warn` is reserved for this named
 exception; non-exception warnings remain failures.
+
+Authorized cross-family substitution is not this transition exception
+when the substitute bundle satisfies strict dispatch verification. It
+is a narrow strict-provenance representation of provider unavailability:
+the failed provider attempt remains auditable, the substitute verdict
+counts only through its own completed wrapper evidence, and no blanket
+provider waiver carries into later deliverables.
 
 <!-- Provenance: playbook §2 intentional model diversity; v1.0.0 review board verdict §7 B1; v1.1 extension scope per docs/v1.1-doctrine-decisions.md §3; v1.2 adversarial-family invariant per docs/v1.2-build-plan.md §Phase-1.1; v1.3 reviewer-family unavailability ladder per docs/v1.3-build-plan.md §Phase-1.3 -->
 
