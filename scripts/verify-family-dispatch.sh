@@ -549,6 +549,53 @@ PROVIDER_UNAVAILABLE_RE = re.compile(
 PROVIDER_FAILURE_EVIDENCE_SOURCES = {"status_page", "monitoring_dashboard", "cli_stderr"}
 OPERATOR_ID_RE = re.compile(r"^[A-Za-z0-9._@-]{3,}$")
 ABORT_WINDOW_SECONDS = 24 * 60 * 60
+# Keep the default authority surface narrow. Forks with a different
+# decision-log layout can audit and change this one tuple without hunting
+# through the resolver; do not widen it implicitly from environment state.
+CFS_AUTHORITY_ROOTS = ("docs/logs", "docs/decisions")
+CFS_AUTHORITY_PREFIXES = tuple(f"{root}/" for root in CFS_AUTHORITY_ROOTS)
+# Stable diagnostic rule ids. Keep these tokens append-only so fixtures,
+# review-board harnesses, and downstream adopters can assert the rule id
+# without coupling to the explanatory prose.
+CFS_RULE = {
+    "SUPERSEDER_ROLE": "CFS-01",
+    "SUPERSEDER_FAMILY": "CFS-02",
+    "SUPERSEDER_PROVIDER": "CFS-03",
+    "SUPERSEDER_MODEL": "CFS-04",
+    "SUPERSEDER_METHOD": "CFS-05",
+    "FAILED_METHOD": "CFS-06",
+    "SUBSTITUTED_FOR": "CFS-07",
+    "FAILED_IDS_TYPE": "CFS-08",
+    "FAILED_IDS_INCLUDE": "CFS-09",
+    "BACKLINK": "CFS-10",
+    "ADVERSARIAL_AUTHOR_FAMILY": "CFS-11",
+    "ADVERSARIAL_PROVIDER_DISTINCT": "CFS-12",
+    "EVIDENCE_CAP_KNOWN": "CFS-13",
+    "EVIDENCE_CAP_BOUND": "CFS-14",
+    "PROVIDER_FAILURE_CLASS": "CFS-15",
+    "AUTHORITY_REQUIRED": "CFS-16",
+    "AUTHORITY_PRINTABLE": "CFS-17",
+    "AUTHORITY_RESOLVES": "CFS-18",
+    "REASON_REQUIRED": "CFS-19",
+    "REASON_PRINTABLE": "CFS-20",
+    "REASON_SCOPED": "CFS-21",
+    "SCOPE_SINGLE": "CFS-22",
+    "BROAD_WAIVER": "CFS-23",
+    "FAILED_STATUS": "CFS-24",
+    "FAILED_EVIDENCE": "CFS-25",
+    "EXIT_CODE_INT": "CFS-26",
+    "FALLBACK_REASON_429": "CFS-27",
+    "RECORDED_429": "CFS-28",
+    "PROVIDER_CLI_NONZERO": "CFS-29",
+    "PROVIDER_UNAVAILABLE_EVIDENCE": "CFS-30",
+    "NON_VERDICT_STDOUT": "CFS-31",
+    "OPERATOR_ABORT_RECORD": "CFS-32",
+    "OPERATOR_ABORT_EVIDENCE": "CFS-33",
+    "SUPERSEDER_RESULT_EXISTS": "CFS-34",
+    "SUPERSEDER_RESULT_COMPLETED": "CFS-35",
+    "EXPECTED_ARTIFACT_DISTINCT": "CFS-36",
+    "REPLACEMENT_PATH_DISTINCT": "CFS-37",
+}
 INVISIBLE_CODEPOINTS = {
     0x200B, 0x200C, 0x200D, 0x2060, 0xFEFF,   # zero-width + WJ + BOM
     0x00A0,                                    # non-breaking space
@@ -563,6 +610,10 @@ CONTROL_CHAR_RE = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 
 def has_429_evidence(value):
     return bool(M5_429_RE.search(str(value or "")))
+
+
+def cfs_problem(rule_key, message):
+    return f"[{CFS_RULE[rule_key]}] {message}"
 
 
 def normalize_audit_text(value):
@@ -602,7 +653,7 @@ def is_safe_repo_relative_authority_path(value, failed_dispatch_id, substitute_d
     parts = Path(raw).parts
     if ".." in parts or raw.startswith("review-board/") or raw.startswith("."):
         return False
-    if not (raw.startswith("docs/logs/") or raw.startswith("docs/decisions/")):
+    if not any(raw.startswith(prefix) for prefix in CFS_AUTHORITY_PREFIXES):
         return False
     candidate = repo_root / raw
     try:
@@ -617,7 +668,7 @@ def authority_id_is_recorded(value, failed_dispatch_id, substitute_dispatch_id):
     raw = str(value or "").strip()
     if not SUBSTITUTION_AUTHORITY_ID_RE.match(raw):
         return False
-    search_roots = [repo_root / "docs" / "logs", repo_root / "docs" / "decisions"]
+    search_roots = [repo_root / Path(root) for root in CFS_AUTHORITY_ROOTS]
     for root in search_roots:
         paths = [root] if root.is_file() else list(root.rglob("*.md")) if root.is_dir() else []
         for path in paths:
@@ -1286,66 +1337,99 @@ for d in dispatches:
                 elif supersession_mode == "cross_family_substitution":
                     if superseding_intent.get("role") != role:
                         metadata_problems.append(
-                            f"cross_family_substitution superseder {superseded_by!r} "
-                            f"role={superseding_intent.get('role')!r} != failed role={role!r}"
+                            cfs_problem(
+                                "SUPERSEDER_ROLE",
+                                f"cross_family_substitution superseder {superseded_by!r} "
+                                f"role={superseding_intent.get('role')!r} != failed role={role!r}",
+                            )
                         )
                     if superseding_intent.get("family") == fam:
                         metadata_problems.append(
-                            f"cross_family_substitution superseder {superseded_by!r} "
-                            f"must change family from failed family {fam!r}"
+                            cfs_problem(
+                                "SUPERSEDER_FAMILY",
+                                f"cross_family_substitution superseder {superseded_by!r} "
+                                f"must change family from failed family {fam!r}",
+                            )
                         )
                     if provider_segment(superseding_intent.get("expected_provider")) == provider_segment(exp_provider):
                         metadata_problems.append(
-                            f"cross_family_substitution superseder {superseded_by!r} "
-                            f"expected_provider={superseding_intent.get('expected_provider')!r} "
-                            f"does not differ from failed expected_provider={exp_provider!r}"
+                            cfs_problem(
+                                "SUPERSEDER_PROVIDER",
+                                f"cross_family_substitution superseder {superseded_by!r} "
+                                f"expected_provider={superseding_intent.get('expected_provider')!r} "
+                                f"does not differ from failed expected_provider={exp_provider!r}",
+                            )
                         )
                     if superseding_intent.get("expected_model") != "auto":
                         metadata_problems.append(
-                            f"cross_family_substitution superseder {superseded_by!r} "
-                            f"expected_model={superseding_intent.get('expected_model')!r}, expected 'auto'"
+                            cfs_problem(
+                                "SUPERSEDER_MODEL",
+                                f"cross_family_substitution superseder {superseded_by!r} "
+                                f"expected_model={superseding_intent.get('expected_model')!r}, expected 'auto'",
+                            )
                         )
                     if superseding_intent.get("dispatch_method", "external-cli") != "external-cli":
                         metadata_problems.append(
-                            f"cross_family_substitution superseder {superseded_by!r} "
-                            "must be wrapper-dispatched external-cli"
+                            cfs_problem(
+                                "SUPERSEDER_METHOD",
+                                f"cross_family_substitution superseder {superseded_by!r} "
+                                "must be wrapper-dispatched external-cli",
+                            )
                         )
                     if intent_dispatch_method != "external-cli":
                         metadata_problems.append(
-                            "cross_family_substitution failed dispatch must be an external-cli wrapper attempt"
+                            cfs_problem(
+                                "FAILED_METHOD",
+                                "cross_family_substitution failed dispatch must be an external-cli wrapper attempt",
+                            )
                         )
                     substituted_for = superseding_intent.get("substituted_for_dispatch_id")
                     failed_ids_raw = superseding_intent.get("failed_dispatch_ids")
                     failed_ids = failed_ids_raw or []
                     if substituted_for not in (None, "", did):
                         metadata_problems.append(
-                            f"cross_family_substitution superseder {superseded_by!r} "
-                            f"substituted_for_dispatch_id={substituted_for!r} "
-                            f"!= failed dispatch {did!r}"
+                            cfs_problem(
+                                "SUBSTITUTED_FOR",
+                                f"cross_family_substitution superseder {superseded_by!r} "
+                                f"substituted_for_dispatch_id={substituted_for!r} "
+                                f"!= failed dispatch {did!r}",
+                            )
                         )
                     if failed_ids_raw is not None and not isinstance(failed_ids_raw, list):
                         metadata_problems.append(
-                            f"cross_family_substitution superseder {superseded_by!r} "
-                            f"failed_dispatch_ids must be a list, got {type(failed_ids_raw).__name__}"
+                            cfs_problem(
+                                "FAILED_IDS_TYPE",
+                                f"cross_family_substitution superseder {superseded_by!r} "
+                                f"failed_dispatch_ids must be a list, got {type(failed_ids_raw).__name__}",
+                            )
                         )
                         failed_ids = []
                     elif failed_ids_raw is not None and did not in failed_ids:
                         metadata_problems.append(
-                            f"cross_family_substitution superseder {superseded_by!r} "
-                            f"failed_dispatch_ids={failed_ids!r} does not include failed dispatch {did!r}"
+                            cfs_problem(
+                                "FAILED_IDS_INCLUDE",
+                                f"cross_family_substitution superseder {superseded_by!r} "
+                                f"failed_dispatch_ids={failed_ids!r} does not include failed dispatch {did!r}",
+                            )
                         )
                     if substituted_for != did and did not in failed_ids:
                         metadata_problems.append(
-                            f"cross_family_substitution superseder {superseded_by!r} must carry "
-                            f"substituted_for_dispatch_id={did!r} or failed_dispatch_ids including {did!r}"
+                            cfs_problem(
+                                "BACKLINK",
+                                f"cross_family_substitution superseder {superseded_by!r} must carry "
+                                f"substituted_for_dispatch_id={did!r} or failed_dispatch_ids including {did!r}",
+                            )
                         )
                     if (
                         role == "adversarial"
                         and not authoring_session_family
                     ):
                         metadata_problems.append(
-                            f"cross_family_substitution superseder {superseded_by!r} requires "
-                            "top-level authoring_session_family for adversarial substitutions"
+                            cfs_problem(
+                                "ADVERSARIAL_AUTHOR_FAMILY",
+                                f"cross_family_substitution superseder {superseded_by!r} requires "
+                                "top-level authoring_session_family for adversarial substitutions",
+                            )
                         )
                     if (
                         role == "adversarial"
@@ -1354,41 +1438,64 @@ for d in dispatches:
                         == provider_segment(authoring_session_family)
                     ):
                         metadata_problems.append(
-                            f"cross_family_substitution superseder {superseded_by!r} "
-                            f"provider {superseding_intent.get('expected_provider')!r} violates "
-                            f"the adversarial provider-distinct invariant for authoring_session_family "
-                            f"{authoring_session_family!r}"
+                            cfs_problem(
+                                "ADVERSARIAL_PROVIDER_DISTINCT",
+                                f"cross_family_substitution superseder {superseded_by!r} "
+                                f"provider {superseding_intent.get('expected_provider')!r} violates "
+                                f"the adversarial provider-distinct invariant for authoring_session_family "
+                                f"{authoring_session_family!r}",
+                            )
                         )
                     failed_cap_rank = cap_rank.get(d.get("evidence_cap"), -1)
                     substitute_cap_rank = cap_rank.get(superseding_intent.get("evidence_cap"), -1)
                     if failed_cap_rank < 0 or substitute_cap_rank < 0:
                         metadata_problems.append(
-                            f"cross_family_substitution superseder {superseded_by!r} "
-                            f"uses unknown evidence cap relation "
-                            f"failed={d.get('evidence_cap')!r}, substitute={superseding_intent.get('evidence_cap')!r}"
+                            cfs_problem(
+                                "EVIDENCE_CAP_KNOWN",
+                                f"cross_family_substitution superseder {superseded_by!r} "
+                                f"uses unknown evidence cap relation "
+                                f"failed={d.get('evidence_cap')!r}, substitute={superseding_intent.get('evidence_cap')!r}",
+                            )
                         )
                     elif substitute_cap_rank > failed_cap_rank:
                         metadata_problems.append(
-                            f"cross_family_substitution superseder {superseded_by!r} "
-                            f"evidence_cap={superseding_intent.get('evidence_cap')!r} "
-                            f"exceeds failed evidence_cap={d.get('evidence_cap')!r}"
+                            cfs_problem(
+                                "EVIDENCE_CAP_BOUND",
+                                f"cross_family_substitution superseder {superseded_by!r} "
+                                f"evidence_cap={superseding_intent.get('evidence_cap')!r} "
+                                f"exceeds failed evidence_cap={d.get('evidence_cap')!r}",
+                            )
                         )
             if superseding_result is None:
+                problem = f"superseded_by_dispatch_id {superseded_by!r} has no matching result entry"
+                if supersession_mode == "cross_family_substitution":
+                    problem = cfs_problem("SUPERSEDER_RESULT_EXISTS", problem)
                 metadata_problems.append(
-                    f"superseded_by_dispatch_id {superseded_by!r} has no matching result entry"
+                    problem
                 )
             elif superseding_result.get("status") != "completed":
+                problem = (
+                    f"superseded_by_dispatch_id {superseded_by!r} "
+                    f"result.status={superseding_result.get('status')!r}, expected 'completed'"
+                )
+                if supersession_mode == "cross_family_substitution":
+                    problem = cfs_problem("SUPERSEDER_RESULT_COMPLETED", problem)
                 metadata_problems.append(
-                    f"superseded_by_dispatch_id {superseded_by!r} result.status={superseding_result.get('status')!r}, expected 'completed'"
+                    problem
                 )
             if (
                 superseding_intent is not None
                 and canonical_repo_path_key(superseding_intent.get("expected_artifact"), rb_lexical)
                 == canonical_repo_path_key(d.get("expected_artifact"), rb_lexical)
             ):
-                metadata_problems.append(
+                problem = (
                     f"superseded_by_dispatch_id {superseded_by!r} reuses advisory expected_artifact "
                     f"{d.get('expected_artifact')!r}; clean superseders need a new artifact path"
+                )
+                if supersession_mode == "cross_family_substitution":
+                    problem = cfs_problem("EXPECTED_ARTIFACT_DISTINCT", problem)
+                metadata_problems.append(
+                    problem
                 )
             if res is not None and superseding_result is not None:
                 for replacement_field in ("artifact_path", "prompt_path", "raw_output_path"):
@@ -1397,64 +1504,103 @@ for d in dispatches:
                         and canonical_repo_path_key(superseding_result.get(replacement_field), rb_lexical)
                         == canonical_repo_path_key(res.get(replacement_field), rb_lexical)
                     ):
-                        metadata_problems.append(
+                        problem = (
                             f"superseded_by_dispatch_id {superseded_by!r} reuses advisory "
                             f"{replacement_field}={res.get(replacement_field)!r}; clean superseders need new paths"
+                        )
+                        if supersession_mode == "cross_family_substitution":
+                            problem = cfs_problem("REPLACEMENT_PATH_DISTINCT", problem)
+                        metadata_problems.append(
+                            problem
                         )
         if supersession_mode == "cross_family_substitution":
             if provider_failure_class not in PROVIDER_FAILURE_CLASSES:
                 metadata_problems.append(
-                    f"cross_family_substitution requires provider_failure_class to be one of "
-                    f"{sorted(PROVIDER_FAILURE_CLASSES)!r}, got {provider_failure_class!r}"
+                    cfs_problem(
+                        "PROVIDER_FAILURE_CLASS",
+                        f"cross_family_substitution requires provider_failure_class to be one of "
+                        f"{sorted(PROVIDER_FAILURE_CLASSES)!r}, got {provider_failure_class!r}",
+                    )
                 )
             if not substitution_authority:
-                metadata_problems.append("cross_family_substitution requires substitution_authority")
+                metadata_problems.append(
+                    cfs_problem("AUTHORITY_REQUIRED", "cross_family_substitution requires substitution_authority")
+                )
             elif str(substitution_authority_raw or "") != substitution_authority or has_control_char(substitution_authority_raw):
                 metadata_problems.append(
-                    "cross_family_substitution substitution_authority must be trimmed printable text with no control characters"
+                    cfs_problem(
+                        "AUTHORITY_PRINTABLE",
+                        "cross_family_substitution substitution_authority must be trimmed printable text with no control characters",
+                    )
                 )
             elif not substitution_authority_resolves(substitution_authority, did, superseded_by):
                 metadata_problems.append(
-                    "cross_family_substitution substitution_authority must resolve to a docs/logs or "
-                    "docs/decisions path, or recorded decision id, whose file names this failed or substitute dispatch"
+                    cfs_problem(
+                        "AUTHORITY_RESOLVES",
+                        "cross_family_substitution substitution_authority must resolve to a docs/logs or "
+                        "docs/decisions path, or recorded decision id, whose file names this failed or substitute dispatch",
+                    )
                 )
             if not substitution_reason:
-                metadata_problems.append("cross_family_substitution requires substitution_reason")
+                metadata_problems.append(
+                    cfs_problem("REASON_REQUIRED", "cross_family_substitution requires substitution_reason")
+                )
             elif str(substitution_reason_raw or "") != substitution_reason or has_control_char(substitution_reason_raw):
                 metadata_problems.append(
-                    "cross_family_substitution substitution_reason must be trimmed printable text with no control characters"
+                    cfs_problem(
+                        "REASON_PRINTABLE",
+                        "cross_family_substitution substitution_reason must be trimmed printable text with no control characters",
+                    )
                 )
             elif not substitution_reason_is_scoped(substitution_reason, did):
                 metadata_problems.append(
-                    f"cross_family_substitution substitution_reason must name failed dispatch {did!r}"
+                    cfs_problem(
+                        "REASON_SCOPED",
+                        f"cross_family_substitution substitution_reason must name failed dispatch {did!r}",
+                    )
                 )
             if substitution_scope != "single_dispatch":
                 metadata_problems.append(
-                    f"cross_family_substitution substitution_scope={substitution_scope!r}; "
-                    "expected 'single_dispatch' (blanket provider waivers are refused)"
+                    cfs_problem(
+                        "SCOPE_SINGLE",
+                        f"cross_family_substitution substitution_scope={substitution_scope!r}; "
+                        "expected 'single_dispatch' (blanket provider waivers are refused)",
+                    )
                 )
             authority_broad_match = broad_substitution_match(substitution_authority)
             reason_broad_match = broad_substitution_match(substitution_reason)
             if authority_broad_match or reason_broad_match:
                 offending = (authority_broad_match or reason_broad_match).group(0)
                 metadata_problems.append(
-                    "cross_family_substitution must be narrow and named; broad, permanent, provider-wide, "
-                    f"or future-deliverable waiver language is refused (matched {offending!r})"
+                    cfs_problem(
+                        "BROAD_WAIVER",
+                        "cross_family_substitution must be narrow and named; broad, permanent, provider-wide, "
+                        f"or future-deliverable waiver language is refused (matched {offending!r})",
+                    )
                 )
             if res is not None:
                 if res.get("status") != "failed":
                     metadata_problems.append(
-                        f"cross_family_substitution failed dispatch result.status={res.get('status')!r}, expected 'failed'"
+                        cfs_problem(
+                            "FAILED_STATUS",
+                            f"cross_family_substitution failed dispatch result.status={res.get('status')!r}, expected 'failed'",
+                        )
                     )
                 for evidence_field in ("prompt_path", "prompt_sha256", "raw_output_path", "raw_output_hash"):
                     if not res.get(evidence_field):
                         metadata_problems.append(
-                            f"cross_family_substitution failed dispatch missing {evidence_field}"
+                            cfs_problem(
+                                "FAILED_EVIDENCE",
+                                f"cross_family_substitution failed dispatch missing {evidence_field}",
+                            )
                         )
                 failed_exit_code = strict_int(res.get("exit_code"))
                 if failed_exit_code is None:
                     metadata_problems.append(
-                        "cross_family_substitution failed dispatch exit_code must be a strict integer"
+                        cfs_problem(
+                            "EXIT_CODE_INT",
+                            "cross_family_substitution failed dispatch exit_code must be a strict integer",
+                        )
                     )
                 if provider_failure_class in {"429_exhausted", "fallback_exhausted"}:
                     fallback_reason = str(res.get("fallback_reason") or "")
@@ -1463,40 +1609,61 @@ for d in dispatches:
                         or re.match(r"^429_exhausted_after_[0-2]_fallbacks$", fallback_reason)
                     ):
                         metadata_problems.append(
-                            f"cross_family_substitution provider_failure_class={provider_failure_class!r} "
-                            f"requires 429 fallback_reason, got {fallback_reason!r}"
+                            cfs_problem(
+                                "FALLBACK_REASON_429",
+                                f"cross_family_substitution provider_failure_class={provider_failure_class!r} "
+                                f"requires 429 fallback_reason, got {fallback_reason!r}",
+                            )
                         )
                     if not has_recorded_429_attempt(res):
                         metadata_problems.append(
-                            f"cross_family_substitution provider_failure_class={provider_failure_class!r} "
-                            "requires recorded 429 attempt evidence"
+                            cfs_problem(
+                                "RECORDED_429",
+                                f"cross_family_substitution provider_failure_class={provider_failure_class!r} "
+                                "requires recorded 429 attempt evidence",
+                            )
                         )
                 if provider_failure_class == "provider_cli_error":
                     if failed_exit_code in (None, 0):
                         metadata_problems.append(
-                            "cross_family_substitution provider_failure_class='provider_cli_error' "
-                            "requires strict nonzero failed dispatch exit_code"
+                            cfs_problem(
+                                "PROVIDER_CLI_NONZERO",
+                                "cross_family_substitution provider_failure_class='provider_cli_error' "
+                                "requires strict nonzero failed dispatch exit_code",
+                            )
                         )
                 if provider_failure_class == "provider_unavailable" and not has_provider_unavailable_evidence(res, did):
                     metadata_problems.append(
-                        "cross_family_substitution provider_failure_class='provider_unavailable' "
-                        "requires provider-unavailable evidence in primary stderr or structured provider_failure_evidence"
+                        cfs_problem(
+                            "PROVIDER_UNAVAILABLE_EVIDENCE",
+                            "cross_family_substitution provider_failure_class='provider_unavailable' "
+                            "requires provider-unavailable evidence in primary stderr or structured provider_failure_evidence",
+                        )
                     )
                 if provider_failure_class == "non_verdict_stdout" and not has_non_verdict_stdout_evidence(res):
                     metadata_problems.append(
-                        "cross_family_substitution provider_failure_class='non_verdict_stdout' "
-                        "requires exit_code=0 primary attempt with stdout_substantive=false"
+                        cfs_problem(
+                            "NON_VERDICT_STDOUT",
+                            "cross_family_substitution provider_failure_class='non_verdict_stdout' "
+                            "requires exit_code=0 primary attempt with stdout_substantive=false",
+                        )
                     )
                 if provider_failure_class == "operator_aborted_after_provider_failure":
                     if not has_operator_abort_record(res, did):
                         metadata_problems.append(
-                            "cross_family_substitution provider_failure_class='operator_aborted_after_provider_failure' "
-                            "requires operator_abort_record with scoped printable reason"
+                            cfs_problem(
+                                "OPERATOR_ABORT_RECORD",
+                                "cross_family_substitution provider_failure_class='operator_aborted_after_provider_failure' "
+                                "requires operator_abort_record with scoped printable reason",
+                            )
                         )
                     if not has_operator_abort_provider_failure_evidence(res, did):
                         metadata_problems.append(
-                            "cross_family_substitution provider_failure_class='operator_aborted_after_provider_failure' "
-                            "requires recorded provider failure evidence before the abort"
+                            cfs_problem(
+                                "OPERATOR_ABORT_EVIDENCE",
+                                "cross_family_substitution provider_failure_class='operator_aborted_after_provider_failure' "
+                                "requires recorded provider failure evidence before the abort",
+                            )
                         )
         elif supersession_mode == "same_family":
             for cross_field in (

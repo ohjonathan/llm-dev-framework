@@ -1467,7 +1467,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: missing substitution authority",
             run_verify(missing_authority_intent, missing_authority_result),
-            "requires substitution_authority",
+            "[CFS-16]",
         )
 
         missing_reason_intent, missing_reason_result = build_case(
@@ -1479,7 +1479,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: missing substitution reason",
             run_verify(missing_reason_intent, missing_reason_result),
-            "requires substitution_reason",
+            "[CFS-19]",
         )
 
         missing_class_intent, missing_class_result = build_case(
@@ -1491,7 +1491,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: missing provider failure class",
             run_verify(missing_class_intent, missing_class_result),
-            "requires provider_failure_class",
+            "[CFS-15]",
         )
 
         invalid_class_intent, invalid_class_result = build_case(
@@ -1503,7 +1503,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: invalid provider failure class",
             run_verify(invalid_class_intent, invalid_class_result),
-            "requires provider_failure_class",
+            "[CFS-15]",
         )
 
         missing_raw_intent, missing_raw_result = build_case(
@@ -1514,7 +1514,7 @@ def main() -> int:
         missing_raw = run_verify(missing_raw_intent, missing_raw_result)
         if (
             missing_raw.returncode == 0
-            or "failed dispatch missing raw_output_path" not in (missing_raw.stdout + missing_raw.stderr)
+            or "[CFS-25]" not in (missing_raw.stdout + missing_raw.stderr)
         ):
             failures.append(
                 "cross-family substitution verifier: expected missing failed raw evidence to fail; "
@@ -1529,7 +1529,7 @@ def main() -> int:
         incomplete_substitute = run_verify(incomplete_substitute_intent, incomplete_substitute_result)
         if (
             incomplete_substitute.returncode == 0
-            or "expected 'completed'" not in (
+            or "[CFS-35]" not in (
                 incomplete_substitute.stdout + incomplete_substitute.stderr
             )
         ):
@@ -1547,7 +1547,7 @@ def main() -> int:
         same_provider = run_verify(same_provider_intent, same_provider_result)
         if (
             same_provider.returncode == 0
-            or "must change family" not in (same_provider.stdout + same_provider.stderr)
+            or "[CFS-02]" not in (same_provider.stdout + same_provider.stderr)
         ):
             failures.append(
                 "cross-family substitution verifier: expected same-provider substitute to fail; "
@@ -1563,7 +1563,7 @@ def main() -> int:
         blanket = run_verify(blanket_intent, blanket_result)
         if (
             blanket.returncode == 0
-            or "broad, permanent, provider-wide, or future-deliverable waiver language is refused" not in (
+            or "[CFS-23]" not in (
                 blanket.stdout + blanket.stderr
             )
         ):
@@ -1581,7 +1581,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: fake authority id",
             run_verify(authority_id_intent, authority_id_result),
-            "substitution_authority must resolve",
+            "[CFS-18]",
         )
 
         authority_text_intent, authority_text_result = build_case(
@@ -1593,7 +1593,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: plain-text authority",
             run_verify(authority_text_intent, authority_text_result),
-            "substitution_authority must resolve",
+            "[CFS-18]",
         )
 
         authority_readme_intent, authority_readme_result = build_case(
@@ -1605,7 +1605,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: unrelated top-level authority path",
             run_verify(authority_readme_intent, authority_readme_result),
-            "substitution_authority must resolve",
+            "[CFS-18]",
         )
 
         authority_traversal_intent, authority_traversal_result = build_case(
@@ -1617,7 +1617,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: traversal authority path",
             run_verify(authority_traversal_intent, authority_traversal_result),
-            "substitution_authority must resolve",
+            "[CFS-18]",
         )
 
         authority_control_intent, authority_control_result = build_case(
@@ -1629,7 +1629,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: control-character authority",
             run_verify(authority_control_intent, authority_control_result),
-            "substitution_authority must be trimmed printable text",
+            "[CFS-17]",
         )
 
         reason_unscoped_intent, reason_unscoped_result = build_case(
@@ -1641,7 +1641,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: unscoped substitution reason",
             run_verify(reason_unscoped_intent, reason_unscoped_result),
-            "substitution_reason must name failed dispatch",
+            "[CFS-21]",
         )
 
         reason_date_only_intent, reason_date_only_result = build_case(
@@ -1653,7 +1653,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: date-only substitution reason",
             run_verify(reason_date_only_intent, reason_date_only_result),
-            "substitution_reason must name failed dispatch",
+            "[CFS-21]",
         )
 
         reason_invalid_date_intent, reason_invalid_date_result = build_case(
@@ -1665,7 +1665,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: invalid-date substitution reason",
             run_verify(reason_invalid_date_intent, reason_invalid_date_result),
-            "substitution_reason must name failed dispatch",
+            "[CFS-21]",
         )
 
         for reason_name, broad_reason in {
@@ -1685,7 +1685,7 @@ def main() -> int:
                 failures,
                 f"cross-family substitution verifier: broad reason {reason_name}",
                 run_verify(broad_intent, broad_result),
-                "broad, permanent, provider-wide, or future-deliverable waiver language is refused",
+                "[CFS-23]",
             )
 
         reason_code_fence_intent, reason_code_fence_result = build_case(
@@ -1697,7 +1697,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: broad reason inside code fence",
             run_verify(reason_code_fence_intent, reason_code_fence_result),
-            "broad, permanent, provider-wide, or future-deliverable waiver language is refused",
+            "[CFS-23]",
         )
 
         compound_intent, compound_result = build_case(
@@ -1710,7 +1710,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: compound authority/date/fenced-waiver bypass",
             run_verify(compound_intent, compound_result),
-            "substitution_authority must resolve",
+            "[CFS-18]",
         )
 
         scope_blank_intent, scope_blank_result = mutated_cross_case(
@@ -1722,7 +1722,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: blank substitution scope",
             run_verify(scope_blank_intent, scope_blank_result),
-            "expected 'single_dispatch'",
+            "[CFS-22]",
         )
 
         no_backlink_intent, no_backlink_result = build_case(
@@ -1734,7 +1734,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: missing substitute back-link",
             run_verify(no_backlink_intent, no_backlink_result),
-            "must carry substituted_for_dispatch_id",
+            "[CFS-10]",
         )
 
         wrong_backlink_intent, wrong_backlink_result = mutated_cross_case(
@@ -1751,7 +1751,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: wrong substitute back-link",
             run_verify(wrong_backlink_intent, wrong_backlink_result),
-            "does not include failed dispatch",
+            "[CFS-09]",
         )
 
         provider_unavailable_clean_intent, provider_unavailable_clean_result = mutated_cross_case(
@@ -1766,7 +1766,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: provider_unavailable without evidence",
             run_verify(provider_unavailable_clean_intent, provider_unavailable_clean_result),
-            "requires provider-unavailable evidence",
+            "[CFS-30]",
         )
 
         provider_unavailable_structured_intent, provider_unavailable_structured_result = mutated_cross_case(
@@ -1823,7 +1823,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: fake provider_failure_evidence",
             run_verify(provider_unavailable_fake_evidence_intent, provider_unavailable_fake_evidence_result),
-            "requires provider-unavailable evidence",
+            "[CFS-30]",
         )
 
         cli_null_intent, cli_null_result = mutated_cross_case(
@@ -1836,7 +1836,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: provider_cli_error null exit_code",
             run_verify(cli_null_intent, cli_null_result),
-            "exit_code must be a strict integer",
+            "[CFS-26]",
         )
 
         cli_string_intent, cli_string_result = mutated_cross_case(
@@ -1849,7 +1849,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: provider_cli_error string exit_code",
             run_verify(cli_string_intent, cli_string_result),
-            "exit_code must be a strict integer",
+            "[CFS-26]",
         )
 
         cli_zero_intent, cli_zero_result = mutated_cross_case(
@@ -1862,7 +1862,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: provider_cli_error zero exit_code",
             run_verify(cli_zero_intent, cli_zero_result),
-            "requires strict nonzero failed dispatch exit_code",
+            "[CFS-29]",
         )
 
         non_verdict_bad_intent, non_verdict_bad_result = mutated_cross_case(
@@ -1875,7 +1875,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: non_verdict_stdout without stdout evidence",
             run_verify(non_verdict_bad_intent, non_verdict_bad_result),
-            "requires exit_code=0 primary attempt with stdout_substantive=false",
+            "[CFS-31]",
         )
 
         abort_no_record_intent, abort_no_record_result = mutated_cross_case(
@@ -1888,7 +1888,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: operator abort missing record",
             run_verify(abort_no_record_intent, abort_no_record_result),
-            "requires operator_abort_record",
+            "[CFS-32]",
         )
 
         abort_date_only_intent, abort_date_only_result = mutated_cross_case(
@@ -1903,7 +1903,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: operator abort date-only reason",
             run_verify(abort_date_only_intent, abort_date_only_result),
-            "requires operator_abort_record",
+            "[CFS-32]",
         )
 
         abort_stale_time_intent, abort_stale_time_result = mutated_cross_case(
@@ -1918,7 +1918,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: operator abort timestamp outside failed attempt window",
             run_verify(abort_stale_time_intent, abort_stale_time_result),
-            "requires operator_abort_record",
+            "[CFS-32]",
         )
 
         orch_sub_intent, orch_sub_result = build_case(
@@ -1929,7 +1929,7 @@ def main() -> int:
         orch_sub = run_verify(orch_sub_intent, orch_sub_result)
         if (
             orch_sub.returncode == 0
-            or "must be wrapper-dispatched external-cli" not in (orch_sub.stdout + orch_sub.stderr)
+            or "[CFS-05]" not in (orch_sub.stdout + orch_sub.stderr)
         ):
             failures.append(
                 "cross-family substitution verifier: expected non-wrapper substitute to fail; "
@@ -1944,7 +1944,7 @@ def main() -> int:
         literal_model = run_verify(literal_model_intent, literal_model_result)
         if (
             literal_model.returncode == 0
-            or "expected_model='opus', expected 'auto'" not in (
+            or "[CFS-04]" not in (
                 literal_model.stdout + literal_model.stderr
             )
         ):
@@ -1996,7 +1996,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: failed dispatch result must stay failed",
             run_verify(failed_completed_intent, failed_completed_result),
-            "expected 'failed'",
+            "[CFS-24]",
         )
 
         missing_prompt_intent, missing_prompt_result = mutated_cross_case(
@@ -2008,7 +2008,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: missing prompt evidence",
             run_verify(missing_prompt_intent, missing_prompt_result),
-            "failed dispatch missing prompt_path",
+            "[CFS-25]",
         )
 
         bad_fallback_reason_intent, bad_fallback_reason_result = mutated_cross_case(
@@ -2020,7 +2020,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: invalid 429 fallback_reason",
             run_verify(bad_fallback_reason_intent, bad_fallback_reason_result),
-            "requires 429 fallback_reason",
+            "[CFS-27]",
         )
 
         missing_429_intent, missing_429_result = mutated_cross_case(
@@ -2034,7 +2034,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: missing recorded 429 evidence",
             run_verify(missing_429_intent, missing_429_result),
-            "requires recorded 429 attempt evidence",
+            "[CFS-28]",
         )
 
         role_mismatch_intent, role_mismatch_result = build_case(
@@ -2046,7 +2046,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: superseder role mismatch",
             run_verify(role_mismatch_intent, role_mismatch_result),
-            "role='adversarial' != failed role",
+            "[CFS-01]",
         )
 
         failed_method_intent, failed_method_result = mutated_cross_case(
@@ -2058,7 +2058,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: failed dispatch method",
             run_verify(failed_method_intent, failed_method_result),
-            "failed dispatch must be an external-cli wrapper attempt",
+            "[CFS-06]",
         )
 
         higher_cap_intent, higher_cap_result = mutated_cross_case(
@@ -2070,7 +2070,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: substitute evidence cap exceeds failed cap",
             run_verify(higher_cap_intent, higher_cap_result),
-            "exceeds failed evidence_cap",
+            "[CFS-14]",
         )
 
         adversarial_missing_author_intent, adversarial_missing_author_result = build_case(
@@ -2082,7 +2082,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: adversarial missing authoring_session_family",
             run_verify(adversarial_missing_author_intent, adversarial_missing_author_result),
-            "requires top-level authoring_session_family",
+            "[CFS-11]",
         )
 
         adversarial_violation_intent, adversarial_violation_result = build_case(
@@ -2095,7 +2095,7 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: adversarial provider-distinct invariant",
             run_verify(adversarial_violation_intent, adversarial_violation_result),
-            "violates the adversarial provider-distinct invariant",
+            "[CFS-12]",
         )
 
         adversarial_ok_intent, adversarial_ok_result = build_case(
