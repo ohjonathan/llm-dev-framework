@@ -321,8 +321,8 @@ files co-located with the deliverable's review-board:
       # and records:
       supersession_mode: same_family | cross_family_substitution
       provider_failure_class: 429_exhausted | fallback_exhausted | non_verdict_stdout | provider_cli_error | provider_unavailable | operator_aborted_after_provider_failure
-      substitution_authority: <repo-relative decision/log path or recorded decision id>
-      substitution_reason: <narrow reason naming the failed dispatch_id or dated incident; not a blanket provider waiver>
+      substitution_authority: <docs/logs or docs/decisions path, or recorded decision id, whose file names the failed or substitute dispatch_id>
+      substitution_reason: <narrow reason naming the failed dispatch_id; not a blanket provider waiver>
       substitution_scope: single_dispatch
       # The substitute entry MUST carry at least one matching back-link:
       substituted_for_dispatch_id: <failed dispatch_id>
@@ -403,11 +403,15 @@ files co-located with the deliverable's review-board:
       wrapper_429_classification:    none | recovered-internal-retry | failed-nonzero | failed-exit0-non-substantive | recovered-by-wrapper-fallback | failed-fallback-exhausted
       # Required when an advisory failed entry uses
       # provider_failure_class: operator_aborted_after_provider_failure.
-      # The reason must name the failed dispatch_id or a dated incident.
+      # aborted_by must be a stable operator id; aborted_at must be an
+      # ISO-8601 timestamp within 24h of the failed attempt; reason must
+      # name the failed dispatch_id.
       operator_abort_record:          {aborted_by, aborted_at, reason}
       # Optional supplemental provider-unavailable proof. When present,
-      # detail/evidence_url must contain a concrete outage/unavailable
-      # signal; otherwise provider_unavailable must be backed by primary
+      # source must be status_page|monitoring_dashboard|cli_stderr,
+      # evidence_url must be http(s), and detail must name the failed
+      # dispatch_id plus a concrete provider-unavailable phrase;
+      # otherwise provider_unavailable must be backed by primary
       # fallback_attempts[].stderr_tail_200 evidence.
       provider_failure_evidence:      {source, detail, evidence_url}
       artifact_source:               raw_stdout | worker_file
@@ -484,9 +488,10 @@ files co-located with the deliverable's review-board:
   wrapper-dispatched provider attempt has a failed result entry with
   prompt/raw evidence and an explicit `provider_failure_class`; every
   allowed class has class-specific evidence requirements. The failed
-  entry must carry `substitution_authority` that resolves to a repo
-  decision/log path or recorded decision id, `substitution_reason`
-  naming the failed dispatch id or dated incident, and
+  entry must carry `substitution_authority` that resolves to a
+  `docs/logs/` or `docs/decisions/` path, or recorded decision id, whose
+  file names the failed or substitute dispatch id; `substitution_reason`
+  must name the failed dispatch id; and the entry must carry
   `substitution_scope: single_dispatch`.
   The substitute must be a separate non-advisory `external-cli`
   dispatch with `expected_model: auto`, a completed result, the same

@@ -150,7 +150,9 @@ for intent_file in "${intent_files[@]}"; do
   rc=0
   python3 - "$intent_file" "$result_file" "$mode" "$bundle" "$host_audit" <<'PY' || rc=$?
 import os, sys, yaml, hashlib, subprocess, re, unicodedata
+from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlparse
 
 intent_path, result_path, mode, bundle, host_audit_arg = sys.argv[1:6]
 bundle = Path(bundle)
@@ -168,6 +170,8 @@ cap_rank = {"direct-run": 2, "orchestrator-preflight": 1, "static-inspection": 0
 # --require-complete (split-brain).
 ALLOW_RE = re.compile(r"^(codex|gemini|claude)(\.(js|mjs|cjs|py|exe)|-[A-Za-z0-9._-]+)?$")
 PROBE_HASH_RE = re.compile(r"^sha256:[a-f0-9]{64}$")
+# Computed once from the active bundle plus the historical v1 bundle
+# prefix so extracted checkouts and old dispatch records both resolve.
 BUNDLE_PREFIXES = tuple(dict.fromkeys((f"frameworks/{bundle.name}/", "frameworks/llm-dev-v1/")))
 # F18: dispatch_id must be a safe basename — the wrapper interpolates it
 # into prompt/raw filenames, so traversal-unsafe values (e.g.,
@@ -523,25 +527,36 @@ PROVIDER_FAILURE_CLASSES = {
 BROAD_SUBSTITUTION_RE = re.compile(
     r"\b("
     r"blanket|permanent(?:e)?|provider[- ]?wide|future[- ]deliverable|"
-    r"indefinite|indefinitely|ongoing|evergreen|standing|"
-    r"until\s+further\s+notice|all\s+dispatches|all\s+future|"
-    r"subsequent\s+deliverables?|company[- ]?wide|team[- ]?wide|"
-    r"duration\s+of|for\s+the\s+duration|covers\s+all"
+    r"indefinite(?:ly)?|evergreen|until\s+further\s+notice|"
+    r"all\s+dispatches|all\s+future|subsequent\s+deliverables?"
     r")\b",
     re.IGNORECASE,
 )
 SUBSTITUTION_AUTHORITY_ID_RE = re.compile(r"^D-[A-Z0-9][A-Z0-9-]*-[0-9]{2,}$")
-SUBSTITUTION_DATE_RE = re.compile(r"\b20[0-9]{2}-[0-9]{2}-[0-9]{2}\b")
 PROVIDER_UNAVAILABLE_RE = re.compile(
-    r"\b(502|503|504|service unavailable|temporarily unavailable|provider unavailable|"
-    r"outage|service outage|server overloaded|timeout|timed out|connection refused|"
-    r"econn|dns|network error|network failure)\b",
+    r"\b("
+    r"502\s+(bad\s+gateway|service\s+unavailable)|"
+    r"503\s+service\s+unavailable|"
+    r"504\s+(gateway\s+)?timeout|"
+    r"service\s+unavailable|temporarily\s+unavailable|provider\s+unavailable|"
+    r"(service|provider)\s+outage|server\s+overloaded|"
+    r"(request|provider|gateway)\s+tim(eout|ed\s+out)|"
+    r"connection\s+refused|dns\s+(resolution\s+)?fail(ed|ure)|"
+    r"network\s+(error|failure)"
+    r")\b",
     re.IGNORECASE,
 )
+PROVIDER_FAILURE_EVIDENCE_SOURCES = {"status_page", "monitoring_dashboard", "cli_stderr"}
+OPERATOR_ID_RE = re.compile(r"^[A-Za-z0-9._@-]{3,}$")
+ABORT_WINDOW_SECONDS = 24 * 60 * 60
 INVISIBLE_CODEPOINTS = {
     0x200B, 0x200C, 0x200D, 0x2060, 0xFEFF,   # zero-width + WJ + BOM
     0x00A0,                                    # non-breaking space
     0x2028, 0x2029,                            # line / paragraph sep
+    0x034F, 0x180E,                            # CGJ + historical MVS
+    0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x202D, 0x202E,
+    0x2061, 0x2062, 0x2063,
+    *range(0xFE00, 0xFE10),                    # variation selectors
 }
 CONTROL_CHAR_RE = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 
@@ -552,35 +567,42 @@ def has_429_evidence(value):
 
 def normalize_audit_text(value):
     text = unicodedata.normalize("NFKC", str(value or ""))
-    return "".join(ch for ch in text if ord(ch) not in INVISIBLE_CODEPOINTS)
+    return "".join(
+        ch
+        for ch in text
+        if ord(ch) not in INVISIBLE_CODEPOINTS and unicodedata.category(ch) != "Cf"
+    )
 
 
 def has_control_char(value):
-    return bool(CONTROL_CHAR_RE.search(str(value or "")))
+    text = str(value or "")
+    return bool(CONTROL_CHAR_RE.search(text)) or any(
+        ord(ch) in INVISIBLE_CODEPOINTS or unicodedata.category(ch) == "Cf"
+        for ch in text
+    )
 
 
-def strip_markdown_code_spans(value):
-    text = normalize_audit_text(value)
-    text = re.sub(r"```[\s\S]*?```", "", text)
-    text = re.sub(r"~~~[\s\S]*?~~~", "", text)
-    return re.sub(r"`[^`\n]*`", "", text)
+def broad_substitution_match(value):
+    return BROAD_SUBSTITUTION_RE.search(normalize_audit_text(value))
 
 
-def has_broad_substitution_language(value):
-    return bool(BROAD_SUBSTITUTION_RE.search(strip_markdown_code_spans(value)))
+def path_mentions_dispatch(path, failed_dispatch_id, substitute_dispatch_id):
+    try:
+        text = path.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return False
+    dispatch_ids = [str(value) for value in (failed_dispatch_id, substitute_dispatch_id) if str(value or "")]
+    return bool(dispatch_ids) and any(dispatch_id in text for dispatch_id in dispatch_ids)
 
 
-def is_safe_repo_relative_authority_path(value):
+def is_safe_repo_relative_authority_path(value, failed_dispatch_id, substitute_dispatch_id):
     raw = str(value or "").strip()
     if not raw or raw.startswith(("/", "~")):
         return False
-    if raw.startswith("review-board/") or raw.startswith("."):
+    parts = Path(raw).parts
+    if ".." in parts or raw.startswith("review-board/") or raw.startswith("."):
         return False
-    if not (
-        raw.startswith("docs/")
-        or raw.startswith("templates/")
-        or raw in {"README.md", "framework.md", "playbook.md", "CHANGELOG.md", "ROADMAP.md"}
-    ):
+    if not (raw.startswith("docs/logs/") or raw.startswith("docs/decisions/")):
         return False
     candidate = repo_root / raw
     try:
@@ -588,41 +610,81 @@ def is_safe_repo_relative_authority_path(value):
         resolved.relative_to(repo_root.resolve())
     except (OSError, ValueError):
         return False
-    return candidate.is_file()
+    return candidate.is_file() and path_mentions_dispatch(candidate, failed_dispatch_id, substitute_dispatch_id)
 
 
-def authority_id_is_recorded(value):
+def authority_id_is_recorded(value, failed_dispatch_id, substitute_dispatch_id):
     raw = str(value or "").strip()
     if not SUBSTITUTION_AUTHORITY_ID_RE.match(raw):
         return False
-    search_roots = [
-        repo_root / "docs",
-        repo_root / "templates",
-        repo_root / "README.md",
-        repo_root / "framework.md",
-        repo_root / "playbook.md",
-        repo_root / "CHANGELOG.md",
-        repo_root / "ROADMAP.md",
-    ]
+    search_roots = [repo_root / "docs" / "logs", repo_root / "docs" / "decisions"]
     for root in search_roots:
         paths = [root] if root.is_file() else list(root.rglob("*.md")) if root.is_dir() else []
         for path in paths:
             try:
-                if raw in path.read_text(encoding="utf-8", errors="ignore"):
+                text = path.read_text(encoding="utf-8", errors="ignore")
+                dispatch_ids = [
+                    str(value)
+                    for value in (failed_dispatch_id, substitute_dispatch_id)
+                    if str(value or "")
+                ]
+                if raw in text and dispatch_ids and any(dispatch_id in text for dispatch_id in dispatch_ids):
                     return True
             except OSError:
                 continue
     return False
 
 
-def substitution_authority_resolves(value):
+def substitution_authority_resolves(value, failed_dispatch_id, substitute_dispatch_id):
     raw = str(value or "").strip()
-    return is_safe_repo_relative_authority_path(raw) or authority_id_is_recorded(raw)
+    return is_safe_repo_relative_authority_path(
+        raw,
+        failed_dispatch_id,
+        substitute_dispatch_id,
+    ) or authority_id_is_recorded(raw, failed_dispatch_id, substitute_dispatch_id)
 
 
 def substitution_reason_is_scoped(value, dispatch_id):
     text = normalize_audit_text(value)
-    return str(dispatch_id or "") in text or SUBSTITUTION_DATE_RE.search(text) is not None
+    return str(dispatch_id or "") in text
+
+
+def parse_iso_datetime(value):
+    raw = str(value or "").strip()
+    if not raw:
+        return None
+    if raw.endswith("Z"):
+        raw = raw[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(raw)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def timestamp_within_failed_result_window(value, res):
+    target = parse_iso_datetime(value)
+    if target is None:
+        return False
+    anchors = [
+        parse_iso_datetime(res.get("started_at")),
+        parse_iso_datetime(res.get("ended_at")),
+    ]
+    anchors = [anchor for anchor in anchors if anchor is not None]
+    if not anchors:
+        return False
+    return any(abs((target - anchor).total_seconds()) <= ABORT_WINDOW_SECONDS for anchor in anchors)
+
+
+def valid_provider_evidence_url(value):
+    parsed = urlparse(str(value or ""))
+    return parsed.scheme in {"http", "https"} and bool(parsed.netloc)
+
+
+def provider_unavailable_text_has_signal(value):
+    return PROVIDER_UNAVAILABLE_RE.search(str(value or "")) is not None
 
 
 def provider_segment(value):
@@ -655,19 +717,24 @@ def primary_attempts_for_result(res):
     ]
 
 
-def has_provider_unavailable_evidence(res):
+def has_provider_unavailable_evidence(res, dispatch_id):
     if strict_int(res.get("exit_code")) is None:
         return False
     for attempt in primary_attempts_for_result(res):
-        if PROVIDER_UNAVAILABLE_RE.search(str(attempt.get("stderr_tail_200") or "")):
+        if provider_unavailable_text_has_signal(attempt.get("stderr_tail_200")):
             return True
     failure_evidence = res.get("provider_failure_evidence")
     if isinstance(failure_evidence, dict):
-        detail = " ".join(
-            str(failure_evidence.get(field) or "")
-            for field in ("source", "detail", "evidence_url")
-        )
-        if not has_control_char(detail) and PROVIDER_UNAVAILABLE_RE.search(detail):
+        source = str(failure_evidence.get("source") or "").strip()
+        detail = str(failure_evidence.get("detail") or "").strip()
+        evidence_url = str(failure_evidence.get("evidence_url") or "").strip()
+        if (
+            source in PROVIDER_FAILURE_EVIDENCE_SOURCES
+            and valid_provider_evidence_url(evidence_url)
+            and str(dispatch_id or "") in detail
+            and not has_control_char(detail)
+            and provider_unavailable_text_has_signal(detail)
+        ):
             return True
     return False
 
@@ -689,11 +756,15 @@ def has_operator_abort_record(res, dispatch_id):
         value = record.get(field)
         if not isinstance(value, str) or not value.strip() or has_control_char(value):
             return False
+    if not OPERATOR_ID_RE.match(record.get("aborted_by", "").strip()):
+        return False
+    if not timestamp_within_failed_result_window(record.get("aborted_at"), res):
+        return False
     return substitution_reason_is_scoped(record.get("reason"), dispatch_id)
 
 
-def has_operator_abort_provider_failure_evidence(res):
-    return has_recorded_429_attempt(res) or has_provider_unavailable_evidence(res) or strict_int(res.get("exit_code")) not in (None, 0)
+def has_operator_abort_provider_failure_evidence(res, dispatch_id):
+    return has_recorded_429_attempt(res) or has_provider_unavailable_evidence(res, dispatch_id)
 
 
 def is_known_claude_version_manager_realpath(provider, exec_path, exec_base, realpath):
@@ -1342,10 +1413,10 @@ for d in dispatches:
                 metadata_problems.append(
                     "cross_family_substitution substitution_authority must be trimmed printable text with no control characters"
                 )
-            elif not substitution_authority_resolves(substitution_authority):
+            elif not substitution_authority_resolves(substitution_authority, did, superseded_by):
                 metadata_problems.append(
-                    "cross_family_substitution substitution_authority must resolve to a repo decision/log path "
-                    "or recorded decision id"
+                    "cross_family_substitution substitution_authority must resolve to a docs/logs or "
+                    "docs/decisions path, or recorded decision id, whose file names this failed or substitute dispatch"
                 )
             if not substitution_reason:
                 metadata_problems.append("cross_family_substitution requires substitution_reason")
@@ -1355,18 +1426,20 @@ for d in dispatches:
                 )
             elif not substitution_reason_is_scoped(substitution_reason, did):
                 metadata_problems.append(
-                    f"cross_family_substitution substitution_reason must name failed dispatch {did!r} "
-                    "or a dated incident (YYYY-MM-DD)"
+                    f"cross_family_substitution substitution_reason must name failed dispatch {did!r}"
                 )
             if substitution_scope != "single_dispatch":
                 metadata_problems.append(
                     f"cross_family_substitution substitution_scope={substitution_scope!r}; "
                     "expected 'single_dispatch' (blanket provider waivers are refused)"
                 )
-            if has_broad_substitution_language(substitution_authority) or has_broad_substitution_language(substitution_reason):
+            authority_broad_match = broad_substitution_match(substitution_authority)
+            reason_broad_match = broad_substitution_match(substitution_reason)
+            if authority_broad_match or reason_broad_match:
+                offending = (authority_broad_match or reason_broad_match).group(0)
                 metadata_problems.append(
-                    "cross_family_substitution must be narrow and named; broad, permanent, standing, "
-                    "provider-wide, or future-deliverable waiver language is refused"
+                    "cross_family_substitution must be narrow and named; broad, permanent, provider-wide, "
+                    f"or future-deliverable waiver language is refused (matched {offending!r})"
                 )
             if res is not None:
                 if res.get("status") != "failed":
@@ -1404,10 +1477,10 @@ for d in dispatches:
                             "cross_family_substitution provider_failure_class='provider_cli_error' "
                             "requires strict nonzero failed dispatch exit_code"
                         )
-                if provider_failure_class == "provider_unavailable" and not has_provider_unavailable_evidence(res):
+                if provider_failure_class == "provider_unavailable" and not has_provider_unavailable_evidence(res, did):
                     metadata_problems.append(
                         "cross_family_substitution provider_failure_class='provider_unavailable' "
-                        "requires provider-unavailable evidence in primary stderr or provider_failure_evidence"
+                        "requires provider-unavailable evidence in primary stderr or structured provider_failure_evidence"
                     )
                 if provider_failure_class == "non_verdict_stdout" and not has_non_verdict_stdout_evidence(res):
                     metadata_problems.append(
@@ -1420,7 +1493,7 @@ for d in dispatches:
                             "cross_family_substitution provider_failure_class='operator_aborted_after_provider_failure' "
                             "requires operator_abort_record with scoped printable reason"
                         )
-                    if not has_operator_abort_provider_failure_evidence(res):
+                    if not has_operator_abort_provider_failure_evidence(res, did):
                         metadata_problems.append(
                             "cross_family_substitution provider_failure_class='operator_aborted_after_provider_failure' "
                             "requires recorded provider failure evidence before the abort"

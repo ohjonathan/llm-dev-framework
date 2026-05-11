@@ -34,11 +34,11 @@ class-specific evidence, substitute back-links were optional, and
 
 The verifier now fails closed for cross-family substitution unless:
 
-- `substitution_authority` is trimmed printable text resolving to a repo
-  decision/log path or recorded decision id.
-- `substitution_reason` is printable, names the failed dispatch or a
-  dated incident, and avoids broad standing/provider-wide/future waiver
-  language.
+- `substitution_authority` is trimmed printable text resolving to a
+  `docs/logs/` or `docs/decisions/` path, or recorded decision id, whose
+  file names the failed or substitute dispatch.
+- `substitution_reason` is printable, names the failed dispatch id, and
+  avoids broad provider-wide/future waiver language.
 - `substitution_scope: single_dispatch` is present.
 - every `provider_failure_class` has class-specific evidence checks.
 - `provider_cli_error` uses a strict integer nonzero failed exit code.

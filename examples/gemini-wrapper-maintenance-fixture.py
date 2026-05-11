@@ -481,8 +481,8 @@ def build_case(
             primary_attempt["stdout_substantive"] = False
             failed_result["operator_abort_record"] = {
                 "aborted_by": "fixture-operator",
-                "aborted_at": "2026-05-10T20:00:00Z",
-                "reason": "Dispatch gemini-advisory-failed observed provider failure on 2026-05-10 before operator abort.",
+                "aborted_at": "2026-04-27T05:00:30Z",
+                "reason": "Dispatch gemini-advisory-failed observed provider failure before operator abort.",
             }
     if missing_failed_raw_evidence:
         result["results"][0].pop("raw_output_path", None)
@@ -1563,7 +1563,7 @@ def main() -> int:
         blanket = run_verify(blanket_intent, blanket_result)
         if (
             blanket.returncode == 0
-            or "broad, permanent, standing, provider-wide, or future-deliverable waiver language is refused" not in (
+            or "broad, permanent, provider-wide, or future-deliverable waiver language is refused" not in (
                 blanket.stdout + blanket.stderr
             )
         ):
@@ -1596,6 +1596,30 @@ def main() -> int:
             "substitution_authority must resolve",
         )
 
+        authority_readme_intent, authority_readme_result = build_case(
+            tmp_parent / "bad-cross-family-readme-authority",
+            cross_family_substitution=True,
+            substitution_authority="README.md",
+        )
+        expect_verify_failure(
+            failures,
+            "cross-family substitution verifier: unrelated top-level authority path",
+            run_verify(authority_readme_intent, authority_readme_result),
+            "substitution_authority must resolve",
+        )
+
+        authority_traversal_intent, authority_traversal_result = build_case(
+            tmp_parent / "bad-cross-family-traversal-authority",
+            cross_family_substitution=True,
+            substitution_authority="docs/../docs/logs/2026-05-10_support-cross-family-provider-substitution.md",
+        )
+        expect_verify_failure(
+            failures,
+            "cross-family substitution verifier: traversal authority path",
+            run_verify(authority_traversal_intent, authority_traversal_result),
+            "substitution_authority must resolve",
+        )
+
         authority_control_intent, authority_control_result = build_case(
             tmp_parent / "bad-cross-family-control-authority",
             cross_family_substitution=True,
@@ -1620,12 +1644,36 @@ def main() -> int:
             "substitution_reason must name failed dispatch",
         )
 
+        reason_date_only_intent, reason_date_only_result = build_case(
+            tmp_parent / "bad-cross-family-date-only-reason",
+            cross_family_substitution=True,
+            substitution_reason="2026-05-10 routine substitution",
+        )
+        expect_verify_failure(
+            failures,
+            "cross-family substitution verifier: date-only substitution reason",
+            run_verify(reason_date_only_intent, reason_date_only_result),
+            "substitution_reason must name failed dispatch",
+        )
+
+        reason_invalid_date_intent, reason_invalid_date_result = build_case(
+            tmp_parent / "bad-cross-family-invalid-date-reason",
+            cross_family_substitution=True,
+            substitution_reason="2099-99-99 outage",
+        )
+        expect_verify_failure(
+            failures,
+            "cross-family substitution verifier: invalid-date substitution reason",
+            run_verify(reason_invalid_date_intent, reason_invalid_date_result),
+            "substitution_reason must name failed dispatch",
+        )
+
         for reason_name, broad_reason in {
             "indefinite": "Dispatch gemini-advisory-failed is covered by indefinite Gemini substitution.",
-            "ongoing": "Dispatch gemini-advisory-failed is covered by ongoing Gemini outage substitution.",
             "until-further-notice": "Dispatch gemini-advisory-failed is covered until further notice.",
-            "company-wide": "Dispatch gemini-advisory-failed follows company-wide policy substitution.",
             "all-future": "Dispatch gemini-advisory-failed covers all future provider failures.",
+            "all-dispatches": "Dispatch gemini-advisory-failed covers all dispatches in this lifecycle.",
+            "evergreen": "Dispatch gemini-advisory-failed uses evergreen Gemini substitution.",
             "permanente": "Dispatch gemini-advisory-failed sustitucion permanente para todos los despachos.",
         }.items():
             broad_intent, broad_result = build_case(
@@ -1637,8 +1685,33 @@ def main() -> int:
                 failures,
                 f"cross-family substitution verifier: broad reason {reason_name}",
                 run_verify(broad_intent, broad_result),
-                "broad, permanent, standing, provider-wide, or future-deliverable waiver language is refused",
+                "broad, permanent, provider-wide, or future-deliverable waiver language is refused",
             )
+
+        reason_code_fence_intent, reason_code_fence_result = build_case(
+            tmp_parent / "bad-cross-family-code-fence-broad-reason",
+            cross_family_substitution=True,
+            substitution_reason="Dispatch gemini-advisory-failed; see ```indefinite blanket waiver``` notes.",
+        )
+        expect_verify_failure(
+            failures,
+            "cross-family substitution verifier: broad reason inside code fence",
+            run_verify(reason_code_fence_intent, reason_code_fence_result),
+            "broad, permanent, provider-wide, or future-deliverable waiver language is refused",
+        )
+
+        compound_intent, compound_result = build_case(
+            tmp_parent / "bad-cross-family-compound-r2-bypass",
+            cross_family_substitution=True,
+            substitution_authority="README.md",
+            substitution_reason="2099-01-01 outage; see ```indefinite blanket permanent waiver``` notes.",
+        )
+        expect_verify_failure(
+            failures,
+            "cross-family substitution verifier: compound authority/date/fenced-waiver bypass",
+            run_verify(compound_intent, compound_result),
+            "substitution_authority must resolve",
+        )
 
         scope_blank_intent, scope_blank_result = mutated_cross_case(
             tmp_parent,
@@ -1693,6 +1766,63 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: provider_unavailable without evidence",
             run_verify(provider_unavailable_clean_intent, provider_unavailable_clean_result),
+            "requires provider-unavailable evidence",
+        )
+
+        provider_unavailable_structured_intent, provider_unavailable_structured_result = mutated_cross_case(
+            tmp_parent,
+            "good-cross-family-provider-unavailable-structured-evidence",
+            lambda intent, result: (
+                result["results"][0]["fallback_attempts"][0].update(
+                    {"stderr_tail_200": "provider failed without status text"}
+                ),
+                result["results"][0].update(
+                    {
+                        "provider_failure_evidence": {
+                            "source": "status_page",
+                            "detail": "Dispatch gemini-advisory-failed observed 503 service unavailable on provider status page.",
+                            "evidence_url": "https://status.example.com/incidents/gemini-advisory-failed",
+                        }
+                    }
+                ),
+            ),
+            provider_failure_class="provider_unavailable",
+        )
+        provider_unavailable_structured = run_verify(
+            provider_unavailable_structured_intent,
+            provider_unavailable_structured_result,
+        )
+        if provider_unavailable_structured.returncode != 0:
+            failures.append(
+                "cross-family substitution verifier: expected structured provider_unavailable evidence to pass; "
+                f"rc={provider_unavailable_structured.returncode}\n"
+                f"stdout={provider_unavailable_structured.stdout}\n"
+                f"stderr={provider_unavailable_structured.stderr}"
+            )
+
+        provider_unavailable_fake_evidence_intent, provider_unavailable_fake_evidence_result = mutated_cross_case(
+            tmp_parent,
+            "bad-cross-family-provider-unavailable-fake-evidence",
+            lambda intent, result: (
+                result["results"][0]["fallback_attempts"][0].update(
+                    {"stderr_tail_200": "provider failed without status text"}
+                ),
+                result["results"][0].update(
+                    {
+                        "provider_failure_evidence": {
+                            "source": "x",
+                            "detail": "outage",
+                            "evidence_url": "x",
+                        }
+                    }
+                ),
+            ),
+            provider_failure_class="provider_unavailable",
+        )
+        expect_verify_failure(
+            failures,
+            "cross-family substitution verifier: fake provider_failure_evidence",
+            run_verify(provider_unavailable_fake_evidence_intent, provider_unavailable_fake_evidence_result),
             "requires provider-unavailable evidence",
         )
 
@@ -1758,6 +1888,36 @@ def main() -> int:
             failures,
             "cross-family substitution verifier: operator abort missing record",
             run_verify(abort_no_record_intent, abort_no_record_result),
+            "requires operator_abort_record",
+        )
+
+        abort_date_only_intent, abort_date_only_result = mutated_cross_case(
+            tmp_parent,
+            "bad-cross-family-abort-date-only",
+            lambda intent, result: result["results"][0]["operator_abort_record"].update(
+                {"reason": "2026-04-27 - quitting work"}
+            ),
+            provider_failure_class="operator_aborted_after_provider_failure",
+        )
+        expect_verify_failure(
+            failures,
+            "cross-family substitution verifier: operator abort date-only reason",
+            run_verify(abort_date_only_intent, abort_date_only_result),
+            "requires operator_abort_record",
+        )
+
+        abort_stale_time_intent, abort_stale_time_result = mutated_cross_case(
+            tmp_parent,
+            "bad-cross-family-abort-stale-time",
+            lambda intent, result: result["results"][0]["operator_abort_record"].update(
+                {"aborted_at": "2026-05-10T20:00:00Z"}
+            ),
+            provider_failure_class="operator_aborted_after_provider_failure",
+        )
+        expect_verify_failure(
+            failures,
+            "cross-family substitution verifier: operator abort timestamp outside failed attempt window",
+            run_verify(abort_stale_time_intent, abort_stale_time_result),
             "requires operator_abort_record",
         )
 

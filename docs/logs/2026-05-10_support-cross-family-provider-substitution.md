@@ -34,9 +34,10 @@ cross-family path as a permanent caveat.
 Added `supersession_mode: cross_family_substitution` handling for
 advisory failed dispatches. The verifier now requires explicit
 `provider_failure_class` with class-specific evidence,
-`substitution_authority` that resolves to a repo decision/log path or
-recorded decision id, `substitution_reason` scoped to the failed
-dispatch or dated incident, single-dispatch scope, preserved failed
+`substitution_authority` that resolves to a `docs/logs/` or
+`docs/decisions/` path, or recorded decision id, whose file names the
+failed or substitute dispatch, `substitution_reason` scoped to the
+failed dispatch id, single-dispatch scope, preserved failed
 prompt/raw evidence, a completed wrapper-dispatched substitute, same
 role, an evidence cap no higher than the failed attempt's cap, different
 family/provider, `expected_model: auto`, a matching substitute back-link,
@@ -56,6 +57,18 @@ strict integer nonzero exit code, `provider_unavailable`,
 `non_verdict_stdout`, and `operator_aborted_after_provider_failure` each
 have class-specific evidence checks, and adversarial cross-family
 substitutions fail closed without `authoring_session_family`.
+
+Fixture authority anchor: `gemini-advisory-failed` may be superseded
+only by `gemini-clean-superseder` in the synthetic maintenance fixture
+used to exercise this provider-failure substitution path.
+
+After Claude review-board round 2, tightened the authority and reason
+layer again: unrelated tracked markdown files no longer count as
+authority, dated-incident-only reasons no longer count as scoped,
+broad-waiver text inside Markdown code spans is still scanned, structured
+provider-unavailable evidence must be dispatch-anchored and URL-backed,
+and operator abort records must be dispatch-scoped and timestamped near
+the failed attempt.
 
 ## Testing
 
@@ -77,7 +90,7 @@ substitutions fail closed without `authoring_session_family`.
 - Count only the completed substitute verdict; keep the failed provider
   entry visible in verifier output.
 - Prefer positive scope proof (`substitution_scope: single_dispatch`
-  plus reason naming the failed dispatch/date) over a deny-list-only
+  plus reason naming the failed dispatch id) over a deny-list-only
   blanket-waiver check.
 
 ## Alternatives Considered

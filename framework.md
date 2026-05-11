@@ -293,8 +293,9 @@ follows a three-tier escalation instead of hard-failing the round:
    failed entry must record `supersession_mode:
    cross_family_substitution`, an explicit `provider_failure_class`
    with class-specific evidence, `substitution_authority` resolving to
-   a repo decision/log path or recorded decision id,
-   `substitution_reason` naming the failed dispatch or dated incident,
+   a `docs/logs/` or `docs/decisions/` path, or recorded decision id,
+   whose file names the failed or substitute dispatch,
+   `substitution_reason` naming the failed dispatch id,
    and `substitution_scope: single_dispatch`. `verify-family-dispatch.sh
    --require-complete` keeps the failed provider evidence visible and
    reports it as superseded by authorized cross-family substitution

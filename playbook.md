@@ -1011,9 +1011,10 @@ The substitute is a separate non-advisory `external-cli` entry with
 the failed attempt's cap, a different family/provider, a matching
 substitute back-link, and distinct prompt/raw/artifact paths. The failed
 result must stay `status: failed` with prompt/raw evidence preserved and
-class-specific failure evidence; the authority must resolve to a repo
-decision/log path or recorded decision id, and the reason must name the
-failed dispatch or dated incident. The substitute result must be
+class-specific failure evidence; the authority must resolve to a
+`docs/logs/` or `docs/decisions/` path, or recorded decision id, whose
+file names the failed or substitute dispatch, and the reason must name
+the failed dispatch id. The substitute result must be
 `status: completed`. The verifier reports the failed entry as superseded
 by authorized cross-family substitution, not as absent or clean. This is
 a one-dispatch authority path, not a blanket provider waiver.
