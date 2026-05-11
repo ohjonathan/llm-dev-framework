@@ -199,9 +199,11 @@ Before consuming any family verdict:
    counted as family verdicts; when
    `verify-family-dispatch.sh --require-complete` reports authorized
    cross-family substitution, count only the completed substitute
-   verdict and preserve the failed provider attempt in provenance. If
-   the counts differ while verification reports PASS, there is a
-   schema-drift bug — HALT and escalate to the orchestrator.
+   verdict and preserve the failed provider attempt in provenance. The
+   substitute's family is the family that counts toward the strict P3
+   floor; the failed advisory entry's original family does not. If the
+   counts differ while verification reports PASS, there is a schema-
+   drift bug — HALT and escalate to the orchestrator.
 
 ```markdown
 ---

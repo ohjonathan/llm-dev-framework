@@ -1007,13 +1007,16 @@ entry additionally declares
 `provider_failure_class`, `substitution_authority`,
 `substitution_reason`, and `substitution_scope: single_dispatch`.
 The substitute is a separate non-advisory `external-cli` entry with
-`expected_model: auto`, the same role/evidence cap, a different
-family/provider, and distinct prompt/raw/artifact paths. The failed
-result must stay `status: failed` with prompt/raw evidence preserved;
-the substitute result must be `status: completed`. The verifier reports
-the failed entry as superseded by authorized cross-family substitution,
-not as absent or clean. This is a one-dispatch authority path, not a
-blanket provider waiver.
+`expected_model: auto`, the same role, an evidence cap no higher than
+the failed attempt's cap, a different family/provider, a matching
+substitute back-link, and distinct prompt/raw/artifact paths. The failed
+result must stay `status: failed` with prompt/raw evidence preserved and
+class-specific failure evidence; the authority must resolve to a repo
+decision/log path or recorded decision id, and the reason must name the
+failed dispatch or dated incident. The substitute result must be
+`status: completed`. The verifier reports the failed entry as superseded
+by authorized cross-family substitution, not as absent or clean. This is
+a one-dispatch authority path, not a blanket provider waiver.
 
 This rule is addressed by R-21 (PEER-1, gemini peer) — the
 v1.3 doctrine was ambiguous on whether fallback rewrites the

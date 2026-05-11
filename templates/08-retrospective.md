@@ -141,7 +141,8 @@ If a provider failed but an authorized cross-family substitute was
 wrapper-dispatched and `verify-family-dispatch.sh --require-complete`
 reported the failed entry as superseded by authorized cross-family
 substitution, record the failed provider attempt and the substitute
-authority in the timeline. Do not invoke
+authority in the timeline, including the failure class and the
+substitute dispatch id. Do not invoke
 `provider-limited-review-exception` for that strict bundle, and do not
 describe the authority as a blanket provider waiver.
 

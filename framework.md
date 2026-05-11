@@ -291,14 +291,17 @@ follows a three-tier escalation instead of hard-failing the round:
    `expected_model: auto`; the contaminated/failed entry is
    advisory-only, `status: failed`, and superseded, not mutated. The
    failed entry must record `supersession_mode:
-   cross_family_substitution`, an explicit `provider_failure_class`,
-   `substitution_authority`, `substitution_reason`, and a
-   `single_dispatch` scope. `verify-family-dispatch.sh
+   cross_family_substitution`, an explicit `provider_failure_class`
+   with class-specific evidence, `substitution_authority` resolving to
+   a repo decision/log path or recorded decision id,
+   `substitution_reason` naming the failed dispatch or dated incident,
+   and `substitution_scope: single_dispatch`. `verify-family-dispatch.sh
    --require-complete` keeps the failed provider evidence visible and
    reports it as superseded by authorized cross-family substitution
    only when the substitute is a completed wrapper-dispatched entry
-   with the same role/evidence cap, different family/provider, and
-   distinct prompt/raw/artifact paths. A supplementary review-round is
+   with the same role, an evidence cap no higher than the failed
+   attempt's cap, different family/provider, a matching substitute
+   back-link, and distinct prompt/raw/artifact paths. A supplementary review-round is
    recorded once the family recovers. This path MUST be documented in
    the tracker with: outage start time, attempted models/dispatch IDs,
    chosen board composition, captured stderr/raw/artifact hashes, and

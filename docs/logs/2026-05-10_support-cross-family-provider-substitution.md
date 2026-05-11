@@ -6,6 +6,10 @@ event_type: fix
 source: codex
 branch: codex/bootstrap-development
 created: 2026-05-10
+concepts:
+  - dispatch-provenance
+  - cross-family-substitution
+  - provider-failure-evidence
 ---
 
 # support cross-family provider substitution
@@ -29,10 +33,13 @@ cross-family path as a permanent caveat.
 
 Added `supersession_mode: cross_family_substitution` handling for
 advisory failed dispatches. The verifier now requires explicit
-`provider_failure_class`, `substitution_authority`,
-`substitution_reason`, single-dispatch scope, preserved failed
+`provider_failure_class` with class-specific evidence,
+`substitution_authority` that resolves to a repo decision/log path or
+recorded decision id, `substitution_reason` scoped to the failed
+dispatch or dated incident, single-dispatch scope, preserved failed
 prompt/raw evidence, a completed wrapper-dispatched substitute, same
-role/evidence cap, different family/provider, `expected_model: auto`,
+role, an evidence cap no higher than the failed attempt's cap, different
+family/provider, `expected_model: auto`, a matching substitute back-link,
 and distinct prompt/raw/artifact paths.
 
 Kept same-family advisory supersession unchanged. Updated framework,
@@ -40,6 +47,15 @@ playbook, README, and Templates 02/06/07/08/15 to describe the
 halt/authority/substitute path and to prohibit blanket provider
 waivers. Also made bundle-root detection robust for both extracted
 bundle checkouts and `frameworks/llm-dev-v1` embedded checkouts.
+
+After Claude review-board reports for PR #2, tightened the evidence
+layer further: same-family advisory entries now reject cross-family-only
+fields, cross-family authority/reason text rejects control characters,
+the substitute back-link is mandatory, `provider_cli_error` requires a
+strict integer nonzero exit code, `provider_unavailable`,
+`non_verdict_stdout`, and `operator_aborted_after_provider_failure` each
+have class-specific evidence checks, and adversarial cross-family
+substitutions fail closed without `authoring_session_family`.
 
 ## Testing
 
@@ -60,6 +76,9 @@ bundle checkouts and `frameworks/llm-dev-v1` embedded checkouts.
   non-gating.
 - Count only the completed substitute verdict; keep the failed provider
   entry visible in verifier output.
+- Prefer positive scope proof (`substitution_scope: single_dispatch`
+  plus reason naming the failed dispatch/date) over a deny-list-only
+  blanket-waiver check.
 
 ## Alternatives Considered
 
@@ -76,4 +95,5 @@ Strict verification can now pass a bundle containing failed Gemini
 provider evidence plus an authorized Claude substitute while still
 failing missing authority, missing failed evidence, incomplete
 substitutes, path reuse, non-wrapper substitutes, literal substitute
-models, and blanket waiver claims.
+models, unresolved authority, missing substitute back-links, weak
+provider-failure evidence, and blanket waiver claims.
