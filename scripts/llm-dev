@@ -20,6 +20,8 @@ set -euo pipefail
 
 START_MARKER="<!-- llm-dev-framework:start -->"
 END_MARKER="<!-- llm-dev-framework:end -->"
+CUSTOM_START_MARKER="<!-- USER CUSTOM -->"
+CUSTOM_END_MARKER="<!-- /USER CUSTOM -->"
 
 usage() {
   cat <<'USAGE'
@@ -46,15 +48,28 @@ info() {
 }
 
 find_repo_root() {
-  if git rev-parse --show-toplevel >/dev/null 2>&1; then
-    git rev-parse --show-toplevel
+  local script_dir script_root cwd_root
+  script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  script_root="$(cd "$script_dir/.." && pwd)"
+
+  # Prefer the repo that owns this copied wrapper. This keeps absolute
+  # invocations like `/path/to/repo/scripts/llm-dev doctor` from accidentally
+  # binding to the caller's current git repo.
+  if [[ -r "$script_root/.llm-dev/config.yaml" ]]; then
+    printf '%s\n' "$script_root"
     return
   fi
-  # Fallback: parent of this script's directory (only useful when this
-  # wrapper sits at scripts/llm-dev inside an adopter repo).
-  local script_dir
-  script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-  cd "$script_dir/.." && pwd
+
+  if cwd_root="$(git rev-parse --show-toplevel 2>/dev/null)"; then
+    # The same-inode check keeps install-time calls rooted in the wrapper's
+    # own repo even before .llm-dev/config.yaml exists.
+    if [[ -r "$cwd_root/.llm-dev/config.yaml" || "$cwd_root" -ef "$script_root" ]]; then
+      printf '%s\n' "$cwd_root"
+      return
+    fi
+  fi
+
+  printf '%s\n' "$script_root"
 }
 
 repo_root="$(find_repo_root)"
@@ -313,46 +328,173 @@ Auto-detect rule:
 
 Managed by `scripts/llm-dev agents install`. Edit content outside
 the start/end markers; the block between markers is overwritten on
-every refresh.
+every refresh. In an AGENTS.md with a preserved `USER CUSTOM`
+section, this block lives inside that section so upstream generators
+keep it.
 <!-- llm-dev-framework:end -->
 BLOCK
 }
 
 cmd_agents_install() {
-  local action="${1:-}" agents_file block_file tmp
+  local action="${1:-}" agents_file agents_target agents_dir block_file tmp has_custom link_target
   [[ "$action" == "install" ]] || die "usage: scripts/llm-dev agents install"
 
   agents_file="$repo_root/AGENTS.md"
+  agents_target="$agents_file"
+  if [[ -L "$agents_file" ]]; then
+    link_target="$(readlink "$agents_file")" || die "could not read AGENTS.md symlink"
+    [[ -n "$link_target" ]] || die "AGENTS.md symlink has an empty target"
+    case "$link_target" in
+      /*) agents_target="$link_target" ;;
+      *)
+        agents_dir="$(cd "$(dirname "$agents_file")" && pwd)"
+        agents_target="$agents_dir/$link_target"
+        ;;
+    esac
+    [[ -e "$agents_target" ]] || die "AGENTS.md symlink target does not exist: $link_target"
+    [[ ! -d "$agents_target" ]] || die "AGENTS.md symlink target is a directory: $link_target"
+  else
+    if [[ -d "$agents_file" ]]; then
+      die "AGENTS.md is a directory; refusing to overwrite it"
+    fi
+    touch "$agents_file"
+  fi
+  [[ -w "$agents_target" ]] || die "AGENTS.md is not writable: ${agents_target#$repo_root/}"
+
   block_file="$(mktemp)"
   tmp="$(mktemp)"
   agents_block > "$block_file"
-  touch "$agents_file"
+  has_custom="$(
+    awk \
+      -v custom_start="$CUSTOM_START_MARKER" \
+      -v custom_end="$CUSTOM_END_MARKER" '
+      function normalized(line) {
+        sub(/\r$/, "", line)
+        sub(/^[ \t]+/, "", line)
+        sub(/[ \t]+$/, "", line)
+        return line
+      }
+      function is_fence(line,  clean) {
+        clean = line
+        sub(/\r$/, "", clean)
+        return clean ~ /^[ \t]*(```|~~~)/
+      }
+      {
+        if (is_fence($0)) {
+          in_fence = !in_fence
+          next
+        }
+        if (in_fence) next
+        marker = normalized($0)
+        if (!in_custom && marker == custom_start) {
+          in_custom = 1
+          next
+        }
+        if (in_custom && marker == custom_end) {
+          found = 1
+          exit
+        }
+      }
+      END { print found ? 1 : 0 }
+    ' "$agents_target"
+  )"
 
-  awk -v start="$START_MARKER" -v end="$END_MARKER" -v block="$block_file" '
-    BEGIN { in_block = 0; inserted = 0 }
-    $0 == start {
+  awk \
+    -v start="$START_MARKER" \
+    -v end="$END_MARKER" \
+    -v custom_start="$CUSTOM_START_MARKER" \
+    -v custom_end="$CUSTOM_END_MARKER" \
+    -v has_custom="$has_custom" \
+    -v block="$block_file" '
+    function flush_pending_blanks(  i) {
+      for (i = 0; i < pending_blank_count; i++) print ""
+      pending_blank_count = 0
+    }
+    function normalized(line) {
+      sub(/\r$/, "", line)
+      sub(/^[ \t]+/, "", line)
+      sub(/[ \t]+$/, "", line)
+      return line
+    }
+    function is_fence(line,  clean) {
+      clean = line
+      sub(/\r$/, "", clean)
+      return clean ~ /^[ \t]*(```|~~~)/
+    }
+    function print_block(  line) {
       while ((getline line < block) > 0) print line
       close(block)
+    }
+    BEGIN {
+      in_block = 0
+      in_custom = 0
+      inserted = 0
+      saw_custom_start = 0
+      pending_blank_count = 0
+    }
+    {
+      marker = normalized($0)
+    }
+    in_block {
+      if (marker == end) in_block = 0
+      next
+    }
+    is_fence($0) {
+      flush_pending_blanks()
+      print
+      in_fence = !in_fence
+      next
+    }
+    !in_fence && marker == start {
+      if (has_custom && !in_custom) {
+        # Stale outside block: drop the blank that preceded it so the
+        # migrated USER CUSTOM section stays clean.
+        pending_blank_count = 0
+        in_block = 1
+        next
+      }
+      flush_pending_blanks()
+      print_block()
       in_block = 1
       inserted = 1
       next
     }
-    $0 == end {
-      in_block = 0
+    !in_fence && marker == custom_start {
+      flush_pending_blanks()
+      saw_custom_start = 1
+      in_custom = 1
+      print
       next
     }
-    !in_block { print }
+    !in_fence && marker == custom_end {
+      if (!inserted && saw_custom_start) {
+        print ""
+        print_block()
+        print ""
+        inserted = 1
+      }
+      in_custom = 0
+      print
+      next
+    }
+    has_custom && !in_custom && !in_fence && ($0 == "" || $0 == "\r") {
+      pending_blank_count += 1
+      next
+    }
+    { flush_pending_blanks(); print }
     END {
       if (!inserted) {
+        flush_pending_blanks()
         if (NR > 0) print ""
-        while ((getline line < block) > 0) print line
-        close(block)
+        print_block()
+      } else {
+        flush_pending_blanks()
       }
     }
-  ' "$agents_file" > "$tmp"
+  ' "$agents_target" > "$tmp"
 
-  mv "$tmp" "$agents_file"
-  rm -f "$block_file"
+  cp "$tmp" "$agents_target"
+  rm -f "$block_file" "$tmp"
   info "managed AGENTS.md block installed/refreshed at ${agents_file#$repo_root/}"
 }
 
