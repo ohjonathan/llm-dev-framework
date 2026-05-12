@@ -20,6 +20,38 @@
 #     --intent-file <path to dispatch-intent.yaml> \
 #     --result-file <path to dispatch-result.yaml>
 #
+# Variant binding (v1.6+, issue #5 / PR #6 caveat fix):
+#   --family-as <variant>     records the variant family (e.g. claude-sonnet,
+#                             claude-opus, claude-haiku) in the dispatch
+#                             result entry AND the appended receipt while
+#                             keeping the binary allowlist tight on --family.
+#                             The variant's provider stem MUST equal --family;
+#                             --model MUST be a literal that matches the
+#                             variant suffix (no --model auto). Without
+#                             --family-as, the receipt records the bare
+#                             --family value (legacy v1.3+ behavior).
+#                             Example for a claude-sonnet peer review from
+#                             a claude-opus orchestrator session:
+#                               --family claude --family-as claude-sonnet \
+#                               --model sonnet --orchestrator-family claude
+#
+# Strict-P3 receipt append (v1.6+, issue #5):
+#   --append-receipt <inventory>  append one strict-P3 receipt entry to the
+#                                 named inventory YAML after the dispatch-
+#                                 result.yaml write succeeds. The other
+#                                 three flags below are REQUIRED when
+#                                 --append-receipt is set (strict-P3 has
+#                                 no "unknown" loophole for receipt
+#                                 provenance):
+#   --phase <B.1|B.2|D.2|D.5>     receipt phase; other phases are not
+#                                 strict-P3 receipt-bound.
+#   --template-id <id>            template the prompt was rendered from
+#                                 (e.g. 03-review-board-peer).
+#   --template-version <ver>      semver-shaped template version.
+#   --round <n>                   (optional, default 1) review round
+#                                 number; uniqueness check uses
+#                                 (phase, role, family, round).
+#
 # Model selection (v1.3+ R-2, P14):
 #   --model auto              (default when --model is omitted) — the
 #                             wrapper delegates model choice to the
