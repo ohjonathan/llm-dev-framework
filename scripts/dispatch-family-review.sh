@@ -150,6 +150,13 @@ receipt_phase=""
 receipt_template_id=""
 receipt_template_version=""
 receipt_round=""
+# Issue #5 (PR #6 caveat): family_as is the variant family recorded in
+# the receipt + dispatch_result, while --family stays constrained to
+# the wrapper's binary allowlist {codex|gemini|claude}. When set, the
+# wrapper enforces that --model matches the variant (so the actual
+# invoked model can't drift from the declared variant — closes the
+# bypass where claude-sonnet is claimed but the CLI default opus runs).
+family_as=""
 
 usage() {
   sed -n '2,60p' "$0" | sed 's/^# \{0,1\}//'
@@ -175,6 +182,7 @@ while [[ $# -gt 0 ]]; do
     --template-id)         shift; receipt_template_id="${1:-}" ;;
     --template-version)    shift; receipt_template_version="${1:-}" ;;
     --round)               shift; receipt_round="${1:-}" ;;
+    --family-as)           shift; family_as="${1:-}" ;;
     -h|--help)             usage; exit 0 ;;
     *)
       echo "dispatch-family-review: unknown arg: $1" >&2
@@ -306,6 +314,56 @@ case "$family" in
     exit 64
     ;;
 esac
+
+# Issue #5 (PR #6 caveat): --family-as <variant> binds the receipt's
+# family field to a specific model variant (e.g., claude-sonnet) so a
+# receipt can't claim claude-sonnet while the wrapper resolved --model
+# auto to claude-opus (== author family). Constraints:
+#   - The variant's provider must equal --family (no cross-provider
+#     relabeling).
+#   - --model must be a literal that matches the variant suffix (no
+#     --model auto, since auto would let the CLI default drift away
+#     from the claimed variant).
+#   - --orchestrator-family must equal --family (P14 same-family
+#     self-selection — already enforced for any literal --model).
+canonical_family="${family_as:-$family}"
+if [[ -n "$family_as" ]]; then
+  case "$family_as" in
+    claude-opus|claude-sonnet|claude-haiku) variant_provider="claude" ;;
+    codex|codex-*) variant_provider="codex" ;;
+    gemini|gemini-*) variant_provider="gemini" ;;
+    *)
+      echo "dispatch-family-review: --family-as=$family_as is not a recognized variant (claude-opus|claude-sonnet|claude-haiku|codex|codex-*|gemini|gemini-*)" >&2
+      exit 64
+      ;;
+  esac
+  if [[ "$variant_provider" != "$family" ]]; then
+    echo "dispatch-family-review: --family-as=$family_as resolves to provider '$variant_provider' which does not match --family='$family' (no cross-provider relabeling)" >&2
+    exit 64
+  fi
+  if [[ "$model" == "auto" ]]; then
+    echo "dispatch-family-review: --family-as=$family_as requires --model <variant> (not 'auto') so the actual model invoked matches the claimed variant" >&2
+    echo "    e.g. --family claude --family-as claude-sonnet --model sonnet --orchestrator-family claude" >&2
+    exit 64
+  fi
+  case "$family_as" in
+    claude-opus)
+      [[ "$model" == "opus"   || "$model" == claude-opus*   ]] || {
+        echo "dispatch-family-review: --family-as=claude-opus requires --model opus (or claude-opus-*); got --model=$model" >&2
+        exit 64
+      } ;;
+    claude-sonnet)
+      [[ "$model" == "sonnet" || "$model" == claude-sonnet* ]] || {
+        echo "dispatch-family-review: --family-as=claude-sonnet requires --model sonnet (or claude-sonnet-*); got --model=$model" >&2
+        exit 64
+      } ;;
+    claude-haiku)
+      [[ "$model" == "haiku"  || "$model" == claude-haiku*  ]] || {
+        echo "dispatch-family-review: --family-as=claude-haiku requires --model haiku (or claude-haiku-*); got --model=$model" >&2
+        exit 64
+      } ;;
+  esac
+fi
 
 # F18: dispatch_id is interpolated into canonical prompt/raw filenames
 # (review-board/.prompts/<dispatch-id>.md etc.). A traversal-unsafe
@@ -595,7 +653,7 @@ fi
 
 # ---- intent cross-check ---------------------------------------------
 
-intent_check="$(python3 - "$intent_file" "$dispatch_id" "$family" "$expected_cli" "$model" "$artifact_path" "$lens" <<'PY'
+intent_check="$(python3 - "$intent_file" "$dispatch_id" "$canonical_family" "$expected_cli" "$model" "$artifact_path" "$lens" <<'PY'
 import sys, yaml
 intent_path, did, fam, cli, model, artifact, lens = sys.argv[1:8]
 with open(intent_path) as f:
@@ -1651,7 +1709,7 @@ esac
 
 python3 - \
   "$result_file" \
-  "$dispatch_id" "$family" "$lens" "$expected_cli" \
+  "$dispatch_id" "$canonical_family" "$family" "$lens" "$expected_cli" \
   "$resolved_exec" "$resolved_realpath" "$cli_version" "$provider_probe_hash" \
   "$model" "$argv_redacted" \
   "$prompt_path_rel" "$prompt_sha256" "$stdin_path" "$stdin_sha256" "$exit_code" \
@@ -1669,7 +1727,7 @@ python3 - \
 <<'PY'
 import sys, yaml, os, json, tempfile, shutil
 (_script, result_file,
- dispatch_id, family, role, execution_cli,
+ dispatch_id, family, execution_provider, role, execution_cli,
  resolved_exec, resolved_realpath, cli_version, provider_probe_hash,
  model_id, argv_redacted_json,
  prompt_path, prompt_sha256, stdin_path, stdin_sha256, exit_code_str,
@@ -1689,7 +1747,7 @@ entry = {
     "dispatch_id": dispatch_id,
     "family": family,
     "role": role,
-    "execution_provider": family,
+    "execution_provider": execution_provider,
     "execution_cli": execution_cli,
     "resolved_executable": resolved_exec,
     "resolved_executable_realpath": resolved_realpath,
@@ -1809,7 +1867,12 @@ PY
     exit 1
   fi
 
-  receipt_provider="${family%%-*}"
+  # When --family-as is set the receipt records the variant (e.g.,
+  # claude-sonnet) instead of the wrapper's --family (claude). The
+  # provider is always derived from the variant's leading stem so it
+  # stays consistent with the binary provider.
+  receipt_family="${canonical_family:-$family}"
+  receipt_provider="${receipt_family%%-*}"
   receipt_run_id="${dispatch_id}-${lens}"
 
   # Canonical repo-relative paths for intent + result. Re-use the same
@@ -1876,7 +1939,7 @@ PY
     "$receipt_run_id" \
     "$receipt_phase" \
     "$lens" \
-    "$family" \
+    "$receipt_family" \
     "$receipt_provider" \
     "$receipt_template_id" \
     "$receipt_template_version" \

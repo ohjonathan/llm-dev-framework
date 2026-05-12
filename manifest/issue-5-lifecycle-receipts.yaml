@@ -51,26 +51,24 @@ artifacts:
 # B.1 / D.2 cover the three non-author engineering roles. D.5 has three
 # verifiers. Adversarial families are provider-distinct from claude.
 #
-# Wrapper-vs-manifest family convention: scripts/dispatch-family-review.sh
-# constrains the --family flag to {codex|gemini|claude} (the binary
-# allowlist family). Receipts written by the wrapper therefore carry
-# family='claude' for any Claude-family review, even when the model is
-# specifically claude-sonnet or claude-haiku. This manifest names the
-# wrapper-attested review slots as 'claude' (matching the wrapper's
-# canonical family) while the spec author is recorded as 'claude-opus'
-# (the variant the orchestrator uses, which is NOT wrapper-dispatched
-# — Phase A is in-session). Author-family exclusion still holds:
-# reviewers are 'claude' (provider claude, model selected by the CLI),
-# author is 'claude-opus' (different family string).
+# Family naming: manifest uses framework-convention variant names
+# (claude-sonnet, claude-opus). Receipts honor the same variant via
+# scripts/dispatch-family-review.sh's `--family-as <variant>` flag
+# (issue #5 + PR #6 caveat), which also enforces that `--model
+# <variant-suffix>` matches the claimed variant (so a receipt for
+# claude-sonnet cannot be backed by a claude-opus run that happened
+# to invoke the default model). Author-family exclusion is enforced
+# on the full variant string: claude-sonnet (reviewer) != claude-opus
+# (author).
 model_assignments:
   - phase: "A"
     assignments:
       claude-opus: spec-author
   - phase: "B.1"
     assignments:
-      claude:  peer            # wrapper-dispatched; CLI selects sonnet by default
-      codex:   alignment
-      gemini:  adversarial
+      claude-sonnet: peer
+      codex:         alignment
+      gemini:        adversarial
   - phase: "B.3"
     assignments:
       codex: meta-consolidator
@@ -82,9 +80,9 @@ model_assignments:
       codex: peer
   - phase: "D.2"
     assignments:
-      claude:  peer
-      codex:   alignment
-      gemini:  adversarial
+      claude-sonnet: peer
+      codex:         alignment
+      gemini:        adversarial
   - phase: "D.3"
     assignments:
       codex: meta-consolidator
@@ -93,9 +91,9 @@ model_assignments:
       claude-opus: fix-author
   - phase: "D.5"
     assignments:
-      codex:   verifier
-      gemini:  verifier
-      claude:  verifier
+      codex:         verifier
+      gemini:        verifier
+      claude-sonnet: verifier
   - phase: "D.6"
     assignments:
       claude-opus: final-approval

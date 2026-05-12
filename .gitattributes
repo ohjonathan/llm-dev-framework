@@ -1,0 +1,13 @@
+# Raw CLI transcripts captured by scripts/dispatch-family-review.sh
+# contain whatever the dispatched CLI wrote to stdout/stderr verbatim,
+# including trailing whitespace that the CLI emits. They are NOT
+# source files and the framework explicitly does not edit them
+# post-write (editing would invalidate the wrapper-recorded raw_output_hash
+# and break the provenance chain). Exempt them from whitespace checks
+# so `git diff --check` does not flag legitimate raw evidence.
+review-board/.raw/* -whitespace
+review-board/.raw/* binary=false text=auto
+
+# Prompt files written by the framework are normal text; keep them
+# subject to whitespace checks. They are generated, but they are NOT
+# verbatim CLI output and editing them is allowed.

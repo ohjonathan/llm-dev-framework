@@ -37,3 +37,12 @@ dispatches:
   expected_artifact: review-board/issue-5-lifecycle-receipts-D.2-claude-peer-r3.md
   evidence_cap: direct-run
   dispatch_method: external-cli
+- dispatch_id: issue-5-lifecycle-receipts-D.2-claude-sonnet-peer-r4
+  family: claude-sonnet
+  role: peer
+  expected_provider: claude
+  expected_cli: claude
+  expected_model: sonnet
+  expected_artifact: review-board/issue-5-lifecycle-receipts-D.2-claude-sonnet-peer-r4.md
+  evidence_cap: direct-run
+  dispatch_method: external-cli

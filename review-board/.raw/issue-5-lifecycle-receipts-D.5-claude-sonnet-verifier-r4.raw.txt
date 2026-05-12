@@ -1,0 +1,5 @@
+Round-4 D.5 verifier review complete. The verdict is **Request Changes** with two blockers:
+
+**R4-1** (primary): `verify-family-dispatch.sh`'s P14 check compares `family` to `authoring_session_family` as exact strings, so a claude-opus–authored intent with a `claude-sonnet` dispatch entry and `expected_model: sonnet` fires a false cross-provider violation. The `--family-as` mechanism in `dispatch-family-review.sh` correctly enforces model-variant alignment at CLI invocation time (tested — `--model auto` and mismatched variants are both rejected), but the post-hoc P14 check in the verifier script is unaware of same-provider variant dispatch. This cascades: `verify-all.sh` exits 1, `verify-lifecycle.sh --mode strict-p3` returns `review_pending`.
+
+**R4-2** (consequential): The staged manifest rename (`claude` → `claude-sonnet` in `model_assignments`) combined with the absence of round-4 receipts in the inventory means no path to `strict_p3_review_complete` exists until the P14 gap is fixed, round-4 reviews execute, and receipts are appended. The committed baseline (b2eb783) remains sound; the round-4 changes regress it.

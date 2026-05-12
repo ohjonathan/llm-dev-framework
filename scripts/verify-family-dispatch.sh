@@ -493,13 +493,26 @@ def stem_of_basename(basename):
 
 def same_family_model(family, model):
     m = str(model or "").strip().lower()
+    f = str(family or "").strip().lower()
     if not m:
         return False
-    if family == "gemini":
-        return m.startswith("gemini-")
-    if family == "claude":
+    if f == "gemini" or f.startswith("gemini-"):
+        return m.startswith("gemini-") or (f.startswith("gemini-") and (m == f.split("-", 1)[1] or m == f))
+    if f == "claude":
         return m in {"opus", "sonnet", "haiku"} or m.startswith("claude-")
-    if family == "codex":
+    # Variant-family entries (claude-opus / claude-sonnet / claude-haiku)
+    # introduced by --family-as: each must match its named variant
+    # (PR #6 caveat fix). The match accepts the bare suffix ('sonnet')
+    # or the prefixed model id ('claude-sonnet-4-5'); other claude
+    # variants are not accepted (a claude-opus dispatch must NOT be
+    # backed by a sonnet model and vice versa).
+    if f == "claude-opus":
+        return m == "opus" or m.startswith("claude-opus")
+    if f == "claude-sonnet":
+        return m == "sonnet" or m.startswith("claude-sonnet")
+    if f == "claude-haiku":
+        return m == "haiku" or m.startswith("claude-haiku")
+    if f == "codex":
         return m.startswith("codex") or m.startswith("gpt-") or re.match(r"^o[0-9]", m) is not None
     return False
 
@@ -1131,15 +1144,23 @@ for d in dispatches:
             file=sys.stderr,
         )
         sys.exit(1)
-    if fam != authoring_session_family:
+    # P14 (R-3): the orchestrator may not specify model versions for
+    # another provider family. The check is at the PROVIDER level
+    # (the binary that runs), not the variant level (claude-opus vs
+    # claude-sonnet share provider 'claude' and may self-select
+    # models per P14's same-family carve-out).
+    fam_provider = provider_segment(fam)
+    auth_provider = provider_segment(authoring_session_family)
+    if fam_provider != auth_provider:
         print(
-            f"FAIL p14-model-pin: {did} — family={fam!r} with literal "
-            f"expected_model={exp_model!r}, but intent "
-            f"authoring_session_family={authoring_session_family!r}. "
-            f"Framework P14 (R-3): the orchestrator may not specify model "
-            f"versions for another provider family. Use `expected_model: "
-            f"auto` (wrapper delegates to the target CLI) or re-author this "
-            f"intent from a same-family orchestrator session.",
+            f"FAIL p14-model-pin: {did} — family={fam!r} (provider {fam_provider!r}) "
+            f"with literal expected_model={exp_model!r}, but intent "
+            f"authoring_session_family={authoring_session_family!r} "
+            f"(provider {auth_provider!r}). Framework P14 (R-3): the "
+            f"orchestrator may not specify model versions for another "
+            f"provider. Use `expected_model: auto` (wrapper delegates to "
+            f"the target CLI) or re-author this intent from a same-provider "
+            f"orchestrator session.",
             file=sys.stderr,
         )
         sys.exit(1)

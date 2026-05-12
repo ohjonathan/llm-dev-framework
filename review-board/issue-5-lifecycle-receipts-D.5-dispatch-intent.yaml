@@ -37,3 +37,12 @@ dispatches:
   expected_artifact: review-board/issue-5-lifecycle-receipts-D.5-claude-verifier-r3.md
   evidence_cap: direct-run
   dispatch_method: external-cli
+- dispatch_id: issue-5-lifecycle-receipts-D.5-claude-sonnet-verifier-r4
+  family: claude-sonnet
+  role: verifier
+  expected_provider: claude
+  expected_cli: claude
+  expected_model: sonnet
+  expected_artifact: review-board/issue-5-lifecycle-receipts-D.5-claude-sonnet-verifier-r4.md
+  evidence_cap: direct-run
+  dispatch_method: external-cli
