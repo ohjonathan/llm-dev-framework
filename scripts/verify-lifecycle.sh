@@ -256,23 +256,54 @@ def parse_frontmatter(path):
 
 
 def manifest_root():
-    """The repo root that manifest paths are relative to.
-
-    Adopter manifests live alongside the repo. Bundle fixtures live under
-    examples/. We resolve relative paths against the manifest's own
-    directory; that's the natural reference frame for both shapes.
+    """The directory containing the manifest. Used as one of the candidate
+    bases when resolving relative paths from the manifest or inventory.
     """
     return manifest_path.parent
 
 
-def resolve_relative(value, base):
+def candidate_bases():
+    """Ordered list of directories to try when resolving a relative path.
+
+    Order: manifest's directory (works for fixtures whose inventory sits
+    next to the manifest); the directory above when manifest lives in a
+    `manifest/` subdir (works for adopter manifests that cite repo-root-
+    relative paths like `review-board/...`); the cwd as a last resort.
+    """
+    bases = [manifest_path.parent]
+    if manifest_path.parent.name == "manifest":
+        bases.append(manifest_path.parent.parent)
+    bases.append(Path.cwd())
+    # Dedupe while preserving order.
+    seen = set()
+    out = []
+    for b in bases:
+        rb = b.resolve()
+        if rb in seen:
+            continue
+        seen.add(rb)
+        out.append(rb)
+    return out
+
+
+def resolve_relative(value, _base_unused=None):
+    """Resolve a relative path by trying each candidate base in order.
+    The first base under which the path exists wins; if none match, the
+    last candidate's resolution is returned so downstream existence
+    checks fail with a deterministic path.
+    """
     if value is None or not isinstance(value, str) or not value.strip():
         return None
     p = Path(value).expanduser()
     if p.is_absolute():
         return p
-    candidate = (base / p).resolve()
-    return candidate
+    last = None
+    for base in candidate_bases():
+        candidate = (base / p).resolve()
+        last = candidate
+        if candidate.exists():
+            return candidate
+    return last
 
 
 # ---------------------------------------------------------------------------
