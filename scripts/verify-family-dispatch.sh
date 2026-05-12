@@ -159,7 +159,10 @@ bundle = Path(bundle)
 # R-26 (MIN-01): promote repo_root to module scope so under_invalidated
 # can take a relative-path check (see below). Previously computed only
 # inside resolve_artifact_path.
-repo_root = bundle.parent.parent if bundle.parent.name == "frameworks" else bundle
+repo_root_override = os.environ.get("LLM_DEV_REPO_ROOT", "").strip()
+repo_root = Path(repo_root_override).resolve() if repo_root_override else (
+    bundle.parent.parent if bundle.parent.name == "frameworks" else bundle
+)
 host_audit = (host_audit_arg == "yes")
 cap_rank = {"direct-run": 2, "orchestrator-preflight": 1, "static-inspection": 0}
 
@@ -967,7 +970,6 @@ def resolve_artifact_path(bundle, artifact_path, rb_lexical=None):
         e.g. docs/.project-internal/reviews): repo-root-relative.
     Containment under rb_lexical is enforced by the caller.
     """
-    repo_root = bundle.parent.parent if bundle.parent.name == "frameworks" else bundle
     legacy_rb = bundle / "review-board"
     is_legacy = (rb_lexical is None) or (Path(rb_lexical) == legacy_rb)
     prefixed = repo_or_bundle_prefixed_path(artifact_path)

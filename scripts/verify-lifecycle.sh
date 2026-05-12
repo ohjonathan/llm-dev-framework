@@ -872,6 +872,8 @@ for (phase, role, fam) in expected:
         if pair not in seen_dispatch_pairs:
             seen_dispatch_pairs.add(pair)
             try:
+                env = os.environ.copy()
+                env["LLM_DEV_REPO_ROOT"] = str(detect_repo_root())
                 proc = subprocess.run(
                     [
                         "bash", str(dispatch_verifier),
@@ -880,6 +882,7 @@ for (phase, role, fam) in expected:
                         "--result", str(result_path),
                     ],
                     capture_output=True, text=True,
+                    env=env,
                 )
             except FileNotFoundError:
                 problems.append(f"dispatch-verifier-unreachable: {dispatch_verifier}")
