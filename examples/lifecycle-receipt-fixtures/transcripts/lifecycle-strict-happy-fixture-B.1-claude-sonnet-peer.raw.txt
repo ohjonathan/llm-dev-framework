@@ -1,0 +1,2 @@
+Synthetic transcript for fixture lifecycle-strict-happy-fixture-B.1-claude-sonnet-peer.
+CLI run, exit 0.

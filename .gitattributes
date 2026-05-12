@@ -1,0 +1,17 @@
+# review-board/ holds wrapper-attested + reviewer-written provenance.
+# Editing these files post-write would invalidate the wrapper-recorded
+# hashes (raw_output_hash on raw transcripts, artifact_sha256 on
+# review verdicts, content hashes on dispatch result entries) and
+# break the provenance chain. Exempt the whole review-board/ tree
+# from whitespace checks so `git diff --check` does not flag
+# legitimate evidence — verdict markdown often uses the Markdown
+# trailing-two-space line break convention which the strict
+# whitespace check would otherwise reject.
+review-board/.raw/* -whitespace
+review-board/.raw/* binary=false text=auto
+review-board/*.md -whitespace
+review-board/*.md text=auto
+review-board/*.yaml -whitespace
+review-board/*.yaml text=auto
+review-board/.prompts/* -whitespace
+review-board/.prompts/* text=auto

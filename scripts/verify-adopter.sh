@@ -13,6 +13,15 @@
 # from `verify-all.sh`, which validates the bundle's own example
 # manifests plus bundle-level prose (tokens, portability, frontmatter).
 #
+# SCOPE NOTE (issue #5): this script verifies MANIFEST CONFORMANCE
+# ONLY. It does not prove that any review or verifier was actually
+# dispatched, that any family produced a real artifact, or that D.6
+# closure is backed by hash-bound execution receipts. For strict-P3
+# lifecycle-execution proof, run:
+#   bash scripts/verify-lifecycle.sh <manifest> --mode strict-p3
+# or, from an adopter wrapper installation:
+#   scripts/llm-dev verify-lifecycle <manifest>
+#
 # Usage: verify-adopter.sh <manifest-path>
 #
 # Exits 0 on success (all 4 pass), 1 on any failure, 2 on missing dep
@@ -44,6 +53,9 @@ failed=()
 skipped=()
 
 echo "verify-adopter: validating $manifest against 4 checks"
+echo "verify-adopter: NOTE — manifest conformance only; does NOT prove"
+echo "                lifecycle execution. For strict-P3 receipt verification,"
+echo "                run: scripts/llm-dev verify-lifecycle <manifest>"
 echo
 
 for c in "${checks[@]}"; do
@@ -66,9 +78,13 @@ if [[ ${#failed[@]} -gt 0 ]]; then
   echo "verify-adopter: FAILED: ${failed[*]}"
   exit 1
 elif [[ ${#skipped[@]} -gt 0 ]]; then
-  echo "verify-adopter: PASSED (skipped: ${skipped[*]}; ${#checks[@]} total checks)"
+  echo "verify-adopter: PASSED manifest-conformance (skipped: ${skipped[*]}; ${#checks[@]} total checks)"
+  echo "                manifest-only — does NOT prove lifecycle execution."
+  echo "                Run: scripts/llm-dev verify-lifecycle <manifest> for strict-P3 proof."
   exit 0
 else
-  echo "verify-adopter: PASSED (${#checks[@]}/${#checks[@]} checks against $manifest)"
+  echo "verify-adopter: PASSED manifest-conformance (${#checks[@]}/${#checks[@]} checks against $manifest)"
+  echo "                manifest-only — does NOT prove lifecycle execution."
+  echo "                Run: scripts/llm-dev verify-lifecycle <manifest> for strict-P3 proof."
   exit 0
 fi

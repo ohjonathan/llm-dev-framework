@@ -1,0 +1,28 @@
+# Failing fixture: D.6 PASSED but receipt inventory is missing one
+# required (phase, role, family) tuple — specifically the B.1 codex
+# alignment receipt. Strict-P3 must reject with status=review_pending.
+
+manifest_version: "1.6.0"
+id: lifecycle-strict-happy-fixture
+
+model_assignments:
+  - phase: A
+    assignments:
+      claude-opus: spec-author
+  - phase: B.1
+    assignments:
+      claude-sonnet: peer
+      codex: alignment
+      gemini: adversarial
+  - phase: D.2
+    assignments:
+      claude-sonnet: peer
+      codex: alignment
+      gemini: adversarial
+  - phase: D.5
+    assignments:
+      codex: verifier
+      gemini: verifier
+      claude-sonnet: verifier
+
+lifecycle_receipt_inventory_path: receipts-missing-family.yaml

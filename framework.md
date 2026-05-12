@@ -399,7 +399,28 @@ template (`07-final-approval-gate.md`) mandates ≥10 concrete yes/no items
 covering tests, scope, canonical artifacts, regression guards, and branch
 hygiene. One `no` means the gate fails.
 
-<!-- Provenance: D2 report §3 "final approval not a vibe" -->
+**Strict-P3 lifecycle receipt row (v1.6+, issue #5).** Strict closure
+requires one additional row whose Prerequisite is `Strict-P3 lifecycle
+receipts verified` with Evidence class `command-exit-0`. The row is
+enforced mechanically by `scripts/verify-d6-gate.sh --strict-p3` and
+proven honest by `scripts/verify-lifecycle.sh --mode strict-p3`, which
+walks every required `(phase, role, family)` tuple in `model_assignments`
+over `{B.1, B.2, D.2, D.5}` and demands a hash-bound execution receipt
+per tuple. Self-attested D.6 closure — a gate table assembled by the
+author family without real multi-family review receipts — fails strict-P3
+verification by construction.
+
+D.6 PASSED, merge, issue closure, and "llm-dev complete" claims are
+forbidden unless `verify-lifecycle.sh --mode strict-p3` exits 0 with
+`status=strict_p3_review_complete` OR the manifest invokes the named
+`provider-limited-review-exception` with explicit user authorization,
+preserved strict-P3 gap, and the warning-only caveat rendered verbatim
+in the final report. `verify-adopter.sh` is manifest-conformance only
+and does NOT prove lifecycle execution. Local receipts are
+consistency-bound but unsigned; HMAC + GitHub attestation is the CI
+hardening path and remains future work.
+
+<!-- Provenance: D2 report §3 "final approval not a vibe"; issue #5 strict-P3 lifecycle receipt hardening -->
 
 ### P10 — One role per session
 

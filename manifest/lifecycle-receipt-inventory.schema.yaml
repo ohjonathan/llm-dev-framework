@@ -1,0 +1,211 @@
+# Lifecycle Receipt Inventory Schema — v1 (issue #5).
+#
+# Structural + typed spec for the canonical strict-P3 lifecycle receipt
+# inventory consumed by scripts/verify-lifecycle.sh.
+#
+# An inventory is a YAML list of hash-bound execution receipts. Each
+# receipt records one (phase, role, family, round) review / verifier
+# dispatch — the same dispatch already attested by
+# review-board/<...>-dispatch-result.yaml — but lifted to a per-
+# deliverable canonical surface so D.6 closure can verify that the full
+# expected family × role set ran for real.
+#
+# The verifier rejects:
+#   - missing entries (any expected `(phase, role, family)` tuple absent)
+#   - hash mismatch (recomputed sha256(output_artifact_path) != receipt's
+#     output_artifact_sha256)
+#   - frontmatter mismatch (output artifact frontmatter role/family/phase
+#     disagrees with receipt; status != "completed")
+#   - author-family reuse (receipt.family == manifest.model_assignments[A]
+#     author family)
+#   - same-provider adversarial (role=adversarial whose provider matches
+#     the author's provider, unless declared in manifest's
+#     cross_provider_adversarial_passes)
+#   - provider_limited_fallback=true claimed as strict_p3_candidate=true
+#   - dispatch verification failure (verify-family-dispatch.sh
+#     --require-complete on (dispatch_intent_path, dispatch_result_path))
+#
+# Honest-provenance note: local inventories are consistency-bound only.
+# sha256 ties execution to bytes but the receipt itself is unsigned;
+# HMAC / GitHub attestation is the CI hardening path and remains future
+# work. Do not market local-only receipts as tamper-proof.
+
+$schema: "https://json-schema.org/draft-07/schema#"
+$id: "lifecycle-receipt-inventory-v1"
+type: object
+required:
+  - schema_version
+  - deliverable_id
+  - receipts
+additionalProperties: false
+
+properties:
+
+  schema_version:
+    description: Inventory schema version. v1 is the only supported value today.
+    type: integer
+    enum: [1]
+
+  deliverable_id:
+    description: Must match the manifest `id` for the deliverable this inventory belongs to.
+    type: string
+    minLength: 1
+
+  receipts:
+    description: |
+      Append-only list of execution receipts. Uniqueness key is
+      `(phase, role, family, round)`. Earlier-round entries are
+      preserved so multi-round deliverables can demonstrate the
+      historical record; verify-lifecycle.sh `--mode strict-p3`
+      validates the latest round per (phase, role) by default.
+    type: array
+    minItems: 1
+    items:
+      type: object
+      required:
+        - run_id
+        - deliverable_id
+        - phase
+        - role
+        - family
+        - provider
+        - template_id
+        - template_version
+        - prompt_sha256
+        - input_artifact_sha256
+        - output_artifact_path
+        - output_artifact_sha256
+        - transcript_or_log_path
+        - started_at
+        - ended_at
+        - exit_code
+        - strict_p3_candidate
+        - provider_limited_fallback
+        - dispatch_intent_path
+        - dispatch_result_path
+      additionalProperties: false
+      properties:
+
+        run_id:
+          description: |
+            Unique identifier for this execution. Conventionally
+            `<phase>-r<round>-<family>-<role>-<ISO8601>` or the
+            originating dispatch id (with role suffix for collision
+            safety across roles sharing a single dispatch).
+          type: string
+          minLength: 1
+
+        deliverable_id:
+          description: Must equal the inventory's top-level deliverable_id.
+          type: string
+          minLength: 1
+
+        phase:
+          description: One of B.1 / B.2 / D.2 / D.5. Other phases are not strict-P3 receipt-bound.
+          type: string
+          pattern: "^(B\\.1|B\\.2|D\\.2|D\\.5)$"
+
+        round:
+          description: |
+            Review round number for this (phase, role). Defaults to 1
+            when absent (single-round deliverables). verify-lifecycle.sh
+            requires a matching receipt for the latest round per
+            (phase, role).
+          type: integer
+          minimum: 1
+          default: 1
+
+        role:
+          description: Engineering review or verifier role.
+          type: string
+          enum: [peer, alignment, adversarial, verifier]
+
+        family:
+          description: Reviewer / verifier family (e.g., codex, gemini, claude-opus, claude-sonnet).
+          type: string
+          minLength: 1
+
+        provider:
+          description: |
+            Provider identifier — first hyphen-delimited segment of `family`
+            (e.g., `claude` for `claude-opus`). Used by the
+            same-provider-adversarial guard.
+          type: string
+          minLength: 1
+
+        template_id:
+          description: Template identifier the dispatch was driven from (e.g., 03-review-board-peer).
+          type: string
+          minLength: 1
+
+        template_version:
+          description: Semver-shaped version of the template used.
+          type: string
+          minLength: 1
+
+        prompt_sha256:
+          description: sha256 of the full prompt as sent to the CLI. `sha256:` prefix permitted but not required.
+          type: string
+          pattern: "^(sha256:)?[0-9a-f]{64}$"
+
+        input_artifact_sha256:
+          description: sha256 of the artifact under review (e.g., spec at B.1, implementation diff at D.2).
+          type: string
+          pattern: "^(sha256:)?[0-9a-f]{64}$"
+
+        output_artifact_path:
+          description: Repo-relative path to the review / verifier artifact produced by this dispatch.
+          type: string
+          minLength: 1
+
+        output_artifact_sha256:
+          description: sha256 of `output_artifact_path` at write time. verify-lifecycle.sh recomputes and compares.
+          type: string
+          pattern: "^(sha256:)?[0-9a-f]{64}$"
+
+        transcript_or_log_path:
+          description: Repo-relative path to the raw CLI stdout/stderr capture (typically under review-board/.raw/).
+          type: string
+          minLength: 1
+
+        started_at:
+          description: ISO-8601 UTC timestamp of dispatch start.
+          type: string
+          minLength: 1
+
+        ended_at:
+          description: ISO-8601 UTC timestamp of dispatch end.
+          type: string
+          minLength: 1
+
+        exit_code:
+          description: Exit code of the dispatched CLI. Strict-P3 requires 0.
+          type: integer
+
+        strict_p3_candidate:
+          description: |
+            true only when the CLI ran live for the named family AND no
+            M5 fallback chain fired. A receipt with
+            strict_p3_candidate=true and provider_limited_fallback=true
+            is rejected as inconsistent.
+          type: boolean
+
+        provider_limited_fallback:
+          description: |
+            true when the dispatch ran in provider-limited mode (M5
+            fallback chain fired, --test-mode used, or a cross-family
+            substitution was authorized). Strict-P3 requires false for
+            every required tuple; provider_limited_fallback_complete
+            tolerates true only when the manifest carries a valid
+            `p3_exception` block.
+          type: boolean
+
+        dispatch_intent_path:
+          description: Repo-relative path to the originating dispatch-intent.yaml entry.
+          type: string
+          minLength: 1
+
+        dispatch_result_path:
+          description: Repo-relative path to the originating dispatch-result.yaml entry.
+          type: string
+          minLength: 1

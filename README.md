@@ -234,6 +234,23 @@ the D3 FL#2 failure mode (model-access denied despite CLI working);
 `verify-adopter` runs the four manifest-scoped conformance checks
 (schema, P3, gate-categories, artifact-paths).
 
+**Scope caveat (issue #5):** `verify-adopter.sh` checks **manifest
+conformance only**. It does NOT prove that any reviewer or verifier
+was actually dispatched, that any family produced a real artifact, or
+that D.6 closure is backed by hash-bound execution receipts. For the
+strict-P3 lifecycle-execution gate, run:
+
+```bash
+scripts/llm-dev verify-lifecycle <MANIFEST_DIR>/<deliverable-id>.yaml
+# or directly:
+bash ops/llm-dev-v1/scripts/verify-lifecycle.sh \
+  <MANIFEST_DIR>/<deliverable-id>.yaml --mode strict-p3
+```
+
+Local receipts are consistency-bound (sha256 ties execution to bytes)
+but unsigned. HMAC + GitHub attestation is the CI hardening path and
+remains future work; do not market local-only receipts as tamper-proof.
+
 ### 5. Dispatch
 
 Follow the entry-point table in `playbook.md` (Proposal / Triage /
@@ -292,7 +309,8 @@ passes as-is. Run `bash scripts/verify-all.sh` after any change.
 | `verify-gate-categories.sh`    | `gate_prerequisites` covers the six required categories                                        |
 | `verify-artifact-paths.sh`     | `canonical_verdict` / `family_verdict` / `verification` placeholder shapes valid                |
 | `verify-portability.sh`        | no host-project strings in normative files                                                     |
-| `verify-d6-gate.sh` (v1.2)     | parses a D.6 final-approval gate artifact and asserts every row is `PASSED` with an allowed evidence-class tag. Per-deliverable: `bash scripts/verify-d6-gate.sh <final-approval-path>`. `verify-all.sh` runs it against `examples/d6-gate-fixture.md` as a regression. |
+| `verify-d6-gate.sh` (v1.2; v1.6 `--strict-p3` + `--manifest`) | parses a D.6 final-approval gate artifact and asserts every row is `PASSED` with an allowed evidence-class tag. Per-deliverable: `bash scripts/verify-d6-gate.sh <final-approval-path>`. `verify-all.sh` runs it against `examples/d6-gate-fixture.md` as a regression. **`--strict-p3`** (issue #5) additionally requires a row whose Prerequisite is `Strict-P3 lifecycle receipts verified` with Evidence class `command-exit-0`; when `--manifest <path>` is supplied (or the artifact's frontmatter declares `deliverable_manifest_path`), it delegates to `verify-lifecycle.sh --mode strict-p3` to prove the row is honest. The Reproduction column is NEVER executed via shell. |
+| `verify-lifecycle.sh` (v1.6, issue #5) | strict-P3 lifecycle receipt verifier. Reads the manifest's `lifecycle_receipt_inventory_path` (or `review-board/<id>-lifecycle-receipts.yaml` by default), validates that every required (phase, role, family) tuple in `model_assignments` over `{B.1, B.2, D.2, D.5}` has a hash-bound execution receipt, recomputes output-artifact sha256 against each receipt, enforces author-family exclusion + adversarial-provider distinction, and delegates per-receipt to `verify-family-dispatch.sh --require-complete`. Emits one of `manifest_valid` / `implementation_verified` / `review_pending` / `provider_limited_fallback_complete` / `strict_p3_review_complete`. Exits 0 in `--mode strict-p3` only on `strict_p3_review_complete` (or `provider_limited_fallback_complete` with `--allow-warn` AND a valid `p3_exception` block). |
 | `verify-circuit-breaker.sh` (v1.2) | validates `review_rounds` schema and reports per-phase CB state (fires on ID overlap across rounds; quiescent on new IDs). Called by `verify-all.sh` on the two example manifests; adopters can invoke `bash scripts/verify-circuit-breaker.sh <manifest-path>` per-deliverable. |
 | `verify-family-dispatch.sh` (v1.3+) | verifies dispatch intent/result/artifact bundles; v1.4.x+ keeps same-family advisory supersession unchanged and also supports authorized cross-family substitution for failed provider attempts when class-specific failed evidence, resolvable authority, single-dispatch reason/scope, substitute back-links, distinct paths, and a completed wrapper-dispatched substitute are present. |
 | `verify-adopter.sh` (v1.2)     | unified adopter entrypoint. Runs schema / p3 / gate-categories / artifact-paths against a single adopter manifest path with `--manifest` flag. Per-deliverable: `bash scripts/verify-adopter.sh <manifest-path>`. |

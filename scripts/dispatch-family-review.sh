@@ -20,6 +20,38 @@
 #     --intent-file <path to dispatch-intent.yaml> \
 #     --result-file <path to dispatch-result.yaml>
 #
+# Variant binding (v1.6+, issue #5 / PR #6 caveat fix):
+#   --family-as <variant>     records the variant family (e.g. claude-sonnet,
+#                             claude-opus, claude-haiku) in the dispatch
+#                             result entry AND the appended receipt while
+#                             keeping the binary allowlist tight on --family.
+#                             The variant's provider stem MUST equal --family;
+#                             --model MUST be a literal that matches the
+#                             variant suffix (no --model auto). Without
+#                             --family-as, the receipt records the bare
+#                             --family value (legacy v1.3+ behavior).
+#                             Example for a claude-sonnet peer review from
+#                             a claude-opus orchestrator session:
+#                               --family claude --family-as claude-sonnet \
+#                               --model sonnet --orchestrator-family claude
+#
+# Strict-P3 receipt append (v1.6+, issue #5):
+#   --append-receipt <inventory>  append one strict-P3 receipt entry to the
+#                                 named inventory YAML after the dispatch-
+#                                 result.yaml write succeeds. The other
+#                                 three flags below are REQUIRED when
+#                                 --append-receipt is set (strict-P3 has
+#                                 no "unknown" loophole for receipt
+#                                 provenance):
+#   --phase <B.1|B.2|D.2|D.5>     receipt phase; other phases are not
+#                                 strict-P3 receipt-bound.
+#   --template-id <id>            template the prompt was rendered from
+#                                 (e.g. 03-review-board-peer).
+#   --template-version <ver>      semver-shaped template version.
+#   --round <n>                   (optional, default 1) review round
+#                                 number; uniqueness check uses
+#                                 (phase, role, family, round).
+#
 # Model selection (v1.3+ R-2, P14):
 #   --model auto              (default when --model is omitted) — the
 #                             wrapper delegates model choice to the
@@ -138,6 +170,26 @@ orchestrator_family=""
 artifact_root_arg=""
 test_mode=0
 
+# Issue #5: strict-P3 lifecycle receipt append. When --append-receipt is
+# set, the wrapper appends one receipt entry to the named inventory
+# after the dispatch-result.yaml has been written (and only on
+# exit_code=0). The other three append-receipt-* flags (--phase,
+# --template-id, --template-version) are required when --append-receipt
+# is set — there is no "unknown" loophole; orchestrators MUST attest
+# provenance explicitly.
+append_receipt=""
+receipt_phase=""
+receipt_template_id=""
+receipt_template_version=""
+receipt_round=""
+# Issue #5 (PR #6 caveat): family_as is the variant family recorded in
+# the receipt + dispatch_result, while --family stays constrained to
+# the wrapper's binary allowlist {codex|gemini|claude}. When set, the
+# wrapper enforces that --model matches the variant (so the actual
+# invoked model can't drift from the declared variant — closes the
+# bypass where claude-sonnet is claimed but the CLI default opus runs).
+family_as=""
+
 usage() {
   sed -n '2,60p' "$0" | sed 's/^# \{0,1\}//'
 }
@@ -157,6 +209,12 @@ while [[ $# -gt 0 ]]; do
     --evidence-cap)        shift; cap_override="${1:-}" ;;
     --orchestrator-family) shift; orchestrator_family="${1:-}" ;;
     --test-mode)           test_mode=1 ;;
+    --append-receipt)      shift; append_receipt="${1:-}" ;;
+    --phase)               shift; receipt_phase="${1:-}" ;;
+    --template-id)         shift; receipt_template_id="${1:-}" ;;
+    --template-version)    shift; receipt_template_version="${1:-}" ;;
+    --round)               shift; receipt_round="${1:-}" ;;
+    --family-as)           shift; family_as="${1:-}" ;;
     -h|--help)             usage; exit 0 ;;
     *)
       echo "dispatch-family-review: unknown arg: $1" >&2
@@ -184,6 +242,36 @@ missing=()
 if [[ ${#missing[@]} -gt 0 ]]; then
   echo "dispatch-family-review: missing required args: ${missing[*]}" >&2
   exit 64
+fi
+
+# Issue #5: when --append-receipt is set, the three provenance flags must
+# also be set. Strict-P3 deliverately rejects an "unknown" loophole here.
+if [[ -n "$append_receipt" ]]; then
+  receipt_missing=()
+  [[ -z "$receipt_phase" ]]            && receipt_missing+=("--phase")
+  [[ -z "$receipt_template_id" ]]      && receipt_missing+=("--template-id")
+  [[ -z "$receipt_template_version" ]] && receipt_missing+=("--template-version")
+  if [[ ${#receipt_missing[@]} -gt 0 ]]; then
+    echo "dispatch-family-review: --append-receipt requires: ${receipt_missing[*]}" >&2
+    echo "    (strict-P3 receipts must attest template provenance explicitly; see issue #5)" >&2
+    exit 64
+  fi
+  case "$receipt_phase" in
+    B.1|B.2|D.2|D.5) ;;
+    *)
+      echo "dispatch-family-review: --phase must be one of B.1 | B.2 | D.2 | D.5 (got: $receipt_phase)" >&2
+      echo "    (other phases are not strict-P3 receipt-bound; only review/verifier dispatches qualify)" >&2
+      exit 64
+      ;;
+  esac
+  if [[ -n "$receipt_round" ]]; then
+    if ! [[ "$receipt_round" =~ ^[1-9][0-9]*$ ]]; then
+      echo "dispatch-family-review: --round must be a positive integer (got: $receipt_round)" >&2
+      exit 64
+    fi
+  else
+    receipt_round="1"
+  fi
 fi
 
 # R-8 (v1.3+): --cli-binary production rejection. Test fixtures may
@@ -258,6 +346,56 @@ case "$family" in
     exit 64
     ;;
 esac
+
+# Issue #5 (PR #6 caveat): --family-as <variant> binds the receipt's
+# family field to a specific model variant (e.g., claude-sonnet) so a
+# receipt can't claim claude-sonnet while the wrapper resolved --model
+# auto to claude-opus (== author family). Constraints:
+#   - The variant's provider must equal --family (no cross-provider
+#     relabeling).
+#   - --model must be a literal that matches the variant suffix (no
+#     --model auto, since auto would let the CLI default drift away
+#     from the claimed variant).
+#   - --orchestrator-family must equal --family (P14 same-family
+#     self-selection — already enforced for any literal --model).
+canonical_family="${family_as:-$family}"
+if [[ -n "$family_as" ]]; then
+  case "$family_as" in
+    claude-opus|claude-sonnet|claude-haiku) variant_provider="claude" ;;
+    codex|codex-*) variant_provider="codex" ;;
+    gemini|gemini-*) variant_provider="gemini" ;;
+    *)
+      echo "dispatch-family-review: --family-as=$family_as is not a recognized variant (claude-opus|claude-sonnet|claude-haiku|codex|codex-*|gemini|gemini-*)" >&2
+      exit 64
+      ;;
+  esac
+  if [[ "$variant_provider" != "$family" ]]; then
+    echo "dispatch-family-review: --family-as=$family_as resolves to provider '$variant_provider' which does not match --family='$family' (no cross-provider relabeling)" >&2
+    exit 64
+  fi
+  if [[ "$model" == "auto" ]]; then
+    echo "dispatch-family-review: --family-as=$family_as requires --model <variant> (not 'auto') so the actual model invoked matches the claimed variant" >&2
+    echo "    e.g. --family claude --family-as claude-sonnet --model sonnet --orchestrator-family claude" >&2
+    exit 64
+  fi
+  case "$family_as" in
+    claude-opus)
+      [[ "$model" == "opus"   || "$model" == claude-opus*   ]] || {
+        echo "dispatch-family-review: --family-as=claude-opus requires --model opus (or claude-opus-*); got --model=$model" >&2
+        exit 64
+      } ;;
+    claude-sonnet)
+      [[ "$model" == "sonnet" || "$model" == claude-sonnet* ]] || {
+        echo "dispatch-family-review: --family-as=claude-sonnet requires --model sonnet (or claude-sonnet-*); got --model=$model" >&2
+        exit 64
+      } ;;
+    claude-haiku)
+      [[ "$model" == "haiku"  || "$model" == claude-haiku*  ]] || {
+        echo "dispatch-family-review: --family-as=claude-haiku requires --model haiku (or claude-haiku-*); got --model=$model" >&2
+        exit 64
+      } ;;
+  esac
+fi
 
 # F18: dispatch_id is interpolated into canonical prompt/raw filenames
 # (review-board/.prompts/<dispatch-id>.md etc.). A traversal-unsafe
@@ -547,7 +685,7 @@ fi
 
 # ---- intent cross-check ---------------------------------------------
 
-intent_check="$(python3 - "$intent_file" "$dispatch_id" "$family" "$expected_cli" "$model" "$artifact_path" "$lens" <<'PY'
+intent_check="$(python3 - "$intent_file" "$dispatch_id" "$canonical_family" "$expected_cli" "$model" "$artifact_path" "$lens" <<'PY'
 import sys, yaml
 intent_path, did, fam, cli, model, artifact, lens = sys.argv[1:8]
 with open(intent_path) as f:
@@ -1603,7 +1741,7 @@ esac
 
 python3 - \
   "$result_file" \
-  "$dispatch_id" "$family" "$lens" "$expected_cli" \
+  "$dispatch_id" "$canonical_family" "$family" "$lens" "$expected_cli" \
   "$resolved_exec" "$resolved_realpath" "$cli_version" "$provider_probe_hash" \
   "$model" "$argv_redacted" \
   "$prompt_path_rel" "$prompt_sha256" "$stdin_path" "$stdin_sha256" "$exit_code" \
@@ -1621,7 +1759,7 @@ python3 - \
 <<'PY'
 import sys, yaml, os, json, tempfile, shutil
 (_script, result_file,
- dispatch_id, family, role, execution_cli,
+ dispatch_id, family, execution_provider, role, execution_cli,
  resolved_exec, resolved_realpath, cli_version, provider_probe_hash,
  model_id, argv_redacted_json,
  prompt_path, prompt_sha256, stdin_path, stdin_sha256, exit_code_str,
@@ -1641,7 +1779,7 @@ entry = {
     "dispatch_id": dispatch_id,
     "family": family,
     "role": role,
-    "execution_provider": family,
+    "execution_provider": execution_provider,
     "execution_cli": execution_cli,
     "resolved_executable": resolved_exec,
     "resolved_executable_realpath": resolved_realpath,
@@ -1714,6 +1852,245 @@ PY
 
 rm -f "$lock_file"
 trap - EXIT
+
+# ---- issue #5: strict-P3 lifecycle receipt append ------------------
+#
+# Append one execution receipt to the named inventory after the
+# dispatch-result.yaml has been written. We only append on a fully
+# successful dispatch (artifact_status=completed AND exit_code=0);
+# failed dispatches do not get receipts. The receipt reuses the
+# hashes and timestamps already computed for the result entry — there
+# is one new sha256 call (input_artifact_sha256 = prompt_sha256, no
+# extra hashing needed). Honest-provenance note: receipts are
+# unsigned; HMAC / GitHub attestation is the CI hardening path.
+
+if [[ -n "$append_receipt" && "$artifact_status" == "completed" && "$exit_code" -eq 0 ]]; then
+  # Detect provider-limited fallback: M5 fallback chain fired or
+  # --test-mode (synthetic dispatch). strict_p3_candidate is the
+  # logical inverse.
+  receipt_fallback="false"
+  if [[ "$test_mode" -eq 1 ]]; then
+    receipt_fallback="true"
+  elif [[ -n "${fallback_reason:-}" && "${fallback_reason:-}" != "null" && "${fallback_reason:-}" != "none" ]]; then
+    receipt_fallback="true"
+  fi
+  receipt_strict="true"
+  [[ "$receipt_fallback" == "true" ]] && receipt_strict="false"
+
+  # Resolve deliverable_id from intent: prefer top-level deliverable_id,
+  # else derive from artifact basename stem before the first '-<phase>-'.
+  receipt_deliverable_id="$(python3 - "$intent_file" "$artifact_path" "$receipt_phase" <<'PY'
+import re, sys, yaml
+intent_file, artifact_path, phase = sys.argv[1:4]
+with open(intent_file) as f:
+    intent = yaml.safe_load(f) or {}
+did = (intent.get("deliverable_id") or "").strip()
+if not did:
+    base = artifact_path.rsplit("/", 1)[-1]
+    m = re.match(rf"^(.*?)-{re.escape(phase)}-", base)
+    if m:
+        did = m.group(1)
+print(did)
+PY
+)"
+  if [[ -z "$receipt_deliverable_id" ]]; then
+    echo "dispatch-family-review: --append-receipt could not derive deliverable_id from intent or artifact-path" >&2
+    echo "    (set intent.deliverable_id or use a <deliverable>-<phase>-* artifact filename)" >&2
+    exit 1
+  fi
+
+  # When --family-as is set the receipt records the variant (e.g.,
+  # claude-sonnet) instead of the wrapper's --family (claude). The
+  # provider is always derived from the variant's leading stem so it
+  # stays consistent with the binary provider.
+  receipt_family="${canonical_family:-$family}"
+  receipt_provider="${receipt_family%%-*}"
+  receipt_run_id="${dispatch_id}-${lens}"
+
+  # Canonical repo-relative paths for intent + result. Re-use the same
+  # relativization logic as the result.yaml writes (prompt_path_rel /
+  # raw_output_path_rel are already repo-relative).
+  intent_file_rel="$(python3 - "$intent_file" "$repo_root" <<'PY'
+import os, sys
+p, root = sys.argv[1], sys.argv[2]
+ap = os.path.abspath(p)
+ar = os.path.abspath(root)
+print(os.path.relpath(ap, ar))
+PY
+)"
+  result_file_rel="$(python3 - "$result_file" "$repo_root" <<'PY'
+import os, sys
+p, root = sys.argv[1], sys.argv[2]
+ap = os.path.abspath(p)
+ar = os.path.abspath(root)
+print(os.path.relpath(ap, ar))
+PY
+)"
+  artifact_path_rel="$(python3 - "$artifact_path" "$repo_root" <<'PY'
+import os, sys
+p, root = sys.argv[1], sys.argv[2]
+ap = os.path.abspath(p)
+ar = os.path.abspath(root)
+print(os.path.relpath(ap, ar))
+PY
+)"
+
+  # claude-sonnet F-2: mkdir BEFORE acquiring the lock — otherwise the
+  # `set -C` write of the lock file under a not-yet-existing directory
+  # silently fails and the loop spins out, producing an unhelpful
+  # "could not acquire lock" exit on first --append-receipt with a new
+  # inventory directory.
+  mkdir -p "$(dirname "$append_receipt")"
+
+  inventory_lock="$append_receipt.lock"
+  acquire_inv_lock() {
+    local attempts=50
+    while (( attempts > 0 )); do
+      if ( set -C; echo "$$" > "$inventory_lock" ) 2>/dev/null; then
+        return 0
+      fi
+      local owner
+      owner="$(cat "$inventory_lock" 2>/dev/null || true)"
+      if [[ -n "$owner" ]] && ! kill -0 "$owner" 2>/dev/null; then
+        rm -f "$inventory_lock"
+      fi
+      sleep 0.1
+      (( attempts -= 1 ))
+    done
+    return 1
+  }
+  if ! acquire_inv_lock; then
+    echo "dispatch-family-review: could not acquire receipt-inventory lock on $inventory_lock" >&2
+    exit 1
+  fi
+  trap 'rm -f "$inventory_lock"' EXIT
+
+  python3 - \
+    "$append_receipt" \
+    "$receipt_deliverable_id" \
+    "$receipt_run_id" \
+    "$receipt_phase" \
+    "$lens" \
+    "$receipt_family" \
+    "$receipt_provider" \
+    "$receipt_template_id" \
+    "$receipt_template_version" \
+    "$prompt_sha256" \
+    "$artifact_path_rel" \
+    "$artifact_sha256" \
+    "$raw_output_path_rel" \
+    "$started_at" \
+    "$ended_at" \
+    "$exit_code" \
+    "$receipt_strict" \
+    "$receipt_fallback" \
+    "$intent_file_rel" \
+    "$result_file_rel" \
+    "$receipt_round" \
+<<'PY'
+import os, sys, yaml
+
+(_script, inventory_path,
+ deliverable_id, run_id, phase, role, family, provider,
+ template_id, template_version,
+ prompt_sha256, output_artifact_path, output_artifact_sha256,
+ transcript_or_log_path, started_at, ended_at, exit_code_str,
+ strict_str, fallback_str,
+ dispatch_intent_path, dispatch_result_path,
+ round_str) = sys.argv
+
+def strip_sha_prefix(s):
+    s = (s or "").strip()
+    return s[7:] if s.startswith("sha256:") else s
+
+entry = {
+    "run_id": run_id,
+    "deliverable_id": deliverable_id,
+    "phase": phase,
+    "round": int(round_str) if round_str else 1,
+    "role": role,
+    "family": family,
+    "provider": provider,
+    "template_id": template_id,
+    "template_version": template_version,
+    "prompt_sha256": strip_sha_prefix(prompt_sha256),
+    # Input-artifact provenance: in a CLI dispatch the bytes the
+    # reviewer was given to assess ARE the prompt body. Adopters who
+    # want a separate input artifact (e.g., the raw spec file under
+    # review) can hand-edit the receipt or run a follow-up update.
+    "input_artifact_sha256": strip_sha_prefix(prompt_sha256),
+    "output_artifact_path": output_artifact_path,
+    "output_artifact_sha256": strip_sha_prefix(output_artifact_sha256),
+    "transcript_or_log_path": transcript_or_log_path,
+    "started_at": started_at,
+    "ended_at": ended_at,
+    "exit_code": int(exit_code_str),
+    "strict_p3_candidate": strict_str == "true",
+    "provider_limited_fallback": fallback_str == "true",
+    "dispatch_intent_path": dispatch_intent_path,
+    "dispatch_result_path": dispatch_result_path,
+}
+
+if os.path.isfile(inventory_path):
+    with open(inventory_path) as f:
+        doc = yaml.safe_load(f) or {}
+else:
+    doc = {}
+
+if not doc:
+    doc = {"schema_version": 1, "deliverable_id": deliverable_id, "receipts": []}
+elif doc.get("schema_version") != 1:
+    print(
+        f"dispatch-family-review: refusing — inventory {inventory_path} schema_version={doc.get('schema_version')!r} (expected 1)",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+elif (doc.get("deliverable_id") or "").strip() != deliverable_id:
+    print(
+        f"dispatch-family-review: refusing — inventory.deliverable_id={doc.get('deliverable_id')!r} does not match dispatch deliverable_id={deliverable_id!r}",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+
+receipts = doc.get("receipts") or []
+# Uniqueness: (phase, role, family, round). Reject duplicate same-round
+# dispatches; they're either a re-run that should bump `round` (use
+# --round <n>) or a bug.
+this_round = entry["round"]
+key = (phase, role, family, this_round)
+for existing in receipts:
+    if not isinstance(existing, dict):
+        continue
+    ekey = (
+        (existing.get("phase") or "").strip(),
+        (existing.get("role") or "").strip(),
+        (existing.get("family") or "").strip(),
+        int(existing.get("round") or 1),
+    )
+    if ekey == key:
+        print(
+            f"dispatch-family-review: refusing — receipt already exists for {key}; pass --round <n> to bump or remove the prior entry",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+receipts.append(entry)
+doc["receipts"] = receipts
+
+tmp = inventory_path + ".tmp"
+try:
+    os.unlink(tmp)
+except FileNotFoundError:
+    pass
+fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+with os.fdopen(fd, "w") as f:
+    yaml.safe_dump(doc, f, default_flow_style=False, sort_keys=False)
+os.replace(tmp, inventory_path)
+print(f"dispatch-family-review: appended receipt for ({phase}, {role}, {family}) to {inventory_path}")
+PY
+
+  rm -f "$inventory_lock"
+  trap - EXIT
+fi
 
 # ---- summary --------------------------------------------------------
 

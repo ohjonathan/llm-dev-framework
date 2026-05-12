@@ -148,6 +148,133 @@ else
 fi
 echo
 
+# v1.6.0 (issue #5) fixture loop: verify-lifecycle.sh + verify-d6-gate.sh
+# strict-P3 surface. The lifecycle-receipt fixtures live under
+# examples/lifecycle-receipt-fixtures/ and reuse the existing
+# framework-integrity-remediation review-board artifacts as the
+# output-artifact target. `--skip-dispatch-verification` bypasses the
+# verify-family-dispatch.sh --require-complete subprocess (which is
+# covered independently by verify-family-dispatch.sh's own fixtures);
+# the rest of the receipt invariants — hash binding, frontmatter match,
+# author-family exclusion, adversarial-provider distinction,
+# strict/fallback consistency, and the p3_exception warning-only
+# branch — are exercised end-to-end here.
+echo "::: verify-lifecycle.sh (fixtures) :::"
+# Entry format: name|expected_exit[|extra_flags...]
+# --skip-dispatch-verification is gated behind LLM_DEV_TEST_FIXTURE=1
+# (D.4 hardening per gemini CODE-ADV-3 / SPEC-ADV-1); we set it here
+# for the bundle's own fixture loop.
+lifecycle_receipt_fixtures=(
+  "manifest-strict-happy.yaml|0"
+  "manifest-missing-family.yaml|1"
+  "manifest-no-receipts.yaml|1"
+  "manifest-hash-mismatch.yaml|1"
+  "manifest-self-authored.yaml|1"
+  "manifest-fallback-as-strict.yaml|1"
+  "manifest-fallback-warning-only.yaml|0|--allow-warn"
+  "manifest-frontmatter-mismatch.yaml|1"
+  "manifest-same-provider-adversarial.yaml|1"
+)
+lr_fail=0
+lr_skip=0
+for entry in "${lifecycle_receipt_fixtures[@]}"; do
+  IFS='|' read -r name want extra <<<"$entry"
+  got=0
+  LLM_DEV_TEST_FIXTURE=1 bash "$here/verify-lifecycle.sh" \
+    "$bundle/examples/lifecycle-receipt-fixtures/$name" \
+    --mode strict-p3 \
+    --skip-dispatch-verification \
+    $extra \
+    >/dev/null 2>&1 || got=$?
+  if [[ "$got" -eq "$want" ]]; then
+    echo "  PASS $name (exit=$got${extra:+ $extra})"
+  elif [[ "$got" -eq 2 ]]; then
+    echo "  SKIP $name (deps missing; exit=2)"
+    lr_skip=1
+  else
+    echo "  FAIL $name expected=$want got=$got"
+    lr_fail=1
+  fi
+done
+# Negative test: --skip-dispatch-verification without LLM_DEV_TEST_FIXTURE=1
+# must hard-fail (exit 64) so adopters can't silently bypass dispatch
+# attestation in production CI.
+got=0
+bash "$here/verify-lifecycle.sh" \
+  "$bundle/examples/lifecycle-receipt-fixtures/manifest-strict-happy.yaml" \
+  --mode strict-p3 --skip-dispatch-verification >/dev/null 2>&1 || got=$?
+if [[ "$got" -eq 64 ]]; then
+  echo "  PASS env-guard-rejects-skip-flag (exit=64)"
+else
+  echo "  FAIL env-guard-rejects-skip-flag expected=64 got=$got"
+  lr_fail=1
+fi
+if [[ $lr_fail -ne 0 ]]; then
+  failed+=("verify-lifecycle.sh(fixtures)")
+elif [[ $lr_skip -ne 0 ]]; then
+  skipped+=("verify-lifecycle.sh(fixtures)")
+fi
+echo
+
+echo "::: verify-d6-gate.sh --strict-p3 (fixtures) :::"
+# Entry format: fixture|extra_flags|expected_exit
+# --strict-p3 with no manifest now hard-fails (D.4 fix per codex
+# ALIGN-BLOCKER-4). The strict_p3 + manifest combination delegates
+# through to verify-lifecycle.sh; we exercise both halves below.
+d6_strict_fixtures=(
+  "examples/d6-strict-fixture-passing.md||0"
+  "examples/d6-strict-fixture-passing.md|--strict-p3|1"
+  "examples/d6-strict-fixture-passing.md|--strict-p3 --skip-dispatch-verification --manifest examples/lifecycle-receipt-fixtures/manifest-strict-happy.yaml|0"
+  "examples/d6-strict-fixture-missing-row.md||0"
+  "examples/d6-strict-fixture-missing-row.md|--strict-p3|1"
+)
+d6_fail=0
+for entry in "${d6_strict_fixtures[@]}"; do
+  IFS='|' read -r fixture flags want <<<"$entry"
+  got=0
+  if [[ -n "$flags" ]]; then
+    LLM_DEV_TEST_FIXTURE=1 bash "$here/verify-d6-gate.sh" $flags "$bundle/$fixture" >/dev/null 2>&1 || got=$?
+  else
+    bash "$here/verify-d6-gate.sh" "$bundle/$fixture" >/dev/null 2>&1 || got=$?
+  fi
+  if [[ "$got" -eq "$want" ]]; then
+    echo "  PASS $(basename "$fixture") ${flags:-(plain)} exit=$got"
+  else
+    echo "  FAIL $(basename "$fixture") ${flags:-(plain)} expected=$want got=$got"
+    d6_fail=1
+  fi
+done
+if [[ $d6_fail -ne 0 ]]; then
+  failed+=("verify-d6-gate.sh(strict-p3-fixtures)")
+fi
+echo
+
+# v1.6.0 (issue #5) — production strict-P3 regression. Unlike the
+# fixture loop above (which uses --skip-dispatch-verification under
+# the LLM_DEV_TEST_FIXTURE=1 env-guard to exercise receipt-validation
+# invariants in isolation), this check exercises the FULL strict-P3
+# delegation against the bundle's own committed deliverable
+# (`issue-5-lifecycle-receipts`): real wrapper-attested intent + result
+# + artifacts under review-board/, so verify-family-dispatch.sh
+# --require-complete runs end-to-end. This is the canonical example
+# adopters reference when wiring strict-P3 into their own CI.
+echo "::: verify-lifecycle.sh production strict-P3 (issue-5 deliverable) :::"
+prod_got=0
+bash "$here/verify-lifecycle.sh" \
+  "$bundle/manifest/issue-5-lifecycle-receipts.yaml" \
+  --mode strict-p3 \
+  >/dev/null 2>&1 || prod_got=$?
+if [[ "$prod_got" -eq 0 ]]; then
+  echo "  PASS issue-5-lifecycle-receipts strict_p3_review_complete (no --skip-dispatch-verification)"
+elif [[ "$prod_got" -eq 2 ]]; then
+  echo "  SKIP issue-5-lifecycle-receipts (deps missing; exit=2)"
+  skipped+=("verify-lifecycle.sh(production)")
+else
+  echo "  FAIL issue-5-lifecycle-receipts strict-P3 expected=0 got=$prod_got"
+  failed+=("verify-lifecycle.sh(production)")
+fi
+echo
+
 # v1.3 regression: check-handoff.sh runs per-deliverable at 0-setup on the
 # adopter's manifest, not per-bundle. The bundle check validates the script
 # against the two example manifests (both should pass cleanly).

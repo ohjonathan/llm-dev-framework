@@ -1,0 +1,2 @@
+Synthetic transcript for fixture lifecycle-strict-happy-fixture-D.5-claude-sonnet-verifier.
+CLI run, exit 0.
