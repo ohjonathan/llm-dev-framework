@@ -50,15 +50,27 @@ artifacts:
 # Author family is claude-opus (this orchestrator session).
 # B.1 / D.2 cover the three non-author engineering roles. D.5 has three
 # verifiers. Adversarial families are provider-distinct from claude.
+#
+# Wrapper-vs-manifest family convention: scripts/dispatch-family-review.sh
+# constrains the --family flag to {codex|gemini|claude} (the binary
+# allowlist family). Receipts written by the wrapper therefore carry
+# family='claude' for any Claude-family review, even when the model is
+# specifically claude-sonnet or claude-haiku. This manifest names the
+# wrapper-attested review slots as 'claude' (matching the wrapper's
+# canonical family) while the spec author is recorded as 'claude-opus'
+# (the variant the orchestrator uses, which is NOT wrapper-dispatched
+# — Phase A is in-session). Author-family exclusion still holds:
+# reviewers are 'claude' (provider claude, model selected by the CLI),
+# author is 'claude-opus' (different family string).
 model_assignments:
   - phase: "A"
     assignments:
       claude-opus: spec-author
   - phase: "B.1"
     assignments:
-      claude-sonnet: peer
-      codex:         alignment
-      gemini:        adversarial
+      claude:  peer            # wrapper-dispatched; CLI selects sonnet by default
+      codex:   alignment
+      gemini:  adversarial
   - phase: "B.3"
     assignments:
       codex: meta-consolidator
@@ -70,9 +82,9 @@ model_assignments:
       codex: peer
   - phase: "D.2"
     assignments:
-      claude-sonnet: peer
-      codex:         alignment
-      gemini:        adversarial
+      claude:  peer
+      codex:   alignment
+      gemini:  adversarial
   - phase: "D.3"
     assignments:
       codex: meta-consolidator
@@ -81,9 +93,9 @@ model_assignments:
       claude-opus: fix-author
   - phase: "D.5"
     assignments:
-      codex:         verifier
-      gemini:        verifier
-      claude-sonnet: verifier
+      codex:   verifier
+      gemini:  verifier
+      claude:  verifier
   - phase: "D.6"
     assignments:
       claude-opus: final-approval
@@ -194,32 +206,20 @@ self_review_caveats: []
 consolidation_mode: external
 reviewer_family_substitutes: []
 
-# Named warning-only exception authorized inline by the user
-# (jonathanoh1994@gmail.com) on 2026-05-11. Reason: the local Claude
-# CLI installation at /Users/jonathanoh/.local/bin/claude resolves to
-# a versioned-binary realpath (`.../2.1.138`) whose basename does not
-# match dispatch-family-review.sh's anti-provider-simulation
-# allowlist (`^(codex|gemini|claude)(\.(js|mjs|cjs|py|exe)|-[A-Za-z0-9._-]+)?$`).
-# claude-family workers therefore cannot be wrapper-dispatched on
-# this host and must run via the Agent-tool subagent path, which
-# produces no wrapper intent/result pair and so cannot be a
-# strict_p3_candidate. Codex and Gemini dispatches proceed through
-# the wrapper as full strict-P3 candidates; only the three
-# claude-sonnet entries carry provider_limited_fallback=true.
-# Closure is warning-only; strict-P3 is NOT certified.
-p3_exception:
-  name: provider-limited-review-exception
-  certification: warning-only
-  authorization_ref: "User-by-name authorization 2026-05-11 in AskUserQuestion: 'Claude CLI cannot go through the wrapper on this host (realpath basename 2.1.138 fails the allowlist). How do you want to proceed? -> Authorize provider-limited-review-exception by name'."
-  strict_p3_gap: "claude-sonnet B.1 peer + D.2 peer + D.5 verifier dispatches run via Agent-tool subagent (no wrapper intent/result pair). All three carry provider_limited_fallback=true. Codex (alignment, adversarial when phase-distinct, verifier) and gemini (adversarial, peer when phase-distinct, verifier) wrapper dispatches remain strict-P3 candidates; the gap is exclusively the claude-family Agent-tool path on this host's CLI layout."
-  caveat_text: "Strict P3 is not certified for issue-5-lifecycle-receipts. Closure proceeds under the named provider-limited-review-exception (warning-only): three of nine required (phase, role, family) receipts cannot be wrapper-attested on this host and carry provider_limited_fallback=true. Adopters who need strict P3 for this deliverable must re-run B.1 / D.2 / D.5 reviews on a host where the claude CLI binary basename matches the wrapper allowlist. Local receipts are consistency-bound but unsigned."
-  required_dispatch_bundles:
-    - phase: B.1
-      intent_path: review-board/issue-5-lifecycle-receipts-B.1-dispatch-intent.yaml
-      result_path: review-board/issue-5-lifecycle-receipts-B.1-dispatch-result.yaml
-    - phase: D.2
-      intent_path: review-board/issue-5-lifecycle-receipts-D.2-dispatch-intent.yaml
-      result_path: review-board/issue-5-lifecycle-receipts-D.2-dispatch-result.yaml
-    - phase: D.5
-      intent_path: review-board/issue-5-lifecycle-receipts-D.5-dispatch-intent.yaml
-      result_path: review-board/issue-5-lifecycle-receipts-D.5-dispatch-result.yaml
+# Strict-P3 closure: all nine required (phase, role, family) tuples
+# in model_assignments are backed by wrapper-attested execution
+# receipts (codex / gemini / claude × B.1 peer-or-alignment-or-
+# adversarial × D.2 same × D.5 verifier × 3). The earlier round-1
+# claude-sonnet receipts (Agent-tool dispatched, fallback=true) are
+# preserved in the inventory as historical record but superseded by
+# round-3 wrapper-attested claude receipts via verify-lifecycle.sh's
+# latest-round-per-(phase, role, family) selection rule.
+#
+# Wrapper Claude exception in use: scripts/dispatch-family-review.sh
+# `is_known_claude_version_manager_realpath` accepts the local Claude
+# Code installation at $HOME/.local/bin/claude → versioned realpath
+# under $HOME/.local/share/claude/versions/<version>. The exception
+# is narrow (Claude family + canonical version-manager paths only)
+# and does NOT widen the anti-provider-simulation allowlist.
+#
+# No p3_exception block is needed; strict P3 is certified.

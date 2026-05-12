@@ -249,6 +249,32 @@ if [[ $d6_fail -ne 0 ]]; then
 fi
 echo
 
+# v1.6.0 (issue #5) — production strict-P3 regression. Unlike the
+# fixture loop above (which uses --skip-dispatch-verification under
+# the LLM_DEV_TEST_FIXTURE=1 env-guard to exercise receipt-validation
+# invariants in isolation), this check exercises the FULL strict-P3
+# delegation against the bundle's own committed deliverable
+# (`issue-5-lifecycle-receipts`): real wrapper-attested intent + result
+# + artifacts under review-board/, so verify-family-dispatch.sh
+# --require-complete runs end-to-end. This is the canonical example
+# adopters reference when wiring strict-P3 into their own CI.
+echo "::: verify-lifecycle.sh production strict-P3 (issue-5 deliverable) :::"
+prod_got=0
+bash "$here/verify-lifecycle.sh" \
+  "$bundle/manifest/issue-5-lifecycle-receipts.yaml" \
+  --mode strict-p3 \
+  >/dev/null 2>&1 || prod_got=$?
+if [[ "$prod_got" -eq 0 ]]; then
+  echo "  PASS issue-5-lifecycle-receipts strict_p3_review_complete (no --skip-dispatch-verification)"
+elif [[ "$prod_got" -eq 2 ]]; then
+  echo "  SKIP issue-5-lifecycle-receipts (deps missing; exit=2)"
+  skipped+=("verify-lifecycle.sh(production)")
+else
+  echo "  FAIL issue-5-lifecycle-receipts strict-P3 expected=0 got=$prod_got"
+  failed+=("verify-lifecycle.sh(production)")
+fi
+echo
+
 # v1.3 regression: check-handoff.sh runs per-deliverable at 0-setup on the
 # adopter's manifest, not per-bundle. The bundle check validates the script
 # against the two example manifests (both should pass cleanly).

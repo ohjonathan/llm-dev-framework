@@ -1,4 +1,4 @@
-authoring_session_family: claude
+authoring_session_family: claude-opus
 deliverable_id: issue-5-lifecycle-receipts
 dispatches:
 - dispatch_id: issue-5-lifecycle-receipts-D.2-codex-alignment
@@ -18,4 +18,22 @@ dispatches:
   expected_model: auto
   expected_artifact: review-board/issue-5-lifecycle-receipts-D.2-gemini-adversarial.md
   evidence_cap: static-inspection
+  dispatch_method: external-cli
+- dispatch_id: issue-5-lifecycle-receipts-D.2-claude-sonnet-peer-r2
+  family: claude
+  role: peer
+  expected_provider: claude
+  expected_cli: claude
+  expected_model: auto
+  expected_artifact: review-board/issue-5-lifecycle-receipts-D.2-claude-sonnet-peer-r2.md
+  evidence_cap: direct-run
+  dispatch_method: external-cli
+- dispatch_id: issue-5-lifecycle-receipts-D.2-claude-peer-r3
+  family: claude
+  role: peer
+  expected_provider: claude
+  expected_cli: claude
+  expected_model: auto
+  expected_artifact: review-board/issue-5-lifecycle-receipts-D.2-claude-peer-r3.md
+  evidence_cap: direct-run
   dispatch_method: external-cli

@@ -1,5 +1,6 @@
 authoring_session_family: claude
 deliverable_id: lifecycle-strict-happy-fixture
+artifact_root: examples/lifecycle-receipt-fixtures
 dispatches:
 - dispatch_id: lifecycle-strict-happy-fixture-B.1-claude-sonnet-peer
   family: claude-sonnet
@@ -80,5 +81,14 @@ dispatches:
   expected_cli: claude-sonnet
   expected_model: auto
   expected_artifact: examples/lifecycle-receipt-fixtures/artifacts/lifecycle-strict-happy-fixture-D.5-claude-sonnet-verifier.md
+  evidence_cap: direct-run
+  dispatch_method: external-cli-fixture
+- dispatch_id: lifecycle-strict-happy-fixture-B.1-claude-sonnet-adversarial
+  family: claude-sonnet
+  role: adversarial
+  expected_provider: claude
+  expected_cli: claude-sonnet
+  expected_model: auto
+  expected_artifact: examples/lifecycle-receipt-fixtures/artifacts/lifecycle-strict-happy-fixture-B.1-claude-sonnet-adversarial.md
   evidence_cap: direct-run
   dispatch_method: external-cli-fixture

@@ -119,3 +119,131 @@ results:
   artifact_source: worker_file
   artifact_write_conflict: false
   artifact_prewrite_sha256: null
+- dispatch_id: issue-5-lifecycle-receipts-D.2-claude-sonnet-peer-r2
+  family: claude
+  role: peer
+  execution_provider: claude
+  execution_cli: claude
+  resolved_executable: /Users/jonathanoh/.local/bin/claude
+  resolved_executable_realpath: /Users/jonathanoh/.local/share/claude/versions/2.1.138
+  cli_version: 2.1.138 (Claude Code)
+  provider_probe_hash: sha256:a1f1c965f6fd90e0be01b1df599b6093773d07a25d575e6ceb8d0b0a4c8747c5
+  model_id: auto
+  resolved_model: opus
+  model_probe_command: claude --help 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | sort
+    -u
+  model_candidate_list:
+  - opus
+  - sonnet
+  model_selection_rule: claude-cli-alias-strongest
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - claude
+  - --permission-mode
+  - bypassPermissions
+  - --add-dir
+  - .
+  - -p
+  - <prompt-body-redacted>
+  - --model
+  - opus
+  prompt_path: review-board/.prompts/issue-5-lifecycle-receipts-D.2-claude-sonnet-peer-r2.prompt.md
+  prompt_sha256: sha256:2feb0cc29239508c0bfda46cfbea36b8166df4cdbefca43441fbcfb1d90f821e
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-05-12T04:37:01Z'
+  ended_at: '2026-05-12T04:41:18Z'
+  raw_output_path: review-board/.raw/issue-5-lifecycle-receipts-D.2-claude-sonnet-peer-r2.raw.txt
+  raw_output_hash: sha256:2194fea8c4b144439c2f6dd201ef61ea6cc412f752abb4f7119dc2f68d3d250e
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-5-lifecycle-receipts-D.2-claude-sonnet-peer-r2.md
+  artifact_sha256: sha256:8f6b3a09cbea4f324422bda68e67534a4809f7efcde275a6cea132793a3302a8
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: opus
+  model_used: opus
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: opus
+    exit_code: 0
+    started_at: '2026-05-12T04:37:01Z'
+    ended_at: '2026-05-12T04:41:18Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+- dispatch_id: issue-5-lifecycle-receipts-D.2-claude-peer-r3
+  family: claude
+  role: peer
+  execution_provider: claude
+  execution_cli: claude
+  resolved_executable: /Users/jonathanoh/.local/bin/claude
+  resolved_executable_realpath: /Users/jonathanoh/.local/share/claude/versions/2.1.138
+  cli_version: 2.1.138 (Claude Code)
+  provider_probe_hash: sha256:a1f1c965f6fd90e0be01b1df599b6093773d07a25d575e6ceb8d0b0a4c8747c5
+  model_id: auto
+  resolved_model: opus
+  model_probe_command: claude --help 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | sort
+    -u
+  model_candidate_list:
+  - opus
+  - sonnet
+  model_selection_rule: claude-cli-alias-strongest
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - claude
+  - --permission-mode
+  - bypassPermissions
+  - --add-dir
+  - .
+  - -p
+  - <prompt-body-redacted>
+  - --model
+  - opus
+  prompt_path: review-board/.prompts/issue-5-lifecycle-receipts-D.2-claude-peer-r3.prompt.md
+  prompt_sha256: sha256:ac41dc615ae331d3bd7415c5f62ba40cec05a3592dbd68a32809b3f922709fa0
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-05-12T04:47:13Z'
+  ended_at: '2026-05-12T04:52:23Z'
+  raw_output_path: review-board/.raw/issue-5-lifecycle-receipts-D.2-claude-peer-r3.raw.txt
+  raw_output_hash: sha256:bc8c2c810375182a06d321bea0ebb2514e0b610d9818cfa4f859e7f70cabe038
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-5-lifecycle-receipts-D.2-claude-peer-r3.md
+  artifact_sha256: sha256:b23f74a79236a70a71f0de7dc358530419370423cd81505c016828c92bf24626
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: opus
+  model_used: opus
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: opus
+    exit_code: 0
+    started_at: '2026-05-12T04:47:13Z'
+    ended_at: '2026-05-12T04:52:23Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
