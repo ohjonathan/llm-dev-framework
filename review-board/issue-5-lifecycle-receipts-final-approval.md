@@ -21,7 +21,7 @@ flag, which requires `--model <variant>` to match the claimed
 variant suffix — so a receipt declaring `claude-sonnet` cannot be
 backed by a claude-opus model run.
 
-## How strict closure was reached (round-by-round)
+## How strict closure was reached (round-by-round, plus round-5 codex+gemini independent verification of the final SHA)
 
 The strict-closure path was forced by the PR #6 review caveat which
 correctly flagged that the previous strict claim was passing by
@@ -35,6 +35,7 @@ that fixed this:
 | 2 | Wrapper dispatch with `--family claude --model auto` | Artifact frontmatter wrote `family: claude-sonnet` but wrapper recorded `family: claude` + `model: opus`; the receipt's claimed family disagreed with its actual model |
 | 3 | Wrapper dispatch with `--family claude` + manifest renamed to `claude` (the pragmatic relabel that triggered the caveat) | Strict on string match but bypassed P3 semantically — author family is claude-opus, reviewer model was claude-opus, same family despite different label |
 | 4 | Wrapper dispatch with new `--family claude --family-as claude-sonnet --model sonnet --orchestrator-family claude` + manifest restored to claude-sonnet | **Strict-P3 honest**: receipt's `family: claude-sonnet`, dispatch_result records `family: claude-sonnet` AND `model_id: sonnet`, the actual invoked model is sonnet (distinct from author claude-opus). |
+| 5 | Independent codex + gemini D.5 verification of the final SHA (commit `26b2654` + the entry-binding fix in this commit) | codex: **Request Changes** — the single blocker (R5-codex-1) was that the production strict-P3 check was still pending while codex's own dispatch was in flight; self-resolved once both r5 dispatches landed. gemini: **Approve** — confirmed all wrapper safety invariants preserved. |
 
 ## Gate table
 

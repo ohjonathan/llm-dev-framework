@@ -46,3 +46,21 @@ dispatches:
   expected_artifact: review-board/issue-5-lifecycle-receipts-D.5-claude-sonnet-verifier-r4.md
   evidence_cap: direct-run
   dispatch_method: external-cli
+- dispatch_id: issue-5-lifecycle-receipts-D.5-codex-verifier-r5
+  family: codex
+  role: verifier
+  expected_provider: codex
+  expected_cli: codex
+  expected_model: auto
+  expected_artifact: review-board/issue-5-lifecycle-receipts-D.5-codex-verifier-r5.md
+  evidence_cap: direct-run
+  dispatch_method: external-cli
+- dispatch_id: issue-5-lifecycle-receipts-D.5-gemini-verifier-r5
+  family: gemini
+  role: verifier
+  expected_provider: gemini
+  expected_cli: gemini
+  expected_model: auto
+  expected_artifact: review-board/issue-5-lifecycle-receipts-D.5-gemini-verifier-r5.md
+  evidence_cap: static-inspection
+  dispatch_method: external-cli

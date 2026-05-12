@@ -788,23 +788,50 @@ for (phase, role, fam) in expected:
             problems.append(f"dispatch-result-unparseable: receipt {key} round={rnd} error={e}")
             continue
 
+        # Entry-binding lookup. The wrapper writes receipts with
+        # run_id = "<dispatch_id>-<role>" (legacy convention), so a
+        # receipt at round N may loose-match a round-(N-k) entry whose
+        # dispatch_id is a shorter prefix of the same run_id. Defense
+        # against that: strip the trailing "-<role>" from run_id to get
+        # the expected dispatch_id, and match exact-eq. Fall back to
+        # the legacy prefix match ONLY if no exact match exists.
+        rrid = (r.get("run_id") or "").strip()
+        expected_did = rrid
+        if rrid.endswith("-" + role):
+            expected_did = rrid[: -len(role) - 1]
+
         matching = None
+        # First pass: exact dispatch_id match.
         for re_entry in result_entries:
             if not isinstance(re_entry, dict):
                 continue
-            if (re_entry.get("family") or "").strip() == fam and (re_entry.get("role") or "").strip() == role:
-                if (re_entry.get("status") or "").strip() != "completed":
-                    continue
-                # Prefer matching dispatch_id == receipt.run_id when both are
-                # present, but accept (family, role) match as fallback for
-                # legacy receipts where run_id includes a role suffix.
-                rrid = (r.get("run_id") or "").strip()
-                if rrid and (re_entry.get("dispatch_id") or "").strip() and rrid != (re_entry.get("dispatch_id") or "").strip():
-                    # Loose match — allow run_id with appended role suffix
-                    if not rrid.startswith((re_entry.get("dispatch_id") or "").strip()):
-                        continue
+            if (re_entry.get("family") or "").strip() != fam:
+                continue
+            if (re_entry.get("role") or "").strip() != role:
+                continue
+            if (re_entry.get("status") or "").strip() != "completed":
+                continue
+            if (re_entry.get("dispatch_id") or "").strip() == expected_did:
                 matching = re_entry
                 break
+
+        # Second pass: legacy prefix fallback (for receipts whose run_id
+        # does not encode the round, e.g. pre-round-aware receipts).
+        if matching is None and expected_did:
+            best_len = -1
+            for re_entry in result_entries:
+                if not isinstance(re_entry, dict):
+                    continue
+                if (re_entry.get("family") or "").strip() != fam:
+                    continue
+                if (re_entry.get("role") or "").strip() != role:
+                    continue
+                if (re_entry.get("status") or "").strip() != "completed":
+                    continue
+                did = (re_entry.get("dispatch_id") or "").strip()
+                if did and rrid.startswith(did) and len(did) > best_len:
+                    matching = re_entry
+                    best_len = len(did)
         if matching is None:
             problems.append(
                 f"dispatch-entry-not-found: receipt {key} round={rnd} "
