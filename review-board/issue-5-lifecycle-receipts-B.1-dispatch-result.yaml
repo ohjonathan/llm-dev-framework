@@ -1,0 +1,121 @@
+results:
+- dispatch_id: issue-5-lifecycle-receipts-B.1-codex-alignment
+  family: codex
+  role: alignment
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.125.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.125.0
+  provider_probe_hash: sha256:6b03cece86df59111946c6b4156710c549bc348ad2e6aa2bb9f8129b3c526339
+  model_id: auto
+  resolved_model: gpt-5.5
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --full-auto
+  - '-'
+  prompt_path: review-board/.prompts/issue-5-lifecycle-receipts-B.1-codex-alignment.prompt.md
+  prompt_sha256: sha256:62e02747cfe38de40838b60c8cd9143c21cca30f03b2ff7fac79287469ad2916
+  stdin_path: review-board/.prompts/issue-5-lifecycle-receipts-B.1-codex-alignment.prompt.md
+  stdin_sha256: sha256:62e02747cfe38de40838b60c8cd9143c21cca30f03b2ff7fac79287469ad2916
+  exit_code: 0
+  started_at: '2026-05-12T03:49:16Z'
+  ended_at: '2026-05-12T03:54:07Z'
+  raw_output_path: review-board/.raw/issue-5-lifecycle-receipts-B.1-codex-alignment.raw.txt
+  raw_output_hash: sha256:8689cfa1347a870ff27037d07ba2c9cc7eb9aae3f6dc0e533ba156edc90e9687
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-5-lifecycle-receipts-B.1-codex-alignment.md
+  artifact_sha256: sha256:bac095f7cdb33df7264b24d7d53af008a0421351d9c8dde05abe044613cf2efc
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.5
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-05-12T03:49:16Z'
+    ended_at: '2026-05-12T03:54:06Z'
+    detected_429: false
+    stderr_tail_200: '-alignment.md). Status: `Needs Fixes`.
+
+      2026-05-12T03:54:06.912815Z ERROR codex_core::session: failed to record rollout
+      items: thread 019e1a4d-a5c1-7ca2-b1c0-163a31659ae9 not found
+
+      tokens used
+
+      179,037'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+- dispatch_id: issue-5-lifecycle-receipts-B.1-gemini-adversarial
+  family: gemini
+  role: adversarial
+  execution_provider: gemini
+  execution_cli: gemini
+  resolved_executable: /opt/homebrew/bin/gemini
+  resolved_executable_realpath: /opt/homebrew/Cellar/gemini-cli/0.38.2/libexec/lib/node_modules/@google/gemini-cli/bundle/gemini.js
+  cli_version: 0.38.2
+  provider_probe_hash: sha256:f64620764754f8e003bd18be394159b3550f7812e8c0504f2424af67d8197398
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - gemini
+  - -p
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-5-lifecycle-receipts-B.1-gemini-adversarial.prompt.md
+  prompt_sha256: sha256:613da7e7e870c2d5701057279ea2c54cc2c59d94b1504982e1f50273245d2d3e
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-05-12T03:57:23Z'
+  ended_at: '2026-05-12T03:59:26Z'
+  raw_output_path: review-board/.raw/issue-5-lifecycle-receipts-B.1-gemini-adversarial.raw.txt
+  raw_output_hash: sha256:488024616150402cb6d60570c296cc608605358c5b9652191fa01f5af8cdb9e3
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-5-lifecycle-receipts-B.1-gemini-adversarial.md
+  artifact_sha256: sha256:488024616150402cb6d60570c296cc608605358c5b9652191fa01f5af8cdb9e3
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-05-12T03:57:23Z'
+    ended_at: '2026-05-12T03:59:26Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_stdout
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
