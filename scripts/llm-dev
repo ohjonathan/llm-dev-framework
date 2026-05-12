@@ -10,6 +10,13 @@
 #   doctor                                 — environment + config health check
 #   new <deliverable-id>                   — scaffold manifest + tracker
 #   verify <manifest-path>                 — run framework verify-adopter.sh
+#                                            (manifest conformance only;
+#                                            does NOT prove lifecycle
+#                                            execution or reviewer dispatch)
+#   verify-lifecycle <manifest-path>       — run framework verify-lifecycle.sh
+#                                            in --mode strict-p3
+#                                            (strict-P3 lifecycle receipt
+#                                            verification — issue #5)
 #   update --to latest|vX.Y.Z|<ref>        — re-pin framework checkout
 #   agents install                         — insert/refresh AGENTS.md block
 #
@@ -29,9 +36,17 @@ usage:
   scripts/llm-dev doctor
   scripts/llm-dev new <deliverable-id>
   scripts/llm-dev verify <manifest-path>
+  scripts/llm-dev verify-lifecycle <manifest-path>
   scripts/llm-dev update --to latest|vX.Y.Z|<ref>
   scripts/llm-dev agents install
   scripts/llm-dev --help
+
+Note:
+  `verify`           — manifest conformance only (does not prove
+                       lifecycle execution or reviewer dispatch).
+  `verify-lifecycle` — strict-P3 lifecycle receipt verification (the
+                       gate that proves real multi-family review +
+                       verifier dispatch happened — see issue #5).
 
 Environment:
   LLM_DEV_CONFIG  Override config path (default: .llm-dev/config.yaml under repo root)
@@ -256,6 +271,21 @@ cmd_verify() {
   [[ -n "$manifest" ]] || die "verify requires <manifest-path>"
   fw="$(framework_path)"
   bash "$fw/scripts/verify-adopter.sh" "$(abs_path "$manifest")"
+}
+
+# ---------------------------------------------------------------------------
+# verify-lifecycle <manifest-path> — issue #5 strict-P3 receipt verifier.
+#
+# Delegates to scripts/verify-lifecycle.sh in --mode strict-p3. Unlike
+# `verify`, this command requires the deliverable's lifecycle receipt
+# inventory to exist and prove that real multi-family review + verifier
+# dispatch happened — D.6 cannot self-attest closure without it.
+# ---------------------------------------------------------------------------
+cmd_verify_lifecycle() {
+  local manifest="${1:-}" fw
+  [[ -n "$manifest" ]] || die "verify-lifecycle requires <manifest-path>"
+  fw="$(framework_path)"
+  bash "$fw/scripts/verify-lifecycle.sh" "$(abs_path "$manifest")" --mode strict-p3
 }
 
 # ---------------------------------------------------------------------------
@@ -505,13 +535,14 @@ main() {
   local command="${1:-}"
   shift || true
   case "$command" in
-    doctor)        cmd_doctor "$@" ;;
-    new)           cmd_new "$@" ;;
-    verify)        cmd_verify "$@" ;;
-    update)        cmd_update "$@" ;;
-    agents)        cmd_agents_install "$@" ;;
-    -h|--help|"")  usage ;;
-    *)             die "unknown command: $command" ;;
+    doctor)             cmd_doctor "$@" ;;
+    new)                cmd_new "$@" ;;
+    verify)             cmd_verify "$@" ;;
+    verify-lifecycle)   cmd_verify_lifecycle "$@" ;;
+    update)             cmd_update "$@" ;;
+    agents)             cmd_agents_install "$@" ;;
+    -h|--help|"")       usage ;;
+    *)                  die "unknown command: $command" ;;
   esac
 }
 

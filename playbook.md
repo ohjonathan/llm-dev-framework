@@ -1313,6 +1313,36 @@ invocation as a regression guard. If the script's parser or the gate
 schema drifts, the fixture check fails before any adopter's
 deliverable run does.
 
+**Strict-P3 lifecycle receipts (v1.6+, issue #5).** Pass `--strict-p3`
+to enforce one additional row: Prerequisite `Strict-P3 lifecycle
+receipts verified`, Evidence class `command-exit-0`, Reproduction
+`scripts/llm-dev verify-lifecycle <manifest>`. When `--manifest <path>`
+is supplied (or the artifact's frontmatter declares
+`deliverable_manifest_path`), `verify-d6-gate.sh` delegates directly to
+`scripts/verify-lifecycle.sh <manifest> --mode strict-p3` to confirm
+that every required `(phase, role, family)` tuple in `model_assignments`
+over `{B.1, B.2, D.2, D.5}` is backed by a hash-bound execution receipt.
+The Reproduction cell is **never** executed via shell — the manifest
+path comes from the CLI flag or the artifact's frontmatter, not from a
+parsed table cell (security boundary).
+
+`verify-adopter.sh` is **manifest conformance only**: it does not prove
+lifecycle execution. To prove that real multi-family review + verifier
+dispatch happened, adopters run `scripts/llm-dev verify-lifecycle
+<manifest>`. Self-attested D.6 PASSED (an author family assembling a
+green gate table without real Claude / Codex / Gemini review receipts)
+fails strict-P3 verification by construction.
+
+Forbidden under strict mode: D.6 PASSED claims, merge sequences, issue
+closure, and "llm-dev complete" marketing language unless either
+(a) `verify-lifecycle.sh --mode strict-p3` exits 0 with status
+`strict_p3_review_complete`, or (b) the manifest invokes the named
+`provider-limited-review-exception` with cited user authorization,
+preserved strict-P3 gap, and warning-only caveat rendered verbatim in
+the final report. Local receipts are consistency-bound but unsigned;
+HMAC + GitHub attestation is the CI hardening path (future work — do
+not overclaim).
+
 ---
 
 ## Parallel execution (v1.3+, expert mode)

@@ -102,6 +102,38 @@ cite explicit user authorization, the preserved strict-P3 gap, caveat
 language, and completed wrapper dispatch bundles verified with
 `verify-family-dispatch.sh --require-complete`.
 
+**Strict-P3 lifecycle receipts (v1.6+, issue #5).** Strict closure is
+forbidden unless `scripts/verify-lifecycle.sh <manifest> --mode
+strict-p3` exits 0 with `status=strict_p3_review_complete`. The gate
+table MUST carry one row whose Prerequisite reads `Strict-P3 lifecycle
+receipts verified` and whose Evidence class is `command-exit-0`; the
+Reproduction column references the wrapper command (`scripts/llm-dev
+verify-lifecycle <manifest>`). `verify-d6-gate.sh --strict-p3` enforces
+this row and (when `--manifest` is supplied or the artifact's frontmatter
+declares `deliverable_manifest_path`) delegates directly to
+`verify-lifecycle.sh` — the Reproduction cell is NOT executed via shell
+under any circumstance (security boundary).
+
+**Forbidden D.6 / merge / closure claims.** D.6 PASSED, branch merge,
+issue closure, "llm-dev complete", or any "strict-P3 complete" marketing
+language is forbidden unless one of the following is true:
+1. `verify-lifecycle.sh --mode strict-p3` exits 0 with
+   `strict_p3_review_complete`, OR
+2. The manifest declares a valid `p3_exception` block whose `name` is
+   exactly `provider-limited-review-exception`, the user authorization
+   is cited by reference, the strict-P3 gap is preserved verbatim, the
+   caveat language ("strict P3 not certified; warning-only") is rendered
+   verbatim in the final report and tracker, AND every required dispatch
+   bundle still passes `verify-family-dispatch.sh --require-complete`.
+
+**Honest provenance.** Local lifecycle receipts are consistency-bound
+only — sha256 ties execution to bytes, but the receipt itself is
+unsigned. HMAC-signed receipts and GitHub-attestation envelopes are
+the CI hardening path and remain future work. Do NOT market local-only
+receipts as tamper-proof; describe them as "consistency-bound, locally
+generated" and route adopters who need stronger guarantees to the CI
+attestation roadmap.
+
 Authorized cross-family substitution is acceptable only when
 `verify-family-dispatch.sh --require-complete` passes the bundle and
 prints the failed provider dispatch as superseded by authorized
@@ -153,6 +185,7 @@ status: passed | failed
 | 1 | <prereq>     | PASSED | test-pass      | `pytest -xvs tests/` |
 | 2 | <prereq>     | PASSED | file-exists    | `test -f docs/reviews/...-B.3-verdict.md` |
 | 3 | <prereq>     | PASSED | grep-empty     | `! grep -E '^- \*\*ID:\*\*' docs/reviews/...-verdict.md` |
+| N | Strict-P3 lifecycle receipts verified — every required (phase, role, family) tuple in `model_assignments` has a hash-bound execution receipt and `verify-lifecycle.sh --mode strict-p3` exits 0 with status=`strict_p3_review_complete`. | PASSED | command-exit-0 | `scripts/llm-dev verify-lifecycle <manifest>` |
 
 ## Failure diagnosis
 If any row is `FAILED`:

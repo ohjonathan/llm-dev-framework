@@ -148,6 +148,85 @@ else
 fi
 echo
 
+# v1.6.0 (issue #5) fixture loop: verify-lifecycle.sh + verify-d6-gate.sh
+# strict-P3 surface. The lifecycle-receipt fixtures live under
+# examples/lifecycle-receipt-fixtures/ and reuse the existing
+# framework-integrity-remediation review-board artifacts as the
+# output-artifact target. `--skip-dispatch-verification` bypasses the
+# verify-family-dispatch.sh --require-complete subprocess (which is
+# covered independently by verify-family-dispatch.sh's own fixtures);
+# the rest of the receipt invariants — hash binding, frontmatter match,
+# author-family exclusion, adversarial-provider distinction,
+# strict/fallback consistency, and the p3_exception warning-only
+# branch — are exercised end-to-end here.
+echo "::: verify-lifecycle.sh (fixtures) :::"
+# Entry format: name|expected_exit[|extra_flags...]
+lifecycle_receipt_fixtures=(
+  "manifest-strict-happy.yaml|0"
+  "manifest-missing-family.yaml|1"
+  "manifest-no-receipts.yaml|1"
+  "manifest-hash-mismatch.yaml|1"
+  "manifest-self-authored.yaml|1"
+  "manifest-fallback-as-strict.yaml|1"
+  "manifest-fallback-warning-only.yaml|0|--allow-warn"
+)
+lr_fail=0
+lr_skip=0
+for entry in "${lifecycle_receipt_fixtures[@]}"; do
+  IFS='|' read -r name want extra <<<"$entry"
+  got=0
+  bash "$here/verify-lifecycle.sh" \
+    "$bundle/examples/lifecycle-receipt-fixtures/$name" \
+    --mode strict-p3 \
+    --skip-dispatch-verification \
+    $extra \
+    >/dev/null 2>&1 || got=$?
+  if [[ "$got" -eq "$want" ]]; then
+    echo "  PASS $name (exit=$got${extra:+ $extra})"
+  elif [[ "$got" -eq 2 ]]; then
+    echo "  SKIP $name (deps missing; exit=2)"
+    lr_skip=1
+  else
+    echo "  FAIL $name expected=$want got=$got"
+    lr_fail=1
+  fi
+done
+if [[ $lr_fail -ne 0 ]]; then
+  failed+=("verify-lifecycle.sh(fixtures)")
+elif [[ $lr_skip -ne 0 ]]; then
+  skipped+=("verify-lifecycle.sh(fixtures)")
+fi
+echo
+
+echo "::: verify-d6-gate.sh --strict-p3 (fixtures) :::"
+# Entry format: fixture|extra_flags|expected_exit
+d6_strict_fixtures=(
+  "examples/d6-strict-fixture-passing.md||0"
+  "examples/d6-strict-fixture-passing.md|--strict-p3|0"
+  "examples/d6-strict-fixture-missing-row.md||0"
+  "examples/d6-strict-fixture-missing-row.md|--strict-p3|1"
+)
+d6_fail=0
+for entry in "${d6_strict_fixtures[@]}"; do
+  IFS='|' read -r fixture flags want <<<"$entry"
+  got=0
+  if [[ -n "$flags" ]]; then
+    bash "$here/verify-d6-gate.sh" $flags "$bundle/$fixture" >/dev/null 2>&1 || got=$?
+  else
+    bash "$here/verify-d6-gate.sh" "$bundle/$fixture" >/dev/null 2>&1 || got=$?
+  fi
+  if [[ "$got" -eq "$want" ]]; then
+    echo "  PASS $(basename "$fixture") ${flags:-(plain)} exit=$got"
+  else
+    echo "  FAIL $(basename "$fixture") ${flags:-(plain)} expected=$want got=$got"
+    d6_fail=1
+  fi
+done
+if [[ $d6_fail -ne 0 ]]; then
+  failed+=("verify-d6-gate.sh(strict-p3-fixtures)")
+fi
+echo
+
 # v1.3 regression: check-handoff.sh runs per-deliverable at 0-setup on the
 # adopter's manifest, not per-bundle. The bundle check validates the script
 # against the two example manifests (both should pass cleanly).

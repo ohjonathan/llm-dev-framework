@@ -1,0 +1,33 @@
+# Failing fixture: manifest assigns the author family (claude-opus)
+# to a B.1 review role, the receipt cites it, and strict-P3 must
+# reject with author-family-in-review.
+#
+# verify-p3.sh would also reject this manifest; verify-lifecycle.sh
+# enforces the same invariant at receipt-time so a tampered manifest +
+# matching receipt cannot sneak through closure.
+
+manifest_version: "1.6.0"
+id: lifecycle-strict-happy-fixture
+
+model_assignments:
+  - phase: A
+    assignments:
+      claude-opus: spec-author
+  - phase: B.1
+    assignments:
+      # Author family assigned to B.1 peer — P3 violation.
+      claude-opus: peer
+      codex: alignment
+      gemini: adversarial
+  - phase: D.2
+    assignments:
+      claude-sonnet: peer
+      codex: alignment
+      gemini: adversarial
+  - phase: D.5
+    assignments:
+      codex: verifier
+      gemini: verifier
+      claude-sonnet: verifier
+
+lifecycle_receipt_inventory_path: receipts-self-authored.yaml

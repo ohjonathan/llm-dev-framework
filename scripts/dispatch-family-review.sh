@@ -138,6 +138,18 @@ orchestrator_family=""
 artifact_root_arg=""
 test_mode=0
 
+# Issue #5: strict-P3 lifecycle receipt append. When --append-receipt is
+# set, the wrapper appends one receipt entry to the named inventory
+# after the dispatch-result.yaml has been written (and only on
+# exit_code=0). The other three append-receipt-* flags (--phase,
+# --template-id, --template-version) are required when --append-receipt
+# is set — there is no "unknown" loophole; orchestrators MUST attest
+# provenance explicitly.
+append_receipt=""
+receipt_phase=""
+receipt_template_id=""
+receipt_template_version=""
+
 usage() {
   sed -n '2,60p' "$0" | sed 's/^# \{0,1\}//'
 }
@@ -157,6 +169,10 @@ while [[ $# -gt 0 ]]; do
     --evidence-cap)        shift; cap_override="${1:-}" ;;
     --orchestrator-family) shift; orchestrator_family="${1:-}" ;;
     --test-mode)           test_mode=1 ;;
+    --append-receipt)      shift; append_receipt="${1:-}" ;;
+    --phase)               shift; receipt_phase="${1:-}" ;;
+    --template-id)         shift; receipt_template_id="${1:-}" ;;
+    --template-version)    shift; receipt_template_version="${1:-}" ;;
     -h|--help)             usage; exit 0 ;;
     *)
       echo "dispatch-family-review: unknown arg: $1" >&2
@@ -184,6 +200,28 @@ missing=()
 if [[ ${#missing[@]} -gt 0 ]]; then
   echo "dispatch-family-review: missing required args: ${missing[*]}" >&2
   exit 64
+fi
+
+# Issue #5: when --append-receipt is set, the three provenance flags must
+# also be set. Strict-P3 deliverately rejects an "unknown" loophole here.
+if [[ -n "$append_receipt" ]]; then
+  receipt_missing=()
+  [[ -z "$receipt_phase" ]]            && receipt_missing+=("--phase")
+  [[ -z "$receipt_template_id" ]]      && receipt_missing+=("--template-id")
+  [[ -z "$receipt_template_version" ]] && receipt_missing+=("--template-version")
+  if [[ ${#receipt_missing[@]} -gt 0 ]]; then
+    echo "dispatch-family-review: --append-receipt requires: ${receipt_missing[*]}" >&2
+    echo "    (strict-P3 receipts must attest template provenance explicitly; see issue #5)" >&2
+    exit 64
+  fi
+  case "$receipt_phase" in
+    B.1|B.2|D.2|D.5) ;;
+    *)
+      echo "dispatch-family-review: --phase must be one of B.1 | B.2 | D.2 | D.5 (got: $receipt_phase)" >&2
+      echo "    (other phases are not strict-P3 receipt-bound; only review/verifier dispatches qualify)" >&2
+      exit 64
+      ;;
+  esac
 fi
 
 # R-8 (v1.3+): --cli-binary production rejection. Test fixtures may
@@ -1714,6 +1752,231 @@ PY
 
 rm -f "$lock_file"
 trap - EXIT
+
+# ---- issue #5: strict-P3 lifecycle receipt append ------------------
+#
+# Append one execution receipt to the named inventory after the
+# dispatch-result.yaml has been written. We only append on a fully
+# successful dispatch (artifact_status=completed AND exit_code=0);
+# failed dispatches do not get receipts. The receipt reuses the
+# hashes and timestamps already computed for the result entry — there
+# is one new sha256 call (input_artifact_sha256 = prompt_sha256, no
+# extra hashing needed). Honest-provenance note: receipts are
+# unsigned; HMAC / GitHub attestation is the CI hardening path.
+
+if [[ -n "$append_receipt" && "$artifact_status" == "completed" && "$exit_code" -eq 0 ]]; then
+  # Detect provider-limited fallback: M5 fallback chain fired or
+  # --test-mode (synthetic dispatch). strict_p3_candidate is the
+  # logical inverse.
+  receipt_fallback="false"
+  if [[ "$test_mode" -eq 1 ]]; then
+    receipt_fallback="true"
+  elif [[ -n "${fallback_reason:-}" && "${fallback_reason:-}" != "null" && "${fallback_reason:-}" != "none" ]]; then
+    receipt_fallback="true"
+  fi
+  receipt_strict="true"
+  [[ "$receipt_fallback" == "true" ]] && receipt_strict="false"
+
+  # Resolve deliverable_id from intent: prefer top-level deliverable_id,
+  # else derive from artifact basename stem before the first '-<phase>-'.
+  receipt_deliverable_id="$(python3 - "$intent_file" "$artifact_path" "$receipt_phase" <<'PY'
+import re, sys, yaml
+intent_file, artifact_path, phase = sys.argv[1:4]
+with open(intent_file) as f:
+    intent = yaml.safe_load(f) or {}
+did = (intent.get("deliverable_id") or "").strip()
+if not did:
+    base = artifact_path.rsplit("/", 1)[-1]
+    m = re.match(rf"^(.*?)-{re.escape(phase)}-", base)
+    if m:
+        did = m.group(1)
+print(did)
+PY
+)"
+  if [[ -z "$receipt_deliverable_id" ]]; then
+    echo "dispatch-family-review: --append-receipt could not derive deliverable_id from intent or artifact-path" >&2
+    echo "    (set intent.deliverable_id or use a <deliverable>-<phase>-* artifact filename)" >&2
+    exit 1
+  fi
+
+  receipt_provider="${family%%-*}"
+  receipt_run_id="${dispatch_id}-${lens}"
+
+  # Canonical repo-relative paths for intent + result. Re-use the same
+  # relativization logic as the result.yaml writes (prompt_path_rel /
+  # raw_output_path_rel are already repo-relative).
+  intent_file_rel="$(python3 - "$intent_file" "$repo_root" <<'PY'
+import os, sys
+p, root = sys.argv[1], sys.argv[2]
+ap = os.path.abspath(p)
+ar = os.path.abspath(root)
+print(os.path.relpath(ap, ar))
+PY
+)"
+  result_file_rel="$(python3 - "$result_file" "$repo_root" <<'PY'
+import os, sys
+p, root = sys.argv[1], sys.argv[2]
+ap = os.path.abspath(p)
+ar = os.path.abspath(root)
+print(os.path.relpath(ap, ar))
+PY
+)"
+  artifact_path_rel="$(python3 - "$artifact_path" "$repo_root" <<'PY'
+import os, sys
+p, root = sys.argv[1], sys.argv[2]
+ap = os.path.abspath(p)
+ar = os.path.abspath(root)
+print(os.path.relpath(ap, ar))
+PY
+)"
+
+  inventory_lock="$append_receipt.lock"
+  acquire_inv_lock() {
+    local attempts=50
+    while (( attempts > 0 )); do
+      if ( set -C; echo "$$" > "$inventory_lock" ) 2>/dev/null; then
+        return 0
+      fi
+      local owner
+      owner="$(cat "$inventory_lock" 2>/dev/null || true)"
+      if [[ -n "$owner" ]] && ! kill -0 "$owner" 2>/dev/null; then
+        rm -f "$inventory_lock"
+      fi
+      sleep 0.1
+      (( attempts -= 1 ))
+    done
+    return 1
+  }
+  if ! acquire_inv_lock; then
+    echo "dispatch-family-review: could not acquire receipt-inventory lock on $inventory_lock" >&2
+    exit 1
+  fi
+  trap 'rm -f "$inventory_lock"' EXIT
+
+  mkdir -p "$(dirname "$append_receipt")"
+
+  python3 - \
+    "$append_receipt" \
+    "$receipt_deliverable_id" \
+    "$receipt_run_id" \
+    "$receipt_phase" \
+    "$lens" \
+    "$family" \
+    "$receipt_provider" \
+    "$receipt_template_id" \
+    "$receipt_template_version" \
+    "$prompt_sha256" \
+    "$artifact_path_rel" \
+    "$artifact_sha256" \
+    "$raw_output_path_rel" \
+    "$started_at" \
+    "$ended_at" \
+    "$exit_code" \
+    "$receipt_strict" \
+    "$receipt_fallback" \
+    "$intent_file_rel" \
+    "$result_file_rel" \
+<<'PY'
+import os, sys, yaml
+
+(_script, inventory_path,
+ deliverable_id, run_id, phase, role, family, provider,
+ template_id, template_version,
+ prompt_sha256, output_artifact_path, output_artifact_sha256,
+ transcript_or_log_path, started_at, ended_at, exit_code_str,
+ strict_str, fallback_str,
+ dispatch_intent_path, dispatch_result_path) = sys.argv
+
+def strip_sha_prefix(s):
+    s = (s or "").strip()
+    return s[7:] if s.startswith("sha256:") else s
+
+entry = {
+    "run_id": run_id,
+    "deliverable_id": deliverable_id,
+    "phase": phase,
+    "round": 1,
+    "role": role,
+    "family": family,
+    "provider": provider,
+    "template_id": template_id,
+    "template_version": template_version,
+    "prompt_sha256": strip_sha_prefix(prompt_sha256),
+    # Input-artifact provenance: in a CLI dispatch the bytes the
+    # reviewer was given to assess ARE the prompt body. Adopters who
+    # want a separate input artifact (e.g., the raw spec file under
+    # review) can hand-edit the receipt or run a follow-up update.
+    "input_artifact_sha256": strip_sha_prefix(prompt_sha256),
+    "output_artifact_path": output_artifact_path,
+    "output_artifact_sha256": strip_sha_prefix(output_artifact_sha256),
+    "transcript_or_log_path": transcript_or_log_path,
+    "started_at": started_at,
+    "ended_at": ended_at,
+    "exit_code": int(exit_code_str),
+    "strict_p3_candidate": strict_str == "true",
+    "provider_limited_fallback": fallback_str == "true",
+    "dispatch_intent_path": dispatch_intent_path,
+    "dispatch_result_path": dispatch_result_path,
+}
+
+if os.path.isfile(inventory_path):
+    with open(inventory_path) as f:
+        doc = yaml.safe_load(f) or {}
+else:
+    doc = {}
+
+if not doc:
+    doc = {"schema_version": 1, "deliverable_id": deliverable_id, "receipts": []}
+elif doc.get("schema_version") != 1:
+    print(
+        f"dispatch-family-review: refusing — inventory {inventory_path} schema_version={doc.get('schema_version')!r} (expected 1)",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+elif (doc.get("deliverable_id") or "").strip() != deliverable_id:
+    print(
+        f"dispatch-family-review: refusing — inventory.deliverable_id={doc.get('deliverable_id')!r} does not match dispatch deliverable_id={deliverable_id!r}",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+
+receipts = doc.get("receipts") or []
+# Uniqueness: (phase, role, family, round). Reject duplicate same-round
+# dispatches; they're either a re-run that should bump `round` or a bug.
+key = (phase, role, family, 1)
+for existing in receipts:
+    if not isinstance(existing, dict):
+        continue
+    ekey = (
+        (existing.get("phase") or "").strip(),
+        (existing.get("role") or "").strip(),
+        (existing.get("family") or "").strip(),
+        int(existing.get("round") or 1),
+    )
+    if ekey == key:
+        print(
+            f"dispatch-family-review: refusing — receipt already exists for {key}; bump round or remove the prior entry",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+receipts.append(entry)
+doc["receipts"] = receipts
+
+tmp = inventory_path + ".tmp"
+try:
+    os.unlink(tmp)
+except FileNotFoundError:
+    pass
+fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+with os.fdopen(fd, "w") as f:
+    yaml.safe_dump(doc, f, default_flow_style=False, sort_keys=False)
+os.replace(tmp, inventory_path)
+print(f"dispatch-family-review: appended receipt for ({phase}, {role}, {family}) to {inventory_path}")
+PY
+
+  rm -f "$inventory_lock"
+  trap - EXIT
+fi
 
 # ---- summary --------------------------------------------------------
 

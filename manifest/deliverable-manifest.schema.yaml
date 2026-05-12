@@ -204,8 +204,17 @@ properties:
       new schema-level enforcement is layered at v1.5.0; the surface
       is doctrine + scripts only and existing v1.0.0–v1.4.2 manifests
       remain valid unchanged.
+      v1.6.0 widens the enum additively to accept "1.6.0" stamps for
+      adopters opting into the strict-P3 lifecycle receipt inventory
+      surface (scripts/verify-lifecycle.sh + scripts/llm-dev
+      verify-lifecycle + lifecycle_receipt_inventory_path manifest
+      field + dispatch-family-review.sh --append-receipt). The new
+      lifecycle_receipt_inventory_path field is optional at the
+      schema level, so existing v1.0.0–v1.5.0 manifests remain valid
+      unchanged; strict-P3 enforcement is opt-in at the CLI surface
+      (`--mode strict-p3`).
     type: string
-    enum: ["1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0"]
+    enum: ["1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.6.0"]
 
   user_facing:
     description: When true, Phases B.1/B.2/D.2 require a Product reviewer (Template 19) in model_assignments. Enforcement lives in verify-p3.sh. Default false preserves v1.0.0 behavior.
@@ -825,6 +834,24 @@ properties:
       dispatch bundle list and does not become strict certification.
     type: boolean
     default: false
+
+  lifecycle_receipt_inventory_path:
+    description: |
+      (v1.6.0+) Repo-relative path to the strict-P3 lifecycle receipt
+      inventory consumed by scripts/verify-lifecycle.sh. The inventory
+      records one hash-bound execution receipt per required review /
+      verifier dispatch and is the mechanism by which D.6 closure is
+      tied to real multi-family execution rather than a self-attested
+      gate table. When unset, callers default to
+      `review-board/<id>-lifecycle-receipts.yaml`. Optional so v1.0.0+
+      manifests validate unchanged; strict-P3 enforcement is opt-in
+      via the CLI surface (`scripts/verify-lifecycle.sh <manifest>
+      --mode strict-p3` or `scripts/llm-dev verify-lifecycle
+      <manifest>`). Local receipts are consistency-bound (sha256 ties
+      execution to bytes) but unsigned; HMAC / GitHub attestation is
+      the CI hardening path and remains future work — do not overclaim.
+    type: string
+    minLength: 1
 
   p3_exception:
     description: |

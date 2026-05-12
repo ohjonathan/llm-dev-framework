@@ -1,0 +1,18 @@
+# Failing fixture: manifest declares an inventory path that does not
+# exist. Strict-P3 must reject with status=review_pending and the
+# diagnostic naming the missing inventory.
+
+manifest_version: "1.6.0"
+id: lifecycle-strict-happy-fixture
+
+model_assignments:
+  - phase: A
+    assignments:
+      claude-opus: spec-author
+  - phase: B.1
+    assignments:
+      claude-sonnet: peer
+      codex: alignment
+      gemini: adversarial
+
+lifecycle_receipt_inventory_path: receipts-does-not-exist.yaml
