@@ -193,3 +193,33 @@ review_rounds: []
 self_review_caveats: []
 consolidation_mode: external
 reviewer_family_substitutes: []
+
+# Named warning-only exception authorized inline by the user
+# (jonathanoh1994@gmail.com) on 2026-05-11. Reason: the local Claude
+# CLI installation at /Users/jonathanoh/.local/bin/claude resolves to
+# a versioned-binary realpath (`.../2.1.138`) whose basename does not
+# match dispatch-family-review.sh's anti-provider-simulation
+# allowlist (`^(codex|gemini|claude)(\.(js|mjs|cjs|py|exe)|-[A-Za-z0-9._-]+)?$`).
+# claude-family workers therefore cannot be wrapper-dispatched on
+# this host and must run via the Agent-tool subagent path, which
+# produces no wrapper intent/result pair and so cannot be a
+# strict_p3_candidate. Codex and Gemini dispatches proceed through
+# the wrapper as full strict-P3 candidates; only the three
+# claude-sonnet entries carry provider_limited_fallback=true.
+# Closure is warning-only; strict-P3 is NOT certified.
+p3_exception:
+  name: provider-limited-review-exception
+  certification: warning-only
+  authorization_ref: "User-by-name authorization 2026-05-11 in AskUserQuestion: 'Claude CLI cannot go through the wrapper on this host (realpath basename 2.1.138 fails the allowlist). How do you want to proceed? -> Authorize provider-limited-review-exception by name'."
+  strict_p3_gap: "claude-sonnet B.1 peer + D.2 peer + D.5 verifier dispatches run via Agent-tool subagent (no wrapper intent/result pair). All three carry provider_limited_fallback=true. Codex (alignment, adversarial when phase-distinct, verifier) and gemini (adversarial, peer when phase-distinct, verifier) wrapper dispatches remain strict-P3 candidates; the gap is exclusively the claude-family Agent-tool path on this host's CLI layout."
+  caveat_text: "Strict P3 is not certified for issue-5-lifecycle-receipts. Closure proceeds under the named provider-limited-review-exception (warning-only): three of nine required (phase, role, family) receipts cannot be wrapper-attested on this host and carry provider_limited_fallback=true. Adopters who need strict P3 for this deliverable must re-run B.1 / D.2 / D.5 reviews on a host where the claude CLI binary basename matches the wrapper allowlist. Local receipts are consistency-bound but unsigned."
+  required_dispatch_bundles:
+    - phase: B.1
+      intent_path: review-board/issue-5-lifecycle-receipts-B.1-dispatch-intent.yaml
+      result_path: review-board/issue-5-lifecycle-receipts-B.1-dispatch-result.yaml
+    - phase: D.2
+      intent_path: review-board/issue-5-lifecycle-receipts-D.2-dispatch-intent.yaml
+      result_path: review-board/issue-5-lifecycle-receipts-D.2-dispatch-result.yaml
+    - phase: D.5
+      intent_path: review-board/issue-5-lifecycle-receipts-D.5-dispatch-intent.yaml
+      result_path: review-board/issue-5-lifecycle-receipts-D.5-dispatch-result.yaml

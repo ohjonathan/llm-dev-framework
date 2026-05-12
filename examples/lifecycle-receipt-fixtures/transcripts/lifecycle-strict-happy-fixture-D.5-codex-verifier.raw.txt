@@ -1,0 +1,2 @@
+Synthetic transcript for fixture lifecycle-strict-happy-fixture-D.5-codex-verifier.
+CLI run, exit 0.

@@ -1,0 +1,29 @@
+# Failing fixture (gemini VERIFY-G-2 + codex CODE-ALIGN-4): manifest
+# assigns claude-sonnet (same provider as author) to B.1 adversarial
+# without a cross_provider_adversarial_passes waiver. Strict-P3 must
+# reject with same-provider-adversarial.
+
+manifest_version: "1.6.0"
+id: lifecycle-strict-happy-fixture
+
+model_assignments:
+  - phase: A
+    assignments:
+      claude-opus: spec-author
+  - phase: B.1
+    assignments:
+      codex: peer
+      gemini: alignment
+      claude-sonnet: adversarial   # SAME PROVIDER as author claude-opus → fails strict-P3
+  - phase: D.2
+    assignments:
+      claude-sonnet: peer
+      codex: alignment
+      gemini: adversarial
+  - phase: D.5
+    assignments:
+      codex: verifier
+      gemini: verifier
+      claude-sonnet: verifier
+
+lifecycle_receipt_inventory_path: receipts-same-provider-adversarial.yaml

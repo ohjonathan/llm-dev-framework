@@ -35,17 +35,25 @@ set -euo pipefail
 strict_p3=0
 manifest_path=""
 target=""
+allow_warn=0
+skip_dispatch=0
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --strict-p3) strict_p3=1 ;;
+    --allow-warn) allow_warn=1 ;;
+    --skip-dispatch-verification)
+      # Passthrough to verify-lifecycle.sh — same env-guard applies
+      # downstream (LLM_DEV_TEST_FIXTURE=1 must be set).
+      skip_dispatch=1
+      ;;
     --manifest)
       shift
       manifest_path="${1:-}"
       [[ -n "$manifest_path" ]] || { echo "verify-d6-gate: missing path after --manifest" >&2; exit 1; }
       ;;
     -h|--help)
-      echo "usage: verify-d6-gate.sh [--strict-p3] [--manifest <path>] <final-approval-path>"
+      echo "usage: verify-d6-gate.sh [--strict-p3] [--allow-warn] [--skip-dispatch-verification] [--manifest <path>] <final-approval-path>"
       exit 0
       ;;
     --*)
@@ -213,16 +221,28 @@ if failed:
     sys.exit(1)
 
 if strict_p3:
-    # Issue #5: strict D.6 must require a 'Strict-P3 lifecycle receipts
-    # verified' row with command-exit-0 evidence. We match on prerequisite
-    # text only; the Reproduction column is NEVER executed through a
-    # shell here — verify-lifecycle.sh delegation is done by the bash
-    # wrapper around this Python payload, not by parsing the cell.
+    # Issue #5: strict D.6 must require a row whose Prerequisite is
+    # EXACTLY 'Strict-P3 lifecycle receipts verified' with
+    # command-exit-0 evidence. The match is exact (codex CODE-ALIGN-3):
+    # a forged suffix like 'Strict-P3 lifecycle receipts verified by
+    # gemini' is NOT accepted. We match on prerequisite text only; the
+    # Reproduction column is NEVER executed through a shell — the
+    # bash wrapper does the delegation directly.
     strict_row_found = False
+    # Canonical phrase + optional delimited descriptive suffix.
+    # Accepts: "Strict-P3 lifecycle receipts verified"
+    #          "Strict-P3 lifecycle receipts verified — <description>"
+    #          "Strict-P3 lifecycle receipts verified: <description>"
+    #          "Strict-P3 lifecycle receipts verified. <description>"
+    # Rejects: "Strict-P3 lifecycle receipts verified by gemini"
+    #          "Strict-P3 lifecycle receipts verified-forged"
+    strict_row_re = re.compile(
+        rf"^{re.escape(STRICT_ROW_TEXT)}(\s*[—\-:.]\s+.+)?$"
+    )
     for line_no, cells in zip(row_line_numbers, rows):
         prereq = cells[col_idx["prerequisite"]].replace("`", "").strip().lower()
         norm = re.sub(r"\s+", " ", prereq)
-        if norm.startswith(STRICT_ROW_TEXT):
+        if strict_row_re.match(norm):
             evclass = cells[col_idx["evidence class"]].strip("`").strip()
             if evclass != "command-exit-0":
                 print(
@@ -236,7 +256,7 @@ if strict_p3:
     if not strict_row_found:
         print(
             f"verify-d6-gate: {path}: --strict-p3 requires a row whose "
-            f"Prerequisite begins with 'Strict-P3 lifecycle receipts verified' "
+            f"Prerequisite is EXACTLY 'Strict-P3 lifecycle receipts verified' "
             f"and Evidence class is 'command-exit-0'",
             file=sys.stderr,
         )
@@ -293,9 +313,21 @@ EXTRACT
       exit 1
     fi
     echo "verify-d6-gate: --strict-p3 delegating to verify-lifecycle.sh"
-    bash "$lifecycle_script" "$effective_manifest" --mode strict-p3 --final-approval "$target"
+    delegate_args=("$effective_manifest" --mode strict-p3 --final-approval "$target")
+    [[ "$allow_warn" == "1" ]] && delegate_args+=(--allow-warn)
+    [[ "$skip_dispatch" == "1" ]] && delegate_args+=(--skip-dispatch-verification)
+    bash "$lifecycle_script" "${delegate_args[@]}"
     exit $?
   fi
 
-  echo "verify-d6-gate: --strict-p3 row present; supply --manifest <path> or set deliverable_manifest_path in the final-approval frontmatter to fully verify lifecycle receipts"
+  # Codex ALIGN-BLOCKER-4 + claude-sonnet F-3/F-4: previously this path
+  # exited 0 with only an advisory, which let an adopter run
+  # `verify-d6-gate.sh --strict-p3 <gate>` and reasonably conclude
+  # strict-P3 closed cleanly. Now we hard-fail with exit 1: strict
+  # mode REQUIRES a verifiable manifest, either via --manifest or via
+  # the final-approval artifact's `deliverable_manifest_path`
+  # frontmatter.
+  echo "verify-d6-gate: --strict-p3 cannot complete without a manifest" >&2
+  echo "                supply --manifest <path>, or set 'deliverable_manifest_path:' in the final-approval frontmatter so verify-lifecycle.sh can prove the strict-P3 row" >&2
+  exit 1
 fi

@@ -149,6 +149,7 @@ append_receipt=""
 receipt_phase=""
 receipt_template_id=""
 receipt_template_version=""
+receipt_round=""
 
 usage() {
   sed -n '2,60p' "$0" | sed 's/^# \{0,1\}//'
@@ -173,6 +174,7 @@ while [[ $# -gt 0 ]]; do
     --phase)               shift; receipt_phase="${1:-}" ;;
     --template-id)         shift; receipt_template_id="${1:-}" ;;
     --template-version)    shift; receipt_template_version="${1:-}" ;;
+    --round)               shift; receipt_round="${1:-}" ;;
     -h|--help)             usage; exit 0 ;;
     *)
       echo "dispatch-family-review: unknown arg: $1" >&2
@@ -222,6 +224,14 @@ if [[ -n "$append_receipt" ]]; then
       exit 64
       ;;
   esac
+  if [[ -n "$receipt_round" ]]; then
+    if ! [[ "$receipt_round" =~ ^[1-9][0-9]*$ ]]; then
+      echo "dispatch-family-review: --round must be a positive integer (got: $receipt_round)" >&2
+      exit 64
+    fi
+  else
+    receipt_round="1"
+  fi
 fi
 
 # R-8 (v1.3+): --cli-binary production rejection. Test fixtures may
@@ -1830,6 +1840,13 @@ print(os.path.relpath(ap, ar))
 PY
 )"
 
+  # claude-sonnet F-2: mkdir BEFORE acquiring the lock — otherwise the
+  # `set -C` write of the lock file under a not-yet-existing directory
+  # silently fails and the loop spins out, producing an unhelpful
+  # "could not acquire lock" exit on first --append-receipt with a new
+  # inventory directory.
+  mkdir -p "$(dirname "$append_receipt")"
+
   inventory_lock="$append_receipt.lock"
   acquire_inv_lock() {
     local attempts=50
@@ -1853,8 +1870,6 @@ PY
   fi
   trap 'rm -f "$inventory_lock"' EXIT
 
-  mkdir -p "$(dirname "$append_receipt")"
-
   python3 - \
     "$append_receipt" \
     "$receipt_deliverable_id" \
@@ -1876,6 +1891,7 @@ PY
     "$receipt_fallback" \
     "$intent_file_rel" \
     "$result_file_rel" \
+    "$receipt_round" \
 <<'PY'
 import os, sys, yaml
 
@@ -1885,7 +1901,8 @@ import os, sys, yaml
  prompt_sha256, output_artifact_path, output_artifact_sha256,
  transcript_or_log_path, started_at, ended_at, exit_code_str,
  strict_str, fallback_str,
- dispatch_intent_path, dispatch_result_path) = sys.argv
+ dispatch_intent_path, dispatch_result_path,
+ round_str) = sys.argv
 
 def strip_sha_prefix(s):
     s = (s or "").strip()
@@ -1895,7 +1912,7 @@ entry = {
     "run_id": run_id,
     "deliverable_id": deliverable_id,
     "phase": phase,
-    "round": 1,
+    "round": int(round_str) if round_str else 1,
     "role": role,
     "family": family,
     "provider": provider,
@@ -1942,8 +1959,10 @@ elif (doc.get("deliverable_id") or "").strip() != deliverable_id:
 
 receipts = doc.get("receipts") or []
 # Uniqueness: (phase, role, family, round). Reject duplicate same-round
-# dispatches; they're either a re-run that should bump `round` or a bug.
-key = (phase, role, family, 1)
+# dispatches; they're either a re-run that should bump `round` (use
+# --round <n>) or a bug.
+this_round = entry["round"]
+key = (phase, role, family, this_round)
 for existing in receipts:
     if not isinstance(existing, dict):
         continue
@@ -1955,7 +1974,7 @@ for existing in receipts:
     )
     if ekey == key:
         print(
-            f"dispatch-family-review: refusing — receipt already exists for {key}; bump round or remove the prior entry",
+            f"dispatch-family-review: refusing — receipt already exists for {key}; pass --round <n> to bump or remove the prior entry",
             file=sys.stderr,
         )
         sys.exit(1)

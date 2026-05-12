@@ -67,11 +67,16 @@ while [[ $# -gt 0 ]]; do
     --skip-dispatch-verification)
       # Fixture / bundle-regression mode ONLY. Production CI must NOT
       # use this flag — strict-P3 closure depends on the dispatch-bundle
-      # subprocess. The flag exists so verify-all.sh can exercise the
-      # rest of the receipt invariants without standing up real Claude /
-      # Codex / Gemini dispatch artifacts inside the bundle's fixtures.
+      # subprocess. To prevent silent leakage into adopter CI, the flag
+      # is gated behind LLM_DEV_TEST_FIXTURE=1 (D.2 review CODE-ADV-3 +
+      # SPEC-ADV-1). Adopters who try to use it without the env var
+      # get a hard exit-64 refusal, not a quiet warning.
+      if [[ "${LLM_DEV_TEST_FIXTURE:-}" != "1" ]]; then
+        echo "verify-lifecycle: refusing — --skip-dispatch-verification requires LLM_DEV_TEST_FIXTURE=1 (fixture/test-harness env guard; production CI must NOT bypass dispatch attestation)" >&2
+        exit 64
+      fi
       skip_dispatch=1
-      echo "verify-lifecycle: WARNING — --skip-dispatch-verification bypasses the dispatch-bundle subprocess; fixture/test-harness use only, NOT for production CI" >&2
+      echo "verify-lifecycle: WARNING — --skip-dispatch-verification bypasses the dispatch-bundle subprocess; LLM_DEV_TEST_FIXTURE=1 is set, so this is a fixture/test-harness run" >&2
       ;;
     -h|--help)
       cat <<'USAGE'
@@ -262,19 +267,33 @@ def manifest_root():
     return manifest_path.parent
 
 
+def detect_repo_root():
+    """Walk up from the manifest's parent until we find a directory that
+    looks like a repo root (contains .git, manifest/, or scripts/). Used
+    as the path-jail anchor for the strict-P3 inventory + receipt paths
+    (gemini CODE-ADV-2). If no anchor is found, fall back to the
+    manifest's parent (the most permissive sane default).
+    """
+    cur = manifest_path.parent.resolve()
+    for _ in range(8):  # bounded walk; manifests in real repos are within a few levels
+        for marker in (".git", "manifest", "scripts"):
+            if (cur / marker).exists():
+                return cur
+        if cur.parent == cur:
+            break
+        cur = cur.parent
+    return manifest_path.parent.resolve()
+
+
 def candidate_bases():
     """Ordered list of directories to try when resolving a relative path.
 
     Order: manifest's directory (works for fixtures whose inventory sits
-    next to the manifest); the directory above when manifest lives in a
-    `manifest/` subdir (works for adopter manifests that cite repo-root-
-    relative paths like `review-board/...`); the cwd as a last resort.
+    next to the manifest); the detected repo root (works for adopter
+    manifests that cite repo-root-relative paths like `review-board/...`);
+    the cwd as a last resort.
     """
-    bases = [manifest_path.parent]
-    if manifest_path.parent.name == "manifest":
-        bases.append(manifest_path.parent.parent)
-    bases.append(Path.cwd())
-    # Dedupe while preserving order.
+    bases = [manifest_path.parent, detect_repo_root(), Path.cwd()]
     seen = set()
     out = []
     for b in bases:
@@ -286,8 +305,23 @@ def candidate_bases():
     return out
 
 
-def resolve_relative(value, _base_unused=None):
+def is_under(path, anchor):
+    try:
+        path.resolve().relative_to(anchor.resolve())
+        return True
+    except ValueError:
+        return False
+
+
+def resolve_relative(value, _base_unused=None, jail=True):
     """Resolve a relative path by trying each candidate base in order.
+
+    Path jailing (gemini CODE-ADV-2): in strict-p3 mode the resolved
+    path MUST be a descendant of the detected repo root. Absolute paths
+    in receipts/manifests are refused unless they happen to fall under
+    the repo root (e.g., a CI absolute checkout path). Relative paths
+    that escape via `../../` past the repo root are also refused.
+
     The first base under which the path exists wins; if none match, the
     last candidate's resolution is returned so downstream existence
     checks fail with a deterministic path.
@@ -295,14 +329,25 @@ def resolve_relative(value, _base_unused=None):
     if value is None or not isinstance(value, str) or not value.strip():
         return None
     p = Path(value).expanduser()
+    repo_root = detect_repo_root()
     if p.is_absolute():
-        return p
+        absolute = p.resolve()
+        if jail and not is_under(absolute, repo_root):
+            # Refuse the escape; return None so the caller's existence
+            # check produces a deterministic missing-path diagnostic
+            # instead of silently letting an /etc/passwd inventory in.
+            return None
+        return absolute
     last = None
     for base in candidate_bases():
         candidate = (base / p).resolve()
         last = candidate
         if candidate.exists():
+            if jail and not is_under(candidate, repo_root):
+                return None
             return candidate
+    if last is not None and jail and not is_under(last, repo_root):
+        return None
     return last
 
 
@@ -327,38 +372,77 @@ if not deliverable_id:
     emit_status("manifest_valid")
     sys.exit(1)
 
-# Author family ← model_assignments[phase=A]
-author_family = ""
+# Author families ← model_assignments[phase=A] AND model_assignments[phase=C].
+# Multi-author exclusion (gemini SPEC-ADV-5): collect EVERY family
+# carrying an authoring role, not just the first Phase A entry. If two
+# families co-author the spec or implementation, both must be excluded
+# from review by P3.
+AUTHOR_ROLES = {"spec-author", "author", "implementation-author", "fix-author"}
+author_families = set()
 for entry in (manifest.get("model_assignments") or []):
     if not isinstance(entry, dict):
         continue
-    if (entry.get("phase") or "").strip() == "A":
+    phase = (entry.get("phase") or "").strip()
+    if phase not in {"A", "C", "D.4"}:
+        continue
+    for fam, role in (entry.get("assignments") or {}).items():
+        if (role or "").strip() in AUTHOR_ROLES:
+            author_families.add((fam or "").strip())
+
+if not author_families:
+    fail("manifest.model_assignments missing any author family in Phase A / C / D.4")
+    emit_status("manifest_valid")
+    sys.exit(1)
+
+# author_family kept as the canonical Phase A author for diagnostic prose.
+author_family = ""
+for entry in (manifest.get("model_assignments") or []):
+    if isinstance(entry, dict) and (entry.get("phase") or "").strip() == "A":
         for fam, role in (entry.get("assignments") or {}).items():
             if (role or "").strip() in {"spec-author", "author"}:
                 author_family = (fam or "").strip()
                 break
-        if not author_family:
-            # Fall back to the first family listed under Phase A.
-            for fam in (entry.get("assignments") or {}).keys():
-                author_family = (fam or "").strip()
-                break
         break
-
 if not author_family:
-    fail("manifest.model_assignments[phase=A] missing author family")
-    emit_status("manifest_valid")
-    sys.exit(1)
+    # Fall back to the first author family in the multi-author set.
+    author_family = sorted(author_families)[0]
 
+author_providers = {provider_of(f) for f in author_families if f}
 author_provider = provider_of(author_family)
 
-# Cross-provider adversarial waivers — list of (phase, family) tuples.
-xprov_waivers = set()
+# Cross-provider adversarial waivers (codex CODE-ALIGN-4): the spec
+# requires both a manifest entry AND a verdict-presence gate that cites
+# the artifact. Build a (phase, family) → artifact_path map; the per-
+# receipt waiver check requires the artifact path to appear in some
+# gate_prerequisites entry of category 'verdict-presence'.
+xprov_waivers = {}
 for entry in (manifest.get("cross_provider_adversarial_passes") or []):
     if isinstance(entry, dict):
         ph = (entry.get("phase") or "").strip()
         fam = (entry.get("family") or "").strip()
+        ap = (entry.get("artifact_path") or "").strip()
         if ph and fam:
-            xprov_waivers.add((ph, fam))
+            xprov_waivers[(ph, fam)] = ap
+
+# Build the set of artifact paths referenced by verdict-presence gate
+# prerequisites (used to validate the waivers above).
+verdict_presence_citations = set()
+for gp in (manifest.get("gate_prerequisites") or []):
+    if isinstance(gp, dict) and (gp.get("category") or "").strip() == "verdict-presence":
+        cmd = ((gp.get("verification") or {}).get("command") or "")
+        verdict_presence_citations.add(cmd)
+
+
+def adversarial_waiver_satisfied(phase, family):
+    """Return True iff the (phase, family) is declared in xprov_waivers
+    AND its artifact_path is cited by a verdict-presence gate command.
+    """
+    artifact = xprov_waivers.get((phase, family))
+    if artifact is None:
+        return False
+    if not artifact:
+        return False
+    return any(artifact in cmd for cmd in verdict_presence_citations)
 
 
 # ---------------------------------------------------------------------------
@@ -377,12 +461,21 @@ def collect_assignments(phase_name):
 expected = []  # list of (phase, role, family)
 phases_present = {entry.get("phase") for entry in (manifest.get("model_assignments") or []) if isinstance(entry, dict)}
 
+# Strict-P3 (gemini CODE-ADV-1): a manifest with no B.1 or D.2 model_assignments
+# would yield an empty expected set, which would otherwise let a hollow
+# manifest collapse to strict_p3_review_complete trivially. Refuse strict
+# verification of such manifests up-front. B.2 remains optional.
+if mode == "strict-p3":
+    missing_required_phases = [ph for ph in ("B.1", "D.2") if ph not in phases_present]
+    if missing_required_phases:
+        fail(f"strict-P3 requires manifest.model_assignments to declare {missing_required_phases}")
+        diag("an empty or hollow model_assignments cannot collapse to strict_p3_review_complete")
+        emit_status("manifest_valid")
+        sys.exit(1)
+
 for ph in ("B.1", "B.2", "D.2"):
     if ph not in phases_present:
-        # B.2 is genuinely optional — most manifests omit it. B.1 and D.2
-        # are mandatory; missing them is a manifest-level defect that
-        # verify-p3.sh already catches. Don't double-fail here.
-        continue
+        continue  # B.2 genuinely optional; B.1+D.2 already enforced above.
     role_to_family = {}
     for fam, role in collect_assignments(ph).items():
         if role in ENGINEERING_ROLES:
@@ -398,6 +491,12 @@ for ph in ("B.1", "B.2", "D.2"):
 for fam, role in collect_assignments("D.5").items():
     if role == "verifier":
         expected.append(("D.5", "verifier", fam))
+
+if mode == "strict-p3" and not expected:
+    fail("strict-P3 expected receipt set is empty (no engineering reviewers in B.1/D.2 and no verifiers in D.5)")
+    diag("a deliverable cannot pass strict-P3 with no required reviews to verify")
+    emit_status("manifest_valid")
+    sys.exit(1)
 
 
 # ---------------------------------------------------------------------------
@@ -482,6 +581,8 @@ fallback_seen = False
 if duplicate_diag:
     problems.extend(duplicate_diag)
 
+HASH_FIELDS = ("prompt_sha256", "input_artifact_sha256", "output_artifact_sha256")
+
 for (phase, role, fam) in expected:
     key = (phase, role, fam)
     entry = indexed.get(key)
@@ -490,16 +591,39 @@ for (phase, role, fam) in expected:
         continue
     rnd, r = entry
 
-    # Field presence + non-hollow.
+    # Field presence + non-hollow. Fix for claude-sonnet F-1 (operator
+    # precedence): the previous expression let hollow VALUES on present
+    # fields silently pass. Now we check both branches explicitly.
+    SPECIAL_TYPED_FIELDS = ("exit_code", "strict_p3_candidate", "provider_limited_fallback")
     for field in REQUIRED_RECEIPT_FIELDS:
-        if field not in r or is_hollow(r.get(field)) and field not in ("exit_code", "strict_p3_candidate", "provider_limited_fallback"):
-            # Booleans + ints are not hollow; check existence only.
-            if field not in r:
-                problems.append(f"missing-field: receipt {key} round={rnd} field={field}")
-        if field in ("strict_p3_candidate", "provider_limited_fallback") and not isinstance(r.get(field), bool):
-            problems.append(f"invalid-field: receipt {key} round={rnd} {field} must be boolean")
-        if field == "exit_code" and not isinstance(r.get(field), int):
-            problems.append(f"invalid-field: receipt {key} round={rnd} exit_code must be integer")
+        if field not in r:
+            problems.append(f"missing-field: receipt {key} round={rnd} field={field}")
+            continue
+        if field in SPECIAL_TYPED_FIELDS:
+            # Booleans + ints get isinstance checks below; don't apply
+            # is_hollow (False / 0 are valid values).
+            continue
+        if is_hollow(r.get(field)):
+            problems.append(f"hollow-field: receipt {key} round={rnd} field={field} value={r.get(field)!r}")
+
+    if "strict_p3_candidate" in r and not isinstance(r.get("strict_p3_candidate"), bool):
+        problems.append(f"invalid-field: receipt {key} round={rnd} strict_p3_candidate must be boolean")
+    if "provider_limited_fallback" in r and not isinstance(r.get("provider_limited_fallback"), bool):
+        problems.append(f"invalid-field: receipt {key} round={rnd} provider_limited_fallback must be boolean")
+    if "exit_code" in r and not isinstance(r.get("exit_code"), int):
+        problems.append(f"invalid-field: receipt {key} round={rnd} exit_code must be integer")
+
+    # Hash field regex validation (codex CODE-ALIGN-2, gemini CODE-ADV-4,
+    # claude-sonnet F-6): every receipt SHA field must be 64-char hex
+    # (with optional sha256: prefix). Trivial strings like "fake" or
+    # short integers no longer pass.
+    for field in HASH_FIELDS:
+        v = r.get(field)
+        if isinstance(v, str) and v.strip() and normalize_sha(v) is None:
+            problems.append(
+                f"invalid-sha256: receipt {key} round={rnd} {field}={v!r} "
+                f"(expected 64-char lowercase hex with optional sha256: prefix)"
+            )
 
     # deliverable_id must match manifest.
     if (r.get("deliverable_id") or "").strip() != deliverable_id:
@@ -516,20 +640,24 @@ for (phase, role, fam) in expected:
             f"provider={declared_provider!r} (expected {provider_of(fam)!r})"
         )
 
-    # Author-family exclusion.
-    if fam == author_family:
+    # Author-family exclusion (multi-author per gemini SPEC-ADV-5).
+    if fam in author_families:
         problems.append(
             f"author-family-in-review: receipt {key} round={rnd} "
-            f"family={fam!r} equals manifest author family"
+            f"family={fam!r} is in the manifest's author-family set "
+            f"(authors: {sorted(author_families)})"
         )
 
-    # Adversarial provider-distinct.
-    if role == "adversarial" and provider_of(fam) == author_provider:
-        if (phase, fam) not in xprov_waivers:
+    # Adversarial provider-distinct (multi-author-aware). Codex
+    # CODE-ALIGN-4: the waiver is only valid when the manifest entry
+    # ALSO has a verdict-presence gate that cites the artifact path.
+    if role == "adversarial" and provider_of(fam) in author_providers:
+        if not adversarial_waiver_satisfied(phase, fam):
             problems.append(
                 f"same-provider-adversarial: receipt {key} round={rnd} "
-                f"provider={provider_of(fam)!r} matches author provider; "
-                f"declare cross_provider_adversarial_passes[(phase={phase}, family={fam})] to waive"
+                f"provider={provider_of(fam)!r} matches an author provider {sorted(author_providers)}; "
+                f"declare cross_provider_adversarial_passes[(phase={phase}, family={fam})] AND a "
+                f"verdict-presence gate_prerequisite citing the artifact_path to waive"
             )
 
     # exit_code must be 0 for strict-P3 candidates.
@@ -539,11 +667,21 @@ for (phase, role, fam) in expected:
             f"with strict_p3_candidate=true"
         )
 
-    # strict_p3_candidate / provider_limited_fallback consistency.
-    if r.get("strict_p3_candidate") is True and r.get("provider_limited_fallback") is True:
+    # strict_p3_candidate / provider_limited_fallback XOR enforcement
+    # (codex ALIGN-BLOCKER-3): both true is illegal; both false is also
+    # illegal. Exactly one must be true.
+    sc = r.get("strict_p3_candidate")
+    pf = r.get("provider_limited_fallback")
+    if sc is True and pf is True:
         problems.append(
             f"strict-and-fallback: receipt {key} round={rnd} cannot be both "
             f"strict_p3_candidate=true and provider_limited_fallback=true"
+        )
+    if sc is False and pf is False:
+        problems.append(
+            f"unknown-receipt-state: receipt {key} round={rnd} declares "
+            f"strict_p3_candidate=false AND provider_limited_fallback=false; "
+            f"strict-P3 has no third 'unknown' state — exactly one must be true"
         )
 
     if r.get("provider_limited_fallback") is True:
@@ -571,27 +709,29 @@ for (phase, role, fam) in expected:
                 f"declared={declared} actual={actual}"
             )
 
-        # Frontmatter must match.
+        # Frontmatter REQUIRED (gemini SPEC-ADV-2 + SPEC-ADV-4): the
+        # checks were previously of the form `if fm_phase and fm_phase
+        # != phase`, which silently skipped artifacts that omitted the
+        # field. Now we require every field to be present AND match.
         fm = parse_frontmatter(out_path)
-        fm_phase = (fm.get("phase") or "").strip()
-        fm_role = (fm.get("role") or "").strip()
-        fm_family = (fm.get("family") or "").strip()
+        for fm_field, expected_value in (
+            ("phase", phase),
+            ("role", role),
+            ("family", fam),
+            ("deliverable_id", deliverable_id),
+        ):
+            actual_value = (fm.get(fm_field) or "").strip()
+            if not actual_value:
+                problems.append(
+                    f"frontmatter-missing: receipt {key} round={rnd} "
+                    f"output frontmatter has no {fm_field} (required for strict-P3)"
+                )
+            elif actual_value != expected_value:
+                problems.append(
+                    f"frontmatter-mismatch: receipt {key} round={rnd} "
+                    f"output frontmatter {fm_field}={actual_value!r} (expected {expected_value!r})"
+                )
         fm_status = (fm.get("status") or "").strip()
-        if fm_phase and fm_phase != phase:
-            problems.append(
-                f"frontmatter-mismatch: receipt {key} round={rnd} "
-                f"output frontmatter phase={fm_phase!r} (expected {phase!r})"
-            )
-        if fm_role and fm_role != role:
-            problems.append(
-                f"frontmatter-mismatch: receipt {key} round={rnd} "
-                f"output frontmatter role={fm_role!r} (expected {role!r})"
-            )
-        if fm_family and fm_family != fam:
-            problems.append(
-                f"frontmatter-mismatch: receipt {key} round={rnd} "
-                f"output frontmatter family={fm_family!r} (expected {fam!r})"
-            )
         if fm_status not in {"completed", "approved"}:
             problems.append(
                 f"frontmatter-status: receipt {key} round={rnd} "
@@ -607,7 +747,10 @@ for (phase, role, fam) in expected:
             f"transcript_or_log_path={transcript_value!r}"
         )
 
-    # Dispatch bundle attestation. Dedupe by (intent, result) pair.
+    # Dispatch bundle attestation. Dedupe by (intent, result) pair for
+    # the subprocess call, but the per-receipt entry-binding below runs
+    # for every receipt — that's what closes the soundness gap codex
+    # CODE-ALIGN-1 + ALIGN-BLOCKER-2 + gemini SPEC-ADV-3 identified.
     intent_value = r.get("dispatch_intent_path")
     result_value = r.get("dispatch_result_path")
     intent_path = resolve_relative(intent_value, manifest_root()) if isinstance(intent_value, str) else None
@@ -617,13 +760,84 @@ for (phase, role, fam) in expected:
             f"missing-dispatch-intent: receipt {key} round={rnd} "
             f"dispatch_intent_path={intent_value!r}"
         )
-    elif result_path is None or not result_path.is_file():
+        continue
+    if result_path is None or not result_path.is_file():
         problems.append(
             f"missing-dispatch-result: receipt {key} round={rnd} "
             f"dispatch_result_path={result_value!r}"
         )
-    elif skip_dispatch:
-        # Existence checks above already passed; skip the dispatch
+        continue
+
+    # Entry-level binding (the new soundness layer). Open the cited
+    # dispatch_result.yaml, find the entry that matches this receipt's
+    # (family, role) or run_id, and confirm prompt_sha256 + artifact
+    # sha256 + artifact_path agree. A receipt that points at an unrelated
+    # passing dispatch bundle is rejected here.
+    if r.get("provider_limited_fallback") is True:
+        # Warning-only branch: receipt does NOT have a wrapper-attested
+        # entry (e.g., Agent-tool dispatch). Skip the entry-binding but
+        # still require the bundle exists (above) and is structurally
+        # sound (subprocess below).
+        pass
+    else:
+        try:
+            with open(result_path) as rf:
+                result_doc = yaml.safe_load(rf) or {}
+            result_entries = result_doc.get("results") or []
+        except (OSError, yaml.YAMLError) as e:
+            problems.append(f"dispatch-result-unparseable: receipt {key} round={rnd} error={e}")
+            continue
+
+        matching = None
+        for re_entry in result_entries:
+            if not isinstance(re_entry, dict):
+                continue
+            if (re_entry.get("family") or "").strip() == fam and (re_entry.get("role") or "").strip() == role:
+                if (re_entry.get("status") or "").strip() != "completed":
+                    continue
+                # Prefer matching dispatch_id == receipt.run_id when both are
+                # present, but accept (family, role) match as fallback for
+                # legacy receipts where run_id includes a role suffix.
+                rrid = (r.get("run_id") or "").strip()
+                if rrid and (re_entry.get("dispatch_id") or "").strip() and rrid != (re_entry.get("dispatch_id") or "").strip():
+                    # Loose match — allow run_id with appended role suffix
+                    if not rrid.startswith((re_entry.get("dispatch_id") or "").strip()):
+                        continue
+                matching = re_entry
+                break
+        if matching is None:
+            problems.append(
+                f"dispatch-entry-not-found: receipt {key} round={rnd} "
+                f"no completed entry in {result_path.name} with family={fam!r} role={role!r}"
+            )
+        else:
+            # Cross-check hashes.
+            r_prompt = normalize_sha(r.get("prompt_sha256"))
+            e_prompt = normalize_sha(matching.get("prompt_sha256"))
+            if r_prompt and e_prompt and r_prompt != e_prompt:
+                problems.append(
+                    f"dispatch-prompt-hash-mismatch: receipt {key} round={rnd} "
+                    f"receipt.prompt_sha256={r_prompt} dispatch_result.prompt_sha256={e_prompt}"
+                )
+            r_artifact_hash = normalize_sha(r.get("output_artifact_sha256"))
+            e_artifact_hash = normalize_sha(matching.get("artifact_sha256"))
+            if r_artifact_hash and e_artifact_hash and r_artifact_hash != e_artifact_hash:
+                problems.append(
+                    f"dispatch-artifact-hash-mismatch: receipt {key} round={rnd} "
+                    f"receipt.output_artifact_sha256={r_artifact_hash} dispatch_result.artifact_sha256={e_artifact_hash}"
+                )
+            r_artifact_path = (r.get("output_artifact_path") or "").strip()
+            e_artifact_path = (matching.get("artifact_path") or "").strip()
+            if r_artifact_path and e_artifact_path:
+                # Compare basename+suffix to allow root-relative differences.
+                if Path(r_artifact_path).name != Path(e_artifact_path).name:
+                    problems.append(
+                        f"dispatch-artifact-path-mismatch: receipt {key} round={rnd} "
+                        f"receipt={r_artifact_path!r} dispatch_result={e_artifact_path!r}"
+                    )
+
+    if skip_dispatch:
+        # Existence + entry-binding above already done; skip the
         # subprocess for fixture / bundle-regression runs.
         pass
     else:
@@ -688,13 +902,16 @@ def gate_table_rows(path):
 
 
 strict_row_present = False
+strict_row_re = re.compile(rf"^{re.escape(STRICT_ROW_TEXT)}(\s*[—\-:.]\s+.+)?$")
 if final_approval is not None:
     found = False
     for _line_no, row in gate_table_rows(final_approval):
         prereq = row.get("prerequisite", "")
-        # Normalize: strip backticks, lowercase, NFKC-equivalent collapse.
+        # Canonical phrase + optional delimited descriptive suffix
+        # (codex CODE-ALIGN-3). A forged suffix like "verified by
+        # gemini" no longer satisfies the row.
         norm = re.sub(r"\s+", " ", prereq.replace("`", "").strip().lower())
-        if norm.startswith(STRICT_ROW_TEXT):
+        if strict_row_re.match(norm):
             evclass = row.get("evidence class", "").strip("`").strip()
             result = row.get("result", "").strip()
             if result != "PASSED":

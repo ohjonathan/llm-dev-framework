@@ -1,0 +1,29 @@
+# Failing fixture (gemini VERIFY-G-1, SPEC-ADV-4): a receipt cites an
+# output_artifact_path whose frontmatter declares a DIFFERENT
+# (phase, role, family) than the receipt claims. Strict-P3 must reject
+# with frontmatter-mismatch — no silent skip.
+
+manifest_version: "1.6.0"
+id: lifecycle-strict-happy-fixture
+
+model_assignments:
+  - phase: A
+    assignments:
+      claude-opus: spec-author
+  - phase: B.1
+    assignments:
+      claude-sonnet: peer
+      codex: alignment
+      gemini: adversarial
+  - phase: D.2
+    assignments:
+      claude-sonnet: peer
+      codex: alignment
+      gemini: adversarial
+  - phase: D.5
+    assignments:
+      codex: verifier
+      gemini: verifier
+      claude-sonnet: verifier
+
+lifecycle_receipt_inventory_path: receipts-frontmatter-mismatch.yaml
