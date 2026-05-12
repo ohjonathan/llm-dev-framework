@@ -421,3 +421,45 @@ receipts:
   provider_limited_fallback: false
   dispatch_intent_path: review-board/issue-5-lifecycle-receipts-D.5-dispatch-intent.yaml
   dispatch_result_path: review-board/issue-5-lifecycle-receipts-D.5-dispatch-result.yaml
+- run_id: issue-5-lifecycle-receipts-D.5-gemini-verifier-r6-verifier
+  deliverable_id: issue-5-lifecycle-receipts
+  phase: D.5
+  round: 6
+  role: verifier
+  family: gemini
+  provider: gemini
+  template_id: 20-verifier
+  template_version: 1.2.0
+  prompt_sha256: 114531ae4694109877e2ef9fd86eb16b19a28e84f70ed87bcd34f21cbe82c657
+  input_artifact_sha256: 114531ae4694109877e2ef9fd86eb16b19a28e84f70ed87bcd34f21cbe82c657
+  output_artifact_path: review-board/issue-5-lifecycle-receipts-D.5-gemini-verifier-r6.md
+  output_artifact_sha256: 7c4e747a10842fb3e52b8948239c1150ee4527481bde53b845b18f2d49f1a506
+  transcript_or_log_path: review-board/.raw/issue-5-lifecycle-receipts-D.5-gemini-verifier-r6.raw.txt
+  started_at: '2026-05-12T06:30:09Z'
+  ended_at: '2026-05-12T06:31:12Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/issue-5-lifecycle-receipts-D.5-dispatch-intent.yaml
+  dispatch_result_path: review-board/issue-5-lifecycle-receipts-D.5-dispatch-result.yaml
+- run_id: issue-5-lifecycle-receipts-D.5-codex-verifier-r6-verifier
+  deliverable_id: issue-5-lifecycle-receipts
+  phase: D.5
+  round: 6
+  role: verifier
+  family: codex
+  provider: codex
+  template_id: 20-verifier
+  template_version: 1.2.0
+  prompt_sha256: 6caeccdaaa7dae3a11cf3ee370e7e0ab6a11e690db5c0180d023421b57f66d38
+  input_artifact_sha256: 6caeccdaaa7dae3a11cf3ee370e7e0ab6a11e690db5c0180d023421b57f66d38
+  output_artifact_path: review-board/issue-5-lifecycle-receipts-D.5-codex-verifier-r6.md
+  output_artifact_sha256: 0f504c46d3281255d2289819f39075a93ff50e64ef4368e1e540adf735261708
+  transcript_or_log_path: review-board/.raw/issue-5-lifecycle-receipts-D.5-codex-verifier-r6.raw.txt
+  started_at: '2026-05-12T06:30:07Z'
+  ended_at: '2026-05-12T06:35:30Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/issue-5-lifecycle-receipts-D.5-dispatch-intent.yaml
+  dispatch_result_path: review-board/issue-5-lifecycle-receipts-D.5-dispatch-result.yaml

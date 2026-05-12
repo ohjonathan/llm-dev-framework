@@ -436,3 +436,124 @@ results:
   artifact_source: raw_stdout
   artifact_write_conflict: true
   artifact_prewrite_sha256: sha256:58e72976928af3e7f795cf44f93630cef1747d964ee768e07e23ce427653bc80
+- dispatch_id: issue-5-lifecycle-receipts-D.5-gemini-verifier-r6
+  family: gemini
+  role: verifier
+  execution_provider: gemini
+  execution_cli: gemini
+  resolved_executable: /opt/homebrew/bin/gemini
+  resolved_executable_realpath: /opt/homebrew/Cellar/gemini-cli/0.38.2/libexec/lib/node_modules/@google/gemini-cli/bundle/gemini.js
+  cli_version: 0.38.2
+  provider_probe_hash: sha256:f64620764754f8e003bd18be394159b3550f7812e8c0504f2424af67d8197398
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - gemini
+  - -p
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-5-lifecycle-receipts-D.5-gemini-verifier-r6.prompt.md
+  prompt_sha256: sha256:114531ae4694109877e2ef9fd86eb16b19a28e84f70ed87bcd34f21cbe82c657
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-05-12T06:30:09Z'
+  ended_at: '2026-05-12T06:31:12Z'
+  raw_output_path: review-board/.raw/issue-5-lifecycle-receipts-D.5-gemini-verifier-r6.raw.txt
+  raw_output_hash: sha256:7c4e747a10842fb3e52b8948239c1150ee4527481bde53b845b18f2d49f1a506
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-5-lifecycle-receipts-D.5-gemini-verifier-r6.md
+  artifact_sha256: sha256:7c4e747a10842fb3e52b8948239c1150ee4527481bde53b845b18f2d49f1a506
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-05-12T06:30:09Z'
+    ended_at: '2026-05-12T06:31:12Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_stdout
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+- dispatch_id: issue-5-lifecycle-receipts-D.5-codex-verifier-r6
+  family: codex
+  role: verifier
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.125.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.125.0
+  provider_probe_hash: sha256:6b03cece86df59111946c6b4156710c549bc348ad2e6aa2bb9f8129b3c526339
+  model_id: auto
+  resolved_model: gpt-5.5
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --full-auto
+  - '-'
+  prompt_path: review-board/.prompts/issue-5-lifecycle-receipts-D.5-codex-verifier-r6.prompt.md
+  prompt_sha256: sha256:6caeccdaaa7dae3a11cf3ee370e7e0ab6a11e690db5c0180d023421b57f66d38
+  stdin_path: review-board/.prompts/issue-5-lifecycle-receipts-D.5-codex-verifier-r6.prompt.md
+  stdin_sha256: sha256:6caeccdaaa7dae3a11cf3ee370e7e0ab6a11e690db5c0180d023421b57f66d38
+  exit_code: 0
+  started_at: '2026-05-12T06:30:07Z'
+  ended_at: '2026-05-12T06:35:30Z'
+  raw_output_path: review-board/.raw/issue-5-lifecycle-receipts-D.5-codex-verifier-r6.raw.txt
+  raw_output_hash: sha256:0a9b8bb2c1c249438cdfcb728ba64c7b119f0ad81350c0947e981b8e2e45faf8
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-5-lifecycle-receipts-D.5-codex-verifier-r6.md
+  artifact_sha256: sha256:0f504c46d3281255d2289819f39075a93ff50e64ef4368e1e540adf735261708
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.5
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-05-12T06:30:07Z'
+    ended_at: '2026-05-12T06:35:30Z'
+    detected_429: false
+    stderr_tail_200: 'ently turn red during a verifier run.
+
+
+      2026-05-12T06:35:29.923183Z ERROR codex_core::session: failed to record rollout
+      items: thread 019e1ae0-e849-7831-bdb7-265b0867c687 not found
+
+      tokens used
+
+      179,894'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
