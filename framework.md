@@ -339,7 +339,41 @@ the failed provider attempt remains auditable, the substitute verdict
 counts only through its own completed wrapper evidence, and no blanket
 provider waiver carries into later deliverables.
 
-<!-- Provenance: playbook §2 intentional model diversity; v1.0.0 review board verdict §7 B1; v1.1 extension scope per docs/v1.1-doctrine-decisions.md §3; v1.2 adversarial-family invariant per docs/v1.2-build-plan.md §Phase-1.1; v1.3 reviewer-family unavailability ladder per docs/v1.3-build-plan.md §Phase-1.3 -->
+**Strict-mode vs warning-only fallback boundary (v1.5.x+ clarification).**
+The transition exception above is doctrinal v1.4.3; v1.5.x layers four
+explicit boundary bullets so adopters can audit fallback artifacts
+mechanically without re-reading the prose:
+
+- **Strict mode rejects same-provider adversarial as strict-P3 evidence
+  (no change).** Template 05's same-provider adversarial halt fires under
+  every `manifest_version: 1.2.0` or later manifest without a fallback
+  exception. The halt is preserved across the v1.5.x doctrine; fallback
+  does NOT relax it.
+- **Provider-limited fallback mode may proceed only with explicit
+  warning-only labeling.** A fallback review-board, consolidator, or
+  verifier artifact MUST carry the canonical fallback frontmatter
+  (`provider_limited_fallback: true`, `strict_p3_gap`,
+  `canonical_p3_evidence: false`, `fallback_authorization_ref`) AND
+  the canonical top-banner snippet. Same-provider adversarial under
+  warning-only fallback is warning-only, non-canonical evidence — it
+  is NOT strict-P3 adversarial proof, NOT provider diversity, and NOT
+  external-family certification. Partial strict dispatch (fewer than
+  three dispatchable non-author families) is fallback by definition;
+  the implementation orchestrator MUST NOT treat 2-of-3 family
+  dispatch as a strict path.
+- **Valid fallback claim:** "implementation and mechanical/session
+  checks completed under warning-only fallback." This is the only
+  shipping language a fallback lifecycle may use.
+- **Invalid fallback claim (rejected):** "strict-P3 certified",
+  "external-family review complete", "provider diversity satisfied",
+  "framework lifecycle complete", or any equivalent marketing of
+  warning-only evidence as full certification. `verify-lifecycle.sh
+  --mode strict-p3` will not return `strict_p3_review_complete` on a
+  fallback canonical, and `verify-lifecycle-claim.sh --allow-warn`
+  remains the only gate that exits 0 under the
+  `provider-limited-review-exception` block.
+
+<!-- Provenance: playbook §2 intentional model diversity; v1.0.0 review board verdict §7 B1; v1.1 extension scope per docs/v1.1-doctrine-decisions.md §3; v1.2 adversarial-family invariant per docs/v1.2-build-plan.md §Phase-1.1; v1.3 reviewer-family unavailability ladder per docs/v1.3-build-plan.md §Phase-1.3; v1.5.x boundary bullets per docs/specs/issue-3-provider-limited-fallback-handoffs-spec.md § 4.7 -->
 
 ### P4 — Three-lens review
 

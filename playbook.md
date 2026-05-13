@@ -675,7 +675,7 @@ remains a known-limit (see spec §11 O-I 1; future v1.4.x patch
 candidate); doctrinal enforcement comes from the Template 24
 self-check, this playbook section, and Phase E P18 backing.
 
-### Standard outputs (O1–O6)
+### Standard outputs (O1–O7)
 
 A Meta Orchestrator session produces one or more of:
 
@@ -686,6 +686,20 @@ A Meta Orchestrator session produces one or more of:
 - **O5.** Cross-deliverable scope-lock manifest (allowlist spans paths
   owned by ≥2 deliverables).
 - **O6.** Release-line decision artifact.
+- **O7.** (v1.5.x+) One-shot implementation-orchestrator handoff
+  prompt — a Template-02-style prompt the user can paste into a fresh
+  implementation session to carry a deliverable end-to-end through
+  Phase E. The prompt MUST satisfy the 9-field handoff checklist
+  defined at `templates/24-meta-orchestrator-kickoff.md § 10.5`:
+  deliverable id, user goal, exact artifact list through Phase E,
+  strict-provider path, provider-limited fallback path, stop-only
+  path, validation commands, commit/tag/push/merge/issue-closure
+  policy, and final response status language. **D.6 and E continuation
+  is not optional under provider-limited fallback** — "do not
+  fabricate evidence" is a labeling rule, not a stop condition.
+  Mechanical verification: `scripts/check-meta-orchestrator-handoff.sh`
+  plus the fixture pair under `examples/meta-orchestrator-handoff/`
+  (wired into `scripts/verify-all.sh`).
 
 The session does **not** produce per-deliverable product
 implementation, per-phase reviews, verifier outputs, D.6 verdicts,
@@ -1342,6 +1356,19 @@ preserved strict-P3 gap, and warning-only caveat rendered verbatim in
 the final report. Local receipts are consistency-bound but unsigned;
 HMAC + GitHub attestation is the CI hardening path (future work — do
 not overclaim).
+
+**Release-action split (v1.5.x+, mandatory section in every D.6 gate
+artifact).** `templates/07-final-approval-gate.md § Release-action
+split (v1.5.x+)` defines a 5-row table — `git commit`, `git tag`,
+`git push`, GitHub release, issue closure — that every D.6 gate
+artifact MUST include. The table answers a different question than
+the gate prerequisites: "did the session execute the release
+operations, or are they deferred to the maintainer?" D.6 PASSED means
+the lifecycle / session gate passed; it does NOT mean release
+operations have happened. A row flipping to "Performed in session?
+yes" requires explicit user authorization recorded in the manifest,
+tracker, or one-shot handoff prompt (O7). The default for every row
+is `Deferred to maintainer? yes`.
 
 ---
 

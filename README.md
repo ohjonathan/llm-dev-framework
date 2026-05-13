@@ -155,6 +155,8 @@ do not want a submodule.
 | `scripts/llm-dev` (v1.5.0+)             | Repo-local wrapper. Resolves the framework checkout from `.llm-dev/config.yaml`. Commands: `doctor`, `new`, `verify`, `update`, `agents install`. |
 | `examples/llm-dev-config.example.yaml` (v1.5.0+) | Documented example of the adopter-side `.llm-dev/config.yaml`. |
 | `examples/install-adopter-fixture.sh` (v1.5.0+) | Bundle-regression fixture for the installer + wrapper (wired into `scripts/verify-all.sh`). |
+| `scripts/check-meta-orchestrator-handoff.sh` (v1.5.x+, issue #3) | Mechanical 9-field linter for a Meta Orchestrator one-shot implementation-orchestrator handoff prompt (Template 24 § 10.5 / playbook O7). Exits 0 on PASS, 1 on FAIL, 64 on usage error. |
+| `examples/meta-orchestrator-handoff/` (v1.5.x+, issue #3) | Fixture pair for `check-meta-orchestrator-handoff.sh`: `good-full-checklist.md` (PASS expectation — canonical 9-field handoff) + `bad-no-fallback-continuation.md` (FAIL expectation — the v1.5.0 incident shape, missing fallback continuation + D.6/E policy + final-status language). Wired into `scripts/verify-all.sh`. |
 
 ## Prerequisites (read before adopting)
 

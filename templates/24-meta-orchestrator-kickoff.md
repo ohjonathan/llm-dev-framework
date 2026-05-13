@@ -289,6 +289,85 @@ classes:
 3. Does **not** auto-resume; resumption requires explicit
    user-routing decision and a fresh kickoff or continuation prompt.
 
+### 10.5 Implementation-orchestrator handoff checklist (v1.5.x+, mandatory when emitting a one-shot implementation-orchestrator prompt)
+
+When this Meta Orchestrator kickoff emits a one-shot
+implementation-orchestrator handoff prompt — a Template-02-style prompt
+the user can paste into a fresh implementation session to carry a
+deliverable end-to-end through Phase E — the prompt MUST include the
+following 9 fields. Missing or implicit fields are framework violations
+and produce the v1.5.0-class incident this section exists to prevent
+("the prompt warned not to fabricate evidence but did not say what to
+do when strict dispatch was unavailable, so the implementation
+orchestrator halted before D.6 and E").
+
+1. **Deliverable id.** The exact `deliverable_id` token used by the
+   manifest, tracker, spec, and review-board path conventions. No
+   inference from the slug or the title.
+2. **User goal.** A one-paragraph plain-English statement of what
+   success looks like for the user. Not just an artifact list — the
+   goal answers "why is this work being done."
+3. **Exact artifact list through Phase E.** Every required artifact
+   path from Phase 0 manifest/tracker through Phase E retro plus the
+   Ontos session log. Phase D.4 is conditional ("only if D.3 preserves
+   blockers"); spell it out.
+4. **Strict-provider path.** What happens when ≥3 non-author family
+   CLIs are dispatchable. Required wrapper invocations
+   (`scripts/dispatch-family-review.sh`,
+   `scripts/verify-family-dispatch.sh --require-complete`,
+   `scripts/verify-lifecycle.sh --mode strict-p3`). Final status string
+   (exact): `strict_p3_review_complete`.
+5. **Provider-limited fallback path.** What happens when strict
+   dispatch is unavailable but the user authorized
+   `provider-limited-review-exception`. Every B.1 / B.3 / D.2 / D.3 /
+   D.5 artifact carries the canonical fallback frontmatter + banner;
+   D.4 fix-author and D.6 final-approval remain non-fallback honest
+   work. Final status string (exact):
+   `provider_limited_fallback_complete; strict P3 not certified;
+   maintainer release actions deferred`. **D.6 and E continuation is
+   not optional under provider-limited fallback. "Do not fabricate
+   evidence" is a labeling rule, not a stop condition.** Partial strict
+   dispatch (fewer than 3 dispatchable non-author families) is
+   fallback by definition; the implementation orchestrator MUST NOT
+   treat 2-of-3 family dispatch as a strict path.
+6. **Stop-only path.** Conditions under which the implementation
+   orchestrator is allowed to stop. Stop conditions are narrow: a work
+   prerequisite is missing (e.g., a referenced spec does not exist, a
+   manifest is malformed, a referenced helper has been removed). "CLI
+   unavailable" is NOT a stop condition — it routes to the
+   provider-limited fallback path above.
+7. **Validation commands.** The exact bash commands the implementation
+   orchestrator must run as its final mechanical attestation
+   (typically `bash scripts/verify-all.sh`, `git diff --check`,
+   `bash scripts/verify-frontmatter.sh`, plus any deliverable-specific
+   fixture invocations). Commands are quoted verbatim; placeholders
+   are forbidden.
+8. **Commit / tag / push / merge / issue-closure policy.** Which
+   release actions the session may perform vs which are deferred to
+   the maintainer. Defaults to "all deferred to maintainer." A row
+   flipping to "performed in session" requires explicit user
+   authorization recorded in this handoff. The row set matches
+   `templates/07-final-approval-gate.md § Release-action split` —
+   `git commit`, `git tag`, `git push`, GitHub release, issue closure.
+9. **Final response status language.** The exact string the
+   implementation orchestrator must emit at session end, varying with
+   which path it took (see fields 4 and 5). No paraphrase tolerated;
+   downstream automation matches the string exactly.
+
+Mechanical verification: a regression fixture pair lives at
+`examples/meta-orchestrator-handoff/{good-full-checklist.md,
+bad-no-fallback-continuation.md}`; the checker is
+`scripts/check-meta-orchestrator-handoff.sh`. The bad fixture is
+exactly the v1.5.0 incident shape (it warns not to fabricate evidence
+but omits fields 5, 7, 8, and 9). The good fixture is the canonical
+9-field handoff and is wired into `scripts/verify-all.sh` as a
+PASS expectation. Future Meta Orchestrators authoring a one-shot
+handoff prompt SHOULD run the checker against their draft before
+emitting it.
+
+Cross-reference: `playbook.md § Meta-orchestrator role § Standard
+outputs § O7. One-shot implementation-orchestrator handoff prompt`.
+
 ### 11. Final report schema
 
 The session emits the standard final-report fields from

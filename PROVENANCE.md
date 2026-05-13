@@ -19,7 +19,11 @@ Everything in the bundle EXCEPT the paths listed in the next section:
 - `manifest/*.yaml`, `manifest/generator-spec.md`
 - `examples/*.md`, `examples/*.sh` (v1.5.0+; previously the only
   bundle `.sh` under `examples/` was `day-one.sh`, now joined by
-  `install-adopter-fixture.sh`)
+  `install-adopter-fixture.sh`). v1.5.x (issue #3) adds the
+  `examples/meta-orchestrator-handoff/` directory shipping a
+  good/bad fixture pair for the Meta Orchestrator one-shot handoff
+  checker; the directory is normative regression coverage for
+  Template 24 § 10.5 and is wired into `scripts/verify-all.sh`.
 - `examples/llm-dev-config.example.yaml` (v1.5.0+) — documented
   `.llm-dev/config.yaml` example used by `scripts/install-adopter.sh`
   and the README one-prompt install section.

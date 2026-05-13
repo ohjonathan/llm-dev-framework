@@ -1,0 +1,150 @@
+#!/usr/bin/env bash
+# check-meta-orchestrator-handoff.sh — v1.5.x (issue #3)
+#
+# Mechanical lint for a one-shot implementation-orchestrator handoff
+# prompt produced by a Meta Orchestrator session (Template 24 § 10.5
+# output O7). Catches the v1.5.0 incident shape — a prompt that warns
+# "do not fabricate evidence" but lacks the fallback continuation path,
+# D.6/E continuation policy, and final-status language — by requiring
+# nine fields with at least one substantive content marker each.
+#
+# Required fields (Template 24 § 10.5):
+#
+#   1. Deliverable id            — heading or labeled field with a
+#                                  concrete `deliverable_id` token.
+#   2. User goal                 — labeled paragraph stating success
+#                                  for the user (not just the artifact
+#                                  list).
+#   3. Exact artifact list       — explicit reference to "Phase E"
+#      through Phase E            and an artifact list.
+#   4. Strict-provider path      — section + literal final-status
+#                                  string `strict_p3_review_complete`.
+#   5. Provider-limited          — section + literal final-status
+#      fallback path               string
+#                                  `provider_limited_fallback_complete`.
+#   6. Stop-only path            — section explicitly listing
+#                                  stop-only conditions (NOT "CLI
+#                                  unavailable").
+#   7. Validation commands       — section naming
+#                                  `bash scripts/verify-all.sh` (or
+#                                  the wrapper equivalent).
+#   8. Commit / tag / push /     — section listing the release-action
+#      merge / issue-closure        rows from Template 07's
+#      policy                       Release-action split (commit, tag,
+#                                  push, and at least one of
+#                                  PR/merge/issue-closure) along with
+#                                  a maintainer-deferred marker.
+#   9. Final response status     — section + at least one of the two
+#      language                     canonical final-status strings.
+#
+# Usage:
+#   bash scripts/check-meta-orchestrator-handoff.sh <prompt-file>
+#
+# Exit codes:
+#   0  — All nine fields detected with their required content markers.
+#   1  — At least one field missing or lacking its content marker.
+#   64 — Usage error (missing or unreadable file).
+
+set -u
+
+prompt_file="${1:-}"
+
+if [[ -z "$prompt_file" ]]; then
+  echo "check-meta-orchestrator-handoff: <prompt-file> argument is required" >&2
+  echo "usage: bash scripts/check-meta-orchestrator-handoff.sh <prompt-file>" >&2
+  exit 64
+fi
+
+if [[ ! -r "$prompt_file" ]]; then
+  echo "check-meta-orchestrator-handoff: $prompt_file is not readable" >&2
+  exit 64
+fi
+
+if [[ ! -f "$prompt_file" ]]; then
+  echo "check-meta-orchestrator-handoff: $prompt_file is not a regular file" >&2
+  exit 64
+fi
+
+failures=()
+
+check_field() {
+  # Args: field-number field-label regex-marker [regex-content]
+  # Reports PASS / FAIL. A field passes only if its marker pattern
+  # matches at least once AND its (optional) content marker pattern
+  # matches at least once.
+  local num="$1"
+  local label="$2"
+  local marker="$3"
+  local content="${4:-}"
+
+  if ! grep -qiE "$marker" "$prompt_file"; then
+    failures+=("Field ${num} (${label}): missing — no match for regex '${marker}'")
+    return
+  fi
+
+  if [[ -n "$content" ]]; then
+    if ! grep -qE "$content" "$prompt_file"; then
+      failures+=("Field ${num} (${label}): marker present but content marker missing — no match for regex '${content}'")
+      return
+    fi
+  fi
+}
+
+# Field 1: deliverable id (heading or labeled field with a concrete token)
+check_field 1 "deliverable id" \
+  '(^|[^a-z])deliverable[ _-]?id[ :]' \
+  'deliverable[ _-]?id[ :].*[a-z0-9]'
+
+# Field 2: user goal (labeled section or sentence-shape — match
+# heading-style "## User goal" as well as "user goal:" labeled lines).
+check_field 2 "user goal" \
+  '(user[ -]?goal)' \
+  ''
+
+# Field 3: exact artifact list through Phase E
+check_field 3 "exact artifact list through Phase E" \
+  '(artifact[ -]?list|artifacts? through phase e|phase[ -]?e )' \
+  '[Pp]hase[ -]?E'
+
+# Field 4: strict-provider path + canonical final-status string
+check_field 4 "strict-provider path" \
+  '(strict[ -]?(p3 |provider )?path|strict[ -]?p3 dispatch)' \
+  'strict_p3_review_complete'
+
+# Field 5: provider-limited fallback path + canonical final-status string
+check_field 5 "provider-limited fallback path" \
+  '(provider[ -]?limited[ -]?fallback[ -]?path|provider[ -]?limited[ -]?review[ -]?exception)' \
+  'provider_limited_fallback_complete'
+
+# Field 6: stop-only path (must distinguish from "CLI unavailable" as stop)
+check_field 6 "stop-only path" \
+  '(stop[ -]?only|stop[ -]?conditions?|conditions? under which.*stop)' \
+  '(prerequisite|prerequisites? missing|work prerequisite|CLI unavailable is NOT|missing prerequisite)'
+
+# Field 7: validation commands (verify-all.sh is the canonical floor)
+check_field 7 "validation commands" \
+  '(validation[ -]?commands?|validation[ -]?commands? to run)' \
+  '(scripts/verify-all\.sh|scripts/llm-dev verify|verify-frontmatter\.sh)'
+
+# Field 8: commit / tag / push / merge / issue-closure policy
+check_field 8 "commit/tag/push/merge/issue-closure policy" \
+  '(commit.*tag.*push|release[ -]?action|maintainer[ -]?deferred|tag/push|tag,? push)' \
+  '(commit|tag|push).*(maintainer|deferred|out of scope)'
+
+# Field 9: final response status language (one of the canonical strings)
+check_field 9 "final response status language" \
+  '(final[ -]?(response[ -]?)?status[ -]?(language|string)?)' \
+  '(strict_p3_review_complete|provider_limited_fallback_complete)'
+
+if [[ ${#failures[@]} -eq 0 ]]; then
+  echo "check-meta-orchestrator-handoff: OK ($prompt_file — 9/9 fields detected)"
+  exit 0
+fi
+
+echo "check-meta-orchestrator-handoff: FAILED ($prompt_file — ${#failures[@]} field(s) missing)" >&2
+for f in "${failures[@]}"; do
+  echo "  - $f" >&2
+done
+echo "" >&2
+echo "See templates/24-meta-orchestrator-kickoff.md § 10.5 for the canonical 9-field handoff checklist." >&2
+exit 1
