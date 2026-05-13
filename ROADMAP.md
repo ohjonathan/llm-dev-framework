@@ -27,6 +27,75 @@ bundle to `frameworks/llm-dev-vN+1/`.
 
 ---
 
+## v1.5.1 — Released 2026-05-12 (PR #8, merge `012becc`)
+
+**Status.** Lifecycle closed under `provider-limited-review-exception
+(warning-only)` — see
+`docs/retros/issue-3-provider-limited-fallback-handoffs-retro.md`.
+Phase A spec, Phase C implementation, and the full B → E review-board
+chain are all in the bundle; B.1 / B.3 / D.2 / D.3 / D.5 backing
+artifacts carry `provider_limited_fallback: true` in their frontmatter
+(strict P3 cross-provider dispatch was NOT executed). D.4 was skipped
+(D.3 preserved zero blockers). D.6 (22-row orchestrator gate, validated
+by `verify-d6-gate.sh`) is not fallback. Mechanical verification suite
+(`verify-all.sh` including the new handoff-checker fixture loop,
+`verify-frontmatter.sh`, `verify-d6-gate.sh`, `verify-lifecycle-claim.sh
+--allow-warn`, `verify-version-bump.sh`, `git diff --check`) all return
+exit 0. Strict P3 is NOT certified for this lifecycle (the deliverable
+itself is the doctrine that codifies how to honestly ship under that
+disposition).
+
+**Scope as shipped.** Make provider-limited fallback handoffs
+first-class:
+
+- **Template doctrine.** `templates/03/04/05/06/15` ship a canonical
+  "Provider-limited fallback labeling (v1.5.x+)" section with four
+  optional frontmatter fields (`provider_limited_fallback`,
+  `strict_p3_gap`, `canonical_p3_evidence`,
+  `fallback_authorization_ref`) and a top-banner snippet. Template 06
+  adds `consolidation_mode: provider_limited_fallback` to its catalog
+  and mandates `strict_p3_certified: false` under that mode. Template
+  15 spells out that fallback MAY claim `direct-run` for in-session
+  checks but MUST NOT upgrade `static-inspection` evidence into gating
+  evidence. Template 05's same-provider adversarial strict-P3 halt is
+  preserved unchanged.
+- **D.6 release-action split.** `templates/07-final-approval-gate.md`
+  + `playbook.md § D.6` add a mandatory `## Release-action split
+  (v1.5.x+)` table covering `git commit` / `git tag` / `git push` /
+  GitHub release / issue closure (session-action vs maintainer-
+  deferred). D.6 PASSED means the lifecycle / session gate passed; it
+  does not certify that release operations happened.
+- **Provider-limited exception doctrine.** `framework.md § P3 /
+  Provider-limited review exception` adds a v1.5.x boundary
+  clarification with four explicit bullets: strict mode rejects
+  same-provider adversarial as strict-P3 (no change); fallback
+  proceeds only with explicit warning-only labeling; valid fallback
+  claim wording; invalid fallback claim wording (strict-P3 certified
+  / external-family certification / provider diversity / framework
+  lifecycle complete — all rejected for fallback). Partial strict
+  dispatch (fewer than 3 dispatchable non-author families) is fallback
+  by definition.
+- **Meta Orchestrator one-shot handoff checklist.** Template 24 §
+  10.5 requires 9 fields in any one-shot implementation-orchestrator
+  handoff prompt. `playbook.md § Meta-orchestrator role § Standard
+  outputs` adds the paired **O7** entry. Mechanical enforcement via
+  `scripts/check-meta-orchestrator-handoff.sh` + fixture pair under
+  `examples/meta-orchestrator-handoff/`, wired into
+  `scripts/verify-all.sh`.
+- **Schema enum widening.** `manifest_version: "1.5.1"` enabled
+  (additive; no new schema fields).
+
+**Backward compatibility.** Existing v1.0.0–v1.5.0 manifests + v1.5.0
+fallback artifacts remain valid unchanged. Strict-P3 receipt fixtures
+unchanged.
+
+**Deferred to a future v1.5.x patch (X-D2-1).** Mechanically reject any
+artifact that co-declares `canonical_p3_evidence: true` AND
+`provider_limited_fallback: true`. Doctrine ships in v1.5.1; the
+companion verifier script is the proposed next-patch addition.
+
+---
+
 ## v1.5.0 — Released 2026-05-11
 
 **Status.** Lifecycle closed under

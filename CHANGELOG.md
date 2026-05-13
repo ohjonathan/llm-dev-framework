@@ -3,7 +3,7 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
-## Unreleased (v1.5.x — issue #3 framework hardening)
+## v1.5.1 — Released 2026-05-12 (PR #8, merge `012becc`)
 
 Make provider-limited fallback handoffs first-class. v1.5.0 closed
 end-to-end under `provider-limited-review-exception (warning-only)`
@@ -74,8 +74,11 @@ substantive content markers. Fixture pair lives at
 [`scripts/verify-all.sh`](scripts/verify-all.sh) as a regression loop
 with PASS / FAIL / usage-error checks.
 
-**Backward compatibility.** Manifest schema unchanged
-(`manifest_version: "1.5.0"` continues to validate). Strict-P3
+**Backward compatibility.** Manifest schema widens the
+`manifest_version` enum additively to accept `"1.5.1"` stamps; no new
+schema-level enforcement is layered at v1.5.1 (the change is doctrine
++ scripts + a small fixture surface, no new manifest fields).
+Existing v1.0.0–v1.5.0 manifests remain valid unchanged. Strict-P3
 behavior unchanged — strict-P3 receipt fixtures
 (`examples/lifecycle-receipt-fixtures/manifest-strict-happy.yaml`
 PASS; `manifest-fallback-as-strict.yaml` REJECTED) continue to behave
@@ -84,8 +87,7 @@ industrialized-adopter-onboarding are NOT retroactively rewritten;
 they remain valid historical record.
 
 This change is documentation + script work; no host-product code is
-touched. Maintainer-deferred: `git commit`, `git tag`, `git push`,
-PR creation / merge, GitHub release, issue #3 closure.
+touched.
 
 Fixes [#3](https://github.com/ohjonathan/llm-dev-framework/issues/3).
 
