@@ -148,6 +148,49 @@ else
 fi
 echo
 
+# v1.5.x (issue #3) fixture loop: confirm
+# scripts/check-meta-orchestrator-handoff.sh detects the 9-field
+# Meta Orchestrator one-shot handoff checklist correctly. The "good"
+# fixture must exit 0 (all 9 fields present); the "bad" fixture must
+# exit 1 (at minimum fallback continuation + D.6/E policy + final
+# status language are missing — the v1.5.0 incident shape). Closes
+# the regression-coverage row of `manifest/issue-3-provider-limited-
+# fallback-handoffs.yaml § smoke_checks`.
+echo "::: check-meta-orchestrator-handoff.sh (fixtures) :::"
+# Entry format: name|expected_exit
+mo_handoff_fixtures=(
+  "good-full-checklist.md|0"
+  "bad-no-fallback-continuation.md|1"
+)
+mo_handoff_fail=0
+for entry in "${mo_handoff_fixtures[@]}"; do
+  IFS='|' read -r name want <<<"$entry"
+  got=0
+  bash "$here/check-meta-orchestrator-handoff.sh" \
+    "$bundle/examples/meta-orchestrator-handoff/$name" \
+    >/dev/null 2>&1 || got=$?
+  if [[ "$got" -eq "$want" ]]; then
+    echo "  PASS $name (exit=$got)"
+  else
+    echo "  FAIL $name expected=$want got=$got"
+    mo_handoff_fail=1
+  fi
+done
+# Negative test: missing argument must exit 64 (usage error) so adopters
+# can detect a malformed CI wire-up.
+got=0
+bash "$here/check-meta-orchestrator-handoff.sh" >/dev/null 2>&1 || got=$?
+if [[ "$got" -eq 64 ]]; then
+  echo "  PASS no-arg-usage-error (exit=64)"
+else
+  echo "  FAIL no-arg-usage-error expected=64 got=$got"
+  mo_handoff_fail=1
+fi
+if [[ $mo_handoff_fail -ne 0 ]]; then
+  failed+=("check-meta-orchestrator-handoff.sh(fixtures)")
+fi
+echo
+
 # v1.6.0 (issue #5) fixture loop: verify-lifecycle.sh + verify-d6-gate.sh
 # strict-P3 surface. The lifecycle-receipt fixtures live under
 # examples/lifecycle-receipt-fixtures/ and reuse the existing

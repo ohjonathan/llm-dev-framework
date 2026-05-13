@@ -150,6 +150,49 @@ rule (Phase 6.1 clarification) does not hide this.
 
 Skip on Phase B (no Phase-C code yet). Addresses folio F-062.
 
+**Provider-limited fallback labeling (v1.5.x+).** When this Adversarial
+review is authored under the user-authorized
+`provider-limited-review-exception` (framework.md § P3 / Provider-limited
+review exception) — for example, when strict cross-provider review-board
+dispatch is unavailable in the orchestrator's session and the user has
+explicitly authorized warning-only continuation — the artifact MUST
+carry the canonical fallback frontmatter fields AND the canonical
+top-banner snippet shown below. Strict-P3 review artifacts OMIT these
+fields entirely; absence is the strict default. Setting
+`canonical_p3_evidence: true` on any artifact that also carries
+`provider_limited_fallback: true` is an INVALID frontmatter combination
+that verifiers reject (the two flags mean opposite things).
+
+**Same-provider adversarial under fallback (v1.5.x+; strict invariant
+preserved).** The strict-mode same-provider adversarial halt at this
+template's § Halt conditions is preserved unchanged. Strict mode
+continues to reject same-provider adversarial as strict-P3 evidence.
+Under fallback labeling, a same-provider adversarial review MAY proceed
+as warning-only, non-canonical evidence — the banner + frontmatter make
+explicit that it is NOT strict-P3 adversarial proof, NOT provider
+diversity, and NOT external-family certification. The fallback flag
+does NOT relax the strict invariant; it surfaces honest authorship of
+warning-only evidence.
+
+Optional frontmatter fields (populate ONLY on a fallback artifact):
+
+```yaml
+provider_limited_fallback: true
+strict_p3_gap: "<one-line reason>"
+canonical_p3_evidence: false
+fallback_authorization_ref: "<user-authorization citation>"
+```
+
+Canonical banner snippet (insert at the very top of the artifact body,
+before § 1, on every fallback artifact):
+
+```markdown
+> **⚠️ Provider-limited fallback artifact (warning-only, non-canonical P3 evidence).**
+> Authored under `provider-limited-review-exception` per `<fallback_authorization_ref>`.
+> Strict-P3 gap: `<strict_p3_gap>`.
+> This artifact is NOT external-family review evidence and does NOT certify framework strict-P3 closure.
+```
+
 **Codex targeted-prompt pattern (v1.2+).** Codex adversarial workers
 converge faster and produce higher-signal findings when the dispatch
 prompt is targeted rather than open-ended. Folio.love's Slice-4

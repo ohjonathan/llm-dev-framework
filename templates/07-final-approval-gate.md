@@ -222,6 +222,38 @@ failure → re-dispatch the missing reviewer / verifier).
 table; they do not satisfy the evidence requirement (§ P5 evidence
 rule). `scripts/verify-d6-gate.sh` rejects rows carrying those tags.
 
+**Session-action vs maintainer-deferred release-action table (v1.5.x+).**
+The final-approval gate validates the lifecycle/session-side prerequisites
+listed above. It does NOT certify that any release operation
+(`git commit`, `git tag`, `git push`, GitHub release creation, PR
+merge, or issue closure) has happened. Every gate artifact MUST include
+the following table — populated for the deliverable in question — so
+no downstream reader confuses "D.6 PASSED" with "release operations
+performed."
+
+```markdown
+## Release-action split (v1.5.x+)
+
+D.6 PASSED means the lifecycle / session gate passed. It does NOT mean
+release operations happened. The session author and orchestrator are
+forbidden from committing, tagging, pushing, opening / merging PRs,
+creating GitHub releases, or closing issues unless the user has
+explicitly authorized those actions for this deliverable.
+
+| Action          | Performed in session? | Deferred to maintainer? | Evidence reference |
+|-----------------|------------------------|--------------------------|--------------------|
+| `git commit`    | <yes/no>               | <yes/no>                 | <log path or tracker row> |
+| `git tag`       | <yes/no>               | <yes/no>                 | <log path or tracker row> |
+| `git push`      | <yes/no>               | <yes/no>                 | <log path or tracker row> |
+| GitHub release  | <yes/no>               | <yes/no>                 | <log path or tracker row> |
+| Issue closure   | <yes/no>               | <yes/no>                 | <log path or tracker row> |
+```
+
+The default for every row is `Performed in session? no` /
+`Deferred to maintainer? yes`. A row flipping to `Performed in session?
+yes` requires explicit user authorization recorded in the manifest,
+tracker, or handoff prompt.
+
 **Halt conditions (extending the contract's final-approval entry).**
 
 - Any prerequisite is not reproducibly yes. Do not round up. Write the gate

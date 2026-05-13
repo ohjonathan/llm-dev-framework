@@ -79,6 +79,52 @@ intent of the change and the external lens citations are short.
 Evidence: folio F-029 / F-030 / F-059 (7 successful applications
 across slices 6a / 7 / 6b.1 / 6b.2; all held through D.6).
 
+**Provider-limited fallback variant (v1.5.x+).** When this canonical
+verdict is authored under the user-authorized
+`provider-limited-review-exception` (framework.md § P3 / Provider-limited
+review exception) — for example, when strict cross-provider review-board
+dispatch is unavailable in the orchestrator's session and the user has
+explicitly authorized warning-only continuation — the artifact MUST
+carry frontmatter tag `consolidation_mode: provider_limited_fallback`
+AND the canonical fallback frontmatter fields + top-banner snippet
+shown below. The verdict tokens `Approve | Needs Fixes | Re-scope` are
+unchanged. The verdict section MUST include a `strict_p3_certified:
+false` line directly below the verdict token so downstream readers can
+see at a glance that this canonical verdict is warning-only, non-canonical
+strict-P3 evidence. Strict-P3 canonical verdicts OMIT the new fields
+entirely; absence is the strict default. Setting
+`canonical_p3_evidence: true` on any artifact that also carries
+`provider_limited_fallback: true` is an INVALID frontmatter combination
+that verifiers reject (the two flags mean opposite things).
+
+Optional frontmatter fields (populate ONLY on a fallback canonical):
+
+```yaml
+consolidation_mode: provider_limited_fallback
+provider_limited_fallback: true
+strict_p3_gap: "<one-line reason>"
+canonical_p3_evidence: false
+fallback_authorization_ref: "<user-authorization citation>"
+```
+
+Canonical banner snippet (insert at the very top of the artifact body,
+before § 1, on every fallback canonical verdict):
+
+```markdown
+> **⚠️ Provider-limited fallback artifact (warning-only, non-canonical P3 evidence).**
+> Authored under `provider-limited-review-exception` per `<fallback_authorization_ref>`.
+> Strict-P3 gap: `<strict_p3_gap>`.
+> This artifact is NOT external-family review evidence and does NOT certify framework strict-P3 closure.
+```
+
+A fallback canonical verdict is warning-only. It does NOT count as
+strict-P3 closure evidence and does NOT certify framework lifecycle
+completion. `verify-lifecycle.sh --mode strict-p3` will not return
+`status=strict_p3_review_complete` on a fallback canonical; the
+named `provider-limited-review-exception` retro-frontmatter path is
+the canonical mechanism for warning-only authorization
+(`verify-lifecycle-claim.sh --allow-warn`).
+
 **Rules (P5).**
 
 1. **Preserve supported blockers.** A blocker with file:line evidence and a

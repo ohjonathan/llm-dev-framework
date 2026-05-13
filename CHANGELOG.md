@@ -3,6 +3,92 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
+## Unreleased (v1.5.x — issue #3 framework hardening)
+
+Make provider-limited fallback handoffs first-class. v1.5.0 closed
+end-to-end under `provider-limited-review-exception (warning-only)`
+because the Meta Orchestrator's one-shot implementation-orchestrator
+handoff prompt warned against fabricating strict-P3 evidence but did
+not specify a continuation path when strict cross-family dispatch was
+unavailable. This issue codifies the fallback continuation path so
+future deliverables never stop short of Phase E.
+
+**Template doctrine.** Review templates
+[`templates/03-review-board-peer.md`](templates/03-review-board-peer.md),
+[`templates/04-review-board-alignment.md`](templates/04-review-board-alignment.md),
+[`templates/05-review-board-adversarial.md`](templates/05-review-board-adversarial.md),
+[`templates/06-meta-consolidator.md`](templates/06-meta-consolidator.md),
+and [`templates/15-verifier.md`](templates/15-verifier.md) ship a
+canonical "Provider-limited fallback labeling (v1.5.x+)" section with
+four optional frontmatter fields (`provider_limited_fallback`,
+`strict_p3_gap`, `canonical_p3_evidence`, `fallback_authorization_ref`)
+and a top-banner snippet. Template 06 adds
+`consolidation_mode: provider_limited_fallback` to its catalog and
+mandates a `strict_p3_certified: false` line below the verdict token
+under that mode. Template 15 spells out that fallback MAY claim
+`direct-run` for in-session checks but MUST NOT upgrade
+`static-inspection` evidence into gating evidence. Template 05's
+same-provider adversarial strict-P3 halt is preserved unchanged.
+
+**D.6 release-action split.**
+[`templates/07-final-approval-gate.md`](templates/07-final-approval-gate.md)
+adds a mandatory `## Release-action split (v1.5.x+)` table covering
+`git commit`, `git tag`, `git push`, GitHub release, and issue
+closure — session-action vs maintainer-deferred. D.6 PASSED means the
+lifecycle / session gate passed; it does NOT certify that release
+operations happened. Cross-referenced from
+[`playbook.md § D.6 Final-approval gate`](playbook.md).
+
+**Provider-limited exception doctrine.**
+[`framework.md § P3 / Provider-limited review exception`](framework.md)
+adds a "Strict-mode vs warning-only fallback boundary (v1.5.x+
+clarification)" sub-section with four explicit bullets: strict mode
+rejects same-provider adversarial as strict-P3 evidence (no change);
+fallback proceeds only with explicit warning-only labeling; valid
+fallback claim wording; invalid fallback claim wording (strict-P3
+certified / external-family review complete / provider diversity
+satisfied / framework lifecycle complete — all rejected for fallback).
+Partial strict dispatch (fewer than 3 dispatchable non-author
+families) is fallback by definition.
+
+**Meta Orchestrator one-shot handoff checklist.**
+[`templates/24-meta-orchestrator-kickoff.md`](templates/24-meta-orchestrator-kickoff.md)
+adds a new § 10.5 Implementation-orchestrator handoff checklist
+requiring 9 fields in any one-shot implementation-orchestrator
+handoff prompt (deliverable id, user goal, exact artifact list
+through Phase E, strict-provider path, provider-limited fallback
+path, stop-only path, validation commands,
+commit/tag/push/merge/issue-closure policy, final response status
+language). [`playbook.md § Meta-orchestrator role`](playbook.md)
+adds the paired **O7. One-shot implementation-orchestrator handoff
+prompt** to the Standard-outputs catalog.
+
+**Regression coverage.** New
+[`scripts/check-meta-orchestrator-handoff.sh`](scripts/check-meta-orchestrator-handoff.sh)
+mechanically lints a handoff prompt for the 9 required fields with
+substantive content markers. Fixture pair lives at
+[`examples/meta-orchestrator-handoff/good-full-checklist.md`](examples/meta-orchestrator-handoff/good-full-checklist.md)
+(PASS expectation) and
+[`examples/meta-orchestrator-handoff/bad-no-fallback-continuation.md`](examples/meta-orchestrator-handoff/bad-no-fallback-continuation.md)
+(FAIL expectation — the v1.5.0 incident shape). Wired into
+[`scripts/verify-all.sh`](scripts/verify-all.sh) as a regression loop
+with PASS / FAIL / usage-error checks.
+
+**Backward compatibility.** Manifest schema unchanged
+(`manifest_version: "1.5.0"` continues to validate). Strict-P3
+behavior unchanged — strict-P3 receipt fixtures
+(`examples/lifecycle-receipt-fixtures/manifest-strict-happy.yaml`
+PASS; `manifest-fallback-as-strict.yaml` REJECTED) continue to behave
+the same way. Existing fallback artifacts from v1.5.0
+industrialized-adopter-onboarding are NOT retroactively rewritten;
+they remain valid historical record.
+
+This change is documentation + script work; no host-product code is
+touched. Maintainer-deferred: `git commit`, `git tag`, `git push`,
+PR creation / merge, GitHub release, issue #3 closure.
+
+Fixes [#3](https://github.com/ohjonathan/llm-dev-framework/issues/3).
+
 ## v1.5.0 — Released 2026-05-11
 
 Industrialized adopter onboarding. Ships a one-prompt installer

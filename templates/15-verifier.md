@@ -52,6 +52,56 @@ family `<FAMILY>`. Your scope is narrow by design.
   them cover every blocker with at least one `direct-run` or
   `orchestrator-preflight` verification.
 
+**Provider-limited fallback labeling (v1.5.x+).** When this verifier
+artifact is authored under the user-authorized
+`provider-limited-review-exception` (framework.md § P3 / Provider-limited
+review exception) — for example, when strict cross-provider verifier
+dispatch is unavailable in the orchestrator's session and the user has
+explicitly authorized warning-only continuation — the artifact MUST
+carry the canonical fallback frontmatter fields AND the canonical
+top-banner snippet shown below. Strict-P3 verifier artifacts OMIT these
+fields entirely; absence is the strict default.
+
+Two strict rules layer on top of the existing evidence-class semantics:
+
+1. **A fallback verifier MAY claim `direct-run` for checks it actually
+   ran in-session** (e.g., `bash scripts/verify-all.sh`, fixture
+   invocations, frontmatter checks). The fallback flag governs the
+   provider/family-independence claim, not the evidence quality of an
+   in-session direct execution.
+2. **A fallback verifier MUST NOT upgrade `static-inspection` evidence
+   into gating evidence on the strength of fallback authorization.**
+   Static-inspection findings remain advisory regardless of the
+   fallback flag. The fallback flag does NOT promote evidence class.
+
+Setting `canonical_p3_evidence: true` on any verifier artifact that also
+carries `provider_limited_fallback: true` is an INVALID frontmatter
+combination that verifiers (recursive!) reject; the two flags mean
+opposite things.
+
+Optional frontmatter fields (populate ONLY on a fallback artifact):
+
+```yaml
+provider_limited_fallback: true
+strict_p3_gap: "<one-line reason>"
+canonical_p3_evidence: false
+fallback_authorization_ref: "<user-authorization citation>"
+```
+
+Canonical banner snippet (insert at the very top of the artifact body,
+before § 1, on every fallback artifact):
+
+```markdown
+> **⚠️ Provider-limited fallback artifact (warning-only, non-canonical P3 evidence).**
+> Authored under `provider-limited-review-exception` per `<fallback_authorization_ref>`.
+> Strict-P3 gap: `<strict_p3_gap>`.
+> This artifact is NOT external-family review evidence and does NOT certify framework strict-P3 closure.
+```
+
+A fallback verifier verdict is warning-only. It does NOT count as
+strict-P3 verifier evidence and does NOT certify framework lifecycle
+closure.
+
 **Per-blocker verification procedure.**
 
 For each preserved blocker in `<CANONICAL_VERDICT_PATH>`:
