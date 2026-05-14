@@ -155,11 +155,44 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 intent_path, result_path, mode, bundle, host_audit_arg = sys.argv[1:6]
-bundle = Path(bundle)
+bundle = Path(bundle).resolve()
+intent_path = Path(intent_path).expanduser()
+result_path = Path(result_path).expanduser()
+if not intent_path.is_absolute():
+    intent_path = (Path.cwd() / intent_path).resolve()
+if not result_path.is_absolute():
+    result_path = (Path.cwd() / result_path).resolve()
+
+
+def detect_repo_root(bundle_path, intent_path):
+    """Find the adopter repo root for artifact paths.
+
+    Framework checkouts are used in two layouts:
+      - repo/frameworks/<framework-name> during framework self-tests
+      - repo/.llm-dev/framework in adopter repos
+
+    The old heuristic knew only the first layout. In adopter repos it treated
+    `.llm-dev/framework` as the repo root, so repo-relative artifacts under
+    `docs/reviews` were incorrectly searched under
+    `.llm-dev/framework/docs/reviews`.
+    """
+    for start in (intent_path.parent, Path.cwd()):
+        cur = start.resolve()
+        for _ in range(8):
+            if (cur / ".git").exists() or (cur / "manifests").exists():
+                return cur
+            if cur.parent == cur:
+                break
+            cur = cur.parent
+    if bundle_path.parent.name in {"frameworks", ".llm-dev"}:
+        return bundle_path.parent.parent.resolve()
+    return bundle_path
+
+
 # R-26 (MIN-01): promote repo_root to module scope so under_invalidated
 # can take a relative-path check (see below). Previously computed only
 # inside resolve_artifact_path.
-repo_root = bundle.parent.parent if bundle.parent.name == "frameworks" else bundle
+repo_root = detect_repo_root(bundle, intent_path)
 host_audit = (host_audit_arg == "yes")
 cap_rank = {"direct-run": 2, "orchestrator-preflight": 1, "static-inspection": 0}
 
@@ -967,7 +1000,6 @@ def resolve_artifact_path(bundle, artifact_path, rb_lexical=None):
         e.g. docs/.project-internal/reviews): repo-root-relative.
     Containment under rb_lexical is enforced by the caller.
     """
-    repo_root = bundle.parent.parent if bundle.parent.name == "frameworks" else bundle
     legacy_rb = bundle / "review-board"
     is_legacy = (rb_lexical is None) or (Path(rb_lexical) == legacy_rb)
     prefixed = repo_or_bundle_prefixed_path(artifact_path)
