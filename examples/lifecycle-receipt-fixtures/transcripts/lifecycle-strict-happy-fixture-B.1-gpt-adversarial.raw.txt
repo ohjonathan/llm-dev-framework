@@ -1,0 +1,4 @@
+[synthetic transcript — fixture-only; never run against a real CLI]
+gpt adversarial review B.1 — codex-author + gpt-adversarial same-vendor
+regression test (v1.6 PROVIDER_EQUIVALENCE). Both families resolve to the
+openai equivalence class; the verifier MUST reject this pairing.
