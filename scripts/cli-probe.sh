@@ -94,8 +94,8 @@ probe_family() {
       notes="v2.1+ canonical. Do NOT use \`--dangerously-skip-permissions\` (stalls silently — D7 FL-claude-flags)."
       ;;
     codex)
-      invocation="codex exec --full-auto"
-      notes="v0.120+ canonical. Pair with \`<CLI_CODEX_MODEL?>\` for per-model targeting; \`--no-interactive\` does not exist (D4 FL#1)."
+      invocation="codex exec --dangerously-bypass-approvals-and-sandbox --sandbox workspace-write --skip-git-repo-check"
+      notes="v0.130+ canonical (v1.6+). Codex CLI 0.130.0 retired \`--full-auto\`; the modern non-interactive equivalent is \`--dangerously-bypass-approvals-and-sandbox --sandbox workspace-write --skip-git-repo-check\`. Pair with \`<CLI_CODEX_MODEL?>\` for per-model targeting; \`--no-interactive\` does not exist (D4 FL#1)."
       ;;
     gemini)
       invocation="gemini -p"
@@ -135,7 +135,14 @@ stanza_footer() {
 
 stanza_header
 probe_family claude claude --permission-mode --add-dir
-probe_family codex  codex  exec --full-auto
+# v1.6+: probe the modern Codex flags (CLI 0.130.0 retired --full-auto).
+# `exec` confirms the non-interactive subcommand is present; `--sandbox`
+# and `--dangerously-bypass-approvals-and-sandbox` are the canonical
+# review-dispatch flags. `--skip-git-repo-check` is also canonical but
+# is intentionally omitted from the probe set because it has been stable
+# across 0.120-0.130 and adding it would only add a false-positive risk
+# if a future CLI rename keeps the semantics but renames the flag.
+probe_family codex  codex  exec --sandbox --dangerously-bypass-approvals-and-sandbox
 probe_family gemini gemini -p
 stanza_footer
 

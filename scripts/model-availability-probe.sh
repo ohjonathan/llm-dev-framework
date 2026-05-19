@@ -39,7 +39,9 @@
 #   claude — Claude Code CLI does not expose a cheap model-availability probe
 #            without a full dispatch, so we only verify the binary exists and
 #            emit the first candidate as-if-available. Recorded as a caveat.
-#   codex  — `codex exec --full-auto --model <MODEL>` with a tiny prompt.
+#   codex  — `codex exec --dangerously-bypass-approvals-and-sandbox --sandbox workspace-write
+#            --skip-git-repo-check --model <MODEL>` with a tiny prompt (v1.6+: CLI 0.130.0 retired
+#            `--full-auto`; non-interactive equivalent is the three-flag form above).
 #   gemini — `gemini -p "<prompt>" -m <MODEL>`. This is the canonical use case:
 #            gemini-3.1-pro-preview hit 429 across D4/D5+D6/D7.
 #
@@ -78,7 +80,14 @@ probe_model() {
       ;;
     codex)
       probe_binary codex || return 2
-      codex exec --full-auto --model "$model" "say 'ok'" >/dev/null 2>&1
+      # v1.6+: Codex CLI 0.130.0 retired `--full-auto`. Non-interactive
+      # equivalent: --dangerously-bypass-approvals-and-sandbox
+      # --sandbox workspace-write --skip-git-repo-check.
+      codex exec \
+        --dangerously-bypass-approvals-and-sandbox \
+        --sandbox workspace-write \
+        --skip-git-repo-check \
+        --model "$model" "say 'ok'" >/dev/null 2>&1
       return $?
       ;;
     gemini)

@@ -27,6 +27,50 @@ bundle to `frameworks/llm-dev-vN+1/`.
 
 ---
 
+## Unreleased — Codex dispatch modernization (v1.6 line, post-PR-#12 companion)
+
+**Status.** Companion follow-up to PR #12 (`codex/framework-gpt-review-family`).
+PR #12 added the `gpt` review family routed through the codex CLI
+substrate and explicitly noted Codex-family `--full-auto` → modern-flags
+modernization as a separate companion. This PR is that companion.
+
+**Scope.** Replace `codex exec --full-auto` (deprecated in Codex CLI
+0.130.0; deprecation warning emitted on every invocation) with the
+non-deprecated equivalent
+`codex exec --dangerously-bypass-approvals-and-sandbox --sandbox
+workspace-write --skip-git-repo-check` everywhere framework dispatch
+surfaces touch the Codex CLI:
+[`scripts/dispatch-family-review.sh`](scripts/dispatch-family-review.sh),
+[`scripts/cli-probe.sh`](scripts/cli-probe.sh),
+[`scripts/model-availability-probe.sh`](scripts/model-availability-probe.sh),
+[`scripts/verify-tokens.sh`](scripts/verify-tokens.sh), and
+[`tokens.md`](tokens.md). The codex-family stdin prompt-delivery path
+(the `-` sentinel + redirect) is preserved so the dispatch-result schema
+(`stdin_path` / `stdin_sha256`) and existing stdout-driven artifact
+extraction are byte-compatible with v1.3-v1.5 receipts.
+`--output-last-message` is intentionally NOT added for codex-family;
+the gpt-family arm introduced in PR #12 keeps it because that family
+is new and has no compatibility floor.
+
+**Why now.** Company-OS Issue #53 + ADR PR #54 + PR #52 gate the P2-S1
+strict-P3 rebalance on codex dispatch being healthy from the framework
+side. The 0.130.0 deprecation warning is harmless today but would
+become a hard failure if a future Codex CLI release removes the flag,
+so removing it now keeps the strict-P3 rebalance from inheriting a
+known-to-rot dispatch path.
+
+**Out of scope.** Template doctrine, manifest schema, verifier
+contracts, and strict-P3 family-diversity semantics are untouched.
+The standing FW-DEFICIENCY-001 (Claude Code harness denying
+`codex exec --full-auto` at its second safety gate) may or may not be
+unblocked by the modernized flags; this PR does not claim it is and
+does not delete the FW-DEFICIENCY-001 historical receipts. Resolution
+of that condition remains framework-v1.6+ scope and is exercised the
+first time an adopter runs a real codex dispatch through the modern
+invocation under an unblocked harness.
+
+---
+
 ## v1.5.1 — Released 2026-05-12 (PR #8, merge `012becc`)
 
 **Status.** Lifecycle closed under `provider-limited-review-exception
