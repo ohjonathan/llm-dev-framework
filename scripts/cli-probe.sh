@@ -61,6 +61,16 @@ probe_family() {
 
   local bin_path version_out help_out missing_flag=""
 
+  # ADR 0007 §4 + v1.6: the `gpt` family has no standalone CLI binary.
+  # It dispatches via the `codex` CLI substrate (codex authenticates as
+  # ChatGPT; v1.6's dispatch wrapper invokes `codex exec --model gpt-*`).
+  # macOS's /usr/sbin/gpt is the GPT-partition tool, not a ChatGPT CLI;
+  # we deliberately do NOT probe `command -v gpt` to avoid binding to it.
+  if [[ "$family" == "gpt" ]]; then
+    emit "| \`gpt\` | _(dispatched via codex substrate; ADR 0007 §4)_ | \`codex exec --dangerously-bypass-approvals-and-sandbox --sandbox read-only --model <gpt-*>\` | v1.6+ — no standalone gpt CLI; framework routes \`--family gpt\` through codex with a literal gpt-* model. codex+gpt share provider \`openai\` (PROVIDER_EQUIVALENCE) and cannot double-count as cross-provider adversarial diversity. |"
+    return
+  fi
+
   bin_path="$(command -v "$binary" 2>/dev/null || true)"
   if [[ -z "$bin_path" ]]; then
     emit "| \`$family\` | _(not installed)_ | — | \`command -v $binary\` returned empty; skip dispatch for this family or install the CLI. |"
@@ -144,10 +154,14 @@ probe_family claude claude --permission-mode --add-dir
 # if a future CLI rename keeps the semantics but renames the flag.
 probe_family codex  codex  exec --sandbox --dangerously-bypass-approvals-and-sandbox
 probe_family gemini gemini -p
+# v1.6: gpt-family is special-cased inside probe_family — no binary to
+# probe; substrate is the codex CLI. The probe emits a fixed stanza
+# documenting the same-provider semantics and the codex-routed invocation.
+probe_family gpt    gpt
 stanza_footer
 
 if [[ "$exit_code" -eq 0 ]]; then
-  echo "cli-probe: OK (3/3 families probed; canonical flags confirmed)" >&2
+  echo "cli-probe: OK (4/4 families probed; canonical flags confirmed)" >&2
 elif [[ "$exit_code" -eq 1 ]]; then
   echo "cli-probe: PARTIAL (one or more families not installed; see stanza)" >&2
 elif [[ "$exit_code" -eq 2 ]]; then

@@ -340,12 +340,39 @@ EOF
 fi
 
 case "$family" in
-  codex|gemini|claude) ;;
+  codex|gemini|claude|gpt) ;;
   *)
-    echo "dispatch-family-review: unsupported --family: $family (allowed: codex|gemini|claude)" >&2
+    echo "dispatch-family-review: unsupported --family: $family (allowed: codex|gemini|claude|gpt)" >&2
     exit 64
     ;;
 esac
+
+# ADR 0007 §4 + v1.6: gpt-family dispatches MUST use a literal gpt-*
+# model identifier. The framework records both `family: gpt` and the
+# specific model id so a gpt-family run is distinguishable from a
+# codex-family run that happens to share the openai substrate. Variant
+# binding (--family-as gpt-4o / gpt-5 etc.) is deferred to v1.7 because
+# OpenAI's model lifecycle moves fast and warrants its own design pass.
+if [[ "$family" == "gpt" ]]; then
+  if [[ "$model" == "auto" ]]; then
+    echo "dispatch-family-review: --family gpt requires --model <gpt-* literal> (not 'auto')." >&2
+    echo "    GPT-family dispatches must record a specific gpt-* model id to" >&2
+    echo "    distinguish from codex-family runs through the same OpenAI substrate." >&2
+    echo "    Example: --family gpt --orchestrator-family gpt --model gpt-5" >&2
+    exit 64
+  fi
+  case "$model" in
+    gpt|gpt-*) ;;
+    *)
+      echo "dispatch-family-review: --family gpt --model='$model' is not a gpt-* identifier." >&2
+      echo "    GPT-family dispatches must select an OpenAI gpt-* model" >&2
+      echo "    (e.g., gpt-5, gpt-4o, gpt-4-turbo). v1.6 rejects non-gpt-* models" >&2
+      echo "    so receipts cannot be silently relabeled as gpt while running an" >&2
+      echo "    o-series codex model." >&2
+      exit 64
+      ;;
+  esac
+fi
 
 # Issue #5 (PR #6 caveat): --family-as <variant> binds the receipt's
 # family field to a specific model variant (e.g., claude-sonnet) so a
@@ -364,6 +391,17 @@ if [[ -n "$family_as" ]]; then
     claude-opus|claude-sonnet|claude-haiku) variant_provider="claude" ;;
     codex|codex-*) variant_provider="codex" ;;
     gemini|gemini-*) variant_provider="gemini" ;;
+    gpt|gpt-*)
+      # v1.6: gpt variant binding is deliberately deferred to v1.7.
+      # OpenAI's model lifecycle is fast-moving (gpt-4 → gpt-4-turbo
+      # → gpt-4o → gpt-5 …) and a strict-P3-grade variant allowlist
+      # needs its own design pass for model-id stability + receipt-
+      # binding semantics. Use --family gpt --model <gpt-* literal>
+      # for v1.6; the bare --family records `family: gpt` in receipts.
+      echo "dispatch-family-review: --family-as=$family_as not supported in v1.6.0" >&2
+      echo "    (gpt variant binding deferred to v1.7+; use --family gpt --model <gpt-* literal>)" >&2
+      exit 64
+      ;;
     *)
       echo "dispatch-family-review: --family-as=$family_as is not a recognized variant (claude-opus|claude-sonnet|claude-haiku|codex|codex-*|gemini|gemini-*)" >&2
       exit 64
