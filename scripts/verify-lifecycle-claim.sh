@@ -205,6 +205,30 @@ def provider(family):
     return family.split("-", 1)[0]
 
 
+# ADR 0007 §4 — vendor equivalence for cross-provider adversarial.
+# codex and gpt both dispatch through OpenAI substrate (v1.6+) and MUST
+# NOT double-count as cross-provider adversarial diversity. The literal-
+# stem `provider()` is preserved for back-compat; the equivalence table
+# is consulted ONLY inside `same_provider()`, the predicate used by the
+# cross-provider distinctness checks below.
+PROVIDER_EQUIVALENCE = {
+    "codex":  "openai",
+    "gpt":    "openai",
+    "claude": "anthropic",
+    "gemini": "google",
+}
+
+
+def _equivalence_class(stem):
+    if not stem:
+        return ""
+    return PROVIDER_EQUIVALENCE.get(stem, stem)
+
+
+def same_provider(a, b):
+    return _equivalence_class(provider(a)) == _equivalence_class(provider(b))
+
+
 def resolve_path(value):
     if value is None or not isinstance(value, str) or not value.strip():
         return None
@@ -417,7 +441,13 @@ def validate_postmortem():
     if not isinstance(attestations, list):
         attestations = []
     auth_provider = provider(auth_family)
-    has_distinct = any(provider(a.get("reviewer_family", "")) and provider(a.get("reviewer_family", "")) != auth_provider for a in attestations)
+    # ADR 0007 §4 (v1.6+): equivalence-class comparison so codex- and
+    # gpt-reviewers (both vendor=openai) don't count as provider-distinct
+    # against an openai-equivalent author.
+    has_distinct = any(
+        a.get("reviewer_family") and not same_provider(a.get("reviewer_family"), auth_family)
+        for a in attestations
+    )
     governing = bool(fm.get("governing_input"))
     if governing and not has_distinct:
         problems.append("self-authored-without-provider-distinct-attestation: governing_input: true requires ≥1 attestation whose reviewer_family provider differs from authoring_family provider")
@@ -604,8 +634,18 @@ def validate_FL(body, raw, lba):
         adv_families = role_to_families.get("adversarial", [])
         if adv_families and author_family:
             adv_family = adv_families[0][0]
-            if provider(adv_family) == provider(author_family):
-                problems.append(f"same-provider-adversarial: adversarial family {adv_family!r} shares provider with author_family {author_family!r}")
+            # ADR 0007 §4 (v1.6+): equivalence-class comparison so codex-
+            # adversarial against a gpt-author (or vice versa, both
+            # vendor=openai) is correctly flagged as same-provider.
+            if same_provider(adv_family, author_family):
+                adv_class = _equivalence_class(provider(adv_family))
+                problems.append(
+                    f"same-provider-adversarial: adversarial family {adv_family!r} "
+                    f"shares provider-equivalence class {adv_class!r} with "
+                    f"author_family {author_family!r} (via PROVIDER_EQUIVALENCE; "
+                    f"ADR 0007 §4 — codex and gpt are distinct families but share "
+                    f"the openai provider)"
+                )
         engineering_families = {fams[0][0] for fams in role_to_families.values() if fams}
         if len(engineering_families) < 3:
             problems.append(f"engineering-cardinality-floor: {len(engineering_families)} distinct non-author engineering families cited; ≥3 required")
