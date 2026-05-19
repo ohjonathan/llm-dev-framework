@@ -1234,11 +1234,30 @@ invoke_cli_attempt() {
   # through — the CLI chooses whether to accept.
   case "$family" in
     codex)
+      # v1.6+: Codex CLI 0.130.0 retired `--full-auto`. The non-deprecated
+      # equivalent for non-interactive review dispatch is:
+      #   --dangerously-bypass-approvals-and-sandbox (no prompts in exec mode)
+      #   --sandbox workspace-write (write within the dispatch worktree)
+      #   --skip-git-repo-check (worktrees / fixtures may not be a git tree)
+      # Prompt delivery is unchanged (stdin via '-' sentinel) so the dispatch
+      # result schema (stdin_path / stdin_sha256) and existing artifact
+      # extraction from stdout are preserved. --output-last-message is
+      # deliberately omitted for codex-family to keep the artifact pipeline
+      # byte-compatible with v1.3-v1.5 receipts; gpt-family dispatch (PR #12)
+      # opts into --output-last-message because that family is new.
       if [[ -n "$model_to_use" ]]; then
-        "$resolved_realpath" exec --full-auto --model "$model_to_use" - \
+        "$resolved_realpath" exec \
+          --dangerously-bypass-approvals-and-sandbox \
+          --sandbox workspace-write \
+          --skip-git-repo-check \
+          --model "$model_to_use" - \
           <"$canonical_prompt_abs" >"$stdout_path" 2>"$stderr_path"
       else
-        "$resolved_realpath" exec --full-auto - \
+        "$resolved_realpath" exec \
+          --dangerously-bypass-approvals-and-sandbox \
+          --sandbox workspace-write \
+          --skip-git-repo-check \
+          - \
           <"$canonical_prompt_abs" >"$stdout_path" 2>"$stderr_path"
       fi
       ;;
@@ -1711,10 +1730,14 @@ mkdir -p "$(dirname "$result_file")"
 # committed provenance reflects what ran.
 case "$family" in
   codex)
+    # v1.6+: argv reflects the modernized invocation (Codex CLI 0.130.0
+    # retired `--full-auto`). stdin '-' sentinel is preserved so
+    # stdin_path / stdin_sha256 stay populated and the dispatch-result
+    # schema is byte-compatible with v1.3-v1.5 receipts.
     if [[ -n "$pre_dispatch_model" ]]; then
-      argv_redacted='["codex","exec","--full-auto","--model","'"$pre_dispatch_model"'","-"]'
+      argv_redacted='["codex","exec","--dangerously-bypass-approvals-and-sandbox","--sandbox","workspace-write","--skip-git-repo-check","--model","'"$pre_dispatch_model"'","-"]'
     else
-      argv_redacted='["codex","exec","--full-auto","-"]'
+      argv_redacted='["codex","exec","--dangerously-bypass-approvals-and-sandbox","--sandbox","workspace-write","--skip-git-repo-check","-"]'
     fi
     stdin_path="$prompt_path_rel"
     stdin_sha256="$prompt_sha256"

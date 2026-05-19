@@ -35,7 +35,14 @@ if [[ "${1:-}" == "--probe-codex-model" ]]; then
     exit 2
   fi
   echo "verify-tokens: probing codex × model=$model (runs until codex exits; Ctrl-C to abort)..."
-  if echo "ping" | codex exec --full-auto --model "$model" - >/dev/null 2>&1; then
+  # v1.6+: Codex CLI 0.130.0 retired `--full-auto`. Non-interactive
+  # equivalent: --dangerously-bypass-approvals-and-sandbox
+  # --sandbox workspace-write --skip-git-repo-check.
+  if echo "ping" | codex exec \
+       --dangerously-bypass-approvals-and-sandbox \
+       --sandbox workspace-write \
+       --skip-git-repo-check \
+       --model "$model" - >/dev/null 2>&1; then
     echo "verify-tokens: probe-codex-model: OK (model=$model reachable)"
     exit 0
   else

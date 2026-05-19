@@ -3,6 +3,78 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
+## Unreleased — Codex dispatch modernization (v1.6 line, post-PR-#12)
+
+Modernize Codex-family dispatch to use the non-deprecated CLI invocation.
+Codex CLI 0.130.0 retired `--full-auto`; running it still works but emits
+a deprecation warning, and a future Codex release may remove it. The
+non-interactive review-dispatch equivalent is the three-flag form
+`--dangerously-bypass-approvals-and-sandbox --sandbox workspace-write
+--skip-git-repo-check`, which is what gpt-family dispatch (PR #12)
+already uses.
+
+**Scope.** Framework dispatch surfaces only; no template, manifest schema,
+or verifier-contract changes. Codex-family dispatch result bundles
+remain byte-compatible with v1.3-v1.5 receipts in everything except the
+`argv_redacted` field (which now records the modern flags).
+
+**Files changed.**
+
+- [scripts/dispatch-family-review.sh](scripts/dispatch-family-review.sh):
+  the `case "$family" in codex)` arm of `invoke_cli_attempt()` and the
+  matching `argv_redacted` builder both replace `exec --full-auto` with
+  `exec --dangerously-bypass-approvals-and-sandbox --sandbox
+  workspace-write --skip-git-repo-check`. Stdin prompt delivery (the
+  `-` sentinel + `<"$canonical_prompt_abs"` redirect) is unchanged, so
+  `stdin_path` / `stdin_sha256` continue to populate and the artifact
+  extraction from stdout is unchanged. `--output-last-message` is
+  deliberately NOT added for codex-family; the gpt-family arm
+  (introduced in PR #12) keeps it because that family is new and has
+  no v1.3-v1.5 receipt-compatibility floor.
+- [scripts/cli-probe.sh](scripts/cli-probe.sh): the canonical
+  invocation string for the codex row becomes the three-flag form, and
+  the probe asserts `exec` + `--sandbox` +
+  `--dangerously-bypass-approvals-and-sandbox` are present in `codex
+  --help` output. `--skip-git-repo-check` is intentionally not in the
+  probe set (it has been stable across 0.120-0.130 and adding it would
+  add only a false-positive risk).
+- [scripts/model-availability-probe.sh](scripts/model-availability-probe.sh):
+  the codex same-family fallback probe (`probe_model`) and the
+  documenting header comment switch to the three-flag form.
+- [scripts/verify-tokens.sh](scripts/verify-tokens.sh): the opt-in
+  `--probe-codex-model <MODEL>` preflight switches to the three-flag
+  form.
+- [tokens.md](tokens.md): the Category 4 `<CLI_CODEX?>` example fill
+  becomes the three-flag form; the canonical-flag-drift table (v1.3)
+  picks up a new `--full-auto` row labeling it deprecated as of Codex
+  CLI 0.130.0 with the non-deprecated replacement.
+
+**Receipt schema invariance.** The dispatch-result JSON shape is
+unchanged. `argv_redacted` records the actual argv (now the modern
+flags); `stdin_path` / `stdin_sha256` continue to be populated because
+prompt delivery still uses the stdin `-` sentinel; `execution_cli` is
+still `codex`; `resolved_model` extraction from stderr's
+`model: <name>` banner is unchanged. Strict-P3 semantics are not
+touched.
+
+**Historical references preserved.** Earlier CHANGELOG entries, scope
+proposals, retros, build plans, and `review-board/*` lifecycle
+receipts that reference `codex exec --full-auto` (e.g., the
+FW-DEFICIENCY-001 standing-condition rationale) are left as-is — those
+are time-stamped historical records of what ran at the time, and
+rewriting them would falsify provenance.
+
+**Cross-references.**
+
+- llm-dev-framework PR #12 (`codex/framework-gpt-review-family`):
+  introduces the gpt review family routed through the codex CLI
+  substrate; that PR explicitly noted Codex-family
+  `--full-auto` → modern-flags modernization as a separate companion
+  follow-up (this PR).
+- Company-OS Issue #53 + ADR PR #54 + PR #52: P2-S1 strict-P3
+  rebalance gates on codex dispatch being healthy; this PR makes
+  framework dispatch ready by removing the deprecated-flag warning.
+
 ## v1.5.1 — Released 2026-05-12 (PR #8, merge `012becc`)
 
 Make provider-limited fallback handoffs first-class. v1.5.0 closed
