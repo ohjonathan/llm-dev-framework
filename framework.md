@@ -230,7 +230,27 @@ or later, the family assigned `adversarial` at B.1, B.2, or D.2 MUST NOT
 share a **provider** with the author family. Provider is the first
 hyphen-delimited segment of the family name: `claude-opus` and
 `claude-sonnet` share provider `claude`; `codex` and `gemini` each form
-their own provider. Same-provider adversarial review is `advisory-only`
+their own provider.
+
+**Vendor equivalence for cross-provider adversarial (v1.6+ / ADR
+0007 §4).** The framework now records that distinct families MAY
+share a single underlying **vendor** even when their literal first-
+hyphen-segments differ. `codex` and `gpt` are distinct *families*
+with distinct dispatch paths, but they both route to the OpenAI
+substrate (codex CLI authenticates as ChatGPT; v1.6 routes
+`--family gpt` through `codex exec --model gpt-*`). The cross-
+provider-adversarial gate matches on **vendor**, not literal stem,
+via a `PROVIDER_EQUIVALENCE` table (`codex` and `gpt` → `openai`;
+`claude` → `anthropic`; `gemini` → `google`) and a `same_provider()`
+equivalence-class predicate consulted from `verify-lifecycle.sh`,
+`verify-p3.sh`, and `verify-lifecycle-claim.sh`. The literal-stem
+`provider_of()` is preserved unchanged for receipt back-compat —
+every shipped v1.0-v1.5 receipt validates byte-identically. A v1.6
+manifest pairing `codex` (author) with `gpt` (B.1 adversarial) is
+correctly rejected as same-vendor, even though `_provider_of("codex")
+!= _provider_of("gpt")` at the literal-stem level. Driver: Company-OS
+ADR 0007 §4 binding decision that codex and gpt cannot double-count
+as cross-provider adversarial diversity against each other. Same-provider adversarial review is `advisory-only`
 — its blockers do not gate phase advance on their own — and is permitted
 only when the manifest declares a `cross_provider_adversarial_passes[]`
 entry with:
