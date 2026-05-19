@@ -552,11 +552,12 @@ def same_family_model(family, model):
     # above) so model-name alone does not distinguish the two families;
     # the distinguishing axes are the receipt's `family` field literal
     # AND the dispatch wrapper's gpt branch (codex exec with
-    # --dangerously-bypass-approvals-and-sandbox + --sandbox read-only,
-    # vs codex-family's --full-auto). The same-provider equivalence-
-    # class guardrail in verify-{lifecycle,p3,lifecycle-claim} ensures
-    # codex and gpt cannot double-count for cross-provider adversarial
-    # diversity.
+    # --output-last-message + --model <gpt-* literal> + positional
+    # prompt, vs codex-family's modern three-flag form + stdin '-'
+    # sentinel since PR #13 / merge ea7ec35). The same-provider
+    # equivalence-class guardrail in verify-{lifecycle,p3,lifecycle-claim}
+    # ensures codex and gpt cannot double-count for cross-provider
+    # adversarial diversity.
     if f == "gpt" or f.startswith("gpt-"):
         return m.startswith("gpt-") or m == "gpt"
     return False

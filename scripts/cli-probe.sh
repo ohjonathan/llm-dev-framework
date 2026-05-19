@@ -67,7 +67,7 @@ probe_family() {
   # macOS's /usr/sbin/gpt is the GPT-partition tool, not a ChatGPT CLI;
   # we deliberately do NOT probe `command -v gpt` to avoid binding to it.
   if [[ "$family" == "gpt" ]]; then
-    emit "| \`gpt\` | _(dispatched via codex substrate; ADR 0007 §4)_ | \`codex exec --dangerously-bypass-approvals-and-sandbox --sandbox read-only --model <gpt-*>\` | v1.6+ — no standalone gpt CLI; framework routes \`--family gpt\` through codex with a literal gpt-* model. codex+gpt share provider \`openai\` (PROVIDER_EQUIVALENCE) and cannot double-count as cross-provider adversarial diversity. |"
+    emit "| \`gpt\` | _(dispatched via codex substrate; ADR 0007 §4)_ | \`codex exec --dangerously-bypass-approvals-and-sandbox --sandbox workspace-write --skip-git-repo-check --output-last-message <artifact> --model <gpt-*> <prompt>\` | v1.6+ — no standalone gpt CLI; framework routes \`--family gpt\` through codex with a literal gpt-* model and \`--output-last-message\` for the final-message artifact (distinguishable from codex-family's stdin \`-\` sentinel). codex+gpt share provider \`openai\` (PROVIDER_EQUIVALENCE) and cannot double-count as cross-provider adversarial diversity. |"
     return
   fi
 

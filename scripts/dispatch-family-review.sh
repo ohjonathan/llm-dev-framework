@@ -1855,10 +1855,12 @@ case "$family" in
     ;;
   gpt)
     # v1.6: gpt-family argv shape is distinguishable from codex-family argv
-    # by --dangerously-bypass-approvals-and-sandbox + --sandbox workspace-
-    # write + --output-last-message + positional prompt (vs codex's
-    # --full-auto + stdin '-' sentinel). pre_dispatch_model is guaranteed
-    # non-empty + gpt-* literal.
+    # by --output-last-message + --model <gpt-* literal> + positional
+    # prompt (vs codex-family's modern three-flag form + stdin '-' sentinel
+    # since PR #13 / merge ea7ec35; both families now share
+    # --dangerously-bypass-approvals-and-sandbox + --sandbox workspace-write
+    # + --skip-git-repo-check). pre_dispatch_model is guaranteed non-empty
+    # + gpt-* literal.
     argv_redacted='["codex","exec","--dangerously-bypass-approvals-and-sandbox","--sandbox","workspace-write","--skip-git-repo-check","--output-last-message","<artifact-path>","--model","'"$pre_dispatch_model"'","<prompt-body-redacted>"]'
     stdin_path=""
     stdin_sha256=""
