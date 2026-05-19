@@ -201,7 +201,7 @@ cap_rank = {"direct-run": 2, "orchestrator-preflight": 1, "static-inspection": 0
 # (npm entrypoint). The wrapper accepts these; the verifier MUST accept
 # the same pattern or real dispatches pass the wrapper and fail at
 # --require-complete (split-brain).
-ALLOW_RE = re.compile(r"^(codex|gemini|claude)(\.(js|mjs|cjs|py|exe)|-[A-Za-z0-9._-]+)?$")
+ALLOW_RE = re.compile(r"^(codex|gemini|claude|gpt)(\.(js|mjs|cjs|py|exe)|-[A-Za-z0-9._-]+)?$")
 PROBE_HASH_RE = re.compile(r"^sha256:[a-f0-9]{64}$")
 # Computed once from the active bundle plus the historical v1 bundle
 # prefix so extracted checkouts and old dispatch records both resolve.
@@ -547,6 +547,19 @@ def same_family_model(family, model):
         return m == "haiku" or m.startswith("claude-haiku")
     if f == "codex":
         return m.startswith("codex") or m.startswith("gpt-") or re.match(r"^o[0-9]", m) is not None
+    # ADR 0007 §4 + v1.6: gpt-family dispatches MUST use a literal gpt-*
+    # model identifier. codex-family already accepts gpt-* models (line
+    # above) so model-name alone does not distinguish the two families;
+    # the distinguishing axes are the receipt's `family` field literal
+    # AND the dispatch wrapper's gpt branch (codex exec with
+    # --output-last-message + --model <gpt-* literal> + positional
+    # prompt, vs codex-family's modern three-flag form + stdin '-'
+    # sentinel since PR #13 / merge ea7ec35). The same-provider
+    # equivalence-class guardrail in verify-{lifecycle,p3,lifecycle-claim}
+    # ensures codex and gpt cannot double-count for cross-provider
+    # adversarial diversity.
+    if f == "gpt" or f.startswith("gpt-"):
+        return m.startswith("gpt-") or m == "gpt"
     return False
 
 

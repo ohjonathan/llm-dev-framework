@@ -222,6 +222,41 @@ def provider_of(family):
     return str(family).split("-", 1)[0]
 
 
+# ADR 0007 §4 — vendor equivalence for cross-provider adversarial checks.
+# codex and gpt both dispatch through OpenAI substrate (codex CLI uses
+# ChatGPT auth; v1.6 gpt-family dispatches via codex with a gpt-* model).
+# They count as distinct families but share the openai provider, so they
+# MUST NOT double-count as cross-provider adversarial diversity against
+# each other or against any other openai-equivalent family.
+#
+# `provider_of()` continues to return the literal first-segment stem so
+# every shipped receipt (provider: codex / claude / gemini) validates
+# byte-identically. The equivalence table below is consulted ONLY inside
+# `same_provider()`, which is the comparison primitive used by the cross-
+# provider-adversarial guardrail. Backward compatibility: any provider
+# stem not listed in the table falls through to its literal value.
+PROVIDER_EQUIVALENCE = {
+    "codex":  "openai",
+    "gpt":    "openai",
+    "claude": "anthropic",
+    "gemini": "google",
+}
+
+
+def _equivalence_class(stem):
+    if not stem:
+        return ""
+    return PROVIDER_EQUIVALENCE.get(stem, stem)
+
+
+def same_provider(a, b):
+    """Compare two families (or provider stems) by their ADR 0007 §4
+    vendor equivalence class. Used by the cross-provider-adversarial
+    guardrail so codex + gpt cannot both satisfy cross-provider
+    adversarial diversity against the same author family set."""
+    return _equivalence_class(provider_of(a)) == _equivalence_class(provider_of(b))
+
+
 def is_hollow(value):
     if value is None:
         return True
@@ -651,13 +686,22 @@ for (phase, role, fam) in expected:
     # Adversarial provider-distinct (multi-author-aware). Codex
     # CODE-ALIGN-4: the waiver is only valid when the manifest entry
     # ALSO has a verdict-presence gate that cites the artifact path.
-    if role == "adversarial" and provider_of(fam) in author_providers:
+    # ADR 0007 §4 (v1.6+): equivalence-class comparison via PROVIDER_EQUIVALENCE
+    # so codex and gpt (both vendor=openai) cannot satisfy cross-provider
+    # adversarial diversity against each other.
+    if role == "adversarial" and any(same_provider(fam, af) for af in author_families):
         if not adversarial_waiver_satisfied(phase, fam):
+            fam_class = _equivalence_class(provider_of(fam))
+            author_classes = sorted({_equivalence_class(provider_of(af)) for af in author_families})
             problems.append(
                 f"same-provider-adversarial: receipt {key} round={rnd} "
-                f"provider={provider_of(fam)!r} matches an author provider {sorted(author_providers)}; "
-                f"declare cross_provider_adversarial_passes[(phase={phase}, family={fam})] AND a "
-                f"verdict-presence gate_prerequisite citing the artifact_path to waive"
+                f"family={fam!r} resolves to provider-equivalence class {fam_class!r} "
+                f"(via PROVIDER_EQUIVALENCE; ADR 0007 §4) which matches an author "
+                f"family's equivalence class (authors: {sorted(author_families)} → classes {author_classes}). "
+                f"codex and gpt are distinct families but share the openai provider — one cannot satisfy "
+                f"cross-provider adversarial diversity against the other. "
+                f"Declare cross_provider_adversarial_passes[(phase={phase}, family={fam})] AND a "
+                f"verdict-presence gate_prerequisite citing the artifact_path to waive."
             )
 
     # exit_code must be 0 for strict-P3 candidates.

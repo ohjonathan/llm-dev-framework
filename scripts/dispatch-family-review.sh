@@ -340,12 +340,39 @@ EOF
 fi
 
 case "$family" in
-  codex|gemini|claude) ;;
+  codex|gemini|claude|gpt) ;;
   *)
-    echo "dispatch-family-review: unsupported --family: $family (allowed: codex|gemini|claude)" >&2
+    echo "dispatch-family-review: unsupported --family: $family (allowed: codex|gemini|claude|gpt)" >&2
     exit 64
     ;;
 esac
+
+# ADR 0007 §4 + v1.6: gpt-family dispatches MUST use a literal gpt-*
+# model identifier. The framework records both `family: gpt` and the
+# specific model id so a gpt-family run is distinguishable from a
+# codex-family run that happens to share the openai substrate. Variant
+# binding (--family-as gpt-4o / gpt-5 etc.) is deferred to v1.7 because
+# OpenAI's model lifecycle moves fast and warrants its own design pass.
+if [[ "$family" == "gpt" ]]; then
+  if [[ "$model" == "auto" ]]; then
+    echo "dispatch-family-review: --family gpt requires --model <gpt-* literal> (not 'auto')." >&2
+    echo "    GPT-family dispatches must record a specific gpt-* model id to" >&2
+    echo "    distinguish from codex-family runs through the same OpenAI substrate." >&2
+    echo "    Example: --family gpt --orchestrator-family gpt --model gpt-5" >&2
+    exit 64
+  fi
+  case "$model" in
+    gpt|gpt-*) ;;
+    *)
+      echo "dispatch-family-review: --family gpt --model='$model' is not a gpt-* identifier." >&2
+      echo "    GPT-family dispatches must select an OpenAI gpt-* model" >&2
+      echo "    (e.g., gpt-5, gpt-4o, gpt-4-turbo). v1.6 rejects non-gpt-* models" >&2
+      echo "    so receipts cannot be silently relabeled as gpt while running an" >&2
+      echo "    o-series codex model." >&2
+      exit 64
+      ;;
+  esac
+fi
 
 # Issue #5 (PR #6 caveat): --family-as <variant> binds the receipt's
 # family field to a specific model variant (e.g., claude-sonnet) so a
@@ -364,6 +391,17 @@ if [[ -n "$family_as" ]]; then
     claude-opus|claude-sonnet|claude-haiku) variant_provider="claude" ;;
     codex|codex-*) variant_provider="codex" ;;
     gemini|gemini-*) variant_provider="gemini" ;;
+    gpt|gpt-*)
+      # v1.6: gpt variant binding is deliberately deferred to v1.7.
+      # OpenAI's model lifecycle is fast-moving (gpt-4 → gpt-4-turbo
+      # → gpt-4o → gpt-5 …) and a strict-P3-grade variant allowlist
+      # needs its own design pass for model-id stability + receipt-
+      # binding semantics. Use --family gpt --model <gpt-* literal>
+      # for v1.6; the bare --family records `family: gpt` in receipts.
+      echo "dispatch-family-review: --family-as=$family_as not supported in v1.6.0" >&2
+      echo "    (gpt variant binding deferred to v1.7+; use --family gpt --model <gpt-* literal>)" >&2
+      exit 64
+      ;;
     *)
       echo "dispatch-family-review: --family-as=$family_as is not a recognized variant (claude-opus|claude-sonnet|claude-haiku|codex|codex-*|gemini|gemini-*)" >&2
       exit 64
@@ -608,7 +646,20 @@ fi
 
 # ---- CLI binary resolution ------------------------------------------
 
+# ADR 0007 §4 + v1.6: the gpt family has no standalone CLI binary on
+# any supported host. The dispatch wrapper routes --family gpt through
+# the codex CLI substrate (codex authenticates as ChatGPT and hits the
+# OpenAI API). The receipt records family=gpt (the role identity) and
+# execution_cli=codex (the real binary), with cross-provider-adversarial
+# accounting handled by PROVIDER_EQUIVALENCE in the verifiers. macOS's
+# /usr/sbin/gpt is the GPT-partition tool, NOT a ChatGPT CLI; the early
+# bypass below ensures command -v gpt is never consulted for --family gpt.
 expected_cli="$family"
+gpt_via_codex_substrate=0
+if [[ "$family" == "gpt" ]]; then
+  expected_cli="codex"
+  gpt_via_codex_substrate=1
+fi
 
 if [[ -n "$cli_binary_override" ]]; then
   resolved_exec="$cli_binary_override"
@@ -617,7 +668,12 @@ else
 fi
 
 if [[ -z "$resolved_exec" || ! -x "$resolved_exec" ]]; then
-  echo "dispatch-family-review: CLI binary '$expected_cli' not found on PATH" >&2
+  if [[ "$gpt_via_codex_substrate" == "1" ]]; then
+    echo "dispatch-family-review: --family gpt requires the codex CLI substrate; codex binary not found on PATH" >&2
+    echo "    (ADR 0007 section 4: v1.6 routes gpt-family dispatches through codex exec with a gpt-* model)" >&2
+  else
+    echo "dispatch-family-review: CLI binary '$expected_cli' not found on PATH" >&2
+  fi
   exit 2
 fi
 
@@ -675,7 +731,20 @@ else
   exit 1
 fi
 
-if [[ "$provider_stem_for_check" != "$family" ]]; then
+if [[ "$gpt_via_codex_substrate" == "1" ]]; then
+  # ADR 0007 section 4: gpt-family is explicitly allowed to resolve to
+  # the codex binary. Enforce that the substrate IS codex (not some
+  # unrelated binary that happens to be on PATH) -- the realpath stem
+  # must be exactly codex and the wrapper's expected_cli was already
+  # set to codex above.
+  if [[ "$provider_stem_for_check" != "codex" ]]; then
+    echo "dispatch-family-review: refusing — --family gpt requires the codex substrate, but $provider_check_source stem is '$provider_stem_for_check' (exec basename: '$resolved_exec_base'; realpath basename: '$realpath_base')" >&2
+    echo "    resolved executable: $resolved_exec" >&2
+    echo "    resolved realpath: $resolved_realpath" >&2
+    echo "    v1.6 gpt-family substrate is codex CLI only (ADR 0007 section 4)" >&2
+    exit 1
+  fi
+elif [[ "$provider_stem_for_check" != "$family" ]]; then
   echo "dispatch-family-review: refusing — --family='$family' but $provider_check_source stem is '$provider_stem_for_check' (exec basename: '$resolved_exec_base'; realpath basename: '$realpath_base')" >&2
   echo "    resolved executable: $resolved_exec" >&2
   echo "    resolved realpath: $resolved_realpath" >&2
@@ -755,6 +824,8 @@ def same_family_model(family, model):
             or m.startswith("gpt-")
             or re.match(r"^o[0-9]", m) is not None
         )
+    if family == "gpt":
+        return m == "gpt" or m.startswith("gpt-")
     return False
 
 with open(sys.argv[1]) as f:
@@ -1279,6 +1350,25 @@ invoke_cli_attempt() {
         "$resolved_realpath" --permission-mode bypassPermissions --add-dir "$bundle/.." -p "$prompt_body" >"$stdout_path" 2>"$stderr_path"
       fi
       ;;
+    gpt)
+      # v1.6 + ADR 0007 section 4: gpt-family dispatches via codex CLI
+      # substrate. Distinguishing axes vs codex-family:
+      #   --dangerously-bypass-approvals-and-sandbox (non-interactive)
+      #   --sandbox workspace-write (host writes --output-last-message)
+      #   --skip-git-repo-check (fixtures may run outside a git tree)
+      #   --output-last-message <resolved_artifact> (clean final message)
+      #   --model <gpt-* literal> (gpt-* enforced by arg-validation)
+      # Prompt passed as positional [PROMPT] arg per codex 0.130+ help.
+      local prompt_body
+      prompt_body="$(cat "$canonical_prompt_abs")"
+      "$resolved_realpath" exec \
+        --dangerously-bypass-approvals-and-sandbox \
+        --sandbox workspace-write \
+        --skip-git-repo-check \
+        --output-last-message "$resolved_artifact" \
+        --model "$model_to_use" \
+        "$prompt_body" >"$stdout_path" 2>"$stderr_path"
+      ;;
   esac
   rc=$?
   set -e
@@ -1441,10 +1531,13 @@ ended_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 resolved_model=""
 case "$family" in
-  codex)
+  codex|gpt)
     # Banner line: 'model: <name>' (literal, start-of-line).
-    # R-16 (#31 / CX-B3): `|| true` keeps a no-match grep from tripping
-    # pipefail + set -e before the `cli-default-unknown` fallback runs.
+    # gpt-family shares this extraction because it executes through the
+    # codex CLI; codex's stderr banner emits the actual model used
+    # regardless of which family invoked it. R-16 (#31 / CX-B3): `|| true`
+    # keeps a no-match grep from tripping pipefail + set -e before the
+    # `cli-default-unknown` fallback runs.
     if [[ -f "$raw_stderr" ]]; then
       resolved_model="$(grep -E '^model: ' "$raw_stderr" 2>/dev/null | head -1 | sed 's/^model: //' | tr -d '[:space:]' || true)"
     fi
@@ -1757,6 +1850,18 @@ case "$family" in
     else
       argv_redacted='["claude","--permission-mode","bypassPermissions","--add-dir",".","-p","<prompt-body-redacted>"]'
     fi
+    stdin_path=""
+    stdin_sha256=""
+    ;;
+  gpt)
+    # v1.6: gpt-family argv shape is distinguishable from codex-family argv
+    # by --output-last-message + --model <gpt-* literal> + positional
+    # prompt (vs codex-family's modern three-flag form + stdin '-' sentinel
+    # since PR #13 / merge ea7ec35; both families now share
+    # --dangerously-bypass-approvals-and-sandbox + --sandbox workspace-write
+    # + --skip-git-repo-check). pre_dispatch_model is guaranteed non-empty
+    # + gpt-* literal.
+    argv_redacted='["codex","exec","--dangerously-bypass-approvals-and-sandbox","--sandbox","workspace-write","--skip-git-repo-check","--output-last-message","<artifact-path>","--model","'"$pre_dispatch_model"'","<prompt-body-redacted>"]'
     stdin_path=""
     stdin_sha256=""
     ;;

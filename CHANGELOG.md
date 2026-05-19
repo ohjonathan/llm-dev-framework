@@ -3,7 +3,92 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
-## Unreleased — Codex dispatch modernization (v1.6 line, post-PR-#12)
+## v1.6.0 — Draft (PR pending, ADR 0007 §4)
+
+Add the `gpt` review family with honest same-vendor semantics so a
+Phase-2 adopter can run a non-Claude high-capability third reviewer
+without weakening strict-P3. Decided by Company-OS ADR 0007 (PR #54);
+unblocks one of the framework prerequisites for the Company-OS PR #52
+strict-P3 rebalance tracked in Issue #53.
+
+**Family allowlist widened.**
+[`scripts/dispatch-family-review.sh`](scripts/dispatch-family-review.sh),
+[`scripts/verify-family-dispatch.sh`](scripts/verify-family-dispatch.sh),
+[`scripts/cli-probe.sh`](scripts/cli-probe.sh), and
+[`scripts/model-availability-probe.sh`](scripts/model-availability-probe.sh)
+all accept `gpt`. `--family gpt` requires a literal gpt-* model id;
+`--model auto` and non-gpt-* literals are rejected explicitly so a
+gpt-family receipt cannot run an o-series codex model. Variant binding
+(`--family-as gpt-4o` / `gpt-5` / etc.) is deliberately deferred to
+v1.7 — OpenAI's model lifecycle moves fast and a strict-P3-grade
+variant allowlist needs its own design pass for model-id stability
+and receipt-binding semantics.
+
+**PROVIDER_EQUIVALENCE same-vendor guardrail.** ADR 0007 §4 admits
+that `codex` and `gpt` share the OpenAI substrate (codex CLI
+authenticates as ChatGPT; v1.6 routes `--family gpt` through `codex
+exec --model gpt-*`). The framework MUST NOT count them as cross-
+provider adversarial diversity against each other.
+[`scripts/verify-lifecycle.sh`](scripts/verify-lifecycle.sh),
+[`scripts/verify-p3.sh`](scripts/verify-p3.sh), and
+[`scripts/verify-lifecycle-claim.sh`](scripts/verify-lifecycle-claim.sh)
+gain a `PROVIDER_EQUIVALENCE` table (codex+gpt → openai;
+claude → anthropic; gemini → google) and a `same_provider()` predicate
+consulted only inside the cross-provider-adversarial gate. The
+literal-stem `provider_of()` is preserved unchanged, so every shipped
+v1.0.0-v1.5.1 receipt with `provider: codex` / `claude` / `gemini`
+validates byte-identically.
+
+**Real `gpt` dispatch path via codex CLI substrate.**
+[`scripts/dispatch-family-review.sh`](scripts/dispatch-family-review.sh)
+adds a `gpt)` branch in `invoke_cli_attempt` that runs `codex exec
+--dangerously-bypass-approvals-and-sandbox --sandbox workspace-write
+--skip-git-repo-check --output-last-message <artifact> --model
+<gpt-* literal> <prompt>`. The invocation shape is deliberately
+distinguishable from codex-family's modernized invocation (now
+`codex exec --dangerously-bypass-approvals-and-sandbox --sandbox
+workspace-write --skip-git-repo-check - <stdin>` per PR #13 / merge
+`ea7ec35`) by the presence of `--output-last-message --model gpt-*`
+and the absence of the stdin `-` sentinel, so a `family: gpt`
+receipt cannot silently masquerade as a codex receipt or vice
+versa. macOS's `/usr/sbin/gpt` (the GPT-partition tool) is
+defensively short-circuited so `command -v gpt` cannot bind to it.
+The receipt records `family: gpt` (role identity) and
+`execution_cli: codex` (real binary), with the chat-transcript
+captured to `transcript_or_log_path` and the agent's final message
+to the canonical artifact path.
+
+**Fixtures.**
+[`examples/lifecycle-receipt-fixtures/manifest-codex-gpt-same-provider-adversarial.yaml`](examples/lifecycle-receipt-fixtures/manifest-codex-gpt-same-provider-adversarial.yaml)
+is the load-bearing regression test for ADR 0007 §4: a manifest that
+pairs codex (Phase A spec-author) with gpt (B.1 adversarial) is
+rejected with the new `PROVIDER_EQUIVALENCE; ADR 0007 §4`
+diagnostic. Pre-v1.6 literal-stem `provider_of()` would have wrongly
+accepted this pairing.
+[`examples/lifecycle-receipt-fixtures/README-gpt-positive-fixture.md`](examples/lifecycle-receipt-fixtures/README-gpt-positive-fixture.md)
+documents the operator runbook for producing a real positive gpt-
+family dispatch bundle (no fabrication — the no-fabrication strict-
+P3 guardrail forbids synthesizing one).
+
+**Backward compatibility.** All v1.0.0-v1.5.1 manifests, receipts, and
+dispatch bundles remain valid unchanged. Existing fixture suite
+(`manifest-strict-happy`, `manifest-same-provider-adversarial`,
+`manifest-fallback-warning-only`, etc.) passes byte-identically.
+
+**Non-goals (v1.6.0).** Does not replace the deprecated `codex exec
+--full-auto` invocation in codex-family dispatch — that landed
+separately as PR #13 (merge `ea7ec35`), see the v1.6 codex
+modernization entry below. Does not implement `--family-as gpt-*`
+variant binding (deferred to v1.7). Does not add `chatgpt` as a
+family alias (canonical `gpt` only). Does not certify Company-OS
+PR #52 — strict-P3 closure for P2-S1 requires a separate Company-OS
+rebalance PR after this lands.
+
+Refs: company-os Issue #53, PR #52, PR #54 / ADR 0007 §4;
+llm-dev-framework PR #13 (codex-family `--full-auto` →
+modern-flags modernization; merge `ea7ec35`).
+
+## v1.6 line — Codex dispatch modernization (PR #13, merge `ea7ec35`)
 
 Modernize Codex-family dispatch to use the non-deprecated CLI invocation.
 Codex CLI 0.130.0 retired `--full-auto`; running it still works but emits

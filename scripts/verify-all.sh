@@ -217,6 +217,10 @@ lifecycle_receipt_fixtures=(
   "manifest-fallback-warning-only.yaml|0|--allow-warn"
   "manifest-frontmatter-mismatch.yaml|1"
   "manifest-same-provider-adversarial.yaml|1"
+  # v1.6 + ADR 0007 §4: codex (author) + gpt (B.1 adversarial) share
+  # provider=openai under PROVIDER_EQUIVALENCE and MUST be rejected.
+  # Pre-v1.6 (literal-stem only) would have wrongly accepted.
+  "manifest-codex-gpt-same-provider-adversarial.yaml|1"
 )
 lr_fail=0
 lr_skip=0

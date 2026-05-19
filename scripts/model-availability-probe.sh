@@ -95,6 +95,24 @@ probe_model() {
       gemini -p "say 'ok'" -m "$model" >/dev/null 2>&1
       return $?
       ;;
+    gpt)
+      # ADR 0007 §4 + v1.6: gpt-family probes go through the codex CLI
+      # substrate (codex is the only OpenAI-family non-interactive CLI
+      # available locally and is authenticated as ChatGPT). The probe
+      # uses the same non-interactive form the v1.6 gpt dispatch path
+      # uses, with --sandbox read-only so a quick "say 'ok'" cannot
+      # touch the working tree. PROVIDER_EQUIVALENCE in the verifiers
+      # treats codex and gpt as same-vendor, so this shared substrate
+      # is honest.
+      probe_binary codex || return 2
+      codex exec \
+        --dangerously-bypass-approvals-and-sandbox \
+        --sandbox read-only \
+        --skip-git-repo-check \
+        --model "$model" \
+        "say 'ok'" >/dev/null 2>&1
+      return $?
+      ;;
     *)
       probe_binary "$family" || return 2
       # Unknown family — best-effort: binary exists, assume first candidate works.

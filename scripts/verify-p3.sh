@@ -217,6 +217,27 @@ for path in paths:
                 return ""
             return str(family).split("-", 1)[0]
 
+        # ADR 0007 §4 — vendor equivalence for cross-provider adversarial.
+        # codex and gpt both dispatch through OpenAI substrate (v1.6+) and
+        # MUST NOT double-count as cross-provider adversarial diversity.
+        # The literal-stem `_provider_of()` is preserved for back-compat;
+        # the equivalence table is consulted ONLY inside `_same_provider()`,
+        # which is the predicate used by the same-provider guardrails below.
+        _PROVIDER_EQUIVALENCE = {
+            "codex":  "openai",
+            "gpt":    "openai",
+            "claude": "anthropic",
+            "gemini": "google",
+        }
+
+        def _equivalence_class(stem):
+            if not stem:
+                return ""
+            return _PROVIDER_EQUIVALENCE.get(stem, stem)
+
+        def _same_provider(a, b):
+            return _equivalence_class(_provider_of(a)) == _equivalence_class(_provider_of(b))
+
         author_providers = {_provider_of(f) for f in author_families if f}
 
         # v1.2 escape hatch (structured; replaces the v1.2.0-RC1 gate-id-prefix
@@ -257,12 +278,20 @@ for path in paths:
                 overall_rc = 1
                 ok = False
             # Provider cross-reference: must be different from author providers.
-            if xp_provider in author_providers:
+            # ADR 0007 §4 (v1.6+): equivalence-class comparison so a waiver
+            # declaring provider=gpt against a codex-author (both vendor=openai)
+            # is correctly rejected as same-provider.
+            if any(_same_provider(xp_provider, ap) for ap in author_providers):
+                xp_class = _equivalence_class(_provider_of(xp_provider))
+                author_classes = sorted({_equivalence_class(ap) for ap in author_providers})
                 print(
                     f"verify-p3: {path}: cross_provider_adversarial_passes[{i}] "
-                    f"provider {xp_provider!r} is the SAME as an author provider "
-                    f"{sorted(author_providers)}; the second pass must be cross-"
-                    f"provider to act as a v1.2 escape hatch.",
+                    f"provider {xp_provider!r} resolves to equivalence class "
+                    f"{xp_class!r} (via PROVIDER_EQUIVALENCE; ADR 0007 §4) which "
+                    f"matches an author equivalence class {author_classes} "
+                    f"(authors: {sorted(author_providers)}); the second pass must "
+                    f"be a different vendor to act as a v1.2 escape hatch — codex "
+                    f"and gpt share provider openai and do not add diversity.",
                     file=sys.stderr,
                 )
                 overall_rc = 1
@@ -302,20 +331,30 @@ for path in paths:
             for fam, role in entry.get("assignments", {}).items():
                 if role != "adversarial":
                     continue
-                fam_provider = _provider_of(fam)
-                if fam_provider in author_providers and phase not in escape_phases:
+                # ADR 0007 §4 (v1.6+): equivalence-class comparison via
+                # _same_provider() so codex and gpt (both vendor=openai)
+                # are correctly recognized as same-provider against each
+                # other or against any other openai-equivalent author.
+                if any(_same_provider(fam, af) for af in author_families) and phase not in escape_phases:
+                    fam_class = _equivalence_class(_provider_of(fam))
+                    author_classes = sorted({_equivalence_class(_provider_of(af)) for af in author_families})
                     print(
                         f"verify-p3: {path}: phase {phase}: adversarial family "
-                        f"{fam!r} shares provider {fam_provider!r} with author "
-                        f"{sorted(author_families)!r}. v1.2 adversarial-family "
-                        f"invariant (manifest_version {manifest_version}) "
-                        f"requires a different provider; same-provider "
-                        f"adversarial is advisory-only and must be authorized "
-                        f"via a `cross_provider_adversarial_passes[]` entry "
-                        f"for phase {phase} with a cross-provider `provider` "
-                        f"and an `artifact_path` that a verdict-presence "
-                        f"`gate_prerequisites` entry references (see "
-                        f"framework.md § P3 Adversarial-family invariant).",
+                        f"{fam!r} resolves to provider-equivalence class "
+                        f"{fam_class!r} (via PROVIDER_EQUIVALENCE; ADR 0007 §4) "
+                        f"which matches an author equivalence class "
+                        f"{author_classes} (authors: {sorted(author_families)!r}). "
+                        f"v1.2 adversarial-family invariant (manifest_version "
+                        f"{manifest_version}) requires a different vendor — codex "
+                        f"and gpt are distinct families but share provider openai "
+                        f"and cannot satisfy cross-provider adversarial diversity "
+                        f"against each other. Same-provider adversarial is "
+                        f"advisory-only and must be authorized via a "
+                        f"`cross_provider_adversarial_passes[]` entry for phase "
+                        f"{phase} with a cross-vendor `provider` and an "
+                        f"`artifact_path` that a verdict-presence "
+                        f"`gate_prerequisites` entry references (see framework.md "
+                        f"§ P3 Adversarial-family invariant).",
                         file=sys.stderr,
                     )
                     overall_rc = 1

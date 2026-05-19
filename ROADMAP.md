@@ -27,7 +27,55 @@ bundle to `frameworks/llm-dev-vN+1/`.
 
 ---
 
-## Unreleased — Codex dispatch modernization (v1.6 line, post-PR-#12 companion)
+## v1.6.0 — Draft (PR pending; ADR 0007 §4 framework-side work)
+
+**Driver.** Company-OS ADR 0007 ([PR #54](https://github.com/ohjonathan/company-os/pull/54))
+decides that Phase 2 strict-P3 unblocking requires an independent
+high-capability non-Claude third review family, with GPT/ChatGPT as
+the preferred direction, and explicitly rejects claude-haiku as the
+mechanical unlock. The framework-side prerequisites in ADR 0007 §5
+land here: family allowlist entry, real dispatch path, verifier
+recognition, and honest provider/family semantics.
+
+**Scope (v1.6.0).**
+- `gpt` family allowlist in `dispatch-family-review.sh`,
+  `verify-family-dispatch.sh`, `cli-probe.sh`,
+  `model-availability-probe.sh`.
+- `gpt`-family dispatch path via `codex exec` substrate (the only
+  OpenAI-family non-interactive CLI available locally; ChatGPT-auth).
+  Distinguishable argv shape (`--dangerously-bypass-approvals-and-
+  sandbox --sandbox workspace-write --output-last-message --model
+  <gpt-* literal>`) vs codex-family's modernized invocation (also
+  three-flag now per PR #13 / merge `ea7ec35`, but with stdin `-`
+  sentinel and no `--output-last-message --model gpt-*`). macOS
+  `/usr/sbin/gpt` defensively bypassed.
+- `PROVIDER_EQUIVALENCE` same-vendor guardrail mirrored in the three
+  verifier scripts. codex+gpt resolve to `openai`; the cross-provider-
+  adversarial gate switches to equivalence-class comparison via
+  `same_provider()`. Literal-stem `provider_of()` preserved unchanged
+  for receipt back-compat.
+- Negative regression fixture
+  (`manifest-codex-gpt-same-provider-adversarial.yaml`) and an
+  operator runbook README for landing the positive fixture in a
+  follow-up commit.
+
+**Deferred to v1.7+.**
+- `--family-as gpt-*` variant binding (OpenAI model lifecycle moves
+  fast; needs a stable allowlist + receipt-binding design).
+- `chatgpt` alias rejection persists (canonical `gpt` only).
+- `cli-probe.sh` / `model-availability-probe.sh` deeper integration
+  (currently report-only — there is no standalone gpt CLI to probe).
+
+**Out of scope.**
+- Replacing the deprecated `codex exec --full-auto` invocation in
+  codex-family dispatch — landed as PR #13 (merge `ea7ec35`),
+  see the v1.6 codex modernization section below.
+- The Company-OS PR #52 rebalance itself. Strict-P3 closure for
+  P2-S1 lives in `ohjonathan/company-os`, not the framework.
+
+---
+
+## v1.6 line — Codex dispatch modernization (PR #13, merge `ea7ec35`)
 
 **Status.** Companion follow-up to PR #12 (`codex/framework-gpt-review-family`).
 PR #12 added the `gpt` review family routed through the codex CLI
