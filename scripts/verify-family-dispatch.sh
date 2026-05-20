@@ -49,6 +49,7 @@ mode="allow-pending"
 intent_override=""
 result_override=""
 host_audit="no"
+adopter_root_override=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -57,11 +58,12 @@ while [[ $# -gt 0 ]]; do
     --intent)            shift; intent_override="${1:-}" ;;
     --result)            shift; result_override="${1:-}" ;;
     --host-audit)        host_audit="yes" ;;
+    --adopter-root)      shift; adopter_root_override="${1:-}" ;;
     -h|--help)
       cat <<'USAGE'
 usage: verify-family-dispatch.sh [--allow-pending|--require-complete]
                                  [--intent <path>] [--result <path>]
-                                 [--host-audit]
+                                 [--host-audit] [--adopter-root <path>]
 
 Cross-verify v1.3+ external family dispatch attestation files. Reads
 review-board/<ver>-dispatch-intent.yaml and review-board/<ver>-dispatch-
@@ -75,6 +77,13 @@ Modes:
                       resolved_executable_realpath exists as a regular
                       file on this host (host-local check; off by
                       default for portable cross-host verification).
+  --adopter-root <p>  (v1.6.1+ F31) override the walk-up adopter-root
+                      discovery and anchor at <p>. Use for fixtures or
+                      self-tests where the framework checkout is not
+                      hosted inside an adopter repo. When absent, walk
+                      upward from intent_path / cwd / bundle looking
+                      for .llm-dev/config.yaml, then .git, then
+                      manifests/ (mirrors dispatch-family-review.sh).
 
 Default discovery verifies EVERY *-dispatch-intent.yaml under review-
 board/ (not just the latest); a bad earlier intent cannot be masked
@@ -148,13 +157,13 @@ for intent_file in "${intent_files[@]}"; do
   # loop continues through all discovered intents and reports the worst
   # outcome via rc_overall.
   rc=0
-  python3 - "$intent_file" "$result_file" "$mode" "$bundle" "$host_audit" <<'PY' || rc=$?
+  python3 - "$intent_file" "$result_file" "$mode" "$bundle" "$host_audit" "$adopter_root_override" <<'PY' || rc=$?
 import os, sys, yaml, hashlib, subprocess, re, unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
-intent_path, result_path, mode, bundle, host_audit_arg = sys.argv[1:6]
+intent_path, result_path, mode, bundle, host_audit_arg, adopter_root_override = sys.argv[1:7]
 bundle = Path(bundle).resolve()
 intent_path = Path(intent_path).expanduser()
 result_path = Path(result_path).expanduser()
@@ -175,10 +184,17 @@ def detect_repo_root(bundle_path, intent_path):
     `.llm-dev/framework` as the repo root, so repo-relative artifacts under
     `docs/reviews` were incorrectly searched under
     `.llm-dev/framework/docs/reviews`.
+
+    F31 (v1.6.1): promote `.llm-dev/config.yaml` to PRIMARY marker so this
+    matches dispatch-family-review.sh:find_adopter_root exactly — both
+    scripts must agree on the adopter boundary or committed receipts and
+    re-verification disagree (Issue #53).
     """
     for start in (intent_path.parent, Path.cwd()):
         cur = start.resolve()
         for _ in range(8):
+            if (cur / ".llm-dev" / "config.yaml").is_file():
+                return cur
             if (cur / ".git").exists() or (cur / "manifests").exists():
                 return cur
             if cur.parent == cur:
@@ -192,7 +208,24 @@ def detect_repo_root(bundle_path, intent_path):
 # R-26 (MIN-01): promote repo_root to module scope so under_invalidated
 # can take a relative-path check (see below). Previously computed only
 # inside resolve_artifact_path.
-repo_root = detect_repo_root(bundle, intent_path)
+# F31 (v1.6.1): --adopter-root CLI override wins. Used by self-test
+# fixtures (e.g., gemini-wrapper-maintenance-fixture.py) that host the
+# framework checkout outside any adopter repo, or that want to anchor
+# at a synthetic adopter for isolation. Falls back to detect_repo_root
+# walk-up when omitted.
+if adopter_root_override:
+    _ar = Path(adopter_root_override).expanduser()
+    if not _ar.is_absolute():
+        _ar = (Path.cwd() / _ar).resolve()
+    if not _ar.is_dir():
+        print(
+            f"verify-family-dispatch: --adopter-root path is not a directory: {_ar}",
+            file=sys.stderr,
+        )
+        sys.exit(64)
+    repo_root = _ar.resolve()
+else:
+    repo_root = detect_repo_root(bundle, intent_path)
 host_audit = (host_audit_arg == "yes")
 cap_rank = {"direct-run": 2, "orchestrator-preflight": 1, "static-inspection": 0}
 
@@ -2346,7 +2379,9 @@ for d in dispatches:
     #   - realpath basename matches ALLOW_RE, OR the exact Claude Code
     #     version-manager contract is recorded:
     #       ~/.local/bin/claude -> ~/.local/share/claude/versions/<version>
-    #   - accepted stem equals execution_provider
+    #   - accepted stem equals execution_provider, with one narrow
+    #     exception (v1.6.1): gpt-family review through codex substrate
+    #     (see is_gpt_via_codex below).
     # Same-host audit (--host-audit, opt-in):
     #   - file exists as a regular file on this host
     if not is_orch_consolidation:
@@ -2379,11 +2414,38 @@ for d in dispatches:
             if accepted_stem is not None:
                 exp_prov = res.get("execution_provider", "")
                 if exp_prov and accepted_stem != exp_prov:
-                    add_problem(
-                        f"{accepted_source} stem {accepted_stem!r} "
-                        f"(realpath basename: {real_base!r}; exec basename: {exec_base!r}) "
-                        f"does not match execution_provider {exp_prov!r}"
+                    # F30 (v1.6.1 / Issue #53): narrow allowance for the
+                    # gpt review family invoked through the Codex CLI
+                    # substrate (ADR 0007 §4 provider-equivalence). The
+                    # dispatch must HONESTLY pre-declare the cross-substrate
+                    # combination in BOTH the intent (expected_cli=codex)
+                    # AND the result (execution_cli=codex), AND the realpath
+                    # stem must be codex. Any other stem-vs-provider mismatch
+                    # still fails. The wrapper at dispatch-family-review.sh
+                    # already enforces the same gate at invocation time
+                    # (gpt_via_codex_substrate); the verifier mirrors that
+                    # contract so committed receipts cannot launder a bogus
+                    # stem through a forged execution_provider.
+                    result_execution_cli = str(res.get("execution_cli", "") or "")
+                    intent_expected_cli = str(d.get("expected_cli", "") or "")
+                    is_gpt_via_codex = (
+                        exp_prov == "gpt"
+                        and accepted_stem == "codex"
+                        and result_execution_cli == "codex"
+                        and intent_expected_cli == "codex"
                     )
+                    if not is_gpt_via_codex:
+                        add_problem(
+                            f"{accepted_source} stem {accepted_stem!r} "
+                            f"(realpath basename: {real_base!r}; exec basename: {exec_base!r}) "
+                            f"does not match execution_provider {exp_prov!r}"
+                            + (
+                                f" (execution_cli={result_execution_cli!r}, "
+                                f"intent.expected_cli={intent_expected_cli!r})"
+                                if result_execution_cli or intent_expected_cli
+                                else ""
+                            )
+                        )
 
     # B10. provider_probe_hash format sanity. We don't recompute because
     # --version output changes across CLI releases and between hosts; the
