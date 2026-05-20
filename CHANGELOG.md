@@ -3,6 +3,91 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
+## v1.6.1 — Draft (PR pending, Company-OS Issue #53)
+
+Patch release for two structural defects in v1.6.0's gpt-family
+support that were exposed when Company-OS PR #52 attempted its
+strict-P3 rebalance under ADR 0007. Pure correctness repair — no
+policy change to strict-P3, no weakening of any verifier check, no
+schema change.
+
+**F30 — gpt-via-codex stem allowance at B7.**
+[`scripts/verify-family-dispatch.sh`](scripts/verify-family-dispatch.sh)
+B7 enforced `accepted_stem == execution_provider` unconditionally. With
+ADR 0007 §4 routing gpt-family dispatches through the Codex CLI
+substrate, every honest gpt-via-codex result (execution_provider=`gpt`
++ resolved_executable basename=`codex`) failed B7 even though
+[`scripts/dispatch-family-review.sh`](scripts/dispatch-family-review.sh):`gpt_via_codex_substrate`
+already enforced the same invariant at invocation time. The wrapper
+and verifier disagreed; committed receipts were unverifiable. v1.6.1
+adds a narrow allowance: when ALL of (execution_provider=gpt,
+accepted_stem=codex, execution_cli=codex, intent.expected_cli=codex)
+hold, the cross-substrate dispatch is accepted at B7. Any other
+stem-vs-provider mismatch (missing fields, foreign substrate stems,
+dishonest intent) still fails. Strict-P3 model-literal requirement
+(`gpt-*` literal, no `auto`), real binary attestation, hash/path
+containment, and PROVIDER_EQUIVALENCE cross-provider-adversarial all
+remain.
+
+**F31 — adopter-root anchoring agreement.**
+[`scripts/dispatch-family-review.sh`](scripts/dispatch-family-review.sh)
+recognized only the self-test layout `<repo>/frameworks/<name>/`. In
+the adopter layout `<adopter>/.llm-dev/framework/` it fell through to
+`repo_root=$bundle`, so `artifact_root: review-board` resolved under
+the framework submodule (`<adopter>/.llm-dev/framework/review-board/`)
+while
+[`scripts/verify-family-dispatch.sh`](scripts/verify-family-dispatch.sh):`detect_repo_root`
+walked upward and correctly anchored at `<adopter>`. v1.6.1 introduces
+a shared `find_adopter_root` walk-up rule (`.llm-dev/config.yaml`
+PRIMARY, then `.git`, then `manifests/`, cap 8 levels, final fallback
+to `bundle.parent.parent` for `frameworks/` or `.llm-dev/` layouts)
+implemented identically in both scripts. Both scripts also accept a
+new optional `--adopter-root <path>` flag for fixtures and explicit
+overrides. Security invariants (F19/F22/F23/F25/F26/F27 symlink +
+traversal + `_invalidated/` containment) apply unchanged under the new
+root.
+
+**Regression fixtures (F30, F31).**
+- [`examples/gpt-via-codex-fixture.py`](examples/gpt-via-codex-fixture.py)
+  ports the F30 predicate into Python and asserts the truth table
+  across 16 input combinations (native passes, gpt-via-codex happy
+  path, missing/wrong execution_cli, dishonest intent expected_cli,
+  foreign substrate stems) plus 4 conjunction-completeness checks.
+- [`examples/adopter-root-anchoring-fixture.py`](examples/adopter-root-anchoring-fixture.py)
+  ports both `find_adopter_root` and `detect_repo_root` into Python and
+  asserts wrapper/verifier agreement across self-test layout, adopter
+  layout, marker fallbacks (config.yaml/.git/manifests), the
+  no-markers final fallback, and `.llm-dev/config.yaml` dominance over
+  an ancestor `.git` decoy.
+- [`examples/adopter-root-anchoring-bash-fixture.sh`](examples/adopter-root-anchoring-bash-fixture.sh)
+  extracts the real `find_adopter_root` shell function from the
+  wrapper, sources it, and exercises it on a real tempdir tree
+  including the gitlink-style submodule shape (`.git` as a file, not a
+  directory) that the bash `[[ -d ]]` check must skip. Catches drift
+  the pure-logic port would miss.
+- All three fixtures registered in
+  [`scripts/verify-all.sh`](scripts/verify-all.sh).
+
+**B8.5 self-review — investigated, not changed.** The P2-S1 evidence
+that exposed these defects also showed every gpt dispatch intent
+carrying `authoring_session_family: gpt` while the orchestrator
+session was Claude. Under current B8.5 semantics this would require
+the gpt verdicts to carry `self_review: true` frontmatter. Read (A)
+adopter-side encoding bug: `authoring_session_family` should equal the
+orchestrator session's family, not the dispatched family — framework
+correct, fix at adopter. Read (B) framework ambiguity:
+`authoring_session_family` semantics underspecified for cross-family
+meta-orchestration through substrate-mediated dispatches; needs a
+separate `meta_orchestrator_family` vs `authoring_session_family`
+distinction. v1.6.1 takes no policy action; if (B) wins, a separate
+v1.7 issue will carry the field-split.
+
+**Company-OS impact.** After v1.6.1 tags, Company-OS PR #52 can bump
+`framework_ref: v1.6.1` in `.llm-dev/config.yaml` and replay the P2-S1
+strict-P3 rebalance. The same gpt-family dispatches that failed under
+v1.6.0 will now write to `<adopter>/review-board/` and verify cleanly
+end-to-end. No Company-OS product code changed in v1.6.1.
+
 ## v1.6.0 — Draft (PR pending, ADR 0007 §4)
 
 Add the `gpt` review family with honest same-vendor semantics so a

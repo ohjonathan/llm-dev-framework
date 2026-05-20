@@ -415,6 +415,48 @@ else
 fi
 echo
 
+# F30 (v1.6.1 / Issue #53) fixture: confirm the gpt-via-codex stem
+# allowance at B7 in verify-family-dispatch.sh accepts an honest
+# gpt-family review through the Codex CLI substrate while still
+# rejecting any other stem-vs-provider mismatch (bogus execution_cli,
+# missing intent.expected_cli, foreign substrate stems). Pure-logic
+# port of the predicate; trips if a future edit loosens the gate.
+echo "::: gpt-via-codex-fixture.py :::"
+if python3 "$bundle/examples/gpt-via-codex-fixture.py"; then
+  :
+else
+  failed+=("gpt-via-codex-fixture.py")
+fi
+echo
+
+# F31 (v1.6.1 / Issue #53) fixture: confirm dispatch-family-review.sh's
+# find_adopter_root walk-up agrees with verify-family-dispatch.sh's
+# detect_repo_root across self-test layout, adopter layout, gitlink
+# submodules, marker-fallback, and final-fallback shapes. Two
+# fixtures: the .py file ports both helpers into Python over a fake
+# in-memory filesystem; the .sh file extracts the REAL find_adopter_root
+# function from the wrapper and exercises it on a real tempdir tree
+# (catches drift the pure port would miss).
+echo "::: adopter-root-anchoring-fixture.py :::"
+if python3 "$bundle/examples/adopter-root-anchoring-fixture.py"; then
+  :
+else
+  failed+=("adopter-root-anchoring-fixture.py")
+fi
+echo
+echo "::: adopter-root-anchoring-bash-fixture.sh :::"
+if bash "$bundle/examples/adopter-root-anchoring-bash-fixture.sh"; then
+  :
+else
+  status=$?
+  if [[ $status -eq 2 ]]; then
+    skipped+=("adopter-root-anchoring-bash-fixture.sh")
+  else
+    failed+=("adopter-root-anchoring-bash-fixture.sh")
+  fi
+fi
+echo
+
 # M5 (v1.4+) fixture: confirm that the dispatch wrapper's 429
 # detection + bounded fallback-chain retry logic honors the contract:
 # primary success = no-op, non-429 errors not retried, empty chain
