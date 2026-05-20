@@ -457,6 +457,24 @@ else
 fi
 echo
 
+# F32 (v1.6.2 / Issue #53 follow-up): exercises the two embedded Python
+# heredocs in scripts/dispatch-family-review.sh that canonicalize
+# --artifact-path (F19) and --result-file (F23). The find_adopter_root
+# bash helper was fixed in v1.6.1, but each Python block re-derived
+# repo_root locally with the old `bundle.parent.name == "frameworks"`
+# condition and so still anchored under the framework submodule for
+# adopters using the `.llm-dev/framework/` layout. v1.6.2 passes the
+# bash-computed repo_root in and uses it directly. This fixture extracts
+# the REAL heredoc bodies from the wrapper and runs them against
+# synthetic adopter trees so regressions are caught at conformance time.
+echo "::: embedded-python-adopter-root-fixture.sh :::"
+if bash "$bundle/examples/embedded-python-adopter-root-fixture.sh"; then
+  :
+else
+  failed+=("embedded-python-adopter-root-fixture.sh")
+fi
+echo
+
 # M5 (v1.4+) fixture: confirm that the dispatch wrapper's 429
 # detection + bounded fallback-chain retry logic honors the contract:
 # primary success = no-op, non-429 errors not retried, empty chain

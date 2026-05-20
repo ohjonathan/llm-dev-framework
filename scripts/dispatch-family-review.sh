@@ -949,13 +949,20 @@ esac
 # M8 (v1.4+): $rb_lexical_abs is either the default `<bundle>/review-board`
 # (legacy v1.3 behavior) or the configured `artifact_root` under the
 # repo root. All security invariants apply identically under either.
-artifact_check="$(python3 - "$artifact_path" "$bundle" "$rb_lexical_abs" <<'PY'
+artifact_check="$(python3 - "$artifact_path" "$bundle" "$rb_lexical_abs" "$repo_root" <<'PY'
 import os, sys
 from pathlib import Path
-rel, bundle, rb_lexical_str = sys.argv[1:4]
+rel, bundle, rb_lexical_str, repo_root_str = sys.argv[1:5]
 bundle = Path(bundle)
 rb_lexical = Path(rb_lexical_str)
-repo_root = bundle.parent.parent if bundle.parent.name == "frameworks" else bundle
+# F32 (v1.6.2 / Issue #53 follow-up): use the bash-computed adopter root
+# directly. The pre-v1.6.2 fallback `bundle.parent.parent if
+# bundle.parent.name == "frameworks" else bundle` re-derived repo_root in
+# Python and missed the `.llm-dev/framework` adopter layout, so paths
+# resolved under `<adopter>/.llm-dev/framework/review-board/` even when
+# find_adopter_root/--adopter-root had already anchored at `<adopter>`.
+# Single source of truth: the bash wrapper passes its own repo_root in.
+repo_root = Path(repo_root_str)
 legacy_rb = (bundle / "review-board")
 is_legacy = (rb_lexical.resolve() == legacy_rb.resolve()) if legacy_rb.exists() else (str(rb_lexical) == str(legacy_rb))
 if rel.startswith("frameworks/"):
@@ -1048,13 +1055,15 @@ esac
 # M8 (v1.4+): same parameterization as F19 — $rb_lexical_abs is either
 # legacy `<bundle>/review-board` or a configured `artifact_root` under
 # repo root.
-result_check="$(python3 - "$result_file" "$bundle" "$rb_lexical_abs" <<'PY'
+result_check="$(python3 - "$result_file" "$bundle" "$rb_lexical_abs" "$repo_root" <<'PY'
 import os, sys
 from pathlib import Path
-raw, bundle, rb_lexical_str = sys.argv[1:4]
+raw, bundle, rb_lexical_str, repo_root_str = sys.argv[1:5]
 bundle = Path(bundle)
 rb_lexical = Path(rb_lexical_str)
-repo_root = bundle.parent.parent if bundle.parent.name == "frameworks" else bundle
+# F32 (v1.6.2): see artifact_check above — use the bash-computed
+# adopter root rather than re-deriving from bundle.parent.name.
+repo_root = Path(repo_root_str)
 legacy_rb = (bundle / "review-board")
 is_legacy = (rb_lexical.resolve() == legacy_rb.resolve()) if legacy_rb.exists() else (str(rb_lexical) == str(legacy_rb))
 if raw.startswith("frameworks/"):

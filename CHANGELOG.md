@@ -3,6 +3,65 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
+## v1.6.2 — Draft (PR pending, Company-OS Issue #53 follow-up)
+
+Patch release for an embedded-Python regression that survived v1.6.1's
+F31 fix. Pure correctness repair — no policy change, no weakening of
+any containment check, no schema change.
+
+**F32 — adopter-root agreement inside the F19/F23 Python heredocs.**
+v1.6.1 fixed the bash side of
+[`scripts/dispatch-family-review.sh`](scripts/dispatch-family-review.sh)
+so `find_adopter_root` / `--adopter-root` correctly anchor at the
+adopter for both `<repo>/frameworks/<name>/` and
+`<adopter>/.llm-dev/framework/` layouts. But the wrapper also contains
+two embedded Python heredocs that canonicalize `--artifact-path` (F19,
+around line 952) and `--result-file` (F23, around line 1058). Each
+heredoc re-derived `repo_root` LOCALLY with the pre-v1.6.1 condition
+`bundle.parent.parent if bundle.parent.name == "frameworks" else bundle`,
+which ignored both the new `.llm-dev/framework/` layout AND the
+bash-computed `repo_root`. The wrapper thus still resolved
+`artifact_root: review-board` under
+`<adopter>/.llm-dev/framework/review-board/` and refused the dispatch
+with `--artifact-path resolves outside …`. Surfaced during the
+Company-OS P2-S1 strict-P3 replay attempt under v1.6.1.
+
+v1.6.2 passes the bash-computed `repo_root` into each heredoc as a
+fourth argument and uses it directly — single source of truth between
+bash and Python. The Python blocks no longer reference
+`bundle.parent.name`; future layouts only need a bash change.
+
+All containment invariants are preserved:
+- F19 traversal rejection (`OUTSIDE:…`), absolute-path outside repo
+  rejection, and `_invalidated/` component rejection still fire.
+- F23 traversal rejection, `_invalidated/` rejection, and the
+  `*-dispatch-result.yaml` suffix requirement still fire.
+- F26/F27 symlink walk over the configured root still fires before any
+  write or resolution.
+
+**Regression fixture (F32).**
+- [`examples/embedded-python-adopter-root-fixture.sh`](examples/embedded-python-adopter-root-fixture.sh)
+  extracts the REAL F19 and F23 heredoc bodies from
+  `scripts/dispatch-family-review.sh` and runs each against synthetic
+  on-disk adopter trees. Asserts (1) `.llm-dev/framework/` adopter
+  layout resolves under `<adopter>/review-board/`, NOT under the
+  framework submodule; (2) self-test `frameworks/<name>/` layout is
+  unchanged; (3) traversal, `_invalidated/`, absolute-outside, and
+  symlinked-root rejections all still fire under both F19 and F23;
+  (4) F23 wrong-suffix rejection still fires. A structural self-test
+  in the fixture refuses to run if either heredoc regresses to a
+  three-argument shape or to deriving `repo_root` from
+  `bundle.parent.name` — the v1.6.1 failure mode would be caught
+  loudly at conformance time. Registered in
+  [`scripts/verify-all.sh`](scripts/verify-all.sh) alongside the
+  v1.6.1 F31 fixtures.
+
+**Company-OS impact.** After v1.6.2 tags, Company-OS PR #52 can bump
+`framework_ref: v1.6.2` in `.llm-dev/config.yaml` and replay the P2-S1
+strict-P3 dispatches. The embedded Python now agrees with the bash
+wrapper that artifacts live at `<adopter>/review-board/` for the
+`.llm-dev/framework/` layout. No Company-OS product code changed.
+
 ## v1.6.1 — Draft (PR pending, Company-OS Issue #53)
 
 Patch release for two structural defects in v1.6.0's gpt-family
