@@ -83,6 +83,19 @@
 #                             F22 / F23 / F25 / F26 / F27 symlink +
 #                             traversal + _invalidated/ checks) apply
 #                             unchanged under the configured root.
+#   --adopter-root <path>     (v1.6.1+ F31) absolute path naming the
+#                             adopter repo root used as the anchor for
+#                             repo-relative artifact_root resolution.
+#                             When absent, the wrapper walks upward from
+#                             the framework checkout looking for
+#                             `.llm-dev/config.yaml` (primary marker),
+#                             then `.git` / `manifests/`. Pre-v1.6.1
+#                             dropped this discovery in adopter layouts
+#                             (`<adopter>/.llm-dev/framework/`) and
+#                             anchored under the framework submodule,
+#                             desynchronizing wrapper writes from
+#                             verifier reads (Issue #53). Explicit
+#                             override is primarily for fixtures.
 #
 # Provider-capacity fallback (v1.4+ M5):
 #   When the dispatch's intent entry declares an optional
@@ -168,6 +181,7 @@ cli_binary_override=""
 cap_override=""
 orchestrator_family=""
 artifact_root_arg=""
+adopter_root_arg=""
 test_mode=0
 
 # Issue #5: strict-P3 lifecycle receipt append. When --append-receipt is
@@ -205,6 +219,7 @@ while [[ $# -gt 0 ]]; do
     --intent-file)         shift; intent_file="${1:-}" ;;
     --result-file)         shift; result_file="${1:-}" ;;
     --artifact-root)       shift; artifact_root_arg="${1:-}" ;;
+    --adopter-root)        shift; adopter_root_arg="${1:-}" ;;
     --cli-binary)          shift; cli_binary_override="${1:-}" ;;
     --evidence-cap)        shift; cap_override="${1:-}" ;;
     --orchestrator-family) shift; orchestrator_family="${1:-}" ;;
@@ -459,10 +474,65 @@ fi
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 bundle="$(cd "$here/.." && pwd)"
-if [[ "$(basename "$(dirname "$bundle")")" == "frameworks" ]]; then
+
+# F31 (v1.6.1 / Issue #53): adopter-root resolution must agree with
+# verify-family-dispatch.sh:detect_repo_root. The pre-v1.6.1 wrapper only
+# recognized the self-test layout `frameworks/<name>/`; in the adopter
+# layout `<adopter>/.llm-dev/framework/` it fell through to repo_root=
+# $bundle, so `artifact_root: review-board` resolved under the framework
+# submodule (`<adopter>/.llm-dev/framework/review-board/`) while the
+# verifier (invoked from the adopter repo) correctly anchored at
+# `<adopter>/review-board/`. The two scripts disagreed and committed
+# receipts encoded the wrong adopter-relative paths.
+#
+# Walk-up rules (mirror verify-family-dispatch.sh:detect_repo_root):
+#   1) --adopter-root CLI flag wins when given.
+#   2) `<bundle>/../<name>` where dir contains `.llm-dev/config.yaml`
+#      (PRIMARY adopter marker) — definitive signal.
+#   3) `<bundle>/../..` self-test layout where parent dir name is
+#      `frameworks` (existing behavior preserved).
+#   4) Walk upward from $bundle looking for `.llm-dev/config.yaml` (8
+#      levels max), then `.git`, then `manifests/`.
+#   5) Final fallback: $bundle (self-tests inside the framework checkout
+#      with no parent adopter and no .git).
+find_adopter_root() {
+  local start="$1" cur parent_name
+  cur="$(cd "$start" && pwd -P)"
+  for _ in 1 2 3 4 5 6 7 8; do
+    if [[ -f "$cur/.llm-dev/config.yaml" ]]; then
+      printf '%s\n' "$cur"; return 0
+    fi
+    if [[ -d "$cur/.git" ]] || [[ -d "$cur/manifests" ]]; then
+      printf '%s\n' "$cur"; return 0
+    fi
+    if [[ "$cur" == "/" ]]; then break; fi
+    cur="$(dirname "$cur")"
+  done
+  # F31: final fallback when no markers are reachable. Mirrors
+  # verify-family-dispatch.sh:detect_repo_root's
+  # `bundle_path.parent.name in {"frameworks", ".llm-dev"}` branch so the
+  # wrapper and verifier agree even in pathological setups (e.g., a
+  # bare framework checkout outside any adopter repo). Real adopters
+  # always carry .git or .llm-dev/config.yaml; this fallback exists
+  # only to keep the two helpers structurally identical.
+  parent_name="$(basename "$(dirname "$start")")"
+  if [[ "$parent_name" == "frameworks" ]] || [[ "$parent_name" == ".llm-dev" ]]; then
+    (cd "$start/../.." && pwd -P)
+    return 0
+  fi
+  printf '%s\n' "$start"
+}
+
+if [[ -n "$adopter_root_arg" ]]; then
+  if [[ ! -d "$adopter_root_arg" ]]; then
+    echo "dispatch-family-review: --adopter-root path does not exist: $adopter_root_arg" >&2
+    exit 64
+  fi
+  repo_root="$(cd "$adopter_root_arg" && pwd -P)"
+elif [[ "$(basename "$(dirname "$bundle")")" == "frameworks" ]]; then
   repo_root="$(cd "$bundle/../.." && pwd)"
 else
-  repo_root="$bundle"
+  repo_root="$(find_adopter_root "$bundle")"
 fi
 
 # ---- M8: artifact-root resolution ------------------------------------

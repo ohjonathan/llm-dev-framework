@@ -27,6 +27,51 @@ bundle to `frameworks/llm-dev-vN+1/`.
 
 ---
 
+## v1.6.1 — Draft (PR pending; Company-OS Issue #53 remediation)
+
+**Driver.** Company-OS PR #52 attempted its strict-P3 rebalance under
+v1.6.0 and surfaced two structural defects in the gpt-family + adopter
+plumbing introduced in v1.6.0. Pure correctness repair; no policy
+change.
+
+**Scope (v1.6.1).**
+- F30: B7 stem allowance for gpt-via-codex in
+  [`scripts/verify-family-dispatch.sh`](scripts/verify-family-dispatch.sh).
+  Narrow gate requires honest pre-declaration in BOTH the intent
+  (`expected_cli: codex`) AND the result (`execution_cli: codex`)
+  alongside `execution_provider: gpt` and `accepted_stem: codex`. Any
+  other stem-vs-provider mismatch still fails.
+- F31: `find_adopter_root` walk-up in
+  [`scripts/dispatch-family-review.sh`](scripts/dispatch-family-review.sh)
+  mirrored by `detect_repo_root` in
+  [`scripts/verify-family-dispatch.sh`](scripts/verify-family-dispatch.sh).
+  Walk-up rules: `.llm-dev/config.yaml` PRIMARY, then `.git`, then
+  `manifests/`, 8-level cap, final-fallback `bundle.parent.parent` for
+  `frameworks/` and `.llm-dev/` layouts. Both scripts gain optional
+  `--adopter-root <path>` for fixtures and explicit overrides.
+- Regression fixtures: `examples/gpt-via-codex-fixture.py`,
+  `examples/adopter-root-anchoring-fixture.py`,
+  `examples/adopter-root-anchoring-bash-fixture.sh` (wired into
+  `scripts/verify-all.sh`).
+- B8.5 self-review semantics for substrate-mediated dispatches:
+  investigated, documented in CHANGELOG, deferred (no behavior
+  change).
+
+**Deferred to v1.7.**
+- Possible split of `authoring_session_family` into
+  `meta_orchestrator_family` + `authoring_session_family` if B8.5
+  ambiguity escalates beyond an adopter-side encoding fix.
+- Variant binding (`--family-as gpt-*`) per v1.6.0 roadmap.
+
+**Out of scope.**
+- Strict-P3 policy. v1.6.1 does not relax model-literal requirement,
+  real-binary attestation, hash/path containment, or
+  PROVIDER_EQUIVALENCE.
+- The Company-OS PR #52 rebalance itself; once v1.6.1 tags, the
+  rebalance replays cleanly under it.
+
+---
+
 ## v1.6.0 — Draft (PR pending; ADR 0007 §4 framework-side work)
 
 **Driver.** Company-OS ADR 0007 ([PR #54](https://github.com/ohjonathan/company-os/pull/54))

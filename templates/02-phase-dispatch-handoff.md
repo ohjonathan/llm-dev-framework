@@ -283,12 +283,12 @@ files co-located with the deliverable's review-board:
 
   dispatches:
     - dispatch_id: <stable-id, e.g., llm-dev-v1.3.0-gemini-peer>
-      family:            <codex | gemini | claude>
+      family:            <codex | gemini | claude | gpt>
       role:              <exact role label; wrapper --lens MUST match this value>
       review_mode:       <focused-adversarial | full-3-lens | meta-consolidation>
-      expected_provider: <codex | gemini | claude>   # MUST match family
-      expected_cli:      <codex | gemini | claude>   # CLI binary name
-      expected_model:    auto                        # v1.3+ default under P14 (see below)
+      expected_provider: <codex | gemini | claude | gpt>  # native: equals family
+      expected_cli:      <codex | gemini | claude>        # CLI binary name; for family=gpt this MUST be 'codex' (ADR 0007 §4 substrate)
+      expected_model:    auto                        # v1.3+ default under P14 (see below); for family=gpt MUST be a gpt-* literal
       expected_artifact: <path relative to repo root>
       evidence_cap:      <direct-run | orchestrator-preflight | static-inspection>
       dispatch_method:   <external-cli | orchestrator-consolidation>  # default external-cli
@@ -359,9 +359,9 @@ files co-located with the deliverable's review-board:
       family:                        <fam>
       role:                          <role>
       execution_provider:            <fam>              # MUST equal intent.expected_provider
-      execution_cli:                 <cli>
+      execution_cli:                 <cli>              # MUST equal intent.expected_cli; for family=gpt this is 'codex' (substrate)
       resolved_executable:           <absolute path on dispatch host>
-      resolved_executable_realpath:  <symlink-resolved; basename matches wrapper allowlist regex, stem == family>
+      resolved_executable_realpath:  <symlink-resolved; basename matches wrapper allowlist regex; stem == execution_provider EXCEPT v1.6.1 F30 gpt-via-codex (stem=codex with execution_provider=gpt)>
       cli_version:                   <from --version>
       provider_probe_hash:           sha256:<hash of version/help output>
       model_id:                      <value passed to --model, or 'auto'>

@@ -188,11 +188,17 @@ def gemini_artifact_diagnostic(raw_stdout: str, preexisting: str) -> dict:
 
 
 def run_verify(intent_path: Path, result_path: Path) -> subprocess.CompletedProcess[str]:
+    # F31 (v1.6.1): pin --adopter-root at ROOT (the framework checkout)
+    # so this fixture's tempdir-under-framework artifacts are not
+    # mis-resolved against the real adopter walk-up. Same rationale
+    # for the wrapper invocations below.
     return subprocess.run(
         [
             "bash",
             str(VERIFY),
             "--require-complete",
+            "--adopter-root",
+            str(ROOT),
             "--intent",
             str(intent_path),
             "--result",
@@ -784,6 +790,8 @@ def main() -> int:
             [
                 "bash",
                 str(DISPATCH),
+                "--adopter-root",
+                str(ROOT),
                 "--family",
                 "codex",
                 "--lens",
@@ -855,6 +863,8 @@ def main() -> int:
             [
                 "bash",
                 str(DISPATCH),
+                "--adopter-root",
+                str(ROOT),
                 "--family",
                 "gemini",
                 "--lens",
@@ -933,6 +943,8 @@ def main() -> int:
             [
                 "bash",
                 str(DISPATCH),
+                "--adopter-root",
+                str(ROOT),
                 "--family",
                 "gemini",
                 "--lens",
@@ -1013,6 +1025,8 @@ def main() -> int:
             [
                 "bash",
                 str(DISPATCH),
+                "--adopter-root",
+                str(ROOT),
                 "--family",
                 "gemini",
                 "--lens",
@@ -1100,6 +1114,8 @@ def main() -> int:
             [
                 "bash",
                 str(DISPATCH),
+                "--adopter-root",
+                str(ROOT),
                 "--family",
                 "gemini",
                 "--lens",
@@ -1185,6 +1201,8 @@ def main() -> int:
             [
                 "bash",
                 str(DISPATCH),
+                "--adopter-root",
+                str(ROOT),
                 "--family",
                 "gemini",
                 "--lens",
@@ -1279,6 +1297,8 @@ def main() -> int:
             [
                 "bash",
                 str(DISPATCH),
+                "--adopter-root",
+                str(ROOT),
                 "--family",
                 "gemini",
                 "--lens",
@@ -1370,6 +1390,8 @@ def main() -> int:
             [
                 "bash",
                 str(DISPATCH),
+                "--adopter-root",
+                str(ROOT),
                 "--family",
                 "gemini",
                 "--lens",
