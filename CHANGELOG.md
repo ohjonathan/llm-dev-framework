@@ -3,6 +3,158 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
+## v1.7.1 — Draft (PR pending, Issues #10, #11 — adopter path + evidence integrity hardening)
+
+Patch release on top of v1.7.0 that closes five operator-experience
+gaps observed in adopter lifecycles, without weakening any existing
+strict-P3 invariant. Every v1.0.0 – v1.7.0 manifest, dispatch result,
+lifecycle receipt, and committed fixture continues to validate
+unchanged; new schema fields are optional; the expanded strict-P3
+phase diagnostics are gated on `manifest_version: "1.7.1"` so legacy
+fixtures preserve their declared exit codes and stderr match strings.
+The implementation itself was carried out as the handoff's allowed
+outside-framework direct-implementation override; the slice does NOT
+claim strict-P3 certification (see PROVENANCE.md "honest-provenance
+note" and `docs/handoffs/2026-05-21-v1.7.1-adopter-path-evidence-integrity-orchestrator-prompt.md`).
+Issues #10 and #11 contain broader adopter backlog that this patch
+does NOT close — see the per-workstream sections below for the exact
+bullet coverage map.
+
+**Workstream A — adopter-root realpath containment (Issue #11).**
+New module [`scripts/_lib/adopter_root.py`](scripts/_lib/adopter_root.py)
+is the single source of truth for adopter-root + framework-root
+resolution and realpath-based path containment. API:
+- `resolve_adopter_root(start, override=None)` mirrors the F31/F32
+  walk-up at [`scripts/dispatch-family-review.sh:525-551`](scripts/dispatch-family-review.sh#L525-L551)
+  exactly (`.llm-dev/config.yaml` → `.git`/`manifests/` → fallback).
+- `resolve_framework_root(start)` locates the framework bundle by
+  walking up for `framework.md` + `scripts/llm-dev`.
+- `assert_path_contained(candidate, adopter_root, framework_root, ...)`
+  realpath-resolves both sides, rejects paths outside the adopter
+  repo, and — in adopter mode (adopter_root != framework_root) —
+  rejects paths under the framework submodule unless
+  `allow_framework_owned=True`.
+- `ContainmentError.format_diagnostic()` produces the canonical
+  6-line operator diagnostic (resolved adopter root, resolved
+  framework root if different, offending path as provided, offending
+  after realpath, expected containment root, source field/command).
+[`scripts/dispatch-family-review.sh`](scripts/dispatch-family-review.sh)
+defines `v171_containment_check` after `$repo_root` resolution
+(around line 565) and calls it on `--artifact-path` (before F19) and
+`--result-file` (before F23). Containment failures exit 65 with the
+6-line diagnostic; F19/F23's existing rb_lexical checks still apply
+afterward. Self-test mode (adopter_root == framework_root) is a
+no-op for the framework-submodule branch so every existing
+in-framework fixture continues to pass.
+
+**Workstream B — Gemini workspace cwd anchored at adopter root
+(Issue #11).** [`scripts/dispatch-family-review.sh`](scripts/dispatch-family-review.sh)
+Gemini dispatch branch (around line 1484) now wraps the CLI
+invocation in `(cd "$repo_root" && ...)` so Gemini's own workspace
+matches the effective workspace of every other family. The codex /
+claude / gpt branches are intentionally NOT wrapped (codex passes
+prompt via stdin and reads sandbox flags; claude uses `--add-dir`;
+gpt routes through codex). The v1.7.0 stdout-only contract and
+verdict-shape gating are unchanged.
+
+**Workstream C — receipt-safe artifact hygiene policy (Issue #11).**
+[`manifest/deliverable-manifest.schema.yaml`](manifest/deliverable-manifest.schema.yaml)
+adds new optional top-level property `hygiene_exemptions[]` whose
+items require `{artifact_path, artifact_sha256,
+receipt_path_or_item_id, gate_rule, reason,
+final_approval_disposition}` and forbid `additionalProperties`.
+`artifact_path` rejects glob metacharacters (`*`, `?`) and trailing
+slashes (directories); `gate_rule` is a closed enum
+(`trailing-whitespace`, `final-newline`, `mixed-eol`); rule
+wildcards are not acceptable. New script
+[`scripts/verify-hygiene-exemptions.sh`](scripts/verify-hygiene-exemptions.sh)
+mechanically enforces the schema plus byte-level + receipt-pinning
+invariants: the exemption sha256 must match bytes on disk; the named
+receipt must be present in the lifecycle receipt inventory; the
+receipt's `output_artifact_path` and `output_artifact_sha256` must
+agree with the exemption. Wired into
+[`scripts/verify-all.sh`](scripts/verify-all.sh) `checks=( ... )`.
+
+**Workstream D — strict-P3 hard-required phase clarity (Issue #11).**
+[`manifest/deliverable-manifest.schema.yaml`](manifest/deliverable-manifest.schema.yaml)
+enum gains `"1.7.1"` and a new optional informational field
+`strict_p3_required_phases` (must equal `["B.1", "D.2", "D.5"]` when
+present). [`scripts/verify-lifecycle.sh`](scripts/verify-lifecycle.sh)
+strict-P3 enforcement at line 517-552 is refactored: when
+`manifest_version >= "1.7.1"`, three per-phase diagnostics are
+emitted (B.1 spec-review, D.2 code-review, D.5 verifier-role) plus
+an explicit note that B.3 / D.3 absence is permitted only under
+`consolidation_mode: fast-path` and that D.6 final approval is
+separate from family-dispatch evidence. For
+`manifest_version < "1.7.1"`, the v1.7.0 collapsed message is
+preserved exactly so every existing fixture exit code and stderr
+match string holds.
+
+**Workstream E — staging & path verification helper (Issue #10
+overlap).** New script
+[`scripts/verify-staging.sh`](scripts/verify-staging.sh) inspects git
+index + working tree state BEFORE commit, with flags:
+`--manifest`, `--adopter-root`, `--framework-root`, `--expect`,
+`--forbid`, `--forbid-unstaged`, `--summary-untracked`,
+`--allow-submodule-untracked`, `--branch-check`, `--max-untracked`.
+Default forbid list auto-includes the framework submodule path
+when the install layout is `<adopter>/.llm-dev/framework`.
+Exposed adopter-side as `scripts/llm-dev verify-staging` (see
+`cmd_verify_staging` in [`scripts/llm-dev`](scripts/llm-dev)) and
+wired into the `checks=( ... )` array of
+[`scripts/verify-all.sh`](scripts/verify-all.sh) via a temp-adopter
+fixture loop.
+
+**Fixtures added (all wired into `scripts/verify-all.sh`):**
+- `examples/v1_7_1-adopter-root-containment-fixture.py` — eight cases
+  covering Workstream A.
+- `examples/v1_7_1-gemini-workspace-fixture.py` — eight cases pinning
+  the Gemini dispatch branch's `(cd "$repo_root" && ...)` wrap.
+- `examples/v1_7_1-required-phase-clarity-fixture.py` — five cases
+  covering Workstream D (per-phase named diagnostics + backward compat).
+- `examples/v1_7_1-hygiene-exemption-fixture.py` — eight cases covering
+  Workstream C (happy + 7 rejection cases).
+- `examples/v1_7_1-verify-staging-fixture.sh` — seven cases covering
+  Workstream E with a real `git init` adopter tempdir.
+
+**Documentation surface:** README.md, ROADMAP.md, CHANGELOG.md,
+framework.md, playbook.md, PROVENANCE.md, tokens.md, manifest schema,
+and templates 02 / 07 / 15 all updated to keep behavior + docs in
+sync per the handoff "Public Docs to Update" requirement.
+
+**Backward-compatibility statement.** Every v1.0.0 – v1.7.0 manifest,
+dispatch result, lifecycle receipt, and committed fixture validates
+unchanged. The four `manifest-parallel-*` fixtures, the 10
+`manifest-strict-*` / `manifest-*-mismatch` fixtures, and the 19
+`lifecycle-claim-*` fixtures all preserve their declared exit codes.
+New schema fields are optional. The expanded strict-P3 per-phase
+diagnostics are gated on `manifest_version: "1.7.1"`; older manifests
+receive the v1.7.0 collapsed message verbatim.
+
+**Issue coverage map.**
+
+| Issue | Item | Status in v1.7.1 |
+| --- | --- | --- |
+| #11 | Adopter-root anchoring for `.llm-dev/framework` layout | **Complete** (Workstream A) |
+| #11 | Output-path realpath containment + 6-line diagnostic | **Complete** (Workstream A) |
+| #11 | Gemini workspace rooted at adopter | **Complete** (Workstream B) |
+| #11 | Receipt-safe artifact hygiene policy + mechanical gate | **Complete** (Workstream C) |
+| #11 | Strict-P3 hard-required phase diagnostics | **Complete** (Workstream D) |
+| #11 | Historical receipt-gap replay / disposition workflow | Deferred (handoff out-of-scope) |
+| #11 | Generated canonical verifier command blocks | Deferred (handoff out-of-scope) |
+| #11 | Self-contradicting grep-gate linter | Deferred (handoff out-of-scope) |
+| #10 | Staging + path verifier (overlap with #11 path mistakes) | **Complete** (Workstream E) |
+| #10 | Provider-limited fallback lifecycle mode | Deferred (v1.8.0 next slice) |
+| #10 | Cross-repo dependency probes | Deferred (handoff out-of-scope) |
+| #10 | Merge-authority action grammar | Deferred (handoff out-of-scope) |
+| #10 | Full review-family chain-depth reporting | Deferred (handoff out-of-scope) |
+| #10 | Adversarial fresh-surface prompt requirement | Deferred (handoff out-of-scope) |
+| #10 | Closeout-proof deliverable type | Deferred (handoff out-of-scope) |
+| #10 | Gate-only invariant metadata | Deferred (handoff out-of-scope) |
+| #10 | Convergence metrics | Deferred (handoff out-of-scope) |
+
+This patch does NOT close issues #10 or #11.
+
 ## v1.7.0 — Draft (PR pending, Issues #16, #17, #18 — strict-P3 hardening)
 
 Minor release that hardens four connected strict-P3 failure classes

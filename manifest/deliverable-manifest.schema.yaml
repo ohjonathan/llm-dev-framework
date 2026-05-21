@@ -273,7 +273,7 @@ properties:
           strict-P3 failure into one of eight recovery classes and
           prints the next action. Diagnostic only — no file mutation.
     type: string
-    enum: ["1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", "1.7.0"]
+    enum: ["1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", "1.7.0", "1.7.1"]
 
   user_facing:
     description: When true, Phases B.1/B.2/D.2 require a Product reviewer (Template 19) in model_assignments. Enforcement lives in verify-p3.sh. Default false preserves v1.0.0 behavior.
@@ -911,6 +911,107 @@ properties:
       the CI hardening path and remains future work — do not overclaim.
     type: string
     minLength: 1
+
+  hygiene_exemptions:
+    description: |
+      (v1.7.1+, Workstream C) Optional list of exact path + sha256
+      exemptions for receipt-pinned artifacts that fail a hygiene gate
+      (trailing whitespace, final newline, mixed line endings) but
+      whose bytes MUST stay immutable because a strict-P3 lifecycle
+      receipt has already bound the sha256. Each exemption names ONE
+      artifact path, ONE sha256, the gate rule being bypassed, the
+      reason, and the final-approval disposition. Globs, directories,
+      and rule-wide bypasses are not acceptable — every item must
+      target exactly one file. Mechanical enforcement lives in
+      scripts/verify-hygiene-exemptions.sh. Receipt-pinned artifact
+      bytes remain immutable evidence; the exemption is a deliverable-
+      level disposition of the receipt-bound bytes, not a license to
+      mutate them. Changing the bytes after the receipt is bound
+      invalidates the receipt and requires either a redispatch or a
+      supersede record. Optional; pre-v1.7.1 manifests validate
+      unchanged.
+    type: array
+    items:
+      type: object
+      required:
+        - artifact_path
+        - artifact_sha256
+        - receipt_path_or_item_id
+        - gate_rule
+        - reason
+        - final_approval_disposition
+      additionalProperties: false
+      properties:
+        artifact_path:
+          description: |
+            Repo-relative path to the receipt-pinned artifact. Rejects
+            glob metacharacters (* ?) and directory entries (trailing /);
+            exactly one file per exemption.
+          type: string
+          minLength: 1
+          pattern: "^[^*?]+[^/]$"
+        artifact_sha256:
+          description: |
+            sha256 of artifact_path bytes that the exemption disposes.
+            verify-hygiene-exemptions.sh recomputes and rejects on
+            mismatch. The `sha256:` prefix is permitted but not required.
+          type: string
+          pattern: "^(sha256:)?[0-9a-f]{64}$"
+        receipt_path_or_item_id:
+          description: |
+            Either the repo-relative path to the lifecycle receipt
+            inventory entry that pinned this artifact, or the
+            `run_id` of the receipt within the inventory.
+          type: string
+          minLength: 1
+        gate_rule:
+          description: |
+            Name of the hygiene rule being exempted. Wildcards rejected;
+            the enum is the closed set of rules a v1.7.1 hygiene gate
+            may enforce. Add new rules to this enum AND to
+            scripts/verify-hygiene-exemptions.sh together.
+          type: string
+          enum:
+            - trailing-whitespace
+            - final-newline
+            - mixed-eol
+        reason:
+          description: One-paragraph human-readable reason for the disposition.
+          type: string
+          minLength: 1
+        final_approval_disposition:
+          description: |
+            How the D.6 final-approval gate handled (or will handle)
+            this exemption. Free-text; an audit-trail field captured by
+            PROVENANCE.md §"Hygiene-exemption audit trail".
+          type: string
+          minLength: 1
+        disposable_after_merge:
+          description: |
+            Optional. When true, the exemption may be removed once the
+            deliverable lands (e.g., supersession by a later receipt).
+            Defaults to false (exemption persists as historical
+            evidence debt).
+          type: boolean
+          default: false
+
+  strict_p3_required_phases:
+    description: |
+      (v1.7.1+, Workstream D) Optional informational mirror of the
+      strict-P3 hard-required phases (B.1 / D.2 / D.5). When present
+      it MUST equal ["B.1", "D.2", "D.5"]; the field exists so a
+      manifest can self-document its strict-P3 contract without
+      tripping the schema's additionalProperties guard. Operators
+      who explicitly want the v1.7.1 per-phase diagnostics can rely
+      on `manifest_version: "1.7.1"` alone — this field is a
+      readability aid, not a behavior switch.
+    type: array
+    items:
+      type: string
+      enum: ["B.1", "D.2", "D.5"]
+    minItems: 3
+    maxItems: 3
+    uniqueItems: true
 
   p3_exception:
     description: |

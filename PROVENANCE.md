@@ -177,6 +177,67 @@ are not part of the contract.
   downstream review artifacts produced by deliverables using the
   framework.
 
+## Hygiene-exemption audit trail (v1.7.1+)
+
+v1.7.1 introduces the receipt-safe artifact hygiene policy. Receipt-
+pinned artifact bytes are immutable evidence: once
+[`scripts/dispatch-family-review.sh`](scripts/dispatch-family-review.sh)
+writes a `lifecycle-receipts.yaml` entry binding
+`output_artifact_sha256` to `output_artifact_path`, the orchestrator
+MUST NOT silently rewrite those bytes to fix a hygiene gate failure.
+When the bytes drift from the bound sha256 the receipt is invalidated;
+the only valid recoveries are redispatch (new receipt, fresh dispatch
+bundle) or supersession (later canonical artifact recorded as
+historical evidence debt).
+
+The new optional manifest field `hygiene_exemptions[]` is the
+mechanism by which an orchestrator records the third recovery option:
+preserve the bytes exactly and exempt them from a single named hygiene
+gate. Each exemption is a six-field tuple — `artifact_path`,
+`artifact_sha256`, `receipt_path_or_item_id`, `gate_rule`,
+`reason`, `final_approval_disposition` — and is enforced
+mechanically by
+[`scripts/verify-hygiene-exemptions.sh`](scripts/verify-hygiene-exemptions.sh)
+plus the manifest schema's structural constraints (globs / directories
+/ rule wildcards rejected; closed enum for `gate_rule`; sha256 pattern
+enforced).
+
+The audit contract: every exemption must be auditable from receipt to
+final approval. Reviewers reading a manifest with
+`hygiene_exemptions[]` can trace each entry back to a specific
+receipt via `receipt_path_or_item_id`, confirm the bytes on disk
+match the recorded sha256, confirm the receipt's
+`output_artifact_sha256` agrees with the exemption, and read the
+`reason` + `final_approval_disposition` to understand why D.6
+accepted the carry. The optional `disposable_after_merge: true`
+flag signals that the exemption may be removed once the deliverable
+lands (supersession at next dispatch is expected); otherwise the
+exemption persists as historical evidence debt and remains in the
+manifest.
+
+Local exemption records are consistency-bound only — the receipt's
+sha256 ties the exemption to bytes, but the manifest itself is
+unsigned. HMAC / GitHub attestation of manifests remains future work;
+the local-only audit-trail is honest provenance, not tamper-proof.
+Do not market hygiene exemptions as cryptographic guarantees of
+disposition.
+
+## Honest-provenance note: v1.7.1 implementation lifecycle
+
+v1.7.1 was implemented under the handoff's allowed "outside-framework
+direct implementation" override, not via a framework strict-P3
+lifecycle. The implementation slice itself therefore does NOT carry
+strict-P3 certification; reviewers should read
+`docs/handoffs/2026-05-21-v1.7.1-adopter-path-evidence-integrity-orchestrator-prompt.md`
+("Framework Mode" section) for the maintainer authorization and treat
+the v1.7.1 commits the same way they treat any direct-implementation
+patch — mechanical verifiers (verify-all.sh, shellcheck, schema
+validation) cover correctness of the wrapper / verifier / schema
+changes, but no B.1/D.2/D.5 family-dispatch review attests to the
+implementation choices. The contract v1.7.1 enforces (containment,
+Gemini cwd, hygiene exemptions, phase clarity, staging) IS strict-P3
+hardening for adopters; the implementation OF that contract is direct.
+
 ## License
 
 v1.1 ships the bundle under Apache License 2.0. The canonical text is
