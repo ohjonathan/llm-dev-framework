@@ -517,6 +517,42 @@ new v1.4 adopters who want the mechanical backstop opt in.
 
 ---
 
+## v1.7.1+ adopter-path & evidence hygiene checklist
+
+Before final approval (D.6), the orchestrator MUST also confirm:
+
+1. **Containment.** Every artifact path resolves inside the adopter
+   repo and (in adopter mode) does NOT resolve under the framework
+   submodule. The v1.7.1 dispatcher pre-flight rejects bad paths
+   before dispatch — if you saw a `adopter-root containment: refusing`
+   diagnostic, fix the manifest / CLI flag rather than papering over.
+2. **Gemini cwd.** Gemini dispatches inherit `cd "$repo_root"` from
+   the wrapper. If you previously had Gemini misroute its workspace
+   inside `<adopter>/.llm-dev/framework`, the v1.7.1 wrapper fixes it
+   transparently — no manifest change needed.
+3. **Receipt-pinned hygiene.** If a receipt-pinned artifact fails a
+   hygiene gate (trailing whitespace, final-newline, mixed EOL),
+   choose ONE: (a) preserve bytes + add an exact
+   `hygiene_exemptions[]` entry with the
+   `{artifact_path, artifact_sha256, receipt_path_or_item_id, gate_rule, reason, final_approval_disposition}`
+   tuple (see [`framework.md`](framework.md) §"Receipt-safe artifact
+   hygiene"); (b) redispatch and generate a new receipt; (c)
+   supersede the artifact with a later canonical artifact. Never
+   silently fix bytes that a receipt has bound.
+4. **Strict-P3 phase clarity.** Manifest stamps
+   `manifest_version: "1.7.1"` so the verifier emits per-phase named
+   diagnostics. Confirm B.1 + D.2 + D.5 are populated in
+   `model_assignments` before invoking `verify-lifecycle.sh --mode
+   strict-p3`. B.3/D.3 absence is permitted only under
+   `consolidation_mode: fast-path`; D.6 is separate from family-
+   dispatch evidence.
+5. **Staging verifier.** Run `scripts/llm-dev verify-staging
+   --expect <path> ...` (or `bash scripts/verify-staging.sh`) BEFORE
+   commit. The default forbid list rejects any file staged under
+   `.llm-dev/framework/**` for submodule installs.
+
+<!-- Provenance: v1.7.1 adopter path + evidence integrity hardening (Issues #10, #11); handoff at docs/handoffs/2026-05-21-v1.7.1-adopter-path-evidence-integrity-orchestrator-prompt.md -->
+
 ## Running a phase — orchestrator's fixed loop
 
 1. Read the tracker row for the current phase.

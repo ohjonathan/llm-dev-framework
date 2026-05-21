@@ -326,6 +326,26 @@ on D.5) cost an orchestrator intervention.
   rather than forcing the verifier to ship advisory-only without
   a cross-family peer).
 
+## Strict-P3 hard-required phases at a glance (v1.7.1+)
+
+Your verdict is the **D.5 verifier receipt** for this deliverable.
+D.5 is one of three hard-required strict-P3 phases — B.1 spec-review,
+D.2 code-review, and D.5 verifier-role. All three must produce
+hash-bound receipts in the lifecycle inventory for the deliverable to
+collapse to `strict_p3_review_complete`. B.3 / D.3 consolidation
+absence is permitted only under `consolidation_mode: fast-path`. D.6
+final approval is separate from family-dispatch evidence.
+
+## Hygiene-exemption disposition responsibility (v1.7.1+)
+
+If the deliverable's manifest declares `hygiene_exemptions[]` for
+artifacts your D.5 receipt would re-bind, treat the exemption as
+historical evidence debt — your verifier verdict acknowledges the
+exemption rather than silently overwriting the bytes. The
+final-approval gate (template 07) owns the carry disposition; your
+job is to confirm the artifact still satisfies the verification
+contract on the bytes recorded by the exemption.
+
 ## END VERIFIER
 
 ## `<FINAL_REPORT_SCHEMA>`

@@ -562,6 +562,32 @@ else
   repo_root="$(find_adopter_root "$bundle")"
 fi
 
+# v1.7.1 Workstream A: realpath-based adopter-root containment pre-flight.
+# Asserts the candidate path resolves inside $repo_root (the adopter root)
+# and — in adopter mode (repo_root != bundle) — NOT under $bundle (the
+# framework submodule). Catches the class of bug where a path string-
+# contains under adopter_root but realpaths into .llm-dev/framework, /etc,
+# or via symlink escape. The existing F19/F23 checks below still apply
+# their own rb_lexical containment; this pre-flight runs first and exits
+# 65 with the canonical 6-line operator diagnostic the v1.7.1 handoff
+# Workstream A requires.
+v171_containment_check() {
+  local candidate="$1" source_label="$2"
+  [[ -n "$candidate" ]] || return 0
+  python3 - "$repo_root" "$bundle" "$candidate" "$source_label" <<'PY' || exit $?
+import sys
+from pathlib import Path
+ar, fr, cand, src = sys.argv[1:5]
+sys.path.insert(0, str(Path(fr) / "scripts" / "_lib"))
+from adopter_root import assert_path_contained, ContainmentError
+try:
+    assert_path_contained(cand, Path(ar), Path(fr), command_or_field=src)
+except ContainmentError as e:
+    print(e.format_diagnostic(), file=sys.stderr)
+    sys.exit(65)
+PY
+}
+
 # ---- M8: artifact-root resolution ------------------------------------
 #
 # Resolve the configured `artifact_root` (repo-relative path) from the
@@ -963,6 +989,12 @@ case "$fallback_models_out" in
     ;;
 esac
 
+# v1.7.1 Workstream A: realpath containment pre-flight runs before F19's
+# rb_lexical check. Catches paths whose realpath escapes the adopter repo
+# (absolute paths to /etc, symlink escapes) and — in adopter mode — paths
+# that resolve under the framework submodule (.llm-dev/framework/...).
+v171_containment_check "$artifact_path" "--artifact-path"
+
 # F19: canonicalize the artifact path BEFORE any CLI invocation or file
 # write and require it to live under the configured artifact root
 # (excluding _invalidated/). Without this gate, a malformed intent with
@@ -1069,6 +1101,11 @@ case "$artifact_check" in
     exit 1
     ;;
 esac
+
+# v1.7.1 Workstream A: realpath containment pre-flight for --result-file
+# mirrors the artifact-path pre-flight above. Same adopter-root +
+# framework-submodule rejection.
+v171_containment_check "$result_file" "--result-file"
 
 # F23: canonicalize --result-file and require it to live under the
 # configured artifact root. The wrapper writes the result yaml (and
@@ -1484,10 +1521,19 @@ invoke_cli_attempt() {
     gemini)
       local prompt_body
       prompt_body="$(cat "$canonical_prompt_abs")"
+      # v1.7.1 Workstream B: Gemini external-CLI inherits the launching
+      # shell's cwd. When the operator dispatches from inside
+      # .llm-dev/framework, Gemini's own workspace anchors there and
+      # materialized artifacts (file edits driven by the prompt body's
+      # tool-use blocks) land under the framework submodule. Cd into
+      # the adopter root before invocation so Gemini's workspace
+      # matches every other family's effective workspace. The stdout
+      # path is already absolute (resolved by F19 above), so cwd does
+      # not affect where stdout/stderr are written.
       if [[ -n "$model_to_use" ]]; then
-        "$resolved_realpath" -p "$prompt_body" -m "$model_to_use" >"$stdout_path" 2>"$stderr_path"
+        (cd "$repo_root" && "$resolved_realpath" -p "$prompt_body" -m "$model_to_use" >"$stdout_path" 2>"$stderr_path")
       else
-        "$resolved_realpath" -p "$prompt_body" >"$stdout_path" 2>"$stderr_path"
+        (cd "$repo_root" && "$resolved_realpath" -p "$prompt_body" >"$stdout_path" 2>"$stderr_path")
       fi
       ;;
     claude)

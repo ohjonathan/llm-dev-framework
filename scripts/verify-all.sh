@@ -20,6 +20,7 @@ checks=(
   "verify-pre-a.sh"
   "verify-gate-categories.sh"
   "verify-artifact-paths.sh"
+  "verify-hygiene-exemptions.sh"
   "verify-portability.sh"
   "verify-circuit-breaker.sh"
   "verify-family-dispatch.sh"
@@ -614,6 +615,68 @@ if python3 "$bundle/examples/f36-wrapper-integration-fixture.py"; then
   :
 else
   failed+=("f36-wrapper-integration-fixture.py")
+fi
+echo
+
+# v1.7.1 Workstream A (Issue #11): adopter-root realpath containment.
+# Exercises scripts/_lib/adopter_root.py against tempdir adopter
+# layouts — adopter-mode rejection of paths under .llm-dev/framework,
+# absolute-path-outside, symlink escape after realpath, self-test
+# mode containment, and the 6-line operator diagnostic shape.
+echo "::: v1_7_1-adopter-root-containment-fixture.py :::"
+if python3 "$bundle/examples/v1_7_1-adopter-root-containment-fixture.py"; then
+  :
+else
+  failed+=("v1_7_1-adopter-root-containment-fixture.py")
+fi
+echo
+
+# v1.7.1 Workstream B (Issue #11): Gemini cwd anchored at adopter root.
+# Source-pin fixture asserting the gemini dispatch branch wraps the
+# CLI invocation in `(cd "$repo_root" && ...)` and the other family
+# branches (codex/claude/gpt) do NOT. Also pins the Workstream A
+# containment helper definition + call sites.
+echo "::: v1_7_1-gemini-workspace-fixture.py :::"
+if python3 "$bundle/examples/v1_7_1-gemini-workspace-fixture.py"; then
+  :
+else
+  failed+=("v1_7_1-gemini-workspace-fixture.py")
+fi
+echo
+
+# v1.7.1 Workstream D (Issue #11): strict-P3 required-phase clarity.
+# Runs verify-lifecycle.sh against synthesized manifests asserting
+# per-phase named diagnostics for v1.7.1 manifests (B.1 / D.2 / D.5)
+# and backward compat of the v1.7.0 collapsed message.
+echo "::: v1_7_1-required-phase-clarity-fixture.py :::"
+if python3 "$bundle/examples/v1_7_1-required-phase-clarity-fixture.py"; then
+  :
+else
+  failed+=("v1_7_1-required-phase-clarity-fixture.py")
+fi
+echo
+
+# v1.7.1 Workstream C (Issue #11): receipt-safe artifact hygiene policy.
+# Exercises verify-hygiene-exemptions.sh — exact path+sha+receipt+gate
+# exemptions pass, hash mismatch / glob / directory / rule wildcard /
+# missing receipt / receipt sha disagreement all fail.
+echo "::: v1_7_1-hygiene-exemption-fixture.py :::"
+if python3 "$bundle/examples/v1_7_1-hygiene-exemption-fixture.py"; then
+  :
+else
+  failed+=("v1_7_1-hygiene-exemption-fixture.py")
+fi
+echo
+
+# v1.7.1 Workstream E (Issue #10 overlap): staging + path verifier.
+# Synthesizes a real adopter git repo and exercises verify-staging.sh:
+# happy path / missing-expected / forbidden-staged / submodule-untracked
+# / --max-untracked threshold / -h usage.
+echo "::: v1_7_1-verify-staging-fixture.sh :::"
+if bash "$bundle/examples/v1_7_1-verify-staging-fixture.sh"; then
+  :
+else
+  failed+=("v1_7_1-verify-staging-fixture.sh")
 fi
 echo
 

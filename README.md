@@ -1,4 +1,4 @@
-# LLM Development Framework — v1.7.0 (draft)
+# LLM Development Framework — v1.7.1 (draft)
 
 A portable, project-agnostic meta-prompt framework for LLM-driven software development.
 Adopt this bundle into any repo via the one-prompt installer (v1.5.0+) or by
@@ -10,9 +10,63 @@ user-facing deliverables, an optional **Meta Orchestrator** role
 (v1.4.2+) for cross-deliverable continuity work, a (v1.5.0+)
 **industrialized adopter surface** so any repo can install, pin, refresh,
 and auto-detect the framework through canonical adopter-side public
-interfaces, and (v1.7.0+) **strict-P3 hardening** that closes four
+interfaces, (v1.7.0+) **strict-P3 hardening** that closes four
 connected dispatch/receipt failure classes without weakening any
-existing strict-P3 invariant.
+existing strict-P3 invariant, and (v1.7.1+) **adopter-path & evidence
+integrity hardening** that adds realpath containment + Gemini cwd
+rooting + receipt-safe artifact hygiene + per-phase strict-P3
+diagnostics + a staging verifier.
+
+> **Status note (v1.7.1 draft).** v1.7.1 is a hardening patch on top
+> of v1.7.0. It closes five operator-experience gaps reported in
+> GitHub issues #10 and #11 without weakening any existing strict-P3
+> invariant. All v1.0.0 – v1.7.0 manifests, dispatch results, lifecycle
+> receipts, and fixtures continue to validate unchanged; new schema
+> fields are optional; the expanded strict-P3 diagnostics are gated on
+> `manifest_version: "1.7.1"` so older lifecycles preserve the v1.7.0
+> collapsed message. The release ships:
+>
+> - **Workstream A — adopter-root realpath containment.** New module
+>   [`scripts/_lib/adopter_root.py`](scripts/_lib/adopter_root.py) is the
+>   single source of truth for adopter-root + framework-root resolution
+>   and realpath-based path containment. The dispatcher's
+>   `--artifact-path` / `--result-file` pre-flight (before F19/F23
+>   canonicalization) rejects paths that resolve under the framework
+>   submodule in adopter mode, absolute paths outside the adopter repo,
+>   and symlink escapes — with a canonical 6-line operator diagnostic.
+> - **Workstream B — Gemini cwd anchored at adopter root.** Gemini
+>   external-CLI dispatches now run with cwd pinned to `$repo_root`
+>   regardless of where the operator launched the wrapper, so the
+>   prompt body's tool-use blocks anchor in the adopter repo rather
+>   than the framework submodule. The v1.7.0 stdout-only contract and
+>   verdict-shape gating remain unchanged.
+> - **Workstream C — receipt-safe artifact hygiene policy.** New
+>   optional manifest field `hygiene_exemptions[]` plus
+>   [`scripts/verify-hygiene-exemptions.sh`](scripts/verify-hygiene-exemptions.sh)
+>   define a closed-set, exact-path-and-sha256 disposition mechanism
+>   for receipt-pinned bytes that fail a hygiene gate. Globs,
+>   directories, rule-wildcards, and hash-mismatched exemptions are
+>   rejected.
+> - **Workstream D — strict-P3 hard-required phase clarity.**
+>   `manifest_version: "1.7.1"` manifests get per-phase named
+>   diagnostics from
+>   [`scripts/verify-lifecycle.sh`](scripts/verify-lifecycle.sh) — B.1
+>   for spec-review family, D.2 for code-review family, D.5 for the
+>   verifier role — plus an explicit note that B.3 / D.3 absence is
+>   allowed only under `consolidation_mode: fast-path` and that D.6
+>   is separate from family-dispatch evidence. v1.7.0 manifests
+>   preserve the collapsed v1.7.0 message.
+> - **Workstream E — staging & path verifier.** New
+>   [`scripts/verify-staging.sh`](scripts/verify-staging.sh) (also
+>   exposed as `scripts/llm-dev verify-staging`) checks git index +
+>   working tree state against expected paths, forbidden paths,
+>   untracked review artifacts inside the framework submodule, and
+>   submodule branch agreement BEFORE commit and before D.6 final
+>   approval.
+>
+> The implementation itself was carried out as the handoff's allowed
+> outside-framework direct-implementation override and does NOT claim
+> strict-P3 certification for this slice — see PROVENANCE.md.
 
 > **Status note (v1.7.0 draft).** v1.7.0 hardens the strict-P3 evidence
 > path (GitHub issues #16, #17, #18) without weakening provider

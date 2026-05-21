@@ -1395,6 +1395,134 @@ v1.7.0 does NOT weaken any strict-P3 invariant:
 
 <!-- Provenance: v1.7.0 strict-P3 hardening (Issues #16, #17, #18); handoff at docs/handoffs/2026-05-21-v1.7-strict-p3-hardening-orchestrator-prompt.md; CHANGELOG v1.7.0 section -->
 
+## Adopter-path & evidence integrity surface (v1.7.1+)
+
+v1.7.1 hardens five operator-experience gaps in the v1.7.0 strict-P3
+path. None of the v1.7.0 invariants change; v1.7.1 adds defenses
+around them so an adopter operating from inside a
+`<adopter>/.llm-dev/framework` install layout cannot accidentally
+write artifacts under the submodule, cannot smuggle hygiene fixes
+through receipt-pinned bytes, and cannot learn the strict-P3 hard-
+required phase contract by failing live.
+
+**Adopter-root realpath containment.** Every dispatcher output path
+(`--artifact-path`, `--result-file`) is now realpath-contained inside
+the adopter repo before the existing F19/F23 rb_lexical canonicalization
+runs. In adopter mode (`adopter_root != framework_root`), paths whose
+realpath lies under the framework checkout are rejected as
+"adopter-owned deliverable cannot write under framework submodule".
+In self-test mode (`adopter_root == framework_root`), the framework-
+submodule rejection is a no-op so every existing in-framework
+fixture continues to pass. Symlink escapes are rejected after
+`Path.resolve(strict=False)` traverses the parents. The diagnostic
+shape is a 6-line operator-facing block: resolved adopter root,
+resolved framework root (only if different), offending path as
+provided, offending after realpath, expected containment root,
+source (manifest field or CLI flag). The single source of truth is
+[`scripts/_lib/adopter_root.py`](scripts/_lib/adopter_root.py);
+bash callers invoke it via the F32 heredoc pattern (`sys.path.insert(0,
+str(Path(bundle) / "scripts" / "_lib"))`).
+
+**Gemini workspace cwd anchored at adopter root.** Gemini external-
+CLI dispatches now run with cwd pinned to `$repo_root` so the
+prompt body's tool-use blocks anchor in the adopter repo rather
+than wherever the operator launched the wrapper. The v1.7.0
+verdict-shape predicate ([`scripts/_lib/verdict_shape.py`](scripts/_lib/verdict_shape.py))
+and stderr-429 caveat (F36) are unchanged; workspace correctness is
+an additional precondition layered on top of artifact shape, not a
+replacement for it.
+
+**Receipt-safe artifact hygiene policy.** Receipt-pinned artifact
+bytes are immutable evidence. Once
+[`manifest/lifecycle-receipt-inventory.schema.yaml`](manifest/lifecycle-receipt-inventory.schema.yaml)
+binds an `output_artifact_sha256` to an `output_artifact_path`,
+the orchestrator MUST NOT silently auto-format or whitespace-fix
+those bytes. When the bytes fail a hygiene gate (trailing whitespace,
+final-newline, mixed line endings), the orchestrator chooses one of:
+
+1. **Preserve + exempt.** Add a single entry to the manifest's new
+   `hygiene_exemptions[]` field naming exactly one
+   `artifact_path`, exactly one `artifact_sha256`, the exact
+   `receipt_path_or_item_id` that pinned it, the
+   `gate_rule` being bypassed (closed enum:
+   `trailing-whitespace` | `final-newline` | `mixed-eol`), the
+   `reason`, and a `final_approval_disposition` describing how D.6
+   will handle the carry. Globs, directories, and rule wildcards
+   are rejected.
+2. **Redispatch.** Re-run the dispatcher to generate fresh bytes
+   and a fresh receipt. The old receipt becomes historical evidence
+   debt unless explicitly superseded.
+3. **Supersede.** Record a later canonical artifact that
+   substantively replaces the old one; PROVENANCE.md
+   §"Hygiene-exemption audit trail" describes the supersession
+   contract.
+
+Mechanical enforcement lives in
+[`scripts/verify-hygiene-exemptions.sh`](scripts/verify-hygiene-exemptions.sh).
+The script recomputes each exemption's sha256, asserts the named
+receipt exists, asserts the receipt's `output_artifact_sha256`
+matches the exemption's `artifact_sha256`, and rejects broad or
+hash-mismatched entries. Changing a receipt-pinned artifact after
+receipt creation invalidates the receipt unless a new receipt is
+generated from the changed bytes.
+
+**Strict-P3 hard-required phase clarity.** Three strict-P3 phases
+are hard-required for receipt-bound proof and v1.7.1 makes them
+visible in docs and diagnostics:
+
+- **B.1 — spec-review family.** At least one `peer` /
+  `alignment` / `adversarial` engineering role under
+  `phase: B.1` in `model_assignments`.
+- **D.2 — code-review family.** Same engineering roles under
+  `phase: D.2`.
+- **D.5 — verifier role.** At least one family with
+  `role: verifier` under `phase: D.5`.
+
+B.3 and D.3 consolidation absence is permitted only when
+`consolidation_mode: fast-path` is declared (orchestrator
+consolidates directly on unanimous rounds; see the consolidation
+fast-path subsection in [`playbook.md`](playbook.md)). D.6 is the
+final-approval gate and is required before merge but is NOT a
+substitute for family-dispatch or verifier evidence — D.6 alone
+cannot collapse to `strict_p3_review_complete`.
+
+For `manifest_version: "1.7.1"`,
+[`scripts/verify-lifecycle.sh`](scripts/verify-lifecycle.sh)
+emits per-phase named diagnostics that explicitly say which phase is
+missing and which receipt category satisfies it. For
+`manifest_version < "1.7.1"`, the v1.7.0 collapsed message is
+preserved exactly so every existing fixture exit code and stderr
+match string holds.
+
+**Staging + path verifier.** New
+[`scripts/verify-staging.sh`](scripts/verify-staging.sh) (also
+`scripts/llm-dev verify-staging`) inspects git index + working tree
+state against expected paths, forbidden paths, untracked review
+artifacts inside the framework submodule, and submodule branch
+agreement BEFORE commit and before D.6 final approval. The default
+forbid list auto-includes the framework submodule path when the
+install layout is `<adopter>/.llm-dev/framework`, so adopter
+lifecycles cannot accidentally stage artifacts under the submodule.
+Optional flags: `--expect`, `--forbid`, `--forbid-unstaged`,
+`--summary-untracked`, `--allow-submodule-untracked`,
+`--branch-check`, `--max-untracked`.
+
+**What v1.7.1 does NOT do.** Receipt schema unchanged (receipts
+remain immutable). v1.7.0 strict-P3 invariants — F34 dispatch
+identity split, F35 shared verdict-shape predicate, F36 raw-
+transcript promotion + Gemini stderr-429 shape-gating, F37 parallel
+sibling-slot attestation — preserved verbatim. Provider-limited
+fallback lifecycle mode (Issue #10) deferred to v1.8.0; broader #10
+and #11 backlog (provider-limited fallback semantics, cross-repo
+dependency probes, merge-authority action grammar, full review-
+family chain-depth reporting, adversarial fresh-surface prompt,
+closeout-proof deliverable type, gate-only invariant metadata,
+convergence metrics, full historical receipt-gap replay /
+disposition workflow, self-contradicting grep-gate linter)
+intentionally out of scope per the v1.7.1 handoff.
+
+<!-- Provenance: v1.7.1 adopter path + evidence integrity hardening (Issues #10, #11); handoff at docs/handoffs/2026-05-21-v1.7.1-adopter-path-evidence-integrity-orchestrator-prompt.md; CHANGELOG v1.7.1 section -->
+
 ## Out of scope for this framework
 
 - Language/stack-specific test harnesses. The framework declares `<SMOKE_CHECKS>`

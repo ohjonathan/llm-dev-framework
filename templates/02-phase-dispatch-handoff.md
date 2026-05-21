@@ -1004,6 +1004,32 @@ Product templates: `16`, `17`, `18`, `19`.)_
 
 ---
 
+## Strict-P3 hard-required phases at a glance (v1.7.1+)
+
+The strict-P3 receipt contract requires hash-bound proof for THREE
+phases and three roles. Confirm before dispatching:
+
+| Phase | Hard-required role(s) | What counts as proof |
+| --- | --- | --- |
+| **B.1** | engineering review: `peer`, `alignment`, `adversarial` | One receipt per `(B.1, role, family)` tuple |
+| **D.2** | engineering review: `peer`, `alignment`, `adversarial` | One receipt per `(D.2, role, family)` tuple |
+| **D.5** | `verifier` | One receipt per family with `role: verifier` |
+
+- **B.3 / D.3 absence** is permitted only when the manifest declares
+  `consolidation_mode: fast-path` (orchestrator consolidates directly
+  on unanimous rounds; see [`playbook.md`](../playbook.md) §
+  Orchestrator consolidation fast-path).
+- **D.6 final approval is separate** from family-dispatch evidence. The
+  D.6 gate confirms the receipts exist and pass; it cannot substitute
+  for them.
+- The receipt schema restricts the `phase` field to
+  `{B.1, B.2, D.2, D.5}` ([`manifest/lifecycle-receipt-inventory.schema.yaml`](../manifest/lifecycle-receipt-inventory.schema.yaml));
+  B.2 is genuinely optional.
+
+For `manifest_version: "1.7.1"`, `verify-lifecycle.sh --mode strict-p3`
+emits per-phase named diagnostics naming exactly which phase is
+absent (B.1 / D.2 / D.5) and what receipt category satisfies it.
+
 ## Orchestrator checklist before sending
 
 - [ ] All tokens substituted. No unresolved angle-bracket placeholders remaining except
@@ -1015,3 +1041,11 @@ Product templates: `16`, `17`, `18`, `19`.)_
 - [ ] Approved reference documents exist at the cited paths.
 - [ ] Tracker row for this dispatch exists with `orchestrator` owner and
       phase `<PHASE_ID>`.
+- [ ] (v1.7.1+) Manifest stamps `manifest_version: "1.7.1"` and the
+      B.1 / D.2 / D.5 phases are declared in `model_assignments` (see
+      "Strict-P3 hard-required phases at a glance" above).
+- [ ] (v1.7.1+) Artifact paths in the dispatch intent / CLI flags
+      resolve inside the adopter repo and (in adopter mode) NOT under
+      the framework submodule. The dispatcher pre-flight enforces this
+      automatically; if you see a `adopter-root containment: refusing`
+      diagnostic, fix the manifest rather than papering over.

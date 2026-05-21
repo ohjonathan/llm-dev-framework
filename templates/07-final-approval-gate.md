@@ -259,6 +259,48 @@ tracker, or handoff prompt.
 - Any prerequisite is not reproducibly yes. Do not round up. Write the gate
   as FAILED and list what needs to happen.
 
+## Strict-P3 hard-required phases at a glance (v1.7.1+)
+
+D.6 final approval does NOT substitute for family-dispatch evidence.
+Before signing off, confirm:
+
+| Phase | Hard-required role(s) | What counts as proof |
+| --- | --- | --- |
+| **B.1** | engineering review: `peer`, `alignment`, `adversarial` | Receipts in lifecycle inventory |
+| **D.2** | engineering review: `peer`, `alignment`, `adversarial` | Receipts in lifecycle inventory |
+| **D.5** | `verifier` | Receipts in lifecycle inventory |
+
+B.3 / D.3 absence is OK only under `consolidation_mode: fast-path`.
+
+For `manifest_version: "1.7.1"`,
+`scripts/llm-dev verify-lifecycle <manifest>` emits per-phase named
+diagnostics if any of B.1 / D.2 / D.5 is absent.
+
+## Hygiene-exemption disposition responsibility (v1.7.1+)
+
+If the deliverable's manifest declares `hygiene_exemptions[]`, the
+final-approval gate is responsible for confirming each entry:
+
+- references an existing lifecycle receipt;
+- matches the receipt's `output_artifact_sha256`;
+- targets exactly one file (no globs, no directories);
+- names exactly one closed-enum gate rule (no rule wildcards);
+- has a non-empty `final_approval_disposition` describing how D.6
+  handled (or will handle) the carry.
+
+Mechanical enforcement lives in
+[`scripts/verify-hygiene-exemptions.sh`](../scripts/verify-hygiene-exemptions.sh).
+Run it (directly or via `scripts/verify-all.sh`) BEFORE signing off.
+
+## Staging hygiene before sign-off (v1.7.1+)
+
+Run [`scripts/verify-staging.sh`](../scripts/verify-staging.sh) (or
+`scripts/llm-dev verify-staging` in an adopter repo) against the
+working tree before final approval. Defaults: forbid staging anything
+under `.llm-dev/framework/**` in submodule installs; treat untracked
+review-board artifacts inside the framework submodule as a hard
+failure unless `--allow-submodule-untracked` is explicitly set.
+
 ## END FINAL-APPROVAL GATE
 
 ## `<FINAL_REPORT_SCHEMA>`

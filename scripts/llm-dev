@@ -37,6 +37,8 @@ usage:
   scripts/llm-dev new <deliverable-id>
   scripts/llm-dev verify <manifest-path>
   scripts/llm-dev verify-lifecycle <manifest-path>
+  scripts/llm-dev verify-staging [--manifest <path>] [--expect <p>] ...
+                                  [--forbid <p>] ... [--summary-untracked]
   scripts/llm-dev update --to latest|vX.Y.Z|<ref>
   scripts/llm-dev agents install
   scripts/llm-dev --help
@@ -47,6 +49,12 @@ Note:
   `verify-lifecycle` — strict-P3 lifecycle receipt verification (the
                        gate that proves real multi-family review +
                        verifier dispatch happened — see issue #5).
+  `verify-staging`   — (v1.7.1+) inspects git index + working tree +
+                       framework-submodule state against expected /
+                       forbidden paths BEFORE commit and before D.6
+                       final approval. Default forbid list rejects any
+                       file staged under .llm-dev/framework/ for
+                       submodule installs.
 
 Environment:
   LLM_DEV_CONFIG  Override config path (default: .llm-dev/config.yaml under repo root)
@@ -330,6 +338,27 @@ USAGE
 }
 
 # ---------------------------------------------------------------------------
+# verify-staging [flags] — v1.7.1 Workstream E.
+#
+# Inspects git index + working tree + framework-submodule state against
+# expected / forbidden paths BEFORE commit. Delegates to
+# scripts/verify-staging.sh with the adopter's auto-resolved roots.
+# Default: when the framework is installed under .llm-dev/framework,
+# auto-forbids staging under that path (the v1.7.1 Workstream A class
+# of bug: artifacts landing in the submodule instead of the adopter
+# tree). Adopters opt-in to this check by invoking it; legacy adopters
+# remain unaffected.
+# ---------------------------------------------------------------------------
+cmd_verify_staging() {
+  local fw
+  fw="$(framework_path)"
+  bash "$fw/scripts/verify-staging.sh" \
+    --adopter-root "$repo_root" \
+    --framework-root "$fw" \
+    "$@"
+}
+
+# ---------------------------------------------------------------------------
 # update --to latest|vX.Y.Z|<ref>
 # ---------------------------------------------------------------------------
 cmd_update() {
@@ -580,6 +609,7 @@ main() {
     new)                cmd_new "$@" ;;
     verify)             cmd_verify "$@" ;;
     verify-lifecycle)   cmd_verify_lifecycle "$@" ;;
+    verify-staging)     cmd_verify_staging "$@" ;;
     update)             cmd_update "$@" ;;
     agents)             cmd_agents_install "$@" ;;
     -h|--help|"")       usage ;;

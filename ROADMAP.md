@@ -27,6 +27,76 @@ bundle to `frameworks/llm-dev-vN+1/`.
 
 ---
 
+## v1.7.1 — Draft (PR pending; Issues #10, #11 — adopter path + evidence integrity hardening)
+
+**Driver.** Adopters running v1.7.0 strict-P3 lifecycles surfaced five
+operator-experience gaps that block clean adoption from inside a
+`<adopter>/.llm-dev/framework` install layout: (1) artifact paths
+under the framework submodule resolve correctly but write inside the
+submodule without realpath containment; (2) Gemini external-CLI runs
+inherit caller cwd, anchoring its workspace under the submodule when
+operators launch from inside the checkout; (3) receipt-pinned artifact
+bytes have no documented hygiene-exemption disposition mechanism; (4)
+strict-P3 hard-required phases (B.1 / D.2 / D.5) only surface on
+failure with a single collapsed diagnostic, so operators learn the
+contract by failing; (5) staging / path mistakes are visible only
+after commit. v1.7.1 closes all five without weakening any v1.7.0
+invariant.
+
+**Scope (v1.7.1).**
+- **Workstream A — adopter-root realpath containment.** New module
+  `scripts/_lib/adopter_root.py` is the single source of truth for
+  adopter-root + framework-root resolution and realpath-based path
+  containment. The dispatcher pre-flight rejects paths whose realpath
+  escapes the adopter repo, resolves under the framework submodule
+  (in adopter mode), or passes through a symlink that escapes the
+  tree.
+- **Workstream B — Gemini cwd anchored at adopter root.** Gemini
+  external-CLI dispatches now run with `cd "$repo_root"` regardless
+  of where the wrapper was launched. v1.7.0 verdict-shape +
+  stderr-429 semantics unchanged.
+- **Workstream C — receipt-safe artifact hygiene policy.** New
+  optional manifest field `hygiene_exemptions[]` + new gate
+  `scripts/verify-hygiene-exemptions.sh`. Exemptions must name
+  exactly one path, exactly one sha256, one named gate rule, and a
+  final-approval disposition; globs, directories, and rule wildcards
+  are rejected mechanically.
+- **Workstream D — strict-P3 hard-required phase clarity.**
+  `manifest_version: "1.7.1"` manifests get per-phase named
+  diagnostics from `verify-lifecycle.sh` (B.1 spec-review,
+  D.2 code-review, D.5 verifier-role) plus an explicit B.3/D.3
+  fast-path + D.6 separation note. v1.7.0 manifests preserve the
+  collapsed v1.7.0 message.
+- **Workstream E — staging & path verifier.** New
+  `scripts/verify-staging.sh` (also `scripts/llm-dev verify-staging`)
+  catches expected / forbidden / dirty path mistakes BEFORE commit
+  and before D.6 final approval; default forbid list auto-includes
+  `.llm-dev/framework/**` for submodule installs.
+
+**Deferred from v1.7.1 (handoff out-of-scope).** Provider-limited
+fallback lifecycle mode (Issue #10) is the v1.8.0 next slice. Cross-
+repo dependency probes, merge-authority action grammar, full review-
+family chain-depth reporting, adversarial fresh-surface prompt,
+closeout-proof deliverable type, gate-only invariant metadata, and
+convergence metrics from #10 are out of scope. Full historical
+receipt-gap replay / disposition workflow, generated canonical verifier
+command blocks beyond the narrow strict-P3 phase diagnostics, and the
+self-contradicting grep-gate linter from #11 are out of scope. This
+patch does NOT close issues #10 or #11.
+
+**Out of scope (no v1.7.1 change).** v1.7.0 strict-P3 invariants
+(F34/F35/F36/F37) preserved verbatim. Receipt schema unchanged.
+
+---
+
+## v1.8.0 — Provider-limited fallback lifecycle mode (Issue #10, deferred from v1.7.1)
+
+The v1.7.1 handoff explicitly identifies this as the next larger
+release. Out of scope for v1.7.1 because it changes lifecycle
+semantics rather than just operator experience.
+
+---
+
 ## v1.7.0 — Draft (PR pending; Issues #16, #17, #18 — strict-P3 hardening)
 
 **Driver.** Adopters running coordinated strict-P3 review waves

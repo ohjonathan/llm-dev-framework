@@ -514,17 +514,73 @@ def collect_assignments(phase_name):
 expected = []  # list of (phase, role, family)
 phases_present = {entry.get("phase") for entry in (manifest.get("model_assignments") or []) if isinstance(entry, dict)}
 
-# Strict-P3 (gemini CODE-ADV-1): a manifest with no B.1 or D.2 model_assignments
-# would yield an empty expected set, which would otherwise let a hollow
-# manifest collapse to strict_p3_review_complete trivially. Refuse strict
-# verification of such manifests up-front. B.2 remains optional.
+
+def _ver_tuple(v):
+    """Parse a semver-shaped manifest_version string into a comparable
+    tuple. Returns (0, 0, 0) for unparseable values so the v1.7.1 gate
+    below stays a strict opt-in (only manifests that actually declare
+    `manifest_version: "1.7.1"` get the expanded per-phase diagnostics).
+    """
+    try:
+        return tuple(int(x) for x in str(v).strip().split("."))
+    except (ValueError, AttributeError):
+        return (0, 0, 0)
+
+
+v171_required_phase_clarity = _ver_tuple(manifest_version) >= (1, 7, 1)
+
+# v1.7.1 Workstream D — strict-P3 hard-required phases (B.1 / D.2 / D.5).
+#
+# Operator-experience gap closed by v1.7.1: pre-v1.7.1 verifiers emitted
+# a single collapsed "['B.1', 'D.2']" message; D.5 was inferred from the
+# empty-expected-set check below. v1.7.1 manifests get per-phase named
+# diagnostics that explicitly say which receipt category satisfies each
+# requirement, plus an explicit D.5 verifier check.
+#
+# Pre-v1.7.1 manifests preserve the v1.7.0 single-line collapsed
+# diagnostic exactly, so every existing fixture exit code and stderr
+# match string holds.
+#
+# B.3 / D.3 are intentionally absent from the hard-required set — they
+# may be fast-pathed or pruned under `consolidation_mode: fast-path` or
+# unanimous-round rules (framework.md § Orchestrator consolidation
+# fast-path). D.6 is the final-approval gate; it is required before
+# merge but is NOT itself a substitute for B.1/D.2/D.5 family-dispatch
+# proof.
 if mode == "strict-p3":
-    missing_required_phases = [ph for ph in ("B.1", "D.2") if ph not in phases_present]
-    if missing_required_phases:
-        fail(f"strict-P3 requires manifest.model_assignments to declare {missing_required_phases}")
-        diag("an empty or hollow model_assignments cannot collapse to strict_p3_review_complete")
-        emit_status("manifest_valid")
-        sys.exit(1)
+    d5_verifier_present = any(
+        (role or "").strip() == "verifier"
+        for _, role in collect_assignments("D.5").items()
+    )
+    if v171_required_phase_clarity:
+        # Per-phase diagnostics — operator can see exactly which phase
+        # they are missing without inspecting the model_assignments block.
+        if "B.1" not in phases_present:
+            fail("B.1 hard-required for strict-P3 (spec-review family)")
+            diag("declare engineering roles peer/alignment/adversarial under phase: B.1 in model_assignments")
+            diag("B.3 / D.3 consolidation absence is permitted only under consolidation_mode: fast-path; D.6 final approval is separate from family-dispatch evidence")
+            emit_status("manifest_valid")
+            sys.exit(1)
+        if "D.2" not in phases_present:
+            fail("D.2 hard-required for strict-P3 (code-review family)")
+            diag("declare engineering roles peer/alignment/adversarial under phase: D.2 in model_assignments")
+            diag("B.3 / D.3 consolidation absence is permitted only under consolidation_mode: fast-path; D.6 final approval is separate from family-dispatch evidence")
+            emit_status("manifest_valid")
+            sys.exit(1)
+        if not d5_verifier_present:
+            fail("D.5 hard-required for strict-P3 (verifier role)")
+            diag("declare at least one family with role: verifier under phase: D.5 in model_assignments")
+            diag("B.3 / D.3 consolidation absence is permitted only under consolidation_mode: fast-path; D.6 final approval is separate from family-dispatch evidence")
+            emit_status("manifest_valid")
+            sys.exit(1)
+    else:
+        # Pre-v1.7.1: preserve the v1.7.0 single-line collapsed message.
+        missing_required_phases = [ph for ph in ("B.1", "D.2") if ph not in phases_present]
+        if missing_required_phases:
+            fail(f"strict-P3 requires manifest.model_assignments to declare {missing_required_phases}")
+            diag("an empty or hollow model_assignments cannot collapse to strict_p3_review_complete")
+            emit_status("manifest_valid")
+            sys.exit(1)
 
 for ph in ("B.1", "B.2", "D.2"):
     if ph not in phases_present:
