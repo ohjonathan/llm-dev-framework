@@ -1130,7 +1130,10 @@ For `manifest_version: "1.7.0"`,
 phase with more than one engineering-role receipt to satisfy ONE of:
 (a) all receipts share one non-empty `dispatch_batch_id`, or (b)
 every receipt carries an explicit `sequential_dispatch_caveat`.
-Failure mode is `parallelism-attestation-missing`.
+Failure mode is `parallelism-attestation-missing`. Multi-verifier D.5
+(two or more families carrying `role: verifier`) is included in the
+attestation scope alongside B.1 / B.2 / D.2; a single-verifier D.5
+is never subject to the check.
 
 ### When to use `--allow-sequential`
 

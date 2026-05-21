@@ -1334,6 +1334,13 @@ phase with more than one engineering-role receipt satisfies ONE of:
 - All receipts share one non-empty `dispatch_batch_id`, OR
 - Every receipt carries a non-empty `sequential_dispatch_caveat`.
 
+Sibling phases include the engineering-review phases (B.1, B.2, D.2,
+each with peer/alignment/adversarial roles) AND multi-verifier D.5
+when more than one family carries `role: verifier`. The rule fires
+only when the phase has more than one engineering-role receipt at the
+latest round; single-slot phases are never subject to the attestation
+check.
+
 Failure is `parallelism-attestation-missing` with a precise diagnostic
 naming the offending phase + receipts. Legacy ≤v1.6.2 manifests get
 an informational note at most; no existing fixture or adopter

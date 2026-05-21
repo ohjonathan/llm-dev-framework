@@ -128,36 +128,45 @@ does not mutate artifacts, receipts, or dispatch results.
 **Regression fixtures (F34–F37 + recovery diagnostics).**
 Lifecycle-receipt fixtures (in
 [`examples/lifecycle-receipt-fixtures/`](examples/lifecycle-receipt-fixtures/)):
-- `manifest-identity-split-claude-by-gpt.yaml` (+ receipts) — Claude
-  author + GPT-via-codex reviewer with no misleading `self_review:
-  true`. Expected exit 0.
-- `manifest-identity-split-true-self-review.yaml` (+ receipts) — true
-  same-family overlap with `self_review: true` + caveat. Expected
-  exit 0.
-- `manifest-identity-split-true-self-review-missing-caveat.yaml`
-  (+ receipts) — same overlap without caveat. Expected exit 1.
-- `manifest-parallel-batch-happy.yaml` (+ receipts) — sibling phase
-  with shared `dispatch_batch_id`. Expected exit 0.
-- `manifest-parallel-batch-missing.yaml` (+ receipts) — sibling phase
-  with no batch id, no caveat. Expected exit 1
+- `manifest-parallel-batch-happy.yaml` (+
+  `receipts-parallel-batch-happy.yaml`) — F37 sibling phase with all
+  receipts sharing one non-empty `dispatch_batch_id`. Expected exit 0.
+- `manifest-parallel-batch-missing.yaml` (+
+  `receipts-parallel-batch-missing.yaml`) — F37 sibling phase with
+  no batch id and no caveat. Expected exit 1
   (`parallelism-attestation-missing`).
-- `manifest-parallel-sequential-caveat.yaml` (+ receipts) — sibling
-  phase with explicit `sequential_dispatch_caveat` on every receipt.
-  Expected exit 0.
+- `manifest-parallel-sequential-caveat.yaml` (+
+  `receipts-parallel-sequential-caveat.yaml`) — F37 sibling phase
+  with explicit `sequential_dispatch_caveat: {reason, timestamp}` on
+  every receipt. Expected exit 0.
 Wrapper/predicate Python harnesses in
 [`examples/`](examples/):
-- `verdict-shape-predicate-fixture.py` — 8 inputs (happy + 7 edge
-  cases) drive `scripts/_lib/verdict_shape.py` and assert
-  classifications.
-- `raw-transcript-promotion-fixture.py` — verdict-shaped raw +
-  stub artifact → promotion with provenance; companion
-  `raw-transcript-promotion-fail-closed-fixture.py` — meta-commentary
-  raw → fail closed, no write.
-- `gemini-429-shape-gating-fixture.py` — verdict-shaped stdout + 429
-  stderr → caveat (exit 0); companion `gemini-429-no-artifact-fixture.py`
-  — empty stdout + 429 stderr → fail.
-- `explain-recovery-fixture.py` — three manifests exercising the
-  classifier strings.
+- `verdict-shape-predicate-fixture.py` (F35) — 14 inputs (happy +
+  edge cases including missing frontmatter, missing `## Verdict`,
+  unsupported vocabulary, code-fenced artifact, summary stub, prompt
+  echo, empty input, bad status, missing role, case-insensitive
+  variants, `status: approved`, `concur`, `request changes`) drive
+  `scripts/_lib/verdict_shape.py` and assert classifications.
+- `f36-wrapper-integration-fixture.py` (F36) — four cases:
+  (1) Gemini verdict-shaped stdout + 429 stderr → recoverable
+  throttle caveat, completed; (2) Gemini empty stdout + 429 stderr →
+  still fails; (3) Codex/GPT summary-stub artifact + verdict-shaped
+  raw transcript → wrapper promotion with provenance hashes;
+  (4) Codex/GPT summary-stub + non-verdict raw → fail closed, no
+  write.
+- `r25-self-review-fixture.py` (extended for F34) — case set A2–G2
+  exercises the v1.7.0 explicit-identity B8.5 branch (Claude-authored
+  + GPT reviewer via codex passes without misleading `self_review:
+  true`; true same-family overlap still hard-fails without caveat;
+  `meta_orchestrator_family` alone never trips self-review). Legacy
+  cases A–G continue to exercise the back-compat `authoring_session_
+  family` proxy semantics.
+- `explain-recovery-fixture.py` (Issue #17 §E) — four manifests
+  driving the classifier (`parallelism-attestation-missing`,
+  `receipt-present-artifact-frontmatter-invalid` ×2,
+  `dispatch-attestation-failed`) plus a diagnostic-only invariant
+  (inventory mtime unchanged) and a happy-path-no-classifications
+  invariant.
 
 **Adopter migration.** No action required for v1.0.0–v1.6.2 adopters.
 To opt into v1.7.0 hardening, bump `manifest_version: "1.7.0"` and
