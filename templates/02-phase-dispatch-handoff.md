@@ -267,7 +267,36 @@ files co-located with the deliverable's review-board:
   # any dispatch carries a literal expected_model (non-'auto'). The
   # orchestrator's family MUST match the dispatch's family for any
   # literal expected_model; otherwise verify-family-dispatch.sh FAILs.
+  #
+  # v1.7.0+ F34 (Issue #18): authoring_session_family is now a
+  # back-compat alias for ≤v1.6.2 intents. New v1.7.0 intents SHOULD
+  # declare the explicit identity fields below; B8.5 hard-fails on
+  # reviewer overlap with the explicit author set, while the legacy
+  # proxy stays advisory-only. Setting BOTH is permitted (the explicit
+  # fields take precedence).
   authoring_session_family: <codex | gemini | claude>   # optional if all expected_model are 'auto'
+
+  # v1.7.0+ F34: dispatch identity split (Issue #18). These three
+  # fields separate the four identities that overload the legacy
+  # `authoring_session_family` proxy:
+  #   - meta_orchestrator_family — family of the orchestrator session
+  #     authoring or selecting this dispatch intent. Distinct from the
+  #     deliverable author (which may be a different family) and from
+  #     the reviewer (dispatches[].family). MUST NOT be used as a
+  #     self-review proxy.
+  #   - deliverable_author_family — family of the worker that
+  #     authored the artifact under review. Single-author case.
+  #   - deliverable_author_families — list form for multi-author
+  #     deliverables (rare; M5 fallback chain, fix-author overlap).
+  #     When set, takes precedence over the single field; both may be
+  #     declared for explicitness.
+  # B8.5 self-review check compares dispatches[].family against the
+  # union of {deliverable_author_family} ∪ deliverable_author_families.
+  # Overlap → P13 Rule 2 self_review caveat required; reviewer
+  # overlap with meta_orchestrator_family alone is NOT self-review.
+  meta_orchestrator_family: <codex | gemini | claude> | null    # v1.7.0 optional
+  deliverable_author_family: <codex | gemini | claude | claude-opus | gpt> | null  # v1.7.0 optional
+  deliverable_author_families: []                               # v1.7.0 optional list of family ids
 
   # v1.4+ M8 (optional): repo-relative path naming the boundary root
   # for this intent's expected_artifact / dispatch-result / .prompts /
@@ -414,7 +443,7 @@ files co-located with the deliverable's review-board:
       # otherwise provider_unavailable must be backed by primary
       # fallback_attempts[].stderr_tail_200 evidence.
       provider_failure_evidence:      {source, detail, evidence_url}
-      artifact_source:               raw_stdout | worker_file
+      artifact_source:               raw_stdout | worker_file | raw_transcript_promoted  # v1.7.0 F36 adds raw_transcript_promoted
       artifact_write_conflict:       <bool; true when a pre-existing artifact differed from stdout-canonical content>
       artifact_prewrite_sha256:      sha256:<hash before stdout overwrite> | null
       raw_output_hash:               sha256:<hash>
@@ -423,10 +452,59 @@ files co-located with the deliverable's review-board:
       evidence_cap_violations:       <int; MUST be 0 or verify-family-dispatch fails>
       artifact_path:                 <matches intent.expected_artifact>
       artifact_sha256:               sha256:<hash>
-      status:                        <completed | failed>
+      status:                        <completed | failed | shape_invalid>  # v1.7.0 F35 adds shape_invalid
       dispatch_method:               <external-cli | orchestrator-consolidation>
       test_mode:                     <bool; R-8; true only when --cli-binary + --test-mode were used>
+      # v1.7.0 F36 (optional; emitted only on raw-transcript promotion).
+      # When the expected artifact was missing or shape_invalid AND the
+      # raw transcript was itself verdict-shaped, the wrapper atomic-
+      # writes raw → artifact and records:
+      raw_transcript_sha256:         sha256:<hash of raw transcript at promotion>
+      promoted_artifact_sha256:      sha256:<hash of artifact post-promotion>
+      recovery_caveat:               "raw_transcript_promoted: <reason summary>"
+      # v1.7.0 F36 (optional; emitted whenever stderr matched a 429
+      # marker and the dispatch ultimately completed with a verdict-
+      # shaped artifact). Captures both Gemini's own internal-retry
+      # success and the v1.7.0 shape-gated stderr-throttle recovery.
+      gemini_429_caveat:             "stderr_throttle_warning"
+      # v1.7.0 F37 (optional; emitted when --dispatch-batch-id or
+      # --allow-sequential were passed to the wrapper).
+      dispatch_batch_id:             <stable id for coordinated sibling wave> | absent
+      sequential_dispatch_caveat:    {reason, timestamp} | absent
   ```
+
+  **F35 (v1.7.0) shape-invalid status.** `status: shape_invalid` is a
+  new dispatch-result enum value distinct from `failed`. It signals
+  that the artifact exists (or was written) but fails the shared
+  strict-P3 verdict-shape predicate at
+  `scripts/_lib/verdict_shape.py` — typically a summary stub
+  ("I wrote the verdict to X.md"), missing frontmatter, an unsupported
+  verdict vocabulary, a code-fenced wrapper, or postscript prose
+  outside the artifact body. `--append-receipt` refuses to write a
+  strict-P3 receipt for a shape_invalid result; the wrapper exits
+  non-zero and prints the predicate's missing-fields diagnostic.
+
+  **F36 (v1.7.0) raw-transcript promotion.** When the artifact at
+  `expected_artifact` is missing or shape_invalid AND the raw
+  transcript is itself verdict-shaped per the F35 predicate, the
+  wrapper atomic-writes the raw transcript to the artifact path and
+  records `artifact_source: raw_transcript_promoted` plus the four
+  provenance fields above. This is honest recovery, not fabrication:
+  the bytes on disk after promotion equal the raw transcript bytes,
+  both hashes are recorded, and the recovery_caveat names the prior
+  failure mode. Non-verdict raw content fails closed.
+
+  **F37 (v1.7.0) parallel sibling-slot attestation.** When the
+  orchestrator passes `--dispatch-batch-id <id>` to coordinate a
+  strict-P3 sibling-slot wave (e.g., the three B.1 reviewers running
+  concurrently against one spec), or `--allow-sequential <reason>` to
+  authorize a sequential run, the wrapper records the corresponding
+  receipt field. For `manifest_version: "1.7.0"`,
+  `scripts/verify-lifecycle.sh --mode strict-p3` requires each
+  strict-P3 sibling phase with more than one engineering-role receipt
+  to satisfy ONE of (a) shared `dispatch_batch_id`, or (b) explicit
+  `sequential_dispatch_caveat` on every receipt. Legacy ≤v1.6.2
+  manifests get an informational note at most.
 
   **R-9 audit fields (v1.3+).** When `intent.expected_model: auto`,
   `verify-family-dispatch.sh` requires the five audit fields
@@ -442,6 +520,27 @@ files co-located with the deliverable's review-board:
 
 ### Ownership invariants (do not violate)
 
+- **F34 — dispatch identity split is doctrine (v1.7.0+, Issue #18).**
+  Four distinct identities ride on every dispatch and the framework
+  treats them separately:
+  1. `meta_orchestrator_family` — the orchestrator session authoring
+     or selecting this intent. Routes dispatches. NEVER a self-review
+     proxy: a Claude-authored artifact routed for review through a
+     GPT-family meta-orchestrator session is NOT a self-review.
+  2. `deliverable_author_family` (or `deliverable_author_families[]`)
+     — the worker family that actually produced the artifact under
+     review. This is the identity B8.5 compares against for true
+     self-review detection.
+  3. `dispatches[].family` — the reviewer/verifier family.
+  4. `authoring_session_family` — legacy ≤v1.6.2 alias that
+     overloaded the first two identities. Preserved as a back-compat
+     proxy only; v1.7.0+ intents SHOULD declare the explicit fields.
+  True self-review is `dispatches[].family ∈ {deliverable_author_family,
+  *deliverable_author_families}` and requires `self_review: true` in
+  the verdict frontmatter plus a matching manifest
+  `self_review_caveats[]` entry. The verifier hard-fails when explicit
+  identity fields are declared; legacy-only intents stay advisory so
+  pre-v1.7.0 fixtures remain unchanged.
 - **Orchestrator owns intent.** Writes and commits `dispatch-intent.yaml`
   before any dispatch. Never writes `dispatch-result.yaml`.
 - **Wrapper writes result; verifier checks consistency (v1.3).**
@@ -606,6 +705,122 @@ after the CLI exits and records any collision with a pre-existing
 tool-written artifact. The streamed markdown must include verdict
 frontmatter, a heading, and a `## Verdict` section; completed Gemini
 reviews with empty or non-verdict stdout are failed evidence.
+
+### v1.7.0 wrapper flags (F37 — parallel sibling-slot attestation)
+
+```bash
+bash scripts/dispatch-family-review.sh \
+  ... (existing flags) ... \
+  --dispatch-batch-id <stable-id>          # F37 (Issue #16) — required for
+                                           # `manifest_version: "1.7.0"`
+                                           # strict-P3 sibling phases with
+                                           # >1 engineering-role slot
+                                           # unless --allow-sequential is
+                                           # used.
+  --allow-sequential <reason>              # F37 — opt-in authorization
+                                           # for sequential execution or
+                                           # a one-slot retry. Records
+                                           # `sequential_dispatch_caveat:
+                                           # {reason, timestamp}` on the
+                                           # receipt.
+```
+
+Orchestrators coordinating a strict-P3 sibling wave (e.g., the three
+B.1 reviewers running concurrently against one spec) pass the same
+`--dispatch-batch-id <id>` to every sibling invocation. The wrapper
+records the id on both `dispatch-result.yaml` and (when
+`--append-receipt`) the lifecycle receipt; `verify-lifecycle.sh
+--mode strict-p3` for v1.7.0 manifests requires either a shared batch
+id across all sibling receipts OR an explicit
+`sequential_dispatch_caveat` on every one.
+
+### GPT (Codex substrate) final-message contract (F36, v1.7.0)
+
+GPT-family dispatches run through the Codex CLI substrate (ADR 0007
+§4) with `--output-last-message <artifact-path>`. The final assistant
+message MUST BE the markdown artifact body itself — not a summary, not
+a path announcement, not surrounding meta-commentary. The wrapper
+treats anything else as a summary stub and rejects it under the F35
+shape gate (artifact_status: shape_invalid) before any strict-P3
+receipt is appended.
+
+✅ Acceptable final assistant message:
+```markdown
+---
+id: <dispatch-id>
+deliverable_id: <DELIVERABLE_ID>
+phase: B.1
+role: adversarial
+family: gpt
+status: completed
+---
+
+# Adversarial review — <DELIVERABLE_ID> B.1 (gpt)
+
+## Summary
+...
+
+## Verdict
+Approve
+```
+
+❌ Rejected: "I wrote the verdict to `review-board/...md`." (summary stub)
+❌ Rejected: backtick-fenced wrapper around the artifact
+❌ Rejected: explanatory prose before or after the artifact
+
+If the assistant final message is a summary stub but the raw
+transcript itself contains a verdict-shaped artifact, the wrapper's
+F36 raw-transcript promotion path will atomic-write the raw
+transcript to the artifact path and record provenance fields
+(`artifact_source: raw_transcript_promoted`, `raw_transcript_sha256`,
+`promoted_artifact_sha256`, `recovery_caveat`). Non-verdict raw
+content fails closed — the wrapper does NOT fabricate.
+
+### Gemini stdout-only contract (F36, v1.7.0)
+
+Gemini dispatches must stream the markdown artifact to stdout only.
+The prompt MUST forbid:
+
+- `write_file` or any other tool/file write (the wrapper writes the
+  artifact from stdout; a tool-written artifact will conflict);
+- code fences wrapping the artifact (the wrapper strips a single
+  opening ```lang fence and a trailing ``` fence at the
+  stdout-to-artifact write step; nested fences inside the artifact
+  body are preserved);
+- unsupported verdict vocabulary outside {`Approve`,
+  `Request changes`, `Reject`, `Concur`};
+- postscript commentary outside the artifact body.
+
+A verdict-shaped Gemini stdout passes even when stderr contains a
+recoverable 429 marker — the wrapper records
+`gemini_429_caveat: stderr_throttle_warning` and proceeds (F36
+stderr-throttle shape-gating). Empty stdout, prompt echoes, fenced-
+only meta-commentary, or missing frontmatter still fail closed.
+
+### Wrapper rejection diagnostics (F35, v1.7.0)
+
+When the wrapper rejects an artifact at the F35 shape gate or refuses
+to append a strict-P3 receipt, it prints the predicate's
+missing-fields diagnostic — e.g.:
+
+```
+dispatch-family-review: refusing --append-receipt — F35 shape gate:
+  artifact at review-board/foo-B.1-gpt-adversarial.md is not
+  verdict-shaped (missing opening `---` frontmatter fence | missing
+  `## Verdict` section | first non-blank line under `## Verdict` is
+  not in vocabulary {Approve | Request changes | Reject | Concur})
+    Strict-P3 receipts attest verdict-shaped evidence only. Fix the
+    worker output (Template 02 § GPT/Gemini output contracts) and
+    re-dispatch, or use scripts/llm-dev verify-lifecycle
+    --explain-recovery for raw-transcript-promotion candidacy.
+```
+
+The predicate lives in `scripts/_lib/verdict_shape.py` and is the
+single source of truth used by the dispatcher (pre-receipt gate +
+raw-transcript promotion + Gemini 429 shape-gating) and by
+`verify-lifecycle.sh --explain-recovery` (failure classification).
+Adopters MUST NOT fork the predicate; if a new edge case needs
+handling, file an issue and extend the shared module.
 
 ### Orchestrator-consolidation entries (exception to wrapper-owned rule)
 

@@ -1094,6 +1094,147 @@ The framework now removes the decision from the orchestrator.
 `docs/proposals/2026-04-18_model-integrity-proposal.md` has the
 full record.
 
+## v1.7.0 strict-P3 hardening — operator guidance
+
+v1.7.0 layered four hardening features on the dispatch + receipt
+path (Issues #16, #17, #18). All four are doctrine + tooling
+additions; no existing workflow regresses. This subsection is the
+operator cheat-sheet — see `framework.md` § Strict-P3 hardening
+surface for the full doctrine.
+
+### Coordinating a strict-P3 sibling-slot wave (F37, Issue #16)
+
+When the three B.1 / B.2 / D.2 / D.5 reviewers run as a coordinated
+parallel wave (the normal case), every sibling dispatch MUST share a
+single `--dispatch-batch-id`. The orchestrator generates one stable
+id (typically `<deliverable>-<phase>-r<round>-<utc-yyyymmdd>`) and
+passes it identically to every sibling:
+
+```bash
+batch_id="$DELIVERABLE_ID-B.1-r1-$(date -u +%Y%m%d-%H%M%S)"
+for fam in claude-sonnet codex gemini; do
+  bash scripts/dispatch-family-review.sh \
+    --family "$fam" --lens <peer|alignment|adversarial> \
+    --prompt-file "..." --dispatch-id "..." \
+    --artifact-path "..." \
+    --intent-file "..." --result-file "..." \
+    --append-receipt "..." --phase B.1 \
+    --template-id "..." --template-version "..." \
+    --dispatch-batch-id "$batch_id" &
+done
+wait
+```
+
+For `manifest_version: "1.7.0"`,
+`scripts/verify-lifecycle.sh --mode strict-p3` requires every sibling
+phase with more than one engineering-role receipt to satisfy ONE of:
+(a) all receipts share one non-empty `dispatch_batch_id`, or (b)
+every receipt carries an explicit `sequential_dispatch_caveat`.
+Failure mode is `parallelism-attestation-missing`. Multi-verifier D.5
+(two or more families carrying `role: verifier`) is included in the
+attestation scope alongside B.1 / B.2 / D.2; a single-verifier D.5
+is never subject to the check.
+
+### When to use `--allow-sequential`
+
+When a provider is capacity-exhausted (Gemini 429 cluster), a
+substrate is temporarily unavailable, or you're rerunning one
+specific reviewer slot after a fix, dispatching the siblings
+sequentially is allowed — but the receipts MUST record the
+authorization explicitly:
+
+```bash
+bash scripts/dispatch-family-review.sh \
+  ... (existing flags) ... \
+  --allow-sequential "gemini provider 429-exhausted for >2h; sequential one-slot retry authorized by operator-<date>"
+```
+
+The receipt records `sequential_dispatch_caveat: {reason, timestamp}`.
+Use this honestly — `--allow-sequential` is NOT a way to launder a
+sloppy coordination workflow. The reason text lands in adopter retros
+and PR descriptions for transparency.
+
+### Reading `--explain-recovery` output
+
+When `scripts/verify-lifecycle.sh --mode strict-p3` fails, re-run with
+`--explain-recovery` to get a structured classification:
+
+```bash
+scripts/llm-dev verify-lifecycle --explain-recovery manifest/<deliverable>.yaml
+```
+
+Each unresolved problem is tagged with one of eight recovery classes
+plus an exact next action. The flag is diagnostic-only — no
+artifacts, receipts, or dispatch results are mutated; exit code is
+unaffected. The eight classes:
+
+| Class | What it means | What to do |
+|---|---|---|
+| `missing-receipt` | An expected (phase, role, family) tuple has no receipt. | Re-dispatch the missing tuple with `--append-receipt`. |
+| `failed-dispatch-raw-verdict-candidate-available` | The artifact is missing but the raw transcript might contain a verdict. | Re-run the dispatch; F36 will promote the raw transcript if it's verdict-shaped. |
+| `receipt-present-artifact-frontmatter-invalid` | Hash or frontmatter mismatch between receipt and artifact. | Re-dispatch, or correct the artifact and update `output_artifact_sha256`. |
+| `stderr-throttle-valid-artifact` | Recoverable Gemini stderr-429 with verdict-shaped stdout. | No action; review the `gemini_429_caveat` for transparency. |
+| `artifact-summary-stub` | The worker emitted a summary stub ("I wrote it to X.md") instead of the artifact body. | Fix the worker output per Template 02 § GPT/Gemini contracts, re-dispatch. |
+| `true-no-evidence` | No recorded evidence; likely manifest/inventory misconfiguration. | Investigate the manifest + inventory before re-dispatching. |
+| `dispatch-attestation-failed` | Intent/result verification failed. | Run `scripts/verify-family-dispatch.sh --require-complete` for the precise diagnostic. |
+| `parallelism-attestation-missing` | F37 sibling-slot attestation absent. | Coordinate with `--dispatch-batch-id <id>` or authorize with `--allow-sequential <reason>`. |
+
+### Recovering a verdict from a raw transcript (F36)
+
+The wrapper's F36 raw-transcript promotion path runs automatically
+when:
+
+1. The dispatch CLI exited 0, AND
+2. The expected artifact at `--artifact-path` is missing or
+   shape_invalid (failed the F35 predicate), AND
+3. The raw transcript at `<artifact-root>/.raw/<dispatch-id>.raw.txt`
+   is itself verdict-shaped per the F35 predicate.
+
+When all three hold, the wrapper atomic-writes the raw transcript to
+the artifact path and records provenance on both
+`dispatch-result.yaml` and (with `--append-receipt`) the lifecycle
+receipt:
+
+- `artifact_source: raw_transcript_promoted`
+- `raw_transcript_sha256` + `promoted_artifact_sha256` (both
+  computed; equal unless the artifact is further edited)
+- `recovery_caveat` naming the prior failure mode
+
+Non-verdict raw content fails closed — the wrapper does NOT
+fabricate. If raw promotion does NOT fire for an artifact you expect
+to be recoverable, inspect the raw transcript manually: it likely
+lacks the canonical frontmatter (the worker emitted a summary or
+prompt echo). Fix the prompt contract per Template 02 § GPT/Gemini
+output contracts and re-dispatch.
+
+### Dispatch identity split (F34) in dispatch intents
+
+For `manifest_version: "1.7.0"` deliverables, prefer the explicit
+identity fields in the dispatch intent rather than relying on the
+legacy `authoring_session_family` proxy:
+
+```yaml
+# v1.7.0 dispatch intent — explicit identity split
+authoring_session_family: codex  # legacy alias; back-compat only
+meta_orchestrator_family: gpt     # who is routing this dispatch
+deliverable_author_family: claude-opus  # who actually authored the artifact
+# OR for multi-author deliverables:
+deliverable_author_families: [claude-opus, codex]
+
+dispatches:
+  - dispatch_id: ...
+    family: gpt          # the REVIEWER family
+    ...
+```
+
+With the explicit fields set, `verify-family-dispatch.sh` B8.5
+hard-fails on reviewer-family overlap with the deliverable-author
+set, and exempts cross-family substrate routing (Claude-authored
+artifact reviewed by GPT through Codex under a GPT meta-orchestrator
+session no longer trips B8.5 just because the orchestrator session
+is GPT). Without the explicit fields, the legacy proxy continues to
+fire as an advisory check for backward compatibility.
+
 ## Pre-A entry-point selection
 
 Pick a pre-A variant instead of entering Phase 0 directly when:

@@ -14,7 +14,7 @@
 # schema; manifests drafted before `manifest_version` was required
 # still need the field added — the `required` list itself is
 # unchanged from v1.0.0):
-#   - manifest_version accepts "1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.5.1", "1.6.0", "1.6.1", or "1.6.2".
+#   - manifest_version accepts "1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", or "1.7.0".
 #     v1.1.1 adopters may stamp "1.1.1" even though v1.1.1 added no
 #     schema fields — the version string tracks bundle identity.
 #     v1.2.0 unlocks review_rounds[] + cli_capability_matrix[].evidence_cap
@@ -235,8 +235,45 @@ properties:
       bundle.parent.name). No new schema fields are added at v1.6.2;
       the surface is wrapper correctness repair and existing
       v1.0.0–v1.6.1 manifests remain valid unchanged.
+      v1.7.0 widens the enum additively to accept "1.7.0" stamps for
+      adopters opting into the strict-P3 hardening slice (issues #16,
+      #17, #18). All v1.7.0 additions are optional/additive at the
+      schema level; existing v1.0.0–v1.6.2 manifests, dispatch results,
+      and lifecycle receipts remain valid unchanged. The new surface
+      is:
+        - Dispatch-intent identity split (F34): optional
+          `meta_orchestrator_family`, `deliverable_author_family`,
+          `deliverable_author_families` documented in Template 02 so
+          `verify-family-dispatch.sh` B8.5 can name the four identities
+          explicitly. Legacy `authoring_session_family` proxy preserved
+          for ≤v1.6.2 intents.
+        - Shared verdict-shape predicate (F35) at
+          `scripts/_lib/verdict_shape.py`, imported by the dispatcher
+          and verifiers. Pre-receipt artifact validation enforces
+          `phase`/`role`/`family`/`deliverable_id`/`status` frontmatter,
+          a `## Verdict` heading, and supported verdict vocabulary
+          before any receipt append.
+        - Raw-transcript promotion (F36) with optional dispatch-result
+          fields `artifact_source: raw_transcript_promoted`,
+          `raw_transcript_sha256`, `promoted_artifact_sha256`,
+          `recovery_caveat`. Gemini stderr 429 markers are now
+          shape-gated: a verdict-shaped stdout with stderr 429 records
+          a `gemini_429_caveat` warning instead of failing.
+        - Parallel sibling-slot attestation (F37): optional receipt
+          fields `dispatch_batch_id` and `sequential_dispatch_caveat`
+          plus wrapper flags `--dispatch-batch-id <id>` and
+          `--allow-sequential <reason>`. For `manifest_version:
+          "1.7.0"` only, `verify-lifecycle.sh --mode strict-p3`
+          requires sibling phases with more than one engineering-role
+          receipt to share a single non-empty `dispatch_batch_id` OR
+          carry an explicit `sequential_dispatch_caveat` on every
+          receipt; pre-v1.7.0 manifests get an informational note only.
+        - `--explain-recovery` diagnostic on `verify-lifecycle.sh`
+          (and `scripts/llm-dev verify-lifecycle`) classifies each
+          strict-P3 failure into one of eight recovery classes and
+          prints the next action. Diagnostic only — no file mutation.
     type: string
-    enum: ["1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2"]
+    enum: ["1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", "1.7.0"]
 
   user_facing:
     description: When true, Phases B.1/B.2/D.2 require a Product reviewer (Template 19) in model_assignments. Enforcement lives in verify-p3.sh. Default false preserves v1.0.0 behavior.

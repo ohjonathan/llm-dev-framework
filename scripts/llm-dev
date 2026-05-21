@@ -282,12 +282,30 @@ cmd_verify() {
 # dispatch happened — D.6 cannot self-attest closure without it.
 # ---------------------------------------------------------------------------
 cmd_verify_lifecycle() {
-  local manifest="" fw allow_warn=0
+  local manifest="" fw allow_warn=0 explain_recovery=0
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --allow-warn) allow_warn=1 ;;
+      --explain-recovery)
+        # F35/F36/F37 (v1.7.0, Issue #17): diagnostic flag — classifies
+        # each strict-P3 failure into one of eight recovery classes
+        # and prints the next action. Diagnostic only; no file mutation.
+        explain_recovery=1
+        ;;
       -h|--help)
-        echo "usage: scripts/llm-dev verify-lifecycle [--allow-warn] <manifest-path>"
+        cat <<'USAGE'
+usage: scripts/llm-dev verify-lifecycle [--allow-warn]
+                                         [--explain-recovery]
+                                         <manifest-path>
+
+Run scripts/verify-lifecycle.sh against <manifest-path> in strict-P3
+mode. With --explain-recovery, each failure is tagged with a recovery
+class (missing-receipt, failed-dispatch-raw-verdict-candidate-available,
+receipt-present-artifact-frontmatter-invalid, stderr-throttle-valid-
+artifact, artifact-summary-stub, true-no-evidence,
+dispatch-attestation-failed, parallelism-attestation-missing) and a
+next-action hint. See framework.md § F35–F37 + handoff §E.
+USAGE
         exit 0
         ;;
       --*)
@@ -305,11 +323,10 @@ cmd_verify_lifecycle() {
   done
   [[ -n "$manifest" ]] || die "verify-lifecycle requires <manifest-path>"
   fw="$(framework_path)"
-  if [[ "$allow_warn" == "1" ]]; then
-    bash "$fw/scripts/verify-lifecycle.sh" "$(abs_path "$manifest")" --mode strict-p3 --allow-warn
-  else
-    bash "$fw/scripts/verify-lifecycle.sh" "$(abs_path "$manifest")" --mode strict-p3
-  fi
+  local args=("$(abs_path "$manifest")" --mode strict-p3)
+  [[ "$allow_warn" == "1" ]] && args+=(--allow-warn)
+  [[ "$explain_recovery" == "1" ]] && args+=(--explain-recovery)
+  bash "$fw/scripts/verify-lifecycle.sh" "${args[@]}"
 }
 
 # ---------------------------------------------------------------------------

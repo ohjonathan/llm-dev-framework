@@ -221,6 +221,16 @@ lifecycle_receipt_fixtures=(
   # provider=openai under PROVIDER_EQUIVALENCE and MUST be rejected.
   # Pre-v1.6 (literal-stem only) would have wrongly accepted.
   "manifest-codex-gpt-same-provider-adversarial.yaml|1"
+  # v1.7.0 F37 (Issue #16): parallel sibling-slot dispatch attestation.
+  # happy = all B.1/D.2/D.5 sibling receipts share one dispatch_batch_id.
+  # missing = neither dispatch_batch_id nor sequential_dispatch_caveat
+  #   anywhere → MUST fail with parallelism-attestation-missing under
+  #   manifest_version: "1.7.0".
+  # sequential = every receipt carries sequential_dispatch_caveat →
+  #   passes under clause (b) of the F37 attestation rule.
+  "manifest-parallel-batch-happy.yaml|0"
+  "manifest-parallel-batch-missing.yaml|1"
+  "manifest-parallel-sequential-caveat.yaml|0"
 )
 lr_fail=0
 lr_skip=0
@@ -575,6 +585,51 @@ if python3 "$bundle/examples/verify-advisory-stress-test-fixture.py"; then
   :
 else
   failed+=("verify-advisory-stress-test-fixture.py")
+fi
+echo
+
+# v1.7.0 F35 (Issue #17 + #18): shared strict-P3 verdict-shape predicate
+# at scripts/_lib/verdict_shape.py. Pure-logic fixture exercising the
+# canonical truth table (happy + 7 edge cases + status/role/case-
+# insensitivity / vocabulary spot-checks).
+echo "::: verdict-shape-predicate-fixture.py :::"
+if python3 "$bundle/examples/verdict-shape-predicate-fixture.py"; then
+  :
+else
+  failed+=("verdict-shape-predicate-fixture.py")
+fi
+echo
+
+# v1.7.0 F36 (Issue #17 + #18): wrapper-integration fixture covering
+# the four hardening recovery paths: Gemini stderr-429 shape-gated
+# recovery (verdict-shaped stdout + 429 stderr → caveat, completed);
+# Gemini stderr-429 empty stdout (still fails); Codex/GPT raw-
+# transcript promotion happy (summary-stub artifact + verdict-shaped
+# raw → promotion + provenance); Codex/GPT promotion fail-closed
+# (summary stub + non-verdict raw → fail, no write). Runs synthetic
+# CLI binaries via --test-mode + --cli-binary against a tmp adopter
+# layout.
+echo "::: f36-wrapper-integration-fixture.py :::"
+if python3 "$bundle/examples/f36-wrapper-integration-fixture.py"; then
+  :
+else
+  failed+=("f36-wrapper-integration-fixture.py")
+fi
+echo
+
+# v1.7.0 (Issue #17 handoff §E): --explain-recovery classifier fixture.
+# Runs verify-lifecycle.sh --explain-recovery against four exercised
+# failure classes (parallelism-attestation-missing, receipt-present-
+# artifact-frontmatter-invalid, dispatch-attestation-failed, plus
+# hash-mismatch) and asserts the classifier emits the expected
+# recovery_class strings + next_action hints. Also asserts the
+# diagnostic-only invariant: --explain-recovery does NOT mutate the
+# inventory file.
+echo "::: explain-recovery-fixture.py :::"
+if python3 "$bundle/examples/explain-recovery-fixture.py"; then
+  :
+else
+  failed+=("explain-recovery-fixture.py")
 fi
 echo
 
