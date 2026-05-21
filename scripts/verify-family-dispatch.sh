@@ -1174,6 +1174,42 @@ if dup_ids:
 # literal expected_model) is a framework violation — FAIL (no phase-
 # in period per framework.md § P14 + R-3).
 authoring_session_family = (intent.get("authoring_session_family") or "").strip()
+
+# F34 (v1.7.0, Issue #18): dispatch identity split. v1.7.0 intents may
+# declare the deliverable author family explicitly so B8.5 can compare
+# reviewer vs. true author rather than reviewer vs. orchestrator
+# session. Legacy ≤v1.6.2 intents (which set only
+# `authoring_session_family`) keep the existing proxy semantics for
+# back-compat; B8.5 stays advisory for them. New v1.7.0 intents whose
+# reviewer family overlaps the explicit author set fail closed.
+meta_orchestrator_family = (intent.get("meta_orchestrator_family") or "").strip()
+_dl_author_single = (intent.get("deliverable_author_family") or "").strip()
+_dl_author_list_raw = intent.get("deliverable_author_families") or []
+if isinstance(_dl_author_list_raw, str):
+    _dl_author_list_raw = [_dl_author_list_raw]
+if not isinstance(_dl_author_list_raw, list):
+    print(
+        f"FAIL identity-split: intent.deliverable_author_families must be a "
+        f"list of strings (got {_dl_author_list_raw!r})",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+deliverable_author_families = set()
+if _dl_author_single:
+    deliverable_author_families.add(_dl_author_single)
+for _fam in _dl_author_list_raw:
+    if not isinstance(_fam, str) or not _fam.strip():
+        print(
+            f"FAIL identity-split: intent.deliverable_author_families entries "
+            f"must be non-empty strings (got {_fam!r})",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    deliverable_author_families.add(_fam.strip())
+# When explicit author identity is present, B8.5 becomes a hard check
+# against it. Otherwise the legacy authoring_session_family proxy is used.
+explicit_identity_intent = bool(deliverable_author_families)
+
 for d in dispatches:
     did = d.get("dispatch_id", "<unnamed>")
     exp_model = (d.get("expected_model") or "").strip()
@@ -2309,33 +2345,66 @@ for d in dispatches:
                 f"verdict frontmatter role={fm.get('role')!r} != intent.role {role!r}"
             )
 
-        # B8.5 (R-25 / #44 / Gemini ADV-04): tactical self-review detection.
-        # When the verdict's `family` equals the intent's top-level
-        # `authoring_session_family`, the verdict MUST carry `self_review:
-        # true` in frontmatter (P13 Rule 2). Without a mechanical check,
-        # a family can review its own output under the orchestrator
-        # without declaring the caveat, poisoning consensus silently.
-        # This is a TACTICAL partial closure — it uses `authoring_session_
-        # family` as a proxy for deliverable-author family (tight in the
-        # common case where orchestrator IS the author). Full mechanical
-        # author-family ≠ reviewer-family enforcement (separating
-        # `author_family` from `authoring_session_family`) is tracked as
-        # R-31 (#37) for v1.4; that work will supersede this check.
+        # B8.5 self-review detection — F34 (v1.7.0, Issue #18) supersedes
+        # the legacy R-25 proxy with explicit dispatch identity split.
+        #
+        # Legacy semantics (≤v1.6.2 intents with only
+        # `authoring_session_family`): reviewer family == orchestrator
+        # session family is treated as self-review (advisory). Tight in
+        # the common case where the orchestrator authored the
+        # deliverable; loose when the orchestrator session is a
+        # substrate routing other-family dispatches.
+        #
+        # F34 semantics (v1.7.0 intents with explicit
+        # `deliverable_author_family[ies]`): true self-review means
+        # reviewer family overlaps a deliverable-author family — NOT
+        # merely that the orchestrator session family routed the
+        # dispatch. Cross-family substrate routing (e.g., Claude-authored
+        # artifact reviewed by GPT through Codex) no longer trips
+        # B8.5 just because the orchestrator session is GPT-family.
+        # When the overlap holds, the verdict MUST carry
+        # `self_review: true` and the manifest's
+        # `self_review_caveats[]` entry must apply (manifest-level
+        # enforcement is verify-p3.sh's job). Failure is hard
+        # (not advisory_ok=True) for v1.7.0 intents.
         verdict_family = fm.get("family")
         if (
             verdict_family
-            and authoring_session_family
-            and verdict_family == authoring_session_family
-            and not fm.get("self_review")
             and not is_orch_consolidation
+            and not fm.get("self_review")
         ):
-            add_problem(
-                f"B8.5 self-review: verdict family={verdict_family!r} matches "
-                f"intent.authoring_session_family={authoring_session_family!r}; "
-                f"P13 Rule 2 requires `self_review: true` in frontmatter for "
-                f"cross-role self-review. Full mechanical author-family ≠ "
-                f"reviewer-family enforcement tracked as R-31 (v1.4)."
-            , advisory_ok=True)
+            if explicit_identity_intent:
+                if verdict_family in deliverable_author_families:
+                    add_problem(
+                        f"B8.5 self-review (F34, v1.7.0): reviewer family "
+                        f"{verdict_family!r} overlaps "
+                        f"intent.deliverable_author_families="
+                        f"{sorted(deliverable_author_families)!r}; "
+                        f"P13 Rule 2 requires `self_review: true` in verdict "
+                        f"frontmatter plus a matching manifest "
+                        f"`self_review_caveats[]` entry. "
+                        f"Identities: reviewer={verdict_family!r}, "
+                        f"deliverable_author(s)="
+                        f"{sorted(deliverable_author_families)!r}, "
+                        f"meta_orchestrator_family="
+                        f"{meta_orchestrator_family!r}, "
+                        f"authoring_session_family (legacy proxy)="
+                        f"{authoring_session_family!r}."
+                    )
+            elif (
+                authoring_session_family
+                and verdict_family == authoring_session_family
+            ):
+                add_problem(
+                    f"B8.5 self-review (legacy proxy): verdict family="
+                    f"{verdict_family!r} matches "
+                    f"intent.authoring_session_family="
+                    f"{authoring_session_family!r}; P13 Rule 2 requires "
+                    f"`self_review: true` in frontmatter for cross-role "
+                    f"self-review. v1.7.0 intents should declare "
+                    f"`deliverable_author_family[ies]` for explicit "
+                    f"identity-based enforcement (F34 / Issue #18)."
+                , advisory_ok=True)
 
         # B9. Evidence-cap post-scan.
         if intent_cap is not None and not is_orch_consolidation:

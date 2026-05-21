@@ -1,4 +1,4 @@
-# LLM Development Framework — v1.5.0
+# LLM Development Framework — v1.7.0 (draft)
 
 A portable, project-agnostic meta-prompt framework for LLM-driven software development.
 Adopt this bundle into any repo via the one-prompt installer (v1.5.0+) or by
@@ -7,32 +7,64 @@ cross-model LLM workers across a four-phase development lifecycle (Spec →
 Spec Review → Implementation → Code Review), with optional pre-A entry
 points (Proposal / Triage / Validation Run), an optional Product lens for
 user-facing deliverables, an optional **Meta Orchestrator** role
-(v1.4.2+) for cross-deliverable continuity work, and (v1.5.0+) an
+(v1.4.2+) for cross-deliverable continuity work, a (v1.5.0+)
 **industrialized adopter surface** so any repo can install, pin, refresh,
 and auto-detect the framework through canonical adopter-side public
-interfaces.
+interfaces, and (v1.7.0+) **strict-P3 hardening** that closes four
+connected dispatch/receipt failure classes without weakening any
+existing strict-P3 invariant.
 
-> **Status note.** v1.5.0 ships **industrialized adopter onboarding**:
-> a one-prompt `scripts/install-adopter.sh` installer, a repo-local
-> `scripts/llm-dev` wrapper that resolves the framework from
-> `.llm-dev/config.yaml` (no hard-wired absolute paths), a managed
-> AGENTS.md activation block with safe auto-detect, and a
-> `manifest_version: "1.5.0"` enum widening. v1.5.0 consumes the
-> previously-reserved "spinoff prep" slot with the operational form
-> of that goal; remaining wishlist items (ADOPTERS.md registry,
-> subtree-safety) are deferred to v1.5.x or v1.6. v1.4.2 (Meta
-> Orchestrator pilot role), v1.4.1, and earlier remain the prior
-> additive feature line. **v1.5.0 — Released 2026-05-11.** The
-> lifecycle was closed under
-> `provider-limited-review-exception (warning-only)` — every
-> B.1/B.3/D.1/D.2/D.3/D.5 backing artifact carries
-> `provider_limited_fallback: true` in its frontmatter; see
-> `docs/retros/industrialized-adopter-onboarding-retro.md` for the
-> canonical record. The `v1.5.0` git tag remains a maintainer
-> action.
-> Previous releases: v1.4.2 at `4887435`, v1.3.0 at `23d1122`,
-> v1.2.0 at `e40b5c3`, v1.1.1 at `4dfa01f`, v1.1.0 at `2ec49e7`,
-> v1.0.0 at `1a1d9e5`. See `CHANGELOG.md` for the full release log.
+> **Status note (v1.7.0 draft).** v1.7.0 hardens the strict-P3 evidence
+> path (GitHub issues #16, #17, #18) without weakening provider
+> diversity, hash binding, transcript binding, author-family exclusion,
+> or any existing wrapper/verifier check. All schema additions are
+> optional; every v1.0.0–v1.6.2 manifest, dispatch result, lifecycle
+> receipt, and fixture continues to validate unchanged. The release
+> ships:
+>
+> - **F34 dispatch identity split** — explicit
+>   `meta_orchestrator_family`, `deliverable_author_family[ies]`
+>   dispatch-intent fields supersede the overloaded
+>   `authoring_session_family` proxy. `verify-family-dispatch.sh` B8.5
+>   hard-fails on true author/reviewer overlap and exempts cross-family
+>   substrate routing (e.g., Claude artifact reviewed by GPT-via-codex).
+> - **F35 shared verdict-shape predicate** at
+>   `scripts/_lib/verdict_shape.py` — single source of truth for
+>   strict-P3 verdict-shape acceptance; gates the receipt-append path,
+>   Gemini stderr-429 recovery, and raw-transcript promotion.
+> - **F36 raw-transcript promotion + Gemini stderr-429 shape-gating** —
+>   when an artifact is missing or shape-invalid but the raw transcript
+>   is verdict-shaped, the wrapper atomic-writes raw → artifact and
+>   records provenance fields (`artifact_source:
+>   raw_transcript_promoted`, `raw_transcript_sha256`,
+>   `promoted_artifact_sha256`, `recovery_caveat`). Gemini stderr-429
+>   markers no longer fail closed when stdout is verdict-shaped — a
+>   `gemini_429_caveat: stderr_throttle_warning` is recorded instead.
+> - **F37 parallel sibling-slot dispatch attestation** — new wrapper
+>   flags `--dispatch-batch-id <id>` (coordinated sibling wave) and
+>   `--allow-sequential <reason>` (explicit sequential authorization).
+>   `verify-lifecycle.sh --mode strict-p3` requires sibling phases with
+>   more than one engineering-role receipt to share a single batch id
+>   OR every receipt to carry a structured sequential caveat, for
+>   `manifest_version: "1.7.0"` only.
+> - **`--explain-recovery` recovery diagnostics** —
+>   `scripts/llm-dev verify-lifecycle --explain-recovery <manifest>` (or
+>   `scripts/verify-lifecycle.sh --explain-recovery`) classifies each
+>   strict-P3 failure into one of eight recovery classes
+>   (`missing-receipt`,
+>   `failed-dispatch-raw-verdict-candidate-available`,
+>   `receipt-present-artifact-frontmatter-invalid`,
+>   `stderr-throttle-valid-artifact`, `artifact-summary-stub`,
+>   `true-no-evidence`, `dispatch-attestation-failed`,
+>   `parallelism-attestation-missing`) with the exact next action.
+>   Diagnostic-only — no artifacts, receipts, or dispatch results are
+>   mutated.
+>
+> See `CHANGELOG.md` for the full release log.
+> Previous releases: v1.6.2 at `fe41ee3`, v1.6.1 at `6d76d92`, v1.6.0
+> at `75e6e5a`, v1.5.0 (2026-05-11), v1.4.2 at `4887435`, v1.3.0 at
+> `23d1122`, v1.2.0 at `e40b5c3`, v1.1.1 at `4dfa01f`, v1.1.0 at
+> `2ec49e7`, v1.0.0 at `1a1d9e5`.
 
 ## One-prompt install (v1.5.0+)
 

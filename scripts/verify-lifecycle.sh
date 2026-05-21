@@ -43,6 +43,7 @@ inventory_override=""
 final_approval=""
 allow_warn=0
 skip_dispatch=0
+explain_recovery=0
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -63,6 +64,15 @@ while [[ $# -gt 0 ]]; do
       ;;
     --allow-warn)
       allow_warn=1
+      ;;
+    --explain-recovery)
+      # F35/F36/F37 (v1.7.0, Issue #17): diagnostic-only flag. When set,
+      # the verifier classifies each strict-P3 failure into one of eight
+      # recovery classes and prints the next action for each. Pure
+      # diagnostic — no artifacts, receipts, or dispatch results are
+      # mutated. Exit code is unaffected (still 0 on pass, non-zero on
+      # any unresolved problems).
+      explain_recovery=1
       ;;
     --skip-dispatch-verification)
       # Fixture / bundle-regression mode ONLY. Production CI must NOT
@@ -152,7 +162,7 @@ fi
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-python3 - "$manifest_path" "$mode" "$inventory_override" "$final_approval" "$allow_warn" "$here" "$skip_dispatch" <<'PY'
+python3 - "$manifest_path" "$mode" "$inventory_override" "$final_approval" "$allow_warn" "$here" "$skip_dispatch" "$explain_recovery" <<'PY'
 import hashlib
 import os
 import re
@@ -162,9 +172,11 @@ from pathlib import Path
 
 import yaml
 
-manifest_path, mode, inventory_override, final_approval, allow_warn_str, here, skip_dispatch_str = sys.argv[1:8]
+(manifest_path, mode, inventory_override, final_approval, allow_warn_str,
+ here, skip_dispatch_str, explain_recovery_str) = sys.argv[1:9]
 allow_warn = (allow_warn_str == "1")
 skip_dispatch = (skip_dispatch_str == "1")
+explain_recovery = (explain_recovery_str == "1")
 manifest_path = Path(manifest_path).resolve()
 inventory_override = Path(inventory_override).resolve() if inventory_override else None
 final_approval = Path(final_approval).resolve() if final_approval else None
@@ -407,6 +419,12 @@ if not deliverable_id:
     emit_status("manifest_valid")
     sys.exit(1)
 
+# F37 (v1.7.0, Issue #16): manifest_version drives the parallel
+# sibling-slot dispatch attestation check below. Default "1.0.0" so
+# pre-v1.7.0 manifests bypass the new rule. The schema enum guarantees
+# the value is a known semver string when present.
+manifest_version = (manifest.get("manifest_version") or "1.0.0").strip()
+
 # Author families ← model_assignments[phase=A] AND model_assignments[phase=C].
 # Multi-author exclusion (gemini SPEC-ADV-5): collect EVERY family
 # carrying an authoring role, not just the first Phase A entry. If two
@@ -615,6 +633,100 @@ fallback_seen = False
 
 if duplicate_diag:
     problems.extend(duplicate_diag)
+
+
+# ---------------------------------------------------------------------------
+# F37 (v1.7.0, Issue #16) — parallel sibling-slot dispatch attestation.
+#
+# For manifest_version: "1.7.0" strict-P3 verification, each strict-P3
+# sibling phase with more than one engineering-role receipt at the
+# latest round MUST satisfy ONE of:
+#   (a) all receipts share one non-empty `dispatch_batch_id`, OR
+#   (b) every receipt carries a non-empty `sequential_dispatch_caveat`.
+#
+# Diagnostic: `parallelism-attestation-missing`. Names the offending
+# phase, the receipts, and which field each receipt lacked.
+#
+# Legacy manifests (≤v1.6.2): emit an informational diag() when partial
+# attestation is present, but never append to `problems`. This
+# preserves backward compatibility for every existing fixture and
+# adopter inventory.
+# ---------------------------------------------------------------------------
+
+def _check_sibling_attestation():
+    by_phase = {}
+    for (phase, role, family), (rnd, r) in indexed.items():
+        # Engineering-role siblings are peer / alignment / adversarial
+        # under B.1, B.2, D.2. D.5 verifiers also coordinate but are
+        # not sibling-engineering reviews; include them as siblings
+        # only when more than one D.5 verifier is present so the
+        # attestation requirement is consistent across the strict-P3
+        # surface.
+        if phase not in {"B.1", "B.2", "D.2", "D.5"}:
+            continue
+        by_phase.setdefault(phase, []).append((role, family, r))
+
+    informational = []
+    for phase, entries in by_phase.items():
+        if len(entries) <= 1:
+            continue
+        batch_ids = set()
+        per_receipt = []
+        for role, family, r in entries:
+            bid = (r.get("dispatch_batch_id") or "").strip() if isinstance(r.get("dispatch_batch_id"), str) else ""
+            seq = r.get("sequential_dispatch_caveat") or {}
+            seq_reason = (seq.get("reason") or "").strip() if isinstance(seq, dict) else ""
+            if bid:
+                batch_ids.add(bid)
+            per_receipt.append((role, family, bid, seq_reason))
+
+        all_share_one_batch = len(batch_ids) == 1 and all(b for _, _, b, _ in per_receipt)
+        all_have_sequential = all(s for _, _, _, s in per_receipt)
+        none_attested = not any(b or s for _, _, b, s in per_receipt)
+        partial = (not all_share_one_batch) and (not all_have_sequential) and any(b or s for _, _, b, s in per_receipt)
+
+        if all_share_one_batch or all_have_sequential:
+            continue  # pass
+
+        if manifest_version == "1.7.0":
+            # Build a precise diagnostic naming each offending receipt.
+            missing = []
+            for role, family, bid, seq in per_receipt:
+                fields_missing = []
+                if not bid:
+                    fields_missing.append("dispatch_batch_id")
+                if not seq:
+                    fields_missing.append("sequential_dispatch_caveat")
+                missing.append(f"({role!r},{family!r})={fields_missing}")
+            if none_attested:
+                hint = "no receipt carries dispatch_batch_id or sequential_dispatch_caveat"
+            elif partial:
+                hint = (
+                    "partial attestation: receipts must either ALL share one "
+                    "dispatch_batch_id OR ALL carry sequential_dispatch_caveat"
+                )
+            else:
+                hint = "inconsistent dispatch_batch_id values across sibling receipts"
+            problems.append(
+                f"parallelism-attestation-missing: phase={phase!r} "
+                f"batch_ids={sorted(batch_ids)} missing={missing}; {hint} "
+                f"(F37 v1.7.0: coordinated sibling-slot waves must share a "
+                f"dispatch_batch_id, or sequential execution must be "
+                f"authorized via --allow-sequential <reason>)"
+            )
+        else:
+            informational.append(
+                f"F37-info: phase={phase!r} sibling receipts have no "
+                f"dispatch_batch_id / sequential_dispatch_caveat "
+                f"(manifest_version={manifest_version!r}; advisory under "
+                f"strict-P3 for v1.7.0+)"
+            )
+
+    for line in informational:
+        diag(line)
+
+
+_check_sibling_attestation()
 
 HASH_FIELDS = ("prompt_sha256", "input_artifact_sha256", "output_artifact_sha256")
 
@@ -1036,10 +1148,124 @@ if fallback_seen:
 # Status decision + exit
 # ---------------------------------------------------------------------------
 
+def _classify_recovery(problem_text):
+    """Map a problem string to one of the eight v1.7.0 recovery
+    classes (F35/F36/F37 + Issue #17 handoff §E) plus a next-action
+    hint. Pattern-matches problem prefixes to derive the class —
+    cheaper than re-running predicate logic on every artifact.
+
+    Classes (ordered roughly by recoverability):
+      - missing-receipt
+      - failed-dispatch-raw-verdict-candidate-available
+      - receipt-present-artifact-frontmatter-invalid
+      - stderr-throttle-valid-artifact
+      - artifact-summary-stub
+      - true-no-evidence
+      - dispatch-attestation-failed
+      - parallelism-attestation-missing
+    """
+    p = problem_text
+    if p.startswith("missing-receipt:"):
+        return (
+            "missing-receipt",
+            "Re-dispatch the missing (phase, role, family) tuple via "
+            "scripts/dispatch-family-review.sh --append-receipt <inventory>.",
+        )
+    if p.startswith("parallelism-attestation-missing:"):
+        return (
+            "parallelism-attestation-missing",
+            "Coordinate the sibling-slot wave with "
+            "--dispatch-batch-id <id> on every sibling dispatch, OR "
+            "authorize sequential execution with "
+            "--allow-sequential <reason>.",
+        )
+    if p.startswith("hash-mismatch:") or p.startswith("frontmatter-mismatch:") or \
+       p.startswith("frontmatter-missing:") or p.startswith("frontmatter-status:"):
+        return (
+            "receipt-present-artifact-frontmatter-invalid",
+            "Re-dispatch the receipt's role/family to regenerate the "
+            "artifact with the correct frontmatter, or correct the "
+            "artifact in place and update the receipt's "
+            "output_artifact_sha256.",
+        )
+    if "F35 shape gate" in p or "artifact-summary-stub" in p or \
+       "is shape_invalid" in p:
+        return (
+            "artifact-summary-stub",
+            "Fix the worker output to match Template 02 § GPT/Gemini "
+            "output contracts (markdown artifact body, NOT a summary "
+            "stub) and re-dispatch.",
+        )
+    if "stderr_throttle_warning" in p or "stderr-throttle" in p:
+        return (
+            "stderr-throttle-valid-artifact",
+            "Recoverable throttle: the dispatch completed with a "
+            "verdict-shaped artifact and the receipt records the "
+            "stderr_throttle caveat. No action required — review the "
+            "caveat in PR/retro for transparency.",
+        )
+    if p.startswith("dispatch-verifier-output") or \
+       p.startswith("dispatch-verifier-unreachable") or \
+       p.startswith("dispatch-result-unparseable") or \
+       "dispatch verification failed" in p:
+        return (
+            "dispatch-attestation-failed",
+            "The dispatch-bundle (intent + result) verification failed. "
+            "Run scripts/verify-family-dispatch.sh --require-complete "
+            "with the same intent/result pair for the precise diagnostic, "
+            "and re-dispatch if a hash mismatch is found.",
+        )
+    if p.startswith("missing-output-artifact:") or \
+       p.startswith("artifact-missing") or \
+       "expected artifact not produced" in p:
+        # Without inspecting raw_stdout we cannot tell whether raw-
+        # transcript promotion is a candidate. Mark as candidate so the
+        # operator runs the wrapper's recovery path first.
+        return (
+            "failed-dispatch-raw-verdict-candidate-available",
+            "Inspect the raw transcript at the receipt's "
+            "transcript_or_log_path; if verdict-shaped, re-run the "
+            "dispatch — the wrapper's F36 raw-transcript-promotion "
+            "path will atomic-write the raw transcript to the artifact "
+            "path. If raw is non-verdict, the dispatch must be re-run "
+            "with a fixed prompt.",
+        )
+    if p.startswith("author-family-in-review:") or \
+       p.startswith("same-provider-adversarial:") or \
+       p.startswith("deliverable-id-mismatch:") or \
+       p.startswith("provider-mismatch:") or \
+       p.startswith("invalid-sha256:") or \
+       p.startswith("nonzero-exit-strict:") or \
+       p.startswith("strict-and-fallback:") or \
+       p.startswith("unknown-receipt-state:"):
+        return (
+            "dispatch-attestation-failed",
+            "Receipt-vs-manifest invariant violated (author overlap, "
+            "provider equivalence, or hash/exit-code shape). Inspect "
+            "the receipt and either correct the inventory entry or "
+            "re-dispatch with a compliant family/provider.",
+        )
+    # Fallback when no specific pattern matches.
+    return (
+        "true-no-evidence",
+        "Investigate the problem; the strict-P3 path has no recorded "
+        "evidence for this failure class. Consider whether the manifest "
+        "or inventory is misconfigured before re-dispatching.",
+    )
+
+
 if problems:
     fail(f"strict-P3 lifecycle verification rejected ({len(problems)} issue(s))")
     for p in problems:
         diag(p)
+    if explain_recovery:
+        print()
+        print("verify-lifecycle: --explain-recovery classifications:", file=sys.stderr)
+        for p in problems:
+            cls, next_action = _classify_recovery(p)
+            print(f"  recovery_class: {cls}", file=sys.stderr)
+            print(f"    problem: {p}", file=sys.stderr)
+            print(f"    next_action: {next_action}", file=sys.stderr)
     if fallback_seen and not p3_exc_problems and allow_warn:
         # Defects exist, but they are non-exception defects (we only get here if
         # `problems` is non-empty). Even with --allow-warn we cannot promote

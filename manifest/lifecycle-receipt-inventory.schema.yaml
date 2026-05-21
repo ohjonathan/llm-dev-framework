@@ -209,3 +209,148 @@ properties:
           description: Repo-relative path to the originating dispatch-result.yaml entry.
           type: string
           minLength: 1
+
+        # ------------------------------------------------------------------
+        # v1.7.0 (Issues #16, #17, #18) — strict-P3 hardening receipt
+        # additions. All fields are OPTIONAL: legacy ≤v1.6.2 receipts
+        # validate unchanged. New v1.7.0 receipts that opt into the
+        # explicit dispatch identity split (F34) or the parallel
+        # sibling-slot dispatch attestation (F37) populate these fields.
+        # ------------------------------------------------------------------
+
+        meta_orchestrator_family:
+          description: |
+            (v1.7.0+, F34, Issue #18) Family of the orchestrator session
+            that authored or selected this dispatch intent. Distinct
+            from the deliverable author (the family that produced the
+            artifact under review) and from the reviewer family. MUST
+            NOT be used by downstream consumers as a self-review proxy
+            — that role belongs to deliverable_author_family[ies].
+            Optional; pre-v1.7.0 receipts omit it.
+          type: string
+          minLength: 1
+
+        deliverable_author_family:
+          description: |
+            (v1.7.0+, F34, Issue #18) Family of the worker that
+            authored the artifact under review. When set, this is the
+            identity verify-family-dispatch.sh B8.5 compares against
+            for true self-review detection. Single-author case; for
+            multi-author deliverables use deliverable_author_families.
+            Optional; pre-v1.7.0 receipts omit it.
+          type: string
+          minLength: 1
+
+        deliverable_author_families:
+          description: |
+            (v1.7.0+, F34, Issue #18) List form of deliverable_author_
+            family for multi-author deliverables (rare — M5 fallback
+            chain, fix-author overlap). When set, takes precedence over
+            deliverable_author_family; declaring both is permitted for
+            explicitness. B8.5 compares reviewer family against the
+            union of {deliverable_author_family} ∪
+            deliverable_author_families. Optional; pre-v1.7.0 receipts
+            omit it.
+          type: array
+          items:
+            type: string
+            minLength: 1
+          uniqueItems: true
+
+        dispatch_batch_id:
+          description: |
+            (v1.7.0+, F37, Issue #16) Stable identifier shared by one
+            coordinated strict-P3 sibling dispatch wave. Recorded by
+            scripts/dispatch-family-review.sh --dispatch-batch-id
+            <id>. For manifest_version: "1.7.0" strict-P3 verification
+            only, scripts/verify-lifecycle.sh requires each strict-P3
+            sibling phase with more than one engineering-role receipt
+            to satisfy ONE of: (a) all receipts share one non-empty
+            dispatch_batch_id, OR (b) every receipt carries a
+            non-empty sequential_dispatch_caveat. Legacy ≤v1.6.2
+            manifests get an informational note at most. Optional.
+          type: string
+          minLength: 1
+
+        sequential_dispatch_caveat:
+          description: |
+            (v1.7.0+, F37, Issue #16) Structured reason for an
+            authorized sequential dispatch or one-slot retry that
+            otherwise breaks the parallel sibling-slot attestation
+            invariant. Recorded by scripts/dispatch-family-review.sh
+            --allow-sequential <reason>. v1.7.0 strict-P3 sibling-slot
+            verification accepts either a shared dispatch_batch_id OR
+            an explicit sequential_dispatch_caveat on every sibling
+            receipt. Optional.
+          type: object
+          required: [reason, timestamp]
+          additionalProperties: false
+          properties:
+            reason:
+              description: Human-readable reason for the sequential dispatch authorization.
+              type: string
+              minLength: 1
+            timestamp:
+              description: ISO-8601 UTC timestamp at which the sequential authorization was recorded.
+              type: string
+              minLength: 1
+
+        artifact_source:
+          description: |
+            (v1.7.0+, F36, Issue #17) Provenance of the
+            output_artifact_path content. Values:
+              - worker_file: artifact written directly by the worker
+                CLI (default; matches pre-v1.7.0 behavior).
+              - raw_stdout: stdout was captured to the artifact path
+                (Gemini stdout-only contract).
+              - raw_transcript_promoted: the expected artifact was
+                missing or shape-invalid, and the wrapper promoted a
+                verdict-shaped raw transcript to the artifact path
+                under the F36 raw-transcript-promotion path. Always
+                accompanied by raw_transcript_sha256,
+                promoted_artifact_sha256, and recovery_caveat.
+              - orchestrator_consolidation: meta-consolidator path
+                (reserved).
+            Optional; pre-v1.7.0 receipts omit it (treated as
+            worker_file by consumers for compatibility).
+          type: string
+          enum: [worker_file, raw_stdout, raw_transcript_promoted, orchestrator_consolidation]
+
+        raw_transcript_sha256:
+          description: |
+            (v1.7.0+, F36) sha256 of the raw transcript at promotion
+            time. Required when artifact_source: raw_transcript_promoted;
+            optional otherwise.
+          type: string
+          pattern: "^(sha256:)?[0-9a-f]{64}$"
+
+        promoted_artifact_sha256:
+          description: |
+            (v1.7.0+, F36) sha256 of the artifact at promotion time
+            (post-write). Required when artifact_source:
+            raw_transcript_promoted; optional otherwise. May differ
+            from output_artifact_sha256 if the artifact was further
+            edited after promotion (atypical).
+          type: string
+          pattern: "^(sha256:)?[0-9a-f]{64}$"
+
+        recovery_caveat:
+          description: |
+            (v1.7.0+, F36) Free-text caveat describing why the
+            wrapper promoted a raw transcript or otherwise recovered
+            evidence. Required when artifact_source:
+            raw_transcript_promoted; optional otherwise.
+          type: string
+          minLength: 1
+
+        gemini_429_caveat:
+          description: |
+            (v1.7.0+, F36) Free-text caveat recorded when Gemini
+            stderr contained a 429/capacity marker but stdout was
+            verdict-shaped (recoverable throttle). Value is typically
+            "stderr_throttle_warning". Pre-v1.7.0 wrappers failed
+            closed on stderr 429 regardless of stdout shape; v1.7.0
+            shape-gated handling now records this caveat and
+            proceeds. Optional.
+          type: string
+          minLength: 1

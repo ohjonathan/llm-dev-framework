@@ -3,6 +3,172 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
+## v1.7.0 — Draft (PR pending, Issues #16, #17, #18 — strict-P3 hardening)
+
+Minor release that hardens four connected strict-P3 failure classes
+without weakening provider diversity, hash binding, transcript binding,
+author-family exclusion, or any existing wrapper/verifier check. All
+schema additions are optional; every v1.0.0–v1.6.2 manifest, dispatch
+result, lifecycle receipt, and existing fixture continues to validate
+unchanged. No retroactive reopening of downstream adopter PRs.
+
+**F34 — dispatch identity split (Issue #18).**
+[`templates/02-phase-dispatch-handoff.md`](templates/02-phase-dispatch-handoff.md)
+adds three optional top-level dispatch-intent fields:
+`meta_orchestrator_family` (session authoring or selecting dispatch
+intent), `deliverable_author_family` / `deliverable_author_families`
+(actual author of the artifact under review). `dispatches[].family`
+remains the reviewer/verifier family. Legacy `authoring_session_family`
+is preserved as a back-compat alias for ≤v1.6.2 intents.
+[`scripts/verify-family-dispatch.sh`](scripts/verify-family-dispatch.sh)
+B8.5 (around line 2312) is rewritten: true self-review is now defined
+as reviewer-family overlapping a deliverable-author family, not merely
+matching the orchestrator-session proxy. Cross-family dispatches routed
+through a substrate (e.g., Claude-authored artifact reviewed by GPT
+through Codex) no longer require misleading `self_review: true`
+solely because the orchestrator session happens to be GPT-family. True
+same-family author/reviewer overlap still fails closed unless
+`self_review: true` plus the existing caveat requirements are met.
+Diagnostic output names all four identities (reviewer, deliverable
+author[ies], meta-orchestrator, legacy proxy).
+
+**F35 — shared strict-P3 verdict-shape predicate (Issues #17, #18).**
+New module [`scripts/_lib/verdict_shape.py`](scripts/_lib/verdict_shape.py)
+exposes a single function `classify_verdict_shape(text)` returning
+`{shape, frontmatter, missing, verdict_vocab, reason}`. A
+`verdict_shaped` artifact requires `---`-bounded YAML frontmatter
+mapping with `phase`, `role`, `family`, `deliverable_id`, and `status`
+∈ {`completed`, `approved`}; at least one ATX heading; a `## Verdict`
+section whose first non-blank line is `Approve`, `Request changes`,
+`Reject`, or `Concur` (case-insensitive). The predicate is imported
+by [`scripts/dispatch-family-review.sh`](scripts/dispatch-family-review.sh)
+(pre-receipt gate, Gemini 429 shape-gating, raw-transcript promotion)
+and [`scripts/verify-lifecycle.sh`](scripts/verify-lifecycle.sh)
+(recovery classification). Module path is resolved F32-style from the
+bash-computed `repo_root`, not `$(pwd)`.
+
+**F36 — raw-transcript promotion + Gemini 429 shape-gating
+(Issues #17, #18).**
+[`scripts/dispatch-family-review.sh`](scripts/dispatch-family-review.sh):
+- `artifact_status` decision (around line 1656) now consults
+  `classify_verdict_shape`; shape-invalid output is recorded as
+  `artifact_status: shape_invalid` (new enum value) with the missing
+  fields enumerated. `--append-receipt` (around line 2074) refuses to
+  append unless the artifact is `completed` AND verdict-shaped.
+- Gemini stderr 429 handling (around line 1667) is shape-gated:
+  verdict-shaped stdout with a 429 stderr marker records
+  `gemini_429_caveat: stderr_throttle_warning` and proceeds. Failure
+  is preserved only when stdout is not verdict-shaped.
+- New raw-transcript promotion path (after the artifact-status
+  decision) inspects the raw transcript when the expected artifact is
+  missing or shape-invalid. If the raw transcript is itself
+  verdict-shaped, the wrapper atomically writes it to the expected
+  artifact path and records provenance fields
+  (`artifact_source: raw_transcript_promoted`, `raw_transcript_sha256`,
+  `promoted_artifact_sha256`, `recovery_caveat`). Non-verdict raw
+  content fails closed with an actionable diagnostic.
+- [`templates/02-phase-dispatch-handoff.md`](templates/02-phase-dispatch-handoff.md)
+  gains canonical "GPT (Codex) final-message contract" and "Gemini
+  stdout contract" subsections so operators learn the verdict-shape
+  requirement before a live dispatch fails.
+
+**F37 — parallel sibling-slot dispatch attestation (Issue #16).**
+[`scripts/dispatch-family-review.sh`](scripts/dispatch-family-review.sh)
+accepts two new flags:
+- `--dispatch-batch-id <id>`: stable identifier shared by one
+  coordinated strict-P3 sibling dispatch wave; written into both
+  `dispatch-result.yaml` and (when `--append-receipt`) the receipt.
+- `--allow-sequential <reason>`: records
+  `sequential_dispatch_caveat: {reason, timestamp}` on the receipt as
+  a structured authorization for sequential execution or a one-slot
+  retry.
+[`manifest/lifecycle-receipt-inventory.schema.yaml`](manifest/lifecycle-receipt-inventory.schema.yaml)
+adds optional `dispatch_batch_id` and `sequential_dispatch_caveat`
+receipt fields. For `manifest_version: "1.7.0"` strict-P3 verification
+only, [`scripts/verify-lifecycle.sh`](scripts/verify-lifecycle.sh)
+requires each strict-P3 sibling phase with more than one
+engineering-role receipt to satisfy ONE of:
+  (a) all receipts share one non-empty `dispatch_batch_id`, OR
+  (b) every receipt carries a non-empty `sequential_dispatch_caveat`.
+Failure is `parallelism-attestation-missing`. Legacy ≤v1.6.2 manifests
+get an informational note at most. Full wrapper-owned `--batch`
+fan-out is intentionally deferred; the minimum-honest receipt path
+ships in v1.7.0 and full fan-out is a tracked follow-up.
+
+**`--explain-recovery` recovery diagnostics (Issue #17).**
+[`scripts/verify-lifecycle.sh`](scripts/verify-lifecycle.sh) gains a
+diagnostic-only `--explain-recovery` flag (also wired through
+[`scripts/llm-dev`](scripts/llm-dev) `verify-lifecycle`). When set,
+each strict-P3 failure is classified into one of eight recovery
+classes: `missing-receipt`,
+`failed-dispatch-raw-verdict-candidate-available`,
+`receipt-present-artifact-frontmatter-invalid`,
+`stderr-throttle-valid-artifact`, `artifact-summary-stub`,
+`true-no-evidence`, `dispatch-attestation-failed`, or
+`parallelism-attestation-missing`. Each class prints the exact next
+action (re-dispatch, raw promotion path, fix prompt contract, add
+sequential caveat, or investigate true missing evidence). The flag
+does not mutate artifacts, receipts, or dispatch results.
+
+**Backward compatibility (v1.0.0 → v1.6.2).**
+- All schema additions are optional fields with safe defaults.
+- `authoring_session_family` proxy retained for legacy intents; B8.5
+  hard-fails only when the new explicit author fields are present and
+  reviewer-family overlaps the declared author set.
+- `artifact_status: shape_invalid` is a new enum value; pre-v1.7.0
+  fixtures never emit it.
+- v1.7.0 batch attestation is gated on `manifest_version: "1.7.0"`;
+  pre-v1.7.0 manifests bypass the check.
+- Gemini 429 stderr handling is more permissive (verdict-shaped
+  stdout now passes); no previously-passing dispatch starts failing.
+- All existing fixtures (`manifest-strict-happy.yaml`,
+  `manifest-codex-gpt-same-provider-adversarial.yaml`,
+  `r25-self-review-fixture.py`, etc.) continue to validate.
+
+**Regression fixtures (F34–F37 + recovery diagnostics).**
+Lifecycle-receipt fixtures (in
+[`examples/lifecycle-receipt-fixtures/`](examples/lifecycle-receipt-fixtures/)):
+- `manifest-identity-split-claude-by-gpt.yaml` (+ receipts) — Claude
+  author + GPT-via-codex reviewer with no misleading `self_review:
+  true`. Expected exit 0.
+- `manifest-identity-split-true-self-review.yaml` (+ receipts) — true
+  same-family overlap with `self_review: true` + caveat. Expected
+  exit 0.
+- `manifest-identity-split-true-self-review-missing-caveat.yaml`
+  (+ receipts) — same overlap without caveat. Expected exit 1.
+- `manifest-parallel-batch-happy.yaml` (+ receipts) — sibling phase
+  with shared `dispatch_batch_id`. Expected exit 0.
+- `manifest-parallel-batch-missing.yaml` (+ receipts) — sibling phase
+  with no batch id, no caveat. Expected exit 1
+  (`parallelism-attestation-missing`).
+- `manifest-parallel-sequential-caveat.yaml` (+ receipts) — sibling
+  phase with explicit `sequential_dispatch_caveat` on every receipt.
+  Expected exit 0.
+Wrapper/predicate Python harnesses in
+[`examples/`](examples/):
+- `verdict-shape-predicate-fixture.py` — 8 inputs (happy + 7 edge
+  cases) drive `scripts/_lib/verdict_shape.py` and assert
+  classifications.
+- `raw-transcript-promotion-fixture.py` — verdict-shaped raw +
+  stub artifact → promotion with provenance; companion
+  `raw-transcript-promotion-fail-closed-fixture.py` — meta-commentary
+  raw → fail closed, no write.
+- `gemini-429-shape-gating-fixture.py` — verdict-shaped stdout + 429
+  stderr → caveat (exit 0); companion `gemini-429-no-artifact-fixture.py`
+  — empty stdout + 429 stderr → fail.
+- `explain-recovery-fixture.py` — three manifests exercising the
+  classifier strings.
+
+**Adopter migration.** No action required for v1.0.0–v1.6.2 adopters.
+To opt into v1.7.0 hardening, bump `manifest_version: "1.7.0"` and
+adopt the new dispatch-intent identity fields; the verifier will emit
+named-identity diagnostics on B8.5 and version-gated sibling-slot
+attestation enforcement. Operators running coordinated review waves
+should pass `--dispatch-batch-id <id>` to each sibling dispatch; for
+deliberate sequential execution, pass `--allow-sequential <reason>`.
+Recovery investigations should use
+`scripts/llm-dev verify-lifecycle --explain-recovery <manifest>`.
+
 ## v1.6.2 — Draft (PR pending, Company-OS Issue #53 follow-up)
 
 Patch release for an embedded-Python regression that survived v1.6.1's

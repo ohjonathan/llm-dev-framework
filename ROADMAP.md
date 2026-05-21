@@ -27,6 +27,78 @@ bundle to `frameworks/llm-dev-vN+1/`.
 
 ---
 
+## v1.7.0 — Draft (PR pending; Issues #16, #17, #18 — strict-P3 hardening)
+
+**Driver.** Adopters running coordinated strict-P3 review waves
+surfaced four connected failure classes in the dispatch + receipt path:
+(1) the `authoring_session_family` proxy overloaded three distinct
+identities and tripped on substrate-routed cross-family dispatches;
+(2) the wrapper accepted GPT/Codex summary-stub artifacts as
+`completed`, rejected valid Gemini output on stderr 429, and silently
+appended receipts for shape-invalid artifacts; (3) GPT/Gemini output
+contracts were under-specified so operators learned verdict-shape
+constraints by failing live dispatches; (4) strict-P3 sibling slots
+were expected to run as one coordinated wave but receipts carried no
+attestation of batch coordination or sequential waiver. v1.7.0
+hardens all four without weakening any strict-P3 invariant.
+
+**Scope (v1.7.0).**
+- **F34 dispatch identity split (Issue #18).** Optional dispatch-intent
+  fields `meta_orchestrator_family`, `deliverable_author_family`, and
+  `deliverable_author_families` separate the four identities that
+  overloaded `authoring_session_family`. `verify-family-dispatch.sh`
+  B8.5 hard-fails on reviewer/author overlap when the explicit fields
+  are present; legacy intents stay advisory. Cross-family substrate
+  routing (e.g., Claude artifact reviewed by GPT-via-codex under a
+  GPT-family meta-orchestrator session) is now correctly distinguished
+  from true self-review.
+- **F35 shared strict-P3 verdict-shape predicate (Issues #17, #18).**
+  New module [`scripts/_lib/verdict_shape.py`](scripts/_lib/verdict_shape.py)
+  is the single source of truth for "is this artifact strict-P3
+  eligible". The dispatcher uses it for the pre-receipt gate and
+  Gemini stderr-429 shape-gating; `verify-lifecycle.sh
+  --explain-recovery` uses the same predicate's diagnostic surface
+  for failure classification.
+- **F36 raw-transcript promotion + Gemini stderr-429 shape-gating
+  (Issues #17, #18).** When the artifact is missing or shape_invalid
+  AND the raw transcript is itself verdict-shaped, the wrapper
+  promotes raw → artifact and records provenance fields. Gemini
+  stderr-429 markers no longer fail closed when stdout is verdict-
+  shaped; a `gemini_429_caveat` is recorded instead. Non-verdict raw
+  content fails closed (no fabrication).
+- **F37 parallel sibling-slot dispatch attestation (Issue #16).** New
+  wrapper flags `--dispatch-batch-id <id>` and `--allow-sequential
+  <reason>` record coordinated batch identity / sequential
+  authorization on dispatch results and lifecycle receipts. For
+  `manifest_version: "1.7.0"` only, `verify-lifecycle.sh` requires
+  sibling phases with more than one engineering-role receipt to share
+  one batch id OR every receipt to carry a structured sequential
+  caveat. Legacy manifests get an informational note at most.
+  Full wrapper-owned `--batch` fan-out is intentionally deferred to a
+  future v1.8 follow-up; v1.7.0 ships the minimum-honest receipt
+  path.
+- **`--explain-recovery` recovery diagnostics (Issue #17).**
+  `scripts/llm-dev verify-lifecycle --explain-recovery <manifest>`
+  classifies each strict-P3 failure into one of eight recovery
+  classes plus a next-action hint. Diagnostic-only — no file
+  mutation. Adopters can now triage strict-P3 failures without
+  re-running individual `verify-*.sh` scripts in isolation.
+
+**Deferred from v1.7.0.**
+- Full wrapper-owned `--batch` (parallel fan-out from the wrapper
+  itself rather than orchestrator-coordinated concurrent invocations).
+- Signed receipts / HMAC attestation (still future work; existing
+  honest-provenance language preserved).
+- GitHub issues #10 and #11 (broader adopter retros; out of scope per
+  handoff).
+
+**Out of scope (no v1.7.0 change).**
+- The codex/gpt OpenAI provider-equivalence rule (ADR 0007 §4).
+- Retroactive editing of downstream Company-OS evidence.
+- Replacing Ontos or changing AGENTS.md ownership policy.
+
+---
+
 ## v1.6.1 — Draft (PR pending; Company-OS Issue #53 remediation)
 
 **Driver.** Company-OS PR #52 attempted its strict-P3 rebalance under

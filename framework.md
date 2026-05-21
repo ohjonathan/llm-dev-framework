@@ -1173,6 +1173,221 @@ existing checkout.
 
 <!-- Provenance: v1.5.0 industrialized-adopter-onboarding deliverable; manifest at manifest/industrialized-adopter-onboarding.yaml; spec at docs/specs/industrialized-adopter-onboarding-spec.md -->
 
+## Strict-P3 hardening surface (v1.7.0+)
+
+v1.7.0 closes four connected strict-P3 failure classes that adopters
+hit when coordinating real cross-family review waves
+(GitHub issues #16, #17, #18). All additions are optional at the
+schema level; every v1.0.0–v1.6.2 manifest, dispatch result, lifecycle
+receipt, and existing fixture continues to validate unchanged.
+
+### F34 — Dispatch identity split (Issue #18)
+
+Pre-v1.7.0 dispatch intents carried a single
+`authoring_session_family` field that overloaded three semantically
+distinct identities:
+
+- The **orchestrator session** authoring or selecting dispatch intent.
+- The **deliverable author** that actually produced the artifact
+  under review.
+- The **reviewer/verifier** family (`dispatches[].family`).
+
+When a Claude-authored artifact was routed for adversarial review
+through a GPT-family meta-orchestrator session, the legacy proxy
+incorrectly classified it as self-review and tripped
+[`scripts/verify-family-dispatch.sh`](scripts/verify-family-dispatch.sh)
+B8.5 even though no true author/reviewer overlap existed.
+
+v1.7.0 adds three optional top-level intent fields
+([`templates/02-phase-dispatch-handoff.md`](templates/02-phase-dispatch-handoff.md)):
+
+- `meta_orchestrator_family` — the session authoring or selecting
+  this dispatch intent. MUST NOT be used as a self-review proxy by
+  downstream consumers.
+- `deliverable_author_family` — the worker family that authored the
+  artifact under review (single-author case).
+- `deliverable_author_families` — list form for multi-author
+  deliverables (M5 fallback chain, fix-author overlap). When set,
+  takes precedence; declaring both is permitted.
+
+[`scripts/verify-family-dispatch.sh`](scripts/verify-family-dispatch.sh)
+B8.5 (around line 2312) is rewritten: when the new fields are
+present, B8.5 hard-fails on reviewer-family overlap with the explicit
+author set (advisory_ok=False); when only the legacy proxy is
+present, B8.5 stays advisory. The diagnostic names all four
+identities so operators can distinguish substrate routing from true
+self-review.
+
+The lifecycle receipt schema
+([`manifest/lifecycle-receipt-inventory.schema.yaml`](manifest/lifecycle-receipt-inventory.schema.yaml))
+adds matching optional receipt fields so the receipt inventory
+records the identity split for downstream verification and audit.
+
+### F35 — Shared strict-P3 verdict-shape predicate (Issues #17, #18)
+
+Pre-v1.7.0 the dispatcher and verifier inspected artifact shape
+through duplicated inline heuristics (length thresholds, presence
+checks). Three call sites
+([`scripts/dispatch-family-review.sh`](scripts/dispatch-family-review.sh),
+[`scripts/verify-family-dispatch.sh`](scripts/verify-family-dispatch.sh),
+[`scripts/verify-lifecycle.sh`](scripts/verify-lifecycle.sh)) made
+slightly different decisions, so a wrapper-accepted artifact could
+still be rejected by the verifier as frontmatter-mismatch.
+
+v1.7.0 introduces a single shared module at
+[`scripts/_lib/verdict_shape.py`](scripts/_lib/verdict_shape.py)
+exposing one function:
+
+```python
+classify_verdict_shape(text) -> {
+    "shape": "verdict_shaped" | "shape_invalid",
+    "frontmatter": dict | None,
+    "missing": [str, ...],
+    "verdict_vocab": "approve" | "request_changes" | "reject" | "concur" | None,
+    "reason": str,
+}
+```
+
+A `verdict_shaped` artifact requires:
+
+1. `---`-bounded YAML frontmatter (leading blank lines tolerated).
+2. Frontmatter is a mapping with non-empty `phase`, `role`, `family`,
+   `deliverable_id`, and `status` ∈ {`completed`, `approved`}.
+3. At least one ATX heading outside the frontmatter.
+4. A `## Verdict` heading (case-insensitive on the word "Verdict").
+5. The first non-blank line beneath `## Verdict` parses to one of
+   {`Approve`, `Request changes`, `Reject`, `Concur`} —
+   case-insensitive, trailing punctuation tolerated.
+
+The predicate is imported via the F32 pattern — the bash caller
+passes the framework `bundle` path (NOT `repo_root`) and the embedded
+Python heredoc inserts `<bundle>/scripts/_lib` into `sys.path`. This
+resolves correctly under both the self-test layout and the
+`.llm-dev/framework/` adopter layout.
+
+A new `artifact_status: shape_invalid` dispatch-result enum value
+signals a predicate rejection distinct from `failed`. The
+`--append-receipt` gate refuses to write a strict-P3 receipt for any
+artifact that fails the predicate (defense-in-depth even when the
+status was somehow flipped back to `completed`).
+
+### F36 — Raw-transcript promotion + Gemini stderr-429 shape-gating (Issues #17, #18)
+
+Two recovery paths layered on the F35 predicate, both in
+[`scripts/dispatch-family-review.sh`](scripts/dispatch-family-review.sh)
+around the artifact-status decision block:
+
+**Raw-transcript promotion.** When `exit_code == 0` AND the artifact
+is missing or shape_invalid AND the raw transcript itself classifies
+as `verdict_shaped`, the wrapper atomic-writes raw → artifact and
+records provenance:
+
+- `artifact_source: raw_transcript_promoted`
+- `raw_transcript_sha256` (computed at promotion time)
+- `promoted_artifact_sha256` (computed post-write; equals
+  `output_artifact_sha256` unless the artifact is further edited)
+- `recovery_caveat` naming the prior failure mode (e.g.,
+  `raw_transcript_promoted: artifact was shape_invalid (...)`)
+
+Non-verdict raw content fails closed — the wrapper does NOT
+fabricate. This is honest recovery: the bytes on disk after promotion
+equal the raw transcript bytes, both hashes are recorded, and the
+caveat names the prior failure.
+
+**Gemini stderr-429 shape-gating.** Pre-v1.7.0 the wrapper failed
+closed whenever Gemini stderr matched a 429/capacity marker, even
+when stdout was verdict-shaped. v1.7.0 records
+`gemini_429_caveat: stderr_throttle_warning` and proceeds whenever a
+429 marker was detected AND the dispatch ultimately completed with a
+verdict-shaped artifact. Empty stdout / non-verdict stdout + 429
+stderr still fails — the throttle is only "recoverable" when the
+provider gave us usable evidence.
+
+Both provenance sets land on the dispatch-result entry AND the
+lifecycle receipt when `--append-receipt` is in use, so downstream
+verifiers and adopter retros see honest provenance without consulting
+the raw transcript directly.
+
+### F37 — Parallel sibling-slot dispatch attestation (Issue #16)
+
+Pre-v1.7.0 receipts had no way to attest whether the three B.1
+reviewers ran as a coordinated parallel wave (the normal case) or
+sequentially (a one-slot retry / capacity-constrained workaround).
+The strict-P3 lifecycle treated all three receipts identically, so
+adopters couldn't distinguish honest parallel evidence from a
+sequential "I retried each one" workflow.
+
+v1.7.0 adds two wrapper flags to
+[`scripts/dispatch-family-review.sh`](scripts/dispatch-family-review.sh):
+
+- `--dispatch-batch-id <id>` — stable identifier shared by one
+  coordinated sibling dispatch wave. The orchestrator passes the same
+  id to every sibling dispatch.
+- `--allow-sequential <reason>` — explicit operator authorization
+  for sequential execution or a one-slot retry. Records
+  `sequential_dispatch_caveat: {reason, timestamp}` on the receipt.
+
+[`scripts/verify-lifecycle.sh`](scripts/verify-lifecycle.sh) enforces,
+for `manifest_version: "1.7.0"` only, that each strict-P3 sibling
+phase with more than one engineering-role receipt satisfies ONE of:
+
+- All receipts share one non-empty `dispatch_batch_id`, OR
+- Every receipt carries a non-empty `sequential_dispatch_caveat`.
+
+Failure is `parallelism-attestation-missing` with a precise diagnostic
+naming the offending phase + receipts. Legacy ≤v1.6.2 manifests get
+an informational note at most; no existing fixture or adopter
+inventory regresses.
+
+Full wrapper-owned `--batch` fan-out (the wrapper itself launching
+sibling commands concurrently from a single invocation) is
+intentionally deferred to v1.8. v1.7.0 ships the
+minimum-honest receipt path: orchestrators continue to launch sibling
+commands concurrently, but every sibling carries the shared
+`--dispatch-batch-id` so the receipt inventory can prove
+coordination.
+
+### `--explain-recovery` recovery diagnostics
+
+[`scripts/verify-lifecycle.sh`](scripts/verify-lifecycle.sh) (and
+[`scripts/llm-dev`](scripts/llm-dev) `verify-lifecycle`) gain a
+diagnostic-only `--explain-recovery` flag that classifies each
+strict-P3 failure into one of eight recovery classes plus a
+next-action hint:
+
+| Recovery class | Next action |
+|---|---|
+| `missing-receipt` | Re-dispatch the missing (phase, role, family) tuple via `dispatch-family-review.sh --append-receipt`. |
+| `failed-dispatch-raw-verdict-candidate-available` | Inspect raw transcript; if verdict-shaped, re-run the dispatch — F36 will promote raw → artifact. If raw is non-verdict, fix the prompt and re-dispatch. |
+| `receipt-present-artifact-frontmatter-invalid` | Re-dispatch to regenerate the artifact with correct frontmatter, or correct in place and update `output_artifact_sha256`. |
+| `stderr-throttle-valid-artifact` | Recoverable throttle: no action required; review the `stderr_throttle_warning` caveat for transparency. |
+| `artifact-summary-stub` | Fix the worker output to match Template 02 § GPT/Gemini output contracts and re-dispatch. |
+| `true-no-evidence` | Investigate — the strict-P3 path has no recorded evidence. Likely manifest or inventory misconfiguration. |
+| `dispatch-attestation-failed` | Run `verify-family-dispatch.sh --require-complete` for the precise diagnostic; re-dispatch if hashes mismatch. |
+| `parallelism-attestation-missing` | Coordinate the sibling-slot wave with `--dispatch-batch-id <id>` on every sibling, OR authorize sequential execution with `--allow-sequential <reason>`. |
+
+The flag does not mutate artifacts, receipts, or dispatch results.
+Exit code is unaffected (still 0 on pass, non-zero on any unresolved
+problems).
+
+### Honesty preserved
+
+v1.7.0 does NOT weaken any strict-P3 invariant:
+
+- Provider diversity, hash binding, transcript binding, and
+  author-family exclusion remain enforced.
+- `codex` and `gpt` are still distinct families but the same OpenAI
+  vendor for cross-provider adversarial diversity (ADR 0007 §4
+  unchanged).
+- Raw-transcript promotion is honest recovery, not fabrication —
+  bytes match, both hashes are recorded, the caveat names the prior
+  failure.
+- Local receipts remain consistency-bound (sha256 ties execution to
+  bytes); HMAC / signed attestation is still future work — adopters
+  should not market local-only receipts as tamper-proof.
+
+<!-- Provenance: v1.7.0 strict-P3 hardening (Issues #16, #17, #18); handoff at docs/handoffs/2026-05-21-v1.7-strict-p3-hardening-orchestrator-prompt.md; CHANGELOG v1.7.0 section -->
+
 ## Out of scope for this framework
 
 - Language/stack-specific test harnesses. The framework declares `<SMOKE_CHECKS>`

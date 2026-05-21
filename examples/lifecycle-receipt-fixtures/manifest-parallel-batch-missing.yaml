@@ -1,0 +1,38 @@
+# F37 (v1.7.0, Issue #16) parallel sibling-slot attestation — negative.
+#
+# Same shape as manifest-parallel-batch-happy.yaml but the receipts
+# file omits both `dispatch_batch_id` and `sequential_dispatch_caveat`
+# on every B.1 / D.2 sibling receipt. Under manifest_version: "1.7.0",
+# this MUST fail with `parallelism-attestation-missing` (no honest
+# attestation of how the strict-P3 sibling wave was coordinated).
+# Expected exit 1.
+
+manifest_version: "1.7.0"
+# Reuses the strict-happy artifact set for the same reason as
+# manifest-parallel-batch-happy.yaml. The hash binding and
+# frontmatter-mismatch checks succeed; only the F37 sibling-slot
+# attestation check fires because the receipts omit both
+# dispatch_batch_id and sequential_dispatch_caveat.
+id: lifecycle-strict-happy-fixture
+
+model_assignments:
+  - phase: A
+    assignments:
+      claude-opus: spec-author
+  - phase: B.1
+    assignments:
+      claude-sonnet: peer
+      codex: alignment
+      gemini: adversarial
+  - phase: D.2
+    assignments:
+      claude-sonnet: peer
+      codex: alignment
+      gemini: adversarial
+  - phase: D.5
+    assignments:
+      codex: verifier
+      gemini: verifier
+      claude-sonnet: verifier
+
+lifecycle_receipt_inventory_path: receipts-parallel-batch-missing.yaml

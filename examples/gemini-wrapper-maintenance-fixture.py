@@ -1329,14 +1329,24 @@ def main() -> int:
             loaded = yaml.safe_load(leading_wrapper_result.read_text(encoding="utf-8")) or {}
             leading_wrapper_entry = (loaded.get("results") or [{}])[0]
         leading_wrapper_output = leading_wrapper.stdout + leading_wrapper.stderr
+        # v1.7.0 F35 shape predicate: the wrapper rejects malformed
+        # frontmatter at the substantive-shape gate (before the
+        # evidence-cap scan even runs), so the diagnostic text is now
+        # "Gemini stdout was not verdict-shaped" rather than the
+        # pre-v1.7.0 "malformed verdict frontmatter". Accept either —
+        # the semantic intent (wrapper rejects malformed frontmatter
+        # before completion) is preserved.
         if (
             leading_wrapper.returncode == 0
             or leading_wrapper_entry.get("status") != "failed"
-            or "malformed verdict frontmatter" not in leading_wrapper_output
+            or not (
+                "malformed verdict frontmatter" in leading_wrapper_output
+                or "Gemini stdout was not verdict-shaped" in leading_wrapper_output
+            )
         ):
             failures.append(
                 "leading-whitespace frontmatter wrapper check: expected malformed frontmatter "
-                "to fail before completed provenance; "
+                "to fail before completed provenance (legacy or v1.7.0 F35 shape diagnostic); "
                 f"rc={leading_wrapper.returncode} entry={json.dumps(leading_wrapper_entry, sort_keys=True)}\n"
                 f"stdout={leading_wrapper.stdout}\nstderr={leading_wrapper.stderr}"
             )

@@ -30,6 +30,47 @@ Everything in the bundle EXCEPT the paths listed in the next section:
 - `scripts/*.sh` and `scripts/llm-dev` (v1.5.0+; the wrapper has no
   `.sh` extension because it is invoked as `scripts/llm-dev` in
   adopter repos by convention).
+- `scripts/_lib/verdict_shape.py` (v1.7.0+; F35 — shared strict-P3
+  verdict-shape predicate). Single source of truth used by
+  `scripts/dispatch-family-review.sh` (pre-receipt gate + Gemini
+  stderr-429 shape-gating + raw-transcript promotion candidacy) and
+  `scripts/verify-lifecycle.sh` (`--explain-recovery` classification).
+  Located via the framework `bundle` path (NOT the adopter
+  `repo_root`) so it resolves correctly under both the self-test and
+  `.llm-dev/framework/` adopter layouts. Adopters MUST NOT fork the
+  predicate; file an issue if a new edge case needs handling.
+- `examples/lifecycle-receipt-fixtures/manifest-parallel-batch-happy.yaml`
+  + `receipts-parallel-batch-happy.yaml`,
+  `manifest-parallel-batch-missing.yaml` +
+  `receipts-parallel-batch-missing.yaml`,
+  `manifest-parallel-sequential-caveat.yaml` +
+  `receipts-parallel-sequential-caveat.yaml` (v1.7.0+; F37 — parallel
+  sibling-slot dispatch attestation). Three fixture pairs exercise the
+  `manifest_version: "1.7.0"` attestation rule: shared `dispatch_batch_id`
+  passes, missing attestation fails with
+  `parallelism-attestation-missing`, and per-receipt
+  `sequential_dispatch_caveat` passes. Reuse the existing strict-happy
+  artifact set under `artifacts/lifecycle-strict-happy-fixture-*.md`
+  for byte-stable hash binding; the three new manifests therefore use
+  the same `id: lifecycle-strict-happy-fixture`. Registered in
+  [`scripts/verify-all.sh`](scripts/verify-all.sh)'s
+  `lifecycle_receipt_fixtures` array.
+- `examples/verdict-shape-predicate-fixture.py` (v1.7.0+; F35
+  regression coverage). Exercises the canonical predicate truth
+  table (8 inputs + status/role/case-insensitivity / vocabulary
+  spot-checks). Pure-logic fixture; no subprocess.
+- `examples/f36-wrapper-integration-fixture.py` (v1.7.0+; F36
+  regression coverage). Wrapper integration test covering the four
+  hardening recovery paths: Gemini stderr-429 shape-gated recovery,
+  Gemini stderr-429 empty-stdout fail, Codex/GPT raw-transcript
+  promotion happy, Codex/GPT promotion fail-closed. Uses synthetic
+  CLI binaries via `--test-mode` + `--cli-binary`.
+- `examples/explain-recovery-fixture.py` (v1.7.0+; Issue #17 §E
+  regression coverage). Runs `verify-lifecycle.sh --explain-recovery`
+  against four exercised failure classes and asserts the classifier
+  emits the expected `recovery_class:` strings + next-action hints.
+  Also asserts the diagnostic-only invariant (inventory mtime
+  unchanged).
 - `docs/atom/*.md` (v1.4+) — bundle-internal atom docs cited normatively by framework.md principles (e.g., P17 two-phase commit pattern). Moved inside the bundle at v1.4.0 so the bundle stays self-contained; adopter copies of `frameworks/llm-dev-v1/` inherit atom docs without separate copy.
 
 Breaking changes to any normative file bump the bundle major version.

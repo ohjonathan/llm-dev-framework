@@ -196,6 +196,23 @@ receipt_phase=""
 receipt_template_id=""
 receipt_template_version=""
 receipt_round=""
+
+# F37 (v1.7.0, Issue #16): parallel sibling-slot dispatch attestation.
+# --dispatch-batch-id <id>  records a stable identifier shared by one
+#                           coordinated strict-P3 sibling dispatch wave.
+#                           Written to both dispatch-result.yaml and
+#                           (when --append-receipt) the receipt.
+# --allow-sequential <r>    records an explicit operator authorization
+#                           that this dispatch ran sequentially rather
+#                           than as part of a parallel batch (or as a
+#                           one-slot retry). Captured as
+#                           sequential_dispatch_caveat: {reason, timestamp}.
+# Either or both may be set; verify-lifecycle.sh enforces that v1.7.0
+# strict-P3 sibling phases satisfy ONE of (a) shared batch id, or (b)
+# explicit caveat on every receipt.
+dispatch_batch_id=""
+sequential_dispatch_caveat_reason=""
+sequential_dispatch_caveat_timestamp=""
 # Issue #5 (PR #6 caveat): family_as is the variant family recorded in
 # the receipt + dispatch_result, while --family stays constrained to
 # the wrapper's binary allowlist {codex|gemini|claude}. When set, the
@@ -230,6 +247,16 @@ while [[ $# -gt 0 ]]; do
     --template-version)    shift; receipt_template_version="${1:-}" ;;
     --round)               shift; receipt_round="${1:-}" ;;
     --family-as)           shift; family_as="${1:-}" ;;
+    --dispatch-batch-id)   shift; dispatch_batch_id="${1:-}" ;;
+    --allow-sequential)
+        shift
+        sequential_dispatch_caveat_reason="${1:-}"
+        if [[ -z "$sequential_dispatch_caveat_reason" ]]; then
+          echo "dispatch-family-review: --allow-sequential requires a non-empty reason" >&2
+          exit 64
+        fi
+        sequential_dispatch_caveat_timestamp="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+        ;;
     -h|--help)             usage; exit 0 ;;
     *)
       echo "dispatch-family-review: unknown arg: $1" >&2
@@ -1288,6 +1315,20 @@ attempt_detects_capacity_429() {
   [[ "$family" == "gemini" || "$attempt_exit" -ne 0 ]]
 }
 
+# Hash a file with sha256 and emit `sha256:<hex>`; emit `sha256:missing`
+# when the path does not exist. Used by the artifact-status block (F36
+# raw-transcript promotion records raw and post-write hashes) and by
+# the dispatch-result hashing step further below. Definition lifted
+# above the artifact-status block in v1.7.0 so the promotion code can
+# call it directly without forward-reference issues.
+file_hash() {
+  if [[ -f "$1" ]]; then
+    printf 'sha256:%s' "$(shasum -a 256 "$1" | awk '{print $1}')"
+  else
+    printf 'sha256:missing'
+  fi
+}
+
 # Return a compact stderr audit excerpt. If a 429 signal was detected,
 # center the excerpt on the matched text so verification can bind
 # fallback authorization to persisted evidence even when later stderr
@@ -1317,54 +1358,83 @@ print(text[-200:].strip())
 PY
 }
 
-# Return 0 when a stdout transcript is verdict-shaped, not a long prompt
-# echo / provider error page / closing-line-only artifact. This is used
-# only for Gemini 429 recovery paths, where the CLI can report success
-# while returning no usable verdict.
-is_substantive_raw_output() {
-  [[ -f "$1" ]] || return 1
-  python3 - "$1" <<'PY'
+# F35 (v1.7.0, Issue #17): classify a file via the shared
+# scripts/_lib/verdict_shape.py predicate. Emits a single line of JSON:
+# {"shape": "verdict_shaped"|"shape_invalid", "missing": [...],
+#  "verdict_vocab": "approve"|...|null, "reason": "..."}. The optional
+# second arg "strip-gemini-fence" strips an opening ```lang fence + a
+# trailing ``` fence before classifying (mirrors the Gemini stdout
+# canonical-extraction at the stdout-to-artifact write step).
+#
+# The predicate module is shipped IN the framework bundle, so it lives
+# at $bundle/scripts/_lib/verdict_shape.py, not under the adopter
+# repo's repo_root. In the self-test layout bundle==repo_root, but in
+# the adopter layout (.llm-dev/framework symlink) they differ — the
+# predicate import MUST resolve via $bundle to avoid
+# ModuleNotFoundError under adopter invocations.
+classify_verdict_shape_file() {
+  local path="$1" mode="${2:-as-is}"
+  if [[ ! -f "$path" ]]; then
+    printf '{"shape":"shape_invalid","missing":["file not found: %s"],"verdict_vocab":null,"reason":"file not found"}' "$path"
+    return 0
+  fi
+  python3 - "$bundle" "$path" "$mode" <<'PY'
+import json
 import re
 import sys
-
-path = sys.argv[1]
+from pathlib import Path
+bundle_path, path, mode = sys.argv[1:4]
+sys.path.insert(0, str(Path(bundle_path) / "scripts" / "_lib"))
+from verdict_shape import classify_verdict_shape
 try:
     text = open(path, encoding="utf-8", errors="replace").read()
 except OSError:
-    sys.exit(1)
-
-# Normalize the same optional markdown wrapper the artifact writer strips.
-text = re.sub(r"^\s*```[a-zA-Z0-9_+-]*\s*\n", "", text, count=1)
-text = re.sub(r"\n\s*```\s*$", "\n", text)
-plain = re.sub(r"\s+", " ", text).strip()
-if not plain:
-    sys.exit(1)
-
-nonempty = [line.strip() for line in text.splitlines() if line.strip()]
-if len(nonempty) <= 3 and len(plain) < 512:
-    sys.exit(1)
-
-meta_only = re.compile(
-    r"^(i (will|have) .*(generate|write|complete)|"
-    r"i have completed .*|the report (has been|is) written)",
-    re.IGNORECASE,
-)
-if len(nonempty) <= 5 and all(meta_only.search(line) for line in nonempty):
-    sys.exit(1)
-
-if nonempty and all(re.match(r"^(print\(|read_file\(|cat\s+)", line) for line in nonempty):
-    sys.exit(1)
-
-has_frontmatter = text.lstrip().startswith("---") and re.search(r"\n---\s*\n", text)
-has_heading = bool(re.search(r"(?m)^#\s+\S", text))
-has_verdict_section = bool(re.search(r"(?mi)^##\s+Verdict\b", text))
-has_verdict_value = bool(
-    re.search(r"(?mis)^##\s+Verdict\b.{0,500}\b(approve|request changes|reject|concur)\b", text)
-)
-if has_frontmatter and has_heading and has_verdict_section and has_verdict_value and len(plain) >= 512:
+    print(json.dumps({
+        "shape": "shape_invalid",
+        "missing": ["file read failed"],
+        "verdict_vocab": None,
+        "reason": "file read failed",
+    }))
     sys.exit(0)
-sys.exit(1)
+if mode == "strip-gemini-fence":
+    bt = chr(96)
+    text = re.sub(r"^\s*" + bt * 3 + r"[a-zA-Z0-9_+-]*\s*\n", "", text, count=1)
+    text = re.sub(r"\n\s*" + bt * 3 + r"\s*$", "\n", text)
+result = classify_verdict_shape(text)
+# Avoid leaking the parsed frontmatter back to bash; emit only the
+# fields callers consume.
+print(json.dumps({
+    "shape": result["shape"],
+    "missing": result["missing"],
+    "verdict_vocab": result["verdict_vocab"],
+    "reason": result["reason"],
+}))
 PY
+}
+
+# Extract the "shape" field from a classifier JSON string.
+predicate_shape() {
+  printf '%s' "$1" | python3 -c 'import sys,json; print(json.loads(sys.stdin.read())["shape"])'
+}
+
+# Extract the "missing" list as a " | "-joined diagnostic string.
+predicate_missing() {
+  printf '%s' "$1" | python3 -c 'import sys,json; print(" | ".join(json.loads(sys.stdin.read())["missing"]))'
+}
+
+# Return 0 when a stdout transcript is verdict-shaped per the F35
+# predicate (post-fence-strip). Used for the M5 Gemini 429 recovery
+# path's `primary_stdout_substantive` flag. The predicate is the
+# single source of truth: a verdict-shaped Gemini stdout passes here
+# regardless of length heuristics, and a meta-commentary or
+# summary-stub stdout fails. Drop-in replacement for the v1.6 length-
+# heuristic implementation; F35 is stricter (requires
+# phase/role/family/deliverable_id/status frontmatter explicitly).
+is_substantive_raw_output() {
+  [[ -f "$1" ]] || return 1
+  local shape_json
+  shape_json="$(classify_verdict_shape_file "$1" strip-gemini-fence)"
+  [[ "$(predicate_shape "$shape_json")" == "verdict_shaped" ]]
 }
 
 # Invoke the CLI once with the given model + raw path pair. Per-family
@@ -1659,12 +1729,22 @@ artifact_source="worker_file"
 artifact_write_conflict=false
 artifact_prewrite_sha256=""
 
+# F36 (v1.7.0, Issue #17): provenance fields for raw-transcript
+# promotion + Gemini stderr-429 shape-gating. Empty by default; set
+# only when the recovery paths fire.
+gemini_429_caveat=""
+raw_transcript_sha256=""
+promoted_artifact_sha256=""
+recovery_caveat=""
+
 if [[ $exit_code -ne 0 ]]; then
   artifact_status="failed"
   problems+=("CLI exit_code=$exit_code")
 fi
 
 if [[ "$wrapper_429_classification" == "failed-exit0-non-substantive" ]]; then
+  # Provisional failure: a verdict-shaped artifact (resolved below) may
+  # reclassify this as a shape-gated stderr-throttle warning under F36.
   artifact_status="failed"
   problems+=("Gemini stderr matched 429 and stdout was not verdict-shaped despite exit_code=0")
 fi
@@ -1741,15 +1821,113 @@ if [[ "$family" != "gemini" && $exit_code -eq 0 && -f "$resolved_artifact" ]]; t
   fi
 fi
 
-# ---- hashing --------------------------------------------------------
+# F35 + F36 (v1.7.0, Issues #17, #18): post-write predicate gate, raw-
+# transcript promotion, and stderr-429 caveat. Sequence matters:
+#
+# (a) Compute the predicate result for the artifact (if it exists).
+# (b) Demote artifact_status from "completed" to "shape_invalid" when
+#     the predicate rejects. This must happen BEFORE the promotion
+#     branch so promotion treats shape_invalid as recoverable.
+# (c) Attempt raw-transcript promotion when artifact is missing or
+#     shape_invalid AND raw stdout is itself verdict-shaped. Records
+#     artifact_source: raw_transcript_promoted plus provenance hashes
+#     and a recovery_caveat naming the prior failure mode. Non-verdict
+#     raw content fails closed (no fabrication).
+# (d) Record stderr-throttle caveat (gemini_429_caveat) whenever a
+#     429 marker was detected and the dispatch ultimately completed
+#     with a verdict-shaped artifact. Captures both Gemini's internal
+#     retry success and v1.7.0 shape-gated recovery.
+artifact_shape="unknown"
+artifact_shape_missing=""
+if [[ -f "$resolved_artifact" ]]; then
+  _artifact_shape_json="$(classify_verdict_shape_file "$resolved_artifact")"
+  artifact_shape="$(predicate_shape "$_artifact_shape_json")"
+  artifact_shape_missing="$(predicate_missing "$_artifact_shape_json")"
+fi
 
-file_hash() {
-  if [[ -f "$1" ]]; then
-    printf 'sha256:%s' "$(shasum -a 256 "$1" | awk '{print $1}')"
-  else
-    printf 'sha256:missing'
+# (b) F35 demotion: artifact would otherwise be completed but is
+#     shape-invalid. Mark as shape_invalid so the receipt-append gate
+#     refuses to write a strict-P3 receipt AND so the promotion
+#     branch below can attempt recovery.
+if [[ "$artifact_status" == "completed" && "$artifact_shape" == "shape_invalid" ]]; then
+  artifact_status="shape_invalid"
+  problems+=("F35 shape gate: artifact at $resolved_artifact is shape_invalid (${artifact_shape_missing:-no diagnostic available})")
+fi
+
+# (c) Raw-transcript promotion. Triggers only when:
+#       - exit_code==0 (CLI completed cleanly),
+#       - family != gemini (Gemini's stdout IS the artifact source
+#         already; the wrapper's earlier fence-strip path handled it),
+#       - artifact is missing or shape_invalid,
+#       - raw stdout is itself verdict-shaped.
+#     Promotion atomic-writes raw → artifact path and records
+#     provenance fields.
+if [[ $exit_code -eq 0 \
+   && "$family" != "gemini" \
+   && "$artifact_status" != "completed" \
+   && -f "$raw_stdout" ]]; then
+  _raw_shape_json="$(classify_verdict_shape_file "$raw_stdout")"
+  _raw_shape="$(predicate_shape "$_raw_shape_json")"
+  if [[ "$_raw_shape" == "verdict_shaped" ]]; then
+    _raw_missing_summary=""
+    case "$artifact_status" in
+      shape_invalid)
+        _raw_missing_summary="artifact was shape_invalid (${artifact_shape_missing:-no diagnostic})"
+        ;;
+      *)
+        if [[ -f "$resolved_artifact" ]]; then
+          _raw_missing_summary="artifact present but failed prior checks"
+        else
+          _raw_missing_summary="expected artifact not produced at $resolved_artifact"
+        fi
+        ;;
+    esac
+    mkdir -p "$(dirname "$resolved_artifact")"
+    raw_transcript_sha256="$(file_hash "$raw_stdout")"
+    # F22 / F23 alignment: remove any pre-existing symlink at the
+    # artifact path before copy so we never write through a symlink.
+    rm -f "$resolved_artifact"
+    cp "$raw_stdout" "$resolved_artifact"
+    promoted_artifact_sha256="$(file_hash "$resolved_artifact")"
+    recovery_caveat="raw_transcript_promoted: ${_raw_missing_summary}"
+    artifact_source="raw_transcript_promoted"
+    artifact_status="completed"
+    # Clear prior problems related to the recovered artifact-miss /
+    # shape-invalid state; preserve unrelated problems for diagnostic
+    # surfaces (evidence-cap, frontmatter-execution_provider, etc.).
+    filtered_problems=()
+    for _p in "${problems[@]}"; do
+      case "$_p" in
+        "expected artifact not produced"*)            continue ;;
+        "F35 shape gate:"*)                            continue ;;
+      esac
+      filtered_problems+=("$_p")
+    done
+    problems=("${filtered_problems[@]+"${filtered_problems[@]}"}")
+    # Re-classify shape for downstream consumers (pre-receipt gate).
+    artifact_shape="verdict_shaped"
+    artifact_shape_missing=""
   fi
-}
+fi
+
+# (d) Stderr-throttle caveat. Whenever a 429 was detected on the
+#     primary attempt AND the dispatch ultimately completed with a
+#     verdict-shaped artifact, record gemini_429_caveat so the
+#     receipt/result acknowledge the recoverable throttle. This is
+#     family-agnostic in code (the schema-level field name preserves
+#     the Gemini-historic naming because that's where 429 stderr is
+#     most common); a future v1.8 may generalize the field name.
+if [[ "$primary_detected_429" == true \
+   && "$artifact_status" == "completed" \
+   && "$artifact_shape" == "verdict_shaped" \
+   && -z "$gemini_429_caveat" ]]; then
+  gemini_429_caveat="stderr_throttle_warning"
+fi
+
+# ---- hashing --------------------------------------------------------
+# file_hash() is defined above (near the M5 fallback helpers) so the
+# F36 raw-transcript-promotion path can call it before reaching this
+# point in the script.
 
 raw_output_hash="$(file_hash "$raw_stdout")"
 artifact_sha256="$(file_hash "$resolved_artifact")"
@@ -1963,6 +2141,10 @@ python3 - \
   "$fallback_models_json" "$fallback_attempts_json" "$fallback_reason" \
   "$wrapper_429_classification" "$artifact_source" \
   "$artifact_write_conflict" "$artifact_prewrite_sha256" \
+  "$gemini_429_caveat" "$raw_transcript_sha256" \
+  "$promoted_artifact_sha256" "$recovery_caveat" \
+  "${dispatch_batch_id:-}" "${sequential_dispatch_caveat_reason:-}" \
+  "${sequential_dispatch_caveat_timestamp:-}" \
 <<'PY'
 import sys, yaml, os, json, tempfile, shutil
 (_script, result_file,
@@ -1980,7 +2162,11 @@ import sys, yaml, os, json, tempfile, shutil
  primary_model_requested, effective_model,
  fallback_chain_json, fallback_attempts_json, fallback_reason,
  wrapper_429_classification, artifact_source,
- artifact_write_conflict_str, artifact_prewrite_sha256) = sys.argv
+ artifact_write_conflict_str, artifact_prewrite_sha256,
+ gemini_429_caveat, raw_transcript_sha256,
+ promoted_artifact_sha256, recovery_caveat,
+ dispatch_batch_id, sequential_caveat_reason,
+ sequential_caveat_timestamp) = sys.argv
 
 entry = {
     "dispatch_id": dispatch_id,
@@ -2028,6 +2214,30 @@ entry = {
     "artifact_prewrite_sha256": artifact_prewrite_sha256 or None,
 }
 
+# F36 (v1.7.0) — raw-transcript promotion + Gemini stderr-429 shape-
+# gating provenance. Emitted only when the corresponding recovery
+# path fired; otherwise the keys are absent from the result entry to
+# keep legacy ≤v1.6.2 result shapes unchanged.
+if gemini_429_caveat:
+    entry["gemini_429_caveat"] = gemini_429_caveat
+if raw_transcript_sha256:
+    entry["raw_transcript_sha256"] = raw_transcript_sha256
+if promoted_artifact_sha256:
+    entry["promoted_artifact_sha256"] = promoted_artifact_sha256
+if recovery_caveat:
+    entry["recovery_caveat"] = recovery_caveat
+
+# F37 (v1.7.0, Issue #16) — parallel sibling-slot dispatch attestation.
+# Recorded only when the orchestrator passed --dispatch-batch-id or
+# --allow-sequential. Pre-v1.7.0 results omit these keys.
+if dispatch_batch_id:
+    entry["dispatch_batch_id"] = dispatch_batch_id
+if sequential_caveat_reason or sequential_caveat_timestamp:
+    entry["sequential_dispatch_caveat"] = {
+        "reason": sequential_caveat_reason,
+        "timestamp": sequential_caveat_timestamp,
+    }
+
 if os.path.isfile(result_file):
     with open(result_file) as f:
         doc = yaml.safe_load(f) or {}
@@ -2072,6 +2282,24 @@ trap - EXIT
 # unsigned; HMAC / GitHub attestation is the CI hardening path.
 
 if [[ -n "$append_receipt" && "$artifact_status" == "completed" && "$exit_code" -eq 0 ]]; then
+  # F35 (v1.7.0, Issue #17): pre-receipt strict shape gate. Even after
+  # the artifact_status decision marks the dispatch completed, refuse
+  # to append a strict-P3 receipt if the artifact at this moment is
+  # not verdict-shaped. This is defense-in-depth: the artifact_status
+  # gate above already downgrades shape_invalid artifacts to status
+  # shape_invalid (so the outer condition fails), but a future code
+  # path that flips artifact_status back to completed without re-
+  # validating would otherwise produce a receipt for an unshaped
+  # artifact. Predicate is the single source of truth.
+  _receipt_shape_json="$(classify_verdict_shape_file "$resolved_artifact")"
+  _receipt_shape="$(predicate_shape "$_receipt_shape_json")"
+  if [[ "$_receipt_shape" != "verdict_shaped" ]]; then
+    _receipt_missing="$(predicate_missing "$_receipt_shape_json")"
+    echo "dispatch-family-review: refusing --append-receipt — F35 shape gate: artifact at $resolved_artifact is not verdict-shaped (${_receipt_missing:-no diagnostic})" >&2
+    echo "    Strict-P3 receipts attest verdict-shaped evidence only. Fix the worker output (Template 02 § GPT/Gemini output contracts) and re-dispatch, or use scripts/llm-dev verify-lifecycle --explain-recovery for raw-transcript-promotion candidacy." >&2
+    exit 1
+  fi
+
   # Detect provider-limited fallback: M5 fallback chain fired or
   # --test-mode (synthetic dispatch). strict_p3_candidate is the
   # logical inverse.
@@ -2194,6 +2422,15 @@ PY
     "$intent_file_rel" \
     "$result_file_rel" \
     "$receipt_round" \
+    "$intent_file" \
+    "$artifact_source" \
+    "$gemini_429_caveat" \
+    "$raw_transcript_sha256" \
+    "$promoted_artifact_sha256" \
+    "$recovery_caveat" \
+    "$dispatch_batch_id" \
+    "$sequential_dispatch_caveat_reason" \
+    "$sequential_dispatch_caveat_timestamp" \
 <<'PY'
 import os, sys, yaml
 
@@ -2204,11 +2441,40 @@ import os, sys, yaml
  transcript_or_log_path, started_at, ended_at, exit_code_str,
  strict_str, fallback_str,
  dispatch_intent_path, dispatch_result_path,
- round_str) = sys.argv
+ round_str,
+ intent_file_abs,
+ artifact_source, gemini_429_caveat,
+ raw_transcript_sha256, promoted_artifact_sha256, recovery_caveat,
+ dispatch_batch_id,
+ sequential_caveat_reason, sequential_caveat_timestamp) = sys.argv
 
 def strip_sha_prefix(s):
     s = (s or "").strip()
     return s[7:] if s.startswith("sha256:") else s
+
+# F34 (v1.7.0, Issue #18): read identity-split fields from intent so
+# the receipt records the four identities explicitly. Pre-v1.7.0
+# intents omit them; the receipt simply skips the keys. Single-author
+# string and multi-author list forms are merged into a deduplicated
+# list when both are present.
+identity_meta_orchestrator = ""
+identity_author_single = ""
+identity_author_list = []
+try:
+    with open(intent_file_abs) as f:
+        _intent_doc = yaml.safe_load(f) or {}
+except OSError:
+    _intent_doc = {}
+if isinstance(_intent_doc, dict):
+    identity_meta_orchestrator = (_intent_doc.get("meta_orchestrator_family") or "").strip()
+    identity_author_single = (_intent_doc.get("deliverable_author_family") or "").strip()
+    _list_raw = _intent_doc.get("deliverable_author_families") or []
+    if isinstance(_list_raw, str):
+        _list_raw = [_list_raw]
+    if isinstance(_list_raw, list):
+        for _f in _list_raw:
+            if isinstance(_f, str) and _f.strip():
+                identity_author_list.append(_f.strip())
 
 entry = {
     "run_id": run_id,
@@ -2237,6 +2503,48 @@ entry = {
     "dispatch_intent_path": dispatch_intent_path,
     "dispatch_result_path": dispatch_result_path,
 }
+
+# F34 (v1.7.0, Issue #18) — identity-split receipt fields. Optional;
+# emitted only when the intent declares them.
+if identity_meta_orchestrator:
+    entry["meta_orchestrator_family"] = identity_meta_orchestrator
+if identity_author_single:
+    entry["deliverable_author_family"] = identity_author_single
+# Always emit the list when at least one entry is present; dedupe and
+# preserve order.
+_combined_authors = []
+_seen = set()
+for _f in [identity_author_single] + identity_author_list:
+    if _f and _f not in _seen:
+        _combined_authors.append(_f)
+        _seen.add(_f)
+if len(_combined_authors) > 1:
+    entry["deliverable_author_families"] = _combined_authors
+
+# F36 (v1.7.0, Issue #17) — raw-transcript promotion + Gemini stderr-
+# 429 shape-gating + artifact-source provenance. The dispatcher
+# already recorded these on dispatch-result; the receipt re-records
+# them so consumers reading only the receipt inventory get the same
+# honest provenance.
+if artifact_source and artifact_source != "worker_file":
+    entry["artifact_source"] = artifact_source
+if raw_transcript_sha256:
+    entry["raw_transcript_sha256"] = strip_sha_prefix(raw_transcript_sha256)
+if promoted_artifact_sha256:
+    entry["promoted_artifact_sha256"] = strip_sha_prefix(promoted_artifact_sha256)
+if recovery_caveat:
+    entry["recovery_caveat"] = recovery_caveat
+if gemini_429_caveat:
+    entry["gemini_429_caveat"] = gemini_429_caveat
+
+# F37 (v1.7.0, Issue #16) — parallel sibling-slot dispatch attestation.
+if dispatch_batch_id:
+    entry["dispatch_batch_id"] = dispatch_batch_id
+if sequential_caveat_reason or sequential_caveat_timestamp:
+    entry["sequential_dispatch_caveat"] = {
+        "reason": sequential_caveat_reason,
+        "timestamp": sequential_caveat_timestamp,
+    }
 
 if os.path.isfile(inventory_path):
     with open(inventory_path) as f:
