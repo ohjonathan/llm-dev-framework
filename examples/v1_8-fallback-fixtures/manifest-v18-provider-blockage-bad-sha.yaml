@@ -59,7 +59,7 @@ harness_blocked_providers:
     affected_phases: [B.1, D.2, D.5]
     blockage_category: harness_blocked
     blockage_evidence_path: blockage-evidence/codex-exec-blocked.txt
-    blockage_evidence_sha256: 0000000000000000000000000000000000000000000000000000000000000000
+    blockage_evidence_sha256: "deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef"
     first_observed: "2026-05-21T00:00:00Z"
     re_adjudication_owner: "Jonathan Oh"
 harness_blocked_families_unused:

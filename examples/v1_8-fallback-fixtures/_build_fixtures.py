@@ -546,7 +546,13 @@ re_adjudication_queue:
     write_inventory(HERE / "receipts-v18-wrong-family-discharge.yaml", 2, wrong_family_receipts)
 
     # 8. provider-blockage-bad-sha: harness_blocked_providers[] entry
-    # with a sha256 that does NOT match the file. P1.2 soundness fix.
+    # with a quoted 64-char-hex sha256 that does NOT match the file.
+    # P1.2 + round-2-P1 soundness fixes. The digest is quoted as a
+    # string so YAML does NOT parse it as an int (which would trip
+    # the YAML-int-bypass diagnostic instead of the hash-mismatch
+    # path this fixture is meant to exercise). The companion fixture
+    # `manifest-v18-yaml-int-sha-bypass.yaml` exercises that
+    # diagnostic separately.
     provider_bad_sha_manifest = valid_manifest.replace(
         "harness_blocked_families:\n",
         # Replace harness_blocked_families with harness_blocked_providers
@@ -556,7 +562,7 @@ re_adjudication_queue:
         f"    affected_phases: [B.1, D.2, D.5]\n"
         f"    blockage_category: harness_blocked\n"
         f"    blockage_evidence_path: {codex_be_path}\n"
-        f"    blockage_evidence_sha256: 0000000000000000000000000000000000000000000000000000000000000000\n"
+        f"    blockage_evidence_sha256: \"deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef\"\n"
         f"    first_observed: \"2026-05-21T00:00:00Z\"\n"
         f"    re_adjudication_owner: \"Jonathan Oh\"\n"
         "harness_blocked_families_unused:\n",
@@ -566,6 +572,58 @@ re_adjudication_queue:
     )
     write_manifest(HERE / "manifest-v18-provider-blockage-bad-sha.yaml", provider_bad_sha_manifest)
     write_inventory(HERE / "receipts-v18-provider-blockage-bad-sha.yaml", 2, happy_receipts)
+
+    # 9. yaml-int-sha-bypass: harness_blocked_families[] entry with
+    # an UNQUOTED 64-zero "hex" that YAML parses as int 0. Before the
+    # 2026-05-21 round-2 fix, `(value or "")` short-circuited to ""
+    # and validation was silently skipped. After the fix,
+    # validate_declared_sha rejects non-string SHA values with a
+    # precise diagnostic. This fixture pins the bypass closed.
+    yaml_int_bypass_manifest = valid_manifest.replace(
+        f"    blockage_evidence_sha256: {codex_be_sha}",
+        # Unquoted all-numeric → YAML parses as int (0). Must fail
+        # with the new "got int=0" diagnostic.
+        f"    blockage_evidence_sha256: 0000000000000000000000000000000000000000000000000000000000000000",
+    ).replace(
+        "lifecycle_receipt_inventory_path: receipts-v18-valid-fallback.yaml",
+        "lifecycle_receipt_inventory_path: receipts-v18-yaml-int-sha-bypass.yaml",
+    )
+    write_manifest(HERE / "manifest-v18-yaml-int-sha-bypass.yaml", yaml_int_bypass_manifest)
+    write_inventory(HERE / "receipts-v18-yaml-int-sha-bypass.yaml", 2, happy_receipts)
+
+    # 10. provider-scoped-happy: documented `provider: openai` +
+    # `affected_families: [codex]` shape (no family-scoped entry).
+    # Pins the round-2 P1 fix: provider equivalence + affected_families
+    # discharge lookup. Before the fix, discharge looked up
+    # provider_of("codex") = "codex" and missed the openai entry.
+    provider_happy_manifest = valid_manifest.replace(
+        f"""harness_blocked_families:
+  - family: codex
+    provider: openai
+    affected_phases: [B.1, D.2, D.5]
+    affected_role: adversarial
+    blockage_category: harness_blocked
+    blockage_evidence_path: {codex_be_path}
+    blockage_evidence_sha256: {codex_be_sha}
+    first_observed: \"2026-05-21T00:00:00Z\"
+    retry_policy: \"three retries with 30s/2m/5m backoff; harness refuses each time\"
+    fallback_route: \"claude-sonnet (same-provider; warning-only)\"
+    re_adjudication_owner: \"Jonathan Oh\"""",
+        f"""harness_blocked_providers:
+  - provider: openai
+    affected_families: [codex]
+    affected_phases: [B.1, D.2, D.5]
+    blockage_category: harness_blocked
+    blockage_evidence_path: {codex_be_path}
+    blockage_evidence_sha256: {codex_be_sha}
+    first_observed: \"2026-05-21T00:00:00Z\"
+    re_adjudication_owner: \"Jonathan Oh\""""
+    ).replace(
+        "lifecycle_receipt_inventory_path: receipts-v18-valid-fallback.yaml",
+        "lifecycle_receipt_inventory_path: receipts-v18-provider-scoped-happy.yaml",
+    )
+    write_manifest(HERE / "manifest-v18-provider-scoped-happy.yaml", provider_happy_manifest)
+    write_inventory(HERE / "receipts-v18-provider-scoped-happy.yaml", 2, happy_receipts)
 
     # All fallback / operator-judged / stub receipts get added to the
     # shared dispatch bundle too. Non-canonical receipts skip entry

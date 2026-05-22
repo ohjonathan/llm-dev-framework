@@ -327,6 +327,35 @@ def normalize_sha(value):
     return m.group("digest").lower()
 
 
+def validate_declared_sha(raw):
+    """Return (normalized_hex, error) for a *required* sha256 field.
+
+    Hard-fails non-string values, empty strings, and strings that
+    don't match the canonical 64-char-hex shape. Closes the
+    YAML-int-parse bypass surfaced by the 2026-05-21 adopter review
+    on PR #22: an unquoted all-numeric digest in YAML parses as int 0
+    (or a giant integer), then ``(value or "")`` short-circuits to
+    "" and previous code silently skipped validation entirely. This
+    helper centralises the strict-string-required check so every
+    blockage/disclosure SHA site behaves identically.
+    """
+    if raw is None:
+        return (None, "sha256 not declared")
+    if not isinstance(raw, str):
+        return (
+            None,
+            f"sha256 must be a 64-char hex string, got {type(raw).__name__}={raw!r} "
+            f"(YAML parsed an unquoted numeric value — quote the digest)"
+        )
+    stripped = raw.strip()
+    if not stripped:
+        return (None, "sha256 is empty")
+    digest = normalize_sha(stripped)
+    if digest is None:
+        return (None, f"sha256 not 64-char hex: {raw!r}")
+    return (digest, None)
+
+
 def file_sha256(path):
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -496,13 +525,33 @@ for be in harness_blocked_families:
             blocked_lookup_by_family_phase[(fam, ph.strip())] = be
 
 blocked_lookup_by_provider_phase = {}
+# Family-membership fallback for harness_blocked_providers[]: when an
+# entry declares `provider: openai` + `affected_families: [codex]`,
+# the discharge cascade should match a missing codex slot even though
+# `provider_of("codex")` returns the literal stem "codex". We index
+# the entry under (provider_stem, phase), (equivalence_class, phase),
+# AND every (affected_family, phase) pair so the lookup at discharge
+# time finds it regardless of which key shape was used in the
+# manifest. Closes the second P1 from the 2026-05-21 adopter review
+# round 2 on PR #22.
 for be in harness_blocked_providers:
     if not isinstance(be, dict):
         continue
     prov = (be.get("provider") or "").strip()
     for ph in (be.get("affected_phases") or []):
-        if isinstance(ph, str) and ph.strip():
-            blocked_lookup_by_provider_phase[(prov, ph.strip())] = be
+        if not isinstance(ph, str) or not ph.strip():
+            continue
+        ph_s = ph.strip()
+        if prov:
+            blocked_lookup_by_provider_phase[(prov, ph_s)] = be
+            eq = _equivalence_class(prov)
+            if eq and eq != prov:
+                blocked_lookup_by_provider_phase[(eq, ph_s)] = be
+        # Also index by every declared affected family so discharge
+        # by family-name finds the provider entry.
+        for af in (be.get("affected_families") or []):
+            if isinstance(af, str) and af.strip():
+                blocked_lookup_by_provider_phase[(af.strip(), ph_s)] = be
 
 # Index re_adjudication_queue by id (used to validate
 # fallback_disclosure.re_adjudication_ref back-pointers).
@@ -518,64 +567,64 @@ for item in re_adjudication_queue:
 # discharge cascade runs. A blockage declaration whose evidence cannot
 # be located cannot discharge anything.
 manifest_blockage_problems = []
+
+
+def _validate_blockage_entry(label, be):
+    """Validate one harness_blocked_{families,providers}[] entry's
+    blockage_evidence_path + blockage_evidence_sha256 strictly.
+    `label` is e.g. `harness_blocked_families[codex]` (used in
+    diagnostic prose).
+
+    Strict-string SHA contract closes the YAML int-parse bypass
+    (adopter review 2026-05-21 / PR #22 round 2): an unquoted
+    all-numeric digest parses as int and previously bypassed
+    validation. Now non-string / invalid-shape SHA values fail
+    closed with a precise diagnostic.
+    """
+    bep_raw = be.get("blockage_evidence_path")
+    if not isinstance(bep_raw, str) or not bep_raw.strip():
+        manifest_blockage_problems.append(
+            f"blocked-family-evidence-missing: {label} missing blockage_evidence_path"
+        )
+        return
+    bep = bep_raw.strip()
+    bep_path = resolve_relative(bep, manifest_root())
+    if bep_path is None or not bep_path.is_file():
+        manifest_blockage_problems.append(
+            f"blocked-family-evidence-missing: {label} "
+            f"blockage_evidence_path={bep!r} not found"
+        )
+        return
+    # Strict SHA validation. blockage_evidence_sha256 is required by
+    # the schema for both harness_blocked_families[] and
+    # harness_blocked_providers[]; absence here is a schema bug, not
+    # a verifier-permissive condition.
+    declared, err = validate_declared_sha(be.get("blockage_evidence_sha256"))
+    if err is not None:
+        manifest_blockage_problems.append(
+            f"blocked-family-evidence-missing: {label} blockage_evidence_sha256 "
+            f"{err}"
+        )
+        return
+    actual = file_sha256(bep_path)
+    if declared != actual:
+        manifest_blockage_problems.append(
+            f"fallback-disclosure-hash-mismatch: {label} "
+            f"sha256 declared={declared} actual={actual}"
+        )
+
+
 for be in harness_blocked_families:
     if not isinstance(be, dict):
         continue
     fam = (be.get("family") or "").strip() or "<unknown>"
-    bep = (be.get("blockage_evidence_path") or "").strip()
-    bes = (be.get("blockage_evidence_sha256") or "").strip()
-    if not bep:
-        manifest_blockage_problems.append(
-            f"blocked-family-evidence-missing: harness_blocked_families[{fam}] missing blockage_evidence_path"
-        )
-        continue
-    bep_path = resolve_relative(bep, manifest_root())
-    if bep_path is None or not bep_path.is_file():
-        manifest_blockage_problems.append(
-            f"blocked-family-evidence-missing: harness_blocked_families[{fam}] "
-            f"blockage_evidence_path={bep!r} not found"
-        )
-        continue
-    if bes:
-        actual = file_sha256(bep_path)
-        declared = normalize_sha(bes)
-        if declared and declared != actual:
-            manifest_blockage_problems.append(
-                f"fallback-disclosure-hash-mismatch: harness_blocked_families[{fam}] "
-                f"sha256 declared={declared} actual={actual}"
-            )
+    _validate_blockage_entry(f"harness_blocked_families[{fam}]", be)
+
 for be in harness_blocked_providers:
     if not isinstance(be, dict):
         continue
     prov = (be.get("provider") or "").strip() or "<unknown>"
-    bep = (be.get("blockage_evidence_path") or "").strip()
-    bes = (be.get("blockage_evidence_sha256") or "").strip()
-    if not bep:
-        manifest_blockage_problems.append(
-            f"blocked-family-evidence-missing: harness_blocked_providers[{prov}] missing blockage_evidence_path"
-        )
-        continue
-    bep_path = resolve_relative(bep, manifest_root())
-    if bep_path is None or not bep_path.is_file():
-        manifest_blockage_problems.append(
-            f"blocked-family-evidence-missing: harness_blocked_providers[{prov}] "
-            f"blockage_evidence_path={bep!r} not found"
-        )
-        continue
-    # P1.2 soundness fix (adopter review 2026-05-21 / @ohjonathan):
-    # provider-scoped blockage must satisfy the same hash-bound
-    # evidence contract as family-scoped. Without this, a manifest
-    # could declare `harness_blocked_providers[].blockage_evidence_sha256`
-    # as a bogus value and the verifier would silently accept the
-    # blockage declaration as long as some file at the path exists.
-    if bes:
-        actual = file_sha256(bep_path)
-        declared = normalize_sha(bes)
-        if declared and declared != actual:
-            manifest_blockage_problems.append(
-                f"fallback-disclosure-hash-mismatch: harness_blocked_providers[{prov}] "
-                f"sha256 declared={declared} actual={actual}"
-            )
+    _validate_blockage_entry(f"harness_blocked_providers[{prov}]", be)
 
 # v1.8.0 cross-mode invariant: if the manifest declares a non-strict_p3
 # fallback_evidence_mode, --mode strict-p3 must refuse to certify.
@@ -1122,7 +1171,12 @@ for (phase, role, fam) in expected:
                         f"fallback-disclosure-missing-field: receipt {key} "
                         f"round={rnd} fallback_disclosure.{req} required"
                     )
-            # blocked_family_ref must resolve to a declared blockage.
+            # blocked_family_ref must resolve to a declared blockage —
+            # by family, by provider, or by affected_families[] under
+            # a provider entry. The affected_families[] fallback
+            # closes the gap where adopters declare
+            # `provider: openai` + `affected_families: [codex]` and a
+            # receipt later cites `blocked_family_ref: codex`.
             bf_ref = (fd.get("blocked_family_ref") or "").strip()
             if bf_ref:
                 family_known = any(
@@ -1133,16 +1187,22 @@ for (phase, role, fam) in expected:
                     (be.get("provider") or "").strip() == bf_ref
                     for be in harness_blocked_providers if isinstance(be, dict)
                 )
-                if not (family_known or provider_known):
+                affected_known = any(
+                    bf_ref in [af.strip() for af in (be.get("affected_families") or []) if isinstance(af, str)]
+                    for be in harness_blocked_providers if isinstance(be, dict)
+                )
+                if not (family_known or provider_known or affected_known):
                     problems.append(
                         f"fallback-disclosure-unknown-family: receipt {key} "
                         f"round={rnd} blocked_family_ref={bf_ref!r} does not "
-                        f"match any harness_blocked_families[].family or "
-                        f"harness_blocked_providers[].provider entry"
+                        f"match any harness_blocked_families[].family, "
+                        f"harness_blocked_providers[].provider, or "
+                        f"harness_blocked_providers[].affected_families[] entry"
                     )
             # blocked_evidence file must exist + hash must match.
             bep = (fd.get("blocked_evidence_path") or "").strip()
-            bes = (fd.get("blocked_evidence_sha256") or "").strip()
+            # Strict SHA validation closes the YAML int-parse bypass.
+            declared_disc, disc_err = validate_declared_sha(fd.get("blocked_evidence_sha256"))
             if bep:
                 bep_path = resolve_relative(bep, manifest_root())
                 if bep_path is None or not bep_path.is_file():
@@ -1150,15 +1210,20 @@ for (phase, role, fam) in expected:
                         f"fallback-disclosure-evidence-missing: receipt {key} "
                         f"round={rnd} blocked_evidence_path={bep!r} not found"
                     )
-                elif bes:
-                    actual_bes = file_sha256(bep_path)
-                    declared_bes = normalize_sha(bes)
-                    if declared_bes and declared_bes != actual_bes:
+                else:
+                    if disc_err is not None:
                         problems.append(
                             f"fallback-disclosure-hash-mismatch: receipt {key} "
-                            f"round={rnd} blocked_evidence sha256 "
-                            f"declared={declared_bes} actual={actual_bes}"
+                            f"round={rnd} blocked_evidence_sha256 {disc_err}"
                         )
+                    else:
+                        actual_bes = file_sha256(bep_path)
+                        if declared_disc != actual_bes:
+                            problems.append(
+                                f"fallback-disclosure-hash-mismatch: receipt {key} "
+                                f"round={rnd} blocked_evidence sha256 "
+                                f"declared={declared_disc} actual={actual_bes}"
+                            )
             # If receipt is operator_judged, operator_identity + judgment_scope required.
             if oj is True:
                 for req in ("operator_identity", "judgment_scope"):
@@ -1768,14 +1833,18 @@ if inv_schema >= 2 or mode == "provider-limited-fallback":
                         (be.get("provider") or "").strip() == bf_ref
                         for be in harness_blocked_providers if isinstance(be, dict)
                     )
-                    if not (family_known or provider_known):
+                    affected_known = any(
+                        bf_ref in [af.strip() for af in (be.get("affected_families") or []) if isinstance(af, str)]
+                        for be in harness_blocked_providers if isinstance(be, dict)
+                    )
+                    if not (family_known or provider_known or affected_known):
                         problems.append(
                             f"fallback-disclosure-unknown-family: covering receipt {key_k} "
                             f"round={rnd_k} blocked_family_ref={bf_ref!r}"
                         )
-                # Evidence file existence + hash.
+                # Evidence file existence + strict-string sha256.
                 bep_k = (fd_k.get("blocked_evidence_path") or "").strip()
-                bes_k = (fd_k.get("blocked_evidence_sha256") or "").strip()
+                declared_disc_k, disc_err_k = validate_declared_sha(fd_k.get("blocked_evidence_sha256"))
                 if bep_k:
                     bep_path_k = resolve_relative(bep_k, manifest_root())
                     if bep_path_k is None or not bep_path_k.is_file():
@@ -1783,14 +1852,19 @@ if inv_schema >= 2 or mode == "provider-limited-fallback":
                             f"fallback-disclosure-evidence-missing: covering receipt {key_k} "
                             f"round={rnd_k} blocked_evidence_path={bep_k!r} not found"
                         )
-                    elif bes_k:
-                        actual_bes_k = file_sha256(bep_path_k)
-                        declared_bes_k = normalize_sha(bes_k)
-                        if declared_bes_k and declared_bes_k != actual_bes_k:
+                    else:
+                        if disc_err_k is not None:
                             problems.append(
                                 f"fallback-disclosure-hash-mismatch: covering receipt {key_k} "
-                                f"round={rnd_k} sha256 declared={declared_bes_k} actual={actual_bes_k}"
+                                f"round={rnd_k} blocked_evidence_sha256 {disc_err_k}"
                             )
+                        else:
+                            actual_bes_k = file_sha256(bep_path_k)
+                            if declared_disc_k != actual_bes_k:
+                                problems.append(
+                                    f"fallback-disclosure-hash-mismatch: covering receipt {key_k} "
+                                    f"round={rnd_k} sha256 declared={declared_disc_k} actual={actual_bes_k}"
+                                )
                 # operator_judged covering receipt requires operator_identity + judgment_scope.
                 if r_k.get("operator_judged") is True:
                     for req in ("operator_identity", "judgment_scope"):
@@ -1896,11 +1970,24 @@ if mode == "provider-limited-fallback":
                 ph, role, fam = m.group(1), m.group(2), m.group(3)
                 # Discharge condition: declared blockage AND coverage
                 # receipt whose blocked_family_ref names this family
-                # or its provider.
+                # or its provider. The lookup tries family stem,
+                # raw family, AND the vendor equivalence class so
+                # `harness_blocked_providers[{provider: openai,
+                # affected_families: [codex]}]` correctly discharges
+                # a missing codex slot. Closes the second P1 from
+                # the 2026-05-21 adopter review round 2.
                 be = blocked_lookup_by_family_phase.get((fam, ph))
                 if be is None:
-                    prov = provider_of(fam)
-                    be = blocked_lookup_by_provider_phase.get((prov, ph))
+                    prov_stem = provider_of(fam)
+                    be = blocked_lookup_by_provider_phase.get((prov_stem, ph))
+                if be is None:
+                    prov_eq = _equivalence_class(provider_of(fam))
+                    if prov_eq:
+                        be = blocked_lookup_by_provider_phase.get((prov_eq, ph))
+                if be is None:
+                    # Last-resort: a provider entry indexed by family name
+                    # via affected_families[].
+                    be = blocked_lookup_by_provider_phase.get((fam, ph))
                 covering = _covering_for_missing(ph, role, fam)
                 if be is not None and covering:
                     discharged_diag.append(

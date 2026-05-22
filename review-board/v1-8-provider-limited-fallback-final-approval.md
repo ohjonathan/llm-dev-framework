@@ -94,3 +94,22 @@ fields can dogfood them once a real multi-family board is reachable.
 >    - P2 `verify-re-adjudication.sh` jails paths to the repo root.
 >    Three new regression fixtures pin the behaviors. Mechanical
 >    verification re-confirmed PASSED after the fix.
+> 7. Post-PR adopter adversarial review **round 2** (2026-05-21) on
+>    PR #22 found that two of the round-1 fixes had latent gaps:
+>    - The blockage-SHA guard `(value or "").strip()` bypassed
+>      validation when YAML parsed an unquoted all-numeric digest as
+>      `int 0`. Remediated by a new strict-string
+>      `validate_declared_sha()` helper applied to all four blockage
+>      / disclosure SHA sites.
+>    - The `harness_blocked_providers[]` discharge lookup keyed by
+>      `provider_of(fam)` returned the literal family stem, not the
+>      vendor equivalence class, so the documented `provider: openai`
+>      + `affected_families: [codex]` shape never discharged missing
+>      codex slots. Remediated by indexing provider entries under
+>      literal stem, equivalence class, AND every
+>      `affected_families[]` entry, with matching reads in the
+>      receipt-side `blocked_family_ref` resolution.
+>    Two further regression fixtures pin the round-2 behaviors
+>    (`manifest-v18-yaml-int-sha-bypass.yaml`,
+>    `manifest-v18-provider-scoped-happy.yaml`). Mechanical
+>    verification re-confirmed PASSED after the round-2 fix.

@@ -300,6 +300,9 @@ v18_fallback_fixtures=(
   # Soundness regression fixtures (adopter review 2026-05-21):
   "manifest-v18-wrong-family-discharge.yaml|provider-limited-fallback|1"
   "manifest-v18-provider-blockage-bad-sha.yaml|provider-limited-fallback|1"
+  # Round-2 soundness regression fixtures (adopter review 2026-05-21):
+  "manifest-v18-yaml-int-sha-bypass.yaml|provider-limited-fallback|1"
+  "manifest-v18-provider-scoped-happy.yaml|provider-limited-fallback|0"
 )
 v18_fail=0
 v18_skip=0

@@ -160,6 +160,43 @@ Three new regression fixtures pin these behaviors:
 `manifest-re-adj-outside-repo.yaml`. All wired into
 `scripts/verify-all.sh`.
 
+**Post-PR adopter adversarial review round 2 (2026-05-21).** A
+second pass of maintainer review flagged that two of the round-1
+fixes had latent gaps. Both remediated as a further commit on
+PR #22 before merge:
+
+- **YAML int-parse bypass on blockage SHA fields.** The previous
+  guard used `(value or "").strip()` which short-circuits to empty
+  when YAML parses an unquoted all-numeric digest as `int 0`
+  (falsy). The `manifest-v18-provider-blockage-bad-sha.yaml`
+  fixture had exactly this shape, so it never exercised the
+  hash-mismatch path — it was silently skipping validation. Fix:
+  new `validate_declared_sha()` helper hard-fails non-string SHA
+  values, empty strings, and shape-invalid strings with a precise
+  diagnostic ("YAML parsed an unquoted numeric value — quote the
+  digest"). Applied to all four blockage / disclosure SHA call
+  sites (family + provider blockage entries; receipt-side
+  fallback_disclosure on both the main expected loop and the
+  supplemental loop).
+- **`harness_blocked_providers[]` discharge lookup missed the
+  documented `provider: openai` + `affected_families: [codex]`
+  shape.** The discharge cascade used `provider_of("codex")` →
+  `"codex"`, but provider entries are keyed by the true provider
+  ("openai"). Fix: provider lookups now index by literal provider
+  stem, vendor equivalence class (`_equivalence_class()`), AND
+  every `affected_families[]` entry, so discharge by family name
+  finds the openai entry. The receipt-side `blocked_family_ref`
+  resolution check (and the supplemental-loop equivalent) also now
+  accepts an `affected_families[]` membership match.
+
+Two additional regression fixtures pin the round-2 behaviors:
+`manifest-v18-yaml-int-sha-bypass.yaml` (an unquoted all-zero
+digest must produce the new YAML-int diagnostic) and
+`manifest-v18-provider-scoped-happy.yaml` (the documented
+`provider: openai` + `affected_families: [codex]` shape must
+discharge missing codex slots cleanly to
+`provider_limited_fallback_complete`).
+
 ## v1.7.1 — Draft (PR pending, Issues #10, #11 — adopter path + evidence integrity hardening)
 
 Patch release on top of v1.7.0 that closes five operator-experience
