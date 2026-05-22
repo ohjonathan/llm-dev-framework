@@ -1926,19 +1926,76 @@ if mode == "provider-limited-fallback":
            r_k.get("operator_judged") is True:
             fallback_receipts_by_phase_role.setdefault((ph_k, role_k), []).append((fam_k, r_k))
 
+    # Pre-compute the set of refs that are "valid for fam" — any
+    # identifier under which the manifest has declared a blockage that
+    # covers this family. Mirrors the broadened blockage lookup used
+    # above (literal family, provider stem, vendor equivalence class,
+    # affected_families[] membership). Without this mirror, the
+    # round-2 P1.B fix only flowed through the BLOCKAGE side: the
+    # discharge cascade would find the openai provider entry for a
+    # missing codex slot, but `_covering_for_missing` would still
+    # reject a receipt whose blocked_family_ref says `openai` because
+    # the filter only matched literal family / literal provider stem.
+    # Surfaced by the 2026-05-21 adopter review round 3.
+    def _valid_refs_for_missing(fam, ph):
+        refs = {fam}
+        if fam:
+            prov_stem = provider_of(fam)
+            if prov_stem:
+                refs.add(prov_stem)
+                eq = _equivalence_class(prov_stem)
+                if eq:
+                    refs.add(eq)
+        # Add the provider key (and every affected_families[] entry)
+        # of any harness_blocked_providers[] entry that names this
+        # family/provider/equivalence class at this phase.
+        for be in harness_blocked_providers:
+            if not isinstance(be, dict):
+                continue
+            be_phases = [p.strip() for p in (be.get("affected_phases") or []) if isinstance(p, str)]
+            if ph not in be_phases:
+                continue
+            be_prov = (be.get("provider") or "").strip()
+            be_affected = [
+                af.strip() for af in (be.get("affected_families") or [])
+                if isinstance(af, str)
+            ]
+            # If this entry covers fam (by provider equivalence or
+            # by affected_families[] membership), every key naming
+            # this entry is a valid ref.
+            covers_fam = (
+                fam in be_affected
+                or be_prov == provider_of(fam)
+                or be_prov == _equivalence_class(provider_of(fam))
+            )
+            if covers_fam:
+                if be_prov:
+                    refs.add(be_prov)
+                    refs.add(_equivalence_class(be_prov))
+                refs.update(be_affected)
+        # Drop empty / falsy entries.
+        return {r for r in refs if r}
+
     def _covering_for_missing(ph, role, fam):
         """Return the subset of (phase, role) covering receipts whose
-        fallback_disclosure.blocked_family_ref names the missing family
-        OR its provider. Receipts without a fallback_disclosure block
-        (schema_version 1 inventories using the legacy v1.5.1 form) are
-        accepted only when no v2 disclosure-capable covering receipt is
-        present — preserves backward compatibility for adopters who
-        ship v1 inventories under fallback mode without the new field.
+        fallback_disclosure.blocked_family_ref is "valid for fam" —
+        i.e., names the missing family, its provider stem, its vendor
+        equivalence class, OR the provider/affected_families key of a
+        harness_blocked_providers[] entry that covers this family at
+        this phase. Mirrors the broadened blockage lookup so a
+        receipt that cites `blocked_family_ref: openai` for a
+        provider-scoped entry discharges a missing `codex` slot the
+        same way `blocked_family_ref: codex` does. Receipts without a
+        fallback_disclosure block (schema_version 1 inventories using
+        the legacy v1.5.1 form) are accepted only when no v2
+        disclosure-capable covering receipt is present — preserves
+        backward compatibility for adopters who ship v1 inventories
+        under fallback mode without the new field.
         """
         bucket = fallback_receipts_by_phase_role.get((ph, role)) or []
         if not bucket:
             return []
-        prov = provider_of(fam)
+        valid_refs = _valid_refs_for_missing(fam, ph)
         with_match = []
         without_disclosure = []
         for fam_k, r_k in bucket:
@@ -1950,7 +2007,7 @@ if mode == "provider-limited-fallback":
             if not ref:
                 without_disclosure.append((fam_k, r_k))
                 continue
-            if ref == fam or ref == prov:
+            if ref in valid_refs:
                 with_match.append((fam_k, r_k))
         # v2 disclosure present somewhere in the bucket: require a match.
         if any(isinstance(r_k.get("fallback_disclosure"), dict) for _, r_k in bucket):

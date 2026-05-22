@@ -625,6 +625,30 @@ re_adjudication_queue:
     write_manifest(HERE / "manifest-v18-provider-scoped-happy.yaml", provider_happy_manifest)
     write_inventory(HERE / "receipts-v18-provider-scoped-happy.yaml", 2, happy_receipts)
 
+    # 11. provider-ref-discharge: same provider-scoped shape as #10,
+    # but the receipts' fallback_disclosure.blocked_family_ref names
+    # the provider entry's key ("openai") rather than the affected
+    # family ("codex"). The covering-receipt family-ref filter must
+    # treat "openai" as a valid ref for a missing codex slot —
+    # mirrors the broadened blockage lookup. Round-3 regression
+    # fixture, adopter review 2026-05-21.
+    disclosure_codex_provref = dict(disclosure_codex, blocked_family_ref="openai")
+    disclosure_codex_D2_provref = dict(disclosure_codex_D2, blocked_family_ref="openai")
+    disclosure_codex_D5_provref = dict(disclosure_codex_D5, blocked_family_ref="openai")
+    provref_receipts = list(happy_receipts)
+    provref_receipts[2] = r("B.1-claude-sonnet-adversarial", "adversarial", "claude-sonnet", "claude",
+        strict=False, fallback=True, disclosure=disclosure_codex_provref)
+    provref_receipts[5] = r("D.2-claude-sonnet-adversarial", "adversarial", "claude-sonnet", "claude",
+        strict=False, fallback=True, disclosure=disclosure_codex_D2_provref)
+    provref_receipts[6] = r("D.5-claude-sonnet-verifier", "verifier", "claude-sonnet", "claude",
+        strict=False, fallback=True, disclosure=disclosure_codex_D5_provref)
+    provref_manifest = provider_happy_manifest.replace(
+        "lifecycle_receipt_inventory_path: receipts-v18-provider-scoped-happy.yaml",
+        "lifecycle_receipt_inventory_path: receipts-v18-provider-ref-discharge.yaml",
+    )
+    write_manifest(HERE / "manifest-v18-provider-ref-discharge.yaml", provref_manifest)
+    write_inventory(HERE / "receipts-v18-provider-ref-discharge.yaml", 2, provref_receipts)
+
     # All fallback / operator-judged / stub receipts get added to the
     # shared dispatch bundle too. Non-canonical receipts skip entry
     # binding, but we still include them so the dispatch bundle is

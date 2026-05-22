@@ -197,6 +197,24 @@ digest must produce the new YAML-int diagnostic) and
 discharge missing codex slots cleanly to
 `provider_limited_fallback_complete`).
 
+**Post-PR adopter adversarial review round 3 (2026-05-21).** A
+third pass flagged that the round-2 provider-equivalence broadening
+covered the BLOCKAGE side but not the COVERING-RECEIPT side: a
+receipt whose `fallback_disclosure.blocked_family_ref` named the
+provider entry's key (e.g. `openai`) would resolve as known but
+still fail to discharge a missing codex slot, because
+`_covering_for_missing()` only matched literal family or literal
+provider stem. Fix: introduce `_valid_refs_for_missing(fam, ph)`
+which computes the set of refs that are "valid for fam" — literal
+family, provider stem, vendor equivalence class, the `provider:`
+key of any covering `harness_blocked_providers[]` entry, and every
+`affected_families[]` member of such an entry. The covering-receipt
+filter now uses this set, so `blocked_family_ref: openai` and
+`blocked_family_ref: codex` are interchangeable when the manifest
+declares a `provider: openai` + `affected_families: [codex]`
+blockage. One new regression fixture
+(`manifest-v18-provider-ref-discharge.yaml`) pins the behavior.
+
 ## v1.7.1 — Draft (PR pending, Issues #10, #11 — adopter path + evidence integrity hardening)
 
 Patch release on top of v1.7.0 that closes five operator-experience

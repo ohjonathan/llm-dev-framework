@@ -113,3 +113,17 @@ fields can dogfood them once a real multi-family board is reachable.
 >    (`manifest-v18-yaml-int-sha-bypass.yaml`,
 >    `manifest-v18-provider-scoped-happy.yaml`). Mechanical
 >    verification re-confirmed PASSED after the round-2 fix.
+> 8. Post-PR adopter adversarial review **round 3** (2026-05-21) on
+>    PR #22 found that the round-2 provider-equivalence broadening
+>    covered the BLOCKAGE side but not the COVERING-RECEIPT side: a
+>    receipt whose `fallback_disclosure.blocked_family_ref` named
+>    the provider entry's key (`openai`) resolved as known but did
+>    not discharge a missing `codex` slot. Remediated by introducing
+>    `_valid_refs_for_missing(fam, ph)` which computes the full set
+>    of refs that are "valid for fam" (literal family, provider
+>    stem, vendor equivalence class, provider key of any covering
+>    `harness_blocked_providers[]` entry, every
+>    `affected_families[]` member of such an entry). One further
+>    regression fixture pins the round-3 behavior
+>    (`manifest-v18-provider-ref-discharge.yaml`). Mechanical
+>    verification re-confirmed PASSED after the round-3 fix.
