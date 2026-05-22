@@ -272,8 +272,48 @@ properties:
           (and `scripts/llm-dev verify-lifecycle`) classifies each
           strict-P3 failure into one of eight recovery classes and
           prints the next action. Diagnostic only — no file mutation.
+      v1.8.0 widens the enum additively to accept "1.8.0" stamps for
+      adopters opting into the provider-limited fallback lifecycle
+      mode (issue #10 P0 cluster). All v1.8.0 additions are optional
+      at the schema level; existing v1.0.0–v1.7.1 manifests, dispatch
+      results, lifecycle receipts, and fixtures remain valid
+      unchanged. The new surface is:
+        - Optional `harness_blocked_families[]`: each entry names a
+          family / provider / affected-phases / affected-role /
+          blockage_category / blockage_evidence_path /
+          blockage_evidence_sha256 / first_observed / retry_policy /
+          fallback_route / re_adjudication_owner. Used by
+          `verify-lifecycle.sh --mode provider-limited-fallback` to
+          discharge missing strict-P3 receipts honestly.
+        - Optional `harness_blocked_providers[]`: same shape as
+          above but provider-scoped when family-scoped blockage
+          would be too narrow.
+        - Optional `fallback_evidence_mode` enum (`strict_p3` |
+          `provider_limited_fallback` | `operator_judged` |
+          `mechanical_stub_only`); default `strict_p3` preserves
+          legacy behavior.
+        - Optional `provider_limited_review_exception` sibling of
+          the v1.5.1 `p3_exception` block. v1.5.1 form remains valid
+          for legacy adopters; v1.8.0 adopters can use the richer
+          new block. Mutual exclusion enforced via allOf — a single
+          manifest cannot carry both blocks simultaneously.
+        - Optional `re_adjudication_queue[]`: judgment-bearing
+          fallback artifacts queued for rerun when blocked families
+          become available. Items declare artifact_under_judgment /
+          blocked_family_ref / reason / rerun_trigger / owner /
+          priority / expected_rerun_command / status. Verified by
+          new `scripts/verify-re-adjudication.sh`.
+        - New `verify-lifecycle.sh --mode provider-limited-fallback`
+          accepts honest fallback evidence and emits status
+          `provider_limited_fallback_complete` or
+          `operator_judged_fallback_complete`; missing or
+          inconsistent fallback evidence fails with one of five new
+          recovery classes (`blocked-family-evidence-missing`,
+          `fallback-receipt-missing`, `re-adjudication-missing`,
+          `mechanical-stub-only`, plus terminal
+          `provider-limited-fallback-incomplete`).
     type: string
-    enum: ["1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", "1.7.0", "1.7.1"]
+    enum: ["1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", "1.7.0", "1.7.1", "1.8.0"]
 
   user_facing:
     description: When true, Phases B.1/B.2/D.2 require a Product reviewer (Template 19) in model_assignments. Enforcement lives in verify-p3.sh. Default false preserves v1.0.0 behavior.
@@ -1069,6 +1109,335 @@ properties:
               type: string
               minLength: 1
 
+  # -------------------------------------------------------------------
+  # v1.8.0 — Provider-limited fallback lifecycle mode (issue #10 P0)
+  # -------------------------------------------------------------------
+  #
+  # The five fields below (harness_blocked_families,
+  # harness_blocked_providers, fallback_evidence_mode,
+  # provider_limited_review_exception, re_adjudication_queue) formalize
+  # the provider-limited fallback lifecycle as a distinct, non-certified
+  # outcome. All fields are optional; legacy manifests without them
+  # validate unchanged. Mechanical consumers:
+  # - scripts/verify-lifecycle.sh --mode provider-limited-fallback
+  # - scripts/verify-re-adjudication.sh
+  # - scripts/llm-dev re-adjudication list|verify
+  # - templates/07-final-approval-gate.md (D.6 one-of certification)
+  #
+  # The v1.5.1 `p3_exception` block above remains valid for legacy
+  # adopters who only need the lightweight warning-only authorization.
+  # The new `provider_limited_review_exception` block below is a
+  # richer sibling. The two blocks are mutually exclusive (enforced
+  # by allOf at the bottom of this file).
+
+  harness_blocked_families:
+    description: |
+      (v1.8.0+) Families whose strict-P3 dispatch was blocked by
+      harness, authentication, CLI, model-access, capacity, sandbox,
+      workspace, or provider-policy constraints. Each entry must cite
+      hash-bound evidence and an owner for re-adjudication. Verified
+      by verify-lifecycle.sh --mode provider-limited-fallback which
+      discharges matching strict-P3 gaps against these entries.
+    type: array
+    items:
+      type: object
+      required:
+        - family
+        - provider
+        - affected_phases
+        - blockage_category
+        - blockage_evidence_path
+        - blockage_evidence_sha256
+        - first_observed
+        - re_adjudication_owner
+      additionalProperties: false
+      properties:
+        family:
+          description: Family identity (e.g. claude-opus, claude-sonnet, codex, gemini).
+          type: string
+          minLength: 1
+        provider:
+          description: Provider identity (e.g. anthropic, openai, google).
+          type: string
+          minLength: 1
+        affected_phases:
+          description: Phase identifiers where this blockage prevented strict-P3 (B.1, B.3, D.2, D.3, D.5).
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
+        affected_role:
+          description: Optional role label that could not be filled (peer, alignment, adversarial, verifier, meta-consolidator).
+          type: string
+          minLength: 1
+        blockage_category:
+          description: Why this dispatch was unable to run.
+          type: string
+          enum:
+            - harness_blocked
+            - auth_unavailable
+            - cli_unavailable
+            - model_unavailable
+            - capacity_exhausted
+            - sandbox_blocked
+            - workspace_incompatible
+            - provider_policy
+        blockage_evidence_path:
+          description: Repo-relative path to evidence (stderr capture, harness refusal transcript, error log) that proves the blockage.
+          type: string
+          minLength: 1
+        blockage_evidence_sha256:
+          description: SHA-256 of the blockage evidence file (lowercase hex). Binds the declaration to the actual evidence.
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+        first_observed:
+          description: ISO-8601 timestamp the blockage was first observed for this deliverable.
+          type: string
+          minLength: 1
+        retry_policy:
+          description: Optional human-readable description of retry policy attempted before declaring the blockage.
+          type: string
+          minLength: 1
+        fallback_route:
+          description: Optional fallback family/provider/role used in place of the blocked dispatch.
+          type: string
+          minLength: 1
+        re_adjudication_owner:
+          description: Owner responsible for re-running once the blockage is resolved.
+          type: string
+          minLength: 1
+        re_adjudication_ref:
+          description: Optional back-reference to a re_adjudication_queue[].id when this blockage produces judgment-bearing artifacts that need rerun.
+          type: string
+          minLength: 1
+
+  harness_blocked_providers:
+    description: |
+      (v1.8.0+) Provider-scoped blockages when family-scoped declaration
+      is too narrow (e.g., entire provider rate-limited). Same shape as
+      harness_blocked_families except family is optional and may be
+      represented by `affected_families[]`.
+    type: array
+    items:
+      type: object
+      required:
+        - provider
+        - affected_phases
+        - blockage_category
+        - blockage_evidence_path
+        - blockage_evidence_sha256
+        - first_observed
+        - re_adjudication_owner
+      additionalProperties: false
+      properties:
+        provider:
+          type: string
+          minLength: 1
+        affected_families:
+          description: Optional list of family identities under this provider that were blocked.
+          type: array
+          items:
+            type: string
+            minLength: 1
+        affected_phases:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
+        blockage_category:
+          type: string
+          enum:
+            - harness_blocked
+            - auth_unavailable
+            - cli_unavailable
+            - model_unavailable
+            - capacity_exhausted
+            - sandbox_blocked
+            - workspace_incompatible
+            - provider_policy
+        blockage_evidence_path:
+          type: string
+          minLength: 1
+        blockage_evidence_sha256:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+        first_observed:
+          type: string
+          minLength: 1
+        retry_policy:
+          type: string
+          minLength: 1
+        fallback_route:
+          type: string
+          minLength: 1
+        re_adjudication_owner:
+          type: string
+          minLength: 1
+
+  fallback_evidence_mode:
+    description: |
+      (v1.8.0+) Declares the evidence mode this manifest is claiming.
+      Default `strict_p3` preserves legacy behavior. When set to any
+      other value, `verify-lifecycle.sh --mode provider-limited-fallback`
+      becomes the canonical verifier; strict-P3 mode will reject the
+      manifest as not certified.
+    type: string
+    enum:
+      - strict_p3
+      - provider_limited_fallback
+      - operator_judged
+      - mechanical_stub_only
+    default: strict_p3
+
+  provider_limited_review_exception:
+    description: |
+      (v1.8.0+) Richer sibling of the legacy v1.5.1 `p3_exception`
+      block. Names the scope of the exception, the strict-P3 roles
+      that could not be satisfied, the fallback roles actually used,
+      the evidence type, and an explicit non-certification statement.
+      Mutually exclusive with `p3_exception` (enforced by allOf).
+    type: object
+    required:
+      - scope
+      - strict_p3_roles_unsatisfied
+      - fallback_roles_used
+      - evidence_type
+      - strict_p3_certified
+      - authorization_ref
+      - caveat_text
+    additionalProperties: false
+    properties:
+      scope:
+        description: Plain-language statement of what part of the lifecycle this exception covers (phases, roles, deliverable boundary).
+        type: string
+        minLength: 1
+      strict_p3_roles_unsatisfied:
+        description: Strict-P3 role labels (peer / alignment / adversarial / verifier) that could not be satisfied.
+        type: array
+        minItems: 1
+        uniqueItems: true
+        items:
+          type: string
+          minLength: 1
+      fallback_roles_used:
+        description: Fallback role labels that filled the gap.
+        type: array
+        minItems: 1
+        items:
+          type: string
+          minLength: 1
+      evidence_type:
+        description: Classification of the evidence produced under this exception.
+        type: string
+        enum:
+          - product_correctness_evidence
+          - framework_fallback_evidence
+          - operator_judgment
+      strict_p3_certified:
+        description: Must be literal false. Provider-limited fallback never satisfies strict-P3 certification.
+        type: boolean
+        enum: [false]
+      authorization_ref:
+        description: Human-readable reference to explicit user authorization (log path, session id, or user-prompt timestamp).
+        type: string
+        minLength: 1
+      caveat_text:
+        description: Required final-report / D.6 / retro caveat that states strict-P3 is not certified.
+        type: string
+        minLength: 1
+
+  re_adjudication_queue:
+    description: |
+      (v1.8.0+) Queue of judgment-bearing fallback artifacts to rerun
+      when blocked families become available. Verified by
+      `scripts/verify-re-adjudication.sh` and listed by
+      `scripts/llm-dev re-adjudication list`. Receipts back-point to
+      queue items via the receipt-side
+      `fallback_disclosure.re_adjudication_ref` field
+      (lifecycle-receipt-inventory schema v2).
+    type: array
+    items:
+      type: object
+      required:
+        - id
+        - artifact_under_judgment
+        - blocked_family_ref
+        - reason
+        - rerun_trigger
+        - owner
+        - priority
+        - status
+      additionalProperties: false
+      properties:
+        id:
+          description: Stable identifier (unique within the queue).
+          type: string
+          minLength: 1
+        artifact_under_judgment:
+          description: Repo-relative path to the judgment-bearing fallback artifact awaiting re-adjudication.
+          type: string
+          minLength: 1
+        blocked_family_ref:
+          description: Identifier matching a `harness_blocked_families[].family` (or `harness_blocked_providers[].provider`) entry.
+          type: string
+          minLength: 1
+        reason:
+          description: One-paragraph statement of why re-adjudication is needed.
+          type: string
+          minLength: 1
+        rerun_trigger:
+          description: Condition for rerun (e.g. "family available", "CLI fixed", "model access restored", explicit dated condition).
+          type: string
+          minLength: 1
+        owner:
+          description: Owner responsible for triggering the rerun.
+          type: string
+          minLength: 1
+        priority:
+          description: Priority level.
+          type: string
+          enum: [low, normal, high, blocking]
+        expected_rerun_command:
+          description: Optional exact command or prompt to rerun when the trigger fires.
+          type: string
+          minLength: 1
+        status:
+          description: |
+            Queue status. `pending` (default initial); `ready` (trigger
+            met but not yet dispatched); `rerun-dispatched` (rerun in
+            progress); `superseded` (later evidence replaced the
+            judgment — requires superseding_evidence_path);
+            `accepted-debt` (maintainer accepted debt — requires
+            closure_reason); `closed` (closure — requires closure_reason).
+          type: string
+          enum:
+            - pending
+            - ready
+            - rerun-dispatched
+            - superseded
+            - accepted-debt
+            - closed
+        superseding_evidence_path:
+          description: Required when status is `superseded`. Repo-relative path to the canonical evidence that replaced this judgment.
+          type: string
+          minLength: 1
+        closure_reason:
+          description: Required when status is `accepted-debt` or `closed`. Plain-language reason the item can be closed.
+          type: string
+          minLength: 1
+        dispatch_intent_path:
+          description: Optional back-reference to the original dispatch-intent file (for back-comparison after rerun).
+          type: string
+          minLength: 1
+        dispatch_result_path:
+          description: Optional back-reference to the original dispatch-result file.
+          type: string
+          minLength: 1
+
   advisory_sidecars:
     description: |
       (v1.4+) Escalation-only advisory-adversarial lens declarations
@@ -1151,3 +1520,36 @@ allOf:
       properties:
         artifacts:
           required: [product_verdict]
+
+  # v1.8.0 — Mutual exclusion: a manifest cannot carry both the legacy
+  # v1.5.1 `p3_exception` block and the v1.8.0
+  # `provider_limited_review_exception` block. Adopters pick one path.
+  - if:
+      required: [p3_exception]
+    then:
+      not:
+        required: [provider_limited_review_exception]
+  - if:
+      required: [provider_limited_review_exception]
+    then:
+      not:
+        required: [p3_exception]
+
+  # v1.8.0 — Strict-P3 contract guard. When fallback_evidence_mode is
+  # anything other than strict_p3, the manifest MUST declare at least
+  # one harness_blocked_families[] entry OR at least one
+  # harness_blocked_providers[] entry, AND a
+  # provider_limited_review_exception block (so honest blocked
+  # evidence + explicit non-certification statement always co-occur).
+  - if:
+      properties:
+        fallback_evidence_mode:
+          not:
+            const: strict_p3
+      required: [fallback_evidence_mode]
+    then:
+      required:
+        - provider_limited_review_exception
+      anyOf:
+        - required: [harness_blocked_families]
+        - required: [harness_blocked_providers]

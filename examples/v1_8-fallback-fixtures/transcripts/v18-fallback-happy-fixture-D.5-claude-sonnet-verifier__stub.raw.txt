@@ -1,0 +1,2 @@
+# raw transcript fixture — v18-fallback-happy-fixture-D.5-claude-sonnet-verifier
+completed: 1 dispatch

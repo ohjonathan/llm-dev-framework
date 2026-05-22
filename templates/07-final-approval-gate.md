@@ -124,7 +124,35 @@ language is forbidden unless one of the following is true:
    is cited by reference, the strict-P3 gap is preserved verbatim, the
    caveat language ("strict P3 not certified; warning-only") is rendered
    verbatim in the final report and tracker, AND every required dispatch
-   bundle still passes `verify-family-dispatch.sh --require-complete`.
+   bundle still passes `verify-family-dispatch.sh --require-complete`,
+   OR
+3. (v1.8.0+, Issue #10) The manifest declares
+   `fallback_evidence_mode != strict_p3` with a complete
+   `provider_limited_review_exception` block and matching
+   `harness_blocked_families[]`/`harness_blocked_providers[]` evidence,
+   AND `verify-lifecycle.sh --mode provider-limited-fallback` exits 0
+   with `status=provider_limited_fallback_complete` or
+   `status=operator_judged_fallback_complete`. In this case the D.6
+   certification statement MUST read exactly one of:
+     - "provider-limited fallback complete (v1.8.0); strict-P3 NOT certified"
+     - "operator-judged fallback complete (v1.8.0); strict-P3 NOT certified"
+   Strict-P3 certification language is forbidden under these statuses.
+
+**v1.8.0 D.6 one-of certification statement (Issue #10).** Exactly one
+certification line must appear in the final report's D.6 gate table or
+header, chosen from:
+
+| Statement                                                          | When to use |
+|--------------------------------------------------------------------|-------------|
+| `strict-P3 certified`                                              | `verify-lifecycle.sh --mode strict-p3` exits 0 with `strict_p3_review_complete` |
+| `provider-limited fallback complete (v1.8.0); strict-P3 NOT certified` | `--mode provider-limited-fallback` exits 0 with `provider_limited_fallback_complete` |
+| `operator-judged fallback complete (v1.8.0); strict-P3 NOT certified`  | `--mode provider-limited-fallback` exits 0 with `operator_judged_fallback_complete` |
+| `not complete` (D.6 fails)                                         | any verifier exits non-zero |
+
+Two simultaneous statements (e.g., strict-P3 certified AND fallback
+complete) fail the gate. The certification statement is the canonical
+human-readable summary of the lifecycle's evidence mode and must be
+consistent with `manifest.fallback_evidence_mode`.
 
 **Honest provenance.** Local lifecycle receipts are consistency-bound
 only — sha256 ties execution to bytes, but the receipt itself is

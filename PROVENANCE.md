@@ -222,6 +222,30 @@ the local-only audit-trail is honest provenance, not tamper-proof.
 Do not market hygiene exemptions as cryptographic guarantees of
 disposition.
 
+## Honest-provenance note: v1.8.0 implementation lifecycle
+
+v1.8.0 was implemented as a single-session framework-lifecycle slice
+under the v1.5.1 warning-only `p3_exception` form. The v1.8.0 schema
+fields (`harness_blocked_families[]`, `provider_limited_review_exception`,
+`re_adjudication_queue[]`, `fallback_evidence_mode`) ARE what this
+slice adds, so the v1.8 manifest itself cannot opt into them
+(bootstrap); the manifest at
+[`manifest/v1.8-provider-limited-fallback.yaml`](manifest/v1.8-provider-limited-fallback.yaml)
+stamps `manifest_version: "1.7.1"` and discloses the lifecycle's own
+state via the v1.5.1 `p3_exception` block. Codex-exec was harness-blocked
+(FW-DEFICIENCY-001); Gemini was not invoked in this lifecycle. Author
+family was claude-opus throughout. The implementation slice does NOT
+claim strict-P3 certification — mechanical verifiers (verify-all.sh,
+shellcheck, schema validation, the 16 new fixture cases) cover
+correctness of the wrapper / verifier / schema changes; no canonical
+B.1/D.2/D.5 multi-family review board attests to the implementation
+choices. The contract v1.8.0 enforces (provider-limited fallback as
+first-class non-certified outcome, hash-bound blockage evidence,
+honest receipt categorization, re-adjudication queue) IS strict-P3
+adjacent hardening for adopters; the implementation OF that contract
+is single-session fallback. Future releases that touch the v1.8.0
+fields can dogfood them once a real multi-family board is reachable.
+
 ## Honest-provenance note: v1.7.1 implementation lifecycle
 
 v1.7.1 was implemented under the handoff's allowed "outside-framework

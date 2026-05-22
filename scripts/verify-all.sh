@@ -274,6 +274,117 @@ elif [[ $lr_skip -ne 0 ]]; then
 fi
 echo
 
+# v1.8.0 (Issue #10) fixture loop: provider-limited fallback lifecycle
+# mode. Each fixture pair (manifest + receipts under
+# examples/v1_8-fallback-fixtures/) exercises one slice of the new
+# --mode provider-limited-fallback verifier surface:
+#   - valid fallback (passes fallback mode, fails strict-P3 mode)
+#   - missing blockage evidence
+#   - simultaneous strict-P3 + fallback claim
+#   - missing re-adjudication queue (judgment-bearing)
+#   - operator-judged clean (passes with operator_judged_fallback_complete)
+#   - operator-judged missing disclosure (fails)
+#   - mechanical-stub-only (always fails fallback completion)
+#   - blocked-family unknown ref (fails)
+echo "::: verify-lifecycle.sh --mode provider-limited-fallback (fixtures) :::"
+# Entry format: name|mode|expected_exit[|extra_flags]
+v18_fallback_fixtures=(
+  "manifest-v18-valid-fallback.yaml|provider-limited-fallback|0"
+  "manifest-v18-valid-fallback.yaml|strict-p3|1"
+  "manifest-v18-missing-blockage-evidence.yaml|provider-limited-fallback|1"
+  "manifest-v18-missing-re-adj.yaml|provider-limited-fallback|1"
+  "manifest-v18-operator-judged-clean.yaml|provider-limited-fallback|0"
+  "manifest-v18-operator-judged-missing-disclosure.yaml|provider-limited-fallback|1"
+  "manifest-v18-mechanical-stub-only.yaml|provider-limited-fallback|1"
+  "manifest-v18-blocked-family-unknown-ref.yaml|provider-limited-fallback|1"
+  # Soundness regression fixtures (adopter review 2026-05-21):
+  "manifest-v18-wrong-family-discharge.yaml|provider-limited-fallback|1"
+  "manifest-v18-provider-blockage-bad-sha.yaml|provider-limited-fallback|1"
+  # Round-2 soundness regression fixtures (adopter review 2026-05-21):
+  "manifest-v18-yaml-int-sha-bypass.yaml|provider-limited-fallback|1"
+  "manifest-v18-provider-scoped-happy.yaml|provider-limited-fallback|0"
+  # Round-3 soundness regression fixture (adopter review 2026-05-21):
+  "manifest-v18-provider-ref-discharge.yaml|provider-limited-fallback|0"
+  # Round-4 soundness regression fixture (adopter review 2026-05-21):
+  "manifest-v18-cross-pollination.yaml|provider-limited-fallback|1"
+)
+v18_fail=0
+v18_skip=0
+v18_fixture_dir="$bundle/examples/v1_8-fallback-fixtures"
+if [[ ! -d "$v18_fixture_dir" ]]; then
+  echo "  SKIP v1.8.0 fixtures (fixture directory missing — v1.8.0 not yet installed)"
+  v18_skip=1
+else
+  for entry in "${v18_fallback_fixtures[@]}"; do
+    IFS='|' read -r name mode want extra <<<"$entry"
+    got=0
+    LLM_DEV_TEST_FIXTURE=1 bash "$here/verify-lifecycle.sh" \
+      "$v18_fixture_dir/$name" \
+      --mode "$mode" \
+      --skip-dispatch-verification \
+      $extra \
+      >/dev/null 2>&1 || got=$?
+    if [[ "$got" -eq "$want" ]]; then
+      echo "  PASS $name --mode $mode (exit=$got)"
+    elif [[ "$got" -eq 2 ]]; then
+      echo "  SKIP $name (deps missing; exit=2)"
+      v18_skip=1
+    else
+      echo "  FAIL $name --mode $mode expected=$want got=$got"
+      v18_fail=1
+    fi
+  done
+fi
+if [[ $v18_fail -ne 0 ]]; then
+  failed+=("verify-lifecycle.sh(v1.8.0-fallback-fixtures)")
+elif [[ $v18_skip -ne 0 ]]; then
+  skipped+=("verify-lifecycle.sh(v1.8.0-fallback-fixtures)")
+fi
+echo
+
+# v1.8.0 (Issue #10) re-adjudication queue fixtures. Exercise
+# scripts/verify-re-adjudication.sh against synthetic manifests
+# covering valid + four failure cases.
+echo "::: verify-re-adjudication.sh (fixtures) :::"
+# Entry format: name|expected_exit
+re_adj_fixtures=(
+  "manifest-re-adj-valid-pending.yaml|0"
+  "manifest-re-adj-missing-artifact.yaml|1"
+  "manifest-re-adj-unknown-family.yaml|1"
+  "manifest-re-adj-closed-without-reason.yaml|1"
+  "manifest-re-adj-superseded-without-ref.yaml|1"
+  # Soundness regression fixture (adopter review 2026-05-21):
+  "manifest-re-adj-outside-repo.yaml|1"
+)
+re_adj_fail=0
+re_adj_skip=0
+re_adj_dir="$bundle/examples/re-adjudication-fixtures"
+if [[ ! -d "$re_adj_dir" ]]; then
+  echo "  SKIP re-adjudication fixtures (directory missing)"
+  re_adj_skip=1
+else
+  for entry in "${re_adj_fixtures[@]}"; do
+    IFS='|' read -r name want <<<"$entry"
+    got=0
+    bash "$here/verify-re-adjudication.sh" "$re_adj_dir/$name" >/dev/null 2>&1 || got=$?
+    if [[ "$got" -eq "$want" ]]; then
+      echo "  PASS $name (exit=$got)"
+    elif [[ "$got" -eq 2 ]]; then
+      echo "  SKIP $name (deps missing; exit=2)"
+      re_adj_skip=1
+    else
+      echo "  FAIL $name expected=$want got=$got"
+      re_adj_fail=1
+    fi
+  done
+fi
+if [[ $re_adj_fail -ne 0 ]]; then
+  failed+=("verify-re-adjudication.sh(fixtures)")
+elif [[ $re_adj_skip -ne 0 ]]; then
+  skipped+=("verify-re-adjudication.sh(fixtures)")
+fi
+echo
+
 echo "::: verify-d6-gate.sh --strict-p3 (fixtures) :::"
 # Entry format: fixture|extra_flags|expected_exit
 # --strict-p3 with no manifest now hard-fails (D.4 fix per codex

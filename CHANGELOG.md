@@ -3,6 +3,255 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
+## v1.8.0 — Draft (PR pending, Issue #10 — provider-limited fallback lifecycle mode)
+
+Minor release that formalizes **provider-limited fallback** as a
+first-class non-certified lifecycle outcome alongside strict-P3
+certification. Closes the first P0 bullet of Issue #10 (the remaining
+#10 bullets — cross-repo dependency probes, merge-authority action
+grammar, review-family chain-depth accounting, Phase E live-doc
+hygiene, adversarial fresh-surface prompts, closeout-proof deliverable
+type, gate-only invariant metadata, convergence metrics — remain open
+for later slices). Issue #11 (historical receipt-gap replay, generated
+canonical verifier command blocks, self-contradicting grep-gate
+linter) is untouched.
+
+Every v1.0.0 – v1.7.1 manifest, dispatch result, lifecycle receipt,
+adopter fixture, and committed example continues to validate
+unchanged. All new schema fields are optional; the new verifier mode
+is opt-in; the legacy v1.5.1 `p3_exception` block (warning-only
+fallback) keeps working for adopters who do not need the v1.8.0
+surface.
+
+**Workstream A — manifest fallback surface (Issue #10).** New optional
+top-level fields on `manifest/deliverable-manifest.schema.yaml`:
+
+- `harness_blocked_families[]` — each entry names family + provider +
+  affected_phases + blockage_category + blockage_evidence_path +
+  blockage_evidence_sha256 + first_observed + re_adjudication_owner
+  (+ optional retry_policy, fallback_route, re_adjudication_ref).
+  Blockage categories: `harness_blocked`, `auth_unavailable`,
+  `cli_unavailable`, `model_unavailable`, `capacity_exhausted`,
+  `sandbox_blocked`, `workspace_incompatible`, `provider_policy`.
+- `harness_blocked_providers[]` — same shape, provider-scoped.
+- `fallback_evidence_mode` (enum: `strict_p3` | `provider_limited_fallback`
+  | `operator_judged` | `mechanical_stub_only`; default `strict_p3`).
+- `provider_limited_review_exception` — richer sibling of the v1.5.1
+  `p3_exception` block; names scope, strict-P3 roles unsatisfied,
+  fallback roles used, evidence_type, an explicit
+  `strict_p3_certified: false`, authorization_ref, and caveat_text.
+  Mutually exclusive with `p3_exception` on a single manifest
+  (schema `allOf` guard).
+- `re_adjudication_queue[]` — judgment-bearing fallback artifacts
+  queued for rerun when blockage clears. Statuses: `pending`, `ready`,
+  `rerun-dispatched`, `superseded`, `accepted-debt`, `closed`.
+  Closures require `closure_reason`; superseded items require
+  `superseding_evidence_path`.
+
+Cross-mode invariants: a manifest with `fallback_evidence_mode !=
+strict_p3` MUST declare `provider_limited_review_exception` AND at
+least one `harness_blocked_families[]` or `harness_blocked_providers[]`
+entry. Schema enum widens to accept `"1.8.0"` stamps; legacy
+manifests at any previous version remain valid.
+
+**Workstream B — receipt categorization (Issue #10).** Lifecycle
+receipt inventory `schema_version: 2` adds two optional booleans
+(`operator_judged`, `mechanical_stub`) and an optional
+`fallback_disclosure` block on non-canonical receipts. Each receipt
+belongs to exactly one of four categories: canonical /
+provider_limited_fallback / operator_judged / mechanical_stub (XOR
+enforced by the verifier). Non-canonical receipts MUST cite
+blocked_family_ref + blocked_evidence_path + blocked_evidence_sha256;
+operator_judged receipts additionally cite operator_identity,
+judgment_scope, and re_adjudication_ref. Pre-v1.8.0 receipts on
+`schema_version: 1` inventories validate unchanged.
+
+**Workstream C — `verify-lifecycle.sh --mode provider-limited-fallback`
+(Issue #10).** New verifier mode (mutually exclusive with
+`--allow-warn`):
+
+- Discharges missing strict-P3 receipts against declared blockage
+  entries plus covering fallback / operator-judged receipts.
+- Validates the manifest's blockage evidence files exist and their
+  sha256s match.
+- Validates each non-canonical receipt's fallback_disclosure block
+  end-to-end (file existence, hash, blocked_family_ref resolution,
+  operator_identity / judgment_scope on operator_judged, queue
+  back-reference on judgment-bearing artifacts).
+- Emits `provider_limited_fallback_complete` or
+  `operator_judged_fallback_complete` on clean discharge.
+- Adds five new `--explain-recovery` classes alongside the v1.7.0
+  eight: `blocked-family-evidence-missing`, `fallback-receipt-missing`,
+  `re-adjudication-missing`, `mechanical-stub-only`,
+  `provider-limited-fallback-incomplete`.
+- Refuses to certify strict-P3 when `fallback_evidence_mode !=
+  strict_p3` (the cross-mode invariant).
+
+**Workstream D — re-adjudication queue tooling (Issue #10).** New
+`scripts/verify-re-adjudication.sh` validates queue invariants
+(id uniqueness; artifact_under_judgment / superseding_evidence_path
+existence; blocked_family_ref resolution to a declared blockage;
+status closure rules). Wired into `scripts/verify-all.sh`. New
+`scripts/llm-dev re-adjudication list|verify <manifest>` wrapper:
+`list` pretty-prints the queue; `verify` delegates to the shell
+verifier.
+
+**Workstream E — templates + public docs (Issue #10).** Template 07
+(D.6 final-approval gate) now requires exactly one certification
+statement chosen from: `strict-P3 certified`, `provider-limited
+fallback complete (v1.8.0); strict-P3 NOT certified`, `operator-judged
+fallback complete (v1.8.0); strict-P3 NOT certified`, `not complete`.
+Template 08 (retrospective) adds fallback_evidence_mode +
+harness_blocked_families + re_adjudication_queue_open_items +
+upgrade_path rows. `framework.md` § F38 defines the four non-certified
+outcomes plus the manifest / receipt / verifier surface.
+
+**Fixtures + regression coverage.** Eight new manifest+receipt pairs
+under `examples/v1_8-fallback-fixtures/` exercise the verifier matrix
+(valid fallback, missing blockage evidence, missing re-adjudication,
+operator-judged clean, operator-judged missing disclosure,
+mechanical-stub-only, blocked-family unknown-ref, plus the strict-P3
+rejection case for the passing fixture). Five new manifests under
+`examples/re-adjudication-fixtures/` exercise queue invariants. All
+sixteen new fixtures are wired into `scripts/verify-all.sh`; all
+prior v1.7.x fixtures preserve their declared exit codes and status
+strings byte-for-byte.
+
+**Honest-provenance note.** This implementation was carried out as a
+single-session orchestrator (claude-opus) using the v1.5.1 fallback
+form (`p3_exception` warning-only) for its own lifecycle. Codex was
+harness-blocked (FW-DEFICIENCY-001); Gemini was not invoked. The
+implementation itself is NOT strict-P3 certified, as recorded in
+[manifest/v1.8-provider-limited-fallback.yaml](manifest/v1.8-provider-limited-fallback.yaml)
+and the v1.8 retro.
+
+**Post-PR adopter adversarial review (2026-05-21).** Maintainer
+review of PR #22 surfaced three soundness gaps that the same-session
+self-verifier would not have caught — exactly the failure mode the
+honest-provenance note warned about. Remediated as a follow-up
+commit on the same PR before merge:
+
+- **P1.1 — Fallback receipts could discharge the wrong blocked family.**
+  The discharge cascade indexed covering receipts only by
+  `(phase, role)`. A receipt whose `fallback_disclosure.blocked_family_ref`
+  named gemini could silently discharge a missing codex slot.
+  Fix: covering receipts must name the missing family (or its
+  provider) in `blocked_family_ref`; mismatches now surface a new
+  `fallback-disclosure-family-mismatch` problem mapped to recovery
+  class `fallback-receipt-missing`. Backward-compat: v1 inventories
+  without disclosure blocks fall through to the legacy permissive
+  path.
+- **P1.2 — `harness_blocked_providers[]` hashes were not validated.**
+  The family-scoped loop compared declared vs actual sha256, but the
+  provider-scoped loop only checked file existence. A bogus
+  `blockage_evidence_sha256` on a provider entry passed silently.
+  Fix: provider-scoped blockage now satisfies the same hash-bound
+  contract as family-scoped (matches the spec atom Trust boundary 2
+  language).
+- **P2 — `verify-re-adjudication.sh` accepted absolute paths anywhere
+  on the filesystem.** Queue items pointing at `/etc/hostname` (or
+  any non-committed local file) passed. Fix: path resolution now
+  jails to the detected repo root, mirroring the scheme already
+  present in `verify-lifecycle.sh`.
+
+Three new regression fixtures pin these behaviors:
+`manifest-v18-wrong-family-discharge.yaml`,
+`manifest-v18-provider-blockage-bad-sha.yaml`, and
+`manifest-re-adj-outside-repo.yaml`. All wired into
+`scripts/verify-all.sh`.
+
+**Post-PR adopter adversarial review round 2 (2026-05-21).** A
+second pass of maintainer review flagged that two of the round-1
+fixes had latent gaps. Both remediated as a further commit on
+PR #22 before merge:
+
+- **YAML int-parse bypass on blockage SHA fields.** The previous
+  guard used `(value or "").strip()` which short-circuits to empty
+  when YAML parses an unquoted all-numeric digest as `int 0`
+  (falsy). The `manifest-v18-provider-blockage-bad-sha.yaml`
+  fixture had exactly this shape, so it never exercised the
+  hash-mismatch path — it was silently skipping validation. Fix:
+  new `validate_declared_sha()` helper hard-fails non-string SHA
+  values, empty strings, and shape-invalid strings with a precise
+  diagnostic ("YAML parsed an unquoted numeric value — quote the
+  digest"). Applied to all four blockage / disclosure SHA call
+  sites (family + provider blockage entries; receipt-side
+  fallback_disclosure on both the main expected loop and the
+  supplemental loop).
+- **`harness_blocked_providers[]` discharge lookup missed the
+  documented `provider: openai` + `affected_families: [codex]`
+  shape.** The discharge cascade used `provider_of("codex")` →
+  `"codex"`, but provider entries are keyed by the true provider
+  ("openai"). Fix: provider lookups now index by literal provider
+  stem, vendor equivalence class (`_equivalence_class()`), AND
+  every `affected_families[]` entry, so discharge by family name
+  finds the openai entry. The receipt-side `blocked_family_ref`
+  resolution check (and the supplemental-loop equivalent) also now
+  accepts an `affected_families[]` membership match.
+
+Two additional regression fixtures pin the round-2 behaviors:
+`manifest-v18-yaml-int-sha-bypass.yaml` (an unquoted all-zero
+digest must produce the new YAML-int diagnostic) and
+`manifest-v18-provider-scoped-happy.yaml` (the documented
+`provider: openai` + `affected_families: [codex]` shape must
+discharge missing codex slots cleanly to
+`provider_limited_fallback_complete`).
+
+**Post-PR adopter adversarial review round 3 (2026-05-21).** A
+third pass flagged that the round-2 provider-equivalence broadening
+covered the BLOCKAGE side but not the COVERING-RECEIPT side: a
+receipt whose `fallback_disclosure.blocked_family_ref` named the
+provider entry's key (e.g. `openai`) would resolve as known but
+still fail to discharge a missing codex slot, because
+`_covering_for_missing()` only matched literal family or literal
+provider stem. Fix: introduce `_valid_refs_for_missing(fam, ph)`
+which computes the set of refs that are "valid for fam" — literal
+family, provider stem, vendor equivalence class, the `provider:`
+key of any covering `harness_blocked_providers[]` entry, and every
+`affected_families[]` member of such an entry. The covering-receipt
+filter now uses this set, so `blocked_family_ref: openai` and
+`blocked_family_ref: codex` are interchangeable when the manifest
+declares a `provider: openai` + `affected_families: [codex]`
+blockage. One new regression fixture
+(`manifest-v18-provider-ref-discharge.yaml`) pins the behavior.
+
+**Post-PR adopter adversarial review round 4 (2026-05-21).** A
+fourth pass flagged that `_valid_refs_for_missing()` from round 3
+trusted `affected_families[]` entries without checking they belong
+to the declared provider. A malformed entry like `provider: openai,
+affected_families: [codex, gemini]` would let a receipt with
+`blocked_family_ref: gemini` discharge a missing `codex` slot via
+sibling-family expansion — even though `gemini` is google, not
+openai. Schema language at
+`manifest/deliverable-manifest.schema.yaml` describes
+`affected_families[]` as families "under this provider", so the
+inconsistency was between stated intent and verifier behavior.
+
+Two-layer fix:
+
+1. **Manifest-validation layer.** Every `affected_families[]` entry
+   is now checked against the declared `provider`'s vendor
+   equivalence class. Mismatches fail closed with a precise
+   diagnostic ("entry 'gemini' resolves to provider equivalence
+   class 'google', which does not match declared provider 'openai'
+   (equivalence class 'openai'). Schema: affected_families[] must
+   be families under THIS provider.").
+2. **Defense-in-depth layer.** Both `_valid_refs_for_missing()`
+   and `blocked_lookup_by_provider_phase` now skip
+   `affected_families[]` entries whose vendor equivalence class
+   does not match the declared provider's. Even if a malformed
+   entry slips past the manifest-validation layer (e.g., legacy
+   manifest, adopter pipeline that bypasses schema validation),
+   the cross-pollinated discharge cannot succeed.
+
+One new regression fixture pins both layers:
+`manifest-v18-cross-pollination.yaml` declares `provider: openai`
++ `affected_families: [codex, gemini]` and ships receipts citing
+`blocked_family_ref: gemini` for codex slots. The verifier emits
+the manifest-validation diagnostic AND the family-mismatch
+diagnostics simultaneously; status is
+`provider_limited_fallback_incomplete`.
+
 ## v1.7.1 — Draft (PR pending, Issues #10, #11 — adopter path + evidence integrity hardening)
 
 Patch release on top of v1.7.0 that closes five operator-experience

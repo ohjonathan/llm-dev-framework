@@ -1523,6 +1523,123 @@ intentionally out of scope per the v1.7.1 handoff.
 
 <!-- Provenance: v1.7.1 adopter path + evidence integrity hardening (Issues #10, #11); handoff at docs/handoffs/2026-05-21-v1.7.1-adopter-path-evidence-integrity-orchestrator-prompt.md; CHANGELOG v1.7.1 section -->
 
+### F38 — Provider-limited fallback lifecycle mode (v1.8.0, Issue #10)
+
+v1.8.0 formalizes **provider-limited fallback** as a first-class
+lifecycle outcome distinct from strict-P3 certification. The motivation
+is FW-DEFICIENCY-001: codex-exec and other dispatches were
+harness-blocked across ten consecutive adopter lifecycles, forcing
+nominal Codex/Gemini seats to fall back to Claude-family reviewers
+while the tooling could not represent that state honestly. The result
+was either misleading "strict-P3 complete" closure language or
+unprincipled retro narratives. v1.8.0 closes that gap.
+
+**Distinct non-certified lifecycle outcomes (v1.8.0+).** A deliverable
+ends in exactly one of these states:
+
+1. **strict-P3 certified** — `verify-lifecycle.sh --mode strict-p3`
+   exits 0; every required (phase, role, family) tuple has a canonical
+   strict-P3 receipt with hash-bound evidence and a verified dispatch
+   bundle. The original P3 guarantees from v1.0.0 forward.
+2. **provider-limited fallback complete** — `verify-lifecycle.sh --mode
+   provider-limited-fallback` exits 0 with
+   `status=provider_limited_fallback_complete`. Every strict-P3 gap is
+   discharged by a matching `harness_blocked_families[]` /
+   `harness_blocked_providers[]` entry with hash-bound evidence AND a
+   covering `provider_limited_fallback` receipt; the manifest declares
+   `provider_limited_review_exception` with explicit non-certification.
+3. **operator-judged fallback complete** — same as (2) except at least
+   one covering receipt is `operator_judged: true` (recording explicit
+   maintainer judgment when no dispatched-CLI evidence could be
+   produced). The covering receipt's `fallback_disclosure` block names
+   the operator identity, the judgment scope, and a
+   `re_adjudication_ref` pointing at a queued rerun item.
+4. **mechanical stub only** — a (phase, role) tuple has only a
+   `mechanical_stub` receipt with no substantive companion. Always
+   fails fallback completion; mechanical stubs document that a wrapper
+   ran but produced no review evidence.
+5. **incomplete / not certified** — any other state. The verifier's new
+   recovery classes (`blocked-family-evidence-missing`,
+   `fallback-receipt-missing`, `re-adjudication-missing`,
+   `mechanical-stub-only`, `provider-limited-fallback-incomplete`) plus
+   the eight v1.7.0 classes give precise next-action diagnostics under
+   `--explain-recovery`. A covering receipt's
+   `fallback_disclosure.blocked_family_ref` MUST name the missing
+   family or its provider; mismatches surface as
+   `fallback-disclosure-family-mismatch` mapped to
+   `fallback-receipt-missing` (post-PR soundness fix 2026-05-21).
+
+**Manifest surface (v1.8.0+).** Adopters opt into fallback mode by
+setting `fallback_evidence_mode: provider_limited_fallback` (or
+`operator_judged` / `mechanical_stub_only`) and declaring:
+
+- `harness_blocked_families[]` — each entry names family + provider +
+  affected_phases + blockage_category +
+  blockage_evidence_path/sha256 + first_observed +
+  re_adjudication_owner; mechanical consumers verify the evidence
+  file exists and the sha256 matches.
+- `harness_blocked_providers[]` — provider-scoped variant when
+  family-scoped declaration is too narrow.
+- `provider_limited_review_exception` — richer sibling of the legacy
+  v1.5.1 `p3_exception` block; names scope, strict-P3 roles
+  unsatisfied, fallback roles used, evidence_type, an explicit
+  `strict_p3_certified: false`, authorization_ref, and caveat_text.
+  Mutually exclusive with `p3_exception` on a single manifest.
+- `re_adjudication_queue[]` — judgment-bearing fallback artifacts
+  queued for rerun when blockage clears. Each entry carries id,
+  artifact_under_judgment, blocked_family_ref, reason, rerun_trigger,
+  owner, priority, expected_rerun_command, and status
+  (`pending|ready|rerun-dispatched|superseded|accepted-debt|closed`);
+  closures require an explicit reason; superseded items require a
+  back-reference to the superseding evidence.
+
+The legacy v1.5.1 `p3_exception` block remains valid for adopters who
+only need the lightweight warning-only authorization. The two blocks
+are mutually exclusive on a single manifest (schema `allOf` guard).
+
+**Receipt surface (v1.8.0+).** Lifecycle receipt inventory
+`schema_version: 2` adds two optional booleans (`operator_judged`,
+`mechanical_stub`) and an optional `fallback_disclosure` block on
+non-canonical receipts. Each receipt belongs to exactly one of four
+categories — canonical / provider_limited_fallback / operator_judged /
+mechanical_stub — derived from the boolean flags (XOR enforced by the
+verifier). Every non-canonical receipt MUST cite blocked_family_ref +
+blocked_evidence_path + blocked_evidence_sha256;
+operator_judged receipts additionally cite operator_identity,
+judgment_scope, and re_adjudication_ref. Pre-v1.8.0 receipts on
+`schema_version: 1` inventories validate unchanged.
+
+**Tooling surface (v1.8.0+).**
+
+- `scripts/verify-lifecycle.sh --mode provider-limited-fallback` —
+  honest fallback verifier; mutually exclusive with `--allow-warn`;
+  emits `provider_limited_fallback_complete` or
+  `operator_judged_fallback_complete` on clean discharge.
+- `scripts/verify-re-adjudication.sh <manifest>` — queue invariants
+  validator; wired into `scripts/verify-all.sh`.
+- `scripts/llm-dev verify-lifecycle --mode provider-limited-fallback` —
+  adopter wrapper.
+- `scripts/llm-dev re-adjudication list|verify <manifest>` —
+  table-render + delegated queue verifier.
+
+**Strict-P3 boundary preserved.** Same-provider variants remain
+same-provider; cross-provider diversity claims still require distinct
+provider equivalence classes (`framework.md` § P3 + ADR 0007 §4).
+Provider-limited fallback receipts NEVER count as strict-P3 evidence;
+the verifier's `--mode strict-p3` rejects any manifest whose
+`fallback_evidence_mode != strict_p3`. D.6 closure language (Template
+07) MUST choose exactly one certification statement and may not
+combine strict-P3 with fallback.
+
+**v1.5.1 fallback frontmatter doctrine preserved.** Templates 03 / 04
+/ 05 / 06 / 15 / 24 retain their canonical `provider_limited_fallback:
+true` frontmatter and warning-only banner (v1.5.0 + v1.5.1). v1.8.0
+extends the lifecycle-level mode (manifest + receipts + verifier
+exit + D.6 certification statement) WITHOUT changing the per-artifact
+disclosure pattern those templates already establish.
+
+<!-- Provenance: v1.8.0 provider-limited fallback lifecycle mode (Issue #10 P0 cluster, first bullet); handoff at docs/handoffs/2026-05-21-v1.8-provider-limited-fallback-orchestrator-prompt.md; CHANGELOG v1.8.0 section; spec at docs/specs/v1.8-provider-limited-fallback-spec.md -->
+
 ## Out of scope for this framework
 
 - Language/stack-specific test harnesses. The framework declares `<SMOKE_CHECKS>`

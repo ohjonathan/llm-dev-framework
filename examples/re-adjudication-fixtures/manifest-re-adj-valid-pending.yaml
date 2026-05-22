@@ -1,0 +1,43 @@
+# Passing fixture: every queue item is well-formed.
+
+manifest_version: "1.8.0"
+id: re-adj-valid-fixture
+
+harness_blocked_families:
+  - family: codex
+    provider: openai
+    affected_phases: [B.1]
+    blockage_category: harness_blocked
+    blockage_evidence_path: ../v1_8-fallback-fixtures/blockage-evidence/codex-exec-blocked.txt
+    blockage_evidence_sha256: 83386dbfac5eab3a14484c954d780a132cb02e69ada1bc3ed590002533f6ba6e
+    first_observed: "2026-05-21T00:00:00Z"
+    re_adjudication_owner: "Jonathan Oh"
+
+re_adjudication_queue:
+  - id: ra-pending-1
+    artifact_under_judgment: _artifact.md
+    blocked_family_ref: codex
+    reason: "Fallback adversarial judgment awaiting codex CLI restoration."
+    rerun_trigger: "codex CLI access restored"
+    owner: "Jonathan Oh"
+    priority: normal
+    expected_rerun_command: "bash scripts/dispatch-family-review.sh --family codex --role adversarial --phase B.1"
+    status: pending
+  - id: ra-superseded-1
+    artifact_under_judgment: _artifact.md
+    blocked_family_ref: codex
+    reason: "Earlier fallback judgment replaced by canonical codex rerun."
+    rerun_trigger: "codex CLI access restored"
+    owner: "Jonathan Oh"
+    priority: normal
+    status: superseded
+    superseding_evidence_path: _superseding.md
+  - id: ra-closed-1
+    artifact_under_judgment: _artifact.md
+    blocked_family_ref: codex
+    reason: "Maintainer accepted evidence debt after product decision retired this artifact."
+    rerun_trigger: "obsolete (artifact deprecated)"
+    owner: "Jonathan Oh"
+    priority: low
+    status: accepted-debt
+    closure_reason: "Artifact retired by Phase E hygiene; maintainer accepted evidence debt."
