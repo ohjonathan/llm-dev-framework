@@ -305,6 +305,8 @@ v18_fallback_fixtures=(
   "manifest-v18-provider-scoped-happy.yaml|provider-limited-fallback|0"
   # Round-3 soundness regression fixture (adopter review 2026-05-21):
   "manifest-v18-provider-ref-discharge.yaml|provider-limited-fallback|0"
+  # Round-4 soundness regression fixture (adopter review 2026-05-21):
+  "manifest-v18-cross-pollination.yaml|provider-limited-fallback|1"
 )
 v18_fail=0
 v18_skip=0

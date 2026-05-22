@@ -215,6 +215,43 @@ declares a `provider: openai` + `affected_families: [codex]`
 blockage. One new regression fixture
 (`manifest-v18-provider-ref-discharge.yaml`) pins the behavior.
 
+**Post-PR adopter adversarial review round 4 (2026-05-21).** A
+fourth pass flagged that `_valid_refs_for_missing()` from round 3
+trusted `affected_families[]` entries without checking they belong
+to the declared provider. A malformed entry like `provider: openai,
+affected_families: [codex, gemini]` would let a receipt with
+`blocked_family_ref: gemini` discharge a missing `codex` slot via
+sibling-family expansion — even though `gemini` is google, not
+openai. Schema language at
+`manifest/deliverable-manifest.schema.yaml` describes
+`affected_families[]` as families "under this provider", so the
+inconsistency was between stated intent and verifier behavior.
+
+Two-layer fix:
+
+1. **Manifest-validation layer.** Every `affected_families[]` entry
+   is now checked against the declared `provider`'s vendor
+   equivalence class. Mismatches fail closed with a precise
+   diagnostic ("entry 'gemini' resolves to provider equivalence
+   class 'google', which does not match declared provider 'openai'
+   (equivalence class 'openai'). Schema: affected_families[] must
+   be families under THIS provider.").
+2. **Defense-in-depth layer.** Both `_valid_refs_for_missing()`
+   and `blocked_lookup_by_provider_phase` now skip
+   `affected_families[]` entries whose vendor equivalence class
+   does not match the declared provider's. Even if a malformed
+   entry slips past the manifest-validation layer (e.g., legacy
+   manifest, adopter pipeline that bypasses schema validation),
+   the cross-pollinated discharge cannot succeed.
+
+One new regression fixture pins both layers:
+`manifest-v18-cross-pollination.yaml` declares `provider: openai`
++ `affected_families: [codex, gemini]` and ships receipts citing
+`blocked_family_ref: gemini` for codex slots. The verifier emits
+the manifest-validation diagnostic AND the family-mismatch
+diagnostics simultaneously; status is
+`provider_limited_fallback_incomplete`.
+
 ## v1.7.1 — Draft (PR pending, Issues #10, #11 — adopter path + evidence integrity hardening)
 
 Patch release on top of v1.7.0 that closes five operator-experience

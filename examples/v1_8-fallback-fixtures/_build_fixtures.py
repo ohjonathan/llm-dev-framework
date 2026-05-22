@@ -649,6 +649,58 @@ re_adjudication_queue:
     write_manifest(HERE / "manifest-v18-provider-ref-discharge.yaml", provref_manifest)
     write_inventory(HERE / "receipts-v18-provider-ref-discharge.yaml", 2, provref_receipts)
 
+    # 12. cross-pollination: malformed harness_blocked_providers[]
+    # entry lists `affected_families: [codex, gemini]` under
+    # `provider: openai`. The verifier MUST reject the manifest with
+    # a clear "doesn't resolve to declared provider" diagnostic,
+    # AND a receipt with `blocked_family_ref: gemini` MUST NOT
+    # discharge a missing codex slot even if the manifest check is
+    # bypassed. Round-4 regression fixture, adopter review 2026-05-21.
+    cross_poll_manifest = valid_manifest.replace(
+        f"""harness_blocked_families:
+  - family: codex
+    provider: openai
+    affected_phases: [B.1, D.2, D.5]
+    affected_role: adversarial
+    blockage_category: harness_blocked
+    blockage_evidence_path: {codex_be_path}
+    blockage_evidence_sha256: {codex_be_sha}
+    first_observed: \"2026-05-21T00:00:00Z\"
+    retry_policy: \"three retries with 30s/2m/5m backoff; harness refuses each time\"
+    fallback_route: \"claude-sonnet (same-provider; warning-only)\"
+    re_adjudication_owner: \"Jonathan Oh\"""",
+        # Malformed entry: gemini is google, NOT openai. The
+        # manifest-validation block above must reject this.
+        f"""harness_blocked_providers:
+  - provider: openai
+    affected_families: [codex, gemini]
+    affected_phases: [B.1, D.2, D.5]
+    blockage_category: harness_blocked
+    blockage_evidence_path: {codex_be_path}
+    blockage_evidence_sha256: {codex_be_sha}
+    first_observed: \"2026-05-21T00:00:00Z\"
+    re_adjudication_owner: \"Jonathan Oh\""""
+    ).replace(
+        "lifecycle_receipt_inventory_path: receipts-v18-valid-fallback.yaml",
+        "lifecycle_receipt_inventory_path: receipts-v18-cross-pollination.yaml",
+    )
+    # Receipts cite blocked_family_ref: gemini (the malformed sibling)
+    # for what should be codex slots. Even if the manifest check is
+    # bypassed somehow, the verifier's defense-in-depth filter must
+    # refuse to discharge codex slots via gemini-tagged refs.
+    cross_poll_receipts = list(happy_receipts)
+    cp_disclosure_B1 = dict(disclosure_codex, blocked_family_ref="gemini")
+    cp_disclosure_D2 = dict(disclosure_codex_D2, blocked_family_ref="gemini")
+    cp_disclosure_D5 = dict(disclosure_codex_D5, blocked_family_ref="gemini")
+    cross_poll_receipts[2] = r("B.1-claude-sonnet-adversarial", "adversarial", "claude-sonnet", "claude",
+        strict=False, fallback=True, disclosure=cp_disclosure_B1)
+    cross_poll_receipts[5] = r("D.2-claude-sonnet-adversarial", "adversarial", "claude-sonnet", "claude",
+        strict=False, fallback=True, disclosure=cp_disclosure_D2)
+    cross_poll_receipts[6] = r("D.5-claude-sonnet-verifier", "verifier", "claude-sonnet", "claude",
+        strict=False, fallback=True, disclosure=cp_disclosure_D5)
+    write_manifest(HERE / "manifest-v18-cross-pollination.yaml", cross_poll_manifest)
+    write_inventory(HERE / "receipts-v18-cross-pollination.yaml", 2, cross_poll_receipts)
+
     # All fallback / operator-judged / stub receipts get added to the
     # shared dispatch bundle too. Non-canonical receipts skip entry
     # binding, but we still include them so the dispatch bundle is

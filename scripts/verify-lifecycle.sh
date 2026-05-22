@@ -538,6 +538,7 @@ for be in harness_blocked_providers:
     if not isinstance(be, dict):
         continue
     prov = (be.get("provider") or "").strip()
+    prov_eq_for_index = _equivalence_class(prov) if prov else ""
     for ph in (be.get("affected_phases") or []):
         if not isinstance(ph, str) or not ph.strip():
             continue
@@ -547,11 +548,24 @@ for be in harness_blocked_providers:
             eq = _equivalence_class(prov)
             if eq and eq != prov:
                 blocked_lookup_by_provider_phase[(eq, ph_s)] = be
-        # Also index by every declared affected family so discharge
-        # by family-name finds the provider entry.
+        # Index by every affected family whose vendor equivalence
+        # class matches the declared provider's. Skipping the
+        # equivalence check would let a malformed `provider: openai,
+        # affected_families: [codex, gemini]` entry discharge missing
+        # gemini slots — surfaced by the 2026-05-21 round-4 adopter
+        # review. The manifest-validation block above rejects the
+        # malformed shape with a precise diagnostic; this filter is
+        # defense-in-depth.
         for af in (be.get("affected_families") or []):
-            if isinstance(af, str) and af.strip():
-                blocked_lookup_by_provider_phase[(af.strip(), ph_s)] = be
+            if not isinstance(af, str) or not af.strip():
+                continue
+            af_s = af.strip()
+            if not prov_eq_for_index:
+                # No declared provider on the entry — index permissively.
+                blocked_lookup_by_provider_phase[(af_s, ph_s)] = be
+                continue
+            if _equivalence_class(provider_of(af_s)) == prov_eq_for_index:
+                blocked_lookup_by_provider_phase[(af_s, ph_s)] = be
 
 # Index re_adjudication_queue by id (used to validate
 # fallback_disclosure.re_adjudication_ref back-pointers).
@@ -625,6 +639,29 @@ for be in harness_blocked_providers:
         continue
     prov = (be.get("provider") or "").strip() or "<unknown>"
     _validate_blockage_entry(f"harness_blocked_providers[{prov}]", be)
+    # Cross-pollination guard (adopter review 2026-05-21 round 4):
+    # every `affected_families[]` entry MUST resolve to the declared
+    # `provider` (by vendor equivalence class). Without this check, a
+    # malformed entry like `provider: openai, affected_families:
+    # [codex, gemini]` would let a receipt with
+    # `blocked_family_ref: gemini` discharge a missing codex slot via
+    # _valid_refs_for_missing()'s sibling expansion.
+    declared_prov = (be.get("provider") or "").strip()
+    if declared_prov:
+        prov_eq = _equivalence_class(declared_prov)
+        for af in (be.get("affected_families") or []):
+            if not isinstance(af, str) or not af.strip():
+                continue
+            af_stripped = af.strip()
+            af_eq = _equivalence_class(provider_of(af_stripped))
+            if af_eq != prov_eq:
+                manifest_blockage_problems.append(
+                    f"blocked-family-evidence-missing: harness_blocked_providers[{declared_prov}] "
+                    f"affected_families[] entry {af_stripped!r} resolves to provider "
+                    f"equivalence class {af_eq!r}, which does not match declared "
+                    f"provider {declared_prov!r} (equivalence class {prov_eq!r}). "
+                    f"Schema: affected_families[] must be families under THIS provider."
+                )
 
 # v1.8.0 cross-mode invariant: if the manifest declares a non-strict_p3
 # fallback_evidence_mode, --mode strict-p3 must refuse to certify.
@@ -1972,7 +2009,21 @@ if mode == "provider-limited-fallback":
                 if be_prov:
                     refs.add(be_prov)
                     refs.add(_equivalence_class(be_prov))
-                refs.update(be_affected)
+                # Defense-in-depth (adopter review 2026-05-21 round 4):
+                # only add affected_families[] entries that share the
+                # provider equivalence class with `fam`. Without this
+                # filter, a malformed entry like `provider: openai,
+                # affected_families: [codex, gemini]` would let a
+                # receipt with `blocked_family_ref: gemini` discharge a
+                # missing codex slot. The manifest-level check above
+                # rejects the malformed shape upfront with a precise
+                # diagnostic; this filter prevents a verifier bypass
+                # if the malformed entry slips through (custom
+                # adopter pipelines that skip schema validation, etc.).
+                fam_eq = _equivalence_class(provider_of(fam))
+                for af in be_affected:
+                    if _equivalence_class(provider_of(af)) == fam_eq:
+                        refs.add(af)
         # Drop empty / falsy entries.
         return {r for r in refs if r}
 

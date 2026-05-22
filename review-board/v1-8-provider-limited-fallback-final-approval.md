@@ -127,3 +127,18 @@ fields can dogfood them once a real multi-family board is reachable.
 >    regression fixture pins the round-3 behavior
 >    (`manifest-v18-provider-ref-discharge.yaml`). Mechanical
 >    verification re-confirmed PASSED after the round-3 fix.
+> 9. Post-PR adopter adversarial review **round 4** (2026-05-21) on
+>    PR #22 found that `_valid_refs_for_missing()` trusted
+>    `affected_families[]` entries without checking they belong to
+>    the declared provider. A malformed `provider: openai,
+>    affected_families: [codex, gemini]` entry would let a receipt
+>    with `blocked_family_ref: gemini` discharge a missing codex
+>    slot. Two-layer fix: (a) the manifest-validation block now
+>    rejects `affected_families[]` entries whose vendor equivalence
+>    class does not match the declared provider's, with a precise
+>    diagnostic; (b) `_valid_refs_for_missing()` and
+>    `blocked_lookup_by_provider_phase` skip sibling families of a
+>    different equivalence class as defense-in-depth. One further
+>    regression fixture pins both layers
+>    (`manifest-v18-cross-pollination.yaml`). Mechanical
+>    verification re-confirmed PASSED after the round-4 fix.
