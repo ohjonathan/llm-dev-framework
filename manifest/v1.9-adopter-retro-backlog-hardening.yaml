@@ -1,7 +1,7 @@
 manifest_version: "1.9.0"
 id: v1-9-adopter-retro-backlog-hardening
 slug: v1-9-adopter-retro-backlog-hardening
-summary: "v1.9.0 draft framework slice: address the two remaining open adopter-retro GitHub issues (#10 and #11) as one backlog-hardening surface. Adds cross-repo dependency probes, merge-authority grammar, historical receipt-gap disposition, canonical strict-P3 command generation, grep-gate self-match linting, and declarative closeout/gate/convergence metadata."
+summary: "v1.9.0 framework slice: address adopter-retro GitHub issues #10 and #11 as one backlog-hardening surface. Adds cross-repo dependency probes, merge-authority grammar, historical receipt-gap disposition, canonical strict-P3 command generation, grep-gate self-match linting, and declarative closeout/gate/convergence metadata."
 
 deliverable_type: standard
 
@@ -23,6 +23,7 @@ scope:
     - examples/v1_9_backlog_hardening_fixture.py
     - docs/specs/v1.9-adopter-retro-backlog-hardening-spec.md
     - docs/trackers/v1-9-adopter-retro-backlog-hardening.md
+    - docs/retros/v1-9-adopter-retro-backlog-hardening-retro.md
     - framework.md
     - README.md
     - CHANGELOG.md

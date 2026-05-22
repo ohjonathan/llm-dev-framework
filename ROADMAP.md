@@ -27,15 +27,15 @@ bundle to `frameworks/llm-dev-vN+1/`.
 
 ---
 
-## v1.9.0 — Draft (Issues #10, #11 — adopter retro backlog hardening)
+## v1.9.0 — Released 2026-05-22 (PR #23, Issues #10, #11 — adopter retro backlog hardening)
 
 **Driver.** After v1.7.1 closed adopter-root / Gemini cwd / receipt
 hygiene / hard-required phase / staging concerns and v1.8.0 closed
-provider-limited fallback mode, the two remaining open GitHub issues
-share one next slice: make adopter-retro backlog items mechanically
-declarable before Phase A and mechanically auditable at D.6.
+provider-limited fallback mode, GitHub issues #10 and #11 shared one
+next slice: make adopter-retro backlog items mechanically declarable
+before Phase A and mechanically auditable at D.6.
 
-**Scope (v1.9.0 draft).**
+**Scope (v1.9.0).**
 - **Workstream A — cross-repo dependency probes.** New
   `cross_repo_dependencies[]` manifest block plus
   `scripts/verify-cross-repo-dependencies.sh`. Open,
@@ -67,10 +67,9 @@ declarable before Phase A and mechanically auditable at D.6.
   adversarial reviewers to derive fresh attack surfaces from the
   current spec/trust boundary before reading prior findings.
 
-**Still out of scope.** Full automated review-family chain-depth
+**Deferred follow-ups.** Full automated review-family chain-depth
 reporting and live-doc stale-phrase sweeps remain candidates for a
-future hardening slice unless the maintainer promotes them into this
-one before PR review.
+future hardening slice.
 
 ---
 
