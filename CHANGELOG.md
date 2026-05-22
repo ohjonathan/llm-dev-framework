@@ -125,6 +125,41 @@ implementation itself is NOT strict-P3 certified, as recorded in
 [manifest/v1.8-provider-limited-fallback.yaml](manifest/v1.8-provider-limited-fallback.yaml)
 and the v1.8 retro.
 
+**Post-PR adopter adversarial review (2026-05-21).** Maintainer
+review of PR #22 surfaced three soundness gaps that the same-session
+self-verifier would not have caught — exactly the failure mode the
+honest-provenance note warned about. Remediated as a follow-up
+commit on the same PR before merge:
+
+- **P1.1 — Fallback receipts could discharge the wrong blocked family.**
+  The discharge cascade indexed covering receipts only by
+  `(phase, role)`. A receipt whose `fallback_disclosure.blocked_family_ref`
+  named gemini could silently discharge a missing codex slot.
+  Fix: covering receipts must name the missing family (or its
+  provider) in `blocked_family_ref`; mismatches now surface a new
+  `fallback-disclosure-family-mismatch` problem mapped to recovery
+  class `fallback-receipt-missing`. Backward-compat: v1 inventories
+  without disclosure blocks fall through to the legacy permissive
+  path.
+- **P1.2 — `harness_blocked_providers[]` hashes were not validated.**
+  The family-scoped loop compared declared vs actual sha256, but the
+  provider-scoped loop only checked file existence. A bogus
+  `blockage_evidence_sha256` on a provider entry passed silently.
+  Fix: provider-scoped blockage now satisfies the same hash-bound
+  contract as family-scoped (matches the spec atom Trust boundary 2
+  language).
+- **P2 — `verify-re-adjudication.sh` accepted absolute paths anywhere
+  on the filesystem.** Queue items pointing at `/etc/hostname` (or
+  any non-committed local file) passed. Fix: path resolution now
+  jails to the detected repo root, mirroring the scheme already
+  present in `verify-lifecycle.sh`.
+
+Three new regression fixtures pin these behaviors:
+`manifest-v18-wrong-family-discharge.yaml`,
+`manifest-v18-provider-blockage-bad-sha.yaml`, and
+`manifest-re-adj-outside-repo.yaml`. All wired into
+`scripts/verify-all.sh`.
+
 ## v1.7.1 — Draft (PR pending, Issues #10, #11 — adopter path + evidence integrity hardening)
 
 Patch release on top of v1.7.0 that closes five operator-experience

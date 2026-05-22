@@ -297,6 +297,9 @@ v18_fallback_fixtures=(
   "manifest-v18-operator-judged-missing-disclosure.yaml|provider-limited-fallback|1"
   "manifest-v18-mechanical-stub-only.yaml|provider-limited-fallback|1"
   "manifest-v18-blocked-family-unknown-ref.yaml|provider-limited-fallback|1"
+  # Soundness regression fixtures (adopter review 2026-05-21):
+  "manifest-v18-wrong-family-discharge.yaml|provider-limited-fallback|1"
+  "manifest-v18-provider-blockage-bad-sha.yaml|provider-limited-fallback|1"
 )
 v18_fail=0
 v18_skip=0
@@ -343,6 +346,8 @@ re_adj_fixtures=(
   "manifest-re-adj-unknown-family.yaml|1"
   "manifest-re-adj-closed-without-reason.yaml|1"
   "manifest-re-adj-superseded-without-ref.yaml|1"
+  # Soundness regression fixture (adopter review 2026-05-21):
+  "manifest-re-adj-outside-repo.yaml|1"
 )
 re_adj_fail=0
 re_adj_skip=0

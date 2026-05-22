@@ -84,3 +84,13 @@ fields can dogfood them once a real multi-family board is reachable.
 > 5. Mechanical verification reproduced locally before signature:
 >    `verify-shellcheck.sh` OK, `verify-version-bump.sh` OK,
 >    `git diff --check` clean, `verify-all.sh` PASSED.
+> 6. Post-PR adopter adversarial review (2026-05-21) on PR #22 found
+>    three soundness gaps that the same-session self-verifier did not
+>    catch — exactly the failure mode the honest-provenance note
+>    warned about. Remediated in a follow-up commit on the same PR:
+>    - P1.1 covering receipts now must name the missing family in
+>      `fallback_disclosure.blocked_family_ref`;
+>    - P1.2 `harness_blocked_providers[]` hashes are validated;
+>    - P2 `verify-re-adjudication.sh` jails paths to the repo root.
+>    Three new regression fixtures pin the behaviors. Mechanical
+>    verification re-confirmed PASSED after the fix.

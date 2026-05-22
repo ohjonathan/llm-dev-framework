@@ -118,15 +118,38 @@ def candidate_bases():
     return out
 
 
-def resolve_relative(value):
+def is_under(path, anchor):
+    try:
+        path.resolve().relative_to(anchor.resolve())
+        return True
+    except ValueError:
+        return False
+
+
+def resolve_relative(value, jail=True):
+    """Resolve a relative path against the repo root and refuse paths
+    that escape it. P2 soundness fix (adopter review 2026-05-21 /
+    @ohjonathan): re-adjudication queue items must reference repo
+    evidence — accepting any existing absolute path on the filesystem
+    let queue items depend on non-committed local files. Mirrors the
+    path-jailing scheme already present in verify-lifecycle.sh.
+    """
     if not isinstance(value, str) or not value.strip():
         return None
     p = Path(value).expanduser()
+    repo_root = detect_repo_root()
     if p.is_absolute():
-        return p.resolve() if p.exists() else None
+        absolute = p.resolve()
+        if not absolute.exists():
+            return None
+        if jail and not is_under(absolute, repo_root):
+            return None
+        return absolute
     for base in candidate_bases():
         candidate = (base / p).resolve()
         if candidate.exists():
+            if jail and not is_under(candidate, repo_root):
+                return None
             return candidate
     return None
 

@@ -1563,7 +1563,11 @@ ends in exactly one of these states:
    `fallback-receipt-missing`, `re-adjudication-missing`,
    `mechanical-stub-only`, `provider-limited-fallback-incomplete`) plus
    the eight v1.7.0 classes give precise next-action diagnostics under
-   `--explain-recovery`.
+   `--explain-recovery`. A covering receipt's
+   `fallback_disclosure.blocked_family_ref` MUST name the missing
+   family or its provider; mismatches surface as
+   `fallback-disclosure-family-mismatch` mapped to
+   `fallback-receipt-missing` (post-PR soundness fix 2026-05-21).
 
 **Manifest surface (v1.8.0+).** Adopters opt into fallback mode by
 setting `fallback_evidence_mode: provider_limited_fallback` (or

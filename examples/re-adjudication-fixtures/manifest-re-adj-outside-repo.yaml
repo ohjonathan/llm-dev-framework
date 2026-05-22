@@ -1,0 +1,29 @@
+# Failing fixture: queue item points at an absolute path OUTSIDE the
+# repo root. P2 soundness fix (adopter review 2026-05-21 / @ohjonathan):
+# the queue is supposed to reference repo evidence — accepting any
+# existing absolute path on the filesystem let queue items depend on
+# non-committed local files. verify-re-adjudication.sh now jails paths
+# to the repo root, so this fixture must fail.
+
+manifest_version: "1.8.0"
+id: re-adj-outside-repo-fixture
+
+harness_blocked_families:
+  - family: codex
+    provider: openai
+    affected_phases: [B.1]
+    blockage_category: harness_blocked
+    blockage_evidence_path: ../v1_8-fallback-fixtures/blockage-evidence/codex-exec-blocked.txt
+    blockage_evidence_sha256: 83386dbfac5eab3a14484c954d780a132cb02e69ada1bc3ed590002533f6ba6e
+    first_observed: "2026-05-21T00:00:00Z"
+    re_adjudication_owner: "Jonathan Oh"
+
+re_adjudication_queue:
+  - id: ra-outside-1
+    artifact_under_judgment: /etc/hostname   # absolute path outside repo root
+    blocked_family_ref: codex
+    reason: "Artifact under judgment lives outside the repo (intentional fixture failure)."
+    rerun_trigger: "n/a"
+    owner: "Jonathan Oh"
+    priority: normal
+    status: pending

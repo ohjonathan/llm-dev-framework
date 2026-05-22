@@ -561,6 +561,21 @@ for be in harness_blocked_providers:
             f"blocked-family-evidence-missing: harness_blocked_providers[{prov}] "
             f"blockage_evidence_path={bep!r} not found"
         )
+        continue
+    # P1.2 soundness fix (adopter review 2026-05-21 / @ohjonathan):
+    # provider-scoped blockage must satisfy the same hash-bound
+    # evidence contract as family-scoped. Without this, a manifest
+    # could declare `harness_blocked_providers[].blockage_evidence_sha256`
+    # as a bogus value and the verifier would silently accept the
+    # blockage declaration as long as some file at the path exists.
+    if bes:
+        actual = file_sha256(bep_path)
+        declared = normalize_sha(bes)
+        if declared and declared != actual:
+            manifest_blockage_problems.append(
+                f"fallback-disclosure-hash-mismatch: harness_blocked_providers[{prov}] "
+                f"sha256 declared={declared} actual={actual}"
+            )
 
 # v1.8.0 cross-mode invariant: if the manifest declares a non-strict_p3
 # fallback_evidence_mode, --mode strict-p3 must refuse to certify.
@@ -1503,6 +1518,16 @@ def _classify_recovery(problem_text):
             "harness_blocked_providers[] entry so blocked_family_ref "
             "resolves.",
         )
+    if p.startswith("fallback-disclosure-family-mismatch:"):
+        return (
+            "fallback-receipt-missing",
+            "Covering receipts exist for this (phase, role) but their "
+            "fallback_disclosure.blocked_family_ref names a different "
+            "family than the missing one. Either correct the covering "
+            "receipt's blocked_family_ref to match the blocked family / "
+            "provider, OR dispatch a new fallback receipt that explicitly "
+            "covers this slot.",
+        )
     if p.startswith("fallback-disclosure-missing:") or \
        p.startswith("fallback-disclosure-missing-field:") or \
        p.startswith("fallback-disclosure-operator-missing:"):
@@ -1814,12 +1839,50 @@ plre_problems = []
 if mode == "provider-limited-fallback":
     # Index non-canonical receipts by (phase, role) — they may discharge
     # missing strict-P3 tuples even when they came from a different
-    # family.
+    # family. A covering receipt's
+    # fallback_disclosure.blocked_family_ref MUST name the missing
+    # family or its provider (P1 soundness fix per adopter review
+    # 2026-05-21 / @ohjonathan): without the family-match filter, a
+    # fallback receipt claiming "blocked_family_ref: gemini" would
+    # otherwise discharge a missing codex slot just by sharing the
+    # (phase, role) tuple.
     fallback_receipts_by_phase_role = {}
     for (ph_k, role_k, fam_k), (rnd_k, r_k) in indexed.items():
         if r_k.get("provider_limited_fallback") is True or \
            r_k.get("operator_judged") is True:
             fallback_receipts_by_phase_role.setdefault((ph_k, role_k), []).append((fam_k, r_k))
+
+    def _covering_for_missing(ph, role, fam):
+        """Return the subset of (phase, role) covering receipts whose
+        fallback_disclosure.blocked_family_ref names the missing family
+        OR its provider. Receipts without a fallback_disclosure block
+        (schema_version 1 inventories using the legacy v1.5.1 form) are
+        accepted only when no v2 disclosure-capable covering receipt is
+        present — preserves backward compatibility for adopters who
+        ship v1 inventories under fallback mode without the new field.
+        """
+        bucket = fallback_receipts_by_phase_role.get((ph, role)) or []
+        if not bucket:
+            return []
+        prov = provider_of(fam)
+        with_match = []
+        without_disclosure = []
+        for fam_k, r_k in bucket:
+            fd = r_k.get("fallback_disclosure")
+            if not isinstance(fd, dict):
+                without_disclosure.append((fam_k, r_k))
+                continue
+            ref = (fd.get("blocked_family_ref") or "").strip()
+            if not ref:
+                without_disclosure.append((fam_k, r_k))
+                continue
+            if ref == fam or ref == prov:
+                with_match.append((fam_k, r_k))
+        # v2 disclosure present somewhere in the bucket: require a match.
+        if any(isinstance(r_k.get("fallback_disclosure"), dict) for _, r_k in bucket):
+            return with_match
+        # v1 (no disclosure on any covering receipt): legacy permissive path.
+        return without_disclosure
 
     remaining = []
     for prob in problems:
@@ -1831,19 +1894,22 @@ if mode == "provider-limited-fallback":
             )
             if m:
                 ph, role, fam = m.group(1), m.group(2), m.group(3)
-                # Discharge condition: declared blockage AND coverage receipt.
+                # Discharge condition: declared blockage AND coverage
+                # receipt whose blocked_family_ref names this family
+                # or its provider.
                 be = blocked_lookup_by_family_phase.get((fam, ph))
                 if be is None:
                     prov = provider_of(fam)
                     be = blocked_lookup_by_provider_phase.get((prov, ph))
-                covering = fallback_receipts_by_phase_role.get((ph, role)) or []
+                covering = _covering_for_missing(ph, role, fam)
                 if be is not None and covering:
                     discharged_diag.append(
                         f"discharged: missing-receipt phase={ph} role={role} "
                         f"family={fam} explained by harness_blocked entry "
                         f"({be.get('blockage_category', '?')!r}) and covered by "
-                        f"fallback/operator-judged receipts "
-                        f"from families {[c[0] for c in covering]}"
+                        f"fallback/operator-judged receipts whose "
+                        f"blocked_family_ref names {fam!r}: "
+                        f"families {[c[0] for c in covering]}"
                     )
                     continue
                 if be is None:
@@ -1856,12 +1922,29 @@ if mode == "provider-limited-fallback":
                     )
                     continue
                 if not covering:
-                    remaining.append(
-                        f"fallback-receipt-missing: phase={ph} role={role} "
-                        f"family={fam} is declared blocked but no "
-                        f"provider_limited_fallback / operator_judged receipt "
-                        f"covers (phase={ph}, role={role})"
-                    )
+                    # Disambiguate: are there covering receipts at
+                    # this (phase, role) at all? If so, they're for
+                    # the wrong family.
+                    any_covering = fallback_receipts_by_phase_role.get((ph, role)) or []
+                    if any_covering:
+                        bad_refs = []
+                        for fam_k, r_k in any_covering:
+                            fd_k = r_k.get("fallback_disclosure") or {}
+                            ref_k = (fd_k.get("blocked_family_ref") or "").strip() if isinstance(fd_k, dict) else ""
+                            bad_refs.append(f"family={fam_k!r} blocked_family_ref={ref_k!r}")
+                        remaining.append(
+                            f"fallback-disclosure-family-mismatch: phase={ph} "
+                            f"role={role} missing family={fam!r} (provider={provider_of(fam)!r}); "
+                            f"covering receipts exist but none name this family in "
+                            f"fallback_disclosure.blocked_family_ref: [{'; '.join(bad_refs)}]"
+                        )
+                    else:
+                        remaining.append(
+                            f"fallback-receipt-missing: phase={ph} role={role} "
+                            f"family={fam} is declared blocked but no "
+                            f"provider_limited_fallback / operator_judged receipt "
+                            f"covers (phase={ph}, role={role})"
+                        )
                     continue
         remaining.append(prob)
     problems = remaining

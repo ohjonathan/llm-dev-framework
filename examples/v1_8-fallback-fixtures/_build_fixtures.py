@@ -508,6 +508,65 @@ re_adjudication_queue:
     )
     write_inventory(HERE / "receipts-v18-blocked-family-unknown-ref.yaml", 2, unknown_ref_receipts)
 
+    # 7. wrong-family-discharge: every covering receipt's
+    # blocked_family_ref points at gemini, but the manifest blocks
+    # codex. The verifier MUST refuse to discharge the missing codex
+    # slots with gemini-tagged coverage (P1.1 soundness fix, adopter
+    # review 2026-05-21).
+    wrong_family_receipts = list(happy_receipts)
+    wrong_disclosure = dict(disclosure_codex, blocked_family_ref="gemini")
+    wrong_disclosure_D2 = dict(disclosure_codex_D2, blocked_family_ref="gemini")
+    wrong_disclosure_D5 = dict(disclosure_codex_D5, blocked_family_ref="gemini")
+    wrong_family_receipts[2] = r("B.1-claude-sonnet-adversarial", "adversarial", "claude-sonnet", "claude",
+        strict=False, fallback=True, disclosure=wrong_disclosure)
+    wrong_family_receipts[5] = r("D.2-claude-sonnet-adversarial", "adversarial", "claude-sonnet", "claude",
+        strict=False, fallback=True, disclosure=wrong_disclosure_D2)
+    wrong_family_receipts[6] = r("D.5-claude-sonnet-verifier", "verifier", "claude-sonnet", "claude",
+        strict=False, fallback=True, disclosure=wrong_disclosure_D5)
+    # Manifest must also declare gemini as a known blocked entity, otherwise
+    # the failure is "fallback-disclosure-unknown-family" instead of
+    # "fallback-disclosure-family-mismatch".
+    wrong_family_manifest = valid_manifest.replace(
+        "harness_blocked_families:\n  - family: codex\n",
+        "harness_blocked_families:\n"
+        f"  - family: gemini\n"
+        f"    provider: google\n"
+        f"    affected_phases: [D.5]\n"
+        f"    blockage_category: capacity_exhausted\n"
+        f"    blockage_evidence_path: blockage-evidence/gemini-429-capacity.txt\n"
+        f"    blockage_evidence_sha256: {gemini_be_sha}\n"
+        f"    first_observed: \"2026-05-21T00:00:00Z\"\n"
+        f"    re_adjudication_owner: \"Jonathan Oh\"\n"
+        f"  - family: codex\n"
+    ).replace(
+        "lifecycle_receipt_inventory_path: receipts-v18-valid-fallback.yaml",
+        "lifecycle_receipt_inventory_path: receipts-v18-wrong-family-discharge.yaml",
+    )
+    write_manifest(HERE / "manifest-v18-wrong-family-discharge.yaml", wrong_family_manifest)
+    write_inventory(HERE / "receipts-v18-wrong-family-discharge.yaml", 2, wrong_family_receipts)
+
+    # 8. provider-blockage-bad-sha: harness_blocked_providers[] entry
+    # with a sha256 that does NOT match the file. P1.2 soundness fix.
+    provider_bad_sha_manifest = valid_manifest.replace(
+        "harness_blocked_families:\n",
+        # Replace harness_blocked_families with harness_blocked_providers
+        f"harness_blocked_providers:\n"
+        f"  - provider: openai\n"
+        f"    affected_families: [codex]\n"
+        f"    affected_phases: [B.1, D.2, D.5]\n"
+        f"    blockage_category: harness_blocked\n"
+        f"    blockage_evidence_path: {codex_be_path}\n"
+        f"    blockage_evidence_sha256: 0000000000000000000000000000000000000000000000000000000000000000\n"
+        f"    first_observed: \"2026-05-21T00:00:00Z\"\n"
+        f"    re_adjudication_owner: \"Jonathan Oh\"\n"
+        "harness_blocked_families_unused:\n",
+    ).replace(
+        "lifecycle_receipt_inventory_path: receipts-v18-valid-fallback.yaml",
+        "lifecycle_receipt_inventory_path: receipts-v18-provider-blockage-bad-sha.yaml",
+    )
+    write_manifest(HERE / "manifest-v18-provider-blockage-bad-sha.yaml", provider_bad_sha_manifest)
+    write_inventory(HERE / "receipts-v18-provider-blockage-bad-sha.yaml", 2, happy_receipts)
+
     # All fallback / operator-judged / stub receipts get added to the
     # shared dispatch bundle too. Non-canonical receipts skip entry
     # binding, but we still include them so the dispatch bundle is
