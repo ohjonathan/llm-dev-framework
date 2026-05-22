@@ -129,6 +129,13 @@ upgrade_path: |
   # specific blockage and a realistic trigger (CLI fix, capacity
   # restoration, harness whitelist, etc.).
 
+# v1.9.0 (Issues #10 + #11) — adopter-retro backlog hardening.
+cross_repo_dependencies: []   # mirror manifest.cross_repo_dependencies[] and record probe outcome before Phase A
+merge_authority: <recommendation_only | operator_spot_check | explicit_action_grant | n/a>
+historical_receipt_gaps: []   # replay-required / superseded / accepted-non-blocking-debt, never strict-P3 certified
+gate_only_invariants: []      # gate-only claims with rationale + reconciliation requirement
+convergence_metrics: []       # repeated finding clusters + count + families
+
 When `mode_label: outside-framework direct implementation`, the section
 MUST instead state explicitly: "no framework lifecycle was run; this
 retro records observation only and does not certify closure." All path

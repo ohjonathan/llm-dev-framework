@@ -18,7 +18,21 @@ rooting + receipt-safe artifact hygiene + per-phase strict-P3
 diagnostics + a staging verifier, and (v1.8.0+) **provider-limited
 fallback lifecycle mode** that formalizes honest non-certified
 outcomes when codex / gemini / cross-provider dispatches are
-harness-blocked.
+harness-blocked, and a (v1.9.0 draft) **adopter-retro backlog
+hardening** surface for cross-repo dependency probes, exact merge
+authority grants, historical receipt-gap disposition, grep-gate
+self-match linting, and generated strict-P3 command blocks.
+
+> **Status note (v1.9.0 draft).** v1.9.0 is the one-slice answer to
+> the two remaining open adopter-retro GitHub issues (#10 and #11).
+> It does not re-open work already completed in v1.7.1 / v1.8.0;
+> instead it adds the next shared mechanical surfaces:
+> `cross_repo_dependencies[]` + `verify-cross-repo-dependencies.sh`,
+> `merge_authority` + `verify-merge-authority.sh`,
+> `historical_receipt_gaps[]` +
+> `verify-historical-receipt-gaps.sh`, `verify-grep-gates.sh`, and
+> `emit-strict-p3-commands.sh` / `scripts/llm-dev
+> strict-p3-commands`.
 
 > **Status note (v1.8.0 released 2026-05-21).** v1.8.0 introduces a first-class
 > **provider-limited fallback** lifecycle outcome alongside strict-P3

@@ -3,6 +3,28 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
+## v1.9.0 — Draft (Issues #10 + #11 — adopter-retro backlog hardening)
+
+Draft minor release that addresses the remaining open adopter-retro
+GitHub issues as one mechanical slice. It builds on v1.7.1 and v1.8.0
+rather than duplicating them.
+
+- Added `manifest_version: "1.9.0"` and optional manifest fields:
+  `deliverable_type`, `cross_repo_dependencies[]`, `merge_authority`,
+  `historical_receipt_gaps[]`, `required_dispatch_bundles[]`,
+  `gate_only_invariants[]`, and `convergence_metrics[]`.
+- Added verifiers:
+  `scripts/verify-cross-repo-dependencies.sh`,
+  `scripts/verify-merge-authority.sh`,
+  `scripts/verify-historical-receipt-gaps.sh`, and
+  `scripts/verify-grep-gates.sh`.
+- Added `scripts/emit-strict-p3-commands.sh` plus
+  `scripts/llm-dev strict-p3-commands <manifest>` for canonical final
+  verification command generation.
+- Wired the new static verifiers and
+  `examples/v1_9_backlog_hardening_fixture.py` into
+  `scripts/verify-all.sh`.
+
 ## v1.8.0 — Released 2026-05-21 (PR #22, merge `6a1690e`, Issue #10 — provider-limited fallback lifecycle mode)
 
 Minor release that formalizes **provider-limited fallback** as a

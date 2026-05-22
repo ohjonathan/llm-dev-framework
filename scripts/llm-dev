@@ -23,6 +23,9 @@
 #                                            the manifest's
 #                                            re_adjudication_queue[]
 #                                            (issue #10)
+#   strict-p3-commands <manifest-path>      — v1.9.0+ emit canonical final
+#                                            verification commands for a
+#                                            strict-P3 lifecycle
 #   update --to latest|vX.Y.Z|<ref>        — re-pin framework checkout
 #   agents install                         — insert/refresh AGENTS.md block
 #
@@ -48,6 +51,7 @@ usage:
   scripts/llm-dev verify-staging [--manifest <path>] [--expect <p>] ...
                                   [--forbid <p>] ... [--summary-untracked]
   scripts/llm-dev re-adjudication <list|verify> <manifest-path>
+  scripts/llm-dev strict-p3-commands <manifest-path>
   scripts/llm-dev update --to latest|vX.Y.Z|<ref>
   scripts/llm-dev agents install
   scripts/llm-dev --help
@@ -66,6 +70,9 @@ Note:
                         final approval.
   `re-adjudication`   — (v1.8.0+) inspect or validate the manifest's
                         re_adjudication_queue[] (issue #10).
+  `strict-p3-commands` — (v1.9.0+) print canonical verifier command
+                        blocks derived from the manifest, so handoffs
+                        do not drift on argument shape (issue #11).
 
 Environment:
   LLM_DEV_CONFIG  Override config path (default: .llm-dev/config.yaml under repo root)
@@ -463,6 +470,18 @@ PY
 }
 
 # ---------------------------------------------------------------------------
+# strict-p3-commands <manifest> — v1.9.0 draft (Issue #11).
+#
+# Emits canonical final verification command blocks from the manifest.
+# ---------------------------------------------------------------------------
+cmd_strict_p3_commands() {
+  local manifest="${1:-}" fw
+  [[ -n "$manifest" ]] || die "strict-p3-commands requires <manifest-path>"
+  fw="$(framework_path)"
+  bash "$fw/scripts/emit-strict-p3-commands.sh" "$(abs_path "$manifest")"
+}
+
+# ---------------------------------------------------------------------------
 # verify-staging [flags] — v1.7.1 Workstream E.
 #
 # Inspects git index + working tree + framework-submodule state against
@@ -736,6 +755,7 @@ main() {
     verify-lifecycle)   cmd_verify_lifecycle "$@" ;;
     verify-staging)     cmd_verify_staging "$@" ;;
     re-adjudication)    cmd_re_adjudication "$@" ;;
+    strict-p3-commands) cmd_strict_p3_commands "$@" ;;
     update)             cmd_update "$@" ;;
     agents)             cmd_agents_install "$@" ;;
     -h|--help|"")       usage ;;

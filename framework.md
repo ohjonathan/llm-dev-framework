@@ -1640,6 +1640,52 @@ disclosure pattern those templates already establish.
 
 <!-- Provenance: v1.8.0 provider-limited fallback lifecycle mode (Issue #10 P0 cluster, first bullet); handoff at docs/handoffs/2026-05-21-v1.8-provider-limited-fallback-orchestrator-prompt.md; CHANGELOG v1.8.0 section; spec at docs/specs/v1.8-provider-limited-fallback-spec.md -->
 
+### F39 — Adopter-retro backlog hardening (v1.9.0 draft, Issues #10 + #11)
+
+v1.9.0 turns the remaining adopter-retro issue backlog into explicit
+manifest and verifier surfaces. The goal is not to close historical
+debt by prose; it is to make the next lifecycle halt or disclose at
+the point where the risk enters.
+
+**Cross-repo dependency probes.** A manifest that depends on sibling or
+external repo behavior MAY declare `cross_repo_dependencies[]`. Each
+entry records the checkout path, remote URL, branch/SHA, PR state,
+readiness (`type-only` vs `behavior-ready`), supersession risk, and
+expected exported symbols. `scripts/verify-cross-repo-dependencies.sh`
+halts closed-unmerged, superseded, high-risk, or type-only dependencies
+unless `waiver_ref` is explicit.
+
+**Merge authority grammar.** `merge_authority.mode` distinguishes
+`recommendation_only`, `operator_spot_check`, and
+`explicit_action_grant`. The first two carry no release authority. The
+explicit grant must use the exact phrase
+`yes, mark PR #N ready and merge via merge commit`, backed by
+`authority_grant_ref`; `scripts/verify-merge-authority.sh` enforces the
+grammar.
+
+**Historical receipt gaps.** `historical_receipt_gaps[]` records
+pre-receipt-era evidence debt without pretending strict-P3 is green.
+Every item must state `strict_p3_certified: false` and choose one
+disposition: `replay-required` with a replay command, `superseded`
+with superseding evidence, or `accepted-non-blocking-debt` with a
+closure reason.
+
+**Verifier-command generation and grep-gate linting.**
+`scripts/emit-strict-p3-commands.sh` emits the canonical final
+verification block (`verify-family-dispatch`, `verify-lifecycle
+--mode strict-p3`, `verify-d6-gate`) from manifest fields.
+`scripts/verify-grep-gates.sh` rejects negative grep / rg gates that
+scan narrative artifact roots, the self-matching failure pattern
+observed in adopter lifecycles.
+
+**Declarative backlog metadata.** `deliverable_type:
+closeout-proof`, `gate_only_invariants[]`, and `convergence_metrics[]`
+make proof/reconciliation slices, gate-only claims, and repeated
+finding clusters visible in the manifest and retrospective without
+requiring each adopter to invent local prose.
+
+<!-- Provenance: v1.9.0 adopter-retro backlog hardening (Issues #10 + #11); CHANGELOG v1.9.0 draft section -->
+
 ## Out of scope for this framework
 
 - Language/stack-specific test harnesses. The framework declares `<SMOKE_CHECKS>`
