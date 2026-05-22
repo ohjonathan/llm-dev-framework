@@ -3,11 +3,11 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
-## v1.8.0 — Draft (PR pending, Issue #10 — provider-limited fallback lifecycle mode)
+## v1.8.0 — Released 2026-05-21 (PR #22, merge `6a1690e`, Issue #10 — provider-limited fallback lifecycle mode)
 
 Minor release that formalizes **provider-limited fallback** as a
 first-class non-certified lifecycle outcome alongside strict-P3
-certification. Closes the first P0 bullet of Issue #10 (the remaining
+certification. Implements the first P0 bullet of Issue #10 (the remaining
 #10 bullets — cross-repo dependency probes, merge-authority action
 grammar, review-family chain-depth accounting, Phase E live-doc
 hygiene, adversarial fresh-surface prompts, closeout-proof deliverable
@@ -106,16 +106,15 @@ harness_blocked_families + re_adjudication_queue_open_items +
 upgrade_path rows. `framework.md` § F38 defines the four non-certified
 outcomes plus the manifest / receipt / verifier surface.
 
-**Fixtures + regression coverage.** Eight new manifest+receipt pairs
-under `examples/v1_8-fallback-fixtures/` exercise the verifier matrix
-(valid fallback, missing blockage evidence, missing re-adjudication,
-operator-judged clean, operator-judged missing disclosure,
-mechanical-stub-only, blocked-family unknown-ref, plus the strict-P3
-rejection case for the passing fixture). Five new manifests under
+**Fixtures + regression coverage.** Thirteen v1.8.0 manifest+receipt
+pairs under `examples/v1_8-fallback-fixtures/` exercise the verifier
+matrix and the four post-PR adopter-adversarial remediation rounds
+(fourteen lifecycle-mode invocations, including the strict-P3
+rejection case for the passing fixture). Six manifests under
 `examples/re-adjudication-fixtures/` exercise queue invariants. All
-sixteen new fixtures are wired into `scripts/verify-all.sh`; all
-prior v1.7.x fixtures preserve their declared exit codes and status
-strings byte-for-byte.
+twenty v1.8.0 fixture invocations are wired into
+`scripts/verify-all.sh`; all prior v1.7.x fixtures preserve their
+declared exit codes and status strings byte-for-byte.
 
 **Honest-provenance note.** This implementation was carried out as a
 single-session orchestrator (claude-opus) using the v1.5.1 fallback

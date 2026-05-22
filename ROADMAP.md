@@ -89,7 +89,9 @@ patch does NOT close issues #10 or #11.
 
 ---
 
-## v1.8.0 — Provider-limited fallback lifecycle mode (Issue #10, **Draft**)
+## v1.8.0 — Released 2026-05-21 (PR #22, merge `6a1690e`)
+
+Provider-limited fallback lifecycle mode (Issue #10).
 
 **Driver.** FW-DEFICIENCY-001 recurred across ten consecutive adopter
 lifecycles: codex-exec and other dispatches were harness-blocked,
@@ -99,7 +101,7 @@ choice was misleading "strict-P3 complete" closure language OR
 unprincipled retro narratives. v1.8.0 formalizes provider-limited
 fallback as a first-class non-certified lifecycle outcome.
 
-**Scope (closes first P0 bullet of Issue #10).**
+**Scope (implements first P0 bullet of Issue #10).**
 
 - **Workstream A — manifest fallback surface.** Optional
   `harness_blocked_families[]`, `harness_blocked_providers[]`,

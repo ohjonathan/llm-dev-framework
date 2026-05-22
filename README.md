@@ -1,4 +1,4 @@
-# LLM Development Framework — v1.8.0 (draft)
+# LLM Development Framework — v1.8.0
 
 A portable, project-agnostic meta-prompt framework for LLM-driven software development.
 Adopt this bundle into any repo via the one-prompt installer (v1.5.0+) or by
@@ -20,9 +20,9 @@ fallback lifecycle mode** that formalizes honest non-certified
 outcomes when codex / gemini / cross-provider dispatches are
 harness-blocked.
 
-> **Status note (v1.8.0 draft).** v1.8.0 introduces a first-class
+> **Status note (v1.8.0 released 2026-05-21).** v1.8.0 introduces a first-class
 > **provider-limited fallback** lifecycle outcome alongside strict-P3
-> certification, closing the first P0 bullet of Issue #10. Adopters can
+> certification, implementing the first P0 bullet of Issue #10. Adopters can
 > now declare `harness_blocked_families[]`,
 > `harness_blocked_providers[]`, a `provider_limited_review_exception`
 > block (richer sibling of the v1.5.1 `p3_exception`), and a

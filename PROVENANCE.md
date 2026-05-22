@@ -236,7 +236,7 @@ state via the v1.5.1 `p3_exception` block. Codex-exec was harness-blocked
 (FW-DEFICIENCY-001); Gemini was not invoked in this lifecycle. Author
 family was claude-opus throughout. The implementation slice does NOT
 claim strict-P3 certification — mechanical verifiers (verify-all.sh,
-shellcheck, schema validation, the 16 new fixture cases) cover
+shellcheck, schema validation, and the v1.8.0 fixture matrix) cover
 correctness of the wrapper / verifier / schema changes; no canonical
 B.1/D.2/D.5 multi-family review board attests to the implementation
 choices. The contract v1.8.0 enforces (provider-limited fallback as
