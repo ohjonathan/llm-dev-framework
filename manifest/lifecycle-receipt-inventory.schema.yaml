@@ -1,4 +1,12 @@
-# Lifecycle Receipt Inventory Schema — v1 (issue #5).
+# Lifecycle Receipt Inventory Schema — v1 (issue #5) / v2 (issue #10).
+#
+# Schema version history:
+#   - v1 (issue #5, v1.6.0): canonical strict-P3 receipt inventory.
+#   - v2 (issue #10, v1.8.0): adds two optional booleans
+#     (operator_judged, mechanical_stub) and an optional
+#     fallback_disclosure block for non-canonical receipts. v1
+#     receipts validate unchanged under v2; v2 is required only when
+#     a receipt opts into operator_judged or mechanical_stub.
 #
 # Structural + typed spec for the canonical strict-P3 lifecycle receipt
 # inventory consumed by scripts/verify-lifecycle.sh.
@@ -42,9 +50,15 @@ additionalProperties: false
 properties:
 
   schema_version:
-    description: Inventory schema version. v1 is the only supported value today.
+    description: |
+      Inventory schema version. v1 (issue #5, v1.6.0) is the canonical
+      strict-P3 receipt shape. v2 (issue #10, v1.8.0) adds two optional
+      receipt booleans (operator_judged, mechanical_stub) and an
+      optional fallback_disclosure block. v1 receipts validate unchanged
+      under v2; v2 is required only when a receipt opts into
+      operator_judged or mechanical_stub.
     type: integer
-    enum: [1]
+    enum: [1, 2]
 
   deliverable_id:
     description: Must match the manifest `id` for the deliverable this inventory belongs to.
@@ -354,3 +368,133 @@ properties:
             proceeds. Optional.
           type: string
           minLength: 1
+
+        # ------------------------------------------------------------------
+        # v1.8.0 (Issue #10) — Provider-limited fallback receipt
+        # categorization. All fields below are OPTIONAL; legacy
+        # ≤v1.7.1 receipts validate unchanged. Two new boolean flags
+        # categorize the receipt:
+        #   - operator_judged: receipt records explicit operator
+        #     judgment (e.g., maintainer attestation) rather than
+        #     dispatched-CLI evidence. Mutually exclusive with
+        #     strict_p3_candidate and provider_limited_fallback.
+        #   - mechanical_stub: receipt records that a wrapper or
+        #     command ran but did not produce substantive review
+        #     evidence (e.g., transcript stub from a refused
+        #     dispatch). Cannot satisfy strict-P3 or fallback
+        #     completion by itself; never marks a canonical strict-P3
+        #     receipt.
+        # The four-way categorization is derived from the boolean
+        # flags (canonical = strict_p3_candidate; fallback =
+        # provider_limited_fallback; operator_judged; mechanical_stub).
+        # XOR enforcement appears in the top-level allOf at the
+        # bottom of this file.
+        # ------------------------------------------------------------------
+
+        operator_judged:
+          description: |
+            (v1.8.0+, Issue #10) true when this receipt records an
+            explicit operator (typically maintainer) judgment rather
+            than dispatched-CLI evidence. Mutually exclusive with
+            strict_p3_candidate=true and provider_limited_fallback=true.
+            Requires schema_version >= 2 when true. Receipts with
+            operator_judged=true MUST include a fallback_disclosure
+            block naming the reason automation could not supply
+            canonical evidence. Optional; default false.
+          type: boolean
+          default: false
+
+        mechanical_stub:
+          description: |
+            (v1.8.0+, Issue #10) true when this receipt records that
+            a wrapper or command ran but did not produce substantive
+            review evidence (e.g., a transcript stub from a refused
+            dispatch, an empty stdout, or a synthetic placeholder for
+            a known-blocked family). Mutually exclusive with
+            strict_p3_candidate=true and provider_limited_fallback=true.
+            Mechanical stubs never satisfy strict-P3 or fallback
+            completion by themselves. Requires schema_version >= 2
+            when true. Receipts with mechanical_stub=true MUST include
+            a fallback_disclosure block linking the stub to its
+            blocked-family reference. Optional; default false.
+          type: boolean
+          default: false
+
+        fallback_disclosure:
+          description: |
+            (v1.8.0+, Issue #10) Mandatory disclosure block on
+            non-canonical receipts (provider_limited_fallback=true,
+            operator_judged=true, or mechanical_stub=true). Names the
+            blocked family or provider this receipt covers, points at
+            the blockage evidence file, optionally identifies the
+            fallback route, and back-references a re_adjudication_queue
+            item id when the artifact carries judgment. Receipts on a
+            v1 inventory may omit this block; v2 inventories require it
+            when the receipt is non-canonical and judgment-bearing.
+          type: object
+          required:
+            - blocked_family_ref
+            - blocked_evidence_path
+            - blocked_evidence_sha256
+          additionalProperties: false
+          properties:
+            blocked_family_ref:
+              description: Family identifier matching a manifest harness_blocked_families[].family (or .provider) entry that explains why this receipt is non-canonical.
+              type: string
+              minLength: 1
+            blocked_evidence_path:
+              description: Repo-relative path to the blockage evidence (matches the manifest entry's blockage_evidence_path).
+              type: string
+              minLength: 1
+            blocked_evidence_sha256:
+              description: sha256 of the blockage evidence file (lowercase hex).
+              type: string
+              pattern: "^[0-9a-f]{64}$"
+            fallback_route:
+              description: Optional fallback family/provider/role that produced the receipt artifact.
+              type: string
+              minLength: 1
+            re_adjudication_ref:
+              description: Optional back-reference to a manifest re_adjudication_queue[].id when the artifact is judgment-bearing.
+              type: string
+              minLength: 1
+            operator_identity:
+              description: Required when the receipt is operator_judged. Names the operator session, maintainer alias, or service account that produced the judgment.
+              type: string
+              minLength: 1
+            judgment_scope:
+              description: Required when the receipt is operator_judged. Plain-language statement of what the judgment covers (artifact id, claim scope).
+              type: string
+              minLength: 1
+
+# ---------------------------------------------------------------------------
+# v1.8.0 — Receipt-category XOR enforcement and schema_version gating.
+# ---------------------------------------------------------------------------
+#
+# Each receipt is in exactly one of four mutually exclusive
+# categories, derived from the boolean flags:
+#   1. canonical                = strict_p3_candidate: true
+#   2. provider_limited_fallback = provider_limited_fallback: true
+#   3. operator_judged          = operator_judged: true (v2)
+#   4. mechanical_stub          = mechanical_stub: true (v2)
+#
+# Any two flags being true simultaneously is rejected. The v1.7.0
+# XOR between strict_p3_candidate and provider_limited_fallback is
+# preserved; v1.8.0 extends it across all four flags.
+allOf:
+  - if:
+      properties:
+        schema_version:
+          const: 1
+      required: [schema_version]
+    then:
+      properties:
+        receipts:
+          items:
+            properties:
+              operator_judged:
+                enum: [false]
+              mechanical_stub:
+                enum: [false]
+              fallback_disclosure:
+                not: {}

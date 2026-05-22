@@ -107,6 +107,28 @@ p3_exception: null   # omit/null for strict P3 success. If used, must be exactly
   #     intent_path: <path to wrapper dispatch intent>
   #     result_path: <path to wrapper dispatch result>
 
+# v1.8.0 (Issue #10) — Provider-limited fallback lifecycle disclosure.
+# Required when manifest.fallback_evidence_mode != strict_p3. Omit for
+# strict-P3 lifecycles. The retro MUST record the blocked families, the
+# fallback route taken, every re_adjudication_queue[] item still open,
+# and the conditions that would let a future maintainer upgrade
+# evidence later.
+fallback_evidence_mode: <strict_p3 | provider_limited_fallback | operator_judged | mechanical_stub_only>   # mirrors manifest.fallback_evidence_mode
+harness_blocked_families:   # mirrors manifest.harness_blocked_families[]; each entry restated for retro readability
+  # - family: <blocked family>
+  #   provider: <provider>
+  #   affected_phases: [<B.1 | D.2 | D.5 | ...>]
+  #   blockage_category: <harness_blocked | auth_unavailable | ...>
+  #   evidence_path: <repo-relative path to hash-bound evidence>
+  #   re_adjudication_owner: <owner>
+re_adjudication_queue_open_items: []   # subset of manifest.re_adjudication_queue[] with status in {pending, ready, rerun-dispatched}; closed/superseded items belong in `re_adjudication_queue_closed_items` below
+re_adjudication_queue_closed_items: []   # superseded/accepted-debt/closed items with closure_reason or superseding_evidence_path inline
+upgrade_path: |
+  # Plain-language description of what would need to change to upgrade
+  # this lifecycle's evidence from fallback to strict-P3. Cite the
+  # specific blockage and a realistic trigger (CLI fix, capacity
+  # restoration, harness whitelist, etc.).
+
 When `mode_label: outside-framework direct implementation`, the section
 MUST instead state explicitly: "no framework lifecycle was run; this
 retro records observation only and does not certify closure." All path

@@ -1,4 +1,4 @@
-# LLM Development Framework — v1.7.1 (draft)
+# LLM Development Framework — v1.8.0 (draft)
 
 A portable, project-agnostic meta-prompt framework for LLM-driven software development.
 Adopt this bundle into any repo via the one-prompt installer (v1.5.0+) or by
@@ -12,10 +12,37 @@ user-facing deliverables, an optional **Meta Orchestrator** role
 and auto-detect the framework through canonical adopter-side public
 interfaces, (v1.7.0+) **strict-P3 hardening** that closes four
 connected dispatch/receipt failure classes without weakening any
-existing strict-P3 invariant, and (v1.7.1+) **adopter-path & evidence
+existing strict-P3 invariant, (v1.7.1+) **adopter-path & evidence
 integrity hardening** that adds realpath containment + Gemini cwd
 rooting + receipt-safe artifact hygiene + per-phase strict-P3
-diagnostics + a staging verifier.
+diagnostics + a staging verifier, and (v1.8.0+) **provider-limited
+fallback lifecycle mode** that formalizes honest non-certified
+outcomes when codex / gemini / cross-provider dispatches are
+harness-blocked.
+
+> **Status note (v1.8.0 draft).** v1.8.0 introduces a first-class
+> **provider-limited fallback** lifecycle outcome alongside strict-P3
+> certification, closing the first P0 bullet of Issue #10. Adopters can
+> now declare `harness_blocked_families[]`,
+> `harness_blocked_providers[]`, a `provider_limited_review_exception`
+> block (richer sibling of the v1.5.1 `p3_exception`), and a
+> `re_adjudication_queue[]` of judgment-bearing fallback artifacts
+> queued for rerun. New `verify-lifecycle.sh --mode
+> provider-limited-fallback` (mutually exclusive with `--allow-warn`)
+> discharges missing strict-P3 receipts against blockage evidence +
+> covering fallback receipts and emits one of
+> `provider_limited_fallback_complete` or
+> `operator_judged_fallback_complete`. New `verify-re-adjudication.sh`
+> + `scripts/llm-dev re-adjudication list|verify` validate queue
+> invariants. Template 07 (D.6) mandates exactly one certification
+> statement; template 08 (retro) records blocked families + queue +
+> upgrade path; framework.md § F38 defines the four non-certified
+> outcomes. Every v1.0.0 – v1.7.1 manifest, dispatch result, lifecycle
+> receipt, and committed fixture continues to validate unchanged; all
+> new schema fields are optional; the legacy v1.5.1 `p3_exception`
+> block keeps working. The v1.8.0 implementation itself ships under
+> the v1.5.1 warning-only fallback form (bootstrap) and does NOT claim
+> strict-P3 certification — see PROVENANCE.md.
 
 > **Status note (v1.7.1 draft).** v1.7.1 is a hardening patch on top
 > of v1.7.0. It closes five operator-experience gaps reported in

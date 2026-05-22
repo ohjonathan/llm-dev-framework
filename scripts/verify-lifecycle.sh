@@ -20,14 +20,39 @@
 #                       [--final-approval <path>]
 #                       [--allow-warn]
 #
+#   verify-lifecycle.sh <manifest> --mode provider-limited-fallback
+#                       [--receipt-inventory <path>]
+#                       [--final-approval <path>]
+#
+# Modes:
+#   strict-p3 (legacy default)
+#     Validates strict-P3 receipts. --allow-warn tolerates a manifest
+#     carrying the v1.5.1 `p3_exception` block and emits
+#     `provider_limited_fallback_complete`. v1.8.0 manifests that set
+#     `fallback_evidence_mode != strict_p3` are REJECTED in this mode
+#     as not certified — use --mode provider-limited-fallback instead.
+#   provider-limited-fallback (v1.8.0+)
+#     Validates v1.8.0 fallback manifests. Discharges missing
+#     strict-P3 receipts against `harness_blocked_families[]` /
+#     `harness_blocked_providers[]` evidence and the receipt
+#     categories `provider_limited_fallback`, `operator_judged`, and
+#     `mechanical_stub`. Requires `provider_limited_review_exception`
+#     and (when judgment-bearing) a populated `re_adjudication_queue[]`.
+#     Mutually exclusive with --allow-warn (the new mode either
+#     passes cleanly or fails with one explicit recovery class).
+#
 # Status emitted on stdout (one line):
 #   manifest_valid | implementation_verified | review_pending |
-#   provider_limited_fallback_complete | strict_p3_review_complete
+#   provider_limited_fallback_complete | operator_judged_fallback_complete |
+#   strict_p3_review_complete
 #
-# Exit codes (strict-p3 mode):
-#   0 — strict_p3_review_complete (or provider_limited_fallback_complete
-#       when --allow-warn is set)
-#   1 — any other status (review_pending, hash mismatch, etc.)
+# Exit codes:
+#   0 — strict_p3_review_complete (strict-p3 mode), or
+#       provider_limited_fallback_complete (strict-p3 + --allow-warn, or
+#       provider-limited-fallback mode), or
+#       operator_judged_fallback_complete (provider-limited-fallback mode)
+#   1 — any other status (review_pending, hash mismatch, missing
+#       blockage evidence, mechanical-stub-only, etc.)
 #   2 — SKIP (python3 or pyyaml missing)
 #   64 — usage error
 #
@@ -95,16 +120,28 @@ usage: verify-lifecycle.sh <manifest> --mode strict-p3
                            [--final-approval <path>]
                            [--allow-warn]
 
-Strict-P3 lifecycle receipt verifier. Reads <manifest>, computes the
-expected receipt set from model_assignments over phases {B.1, B.2,
-D.2, D.5}, loads the receipt inventory (--receipt-inventory →
-manifest.lifecycle_receipt_inventory_path → default
-review-board/<id>-lifecycle-receipts.yaml), and validates that every
-expected (phase, role, family) tuple has a complete, hash-consistent
-receipt with passing dispatch-bundle attestation.
+       verify-lifecycle.sh <manifest> --mode provider-limited-fallback
+                           [--receipt-inventory <path>]
+                           [--final-approval <path>]
 
-Emits one status line. Exits 0 only on strict_p3_review_complete
-(or provider_limited_fallback_complete with --allow-warn).
+Lifecycle receipt verifier with two modes:
+
+  strict-p3 (legacy)
+    Validates strict-P3 receipts. --allow-warn tolerates a manifest
+    carrying the v1.5.1 `p3_exception` block (warning-only fallback)
+    and emits `provider_limited_fallback_complete`.
+
+  provider-limited-fallback (v1.8.0+, Issue #10)
+    Validates v1.8.0 fallback manifests honestly. Discharges missing
+    strict-P3 receipts against `harness_blocked_families[]` /
+    `harness_blocked_providers[]` evidence and accepts the new receipt
+    categories `provider_limited_fallback`, `operator_judged`, and
+    `mechanical_stub`. Requires `provider_limited_review_exception`
+    and (for judgment-bearing artifacts) a populated
+    `re_adjudication_queue[]`. Mutually exclusive with --allow-warn.
+
+Emits one status line. Exits 0 on strict_p3_review_complete,
+provider_limited_fallback_complete, or operator_judged_fallback_complete.
 USAGE
       exit 0
       ;;
@@ -131,11 +168,15 @@ if [[ -z "$manifest_path" ]]; then
   exit 64
 fi
 if [[ -z "$mode" ]]; then
-  echo "verify-lifecycle: missing --mode (only strict-p3 supported today)" >&2
+  echo "verify-lifecycle: missing --mode (one of: strict-p3, provider-limited-fallback)" >&2
   exit 64
 fi
-if [[ "$mode" != "strict-p3" ]]; then
-  echo "verify-lifecycle: unknown mode '$mode' (only strict-p3 supported today)" >&2
+if [[ "$mode" != "strict-p3" && "$mode" != "provider-limited-fallback" ]]; then
+  echo "verify-lifecycle: unknown mode '$mode' (one of: strict-p3, provider-limited-fallback)" >&2
+  exit 64
+fi
+if [[ "$mode" == "provider-limited-fallback" && "$allow_warn" == "1" ]]; then
+  echo "verify-lifecycle: --allow-warn is incompatible with --mode provider-limited-fallback (the new mode either passes cleanly or fails with an explicit recovery class)" >&2
   exit 64
 fi
 if [[ ! -r "$manifest_path" ]]; then
@@ -425,6 +466,117 @@ if not deliverable_id:
 # the value is a known semver string when present.
 manifest_version = (manifest.get("manifest_version") or "1.0.0").strip()
 
+# v1.8.0 (Issue #10): fallback evidence mode + blocked-family declarations
+# + re-adjudication queue. Pre-v1.8.0 manifests omit these; the verifier
+# treats absence as the legacy `strict_p3` mode.
+fallback_evidence_mode = (manifest.get("fallback_evidence_mode") or "strict_p3").strip()
+harness_blocked_families = manifest.get("harness_blocked_families") or []
+harness_blocked_providers = manifest.get("harness_blocked_providers") or []
+if not isinstance(harness_blocked_families, list):
+    harness_blocked_families = []
+if not isinstance(harness_blocked_providers, list):
+    harness_blocked_providers = []
+re_adjudication_queue = manifest.get("re_adjudication_queue") or []
+if not isinstance(re_adjudication_queue, list):
+    re_adjudication_queue = []
+provider_limited_review_exception = manifest.get("provider_limited_review_exception")
+if provider_limited_review_exception is not None and not isinstance(provider_limited_review_exception, dict):
+    provider_limited_review_exception = None
+
+# Build (family, phase) → blocked-entry lookup. Used by
+# --mode provider-limited-fallback to discharge missing-receipt
+# problems against declared blockages with hash-bound evidence.
+blocked_lookup_by_family_phase = {}
+for be in harness_blocked_families:
+    if not isinstance(be, dict):
+        continue
+    fam = (be.get("family") or "").strip()
+    for ph in (be.get("affected_phases") or []):
+        if isinstance(ph, str) and ph.strip():
+            blocked_lookup_by_family_phase[(fam, ph.strip())] = be
+
+blocked_lookup_by_provider_phase = {}
+for be in harness_blocked_providers:
+    if not isinstance(be, dict):
+        continue
+    prov = (be.get("provider") or "").strip()
+    for ph in (be.get("affected_phases") or []):
+        if isinstance(ph, str) and ph.strip():
+            blocked_lookup_by_provider_phase[(prov, ph.strip())] = be
+
+# Index re_adjudication_queue by id (used to validate
+# fallback_disclosure.re_adjudication_ref back-pointers).
+re_adj_index = {}
+for item in re_adjudication_queue:
+    if isinstance(item, dict):
+        iid = (item.get("id") or "").strip()
+        if iid:
+            re_adj_index[iid] = item
+
+# v1.8.0: validate each harness_blocked_families[]/harness_blocked_providers[]
+# entry's blockage_evidence_path + blockage_evidence_sha256 BEFORE the
+# discharge cascade runs. A blockage declaration whose evidence cannot
+# be located cannot discharge anything.
+manifest_blockage_problems = []
+for be in harness_blocked_families:
+    if not isinstance(be, dict):
+        continue
+    fam = (be.get("family") or "").strip() or "<unknown>"
+    bep = (be.get("blockage_evidence_path") or "").strip()
+    bes = (be.get("blockage_evidence_sha256") or "").strip()
+    if not bep:
+        manifest_blockage_problems.append(
+            f"blocked-family-evidence-missing: harness_blocked_families[{fam}] missing blockage_evidence_path"
+        )
+        continue
+    bep_path = resolve_relative(bep, manifest_root())
+    if bep_path is None or not bep_path.is_file():
+        manifest_blockage_problems.append(
+            f"blocked-family-evidence-missing: harness_blocked_families[{fam}] "
+            f"blockage_evidence_path={bep!r} not found"
+        )
+        continue
+    if bes:
+        actual = file_sha256(bep_path)
+        declared = normalize_sha(bes)
+        if declared and declared != actual:
+            manifest_blockage_problems.append(
+                f"fallback-disclosure-hash-mismatch: harness_blocked_families[{fam}] "
+                f"sha256 declared={declared} actual={actual}"
+            )
+for be in harness_blocked_providers:
+    if not isinstance(be, dict):
+        continue
+    prov = (be.get("provider") or "").strip() or "<unknown>"
+    bep = (be.get("blockage_evidence_path") or "").strip()
+    bes = (be.get("blockage_evidence_sha256") or "").strip()
+    if not bep:
+        manifest_blockage_problems.append(
+            f"blocked-family-evidence-missing: harness_blocked_providers[{prov}] missing blockage_evidence_path"
+        )
+        continue
+    bep_path = resolve_relative(bep, manifest_root())
+    if bep_path is None or not bep_path.is_file():
+        manifest_blockage_problems.append(
+            f"blocked-family-evidence-missing: harness_blocked_providers[{prov}] "
+            f"blockage_evidence_path={bep!r} not found"
+        )
+
+# v1.8.0 cross-mode invariant: if the manifest declares a non-strict_p3
+# fallback_evidence_mode, --mode strict-p3 must refuse to certify.
+if mode == "strict-p3" and fallback_evidence_mode != "strict_p3":
+    fail(
+        f"manifest declares fallback_evidence_mode={fallback_evidence_mode!r} "
+        f"which cannot satisfy strict-P3 certification"
+    )
+    diag(
+        "use --mode provider-limited-fallback for honest fallback verification, "
+        "or remove fallback_evidence_mode / set it to 'strict_p3' if the "
+        "manifest should certify strict-P3"
+    )
+    emit_status("manifest_valid")
+    sys.exit(1)
+
 # Author families ← model_assignments[phase=A] AND model_assignments[phase=C].
 # Multi-author exclusion (gemini SPEC-ADV-5): collect EVERY family
 # carrying an authoring role, not just the first Phase A entry. If two
@@ -639,8 +791,8 @@ if not isinstance(inventory, dict):
     sys.exit(1)
 
 inv_schema = inventory.get("schema_version")
-if inv_schema != 1:
-    fail(f"inventory schema_version must be 1, got {inv_schema!r}")
+if inv_schema not in (1, 2):
+    fail(f"inventory schema_version must be 1 or 2, got {inv_schema!r}")
     emit_status("review_pending")
     sys.exit(1)
 if (inventory.get("deliverable_id") or "").strip() != deliverable_id:
@@ -797,7 +949,7 @@ for (phase, role, fam) in expected:
     # Field presence + non-hollow. Fix for claude-sonnet F-1 (operator
     # precedence): the previous expression let hollow VALUES on present
     # fields silently pass. Now we check both branches explicitly.
-    SPECIAL_TYPED_FIELDS = ("exit_code", "strict_p3_candidate", "provider_limited_fallback")
+    SPECIAL_TYPED_FIELDS = ("exit_code", "strict_p3_candidate", "provider_limited_fallback", "operator_judged", "mechanical_stub")
     for field in REQUIRED_RECEIPT_FIELDS:
         if field not in r:
             problems.append(f"missing-field: receipt {key} round={rnd} field={field}")
@@ -879,25 +1031,137 @@ for (phase, role, fam) in expected:
             f"with strict_p3_candidate=true"
         )
 
-    # strict_p3_candidate / provider_limited_fallback XOR enforcement
-    # (codex ALIGN-BLOCKER-3): both true is illegal; both false is also
-    # illegal. Exactly one must be true.
+    # 4-way receipt-category XOR (v1.8.0 extension of the v1.7.0 2-way
+    # XOR). A receipt belongs to exactly one of:
+    #   - canonical (strict_p3_candidate=true)
+    #   - provider_limited_fallback (provider_limited_fallback=true)
+    #   - operator_judged (operator_judged=true)    [v1.8.0+, schema v2]
+    #   - mechanical_stub (mechanical_stub=true)    [v1.8.0+, schema v2]
+    # Any two true simultaneously is illegal; all four false is illegal.
     sc = r.get("strict_p3_candidate")
     pf = r.get("provider_limited_fallback")
-    if sc is True and pf is True:
+    oj = r.get("operator_judged") if isinstance(r.get("operator_judged"), bool) else False
+    ms = r.get("mechanical_stub") if isinstance(r.get("mechanical_stub"), bool) else False
+
+    # v1.8.0 booleans require schema_version >= 2.
+    if (oj is True or ms is True) and inv_schema < 2:
         problems.append(
-            f"strict-and-fallback: receipt {key} round={rnd} cannot be both "
-            f"strict_p3_candidate=true and provider_limited_fallback=true"
-        )
-    if sc is False and pf is False:
-        problems.append(
-            f"unknown-receipt-state: receipt {key} round={rnd} declares "
-            f"strict_p3_candidate=false AND provider_limited_fallback=false; "
-            f"strict-P3 has no third 'unknown' state — exactly one must be true"
+            f"invalid-field: receipt {key} round={rnd} operator_judged / "
+            f"mechanical_stub require inventory schema_version >= 2"
         )
 
-    if r.get("provider_limited_fallback") is True:
+    truthy = [name for name, val in (
+        ("strict_p3_candidate", sc),
+        ("provider_limited_fallback", pf),
+        ("operator_judged", oj),
+        ("mechanical_stub", ms),
+    ) if val is True]
+    if len(truthy) > 1:
+        problems.append(
+            f"multi-category: receipt {key} round={rnd} declares "
+            f"{truthy} simultaneously; receipts belong to exactly one "
+            f"category (canonical / provider_limited_fallback / "
+            f"operator_judged / mechanical_stub)"
+        )
+    elif len(truthy) == 0:
+        problems.append(
+            f"unknown-receipt-state: receipt {key} round={rnd} declares "
+            f"every receipt-category boolean false; exactly one must be true"
+        )
+
+    if pf is True or oj is True or ms is True:
         fallback_seen = True
+
+    # v1.8.0 fallback_disclosure block validation. Required on
+    # non-canonical receipts that are judgment-bearing or that
+    # reference a blocked family.
+    fd = r.get("fallback_disclosure")
+    if fd is not None and not isinstance(fd, dict):
+        problems.append(
+            f"invalid-field: receipt {key} round={rnd} fallback_disclosure "
+            f"must be a mapping when present"
+        )
+        fd = None
+
+    # fallback_disclosure is required only on v1.8.0+ inventories
+    # (schema_version: 2). v1 inventories (the v1.5.1 warning-only
+    # path) continue to validate without it, preserving every
+    # ≤v1.7.1 receipt fixture byte-for-byte.
+    needs_disclosure = (
+        (pf is True or oj is True or ms is True)
+        and inv_schema >= 2
+    )
+    if needs_disclosure:
+        if fd is None:
+            problems.append(
+                f"fallback-disclosure-missing: receipt {key} round={rnd} "
+                f"non-canonical receipt requires a fallback_disclosure "
+                f"block naming blocked_family_ref + blocked_evidence_path "
+                f"+ blocked_evidence_sha256"
+            )
+        else:
+            for req in ("blocked_family_ref", "blocked_evidence_path", "blocked_evidence_sha256"):
+                v = fd.get(req)
+                if not isinstance(v, str) or not v.strip():
+                    problems.append(
+                        f"fallback-disclosure-missing-field: receipt {key} "
+                        f"round={rnd} fallback_disclosure.{req} required"
+                    )
+            # blocked_family_ref must resolve to a declared blockage.
+            bf_ref = (fd.get("blocked_family_ref") or "").strip()
+            if bf_ref:
+                family_known = any(
+                    (be.get("family") or "").strip() == bf_ref
+                    for be in harness_blocked_families if isinstance(be, dict)
+                )
+                provider_known = any(
+                    (be.get("provider") or "").strip() == bf_ref
+                    for be in harness_blocked_providers if isinstance(be, dict)
+                )
+                if not (family_known or provider_known):
+                    problems.append(
+                        f"fallback-disclosure-unknown-family: receipt {key} "
+                        f"round={rnd} blocked_family_ref={bf_ref!r} does not "
+                        f"match any harness_blocked_families[].family or "
+                        f"harness_blocked_providers[].provider entry"
+                    )
+            # blocked_evidence file must exist + hash must match.
+            bep = (fd.get("blocked_evidence_path") or "").strip()
+            bes = (fd.get("blocked_evidence_sha256") or "").strip()
+            if bep:
+                bep_path = resolve_relative(bep, manifest_root())
+                if bep_path is None or not bep_path.is_file():
+                    problems.append(
+                        f"fallback-disclosure-evidence-missing: receipt {key} "
+                        f"round={rnd} blocked_evidence_path={bep!r} not found"
+                    )
+                elif bes:
+                    actual_bes = file_sha256(bep_path)
+                    declared_bes = normalize_sha(bes)
+                    if declared_bes and declared_bes != actual_bes:
+                        problems.append(
+                            f"fallback-disclosure-hash-mismatch: receipt {key} "
+                            f"round={rnd} blocked_evidence sha256 "
+                            f"declared={declared_bes} actual={actual_bes}"
+                        )
+            # If receipt is operator_judged, operator_identity + judgment_scope required.
+            if oj is True:
+                for req in ("operator_identity", "judgment_scope"):
+                    v = fd.get(req)
+                    if not isinstance(v, str) or not v.strip():
+                        problems.append(
+                            f"fallback-disclosure-operator-missing: receipt {key} "
+                            f"round={rnd} operator_judged receipt requires "
+                            f"fallback_disclosure.{req}"
+                        )
+            # re_adjudication_ref (when set) must resolve to a queue id.
+            raref = (fd.get("re_adjudication_ref") or "").strip()
+            if raref and raref not in re_adj_index:
+                problems.append(
+                    f"fallback-disclosure-unknown-queue-id: receipt {key} "
+                    f"round={rnd} re_adjudication_ref={raref!r} does not "
+                    f"match any manifest.re_adjudication_queue[].id"
+                )
 
     # Output artifact must exist; recompute sha256.
     out_path_value = r.get("output_artifact_path")
@@ -1205,12 +1469,11 @@ if fallback_seen:
 # ---------------------------------------------------------------------------
 
 def _classify_recovery(problem_text):
-    """Map a problem string to one of the eight v1.7.0 recovery
-    classes (F35/F36/F37 + Issue #17 handoff §E) plus a next-action
-    hint. Pattern-matches problem prefixes to derive the class —
-    cheaper than re-running predicate logic on every artifact.
+    """Map a problem string to one of the recovery classes plus a
+    next-action hint. v1.7.0 introduced 8 classes; v1.8.0 (Issue #10)
+    adds 5 more for the provider-limited fallback surface.
 
-    Classes (ordered roughly by recoverability):
+    v1.7.0 classes (ordered roughly by recoverability):
       - missing-receipt
       - failed-dispatch-raw-verdict-candidate-available
       - receipt-present-artifact-frontmatter-invalid
@@ -1219,13 +1482,76 @@ def _classify_recovery(problem_text):
       - true-no-evidence
       - dispatch-attestation-failed
       - parallelism-attestation-missing
+
+    v1.8.0 classes (Issue #10):
+      - blocked-family-evidence-missing
+      - fallback-receipt-missing
+      - re-adjudication-missing
+      - mechanical-stub-only
+      - provider-limited-fallback-incomplete
     """
     p = problem_text
+    if p.startswith("fallback-disclosure-evidence-missing:") or \
+       p.startswith("fallback-disclosure-hash-mismatch:") or \
+       p.startswith("fallback-disclosure-unknown-family:"):
+        return (
+            "blocked-family-evidence-missing",
+            "Add the blockage evidence file referenced by "
+            "fallback_disclosure.blocked_evidence_path and ensure its "
+            "sha256 matches blocked_evidence_sha256, or correct the "
+            "manifest's harness_blocked_families[] / "
+            "harness_blocked_providers[] entry so blocked_family_ref "
+            "resolves.",
+        )
+    if p.startswith("fallback-disclosure-missing:") or \
+       p.startswith("fallback-disclosure-missing-field:") or \
+       p.startswith("fallback-disclosure-operator-missing:"):
+        return (
+            "fallback-receipt-missing",
+            "Add or repair the receipt's fallback_disclosure block. "
+            "Non-canonical receipts (provider_limited_fallback / "
+            "operator_judged / mechanical_stub) must name "
+            "blocked_family_ref, blocked_evidence_path, "
+            "blocked_evidence_sha256; operator_judged additionally "
+            "requires operator_identity + judgment_scope.",
+        )
+    if p.startswith("fallback-disclosure-unknown-queue-id:") or \
+       p.startswith("re-adjudication-missing:"):
+        return (
+            "re-adjudication-missing",
+            "Add a manifest.re_adjudication_queue[] entry whose id "
+            "matches the receipt's "
+            "fallback_disclosure.re_adjudication_ref. Queue items "
+            "name artifact_under_judgment, blocked_family_ref, "
+            "rerun_trigger, owner, priority, and status.",
+        )
+    if p.startswith("mechanical-stub-only:") or \
+       p.startswith("multi-category:"):
+        return (
+            "mechanical-stub-only",
+            "Mechanical stubs do not satisfy strict-P3 or fallback "
+            "completion by themselves. Either re-dispatch with a "
+            "non-stub family or pair the stub with an "
+            "operator_judged / provider_limited_fallback receipt "
+            "covering the same (phase, role).",
+        )
+    if p.startswith("strict-p3-not-certified-by-fallback:") or \
+       p.startswith("fallback-mode-requires-exception:"):
+        return (
+            "provider-limited-fallback-incomplete",
+            "Switch --mode to provider-limited-fallback for honest "
+            "fallback verification, or declare "
+            "provider_limited_review_exception in the manifest with "
+            "strict_p3_certified=false.",
+        )
     if p.startswith("missing-receipt:"):
         return (
             "missing-receipt",
             "Re-dispatch the missing (phase, role, family) tuple via "
-            "scripts/dispatch-family-review.sh --append-receipt <inventory>.",
+            "scripts/dispatch-family-review.sh --append-receipt <inventory>. "
+            "Under --mode provider-limited-fallback, declare the family in "
+            "harness_blocked_families[] with hash-bound evidence to "
+            "discharge this gap honestly.",
         )
     if p.startswith("parallelism-attestation-missing:"):
         return (
@@ -1310,27 +1636,357 @@ def _classify_recovery(problem_text):
     )
 
 
-if problems:
-    fail(f"strict-P3 lifecycle verification rejected ({len(problems)} issue(s))")
-    for p in problems:
+# ---------------------------------------------------------------------------
+# v1.8.0 — Supplemental validation of non-canonical receipts that are
+# NOT in the expected set. The expected loop only iterates over
+# strict-P3 receipt tuples derived from model_assignments. Under
+# --mode provider-limited-fallback, non-canonical receipts (provider-
+# limited fallback / operator-judged / mechanical-stub) may COVER a
+# blocked nominal family even when the covering family isn't itself
+# named in model_assignments. Without this loop their fallback_disclosure
+# would never be validated. Soundness layer: walk `indexed` once,
+# skip entries already exercised by the expected loop, and validate
+# the v1.8 fallback_disclosure block + hash + frontmatter on the rest.
+# ---------------------------------------------------------------------------
+
+expected_set = {(p, r, f) for (p, r, f) in expected}
+
+if inv_schema >= 2 or mode == "provider-limited-fallback":
+    for (ph_k, role_k, fam_k), (rnd_k, r_k) in indexed.items():
+        if (ph_k, role_k, fam_k) in expected_set:
+            continue
+        # Only run the supplemental check on non-canonical receipts.
+        # Canonical receipts that aren't expected are simply extras —
+        # they don't add evidence but they don't break anything.
+        is_non_canonical = (
+            r_k.get("provider_limited_fallback") is True
+            or r_k.get("operator_judged") is True
+            or r_k.get("mechanical_stub") is True
+        )
+        if not is_non_canonical:
+            continue
+        key_k = (ph_k, role_k, fam_k)
+        # Author-family exclusion still applies to covering receipts.
+        if fam_k in author_families:
+            problems.append(
+                f"author-family-in-fallback-coverage: receipt {key_k} round={rnd_k} "
+                f"family={fam_k!r} is in the author family set; a fallback "
+                f"receipt cannot be authored by the deliverable author"
+            )
+        # Hash + frontmatter check for the covering receipt's output artifact.
+        out_path_value_k = r_k.get("output_artifact_path")
+        out_path_k = (
+            resolve_relative(out_path_value_k, manifest_root())
+            if isinstance(out_path_value_k, str) else None
+        )
+        if out_path_k is None or not out_path_k.is_file():
+            problems.append(
+                f"missing-output-artifact: covering receipt {key_k} round={rnd_k} "
+                f"output_artifact_path={out_path_value_k!r}"
+            )
+        else:
+            actual_k = file_sha256(out_path_k)
+            declared_k = normalize_sha(r_k.get("output_artifact_sha256"))
+            if declared_k is None:
+                problems.append(
+                    f"invalid-sha256: covering receipt {key_k} round={rnd_k} "
+                    f"output_artifact_sha256={r_k.get('output_artifact_sha256')!r}"
+                )
+            elif declared_k != actual_k:
+                problems.append(
+                    f"hash-mismatch: covering receipt {key_k} round={rnd_k} "
+                    f"output_artifact declared={declared_k} actual={actual_k}"
+                )
+            fm_k = parse_frontmatter(out_path_k)
+            for fm_field, expected_value in (
+                ("phase", ph_k),
+                ("role", role_k),
+                ("family", fam_k),
+                ("deliverable_id", deliverable_id),
+            ):
+                actual_value = (fm_k.get(fm_field) or "").strip()
+                if not actual_value:
+                    problems.append(
+                        f"frontmatter-missing: covering receipt {key_k} round={rnd_k} "
+                        f"output frontmatter has no {fm_field}"
+                    )
+                elif actual_value != expected_value:
+                    problems.append(
+                        f"frontmatter-mismatch: covering receipt {key_k} round={rnd_k} "
+                        f"output frontmatter {fm_field}={actual_value!r} "
+                        f"(expected {expected_value!r})"
+                    )
+        # fallback_disclosure validation on covering receipts.
+        fd_k = r_k.get("fallback_disclosure")
+        if inv_schema >= 2:
+            if not isinstance(fd_k, dict):
+                problems.append(
+                    f"fallback-disclosure-missing: covering receipt {key_k} "
+                    f"round={rnd_k} non-canonical receipt requires a "
+                    f"fallback_disclosure block"
+                )
+            else:
+                for req in ("blocked_family_ref", "blocked_evidence_path", "blocked_evidence_sha256"):
+                    v = fd_k.get(req)
+                    if not isinstance(v, str) or not v.strip():
+                        problems.append(
+                            f"fallback-disclosure-missing-field: covering receipt {key_k} "
+                            f"round={rnd_k} fallback_disclosure.{req} required"
+                        )
+                bf_ref = (fd_k.get("blocked_family_ref") or "").strip() if isinstance(fd_k, dict) else ""
+                if bf_ref:
+                    family_known = any(
+                        (be.get("family") or "").strip() == bf_ref
+                        for be in harness_blocked_families if isinstance(be, dict)
+                    )
+                    provider_known = any(
+                        (be.get("provider") or "").strip() == bf_ref
+                        for be in harness_blocked_providers if isinstance(be, dict)
+                    )
+                    if not (family_known or provider_known):
+                        problems.append(
+                            f"fallback-disclosure-unknown-family: covering receipt {key_k} "
+                            f"round={rnd_k} blocked_family_ref={bf_ref!r}"
+                        )
+                # Evidence file existence + hash.
+                bep_k = (fd_k.get("blocked_evidence_path") or "").strip()
+                bes_k = (fd_k.get("blocked_evidence_sha256") or "").strip()
+                if bep_k:
+                    bep_path_k = resolve_relative(bep_k, manifest_root())
+                    if bep_path_k is None or not bep_path_k.is_file():
+                        problems.append(
+                            f"fallback-disclosure-evidence-missing: covering receipt {key_k} "
+                            f"round={rnd_k} blocked_evidence_path={bep_k!r} not found"
+                        )
+                    elif bes_k:
+                        actual_bes_k = file_sha256(bep_path_k)
+                        declared_bes_k = normalize_sha(bes_k)
+                        if declared_bes_k and declared_bes_k != actual_bes_k:
+                            problems.append(
+                                f"fallback-disclosure-hash-mismatch: covering receipt {key_k} "
+                                f"round={rnd_k} sha256 declared={declared_bes_k} actual={actual_bes_k}"
+                            )
+                # operator_judged covering receipt requires operator_identity + judgment_scope.
+                if r_k.get("operator_judged") is True:
+                    for req in ("operator_identity", "judgment_scope"):
+                        v = fd_k.get(req)
+                        if not isinstance(v, str) or not v.strip():
+                            problems.append(
+                                f"fallback-disclosure-operator-missing: covering receipt {key_k} "
+                                f"round={rnd_k} operator_judged receipt requires "
+                                f"fallback_disclosure.{req}"
+                            )
+                # operator_judged covering receipt that is judgment-bearing
+                # (any operator_judged is) must have a re_adjudication_ref.
+                if r_k.get("operator_judged") is True:
+                    raref_k = (fd_k.get("re_adjudication_ref") or "").strip()
+                    if not raref_k:
+                        problems.append(
+                            f"re-adjudication-missing: covering receipt {key_k} "
+                            f"round={rnd_k} operator_judged but carries no "
+                            f"fallback_disclosure.re_adjudication_ref"
+                        )
+                    elif raref_k not in re_adj_index:
+                        problems.append(
+                            f"fallback-disclosure-unknown-queue-id: covering receipt {key_k} "
+                            f"round={rnd_k} re_adjudication_ref={raref_k!r}"
+                        )
+
+# ---------------------------------------------------------------------------
+# v1.8.0 — Provider-limited fallback discharge cascade (Issue #10).
+#
+# When --mode is provider-limited-fallback, walk `problems` and
+# discharge entries that are explained by declared blockages:
+#   - missing-receipt: (phase, role, family) is missing, but the
+#     manifest's harness_blocked_families[]/harness_blocked_providers[]
+#     declares this family/phase pair as blocked AND a non-canonical
+#     receipt (provider_limited_fallback / operator_judged) covers the
+#     same (phase, role) tuple from a different family.
+# Discharged items are removed from `problems` and recorded in
+# `discharged_diag`. Items that cannot be discharged become
+# explicit recovery-class failures (blocked-family-evidence-missing,
+# fallback-receipt-missing, re-adjudication-missing).
+# ---------------------------------------------------------------------------
+
+discharged_diag = []
+plre_problems = []
+
+if mode == "provider-limited-fallback":
+    # Index non-canonical receipts by (phase, role) — they may discharge
+    # missing strict-P3 tuples even when they came from a different
+    # family.
+    fallback_receipts_by_phase_role = {}
+    for (ph_k, role_k, fam_k), (rnd_k, r_k) in indexed.items():
+        if r_k.get("provider_limited_fallback") is True or \
+           r_k.get("operator_judged") is True:
+            fallback_receipts_by_phase_role.setdefault((ph_k, role_k), []).append((fam_k, r_k))
+
+    remaining = []
+    for prob in problems:
+        if prob.startswith("missing-receipt:"):
+            # Parse "missing-receipt: phase=B.1 role=peer family=codex"
+            m = re.match(
+                r"missing-receipt:\s*phase=(\S+)\s+role=(\S+)\s+family=(\S+)",
+                prob,
+            )
+            if m:
+                ph, role, fam = m.group(1), m.group(2), m.group(3)
+                # Discharge condition: declared blockage AND coverage receipt.
+                be = blocked_lookup_by_family_phase.get((fam, ph))
+                if be is None:
+                    prov = provider_of(fam)
+                    be = blocked_lookup_by_provider_phase.get((prov, ph))
+                covering = fallback_receipts_by_phase_role.get((ph, role)) or []
+                if be is not None and covering:
+                    discharged_diag.append(
+                        f"discharged: missing-receipt phase={ph} role={role} "
+                        f"family={fam} explained by harness_blocked entry "
+                        f"({be.get('blockage_category', '?')!r}) and covered by "
+                        f"fallback/operator-judged receipts "
+                        f"from families {[c[0] for c in covering]}"
+                    )
+                    continue
+                if be is None:
+                    remaining.append(
+                        f"blocked-family-evidence-missing: phase={ph} role={role} "
+                        f"family={fam} is missing AND has no matching "
+                        f"harness_blocked_families[]/harness_blocked_providers[] "
+                        f"entry naming family={fam!r} or its provider with "
+                        f"affected_phases including {ph!r}"
+                    )
+                    continue
+                if not covering:
+                    remaining.append(
+                        f"fallback-receipt-missing: phase={ph} role={role} "
+                        f"family={fam} is declared blocked but no "
+                        f"provider_limited_fallback / operator_judged receipt "
+                        f"covers (phase={ph}, role={role})"
+                    )
+                    continue
+        remaining.append(prob)
+    problems = remaining
+
+    # provider_limited_review_exception is required in fallback mode.
+    if provider_limited_review_exception is None and \
+       not (isinstance(manifest.get("p3_exception"), dict)):
+        plre_problems.append(
+            "fallback-mode-requires-exception: --mode provider-limited-fallback "
+            "requires manifest.provider_limited_review_exception (v1.8.0) "
+            "or manifest.p3_exception (v1.5.1) to disclose non-certification"
+        )
+    elif provider_limited_review_exception is not None:
+        # Validate the v1.8.0 exception block shape (defense-in-depth
+        # alongside schema validation).
+        for field in (
+            "scope", "strict_p3_roles_unsatisfied", "fallback_roles_used",
+            "evidence_type", "authorization_ref", "caveat_text",
+        ):
+            if is_hollow(provider_limited_review_exception.get(field)):
+                plre_problems.append(
+                    f"provider_limited_review_exception.{field} required and non-hollow"
+                )
+        if provider_limited_review_exception.get("strict_p3_certified") is not False:
+            plre_problems.append(
+                "provider_limited_review_exception.strict_p3_certified must be literal false"
+            )
+        caveat = provider_limited_review_exception.get("caveat_text") or ""
+        if not isinstance(caveat, str) or not re.search(r"strict\s*[-_]?\s*p3", caveat, re.IGNORECASE) \
+                or not re.search(r"not\s+certif|uncertif|cannot\s+certif", caveat, re.IGNORECASE):
+            plre_problems.append(
+                "provider_limited_review_exception.caveat_text must state strict-P3 is not certified"
+            )
+
+    # Re-adjudication queue must cover every judgment-bearing fallback
+    # artifact (operator_judged receipts in particular). The receipt-level
+    # disclosure check above validates that re_adjudication_ref values
+    # resolve; here we cross-check that any operator_judged receipt has
+    # a queue ref.
+    for (ph_k, role_k, fam_k), (rnd_k, r_k) in indexed.items():
+        if r_k.get("operator_judged") is True:
+            fd = r_k.get("fallback_disclosure") or {}
+            raref = (fd.get("re_adjudication_ref") or "").strip() if isinstance(fd, dict) else ""
+            if not raref:
+                problems.append(
+                    f"re-adjudication-missing: receipt (phase={ph_k!r}, "
+                    f"role={role_k!r}, family={fam_k!r}, round={rnd_k}) is "
+                    f"operator_judged but carries no "
+                    f"fallback_disclosure.re_adjudication_ref"
+                )
+
+    # Mechanical-stub-only check: a (phase, role) tuple whose only
+    # receipt is mechanical_stub cannot satisfy fallback completion.
+    coverage_by_phase_role = {}
+    for (ph_k, role_k, fam_k), (rnd_k, r_k) in indexed.items():
+        if r_k.get("mechanical_stub") is True:
+            coverage_by_phase_role.setdefault((ph_k, role_k), {"stub": 0, "substantive": 0})["stub"] += 1
+        elif r_k.get("strict_p3_candidate") is True or \
+             r_k.get("provider_limited_fallback") is True or \
+             r_k.get("operator_judged") is True:
+            coverage_by_phase_role.setdefault((ph_k, role_k), {"stub": 0, "substantive": 0})["substantive"] += 1
+    for (ph_k, role_k), counts in coverage_by_phase_role.items():
+        if counts["stub"] > 0 and counts["substantive"] == 0:
+            problems.append(
+                f"mechanical-stub-only: phase={ph_k!r} role={role_k!r} "
+                f"has only mechanical_stub receipt(s); fallback completion "
+                f"requires at least one substantive (provider_limited_fallback "
+                f"or operator_judged) receipt for the same (phase, role)"
+            )
+
+elif fallback_seen:
+    # Legacy strict-P3 path with v1.5.1 fallback. Unchanged from v1.7.x.
+    plre_problems = p3_exc_problems
+
+# Manifest-side blockage problems always count — they aren't dischargeable.
+problems.extend(manifest_blockage_problems)
+
+
+# ---------------------------------------------------------------------------
+# Terminal status decision (preserves v1.7.x exit codes for legacy paths).
+# ---------------------------------------------------------------------------
+
+all_problems = list(problems) + list(plre_problems)
+
+if all_problems:
+    if mode == "provider-limited-fallback":
+        fail(f"provider-limited fallback verification rejected ({len(all_problems)} issue(s))")
+    else:
+        fail(f"strict-P3 lifecycle verification rejected ({len(all_problems)} issue(s))")
+    for p in all_problems:
         diag(p)
+    if discharged_diag:
+        print(file=sys.stderr)
+        print("verify-lifecycle: discharged problems (explained by harness_blocked_*):", file=sys.stderr)
+        for line in discharged_diag:
+            diag(line)
     if explain_recovery:
-        print()
+        print(file=sys.stderr)
         print("verify-lifecycle: --explain-recovery classifications:", file=sys.stderr)
-        for p in problems:
+        for p in all_problems:
             cls, next_action = _classify_recovery(p)
             print(f"  recovery_class: {cls}", file=sys.stderr)
             print(f"    problem: {p}", file=sys.stderr)
             print(f"    next_action: {next_action}", file=sys.stderr)
-    if fallback_seen and not p3_exc_problems and allow_warn:
-        # Defects exist, but they are non-exception defects (we only get here if
-        # `problems` is non-empty). Even with --allow-warn we cannot promote
-        # to provider_limited_fallback_complete unless every defect is the
-        # fallback itself — fall through to review_pending.
-        pass
-    # Distinguish "nothing wrong except fallback" elsewhere.
-    emit_status("review_pending")
+    if mode == "provider-limited-fallback":
+        emit_status("provider_limited_fallback_incomplete")
+    else:
+        emit_status("review_pending")
     sys.exit(1)
+
+if mode == "provider-limited-fallback":
+    # Discharged cleanly. Pick the right status string.
+    operator_judged_any = any(
+        r.get("operator_judged") is True
+        for _, (_, r) in indexed.items()
+    )
+    if discharged_diag:
+        print("verify-lifecycle: discharged problems (explained by harness_blocked_*):", file=sys.stderr)
+        for line in discharged_diag:
+            diag(line)
+    if operator_judged_any:
+        emit_status("operator_judged_fallback_complete")
+    else:
+        emit_status("provider_limited_fallback_complete")
+    sys.exit(0)
 
 if fallback_seen:
     if p3_exc_problems:

@@ -89,11 +89,56 @@ patch does NOT close issues #10 or #11.
 
 ---
 
-## v1.8.0 — Provider-limited fallback lifecycle mode (Issue #10, deferred from v1.7.1)
+## v1.8.0 — Provider-limited fallback lifecycle mode (Issue #10, **Draft**)
 
-The v1.7.1 handoff explicitly identifies this as the next larger
-release. Out of scope for v1.7.1 because it changes lifecycle
-semantics rather than just operator experience.
+**Driver.** FW-DEFICIENCY-001 recurred across ten consecutive adopter
+lifecycles: codex-exec and other dispatches were harness-blocked,
+forcing nominal seats to fall back to Claude-family reviewers. The
+existing tooling could not represent the honest blocked state — the
+choice was misleading "strict-P3 complete" closure language OR
+unprincipled retro narratives. v1.8.0 formalizes provider-limited
+fallback as a first-class non-certified lifecycle outcome.
+
+**Scope (closes first P0 bullet of Issue #10).**
+
+- **Workstream A — manifest fallback surface.** Optional
+  `harness_blocked_families[]`, `harness_blocked_providers[]`,
+  `fallback_evidence_mode`, `provider_limited_review_exception`,
+  `re_adjudication_queue[]` fields on
+  `manifest/deliverable-manifest.schema.yaml`. `manifest_version`
+  enum widens to accept `"1.8.0"`.
+- **Workstream B — receipt categorization.** Lifecycle receipt
+  inventory `schema_version: 2` adds two optional booleans
+  (`operator_judged`, `mechanical_stub`) and an optional
+  `fallback_disclosure` block. Four-way receipt categorization:
+  canonical / provider_limited_fallback / operator_judged /
+  mechanical_stub.
+- **Workstream C — verifier mode.** New
+  `verify-lifecycle.sh --mode provider-limited-fallback` discharges
+  missing strict-P3 receipts against declared blockages + covering
+  non-canonical receipts; five new recovery classes layered on top of
+  the v1.7.0 eight.
+- **Workstream D — re-adjudication queue.** New
+  `scripts/verify-re-adjudication.sh` + `scripts/llm-dev
+  re-adjudication list|verify`.
+- **Workstream E — templates + public docs.** Template 07 mandates
+  exactly one D.6 certification statement; template 08 records
+  fallback_evidence_mode + blocked families + queue + upgrade path;
+  framework.md § F38 + playbook operator path.
+
+**Out of scope for v1.8.0 (deferred to later slices).** Remaining
+Issue #10 bullets — cross-repo dependency probes, merge-authority
+action grammar, full review-family chain-depth reporting, Phase E
+live-doc stale-phrase hygiene gates, adversarial fresh-surface prompt
+requirement, closeout-proof deliverable type, gate-only invariant
+metadata, convergence metrics. Issue #11 historical receipt-gap
+replay / disposition workflow, generated canonical verifier command
+blocks, and self-contradicting grep-gate linter.
+
+**Honest-provenance note.** v1.8.0 itself ships under the v1.5.1
+warning-only `p3_exception` form because the v1.8.0 schema fields are
+what is being added (bootstrap). The implementation is NOT
+strict-P3 certified.
 
 ---
 

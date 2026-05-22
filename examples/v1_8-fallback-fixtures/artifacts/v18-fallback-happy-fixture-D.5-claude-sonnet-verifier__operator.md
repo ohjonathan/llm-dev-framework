@@ -1,0 +1,28 @@
+---
+id: v18-fallback-happy-fixture-D.5-claude-sonnet-verifier
+deliverable_id: v18-fallback-happy-fixture
+phase: D.5
+role: verifier
+family: claude-sonnet
+status: completed
+evidence_labels_used: [direct-run]
+operator_judged: true
+canonical_p3_evidence: false
+---
+
+> ⚠️ Provider-limited fallback artifact (operator-judged).
+> strict_p3_gap: codex CLI harness-blocked; FW-DEFICIENCY-001.
+> fallback_authorization_ref: synthetic fixture authorization.
+> This artifact does NOT certify strict-P3.
+
+# Verifier review — v18-fallback-happy-fixture D.5 (claude-sonnet)
+
+## Summary
+Approve. Self-contained fixture artifact for v1.8.0 fallback verifier.
+
+## Findings
+- Field shape correct.
+- Hash binding pre-computed.
+
+## Verdict
+approve

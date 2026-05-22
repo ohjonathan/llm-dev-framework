@@ -3,6 +3,128 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
+## v1.8.0 — Draft (PR pending, Issue #10 — provider-limited fallback lifecycle mode)
+
+Minor release that formalizes **provider-limited fallback** as a
+first-class non-certified lifecycle outcome alongside strict-P3
+certification. Closes the first P0 bullet of Issue #10 (the remaining
+#10 bullets — cross-repo dependency probes, merge-authority action
+grammar, review-family chain-depth accounting, Phase E live-doc
+hygiene, adversarial fresh-surface prompts, closeout-proof deliverable
+type, gate-only invariant metadata, convergence metrics — remain open
+for later slices). Issue #11 (historical receipt-gap replay, generated
+canonical verifier command blocks, self-contradicting grep-gate
+linter) is untouched.
+
+Every v1.0.0 – v1.7.1 manifest, dispatch result, lifecycle receipt,
+adopter fixture, and committed example continues to validate
+unchanged. All new schema fields are optional; the new verifier mode
+is opt-in; the legacy v1.5.1 `p3_exception` block (warning-only
+fallback) keeps working for adopters who do not need the v1.8.0
+surface.
+
+**Workstream A — manifest fallback surface (Issue #10).** New optional
+top-level fields on `manifest/deliverable-manifest.schema.yaml`:
+
+- `harness_blocked_families[]` — each entry names family + provider +
+  affected_phases + blockage_category + blockage_evidence_path +
+  blockage_evidence_sha256 + first_observed + re_adjudication_owner
+  (+ optional retry_policy, fallback_route, re_adjudication_ref).
+  Blockage categories: `harness_blocked`, `auth_unavailable`,
+  `cli_unavailable`, `model_unavailable`, `capacity_exhausted`,
+  `sandbox_blocked`, `workspace_incompatible`, `provider_policy`.
+- `harness_blocked_providers[]` — same shape, provider-scoped.
+- `fallback_evidence_mode` (enum: `strict_p3` | `provider_limited_fallback`
+  | `operator_judged` | `mechanical_stub_only`; default `strict_p3`).
+- `provider_limited_review_exception` — richer sibling of the v1.5.1
+  `p3_exception` block; names scope, strict-P3 roles unsatisfied,
+  fallback roles used, evidence_type, an explicit
+  `strict_p3_certified: false`, authorization_ref, and caveat_text.
+  Mutually exclusive with `p3_exception` on a single manifest
+  (schema `allOf` guard).
+- `re_adjudication_queue[]` — judgment-bearing fallback artifacts
+  queued for rerun when blockage clears. Statuses: `pending`, `ready`,
+  `rerun-dispatched`, `superseded`, `accepted-debt`, `closed`.
+  Closures require `closure_reason`; superseded items require
+  `superseding_evidence_path`.
+
+Cross-mode invariants: a manifest with `fallback_evidence_mode !=
+strict_p3` MUST declare `provider_limited_review_exception` AND at
+least one `harness_blocked_families[]` or `harness_blocked_providers[]`
+entry. Schema enum widens to accept `"1.8.0"` stamps; legacy
+manifests at any previous version remain valid.
+
+**Workstream B — receipt categorization (Issue #10).** Lifecycle
+receipt inventory `schema_version: 2` adds two optional booleans
+(`operator_judged`, `mechanical_stub`) and an optional
+`fallback_disclosure` block on non-canonical receipts. Each receipt
+belongs to exactly one of four categories: canonical /
+provider_limited_fallback / operator_judged / mechanical_stub (XOR
+enforced by the verifier). Non-canonical receipts MUST cite
+blocked_family_ref + blocked_evidence_path + blocked_evidence_sha256;
+operator_judged receipts additionally cite operator_identity,
+judgment_scope, and re_adjudication_ref. Pre-v1.8.0 receipts on
+`schema_version: 1` inventories validate unchanged.
+
+**Workstream C — `verify-lifecycle.sh --mode provider-limited-fallback`
+(Issue #10).** New verifier mode (mutually exclusive with
+`--allow-warn`):
+
+- Discharges missing strict-P3 receipts against declared blockage
+  entries plus covering fallback / operator-judged receipts.
+- Validates the manifest's blockage evidence files exist and their
+  sha256s match.
+- Validates each non-canonical receipt's fallback_disclosure block
+  end-to-end (file existence, hash, blocked_family_ref resolution,
+  operator_identity / judgment_scope on operator_judged, queue
+  back-reference on judgment-bearing artifacts).
+- Emits `provider_limited_fallback_complete` or
+  `operator_judged_fallback_complete` on clean discharge.
+- Adds five new `--explain-recovery` classes alongside the v1.7.0
+  eight: `blocked-family-evidence-missing`, `fallback-receipt-missing`,
+  `re-adjudication-missing`, `mechanical-stub-only`,
+  `provider-limited-fallback-incomplete`.
+- Refuses to certify strict-P3 when `fallback_evidence_mode !=
+  strict_p3` (the cross-mode invariant).
+
+**Workstream D — re-adjudication queue tooling (Issue #10).** New
+`scripts/verify-re-adjudication.sh` validates queue invariants
+(id uniqueness; artifact_under_judgment / superseding_evidence_path
+existence; blocked_family_ref resolution to a declared blockage;
+status closure rules). Wired into `scripts/verify-all.sh`. New
+`scripts/llm-dev re-adjudication list|verify <manifest>` wrapper:
+`list` pretty-prints the queue; `verify` delegates to the shell
+verifier.
+
+**Workstream E — templates + public docs (Issue #10).** Template 07
+(D.6 final-approval gate) now requires exactly one certification
+statement chosen from: `strict-P3 certified`, `provider-limited
+fallback complete (v1.8.0); strict-P3 NOT certified`, `operator-judged
+fallback complete (v1.8.0); strict-P3 NOT certified`, `not complete`.
+Template 08 (retrospective) adds fallback_evidence_mode +
+harness_blocked_families + re_adjudication_queue_open_items +
+upgrade_path rows. `framework.md` § F38 defines the four non-certified
+outcomes plus the manifest / receipt / verifier surface.
+
+**Fixtures + regression coverage.** Eight new manifest+receipt pairs
+under `examples/v1_8-fallback-fixtures/` exercise the verifier matrix
+(valid fallback, missing blockage evidence, missing re-adjudication,
+operator-judged clean, operator-judged missing disclosure,
+mechanical-stub-only, blocked-family unknown-ref, plus the strict-P3
+rejection case for the passing fixture). Five new manifests under
+`examples/re-adjudication-fixtures/` exercise queue invariants. All
+sixteen new fixtures are wired into `scripts/verify-all.sh`; all
+prior v1.7.x fixtures preserve their declared exit codes and status
+strings byte-for-byte.
+
+**Honest-provenance note.** This implementation was carried out as a
+single-session orchestrator (claude-opus) using the v1.5.1 fallback
+form (`p3_exception` warning-only) for its own lifecycle. Codex was
+harness-blocked (FW-DEFICIENCY-001); Gemini was not invoked. The
+implementation itself is NOT strict-P3 certified, as recorded in
+[manifest/v1.8-provider-limited-fallback.yaml](manifest/v1.8-provider-limited-fallback.yaml)
+and the v1.8 retro.
+
 ## v1.7.1 — Draft (PR pending, Issues #10, #11 — adopter path + evidence integrity hardening)
 
 Patch release on top of v1.7.0 that closes five operator-experience
