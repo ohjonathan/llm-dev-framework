@@ -282,6 +282,34 @@ The default for every row is `Performed in session? no` /
 yes` requires explicit user authorization recorded in the manifest,
 tracker, or handoff prompt.
 
+**Merge-authority action grammar (v1.9.0+).** Final approval MAY
+recommend a PR, record an operator spot-check, or execute an explicit
+release action. These are distinct:
+
+- `recommendation_only`: no authority to mark ready, merge, push, tag,
+  release, or close issues.
+- `operator_spot_check`: no authority to act; records maintainer review
+  only.
+- `explicit_action_grant`: authority exists only when the manifest's
+  `merge_authority.authorized_action` is exactly
+  `yes, mark PR #N ready and merge via merge commit`.
+
+Run `scripts/verify-merge-authority.sh --manifest <path>` before
+treating any release-sensitive instruction as executable authority.
+
+## v1.9 metadata checks
+
+If the manifest declares `deliverable_type: closeout-proof`,
+`gate_only_invariants[]`, or `convergence_metrics[]`, D.6 MUST run:
+
+```bash
+bash scripts/verify-v1-9-metadata.sh --manifest <path>
+```
+
+This confirms closeout-proof gates exist, gate-only invariants are
+anchored to real gate rows, and repeated convergence claims name enough
+distinct reviewer families.
+
 **Halt conditions (extending the contract's final-approval entry).**
 
 - Any prerequisite is not reproducibly yes. Do not round up. Write the gate
@@ -319,6 +347,18 @@ final-approval gate is responsible for confirming each entry:
 Mechanical enforcement lives in
 [`scripts/verify-hygiene-exemptions.sh`](../scripts/verify-hygiene-exemptions.sh).
 Run it (directly or via `scripts/verify-all.sh`) BEFORE signing off.
+
+## Historical receipt-gap disposition (v1.9.0+)
+
+If the manifest declares `historical_receipt_gaps[]`, D.6 MUST confirm
+that each item is either replay-required, superseded, or accepted as
+non-blocking debt while preserving `strict_p3_certified: false`. Run:
+
+```bash
+bash scripts/verify-historical-receipt-gaps.sh --manifest <path>
+```
+
+Accepted debt is an audit disposition, not strict-P3 certification.
 
 ## Staging hygiene before sign-off (v1.7.1+)
 

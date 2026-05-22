@@ -65,6 +65,18 @@ this block before dispatch — see `tokens.md` § Grammar.)
   subtle bug).
 - Diagram and prose disagreeing on error paths.
 
+**Fresh attack-surface derivation (v1.9.0+, Issue #10).** Before
+reading prior review findings, derive the current artifact's attack
+surfaces from the spec, trust boundary, and touched paths. Your verdict
+MUST include a short table:
+
+| Attack surface | In scope? | Evidence attempted | Result |
+| --- | --- | --- | --- |
+
+List surfaces you intentionally leave out of scope with the reason.
+Do not let prior findings become the whole review agenda; repeated
+findings are useful only after the fresh surface pass exists.
+
 **What is NOT your lens.**
 
 - Clarity or design taste → Peer.

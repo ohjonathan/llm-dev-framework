@@ -27,7 +27,54 @@ bundle to `frameworks/llm-dev-vN+1/`.
 
 ---
 
-## v1.7.1 — Draft (PR pending; Issues #10, #11 — adopter path + evidence integrity hardening)
+## v1.9.0 — Draft (Issues #10, #11 — adopter retro backlog hardening)
+
+**Driver.** After v1.7.1 closed adopter-root / Gemini cwd / receipt
+hygiene / hard-required phase / staging concerns and v1.8.0 closed
+provider-limited fallback mode, the two remaining open GitHub issues
+share one next slice: make adopter-retro backlog items mechanically
+declarable before Phase A and mechanically auditable at D.6.
+
+**Scope (v1.9.0 draft).**
+- **Workstream A — cross-repo dependency probes.** New
+  `cross_repo_dependencies[]` manifest block plus
+  `scripts/verify-cross-repo-dependencies.sh`. Open,
+  closed-unmerged, superseded, high-risk, or type-only dependencies
+  halt unless a waiver is explicit.
+- **Workstream B — merge-authority grammar.** New `merge_authority`
+  manifest block plus `scripts/verify-merge-authority.sh`.
+  Recommendation-only and spot-check language carry no release
+  authority; explicit merge action requires the exact phrase
+  `yes, mark PR #N ready and merge via merge commit`.
+- **Workstream C — historical receipt-gap disposition.** New
+  `historical_receipt_gaps[]` manifest block plus
+  `scripts/verify-historical-receipt-gaps.sh`. Historical evidence
+  can be replay-required, superseded, or accepted as non-blocking debt
+  only while recording `strict_p3_certified: false`.
+- **Workstream D — canonical verifier commands.** New
+  `scripts/emit-strict-p3-commands.sh` and `scripts/llm-dev
+  strict-p3-commands <manifest>` emit the strict-P3 final verification
+  command block from the manifest.
+- **Workstream E — grep-gate self-match linting.** New
+  `scripts/verify-grep-gates.sh` rejects negative grep / rg gates
+  that scan narrative artifact paths instead of source/test surface.
+- **Workstream F — v1.9 metadata verification.** New optional
+  `deliverable_type: closeout-proof`, `gate_only_invariants[]`, and
+  `convergence_metrics[]` fields plus
+  `scripts/verify-v1-9-metadata.sh` make #10 P1/P2 learnings
+  first-class and mechanically checked.
+- **Workstream G — fresh adversarial surface.** Template 05 requires
+  adversarial reviewers to derive fresh attack surfaces from the
+  current spec/trust boundary before reading prior findings.
+
+**Still out of scope.** Full automated review-family chain-depth
+reporting and live-doc stale-phrase sweeps remain candidates for a
+future hardening slice unless the maintainer promotes them into this
+one before PR review.
+
+---
+
+## v1.7.1 — Released 2026-05-21 (PR #20, Issues #10, #11 — adopter path + evidence integrity hardening)
 
 **Driver.** Adopters running v1.7.0 strict-P3 lifecycles surfaced five
 operator-experience gaps that block clean adoption from inside a

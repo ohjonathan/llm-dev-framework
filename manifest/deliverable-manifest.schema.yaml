@@ -1,4 +1,4 @@
-# Deliverable Manifest Schema — v1.4.2 (backward-compatible with v1.0.0, v1.1.0, v1.1.1, v1.2.0, v1.3.0, v1.4.0, v1.4.1)
+# Deliverable Manifest Schema — v1.9.0 draft (backward-compatible with v1.0.0+)
 #
 # Structural + typed spec for a deliverable manifest. A manifest drives the
 # prompt-suite generator (see generator-spec.md) and is the source of truth
@@ -14,7 +14,7 @@
 # schema; manifests drafted before `manifest_version` was required
 # still need the field added — the `required` list itself is
 # unchanged from v1.0.0):
-#   - manifest_version accepts "1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", or "1.7.0".
+#   - manifest_version accepts "1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", "1.7.0", "1.7.1", "1.8.0", or "1.9.0".
 #     v1.1.1 adopters may stamp "1.1.1" even though v1.1.1 added no
 #     schema fields — the version string tracks bundle identity.
 #     v1.2.0 unlocks review_rounds[] + cli_capability_matrix[].evidence_cap
@@ -312,13 +312,42 @@ properties:
           `fallback-receipt-missing`, `re-adjudication-missing`,
           `mechanical-stub-only`, plus terminal
           `provider-limited-fallback-incomplete`).
+      v1.9.0 widens the enum additively to accept "1.9.0" stamps for
+      adopters opting into the adopter-retro backlog hardening surface
+      from issues #10 and #11. All fields are optional and
+      backward-compatible:
+        - `cross_repo_dependencies[]` records Phase-0 dependency
+          probes and halts closed-unmerged, superseded, high-risk, or
+          type-only dependencies unless a waiver is explicit.
+        - `merge_authority` separates recommendation-only language
+          from exact explicit merge action grants.
+        - `historical_receipt_gaps[]` records replay / supersession /
+          accepted-debt dispositions without claiming strict-P3 green.
+        - `gate_only_invariants[]`, `deliverable_type`, and
+          `convergence_metrics` make prior issue-backlog concepts
+          first-class manifest metadata.
     type: string
-    enum: ["1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", "1.7.0", "1.7.1", "1.8.0"]
+    enum: ["1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", "1.7.0", "1.7.1", "1.8.0", "1.9.0"]
 
   user_facing:
     description: When true, Phases B.1/B.2/D.2 require a Product reviewer (Template 19) in model_assignments. Enforcement lives in verify-p3.sh. Default false preserves v1.0.0 behavior.
     type: boolean
     default: false
+
+  deliverable_type:
+    description: |
+      (v1.9.0+) Optional deliverable type. `standard` preserves the
+      normal feature/fix lifecycle. `closeout-proof` is for proof /
+      reconciliation slices that default to zero product-code edits
+      and emphasize proof scripts, live-doc reconciliation, final
+      reports, deferred-work buckets, and post-merge hygiene. The
+      enforcement lives in scripts/verify-v1-9-metadata.sh plus
+      manifest gate_prerequisites and D.6 review.
+    type: string
+    enum:
+      - standard
+      - closeout-proof
+    default: standard
 
   pre_a:
     description: |
@@ -1435,6 +1464,293 @@ properties:
           minLength: 1
         dispatch_result_path:
           description: Optional back-reference to the original dispatch-result file.
+          type: string
+          minLength: 1
+
+  # -------------------------------------------------------------------
+  # v1.9.0 — Adopter retro backlog hardening (issues #10 + #11)
+  # -------------------------------------------------------------------
+
+  cross_repo_dependencies:
+    description: |
+      (v1.9.0+) Phase-0 dependency probes for work that composes a
+      sibling or external repo. Each dependency records the repo path,
+      remote URL, branch/SHA, PR state, expected exported symbols,
+      type-only vs behavior-ready status, and supersession risk.
+      `scripts/verify-cross-repo-dependencies.sh` fails when a
+      dependency PR is open, closed-unmerged, superseded, high-risk, or
+      type-only while behavior-ready is required, unless an explicit
+      waiver_ref is present.
+    type: array
+    items:
+      type: object
+      required:
+        - repo_path
+        - remote_url
+        - branch_or_sha
+        - pr_state
+        - readiness
+        - supersession_risk
+        - expected_exported_symbols
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          minLength: 1
+        repo_path:
+          description: Path to the dependency checkout; may name the current repo subtree or one direct sibling checkout such as ../ontology-engine.
+          type: string
+          minLength: 1
+        remote_url:
+          type: string
+          minLength: 1
+        branch_or_sha:
+          description: Branch name, tag, or commit SHA that was probed before Phase A.
+          type: string
+          minLength: 1
+        pr_number:
+          type: integer
+          minimum: 1
+        pr_state:
+          type: string
+          enum:
+            - open
+            - merged
+            - closed-unmerged
+            - superseded
+            - unknown
+        readiness:
+          type: string
+          enum:
+            - type-only
+            - behavior-ready
+            - unknown
+        requires_behavior_ready:
+          type: boolean
+          default: true
+        supersession_risk:
+          type: string
+          enum:
+            - none
+            - low
+            - medium
+            - high
+            - superseded
+            - unknown
+        expected_exported_symbols:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [name, status]
+            additionalProperties: false
+            properties:
+              name:
+                type: string
+                minLength: 1
+              status:
+                type: string
+                enum:
+                  - present
+                  - missing
+                  - type-only
+                  - behavior-ready
+                  - unknown
+              evidence_ref:
+                type: string
+                minLength: 1
+        waiver_ref:
+          description: Explicit waiver allowing Phase A to proceed despite a blocked dependency.
+          type: string
+          minLength: 1
+
+  merge_authority:
+    description: |
+      (v1.9.0+) Release-action authority grammar. Recommendation-only
+      and operator spot-check modes carry no merge authority. The only
+      mode that permits merge-sensitive action is
+      `explicit_action_grant`, and `scripts/verify-merge-authority.sh`
+      requires the exact action phrase:
+      `yes, mark PR #N ready and merge via merge commit`.
+    type: object
+    required: [mode]
+    additionalProperties: false
+    allOf:
+      - if:
+          properties:
+            mode:
+              enum: [explicit_action_grant]
+          required: [mode]
+        then:
+          required:
+            - pr_number
+            - merge_method
+            - authorized_action
+            - authority_grant_ref
+        else:
+          not:
+            anyOf:
+              - required: [pr_number]
+              - required: [merge_method]
+              - required: [authorized_action]
+              - required: [authority_grant_ref]
+    properties:
+      mode:
+        type: string
+        enum:
+          - recommendation_only
+          - operator_spot_check
+          - explicit_action_grant
+      pr_number:
+        type: integer
+        minimum: 1
+      merge_method:
+        type: string
+        enum:
+          - merge commit
+      authorized_action:
+        type: string
+        minLength: 1
+      authority_grant_ref:
+        type: string
+        minLength: 1
+
+  historical_receipt_gaps:
+    description: |
+      (v1.9.0+) Historical strict-P3 receipt gaps that predate native
+      lifecycle receipts. Each gap must be disposed as replay-required,
+      superseded, or accepted non-blocking evidence debt. The field is
+      not proof of strict-P3 certification; every item must state
+      `strict_p3_certified: false`. Verified by
+      `scripts/verify-historical-receipt-gaps.sh`.
+    type: array
+    items:
+      type: object
+      required:
+        - id
+        - affected_phase
+        - evidence_summary
+        - disposition
+        - strict_p3_certified
+        - owner
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          minLength: 1
+        affected_phase:
+          type: string
+          minLength: 1
+        artifact_paths:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        evidence_summary:
+          type: string
+          minLength: 1
+        disposition:
+          type: string
+          enum:
+            - replay-required
+            - accepted-non-blocking-debt
+            - superseded
+        strict_p3_certified:
+          type: boolean
+          enum: [false]
+        owner:
+          type: string
+          minLength: 1
+        replay_command:
+          type: string
+          minLength: 1
+        superseding_evidence_path:
+          type: string
+          minLength: 1
+        closure_reason:
+          type: string
+          minLength: 1
+
+  required_dispatch_bundles:
+    description: |
+      (v1.9.0+) Optional strict happy-path counterpart to
+      p3_exception.required_dispatch_bundles. When present,
+      `scripts/emit-strict-p3-commands.sh` emits canonical
+      verify-family-dispatch commands for each bundle before the
+      lifecycle and D.6 gates.
+    type: array
+    items:
+      type: object
+      required: [phase, intent_path, result_path]
+      additionalProperties: false
+      properties:
+        phase:
+          type: string
+          minLength: 1
+        intent_path:
+          type: string
+          minLength: 1
+        result_path:
+          type: string
+          minLength: 1
+
+  gate_only_invariants:
+    description: |
+      (v1.9.0+) Invariants intentionally represented only as gates,
+      not as prose spec claims. Prevents false drift alarms by naming
+      rationale, owning phase, reconciliation requirement, and whether
+      the gate can be disposed after merge. Verified by
+      scripts/verify-v1-9-metadata.sh, which requires every invariant
+      id to be anchored in a D.6 gate row with an exact
+      `gate_only_invariant:<id>` or `gate_only_invariant_ref:<id>`
+      reference.
+    type: array
+    items:
+      type: object
+      required: [id, rationale, owning_phase, reconciliation_requirement]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          minLength: 1
+        rationale:
+          type: string
+          minLength: 1
+        owning_phase:
+          type: string
+          minLength: 1
+        reconciliation_requirement:
+          type: string
+          minLength: 1
+        disposable_after_merge:
+          type: boolean
+          default: false
+
+  convergence_metrics:
+    description: |
+      (v1.9.0+) Optional Phase-E convergence summary: repeated finding
+      clusters, reviewer families that independently reported them,
+      and how many times the cluster appeared. Template 08 asks retros
+      to include this table when the field is present; mechanical
+      consistency checks live in scripts/verify-v1-9-metadata.sh.
+    type: array
+    items:
+      type: object
+      required: [cluster, count]
+      additionalProperties: false
+      properties:
+        cluster:
+          type: string
+          minLength: 1
+        count:
+          type: integer
+          minimum: 1
+        families:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        disposition:
           type: string
           minLength: 1
 

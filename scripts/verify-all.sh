@@ -21,6 +21,11 @@ checks=(
   "verify-gate-categories.sh"
   "verify-artifact-paths.sh"
   "verify-hygiene-exemptions.sh"
+  "verify-cross-repo-dependencies.sh"
+  "verify-merge-authority.sh"
+  "verify-historical-receipt-gaps.sh"
+  "verify-grep-gates.sh"
+  "verify-v1-9-metadata.sh"
   "verify-portability.sh"
   "verify-circuit-breaker.sh"
   "verify-family-dispatch.sh"
@@ -804,6 +809,18 @@ if python3 "$bundle/examples/explain-recovery-fixture.py"; then
   :
 else
   failed+=("explain-recovery-fixture.py")
+fi
+echo
+
+# v1.9.0 draft (#10 + #11): adopter-retro backlog hardening fixture.
+# Exercises cross-repo dependency probes, merge-authority grammar,
+# historical receipt-gap disposition, grep-gate self-match linting, and
+# generated strict-P3 command blocks.
+echo "::: v1_9_backlog_hardening_fixture.py :::"
+if python3 "$bundle/examples/v1_9_backlog_hardening_fixture.py"; then
+  :
+else
+  failed+=("v1_9_backlog_hardening_fixture.py")
 fi
 echo
 
