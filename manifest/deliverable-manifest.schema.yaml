@@ -1478,7 +1478,7 @@ properties:
       remote URL, branch/SHA, PR state, expected exported symbols,
       type-only vs behavior-ready status, and supersession risk.
       `scripts/verify-cross-repo-dependencies.sh` fails when a
-      dependency is closed-unmerged, superseded, high-risk, or
+      dependency PR is open, closed-unmerged, superseded, high-risk, or
       type-only while behavior-ready is required, unless an explicit
       waiver_ref is present.
     type: array
@@ -1575,6 +1575,25 @@ properties:
     type: object
     required: [mode]
     additionalProperties: false
+    allOf:
+      - if:
+          properties:
+            mode:
+              enum: [explicit_action_grant]
+          required: [mode]
+        then:
+          required:
+            - pr_number
+            - merge_method
+            - authorized_action
+            - authority_grant_ref
+        else:
+          not:
+            anyOf:
+              - required: [pr_number]
+              - required: [merge_method]
+              - required: [authorized_action]
+              - required: [authority_grant_ref]
     properties:
       mode:
         type: string
@@ -1682,7 +1701,9 @@ properties:
       rationale, owning phase, reconciliation requirement, and whether
       the gate can be disposed after merge. Verified by
       scripts/verify-v1-9-metadata.sh, which requires every invariant
-      id to be anchored in a D.6 gate row.
+      id to be anchored in a D.6 gate row with an exact
+      `gate_only_invariant:<id>` or `gate_only_invariant_ref:<id>`
+      reference.
     type: array
     items:
       type: object

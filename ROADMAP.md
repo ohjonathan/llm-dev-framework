@@ -38,9 +38,9 @@ declarable before Phase A and mechanically auditable at D.6.
 **Scope (v1.9.0 draft).**
 - **Workstream A — cross-repo dependency probes.** New
   `cross_repo_dependencies[]` manifest block plus
-  `scripts/verify-cross-repo-dependencies.sh`. Closed-unmerged,
-  superseded, high-risk, or type-only dependencies halt unless a
-  waiver is explicit.
+  `scripts/verify-cross-repo-dependencies.sh`. Open,
+  closed-unmerged, superseded, high-risk, or type-only dependencies
+  halt unless a waiver is explicit.
 - **Workstream B — merge-authority grammar.** New `merge_authority`
   manifest block plus `scripts/verify-merge-authority.sh`.
   Recommendation-only and spot-check language carry no release

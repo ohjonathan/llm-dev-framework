@@ -46,6 +46,14 @@ linting, and declarative closeout/gate/convergence metadata.
   cross-repo dependency state/path validation and merge-authority field
   validation; emitted top-level and warning-only dispatch bundles
   explicitly; expanded fixture reachability and docs enumeration.
+- Follow-up D.2-r2 review hardening: normalized grep targets through
+  dot segments; replaced narrative path substring matching with
+  tokenized path checks; rejected subshell and `find -exec` narrative
+  grep wrappers; preserved legitimate adopter paths such as
+  `src/myproj/docs/specs/`; required exact `gate_only_invariant:<id>`
+  references for gate-only invariants; changed merge-authority
+  forbidden-field checks to field presence; and aligned the schema
+  with non-`explicit_action_grant` merge-authority restrictions.
 
 ## Key Decisions
 
@@ -74,6 +82,16 @@ linting, and declarative closeout/gate/convergence metadata.
 - `git diff --check` -> PASS.
 - Follow-up after D.2 should-fix pass: `bash scripts/verify-all.sh`
   -> PASS.
+- Follow-up after D.2-r2 should-fix pass:
+  `python3 examples/v1_9_backlog_hardening_fixture.py` -> PASS.
+- D.2-r2 targeted manifest checks:
+  `bash scripts/verify-schema.sh --manifest manifest/v1.9-adopter-retro-backlog-hardening.yaml`,
+  `bash scripts/verify-grep-gates.sh --manifest manifest/v1.9-adopter-retro-backlog-hardening.yaml`,
+  `bash scripts/verify-v1-9-metadata.sh --manifest manifest/v1.9-adopter-retro-backlog-hardening.yaml`,
+  and `bash scripts/verify-merge-authority.sh --manifest manifest/v1.9-adopter-retro-backlog-hardening.yaml`
+  -> PASS.
+- D.2-r2 full verification: `bash scripts/verify-all.sh` -> PASS.
+- D.2-r2 whitespace verification: `git diff --check` -> PASS.
 
 ## Impacts
 

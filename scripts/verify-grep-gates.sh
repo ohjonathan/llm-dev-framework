@@ -39,6 +39,7 @@ fi
 
 python3 - "${manifests[@]}" <<'PY'
 import os
+import posixpath
 import re
 import shlex
 import sys
@@ -73,6 +74,7 @@ def command_rows(manifest):
 
 def normalize_target(target):
     clean = target.strip("'\"")
+    clean = clean.strip("(){};,")
     if not clean:
         return clean
     if clean.startswith(":(glob)"):
@@ -89,6 +91,7 @@ def normalize_target(target):
     clean = clean.replace(os.sep, "/")
     while clean.startswith("./"):
         clean = clean[2:]
+    clean = posixpath.normpath(clean)
     return clean.rstrip("/")
 
 
@@ -99,16 +102,44 @@ def is_narrative_target(target):
     return any(clean == prefix or clean.startswith(prefix + "/") for prefix in NARRATIVE_PREFIXES)
 
 
+def token_and_embedded_words(token):
+    clean = token.strip("'\"")
+    if clean:
+        yield clean
+    if any(char.isspace() for char in clean):
+        for word in clean.split():
+            yield word.strip("'\"")
+
+
+def raw_command_tokens(command):
+    try:
+        for token in shlex.split(command):
+            yield from token_and_embedded_words(token)
+    except ValueError:
+        pass
+    # Delimit on shell grouping/operators so `src/myproj/docs/specs/`
+    # stays one token while `(grep ... docs/specs/)` exposes both words.
+    token_re = re.compile(r"""'[^']*'|"[^"]*"|[^\s()|;&]+""")
+    for match in token_re.finditer(command):
+        yield from token_and_embedded_words(match.group(0))
+
+
+def candidate_path_tokens(token):
+    clean = token.strip("'\"").strip("(){};,")
+    if clean:
+        yield clean
+    if "=" in clean:
+        value = clean.split("=", 1)[1].strip("'\"")
+        if value:
+            yield value
+
+
 def command_mentions_narrative_path(command):
-    normalized = command.replace("\\", "/")
-    for prefix in NARRATIVE_PREFIXES:
-        pattern = rf"(^|[\s'\"`=:/])(?:\.?/)?{re.escape(prefix)}(?:[/\s'\"`]|$)"
-        if re.search(pattern, normalized):
-            return True
-        absolute = str(repo_root / prefix).replace("\\", "/")
-        if absolute in normalized:
-            return True
-    return False
+    return any(
+        is_narrative_target(candidate)
+        for token in raw_command_tokens(command.replace("\\", "/"))
+        for candidate in candidate_path_tokens(token)
+    )
 
 
 def split_command_segments(argv):
@@ -205,6 +236,12 @@ def has_nested_or_xargs_bypass(command, argv):
     if re.search(r"\b(?:bash|sh|zsh)\s+-c\s+", command):
         return True
     if re.search(r"\bxargs\s+(?:-[^\s]+\s+)*(?:grep|rg)\b", command):
+        return True
+    if re.search(r"(^|[;&|]\s*)\(\s*(?:\S*/)?(?:grep|rg)\b", command):
+        return True
+    if any(token.startswith("(") and token.lstrip("(").rsplit("/", 1)[-1] in {"grep", "rg"} for token in argv):
+        return True
+    if re.search(r"\bfind\b[\s\S]*\s-exec\s+(?:\S*/)?(?:grep|rg)\b", command):
         return True
     # A quoted command string can hide a grep invocation from token-level
     # parsing; treat narrative-scanning nested strings as unsafe.

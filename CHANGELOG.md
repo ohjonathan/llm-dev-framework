@@ -19,6 +19,10 @@ rather than duplicating them.
   `scripts/verify-historical-receipt-gaps.sh`,
   `scripts/verify-grep-gates.sh`, and
   `scripts/verify-v1-9-metadata.sh`.
+- `verify-cross-repo-dependencies.sh` treats `pr_state: open` as a
+  behavior-readiness hold until `waiver_ref` is explicit, matching the
+  existing closed-unmerged / superseded / high-risk / type-only halt
+  contract.
 - Added `scripts/emit-strict-p3-commands.sh` plus
   `scripts/llm-dev strict-p3-commands <manifest>` for canonical final
   verification command generation.

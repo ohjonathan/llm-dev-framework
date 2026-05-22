@@ -6,7 +6,8 @@
 # dependency declaration the orchestrator captured before Phase A, without
 # requiring network access. A future --probe-live mode can compare the
 # declared state to GitHub, but the manifest must already say enough to
-# halt on closed-unmerged, superseded, or type-only dependencies.
+# halt on open, closed-unmerged, superseded, or type-only dependencies
+# unless the manifest records an explicit waiver_ref.
 
 set -euo pipefail
 

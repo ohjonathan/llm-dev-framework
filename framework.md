@@ -1652,8 +1652,8 @@ external repo behavior MAY declare `cross_repo_dependencies[]`. Each
 entry records the checkout path, remote URL, branch/SHA, PR state,
 readiness (`type-only` vs `behavior-ready`), supersession risk, and
 expected exported symbols. `scripts/verify-cross-repo-dependencies.sh`
-halts closed-unmerged, superseded, high-risk, or type-only dependencies
-unless `waiver_ref` is explicit.
+halts open, closed-unmerged, superseded, high-risk, or type-only
+dependencies unless `waiver_ref` is explicit.
 
 **Merge authority grammar.** `merge_authority.mode` distinguishes
 `recommendation_only`, `operator_spot_check`, and

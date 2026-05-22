@@ -125,7 +125,7 @@ def base_manifest() -> dict:
             {
                 "id": "G-cardinality-1",
                 "category": "cardinality",
-                "description": "Exactly one public fixture API; covers GATE-ONLY-FIXTURE.",
+                "description": "Exactly one public fixture API; gate_only_invariant:GATE-ONLY-FIXTURE.",
                 "verification": {"command": "printf '1\\n'", "expect": "eq:1"},
             },
             {
@@ -319,11 +319,34 @@ def main() -> int:
             "mode": "recommendation_only",
             "pr_number": 23,
         }
+        bad_recommendation_authority_path = write_manifest(
+            tmp, "bad-recommendation-authority.yaml", bad_recommendation_authority
+        )
         run(
             "bash",
             "scripts/verify-merge-authority.sh",
             "--manifest",
-            str(write_manifest(tmp, "bad-recommendation-authority.yaml", bad_recommendation_authority)),
+            str(bad_recommendation_authority_path),
+            want=1,
+        )
+        run(
+            "bash",
+            "scripts/verify-schema.sh",
+            "--manifest",
+            str(bad_recommendation_authority_path),
+            want=1,
+        )
+
+        bad_recommendation_authority_zero = base_manifest()
+        bad_recommendation_authority_zero["merge_authority"] = {
+            "mode": "recommendation_only",
+            "pr_number": 0,
+        }
+        run(
+            "bash",
+            "scripts/verify-merge-authority.sh",
+            "--manifest",
+            str(write_manifest(tmp, "bad-recommendation-authority-zero.yaml", bad_recommendation_authority_zero)),
             want=1,
         )
 
@@ -351,9 +374,12 @@ def main() -> int:
 
         grep_cases = [
             ("bad-grep-bash-c.yaml", "bash -c \"grep -rE FORBIDDEN_TOKEN docs/specs/\""),
+            ("bad-grep-dot-segment.yaml", "grep -rE 'FORBIDDEN_TOKEN' docs/./specs/"),
             ("bad-grep-no-slash.yaml", "grep -rE 'FORBIDDEN_TOKEN' docs/specs"),
             ("bad-grep-absolute.yaml", f"grep -rE 'FORBIDDEN_TOKEN' {ROOT / 'docs/specs'}"),
             ("bad-grep-equals.yaml", "rg --glob='*.md' FORBIDDEN_TOKEN docs/specs"),
+            ("bad-grep-subshell.yaml", "(grep -rE 'FORBIDDEN_TOKEN' docs/specs/)"),
+            ("bad-grep-find-exec.yaml", "find docs/specs -type f -exec grep -E FORBIDDEN_TOKEN {} +"),
             ("bad-grep-xargs.yaml", "find docs/specs -type f | xargs grep -E FORBIDDEN_TOKEN"),
         ]
         for name, command in grep_cases:
@@ -376,6 +402,17 @@ def main() -> int:
             "scripts/verify-grep-gates.sh",
             "--manifest",
             str(write_manifest(tmp, "grep-e-option-good.yaml", grep_e_option)),
+        )
+
+        grep_nested_adopter_path = base_manifest()
+        grep_nested_adopter_path["scope"]["cardinality_assertions"][0]["command"] = (
+            "grep -rE 'FORBIDDEN_TOKEN' src/myproj/docs/specs/"
+        )
+        run(
+            "bash",
+            "scripts/verify-grep-gates.sh",
+            "--manifest",
+            str(write_manifest(tmp, "grep-nested-adopter-path-good.yaml", grep_nested_adopter_path)),
         )
 
         closeout_good = base_manifest()
@@ -409,6 +446,20 @@ def main() -> int:
             str(write_manifest(tmp, "bad-gate-only.yaml", bad_gate_only)),
             want=1,
         )
+
+        for name, invariant_id in [
+            ("bad-gate-only-short-g.yaml", "G"),
+            ("bad-gate-only-short-test.yaml", "test"),
+        ]:
+            bad_gate_only_short = base_manifest()
+            bad_gate_only_short["gate_only_invariants"][0]["id"] = invariant_id
+            run(
+                "bash",
+                "scripts/verify-v1-9-metadata.sh",
+                "--manifest",
+                str(write_manifest(tmp, name, bad_gate_only_short)),
+                want=1,
+            )
 
         bad_convergence = base_manifest()
         bad_convergence["convergence_metrics"][0]["families"] = ["claude-opus-peer"]

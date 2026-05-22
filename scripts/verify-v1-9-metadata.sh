@@ -37,6 +37,7 @@ else
 fi
 
 python3 - "${manifests[@]}" <<'PY'
+import re
 import sys
 
 import yaml
@@ -52,7 +53,6 @@ def gate_rows(manifest):
             str(part or "")
             for part in (
                 gate.get("id"),
-                gate.get("category"),
                 gate.get("description"),
                 verification.get("command"),
             )
@@ -62,6 +62,14 @@ def gate_rows(manifest):
 
 def contains_any(haystacks, needles):
     return any(any(needle in haystack for needle in needles) for haystack in haystacks)
+
+
+def has_invariant_ref(haystack, needle):
+    escaped = re.escape(needle.lower())
+    pattern = re.compile(
+        rf"(?<![A-Za-z0-9_-])gate[_ -]only[_ -]invariant(?:_ref)?\s*[:=]\s*{escaped}(?![A-Za-z0-9_-])"
+    )
+    return bool(pattern.search(haystack))
 
 
 for path in sys.argv[1:]:
@@ -97,9 +105,9 @@ for path in sys.argv[1:]:
         if not invariant_id:
             failures.append(f"{path}: gate_only_invariants[{index}].id is required")
             continue
-        if not any(invariant_id.lower() in haystack for haystack in haystacks):
+        if not any(has_invariant_ref(haystack, invariant_id) for haystack in haystacks):
             failures.append(
-                f"{path}: gate_only_invariants[{index}] ({invariant_id}) is not referenced by any gate_prerequisites row"
+                f"{path}: gate_only_invariants[{index}] ({invariant_id}) needs an exact gate_only_invariant:<id> reference in a gate_prerequisites row"
             )
 
     convergence = manifest.get("convergence_metrics") or []

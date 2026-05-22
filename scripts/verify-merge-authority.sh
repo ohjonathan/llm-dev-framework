@@ -76,7 +76,7 @@ for path in sys.argv[1:]:
     if mode != "explicit_action_grant":
         forbidden = [
             name for name in ("pr_number", "authorized_action", "merge_method", "authority_grant_ref")
-            if authority.get(name)
+            if name in authority
         ]
         if forbidden:
             failures.append(
