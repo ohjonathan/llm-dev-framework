@@ -12,8 +12,8 @@ created: 2026-05-21
 
 ## Summary
 
-Goal: address the two remaining open GitHub adopter-retro issues
-(#10 and #11) as one v1.9 draft slice, without redoing work already
+Goal: address the remaining GitHub adopter-retro issues (#10 and #11)
+as one v1.9 release slice, without redoing work already
 completed in v1.7.1 and v1.8.0.
 
 Outcome: added manifest/schema, verifier, wrapper, docs, and fixture
@@ -54,6 +54,9 @@ linting, and declarative closeout/gate/convergence metadata.
   references for gate-only invariants; changed merge-authority
   forbidden-field checks to field presence; and aligned the schema
   with non-`explicit_action_grant` merge-authority restrictions.
+- Release finalization: marked v1.9 docs as released/complete,
+  recorded the retrospective, and committed D.2 / D.2-r2 external
+  review artifacts for PR #23 provenance.
 
 ## Key Decisions
 
@@ -97,6 +100,6 @@ linting, and declarative closeout/gate/convergence metadata.
 
 Adopters can now encode and verify the highest-risk remaining retro
 items before Phase A / D.6 instead of relying on issue archaeology or
-operator memory. The GitHub issues should be closed by PR review only
-if the maintainer agrees that the remaining chain-depth and live-doc
-sweep items can move to future follow-up tickets.
+operator memory. GitHub issues #10 and #11 can close with v1.9.0;
+the remaining chain-depth and live-doc sweep ideas are explicitly
+deferred follow-up candidates rather than blockers for this release.

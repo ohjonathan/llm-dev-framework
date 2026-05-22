@@ -3,11 +3,11 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
-## v1.9.0 — Draft (Issues #10 + #11 — adopter-retro backlog hardening)
+## v1.9.0 — Released 2026-05-22 (PR #23, merge `ffd20dd`, Issues #10 + #11 — adopter-retro backlog hardening)
 
-Draft minor release that addresses the remaining open adopter-retro
-GitHub issues as one mechanical slice. It builds on v1.7.1 and v1.8.0
-rather than duplicating them.
+Minor release that addresses the remaining adopter-retro GitHub issues
+as one mechanical slice. It builds on v1.7.1 and v1.8.0 rather than
+duplicating them.
 
 - Added `manifest_version: "1.9.0"` and optional manifest fields:
   `deliverable_type`, `cross_repo_dependencies[]`, `merge_authority`,

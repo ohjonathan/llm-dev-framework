@@ -1640,7 +1640,7 @@ disclosure pattern those templates already establish.
 
 <!-- Provenance: v1.8.0 provider-limited fallback lifecycle mode (Issue #10 P0 cluster, first bullet); handoff at docs/handoffs/2026-05-21-v1.8-provider-limited-fallback-orchestrator-prompt.md; CHANGELOG v1.8.0 section; spec at docs/specs/v1.8-provider-limited-fallback-spec.md -->
 
-### F39 — Adopter-retro backlog hardening (v1.9.0 draft, Issues #10 + #11)
+### F39 — Adopter-retro backlog hardening (v1.9.0, Issues #10 + #11)
 
 v1.9.0 turns the remaining adopter-retro issue backlog into explicit
 manifest and verifier surfaces. The goal is not to close historical
@@ -1693,7 +1693,7 @@ spec, trust boundary, and touched paths before reading prior findings.
 This prevents prior-review fixation from replacing current surface
 analysis.
 
-<!-- Provenance: v1.9.0 adopter-retro backlog hardening (Issues #10 + #11); CHANGELOG v1.9.0 draft section -->
+<!-- Provenance: v1.9.0 adopter-retro backlog hardening (Issues #10 + #11); CHANGELOG v1.9.0 released section -->
 
 ## Out of scope for this framework
 
