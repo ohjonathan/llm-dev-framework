@@ -15,16 +15,17 @@ connected dispatch/receipt failure classes without weakening any
 existing strict-P3 invariant, (v1.7.1+) **adopter-path & evidence
 integrity hardening** that adds realpath containment + Gemini cwd
 rooting + receipt-safe artifact hygiene + per-phase strict-P3
-diagnostics + a staging verifier, and (v1.8.0+) **provider-limited
+diagnostics + a staging verifier, (v1.8.0+) **provider-limited
 fallback lifecycle mode** that formalizes honest non-certified
 outcomes when codex / gemini / cross-provider dispatches are
-harness-blocked, and a (v1.9.0) **adopter-retro backlog
-hardening** surface for cross-repo dependency probes, exact merge
-authority grants, historical receipt-gap disposition, grep-gate
-self-match linting, and generated strict-P3 command blocks.
+harness-blocked, and (v1.9.0+) **adopter-retro backlog hardening**
+for cross-repo dependency probes, exact merge authority grants,
+historical receipt-gap disposition, grep-gate self-match linting,
+and generated strict-P3 command blocks.
 
 > **Status note (v1.9.0 released 2026-05-22).** v1.9.0 is the
-> one-slice answer to adopter-retro GitHub issues #10 and #11.
+> one-slice answer to adopter-retro GitHub issues #10 and #11,
+> released via PR #23 and PR #24 and tagged `v1.9.0`.
 > It does not re-open work already completed in v1.7.1 / v1.8.0;
 > instead it adds the next shared mechanical surfaces:
 > `cross_repo_dependencies[]` + `verify-cross-repo-dependencies.sh`,
@@ -59,8 +60,9 @@ self-match linting, and generated strict-P3 command blocks.
 > the v1.5.1 warning-only fallback form (bootstrap) and does NOT claim
 > strict-P3 certification — see PROVENANCE.md.
 
-> **Status note (v1.7.1 draft).** v1.7.1 is a hardening patch on top
-> of v1.7.0. It closes five operator-experience gaps reported in
+> **Status note (v1.7.1 released 2026-05-21 via PR #20).** v1.7.1 is
+> a hardening patch on top of v1.7.0. It closes five
+> operator-experience gaps reported in
 > GitHub issues #10 and #11 without weakening any existing strict-P3
 > invariant. All v1.0.0 – v1.7.0 manifests, dispatch results, lifecycle
 > receipts, and fixtures continue to validate unchanged; new schema
@@ -110,8 +112,9 @@ self-match linting, and generated strict-P3 command blocks.
 > outside-framework direct-implementation override and does NOT claim
 > strict-P3 certification for this slice — see PROVENANCE.md.
 
-> **Status note (v1.7.0 draft).** v1.7.0 hardens the strict-P3 evidence
-> path (GitHub issues #16, #17, #18) without weakening provider
+> **Status note (v1.7.0 released 2026-05-21 via PR #19).** v1.7.0
+> hardens the strict-P3 evidence path (GitHub issues #16, #17, #18)
+> without weakening provider
 > diversity, hash binding, transcript binding, author-family exclusion,
 > or any existing wrapper/verifier check. All schema additions are
 > optional; every v1.0.0–v1.6.2 manifest, dispatch result, lifecycle
@@ -157,10 +160,11 @@ self-match linting, and generated strict-P3 command blocks.
 >   mutated.
 >
 > See `CHANGELOG.md` for the full release log.
-> Previous releases: v1.6.2 at `fe41ee3`, v1.6.1 at `6d76d92`, v1.6.0
-> at `75e6e5a`, v1.5.0 (2026-05-11), v1.4.2 at `4887435`, v1.3.0 at
-> `23d1122`, v1.2.0 at `e40b5c3`, v1.1.1 at `4dfa01f`, v1.1.0 at
-> `2ec49e7`, v1.0.0 at `1a1d9e5`.
+> Recent releases: v1.9.0 at `6e6c408`, v1.8.0 at `dfde9d6`,
+> v1.7.1 at `e9a7a04`, v1.7.0 at `b8ecfc2`, v1.6.2 at `fe41ee3`,
+> v1.6.1 at `6d76d92`, v1.6.0 at `75e6e5a`, v1.5.0 (2026-05-11),
+> v1.4.2 at `4887435`, v1.3.0 at `23d1122`, v1.2.0 at `e40b5c3`,
+> v1.1.1 at `4dfa01f`, v1.1.0 at `2ec49e7`, v1.0.0 at `1a1d9e5`.
 
 ## One-prompt install (v1.5.0+)
 
@@ -211,6 +215,10 @@ After the install, the wrapper is the canonical entry point:
 | `scripts/llm-dev doctor` | Verify config + framework checkout + dependency CLIs. |
 | `scripts/llm-dev new <id>` | Scaffold manifest + tracker for a new deliverable. |
 | `scripts/llm-dev verify <manifest>` | Run the 4 manifest-scoped conformance checks. |
+| `scripts/llm-dev verify-lifecycle <manifest>` | Verify lifecycle receipts against strict-P3 or fallback modes. |
+| `scripts/llm-dev verify-staging ...` | Check staged/unstaged paths before commit and D.6 approval. |
+| `scripts/llm-dev re-adjudication list\|verify <manifest>` | Inspect or verify provider-limited fallback re-adjudication queues. |
+| `scripts/llm-dev strict-p3-commands <manifest>` | Emit canonical final verification commands from manifest fields. |
 | `scripts/llm-dev update --to latest\|vX.Y.Z\|<ref>` | Re-pin the framework to a release ref. |
 | `scripts/llm-dev agents install` | Refresh the AGENTS.md managed block. |
 
@@ -268,7 +276,7 @@ do not want a submodule.
 | `templates/22-dn1-mini-escalation.md`   | D8.1 mini-escalation artifact for publication-gap disputes                  |
 | `templates/23-d31-review.md`            | Disjoint-lens review prompt for D.3.1 scope-refinement artifacts            |
 | `templates/24-meta-orchestrator-kickoff.md` | (v1.4.2+) Meta Orchestrator kickoff template for cross-deliverable continuity / release-line / halt-resume / stale-assumption audits |
-| `manifest/deliverable-manifest.schema.yaml` | Schema for a typed YAML manifest describing a deliverable (through v1.4.2; additive optional fields only) |
+| `manifest/deliverable-manifest.schema.yaml` | Schema for a typed YAML manifest describing a deliverable (through v1.9.0; additive optional fields only) |
 | `manifest/example-manifest.yaml`        | v1.0.0-shape worked example (currency-converter; non-user-facing). Validates unchanged under current schema (backward-compat witness). |
 | `manifest/example-user-facing-manifest.yaml` | v1.1-shape worked example (notification-preferences UI; `user_facing: true`, `pre_a` block, Product reviewer in B.1/B.2/D.2) |
 | `manifest/generator-spec.md`            | Spec for a manifest→prompt-suite generator (implementation deferred to v2) |
@@ -278,9 +286,9 @@ do not want a submodule.
 | `ROADMAP.md`                            | Proposed trajectory for v1.x, v2, and speculative v3                       |
 | `PROVENANCE.md`                         | Normative vs non-normative file inventory; downstream-adoption notes       |
 | `LICENSE`                               | Apache License 2.0 (canonical text)                                        |
-| `scripts/verify-*.sh`                   | Mechanical conformance suite (schema, tokens, frontmatter, P3, pre-A, portability) |
+| `scripts/verify-*.sh`                   | Mechanical conformance suite (schema, tokens, frontmatter, P3, lifecycle, release, portability, and v1.9 adopter-retro checks) |
 | `scripts/install-adopter.sh` (v1.5.0+)  | Adopter-side installer: scaffolds `.llm-dev/config.yaml`, `.llm-dev/framework` submodule, `scripts/llm-dev` wrapper, and the managed AGENTS.md activation block. |
-| `scripts/llm-dev` (v1.5.0+)             | Repo-local wrapper. Resolves the framework checkout from `.llm-dev/config.yaml`. Commands: `doctor`, `new`, `verify`, `update`, `agents install`. |
+| `scripts/llm-dev` (v1.5.0+)             | Repo-local wrapper. Resolves the framework checkout from `.llm-dev/config.yaml`. Commands include `doctor`, `new`, `verify`, `verify-lifecycle`, `verify-staging`, `re-adjudication`, `strict-p3-commands`, `update`, and `agents install`. |
 | `examples/llm-dev-config.example.yaml` (v1.5.0+) | Documented example of the adopter-side `.llm-dev/config.yaml`. |
 | `examples/install-adopter-fixture.sh` (v1.5.0+) | Bundle-regression fixture for the installer + wrapper (wired into `scripts/verify-all.sh`). |
 | `scripts/check-meta-orchestrator-handoff.sh` (v1.5.x+, issue #3) | Mechanical 9-field linter for a Meta Orchestrator one-shot implementation-orchestrator handoff prompt (Template 24 § 10.5 / playbook O7). Exits 0 on PASS, 1 on FAIL, 64 on usage error. |
