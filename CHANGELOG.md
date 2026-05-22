@@ -16,11 +16,14 @@ rather than duplicating them.
 - Added verifiers:
   `scripts/verify-cross-repo-dependencies.sh`,
   `scripts/verify-merge-authority.sh`,
-  `scripts/verify-historical-receipt-gaps.sh`, and
-  `scripts/verify-grep-gates.sh`.
+  `scripts/verify-historical-receipt-gaps.sh`,
+  `scripts/verify-grep-gates.sh`, and
+  `scripts/verify-v1-9-metadata.sh`.
 - Added `scripts/emit-strict-p3-commands.sh` plus
   `scripts/llm-dev strict-p3-commands <manifest>` for canonical final
   verification command generation.
+- Added Template 05 fresh attack-surface derivation requirements for
+  adversarial reviews.
 - Wired the new static verifiers and
   `examples/v1_9_backlog_hardening_fixture.py` into
   `scripts/verify-all.sh`.

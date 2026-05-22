@@ -40,6 +40,12 @@ linting, and declarative closeout/gate/convergence metadata.
   new checks into `scripts/verify-all.sh`.
 - Added v1.9 spec / tracker / manifest docs and updated README,
   ROADMAP, CHANGELOG, framework doctrine, and Templates 05 / 07 / 08.
+- Follow-up D.2 review hardening: strengthened `verify-grep-gates.sh`
+  for shell wrappers, xargs, absolute/noslash narrative paths, equals
+  options, and `grep -e`; added `verify-v1-9-metadata.sh`; tightened
+  cross-repo dependency state/path validation and merge-authority field
+  validation; emitted top-level and warning-only dispatch bundles
+  explicitly; expanded fixture reachability and docs enumeration.
 
 ## Key Decisions
 
@@ -66,6 +72,8 @@ linting, and declarative closeout/gate/convergence metadata.
 - `python3 examples/v1_9_backlog_hardening_fixture.py` -> PASS.
 - `bash scripts/verify-schema.sh --manifest manifest/v1.9-adopter-retro-backlog-hardening.yaml` -> PASS.
 - `git diff --check` -> PASS.
+- Follow-up after D.2 should-fix pass: `bash scripts/verify-all.sh`
+  -> PASS.
 
 ## Impacts
 

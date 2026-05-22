@@ -38,24 +38,29 @@ else
 fi
 
 python3 - "${manifests[@]}" <<'PY'
+import os
+import re
 import shlex
 import sys
+from pathlib import Path
 
 import yaml
 
 NARRATIVE_PREFIXES = (
-    "manifest/",
-    "docs/specs/",
-    "docs/retros/",
-    "docs/reports/",
-    "docs/reviews/",
-    "docs/trackers/",
-    "docs/handoffs/",
-    "review-board/",
+    "manifest",
+    "docs/specs",
+    "docs/retros",
+    "docs/reports",
+    "docs/reviews",
+    "docs/trackers",
+    "docs/handoffs",
+    "review-board",
 )
+SHELL_SEPARATORS = {"|", "||", "&&", ";"}
 
 failures = []
 checked = 0
+repo_root = Path.cwd().resolve()
 
 
 def command_rows(manifest):
@@ -66,66 +71,144 @@ def command_rows(manifest):
         yield "gate_prerequisites", row.get("id", "<no-id>"), verification.get("command", ""), verification.get("expect", "")
 
 
-def grep_targets(argv):
-    if not argv:
-        return []
-    cmd_index = None
-    for i, token in enumerate(argv):
-        base = token.rsplit("/", 1)[-1]
-        if base in {"grep", "rg"}:
-            cmd_index = i
-            break
-    if cmd_index is None:
-        return []
-
-    cmd = argv[cmd_index].rsplit("/", 1)[-1]
-    args = argv[cmd_index + 1 :]
-    if cmd == "rg":
-        # rg PATTERN [PATH ...]. Skip simple options and option values.
-        nonopts = []
-        skip_next = False
-        takes_value = {"-e", "-f", "-g", "--glob", "--regexp", "--file"}
-        for token in args:
-            if skip_next:
-                skip_next = False
-                continue
-            if token == "--":
-                nonopts.extend(args[args.index(token) + 1 :])
-                break
-            if token in takes_value:
-                skip_next = True
-                continue
-            if token.startswith("-"):
-                continue
-            nonopts.append(token)
-        return nonopts[1:] if nonopts else []
-
-    # grep [OPTIONS] PATTERN [FILE...]. Skip common option values.
-    nonopts = []
-    skip_next = False
-    takes_value = {"-e", "-f", "--regexp", "--file", "-m", "--max-count"}
-    for token in args:
-        if skip_next:
-            skip_next = False
-            continue
-        if token == "--":
-            nonopts.extend(args[args.index(token) + 1 :])
-            break
-        if token in takes_value:
-            skip_next = True
-            continue
-        if token.startswith("-"):
-            continue
-        nonopts.append(token)
-    return nonopts[1:] if nonopts else []
+def normalize_target(target):
+    clean = target.strip("'\"")
+    if not clean:
+        return clean
+    if clean.startswith(":(glob)"):
+        clean = clean[len(":(glob)") :]
+    try:
+        p = Path(clean)
+        if p.is_absolute():
+            try:
+                clean = str(p.resolve(strict=False).relative_to(repo_root))
+            except ValueError:
+                clean = str(p)
+    except (OSError, ValueError):
+        pass
+    clean = clean.replace(os.sep, "/")
+    while clean.startswith("./"):
+        clean = clean[2:]
+    return clean.rstrip("/")
 
 
 def is_narrative_target(target):
-    clean = target.strip("'\"")
-    if clean in {".", "./"}:
+    clean = normalize_target(target)
+    if clean in {"", "."}:
+        return clean == "."
+    return any(clean == prefix or clean.startswith(prefix + "/") for prefix in NARRATIVE_PREFIXES)
+
+
+def command_mentions_narrative_path(command):
+    normalized = command.replace("\\", "/")
+    for prefix in NARRATIVE_PREFIXES:
+        pattern = rf"(^|[\s'\"`=:/])(?:\.?/)?{re.escape(prefix)}(?:[/\s'\"`]|$)"
+        if re.search(pattern, normalized):
+            return True
+        absolute = str(repo_root / prefix).replace("\\", "/")
+        if absolute in normalized:
+            return True
+    return False
+
+
+def split_command_segments(argv):
+    segment = []
+    for token in argv:
+        if token in SHELL_SEPARATORS:
+            if segment:
+                yield segment
+                segment = []
+        else:
+            segment.append(token)
+    if segment:
+        yield segment
+
+
+def option_consumes_value(option, takes_value):
+    if option in takes_value:
         return True
-    clean = clean[2:] if clean.startswith("./") else clean
-    return clean.startswith(NARRATIVE_PREFIXES)
+    if option.startswith("--") and "=" in option:
+        return False
+    return False
+
+
+def targets_for_grep_args(cmd, args):
+    if cmd == "rg":
+        takes_value = {"-e", "-f", "-g", "--glob", "--regexp", "--file"}
+    else:
+        takes_value = {
+            "-e", "-f", "-m", "-A", "-B", "-C",
+            "--regexp", "--file", "--max-count", "--after-context",
+            "--before-context", "--context", "--include", "--exclude",
+            "--exclude-dir",
+        }
+
+    nonopts = []
+    pattern_from_option = False
+    skip_next_as_pattern = False
+    skip_next_as_option_value = False
+    after_double_dash = False
+
+    for token in args:
+        if skip_next_as_pattern:
+            pattern_from_option = True
+            skip_next_as_pattern = False
+            continue
+        if skip_next_as_option_value:
+            skip_next_as_option_value = False
+            continue
+        if token in SHELL_SEPARATORS:
+            break
+        if after_double_dash:
+            nonopts.append(token)
+            continue
+        if token == "--":
+            after_double_dash = True
+            continue
+        if token in {"-e", "--regexp"}:
+            skip_next_as_pattern = True
+            continue
+        if token.startswith("--regexp="):
+            pattern_from_option = True
+            continue
+        if token in {"-f", "--file"} or token.startswith("--file="):
+            pattern_from_option = True
+            if token in {"-f", "--file"}:
+                skip_next_as_pattern = True
+            continue
+        if option_consumes_value(token, takes_value):
+            skip_next_as_option_value = True
+            continue
+        if token.startswith("--"):
+            continue
+        if token.startswith("-") and token not in {"-"}:
+            # Short-option bundles such as -rE do not consume a path.
+            continue
+        nonopts.append(token)
+
+    if pattern_from_option:
+        return nonopts
+    return nonopts[1:] if nonopts else []
+
+
+def grep_invocations(argv):
+    for segment in split_command_segments(argv):
+        for i, token in enumerate(segment):
+            base = token.rsplit("/", 1)[-1]
+            if base in {"grep", "rg"}:
+                yield base, targets_for_grep_args(base, segment[i + 1 :])
+
+
+def has_nested_or_xargs_bypass(command, argv):
+    if not command_mentions_narrative_path(command):
+        return False
+    if re.search(r"\b(?:bash|sh|zsh)\s+-c\s+", command):
+        return True
+    if re.search(r"\bxargs\s+(?:-[^\s]+\s+)*(?:grep|rg)\b", command):
+        return True
+    # A quoted command string can hide a grep invocation from token-level
+    # parsing; treat narrative-scanning nested strings as unsafe.
+    return any(("grep " in token or "rg " in token) and command_mentions_narrative_path(token) for token in argv)
 
 
 for path in sys.argv[1:]:
@@ -145,9 +228,17 @@ for path in sys.argv[1:]:
             failures.append(f"{path}: {section}/{name}: cannot parse command: {exc}")
             continue
         if not any(token.rsplit("/", 1)[-1] in {"grep", "rg"} for token in argv):
-            continue
+            if not has_nested_or_xargs_bypass(command, argv):
+                continue
         checked += 1
-        targets = grep_targets(argv)
+        if expect == "exit-nonzero" and has_nested_or_xargs_bypass(command, argv):
+            failures.append(
+                f"{path}: {section}/{name}: grep/rg gate hides a narrative scan behind shell wrapping or xargs"
+            )
+            continue
+        targets = []
+        for _cmd, invocation_targets in grep_invocations(argv):
+            targets.extend(invocation_targets)
         if not targets:
             if "|" in command:
                 continue

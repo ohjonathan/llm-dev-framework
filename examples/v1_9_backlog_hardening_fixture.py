@@ -125,7 +125,7 @@ def base_manifest() -> dict:
             {
                 "id": "G-cardinality-1",
                 "category": "cardinality",
-                "description": "Exactly one public fixture API.",
+                "description": "Exactly one public fixture API; covers GATE-ONLY-FIXTURE.",
                 "verification": {"command": "printf '1\\n'", "expect": "eq:1"},
             },
             {
@@ -150,6 +150,7 @@ def base_manifest() -> dict:
                 "verification": {"command": "printf '1\\n'", "expect": "gte:1"},
             },
         ],
+        "deliverable_type": "standard",
         "cross_repo_dependencies": [
             {
                 "id": "ontology-api",
@@ -167,6 +168,23 @@ def base_manifest() -> dict:
             }
         ],
         "merge_authority": {"mode": "recommendation_only"},
+        "gate_only_invariants": [
+            {
+                "id": "GATE-ONLY-FIXTURE",
+                "rationale": "Fixture invariant intentionally represented by a gate.",
+                "owning_phase": "D.6",
+                "reconciliation_requirement": "Gate row must keep referencing this invariant id.",
+                "disposable_after_merge": False,
+            }
+        ],
+        "convergence_metrics": [
+            {
+                "cluster": "grep gate brittleness",
+                "count": 2,
+                "families": ["claude-opus-peer", "claude-opus-adversarial"],
+                "disposition": "covered by v1.9 fixture hardening",
+            }
+        ],
         "historical_receipt_gaps": [
             {
                 "id": "slice-2-gap",
@@ -199,6 +217,7 @@ def main() -> int:
         run("bash", "scripts/verify-merge-authority.sh", "--manifest", str(good))
         run("bash", "scripts/verify-historical-receipt-gaps.sh", "--manifest", str(good))
         run("bash", "scripts/verify-grep-gates.sh", "--manifest", str(good))
+        run("bash", "scripts/verify-v1-9-metadata.sh", "--manifest", str(good))
 
         commands = run("bash", "scripts/emit-strict-p3-commands.sh", str(good)).stdout
         required = [
@@ -213,6 +232,31 @@ def main() -> int:
                 print(commands)
                 return 1
 
+        both_bundles = base_manifest()
+        both_bundles["p3_exception"] = {
+            "name": "provider-limited-review-exception",
+            "certification": "warning-only",
+            "authorization_ref": "fixture authorization",
+            "strict_p3_gap": "fixture strict-P3 gap",
+            "caveat_text": "Strict P3 is not certified; warning-only exception.",
+            "required_dispatch_bundles": [
+                {
+                    "phase": "D.5",
+                    "intent_path": "review-board/v1-9-fixture-D.5-exception-intent.yaml",
+                    "result_path": "review-board/v1-9-fixture-D.5-exception-result.yaml",
+                }
+            ],
+        }
+        commands = run(
+            "bash",
+            "scripts/emit-strict-p3-commands.sh",
+            str(write_manifest(tmp, "both-bundles.yaml", both_bundles)),
+        ).stdout
+        if "p3_exception.required_dispatch_bundles" not in commands:
+            print("FAIL: emitted commands did not include p3_exception bundle section")
+            print(commands)
+            return 1
+
         bad_dep = base_manifest()
         bad_dep["cross_repo_dependencies"][0]["pr_state"] = "closed-unmerged"
         bad_dep["cross_repo_dependencies"][0].pop("waiver_ref", None)
@@ -221,6 +265,36 @@ def main() -> int:
             "scripts/verify-cross-repo-dependencies.sh",
             "--manifest",
             str(write_manifest(tmp, "bad-dep.yaml", bad_dep)),
+            want=1,
+        )
+
+        bad_dep_shape = base_manifest()
+        bad_dep_shape["cross_repo_dependencies"] = ["not-an-object"]
+        run(
+            "bash",
+            "scripts/verify-cross-repo-dependencies.sh",
+            "--manifest",
+            str(write_manifest(tmp, "bad-dep-shape.yaml", bad_dep_shape)),
+            want=1,
+        )
+
+        bad_dep_open = base_manifest()
+        bad_dep_open["cross_repo_dependencies"][0]["pr_state"] = "open"
+        run(
+            "bash",
+            "scripts/verify-cross-repo-dependencies.sh",
+            "--manifest",
+            str(write_manifest(tmp, "bad-dep-open.yaml", bad_dep_open)),
+            want=1,
+        )
+
+        bad_dep_path = base_manifest()
+        bad_dep_path["cross_repo_dependencies"][0]["repo_path"] = "../../sibling"
+        run(
+            "bash",
+            "scripts/verify-cross-repo-dependencies.sh",
+            "--manifest",
+            str(write_manifest(tmp, "bad-dep-path.yaml", bad_dep_path)),
             want=1,
         )
 
@@ -237,6 +311,19 @@ def main() -> int:
             "scripts/verify-merge-authority.sh",
             "--manifest",
             str(write_manifest(tmp, "bad-authority.yaml", bad_authority)),
+            want=1,
+        )
+
+        bad_recommendation_authority = base_manifest()
+        bad_recommendation_authority["merge_authority"] = {
+            "mode": "recommendation_only",
+            "pr_number": 23,
+        }
+        run(
+            "bash",
+            "scripts/verify-merge-authority.sh",
+            "--manifest",
+            str(write_manifest(tmp, "bad-recommendation-authority.yaml", bad_recommendation_authority)),
             want=1,
         )
 
@@ -259,6 +346,77 @@ def main() -> int:
             "scripts/verify-grep-gates.sh",
             "--manifest",
             str(write_manifest(tmp, "bad-grep.yaml", bad_grep)),
+            want=1,
+        )
+
+        grep_cases = [
+            ("bad-grep-bash-c.yaml", "bash -c \"grep -rE FORBIDDEN_TOKEN docs/specs/\""),
+            ("bad-grep-no-slash.yaml", "grep -rE 'FORBIDDEN_TOKEN' docs/specs"),
+            ("bad-grep-absolute.yaml", f"grep -rE 'FORBIDDEN_TOKEN' {ROOT / 'docs/specs'}"),
+            ("bad-grep-equals.yaml", "rg --glob='*.md' FORBIDDEN_TOKEN docs/specs"),
+            ("bad-grep-xargs.yaml", "find docs/specs -type f | xargs grep -E FORBIDDEN_TOKEN"),
+        ]
+        for name, command in grep_cases:
+            case = base_manifest()
+            case["scope"]["cardinality_assertions"][0]["command"] = command
+            run(
+                "bash",
+                "scripts/verify-grep-gates.sh",
+                "--manifest",
+                str(write_manifest(tmp, name, case)),
+                want=1,
+            )
+
+        grep_e_option = base_manifest()
+        grep_e_option["scope"]["cardinality_assertions"][0]["command"] = (
+            "grep -r -e FORBIDDEN_TOKEN src/feature/"
+        )
+        run(
+            "bash",
+            "scripts/verify-grep-gates.sh",
+            "--manifest",
+            str(write_manifest(tmp, "grep-e-option-good.yaml", grep_e_option)),
+        )
+
+        closeout_good = base_manifest()
+        closeout_good["deliverable_type"] = "closeout-proof"
+        closeout_good["gate_prerequisites"][0]["description"] = "Proof script passes for closeout."
+        closeout_good["gate_prerequisites"][1]["description"] = "Zero product-code changes are enforced."
+        closeout_good["gate_prerequisites"][4]["description"] = "Live-doc reconciliation is complete."
+        run(
+            "bash",
+            "scripts/verify-v1-9-metadata.sh",
+            "--manifest",
+            str(write_manifest(tmp, "closeout-good.yaml", closeout_good)),
+        )
+
+        closeout_bad = base_manifest()
+        closeout_bad["deliverable_type"] = "closeout-proof"
+        run(
+            "bash",
+            "scripts/verify-v1-9-metadata.sh",
+            "--manifest",
+            str(write_manifest(tmp, "closeout-bad.yaml", closeout_bad)),
+            want=1,
+        )
+
+        bad_gate_only = base_manifest()
+        bad_gate_only["gate_only_invariants"][0]["id"] = "UNREFERENCED-GATE-ONLY"
+        run(
+            "bash",
+            "scripts/verify-v1-9-metadata.sh",
+            "--manifest",
+            str(write_manifest(tmp, "bad-gate-only.yaml", bad_gate_only)),
+            want=1,
+        )
+
+        bad_convergence = base_manifest()
+        bad_convergence["convergence_metrics"][0]["families"] = ["claude-opus-peer"]
+        run(
+            "bash",
+            "scripts/verify-v1-9-metadata.sh",
+            "--manifest",
+            str(write_manifest(tmp, "bad-convergence.yaml", bad_convergence)),
             want=1,
         )
 

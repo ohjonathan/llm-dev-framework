@@ -1678,11 +1678,20 @@ verification block (`verify-family-dispatch`, `verify-lifecycle
 scan narrative artifact roots, the self-matching failure pattern
 observed in adopter lifecycles.
 
-**Declarative backlog metadata.** `deliverable_type:
-closeout-proof`, `gate_only_invariants[]`, and `convergence_metrics[]`
-make proof/reconciliation slices, gate-only claims, and repeated
-finding clusters visible in the manifest and retrospective without
-requiring each adopter to invent local prose.
+**v1.9 metadata verification.** `deliverable_type: closeout-proof`,
+`gate_only_invariants[]`, and `convergence_metrics[]` make
+proof/reconciliation slices, gate-only claims, and repeated finding
+clusters visible in the manifest and retrospective. Mechanical
+enforcement lives in `scripts/verify-v1-9-metadata.sh`: closeout-proof
+deliverables need proof, zero-product-code, and live-doc reconciliation
+gates; gate-only invariant IDs must be anchored in D.6 gate rows;
+multi-family convergence counts must name the participating families.
+
+**Fresh adversarial attack surfaces.** Template 05 now requires
+adversarial reviewers to derive fresh attack surfaces from the current
+spec, trust boundary, and touched paths before reading prior findings.
+This prevents prior-review fixation from replacing current surface
+analysis.
 
 <!-- Provenance: v1.9.0 adopter-retro backlog hardening (Issues #10 + #11); CHANGELOG v1.9.0 draft section -->
 

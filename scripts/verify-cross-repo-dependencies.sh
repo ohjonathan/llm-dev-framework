@@ -58,7 +58,11 @@ def bad_relpath(value):
     if normalized == ".":
         return "must name a checkout path"
     if normalized == ".." or normalized.startswith("../../"):
-        return "may name a direct sibling checkout, but not higher traversal"
+        return "may name only the current repo or one direct sibling checkout, not higher traversal"
+    if normalized.startswith("../"):
+        sibling = normalized[3:]
+        if not sibling or "/" in sibling or sibling in {".", ".."}:
+            return "may name only one direct sibling checkout, e.g. ../ontology-engine"
     return None
 
 
@@ -81,6 +85,9 @@ for path in sys.argv[1:]:
 
     for index, dep in enumerate(deps, start=1):
         checked += 1
+        if not isinstance(dep, dict):
+            failures.append(f"{path}: cross_repo_dependencies[{index}] must be an object")
+            continue
         label = dep.get("id") or dep.get("repo_path") or f"dependency #{index}"
         prefix = f"{path}: cross_repo_dependencies[{index}] ({label})"
 
@@ -97,7 +104,7 @@ for path in sys.argv[1:]:
         supersession_risk = dep.get("supersession_risk")
         requires_behavior_ready = dep.get("requires_behavior_ready", True)
 
-        if pr_state in {"closed-unmerged", "superseded"} and not has_waiver(dep):
+        if pr_state in {"open", "closed-unmerged", "superseded"} and not has_waiver(dep):
             failures.append(
                 f"{prefix}: pr_state={pr_state} requires waiver_ref before Phase A can proceed"
             )

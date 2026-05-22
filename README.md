@@ -31,8 +31,9 @@ self-match linting, and generated strict-P3 command blocks.
 > `merge_authority` + `verify-merge-authority.sh`,
 > `historical_receipt_gaps[]` +
 > `verify-historical-receipt-gaps.sh`, `verify-grep-gates.sh`, and
+> `verify-v1-9-metadata.sh`; it also adds
 > `emit-strict-p3-commands.sh` / `scripts/llm-dev
-> strict-p3-commands`.
+> strict-p3-commands` and Template 05 fresh attack-surface derivation.
 
 > **Status note (v1.8.0 released 2026-05-21).** v1.8.0 introduces a first-class
 > **provider-limited fallback** lifecycle outcome alongside strict-P3

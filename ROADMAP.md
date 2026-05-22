@@ -58,10 +58,14 @@ declarable before Phase A and mechanically auditable at D.6.
 - **Workstream E — grep-gate self-match linting.** New
   `scripts/verify-grep-gates.sh` rejects negative grep / rg gates
   that scan narrative artifact paths instead of source/test surface.
-- **Declarative backlog metadata.** New optional `deliverable_type:
-  closeout-proof`, `gate_only_invariants[]`, and
-  `convergence_metrics[]` fields make #10 P1/P2 learnings
-  first-class without forcing code churn.
+- **Workstream F — v1.9 metadata verification.** New optional
+  `deliverable_type: closeout-proof`, `gate_only_invariants[]`, and
+  `convergence_metrics[]` fields plus
+  `scripts/verify-v1-9-metadata.sh` make #10 P1/P2 learnings
+  first-class and mechanically checked.
+- **Workstream G — fresh adversarial surface.** Template 05 requires
+  adversarial reviewers to derive fresh attack surfaces from the
+  current spec/trust boundary before reading prior findings.
 
 **Still out of scope.** Full automated review-family chain-depth
 reporting and live-doc stale-phrase sweeps remain candidates for a

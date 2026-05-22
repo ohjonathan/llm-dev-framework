@@ -25,6 +25,7 @@ checks=(
   "verify-merge-authority.sh"
   "verify-historical-receipt-gaps.sh"
   "verify-grep-gates.sh"
+  "verify-v1-9-metadata.sh"
   "verify-portability.sh"
   "verify-circuit-breaker.sh"
   "verify-family-dispatch.sh"

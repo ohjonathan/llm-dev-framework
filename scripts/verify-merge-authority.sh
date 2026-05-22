@@ -74,7 +74,10 @@ for path in sys.argv[1:]:
     merge_method = authority.get("merge_method")
 
     if mode != "explicit_action_grant":
-        forbidden = [name for name in ("authorized_action", "merge_method", "authority_grant_ref") if authority.get(name)]
+        forbidden = [
+            name for name in ("pr_number", "authorized_action", "merge_method", "authority_grant_ref")
+            if authority.get(name)
+        ]
         if forbidden:
             failures.append(
                 f"{path}: merge_authority.mode={mode} carries no release authority; remove {', '.join(forbidden)}"

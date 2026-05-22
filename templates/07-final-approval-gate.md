@@ -297,6 +297,19 @@ release action. These are distinct:
 Run `scripts/verify-merge-authority.sh --manifest <path>` before
 treating any release-sensitive instruction as executable authority.
 
+## v1.9 metadata checks
+
+If the manifest declares `deliverable_type: closeout-proof`,
+`gate_only_invariants[]`, or `convergence_metrics[]`, D.6 MUST run:
+
+```bash
+bash scripts/verify-v1-9-metadata.sh --manifest <path>
+```
+
+This confirms closeout-proof gates exist, gate-only invariants are
+anchored to real gate rows, and repeated convergence claims name enough
+distinct reviewer families.
+
 **Halt conditions (extending the contract's final-approval entry).**
 
 - Any prerequisite is not reproducibly yes. Do not round up. Write the gate

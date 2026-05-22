@@ -341,8 +341,8 @@ properties:
       reconciliation slices that default to zero product-code edits
       and emphasize proof scripts, live-doc reconciliation, final
       reports, deferred-work buckets, and post-merge hygiene. The
-      field is declarative in v1.9.0; enforcement is by manifest
-      gate_prerequisites and D.6 review.
+      enforcement lives in scripts/verify-v1-9-metadata.sh plus
+      manifest gate_prerequisites and D.6 review.
     type: string
     enum:
       - standard
@@ -1498,7 +1498,7 @@ properties:
           type: string
           minLength: 1
         repo_path:
-          description: Path to the dependency checkout, often a direct sibling path.
+          description: Path to the dependency checkout; may name the current repo subtree or one direct sibling checkout such as ../ontology-engine.
           type: string
           minLength: 1
         remote_url:
@@ -1680,7 +1680,9 @@ properties:
       (v1.9.0+) Invariants intentionally represented only as gates,
       not as prose spec claims. Prevents false drift alarms by naming
       rationale, owning phase, reconciliation requirement, and whether
-      the gate can be disposed after merge.
+      the gate can be disposed after merge. Verified by
+      scripts/verify-v1-9-metadata.sh, which requires every invariant
+      id to be anchored in a D.6 gate row.
     type: array
     items:
       type: object
@@ -1708,7 +1710,8 @@ properties:
       (v1.9.0+) Optional Phase-E convergence summary: repeated finding
       clusters, reviewer families that independently reported them,
       and how many times the cluster appeared. Template 08 asks retros
-      to include this table when the field is present.
+      to include this table when the field is present; mechanical
+      consistency checks live in scripts/verify-v1-9-metadata.sh.
     type: array
     items:
       type: object

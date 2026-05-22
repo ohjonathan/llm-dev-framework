@@ -16,6 +16,7 @@ scope:
     - scripts/verify-merge-authority.sh
     - scripts/verify-historical-receipt-gaps.sh
     - scripts/verify-grep-gates.sh
+    - scripts/verify-v1-9-metadata.sh
     - scripts/emit-strict-p3-commands.sh
     - scripts/llm-dev
     - scripts/verify-all.sh
@@ -95,10 +96,10 @@ gate_prerequisites:
       expect: "exit-0"
   - id: G-cardinality-1
     category: cardinality
-    description: "All four v1.9 verifier scripts are present."
+    description: "All five v1.9 verifier scripts are present."
     verification:
-      command: "ls scripts/verify-cross-repo-dependencies.sh scripts/verify-merge-authority.sh scripts/verify-historical-receipt-gaps.sh scripts/verify-grep-gates.sh | wc -l | tr -d ' '"
-      expect: "eq:4"
+      command: "ls scripts/verify-cross-repo-dependencies.sh scripts/verify-merge-authority.sh scripts/verify-historical-receipt-gaps.sh scripts/verify-grep-gates.sh scripts/verify-v1-9-metadata.sh | wc -l | tr -d ' '"
+      expect: "eq:5"
   - id: G-verdict-1
     category: verdict-presence
     description: "Spec atom exists."
