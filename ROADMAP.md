@@ -53,12 +53,26 @@ deferred to v1.9.4 with retro notes:
   emits the existing `dispatch-entry-not-found` diagnostic with a
   "multiple entries... none hash-match" message. **No new diagnostic
   names.**
-- Three new fixtures wired into the `v1_9x_fallback_fixtures` loop in
+- Four new fixtures wired into the `v1_9x_fallback_fixtures` loop in
   `scripts/verify-all.sh`: (1) wrong-first/correct-second (positive,
   D.5 verifier slot); (2) no-match-ambiguous (negative); (3)
   covering-mirror wrong-first/correct-second (positive, B.1
   adversarial slot — proves the helper's correctness across roles +
-  phases).
+  phases); (4) PR #35 round-2 reviewer P1: exact-failed-loose-completed
+  (negative — exact-id `status: failed` + unrelated `dispatch_id`
+  `status: completed` must fail closed via the
+  tier-terminal-on-structural-match rule rather than be silently
+  backed by the looser entry).
+- **Tier-terminal-on-structural-match.** Any tier with at least one
+  structural match (family + role + tier-specific-key) is terminal —
+  no fallthrough to looser tiers even when all structural matches
+  are status-rejected. Status filter applies inside the fired tier;
+  status-rejected matches return `rejected_status_first` and the
+  caller emits the v1.9.3-style `dispatch-entry-not-found: entry
+  status=X not in recognized completion set` diagnostic. Closes PR
+  #35 reviewer P1 (a regression I introduced in the first cut of
+  v1.9.4 when moving the v1.9.3 status filter from "after lookup" to
+  "inside tier loop"). No new diagnostic names.
 - Schema enum widened additively to accept `manifest_version: "1.9.4"`.
   No new schema fields.
 

@@ -32,11 +32,17 @@ and generated strict-P3 command blocks.
 > that all three lookup call sites (strict, expected-fallback,
 > covering-fallback) delegate to, with uniform tier order
 > (`exact → optional legacy_prefix → optional family_role`) and
-> hash-tiebreaking within a tier. Three new fixtures
+> hash-tiebreaking within a tier, and tier-terminal-on-structural-match
+> (PR #35 round-2 reviewer P1 closure: any tier with a structural match
+> is terminal; status-rejected matches return `rejected_status_first`
+> rather than silently falling through to a looser tier). Four new
+> fixtures
 > (`manifest-v18-fallback-lookup-wrong-first-correct-second.yaml`
 > positive, `manifest-v18-fallback-lookup-no-match-ambiguous.yaml`
 > negative, `manifest-v18-fallback-lookup-covering-wrong-first.yaml`
-> positive-covering) pin the new behavior end-to-end in
+> positive-covering,
+> `manifest-v18-fallback-lookup-exact-failed-loose-completed.yaml`
+> PR #35 P1 negative) pin the new behavior end-to-end in
 > `verify-all.sh`'s `v1_9x_fallback_fixtures` loop **without**
 > `--skip-dispatch-verification`. No new diagnostic names (v1.9.1 D.2
 > F5 invariant preserved). `scripts/verify-family-dispatch.sh` remains

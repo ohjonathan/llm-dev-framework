@@ -431,8 +431,21 @@ def _match_dispatch_entry(
 ):
     """Pick the dispatch-result entry that best supports the receipt.
 
-    Lookup tiers (in order). The helper stops at the most-specific
-    tier whose candidate set after status filtering is non-empty.
+    Lookup tiers (in order). **Tier-terminal-on-structural-match
+    (PR #35 round-2 reviewer P1 closure):** a tier "fires" iff it has
+    at least one entry matching its structural criterion (``family +
+    role + tier-specific-key``), REGARDLESS of status. A fired tier is
+    terminal — the helper does NOT fall through to looser tiers even
+    when all structural matches in the fired tier are status-rejected.
+    This closes the regression introduced when v1.9.4's first cut
+    moved v1.9.3's post-lookup status filter INTO each tier loop: with
+    the filter in-loop, an exact-id ``status: failed`` entry silently
+    became "no match in tier 1" and the helper fell through to the
+    family/role tier, where an unrelated hash-matching ``completed``
+    entry could back the receipt. Round-2 fix: collect structural
+    matches per tier first, THEN apply the status filter inside the
+    fired tier; status-rejected structural matches return None +
+    ``rejected_status_first`` rather than fall through.
 
     Tiers:
       1. ``exact``          — dispatch_id == expected_did derived from
@@ -445,18 +458,21 @@ def _match_dispatch_entry(
                               entry whose ``family`` + ``role`` match;
                               no dispatch_id constraint.
 
-    Within a tier:
-      - Only entries whose status normalizes into ``accepted_statuses``
-        are considered candidates. Other matches are recorded as
-        ``rejected_status_first`` (first one) so the caller can emit a
-        v1.9.3-style "status not in recognized completion set"
-        diagnostic.
-      - If 1 candidate: return it.
-      - If >1 candidates: score each by hash-match count and pick the
-        highest-scoring entry (ties broken by source order). When the
-        max score is 0 (multiple candidates, none hash-match), return
-        ``(None, {ambiguous: True})``; caller emits
+    Within a fired tier (handled by ``_tier_resolve``):
+      - Structural matches are filtered by ``accepted_statuses``.
+        Non-accepted matches are recorded as ``rejected_status_first``
+        (first one) so the caller can emit the v1.9.3-style
+        "status not in recognized completion set" diagnostic.
+      - If 1 accepted candidate: return it.
+      - If >1 accepted candidates: score each by hash-match count and
+        pick the highest-scoring entry (ties broken by source order).
+        When the max score is 0 (multiple candidates, none hash-match),
+        return ``(None, {ambiguous: True})``; caller emits
         ``dispatch-entry-not-found`` (no new diagnostic name).
+      - If 0 accepted candidates (all structural matches status-
+        rejected): return ``(None, {rejected_status_first: first-rejected})``;
+        caller emits the v1.9.3-style status-mismatch diagnostic.
+        **No fallthrough to looser tiers.**
 
     Returns ``(entry, info)`` where ``info`` is a dict:
       ``tier``                   tier label that yielded the (entry or

@@ -252,9 +252,10 @@ near-verbatim reusable for the v1.9.4 spec.
 
 - `bash scripts/verify-all.sh` PASSED both pre-D.4 (with the strict-
   site `_strict_info` discarded) and post-D.4 (with the ambiguity
-  flavor added). The new `v1_9x_fallback_fixtures` loop covers 10
-  fallback fixtures (1 v1.9.1 positive + 4 v1.9.1 negative + 2
-  v1.9.3 negative + 3 v1.9.4 fixtures). Any future regression of
+  flavor added). After D.4 round 2 (PR #35 reviewer P1 closure) the
+  `v1_9x_fallback_fixtures` loop covers 11 fallback fixtures (1
+  v1.9.1 positive + 4 v1.9.1 negative + 2 v1.9.3 negative + 3 v1.9.4
+  fixtures + 1 v1.9.4 PR #35 P1 fixture). Any future regression of
   the helper's lookup behavior surfaces in bundle conformance.
 
 ## Manifest ergonomics
@@ -331,11 +332,11 @@ constraint and budget time for the operator-executed pattern.
 ## Verification
 
 - `python3 examples/v1_8-fallback-fixtures/_build_fixtures.py` —
-  deterministic, no errors. Emits 10 v1.9.x fallback fixtures (1
+  deterministic, no errors. Emits 11 v1.9.x fallback fixtures (1
   positive + 4 v1.9.1 negatives + 2 v1.9.3 negatives + 3 v1.9.4
-  fixtures).
+  fixtures + 1 v1.9.4 PR #35 round-2 P1 fixture).
 - `bash scripts/verify-all.sh` PASSED. The
-  `v1_9x_fallback_fixtures` loop runs all 10 fallback fixtures
+  `v1_9x_fallback_fixtures` loop runs all 11 fallback fixtures
   end-to-end without `--skip-dispatch-verification`.
 - `bash scripts/verify-schema.sh --manifest manifest/v1.9.4-dispatch-entry-lookup-helper.yaml`
   → OK.
