@@ -236,6 +236,7 @@ def build_case(
     fallback_without_primary_failure: bool = False,
     fallback_without_429_evidence: bool = False,
     fallback_order_mismatch: bool = False,
+    restricted_denied_model: bool = False,
     fallback_success_non_substantive: bool = False,
     fallback_attempt_429_without_evidence: bool = False,
     fallback_attempt_beyond_declared_chain: bool = False,
@@ -579,8 +580,8 @@ def build_case(
         result["results"][1]["wrapper_429_classification"] = "recovered-by-wrapper-fallback"
         result["results"][1]["model_used"] = "gemini-2.5-pro"
     if fallback_order_mismatch:
-        intent["dispatches"][1]["fallback_models"] = ["gemini-2.5-flash", "gemini-2.5-pro"]
-        result["results"][1]["fallback_candidate_chain"] = ["gemini-2.5-flash", "gemini-2.5-pro"]
+        intent["dispatches"][1]["fallback_models"] = ["gemini-3.5-flash", "gemini-3.1-flash"]
+        result["results"][1]["fallback_candidate_chain"] = ["gemini-3.5-flash", "gemini-3.1-flash"]
         result["results"][1]["fallback_attempts"][0]["detected_429"] = True
         result["results"][1]["fallback_attempts"][0]["stderr_tail_200"] = "status: 429"
         result["results"][1]["fallback_attempts"][0]["stdout_substantive"] = False
@@ -588,7 +589,7 @@ def build_case(
             {
                 "attempt": 2,
                 "mode": "fallback",
-                "model_requested": "gemini-2.5-pro",
+                "model_requested": "gemini-3.1-flash",
                 "exit_code": 0,
                 "started_at": "2026-04-27T05:00:02Z",
                 "ended_at": "2026-04-27T05:00:03Z",
@@ -599,7 +600,34 @@ def build_case(
         )
         result["results"][1]["fallback_reason"] = "429_on_primary_cli-default"
         result["results"][1]["wrapper_429_classification"] = "recovered-by-wrapper-fallback"
-        result["results"][1]["model_used"] = "gemini-2.5-pro"
+        result["results"][1]["model_used"] = "gemini-3.1-flash"
+    if restricted_denied_model:
+        intent["model_restrictions"] = {
+            "gemini": {
+                "denied_models": ["gemini-2.5-flash"],
+            }
+        }
+        intent["dispatches"][1]["fallback_models"] = ["gemini-2.5-flash"]
+        result["results"][1]["fallback_candidate_chain"] = ["gemini-2.5-flash"]
+        result["results"][1]["fallback_attempts"][0]["detected_429"] = True
+        result["results"][1]["fallback_attempts"][0]["stderr_tail_200"] = "status: 429"
+        result["results"][1]["fallback_attempts"][0]["stdout_substantive"] = False
+        result["results"][1]["fallback_attempts"].append(
+            {
+                "attempt": 2,
+                "mode": "fallback",
+                "model_requested": "gemini-2.5-flash",
+                "exit_code": 0,
+                "started_at": "2026-04-27T05:00:02Z",
+                "ended_at": "2026-04-27T05:00:03Z",
+                "detected_429": False,
+                "stderr_tail_200": "",
+                "stdout_substantive": True,
+            }
+        )
+        result["results"][1]["fallback_reason"] = "429_on_primary_cli-default"
+        result["results"][1]["wrapper_429_classification"] = "recovered-by-wrapper-fallback"
+        result["results"][1]["model_used"] = "gemini-2.5-flash"
     if fallback_success_non_substantive:
         intent["dispatches"][1]["fallback_models"] = ["gemini-2.5-pro"]
         result["results"][1]["fallback_candidate_chain"] = ["gemini-2.5-pro"]
@@ -981,6 +1009,97 @@ def main() -> int:
                 "to fail before provider invocation; "
                 f"rc={fallback_p14.returncode} marker={fallback_marker.exists()}\n"
                 f"stdout={fallback_p14.stdout}\nstderr={fallback_p14.stderr}"
+            )
+
+        restricted_root = tmp_parent / "fallback-model-restrictions"
+        restricted_artifact_root = restricted_root / "reviews"
+        restricted_marker = restricted_root / "provider-invoked.marker"
+        restricted_bin = restricted_root / "bin" / "gemini"
+        write(
+            restricted_bin,
+            "#!/bin/sh\n"
+            f"printf invoked > {shlex.quote(str(restricted_marker))}\n"
+            "exit 0\n",
+        )
+        restricted_bin.chmod(0o755)
+        restricted_prompt = restricted_root / "prompt.md"
+        write(restricted_prompt, "fixture prompt\n")
+        restricted_artifact = restricted_artifact_root / "restricted.md"
+        restricted_intent = restricted_artifact_root / "restricted-dispatch-intent.yaml"
+        restricted_result = restricted_artifact_root / "restricted-dispatch-result.yaml"
+        write(
+            restricted_intent,
+            yaml.safe_dump(
+                {
+                    "artifact_root": rel(restricted_artifact_root),
+                    "authoring_session_family": "codex",
+                    "model_restrictions": {
+                        "gemini": {
+                            "denied_models": ["gemini-2.5-flash"],
+                        }
+                    },
+                    "dispatches": [
+                        {
+                            "dispatch_id": "fallback-model-restrictions",
+                            "family": "gemini",
+                            "role": "adversarial",
+                            "review_mode": "fixture",
+                            "expected_provider": "gemini",
+                            "expected_cli": "gemini",
+                            "expected_model": "auto",
+                            "expected_artifact": rel(restricted_artifact),
+                            "evidence_cap": "static-inspection",
+                            "dispatch_method": "external-cli",
+                            "fallback_models": ["gemini-2.5-flash"],
+                            "status": "pending",
+                        }
+                    ],
+                },
+                sort_keys=False,
+            ),
+        )
+        restricted = subprocess.run(
+            [
+                "bash",
+                str(DISPATCH),
+                "--adopter-root",
+                str(ROOT),
+                "--family",
+                "gemini",
+                "--lens",
+                "adversarial",
+                "--prompt-file",
+                str(restricted_prompt),
+                "--model",
+                "auto",
+                "--dispatch-id",
+                "fallback-model-restrictions",
+                "--artifact-path",
+                rel(restricted_artifact),
+                "--intent-file",
+                str(restricted_intent),
+                "--result-file",
+                str(restricted_result),
+                "--cli-binary",
+                str(restricted_bin),
+                "--test-mode",
+            ],
+            cwd=ROOT,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        restricted_output = restricted.stdout + restricted.stderr
+        if (
+            restricted.returncode != 64
+            or "denied by model_restrictions" not in restricted_output
+            or restricted_marker.exists()
+        ):
+            failures.append(
+                "fallback model restrictions wrapper check: expected denied fallback "
+                "to fail before provider invocation; "
+                f"rc={restricted.returncode} marker={restricted_marker.exists()}\n"
+                f"stdout={restricted.stdout}\nstderr={restricted.stderr}"
             )
 
         symlink_root = tmp_parent / "artifact-root-symlink"
@@ -2378,13 +2497,29 @@ def main() -> int:
         bad_fallback_order = run_verify(bad_fallback_order_intent, bad_fallback_order_result)
         if (
             bad_fallback_order.returncode == 0
-            or "!= intent.fallback_models[0] 'gemini-2.5-flash'"
+            or "!= intent.fallback_models[0] 'gemini-3.5-flash'"
             not in (bad_fallback_order.stdout + bad_fallback_order.stderr)
         ):
             failures.append(
                 "advisory verifier: expected fallback chain order mismatch to hard-fail; "
                 f"rc={bad_fallback_order.returncode}\nstdout={bad_fallback_order.stdout}\n"
                 f"stderr={bad_fallback_order.stderr}"
+            )
+
+        restricted_model_intent, restricted_model_result = build_case(
+            tmp_parent / "restricted-denied-model",
+            restricted_denied_model=True,
+        )
+        restricted_model = run_verify(restricted_model_intent, restricted_model_result)
+        if (
+            restricted_model.returncode == 0
+            or "denied by model_restrictions"
+            not in (restricted_model.stdout + restricted_model.stderr)
+        ):
+            failures.append(
+                "advisory verifier: expected denied fallback model to hard-fail; "
+                f"rc={restricted_model.returncode}\nstdout={restricted_model.stdout}\n"
+                f"stderr={restricted_model.stderr}"
             )
 
         bad_fallback_substance_intent, bad_fallback_substance_result = build_case(

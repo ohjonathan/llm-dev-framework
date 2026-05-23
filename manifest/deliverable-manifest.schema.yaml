@@ -53,6 +53,9 @@
 #   - cli_capability_matrix.<family>.fallback_models[] — ordered
 #     fallback preference (declarative in v1.3 per R-22 / R-32;
 #     mechanical cross-provider fall-through is v1.4).
+#   - cli_capability_matrix.<family>.model_restrictions — optional
+#     exact model allow/deny policy that dispatch intents should copy
+#     into their top-level `model_restrictions.<family>` block.
 #   - cli_capability_matrix.<family>.writes_files_non_interactively —
 #     declarative flag (v1.4 mechanical consumer — R-30 / #36).
 #   - review_rounds[].consolidation_mode — declarative at v1.3
@@ -584,6 +587,33 @@ properties:
           items:
             type: string
             minLength: 1
+        model_restrictions:
+          description: |
+            Optional exact model policy for this family. `denied_models`
+            names concrete model identifiers that must not be invoked when
+            explicitly listed as fallback candidates. `allowed_models`, when
+            non-empty, narrows explicit fallback/model provenance to that
+            exact set. Dispatch intents should copy this block into their
+            top-level `model_restrictions.<family>` entry so
+            `dispatch-family-review.sh` can reject blocked fallback
+            candidates before provider invocation and
+            `verify-family-dispatch.sh` can re-check committed provenance.
+            Delegated CLI defaults are only enforceable when the CLI reports
+            a concrete resolved model; `cli-default-unknown` cannot prove a
+            strict allow-list.
+          type: object
+          additionalProperties: false
+          properties:
+            denied_models:
+              type: array
+              items:
+                type: string
+                minLength: 1
+            allowed_models:
+              type: array
+              items:
+                type: string
+                minLength: 1
         writes_files_non_interactively:
           description: |
             (v1.3+) True if the family's CLI writes directly to a file

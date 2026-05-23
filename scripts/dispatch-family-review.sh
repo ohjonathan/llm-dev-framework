@@ -124,6 +124,11 @@
 #   prints the last attempt's stderr tail. No silent retry maze; no
 #   unbounded loop; no behavior change when fallback_models is absent
 #   or when the primary succeeds with verdict-shaped output.
+#   Optional `model_restrictions` may appear either at intent top-level
+#   keyed by family (`model_restrictions.gemini`) or on a dispatch
+#   entry. `denied_models[]` rejects named fallback candidates before
+#   CLI invocation. `allowed_models[]`, when non-empty, narrows named
+#   fallback candidates to that exact set.
 #   --orchestrator-family <f> the orchestrator session's own family.
 #                             Required when passing a literal --model
 #                             for same-family dispatch; otherwise
@@ -933,8 +938,11 @@ import sys, yaml, json
 
 intent_path, did, family = sys.argv[1:4]
 
+def norm_model(value):
+    return str(value or "").strip().lower()
+
 def same_family_model(family, model):
-    m = str(model).strip().lower()
+    m = norm_model(model)
     if not m:
         return False
     if family == "gemini":
@@ -951,10 +959,66 @@ def same_family_model(family, model):
         return m == "gpt" or m.startswith("gpt-")
     return False
 
+def merge_model_restrictions(intent, dispatch, family):
+    problems = []
+    denied = set()
+    allowed_sets = []
+
+    def read_policy(raw, label):
+        if raw in (None, ""):
+            return
+        if not isinstance(raw, dict):
+            problems.append(f"{label} must be a mapping")
+            return
+        values = raw.get("denied_models") or []
+        if not isinstance(values, list):
+            problems.append(f"{label}.denied_models must be a list")
+        else:
+            for item in values:
+                if not isinstance(item, str) or not item.strip():
+                    problems.append(f"{label}.denied_models entries must be non-empty strings")
+                else:
+                    denied.add(norm_model(item))
+        values = raw.get("allowed_models") or []
+        if not isinstance(values, list):
+            problems.append(f"{label}.allowed_models must be a list")
+        elif values:
+            allowed = set()
+            for item in values:
+                if not isinstance(item, str) or not item.strip():
+                    problems.append(f"{label}.allowed_models entries must be non-empty strings")
+                else:
+                    allowed.add(norm_model(item))
+            if allowed:
+                allowed_sets.append(allowed)
+
+    top = intent.get("model_restrictions") or {}
+    if top:
+        if not isinstance(top, dict):
+            problems.append("model_restrictions must be a mapping keyed by family")
+        else:
+            read_policy(top.get(family) or top.get(str(family).lower()), f"model_restrictions.{family}")
+    read_policy(dispatch.get("model_restrictions"), f"dispatch {did} model_restrictions")
+    return {"denied": denied, "allowed_sets": allowed_sets}, problems
+
+def restriction_problem(model, policy):
+    m = norm_model(model)
+    if not m:
+        return None
+    if m in policy["denied"]:
+        return f"model {model!r} is denied by model_restrictions"
+    if policy["allowed_sets"] and not all(m in allowed for allowed in policy["allowed_sets"]):
+        return f"model {model!r} is not listed in allowed_models"
+    return None
+
 with open(sys.argv[1]) as f:
     intent = yaml.safe_load(f) or {}
 for d in (intent.get("dispatches") or []):
     if d.get("dispatch_id") == did:
+        policy, policy_problems = merge_model_restrictions(intent, d, family)
+        if policy_problems:
+            print("ERR:" + "; ".join(policy_problems), end="")
+            sys.exit(0)
         chain = d.get("fallback_models") or []
         # Defensive: reject non-list or non-string/empty items.
         if not isinstance(chain, list):
@@ -972,6 +1036,11 @@ for d in (intent.get("dispatches") or []):
                 f"{family!r}; cross-family substitute models require a separate intent entry: {bad!r}",
                 end="",
             )
+            sys.exit(0)
+        blocked = [restriction_problem(x, policy) for x in chain]
+        blocked = [x for x in blocked if x]
+        if blocked:
+            print("ERR:" + "; ".join(blocked), end="")
             sys.exit(0)
         print(json.dumps(chain))
         sys.exit(0)

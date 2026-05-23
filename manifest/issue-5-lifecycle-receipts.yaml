@@ -124,9 +124,13 @@ cli_capability_matrix:
     doc_index: true
     evidence_cap: static-inspection
     fallback_models:
+      - gemini-3.5-flash
+      - gemini-3.1-flash
       - gemini-3.1-pro-preview
       - gemini-2.5-pro
-      - gemini-2.5-flash
+    model_restrictions:
+      denied_models:
+        - gemini-2.5-flash
     writes_files_non_interactively: false
 
 smoke_checks:
