@@ -325,6 +325,7 @@ lifecycle receipts, or receipt schemas.
   `<ANGLE_UPPER>` strings beyond the allowed placeholder set.
 - Smoke-test Output B with:
   - `bash scripts/generate-overlays.sh --target all --out "$tmp/out" --force`
+  - `python3 examples/runtime-overlay-fixture.py`
   - `python3 -m json.tool "$tmp/out/overlays/codex/.codex-plugin/plugin.json"`
   - `claude plugin validate --strict "$tmp/out/overlays/claude"` when Claude
     Code is installed.

@@ -235,6 +235,8 @@ explicit `evidence_role: gate-run-artifact-only` field into its artifact.
 - `ontos map --verbose` has no new warning for this document.
 - `scripts/generate-overlays.sh --target all --out <tmp> --force` emits all
   runtime packages.
+- `python3 examples/runtime-overlay-fixture.py` verifies generated metadata,
+  manifests, wrapper delegation, and gate-run artifact formatting.
 - Codex plugin JSON parses as valid JSON.
 - `claude plugin validate <tmp>/overlays/claude` passes.
 - `gemini extensions validate <tmp>/overlays/gemini` passes.

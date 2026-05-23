@@ -349,6 +349,7 @@ started_at="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
 "$@" >> "$tmp" 2>&1 || status=$?
 
 {
+  printf '\n'
   echo '```'
   echo
   echo "exit_status: $status"

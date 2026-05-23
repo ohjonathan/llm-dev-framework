@@ -824,6 +824,17 @@ else
 fi
 echo
 
+# Runtime overlay fixture: Output B generation must stay non-evidence,
+# emit valid runtime package metadata/manifests, preserve wrapper
+# delegation, and write well-formed gate-run artifacts outside receipts.
+echo "::: runtime-overlay-fixture.py :::"
+if python3 "$bundle/examples/runtime-overlay-fixture.py"; then
+  :
+else
+  failed+=("runtime-overlay-fixture.py")
+fi
+echo
+
 echo "-----------------------------------------------------------------"
 if [[ ${#failed[@]} -gt 0 ]]; then
   echo "verify-all: FAILED: ${failed[*]}"
