@@ -477,14 +477,36 @@ def build():
 
     def build_fixture(f_id, *, summary, oa_options=None,
                       mutate_receipts=None, slots=None,
-                      extra_manifest=None, omit_inventory=False):
+                      extra_manifest=None, omit_inventory=False,
+                      v3_bypass=None):
+        """v3_bypass (PR #36 P1 round-2 regression fixtures): when set
+        to one of {'omit', 'empty', 'malformed'}, the inventory file
+        carries `schema_version: 3` but mutates `orchestrator_artifacts`
+        to test the new fail-closed guard:
+          - 'omit': field is absent entirely
+          - 'empty': field is `[]`
+          - 'malformed': field is `'not-a-list'` (string scalar)
+        The verifier MUST reject with diagnostic
+        `orchestrator-artifact-required-under-v3`."""
         receipts, queue = build_receipts_for_fixture(f_id, slots=slots)
         if mutate_receipts:
             mutate_receipts(receipts)
         if not omit_inventory:
             oas = build_orchestrator_artifacts(f_id, **(oa_options or {}))
-            write_inventory(HERE / f"receipts-v195-{f_id}.yaml", DELIV,
-                            receipts, orchestrator_artifacts=oas)
+            inv_dict = {
+                "schema_version": 3,
+                "deliverable_id": DELIV,
+                "receipts": receipts,
+                "orchestrator_artifacts": oas,
+            }
+            if v3_bypass == "omit":
+                inv_dict.pop("orchestrator_artifacts", None)
+            elif v3_bypass == "empty":
+                inv_dict["orchestrator_artifacts"] = []
+            elif v3_bypass == "malformed":
+                inv_dict["orchestrator_artifacts"] = "not-a-list"
+            (HERE / f"receipts-v195-{f_id}.yaml").write_text(
+                yaml.safe_dump(inv_dict, sort_keys=False))
             inv_path = f"{REPO_REL}/receipts-v195-{f_id}.yaml"
         else:
             inv_path = None
@@ -603,6 +625,47 @@ def build():
     # shaped dispatch files that aren't worth building solely for the
     # legacy-compat regression guard. v1.9.5 retro records this gap;
     # v1.9.6 candidate carries the regression guard forward.
+
+    # ============================================================
+    # FIXTURE 9: v3-missing-orchestrator-artifacts (P1 round-2)
+    # ============================================================
+    # PR #36 round-2 adopter-review P1 closure. A v3 inventory that
+    # omits orchestrator_artifacts entirely must fail closed with
+    # `orchestrator-artifact-required-under-v3`. Pre-fix this bypass
+    # let v3 inventories certify provider_limited_fallback_complete
+    # via receipts-only fallback, defeating the convention's
+    # load-bearing claim.
+    build_fixture(
+        "v3-missing-orchestrator-artifacts",
+        summary=("v1.9.5 P1 round-2: v3 inventory that OMITS "
+                 "orchestrator_artifacts must fail closed with "
+                 "orchestrator-artifact-required-under-v3."),
+        v3_bypass="omit",
+    )
+
+    # ============================================================
+    # FIXTURE 10: v3-empty-orchestrator-artifacts (P1 round-2)
+    # ============================================================
+    # PR #36 round-2 P1 closure: empty list bypass.
+    build_fixture(
+        "v3-empty-orchestrator-artifacts",
+        summary=("v1.9.5 P1 round-2: v3 inventory with EMPTY "
+                 "orchestrator_artifacts: [] must fail closed with "
+                 "orchestrator-artifact-required-under-v3."),
+        v3_bypass="empty",
+    )
+
+    # ============================================================
+    # FIXTURE 11: v3-malformed-orchestrator-artifacts (P1 round-2)
+    # ============================================================
+    # PR #36 round-2 P1 closure: non-list value bypass.
+    build_fixture(
+        "v3-malformed-orchestrator-artifacts",
+        summary=("v1.9.5 P1 round-2: v3 inventory with MALFORMED "
+                 "orchestrator_artifacts (non-list value) must fail "
+                 "closed with orchestrator-artifact-required-under-v3."),
+        v3_bypass="malformed",
+    )
 
     n_manifests = len(list(HERE.glob("manifest-v195-*.yaml")))
     n_receipts = len(list(HERE.glob("receipts-v195-*.yaml")))

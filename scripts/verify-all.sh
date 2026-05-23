@@ -437,6 +437,14 @@ v1_9_5_self_receipting_fixtures=(
   "manifest-v195-missing-orchestrator-d6.yaml|provider-limited-fallback|1"
   "manifest-v195-d6-cites-bad-sha.yaml|provider-limited-fallback|1"
   "manifest-v195-strict-p3-rejects-counts-toward-true.yaml|provider-limited-fallback|1"
+  # PR #36 round-2 P1 closure (adopter review 2026-05-23). A v3
+  # inventory that omits / empties / malforms orchestrator_artifacts[]
+  # must fail closed with orchestrator-artifact-required-under-v3;
+  # without these regression fixtures the convention could be
+  # bypassed down to receipts-only proof.
+  "manifest-v195-v3-missing-orchestrator-artifacts.yaml|provider-limited-fallback|1"
+  "manifest-v195-v3-empty-orchestrator-artifacts.yaml|provider-limited-fallback|1"
+  "manifest-v195-v3-malformed-orchestrator-artifacts.yaml|provider-limited-fallback|1"
 )
 v1_9_5_fail=0
 v1_9_5_skip=0

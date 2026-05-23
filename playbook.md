@@ -1756,6 +1756,13 @@ you have two honest paths at D.6:
    exits `provider_limited_fallback_complete` instead of
    `review_pending` because the convention discharges the
    orchestrator-authored decision artifacts via hash-binding.
+   **Note (PR #36 round-2):** `schema_version: 3` REQUIRES a
+   non-empty `orchestrator_artifacts[]` list. A v3 inventory
+   without it fails closed with
+   `orchestrator-artifact-required-under-v3` at both the schema
+   layer and the verifier layer — there is no "v3-shaped but
+   convention-opted-out" inventory. If you want receipts-only
+   proof, stay on `schema_version: 2`.
 
 **When to adopt the self-receipting path.**
 

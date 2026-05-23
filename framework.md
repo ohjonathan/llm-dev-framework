@@ -1886,11 +1886,18 @@ self-receipting is deferred to v1.9.5 via
 ### v1.9.5 — Framework-slice self-receipting (schema v3 additive)
 
 The lifecycle-receipt-inventory schema bumps to **v3** (additive
-only). v1 / v2 inventories validate unchanged. v3 adds an optional
-top-level array `orchestrator_artifacts[]` that hash-binds
-orchestrator-authored D.3 / D.4 / D.6 decision artifacts
+on the inventory shape; v1 / v2 inventories validate unchanged).
+v3 adds a top-level array `orchestrator_artifacts[]` that hash-
+binds orchestrator-authored D.3 / D.4 / D.6 decision artifacts
 (canonical-consolidator / fix-author / final-approval roles) to
-declared sha256 values. Framework slices that produce honest D.3 /
+declared sha256 values. **`orchestrator_artifacts[]` is REQUIRED on
+v3 inventories** (PR #36 round-2 P1 closure, 2026-05-23) — the
+field's presence is the convention's load-bearing signal. A v3
+inventory without it would be a category error and is rejected at
+both the schema layer (via the `allOf` block's v3 branch) and the
+verifier layer (via diagnostic
+`orchestrator-artifact-required-under-v3`). Adopters who do NOT
+want the self-receipting convention stay on `schema_version: 2`. Framework slices that produce honest D.3 /
 D.4 / D.6 artifacts can now declare
 `lifecycle_receipt_inventory_path` at a v3 inventory and have
 `scripts/verify-lifecycle.sh --mode provider-limited-fallback`

@@ -169,7 +169,33 @@ regardless of mode.
    YAML block scalars to be invoked as `python3 -c '...'`, avoid
    apostrophes and other single-quote characters in comments and
    strings.
-3. **G-cardinality-4 grep was case-sensitive** but the template
+3. **PR #36 round-2 P1 (adopter review 2026-05-23): v3 inventory
+   bypass.** After PR #36 was pushed, an adopter reviewer found that
+   a v3 inventory could omit / empty / malform
+   `orchestrator_artifacts[]` and still discharge
+   `provider_limited_fallback_complete` via the receipts-only path.
+   The verifier's validation block was gated on
+   `if orchestrator_artifacts_list:` (falsy for missing / empty /
+   non-list), and the schema described `orchestrator_artifacts` as
+   "optional even on v3 inventories." Bypass-friendly by design.
+   Mitigation: round-2 patches the schema (v3 branch of `allOf`
+   now requires `orchestrator_artifacts` with `minItems: 1`) AND
+   the verifier (new diagnostic `orchestrator-artifact-required-
+   under-v3` fires when `inv_schema == 3` and the field is missing
+   / empty / non-list). Three regression fixtures pin the closure.
+   **Framework lesson:** when a schema version EXISTS specifically
+   to enable a convention, the schema MUST require the convention's
+   load-bearing field. "Optional but documented as the point of the
+   version" is bypass-friendly. This is the second adopter-found
+   P1 in two consecutive slices (v1.9.4 PR #35 reviewer-P1; v1.9.5
+   PR #36 reviewer-P1); both fell outside the D.2 adversarial
+   matrix because both were design-level holes rather than
+   implementation bugs. v1.9.6 D.2 adversarial guidance should
+   include a "schema decoration check": for each new schema
+   version, probe whether the convention's load-bearing field can
+   be omitted / emptied / malformed and what happens.
+
+4. **G-cardinality-4 grep was case-sensitive** but the template
    header is `## Self-receipting mode...` (capital S). Initial
    grep `'self-receipt\|self_receipt\|self-receipting'` missed
    the capital-S match → out=0 → FAIL. Mitigation: added `-i`

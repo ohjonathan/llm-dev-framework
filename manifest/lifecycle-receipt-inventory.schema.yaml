@@ -503,10 +503,15 @@ properties:
   orchestrator_artifacts:
     description: |
       (v3+) Hash-bound attestations for orchestrator-authored D.3 /
-      D.4 / D.6 decision artifacts. Optional even on v3 inventories;
-      a v3 inventory without orchestrator_artifacts is permitted but
-      offers no framework-slice discharge advantage over a v2
-      inventory. Forbidden under v1 / v2.
+      D.4 / D.6 decision artifacts. REQUIRED on v3 inventories
+      (this is what makes an inventory v3 — the field's presence is
+      the convention's load-bearing signal; a v3 inventory without
+      orchestrator_artifacts would be a category error and is
+      rejected at both the schema layer and the verifier layer with
+      `orchestrator-artifact-required-under-v3`). Forbidden under
+      v1 / v2 (a v1 / v2 inventory MUST NOT carry this field).
+      Adopters who do NOT want the self-receipting convention stay
+      on schema_version 2.
     type: array
     minItems: 1
     items:
@@ -642,9 +647,17 @@ allOf:
               fallback_disclosure:
                 not: {}
   # ---------------------------------------------------------------------------
-  # v3 (v1.9.5) — orchestrator_artifacts is FORBIDDEN under v1 / v2.
-  # Adopters opting into framework-slice self-receipting must bump
-  # schema_version to 3.
+  # v3 (v1.9.5) — orchestrator_artifacts is FORBIDDEN under v1 / v2 AND
+  # REQUIRED under v3. v3 is the framework-slice self-receipting
+  # convention — the presence of `orchestrator_artifacts[]` is what
+  # makes an inventory v3; a v3 inventory without the field would be a
+  # category error. P1 fix (adopter review 2026-05-23 on PR #36):
+  # without this `required + minItems: 1` rule, a v3 inventory could
+  # omit / empty / garble the field and still discharge
+  # `review_pending` via the receipts-only path, bypassing the
+  # convention's load-bearing claim. Defense in depth: the verifier
+  # also enforces this with diagnostic
+  # `orchestrator-artifact-required-under-v3`.
   # ---------------------------------------------------------------------------
   - if:
       properties:
@@ -655,3 +668,14 @@ allOf:
       properties:
         orchestrator_artifacts:
           not: {}
+  - if:
+      properties:
+        schema_version:
+          const: 3
+      required: [schema_version]
+    then:
+      required: [orchestrator_artifacts]
+      properties:
+        orchestrator_artifacts:
+          type: array
+          minItems: 1

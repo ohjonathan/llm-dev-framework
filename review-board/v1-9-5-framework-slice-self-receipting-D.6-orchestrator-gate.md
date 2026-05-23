@@ -178,6 +178,36 @@ actions separately from agent actions":
 - **Schedule v1.9.6 continuation prompt.** Agent writes the v1.9.5 retro's "Concrete v(N+1) recommendations" but does not create the v1.9.6 handoff prompt (would happen at v1.9.5 closure).
 - **Decide #26 / #27 disposition.** Agent does not touch these (carried to v1.10.0).
 
+## PR #36 round-2 P1 closure (post-gate adopter review, 2026-05-23)
+
+After this D.6 gate was authored and PR #36 pushed, an adopter
+reviewer found a P1: a v3 inventory could omit / empty / malform
+`orchestrator_artifacts[]` and still certify
+`provider_limited_fallback_complete` via the receipts-only path.
+D.4 round-2 closed the bypass at both the schema layer (new v3
+branch of the `allOf` block requires `orchestrator_artifacts` with
+`minItems: 1`) and the verifier layer (new diagnostic
+`orchestrator-artifact-required-under-v3` fires on missing /
+empty / non-list values). Three regression fixtures
+(`manifest-v195-v3-{missing,empty,malformed}-orchestrator-
+artifacts.yaml`) pin the closure; `verify-all.sh` now exercises
+11 v1.9.5 fixtures end-to-end without `--skip-dispatch-verification`.
+
+Post-round-2 gate prereq count: 31 of 31 PASS (was 27 of 27;
+round-2 added G-test-12 / G-test-13 / G-test-14 / G-test-15).
+G-self-receipt-1 cardinality updated from `eq:8` to `eq:11`;
+G-self-receipt-2 diagnostic count from `gte:5` to `gte:6`. New
+regression guards `RG-v195-p1r2-v3-{missing,empty,malformed}-oa`.
+
+The round-2 patch does NOT change the certification statement —
+the convention's claim is the same; round-2 just makes the claim
+mechanically enforced instead of relying on a verifier-side
+truthy-check that missed empty / missing / malformed cases.
+
+See [`review-board/v1-9-5-framework-slice-self-receipting-D.4-fix-summary.md`](v1-9-5-framework-slice-self-receipting-D.4-fix-summary.md)
+§ "Round 2" for the full patch summary and reproduce-pre-fix
+evidence.
+
 ## Conclusion
 
 v1.9.5 lands the framework-slice self-receipting convention. The

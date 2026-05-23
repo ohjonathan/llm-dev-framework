@@ -85,6 +85,33 @@ v1.9.6 (`re_adjudication_queue` candidate
 carried forward from v1.9.1 / v1.9.3 / v1.9.4; reinforced by
 v1.9.5's `forbidden_paths`).
 
+**PR #36 round-2 P1 closure (adopter review 2026-05-23).** The
+original v1.9.5 design treated `orchestrator_artifacts[]` as
+optional even on v3 inventories. An adopter reviewer found that a
+v3 inventory could omit / empty / malform the field and still
+discharge `review_pending` via the receipts-only path, defeating
+the convention's load-bearing claim. Round-2 closes the bypass at
+both layers:
+
+- **Schema:** v3 branch of `allOf` now requires
+  `orchestrator_artifacts` with `minItems: 1`. Missing, empty, or
+  non-list values are rejected by `check-jsonschema`.
+- **Verifier:** when `inv_schema == 3`, the verifier enforces
+  presence + list-shape + non-empty independently of the schema
+  layer, emitting new diagnostic
+  `orchestrator-artifact-required-under-v3`. Defense in depth: the
+  verifier loads YAML directly without re-running check-jsonschema,
+  so a bypass at the schema layer would otherwise slip through.
+- **Three regression fixtures** under
+  `examples/v1_9_5-self-receipting-fixtures/`
+  (`manifest-v195-v3-{missing,empty,malformed}-orchestrator-
+  artifacts.yaml`) pin the closure end-to-end in
+  `scripts/verify-all.sh` without `--skip-dispatch-verification`.
+  Total fixture count bumps from 8 to 11.
+- Adopters who do NOT want the self-receipting convention must
+  stay on `schema_version: 2`. There is no "v3-shaped but
+  convention-opted-out" inventory.
+
 ## v1.9.4 — Dispatch-Entry Lookup Helper (closes v1.9.3 D.2 F3-PEER + F2-ADV)
 
 Patch release that lands the v1.9.3 retro's primary v(N+1) recommendation:

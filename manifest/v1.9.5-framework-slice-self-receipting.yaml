@@ -89,19 +89,21 @@ scope:
     - name: "inv_schema guard widened to include 3"
       command: "grep -c 'inv_schema not in (1, 2, 3)' scripts/verify-lifecycle.sh"
       expect: "gte:1"
-    # All five new diagnostics land.
+    # All six new diagnostics land (five from initial v1.9.5 + one
+    # PR #36 round-2 P1 closure).
     - name: "orchestrator-artifact diagnostics land"
-      command: "grep -c 'orchestrator-artifact-hash-mismatch\\|orchestrator-artifact-tuple-missing\\|orchestrator-artifact-frontmatter-mismatch\\|orchestrator-artifact-re-adjudication-missing\\|orchestrator-artifact-strict-p3-claim-rejected' scripts/verify-lifecycle.sh"
-      expect: "gte:5"
-    # Eight fixture manifests land (six per AC #1-#5 + d6-cites-bad-sha
-    # for AC #5 mechanical-backing enforcement + defensive constant).
-    # The --allow-warn-v3-legacy-p3-exception fixture is deferred to
-    # v1.9.6 (its strict-P3 path requires verify-family-dispatch.sh-
-    # shaped dispatch files that aren't worth building solely for the
-    # legacy-compat regression guard).
-    - name: "v1.9.5 fixture set has eight manifests"
+      command: "grep -c 'orchestrator-artifact-hash-mismatch\\|orchestrator-artifact-tuple-missing\\|orchestrator-artifact-frontmatter-mismatch\\|orchestrator-artifact-re-adjudication-missing\\|orchestrator-artifact-strict-p3-claim-rejected\\|orchestrator-artifact-required-under-v3' scripts/verify-lifecycle.sh"
+      expect: "gte:6"
+    # Eleven fixture manifests land (six per AC #1-#5 + d6-cites-bad-sha
+    # for AC #5 mechanical-backing enforcement + defensive constant +
+    # three PR #36 round-2 P1-closure fixtures for the v3-omit / v3-empty
+    # / v3-malformed bypass paths). The --allow-warn-v3-legacy-p3-exception
+    # fixture is deferred to v1.9.6 (its strict-P3 path requires
+    # verify-family-dispatch.sh-shaped dispatch files that aren't worth
+    # building solely for the legacy-compat regression guard).
+    - name: "v1.9.5 fixture set has eleven manifests"
       command: "ls examples/v1_9_5-self-receipting-fixtures/manifest-v195-*.yaml | wc -l | tr -d ' '"
-      expect: "eq:8"
+      expect: "eq:11"
     # verify-all wires the new loop.
     - name: "verify-all.sh exercises v1_9_5_self_receipting_fixtures loop"
       command: "grep -c 'v1_9_5_self_receipting_fixtures' scripts/verify-all.sh"
@@ -237,6 +239,16 @@ regression_guards:
     owns_deliverable_id: v1-9-5-framework-slice-self-receipting
   # --allow-warn compat deferred to v1.9.6 (fixture removed; v1.9.5 retro
   # records the gap).
+  # PR #36 round-2 P1 closure: v3 inventory bypass-path regression guards.
+  - name: "RG-v195-p1r2-v3-missing-oa: v3 inventory missing orchestrator_artifacts fails closed"
+    command: "bash scripts/verify-lifecycle.sh examples/v1_9_5-self-receipting-fixtures/manifest-v195-v3-missing-orchestrator-artifacts.yaml --mode provider-limited-fallback"
+    owns_deliverable_id: v1-9-5-framework-slice-self-receipting
+  - name: "RG-v195-p1r2-v3-empty-oa: v3 inventory with empty orchestrator_artifacts fails closed"
+    command: "bash scripts/verify-lifecycle.sh examples/v1_9_5-self-receipting-fixtures/manifest-v195-v3-empty-orchestrator-artifacts.yaml --mode provider-limited-fallback"
+    owns_deliverable_id: v1-9-5-framework-slice-self-receipting
+  - name: "RG-v195-p1r2-v3-malformed-oa: v3 inventory with non-list orchestrator_artifacts fails closed"
+    command: "bash scripts/verify-lifecycle.sh examples/v1_9_5-self-receipting-fixtures/manifest-v195-v3-malformed-orchestrator-artifacts.yaml --mode provider-limited-fallback"
+    owns_deliverable_id: v1-9-5-framework-slice-self-receipting
   # Strict-P3 regression
   - name: "RG-v195-strict-p3-regression: issue-5 strict-P3 production fixture in verify-all.sh still passes"
     command: "bash scripts/verify-all.sh"
@@ -330,18 +342,42 @@ gate_prerequisites:
     verification:
       command: "bash scripts/verify-all.sh 2>&1 | grep -c 'v1_9_5_self_receipting_fixtures\\|manifest-v195-'"
       expect: "gte:1"
+  - id: G-test-12
+    category: test
+    description: "PR #36 round-2 P1 closure: v3 inventory that OMITS orchestrator_artifacts fails closed with orchestrator-artifact-required-under-v3 (would otherwise certify provider_limited_fallback_complete via receipts-only bypass)."
+    verification:
+      command: "bash scripts/verify-lifecycle.sh examples/v1_9_5-self-receipting-fixtures/manifest-v195-v3-missing-orchestrator-artifacts.yaml --mode provider-limited-fallback 2>&1 | grep -c 'orchestrator-artifact-required-under-v3'"
+      expect: "gte:1"
+  - id: G-test-13
+    category: test
+    description: "PR #36 round-2 P1 closure: v3 inventory with EMPTY orchestrator_artifacts: [] fails closed with orchestrator-artifact-required-under-v3."
+    verification:
+      command: "bash scripts/verify-lifecycle.sh examples/v1_9_5-self-receipting-fixtures/manifest-v195-v3-empty-orchestrator-artifacts.yaml --mode provider-limited-fallback 2>&1 | grep -c 'orchestrator-artifact-required-under-v3'"
+      expect: "gte:1"
+  - id: G-test-14
+    category: test
+    description: "PR #36 round-2 P1 closure: v3 inventory with MALFORMED orchestrator_artifacts (non-list value) fails closed with orchestrator-artifact-required-under-v3."
+    verification:
+      command: "bash scripts/verify-lifecycle.sh examples/v1_9_5-self-receipting-fixtures/manifest-v195-v3-malformed-orchestrator-artifacts.yaml --mode provider-limited-fallback 2>&1 | grep -c 'orchestrator-artifact-required-under-v3'"
+      expect: "gte:1"
+  - id: G-test-15
+    category: test
+    description: "PR #36 round-2 P1 closure (schema layer): check-jsonschema rejects a v3 inventory that omits orchestrator_artifacts (schema-side defense-in-depth alongside the verifier-side guard)."
+    verification:
+      command: "check-jsonschema --schemafile manifest/lifecycle-receipt-inventory.schema.yaml examples/v1_9_5-self-receipting-fixtures/receipts-v195-v3-missing-orchestrator-artifacts.yaml 2>&1 | grep -ci 'orchestrator_artifacts.*required\\|required.*orchestrator_artifacts'"
+      expect: "gte:1"
   - id: G-self-receipt-1
     category: cardinality
-    description: "Eight v1.9.5 self-receipting fixture manifests present (six for AC #1-#5 + AC #5 mechanical-backing enforcement + defensive constant). The --allow-warn-v3-legacy-p3-exception fixture is deferred to v1.9.6."
+    description: "Eleven v1.9.5 self-receipting fixture manifests present (six for AC #1-#5 + AC #5 mechanical-backing enforcement + defensive constant + three PR #36 round-2 P1-closure fixtures: v3-omit, v3-empty, v3-malformed). The --allow-warn-v3-legacy-p3-exception fixture is deferred to v1.9.6."
     verification:
       command: "ls examples/v1_9_5-self-receipting-fixtures/manifest-v195-*.yaml | wc -l | tr -d ' '"
-      expect: "eq:8"
+      expect: "eq:11"
   - id: G-self-receipt-2
     category: test
-    description: "All five new orchestrator-artifact diagnostics are present in scripts/verify-lifecycle.sh source."
+    description: "All six new orchestrator-artifact diagnostics are present in scripts/verify-lifecycle.sh source (five from initial v1.9.5 + orchestrator-artifact-required-under-v3 from PR #36 round-2 P1 closure)."
     verification:
-      command: "grep -c 'orchestrator-artifact-hash-mismatch\\|orchestrator-artifact-tuple-missing\\|orchestrator-artifact-frontmatter-mismatch\\|orchestrator-artifact-re-adjudication-missing\\|orchestrator-artifact-strict-p3-claim-rejected' scripts/verify-lifecycle.sh"
-      expect: "gte:5"
+      command: "grep -c 'orchestrator-artifact-hash-mismatch\\|orchestrator-artifact-tuple-missing\\|orchestrator-artifact-frontmatter-mismatch\\|orchestrator-artifact-re-adjudication-missing\\|orchestrator-artifact-strict-p3-claim-rejected\\|orchestrator-artifact-required-under-v3' scripts/verify-lifecycle.sh"
+      expect: "gte:6"
   - id: G-self-receipt-3
     category: test
     description: "Pass fixture's D.6 file body cites every orchestrator_artifact sha verbatim (mechanical D.6 backing per AC #5)."

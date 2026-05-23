@@ -1189,12 +1189,53 @@ inv_schema = inventory.get("schema_version")
 if inv_schema not in (1, 2, 3):
     # v1.9.5 widened (1, 2) → (1, 2, 3) to admit framework-slice self-
     # receipting inventories. v3 ⊇ v2 ⊇ v1 for every existing receipts-
-    # side predicate; v3 adds optional orchestrator_artifacts on top
+    # side predicate; v3 REQUIRES orchestrator_artifacts on top
     # (see manifest/lifecycle-receipt-inventory.schema.yaml and
     # docs/specs/v1.9.5-framework-slice-self-receipting-spec.md § 5.1).
     fail(f"inventory schema_version must be 1, 2, or 3, got {inv_schema!r}")
     emit_status("review_pending")
     sys.exit(1)
+
+# v1.9.5 P1 closure (PR #36 round-2, adopter review 2026-05-23):
+# v3 inventories MUST carry a non-empty `orchestrator_artifacts[]`
+# list. Without this fail-closed guard, a framework slice could
+# declare `schema_version: 3` to claim convention engagement but
+# omit / empty / malform the array and still discharge
+# `review_pending` via the receipts-only path, making the
+# self-receipting claim NOT mechanically load-bearing. The schema
+# layer also enforces this via the v3 branch of the `allOf` block;
+# the verifier-side guard is defense in depth (the verifier loads
+# YAML directly without re-running check-jsonschema, so a bypass at
+# the schema layer would otherwise slip through).
+if inv_schema == 3:
+    oa_raw = inventory.get("orchestrator_artifacts")
+    if oa_raw is None:
+        fail(
+            "orchestrator-artifact-required-under-v3: "
+            "schema_version=3 requires orchestrator_artifacts[]; "
+            "the field is missing. Adopters who do not want the "
+            "framework-slice self-receipting convention must stay "
+            "on schema_version 2."
+        )
+        emit_status("review_pending")
+        sys.exit(1)
+    if not isinstance(oa_raw, list):
+        fail(
+            "orchestrator-artifact-required-under-v3: "
+            "schema_version=3 requires orchestrator_artifacts[] to be a list; "
+            f"got {type(oa_raw).__name__} value={oa_raw!r}."
+        )
+        emit_status("review_pending")
+        sys.exit(1)
+    if not oa_raw:
+        fail(
+            "orchestrator-artifact-required-under-v3: "
+            "schema_version=3 requires orchestrator_artifacts[] to be "
+            "non-empty (minItems: 1). An empty list defeats the "
+            "convention's load-bearing claim."
+        )
+        emit_status("review_pending")
+        sys.exit(1)
 if (inventory.get("deliverable_id") or "").strip() != deliverable_id:
     fail(
         f"inventory.deliverable_id={inventory.get('deliverable_id')!r} "

@@ -136,9 +136,35 @@ All five ACs satisfied. Plus the defensive
 `counts_toward_strict_p3: false` constant is enforced regardless of
 mode.
 
+## Round-2 re-verification (PR #36 P1 closure)
+
+After PR #36 was pushed, an adopter reviewer found a P1 bypass
+(v3 inventory without `orchestrator_artifacts` certifies
+`provider_limited_fallback_complete` via receipts-only path).
+D.4 round-2 closed the bypass at both the schema layer and the
+verifier layer; this D.5 round-2 re-verification confirms:
+
+1. Each of the three bypass shapes (omit / empty / malformed)
+   exits 1 with diagnostic `orchestrator-artifact-required-under-v3`
+   post-round-2.
+2. Schema-layer rejection via `check-jsonschema --schemafile
+   manifest/lifecycle-receipt-inventory.schema.yaml` on the new
+   round-2 receipts files emits the appropriate JSON Schema errors
+   ("'orchestrator_artifacts' is a required property" for omit;
+   "[] should be non-empty" for empty; "'not-a-list' is not of type
+   'array'" for malformed).
+3. The eight pre-round-2 fixtures continue to behave identically.
+4. `bash scripts/verify-all.sh` PASSED end-to-end with the 11-fixture
+   v1.9.5 loop.
+5. Strict-P3 issue-5 regression preserved.
+6. All 31 manifest gate prereqs PASS post-round-2.
+
+The round-2 patch is structurally sound and closes the contract
+hole the adopter reviewer found.
+
 ## Findings raised by D.5
 
-None new. D.5 confirms the D.4 patch closes F1-ADV (the sole D.2
+None new (round-2 closed the single P1 from the round-1 review). D.5 confirms the D.4 patch closes F1-ADV (the sole D.2
 should-fix) without regression. The remaining D.2 minor findings
 (F1-PEER/F2-ADV provider-equality, F3-PEER allow-warn fixture,
 F1-ALIGN empty queue, F2-ALIGN supersedes-section codification,
