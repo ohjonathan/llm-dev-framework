@@ -136,6 +136,8 @@ cli_capability_matrix:
     # (v1.9.2+) Model restrictions are family-generic. This demonstrative
     # allow-list keeps the Claude Sonnet row pinned to the Sonnet alias
     # while the Gemini row below demonstrates deny-list fallback policy.
+    # Documentation-only here; runtime enforcement requires copying the
+    # same shape into dispatch intent `model_restrictions.<family>`.
     model_restrictions:
       allowed_models:
         - sonnet

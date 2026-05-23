@@ -644,6 +644,9 @@ def build_case(
                 "denied_models": ["sonnet"],
             }
         }
+        # Primary-denial verifier case: mutate observed primary model
+        # provenance, not fallback_chain, to prove non-Gemini policy
+        # applies before any fallback path is involved.
         intent["dispatches"][1]["expected_model"] = "auto"
         result["results"][1]["model_id"] = "auto"
         result["results"][1]["resolved_model"] = "sonnet"
