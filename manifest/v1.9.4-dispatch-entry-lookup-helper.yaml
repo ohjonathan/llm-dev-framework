@@ -1,0 +1,329 @@
+manifest_version: "1.9.4"
+id: v1-9-4-dispatch-entry-lookup-helper
+slug: v1-9-4-dispatch-entry-lookup-helper
+summary: "v1.9.4 framework slice (lookup-helper-only): closes the two should-fix findings v1.9.3 deferred — F3-PEER (lookup-order inconsistency between expected and covering fallback dispatch-entry-lookup paths) and F2-ADV (extra-entry ordering precedence when multiple (family, role) candidates exist) — AND the PR #35 round-2 reviewer P1 (tier-terminal-on-structural-match: an exact-id entry with status=failed must not be silently bypassed by a looser hash-matching completed entry). Adds a shared `_match_dispatch_entry` helper inside the embedded Python in scripts/verify-lifecycle.sh that all three call sites (strict / expected-fallback / covering-fallback) use, and refactors the call sites to delegate to it. The helper applies a uniform lookup tier order — exact dispatch_id → (optional legacy prefix) → (optional family/role-only) — collects structural matches per tier first (regardless of status) so any tier with a structural match is terminal (no fallthrough to looser tiers when all structural matches are status-rejected), then filters by accepted_statuses inside the fired tier and prefers the entry whose prompt_sha256 / artifact_sha256 / artifact_path basename hash-matches the receipt; ambiguous same-tier cases (multiple candidates, none hash-match) fail closed with the existing `dispatch-entry-not-found` diagnostic, and tier-terminal-with-all-status-rejected cases fall through to the caller as `dispatch-entry-not-found: entry status=X not in recognized completion set ...` via the rejected_status_first info field. Four new fixtures pin the new behavior (wrong-first/correct-second, no-match-ambiguous, covering-mirrors-expected, plus the PR #35 round-2 exact-failed-loose-completed regression). The slice does NOT change `scripts/verify-family-dispatch.sh`, does NOT weaken strict-P3, and does NOT add new diagnostic names. The v1.9.3 retro's secondary candidate — framework-slice self-receipting — is intentionally SPLIT out per the orchestrator prompt's split rule (touches schema / template / doctrine surfaces that cannot be additively dogfooded in one slice). It is deferred to a v1.9.5 continuation prompt; deferral notes are recorded in CHANGELOG.md, ROADMAP.md, this manifest, the v1.9.4 D.6 gate, and the v1.9.4 retro."
+
+deliverable_type: standard
+
+owners:
+  - "Jonathan Oh"
+
+# Supersession of v1.9.3 deferred should-fixes (F3-PEER, F2-ADV) is
+# recorded in:
+#   - this summary
+#   - docs/specs/v1.9.4-dispatch-entry-lookup-helper-spec.md
+#   - docs/retros/v1-9-3-fallback-hash-binding-retro.md § "Deferred follow-ups"
+# The `supersedes:` top-level field is not in the v1.9.4 schema (carried
+# forward from v1.9.3). Documenting the deferral chain in comments +
+# spec + retro is faithful and does not require a schema extension.
+#
+# v1.9.5 candidate (split out per orchestrator prompt rule): framework-
+# slice self-receipting convention. Recorded in CHANGELOG.md, ROADMAP.md,
+# this manifest, the v1.9.4 D.6 gate, and the v1.9.4 retro. Not in
+# scope for v1.9.4.
+
+scope:
+  allowed_paths:
+    - manifest/v1.9.4-dispatch-entry-lookup-helper.yaml
+    - manifest/deliverable-manifest.schema.yaml
+    - scripts/verify-lifecycle.sh
+    - scripts/verify-all.sh
+    - examples/v1_8-fallback-fixtures/_build_fixtures.py
+    - examples/v1_8-fallback-fixtures/
+    - docs/specs/v1.9.4-dispatch-entry-lookup-helper-spec.md
+    - docs/trackers/v1-9-4-dispatch-entry-lookup-helper.md
+    - docs/retros/v1-9-4-dispatch-entry-lookup-helper-retro.md
+    - review-board/v1-9-4-dispatch-entry-lookup-helper-D.2-codex-peer.md
+    - review-board/v1-9-4-dispatch-entry-lookup-helper-D.2-codex-alignment.md
+    - review-board/v1-9-4-dispatch-entry-lookup-helper-D.2-codex-adversarial.md
+    - review-board/v1-9-4-dispatch-entry-lookup-helper-D.2-dispatch-intent.yaml
+    - review-board/v1-9-4-dispatch-entry-lookup-helper-D.2-dispatch-result.yaml
+    - review-board/v1-9-4-dispatch-entry-lookup-helper-D.3-verdict.md
+    - review-board/v1-9-4-dispatch-entry-lookup-helper-D.4-fix-summary.md
+    - review-board/v1-9-4-dispatch-entry-lookup-helper-D.5-claude-verifier.md
+    - review-board/v1-9-4-dispatch-entry-lookup-helper-D.5-dispatch-result.yaml
+    - review-board/v1-9-4-dispatch-entry-lookup-helper-D.6-orchestrator-gate.md
+    - docs/handoffs/2026-05-23-v1-9-5-framework-slice-self-receipting-orchestrator-prompt.md
+    - framework.md
+    - playbook.md
+    - README.md
+    - CHANGELOG.md
+    - ROADMAP.md
+    - docs/specs/v1.8-provider-limited-fallback-spec.md
+  forbidden_paths:
+    - docs/logs/
+    - scripts/verify-family-dispatch.sh
+  forbidden_symbols: []
+  cardinality_assertions:
+    - name: "v1.9.4 spec exists"
+      command: "test -f docs/specs/v1.9.4-dispatch-entry-lookup-helper-spec.md && echo OK"
+      expect: "literal:OK"
+    # The shared lookup helper lands as a single function. Grep for the
+    # function name + its docstring sentinel ("Lookup tiers") inside
+    # verify-lifecycle.sh; both strings exist iff the helper is present.
+    - name: "shared lookup helper lands in verify-lifecycle.sh"
+      command: "grep -c '_match_dispatch_entry\\|Lookup tiers' scripts/verify-lifecycle.sh"
+      expect: "gte:2"
+    # F3-PEER closure check: the three call sites all use the helper.
+    # Each call site emits a unique sentinel comment (the v1.9.4 caller
+    # marker) right before the call. Without the refactor the marker is
+    # absent.
+    - name: "three lookup call sites delegate to the helper (strict, expected, covering)"
+      command: "grep -c 'v1.9.4 lookup-helper call' scripts/verify-lifecycle.sh"
+      expect: "eq:3"
+    # F2-ADV closure check: the helper's hash-tiebreaker scoring lands.
+    # (D.4 fix for D.2 F2-ALIGN: dropped stale `hash_match_score`
+    # alternation; only `_dispatch_entry_score` exists.)
+    - name: "helper scores candidate hash-matches"
+      command: "grep -c '_dispatch_entry_score' scripts/verify-lifecycle.sh"
+      expect: "gte:1"
+    # Three new v1.9.4 fixtures (one positive + two negatives covering
+    # the F2-ADV scenarios in both expected and covering paths).
+    - name: "v1.9.4 lookup-wrong-first fixture lands"
+      command: "test -f examples/v1_8-fallback-fixtures/manifest-v18-fallback-lookup-wrong-first-correct-second.yaml && echo OK"
+      expect: "literal:OK"
+    - name: "v1.9.4 lookup-no-match fixture lands"
+      command: "test -f examples/v1_8-fallback-fixtures/manifest-v18-fallback-lookup-no-match-ambiguous.yaml && echo OK"
+      expect: "literal:OK"
+    - name: "v1.9.4 covering lookup fixture lands"
+      command: "test -f examples/v1_8-fallback-fixtures/manifest-v18-fallback-lookup-covering-wrong-first.yaml && echo OK"
+      expect: "literal:OK"
+    # PR #35 reviewer P1: tier-terminal-on-structural-match fixture
+    # — the exact-id status-rejected + unrelated-completed bypass.
+    - name: "v1.9.4 PR #35 P1 fixture lands (tier-terminal-on-structural-match)"
+      command: "test -f examples/v1_8-fallback-fixtures/manifest-v18-fallback-lookup-exact-failed-loose-completed.yaml && echo OK"
+      expect: "literal:OK"
+    - name: "verify-all exercises v1.9.4 lookup fixtures"
+      command: "grep -c 'lookup-wrong-first-correct-second\\|lookup-no-match-ambiguous\\|lookup-covering-wrong-first\\|lookup-exact-failed-loose-completed' scripts/verify-all.sh"
+      expect: "gte:4"
+
+artifacts:
+  spec: "docs/specs/v1.9.4-dispatch-entry-lookup-helper-spec.md"
+  family_verdict: "review-board/v1-9-4-dispatch-entry-lookup-helper-<phase>-<family>-<role>.md"
+  canonical_verdict: "review-board/v1-9-4-dispatch-entry-lookup-helper-<phase>-verdict.md"
+  fix_summary: "review-board/v1-9-4-dispatch-entry-lookup-helper-D.4-fix-summary.md"
+  verification: "review-board/v1-9-4-dispatch-entry-lookup-helper-D.5-<family>-verifier.md"
+  final_approval: "review-board/v1-9-4-dispatch-entry-lookup-helper-D.6-orchestrator-gate.md"
+  retro: "docs/retros/v1-9-4-dispatch-entry-lookup-helper-retro.md"
+
+model_assignments:
+  - phase: "A"
+    assignments:
+      claude: spec-author
+  - phase: "C"
+    assignments:
+      claude: implementation-author
+  - phase: "D.2"
+    assignments:
+      codex: peer
+      codex_alignment: alignment
+      codex_adversarial: adversarial
+  - phase: "D.5"
+    assignments:
+      claude: verifier
+  - phase: "E"
+    assignments:
+      claude: retro
+
+merge_authority:
+  mode: recommendation_only
+
+cross_repo_dependencies: []
+historical_receipt_gaps: []
+gate_only_invariants: []
+convergence_metrics: []
+
+smoke_checks:
+  - phase: "C"
+    checks:
+      - name: "v1.8 + v1.9.x fallback fixture suite still passes end-to-end"
+        command: "python3 examples/v1_8-fallback-fixtures/_build_fixtures.py && bash scripts/verify-all.sh"
+        expect: "exit-0"
+      - name: "wrong-first/correct-second positive fixture binds to the hash-matching entry"
+        command: "bash scripts/verify-lifecycle.sh examples/v1_8-fallback-fixtures/manifest-v18-fallback-lookup-wrong-first-correct-second.yaml --mode provider-limited-fallback"
+        expect: "exit-0"
+      - name: "no-match-ambiguous fixture fails closed with dispatch-entry-not-found"
+        command: "bash scripts/verify-lifecycle.sh examples/v1_8-fallback-fixtures/manifest-v18-fallback-lookup-no-match-ambiguous.yaml --mode provider-limited-fallback || echo REJECTED"
+        expect: "literal:REJECTED"
+      - name: "covering-receipt mirror of wrong-first/correct-second also binds to hash-matching entry"
+        command: "bash scripts/verify-lifecycle.sh examples/v1_8-fallback-fixtures/manifest-v18-fallback-lookup-covering-wrong-first.yaml --mode provider-limited-fallback"
+        expect: "exit-0"
+      - name: "v1.9.1 positive fixture continues to pass (regression guard)"
+        command: "bash scripts/verify-lifecycle.sh examples/v1_8-fallback-fixtures/manifest-v18-external-cli-fell-back-to-no-cli.yaml --mode provider-limited-fallback"
+        expect: "exit-0"
+      - name: "strict-P3 mode still refuses provider-limited fallback evidence"
+        command: "bash scripts/verify-lifecycle.sh examples/v1_8-fallback-fixtures/manifest-v18-external-cli-fell-back-to-no-cli.yaml --mode strict-p3 || echo REFUSED"
+        expect: "literal:REFUSED"
+
+regression_guards:
+  # Schema accepts `name` + `command` (+ optional `owns_deliverable_id`).
+  # The expect/description text lives in the gate_prerequisites below.
+  - name: "RG-f3-peer: expected and covering lookups follow the same tier order"
+    command: "bash scripts/verify-lifecycle.sh examples/v1_8-fallback-fixtures/manifest-v18-fallback-lookup-covering-wrong-first.yaml --mode provider-limited-fallback"
+    owns_deliverable_id: v1-9-4-dispatch-entry-lookup-helper
+  - name: "RG-f2-adv-positive: wrong-first/correct-second picks the hash-matching entry"
+    command: "bash scripts/verify-lifecycle.sh examples/v1_8-fallback-fixtures/manifest-v18-fallback-lookup-wrong-first-correct-second.yaml --mode provider-limited-fallback"
+    owns_deliverable_id: v1-9-4-dispatch-entry-lookup-helper
+  - name: "RG-f2-adv-ambiguous: multiple candidates none hash-match fails closed"
+    command: "bash scripts/verify-lifecycle.sh examples/v1_8-fallback-fixtures/manifest-v18-fallback-lookup-no-match-ambiguous.yaml --mode provider-limited-fallback"
+    owns_deliverable_id: v1-9-4-dispatch-entry-lookup-helper
+  - name: "RG-strict-p3: production issue-5 strict-P3 regression in verify-all.sh still passes"
+    command: "bash scripts/verify-all.sh"
+    owns_deliverable_id: v1-9-4-dispatch-entry-lookup-helper
+  - name: "RG-pr35-p1-tier-terminal: exact-id status-rejected + unrelated-completed fails closed"
+    command: "bash scripts/verify-lifecycle.sh examples/v1_8-fallback-fixtures/manifest-v18-fallback-lookup-exact-failed-loose-completed.yaml --mode provider-limited-fallback"
+    owns_deliverable_id: v1-9-4-dispatch-entry-lookup-helper
+
+gate_prerequisites:
+  - id: G-test-1
+    category: test
+    description: "v1.8 + v1.9.x fallback fixture suite regenerates deterministically and the full bundle conformance gate passes end-to-end."
+    verification:
+      command: "python3 examples/v1_8-fallback-fixtures/_build_fixtures.py && bash scripts/verify-all.sh"
+      expect: "exit-0"
+  - id: G-test-2
+    category: test
+    description: "v1.9.4 positive lookup fixture: a dispatch result with two same-(family, role) entries where the first has wrong hash/path and the second matches the receipt passes provider-limited-fallback mode by selecting the hash-matching entry."
+    verification:
+      command: "bash scripts/verify-lifecycle.sh examples/v1_8-fallback-fixtures/manifest-v18-fallback-lookup-wrong-first-correct-second.yaml --mode provider-limited-fallback"
+      expect: "exit-0"
+  - id: G-test-3
+    category: test
+    description: "v1.9.4 ambiguity fixture: a dispatch result with multiple same-(family, role) entries where none hash-match the receipt fails closed with dispatch-entry-not-found."
+    verification:
+      command: "bash scripts/verify-lifecycle.sh examples/v1_8-fallback-fixtures/manifest-v18-fallback-lookup-no-match-ambiguous.yaml --mode provider-limited-fallback 2>&1 | grep -c 'dispatch-entry-not-found'"
+      expect: "gte:1"
+  - id: G-test-4
+    category: test
+    description: "v1.9.4 covering-receipt mirror fixture: the covering loop selects the hash-matching entry under the same rules as the expected loop (F3-PEER closure)."
+    verification:
+      command: "bash scripts/verify-lifecycle.sh examples/v1_8-fallback-fixtures/manifest-v18-fallback-lookup-covering-wrong-first.yaml --mode provider-limited-fallback"
+      expect: "exit-0"
+  - id: G-test-5
+    category: test
+    description: "v1.9.3 D.4 missing-artifact-sha fixture remains rejected with dispatch-entry-not-found (carried forward; helper refactor must not regress it)."
+    verification:
+      command: "bash scripts/verify-lifecycle.sh examples/v1_8-fallback-fixtures/manifest-v18-fallback-missing-artifact-sha.yaml --mode provider-limited-fallback 2>&1 | grep -c 'dispatch-entry-not-found.*artifact_sha256 is missing'"
+      expect: "gte:1"
+  - id: G-test-6
+    category: test
+    description: "v1.9.1 positive fixture continues to pass (hash-binding holds for honest bundles; helper refactor preserves it)."
+    verification:
+      command: "bash scripts/verify-lifecycle.sh examples/v1_8-fallback-fixtures/manifest-v18-external-cli-fell-back-to-no-cli.yaml --mode provider-limited-fallback"
+      expect: "exit-0"
+  - id: G-test-7
+    category: test
+    description: "verify-all.sh exercises the v1.9.4 lookup fixtures (four manifests added to the v1_9x_fallback_fixtures loop without --skip-dispatch-verification, including the PR #35 P1 tier-terminal fixture)."
+    verification:
+      command: "bash scripts/verify-all.sh 2>&1 | grep -c 'lookup-wrong-first-correct-second\\|lookup-no-match-ambiguous\\|lookup-covering-wrong-first\\|lookup-exact-failed-loose-completed'"
+      expect: "gte:4"
+  - id: G-test-8
+    category: test
+    description: "PR #35 reviewer P1 fixture: exact-id status-rejected + unrelated-completed must FAIL closed (tier-terminal-on-structural-match closure)."
+    verification:
+      command: "bash scripts/verify-lifecycle.sh examples/v1_8-fallback-fixtures/manifest-v18-fallback-lookup-exact-failed-loose-completed.yaml --mode provider-limited-fallback 2>&1 | grep -c \"dispatch-entry-not-found.*entry status='failed' not in recognized completion\""
+      expect: "gte:1"
+  - id: G-scope-1
+    category: scope
+    description: "verify-family-dispatch.sh remains strict for external-cli; the lookup helper does NOT touch the strict external-CLI verifier (v1.9.1 G-scope-1 invariant carried forward, reinforced by v1.9.4's forbidden_paths)."
+    verification:
+      command: "grep -c 'provider-limited-fallback\\|operator-judged-fallback' scripts/verify-family-dispatch.sh"
+      expect: "literal:0"
+  - id: G-scope-2
+    category: scope
+    description: "The shared lookup helper lives inside scripts/verify-lifecycle.sh (single point of definition; not a separate file). Strictly scopes the surface change."
+    verification:
+      command: "grep -c '^def _match_dispatch_entry' scripts/verify-lifecycle.sh"
+      expect: "gte:1"
+  - id: G-cardinality-1
+    category: cardinality
+    description: "v1.9.1 + v1.9.3 + v1.9.4 fallback fixtures present (11 total: 1 v1.9.1 positive + 4 v1.9.1 negatives + 2 v1.9.3 negatives + 3 v1.9.4 lookup fixtures + 1 v1.9.4 PR #35 P1 tier-terminal fixture)."
+    verification:
+      command: "ls examples/v1_8-fallback-fixtures/manifest-v18-external-cli-fell-back-to-no-cli.yaml examples/v1_8-fallback-fixtures/manifest-v18-fallback-*.yaml | wc -l | tr -d ' '"
+      expect: "eq:11"
+  - id: G-cardinality-2
+    category: cardinality
+    description: "The shared helper is invoked from exactly three call sites in verify-lifecycle.sh (strict, expected fallback, covering fallback). Each call site emits a unique 'v1.9.4 lookup-helper call' sentinel comment."
+    verification:
+      command: "grep -c 'v1.9.4 lookup-helper call' scripts/verify-lifecycle.sh"
+      expect: "eq:3"
+  - id: G-verdict-1
+    category: verdict-presence
+    description: "Spec atom exists."
+    verification:
+      command: "test -f docs/specs/v1.9.4-dispatch-entry-lookup-helper-spec.md"
+      expect: "exit-0"
+  - id: G-verdict-2
+    category: verdict-presence
+    description: "D.5 verifier verdict exists."
+    verification:
+      command: "test -f review-board/v1-9-4-dispatch-entry-lookup-helper-D.5-claude-verifier.md"
+      expect: "exit-0"
+  - id: G-verdict-3
+    category: verdict-presence
+    description: "v1.9.5 framework-slice self-receipting continuation prompt exists (the split deferral artifact)."
+    verification:
+      command: "test -f docs/handoffs/2026-05-23-v1-9-5-framework-slice-self-receipting-orchestrator-prompt.md"
+      expect: "exit-0"
+  - id: G-blocker-1
+    category: blocker-closure
+    description: "No whitespace errors in this slice."
+    verification:
+      command: "git diff --check"
+      expect: "exit-0"
+  - id: G-branch-1
+    category: branch
+    description: "Repository is a git worktree."
+    verification:
+      command: "git rev-parse --is-inside-work-tree"
+      expect: "literal:true"
+
+tracker:
+  path: "docs/trackers/v1-9-4-dispatch-entry-lookup-helper.md"
+  columns: [phase, owner, status, artifact, evidence, timestamp]
+
+branch_map:
+  default: "slice/v1.9.4-dispatch-entry-lookup-helper"
+
+references:
+  - path: "https://github.com/ohjonathan/llm-dev-framework/pull/34"
+    version: "2026-05-23"
+    relevance: "v1.9.3 PR (merged); F3-PEER and F2-ADV deferred from v1.9.3 D.2 codex peer + adversarial reviews to this slice"
+  - path: "docs/retros/v1-9-3-fallback-hash-binding-retro.md"
+    version: "2026-05-23"
+    relevance: "v1.9.3 retro § 'Concrete v(N+1) recommendations' #1 + § 'Deferred follow-ups' record the F3-PEER + F2-ADV deferral and the framework-slice self-receipting v1.9.5 split candidate"
+  - path: "review-board/v1-9-3-fallback-hash-binding-D.2-codex-peer.md"
+    version: "2026-05-23"
+    relevance: "F3-PEER source: 'expected-loop matching is not consistent with the covering-loop selector'"
+  - path: "review-board/v1-9-3-fallback-hash-binding-D.2-codex-adversarial.md"
+    version: "2026-05-23"
+    relevance: "F2-ADV source: vector (c) 'extra-entry-precedence: ordering-dependent silent acceptance'"
+  - path: "docs/specs/v1.9.3-fallback-hash-binding-spec.md"
+    version: "2026-05-23"
+    relevance: "v1.9.3 spec § 4 documents the strict hash-binding rule the helper preserves"
+  - path: "docs/specs/v1.8-provider-limited-fallback-spec.md"
+    version: "2026-05-23"
+    relevance: "v1.8 fallback evidence mode spec; v1.9.4 amends the verifier lookup behavior, not the schema or recovery classes"
+  - path: "docs/handoffs/2026-05-23-v1-9-4-dispatch-lookup-and-self-receipts-orchestrator-prompt.md"
+    version: "2026-05-23"
+    relevance: "orchestrator handoff prompt that authored this manifest + spec + the split rule"
+  - path: "docs/handoffs/2026-05-23-v1-9-5-framework-slice-self-receipting-orchestrator-prompt.md"
+    version: "2026-05-23"
+    relevance: "continuation prompt for the deferred framework-slice self-receipting convention (v1.9.5 candidate)"
+  - path: "https://github.com/ohjonathan/llm-dev-framework/issues/26"
+    version: "2026-05-22"
+    relevance: "review-family chain-depth reporting; deferred to v1.10.0, not in scope for v1.9.4"
+  - path: "https://github.com/ohjonathan/llm-dev-framework/issues/27"
+    version: "2026-05-22"
+    relevance: "live-doc stale-phrase sweep; deferred to v1.10.0, not in scope for v1.9.4"
+
+sibling_deliverable_ids: []
+review_rounds: []
+self_review_caveats:
+  - family: "codex"
+    phases: ["D.2"]
+    rationale: "Author family is claude (operator). codex was selected to carry peer + alignment + adversarial at D.2 (v1.9.0 / v1.9.1 / v1.9.3 precedent under recommendation_only). On this host all three lenses were codex-prompt + operator-executed: codex exec --sandbox workspace-write --skip-git-repo-check --output-last-message ... was attempted for each lens; processes started but produced no output (host classifier blocks both the canonical --dangerously-bypass-approvals-and-sandbox invocation and the non-bypass form's first tool approval — v1.9.3 retro § 'Surprises' extension; v1.9.3 hit the same constraint only on adversarial, v1.9.4 extends the caveat to all three lenses). The raw codex prompts are preserved at .scratch-v1-9-4/d2-{peer,alignment,adversarial}-prompt.md. The orchestrator (claude) ran every command the prompts specified and authored the verdicts from the evidence. The D.2 adversarial lens probed the seven mandatory scenarios from the orchestrator prompt's § 'Phase D.2 Review Requirements' (duplicate-wrong-before, duplicate-wrong-after, correct-hash-wrong-basename, correct-basename-wrong-hash, missing-artifact-hash, covering-receipt-behavior, strict-receipt-no-regression) plus three additional probes (non-string status, YAML-int artifact_sha256, ambiguity diagnostic shape) — see review-board/v1-9-4-dispatch-entry-lookup-helper-D.2-codex-adversarial.md § 'Attack vector matrix'. gpt family remains harness-blocked on this host; gemini reserved for optional supplemental adversarial pass."
+  - family: "claude"
+    phases: ["D.5"]
+    rationale: "D.5 verifier is claude (same family as author) operating in operator-judged mode. The v1.9.3 D.5 reproduce-pre-fix discipline carries forward: D.5 reproduces the F3-PEER inconsistency and the F2-ADV first-match-wins behavior on a pre-v1.9.4 checkout (or intentionally mutated copy), and proves the v1.9.4 helper resolves both. Re-adjudication queue item recorded."
+consolidation_mode: external

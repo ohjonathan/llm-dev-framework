@@ -3,6 +3,122 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
+## v1.9.4 — Dispatch-Entry Lookup Helper (closes v1.9.3 D.2 F3-PEER + F2-ADV)
+
+Patch release that lands the v1.9.3 retro's primary v(N+1) recommendation:
+a shared `_match_dispatch_entry` helper in `scripts/verify-lifecycle.sh`
+that all three dispatch-result entry lookup call sites (strict,
+expected-fallback, covering-fallback) delegate to. This closes the two
+v1.9.3 D.2 codex should-fix findings that were preserved for v1.9.4:
+
+- **F3-PEER (lookup-order inconsistency).** Pre-v1.9.4, the
+  expected-fallback path lookup tier order was
+  `exact → family/role-only`, while the covering-fallback path was
+  `exact → legacy prefix → family/role-only`. In a multi-entry result
+  file an expected fallback receipt could bind to a less-specific entry
+  than a covering receipt would. Low-impact for the existing v1.9.x
+  fixtures but structurally fragile. v1.9.4 unifies the tier order
+  across all three sites via the helper.
+- **F2-ADV (extra-entry ordering precedence).** Pre-v1.9.4, when
+  multiple `(family, role)` candidates existed in any tier, first-match
+  won. The behavior was ordering-dependent — an attacker (or future
+  refactor) who placed a duplicate wrong entry before the correct one
+  would change verification outcomes. v1.9.4's helper scores each
+  candidate by how many of `prompt_sha256` / `artifact_sha256` /
+  `artifact_path basename` agree with the receipt side and picks the
+  highest-scoring entry. When multiple candidates score zero (none
+  hash-match), the helper refuses to choose and the caller emits the
+  existing `dispatch-entry-not-found` diagnostic with a
+  "multiple entries... none hash-match" message. **No new diagnostic
+  names** (v1.9.1 D.2 F5 invariant preserved).
+
+What v1.9.4 carries forward unchanged from v1.9.3:
+
+- All hash-binding semantics (strict + expected + covering loops).
+- All v1.9.1 + v1.9.3 fixtures and their expected behaviors.
+- `dispatch-{entry-not-found, prompt-hash-mismatch,
+  artifact-hash-mismatch, artifact-path-mismatch}` diagnostic vocabulary.
+- The G-scope-1 invariant: `scripts/verify-family-dispatch.sh` remains
+  untouched (v1.9.4's manifest reinforces this via `forbidden_paths`).
+
+What v1.9.4 adds:
+
+- **Shared helper.** `_match_dispatch_entry(result_entries, *, family,
+  role, run_id, accepted_statuses, receipt_prompt_sha=,
+  receipt_artifact_sha=, receipt_artifact_path=, allow_legacy_prefix=,
+  allow_family_role_fallback=)` lives near the top of the embedded
+  Python in `scripts/verify-lifecycle.sh`. Lookup tier order:
+  `exact → (optional) legacy_prefix → (optional) family_role`. Status
+  filtering happens inside the helper. Hash-tiebreaking within a tier
+  prefers the entry whose fields agree with the receipt; ambiguous
+  same-tier cases (multiple candidates, none hash-match) return None +
+  `ambiguous=True` so the caller emits `dispatch-entry-not-found`. A
+  `rejected_status_first` info field preserves the v1.9.3
+  status-mismatch diagnostic flavor when status is the dominant cause
+  of the miss.
+- **Four new fixtures** wired into the `v1_9x_fallback_fixtures` loop
+  in `scripts/verify-all.sh` (which runs without
+  `--skip-dispatch-verification`):
+  (1) `manifest-v18-fallback-lookup-wrong-first-correct-second.yaml`
+  (POSITIVE) — D.5 verifier dispatch result has two same-`(family,
+  role)` entries; first has wrong hash + wrong path, second matches
+  receipt. Pre-v1.9.4 picked first → fired
+  `dispatch-artifact-hash-mismatch`; post-v1.9.4 picks second → PASS.
+  (2) `manifest-v18-fallback-lookup-no-match-ambiguous.yaml`
+  (NEGATIVE) — same shape but neither entry hash-matches the receipt;
+  helper refuses to choose; fails with `dispatch-entry-not-found`.
+  (3) `manifest-v18-fallback-lookup-covering-wrong-first.yaml`
+  (POSITIVE, COVERING) — same shape on the B.1 adversarial slot (a
+  different covering receipt); proves the helper's correctness across
+  roles + phases and that expected-loop / covering-loop reach the same
+  decision under the same data.
+  (4) `manifest-v18-fallback-lookup-exact-failed-loose-completed.yaml`
+  (NEGATIVE — PR #35 reviewer P1) — D.5 verifier dispatch result
+  has the receipt's exact-id entry with `status: failed` plus an
+  unrelated `dispatch_id` entry with `status: completed` and matching
+  hash. Pre-round-2 helper let the unrelated entry back the receipt
+  (provider_limited_fallback_complete on a failed dispatch); post-fix
+  the tier-terminal-on-structural-match rule terminates tier 1 and
+  the caller emits `dispatch-entry-not-found: entry status='failed'
+  not in recognized completion set ...`.
+
+- **Tier-terminal-on-structural-match (PR #35 reviewer P1 closure).**
+  `_match_dispatch_entry` now treats any tier with at least one
+  structural match (family + role + tier-specific-key) as terminal —
+  no fallthrough to looser tiers, even when all structural matches
+  in the fired tier are status-rejected. The status filter applies
+  inside the fired tier; status-rejected structural matches return
+  None with `rejected_status_first` populated, and the caller emits
+  the v1.9.3-style `dispatch-entry-not-found: entry status=X not in
+  recognized completion set` diagnostic. Strict caller also gains a
+  `rejected_status_first` branch for symmetry. No new diagnostic
+  names.
+- **Schema bump.** `manifest_version` enum widens additively to accept
+  `"1.9.4"` stamps. No new schema fields.
+
+What v1.9.4 explicitly defers:
+
+- **Framework-slice self-receipting convention.** The v1.9.3 retro's
+  secondary v(N+1) candidate (a convention by which a framework slice
+  manifest can carry its own `lifecycle_receipt_inventory_path` and
+  the verifier discharges `review_pending` natively). The orchestrator
+  prompt's "scope split rule" triggered: the convention needs new
+  lifecycle statuses (orchestrator-authored D.3/D.4/D.6 are not in the
+  existing strict-P3 receipt model), broad template rewrites (07/08/15),
+  and cannot be dogfooded honestly inside one slice (the slice's own
+  D.2 codex review + D.5 verifier review must exist before they can be
+  receipted — a chicken-and-egg). The continuation prompt lives at
+  [docs/handoffs/2026-05-23-v1-9-5-framework-slice-self-receipting-orchestrator-prompt.md](docs/handoffs/2026-05-23-v1-9-5-framework-slice-self-receipting-orchestrator-prompt.md).
+- **Issue #26** (review-family chain-depth reporting) and **issue #27**
+  (live-doc stale-phrase sweep) remain deferred to v1.10.0 (carried
+  from v1.9.3 retro).
+
+Adopters who already pinned v1.9.3 should refresh via
+`scripts/install-adopter.sh --from <this-checkout>` to pick up the
+unified lookup helper. Bundles that previously passed
+`provider-limited-fallback` or `strict-p3` verification remain valid
+without changes — the helper preserves every previously-passing case.
+
 ## v1.9.3 — Provider-Limited Fallback Verifier Repair & Hash-Binding (Issue #28, supersedes v1.9.1 PR #31)
 
 Patch release that delivers the full repair of the v1.8.0 provider-limited

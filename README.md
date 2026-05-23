@@ -1,4 +1,4 @@
-# LLM Development Framework — v1.9.3
+# LLM Development Framework — v1.9.4
 
 A portable, project-agnostic meta-prompt framework for LLM-driven software development.
 Adopt this bundle into any repo via the one-prompt installer (v1.5.0+) or by
@@ -23,6 +23,37 @@ for cross-repo dependency probes, exact merge authority grants,
 historical receipt-gap disposition, grep-gate self-match linting,
 and generated strict-P3 command blocks.
 
+> **Status note (v1.9.4 — dispatch-entry lookup helper).**
+> v1.9.4 is a patch following v1.9.3 that closes the two should-fix
+> findings the v1.9.3 D.2 codex review deferred (F3-PEER lookup-order
+> inconsistency between expected-fallback and covering-fallback paths;
+> F2-ADV extra-entry ordering precedence). It introduces a shared
+> `_match_dispatch_entry` helper inside `scripts/verify-lifecycle.sh`
+> that all three lookup call sites (strict, expected-fallback,
+> covering-fallback) delegate to, with uniform tier order
+> (`exact → optional legacy_prefix → optional family_role`) and
+> hash-tiebreaking within a tier, and tier-terminal-on-structural-match
+> (PR #35 round-2 reviewer P1 closure: any tier with a structural match
+> is terminal; status-rejected matches return `rejected_status_first`
+> rather than silently falling through to a looser tier). Four new
+> fixtures
+> (`manifest-v18-fallback-lookup-wrong-first-correct-second.yaml`
+> positive, `manifest-v18-fallback-lookup-no-match-ambiguous.yaml`
+> negative, `manifest-v18-fallback-lookup-covering-wrong-first.yaml`
+> positive-covering,
+> `manifest-v18-fallback-lookup-exact-failed-loose-completed.yaml`
+> PR #35 P1 negative) pin the new behavior end-to-end in
+> `verify-all.sh`'s `v1_9x_fallback_fixtures` loop **without**
+> `--skip-dispatch-verification`. No new diagnostic names (v1.9.1 D.2
+> F5 invariant preserved). `scripts/verify-family-dispatch.sh` remains
+> untouched (G-scope-1). The v1.9.3 retro's secondary candidate —
+> framework-slice self-receipting — is intentionally split out to a
+> v1.9.5 continuation prompt at
+> [docs/handoffs/2026-05-23-v1-9-5-framework-slice-self-receipting-orchestrator-prompt.md](docs/handoffs/2026-05-23-v1-9-5-framework-slice-self-receipting-orchestrator-prompt.md).
+> Issues [#26](https://github.com/ohjonathan/llm-dev-framework/issues/26)
+> and [#27](https://github.com/ohjonathan/llm-dev-framework/issues/27)
+> remain deferred to v1.10.0.
+>
 > **Status note (v1.9.3 — provider-limited fallback verifier repair & hash-binding, Issue #28, supersedes v1.9.1 PR #31).**
 > v1.9.3 is a patch following v1.9.2 (model-family restrictions) that delivers the full repair of the
 > v1.8.0 provider-limited fallback verification path. v1.9.1

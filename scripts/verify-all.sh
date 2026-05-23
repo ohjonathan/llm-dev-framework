@@ -365,6 +365,21 @@ v1_9x_fallback_fixtures=(
   "manifest-v18-fallback-dispatch-artifact-mismatch.yaml|provider-limited-fallback|1"
   # v1.9.2 D.4 fix (peer F1 + adversarial F1): missing-field bypass:
   "manifest-v18-fallback-missing-artifact-sha.yaml|provider-limited-fallback|1"
+  # v1.9.4 lookup-helper closure of v1.9.3 D.2 F3-PEER + F2-ADV:
+  # wrong-first/correct-second (positive — helper picks hash-matching):
+  "manifest-v18-fallback-lookup-wrong-first-correct-second.yaml|provider-limited-fallback|0"
+  # multiple same-(family, role) candidates, none hash-match (negative —
+  # helper refuses to choose, dispatch-entry-not-found fires):
+  "manifest-v18-fallback-lookup-no-match-ambiguous.yaml|provider-limited-fallback|1"
+  # covering-loop mirror of wrong-first/correct-second (positive —
+  # F3-PEER symmetry assertion on a different (phase, role) slot):
+  "manifest-v18-fallback-lookup-covering-wrong-first.yaml|provider-limited-fallback|0"
+  # v1.9.4 PR #35 reviewer P1 fixture (tier-terminal-on-structural-match):
+  # exact-id entry with status=failed + unrelated dispatch_id entry
+  # with status=completed and matching hash must FAIL closed via
+  # dispatch-entry-not-found, NOT be silently backed by the unrelated
+  # completed entry.
+  "manifest-v18-fallback-lookup-exact-failed-loose-completed.yaml|provider-limited-fallback|1"
 )
 v1_9x_fail=0
 v1_9x_skip=0

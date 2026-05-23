@@ -1,0 +1,37 @@
+results:
+- dispatch_id: v191-issue-28-fallback-fixture-D.5-claude-sonnet-verifier
+  family: claude-sonnet
+  role: verifier
+  phase: D.5
+  deliverable_id: v191-issue-28-fallback-fixture
+  status: completed
+  exit_code: 0
+  prompt_sha256: deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef
+  artifact_path: artifacts/lookup-no-match-decoy-1.md
+  artifact_sha256: abababababababababababababababababababababababababababababababab
+  started_at: '2026-05-23T00:00:00Z'
+  ended_at: '2026-05-23T00:00:30Z'
+  evidence_cap: direct-run
+  execution_provider: claude
+  execution_cli: claude-sonnet
+  raw_output_path: transcripts/v191-issue-28-fallback-fixture-D.5-claude-sonnet-verifier-lookup-no-match-ambiguous.raw.txt
+  dispatch_method: operator-judged-fallback
+  fallback_reason: codex CLI harness-blocked; first ambiguous decoy
+- dispatch_id: v191-issue-28-fallback-fixture-D.5-claude-sonnet-verifier
+  family: claude-sonnet
+  role: verifier
+  phase: D.5
+  deliverable_id: v191-issue-28-fallback-fixture
+  status: completed
+  exit_code: 0
+  prompt_sha256: cafebabecafebabecafebabecafebabecafebabecafebabecafebabecafebabe
+  artifact_path: artifacts/lookup-no-match-decoy-2.md
+  artifact_sha256: cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd
+  started_at: '2026-05-23T00:00:00Z'
+  ended_at: '2026-05-23T00:00:30Z'
+  evidence_cap: direct-run
+  execution_provider: claude
+  execution_cli: claude-sonnet
+  raw_output_path: transcripts/v191-issue-28-fallback-fixture-D.5-claude-sonnet-verifier-lookup-no-match-ambiguous.raw.txt
+  dispatch_method: operator-judged-fallback
+  fallback_reason: codex CLI harness-blocked; second ambiguous decoy

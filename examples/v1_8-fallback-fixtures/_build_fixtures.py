@@ -831,6 +831,80 @@ re_adjudication_queue:
         result_path.write_text(yaml.safe_dump(result_doc, sort_keys=False))
         return intent_path.name, result_path.name
 
+    def v191_dispatch_pair_multi(slug: str, family: str, role: str, phase: str,
+                                  *, entries: list, intent_method: str = "external-cli",
+                                  provider: str = "claude"):
+        """Emit a per-receipt dispatch-intent / dispatch-result pair whose
+        result document contains MULTIPLE entries with the same
+        ``(family, role, dispatch_id)`` tuple. v1.9.4 lookup-helper
+        fixtures use this to exercise the F2-ADV hash-tiebreaker:
+
+          - wrong-first/correct-second: the helper must prefer the
+            hash-matching entry rather than picking by source order.
+          - no-match-ambiguous: when no entry hash-matches the receipt
+            the helper must refuse to choose and the caller must emit
+            ``dispatch-entry-not-found``.
+
+        ``entries`` is an ordered list of dicts. Each entry MAY override:
+            art_path           (default: "artifacts/missing.md")
+            art_sha            (default: 64-char zero hex)
+            prompt_sha         (default: empty -> not emitted)
+            status             (default: "completed")
+            dispatch_method    (default: "provider-limited-fallback")
+            fallback_reason    (default: empty -> not emitted)
+            omit_artifact_sha  (default: False; True drops the field)
+
+        Returns ``(intent_basename, result_basename)``.
+        """
+        import yaml
+        dispatch_id = f"{V191_DELIV}-{phase}-{family}-{role}"
+        intent_doc = {
+            "intents": [
+                {
+                    "dispatch_id": dispatch_id,
+                    "family": family,
+                    "role": role,
+                    "phase": phase,
+                    "deliverable_id": V191_DELIV,
+                    "dispatch_method": intent_method,
+                }
+            ]
+        }
+        result_entries_out = []
+        for entry in entries:
+            re_dict = {
+                "dispatch_id": dispatch_id,
+                "family": family,
+                "role": role,
+                "phase": phase,
+                "deliverable_id": V191_DELIV,
+                "status": entry.get("status", "completed"),
+                "exit_code": 0,
+                "prompt_sha256": entry.get("prompt_sha", ""),
+                "artifact_path": entry.get("art_path", "artifacts/missing.md"),
+                "artifact_sha256": entry.get("art_sha", "0" * 64),
+                "started_at": "2026-05-23T00:00:00Z",
+                "ended_at": "2026-05-23T00:00:30Z",
+                "evidence_cap": "direct-run",
+                "execution_provider": entry.get("provider", provider),
+                "execution_cli": family,
+                "raw_output_path": f"transcripts/{V191_DELIV}-{slug}.raw.txt",
+                "dispatch_method": entry.get("dispatch_method", "provider-limited-fallback"),
+            }
+            if not re_dict["prompt_sha256"]:
+                re_dict.pop("prompt_sha256")
+            if entry.get("fallback_reason"):
+                re_dict["fallback_reason"] = entry["fallback_reason"]
+            if entry.get("omit_artifact_sha"):
+                re_dict.pop("artifact_sha256", None)
+            result_entries_out.append(re_dict)
+        result_doc = {"results": result_entries_out}
+        intent_path = HERE / f"{V191_DELIV}-{slug}-dispatch-intent.yaml"
+        result_path = HERE / f"{V191_DELIV}-{slug}-dispatch-result.yaml"
+        intent_path.write_text(yaml.safe_dump(intent_doc, sort_keys=False))
+        result_path.write_text(yaml.safe_dump(result_doc, sort_keys=False))
+        return intent_path.name, result_path.name
+
     # Common artifacts for the v1.9.1 fixture set: one fallback
     # adversarial covering blocked codex at B.1, and a fallback
     # verifier covering blocked codex at D.5. Author family is
@@ -1161,11 +1235,228 @@ provider_limited_review_exception:
         v191_manifest_body(f"receipts-{V191_DELIV}-missing-artifact-sha.yaml"),
     )
 
+    # ---- v1.9.4 fixture #8 (POSITIVE): wrong-first/correct-second
+    # Closes v1.9.3 D.2 codex adversarial F2-ADV positively. The D.5
+    # verifier dispatch result carries two entries with the SAME
+    # ``(family, role, dispatch_id)`` but the FIRST entry's artifact_*
+    # disagree with the receipt while the SECOND entry's artifact_*
+    # match. Pre-v1.9.4 the expected-fallback lookup picks first by
+    # source order and the v1.9.3 hash-binding fires
+    # ``dispatch-artifact-hash-mismatch`` (exit 1; wrong reason).
+    # Post-v1.9.4 the helper scores Entry 2 higher (full hash agreement)
+    # than Entry 1 (prompt-only agreement) and selects Entry 2 → PASS.
+    WRONG_ART_HASH_HEX2 = "f00ddead" * 8  # 64-char hex, valid string shape, clearly wrong
+    lookup_pos_intent, lookup_pos_result = v191_dispatch_pair_multi(
+        "D.5-claude-sonnet-verifier-lookup-wrong-first-correct-second",
+        "claude-sonnet", "verifier", "D.5",
+        entries=[
+            # Entry 1 — wrong-first decoy. prompt_sha matches the receipt
+            # so its score = 1; artifact_sha + artifact_path disagree.
+            {
+                "prompt_sha": prompt_sha_for("D.5", "claude-sonnet", "verifier"),
+                "art_path": "artifacts/lookup-wrong-first-decoy.md",
+                "art_sha": WRONG_ART_HASH_HEX2,
+                "dispatch_method": "operator-judged-fallback",
+                "fallback_reason": "codex CLI harness-blocked; operator-judged D.5 verifier (decoy entry)",
+            },
+            # Entry 2 — correct match. All three fields agree → score 3.
+            {
+                "prompt_sha": prompt_sha_for("D.5", "claude-sonnet", "verifier"),
+                "art_path": f"artifacts/{V191_DELIV}-D.5-claude-sonnet-verifier.md",
+                "art_sha": art_sha_d5_ver,
+                "dispatch_method": "operator-judged-fallback",
+                "fallback_reason": "codex CLI harness-blocked; operator-judged D.5 verifier",
+            },
+        ],
+        intent_method="external-cli",
+    )
+    lookup_pos_receipts = [dict(r) for r in valid_v191_receipts]
+    lookup_pos_receipts[3] = dict(valid_v191_receipts[3])
+    lookup_pos_receipts[3]["dispatch_intent_path"] = lookup_pos_intent
+    lookup_pos_receipts[3]["dispatch_result_path"] = lookup_pos_result
+    write_inventory(
+        HERE / f"receipts-{V191_DELIV}-lookup-wrong-first-correct-second.yaml",
+        2, lookup_pos_receipts, deliverable_id=V191_DELIV,
+    )
+    write_manifest(
+        HERE / "manifest-v18-fallback-lookup-wrong-first-correct-second.yaml",
+        v191_manifest_body(f"receipts-{V191_DELIV}-lookup-wrong-first-correct-second.yaml"),
+    )
+
+    # ---- v1.9.4 fixture #9 (NEGATIVE): no-match-ambiguous
+    # Closes v1.9.3 D.2 codex adversarial F2-ADV on the failure side.
+    # Two same-``(family, role, dispatch_id)`` entries, NEITHER hash-
+    # matches the receipt: wrong prompt_sha + wrong artifact_sha +
+    # wrong artifact_path on both. The helper scores both at 0 and
+    # refuses to choose; the caller emits ``dispatch-entry-not-found``
+    # with the v1.9.4 "multiple entries... none hash-match" flavor.
+    # No new diagnostic name (v1.9.1 D.2 F5). Pre-v1.9.4 first-match-
+    # wins picks Entry 1 and fires ``dispatch-prompt-hash-mismatch`` +
+    # ``dispatch-artifact-hash-mismatch`` + ``dispatch-artifact-path-
+    # mismatch`` (three diagnostics, none of them ``dispatch-entry-
+    # not-found``). The fixture's expected diagnostic substring is
+    # specifically ``dispatch-entry-not-found`` so verify-all.sh's
+    # grep gate distinguishes pre- vs post-v1.9.4 behavior.
+    WRONG_PROMPT_HEX_1 = "deadbeef" * 8
+    WRONG_PROMPT_HEX_2 = "cafebabe" * 8
+    WRONG_ART_HEX_1 = "abababab" * 8
+    WRONG_ART_HEX_2 = "cdcdcdcd" * 8
+    lookup_ambig_intent, lookup_ambig_result = v191_dispatch_pair_multi(
+        "D.5-claude-sonnet-verifier-lookup-no-match-ambiguous",
+        "claude-sonnet", "verifier", "D.5",
+        entries=[
+            {
+                "prompt_sha": WRONG_PROMPT_HEX_1,
+                "art_path": "artifacts/lookup-no-match-decoy-1.md",
+                "art_sha": WRONG_ART_HEX_1,
+                "dispatch_method": "operator-judged-fallback",
+                "fallback_reason": "codex CLI harness-blocked; first ambiguous decoy",
+            },
+            {
+                "prompt_sha": WRONG_PROMPT_HEX_2,
+                "art_path": "artifacts/lookup-no-match-decoy-2.md",
+                "art_sha": WRONG_ART_HEX_2,
+                "dispatch_method": "operator-judged-fallback",
+                "fallback_reason": "codex CLI harness-blocked; second ambiguous decoy",
+            },
+        ],
+        intent_method="external-cli",
+    )
+    lookup_ambig_receipts = [dict(r) for r in valid_v191_receipts]
+    lookup_ambig_receipts[3] = dict(valid_v191_receipts[3])
+    lookup_ambig_receipts[3]["dispatch_intent_path"] = lookup_ambig_intent
+    lookup_ambig_receipts[3]["dispatch_result_path"] = lookup_ambig_result
+    write_inventory(
+        HERE / f"receipts-{V191_DELIV}-lookup-no-match-ambiguous.yaml",
+        2, lookup_ambig_receipts, deliverable_id=V191_DELIV,
+    )
+    write_manifest(
+        HERE / "manifest-v18-fallback-lookup-no-match-ambiguous.yaml",
+        v191_manifest_body(f"receipts-{V191_DELIV}-lookup-no-match-ambiguous.yaml"),
+    )
+
+    # ---- v1.9.4 fixture #10 (POSITIVE): covering-mirror wrong-first/correct-second
+    # Closes v1.9.3 D.2 codex peer F3-PEER via the symmetry assertion:
+    # the COVERING fallback loop must reach the same lookup decision as
+    # the expected-fallback loop on identical multi-entry data. This
+    # fixture exercises a DIFFERENT covering slot (B.1 adversarial
+    # covering blocked codex) than fixture #8 (D.5 verifier covering
+    # blocked codex), so the helper's correctness is demonstrated across
+    # phases and roles. Pre-v1.9.4: same structural inconsistency could
+    # bite if dispatch_ids didn't align; post-v1.9.4: helper centralizes
+    # the tier order so both loops use ``exact → legacy_prefix →
+    # family_role`` uniformly.
+    lookup_cov_intent, lookup_cov_result = v191_dispatch_pair_multi(
+        "B.1-claude-sonnet-adversarial-lookup-covering-wrong-first",
+        "claude-sonnet", "adversarial", "B.1",
+        entries=[
+            # Entry 1 — wrong-first decoy (covering case).
+            {
+                "prompt_sha": prompt_sha_for("B.1", "claude-sonnet", "adversarial"),
+                "art_path": "artifacts/lookup-covering-wrong-first-decoy.md",
+                "art_sha": WRONG_ART_HASH_HEX2,
+                "dispatch_method": "operator-judged-fallback",
+                "fallback_reason": "codex CLI harness-blocked; B.1 adversarial decoy",
+            },
+            # Entry 2 — correct match.
+            {
+                "prompt_sha": prompt_sha_for("B.1", "claude-sonnet", "adversarial"),
+                "art_path": f"artifacts/{V191_DELIV}-B.1-claude-sonnet-adversarial.md",
+                "art_sha": art_sha_b1_adv,
+                "dispatch_method": "operator-judged-fallback",
+                "fallback_reason": "codex CLI harness-blocked; B.1 adversarial cover",
+            },
+        ],
+        intent_method="external-cli",
+    )
+    lookup_cov_receipts = [dict(r) for r in valid_v191_receipts]
+    lookup_cov_receipts[2] = dict(valid_v191_receipts[2])  # B.1 adversarial
+    lookup_cov_receipts[2]["dispatch_intent_path"] = lookup_cov_intent
+    lookup_cov_receipts[2]["dispatch_result_path"] = lookup_cov_result
+    write_inventory(
+        HERE / f"receipts-{V191_DELIV}-lookup-covering-wrong-first.yaml",
+        2, lookup_cov_receipts, deliverable_id=V191_DELIV,
+    )
+    write_manifest(
+        HERE / "manifest-v18-fallback-lookup-covering-wrong-first.yaml",
+        v191_manifest_body(f"receipts-{V191_DELIV}-lookup-covering-wrong-first.yaml"),
+    )
+
+    # ---- v1.9.4 PR #35 reviewer P1 fixture (NEGATIVE):
+    # exact-id-failed + unrelated-completed must fail closed.
+    # Pre-fix the helper's tier loops applied the status filter inside
+    # each tier, so an exact-id entry with status=failed was silently
+    # skipped and a looser (family, role) entry with status=completed
+    # and matching hash could back the receipt — bypass. Post-fix
+    # (tier-terminal-on-structural-match) the tier fires on the exact
+    # structural match; status filter rejects it; tier terminates
+    # without falling through; caller emits `dispatch-entry-not-found:
+    # entry status='failed' not in recognized completion set ...`.
+    bypass_intent, bypass_result = v191_dispatch_pair_multi(
+        "D.5-claude-sonnet-verifier-lookup-exact-failed-loose-completed",
+        "claude-sonnet", "verifier", "D.5",
+        entries=[
+            # Entry 1 — exact dispatch_id, status=failed, ALL fields
+            # otherwise correct (hash + path match the receipt). The
+            # pre-fix bypass requires that even the rejected exact
+            # entry be hash-correct, because otherwise a downstream
+            # hash-mismatch diagnostic would catch it anyway.
+            # The attack relies on the helper SKIPPING this entry due
+            # to status and finding a different entry instead.
+            {
+                "prompt_sha": prompt_sha_for("D.5", "claude-sonnet", "verifier"),
+                "art_path": f"artifacts/{V191_DELIV}-D.5-claude-sonnet-verifier.md",
+                "art_sha": art_sha_d5_ver,
+                "status": "failed",
+                "dispatch_method": "operator-judged-fallback",
+                "fallback_reason": "PR #35 reviewer P1: exact-id entry intentionally failed",
+            },
+            # Entry 2 — unrelated dispatch_id, but matching family+role
+            # + matching prompt/artifact/path + status=completed. Under
+            # the pre-fix helper this entry would be selected via the
+            # tier-3 (family/role-only) fallthrough; under the post-fix
+            # helper the exact-id tier-1 terminates and this entry is
+            # never reached.
+            {
+                "prompt_sha": prompt_sha_for("D.5", "claude-sonnet", "verifier"),
+                "art_path": f"artifacts/{V191_DELIV}-D.5-claude-sonnet-verifier.md",
+                "art_sha": art_sha_d5_ver,
+                "status": "completed",
+                "dispatch_method": "operator-judged-fallback",
+                "fallback_reason": "PR #35 reviewer P1: unrelated cover (would-bypass without tier-terminal fix)",
+            },
+        ],
+        intent_method="external-cli",
+    )
+    # Overwrite Entry 2's dispatch_id to be unrelated (the multi
+    # emitter forces them to share the wrapper dispatch_id; we mutate
+    # the result file post-emission to make Entry 2's dispatch_id
+    # unrelated, matching the reviewer's reproduction).
+    import yaml as _yaml
+    _result_path = HERE / f"{V191_DELIV}-D.5-claude-sonnet-verifier-lookup-exact-failed-loose-completed-dispatch-result.yaml"
+    _doc = _yaml.safe_load(_result_path.read_text())
+    _doc["results"][1]["dispatch_id"] = "unrelated-good-entry"
+    _result_path.write_text(_yaml.safe_dump(_doc, sort_keys=False))
+    bypass_receipts = [dict(r) for r in valid_v191_receipts]
+    bypass_receipts[3] = dict(valid_v191_receipts[3])
+    bypass_receipts[3]["dispatch_intent_path"] = bypass_intent
+    bypass_receipts[3]["dispatch_result_path"] = bypass_result
+    write_inventory(
+        HERE / f"receipts-{V191_DELIV}-lookup-exact-failed-loose-completed.yaml",
+        2, bypass_receipts, deliverable_id=V191_DELIV,
+    )
+    write_manifest(
+        HERE / "manifest-v18-fallback-lookup-exact-failed-loose-completed.yaml",
+        v191_manifest_body(f"receipts-{V191_DELIV}-lookup-exact-failed-loose-completed.yaml"),
+    )
+
     print(f"v1.8.0 fixtures built under {HERE}")
     print(f"codex blockage sha256: {codex_be_sha}")
     print(f"gemini blockage sha256: {gemini_be_sha}")
     print(f"v1.9.1 fixtures: 1 positive + 4 negative under {V191_DELIV}-*")
     print(f"v1.9.3 fixtures: 2 negative (dispatch-artifact-mismatch, missing-artifact-sha) under {V191_DELIV}-*")
+    print(f"v1.9.4 fixtures: 2 positive + 1 negative (lookup-wrong-first-correct-second, lookup-no-match-ambiguous, lookup-covering-wrong-first) under {V191_DELIV}-*")
+    print(f"v1.9.4 PR #35 P1 fixture: 1 negative (lookup-exact-failed-loose-completed) under {V191_DELIV}-*")
 
 
 if __name__ == "__main__":
