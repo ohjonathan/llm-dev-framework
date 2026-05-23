@@ -316,7 +316,8 @@ files co-located with the deliverable's review-board:
   # fallback/model provenance to that exact set. Any restriction policy
   # requires a concrete primary model before provider invocation; opaque
   # delegated defaults such as `cli-default-unknown` cannot prove either
-  # allow-list or deny-list compliance.
+  # allow-list or deny-list compliance. Policy objects accept only
+  # `denied_models` and `allowed_models`; typoed keys fail closed.
   model_restrictions:
     gemini:
       denied_models: [gemini-2.5-flash]

@@ -239,6 +239,7 @@ def build_case(
     restricted_denied_model: bool = False,
     restricted_unknown_default: bool = False,
     mistyped_restriction_family: bool = False,
+    mistyped_restriction_key: bool = False,
     fallback_success_non_substantive: bool = False,
     fallback_attempt_429_without_evidence: bool = False,
     fallback_attempt_beyond_declared_chain: bool = False,
@@ -642,6 +643,12 @@ def build_case(
         intent["model_restrictions"] = {
             "gemnii": {
                 "denied_models": ["gemini-2.5-flash"],
+            }
+        }
+    if mistyped_restriction_key:
+        intent["model_restrictions"] = {
+            "gemini": {
+                "denied_model": ["gemini-2.5-flash"],
             }
         }
     if fallback_success_non_substantive:
@@ -2754,6 +2761,22 @@ def main() -> int:
                 "advisory verifier: expected mistyped model_restrictions family key to hard-fail; "
                 f"rc={mistyped_policy.returncode}\nstdout={mistyped_policy.stdout}\n"
                 f"stderr={mistyped_policy.stderr}"
+            )
+
+        mistyped_key_intent, mistyped_key_result = build_case(
+            tmp_parent / "mistyped-restriction-key",
+            mistyped_restriction_key=True,
+        )
+        mistyped_key = run_verify(mistyped_key_intent, mistyped_key_result)
+        if (
+            mistyped_key.returncode == 0
+            or "unsupported key(s): denied_model"
+            not in (mistyped_key.stdout + mistyped_key.stderr)
+        ):
+            failures.append(
+                "advisory verifier: expected mistyped model_restrictions field to hard-fail; "
+                f"rc={mistyped_key.returncode}\nstdout={mistyped_key.stdout}\n"
+                f"stderr={mistyped_key.stderr}"
             )
 
         bad_fallback_substance_intent, bad_fallback_substance_result = build_case(

@@ -601,6 +601,8 @@ properties:
             so `dispatch-family-review.sh` can reject blocked primary and
             fallback candidates before provider invocation and
             `verify-family-dispatch.sh` can re-check committed provenance.
+            Intent policy objects accept only `denied_models` and
+            `allowed_models`; typoed keys fail closed.
             An opaque delegated default (`cli-default-unknown`) cannot prove
             either allow-list or deny-list compliance.
           type: object

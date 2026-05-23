@@ -614,6 +614,7 @@ def merge_model_restrictions(intent, dispatch, family):
     problems = []
     denied = set()
     allowed_sets = []
+    allowed_keys = {"denied_models", "allowed_models"}
 
     def read_policy(raw, label):
         if raw in (None, ""):
@@ -621,6 +622,9 @@ def merge_model_restrictions(intent, dispatch, family):
         if not isinstance(raw, dict):
             problems.append(f"{label} must be a mapping")
             return
+        extra = sorted(str(k) for k in raw.keys() if k not in allowed_keys)
+        if extra:
+            problems.append(f"{label} has unsupported key(s): {', '.join(extra)}")
         values = raw.get("denied_models") or []
         if not isinstance(values, list):
             problems.append(f"{label}.denied_models must be a list")
@@ -665,7 +669,11 @@ def merge_model_restrictions(intent, dispatch, family):
                 )
             family_key = str(family).strip().lower()
             provider_key = family_key.split("-", 1)[0]
-            read_policy(top.get(family_key) or top.get(provider_key), f"model_restrictions.{family_key}")
+            seen_policy_keys = set()
+            for key in (family_key, provider_key):
+                if key in top and key not in seen_policy_keys:
+                    seen_policy_keys.add(key)
+                    read_policy(top.get(key), f"model_restrictions.{key}")
     read_policy(dispatch.get("model_restrictions"), f"{dispatch.get('dispatch_id', '<unnamed>')} model_restrictions")
     return {"denied": denied, "allowed_sets": allowed_sets}, problems
 
