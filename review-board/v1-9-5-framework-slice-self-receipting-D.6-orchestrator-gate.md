@@ -48,13 +48,13 @@ Rule. v1.9.5 lands the convention as the deferred continuation.
 
 The certification is bounded by what the manifest's
 `gate_prerequisites:` actually verify — the 11-fixture self-
-receipting suite (8 round-1 + 3 PR #36 P1 round-2 closure), the schema v3 additive bump (backward compat
-verified), the verifier extension (5 new diagnostics fire on
-dedicated negative fixtures), the verify-all wiring (PASSED end-to-
-end), the template additions (05/07/08/15), and the doctrine
-refresh (CHANGELOG / ROADMAP / framework.md / playbook.md / README /
-v1.8 spec amendment). The gate table below lists every prerequisite
-with its evidence class.
+receipting suite (8 round-1 + 3 PR #36 P1 round-2 closure), the
+schema v3 additive bump (backward compat verified), the verifier
+extension (6 new diagnostics fire on dedicated negative fixtures),
+the verify-all wiring (PASSED end-to-end), the template additions
+(05/07/08/15), and the doctrine refresh (CHANGELOG / ROADMAP /
+framework.md / playbook.md / README / v1.8 spec amendment). The gate
+table below lists every prerequisite with its evidence class.
 
 **Self-receipting dogfood gap on THIS slice (honest disclosure).**
 The v1.9.5 manifest itself does NOT declare
@@ -65,9 +65,9 @@ convention's dogfood path requires either (a) a non-claude D.5
 verifier (we have claude — same-family overlap) OR (b) a populated
 `re_adjudication_queue[]` with `artifact_under_judgment` paths that
 point at the slice's actual D.5/D.6 artifacts. Both paths are
-v1.9.6 candidates. The v1.9.5 convention is proved via the **8-
-fixture suite** rather than via self-application — fixture-only
-proof is the load-bearing artifact, per the orchestrator prompt's
+v1.9.6 candidates. The v1.9.5 convention is proved via the **11-
+fixture suite** rather than via self-application — fixture-only proof
+is the load-bearing artifact, per the orchestrator prompt's
 "Dogfooding guidance" section.
 
 ## Gate prerequisite table
@@ -212,7 +212,7 @@ evidence.
 
 v1.9.5 lands the framework-slice self-receipting convention. The
 schema bump is additive; the verifier extension is plumbed in
-correctly; all 5 new diagnostics fire on dedicated negative fixtures;
+correctly; all 6 new diagnostics fire on dedicated negative fixtures;
 the 11-fixture suite runs green end-to-end in `verify-all.sh` without
 `--skip-dispatch-verification`; templates are updated; doctrine
 refresh is complete. The single should-fix (F1-ADV) was closed in
