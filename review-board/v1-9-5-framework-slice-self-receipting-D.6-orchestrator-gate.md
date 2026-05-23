@@ -47,8 +47,8 @@ Rule. v1.9.5 lands the convention as the deferred continuation.
 ## Scope of certification (what `provider_limited_fallback_complete` covers in this slice)
 
 The certification is bounded by what the manifest's
-`gate_prerequisites:` actually verify — the 8-fixture self-
-receipting suite, the schema v3 additive bump (backward compat
+`gate_prerequisites:` actually verify — the 11-fixture self-
+receipting suite (8 round-1 + 3 PR #36 P1 round-2 closure), the schema v3 additive bump (backward compat
 verified), the verifier extension (5 new diagnostics fire on
 dedicated negative fixtures), the verify-all wiring (PASSED end-to-
 end), the template additions (05/07/08/15), and the doctrine
@@ -118,7 +118,7 @@ Per [`templates/07-final-approval-gate.md`](../templates/07-final-approval-gate.
 the following one-of certification statements are valid:
 
 - `strict_p3_review_complete` — NOT claimed (same-family overlap, fixture-only proof, no canonical strict-P3 receipts in the slice's own inventory because the slice has no inventory).
-- `provider_limited_fallback_complete` — **CLAIMED** for the convention itself (proven via the 8-fixture suite end-to-end in `verify-all.sh`).
+- `provider_limited_fallback_complete` — **CLAIMED** for the convention itself (proven via the 11-fixture suite end-to-end in `verify-all.sh`; 8 round-1 fixtures + 3 round-2 P1-closure fixtures).
 - `operator_judged_fallback_complete` — NOT claimed at the slice level (would require operator-judged receipts in the slice's own inventory; the slice has no inventory).
 - `review_pending` — would be the verifier's verdict on the slice's own manifest (because it has no `lifecycle_receipt_inventory_path`); honestly disclosed in the "Scope of certification" section above.
 
@@ -151,11 +151,11 @@ vs. still open":
 
 **Resolved by v1.9.5:**
 
-1. Schema-bump or no schema-bump? **Bump to v3 (additive).**
+1. Schema-bump or no schema-bump? **Bump to v3 (additive on the inventory shape; v1/v2 inventories validate unchanged). v3 REQUIRES non-empty `orchestrator_artifacts[]` (PR #36 P1 round-2 closure — the field's presence is the convention's load-bearing signal; without this rule a v3 inventory could bypass the convention down to receipts-only proof).**
 2. Reuse `provider_limited_fallback` mode or new mode? **Reuse.**
 3. How to represent orchestrator-authored D.3 / D.4 / D.6? **As `orchestrator_artifacts[]` (hash-bound attestations, lifecycle-adjacent class, NEVER receipts).**
 4. Template scope (07/08/15)? **All three plus 05 (companion lesson from v1.9.4 retro).**
-5. Minimum fixture? **Eight fixtures covering AC #1-#5 + defensive constant; all end-to-end in verify-all without --skip-dispatch-verification.**
+5. Minimum fixture? **Eleven fixtures (post-round-2) covering AC #1-#5 + AC #5 mechanical-backing enforcement + defensive constant + three PR #36 P1 round-2 v3-bypass closure shapes (v3 inventory with missing / empty / non-list orchestrator_artifacts); all eleven end-to-end in verify-all without --skip-dispatch-verification.**
 6. How does `--allow-warn` interact with v3? **Unchanged (mutex'd from provider-limited-fallback mode); regression-guard fixture deferred to v1.9.6 (its strict-P3 path requires verify-family-dispatch.sh-shaped dispatch files not worth building solely for the legacy-compat guard).**
 7. How to validate D.6 mechanical backing? **`G-self-receipt-3` regression guard greps every D.3/D.4 orchestrator_artifact sha in the D.6 body verbatim (D.6's own sha is excluded by the D.4 F1-ADV fix).**
 8. How to handle same-family dogfood? **Verifier-enforced re-adjudication rule: `re_adjudication_ref` required when phase ∈ {D.3, D.6} AND author_family overlaps D.2/D.5 receipt family set. The v1.9.5 slice itself uses fixture-only proof to side-step the chicken-and-egg.**
@@ -213,7 +213,7 @@ evidence.
 v1.9.5 lands the framework-slice self-receipting convention. The
 schema bump is additive; the verifier extension is plumbed in
 correctly; all 5 new diagnostics fire on dedicated negative fixtures;
-the 8-fixture suite runs green end-to-end in `verify-all.sh` without
+the 11-fixture suite runs green end-to-end in `verify-all.sh` without
 `--skip-dispatch-verification`; templates are updated; doctrine
 refresh is complete. The single should-fix (F1-ADV) was closed in
 D.4 with no regression.
