@@ -1,4 +1,4 @@
-# LLM Development Framework — v1.9.0
+# LLM Development Framework — v1.9.1
 
 A portable, project-agnostic meta-prompt framework for LLM-driven software development.
 Adopt this bundle into any repo via the one-prompt installer (v1.5.0+) or by
@@ -23,6 +23,26 @@ for cross-repo dependency probes, exact merge authority grants,
 historical receipt-gap disposition, grep-gate self-match linting,
 and generated strict-P3 command blocks.
 
+> **Status note (v1.9.1 — provider-limited fallback verifier repair, Issue #28).**
+> v1.9.1 is a focused patch on v1.9.0 that repairs the v1.8.0
+> provider-limited fallback verification path. Pre-v1.9.1,
+> `scripts/verify-lifecycle.sh --mode provider-limited-fallback` routed
+> every receipt through `scripts/verify-family-dispatch.sh
+> --require-complete`, which only understands strict external-CLI
+> dispatch — so honest no-CLI fallback bundles failed verification even
+> when fully documented and hash-bound. v1.9.1 adds a receipt-category
+> routing rule: strict-P3 candidate receipts still go through the
+> strict CLI verifier; provider-limited fallback and operator-judged
+> receipts take a new in-process fallback provenance check that
+> validates `dispatch_method` consistency and reuses the existing
+> blockage / re-adjudication / disclosure validation. No schema
+> changes; `scripts/verify-family-dispatch.sh` remains strict. Adopter
+> wrappers that already accept `--mode provider-limited-fallback`
+> continue to work — refresh via `scripts/install-adopter.sh` from this
+> checkout if your installed wrapper predates v1.8.0. The two deferred
+> v1.9 follow-ups — review-family chain-depth reporting (#26) and
+> live-doc stale-phrase sweep (#27) — remain deferred for v1.10.0.
+>
 > **Status note (v1.9.0 released 2026-05-22).** v1.9.0 is the
 > one-slice answer to adopter-retro GitHub issues #10 and #11,
 > released via PR #23 and PR #24 and tagged `v1.9.0`.

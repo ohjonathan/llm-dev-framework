@@ -3,6 +3,70 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
+## v1.9.1 — Provider-Limited Fallback Verifier Repair (Issue #28)
+
+Patch release that repairs the v1.8.0 provider-limited fallback
+verification path reported in GitHub issue
+[#28](https://github.com/ohjonathan/llm-dev-framework/issues/28).
+Pre-v1.9.1, `scripts/verify-lifecycle.sh --mode provider-limited-fallback`
+routed every receipt through `scripts/verify-family-dispatch.sh
+--require-complete`, which only understands strict external-CLI
+dispatch. Fully documented, hash-bound, no-CLI fallback bundles
+therefore could not pass fallback verification even when every
+fallback artifact, hash, transcript, receipt, disclosure, and
+re-adjudication item was present.
+
+- Added a **receipt-category routing rule** to
+  `scripts/verify-lifecycle.sh`. Strict-P3 candidate receipts
+  (`strict_p3_candidate: true`) continue to go through
+  `verify-family-dispatch.sh --require-complete`. Provider-limited
+  fallback and operator-judged receipts take a new in-process
+  fallback provenance check. Mechanical-stub receipts take no
+  dispatch attestation path (the mechanical-stub-only completion
+  guard handles them).
+- Added a **dispatch-method consistency check** that fires for both
+  expected and covering fallback receipts. When a receipt's
+  `dispatch_intent.dispatch_method` declares `external-cli` but the
+  recorded `dispatch_result.dispatch_method` is a non-CLI value
+  without a `fallback_reason`, the check fails with the new
+  `fallback-intent-mismatch-no-reason` recovery sub-class.
+  Unrecognized `dispatch_method` values surface as
+  `fallback-dispatch-method-unrecognized`.
+- Added recovery sub-classes to the `--explain-recovery` map:
+  `fallback-intent-mismatch-no-reason`,
+  `fallback-dispatch-method-unrecognized`,
+  `fallback-dispatch-result-path-missing`, and
+  `fallback-receipt-uncategorized` (all classified under the existing
+  `provider-limited-fallback-incomplete` recovery class).
+- Extended the existing entry-binding skip in the main per-receipt
+  loop to cover `operator_judged: true` receipts (previously only
+  `provider_limited_fallback: true` skipped entry-binding).
+- Added five new fixtures under
+  `examples/v1_8-fallback-fixtures/`:
+  - `manifest-v18-external-cli-fell-back-to-no-cli.yaml` (positive;
+    the exact case Issue #28 reports — `external-cli → no-CLI`
+    transition with documented `fallback_reason`),
+  - `manifest-v18-fallback-output-hash-mismatch.yaml`,
+  - `manifest-v18-fallback-transcript-hash-mismatch.yaml`,
+  - `manifest-v18-fallback-dispatch-result-path-missing.yaml`, and
+  - `manifest-v18-fallback-intent-says-external-cli-no-reason.yaml`.
+  Each new fixture emits its own per-receipt dispatch-intent /
+  dispatch-result pair so the new code path is exercised end-to-end
+  (rather than short-circuited by the v1.8 shared synthetic intent
+  /result pair).
+- No changes to `scripts/verify-family-dispatch.sh`. The strict
+  external-CLI verifier remains strict; it does not learn about
+  no-CLI dispatch methods.
+- No schema enum widening. The receipt fields the routing rule reads
+  (`provider_limited_fallback`, `operator_judged`, `mechanical_stub`,
+  `strict_p3_candidate`) already existed at v1.8.0 schema_version 2.
+
+**Deferred again to v1.10.0 candidate list:** review-family
+chain-depth reporting
+([#26](https://github.com/ohjonathan/llm-dev-framework/issues/26))
+and live-doc stale-phrase sweeps
+([#27](https://github.com/ohjonathan/llm-dev-framework/issues/27)).
+
 ## v1.9.0 — Released 2026-05-22 (PR #23, merge `ffd20dd`, Issues #10 + #11 — adopter-retro backlog hardening)
 
 Minor release that addresses the remaining adopter-retro GitHub issues

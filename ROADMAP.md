@@ -27,6 +27,52 @@ bundle to `frameworks/llm-dev-vN+1/`.
 
 ---
 
+## v1.9.1 — Provider-Limited Fallback Verifier Repair (Issue #28)
+
+**Driver.** GitHub issue
+[#28](https://github.com/ohjonathan/llm-dev-framework/issues/28)
+reports that v1.8.0 `scripts/verify-lifecycle.sh --mode
+provider-limited-fallback` routes every receipt through
+`scripts/verify-family-dispatch.sh --require-complete`, which only
+understands strict external-CLI dispatch. Honest no-CLI fallback
+bundles therefore cannot pass fallback verification even when fully
+documented and hash-bound.
+
+**Scope (v1.9.1).**
+- Receipt-category routing rule in `scripts/verify-lifecycle.sh`:
+  strict-P3 candidate receipts continue to go through
+  `verify-family-dispatch.sh`; provider-limited fallback and
+  operator-judged receipts take a new in-process fallback provenance
+  check; mechanical-stub receipts take no dispatch attestation path.
+- In-process dispatch-method consistency check at the expected-loop
+  and covering-receipt-loop. Catches `external-cli → no-CLI` fallback
+  transitions that omit `fallback_reason` and unrecognized
+  `dispatch_method` values.
+- New recovery sub-classes in `--explain-recovery`:
+  `fallback-intent-mismatch-no-reason`,
+  `fallback-dispatch-method-unrecognized`,
+  `fallback-dispatch-result-path-missing`,
+  `fallback-receipt-uncategorized`.
+- Five new fixtures under `examples/v1_8-fallback-fixtures/` (one
+  positive matching #28's reported case + four negatives) with
+  per-receipt dispatch-intent / dispatch-result pairs that exercise
+  the new path end-to-end.
+
+**Preserved invariants.** `scripts/verify-family-dispatch.sh`
+remains strict for `external-cli`; mechanical stubs never satisfy
+completion alone; receipt XOR is enforced; manifest
+`fallback_evidence_mode` cross-mode guard is unchanged; Gemini
+raw-stdout canonical check still fires only for real Gemini
+external-cli receipts.
+
+**Deferred again to v1.10.0 candidate list.** Review-family
+chain-depth reporting
+([#26](https://github.com/ohjonathan/llm-dev-framework/issues/26))
+and live-doc stale-phrase sweep
+([#27](https://github.com/ohjonathan/llm-dev-framework/issues/27)).
+
+---
+
 ## v1.9.0 — Released 2026-05-22 (PR #23, Issues #10, #11 — adopter retro backlog hardening)
 
 **Driver.** After v1.7.1 closed adopter-root / Gemini cwd / receipt

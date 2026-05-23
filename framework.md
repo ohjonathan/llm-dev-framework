@@ -1695,6 +1695,55 @@ analysis.
 
 <!-- Provenance: v1.9.0 adopter-retro backlog hardening (Issues #10 + #11); CHANGELOG v1.9.0 released section -->
 
+### F40 — Provider-limited fallback verifier routing (v1.9.1, Issue #28)
+
+v1.9.1 repairs the v1.8.0 provider-limited fallback verification path
+without changing the manifest schema, the receipt schema, or the
+strict CLI verifier (`verify-family-dispatch.sh`). The repair is
+purely a routing rule inside `verify-lifecycle.sh`:
+
+- **Strict-P3 candidate receipts** (`strict_p3_candidate: true`) are
+  routed to `verify-family-dispatch.sh --require-complete` exactly as
+  before. The strict external-CLI attestation surface is unchanged.
+- **Provider-limited fallback** (`provider_limited_fallback: true`)
+  and **operator-judged** (`operator_judged: true`) receipts take a
+  new in-process **fallback provenance check**. The check validates
+  `dispatch_method` consistency between the dispatch-intent YAML
+  (`external-cli` or a canonical fallback method) and the
+  dispatch-result YAML, requiring an explicit `fallback_reason` when
+  an `external-cli` intent transitioned to a non-CLI result. It also
+  surfaces unrecognized `dispatch_method` values.
+- **Mechanical-stub** receipts (`mechanical_stub: true`) take no
+  dispatch attestation path. The mechanical-stub-only completion
+  guard already enforces that a `(phase, role)` whose only coverage
+  is a mechanical stub fails completion.
+
+The routing rule runs both in the expected per-receipt loop and in
+the covering-receipt loop, so non-canonical receipts that discharge
+missing strict-P3 slots get the same provenance check as receipts
+that satisfy expected (phase, role, family) tuples directly.
+
+`--explain-recovery` gains four new sub-classes under the existing
+`provider-limited-fallback-incomplete` recovery class:
+`fallback-intent-mismatch-no-reason`,
+`fallback-dispatch-method-unrecognized`,
+`fallback-dispatch-result-path-missing`, and
+`fallback-receipt-uncategorized`. Each maps to a specific
+re-dispatch / re-document next action.
+
+**Preserved invariants.** Strict-P3 remains strict. The receipt 4-way
+XOR (`strict_p3_candidate` / `provider_limited_fallback` /
+`operator_judged` / `mechanical_stub`) still gates which branch a
+receipt enters. The Gemini raw-stdout canonical check fires only for
+real Gemini `external-cli` receipts (it lives inside
+`verify-family-dispatch.sh`, which the new routing rule does not
+invoke for fallback receipts). The manifest cross-mode guard still
+rejects a non-strict `fallback_evidence_mode` under `--mode
+strict-p3`. `--allow-warn` remains incompatible with `--mode
+provider-limited-fallback`.
+
+<!-- Provenance: v1.9.1 provider-limited fallback verifier repair (Issue #28); CHANGELOG v1.9.1 section -->
+
 ## Out of scope for this framework
 
 - Language/stack-specific test harnesses. The framework declares `<SMOKE_CHECKS>`
