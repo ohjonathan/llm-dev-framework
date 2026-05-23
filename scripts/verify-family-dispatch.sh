@@ -603,6 +603,115 @@ def same_family_or_delegated_model(family, model):
     return same_family_model(family, m)
 
 
+def norm_model(value):
+    return str(value or "").strip().lower()
+
+
+DELEGATED_MODEL_MARKERS = {"", "auto", "cli-default-unknown", "cli-config-default"}
+
+
+def merge_model_restrictions(intent, dispatch, family):
+    problems = []
+    denied = set()
+    allowed_sets = []
+    allowed_keys = {"denied_models", "allowed_models"}
+
+    def read_policy(raw, label):
+        if raw in (None, ""):
+            return
+        if not isinstance(raw, dict):
+            problems.append(f"{label} must be a mapping")
+            return
+        extra = sorted(str(k) for k in raw.keys() if k not in allowed_keys)
+        if extra:
+            problems.append(f"{label} has unsupported key(s): {', '.join(extra)}")
+        values = raw.get("denied_models") or []
+        if not isinstance(values, list):
+            problems.append(f"{label}.denied_models must be a list")
+        else:
+            for item in values:
+                if not isinstance(item, str) or not item.strip():
+                    problems.append(f"{label}.denied_models entries must be non-empty strings")
+                else:
+                    denied.add(norm_model(item))
+        values = raw.get("allowed_models") or []
+        if not isinstance(values, list):
+            problems.append(f"{label}.allowed_models must be a list")
+        elif values:
+            allowed = set()
+            for item in values:
+                if not isinstance(item, str) or not item.strip():
+                    problems.append(f"{label}.allowed_models entries must be non-empty strings")
+                else:
+                    allowed.add(norm_model(item))
+            if allowed:
+                allowed_sets.append(allowed)
+
+    def normalized_top_policies(raw_top):
+        policies = {}
+        duplicates = []
+        for raw_key, raw_policy in raw_top.items():
+            key_norm = norm_model(raw_key)
+            if key_norm in policies:
+                duplicates.append(raw_key)
+            else:
+                policies[key_norm] = (raw_key, raw_policy)
+        if duplicates:
+            problems.append(
+                "model_restrictions contains duplicate family keys after "
+                f"case-normalization: {duplicates!r}"
+            )
+        return policies
+
+    top = intent.get("model_restrictions") or {}
+    if top:
+        if not isinstance(top, dict):
+            problems.append("model_restrictions must be a mapping keyed by family")
+        else:
+            top_policies = normalized_top_policies(top)
+            dispatch_families = {
+                str(item.get("family") or "").strip().lower()
+                for item in (intent.get("dispatches") or [])
+                if isinstance(item, dict) and str(item.get("family") or "").strip()
+            }
+            unknown = []
+            for key, _policy in top_policies.values():
+                key_norm = norm_model(key)
+                if not any(fam == key_norm or fam.startswith(key_norm + "-") for fam in dispatch_families):
+                    unknown.append(key)
+            if unknown:
+                problems.append(
+                    "model_restrictions contains family keys with no matching dispatch: "
+                    f"{unknown!r}"
+                )
+            family_key = str(family).strip().lower()
+            provider_key = family_key.split("-", 1)[0]
+            seen_policy_keys = set()
+            for key in (family_key, provider_key):
+                if key in top_policies and key not in seen_policy_keys:
+                    seen_policy_keys.add(key)
+                    raw_key, raw_policy = top_policies[key]
+                    read_policy(raw_policy, f"model_restrictions.{raw_key}")
+    read_policy(dispatch.get("model_restrictions"), f"{dispatch.get('dispatch_id', '<unnamed>')} model_restrictions")
+    return {"denied": denied, "allowed_sets": allowed_sets}, problems
+
+
+def model_restriction_problem(model, policy):
+    m = norm_model(model)
+    if m in DELEGATED_MODEL_MARKERS:
+        if m == "cli-default-unknown" and (policy["denied"] or policy["allowed_sets"]):
+            return (
+                "model 'cli-default-unknown' cannot prove model_restrictions compliance; "
+                "use a concrete resolved model or remove the restriction policy"
+            )
+        return None
+    if m in policy["denied"]:
+        return f"model {model!r} is denied by model_restrictions"
+    if policy["allowed_sets"] and not all(m in allowed for allowed in policy["allowed_sets"]):
+        return f"model {model!r} is not listed in allowed_models"
+    return None
+
+
 M5_429_RE = re.compile(
     r"(^|[^0-9])429([^0-9]|$)|too many requests|rate.?limit|quota.?exceeded|RESOURCE_EXHAUSTED",
     re.IGNORECASE,
@@ -1214,6 +1323,20 @@ for d in dispatches:
     did = d.get("dispatch_id", "<unnamed>")
     exp_model = (d.get("expected_model") or "").strip()
     fam = (d.get("family") or "").strip()
+    model_policy, model_policy_problems = merge_model_restrictions(intent, d, fam)
+    if model_policy_problems:
+        print(
+            f"FAIL model-restrictions: {did} — " + "; ".join(model_policy_problems),
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    exp_model_policy_problem = model_restriction_problem(exp_model, model_policy)
+    if exp_model_policy_problem:
+        print(
+            f"FAIL model-restrictions: {did} — expected_model {exp_model_policy_problem}",
+            file=sys.stderr,
+        )
+        sys.exit(1)
     fallback_models = d.get("fallback_models") or []
     if not isinstance(fallback_models, list):
         print(
@@ -1233,6 +1356,14 @@ for d in dispatches:
                 f"FAIL p14-fallback-model: {did} — fallback_models entry "
                 f"{fallback_model!r} is not in dispatch family {fam!r}; "
                 f"cross-family substitution requires a separate intent entry",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        fallback_policy_problem = model_restriction_problem(fallback_model, model_policy)
+        if fallback_policy_problem:
+            print(
+                f"FAIL model-restrictions: {did} — fallback_models entry "
+                f"{fallback_policy_problem}",
                 file=sys.stderr,
             )
             sys.exit(1)
@@ -1430,6 +1561,8 @@ for d in dispatches:
 
     res = results_by_id.get(did)
     metadata_problems = []
+    model_policy, model_policy_problems = merge_model_restrictions(intent, d, fam)
+    metadata_problems.extend(f"model_restrictions: {p}" for p in model_policy_problems)
     if advisory_only:
         if supersession_mode not in SUPERSESSION_MODES:
             metadata_problems.append(
@@ -1869,6 +2002,11 @@ for d in dispatches:
         else:
             problems.append(message)
 
+    def add_model_restriction_problem(field, value):
+        problem = model_restriction_problem(value, model_policy)
+        if problem:
+            add_problem(f"{field} {problem}")
+
     # F3: dispatch_method authority is intent-only. A result that self-labels
     # as orchestrator-consolidation when the intent declared external-cli
     # would otherwise bypass provider/CLI/executable/cap checks. We honor
@@ -1931,6 +2069,8 @@ for d in dispatches:
             add_problem(f"execution_cli {res.get('execution_cli')!r} != expected {exp_cli!r}")
     if res.get("model_id") != exp_model:
         add_problem(f"model_id {res.get('model_id')!r} != expected {exp_model!r}")
+    add_model_restriction_problem("model_id", res.get("model_id"))
+    add_model_restriction_problem("resolved_model", res.get("resolved_model"))
 
     # P14 fallback provenance. Wrapper-time rejection is not enough for
     # committed result files: the verifier is the audit boundary for
@@ -1976,7 +2116,9 @@ for d in dispatches:
                     f"fallback_candidate_chain contains cross-family model {model_value!r} "
                     f"for dispatch family {fam!r}"
                 )
+            add_model_restriction_problem("fallback_candidate_chain entry", model_value)
         primary_requested = res.get("primary_model_requested")
+        add_model_restriction_problem("primary_model_requested", primary_requested)
         attempts = res.get("fallback_attempts")
         if attempts is None:
             add_problem("missing fallback_attempts")
@@ -1993,6 +2135,7 @@ for d in dispatches:
                 continue
             requested = str(attempt.get("model_requested") or "").strip()
             mode_value = attempt.get("mode")
+            add_model_restriction_problem("fallback_attempts model_requested", requested)
             attempt_exit_code = attempt.get("exit_code")
             try:
                 attempt_exit_int = int(attempt_exit_code)
@@ -2083,6 +2226,7 @@ for d in dispatches:
         model_used = res.get("model_used")
         if model_used and not same_family_or_delegated_model(fam, model_used):
             add_problem(f"model_used={model_used!r} is not in dispatch family {fam!r}")
+        add_model_restriction_problem("model_used", model_used)
         if fallback_attempt_count == 0 and str(fallback_reason or "") in {"429_on_primary_", "429_exhausted_after_0_fallbacks"}:
             add_problem(f"fallback_reason={fallback_reason!r} cannot be used without fallback attempts")
         if fallback_attempt_count == 0 and str(fallback_reason or "").startswith("429_on_primary_"):

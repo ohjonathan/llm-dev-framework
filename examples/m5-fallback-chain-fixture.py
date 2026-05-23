@@ -23,7 +23,7 @@ scenarios, plus a non-Gemini transcript false-positive guard:
   case 5: primary 429 + empty fallback_models chain → no retry;
           escalate.
 
-  case 6: primary 429 + chain [gemini-2.5-flash] + fallback succeeds →
+  case 6: primary 429 + chain [gemini-3.5-flash] + fallback succeeds →
           2 attempts total, final exit_code == 0, fallback_reason
           set to '429_on_primary_<primary>'.
 
@@ -290,7 +290,7 @@ def main():
     r = simulate_dispatch(
         0,
         "429 RESOURCE_EXHAUSTED\n",
-        ["gemini-2.5-flash"],
+        ["gemini-3.5-flash"],
         [(0, "ok\n", SUBSTANTIVE_REVIEW)],
         primary_stdout="I have completed the review and written the report.\n",
     )
@@ -317,7 +317,7 @@ def main():
     r = simulate_dispatch(
         1,
         "Error: 429 Too Many Requests on gemini-3.1-pro-preview\n",
-        ["gemini-2.5-flash"],
+        ["gemini-3.5-flash"],
         [(0, "ok\n", SUBSTANTIVE_REVIEW)],
     )
     if len(r["attempts"]) != 2:
@@ -382,7 +382,7 @@ def main():
     r = simulate_dispatch(
         1,
         "429 on primary\n",
-        ["gemini-2.5-flash"],
+        ["gemini-3.5-flash"],
         [(0, "warning: 429 on previous request, retry succeeded\n", SUBSTANTIVE_REVIEW)],
     )
     if len(r["attempts"]) != 2:

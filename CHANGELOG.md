@@ -3,6 +3,30 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
+## v1.9.2 — Released 2026-05-23 (PR #29 — Gemini model restrictions)
+
+Patch release that gives Gemini fallback automation an explicit
+restriction mode without weakening automatic fallback selection.
+
+- Added `manifest_version: "1.9.2"` and
+  `cli_capability_matrix.<family>.model_restrictions` for exact
+  `denied_models[]` / `allowed_models[]` policy.
+- `dispatch-family-review.sh` now enforces active model restrictions
+  before invoking the provider CLI for both primary `--model` values
+  and fallback candidates. `--model auto` is refused under an active
+  policy because delegated CLI defaults cannot prove compliance.
+- `verify-family-dispatch.sh` re-checks committed dispatch provenance
+  and rejects `cli-default-unknown` under active policy.
+- Intent-level `model_restrictions` fails closed for unsupported
+  policy keys, unknown family keys, and duplicate family keys after
+  case-normalization. Case-folded keys such as `Gemini` now match the
+  same dispatch family as `gemini`.
+- Updated Template 02 and the example manifest to demonstrate
+  preferring `gemini-3.5-flash` / `gemini-3.1-flash` while denying
+  `gemini-2.5-flash`.
+- Added `docs/specs/v1.9.2-gemini-model-restrictions-spec.md` as the
+  owning spec atom for the schema and verifier changes.
+
 ## v1.9.0 — Released 2026-05-22 (PR #23, merge `ffd20dd`, Issues #10 + #11 — adopter-retro backlog hardening)
 
 Minor release that addresses the remaining adopter-retro GitHub issues

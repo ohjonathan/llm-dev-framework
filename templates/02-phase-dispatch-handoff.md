@@ -309,6 +309,19 @@ files co-located with the deliverable's review-board:
   # and intent.artifact_root is rejected (exit 64). Intent declaration
   # is authoritative.
   artifact_root: <repo-relative path>                   # optional; see v1.4 M8 build plan
+  # v1.9.2+ optional model policy copied from
+  # manifest.cli_capability_matrix.<family>.model_restrictions.
+  # `denied_models[]` rejects explicit fallback candidates before CLI
+  # invocation. `allowed_models[]`, when non-empty, narrows explicit
+  # fallback/model provenance to that exact set. Any restriction policy
+  # requires a concrete primary model before provider invocation; opaque
+  # delegated defaults such as `cli-default-unknown` cannot prove either
+  # allow-list or deny-list compliance. Policy objects accept only
+  # `denied_models` and `allowed_models`; typoed keys fail closed.
+  model_restrictions:
+    gemini:
+      denied_models: [gemini-2.5-flash]
+      allowed_models: []
 
   dispatches:
     - dispatch_id: <stable-id, e.g., llm-dev-v1.3.0-gemini-peer>
@@ -330,8 +343,14 @@ files co-located with the deliverable's review-board:
       # declaration for the dispatch's family (manifest documents;
       # intent authorizes per-dispatch). Candidates MUST be same-family
       # model literals; cross-family substitution uses a separate
-      # intent entry with expected_model: auto.
+      # intent entry with expected_model: auto. Candidates also MUST
+      # satisfy top-level and per-dispatch `model_restrictions`.
       fallback_models: []
+      # v1.9.2+ optional per-dispatch narrowing policy with the same inner shape
+      # as `model_restrictions.<family>` above.
+      model_restrictions:
+        denied_models: []
+        allowed_models: []
       # v1.4.1+ advisory/non-gating retention. Use only for contaminated
       # or failed dispatch records kept for audit after a clean replacement
       # exists. The verifier still hard-checks role identity plus provider,
@@ -367,7 +386,7 @@ files co-located with the deliverable's review-board:
   `expected_model` field should be `auto` for every cross-provider
   dispatch. Under framework.md § P14, the orchestrator may not specify
   model versions for other provider families. A literal
-  `expected_model` (e.g., `o3`, `gemini-2.5-flash`) is permitted only
+  `expected_model` (e.g., `o3`, `gemini-3.5-flash`) is permitted only
   when the dispatch's family equals the intent's
   `authoring_session_family` — same-family self-selection.
   `verify-family-dispatch.sh` FAILs any cross-provider literal

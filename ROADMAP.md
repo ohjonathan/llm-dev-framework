@@ -27,6 +27,34 @@ bundle to `frameworks/llm-dev-vN+1/`.
 
 ---
 
+## v1.9.2 — Released 2026-05-23 (PR #29 — Gemini model restrictions)
+
+**Driver.** Keep Gemini fallback automation automatic while giving
+adopters a fail-closed way to deny exact model ids such as
+`gemini-2.5-flash` when newer preferred fallbacks are available.
+
+**Scope (v1.9.2).**
+- **Workstream A - manifest policy surface.** Add
+  `cli_capability_matrix.<family>.model_restrictions` and widen
+  `manifest_version` to `"1.9.2"`.
+- **Workstream B - dispatch policy surface.** Allow dispatch intents to
+  copy policy into `model_restrictions.<family>` or dispatch-local
+  `model_restrictions`.
+- **Workstream C - wrapper enforcement.** Refuse denied primary models,
+  denied fallback candidates, allow-list misses, and opaque `--model
+  auto` defaults before provider invocation.
+- **Workstream D - verifier enforcement.** Re-check committed
+  provenance, fail closed for unknown / mistyped / duplicate policy
+  keys, and reject `cli-default-unknown` under active policy.
+- **Workstream E - template and fixture coverage.** Update Template 02
+  and the Gemini maintenance fixture to pin the primary, fallback,
+  opaque-default, typo, and case-folded family-key contracts.
+
+**Version choice.** This is a dedicated v1.9.2 slice, not v1.9.1,
+because it mutates the manifest schema and `verify-family-dispatch.sh`.
+
+---
+
 ## v1.9.0 — Released 2026-05-22 (PR #23, Issues #10, #11 — adopter retro backlog hardening)
 
 **Driver.** After v1.7.1 closed adopter-root / Gemini cwd / receipt
