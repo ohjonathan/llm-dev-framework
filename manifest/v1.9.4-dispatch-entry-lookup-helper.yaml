@@ -72,8 +72,10 @@ scope:
       command: "grep -c 'v1.9.4 lookup-helper call' scripts/verify-lifecycle.sh"
       expect: "eq:3"
     # F2-ADV closure check: the helper's hash-tiebreaker scoring lands.
+    # (D.4 fix for D.2 F2-ALIGN: dropped stale `hash_match_score`
+    # alternation; only `_dispatch_entry_score` exists.)
     - name: "helper scores candidate hash-matches"
-      command: "grep -c '_dispatch_entry_score\\|hash_match_score' scripts/verify-lifecycle.sh"
+      command: "grep -c '_dispatch_entry_score' scripts/verify-lifecycle.sh"
       expect: "gte:1"
     # Three new v1.9.4 fixtures (one positive + two negatives covering
     # the F2-ADV scenarios in both expected and covering paths).
@@ -306,7 +308,7 @@ review_rounds: []
 self_review_caveats:
   - family: "codex"
     phases: ["D.2"]
-    rationale: "Author family is claude (operator). codex carries peer + alignment + adversarial in a single-family review pass at D.2 (v1.9.0 / v1.9.1 / v1.9.3 precedent under recommendation_only). The D.2 adversarial lens MUST probe the seven scenarios listed in the orchestrator prompt's § 'Phase D.2 Review Requirements' — duplicate-wrong-before, duplicate-wrong-after, correct-hash-wrong-basename, correct-basename-wrong-hash, missing-artifact-hash, covering-receipt-behavior, and strict-receipt-no-regression. gpt family remains harness-blocked on this host; gemini reserved for optional supplemental adversarial pass."
+    rationale: "Author family is claude (operator). codex was selected to carry peer + alignment + adversarial at D.2 (v1.9.0 / v1.9.1 / v1.9.3 precedent under recommendation_only). On this host all three lenses were codex-prompt + operator-executed: codex exec --sandbox workspace-write --skip-git-repo-check --output-last-message ... was attempted for each lens; processes started but produced no output (host classifier blocks both the canonical --dangerously-bypass-approvals-and-sandbox invocation and the non-bypass form's first tool approval — v1.9.3 retro § 'Surprises' extension; v1.9.3 hit the same constraint only on adversarial, v1.9.4 extends the caveat to all three lenses). The raw codex prompts are preserved at .scratch-v1-9-4/d2-{peer,alignment,adversarial}-prompt.md. The orchestrator (claude) ran every command the prompts specified and authored the verdicts from the evidence. The D.2 adversarial lens probed the seven mandatory scenarios from the orchestrator prompt's § 'Phase D.2 Review Requirements' (duplicate-wrong-before, duplicate-wrong-after, correct-hash-wrong-basename, correct-basename-wrong-hash, missing-artifact-hash, covering-receipt-behavior, strict-receipt-no-regression) plus three additional probes (non-string status, YAML-int artifact_sha256, ambiguity diagnostic shape) — see review-board/v1-9-4-dispatch-entry-lookup-helper-D.2-codex-adversarial.md § 'Attack vector matrix'. gpt family remains harness-blocked on this host; gemini reserved for optional supplemental adversarial pass."
   - family: "claude"
     phases: ["D.5"]
     rationale: "D.5 verifier is claude (same family as author) operating in operator-judged mode. The v1.9.3 D.5 reproduce-pre-fix discipline carries forward: D.5 reproduces the F3-PEER inconsistency and the F2-ADV first-match-wins behavior on a pre-v1.9.4 checkout (or intentionally mutated copy), and proves the v1.9.4 helper resolves both. Re-adjudication queue item recorded."

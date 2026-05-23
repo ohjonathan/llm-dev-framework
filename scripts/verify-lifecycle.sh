@@ -1636,7 +1636,7 @@ for (phase, role, fam) in expected:
             if isinstance(receipt_artifact_path_strict_raw, str)
             else ""
         )
-        matching, _strict_info = _match_dispatch_entry(
+        matching, strict_info = _match_dispatch_entry(
             result_entries,
             family=fam,
             role=role,
@@ -1649,10 +1649,24 @@ for (phase, role, fam) in expected:
             allow_family_role_fallback=False,
         )
         if matching is None:
-            problems.append(
-                f"dispatch-entry-not-found: receipt {key} round={rnd} "
-                f"no completed entry in {result_path.name} with family={fam!r} role={role!r}"
-            )
+            # D.4 fix (closes D.2 peer F1 + adversarial F1): consult
+            # the helper's info dict so the strict site emits the same
+            # "multiple completed entries... none hash-match" flavor of
+            # `dispatch-entry-not-found` that the expected-fallback /
+            # covering-fallback sites emit when `info["ambiguous"]` is
+            # True. No new diagnostic name (v1.9.1 D.2 F5).
+            if strict_info.get("ambiguous"):
+                problems.append(
+                    f"dispatch-entry-not-found: receipt {key} round={rnd} "
+                    f"multiple completed entries in {result_path.name} with "
+                    f"family={fam!r} role={role!r} but none hash-match the "
+                    f"strict receipt (prompt/artifact/path)"
+                )
+            else:
+                problems.append(
+                    f"dispatch-entry-not-found: receipt {key} round={rnd} "
+                    f"no completed entry in {result_path.name} with family={fam!r} role={role!r}"
+                )
         else:
             # Cross-check hashes.
             r_prompt = normalize_sha(r.get("prompt_sha256"))
