@@ -374,6 +374,12 @@ v1_9x_fallback_fixtures=(
   # covering-loop mirror of wrong-first/correct-second (positive —
   # F3-PEER symmetry assertion on a different (phase, role) slot):
   "manifest-v18-fallback-lookup-covering-wrong-first.yaml|provider-limited-fallback|0"
+  # v1.9.4 PR #35 reviewer P1 fixture (tier-terminal-on-structural-match):
+  # exact-id entry with status=failed + unrelated dispatch_id entry
+  # with status=completed and matching hash must FAIL closed via
+  # dispatch-entry-not-found, NOT be silently backed by the unrelated
+  # completed entry.
+  "manifest-v18-fallback-lookup-exact-failed-loose-completed.yaml|provider-limited-fallback|1"
 )
 v1_9x_fail=0
 v1_9x_skip=0

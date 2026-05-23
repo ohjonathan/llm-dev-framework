@@ -1828,21 +1828,50 @@ v1.9.1 D.2 F5 invariant preserved).
    (POSITIVE) — same shape on the B.1 adversarial slot, exercising
    the same helper on a different `(phase, role)` covering receipt.
 
+**Tier-terminal-on-structural-match (PR #35 round-2 closure).** Post-
+adopter-review of the v1.9.4 PR, a reviewer surfaced a soundness
+bypass: an exact-id dispatch entry with `status: failed` silently fell
+through to the family/role tier, where an unrelated `completed` entry
+could back the receipt. The round-2 fix introduces a `_tier_resolve`
+helper that collects structural matches FIRST (regardless of status)
+and treats any tier with structural matches as terminal — status
+filter applies inside the fired tier; status-rejected structural
+matches return None with `rejected_status_first` populated; the caller
+emits the v1.9.3-style `dispatch-entry-not-found: entry status=X not
+in recognized completion set` diagnostic. **No fallthrough on
+all-rejected.** Regression fixture
+`manifest-v18-fallback-lookup-exact-failed-loose-completed.yaml`
+pins the closure; gate prerequisite `G-test-8` and regression guard
+`RG-pr35-p1-tier-terminal` enforce mechanically.
+
 **Preserved invariants.** All v1.9.3 hash-binding semantics carry
 forward unchanged. `scripts/verify-family-dispatch.sh` remains
 untouched (G-scope-1). Strict-P3 stays strict. The v1.9.1 D.2 F5 "no
 new diagnostic names" invariant holds.
 
-**Lesson encoded into the framework** (v1.9.4 retro item to fill in):
-when the same lookup logic must hold in N sites, centralize before
-N=4. v1.9.3 stopped at N=3 with three slightly-asymmetric copies; the
-asymmetry was structural (the expected-fallback path was missing the
-legacy_prefix tier), and only the v1.9.3 D.2 codex peer caught it
-because adopter-shape fixtures didn't exercise the divergence. Future
-slices that add a fourth dispatch-result-entry call site MUST use the
-helper; the v1.9.4 gate prerequisite `G-cardinality-2` pins exactly
-three "v1.9.4 lookup-helper call" sentinels so any new call site
-fails bundle conformance until it joins the helper.
+**Lessons encoded into the framework.**
+
+1. When the same lookup logic must hold in N sites, centralize before
+   N=4. v1.9.3 stopped at N=3 with three slightly-asymmetric copies;
+   the asymmetry was structural (the expected-fallback path was
+   missing the legacy_prefix tier), and only the v1.9.3 D.2 codex
+   peer caught it because adopter-shape fixtures didn't exercise the
+   divergence. Future slices that add a fourth dispatch-result-entry
+   call site MUST use the helper; the v1.9.4 gate prerequisite
+   `G-cardinality-2` pins exactly three "v1.9.4 lookup-helper call"
+   sentinels so any new call site fails bundle conformance until it
+   joins the helper.
+2. **(v1.9.4 PR #35 reviewer P1)** When a refactor moves an existing
+   check from one position to another in the pipeline (here: status
+   filter moved from "after lookup" in v1.9.3 to "inside tier loop"
+   in v1.9.4 first cut), the adversarial matrix MUST include vectors
+   that exercise the pipeline-position interaction. Specifically:
+   for any per-tier filter, probe "filter rejects this entry; is
+   there a looser tier that would silently cover via an unrelated
+   entry?" The reviewer's vector ("exact-id status-rejected +
+   looser-tier completed cover") fell outside v1.9.4 D.2's 7
+   mandatory vectors and 3 additional probes. v1.9.5+ D.2 adversarial
+   prompts must explicitly probe this vector class.
 
 **Scope split.** The orchestrator prompt for v1.9.4 listed a secondary
 candidate (framework-slice self-receipting convention) but

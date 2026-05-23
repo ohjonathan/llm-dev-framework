@@ -161,11 +161,169 @@ diagnostic as before; no new vector slipped through.
 - `manifest/v1.9.4-dispatch-entry-lookup-helper.yaml` (cardinality
   assertion drop — F2-ALIGN closure)
 
+## D.4 round 2 — PR #35 reviewer P1 (tier-terminal-on-structural-match)
+
+After the v1.9.4 PR (#35) opened, adopter review on the same day
+([commit `70a54dd`](https://github.com/ohjonathan/llm-dev-framework/commit/70a54dd))
+surfaced a **soundness regression I introduced in this slice**:
+
+> "Rejected exact dispatch entries can be bypassed by a looser
+> completed entry." — reviewer
+
+### Reproduction (pre-round-2 fix)
+
+```
+PRE-FIX (PR #35 HEAD `70a54dd`):
+  Mutate the v1.9.1 positive fixture's D.5 verifier dispatch_result:
+    - Change Entry 1 (exact dispatch_id, status=completed) to status=failed.
+    - Append Entry 2 (dispatch_id="unrelated-good-entry", family/role match,
+      status=completed, hash-matches receipt).
+  EXPECTED: verifier rejects the receipt (the exact-id entry failed; an
+            unrelated completed entry should not back the receipt).
+  OBSERVED: EXIT=0, status=provider_limited_fallback_complete. BYPASS.
+```
+
+### Root cause
+
+My v1.9.4 helper applied the status filter INSIDE each tier's lookup
+loop:
+
+```python
+# pre-round-2:
+exact_candidates = []
+for entry in result_entries:
+    if not _family_role_ok(entry): continue
+    if dispatch_id != expected_did: continue
+    if not _status_ok(entry):
+        _record_rejected(entry)
+        continue
+    exact_candidates.append(entry)
+if exact_candidates:
+    return _select(exact_candidates, "exact")
+# Falls through to legacy_prefix and family_role tiers!
+```
+
+When tier 1's only exact-id entry has `status: failed`, the
+`exact_candidates` list ends up empty and the helper falls through
+to tier 2 / tier 3 — which can pick a completed entry whose
+dispatch_id is unrelated to the receipt's run_id. The receipt's own
+`(family, role)` slot is `failed` in the dispatch result, but the
+verifier silently certifies completion.
+
+v1.9.3's lookup did NOT have this bug because its status filter ran
+AFTER lookup (status mismatch fired downstream as
+`dispatch-entry-not-found`). My v1.9.4 helper moved the status
+filter into the lookup loop without preserving the "structural match
+exists in this tier ⇒ tier-terminal" property.
+
+### Fix (round 2)
+
+Refactor `_match_dispatch_entry` to collect **structural matches**
+per tier FIRST (regardless of status), then resolve via a shared
+`_tier_resolve(structural_matches, tier_label)` helper:
+
+```python
+def _tier_resolve(structural_matches, tier_label):
+    if not structural_matches:
+        return (None, None, False)  # tier did not fire; caller falls through
+    accepted = [e for e in structural_matches if _status_ok(e)]
+    for e in structural_matches:
+        if not _status_ok(e):
+            _record_rejected(e)
+    if accepted:
+        entry, info = _select(accepted, tier_label)
+        return (entry, info, True)  # tier fired, candidate selected
+    # Tier fired but all structural matches status-rejected — TERMINAL.
+    # Do NOT fall through; return None with rejected_status_first.
+    return (None, {tier: tier_label, ambiguous: False,
+                   rejected_status_first: rejected_status_first}, True)
+```
+
+Caller loop:
+
+```python
+entry, info, terminal = _tier_resolve(exact_structural, "exact")
+if terminal:
+    return (entry, info)   # tier fired — never look at looser tiers
+# (else fall through to tier 2)
+```
+
+Behavior after round 2:
+
+```
+POST-FIX (PR #35 round 2):
+  EXIT=1
+  ↳ dispatch-entry-not-found: covering receipt ('D.5', 'verifier',
+    'claude-sonnet') round=1 entry status='failed' not in recognized
+    completion set ['completed', 'operator-judged-fallback-complete',
+    'provider-limited-fallback-complete']
+  verify-lifecycle: status=provider_limited_fallback_incomplete
+```
+
+### Regression pin
+
+New fixture
+`examples/v1_8-fallback-fixtures/manifest-v18-fallback-lookup-exact-failed-loose-completed.yaml`
+encodes the reviewer's exact reproduction. Wired into the
+`v1_9x_fallback_fixtures` loop in `scripts/verify-all.sh` (without
+`--skip-dispatch-verification`). Verified end-to-end:
+`verify-all: PASSED` (the fixture's expected exit is 1).
+
+### Symmetric strict-site update
+
+The strict site previously emitted only the generic "no completed
+entry" message when the helper returned None. The round-2 fix adds a
+`rejected_status_first` branch to the strict caller for symmetry
+with expected-fallback and covering-fallback. If the tier-terminal
+path returns None because the receipt-aligned strict entry exists
+with status≠"completed", the strict caller now emits:
+
+```
+dispatch-entry-not-found: receipt ... entry status='failed' not in
+recognized strict completion set ['completed']
+```
+
+This was previously silent in v1.9.4 (and reasonable in v1.9.3
+because v1.9.3 didn't have this code path).
+
+### Adversarial probe extended
+
+[`.scratch-v1-9-4/adversarial_probe.py`](../.scratch-v1-9-4/adversarial_probe.py)
+predates the round-2 fix and exercises the 7 mandatory vectors
+plus 3 additional probes. The reviewer's bypass is the new V8 vector
+(exact-failed-loose-completed) that the D.2 adversarial pass
+**missed** — see the v1.9.4 retro for the framework lesson.
+
+### Files touched in D.4 round 2
+
+- `scripts/verify-lifecycle.sh` — `_match_dispatch_entry` refactored
+  via `_tier_resolve`; strict site adds `rejected_status_first`
+  branch
+- `examples/v1_8-fallback-fixtures/_build_fixtures.py` — adds the
+  new fixture emitter
+- `examples/v1_8-fallback-fixtures/manifest-v18-fallback-lookup-exact-failed-loose-completed.yaml`
+  + matching receipts + dispatch intent/result pair (generated)
+- `scripts/verify-all.sh` — appends the new fixture to
+  `v1_9x_fallback_fixtures` loop
+- `manifest/v1.9.4-dispatch-entry-lookup-helper.yaml` — adds
+  cardinality_assertion for the new fixture, bumps G-cardinality-1
+  to eq:11, adds G-test-8 pinning the bypass closure, adds
+  RG-pr35-p1-tier-terminal regression guard, updates G-test-7 to
+  gte:4
+- `docs/specs/v1.9.4-dispatch-entry-lookup-helper-spec.md` — § 4
+  Helper API doc + § 4.1 algorithm pseudocode updated for
+  tier-terminal-on-structural-match
+- `docs/retros/v1-9-4-dispatch-entry-lookup-helper-retro.md` — adds
+  PR-#35-P1 narrative + lesson under "What broke"
+- `review-board/v1-9-4-dispatch-entry-lookup-helper-D.5-claude-verifier.md`
+  — adds the round-2 reproduce-pre-fix evidence
+- `review-board/v1-9-4-dispatch-entry-lookup-helper-D.6-orchestrator-gate.md`
+  — adds the round-2 closure addendum
+
 ## Verdict
 
-D.4 closes all D.2 should-fix findings. Four D.2 nits deferred to the
-v1.9.4 retro. Ready for D.5 with explicit reproduce-pre-fix protocol
-(F3-PEER tier-inconsistency on v1.9.3 checkout; F2-ADV first-match
-behavior on v1.9.3 checkout) and regression-post-fix (helper picks
-hash-matching entries on v1.9.4 HEAD; new ambiguity diagnostic
-preserved).
+D.4 closes all D.2 should-fix findings AND the PR #35 reviewer P1
+bypass. Four D.2 nits deferred to the v1.9.4 retro. Round-2 fix
+preserves all v1.9.3 hash-binding semantics and the v1.9.1 G-scope-1
+invariant; no new diagnostic names. Ready for D.5 round-2
+reproduce-pre-fix (the bypass on PR #35 HEAD `70a54dd`).

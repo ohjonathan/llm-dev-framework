@@ -88,9 +88,14 @@ scope:
     - name: "v1.9.4 covering lookup fixture lands"
       command: "test -f examples/v1_8-fallback-fixtures/manifest-v18-fallback-lookup-covering-wrong-first.yaml && echo OK"
       expect: "literal:OK"
+    # PR #35 reviewer P1: tier-terminal-on-structural-match fixture
+    # — the exact-id status-rejected + unrelated-completed bypass.
+    - name: "v1.9.4 PR #35 P1 fixture lands (tier-terminal-on-structural-match)"
+      command: "test -f examples/v1_8-fallback-fixtures/manifest-v18-fallback-lookup-exact-failed-loose-completed.yaml && echo OK"
+      expect: "literal:OK"
     - name: "verify-all exercises v1.9.4 lookup fixtures"
-      command: "grep -c 'lookup-wrong-first-correct-second\\|lookup-no-match-ambiguous\\|lookup-covering-wrong-first' scripts/verify-all.sh"
-      expect: "gte:3"
+      command: "grep -c 'lookup-wrong-first-correct-second\\|lookup-no-match-ambiguous\\|lookup-covering-wrong-first\\|lookup-exact-failed-loose-completed' scripts/verify-all.sh"
+      expect: "gte:4"
 
 artifacts:
   spec: "docs/specs/v1.9.4-dispatch-entry-lookup-helper-spec.md"
@@ -165,6 +170,9 @@ regression_guards:
   - name: "RG-strict-p3: production issue-5 strict-P3 regression in verify-all.sh still passes"
     command: "bash scripts/verify-all.sh"
     owns_deliverable_id: v1-9-4-dispatch-entry-lookup-helper
+  - name: "RG-pr35-p1-tier-terminal: exact-id status-rejected + unrelated-completed fails closed"
+    command: "bash scripts/verify-lifecycle.sh examples/v1_8-fallback-fixtures/manifest-v18-fallback-lookup-exact-failed-loose-completed.yaml --mode provider-limited-fallback"
+    owns_deliverable_id: v1-9-4-dispatch-entry-lookup-helper
 
 gate_prerequisites:
   - id: G-test-1
@@ -205,10 +213,16 @@ gate_prerequisites:
       expect: "exit-0"
   - id: G-test-7
     category: test
-    description: "verify-all.sh exercises the v1.9.4 lookup fixtures (three new manifests added to the v1_9x_fallback_fixtures loop without --skip-dispatch-verification)."
+    description: "verify-all.sh exercises the v1.9.4 lookup fixtures (four manifests added to the v1_9x_fallback_fixtures loop without --skip-dispatch-verification, including the PR #35 P1 tier-terminal fixture)."
     verification:
-      command: "bash scripts/verify-all.sh 2>&1 | grep -c 'lookup-wrong-first-correct-second\\|lookup-no-match-ambiguous\\|lookup-covering-wrong-first'"
-      expect: "gte:3"
+      command: "bash scripts/verify-all.sh 2>&1 | grep -c 'lookup-wrong-first-correct-second\\|lookup-no-match-ambiguous\\|lookup-covering-wrong-first\\|lookup-exact-failed-loose-completed'"
+      expect: "gte:4"
+  - id: G-test-8
+    category: test
+    description: "PR #35 reviewer P1 fixture: exact-id status-rejected + unrelated-completed must FAIL closed (tier-terminal-on-structural-match closure)."
+    verification:
+      command: "bash scripts/verify-lifecycle.sh examples/v1_8-fallback-fixtures/manifest-v18-fallback-lookup-exact-failed-loose-completed.yaml --mode provider-limited-fallback 2>&1 | grep -c \"dispatch-entry-not-found.*entry status='failed' not in recognized completion\""
+      expect: "gte:1"
   - id: G-scope-1
     category: scope
     description: "verify-family-dispatch.sh remains strict for external-cli; the lookup helper does NOT touch the strict external-CLI verifier (v1.9.1 G-scope-1 invariant carried forward, reinforced by v1.9.4's forbidden_paths)."
@@ -223,10 +237,10 @@ gate_prerequisites:
       expect: "gte:1"
   - id: G-cardinality-1
     category: cardinality
-    description: "v1.9.1 + v1.9.3 + v1.9.4 fallback fixtures present (10 total: 1 v1.9.1 positive + 4 v1.9.1 negatives + 2 v1.9.3 negatives + 3 v1.9.4 fixtures)."
+    description: "v1.9.1 + v1.9.3 + v1.9.4 fallback fixtures present (11 total: 1 v1.9.1 positive + 4 v1.9.1 negatives + 2 v1.9.3 negatives + 3 v1.9.4 lookup fixtures + 1 v1.9.4 PR #35 P1 tier-terminal fixture)."
     verification:
       command: "ls examples/v1_8-fallback-fixtures/manifest-v18-external-cli-fell-back-to-no-cli.yaml examples/v1_8-fallback-fixtures/manifest-v18-fallback-*.yaml | wc -l | tr -d ' '"
-      expect: "eq:10"
+      expect: "eq:11"
   - id: G-cardinality-2
     category: cardinality
     description: "The shared helper is invoked from exactly three call sites in verify-lifecycle.sh (strict, expected fallback, covering fallback). Each call site emits a unique 'v1.9.4 lookup-helper call' sentinel comment."

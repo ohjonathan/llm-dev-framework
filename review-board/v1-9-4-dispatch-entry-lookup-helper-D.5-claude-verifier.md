@@ -236,6 +236,82 @@ No new diagnostic names. The v1.9.4 helper emits:
 v1.9.1 D.2 F5 invariant ("no new diagnostic names") holds across the
 v1.9.3 → v1.9.4 transition.
 
+## Round 2 — PR #35 reviewer P1 (tier-terminal-on-structural-match)
+
+After this verdict's first cut (commit `70a54dd`), adopter review of
+PR [#35](https://github.com/ohjonathan/llm-dev-framework/pull/35)
+surfaced a soundness regression I introduced in this slice: an
+exact-id dispatch entry with `status: failed` silently fell through
+to the family/role tier, where an unrelated `completed` entry could
+back the receipt. **The v1.9.4 D.2 adversarial pass missed this
+vector** — the 7 mandatory vectors and 3 additional probes did not
+include "tier with structural match but all status-rejected, plus a
+looser cover."
+
+### Reproduce-pre-fix (round 2)
+
+Pre-fix is PR #35 HEAD at `70a54dd`. The reviewer's reproduction (in
+a tmpdir):
+
+```bash
+# Copy the v1.9.1 positive fixture.
+tmp="$(mktemp -d)"
+cp -r examples/v1_8-fallback-fixtures "$tmp/fx"
+
+# Change Entry 1's status from `completed` to `failed`.
+# Append Entry 2: dispatch_id=unrelated-good-entry, same (family, role),
+# status=completed, matching hash + path.
+# (See review-board attachments / D.4 fix summary round 2 for the
+#  full result-doc shape.)
+
+# Pre-fix (PR #35 HEAD `70a54dd`):
+bash scripts/verify-lifecycle.sh \
+  "$tmp/fx/manifest-BYPASS.yaml" --mode provider-limited-fallback
+echo "PRE_FIX_EXIT=$?"
+# Reproduced: EXIT=0, status=provider_limited_fallback_complete  (BUG)
+
+# Post-fix (round 2 HEAD):
+bash scripts/verify-lifecycle.sh \
+  "$tmp/fx/manifest-BYPASS.yaml" --mode provider-limited-fallback
+echo "POST_FIX_EXIT=$?"
+# Result: EXIT=1
+#   ↳ dispatch-entry-not-found: covering receipt ('D.5', 'verifier',
+#     'claude-sonnet') round=1 entry status='failed' not in recognized
+#     completion set ['completed', 'operator-judged-fallback-complete',
+#     'provider-limited-fallback-complete']
+#   verify-lifecycle: status=provider_limited_fallback_incomplete
+```
+
+**Verdict: BYPASS closed.** Pre-fix exit 0 (silent success); post-fix
+exit 1 with the v1.9.3-style status-mismatch diagnostic. The new
+regression fixture
+`examples/v1_8-fallback-fixtures/manifest-v18-fallback-lookup-exact-failed-loose-completed.yaml`
+pins this; wired into the `v1_9x_fallback_fixtures` loop in
+`scripts/verify-all.sh` so any future regression of the
+tier-terminal-on-structural-match rule surfaces in bundle conformance.
+
+### Strict-site symmetry (round 2)
+
+The strict site previously emitted only the generic "no completed
+entry" message when the helper returned None. Round-2 fix adds a
+`rejected_status_first` branch to the strict caller:
+
+```
+dispatch-entry-not-found: receipt X round=Y entry status='failed' not
+in recognized strict completion set ['completed']
+```
+
+Mirrors expected-fallback and covering-fallback callers.
+
+### Updated D.4 closure ledger
+
+| Finding | Severity | Closure |
+|---|---|---|
+| PR #35 reviewer P1 (tier-terminal-on-structural-match bypass) | **blocker** | **D.4 round 2** — `_tier_resolve` helper makes any structural match terminal; strict caller now consults `rejected_status_first`; new regression fixture pins the bypass |
+
+See [D.4 fix summary § "D.4 round 2"](v1-9-4-dispatch-entry-lookup-helper-D.4-fix-summary.md)
+for the full per-finding fix detail.
+
 ## Acceptance checklist
 
 Gate prerequisites (manifest):
@@ -248,10 +324,11 @@ Gate prerequisites (manifest):
 | G-test-4 (covering mirror fixture PASSES) | exit 0 |
 | G-test-5 (v1.9.3 missing-artifact-sha fixture still fails as before) | 1 |
 | G-test-6 (v1.9.1 positive fixture PASSES) | exit 0 |
-| G-test-7 (verify-all exercises ≥3 v1.9.4 lookup fixtures) | 3 |
+| G-test-7 (verify-all exercises ≥4 v1.9.4 lookup fixtures) | 4 |
+| G-test-8 (PR #35 P1 fixture fails closed with `entry status='failed' not in recognized completion`) | 1 |
 | G-scope-1 (verify-family-dispatch.sh untouched, 0 fallback mentions) | 0 |
 | G-scope-2 (one `def _match_dispatch_entry`) | 1 |
-| G-cardinality-1 (10 fallback fixtures present) | 10 |
+| G-cardinality-1 (11 fallback fixtures present) | 11 |
 | G-cardinality-2 (3 `v1.9.4 lookup-helper call` sentinels) | 3 |
 | G-verdict-1 (spec exists) | OK |
 | G-verdict-2 (D.5 verdict exists, this file) | OK |

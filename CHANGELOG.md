@@ -56,7 +56,7 @@ What v1.9.4 adds:
   `rejected_status_first` info field preserves the v1.9.3
   status-mismatch diagnostic flavor when status is the dominant cause
   of the miss.
-- **Three new fixtures** wired into the `v1_9x_fallback_fixtures` loop
+- **Four new fixtures** wired into the `v1_9x_fallback_fixtures` loop
   in `scripts/verify-all.sh` (which runs without
   `--skip-dispatch-verification`):
   (1) `manifest-v18-fallback-lookup-wrong-first-correct-second.yaml`
@@ -72,6 +72,27 @@ What v1.9.4 adds:
   different covering receipt); proves the helper's correctness across
   roles + phases and that expected-loop / covering-loop reach the same
   decision under the same data.
+  (4) `manifest-v18-fallback-lookup-exact-failed-loose-completed.yaml`
+  (NEGATIVE — PR #35 reviewer P1) — D.5 verifier dispatch result
+  has the receipt's exact-id entry with `status: failed` plus an
+  unrelated `dispatch_id` entry with `status: completed` and matching
+  hash. Pre-round-2 helper let the unrelated entry back the receipt
+  (provider_limited_fallback_complete on a failed dispatch); post-fix
+  the tier-terminal-on-structural-match rule terminates tier 1 and
+  the caller emits `dispatch-entry-not-found: entry status='failed'
+  not in recognized completion set ...`.
+
+- **Tier-terminal-on-structural-match (PR #35 reviewer P1 closure).**
+  `_match_dispatch_entry` now treats any tier with at least one
+  structural match (family + role + tier-specific-key) as terminal —
+  no fallthrough to looser tiers, even when all structural matches
+  in the fired tier are status-rejected. The status filter applies
+  inside the fired tier; status-rejected structural matches return
+  None with `rejected_status_first` populated, and the caller emits
+  the v1.9.3-style `dispatch-entry-not-found: entry status=X not in
+  recognized completion set` diagnostic. Strict caller also gains a
+  `rejected_status_first` branch for symmetry. No new diagnostic
+  names.
 - **Schema bump.** `manifest_version` enum widens additively to accept
   `"1.9.4"` stamps. No new schema fields.
 

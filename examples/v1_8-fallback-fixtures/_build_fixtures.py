@@ -1382,12 +1382,81 @@ provider_limited_review_exception:
         v191_manifest_body(f"receipts-{V191_DELIV}-lookup-covering-wrong-first.yaml"),
     )
 
+    # ---- v1.9.4 PR #35 reviewer P1 fixture (NEGATIVE):
+    # exact-id-failed + unrelated-completed must fail closed.
+    # Pre-fix the helper's tier loops applied the status filter inside
+    # each tier, so an exact-id entry with status=failed was silently
+    # skipped and a looser (family, role) entry with status=completed
+    # and matching hash could back the receipt — bypass. Post-fix
+    # (tier-terminal-on-structural-match) the tier fires on the exact
+    # structural match; status filter rejects it; tier terminates
+    # without falling through; caller emits `dispatch-entry-not-found:
+    # entry status='failed' not in recognized completion set ...`.
+    bypass_intent, bypass_result = v191_dispatch_pair_multi(
+        "D.5-claude-sonnet-verifier-lookup-exact-failed-loose-completed",
+        "claude-sonnet", "verifier", "D.5",
+        entries=[
+            # Entry 1 — exact dispatch_id, status=failed, ALL fields
+            # otherwise correct (hash + path match the receipt). The
+            # pre-fix bypass requires that even the rejected exact
+            # entry be hash-correct, because otherwise a downstream
+            # hash-mismatch diagnostic would catch it anyway.
+            # The attack relies on the helper SKIPPING this entry due
+            # to status and finding a different entry instead.
+            {
+                "prompt_sha": prompt_sha_for("D.5", "claude-sonnet", "verifier"),
+                "art_path": f"artifacts/{V191_DELIV}-D.5-claude-sonnet-verifier.md",
+                "art_sha": art_sha_d5_ver,
+                "status": "failed",
+                "dispatch_method": "operator-judged-fallback",
+                "fallback_reason": "PR #35 reviewer P1: exact-id entry intentionally failed",
+            },
+            # Entry 2 — unrelated dispatch_id, but matching family+role
+            # + matching prompt/artifact/path + status=completed. Under
+            # the pre-fix helper this entry would be selected via the
+            # tier-3 (family/role-only) fallthrough; under the post-fix
+            # helper the exact-id tier-1 terminates and this entry is
+            # never reached.
+            {
+                "prompt_sha": prompt_sha_for("D.5", "claude-sonnet", "verifier"),
+                "art_path": f"artifacts/{V191_DELIV}-D.5-claude-sonnet-verifier.md",
+                "art_sha": art_sha_d5_ver,
+                "status": "completed",
+                "dispatch_method": "operator-judged-fallback",
+                "fallback_reason": "PR #35 reviewer P1: unrelated cover (would-bypass without tier-terminal fix)",
+            },
+        ],
+        intent_method="external-cli",
+    )
+    # Overwrite Entry 2's dispatch_id to be unrelated (the multi
+    # emitter forces them to share the wrapper dispatch_id; we mutate
+    # the result file post-emission to make Entry 2's dispatch_id
+    # unrelated, matching the reviewer's reproduction).
+    import yaml as _yaml
+    _result_path = HERE / f"{V191_DELIV}-D.5-claude-sonnet-verifier-lookup-exact-failed-loose-completed-dispatch-result.yaml"
+    _doc = _yaml.safe_load(_result_path.read_text())
+    _doc["results"][1]["dispatch_id"] = "unrelated-good-entry"
+    _result_path.write_text(_yaml.safe_dump(_doc, sort_keys=False))
+    bypass_receipts = [dict(r) for r in valid_v191_receipts]
+    bypass_receipts[3] = dict(valid_v191_receipts[3])
+    bypass_receipts[3]["dispatch_intent_path"] = bypass_intent
+    bypass_receipts[3]["dispatch_result_path"] = bypass_result
+    write_inventory(
+        HERE / f"receipts-{V191_DELIV}-lookup-exact-failed-loose-completed.yaml",
+        2, bypass_receipts, deliverable_id=V191_DELIV,
+    )
+    write_manifest(
+        HERE / "manifest-v18-fallback-lookup-exact-failed-loose-completed.yaml",
+        v191_manifest_body(f"receipts-{V191_DELIV}-lookup-exact-failed-loose-completed.yaml"),
+    )
+
     print(f"v1.8.0 fixtures built under {HERE}")
     print(f"codex blockage sha256: {codex_be_sha}")
     print(f"gemini blockage sha256: {gemini_be_sha}")
     print(f"v1.9.1 fixtures: 1 positive + 4 negative under {V191_DELIV}-*")
     print(f"v1.9.3 fixtures: 2 negative (dispatch-artifact-mismatch, missing-artifact-sha) under {V191_DELIV}-*")
     print(f"v1.9.4 fixtures: 2 positive + 1 negative (lookup-wrong-first-correct-second, lookup-no-match-ambiguous, lookup-covering-wrong-first) under {V191_DELIV}-*")
+    print(f"v1.9.4 PR #35 P1 fixture: 1 negative (lookup-exact-failed-loose-completed) under {V191_DELIV}-*")
 
 
 if __name__ == "__main__":

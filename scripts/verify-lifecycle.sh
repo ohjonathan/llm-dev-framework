@@ -552,8 +552,55 @@ def _match_dispatch_entry(
             "rejected_status_first": rejected_status_first,
         })
 
+    def _tier_resolve(structural_matches, tier_label):
+        """Resolve a tier whose structural matches have been collected.
+
+        Tier-terminal-on-structural-match (v1.9.4 PR #35 reviewer P1 fix):
+        if a tier has ANY entry matching its structural criterion
+        (family + role + tier-specific key), the tier is terminal — do
+        NOT fall through to a looser tier. The looser tier could back
+        the receipt with an entry whose dispatch_id does not align with
+        the receipt's own, masking the fact that the receipt-aligned
+        entry exists in the file with a non-accepted status.
+
+        Returns ``(entry, info, terminal)``:
+          - ``terminal=False`` only when ``structural_matches`` is
+            empty (tier did not fire). Caller falls through.
+          - ``terminal=True`` when the tier fired. Either ``entry`` is
+            a chosen candidate (after status filter + hash-tiebreak),
+            or ``entry`` is None with rejected_status_first populated
+            (all structural matches status-rejected, OR multiple
+            candidates none hash-matched).
+        """
+        if not structural_matches:
+            return (None, None, False)
+        accepted = []
+        for entry in structural_matches:
+            if _status_ok(entry):
+                accepted.append(entry)
+            else:
+                _record_rejected(entry)
+        if accepted:
+            entry, info = _select(accepted, tier_label)
+            return (entry, info, True)
+        # Structural matches exist but ALL status-rejected — tier
+        # terminal; do NOT fall through.
+        return (None, {
+            "tier": tier_label,
+            "ambiguous": False,
+            "rejected_status_first": rejected_status_first,
+        }, True)
+
     # --- Tier 1: exact dispatch_id ---
-    exact_candidates = []
+    # Collect ALL structural matches (regardless of status) so the tier
+    # is terminal if any exist. v1.9.4 PR #35 reviewer P1: pre-fix the
+    # status filter was applied inside the tier loop, which let an
+    # exact-id status-rejected entry silently fall through to looser
+    # tiers; a looser hash-matching completed entry could then back the
+    # receipt. Post-fix the tier fires on structural match and either
+    # selects an accepted candidate or returns rejected_status_first
+    # without fallthrough.
+    exact_structural = []
     for entry in result_entries:
         if not _family_role_ok(entry):
             continue
@@ -561,14 +608,16 @@ def _match_dispatch_entry(
         did_s = did.strip() if isinstance(did, str) else ""
         if did_s != expected_did:
             continue
-        if not _status_ok(entry):
-            _record_rejected(entry)
-            continue
-        exact_candidates.append(entry)
-    if exact_candidates:
-        return _select(exact_candidates, "exact")
+        exact_structural.append(entry)
+    entry, info, terminal = _tier_resolve(exact_structural, "exact")
+    if terminal:
+        return (entry, info)
 
     # --- Tier 2: legacy prefix (longest wins) ---
+    # Same tier-terminal rule. The "longest wins" selection happens on
+    # structural matches first; status filter happens inside
+    # _tier_resolve so even a longest-prefix status-rejected match
+    # terminates the tier rather than falling through to family_role.
     if allow_legacy_prefix and expected_did:
         prefix_by_len = {}
         for entry in result_entries:
@@ -580,26 +629,24 @@ def _match_dispatch_entry(
                 continue
             if not run_id_s.startswith(did_s):
                 continue
-            if not _status_ok(entry):
-                _record_rejected(entry)
-                continue
             prefix_by_len.setdefault(len(did_s), []).append(entry)
         if prefix_by_len:
             longest = max(prefix_by_len)
-            return _select(prefix_by_len[longest], "legacy_prefix")
+            entry, info, terminal = _tier_resolve(
+                prefix_by_len[longest], "legacy_prefix")
+            if terminal:
+                return (entry, info)
 
     # --- Tier 3: family + role only ---
     if allow_family_role_fallback:
-        loose_candidates = []
+        loose_structural = []
         for entry in result_entries:
             if not _family_role_ok(entry):
                 continue
-            if not _status_ok(entry):
-                _record_rejected(entry)
-                continue
-            loose_candidates.append(entry)
-        if loose_candidates:
-            return _select(loose_candidates, "family_role")
+            loose_structural.append(entry)
+        entry, info, terminal = _tier_resolve(loose_structural, "family_role")
+        if terminal:
+            return (entry, info)
 
     return (None, {
         "tier": None,
@@ -1655,12 +1702,28 @@ for (phase, role, fam) in expected:
             # `dispatch-entry-not-found` that the expected-fallback /
             # covering-fallback sites emit when `info["ambiguous"]` is
             # True. No new diagnostic name (v1.9.1 D.2 F5).
+            #
+            # PR #35 P1 fix: also surface ``rejected_status_first`` so
+            # the strict site fires the v1.9.3-style status-mismatch
+            # diagnostic when the tier-terminal-on-structural-match
+            # path returns None because the receipt-aligned entry
+            # exists with a non-accepted (e.g., ``failed``) status.
+            # Without this branch the strict site would emit the
+            # generic "no completed entry" message even though the
+            # informative cause is "the exact-id entry has status=X".
+            rejected_first = strict_info.get("rejected_status_first")
             if strict_info.get("ambiguous"):
                 problems.append(
                     f"dispatch-entry-not-found: receipt {key} round={rnd} "
                     f"multiple completed entries in {result_path.name} with "
                     f"family={fam!r} role={role!r} but none hash-match the "
                     f"strict receipt (prompt/artifact/path)"
+                )
+            elif rejected_first is not None:
+                problems.append(
+                    f"dispatch-entry-not-found: receipt {key} round={rnd} "
+                    f"entry status={rejected_first.get('status')!r} not in recognized strict completion "
+                    f"set {sorted(STRICT_STATUSES)}"
                 )
             else:
                 problems.append(

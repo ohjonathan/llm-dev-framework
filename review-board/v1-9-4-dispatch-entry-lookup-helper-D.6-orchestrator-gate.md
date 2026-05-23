@@ -87,10 +87,11 @@ spec amendment all carry the deferral note.
 | Covering-mirror lookup fixture PASSES (G-test-4) | test | command-exit-0 | `bash scripts/verify-lifecycle.sh examples/v1_8-fallback-fixtures/manifest-v18-fallback-lookup-covering-wrong-first.yaml --mode provider-limited-fallback` | **PASSED** (exit 0, F3-PEER symmetry confirmed) |
 | v1.9.3 D.4 missing-artifact-sha fixture still rejects with `dispatch-entry-not-found.*artifact_sha256 is missing` (G-test-5) | test | command-exit-0 | grep | **PASSED** (≥1 match) |
 | v1.9.1 positive fixture still PASSES (G-test-6) | test | command-exit-0 | `bash scripts/verify-lifecycle.sh examples/v1_8-fallback-fixtures/manifest-v18-external-cli-fell-back-to-no-cli.yaml --mode provider-limited-fallback` | **PASSED** |
-| `verify-all.sh` exercises 3 v1.9.4 lookup fixtures (G-test-7) | test | command-exit-0 | grep | **PASSED** (3 matches) |
+| `verify-all.sh` exercises 4 v1.9.4 lookup fixtures (G-test-7) | test | command-exit-0 | grep | **PASSED** (4 matches: wrong-first/correct-second, no-match-ambiguous, covering-wrong-first, exact-failed-loose-completed) |
+| PR #35 P1 fixture fails closed with `entry status='failed' not in recognized completion set` (G-test-8) | test | command-exit-0 | grep | **PASSED** (1 match — tier-terminal-on-structural-match closure) |
 | `verify-family-dispatch.sh` remains strict for external-cli (G-scope-1) | scope | command-exit-0 | `grep -c 'provider-limited-fallback\|operator-judged-fallback' scripts/verify-family-dispatch.sh` returns `0` | **PASSED** (G-scope-1 invariant from v1.9.1 preserved) |
 | Shared helper has single point of definition (G-scope-2) | scope | command-exit-0 | `grep -c '^def _match_dispatch_entry' scripts/verify-lifecycle.sh` returns `1` | **PASSED** |
-| 10 v1.9.x fallback fixtures present (G-cardinality-1) | cardinality | command-exit-0 | `ls examples/v1_8-fallback-fixtures/manifest-v18-external-cli-fell-back-to-no-cli.yaml examples/v1_8-fallback-fixtures/manifest-v18-fallback-*.yaml \| wc -l` returns `10` | **PASSED** |
+| 11 v1.9.x fallback fixtures present, including PR #35 P1 fixture (G-cardinality-1) | cardinality | command-exit-0 | `ls examples/v1_8-fallback-fixtures/manifest-v18-external-cli-fell-back-to-no-cli.yaml examples/v1_8-fallback-fixtures/manifest-v18-fallback-*.yaml \| wc -l` returns `11` | **PASSED** |
 | 3 `v1.9.4 lookup-helper call` sentinels (G-cardinality-2) | cardinality | command-exit-0 | `grep -c 'v1.9.4 lookup-helper call' scripts/verify-lifecycle.sh` returns `3` | **PASSED** (one each at strict / expected-fallback / covering-fallback sites) |
 | Spec atom exists (G-verdict-1) | verdict-presence | command-exit-0 | `test -f docs/specs/v1.9.4-dispatch-entry-lookup-helper-spec.md` | **PASSED** |
 | D.5 verifier verdict exists (G-verdict-2) | verdict-presence | command-exit-0 | `test -f review-board/v1-9-4-dispatch-entry-lookup-helper-D.5-claude-verifier.md` | **PASSED** |
@@ -98,7 +99,7 @@ spec amendment all carry the deferral note.
 | No whitespace errors (G-blocker-1) | blocker-closure | command-exit-0 | `git diff --check` | **PASSED** |
 | Repository is a git worktree (G-branch-1) | branch | command-exit-0 | `git rev-parse --is-inside-work-tree` returns `true` | **PASSED** |
 
-All sixteen gate prerequisites pass.
+All eighteen gate prerequisites pass (sixteen original + G-test-8 + new G-cardinality bump from 10 to 11 fixtures).
 
 ## D.2 findings — closure ledger
 
@@ -201,14 +202,61 @@ Re-adjudication queue items:
   classifier issue is resolved (or via wrapper the classifier
   permits).
 
+## PR #35 round-2 addendum — reviewer P1 closure (tier-terminal-on-structural-match)
+
+After this gate's first cut (commit `70a54dd`), adopter review of
+[PR #35](https://github.com/ohjonathan/llm-dev-framework/pull/35)
+surfaced a soundness regression I introduced in this slice: an
+exact-id dispatch entry with `status: failed` silently fell through
+to the family/role tier, where an unrelated `completed` entry could
+back the receipt (provider_limited_fallback_complete on a receipt
+whose own dispatch entry failed).
+
+Round-2 fix:
+
+- `_match_dispatch_entry` refactored to use a `_tier_resolve`
+  helper. Each tier collects structural matches FIRST (regardless of
+  status); any structural match makes the tier terminal — no
+  fallthrough to looser tiers. The status filter applies inside the
+  fired tier; status-rejected structural matches return None with
+  `rejected_status_first` populated (no new diagnostic name).
+- Strict caller adds a `rejected_status_first` branch for symmetry
+  with expected-fallback and covering-fallback.
+- New regression fixture
+  `manifest-v18-fallback-lookup-exact-failed-loose-completed.yaml`
+  pins the bypass; wired into `v1_9x_fallback_fixtures`. Total
+  fallback fixture count now 11 (was 10).
+- New gate prerequisite `G-test-8` and regression guard
+  `RG-pr35-p1-tier-terminal` mechanically enforce the closure.
+- Spec § 4 / § 4.1 updated to document tier-terminal-on-structural-
+  match.
+- D.4 fix summary, D.5 verifier verdict, retro, and this gate
+  updated with the round-2 narrative.
+
+Verification: `verify-all: PASSED`; the bypass reproduction exits 1
+with `dispatch-entry-not-found: ... entry status='failed' not in
+recognized completion set ...`. See
+[D.4 round 2](v1-9-4-dispatch-entry-lookup-helper-D.4-fix-summary.md#d4-round-2--pr-35-reviewer-p1-tier-terminal-on-structural-match)
+and
+[D.5 round 2](v1-9-4-dispatch-entry-lookup-helper-D.5-claude-verifier.md#round-2--pr-35-reviewer-p1-tier-terminal-on-structural-match).
+
+Framework lesson (logged in the retro): the v1.9.4 D.2 adversarial
+matrix's seven mandatory vectors + three additional probes did NOT
+include the "tier with structural match but all status-rejected +
+looser cover" vector class. Future D.2 adversarial probes should
+include vectors that exercise the interaction between tier
+fallthrough and per-tier status filtering.
+
 ## Verdict
 
 **Approve for v1.9.4 release tag** with the certification statement
-above. Maintainer to commit (already done for Phase 0/A+C; D.2 + D.3
-+ D.4 + D.5 + D.6 + retro will commit in a follow-up patch), tag,
-push, open PR, and draft GitHub release.
+above. The PR #35 reviewer P1 bypass is closed in round 2 with full
+documentation, regression pin, and mechanical gate enforcement.
+Maintainer to push the round-2 commit to the existing PR branch,
+review, merge, tag, and draft GitHub release.
 
 v1.9.4 closes the two should-fix findings v1.9.3 deferred (F3-PEER +
-F2-ADV) via a shared `_match_dispatch_entry` helper. No blockers,
-no regressions, no new diagnostic names. Framework-slice
-self-receipting deferred to v1.9.5 with a continuation prompt.
+F2-ADV) via a shared `_match_dispatch_entry` helper AND the PR #35
+reviewer P1 bypass via tier-terminal-on-structural-match. No
+blockers remain; no regressions; no new diagnostic names. Framework-
+slice self-receipting deferred to v1.9.5 with a continuation prompt.

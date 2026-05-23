@@ -71,9 +71,10 @@ the D.5 verifier was claude (same-family overlap) and codex / gemini
 | Should-fix closed by D.4 | 3 (F1-PEER + F1-ADV same root; F1-ALIGN; F2-ALIGN) |
 | Should-fix deferred to v1.9.5 retro | 4 nits (F2-PEER, F3-PEER, F2-ADV, F3-ALIGN) |
 | Fix loops | 1 (D.4 once; verifier loop = 0) |
-| Test deltas | +3 fixtures (`manifest-v18-fallback-lookup-{wrong-first-correct-second, no-match-ambiguous, covering-wrong-first}.yaml`); v1.9.3 + v1.9.1 fixtures unchanged |
-| Coverage delta | `verify-all.sh` `v1_9x_fallback_fixtures` loop grew from 7 fixtures (v1.9.3) to 10 fixtures end-to-end without `--skip-dispatch-verification` |
-| Bugs caught by D.2 review | 0 blockers, 3 should-fix (all closed in D.4); the helper passed both functional and adversarial probing on first cut |
+| Test deltas | +4 fixtures (`manifest-v18-fallback-lookup-{wrong-first-correct-second, no-match-ambiguous, covering-wrong-first, exact-failed-loose-completed}.yaml`); v1.9.3 + v1.9.1 fixtures unchanged |
+| Coverage delta | `verify-all.sh` `v1_9x_fallback_fixtures` loop grew from 7 fixtures (v1.9.3) to 11 fixtures end-to-end without `--skip-dispatch-verification` (the 11th was added by the round-2 P1 closure after PR #35 review) |
+| Bugs caught by D.2 review | 0 blockers, 3 should-fix (all closed in D.4 round 1) |
+| Bugs caught by post-D.6 adopter review (PR #35) | **1 blocker** (tier-terminal-on-structural-match bypass) closed in D.4 round 2 |
 
 ## What worked
 
@@ -146,6 +147,44 @@ the D.5 verifier was claude (same-family overlap) and codex / gemini
    specific text strings must use sentinels that can't be
    line-wrapped by accident; alternative is a multi-line grep pattern
    or an `awk` clause. Future slices should prefer one-line sentinels.
+
+3. **PR #35 reviewer P1 (round 2): tier-terminal-on-structural-match
+   bypass — I introduced a soundness regression and the D.2
+   adversarial pass missed it.** Adopter review of the open
+   v1.9.4 PR ([PR #35](https://github.com/ohjonathan/llm-dev-framework/pull/35))
+   on the same day surfaced the bypass: an exact-id dispatch entry
+   with `status: failed` silently fell through to the family/role
+   tier, where an unrelated `completed` entry could back the
+   receipt. Root cause: my v1.9.4 helper moved the v1.9.3 status
+   filter INTO each tier's lookup loop without preserving the
+   "structural match exists in this tier ⇒ tier-terminal" property.
+   v1.9.3's lookup did NOT have this bug because its status filter
+   ran AFTER lookup (status mismatch surfaced downstream as
+   `dispatch-entry-not-found`). The D.2 adversarial matrix's 7
+   mandatory vectors + 3 additional probes did NOT include "tier
+   with structural match but all status-rejected + looser cover" —
+   that vector class fell between V1/V2 (multi-candidate same-tier
+   completed) and V5 (single entry missing artifact_sha256).
+   Mitigation: round-2 fix introduces a `_tier_resolve` helper that
+   collects structural matches FIRST, then filters by status inside
+   the fired tier (no fallthrough on all-rejected). Strict caller
+   adds `rejected_status_first` branch for symmetry. New regression
+   fixture
+   `manifest-v18-fallback-lookup-exact-failed-loose-completed.yaml`
+   pins the bypass; wired into `v1_9x_fallback_fixtures`. New gate
+   prerequisite `G-test-8` and regression guard
+   `RG-pr35-p1-tier-terminal` enforce mechanically. **Framework
+   lesson:** when a refactor moves an existing check (here: status
+   filter) from one position to another in the pipeline, the
+   adversarial matrix must include vectors that exercise the
+   pipeline-position interaction. v1.9.5+ D.2 adversarial prompts
+   should explicitly probe "input that passes filter-position-A but
+   fails filter-position-B" cases. A second framework lesson: when a
+   refactor centralizes multi-site logic, regression-test EVERY
+   pre-refactor invariant (not just the obvious ones); v1.9.3's
+   "status mismatch always surfaces as dispatch-entry-not-found
+   downstream" was an invariant I unknowingly broke when moving the
+   status filter.
 
 ## Surprises
 
@@ -233,6 +272,17 @@ near-verbatim reusable for the v1.9.4 spec.
 
 ## Concrete v(N+1) recommendations (ranked)
 
+0. **(NEW from PR #35 reviewer P1)** Add a v1.9.5 D.2 adversarial
+   probe family that exercises pipeline-position interactions when
+   the helper's per-tier status filter is changed. The reviewer's
+   P1 vector ("exact-id structural match with status-rejected +
+   unrelated looser cover") fell outside my 7 mandatory vectors.
+   Specifically, future adversarial prompts should probe: for each
+   tier T, "what if T has structural match but all status-rejected,
+   AND a looser tier has a hash-matching accepted entry?" — that is
+   the tier-fallthrough soundness check. A second probe family:
+   "what if T has multiple structural matches with mixed statuses?"
+   (some accepted, some rejected).
 1. **Close F2-PEER / F3-PEER (helper docstring + `_select` unreachable
    comment) and F2-ADV (`_dispatch_entry_score` tiebreak on
    `dispatch_method`) in v1.9.5.** All three are nits but
