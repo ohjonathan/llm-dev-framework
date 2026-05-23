@@ -648,7 +648,24 @@ def merge_model_restrictions(intent, dispatch, family):
         if not isinstance(top, dict):
             problems.append("model_restrictions must be a mapping keyed by family")
         else:
-            read_policy(top.get(family) or top.get(str(family).lower()), f"model_restrictions.{family}")
+            dispatch_families = {
+                str(item.get("family") or "").strip().lower()
+                for item in (intent.get("dispatches") or [])
+                if isinstance(item, dict) and str(item.get("family") or "").strip()
+            }
+            unknown = []
+            for key in top:
+                key_norm = norm_model(key)
+                if not any(fam == key_norm or fam.startswith(key_norm + "-") for fam in dispatch_families):
+                    unknown.append(key)
+            if unknown:
+                problems.append(
+                    "model_restrictions contains family keys with no matching dispatch: "
+                    f"{unknown!r}"
+                )
+            family_key = str(family).strip().lower()
+            provider_key = family_key.split("-", 1)[0]
+            read_policy(top.get(family_key) or top.get(provider_key), f"model_restrictions.{family_key}")
     read_policy(dispatch.get("model_restrictions"), f"{dispatch.get('dispatch_id', '<unnamed>')} model_restrictions")
     return {"denied": denied, "allowed_sets": allowed_sets}, problems
 
@@ -656,10 +673,10 @@ def merge_model_restrictions(intent, dispatch, family):
 def model_restriction_problem(model, policy):
     m = norm_model(model)
     if m in DELEGATED_MODEL_MARKERS:
-        if m == "cli-default-unknown" and policy["allowed_sets"]:
+        if m == "cli-default-unknown" and (policy["denied"] or policy["allowed_sets"]):
             return (
-                "model 'cli-default-unknown' cannot prove allowed_models compliance; "
-                "use a concrete resolved model or remove the allow-list"
+                "model 'cli-default-unknown' cannot prove model_restrictions compliance; "
+                "use a concrete resolved model or remove the restriction policy"
             )
         return None
     if m in policy["denied"]:

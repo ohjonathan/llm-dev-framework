@@ -997,9 +997,29 @@ def merge_model_restrictions(intent, dispatch, family):
         if not isinstance(top, dict):
             problems.append("model_restrictions must be a mapping keyed by family")
         else:
-            read_policy(top.get(family) or top.get(str(family).lower()), f"model_restrictions.{family}")
+            dispatch_families = {
+                str(item.get("family") or "").strip().lower()
+                for item in (intent.get("dispatches") or [])
+                if isinstance(item, dict) and str(item.get("family") or "").strip()
+            }
+            unknown = []
+            for key in top:
+                key_norm = norm_model(key)
+                if not any(fam == key_norm or fam.startswith(key_norm + "-") for fam in dispatch_families):
+                    unknown.append(key)
+            if unknown:
+                problems.append(
+                    "model_restrictions contains family keys with no matching dispatch: "
+                    f"{unknown!r}"
+                )
+            family_key = str(family).strip().lower()
+            provider_key = family_key.split("-", 1)[0]
+            read_policy(top.get(family_key) or top.get(provider_key), f"model_restrictions.{family_key}")
     read_policy(dispatch.get("model_restrictions"), f"dispatch {did} model_restrictions")
     return {"denied": denied, "allowed_sets": allowed_sets}, problems
+
+def policy_active(policy):
+    return bool(policy["denied"] or policy["allowed_sets"])
 
 def restriction_problem(model, policy):
     m = norm_model(model)
@@ -1301,12 +1321,6 @@ sys.exit(0 if 0 <= o_rank <= i_rank else 1)
   intent_cap="$cap_override"
 fi
 
-# ---- provider probe -------------------------------------------------
-
-probe_out="$("$resolved_realpath" --version 2>&1 || true)"
-cli_version="$(printf '%s' "$probe_out" | head -n1)"
-provider_probe_hash="sha256:$(printf '%s' "$probe_out" | shasum -a 256 | awk '{print $1}')"
-
 # ---- R-2 / R-9: resolve --model auto via per-family selection rule --
 #
 # Under --model auto, the wrapper must not hardcode a competitor model
@@ -1390,6 +1404,135 @@ else
   model_candidate_list_json="[\"$model\"]"
   model_selection_rule="same-family-literal"
 fi
+
+# A model restriction policy is a pre-invocation guarantee, not merely a
+# post-hoc audit note. If the target CLI default is opaque, the wrapper
+# cannot prove that a denied model will not run, so it refuses before
+# invoking the provider. Literal and alias-resolved primary models must
+# also satisfy the same policy as fallback candidates.
+primary_model_policy_check="$(python3 - "$intent_file" "$dispatch_id" "$family" "$pre_dispatch_model" <<'PY'
+import sys, yaml
+
+intent_path, did, family, model = sys.argv[1:5]
+
+def norm_model(value):
+    return str(value or "").strip().lower()
+
+def merge_model_restrictions(intent, dispatch, family):
+    problems = []
+    denied = set()
+    allowed_sets = []
+
+    def read_policy(raw, label):
+        if raw in (None, ""):
+            return
+        if not isinstance(raw, dict):
+            problems.append(f"{label} must be a mapping")
+            return
+        values = raw.get("denied_models") or []
+        if not isinstance(values, list):
+            problems.append(f"{label}.denied_models must be a list")
+        else:
+            for item in values:
+                if not isinstance(item, str) or not item.strip():
+                    problems.append(f"{label}.denied_models entries must be non-empty strings")
+                else:
+                    denied.add(norm_model(item))
+        values = raw.get("allowed_models") or []
+        if not isinstance(values, list):
+            problems.append(f"{label}.allowed_models must be a list")
+        elif values:
+            allowed = set()
+            for item in values:
+                if not isinstance(item, str) or not item.strip():
+                    problems.append(f"{label}.allowed_models entries must be non-empty strings")
+                else:
+                    allowed.add(norm_model(item))
+            if allowed:
+                allowed_sets.append(allowed)
+
+    top = intent.get("model_restrictions") or {}
+    if top:
+        if not isinstance(top, dict):
+            problems.append("model_restrictions must be a mapping keyed by family")
+        else:
+            dispatch_families = {
+                str(item.get("family") or "").strip().lower()
+                for item in (intent.get("dispatches") or [])
+                if isinstance(item, dict) and str(item.get("family") or "").strip()
+            }
+            unknown = []
+            for key in top:
+                key_norm = norm_model(key)
+                if not any(fam == key_norm or fam.startswith(key_norm + "-") for fam in dispatch_families):
+                    unknown.append(key)
+            if unknown:
+                problems.append(
+                    "model_restrictions contains family keys with no matching dispatch: "
+                    f"{unknown!r}"
+                )
+            family_key = str(family).strip().lower()
+            provider_key = family_key.split("-", 1)[0]
+            read_policy(top.get(family_key) or top.get(provider_key), f"model_restrictions.{family_key}")
+    read_policy(dispatch.get("model_restrictions"), f"dispatch {did} model_restrictions")
+    return {"denied": denied, "allowed_sets": allowed_sets}, problems
+
+def policy_active(policy):
+    return bool(policy["denied"] or policy["allowed_sets"])
+
+def restriction_problem(model, policy):
+    m = norm_model(model)
+    if not m:
+        return None
+    if m in policy["denied"]:
+        return f"model {model!r} is denied by model_restrictions"
+    if policy["allowed_sets"] and not all(m in allowed for allowed in policy["allowed_sets"]):
+        return f"model {model!r} is not listed in allowed_models"
+    return None
+
+with open(intent_path) as f:
+    intent = yaml.safe_load(f) or {}
+matches = [d for d in (intent.get("dispatches") or []) if d.get("dispatch_id") == did]
+if not matches:
+    print(f"ERR:no intent entry with dispatch_id={did!r}", end="")
+    sys.exit(0)
+dispatch = matches[0]
+policy, problems = merge_model_restrictions(intent, dispatch, family)
+if problems:
+    print("ERR:" + "; ".join(problems), end="")
+    sys.exit(0)
+if policy_active(policy) and not norm_model(model):
+    print(
+        "ERR:model_restrictions require a concrete primary model; "
+        "--model auto would delegate to an opaque CLI default",
+        end="",
+    )
+    sys.exit(0)
+problem = restriction_problem(model, policy)
+if problem:
+    print("ERR:" + problem, end="")
+    sys.exit(0)
+print("OK", end="")
+PY
+)"
+case "$primary_model_policy_check" in
+  OK) ;;
+  ERR:*)
+    echo "dispatch-family-review: refusing — ${primary_model_policy_check#ERR:}" >&2
+    echo "    (model_restrictions are enforced before invoking the provider CLI)" >&2
+    exit 64
+    ;;
+  *)
+    echo "dispatch-family-review: model_restrictions check failed: $primary_model_policy_check" >&2
+    exit 1
+    ;;
+esac
+
+# ---- provider probe -------------------------------------------------
+
+probe_out="$("$resolved_realpath" --version 2>&1 || true)"
+cli_version="$(printf '%s' "$probe_out" | head -n1)"
+provider_probe_hash="sha256:$(printf '%s' "$probe_out" | shasum -a 256 | awk '{print $1}')"
 
 # ---- invoke CLI -----------------------------------------------------
 

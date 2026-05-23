@@ -237,6 +237,8 @@ def build_case(
     fallback_without_429_evidence: bool = False,
     fallback_order_mismatch: bool = False,
     restricted_denied_model: bool = False,
+    restricted_unknown_default: bool = False,
+    mistyped_restriction_family: bool = False,
     fallback_success_non_substantive: bool = False,
     fallback_attempt_429_without_evidence: bool = False,
     fallback_attempt_beyond_declared_chain: bool = False,
@@ -628,6 +630,20 @@ def build_case(
         result["results"][1]["fallback_reason"] = "429_on_primary_cli-default"
         result["results"][1]["wrapper_429_classification"] = "recovered-by-wrapper-fallback"
         result["results"][1]["model_used"] = "gemini-2.5-flash"
+    if restricted_unknown_default:
+        intent["model_restrictions"] = {
+            "gemini": {
+                "denied_models": ["gemini-2.5-flash"],
+            }
+        }
+        result["results"][1]["resolved_model"] = "cli-default-unknown"
+        result["results"][1]["model_used"] = "cli-default-unknown"
+    if mistyped_restriction_family:
+        intent["model_restrictions"] = {
+            "gemnii": {
+                "denied_models": ["gemini-2.5-flash"],
+            }
+        }
     if fallback_success_non_substantive:
         intent["dispatches"][1]["fallback_models"] = ["gemini-2.5-pro"]
         result["results"][1]["fallback_candidate_chain"] = ["gemini-2.5-pro"]
@@ -1011,6 +1027,190 @@ def main() -> int:
                 f"stdout={fallback_p14.stdout}\nstderr={fallback_p14.stderr}"
             )
 
+        primary_restricted_root = tmp_parent / "primary-model-restrictions"
+        primary_restricted_artifact_root = primary_restricted_root / "reviews"
+        primary_restricted_marker = primary_restricted_root / "provider-invoked.marker"
+        primary_restricted_bin = primary_restricted_root / "bin" / "gemini"
+        write(
+            primary_restricted_bin,
+            "#!/bin/sh\n"
+            f"printf invoked > {shlex.quote(str(primary_restricted_marker))}\n"
+            "exit 0\n",
+        )
+        primary_restricted_bin.chmod(0o755)
+        primary_restricted_prompt = primary_restricted_root / "prompt.md"
+        write(primary_restricted_prompt, "fixture prompt\n")
+        primary_restricted_artifact = primary_restricted_artifact_root / "restricted-primary.md"
+        primary_restricted_intent = primary_restricted_artifact_root / "restricted-primary-dispatch-intent.yaml"
+        primary_restricted_result = primary_restricted_artifact_root / "restricted-primary-dispatch-result.yaml"
+        write(
+            primary_restricted_intent,
+            yaml.safe_dump(
+                {
+                    "artifact_root": rel(primary_restricted_artifact_root),
+                    "authoring_session_family": "gemini",
+                    "model_restrictions": {
+                        "gemini": {
+                            "denied_models": ["gemini-2.5-flash"],
+                        }
+                    },
+                    "dispatches": [
+                        {
+                            "dispatch_id": "primary-model-restrictions",
+                            "family": "gemini",
+                            "role": "adversarial",
+                            "review_mode": "fixture",
+                            "expected_provider": "gemini",
+                            "expected_cli": "gemini",
+                            "expected_model": "gemini-2.5-flash",
+                            "expected_artifact": rel(primary_restricted_artifact),
+                            "evidence_cap": "static-inspection",
+                            "dispatch_method": "external-cli",
+                            "fallback_models": [],
+                            "status": "pending",
+                        }
+                    ],
+                },
+                sort_keys=False,
+            ),
+        )
+        primary_restricted = subprocess.run(
+            [
+                "bash",
+                str(DISPATCH),
+                "--adopter-root",
+                str(ROOT),
+                "--family",
+                "gemini",
+                "--lens",
+                "adversarial",
+                "--prompt-file",
+                str(primary_restricted_prompt),
+                "--model",
+                "gemini-2.5-flash",
+                "--orchestrator-family",
+                "gemini",
+                "--dispatch-id",
+                "primary-model-restrictions",
+                "--artifact-path",
+                rel(primary_restricted_artifact),
+                "--intent-file",
+                str(primary_restricted_intent),
+                "--result-file",
+                str(primary_restricted_result),
+                "--cli-binary",
+                str(primary_restricted_bin),
+                "--test-mode",
+            ],
+            cwd=ROOT,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        primary_restricted_output = primary_restricted.stdout + primary_restricted.stderr
+        if (
+            primary_restricted.returncode != 64
+            or "denied by model_restrictions" not in primary_restricted_output
+            or primary_restricted_marker.exists()
+        ):
+            failures.append(
+                "primary model restrictions wrapper check: expected denied primary "
+                "to fail before provider invocation; "
+                f"rc={primary_restricted.returncode} marker={primary_restricted_marker.exists()}\n"
+                f"stdout={primary_restricted.stdout}\nstderr={primary_restricted.stderr}"
+            )
+
+        restricted_auto_root = tmp_parent / "auto-model-restrictions"
+        restricted_auto_artifact_root = restricted_auto_root / "reviews"
+        restricted_auto_marker = restricted_auto_root / "provider-invoked.marker"
+        restricted_auto_bin = restricted_auto_root / "bin" / "gemini"
+        write(
+            restricted_auto_bin,
+            "#!/bin/sh\n"
+            f"printf invoked > {shlex.quote(str(restricted_auto_marker))}\n"
+            "exit 0\n",
+        )
+        restricted_auto_bin.chmod(0o755)
+        restricted_auto_prompt = restricted_auto_root / "prompt.md"
+        write(restricted_auto_prompt, "fixture prompt\n")
+        restricted_auto_artifact = restricted_auto_artifact_root / "restricted-auto.md"
+        restricted_auto_intent = restricted_auto_artifact_root / "restricted-auto-dispatch-intent.yaml"
+        restricted_auto_result = restricted_auto_artifact_root / "restricted-auto-dispatch-result.yaml"
+        write(
+            restricted_auto_intent,
+            yaml.safe_dump(
+                {
+                    "artifact_root": rel(restricted_auto_artifact_root),
+                    "authoring_session_family": "codex",
+                    "model_restrictions": {
+                        "gemini": {
+                            "denied_models": ["gemini-2.5-flash"],
+                        }
+                    },
+                    "dispatches": [
+                        {
+                            "dispatch_id": "auto-model-restrictions",
+                            "family": "gemini",
+                            "role": "adversarial",
+                            "review_mode": "fixture",
+                            "expected_provider": "gemini",
+                            "expected_cli": "gemini",
+                            "expected_model": "auto",
+                            "expected_artifact": rel(restricted_auto_artifact),
+                            "evidence_cap": "static-inspection",
+                            "dispatch_method": "external-cli",
+                            "fallback_models": [],
+                            "status": "pending",
+                        }
+                    ],
+                },
+                sort_keys=False,
+            ),
+        )
+        restricted_auto = subprocess.run(
+            [
+                "bash",
+                str(DISPATCH),
+                "--adopter-root",
+                str(ROOT),
+                "--family",
+                "gemini",
+                "--lens",
+                "adversarial",
+                "--prompt-file",
+                str(restricted_auto_prompt),
+                "--model",
+                "auto",
+                "--dispatch-id",
+                "auto-model-restrictions",
+                "--artifact-path",
+                rel(restricted_auto_artifact),
+                "--intent-file",
+                str(restricted_auto_intent),
+                "--result-file",
+                str(restricted_auto_result),
+                "--cli-binary",
+                str(restricted_auto_bin),
+                "--test-mode",
+            ],
+            cwd=ROOT,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        restricted_auto_output = restricted_auto.stdout + restricted_auto.stderr
+        if (
+            restricted_auto.returncode != 64
+            or "require a concrete primary model" not in restricted_auto_output
+            or restricted_auto_marker.exists()
+        ):
+            failures.append(
+                "auto model restrictions wrapper check: expected restricted auto default "
+                "to fail before provider invocation; "
+                f"rc={restricted_auto.returncode} marker={restricted_auto_marker.exists()}\n"
+                f"stdout={restricted_auto.stdout}\nstderr={restricted_auto.stderr}"
+            )
+
         restricted_root = tmp_parent / "fallback-model-restrictions"
         restricted_artifact_root = restricted_root / "reviews"
         restricted_marker = restricted_root / "provider-invoked.marker"
@@ -1032,7 +1232,7 @@ def main() -> int:
             yaml.safe_dump(
                 {
                     "artifact_root": rel(restricted_artifact_root),
-                    "authoring_session_family": "codex",
+                    "authoring_session_family": "gemini",
                     "model_restrictions": {
                         "gemini": {
                             "denied_models": ["gemini-2.5-flash"],
@@ -1046,7 +1246,7 @@ def main() -> int:
                             "review_mode": "fixture",
                             "expected_provider": "gemini",
                             "expected_cli": "gemini",
-                            "expected_model": "auto",
+                            "expected_model": "gemini-3.5-flash",
                             "expected_artifact": rel(restricted_artifact),
                             "evidence_cap": "static-inspection",
                             "dispatch_method": "external-cli",
@@ -1071,7 +1271,9 @@ def main() -> int:
                 "--prompt-file",
                 str(restricted_prompt),
                 "--model",
-                "auto",
+                "gemini-3.5-flash",
+                "--orchestrator-family",
+                "gemini",
                 "--dispatch-id",
                 "fallback-model-restrictions",
                 "--artifact-path",
@@ -2520,6 +2722,38 @@ def main() -> int:
                 "advisory verifier: expected denied fallback model to hard-fail; "
                 f"rc={restricted_model.returncode}\nstdout={restricted_model.stdout}\n"
                 f"stderr={restricted_model.stderr}"
+            )
+
+        restricted_unknown_intent, restricted_unknown_result = build_case(
+            tmp_parent / "restricted-unknown-default",
+            restricted_unknown_default=True,
+        )
+        restricted_unknown = run_verify(restricted_unknown_intent, restricted_unknown_result)
+        if (
+            restricted_unknown.returncode == 0
+            or "cli-default-unknown' cannot prove model_restrictions compliance"
+            not in (restricted_unknown.stdout + restricted_unknown.stderr)
+        ):
+            failures.append(
+                "advisory verifier: expected restricted cli-default-unknown to hard-fail; "
+                f"rc={restricted_unknown.returncode}\nstdout={restricted_unknown.stdout}\n"
+                f"stderr={restricted_unknown.stderr}"
+            )
+
+        mistyped_policy_intent, mistyped_policy_result = build_case(
+            tmp_parent / "mistyped-restriction-family",
+            mistyped_restriction_family=True,
+        )
+        mistyped_policy = run_verify(mistyped_policy_intent, mistyped_policy_result)
+        if (
+            mistyped_policy.returncode == 0
+            or "model_restrictions contains family keys with no matching dispatch"
+            not in (mistyped_policy.stdout + mistyped_policy.stderr)
+        ):
+            failures.append(
+                "advisory verifier: expected mistyped model_restrictions family key to hard-fail; "
+                f"rc={mistyped_policy.returncode}\nstdout={mistyped_policy.stdout}\n"
+                f"stderr={mistyped_policy.stderr}"
             )
 
         bad_fallback_substance_intent, bad_fallback_substance_result = build_case(

@@ -128,9 +128,6 @@ cli_capability_matrix:
       - gemini-3.1-flash
       - gemini-3.1-pro-preview
       - gemini-2.5-pro
-    model_restrictions:
-      denied_models:
-        - gemini-2.5-flash
     writes_files_non_interactively: false
 
 smoke_checks:

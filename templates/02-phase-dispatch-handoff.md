@@ -313,9 +313,10 @@ files co-located with the deliverable's review-board:
   # manifest.cli_capability_matrix.<family>.model_restrictions.
   # `denied_models[]` rejects explicit fallback candidates before CLI
   # invocation. `allowed_models[]`, when non-empty, narrows explicit
-  # fallback/model provenance to that exact set. For Gemini auto
-  # defaults, a strict allow-list can only be proven when the CLI
-  # reports a concrete resolved model instead of `cli-default-unknown`.
+  # fallback/model provenance to that exact set. Any restriction policy
+  # requires a concrete primary model before provider invocation; opaque
+  # delegated defaults such as `cli-default-unknown` cannot prove either
+  # allow-list or deny-list compliance.
   model_restrictions:
     gemini:
       denied_models: [gemini-2.5-flash]

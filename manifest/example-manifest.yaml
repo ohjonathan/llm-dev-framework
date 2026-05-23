@@ -1,19 +1,20 @@
-# Example deliverable manifest (v1.0.0 shape).
+# Example deliverable manifest (v1.9.1 shape).
 #
 # Toy deliverable: add a pure-Python currency-converter module with a
 # 1-function public API and a small ISO-4217 table. Chosen to be obviously
 # portable and have no host-project specifics.
 #
-# This example conforms to deliverable-manifest.schema.yaml and validates
-# unchanged under v1.1 (backward-compat guard). See
-# `example-user-facing-manifest.yaml` for a v1.1 manifest that exercises
-# user_facing: true, pre_a, and the Product role.
+# This example conforms to deliverable-manifest.schema.yaml and exercises
+# the v1.9.1 Gemini model restriction policy. See
+# `example-user-facing-manifest.yaml` for a legacy v1.1 manifest that
+# validates unchanged and exercises user_facing: true, pre_a, and the
+# Product role.
 #
 # Four model families are configured (claude-opus, claude-sonnet, codex,
 # gemini) so the strict ≥3 non-author rule (P3) can be satisfied for
 # every review phase.
 
-manifest_version: "1.0.0"
+manifest_version: "1.9.1"
 id: currency-converter
 slug: currency-converter
 summary: "Pure-Python currency conversion helper with a fixed ISO-4217 lookup table and a single public convert() function."
@@ -241,8 +242,8 @@ reviewer_family_substitutes:
 # Adversarial-family invariant (framework.md § P3) requires declaring a
 # cross-provider second-pass here AND a matching verdict-presence gate
 # (see gate_prerequisites below). verify-p3.sh validates both.
-# (This manifest_version is 1.0.0 so the check is grandfathered — the
-# entry demonstrates shape only.)
+# This v1.9.1-stamped example includes the matching gate below, so the
+# shape is both demonstrative and mechanically valid.
 cross_provider_adversarial_passes:
   - phase: "B.1"
     family: codex
