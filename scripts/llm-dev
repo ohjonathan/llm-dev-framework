@@ -506,6 +506,8 @@ cmd_strict_p3_commands() {
 cmd_generate_overlays() {
   local fw
   fw="$(framework_path_or_self)"
+  [[ -x "$fw/scripts/generate-overlays.sh" ]] \
+    || die "generate-overlays requires an installed framework config or a framework checkout with scripts/generate-overlays.sh"
   bash "$fw/scripts/generate-overlays.sh" "$@"
 }
 

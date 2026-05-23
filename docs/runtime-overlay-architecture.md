@@ -150,6 +150,7 @@ Generated package shape:
 
 ```text
 <out>/overlays/
+|-- .llm-dev-overlay-manifest.json
 |-- shared/
 |   |-- overlay-metadata.yaml
 |   |-- references/
@@ -172,7 +173,11 @@ Generated package shape:
 Each target package carries metadata equivalent to:
 
 ```yaml
-overlay_target: codex|claude|gemini
+overlay_target: shared|codex|claude|gemini
+overlay_targets:
+  - codex
+  - claude
+  - gemini
 overlay_source_bundle_version: <framework-version>
 generated_from:
   - framework.md
@@ -186,6 +191,10 @@ strict_p3_evidence: false
 rendered_prompts_required_for_evidence: true
 hook_output_policy: gate-run-artifact-only
 ```
+
+The root `.llm-dev-overlay-manifest.json` is a generated-ownership sentinel.
+`--force` may replace an existing `overlays/` directory only when that sentinel
+is present; foreign `overlays/` directories are refused instead of deleted.
 
 Reserved future interfaces for the evidence prompt generator:
 
@@ -289,7 +298,7 @@ They carry these guardrails:
   runtime packages.
 - `python3 examples/runtime-overlay-fixture.py` verifies generated metadata,
   manifests, wrapper delegation, v2 Output A roadmap guardrails, and gate-run
-  artifact formatting.
+  artifact formatting, including fenced output containing backticks.
 - Codex plugin JSON parses as valid JSON.
 - `claude plugin validate <tmp>/overlays/claude` passes.
 - `gemini extensions validate <tmp>/overlays/gemini` passes.

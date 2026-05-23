@@ -78,7 +78,9 @@ case "$target" in
 esac
 
 python3 - "$bundle_root" "$out_dir" "$target" "$force" <<'PY'
+import atexit
 import json
+import os
 import re
 import shutil
 import sys
@@ -88,15 +90,18 @@ from pathlib import Path
 from textwrap import dedent
 
 
-bundle_root = Path(sys.argv[1]).expanduser().resolve()
-out_dir = Path(sys.argv[2]).expanduser().resolve()
-target_arg = sys.argv[3]
-force = sys.argv[4] == "1"
-
-
 def fail(message: str, code: int = 64) -> None:
     print(f"generate-overlays: {message}", file=sys.stderr)
     raise SystemExit(code)
+
+
+bundle_root = Path(sys.argv[1]).expanduser().resolve()
+raw_out_dir = Path(sys.argv[2]).expanduser()
+if raw_out_dir.is_symlink():
+    fail(f"refusing symlink --out path: {raw_out_dir}")
+out_dir = raw_out_dir.resolve()
+target_arg = sys.argv[3]
+force = sys.argv[4] == "1"
 
 
 if not bundle_root.exists():
@@ -105,15 +110,32 @@ if not (bundle_root / "framework.md").is_file():
     fail(f"bundle root does not look like llm-dev-framework: {bundle_root}")
 if out_dir == Path("/"):
     fail("refusing to use / as --out")
+if out_dir.exists() and not out_dir.is_dir():
+    fail(f"--out exists but is not a directory: {out_dir}")
 if out_dir.exists() and not force:
     fail(f"--out already exists; pass --force to replace overlays: {out_dir}")
 
 targets = ["codex", "claude", "gemini"] if target_arg == "all" else [target_arg]
 overlay_root = out_dir / "overlays"
+overlay_sentinel_name = ".llm-dev-overlay-manifest.json"
+overlay_sentinel = overlay_root / overlay_sentinel_name
 
-out_dir.parent.mkdir(parents=True, exist_ok=True)
+out_parent = out_dir.parent
+if not out_parent.exists():
+    fail(f"--out parent does not exist: {out_parent}")
+if not out_parent.is_dir():
+    fail(f"--out parent is not a directory: {out_parent}")
+if not os.access(out_parent, os.W_OK):
+    fail(f"--out parent is not writable: {out_parent}")
 tmp_parent = Path(tempfile.mkdtemp(prefix=f".{out_dir.name}.overlay.", dir=str(out_dir.parent)))
 tmp_overlay = tmp_parent / "overlays"
+
+
+def cleanup_tmp_parent() -> None:
+    shutil.rmtree(tmp_parent, ignore_errors=True)
+
+
+atexit.register(cleanup_tmp_parent)
 
 
 def read_text(path: Path) -> str:
@@ -141,12 +163,12 @@ def copytree(src: Path, dst: Path) -> None:
 def bundle_version() -> tuple[str, str]:
     changelog = bundle_root / "CHANGELOG.md"
     if changelog.is_file():
-        text = read_text(changelog)
+        text = read_text(changelog).lstrip("\ufeff")
         match = re.search(r"^## v([0-9]+\.[0-9]+\.[0-9]+)\b", text, re.MULTILINE)
         if match:
             semver = match.group(1)
             return semver, f"llm-dev-v{semver}"
-    return "0.0.0", "llm-dev-v0.0.0"
+    fail(f"unable to determine bundle version from {changelog}; expected a heading like '## v1.9.0'")
 
 
 semver, bundle_label = bundle_version()
@@ -159,10 +181,12 @@ def rel(path: Path) -> str:
     return path.relative_to(bundle_root).as_posix()
 
 
-metadata = f"""
-overlay_target: {target_arg}
+def metadata_for(overlay_target: str) -> str:
+    overlay_targets_yaml = "".join(f"  - {target}\n" for target in targets)
+    return f"""
+overlay_target: {overlay_target}
 overlay_targets:
-{''.join(f'  - {target}\\n' for target in targets)}
+{overlay_targets_yaml.rstrip()}
 overlay_source_bundle_version: {bundle_label}
 generated_at_utc: "{generated_at}"
 generator: scripts/generate-overlays.sh
@@ -180,6 +204,7 @@ hook_output_policy: gate-run-artifact-only
 """
 
 
+template_coverage = "".join(f"- `{rel(path)}`\n" for path in template_files).rstrip()
 source_map = f"""
 # Overlay Source Map
 
@@ -204,7 +229,7 @@ the canonical bundle and regenerate.
 
 ## Template Coverage
 
-{''.join(f'- `{rel(path)}`\\n' for path in template_files)}
+{template_coverage}
 """
 
 
@@ -278,6 +303,10 @@ manifest shape expected by that runtime.
 
 Runtime package validation proves that a runtime can load the overlay package.
 It does not prove that a lifecycle happened and is not strict-P3 evidence.
+
+The generated skill names are intentionally fixed. If a runtime reports a
+collision with a hand-authored skill of the same name, stop and resolve the
+runtime install location or naming conflict before enabling the plugin.
 """
 
 
@@ -374,10 +403,22 @@ done
 
 [[ -n "$out" ]] || die "--out is required"
 [[ $# -gt 0 ]] || die "command is required after --"
+command -v python3 >/dev/null 2>&1 || die "python3 is required"
 
-tmp="$(mktemp)"
+out_parent="$(dirname "$out")"
+mkdir -p "$out_parent"
+tmp="$(mktemp "$out_parent/.gate-artifact.XXXXXX")"
+output_tmp="$(mktemp "$out_parent/.gate-output.XXXXXX")"
 status=0
 started_at="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+trap 'rm -f "$tmp" "$output_tmp"' EXIT
+
+yaml_quote() {
+  python3 -c 'import json, sys; print(json.dumps(sys.stdin.read()))'
+}
+
+"$@" > "$output_tmp" 2>&1 || status=$?
+fence="$(python3 -c 'from pathlib import Path; import re, sys; data = Path(sys.argv[1]).read_bytes(); max_run = max((len(match.group(0)) for match in re.finditer(rb"`+", data)), default=0); print("`" * max(3, max_run + 1))' "$output_tmp")"
 
 {
   echo "---"
@@ -386,33 +427,36 @@ started_at="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
   echo "started_at_utc: \"$started_at\""
   echo "command:"
   for arg in "$@"; do
-    printf '  - %q\n' "$arg"
+    printf '  - '
+    printf '%s' "$arg" | yaml_quote
   done
   echo "---"
   echo
   echo "# Gate Run Artifact"
   echo
-  echo '```text'
+  echo "${fence}text"
 } > "$tmp"
 
-"$@" >> "$tmp" 2>&1 || status=$?
+cat "$output_tmp" >> "$tmp"
 
 {
   printf '\n'
-  echo '```'
+  echo "$fence"
   echo
   echo "exit_status: $status"
   echo "finished_at_utc: \"$(date -u '+%Y-%m-%dT%H:%M:%SZ')\""
 } >> "$tmp"
 
-mkdir -p "$(dirname "$out")"
 mv "$tmp" "$out"
+rm -f "$output_tmp"
+trap - EXIT
 exit "$status"
 """
 
 
-skills = {
-    "llm-dev-orchestrator": (
+skill_entries = [
+    (
+        "llm-dev-orchestrator",
         "Use when coordinating an llm-dev-framework lifecycle, choosing entry points, loading manifests and trackers, routing phases, or preserving strict-P3 evidence boundaries.",
         """
         # LLM Dev Orchestrator
@@ -431,7 +475,8 @@ skills = {
            plugin installation, or hook execution as lifecycle evidence.
         """,
     ),
-    "llm-dev-dispatch": (
+    (
+        "llm-dev-dispatch",
         "Use when preparing llm-dev-framework dispatch prompts, selecting templates, checking prompt hashes, or reminding agents where overlay help stops and rendered prompt evidence begins.",
         """
         # LLM Dev Dispatch
@@ -449,7 +494,8 @@ skills = {
         5. Do not let overlay files change prompt bytes or receipt hashes.
         """,
     ),
-    "llm-dev-review-board": (
+    (
+        "llm-dev-review-board",
         "Use when orienting llm-dev-framework peer, alignment, adversarial, product, or consolidation reviewers to roles, boundaries, and strict-P3 review evidence.",
         """
         # LLM Dev Review Board
@@ -466,7 +512,8 @@ skills = {
            never cite this skill as evidence.
         """,
     ),
-    "llm-dev-verifier": (
+    (
+        "llm-dev-verifier",
         "Use when running llm-dev-framework D.5 verification, D.6 final approval preparation, strict-P3 lifecycle checks, or gate artifact commands.",
         """
         # LLM Dev Verifier
@@ -483,7 +530,8 @@ skills = {
         5. Before D.6 closure, read `../../references/evidence-boundary.md`.
         """,
     ),
-    "llm-dev-adopter": (
+    (
+        "llm-dev-adopter",
         "Use when installing, updating, doctoring, or operating an adopted repository through the llm-dev-framework wrapper and generated overlay packages.",
         """
         # LLM Dev Adopter
@@ -501,22 +549,28 @@ skills = {
            flows remain valid without them.
         """,
     ),
-}
+]
+
+skill_names = [name for name, _, _ in skill_entries]
+if len(skill_names) != len(set(skill_names)):
+    duplicates = sorted({name for name in skill_names if skill_names.count(name) > 1})
+    fail(f"duplicate generated skill name(s): {', '.join(duplicates)}")
+skills = {name: (description, body) for name, description, body in skill_entries}
 
 
 def skill_doc(name: str, description: str, body: str) -> str:
-    return f"""
-    ---
-    name: {name}
-    description: {description}
-    ---
+    body = dedent(body).strip()
+    return f"""---
+name: {name}
+description: {description}
+---
 
-    {body}
-    """
+{body}
+"""
 
 
 shared = tmp_overlay / "shared"
-write_text(shared / "overlay-metadata.yaml", metadata)
+write_text(shared / "overlay-metadata.yaml", metadata_for("shared"))
 write_text(shared / "references" / "source-map.md", source_map)
 write_text(shared / "references" / "evidence-boundary.md", evidence_boundary)
 write_text(shared / "references" / "command-surface.md", command_surface)
@@ -540,7 +594,7 @@ def copy_shared_payload(runtime_dir: Path) -> None:
     copytree(shared / "skills", runtime_dir / "skills")
     copytree(shared / "references", runtime_dir / "references")
     copytree(shared / "scripts", runtime_dir / "scripts")
-    write_text(runtime_dir / "overlay-metadata.yaml", metadata.replace(f"overlay_target: {target_arg}", f"overlay_target: {runtime_dir.name}", 1))
+    write_text(runtime_dir / "overlay-metadata.yaml", metadata_for(runtime_dir.name))
 
 
 def make_codex(runtime_dir: Path) -> None:
@@ -616,13 +670,32 @@ for target in targets:
     else:
         fail(f"internal target error: {target}", 70)
 
+write_json(
+    tmp_overlay / overlay_sentinel_name,
+    {
+        "generated_by": "scripts/generate-overlays.sh",
+        "overlay_source_bundle_version": bundle_label,
+        "targets": targets,
+        "evidence_role": "none",
+    },
+)
+
 try:
-    out_dir.mkdir(parents=True, exist_ok=True)
-    if overlay_root.exists():
+    out_dir.mkdir(exist_ok=True)
+    if overlay_root.exists() or overlay_root.is_symlink():
+        if overlay_root.is_symlink():
+            fail(f"refusing to replace symlinked overlays directory: {overlay_root}")
+        if not overlay_root.is_dir():
+            fail(f"refusing to replace non-directory overlays path: {overlay_root}")
+        if not overlay_sentinel.is_file():
+            fail(
+                f"refusing to replace existing overlays without {overlay_sentinel_name}; "
+                "choose an empty --out directory or remove foreign overlays manually"
+            )
         shutil.rmtree(overlay_root)
     shutil.move(str(tmp_overlay), str(overlay_root))
 finally:
-    shutil.rmtree(tmp_parent, ignore_errors=True)
+    cleanup_tmp_parent()
 
 print(f"Generated overlays for {', '.join(targets)} at {overlay_root}")
 PY

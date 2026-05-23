@@ -113,6 +113,7 @@ When requested, the overlay generator creates:
 ```
 <out>/
 └── overlays/
+    ├── .llm-dev-overlay-manifest.json
     ├── shared/
     │   ├── overlay-metadata.yaml
     │   ├── references/
@@ -152,8 +153,14 @@ When requested, the overlay generator creates:
 Output B metadata must include:
 
 ```yaml
-overlay_target: codex|claude|gemini|all
+overlay_target: shared|codex|claude|gemini
+overlay_targets:
+  - codex
+  - claude
+  - gemini
 overlay_source_bundle_version: <framework-version>
+generated_at_utc: "<iso8601>"
+generator: scripts/generate-overlays.sh
 generated_from:
   - framework.md
   - playbook.md
@@ -169,6 +176,11 @@ hook_output_policy: gate-run-artifact-only
 
 Overlay generation must not change rendered prompt bytes, prompt hashes,
 lifecycle receipts, or receipt schemas.
+
+When replacing an existing `overlays/` directory, the generator must first
+find its generated-ownership sentinel (`.llm-dev-overlay-manifest.json`).
+`--force` is not permission to delete a foreign, non-generated `overlays/`
+tree.
 
 Generated overlays may describe future Output A concepts only as reserved,
 non-implemented roadmap items. In particular, `llm-dev run`, `llm-dev exec`,
@@ -305,6 +317,7 @@ spec-diff targeting remain outside Output B and do not change
 | 20 | **Prompt bytes are untouched by overlays.** Output B generation never reads, mutates, rewrites, or re-hashes Output A prompts or lifecycle receipts. | abort | generator design + review |
 | 21 | **Hook output stays outside receipts.** Generated helper scripts may write gate-run artifacts, but they do not append or mutate lifecycle receipt inventories. | abort | `scripts/generate-overlays.sh` |
 | 22 | **Future Output A claims are fenced.** Generated overlay references may mention `llm-dev run`, `llm-dev exec`, direct API substrates, cryptographic receipts, tiered lifecycles, re-adjudication replay, pre-commit staging sweepers, and spec-diff targeting only as reserved future Output A work; generated metadata still declares `evidence_role: none`. | abort | `scripts/generate-overlays.sh` + `examples/runtime-overlay-fixture.py` |
+| 23 | **Overlay replacement is sentinel-scoped.** `--force` may replace only an existing `overlays/` tree carrying the generated-ownership sentinel; symlinked or foreign `overlays/` paths abort. | abort | `scripts/generate-overlays.sh` + `examples/runtime-overlay-fixture.py` |
 
 ---
 
@@ -343,6 +356,9 @@ spec-diff targeting remain outside Output B and do not change
   - `grep -R "evidence_role: none" "$tmp/out/overlays"`, and verify the
     generated `v2-output-a-roadmap.md` states that Output A roadmap features
     are not implemented by overlays.
+  - The generated `run-gate-artifact.sh`, checking non-zero exit propagation,
+    JSON/YAML-quoted argv, and widened fences when command output contains
+    backticks.
   - `claude plugin validate --strict "$tmp/out/overlays/claude"` when Claude
     Code is installed.
   - `gemini extensions validate "$tmp/out/overlays/gemini"` when Gemini CLI is
