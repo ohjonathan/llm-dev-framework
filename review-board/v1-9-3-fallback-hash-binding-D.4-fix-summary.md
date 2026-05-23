@@ -1,15 +1,15 @@
 ---
-id: v1-9-2-fallback-hash-binding-D.4-fix-summary
-deliverable_id: v1-9-2-fallback-hash-binding
+id: v1-9-3-fallback-hash-binding-D.4-fix-summary
+deliverable_id: v1-9-3-fallback-hash-binding
 phase: D.4
 role: implementation-author
 family: claude
 status: completed
 date: 2026-05-23
-target_release: v1.9.2
+target_release: v1.9.3
 ---
 
-# D.4 fix summary — v1.9.2 fallback hash-binding
+# D.4 fix summary — v1.9.3 fallback hash-binding
 
 ## Scope (per D.3 verdict)
 
@@ -21,14 +21,14 @@ D.4 closed three D.2 blockers and one organic should-fix, and deferred two shoul
 | F2-PEER (AttributeError) | peer | should-fix | **FIXED** organically via F1 fix | `isinstance(..., str)` gates now in place |
 | F1-ALIGN (stale grep) | alignment | blocker | **FIXED** | new grep pattern matches `FALLBACK_STATUSES` constant |
 | F2-ALIGN (doc typo) | alignment | blocker | **FIXED** | `v1.9.x_fallback_fixtures` renamed to `v1_9x_fallback_fixtures` across 4 docs |
-| F3-PEER (lookup consistency) | peer | should-fix | DEFERRED to v1.9.3 | retro note added |
-| F2-ADV (extra-entry order) | adversarial | should-fix | DEFERRED to v1.9.3 | retro note added |
+| F3-PEER (lookup consistency) | peer | should-fix | DEFERRED to v1.9.4 | retro note added |
+| F2-ADV (extra-entry order) | adversarial | should-fix | DEFERRED to v1.9.4 | retro note added |
 
 ## Per-finding fix detail
 
 ### F1-PEER + F1-ADV (BLOCKER → FIXED)
 
-**Diagnosis.** The v1.9.2 first cut used the guard pattern
+**Diagnosis.** The v1.9.3 first cut used the guard pattern
 
 ```python
 if r_artifact_hash and e_artifact_hash and r_artifact_hash != e_artifact_hash:
@@ -56,7 +56,7 @@ The F1 fix introduced `isinstance(..., str)` gates on `status_raw`, `artifact_pa
 
 ### F1-ALIGN (BLOCKER → FIXED)
 
-The manifest's first `cardinality_assertion` greps the implementation for strings that the implementation deliberately doesn't contain (`fallback-dispatch-artifact-hash-mismatch` / `fallback hash-binding (v1.9.2)`) per v1.9.1 D.2 F5 "no new diagnostic names." Updated the grep to `FALLBACK_STATUSES\|hash-binding for` — both strings DO appear in the v1.9.2 implementation. Added a new cardinality_assertion for the missing-artifact-sha fixture. Bumped `G-cardinality-1` from `eq:6` to `eq:7` to account for the new fixture. Added `G-test-5` gate prerequisite that asserts the missing-sha fixture fires its dispatch-entry-not-found diagnostic.
+The manifest's first `cardinality_assertion` greps the implementation for strings that the implementation deliberately doesn't contain (`fallback-dispatch-artifact-hash-mismatch` / `fallback hash-binding (v1.9.3)`) per v1.9.1 D.2 F5 "no new diagnostic names." Updated the grep to `FALLBACK_STATUSES\|hash-binding for` — both strings DO appear in the v1.9.3 implementation. Added a new cardinality_assertion for the missing-artifact-sha fixture. Bumped `G-cardinality-1` from `eq:6` to `eq:7` to account for the new fixture. Added `G-test-5` gate prerequisite that asserts the missing-sha fixture fires its dispatch-entry-not-found diagnostic.
 
 ### F2-ALIGN (BLOCKER → FIXED)
 
@@ -69,7 +69,7 @@ Renamed `v1.9.x_fallback_fixtures` to `v1_9x_fallback_fixtures` (matching the ba
 
 ### F3-PEER (DEFERRED → v1.9.3)
 
-Lookup-order inconsistency between expected and covering loops. The expected loop does `exact → family/role`; the covering loop does `exact → legacy-prefix → family/role`. Real but low-impact: for v1.9.x fixtures both selectors return the same entry. Refactoring to a shared `_match_dispatch_entry()` helper is queued for v1.9.3 (also subsumes F2-ADV). Retro note added.
+Lookup-order inconsistency between expected and covering loops. The expected loop does `exact → family/role`; the covering loop does `exact → legacy-prefix → family/role`. Real but low-impact: for v1.9.x fixtures both selectors return the same entry. Refactoring to a shared `_match_dispatch_entry()` helper is queued for v1.9.4 (also subsumes F2-ADV). Retro note added.
 
 ### F2-ADV (DEFERRED → v1.9.3)
 
@@ -77,7 +77,7 @@ Extra-entry ordering: appending a wrong (family, role) entry after the correct o
 
 ## Post-fix adversarial matrix
 
-Re-ran the full adversarial vector matrix against v1.9.2 D.4 HEAD. Vector (d) is the regression target.
+Re-ran the full adversarial vector matrix against v1.9.3 D.4 HEAD. Vector (d) is the regression target.
 
 | Vector | Mutation | Exit | Diagnostic | Status |
 |---|---|---:|---|---|
@@ -102,7 +102,7 @@ Re-ran the full adversarial vector matrix against v1.9.2 D.4 HEAD. Vector (d) is
 - `scripts/verify-lifecycle.sh` (expected + covering loop fixes; net ~+60 lines of stricter checks)
 - `examples/v1_8-fallback-fixtures/_build_fixtures.py` (omit_dispatch_artifact_sha parameter + new fixture)
 - `scripts/verify-all.sh` (added new fixture to `v1_9x_fallback_fixtures` loop)
-- `manifest/v1.9.2-fallback-hash-binding.yaml` (cardinality_assertion grep + new G-test-5 + G-cardinality-1 bumped to eq:7)
+- `manifest/v1.9.3-fallback-hash-binding.yaml` (cardinality_assertion grep + new G-test-5 + G-cardinality-1 bumped to eq:7)
 - `CHANGELOG.md`, `ROADMAP.md`, `framework.md`, `docs/specs/v1.8-provider-limited-fallback-spec.md` (alignment F2 doc typo)
 - `examples/v1_8-fallback-fixtures/manifest-v18-fallback-missing-artifact-sha.yaml` (new fixture, generated)
 - `examples/v1_8-fallback-fixtures/receipts-v191-issue-28-fallback-fixture-missing-artifact-sha.yaml` (new receipts, generated)
@@ -110,4 +110,4 @@ Re-ran the full adversarial vector matrix against v1.9.2 D.4 HEAD. Vector (d) is
 
 ## Verdict
 
-D.4 closes all D.2 blockers. F3-PEER and F2-ADV deferred to v1.9.3 with retro note. Ready for D.5 verifier with explicit reproduce-pre-fix (vector (d) on v1.9.2 Phase C `67bc259` HEAD) and regression-post-fix (vector (d) on D.4 HEAD).
+D.4 closes all D.2 blockers. F3-PEER and F2-ADV deferred to v1.9.3 with retro note. Ready for D.5 verifier with explicit reproduce-pre-fix (vector (d) on v1.9.3 Phase C `67bc259` HEAD) and regression-post-fix (vector (d) on D.4 HEAD).

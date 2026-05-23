@@ -1,4 +1,4 @@
-# LLM Development Framework — v1.9.2
+# LLM Development Framework — v1.9.3
 
 A portable, project-agnostic meta-prompt framework for LLM-driven software development.
 Adopt this bundle into any repo via the one-prompt installer (v1.5.0+) or by
@@ -23,8 +23,8 @@ for cross-repo dependency probes, exact merge authority grants,
 historical receipt-gap disposition, grep-gate self-match linting,
 and generated strict-P3 command blocks.
 
-> **Status note (v1.9.2 — provider-limited fallback verifier repair & hash-binding, Issue #28, supersedes v1.9.1 PR #31).**
-> v1.9.2 is a patch on v1.9.0 that delivers the full repair of the
+> **Status note (v1.9.3 — provider-limited fallback verifier repair & hash-binding, Issue #28, supersedes v1.9.1 PR #31).**
+> v1.9.3 is a patch following v1.9.2 (model-family restrictions) that delivers the full repair of the
 > v1.8.0 provider-limited fallback verification path. v1.9.1
 > ([PR #31](https://github.com/ohjonathan/llm-dev-framework/pull/31))
 > landed the receipt-category routing rule but shipped with two
@@ -33,7 +33,7 @@ and generated strict-P3 command blocks.
 > wrong `artifact_sha256` / `artifact_path` still certified
 > `provider_limited_fallback_complete`) and P2 (`verify-all.sh` did
 > not exercise the new fallback path). The v1.9.1 D.6 certification
-> was withdrawn and the PR converted to draft. v1.9.2 supersedes #31
+> was withdrawn and the PR converted to draft. v1.9.3 supersedes #31
 > in one bundled patch: it carries v1.9.1's routing rule unchanged,
 > adds `prompt_sha256` / `output_artifact_sha256` /
 > `output_artifact_path` / `status` cross-checks between fallback

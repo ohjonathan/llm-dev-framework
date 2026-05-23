@@ -3,7 +3,7 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
-## v1.9.2 — Provider-Limited Fallback Verifier Repair & Hash-Binding (Issue #28, supersedes v1.9.1 PR #31)
+## v1.9.3 — Provider-Limited Fallback Verifier Repair & Hash-Binding (Issue #28, supersedes v1.9.1 PR #31)
 
 Patch release that delivers the full repair of the v1.8.0 provider-limited
 fallback verification path reported in
@@ -11,10 +11,10 @@ fallback verification path reported in
 v1.9.1 ([PR #31](https://github.com/ohjonathan/llm-dev-framework/pull/31))
 landed the receipt-category routing rule but shipped with two adopter-review
 findings that the v1.9.1 D.5 verifier missed; the v1.9.1 D.6 certification
-was withdrawn and the PR was converted to draft. v1.9.2 supersedes #31 in
+was withdrawn and the PR was converted to draft. v1.9.3 supersedes #31 in
 one bundled patch.
 
-What v1.9.2 carries forward from v1.9.1 (unchanged):
+What v1.9.3 carries forward from v1.9.1 (unchanged):
 
 - Receipt-category routing rule in `scripts/verify-lifecycle.sh`. Strict-P3
   candidate receipts go through `scripts/verify-family-dispatch.sh
@@ -29,7 +29,7 @@ What v1.9.2 carries forward from v1.9.1 (unchanged):
   under `examples/v1_8-fallback-fixtures/` with per-receipt
   dispatch-intent / dispatch-result pairs.
 
-What v1.9.2 adds (the two PR #31 fixes):
+What v1.9.3 adds (the two PR #31 fixes):
 
 - **P1 — Fallback dispatch hash-binding.** The new fallback branch in
   `scripts/verify-lifecycle.sh` now binds the receipt to the matched
@@ -51,18 +51,18 @@ What v1.9.2 adds (the two PR #31 fixes):
   operator-judged artifact paths under the fixture-only `LLM_DEV_TEST_FIXTURE=1`
   env guard) continue to pass.
 - **P2 — `verify-all.sh` coverage.** A new `v1_9x_fallback_fixtures`
-  loop in `scripts/verify-all.sh` exercises all v1.9.1 + v1.9.2 fallback
+  loop in `scripts/verify-all.sh` exercises all v1.9.1 + v1.9.3 fallback
   fixtures end-to-end **without** `--skip-dispatch-verification`. This
   closes the silent regression class that hid P1 in v1.9.1: the v1.9.1
   retro item #1 explicitly named this gap, and v1.9.1 shipped without
   closing it. The v1.9.x loop covers the positive case + all 5 negatives
-  (including the new v1.9.2 one).
+  (including the new v1.9.3 one).
 - **One new negative fixture**
   (`examples/v1_8-fallback-fixtures/manifest-v18-fallback-dispatch-artifact-mismatch.yaml`).
   The D.5 verifier dispatch result records a wrong `artifact_sha256`
   (`deadbeef…`) and a wrong `artifact_path` while the receipt continues
-  to reference the real artifact. Pre-v1.9.2 the bundle silently passed;
-  v1.9.2 rejects it with both hash and path mismatch diagnostics.
+  to reference the real artifact. Pre-v1.9.3 the bundle silently passed;
+  v1.9.3 rejects it with both hash and path mismatch diagnostics.
 - **No changes to `scripts/verify-family-dispatch.sh`.** The strict CLI
   attestation surface remains unchanged (G-scope-1 invariant carried
   from v1.9.1).

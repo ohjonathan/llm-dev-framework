@@ -1,16 +1,16 @@
 ---
-id: v1-9-2-fallback-hash-binding-D.2-codex-adversarial
-deliverable_id: v1-9-2-fallback-hash-binding
+id: v1-9-3-fallback-hash-binding-D.2-codex-adversarial
+deliverable_id: v1-9-3-fallback-hash-binding
 phase: D.2
 role: adversarial
 family: codex
 status: completed
 date: 2026-05-23
-target_release: v1.9.2
+target_release: v1.9.3
 self_review_caveat: codex-prompt + operator-executed (sandbox bypass blocked)
 ---
 
-# D.2 codex adversarial review — v1.9.2 fallback hash-binding
+# D.2 codex adversarial review — v1.9.3 fallback hash-binding
 
 ## Author-execution caveat
 
@@ -24,7 +24,7 @@ At v1.9.1 tip `4d5e49a`, the pre-fix P1 reproduction exited 0 and still certifie
 verify-lifecycle: status=provider_limited_fallback_complete
 ```
 
-The v1.9.2 P1 reproduction exited 1 and emitted the expected dispatch binding diagnostics:
+The v1.9.3 P1 reproduction exited 1 and emitted the expected dispatch binding diagnostics:
 
 ```text
 ↳ dispatch-artifact-hash-mismatch: covering receipt ('D.5', 'verifier', 'claude-sonnet') round=1 receipt.output_artifact_sha256=112577e02f12267a0c07931118983c749afe46fd231d0828f4cb4757326b5353 dispatch_result.artifact_sha256=cafebabecafebabecafebabecafebabecafebabecafebabecafebabecafebabe
@@ -52,4 +52,4 @@ The v1.9.2 P1 reproduction exited 1 and emitted the expected dispatch binding di
 
 ## Verdict
 
-reject. Vector (d) is a P1-class regression; v1.9.2 must close it before D.6.
+reject. Vector (d) is a P1-class regression; v1.9.3 must close it before D.6.

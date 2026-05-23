@@ -1,15 +1,15 @@
 ---
-id: v1-9-2-fallback-hash-binding-D.2-codex-peer
-deliverable_id: v1-9-2-fallback-hash-binding
+id: v1-9-3-fallback-hash-binding-D.2-codex-peer
+deliverable_id: v1-9-3-fallback-hash-binding
 phase: D.2
 role: peer
 family: codex
 status: completed
 date: 2026-05-23
-target_release: v1.9.2
+target_release: v1.9.3
 ---
 
-# D.2 codex peer review — v1.9.2 fallback hash-binding
+# D.2 codex peer review — v1.9.3 fallback hash-binding
 
 ## Strengths
 - The new `v1_9x_fallback_fixtures` loop in `verify-all.sh` exercises fallback verification without `--skip-dispatch-verification`, closing the previous coverage blind spot.

@@ -27,7 +27,7 @@ bundle to `frameworks/llm-dev-vN+1/`.
 
 ---
 
-## v1.9.2 — Provider-Limited Fallback Verifier Repair & Hash-Binding (Issue #28, supersedes v1.9.1 PR #31)
+## v1.9.3 — Provider-Limited Fallback Verifier Repair & Hash-Binding (Issue #28, supersedes v1.9.1 PR #31)
 
 **Driver.** GitHub issue
 [#28](https://github.com/ohjonathan/llm-dev-framework/issues/28) reported
@@ -39,9 +39,9 @@ and hash-bound. v1.9.1 ([PR #31](https://github.com/ohjonathan/llm-dev-framework
 addressed the routing but shipped with two adopter-review findings (P1:
 fallback hash-binding gap; P2: verify-all coverage gap) that the v1.9.1
 D.5 verifier missed. The v1.9.1 D.6 certification was withdrawn and the
-PR converted to draft. v1.9.2 supersedes PR #31 in one bundled patch.
+PR converted to draft. v1.9.3 supersedes PR #31 in one bundled patch.
 
-**Scope (v1.9.2).**
+**Scope (v1.9.3).**
 
 - All of v1.9.1's receipt-category routing + dispatch-method consistency
   + 5 fallback fixtures, carried forward unchanged.
@@ -67,7 +67,7 @@ PR converted to draft. v1.9.2 supersedes PR #31 in one bundled patch.
 unchanged. Mechanical stubs never satisfy completion alone. Receipt
 4-way XOR remains the first line of defense. `fallback_evidence_mode`
 cross-mode guard remains. `--allow-warn` remains incompatible with
-`--mode provider-limited-fallback`. v1.9.2 strengthens v1.9.1's
+`--mode provider-limited-fallback`. v1.9.3 strengthens v1.9.1's
 binding: fallback receipts are now hash-bound to their dispatch result
 on the same terms strict receipts always were.
 
