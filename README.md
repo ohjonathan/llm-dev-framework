@@ -219,6 +219,7 @@ After the install, the wrapper is the canonical entry point:
 | `scripts/llm-dev verify-staging ...` | Check staged/unstaged paths before commit and D.6 approval. |
 | `scripts/llm-dev re-adjudication list\|verify <manifest>` | Inspect or verify provider-limited fallback re-adjudication queues. |
 | `scripts/llm-dev strict-p3-commands <manifest>` | Emit canonical final verification commands from manifest fields. |
+| `scripts/llm-dev generate-overlays --target codex\|claude\|gemini\|all --out <dir>` | Emit generated non-evidence runtime overlay packages. |
 | `scripts/llm-dev update --to latest\|vX.Y.Z\|<ref>` | Re-pin the framework to a release ref. |
 | `scripts/llm-dev agents install` | Refresh the AGENTS.md managed block. |
 
@@ -288,7 +289,8 @@ do not want a submodule.
 | `LICENSE`                               | Apache License 2.0 (canonical text)                                        |
 | `scripts/verify-*.sh`                   | Mechanical conformance suite (schema, tokens, frontmatter, P3, lifecycle, release, portability, and v1.9 adopter-retro checks) |
 | `scripts/install-adopter.sh` (v1.5.0+)  | Adopter-side installer: scaffolds `.llm-dev/config.yaml`, `.llm-dev/framework` submodule, `scripts/llm-dev` wrapper, and the managed AGENTS.md activation block. |
-| `scripts/llm-dev` (v1.5.0+)             | Repo-local wrapper. Resolves the framework checkout from `.llm-dev/config.yaml`. Commands include `doctor`, `new`, `verify`, `verify-lifecycle`, `verify-staging`, `re-adjudication`, `strict-p3-commands`, `update`, and `agents install`. |
+| `scripts/llm-dev` (v1.5.0+)             | Repo-local wrapper. Resolves the framework checkout from `.llm-dev/config.yaml`. Commands include `doctor`, `new`, `verify`, `verify-lifecycle`, `verify-staging`, `re-adjudication`, `strict-p3-commands`, `generate-overlays`, `update`, and `agents install`. |
+| `scripts/generate-overlays.sh`           | Generates non-evidence Codex / Claude / Gemini runtime overlay packages from the canonical bundle. |
 | `examples/llm-dev-config.example.yaml` (v1.5.0+) | Documented example of the adopter-side `.llm-dev/config.yaml`. |
 | `examples/install-adopter-fixture.sh` (v1.5.0+) | Bundle-regression fixture for the installer + wrapper (wired into `scripts/verify-all.sh`). |
 | `scripts/check-meta-orchestrator-handoff.sh` (v1.5.x+, issue #3) | Mechanical 9-field linter for a Meta Orchestrator one-shot implementation-orchestrator handoff prompt (Template 24 § 10.5 / playbook O7). Exits 0 on PASS, 1 on FAIL, 64 on usage error. |

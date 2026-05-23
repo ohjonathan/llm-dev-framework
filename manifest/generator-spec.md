@@ -9,12 +9,31 @@ status: draft (v1: spec only; implementation deferred to v2)
 
 The generator consumes a deliverable manifest (YAML, validated against
 `deliverable-manifest.schema.yaml`) and emits a complete orchestration-run
-package: populated prompt suite, tracker rows, validation plan, branch map,
-and dispatch preambles per phase. It eliminates prompt hand-cloning (P12)
-and the resulting drift (hardcoded smoke assertions, stale identifiers).
+evidence package: populated prompt suite, tracker rows, validation plan,
+branch map, and dispatch preambles per phase. The v2 generator model also
+allows an optional runtime overlay package: generated skills/plugins/
+extensions that help agents load context and invoke framework commands, but
+do not count as lifecycle evidence.
 
-**v1 ships the spec only.** No implementation. A future pass (or another
-agent) implements a generator that conforms to this spec.
+The two outputs are deliberately separated:
+
+- **Output A: evidence package.** Fully rendered prompt bytes, tracker rows,
+  validation plan, branch map, resolved manifest, and prompt hashes. This
+  output is mandatory for any generated lifecycle run.
+- **Output B: runtime overlay package.** Generated runtime affordances for
+  Codex, Claude, Gemini, and non-plugin-adjacent workflows. This output is
+  optional and has `evidence_role: none`.
+
+It eliminates prompt hand-cloning (P12) and the resulting drift (hardcoded
+smoke assertions, stale identifiers) while preserving rendered prompts as the
+strict-P3 evidence boundary.
+
+**Current implementation note.** Output A prompt generation remains specified
+here for a future generator implementation. Output B overlay generation is
+implemented by `scripts/generate-overlays.sh` and exposed through
+`scripts/llm-dev generate-overlays`. `scripts/llm-dev run <manifest>` and
+`scripts/llm-dev exec ...` are reserved future Output A evidence-engine
+interfaces and are not implemented by the overlay generator.
 
 ---
 
@@ -25,8 +44,12 @@ agent) implements a generator that conforms to this spec.
 2. A bundle root: path to `frameworks/llm-dev-v1/`.
 3. A project-local token fill: `tokens.local.md` (or equivalent YAML).
 4. An output directory.
+5. Optional overlay target for Output B: `codex`, `claude`, `gemini`, or
+   `all`.
 
 ## Outputs
+
+### Output A: evidence package
 
 The generator creates, under the output directory:
 
@@ -67,12 +90,104 @@ The generator creates, under the output directory:
 ```
 
 Each `prompts/*.md` is a dispatchable prompt: the relevant wrapping
-template (`03`–`19` per the role-to-template picker in
+template (`03`-`19` per the role-to-template picker in
 `02-phase-dispatch-handoff.md` § "Read before acting" item 3) composed
 with `02-phase-dispatch-handoff.md` and `01-worker-session-contract.md`,
 with every token substituted from the manifest and the project-local
 fill. A substitution pass must leave zero `<ANGLE_UPPER>` strings
 remaining in a prompt, except `<FINAL_REPORT_SCHEMA>`.
+
+Output A must record each prompt as hash-bound evidence:
+
+```yaml
+prompt_path: review-board/.prompts/<dispatch-id>.md
+prompt_sha256: sha256:<hash>
+template_id: <template-id>
+template_version: <version>
+```
+
+### Output B: runtime overlay package
+
+When requested, the overlay generator creates:
+
+```
+<out>/
+└── overlays/
+    ├── .llm-dev-overlay-manifest.json
+    ├── shared/
+    │   ├── overlay-metadata.yaml
+    │   ├── references/
+    │   │   ├── source-map.md
+    │   │   ├── evidence-boundary.md
+    │   │   ├── command-surface.md
+    │   │   ├── runtime-packaging.md
+    │   │   └── v2-output-a-roadmap.md
+    │   ├── scripts/
+    │   │   └── run-gate-artifact.sh
+    │   └── skills/
+    │       ├── llm-dev-orchestrator/SKILL.md
+    │       ├── llm-dev-dispatch/SKILL.md
+    │       ├── llm-dev-review-board/SKILL.md
+    │       ├── llm-dev-verifier/SKILL.md
+    │       └── llm-dev-adopter/SKILL.md
+    ├── codex/
+    │   ├── .codex-plugin/plugin.json
+    │   ├── overlay-metadata.yaml
+    │   ├── skills/
+    │   ├── references/
+    │   └── scripts/
+    ├── claude/
+    │   ├── .claude-plugin/plugin.json
+    │   ├── overlay-metadata.yaml
+    │   ├── skills/
+    │   ├── references/
+    │   └── scripts/
+    └── gemini/
+        ├── gemini-extension.json
+        ├── overlay-metadata.yaml
+        ├── skills/
+        ├── references/
+        └── scripts/
+```
+
+Output B metadata must include:
+
+```yaml
+overlay_target: shared|codex|claude|gemini
+overlay_targets:
+  - codex
+  - claude
+  - gemini
+overlay_source_bundle_version: <framework-version>
+generated_at_utc: "<iso8601>"
+generator: scripts/generate-overlays.sh
+generated_from:
+  - framework.md
+  - playbook.md
+  - tokens.md
+  - templates/
+  - manifest/generator-spec.md
+  - scripts/
+evidence_role: none
+strict_p3_evidence: false
+rendered_prompts_required_for_evidence: true
+hook_output_policy: gate-run-artifact-only
+```
+
+Overlay generation must not change rendered prompt bytes, prompt hashes,
+lifecycle receipts, or receipt schemas.
+
+When replacing an existing `overlays/` directory, the generator must first
+find its generated-ownership sentinel (`.llm-dev-overlay-manifest.json`).
+`--force` is not permission to delete a foreign, non-generated `overlays/`
+tree.
+
+Generated overlays may describe future Output A concepts only as reserved,
+non-implemented roadmap items. In particular, `llm-dev run`, `llm-dev exec`,
+direct API dispatch substrates, cryptographic receipt signing, tiered
+lifecycle modes, re-adjudication replay, pre-commit staging sweepers, and
+spec-diff targeting remain outside Output B and do not change
+`evidence_role: none`.
 
 ---
 
@@ -128,6 +243,9 @@ remaining in a prompt, except `<FINAL_REPORT_SCHEMA>`.
 
       | Role label                 | Wrapping template                  |
       |----------------------------|------------------------------------|
+      | orchestrator-authored runbook | `00-orchestrator-runbook.md`    |
+      | worker session contract    | `01-worker-session-contract.md`    |
+      | dispatch handoff wrapper   | `02-phase-dispatch-handoff.md`     |
       | `spec-author`              | `12-spec-author.md`                |
       | `implementation-author`    | `13-implementation-author.md`      |
       | `peer`                     | `03-review-board-peer.md`          |
@@ -144,6 +262,17 @@ remaining in a prompt, except `<FINAL_REPORT_SCHEMA>`.
       | `triage-author` (v1.1)     | `17-triage.md`                     |
       | `validation-run-author` (v1.1) | `18-validation-run.md`         |
       | `product` (v1.1)           | `19-review-board-product.md`       |
+      | D.3.1 scope refinement     | `20-d31-scope-refinement.md`       |
+      | downstream compose advisory | `21-downstream-compose-rationale.md` |
+      | D.N.1 mini-escalation      | `22-dn1-mini-escalation.md`        |
+      | D.3.1 review               | `23-d31-review.md`                 |
+      | meta-orchestrator kickoff  | `24-meta-orchestrator-kickoff.md`  |
+
+      Templates `00`, `01`, `02`, and `20`-`24` are not all prompt-emitting
+      dispatch roles. The generator may include them in Output B references
+      and may use `01`/`02` while composing Output A, but non-dispatch
+      artifacts remain orchestrator-authored or advisory unless a manifest
+      explicitly routes them.
 
    b. Inline `01-worker-session-contract.md` into `02-phase-dispatch-handoff.md`.
    c. Append the wrapping template's body.
@@ -156,6 +285,9 @@ remaining in a prompt, except `<FINAL_REPORT_SCHEMA>`.
 7. Assemble the branch map per `branch_map` plus defaults.
 8. Emit `validation-plan.sh`: one shell function per `gate_prerequisites`
    item, sourced by the orchestrator at phase-close time.
+9. If Output B is requested, emit overlays after Output A planning with no
+   dependency on rendered prompt contents and no mutation of receipt
+   inventories.
 
 ---
 
@@ -180,6 +312,12 @@ remaining in a prompt, except `<FINAL_REPORT_SCHEMA>`.
 | 15 | **Product presence (v1.1).** When `user_facing` is `true`: (a) at least one `model_assignments` entry for each of phases B.1, B.2, and D.2 has a `product` role in its `assignments`; (b) `artifacts.product_verdict` is declared (non-empty) in the manifest; (c) no phase has more than one `product` role across its entries (singular policy matches template 06's single `<PRODUCT_VERDICT_PATH>`). The Product family may overlap an engineering family from the same phase's other entries, but only if the Product assignment lives in a separate list entry (separate worker session per P10). | abort | `scripts/verify-p3.sh` (user-facing branch) |
 | 16 | **Pre-A exit (v1.1).** When `pre_a` is set, its `artifact_path` is declared (non-empty; schema enforces `minLength: 1`) and the artifact exists (or is produced) before any Phase A dispatch is emitted. Generator performs a static check on the example; runtime check that the artifact is present before Phase A is the orchestrator's job. | abort on static failure | `scripts/verify-pre-a.sh` |
 | 17 | **Pre-A-variant coherence (v1.1).** (a) `pre_a.entry == "triage"` with at least one finding dispositioned `fast-patch` (In-Scope + trivial per Template 17 §3.2) routes the generator to emit a Phase C-direct dispatch sequence (skipping A and B) for that finding, with the per-finding regression test as scope-lock. Findings dispositioned `rejected` per Template 17 §3.4 emit no dispatch — they record reasoning only. Findings dispositioned `In-Scope` (non-fast-patch) route to normal Phase A. Findings dispositioned `Deferred` emit no dispatch (backlog entry). (b) `pre_a.entry == "validation"` with verdict `Run exposed defect — escalate to hotfix or incident` (Template 18) halts the deliverable and routes per the verdict's §7 `Exit path` block — either `09-incident-postmortem.md` (critical/high severity) or Evidence-Based Patch via Phase A (medium/low severity). (c) `pre_a.entry == "proposal"` with verdict `Abandon direction` (Template 16) halts the deliverable with no downstream emission; verdict `Split into multiple proposals` routes back to Phase 0 with each split candidate re-entering at `-A.proposal`. | orchestrator (runtime) | orchestrator reads the pre-A artifact's verdict field and routes; no static script parses pre-A verdict bodies in v1 |
+| 18 | **Overlay non-evidence boundary.** Every generated overlay metadata file declares `evidence_role: none`, `strict_p3_evidence: false`, `rendered_prompts_required_for_evidence: true`, and `hook_output_policy: gate-run-artifact-only`. | abort | `scripts/generate-overlays.sh` |
+| 19 | **Overlay source traceability.** Generated skills/plugins/extensions cite canonical sources (`framework.md`, `playbook.md`, `templates/`, `tokens.md`, `manifest/generator-spec.md`, `scripts/`) and do not fork doctrine by hand. | abort | `scripts/generate-overlays.sh` |
+| 20 | **Prompt bytes are untouched by overlays.** Output B generation never reads, mutates, rewrites, or re-hashes Output A prompts or lifecycle receipts. | abort | generator design + review |
+| 21 | **Hook output stays outside receipts.** Generated helper scripts may write gate-run artifacts, but they do not append or mutate lifecycle receipt inventories. | abort | `scripts/generate-overlays.sh` |
+| 22 | **Future Output A claims are fenced.** Generated overlay references may mention `llm-dev run`, `llm-dev exec`, direct API substrates, cryptographic receipts, tiered lifecycles, re-adjudication replay, pre-commit staging sweepers, and spec-diff targeting only as reserved future Output A work; generated metadata still declares `evidence_role: none`. | abort | `scripts/generate-overlays.sh` + `examples/runtime-overlay-fixture.py` |
+| 23 | **Overlay replacement is sentinel-scoped.** `--force` may replace only an existing `overlays/` tree carrying the generated-ownership sentinel; symlinked or foreign `overlays/` paths abort. | abort | `scripts/generate-overlays.sh` + `examples/runtime-overlay-fixture.py` |
 
 ---
 
@@ -187,11 +325,18 @@ remaining in a prompt, except `<FINAL_REPORT_SCHEMA>`.
 
 - Execute dispatches. The orchestrator (human or LLM loaded with
   `00-orchestrator-runbook.md`) drives the dispatches.
+- Provide the future `scripts/llm-dev run <manifest>` evidence engine.
+- Provide the future `scripts/llm-dev exec ...` API dispatch substrate.
 - Mutate the manifest. The manifest is input; `manifest.resolved.yaml` is
   a derived snapshot.
 - Run tests. The validation plan is emitted as a script; the orchestrator
   runs it.
 - Call LLM APIs. The generator is pure text transformation.
+- Treat skills, plugins, extensions, hook execution, or runtime discovery as
+  strict-P3 evidence. They are ergonomic helpers only.
+- Write hook output into lifecycle receipts or mutate receipt schemas. Hook
+  helpers write separate gate-run artifacts until a future receipt schema bump
+  explicitly changes that boundary.
 
 ---
 
@@ -204,6 +349,22 @@ remaining in a prompt, except `<FINAL_REPORT_SCHEMA>`.
 - Unit-test with `example-manifest.yaml`: resolving it must produce the
   full output tree, and every emitted prompt must contain zero
   `<ANGLE_UPPER>` strings beyond the allowed placeholder set.
+- Smoke-test Output B with:
+  - `bash scripts/generate-overlays.sh --target all --out "$tmp/out" --force`
+  - `python3 examples/runtime-overlay-fixture.py`
+  - `python3 -m json.tool "$tmp/out/overlays/codex/.codex-plugin/plugin.json"`
+  - `grep -R "evidence_role: none" "$tmp/out/overlays"`, and verify the
+    generated `v2-output-a-roadmap.md` states that Output A roadmap features
+    are not implemented by overlays.
+  - The generated `run-gate-artifact.sh`, checking non-zero exit propagation,
+    JSON/YAML-quoted argv, and widened fences when command output contains
+    backticks.
+  - `claude plugin validate --strict "$tmp/out/overlays/claude"` when Claude
+    Code is installed.
+  - `gemini extensions validate "$tmp/out/overlays/gemini"` when Gemini CLI is
+    installed.
+  - The generated `run-gate-artifact.sh`, checking that its artifact declares
+    `evidence_role: gate-run-artifact-only`.
 - Provide a `--dry-run` that reports the substitution plan without writing.
 - Exit non-zero on any invariant violation; never partially emit.
 
