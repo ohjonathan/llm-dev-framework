@@ -7,13 +7,14 @@
 #     fallback_disclosure block for non-canonical receipts. v1
 #     receipts validate unchanged under v2; v2 is required only when
 #     a receipt opts into operator_judged or mechanical_stub.
-#   - v3 (v1.9.5, framework-slice self-receipting): adds an optional
-#     top-level array `orchestrator_artifacts[]` carrying hash-bound
-#     attestations for orchestrator-authored D.3 / D.4 / D.6
-#     decision artifacts (canonical-consolidator / fix-author /
-#     final-approval). Receipts side is UNCHANGED (the closed
-#     B.1/B.2/D.2/D.5 phase enum carries forward; XOR semantics
-#     carry forward). v1 / v2 inventories validate unchanged; the
+#   - v3 (v1.9.5, framework-slice self-receipting): requires a
+#     non-empty top-level array `orchestrator_artifacts[]` carrying
+#     hash-bound attestations for orchestrator-authored D.3 / D.4 /
+#     D.6 decision artifacts (canonical-consolidator / fix-author /
+#     final-approval). Adopters who do not want the convention stay on
+#     schema_version: 2. Receipts side is UNCHANGED (the closed
+#     B.1/B.2/D.2/D.5 phase enum carries forward; XOR semantics carry
+#     forward). v1 / v2 inventories validate unchanged; the
 #     `orchestrator_artifacts` field is FORBIDDEN under v1 / v2 via
 #     the extended allOf gating below. Orchestrator artifacts never
 #     discharge a missing receipt tuple and never certify strict-P3
@@ -70,12 +71,12 @@ properties:
       optional fallback_disclosure block. v1 receipts validate unchanged
       under v2; v2 is required only when a receipt opts into
       operator_judged or mechanical_stub.
-      v3 (v1.9.5, framework-slice self-receipting) adds an optional
-      top-level `orchestrator_artifacts[]` array for hash-bound D.3 /
-      D.4 / D.6 attestations. v1 / v2 inventories validate unchanged
-      under v3; v3 is required only when the inventory opts into
-      orchestrator_artifacts (the field is forbidden under v1 / v2
-      via the allOf gating at the bottom of this file).
+      v3 (v1.9.5, framework-slice self-receipting) requires a
+      non-empty top-level `orchestrator_artifacts[]` array for
+      hash-bound D.3 / D.4 / D.6 attestations. Adopters who do not
+      want the convention stay on schema_version: 2. v1 / v2
+      inventories validate unchanged; the field is forbidden under
+      v1 / v2 via the allOf gating at the bottom of this file.
     type: integer
     enum: [1, 2, 3]
 
