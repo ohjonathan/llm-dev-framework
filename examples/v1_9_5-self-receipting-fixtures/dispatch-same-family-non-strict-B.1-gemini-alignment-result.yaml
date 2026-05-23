@@ -1,0 +1,19 @@
+results:
+- dispatch_id: v1-9-5-fixture-framework-slice-B.1-gemini-alignment
+  family: gemini
+  role: alignment
+  phase: B.1
+  deliverable_id: v1-9-5-fixture-framework-slice
+  status: completed
+  exit_code: 0
+  prompt_sha256: ba4660e0c50f88c6abcc8fe67eaa8acdac5ff5fac6fbaaecf564f729af42d3b1
+  artifact_path: examples/v1_9_5-self-receipting-fixtures/artifacts/v1-9-5-fixture-framework-slice-same-family-non-strict-B.1-gemini-alignment.md
+  artifact_sha256: 98bd65b49d92d50dfce1e761d8861c95ad53d7ede89e9c0e276dfb0ab76f3b7a
+  started_at: '2026-05-23T00:00:00Z'
+  ended_at: '2026-05-23T00:00:30Z'
+  evidence_cap: direct-run
+  execution_provider: gemini
+  execution_cli: gemini
+  raw_output_path: examples/v1_9_5-self-receipting-fixtures/artifacts/v1-9-5-fixture-framework-slice-same-family-non-strict-B.1-gemini-alignment.raw.txt
+  dispatch_method: provider-limited-fallback
+  fallback_reason: codex CLI harness-blocked under FW-DEFICIENCY-001

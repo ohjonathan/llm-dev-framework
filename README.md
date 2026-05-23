@@ -1,4 +1,4 @@
-# LLM Development Framework — v1.9.4
+# LLM Development Framework — v1.9.5
 
 A portable, project-agnostic meta-prompt framework for LLM-driven software development.
 Adopt this bundle into any repo via the one-prompt installer (v1.5.0+) or by
@@ -22,6 +22,34 @@ harness-blocked, and (v1.9.0+) **adopter-retro backlog hardening**
 for cross-repo dependency probes, exact merge authority grants,
 historical receipt-gap disposition, grep-gate self-match linting,
 and generated strict-P3 command blocks.
+
+> **Status note (v1.9.5 — framework-slice self-receipting convention).**
+> v1.9.5 lands the framework-slice self-receipting convention deferred
+> from v1.9.3 retro item #2 and split out of v1.9.4 per the
+> orchestrator prompt's Scope Split Rule. It bumps the lifecycle-
+> receipt-inventory schema to **v3** (additive only) and adds a new
+> top-level optional array `orchestrator_artifacts[]` that
+> hash-binds orchestrator-authored D.3 / D.4 / D.6 decision artifacts
+> to declared sha256 values. Framework slices (which previously hit
+> `review_pending`-by-design because the strict-P3 receipt schema
+> only tracked engineering-role dispatches) can now declare
+> `lifecycle_receipt_inventory_path` at a v3 inventory and exit
+> `provider_limited_fallback_complete` instead of `review_pending`.
+> Strict-P3 is NOT weakened — orchestrator artifacts NEVER discharge
+> a missing receipt tuple and NEVER certify strict-P3 (defensive
+> `counts_toward_strict_p3: false` constant is verifier-enforced).
+> Eight new fixtures under
+> [`examples/v1_9_5-self-receipting-fixtures/`](examples/v1_9_5-self-receipting-fixtures/)
+> cover all five acceptance criteria from the orchestrator prompt
+> plus the defensive constant; all eight run end-to-end in
+> `verify-all.sh` without `--skip-dispatch-verification`. Templates
+> 05 / 07 / 08 / 15 gain optional sections for the convention. See
+> [`docs/specs/v1.9.5-framework-slice-self-receipting-spec.md`](docs/specs/v1.9.5-framework-slice-self-receipting-spec.md)
+> for the convention and the v1.9.5 amendment block in
+> [`docs/specs/v1.8-provider-limited-fallback-spec.md`](docs/specs/v1.8-provider-limited-fallback-spec.md)
+> for the schema rationale. v1.9.4's helper refactor, all v1.8
+> fallback fixtures, and all v1.9.x dispatch-helper fixtures
+> continue to pass unchanged.
 
 > **Status note (v1.9.4 — dispatch-entry lookup helper).**
 > v1.9.4 is a patch following v1.9.3 that closes the two should-fix

@@ -412,6 +412,63 @@ elif [[ $v1_9x_skip -ne 0 ]]; then
 fi
 echo
 
+# v1.9.5 framework-slice self-receipting fixtures (provider-limited-
+# fallback mode, no --skip-dispatch-verification). Each fixture
+# exercises the new orchestrator_artifacts validator (schema v3) and
+# the five new diagnostics:
+#   orchestrator-artifact-hash-mismatch
+#   orchestrator-artifact-tuple-missing
+#   orchestrator-artifact-frontmatter-mismatch
+#   orchestrator-artifact-re-adjudication-missing
+#   orchestrator-artifact-strict-p3-claim-rejected
+# All v1.9.5 fixtures use all-fallback receipts so they route through
+# the in-process fallback provenance check (not verify-family-
+# dispatch.sh, which the v1.9.5 convention does not need to extend).
+# Strict-P3 receipts are unchanged and continue to be carried by the
+# issue-5 strict-P3 production fixture above.
+echo "::: v1.9.5 self-receipting fixtures (provider-limited-fallback mode, no --skip-dispatch-verification) :::"
+v1_9_5_self_receipting_dir="$here/../examples/v1_9_5-self-receipting-fixtures"
+v1_9_5_self_receipting_fixtures=(
+  "manifest-v195-self-receipted-pass.yaml|provider-limited-fallback|0"
+  "manifest-v195-no-inventory-review-pending.yaml|provider-limited-fallback|1"
+  "manifest-v195-same-family-non-strict.yaml|provider-limited-fallback|0"
+  "manifest-v195-bad-receipt-hash.yaml|provider-limited-fallback|1"
+  "manifest-v195-bad-orchestrator-artifact-hash.yaml|provider-limited-fallback|1"
+  "manifest-v195-missing-orchestrator-d6.yaml|provider-limited-fallback|1"
+  "manifest-v195-d6-cites-bad-sha.yaml|provider-limited-fallback|1"
+  "manifest-v195-strict-p3-rejects-counts-toward-true.yaml|provider-limited-fallback|1"
+)
+v1_9_5_fail=0
+v1_9_5_skip=0
+if [[ ! -d "$v1_9_5_self_receipting_dir" ]]; then
+  echo "  SKIP v1.9.5 fixtures (fixture directory missing — v1.9.5 not yet installed)"
+  v1_9_5_skip=1
+else
+  for entry in "${v1_9_5_self_receipting_fixtures[@]}"; do
+    IFS='|' read -r name mode want <<<"$entry"
+    got=0
+    bash "$here/verify-lifecycle.sh" \
+      "$v1_9_5_self_receipting_dir/$name" \
+      --mode "$mode" \
+      >/dev/null 2>&1 || got=$?
+    if [[ "$got" -eq "$want" ]]; then
+      echo "  PASS $name --mode $mode (exit=$got)"
+    elif [[ "$got" -eq 2 ]]; then
+      echo "  SKIP $name (deps missing; exit=2)"
+      v1_9_5_skip=1
+    else
+      echo "  FAIL $name --mode $mode expected=$want got=$got"
+      v1_9_5_fail=1
+    fi
+  done
+fi
+if [[ $v1_9_5_fail -ne 0 ]]; then
+  failed+=("verify-lifecycle.sh(v1.9.5-self-receipting-fixtures)")
+elif [[ $v1_9_5_skip -ne 0 ]]; then
+  skipped+=("verify-lifecycle.sh(v1.9.5-self-receipting-fixtures)")
+fi
+echo
+
 # v1.8.0 (Issue #10) re-adjudication queue fixtures. Exercise
 # scripts/verify-re-adjudication.sh against synthetic manifests
 # covering valid + four failure cases.

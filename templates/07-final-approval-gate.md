@@ -369,6 +369,43 @@ under `.llm-dev/framework/**` in submodule installs; treat untracked
 review-board artifacts inside the framework submodule as a hard
 failure unless `--allow-submodule-untracked` is explicitly set.
 
+## Framework-slice self-receipting prerequisites (v1.9.5+)
+
+When the manifest's `lifecycle_receipt_inventory_path` points at a v3
+inventory carrying `orchestrator_artifacts[]` (the framework-slice
+self-receipting convention), the D.6 gate table MUST include the
+following rows in the prerequisite checklist. The rows are
+mechanically validated by `scripts/verify-lifecycle.sh --mode
+provider-limited-fallback`; this section documents the contract so
+the gate body cites the rows verbatim.
+
+| ID | Category | Description | Evidence class |
+|----|----------|-------------|----------------|
+| G-self-receipt-1 | cardinality | `orchestrator_artifacts[]` covers all three required tuples: `(D.3, canonical-consolidator)`, `(D.4, fix-author)`, `(D.6, final-approval)`. | count-eq / command-exit-0 |
+| G-self-receipt-2 | test | Every `orchestrator_artifacts[]` item passes hash-binding (file exists at `output_artifact_path`; recomputed sha256 matches declared `output_artifact_sha256`). | command-exit-0 |
+| G-self-receipt-3 | test | Every `orchestrator_artifacts[].input_refs[]` entry resolves on disk and hashes match. | command-exit-0 |
+| G-self-receipt-4 | test | `scripts/verify-lifecycle.sh --mode provider-limited-fallback` exits 0 with status `provider_limited_fallback_complete` (NOT `review_pending`, NOT `strict_p3_review_complete`). | command-exit-0 |
+| G-self-receipt-5 | test | (AC #5 mechanical backing.) The D.6 gate file body (this file) cites every `orchestrator_artifacts[].output_artifact_sha256` for D.3 and D.4 verbatim. (D.6 cannot cite its own sha — chicken-and-egg; the regression guard in the slice manifest skips the D.6 self-row.) | grep-match |
+
+**Why this matters.** Pre-v1.9.5 framework slices could not satisfy
+`verify-lifecycle.sh` because the strict-P3 receipt schema only
+tracked engineering-role dispatches (B.1 / B.2 / D.2 / D.5). D.6
+prose had to compensate. v1.9.5 adds the v3 inventory's
+`orchestrator_artifacts[]` array, hash-binding orchestrator-authored
+D.3 / D.4 / D.6 markdown to declared sha256 values. The gate rows
+above are the mechanical backing for what was previously prose-only.
+
+**Strict-P3 is unchanged.** Orchestrator artifacts NEVER discharge
+a missing receipt tuple and NEVER certify strict-P3 (the defensive
+`counts_toward_strict_p3: false` constant is verifier-enforced).
+Self-receipting is a `provider_limited_fallback`-mode discharge
+mechanism only.
+
+See [docs/specs/v1.9.5-framework-slice-self-receipting-spec.md](../docs/specs/v1.9.5-framework-slice-self-receipting-spec.md)
+for the full convention and the
+[v1.9.5 manifest](../manifest/v1.9.5-framework-slice-self-receipting.yaml)'s
+`gate_prerequisites:` block for the canonical row text.
+
 ## END FINAL-APPROVAL GATE
 
 ## `<FINAL_REPORT_SCHEMA>`

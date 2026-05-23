@@ -1,4 +1,4 @@
-# Lifecycle Receipt Inventory Schema — v1 (issue #5) / v2 (issue #10).
+# Lifecycle Receipt Inventory Schema — v1 (issue #5) / v2 (issue #10) / v3 (v1.9.5).
 #
 # Schema version history:
 #   - v1 (issue #5, v1.6.0): canonical strict-P3 receipt inventory.
@@ -7,6 +7,19 @@
 #     fallback_disclosure block for non-canonical receipts. v1
 #     receipts validate unchanged under v2; v2 is required only when
 #     a receipt opts into operator_judged or mechanical_stub.
+#   - v3 (v1.9.5, framework-slice self-receipting): adds an optional
+#     top-level array `orchestrator_artifacts[]` carrying hash-bound
+#     attestations for orchestrator-authored D.3 / D.4 / D.6
+#     decision artifacts (canonical-consolidator / fix-author /
+#     final-approval). Receipts side is UNCHANGED (the closed
+#     B.1/B.2/D.2/D.5 phase enum carries forward; XOR semantics
+#     carry forward). v1 / v2 inventories validate unchanged; the
+#     `orchestrator_artifacts` field is FORBIDDEN under v1 / v2 via
+#     the extended allOf gating below. Orchestrator artifacts never
+#     discharge a missing receipt tuple and never certify strict-P3
+#     (the defensive `counts_toward_strict_p3: false` constant is
+#     enforced by `scripts/verify-lifecycle.sh` with diagnostic
+#     `orchestrator-artifact-strict-p3-claim-rejected`).
 #
 # Structural + typed spec for the canonical strict-P3 lifecycle receipt
 # inventory consumed by scripts/verify-lifecycle.sh.
@@ -57,8 +70,14 @@ properties:
       optional fallback_disclosure block. v1 receipts validate unchanged
       under v2; v2 is required only when a receipt opts into
       operator_judged or mechanical_stub.
+      v3 (v1.9.5, framework-slice self-receipting) adds an optional
+      top-level `orchestrator_artifacts[]` array for hash-bound D.3 /
+      D.4 / D.6 attestations. v1 / v2 inventories validate unchanged
+      under v3; v3 is required only when the inventory opts into
+      orchestrator_artifacts (the field is forbidden under v1 / v2
+      via the allOf gating at the bottom of this file).
     type: integer
-    enum: [1, 2]
+    enum: [1, 2, 3]
 
   deliverable_id:
     description: Must match the manifest `id` for the deliverable this inventory belongs to.
@@ -467,6 +486,130 @@ properties:
               type: string
               minLength: 1
 
+  # -------------------------------------------------------------------
+  # v3 (v1.9.5, framework-slice self-receipting) — top-level array of
+  # hash-bound attestations for orchestrator-authored D.3 / D.4 / D.6
+  # decision artifacts. Forbidden under v1 / v2 via the allOf gating
+  # at the bottom of this file. See:
+  #   - docs/specs/v1.9.5-framework-slice-self-receipting-spec.md § 4
+  #   - scripts/verify-lifecycle.sh (_validate_orchestrator_artifact)
+  # Orchestrator artifacts NEVER discharge a missing receipt tuple
+  # (the receipts side at B.1 / B.2 / D.2 / D.5 stays the sole proof
+  # of independent review/verifier execution) and NEVER certify
+  # strict-P3 (the defensive `counts_toward_strict_p3: false`
+  # constant is enforced by the verifier — true hard-fails with
+  # `orchestrator-artifact-strict-p3-claim-rejected`).
+  # -------------------------------------------------------------------
+  orchestrator_artifacts:
+    description: |
+      (v3+) Hash-bound attestations for orchestrator-authored D.3 /
+      D.4 / D.6 decision artifacts. Optional even on v3 inventories;
+      a v3 inventory without orchestrator_artifacts is permitted but
+      offers no framework-slice discharge advantage over a v2
+      inventory. Forbidden under v1 / v2.
+    type: array
+    minItems: 1
+    items:
+      type: object
+      required:
+        - artifact_id
+        - phase
+        - role
+        - author_family
+        - output_artifact_path
+        - output_artifact_sha256
+        - counts_toward_strict_p3
+      additionalProperties: false
+      properties:
+        artifact_id:
+          description: |
+            Stable kebab-case identifier for this attestation. Human-
+            readable provenance; uniqueness is enforced by the
+            verifier on the (phase, role, author_family) tuple.
+          type: string
+          minLength: 1
+        phase:
+          description: One of D.3 / D.4 / D.6. The verifier rejects any other value.
+          type: string
+          enum: [D.3, D.4, D.6]
+        role:
+          description: |
+            Orchestrator role for the attested artifact:
+              - canonical-consolidator (D.3 verdict)
+              - fix-author (D.4 fix summary)
+              - final-approval (D.6 orchestrator gate)
+          type: string
+          enum: [canonical-consolidator, fix-author, final-approval]
+        author_family:
+          description: |
+            Family that authored the attested artifact (e.g., claude,
+            codex). For framework slices this is typically the
+            orchestrator's family.
+          type: string
+          minLength: 1
+        template_id:
+          description: |
+            Optional. Template the artifact was authored against
+            (e.g., "06-meta-consolidator", "14-fix-summary",
+            "07-final-approval-gate").
+          type: string
+          minLength: 1
+        template_version:
+          description: Optional. Semver-shaped version of the template.
+          type: string
+          minLength: 1
+        output_artifact_path:
+          description: Repo-relative path to the markdown decision artifact.
+          type: string
+          minLength: 1
+        output_artifact_sha256:
+          description: |
+            sha256 of `output_artifact_path` at write time. The
+            verifier recomputes and compares. `sha256:` prefix
+            permitted but not required.
+          type: string
+          pattern: "^(sha256:)?[0-9a-f]{64}$"
+        input_refs:
+          description: |
+            Optional list of {path, sha256} pairs naming the
+            artifacts the decision depended on (e.g., D.3
+            input_refs include D.2 peer / alignment / adversarial
+            review-board files). The verifier validates each path
+            exists and hashes match; mismatch fires
+            `orchestrator-artifact-hash-mismatch`.
+          type: array
+          items:
+            type: object
+            required: [path, sha256]
+            additionalProperties: false
+            properties:
+              path:
+                type: string
+                minLength: 1
+              sha256:
+                type: string
+                pattern: "^(sha256:)?[0-9a-f]{64}$"
+        counts_toward_strict_p3:
+          description: |
+            Defensive constant. Verifier hard-fails with
+            `orchestrator-artifact-strict-p3-claim-rejected` if true,
+            regardless of mode. Orchestrator artifacts NEVER certify
+            strict-P3; the receipts side remains the sole basis.
+          type: boolean
+          const: false
+        re_adjudication_ref:
+          description: |
+            Optional back-reference to a manifest re_adjudication_queue[].id.
+            REQUIRED by the verifier when phase ∈ {D.3, D.6} AND
+            author_family overlaps the D.2 / D.5 receipt author_family
+            set (judgment-bearing dogfood case). Missing under that
+            condition → `orchestrator-artifact-re-adjudication-missing`.
+          type: string
+          minLength: 1
+        notes:
+          description: Free text.
+          type: string
+
 # ---------------------------------------------------------------------------
 # v1.8.0 — Receipt-category XOR enforcement and schema_version gating.
 # ---------------------------------------------------------------------------
@@ -498,3 +641,17 @@ allOf:
                 enum: [false]
               fallback_disclosure:
                 not: {}
+  # ---------------------------------------------------------------------------
+  # v3 (v1.9.5) — orchestrator_artifacts is FORBIDDEN under v1 / v2.
+  # Adopters opting into framework-slice self-receipting must bump
+  # schema_version to 3.
+  # ---------------------------------------------------------------------------
+  - if:
+      properties:
+        schema_version:
+          enum: [1, 2]
+      required: [schema_version]
+    then:
+      properties:
+        orchestrator_artifacts:
+          not: {}

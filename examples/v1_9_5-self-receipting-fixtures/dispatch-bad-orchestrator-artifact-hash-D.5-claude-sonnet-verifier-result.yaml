@@ -1,0 +1,19 @@
+results:
+- dispatch_id: v1-9-5-fixture-framework-slice-D.5-claude-sonnet-verifier
+  family: claude-sonnet
+  role: verifier
+  phase: D.5
+  deliverable_id: v1-9-5-fixture-framework-slice
+  status: completed
+  exit_code: 0
+  prompt_sha256: 3bb41f3baa90b5bcbb8ab072424f9e17f78e64362ae4b07412a9dfcc2623dc1b
+  artifact_path: examples/v1_9_5-self-receipting-fixtures/artifacts/v1-9-5-fixture-framework-slice-bad-orchestrator-artifact-hash-D.5-claude-sonnet-verifier.md
+  artifact_sha256: 2cfcd73e02f10dd76a7c510a5c848e7d95d2049c1c303536afe819b6385b63f5
+  started_at: '2026-05-23T00:00:00Z'
+  ended_at: '2026-05-23T00:00:30Z'
+  evidence_cap: direct-run
+  execution_provider: claude
+  execution_cli: claude-sonnet
+  raw_output_path: examples/v1_9_5-self-receipting-fixtures/artifacts/v1-9-5-fixture-framework-slice-bad-orchestrator-artifact-hash-D.5-claude-sonnet-verifier.raw.txt
+  dispatch_method: provider-limited-fallback
+  fallback_reason: codex CLI harness-blocked under FW-DEFICIENCY-001

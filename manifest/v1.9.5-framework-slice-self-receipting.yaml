@@ -1,0 +1,492 @@
+manifest_version: "1.9.5"
+id: v1-9-5-framework-slice-self-receipting
+slug: v1-9-5-framework-slice-self-receipting
+summary: "v1.9.5 framework slice: defines the framework-slice self-receipting convention deferred from v1.9.3 retro item #2 and split out of v1.9.4 per the orchestrator prompt's split rule (criteria 1/2/3 applied: new lifecycle statuses, broad template rewrites, honest-dogfood infeasibility). Bumps manifest/lifecycle-receipt-inventory.schema.yaml to schema_version 3 (additive) and adds a new top-level optional array `orchestrator_artifacts[]` carrying hash-bound attestations for D.3 / D.4 / D.6 orchestrator-authored decision artifacts. v1/v2 inventories validate unchanged; the field is forbidden under v1/v2 via allOf gating. Receipts[] keep the closed B.1/B.2/D.2/D.5 phase enum and unchanged strict-P3 semantics — orchestrator artifacts NEVER discharge a missing receipt tuple and NEVER certify strict-P3 (defensive `counts_toward_strict_p3: false` constant; verifier hard-fails on `true`). Extends scripts/verify-lifecycle.sh: widens inv_schema guard from (1,2) to (1,2,3); adds _load_orchestrator_artifacts, _validate_orchestrator_artifact, and _orchestrator_artifacts_required_for; integrates discharge under --mode provider-limited-fallback so a framework-slice manifest declaring `lifecycle_receipt_inventory_path` with v3 inventory + complete orchestrator_artifacts exits 0 with provider_limited_fallback_complete instead of review_pending; enforces a frontmatter contract on D.3/D.4/D.6 artifacts (deliverable_id + phase match); requires re_adjudication_ref when phase ∈ {D.3, D.6} AND author_family overlaps the D.2/D.5 author_family set (judgment-bearing dogfood case). New diagnostics (no recycled names): orchestrator-artifact-hash-mismatch, orchestrator-artifact-tuple-missing, orchestrator-artifact-frontmatter-mismatch, orchestrator-artifact-re-adjudication-missing, orchestrator-artifact-strict-p3-claim-rejected. Eight new fixtures under examples/v1_9_5-self-receipting-fixtures/ (each with its own artifacts/<fixture-id>/ subdir so the bad-hash variants don't collide on the (phase, role, author_family) uniqueness key) prove all five acceptance criteria from the orchestrator prompt: (1) self-receipted provider-limited framework slice passes; (2) no inventory remains review_pending; (3) self-receipts cannot certify strict-P3 when families overlap; (4) bad self-receipt hashes fail (both receipt and orchestrator-artifact branches); (5) D.6 wording becomes mechanically backed (positive cites orchestrator_artifact shas verbatim; negative cites a bad sha). Two additional fixtures pin the defensive `counts_toward_strict_p3: false` constant and the --allow-warn-on-v3-with-legacy-p3-exception compatibility path. Wires the new v1_9_5_self_receipting_fixtures loop into scripts/verify-all.sh end-to-end without --skip-dispatch-verification. Template updates: templates/07-final-approval-gate.md gains the G-self-receipt-* prerequisite rows for framework slices; templates/08-retrospective.md gains a self_receipting frontmatter block + narrative; templates/15-verifier.md gains a self-receipting mode section; templates/05-review-board-adversarial.md gains a pipeline-position-interaction probe family (companion lesson carried from the v1.9.4 retro: when a refactor moves a check in a pipeline, the adversarial matrix MUST probe stricter-tier-rejects + looser-tier-would-silently-pass vectors — references PR #35 reviewer-P1 as the canonical past failure). Doctrine refresh: framework.md (schema v3 paragraph + orchestrator_artifacts convention note), playbook.md (operator guidance for declaring lifecycle_receipt_inventory_path with orchestrator artifacts), README.md (schema v3 one-liner), CHANGELOG.md (v1.9.5 entry), ROADMAP.md (v1.9.5 released; v1.9.6 candidates queued), docs/specs/v1.8-provider-limited-fallback-spec.md (v1.9.5 amendment block parallel to existing v1.9.3 / v1.9.4 amendments). The slice does NOT change scripts/verify-family-dispatch.sh (G-scope-1 carried forward), does NOT weaken strict-P3 (receipts side unchanged; existing issue-5 strict-P3 production fixture and all v1.8 / v1.9.x fallback fixtures continue to pass), and does NOT retroactively self-certify v1.9.3 or v1.9.4. Dogfooding: fixture-only proof is the load-bearing artifact; v1.9.5's own slice MAY dogfood opportunistically if real D.2/D.5 artifacts and receipts are produced during the run, otherwise the retro discloses the dogfood gap and queues honest dogfood to v1.9.6."
+
+deliverable_type: standard
+
+owners:
+  - "Jonathan Oh"
+
+# Continuation of v1.9.3 retro item #2 (framework-slice self-receipting),
+# which was the v1.9.4 prompt's secondary candidate and was SPLIT out per
+# the orchestrator prompt's split rule (criteria 1/2/3 applied — new
+# lifecycle statuses, broad template rewrites, honest-dogfood
+# infeasibility). v1.9.4 shipped the dispatch-entry lookup helper alone
+# (PR #35) and recorded the deferral; v1.9.5 lands the self-receipting
+# convention.
+#
+# Supersession of the deferred candidate is recorded in:
+#   - this summary
+#   - docs/specs/v1.9.5-framework-slice-self-receipting-spec.md
+#   - docs/handoffs/2026-05-23-v1-9-5-framework-slice-self-receipting-orchestrator-prompt.md
+#   - docs/retros/v1-9-4-dispatch-entry-lookup-helper-retro.md § "Deferred follow-ups"
+# The structured `supersedes:` top-level field is not in the v1.9.5
+# schema (carried forward from v1.9.3 / v1.9.4). Documenting the deferral
+# chain in comments + spec + retro is faithful and does not require a
+# schema extension. Schema-additions queued for v1.9.6 (per v1.9.4 retro
+# item #8 carried forward).
+
+scope:
+  allowed_paths:
+    - manifest/v1.9.5-framework-slice-self-receipting.yaml
+    - manifest/deliverable-manifest.schema.yaml
+    - manifest/lifecycle-receipt-inventory.schema.yaml
+    - scripts/verify-lifecycle.sh
+    - scripts/verify-all.sh
+    - examples/v1_9_5-self-receipting-fixtures/
+    - examples/v1_9_5-self-receipting-fixtures/_build_fixtures.py
+    - docs/specs/v1.9.5-framework-slice-self-receipting-spec.md
+    - docs/specs/v1.8-provider-limited-fallback-spec.md
+    - docs/trackers/v1-9-5-framework-slice-self-receipting.md
+    - docs/retros/v1-9-5-framework-slice-self-receipting-retro.md
+    - review-board/v1-9-5-framework-slice-self-receipting-D.2-codex-peer.md
+    - review-board/v1-9-5-framework-slice-self-receipting-D.2-codex-alignment.md
+    - review-board/v1-9-5-framework-slice-self-receipting-D.2-codex-adversarial.md
+    - review-board/v1-9-5-framework-slice-self-receipting-D.2-dispatch-intent.yaml
+    - review-board/v1-9-5-framework-slice-self-receipting-D.2-dispatch-result.yaml
+    - review-board/v1-9-5-framework-slice-self-receipting-D.3-verdict.md
+    - review-board/v1-9-5-framework-slice-self-receipting-D.4-fix-summary.md
+    - review-board/v1-9-5-framework-slice-self-receipting-D.5-claude-verifier.md
+    - review-board/v1-9-5-framework-slice-self-receipting-D.5-dispatch-result.yaml
+    - review-board/v1-9-5-framework-slice-self-receipting-D.6-orchestrator-gate.md
+    - templates/05-review-board-adversarial.md
+    - templates/07-final-approval-gate.md
+    - templates/08-retrospective.md
+    - templates/15-verifier.md
+    - framework.md
+    - playbook.md
+    - README.md
+    - CHANGELOG.md
+    - ROADMAP.md
+  forbidden_paths:
+    - docs/logs/
+    - scripts/verify-family-dispatch.sh
+  forbidden_symbols: []
+  cardinality_assertions:
+    - name: "v1.9.5 spec exists"
+      command: "test -f docs/specs/v1.9.5-framework-slice-self-receipting-spec.md && echo OK"
+      expect: "literal:OK"
+    # Schema v3 bump landed in the lifecycle-receipt-inventory schema.
+    - name: "lifecycle-receipt-inventory schema enum widens to include 3"
+      command: "grep -E '^\\s*enum:\\s*\\[1, 2, 3\\]' manifest/lifecycle-receipt-inventory.schema.yaml | wc -l | tr -d ' '"
+      expect: "gte:1"
+    # Manifest version enum widens to include 1.9.5.
+    - name: "deliverable-manifest schema enum widens to include 1.9.5"
+      command: "grep -c '\"1.9.5\"' manifest/deliverable-manifest.schema.yaml"
+      expect: "gte:1"
+    # Schema gates orchestrator_artifacts under v1/v2 (mutually exclusive
+    # with non-v3 inventories via allOf).
+    - name: "orchestrator_artifacts top-level property declared in schema"
+      command: "grep -c '^\\s*orchestrator_artifacts:' manifest/lifecycle-receipt-inventory.schema.yaml"
+      expect: "gte:1"
+    # Verifier extension landed.
+    - name: "verifier loads orchestrator artifacts"
+      command: "grep -c '_load_orchestrator_artifacts\\|_validate_orchestrator_artifact' scripts/verify-lifecycle.sh"
+      expect: "gte:2"
+    # inv_schema guard widened (the original (1, 2) literal must be gone
+    # OR superseded by (1, 2, 3)).
+    - name: "inv_schema guard widened to include 3"
+      command: "grep -c 'inv_schema not in (1, 2, 3)' scripts/verify-lifecycle.sh"
+      expect: "gte:1"
+    # All five new diagnostics land.
+    - name: "orchestrator-artifact diagnostics land"
+      command: "grep -c 'orchestrator-artifact-hash-mismatch\\|orchestrator-artifact-tuple-missing\\|orchestrator-artifact-frontmatter-mismatch\\|orchestrator-artifact-re-adjudication-missing\\|orchestrator-artifact-strict-p3-claim-rejected' scripts/verify-lifecycle.sh"
+      expect: "gte:5"
+    # Eight fixture manifests land (six per AC #1-#5 + d6-cites-bad-sha
+    # for AC #5 mechanical-backing enforcement + defensive constant).
+    # The --allow-warn-v3-legacy-p3-exception fixture is deferred to
+    # v1.9.6 (its strict-P3 path requires verify-family-dispatch.sh-
+    # shaped dispatch files that aren't worth building solely for the
+    # legacy-compat regression guard).
+    - name: "v1.9.5 fixture set has eight manifests"
+      command: "ls examples/v1_9_5-self-receipting-fixtures/manifest-v195-*.yaml | wc -l | tr -d ' '"
+      expect: "eq:8"
+    # verify-all wires the new loop.
+    - name: "verify-all.sh exercises v1_9_5_self_receipting_fixtures loop"
+      command: "grep -c 'v1_9_5_self_receipting_fixtures' scripts/verify-all.sh"
+      expect: "gte:1"
+    # The pass fixture's D.6 file body cites every orchestrator_artifact
+    # sha verbatim (mechanical D.6 backing per AC #5).
+    - name: "pass fixture D.6 file body cites orchestrator_artifact shas"
+      command: |
+        python3 -c '
+        import yaml, sys, os
+        inv_path = "examples/v1_9_5-self-receipting-fixtures/receipts-v195-self-receipted-pass.yaml"
+        if not os.path.exists(inv_path):
+            sys.exit(2)
+        inv = yaml.safe_load(open(inv_path))
+        oas = inv.get("orchestrator_artifacts", [])
+        d6_entries = [a for a in oas if a.get("phase") == "D.6"]
+        if not d6_entries:
+            sys.exit(3)
+        d6 = d6_entries[0]
+        body = open(d6["output_artifact_path"]).read()
+        # D.4 F1-ADV fix: skip the D.6 self-row from the grep (sha
+        # self-reference has no fixed point so the D.6 body cannot
+        # cite its own sha).
+        shas = [a["output_artifact_sha256"].replace("sha256:", "") for a in oas if a.get("phase") != "D.6"]
+        missing = [s for s in shas if s not in body]
+        sys.exit(0 if not missing else 1)
+        '
+      expect: "exit-0"
+    # Template adversarial probe family lands (companion lesson).
+    - name: "adversarial template gains pipeline-position-interaction probe family"
+      command: "grep -c 'pipeline-position-interaction\\|pipeline-position interaction\\|tier-fallthrough soundness' templates/05-review-board-adversarial.md"
+      expect: "gte:1"
+
+artifacts:
+  spec: "docs/specs/v1.9.5-framework-slice-self-receipting-spec.md"
+  family_verdict: "review-board/v1-9-5-framework-slice-self-receipting-<phase>-<family>-<role>.md"
+  canonical_verdict: "review-board/v1-9-5-framework-slice-self-receipting-<phase>-verdict.md"
+  fix_summary: "review-board/v1-9-5-framework-slice-self-receipting-D.4-fix-summary.md"
+  verification: "review-board/v1-9-5-framework-slice-self-receipting-D.5-<family>-verifier.md"
+  final_approval: "review-board/v1-9-5-framework-slice-self-receipting-D.6-orchestrator-gate.md"
+  retro: "docs/retros/v1-9-5-framework-slice-self-receipting-retro.md"
+
+model_assignments:
+  - phase: "A"
+    assignments:
+      claude: spec-author
+  - phase: "C"
+    assignments:
+      claude: implementation-author
+  - phase: "D.2"
+    assignments:
+      codex: peer
+      codex_alignment: alignment
+      codex_adversarial: adversarial
+  - phase: "D.5"
+    assignments:
+      claude: verifier
+  - phase: "E"
+    assignments:
+      claude: retro
+
+merge_authority:
+  mode: recommendation_only
+
+cross_repo_dependencies: []
+historical_receipt_gaps: []
+gate_only_invariants: []
+convergence_metrics: []
+
+# v1.9.5 same-family-overlap re-adjudication (claude author + claude D.5
+# verifier) is recorded as a v1.9.6 candidate in
+# `docs/specs/v1.9.5-framework-slice-self-receipting-spec.md` § 11 and
+# in the v1.9.5 retro's "Deferred follow-ups" section. The
+# re_adjudication_queue field is intentionally empty here because the
+# queue's required `artifact_under_judgment` field can only be populated
+# AFTER the v1.9.5 D.5 verifier artifact exists. If the slice elects to
+# dogfood at D.5 / D.6, the queue entry is appended at Phase D.5 / D.6
+# (the same pattern v1.9.4 used; see v1.9.4 manifest comments on
+# self_review_caveats).
+re_adjudication_queue: []
+
+smoke_checks:
+  - phase: "C"
+    checks:
+      - name: "v1.8 + v1.9.x fallback fixture suite still passes (regression guard for receipts side)"
+        command: "python3 examples/v1_8-fallback-fixtures/_build_fixtures.py && bash scripts/verify-all.sh"
+        expect: "exit-0"
+      - name: "issue-5 strict-P3 production fixture still passes (strict-P3 untouched)"
+        command: "bash scripts/verify-lifecycle.sh manifest/issue-5-lifecycle-receipts.yaml --mode strict-p3"
+        expect: "exit-0"
+      - name: "v1.9.5 fixture builder is deterministic"
+        command: "python3 examples/v1_9_5-self-receipting-fixtures/_build_fixtures.py && git diff --exit-code examples/v1_9_5-self-receipting-fixtures/"
+        expect: "exit-0"
+      - name: "v1.9.5 pass fixture exits 0 in provider-limited-fallback mode"
+        command: "bash scripts/verify-lifecycle.sh examples/v1_9_5-self-receipting-fixtures/manifest-v195-self-receipted-pass.yaml --mode provider-limited-fallback"
+        expect: "exit-0"
+      - name: "v1.9.5 no-inventory fixture stays review_pending"
+        command: "bash scripts/verify-lifecycle.sh examples/v1_9_5-self-receipting-fixtures/manifest-v195-no-inventory-review-pending.yaml --mode provider-limited-fallback || echo REVIEW_PENDING"
+        expect: "literal:REVIEW_PENDING"
+
+regression_guards:
+  # AC #1 — self-receipted slice passes
+  - name: "RG-v195-ac1-self-receipted-pass: framework slice with v3 inventory + orchestrator_artifacts discharges review_pending"
+    command: "bash scripts/verify-lifecycle.sh examples/v1_9_5-self-receipting-fixtures/manifest-v195-self-receipted-pass.yaml --mode provider-limited-fallback"
+    owns_deliverable_id: v1-9-5-framework-slice-self-receipting
+  # AC #2 — no inventory stays review_pending
+  - name: "RG-v195-ac2-no-inventory-review-pending: framework slice without lifecycle_receipt_inventory_path remains review_pending"
+    command: "bash scripts/verify-lifecycle.sh examples/v1_9_5-self-receipting-fixtures/manifest-v195-no-inventory-review-pending.yaml --mode provider-limited-fallback"
+    owns_deliverable_id: v1-9-5-framework-slice-self-receipting
+  # AC #3 — same-family overlap can't certify strict-P3
+  - name: "RG-v195-ac3-same-family-non-strict: orchestrator_artifacts do not certify strict-P3 when D.5 author family overlaps D.2 author family"
+    command: "bash scripts/verify-lifecycle.sh examples/v1_9_5-self-receipting-fixtures/manifest-v195-same-family-non-strict.yaml --mode strict-p3"
+    owns_deliverable_id: v1-9-5-framework-slice-self-receipting
+  # AC #4 — bad receipt hash fails
+  - name: "RG-v195-ac4-bad-receipt-hash: mutated receipt artifact hash fails"
+    command: "bash scripts/verify-lifecycle.sh examples/v1_9_5-self-receipting-fixtures/manifest-v195-bad-receipt-hash.yaml --mode provider-limited-fallback"
+    owns_deliverable_id: v1-9-5-framework-slice-self-receipting
+  # AC #4 — bad orchestrator-artifact hash fails
+  - name: "RG-v195-ac4-bad-orchestrator-artifact-hash: mutated orchestrator_artifact hash fails with orchestrator-artifact-hash-mismatch"
+    command: "bash scripts/verify-lifecycle.sh examples/v1_9_5-self-receipting-fixtures/manifest-v195-bad-orchestrator-artifact-hash.yaml --mode provider-limited-fallback"
+    owns_deliverable_id: v1-9-5-framework-slice-self-receipting
+  # AC #5 — missing D.6 attestation fails
+  - name: "RG-v195-ac5-missing-orchestrator-d6: missing D.6 orchestrator_artifact fails with orchestrator-artifact-tuple-missing"
+    command: "bash scripts/verify-lifecycle.sh examples/v1_9_5-self-receipting-fixtures/manifest-v195-missing-orchestrator-d6.yaml --mode provider-limited-fallback"
+    owns_deliverable_id: v1-9-5-framework-slice-self-receipting
+  # AC #5 — D.6 cites bad sha fails (mechanical backing enforcement)
+  - name: "RG-v195-ac5-d6-cites-bad-sha: D.6 file body citing a sha that doesn't match the orchestrator_artifact declaration fails"
+    command: "bash scripts/verify-lifecycle.sh examples/v1_9_5-self-receipting-fixtures/manifest-v195-d6-cites-bad-sha.yaml --mode provider-limited-fallback"
+    owns_deliverable_id: v1-9-5-framework-slice-self-receipting
+  # Defensive constant — counts_toward_strict_p3: true must hard-fail
+  - name: "RG-v195-defensive-strict-p3-constant: orchestrator_artifact with counts_toward_strict_p3: true hard-fails"
+    command: "bash scripts/verify-lifecycle.sh examples/v1_9_5-self-receipting-fixtures/manifest-v195-strict-p3-rejects-counts-toward-true.yaml --mode strict-p3"
+    owns_deliverable_id: v1-9-5-framework-slice-self-receipting
+  # --allow-warn compat deferred to v1.9.6 (fixture removed; v1.9.5 retro
+  # records the gap).
+  # Strict-P3 regression
+  - name: "RG-v195-strict-p3-regression: issue-5 strict-P3 production fixture in verify-all.sh still passes"
+    command: "bash scripts/verify-all.sh"
+    owns_deliverable_id: v1-9-5-framework-slice-self-receipting
+  # G-scope-1 carried forward
+  - name: "RG-v195-g-scope-1-carry: verify-family-dispatch.sh remains strict for external-cli (no fallback awareness added)"
+    command: "grep -c 'provider-limited-fallback\\|operator-judged-fallback' scripts/verify-family-dispatch.sh"
+    owns_deliverable_id: v1-9-5-framework-slice-self-receipting
+  # D.6 mechanical backing — the pass fixture's D.6 body cites the
+  # orchestrator_artifact shas verbatim
+  - name: "RG-v195-d6-cites-orchestrator-artifact-sha: pass fixture's D.6 file body cites every orchestrator_artifact sha"
+    command: |
+      python3 -c '
+      import yaml, sys, os
+      inv = yaml.safe_load(open("examples/v1_9_5-self-receipting-fixtures/receipts-v195-self-receipted-pass.yaml"))
+      oas = inv.get("orchestrator_artifacts", [])
+      d6_entries = [a for a in oas if a.get("phase") == "D.6"]
+      d6 = d6_entries[0]
+      body = open(d6["output_artifact_path"]).read()
+      # D.4 F1-ADV fix: skip the D.6 self-row from the grep (sha self-reference impossible).
+      shas = [a["output_artifact_sha256"].replace("sha256:", "") for a in oas if a.get("phase") != "D.6"]
+      missing = [s for s in shas if s not in body]
+      sys.exit(0 if not missing else 1)
+      '
+    owns_deliverable_id: v1-9-5-framework-slice-self-receipting
+
+gate_prerequisites:
+  - id: G-test-1
+    category: test
+    description: "v1.8 + v1.9.x fallback fixture suite regenerates deterministically and the full bundle conformance gate passes end-to-end. Regression guard for the receipts side (v1.9.5 must NOT touch it)."
+    verification:
+      command: "python3 examples/v1_8-fallback-fixtures/_build_fixtures.py && bash scripts/verify-all.sh"
+      expect: "exit-0"
+  - id: G-test-2
+    category: test
+    description: "v1.9.5 fixture builder regenerates deterministically (no diff after re-run)."
+    verification:
+      command: "python3 examples/v1_9_5-self-receipting-fixtures/_build_fixtures.py && git diff --exit-code examples/v1_9_5-self-receipting-fixtures/"
+      expect: "exit-0"
+  - id: G-test-3
+    category: test
+    description: "AC #1 — self-receipted framework slice passes provider-limited-fallback mode with status provider_limited_fallback_complete."
+    verification:
+      command: "bash scripts/verify-lifecycle.sh examples/v1_9_5-self-receipting-fixtures/manifest-v195-self-receipted-pass.yaml --mode provider-limited-fallback"
+      expect: "exit-0"
+  - id: G-test-4
+    category: test
+    description: "AC #2 — framework slice without lifecycle_receipt_inventory_path stays review_pending (nonzero exit)."
+    verification:
+      command: "bash scripts/verify-lifecycle.sh examples/v1_9_5-self-receipting-fixtures/manifest-v195-no-inventory-review-pending.yaml --mode provider-limited-fallback 2>&1 | grep -c 'review_pending'"
+      expect: "gte:1"
+  - id: G-test-5
+    category: test
+    description: "AC #3 — self-receipts cannot certify strict-P3 when D.5 author family overlaps the D.2 author family set. Fixture is invoked in provider-limited-fallback mode; the certification statement MUST be provider_limited_fallback_complete (NOT strict_p3_review_complete)."
+    verification:
+      command: "bash scripts/verify-lifecycle.sh examples/v1_9_5-self-receipting-fixtures/manifest-v195-same-family-non-strict.yaml --mode provider-limited-fallback 2>&1 | grep -c 'status=provider_limited_fallback_complete'"
+      expect: "gte:1"
+  - id: G-test-6
+    category: test
+    description: "AC #4 — mutated receipt artifact hash fails closed (receipt branch)."
+    verification:
+      command: "bash scripts/verify-lifecycle.sh examples/v1_9_5-self-receipting-fixtures/manifest-v195-bad-receipt-hash.yaml --mode provider-limited-fallback 2>&1 | grep -c 'dispatch-artifact-hash-mismatch\\|dispatch-artifact-path-mismatch\\|hash-mismatch'"
+      expect: "gte:1"
+  - id: G-test-7
+    category: test
+    description: "AC #4 — mutated orchestrator_artifact hash fails with orchestrator-artifact-hash-mismatch (new diagnostic)."
+    verification:
+      command: "bash scripts/verify-lifecycle.sh examples/v1_9_5-self-receipting-fixtures/manifest-v195-bad-orchestrator-artifact-hash.yaml --mode provider-limited-fallback 2>&1 | grep -c 'orchestrator-artifact-hash-mismatch'"
+      expect: "gte:1"
+  - id: G-test-8
+    category: test
+    description: "AC #5 negative — missing D.6 orchestrator_artifact fails with orchestrator-artifact-tuple-missing (new diagnostic)."
+    verification:
+      command: "bash scripts/verify-lifecycle.sh examples/v1_9_5-self-receipting-fixtures/manifest-v195-missing-orchestrator-d6.yaml --mode provider-limited-fallback 2>&1 | grep -c 'orchestrator-artifact-tuple-missing'"
+      expect: "gte:1"
+  - id: G-test-9
+    category: test
+    description: "AC #5 mechanical-backing — D.6 file body citing a sha that doesn't match the orchestrator_artifact declaration fails closed."
+    verification:
+      command: "bash scripts/verify-lifecycle.sh examples/v1_9_5-self-receipting-fixtures/manifest-v195-d6-cites-bad-sha.yaml --mode provider-limited-fallback 2>&1 | grep -c 'orchestrator-artifact\\|d6-cites-bad-sha\\|sha mismatch'"
+      expect: "gte:1"
+  - id: G-test-10
+    category: test
+    description: "Defensive constant — orchestrator_artifact with counts_toward_strict_p3: true fires orchestrator-artifact-strict-p3-claim-rejected (the verifier emits the diagnostic in both modes; provider-limited-fallback mode is the cleanest exercise because the harness_blocked_families short-circuit doesn't apply)."
+    verification:
+      command: "bash scripts/verify-lifecycle.sh examples/v1_9_5-self-receipting-fixtures/manifest-v195-strict-p3-rejects-counts-toward-true.yaml --mode provider-limited-fallback 2>&1 | grep -c 'orchestrator-artifact-strict-p3-claim-rejected'"
+      expect: "gte:1"
+  - id: G-test-11
+    category: test
+    description: "verify-all.sh exercises the v1.9.5 self-receipting fixtures loop end-to-end without --skip-dispatch-verification."
+    verification:
+      command: "bash scripts/verify-all.sh 2>&1 | grep -c 'v1_9_5_self_receipting_fixtures\\|manifest-v195-'"
+      expect: "gte:1"
+  - id: G-self-receipt-1
+    category: cardinality
+    description: "Eight v1.9.5 self-receipting fixture manifests present (six for AC #1-#5 + AC #5 mechanical-backing enforcement + defensive constant). The --allow-warn-v3-legacy-p3-exception fixture is deferred to v1.9.6."
+    verification:
+      command: "ls examples/v1_9_5-self-receipting-fixtures/manifest-v195-*.yaml | wc -l | tr -d ' '"
+      expect: "eq:8"
+  - id: G-self-receipt-2
+    category: test
+    description: "All five new orchestrator-artifact diagnostics are present in scripts/verify-lifecycle.sh source."
+    verification:
+      command: "grep -c 'orchestrator-artifact-hash-mismatch\\|orchestrator-artifact-tuple-missing\\|orchestrator-artifact-frontmatter-mismatch\\|orchestrator-artifact-re-adjudication-missing\\|orchestrator-artifact-strict-p3-claim-rejected' scripts/verify-lifecycle.sh"
+      expect: "gte:5"
+  - id: G-self-receipt-3
+    category: test
+    description: "Pass fixture's D.6 file body cites every orchestrator_artifact sha verbatim (mechanical D.6 backing per AC #5)."
+    verification:
+      command: |
+        python3 -c '
+        import yaml, sys, os
+        inv = yaml.safe_load(open("examples/v1_9_5-self-receipting-fixtures/receipts-v195-self-receipted-pass.yaml"))
+        oas = inv.get("orchestrator_artifacts", [])
+        d6_entries = [a for a in oas if a.get("phase") == "D.6"]
+        d6 = d6_entries[0]
+        body = open(d6["output_artifact_path"]).read()
+        # D.4 F1-ADV fix: skip the D.6 self-row from the grep (sha
+        # self-reference has no fixed point so the D.6 body cannot
+        # cite its own sha).
+        shas = [a["output_artifact_sha256"].replace("sha256:", "") for a in oas if a.get("phase") != "D.6"]
+        missing = [s for s in shas if s not in body]
+        sys.exit(0 if not missing else 1)
+        '
+      expect: "exit-0"
+  - id: G-self-receipt-4
+    category: test
+    description: "lifecycle-receipt-inventory.schema.yaml gates orchestrator_artifacts under v1/v2 via allOf (v1/v2 reject the field; v3 permits it)."
+    verification:
+      command: "grep -c 'orchestrator_artifacts:\\s*$\\|not: {}' manifest/lifecycle-receipt-inventory.schema.yaml"
+      expect: "gte:1"
+  - id: G-scope-1
+    category: scope
+    description: "verify-family-dispatch.sh remains strict for external-cli; no fallback or self-receipting awareness added (v1.9.1 / v1.9.3 / v1.9.4 invariant carried forward, reinforced by v1.9.5's forbidden_paths)."
+    verification:
+      command: "grep -c 'provider-limited-fallback\\|operator-judged-fallback\\|orchestrator_artifacts' scripts/verify-family-dispatch.sh"
+      expect: "literal:0"
+  - id: G-scope-2
+    category: scope
+    description: "Schema-version enum widening landed in lifecycle-receipt-inventory.schema.yaml (enum: [1, 2, 3])."
+    verification:
+      command: "grep -E '^\\s*enum:\\s*\\[1, 2, 3\\]' manifest/lifecycle-receipt-inventory.schema.yaml | wc -l | tr -d ' '"
+      expect: "gte:1"
+  - id: G-scope-3
+    category: scope
+    description: "deliverable-manifest.schema.yaml manifest_version enum includes 1.9.5."
+    verification:
+      command: "grep -c '\"1.9.5\"' manifest/deliverable-manifest.schema.yaml"
+      expect: "gte:1"
+  - id: G-cardinality-1
+    category: cardinality
+    description: "Adversarial template (05) gains the pipeline-position-interaction probe family (companion lesson from v1.9.4 retro)."
+    verification:
+      command: "grep -c 'pipeline-position-interaction\\|pipeline-position interaction\\|tier-fallthrough soundness' templates/05-review-board-adversarial.md"
+      expect: "gte:1"
+  - id: G-cardinality-2
+    category: cardinality
+    description: "Final-approval template (07) gains framework-slice self-receipting prerequisite rows (G-self-receipt-* in template)."
+    verification:
+      command: "grep -c 'self-receipt\\|self_receipt\\|G-self-receipt' templates/07-final-approval-gate.md"
+      expect: "gte:1"
+  - id: G-cardinality-3
+    category: cardinality
+    description: "Retrospective template (08) gains a self_receipting frontmatter block + narrative section."
+    verification:
+      command: "grep -c 'self_receipting\\|self-receipting' templates/08-retrospective.md"
+      expect: "gte:1"
+  - id: G-cardinality-4
+    category: cardinality
+    description: "Verifier template (15) gains a self-receipting mode section."
+    verification:
+      command: "grep -ci 'self-receipt\\|self_receipt\\|self-receipting' templates/15-verifier.md"
+      expect: "gte:1"
+  - id: G-verdict-1
+    category: verdict-presence
+    description: "Spec atom exists."
+    verification:
+      command: "test -f docs/specs/v1.9.5-framework-slice-self-receipting-spec.md"
+      expect: "exit-0"
+  - id: G-verdict-2
+    category: verdict-presence
+    description: "D.5 verifier verdict exists."
+    verification:
+      command: "test -f review-board/v1-9-5-framework-slice-self-receipting-D.5-claude-verifier.md"
+      expect: "exit-0"
+  - id: G-verdict-3
+    category: verdict-presence
+    description: "v1.9.5 retro exists at E."
+    verification:
+      command: "test -f docs/retros/v1-9-5-framework-slice-self-receipting-retro.md"
+      expect: "exit-0"
+  - id: G-blocker-1
+    category: blocker-closure
+    description: "No whitespace errors in this slice."
+    verification:
+      command: "git diff --check"
+      expect: "exit-0"
+  - id: G-branch-1
+    category: branch
+    description: "Repository is a git worktree."
+    verification:
+      command: "git rev-parse --is-inside-work-tree"
+      expect: "literal:true"
+
+tracker:
+  path: "docs/trackers/v1-9-5-framework-slice-self-receipting.md"
+  columns: [phase, owner, status, artifact, evidence, timestamp]
+
+branch_map:
+  default: "slice/v1.9.5-framework-slice-self-receipting"
+
+references:
+  - path: "https://github.com/ohjonathan/llm-dev-framework/pull/35"
+    version: "2026-05-23"
+    relevance: "v1.9.4 PR (merged); shipped the dispatch-entry lookup helper alone and split out framework-slice self-receipting to this slice"
+  - path: "docs/retros/v1-9-4-dispatch-entry-lookup-helper-retro.md"
+    version: "2026-05-23"
+    relevance: "v1.9.4 retro § 'Deferred follow-ups' records the framework-slice self-receipting deferral to v1.9.5 and § 'Concrete v(N+1) recommendations' #2 names this slice as the continuation"
+  - path: "docs/specs/v1.9.4-dispatch-entry-lookup-helper-spec.md"
+    version: "2026-05-23"
+    relevance: "v1.9.4 spec § 10 records the split-out rationale verbatim (three criteria applied)"
+  - path: "docs/retros/v1-9-3-fallback-hash-binding-retro.md"
+    version: "2026-05-23"
+    relevance: "v1.9.3 retro item #2 is the root candidate for framework-slice self-receipting; v1.9.5 is the v(N+1) realization"
+  - path: "docs/specs/v1.8-provider-limited-fallback-spec.md"
+    version: "2026-05-23"
+    relevance: "v1.8 fallback evidence mode spec; v1.9.5 amends with a v3 inventory + orchestrator_artifacts amendment block parallel to existing v1.9.3 / v1.9.4 amendments"
+  - path: "manifest/lifecycle-receipt-inventory.schema.yaml"
+    version: "2026-05-21"
+    relevance: "v1 / v2 inventory schema; v1.9.5 bumps to v3 additively (orchestrator_artifacts forbidden under v1/v2 via allOf)"
+  - path: "manifest/issue-5-lifecycle-receipts.yaml"
+    version: "2026-05-21"
+    relevance: "canonical strict-P3 receipt-inventory example; v1.9.5 strict-P3 regression guard runs this fixture and asserts no change"
+  - path: "docs/handoffs/2026-05-23-v1-9-5-framework-slice-self-receipting-orchestrator-prompt.md"
+    version: "2026-05-23"
+    relevance: "orchestrator handoff prompt that authored this manifest + spec; carries the six Phase A questions + five acceptance criteria"
+  - path: "https://github.com/ohjonathan/llm-dev-framework/issues/26"
+    version: "2026-05-22"
+    relevance: "review-family chain-depth reporting; deferred to v1.10.0, not in scope for v1.9.5"
+  - path: "https://github.com/ohjonathan/llm-dev-framework/issues/27"
+    version: "2026-05-22"
+    relevance: "live-doc stale-phrase sweep; deferred to v1.10.0, not in scope for v1.9.5"
+
+sibling_deliverable_ids: []
+review_rounds: []
+self_review_caveats:
+  - family: "codex"
+    phases: ["D.2"]
+    rationale: "Author family is claude (operator). codex was selected to carry peer + alignment + adversarial at D.2 (v1.9.0 / v1.9.1 / v1.9.3 / v1.9.4 precedent under recommendation_only). On this host the operator-executed pattern carried forward from v1.9.4 is the honest fallback when `codex exec --sandbox workspace-write --skip-git-repo-check --output-last-message ...` is blocked by the host classifier (v1.9.3 retro § 'Surprises' extension; v1.9.4 extended to all three lenses). Raw codex prompts are preserved at .scratch-v1-9-5/d2-{peer,alignment,adversarial}-prompt.md when this pattern fires. The D.2 adversarial lens MUST include the new pipeline-position-interaction probe family added to templates/05-review-board-adversarial.md (companion lesson from v1.9.4 retro): for each tier T in the verifier, probe what happens when T has a structural match but all status-rejected AND a looser tier would silently pass. gpt family remains harness-blocked on this host; gemini reserved for optional supplemental adversarial pass."
+  - family: "claude"
+    phases: ["D.5"]
+    rationale: "D.5 verifier is claude (same family as the slice author and as the orchestrator-authored D.3/D.6 artifacts). Operating in operator-judged mode. The D.5 reproduce-pre-fix discipline carries forward from v1.9.3 / v1.9.4: D.5 reproduces the AC #2 review_pending fail case, AC #4 bad-hash fail cases (both receipt and orchestrator-artifact branches), and AC #5 D.6-cites-bad-sha fail case on a pre-implementation checkout (or intentionally mutated copy), and proves the v1.9.5 verifier extension closes all of them. Re-adjudication queue item `ra-v195-claude-self-d5-verifier` records the same-family overlap and queues cross-family rigor to v1.9.6."
+consolidation_mode: external

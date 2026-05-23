@@ -346,6 +346,42 @@ final-approval gate (template 07) owns the carry disposition; your
 job is to confirm the artifact still satisfies the verification
 contract on the bytes recorded by the exemption.
 
+## Self-receipting mode (framework slices, v1.9.5+)
+
+When the deliverable's manifest declares
+`lifecycle_receipt_inventory_path` at a v3 inventory with
+`orchestrator_artifacts[]`, the D.5 verifier's role gains a
+side-validation responsibility (NOT a primary one): confirm that
+the orchestrator_artifacts hash-bind correctly. The primary D.5
+contract is unchanged — verify that D.3 blockers are addressed,
+reproduce-pre-fix for the slice's main acceptance criteria, and
+prove regression on the bytes under review.
+
+**Side-validation contract for v3 inventories.**
+
+- D.5 runs `scripts/verify-lifecycle.sh --mode provider-limited-fallback`
+  on the deliverable manifest and asserts:
+  - Exit 0 with status `provider_limited_fallback_complete`.
+  - No `orchestrator-artifact-*` diagnostics in stderr.
+- D.5 records the verifier-side hash recomputation in its evidence
+  table (file-exists + sha256-match for each orchestrator_artifact's
+  `output_artifact_path`).
+
+**D.5 NEVER authors orchestrator_artifacts.** Those are authored
+by the orchestrator at D.3 / D.4 / D.6 and validated mechanically
+by the verifier extension. The D.5 verifier is a side-checker, not
+a side-author.
+
+**Same-family overlap with the orchestrator stays non-strict.**
+When the D.5 verifier family equals the orchestrator's author
+family (e.g., both `claude`), the verifier verdict MUST note the
+overlap and the manifest's `re_adjudication_queue[]` MUST hold an
+entry queueing a cross-family rerun. Strict-P3 is NOT certifiable
+under same-family overlap — the orchestrator_artifact
+`re_adjudication_ref` rule in the verifier enforces this
+mechanically (missing ref → `orchestrator-artifact-re-adjudication-
+missing`).
+
 ## END VERIFIER
 
 ## `<FINAL_REPORT_SCHEMA>`

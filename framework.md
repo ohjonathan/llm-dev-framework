@@ -1883,6 +1883,53 @@ self-receipting is deferred to v1.9.5 via
 
 <!-- Provenance: v1.9.4 dispatch-entry lookup helper (closes v1.9.3 D.2 F3-PEER + F2-ADV); CHANGELOG v1.9.4 section -->
 
+### v1.9.5 — Framework-slice self-receipting (schema v3 additive)
+
+The lifecycle-receipt-inventory schema bumps to **v3** (additive
+only). v1 / v2 inventories validate unchanged. v3 adds an optional
+top-level array `orchestrator_artifacts[]` that hash-binds
+orchestrator-authored D.3 / D.4 / D.6 decision artifacts
+(canonical-consolidator / fix-author / final-approval roles) to
+declared sha256 values. Framework slices that produce honest D.3 /
+D.4 / D.6 artifacts can now declare
+`lifecycle_receipt_inventory_path` at a v3 inventory and have
+`scripts/verify-lifecycle.sh --mode provider-limited-fallback`
+discharge `review_pending` via the new
+`_validate_orchestrator_artifact` code path. Receipts side is
+unchanged: the closed `B.1 / B.2 / D.2 / D.5` phase enum, the 4-way
+XOR over canonical / fallback / operator_judged / mechanical_stub,
+and strict-P3 semantics all carry forward.
+
+**Strict-P3 invariant preserved.** Orchestrator artifacts NEVER
+discharge a missing receipt tuple and NEVER certify strict-P3 (the
+defensive `counts_toward_strict_p3: false` constant hard-fails on
+`true` regardless of mode with
+`orchestrator-artifact-strict-p3-claim-rejected`). The receipts side
+remains the sole basis for strict-P3 closure; orchestrator artifacts
+are a `provider_limited_fallback`-mode discharge mechanism only.
+
+**Same-family dogfood discipline.** When a framework slice's D.5
+verifier family overlaps the orchestrator's author family (the
+common dogfood case), the verifier enforces a re-adjudication rule:
+`orchestrator_artifacts[]` items at phase D.3 / D.6 MUST declare a
+`re_adjudication_ref` that resolves in
+`manifest.re_adjudication_queue[]` (missing →
+`orchestrator-artifact-re-adjudication-missing`). This makes the
+honest cross-family rerun a first-class queue item rather than a
+prose disclaimer.
+
+See
+[docs/specs/v1.9.5-framework-slice-self-receipting-spec.md](docs/specs/v1.9.5-framework-slice-self-receipting-spec.md)
+for the convention, the v1.9.5 amendment block in
+[docs/specs/v1.8-provider-limited-fallback-spec.md](docs/specs/v1.8-provider-limited-fallback-spec.md)
+for the schema rationale, and
+[examples/v1_9_5-self-receipting-fixtures/](examples/v1_9_5-self-receipting-fixtures/)
+for the eight fixtures exercising all five acceptance criteria plus
+the defensive constant (all eight run end-to-end in
+`scripts/verify-all.sh` without `--skip-dispatch-verification`).
+
+<!-- Provenance: v1.9.5 framework-slice self-receipting convention; CHANGELOG v1.9.5 section -->
+
 ## Out of scope for this framework
 
 - Language/stack-specific test harnesses. The framework declares `<SMOKE_CHECKS>`

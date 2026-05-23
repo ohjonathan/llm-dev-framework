@@ -1,0 +1,19 @@
+results:
+- dispatch_id: v1-9-5-fixture-framework-slice-B.1-claude-sonnet-peer
+  family: claude-sonnet
+  role: peer
+  phase: B.1
+  deliverable_id: v1-9-5-fixture-framework-slice
+  status: completed
+  exit_code: 0
+  prompt_sha256: 0e5a7b91976b636312135f08b509395f9a4a3935b8c95cb39e2e324e68c59916
+  artifact_path: examples/v1_9_5-self-receipting-fixtures/artifacts/v1-9-5-fixture-framework-slice-same-family-non-strict-B.1-claude-sonnet-peer.md
+  artifact_sha256: acc3e16462d8124b046d247e0d3e2597cfe081b6d10ee4c48592fd45b86a91ab
+  started_at: '2026-05-23T00:00:00Z'
+  ended_at: '2026-05-23T00:00:30Z'
+  evidence_cap: direct-run
+  execution_provider: claude
+  execution_cli: claude-sonnet
+  raw_output_path: examples/v1_9_5-self-receipting-fixtures/artifacts/v1-9-5-fixture-framework-slice-same-family-non-strict-B.1-claude-sonnet-peer.raw.txt
+  dispatch_method: provider-limited-fallback
+  fallback_reason: codex CLI harness-blocked under FW-DEFICIENCY-001

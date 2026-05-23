@@ -1,0 +1,7 @@
+intents:
+- dispatch_id: v1-9-5-fixture-framework-slice-D.5-claude-sonnet-verifier
+  family: claude-sonnet
+  role: verifier
+  phase: D.5
+  deliverable_id: v1-9-5-fixture-framework-slice
+  dispatch_method: provider-limited-fallback

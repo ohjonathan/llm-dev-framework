@@ -1186,8 +1186,13 @@ if not isinstance(inventory, dict):
     sys.exit(1)
 
 inv_schema = inventory.get("schema_version")
-if inv_schema not in (1, 2):
-    fail(f"inventory schema_version must be 1 or 2, got {inv_schema!r}")
+if inv_schema not in (1, 2, 3):
+    # v1.9.5 widened (1, 2) → (1, 2, 3) to admit framework-slice self-
+    # receipting inventories. v3 ⊇ v2 ⊇ v1 for every existing receipts-
+    # side predicate; v3 adds optional orchestrator_artifacts on top
+    # (see manifest/lifecycle-receipt-inventory.schema.yaml and
+    # docs/specs/v1.9.5-framework-slice-self-receipting-spec.md § 5.1).
+    fail(f"inventory schema_version must be 1, 2, or 3, got {inv_schema!r}")
     emit_status("review_pending")
     sys.exit(1)
 if (inventory.get("deliverable_id") or "").strip() != deliverable_id:
@@ -3022,6 +3027,207 @@ elif fallback_seen:
 
 # Manifest-side blockage problems always count — they aren't dischargeable.
 problems.extend(manifest_blockage_problems)
+
+
+# ---------------------------------------------------------------------------
+# v1.9.5 — framework-slice self-receipting (orchestrator_artifacts[]).
+# v3 inventory only. Receipts-side semantics above are UNCHANGED;
+# orchestrator_artifacts is a lifecycle-adjacent class that:
+#   - hash-binds D.3 / D.4 / D.6 orchestrator-authored decision artifacts
+#   - NEVER discharges a missing receipt tuple
+#   - NEVER certifies strict-P3 (defensive `counts_toward_strict_p3: false`
+#     constant enforced via `orchestrator-artifact-strict-p3-claim-rejected`)
+# In `--mode provider-limited-fallback` the verifier additionally requires
+# the full (D.3 canonical-consolidator) + (D.4 fix-author) +
+# (D.6 final-approval) tuple set when orchestrator_artifacts is present.
+# In strict-p3 mode each artifact is validated for hash-binding +
+# defensive constant only (no required-tuple check; strict-P3 is carried
+# by the receipts side).
+# See docs/specs/v1.9.5-framework-slice-self-receipting-spec.md § 5.
+# ---------------------------------------------------------------------------
+
+def _load_orchestrator_artifacts(inv):
+    if inv.get("schema_version") != 3:
+        return []
+    oas = inv.get("orchestrator_artifacts") or []
+    return list(oas) if isinstance(oas, list) else []
+
+
+def _validate_orchestrator_artifact(item, inv, d2_d5_families, manifest_obj):
+    """Return a list of problem strings (empty on success). Fires the
+    five v1.9.5 diagnostics:
+      orchestrator-artifact-strict-p3-claim-rejected
+      orchestrator-artifact-hash-mismatch
+      orchestrator-artifact-frontmatter-mismatch
+      orchestrator-artifact-re-adjudication-missing
+    (orchestrator-artifact-tuple-missing fires at the caller, not here.)
+    """
+    out = []
+    if not isinstance(item, dict):
+        out.append(f"orchestrator-artifact-hash-mismatch: entry is not a mapping: {item!r}")
+        return out
+    aid = item.get("artifact_id") or "<no-id>"
+
+    # 1. Defensive constant: counts_toward_strict_p3 MUST be False.
+    ctsp = item.get("counts_toward_strict_p3", None)
+    if ctsp is not False:
+        out.append(
+            f"orchestrator-artifact-strict-p3-claim-rejected: artifact_id={aid!r} "
+            f"counts_toward_strict_p3 must be literal false (got {ctsp!r}); "
+            f"orchestrator artifacts never certify strict-P3"
+        )
+        return out  # fail-fast on the defensive constant
+
+    phase = item.get("phase")
+    role = item.get("role")
+    fam = item.get("author_family")
+
+    # 2. output_artifact_path exists + sha256 matches.
+    out_path_value = item.get("output_artifact_path")
+    out_path = (
+        resolve_relative(out_path_value, manifest_root())
+        if isinstance(out_path_value, str) else None
+    )
+    if out_path is None or not out_path.is_file():
+        out.append(
+            f"orchestrator-artifact-hash-mismatch: artifact_id={aid!r} "
+            f"output_artifact_path={out_path_value!r} not found on disk"
+        )
+        return out
+    declared = normalize_sha(item.get("output_artifact_sha256"))
+    if declared is None:
+        out.append(
+            f"orchestrator-artifact-hash-mismatch: artifact_id={aid!r} "
+            f"output_artifact_sha256={item.get('output_artifact_sha256')!r} not a valid sha256"
+        )
+        return out
+    actual = file_sha256(out_path)
+    if declared != actual:
+        out.append(
+            f"orchestrator-artifact-hash-mismatch: artifact_id={aid!r} "
+            f"output_artifact declared={declared} actual={actual}"
+        )
+
+    # 3. input_refs all exist + hash-match.
+    for i, ref in enumerate(item.get("input_refs") or []):
+        if not isinstance(ref, dict):
+            out.append(
+                f"orchestrator-artifact-hash-mismatch: artifact_id={aid!r} "
+                f"input_refs[{i}] is not a mapping"
+            )
+            continue
+        ref_path_value = ref.get("path")
+        ref_path = (
+            resolve_relative(ref_path_value, manifest_root())
+            if isinstance(ref_path_value, str) else None
+        )
+        if ref_path is None or not ref_path.is_file():
+            out.append(
+                f"orchestrator-artifact-hash-mismatch: artifact_id={aid!r} "
+                f"input_refs[{i}].path={ref_path_value!r} not found on disk"
+            )
+            continue
+        ref_declared = normalize_sha(ref.get("sha256"))
+        if ref_declared is None:
+            out.append(
+                f"orchestrator-artifact-hash-mismatch: artifact_id={aid!r} "
+                f"input_refs[{i}].sha256={ref.get('sha256')!r} not a valid sha256"
+            )
+            continue
+        ref_actual = file_sha256(ref_path)
+        if ref_declared != ref_actual:
+            out.append(
+                f"orchestrator-artifact-hash-mismatch: artifact_id={aid!r} "
+                f"input_refs[{i}].path={ref_path_value!r} sha declared={ref_declared} actual={ref_actual}"
+            )
+
+    # 4. Frontmatter contract: deliverable_id + phase must match. Parallel
+    # to receipt-side frontmatter validation (verify-lifecycle.sh:~1603+).
+    fm = parse_frontmatter(out_path) or {}
+    fm_did = (fm.get("deliverable_id") or "").strip() if isinstance(fm.get("deliverable_id"), str) else fm.get("deliverable_id")
+    inv_did = inv.get("deliverable_id")
+    if fm_did != inv_did:
+        out.append(
+            f"orchestrator-artifact-frontmatter-mismatch: artifact_id={aid!r} "
+            f"output frontmatter deliverable_id={fm_did!r} (expected {inv_did!r})"
+        )
+    fm_phase = fm.get("phase")
+    if fm_phase != phase:
+        out.append(
+            f"orchestrator-artifact-frontmatter-mismatch: artifact_id={aid!r} "
+            f"output frontmatter phase={fm_phase!r} (expected {phase!r})"
+        )
+
+    # 5. Re-adjudication rule for judgment-bearing dogfood case.
+    # When phase ∈ {D.3, D.6} AND author_family overlaps the D.2 / D.5
+    # receipt author_family set, re_adjudication_ref MUST be present and
+    # resolve to a manifest re_adjudication_queue[].id.
+    if phase in ("D.3", "D.6") and fam in d2_d5_families:
+        raref = item.get("re_adjudication_ref")
+        if not (isinstance(raref, str) and raref.strip()):
+            out.append(
+                f"orchestrator-artifact-re-adjudication-missing: artifact_id={aid!r} "
+                f"phase={phase!r} author_family={fam!r} overlaps D.2/D.5 receipt "
+                f"author_family set; re_adjudication_ref required"
+            )
+        else:
+            queue = (manifest_obj.get("re_adjudication_queue") or [])
+            if not isinstance(queue, list) or not any(
+                isinstance(q, dict) and q.get("id") == raref for q in queue
+            ):
+                out.append(
+                    f"orchestrator-artifact-re-adjudication-missing: artifact_id={aid!r} "
+                    f"re_adjudication_ref={raref!r} does not resolve in manifest.re_adjudication_queue"
+                )
+
+    return out
+
+
+orchestrator_artifacts_list = _load_orchestrator_artifacts(inventory)
+if orchestrator_artifacts_list:
+    # Author families of D.2 / D.5 receipts (computed from indexed dict).
+    _d2_d5_families = {
+        fam for (ph_x, role_x, fam) in indexed.keys()
+        if ph_x in ("D.2", "D.5")
+    }
+    # Required tuples — only in provider-limited-fallback mode. Strict-P3
+    # mode validates hash-binding + defensive constant only.
+    if mode == "provider-limited-fallback":
+        present_tuples = {
+            ((a.get("phase") or "").strip(), (a.get("role") or "").strip())
+            for a in orchestrator_artifacts_list if isinstance(a, dict)
+        }
+        required_tuples = {
+            ("D.3", "canonical-consolidator"),
+            ("D.4", "fix-author"),
+            ("D.6", "final-approval"),
+        }
+        for (ph_m, role_m) in sorted(required_tuples - present_tuples):
+            problems.append(
+                f"orchestrator-artifact-tuple-missing: phase={ph_m!r} role={role_m!r} "
+                f"orchestrator_artifacts must cover D.3 / D.4 / D.6 for framework-slice "
+                f"self-receipting discharge"
+            )
+    # Uniqueness on (phase, role, author_family) within the inventory.
+    _seen_keys = {}
+    for a in orchestrator_artifacts_list:
+        if not isinstance(a, dict):
+            continue
+        k = ((a.get("phase") or "").strip(),
+             (a.get("role") or "").strip(),
+             (a.get("author_family") or "").strip())
+        if k in _seen_keys:
+            problems.append(
+                f"orchestrator-artifact-hash-mismatch: duplicate (phase, role, author_family)="
+                f"{k!r} — uniqueness required within an inventory"
+            )
+        _seen_keys[k] = a
+    # Per-artifact validation (hash-binding, frontmatter, defensive
+    # constant, re-adjudication). Runs in both modes.
+    for a in orchestrator_artifacts_list:
+        problems.extend(
+            _validate_orchestrator_artifact(a, inventory, _d2_d5_families, manifest)
+        )
 
 
 # ---------------------------------------------------------------------------
