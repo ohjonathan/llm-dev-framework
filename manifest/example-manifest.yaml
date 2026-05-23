@@ -5,7 +5,7 @@
 # portable and have no host-project specifics.
 #
 # This example conforms to deliverable-manifest.schema.yaml and exercises
-# the v1.9.2 Gemini model restriction policy. See
+# the v1.9.2 model-family restriction policy. See
 # `example-user-facing-manifest.yaml` for a legacy v1.1 manifest that
 # validates unchanged and exercises user_facing: true, pre_a, and the
 # Product role.
@@ -133,6 +133,14 @@ cli_capability_matrix:
     git: true
     test_runner: true
     doc_index: true
+    # (v1.9.2+) Model restrictions are family-generic. This demonstrative
+    # allow-list keeps the Claude Sonnet row pinned to the Sonnet alias
+    # while the Gemini row below demonstrates deny-list fallback policy.
+    # Documentation-only here; runtime enforcement requires copying the
+    # same shape into dispatch intent `model_restrictions.<family>`.
+    model_restrictions:
+      allowed_models:
+        - sonnet
   codex:
     shell: true
     git: true
