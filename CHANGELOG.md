@@ -55,14 +55,19 @@ What v1.9.3 adds (the two PR #31 fixes):
   fixtures end-to-end **without** `--skip-dispatch-verification`. This
   closes the silent regression class that hid P1 in v1.9.1: the v1.9.1
   retro item #1 explicitly named this gap, and v1.9.1 shipped without
-  closing it. The v1.9.x loop covers the positive case + all 5 negatives
-  (including the new v1.9.3 one).
-- **One new negative fixture**
-  (`examples/v1_8-fallback-fixtures/manifest-v18-fallback-dispatch-artifact-mismatch.yaml`).
-  The D.5 verifier dispatch result records a wrong `artifact_sha256`
+  closing it. The v1.9.x loop covers the positive case + all 6 negatives
+  (4 v1.9.1 + 2 v1.9.3).
+- **Two new negative fixtures** that pin the regression:
+  (1) `examples/v1_8-fallback-fixtures/manifest-v18-fallback-dispatch-artifact-mismatch.yaml`
+  — the D.5 verifier dispatch result records a wrong `artifact_sha256`
   (`deadbeef…`) and a wrong `artifact_path` while the receipt continues
-  to reference the real artifact. Pre-v1.9.3 the bundle silently passed;
+  to reference the real artifact; pre-v1.9.3 the bundle silently passed,
   v1.9.3 rejects it with both hash and path mismatch diagnostics.
+  (2) `examples/v1_8-fallback-fixtures/manifest-v18-fallback-missing-artifact-sha.yaml`
+  — the D.5 verifier dispatch result omits `artifact_sha256` entirely
+  while the receipt continues to declare `output_artifact_sha256`; the
+  v1.9.3 first cut accepted this silently (D.2 codex peer F1 /
+  adversarial F1), the D.4 fix flips it to `dispatch-entry-not-found`.
 - **No changes to `scripts/verify-family-dispatch.sh`.** The strict CLI
   attestation surface remains unchanged (G-scope-1 invariant carried
   from v1.9.1).

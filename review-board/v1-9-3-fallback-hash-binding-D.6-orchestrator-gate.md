@@ -18,6 +18,14 @@ supersedes: v1-9-1-provider-limited-fallback-verifier-repair (PR #31, draft, cer
 
 This slice **supersedes** [v1.9.1 PR #31](https://github.com/ohjonathan/llm-dev-framework/pull/31). The v1.9.1 D.6 certification was withdrawn on 2026-05-23 after adopter review surfaced P1 (fallback hash-binding gap) and P2 (verify-all coverage gap). v1.9.3 closes both, plus the additional D.2 codex peer / adversarial F1 missing-field bypass that the v1.9.1 D.5 verifier would also have missed under the same coverage gap.
 
+## Scope of certification (what `provider_limited_fallback_complete` covers in this slice)
+
+The certification is bounded by what the manifest's `gate_prerequisites` actually verify — the fixture matrix, scope guards, cardinality, verdict-presence, and whitespace/branch hygiene listed in the gate table below. It explicitly does NOT claim that this slice's own lifecycle artifacts (D.2 codex verdicts, D.3 / D.4 / D.5 / D.6 verdicts, retro) are recorded in a lifecycle receipt inventory.
+
+**`bash scripts/verify-lifecycle.sh manifest/v1.9.3-fallback-hash-binding.yaml --mode provider-limited-fallback` exits non-zero with `status=review_pending`.** That is by design and consistent with framework-slice precedent: neither v1.9.0 nor v1.9.2 (model-family restrictions) carries its own `lifecycle_receipt_inventory_path`, and v1.9.1 PR #31 did not either. Framework slices verify themselves through the manifest's gate prerequisites + the canonical fixture matrix, not through receipt-inventoried self-dispatch.
+
+The framework-slice self-receipting gap (a slice that runs its own D.2/D.5 review-board dispatches AND records them in a lifecycle_receipt_inventory the verifier can ingest) is a recognized hole in framework discipline. It is queued as a **v1.9.4 candidate** (alongside F3-PEER + F2-ADV from this slice's D.2 review) — adding a framework-slice-self-receipts convention would let the verifier discharge `review_pending` on its own manifest. v1.9.3 does not close it; calling that out here is the honest version of the certification.
+
 ## Supersession of v1.9.1 PR #31
 
 | v1.9.1 element | v1.9.3 disposition |

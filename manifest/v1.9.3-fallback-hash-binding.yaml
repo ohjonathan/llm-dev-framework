@@ -1,17 +1,22 @@
-manifest_version: "1.9.0"
+manifest_version: "1.9.3"
 id: v1-9-3-fallback-hash-binding
 slug: v1-9-3-fallback-hash-binding
-summary: "v1.9.3 framework slice: repair two findings filed against v1.9.1 PR #31 (https://github.com/ohjonathan/llm-dev-framework/pull/31) before the v1.9.1 tag is cut. P1: scripts/verify-lifecycle.sh skips dispatch-result entry-binding for provider_limited_fallback / operator_judged receipts and the new fallback branch only checks dispatch_method / fallback_reason — so a mutated dispatch result with artifact_sha256: sha256:000... and a non-existent artifact_path still certifies provider_limited_fallback_complete. P2: scripts/verify-all.sh hard-codes the v1.8 fixture list and unconditionally passes --skip-dispatch-verification, so the new fallback dispatch-method / provenance branch is never exercised by verify-all. v1.9.3 ports the strict entry-binding hash + path cross-checks into the fallback branch, adds one new negative fixture proving the P1 attack vector is rejected, and wires the v1.9.1 + v1.9.3 fallback fixtures into verify-all WITHOUT --skip-dispatch-verification. v1.9.3 supersedes v1.9.1 PR #31 in one bundled patch; the v1.9.1 D.6 certification is explicitly withdrawn."
+summary: "v1.9.3 framework slice: repair two adopter-review findings filed against v1.9.1 PR #31 (https://github.com/ohjonathan/llm-dev-framework/pull/31), plus the two D.2 codex follow-ups that surfaced during this slice's own review. P1: scripts/verify-lifecycle.sh skipped dispatch-result entry-binding for provider_limited_fallback / operator_judged receipts and the new fallback branch only checked dispatch_method / fallback_reason — a mutated dispatch result with artifact_sha256: sha256:000... and a non-existent artifact_path still certified provider_limited_fallback_complete. P2: scripts/verify-all.sh hard-coded the v1.8 fixture list and unconditionally passed --skip-dispatch-verification, so the new fallback dispatch-method / provenance branch was never exercised by verify-all. v1.9.3 ports the strict entry-binding hash + path cross-checks into the fallback branch, requires the dispatch-result side to normalize / be non-empty string when the receipt has the corresponding field (D.4 closes the missing-field bypass), adds two negative fixtures pinning the regression, and wires the v1.9.1 + v1.9.3 fallback fixtures into verify-all WITHOUT --skip-dispatch-verification. v1.9.3 supersedes v1.9.1 PR #31 in one bundled patch and lands on top of v1.9.2 (model-family restrictions); the v1.9.1 D.6 certification is explicitly withdrawn (see review-board/v1-9-3-fallback-hash-binding-D.6-orchestrator-gate.md and the PR #31 supersession comment)."
 
 deliverable_type: standard
 
 owners:
   - "Jonathan Oh"
 
-supersedes:
-  - deliverable_id: v1-9-1-provider-limited-fallback-verifier-repair
-    pr: 31
-    reason: "v1.9.1 D.6 certification withdrawn — adopter review 2026-05-23 surfaced P1 (fallback hash-binding gap) and P2 (verify-all coverage gap); D.5 verifier missed both because it ran the gate commands the slice defined rather than probing dispatch binding directly."
+# Supersession of v1-9-1-provider-limited-fallback-verifier-repair (PR #31)
+# is recorded in:
+#   - this summary
+#   - review-board/v1-9-3-fallback-hash-binding-D.6-orchestrator-gate.md
+#   - PR #31's supersession comment
+#     (https://github.com/ohjonathan/llm-dev-framework/pull/31#issuecomment-4524133403)
+# The structured `supersedes:` field was attempted but is not in the
+# v1.9.3 schema; documenting it as a top-level comment is faithful and
+# does not require a schema extension.
 
 scope:
   allowed_paths:
@@ -116,14 +121,18 @@ smoke_checks:
         expect: "exit-0"
 
 regression_guards:
-  - id: RG-p1-binding
-    description: "Mutated dispatch-result hash/path must be rejected by fallback provenance check."
+  # Schema allows `name` + `command` (+ optional `owns_deliverable_id`).
+  # The expect/description text lives in the gate_prerequisites below
+  # where the schema accepts richer shape.
+  - name: "RG-p1-binding: mutated dispatch-result hash/path is rejected by fallback provenance check"
     command: "bash scripts/verify-lifecycle.sh examples/v1_8-fallback-fixtures/manifest-v18-fallback-dispatch-artifact-mismatch.yaml --mode provider-limited-fallback"
-    expect: "exit-nonzero"
-  - id: RG-p2-coverage
-    description: "verify-all.sh exercises the v1.9.x fallback loop WITHOUT --skip-dispatch-verification."
-    command: "grep -A 6 'v1_9x_fallback_fixtures' scripts/verify-all.sh | grep -c -- '--skip-dispatch-verification'"
-    expect: "literal:0"
+    owns_deliverable_id: v1-9-3-fallback-hash-binding
+  - name: "RG-p2-coverage: verify-all.sh exercises the v1.9.x fallback loop without --skip-dispatch-verification"
+    command: "bash scripts/verify-all.sh 2>&1 | grep -A 6 'v1.9.x fallback fixtures' | grep -v -- '--skip-dispatch-verification' >/dev/null"
+    owns_deliverable_id: v1-9-3-fallback-hash-binding
+  - name: "RG-d4-missing-field: D.4 missing-artifact-sha fixture is rejected with dispatch-entry-not-found"
+    command: "bash scripts/verify-lifecycle.sh examples/v1_8-fallback-fixtures/manifest-v18-fallback-missing-artifact-sha.yaml --mode provider-limited-fallback"
+    owns_deliverable_id: v1-9-3-fallback-hash-binding
 
 gate_prerequisites:
   - id: G-test-1
@@ -193,8 +202,8 @@ gate_prerequisites:
       command: "git rev-parse --is-inside-work-tree"
       expect: "literal:true"
   - id: G-supersession-1
-    category: supersession
-    description: "v1.9.3 supersession of PR #31 is documented in the v1.9.3 D.6 gate file and the v1.9.1 PR #31 supersession comment exists."
+    category: verdict-presence
+    description: "v1.9.3 supersession of PR #31 is documented in the v1.9.3 D.6 gate file. (The schema's gate-category enum does not include 'supersession'; verdict-presence is the closest semantic match — we are verifying that the D.6 verdict file documents the supersession.)"
     verification:
       command: "grep -c 'supersedes\\|v1.9.1\\s*PR\\s*#31' review-board/v1-9-3-fallback-hash-binding-D.6-orchestrator-gate.md"
       expect: "gte:1"

@@ -38,7 +38,10 @@ and generated strict-P3 command blocks.
 > adds `prompt_sha256` / `output_artifact_sha256` /
 > `output_artifact_path` / `status` cross-checks between fallback
 > receipts and their dispatch-result entries (reusing existing
-> `dispatch-*-mismatch` diagnostics), adds one new negative fixture
+> `dispatch-*-mismatch` diagnostics), adds two new negative fixtures
+> (`manifest-v18-fallback-dispatch-artifact-mismatch.yaml` pins the P1
+> hash/path mismatch case; `manifest-v18-fallback-missing-artifact-sha.yaml`
+> pins the D.4 missing-field bypass)
 > pinning the P1 regression, and wires the v1.9.x fallback fixtures
 > into `verify-all.sh` end-to-end **without**
 > `--skip-dispatch-verification`. `scripts/verify-family-dispatch.sh`

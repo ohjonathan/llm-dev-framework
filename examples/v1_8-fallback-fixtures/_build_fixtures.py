@@ -781,7 +781,7 @@ re_adjudication_queue:
         """Emit a per-receipt dispatch-intent / dispatch-result YAML pair.
 
         When ``omit_dispatch_artifact_sha=True``, the dispatch-result entry
-        is written WITHOUT ``artifact_sha256``. v1.9.2 D.4 (peer F1 +
+        is written WITHOUT ``artifact_sha256``. v1.9.3 D.4 (peer F1 +
         adversarial F1) uses this to pin the missing-field bypass: the
         receipt has a real ``output_artifact_sha256``, the dispatch-result
         side omits its counterpart, and the verifier must surface
@@ -1094,13 +1094,13 @@ provider_limited_review_exception:
         v191_manifest_body(f"receipts-{V191_DELIV}-no-reason.yaml"),
     )
 
-    # ---- v1.9.2 fixture #6 (NEGATIVE): dispatch-result artifact mismatch
+    # ---- v1.9.3 fixture #6 (NEGATIVE): dispatch-result artifact mismatch
     # Adopter review 2026-05-23 (PR #31 P1) demonstrated that v1.9.1's
     # fallback branch did NOT cross-check the dispatch-result entry's
     # artifact_sha256 / artifact_path against the receipt's own
     # output_artifact_*. A mutated dispatch result whose artifact_sha256
     # and artifact_path disagreed with the receipt still certified
-    # provider_limited_fallback_complete. v1.9.2 binds them via the same
+    # provider_limited_fallback_complete. v1.9.3 binds them via the same
     # cross-checks the strict branch uses; this fixture pins the
     # regression by mutating the D.5 verifier dispatch result while the
     # receipt continues to reference the real artifact.
@@ -1127,8 +1127,8 @@ provider_limited_review_exception:
         v191_manifest_body(f"receipts-{V191_DELIV}-artifact-mismatch.yaml"),
     )
 
-    # ---- v1.9.2 fixture #7 (NEGATIVE D.4): dispatch-result omits artifact_sha256
-    # D.2 codex peer F1 + adversarial F1: the v1.9.2 first cut accepted
+    # ---- v1.9.3 fixture #7 (NEGATIVE D.4): dispatch-result omits artifact_sha256
+    # D.2 codex peer F1 + adversarial F1: the v1.9.3 first cut accepted
     # a status-complete dispatch-result entry that simply omitted
     # ``artifact_sha256`` while the receipt carried a real
     # ``output_artifact_sha256``. The silent bypass is the same shape as
@@ -1165,7 +1165,7 @@ provider_limited_review_exception:
     print(f"codex blockage sha256: {codex_be_sha}")
     print(f"gemini blockage sha256: {gemini_be_sha}")
     print(f"v1.9.1 fixtures: 1 positive + 4 negative under {V191_DELIV}-*")
-    print(f"v1.9.2 fixtures: 2 negative (dispatch-artifact-mismatch, missing-artifact-sha) under {V191_DELIV}-*")
+    print(f"v1.9.3 fixtures: 2 negative (dispatch-artifact-mismatch, missing-artifact-sha) under {V191_DELIV}-*")
 
 
 if __name__ == "__main__":
