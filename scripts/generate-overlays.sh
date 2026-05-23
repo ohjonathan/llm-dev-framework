@@ -255,11 +255,13 @@ Framework-root scripts remain canonical for direct maintainers:
 
 Reserved future interface:
 
+- `scripts/llm-dev run <manifest>`
+- `scripts/llm-dev exec ...`
 - `scripts/llm-dev generate <manifest> --out <dir>`
 - `scripts/llm-dev generate-all <manifest> --out <dir>`
 
-Those commands require Output A prompt generation and are not implemented by
-this overlay generator.
+Those commands require Output A prompt generation/execution and are not
+implemented by this overlay generator.
 """
 
 
@@ -276,6 +278,53 @@ manifest shape expected by that runtime.
 
 Runtime package validation proves that a runtime can load the overlay package.
 It does not prove that a lifecycle happened and is not strict-P3 evidence.
+"""
+
+
+v2_output_a_roadmap = """
+# V2 Output A Roadmap
+
+This reference captures future Output A directions raised during PR #30 review.
+It is not implemented by this overlay generator.
+
+## Reserved Future Interface
+
+- `scripts/llm-dev run <manifest>`
+- `scripts/llm-dev exec ...`
+
+## Future Output A Candidates
+
+- Automated orchestrator execution that compiles rendered prompts, dispatches
+  families, captures artifacts, and appends receipt data.
+- Direct API substrate for provider execution, with retry and rate-limit
+  recovery recorded as execution metadata.
+- Cryptographic receipts that sign prompt, artifact, and receipt hashes.
+- Tiered lifecycle modes such as Fast/Advisory, Standard-P3, and
+  Cryptographically Certified Strict-P3.
+- Pre-commit staging sweepers for grep-gate, path-containment, and token
+  checks, with hook output persisted outside lifecycle receipt inventories.
+- Outage-resilient re-adjudication replay that reuses exact hash-bound prompts
+  after provider capacity recovers.
+- Spec-diff targeted review prompts that bind the base spec, proposed diff, git
+  diff, and affected artifact hashes.
+
+## Guardrails
+
+- Output B metadata stays `evidence_role: none`.
+- Overlay loading, plugin validation, skill activation, and hook execution are
+  not strict-P3 evidence.
+- API execution must preserve provider/family separation and rendered prompt
+  hash binding.
+- Signed receipts must bind `prompt_path`, `prompt_sha256`, output artifact
+  hashes, receipt hash, execution identity, and timestamp.
+- Tiered lifecycle modes must be explicit manifest choices and cannot silently
+  downgrade strict-P3 evidence.
+- Re-adjudication automation must append upgrade evidence and preserve fallback
+  history rather than erasing provider-limited receipts.
+- Spec-diff review must bind base artifact hash, proposed diff hash, git diff
+  hash, and rendered prompt hash.
+- Skill-bound worker contracts or signed receipt schemas require a future major
+  version decision.
 """
 
 
@@ -472,6 +521,7 @@ write_text(shared / "references" / "source-map.md", source_map)
 write_text(shared / "references" / "evidence-boundary.md", evidence_boundary)
 write_text(shared / "references" / "command-surface.md", command_surface)
 write_text(shared / "references" / "runtime-packaging.md", runtime_packaging)
+write_text(shared / "references" / "v2-output-a-roadmap.md", v2_output_a_roadmap)
 write_text(shared / "scripts" / "run-gate-artifact.sh", gate_artifact_script, 0o755)
 
 for name, (description, body) in skills.items():

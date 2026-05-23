@@ -31,7 +31,9 @@ strict-P3 evidence boundary.
 **Current implementation note.** Output A prompt generation remains specified
 here for a future generator implementation. Output B overlay generation is
 implemented by `scripts/generate-overlays.sh` and exposed through
-`scripts/llm-dev generate-overlays`.
+`scripts/llm-dev generate-overlays`. `scripts/llm-dev run <manifest>` and
+`scripts/llm-dev exec ...` are reserved future Output A evidence-engine
+interfaces and are not implemented by the overlay generator.
 
 ---
 
@@ -117,7 +119,8 @@ When requested, the overlay generator creates:
     │   │   ├── source-map.md
     │   │   ├── evidence-boundary.md
     │   │   ├── command-surface.md
-    │   │   └── runtime-packaging.md
+    │   │   ├── runtime-packaging.md
+    │   │   └── v2-output-a-roadmap.md
     │   ├── scripts/
     │   │   └── run-gate-artifact.sh
     │   └── skills/
@@ -166,6 +169,13 @@ hook_output_policy: gate-run-artifact-only
 
 Overlay generation must not change rendered prompt bytes, prompt hashes,
 lifecycle receipts, or receipt schemas.
+
+Generated overlays may describe future Output A concepts only as reserved,
+non-implemented roadmap items. In particular, `llm-dev run`, `llm-dev exec`,
+direct API dispatch substrates, cryptographic receipt signing, tiered
+lifecycle modes, re-adjudication replay, pre-commit staging sweepers, and
+spec-diff targeting remain outside Output B and do not change
+`evidence_role: none`.
 
 ---
 
@@ -294,6 +304,7 @@ lifecycle receipts, or receipt schemas.
 | 19 | **Overlay source traceability.** Generated skills/plugins/extensions cite canonical sources (`framework.md`, `playbook.md`, `templates/`, `tokens.md`, `manifest/generator-spec.md`, `scripts/`) and do not fork doctrine by hand. | abort | `scripts/generate-overlays.sh` |
 | 20 | **Prompt bytes are untouched by overlays.** Output B generation never reads, mutates, rewrites, or re-hashes Output A prompts or lifecycle receipts. | abort | generator design + review |
 | 21 | **Hook output stays outside receipts.** Generated helper scripts may write gate-run artifacts, but they do not append or mutate lifecycle receipt inventories. | abort | `scripts/generate-overlays.sh` |
+| 22 | **Future Output A claims are fenced.** Generated overlay references may mention `llm-dev run`, `llm-dev exec`, direct API substrates, cryptographic receipts, tiered lifecycles, re-adjudication replay, pre-commit staging sweepers, and spec-diff targeting only as reserved future Output A work; generated metadata still declares `evidence_role: none`. | abort | `scripts/generate-overlays.sh` + `examples/runtime-overlay-fixture.py` |
 
 ---
 
@@ -301,6 +312,8 @@ lifecycle receipts, or receipt schemas.
 
 - Execute dispatches. The orchestrator (human or LLM loaded with
   `00-orchestrator-runbook.md`) drives the dispatches.
+- Provide the future `scripts/llm-dev run <manifest>` evidence engine.
+- Provide the future `scripts/llm-dev exec ...` API dispatch substrate.
 - Mutate the manifest. The manifest is input; `manifest.resolved.yaml` is
   a derived snapshot.
 - Run tests. The validation plan is emitted as a script; the orchestrator
@@ -327,6 +340,9 @@ lifecycle receipts, or receipt schemas.
   - `bash scripts/generate-overlays.sh --target all --out "$tmp/out" --force`
   - `python3 examples/runtime-overlay-fixture.py`
   - `python3 -m json.tool "$tmp/out/overlays/codex/.codex-plugin/plugin.json"`
+  - `grep -R "evidence_role: none" "$tmp/out/overlays"`, and verify the
+    generated `v2-output-a-roadmap.md` states that Output A roadmap features
+    are not implemented by overlays.
   - `claude plugin validate --strict "$tmp/out/overlays/claude"` when Claude
     Code is installed.
   - `gemini extensions validate "$tmp/out/overlays/gemini"` when Gemini CLI is

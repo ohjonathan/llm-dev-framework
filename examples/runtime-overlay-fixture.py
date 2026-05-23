@@ -30,6 +30,17 @@ METADATA_REQUIRED = {
     "rendered_prompts_required_for_evidence: true",
     "hook_output_policy: gate-run-artifact-only",
 }
+V2_ROADMAP_REQUIRED = {
+    "scripts/llm-dev run <manifest>",
+    "scripts/llm-dev exec ...",
+    "not implemented by this overlay generator",
+    "evidence_role: none",
+    "provider/family separation",
+    "cannot silently",
+    "staging sweepers",
+    "re-adjudication replay",
+    "Spec-diff targeted",
+}
 
 
 def run(cmd: list[str], *, cwd: Path = ROOT) -> subprocess.CompletedProcess[str]:
@@ -52,6 +63,13 @@ def validate_overlay(root: Path, failures: list[str]) -> None:
             text = meta.read_text(encoding="utf-8")
             for needle in METADATA_REQUIRED:
                 expect(needle in text, f"{runtime}: metadata missing {needle!r}", failures)
+
+        v2_ref = overlay_root / runtime / "references" / "v2-output-a-roadmap.md"
+        expect(v2_ref.is_file(), f"{runtime}: v2 roadmap reference missing", failures)
+        if v2_ref.is_file():
+            v2_text = v2_ref.read_text(encoding="utf-8")
+            for needle in V2_ROADMAP_REQUIRED:
+                expect(needle in v2_text, f"{runtime}: v2 roadmap missing {needle!r}", failures)
 
     shared_skills = {
         path.parent.name

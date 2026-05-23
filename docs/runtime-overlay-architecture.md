@@ -190,12 +190,15 @@ hook_output_policy: gate-run-artifact-only
 Reserved future interfaces for the evidence prompt generator:
 
 ```bash
+scripts/llm-dev run <manifest>
+scripts/llm-dev exec ...
 scripts/llm-dev generate <manifest> --out <dir>
 scripts/llm-dev generate-all <manifest> --out <dir>
 ```
 
 Those commands must not be treated as implemented until Output A prompt
-generation exists and can prove byte-stable rendered prompts.
+generation and evidence execution exist and can prove byte-stable rendered
+prompts.
 
 ## 8. Hook Policy
 
@@ -217,7 +220,56 @@ A hook MUST NOT:
 The generated `run-gate-artifact.sh` helper encodes this policy by writing an
 explicit `evidence_role: gate-run-artifact-only` field into its artifact.
 
-## 9. Rollout
+## 9. V2 Output A Alignment
+
+PR #30 can be read as the Output B foundation for an eventual LLM-Dev v2.0
+engine. That interpretation is correct only if the v2 evidence engine remains
+on the Output A side of the boundary until it is deliberately implemented.
+
+Future Output A work may include:
+
+- an automated orchestrator exposed as `scripts/llm-dev run <manifest>` that
+  compiles rendered prompts, dispatches families, collects artifacts, and
+  appends receipt data;
+- a direct API substrate for Anthropic, Google, OpenAI, and other providers,
+  with retry/backoff behavior recorded as execution metadata rather than
+  hidden inside local CLI shell-out, likely exposed through a future
+  `scripts/llm-dev exec` command;
+- cryptographic receipt signing, using a developer-machine key or GitHub OIDC
+  runner identity to sign prompt, artifact, and receipt hashes;
+- tiered lifecycle modes such as Fast/Advisory, Standard-P3, and
+  Cryptographically Certified Strict-P3, selected explicitly by manifest.
+- pre-commit staging sweepers for grep-gate, path-containment, and token
+  checks, with hook output persisted outside lifecycle receipt inventories;
+- outage-resilient re-adjudication replay that reuses exact hash-bound prompts
+  after provider capacity recovers;
+- spec-diff targeted review prompts that reduce reviewer load while binding
+  the base spec, proposed diff, git diff, and affected artifact hashes.
+
+Those directions are intentionally not implemented by this Output B generator.
+They carry these guardrails:
+
+- Output B metadata remains `evidence_role: none`.
+- Overlays may point an agent to future Output A concepts, but they may not
+  claim `llm-dev run`, `llm-dev exec`, API dispatch, signed receipts, tiered
+  lifecycle enforcement, re-adjudication replay, or spec-diff targeting are
+  available.
+- Any API-backed dispatch substrate must preserve provider/family separation,
+  rendered prompt hash binding, transcript or response artifact capture, and
+  retry/rate-limit provenance.
+- Signed receipts must bind at least `prompt_path`, `prompt_sha256`, output
+  artifact hashes, receipt hash, execution identity, and timestamp.
+- Tiered lifecycle modes must be manifest-declared, visibly label the evidence
+  tier, and never silently downgrade a strict-P3 lifecycle.
+- Re-adjudication automation must append upgrade evidence and preserve fallback
+  history rather than erasing prior provider-limited receipts.
+- Spec-diff review must bind the base artifact hash, proposed diff hash, git
+  diff hash, and rendered prompt hash so reduced context cannot hide unrelated
+  changes.
+- Adding signed receipts or skill-bound worker contracts is a future major
+  version decision because it changes receipt semantics.
+
+## 10. Rollout
 
 1. Land this architecture proposal and Output B generator.
 2. Validate generated Codex, Claude, and Gemini packages in a temporary output
@@ -226,17 +278,18 @@ explicit `evidence_role: gate-run-artifact-only` field into its artifact.
    enabled, while still dispatching workers with rendered prompts.
 4. Expand pilot usage to the five-skill taxonomy.
 5. Only after stable pilot results, revisit Output A prompt generation and the
-   reserved `generate` / `generate-all` wrapper commands.
+   reserved `run` / `exec` / `generate` / `generate-all` wrapper commands.
 6. Treat a skill-bound worker contract as a future major-version decision
    requiring receipt schema changes for skill identity/version/hash binding.
 
-## 10. Acceptance Criteria
+## 11. Acceptance Criteria
 
 - `ontos map --verbose` has no new warning for this document.
 - `scripts/generate-overlays.sh --target all --out <tmp> --force` emits all
   runtime packages.
 - `python3 examples/runtime-overlay-fixture.py` verifies generated metadata,
-  manifests, wrapper delegation, and gate-run artifact formatting.
+  manifests, wrapper delegation, v2 Output A roadmap guardrails, and gate-run
+  artifact formatting.
 - Codex plugin JSON parses as valid JSON.
 - `claude plugin validate <tmp>/overlays/claude` passes.
 - `gemini extensions validate <tmp>/overlays/gemini` passes.
