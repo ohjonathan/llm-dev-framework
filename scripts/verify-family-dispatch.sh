@@ -647,18 +647,35 @@ def merge_model_restrictions(intent, dispatch, family):
             if allowed:
                 allowed_sets.append(allowed)
 
+    def normalized_top_policies(raw_top):
+        policies = {}
+        duplicates = []
+        for raw_key, raw_policy in raw_top.items():
+            key_norm = norm_model(raw_key)
+            if key_norm in policies:
+                duplicates.append(raw_key)
+            else:
+                policies[key_norm] = (raw_key, raw_policy)
+        if duplicates:
+            problems.append(
+                "model_restrictions contains duplicate family keys after "
+                f"case-normalization: {duplicates!r}"
+            )
+        return policies
+
     top = intent.get("model_restrictions") or {}
     if top:
         if not isinstance(top, dict):
             problems.append("model_restrictions must be a mapping keyed by family")
         else:
+            top_policies = normalized_top_policies(top)
             dispatch_families = {
                 str(item.get("family") or "").strip().lower()
                 for item in (intent.get("dispatches") or [])
                 if isinstance(item, dict) and str(item.get("family") or "").strip()
             }
             unknown = []
-            for key in top:
+            for key, _policy in top_policies.values():
                 key_norm = norm_model(key)
                 if not any(fam == key_norm or fam.startswith(key_norm + "-") for fam in dispatch_families):
                     unknown.append(key)
@@ -671,9 +688,10 @@ def merge_model_restrictions(intent, dispatch, family):
             provider_key = family_key.split("-", 1)[0]
             seen_policy_keys = set()
             for key in (family_key, provider_key):
-                if key in top and key not in seen_policy_keys:
+                if key in top_policies and key not in seen_policy_keys:
                     seen_policy_keys.add(key)
-                    read_policy(top.get(key), f"model_restrictions.{key}")
+                    raw_key, raw_policy = top_policies[key]
+                    read_policy(raw_policy, f"model_restrictions.{raw_key}")
     read_policy(dispatch.get("model_restrictions"), f"{dispatch.get('dispatch_id', '<unnamed>')} model_restrictions")
     return {"denied": denied, "allowed_sets": allowed_sets}, problems
 

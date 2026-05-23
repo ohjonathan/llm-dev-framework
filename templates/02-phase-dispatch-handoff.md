@@ -309,7 +309,7 @@ files co-located with the deliverable's review-board:
   # and intent.artifact_root is rejected (exit 64). Intent declaration
   # is authoritative.
   artifact_root: <repo-relative path>                   # optional; see v1.4 M8 build plan
-  # Optional model policy copied from
+  # v1.9.2+ optional model policy copied from
   # manifest.cli_capability_matrix.<family>.model_restrictions.
   # `denied_models[]` rejects explicit fallback candidates before CLI
   # invocation. `allowed_models[]`, when non-empty, narrows explicit
@@ -346,7 +346,7 @@ files co-located with the deliverable's review-board:
       # intent entry with expected_model: auto. Candidates also MUST
       # satisfy top-level and per-dispatch `model_restrictions`.
       fallback_models: []
-      # Optional per-dispatch narrowing policy with the same inner shape
+      # v1.9.2+ optional per-dispatch narrowing policy with the same inner shape
       # as `model_restrictions.<family>` above.
       model_restrictions:
         denied_models: []

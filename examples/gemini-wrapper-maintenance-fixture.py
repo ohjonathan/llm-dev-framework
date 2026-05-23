@@ -606,7 +606,7 @@ def build_case(
         result["results"][1]["model_used"] = "gemini-3.1-flash"
     if restricted_denied_model:
         intent["model_restrictions"] = {
-            "gemini": {
+            "Gemini": {
                 "denied_models": ["gemini-2.5-flash"],
             }
         }
@@ -1057,7 +1057,7 @@ def main() -> int:
                     "artifact_root": rel(primary_restricted_artifact_root),
                     "authoring_session_family": "gemini",
                     "model_restrictions": {
-                        "gemini": {
+                        "Gemini": {
                             "denied_models": ["gemini-2.5-flash"],
                         }
                     },
@@ -1121,7 +1121,7 @@ def main() -> int:
             or primary_restricted_marker.exists()
         ):
             failures.append(
-                "primary model restrictions wrapper check: expected denied primary "
+                "primary model restrictions wrapper check: expected case-folded denied primary "
                 "to fail before provider invocation; "
                 f"rc={primary_restricted.returncode} marker={primary_restricted_marker.exists()}\n"
                 f"stdout={primary_restricted.stdout}\nstderr={primary_restricted.stderr}"
@@ -2726,7 +2726,7 @@ def main() -> int:
             not in (restricted_model.stdout + restricted_model.stderr)
         ):
             failures.append(
-                "advisory verifier: expected denied fallback model to hard-fail; "
+                "advisory verifier: expected case-folded denied fallback model to hard-fail; "
                 f"rc={restricted_model.returncode}\nstdout={restricted_model.stdout}\n"
                 f"stderr={restricted_model.stderr}"
             )

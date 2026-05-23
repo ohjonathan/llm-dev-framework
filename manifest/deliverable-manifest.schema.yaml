@@ -1,4 +1,4 @@
-# Deliverable Manifest Schema — v1.9.1 draft (backward-compatible with v1.0.0+)
+# Deliverable Manifest Schema — v1.9.2 draft (backward-compatible with v1.0.0+)
 #
 # Structural + typed spec for a deliverable manifest. A manifest drives the
 # prompt-suite generator (see generator-spec.md) and is the source of truth
@@ -14,7 +14,7 @@
 # schema; manifests drafted before `manifest_version` was required
 # still need the field added — the `required` list itself is
 # unchanged from v1.0.0):
-#   - manifest_version accepts "1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", "1.7.0", "1.7.1", "1.8.0", "1.9.0", or "1.9.1".
+#   - manifest_version accepts "1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", "1.7.0", "1.7.1", "1.8.0", "1.9.0", or "1.9.2".
 #     v1.1.1 adopters may stamp "1.1.1" even though v1.1.1 added no
 #     schema fields — the version string tracks bundle identity.
 #     v1.2.0 unlocks review_rounds[] + cli_capability_matrix[].evidence_cap
@@ -326,14 +326,14 @@ properties:
         - `gate_only_invariants[]`, `deliverable_type`, and
           `convergence_metrics` make prior issue-backlog concepts
           first-class manifest metadata.
-      v1.9.1 widens the enum additively to accept "1.9.1" stamps for
+      v1.9.2 widens the enum additively to accept "1.9.2" stamps for
       adopters opting into exact model restriction policy. The optional
       `cli_capability_matrix.<family>.model_restrictions` field records
       denied and allowed model identifiers that dispatch intents copy to
       `model_restrictions.<family>`. Existing manifests remain valid
       unchanged; only stamped manifests should use the new field.
     type: string
-    enum: ["1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", "1.7.0", "1.7.1", "1.8.0", "1.9.0", "1.9.1"]
+    enum: ["1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", "1.7.0", "1.7.1", "1.8.0", "1.9.0", "1.9.2"]
 
   user_facing:
     description: When true, Phases B.1/B.2/D.2 require a Product reviewer (Template 19) in model_assignments. Enforcement lives in verify-p3.sh. Default false preserves v1.0.0 behavior.
@@ -592,7 +592,7 @@ properties:
             minLength: 1
         model_restrictions:
           description: |
-            (v1.9.1+) Optional exact model policy for this family. `denied_models`
+            (v1.9.2+) Optional exact model policy for this family. `denied_models`
             names concrete model identifiers that must not be invoked when
             explicitly named as a primary or fallback candidate.
             `allowed_models`, when non-empty, narrows explicit model

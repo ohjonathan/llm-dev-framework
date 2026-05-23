@@ -1,11 +1,11 @@
-# Example deliverable manifest (v1.9.1 shape).
+# Example deliverable manifest (v1.9.2 shape).
 #
 # Toy deliverable: add a pure-Python currency-converter module with a
 # 1-function public API and a small ISO-4217 table. Chosen to be obviously
 # portable and have no host-project specifics.
 #
 # This example conforms to deliverable-manifest.schema.yaml and exercises
-# the v1.9.1 Gemini model restriction policy. See
+# the v1.9.2 Gemini model restriction policy. See
 # `example-user-facing-manifest.yaml` for a legacy v1.1 manifest that
 # validates unchanged and exercises user_facing: true, pre_a, and the
 # Product role.
@@ -14,7 +14,7 @@
 # gemini) so the strict ≥3 non-author rule (P3) can be satisfied for
 # every review phase.
 
-manifest_version: "1.9.1"
+manifest_version: "1.9.2"
 id: currency-converter
 slug: currency-converter
 summary: "Pure-Python currency conversion helper with a fixed ISO-4217 lookup table and a single public convert() function."
@@ -242,7 +242,7 @@ reviewer_family_substitutes:
 # Adversarial-family invariant (framework.md § P3) requires declaring a
 # cross-provider second-pass here AND a matching verdict-presence gate
 # (see gate_prerequisites below). verify-p3.sh validates both.
-# This v1.9.1-stamped example includes the matching gate below, so the
+# This v1.9.2-stamped example includes the matching gate below, so the
 # shape is both demonstrative and mechanically valid.
 cross_provider_adversarial_passes:
   - phase: "B.1"
