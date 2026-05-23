@@ -237,6 +237,7 @@ def build_case(
     fallback_without_429_evidence: bool = False,
     fallback_order_mismatch: bool = False,
     restricted_denied_model: bool = False,
+    restricted_claude_denied_model: bool = False,
     restricted_unknown_default: bool = False,
     mistyped_restriction_family: bool = False,
     mistyped_restriction_key: bool = False,
@@ -289,7 +290,13 @@ def build_case(
         "\n# Bad advisory artifact\n\nStatic-inspection cap; direct-run not permitted.\n",
     )
     clean_role = "adversarial" if corrupt_superseder_relation else base_role
-    clean_family = "claude" if cross_family_substitution and not substitute_same_provider else "gemini"
+    clean_family = (
+        "claude-sonnet"
+        if restricted_claude_denied_model
+        else "claude"
+        if cross_family_substitution and not substitute_same_provider
+        else "gemini"
+    )
     clean_provider = clean_family.split("-", 1)[0]
     clean_artifact_role = "adversarial" if corrupt_artifact_role else clean_role
     clean_body = (
@@ -631,6 +638,18 @@ def build_case(
         result["results"][1]["fallback_reason"] = "429_on_primary_cli-default"
         result["results"][1]["wrapper_429_classification"] = "recovered-by-wrapper-fallback"
         result["results"][1]["model_used"] = "gemini-2.5-flash"
+    if restricted_claude_denied_model:
+        intent["model_restrictions"] = {
+            "claude": {
+                "denied_models": ["sonnet"],
+            }
+        }
+        intent["dispatches"][1]["expected_model"] = "auto"
+        result["results"][1]["model_id"] = "auto"
+        result["results"][1]["resolved_model"] = "sonnet"
+        result["results"][1]["primary_model_requested"] = "sonnet"
+        result["results"][1]["model_used"] = "sonnet"
+        result["results"][1]["fallback_attempts"][0]["model_requested"] = "sonnet"
     if restricted_unknown_default:
         intent["model_restrictions"] = {
             "gemini": {
@@ -1125,6 +1144,103 @@ def main() -> int:
                 "to fail before provider invocation; "
                 f"rc={primary_restricted.returncode} marker={primary_restricted_marker.exists()}\n"
                 f"stdout={primary_restricted.stdout}\nstderr={primary_restricted.stderr}"
+            )
+
+        claude_restricted_root = tmp_parent / "claude-primary-model-restrictions"
+        claude_restricted_artifact_root = claude_restricted_root / "reviews"
+        claude_restricted_marker = claude_restricted_root / "provider-invoked.marker"
+        claude_restricted_bin = claude_restricted_root / "bin" / "claude"
+        write(
+            claude_restricted_bin,
+            "#!/bin/sh\n"
+            f"printf invoked > {shlex.quote(str(claude_restricted_marker))}\n"
+            "exit 0\n",
+        )
+        claude_restricted_bin.chmod(0o755)
+        claude_restricted_prompt = claude_restricted_root / "prompt.md"
+        write(claude_restricted_prompt, "fixture prompt\n")
+        claude_restricted_artifact = claude_restricted_artifact_root / "restricted-claude-primary.md"
+        claude_restricted_intent = (
+            claude_restricted_artifact_root / "restricted-claude-primary-dispatch-intent.yaml"
+        )
+        claude_restricted_result = (
+            claude_restricted_artifact_root / "restricted-claude-primary-dispatch-result.yaml"
+        )
+        write(
+            claude_restricted_intent,
+            yaml.safe_dump(
+                {
+                    "artifact_root": rel(claude_restricted_artifact_root),
+                    "authoring_session_family": "claude",
+                    "model_restrictions": {
+                        "claude": {
+                            "denied_models": ["sonnet"],
+                        }
+                    },
+                    "dispatches": [
+                        {
+                            "dispatch_id": "claude-primary-model-restrictions",
+                            "family": "claude",
+                            "role": "peer",
+                            "review_mode": "fixture",
+                            "expected_provider": "claude",
+                            "expected_cli": "claude",
+                            "expected_model": "sonnet",
+                            "expected_artifact": rel(claude_restricted_artifact),
+                            "evidence_cap": "static-inspection",
+                            "dispatch_method": "external-cli",
+                            "fallback_models": [],
+                            "status": "pending",
+                        }
+                    ],
+                },
+                sort_keys=False,
+            ),
+        )
+        claude_restricted = subprocess.run(
+            [
+                "bash",
+                str(DISPATCH),
+                "--adopter-root",
+                str(ROOT),
+                "--family",
+                "claude",
+                "--lens",
+                "peer",
+                "--prompt-file",
+                str(claude_restricted_prompt),
+                "--model",
+                "sonnet",
+                "--orchestrator-family",
+                "claude",
+                "--dispatch-id",
+                "claude-primary-model-restrictions",
+                "--artifact-path",
+                rel(claude_restricted_artifact),
+                "--intent-file",
+                str(claude_restricted_intent),
+                "--result-file",
+                str(claude_restricted_result),
+                "--cli-binary",
+                str(claude_restricted_bin),
+                "--test-mode",
+            ],
+            cwd=ROOT,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        claude_restricted_output = claude_restricted.stdout + claude_restricted.stderr
+        if (
+            claude_restricted.returncode != 64
+            or "denied by model_restrictions" not in claude_restricted_output
+            or claude_restricted_marker.exists()
+        ):
+            failures.append(
+                "claude model restrictions wrapper check: expected denied primary "
+                "to fail before provider invocation; "
+                f"rc={claude_restricted.returncode} marker={claude_restricted_marker.exists()}\n"
+                f"stdout={claude_restricted.stdout}\nstderr={claude_restricted.stderr}"
             )
 
         restricted_auto_root = tmp_parent / "auto-model-restrictions"
@@ -2729,6 +2845,22 @@ def main() -> int:
                 "advisory verifier: expected case-folded denied fallback model to hard-fail; "
                 f"rc={restricted_model.returncode}\nstdout={restricted_model.stdout}\n"
                 f"stderr={restricted_model.stderr}"
+            )
+
+        restricted_claude_intent, restricted_claude_result = build_case(
+            tmp_parent / "restricted-claude-denied-model",
+            restricted_claude_denied_model=True,
+        )
+        restricted_claude = run_verify(restricted_claude_intent, restricted_claude_result)
+        if (
+            restricted_claude.returncode == 0
+            or "denied by model_restrictions"
+            not in (restricted_claude.stdout + restricted_claude.stderr)
+        ):
+            failures.append(
+                "advisory verifier: expected non-Gemini denied model to hard-fail; "
+                f"rc={restricted_claude.returncode}\nstdout={restricted_claude.stdout}\n"
+                f"stderr={restricted_claude.stderr}"
             )
 
         restricted_unknown_intent, restricted_unknown_result = build_case(

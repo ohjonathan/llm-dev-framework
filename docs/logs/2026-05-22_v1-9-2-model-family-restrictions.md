@@ -1,21 +1,21 @@
 ---
-id: log_20260522_v1-9-2-gemini-model-restrictions
+id: log_20260522_v1-9-2-model-family-restrictions
 type: log
 status: active
 event_type: release
 source: codex
-branch: codex/gemini-model-restrictions
+branch: codex/general-model-family-restrictions
 created: 2026-05-22
 ---
 
-# v1.9.2 Gemini model restrictions
+# v1.9.2 model-family restrictions
 
 ## Summary
 
-Released the v1.9.2 Gemini model-restriction slice on PR #29. The
-work keeps automatic Gemini fallback selection while adding a
-fail-closed restriction mode for exact model ids such as
-`gemini-2.5-flash`.
+Released the v1.9.2 model-family restriction slice on PR #29. The work
+keeps automatic family fallback selection while adding a fail-closed
+restriction mode for exact model ids such as `gemini-2.5-flash` and
+Claude aliases such as `sonnet`.
 
 ## Changes Made
 
@@ -31,7 +31,7 @@ fail-closed restriction mode for exact model ids such as
 - Closed the round-2 X-2 case-folding gap by reading top-level policy
   through normalized family keys while preserving raw labels in
   diagnostics.
-- Added `docs/specs/v1.9.2-gemini-model-restrictions-spec.md`,
+- Added `docs/specs/v1.9.2-model-family-restrictions-spec.md`,
   `CHANGELOG.md`, `ROADMAP.md`, schema enum/docs, Template 02 notes,
   and example manifest coverage for the v1.9.2 release slice.
 
@@ -72,8 +72,8 @@ automation enabled while forbidding concrete disallowed model ids.
 
 - New v1.9.2 manifests can declare exact model policies; older
   manifests remain valid and are not retroactively stamped.
-- Gemini dispatches with active restrictions now fail before provider
+- Dispatches with active restrictions now fail before provider
   invocation when the primary or fallback candidate is denied or not
-  allowed.
+  allowed, regardless of family.
 - Verifier evidence now fails closed when committed model provenance is
   unknown or contradicts active policy.
