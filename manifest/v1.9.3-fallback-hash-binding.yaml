@@ -1,0 +1,244 @@
+manifest_version: "1.9.3"
+id: v1-9-3-fallback-hash-binding
+slug: v1-9-3-fallback-hash-binding
+summary: "v1.9.3 framework slice: repair two adopter-review findings filed against v1.9.1 PR #31 (https://github.com/ohjonathan/llm-dev-framework/pull/31), plus the two D.2 codex follow-ups that surfaced during this slice's own review. P1: scripts/verify-lifecycle.sh skipped dispatch-result entry-binding for provider_limited_fallback / operator_judged receipts and the new fallback branch only checked dispatch_method / fallback_reason — a mutated dispatch result with artifact_sha256: sha256:000... and a non-existent artifact_path still certified provider_limited_fallback_complete. P2: scripts/verify-all.sh hard-coded the v1.8 fixture list and unconditionally passed --skip-dispatch-verification, so the new fallback dispatch-method / provenance branch was never exercised by verify-all. v1.9.3 ports the strict entry-binding hash + path cross-checks into the fallback branch, requires the dispatch-result side to normalize / be non-empty string when the receipt has the corresponding field (D.4 closes the missing-field bypass), adds two negative fixtures pinning the regression, and wires the v1.9.1 + v1.9.3 fallback fixtures into verify-all WITHOUT --skip-dispatch-verification. v1.9.3 supersedes v1.9.1 PR #31 in one bundled patch and lands on top of v1.9.2 (model-family restrictions); the v1.9.1 D.6 certification is explicitly withdrawn (see review-board/v1-9-3-fallback-hash-binding-D.6-orchestrator-gate.md and the PR #31 supersession comment)."
+
+deliverable_type: standard
+
+owners:
+  - "Jonathan Oh"
+
+# Supersession of v1-9-1-provider-limited-fallback-verifier-repair (PR #31)
+# is recorded in:
+#   - this summary
+#   - review-board/v1-9-3-fallback-hash-binding-D.6-orchestrator-gate.md
+#   - PR #31's supersession comment
+#     (https://github.com/ohjonathan/llm-dev-framework/pull/31#issuecomment-4524133403)
+# The structured `supersedes:` field was attempted but is not in the
+# v1.9.3 schema; documenting it as a top-level comment is faithful and
+# does not require a schema extension.
+
+scope:
+  allowed_paths:
+    - manifest/v1.9.3-fallback-hash-binding.yaml
+    - scripts/verify-lifecycle.sh
+    - scripts/verify-all.sh
+    - examples/v1_8-fallback-fixtures/_build_fixtures.py
+    - examples/v1_8-fallback-fixtures/
+    - docs/specs/v1.9.3-fallback-hash-binding-spec.md
+    - docs/trackers/v1-9-3-fallback-hash-binding.md
+    - docs/retros/v1-9-3-fallback-hash-binding-retro.md
+    - review-board/v1-9-3-fallback-hash-binding-D.2-codex-peer.md
+    - review-board/v1-9-3-fallback-hash-binding-D.2-codex-alignment.md
+    - review-board/v1-9-3-fallback-hash-binding-D.2-codex-adversarial.md
+    - review-board/v1-9-3-fallback-hash-binding-D.2-dispatch-intent.yaml
+    - review-board/v1-9-3-fallback-hash-binding-D.2-dispatch-result.yaml
+    - review-board/v1-9-3-fallback-hash-binding-D.3-verdict.md
+    - review-board/v1-9-3-fallback-hash-binding-D.4-fix-summary.md
+    - review-board/v1-9-3-fallback-hash-binding-D.5-claude-verifier.md
+    - review-board/v1-9-3-fallback-hash-binding-D.5-dispatch-result.yaml
+    - review-board/v1-9-3-fallback-hash-binding-D.6-orchestrator-gate.md
+    - framework.md
+    - playbook.md
+    - README.md
+    - CHANGELOG.md
+    - ROADMAP.md
+    - docs/specs/v1.8-provider-limited-fallback-spec.md
+    - manifest/lifecycle-receipt-inventory.schema.yaml
+  forbidden_paths:
+    - docs/logs/
+  forbidden_symbols: []
+  cardinality_assertions:
+    - name: "v1.9.3 spec exists"
+      command: "test -f docs/specs/v1.9.3-fallback-hash-binding-spec.md && echo OK"
+      expect: "literal:OK"
+    # D.4 fix (alignment F1): grep for strings that actually appear in
+    # the implementation. v1.9.3 reuses existing diagnostic names
+    # (no fallback-specific aliases) per v1.9.1 D.2 F5; the binding
+    # block is identified by its FALLBACK_STATUSES constant + the
+    # v1.9.3 comment phrase used in both expected and covering loops.
+    - name: "fallback hash-binding lands in verify-lifecycle.sh"
+      command: "grep -c 'FALLBACK_STATUSES\\|hash-binding for' scripts/verify-lifecycle.sh"
+      expect: "gte:1"
+    - name: "v1.9.3 hash-mismatch fixture lands"
+      command: "test -f examples/v1_8-fallback-fixtures/manifest-v18-fallback-dispatch-artifact-mismatch.yaml && echo OK"
+      expect: "literal:OK"
+    # D.4 fix (peer F1 + adversarial F1): pins the missing-field bypass.
+    - name: "v1.9.3 D.4 missing-artifact-sha fixture lands"
+      command: "test -f examples/v1_8-fallback-fixtures/manifest-v18-fallback-missing-artifact-sha.yaml && echo OK"
+      expect: "literal:OK"
+    - name: "verify-all exercises new fallback loop without --skip-dispatch-verification"
+      command: "grep -c 'v1_9x_fallback_fixtures' scripts/verify-all.sh"
+      expect: "gte:1"
+
+artifacts:
+  spec: "docs/specs/v1.9.3-fallback-hash-binding-spec.md"
+  family_verdict: "review-board/v1-9-3-fallback-hash-binding-<phase>-<family>-<role>.md"
+  canonical_verdict: "review-board/v1-9-3-fallback-hash-binding-<phase>-verdict.md"
+  fix_summary: "review-board/v1-9-3-fallback-hash-binding-D.4-fix-summary.md"
+  verification: "review-board/v1-9-3-fallback-hash-binding-D.5-<family>-verifier.md"
+  final_approval: "review-board/v1-9-3-fallback-hash-binding-D.6-orchestrator-gate.md"
+  retro: "docs/retros/v1-9-3-fallback-hash-binding-retro.md"
+
+model_assignments:
+  - phase: "A"
+    assignments:
+      claude: spec-author
+  - phase: "C"
+    assignments:
+      claude: implementation-author
+  - phase: "D.2"
+    assignments:
+      codex: peer
+      codex_alignment: alignment
+      codex_adversarial: adversarial
+  - phase: "D.5"
+    assignments:
+      claude: verifier
+  - phase: "E"
+    assignments:
+      claude: retro
+
+merge_authority:
+  mode: recommendation_only
+
+cross_repo_dependencies: []
+historical_receipt_gaps: []
+gate_only_invariants: []
+convergence_metrics: []
+
+smoke_checks:
+  - phase: "C"
+    checks:
+      - name: "v1.8 fallback fixture suite still passes"
+        command: "python3 examples/v1_8-fallback-fixtures/_build_fixtures.py && bash scripts/verify-all.sh"
+        expect: "exit-0"
+      - name: "mutated dispatch-result fixture is rejected"
+        command: "bash scripts/verify-lifecycle.sh examples/v1_8-fallback-fixtures/manifest-v18-fallback-dispatch-artifact-mismatch.yaml --mode provider-limited-fallback || echo REJECTED"
+        expect: "literal:REJECTED"
+      - name: "v1.9.1 positive fallback fixture still passes (hash-binding holds for honest bundles)"
+        command: "bash scripts/verify-lifecycle.sh examples/v1_8-fallback-fixtures/manifest-v18-external-cli-fell-back-to-no-cli.yaml --mode provider-limited-fallback"
+        expect: "exit-0"
+
+regression_guards:
+  # Schema allows `name` + `command` (+ optional `owns_deliverable_id`).
+  # The expect/description text lives in the gate_prerequisites below
+  # where the schema accepts richer shape.
+  - name: "RG-p1-binding: mutated dispatch-result hash/path is rejected by fallback provenance check"
+    command: "bash scripts/verify-lifecycle.sh examples/v1_8-fallback-fixtures/manifest-v18-fallback-dispatch-artifact-mismatch.yaml --mode provider-limited-fallback"
+    owns_deliverable_id: v1-9-3-fallback-hash-binding
+  - name: "RG-p2-coverage: verify-all.sh exercises the v1.9.x fallback loop without --skip-dispatch-verification"
+    command: "bash scripts/verify-all.sh 2>&1 | grep -A 6 'v1.9.x fallback fixtures' | grep -v -- '--skip-dispatch-verification' >/dev/null"
+    owns_deliverable_id: v1-9-3-fallback-hash-binding
+  - name: "RG-d4-missing-field: D.4 missing-artifact-sha fixture is rejected with dispatch-entry-not-found"
+    command: "bash scripts/verify-lifecycle.sh examples/v1_8-fallback-fixtures/manifest-v18-fallback-missing-artifact-sha.yaml --mode provider-limited-fallback"
+    owns_deliverable_id: v1-9-3-fallback-hash-binding
+
+gate_prerequisites:
+  - id: G-test-1
+    category: test
+    description: "v1.8 fallback fixture regenerates and passes the full bundle conformance suite."
+    verification:
+      command: "python3 examples/v1_8-fallback-fixtures/_build_fixtures.py && bash scripts/verify-all.sh"
+      expect: "exit-0"
+  - id: G-test-2
+    category: test
+    description: "v1.9.1 positive fallback fixture passes provider-limited-fallback mode (hash-binding holds for honest bundles)."
+    verification:
+      command: "bash scripts/verify-lifecycle.sh examples/v1_8-fallback-fixtures/manifest-v18-external-cli-fell-back-to-no-cli.yaml --mode provider-limited-fallback"
+      expect: "exit-0"
+  - id: G-test-3
+    category: test
+    description: "v1.9.3 mutated dispatch-result fixture is rejected with a dispatch-artifact-* diagnostic."
+    verification:
+      command: "bash scripts/verify-lifecycle.sh examples/v1_8-fallback-fixtures/manifest-v18-fallback-dispatch-artifact-mismatch.yaml --mode provider-limited-fallback 2>&1 | grep -c 'dispatch-artifact-hash-mismatch\\|dispatch-artifact-path-mismatch\\|dispatch-entry-not-found'"
+      expect: "gte:1"
+  - id: G-test-4
+    category: test
+    description: "verify-all.sh exercises the v1.9.x fallback loop without --skip-dispatch-verification."
+    verification:
+      command: "bash scripts/verify-all.sh 2>&1 | grep -c 'v1.9.x fallback fixtures'"
+      expect: "gte:1"
+  - id: G-test-5
+    category: test
+    description: "v1.9.3 D.4 missing-artifact-sha fixture is rejected with dispatch-entry-not-found (closes peer F1 / adversarial F1)."
+    verification:
+      command: "bash scripts/verify-lifecycle.sh examples/v1_8-fallback-fixtures/manifest-v18-fallback-missing-artifact-sha.yaml --mode provider-limited-fallback 2>&1 | grep -c 'dispatch-entry-not-found.*artifact_sha256 is missing'"
+      expect: "gte:1"
+  - id: G-scope-1
+    category: scope
+    description: "verify-family-dispatch.sh remains strict for external-cli; no fallback awareness added (v1.9.1 invariant carried forward)."
+    verification:
+      command: "grep -c 'provider-limited-fallback\\|operator-judged-fallback' scripts/verify-family-dispatch.sh"
+      expect: "literal:0"
+  - id: G-cardinality-1
+    category: cardinality
+    description: "v1.9.1 + v1.9.3 fallback fixtures present (7 total: 1 positive + 4 v1.9.1 negatives + 2 v1.9.3 negatives)."
+    verification:
+      command: "ls examples/v1_8-fallback-fixtures/manifest-v18-external-cli-fell-back-to-no-cli.yaml examples/v1_8-fallback-fixtures/manifest-v18-fallback-*.yaml | wc -l | tr -d ' '"
+      expect: "eq:7"
+  - id: G-verdict-1
+    category: verdict-presence
+    description: "Spec atom exists."
+    verification:
+      command: "test -f docs/specs/v1.9.3-fallback-hash-binding-spec.md"
+      expect: "exit-0"
+  - id: G-verdict-2
+    category: verdict-presence
+    description: "D.5 verifier verdict exists."
+    verification:
+      command: "test -f review-board/v1-9-3-fallback-hash-binding-D.5-claude-verifier.md"
+      expect: "exit-0"
+  - id: G-blocker-1
+    category: blocker-closure
+    description: "No whitespace errors in this slice."
+    verification:
+      command: "git diff --check"
+      expect: "exit-0"
+  - id: G-branch-1
+    category: branch
+    description: "Repository is a git worktree."
+    verification:
+      command: "git rev-parse --is-inside-work-tree"
+      expect: "literal:true"
+  - id: G-supersession-1
+    category: verdict-presence
+    description: "v1.9.3 supersession of PR #31 is documented in the v1.9.3 D.6 gate file. (The schema's gate-category enum does not include 'supersession'; verdict-presence is the closest semantic match — we are verifying that the D.6 verdict file documents the supersession.)"
+    verification:
+      command: "grep -c 'supersedes\\|v1.9.1\\s*PR\\s*#31' review-board/v1-9-3-fallback-hash-binding-D.6-orchestrator-gate.md"
+      expect: "gte:1"
+
+tracker:
+  path: "docs/trackers/v1-9-3-fallback-hash-binding.md"
+  columns: [phase, owner, status, artifact, evidence, timestamp]
+
+branch_map:
+  default: "slice/v1.9.3-fallback-hash-binding"
+
+references:
+  - path: "https://github.com/ohjonathan/llm-dev-framework/pull/31"
+    version: "2026-05-23"
+    relevance: "v1.9.1 PR (now draft); adopter review surfaced P1 + P2; supersession comment posted; certification withdrawn"
+  - path: "https://github.com/ohjonathan/llm-dev-framework/pull/31#issuecomment-4524133403"
+    version: "2026-05-23"
+    relevance: "the supersession comment quoting the P1 reproduction verbatim — D.5 must reproduce this exact attack vector pre-fix"
+  - path: "https://github.com/ohjonathan/llm-dev-framework/issues/28"
+    version: "2026-05-23"
+    relevance: "root issue: provider-limited fallback verification; closes after v1.9.3 ships"
+  - path: "docs/specs/v1.8-provider-limited-fallback-spec.md"
+    version: "2026-05-21"
+    relevance: "v1.8.0 fallback evidence mode spec — v1.9.3 amends the verifier behavior, not the schema"
+  - path: "docs/handoffs/2026-05-23-v1-9-3-fallback-hash-binding-orchestrator-prompt.md"
+    version: "2026-05-23"
+    relevance: "orchestrator handoff prompt that authored this manifest + spec"
+
+sibling_deliverable_ids: []
+review_rounds: []
+self_review_caveats:
+  - family: "codex"
+    phases: ["D.2"]
+    rationale: "Author family is claude (operator). codex carries peer + alignment + adversarial in a single-family review pass at D.2 (v1.9.0 / v1.9.1 precedent under recommendation_only). The D.2 adversarial lens MUST replay the v1.9.1 PR #31 P1 attack vector verbatim (mutate dispatch-result artifact_sha256 + artifact_path) and confirm the fix rejects it. gpt family remains harness-blocked on this host; gemini reserved for optional supplemental adversarial pass."
+  - family: "claude"
+    phases: ["D.5"]
+    rationale: "D.5 verifier is claude (same family as author) operating in operator-judged mode. Re-adjudication queue item recorded; v1.9.1's blind-spot of running only slice-defined gate commands is corrected by an explicit requirement that D.5 reproduce the P1 attack vector pre-fix and prove regression post-fix."
+consolidation_mode: external

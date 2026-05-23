@@ -1366,11 +1366,16 @@ for (phase, role, fam) in expected:
     # (family, role) or run_id, and confirm prompt_sha256 + artifact
     # sha256 + artifact_path agree. A receipt that points at an unrelated
     # passing dispatch bundle is rejected here.
-    if r.get("provider_limited_fallback") is True:
+    if r.get("provider_limited_fallback") is True or r.get("operator_judged") is True:
         # Warning-only branch: receipt does NOT have a wrapper-attested
-        # entry (e.g., Agent-tool dispatch). Skip the entry-binding but
-        # still require the bundle exists (above) and is structurally
-        # sound (subprocess below).
+        # entry (e.g., Agent-tool dispatch, no-CLI fallback evidence,
+        # operator-judged artifact). Skip the entry-binding; the
+        # v1.9.1 fallback provenance check below validates
+        # dispatch_method consistency instead. v1.8.0 covered only
+        # provider_limited_fallback here; v1.9.1 (Issue #28) extends to
+        # operator_judged so the strict entry-binding check no longer
+        # rejects honest operator-judged receipts whose dispatch_result
+        # encodes operator-judged-fallback provenance.
         pass
     else:
         try:
@@ -1456,11 +1461,30 @@ for (phase, role, fam) in expected:
                         f"receipt={r_artifact_path!r} dispatch_result={e_artifact_path!r}"
                     )
 
+    # v1.9.1 (Issue #28): Receipt-category routing for dispatch
+    # attestation. Strict-P3 candidate receipts are routed to
+    # verify-family-dispatch.sh --require-complete (the strict
+    # external-CLI attestation surface). Provider-limited fallback and
+    # operator-judged receipts take an in-process fallback provenance
+    # check that validates dispatch_method consistency and reuses the
+    # existing fallback_disclosure validation upstream (lines ~1176-1280)
+    # and the manifest-level blockage discharge cascade. Mechanical
+    # stubs take no dispatch attestation path; the mechanical-stub-only
+    # completion guard handles them separately. This routing rule is
+    # the fix for issue #28: pre-v1.9.1, every receipt regardless of
+    # category was routed through the strict CLI verifier, so honest
+    # no-CLI fallback bundles could not pass even when the fallback
+    # evidence was complete and hash-bound.
+    is_strict = r.get("strict_p3_candidate") is True
+    is_fallback = r.get("provider_limited_fallback") is True
+    is_op_judged = r.get("operator_judged") is True
+    is_stub = r.get("mechanical_stub") is True
+
     if skip_dispatch:
         # Existence + entry-binding above already done; skip the
         # subprocess for fixture / bundle-regression runs.
         pass
-    else:
+    elif is_strict:
         pair = (str(intent_path), str(result_path))
         if pair not in seen_dispatch_pairs:
             seen_dispatch_pairs.add(pair)
@@ -1485,6 +1509,252 @@ for (phase, role, fam) in expected:
                 )
                 if tail:
                     problems.append(f"dispatch-verifier-output: {tail}")
+    elif is_fallback or is_op_judged:
+        # v1.9.1 fallback provenance check (Issue #28). Validates
+        # dispatch-method consistency for receipts that did not go
+        # through a strict external-CLI dispatch. The existing
+        # fallback_disclosure validation upstream already enforces
+        # hash binding for blockage evidence, family-ref discharge,
+        # operator identity / judgment scope, and re-adjudication
+        # queue linkage; this check covers the remaining hole:
+        # dispatch_result.yaml's recorded dispatch_method must be
+        # honestly typed.
+        try:
+            with open(result_path) as rf:
+                result_doc = yaml.safe_load(rf) or {}
+            with open(intent_path) as ifh:
+                intent_doc = yaml.safe_load(ifh) or {}
+        except (OSError, yaml.YAMLError) as e:
+            problems.append(
+                f"fallback-dispatch-result-path-missing: receipt {key} round={rnd} "
+                f"could not parse dispatch intent/result: {e}"
+            )
+            continue
+        # Locate the matching entry in result_doc. We re-use the same
+        # selector as the entry-binding pass: dispatch_id derived from
+        # run_id sans trailing "-<role>", with (family, role) filter.
+        rrid_fp = (r.get("run_id") or "").strip()
+        expected_did_fp = rrid_fp
+        if rrid_fp.endswith("-" + role):
+            expected_did_fp = rrid_fp[: -len(role) - 1]
+        result_entries_fp = result_doc.get("results") or []
+        matching_fp = None
+        for re_entry in result_entries_fp:
+            if not isinstance(re_entry, dict):
+                continue
+            if (re_entry.get("family") or "").strip() != fam:
+                continue
+            if (re_entry.get("role") or "").strip() != role:
+                continue
+            if (re_entry.get("dispatch_id") or "").strip() == expected_did_fp:
+                matching_fp = re_entry
+                break
+        # Fall back to family+role only if dispatch_id did not match.
+        if matching_fp is None:
+            for re_entry in result_entries_fp:
+                if not isinstance(re_entry, dict):
+                    continue
+                if (re_entry.get("family") or "").strip() != fam:
+                    continue
+                if (re_entry.get("role") or "").strip() != role:
+                    continue
+                matching_fp = re_entry
+                break
+        # v1.9.2 (supersedes v1.9.1 PR #31, P1 fix): hash-binding for
+        # fallback receipts. The strict branch at :1438-1462 already
+        # cross-checks prompt_sha256 / artifact_sha256 / artifact_path
+        # between receipt and matched dispatch-result entry. v1.9.1
+        # omitted this for fallback / operator-judged receipts (the
+        # entry-binding block at :1369-1379 explicitly `pass`-es for
+        # those categories) and the v1.9.1 fallback branch only
+        # checked dispatch_method / fallback_reason. Adopter review
+        # 2026-05-23 (PR #31 P1) demonstrated that a mutated dispatch
+        # result with artifact_sha256: sha256:000... and a
+        # non-existent artifact_path still certified
+        # provider_limited_fallback_complete. v1.9.2 restores the
+        # binding via the same cross-checks, with one additional
+        # status-enum check that accepts the canonical fallback
+        # completion labels alongside `completed`. Reuses the
+        # existing dispatch-prompt-hash-mismatch /
+        # dispatch-artifact-hash-mismatch /
+        # dispatch-artifact-path-mismatch / dispatch-entry-not-found
+        # diagnostics; no new diagnostic names per v1.9.1 D.2 F5.
+        FALLBACK_STATUSES = {
+            "completed",
+            "provider-limited-fallback-complete",
+            "operator-judged-fallback-complete",
+        }
+        if matching_fp is None:
+            problems.append(
+                f"dispatch-entry-not-found: receipt {key} round={rnd} "
+                f"no entry in {result_path.name} with family={fam!r} role={role!r}"
+            )
+        else:
+            # D.4 fix (peer F1 + adversarial F1, D.3 §F1-PEER/F1-ADV):
+            # require dispatch-result fields to be string-valued and
+            # normalize successfully when the receipt has the
+            # corresponding field. The v1.9.2 first cut used the guard
+            # `if r_X and e_X and r_X != e_X`, which silently
+            # short-circuits when e_X is None (missing field, empty
+            # string, non-string YAML scalar, or value that does not
+            # match SHA_RE). Adopter review 2026-05-23 vector (d)
+            # confirmed exploitability: removing `artifact_sha256`
+            # entirely from the dispatch-result entry left the slice
+            # certifying provider_limited_fallback_complete — the same
+            # P1-class bypass v1.9.2 was meant to close. The fix
+            # reuses the existing `dispatch-entry-not-found` diagnostic
+            # for the missing-side case (no new diagnostic names per
+            # v1.9.1 D.2 F5).
+            status_raw = matching_fp.get("status")
+            status_value = status_raw.strip() if isinstance(status_raw, str) else ""
+            if status_value not in FALLBACK_STATUSES:
+                problems.append(
+                    f"dispatch-entry-not-found: receipt {key} round={rnd} "
+                    f"entry status={status_raw!r} not in recognized completion "
+                    f"set {sorted(FALLBACK_STATUSES)}"
+                )
+            else:
+                r_prompt = normalize_sha(r.get("prompt_sha256"))
+                e_prompt = normalize_sha(matching_fp.get("prompt_sha256"))
+                if r_prompt:
+                    if not e_prompt:
+                        problems.append(
+                            f"dispatch-entry-not-found: receipt {key} round={rnd} "
+                            f"receipt has prompt_sha256 but matched entry's "
+                            f"prompt_sha256 is missing, empty, or non-string/non-hex: "
+                            f"{matching_fp.get('prompt_sha256')!r}"
+                        )
+                    elif r_prompt != e_prompt:
+                        problems.append(
+                            f"dispatch-prompt-hash-mismatch: receipt {key} round={rnd} "
+                            f"receipt.prompt_sha256={r_prompt} "
+                            f"dispatch_result.prompt_sha256={e_prompt}"
+                        )
+                r_artifact_hash = normalize_sha(r.get("output_artifact_sha256"))
+                e_artifact_hash = normalize_sha(matching_fp.get("artifact_sha256"))
+                if r_artifact_hash:
+                    if not e_artifact_hash:
+                        problems.append(
+                            f"dispatch-entry-not-found: receipt {key} round={rnd} "
+                            f"receipt has output_artifact_sha256 but matched entry's "
+                            f"artifact_sha256 is missing, empty, or non-string/non-hex: "
+                            f"{matching_fp.get('artifact_sha256')!r}"
+                        )
+                    elif r_artifact_hash != e_artifact_hash:
+                        problems.append(
+                            f"dispatch-artifact-hash-mismatch: receipt {key} round={rnd} "
+                            f"receipt.output_artifact_sha256={r_artifact_hash} "
+                            f"dispatch_result.artifact_sha256={e_artifact_hash}"
+                        )
+                r_artifact_path = (r.get("output_artifact_path") or "").strip()
+                e_artifact_path_raw = matching_fp.get("artifact_path")
+                e_artifact_path = e_artifact_path_raw.strip() if isinstance(e_artifact_path_raw, str) else ""
+                if r_artifact_path:
+                    if not e_artifact_path:
+                        problems.append(
+                            f"dispatch-entry-not-found: receipt {key} round={rnd} "
+                            f"receipt has output_artifact_path but matched entry's "
+                            f"artifact_path is missing, empty, or non-string: "
+                            f"{e_artifact_path_raw!r}"
+                        )
+                    elif Path(r_artifact_path).name != Path(e_artifact_path).name:
+                        problems.append(
+                            f"dispatch-artifact-path-mismatch: receipt {key} round={rnd} "
+                            f"receipt={r_artifact_path!r} "
+                            f"dispatch_result={e_artifact_path!r}"
+                        )
+        # Intent dispatch_method. The intent may be a per-receipt YAML
+        # (single entry under intents[]) or a per-dispatch wrapper file
+        # (single top-level dispatch_method field). Accept both.
+        intent_method = ""
+        intent_entries = intent_doc.get("intents") or intent_doc.get("dispatches") or []
+        for ie in intent_entries:
+            if not isinstance(ie, dict):
+                continue
+            if (ie.get("family") or "").strip() != fam:
+                continue
+            if (ie.get("role") or "").strip() != role:
+                continue
+            intent_method = (ie.get("dispatch_method") or "").strip()
+            break
+        if not intent_method:
+            intent_method = (intent_doc.get("dispatch_method") or "").strip()
+        # Result dispatch_method + fallback_reason.
+        result_method = ""
+        fallback_reason = ""
+        if matching_fp is not None:
+            result_method = (matching_fp.get("dispatch_method") or "").strip()
+            fallback_reason = (matching_fp.get("fallback_reason") or "").strip()
+        if not result_method:
+            result_method = (result_doc.get("dispatch_method") or "").strip()
+            if not fallback_reason:
+                fallback_reason = (result_doc.get("fallback_reason") or "").strip()
+        # Recognized non-CLI fallback methods. We accept both
+        # `provider-limited-fallback` and `operator-judged-fallback` as
+        # canonical labels for non-CLI provenance. An empty result
+        # dispatch_method is allowed (older fixtures predate the field)
+        # but only if the intent did NOT declare external-cli; if the
+        # intent claimed external-cli and the result is silent, the
+        # honest non-CLI provenance must be explicit via
+        # fallback_reason.
+        FALLBACK_METHODS = {"provider-limited-fallback", "operator-judged-fallback"}
+        # F1 fix (D.2 codex review): if the intent declared external-cli
+        # but the result records a non-CLI dispatch, the transition itself
+        # must be documented via fallback_reason — regardless of whether
+        # the result_method is a recognized fallback method or an unknown
+        # value. The earlier predicate was inverted: it only fired when
+        # result_method was NOT in FALLBACK_METHODS, which let
+        # `external-cli → operator-judged-fallback` with no fallback_reason
+        # pass silently.
+        if intent_method == "external-cli" and not fallback_reason and \
+           result_method != "external-cli":
+            problems.append(
+                f"fallback-intent-mismatch-no-reason: receipt {key} round={rnd} "
+                f"dispatch_intent declares dispatch_method='external-cli' but the "
+                f"recorded dispatch_result.dispatch_method={result_method!r} omits "
+                f"fallback_reason — either restore the original dispatch_method or "
+                f"add a fallback_reason documenting the harness blockage that forced "
+                f"the transition"
+            )
+        if intent_method == "external-cli" and result_method == "external-cli" and not fallback_reason:
+            # external-cli intent that records external-cli result on a
+            # fallback receipt is internally inconsistent: the receipt
+            # claims non-CLI provenance but the dispatch_result says CLI
+            # ran. Either the receipt is mislabeled or fallback_reason
+            # must document why a CLI run is being represented as fallback.
+            problems.append(
+                f"fallback-intent-mismatch-no-reason: receipt {key} round={rnd} "
+                f"dispatch_intent and dispatch_result both declare 'external-cli' "
+                f"on a fallback receipt with no fallback_reason — receipts that "
+                f"claim provider_limited_fallback / operator_judged must document "
+                f"the transition"
+            )
+        if result_method and result_method not in FALLBACK_METHODS and result_method != "external-cli":
+            # F1 follow-up: an honest fallback receipt should record a
+            # recognized fallback dispatch method or external-cli (with a
+            # fallback_reason). A foreign value (e.g., a future
+            # provider-specific label) surfaces here so we don't silently
+            # accept drift.
+            problems.append(
+                f"fallback-dispatch-method-unrecognized: receipt {key} round={rnd} "
+                f"dispatch_result.dispatch_method={result_method!r} is not in the "
+                f"recognized fallback set {sorted(FALLBACK_METHODS)} (or "
+                f"'external-cli' with a documented fallback_reason)"
+            )
+    elif is_stub:
+        # Mechanical-stub receipts take no dispatch attestation path.
+        # The mechanical-stub-only completion guard handles them.
+        pass
+    else:
+        # Defensive: the 4-way XOR enforcement upstream should have
+        # rejected this receipt earlier. Surfacing here guards against
+        # verifier logic drift if a future schema_version weakens the
+        # XOR.
+        problems.append(
+            f"fallback-receipt-uncategorized: receipt {key} round={rnd} carries "
+            f"none of strict_p3_candidate / provider_limited_fallback / "
+            f"operator_judged / mechanical_stub"
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -1724,6 +1994,45 @@ def _classify_recovery(problem_text):
             "with the same intent/result pair for the precise diagnostic, "
             "and re-dispatch if a hash mismatch is found.",
         )
+    if p.startswith("fallback-intent-mismatch-no-reason:"):
+        return (
+            "provider-limited-fallback-incomplete",
+            "The dispatch-intent says external-cli but the dispatch-result "
+            "records a non-CLI method without a fallback_reason. Either "
+            "restore the original dispatch_method or add a fallback_reason "
+            "documenting the harness blockage that forced the transition.",
+        )
+    if p.startswith("fallback-dispatch-method-unrecognized:"):
+        return (
+            "provider-limited-fallback-incomplete",
+            "The dispatch-result.dispatch_method is not in the recognized "
+            "fallback set (provider-limited-fallback, operator-judged-fallback). "
+            "Use one of those canonical labels or document the no-CLI "
+            "transition via fallback_reason.",
+        )
+    if p.startswith("fallback-dispatch-result-path-missing:"):
+        return (
+            "provider-limited-fallback-incomplete",
+            "The dispatch_result.yaml cannot be parsed. Even no-CLI "
+            "fallback runs must produce a structurally valid "
+            "dispatch-intent / dispatch-result pair.",
+        )
+    if p.startswith("fallback-receipt-uncategorized:"):
+        return (
+            "provider-limited-fallback-incomplete",
+            "The receipt carries none of strict_p3_candidate, "
+            "provider_limited_fallback, operator_judged, mechanical_stub. "
+            "Choose exactly one (4-way XOR enforced at schema_version 2).",
+        )
+    if p.startswith("fallback-dispatch-intent-missing:") or \
+       p.startswith("fallback-dispatch-result-missing:"):
+        return (
+            "provider-limited-fallback-incomplete",
+            "A non-canonical (fallback / operator-judged) receipt MUST "
+            "declare both dispatch_intent_path and dispatch_result_path. "
+            "Even a no-CLI fallback dispatch produces a structurally "
+            "valid intent/result pair documenting the honest provenance.",
+        )
     if p.startswith("missing-output-artifact:") or \
        p.startswith("artifact-missing") or \
        "expected artifact not produced" in p:
@@ -1927,6 +2236,249 @@ if inv_schema >= 2 or mode == "provider-limited-fallback":
                             f"fallback-disclosure-unknown-queue-id: covering receipt {key_k} "
                             f"round={rnd_k} re_adjudication_ref={raref_k!r}"
                         )
+
+        # v1.9.1 (Issue #28): dispatch-method consistency for covering
+        # receipts. Mirrors the check in the main per-receipt loop;
+        # both expected and covering receipts must record honest
+        # dispatch-method provenance.
+        intent_value_k = r_k.get("dispatch_intent_path")
+        result_value_k = r_k.get("dispatch_result_path")
+        intent_path_k = resolve_relative(intent_value_k, manifest_root()) if isinstance(intent_value_k, str) else None
+        result_path_k = resolve_relative(result_value_k, manifest_root()) if isinstance(result_value_k, str) else None
+        # F2 fix (D.2 codex review): a covering fallback receipt MUST
+        # declare both dispatch_intent_path and dispatch_result_path;
+        # otherwise it can silently discharge a missing blocked slot
+        # without any dispatch attestation at all.
+        if not isinstance(intent_value_k, str) or not intent_value_k.strip():
+            problems.append(
+                f"fallback-dispatch-intent-missing: covering receipt {key_k} round={rnd_k} "
+                f"non-canonical receipt MUST declare dispatch_intent_path; "
+                f"absent field would otherwise let the receipt skip dispatch "
+                f"attestation entirely"
+            )
+        if not isinstance(result_value_k, str) or not result_value_k.strip():
+            problems.append(
+                f"fallback-dispatch-result-missing: covering receipt {key_k} round={rnd_k} "
+                f"non-canonical receipt MUST declare dispatch_result_path; "
+                f"absent field would otherwise let the receipt skip dispatch "
+                f"attestation entirely"
+            )
+        if intent_path_k is not None and intent_path_k.is_file() and \
+           result_path_k is not None and result_path_k.is_file():
+            try:
+                with open(result_path_k) as rfk:
+                    result_doc_k = yaml.safe_load(rfk) or {}
+                with open(intent_path_k) as ifhk:
+                    intent_doc_k = yaml.safe_load(ifhk) or {}
+            except (OSError, yaml.YAMLError) as e_k:
+                problems.append(
+                    f"fallback-dispatch-result-path-missing: covering receipt {key_k} "
+                    f"round={rnd_k} could not parse dispatch intent/result: {e_k}"
+                )
+            else:
+                # F4 fix (D.2 codex review): derive expected dispatch_id
+                # from run_id sans trailing -<role>, mirroring the
+                # expected-loop matching. A multi-entry result file
+                # would otherwise hide the receipt-specific entry
+                # behind the first (family, role) match.
+                result_entries_k = result_doc_k.get("results") or []
+                matching_k = None
+                rrid_k = (r_k.get("run_id") or "").strip()
+                expected_did_k = rrid_k
+                if rrid_k.endswith("-" + role_k):
+                    expected_did_k = rrid_k[: -len(role_k) - 1]
+                # First pass: exact dispatch_id match.
+                for re_entry in result_entries_k:
+                    if not isinstance(re_entry, dict):
+                        continue
+                    if (re_entry.get("family") or "").strip() != fam_k:
+                        continue
+                    if (re_entry.get("role") or "").strip() != role_k:
+                        continue
+                    if (re_entry.get("dispatch_id") or "").strip() == expected_did_k:
+                        matching_k = re_entry
+                        break
+                # Second pass: legacy prefix fallback for receipts whose
+                # run_id does not encode the round.
+                if matching_k is None and expected_did_k:
+                    best_len = -1
+                    for re_entry in result_entries_k:
+                        if not isinstance(re_entry, dict):
+                            continue
+                        if (re_entry.get("family") or "").strip() != fam_k:
+                            continue
+                        if (re_entry.get("role") or "").strip() != role_k:
+                            continue
+                        did = (re_entry.get("dispatch_id") or "").strip()
+                        if did and rrid_k.startswith(did) and len(did) > best_len:
+                            matching_k = re_entry
+                            best_len = len(did)
+                # Final pass: (family, role) only, for fully-legacy
+                # bundles where dispatch_id is unrelated to run_id.
+                if matching_k is None:
+                    for re_entry in result_entries_k:
+                        if not isinstance(re_entry, dict):
+                            continue
+                        if (re_entry.get("family") or "").strip() != fam_k:
+                            continue
+                        if (re_entry.get("role") or "").strip() != role_k:
+                            continue
+                        matching_k = re_entry
+                        break
+                # v1.9.2 (supersedes v1.9.1 PR #31, P1 fix): hash-binding
+                # for COVERING receipts. Mirrors the expected-loop check at
+                # :1563+. v1.9.1 omitted this; a mutated dispatch-result
+                # entry referenced by a covering fallback receipt could
+                # silently certify completion. Reuses existing diagnostics
+                # (dispatch-{prompt,artifact}-hash-mismatch /
+                # dispatch-artifact-path-mismatch / dispatch-entry-not-found).
+                #
+                # Gated on `not skip_dispatch` to mirror the expected-loop's
+                # behavior under --skip-dispatch-verification: that flag is
+                # the fixture-test-harness opt-out (gated by
+                # LLM_DEV_TEST_FIXTURE=1; production CI must NOT pass it).
+                # v1.8 fixtures use the flag and intentionally model
+                # operator-judged receipts whose artifact diverges from a
+                # shared dispatch-result file. Production / v1.9.x adopter
+                # runs do NOT pass the flag and DO get the binding check.
+                # The P2 fix (verify-all.sh's v1.9.x loop without --skip)
+                # is what ensures CI actually exercises the bound path.
+                if not skip_dispatch:
+                    FALLBACK_STATUSES_K = {
+                        "completed",
+                        "provider-limited-fallback-complete",
+                        "operator-judged-fallback-complete",
+                    }
+                    if matching_k is None:
+                        problems.append(
+                            f"dispatch-entry-not-found: covering receipt {key_k} round={rnd_k} "
+                            f"no entry in {result_path_k.name} with family={fam_k!r} role={role_k!r}"
+                        )
+                    else:
+                        # D.4 fix (mirrors the expected-loop fix above for
+                        # peer F1 + adversarial F1): require dispatch-result
+                        # side to normalize / be non-empty string when the
+                        # receipt has the corresponding field. Without this
+                        # the missing-field bypass exploited by adopter
+                        # review 2026-05-23 vector (d) re-opens here in the
+                        # covering loop the same way it opened in the
+                        # expected loop.
+                        status_raw_k = matching_k.get("status")
+                        status_value_k = status_raw_k.strip() if isinstance(status_raw_k, str) else ""
+                        if status_value_k not in FALLBACK_STATUSES_K:
+                            problems.append(
+                                f"dispatch-entry-not-found: covering receipt {key_k} round={rnd_k} "
+                                f"entry status={status_raw_k!r} not in recognized completion "
+                                f"set {sorted(FALLBACK_STATUSES_K)}"
+                            )
+                        else:
+                            r_prompt_k = normalize_sha(r_k.get("prompt_sha256"))
+                            e_prompt_k = normalize_sha(matching_k.get("prompt_sha256"))
+                            if r_prompt_k:
+                                if not e_prompt_k:
+                                    problems.append(
+                                        f"dispatch-entry-not-found: covering receipt {key_k} round={rnd_k} "
+                                        f"receipt has prompt_sha256 but matched entry's "
+                                        f"prompt_sha256 is missing, empty, or non-string/non-hex: "
+                                        f"{matching_k.get('prompt_sha256')!r}"
+                                    )
+                                elif r_prompt_k != e_prompt_k:
+                                    problems.append(
+                                        f"dispatch-prompt-hash-mismatch: covering receipt {key_k} round={rnd_k} "
+                                        f"receipt.prompt_sha256={r_prompt_k} "
+                                        f"dispatch_result.prompt_sha256={e_prompt_k}"
+                                    )
+                            r_artifact_hash_k = normalize_sha(r_k.get("output_artifact_sha256"))
+                            e_artifact_hash_k = normalize_sha(matching_k.get("artifact_sha256"))
+                            if r_artifact_hash_k:
+                                if not e_artifact_hash_k:
+                                    problems.append(
+                                        f"dispatch-entry-not-found: covering receipt {key_k} round={rnd_k} "
+                                        f"receipt has output_artifact_sha256 but matched entry's "
+                                        f"artifact_sha256 is missing, empty, or non-string/non-hex: "
+                                        f"{matching_k.get('artifact_sha256')!r}"
+                                    )
+                                elif r_artifact_hash_k != e_artifact_hash_k:
+                                    problems.append(
+                                        f"dispatch-artifact-hash-mismatch: covering receipt {key_k} round={rnd_k} "
+                                        f"receipt.output_artifact_sha256={r_artifact_hash_k} "
+                                        f"dispatch_result.artifact_sha256={e_artifact_hash_k}"
+                                    )
+                            r_artifact_path_k = (r_k.get("output_artifact_path") or "").strip()
+                            e_artifact_path_raw_k = matching_k.get("artifact_path")
+                            e_artifact_path_k = e_artifact_path_raw_k.strip() if isinstance(e_artifact_path_raw_k, str) else ""
+                            if r_artifact_path_k:
+                                if not e_artifact_path_k:
+                                    problems.append(
+                                        f"dispatch-entry-not-found: covering receipt {key_k} round={rnd_k} "
+                                        f"receipt has output_artifact_path but matched entry's "
+                                        f"artifact_path is missing, empty, or non-string: "
+                                        f"{e_artifact_path_raw_k!r}"
+                                    )
+                                elif Path(r_artifact_path_k).name != Path(e_artifact_path_k).name:
+                                    problems.append(
+                                        f"dispatch-artifact-path-mismatch: covering receipt {key_k} round={rnd_k} "
+                                        f"receipt={r_artifact_path_k!r} "
+                                        f"dispatch_result={e_artifact_path_k!r}"
+                                    )
+                # Intent dispatch_method from intents[] or top-level.
+                intent_method_k = ""
+                intent_entries_k = intent_doc_k.get("intents") or intent_doc_k.get("dispatches") or []
+                for ie in intent_entries_k:
+                    if not isinstance(ie, dict):
+                        continue
+                    if (ie.get("family") or "").strip() != fam_k:
+                        continue
+                    if (ie.get("role") or "").strip() != role_k:
+                        continue
+                    intent_method_k = (ie.get("dispatch_method") or "").strip()
+                    break
+                if not intent_method_k:
+                    intent_method_k = (intent_doc_k.get("dispatch_method") or "").strip()
+                result_method_k = ""
+                fallback_reason_k = ""
+                if matching_k is not None:
+                    result_method_k = (matching_k.get("dispatch_method") or "").strip()
+                    fallback_reason_k = (matching_k.get("fallback_reason") or "").strip()
+                if not result_method_k:
+                    result_method_k = (result_doc_k.get("dispatch_method") or "").strip()
+                    if not fallback_reason_k:
+                        fallback_reason_k = (result_doc_k.get("fallback_reason") or "").strip()
+                FALLBACK_METHODS_K = {"provider-limited-fallback", "operator-judged-fallback"}
+                # F1 fix (D.2 codex review): mirror the expected-loop
+                # predicate. external-cli intent with no fallback_reason
+                # always fails, regardless of whether the result_method
+                # is a recognized fallback method or unknown.
+                if intent_method_k == "external-cli" and not fallback_reason_k and \
+                   result_method_k != "external-cli":
+                    problems.append(
+                        f"fallback-intent-mismatch-no-reason: covering receipt {key_k} "
+                        f"round={rnd_k} dispatch_intent declares dispatch_method='external-cli' "
+                        f"but the recorded dispatch_result.dispatch_method={result_method_k!r} "
+                        f"omits fallback_reason"
+                    )
+                if intent_method_k == "external-cli" and result_method_k == "external-cli" and not fallback_reason_k:
+                    problems.append(
+                        f"fallback-intent-mismatch-no-reason: covering receipt {key_k} "
+                        f"round={rnd_k} dispatch_intent and dispatch_result both declare "
+                        f"'external-cli' on a fallback receipt with no fallback_reason"
+                    )
+                if result_method_k and result_method_k not in FALLBACK_METHODS_K and result_method_k != "external-cli":
+                    problems.append(
+                        f"fallback-dispatch-method-unrecognized: covering receipt {key_k} "
+                        f"round={rnd_k} dispatch_result.dispatch_method={result_method_k!r} "
+                        f"is not in the recognized fallback set {sorted(FALLBACK_METHODS_K)}"
+                    )
+        elif intent_value_k is not None and (intent_path_k is None or not intent_path_k.is_file()):
+            problems.append(
+                f"missing-dispatch-intent: covering receipt {key_k} round={rnd_k} "
+                f"dispatch_intent_path={intent_value_k!r}"
+            )
+        elif result_value_k is not None and (result_path_k is None or not result_path_k.is_file()):
+            problems.append(
+                f"missing-dispatch-result: covering receipt {key_k} round={rnd_k} "
+                f"dispatch_result_path={result_value_k!r}"
+            )
 
 # ---------------------------------------------------------------------------
 # v1.8.0 — Provider-limited fallback discharge cascade (Issue #10).

@@ -347,6 +347,56 @@ elif [[ $v18_skip -ne 0 ]]; then
 fi
 echo
 
+# v1.9.x (PR #31 P2 fix, supersedes v1.9.1): provider-limited fallback
+# fixtures exercised end-to-end WITHOUT --skip-dispatch-verification.
+# This loop is the v1.9.2 closure of v1.9.1 retro item #1 — the silent
+# coverage gap that hid the P1 hash-binding bug in v1.9.1 PR #31. Any
+# regression of the new fallback dispatch-method / provenance / binding
+# branch surfaces here on every verify-all run.
+echo "::: v1.9.x fallback fixtures (provider-limited-fallback mode, no --skip-dispatch-verification) :::"
+# Entry format: name|mode|expected_exit
+v1_9x_fallback_fixtures=(
+  "manifest-v18-external-cli-fell-back-to-no-cli.yaml|provider-limited-fallback|0"
+  "manifest-v18-fallback-output-hash-mismatch.yaml|provider-limited-fallback|1"
+  "manifest-v18-fallback-transcript-hash-mismatch.yaml|provider-limited-fallback|1"
+  "manifest-v18-fallback-dispatch-result-path-missing.yaml|provider-limited-fallback|1"
+  "manifest-v18-fallback-intent-says-external-cli-no-reason.yaml|provider-limited-fallback|1"
+  # v1.9.2 PR #31 P1 fix:
+  "manifest-v18-fallback-dispatch-artifact-mismatch.yaml|provider-limited-fallback|1"
+  # v1.9.2 D.4 fix (peer F1 + adversarial F1): missing-field bypass:
+  "manifest-v18-fallback-missing-artifact-sha.yaml|provider-limited-fallback|1"
+)
+v1_9x_fail=0
+v1_9x_skip=0
+if [[ ! -d "$v18_fixture_dir" ]]; then
+  echo "  SKIP v1.9.x fixtures (fixture directory missing — v1.8.0 not yet installed)"
+  v1_9x_skip=1
+else
+  for entry in "${v1_9x_fallback_fixtures[@]}"; do
+    IFS='|' read -r name mode want <<<"$entry"
+    got=0
+    bash "$here/verify-lifecycle.sh" \
+      "$v18_fixture_dir/$name" \
+      --mode "$mode" \
+      >/dev/null 2>&1 || got=$?
+    if [[ "$got" -eq "$want" ]]; then
+      echo "  PASS $name --mode $mode (exit=$got)"
+    elif [[ "$got" -eq 2 ]]; then
+      echo "  SKIP $name (deps missing; exit=2)"
+      v1_9x_skip=1
+    else
+      echo "  FAIL $name --mode $mode expected=$want got=$got"
+      v1_9x_fail=1
+    fi
+  done
+fi
+if [[ $v1_9x_fail -ne 0 ]]; then
+  failed+=("verify-lifecycle.sh(v1.9.x-fallback-fixtures)")
+elif [[ $v1_9x_skip -ne 0 ]]; then
+  skipped+=("verify-lifecycle.sh(v1.9.x-fallback-fixtures)")
+fi
+echo
+
 # v1.8.0 (Issue #10) re-adjudication queue fixtures. Exercise
 # scripts/verify-re-adjudication.sh against synthetic manifests
 # covering valid + four failure cases.
