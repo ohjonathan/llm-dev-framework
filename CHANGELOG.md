@@ -50,7 +50,7 @@ What v1.9.2 adds (the two PR #31 fixes):
   intentionally use a shared dispatch-result file with divergent
   operator-judged artifact paths under the fixture-only `LLM_DEV_TEST_FIXTURE=1`
   env guard) continue to pass.
-- **P2 — `verify-all.sh` coverage.** A new `v1.9.x_fallback_fixtures`
+- **P2 — `verify-all.sh` coverage.** A new `v1_9x_fallback_fixtures`
   loop in `scripts/verify-all.sh` exercises all v1.9.1 + v1.9.2 fallback
   fixtures end-to-end **without** `--skip-dispatch-verification`. This
   closes the silent regression class that hid P1 in v1.9.1: the v1.9.1

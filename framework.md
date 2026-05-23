@@ -1741,7 +1741,7 @@ divergent operator-judged artifact paths under the fixture-only
 `LLM_DEV_TEST_FIXTURE=1` env guard) continue to pass.
 
 **`verify-all.sh` coverage (v1.9.2 P2 fix).** A new
-`v1.9.x_fallback_fixtures` loop exercises the v1.9.1 positive case + 4
+`v1_9x_fallback_fixtures` loop exercises the v1.9.1 positive case + 4
 v1.9.1 negatives + 1 v1.9.2 negative end-to-end **without**
 `--skip-dispatch-verification`. Closes the silent regression class that
 hid P1 in v1.9.1: the v1.9.1 retro item #1 explicitly named this
@@ -1773,7 +1773,7 @@ negative regression test for the bypassed surface — wired into
 D.6 prerequisites validated only the slice-defined gate commands (which
 all routed through `--skip-dispatch-verification`), not the surface the
 slice was supposed to protect; v1.9.2's gate prerequisites name the
-`v1.9.x_fallback_fixtures` loop directly.
+`v1_9x_fallback_fixtures` loop directly.
 
 <!-- Provenance: v1.9.2 fallback verifier repair + hash-binding (Issue #28, supersedes v1.9.1 PR #31); CHANGELOG v1.9.2 section -->
 

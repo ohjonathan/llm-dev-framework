@@ -776,8 +776,17 @@ re_adjudication_queue:
     def v191_dispatch_pair(slug: str, family: str, role: str, phase: str,
                           *, art_path: str, art_sha: str, prompt_sha: str,
                           provider: str, dispatch_method: str,
-                          fallback_reason: str, intent_method: str = "external-cli"):
-        """Emit a per-receipt dispatch-intent / dispatch-result YAML pair."""
+                          fallback_reason: str, intent_method: str = "external-cli",
+                          omit_dispatch_artifact_sha: bool = False):
+        """Emit a per-receipt dispatch-intent / dispatch-result YAML pair.
+
+        When ``omit_dispatch_artifact_sha=True``, the dispatch-result entry
+        is written WITHOUT ``artifact_sha256``. v1.9.2 D.4 (peer F1 +
+        adversarial F1) uses this to pin the missing-field bypass: the
+        receipt has a real ``output_artifact_sha256``, the dispatch-result
+        side omits its counterpart, and the verifier must surface
+        ``dispatch-entry-not-found`` rather than silently passing.
+        """
         import yaml
         dispatch_id = f"{V191_DELIV}-{phase}-{family}-{role}"
         intent_doc = {
@@ -813,6 +822,8 @@ re_adjudication_queue:
         }
         if fallback_reason:
             result_entry["fallback_reason"] = fallback_reason
+        if omit_dispatch_artifact_sha:
+            result_entry.pop("artifact_sha256", None)
         result_doc = {"results": [result_entry]}
         intent_path = HERE / f"{V191_DELIV}-{slug}-dispatch-intent.yaml"
         result_path = HERE / f"{V191_DELIV}-{slug}-dispatch-result.yaml"
@@ -1116,11 +1127,45 @@ provider_limited_review_exception:
         v191_manifest_body(f"receipts-{V191_DELIV}-artifact-mismatch.yaml"),
     )
 
+    # ---- v1.9.2 fixture #7 (NEGATIVE D.4): dispatch-result omits artifact_sha256
+    # D.2 codex peer F1 + adversarial F1: the v1.9.2 first cut accepted
+    # a status-complete dispatch-result entry that simply omitted
+    # ``artifact_sha256`` while the receipt carried a real
+    # ``output_artifact_sha256``. The silent bypass is the same shape as
+    # the original P1. D.4 closes it by requiring the dispatch-result
+    # side to normalize successfully when the receipt has the field.
+    # This fixture pins the regression: without the D.4 fix it certifies
+    # ``provider_limited_fallback_complete``; with the fix it must surface
+    # ``dispatch-entry-not-found`` and exit nonzero.
+    missing_sha_intent, missing_sha_result = v191_dispatch_pair(
+        "D.5-claude-sonnet-verifier-missing-artifact-sha",
+        "claude-sonnet", "verifier", "D.5",
+        art_path=f"artifacts/{V191_DELIV}-D.5-claude-sonnet-verifier.md",
+        art_sha=art_sha_d5_ver,
+        prompt_sha=prompt_sha_for("D.5", "claude-sonnet", "verifier"),
+        provider="claude", dispatch_method="operator-judged-fallback",
+        fallback_reason="codex CLI harness-blocked; operator-judged D.5 verifier",
+        intent_method="external-cli",
+        omit_dispatch_artifact_sha=True,
+    )
+    missing_sha_receipts = [dict(r) for r in valid_v191_receipts]
+    missing_sha_receipts[3] = dict(valid_v191_receipts[3])
+    missing_sha_receipts[3]["dispatch_intent_path"] = missing_sha_intent
+    missing_sha_receipts[3]["dispatch_result_path"] = missing_sha_result
+    write_inventory(
+        HERE / f"receipts-{V191_DELIV}-missing-artifact-sha.yaml",
+        2, missing_sha_receipts, deliverable_id=V191_DELIV,
+    )
+    write_manifest(
+        HERE / "manifest-v18-fallback-missing-artifact-sha.yaml",
+        v191_manifest_body(f"receipts-{V191_DELIV}-missing-artifact-sha.yaml"),
+    )
+
     print(f"v1.8.0 fixtures built under {HERE}")
     print(f"codex blockage sha256: {codex_be_sha}")
     print(f"gemini blockage sha256: {gemini_be_sha}")
     print(f"v1.9.1 fixtures: 1 positive + 4 negative under {V191_DELIV}-*")
-    print(f"v1.9.2 fixtures: 1 negative (dispatch-artifact-mismatch) under {V191_DELIV}-*")
+    print(f"v1.9.2 fixtures: 2 negative (dispatch-artifact-mismatch, missing-artifact-sha) under {V191_DELIV}-*")
 
 
 if __name__ == "__main__":

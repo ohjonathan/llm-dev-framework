@@ -57,7 +57,7 @@ PR converted to draft. v1.9.2 supersedes PR #31 in one bundled patch.
   P1 regression — D.5 dispatch result records wrong `artifact_sha256`
   + wrong `artifact_path`; rejected with both hash and path mismatch
   diagnostics.
-- New: `verify-all.sh` `v1.9.x_fallback_fixtures` loop exercises the
+- New: `verify-all.sh` `v1_9x_fallback_fixtures` loop exercises the
   positive case + 5 negatives end-to-end **without**
   `--skip-dispatch-verification`. Closes the silent coverage gap that
   hid P1 in v1.9.1 (the v1.9.1 retro item #1 explicitly named this

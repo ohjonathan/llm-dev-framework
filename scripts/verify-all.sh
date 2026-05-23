@@ -363,6 +363,8 @@ v1_9x_fallback_fixtures=(
   "manifest-v18-fallback-intent-says-external-cli-no-reason.yaml|provider-limited-fallback|1"
   # v1.9.2 PR #31 P1 fix:
   "manifest-v18-fallback-dispatch-artifact-mismatch.yaml|provider-limited-fallback|1"
+  # v1.9.2 D.4 fix (peer F1 + adversarial F1): missing-field bypass:
+  "manifest-v18-fallback-missing-artifact-sha.yaml|provider-limited-fallback|1"
 )
 v1_9x_fail=0
 v1_9x_skip=0

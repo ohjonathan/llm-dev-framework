@@ -47,14 +47,23 @@ scope:
     - name: "v1.9.2 spec exists"
       command: "test -f docs/specs/v1.9.2-fallback-hash-binding-spec.md && echo OK"
       expect: "literal:OK"
+    # D.4 fix (alignment F1): grep for strings that actually appear in
+    # the implementation. v1.9.2 reuses existing diagnostic names
+    # (no fallback-specific aliases) per v1.9.1 D.2 F5; the binding
+    # block is identified by its FALLBACK_STATUSES constant + the
+    # v1.9.2 comment phrase used in both expected and covering loops.
     - name: "fallback hash-binding lands in verify-lifecycle.sh"
-      command: "grep -c 'fallback-dispatch-artifact-hash-mismatch\\|fallback hash-binding (v1.9.2)' scripts/verify-lifecycle.sh"
+      command: "grep -c 'FALLBACK_STATUSES\\|hash-binding for' scripts/verify-lifecycle.sh"
       expect: "gte:1"
     - name: "v1.9.2 hash-mismatch fixture lands"
       command: "test -f examples/v1_8-fallback-fixtures/manifest-v18-fallback-dispatch-artifact-mismatch.yaml && echo OK"
       expect: "literal:OK"
+    # D.4 fix (peer F1 + adversarial F1): pins the missing-field bypass.
+    - name: "v1.9.2 D.4 missing-artifact-sha fixture lands"
+      command: "test -f examples/v1_8-fallback-fixtures/manifest-v18-fallback-missing-artifact-sha.yaml && echo OK"
+      expect: "literal:OK"
     - name: "verify-all exercises new fallback loop without --skip-dispatch-verification"
-      command: "grep -c 'v1_9x_fallback_fixtures\\|v1.9.x fallback fixtures' scripts/verify-all.sh"
+      command: "grep -c 'v1_9x_fallback_fixtures' scripts/verify-all.sh"
       expect: "gte:1"
 
 artifacts:
@@ -141,6 +150,12 @@ gate_prerequisites:
     verification:
       command: "bash scripts/verify-all.sh 2>&1 | grep -c 'v1.9.x fallback fixtures'"
       expect: "gte:1"
+  - id: G-test-5
+    category: test
+    description: "v1.9.2 D.4 missing-artifact-sha fixture is rejected with dispatch-entry-not-found (closes peer F1 / adversarial F1)."
+    verification:
+      command: "bash scripts/verify-lifecycle.sh examples/v1_8-fallback-fixtures/manifest-v18-fallback-missing-artifact-sha.yaml --mode provider-limited-fallback 2>&1 | grep -c 'dispatch-entry-not-found.*artifact_sha256 is missing'"
+      expect: "gte:1"
   - id: G-scope-1
     category: scope
     description: "verify-family-dispatch.sh remains strict for external-cli; no fallback awareness added (v1.9.1 invariant carried forward)."
@@ -149,10 +164,10 @@ gate_prerequisites:
       expect: "literal:0"
   - id: G-cardinality-1
     category: cardinality
-    description: "v1.9.1 + v1.9.2 fallback fixtures present (6 total)."
+    description: "v1.9.1 + v1.9.2 fallback fixtures present (7 total: 1 positive + 4 v1.9.1 negatives + 2 v1.9.2 negatives)."
     verification:
       command: "ls examples/v1_8-fallback-fixtures/manifest-v18-external-cli-fell-back-to-no-cli.yaml examples/v1_8-fallback-fixtures/manifest-v18-fallback-*.yaml | wc -l | tr -d ' '"
-      expect: "eq:6"
+      expect: "eq:7"
   - id: G-verdict-1
     category: verdict-presence
     description: "Spec atom exists."

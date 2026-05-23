@@ -1590,39 +1590,79 @@ for (phase, role, fam) in expected:
                 f"no entry in {result_path.name} with family={fam!r} role={role!r}"
             )
         else:
-            status_value = (matching_fp.get("status") or "").strip()
+            # D.4 fix (peer F1 + adversarial F1, D.3 §F1-PEER/F1-ADV):
+            # require dispatch-result fields to be string-valued and
+            # normalize successfully when the receipt has the
+            # corresponding field. The v1.9.2 first cut used the guard
+            # `if r_X and e_X and r_X != e_X`, which silently
+            # short-circuits when e_X is None (missing field, empty
+            # string, non-string YAML scalar, or value that does not
+            # match SHA_RE). Adopter review 2026-05-23 vector (d)
+            # confirmed exploitability: removing `artifact_sha256`
+            # entirely from the dispatch-result entry left the slice
+            # certifying provider_limited_fallback_complete — the same
+            # P1-class bypass v1.9.2 was meant to close. The fix
+            # reuses the existing `dispatch-entry-not-found` diagnostic
+            # for the missing-side case (no new diagnostic names per
+            # v1.9.1 D.2 F5).
+            status_raw = matching_fp.get("status")
+            status_value = status_raw.strip() if isinstance(status_raw, str) else ""
             if status_value not in FALLBACK_STATUSES:
                 problems.append(
                     f"dispatch-entry-not-found: receipt {key} round={rnd} "
-                    f"entry status={status_value!r} not in recognized completion "
+                    f"entry status={status_raw!r} not in recognized completion "
                     f"set {sorted(FALLBACK_STATUSES)}"
                 )
             else:
                 r_prompt = normalize_sha(r.get("prompt_sha256"))
                 e_prompt = normalize_sha(matching_fp.get("prompt_sha256"))
-                if r_prompt and e_prompt and r_prompt != e_prompt:
-                    problems.append(
-                        f"dispatch-prompt-hash-mismatch: receipt {key} round={rnd} "
-                        f"receipt.prompt_sha256={r_prompt} "
-                        f"dispatch_result.prompt_sha256={e_prompt}"
-                    )
+                if r_prompt:
+                    if not e_prompt:
+                        problems.append(
+                            f"dispatch-entry-not-found: receipt {key} round={rnd} "
+                            f"receipt has prompt_sha256 but matched entry's "
+                            f"prompt_sha256 is missing, empty, or non-string/non-hex: "
+                            f"{matching_fp.get('prompt_sha256')!r}"
+                        )
+                    elif r_prompt != e_prompt:
+                        problems.append(
+                            f"dispatch-prompt-hash-mismatch: receipt {key} round={rnd} "
+                            f"receipt.prompt_sha256={r_prompt} "
+                            f"dispatch_result.prompt_sha256={e_prompt}"
+                        )
                 r_artifact_hash = normalize_sha(r.get("output_artifact_sha256"))
                 e_artifact_hash = normalize_sha(matching_fp.get("artifact_sha256"))
-                if r_artifact_hash and e_artifact_hash and r_artifact_hash != e_artifact_hash:
-                    problems.append(
-                        f"dispatch-artifact-hash-mismatch: receipt {key} round={rnd} "
-                        f"receipt.output_artifact_sha256={r_artifact_hash} "
-                        f"dispatch_result.artifact_sha256={e_artifact_hash}"
-                    )
+                if r_artifact_hash:
+                    if not e_artifact_hash:
+                        problems.append(
+                            f"dispatch-entry-not-found: receipt {key} round={rnd} "
+                            f"receipt has output_artifact_sha256 but matched entry's "
+                            f"artifact_sha256 is missing, empty, or non-string/non-hex: "
+                            f"{matching_fp.get('artifact_sha256')!r}"
+                        )
+                    elif r_artifact_hash != e_artifact_hash:
+                        problems.append(
+                            f"dispatch-artifact-hash-mismatch: receipt {key} round={rnd} "
+                            f"receipt.output_artifact_sha256={r_artifact_hash} "
+                            f"dispatch_result.artifact_sha256={e_artifact_hash}"
+                        )
                 r_artifact_path = (r.get("output_artifact_path") or "").strip()
-                e_artifact_path = (matching_fp.get("artifact_path") or "").strip()
-                if r_artifact_path and e_artifact_path \
-                   and Path(r_artifact_path).name != Path(e_artifact_path).name:
-                    problems.append(
-                        f"dispatch-artifact-path-mismatch: receipt {key} round={rnd} "
-                        f"receipt={r_artifact_path!r} "
-                        f"dispatch_result={e_artifact_path!r}"
-                    )
+                e_artifact_path_raw = matching_fp.get("artifact_path")
+                e_artifact_path = e_artifact_path_raw.strip() if isinstance(e_artifact_path_raw, str) else ""
+                if r_artifact_path:
+                    if not e_artifact_path:
+                        problems.append(
+                            f"dispatch-entry-not-found: receipt {key} round={rnd} "
+                            f"receipt has output_artifact_path but matched entry's "
+                            f"artifact_path is missing, empty, or non-string: "
+                            f"{e_artifact_path_raw!r}"
+                        )
+                    elif Path(r_artifact_path).name != Path(e_artifact_path).name:
+                        problems.append(
+                            f"dispatch-artifact-path-mismatch: receipt {key} round={rnd} "
+                            f"receipt={r_artifact_path!r} "
+                            f"dispatch_result={e_artifact_path!r}"
+                        )
         # Intent dispatch_method. The intent may be a per-receipt YAML
         # (single entry under intents[]) or a per-dispatch wrapper file
         # (single top-level dispatch_method field). Accept both.
@@ -2315,39 +2355,72 @@ if inv_schema >= 2 or mode == "provider-limited-fallback":
                             f"no entry in {result_path_k.name} with family={fam_k!r} role={role_k!r}"
                         )
                     else:
-                        status_value_k = (matching_k.get("status") or "").strip()
+                        # D.4 fix (mirrors the expected-loop fix above for
+                        # peer F1 + adversarial F1): require dispatch-result
+                        # side to normalize / be non-empty string when the
+                        # receipt has the corresponding field. Without this
+                        # the missing-field bypass exploited by adopter
+                        # review 2026-05-23 vector (d) re-opens here in the
+                        # covering loop the same way it opened in the
+                        # expected loop.
+                        status_raw_k = matching_k.get("status")
+                        status_value_k = status_raw_k.strip() if isinstance(status_raw_k, str) else ""
                         if status_value_k not in FALLBACK_STATUSES_K:
                             problems.append(
                                 f"dispatch-entry-not-found: covering receipt {key_k} round={rnd_k} "
-                                f"entry status={status_value_k!r} not in recognized completion "
+                                f"entry status={status_raw_k!r} not in recognized completion "
                                 f"set {sorted(FALLBACK_STATUSES_K)}"
                             )
                         else:
                             r_prompt_k = normalize_sha(r_k.get("prompt_sha256"))
                             e_prompt_k = normalize_sha(matching_k.get("prompt_sha256"))
-                            if r_prompt_k and e_prompt_k and r_prompt_k != e_prompt_k:
-                                problems.append(
-                                    f"dispatch-prompt-hash-mismatch: covering receipt {key_k} round={rnd_k} "
-                                    f"receipt.prompt_sha256={r_prompt_k} "
-                                    f"dispatch_result.prompt_sha256={e_prompt_k}"
-                                )
+                            if r_prompt_k:
+                                if not e_prompt_k:
+                                    problems.append(
+                                        f"dispatch-entry-not-found: covering receipt {key_k} round={rnd_k} "
+                                        f"receipt has prompt_sha256 but matched entry's "
+                                        f"prompt_sha256 is missing, empty, or non-string/non-hex: "
+                                        f"{matching_k.get('prompt_sha256')!r}"
+                                    )
+                                elif r_prompt_k != e_prompt_k:
+                                    problems.append(
+                                        f"dispatch-prompt-hash-mismatch: covering receipt {key_k} round={rnd_k} "
+                                        f"receipt.prompt_sha256={r_prompt_k} "
+                                        f"dispatch_result.prompt_sha256={e_prompt_k}"
+                                    )
                             r_artifact_hash_k = normalize_sha(r_k.get("output_artifact_sha256"))
                             e_artifact_hash_k = normalize_sha(matching_k.get("artifact_sha256"))
-                            if r_artifact_hash_k and e_artifact_hash_k and r_artifact_hash_k != e_artifact_hash_k:
-                                problems.append(
-                                    f"dispatch-artifact-hash-mismatch: covering receipt {key_k} round={rnd_k} "
-                                    f"receipt.output_artifact_sha256={r_artifact_hash_k} "
-                                    f"dispatch_result.artifact_sha256={e_artifact_hash_k}"
-                                )
+                            if r_artifact_hash_k:
+                                if not e_artifact_hash_k:
+                                    problems.append(
+                                        f"dispatch-entry-not-found: covering receipt {key_k} round={rnd_k} "
+                                        f"receipt has output_artifact_sha256 but matched entry's "
+                                        f"artifact_sha256 is missing, empty, or non-string/non-hex: "
+                                        f"{matching_k.get('artifact_sha256')!r}"
+                                    )
+                                elif r_artifact_hash_k != e_artifact_hash_k:
+                                    problems.append(
+                                        f"dispatch-artifact-hash-mismatch: covering receipt {key_k} round={rnd_k} "
+                                        f"receipt.output_artifact_sha256={r_artifact_hash_k} "
+                                        f"dispatch_result.artifact_sha256={e_artifact_hash_k}"
+                                    )
                             r_artifact_path_k = (r_k.get("output_artifact_path") or "").strip()
-                            e_artifact_path_k = (matching_k.get("artifact_path") or "").strip()
-                            if r_artifact_path_k and e_artifact_path_k \
-                               and Path(r_artifact_path_k).name != Path(e_artifact_path_k).name:
-                                problems.append(
-                                    f"dispatch-artifact-path-mismatch: covering receipt {key_k} round={rnd_k} "
-                                    f"receipt={r_artifact_path_k!r} "
-                                    f"dispatch_result={e_artifact_path_k!r}"
-                                )
+                            e_artifact_path_raw_k = matching_k.get("artifact_path")
+                            e_artifact_path_k = e_artifact_path_raw_k.strip() if isinstance(e_artifact_path_raw_k, str) else ""
+                            if r_artifact_path_k:
+                                if not e_artifact_path_k:
+                                    problems.append(
+                                        f"dispatch-entry-not-found: covering receipt {key_k} round={rnd_k} "
+                                        f"receipt has output_artifact_path but matched entry's "
+                                        f"artifact_path is missing, empty, or non-string: "
+                                        f"{e_artifact_path_raw_k!r}"
+                                    )
+                                elif Path(r_artifact_path_k).name != Path(e_artifact_path_k).name:
+                                    problems.append(
+                                        f"dispatch-artifact-path-mismatch: covering receipt {key_k} round={rnd_k} "
+                                        f"receipt={r_artifact_path_k!r} "
+                                        f"dispatch_result={e_artifact_path_k!r}"
+                                    )
                 # Intent dispatch_method from intents[] or top-level.
                 intent_method_k = ""
                 intent_entries_k = intent_doc_k.get("intents") or intent_doc_k.get("dispatches") or []
