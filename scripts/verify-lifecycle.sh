@@ -377,6 +377,237 @@ def parse_frontmatter(path):
     return fm
 
 
+STRICT_STATUSES = frozenset({"completed"})
+FALLBACK_STATUSES = frozenset({
+    "completed",
+    "provider-limited-fallback-complete",
+    "operator-judged-fallback-complete",
+})
+
+
+def _dispatch_entry_score(entry, *, receipt_prompt_sha,
+                          receipt_artifact_sha, receipt_artifact_path):
+    """Count how many of (prompt_sha256, artifact_sha256, artifact_path
+    basename) normalize on both sides AND agree with the receipt side.
+
+    Used by ``_match_dispatch_entry`` to pick the hash-matching entry
+    when a single (family, role) lookup tier yields multiple candidates
+    (v1.9.3 D.2 codex F2-ADV).
+    """
+    score = 0
+    if receipt_prompt_sha:
+        e_p = normalize_sha(entry.get("prompt_sha256"))
+        if e_p and e_p == receipt_prompt_sha:
+            score += 1
+    if receipt_artifact_sha:
+        e_a = normalize_sha(entry.get("artifact_sha256"))
+        if e_a and e_a == receipt_artifact_sha:
+            score += 1
+    if receipt_artifact_path:
+        e_path = entry.get("artifact_path")
+        if isinstance(e_path, str):
+            e_path_s = e_path.strip()
+            if e_path_s:
+                try:
+                    if Path(receipt_artifact_path).name == Path(e_path_s).name:
+                        score += 1
+                except (TypeError, ValueError):
+                    pass
+    return score
+
+
+def _match_dispatch_entry(
+    result_entries,
+    *,
+    family,
+    role,
+    run_id,
+    accepted_statuses,
+    receipt_prompt_sha=None,
+    receipt_artifact_sha=None,
+    receipt_artifact_path=None,
+    allow_legacy_prefix=True,
+    allow_family_role_fallback=True,
+):
+    """Pick the dispatch-result entry that best supports the receipt.
+
+    Lookup tiers (in order). The helper stops at the most-specific
+    tier whose candidate set after status filtering is non-empty.
+
+    Tiers:
+      1. ``exact``          — dispatch_id == expected_did derived from
+                              ``run_id`` by stripping trailing ``-<role>``.
+      2. ``legacy_prefix``  — (if ``allow_legacy_prefix``) dispatch_id is
+                              a non-empty prefix of ``run_id``; longest
+                              prefix wins; ties keep all longest-prefix
+                              entries as same-tier candidates.
+      3. ``family_role``    — (if ``allow_family_role_fallback``) any
+                              entry whose ``family`` + ``role`` match;
+                              no dispatch_id constraint.
+
+    Within a tier:
+      - Only entries whose status normalizes into ``accepted_statuses``
+        are considered candidates. Other matches are recorded as
+        ``rejected_status_first`` (first one) so the caller can emit a
+        v1.9.3-style "status not in recognized completion set"
+        diagnostic.
+      - If 1 candidate: return it.
+      - If >1 candidates: score each by hash-match count and pick the
+        highest-scoring entry (ties broken by source order). When the
+        max score is 0 (multiple candidates, none hash-match), return
+        ``(None, {ambiguous: True})``; caller emits
+        ``dispatch-entry-not-found`` (no new diagnostic name).
+
+    Returns ``(entry, info)`` where ``info`` is a dict:
+      ``tier``                   tier label that yielded the (entry or
+                                 None) result, or ``None``.
+      ``ambiguous``              True iff a tier had >1 candidates all
+                                 scoring 0 on hash-match.
+      ``rejected_status_first``  first matching entry filtered by
+                                 status (or ``None``); lets the caller
+                                 preserve the v1.9.3 status-mismatch
+                                 diagnostic text.
+
+    History: this helper is the v1.9.4 closure of v1.9.3 D.2 codex peer
+    F3-PEER (lookup-order inconsistency between expected-fallback and
+    covering-fallback paths) and adversarial F2-ADV (extra-entry
+    ordering precedence). Pre-v1.9.4 the three call sites in
+    ``scripts/verify-lifecycle.sh`` duplicated tier logic with subtle
+    asymmetries (the expected-fallback path lacked the legacy-prefix
+    tier) and all used first-match-wins inside the loose-match tier;
+    v1.9.4 centralizes the lookup so all three sites are byte-identical
+    modulo their caller settings.
+    """
+    if not isinstance(result_entries, list):
+        return (None, {
+            "tier": None,
+            "ambiguous": False,
+            "rejected_status_first": None,
+        })
+
+    run_id_s = run_id or ""
+    expected_did = run_id_s
+    if role and expected_did.endswith("-" + role):
+        expected_did = expected_did[: -len(role) - 1]
+
+    def _family_role_ok(entry):
+        if not isinstance(entry, dict):
+            return False
+        if (entry.get("family") or "").strip() != family:
+            return False
+        if (entry.get("role") or "").strip() != role:
+            return False
+        return True
+
+    def _status_ok(entry):
+        s_raw = entry.get("status")
+        if not isinstance(s_raw, str):
+            return False
+        return s_raw.strip() in accepted_statuses
+
+    rejected_status_first = None
+
+    def _record_rejected(entry):
+        nonlocal rejected_status_first
+        if rejected_status_first is None:
+            rejected_status_first = entry
+
+    def _select(candidates, tier_label):
+        if len(candidates) == 1:
+            return (candidates[0], {
+                "tier": tier_label,
+                "ambiguous": False,
+                "rejected_status_first": rejected_status_first,
+            })
+        scored = [
+            (
+                _dispatch_entry_score(
+                    c,
+                    receipt_prompt_sha=receipt_prompt_sha,
+                    receipt_artifact_sha=receipt_artifact_sha,
+                    receipt_artifact_path=receipt_artifact_path,
+                ),
+                idx,
+                c,
+            )
+            for idx, c in enumerate(candidates)
+        ]
+        max_score = max(s for s, _, _ in scored)
+        if max_score == 0:
+            return (None, {
+                "tier": tier_label,
+                "ambiguous": True,
+                "rejected_status_first": rejected_status_first,
+            })
+        for s, _idx, c in scored:
+            if s == max_score:
+                return (c, {
+                    "tier": tier_label,
+                    "ambiguous": False,
+                    "rejected_status_first": rejected_status_first,
+                })
+        return (None, {
+            "tier": tier_label,
+            "ambiguous": False,
+            "rejected_status_first": rejected_status_first,
+        })
+
+    # --- Tier 1: exact dispatch_id ---
+    exact_candidates = []
+    for entry in result_entries:
+        if not _family_role_ok(entry):
+            continue
+        did = entry.get("dispatch_id")
+        did_s = did.strip() if isinstance(did, str) else ""
+        if did_s != expected_did:
+            continue
+        if not _status_ok(entry):
+            _record_rejected(entry)
+            continue
+        exact_candidates.append(entry)
+    if exact_candidates:
+        return _select(exact_candidates, "exact")
+
+    # --- Tier 2: legacy prefix (longest wins) ---
+    if allow_legacy_prefix and expected_did:
+        prefix_by_len = {}
+        for entry in result_entries:
+            if not _family_role_ok(entry):
+                continue
+            did = entry.get("dispatch_id")
+            did_s = did.strip() if isinstance(did, str) else ""
+            if not did_s:
+                continue
+            if not run_id_s.startswith(did_s):
+                continue
+            if not _status_ok(entry):
+                _record_rejected(entry)
+                continue
+            prefix_by_len.setdefault(len(did_s), []).append(entry)
+        if prefix_by_len:
+            longest = max(prefix_by_len)
+            return _select(prefix_by_len[longest], "legacy_prefix")
+
+    # --- Tier 3: family + role only ---
+    if allow_family_role_fallback:
+        loose_candidates = []
+        for entry in result_entries:
+            if not _family_role_ok(entry):
+                continue
+            if not _status_ok(entry):
+                _record_rejected(entry)
+                continue
+            loose_candidates.append(entry)
+        if loose_candidates:
+            return _select(loose_candidates, "family_role")
+
+    return (None, {
+        "tier": None,
+        "ambiguous": False,
+        "rejected_status_first": rejected_status_first,
+    })
+
+
 def manifest_root():
     """The directory containing the manifest. Used as one of the candidate
     bases when resolving relative paths from the manifest or inventory.
@@ -1386,50 +1617,37 @@ for (phase, role, fam) in expected:
             problems.append(f"dispatch-result-unparseable: receipt {key} round={rnd} error={e}")
             continue
 
-        # Entry-binding lookup. The wrapper writes receipts with
-        # run_id = "<dispatch_id>-<role>" (legacy convention), so a
-        # receipt at round N may loose-match a round-(N-k) entry whose
-        # dispatch_id is a shorter prefix of the same run_id. Defense
-        # against that: strip the trailing "-<role>" from run_id to get
-        # the expected dispatch_id, and match exact-eq. Fall back to
-        # the legacy prefix match ONLY if no exact match exists.
+        # Entry-binding lookup (v1.9.4 lookup-helper call, STRICT site).
+        # Delegates to ``_match_dispatch_entry`` so the tier order is
+        # identical with the expected-fallback and covering-fallback
+        # sites (closes v1.9.3 D.2 codex peer F3-PEER). The strict site
+        # filters status to {"completed"} only, and disables the
+        # family/role-only tier — strict receipts cannot loose-match.
+        # Hash-tiebreaking (F2-ADV closure) applies: when multiple
+        # candidates remain inside a tier, the helper picks the one
+        # whose hashes match the receipt; ambiguous-without-match cases
+        # fail closed via ``dispatch-entry-not-found``.
         rrid = (r.get("run_id") or "").strip()
-        expected_did = rrid
-        if rrid.endswith("-" + role):
-            expected_did = rrid[: -len(role) - 1]
-
-        matching = None
-        # First pass: exact dispatch_id match.
-        for re_entry in result_entries:
-            if not isinstance(re_entry, dict):
-                continue
-            if (re_entry.get("family") or "").strip() != fam:
-                continue
-            if (re_entry.get("role") or "").strip() != role:
-                continue
-            if (re_entry.get("status") or "").strip() != "completed":
-                continue
-            if (re_entry.get("dispatch_id") or "").strip() == expected_did:
-                matching = re_entry
-                break
-
-        # Second pass: legacy prefix fallback (for receipts whose run_id
-        # does not encode the round, e.g. pre-round-aware receipts).
-        if matching is None and expected_did:
-            best_len = -1
-            for re_entry in result_entries:
-                if not isinstance(re_entry, dict):
-                    continue
-                if (re_entry.get("family") or "").strip() != fam:
-                    continue
-                if (re_entry.get("role") or "").strip() != role:
-                    continue
-                if (re_entry.get("status") or "").strip() != "completed":
-                    continue
-                did = (re_entry.get("dispatch_id") or "").strip()
-                if did and rrid.startswith(did) and len(did) > best_len:
-                    matching = re_entry
-                    best_len = len(did)
+        receipt_prompt_strict = normalize_sha(r.get("prompt_sha256"))
+        receipt_artifact_strict = normalize_sha(r.get("output_artifact_sha256"))
+        receipt_artifact_path_strict_raw = r.get("output_artifact_path")
+        receipt_artifact_path_strict = (
+            receipt_artifact_path_strict_raw.strip()
+            if isinstance(receipt_artifact_path_strict_raw, str)
+            else ""
+        )
+        matching, _strict_info = _match_dispatch_entry(
+            result_entries,
+            family=fam,
+            role=role,
+            run_id=rrid,
+            accepted_statuses=STRICT_STATUSES,
+            receipt_prompt_sha=receipt_prompt_strict,
+            receipt_artifact_sha=receipt_artifact_strict,
+            receipt_artifact_path=receipt_artifact_path_strict or None,
+            allow_legacy_prefix=True,
+            allow_family_role_fallback=False,
+        )
         if matching is None:
             problems.append(
                 f"dispatch-entry-not-found: receipt {key} round={rnd} "
@@ -1530,139 +1748,116 @@ for (phase, role, fam) in expected:
                 f"could not parse dispatch intent/result: {e}"
             )
             continue
-        # Locate the matching entry in result_doc. We re-use the same
-        # selector as the entry-binding pass: dispatch_id derived from
-        # run_id sans trailing "-<role>", with (family, role) filter.
+        # v1.9.4 lookup-helper call, EXPECTED-FALLBACK site.
+        # Centralizes lookup logic so expected-fallback uses the SAME
+        # tier order as covering-fallback (the legacy_prefix tier was
+        # missing in the v1.9.3 pre-helper form — closes v1.9.3 D.2
+        # codex peer F3-PEER). Hash-tiebreaking within a tier closes
+        # v1.9.3 D.2 codex adversarial F2-ADV.
         rrid_fp = (r.get("run_id") or "").strip()
-        expected_did_fp = rrid_fp
-        if rrid_fp.endswith("-" + role):
-            expected_did_fp = rrid_fp[: -len(role) - 1]
         result_entries_fp = result_doc.get("results") or []
-        matching_fp = None
-        for re_entry in result_entries_fp:
-            if not isinstance(re_entry, dict):
-                continue
-            if (re_entry.get("family") or "").strip() != fam:
-                continue
-            if (re_entry.get("role") or "").strip() != role:
-                continue
-            if (re_entry.get("dispatch_id") or "").strip() == expected_did_fp:
-                matching_fp = re_entry
-                break
-        # Fall back to family+role only if dispatch_id did not match.
+        receipt_prompt_fp = normalize_sha(r.get("prompt_sha256"))
+        receipt_artifact_fp = normalize_sha(r.get("output_artifact_sha256"))
+        receipt_artifact_path_fp_raw = r.get("output_artifact_path")
+        receipt_artifact_path_fp = (
+            receipt_artifact_path_fp_raw.strip()
+            if isinstance(receipt_artifact_path_fp_raw, str)
+            else ""
+        )
+        matching_fp, info_fp = _match_dispatch_entry(
+            result_entries_fp,
+            family=fam,
+            role=role,
+            run_id=rrid_fp,
+            accepted_statuses=FALLBACK_STATUSES,
+            receipt_prompt_sha=receipt_prompt_fp,
+            receipt_artifact_sha=receipt_artifact_fp,
+            receipt_artifact_path=receipt_artifact_path_fp or None,
+            allow_legacy_prefix=True,
+            allow_family_role_fallback=True,
+        )
         if matching_fp is None:
-            for re_entry in result_entries_fp:
-                if not isinstance(re_entry, dict):
-                    continue
-                if (re_entry.get("family") or "").strip() != fam:
-                    continue
-                if (re_entry.get("role") or "").strip() != role:
-                    continue
-                matching_fp = re_entry
-                break
-        # v1.9.2 (supersedes v1.9.1 PR #31, P1 fix): hash-binding for
-        # fallback receipts. The strict branch at :1438-1462 already
-        # cross-checks prompt_sha256 / artifact_sha256 / artifact_path
-        # between receipt and matched dispatch-result entry. v1.9.1
-        # omitted this for fallback / operator-judged receipts (the
-        # entry-binding block at :1369-1379 explicitly `pass`-es for
-        # those categories) and the v1.9.1 fallback branch only
-        # checked dispatch_method / fallback_reason. Adopter review
-        # 2026-05-23 (PR #31 P1) demonstrated that a mutated dispatch
-        # result with artifact_sha256: sha256:000... and a
-        # non-existent artifact_path still certified
-        # provider_limited_fallback_complete. v1.9.2 restores the
-        # binding via the same cross-checks, with one additional
-        # status-enum check that accepts the canonical fallback
-        # completion labels alongside `completed`. Reuses the
-        # existing dispatch-prompt-hash-mismatch /
-        # dispatch-artifact-hash-mismatch /
-        # dispatch-artifact-path-mismatch / dispatch-entry-not-found
-        # diagnostics; no new diagnostic names per v1.9.1 D.2 F5.
-        FALLBACK_STATUSES = {
-            "completed",
-            "provider-limited-fallback-complete",
-            "operator-judged-fallback-complete",
-        }
-        if matching_fp is None:
-            problems.append(
-                f"dispatch-entry-not-found: receipt {key} round={rnd} "
-                f"no entry in {result_path.name} with family={fam!r} role={role!r}"
-            )
-        else:
-            # D.4 fix (peer F1 + adversarial F1, D.3 §F1-PEER/F1-ADV):
-            # require dispatch-result fields to be string-valued and
-            # normalize successfully when the receipt has the
-            # corresponding field. The v1.9.2 first cut used the guard
-            # `if r_X and e_X and r_X != e_X`, which silently
-            # short-circuits when e_X is None (missing field, empty
-            # string, non-string YAML scalar, or value that does not
-            # match SHA_RE). Adopter review 2026-05-23 vector (d)
-            # confirmed exploitability: removing `artifact_sha256`
-            # entirely from the dispatch-result entry left the slice
-            # certifying provider_limited_fallback_complete — the same
-            # P1-class bypass v1.9.2 was meant to close. The fix
-            # reuses the existing `dispatch-entry-not-found` diagnostic
-            # for the missing-side case (no new diagnostic names per
-            # v1.9.1 D.2 F5).
-            status_raw = matching_fp.get("status")
-            status_value = status_raw.strip() if isinstance(status_raw, str) else ""
-            if status_value not in FALLBACK_STATUSES:
+            # Preserve v1.9.3 diagnostic richness: when the dominant
+            # miss reason is a status that's not in FALLBACK_STATUSES,
+            # emit the v1.9.3 "status not in recognized completion set"
+            # message. When multiple same-tier candidates exist and none
+            # hash-match (F2-ADV ambiguity case), emit a "multiple
+            # entries... none hash-match" flavor of the same
+            # dispatch-entry-not-found diagnostic — no new diagnostic
+            # names per v1.9.1 D.2 F5.
+            rejected_first = info_fp.get("rejected_status_first")
+            if info_fp.get("ambiguous"):
                 problems.append(
                     f"dispatch-entry-not-found: receipt {key} round={rnd} "
-                    f"entry status={status_raw!r} not in recognized completion "
+                    f"multiple entries in {result_path.name} with "
+                    f"family={fam!r} role={role!r} but none hash-match the "
+                    f"receipt (prompt/artifact/path)"
+                )
+            elif rejected_first is not None:
+                problems.append(
+                    f"dispatch-entry-not-found: receipt {key} round={rnd} "
+                    f"entry status={rejected_first.get('status')!r} not in recognized completion "
                     f"set {sorted(FALLBACK_STATUSES)}"
                 )
             else:
-                r_prompt = normalize_sha(r.get("prompt_sha256"))
-                e_prompt = normalize_sha(matching_fp.get("prompt_sha256"))
-                if r_prompt:
-                    if not e_prompt:
-                        problems.append(
-                            f"dispatch-entry-not-found: receipt {key} round={rnd} "
-                            f"receipt has prompt_sha256 but matched entry's "
-                            f"prompt_sha256 is missing, empty, or non-string/non-hex: "
-                            f"{matching_fp.get('prompt_sha256')!r}"
-                        )
-                    elif r_prompt != e_prompt:
-                        problems.append(
-                            f"dispatch-prompt-hash-mismatch: receipt {key} round={rnd} "
-                            f"receipt.prompt_sha256={r_prompt} "
-                            f"dispatch_result.prompt_sha256={e_prompt}"
-                        )
-                r_artifact_hash = normalize_sha(r.get("output_artifact_sha256"))
-                e_artifact_hash = normalize_sha(matching_fp.get("artifact_sha256"))
-                if r_artifact_hash:
-                    if not e_artifact_hash:
-                        problems.append(
-                            f"dispatch-entry-not-found: receipt {key} round={rnd} "
-                            f"receipt has output_artifact_sha256 but matched entry's "
-                            f"artifact_sha256 is missing, empty, or non-string/non-hex: "
-                            f"{matching_fp.get('artifact_sha256')!r}"
-                        )
-                    elif r_artifact_hash != e_artifact_hash:
-                        problems.append(
-                            f"dispatch-artifact-hash-mismatch: receipt {key} round={rnd} "
-                            f"receipt.output_artifact_sha256={r_artifact_hash} "
-                            f"dispatch_result.artifact_sha256={e_artifact_hash}"
-                        )
-                r_artifact_path = (r.get("output_artifact_path") or "").strip()
-                e_artifact_path_raw = matching_fp.get("artifact_path")
-                e_artifact_path = e_artifact_path_raw.strip() if isinstance(e_artifact_path_raw, str) else ""
-                if r_artifact_path:
-                    if not e_artifact_path:
-                        problems.append(
-                            f"dispatch-entry-not-found: receipt {key} round={rnd} "
-                            f"receipt has output_artifact_path but matched entry's "
-                            f"artifact_path is missing, empty, or non-string: "
-                            f"{e_artifact_path_raw!r}"
-                        )
-                    elif Path(r_artifact_path).name != Path(e_artifact_path).name:
-                        problems.append(
-                            f"dispatch-artifact-path-mismatch: receipt {key} round={rnd} "
-                            f"receipt={r_artifact_path!r} "
-                            f"dispatch_result={e_artifact_path!r}"
-                        )
+                problems.append(
+                    f"dispatch-entry-not-found: receipt {key} round={rnd} "
+                    f"no entry in {result_path.name} with family={fam!r} role={role!r}"
+                )
+        else:
+            # The helper applied status filtering and hash-tiebreaking;
+            # the cross-checks below remain authoritative (they fire
+            # when a single tier candidate has wrong hashes — the
+            # v1.9.3 D.4 fix for peer F1 + adversarial F1).
+            r_prompt = receipt_prompt_fp
+            e_prompt = normalize_sha(matching_fp.get("prompt_sha256"))
+            if r_prompt:
+                if not e_prompt:
+                    problems.append(
+                        f"dispatch-entry-not-found: receipt {key} round={rnd} "
+                        f"receipt has prompt_sha256 but matched entry's "
+                        f"prompt_sha256 is missing, empty, or non-string/non-hex: "
+                        f"{matching_fp.get('prompt_sha256')!r}"
+                    )
+                elif r_prompt != e_prompt:
+                    problems.append(
+                        f"dispatch-prompt-hash-mismatch: receipt {key} round={rnd} "
+                        f"receipt.prompt_sha256={r_prompt} "
+                        f"dispatch_result.prompt_sha256={e_prompt}"
+                    )
+            r_artifact_hash = receipt_artifact_fp
+            e_artifact_hash = normalize_sha(matching_fp.get("artifact_sha256"))
+            if r_artifact_hash:
+                if not e_artifact_hash:
+                    problems.append(
+                        f"dispatch-entry-not-found: receipt {key} round={rnd} "
+                        f"receipt has output_artifact_sha256 but matched entry's "
+                        f"artifact_sha256 is missing, empty, or non-string/non-hex: "
+                        f"{matching_fp.get('artifact_sha256')!r}"
+                    )
+                elif r_artifact_hash != e_artifact_hash:
+                    problems.append(
+                        f"dispatch-artifact-hash-mismatch: receipt {key} round={rnd} "
+                        f"receipt.output_artifact_sha256={r_artifact_hash} "
+                        f"dispatch_result.artifact_sha256={e_artifact_hash}"
+                    )
+            r_artifact_path = receipt_artifact_path_fp
+            e_artifact_path_raw = matching_fp.get("artifact_path")
+            e_artifact_path = e_artifact_path_raw.strip() if isinstance(e_artifact_path_raw, str) else ""
+            if r_artifact_path:
+                if not e_artifact_path:
+                    problems.append(
+                        f"dispatch-entry-not-found: receipt {key} round={rnd} "
+                        f"receipt has output_artifact_path but matched entry's "
+                        f"artifact_path is missing, empty, or non-string: "
+                        f"{e_artifact_path_raw!r}"
+                    )
+                elif Path(r_artifact_path).name != Path(e_artifact_path).name:
+                    problems.append(
+                        f"dispatch-artifact-path-mismatch: receipt {key} round={rnd} "
+                        f"receipt={r_artifact_path!r} "
+                        f"dispatch_result={e_artifact_path!r}"
+                    )
         # Intent dispatch_method. The intent may be a per-receipt YAML
         # (single entry under intents[]) or a per-dispatch wrapper file
         # (single top-level dispatch_method field). Accept both.
@@ -2276,151 +2471,117 @@ if inv_schema >= 2 or mode == "provider-limited-fallback":
                     f"round={rnd_k} could not parse dispatch intent/result: {e_k}"
                 )
             else:
-                # F4 fix (D.2 codex review): derive expected dispatch_id
-                # from run_id sans trailing -<role>, mirroring the
-                # expected-loop matching. A multi-entry result file
-                # would otherwise hide the receipt-specific entry
-                # behind the first (family, role) match.
+                # v1.9.4 lookup-helper call, COVERING-FALLBACK site.
+                # Centralizes the previous three-tier (exact → legacy
+                # prefix → family/role-only) lookup. The legacy_prefix
+                # tier is preserved (covering-receipt run_ids may not
+                # encode the round). Hash-tiebreaking closes F2-ADV
+                # symmetrically with the expected-loop site.
                 result_entries_k = result_doc_k.get("results") or []
-                matching_k = None
                 rrid_k = (r_k.get("run_id") or "").strip()
-                expected_did_k = rrid_k
-                if rrid_k.endswith("-" + role_k):
-                    expected_did_k = rrid_k[: -len(role_k) - 1]
-                # First pass: exact dispatch_id match.
-                for re_entry in result_entries_k:
-                    if not isinstance(re_entry, dict):
-                        continue
-                    if (re_entry.get("family") or "").strip() != fam_k:
-                        continue
-                    if (re_entry.get("role") or "").strip() != role_k:
-                        continue
-                    if (re_entry.get("dispatch_id") or "").strip() == expected_did_k:
-                        matching_k = re_entry
-                        break
-                # Second pass: legacy prefix fallback for receipts whose
-                # run_id does not encode the round.
-                if matching_k is None and expected_did_k:
-                    best_len = -1
-                    for re_entry in result_entries_k:
-                        if not isinstance(re_entry, dict):
-                            continue
-                        if (re_entry.get("family") or "").strip() != fam_k:
-                            continue
-                        if (re_entry.get("role") or "").strip() != role_k:
-                            continue
-                        did = (re_entry.get("dispatch_id") or "").strip()
-                        if did and rrid_k.startswith(did) and len(did) > best_len:
-                            matching_k = re_entry
-                            best_len = len(did)
-                # Final pass: (family, role) only, for fully-legacy
-                # bundles where dispatch_id is unrelated to run_id.
-                if matching_k is None:
-                    for re_entry in result_entries_k:
-                        if not isinstance(re_entry, dict):
-                            continue
-                        if (re_entry.get("family") or "").strip() != fam_k:
-                            continue
-                        if (re_entry.get("role") or "").strip() != role_k:
-                            continue
-                        matching_k = re_entry
-                        break
+                receipt_prompt_k = normalize_sha(r_k.get("prompt_sha256"))
+                receipt_artifact_k = normalize_sha(r_k.get("output_artifact_sha256"))
+                receipt_artifact_path_k_raw = r_k.get("output_artifact_path")
+                receipt_artifact_path_k = (
+                    receipt_artifact_path_k_raw.strip()
+                    if isinstance(receipt_artifact_path_k_raw, str)
+                    else ""
+                )
+                matching_k, info_k = _match_dispatch_entry(
+                    result_entries_k,
+                    family=fam_k,
+                    role=role_k,
+                    run_id=rrid_k,
+                    accepted_statuses=FALLBACK_STATUSES,
+                    receipt_prompt_sha=receipt_prompt_k,
+                    receipt_artifact_sha=receipt_artifact_k,
+                    receipt_artifact_path=receipt_artifact_path_k or None,
+                    allow_legacy_prefix=True,
+                    allow_family_role_fallback=True,
+                )
                 # v1.9.2 (supersedes v1.9.1 PR #31, P1 fix): hash-binding
-                # for COVERING receipts. Mirrors the expected-loop check at
-                # :1563+. v1.9.1 omitted this; a mutated dispatch-result
-                # entry referenced by a covering fallback receipt could
-                # silently certify completion. Reuses existing diagnostics
-                # (dispatch-{prompt,artifact}-hash-mismatch /
-                # dispatch-artifact-path-mismatch / dispatch-entry-not-found).
-                #
-                # Gated on `not skip_dispatch` to mirror the expected-loop's
-                # behavior under --skip-dispatch-verification: that flag is
-                # the fixture-test-harness opt-out (gated by
-                # LLM_DEV_TEST_FIXTURE=1; production CI must NOT pass it).
-                # v1.8 fixtures use the flag and intentionally model
-                # operator-judged receipts whose artifact diverges from a
-                # shared dispatch-result file. Production / v1.9.x adopter
-                # runs do NOT pass the flag and DO get the binding check.
-                # The P2 fix (verify-all.sh's v1.9.x loop without --skip)
-                # is what ensures CI actually exercises the bound path.
+                # for COVERING receipts mirrors the expected-loop check.
+                # Gated on `not skip_dispatch` so v1.8 fixtures (which use
+                # --skip-dispatch-verification under LLM_DEV_TEST_FIXTURE=1
+                # to model operator-judged receipts whose artifact
+                # diverges from a shared dispatch-result file) preserve
+                # their semantics. Production / v1.9.x adopter runs do
+                # NOT pass the flag and DO get the binding check.
                 if not skip_dispatch:
-                    FALLBACK_STATUSES_K = {
-                        "completed",
-                        "provider-limited-fallback-complete",
-                        "operator-judged-fallback-complete",
-                    }
                     if matching_k is None:
-                        problems.append(
-                            f"dispatch-entry-not-found: covering receipt {key_k} round={rnd_k} "
-                            f"no entry in {result_path_k.name} with family={fam_k!r} role={role_k!r}"
-                        )
-                    else:
-                        # D.4 fix (mirrors the expected-loop fix above for
-                        # peer F1 + adversarial F1): require dispatch-result
-                        # side to normalize / be non-empty string when the
-                        # receipt has the corresponding field. Without this
-                        # the missing-field bypass exploited by adopter
-                        # review 2026-05-23 vector (d) re-opens here in the
-                        # covering loop the same way it opened in the
-                        # expected loop.
-                        status_raw_k = matching_k.get("status")
-                        status_value_k = status_raw_k.strip() if isinstance(status_raw_k, str) else ""
-                        if status_value_k not in FALLBACK_STATUSES_K:
+                        rejected_first_k = info_k.get("rejected_status_first")
+                        if info_k.get("ambiguous"):
                             problems.append(
                                 f"dispatch-entry-not-found: covering receipt {key_k} round={rnd_k} "
-                                f"entry status={status_raw_k!r} not in recognized completion "
-                                f"set {sorted(FALLBACK_STATUSES_K)}"
+                                f"multiple entries in {result_path_k.name} with "
+                                f"family={fam_k!r} role={role_k!r} but none hash-match the "
+                                f"receipt (prompt/artifact/path)"
+                            )
+                        elif rejected_first_k is not None:
+                            problems.append(
+                                f"dispatch-entry-not-found: covering receipt {key_k} round={rnd_k} "
+                                f"entry status={rejected_first_k.get('status')!r} not in recognized completion "
+                                f"set {sorted(FALLBACK_STATUSES)}"
                             )
                         else:
-                            r_prompt_k = normalize_sha(r_k.get("prompt_sha256"))
-                            e_prompt_k = normalize_sha(matching_k.get("prompt_sha256"))
-                            if r_prompt_k:
-                                if not e_prompt_k:
-                                    problems.append(
-                                        f"dispatch-entry-not-found: covering receipt {key_k} round={rnd_k} "
-                                        f"receipt has prompt_sha256 but matched entry's "
-                                        f"prompt_sha256 is missing, empty, or non-string/non-hex: "
-                                        f"{matching_k.get('prompt_sha256')!r}"
-                                    )
-                                elif r_prompt_k != e_prompt_k:
-                                    problems.append(
-                                        f"dispatch-prompt-hash-mismatch: covering receipt {key_k} round={rnd_k} "
-                                        f"receipt.prompt_sha256={r_prompt_k} "
-                                        f"dispatch_result.prompt_sha256={e_prompt_k}"
-                                    )
-                            r_artifact_hash_k = normalize_sha(r_k.get("output_artifact_sha256"))
-                            e_artifact_hash_k = normalize_sha(matching_k.get("artifact_sha256"))
-                            if r_artifact_hash_k:
-                                if not e_artifact_hash_k:
-                                    problems.append(
-                                        f"dispatch-entry-not-found: covering receipt {key_k} round={rnd_k} "
-                                        f"receipt has output_artifact_sha256 but matched entry's "
-                                        f"artifact_sha256 is missing, empty, or non-string/non-hex: "
-                                        f"{matching_k.get('artifact_sha256')!r}"
-                                    )
-                                elif r_artifact_hash_k != e_artifact_hash_k:
-                                    problems.append(
-                                        f"dispatch-artifact-hash-mismatch: covering receipt {key_k} round={rnd_k} "
-                                        f"receipt.output_artifact_sha256={r_artifact_hash_k} "
-                                        f"dispatch_result.artifact_sha256={e_artifact_hash_k}"
-                                    )
-                            r_artifact_path_k = (r_k.get("output_artifact_path") or "").strip()
-                            e_artifact_path_raw_k = matching_k.get("artifact_path")
-                            e_artifact_path_k = e_artifact_path_raw_k.strip() if isinstance(e_artifact_path_raw_k, str) else ""
-                            if r_artifact_path_k:
-                                if not e_artifact_path_k:
-                                    problems.append(
-                                        f"dispatch-entry-not-found: covering receipt {key_k} round={rnd_k} "
-                                        f"receipt has output_artifact_path but matched entry's "
-                                        f"artifact_path is missing, empty, or non-string: "
-                                        f"{e_artifact_path_raw_k!r}"
-                                    )
-                                elif Path(r_artifact_path_k).name != Path(e_artifact_path_k).name:
-                                    problems.append(
-                                        f"dispatch-artifact-path-mismatch: covering receipt {key_k} round={rnd_k} "
-                                        f"receipt={r_artifact_path_k!r} "
-                                        f"dispatch_result={e_artifact_path_k!r}"
-                                    )
+                            problems.append(
+                                f"dispatch-entry-not-found: covering receipt {key_k} round={rnd_k} "
+                                f"no entry in {result_path_k.name} with family={fam_k!r} role={role_k!r}"
+                            )
+                    else:
+                        # Cross-checks still authoritative (v1.9.3 D.4
+                        # missing-field guards preserved here so a
+                        # single-tier-single-candidate with wrong/absent
+                        # hash side still surfaces).
+                        r_prompt_k = receipt_prompt_k
+                        e_prompt_k = normalize_sha(matching_k.get("prompt_sha256"))
+                        if r_prompt_k:
+                            if not e_prompt_k:
+                                problems.append(
+                                    f"dispatch-entry-not-found: covering receipt {key_k} round={rnd_k} "
+                                    f"receipt has prompt_sha256 but matched entry's "
+                                    f"prompt_sha256 is missing, empty, or non-string/non-hex: "
+                                    f"{matching_k.get('prompt_sha256')!r}"
+                                )
+                            elif r_prompt_k != e_prompt_k:
+                                problems.append(
+                                    f"dispatch-prompt-hash-mismatch: covering receipt {key_k} round={rnd_k} "
+                                    f"receipt.prompt_sha256={r_prompt_k} "
+                                    f"dispatch_result.prompt_sha256={e_prompt_k}"
+                                )
+                        r_artifact_hash_k = receipt_artifact_k
+                        e_artifact_hash_k = normalize_sha(matching_k.get("artifact_sha256"))
+                        if r_artifact_hash_k:
+                            if not e_artifact_hash_k:
+                                problems.append(
+                                    f"dispatch-entry-not-found: covering receipt {key_k} round={rnd_k} "
+                                    f"receipt has output_artifact_sha256 but matched entry's "
+                                    f"artifact_sha256 is missing, empty, or non-string/non-hex: "
+                                    f"{matching_k.get('artifact_sha256')!r}"
+                                )
+                            elif r_artifact_hash_k != e_artifact_hash_k:
+                                problems.append(
+                                    f"dispatch-artifact-hash-mismatch: covering receipt {key_k} round={rnd_k} "
+                                    f"receipt.output_artifact_sha256={r_artifact_hash_k} "
+                                    f"dispatch_result.artifact_sha256={e_artifact_hash_k}"
+                                )
+                        r_artifact_path_k = receipt_artifact_path_k
+                        e_artifact_path_raw_k = matching_k.get("artifact_path")
+                        e_artifact_path_k = e_artifact_path_raw_k.strip() if isinstance(e_artifact_path_raw_k, str) else ""
+                        if r_artifact_path_k:
+                            if not e_artifact_path_k:
+                                problems.append(
+                                    f"dispatch-entry-not-found: covering receipt {key_k} round={rnd_k} "
+                                    f"receipt has output_artifact_path but matched entry's "
+                                    f"artifact_path is missing, empty, or non-string: "
+                                    f"{e_artifact_path_raw_k!r}"
+                                )
+                            elif Path(r_artifact_path_k).name != Path(e_artifact_path_k).name:
+                                problems.append(
+                                    f"dispatch-artifact-path-mismatch: covering receipt {key_k} round={rnd_k} "
+                                    f"receipt={r_artifact_path_k!r} "
+                                    f"dispatch_result={e_artifact_path_k!r}"
+                                )
                 # Intent dispatch_method from intents[] or top-level.
                 intent_method_k = ""
                 intent_entries_k = intent_doc_k.get("intents") or intent_doc_k.get("dispatches") or []

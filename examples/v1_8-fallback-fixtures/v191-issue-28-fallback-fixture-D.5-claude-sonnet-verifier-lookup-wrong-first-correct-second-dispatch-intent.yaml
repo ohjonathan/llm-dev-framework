@@ -1,0 +1,7 @@
+intents:
+- dispatch_id: v191-issue-28-fallback-fixture-D.5-claude-sonnet-verifier
+  family: claude-sonnet
+  role: verifier
+  phase: D.5
+  deliverable_id: v191-issue-28-fallback-fixture
+  dispatch_method: external-cli

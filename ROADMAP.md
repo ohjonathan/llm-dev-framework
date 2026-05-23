@@ -27,6 +27,66 @@ bundle to `frameworks/llm-dev-vN+1/`.
 
 ---
 
+## v1.9.4 — Dispatch-Entry Lookup Helper (closes v1.9.3 D.2 F3-PEER + F2-ADV)
+
+**Driver.** v1.9.3's D.2 codex peer review (F3-PEER) and adversarial
+review (F2-ADV) flagged two should-fix findings that the slice
+deferred to v1.9.4 with retro notes:
+
+- **F3-PEER.** Expected-fallback and covering-fallback dispatch-result
+  entry lookup paths had inconsistent tier orders
+  (`exact → family/role-only` vs. `exact → legacy prefix → family/role-only`).
+- **F2-ADV.** When multiple `(family, role)` candidates existed in any
+  tier, first-match-wins. Ordering-dependent silent acceptance.
+
+**Scope (v1.9.4 — lookup-helper only).**
+
+- A shared `_match_dispatch_entry` helper inside
+  `scripts/verify-lifecycle.sh` that all three lookup call sites (strict,
+  expected-fallback, covering-fallback) delegate to. Lookup tier order:
+  `exact → (optional) legacy_prefix → (optional) family_role`. Status
+  filtering applied inside the helper. Hash-tiebreaking inside a tier
+  scores candidates by how many of `prompt_sha256 / artifact_sha256 /
+  artifact_path basename` agree with the receipt side and picks the
+  highest-scoring entry; when multiple candidates score zero (none
+  hash-match), helper returns None + `ambiguous=True` so the caller
+  emits the existing `dispatch-entry-not-found` diagnostic with a
+  "multiple entries... none hash-match" message. **No new diagnostic
+  names.**
+- Three new fixtures wired into the `v1_9x_fallback_fixtures` loop in
+  `scripts/verify-all.sh`: (1) wrong-first/correct-second (positive,
+  D.5 verifier slot); (2) no-match-ambiguous (negative); (3)
+  covering-mirror wrong-first/correct-second (positive, B.1
+  adversarial slot — proves the helper's correctness across roles +
+  phases).
+- Schema enum widened additively to accept `manifest_version: "1.9.4"`.
+  No new schema fields.
+
+**Preserved invariants.** All v1.9.3 hash-binding semantics carry
+forward unchanged. `scripts/verify-family-dispatch.sh` remains
+untouched (v1.9.4's manifest reinforces via `forbidden_paths`).
+Strict-P3 stays strict. The G-scope-1 invariant from v1.9.1 holds.
+
+**Deferred (intentionally split out).** **Framework-slice
+self-receipting convention** — the v1.9.3 retro's secondary v(N+1)
+candidate. The orchestrator prompt's "scope split rule" triggered
+because the convention needs new lifecycle statuses
+(orchestrator-authored D.3/D.4/D.6 receipts are not in the strict-P3
+receipt model), broad template rewrites (07/08/15), and cannot be
+dogfooded honestly inside one slice (chicken-and-egg: the slice's own
+review evidence must exist before it can be receipted). The
+continuation prompt lives at
+[docs/handoffs/2026-05-23-v1-9-5-framework-slice-self-receipting-orchestrator-prompt.md](docs/handoffs/2026-05-23-v1-9-5-framework-slice-self-receipting-orchestrator-prompt.md).
+Re-evaluated for v1.9.5.
+
+**Still deferred to v1.10.0.**
+[#26](https://github.com/ohjonathan/llm-dev-framework/issues/26)
+(review-family chain-depth reporting) and
+[#27](https://github.com/ohjonathan/llm-dev-framework/issues/27)
+(live-doc stale-phrase sweep) remain on the v1.10.0 candidate list.
+
+---
+
 ## v1.9.3 — Provider-Limited Fallback Verifier Repair & Hash-Binding (Issue #28, supersedes v1.9.1 PR #31)
 
 **Driver.** GitHub issue

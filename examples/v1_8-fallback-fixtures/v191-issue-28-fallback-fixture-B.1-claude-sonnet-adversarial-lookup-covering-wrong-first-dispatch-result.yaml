@@ -1,0 +1,37 @@
+results:
+- dispatch_id: v191-issue-28-fallback-fixture-B.1-claude-sonnet-adversarial
+  family: claude-sonnet
+  role: adversarial
+  phase: B.1
+  deliverable_id: v191-issue-28-fallback-fixture
+  status: completed
+  exit_code: 0
+  prompt_sha256: 097ee0a5451eb61552a6319c77ace1a9bd7d6ead33509e8cf580610ee22f5e8b
+  artifact_path: artifacts/lookup-covering-wrong-first-decoy.md
+  artifact_sha256: f00ddeadf00ddeadf00ddeadf00ddeadf00ddeadf00ddeadf00ddeadf00ddead
+  started_at: '2026-05-23T00:00:00Z'
+  ended_at: '2026-05-23T00:00:30Z'
+  evidence_cap: direct-run
+  execution_provider: claude
+  execution_cli: claude-sonnet
+  raw_output_path: transcripts/v191-issue-28-fallback-fixture-B.1-claude-sonnet-adversarial-lookup-covering-wrong-first.raw.txt
+  dispatch_method: operator-judged-fallback
+  fallback_reason: codex CLI harness-blocked; B.1 adversarial decoy
+- dispatch_id: v191-issue-28-fallback-fixture-B.1-claude-sonnet-adversarial
+  family: claude-sonnet
+  role: adversarial
+  phase: B.1
+  deliverable_id: v191-issue-28-fallback-fixture
+  status: completed
+  exit_code: 0
+  prompt_sha256: 097ee0a5451eb61552a6319c77ace1a9bd7d6ead33509e8cf580610ee22f5e8b
+  artifact_path: artifacts/v191-issue-28-fallback-fixture-B.1-claude-sonnet-adversarial.md
+  artifact_sha256: 0673af29a451b3218a52fc4ff1f85cb662585d5895c2ddfde5f2db6fe1324ffb
+  started_at: '2026-05-23T00:00:00Z'
+  ended_at: '2026-05-23T00:00:30Z'
+  evidence_cap: direct-run
+  execution_provider: claude
+  execution_cli: claude-sonnet
+  raw_output_path: transcripts/v191-issue-28-fallback-fixture-B.1-claude-sonnet-adversarial-lookup-covering-wrong-first.raw.txt
+  dispatch_method: operator-judged-fallback
+  fallback_reason: codex CLI harness-blocked; B.1 adversarial cover

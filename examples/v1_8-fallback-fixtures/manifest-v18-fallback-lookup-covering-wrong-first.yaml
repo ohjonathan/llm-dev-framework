@@ -1,0 +1,89 @@
+# v1.9.1 (Issue #28) fixture: external-cli → no-CLI fallback transition.
+#
+# Each fallback receipt carries its own dispatch-intent / dispatch-result
+# pair whose dispatch_method honestly records the no-CLI provenance.
+# The new fallback provenance check in verify-lifecycle.sh validates
+# dispatch_method consistency for these receipts; strict-P3 candidate
+# receipts (none in this fixture) would still go through
+# verify-family-dispatch.sh --require-complete unchanged.
+
+manifest_version: "1.8.0"
+id: v191-issue-28-fallback-fixture
+slug: v191-issue-28-fallback-fixture
+
+summary: "v1.9.1 issue #28 fixture: all-fallback receipts exercising the new fallback provenance check."
+owners: ["Jonathan Oh"]
+
+scope:
+  allowed_paths:
+    - manifest/v191-issue-28-fallback-fixture.yaml
+    - examples/v1_8-fallback-fixtures/
+  forbidden_paths: []
+  forbidden_symbols: []
+  cardinality_assertions: []
+
+artifacts:
+  spec: examples/v1_8-fallback-fixtures/manifest-v18-external-cli-fell-back-to-no-cli.yaml
+
+lifecycle_receipt_inventory_path: receipts-v191-issue-28-fallback-fixture-lookup-covering-wrong-first.yaml
+
+model_assignments:
+  - phase: A
+    assignments:
+      claude-opus: spec-author
+  - phase: B.1
+    assignments:
+      claude-sonnet: peer
+      gemini: alignment
+      codex: adversarial
+  - phase: D.5
+    assignments:
+      codex: verifier
+
+watch_item: "provider-limited fallback labeling must never be claimed as strict P3."
+
+gate_prerequisites: []
+tracker: { path: "docs/trackers/v191-issue-28-fallback-fixture.md", columns: [phase, owner, status] }
+branch_map: { default: main }
+
+fallback_evidence_mode: provider_limited_fallback
+
+harness_blocked_families:
+  - family: codex
+    provider: openai
+    affected_phases: [B.1, D.5]
+    affected_role: adversarial
+    blockage_category: harness_blocked
+    blockage_evidence_path: blockage-evidence/codex-exec-blocked.txt
+    blockage_evidence_sha256: 83386dbfac5eab3a14484c954d780a132cb02e69ada1bc3ed590002533f6ba6e
+    first_observed: "2026-05-23T00:00:00Z"
+    retry_policy: "three retries with 30s/2m/5m backoff; harness refuses each time"
+    fallback_route: "claude-sonnet (same-provider; warning-only)"
+    re_adjudication_owner: "Jonathan Oh"
+
+provider_limited_review_exception:
+  scope: "B.1 adversarial role and D.5 verifier role"
+  strict_p3_roles_unsatisfied: [adversarial, verifier]
+  fallback_roles_used: [adversarial, verifier]
+  evidence_type: framework_fallback_evidence
+  strict_p3_certified: false
+  authorization_ref: "synthetic fixture authorization: not real authorization"
+  caveat_text: "Strict P3 is not certified for this fixture; provider-limited fallback is warning-only and cannot be marketed as strict closure."
+
+re_adjudication_queue:
+  - id: ra-codex-B1-adversarial
+    artifact_under_judgment: artifacts/v191-issue-28-fallback-fixture-B.1-claude-sonnet-adversarial.md
+    blocked_family_ref: codex
+    reason: "Same-provider adversarial coverage for codex B.1 slot under FW-DEFICIENCY-001."
+    rerun_trigger: "codex CLI access restored"
+    owner: "Jonathan Oh"
+    priority: normal
+    status: pending
+  - id: ra-codex-D5-verifier
+    artifact_under_judgment: artifacts/v191-issue-28-fallback-fixture-D.5-claude-sonnet-verifier.md
+    blocked_family_ref: codex
+    reason: "Fallback verifier judgment for the codex D.5 slot."
+    rerun_trigger: "codex CLI access restored"
+    owner: "Jonathan Oh"
+    priority: high
+    status: pending
