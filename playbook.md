@@ -1734,3 +1734,72 @@ Before declaring v1.0.0 stable, run the framework on itself:
 3. Meta-consolidate. Fix blockers. Bump to v1.0.0.
 
 This is the intended first use of the framework in the host project.
+
+## Framework-slice self-receipting (v1.9.5+) — operator guidance
+
+When you are authoring a *framework slice* (a deliverable that
+modifies the framework bundle itself rather than user-facing code),
+you have two honest paths at D.6:
+
+1. **Receipts-only path (default).** The slice produces canonical
+   B.1 / D.2 / D.5 receipts only. D.6 narrates D.3 / D.4 / D.6
+   prose without mechanical hash-binding.
+   `scripts/verify-lifecycle.sh` exits `review_pending` because the
+   receipts side does not cover D.3 / D.4 / D.6. This is the v1.9.4-
+   and-earlier default and is still permitted.
+
+2. **Self-receipting path (v1.9.5+).** The slice produces canonical
+   B.1 / D.2 / D.5 receipts AND declares
+   `lifecycle_receipt_inventory_path` pointing at a v3 inventory
+   that ALSO carries `orchestrator_artifacts[]` for D.3 / D.4 / D.6.
+   `scripts/verify-lifecycle.sh --mode provider-limited-fallback`
+   exits `provider_limited_fallback_complete` instead of
+   `review_pending` because the convention discharges the
+   orchestrator-authored decision artifacts via hash-binding.
+   **Note (PR #36 round-2):** `schema_version: 3` REQUIRES a
+   non-empty `orchestrator_artifacts[]` list. A v3 inventory
+   without it fails closed with
+   `orchestrator-artifact-required-under-v3` at both the schema
+   layer and the verifier layer — there is no "v3-shaped but
+   convention-opted-out" inventory. If you want receipts-only
+   proof, stay on `schema_version: 2`.
+
+**When to adopt the self-receipting path.**
+
+- The slice's D.5 verifier family is DISTINCT from the orchestrator's
+  author family (no dogfood overlap). Then `orchestrator_artifacts[]`
+  validate without triggering the re-adjudication rule.
+- The slice's D.5 verifier family OVERLAPS the orchestrator's author
+  family (common dogfood case — both claude). Then each D.3 / D.6
+  orchestrator_artifact MUST declare a `re_adjudication_ref` that
+  resolves in `manifest.re_adjudication_queue[]`. Add the queue
+  entry at Phase D.5 / D.6 once the actual artifact paths exist
+  (the `artifact_under_judgment` field requires a concrete path).
+  v1.9.5 itself defaults to **fixture-only proof** with the dogfood
+  pass deferred to v1.9.6 — adopt this same pattern when you hit the
+  same overlap.
+
+**What `orchestrator_artifacts[]` cannot do.**
+
+- Discharge a missing receipt tuple. The receipts side at
+  B.1 / B.2 / D.2 / D.5 remains the sole proof of independent
+  review / verifier execution. Orchestrator artifacts are
+  lifecycle-ADJACENT, not lifecycle-REPLACEMENT.
+- Certify strict-P3. The defensive constant
+  `counts_toward_strict_p3: false` is verifier-enforced — setting it
+  to `true` fires `orchestrator-artifact-strict-p3-claim-rejected`
+  and hard-fails regardless of mode. Self-receipting is a
+  `provider_limited_fallback`-mode discharge mechanism only.
+
+**D.6 mechanical-backing rule.** The slice's D.6 gate file body
+MUST cite every D.3 and D.4 `orchestrator_artifacts[].output_artifact_sha256`
+verbatim (D.6's own sha cannot self-cite; the regression guard
+skips the self-row). This converts the v1.9.5 acceptance criterion
+#5 "D.6 wording becomes mechanically backed" from prose into a
+grep-checkable assertion. See the v1.9.5 manifest's
+`RG-v195-d6-cites-orchestrator-artifact-sha` regression guard for
+the canonical check.
+
+See
+[docs/specs/v1.9.5-framework-slice-self-receipting-spec.md](docs/specs/v1.9.5-framework-slice-self-receipting-spec.md)
+§ 2 for the full Phase A answers and § 6 for the fixture catalog.

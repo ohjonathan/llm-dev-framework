@@ -27,6 +27,66 @@ bundle to `frameworks/llm-dev-vN+1/`.
 
 ---
 
+## v1.9.5 — Framework-Slice Self-Receipting Convention
+
+**Driver.** The framework-slice self-receipting candidate split out
+of v1.9.4 per the orchestrator prompt's Scope Split Rule (criteria
+1/2/3 applied — see the v1.9.4 retro). v1.9.5 lands the convention
+that lets framework slices' orchestrator-authored D.3 / D.4 / D.6
+decision artifacts be mechanically hash-bound (instead of relying on
+D.6 prose to compensate for the absent receipt surface).
+
+**Scope (v1.9.5 — convention only).**
+
+- `manifest/lifecycle-receipt-inventory.schema.yaml` bumps to v3
+  (additive on the inventory shape). New top-level
+  `orchestrator_artifacts[]` array, **REQUIRED with `minItems: 1`
+  when `schema_version: 3`** (PR #36 P1 round-2 closure). v1 / v2
+  inventories validate unchanged; adopters who do not want the
+  convention stay on `schema_version: 2`.
+- `manifest/deliverable-manifest.schema.yaml` widens
+  `manifest_version` enum to include `"1.9.5"`. No new fields.
+- `scripts/verify-lifecycle.sh` extended with the
+  `orchestrator_artifacts[]` validator: hash-binding, frontmatter
+  contract, defensive `counts_toward_strict_p3: false` constant,
+  re-adjudication rule for the same-family dogfood case. Five new
+  diagnostics, none recycled. Strict-P3 mode is unchanged.
+- `scripts/verify-all.sh` gains the `v1_9_5_self_receipting_fixtures`
+  loop (11 fixtures end-to-end without `--skip-dispatch-verification`
+  — 8 covering AC #1-#5 + defensive constant + AC #5 mechanical
+  enforcement, plus 3 round-2 fixtures pinning the v3-bypass closure).
+- Templates `05-review-board-adversarial.md`,
+  `07-final-approval-gate.md`, `08-retrospective.md`,
+  `15-verifier.md` gain optional sections for the convention plus
+  the v1.9.4-retro companion lesson (pipeline-position-interaction
+  probe family).
+- Doctrine refresh: `framework.md`, `playbook.md`, `README.md`,
+  `CHANGELOG.md`, this `ROADMAP.md`, and a v1.9.5 amendment block in
+  `docs/specs/v1.8-provider-limited-fallback-spec.md`.
+
+**Preserved invariants.** Strict-P3 stays strict; orchestrator
+artifacts NEVER discharge a missing receipt tuple and NEVER certify
+strict-P3 (defensive constant verifier-enforced).
+`scripts/verify-family-dispatch.sh` is untouched (G-scope-1 carried
+forward from v1.9.1 / v1.9.3 / v1.9.4).
+
+**Deferred to v1.9.6.**
+
+- Honest cross-family dogfood pass for v1.9.5 itself (re-adjudication
+  queue item `ra-v195-claude-self-d5-verifier` queues the rerun).
+- `--allow-warn` + v3 inventory + legacy v1.5.1 `p3_exception` compat
+  regression-guard fixture.
+- v1.9.4 retro item #8 schema candidates (`supersedes:` top-level,
+  `supersession` gate category, richer `regression_guards` shape).
+- Three v1.9.4 D.2 nits (F2-PEER docstring, F3-PEER `_select`
+  comment, F2-ADV `dispatch_method` tiebreak) — not landed in v1.9.5
+  to keep the slice focused on the convention.
+
+#26 (review-family chain-depth reporting) and #27 (live-doc stale-
+phrase sweep) remain deferred to v1.10.0.
+
+---
+
 ## v1.9.4 — Dispatch-Entry Lookup Helper (closes v1.9.3 D.2 F3-PEER + F2-ADV)
 
 **Driver.** v1.9.3's D.2 codex peer review (F3-PEER) and adversarial

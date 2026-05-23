@@ -1,0 +1,24 @@
+---
+id: v1-9-5-fixture-framework-slice-D.2-gemini-alignment
+deliverable_id: v1-9-5-fixture-framework-slice
+phase: D.2
+role: alignment
+family: gemini
+status: completed
+evidence_labels_used: [direct-run]
+provider_limited_fallback: true
+canonical_p3_evidence: false
+---
+
+> ⚠️ Provider-limited fallback artifact.
+> strict_p3_gap: codex CLI harness-blocked; FW-DEFICIENCY-001.
+> fallback_authorization_ref: synthetic fixture authorization.
+> This artifact does NOT certify strict-P3.
+
+# Alignment review — v1-9-5-fixture-framework-slice D.2 (gemini)
+
+## Summary
+Approve. Self-contained fixture for v1.9.5 self-receipting.
+
+## Verdict
+approve

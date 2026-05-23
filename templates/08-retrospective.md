@@ -388,6 +388,47 @@ retrospective itself. This ordering is normative: the Phase E session
 completes with (1) retrospective authored and committed, then (2) archive
 command executed.
 
+## Framework-slice self-receipting status (v1.9.5+)
+
+When the slice's manifest declares `lifecycle_receipt_inventory_path`
+at a v3 inventory with `orchestrator_artifacts[]` populated, the
+retro frontmatter MAY include the optional `self_receipting:` block
+and the narrative MUST include a "Self-receipting status" section.
+
+**Frontmatter shape:**
+
+```yaml
+self_receipting:
+  inventory_path: review-board/<slug>-lifecycle-receipts.yaml
+  schema_version: 3
+  orchestrator_artifacts_complete: true   # or false (and explain in narrative)
+  dogfood_gap_disclosure: |
+    Free text. State whether the slice's own D.2 / D.5 / D.3 / D.4 /
+    D.6 artifacts produced real receipts + orchestrator_artifacts
+    during this run, OR whether the slice proves the convention via
+    fixtures only (fixture-only is honest; see v1.9.5 retro for the
+    canonical example).
+```
+
+**Narrative section "Self-receipting status":**
+
+- State whether this slice dogfooded the convention on its own
+  artifacts (yes / partial / no).
+- If partial / no, name the gap (e.g., "claude D.5 same-family
+  overlap; cross-family rerun queued via re_adjudication_queue").
+- Reference the fixture-only proof if the slice proves the
+  convention via `examples/<slice>-fixtures/` rather than its own
+  inventory.
+- Carry any open items into the v(N+1) candidates section.
+
+**Why this section matters.** Framework-slice self-receipting was
+introduced in v1.9.5 to close the `review_pending`-by-design gap
+for framework slices whose D.3 / D.4 / D.6 orchestrator-authored
+artifacts had no mechanical surface. The retro is the canonical
+place to record honest dogfood status (or gap) — the convention's
+adoption is a release-quality signal that downstream slices should
+not have to reverse-engineer from commit history.
+
 ## END RETROSPECTIVE
 
 ## `<FINAL_REPORT_SCHEMA>`

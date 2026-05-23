@@ -334,6 +334,36 @@ Approve | Needs Fixes | Re-scope
   mode with a cross-provider second pass. See `framework.md § P3
   Adversarial-family invariant`.
 
+## Pipeline-position-interaction probe family (v1.9.5+)
+
+When the artifact under review introduces or refactors a multi-tier
+pipeline check (e.g., a verifier with strict tier → fallback tier →
+loose tier; a dispatch lookup with exact → prefix → family/role
+tiers; a status filter relocated across pipeline stages), the
+adversarial matrix MUST include the **tier-fallthrough soundness**
+probe family:
+
+> **Probe T-FT.** For each tier *T* in the pipeline, construct a
+> scenario where *T* has a structural match but every match in *T*
+> is rejected by the per-tier filter (status, hash, etc.) AND a
+> looser downstream tier would silently pass with an unrelated
+> entry. The honest behavior is for *T* to remain TERMINAL — i.e.,
+> the rejection in *T* surfaces; the looser tier does NOT silently
+> back the rejected receipt.
+
+This probe class was added after v1.9.4 PR #35 reviewer-P1
+(tier-terminal-on-structural-match) exposed an exact-id-with-status-
+rejected fixture that fell through to a hash-matching looser tier
+and was silently backed. The v1.9.4 retro flagged the gap: when a
+refactor moves a check (e.g., a status filter) from one pipeline
+position to another, the adversarial matrix must include vectors
+that exercise the pipeline-position interaction.
+
+Mandatory under: refactors that move a per-tier filter
+(`accepted_statuses`, role-match, family-match, hash-match) into or
+out of a tier; introduction of a new tier; reordering of tiers.
+Advisory otherwise.
+
 ## END ADVERSARIAL REVIEW
 
 ## `<FINAL_REPORT_SCHEMA>`

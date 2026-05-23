@@ -3,6 +3,126 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
+## v1.9.5 — Framework-Slice Self-Receipting Convention
+
+Patch release that lands the framework-slice self-receipting
+convention deferred from v1.9.3 retro item #2 and split out of v1.9.4
+per the orchestrator prompt's Scope Split Rule (criteria 1/2/3
+applied: new lifecycle statuses, broad template rewrites, honest-
+dogfood infeasibility — see the v1.9.4 retro for the rationale).
+
+The slice closes the "`review_pending`-by-design" gap that framework
+slices (v1.9.3, v1.9.4) hit when their orchestrator-authored D.3 /
+D.4 / D.6 decision artifacts had no mechanical receipt surface:
+
+- **Schema v3 (additive on the inventory shape)** in
+  `manifest/lifecycle-receipt-inventory.schema.yaml`. `schema_version`
+  enum widens from `[1, 2]` to `[1, 2, 3]`. New top-level array
+  `orchestrator_artifacts[]` carries hash-bound attestations for
+  D.3 / D.4 / D.6 (canonical-consolidator / fix-author /
+  final-approval roles). Receipts side is unchanged — the closed
+  `B.1 / B.2 / D.2 / D.5` phase enum and strict-P3 semantics carry
+  forward. `orchestrator_artifacts` is **REQUIRED on v3 inventories**
+  (PR #36 P1 round-2 closure — the v3 branch of `allOf` enforces
+  presence + `minItems: 1`; without this rule a v3 inventory could
+  bypass the convention down to receipts-only proof) and FORBIDDEN
+  under v1 / v2. Existing v1 / v2 inventories validate unchanged.
+  Adopters who do not want the self-receipting convention stay on
+  `schema_version: 2`.
+- **`manifest_version` enum bump** in
+  `manifest/deliverable-manifest.schema.yaml` adds `"1.9.5"`. No new
+  top-level manifest fields.
+- **Verifier extension** in `scripts/verify-lifecycle.sh`: the
+  `inv_schema not in (1, 2)` guard widens to include 3; new helpers
+  `_load_orchestrator_artifacts` and `_validate_orchestrator_artifact`
+  validate each artifact's hash-binding, frontmatter contract
+  (`deliverable_id` + `phase` match), defensive
+  `counts_toward_strict_p3: false` constant, and re-adjudication
+  requirement for judgment-bearing dogfood cases (phase ∈ {D.3, D.6}
+  AND author_family overlaps the D.2 / D.5 receipt families). Under
+  `--mode provider-limited-fallback` the verifier additionally
+  requires the full `(D.3, canonical-consolidator)` +
+  `(D.4, fix-author)` + `(D.6, final-approval)` tuple set when
+  `orchestrator_artifacts[]` is present. Six new diagnostics, none
+  recycled: `orchestrator-artifact-hash-mismatch`,
+  `orchestrator-artifact-tuple-missing`,
+  `orchestrator-artifact-frontmatter-mismatch`,
+  `orchestrator-artifact-re-adjudication-missing`,
+  `orchestrator-artifact-strict-p3-claim-rejected`, and
+  `orchestrator-artifact-required-under-v3` (added in PR #36 P1
+  round-2 closure; fires when `schema_version: 3` and
+  `orchestrator_artifacts` is missing / empty / non-list).
+- **Eleven fixtures** under
+  `examples/v1_9_5-self-receipting-fixtures/` cover all five
+  acceptance criteria from the orchestrator prompt, the defensive
+  `counts_toward_strict_p3: false` constant, the AC #5 mechanical-
+  backing enforcement, and the three PR #36 P1 round-2 closure
+  bypass shapes (v3-missing / v3-empty / v3-malformed
+  `orchestrator_artifacts`). All eleven run end-to-end in
+  `scripts/verify-all.sh` without `--skip-dispatch-verification`
+  (new `v1_9_5_self_receipting_fixtures` loop). The `--allow-warn` +
+  v3 inventory + legacy v1.5.1 `p3_exception` compat regression guard
+  is deferred to v1.9.6 (its strict-P3 path requires
+  `verify-family-dispatch.sh`-shaped dispatch files that aren't worth
+  building solely for the legacy-compat guard).
+- **Templates updated:**
+  `templates/07-final-approval-gate.md` (new `G-self-receipt-*`
+  prerequisite rows), `templates/08-retrospective.md` (optional
+  `self_receipting:` frontmatter + narrative section),
+  `templates/15-verifier.md` (self-receipting mode section for D.5),
+  `templates/05-review-board-adversarial.md` (companion lesson from
+  v1.9.4 retro: pipeline-position-interaction probe family).
+- **Doctrine refresh:** `framework.md`, `playbook.md`, `README.md`,
+  this CHANGELOG, `ROADMAP.md`, and a v1.9.5 amendment block in
+  `docs/specs/v1.8-provider-limited-fallback-spec.md`.
+
+**Strict-P3 is NOT weakened.** Orchestrator artifacts NEVER discharge
+a missing receipt tuple and NEVER certify strict-P3 (the defensive
+constant is verifier-enforced). The receipts side (B.1 / B.2 / D.2 /
+D.5) stays the sole basis for strict-P3 closure. The issue-5
+strict-P3 production fixture, all v1.8 fallback fixtures, and all
+v1.9.x dispatch-helper fixtures continue to pass unchanged.
+
+**Dogfooding.** v1.9.5 proves the convention via the eleven-fixture
+suite; the slice's own D.5 verifier is claude (same family as the
+orchestrator's author), so the v1.9.5 manifest itself does NOT carry
+a v3 inventory (would trigger the same-family re-adjudication rule
+without resolving evidence). Honest cross-family rerun is queued for
+v1.9.6 (`re_adjudication_queue` candidate
+`ra-v195-claude-self-d5-verifier` documented in
+`docs/retros/v1-9-5-framework-slice-self-receipting-retro.md`).
+
+`scripts/verify-family-dispatch.sh` is untouched (G-scope-1 invariant
+carried forward from v1.9.1 / v1.9.3 / v1.9.4; reinforced by
+v1.9.5's `forbidden_paths`).
+
+**PR #36 round-2 P1 closure (adopter review 2026-05-23).** The
+original v1.9.5 design treated `orchestrator_artifacts[]` as
+optional even on v3 inventories. An adopter reviewer found that a
+v3 inventory could omit / empty / malform the field and still
+discharge `review_pending` via the receipts-only path, defeating
+the convention's load-bearing claim. Round-2 closes the bypass at
+both layers:
+
+- **Schema:** v3 branch of `allOf` now requires
+  `orchestrator_artifacts` with `minItems: 1`. Missing, empty, or
+  non-list values are rejected by `check-jsonschema`.
+- **Verifier:** when `inv_schema == 3`, the verifier enforces
+  presence + list-shape + non-empty independently of the schema
+  layer, emitting new diagnostic
+  `orchestrator-artifact-required-under-v3`. Defense in depth: the
+  verifier loads YAML directly without re-running check-jsonschema,
+  so a bypass at the schema layer would otherwise slip through.
+- **Three regression fixtures** under
+  `examples/v1_9_5-self-receipting-fixtures/`
+  (`manifest-v195-v3-{missing,empty,malformed}-orchestrator-
+  artifacts.yaml`) pin the closure end-to-end in
+  `scripts/verify-all.sh` without `--skip-dispatch-verification`.
+  Total fixture count bumps from 8 to 11.
+- Adopters who do NOT want the self-receipting convention must
+  stay on `schema_version: 2`. There is no "v3-shaped but
+  convention-opted-out" inventory.
+
 ## v1.9.4 — Dispatch-Entry Lookup Helper (closes v1.9.3 D.2 F3-PEER + F2-ADV)
 
 Patch release that lands the v1.9.3 retro's primary v(N+1) recommendation:

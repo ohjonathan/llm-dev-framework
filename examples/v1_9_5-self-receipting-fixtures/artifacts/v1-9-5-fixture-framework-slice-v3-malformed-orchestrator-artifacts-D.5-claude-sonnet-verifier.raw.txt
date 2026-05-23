@@ -1,0 +1,2 @@
+# raw transcript fixture — v1-9-5-fixture-framework-slice-D.5-claude-sonnet-verifier
+completed: 1 dispatch
