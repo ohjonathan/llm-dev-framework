@@ -3,6 +3,78 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
+## v1.9.2 — Provider-Limited Fallback Verifier Repair & Hash-Binding (Issue #28, supersedes v1.9.1 PR #31)
+
+Patch release that delivers the full repair of the v1.8.0 provider-limited
+fallback verification path reported in
+[issue #28](https://github.com/ohjonathan/llm-dev-framework/issues/28).
+v1.9.1 ([PR #31](https://github.com/ohjonathan/llm-dev-framework/pull/31))
+landed the receipt-category routing rule but shipped with two adopter-review
+findings that the v1.9.1 D.5 verifier missed; the v1.9.1 D.6 certification
+was withdrawn and the PR was converted to draft. v1.9.2 supersedes #31 in
+one bundled patch.
+
+What v1.9.2 carries forward from v1.9.1 (unchanged):
+
+- Receipt-category routing rule in `scripts/verify-lifecycle.sh`. Strict-P3
+  candidate receipts go through `scripts/verify-family-dispatch.sh
+  --require-complete`; provider-limited fallback and operator-judged
+  receipts take an in-process fallback provenance check; mechanical stubs
+  take no dispatch attestation path.
+- Dispatch-method consistency check for fallback receipts. `external-cli →
+  no-CLI` transitions without a documented `fallback_reason` fail with
+  `fallback-intent-mismatch-no-reason`; unknown dispatch methods fail
+  with `fallback-dispatch-method-unrecognized`.
+- Five fallback fixtures (1 positive matching the #28 case + 4 negatives)
+  under `examples/v1_8-fallback-fixtures/` with per-receipt
+  dispatch-intent / dispatch-result pairs.
+
+What v1.9.2 adds (the two PR #31 fixes):
+
+- **P1 — Fallback dispatch hash-binding.** The new fallback branch in
+  `scripts/verify-lifecycle.sh` now binds the receipt to the matched
+  dispatch-result entry via the same cross-checks the strict branch uses:
+  `prompt_sha256`, `output_artifact_sha256`, `output_artifact_path` basename,
+  and a recognized completion `status` (`completed`,
+  `provider-limited-fallback-complete`, or
+  `operator-judged-fallback-complete`). Adopter review 2026-05-23 PR #31
+  demonstrated that without this binding, a mutated dispatch result with
+  `artifact_sha256: sha256:000…` and a non-existent `artifact_path` still
+  certified `provider_limited_fallback_complete`. The fix reuses the
+  existing `dispatch-prompt-hash-mismatch` /
+  `dispatch-artifact-hash-mismatch` / `dispatch-artifact-path-mismatch` /
+  `dispatch-entry-not-found` diagnostics; no new diagnostic names.
+- **Mirror in the covering-receipt loop.** The same binding fires for
+  covering receipts that discharge missing strict-P3 slots. Gated on
+  `not --skip-dispatch-verification` so existing v1.8 fixtures (which
+  intentionally use a shared dispatch-result file with divergent
+  operator-judged artifact paths under the fixture-only `LLM_DEV_TEST_FIXTURE=1`
+  env guard) continue to pass.
+- **P2 — `verify-all.sh` coverage.** A new `v1.9.x_fallback_fixtures`
+  loop in `scripts/verify-all.sh` exercises all v1.9.1 + v1.9.2 fallback
+  fixtures end-to-end **without** `--skip-dispatch-verification`. This
+  closes the silent regression class that hid P1 in v1.9.1: the v1.9.1
+  retro item #1 explicitly named this gap, and v1.9.1 shipped without
+  closing it. The v1.9.x loop covers the positive case + all 5 negatives
+  (including the new v1.9.2 one).
+- **One new negative fixture**
+  (`examples/v1_8-fallback-fixtures/manifest-v18-fallback-dispatch-artifact-mismatch.yaml`).
+  The D.5 verifier dispatch result records a wrong `artifact_sha256`
+  (`deadbeef…`) and a wrong `artifact_path` while the receipt continues
+  to reference the real artifact. Pre-v1.9.2 the bundle silently passed;
+  v1.9.2 rejects it with both hash and path mismatch diagnostics.
+- **No changes to `scripts/verify-family-dispatch.sh`.** The strict CLI
+  attestation surface remains unchanged (G-scope-1 invariant carried
+  from v1.9.1).
+
+The two deferred v1.9 follow-ups — review-family chain-depth reporting (#26)
+and live-doc stale-phrase sweep (#27) — remain deferred for v1.10.0.
+
+Adopters who already pinned v1.9.0 should refresh via
+`scripts/install-adopter.sh --from <this-checkout>` to pick up the repaired
+fallback verifier. Bundles that previously passed strict-P3 verification
+remain valid without changes.
+
 ## v1.9.2 — Released 2026-05-23 (PR #29 — model-family restrictions)
 
 Patch release that gives family dispatch automation an explicit

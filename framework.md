@@ -1695,6 +1695,88 @@ analysis.
 
 <!-- Provenance: v1.9.0 adopter-retro backlog hardening (Issues #10 + #11); CHANGELOG v1.9.0 released section -->
 
+### F40 — Provider-limited fallback verifier repair + dispatch hash-binding (v1.9.2, Issue #28, supersedes v1.9.1 PR #31)
+
+v1.9.2 delivers the full repair of the v1.8.0 provider-limited fallback
+verification path. v1.9.1 (PR #31) introduced the receipt-category
+routing rule but shipped with two adopter-review findings (P1: fallback
+hash-binding gap; P2: `verify-all.sh` coverage gap) that the v1.9.1 D.5
+verifier missed. v1.9.1's D.6 certification was withdrawn; v1.9.2
+supersedes it.
+
+**Receipt-category routing rule** (carried from v1.9.1, unchanged):
+
+- **Strict-P3 candidate receipts** (`strict_p3_candidate: true`) go to
+  `verify-family-dispatch.sh --require-complete`. The strict external-CLI
+  attestation surface is unchanged.
+- **Provider-limited fallback** (`provider_limited_fallback: true`) and
+  **operator-judged** (`operator_judged: true`) receipts take an
+  in-process fallback provenance check that validates `dispatch_method`
+  consistency between the dispatch-intent and dispatch-result YAMLs.
+  An `external-cli → no-CLI` transition without a `fallback_reason` fails
+  with `fallback-intent-mismatch-no-reason`. Unrecognized
+  `dispatch_method` values fail with `fallback-dispatch-method-unrecognized`.
+- **Mechanical-stub** receipts take no dispatch attestation path.
+
+**Fallback dispatch hash-binding (v1.9.2 P1 fix).** The fallback branch
+now binds the receipt to its matched dispatch-result entry via the same
+cross-checks the strict branch already runs at `:1438-1462`:
+
+- Status must be in `{completed, provider-limited-fallback-complete,
+  operator-judged-fallback-complete}` (`dispatch-entry-not-found` if not).
+- `receipt.prompt_sha256` must agree with `entry.prompt_sha256`
+  (`dispatch-prompt-hash-mismatch` if not).
+- `receipt.output_artifact_sha256` must agree with `entry.artifact_sha256`
+  (`dispatch-artifact-hash-mismatch` if not).
+- `receipt.output_artifact_path` basename must agree with
+  `entry.artifact_path` basename (`dispatch-artifact-path-mismatch` if not).
+
+Reuses existing diagnostics (no new names per v1.9.1 D.2 F5). All hash
+comparisons go through `normalize_sha`, so the v1.7.1+ YAML int-parse
+bypass guard continues to apply uniformly. The check fires on both the
+expected per-receipt loop AND the covering-receipt loop; the covering
+loop's binding is gated on `not --skip-dispatch-verification` so v1.8
+fixtures (which intentionally use a shared dispatch-result file with
+divergent operator-judged artifact paths under the fixture-only
+`LLM_DEV_TEST_FIXTURE=1` env guard) continue to pass.
+
+**`verify-all.sh` coverage (v1.9.2 P2 fix).** A new
+`v1.9.x_fallback_fixtures` loop exercises the v1.9.1 positive case + 4
+v1.9.1 negatives + 1 v1.9.2 negative end-to-end **without**
+`--skip-dispatch-verification`. Closes the silent regression class that
+hid P1 in v1.9.1: the v1.9.1 retro item #1 explicitly named this
+coverage gap as v(N+1) work, and the slice shipped without closing it.
+Any future degradation of the fallback dispatch-method / binding /
+provenance branch surfaces here on every `verify-all` run.
+
+**New negative fixture**
+(`examples/v1_8-fallback-fixtures/manifest-v18-fallback-dispatch-artifact-mismatch.yaml`)
+pins the P1 regression: the D.5 verifier dispatch-result records
+`artifact_sha256: deadbeef…` and `artifact_path:
+artifacts/not-the-receipt-artifact.md` while the receipt continues to
+reference the real artifact. Pre-v1.9.2 the bundle silently passed;
+v1.9.2 rejects it with both hash and path mismatch diagnostics.
+
+**Preserved invariants** (all carried from v1.9.1; v1.9.2 strengthens
+none, weakens none): `verify-family-dispatch.sh` unchanged (G-scope-1).
+Mechanical stubs never satisfy completion alone. Receipt 4-way XOR
+remains the first line of defense. `fallback_evidence_mode` cross-mode
+guard remains. `--allow-warn` remains incompatible with `--mode
+provider-limited-fallback`. Gemini raw-stdout canonical check still
+only fires for real Gemini `external-cli` receipts.
+
+**Lesson encoded into the framework** (v1.9.2 retro item):
+when a slice introduces a new verifier branch that bypasses an existing
+check, the slice's D.6 gate prerequisites MUST include a positive AND a
+negative regression test for the bypassed surface — wired into
+`verify-all.sh` so future bundle conformance catches any drift. v1.9.1's
+D.6 prerequisites validated only the slice-defined gate commands (which
+all routed through `--skip-dispatch-verification`), not the surface the
+slice was supposed to protect; v1.9.2's gate prerequisites name the
+`v1.9.x_fallback_fixtures` loop directly.
+
+<!-- Provenance: v1.9.2 fallback verifier repair + hash-binding (Issue #28, supersedes v1.9.1 PR #31); CHANGELOG v1.9.2 section -->
+
 ## Out of scope for this framework
 
 - Language/stack-specific test harnesses. The framework declares `<SMOKE_CHECKS>`

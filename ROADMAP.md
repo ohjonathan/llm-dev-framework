@@ -27,6 +27,57 @@ bundle to `frameworks/llm-dev-vN+1/`.
 
 ---
 
+## v1.9.2 — Provider-Limited Fallback Verifier Repair & Hash-Binding (Issue #28, supersedes v1.9.1 PR #31)
+
+**Driver.** GitHub issue
+[#28](https://github.com/ohjonathan/llm-dev-framework/issues/28) reported
+that v1.8.0 `scripts/verify-lifecycle.sh --mode provider-limited-fallback`
+routed every receipt through `scripts/verify-family-dispatch.sh
+--require-complete`, which only understands strict external-CLI dispatch.
+Honest no-CLI fallback bundles could not pass even when fully documented
+and hash-bound. v1.9.1 ([PR #31](https://github.com/ohjonathan/llm-dev-framework/pull/31))
+addressed the routing but shipped with two adopter-review findings (P1:
+fallback hash-binding gap; P2: verify-all coverage gap) that the v1.9.1
+D.5 verifier missed. The v1.9.1 D.6 certification was withdrawn and the
+PR converted to draft. v1.9.2 supersedes PR #31 in one bundled patch.
+
+**Scope (v1.9.2).**
+
+- All of v1.9.1's receipt-category routing + dispatch-method consistency
+  + 5 fallback fixtures, carried forward unchanged.
+- New: fallback receipts are hash-bound to their matched dispatch-result
+  entry via `prompt_sha256` / `output_artifact_sha256` /
+  `output_artifact_path` basename / `status` cross-checks. Mirrors the
+  strict branch at `:1438-1462`; reuses its diagnostics.
+- New: identical binding in the covering-receipt loop, gated on
+  `not --skip-dispatch-verification` so v1.8 fixtures (which use the
+  fixture-only env-guard bypass) continue to pass.
+- New: one negative fixture
+  (`manifest-v18-fallback-dispatch-artifact-mismatch.yaml`) pins the
+  P1 regression — D.5 dispatch result records wrong `artifact_sha256`
+  + wrong `artifact_path`; rejected with both hash and path mismatch
+  diagnostics.
+- New: `verify-all.sh` `v1.9.x_fallback_fixtures` loop exercises the
+  positive case + 5 negatives end-to-end **without**
+  `--skip-dispatch-verification`. Closes the silent coverage gap that
+  hid P1 in v1.9.1 (the v1.9.1 retro item #1 explicitly named this
+  follow-up).
+
+**Preserved invariants.** `scripts/verify-family-dispatch.sh` is
+unchanged. Mechanical stubs never satisfy completion alone. Receipt
+4-way XOR remains the first line of defense. `fallback_evidence_mode`
+cross-mode guard remains. `--allow-warn` remains incompatible with
+`--mode provider-limited-fallback`. v1.9.2 strengthens v1.9.1's
+binding: fallback receipts are now hash-bound to their dispatch result
+on the same terms strict receipts always were.
+
+**Deferred.** [#26](https://github.com/ohjonathan/llm-dev-framework/issues/26)
+(review-family chain-depth reporting) and
+[#27](https://github.com/ohjonathan/llm-dev-framework/issues/27)
+(live-doc stale-phrase sweep) remain on the v1.10.0 candidate list.
+
+---
+
 ## v1.9.2 — Released 2026-05-23 (PR #29 — model-family restrictions)
 
 **Driver.** Keep family fallback automation automatic while giving

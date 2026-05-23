@@ -32,7 +32,8 @@ def write(path: Path, body: str) -> str:
 
 
 def artifact_body(phase: str, role: str, family: str, *, fallback: bool = False,
-                  operator_judged: bool = False, mechanical_stub: bool = False) -> str:
+                  operator_judged: bool = False, mechanical_stub: bool = False,
+                  deliverable_id: str = DELIV) -> str:
     flag_lines = []
     if fallback:
         flag_lines.append("provider_limited_fallback: true")
@@ -56,8 +57,8 @@ def artifact_body(phase: str, role: str, family: str, *, fallback: bool = False,
     role_label = role.capitalize()
     return (
         f"---\n"
-        f"id: {DELIV}-{phase}-{family}-{role}\n"
-        f"deliverable_id: {DELIV}\n"
+        f"id: {deliverable_id}-{phase}-{family}-{role}\n"
+        f"deliverable_id: {deliverable_id}\n"
         f"phase: {phase}\n"
         f"role: {role}\n"
         f"family: {family}\n"
@@ -65,7 +66,7 @@ def artifact_body(phase: str, role: str, family: str, *, fallback: bool = False,
         f"evidence_labels_used: [direct-run]{flags}\n"
         f"---\n"
         f"{banner}\n"
-        f"# {role_label} review — {DELIV} {phase} ({family})\n\n"
+        f"# {role_label} review — {deliverable_id} {phase} ({family})\n\n"
         f"## Summary\n"
         f"Approve. Self-contained fixture artifact for v1.8.0 fallback verifier.\n\n"
         f"## Findings\n"
@@ -76,9 +77,9 @@ def artifact_body(phase: str, role: str, family: str, *, fallback: bool = False,
     )
 
 
-def transcript_body(phase: str, role: str, family: str) -> str:
+def transcript_body(phase: str, role: str, family: str, *, deliverable_id: str = DELIV) -> str:
     return (
-        f"# raw transcript fixture — {DELIV}-{phase}-{family}-{role}\n"
+        f"# raw transcript fixture — {deliverable_id}-{phase}-{family}-{role}\n"
         f"completed: 1 dispatch\n"
     )
 
@@ -118,11 +119,11 @@ def receipt(phase, role, family, provider, art_path, art_sha, txt_path, txt_sha,
     return r
 
 
-def write_inventory(path: Path, schema_version: int, receipts: list):
+def write_inventory(path: Path, schema_version: int, receipts: list, *, deliverable_id: str = DELIV):
     import yaml
     inv = {
         "schema_version": schema_version,
-        "deliverable_id": DELIV,
+        "deliverable_id": deliverable_id,
         "receipts": receipts,
     }
     path.write_text(yaml.safe_dump(inv, sort_keys=False))
@@ -711,9 +712,415 @@ re_adjudication_queue:
                 all_receipts.append(r)
     write_dispatch_files(all_receipts)
 
+    # ----- v1.9.1 (Issue #28) fixtures -----
+    # These fixtures exercise the new in-process fallback provenance
+    # check in verify-lifecycle.sh. Unlike the v1.8 fixture above
+    # (which conflates the lifecycle inventory dispatch_result schema
+    # with the wrapper dispatch-result schema), each v1.9.1 fixture
+    # emits its own per-receipt dispatch-intent / dispatch-result YAML
+    # pair so the new code path is actually exercised end-to-end.
+    #
+    # Every v1.9.1 fixture is all-fallback (no strict_p3_candidate
+    # receipts) so it does NOT trigger verify-family-dispatch.sh at
+    # all. The strict CLI verifier remains the strict-P3 attestation
+    # surface; fallback fixtures exercise only the new routing branch.
+
+    V191_DELIV = "v191-issue-28-fallback-fixture"
+
+    def v191_artifact(slug: str) -> tuple[str, str]:
+        """Emit a fallback artifact + transcript and return their sha256."""
+        body = artifact_body(
+            slug.split("-")[0], slug.split("-")[-1], "-".join(slug.split("-")[1:-1]),
+            fallback=True, deliverable_id=V191_DELIV,
+        )
+        # Re-write the artifact under a v1.9.1-namespaced filename so
+        # the file does not clash with the v1.8 fixture's artifact.
+        art = ART / f"{V191_DELIV}-{slug}.md"
+        txt = TXT / f"{V191_DELIV}-{slug}.raw.txt"
+        art_sha = write(art, body)
+        txt_sha = write(txt, transcript_body(
+            slug.split("-")[0], slug.split("-")[-1], "-".join(slug.split("-")[1:-1]),
+            deliverable_id=V191_DELIV,
+        ))
+        return art_sha, txt_sha
+
+    def v191_receipt(phase, role, family, provider, slug, art_sha, txt_sha,
+                    *, disclosure, fallback=True, oj=False,
+                    intent_basename, result_basename):
+        """Build a v1.9.1 fallback receipt with per-receipt intent/result paths."""
+        return {
+            "run_id": f"{V191_DELIV}-{phase}-{family}-{role}",
+            "deliverable_id": V191_DELIV,
+            "phase": phase,
+            "role": role,
+            "family": family,
+            "provider": provider,
+            "template_id": "fixture-template",
+            "template_version": "1.0.0",
+            "prompt_sha256": hashlib.sha256(f"{phase}-{family}-{role}-prompt".encode()).hexdigest(),
+            "input_artifact_sha256": hashlib.sha256(f"{phase}-input".encode()).hexdigest(),
+            "output_artifact_path": f"artifacts/{V191_DELIV}-{slug}.md",
+            "output_artifact_sha256": art_sha,
+            "transcript_or_log_path": f"transcripts/{V191_DELIV}-{slug}.raw.txt",
+            "started_at": "2026-05-23T00:00:00Z",
+            "ended_at": "2026-05-23T00:00:30Z",
+            "exit_code": 0,
+            "strict_p3_candidate": False,
+            "provider_limited_fallback": fallback and not oj,
+            "operator_judged": oj,
+            "dispatch_intent_path": intent_basename,
+            "dispatch_result_path": result_basename,
+            "fallback_disclosure": disclosure,
+        }
+
+    def v191_dispatch_pair(slug: str, family: str, role: str, phase: str,
+                          *, art_path: str, art_sha: str, prompt_sha: str,
+                          provider: str, dispatch_method: str,
+                          fallback_reason: str, intent_method: str = "external-cli"):
+        """Emit a per-receipt dispatch-intent / dispatch-result YAML pair."""
+        import yaml
+        dispatch_id = f"{V191_DELIV}-{phase}-{family}-{role}"
+        intent_doc = {
+            "intents": [
+                {
+                    "dispatch_id": dispatch_id,
+                    "family": family,
+                    "role": role,
+                    "phase": phase,
+                    "deliverable_id": V191_DELIV,
+                    "dispatch_method": intent_method,
+                }
+            ]
+        }
+        result_entry = {
+            "dispatch_id": dispatch_id,
+            "family": family,
+            "role": role,
+            "phase": phase,
+            "deliverable_id": V191_DELIV,
+            "status": "completed",
+            "exit_code": 0,
+            "prompt_sha256": prompt_sha,
+            "artifact_path": art_path,
+            "artifact_sha256": art_sha,
+            "started_at": "2026-05-23T00:00:00Z",
+            "ended_at": "2026-05-23T00:00:30Z",
+            "evidence_cap": "direct-run",
+            "execution_provider": provider,
+            "execution_cli": family,
+            "raw_output_path": f"transcripts/{V191_DELIV}-{slug}.raw.txt",
+            "dispatch_method": dispatch_method,
+        }
+        if fallback_reason:
+            result_entry["fallback_reason"] = fallback_reason
+        result_doc = {"results": [result_entry]}
+        intent_path = HERE / f"{V191_DELIV}-{slug}-dispatch-intent.yaml"
+        result_path = HERE / f"{V191_DELIV}-{slug}-dispatch-result.yaml"
+        intent_path.write_text(yaml.safe_dump(intent_doc, sort_keys=False))
+        result_path.write_text(yaml.safe_dump(result_doc, sort_keys=False))
+        return intent_path.name, result_path.name
+
+    # Common artifacts for the v1.9.1 fixture set: one fallback
+    # adversarial covering blocked codex at B.1, and a fallback
+    # verifier covering blocked codex at D.5. Author family is
+    # claude-opus (operator); reviewers are claude-sonnet (peer),
+    # gemini (alignment), and claude-sonnet (fallback cover).
+    v191_artifacts = {
+        "B.1-claude-sonnet-peer": v191_artifact("B.1-claude-sonnet-peer"),
+        "B.1-gemini-alignment": v191_artifact("B.1-gemini-alignment"),
+        "B.1-claude-sonnet-adversarial": v191_artifact("B.1-claude-sonnet-adversarial"),
+        "D.5-claude-sonnet-verifier": v191_artifact("D.5-claude-sonnet-verifier"),
+    }
+
+    def prompt_sha_for(phase, family, role):
+        return hashlib.sha256(f"{phase}-{family}-{role}-prompt".encode()).hexdigest()
+
+    def v191_disclosure_codex(re_ref):
+        return {
+            "blocked_family_ref": "codex",
+            "blocked_evidence_path": codex_be_path,
+            "blocked_evidence_sha256": codex_be_sha,
+            "fallback_route": "claude-sonnet (same-provider; warning-only under v1.5.x doctrine)",
+            "re_adjudication_ref": re_ref,
+        }
+
+    def v191_manifest_body(inventory_filename, *, override_re_queue=None):
+        re_queue_lines = override_re_queue if override_re_queue is not None else f"""re_adjudication_queue:
+  - id: ra-codex-B1-adversarial
+    artifact_under_judgment: artifacts/{V191_DELIV}-B.1-claude-sonnet-adversarial.md
+    blocked_family_ref: codex
+    reason: "Same-provider adversarial coverage for codex B.1 slot under FW-DEFICIENCY-001."
+    rerun_trigger: "codex CLI access restored"
+    owner: "Jonathan Oh"
+    priority: normal
+    status: pending
+  - id: ra-codex-D5-verifier
+    artifact_under_judgment: artifacts/{V191_DELIV}-D.5-claude-sonnet-verifier.md
+    blocked_family_ref: codex
+    reason: "Fallback verifier judgment for the codex D.5 slot."
+    rerun_trigger: "codex CLI access restored"
+    owner: "Jonathan Oh"
+    priority: high
+    status: pending"""
+        return f"""# v1.9.1 (Issue #28) fixture: external-cli → no-CLI fallback transition.
+#
+# Each fallback receipt carries its own dispatch-intent / dispatch-result
+# pair whose dispatch_method honestly records the no-CLI provenance.
+# The new fallback provenance check in verify-lifecycle.sh validates
+# dispatch_method consistency for these receipts; strict-P3 candidate
+# receipts (none in this fixture) would still go through
+# verify-family-dispatch.sh --require-complete unchanged.
+
+manifest_version: "1.8.0"
+id: {V191_DELIV}
+slug: {V191_DELIV}
+
+summary: "v1.9.1 issue #28 fixture: all-fallback receipts exercising the new fallback provenance check."
+owners: ["Jonathan Oh"]
+
+scope:
+  allowed_paths:
+    - manifest/{V191_DELIV}.yaml
+    - examples/v1_8-fallback-fixtures/
+  forbidden_paths: []
+  forbidden_symbols: []
+  cardinality_assertions: []
+
+artifacts:
+  spec: examples/v1_8-fallback-fixtures/manifest-v18-external-cli-fell-back-to-no-cli.yaml
+
+lifecycle_receipt_inventory_path: {inventory_filename}
+
+model_assignments:
+  - phase: A
+    assignments:
+      claude-opus: spec-author
+  - phase: B.1
+    assignments:
+      claude-sonnet: peer
+      gemini: alignment
+      codex: adversarial
+  - phase: D.5
+    assignments:
+      codex: verifier
+
+watch_item: "provider-limited fallback labeling must never be claimed as strict P3."
+
+gate_prerequisites: []
+tracker: {{ path: "docs/trackers/{V191_DELIV}.md", columns: [phase, owner, status] }}
+branch_map: {{ default: main }}
+
+fallback_evidence_mode: provider_limited_fallback
+
+harness_blocked_families:
+  - family: codex
+    provider: openai
+    affected_phases: [B.1, D.5]
+    affected_role: adversarial
+    blockage_category: harness_blocked
+    blockage_evidence_path: {codex_be_path}
+    blockage_evidence_sha256: {codex_be_sha}
+    first_observed: "2026-05-23T00:00:00Z"
+    retry_policy: "three retries with 30s/2m/5m backoff; harness refuses each time"
+    fallback_route: "claude-sonnet (same-provider; warning-only)"
+    re_adjudication_owner: "Jonathan Oh"
+
+provider_limited_review_exception:
+  scope: "B.1 adversarial role and D.5 verifier role"
+  strict_p3_roles_unsatisfied: [adversarial, verifier]
+  fallback_roles_used: [adversarial, verifier]
+  evidence_type: framework_fallback_evidence
+  strict_p3_certified: false
+  authorization_ref: "synthetic fixture authorization: not real authorization"
+  caveat_text: "Strict P3 is not certified for this fixture; provider-limited fallback is warning-only and cannot be marketed as strict closure."
+
+{re_queue_lines}
+"""
+
+    # ---- v1.9.1 fixture #1 (POSITIVE): external-cli → no-CLI fallback
+    # The case Issue #28 reports verbatim. Adversarial / verifier
+    # receipts carry dispatch_intent.dispatch_method=external-cli and
+    # dispatch_result.dispatch_method=operator-judged-fallback with a
+    # documented fallback_reason. Peer / alignment are fallback too
+    # (single-family review board for the fixture).
+    art_sha_b1_peer, txt_sha_b1_peer = v191_artifacts["B.1-claude-sonnet-peer"]
+    art_sha_b1_align, txt_sha_b1_align = v191_artifacts["B.1-gemini-alignment"]
+    art_sha_b1_adv, txt_sha_b1_adv = v191_artifacts["B.1-claude-sonnet-adversarial"]
+    art_sha_d5_ver, txt_sha_d5_ver = v191_artifacts["D.5-claude-sonnet-verifier"]
+
+    valid_intent_b1_adv, valid_result_b1_adv = v191_dispatch_pair(
+        "B.1-claude-sonnet-adversarial", "claude-sonnet", "adversarial", "B.1",
+        art_path=f"artifacts/{V191_DELIV}-B.1-claude-sonnet-adversarial.md",
+        art_sha=art_sha_b1_adv,
+        prompt_sha=prompt_sha_for("B.1", "claude-sonnet", "adversarial"),
+        provider="claude", dispatch_method="provider-limited-fallback",
+        fallback_reason="codex CLI harness-blocked under FW-DEFICIENCY-001",
+        intent_method="external-cli",
+    )
+    valid_intent_d5, valid_result_d5 = v191_dispatch_pair(
+        "D.5-claude-sonnet-verifier", "claude-sonnet", "verifier", "D.5",
+        art_path=f"artifacts/{V191_DELIV}-D.5-claude-sonnet-verifier.md",
+        art_sha=art_sha_d5_ver,
+        prompt_sha=prompt_sha_for("D.5", "claude-sonnet", "verifier"),
+        provider="claude", dispatch_method="operator-judged-fallback",
+        fallback_reason="codex CLI harness-blocked; operator-judged D.5 verifier",
+        intent_method="external-cli",
+    )
+    # Peer / alignment receipts are also fallback (single-family board)
+    # so they bypass verify-family-dispatch.sh. Their dispatch_method
+    # is provider-limited-fallback with no intent/result mismatch.
+    valid_intent_b1_peer, valid_result_b1_peer = v191_dispatch_pair(
+        "B.1-claude-sonnet-peer", "claude-sonnet", "peer", "B.1",
+        art_path=f"artifacts/{V191_DELIV}-B.1-claude-sonnet-peer.md",
+        art_sha=art_sha_b1_peer,
+        prompt_sha=prompt_sha_for("B.1", "claude-sonnet", "peer"),
+        provider="claude", dispatch_method="provider-limited-fallback",
+        fallback_reason="codex CLI harness-blocked under FW-DEFICIENCY-001",
+        intent_method="provider-limited-fallback",
+    )
+    valid_intent_b1_align, valid_result_b1_align = v191_dispatch_pair(
+        "B.1-gemini-alignment", "gemini", "alignment", "B.1",
+        art_path=f"artifacts/{V191_DELIV}-B.1-gemini-alignment.md",
+        art_sha=art_sha_b1_align,
+        prompt_sha=prompt_sha_for("B.1", "gemini", "alignment"),
+        provider="gemini", dispatch_method="provider-limited-fallback",
+        fallback_reason="codex CLI harness-blocked under FW-DEFICIENCY-001",
+        intent_method="provider-limited-fallback",
+    )
+
+    valid_v191_receipts = [
+        v191_receipt("B.1", "peer", "claude-sonnet", "claude",
+                    "B.1-claude-sonnet-peer", art_sha_b1_peer, txt_sha_b1_peer,
+                    disclosure=v191_disclosure_codex("ra-codex-B1-adversarial"),
+                    intent_basename=valid_intent_b1_peer,
+                    result_basename=valid_result_b1_peer),
+        v191_receipt("B.1", "alignment", "gemini", "gemini",
+                    "B.1-gemini-alignment", art_sha_b1_align, txt_sha_b1_align,
+                    disclosure=v191_disclosure_codex("ra-codex-B1-adversarial"),
+                    intent_basename=valid_intent_b1_align,
+                    result_basename=valid_result_b1_align),
+        v191_receipt("B.1", "adversarial", "claude-sonnet", "claude",
+                    "B.1-claude-sonnet-adversarial", art_sha_b1_adv, txt_sha_b1_adv,
+                    disclosure=v191_disclosure_codex("ra-codex-B1-adversarial"),
+                    intent_basename=valid_intent_b1_adv,
+                    result_basename=valid_result_b1_adv),
+        v191_receipt("D.5", "verifier", "claude-sonnet", "claude",
+                    "D.5-claude-sonnet-verifier", art_sha_d5_ver, txt_sha_d5_ver,
+                    disclosure=v191_disclosure_codex("ra-codex-D5-verifier"),
+                    intent_basename=valid_intent_d5,
+                    result_basename=valid_result_d5),
+    ]
+    valid_inventory_path = HERE / f"receipts-{V191_DELIV}-valid.yaml"
+    write_inventory(valid_inventory_path, 2, valid_v191_receipts, deliverable_id=V191_DELIV)
+    write_manifest(
+        HERE / "manifest-v18-external-cli-fell-back-to-no-cli.yaml",
+        v191_manifest_body(f"receipts-{V191_DELIV}-valid.yaml"),
+    )
+
+    # ---- v1.9.1 fixture #2 (NEGATIVE): output artifact hash mismatch
+    bad_art_sha = "0" * 64  # Valid hex shape, wrong digest.
+    bad_output_receipts = [
+        dict(r) for r in valid_v191_receipts
+    ]
+    bad_output_receipts[3] = dict(valid_v191_receipts[3])  # D.5 verifier
+    bad_output_receipts[3]["output_artifact_sha256"] = bad_art_sha
+    write_inventory(HERE / f"receipts-{V191_DELIV}-bad-output-hash.yaml", 2, bad_output_receipts, deliverable_id=V191_DELIV)
+    write_manifest(
+        HERE / "manifest-v18-fallback-output-hash-mismatch.yaml",
+        v191_manifest_body(f"receipts-{V191_DELIV}-bad-output-hash.yaml"),
+    )
+
+    # ---- v1.9.1 fixture #3 (NEGATIVE): transcript path missing
+    # The receipt schema records transcript_or_log_path but not a
+    # transcript SHA; the v1.7.x verify-lifecycle.sh requires the
+    # transcript file to EXIST when the path is present. The check
+    # lives in the main per-receipt loop, so we target an expected
+    # receipt (B.1 peer claude-sonnet) rather than a covering one.
+    bad_transcript_receipts = [dict(r) for r in valid_v191_receipts]
+    bad_transcript_receipts[0] = dict(valid_v191_receipts[0])  # B.1 peer claude-sonnet
+    bad_transcript_receipts[0]["transcript_or_log_path"] = "transcripts/does-not-exist.raw.txt"
+    write_inventory(HERE / f"receipts-{V191_DELIV}-bad-transcript.yaml", 2, bad_transcript_receipts, deliverable_id=V191_DELIV)
+    write_manifest(
+        HERE / "manifest-v18-fallback-transcript-hash-mismatch.yaml",
+        v191_manifest_body(f"receipts-{V191_DELIV}-bad-transcript.yaml"),
+    )
+
+    # ---- v1.9.1 fixture #4 (NEGATIVE): dispatch_result path missing
+    missing_result_receipts = [dict(r) for r in valid_v191_receipts]
+    missing_result_receipts[3] = dict(valid_v191_receipts[3])
+    missing_result_receipts[3]["dispatch_result_path"] = f"{V191_DELIV}-does-not-exist-dispatch-result.yaml"
+    write_inventory(HERE / f"receipts-{V191_DELIV}-missing-result-path.yaml", 2, missing_result_receipts, deliverable_id=V191_DELIV)
+    write_manifest(
+        HERE / "manifest-v18-fallback-dispatch-result-path-missing.yaml",
+        v191_manifest_body(f"receipts-{V191_DELIV}-missing-result-path.yaml"),
+    )
+
+    # ---- v1.9.1 fixture #5 (NEGATIVE): intent says external-cli, no fallback_reason
+    # F3 fix (D.2 codex review): the previous fixture emitted
+    # dispatch_method="external-cli" in both intent and result, which
+    # masks the canonical bad case (transition from external-cli to a
+    # recognized fallback method with no fallback_reason). The fixed
+    # case records dispatch_method="operator-judged-fallback" in the
+    # result while keeping the intent at external-cli and the
+    # fallback_reason empty. With the F1 fix, this MUST fire
+    # `fallback-intent-mismatch-no-reason`.
+    no_reason_intent, no_reason_result = v191_dispatch_pair(
+        "D.5-claude-sonnet-verifier-no-reason", "claude-sonnet", "verifier", "D.5",
+        art_path=f"artifacts/{V191_DELIV}-D.5-claude-sonnet-verifier.md",
+        art_sha=art_sha_d5_ver,
+        prompt_sha=prompt_sha_for("D.5", "claude-sonnet", "verifier"),
+        provider="claude", dispatch_method="operator-judged-fallback",
+        fallback_reason="",  # intentionally empty — the canonical bad case
+        intent_method="external-cli",
+    )
+    no_reason_receipts = [dict(r) for r in valid_v191_receipts]
+    no_reason_receipts[3] = dict(valid_v191_receipts[3])
+    no_reason_receipts[3]["dispatch_intent_path"] = no_reason_intent
+    no_reason_receipts[3]["dispatch_result_path"] = no_reason_result
+    write_inventory(HERE / f"receipts-{V191_DELIV}-no-reason.yaml", 2, no_reason_receipts, deliverable_id=V191_DELIV)
+    write_manifest(
+        HERE / "manifest-v18-fallback-intent-says-external-cli-no-reason.yaml",
+        v191_manifest_body(f"receipts-{V191_DELIV}-no-reason.yaml"),
+    )
+
+    # ---- v1.9.2 fixture #6 (NEGATIVE): dispatch-result artifact mismatch
+    # Adopter review 2026-05-23 (PR #31 P1) demonstrated that v1.9.1's
+    # fallback branch did NOT cross-check the dispatch-result entry's
+    # artifact_sha256 / artifact_path against the receipt's own
+    # output_artifact_*. A mutated dispatch result whose artifact_sha256
+    # and artifact_path disagreed with the receipt still certified
+    # provider_limited_fallback_complete. v1.9.2 binds them via the same
+    # cross-checks the strict branch uses; this fixture pins the
+    # regression by mutating the D.5 verifier dispatch result while the
+    # receipt continues to reference the real artifact.
+    WRONG_ART_HASH_HEX = "deadbeef" * 8  # 64-char hex, valid string shape, clearly wrong
+    artifact_mismatch_intent, artifact_mismatch_result = v191_dispatch_pair(
+        "D.5-claude-sonnet-verifier-artifact-mismatch", "claude-sonnet", "verifier", "D.5",
+        art_path="artifacts/not-the-receipt-artifact.md",
+        art_sha=WRONG_ART_HASH_HEX,
+        prompt_sha=prompt_sha_for("D.5", "claude-sonnet", "verifier"),
+        provider="claude", dispatch_method="operator-judged-fallback",
+        fallback_reason="codex CLI harness-blocked; operator-judged D.5 verifier",
+        intent_method="external-cli",
+    )
+    artifact_mismatch_receipts = [dict(r) for r in valid_v191_receipts]
+    artifact_mismatch_receipts[3] = dict(valid_v191_receipts[3])
+    artifact_mismatch_receipts[3]["dispatch_intent_path"] = artifact_mismatch_intent
+    artifact_mismatch_receipts[3]["dispatch_result_path"] = artifact_mismatch_result
+    write_inventory(
+        HERE / f"receipts-{V191_DELIV}-artifact-mismatch.yaml",
+        2, artifact_mismatch_receipts, deliverable_id=V191_DELIV,
+    )
+    write_manifest(
+        HERE / "manifest-v18-fallback-dispatch-artifact-mismatch.yaml",
+        v191_manifest_body(f"receipts-{V191_DELIV}-artifact-mismatch.yaml"),
+    )
+
     print(f"v1.8.0 fixtures built under {HERE}")
     print(f"codex blockage sha256: {codex_be_sha}")
     print(f"gemini blockage sha256: {gemini_be_sha}")
+    print(f"v1.9.1 fixtures: 1 positive + 4 negative under {V191_DELIV}-*")
+    print(f"v1.9.2 fixtures: 1 negative (dispatch-artifact-mismatch) under {V191_DELIV}-*")
 
 
 if __name__ == "__main__":

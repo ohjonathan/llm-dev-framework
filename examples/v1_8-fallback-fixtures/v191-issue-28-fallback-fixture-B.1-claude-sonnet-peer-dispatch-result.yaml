@@ -1,0 +1,19 @@
+results:
+- dispatch_id: v191-issue-28-fallback-fixture-B.1-claude-sonnet-peer
+  family: claude-sonnet
+  role: peer
+  phase: B.1
+  deliverable_id: v191-issue-28-fallback-fixture
+  status: completed
+  exit_code: 0
+  prompt_sha256: be6727406b9bae37a085e6a1f5e764aa692ca8161ee1d5659ee116407425dd43
+  artifact_path: artifacts/v191-issue-28-fallback-fixture-B.1-claude-sonnet-peer.md
+  artifact_sha256: 38a80d8edb1cef125a12f64e582651741069eaec16cc733bdc04fcd1af9d1458
+  started_at: '2026-05-23T00:00:00Z'
+  ended_at: '2026-05-23T00:00:30Z'
+  evidence_cap: direct-run
+  execution_provider: claude
+  execution_cli: claude-sonnet
+  raw_output_path: transcripts/v191-issue-28-fallback-fixture-B.1-claude-sonnet-peer.raw.txt
+  dispatch_method: provider-limited-fallback
+  fallback_reason: codex CLI harness-blocked under FW-DEFICIENCY-001

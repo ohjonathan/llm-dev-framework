@@ -1,4 +1,4 @@
-# LLM Development Framework — v1.9.0
+# LLM Development Framework — v1.9.2
 
 A portable, project-agnostic meta-prompt framework for LLM-driven software development.
 Adopt this bundle into any repo via the one-prompt installer (v1.5.0+) or by
@@ -23,6 +23,31 @@ for cross-repo dependency probes, exact merge authority grants,
 historical receipt-gap disposition, grep-gate self-match linting,
 and generated strict-P3 command blocks.
 
+> **Status note (v1.9.2 — provider-limited fallback verifier repair & hash-binding, Issue #28, supersedes v1.9.1 PR #31).**
+> v1.9.2 is a patch on v1.9.0 that delivers the full repair of the
+> v1.8.0 provider-limited fallback verification path. v1.9.1
+> ([PR #31](https://github.com/ohjonathan/llm-dev-framework/pull/31))
+> landed the receipt-category routing rule but shipped with two
+> adopter-review findings — P1 (fallback receipts had no hash-binding
+> to their dispatch-result entry; a mutated dispatch result with
+> wrong `artifact_sha256` / `artifact_path` still certified
+> `provider_limited_fallback_complete`) and P2 (`verify-all.sh` did
+> not exercise the new fallback path). The v1.9.1 D.6 certification
+> was withdrawn and the PR converted to draft. v1.9.2 supersedes #31
+> in one bundled patch: it carries v1.9.1's routing rule unchanged,
+> adds `prompt_sha256` / `output_artifact_sha256` /
+> `output_artifact_path` / `status` cross-checks between fallback
+> receipts and their dispatch-result entries (reusing existing
+> `dispatch-*-mismatch` diagnostics), adds one new negative fixture
+> pinning the P1 regression, and wires the v1.9.x fallback fixtures
+> into `verify-all.sh` end-to-end **without**
+> `--skip-dispatch-verification`. `scripts/verify-family-dispatch.sh`
+> remains strict and unchanged. Adopters who already pinned v1.9.0
+> should refresh via `scripts/install-adopter.sh --from <this-checkout>`.
+> The two deferred v1.9 follow-ups — review-family chain-depth
+> reporting (#26) and live-doc stale-phrase sweep (#27) — remain
+> deferred for v1.10.0.
+>
 > **Status note (v1.9.0 released 2026-05-22).** v1.9.0 is the
 > one-slice answer to adopter-retro GitHub issues #10 and #11,
 > released via PR #23 and PR #24 and tagged `v1.9.0`.
