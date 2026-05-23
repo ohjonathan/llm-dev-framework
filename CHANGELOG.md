@@ -15,15 +15,20 @@ The slice closes the "`review_pending`-by-design" gap that framework
 slices (v1.9.3, v1.9.4) hit when their orchestrator-authored D.3 /
 D.4 / D.6 decision artifacts had no mechanical receipt surface:
 
-- **Schema v3 (additive)** in
+- **Schema v3 (additive on the inventory shape)** in
   `manifest/lifecycle-receipt-inventory.schema.yaml`. `schema_version`
-  enum widens from `[1, 2]` to `[1, 2, 3]`. New top-level optional
-  array `orchestrator_artifacts[]` carries hash-bound attestations
-  for D.3 / D.4 / D.6 (canonical-consolidator / fix-author /
+  enum widens from `[1, 2]` to `[1, 2, 3]`. New top-level array
+  `orchestrator_artifacts[]` carries hash-bound attestations for
+  D.3 / D.4 / D.6 (canonical-consolidator / fix-author /
   final-approval roles). Receipts side is unchanged — the closed
   `B.1 / B.2 / D.2 / D.5` phase enum and strict-P3 semantics carry
-  forward. `orchestrator_artifacts` is FORBIDDEN under v1 / v2 via
-  `allOf` gating, so existing v1 / v2 inventories validate unchanged.
+  forward. `orchestrator_artifacts` is **REQUIRED on v3 inventories**
+  (PR #36 P1 round-2 closure — the v3 branch of `allOf` enforces
+  presence + `minItems: 1`; without this rule a v3 inventory could
+  bypass the convention down to receipts-only proof) and FORBIDDEN
+  under v1 / v2. Existing v1 / v2 inventories validate unchanged.
+  Adopters who do not want the self-receipting convention stay on
+  `schema_version: 2`.
 - **`manifest_version` enum bump** in
   `manifest/deliverable-manifest.schema.yaml` adds `"1.9.5"`. No new
   top-level manifest fields.
@@ -38,17 +43,23 @@ D.4 / D.6 decision artifacts had no mechanical receipt surface:
   `--mode provider-limited-fallback` the verifier additionally
   requires the full `(D.3, canonical-consolidator)` +
   `(D.4, fix-author)` + `(D.6, final-approval)` tuple set when
-  `orchestrator_artifacts[]` is present. Five new diagnostics, none
+  `orchestrator_artifacts[]` is present. Six new diagnostics, none
   recycled: `orchestrator-artifact-hash-mismatch`,
   `orchestrator-artifact-tuple-missing`,
   `orchestrator-artifact-frontmatter-mismatch`,
   `orchestrator-artifact-re-adjudication-missing`,
-  `orchestrator-artifact-strict-p3-claim-rejected`.
-- **Eight fixtures** under
+  `orchestrator-artifact-strict-p3-claim-rejected`, and
+  `orchestrator-artifact-required-under-v3` (added in PR #36 P1
+  round-2 closure; fires when `schema_version: 3` and
+  `orchestrator_artifacts` is missing / empty / non-list).
+- **Eleven fixtures** under
   `examples/v1_9_5-self-receipting-fixtures/` cover all five
-  acceptance criteria from the orchestrator prompt PLUS the defensive
-  `counts_toward_strict_p3: false` constant. All eight run end-to-end
-  in `scripts/verify-all.sh` without `--skip-dispatch-verification`
+  acceptance criteria from the orchestrator prompt, the defensive
+  `counts_toward_strict_p3: false` constant, the AC #5 mechanical-
+  backing enforcement, and the three PR #36 P1 round-2 closure
+  bypass shapes (v3-missing / v3-empty / v3-malformed
+  `orchestrator_artifacts`). All eleven run end-to-end in
+  `scripts/verify-all.sh` without `--skip-dispatch-verification`
   (new `v1_9_5_self_receipting_fixtures` loop). The `--allow-warn` +
   v3 inventory + legacy v1.5.1 `p3_exception` compat regression guard
   is deferred to v1.9.6 (its strict-P3 path requires
@@ -72,7 +83,7 @@ D.5) stays the sole basis for strict-P3 closure. The issue-5
 strict-P3 production fixture, all v1.8 fallback fixtures, and all
 v1.9.x dispatch-helper fixtures continue to pass unchanged.
 
-**Dogfooding.** v1.9.5 proves the convention via the eight-fixture
+**Dogfooding.** v1.9.5 proves the convention via the eleven-fixture
 suite; the slice's own D.5 verifier is claude (same family as the
 orchestrator's author), so the v1.9.5 manifest itself does NOT carry
 a v3 inventory (would trigger the same-family re-adjudication rule

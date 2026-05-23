@@ -1931,9 +1931,10 @@ for the convention, the v1.9.5 amendment block in
 [docs/specs/v1.8-provider-limited-fallback-spec.md](docs/specs/v1.8-provider-limited-fallback-spec.md)
 for the schema rationale, and
 [examples/v1_9_5-self-receipting-fixtures/](examples/v1_9_5-self-receipting-fixtures/)
-for the eight fixtures exercising all five acceptance criteria plus
-the defensive constant (all eight run end-to-end in
-`scripts/verify-all.sh` without `--skip-dispatch-verification`).
+for the eleven fixtures exercising all five acceptance criteria, plus
+the defensive constant and the PR #36 P1 round-2 v3-bypass closure
+fixtures (all eleven run end-to-end in `scripts/verify-all.sh`
+without `--skip-dispatch-verification`).
 
 <!-- Provenance: v1.9.5 framework-slice self-receipting convention; CHANGELOG v1.9.5 section -->
 

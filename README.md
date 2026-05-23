@@ -27,9 +27,14 @@ and generated strict-P3 command blocks.
 > v1.9.5 lands the framework-slice self-receipting convention deferred
 > from v1.9.3 retro item #2 and split out of v1.9.4 per the
 > orchestrator prompt's Scope Split Rule. It bumps the lifecycle-
-> receipt-inventory schema to **v3** (additive only) and adds a new
-> top-level optional array `orchestrator_artifacts[]` that
-> hash-binds orchestrator-authored D.3 / D.4 / D.6 decision artifacts
+> receipt-inventory schema to **v3** (additive on the inventory
+> shape; v1 / v2 inventories validate unchanged) and adds a new
+> top-level array `orchestrator_artifacts[]` that hash-binds
+> orchestrator-authored D.3 / D.4 / D.6 decision artifacts. v3
+> **REQUIRES** a non-empty `orchestrator_artifacts[]` (PR #36 P1
+> round-2 closure — the field's presence is the convention's
+> load-bearing signal; adopters who do not want the convention stay
+> on `schema_version: 2`).
 > to declared sha256 values. Framework slices (which previously hit
 > `review_pending`-by-design because the strict-P3 receipt schema
 > only tracked engineering-role dispatches) can now declare

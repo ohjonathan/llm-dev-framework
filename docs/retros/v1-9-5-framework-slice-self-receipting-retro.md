@@ -15,9 +15,11 @@ self_receipting:
   orchestrator_artifacts_complete: false
   dogfood_gap_disclosure: |
     v1.9.5 proves the framework-slice self-receipting convention via
-    the eight-fixture suite under
-    examples/v1_9_5-self-receipting-fixtures/ rather than via self-
-    application. The slice's own manifest does NOT declare
+    the eleven-fixture suite under
+    examples/v1_9_5-self-receipting-fixtures/ (8 covering AC #1-#5 +
+    defensive constant + mechanical-backing enforcement, plus 3
+    PR #36 P1 round-2 closure fixtures for the v3-bypass shapes)
+    rather than via self-application. The slice's own manifest does NOT declare
     lifecycle_receipt_inventory_path. Two reasons:
 
     1. Same-family overlap: v1.9.5's D.5 verifier is claude (same as
@@ -58,7 +60,7 @@ as the deferred continuation.
 | --- | --- | --- |
 | 0 | [manifest/v1.9.5-framework-slice-self-receipting.yaml](../../manifest/v1.9.5-framework-slice-self-receipting.yaml) | claude |
 | A | [docs/specs/v1.9.5-framework-slice-self-receipting-spec.md](../specs/v1.9.5-framework-slice-self-receipting-spec.md) | claude |
-| C | [manifest/lifecycle-receipt-inventory.schema.yaml](../../manifest/lifecycle-receipt-inventory.schema.yaml) (schema v3) + [manifest/deliverable-manifest.schema.yaml](../../manifest/deliverable-manifest.schema.yaml) (enum widen) + [scripts/verify-lifecycle.sh](../../scripts/verify-lifecycle.sh) (+210 LOC validator) + [scripts/verify-all.sh](../../scripts/verify-all.sh) (new loop) + [examples/v1_9_5-self-receipting-fixtures/_build_fixtures.py](../../examples/v1_9_5-self-receipting-fixtures/_build_fixtures.py) (8 fixtures) + [templates/05](../../templates/05-review-board-adversarial.md) / [07](../../templates/07-final-approval-gate.md) / [08](../../templates/08-retrospective.md) / [15](../../templates/15-verifier.md) (section additions) + live docs ([CHANGELOG.md](../../CHANGELOG.md), [ROADMAP.md](../../ROADMAP.md), [README.md](../../README.md), [framework.md](../../framework.md), [playbook.md](../../playbook.md), [docs/specs/v1.8-provider-limited-fallback-spec.md](../specs/v1.8-provider-limited-fallback-spec.md)) | claude |
+| C | [manifest/lifecycle-receipt-inventory.schema.yaml](../../manifest/lifecycle-receipt-inventory.schema.yaml) (schema v3) + [manifest/deliverable-manifest.schema.yaml](../../manifest/deliverable-manifest.schema.yaml) (enum widen) + [scripts/verify-lifecycle.sh](../../scripts/verify-lifecycle.sh) (+253 LOC validator: original v1.9.5 +210 LOC + round-2 +43 LOC for v3 shape guard) + [scripts/verify-all.sh](../../scripts/verify-all.sh) (new loop) + [examples/v1_9_5-self-receipting-fixtures/_build_fixtures.py](../../examples/v1_9_5-self-receipting-fixtures/_build_fixtures.py) (11 fixtures post-round-2) + [templates/05](../../templates/05-review-board-adversarial.md) / [07](../../templates/07-final-approval-gate.md) / [08](../../templates/08-retrospective.md) / [15](../../templates/15-verifier.md) (section additions) + live docs ([CHANGELOG.md](../../CHANGELOG.md), [ROADMAP.md](../../ROADMAP.md), [README.md](../../README.md), [framework.md](../../framework.md), [playbook.md](../../playbook.md), [docs/specs/v1.8-provider-limited-fallback-spec.md](../specs/v1.8-provider-limited-fallback-spec.md)) | claude |
 | D.2 | [review-board/v1-9-5-framework-slice-self-receipting-D.2-codex-{peer,alignment,adversarial}.md](../../review-board/) | codex (3 lenses); all three operator-executed because `codex exec` dispatch was blocked by the host classifier (v1.9.4 § "What broke" item 1 carry-forward) |
 | D.3 | [review-board/v1-9-5-framework-slice-self-receipting-D.3-verdict.md](../../review-board/v1-9-5-framework-slice-self-receipting-D.3-verdict.md) | claude (orchestrator-authored consolidation) |
 | D.4 | [review-board/v1-9-5-framework-slice-self-receipting-D.4-fix-summary.md](../../review-board/v1-9-5-framework-slice-self-receipting-D.4-fix-summary.md) (closes F1-ADV three-site regression-guard / cardinality-assertion / gate-prereq D.6 self-citation bug) | claude |
@@ -73,18 +75,22 @@ same-family overlap; cross-family rerun queued for v1.9.6).
 
 ## Self-receipting status
 
-v1.9.5 proves the convention via the eight-fixture suite under
+v1.9.5 proves the convention via the eleven-fixture suite under
 [`examples/v1_9_5-self-receipting-fixtures/`](../../examples/v1_9_5-self-receipting-fixtures/),
 NOT via self-application. The dogfood gap is disclosed in the
 frontmatter's `self_receipting.dogfood_gap_disclosure` block above
 and queued for v1.9.6.
 
-The 8 fixtures cover the 5 acceptance criteria from the orchestrator
-prompt plus the defensive `counts_toward_strict_p3: false` constant.
-All 8 run end-to-end in `scripts/verify-all.sh` without
-`--skip-dispatch-verification`. The defensive constant fixture fires
-the new `orchestrator-artifact-strict-p3-claim-rejected` diagnostic
-regardless of mode.
+The 11 fixtures cover the 5 acceptance criteria from the orchestrator
+prompt plus the defensive `counts_toward_strict_p3: false` constant
+plus the AC #5 mechanical-backing enforcement plus the three PR #36
+P1 round-2 closure shapes (v3 inventory with missing / empty /
+non-list `orchestrator_artifacts`). All 11 run end-to-end in
+`scripts/verify-all.sh` without `--skip-dispatch-verification`.
+The defensive constant fixture fires
+`orchestrator-artifact-strict-p3-claim-rejected`; the round-2
+fixtures fire `orchestrator-artifact-required-under-v3` (the sixth
+new diagnostic, added in round-2).
 
 ## Metrics
 
@@ -98,9 +104,9 @@ regardless of mode.
 | Should-fix closed by D.4 | 1 (the same root via 3 patched call sites) |
 | Should-fix deferred to v1.9.6 | 5 minor (F1-PEER / F2-ADV provider-equality; F3-PEER allow-warn fixture; F1-ALIGN empty queue; F2-ALIGN supersedes-section codification; F3-ADV spec doc clarity) |
 | Fix loops | 1 (D.4 once; verifier loop = 0) |
-| Test deltas | +8 new fixtures (`manifest-v195-{self-receipted-pass, no-inventory-review-pending, same-family-non-strict, bad-receipt-hash, bad-orchestrator-artifact-hash, missing-orchestrator-d6, d6-cites-bad-sha, strict-p3-rejects-counts-toward-true}.yaml`); 7 corresponding receipts files + per-receipt dispatch pairs + artifacts; v1.8 / v1.9.x fixtures unchanged |
+| Test deltas | +11 new fixtures (`manifest-v195-{self-receipted-pass, no-inventory-review-pending, same-family-non-strict, bad-receipt-hash, bad-orchestrator-artifact-hash, missing-orchestrator-d6, d6-cites-bad-sha, strict-p3-rejects-counts-toward-true}.yaml` from round-1 + `manifest-v195-v3-{missing,empty,malformed}-orchestrator-artifacts.yaml` from round-2 P1 closure); 10 corresponding receipts files (no-inventory fixture has no receipts) + per-receipt dispatch pairs + artifacts; v1.8 / v1.9.x fixtures unchanged |
 | Coverage delta | `verify-all.sh` gains a new `v1_9_5_self_receipting_fixtures` loop with 8 entries, all PASS, no `--skip-dispatch-verification` |
-| New diagnostics | 5 (`orchestrator-artifact-hash-mismatch`, `orchestrator-artifact-tuple-missing`, `orchestrator-artifact-frontmatter-mismatch`, `orchestrator-artifact-re-adjudication-missing`, `orchestrator-artifact-strict-p3-claim-rejected`) |
+| New diagnostics | 6 (`orchestrator-artifact-hash-mismatch`, `orchestrator-artifact-tuple-missing`, `orchestrator-artifact-frontmatter-mismatch`, `orchestrator-artifact-re-adjudication-missing`, `orchestrator-artifact-strict-p3-claim-rejected` from round-1; `orchestrator-artifact-required-under-v3` from round-2 P1 closure) |
 | Schema additions | 1 inventory schema bump (v2→v3 additive); 1 manifest_version enum value added (`"1.9.5"`) |
 | Bugs caught by D.2 review | 1 should-fix (F1-ADV; closed in D.4) |
 | Bugs caught post-D.6 | None yet (the slice is not yet merged) |
@@ -115,7 +121,8 @@ regardless of mode.
   `results:` root keys, all-fallback receipts to route through the
   in-process fallback provenance check) got 8 fixtures green
   end-to-end without compromising the "no --skip-dispatch-verification"
-  guardrail.
+  guardrail. (Round-2 added 3 more fixtures to close the P1 bypass;
+  final count: 11 fixtures green.)
 - **The v1.9.4 operator-executed pattern carried forward cleanly.**
   All three D.2 codex lenses were blocked by the host classifier
   (same constraint as v1.9.4); the codex-prompt + claude-authored
@@ -393,7 +400,7 @@ the sandbox classifier issue is resolved.
   per-receipt dispatch pairs + artifacts (every sha computed from
   actual file bytes).
 - `bash scripts/verify-all.sh` → PASSED. The new
-  `v1_9_5_self_receipting_fixtures` loop runs all 8 fixtures end-
+  `v1_9_5_self_receipting_fixtures` loop runs all 11 fixtures end-
   to-end without `--skip-dispatch-verification`.
 - `bash scripts/verify-schema.sh --manifest manifest/v1.9.5-framework-slice-self-receipting.yaml`
   → OK.
@@ -416,7 +423,7 @@ the sandbox classifier issue is resolved.
 
 v1.9.5 closes the framework-slice self-receipting gap that v1.9.3
 retro item #2 named. The convention is mechanically backed via the
-8-fixture suite, the 5 new diagnostics, the verifier extension,
+11-fixture suite, the 6 new diagnostics, the verifier extension,
 and the schema v3 bump. The slice does NOT retroactively self-
 certify v1.9.3 or v1.9.4, and does NOT dogfood the convention on
 its own bytes (chicken-and-egg + same-family overlap; deferred to

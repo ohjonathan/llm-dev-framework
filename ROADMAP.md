@@ -39,8 +39,11 @@ D.6 prose to compensate for the absent receipt surface).
 **Scope (v1.9.5 — convention only).**
 
 - `manifest/lifecycle-receipt-inventory.schema.yaml` bumps to v3
-  (additive only). New top-level optional `orchestrator_artifacts[]`
-  array. v1 / v2 inventories validate unchanged.
+  (additive on the inventory shape). New top-level
+  `orchestrator_artifacts[]` array, **REQUIRED with `minItems: 1`
+  when `schema_version: 3`** (PR #36 P1 round-2 closure). v1 / v2
+  inventories validate unchanged; adopters who do not want the
+  convention stay on `schema_version: 2`.
 - `manifest/deliverable-manifest.schema.yaml` widens
   `manifest_version` enum to include `"1.9.5"`. No new fields.
 - `scripts/verify-lifecycle.sh` extended with the
@@ -49,7 +52,9 @@ D.6 prose to compensate for the absent receipt surface).
   re-adjudication rule for the same-family dogfood case. Five new
   diagnostics, none recycled. Strict-P3 mode is unchanged.
 - `scripts/verify-all.sh` gains the `v1_9_5_self_receipting_fixtures`
-  loop (8 fixtures end-to-end without `--skip-dispatch-verification`).
+  loop (11 fixtures end-to-end without `--skip-dispatch-verification`
+  — 8 covering AC #1-#5 + defensive constant + AC #5 mechanical
+  enforcement, plus 3 round-2 fixtures pinning the v3-bypass closure).
 - Templates `05-review-board-adversarial.md`,
   `07-final-approval-gate.md`, `08-retrospective.md`,
   `15-verifier.md` gain optional sections for the convention plus
