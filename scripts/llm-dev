@@ -26,6 +26,9 @@
 #   strict-p3-commands <manifest-path>      — v1.9.0+ emit canonical final
 #                                            verification commands for a
 #                                            strict-P3 lifecycle
+#   generate-overlays --target ... --out ... — emit non-evidence runtime
+#                                            overlay packages for skills,
+#                                            plugins, and extensions
 #   update --to latest|vX.Y.Z|<ref>        — re-pin framework checkout
 #   agents install                         — insert/refresh AGENTS.md block
 #
@@ -52,6 +55,8 @@ usage:
                                   [--forbid <p>] ... [--summary-untracked]
   scripts/llm-dev re-adjudication <list|verify> <manifest-path>
   scripts/llm-dev strict-p3-commands <manifest-path>
+  scripts/llm-dev generate-overlays --target codex|claude|gemini|all
+                                    --out <dir> [--force]
   scripts/llm-dev update --to latest|vX.Y.Z|<ref>
   scripts/llm-dev agents install
   scripts/llm-dev --help
@@ -73,6 +78,9 @@ Note:
   `strict-p3-commands` — (v1.9.0+) print canonical verifier command
                         blocks derived from the manifest, so handoffs
                         do not drift on argument shape (issue #11).
+  `generate-overlays` — emit generated, non-evidence skills/plugins/
+                        extensions. Rendered prompts and lifecycle
+                        receipts remain the only strict-P3 evidence path.
 
 Environment:
   LLM_DEV_CONFIG  Override config path (default: .llm-dev/config.yaml under repo root)
@@ -154,6 +162,14 @@ abs_path() {
 
 framework_path() {
   abs_path "$(config_required framework_path)"
+}
+
+framework_path_or_self() {
+  if [[ -r "$config_path" ]]; then
+    framework_path
+  else
+    printf '%s\n' "$repo_root"
+  fi
 }
 
 manifest_dir() {
@@ -482,6 +498,18 @@ cmd_strict_p3_commands() {
 }
 
 # ---------------------------------------------------------------------------
+# generate-overlays --target codex|claude|gemini|all --out <dir>
+#
+# Emits generated runtime overlays only. The output is ergonomic and never
+# replaces rendered prompt bytes, lifecycle receipts, or verifier evidence.
+# ---------------------------------------------------------------------------
+cmd_generate_overlays() {
+  local fw
+  fw="$(framework_path_or_self)"
+  bash "$fw/scripts/generate-overlays.sh" "$@"
+}
+
+# ---------------------------------------------------------------------------
 # verify-staging [flags] — v1.7.1 Workstream E.
 #
 # Inspects git index + working tree + framework-submodule state against
@@ -756,6 +784,7 @@ main() {
     verify-staging)     cmd_verify_staging "$@" ;;
     re-adjudication)    cmd_re_adjudication "$@" ;;
     strict-p3-commands) cmd_strict_p3_commands "$@" ;;
+    generate-overlays)  cmd_generate_overlays "$@" ;;
     update)             cmd_update "$@" ;;
     agents)             cmd_agents_install "$@" ;;
     -h|--help|"")       usage ;;
