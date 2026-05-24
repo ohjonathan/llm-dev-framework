@@ -1,0 +1,592 @@
+#!/usr/bin/env python3
+"""R-27 (v1.9.7) per-family --version signature gate fixture.
+
+Exercises the dispatch-time and probe-time enforcement added in
+v1.9.7 for the R-27 / CX-B1 shim-attack class:
+
+  - dispatch_shim_refused    A PATH/basename-passing shim whose
+                             `--version` does not match the family's
+                             declared `expected_version_regex` is
+                             refused by `dispatch-family-review.sh
+                             --manifest <path>` with exit 64 and the
+                             named diagnostic
+                             `cli-version-signature-mismatch`.
+  - dispatch_matching_passes A binary whose `--version` matches the
+                             regex completes test-mode dispatch and
+                             records the passive success bit
+                             `expected_version_regex_matched: true`
+                             in the dispatch-result entry.
+  - dispatch_no_manifest     Without `--manifest`, the R-27 gate is
+                             silent. The same shim that would be
+                             refused above is permitted; behavior is
+                             identical to v1.9.6.
+  - dispatch_declared_no_regex
+                             When the manifest declares
+                             `cli_capability_matrix.<family>` but
+                             omits `expected_version_regex`, the
+                             wrapper emits one
+                             `WARN: ... See R-27.` line on stderr
+                             and dispatch proceeds.
+  - probe_shim_refused       `cli-probe.sh --manifest <path>` with a
+                             shim on PATH reports
+                             `cli-version-signature-mismatch (R-27)`
+                             in the Category-4 stanza and exits 2.
+  - probe_matching_passes    `cli-probe.sh --manifest <path>` with a
+                             matching binary on PATH exits 0 with no
+                             R-27 row diagnostic.
+
+The fixture uses synthetic CLI binaries + `--test-mode` so no real
+provider dispatch occurs. Asserts wrapper exit code, stderr
+diagnostics, dispatch-result entry fields, and probe stanza shape.
+
+Residual risk explicitly preserved (NOT tested here, by design):
+- A more sophisticated shim that mimics the regex'd `--version`
+  output is NOT caught by R-27 candidate (1). Cryptographic
+  elimination is R-28 / R-29 territory and tracked separately.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import yaml
+
+HERE = Path(__file__).resolve().parent
+BUNDLE = HERE.parent
+DISPATCH = BUNDLE / "scripts" / "dispatch-family-review.sh"
+PROBE = BUNDLE / "scripts" / "cli-probe.sh"
+
+# Hermetic regex: anchored on a synthetic-CLI prefix that the shim
+# deliberately does not emit. Chosen so the fixture does not depend
+# on the framework's published default regexes for real provider
+# CLIs (which may evolve independently of this test).
+HERMETIC_REGEX = r"^r27-fake-cli \d+\.\d+"
+
+
+def _stage_root(tmp: Path) -> Path:
+    """Create a synthetic adopter root layout with framework symlink.
+
+    Mirrors examples/f36-wrapper-integration-fixture.py::_stage_root.
+    """
+    adopter = tmp / "adopter"
+    (adopter / ".llm-dev").mkdir(parents=True)
+    (adopter / ".llm-dev" / "config.yaml").write_text("framework_ref: v1.9.7\n")
+    (adopter / ".llm-dev" / "framework").symlink_to(BUNDLE)
+    (adopter / "review-board").mkdir(parents=True)
+    return adopter
+
+
+def _write_cli(path: Path, body: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(body)
+    path.chmod(0o755)
+
+
+def _fake_binary(family: str) -> str:
+    """Synthetic provider binary whose --version matches HERMETIC_REGEX.
+
+    For non-version invocations the binary is a no-op that exits 0
+    with empty stdout/stderr. Real dispatch invocation is short-
+    circuited by --test-mode + the wrapper does not require any
+    further output for R-27 success — the gate fires *before* the
+    actual provider call.
+    """
+    return (
+        "#!/bin/sh\n"
+        f"if [ \"$1\" = \"--version\" ]; then echo 'r27-fake-cli 1.0 ({family} fixture)'; exit 0; fi\n"
+        # Test-mode wrapper short-circuits; provider invocation never
+        # happens. Default: exit 0 with empty output.
+        "exit 0\n"
+    )
+
+
+def _shim_binary(family: str) -> str:
+    """Shim that passes basename + realpath checks but prints a
+    non-matching `--version` first line. This is the CX-B1
+    reproduction shape."""
+    return (
+        "#!/bin/sh\n"
+        f"if [ \"$1\" = \"--version\" ]; then echo 'Shim pretending to be {family}'; exit 0; fi\n"
+        "exit 0\n"
+    )
+
+
+def _manifest_with_regex(family: str, regex: str | None) -> dict:
+    """Build a minimal manifest dict carrying just the
+    cli_capability_matrix.<family> entry. The dispatcher only reads
+    cli_capability_matrix from this file via PyYAML — full schema
+    conformance is not required for the dispatcher's R-27 lookup
+    (verify-schema-conformance is exercised independently via
+    verify-schema.sh against example-manifest.yaml).
+    """
+    entry: dict = {
+        "shell": True,
+        "git": True,
+        "test_runner": True,
+        "doc_index": True,
+    }
+    if regex is not None:
+        entry["expected_version_regex"] = regex
+    return {"cli_capability_matrix": {family: entry}}
+
+
+def _intent(
+    artifact_root_rel: str,
+    dispatch_id: str,
+    family: str,
+    artifact_path_rel: str,
+) -> dict:
+    return {
+        "artifact_root": artifact_root_rel,
+        "authoring_session_family": "codex",
+        "dispatches": [
+            {
+                "dispatch_id": dispatch_id,
+                "family": family,
+                "role": "adversarial",
+                "review_mode": "fixture",
+                "expected_provider": family,
+                "expected_cli": family,
+                "expected_model": "auto",
+                "expected_artifact": artifact_path_rel,
+                "evidence_cap": "static-inspection",
+                "dispatch_method": "external-cli",
+                "status": "pending",
+            }
+        ],
+    }
+
+
+def _run_dispatch(
+    adopter: Path,
+    *,
+    family: str,
+    cli_bin: Path,
+    prompt_file: Path,
+    artifact_rel: str,
+    intent_file: Path,
+    result_file: Path,
+    dispatch_id: str,
+    manifest_file: Path | None = None,
+) -> subprocess.CompletedProcess:
+    cmd = [
+        "bash",
+        str(DISPATCH),
+        "--adopter-root", str(adopter),
+        "--family", family,
+        "--lens", "adversarial",
+        "--prompt-file", str(prompt_file),
+        "--model", "auto",
+        "--dispatch-id", dispatch_id,
+        "--artifact-path", artifact_rel,
+        "--intent-file", str(intent_file),
+        "--result-file", str(result_file),
+        "--cli-binary", str(cli_bin),
+        "--test-mode",
+    ]
+    if manifest_file is not None:
+        cmd.extend(["--manifest", str(manifest_file)])
+    return subprocess.run(
+        cmd,
+        cwd=adopter,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+
+
+def _read_entry(result_file: Path) -> dict:
+    if not result_file.exists():
+        return {}
+    doc = yaml.safe_load(result_file.read_text()) or {}
+    results = doc.get("results") or []
+    return results[0] if results else {}
+
+
+def _stage_dispatch(tmp: Path, name: str, family: str, body: str) -> dict:
+    """Stage a per-case adopter root with a binary under bin/<family>."""
+    adopter = _stage_root(tmp / name)
+    cli = adopter / "bin" / family
+    _write_cli(cli, body)
+    prompt = adopter / "review-board" / "prompt.md"
+    prompt.write_text("r27 fixture prompt\n")
+    artifact_rel = f"review-board/r27-{name}.md"
+    intent_file = adopter / "review-board" / "fixture-dispatch-intent.yaml"
+    result_file = adopter / "review-board" / "fixture-dispatch-result.yaml"
+    intent_file.write_text(yaml.safe_dump(
+        _intent("review-board", f"r27-{name}", family, artifact_rel),
+        sort_keys=False,
+    ))
+    return {
+        "adopter": adopter,
+        "cli": cli,
+        "prompt": prompt,
+        "artifact_rel": artifact_rel,
+        "intent_file": intent_file,
+        "result_file": result_file,
+        "dispatch_id": f"r27-{name}",
+    }
+
+
+def case_dispatch_shim_refused(tmp: Path, failures: list) -> None:
+    """Shim w/ non-matching --version + --manifest declares regex →
+    exit 64 with cli-version-signature-mismatch."""
+    family = "codex"
+    ctx = _stage_dispatch(tmp, "dispatch-shim-refused", family, _shim_binary(family))
+    manifest_file = ctx["adopter"] / "review-board" / "fixture-manifest.yaml"
+    manifest_file.write_text(yaml.safe_dump(
+        _manifest_with_regex(family, HERMETIC_REGEX),
+        sort_keys=False,
+    ))
+    cp = _run_dispatch(
+        ctx["adopter"], family=family, cli_bin=ctx["cli"],
+        prompt_file=ctx["prompt"], artifact_rel=ctx["artifact_rel"],
+        intent_file=ctx["intent_file"], result_file=ctx["result_file"],
+        dispatch_id=ctx["dispatch_id"], manifest_file=manifest_file,
+    )
+    if cp.returncode != 64:
+        failures.append(
+            f"dispatch-shim-refused: expected exit 64; got {cp.returncode}\n"
+            f"stderr: {cp.stderr[-500:]}"
+        )
+        return
+    if "cli-version-signature-mismatch" not in cp.stderr:
+        failures.append(
+            "dispatch-shim-refused: stderr missing cli-version-signature-mismatch\n"
+            f"stderr: {cp.stderr[-500:]}"
+        )
+        return
+    if f"family={family}" not in cp.stderr:
+        failures.append(
+            f"dispatch-shim-refused: stderr missing family={family}\n"
+            f"stderr: {cp.stderr[-500:]}"
+        )
+        return
+    if ctx["result_file"].exists():
+        failures.append(
+            "dispatch-shim-refused: result file should not be written when "
+            "R-27 gate refuses before invocation; got "
+            f"{ctx['result_file']}"
+        )
+        return
+    print("  PASS dispatch-shim-refused (shim --version mismatch → exit 64 + cli-version-signature-mismatch)")
+
+
+def case_dispatch_matching_passes(tmp: Path, failures: list) -> None:
+    """Fake binary w/ matching --version + --manifest declares regex →
+    test-mode dispatch completes, entry records
+    expected_version_regex_matched: true."""
+    family = "codex"
+    ctx = _stage_dispatch(tmp, "dispatch-matching-passes", family, _fake_binary(family))
+    manifest_file = ctx["adopter"] / "review-board" / "fixture-manifest.yaml"
+    manifest_file.write_text(yaml.safe_dump(
+        _manifest_with_regex(family, HERMETIC_REGEX),
+        sort_keys=False,
+    ))
+    cp = _run_dispatch(
+        ctx["adopter"], family=family, cli_bin=ctx["cli"],
+        prompt_file=ctx["prompt"], artifact_rel=ctx["artifact_rel"],
+        intent_file=ctx["intent_file"], result_file=ctx["result_file"],
+        dispatch_id=ctx["dispatch_id"], manifest_file=manifest_file,
+    )
+    entry = _read_entry(ctx["result_file"])
+    # Note: an empty-stdout test-mode dispatch may still fail downstream
+    # (artifact write check, etc.) — R-27 success means the gate
+    # accepted the version line. We only assert the regex_matched bit
+    # was recorded in the result entry, regardless of overall
+    # dispatch outcome. cli-version-signature-mismatch must NOT appear.
+    if "cli-version-signature-mismatch" in cp.stderr:
+        failures.append(
+            "dispatch-matching-passes: unexpected cli-version-signature-mismatch in stderr\n"
+            f"stderr: {cp.stderr[-500:]}"
+        )
+        return
+    if entry.get("expected_version_regex_matched") is not True:
+        failures.append(
+            "dispatch-matching-passes: result entry missing "
+            "expected_version_regex_matched: true; "
+            f"got entry keys: {sorted(entry.keys())}"
+        )
+        return
+    print("  PASS dispatch-matching-passes (matching --version → entry records expected_version_regex_matched: true)")
+
+
+def case_dispatch_no_manifest_silent(tmp: Path, failures: list) -> None:
+    """Same shim setup as case 1, but no --manifest passed →
+    R-27 gate silent, dispatch proceeds (backward compat)."""
+    family = "codex"
+    ctx = _stage_dispatch(tmp, "dispatch-no-manifest-silent", family, _shim_binary(family))
+    cp = _run_dispatch(
+        ctx["adopter"], family=family, cli_bin=ctx["cli"],
+        prompt_file=ctx["prompt"], artifact_rel=ctx["artifact_rel"],
+        intent_file=ctx["intent_file"], result_file=ctx["result_file"],
+        dispatch_id=ctx["dispatch_id"], manifest_file=None,
+    )
+    if "cli-version-signature-mismatch" in cp.stderr:
+        failures.append(
+            "dispatch-no-manifest-silent: --manifest absent should silence "
+            "R-27 gate; got cli-version-signature-mismatch\n"
+            f"stderr: {cp.stderr[-500:]}"
+        )
+        return
+    entry = _read_entry(ctx["result_file"])
+    if "expected_version_regex_matched" in entry:
+        failures.append(
+            "dispatch-no-manifest-silent: --manifest absent should not record "
+            "expected_version_regex_matched; got "
+            f"{entry.get('expected_version_regex_matched')!r}"
+        )
+        return
+    print("  PASS dispatch-no-manifest-silent (no --manifest → R-27 gate silent, behavior unchanged)")
+
+
+def case_dispatch_declared_no_regex(tmp: Path, failures: list) -> None:
+    """--manifest passed, matrix has family entry but no
+    expected_version_regex → WARN once, dispatch proceeds."""
+    family = "codex"
+    ctx = _stage_dispatch(tmp, "dispatch-declared-no-regex", family, _shim_binary(family))
+    manifest_file = ctx["adopter"] / "review-board" / "fixture-manifest.yaml"
+    manifest_file.write_text(yaml.safe_dump(
+        _manifest_with_regex(family, None),
+        sort_keys=False,
+    ))
+    cp = _run_dispatch(
+        ctx["adopter"], family=family, cli_bin=ctx["cli"],
+        prompt_file=ctx["prompt"], artifact_rel=ctx["artifact_rel"],
+        intent_file=ctx["intent_file"], result_file=ctx["result_file"],
+        dispatch_id=ctx["dispatch_id"], manifest_file=manifest_file,
+    )
+    if "cli-version-signature-mismatch" in cp.stderr:
+        failures.append(
+            "dispatch-declared-no-regex: regex absent should not refuse dispatch; "
+            "got cli-version-signature-mismatch\n"
+            f"stderr: {cp.stderr[-500:]}"
+        )
+        return
+    if "WARN: cli_capability_matrix" not in cp.stderr or "no expected_version_regex" not in cp.stderr:
+        failures.append(
+            "dispatch-declared-no-regex: missing expected WARN line\n"
+            f"stderr: {cp.stderr[-500:]}"
+        )
+        return
+    # WARN should appear exactly once (single emission per dispatch).
+    warn_count = cp.stderr.count("no expected_version_regex")
+    if warn_count != 1:
+        failures.append(
+            f"dispatch-declared-no-regex: WARN should fire once, fired {warn_count}\n"
+            f"stderr: {cp.stderr[-500:]}"
+        )
+        return
+    print("  PASS dispatch-declared-no-regex (matrix declared without regex → WARN once, dispatch proceeds)")
+
+
+def _run_probe(
+    *,
+    binary_dir: Path,
+    manifest_file: Path | None,
+) -> subprocess.CompletedProcess:
+    cmd = ["bash", str(PROBE)]
+    if manifest_file is not None:
+        cmd.extend(["--manifest", str(manifest_file)])
+    env = os.environ.copy()
+    env["PATH"] = f"{binary_dir}{os.pathsep}{env.get('PATH', '')}"
+    return subprocess.run(
+        cmd, text=True, capture_output=True, check=False, env=env,
+    )
+
+
+def case_probe_shim_refused(tmp: Path, failures: list) -> None:
+    """cli-probe.sh --manifest <path> with shim on PATH → exit 2 +
+    cli-version-signature-mismatch (R-27) row in stanza."""
+    binary_dir = tmp / "probe-shim-refused"
+    binary_dir.mkdir()
+    # Probe iterates all known families; install a shim for codex only
+    # and leave others uninstalled (probe records them as PARTIAL).
+    _write_cli(binary_dir / "codex", _shim_binary("codex"))
+    manifest_file = tmp / "probe-shim-refused-manifest.yaml"
+    manifest_file.write_text(yaml.safe_dump(
+        _manifest_with_regex("codex", HERMETIC_REGEX),
+        sort_keys=False,
+    ))
+    cp = _run_probe(binary_dir=binary_dir, manifest_file=manifest_file)
+    if cp.returncode != 2:
+        failures.append(
+            f"probe-shim-refused: expected exit 2; got {cp.returncode}\n"
+            f"stdout: {cp.stdout[-500:]}\nstderr: {cp.stderr[-300:]}"
+        )
+        return
+    if "cli-version-signature-mismatch (R-27)" not in cp.stdout:
+        failures.append(
+            "probe-shim-refused: stanza missing 'cli-version-signature-mismatch (R-27)'\n"
+            f"stdout: {cp.stdout[-500:]}"
+        )
+        return
+    print("  PASS probe-shim-refused (shim --version mismatch → exit 2 + R-27 row in stanza)")
+
+
+def case_probe_matching_passes(tmp: Path, failures: list) -> None:
+    """cli-probe.sh --manifest <path> with matching binary on PATH →
+    exit 0 (or 1 due to unrelated families); no R-27 row diagnostic."""
+    binary_dir = tmp / "probe-matching-passes"
+    binary_dir.mkdir()
+    # Fake binary that matches HERMETIC_REGEX. Note: probe also
+    # checks for canonical flags via --help — provide a stub that
+    # includes the canonical codex flags so probe doesn't flag drift.
+    _write_cli(
+        binary_dir / "codex",
+        "#!/bin/sh\n"
+        "case \"$1\" in\n"
+        "  --version) echo 'r27-fake-cli 1.0 (codex fixture)'; exit 0 ;;\n"
+        "  --help|help) cat <<EOF\n"
+        "Usage: codex exec --sandbox workspace-write --dangerously-bypass-approvals-and-sandbox <prompt>\n"
+        "EOF\n"
+        "    exit 0 ;;\n"
+        "  *) exit 0 ;;\n"
+        "esac\n"
+    )
+    manifest_file = tmp / "probe-matching-passes-manifest.yaml"
+    manifest_file.write_text(yaml.safe_dump(
+        _manifest_with_regex("codex", HERMETIC_REGEX),
+        sort_keys=False,
+    ))
+    cp = _run_probe(binary_dir=binary_dir, manifest_file=manifest_file)
+    # Probe walks all 3 families; claude / gemini will be missing →
+    # exit_code=1 from PARTIAL. The R-27 success criterion is that
+    # exit is NOT 2 and stanza contains no R-27 mismatch row.
+    if cp.returncode == 2:
+        failures.append(
+            f"probe-matching-passes: expected exit 0 or 1; got 2 (R-27 false-positive?)\n"
+            f"stdout: {cp.stdout[-500:]}\nstderr: {cp.stderr[-300:]}"
+        )
+        return
+    if "cli-version-signature-mismatch" in cp.stdout:
+        failures.append(
+            "probe-matching-passes: stanza unexpectedly contains "
+            "cli-version-signature-mismatch\n"
+            f"stdout: {cp.stdout[-500:]}"
+        )
+        return
+    print("  PASS probe-matching-passes (matching --version → no R-27 row, exit ∉ {2})")
+
+
+def case_probe_no_manifest_silent(tmp: Path, failures: list) -> None:
+    """cli-probe.sh without --manifest with shim on PATH → R-27 gate
+    silent, behavior identical to v1.9.6."""
+    binary_dir = tmp / "probe-no-manifest-silent"
+    binary_dir.mkdir()
+    _write_cli(binary_dir / "codex", _shim_binary("codex"))
+    cp = _run_probe(binary_dir=binary_dir, manifest_file=None)
+    # The shim's --help returns empty so canonical-flag drift will
+    # fire (exit 2). The R-27 success criterion is that the
+    # mismatch diagnostic does NOT appear (it's silent when no
+    # --manifest is passed).
+    if "cli-version-signature-mismatch" in cp.stdout:
+        failures.append(
+            "probe-no-manifest-silent: --manifest absent should silence R-27; "
+            "got cli-version-signature-mismatch in stanza\n"
+            f"stdout: {cp.stdout[-500:]}"
+        )
+        return
+    print("  PASS probe-no-manifest-silent (no --manifest → R-27 gate silent)")
+
+
+def case_schema_accepts_field(tmp: Path, failures: list) -> None:
+    """The bundled v1.9.7 example manifest with expected_version_regex
+    declared validates against the schema. Catches regressions where a
+    schema change accidentally drops or rejects the field. Builds on
+    the canonical example-manifest.yaml to avoid drift against the
+    schema's full required-field surface."""
+    base_manifest = BUNDLE / "manifest" / "example-manifest.yaml"
+    sample = yaml.safe_load(base_manifest.read_text())
+    # Override identity + bump manifest_version + add R-27 field.
+    sample["manifest_version"] = "1.9.7"
+    sample["id"] = "r27-schema-fixture"
+    sample["slug"] = "r27-schema-fixture"
+    capmat = sample.get("cli_capability_matrix") or {}
+    for family, entry in list(capmat.items()):
+        if not isinstance(entry, dict):
+            continue
+        if family.startswith("claude"):
+            entry["expected_version_regex"] = r"^claude-cli \d+\.\d+"
+        elif family == "codex":
+            entry["expected_version_regex"] = r"^codex-cli \d+\.\d+"
+        elif family == "gemini":
+            entry["expected_version_regex"] = r"^Gemini CLI \d+\.\d+"
+    sample_path = tmp / "r27-schema-sample.yaml"
+    sample_path.write_text(yaml.safe_dump(sample, sort_keys=False))
+    verify_schema = BUNDLE / "scripts" / "verify-schema.sh"
+    # check-jsonschema is the framework's mandatory validator dependency
+    # (see scripts/verify-schema.sh:34-40). Skip this case gracefully
+    # when it is not on PATH — the dispatch / probe gates above already
+    # exercise the new field; verify-all.sh + scripts/verify-schema.sh
+    # already validate the bundled example manifests against the schema.
+    if subprocess.run(
+        ["bash", "-c", "command -v check-jsonschema"],
+        capture_output=True, check=False,
+    ).returncode != 0:
+        print("  SKIP schema-accepts-field (check-jsonschema not installed; "
+              "covered by scripts/verify-schema.sh in verify-all.sh)")
+        return
+    cp = subprocess.run(
+        ["bash", str(verify_schema), "--manifest", str(sample_path)],
+        text=True, capture_output=True, check=False,
+    )
+    if cp.returncode != 0:
+        failures.append(
+            "schema-accepts-field: v1.9.7 sample manifest with "
+            "expected_version_regex failed schema validation\n"
+            f"stdout: {cp.stdout[-500:]}\nstderr: {cp.stderr[-500:]}"
+        )
+        return
+    # Also check that the schema REJECTS a non-string regex (basic
+    # type enforcement regression guard).
+    sample["cli_capability_matrix"]["codex"]["expected_version_regex"] = 123
+    bad_path = tmp / "r27-schema-bad.yaml"
+    bad_path.write_text(yaml.safe_dump(sample, sort_keys=False))
+    cp_bad = subprocess.run(
+        ["bash", str(verify_schema), "--manifest", str(bad_path)],
+        text=True, capture_output=True, check=False,
+    )
+    if cp_bad.returncode == 0:
+        failures.append(
+            "schema-accepts-field: non-string expected_version_regex (123) "
+            "was accepted by schema — type guard missing"
+        )
+        return
+    print("  PASS schema-accepts-field (expected_version_regex string accepted, non-string rejected)")
+
+
+def main() -> int:
+    failures: list[str] = []
+    with tempfile.TemporaryDirectory(prefix="r27-version-signature-") as raw:
+        tmp = Path(raw)
+        case_dispatch_shim_refused(tmp, failures)
+        case_dispatch_matching_passes(tmp, failures)
+        case_dispatch_no_manifest_silent(tmp, failures)
+        case_dispatch_declared_no_regex(tmp, failures)
+        case_probe_shim_refused(tmp, failures)
+        case_probe_matching_passes(tmp, failures)
+        case_probe_no_manifest_silent(tmp, failures)
+        case_schema_accepts_field(tmp, failures)
+    if failures:
+        print()
+        print("r27-version-signature-fixture: FAIL")
+        for entry in failures:
+            print()
+            print(entry)
+        return 1
+    print()
+    print("r27-version-signature-fixture: PASS — R-27 per-family --version "
+          "signature gate enforced at dispatch + probe time (CX-B1 shim "
+          "attack class closed); manifests without expected_version_regex "
+          "retain v1.9.6 behavior.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

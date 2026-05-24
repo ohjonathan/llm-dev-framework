@@ -128,6 +128,11 @@ cli_capability_matrix:
     git: true
     test_runner: true
     doc_index: true
+    # (v1.9.7+) Per-family --version signature regex. Anchors the
+    # claude-cli prefix; permissive on version components so CLI
+    # upgrades do not trigger spurious failures. Enforced when the
+    # dispatcher / probe is invoked with --manifest <path>. See R-27.
+    expected_version_regex: '^claude-cli \d+\.\d+'
   claude-sonnet:
     shell: true
     git: true
@@ -141,16 +146,25 @@ cli_capability_matrix:
     model_restrictions:
       allowed_models:
         - sonnet
+    # (v1.9.7+) Same anchor as claude-opus; both rows resolve via the
+    # `claude` CLI so the version-string prefix is identical.
+    expected_version_regex: '^claude-cli \d+\.\d+'
   codex:
     shell: true
     git: true
     test_runner: true
     doc_index: true
+    # (v1.9.7+) Anchors the codex-cli prefix. Re-derive on adopter
+    # machines with `bash scripts/cli-probe.sh` if the upstream
+    # version-string format changes.
+    expected_version_regex: '^codex-cli \d+\.\d+'
   gemini:
     shell: false
     git: false
     test_runner: false
     doc_index: true
+    # (v1.9.7+) Anchors the Gemini CLI prefix.
+    expected_version_regex: '^Gemini CLI \d+\.\d+'
     # (v1.2+) Gemini's sandbox blocks shell/git/test-runner per the row
     # above; declaring evidence_cap here lets Template 06 auto-downgrade
     # any blocker Gemini claims with direct-run evidence (which it

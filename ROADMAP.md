@@ -1120,7 +1120,7 @@ green throughout the build.
 | #26 | R-11 | v1.3.1 | Audit authorship prohibition (Claude excluded from model-provenance audit). |
 | #27 | R-12 | v1.3.1 | Model-provenance audit matrix per deliverable (Codex / Gemini authored). |
 | #28 | R-13 | v1.4 | Blind Review Protocols — prevent reasoning laundering. |
-| #33 | R-27 | v1.3.1 | Mechanical provider-authentication beyond realpath basename. |
+| #33 | R-27 | ~~v1.3.1~~ → **shipped v1.9.7** | Mechanical provider-authentication beyond realpath basename. Per-family `expected_version_regex` gate ships in v1.9.7 (closes CX-B1 / ADV-01 candidate (1)); trusted-path + signed CI attestation remain future work. |
 | #34 | R-28 | v1.3.1 | Tamper-evident provenance on dispatch-result yaml. |
 | #35 | R-29 | v1.3.1 | Cryptographic proof of wrapper execution. |
 | #36 | R-30 | v1.4 | Mechanical consumers for declarative-only v1.3 schema fields. |
@@ -1154,7 +1154,7 @@ depends on provenance-authenticated dispatch.
 |---|--------|---------|
 | #26 | R-11 | Audit authorship prohibition (Claude excluded from model-provenance audit). |
 | #27 | R-12 | Model-provenance audit matrix per deliverable (Codex / Gemini authored). |
-| #33 | R-27 | Mechanical provider-authentication beyond realpath basename (closes CX-B1 / ADV-01 mechanically). |
+| #33 | R-27 | ~~v1.3.1 scope~~ — **shipped in v1.9.7** as per-family `expected_version_regex` gate. Closes CX-B1 / ADV-01 candidate (1) mechanically against PATH/basename shims; trusted-path policy + signed CI attestation remain future work and stay tracked under #34 (R-28) / #35 (R-29). |
 | #34 | R-28 | Tamper-evident provenance on `dispatch-result.yaml` (closes CX-B2 mechanically). |
 | #35 | R-29 | Cryptographic proof of wrapper execution (closes ADV-03 mechanically). |
 

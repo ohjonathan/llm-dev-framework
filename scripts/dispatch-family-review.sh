@@ -182,6 +182,7 @@ dispatch_id=""
 artifact_path=""
 intent_file=""
 result_file=""
+manifest_file=""
 cli_binary_override=""
 cap_override=""
 orchestrator_family=""
@@ -240,6 +241,7 @@ while [[ $# -gt 0 ]]; do
     --artifact-path)       shift; artifact_path="${1:-}" ;;
     --intent-file)         shift; intent_file="${1:-}" ;;
     --result-file)         shift; result_file="${1:-}" ;;
+    --manifest)            shift; manifest_file="${1:-}" ;;
     --artifact-root)       shift; artifact_root_arg="${1:-}" ;;
     --adopter-root)        shift; adopter_root_arg="${1:-}" ;;
     --cli-binary)          shift; cli_binary_override="${1:-}" ;;
@@ -1586,6 +1588,93 @@ probe_out="$("$resolved_realpath" --version 2>&1 || true)"
 cli_version="$(printf '%s' "$probe_out" | head -n1)"
 provider_probe_hash="sha256:$(printf '%s' "$probe_out" | shasum -a 256 | awk '{print $1}')"
 
+# ---- R-27: per-family --version signature gate ----------------------
+#
+# When --manifest is passed, look up the dispatched family's
+# `cli_capability_matrix.<family>.expected_version_regex` and verify
+# the captured `cli_version` matches. This raises the bar against
+# PATH/basename-passing shims (CX-B1 reproduction: a shell-script
+# shim earlier on PATH that satisfies `command -v` + realpath
+# basename checks but prints a non-matching first `--version` line).
+#
+# Backward-compat:
+#   - No --manifest passed              → gate silent, behavior unchanged.
+#   - --manifest passed, family not in matrix → behavior unchanged.
+#   - --manifest passed, family in matrix, regex absent → WARN once + continue.
+#   - --manifest passed, regex declared, match           → record passive
+#     `expected_version_regex_matched: true` in dispatch-result entry.
+#   - --manifest passed, regex declared, mismatch        → exit 64 with
+#     named diagnostic `cli-version-signature-mismatch`.
+#
+# Residual risk: a sophisticated shim that mimics the regex is not
+# caught; cryptographic provenance is R-28 / R-29 territory.
+expected_version_regex_matched=""
+if [[ -n "$manifest_file" ]]; then
+  if [[ ! -f "$manifest_file" ]]; then
+    echo "dispatch-family-review: refusing — --manifest path does not exist: $manifest_file" >&2
+    exit 64
+  fi
+  r27_lookup="$(python3 - "$manifest_file" "$family" <<'PY'
+import sys, yaml
+manifest_path, family = sys.argv[1:3]
+try:
+    with open(manifest_path) as f:
+        m = yaml.safe_load(f) or {}
+except Exception as exc:
+    print("ERR:manifest-load-failed:" + str(exc), end="")
+    sys.exit(0)
+capmat = m.get("cli_capability_matrix") or {}
+if not isinstance(capmat, dict):
+    print("ERR:cli_capability_matrix is not a mapping", end="")
+    sys.exit(0)
+entry = capmat.get(family)
+if entry is None:
+    print("NO_ENTRY", end="")
+    sys.exit(0)
+if not isinstance(entry, dict):
+    print("ERR:cli_capability_matrix." + family + " is not a mapping", end="")
+    sys.exit(0)
+regex = entry.get("expected_version_regex")
+if regex in (None, ""):
+    print("DECLARED_NO_REGEX", end="")
+    sys.exit(0)
+if not isinstance(regex, str):
+    print("ERR:expected_version_regex must be a string", end="")
+    sys.exit(0)
+print("REGEX:" + regex, end="")
+PY
+)"
+  case "$r27_lookup" in
+    NO_ENTRY)
+      :
+      ;;
+    DECLARED_NO_REGEX)
+      echo "dispatch-family-review: WARN: cli_capability_matrix.$family declared but no expected_version_regex — passive provenance only. See R-27." >&2
+      ;;
+    REGEX:*)
+      expected_regex="${r27_lookup#REGEX:}"
+      if printf '%s' "$cli_version" | grep -qE "$expected_regex"; then
+        expected_version_regex_matched="true"
+      else
+        cat >&2 <<EOF
+dispatch-family-review: cli-version-signature-mismatch: family=$family expected=/$expected_regex/ got='$cli_version'
+dispatch-family-review: refusing to dispatch — provider binary at $resolved_realpath did not match the family's expected --version signature.
+dispatch-family-review: remediation — verify the resolved binary is the real $family CLI (not a shim), or update the manifest's cli_capability_matrix.$family.expected_version_regex if the upstream version-string format changed.
+EOF
+        exit 64
+      fi
+      ;;
+    ERR:*)
+      echo "dispatch-family-review: refusing — ${r27_lookup#ERR:}" >&2
+      exit 64
+      ;;
+    *)
+      echo "dispatch-family-review: refusing — R-27 lookup returned unexpected token: $r27_lookup" >&2
+      exit 64
+      ;;
+  esac
+fi
+
 # ---- invoke CLI -----------------------------------------------------
 
 started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -2455,6 +2544,7 @@ python3 - \
   "$promoted_artifact_sha256" "$recovery_caveat" \
   "${dispatch_batch_id:-}" "${sequential_dispatch_caveat_reason:-}" \
   "${sequential_dispatch_caveat_timestamp:-}" \
+  "${expected_version_regex_matched:-}" \
 <<'PY'
 import sys, yaml, os, json, tempfile, shutil
 (_script, result_file,
@@ -2476,7 +2566,8 @@ import sys, yaml, os, json, tempfile, shutil
  gemini_429_caveat, raw_transcript_sha256,
  promoted_artifact_sha256, recovery_caveat,
  dispatch_batch_id, sequential_caveat_reason,
- sequential_caveat_timestamp) = sys.argv
+ sequential_caveat_timestamp,
+ expected_version_regex_matched_str) = sys.argv
 
 entry = {
     "dispatch_id": dispatch_id,
@@ -2547,6 +2638,14 @@ if sequential_caveat_reason or sequential_caveat_timestamp:
         "reason": sequential_caveat_reason,
         "timestamp": sequential_caveat_timestamp,
     }
+
+# R-27 (v1.9.7) — per-family --version signature gate passive success
+# bit. Recorded only when the wrapper was invoked with --manifest and
+# the manifest declared `cli_capability_matrix.<family>.expected_version_regex`
+# and the captured cli_version matched. Pre-v1.9.7 dispatches (no
+# --manifest passed) omit this key.
+if expected_version_regex_matched_str == "true":
+    entry["expected_version_regex_matched"] = True
 
 if os.path.isfile(result_file):
     with open(result_file) as f:

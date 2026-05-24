@@ -8,23 +8,38 @@
 # 4 drift events across 3 consecutive deliverables).
 #
 # Usage:
-#   bash scripts/cli-probe.sh                 # write stanza to stdout
-#   bash scripts/cli-probe.sh --output FILE   # append stanza to FILE
+#   bash scripts/cli-probe.sh                       # write stanza to stdout
+#   bash scripts/cli-probe.sh --output FILE         # append stanza to FILE
+#   bash scripts/cli-probe.sh --manifest MANIFEST   # apply R-27 version-signature gate
 #
 # Exit codes:
 #   0 — all 3 families probed and canonical flags confirmed.
 #   1 — at least one family's binary missing; report still emitted with notes.
 #   2 — at least one canonical flag absent in the installed CLI's --help
-#       (invocation likely drifted upstream; adopter must re-derive).
+#       (invocation likely drifted upstream; adopter must re-derive), OR
+#       (v1.9.7+) a family with a declared
+#       `cli_capability_matrix.<family>.expected_version_regex` produced a
+#       `--version` first line that did not match the regex (R-27 /
+#       cli-version-signature-mismatch). The diagnostic line in the
+#       Category-4 stanza distinguishes mismatch from flag drift.
 #
 # The script is deliberately adopter-friendly: missing binaries do not hard
 # fail (exit 1, not 2) so adopters with only a subset of families still get
-# a usable stanza. Canonical-flag drift fails louder (exit 2) because that
-# is the failure mode that silently breaks dispatch.
+# a usable stanza. Canonical-flag drift and R-27 version-signature mismatch
+# fail louder (exit 2) because both are failure modes that silently break
+# dispatch.
+#
+# R-27 (v1.9.7+): when `--manifest <path>` is passed and the manifest
+# declares `cli_capability_matrix.<family>.expected_version_regex`, the
+# probe enforces the same per-family `--version` signature gate that
+# `dispatch-family-review.sh --manifest <path>` enforces at dispatch
+# time. Without `--manifest`, the gate is silent and behavior is
+# unchanged from v1.9.6.
 
 set -u
 
 output=""
+manifest_path=""
 exit_code=0
 
 while [[ $# -gt 0 ]]; do
@@ -33,18 +48,69 @@ while [[ $# -gt 0 ]]; do
       shift
       output="${1:-}"
       ;;
+    --manifest)
+      shift
+      manifest_path="${1:-}"
+      ;;
     -h|--help)
-      sed -n '2,30p' "$0"
+      sed -n '2,40p' "$0"
       exit 0
       ;;
     *)
       echo "cli-probe: unknown argument: $1" >&2
-      echo "usage: bash scripts/cli-probe.sh [--output FILE]" >&2
+      echo "usage: bash scripts/cli-probe.sh [--output FILE] [--manifest MANIFEST]" >&2
       exit 64
       ;;
   esac
   shift || true
 done
+
+if [[ -n "$manifest_path" && ! -f "$manifest_path" ]]; then
+  echo "cli-probe: refusing — --manifest path does not exist: $manifest_path" >&2
+  exit 64
+fi
+
+# R-27 (v1.9.7+) — look up cli_capability_matrix.<family>.expected_version_regex
+# from the manifest. Returns one of:
+#   ""                 — manifest not supplied OR family not in matrix
+#   "WARN_NO_REGEX"    — family in matrix but expected_version_regex absent
+#   "REGEX:<regex>"    — regex string to apply
+#   "ERR:<message>"    — manifest load / schema error
+r27_lookup_regex() {
+  local family="$1"
+  if [[ -z "$manifest_path" ]]; then
+    return 0
+  fi
+  python3 - "$manifest_path" "$family" <<'PY'
+import sys, yaml
+manifest_path, family = sys.argv[1:3]
+try:
+    with open(manifest_path) as f:
+        m = yaml.safe_load(f) or {}
+except Exception as exc:
+    print("ERR:manifest-load-failed:" + str(exc), end="")
+    sys.exit(0)
+capmat = m.get("cli_capability_matrix") or {}
+if not isinstance(capmat, dict):
+    print("ERR:cli_capability_matrix is not a mapping", end="")
+    sys.exit(0)
+entry = capmat.get(family)
+if entry is None:
+    print("", end="")
+    sys.exit(0)
+if not isinstance(entry, dict):
+    print("ERR:cli_capability_matrix." + family + " is not a mapping", end="")
+    sys.exit(0)
+regex = entry.get("expected_version_regex")
+if regex in (None, ""):
+    print("WARN_NO_REGEX", end="")
+    sys.exit(0)
+if not isinstance(regex, str):
+    print("ERR:expected_version_regex must be a string", end="")
+    sys.exit(0)
+print("REGEX:" + regex, end="")
+PY
+}
 
 emit() {
   if [[ -n "$output" ]]; then
@@ -79,6 +145,37 @@ probe_family() {
   fi
 
   version_out="$("$binary" --version 2>&1 | head -1 || true)"
+
+  # R-27 (v1.9.7+) per-family --version signature gate. Only fires when
+  # the caller passed --manifest <path>. Mismatch sets exit_code=2 and
+  # records a distinguishing diagnostic in the Category-4 stanza row.
+  local r27_token="" r27_regex="" r27_mismatch=""
+  if [[ -n "$manifest_path" ]]; then
+    r27_token="$(r27_lookup_regex "$family")"
+    case "$r27_token" in
+      "")
+        :
+        ;;
+      WARN_NO_REGEX)
+        echo "cli-probe: WARN: cli_capability_matrix.$family declared but no expected_version_regex — passive provenance only. See R-27." >&2
+        ;;
+      REGEX:*)
+        r27_regex="${r27_token#REGEX:}"
+        if ! printf '%s' "$version_out" | grep -qE "$r27_regex"; then
+          r27_mismatch="$r27_regex"
+          exit_code=2
+        fi
+        ;;
+      ERR:*)
+        echo "cli-probe: refusing — ${r27_token#ERR:}" >&2
+        exit 64
+        ;;
+      *)
+        echo "cli-probe: refusing — R-27 lookup returned unexpected token: $r27_token" >&2
+        exit 64
+        ;;
+    esac
+  fi
 
   # Use --help if the binary supports it; fall back to help subcommand for codex.
   if help_out="$("$binary" --help 2>&1)"; then
@@ -116,6 +213,11 @@ probe_family() {
       notes=""
       ;;
   esac
+
+  if [[ -n "$r27_mismatch" ]]; then
+    emit "| \`$family\` | \`$version_out\` | \`$invocation\` | **cli-version-signature-mismatch (R-27)**: expected regex \`$r27_mismatch\` did not match \`--version\` first line. Verify the resolved binary at $bin_path is the real $family CLI (not a shim), or update the manifest's \`cli_capability_matrix.$family.expected_version_regex\` if the upstream version-string format changed. |"
+    return
+  fi
 
   if [[ -n "$missing_flag" ]]; then
     emit "| \`$family\` | \`$version_out\` | \`$invocation\` | **Canonical flag \`$missing_flag\` not found in --help.** CLI drift suspected; re-derive invocation from $bin_path --help. |"
@@ -165,7 +267,7 @@ if [[ "$exit_code" -eq 0 ]]; then
 elif [[ "$exit_code" -eq 1 ]]; then
   echo "cli-probe: PARTIAL (one or more families not installed; see stanza)" >&2
 elif [[ "$exit_code" -eq 2 ]]; then
-  echo "cli-probe: CLI DRIFT (canonical flag absent; see stanza — re-derive invocation)" >&2
+  echo "cli-probe: CLI DRIFT or R-27 cli-version-signature-mismatch (see stanza — re-derive invocation, replace binary, or update manifest regex)" >&2
 fi
 
 exit "$exit_code"

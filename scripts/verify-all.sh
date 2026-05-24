@@ -909,6 +909,22 @@ else
 fi
 echo
 
+# v1.9.7 R-27 (Issue #33 / CX-B1): per-family --version signature gate.
+# Exercises dispatch-time and probe-time enforcement for
+# `cli_capability_matrix.<family>.expected_version_regex`. PATH-
+# /basename-passing shim with non-matching --version is refused at
+# dispatch (exit 64, cli-version-signature-mismatch) and probe (exit
+# 2 + R-27 row in stanza); matching --version completes and records
+# the passive `expected_version_regex_matched: true` bit; without
+# --manifest the gate is silent (backward-compat with v1.9.6).
+echo "::: r27-version-signature-fixture.py :::"
+if python3 "$bundle/examples/r27-version-signature-fixture.py"; then
+  :
+else
+  failed+=("r27-version-signature-fixture.py")
+fi
+echo
+
 # v1.7.1 Workstream A (Issue #11): adopter-root realpath containment.
 # Exercises scripts/_lib/adopter_root.py against tempdir adopter
 # layouts — adopter-mode rejection of paths under .llm-dev/framework,

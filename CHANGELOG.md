@@ -3,6 +3,104 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
+## v1.9.7 — R-27 Per-Family --version Signature Gate
+
+Closes the v1.3.1-deferred R-27 mechanical surface — the CX-B1
+cross-family adversarial + ADV-01 confirmation preserved at v1.3
+under R-18 doctrine narrowing — by adding a per-family `--version`
+signature regex declared in
+`cli_capability_matrix.<family>.expected_version_regex` and gating
+both `scripts/dispatch-family-review.sh --manifest <path>` and
+`scripts/cli-probe.sh --manifest <path>` on regex match. A
+shell-script shim planted earlier on `PATH` that names itself
+correctly (passes `command -v` + realpath-basename + stem match)
+but prints a non-matching `--version` first line is now refused at
+dispatch time with the named diagnostic
+`cli-version-signature-mismatch` (exit 64) and surfaced at probe
+time with the same diagnostic + exit 2.
+
+**Driver.** The R-27 carry-forward has shipped through 15 patches
+(v1.3.0 → v1.9.6) without mechanical closure. This release ships
+candidate (1) — per-family version-signature regex — from the
+v1.3-era R-27 candidate set; candidate (2) trusted-executable-path
+policy and candidate (3) signed CI attestation remain framework-
+tracked future work (the latter under R-28 / R-29 territory).
+
+**What ships in v1.9.7 (additive only):**
+
+- `manifest/deliverable-manifest.schema.yaml` — adds
+  `cli_capability_matrix.<family>.expected_version_regex` as an
+  optional string field. `manifest_version` enum widens additively
+  to include `"1.9.7"`; v1.0.0 – v1.9.6 manifests stay valid
+  unchanged.
+- `scripts/dispatch-family-review.sh` — new optional `--manifest
+  <path>` flag. When present, after `cli_version` capture and
+  AFTER the v1.7.1 adopter-root realpath containment whitelist
+  succeeds, the wrapper resolves
+  `cli_capability_matrix.<family>.expected_version_regex` via
+  PyYAML and `grep -qE`-matches `cli_version` against it. Mismatch
+  refuses dispatch with `cli-version-signature-mismatch` (exit 64);
+  match records the passive success bit
+  `expected_version_regex_matched: true` in the dispatch-result
+  entry. When the matrix declares the family but omits the regex,
+  one `WARN: ... See R-27.` line fires on stderr and dispatch
+  proceeds. Without `--manifest`, the R-27 gate is silent —
+  behavior is identical to v1.9.6.
+- `scripts/cli-probe.sh` — new optional `--manifest <path>` flag.
+  Enforces the same regex match against the probed binary's
+  `--version` first line. Mismatch emits a distinguishing
+  `cli-version-signature-mismatch (R-27)` row in the Category-4
+  stanza and sets `exit_code=2` (same family as the existing
+  canonical-flag-drift exit code; the row diagnostic is the
+  distinguisher). Without `--manifest`, behavior is unchanged.
+- `examples/r27-version-signature-fixture.py` — 8-case wrapper-
+  integration fixture. Exercises dispatch-shim-refused (CX-B1
+  reproduction → exit 64), dispatch-matching-passes (matching
+  fake binary → `expected_version_regex_matched: true` in result
+  entry), dispatch-no-manifest-silent (backward-compat), dispatch-
+  declared-no-regex (WARN once + proceed), probe-shim-refused,
+  probe-matching-passes, probe-no-manifest-silent, and
+  schema-accepts-field (schema rejects non-string regex). Wired
+  into `scripts/verify-all.sh` adjacent to f36.
+
+**Threat model closed.** The R-27 reproduction in
+`/tmp/llmdev-audit2.xg5itK` (shell-script shim named `gemini`
+printing `Claude Code shim pretending to be gemini` for
+`--version` and a plausible `model:` stderr line) passed
+`dispatch-family-review.sh` and `verify-family-dispatch.sh
+--require-complete` at v1.3.0 and remained unaddressed through
+v1.9.6. v1.9.7 refuses such shims at dispatch time when the
+manifest declares the family's `expected_version_regex`.
+
+**Residual risk explicitly preserved.** "Raises bar but not
+cryptographic." A more sophisticated shim that mimics the
+regex-d `--version` output is NOT caught by R-27 candidate (1);
+cryptographic elimination of provider-binary impersonation falls
+under R-28 / R-29 territory and remains future work tracked
+separately on the deferred-item table below. Adversaries with
+write access to the real provider binary (e.g., compromised
+`~/.local/share/claude/versions/<ver>`) bypass the regex check
+entirely; the threat model assumes the v1.7.1 realpath-containment
+whitelist + OS file permissions on the version directory hold.
+
+**Backward-compatibility policy.** Every existing v1.0.0 – v1.9.6
+manifest validates unchanged under the v1.9.7 schema. Every
+existing dispatch / probe invocation without `--manifest` runs
+identically to v1.9.6 — both the schema field and the wrapper
+flag are opt-in. Adopters who want R-27 hardening declare the
+regex in their manifest AND thread `--manifest <path>` from their
+orchestrator wrappers; the framework default remains permissive.
+
+**Doctrine update.** framework.md § P14 v1.4 mechanical-
+strengthening paragraph (lines 623-627) is updated to cite v1.9.7
+as the per-family version-signature half of (b); the
+trusted-executable-path half remains future work on the v1.4
+external-work list.
+
+**Conformance suite.** All pre-v1.9.7 verifiers pass unchanged.
+The new R-27 fixture adds 8 cases to `verify-all.sh`. Schema
+validation, frontmatter checks, and shellcheck all pass clean.
+
 ## v1.9.6 — Self-Receipting Dogfood Re-Adjudication
 
 Narrow patch release that closes the v1.9.5 dogfood caveat
@@ -2025,7 +2123,7 @@ bundled example manifests stay at `manifest_version: "1.0.0"` /
 | R-11 | v1.3.1 | #26 | Audit authorship prohibition (Claude excluded from model-provenance audit). |
 | R-12 | v1.3.1 | #27 | Model-provenance audit matrix per deliverable (authored by Codex or Gemini). |
 | R-13 | v1.4 | #28 | Blind Review Protocols — orchestrator prohibited from passing prior-family reasoning into subsequent-family prompts except as artifact-for-review. |
-| R-27 | v1.3.1 | #33 | Mechanical provider-authentication beyond basename (per-family version-signature check, trusted executable-path policy, or signed CI attestation). |
+| R-27 | v1.3.1 → shipped v1.9.7 | #33 | Mechanical provider-authentication beyond basename (per-family version-signature check, trusted executable-path policy, or signed CI attestation). **Per-family version-signature gate shipped in v1.9.7 as `cli_capability_matrix.<family>.expected_version_regex` + `dispatch-family-review.sh --manifest <path>` + `cli-probe.sh --manifest <path>`; trusted-executable-path + signed CI attestation remain future work (R-28 / R-29 territory).** |
 | R-28, R-29 | v1.3.1 | #34, #35 | Tamper-evident provenance + cryptographic proof of wrapper execution. R-28 (result yaml signing) and R-29 (HMAC / session-key wrapper signing) may bundle. |
 | R-30 | v1.4 | #36 | Mechanical consumers for declarative-only v1.3 schema fields (`writes_files_non_interactively`, `consolidation_mode`). |
 | R-31 | v1.4 | #37 | Full mechanical author-family ≠ reviewer-family enforcement (supersedes R-25 B8.5 tactical proxy). |

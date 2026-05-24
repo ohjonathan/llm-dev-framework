@@ -145,21 +145,28 @@ cli_capability_matrix:
     git: true
     test_runner: true
     doc_index: true
+    # (v1.9.7+) Per-family --version signature regex. Enforced when
+    # the dispatcher / probe is invoked with --manifest <path>.
+    # See R-27 + framework.md § P14 v1.4 mechanical strengthening.
+    expected_version_regex: '^claude-cli \d+\.\d+'
   claude-sonnet:
     shell: true
     git: true
     test_runner: true
     doc_index: true
+    expected_version_regex: '^claude-cli \d+\.\d+'
   codex:
     shell: true
     git: true
     test_runner: true
     doc_index: true
+    expected_version_regex: '^codex-cli \d+\.\d+'
   gemini:
     shell: false
     git: false
     test_runner: false
     doc_index: true
+    expected_version_regex: '^Gemini CLI \d+\.\d+'
     # (v1.2+) Gemini's sandbox blocks shell/git/test-runner; pre-declaring
     # evidence_cap lets Template 06 auto-downgrade blocker-grade claims and
     # makes gemini-as-verifier run advisory-only (Template 15 halt rule).

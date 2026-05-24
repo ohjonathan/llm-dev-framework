@@ -623,7 +623,21 @@ remain strictly enforced.
 **v1.4 scope (mechanical strengthening).** Latest-model selection +
 halt-on-unknown requires either (a) each external CLI exposing a
 cheap model-enumeration endpoint or (b) an independent per-family
-version-signature / trusted-path check. Tracked under the v1.4
+version-signature / trusted-path check. The per-family
+version-signature half of (b) ships in v1.9.7 as the R-27 closure:
+adopters declare
+`cli_capability_matrix.<family>.expected_version_regex` and invoke
+`dispatch-family-review.sh --manifest <path>` /
+`cli-probe.sh --manifest <path>`; a captured `--version` first
+line that does not match the regex is refused at dispatch with
+`cli-version-signature-mismatch` (exit 64) and surfaced at probe
+with the same diagnostic + exit 2. R-27 raises the bar against
+PATH/basename-passing shims (CX-B1 reproduction class) without
+providing cryptographic provenance — a sophisticated shim that
+mimics the regex-d `--version` output is NOT caught; cryptographic
+elimination of provider-binary impersonation falls under
+R-28 / R-29 territory and remains future work. The
+trusted-executable-path half of (b) is still tracked on the v1.4
 signal-density lens-scaling doctrine's external-work list.
 
 **Rationale.** Any model-based orchestrator has a structural conflict

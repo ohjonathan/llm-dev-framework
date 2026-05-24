@@ -14,7 +14,7 @@
 # schema; manifests drafted before `manifest_version` was required
 # still need the field added — the `required` list itself is
 # unchanged from v1.0.0):
-#   - manifest_version accepts "1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", "1.7.0", "1.7.1", "1.8.0", "1.9.0", "1.9.2", "1.9.3", "1.9.4", "1.9.5", or "1.9.6".
+#   - manifest_version accepts "1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", "1.7.0", "1.7.1", "1.8.0", "1.9.0", "1.9.2", "1.9.3", "1.9.4", "1.9.5", "1.9.6", or "1.9.7".
 #     v1.1.1 adopters may stamp "1.1.1" even though v1.1.1 added no
 #     schema fields — the version string tracks bundle identity.
 #     v1.2.0 unlocks review_rounds[] + cli_capability_matrix[].evidence_cap
@@ -365,8 +365,23 @@ properties:
       gated on `manifest_version >= "1.9.6"` so v1.9.5 manifests stay
       valid under the rule they were authored against. See
       `docs/specs/v1.9.6-self-receipting-dogfood-readjudication-spec.md`.
+      v1.9.7 widens the enum additively to accept "1.9.7" stamps for
+      adopters opting into the R-27 per-family CLI version-signature
+      gate. The new optional field
+      `cli_capability_matrix.<family>.expected_version_regex` lets
+      adopters declare an anchored regex matched against the resolved
+      provider binary's first `--version` line. When the dispatch
+      wrapper is invoked with `--manifest <path>` and the regex is
+      declared for the dispatched family, a non-matching version
+      string fails dispatch with `cli-version-signature-mismatch`
+      (exit 64). Backward-compatible: manifests without
+      `expected_version_regex` (and dispatches without `--manifest`)
+      retain v1.9.6 behavior; the gate is opt-in at both the schema
+      and the wrapper-invocation layer. Closes the R-27 / CX-B1
+      shim-attack class against PATH/basename-passing shims; does
+      not provide cryptographic provenance (R-28 / R-29 territory).
     type: string
-    enum: ["1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", "1.7.0", "1.7.1", "1.8.0", "1.9.0", "1.9.2", "1.9.3", "1.9.4", "1.9.5", "1.9.6"]
+    enum: ["1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", "1.7.0", "1.7.1", "1.8.0", "1.9.0", "1.9.2", "1.9.3", "1.9.4", "1.9.5", "1.9.6", "1.9.7"]
 
   user_facing:
     description: When true, Phases B.1/B.2/D.2 require a Product reviewer (Template 19) in model_assignments. Enforcement lives in verify-p3.sh. Default false preserves v1.0.0 behavior.
@@ -651,6 +666,51 @@ properties:
               items:
                 type: string
                 minLength: 1
+        expected_version_regex:
+          description: |
+            (v1.9.7+) Optional Python `re`-compatible regex anchored
+            against the family CLI's first `--version` line. When the
+            dispatch wrapper is invoked with `--manifest <path>` and
+            this field is declared for the dispatched family, the
+            resolved provider binary's captured `--version` first line
+            is matched against this regex. On mismatch, dispatch is
+            refused before provider invocation with the named
+            diagnostic `cli-version-signature-mismatch` and exit 64;
+            on match, the dispatch-result entry records the passive
+            success bit `expected_version_regex_matched: true`.
+            `scripts/cli-probe.sh --manifest <path>` enforces the
+            same regex in probe mode so adopters can surface
+            mismatches at install / probe time rather than at first
+            dispatch.
+            Backward-compatible at both layers: dispatches without
+            `--manifest` and probes without `--manifest` retain v1.9.6
+            behavior. When the matrix declares the family but omits
+            `expected_version_regex`, the wrapper emits a single
+            `WARN: ... no expected_version_regex — passive provenance
+            only. See R-27.` line and continues; when no matrix entry
+            exists for the family, behavior is unchanged.
+            Regex authoring guidance:
+            - The regex is for binary-authentication signal, NOT
+              version-pinning. Anchor the family prefix and accept
+              version-component drift.
+            - Anchor with `^`; avoid `$` if upstream `--version`
+              output adds trailing whitespace.
+            - Quote the family-specific prefix verbatim and use a
+              permissive version-component class (e.g.,
+              `\d+\.\d+(\.\d+)?`).
+            Closes the R-27 / CX-B1 shim-attack class for PATH /
+            basename-passing shims (a shell-script shim that passes
+            `command -v` + realpath basename checks but prints a
+            non-matching `--version` line is refused). Residual
+            risk: a sophisticated shim that mimics the regex's
+            `--version` output is not caught; cryptographic
+            elimination falls under R-28 / R-29.
+          type: string
+          minLength: 1
+          examples:
+            - "^claude-cli \\d+\\.\\d+"
+            - "^codex-cli \\d+\\.\\d+"
+            - "^Gemini CLI \\d+\\.\\d+"
         writes_files_non_interactively:
           description: |
             (v1.3+) True if the family's CLI writes directly to a file
