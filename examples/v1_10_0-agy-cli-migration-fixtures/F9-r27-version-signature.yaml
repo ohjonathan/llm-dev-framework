@@ -35,6 +35,21 @@ Per [`docs/specs/v1.10.0-agy-cli-capability-schema-spec.md`](../../docs/specs/v1
    use the family-level regex.
 3. Else fail closed with `cli-version-signature-mismatch`.
 
+**Important — regex content vs. lookup-branch selection:**
+`gemini --version` emits a plain semver string (e.g. `0.43.0`), not
+`Gemini CLI <version>`. The example manifests in tree therefore use
+semver-shape regex (`^[0-9]+[.][0-9]+[.][0-9]+`) for both Gemini and
+AGY. R-27 distinguishes Gemini-routed vs. AGY-routed dispatches by
+the `execution_cli` LOOKUP KEY, not by the regex CONTENT. Both regexes
+matching the same semver shape is the correct contract: the lookup
+step is what selects the branch; the regex step only validates the
+recorded `cli_version` is well-formed.
+
+The spec's illustrative `^Gemini CLI [0-9]+[.][0-9]+` is a historical
+artifact from when the Gemini CLI emitted a branded version string;
+that string has since been replaced by bare semver. The spec is not
+re-edited in this slice; the implementation matches reality.
+
 ## Variant 1 — Gemini-via-Gemini (uses Gemini regex)
 
 ```yaml
@@ -45,14 +60,14 @@ expected_cli: gemini
 # Manifest fragment
 cli_capability_matrix:
   gemini:
-    expected_version_regex: "^Gemini CLI [0-9]+[.][0-9]+"
+    expected_version_regex: "^[0-9]+[.][0-9]+[.][0-9]+"
     execution_clis:
       gemini:
-        expected_version_regex: "^Gemini CLI [0-9]+[.][0-9]+"
+        expected_version_regex: "^[0-9]+[.][0-9]+[.][0-9]+"
 
 # Lookup result
-selected_regex: "^Gemini CLI [0-9]+[.][0-9]+"   # step 1 hit
-matched_version_string: "Gemini CLI 0.43.0"
+selected_regex: "^[0-9]+[.][0-9]+[.][0-9]+"     # step 1 hit (gemini branch)
+matched_version_string: "0.43.0"
 verdict: pass
 ```
 
@@ -66,21 +81,21 @@ expected_cli: agy
 # Manifest fragment
 cli_capability_matrix:
   gemini:
-    expected_version_regex: "^Gemini CLI [0-9]+[.][0-9]+"
+    expected_version_regex: "^[0-9]+[.][0-9]+[.][0-9]+"
     execution_clis:
       agy:
         expected_version_regex: "^[0-9]+[.][0-9]+[.][0-9]+"
 
 # Lookup result
-selected_regex: "^[0-9]+[.][0-9]+[.][0-9]+"     # step 1 hit
+selected_regex: "^[0-9]+[.][0-9]+[.][0-9]+"     # step 1 hit (agy branch)
 matched_version_string: "1.0.2"
 verdict: pass
 ```
 
-The Gemini CLI regex `^Gemini CLI [0-9]+[.][0-9]+` would NOT match
-the AGY version string `1.0.2` — confirming the lookup correctly
-selects the AGY-specific branch and does not silently fall back to
-Gemini's regex.
+The lookup selects the AGY branch because `execution_cli: agy`. Both
+the AGY branch and the Gemini branch happen to use semver-shape
+regex; the branch-selection is keyed on `execution_cli`, not on
+regex-content distinctiveness.
 
 ## Variant 3 — Gemini-via-AGY without AGY branch (fail closed)
 
@@ -92,22 +107,24 @@ expected_cli: agy
 # Manifest fragment (missing execution_clis.agy)
 cli_capability_matrix:
   gemini:
-    expected_version_regex: "^Gemini CLI [0-9]+[.][0-9]+"
+    expected_version_regex: "^[0-9]+[.][0-9]+[.][0-9]+"
     execution_clis:
       gemini:
-        expected_version_regex: "^Gemini CLI [0-9]+[.][0-9]+"
+        expected_version_regex: "^[0-9]+[.][0-9]+[.][0-9]+"
     # execution_clis.agy intentionally absent
 
 # Lookup result
-selected_regex: <none>                          # step 1 miss
+selected_regex: <none>                          # step 1 miss (no agy branch)
                                                 # step 2 skipped (execution_cli != family-native)
                                                 # step 3 fail-closed
 verdict: cli-version-signature-mismatch
 ```
 
 Step 2 is NOT taken for `execution_cli: agy` because `agy` is not
-the family-native CLI. The family-level Gemini CLI regex is not a
-valid fallback for AGY-routed dispatch.
+the family-native CLI. The family-level `expected_version_regex`
+is not a valid fallback for AGY-routed dispatch under R-27, even
+when the regex content happens to match — the lookup rule fails
+closed because the AGY branch is absent.
 
 ## Acceptance
 

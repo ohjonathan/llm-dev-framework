@@ -550,14 +550,16 @@ agy_required_fields=(
 )
 agy_forbidden_fields=(
   "account_id"
+  "email"
   "refresh_token"
   "access_token"
 )
-# Note: `email` and `secret`-substring guards are intentionally NOT a
-# regex on the whole file — `secrets_stored: false` is the literal
-# provenance declaration and must remain. We assert the *value* shape
-# of credential_provenance.source is not email-like via a targeted
-# pattern check, and we forbid bare token-like fields by name.
+# Note: `secret`-substring guard is intentionally NOT a regex on the
+# whole file — `secrets_stored: false` is the literal provenance
+# declaration and must remain. The forbidden-fields loop above
+# rejects bare keys named `email`, `account_id`, `refresh_token`,
+# `access_token` (the value-side email-leak guard further down
+# catches @-bearing values regardless of the key name).
 agy_fail=0
 agy_skip=0
 if [[ ! -d "$agy_fixtures_dir" ]]; then

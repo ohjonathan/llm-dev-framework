@@ -34,4 +34,4 @@ kill switch forced Gemini  ->  healthy AGY  ->  legacy Gemini CLI  ->  halt no-g
 
 Kill switch (`LLM_DEV_AGY_DISABLE`) is **unset**; AGY may be selected by the wrapper if healthy. Slice 1 keeps Gemini-default; Slice 4 lands the flip and the post-flip kill-switch regression (F14).
 
-cli-probe: OK (5/5 families probed; canonical flags confirmed; AGY substrate reported)
+cli-probe: OK (5/5 families probed; canonical flags confirmed; AGY substrate reported; agy_status=ok, gemini_status=ok)

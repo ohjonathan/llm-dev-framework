@@ -175,7 +175,13 @@ cli_capability_matrix:
     writes_files_non_interactively: false
     # (v1.10.0+) Family-native CLI version-signature regex used by R-27
     # lookup step 2 when execution_cli is the family-native CLI.
-    expected_version_regex: "^Gemini CLI [0-9]+[.][0-9]+"
+    # `gemini --version` emits a plain semver string (e.g. `0.43.0`);
+    # the regex matches semver-shape rather than the spec's
+    # illustrative `^Gemini CLI ...` (the spec illustration predates
+    # the Gemini CLI's switch to bare-semver output). R-27's
+    # branch-selection is keyed on `execution_cli`, so the regex
+    # need not be content-distinct from the AGY regex below.
+    expected_version_regex: "^[0-9]+[.][0-9]+[.][0-9]+"
     # (v1.10.0+) AGY (Antigravity) execution-CLI substrate branch.
     # AGY runs Gemini-family work but ships its own --print invocation
     # surface, auth state, and version namespace; declaring it under
@@ -183,7 +189,7 @@ cli_capability_matrix:
     # `family: agy`. Slice 1 of v1-10-0-antigravity-cli-migration.
     execution_clis:
       gemini:
-        expected_version_regex: "^Gemini CLI [0-9]+[.][0-9]+"
+        expected_version_regex: "^[0-9]+[.][0-9]+[.][0-9]+"
         writes_files_non_interactively: false
       agy:
         expected_version_regex: "^[0-9]+[.][0-9]+[.][0-9]+"

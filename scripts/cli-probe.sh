@@ -43,6 +43,16 @@ set -u
 output=""
 exit_code=0
 
+# Per-family health state, tracked across the family loop so the
+# combined Google-family resolution check after the probes can
+# distinguish "halt with no-google-family-cli-available" from the
+# legacy partial / drift outcomes. AGY is a Gemini-family execution
+# CLI substrate (v1.10.0+), not an essential family — AGY missing
+# or AGY flag drift on its own MUST NOT mutate the global exit
+# code, only the combined check below may.
+agy_status="unknown"
+gemini_status="unknown"
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --output)
@@ -77,6 +87,17 @@ probe_family() {
 
   local bin_path version_out help_out missing_flag=""
 
+  # v1.10.0+: AGY is a Gemini-family execution-CLI substrate, NOT an
+  # essential family. AGY missing or AGY flag drift on its own MUST
+  # NOT mutate the global exit code — Google-family dispatch falls
+  # back to Gemini CLI. The combined Google-family resolution check
+  # after all probes is the only place that may halt with
+  # `no-google-family-cli-available`.
+  local is_substrate=0
+  if [[ "$family" == "agy" ]]; then
+    is_substrate=1
+  fi
+
   # ADR 0007 §4 + v1.6: the `gpt` family has no standalone CLI binary.
   # It dispatches via the `codex` CLI substrate (codex authenticates as
   # ChatGPT; v1.6's dispatch wrapper invokes `codex exec --model gpt-*`).
@@ -90,7 +111,14 @@ probe_family() {
   bin_path="$(command -v "$binary" 2>/dev/null || true)"
   if [[ -z "$bin_path" ]]; then
     emit "| \`$family\` | _(not installed)_ | — | \`command -v $binary\` returned empty; skip dispatch for this family or install the CLI. |"
-    exit_code=1
+    if [[ $is_substrate -eq 0 ]]; then
+      exit_code=1
+    fi
+    if [[ "$family" == "agy" ]]; then
+      agy_status="not_installed"
+    elif [[ "$family" == "gemini" ]]; then
+      gemini_status="not_installed"
+    fi
     return
   fi
 
@@ -108,7 +136,9 @@ probe_family() {
   for flag in "${canonical_flags[@]}"; do
     if ! printf "%s" "$help_out" | grep -qF -- "$flag"; then
       missing_flag="$flag"
-      exit_code=2
+      if [[ $is_substrate -eq 0 ]]; then
+        exit_code=2
+      fi
       break
     fi
   done
@@ -139,10 +169,20 @@ probe_family() {
 
   if [[ -n "$missing_flag" ]]; then
     emit "| \`$family\` | \`$version_out\` | \`$invocation\` | **Canonical flag \`$missing_flag\` not found in --help.** CLI drift suspected; re-derive invocation from $bin_path --help. |"
+    if [[ "$family" == "agy" ]]; then
+      agy_status="flag_drift"
+    elif [[ "$family" == "gemini" ]]; then
+      gemini_status="flag_drift"
+    fi
     return
   fi
 
   emit "| \`$family\` | \`$version_out\` | \`$invocation\` | $notes |"
+  if [[ "$family" == "agy" ]]; then
+    agy_status="ok"
+  elif [[ "$family" == "gemini" ]]; then
+    gemini_status="ok"
+  fi
 }
 
 stanza_header() {
@@ -222,13 +262,21 @@ agy_health_detail() {
         agy_print_ok="OK"
       else
         agy_print_ok="MISSING"
-        exit_code=2
+        # AGY is a substrate (v1.10.0+) — broken AGY flags drop AGY's
+        # status to flag_drift but do NOT mutate the global exit code.
+        # The combined Google-family check below decides whether the
+        # probe halts.
+        if [[ "$agy_status" == "ok" || "$agy_status" == "unknown" ]]; then
+          agy_status="flag_drift"
+        fi
       fi
       if printf "%s" "$agy_help" | grep -qF -- "--print-timeout"; then
         agy_print_timeout_ok="OK"
       else
         agy_print_timeout_ok="MISSING"
-        exit_code=2
+        if [[ "$agy_status" == "ok" || "$agy_status" == "unknown" ]]; then
+          agy_status="flag_drift"
+        fi
       fi
     else
       agy_print_ok="UNKNOWN"
@@ -269,12 +317,53 @@ agy_health_detail() {
 
 agy_health_detail
 
+# ---------------------------------------------------------------------
+# Combined Google-family resolution (v1.10.0+, Slice 1)
+#
+# Per the handoff §B and the v1.10.0+ header contract:
+#   - AGY missing or AGY broken alone does NOT halt the probe.
+#     Google-family dispatch falls back to Gemini CLI.
+#   - Gemini CLI missing or broken alone is already an exit-1
+#     "PARTIAL" state (legacy semantics — Gemini is an essential
+#     family for ordinary dispatch).
+#   - Only when BOTH AGY and Gemini are missing or broken does the
+#     probe emit `no-google-family-cli-available` as the special
+#     halt marker.
+# ---------------------------------------------------------------------
+both_broken_or_missing=0
+case "$gemini_status" in
+  not_installed|flag_drift) gemini_broken=1 ;;
+  *)                        gemini_broken=0 ;;
+esac
+case "$agy_status" in
+  not_installed|flag_drift) agy_broken=1 ;;
+  *)                        agy_broken=0 ;;
+esac
+if [[ "$gemini_broken" -eq 1 && "$agy_broken" -eq 1 ]]; then
+  both_broken_or_missing=1
+  emit "### Google-family combined health"
+  emit ""
+  emit "**halt: no-google-family-cli-available** — both AGY and Gemini CLI are missing or broken (gemini_status=\`$gemini_status\`, agy_status=\`$agy_status\`). Google-family dispatch cannot proceed."
+  emit ""
+  # Promote exit_code to at least 1 if it isn't already non-zero.
+  # Gemini-broken alone would have set exit_code=1 already; this
+  # branch is reached when Gemini is broken or AGY-only is broken
+  # in a way that combines with Gemini-broken.
+  if [[ "$exit_code" -eq 0 ]]; then
+    exit_code=1
+  fi
+fi
+
 if [[ "$exit_code" -eq 0 ]]; then
-  echo "cli-probe: OK (5/5 families probed; canonical flags confirmed; AGY substrate reported)" >&2
+  echo "cli-probe: OK (5/5 families probed; canonical flags confirmed; AGY substrate reported; agy_status=$agy_status, gemini_status=$gemini_status)" >&2
 elif [[ "$exit_code" -eq 1 ]]; then
-  echo "cli-probe: PARTIAL (one or more families not installed; see stanza)" >&2
+  if [[ "$both_broken_or_missing" -eq 1 ]]; then
+    echo "cli-probe: HALT no-google-family-cli-available (gemini_status=$gemini_status, agy_status=$agy_status)" >&2
+  else
+    echo "cli-probe: PARTIAL (one or more essential families not installed; see stanza)" >&2
+  fi
 elif [[ "$exit_code" -eq 2 ]]; then
-  echo "cli-probe: CLI DRIFT (canonical flag absent; see stanza — re-derive invocation)" >&2
+  echo "cli-probe: CLI DRIFT (canonical flag absent on an essential family; see stanza — re-derive invocation)" >&2
 fi
 
 exit "$exit_code"
