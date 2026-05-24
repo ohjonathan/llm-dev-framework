@@ -2271,6 +2271,7 @@ for d in dispatches:
         elif not (
             fallback_reason == "none"
             or fallback_reason == "429_no_fallback_models"
+            or fallback_reason == "429_no_fallback_for_agy_substrate"
             or re.match(r"^429_on_primary_.+$", str(fallback_reason))
             or re.match(r"^429_exhausted_after_[0-2]_fallbacks$", str(fallback_reason))
         ):
@@ -2291,10 +2292,18 @@ for d in dispatches:
             add_problem(f"fallback_reason={fallback_reason!r} cannot be used without fallback attempts")
         if fallback_attempt_count > 0 and str(fallback_reason or "") == "none":
             add_problem("fallback_reason='none' is inconsistent with recorded fallback attempts")
-        if str(fallback_reason or "") == "429_no_fallback_models" and fallback_attempt_count > 0:
-            add_problem("fallback_reason='429_no_fallback_models' is inconsistent with recorded fallback attempts")
-        if res_status == "completed" and str(fallback_reason or "") == "429_no_fallback_models":
-            add_problem("fallback_reason='429_no_fallback_models' is inconsistent with completed result")
+        if str(fallback_reason or "") in ("429_no_fallback_models", "429_no_fallback_for_agy_substrate") and fallback_attempt_count > 0:
+            add_problem(f"fallback_reason={fallback_reason!r} is inconsistent with recorded fallback attempts")
+        if res_status == "completed" and str(fallback_reason or "") in ("429_no_fallback_models", "429_no_fallback_for_agy_substrate"):
+            add_problem(f"fallback_reason={fallback_reason!r} is inconsistent with completed result")
+        if (
+            str(fallback_reason or "") == "429_no_fallback_for_agy_substrate"
+            and res.get("gemini_via_agy_substrate") is not True
+        ):
+            add_problem(
+                "fallback_reason='429_no_fallback_for_agy_substrate' requires "
+                "result.gemini_via_agy_substrate=true (v1.10.0 Slice 2 AGY refusal scope)"
+            )
         if successful_fallbacks and not str(fallback_reason or "").startswith("429_on_primary_"):
             add_problem(
                 f"fallback_reason={fallback_reason!r} does not record primary 429 when a fallback succeeded"
@@ -2400,7 +2409,7 @@ for d in dispatches:
                 fallback_attempt_count == 0
                 and primary_detected_429
                 and primary_exit_int not in (None, 0)
-                and fallback_reason != "429_no_fallback_models"
+                and fallback_reason not in ("429_no_fallback_models", "429_no_fallback_for_agy_substrate")
             ):
                 add_problem(
                     f"fallback_reason={fallback_reason!r} inconsistent with primary 429 failure "

@@ -987,6 +987,46 @@ elif [[ "$provider_stem_for_check" != "$family" ]]; then
   exit 1
 fi
 
+# v1.10.0 Slice 2: AGY pre-invocation health preflight. Mirrors
+# scripts/cli-probe.sh:agy_health_detail. Refuses to invoke AGY when
+# --help is broken / lacks --print / --print-timeout (flag drift) or
+# when `agy auth status` is unobservable (auth broken). The wrapper
+# emits `expected-cli-unavailable` and appends no result. F17 cases
+# 2 + 3 codify this; the missing-binary case is already handled by
+# the resolution halt above and case 4 (kill switch) by the early
+# LLM_DEV_AGY_DISABLE check. Env override LLM_DEV_AGY_SKIP_PREFLIGHT=1
+# is reserved for the executable behavior fixture; production callers
+# must not set it.
+if [[ "$gemini_via_agy_substrate" == "1" && "${LLM_DEV_AGY_SKIP_PREFLIGHT:-}" != "1" ]]; then
+  _agy_help_out=""
+  if ! _agy_help_out="$("$resolved_realpath" --help 2>&1)"; then
+    echo "dispatch-family-review: halting expected-cli-unavailable" >&2
+    echo "    (intent expected_cli=agy but \`agy --help\` exited non-zero;" >&2
+    echo "    AGY flag drift suspected; mirrors scripts/cli-probe.sh:agy_health_detail)" >&2
+    exit 1
+  fi
+  if ! printf '%s' "$_agy_help_out" | grep -qF -- "--print"; then
+    echo "dispatch-family-review: halting expected-cli-unavailable" >&2
+    echo "    (intent expected_cli=agy but \`agy --help\` does not advertise --print;" >&2
+    echo "    v1.10.0 dispatch contract requires --print per docs/specs/v1.10.0-agy-google-dispatch-spec.md §5)" >&2
+    exit 1
+  fi
+  if ! printf '%s' "$_agy_help_out" | grep -qF -- "--print-timeout"; then
+    echo "dispatch-family-review: halting expected-cli-unavailable" >&2
+    echo "    (intent expected_cli=agy but \`agy --help\` does not advertise --print-timeout;" >&2
+    echo "    v1.10.0 dispatch contract requires --print-timeout per docs/specs/v1.10.0-agy-google-dispatch-spec.md §5)" >&2
+    exit 1
+  fi
+  if ! "$resolved_realpath" auth status >/dev/null 2>&1; then
+    echo "dispatch-family-review: halting expected-cli-unavailable" >&2
+    echo "    (intent expected_cli=agy but \`agy auth status\` exited non-zero;" >&2
+    echo "    auth broken / login required — re-run \`agy auth login\` then retry," >&2
+    echo "    or re-dispatch without --expected-cli agy to use the legacy Gemini CLI;" >&2
+    echo "    mirrors scripts/cli-probe.sh:agy_health_detail UNOBSERVABLE branch)" >&2
+    exit 1
+  fi
+fi
+
 # ---- intent cross-check ---------------------------------------------
 
 intent_check="$(python3 - "$intent_file" "$dispatch_id" "$canonical_family" "$expected_cli" "$model" "$artifact_path" "$lens" <<'PY'
@@ -1798,10 +1838,25 @@ file_hash() {
 # center the excerpt on the matched text so verification can bind
 # fallback authorization to persisted evidence even when later stderr
 # chatter would push the match out of the final tail.
+#
+# v1.10.0 Slice 2: when an AGY-substrate primary detected 429 only on
+# stdout (legacy stderr path is empty), fall through to stdout so the
+# stderr_tail_200 field carries persistable 429 evidence the verifier
+# requires (has_429_evidence(stderr_tail_200)). The field name stays
+# stderr_tail_200 for backward compat with existing receipts; only
+# AGY-substrate dispatches with stderr lacking the marker switch source.
 stderr_audit_excerpt() {
-  local stderr_path="$1" detected_429="$2"
-  [[ -f "$stderr_path" ]] || return 0
-  python3 - "$stderr_path" "$detected_429" "$M5_429_PATTERN" <<'PY'
+  local stderr_path="$1" detected_429="$2" stdout_path="${3:-}"
+  local source_path="$stderr_path"
+  if [[ "$detected_429" == "true" && -n "$stdout_path" && -f "$stdout_path" ]]; then
+    if [[ ! -f "$stderr_path" ]] || ! grep -iqE "$M5_429_PATTERN" "$stderr_path"; then
+      if grep -iqE "$M5_429_PATTERN" "$stdout_path"; then
+        source_path="$stdout_path"
+      fi
+    fi
+  fi
+  [[ -f "$source_path" ]] || return 0
+  python3 - "$source_path" "$detected_429" "$M5_429_PATTERN" <<'PY'
 import re
 import sys
 
@@ -2022,18 +2077,17 @@ invoke_cli_attempt() {
 # to 200 chars for audit without flooding the result file.
 append_attempt() {
   # Arg positions: $1=attempt_n, $2=mode, $3=model_requested,
-  # $4=stderr_path (stdout_path tracked implicitly via canonical
-  # paths; not needed here), $5=exit_code, $6=started_at, $7=ended_at,
-  # $8=stdout_substantive.
+  # $4=stderr_path, $5=exit_code, $6=started_at, $7=ended_at,
+  # $8=stdout_substantive, $9=detected_429 (caller-computed; honors
+  # AGY-substrate stdout-429 elevation), $10=stdout_path (used by the
+  # audit excerpt fallback when stderr has no 429 marker).
   local attempt_n="$1" mode="$2" model="$3" stderr_p="$4"
   local ec="$5" started="$6" ended="$7"
   local stdout_substantive="${8:-unknown}"
-  local detected_429=false
-  if attempt_detects_capacity_429 "$stderr_p" "$ec"; then
-    detected_429=true
-  fi
+  local detected_429="${9:-false}"
+  local stdout_p="${10:-}"
   local tail=""
-  tail="$(stderr_audit_excerpt "$stderr_p" "$detected_429" || true)"
+  tail="$(stderr_audit_excerpt "$stderr_p" "$detected_429" "$stdout_p" || true)"
   fallback_attempts_json="$(python3 - "$fallback_attempts_json" "$attempt_n" "$mode" "$model" "$ec" "$started" "$ended" "$detected_429" "$tail" "$stdout_substantive" <<'PY'
 import sys, json
 existing, n, mode, model, ec, started, ended, detected, tail, stdout_substantive = sys.argv[1:11]
@@ -2106,7 +2160,7 @@ fi
 if [[ "$family" == "gemini" ]] && ! is_substantive_raw_output "$raw_stdout"; then
   primary_stdout_substantive=false
 fi
-append_attempt 1 primary "$pre_dispatch_model" "$raw_stderr" "$exit_code" "$attempt_started_at" "$attempt_ended_at" "$primary_stdout_substantive"
+append_attempt 1 primary "$pre_dispatch_model" "$raw_stderr" "$exit_code" "$attempt_started_at" "$attempt_ended_at" "$primary_stdout_substantive" "$primary_detected_429" "$raw_stdout"
 
 if [[ "$primary_detected_429" == true ]]; then
   if [[ $exit_code -eq 0 && "$primary_stdout_substantive" == true ]]; then
@@ -2119,7 +2173,15 @@ if [[ "$primary_detected_429" == true ]]; then
 fi
 
 should_try_fallback=false
-if [[ "$primary_detected_429" == true && "$fallback_models_json" != "[]" ]]; then
+# v1.10.0 Slice 2: AGY substrate refuses the M5 fallback chain. AGY
+# ignores --model in v1.10.0 (docs/specs/v1.10.0-agy-google-dispatch-
+# spec.md §7), so a fallback attempt would functionally re-invoke the
+# same effective configuration. F10:79 names this as a non-goal. Under
+# refusal the wrapper fails closed at the primary attempt; the receipt
+# records fallback_reason=429_no_fallback_for_agy_substrate below.
+if [[ "$primary_detected_429" == true \
+      && "$fallback_models_json" != "[]" \
+      && "$gemini_via_agy_substrate" != "1" ]]; then
   if [[ $exit_code -ne 0 || "$primary_stdout_substantive" == false ]]; then
     should_try_fallback=true
   fi
@@ -2152,7 +2214,7 @@ if [[ "$should_try_fallback" == true ]]; then
     if [[ "$family" == "gemini" ]] && ! is_substantive_raw_output "$fallback_stdout"; then
       fallback_stdout_substantive=false
     fi
-    append_attempt "$attempt_n" fallback "$candidate_model" "$fallback_stderr" "$attempt_exit" "$attempt_started_at" "$attempt_ended_at" "$fallback_stdout_substantive"
+    append_attempt "$attempt_n" fallback "$candidate_model" "$fallback_stderr" "$attempt_exit" "$attempt_started_at" "$attempt_ended_at" "$fallback_stdout_substantive" "$fallback_detected_429" "$fallback_stdout"
     fallback_recovered_internal_retry=false
     if [[ "$family" == "gemini" && $attempt_exit -eq 0 && "$fallback_detected_429" == true && "$fallback_stdout_substantive" == true ]]; then
       fallback_recovered_internal_retry=true
@@ -2183,7 +2245,16 @@ if [[ "$should_try_fallback" == true ]]; then
     echo "" >&2
   fi
 elif [[ "$primary_detected_429" == true && "$wrapper_429_classification" != "recovered-internal-retry" ]]; then
-  fallback_reason="429_no_fallback_models"
+  if [[ "$gemini_via_agy_substrate" == "1" ]]; then
+    # v1.10.0 Slice 2: AGY substrate refuses the M5 fallback chain
+    # (see should_try_fallback above). When intent declared
+    # fallback_models for an AGY dispatch, record an honest reason
+    # rather than reusing 429_no_fallback_models (which would imply
+    # the intent omitted fallback_models).
+    fallback_reason="429_no_fallback_for_agy_substrate"
+  else
+    fallback_reason="429_no_fallback_models"
+  fi
   if [[ "$wrapper_429_classification" == "failed-exit0-non-substantive" ]]; then
     exit_code=1
   fi
