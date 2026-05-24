@@ -1,0 +1,92 @@
+---
+id: F6-agy-permission-guard
+fixture_path: examples/v1_10_0-agy-cli-migration-fixtures/F6-agy-permission-guard.yaml
+runner_output_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+runner_output_kind: structural
+captured_at: "2026-05-24T18:00:00Z"
+session_id: slice-2-impl-2026-05-24-d4f1a2c3
+exact_invocation: "bash scripts/dispatch-family-review.sh --family gemini --expected-cli agy ... (operator flags would bypass wrapper-owned sandbox)"
+slice: 2
+deliverable_id: v1-10-0-antigravity-cli-migration-dispatch-verifier
+proves: |
+  The wrapper constructs AGY argv itself and does not allow operators
+  to bypass `--sandbox`, `--print`, or `--print-timeout`, nor to add
+  `--dangerously-skip-permissions`, interactive prompt aliases, or
+  background/task-resume modes. AGY-emitted sandbox / interactive /
+  permission-denied text in either stream fails the dispatch even at
+  exit 0.
+---
+
+# F6 — AGY permission guard
+
+The Slice 2 wrapper owns AGY argv. Operators do not pass arbitrary
+AGY flags through the dispatch interface. The wrapper supplies
+exactly `--sandbox`, `--print`, and `--print-timeout <value>`; any
+additional operator flag attempt is rejected at the wrapper, not
+forwarded to AGY.
+
+## Wrapper-supplied argv (only)
+
+```
+agy --sandbox --print --print-timeout <CLI_AGY_TIMEOUT?> <prompt-body>
+```
+
+`<CLI_AGY_TIMEOUT?>` is read from `LLM_DEV_AGY_TIMEOUT` (default
+`10m`). The redacted argv is recorded in `command_argv_redacted` in
+the result entry verbatim (with the prompt body redacted) so
+reviewers can confirm the wrapper-owned shape.
+
+## Refused operator forms
+
+The following are rejected by the wrapper before AGY is invoked:
+
+- `--dangerously-skip-permissions` — would defeat the sandbox.
+- `--prompt`, `--prompt-interactive` — would switch AGY to an
+  interactive mode that cannot complete a non-interactive verdict.
+- background / asynchronous / task-resume modes — AGY's background
+  task queue is out of scope for v1.10.0; the wrapper rejects.
+- operator argv that strips `--sandbox`, `--print`, or
+  `--print-timeout` — the wrapper supplies them itself.
+- any claim that AGY wrote the artifact directly — AGY is treated
+  as `writes_files_non_interactively: false` in v1.10.0; the
+  wrapper captures stdout and writes the verdict artifact through
+  the wrapper-owned path.
+
+Slice 2 does not expose an operator-facing flag that would let
+these slip through; the v1.10.0 dispatch wrapper has no
+`--agy-extra-flag`. F6 documents the contract rather than
+exercising a runtime override (which is structurally absent).
+
+## AGY-emitted refusal text (dispatch-fatal even at exit 0)
+
+The wrapper scans stdout and stderr against an AGY-aware classifier
+that hard-fails on any of:
+
+- `permission denied`
+- `sandbox refused`, `sandbox unavailable`, `sandbox disabled`
+- `cannot prompt`, `interactive prompt`, `requires confirm` /
+  `requires confirmation`
+- authentication / login / credential-unavailable / login-required
+  shapes
+
+Match → result records `agy_dispatch_fatal_class: auth-or-sandbox-
+or-interactive` and the dispatch is failed.
+
+## Required assertions
+
+- redacted argv in `command_argv_redacted` is the wrapper-owned
+  shape and does NOT contain `--dangerously-skip-permissions` or
+  prompt-mode aliases;
+- AGY-emitted permission / sandbox / interactive shapes on either
+  stream fail the dispatch even at exit 0;
+- `bash scripts/verify-family-dispatch.sh --require-complete`
+  rejects a result that records `artifact_status: failed` with
+  `agy_dispatch_fatal_class: auth-or-sandbox-or-interactive`.
+
+## DC-19 relationship
+
+F6's wrapper-owned argv is the upstream guarantee for DC-19: the
+canonical stdout path is bound to a known argv shape, so the
+verdict-shape gate can rely on `raw_stdout_path` or
+`raw_stdout_normalized_path` being the byte stream the sandboxed
+non-interactive AGY produced.

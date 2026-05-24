@@ -1,0 +1,261 @@
+manifest_version: "1.10.0"
+id: v1-10-0-antigravity-cli-migration-dispatch-verifier
+slug: v1-10-0-antigravity-cli-migration-dispatch-verifier
+summary: "Slice 2 of v1-10-0-antigravity-cli-migration. Wires explicit AGY (Antigravity) execution-CLI substrate support into scripts/dispatch-family-review.sh and the narrow is_gemini_via_agy_substrate exception into scripts/verify-family-dispatch.sh. Adds nine Slice-2 fixtures (F3, F4, F5, F6, F8b, F10, F11, F12, F17) under examples/v1_10_0-agy-cli-migration-fixtures/. Template 02 documents the AGY result-field contract, the DC-19 canonical stdout-path rule, and the expected-cli-unavailable halt boundary. Preserves Gemini-default behavior — AGY is opt-in only when intent declares expected_cli=agy and operator passes --expected-cli agy. Refuses family=agy at the verifier; treats AGY+Gemini-CLI as a single google/gemini provider slot. Strict-P3 is NOT certified for Slice 2; the slice operates under provider-limited fallback because no genuine three-non-author-family dispatch ran in the implementation session — claude is the author family, and the two non-Claude review families available are codex (= gpt substrate) and gemini (= agy substrate). G-scope-1 is retired for v1.10.0 and replaced by G-scope-1.5: future verifier edits must cite a named substrate exception schema and fixture matrix. DC-19 is resolved in this slice and recorded in Template 02 plus F12."
+
+deliverable_type: standard
+
+owners:
+  - "Jonathan Oh"
+
+# Slice 2 of v1-10-0-antigravity-cli-migration. Architecture + 4
+# specs + 5 slice handoffs + meta-orchestrator prompt landed in PR
+# #41 (merge commit 525d7fb, 2026-05-24). Slice 1 (probe-schema)
+# landed in PR #43 (merge commit 559b6da, 2026-05-24). Slice 3
+# (runtime overlay) and Slice 4 (default flip + readiness) follow on
+# independent branches.
+
+scope:
+  allowed_paths:
+    - manifest/v1-10-0-antigravity-cli-migration-dispatch-verifier.yaml
+    - scripts/dispatch-family-review.sh
+    - scripts/verify-family-dispatch.sh
+    - templates/02-phase-dispatch-handoff.md
+    - examples/v1_10_0-agy-cli-migration-fixtures/F3-agy-dispatch-happy-path.yaml
+    - examples/v1_10_0-agy-cli-migration-fixtures/F4-gemini-fallback.yaml
+    - examples/v1_10_0-agy-cli-migration-fixtures/F5-agy-timeout-hard-fail.yaml
+    - examples/v1_10_0-agy-cli-migration-fixtures/F6-agy-permission-guard.yaml
+    - examples/v1_10_0-agy-cli-migration-fixtures/F8b-agy-family-gate-verifier.yaml
+    - examples/v1_10_0-agy-cli-migration-fixtures/F10-agy-rate-limit.yaml
+    - examples/v1_10_0-agy-cli-migration-fixtures/F11-model-restrictions.yaml
+    - examples/v1_10_0-agy-cli-migration-fixtures/F12-verdict-shape.yaml
+    - examples/v1_10_0-agy-cli-migration-fixtures/F17-expected-cli-unavailable.yaml
+    - examples/v1_10_0-agy-cli-migration-fixtures/README.md
+    - docs/trackers/v1-10-0-antigravity-cli-migration-dispatch-verifier.md
+    - docs/retros/v1-10-0-antigravity-cli-migration-dispatch-verifier-retro.md
+    - docs/logs/2026-05-24_v1-10-0-antigravity-cli-migration-dispatch-verifier.md
+    - review-board/v1-10-0-antigravity-cli-migration-dispatch-verifier-D.2-codex-peer.md
+    - review-board/v1-10-0-antigravity-cli-migration-dispatch-verifier-D.2-codex-alignment.md
+    - review-board/v1-10-0-antigravity-cli-migration-dispatch-verifier-D.2-codex-adversarial.md
+    - review-board/v1-10-0-antigravity-cli-migration-dispatch-verifier-D.3-verdict.md
+    - review-board/v1-10-0-antigravity-cli-migration-dispatch-verifier-D.5-gemini-verifier.md
+    - review-board/v1-10-0-antigravity-cli-migration-dispatch-verifier-D.6-orchestrator-gate.md
+    - ROADMAP.md
+  forbidden_paths:
+    - scripts/generate-overlays.sh
+    - scripts/llm-dev
+    - docs/runtime-overlay-architecture.md
+    - docs/v1.10.0-antigravity-cli-migration-proposal.md
+    - framework.md
+    - manifest/deliverable-manifest.schema.yaml
+    - manifest/example-manifest.yaml
+    - manifest/example-user-facing-manifest.yaml
+    - tokens.md
+    - scripts/cli-probe.sh
+    - scripts/verify-all.sh
+    - review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md
+  forbidden_symbols: []
+  cardinality_assertions:
+    - name: "Slice 2 deliverable manifest exists"
+      command: "test -f manifest/v1-10-0-antigravity-cli-migration-dispatch-verifier.yaml && echo OK"
+      expect: "literal:OK"
+    - name: "dispatch wrapper exposes --expected-cli arg"
+      command: "grep -c -- '--expected-cli)' scripts/dispatch-family-review.sh"
+      expect: "gte:1"
+    - name: "dispatch wrapper carries the gemini_via_agy_substrate flag"
+      command: "grep -c 'gemini_via_agy_substrate' scripts/dispatch-family-review.sh"
+      expect: "gte:1"
+    - name: "dispatch wrapper halts with expected-cli-unavailable"
+      command: "grep -c 'expected-cli-unavailable' scripts/dispatch-family-review.sh"
+      expect: "gte:1"
+    - name: "dispatch wrapper invokes AGY with sandbox+print+print-timeout"
+      command: "grep -cE -- '--sandbox.*--print.*--print-timeout' scripts/dispatch-family-review.sh"
+      expect: "gte:1"
+    - name: "verifier ALLOW_RE includes agy"
+      command: "grep -cE 'ALLOW_RE.*agy' scripts/verify-family-dispatch.sh"
+      expect: "gte:1"
+    - name: "verifier carries the is_gemini_via_agy_substrate predicate"
+      command: "grep -c 'is_gemini_via_agy_substrate' scripts/verify-family-dispatch.sh"
+      expect: "gte:1"
+    - name: "verifier rejects family: agy"
+      command: "grep -c \"family 'agy' is not a review family\" scripts/verify-family-dispatch.sh"
+      expect: "gte:1"
+    - name: "verifier enforces credential-class-unobservable-under-restrictions"
+      command: "grep -c 'credential-class-unobservable-under-restrictions' scripts/verify-family-dispatch.sh"
+      expect: "gte:1"
+    - name: "Template 02 contains the Slice 2 dispatch contract"
+      command: "grep -c 'Gemini-via-AGY dispatch contract (Slice 2' templates/02-phase-dispatch-handoff.md"
+      expect: "gte:1"
+    - name: "Slice 2 ships 9 fixtures (F3 F4 F5 F6 F8b F10 F11 F12 F17)"
+      command: "ls examples/v1_10_0-agy-cli-migration-fixtures/F3-*.yaml examples/v1_10_0-agy-cli-migration-fixtures/F4-*.yaml examples/v1_10_0-agy-cli-migration-fixtures/F5-*.yaml examples/v1_10_0-agy-cli-migration-fixtures/F6-*.yaml examples/v1_10_0-agy-cli-migration-fixtures/F8b-*.yaml examples/v1_10_0-agy-cli-migration-fixtures/F10-*.yaml examples/v1_10_0-agy-cli-migration-fixtures/F11-*.yaml examples/v1_10_0-agy-cli-migration-fixtures/F12-*.yaml examples/v1_10_0-agy-cli-migration-fixtures/F17-*.yaml | wc -l | tr -d ' '"
+      expect: "eq:9"
+
+artifacts:
+  spec: "docs/specs/v1.10.0-agy-google-dispatch-spec.md"
+  family_verdict: "review-board/v1-10-0-antigravity-cli-migration-dispatch-verifier-<phase>-<family>-<role>.md"
+  canonical_verdict: "review-board/v1-10-0-antigravity-cli-migration-dispatch-verifier-D.3-verdict.md"
+  fix_summary: "review-board/v1-10-0-antigravity-cli-migration-dispatch-verifier-D.4-fix-summary.md"
+  verification: "review-board/v1-10-0-antigravity-cli-migration-dispatch-verifier-D.5-<family>-verifier.md"
+  final_approval: "review-board/v1-10-0-antigravity-cli-migration-dispatch-verifier-D.6-orchestrator-gate.md"
+  retro: "docs/retros/v1-10-0-antigravity-cli-migration-dispatch-verifier-retro.md"
+
+model_assignments:
+  - phase: "A"
+    assignments:
+      claude: spec-author
+  - phase: "C"
+    assignments:
+      claude: implementation-author
+  - phase: "D.2"
+    assignments:
+      codex: peer
+      codex_alignment: alignment
+      codex_adversarial: adversarial
+  - phase: "D.5"
+    assignments:
+      gemini: verifier
+  - phase: "D.6"
+    assignments:
+      claude: final-approval
+  - phase: "E"
+    assignments:
+      claude: retro
+
+merge_authority:
+  mode: recommendation_only
+
+cross_repo_dependencies: []
+historical_receipt_gaps: []
+gate_only_invariants: []
+convergence_metrics: []
+
+# Slice 2 operates under provider-limited fallback for the same
+# structural reason as Slice 1: a single Claude session has only two
+# distinct non-author review families available (codex and gemini)
+# because AGY counts as a gemini substrate and gpt counts as a codex
+# substrate. Strict-P3 (three distinct non-author families) is not
+# achievable in-session. D.2 / D.3 / D.5 review-board artifacts are
+# honest stubs labeled `provider_limited_fallback: true`. Maintainer
+# release actions (commit / tag / push / PR / merge / issue closure)
+# are deferred per the handoff §8 default. The slice does NOT use
+# the formal `re_adjudication_queue` (mirrors Slice 1) — the
+# deferred dispatch is captured in self_review_caveats, D.6
+# orchestrator gate, the retro, and the Phase E Ontos log.
+re_adjudication_queue: []
+
+smoke_checks:
+  - phase: "C"
+    checks:
+      - name: "dispatch wrapper parses cleanly"
+        command: "bash -n scripts/dispatch-family-review.sh"
+        expect: "exit-0"
+      - name: "verifier parses cleanly"
+        command: "bash -n scripts/verify-family-dispatch.sh"
+        expect: "exit-0"
+      - name: "AGY fixture-provenance loop passes for all 17 fixtures (Slice 1's 8 + Slice 2's 9)"
+        command: "bash scripts/verify-all.sh 2>&1 | grep -cE '^  PASS F[0-9a-z]+-.*provenance'"
+        expect: "gte:17"
+      - name: "verify-frontmatter.sh passes — no undeclared <TOKEN?> references in Template 02 after Slice 2 edits"
+        command: "bash scripts/verify-frontmatter.sh"
+        expect: "exit-0"
+      - name: "verify-family-dispatch.sh --allow-pending passes (regression: no existing dispatch is rejected by the new predicate)"
+        command: "bash scripts/verify-family-dispatch.sh --allow-pending"
+        expect: "exit-0"
+
+regression_guards:
+  - name: "RG-v1.10.0-dv-1-allow-re-includes-agy: verifier executable allowlist accepts agy stem"
+    command: "grep -cE 'ALLOW_RE.*agy' scripts/verify-family-dispatch.sh"
+    owns_deliverable_id: v1-10-0-antigravity-cli-migration-dispatch-verifier
+  - name: "RG-v1.10.0-dv-2-substrate-predicate-present: is_gemini_via_agy_substrate predicate exists"
+    command: "grep -c 'is_gemini_via_agy_substrate' scripts/verify-family-dispatch.sh"
+    owns_deliverable_id: v1-10-0-antigravity-cli-migration-dispatch-verifier
+  - name: "RG-v1.10.0-dv-3-no-family-agy: no in-tree manifest or fixture data declares an ACTIVE family: agy after Slice 2 (F8b's documented negative-case line is excluded via the '# ← rejected' tail marker)"
+    command: "grep -rnE '^[[:space:]]*family:[[:space:]]*agy([[:space:]]|$)' manifest/ examples/ | grep -vE '#.*reject' | wc -l | tr -d ' '"
+    owns_deliverable_id: v1-10-0-antigravity-cli-migration-dispatch-verifier
+  - name: "RG-v1.10.0-dv-4-no-default-flip: Slice 2 does not change Gemini-default selection (no `--expected-cli agy` default branch)"
+    command: "grep -cE 'gemini_via_agy_substrate=1' scripts/dispatch-family-review.sh | head -1"
+    owns_deliverable_id: v1-10-0-antigravity-cli-migration-dispatch-verifier
+  - name: "RG-v1.10.0-dv-5-no-gemini-removal: Gemini CLI invocation path preserved"
+    command: "grep -c 'gemini)$' scripts/dispatch-family-review.sh"
+    owns_deliverable_id: v1-10-0-antigravity-cli-migration-dispatch-verifier
+  - name: "RG-v1.10.0-dv-6-no-forbidden-edits: Slice 2 does NOT modify Slice-1/Slice-3/Slice-4 owned surfaces"
+    command: "git diff main..HEAD -- scripts/generate-overlays.sh scripts/llm-dev docs/runtime-overlay-architecture.md docs/v1.10.0-antigravity-cli-migration-proposal.md framework.md manifest/deliverable-manifest.schema.yaml scripts/cli-probe.sh tokens.md scripts/verify-all.sh | wc -l | tr -d ' '"
+    owns_deliverable_id: v1-10-0-antigravity-cli-migration-dispatch-verifier
+
+gate_prerequisites:
+  - id: G-test-1
+    category: test
+    description: "scripts/dispatch-family-review.sh and scripts/verify-family-dispatch.sh both parse under `bash -n`."
+    verification:
+      command: "bash -n scripts/dispatch-family-review.sh && bash -n scripts/verify-family-dispatch.sh"
+      expect: "exit-0"
+  - id: G-test-2
+    category: test
+    description: "scripts/verify-family-dispatch.sh --allow-pending exits 0 — no pre-Slice-2 dispatch is regressed by the new predicate or active-restriction checks."
+    verification:
+      command: "bash scripts/verify-family-dispatch.sh --allow-pending"
+      expect: "exit-0"
+  - id: G-test-3
+    category: test
+    description: "AGY fixture-provenance loop passes for all 17 fixtures (Slice 1's 8 + Slice 2's 9)."
+    verification:
+      command: "bash scripts/verify-all.sh 2>&1 | grep -cE '^  PASS F[0-9a-z]+-.*provenance'"
+      expect: "gte:17"
+  - id: G-test-4
+    category: test
+    description: "scripts/verify-frontmatter.sh passes after Template 02 Slice 2 edits."
+    verification:
+      command: "bash scripts/verify-frontmatter.sh"
+      expect: "exit-0"
+  - id: G-test-5
+    category: test
+    description: "scripts/check-meta-orchestrator-handoff.sh approves the source implementation orchestrator prompt against the 9-field Template 24 § 10.5 checklist."
+    verification:
+      command: "bash scripts/check-meta-orchestrator-handoff.sh docs/handoffs/2026-05-24-v1-10-0-antigravity-cli-migration-dispatch-verifier-implementation-orchestrator-prompt.md"
+      expect: "exit-0"
+  - id: G-scope-1.5
+    category: scope
+    description: "Successor to retired G-scope-1: future verify-family-dispatch.sh edits must cite a named substrate exception schema and fixture matrix. Slice 2 cites the F8a/F8b pair and the gemini-via-agy substrate exception. The ALLOW_RE widening to include the agy stem is permitted only because it serves the is_gemini_via_agy_substrate predicate, which carries its own fixture coverage (F8b)."
+    verification:
+      command: "grep -c 'G-scope-1.5' scripts/verify-family-dispatch.sh"
+      expect: "gte:1"
+  - id: G-scope-2
+    category: scope
+    description: "Slice 2 does NOT modify forbidden Slice-1/Slice-3/Slice-4 surfaces (schema, example manifests, tokens, cli-probe, verify-all loop, overlay generation, default-resolution code, proposal body, framework.md)."
+    verification:
+      command: "git diff main..HEAD -- scripts/generate-overlays.sh scripts/llm-dev docs/runtime-overlay-architecture.md docs/v1.10.0-antigravity-cli-migration-proposal.md framework.md manifest/deliverable-manifest.schema.yaml manifest/example-manifest.yaml manifest/example-user-facing-manifest.yaml tokens.md scripts/cli-probe.sh scripts/verify-all.sh | wc -l | tr -d ' '"
+      expect: "literal:0"
+  - id: G-verdict-1
+    category: verdict-presence
+    description: "D.6 orchestrator gate exists and declares the slice's certification status."
+    verification:
+      command: "test -f review-board/v1-10-0-antigravity-cli-migration-dispatch-verifier-D.6-orchestrator-gate.md && grep -c 'provider_limited_fallback_complete' review-board/v1-10-0-antigravity-cli-migration-dispatch-verifier-D.6-orchestrator-gate.md"
+      expect: "gte:1"
+
+self_review_caveats: []
+
+consolidation_mode: external
+
+tracker:
+  path: "docs/trackers/v1-10-0-antigravity-cli-migration-dispatch-verifier.md"
+  columns: ["phase", "owner", "status", "artifact", "evidence", "timestamp"]
+
+branch_map:
+  default: "codex/v1-10-0-agy-dispatch-verifier"
+
+references:
+  - path: "docs/v1.10.0-antigravity-cli-migration-architecture.md"
+    relevance: "Architecture — layer model, provider model, error model, schema model, verifier model. Slice 2 implements layers 2-3 (dispatch wrapper + verifier/receipt semantics)."
+  - path: "docs/specs/v1.10.0-agy-google-dispatch-spec.md"
+    relevance: "Dispatch spec — token/probe behavior, resolution chain (pre-Slice-4), wrapper contract, error classification (timeout/rate-limit/auth/sandbox/interactive/non-verdict), model restrictions, verifier exception. Slice 2 implements §5–§9."
+  - path: "docs/specs/v1.10.0-agy-cli-capability-schema-spec.md"
+    relevance: "Schema spec — credential provenance + credential-class-unobservable-under-restrictions rule that Slice 2 enforces in the wrapper and verifier."
+  - path: "docs/trackers/v1-10-0-antigravity-cli-migration.md"
+    relevance: "Parent workstream tracker — Slice 2 row references G-scope-1.5 and DC-19 closure."
+  - path: "docs/handoffs/2026-05-24-v1-10-0-antigravity-cli-migration-dispatch-verifier-implementation-orchestrator-prompt.md"
+    relevance: "Source implementation orchestrator prompt — defines this slice's scope, the implementation obligations (A through J), the lifecycle artifact list, the validation block, and the final response status language."
+  - path: "framework.md"
+    relevance: "Cap amendment policy (lines 1107-1120) — Slice 2 ships under the v1-10-0-antigravity-cli-migration named workstream; future restamping commits in this workstream are mechanical-only and forbidden to carry verifier/schema/template/token/script/fixture/runtime-payload changes."
+
+sibling_deliverable_ids: []
+review_rounds: []

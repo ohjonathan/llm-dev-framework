@@ -885,6 +885,95 @@ this family.execution_cli, `credential_class: unknown` fails closed
 with `credential-class-unobservable-under-restrictions` before
 dispatch (F16).
 
+### Gemini-via-AGY dispatch contract (Slice 2 of v1.10.0)
+
+Slice 2 wires the explicit AGY dispatch path into
+`scripts/dispatch-family-review.sh` and the narrow substrate
+exception into `scripts/verify-family-dispatch.sh`. Operator
+interface and result-field contract for AGY-routed dispatches:
+
+```
+bash scripts/dispatch-family-review.sh \
+  --family gemini --expected-cli agy \
+  --lens <role> --dispatch-id <id> \
+  --prompt-file <path> --intent-file <path> --result-file <path> \
+  --artifact-path <path>
+```
+
+Without `--expected-cli agy`, `--family gemini` continues to select
+Gemini CLI. AGY is opt-in in Slice 2; the default flip is Slice 4.
+With `--expected-cli agy`, the wrapper:
+
+- constructs argv itself as `agy --sandbox --print --print-timeout
+  <duration> <prompt-body>` (operators may set `<CLI_AGY_TIMEOUT?>`
+  via `LLM_DEV_AGY_TIMEOUT`; default `10m`);
+- refuses `--dangerously-skip-permissions`, interactive prompt
+  flags, background/task-resume modes, and operator argv that
+  removes `--sandbox`, `--print`, or `--print-timeout`;
+- treats AGY as `writes_files_non_interactively: false` — stdout is
+  captured and the verdict artifact is written through the existing
+  wrapper-controlled path;
+- scans **both** stdout and stderr for timeout, rate-limit, auth-
+  broken, sandbox-refused, interactive-prompt, and non-verdict
+  shapes, hard-failing the dispatch even when AGY exits 0;
+- halts with `expected-cli-unavailable` when intent declares
+  `expected_cli: agy` and AGY is missing, broken, or kill-switched
+  (`LLM_DEV_AGY_DISABLE` non-empty) — silent fallback to Gemini CLI
+  is refused for an `expected_cli: agy` intent;
+- halts with `credential-class-unobservable-under-restrictions` when
+  active `model_restrictions` declare a denied/allowed set and AGY
+  cannot observe a concrete credential class.
+
+AGY result entries record, in addition to the legacy dispatch-
+provenance fields:
+
+| Field | Meaning |
+| --- | --- |
+| `execution_cli: agy` | substrate (with `family: gemini`) |
+| `gemini_via_agy_substrate: true` | wrapper attestation that the AGY substrate path ran |
+| `credential_class` | `consumer` \| `enterprise` \| `unknown` (no secrets) |
+| `intent_model_restrictions` | merged policy snapshot keyed by `family.execution_cli` |
+| `raw_stdout_normalized_path` | DC-19 canonical-stdout path (present only when normalization changed content) |
+| `raw_stdout_normalized_sha256` | hash of the normalized stdout (paired with the path) |
+| `agy_dispatch_fatal_class` | `timeout` \| `rate-limit` \| `auth-or-sandbox-or-interactive` when a fatal class fired |
+
+`resolved_model` is recorded as `cli-default-unknown` because AGY
+1.0.x does not banner a stable model identifier. Under active
+`model_restrictions`, the verifier rejects `cli-default-unknown`
+per `model_restriction_problem`; before Slice 4, ordinary AGY
+dispatch must use `--model auto` and intents that need a concrete
+model must declare it in `allowed_models` so the pre-invocation
+preflight can refuse the opaque default.
+
+#### DC-19 canonical stdout-path rule
+
+When the F35/F36 single-outer-Markdown-fence normalization strips
+content, the wrapper writes the normalized output to
+`raw_stdout_normalized_path` and keeps the unchanged raw bytes at
+`raw_stdout_path`. Receipts retain **both** paths. The verdict-
+shape gate reads `raw_stdout_normalized_path` when present;
+otherwise it reads `raw_stdout_path`. Receipt and artifact hashes
+bind the wrapper-written artifact produced from the canonical
+verdict content. Raw AGY stdout and raw Gemini CLI stdout do NOT
+need byte-for-byte hash equivalence across execution CLIs (F12).
+
+#### Verifier exception (G-scope-1.5)
+
+`scripts/verify-family-dispatch.sh` widens the executable allowlist
+to include `agy` only to support the narrow
+`is_gemini_via_agy_substrate` predicate. The predicate requires the
+dispatch to HONESTLY pre-declare the cross-substrate combination in
+BOTH intent (`family: gemini`, `expected_provider: gemini`,
+`expected_cli: agy`) AND result (`family: gemini`,
+`execution_provider: gemini`, `execution_cli: agy`), AND the
+realpath stem must be exactly `agy`. Any other stem/family/provider
+combination is rejected. `family: agy` is rejected at the top of
+the dispatch loop regardless of other fields (F8b). AGY and Gemini
+CLI never count as separate strict-P3 provider families. G-scope-1
+is retired for v1.10.0 and replaced by G-scope-1.5: future verifier
+edits must cite a named substrate exception schema and fixture
+matrix (F8a/F8b are the current pair).
+
 ### Wrapper rejection diagnostics (F35, v1.7.0)
 
 When the wrapper rejects an artifact at the F35 shape gate or refuses
