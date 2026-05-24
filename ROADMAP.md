@@ -97,7 +97,8 @@ forward from v1.9.1 / v1.9.3 / v1.9.4 / v1.9.5).
   command bodies.
 
 #26 (review-family chain-depth reporting) and #27 (live-doc stale-
-phrase sweep) remain deferred to v1.10.0.
+phrase sweep) remain deferred, but they are not included in PR #39's v1.10.0
+cap amendment.
 
 ---
 
@@ -157,7 +158,8 @@ forward from v1.9.1 / v1.9.3 / v1.9.4).
   to keep the slice focused on the convention.
 
 #26 (review-family chain-depth reporting) and #27 (live-doc stale-
-phrase sweep) remain deferred to v1.10.0.
+phrase sweep) remain deferred, but they are not included in PR #39's v1.10.0
+cap amendment.
 
 ---
 
@@ -227,11 +229,12 @@ continuation prompt lives at
 [docs/handoffs/2026-05-23-v1-9-5-framework-slice-self-receipting-orchestrator-prompt.md](docs/handoffs/2026-05-23-v1-9-5-framework-slice-self-receipting-orchestrator-prompt.md).
 Re-evaluated for v1.9.5.
 
-**Still deferred to v1.10.0.**
+**Still deferred outside PR #39's cap amendment.**
 [#26](https://github.com/ohjonathan/llm-dev-framework/issues/26)
 (review-family chain-depth reporting) and
 [#27](https://github.com/ohjonathan/llm-dev-framework/issues/27)
-(live-doc stale-phrase sweep) remain on the v1.10.0 candidate list.
+(live-doc stale-phrase sweep) require separate release planning before entering
+any v1.10.x slice.
 
 ---
 
@@ -282,7 +285,8 @@ on the same terms strict receipts always were.
 **Deferred.** [#26](https://github.com/ohjonathan/llm-dev-framework/issues/26)
 (review-family chain-depth reporting) and
 [#27](https://github.com/ohjonathan/llm-dev-framework/issues/27)
-(live-doc stale-phrase sweep) remain on the v1.10.0 candidate list.
+(live-doc stale-phrase sweep) require separate release planning before entering
+any v1.10.x slice.
 
 ---
 
@@ -1430,12 +1434,41 @@ that don't break contracts ship as `v1.2.0`, `v1.3.0`, …
 
 **Caps.** Stop at `v1.9.x` by default. If we approach `v1.10`, something is
 wrong — either a breaking change is overdue (→ v2) or we're over-elaborating v1.
+Named exceptions must follow `framework.md` Release discipline cap-amendment
+policy.
 
-**Cap amendment under review.** PR #39 proposes
-`v1.10.0-antigravity-cli-migration-proposal` as a named exception for the
-Google-family execution-substrate migration from Gemini CLI to Antigravity CLI
-(`agy`). Accepting that proposal amends this cap only for that workstream; if
-the proposal is rejected or retargeted, the `v1.9.x` cap remains in force.
+---
+
+## v1.10.0 — Antigravity CLI Migration (PR #39, merge `TBD`)
+
+**Status.** Cap amendment for one named workstream:
+`v1.10.0-antigravity-cli-migration-proposal`. This entry is stamped `TBD` on the
+working branch and must be rewritten with PR #39's merge SHA in a separate
+post-merge commit. The amendment does not authorize unrelated v1.10.x work.
+
+**Trigger.** Google now positions Antigravity CLI (`agy`) as the preferred
+Google-family terminal substrate and encourages Gemini CLI users to migrate.
+
+**Scope.** Add guarded AGY execution for Gemini-family dispatch while preserving
+`family: gemini`, `execution_provider: gemini`, provider equivalence class
+`google`, and `execution_cli: agy`. Gemini CLI remains the legacy fallback until
+the AGY guard fixtures pass.
+
+**Deliverables.**
+
+- AGY probe/token support with a Gemini CLI kill switch.
+- AGY-capable dispatch wrapper with synchronous `--sandbox --print` guards.
+- Template 02, verifier, manifest-schema, and fixture updates for the narrow
+  `gemini` via `agy` substrate exception.
+- Runtime overlay target for Antigravity plugins with `evidence_role: none`.
+
+**Non-scope.** No `gemini` family rename, Gemini CLI removal, strict-P3
+cardinality change, AGY background-task receipts, or API-backed Google dispatch
+substrate.
+
+**Deferred candidates.** Issues #26 and #27 are not included in this cap
+amendment; they require separate release planning before entering any v1.10.x
+slice.
 
 ---
 

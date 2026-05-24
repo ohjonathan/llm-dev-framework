@@ -1104,6 +1104,17 @@ mechanical invariants beyond the usual CHANGELOG / ROADMAP stamp:
    (playbook § Parallel execution) and produces stale SHAs on the
    branch history.
 
+**Cap amendment policy.** ROADMAP release caps are doctrine, not advisory
+defaults. A cap amendment requires a named workstream, framework-level peer
+review, and an enforcement mechanism that limits the amendment to that
+workstream: a scope-lock pattern, verifier rule, manifest schema constraint, or
+equivalent mechanical guard. A cap-amendment PR may carry the proposal and
+ROADMAP entry that define the exception, but implementation work that benefits
+from the exception MUST wait until that cap-amendment PR has landed on `main`
+and the ROADMAP entry has been restamped from `TBD` to the merge SHA. Future
+workstreams MUST NOT cite an earlier cap amendment as blanket permission; each
+additional exception needs its own named amendment and guard.
+
 <!-- Provenance: v1.2-build-retro friction #17 (enum widening) + #20 (Phase-completeness silent deferral); v1.3 build plan §Phase 5.4 -->
 
 ## Industrialized adopter surface (v1.5.0+)
