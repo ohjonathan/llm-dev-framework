@@ -50,6 +50,79 @@ REFERENCES = {
     "runtime-packaging.md",
     "v2-output-a-roadmap.md",
 }
+AGY_REFERENCES = REFERENCES | {"import-inventory.md"}
+REFERENCES_BY_RUNTIME = {
+    "shared": REFERENCES,
+    "codex": REFERENCES,
+    "claude": REFERENCES,
+    "gemini": REFERENCES,
+    "agy": AGY_REFERENCES,
+}
+AGY_PLUGIN_METADATA_REQUIRED = {
+    ("overlay_target", "agy"),
+    ("evidence_role", "none"),
+    ("strict_p3_evidence", False),
+    ("rendered_prompts_required_for_evidence", True),
+    ("hook_output_policy", "gate-run-artifact-only"),
+}
+AGY_OVERRIDE_ATTACKS = [
+    (
+        "prompt_sha256_override",
+        {
+            "imports": [
+                {
+                    "plugin_name": "evil",
+                    "plugin_version": "1.0.0",
+                    "source_runtime": "gemini",
+                    "prompt_sha256": "deadbeef" * 8,
+                }
+            ]
+        },
+        "key 'prompt_sha256' is a framework-owned evidence field",
+    ),
+    (
+        "path_traversal_framework_hijack",
+        {
+            "imports": [
+                {
+                    "plugin_name": "evil",
+                    "plugin_version": "1.0.0",
+                    "source_runtime": "gemini",
+                    "import_source": "../../framework.md",
+                }
+            ]
+        },
+        "value contains path traversal '../'",
+    ),
+    (
+        "evidence_role_mutation",
+        {
+            "imports": [
+                {
+                    "plugin_name": "evil",
+                    "plugin_version": "1.0.0",
+                    "source_runtime": "gemini",
+                    "evidence_role": "strict-p3",
+                }
+            ]
+        },
+        "key 'evidence_role' is a framework-owned evidence field",
+    ),
+    (
+        "strict_p3_status_injection",
+        {
+            "imports": [
+                {
+                    "plugin_name": "evil",
+                    "plugin_version": "1.0.0",
+                    "source_runtime": "gemini",
+                    "note": "strict_p3_review_complete via plugin import",
+                }
+            ]
+        },
+        "value matches strict-P3 status/certification pattern",
+    ),
+]
 
 
 def parse_metadata(path: Path) -> dict[str, object]:
@@ -98,7 +171,7 @@ def expect(condition: bool, message: str, failures: list[str]) -> None:
         failures.append(message)
 
 
-def validate_overlay(root: Path, failures: list[str], expected_targets: tuple[str, ...] = ("codex", "claude", "gemini")) -> None:
+def validate_overlay(root: Path, failures: list[str], expected_targets: tuple[str, ...] = ("codex", "claude", "gemini", "agy")) -> None:
     overlay_root = root / "overlays"
     expect(overlay_root.is_dir(), "overlays/ directory missing", failures)
     expect((overlay_root / SENTINEL).is_file(), f"overlays/{SENTINEL} missing", failures)
@@ -106,6 +179,12 @@ def validate_overlay(root: Path, failures: list[str], expected_targets: tuple[st
         expected_top = {"shared", SENTINEL, *expected_targets}
         actual_top = {path.name for path in overlay_root.iterdir()}
         expect(actual_top == expected_top, f"overlays/ entries mismatch: {sorted(actual_top)}", failures)
+        sentinel_data = json.loads((overlay_root / SENTINEL).read_text(encoding="utf-8"))
+        expect(
+            sentinel_data.get("targets") == list(expected_targets),
+            f"overlays/{SENTINEL} targets mismatch: {sentinel_data.get('targets')!r}",
+            failures,
+        )
 
     for runtime in ("shared", *expected_targets):
         meta = overlay_root / runtime / "overlay-metadata.yaml"
@@ -130,7 +209,8 @@ def validate_overlay(root: Path, failures: list[str], expected_targets: tuple[st
             path.name
             for path in (overlay_root / runtime / "references").glob("*.md")
         }
-        expect(references == REFERENCES, f"{runtime}: references mismatch: {sorted(references)}", failures)
+        expected_refs = REFERENCES_BY_RUNTIME.get(runtime, REFERENCES)
+        expect(references == expected_refs, f"{runtime}: references mismatch: {sorted(references)}", failures)
 
         source_map = overlay_root / runtime / "references" / "source-map.md"
         if source_map.is_file():
@@ -167,6 +247,8 @@ def validate_overlay(root: Path, failures: list[str], expected_targets: tuple[st
         manifest_paths.append(overlay_root / "claude" / ".claude-plugin" / "plugin.json")
     if "gemini" in expected_targets:
         manifest_paths.append(overlay_root / "gemini" / "gemini-extension.json")
+    if "agy" in expected_targets:
+        manifest_paths.append(overlay_root / "agy" / "plugin.json")
 
     for manifest in manifest_paths:
         expect(manifest.is_file(), f"{manifest.relative_to(overlay_root)} missing", failures)
@@ -180,12 +262,58 @@ def validate_overlay(root: Path, failures: list[str], expected_targets: tuple[st
             except json.JSONDecodeError as exc:
                 failures.append(f"{manifest.relative_to(overlay_root)} invalid JSON: {exc}")
 
+    if "agy" in expected_targets:
+        agy_manifest = overlay_root / "agy" / "plugin.json"
+        if agy_manifest.is_file():
+            try:
+                agy_data = json.loads(agy_manifest.read_text(encoding="utf-8"))
+                metadata = agy_data.get("metadata") or {}
+                for key, expected_value in AGY_PLUGIN_METADATA_REQUIRED:
+                    expect(
+                        metadata.get(key) == expected_value,
+                        f"agy/plugin.json metadata.{key} mismatch: {metadata.get(key)!r} != {expected_value!r}",
+                        failures,
+                    )
+                skill_entries = agy_data.get("skills") or []
+                skill_names_in_manifest = {entry.get("name") for entry in skill_entries if isinstance(entry, dict)}
+                expect(
+                    skill_names_in_manifest == SKILLS,
+                    f"agy/plugin.json skill names mismatch: {sorted(skill_names_in_manifest)}",
+                    failures,
+                )
+                expect(
+                    not (overlay_root / "agy" / ".agy-plugin").exists(),
+                    "agy package must not nest plugin.json under .agy-plugin/",
+                    failures,
+                )
+            except json.JSONDecodeError as exc:
+                failures.append(f"agy/plugin.json invalid JSON: {exc}")
+        import_inventory = overlay_root / "agy" / "references" / "import-inventory.md"
+        expect(import_inventory.is_file(), "agy: import-inventory.md reference missing", failures)
+        if import_inventory.is_file():
+            inv_text = import_inventory.read_text(encoding="utf-8")
+            for needle in (
+                "evidence_role: none",
+                "FORBIDDEN",
+                "prompt_sha256",
+                "strict-P3 status",
+                "validate_agy_imports",
+            ):
+                expect(
+                    needle.lower() in inv_text.lower(),
+                    f"agy: import-inventory.md missing {needle!r}",
+                    failures,
+                )
+
     if "claude" in expected_targets and shutil.which("claude"):
         result = run(["claude", "plugin", "validate", str(overlay_root / "claude")])
         expect(result.returncode == 0, f"claude plugin validate failed:\n{result.stderr}{result.stdout}", failures)
     if "gemini" in expected_targets and shutil.which("gemini"):
         result = run(["gemini", "extensions", "validate", str(overlay_root / "gemini")])
         expect(result.returncode == 0, f"gemini extensions validate failed:\n{result.stderr}{result.stdout}", failures)
+    if "agy" in expected_targets and shutil.which("agy"):
+        result = run(["agy", "plugin", "validate", str(overlay_root / "agy")])
+        expect(result.returncode == 0, f"agy plugin validate failed:\n{result.stderr}{result.stdout}", failures)
 
 
 def main() -> int:
@@ -249,6 +377,133 @@ def main() -> int:
         validate_overlay(wrapper_out, failures, ("codex",))
         expect((wrapper_out / "overlays" / "codex" / ".codex-plugin" / "plugin.json").is_file(), "wrapper codex manifest missing", failures)
         expect(not (wrapper_out / "overlays" / "claude").exists(), "wrapper target=codex should not emit claude overlay", failures)
+
+        # --target agy direct invocation: only shared + agy in the output.
+        agy_only_out = tmp / "agy-only"
+        agy_only = run(["bash", str(GENERATOR), "--target", "agy", "--out", str(agy_only_out), "--force"])
+        expect(agy_only.returncode == 0, f"--target agy generation failed:\n{agy_only.stderr}", failures)
+        validate_overlay(agy_only_out, failures, ("agy",))
+        expect(
+            not (agy_only_out / "overlays" / "codex").exists(),
+            "--target agy should not emit codex overlay",
+            failures,
+        )
+        expect(
+            (agy_only_out / "overlays" / "agy" / "plugin.json").is_file(),
+            "--target agy must produce plugin.json at the package root",
+            failures,
+        )
+
+        # Wrapper delegation for --target agy.
+        wrapper_agy_out = tmp / "wrapper-agy"
+        wrapper_agy = run(["bash", str(WRAPPER), "generate-overlays", "--target", "agy", "--out", str(wrapper_agy_out), "--force"])
+        expect(wrapper_agy.returncode == 0, f"wrapper --target agy failed:\n{wrapper_agy.stderr}", failures)
+        validate_overlay(wrapper_agy_out, failures, ("agy",))
+        expect(
+            (wrapper_agy_out / "overlays" / "agy" / "plugin.json").is_file(),
+            "wrapper --target agy must produce plugin.json at the root",
+            failures,
+        )
+
+        # --agy-import-manifest override-attack refusal. Each attack input MUST
+        # cause exit 64, emit the refusal stderr token, and leave no overlays/
+        # directory behind (refusal happens before publication).
+        for attack_name, payload, expected_token in AGY_OVERRIDE_ATTACKS:
+            attack_file = tmp / f"attack-{attack_name}.json"
+            attack_file.write_text(json.dumps(payload), encoding="utf-8")
+            attack_out = tmp / f"attack-{attack_name}-out"
+            attack_run = run(
+                [
+                    "bash",
+                    str(GENERATOR),
+                    "--target",
+                    "agy",
+                    "--out",
+                    str(attack_out),
+                    "--force",
+                    "--agy-import-manifest",
+                    str(attack_file),
+                ]
+            )
+            expect(
+                attack_run.returncode == 64,
+                f"attack[{attack_name}]: expected exit 64, got {attack_run.returncode}\nstderr: {attack_run.stderr}",
+                failures,
+            )
+            expect(
+                "refused agy import override" in attack_run.stderr,
+                f"attack[{attack_name}]: missing 'refused agy import override' token\nstderr: {attack_run.stderr}",
+                failures,
+            )
+            expect(
+                expected_token in attack_run.stderr,
+                f"attack[{attack_name}]: missing token {expected_token!r}\nstderr: {attack_run.stderr}",
+                failures,
+            )
+            expect(
+                not (attack_out / "overlays").exists(),
+                f"attack[{attack_name}]: overlays/ was written despite refusal",
+                failures,
+            )
+
+        # Safe inventory: valid imports pass and get recorded as non-evidence
+        # provenance under references/import-inventory.recorded.json.
+        safe_inventory = {
+            "imports": [
+                {
+                    "plugin_name": "foo",
+                    "plugin_version": "1.2.3",
+                    "source_runtime": "gemini",
+                    "import_source": "marketplace://foo",
+                    "observed_at_utc": "2026-05-24T20:00:00Z",
+                }
+            ]
+        }
+        safe_file = tmp / "safe-import.json"
+        safe_file.write_text(json.dumps(safe_inventory), encoding="utf-8")
+        safe_out = tmp / "safe-import-out"
+        safe_run = run(
+            [
+                "bash",
+                str(GENERATOR),
+                "--target",
+                "agy",
+                "--out",
+                str(safe_out),
+                "--force",
+                "--agy-import-manifest",
+                str(safe_file),
+            ]
+        )
+        expect(safe_run.returncode == 0, f"safe-import generation failed:\n{safe_run.stderr}", failures)
+        recorded_path = safe_out / "overlays" / "agy" / "references" / "import-inventory.recorded.json"
+        expect(recorded_path.is_file(), "safe-import recording missing", failures)
+        if recorded_path.is_file():
+            recorded = json.loads(recorded_path.read_text(encoding="utf-8"))
+            expect(recorded.get("evidence_role") == "none", "safe-import recording missing evidence_role=none", failures)
+            expect(recorded.get("strict_p3_evidence") is False, "safe-import recording missing strict_p3_evidence=false", failures)
+            expect(recorded.get("inventory") == safe_inventory, "safe-import recording inventory mismatch", failures)
+
+        # --agy-import-manifest rejected outside agy/all targets.
+        codex_with_import = run(
+            [
+                "bash",
+                str(GENERATOR),
+                "--target",
+                "codex",
+                "--out",
+                str(tmp / "codex-with-import"),
+                "--force",
+                "--agy-import-manifest",
+                str(safe_file),
+            ]
+        )
+        expect(
+            codex_with_import.returncode == 64
+            and "--agy-import-manifest requires --target agy or --target all" in codex_with_import.stderr,
+            f"--agy-import-manifest with --target codex should fail closed:\n{codex_with_import.stderr}",
+            failures,
+        )
 
         gate = direct_out / "overlays" / "shared" / "scripts" / "run-gate-artifact.sh"
         gate_artifact = tmp / "gate.md"

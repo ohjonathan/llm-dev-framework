@@ -55,6 +55,7 @@ they do not establish lifecycle evidence for any deliverable.
 | Codex | `codex --version`; `codex plugin --help` | `codex-cli 0.133.0`; plugin subcommands include `add`, `list`, `marketplace`, `remove` | Codex plugin with `skills/` and `.codex-plugin/plugin.json` | `docs/runtime-overlay-architecture.md` section 2 |
 | Gemini | `gemini --version`; `gemini skills --help`; `gemini extensions --help` | `0.42.0`; skills subcommands include `list`, `enable`, `disable`, `install`, `link`, `uninstall`; extensions subcommands include `new`, `link`, `validate` | Gemini skills and extension package with `gemini-extension.json` | `docs/runtime-overlay-architecture.md` section 2 |
 | Claude Code | `claude --version`; `claude plugin --help` | `2.1.149 (Claude Code)`; plugin subcommands include `install`, `list`, `validate`, `enable`, `disable`, `update` | Claude plugin with `.claude-plugin/plugin.json` and `skills/` | `docs/runtime-overlay-architecture.md` section 2 |
+| Antigravity (AGY) | `agy --version`; `agy plugin --help` | `1.0.2`; plugin subcommands include `list`, `import`, `install`, `uninstall`, `enable`, `disable`, `validate`, `link` | AGY plugin with `plugin.json` at the package root and `skills/` | `docs/runtime-overlay-architecture.md` section 2 |
 
 ## 3. Decision
 
@@ -96,6 +97,7 @@ Runtime overlay generator
             - Codex plugin package
             - Claude plugin package
             - Gemini extension package
+            - Antigravity (AGY) plugin package
             - gate-run helper scripts
 ```
 
@@ -142,8 +144,10 @@ needed.
 The first concrete interface is Output B generation:
 
 ```bash
-bash scripts/generate-overlays.sh --target codex|claude|gemini|all --out <dir> [--force]
-scripts/llm-dev generate-overlays --target codex|claude|gemini|all --out <dir> [--force]
+bash scripts/generate-overlays.sh --target codex|claude|gemini|agy|all --out <dir> [--force]
+                                  [--agy-import-manifest <path>]
+scripts/llm-dev generate-overlays --target codex|claude|gemini|agy|all --out <dir> [--force]
+                                  [--agy-import-manifest <path>]
 ```
 
 Generated package shape:
@@ -165,19 +169,37 @@ Generated package shape:
 |-- claude/
 |   |-- .claude-plugin/plugin.json
 |   `-- ...
-`-- gemini/
-    |-- gemini-extension.json
-    `-- ...
+|-- gemini/
+|   |-- gemini-extension.json
+|   `-- ...
+`-- agy/
+    |-- plugin.json                       # at package root, not nested
+    |-- overlay-metadata.yaml
+    |-- references/import-inventory.md    # AGY-specific provenance contract
+    |-- scripts/
+    `-- skills/
 ```
+
+The AGY package places `plugin.json` at the package root (mirroring AGY's
+`plugin install` discovery contract), unlike Codex and Claude which use
+nested `.codex-plugin/` and `.claude-plugin/` directories. AGY's
+`references/import-inventory.md` documents the imported-plugin provenance
+boundary; the `--agy-import-manifest` validator hard-fails (exit 64)
+**before** any overlay file is written when an inventory tries to override
+framework-owned evidence fields (prompt hashes, evidence paths, lifecycle
+receipt metadata, strict-P3 status). Antigravity plugins, plugin imports,
+skill activation, and hook output remain `evidence_role: none` and are
+**not** lifecycle evidence under any condition.
 
 Each target package carries metadata equivalent to:
 
 ```yaml
-overlay_target: shared|codex|claude|gemini
+overlay_target: shared|codex|claude|gemini|agy
 overlay_targets:
   - codex
   - claude
   - gemini
+  - agy
 overlay_source_bundle_version: <framework-version>
 generated_from:
   - framework.md
@@ -295,13 +317,20 @@ They carry these guardrails:
 
 - `ontos map --verbose` has no new warning for this document.
 - `scripts/generate-overlays.sh --target all --out <tmp> --force` emits all
-  runtime packages.
+  runtime packages including the AGY (Antigravity) target.
 - `python3 examples/runtime-overlay-fixture.py` verifies generated metadata,
-  manifests, wrapper delegation, v2 Output A roadmap guardrails, and gate-run
-  artifact formatting, including fenced output containing backticks.
+  manifests, wrapper delegation, v2 Output A roadmap guardrails, gate-run
+  artifact formatting (including fenced output containing backticks), the
+  AGY package shape (`plugin.json` at root, metadata stamped
+  `evidence_role: none`), the four `--agy-import-manifest` override-attack
+  refusals (prompt_sha256, path traversal, evidence metadata mutation,
+  strict-P3 status injection), and the safe-inventory recording path.
 - Codex plugin JSON parses as valid JSON.
 - `claude plugin validate <tmp>/overlays/claude` passes.
 - `gemini extensions validate <tmp>/overlays/gemini` passes.
+- `agy plugin validate <tmp>/overlays/agy` passes when the AGY CLI is locally
+  available; absence of the validator is not a stop condition.
 - Existing lifecycle receipt schema remains unchanged.
 - Existing strict-P3 lifecycle verification behavior remains unchanged.
-- Generated overlays contain `evidence_role: none` metadata.
+- Generated overlays contain `evidence_role: none` metadata; AGY imported
+  plugin inventory cannot be cited as lifecycle evidence.

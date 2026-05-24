@@ -1515,6 +1515,69 @@ Gemini-default behavior preserved — AGY is opt-in only when intent
 declares `expected_cli: agy` and operator passes `--expected-cli agy`.
 The default flip remains Slice 4.
 
+### Slice 3 — Runtime overlay (in progress)
+
+**Status.** Implementation landed on `codex/v1-10-0-agy-runtime-overlay`
+off `main @ 5baa94b` (PR #44 merge). Merge SHA: `TBD` (this entry will
+be restamped from `TBD` to the Slice 3 PR's merge SHA in a separate
+post-merge mechanical-only commit per
+[`framework.md` lines 1107-1120](framework.md:1107)). Provider-limited
+fallback complete; strict-P3 not certified (single-Claude session has
+only two distinct non-author review families available — codex and
+gemini; AGY counts as a gemini substrate); maintainer release actions
+deferred.
+
+**Scope.** Add the Antigravity (`agy`) target to the Output B runtime
+overlay generator
+([`scripts/generate-overlays.sh`](scripts/generate-overlays.sh)) and the
+adopter wrapper ([`scripts/llm-dev`](scripts/llm-dev)). Generated AGY
+package places `plugin.json` at the package root (matching AGY's
+`plugin install` discovery contract) and stamps `evidence_role: none`,
+`strict_p3_evidence: false`,
+`rendered_prompts_required_for_evidence: true`, and
+`hook_output_policy: gate-run-artifact-only`. Ship F15 fixture and
+extend [`examples/runtime-overlay-fixture.py`](examples/runtime-overlay-fixture.py)
+to cover the positive case, `--target all` (now four targets), wrapper
+delegation, four override-attack refusal cases, and the safe-inventory
+recording path. Update [`docs/runtime-overlay-architecture.md`](docs/runtime-overlay-architecture.md)
+sections 2 / 4 / 7 / 11 to document the AGY target additively.
+
+**AGY package shape.** `<out>/overlays/agy/{plugin.json,
+overlay-metadata.yaml, references/, scripts/, skills/}`. `plugin.json`
+lives at the package root (not nested under `.agy-plugin/`). When AGY
+1.0.2 is locally available, `agy plugin validate <out>/overlays/agy`
+reports `[ok]` with 5 skills processed.
+
+**Override-attack refusal.** New `--agy-import-manifest <path>` arg
+threads an AGY imported-plugin inventory through the generator's
+`validate_agy_imports()` validator. The validator hard-fails (exit 64)
+**BEFORE** any overlay file is written when an inventory tries to
+override framework-owned evidence fields (`prompt_sha256`,
+`evidence_role`, `lifecycle_receipt`, etc.), inject strict-P3 status
+language, traverse paths (`../`), or hijack framework path prefixes
+(`framework.md`, `templates/`, `manifest/`, `tokens.md`, `playbook.md`),
+or include secret keys (`account_id`, `email`, `refresh_token`,
+`access_token`, `api_key`, `client_secret`). Refusal stderr matches
+`generate-overlays: refused agy import override at <jq-path>: <reason>`.
+F15 documents the four required attack classes; the runtime-overlay
+fixture asserts the exit code + stderr token + absence of any
+`<out>/overlays/` directory after refusal.
+
+**Plugin-import boundary.** `overlays/agy/references/import-inventory.md`
+documents the allowed inventory fields (`plugin_name`, `plugin_version`,
+`source_runtime`, `import_source`, `observed_at_utc`) and the forbidden
+keys / patterns. Safe inventories pass and get recorded as
+`overlays/agy/references/import-inventory.recorded.json` with
+`evidence_role: none`. Antigravity plugins, plugin imports, skill
+activation, and hook output are **never** lifecycle evidence.
+
+**Hard invariants preserved.** No `family: agy`. No dispatch / verifier
+/ default-resolution / schema / token / Template-02 / `verify-all.sh`
+edits (G-scope-3 attests zero `git diff` on the forbidden surfaces).
+AGY + Gemini-CLI count as a single google/gemini provider slot. Lifecycle
+receipt schema unchanged. Strict-P3 lifecycle verification behavior
+unchanged. The default flip remains Slice 4.
+
 ---
 
 ## v2.0.0 — Manifest generator

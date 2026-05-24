@@ -67,15 +67,17 @@ captures so they can be re-verified deterministically.
 | F12 | `F12-verdict-shape.yaml`              | AGY + Gemini structured verdict-field parity; Issue #42 stdout-shape class via AGY wrapper-captured stdout; outer-fenced normalization (DC-19); empty stdout + worker-written artifact rejected; no raw stdout hash equivalence required. |
 | F17 | `F17-expected-cli-unavailable.yaml`   | Intent `expected_cli: agy` + unhealthy AGY (missing binary / broken auth / failed probe / kill switch) halts with `expected-cli-unavailable` instead of silent Gemini fallback. |
 
-## Slice 3 / Slice 4 additions
+## Slice 3 fixture inventory
 
-Later slices add fixtures under this directory without editing the
-loop in `scripts/verify-all.sh`:
+| Fixture | File | Proves |
+|---------|------|--------|
+| F15 | `F15-agy-overlay.yaml` | `scripts/generate-overlays.sh --target agy` produces a package whose `plugin.json` lives at the root, metadata stamps `evidence_role: none`, `--target all` includes `agy`, the wrapper delegates correctly, and the `--agy-import-manifest` validator hard-fails (exit 64) before publication on `prompt_sha256` override, path traversal, evidence metadata mutation, and strict-P3 status injection. Safe inventories pass and are recorded as non-evidence provenance. |
 
-- Slice 3 owns F15 (overlay labeling).
-- Slice 4 re-executes F14 against the post-flip default-resolution
-  code path and stores the post-flip capture alongside the Slice 1
-  capture.
+## Slice 4 additions
+
+Slice 4 re-executes F14 against the post-flip default-resolution
+code path and stores the post-flip capture alongside the Slice 1
+capture without editing the loop in `scripts/verify-all.sh`.
 
 Each new fixture MUST carry the five provenance fields above; the
 `scripts/verify-all.sh` loop enforces them regardless of which slice
