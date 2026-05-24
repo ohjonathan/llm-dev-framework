@@ -92,7 +92,9 @@ Create or update these artifacts:
 - Phase E Ontos log under `docs/logs/`.
 
 Implementation artifacts include the overlay generator, wrapper command, runtime
-overlay architecture update, and F15 fixture coverage.
+overlay architecture update, and F15 fixture coverage. F15 must record the
+generator or validator refusal phase and non-success outcome for override
+attempts.
 
 ## 4. Strict-provider path
 

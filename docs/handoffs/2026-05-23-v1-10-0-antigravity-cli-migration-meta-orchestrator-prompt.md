@@ -80,7 +80,7 @@ Read these before writing any architecture or spec artifact:
 Expected context:
 
 - PR #39 is the accepted cap amendment for this named v1.10.0 workstream only.
-- Per `framework.md:1107-1116` release discipline, later workstreams must not
+- Per `framework.md:1107-1120` release discipline, later workstreams must not
   cite PR #39 or this planning PR as blanket permission; each future
   cap-pressure workstream needs its own named amendment.
 - Gemini CLI remains the legacy fallback; this work does not remove it.

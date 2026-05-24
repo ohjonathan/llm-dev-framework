@@ -95,7 +95,10 @@ Create or update these artifacts:
 
 Implementation artifacts include `tokens.md`, `scripts/cli-probe.sh`,
 `manifest/deliverable-manifest.schema.yaml`, `templates/02-phase-dispatch-handoff.md`,
-and fixtures F1, F2, F7, F8a, F9, F13, F14, F16.
+and fixtures F1, F2, F7, F8a, F9, F13, F14, F16. This slice also owns
+`scripts/verify-all.sh` AGY fixture-provenance enforcement: when AGY fixture
+directories are present, require fixture path, captured runner output SHA-256,
+timestamp plus session id, and exact script invocation.
 
 ## 4. Strict-provider path
 

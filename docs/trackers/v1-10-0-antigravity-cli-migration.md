@@ -69,7 +69,9 @@ fixture evidence only after the owner slice has landed it.
 | F17 `expected-cli-unavailable` | Slice 2 | Slice 4 |
 
 `tokens.md` net-new AGY tokens and the `scripts/verify-all.sh` AGY fixture loop
-belong to Slice 1. Later slices may read and run the loop, add only their
+belong to Slice 1. The loop includes AGY fixture-provenance enforcement for
+fixture path, captured runner output SHA-256, timestamp plus session id, and
+exact script invocation. Later slices may read and run the loop, add only their
 fixture payloads under the established fixture directory, and edit token wording
 only where their spec explicitly narrows the allowed change.
 

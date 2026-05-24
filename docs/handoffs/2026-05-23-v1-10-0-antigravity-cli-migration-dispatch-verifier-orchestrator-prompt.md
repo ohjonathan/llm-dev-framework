@@ -100,7 +100,10 @@ Create or update these artifacts:
 - Phase E Ontos log under `docs/logs/`.
 
 Implementation artifacts include wrapper/verifier changes and fixtures F3, F4,
-F5, F6, F8b, F10, F11, F12, and F17.
+F5, F6, F8b, F10, F11, F12, and F17. Wrapper/verifier changes must carry
+`intent_model_restrictions` into AGY result receipts so model-restriction
+fail-closed predicates are machine-checkable. F17 must exercise at least
+missing AGY binary, broken auth, and failed probe with binary present.
 
 ## 4. Strict-provider path
 
