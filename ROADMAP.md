@@ -1428,8 +1428,14 @@ that don't break contracts ship as `v1.2.0`, `v1.3.0`, …
 - Pattern library for common deliverable shapes: new module, schema
   migration, API endpoint, library-wide refactor.
 
-**Caps.** Stop at `v1.9.x`. If we approach `v1.10`, something is wrong —
-either a breaking change is overdue (→ v2) or we're over-elaborating v1.
+**Caps.** Stop at `v1.9.x` by default. If we approach `v1.10`, something is
+wrong — either a breaking change is overdue (→ v2) or we're over-elaborating v1.
+
+**Cap amendment under review.** PR #39 proposes
+`v1.10.0-antigravity-cli-migration-proposal` as a named exception for the
+Google-family execution-substrate migration from Gemini CLI to Antigravity CLI
+(`agy`). Accepting that proposal amends this cap only for that workstream; if
+the proposal is rejected or retargeted, the `v1.9.x` cap remains in force.
 
 ---
 
