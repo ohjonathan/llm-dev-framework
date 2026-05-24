@@ -1,0 +1,88 @@
+---
+id: F5-agy-timeout-hard-fail
+fixture_path: examples/v1_10_0-agy-cli-migration-fixtures/F5-agy-timeout-hard-fail.yaml
+runner_output_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+runner_output_kind: structural
+captured_at: "2026-05-24T18:00:00Z"
+session_id: slice-2-impl-2026-05-24-d4f1a2c3
+exact_invocation: "bash scripts/dispatch-family-review.sh --family gemini --expected-cli agy ... (AGY emits timeout text in stdout with exit 0)"
+slice: 2
+deliverable_id: v1-10-0-antigravity-cli-migration-dispatch-verifier
+proves: |
+  AGY can emit timeout-shaped text in stdout while exiting 0. The
+  wrapper hard-fails the dispatch whenever either stream matches the
+  maintained timeout pattern list (both pattern directions). This
+  proves the load-bearing guard against AGY 1.0.x's exit-0-on-timeout
+  behavior that blocks the default flip until proven (architecture
+  §6).
+---
+
+# F5 — AGY timeout hard-fail
+
+AGY 1.0.x can emit timeout text in stdout while exiting 0 (no
+non-zero exit signal). The Slice 2 wrapper scans BOTH stdout and
+stderr against a maintained pattern list and treats a match as
+dispatch-fatal regardless of exit code. F5 documents the required
+behavior with two timeout-text variants so the guard does not
+depend on a single literal message.
+
+## Maintained pattern list
+
+```
+(?i)(timed[ -]?out|timeout|deadline exceeded).*(waiting|response|request)
+(?i)(waiting|response|request).*(timed[ -]?out|timeout|deadline exceeded)
+```
+
+Both directions are required so a future AGY release that flips the
+phrase order does not silently slip past the guard. The list must
+be reviewed whenever the pinned AGY `expected_version_regex`
+changes.
+
+## Variant 1 — pattern A (action precedes timeout text)
+
+```text
+INFO: waiting for response
+INFO: still waiting
+ERROR: request timed out after 600s
+```
+
+(stdout; AGY exit code 0)
+
+Wrapper behavior: scan stdout against pattern A. Hard-fail the
+dispatch. Record `agy_dispatch_fatal_class: timeout` in the result
+entry. `artifact_status: failed`, `exit_code` rewritten to 1 by
+the wrapper, problems list includes a timeout-shaped fatal-class
+diagnostic.
+
+## Variant 2 — pattern B (timeout text precedes action)
+
+```text
+ERROR: deadline exceeded while waiting for response
+TRACE: returning to caller
+```
+
+(stdout; AGY exit code 0)
+
+Wrapper behavior: same as variant 1. The pattern matches via the
+reversed direction of the regex pair above.
+
+## Required assertions
+
+- stdout containing either timeout variant fails the dispatch
+  regardless of `exit_code`;
+- the result entry records `agy_dispatch_fatal_class: timeout`;
+- `wrapper_429_classification` is unaffected (timeout is not a
+  capacity throttle);
+- `bash scripts/verify-family-dispatch.sh --require-complete`
+  REJECTS the result because `artifact_status: failed`;
+- no strict-P3 receipt is appended for a failed AGY timeout
+  dispatch.
+
+## Negative case (variant must not match)
+
+A verdict-shaped artifact that quotes the timeout pattern inside a
+fenced code block as documentation must NOT trip the wrapper —
+fenced code is stripped from evidence-cap label scans, and the
+timeout guard reads the raw stdout, not the artifact body. F5's
+documented patterns above are quoted inside fenced blocks
+specifically to demonstrate this exemption to the scanner.

@@ -634,6 +634,18 @@ elif [[ $agy_skip -ne 0 ]]; then
 fi
 echo
 
+# v1.10.0 Slice 2 AGY substrate behavior fixture. Stubs the AGY binary
+# and drives the wrapper end-to-end for the runtime invariants the
+# fixture-provenance loop cannot see: stdout-429 + refused fallback
+# chain, broken-auth preflight halt, and flag-drift preflight halt.
+echo "::: v1_10_0-agy-substrate-fixture.py :::"
+if python3 "$bundle/examples/v1_10_0-agy-substrate-fixture.py"; then
+  :
+else
+  failed+=("v1_10_0-agy-substrate-fixture.py")
+fi
+echo
+
 # v1.8.0 (Issue #10) re-adjudication queue fixtures. Exercise
 # scripts/verify-re-adjudication.sh against synthetic manifests
 # covering valid + four failure cases.

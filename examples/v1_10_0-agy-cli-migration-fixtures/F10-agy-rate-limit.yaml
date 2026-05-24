@@ -1,0 +1,103 @@
+---
+id: F10-agy-rate-limit
+fixture_path: examples/v1_10_0-agy-cli-migration-fixtures/F10-agy-rate-limit.yaml
+runner_output_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+runner_output_kind: structural
+captured_at: "2026-05-24T18:00:00Z"
+session_id: slice-2-impl-2026-05-24-d4f1a2c3
+exact_invocation: "bash scripts/dispatch-family-review.sh --family gemini --expected-cli agy ... (AGY emits 429 / RESOURCE_EXHAUSTED in either stream)"
+slice: 2
+deliverable_id: v1-10-0-antigravity-cli-migration-dispatch-verifier
+proves: |
+  AGY-shaped rate-limit signals on either stream trip the existing
+  M5 provider-capacity classification. The wrapper's classification
+  vocabulary stays compatible with cross-family substitution checks;
+  AGY does not invent a new rate-limit class.
+---
+
+# F10 — AGY rate-limit
+
+The Slice 2 wrapper reuses the existing
+`M5_429_PATTERN = (^|[^0-9])429([^0-9]|$)|too many requests|rate.?limit|quota.?exceeded|RESOURCE_EXHAUSTED`
+pattern. Three extensions for AGY:
+
+1. The scan covers BOTH stdout and stderr (AGY can emit the throttle
+   shape on stdout while exiting 0).
+2. The throttle elevates to `primary_detected_429=true`, and the
+   primary attempt's `stderr_tail_200` carries the matched 429
+   excerpt — sourced from stdout when stderr is empty, so the
+   verifier's `has_429_evidence(stderr_tail_200)` check passes for
+   AGY-stdout-only 429.
+3. The wrapper REFUSES the M5 fallback chain for AGY substrate
+   dispatches (AGY ignores `--model` in v1.10.0, so a fallback would
+   functionally re-invoke the same configuration). The receipt
+   records `fallback_reason: 429_no_fallback_for_agy_substrate` and
+   the wrapper exits non-zero at the primary attempt. The classifier
+   vocabulary used in `wrapper_429_classification` is the same set
+   the Gemini CLI path uses, so provider-capacity logic at higher
+   layers (`verify-lifecycle.sh` cross-family substitution checks)
+   sees a uniform shape.
+
+## Example AGY stderr (legacy shape)
+
+```text
+ERROR: 429 too many requests; please retry later
+```
+
+Wrapper behavior: `primary_detected_429=true`. AGY substrate REFUSES
+the M5 fallback chain regardless of whether intent declared
+`fallback_models`. The wrapper records
+`fallback_reason=429_no_fallback_for_agy_substrate` (or
+`429_no_fallback_models` when intent omitted the chain entirely) and
+the dispatch fails non-zero at the primary attempt. The verifier
+checks `has_429_evidence(stderr_tail_200)` against the matched
+excerpt, which is captured from stderr in this shape.
+
+## Example AGY stdout (exit 0 with capacity signal)
+
+```text
+WARNING: RESOURCE_EXHAUSTED — rate limit hit; not retrying
+```
+
+Wrapper behavior: same as stderr — `primary_detected_429=true`.
+The `stderr_tail_200` audit excerpt sources from stdout when stderr
+has no marker, so verifier 429 evidence is persisted. `exit_code`
+is rewritten to 1 when the stdout is also non-substantive (no
+verdict shape), preserving the v1.7.0 Gemini stdout-shape gate
+contract under the AGY substrate. The classification ladder is:
+
+| Condition | wrapper_429_classification |
+|-----------|-----------------------------|
+| exit 0 + verdict-shaped stdout + 429 marker | recovered-internal-retry |
+| exit 0 + non-verdict stdout + 429 marker    | failed-exit0-non-substantive |
+| exit non-zero + 429 marker                  | failed-nonzero |
+
+The M5 fallback rows that apply to the legacy Gemini CLI path
+(`recovered-by-wrapper-fallback`, `failed-fallback-exhausted`) are
+intentionally absent for AGY substrate: the wrapper refuses to enter
+the fallback chain.
+
+## Required assertions
+
+- AGY rate-limit shapes on either stream set
+  `primary_detected_429=true`;
+- the primary attempt's `stderr_tail_200` carries 429 evidence
+  (excerpt source falls through to stdout when stderr is empty);
+- the wrapper's classification vocabulary is unchanged from the
+  Gemini CLI path (Slice 2 does NOT invent AGY-specific classes);
+- `agy_dispatch_fatal_class` field is set to `rate-limit` when the
+  AGY-aware classifier matched but the M5 path declined to elevate
+  the dispatch to a different fatal class;
+- AGY substrate skips the M5 fallback chain entirely; receipts
+  record `fallback_reason=429_no_fallback_for_agy_substrate` and
+  `fallback_attempts` carries only the primary entry;
+- existing provider-limited-fallback receipts using
+  `provider_capacity_throttle` semantics remain interoperable
+  with AGY rate-limit results.
+
+## Non-goals
+
+- F10 does NOT introduce a new fallback model chain for AGY (AGY
+  ignores `--model` in v1.10.0; primary-only invocation). The
+  wrapper's M5 fallback chain is refused for AGY substrate.
+- F10 does NOT change strict-P3 cardinality counting.

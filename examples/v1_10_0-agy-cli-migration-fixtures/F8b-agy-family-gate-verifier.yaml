@@ -1,0 +1,123 @@
+---
+id: F8b-agy-family-gate-verifier
+fixture_path: examples/v1_10_0-agy-cli-migration-fixtures/F8b-agy-family-gate-verifier.yaml
+runner_output_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+runner_output_kind: structural
+captured_at: "2026-05-24T18:00:00Z"
+session_id: slice-2-impl-2026-05-24-d4f1a2c3
+exact_invocation: "bash scripts/verify-family-dispatch.sh --require-complete <intent> <result> (AGY substrate receipts)"
+slice: 2
+deliverable_id: v1-10-0-antigravity-cli-migration-dispatch-verifier
+proves: |
+  The verifier accepts AGY only as `family: gemini` + `execution_cli:
+  agy` via the narrow `is_gemini_via_agy_substrate` predicate, and
+  rejects `family: agy` plus any forged stem/family/provider/cli
+  combinations. Provider/family cardinality remains google/gemini —
+  AGY and Gemini CLI do not double-count as separate strict-P3
+  provider families. F8b is the verifier complement to F8a's
+  schema-side rejection.
+---
+
+# F8b — AGY family-gate (verifier)
+
+Slice 2 widens the `verify-family-dispatch.sh` `ALLOW_RE` to include
+the `agy` stem and adds the `is_gemini_via_agy_substrate` predicate
+under the same `is_gpt_via_codex` block. This fixture pins both the
+accept-shape and the reject-shapes. The predicate complements F8a's
+schema-side rejection of `cli_capability_matrix.agy`.
+
+## Predicate (verbatim semantics)
+
+`is_gemini_via_agy_substrate` returns true if and only if **all** of:
+
+1. intent `family: gemini`
+2. intent `expected_provider: gemini`
+3. intent `expected_cli: agy`
+4. result `family: gemini`
+5. result `execution_provider: gemini`
+6. result `execution_cli: agy`
+7. resolved executable realpath basename stem is exactly `agy`
+8. provider/family cardinality still resolves to google/gemini
+   (no execution-CLI counting as provider diversity)
+
+When the predicate is true, the substrate exception passes the
+stem-vs-provider check. When false, the verifier emits the legacy
+"stem does not match execution_provider" rejection.
+
+## Accept case (canonical AGY substrate)
+
+```yaml
+intent:
+  family: gemini
+  expected_provider: gemini
+  expected_cli: agy
+result:
+  family: gemini
+  execution_provider: gemini
+  execution_cli: agy
+  resolved_executable_realpath: /Users/<user>/.local/bin/agy
+```
+
+Expected verifier behavior: PASS under
+`is_gemini_via_agy_substrate`; no `stem does not match` problem;
+no `family 'agy' is not a review family` problem.
+
+## Reject case 1 — `family: agy` (review family forgery)
+
+```yaml
+result:
+  family: agy            # ← rejected; AGY is not a review family
+  execution_provider: gemini
+  execution_cli: agy
+```
+
+Expected verifier behavior: FAIL with diagnostic
+`family 'agy' is not a review family; AGY is recorded as family=
+gemini + execution_cli=agy under the Slice 2 substrate exception`.
+
+## Reject case 2 — AGY stem with non-Gemini family
+
+```yaml
+intent:
+  family: claude
+  expected_cli: agy        # ← refused; not in the substrate allowlist
+```
+
+Expected wrapper behavior: refusal at the
+`--family <fam> --expected-cli agy` parser stage with diagnostic
+naming the v1.10.0 substrate allowlist.
+
+## Reject case 3 — gemini stem with execution_cli: agy
+
+```yaml
+result:
+  family: gemini
+  execution_provider: gemini
+  execution_cli: agy
+  resolved_executable_realpath: /Users/<user>/.npm-global/bin/gemini.js
+  # ↑ stem is gemini, not agy
+```
+
+Expected verifier behavior: FAIL — the `is_gemini_via_agy_substrate`
+predicate requires `accepted_stem == "agy"`; a gemini stem with
+`execution_cli: agy` is a forged substrate claim.
+
+## Reject case 4 — provider-diversity double-count attempt
+
+A strict-P3 sibling-slot dispatch wave that claims both a Gemini
+CLI dispatch AND an AGY dispatch as two separate Google-provider
+families must NOT pass strict-P3 cardinality. Both dispatches
+resolve to `provider_equivalence_class: google` and count as a
+single google / gemini slot. F7 (Slice 1) documents the cardinality
+rule; F8b inherits it and refuses any AGY receipt that attempts to
+attest provider diversity by virtue of substrate alone.
+
+## Required assertions
+
+- accept case passes `bash scripts/verify-family-dispatch.sh
+  --require-complete`;
+- each reject case produces a clear non-zero exit with a diagnostic
+  citing the predicate or family-gate guard;
+- G-scope-1.5 successor invariant is in a code comment near
+  `ALLOW_RE` (future verifier edits must cite a named substrate
+  exception schema and fixture matrix).

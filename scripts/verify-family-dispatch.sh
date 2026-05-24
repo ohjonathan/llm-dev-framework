@@ -234,7 +234,15 @@ cap_rank = {"direct-run": 2, "orchestrator-preflight": 1, "static-inspection": 0
 # (npm entrypoint). The wrapper accepts these; the verifier MUST accept
 # the same pattern or real dispatches pass the wrapper and fail at
 # --require-complete (split-brain).
-ALLOW_RE = re.compile(r"^(codex|gemini|claude|gpt)(\.(js|mjs|cjs|py|exe)|-[A-Za-z0-9._-]+)?$")
+ALLOW_RE = re.compile(r"^(codex|gemini|claude|gpt|agy)(\.(js|mjs|cjs|py|exe)|-[A-Za-z0-9._-]+)?$")
+# v1.10.0 Slice 2 (G-scope-1.5): `agy` is added to the executable
+# allowlist only to support the narrow gemini-via-agy substrate
+# exception below. The substrate is recorded as
+# `family: gemini, execution_cli: agy`; there is no
+# `family: agy`. Future verifier edits must cite a named substrate
+# exception schema (e.g., the F8a/F8b fixtures) and the fixture
+# matrix that proves the exception, not just an allowlist widening.
+# G-scope-1 is retired for v1.10.0; G-scope-1.5 is its successor.
 PROBE_HASH_RE = re.compile(r"^sha256:[a-f0-9]{64}$")
 # Computed once from the active bundle plus the historical v1 bundle
 # prefix so extracted checkouts and old dispatch records both resolve.
@@ -2060,6 +2068,21 @@ for d in dispatches:
     if res.get("role") != role:
         add_problem(f"result.role {res.get('role')!r} != intent.role {role!r}")
 
+    # v1.10.0 Slice 2: explicit `family: agy` rejection. AGY is an
+    # execution-CLI substrate for Gemini-family work, NOT a separate
+    # review family. The intent must declare `family: gemini` even
+    # when `expected_cli: agy`; any committed receipt with
+    # `family: agy` is fabricated and refused regardless of whether
+    # other fields align. Mirrors docs/specs/v1.10.0-agy-google-
+    # dispatch-spec.md §11 and the schema's
+    # `cli_capability_matrix.{not: agy}` propertyNames constraint.
+    if str(fam).lower() == "agy" or str(res.get("family") or "").lower() == "agy":
+        add_problem(
+            "family 'agy' is not a review family; AGY is recorded as "
+            "family=gemini + execution_cli=agy under the Slice 2 substrate "
+            "exception (docs/specs/v1.10.0-agy-google-dispatch-spec.md §11)"
+        )
+
     # B1–B3. Provider / CLI / model match (skip provider/CLI for
     # orchestrator-consolidation entries, which have no CLI).
     if not is_orch_consolidation:
@@ -2071,6 +2094,97 @@ for d in dispatches:
         add_problem(f"model_id {res.get('model_id')!r} != expected {exp_model!r}")
     add_model_restriction_problem("model_id", res.get("model_id"))
     add_model_restriction_problem("resolved_model", res.get("resolved_model"))
+
+    # v1.10.0 Slice 2: AGY substrate active-restriction checks. When
+    # the dispatch is AGY (result.execution_cli == "agy") AND the
+    # merged intent policy is active (non-empty denied_models or
+    # non-empty allowed_models), the result must record:
+    #   - intent_model_restrictions snapshot (so the receipt commits
+    #     to the policy the wrapper enforced, not a side-channel read);
+    #   - credential_class != "unknown" (mirrors the schema's
+    #     `credential-class-unobservable-under-restrictions` rule from
+    #     docs/specs/v1.10.0-agy-cli-capability-schema-spec.md §5).
+    # resolved_model: "cli-default-unknown" rejection is already
+    # handled by model_restriction_problem above. F11 (model-
+    # restrictions) and F16 (credential-provenance) fixtures exercise
+    # these paths.
+    if (
+        not is_orch_consolidation
+        and str(res.get("execution_cli") or "").lower() == "agy"
+        and (model_policy["denied"] or model_policy["allowed_sets"])
+    ):
+        if not isinstance(res.get("intent_model_restrictions"), dict):
+            add_problem(
+                "AGY receipt missing intent_model_restrictions snapshot under "
+                "active model_restrictions; the receipt must commit to the "
+                "policy the wrapper enforced (docs/specs/v1.10.0-agy-google-"
+                "dispatch-spec.md §7)"
+            )
+        cred_class = str(res.get("credential_class") or "").lower()
+        if cred_class == "unknown":
+            add_problem(
+                "credential-class-unobservable-under-restrictions: AGY "
+                "receipt records credential_class=unknown while intent "
+                "declares active model_restrictions for the selected "
+                "family.execution_cli (docs/specs/v1.10.0-agy-cli-"
+                "capability-schema-spec.md §5)"
+            )
+
+    # v1.10.0 Slice 2 (PR #44 round-4 fix): when an AGY receipt records
+    # an intent_model_restrictions snapshot, recompute the expected
+    # snapshot from the same intent+dispatch the wrapper saw and assert
+    # each field matches. Otherwise a forged or stale snapshot could
+    # pass through (the previous check only verified the field was a
+    # dict). The recomputation reuses the verifier's own
+    # merge_model_restrictions so both sides derive from the canonical
+    # policy. Scope is AGY-only to avoid pinning the legacy receipt
+    # shape for non-AGY families.
+    snapshot = res.get("intent_model_restrictions")
+    if (
+        not is_orch_consolidation
+        and str(res.get("execution_cli") or "").lower() == "agy"
+        and isinstance(snapshot, dict)
+    ):
+        expected_denied = sorted(model_policy["denied"])
+        if model_policy["allowed_sets"]:
+            expected_allowed = sorted(set.intersection(*model_policy["allowed_sets"]))
+        else:
+            expected_allowed = []
+        expected_active = bool(model_policy["denied"] or model_policy["allowed_sets"])
+        # exp_cli (intent.expected_cli) is the canonical execution_cli
+        # binding for this dispatch; the wrapper writes the same value
+        # into the snapshot. A snapshot whose execution_cli disagrees
+        # with the intent is forged or stale.
+        if str(snapshot.get("family") or "") != fam:
+            add_problem(
+                f"intent_model_restrictions.family={snapshot.get('family')!r} "
+                f"does not match dispatch family {fam!r} (forged or stale snapshot)"
+            )
+        if str(snapshot.get("execution_cli") or "") != exp_cli:
+            add_problem(
+                f"intent_model_restrictions.execution_cli={snapshot.get('execution_cli')!r} "
+                f"does not match intent.expected_cli {exp_cli!r} (forged or stale snapshot)"
+            )
+        actual_denied = snapshot.get("denied_models")
+        if actual_denied != expected_denied:
+            add_problem(
+                f"intent_model_restrictions.denied_models={actual_denied!r} "
+                f"does not match recomputed policy {expected_denied!r} "
+                "(forged or stale snapshot)"
+            )
+        actual_allowed = snapshot.get("allowed_models")
+        if actual_allowed != expected_allowed:
+            add_problem(
+                f"intent_model_restrictions.allowed_models={actual_allowed!r} "
+                f"does not match recomputed policy {expected_allowed!r} "
+                "(forged or stale snapshot)"
+            )
+        if snapshot.get("active") is not expected_active:
+            add_problem(
+                f"intent_model_restrictions.active={snapshot.get('active')!r} "
+                f"does not match recomputed policy {expected_active!r} "
+                "(forged or stale snapshot)"
+            )
 
     # P14 fallback provenance. Wrapper-time rejection is not enough for
     # committed result files: the verifier is the audit boundary for
@@ -2213,6 +2327,7 @@ for d in dispatches:
         elif not (
             fallback_reason == "none"
             or fallback_reason == "429_no_fallback_models"
+            or fallback_reason == "429_no_fallback_for_agy_substrate"
             or re.match(r"^429_on_primary_.+$", str(fallback_reason))
             or re.match(r"^429_exhausted_after_[0-2]_fallbacks$", str(fallback_reason))
         ):
@@ -2233,10 +2348,18 @@ for d in dispatches:
             add_problem(f"fallback_reason={fallback_reason!r} cannot be used without fallback attempts")
         if fallback_attempt_count > 0 and str(fallback_reason or "") == "none":
             add_problem("fallback_reason='none' is inconsistent with recorded fallback attempts")
-        if str(fallback_reason or "") == "429_no_fallback_models" and fallback_attempt_count > 0:
-            add_problem("fallback_reason='429_no_fallback_models' is inconsistent with recorded fallback attempts")
-        if res_status == "completed" and str(fallback_reason or "") == "429_no_fallback_models":
-            add_problem("fallback_reason='429_no_fallback_models' is inconsistent with completed result")
+        if str(fallback_reason or "") in ("429_no_fallback_models", "429_no_fallback_for_agy_substrate") and fallback_attempt_count > 0:
+            add_problem(f"fallback_reason={fallback_reason!r} is inconsistent with recorded fallback attempts")
+        if res_status == "completed" and str(fallback_reason or "") in ("429_no_fallback_models", "429_no_fallback_for_agy_substrate"):
+            add_problem(f"fallback_reason={fallback_reason!r} is inconsistent with completed result")
+        if (
+            str(fallback_reason or "") == "429_no_fallback_for_agy_substrate"
+            and res.get("gemini_via_agy_substrate") is not True
+        ):
+            add_problem(
+                "fallback_reason='429_no_fallback_for_agy_substrate' requires "
+                "result.gemini_via_agy_substrate=true (v1.10.0 Slice 2 AGY refusal scope)"
+            )
         if successful_fallbacks and not str(fallback_reason or "").startswith("429_on_primary_"):
             add_problem(
                 f"fallback_reason={fallback_reason!r} does not record primary 429 when a fallback succeeded"
@@ -2342,7 +2465,7 @@ for d in dispatches:
                 fallback_attempt_count == 0
                 and primary_detected_429
                 and primary_exit_int not in (None, 0)
-                and fallback_reason != "429_no_fallback_models"
+                and fallback_reason not in ("429_no_fallback_models", "429_no_fallback_for_agy_substrate")
             ):
                 add_problem(
                     f"fallback_reason={fallback_reason!r} inconsistent with primary 429 failure "
@@ -2647,7 +2770,42 @@ for d in dispatches:
                         and result_execution_cli == "codex"
                         and intent_expected_cli == "codex"
                     )
-                    if not is_gpt_via_codex:
+                    # v1.10.0 Slice 2 (G-scope-1.5): gemini-family
+                    # invoked through the AGY execution-CLI substrate.
+                    # Mirror shape of is_gpt_via_codex. The dispatch
+                    # must HONESTLY pre-declare the cross-substrate
+                    # combination in BOTH the intent (family=gemini,
+                    # expected_provider=gemini, expected_cli=agy) AND
+                    # the result (family=gemini, execution_provider=
+                    # gemini, execution_cli=agy), AND the realpath
+                    # stem must be exactly agy. Anything else — a
+                    # gemini-stem with execution_cli=agy, an agy-stem
+                    # with execution_cli=gemini, a forged family/agy
+                    # claim — still fails. The wrapper at
+                    # dispatch-family-review.sh enforces the same gate
+                    # at invocation time (gemini_via_agy_substrate);
+                    # the verifier mirrors that contract so committed
+                    # receipts cannot launder a bogus stem through a
+                    # forged execution_cli. Provider/family cardinality
+                    # still resolves to Google/Gemini — AGY and Gemini
+                    # CLI do not double-count as separate strict-P3
+                    # provider families. See
+                    # docs/specs/v1.10.0-agy-google-dispatch-spec.md §8.
+                    intent_family = str(d.get("family", "") or "").lower()
+                    result_family = str(res.get("family", "") or "").lower()
+                    result_execution_provider = str(
+                        res.get("execution_provider", "") or ""
+                    ).lower()
+                    is_gemini_via_agy_substrate = (
+                        exp_prov == "gemini"
+                        and accepted_stem == "agy"
+                        and intent_family == "gemini"
+                        and result_family == "gemini"
+                        and result_execution_provider == "gemini"
+                        and result_execution_cli == "agy"
+                        and intent_expected_cli == "agy"
+                    )
+                    if not (is_gpt_via_codex or is_gemini_via_agy_substrate):
                         add_problem(
                             f"{accepted_source} stem {accepted_stem!r} "
                             f"(realpath basename: {real_base!r}; exec basename: {exec_base!r}) "

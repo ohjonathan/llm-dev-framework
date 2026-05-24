@@ -1,0 +1,78 @@
+---
+id: F4-gemini-fallback
+fixture_path: examples/v1_10_0-agy-cli-migration-fixtures/F4-gemini-fallback.yaml
+runner_output_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+runner_output_kind: structural
+captured_at: "2026-05-24T18:00:00Z"
+session_id: slice-2-impl-2026-05-24-d4f1a2c3
+exact_invocation: "bash scripts/dispatch-family-review.sh --family gemini --lens <role> ... (no --expected-cli agy)"
+slice: 2
+deliverable_id: v1-10-0-antigravity-cli-migration-dispatch-verifier
+proves: |
+  Ordinary Google-family dispatch without `--expected-cli agy` continues
+  to select the Gemini CLI even when AGY is healthy. Slice 2 preserves
+  Gemini-default behavior; the default flip is Slice 4 only.
+---
+
+# F4 — Gemini fallback (no opt-in to AGY)
+
+Slice 2 adds explicit AGY support behind opt-in
+`--expected-cli agy`. Without that flag, `--family gemini` continues
+to select the Gemini CLI through the existing wrapper path. AGY
+being installed and healthy is not sufficient to switch the default;
+the default flip lands in Slice 4 after F1–F17 + direct AGY probes
+are complete.
+
+## Intent (no opt-in)
+
+```yaml
+dispatches:
+  - dispatch_id: example-deliverable-D.2-gemini-adversarial
+    family: gemini
+    expected_provider: gemini
+    expected_cli: gemini
+    expected_model: auto
+    role: adversarial
+```
+
+## Operator invocation
+
+```bash
+bash scripts/dispatch-family-review.sh \
+  --family gemini \
+  --lens adversarial \
+  --dispatch-id example-deliverable-D.2-gemini-adversarial \
+  --prompt-file <p> --intent-file <i> --result-file <r> \
+  --artifact-path review-board/example-deliverable-D.2-gemini-adversarial.md
+```
+
+## Wrapper-produced result (required shape)
+
+```yaml
+results:
+  - dispatch_id: example-deliverable-D.2-gemini-adversarial
+    family: gemini
+    execution_provider: gemini
+    execution_cli: gemini
+    resolved_executable_realpath: /Users/<user>/.npm-global/bin/gemini.js
+    cli_version: "0.43.0"
+    # gemini_via_agy_substrate is absent
+    # intent_model_restrictions is absent (or active=false, optional)
+    artifact_status: completed
+```
+
+## Required assertions
+
+- result `execution_cli: gemini` (NOT `agy`);
+- result does NOT carry `gemini_via_agy_substrate: true`;
+- result `resolved_executable_realpath` basename stem is `gemini`;
+- the verifier accepts the receipt under the legacy family-native
+  path (no substrate exception needed);
+- `LLM_DEV_AGY_DISABLE=1` is a no-op for this dispatch because
+  AGY was never selected.
+
+## Optional follow-up
+
+A separate run with `--expected-cli agy` and AGY missing on PATH
+demonstrates the Slice 2 `expected-cli-unavailable` halt — covered
+by F17.

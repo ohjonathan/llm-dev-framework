@@ -226,6 +226,21 @@ sequential_dispatch_caveat_timestamp=""
 # bypass where claude-sonnet is claimed but the CLI default opus runs).
 family_as=""
 
+# v1.10.0 Slice 2: explicit AGY execution-CLI substrate for Gemini-
+# family work. AGY is selected only when intent declares
+# `expected_cli: agy` AND the operator passes `--expected-cli agy`.
+# Defaults preserve Gemini-default behavior — ordinary `--family gemini`
+# dispatches continue to use Gemini CLI per the dispatch spec §4. The
+# default flip is Slice 4, not this slice.
+#
+# agy_print_timeout (<CLI_AGY_TIMEOUT?>) is the wrapper-owned value
+# passed as `--print-timeout`. Override with LLM_DEV_AGY_TIMEOUT.
+# Default 10m matches the AGY health-detail block in
+# scripts/cli-probe.sh and the architecture §5 example.
+expected_cli_override=""
+gemini_via_agy_substrate=0
+agy_print_timeout="${LLM_DEV_AGY_TIMEOUT:-10m}"
+
 usage() {
   sed -n '2,60p' "$0" | sed 's/^# \{0,1\}//'
 }
@@ -252,6 +267,7 @@ while [[ $# -gt 0 ]]; do
     --template-version)    shift; receipt_template_version="${1:-}" ;;
     --round)               shift; receipt_round="${1:-}" ;;
     --family-as)           shift; family_as="${1:-}" ;;
+    --expected-cli)        shift; expected_cli_override="${1:-}" ;;
     --dispatch-batch-id)   shift; dispatch_batch_id="${1:-}" ;;
     --allow-sequential)
         shift
@@ -393,6 +409,86 @@ case "$family" in
     exit 64
     ;;
 esac
+
+# v1.10.0 Slice 2: validate --expected-cli when supplied. The only
+# allowed substrate combinations are:
+#   --family gpt    --expected-cli codex   (ADR 0007 §4 — implicit; flag optional)
+#   --family gemini --expected-cli agy     (v1.10.0 Slice 2 — explicit AGY)
+# Any other --expected-cli value is refused. When --expected-cli is
+# absent, dispatch defaults to the family-native CLI: gemini→gemini,
+# codex→codex, claude→claude. This preserves Gemini-default behavior
+# until Slice 4 lands the default flip.
+if [[ -n "$expected_cli_override" ]]; then
+  case "$family:$expected_cli_override" in
+    gpt:codex|gemini:gemini|codex:codex|claude:claude)
+      : ;;
+    gemini:agy)
+      gemini_via_agy_substrate=1
+      ;;
+    *)
+      cat >&2 <<EOF
+dispatch-family-review: refusing — --expected-cli '$expected_cli_override'
+    is not a recognized substrate for --family '$family'.
+
+    v1.10.0 substrate allowlist:
+      --family gpt    --expected-cli codex   (implicit; ADR 0007 §4)
+      --family gemini --expected-cli agy     (explicit AGY; docs/specs/v1.10.0-agy-google-dispatch-spec.md §5)
+      --family <fam>  --expected-cli <fam>   (no-op; family-native CLI)
+
+    family=gemini with execution_cli=agy preserves
+    family/provider equivalence (google/gemini) and records
+    execution_cli=agy. There is no family=agy in v1.10.0.
+EOF
+      exit 64
+      ;;
+  esac
+fi
+
+# v1.10.0 Slice 2: AGY kill switch. LLM_DEV_AGY_DISABLE=1 (or any non-
+# empty value) forces Gemini CLI for Google-family dispatch. When an
+# operator explicitly requests --expected-cli agy AND the kill switch
+# is set, halt with `expected-cli-unavailable` rather than silently
+# falling back. The default flip (Slice 4) makes the kill switch the
+# canonical operator override; before Slice 4, ordinary --family
+# gemini without --expected-cli agy continues to select Gemini CLI
+# unchanged, so the kill switch is a no-op for non-substrate dispatch.
+if [[ "$gemini_via_agy_substrate" == "1" && -n "${LLM_DEV_AGY_DISABLE:-}" ]]; then
+  cat >&2 <<EOF
+dispatch-family-review: halting expected-cli-unavailable
+    (LLM_DEV_AGY_DISABLE=${LLM_DEV_AGY_DISABLE} is set; AGY substrate is
+    forced off; intent expected_cli=agy cannot be satisfied)
+
+    Options for the operator:
+      - unset LLM_DEV_AGY_DISABLE if AGY dispatch is intended;
+      - re-dispatch with --expected-cli gemini (or omit the flag) to
+        use the legacy Gemini CLI instead;
+      - or update the intent's expected_cli to gemini.
+EOF
+  exit 1
+fi
+
+# v1.10.0 Slice 2: AGY substrate accepts only --model auto. AGY does
+# not honor `-m`/`--model` in --print mode and does not banner the
+# model in stderr, so a literal --model value cannot be enforced and
+# would otherwise be silently recorded as model_used without any
+# wrapper-side proof. Refuse early; the operator must pass --model
+# auto (or omit the flag — model defaults to auto upstream) so the
+# receipt records resolved_model=cli-default-unknown honestly. The
+# pre-dispatch model-restriction preflight downstream catches the
+# adjacent case where intent declares active restrictions with
+# expected_model=auto.
+if [[ "$gemini_via_agy_substrate" == "1" && "$model" != "auto" ]]; then
+  cat >&2 <<EOF
+dispatch-family-review: refusing — --expected-cli agy requires --model auto
+    (got --model='$model'). AGY ignores -m / --model in v1.10.0 and
+    does not banner the model in --print mode, so a literal --model
+    value would be recorded as model_used without any wrapper-side
+    proof. Pass --model auto (or omit --model — it defaults to auto)
+    and the receipt will honestly record resolved_model=cli-default-
+    unknown. See docs/specs/v1.10.0-agy-google-dispatch-spec.md §7.
+EOF
+  exit 64
+fi
 
 # ADR 0007 §4 + v1.6: gpt-family dispatches MUST use a literal gpt-*
 # model identifier. The framework records both `family: gpt` and the
@@ -789,6 +885,14 @@ if [[ "$family" == "gpt" ]]; then
   gpt_via_codex_substrate=1
 fi
 
+# v1.10.0 Slice 2: when --expected-cli agy was accepted above, override
+# expected_cli to 'agy' so the binary lookup, allowlist, and stem guard
+# select the AGY binary. The family stays 'gemini' (provider equivalence
+# class google), the result entry records execution_cli=agy.
+if [[ "$gemini_via_agy_substrate" == "1" ]]; then
+  expected_cli="agy"
+fi
+
 if [[ -n "$cli_binary_override" ]]; then
   resolved_exec="$cli_binary_override"
 else
@@ -799,9 +903,21 @@ if [[ -z "$resolved_exec" || ! -x "$resolved_exec" ]]; then
   if [[ "$gpt_via_codex_substrate" == "1" ]]; then
     echo "dispatch-family-review: --family gpt requires the codex CLI substrate; codex binary not found on PATH" >&2
     echo "    (ADR 0007 section 4: v1.6 routes gpt-family dispatches through codex exec with a gpt-* model)" >&2
-  else
-    echo "dispatch-family-review: CLI binary '$expected_cli' not found on PATH" >&2
+    exit 2
   fi
+  if [[ "$gemini_via_agy_substrate" == "1" ]]; then
+    # v1.10.0 Slice 2: explicit AGY intent (`expected_cli: agy`) plus a
+    # missing or non-executable AGY binary halts with
+    # `expected-cli-unavailable` rather than silently falling back to
+    # Gemini CLI. F17 fixture exercises this path. Default Gemini-
+    # family dispatch without --expected-cli agy is unaffected.
+    echo "dispatch-family-review: halting expected-cli-unavailable" >&2
+    echo "    (intent expected_cli=agy but AGY binary not found on PATH;" >&2
+    echo "    silent fallback to Gemini CLI is refused per" >&2
+    echo "    docs/specs/v1.10.0-agy-google-dispatch-spec.md §5)" >&2
+    exit 1
+  fi
+  echo "dispatch-family-review: CLI binary '$expected_cli' not found on PATH" >&2
   exit 2
 fi
 
@@ -840,7 +956,7 @@ is_known_claude_version_manager_realpath() {
   [[ -x "$realpath" && ! -L "$realpath" ]]
 }
 
-allow_re='^(codex|gemini|claude)(\.(js|mjs|cjs|py|exe)|-[A-Za-z0-9._-]+)?$'
+allow_re='^(codex|gemini|claude|agy)(\.(js|mjs|cjs|py|exe)|-[A-Za-z0-9._-]+)?$'
 if [[ "$realpath_base" =~ $allow_re ]]; then
   provider_stem_for_check="$(stem_of_basename "$realpath_base")"
   provider_check_source="realpath basename"
@@ -872,12 +988,87 @@ if [[ "$gpt_via_codex_substrate" == "1" ]]; then
     echo "    v1.6 gpt-family substrate is codex CLI only (ADR 0007 section 4)" >&2
     exit 1
   fi
+elif [[ "$gemini_via_agy_substrate" == "1" ]]; then
+  # v1.10.0 Slice 2: gemini-family via AGY substrate. Mirror the gpt-
+  # via-codex stem guard: the realpath stem must be exactly 'agy', not
+  # some unrelated binary that happens to be on PATH. The wrapper's
+  # expected_cli was already set to 'agy' above. The receipt records
+  # family=gemini + execution_cli=agy; provider equivalence class
+  # remains google. There is no family=agy.
+  if [[ "$provider_stem_for_check" != "agy" ]]; then
+    echo "dispatch-family-review: refusing — --expected-cli agy requires the AGY binary, but $provider_check_source stem is '$provider_stem_for_check' (exec basename: '$resolved_exec_base'; realpath basename: '$realpath_base')" >&2
+    echo "    resolved executable: $resolved_exec" >&2
+    echo "    resolved realpath: $resolved_realpath" >&2
+    echo "    v1.10.0 gemini-family AGY substrate accepts the agy binary only (docs/specs/v1.10.0-agy-google-dispatch-spec.md §5)" >&2
+    exit 1
+  fi
 elif [[ "$provider_stem_for_check" != "$family" ]]; then
   echo "dispatch-family-review: refusing — --family='$family' but $provider_check_source stem is '$provider_stem_for_check' (exec basename: '$resolved_exec_base'; realpath basename: '$realpath_base')" >&2
   echo "    resolved executable: $resolved_exec" >&2
   echo "    resolved realpath: $resolved_realpath" >&2
   echo "    this is the guard against the v1.3.0 incident class (wrapper pointing at wrong provider)" >&2
   exit 1
+fi
+
+# v1.10.0 Slice 2: AGY pre-invocation health preflight. Mirrors
+# scripts/cli-probe.sh:agy_health_detail. Refuses to invoke AGY when
+# --help is broken / lacks --print / --print-timeout (flag drift) or
+# when `agy auth status` is unobservable (auth broken). The wrapper
+# emits `expected-cli-unavailable` and appends no result. F17 cases
+# 2 + 3 codify this; the missing-binary case is already handled by
+# the resolution halt above and case 4 (kill switch) by the early
+# LLM_DEV_AGY_DISABLE check.
+#
+# There is no env-var bypass: F17 §2 requires the preflight on every
+# AGY-substrate dispatch. The executable behavior fixture provides
+# health-responsive stubs (the happy-path stub satisfies the preflight;
+# the broken stubs intentionally trip it) so no caller needs to skip.
+if [[ "$gemini_via_agy_substrate" == "1" ]]; then
+  _agy_help_out=""
+  if ! _agy_help_out="$("$resolved_realpath" --help 2>&1)"; then
+    echo "dispatch-family-review: halting expected-cli-unavailable" >&2
+    echo "    (intent expected_cli=agy but \`agy --help\` exited non-zero;" >&2
+    echo "    AGY flag drift suspected; mirrors scripts/cli-probe.sh:agy_health_detail)" >&2
+    exit 1
+  fi
+  # The --print contract is the bare flag, not its prefix. A help output
+  # that advertises only --print-timeout must NOT satisfy the --print
+  # check (otherwise partial flag drift slips past preflight). Anchor
+  # with a leading non-hyphen (or start-of-line) and trailing non-hyphen
+  # (or end-of-line) so '--print-timeout' alone fails this match.
+  if ! printf '%s' "$_agy_help_out" | grep -qE -- '(^|[^-])--print($|[^-])'; then
+    echo "dispatch-family-review: halting expected-cli-unavailable" >&2
+    echo "    (intent expected_cli=agy but \`agy --help\` does not advertise --print;" >&2
+    echo "    v1.10.0 dispatch contract requires --print per docs/specs/v1.10.0-agy-google-dispatch-spec.md §5)" >&2
+    exit 1
+  fi
+  if ! printf '%s' "$_agy_help_out" | grep -qE -- '(^|[^-])--print-timeout($|[^A-Za-z0-9_-])'; then
+    echo "dispatch-family-review: halting expected-cli-unavailable" >&2
+    echo "    (intent expected_cli=agy but \`agy --help\` does not advertise --print-timeout;" >&2
+    echo "    v1.10.0 dispatch contract requires --print-timeout per docs/specs/v1.10.0-agy-google-dispatch-spec.md §5)" >&2
+    exit 1
+  fi
+  # F17 §2: `agy auth status` is broken when it "exits non-zero OR
+  # emits `auth expired` / `login required`". A clean exit code with
+  # an unauthenticated-state message in the output still means AGY
+  # cannot dispatch.
+  _agy_auth_out=""
+  if ! _agy_auth_out="$("$resolved_realpath" auth status 2>&1)"; then
+    echo "dispatch-family-review: halting expected-cli-unavailable" >&2
+    echo "    (intent expected_cli=agy but \`agy auth status\` exited non-zero;" >&2
+    echo "    auth broken / login required — re-run \`agy auth login\` then retry," >&2
+    echo "    or re-dispatch without --expected-cli agy to use the legacy Gemini CLI;" >&2
+    echo "    mirrors scripts/cli-probe.sh:agy_health_detail UNOBSERVABLE branch)" >&2
+    exit 1
+  fi
+  if printf '%s' "$_agy_auth_out" | grep -iqE 'auth(entication)?[ _-]?(expired|required|failed)|login required|please (log[ -]?in|sign[ -]?in)|credential(s)? (unavailable|missing|invalid)|not (logged|signed) in|unauthenticated'; then
+    echo "dispatch-family-review: halting expected-cli-unavailable" >&2
+    echo "    (intent expected_cli=agy but \`agy auth status\` reports unauthenticated state" >&2
+    echo "    on stdout/stderr — exit 0 with login-required / auth-expired text counts as" >&2
+    echo "    broken per F17 §2; re-run \`agy auth login\` then retry, or re-dispatch" >&2
+    echo "    without --expected-cli agy to use the legacy Gemini CLI)" >&2
+    exit 1
+  fi
 fi
 
 # ---- intent cross-check ---------------------------------------------
@@ -1616,6 +1807,63 @@ attempt_detects_capacity_429() {
   [[ "$family" == "gemini" || "$attempt_exit" -ne 0 ]]
 }
 
+# v1.10.0 Slice 2: AGY-specific error classifiers. AGY stdout and stderr
+# are both error-bearing streams (architecture §6, dispatch spec §6).
+# These predicates treat the listed shapes as dispatch-fatal even when
+# the AGY process exits 0. They are no-ops for non-AGY dispatches.
+
+# Timeout text in either stream. The pattern matches both maintained
+# directions from the dispatch spec so we do not depend on AGY emitting
+# a single literal message.
+AGY_TIMEOUT_PATTERN='(timed[ -]?out|timeout|deadline exceeded).*(waiting|response|request)|(waiting|response|request).*(timed[ -]?out|timeout|deadline exceeded)'
+
+is_agy_stream_match() {
+  local pattern="$1" stdout_p="$2" stderr_p="$3"
+  if [[ -f "$stdout_p" ]] && grep -iqE "$pattern" "$stdout_p"; then
+    return 0
+  fi
+  if [[ -f "$stderr_p" ]] && grep -iqE "$pattern" "$stderr_p"; then
+    return 0
+  fi
+  return 1
+}
+
+is_agy_timeout() {
+  is_agy_stream_match "$AGY_TIMEOUT_PATTERN" "$1" "$2"
+}
+
+# Authentication / login / credential / permission / sandbox refusal /
+# interactive-confirmation shapes. Conservative match — we want to
+# fail closed when AGY clearly cannot complete a non-interactive
+# verdict run. F6 fixture exercises sandbox + interactive cases; F17
+# exercises broken auth.
+AGY_AUTH_PATTERN='auth(entication)?[ _-]?(expired|required|failed)|login required|please (log[ -]?in|sign[ -]?in)|credential(s)? (unavailable|missing|invalid)|permission denied|sandbox (refused|unavailable|disabled)|requires confirm(ation)?|interactive prompt|cannot prompt'
+
+is_agy_auth_or_sandbox_or_interactive() {
+  is_agy_stream_match "$AGY_AUTH_PATTERN" "$1" "$2"
+}
+
+# Combined dispatch-fatal classifier. Returns 0 with one of the
+# matched-class names printed to stdout when AGY should be hard-failed
+# regardless of exit code.
+agy_dispatch_fatal_class() {
+  local stdout_p="$1" stderr_p="$2"
+  if is_agy_timeout "$stdout_p" "$stderr_p"; then
+    printf 'timeout'
+    return 0
+  fi
+  if is_429_stderr "$stderr_p" \
+     || ( [[ -f "$stdout_p" ]] && grep -iqE "$M5_429_PATTERN" "$stdout_p" ); then
+    printf 'rate-limit'
+    return 0
+  fi
+  if is_agy_auth_or_sandbox_or_interactive "$stdout_p" "$stderr_p"; then
+    printf 'auth-or-sandbox-or-interactive'
+    return 0
+  fi
+  return 1
+}
+
 # Hash a file with sha256 and emit `sha256:<hex>`; emit `sha256:missing`
 # when the path does not exist. Used by the artifact-status block (F36
 # raw-transcript promotion records raw and post-write hashes) and by
@@ -1634,10 +1882,25 @@ file_hash() {
 # center the excerpt on the matched text so verification can bind
 # fallback authorization to persisted evidence even when later stderr
 # chatter would push the match out of the final tail.
+#
+# v1.10.0 Slice 2: when an AGY-substrate primary detected 429 only on
+# stdout (legacy stderr path is empty), fall through to stdout so the
+# stderr_tail_200 field carries persistable 429 evidence the verifier
+# requires (has_429_evidence(stderr_tail_200)). The field name stays
+# stderr_tail_200 for backward compat with existing receipts; only
+# AGY-substrate dispatches with stderr lacking the marker switch source.
 stderr_audit_excerpt() {
-  local stderr_path="$1" detected_429="$2"
-  [[ -f "$stderr_path" ]] || return 0
-  python3 - "$stderr_path" "$detected_429" "$M5_429_PATTERN" <<'PY'
+  local stderr_path="$1" detected_429="$2" stdout_path="${3:-}"
+  local source_path="$stderr_path"
+  if [[ "$detected_429" == "true" && -n "$stdout_path" && -f "$stdout_path" ]]; then
+    if [[ ! -f "$stderr_path" ]] || ! grep -iqE "$M5_429_PATTERN" "$stderr_path"; then
+      if grep -iqE "$M5_429_PATTERN" "$stdout_path"; then
+        source_path="$stdout_path"
+      fi
+    fi
+  fi
+  [[ -f "$source_path" ]] || return 0
+  python3 - "$source_path" "$detected_429" "$M5_429_PATTERN" <<'PY'
 import re
 import sys
 
@@ -1785,6 +2048,23 @@ invoke_cli_attempt() {
     gemini)
       local prompt_body
       prompt_body="$(cat "$canonical_prompt_abs")"
+      # v1.10.0 Slice 2: AGY (Antigravity) execution-CLI substrate
+      # for Gemini-family work — selected when intent declares
+      # `expected_cli: agy` AND the operator passes `--expected-cli
+      # agy`. The wrapper constructs argv itself per
+      # docs/specs/v1.10.0-agy-google-dispatch-spec.md §5:
+      #   agy --sandbox --print --print-timeout <duration> <prompt-body>
+      # The flags are wrapper-owned and not operator-overridable. AGY
+      # in v1.10.0 is treated as writes_files_non_interactively:false;
+      # the wrapper captures stdout/stderr and writes verdict
+      # artifacts through the existing wrapper-controlled path. AGY
+      # ignores model selection in v1.10.0 (no -m / --model); the
+      # resolved-model extraction below records cli-default-unknown
+      # and the model-restriction preflight has already refused
+      # active restrictions with --model auto. The remaining if/else
+      # below is the v1.7.1 Workstream B Gemini-default path,
+      # preserved verbatim.
+      #
       # v1.7.1 Workstream B: Gemini external-CLI inherits the launching
       # shell's cwd. When the operator dispatches from inside
       # .llm-dev/framework, Gemini's own workspace anchors there and
@@ -1794,7 +2074,9 @@ invoke_cli_attempt() {
       # matches every other family's effective workspace. The stdout
       # path is already absolute (resolved by F19 above), so cwd does
       # not affect where stdout/stderr are written.
-      if [[ -n "$model_to_use" ]]; then
+      if [[ "$gemini_via_agy_substrate" == "1" ]]; then
+        (cd "$repo_root" && "$resolved_realpath" --sandbox --print --print-timeout "$agy_print_timeout" "$prompt_body" >"$stdout_path" 2>"$stderr_path")
+      elif [[ -n "$model_to_use" ]]; then
         (cd "$repo_root" && "$resolved_realpath" -p "$prompt_body" -m "$model_to_use" >"$stdout_path" 2>"$stderr_path")
       else
         (cd "$repo_root" && "$resolved_realpath" -p "$prompt_body" >"$stdout_path" 2>"$stderr_path")
@@ -1839,18 +2121,17 @@ invoke_cli_attempt() {
 # to 200 chars for audit without flooding the result file.
 append_attempt() {
   # Arg positions: $1=attempt_n, $2=mode, $3=model_requested,
-  # $4=stderr_path (stdout_path tracked implicitly via canonical
-  # paths; not needed here), $5=exit_code, $6=started_at, $7=ended_at,
-  # $8=stdout_substantive.
+  # $4=stderr_path, $5=exit_code, $6=started_at, $7=ended_at,
+  # $8=stdout_substantive, $9=detected_429 (caller-computed; honors
+  # AGY-substrate stdout-429 elevation), $10=stdout_path (used by the
+  # audit excerpt fallback when stderr has no 429 marker).
   local attempt_n="$1" mode="$2" model="$3" stderr_p="$4"
   local ec="$5" started="$6" ended="$7"
   local stdout_substantive="${8:-unknown}"
-  local detected_429=false
-  if attempt_detects_capacity_429 "$stderr_p" "$ec"; then
-    detected_429=true
-  fi
+  local detected_429="${9:-false}"
+  local stdout_p="${10:-}"
   local tail=""
-  tail="$(stderr_audit_excerpt "$stderr_p" "$detected_429" || true)"
+  tail="$(stderr_audit_excerpt "$stderr_p" "$detected_429" "$stdout_p" || true)"
   fallback_attempts_json="$(python3 - "$fallback_attempts_json" "$attempt_n" "$mode" "$model" "$ec" "$started" "$ended" "$detected_429" "$tail" "$stdout_substantive" <<'PY'
 import sys, json
 existing, n, mode, model, ec, started, ended, detected, tail, stdout_substantive = sys.argv[1:11]
@@ -1893,10 +2174,37 @@ primary_stdout_substantive=true
 if attempt_detects_capacity_429 "$raw_stderr" "$exit_code"; then
   primary_detected_429=true
 fi
+
+# v1.10.0 Slice 2: AGY stdout-emitted rate limit detection. AGY can
+# emit `429` / `RESOURCE_EXHAUSTED` shapes on stdout with exit 0;
+# elevate that to the existing provider-capacity classification so the
+# wrapper's fallback chain + classification stay honest.
+if [[ "$gemini_via_agy_substrate" == "1" && "$primary_detected_429" != "true" ]]; then
+  if [[ -f "$raw_stdout" ]] && grep -iqE "$M5_429_PATTERN" "$raw_stdout"; then
+    primary_detected_429=true
+  fi
+fi
+
+# v1.10.0 Slice 2: AGY dispatch-fatal class detection on both streams.
+# Hard-fails timeout / auth-broken / sandbox-refused / interactive-
+# prompt shapes even when AGY exited 0. Rate-limit class is left to
+# the M5 capacity classifier above so the existing fallback chain
+# still triggers honestly. F5, F6, F10, and F17 fixtures exercise
+# these paths.
+agy_fatal_class=""
+if [[ "$gemini_via_agy_substrate" == "1" ]]; then
+  if class="$(agy_dispatch_fatal_class "$raw_stdout" "$raw_stderr")"; then
+    agy_fatal_class="$class"
+    if [[ "$class" != "rate-limit" && $exit_code -eq 0 ]]; then
+      exit_code=1
+    fi
+  fi
+fi
+
 if [[ "$family" == "gemini" ]] && ! is_substantive_raw_output "$raw_stdout"; then
   primary_stdout_substantive=false
 fi
-append_attempt 1 primary "$pre_dispatch_model" "$raw_stderr" "$exit_code" "$attempt_started_at" "$attempt_ended_at" "$primary_stdout_substantive"
+append_attempt 1 primary "$pre_dispatch_model" "$raw_stderr" "$exit_code" "$attempt_started_at" "$attempt_ended_at" "$primary_stdout_substantive" "$primary_detected_429" "$raw_stdout"
 
 if [[ "$primary_detected_429" == true ]]; then
   if [[ $exit_code -eq 0 && "$primary_stdout_substantive" == true ]]; then
@@ -1909,7 +2217,15 @@ if [[ "$primary_detected_429" == true ]]; then
 fi
 
 should_try_fallback=false
-if [[ "$primary_detected_429" == true && "$fallback_models_json" != "[]" ]]; then
+# v1.10.0 Slice 2: AGY substrate refuses the M5 fallback chain. AGY
+# ignores --model in v1.10.0 (docs/specs/v1.10.0-agy-google-dispatch-
+# spec.md §7), so a fallback attempt would functionally re-invoke the
+# same effective configuration. F10:79 names this as a non-goal. Under
+# refusal the wrapper fails closed at the primary attempt; the receipt
+# records fallback_reason=429_no_fallback_for_agy_substrate below.
+if [[ "$primary_detected_429" == true \
+      && "$fallback_models_json" != "[]" \
+      && "$gemini_via_agy_substrate" != "1" ]]; then
   if [[ $exit_code -ne 0 || "$primary_stdout_substantive" == false ]]; then
     should_try_fallback=true
   fi
@@ -1942,7 +2258,7 @@ if [[ "$should_try_fallback" == true ]]; then
     if [[ "$family" == "gemini" ]] && ! is_substantive_raw_output "$fallback_stdout"; then
       fallback_stdout_substantive=false
     fi
-    append_attempt "$attempt_n" fallback "$candidate_model" "$fallback_stderr" "$attempt_exit" "$attempt_started_at" "$attempt_ended_at" "$fallback_stdout_substantive"
+    append_attempt "$attempt_n" fallback "$candidate_model" "$fallback_stderr" "$attempt_exit" "$attempt_started_at" "$attempt_ended_at" "$fallback_stdout_substantive" "$fallback_detected_429" "$fallback_stdout"
     fallback_recovered_internal_retry=false
     if [[ "$family" == "gemini" && $attempt_exit -eq 0 && "$fallback_detected_429" == true && "$fallback_stdout_substantive" == true ]]; then
       fallback_recovered_internal_retry=true
@@ -1973,7 +2289,16 @@ if [[ "$should_try_fallback" == true ]]; then
     echo "" >&2
   fi
 elif [[ "$primary_detected_429" == true && "$wrapper_429_classification" != "recovered-internal-retry" ]]; then
-  fallback_reason="429_no_fallback_models"
+  if [[ "$gemini_via_agy_substrate" == "1" ]]; then
+    # v1.10.0 Slice 2: AGY substrate refuses the M5 fallback chain
+    # (see should_try_fallback above). When intent declared
+    # fallback_models for an AGY dispatch, record an honest reason
+    # rather than reusing 429_no_fallback_models (which would imply
+    # the intent omitted fallback_models).
+    fallback_reason="429_no_fallback_for_agy_substrate"
+  else
+    fallback_reason="429_no_fallback_models"
+  fi
   if [[ "$wrapper_429_classification" == "failed-exit0-non-substantive" ]]; then
     exit_code=1
   fi
@@ -2002,15 +2327,25 @@ case "$family" in
     fi
     ;;
   gemini)
-    # Gemini's -p headless mode does not reliably banner the model in
-    # stderr; best-effort scan. R-16 (#31 / CX-B3): same empty-stderr
-    # guard as the codex branch — without `|| true`, a no-match pipeline
-    # under pipefail aborts the wrapper before the documented fallback
-    # at the `[[ -z "$resolved_model" ]]` block below can run. Gemini
-    # peer dispatch reproduced this in v1.3.0 Phase 2 (raw review wrote
-    # to stdout; stderr was 0 bytes; wrapper exited 1 with no result).
-    if [[ -f "$raw_stderr" ]]; then
-      resolved_model="$(grep -iE '^model:|using model[:[:space:]]' "$raw_stderr" 2>/dev/null | head -1 | sed -E 's/.*model[:[:space:]]+//i' | tr -d '[:space:]' || true)"
+    if [[ "$gemini_via_agy_substrate" == "1" ]]; then
+      # v1.10.0 Slice 2: AGY does not expose a model banner in --print
+      # mode and does not accept -m / --model. Record cli-default-
+      # unknown; the verifier rejects this under active model
+      # restrictions per docs/specs/v1.10.0-agy-google-dispatch-spec.md
+      # §7. The pre-invocation model-restriction preflight already
+      # refuses active restrictions with --model auto.
+      resolved_model="cli-default-unknown"
+    else
+      # Gemini's -p headless mode does not reliably banner the model in
+      # stderr; best-effort scan. R-16 (#31 / CX-B3): same empty-stderr
+      # guard as the codex branch — without `|| true`, a no-match pipeline
+      # under pipefail aborts the wrapper before the documented fallback
+      # at the `[[ -z "$resolved_model" ]]` block below can run. Gemini
+      # peer dispatch reproduced this in v1.3.0 Phase 2 (raw review wrote
+      # to stdout; stderr was 0 bytes; wrapper exited 1 with no result).
+      if [[ -f "$raw_stderr" ]]; then
+        resolved_model="$(grep -iE '^model:|using model[:[:space:]]' "$raw_stderr" 2>/dev/null | head -1 | sed -E 's/.*model[:[:space:]]+//i' | tr -d '[:space:]' || true)"
+      fi
     fi
     ;;
   claude)
@@ -2349,6 +2684,180 @@ if [[ "$evidence_cap_violations" -gt 0 ]]; then
   problems+=("evidence_cap_violations=$evidence_cap_violations (cap=$intent_cap)")
 fi
 
+# ---- v1.10.0 Slice 2 post-dispatch fields ---------------------------
+#
+# Compute three result-entry fields used by the AGY substrate path and
+# by the verifier's narrow `is_gemini_via_agy_substrate` predicate:
+#
+#  - raw_stdout_normalized_path (DC-19): when F35/F36 single-outer-
+#    Markdown-fence normalization changes content, record the path
+#    holding the normalized bytes. Receipts retain both this AND
+#    raw_stdout_path; the verdict-shape gate reads the normalized
+#    path when present, else the raw path. Byte-for-byte equality
+#    between AGY raw stdout and Gemini raw stdout is NOT required.
+#  - credential_class: AGY substrate observable credential class
+#    (`consumer`|`enterprise`|`unknown`). Recorded only for AGY
+#    dispatches; non-AGY dispatches leave the field absent (legacy
+#    receipt shape preserved). Probe never stores tokens, account ids,
+#    or refresh tokens — only the non-secret class label.
+#  - intent_model_restrictions: snapshot of the merged intent policy
+#    for the selected (family, execution_cli). Always populated; the
+#    `active` flag carries the policy-active state. Verifier uses this
+#    snapshot to enforce cli-default-unknown / credential_class:unknown
+#    rejection under active restrictions instead of relying on an
+#    implicit / side-channel read.
+
+raw_stdout_normalized_path=""
+raw_stdout_normalized_sha256=""
+if [[ -f "$raw_stdout" ]]; then
+  _normalized_candidate="${raw_stdout%.txt}.normalized.txt"
+  _normalization_diag="$(python3 - "$raw_stdout" "$_normalized_candidate" <<'PY'
+import hashlib
+import json
+import re
+import sys
+raw_path, out_path = sys.argv[1:3]
+with open(raw_path, encoding="utf-8", errors="replace") as f:
+    raw_text = f.read()
+bt = chr(96)
+normalized = re.sub(r"^\s*" + bt * 3 + r"[a-zA-Z0-9_+-]*\s*\n", "", raw_text, count=1)
+normalized = re.sub(r"\n\s*" + bt * 3 + r"\s*$", "\n", normalized)
+changed = normalized != raw_text
+result = {"changed": changed, "sha256": ""}
+if changed:
+    data = normalized.encode("utf-8")
+    with open(out_path, "w", encoding="utf-8") as f:
+        f.write(normalized)
+    result["sha256"] = "sha256:" + hashlib.sha256(data).hexdigest()
+print(json.dumps(result))
+PY
+)"
+  _normalization_changed="$(printf '%s' "$_normalization_diag" | python3 -c 'import sys,json; print(str(json.loads(sys.stdin.read())["changed"]).lower())')"
+  if [[ "$_normalization_changed" == "true" ]]; then
+    raw_stdout_normalized_path="$(python3 - "$_normalized_candidate" "$repo_root" <<'PY'
+import os, sys
+p, root = sys.argv[1], sys.argv[2]
+print(os.path.relpath(os.path.abspath(p), os.path.abspath(root)))
+PY
+)"
+    raw_stdout_normalized_sha256="$(printf '%s' "$_normalization_diag" | python3 -c 'import sys,json; print(json.loads(sys.stdin.read())["sha256"])')"
+  fi
+fi
+
+# AGY credential-class probe. Mirrors the cli-probe.sh health-detail
+# block at scripts/cli-probe.sh:298. AGY ships `agy auth status`; the
+# wrapper records consumer / enterprise / unknown without storing
+# secrets, account identifiers, or token material. Non-AGY dispatches
+# leave credential_class empty (treated as absent by the result
+# Python).
+credential_class=""
+if [[ "$gemini_via_agy_substrate" == "1" ]]; then
+  credential_class="unknown"
+  if agy_auth_out="$("$resolved_realpath" auth status 2>&1)"; then
+    case "$(printf '%s' "$agy_auth_out" | tr '[:upper:]' '[:lower:]')" in
+      *enterprise*) credential_class="enterprise" ;;
+      *consumer*|*personal*|*google[[:space:]-]account*) credential_class="consumer" ;;
+    esac
+  fi
+fi
+
+# Snapshot the merged intent model-restriction policy for the
+# selected (family, execution_cli). The same Python policy used by
+# the pre-dispatch check at line ~1556 — re-evaluated here so the
+# result records the exact normalized policy that gated invocation.
+intent_restrictions_json="$(python3 - "$intent_file" "$dispatch_id" "$canonical_family" "$expected_cli" <<'PY'
+import json
+import sys
+
+intent_path, did, family, execution_cli = sys.argv[1:5]
+
+
+def norm_model(value):
+    return str(value or "").strip().lower()
+
+
+def merge_for_snapshot(intent, dispatch, family):
+    denied = set()
+    allowed_sets = []
+    allowed_keys = {"denied_models", "allowed_models"}
+
+    def read_policy(raw):
+        if raw in (None, "") or not isinstance(raw, dict):
+            return
+        for k in list(raw.keys()):
+            if k not in allowed_keys:
+                continue
+        for item in raw.get("denied_models") or []:
+            if isinstance(item, str) and item.strip():
+                denied.add(norm_model(item))
+        allowed_raw = raw.get("allowed_models") or []
+        if isinstance(allowed_raw, list) and allowed_raw:
+            allowed = set()
+            for item in allowed_raw:
+                if isinstance(item, str) and item.strip():
+                    allowed.add(norm_model(item))
+            if allowed:
+                allowed_sets.append(allowed)
+
+    top = intent.get("model_restrictions") or {}
+    if isinstance(top, dict):
+        family_key = norm_model(family)
+        provider_key = family_key.split("-", 1)[0]
+        seen = set()
+        for key in (family_key, provider_key):
+            for raw_key, raw_policy in top.items():
+                if norm_model(raw_key) == key and key not in seen:
+                    seen.add(key)
+                    read_policy(raw_policy)
+    if isinstance(dispatch, dict):
+        read_policy(dispatch.get("model_restrictions"))
+    return denied, allowed_sets
+
+
+import yaml
+
+try:
+    with open(intent_path) as f:
+        intent = yaml.safe_load(f) or {}
+except OSError:
+    intent = {}
+dispatch = {}
+for d in intent.get("dispatches") or []:
+    if isinstance(d, dict) and d.get("dispatch_id") == did:
+        dispatch = d
+        break
+denied, allowed_sets = merge_for_snapshot(intent, dispatch, family)
+allowed_intersection = sorted(
+    sorted(set.intersection(*allowed_sets)) if allowed_sets else []
+)
+active = bool(denied or allowed_sets)
+print(json.dumps({
+    "family": family,
+    "execution_cli": execution_cli,
+    "denied_models": sorted(denied),
+    "allowed_models": allowed_intersection,
+    "active": active,
+}))
+PY
+)"
+
+# v1.10.0 Slice 2: when AGY substrate is selected AND active model
+# restrictions are declared AND the credential class is unknown, halt
+# closed with `credential-class-unobservable-under-restrictions`. The
+# rule mirrors docs/specs/v1.10.0-agy-cli-capability-schema-spec.md §5
+# and docs/specs/v1.10.0-agy-google-dispatch-spec.md §7. Same shape as
+# the cli-default-unknown rule the verifier enforces post-hoc on
+# AGY receipts.
+if [[ "$gemini_via_agy_substrate" == "1" \
+   && "$artifact_status" == "completed" \
+   && "$credential_class" == "unknown" ]]; then
+  _policy_active="$(printf '%s' "$intent_restrictions_json" | python3 -c 'import sys,json; print(str(json.loads(sys.stdin.read())["active"]).lower())')"
+  if [[ "$_policy_active" == "true" ]]; then
+    artifact_status="failed"
+    problems+=("credential-class-unobservable-under-restrictions: AGY credential class is unknown and intent declares active model_restrictions for gemini/agy")
+  fi
+fi
+
 # ---- atomic result-file append --------------------------------------
 
 lock_file="$result_file.lock"
@@ -2403,7 +2912,14 @@ case "$family" in
     stdin_sha256="$prompt_sha256"
     ;;
   gemini)
-    if [[ -n "$pre_dispatch_model" ]]; then
+    if [[ "$gemini_via_agy_substrate" == "1" ]]; then
+      # v1.10.0 Slice 2: AGY argv shape (wrapper-owned non-interactive
+      # sandbox print form). Operators do not pass arbitrary AGY argv
+      # through the dispatch interface; the wrapper supplies sandbox,
+      # print, and print-timeout. The redacted form preserves the
+      # actual flag order and the timeout value used at dispatch.
+      argv_redacted='["agy","--sandbox","--print","--print-timeout","'"$agy_print_timeout"'","<prompt-body-redacted>"]'
+    elif [[ -n "$pre_dispatch_model" ]]; then
       argv_redacted='["gemini","-p","<prompt-body-redacted>","-m","'"$pre_dispatch_model"'"]'
     else
       argv_redacted='["gemini","-p","<prompt-body-redacted>"]'
@@ -2455,6 +2971,9 @@ python3 - \
   "$promoted_artifact_sha256" "$recovery_caveat" \
   "${dispatch_batch_id:-}" "${sequential_dispatch_caveat_reason:-}" \
   "${sequential_dispatch_caveat_timestamp:-}" \
+  "$raw_stdout_normalized_path" "$raw_stdout_normalized_sha256" \
+  "$credential_class" "$intent_restrictions_json" \
+  "$gemini_via_agy_substrate" "${agy_fatal_class:-}" \
 <<'PY'
 import sys, yaml, os, json, tempfile, shutil
 (_script, result_file,
@@ -2476,7 +2995,10 @@ import sys, yaml, os, json, tempfile, shutil
  gemini_429_caveat, raw_transcript_sha256,
  promoted_artifact_sha256, recovery_caveat,
  dispatch_batch_id, sequential_caveat_reason,
- sequential_caveat_timestamp) = sys.argv
+ sequential_caveat_timestamp,
+ raw_stdout_normalized_path, raw_stdout_normalized_sha256,
+ credential_class, intent_restrictions_json,
+ gemini_via_agy_substrate_str, agy_fatal_class) = sys.argv
 
 entry = {
     "dispatch_id": dispatch_id,
@@ -2547,6 +3069,27 @@ if sequential_caveat_reason or sequential_caveat_timestamp:
         "reason": sequential_caveat_reason,
         "timestamp": sequential_caveat_timestamp,
     }
+
+# v1.10.0 Slice 2 — AGY substrate + DC-19 + intent_model_restrictions.
+# These keys are emitted only when relevant to keep pre-v1.10.0 result
+# shapes byte-compatible (legacy verifier consumers expect absence,
+# not null, for fields they predate).
+if raw_stdout_normalized_path:
+    entry["raw_stdout_normalized_path"] = raw_stdout_normalized_path
+if raw_stdout_normalized_sha256:
+    entry["raw_stdout_normalized_sha256"] = raw_stdout_normalized_sha256
+if credential_class:
+    entry["credential_class"] = credential_class
+try:
+    _restrictions_obj = json.loads(intent_restrictions_json) if intent_restrictions_json else {}
+except (ValueError, TypeError):
+    _restrictions_obj = {}
+if _restrictions_obj:
+    entry["intent_model_restrictions"] = _restrictions_obj
+if gemini_via_agy_substrate_str == "1":
+    entry["gemini_via_agy_substrate"] = True
+if agy_fatal_class:
+    entry["agy_dispatch_fatal_class"] = agy_fatal_class
 
 if os.path.isfile(result_file):
     with open(result_file) as f:

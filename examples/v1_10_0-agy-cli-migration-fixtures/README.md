@@ -53,15 +53,25 @@ Real runner outputs that back specific fixtures live under
 `captures/`. SHA-256 hashes in the fixture YAMLs reference those
 captures so they can be re-verified deterministically.
 
-## Slice 2 / Slice 4 additions
+## Slice 2 fixture inventory
+
+| Fixture | File | Proves |
+|---------|------|--------|
+| F3  | `F3-agy-dispatch-happy-path.yaml`     | AGY dispatch records `family: gemini` + `execution_cli: agy` + `gemini_via_agy_substrate: true`; accepted by `is_gemini_via_agy_substrate`. |
+| F4  | `F4-gemini-fallback.yaml`             | Ordinary `--family gemini` without `--expected-cli agy` continues to select Gemini CLI even when AGY is healthy. |
+| F5  | `F5-agy-timeout-hard-fail.yaml`       | Two timeout-text variants in stdout with exit 0 fail dispatch via the maintained pattern list (both directions). |
+| F6  | `F6-agy-permission-guard.yaml`        | Wrapper-owned argv; dangerous / interactive / background flags refused; sandbox/print/timeout injected; AGY-emitted refusal text fails dispatch even at exit 0. |
+| F8b | `F8b-agy-family-gate-verifier.yaml`   | Verifier accepts AGY only under `family: gemini` + `execution_cli: agy`; rejects `family: agy` and forged stem/family/provider combinations; provider cardinality unchanged. |
+| F10 | `F10-agy-rate-limit.yaml`             | AGY-shaped rate-limit signals on either stream trip the existing M5 classification; vocabulary unchanged across substrates. |
+| F11 | `F11-model-restrictions.yaml`         | Concrete permitted models pass; denied models, missing `intent_model_restrictions`, `cli-default-unknown`, and `credential_class: unknown` under active restrictions all fail closed. |
+| F12 | `F12-verdict-shape.yaml`              | AGY + Gemini structured verdict-field parity; Issue #42 stdout-shape class via AGY wrapper-captured stdout; outer-fenced normalization (DC-19); empty stdout + worker-written artifact rejected; no raw stdout hash equivalence required. |
+| F17 | `F17-expected-cli-unavailable.yaml`   | Intent `expected_cli: agy` + unhealthy AGY (missing binary / broken auth / failed probe / kill switch) halts with `expected-cli-unavailable` instead of silent Gemini fallback. |
+
+## Slice 3 / Slice 4 additions
 
 Later slices add fixtures under this directory without editing the
 loop in `scripts/verify-all.sh`:
 
-- Slice 2 owns F3 (dispatch happy path), F4 (Gemini fallback), F5
-  (timeout hard-fail), F6 (permission guard), F8b (verifier gate),
-  F10 (rate limit), F11 (model restrictions), F12 (verdict shape),
-  F17 (`expected_cli: agy` + unhealthy).
 - Slice 3 owns F15 (overlay labeling).
 - Slice 4 re-executes F14 against the post-flip default-resolution
   code path and stores the post-flip capture alongside the Slice 1

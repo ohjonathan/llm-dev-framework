@@ -1,0 +1,104 @@
+---
+id: F17-expected-cli-unavailable
+fixture_path: examples/v1_10_0-agy-cli-migration-fixtures/F17-expected-cli-unavailable.yaml
+runner_output_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+runner_output_kind: structural
+captured_at: "2026-05-24T18:00:00Z"
+session_id: slice-2-impl-2026-05-24-d4f1a2c3
+exact_invocation: "bash scripts/dispatch-family-review.sh --family gemini --expected-cli agy ... (AGY missing | broken auth | failed probe)"
+slice: 2
+deliverable_id: v1-10-0-antigravity-cli-migration-dispatch-verifier
+proves: |
+  When intent declares `expected_cli: agy` AND AGY is unavailable
+  (missing binary | broken auth | failed probe with binary present |
+  LLM_DEV_AGY_DISABLE non-empty), the wrapper halts with
+  `expected-cli-unavailable` instead of silently falling back to
+  Gemini CLI. The dispatch never writes a result entry that would
+  be guaranteed to fail the post-dispatch `expected_cli: agy`
+  verifier predicate.
+---
+
+# F17 — expected-cli-unavailable
+
+Slice 2 wires an explicit-substrate halt for the case where intent
+declares `expected_cli: agy` but AGY cannot be safely selected at
+dispatch time. The wrapper refuses to fall back to the Gemini CLI
+because that would write a `family: gemini, execution_cli: gemini`
+result that the verifier would later reject for not matching the
+intent's `expected_cli: agy`.
+
+## Case 1 — AGY binary missing
+
+PATH state: `command -v agy` returns empty.
+
+```
+$ bash scripts/dispatch-family-review.sh --family gemini --expected-cli agy ...
+dispatch-family-review: halting expected-cli-unavailable
+    (intent expected_cli=agy but AGY binary not found on PATH;
+    silent fallback to Gemini CLI is refused per
+    docs/specs/v1.10.0-agy-google-dispatch-spec.md §5)
+$ echo $?
+1
+```
+
+No `dispatch-result.yaml` entry is appended for this dispatch.
+
+## Case 2 — AGY binary present, auth broken
+
+PATH state: `command -v agy` returns a path; `agy auth status`
+exits non-zero or emits an `auth expired` / `login required`
+message.
+
+Operator action: re-run `agy auth login`, OR re-dispatch without
+`--expected-cli agy` (using the legacy Gemini CLI path).
+
+Wrapper behavior for the AGY-targeted dispatch:
+
+- the wrapper's pre-invocation health checks (mirroring
+  `scripts/cli-probe.sh:agy_health_detail`) mark AGY as broken;
+- dispatch halts with `expected-cli-unavailable` BEFORE invoking
+  AGY (no AGY interaction occurs);
+- no result entry is appended;
+- `credential_class: unknown` (the auth probe could not observe a
+  class) is recorded in the diagnostic but not in a committed
+  receipt.
+
+## Case 3 — AGY binary present, failed `--help` / flag probe
+
+PATH state: `command -v agy` returns a path; `agy --help` exits
+non-zero OR does not include `--print` / `--print-timeout`.
+
+Wrapper behavior: same as case 2. The `agy_status: flag_drift`
+classification from `cli-probe.sh` is the upstream signal; the
+wrapper does not silently fall back to Gemini CLI.
+
+## Case 4 — Kill switch set
+
+Environment: `LLM_DEV_AGY_DISABLE=1` (or any non-empty value).
+
+```
+$ LLM_DEV_AGY_DISABLE=1 bash scripts/dispatch-family-review.sh \
+    --family gemini --expected-cli agy ...
+dispatch-family-review: halting expected-cli-unavailable
+    (LLM_DEV_AGY_DISABLE=1 is set; AGY substrate is forced off;
+    intent expected_cli=agy cannot be satisfied)
+$ echo $?
+1
+```
+
+The operator can re-dispatch with `--expected-cli gemini` (or omit
+the flag) to use the legacy Gemini CLI instead.
+
+## Required assertions
+
+- all four cases halt with `expected-cli-unavailable` (exit non-zero);
+- no `dispatch-result.yaml` entry is written for a halted dispatch;
+- the wrapper diagnostic names the failure mode (missing binary /
+  broken auth / failed probe / kill switch);
+- a sibling dispatch with `--family gemini` (no `--expected-cli agy`)
+  continues to select Gemini CLI under all four conditions (the
+  halt is scoped to the AGY-targeted dispatch);
+- the contract holds before Slice 4 because Slice 4's default-flip
+  readiness depends on it (a silent Gemini fallback for an
+  `expected_cli: agy` intent would mask AGY unhealth and skew the
+  readiness ledger).

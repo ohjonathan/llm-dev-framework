@@ -1472,6 +1472,49 @@ substrate.
 amendment; they require separate release planning before entering any v1.10.x
 slice.
 
+### Slice 2 — Dispatch / verifier substrate (in progress)
+
+**Status.** Implementation landed on `codex/v1-10-0-agy-dispatch-verifier`
+off `main @ 559b6da` (PR #43 merge). Merge SHA: `TBD` (this entry will
+be restamped from `TBD` to the Slice 2 PR's merge SHA in a separate
+post-merge mechanical-only commit per
+[`framework.md` lines 1107-1120](framework.md:1107)). Provider-limited
+fallback complete; strict-P3 not certified (single-Claude session has
+only two distinct non-author review families available — codex and
+gemini); maintainer release actions deferred.
+
+**Scope.** Wire explicit AGY (`--expected-cli agy` under
+`--family gemini`) into [`scripts/dispatch-family-review.sh`](scripts/dispatch-family-review.sh)
+and the narrow `is_gemini_via_agy_substrate` exception into
+[`scripts/verify-family-dispatch.sh`](scripts/verify-family-dispatch.sh).
+Ship nine Slice-2 fixtures (F3 / F4 / F5 / F6 / F8b / F10 / F11 / F12 / F17).
+[Template 02](templates/02-phase-dispatch-handoff.md) documents the
+operator contract, the AGY result-field shape, the DC-19 canonical-
+stdout-path rule, and the G-scope-1.5 verifier exception note.
+
+**DC-19 closure.** Resolved in this slice. The wrapper computes
+`raw_stdout_normalized_path` + `raw_stdout_normalized_sha256` when
+F35/F36 normalization changes content; receipts retain both raw and
+normalized paths. The verdict-shape gate reads the normalized path
+when present, otherwise the raw path. Receipt and artifact hashes
+bind the wrapper-written artifact produced from the canonical
+content; raw AGY vs raw Gemini CLI byte-equivalence is NOT required.
+Documented in F12 and Template 02.
+
+**G-scope-1.5 successor invariant.** G-scope-1 is retired for v1.10.0.
+G-scope-1.5 is its successor: future `verify-family-dispatch.sh` edits
+must cite a named substrate exception schema and fixture matrix. The
+ALLOW_RE widening to include `agy` serves the
+`is_gemini_via_agy_substrate` predicate, which is covered by the F8a
+(schema-side, Slice 1) + F8b (verifier-side, Slice 2) fixture pair.
+
+**Hard invariants preserved.** No `family: agy`. No
+`cli_capability_matrix.agy`. AGY + Gemini-CLI count as a single
+google/gemini provider slot (F7, unchanged). Gemini CLI not removed.
+Gemini-default behavior preserved — AGY is opt-in only when intent
+declares `expected_cli: agy` and operator passes `--expected-cli agy`.
+The default flip remains Slice 4.
+
 ---
 
 ## v2.0.0 — Manifest generator
