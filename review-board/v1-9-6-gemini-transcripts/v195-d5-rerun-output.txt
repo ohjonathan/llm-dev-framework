@@ -1,0 +1,23 @@
+Warning: 256-color support not detected. Using a terminal with at least 256-color support is recommended for a better visual experience.
+Ripgrep is not available. Falling back to GrepTool.
+E1: Approve
+  - The provided evidence explicitly states that `bash scripts/verify-all.sh` completed with `verify-all: PASSED` and `exit=0`.
+
+E2: Approve
+  - The strict-P3 issue-5 production fixture continues to pass, explicitly logging `verify-lifecycle: status=strict_p3_review_complete` and `exit=0`.
+
+E3: Approve
+  - The `v1.9.5 self-receipting fixtures` loop shows all 11 fixtures passing with their expected exit codes (0 or 1), confirming AC #1–#5 attestations and the defensive constant hold per-fixture.
+
+E4: Approve
+  - Each of the three PR #36 round-2 v3-bypass guards exits 1 with the exact diagnostic `orchestrator-artifact-required-under-v3`, confirming the load-bearing closure is intact.
+
+E5: Approve
+  - The captured terminal evidence independently confirms the exact assertions made by the `claude` D.5 verifier; as a non-claude entity evaluating raw programmatic execution traces, I find no discrepancies between the claimed integrity and the observed runtime behavior.
+
+E6: Approve
+  - The v1.9.5 release implements the framework-slice self-receipting convention which inherently relies on provider-limited-fallback behavior (as demonstrated by the fixtures passing under `--mode provider-limited-fallback`); therefore, strict-P3 is the wrong ceiling, and provider-limited-fallback is the correct one.
+
+VERDICT: Approve
+  Certification level: provider_limited_fallback_complete
+  Cross-family attestation: I, Gemini, am NOT in the `claude` provider family. My judgment closes the same-family operator-judged caveat the v1.9.5 D.6 gate carried.

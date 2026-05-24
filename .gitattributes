@@ -15,3 +15,11 @@ review-board/*.yaml -whitespace
 review-board/*.yaml text=auto
 review-board/.prompts/* -whitespace
 review-board/.prompts/* text=auto
+# v1.9.6+ cross-family dispatch transcript directories (e.g.,
+# review-board/v1-9-6-codex-transcripts/, v1-9-6-gemini-transcripts/).
+# These hold verbatim CLI captures whose SHA-256s are recorded in the
+# D.2 / D.5 artifact frontmatter — editing whitespace would invalidate
+# the hash binding, so exempt from the strict trailing-whitespace check
+# the same way as .raw/ and .prompts/.
+review-board/*-transcripts/* -whitespace
+review-board/*-transcripts/* text=auto

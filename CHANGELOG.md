@@ -3,6 +3,166 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
+## v1.9.6 — Self-Receipting Dogfood Re-Adjudication
+
+Narrow patch release that closes the v1.9.5 dogfood caveat
+(same-family claude D.5 verifier overlap) by re-running v1.9.5 D.5
+verification under a cross-family verifier (**Gemini**, model
+`gemini-3.1-pro-preview`) and widens the orchestrator-artifact
+re-adjudication overlap rule from exact family equality to
+provider equality. The v1.9.5 release tag is **not** rewritten —
+the cross-family rerun is post-release evidence carried on the
+v1.9.6 slice's main.
+
+**Driver.** Two v1.9.5 retro deferrals named v1.9.6 as the decision
+point: (1) re-adjudication candidate
+`ra-v195-claude-self-d5-verifier` queued the cross-family rerun, and
+(2) the provider-equality vs family-equality decision for the same-
+family overlap rule had been left to v1.9.6.
+
+**Verifier doctrine widening (`scripts/verify-lifecycle.sh`).** The
+orchestrator-artifact re-adjudication overlap rule at line
+3219-3228 widens from `fam in d2_d5_families` to
+`any(same_provider(fam, rf) for rf in d2_d5_families)`. The widened
+rule fires when the orchestrator artifact's `author_family` shares
+a provider equivalence class (per ADR-0007 §4 / the
+`same_provider()` helper at line 305) with any D.2 / D.5 receipt
+family — closing the `claude-opus` author + `claude-sonnet` D.5
+case that exact family-equality missed. The widening is
+**version-gated** on `_ver_tuple(manifest_version) >= (1, 9, 6)` at
+line 3299 (in-pattern with the existing
+`v171_required_phase_clarity` gate at line 1077), so v1.9.5
+manifests and fixtures stay valid under the rule they were
+authored against. The diagnostic wording changes from "overlaps
+D.2/D.5 receipt author_family set" to "is provider-equivalent to a
+D.2/D.5 receipt author_family" on the widened branch.
+
+**Schema bump (`manifest/deliverable-manifest.schema.yaml`).**
+`manifest_version` enum widens additively to include `"1.9.6"`. No
+new top-level fields. No schema changes to
+`manifest/lifecycle-receipt-inventory.schema.yaml`.
+
+**Three new fixtures (`examples/v1_9_6-self-receipting-dogfood-fixtures/`).**
+All stamp `manifest_version: "1.9.6"` so the widened rule fires:
+
+  1. `manifest-v196-provider-equality-fires-without-ref.yaml` —
+     `claude-opus` orchestrator + `claude-sonnet` D.5 receipt with NO
+     `re_adjudication_ref` on the D.3 / D.6 orchestrator artifacts.
+     Must exit 1 with diagnostic
+     `orchestrator-artifact-re-adjudication-missing` mentioning the
+     "provider-equivalent" phrasing.
+  2. `manifest-v196-provider-equality-passes-with-ref.yaml` — same
+     setup, but with `re_adjudication_ref` resolving to a queue
+     item. Must exit 0 with status
+     `provider_limited_fallback_complete`.
+  3. `manifest-v196-cross-provider-no-rule-fire.yaml` — `claude-opus`
+     orchestrator + all-gemini D.2 + gemini D.5 (codex + gpt blocked
+     at D.2 via fallback). Provider-equality does NOT fire. Must
+     exit 0.
+
+`scripts/verify-all.sh` gains a new `v1_9_6_self_receipting_fixtures`
+loop running all three fixtures with expected exit codes. All v1.9.5
+fixtures remain regression-clean under the version gate.
+
+**Cross-family v1.9.5 D.5 rerun (post-release evidence).** Gemini
+(`gemini-3.1-pro-preview`) re-verified the v1.9.5 D.5 evidence
+categories (`bash scripts/verify-all.sh` end-to-end, strict-P3
+regression spotcheck on issue-5, AC #1–#5 attestation per fixture,
+PR #36 round-2 v3-bypass guards, same-family caveat
+acknowledgment, provider-limited-fallback ceiling). Six-of-six
+`Approve` with specific exit-code and diagnostic citations. Rerun
+artifact:
+`review-board/v1-9-5-framework-slice-self-receipting-D.5-gemini-verifier-rerun-v1.9.6.md`.
+Hash-bound transcripts under `review-board/v1-9-6-gemini-transcripts/`.
+The re-adjudication candidate `ra-v195-claude-self-d5-verifier` is
+**closed**.
+
+**Spec clarifications
+(`docs/specs/v1.9.6-self-receipting-dogfood-readjudication-spec.md`).**
+The v1.9.5 spec §4.2 ambiguity ("does orchestrator_artifact
+frontmatter validation check `role` and `author_family`?") is
+closed: the narrower check (only `deliverable_id` + `phase`
+validated on artifact frontmatter) is intentional. The distinct
+`role` enum and the hash-binding of `author_family` via
+`output_artifact_sha256` make re-validation redundant.
+Documentation-only — no code change.
+
+**v1.9.6 lifecycle is genuinely cross-family.** Unlike v1.9.3 / 1.9.4
+/ 1.9.5 (which carried a host-classifier carry-forward and ran D.2
+codex operator-executed), v1.9.6 dispatched real `codex exec`
+(model `gpt-5.5`) for all three D.2 lenses and real `gemini -p`
+(model `gemini-3.1-pro-preview`) for D.5. The v1.9.6 D.6
+**carries no operator-judged same-family caveat**.
+
+**D.4 in-slice fix.** Codex D.2 alignment caught one miswired
+manifest cardinality_assertion (F1-ALIGN: grep window too narrow to
+capture the load-bearing `same_provider` call). Closed in D.4 with
+a tighter grep target and wider `-B 12` context.
+
+**Verifier tooling fix (PR #38 review).** `scripts/verify-gate-commands.sh`
+silently skipped manifest gate prerequisites following the first
+stdin-consuming command, because the loop at line 213 redirects
+`rows_file` onto stdin and `eval "$cmd"` at line 118 inherited it. The
+v1.9.6 manifest exposed the bug by ordering
+`bash scripts/verify-all.sh` (`G-test-1`) first — only 8 of 15 rows
+executed under the broken verifier. Fixed in-PR with `</dev/null` on
+the `eval` invocation; post-fix the verifier reports 15 PASS for the
+v1.9.6 manifest. Not a v1.9.6-introduced regression; pre-existing
+latent bug.
+
+**Doctrine refresh.** None required. The provider-equality
+widening is version-gated and the existing template language in
+`templates/15-verifier.md` § Self-receipting mode already covers
+the doctrine at the level of "same-family overlap stays
+non-strict" — the v1.9.6 change refines "same-family" into "same-
+provider" but the template's wording subsumes both.
+
+**Deferred to v1.9.7.**
+
+- `_ver_tuple()` hardening against malformed semver
+  (`"1.9.6-rc1"` / `"v1.9.6"` currently parse to `(0,0,0)`,
+  silently downgrading every version-gated rule). Mitigated today
+  by `verify-schema.sh` rejecting out-of-enum values before
+  `verify-lifecycle.sh` runs; v1.9.7 should fail closed in the
+  verifier itself.
+- Queue-item integrity layering between `verify-lifecycle.sh` and
+  `verify-re-adjudication.sh`. Operators running only
+  `verify-lifecycle.sh` can have `re_adjudication_ref` resolve to
+  a queue item with a fabricated `blocked_family_ref`; the latter
+  check is only in `verify-re-adjudication.sh`. v1.9.7 candidate:
+  either fold the integrity check into `verify-lifecycle.sh` or
+  make `verify-re-adjudication.sh` a hard prerequisite.
+- Transcript SHA-256 semantics for cross-family dispatch artifacts.
+  SHA-256s in frontmatter are tamper-evidence, not anti-forgery
+  provenance. v1.9.7 candidate: codify in a doctrine note (likely
+  `templates/15-verifier.md` or a new
+  `templates/16-cross-family-dispatch.md`) and ensure transcripts
+  are git-tracked from creation.
+- `--allow-warn` + v3 + legacy v1.5.1 `p3_exception` compatibility
+  regression-guard fixture. Carried from v1.9.5 retro; still
+  deferred (strict-P3 path needs `verify-family-dispatch.sh`-shaped
+  files not worth building solely for this guard).
+- Template 07 / 08 `supersedes` / `defers_to` section codification.
+  Carried from v1.9.4 retro item #6 (through v1.9.5).
+- Cross-template consistency verifier for D.6 prose vs manifest
+  command bodies.
+- [#26](https://github.com/ohjonathan/llm-dev-framework/issues/26)
+  (automate review-family chain-depth reporting) and
+  [#27](https://github.com/ohjonathan/llm-dev-framework/issues/27)
+  (live-doc stale-phrase sweep) — v1.10.0 candidates.
+
+**What this release does NOT do.**
+
+- Does not rewrite the v1.9.5 tag or release body. v1.9.5 stays
+  released as-is; the cross-family rerun is post-release evidence.
+- Does not certify strict-P3 for v1.9.6. The slice operates under
+  `framework-lifecycle` mode with `merge_authority:
+  recommendation_only`. Strict-P3 was not in scope.
+- Does not modify `scripts/verify-family-dispatch.sh` (G-scope-1
+  carried forward from v1.9.5).
+- Does not modify v1.9.5 fixtures or the v1.9.5 manifest. The
+  version gate preserves their semantics.
+
 ## v1.9.5 — Framework-Slice Self-Receipting Convention
 
 Patch release that lands the framework-slice self-receipting

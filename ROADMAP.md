@@ -27,6 +27,80 @@ bundle to `frameworks/llm-dev-vN+1/`.
 
 ---
 
+## v1.9.6 — Self-Receipting Dogfood Re-Adjudication
+
+**Driver.** Two v1.9.5 retro deferrals named v1.9.6 as the decision
+point: (1) re-adjudication candidate
+`ra-v195-claude-self-d5-verifier` queued a cross-family rerun of
+v1.9.5's claude-authored D.5 verifier, and (2) the deferred
+provider-equality vs family-equality decision for the same-family
+overlap rule needed to land.
+
+**Scope (v1.9.6 — narrow doctrine widening + cross-family rerun).**
+
+- `scripts/verify-lifecycle.sh` widens the orchestrator-artifact
+  re-adjudication overlap rule from exact family equality
+  (`fam in d2_d5_families`) to provider equality
+  (`any(same_provider(fam, rf) for rf in d2_d5_families)`).
+  **Version-gated** on `_ver_tuple(manifest_version) >= (1, 9, 6)`
+  so v1.9.5 fixtures stay valid under the rule they were authored
+  against. Reuses the existing `same_provider()` helper that already
+  backs the cross-provider-adversarial guardrail.
+- `manifest/deliverable-manifest.schema.yaml` widens
+  `manifest_version` enum to include `"1.9.6"`. No new fields.
+- `examples/v1_9_6-self-receipting-dogfood-fixtures/` adds three
+  rule-testing fixtures (fires-without-ref, passes-with-ref,
+  cross-provider-no-fire). `scripts/verify-all.sh` gains a parallel
+  `v1_9_6_self_receipting_fixtures` loop.
+- `review-board/v1-9-5-framework-slice-self-receipting-D.5-gemini-verifier-rerun-v1.9.6.md`
+  is **post-release evidence** authored on the v1.9.6 branch that
+  re-verifies v1.9.5's D.5 evidence categories under Gemini
+  (`gemini-3.1-pro-preview`). Six-of-six `Approve` with specific
+  exit-code citations. The re-adjudication candidate
+  `ra-v195-claude-self-d5-verifier` is **closed**.
+- `docs/specs/v1.9.6-self-receipting-dogfood-readjudication-spec.md`
+  clarifies that orchestrator_artifact frontmatter validation
+  intentionally checks only `deliverable_id` + `phase` — the
+  distinct `role` enum and `author_family` schema-binding via
+  `output_artifact_sha256` make re-validation redundant.
+- v1.9.6 lifecycle is genuinely cross-family: real `codex exec`
+  (gpt-5.5) for all three D.2 lenses; real `gemini -p`
+  (gemini-3.1-pro-preview) for D.5. The v1.9.3 / v1.9.4 / v1.9.5
+  host-classifier carry-forward did NOT apply. D.6 carries no
+  operator-judged same-family caveat.
+
+**Preserved invariants.** Strict-P3 stays strict; orchestrator
+artifacts NEVER discharge a missing receipt tuple and NEVER certify
+strict-P3. v1.9.5 fixtures + manifest are untouched. The v1.9.5 tag
+and release body are NOT rewritten — the cross-family rerun is
+post-release evidence.
+`scripts/verify-family-dispatch.sh` is untouched (G-scope-1 carried
+forward from v1.9.1 / v1.9.3 / v1.9.4 / v1.9.5).
+
+**Deferred to v1.9.7.**
+
+- `_ver_tuple()` hardening against malformed semver
+  (`"1.9.6-rc1"` / `"v1.9.6"` parse to `(0,0,0)`, silently
+  downgrading every version-gated rule). Mitigated by
+  `verify-schema.sh` rejecting out-of-enum values in the canonical
+  pipeline; v1.9.7 should fail closed in the verifier itself.
+  Surfaced as F1-ADV in v1.9.6 D.2 codex adversarial.
+- Queue-item integrity layering between `verify-lifecycle.sh` and
+  `verify-re-adjudication.sh`. F2-ADV.
+- Transcript SHA-256 semantics for cross-family dispatch artifacts.
+  F3-ADV.
+- `--allow-warn` + v3 + legacy v1.5.1 `p3_exception` compat
+  regression-guard fixture. Carried from v1.9.5 retro.
+- Template 07 / 08 `supersedes` / `defers_to` section codification.
+  Carried from v1.9.4 retro item #6 (through v1.9.5).
+- Cross-template consistency verifier for D.6 prose vs manifest
+  command bodies.
+
+#26 (review-family chain-depth reporting) and #27 (live-doc stale-
+phrase sweep) remain deferred to v1.10.0.
+
+---
+
 ## v1.9.5 — Framework-Slice Self-Receipting Convention
 
 **Driver.** The framework-slice self-receipting candidate split out

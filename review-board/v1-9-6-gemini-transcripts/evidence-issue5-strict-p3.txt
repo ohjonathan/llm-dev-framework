@@ -1,0 +1,5 @@
+  ↳ F37-info: phase='B.1' sibling receipts have no dispatch_batch_id / sequential_dispatch_caveat (manifest_version='1.6.0'; advisory under strict-P3 for v1.7.0+)
+  ↳ F37-info: phase='D.5' sibling receipts have no dispatch_batch_id / sequential_dispatch_caveat (manifest_version='1.6.0'; advisory under strict-P3 for v1.7.0+)
+  ↳ F37-info: phase='D.2' sibling receipts have no dispatch_batch_id / sequential_dispatch_caveat (manifest_version='1.6.0'; advisory under strict-P3 for v1.7.0+)
+verify-lifecycle: status=strict_p3_review_complete
+exit=0

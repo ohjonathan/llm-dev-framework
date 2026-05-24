@@ -1,0 +1,2 @@
+# raw transcript fixture — v1-9-6-fixture-dogfood-readjudication-D.2-claude-sonnet-peer
+completed: 1 dispatch

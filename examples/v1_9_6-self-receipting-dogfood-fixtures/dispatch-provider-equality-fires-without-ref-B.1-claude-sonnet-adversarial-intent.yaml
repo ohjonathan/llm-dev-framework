@@ -1,0 +1,7 @@
+intents:
+- dispatch_id: v1-9-6-fixture-dogfood-readjudication-provider-equality-fires-without-ref-B.1-claude-sonnet-adversarial
+  family: claude-sonnet
+  role: adversarial
+  phase: B.1
+  deliverable_id: v1-9-6-fixture-dogfood-readjudication
+  dispatch_method: provider-limited-fallback

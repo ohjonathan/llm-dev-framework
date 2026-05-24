@@ -1,0 +1,566 @@
+::: verify-schema.sh :::
+verify-schema: validating /Users/jonathanoh/Developer/workspaces/llm-dev-framework/manifest/example-manifest.yaml against /Users/jonathanoh/Developer/workspaces/llm-dev-framework/manifest/deliverable-manifest.schema.yaml
+ok -- validation done
+verify-schema: validating /Users/jonathanoh/Developer/workspaces/llm-dev-framework/manifest/example-user-facing-manifest.yaml against /Users/jonathanoh/Developer/workspaces/llm-dev-framework/manifest/deliverable-manifest.schema.yaml
+ok -- validation done
+verify-schema: OK (2 manifests validated)
+
+::: verify-tokens.sh :::
+verify-tokens: OK (all template tokens are defined)
+
+::: verify-frontmatter.sh :::
+verify-frontmatter: OK (frontmatter ⇔ body for all templates)
+
+::: verify-p3.sh :::
+verify-p3: OK — all manifests satisfy strict P3 (user-facing extension checked on 1 of 2 manifests)
+
+::: verify-pre-a.sh :::
+verify-pre-a: OK (1 manifest(s) with pre_a block validated; others skipped)
+
+::: verify-gate-categories.sh :::
+verify-gate-categories: OK (all six categories covered)
+
+::: verify-artifact-paths.sh :::
+verify-artifact-paths: OK (canonical_verdict / family_verdict / verification / product_verdict placeholders valid across 2 manifests)
+
+::: verify-hygiene-exemptions.sh :::
+verify-hygiene-exemptions: OK (no hygiene_exemptions declared across 13 manifests)
+
+::: verify-cross-repo-dependencies.sh :::
+verify-cross-repo-dependencies: OK (0 dependencies checked)
+
+::: verify-merge-authority.sh :::
+verify-merge-authority: OK (0 authority block(s) checked)
+
+::: verify-historical-receipt-gaps.sh :::
+verify-historical-receipt-gaps: OK (0 gap disposition(s) checked)
+
+::: verify-grep-gates.sh :::
+verify-grep-gates: OK (9 grep/rg gate(s) checked)
+
+::: verify-v1-9-metadata.sh :::
+verify-v1-9-metadata: OK (0 metadata item(s) checked)
+
+::: verify-portability.sh :::
+verify-portability: OK (no host-project strings in normative files)
+
+::: verify-circuit-breaker.sh :::
+verify-circuit-breaker: /Users/jonathanoh/Developer/workspaces/llm-dev-framework/manifest/example-manifest.yaml: phase B.1 round 1: 2 preserved (single round — no CB comparison)
+verify-circuit-breaker: /Users/jonathanoh/Developer/workspaces/llm-dev-framework/manifest/example-user-facing-manifest.yaml: no review_rounds declared (no-op, OK)
+verify-circuit-breaker: OK (rounds analyzed: 1; CB fires: 0; CB quiescent: 0)
+
+::: verify-family-dispatch.sh :::
+=== verify-family-dispatch (allow-pending) ===
+Intent:  /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/d8-runtime-state-dispatch-intent.yaml (3 dispatches)
+Result:  (not present yet) (0 completed, 3 pending)
+INFO pending:          d8-runtime-state-B.1-codex-alignment — awaiting dispatch
+INFO pending:          d8-runtime-state-B.1-gemini-adversarial — awaiting dispatch
+INFO pending:          d8-runtime-state-B.3-codex-consolidator — awaiting dispatch
+---
+verify-family-dispatch: OK — 0 verified, 3 pending (allow-pending)
+=== verify-family-dispatch (allow-pending) ===
+Intent:  /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/framework-integrity-remediation-D.2-dispatch-intent.yaml (3 dispatches)
+Result:  /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/framework-integrity-remediation-D.2-dispatch-result.yaml (3 completed, 0 pending)
+PASS framework-integrity-remediation-D.2-codex-alignment: codex/alignment — artifact framework-integrity-remediation-D.2-codex-alignment.md
+PASS framework-integrity-remediation-D.2-gemini-adversarial: gemini/adversarial — artifact framework-integrity-remediation-D.2-gemini-adversarial.md
+PASS framework-integrity-remediation-D.3-codex-meta-consolidator: codex/meta-consolidator — artifact framework-integrity-remediation-D.3-verdict.md
+---
+verify-family-dispatch: OK — 3 dispatches verified
+=== verify-family-dispatch (allow-pending) ===
+Intent:  /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/framework-integrity-remediation-dispatch-intent.yaml (3 dispatches)
+Result:  /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/framework-integrity-remediation-dispatch-result.yaml (3 completed, 0 pending)
+PASS framework-integrity-remediation-B.1-codex-alignment: codex/alignment — artifact framework-integrity-remediation-B.1-codex-alignment.md
+PASS framework-integrity-remediation-B.1-gemini-adversarial: gemini/adversarial — artifact framework-integrity-remediation-B.1-gemini-adversarial.md
+PASS framework-integrity-remediation-B.3-codex-meta-consolidator: codex/meta-consolidator — artifact framework-integrity-remediation-B.3-verdict.md
+---
+verify-family-dispatch: OK — 3 dispatches verified
+=== verify-family-dispatch (allow-pending) ===
+Intent:  /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/framework-integrity-remediation-r5-dispatch-intent.yaml (3 dispatches)
+Result:  /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/framework-integrity-remediation-r5-dispatch-result.yaml (3 completed, 0 pending)
+PASS framework-integrity-remediation-B.1-r5-codex-alignment: codex/alignment — artifact framework-integrity-remediation-B.1-r5-codex-alignment.md
+PASS framework-integrity-remediation-B.1-r5-gemini-adversarial: gemini/adversarial — artifact framework-integrity-remediation-B.1-r5-gemini-adversarial.md
+PASS framework-integrity-remediation-B.3-r5-codex-meta-consolidator: codex/meta-consolidator — artifact framework-integrity-remediation-B.3-r5-verdict.md
+---
+verify-family-dispatch: OK — 3 dispatches verified
+=== verify-family-dispatch (allow-pending) ===
+Intent:  /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/framework-integrity-remediation-r6-dispatch-intent.yaml (3 dispatches)
+Result:  /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/framework-integrity-remediation-r6-dispatch-result.yaml (3 completed, 0 pending)
+PASS framework-integrity-remediation-B.1-r6-codex-alignment: codex/alignment — artifact framework-integrity-remediation-B.1-r6-codex-alignment.md
+PASS framework-integrity-remediation-B.1-r6-gemini-adversarial: gemini/adversarial — artifact framework-integrity-remediation-B.1-r6-gemini-adversarial.md
+PASS framework-integrity-remediation-B.3-r6-codex-meta-consolidator: codex/meta-consolidator — artifact framework-integrity-remediation-B.3-r6-verdict.md
+---
+verify-family-dispatch: OK — 3 dispatches verified
+=== verify-family-dispatch (allow-pending) ===
+Intent:  /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/framework-integrity-remediation-r7-dispatch-intent.yaml (3 dispatches)
+Result:  /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/framework-integrity-remediation-r7-dispatch-result.yaml (3 completed, 0 pending)
+PASS framework-integrity-remediation-B.1-r7-codex-alignment: codex/alignment — artifact framework-integrity-remediation-B.1-r7-codex-alignment.md
+PASS framework-integrity-remediation-B.1-r7-gemini-adversarial: gemini/adversarial — artifact framework-integrity-remediation-B.1-r7-gemini-adversarial.md
+PASS framework-integrity-remediation-B.3-r7-codex-meta-consolidator: codex/meta-consolidator — artifact framework-integrity-remediation-B.3-r7-verdict.md
+---
+verify-family-dispatch: OK — 3 dispatches verified
+=== verify-family-dispatch (allow-pending) ===
+Intent:  /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/framework-integrity-remediation-r8-dispatch-intent.yaml (3 dispatches)
+Result:  /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/framework-integrity-remediation-r8-dispatch-result.yaml (3 completed, 0 pending)
+PASS framework-integrity-remediation-B.1-r8-codex-alignment: codex/alignment — artifact framework-integrity-remediation-B.1-r8-codex-alignment.md
+PASS framework-integrity-remediation-B.1-r8-gemini-adversarial: gemini/adversarial — artifact framework-integrity-remediation-B.1-r8-gemini-adversarial.md
+PASS framework-integrity-remediation-B.3-r8-codex-meta-consolidator: codex/meta-consolidator — artifact framework-integrity-remediation-B.3-r8-verdict.md
+---
+verify-family-dispatch: OK — 3 dispatches verified
+=== verify-family-dispatch (allow-pending) ===
+Intent:  /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/framework-integrity-remediation-r9-dispatch-intent.yaml (3 dispatches)
+Result:  /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/framework-integrity-remediation-r9-dispatch-result.yaml (3 completed, 0 pending)
+PASS framework-integrity-remediation-B.1-r9-codex-alignment: codex/alignment — artifact framework-integrity-remediation-B.1-r9-codex-alignment.md
+PASS framework-integrity-remediation-B.1-r9-gemini-adversarial: gemini/adversarial — artifact framework-integrity-remediation-B.1-r9-gemini-adversarial.md
+PASS framework-integrity-remediation-B.3-r9-codex-meta-consolidator: codex/meta-consolidator — artifact framework-integrity-remediation-B.3-r9-verdict.md
+---
+verify-family-dispatch: OK — 3 dispatches verified
+=== verify-family-dispatch (allow-pending) ===
+Intent:  /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/issue-5-lifecycle-receipts-B.1-dispatch-intent.yaml (5 dispatches)
+Result:  /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/issue-5-lifecycle-receipts-B.1-dispatch-result.yaml (5 completed, 0 pending)
+PASS issue-5-lifecycle-receipts-B.1-codex-alignment: codex/alignment — artifact issue-5-lifecycle-receipts-B.1-codex-alignment.md
+PASS issue-5-lifecycle-receipts-B.1-gemini-adversarial: gemini/adversarial — artifact issue-5-lifecycle-receipts-B.1-gemini-adversarial.md
+PASS issue-5-lifecycle-receipts-B.1-claude-sonnet-peer-r2: claude/peer — artifact issue-5-lifecycle-receipts-B.1-claude-sonnet-peer-r2.md
+PASS issue-5-lifecycle-receipts-B.1-claude-peer-r3: claude/peer — artifact issue-5-lifecycle-receipts-B.1-claude-peer-r3.md
+PASS issue-5-lifecycle-receipts-B.1-claude-sonnet-peer-r4: claude-sonnet/peer — artifact issue-5-lifecycle-receipts-B.1-claude-sonnet-peer-r4.md
+---
+verify-family-dispatch: OK — 5 dispatches verified
+=== verify-family-dispatch (allow-pending) ===
+Intent:  /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/issue-5-lifecycle-receipts-D.2-dispatch-intent.yaml (5 dispatches)
+Result:  /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/issue-5-lifecycle-receipts-D.2-dispatch-result.yaml (5 completed, 0 pending)
+PASS issue-5-lifecycle-receipts-D.2-codex-alignment: codex/alignment — artifact issue-5-lifecycle-receipts-D.2-codex-alignment.md
+PASS issue-5-lifecycle-receipts-D.2-gemini-adversarial: gemini/adversarial — artifact issue-5-lifecycle-receipts-D.2-gemini-adversarial.md
+PASS issue-5-lifecycle-receipts-D.2-claude-sonnet-peer-r2: claude/peer — artifact issue-5-lifecycle-receipts-D.2-claude-sonnet-peer-r2.md
+PASS issue-5-lifecycle-receipts-D.2-claude-peer-r3: claude/peer — artifact issue-5-lifecycle-receipts-D.2-claude-peer-r3.md
+PASS issue-5-lifecycle-receipts-D.2-claude-sonnet-peer-r4: claude-sonnet/peer — artifact issue-5-lifecycle-receipts-D.2-claude-sonnet-peer-r4.md
+---
+verify-family-dispatch: OK — 5 dispatches verified
+=== verify-family-dispatch (allow-pending) ===
+Intent:  /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/issue-5-lifecycle-receipts-D.5-dispatch-intent.yaml (9 dispatches)
+Result:  /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/issue-5-lifecycle-receipts-D.5-dispatch-result.yaml (9 completed, 0 pending)
+PASS issue-5-lifecycle-receipts-D.5-codex-verifier: codex/verifier — artifact issue-5-lifecycle-receipts-D.5-codex-verifier.md
+PASS issue-5-lifecycle-receipts-D.5-gemini-verifier: gemini/verifier — artifact issue-5-lifecycle-receipts-D.5-gemini-verifier.md
+PASS issue-5-lifecycle-receipts-D.5-claude-sonnet-verifier-r2: claude/verifier — artifact issue-5-lifecycle-receipts-D.5-claude-sonnet-verifier-r2.md
+PASS issue-5-lifecycle-receipts-D.5-claude-verifier-r3: claude/verifier — artifact issue-5-lifecycle-receipts-D.5-claude-verifier-r3.md
+PASS issue-5-lifecycle-receipts-D.5-claude-sonnet-verifier-r4: claude-sonnet/verifier — artifact issue-5-lifecycle-receipts-D.5-claude-sonnet-verifier-r4.md
+PASS issue-5-lifecycle-receipts-D.5-codex-verifier-r5: codex/verifier — artifact issue-5-lifecycle-receipts-D.5-codex-verifier-r5.md
+PASS issue-5-lifecycle-receipts-D.5-gemini-verifier-r5: gemini/verifier — artifact issue-5-lifecycle-receipts-D.5-gemini-verifier-r5.md
+PASS issue-5-lifecycle-receipts-D.5-codex-verifier-r6: codex/verifier — artifact issue-5-lifecycle-receipts-D.5-codex-verifier-r6.md
+PASS issue-5-lifecycle-receipts-D.5-gemini-verifier-r6: gemini/verifier — artifact issue-5-lifecycle-receipts-D.5-gemini-verifier-r6.md
+---
+verify-family-dispatch: OK — 9 dispatches verified
+=== verify-family-dispatch (allow-pending) ===
+Intent:  /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/v1.3.0-dispatch-intent.yaml (11 dispatches)
+Result:  /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/v1.3.0-dispatch-result.yaml (11 completed, 0 pending)
+PASS llm-dev-v1.3.0-codex-adversarial: codex/adversarial — artifact v1.3.0-review-codex-adversarial.md
+PASS llm-dev-v1.3.0-codex-consolidator: codex/meta-consolidator — artifact v1.3.0-review-codex.md
+PASS llm-dev-v1.3.0-gemini-peer: gemini/peer — artifact v1.3.0-review-gemini-peer.md
+PASS llm-dev-v1.3.0-gemini-alignment: gemini/alignment — artifact v1.3.0-review-gemini-alignment.md
+PASS llm-dev-v1.3.0-gemini-adversarial: gemini/adversarial — artifact v1.3.0-review-gemini-adversarial.md
+PASS llm-dev-v1.3.0-gemini-consolidator: gemini/meta-consolidator — artifact v1.3.0-review-gemini.md
+PASS llm-dev-v1.3.0-codex-peer: codex/peer — artifact v1.3.0-review-codex-peer.md
+PASS llm-dev-v1.3.0-codex-alignment: codex/alignment — artifact v1.3.0-review-codex-alignment.md
+PASS llm-dev-v1.3.0-codex-consolidator-v2: codex/meta-consolidator — artifact v1.3.0-review-codex-v2.md
+PASS llm-dev-v1.3.0-b3-canonical: codex/canonical-consolidator — artifact v1.3.0-spec-verdict.md
+PASS llm-dev-v1.3.0-gemini-audit: gemini/audit — artifact v1.3.0-gemini-audit.md
+---
+verify-family-dispatch: OK — 11 dispatches verified
+=== verify-family-dispatch (allow-pending) ===
+Intent:  /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/v1.4.0-release-dispatch-intent.yaml (5 dispatches)
+Result:  /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/v1.4.0-release-dispatch-result.yaml (4 completed, 1 pending)
+INFO pending:          llm-dev-v1.4.0-claude-peer — awaiting dispatch
+PASS llm-dev-v1.4.0-codex-alignment: codex/alignment — artifact v1.4.0-review-codex-alignment.md
+PASS llm-dev-v1.4.0-gemini-adversarial: gemini/adversarial — artifact v1.4.0-review-gemini-adversarial.md
+PASS llm-dev-v1.4.0-codex-consolidator: codex/meta-consolidator — artifact v1.4.0-spec-verdict.md
+PASS llm-dev-v1.4.0-gemini-audit: gemini/audit — artifact v1.4.0-gemini-audit.md
+---
+verify-family-dispatch: OK — 4 verified, 1 pending (allow-pending)
+
+::: verify-shellcheck.sh :::
+verify-shellcheck: OK (45 scripts clean at severity=warning)
+
+::: verify-version-bump.sh :::
+verify-version-bump: OK (CHANGELOG latest '1.9.2' ∈ enum ['1.0.0', '1.1.0', '1.1.1', '1.2.0', '1.3.0', '1.4.0', '1.4.1', '1.4.2', '1.5.0', '1.5.1', '1.6.0', '1.6.1', '1.6.2', '1.7.0', '1.7.1', '1.8.0', '1.9.0', '1.9.2', '1.9.3', '1.9.4', '1.9.5', '1.9.6']; all 13 historical version(s) preserved)
+
+::: verify-watch-item.sh :::
+verify-watch-item: OK (no-op: 2 manifest(s) without on-disk review artifacts to check)
+
+::: verify-self-review-caveat.sh :::
+verify-self-review-caveat: OK (no-op: 2 manifest(s) without declared caveats or matching on-disk artifacts)
+
+::: verify-advisory-stress-test.sh :::
+verify-advisory-stress-test: OK (0 consolidator artifact(s) Part-A checked, 1 manifest(s) no-op; Part-B sidecar non-cardinality assertion held)
+
+::: verify-d6-gate.sh (fixture) :::
+verify-d6-gate: OK (11 rows validated; all PASSED with allowed evidence class)
+
+::: verify-lifecycle-claim.sh (fixtures) :::
+  PASS lifecycle-claim-happy-path.md (--retro, exit=0)
+  PASS lifecycle-claim-hollow-artifact.md (--retro, exit=1)
+  PASS lifecycle-claim-missing-artifact.md (--retro, exit=1)
+  PASS lifecycle-claim-label-bypass.md (--retro, exit=1)
+  PASS lifecycle-claim-outside-framework.md (--archive-log, exit=0)
+  PASS lifecycle-claim-user-facing.md (--retro, exit=0)
+  PASS lifecycle-claim-missing-product-verdict.md (--retro, exit=1)
+  PASS lifecycle-claim-author-family-bypass.md (--retro, exit=1)
+  PASS lifecycle-claim-missing-role.md (--retro, exit=1)
+  PASS lifecycle-claim-same-provider-adversarial.md (--retro, exit=1)
+  PASS lifecycle-claim-invalid-backing-frontmatter.md (--retro, exit=1)
+  PASS lifecycle-claim-product-cardinality.md (--retro --manifest lifecycle-claim-fixtures/manifest-multi-b1.yaml, exit=1)
+  PASS no-arg-usage-error (exit=64)
+
+::: provider-limited-exception-fixture.py :::
+  PASS dispatch-bundle-require-complete (exit=0)
+  PASS strict-without-allow-warn-fails (exit=1)
+  PASS named-exception-with-allow-warn-passes (exit=0)
+  PASS allow-warn-without-exception-fails (exit=1)
+  PASS allow-warn-with-non-p3-defect-fails (exit=1)
+
+::: check-meta-orchestrator-handoff.sh (fixtures) :::
+  PASS good-full-checklist.md (exit=0)
+  PASS bad-no-fallback-continuation.md (exit=1)
+  PASS no-arg-usage-error (exit=64)
+
+::: verify-lifecycle.sh (fixtures) :::
+  PASS manifest-strict-happy.yaml (exit=0)
+  PASS manifest-missing-family.yaml (exit=1)
+  PASS manifest-no-receipts.yaml (exit=1)
+  PASS manifest-hash-mismatch.yaml (exit=1)
+  PASS manifest-self-authored.yaml (exit=1)
+  PASS manifest-fallback-as-strict.yaml (exit=1)
+  PASS manifest-fallback-warning-only.yaml (exit=0 --allow-warn)
+  PASS manifest-frontmatter-mismatch.yaml (exit=1)
+  PASS manifest-same-provider-adversarial.yaml (exit=1)
+  PASS manifest-codex-gpt-same-provider-adversarial.yaml (exit=1)
+  PASS manifest-parallel-batch-happy.yaml (exit=0)
+  PASS manifest-parallel-batch-missing.yaml (exit=1)
+  PASS manifest-parallel-sequential-caveat.yaml (exit=0)
+  PASS env-guard-rejects-skip-flag (exit=64)
+
+::: verify-lifecycle.sh --mode provider-limited-fallback (fixtures) :::
+  PASS manifest-v18-valid-fallback.yaml --mode provider-limited-fallback (exit=0)
+  PASS manifest-v18-valid-fallback.yaml --mode strict-p3 (exit=1)
+  PASS manifest-v18-missing-blockage-evidence.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v18-missing-re-adj.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v18-operator-judged-clean.yaml --mode provider-limited-fallback (exit=0)
+  PASS manifest-v18-operator-judged-missing-disclosure.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v18-mechanical-stub-only.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v18-blocked-family-unknown-ref.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v18-wrong-family-discharge.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v18-provider-blockage-bad-sha.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v18-yaml-int-sha-bypass.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v18-provider-scoped-happy.yaml --mode provider-limited-fallback (exit=0)
+  PASS manifest-v18-provider-ref-discharge.yaml --mode provider-limited-fallback (exit=0)
+  PASS manifest-v18-cross-pollination.yaml --mode provider-limited-fallback (exit=1)
+
+::: v1.9.x fallback fixtures (provider-limited-fallback mode, no --skip-dispatch-verification) :::
+  PASS manifest-v18-external-cli-fell-back-to-no-cli.yaml --mode provider-limited-fallback (exit=0)
+  PASS manifest-v18-fallback-output-hash-mismatch.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v18-fallback-transcript-hash-mismatch.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v18-fallback-dispatch-result-path-missing.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v18-fallback-intent-says-external-cli-no-reason.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v18-fallback-dispatch-artifact-mismatch.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v18-fallback-missing-artifact-sha.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v18-fallback-lookup-wrong-first-correct-second.yaml --mode provider-limited-fallback (exit=0)
+  PASS manifest-v18-fallback-lookup-no-match-ambiguous.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v18-fallback-lookup-covering-wrong-first.yaml --mode provider-limited-fallback (exit=0)
+  PASS manifest-v18-fallback-lookup-exact-failed-loose-completed.yaml --mode provider-limited-fallback (exit=1)
+
+::: v1.9.5 self-receipting fixtures (provider-limited-fallback mode, no --skip-dispatch-verification) :::
+  PASS manifest-v195-self-receipted-pass.yaml --mode provider-limited-fallback (exit=0)
+  PASS manifest-v195-no-inventory-review-pending.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v195-same-family-non-strict.yaml --mode provider-limited-fallback (exit=0)
+  PASS manifest-v195-bad-receipt-hash.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v195-bad-orchestrator-artifact-hash.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v195-missing-orchestrator-d6.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v195-d6-cites-bad-sha.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v195-strict-p3-rejects-counts-toward-true.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v195-v3-missing-orchestrator-artifacts.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v195-v3-empty-orchestrator-artifacts.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v195-v3-malformed-orchestrator-artifacts.yaml --mode provider-limited-fallback (exit=1)
+
+::: v1.9.6 self-receipting dogfood re-adjudication fixtures (provider-limited-fallback mode) :::
+  PASS manifest-v196-provider-equality-fires-without-ref.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v196-provider-equality-passes-with-ref.yaml --mode provider-limited-fallback (exit=0)
+  PASS manifest-v196-cross-provider-no-rule-fire.yaml --mode provider-limited-fallback (exit=0)
+
+::: verify-re-adjudication.sh (fixtures) :::
+  PASS manifest-re-adj-valid-pending.yaml (exit=0)
+  PASS manifest-re-adj-missing-artifact.yaml (exit=1)
+  PASS manifest-re-adj-unknown-family.yaml (exit=1)
+  PASS manifest-re-adj-closed-without-reason.yaml (exit=1)
+  PASS manifest-re-adj-superseded-without-ref.yaml (exit=1)
+  PASS manifest-re-adj-outside-repo.yaml (exit=1)
+
+::: verify-d6-gate.sh --strict-p3 (fixtures) :::
+  PASS d6-strict-fixture-passing.md (plain) exit=0
+  PASS d6-strict-fixture-passing.md --strict-p3 exit=1
+  PASS d6-strict-fixture-passing.md --strict-p3 --skip-dispatch-verification --manifest examples/lifecycle-receipt-fixtures/manifest-strict-happy.yaml exit=0
+  PASS d6-strict-fixture-missing-row.md (plain) exit=0
+  PASS d6-strict-fixture-missing-row.md --strict-p3 exit=1
+
+::: verify-lifecycle.sh production strict-P3 (issue-5 deliverable) :::
+  PASS issue-5-lifecycle-receipts strict_p3_review_complete (no --skip-dispatch-verification)
+
+::: check-handoff.sh (example-manifest.yaml) :::
+check-handoff: OK — handoff checks pass for /Users/jonathanoh/Developer/workspaces/llm-dev-framework/manifest/example-manifest.yaml
+
+::: check-handoff.sh (example-user-facing-manifest.yaml) :::
+check-handoff: OK — handoff checks pass for /Users/jonathanoh/Developer/workspaces/llm-dev-framework/manifest/example-user-facing-manifest.yaml
+
+::: post-rebase-tracker-restamp.sh (fixture) :::
+post-rebase-tracker-restamp: rewrites=0 unresolved=0
+
+::: r26-relative-path-fixture.py :::
+R-26 relative-path fixture: PASS — buggy detected, fixed correct, real-invalidated detected, clean path clean, outside-repo ignored
+
+::: r24-unicode-label-fixture.py :::
+R-24 unicode-label fixture: PASS — ZWSP bypass closed, fullwidth-hyphen normalized, unfenced prose still counts, fences/backticks still strip.
+
+::: r25-self-review-fixture.py :::
+R-25 self-review fixture: PASS — legacy proxy semantics intact (cases A–G); F34 v1.7.0 explicit-identity branch (cases A2–G2) hard-fails on author/reviewer overlap, exempts cross-family substrate routing, exempts meta-orchestrator-only matches, and falls back to legacy when no explicit author set.
+
+::: m8-artifact-root-fixture.py :::
+M8 artifact-root fixture: PASS — legacy default preserved, configured root accepted, CLI/intent mismatch rejected, traversal + symlink walk rejection hold, artifact_root escape rejected (1.1-fix).
+
+::: gpt-via-codex-fixture.py :::
+  PASS native codex passes
+  PASS native gemini passes
+  PASS native claude passes
+  PASS gpt-via-codex happy
+  PASS gpt-via-codex missing exec_cli
+  PASS gpt-via-codex wrong exec_cli=claude
+  PASS gpt-via-codex wrong exec_cli=gemini
+  PASS gpt-via-codex intent expected_cli missing
+  PASS gpt-via-codex intent expected_cli=gpt
+  PASS gpt-via-codex intent expected_cli=gemini
+  PASS gpt-via-claude (foreign stem)
+  PASS gpt-via-gemini (foreign stem)
+  PASS codex-via-gpt-stem (impossible)
+  PASS gemini-via-codex (not gpt)
+  PASS claude-via-codex (not gpt)
+  PASS empty execution_provider skips B7
+
+PASS: gpt-via-codex-fixture (16 cases + 4 conjunction checks)
+
+::: adopter-root-anchoring-fixture.py :::
+  PASS self-test layout (frameworks/)
+  PASS adopter layout (.llm-dev/config.yaml primary)
+  PASS adopter without config marker (.git fallback)
+  PASS adopter with manifests/ marker only
+  PASS verifier intent_path walk
+  PASS adopter without any markers (final-fallback to parent.parent)
+
+PASS: adopter-root-anchoring-fixture (6 cases + 1 dominance check)
+
+::: adopter-root-anchoring-bash-fixture.sh :::
+  PASS self-test layout (.git at /repo)
+  PASS adopter layout (.llm-dev/config.yaml present)
+  PASS adopter .git fallback
+  PASS gitlink submodule (.git as file, not dir)
+  PASS manifests/ marker fallback
+  PASS no markers → fallback to bundle.parent.parent
+PASS: adopter-root-anchoring-bash-fixture (6 cases)
+
+::: embedded-python-adopter-root-fixture.sh :::
+  PASS case1 F19: artifact resolves under <adopter>/review-board/
+  PASS case1 F23: result-file resolves under <adopter>/review-board/
+  PASS case2 F19: legacy bundle-relative review-board/ unchanged
+  PASS case3 F19: traversal rejected (OUTSIDE)
+  PASS case4 F19: _invalidated/ component rejected
+  PASS case5 F19: absolute path outside repo rejected (OUTSIDE)
+  PASS case6 F19: symlinked artifact root rejected
+  PASS case7 F23: result-file traversal rejected (OUTSIDE)
+  PASS case8 F23: wrong suffix rejected
+PASS: embedded-python-adopter-root-fixture (8 cases)
+
+::: m5-fallback-chain-fixture.py :::
+M5 fallback-chain fixture: PASS — primary-success no-op, non-429 errors ignored, recovered-internal-retry classified, exit-0 non-verdict 429 falls back, empty chain escalates, 1-fallback success promotes, 2-fallback bound enforced (3rd never tried), chain exhaustion records reason, fallback recovered-internal-retry promotes, cross-family fallback literals reject, long non-verdict stdout rejects, 429-regex anchored against digit-adjacent false-positives.
+
+::: gemini-wrapper-maintenance-fixture.py :::
+Gemini wrapper maintenance fixture: PASS
+
+::: s8-anchor-parity-fixture.py :::
+s8-anchor-parity-fixture: OK (6 cases)
+
+::: verify-watch-item-fixture.py :::
+verify-watch-item-fixture: OK (10 cases)
+
+::: verify-self-review-caveat-fixture.py :::
+verify-self-review-caveat-fixture: OK (11 cases)
+
+::: install-adopter-fixture.sh :::
+install-adopter-fixture: adopter=/var/folders/6v/tzqrvzr90gv6f6wl3y4w3k440000gn/T/tmp.CEoYfjORHW
+install-adopter-fixture: sandbox_bundle=/var/folders/6v/tzqrvzr90gv6f6wl3y4w3k440000gn/T/tmp.e6HFGWwxnR
+  PASS installer exits 0 on initial install
+  PASS .llm-dev/config.yaml exists
+  PASS framework_path is repo-relative (.llm-dev/framework)
+  PASS framework_path is NOT absolute
+  PASS framework_ref pinned to v9.9.9-fixture-a
+  PASS .llm-dev/framework/scripts/verify-adopter.sh executable
+  PASS .llm-dev/framework/examples/day-one.sh executable
+  PASS scripts/llm-dev executable
+  PASS scripts/llm-dev has bash shebang
+  PASS scripts/llm-dev byte-identical to framework source
+  PASS scripts/llm-dev doctor exits 0
+  PASS absolute scripts/llm-dev doctor from another repo exits 0
+  PASS installer exits 0 on idempotent re-run
+  PASS config unchanged after idempotent re-run
+  PASS wrapper unchanged after idempotent re-run
+  PASS agents install (first run) exits 0
+  PASS AGENTS.md contains start marker
+  PASS AGENTS.md contains end marker
+  PASS agents install (second run) exits 0
+  PASS AGENTS.md byte-identical across re-runs
+  PASS agents install exits 0 with CRLF/indented llm-dev markers
+  PASS CRLF/indented llm-dev markers are refreshed in place
+  PASS CRLF/indented llm-dev marker refresh contains exactly one block
+  PASS agents install (with user-custom suffix) exits 0
+  PASS user-custom content survives refresh
+  PASS agents install exits 0 with generated USER CUSTOM AGENTS.md
+  PASS llm-dev block inserted inside USER CUSTOM section
+  PASS existing USER CUSTOM content preserved
+  PASS agents install second run exits 0 with generated USER CUSTOM AGENTS.md
+  PASS generated USER CUSTOM AGENTS.md byte-identical across re-runs
+  PASS generated AGENTS.md contains exactly one llm-dev block
+  PASS agents install exits 0 with stale outside llm-dev block
+  PASS stale outside llm-dev block migrates into USER CUSTOM section
+  PASS stale outside llm-dev block removed
+  PASS migrated AGENTS.md contains exactly one llm-dev block
+  PASS agents install exits 0 with CRLF USER CUSTOM markers
+  PASS CRLF USER CUSTOM markers receive llm-dev block inside section
+  PASS agents install exits 0 with indented USER CUSTOM markers
+  PASS indented USER CUSTOM markers receive llm-dev block inside section
+  PASS agents install exits 0 when USER CUSTOM marker examples are fenced
+  PASS fenced USER CUSTOM marker examples are ignored
+  PASS agents install exits 0 with symlinked AGENTS.md
+  PASS symlinked AGENTS.md remains a symlink
+  PASS symlinked AGENTS.md target receives llm-dev block
+  PASS agents install refuses AGENTS.md directory with diagnostic
+  PASS agents install refuses dangling AGENTS.md symlink with diagnostic
+  PASS agents install refuses symlinked AGENTS.md directory target
+  PASS agents install refuses non-writable AGENTS.md with diagnostic
+  PASS scripts/llm-dev new fixture-deliverable exits 0
+  PASS manifests/fixture-deliverable.yaml created
+  PASS docs/trackers/fixture-deliverable.md created
+  PASS scripts/llm-dev verify <scaffolded-manifest> exits 0
+  PASS scripts/llm-dev update --to <ref> exits 0
+  PASS framework_ref rewritten to v9.9.9-fixture-b in config
+  PASS no-tag remote fallback install exits 0
+  PASS no-tag remote fallback pins framework_ref to main
+  PASS no-tag remote fallback verify-adopter.sh executable
+  PASS no-tag remote fallback doctor exits 0
+  PASS plain-copy fallback install exits 0
+  PASS plain-copy fallback framework is not git-backed
+  PASS plain-copy fallback verify-adopter.sh executable
+  PASS plain-copy fallback day-one.sh executable
+  PASS plain-copy fallback doctor exits 0
+  PASS no maintainer-machine absolute paths in generated config
+  PASS no maintainer-machine absolute paths in generated AGENTS.md
+  PASS git diff --check clean on adopter staged content
+
+install-adopter-fixture: PASSED (all assertions)
+
+::: verify-advisory-stress-test-fixture.py :::
+verify-advisory-stress-test-fixture: OK (15 cases)
+
+::: verdict-shape-predicate-fixture.py :::
+  PASS happy -> verdict_shaped (vocab=approve)
+  PASS missing-frontmatter -> shape_invalid (vocab=None)
+  PASS missing-verdict-heading -> shape_invalid (vocab=None)
+  PASS unsupported-vocab -> shape_invalid (vocab=None)
+  PASS code-fenced-artifact -> shape_invalid (vocab=None)
+  PASS summary-stub -> shape_invalid (vocab=None)
+  PASS prompt-echo -> shape_invalid (vocab=None)
+  PASS empty -> shape_invalid (vocab=None)
+  PASS bad-status -> shape_invalid (status: draft rejected)
+  PASS missing-role -> shape_invalid (role required)
+  PASS case-insensitive (## verdict / APPROVE accepted)
+  PASS status-approved -> verdict_shaped
+  PASS concur -> verdict_shaped (vocab=concur)
+  PASS request-changes -> verdict_shaped
+
+verdict-shape-predicate-fixture: OK
+
+::: f36-wrapper-integration-fixture.py :::
+  PASS case1 gemini-429-recovered (verdict-shaped stdout + 429 stderr → caveat, completed)
+  PASS case2 gemini-429-empty-fails (empty stdout + 429 stderr → still fails)
+  PASS case3 codex-promotion-happy (summary stub artifact + verdict-shaped raw → promotion)
+  PASS case4 codex-promotion-fail-closed (summary stub + non-verdict raw → fail, no write)
+
+F36 wrapper integration fixture: PASS — Gemini 429 shape-gated recovery + Codex/GPT raw-transcript promotion (happy + fail-closed) hold.
+
+::: v1_7_1-adopter-root-containment-fixture.py :::
+::: v1.7.1 Workstream A — adopter-root containment :::
+  PASS (1) adopter-relative artifact path → contained
+  PASS (2) resolve_adopter_root from inside .llm-dev/framework returns adopter
+  PASS (3) path under .llm-dev/framework rejected in adopter mode
+  PASS (4) absolute path outside adopter rejected
+  PASS (5) symlink escape fails after realpath
+  PASS (6) self-test mode allows paths under framework
+  PASS (7) ContainmentError diagnostic contains all six contract lines
+  PASS (8) resolve_framework_root walks up to framework.md + scripts/llm-dev
+::: v1.7.1 Workstream A: 8 passed, 0 failed
+
+::: v1_7_1-gemini-workspace-fixture.py :::
+::: v1.7.1 Workstream B — Gemini cwd anchored at adopter root :::
+  PASS (1) gemini branch wraps invocation in `(cd "$repo_root" && ...)`
+  PASS (2) codex branch is not wrapped in `(cd "$repo_root" && ...)`
+  PASS (3) claude branch is not wrapped in `(cd "$repo_root" && ...)`
+  PASS (4) gpt branch is not wrapped in `(cd "$repo_root" && ...)`
+  PASS (5) v171_containment_check function is defined
+  PASS (6) v171_containment_check called for --artifact-path
+  PASS (7) v171_containment_check called for --result-file
+  PASS (8) helper imports adopter_root from $bundle/scripts/_lib (F32 pattern)
+::: v1.7.1 Workstream B: 8 passed, 0 failed
+
+::: v1_7_1-required-phase-clarity-fixture.py :::
+::: v1.7.1 Workstream D — strict-P3 required-phase clarity :::
+  PASS (1) v1.7.1 missing B.1 — per-phase named diagnostic
+  PASS (2) v1.7.1 missing D.2 — per-phase named diagnostic
+  PASS (3) v1.7.1 missing D.5 verifier — per-phase named diagnostic
+  PASS (4) v1.7.0 missing B.1 — preserves v1.7.0 collapsed message
+  PASS (5) v1.7.1 diagnostics include B.3/D.3 fast-path + D.6 advisory
+::: v1.7.1 Workstream D: 5 passed, 0 failed
+
+::: v1_7_1-hygiene-exemption-fixture.py :::
+::: v1.7.1 Workstream C — receipt-safe artifact hygiene :::
+  PASS (1) exact path + sha + receipt + named gate → PASS
+  PASS (2) hash mismatch → FAIL with redispatch/supersede hint
+  PASS (3) glob metacharacter in artifact_path → FAIL
+  PASS (4) directory entry → FAIL
+  PASS (5) rule wildcard `*` → FAIL
+  PASS (6) receipt run_id not in inventory → FAIL
+  PASS (7) receipt sha256 disagrees with exemption sha256 → FAIL
+  PASS (8) no hygiene_exemptions declared → PASS clean
+::: v1.7.1 Workstream C: 8 passed, 0 failed
+
+::: v1_7_1-verify-staging-fixture.sh :::
+::: v1.7.1 Workstream E — verify-staging :::
+  PASS (1) happy path: expected staged, forbid clean (exit=0)
+  PASS (2) expected path missing → exit 1 (exit=1)
+  PASS (3) forbidden path staged → exit 1 (exit=1)
+  PASS (4a) submodule-untracked default → exit 1 (exit=1)
+  PASS (4b) --allow-submodule-untracked → exit 0 (exit=0)
+  PASS (5) --max-untracked threshold exceeded → exit 1 (exit=1)
+  PASS (6) -h emits usage → exit 0 (exit=0)
+::: v1.7.1 Workstream E: 7 passed, 0 failed
+
+::: explain-recovery-fixture.py :::
+  PASS manifest-parallel-batch-missing.yaml -> parallelism-attestation-missing
+  PASS manifest-frontmatter-mismatch.yaml -> receipt-present-artifact-frontmatter-invalid
+  PASS manifest-self-authored.yaml -> dispatch-attestation-failed
+  PASS manifest-hash-mismatch.yaml -> receipt-present-artifact-frontmatter-invalid
+  PASS diagnostic-only invariant (inventory mtime unchanged)
+  PASS happy fixture under --explain-recovery emits no classifications
+
+--explain-recovery fixture: PASS — F35/F36/F37 recovery classifier maps the four exercised problem classes to the expected `recovery_class:` strings with actionable next-action hints; diagnostic-only invariant holds (inventory mtime unchanged); passing fixtures emit no classifications.
+
+::: v1_9_backlog_hardening_fixture.py :::
+v1_9_backlog_hardening_fixture: OK
+
+::: runtime-overlay-fixture.py :::
+runtime-overlay-fixture: OK
+
+-----------------------------------------------------------------
+verify-all: PASSED
+exit=0

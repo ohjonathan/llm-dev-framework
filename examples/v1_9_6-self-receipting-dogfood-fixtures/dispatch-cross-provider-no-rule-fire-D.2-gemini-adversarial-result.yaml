@@ -1,0 +1,19 @@
+results:
+- dispatch_id: v1-9-6-fixture-dogfood-readjudication-cross-provider-no-rule-fire-D.2-gemini-adversarial
+  family: gemini
+  role: adversarial
+  phase: D.2
+  deliverable_id: v1-9-6-fixture-dogfood-readjudication
+  status: completed
+  exit_code: 0
+  prompt_sha256: dacb0e7b15032e18d2deae6c57477f6f291c3aad1fff7a57e2d964501d42a34a
+  artifact_path: examples/v1_9_6-self-receipting-dogfood-fixtures/artifacts/v1-9-6-fixture-dogfood-readjudication-cross-provider-no-rule-fire-D.2-gemini-adversarial.md
+  artifact_sha256: e35394805fbb8ab512acee81aa45c084b789b06f2f7fd416bd5dedd636c7f2be
+  started_at: '2026-05-23T00:00:00Z'
+  ended_at: '2026-05-23T00:00:30Z'
+  evidence_cap: direct-run
+  execution_provider: gemini
+  execution_cli: gemini
+  raw_output_path: examples/v1_9_6-self-receipting-dogfood-fixtures/artifacts/v1-9-6-fixture-dogfood-readjudication-cross-provider-no-rule-fire-D.2-gemini-adversarial.raw.txt
+  dispatch_method: provider-limited-fallback
+  fallback_reason: codex CLI harness-blocked under FW-DEFICIENCY-001

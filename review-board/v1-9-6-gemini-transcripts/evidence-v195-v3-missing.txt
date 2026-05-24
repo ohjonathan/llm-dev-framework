@@ -1,0 +1,3 @@
+verify-lifecycle: FAIL — orchestrator-artifact-required-under-v3: schema_version=3 requires orchestrator_artifacts[]; the field is missing. Adopters who do not want the framework-slice self-receipting convention must stay on schema_version 2.
+verify-lifecycle: status=review_pending
+exit=1

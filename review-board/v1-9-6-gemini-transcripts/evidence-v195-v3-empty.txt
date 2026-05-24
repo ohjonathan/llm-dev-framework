@@ -1,0 +1,3 @@
+verify-lifecycle: FAIL — orchestrator-artifact-required-under-v3: schema_version=3 requires orchestrator_artifacts[] to be non-empty (minItems: 1). An empty list defeats the convention's load-bearing claim.
+verify-lifecycle: status=review_pending
+exit=1
