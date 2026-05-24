@@ -113,6 +113,10 @@ If all strict evidence passes, the exact final status string is:
 
 `strict_p3_review_complete`
 
+Strict-P3 requires three non-author-family CLIs actually dispatched in this
+session, with `scripts/verify-family-dispatch.sh --require-complete` exiting
+0. A 2-of-3 family dispatch is provider-limited fallback by definition.
+
 ## 5. Provider-limited fallback path
 
 If strict dispatch is unavailable, continue under provider-limited fallback.
@@ -129,7 +133,7 @@ Stop only if a work prerequisite is missing or the architecture/spec split would
 violate the meta-orchestrator authority boundary. Examples: PR #39 proposal is
 absent, a required source document cannot be read, a downstream handoff fails
 the 9-field checklist and cannot be repaired, or the docs would require a
-default flip before F1-F16 and direct AGY probes exist.
+default flip before F1-F17 and direct AGY probes exist.
 
 CLI unavailable is NOT a stop condition.
 
@@ -162,6 +166,11 @@ All release actions are maintainer-deferred unless explicitly authorized.
 | GitHub PR / merge | No | Maintainer-deferred |
 | GitHub release | No | Maintainer-deferred |
 | Issue closure | No | Maintainer-deferred |
+
+Post-merge restamping commits in this workstream must be mechanical-only per
+the `framework.md:1117-1120` cap amendment policy: only ROADMAP status/SHA lines and
+proposal metadata `TBD` fields may change. Verifier, schema, template, token,
+script, fixture, and runtime payload changes are forbidden in restamps.
 
 ## 9. Final response status language
 

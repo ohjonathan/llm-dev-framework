@@ -41,6 +41,21 @@ Allowed paths:
 - `examples/v1_10_0-agy-cli-migration-fixtures/`
 - generated-output examples if the spec requires them.
 
+Forbidden paths:
+
+- `tokens.md`
+- `manifest/deliverable-manifest.schema.yaml`
+- `manifest/example-manifest.yaml`
+- `manifest/example-user-facing-manifest.yaml`
+- `templates/02-phase-dispatch-handoff.md`
+- `scripts/cli-probe.sh`
+- `scripts/dispatch-family-review.sh`
+- `scripts/verify-family-dispatch.sh`
+- `scripts/verify-all.sh` AGY fixture loop registration
+- default-resolution flip code
+- `review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md`
+- dispatch/verifier fixture payloads outside F15 attack-input coverage
+
 Default flip is forbidden.
 
 ## 1. Deliverable id
@@ -92,6 +107,10 @@ If strict evidence passes, the exact final status string is:
 
 `strict_p3_review_complete`
 
+Strict-P3 requires three non-author-family CLIs actually dispatched in this
+session, with `scripts/verify-family-dispatch.sh --require-complete` exiting
+0. A 2-of-3 family dispatch is provider-limited fallback by definition.
+
 ## 5. Provider-limited fallback path
 
 If strict dispatch is unavailable, continue in provider-limited fallback. D.6
@@ -137,6 +156,11 @@ All release actions are maintainer-deferred unless explicitly authorized.
 | GitHub PR / merge | No | Maintainer-deferred |
 | GitHub release | No | Maintainer-deferred |
 | Issue closure | No | Maintainer-deferred |
+
+Post-merge restamping commits in this workstream must be mechanical-only per
+the `framework.md:1117-1120` cap amendment policy: only ROADMAP status/SHA lines and
+proposal metadata `TBD` fields may change. Verifier, schema, template, token,
+script, fixture, and runtime payload changes are forbidden in restamps.
 
 ## 9. Final response status language
 

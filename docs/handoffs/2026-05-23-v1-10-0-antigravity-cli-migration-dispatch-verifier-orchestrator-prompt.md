@@ -40,11 +40,29 @@ Allowed paths:
 
 - `scripts/dispatch-family-review.sh`
 - `scripts/verify-family-dispatch.sh`
-- `scripts/verify-all.sh`
 - `templates/02-phase-dispatch-handoff.md`
 - `examples/v1_10_0-agy-cli-migration-fixtures/`
 - docs named by Spec B.
 - `ROADMAP.md` for G-scope-1.5 release note.
+
+Read/run only:
+
+- `scripts/verify-all.sh`
+
+Forbidden paths:
+
+- `manifest/deliverable-manifest.schema.yaml`
+- `manifest/example-manifest.yaml`
+- `manifest/example-user-facing-manifest.yaml`
+- `tokens.md` net-new token additions
+- `scripts/cli-probe.sh` probe/default-resolution ownership, except fixture
+  stubs explicitly required by Spec B
+- `scripts/generate-overlays.sh`
+- `scripts/llm-dev`
+- `scripts/verify-all.sh` AGY fixture loop registration
+- `docs/runtime-overlay-architecture.md`
+- `review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md`
+- default-flip release docs that prefer AGY by default
 
 Default flip is forbidden.
 
@@ -82,7 +100,7 @@ Create or update these artifacts:
 - Phase E Ontos log under `docs/logs/`.
 
 Implementation artifacts include wrapper/verifier changes and fixtures F3, F4,
-F5, F6, F8, F10, F11, and F12.
+F5, F6, F8b, F10, F11, F12, and F17.
 
 ## 4. Strict-provider path
 
@@ -96,6 +114,10 @@ verdict-shaped evidence. Required commands:
 If strict evidence passes, the exact final status string is:
 
 `strict_p3_review_complete`
+
+Strict-P3 requires three non-author-family CLIs actually dispatched in this
+session, with `scripts/verify-family-dispatch.sh --require-complete` exiting
+0. A 2-of-3 family dispatch is provider-limited fallback by definition.
 
 ## 5. Provider-limited fallback path
 
@@ -142,6 +164,11 @@ All release actions are maintainer-deferred unless explicitly authorized.
 | GitHub PR / merge | No | Maintainer-deferred |
 | GitHub release | No | Maintainer-deferred |
 | Issue closure | No | Maintainer-deferred |
+
+Post-merge restamping commits in this workstream must be mechanical-only per
+the `framework.md:1117-1120` cap amendment policy: only ROADMAP status/SHA lines and
+proposal metadata `TBD` fields may change. Verifier, schema, template, token,
+script, fixture, and runtime payload changes are forbidden in restamps.
 
 ## 9. Final response status language
 

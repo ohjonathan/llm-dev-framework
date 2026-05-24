@@ -80,6 +80,9 @@ Read these before writing any architecture or spec artifact:
 Expected context:
 
 - PR #39 is the accepted cap amendment for this named v1.10.0 workstream only.
+- Per `framework.md:1107-1116` release discipline, later workstreams must not
+  cite PR #39 or this planning PR as blanket permission; each future
+  cap-pressure workstream needs its own named amendment.
 - Gemini CLI remains the legacy fallback; this work does not remove it.
 - AGY is an execution CLI substrate for Gemini-family work, not a new review
   family.
@@ -93,6 +96,11 @@ Expected context:
 
 This meta-cycle coordinates one named release-line workstream:
 `v1.10.0-antigravity-cli-migration`.
+
+PR #39 is the cap amendment for this workstream only. v1.10.x patches, issue
+#26, issue #27, v1.11.0 work, future family renames, and Gemini removal cannot
+reuse it as precedent; they must open their own named cap-amendment PR if they
+approach the release cap.
 
 Invocation trigger:
 
@@ -241,7 +249,7 @@ Purpose:
 Minimum fixtures:
 
 - F7 `provider-cardinality`
-- F8 `agy-family-gate`
+- F8a `agy-family-gate-schema`
 - F9 `r27-version-signature`
 - F16 `agy-credential-provenance`
 
@@ -269,11 +277,13 @@ Minimum fixtures:
 - F4 `gemini-fallback`
 - F5 `agy-timeout-hard-fail`
 - F6 `agy-permission-guard`
+- F8b `agy-family-gate-verifier`
 - F10 `agy-rate-limit`
 - F11 `model-restrictions`
 - F12 `verdict-shape`
 - F13 `legacy-fixture-policy`
 - F14 `agy-kill-switch`
+- F17 `expected-cli-unavailable`
 
 ### Spec C: AGY Runtime Overlay Target
 
@@ -315,7 +325,7 @@ Purpose:
 
 Minimum fixtures:
 
-- F1-F16 all passing under `scripts/verify-all.sh`.
+- F1-F17 all passing under `scripts/verify-all.sh`.
 - Direct-run AGY probes recorded as provenance but not counted as lifecycle
   receipt evidence.
 
@@ -339,30 +349,32 @@ Recommended slices:
 2. **Slice 1: Probe, token, and schema foundation.**
    - Allowed paths: `tokens.md`, `scripts/cli-probe.sh`,
      `manifest/deliverable-manifest.schema.yaml`, `templates/02-phase-dispatch-handoff.md`,
-     schema/probe fixtures, README/CHANGELOG/ROADMAP as required by the spec.
-   - Required fixtures: F1, F2, F7, F9, F13, F14, F16.
+     schema/probe fixtures, `scripts/verify-all.sh` AGY fixture loop,
+     README/CHANGELOG/ROADMAP as required by the spec.
+   - Required fixtures: F1, F2, F7, F8a, F9, F13, F14, F16.
    - Default flip: forbidden.
 
 3. **Slice 2: Dispatch and verifier substrate exception.**
    - Allowed paths: `scripts/dispatch-family-review.sh`,
      `scripts/verify-family-dispatch.sh`, dispatch/verifier fixtures,
-     `scripts/verify-all.sh`, docs named by Spec B.
-   - Required fixtures: F3, F4, F5, F6, F8, F10, F11, F12.
+     docs named by Spec B; `scripts/verify-all.sh` read/run only.
+   - Required fixtures: F3, F4, F5, F6, F8b, F10, F11, F12, F17.
    - Must retire G-scope-1 only for the named AGY substrate exception and state
      G-scope-1.5 in docs.
    - Default flip: forbidden.
 
 4. **Slice 3: Runtime overlay.**
    - Allowed paths: `scripts/generate-overlays.sh`,
-     `docs/runtime-overlay-architecture.md`, overlay fixtures, generated-output
-     examples if the spec requires them.
+     `scripts/llm-dev`, `docs/runtime-overlay-architecture.md`, overlay
+     fixtures, generated-output examples if the spec requires them.
    - Required fixtures: F15.
    - Default flip: forbidden.
 
 5. **Slice 4: Default flip readiness and Gemini legacy fallback language.**
    - Allowed paths: default-resolution code, docs, release notes, readiness
-     proof artifacts, fixtures that prove rollback.
-   - Required fixtures: F1-F16 plus direct-run AGY probe records.
+     proof artifacts, fixtures that prove rollback, `tokens.md` wording only,
+     and `scripts/verify-all.sh` read/run only.
+   - Required fixtures: F1-F17 plus direct-run AGY probe records.
    - Default flip: allowed only in this slice and only if every preceding slice
      has landed on `main`.
 
@@ -435,6 +447,10 @@ remains, the exact final status string for that downstream slice is:
 
 `strict_p3_review_complete`
 
+Strict-P3 requires three non-author-family CLIs actually dispatched in this
+session, with `scripts/verify-family-dispatch.sh --require-complete` exiting
+0. A 2-of-3 family dispatch is provider-limited fallback by definition.
+
 The meta-cycle must not claim strict-P3 for implementation code it did not run.
 
 ## Provider-Limited Fallback Path
@@ -471,7 +487,7 @@ Stop only if one of these conditions occurs:
   repaired within scope.
 - The spec design would rename `gemini` to `agy`, remove Gemini CLI support,
   weaken strict-P3 provider cardinality, or count AGY plugins as evidence.
-- The default flip would have to happen before F1-F16 and direct-run probes are
+- The default flip would have to happen before F1-F17 and direct-run probes are
   complete.
 - `bash scripts/verify-all.sh` or a handoff-specific checker fails on a
   regression introduced by this meta-cycle and cannot be fixed within scope.
@@ -516,6 +532,11 @@ push are maintainer-deferred by default.
 | GitHub PR / merge | No | Maintainer-deferred |
 | GitHub release | No | Maintainer-deferred |
 | Issue closure | No | Maintainer-deferred |
+
+Future restamping commits in this workstream must be mechanical-only per the
+`framework.md:1117-1120` cap amendment policy: only ROADMAP status/SHA lines and proposal
+metadata `TBD` fields may change. Verifier, schema, template, token, script,
+fixture, and runtime payload changes are forbidden in restamps.
 
 Issues #26 and #27 are not included in this cap amendment. Do not close or
 absorb them into this workstream without a separate release-planning decision.

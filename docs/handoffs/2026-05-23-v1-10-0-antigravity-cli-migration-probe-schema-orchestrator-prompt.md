@@ -47,6 +47,17 @@ Allowed paths:
 - `scripts/verify-all.sh`
 - docs and release notes required by the spec.
 
+Forbidden paths:
+
+- `scripts/dispatch-family-review.sh`
+- `scripts/verify-family-dispatch.sh`
+- `scripts/generate-overlays.sh`
+- `scripts/llm-dev`
+- default-resolution flip logic outside the additive probe behavior in
+  `scripts/cli-probe.sh`
+- `review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md`
+- runtime overlay generated outputs
+
 Default flip is forbidden.
 
 ## 1. Deliverable id
@@ -84,7 +95,7 @@ Create or update these artifacts:
 
 Implementation artifacts include `tokens.md`, `scripts/cli-probe.sh`,
 `manifest/deliverable-manifest.schema.yaml`, `templates/02-phase-dispatch-handoff.md`,
-and fixtures F1, F2, F7, F9, F13, F14, F16.
+and fixtures F1, F2, F7, F8a, F9, F13, F14, F16.
 
 ## 4. Strict-provider path
 
@@ -98,6 +109,10 @@ verdict-shaped evidence. Required commands:
 If strict evidence passes, the exact final status string is:
 
 `strict_p3_review_complete`
+
+Strict-P3 requires three non-author-family CLIs actually dispatched in this
+session, with `scripts/verify-family-dispatch.sh --require-complete` exiting
+0. A 2-of-3 family dispatch is provider-limited fallback by definition.
 
 ## 5. Provider-limited fallback path
 
@@ -143,6 +158,11 @@ All release actions are maintainer-deferred unless explicitly authorized.
 | GitHub PR / merge | No | Maintainer-deferred |
 | GitHub release | No | Maintainer-deferred |
 | Issue closure | No | Maintainer-deferred |
+
+Post-merge restamping commits in this workstream must be mechanical-only per
+the `framework.md:1117-1120` cap amendment policy: only ROADMAP status/SHA lines and
+proposal metadata `TBD` fields may change. Verifier, schema, template, token,
+script, fixture, and runtime payload changes are forbidden in restamps.
 
 ## 9. Final response status language
 

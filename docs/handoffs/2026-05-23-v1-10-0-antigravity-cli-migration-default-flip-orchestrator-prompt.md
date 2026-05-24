@@ -39,12 +39,29 @@ Allowed paths:
 
 - default-resolution code in `scripts/cli-probe.sh` and
   `scripts/dispatch-family-review.sh`
-- `tokens.md`
+- `tokens.md` only for legacy-fallback or kill-switch wording
 - `templates/02-phase-dispatch-handoff.md`
-- `scripts/verify-all.sh`
 - `examples/v1_10_0-agy-cli-migration-fixtures/`
 - `review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md`
 - release docs and notes.
+
+Read/run only:
+
+- `scripts/verify-all.sh`
+
+Forbidden paths:
+
+- `manifest/deliverable-manifest.schema.yaml`
+- `manifest/example-manifest.yaml`
+- `manifest/example-user-facing-manifest.yaml`
+- `tokens.md` net-new AGY token additions
+- `scripts/verify-family-dispatch.sh`
+- `scripts/generate-overlays.sh`
+- `scripts/llm-dev`
+- `docs/runtime-overlay-architecture.md`
+- `scripts/verify-all.sh` AGY fixture loop registration
+- prior-slice fixture authorship changes except post-flip F14 re-execution
+  evidence and readiness provenance
 
 Default flip is allowed only in this slice and only after all entry criteria are
 met.
@@ -83,7 +100,7 @@ Create or update these artifacts:
 - `docs/retros/v1-10-0-antigravity-cli-migration-default-flip-retro.md`
 - Phase E Ontos log under `docs/logs/`.
 
-Implementation artifacts include default-resolution code, release docs, F1-F16
+Implementation artifacts include default-resolution code, release docs, F1-F17
 fixture proof, direct AGY probe provenance, and kill-switch rollback proof.
 
 ## 4. Strict-provider path
@@ -99,6 +116,10 @@ If strict evidence passes, the exact final status string is:
 
 `strict_p3_review_complete`
 
+Strict-P3 requires three non-author-family CLIs actually dispatched in this
+session, with `scripts/verify-family-dispatch.sh --require-complete` exiting
+0. A 2-of-3 family dispatch is provider-limited fallback by definition.
+
 ## 5. Provider-limited fallback path
 
 If strict dispatch is unavailable, continue in provider-limited fallback. D.6
@@ -112,7 +133,7 @@ Expected final status string:
 ## 6. Stop-only path
 
 Stop only if a prerequisite is missing, an earlier AGY slice has not landed,
-F1-F16 are incomplete, direct probe provenance is missing, the kill switch does
+F1-F17 are incomplete, direct probe provenance is missing, the kill switch does
 not force Gemini CLI, or the implementation would remove Gemini CLI support.
 
 CLI unavailable is NOT a stop condition by itself. It records a readiness
@@ -146,6 +167,11 @@ All release actions are maintainer-deferred unless explicitly authorized.
 | GitHub PR / merge | No | Maintainer-deferred |
 | GitHub release | No | Maintainer-deferred |
 | Issue closure | No | Maintainer-deferred |
+
+Post-merge restamping commits in this workstream must be mechanical-only per
+the `framework.md:1117-1120` cap amendment policy: only ROADMAP status/SHA lines and
+proposal metadata `TBD` fields may change. Verifier, schema, template, token,
+script, fixture, and runtime payload changes are forbidden in restamps.
 
 Do not close issue #26 or #27 under this cap amendment.
 
