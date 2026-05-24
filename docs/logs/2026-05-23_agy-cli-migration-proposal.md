@@ -24,7 +24,7 @@ CLI to Antigravity CLI (`agy`), then draft one if absent.
 ## Key Decisions
 
 - No tracked AGY/Antigravity migration proposal existed.
-- Added `docs/v1.9.7-antigravity-cli-migration-proposal.md` as a proposed
+- Added `docs/v1.10.0-antigravity-cli-migration-proposal.md` as a proposed
   framework-scope document.
 - Framed AGY as Google's preferred execution CLI substrate for Gemini-family
   work, not as a distinct strict-P3 review family.
@@ -44,7 +44,7 @@ CLI to Antigravity CLI (`agy`), then draft one if absent.
 ## Impacts
 
 - New proposal is indexed by Ontos and appears in the context map as
-  `v1.9.7-antigravity-cli-migration-proposal`.
+  `v1.10.0-antigravity-cli-migration-proposal`.
 - No runtime code, token, dispatcher, verifier, or overlay behavior changed.
 - Future implementation scope is now explicit: probe/token layer, dispatch
   wrapper, verifier semantics, runtime overlays, and fixtures.

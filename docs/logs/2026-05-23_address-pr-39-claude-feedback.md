@@ -18,7 +18,7 @@ concepts:
 
 ## Summary
 
-Revised the v1.9.7 Antigravity CLI migration proposal in response to Claude's
+Revised the v1.10.0 Antigravity CLI migration proposal in response to Claude's
 three-lens PR #39 review.
 
 ## Root Cause
@@ -35,7 +35,7 @@ it under-specified the hard parts:
 
 ## Fix Applied
 
-- Added `target_release: v1.9.7` and the PR URL to frontmatter.
+- Added `target_release: v1.10.0` and the PR URL to frontmatter.
 - Made the AGY migration explicitly staged: add guarded AGY support first,
   default to AGY only after fixtures pass, and keep Gemini CLI as legacy
   fallback.
@@ -54,7 +54,7 @@ it under-specified the hard parts:
 
 ## Testing
 
-- Ran `git diff --check -- docs/v1.9.7-antigravity-cli-migration-proposal.md`.
+- Ran `git diff --check -- docs/v1.10.0-antigravity-cli-migration-proposal.md`.
 - Ran `ontos map --verbose` filtered for the new proposal/log and confirmed no
   invalid-frontmatter or broken-dependency warning for the edited proposal.
   Existing enum warnings in unrelated docs remain.
