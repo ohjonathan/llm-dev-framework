@@ -1,0 +1,19 @@
+results:
+- dispatch_id: v1-9-6-fixture-dogfood-readjudication-cross-provider-no-rule-fire-D.2-claude-sonnet-peer
+  family: claude-sonnet
+  role: peer
+  phase: D.2
+  deliverable_id: v1-9-6-fixture-dogfood-readjudication
+  status: completed
+  exit_code: 0
+  prompt_sha256: 9c95a6d3ca153ddb39af433cc247d9bee12b1a5beb22858cf5cf904f1322b552
+  artifact_path: examples/v1_9_6-self-receipting-dogfood-fixtures/artifacts/v1-9-6-fixture-dogfood-readjudication-cross-provider-no-rule-fire-D.2-claude-sonnet-peer.md
+  artifact_sha256: 31ebd3084c67cf98f9e6d88e334e660cbcdd54c690fb77a8c653a88e7602f3c9
+  started_at: '2026-05-23T00:00:00Z'
+  ended_at: '2026-05-23T00:00:30Z'
+  evidence_cap: direct-run
+  execution_provider: claude
+  execution_cli: claude-sonnet
+  raw_output_path: examples/v1_9_6-self-receipting-dogfood-fixtures/artifacts/v1-9-6-fixture-dogfood-readjudication-cross-provider-no-rule-fire-D.2-claude-sonnet-peer.raw.txt
+  dispatch_method: provider-limited-fallback
+  fallback_reason: codex CLI harness-blocked under FW-DEFICIENCY-001

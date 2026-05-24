@@ -477,6 +477,51 @@ elif [[ $v1_9_5_skip -ne 0 ]]; then
 fi
 echo
 
+# v1.9.6 self-receipting dogfood re-adjudication fixtures. Exercise
+# the provider-equality widening of the orchestrator-artifact
+# re-adjudication overlap rule (manifest_version >= 1.9.6 only;
+# v1.9.5 manifests keep family-equality). The three fixtures cover:
+#   - rule fires under provider-equality without re_adjudication_ref
+#   - rule satisfied when re_adjudication_ref resolves to a queue id
+#   - rule does NOT fire on a clean cross-provider D.2/D.5 set
+echo "::: v1.9.6 self-receipting dogfood re-adjudication fixtures (provider-limited-fallback mode) :::"
+v1_9_6_self_receipting_dir="$here/../examples/v1_9_6-self-receipting-dogfood-fixtures"
+v1_9_6_self_receipting_fixtures=(
+  "manifest-v196-provider-equality-fires-without-ref.yaml|provider-limited-fallback|1"
+  "manifest-v196-provider-equality-passes-with-ref.yaml|provider-limited-fallback|0"
+  "manifest-v196-cross-provider-no-rule-fire.yaml|provider-limited-fallback|0"
+)
+v1_9_6_fail=0
+v1_9_6_skip=0
+if [[ ! -d "$v1_9_6_self_receipting_dir" ]]; then
+  echo "  SKIP v1.9.6 fixtures (fixture directory missing — v1.9.6 not yet installed)"
+  v1_9_6_skip=1
+else
+  for entry in "${v1_9_6_self_receipting_fixtures[@]}"; do
+    IFS='|' read -r name mode want <<<"$entry"
+    got=0
+    bash "$here/verify-lifecycle.sh" \
+      "$v1_9_6_self_receipting_dir/$name" \
+      --mode "$mode" \
+      >/dev/null 2>&1 || got=$?
+    if [[ "$got" -eq "$want" ]]; then
+      echo "  PASS $name --mode $mode (exit=$got)"
+    elif [[ "$got" -eq 2 ]]; then
+      echo "  SKIP $name (deps missing; exit=2)"
+      v1_9_6_skip=1
+    else
+      echo "  FAIL $name --mode $mode expected=$want got=$got"
+      v1_9_6_fail=1
+    fi
+  done
+fi
+if [[ $v1_9_6_fail -ne 0 ]]; then
+  failed+=("verify-lifecycle.sh(v1.9.6-self-receipting-fixtures)")
+elif [[ $v1_9_6_skip -ne 0 ]]; then
+  skipped+=("verify-lifecycle.sh(v1.9.6-self-receipting-fixtures)")
+fi
+echo
+
 # v1.8.0 (Issue #10) re-adjudication queue fixtures. Exercise
 # scripts/verify-re-adjudication.sh against synthetic manifests
 # covering valid + four failure cases.

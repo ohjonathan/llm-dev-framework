@@ -1,0 +1,3 @@
+verify-schema: validating manifest/v1.9.6-self-receipting-dogfood-readjudication.yaml against /Users/jonathanoh/Developer/workspaces/llm-dev-framework/manifest/deliverable-manifest.schema.yaml
+ok -- validation done
+verify-schema: OK (1 manifests validated)

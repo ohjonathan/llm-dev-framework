@@ -1,0 +1,81 @@
+You are acting as the D.5 lifecycle verifier for the v1.9.6 framework slice of llm-dev-framework (slice deliverable_id `v1-9-6-self-receipting-dogfood-readjudication`). You are GEMINI — explicitly NOT in the `claude` provider family that authored this slice. Your verdict closes the strict-provider-family requirement for D.5 of the v1.9.6 lifecycle (preferred over a fallback same-family claude D.5).
+
+WHAT THE v1.9.6 SLICE DOES
+
+1. Widens the orchestrator-artifact re-adjudication overlap rule in `scripts/verify-lifecycle.sh` from exact family equality (`fam in d2_d5_families`) to provider equality (`any(same_provider(fam, rf) for rf in d2_d5_families)`). Version-gated on `manifest_version >= "1.9.6"` so v1.9.5 fixtures stay valid under the rule they were authored against.
+
+2. Bumps the `manifest_version` enum in `manifest/deliverable-manifest.schema.yaml` to include `"1.9.6"` (additive).
+
+3. Adds three new fixtures under `examples/v1_9_6-self-receipting-dogfood-fixtures/`:
+   - provider-equality-fires-without-ref (expected exit 1)
+   - provider-equality-passes-with-ref (expected exit 0)
+   - cross-provider-no-rule-fire (expected exit 0)
+
+4. Adds a fixture loop for the above in `scripts/verify-all.sh`.
+
+5. Documents the doctrine widening in `docs/specs/v1.9.6-self-receipting-dogfood-readjudication-spec.md` and the tracker.
+
+6. Clarifies in the spec that orchestrator_artifact frontmatter validation intentionally checks only `deliverable_id` + `phase`, not `role` + `author_family` (documentation-only).
+
+7. Closes the v1.9.5 dogfood caveat via a post-release Gemini cross-family D.5 rerun (a separate artifact you already produced as part of v1.9.6 Phase 0).
+
+8. D.4 closed one alignment finding from codex D.2: a manifest cardinality_assertion grep window was too narrow to capture the load-bearing `same_provider` call. Fixed.
+
+9. Three adversarial findings from codex D.2 are deferred to v1.9.7 (pre-existing layering concerns, not regressions): manifest_version semver tolerance, queue-item integrity layering, transcript SHA semantics.
+
+VALIDATION EVIDENCE (CAPTURED POST-D.4)
+
+`bash scripts/verify-all.sh` — exit 0, final line: `verify-all: PASSED`. All v1.9.5 fixtures (11) and all v1.9.6 fixtures (3) PASS.
+
+`bash scripts/verify-schema.sh --manifest manifest/v1.9.6-self-receipting-dogfood-readjudication.yaml` — `ok -- validation done`, exit 0.
+
+`bash scripts/verify-re-adjudication.sh manifest/v1.9.6-self-receipting-dogfood-readjudication.yaml` — `PASS — queue has 0 item(s)`, exit 0. The empty queue is intentional (Phase A Q3): Gemini is available, no honest blocked-family entry to underwrite a queue item.
+
+Three v1.9.6 fixture exit codes match expected:
+  PASS manifest-v196-provider-equality-fires-without-ref.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v196-provider-equality-passes-with-ref.yaml --mode provider-limited-fallback (exit=0)
+  PASS manifest-v196-cross-provider-no-rule-fire.yaml --mode provider-limited-fallback (exit=0)
+
+Eleven v1.9.5 fixtures still PASS — version-gate preserves v1.9.5 behavior:
+  PASS manifest-v195-self-receipted-pass.yaml --mode provider-limited-fallback (exit=0)
+  PASS manifest-v195-no-inventory-review-pending.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v195-same-family-non-strict.yaml --mode provider-limited-fallback (exit=0)
+  PASS manifest-v195-bad-receipt-hash.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v195-bad-orchestrator-artifact-hash.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v195-missing-orchestrator-d6.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v195-d6-cites-bad-sha.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v195-strict-p3-rejects-counts-toward-true.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v195-v3-missing-orchestrator-artifacts.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v195-v3-empty-orchestrator-artifacts.yaml --mode provider-limited-fallback (exit=1)
+  PASS manifest-v195-v3-malformed-orchestrator-artifacts.yaml --mode provider-limited-fallback (exit=1)
+
+YOUR TASK — D.5 verification
+
+For EACH of the following six evidence categories, render an independent judgment:
+
+  E1. The widened rule is logically correct: provider equality fires when the orchestrator artifact's author_family shares a provider with any D.2/D.5 receipt family. Implementation: `any(same_provider(fam, rf) for rf in d2_d5_families)`.
+
+  E2. Version-gating preserves v1.9.5 behavior: the 11 v1.9.5 fixtures still PASS because the widened rule branch does not fire when `manifest_version < "1.9.6"`.
+
+  E3. The three v1.9.6 fixtures exercise the rule as the spec claims: fail-before (no re_adjudication_ref), pass-after (with resolving ref), cross-provider-no-fire.
+
+  E4. The D.4 fix actually closes F1-ALIGN: `grep -B 12 -A 3 'phase in ("D.3", "D.6") and overlap' scripts/verify-lifecycle.sh | grep -c 'any(same_provider(fam, rf) for rf in d2_d5_families)'` returns 1, so the manifest's load-bearing cardinality_assertion now proves the claim it names.
+
+  E5. The empty `re_adjudication_queue` on the v1.9.6 manifest is honest: Gemini IS the chosen non-claude verifier family, so no harness blockage exists to underwrite a queue item. The closure of `ra-v195-claude-self-d5-verifier` is narrated in the spec / D.6 gate / retro / Gemini rerun artifact instead.
+
+  E6. Cross-family attestation: you, Gemini, are NOT in the `claude` provider family. Your judgment here closes the strict-provider-family requirement for D.5 of the v1.9.6 lifecycle. The v1.9.6 D.5 has no operator-judged caveat (this is a real cross-family dispatch, not operator-executed).
+
+Format your output as:
+
+  E#: <Approve | Findings>
+    - One- or two-sentence justification with the specific evidence you relied on (quote exit codes, file paths, line numbers, or verbatim diagnostic strings).
+
+Then a final block:
+
+  VERDICT: <Approve | Request Further Fixes>
+    Certification level: <provider_limited_fallback_complete | review_pending>
+    Cross-family attestation: I, Gemini (model gemini-3.1-pro-preview), am NOT in the `claude` provider family. My judgment is independent of the orchestrator's family. The v1.9.6 D.5 carries no same-family caveat.
+
+Do NOT approve out of politeness. If any category gives you pause, mark it `Findings` and state what would be needed to close it.
+
+Begin.

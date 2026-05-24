@@ -3094,7 +3094,8 @@ def _load_orchestrator_artifacts(inv):
     return list(oas) if isinstance(oas, list) else []
 
 
-def _validate_orchestrator_artifact(item, inv, d2_d5_families, manifest_obj):
+def _validate_orchestrator_artifact(item, inv, d2_d5_families, manifest_obj,
+                                    provider_equality_widened=False):
     """Return a list of problem strings (empty on success). Fires the
     five v1.9.5 diagnostics:
       orchestrator-artifact-strict-p3-claim-rejected
@@ -3102,6 +3103,13 @@ def _validate_orchestrator_artifact(item, inv, d2_d5_families, manifest_obj):
       orchestrator-artifact-frontmatter-mismatch
       orchestrator-artifact-re-adjudication-missing
     (orchestrator-artifact-tuple-missing fires at the caller, not here.)
+
+    v1.9.6+ (provider_equality_widened): the re-adjudication overlap
+    check switches from exact family equality to provider equality via
+    same_provider(); the v1.9.5 retro item #1 documents why exact
+    family-equality missed the same-provider/different-family case
+    (claude-opus author + claude-sonnet D.5). Pre-v1.9.6 manifests
+    retain family-equality so historical evidence stays valid.
     """
     out = []
     if not isinstance(item, dict):
@@ -3203,13 +3211,31 @@ def _validate_orchestrator_artifact(item, inv, d2_d5_families, manifest_obj):
     # When phase ∈ {D.3, D.6} AND author_family overlaps the D.2 / D.5
     # receipt author_family set, re_adjudication_ref MUST be present and
     # resolve to a manifest re_adjudication_queue[].id.
-    if phase in ("D.3", "D.6") and fam in d2_d5_families:
+    #
+    # v1.9.5 used exact family equality (`fam in d2_d5_families`).
+    # v1.9.6 widens to provider equality via same_provider() to catch
+    # the same-provider/different-family case (e.g., claude-opus author
+    # + claude-sonnet D.5) — the v1.9.5 retro item #1 documents the
+    # gap. Pre-v1.9.6 manifests keep family-equality so historical
+    # evidence stays valid.
+    if provider_equality_widened:
+        overlap = any(same_provider(fam, rf) for rf in d2_d5_families)
+        overlap_diag = (
+            f"author_family={fam!r} is provider-equivalent to a D.2/D.5 "
+            f"receipt author_family ({sorted(d2_d5_families)})"
+        )
+    else:
+        overlap = fam in d2_d5_families
+        overlap_diag = (
+            f"author_family={fam!r} overlaps D.2/D.5 receipt "
+            f"author_family set ({sorted(d2_d5_families)})"
+        )
+    if phase in ("D.3", "D.6") and overlap:
         raref = item.get("re_adjudication_ref")
         if not (isinstance(raref, str) and raref.strip()):
             out.append(
                 f"orchestrator-artifact-re-adjudication-missing: artifact_id={aid!r} "
-                f"phase={phase!r} author_family={fam!r} overlaps D.2/D.5 receipt "
-                f"author_family set; re_adjudication_ref required"
+                f"phase={phase!r} {overlap_diag}; re_adjudication_ref required"
             )
         else:
             queue = (manifest_obj.get("re_adjudication_queue") or [])
@@ -3265,9 +3291,18 @@ if orchestrator_artifacts_list:
         _seen_keys[k] = a
     # Per-artifact validation (hash-binding, frontmatter, defensive
     # constant, re-adjudication). Runs in both modes.
+    #
+    # v1.9.6 widens the re-adjudication overlap rule from exact family
+    # equality to provider equality via same_provider(). The flag below
+    # gates the new behavior on manifest_version so v1.9.5 artifacts
+    # stay valid under the rule they were authored against.
+    _provider_equality_widened = _ver_tuple(manifest_version) >= (1, 9, 6)
     for a in orchestrator_artifacts_list:
         problems.extend(
-            _validate_orchestrator_artifact(a, inventory, _d2_d5_families, manifest)
+            _validate_orchestrator_artifact(
+                a, inventory, _d2_d5_families, manifest,
+                provider_equality_widened=_provider_equality_widened,
+            )
         )
 
 
