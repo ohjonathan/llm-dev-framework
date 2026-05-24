@@ -1444,7 +1444,9 @@ policy.
 **Status.** Cap amendment for one named workstream:
 `v1.10.0-antigravity-cli-migration-proposal`. This entry is stamped `TBD` on the
 working branch and must be rewritten with PR #39's merge SHA in a separate
-post-merge commit. The amendment does not authorize unrelated v1.10.x work.
+post-merge commit. That restamping commit is mechanical-only and may not carry
+verifier, schema, template, token, script, or payload changes. The amendment does
+not authorize unrelated v1.10.x work.
 
 **Trigger.** Google now positions Antigravity CLI (`agy`) as the preferred
 Google-family terminal substrate and encourages Gemini CLI users to migrate.
