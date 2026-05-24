@@ -191,8 +191,8 @@ regression_guards:
   - name: "RG-v1.10.0-dv-5-no-gemini-removal: Gemini CLI invocation path preserved"
     command: "grep -c 'gemini)$' scripts/dispatch-family-review.sh"
     owns_deliverable_id: v1-10-0-antigravity-cli-migration-dispatch-verifier
-  - name: "RG-v1.10.0-dv-6-no-forbidden-edits: Slice 2 does NOT modify Slice-1/Slice-3/Slice-4 owned surfaces"
-    command: "git diff main..HEAD -- scripts/generate-overlays.sh scripts/llm-dev docs/runtime-overlay-architecture.md docs/v1.10.0-antigravity-cli-migration-proposal.md framework.md manifest/deliverable-manifest.schema.yaml scripts/cli-probe.sh tokens.md scripts/verify-all.sh | wc -l | tr -d ' '"
+  - name: "RG-v1.10.0-dv-6-no-forbidden-edits: Slice 2 does NOT modify Slice-1/Slice-3/Slice-4 owned surfaces (scripts/verify-all.sh excluded — moved to allowed_paths in PR #44 round-4 for the narrow fixture-loop wiring, see G-scope-2)"
+    command: "git diff main..HEAD -- scripts/generate-overlays.sh scripts/llm-dev docs/runtime-overlay-architecture.md docs/v1.10.0-antigravity-cli-migration-proposal.md framework.md manifest/deliverable-manifest.schema.yaml scripts/cli-probe.sh tokens.md | wc -l | tr -d ' '"
     owns_deliverable_id: v1-10-0-antigravity-cli-migration-dispatch-verifier
 
 gate_prerequisites:
