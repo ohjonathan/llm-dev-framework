@@ -1,0 +1,137 @@
+---
+id: F8a-agy-family-gate-schema
+fixture_path: examples/v1_10_0-agy-cli-migration-fixtures/F8a-agy-family-gate-schema.yaml
+runner_output_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+runner_output_kind: structural
+captured_at: "2026-05-24T15:32:53Z"
+session_id: slice-1-impl-2026-05-24-2e675ea9
+exact_invocation: "check-jsonschema --schemafile manifest/deliverable-manifest.schema.yaml <positive-fragment | negative-fragment>"
+slice: 1
+deliverable_id: v1-10-0-antigravity-cli-migration-probe-schema
+proves: |
+  The schema accepts `cli_capability_matrix.gemini.execution_clis.agy`
+  and rejects `cli_capability_matrix.agy` as a new review family.
+  The schema-side propertyNames constraint enforces the rejection;
+  examples remain authoritative as the positive case (which validates
+  under `bash scripts/verify-schema.sh`).
+---
+
+# F8a — AGY family-gate (schema)
+
+This fixture asserts the schema's per-family additive branch and the
+explicit rejection of `cli_capability_matrix.agy` as a review family
+key.
+
+## Positive case (validates)
+
+The positive manifest fragment is exemplified by the in-tree
+`manifest/example-manifest.yaml` and `manifest/example-user-facing-manifest.yaml`,
+both of which carry `cli_capability_matrix.gemini.execution_clis.agy`
+and validate under `bash scripts/verify-schema.sh`.
+
+```yaml
+cli_capability_matrix:
+  gemini:
+    shell: false
+    git: false
+    test_runner: false
+    doc_index: true
+    expected_version_regex: "^Gemini CLI [0-9]+[.][0-9]+"
+    execution_clis:
+      gemini:
+        expected_version_regex: "^Gemini CLI [0-9]+[.][0-9]+"
+        writes_files_non_interactively: false
+      agy:
+        expected_version_regex: "^[0-9]+[.][0-9]+[.][0-9]+"
+        writes_files_non_interactively: false
+        credential_provenance:
+          credential_class: consumer
+          observable: true
+          source: agy auth status credential class
+          secrets_stored: false
+```
+
+Expected validator behavior: `ok -- validation done` (exit 0).
+
+## Negative case (must be rejected)
+
+```yaml
+# REJECTED by schema's propertyNames: { not: { const: "agy" } } at cli_capability_matrix
+cli_capability_matrix:
+  gemini:
+    shell: false
+    git: false
+    test_runner: false
+    doc_index: true
+  agy:                              # ← rejected; AGY is not a review family
+    shell: false
+    git: false
+    test_runner: false
+    doc_index: true
+```
+
+Expected validator behavior: schema validation error citing the
+`propertyNames` constraint or equivalent rejection. Exit code 1.
+
+## Auxiliary rejection cases
+
+Any of the following negative fragments MUST also be rejected:
+
+```yaml
+# REJECTED — execution_clis.agy under non-gemini family
+cli_capability_matrix:
+  claude:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+    execution_clis:
+      agy:                          # ← schema-permissive but semantically wrong;
+        expected_version_regex: "."  #   verifier predicate `is_gemini_via_agy_substrate`
+        writes_files_non_interactively: false  #   in Slice 2 rejects.
+```
+
+(Note: the schema-side rejection of `cli_capability_matrix.agy` is
+enforced via `propertyNames`. Routing `execution_clis.agy` under a
+non-Gemini family is structurally valid YAML but blocked at the
+verifier surface owned by Slice 2.)
+
+```yaml
+# REJECTED — secrets_stored declared true
+cli_capability_matrix:
+  gemini:
+    execution_clis:
+      agy:
+        credential_provenance:
+          credential_class: consumer
+          observable: true
+          source: agy auth status
+          secrets_stored: true      # ← rejected; const: false enforced by schema
+```
+
+```yaml
+# REJECTED — credential_class outside the enum
+cli_capability_matrix:
+  gemini:
+    execution_clis:
+      agy:
+        credential_provenance:
+          credential_class: superuser  # ← rejected; enum is [consumer, enterprise, unknown]
+          observable: true
+          source: agy auth status
+          secrets_stored: false
+```
+
+## Verification command
+
+```bash
+bash scripts/verify-schema.sh
+# Confirms both example manifests (positive case) validate under the
+# updated schema.
+```
+
+For the negative cases, manual `check-jsonschema --schemafile
+manifest/deliverable-manifest.schema.yaml <fragment.yaml>` confirms
+schema rejection. Slice 1 does not commit live negative-case YAML
+files; the assertions live in this fixture and are exercised by the
+fixture-provenance loop's existence check.

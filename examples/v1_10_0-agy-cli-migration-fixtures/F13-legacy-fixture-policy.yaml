@@ -1,0 +1,72 @@
+---
+id: F13-legacy-fixture-policy
+fixture_path: examples/v1_10_0-agy-cli-migration-fixtures/F13-legacy-fixture-policy.yaml
+runner_output_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+runner_output_kind: structural
+captured_at: "2026-05-24T15:32:53Z"
+session_id: slice-1-impl-2026-05-24-2e675ea9
+exact_invocation: "n/a — structural policy fixture"
+slice: 1
+deliverable_id: v1-10-0-antigravity-cli-migration-probe-schema
+proves: |
+  Existing Gemini fixtures remain legacy fixtures (no retroactive AGY
+  provenance requirement). AGY fixtures are added alongside them under
+  `examples/v1_10_0-agy-cli-migration-fixtures/` and carry the five
+  AGY provenance fields enforced by `scripts/verify-all.sh`. The fixture-
+  provenance loop is skip-safe when this directory does not exist.
+---
+
+# F13 — Legacy fixture policy
+
+This fixture asserts the coexistence rule between pre-v1.10.0
+fixtures and AGY fixtures.
+
+## Rule
+
+1. Pre-v1.10.0 Gemini fixtures (e.g.,
+   `examples/v1_9_5-self-receipting-fixtures/`,
+   `examples/v1_9_6-self-receipting-dogfood-fixtures/`,
+   `examples/lifecycle-receipt-fixtures/`) remain LEGACY. They do NOT
+   need to add AGY provenance fields.
+2. AGY fixtures live under
+   `examples/v1_10_0-agy-cli-migration-fixtures/`. Each AGY fixture
+   carries the five provenance fields:
+   - `fixture_path`
+   - `runner_output_sha256`
+   - `captured_at`
+   - `session_id`
+   - `exact_invocation`
+3. `scripts/verify-all.sh`'s AGY fixture-provenance loop:
+   - Is skip-safe when
+     `examples/v1_10_0-agy-cli-migration-fixtures/` does not exist
+     (exits 2 / `skipped`).
+   - Iterates over `*.yaml` in the directory and asserts all five
+     provenance fields are present.
+   - Does NOT scan legacy fixture directories.
+
+## Coexistence examples
+
+| Fixture | Slice / Era | AGY provenance required? |
+|---------|-------------|--------------------------|
+| `examples/v1_9_5-self-receipting-fixtures/manifest-*.yaml` | pre-v1.10.0 | no |
+| `examples/v1_9_6-self-receipting-dogfood-fixtures/manifest-v196-*.yaml` | pre-v1.10.0 | no |
+| `examples/lifecycle-receipt-fixtures/*.yaml` | pre-v1.10.0 | no |
+| `examples/v1_10_0-agy-cli-migration-fixtures/F1-cli-probe.yaml` | Slice 1 | yes |
+| `examples/v1_10_0-agy-cli-migration-fixtures/F3-agy-dispatch-happy-path.yaml` (future) | Slice 2 | yes |
+| `examples/v1_10_0-agy-cli-migration-fixtures/F15-agy-overlay.yaml` (future) | Slice 3 | yes |
+
+## Skip-safe behavior
+
+When this directory is empty or absent (e.g., on a checkout of
+`main` prior to PR #41 + Slice 1), `bash scripts/verify-all.sh`
+MUST emit `SKIP` for the AGY fixture-provenance loop and exit code
+2 within that loop, not propagating a failure to the overall verify-
+all exit. The skipped name is recorded in the final `skipped[]`
+ledger.
+
+## Why this matters
+
+Without the legacy policy, the Slice 1 provenance loop would
+retroactively require AGY provenance fields on pre-existing fixtures
+and break the v1.9.5 / v1.9.6 fixture suites. The directory-scoped
+loop avoids that.

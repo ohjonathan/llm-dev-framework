@@ -169,6 +169,32 @@ cli_capability_matrix:
     # (v1.3+) Gemini `-p` writes to stdout instead of the requested file
     # path; dispatcher auto-redirects per Template 02 preamble.
     writes_files_non_interactively: false
+    # (v1.10.0+) Family-native CLI version-signature regex used by R-27
+    # lookup step 2 when execution_cli is the family-native CLI.
+    # `gemini --version` emits a plain semver string; matches semver-
+    # shape rather than the spec's illustrative `^Gemini CLI ...`
+    # (the spec illustration predates the Gemini CLI's switch to
+    # bare-semver output). R-27 branch selection is keyed on
+    # `execution_cli`, not on regex content.
+    expected_version_regex: "^[0-9]+[.][0-9]+[.][0-9]+"
+    # (v1.10.0+) AGY (Antigravity) execution-CLI substrate branch.
+    # AGY is an execution CLI substrate for Gemini-family work and
+    # records `family: gemini`, `execution_cli: agy`,
+    # `execution_provider: gemini`, `provider_equivalence_class: google`.
+    # It does NOT create a `cli_capability_matrix.agy` review family;
+    # the schema's propertyNames constraint rejects that key.
+    execution_clis:
+      gemini:
+        expected_version_regex: "^[0-9]+[.][0-9]+[.][0-9]+"
+        writes_files_non_interactively: false
+      agy:
+        expected_version_regex: "^[0-9]+[.][0-9]+[.][0-9]+"
+        writes_files_non_interactively: false
+        credential_provenance:
+          credential_class: consumer
+          observable: true
+          source: agy auth status credential class
+          secrets_stored: false
 
 # (v1.3+) Demo entries for new v1.3 schema fields.
 # See example-manifest.yaml for richer demos + rationale.

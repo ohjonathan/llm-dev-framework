@@ -522,6 +522,118 @@ elif [[ $v1_9_6_skip -ne 0 ]]; then
 fi
 echo
 
+# v1.10.0 AGY CLI migration fixture-provenance loop (Slice 1 owner;
+# Slice 2 + Slice 4 add payloads under the same directory).
+#
+# Every fixture in examples/v1_10_0-agy-cli-migration-fixtures/ MUST
+# carry the five provenance fields:
+#   - fixture_path
+#   - runner_output_sha256
+#   - captured_at
+#   - session_id
+#   - exact_invocation
+#
+# It MUST also be free of forbidden secret fields:
+#   - account_id, email, refresh_token, access_token
+#
+# Skip-safe: when the directory is absent or contains no *.yaml files,
+# the loop emits SKIP and exits within itself with exit-2-equivalent
+# semantics (recorded in the `skipped` ledger).
+echo "::: v1.10.0 AGY CLI migration fixture-provenance loop :::"
+agy_fixtures_dir="$here/../examples/v1_10_0-agy-cli-migration-fixtures"
+agy_required_fields=(
+  "fixture_path"
+  "runner_output_sha256"
+  "captured_at"
+  "session_id"
+  "exact_invocation"
+)
+agy_forbidden_fields=(
+  "account_id"
+  "email"
+  "refresh_token"
+  "access_token"
+)
+# Note: `secret`-substring guard is intentionally NOT a regex on the
+# whole file — `secrets_stored: false` is the literal provenance
+# declaration and must remain. The forbidden-fields loop above
+# rejects bare keys named `email`, `account_id`, `refresh_token`,
+# `access_token` (the value-side email-leak guard further down
+# catches @-bearing values regardless of the key name).
+agy_fail=0
+agy_skip=0
+if [[ ! -d "$agy_fixtures_dir" ]]; then
+  echo "  SKIP AGY fixtures (directory missing — v1.10.0 Slice 1 not yet installed)"
+  agy_skip=1
+else
+  shopt -s nullglob
+  agy_fixture_files=("$agy_fixtures_dir"/*.yaml)
+  shopt -u nullglob
+  if [[ ${#agy_fixture_files[@]} -eq 0 ]]; then
+    echo "  SKIP AGY fixtures (no *.yaml fixtures present in directory)"
+    agy_skip=1
+  else
+    for fx in "${agy_fixture_files[@]}"; do
+      fx_base="$(basename "$fx")"
+      # Structural scope: the provenance contract applies to the
+      # fixture's YAML frontmatter (between the first two `---`
+      # lines). The markdown body documents assertions and may
+      # legitimately quote negative-case patterns (e.g., F16
+      # documents what a `refresh_token=` leak would look like) —
+      # those quoted examples are documentation, not data, and must
+      # not trip the secret-leak guard.
+      fm="$(awk 'BEGIN{seen=0} /^---[[:space:]]*$/{seen++; if(seen==2)exit; next} seen==1{print}' "$fx")"
+      if [[ -z "$fm" ]]; then
+        echo "  FAIL $fx_base (no YAML frontmatter found between first two --- markers)"
+        agy_fail=1
+        continue
+      fi
+      missing=()
+      for field in "${agy_required_fields[@]}"; do
+        if ! printf '%s\n' "$fm" | grep -qE "^${field}:"; then
+          missing+=("$field")
+        fi
+      done
+      forbidden=()
+      for ffield in "${agy_forbidden_fields[@]}"; do
+        if printf '%s\n' "$fm" | grep -qE "^[[:space:]]*${ffield}[:=]"; then
+          forbidden+=("$ffield")
+        fi
+      done
+      # Email-leak guard: forbid an @-bearing token anywhere in the
+      # frontmatter values. The `source` field for
+      # credential_provenance must be a human-readable non-secret
+      # label, not a literal address.
+      email_hits=0
+      if printf '%s\n' "$fm" | grep -qE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'; then
+        email_hits=1
+      fi
+      if [[ ${#missing[@]} -eq 0 && ${#forbidden[@]} -eq 0 && $email_hits -eq 0 ]]; then
+        echo "  PASS $fx_base (all 5 provenance fields present; no forbidden secrets in frontmatter)"
+      else
+        msg=""
+        if [[ ${#missing[@]} -gt 0 ]]; then
+          msg="missing=[${missing[*]}]"
+        fi
+        if [[ ${#forbidden[@]} -gt 0 ]]; then
+          msg="$msg forbidden=[${forbidden[*]}]"
+        fi
+        if [[ $email_hits -ne 0 ]]; then
+          msg="$msg email-leak=yes"
+        fi
+        echo "  FAIL $fx_base $msg"
+        agy_fail=1
+      fi
+    done
+  fi
+fi
+if [[ $agy_fail -ne 0 ]]; then
+  failed+=("verify-all.sh(v1.10.0-agy-fixture-provenance)")
+elif [[ $agy_skip -ne 0 ]]; then
+  skipped+=("verify-all.sh(v1.10.0-agy-fixture-provenance)")
+fi
+echo
+
 # v1.8.0 (Issue #10) re-adjudication queue fixtures. Exercise
 # scripts/verify-re-adjudication.sh against synthetic manifests
 # covering valid + four failure cases.

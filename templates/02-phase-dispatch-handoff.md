@@ -28,6 +28,8 @@ optional_tokens:
   - ARTIFACT_UNDER_REVIEW
   - HALT_CATALOG_BLOCK
   - MODE_LABEL
+  - CLI_AGY_DISABLE
+  - CLI_AGY_TIMEOUT
 depends_on: [00-orchestrator-runbook.md, 01-worker-session-contract.md]
 ---
 
@@ -815,6 +817,73 @@ recoverable 429 marker — the wrapper records
 `gemini_429_caveat: stderr_throttle_warning` and proceeds (F36
 stderr-throttle shape-gating). Empty stdout, prompt echoes, fenced-
 only meta-commentary, or missing frontmatter still fail closed.
+
+### Gemini-via-AGY substrate exception (Slice 1 of v1.10.0)
+
+AGY (Antigravity) is an execution CLI substrate for Gemini-family
+work — it is **not** a separate review family. A Gemini-family
+dispatch routed through AGY records `execution_cli: agy` on its
+result while keeping `family: gemini` and
+`provider_equivalence_class: google`. Strict-P3 diversity is counted
+by family/provider, so AGY and the Gemini CLI cannot double-count as
+two separate Google-family providers. This mirrors the GPT-via-Codex
+substrate contract above.
+
+Ordinary Gemini-family dispatch remains Gemini-default through Slice
+3; the default flip from Gemini CLI to AGY lands in Slice 4 only
+after the F1–F17 fixture matrix and direct AGY probes are complete.
+Slice 1 makes AGY visible (probe row, manifest schema branch,
+operator tokens), not preferred.
+
+Intent — Gemini-family dispatch opting into AGY substrate:
+
+```yaml
+dispatches:
+  - dispatch_id: <DELIVERABLE_ID>-D.2-gemini-adversarial
+    family: gemini
+    expected_provider: gemini
+    expected_cli: agy
+    expected_model: auto
+```
+
+Wrapper-produced result:
+
+```yaml
+results:
+  - dispatch_id: <DELIVERABLE_ID>-D.2-gemini-adversarial
+    family: gemini
+    execution_provider: gemini
+    execution_cli: agy
+    resolved_executable_realpath: /path/to/agy
+    cli_version: 1.0.2
+    credential_class: consumer
+```
+
+Wrapper-owned argv only. Operators do not pass arbitrary AGY flags
+through the dispatch interface; the wrapper supplies `--sandbox`,
+`--print`, and `--print-timeout <value>` (from `<CLI_AGY_TIMEOUT?>`).
+The wrapper rejects `--dangerously-skip-permissions`, prompt-mode
+aliases (`--prompt`, `--prompt-interactive`), and background or
+task-resume modes (architecture § 5).
+
+Kill switch: `LLM_DEV_AGY_DISABLE=1` (`<CLI_AGY_DISABLE?>`) forces
+Gemini CLI for Google-family dispatch even when AGY is healthy. F14
+proves the switch in Slice 1; Slice 4 re-executes it against the
+post-flip default-resolution code path.
+
+Version-signature: AGY-routed dispatches use
+`cli_capability_matrix.gemini.execution_clis.agy.expected_version_regex`
+under the R-27 lookup. The family-level Gemini CLI regex is not a
+valid AGY fallback; an AGY-routed dispatch without an AGY regex
+branch fails closed with `cli-version-signature-mismatch`.
+
+Credential provenance: AGY records non-secret observation metadata
+only (`credential_class`, `observable`, `source`, `secrets_stored:
+false`). Tokens, account identifiers, refresh tokens, and email
+addresses are never stored. When `model_restrictions` are active for
+this family.execution_cli, `credential_class: unknown` fails closed
+with `credential-class-unobservable-under-restrictions` before
+dispatch (F16).
 
 ### Wrapper rejection diagnostics (F35, v1.7.0)
 

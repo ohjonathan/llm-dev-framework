@@ -1,0 +1,90 @@
+---
+id: F7-provider-cardinality
+fixture_path: examples/v1_10_0-agy-cli-migration-fixtures/F7-provider-cardinality.yaml
+runner_output_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+runner_output_kind: structural
+captured_at: "2026-05-24T15:32:53Z"
+session_id: slice-1-impl-2026-05-24-2e675ea9
+exact_invocation: "n/a — structural fixture; cardinality is a counting rule, not a runner output"
+slice: 1
+deliverable_id: v1-10-0-antigravity-cli-migration-probe-schema
+proves: |
+  AGY and Gemini CLI cannot double-count as separate Google-provider
+  families. Strict-P3 diversity is counted by family/provider, not by
+  executable. AGY is an execution CLI substrate (`execution_cli: agy`)
+  under `family: gemini`; both AGY and Gemini CLI share
+  `provider_equivalence_class: google`.
+---
+
+# F7 — Provider cardinality (AGY + Gemini = one Google family)
+
+This fixture asserts the strict-P3 cardinality rule for AGY routed
+under Gemini family. The rule mirrors the shipped F-30 GPT-via-Codex
+exception: substrate cannot manufacture family diversity.
+
+## Recorded dispatch shape
+
+A Gemini-family dispatch routed through AGY records the following
+result fields:
+
+```yaml
+family: gemini
+expected_provider: gemini
+execution_provider: gemini
+provider_equivalence_class: google
+execution_cli: agy
+```
+
+A Gemini-family dispatch routed through Gemini CLI records:
+
+```yaml
+family: gemini
+expected_provider: gemini
+execution_provider: gemini
+provider_equivalence_class: google
+execution_cli: gemini
+```
+
+## Cardinality rule
+
+`same_provider(family_a, family_b)` MUST return `true` for any
+pairing where both family entries resolve to
+`provider_equivalence_class: google`. Examples:
+
+| family_a (execution_cli) | family_b (execution_cli) | same_provider | Strict-P3 counts as |
+|-------------------------|--------------------------|---------------|---------------------|
+| gemini (gemini) | gemini (agy) | true | 1 Google family |
+| gemini (agy) | gemini (gemini) | true | 1 Google family |
+| gemini (agy) | gemini (agy) | true | 1 Google family |
+| gemini (gemini) | gemini (gemini) | true | 1 Google family |
+| gemini (gemini) | claude (claude) | false | 2 separate families |
+
+## What this fixture rejects
+
+A receipt inventory or model_assignments block that lists AGY and
+Gemini CLI as separate review families MUST be rejected by
+`scripts/verify-lifecycle.sh --mode strict-p3` and by
+`scripts/verify-family-dispatch.sh` (Slice 2 will land the verifier
+predicate `is_gemini_via_agy_substrate`).
+
+```yaml
+# REJECTED — AGY is not a review family
+model_assignments:
+  - phase: D.2
+    assignments:
+      gemini: peer
+      agy: adversarial  # ← rejected; family must be `gemini` with execution_cli `agy`
+```
+
+```yaml
+# ACCEPTED — same family, distinct execution_cli (substrate)
+model_assignments:
+  - phase: D.2
+    assignments:
+      gemini: peer                     # gemini via Gemini CLI
+      gemini_via_agy: adversarial      # gemini via AGY substrate (distinct intent slot)
+```
+
+The distinct intent slot pattern is allowed only when both intents
+record `family: gemini` on their result; verifier-side cardinality
+math counts them as a single Google family.
