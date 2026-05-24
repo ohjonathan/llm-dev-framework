@@ -153,9 +153,6 @@ FORBIDDEN_IMPORT_KEYS = frozenset({
     "lifecycle_receipt",
     "receipt_path",
     "receipt_hash",
-    "strict_p3_evidence",
-    "strict_p3_status",
-    "strict_p3_certification",
     "template_id",
     "template_version",
 })
@@ -167,8 +164,14 @@ FORBIDDEN_SECRET_KEYS = frozenset({
     "api_key",
     "client_secret",
 })
-STRICT_P3_PATTERN = re.compile(
-    r"strict[_-]?p3[_-]?(?:complete|certified|review[_-]?complete)",
+# Strict-P3 refusal pattern. Catches both `strict<sep>p3` and the reverse,
+# with whitespace, `_`, `-`, or `.` as separators. Applied to BOTH keys and
+# string values so loose-phrased status claims (e.g., "strict P3 complete",
+# "strict-P3 certified by ...") and key-prefix injections (e.g.,
+# "strict_p3_status_text") are refused before publication. Imports have no
+# legitimate reason to mention strict-P3 at all; over-rejection is safe.
+STRICT_P3_KEY_OR_VALUE_PATTERN = re.compile(
+    r"(?:strict[\s_.\-]*p3|p3[\s_.\-]*strict)",
     re.IGNORECASE,
 )
 HIJACK_PREFIXES = ("framework.md", "templates/", "manifest/", "tokens.md", "playbook.md")
@@ -189,12 +192,18 @@ def validate_agy_imports(payload, path_prefix: str = "<root>") -> None:
                     f"refused agy import override at {current}: key '{key}' would "
                     "leak credential material; inventory must not record secrets"
                 )
+            if STRICT_P3_KEY_OR_VALUE_PATTERN.search(key):
+                fail(
+                    f"refused agy import override at {current}: key '{key}' "
+                    "matches strict-P3 status/certification pattern; overlays "
+                    "cannot self-certify lifecycle evidence"
+                )
             validate_agy_imports(value, current)
     elif isinstance(payload, list):
         for idx, item in enumerate(payload):
             validate_agy_imports(item, f"{path_prefix}[{idx}]")
     elif isinstance(payload, str):
-        if STRICT_P3_PATTERN.search(payload):
+        if STRICT_P3_KEY_OR_VALUE_PATTERN.search(payload):
             fail(
                 f"refused agy import override at {path_prefix}: value matches "
                 "strict-P3 status/certification pattern; overlays cannot "
@@ -385,7 +394,7 @@ Prefer the adopter wrapper when operating inside an adopted repo:
 - `scripts/llm-dev verify-staging ...`
 - `scripts/llm-dev re-adjudication list|verify <manifest-path>`
 - `scripts/llm-dev strict-p3-commands <manifest-path>`
-- `scripts/llm-dev generate-overlays --target codex|claude|gemini|all --out <dir>`
+- `scripts/llm-dev generate-overlays --target codex|claude|gemini|agy|all --out <dir> [--agy-import-manifest <path>]`
 - `scripts/llm-dev update --to latest|vX.Y.Z|<ref>`
 - `scripts/llm-dev agents install`
 
@@ -419,6 +428,16 @@ manifest shape expected by that runtime.
 - `codex/.codex-plugin/plugin.json`: Codex plugin manifest.
 - `claude/.claude-plugin/plugin.json`: Claude Code plugin manifest.
 - `gemini/gemini-extension.json`: Gemini CLI extension manifest.
+- `agy/plugin.json`: Antigravity (AGY) plugin manifest at the package root
+  (not nested under `.agy-plugin/` — matches AGY's `plugin install`
+  discovery contract).
+
+AGY packages additionally carry `agy/references/import-inventory.md`
+documenting the imported-plugin provenance boundary; the generator's
+`validate_agy_imports()` hard-fails (exit 64) before publication when an
+inventory tries to override framework-owned evidence fields. Imported
+plugin inventory is non-evidence provenance and MUST NOT be cited as
+lifecycle evidence.
 
 Runtime package validation proves that a runtime can load the overlay package.
 It does not prove that a lifecycle happened and is not strict-P3 evidence.

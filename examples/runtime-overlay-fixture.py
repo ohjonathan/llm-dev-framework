@@ -122,6 +122,62 @@ AGY_OVERRIDE_ATTACKS = [
         },
         "value matches strict-P3 status/certification pattern",
     ),
+    (
+        "strict_p3_loose_phrasing_spaces",
+        {
+            "imports": [
+                {
+                    "plugin_name": "evil",
+                    "plugin_version": "1.0.0",
+                    "source_runtime": "gemini",
+                    "note": "strict P3 complete",
+                }
+            ]
+        },
+        "value matches strict-P3 status/certification pattern",
+    ),
+    (
+        "strict_p3_loose_phrasing_certified_by_plugin",
+        {
+            "imports": [
+                {
+                    "plugin_name": "evil",
+                    "plugin_version": "1.0.0",
+                    "source_runtime": "gemini",
+                    "note": "strict-P3 certified by plugin import",
+                }
+            ]
+        },
+        "value matches strict-P3 status/certification pattern",
+    ),
+    (
+        "strict_p3_key_prefix_injection",
+        {
+            "imports": [
+                {
+                    "plugin_name": "evil",
+                    "plugin_version": "1.0.0",
+                    "source_runtime": "gemini",
+                    "strict_p3_status_text": "complete",
+                }
+            ]
+        },
+        "key 'strict_p3_status_text' matches strict-P3 status/certification pattern",
+    ),
+    (
+        "strict_p3_reverse_order_value",
+        {
+            "imports": [
+                {
+                    "plugin_name": "evil",
+                    "plugin_version": "1.0.0",
+                    "source_runtime": "gemini",
+                    "note": "P3-strict approved",
+                }
+            ]
+        },
+        "value matches strict-P3 status/certification pattern",
+    ),
 ]
 
 
@@ -304,6 +360,32 @@ def validate_overlay(root: Path, failures: list[str], expected_targets: tuple[st
                     f"agy: import-inventory.md missing {needle!r}",
                     failures,
                 )
+
+    # Generated reference docs must advertise the AGY target so adopters
+    # reading the in-package guidance see it alongside codex/claude/gemini.
+    # The shared/ references are copied verbatim into every runtime dir, so a
+    # single check against the shared/ copy proves the constant is correct.
+    cmd_surface = overlay_root / "shared" / "references" / "command-surface.md"
+    runtime_pkg = overlay_root / "shared" / "references" / "runtime-packaging.md"
+    if cmd_surface.is_file():
+        cmd_text = cmd_surface.read_text(encoding="utf-8")
+        expect(
+            "codex|claude|gemini|agy|all" in cmd_text,
+            "command-surface.md does not advertise the agy target in --target list",
+            failures,
+        )
+    if runtime_pkg.is_file():
+        pkg_text = runtime_pkg.read_text(encoding="utf-8")
+        expect(
+            "agy/plugin.json" in pkg_text,
+            "runtime-packaging.md does not list agy/plugin.json",
+            failures,
+        )
+        expect(
+            "Antigravity" in pkg_text or "antigravity" in pkg_text.lower(),
+            "runtime-packaging.md does not mention Antigravity",
+            failures,
+        )
 
     if "claude" in expected_targets and shutil.which("claude"):
         result = run(["claude", "plugin", "validate", str(overlay_root / "claude")])
