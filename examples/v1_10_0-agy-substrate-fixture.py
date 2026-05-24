@@ -211,9 +211,12 @@ status: pending
 
 
 def invoke_wrapper(*, intent: Path, result: Path, prompt: Path, artifact: Path,
-                   agy_bin: Path, mode: str) -> subprocess.CompletedProcess[str]:
+                   agy_bin: Path, mode: str,
+                   extra_env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
     env["AGY_FIXTURE_MODE"] = mode
+    if extra_env:
+        env.update(extra_env)
     rel_artifact = artifact.relative_to(ROOT)
     rel_prompt = prompt.relative_to(ROOT)
     rel_intent = intent.relative_to(ROOT)
@@ -299,12 +302,15 @@ def case_stdout_429(tmp: Path, agy_bin: Path) -> None:
 
 
 def case_preflight_halt(tmp: Path, agy_bin: Path, mode: str, label: str,
-                        expected_diag_token: str) -> None:
-    reviews = tmp / f"preflight-{mode}" / "reviews"
+                        expected_diag_token: str,
+                        extra_env: dict[str, str] | None = None,
+                        scope_id: str | None = None) -> None:
+    scope = scope_id or mode
+    reviews = tmp / f"preflight-{scope}" / "reviews"
     intent, result, prompt, artifact = make_intent(reviews)
     proc = invoke_wrapper(
         intent=intent, result=result, prompt=prompt, artifact=artifact,
-        agy_bin=agy_bin, mode=mode,
+        agy_bin=agy_bin, mode=mode, extra_env=extra_env,
     )
     if proc.returncode == 0:
         fail(f"{label} wrapper exit", f"expected non-zero, got {proc.returncode}", proc)
@@ -341,6 +347,16 @@ def main() -> int:
                             expected_diag_token="does not advertise --print")
         case_preflight_halt(tmp, agy_bin, "help_broken", "help-broken preflight",
                             expected_diag_token="--help")
+        # Regression guard: the preflight must NOT be bypassable by any
+        # ambient env var. Earlier drafts honored LLM_DEV_AGY_SKIP_PREFLIGHT=1
+        # which let an inherited environment skip the F17 health check.
+        # With the bypass removed, the broken stub still halts even when
+        # the legacy var is set.
+        case_preflight_halt(tmp, agy_bin, "auth_broken",
+                            "no-env-bypass: LLM_DEV_AGY_SKIP_PREFLIGHT ignored",
+                            expected_diag_token="agy auth status",
+                            extra_env={"LLM_DEV_AGY_SKIP_PREFLIGHT": "1"},
+                            scope_id="no-env-bypass")
     finally:
         if os.environ.get("KEEP_AGY_SUBSTRATE_FIXTURE") != "1":
             shutil.rmtree(tmp, ignore_errors=True)

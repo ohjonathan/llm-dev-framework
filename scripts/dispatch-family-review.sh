@@ -994,10 +994,13 @@ fi
 # emits `expected-cli-unavailable` and appends no result. F17 cases
 # 2 + 3 codify this; the missing-binary case is already handled by
 # the resolution halt above and case 4 (kill switch) by the early
-# LLM_DEV_AGY_DISABLE check. Env override LLM_DEV_AGY_SKIP_PREFLIGHT=1
-# is reserved for the executable behavior fixture; production callers
-# must not set it.
-if [[ "$gemini_via_agy_substrate" == "1" && "${LLM_DEV_AGY_SKIP_PREFLIGHT:-}" != "1" ]]; then
+# LLM_DEV_AGY_DISABLE check.
+#
+# There is no env-var bypass: F17 §2 requires the preflight on every
+# AGY-substrate dispatch. The executable behavior fixture provides
+# health-responsive stubs (the happy-path stub satisfies the preflight;
+# the broken stubs intentionally trip it) so no caller needs to skip.
+if [[ "$gemini_via_agy_substrate" == "1" ]]; then
   _agy_help_out=""
   if ! _agy_help_out="$("$resolved_realpath" --help 2>&1)"; then
     echo "dispatch-family-review: halting expected-cli-unavailable" >&2
