@@ -78,7 +78,15 @@ only where their spec explicitly narrows the allowed change.
 ## Deferred And Excluded
 
 - Issues #26 and #27 are outside this cap amendment.
+- Issue #42's Gemini CLI stdout-shape regression class is included only as F12
+  AGY wrapper-captured stdout coverage. Generic path rebinding, round-path
+  preflight, verifier-command drift, grouped `review_pending` diagnostics, and
+  post-hoc artifact rebinding remain deferred framework receipt-chain hardening
+  outside this v1.10.0 migration.
 - Gemini CLI removal is out of scope.
 - `family: agy` is out of scope.
 - API-backed Google dispatch is out of scope.
 - AGY plugin installation and inventory are not evidence.
+- Downstream implementation slices must not keep editing the proposal body for
+  wayfinding; use this tracker, architecture docs, specs, or slice handoffs for
+  later clarifications.

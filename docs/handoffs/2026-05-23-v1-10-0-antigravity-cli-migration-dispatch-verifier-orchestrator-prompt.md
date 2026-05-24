@@ -80,7 +80,10 @@ The user wants Gemini-family dispatch to be able to run through AGY safely
 without weakening strict-P3. Success means the wrapper constructs safe AGY argv,
 classifies AGY stdout/stderr failures honestly, preserves model restrictions,
 and the verifier accepts only the narrow `is_gemini_via_agy_substrate`
-exception while rejecting `family: agy`.
+exception while rejecting `family: agy`. F12 must cover the Issue #42
+(`https://github.com/ohjonathan/llm-dev-framework/issues/42`) Gemini
+stdout-shape failure class through wrapper-captured AGY stdout, while leaving
+generic receipt-chain hardening out of this slice.
 
 ## 3. Exact artifact list through Phase E
 
@@ -102,8 +105,10 @@ Create or update these artifacts:
 Implementation artifacts include wrapper/verifier changes and fixtures F3, F4,
 F5, F6, F8b, F10, F11, F12, and F17. Wrapper/verifier changes must carry
 `intent_model_restrictions` into AGY result receipts so model-restriction
-fail-closed predicates are machine-checkable. F17 must exercise at least
-missing AGY binary, broken auth, and failed probe with binary present.
+fail-closed predicates are machine-checkable. F12 must preserve raw and
+normalized stdout paths when the F35/F36 single-fence normalization applies. F17
+must exercise at least missing AGY binary, broken auth, and failed probe with
+binary present.
 
 ## 4. Strict-provider path
 
