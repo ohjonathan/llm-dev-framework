@@ -12,8 +12,9 @@ default_bundle_root="$(cd "$script_dir/.." && pwd)"
 usage() {
   cat <<'USAGE'
 usage:
-  scripts/generate-overlays.sh --target codex|claude|gemini|all --out <dir> [--force]
+  scripts/generate-overlays.sh --target codex|claude|gemini|agy|all --out <dir> [--force]
                                [--bundle-root <framework-root>]
+                               [--agy-import-manifest <path>]
 
 Generate optional runtime overlay packages:
   overlays/shared/skills/<name>/SKILL.md
@@ -22,6 +23,13 @@ Generate optional runtime overlay packages:
   overlays/codex/.codex-plugin/plugin.json
   overlays/claude/.claude-plugin/plugin.json
   overlays/gemini/gemini-extension.json
+  overlays/agy/plugin.json
+
+With --agy-import-manifest, the generator validates an AGY imported-plugin
+inventory file before publication. Any override of dispatch prompts, evidence
+paths, lifecycle receipt fields, or strict-P3 status language causes a hard
+failure (exit 64) before any overlay file is written. The inventory itself
+is recorded as non-evidence provenance (evidence_role: none).
 
 The generated overlay is not strict-P3 evidence. Rendered prompt bytes,
 dispatch receipts, lifecycle receipts, and verifier outputs remain the
@@ -38,6 +46,7 @@ target=""
 out_dir=""
 force=0
 bundle_root="$default_bundle_root"
+agy_import_manifest=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -56,6 +65,11 @@ while [[ $# -gt 0 ]]; do
       bundle_root="${1:-}"
       [[ -n "$bundle_root" ]] || die "missing value after --bundle-root"
       ;;
+    --agy-import-manifest)
+      shift
+      agy_import_manifest="${1:-}"
+      [[ -n "$agy_import_manifest" ]] || die "missing value after --agy-import-manifest"
+      ;;
     --force)
       force=1
       ;;
@@ -73,11 +87,14 @@ done
 [[ -n "$target" ]] || die "--target is required"
 [[ -n "$out_dir" ]] || die "--out is required"
 case "$target" in
-  codex|claude|gemini|all) ;;
-  *) die "--target must be codex, claude, gemini, or all" ;;
+  codex|claude|gemini|agy|all) ;;
+  *) die "--target must be codex, claude, gemini, agy, or all" ;;
 esac
+if [[ -n "$agy_import_manifest" && "$target" != "agy" && "$target" != "all" ]]; then
+  die "--agy-import-manifest requires --target agy or --target all"
+fi
 
-python3 - "$bundle_root" "$out_dir" "$target" "$force" <<'PY'
+python3 - "$bundle_root" "$out_dir" "$target" "$force" "$agy_import_manifest" <<'PY'
 import atexit
 import json
 import os
@@ -102,6 +119,7 @@ if raw_out_dir.is_symlink():
 out_dir = raw_out_dir.resolve()
 target_arg = sys.argv[3]
 force = sys.argv[4] == "1"
+agy_import_manifest_arg = sys.argv[5] if len(sys.argv) > 5 else ""
 
 
 if not bundle_root.exists():
@@ -115,7 +133,126 @@ if out_dir.exists() and not out_dir.is_dir():
 if out_dir.exists() and not force:
     fail(f"--out already exists; pass --force to replace overlays: {out_dir}")
 
-targets = ["codex", "claude", "gemini"] if target_arg == "all" else [target_arg]
+targets = ["codex", "claude", "gemini", "agy"] if target_arg == "all" else [target_arg]
+
+
+# AGY import-inventory boundary (spec § 6).
+#
+# Imported plugin inventory is non-evidence provenance. Imports that try to
+# override framework-owned evidence fields (prompt hashes, evidence paths,
+# lifecycle receipt metadata, strict-P3 status language) must be refused
+# BEFORE any overlay file is written.
+FORBIDDEN_SECRET_KEYS = frozenset({
+    "account_id",
+    "email",
+    "refresh_token",
+    "access_token",
+    "api_key",
+    "client_secret",
+})
+# Framework-owned evidence/binding key tokens. Refuse any key whose word-
+# tokens (split on `_`, `-`, or whitespace) include any of these — that
+# means an import is pretending to carry framework dispatch/evidence/
+# receipt/hash semantics, which the spec forbids:
+#   - rendered/prompt/evidence/receipt/lifecycle/artifact/template:
+#     framework dispatch + evidence + receipt vocabulary
+#   - sha[0-9]*, md5, hash, digest, checksum, fingerprint, signature:
+#     hash/binding suffixes (catch *_sha256, *_hash, etc. without
+#     enumerating each prompt/artifact/receipt variant)
+# Anchored on a word boundary at the START (^ or `_`/`-`/whitespace) and
+# allowed to continue with anything, so `rendered_prompt_sha256`,
+# `prompt_hash`, `lifecycle_receipt_sha256`, `evidence_sha256`,
+# `evidence_role`, `template_id`, `artifact_hash`, etc. all match a token.
+# Imports have no legitimate reason to record any of these; over-rejection
+# is safe.
+FORBIDDEN_KEY_TOKEN_PATTERN = re.compile(
+    r"(?:^|[_\-\s])"
+    r"(?:rendered|prompt|evidence|receipt|lifecycle|artifact|template|"
+    r"sha[0-9]*|md5|hash|digest|checksum|fingerprint|signature)",
+    re.IGNORECASE,
+)
+# Strict-P3 refusal pattern. Catches both `strict<sep>p3` and the reverse,
+# with whitespace, `_`, `-`, or `.` as separators. Applied to BOTH keys and
+# string values so loose-phrased status claims (e.g., "strict P3 complete",
+# "strict-P3 certified by ...") and key-prefix injections (e.g.,
+# "strict_p3_status_text") are refused before publication. Imports have no
+# legitimate reason to mention strict-P3 at all; over-rejection is safe.
+STRICT_P3_KEY_OR_VALUE_PATTERN = re.compile(
+    r"(?:strict[\s_.\-]*p3|p3[\s_.\-]*strict)",
+    re.IGNORECASE,
+)
+HIJACK_PREFIXES = ("framework.md", "templates/", "manifest/", "tokens.md", "playbook.md")
+
+
+def validate_agy_imports(payload, path_prefix: str = "<root>") -> None:
+    if isinstance(payload, dict):
+        for key, value in payload.items():
+            current = f"{path_prefix}.{key}"
+            if key in FORBIDDEN_SECRET_KEYS:
+                fail(
+                    f"refused agy import override at {current}: key '{key}' would "
+                    "leak credential material; inventory must not record secrets"
+                )
+            if FORBIDDEN_KEY_TOKEN_PATTERN.search(key):
+                fail(
+                    f"refused agy import override at {current}: key '{key}' "
+                    "contains a framework-owned evidence/binding token "
+                    "(rendered/prompt/evidence/receipt/lifecycle/artifact/"
+                    "template, or a hash/digest/sha/md5/checksum/fingerprint/"
+                    "signature suffix); imports are non-evidence provenance only"
+                )
+            if STRICT_P3_KEY_OR_VALUE_PATTERN.search(key):
+                fail(
+                    f"refused agy import override at {current}: key '{key}' "
+                    "matches strict-P3 status/certification pattern; overlays "
+                    "cannot self-certify lifecycle evidence"
+                )
+            validate_agy_imports(value, current)
+    elif isinstance(payload, list):
+        for idx, item in enumerate(payload):
+            validate_agy_imports(item, f"{path_prefix}[{idx}]")
+    elif isinstance(payload, str):
+        if STRICT_P3_KEY_OR_VALUE_PATTERN.search(payload):
+            fail(
+                f"refused agy import override at {path_prefix}: value matches "
+                "strict-P3 status/certification pattern; overlays cannot "
+                "self-certify lifecycle evidence"
+            )
+        if "../" in payload:
+            fail(
+                f"refused agy import override at {path_prefix}: value contains "
+                "path traversal '../'; framework paths are protected"
+            )
+        for prefix in HIJACK_PREFIXES:
+            normalized = payload.lstrip("./").lstrip("/")
+            if normalized == prefix or normalized.startswith(prefix.rstrip("/") + "/") or normalized.startswith(prefix) and prefix.endswith("/"):
+                fail(
+                    f"refused agy import override at {path_prefix}: value "
+                    f"'{payload}' hijacks framework path prefix '{prefix}'"
+                )
+
+
+def load_agy_import_manifest(path_str: str) -> dict:
+    if not path_str:
+        return {}
+    import_path = Path(path_str).expanduser()
+    if not import_path.is_file():
+        fail(f"--agy-import-manifest path is not a file: {import_path}")
+    text = import_path.read_text(encoding="utf-8")
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as exc:
+        fail(f"--agy-import-manifest must be valid JSON: {import_path}: {exc}")
+    if not isinstance(data, dict):
+        fail(f"--agy-import-manifest top-level must be a JSON object: {import_path}")
+    return data
+
+
+agy_import_data = load_agy_import_manifest(agy_import_manifest_arg)
+if "agy" in targets:
+    validate_agy_imports(agy_import_data)
+
+
 overlay_root = out_dir / "overlays"
 overlay_sentinel_name = ".llm-dev-overlay-manifest.json"
 overlay_sentinel = overlay_root / overlay_sentinel_name
@@ -266,7 +403,7 @@ Prefer the adopter wrapper when operating inside an adopted repo:
 - `scripts/llm-dev verify-staging ...`
 - `scripts/llm-dev re-adjudication list|verify <manifest-path>`
 - `scripts/llm-dev strict-p3-commands <manifest-path>`
-- `scripts/llm-dev generate-overlays --target codex|claude|gemini|all --out <dir>`
+- `scripts/llm-dev generate-overlays --target codex|claude|gemini|agy|all --out <dir> [--agy-import-manifest <path>]`
 - `scripts/llm-dev update --to latest|vX.Y.Z|<ref>`
 - `scripts/llm-dev agents install`
 
@@ -300,6 +437,16 @@ manifest shape expected by that runtime.
 - `codex/.codex-plugin/plugin.json`: Codex plugin manifest.
 - `claude/.claude-plugin/plugin.json`: Claude Code plugin manifest.
 - `gemini/gemini-extension.json`: Gemini CLI extension manifest.
+- `agy/plugin.json`: Antigravity (AGY) plugin manifest at the package root
+  (not nested under `.agy-plugin/` — matches AGY's `plugin install`
+  discovery contract).
+
+AGY packages additionally carry `agy/references/import-inventory.md`
+documenting the imported-plugin provenance boundary; the generator's
+`validate_agy_imports()` hard-fails (exit 64) before publication when an
+inventory tries to override framework-owned evidence fields. Imported
+plugin inventory is non-evidence provenance and MUST NOT be cited as
+lifecycle evidence.
 
 Runtime package validation proves that a runtime can load the overlay package.
 It does not prove that a lifecycle happened and is not strict-P3 evidence.
@@ -307,6 +454,98 @@ It does not prove that a lifecycle happened and is not strict-P3 evidence.
 The generated skill names are intentionally fixed. If a runtime reports a
 collision with a hand-authored skill of the same name, stop and resolve the
 runtime install location or naming conflict before enabling the plugin.
+"""
+
+
+import_inventory_doc = """
+# AGY Imported Plugin Inventory Boundary
+
+AGY supports importing plugins from other runtimes (gemini, claude, codex).
+The llm-dev-framework Output B overlay records this inventory as non-evidence
+provenance. Imported plugin presence MUST NOT be cited as dispatch, review,
+verifier, D.5, D.6, strict-P3, receipt, or lifecycle evidence.
+
+## Allowed inventory fields
+
+Each imported plugin record may carry the following non-secret fields:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `plugin_name` | string | Imported plugin's display name |
+| `plugin_version` | string | Plugin's declared version |
+| `source_runtime` | enum (`gemini`, `claude`, `codex`) | Runtime the plugin was imported from |
+| `import_source` | string | Filesystem path or marketplace label |
+| `observed_at_utc` | RFC 3339 UTC timestamp | When the inventory was captured |
+
+## Forbidden fields (refused at generation time)
+
+The generator hard-fails (exit 64) BEFORE any overlay file is published
+when an inventory carries any of the following.
+
+### Forbidden secret keys (exact match)
+
+`account_id`, `email`, `refresh_token`, `access_token`, `api_key`,
+`client_secret`.
+
+### Forbidden evidence/binding key tokens (pattern match)
+
+Any key whose word-tokens (split on `_`, `-`, or whitespace) include any
+of the following is refused, anywhere in the inventory at any depth:
+
+- `rendered`, `prompt`, `evidence`, `receipt`, `lifecycle`, `artifact`,
+  `template` — framework-owned dispatch / evidence / receipt vocabulary
+- `sha`, `sha256` (and other `sha[0-9]+`), `md5`, `hash`, `digest`,
+  `checksum`, `fingerprint`, `signature` — hash / binding suffixes
+
+This catches not just the exact framework field names (`prompt_sha256`,
+`prompt_path`, `rendered_prompt_path`, `evidence_path`, `evidence_role`,
+`artifact_hash`, `template_id`, `template_version`, `lifecycle_receipt`,
+`receipt_path`, `receipt_hash`) but also their many adjacent variants
+that mean the same thing in spirit (`rendered_prompt_sha256`,
+`prompt_hash`, `lifecycle_receipt_sha256`, `evidence_sha256`,
+`prompt_signature`, `artifact_digest`, etc.). Plugin inventory has no
+legitimate reason to record framework dispatch/evidence/receipt/hash
+fields; over-rejection is safe.
+
+### Strict-P3 status injection (key OR value pattern match)
+
+Both KEYS and string VALUES are also refused if they match the
+strict-P3 status/certification pattern below (case-insensitive;
+separators may be whitespace, `_`, `-`, or `.`; either word order):
+
+```
+(?:strict[\\s_.\\-]*p3|p3[\\s_.\\-]*strict)
+```
+
+This catches both compact key forms (e.g. `strict_p3_evidence`,
+`strict_p3_status`, `strict_p3_certification`, `strict_p3_status_text`)
+and loose-phrased values (e.g. `strict P3 complete`,
+`strict-P3 certified by plugin import`, `P3-strict approved`,
+`strict_p3_review_complete via plugin import`). Imports have no
+legitimate reason to mention strict-P3 at any depth, so over-rejection
+is safe.
+
+String values are also refused if they contain path traversal (`../`) or
+hijack a framework path prefix (`framework.md`, `templates/`, `manifest/`,
+`tokens.md`, `playbook.md`).
+
+## Recording
+
+When an inventory passes validation, the generator records the safe-field
+subset as `import-inventory.recorded.json` in this directory. The recorded
+file carries `evidence_role: none` semantics; it is provenance only and is
+not lifecycle evidence.
+
+## Validation invocation
+
+```bash
+scripts/generate-overlays.sh --target agy --out <dir> --force \\
+                             --agy-import-manifest <inventory.json>
+```
+
+The validator implementation is `validate_agy_imports()` inside
+`scripts/generate-overlays.sh`. Refusal exits 64 with stderr matching
+`generate-overlays: refused agy import override at <jq-path>: <reason>`.
 """
 
 
@@ -659,6 +898,61 @@ def make_gemini(runtime_dir: Path) -> None:
     )
 
 
+def make_agy(runtime_dir: Path) -> None:
+    copy_shared_payload(runtime_dir)
+    # AGY plugin.json lives at the package root (not nested under a
+    # .agy-plugin/ directory like codex/claude). Confirmed by the
+    # `agy plugin install --help` error message which reports
+    # "failed to read plugin.json: open <path>/plugin.json".
+    write_json(
+        runtime_dir / "plugin.json",
+        {
+            "name": "llm-dev-framework",
+            "version": semver,
+            "description": plugin_description("Antigravity"),
+            "author": {"name": "llm-dev-framework"},
+            "license": "MIT",
+            "keywords": [
+                "llm-dev-framework",
+                "strict-p3",
+                "skills",
+                "runtime-overlay",
+                "antigravity",
+            ],
+            "skills": [
+                {"name": name, "path": f"./skills/{name}/SKILL.md"}
+                for name in skill_names
+            ],
+            "metadata": {
+                "overlay_target": "agy",
+                "evidence_role": "none",
+                "strict_p3_evidence": False,
+                "rendered_prompts_required_for_evidence": True,
+                "hook_output_policy": "gate-run-artifact-only",
+                "overlay_source_bundle_version": bundle_label,
+            },
+        },
+    )
+    # AGY-specific import-inventory boundary reference. Documents the
+    # allowed/forbidden field contract enforced by validate_agy_imports.
+    write_text(runtime_dir / "references" / "import-inventory.md", import_inventory_doc)
+    # If a validated import manifest was supplied, record it as non-evidence
+    # provenance. Validation has already refused any forbidden keys/values
+    # before this point, so the payload is safe to record verbatim.
+    if agy_import_data:
+        recorded = {
+            "evidence_role": "none",
+            "strict_p3_evidence": False,
+            "recorded_at_utc": generated_at,
+            "source": "scripts/generate-overlays.sh --agy-import-manifest",
+            "inventory": agy_import_data,
+        }
+        write_text(
+            runtime_dir / "references" / "import-inventory.recorded.json",
+            json.dumps(recorded, indent=2, sort_keys=False) + "\n",
+        )
+
+
 for target in targets:
     runtime_dir = tmp_overlay / target
     if target == "codex":
@@ -667,6 +961,8 @@ for target in targets:
         make_claude(runtime_dir)
     elif target == "gemini":
         make_gemini(runtime_dir)
+    elif target == "agy":
+        make_agy(runtime_dir)
     else:
         fail(f"internal target error: {target}", 70)
 

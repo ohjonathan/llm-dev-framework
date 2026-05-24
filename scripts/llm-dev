@@ -29,6 +29,7 @@
 #   generate-overlays --target ... --out ... — emit non-evidence runtime
 #                                            overlay packages for skills,
 #                                            plugins, and extensions
+#                                            (codex|claude|gemini|agy|all)
 #   update --to latest|vX.Y.Z|<ref>        — re-pin framework checkout
 #   agents install                         — insert/refresh AGENTS.md block
 #
@@ -55,8 +56,9 @@ usage:
                                   [--forbid <p>] ... [--summary-untracked]
   scripts/llm-dev re-adjudication <list|verify> <manifest-path>
   scripts/llm-dev strict-p3-commands <manifest-path>
-  scripts/llm-dev generate-overlays --target codex|claude|gemini|all
+  scripts/llm-dev generate-overlays --target codex|claude|gemini|agy|all
                                     --out <dir> [--force]
+                                    [--agy-import-manifest <path>]
   scripts/llm-dev update --to latest|vX.Y.Z|<ref>
   scripts/llm-dev agents install
   scripts/llm-dev --help
