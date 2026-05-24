@@ -477,16 +477,28 @@ to hard-fail (exit 64) BEFORE any overlay file is published:
   `evidence_path`, `evidence_role`, `artifact_sha256`, `artifact_hash`,
   `template_id`, `template_version`
 - Receipt fields: `lifecycle_receipt`, `receipt_path`, `receipt_hash`
-- Strict-P3 status injection: `strict_p3_evidence`, `strict_p3_status`,
-  `strict_p3_certification`
 - Secret keys: `account_id`, `email`, `refresh_token`, `access_token`,
   `api_key`, `client_secret`
 
-Any string value matching the strict-P3 status pattern
-(`strict[_-]?p3[_-]?(?:complete|certified|review[_-]?complete)`) is refused,
-as is any value containing path traversal (`../`) or hijacking a framework
-path prefix (`framework.md`, `templates/`, `manifest/`, `tokens.md`,
-`playbook.md`).
+Both KEYS and string VALUES are also refused if they match the
+strict-P3 status/certification pattern below (case-insensitive;
+separators may be whitespace, `_`, `-`, or `.`; either word order):
+
+```
+(?:strict[\\s_.\\-]*p3|p3[\\s_.\\-]*strict)
+```
+
+This catches both compact key forms (e.g. `strict_p3_evidence`,
+`strict_p3_status`, `strict_p3_certification`, `strict_p3_status_text`)
+and loose-phrased values (e.g. `strict P3 complete`,
+`strict-P3 certified by plugin import`, `P3-strict approved`,
+`strict_p3_review_complete via plugin import`). Imports have no
+legitimate reason to mention strict-P3 at any depth, so over-rejection
+is safe.
+
+String values are also refused if they contain path traversal (`../`) or
+hijack a framework path prefix (`framework.md`, `templates/`, `manifest/`,
+`tokens.md`, `playbook.md`).
 
 ## Recording
 
