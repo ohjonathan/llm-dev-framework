@@ -561,6 +561,265 @@ def case_schema_accepts_field(tmp: Path, failures: list) -> None:
     print("  PASS schema-accepts-field (expected_version_regex string accepted, non-string rejected)")
 
 
+def _run_probe_with_clean_path(
+    *,
+    binary_dir: Path,
+    manifest_file: Path | None,
+) -> subprocess.CompletedProcess:
+    """Like _run_probe but scrubs the inherited PATH so claude / codex /
+    gemini fall through to the missing-binary branch when they are not
+    staged under binary_dir. Used by regression tests that need to
+    exercise the missing-binary path on this machine even though real
+    provider CLIs are installed.
+
+    PyYAML lives in the python3 the test runner is using, which may not
+    be the system /usr/bin/python3 — keep `sys.executable`'s directory
+    on PATH so the cli-probe.sh `python3 - <<PY` heredocs resolve to
+    the same interpreter and `import yaml` succeeds."""
+    cmd = ["bash", str(PROBE)]
+    if manifest_file is not None:
+        cmd.extend(["--manifest", str(manifest_file)])
+    env = os.environ.copy()
+    python3_dir = str(Path(sys.executable).parent)
+    env["PATH"] = os.pathsep.join([
+        str(binary_dir),
+        python3_dir,
+        "/usr/bin",
+        "/bin",
+    ])
+    return subprocess.run(
+        cmd, text=True, capture_output=True, check=False, env=env,
+    )
+
+
+def case_probe_exit_code_preserved_across_families(tmp: Path, failures: list) -> None:
+    """Regression for Finding 1 (P1) — `cli-probe.sh` missing-binary
+    branch must NOT downgrade an exit_code=2 set by a prior R-27
+    mismatch on a different family in the iteration. With only a
+    mismatching `codex` shim on a scrubbed PATH, the probe iterates
+    claude(missing) → codex(R-27 mismatch → 2) → gemini(missing) →
+    gpt(noop). Before the fix the final gemini-missing assignment
+    overwrote 2 with 1 (PARTIAL); after the fix exit_code stays at 2."""
+    binary_dir = tmp / "probe-exit-code-preserved"
+    binary_dir.mkdir()
+    _write_cli(binary_dir / "codex", _shim_binary("codex"))
+    manifest_file = tmp / "probe-exit-code-preserved-manifest.yaml"
+    manifest_file.write_text(yaml.safe_dump(
+        _manifest_with_regex("codex", HERMETIC_REGEX),
+        sort_keys=False,
+    ))
+    cp = _run_probe_with_clean_path(binary_dir=binary_dir, manifest_file=manifest_file)
+    if cp.returncode != 2:
+        failures.append(
+            "probe-exit-code-preserved-across-families: missing-binary branch "
+            f"downgraded R-27 exit 2 to {cp.returncode} (Finding 1 regression)\n"
+            f"stdout: {cp.stdout[-500:]}\nstderr: {cp.stderr[-300:]}"
+        )
+        return
+    if "cli-version-signature-mismatch (R-27)" not in cp.stdout:
+        failures.append(
+            "probe-exit-code-preserved-across-families: stanza missing R-27 row\n"
+            f"stdout: {cp.stdout[-500:]}"
+        )
+        return
+    if "_(not installed)_" not in cp.stdout:
+        failures.append(
+            "probe-exit-code-preserved-across-families: expected at least one "
+            "missing-binary row in stanza to exercise the downgrade path\n"
+            f"stdout: {cp.stdout[-500:]}"
+        )
+        return
+    print("  PASS probe-exit-code-preserved-across-families (missing-binary does not downgrade R-27 exit 2)")
+
+
+def case_dispatch_claude_variant_via_family_as(tmp: Path, failures: list) -> None:
+    """Regression for Finding 2 (P1) — dispatch with
+    `--family claude --family-as claude-sonnet` must resolve the
+    `cli_capability_matrix.claude-sonnet.expected_version_regex` entry,
+    not the bare `claude` stem. Before the fix the lookup used raw
+    `$family` ('claude'), found no match, and the gate was inert; after
+    the fix the canonical_family-then-stem priority chain finds the
+    variant entry and refuses the shim.
+
+    Wrapper invariants exercised here:
+      - `--family` is constrained to the binary allowlist {claude, codex,
+        gemini, gpt}; `--family-as` carries the variant identity that
+        gets recorded in receipts AND drives the intent cross-check.
+      - When `--family-as` is set the wrapper requires
+        `--model <literal>` matching the variant suffix; the intent
+        file's `family` + `expected_model` must match the canonicalized
+        identity ('claude-sonnet' + 'sonnet')."""
+    family = "claude"
+    family_as = "claude-sonnet"
+    model_literal = "sonnet"
+    adopter = _stage_root(tmp / "dispatch-claude-variant-via-family-as")
+    cli = adopter / "bin" / family
+    _write_cli(cli, _shim_binary(family))
+    prompt = adopter / "review-board" / "prompt.md"
+    prompt.write_text("r27 fixture prompt\n")
+    artifact_rel = f"review-board/r27-dispatch-claude-variant-via-family-as.md"
+    intent_file = adopter / "review-board" / "fixture-dispatch-intent.yaml"
+    result_file = adopter / "review-board" / "fixture-dispatch-result.yaml"
+    # Intent must claim the variant identity so the wrapper's
+    # intent.family vs canonical_family cross-check succeeds. Mirrors
+    # how a real adopter with --family-as would author the intent.
+    intent_doc = {
+        "artifact_root": "review-board",
+        "authoring_session_family": "codex",
+        "dispatches": [
+            {
+                "dispatch_id": "r27-claude-variant-via-family-as",
+                "family": family_as,
+                "role": "adversarial",
+                "review_mode": "fixture",
+                "expected_provider": family_as,
+                "expected_cli": family,
+                "expected_model": model_literal,
+                "expected_artifact": artifact_rel,
+                "evidence_cap": "static-inspection",
+                "dispatch_method": "external-cli",
+                "status": "pending",
+            }
+        ],
+    }
+    intent_file.write_text(yaml.safe_dump(intent_doc, sort_keys=False))
+    manifest_file = adopter / "review-board" / "fixture-manifest.yaml"
+    manifest_file.write_text(yaml.safe_dump(
+        _manifest_with_regex(family_as, HERMETIC_REGEX),
+        sort_keys=False,
+    ))
+    cmd = [
+        "bash", str(DISPATCH),
+        "--adopter-root", str(adopter),
+        "--family", family,
+        "--family-as", family_as,
+        "--lens", "adversarial",
+        "--prompt-file", str(prompt),
+        "--model", model_literal,
+        "--orchestrator-family", family,
+        "--dispatch-id", "r27-claude-variant-via-family-as",
+        "--artifact-path", artifact_rel,
+        "--intent-file", str(intent_file),
+        "--result-file", str(result_file),
+        "--cli-binary", str(cli),
+        "--test-mode",
+        "--manifest", str(manifest_file),
+    ]
+    cp = subprocess.run(
+        cmd, cwd=adopter, text=True, capture_output=True, check=False,
+    )
+    if cp.returncode != 64:
+        failures.append(
+            f"dispatch-claude-variant-via-family-as: expected exit 64; got {cp.returncode}\n"
+            f"stderr: {cp.stderr[-600:]}"
+        )
+        return
+    if "cli-version-signature-mismatch" not in cp.stderr:
+        failures.append(
+            "dispatch-claude-variant-via-family-as: stderr missing cli-version-signature-mismatch\n"
+            f"stderr: {cp.stderr[-600:]}"
+        )
+        return
+    if "matched_key=claude-sonnet" not in cp.stderr:
+        failures.append(
+            "dispatch-claude-variant-via-family-as: stderr should cite matched_key=claude-sonnet\n"
+            f"stderr: {cp.stderr[-600:]}"
+        )
+        return
+    print("  PASS dispatch-claude-variant-via-family-as (--family-as=claude-sonnet resolves variant matrix entry)")
+
+
+def case_probe_claude_variant_scan(tmp: Path, failures: list) -> None:
+    """Regression for Finding 2 (P1) — `cli-probe.sh` iterates wrapper-
+    binary stems (claude/codex/gemini), but adopter manifests typically
+    key cli_capability_matrix by variant (claude-opus / claude-sonnet).
+    With only a mismatching `claude` shim on a scrubbed PATH and a
+    matrix declaring the regex only under `claude-sonnet`, the probe
+    must variant-scan and surface the R-27 row citing matched_key=claude-sonnet."""
+    binary_dir = tmp / "probe-claude-variant-scan"
+    binary_dir.mkdir()
+    _write_cli(binary_dir / "claude", _shim_binary("claude"))
+    manifest_file = tmp / "probe-claude-variant-scan-manifest.yaml"
+    manifest_file.write_text(yaml.safe_dump(
+        _manifest_with_regex("claude-sonnet", HERMETIC_REGEX),
+        sort_keys=False,
+    ))
+    cp = _run_probe_with_clean_path(binary_dir=binary_dir, manifest_file=manifest_file)
+    if cp.returncode != 2:
+        failures.append(
+            f"probe-claude-variant-scan: expected exit 2; got {cp.returncode}\n"
+            f"stdout: {cp.stdout[-500:]}\nstderr: {cp.stderr[-300:]}"
+        )
+        return
+    if "cli-version-signature-mismatch (R-27)" not in cp.stdout:
+        failures.append(
+            "probe-claude-variant-scan: stanza missing R-27 row\n"
+            f"stdout: {cp.stdout[-500:]}"
+        )
+        return
+    if "claude-sonnet" not in cp.stdout:
+        failures.append(
+            "probe-claude-variant-scan: stanza should cite matched_key=claude-sonnet\n"
+            f"stdout: {cp.stdout[-500:]}"
+        )
+        return
+    print("  PASS probe-claude-variant-scan (variant-keyed matrix matches when probing wrapper-binary stem)")
+
+
+def case_probe_variant_conflict_warn(tmp: Path, failures: list) -> None:
+    """Variant matrix entries that disagree on expected_version_regex
+    must emit a `cli-probe: WARN: ... variants disagree on
+    expected_version_regex` line on stderr. The deterministic-first
+    (alphabetical) regex wins so behavior remains predictable."""
+    binary_dir = tmp / "probe-variant-conflict-warn"
+    binary_dir.mkdir()
+    # Fake claude binary that matches one of the two regexes but not
+    # the other. Print 'variant-a 1.0' which matches the claude-opus
+    # regex (`^variant-a`) but not the claude-sonnet regex (`^variant-b`).
+    _write_cli(
+        binary_dir / "claude",
+        "#!/bin/sh\n"
+        "case \"$1\" in\n"
+        "  --version) echo 'variant-a 1.0'; exit 0 ;;\n"
+        "  --help|help) echo '--permission-mode --add-dir'; exit 0 ;;\n"
+        "  *) exit 0 ;;\n"
+        "esac\n"
+    )
+    manifest_file = tmp / "probe-variant-conflict-warn-manifest.yaml"
+    manifest_file.write_text(yaml.safe_dump(
+        {"cli_capability_matrix": {
+            "claude-opus": {
+                "shell": True, "git": True, "test_runner": True, "doc_index": True,
+                "expected_version_regex": "^variant-a",
+            },
+            "claude-sonnet": {
+                "shell": True, "git": True, "test_runner": True, "doc_index": True,
+                "expected_version_regex": "^variant-b",
+            },
+        }},
+        sort_keys=False,
+    ))
+    cp = _run_probe_with_clean_path(binary_dir=binary_dir, manifest_file=manifest_file)
+    if "variants disagree on expected_version_regex" not in cp.stderr:
+        failures.append(
+            "probe-variant-conflict-warn: stderr missing 'variants disagree' WARN\n"
+            f"stderr: {cp.stderr[-500:]}"
+        )
+        return
+    # Deterministic first wins: claude-opus < claude-sonnet alphabetically,
+    # so the claude-opus regex (`^variant-a`) should match the fake binary
+    # (which prints `variant-a 1.0`) and the row should NOT show a mismatch.
+    if "cli-version-signature-mismatch" in cp.stdout:
+        failures.append(
+            "probe-variant-conflict-warn: alphabetical-first claude-opus regex "
+            "(^variant-a) should match 'variant-a 1.0'; mismatch row indicates "
+            "non-deterministic variant ordering\n"
+            f"stdout: {cp.stdout[-500:]}"
+        )
+        return
+    print("  PASS probe-variant-conflict-warn (conflicting variant regexes emit WARN; deterministic-first wins)")
+
+
 def main() -> int:
     failures: list[str] = []
     with tempfile.TemporaryDirectory(prefix="r27-version-signature-") as raw:
@@ -573,6 +832,11 @@ def main() -> int:
         case_probe_matching_passes(tmp, failures)
         case_probe_no_manifest_silent(tmp, failures)
         case_schema_accepts_field(tmp, failures)
+        # Regression guards for code-review findings (PR #40 round 1).
+        case_probe_exit_code_preserved_across_families(tmp, failures)
+        case_dispatch_claude_variant_via_family_as(tmp, failures)
+        case_probe_claude_variant_scan(tmp, failures)
+        case_probe_variant_conflict_warn(tmp, failures)
     if failures:
         print()
         print("r27-version-signature-fixture: FAIL")

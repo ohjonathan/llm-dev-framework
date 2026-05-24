@@ -128,11 +128,16 @@ cli_capability_matrix:
     git: true
     test_runner: true
     doc_index: true
-    # (v1.9.7+) Per-family --version signature regex. Anchors the
-    # claude-cli prefix; permissive on version components so CLI
-    # upgrades do not trigger spurious failures. Enforced when the
-    # dispatcher / probe is invoked with --manifest <path>. See R-27.
-    expected_version_regex: '^claude-cli \d+\.\d+'
+    # (v1.9.7+) Per-family --version signature regex. The Claude CLI
+    # emits `<semver> (Claude Code)` on `--version` (observed
+    # 2026-05: `2.1.150 (Claude Code)`), so this regex anchors on
+    # the `(Claude Code)` vendor suffix and stays permissive on the
+    # semver prefix to absorb upstream CLI upgrades without spurious
+    # failures. Enforced when the dispatcher / probe is invoked with
+    # --manifest <path>. Re-derive on adopter machines with
+    # `bash scripts/cli-probe.sh` if the upstream vendor-string format
+    # changes. See R-27.
+    expected_version_regex: '^\d+\.\d+(\.\d+)? \(Claude Code\)'
   claude-sonnet:
     shell: true
     git: true
@@ -146,25 +151,35 @@ cli_capability_matrix:
     model_restrictions:
       allowed_models:
         - sonnet
-    # (v1.9.7+) Same anchor as claude-opus; both rows resolve via the
-    # `claude` CLI so the version-string prefix is identical.
-    expected_version_regex: '^claude-cli \d+\.\d+'
+    # (v1.9.7+) Same anchor as claude-opus; both variants resolve via
+    # the `claude` CLI so the version-string vendor suffix is identical.
+    expected_version_regex: '^\d+\.\d+(\.\d+)? \(Claude Code\)'
   codex:
     shell: true
     git: true
     test_runner: true
     doc_index: true
-    # (v1.9.7+) Anchors the codex-cli prefix. Re-derive on adopter
-    # machines with `bash scripts/cli-probe.sh` if the upstream
-    # version-string format changes.
+    # (v1.9.7+) Codex CLI 0.130+ emits `codex-cli <semver>` on
+    # `--version` (observed 2026-05: `codex-cli 0.133.0`). Anchor on
+    # the `codex-cli` vendor prefix; permissive on version. Re-derive
+    # on adopter machines with `bash scripts/cli-probe.sh` if the
+    # upstream version-string format changes.
     expected_version_regex: '^codex-cli \d+\.\d+'
   gemini:
     shell: false
     git: false
     test_runner: false
     doc_index: true
-    # (v1.9.7+) Anchors the Gemini CLI prefix.
-    expected_version_regex: '^Gemini CLI \d+\.\d+'
+    # (v1.9.7+) The Gemini CLI emits a bare semver string on
+    # `--version` with no vendor prefix (observed 2026-05: `0.42.0`),
+    # so the regex anchors on the semver shape only. This is a
+    # weaker binary-authentication signal than the claude / codex
+    # vendor-prefix anchors — a shim that prints any `<n>.<n>(.<n>)?`
+    # line passes. Acceptable trade-off: R-27 candidate (1) is
+    # "raises bar but not cryptographic" and the gate's strength is
+    # bounded by what the real CLI emits. If a future Gemini CLI
+    # release adds a vendor prefix, tighten this regex to anchor on it.
+    expected_version_regex: '^\d+\.\d+(\.\d+)?$'
     # (v1.2+) Gemini's sandbox blocks shell/git/test-runner per the row
     # above; declaring evidence_cap here lets Template 06 auto-downgrade
     # any blocker Gemini claims with direct-run evidence (which it

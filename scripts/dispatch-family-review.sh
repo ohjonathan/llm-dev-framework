@@ -1614,9 +1614,26 @@ if [[ -n "$manifest_file" ]]; then
     echo "dispatch-family-review: refusing — --manifest path does not exist: $manifest_file" >&2
     exit 64
   fi
-  r27_lookup="$(python3 - "$manifest_file" "$family" <<'PY'
+  # Lookup priority — mirrors the model_restrictions provider-stem
+  # fallback at scripts/dispatch-family-review.sh:~1522 so a dispatch
+  # invoked with --family claude --family-as claude-sonnet resolves
+  # the claude-sonnet matrix entry first and only falls back to the
+  # bare `claude` stem when the variant entry is absent. Without the
+  # fallback chain, the R-27 gate is inert for any family that the
+  # adopter has split into variants (the v1.9.2 model_restrictions
+  # split moved `claude` into `claude-opus`/`claude-sonnet`).
+  #
+  # Python emits a multi-line token on REGEX hits:
+  #     REGEX
+  #     <regex>
+  #     <matched manifest key>
+  # and a single-line token otherwise (NO_ENTRY / DECLARED_NO_REGEX /
+  # ERR:<msg>). The regex itself must be single-line — it is matched
+  # against the first --version line so multi-line patterns make no
+  # sense anyway.
+  r27_lookup="$(python3 - "$manifest_file" "$canonical_family" "$family" <<'PY'
 import sys, yaml
-manifest_path, family = sys.argv[1:3]
+manifest_path, canonical_family, family = sys.argv[1:4]
 try:
     with open(manifest_path) as f:
         m = yaml.safe_load(f) or {}
@@ -1627,49 +1644,69 @@ capmat = m.get("cli_capability_matrix") or {}
 if not isinstance(capmat, dict):
     print("ERR:cli_capability_matrix is not a mapping", end="")
     sys.exit(0)
-entry = capmat.get(family)
-if entry is None:
-    print("NO_ENTRY", end="")
+
+# Variant-then-stem priority. canonical_family is the family_as
+# variant when --family-as is set, else the bare --family. The stem
+# fallback fires only when the variant != stem (e.g.,
+# canonical_family=claude-sonnet, family=claude).
+candidate_keys = [canonical_family]
+if family and family != canonical_family:
+    candidate_keys.append(family)
+
+any_entry = False
+for key in candidate_keys:
+    entry = capmat.get(key)
+    if entry is None:
+        continue
+    any_entry = True
+    if not isinstance(entry, dict):
+        print("ERR:cli_capability_matrix." + key + " is not a mapping", end="")
+        sys.exit(0)
+    regex = entry.get("expected_version_regex")
+    if regex in (None, ""):
+        continue
+    if not isinstance(regex, str):
+        print("ERR:cli_capability_matrix." + key + ".expected_version_regex must be a string", end="")
+        sys.exit(0)
+    print("REGEX")
+    print(regex)
+    print(key, end="")
     sys.exit(0)
-if not isinstance(entry, dict):
-    print("ERR:cli_capability_matrix." + family + " is not a mapping", end="")
-    sys.exit(0)
-regex = entry.get("expected_version_regex")
-if regex in (None, ""):
+
+if any_entry:
     print("DECLARED_NO_REGEX", end="")
-    sys.exit(0)
-if not isinstance(regex, str):
-    print("ERR:expected_version_regex must be a string", end="")
-    sys.exit(0)
-print("REGEX:" + regex, end="")
+else:
+    print("NO_ENTRY", end="")
 PY
 )"
-  case "$r27_lookup" in
+  r27_first_line="$(printf '%s' "$r27_lookup" | head -n1)"
+  case "$r27_first_line" in
     NO_ENTRY)
       :
       ;;
     DECLARED_NO_REGEX)
-      echo "dispatch-family-review: WARN: cli_capability_matrix.$family declared but no expected_version_regex — passive provenance only. See R-27." >&2
+      echo "dispatch-family-review: WARN: cli_capability_matrix declared for family=$canonical_family (or stem=$family) but no expected_version_regex — passive provenance only. See R-27." >&2
       ;;
-    REGEX:*)
-      expected_regex="${r27_lookup#REGEX:}"
+    REGEX)
+      expected_regex="$(printf '%s' "$r27_lookup" | sed -n '2p')"
+      r27_matched_key="$(printf '%s' "$r27_lookup" | sed -n '3p')"
       if printf '%s' "$cli_version" | grep -qE "$expected_regex"; then
         expected_version_regex_matched="true"
       else
         cat >&2 <<EOF
-dispatch-family-review: cli-version-signature-mismatch: family=$family expected=/$expected_regex/ got='$cli_version'
+dispatch-family-review: cli-version-signature-mismatch: family=$canonical_family matched_key=$r27_matched_key expected=/$expected_regex/ got='$cli_version'
 dispatch-family-review: refusing to dispatch — provider binary at $resolved_realpath did not match the family's expected --version signature.
-dispatch-family-review: remediation — verify the resolved binary is the real $family CLI (not a shim), or update the manifest's cli_capability_matrix.$family.expected_version_regex if the upstream version-string format changed.
+dispatch-family-review: remediation — verify the resolved binary is the real $canonical_family CLI (not a shim), or update the manifest's cli_capability_matrix.$r27_matched_key.expected_version_regex if the upstream version-string format changed.
 EOF
         exit 64
       fi
       ;;
     ERR:*)
-      echo "dispatch-family-review: refusing — ${r27_lookup#ERR:}" >&2
+      echo "dispatch-family-review: refusing — ${r27_first_line#ERR:}" >&2
       exit 64
       ;;
     *)
-      echo "dispatch-family-review: refusing — R-27 lookup returned unexpected token: $r27_lookup" >&2
+      echo "dispatch-family-review: refusing — R-27 lookup returned unexpected token: $r27_first_line" >&2
       exit 64
       ;;
   esac

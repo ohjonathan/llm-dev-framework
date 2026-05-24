@@ -71,10 +71,23 @@ if [[ -n "$manifest_path" && ! -f "$manifest_path" ]]; then
 fi
 
 # R-27 (v1.9.7+) — look up cli_capability_matrix.<family>.expected_version_regex
-# from the manifest. Returns one of:
-#   ""                 — manifest not supplied OR family not in matrix
-#   "WARN_NO_REGEX"    — family in matrix but expected_version_regex absent
-#   "REGEX:<regex>"    — regex string to apply
+# from the manifest. The probe iterates wrapper-binary family stems
+# (`claude`, `codex`, `gemini`) but adopter manifests typically key
+# `cli_capability_matrix` by orchestrator family variant (e.g.
+# `claude-opus`, `claude-sonnet`). When no direct stem entry declares a
+# regex, fall back to scanning matrix keys that start with `<stem>-`
+# and reuse the first declared regex; conflicting variant regexes emit
+# a stderr WARN and the deterministic-first (alphabetical) regex wins.
+#
+# Emits a multi-line token on REGEX hits:
+#     REGEX
+#     <regex>
+#     <matched manifest key>
+# and a single-line token otherwise:
+#   ""                 — manifest not supplied OR neither stem nor any
+#                        `<stem>-*` variant present in matrix
+#   "WARN_NO_REGEX"    — at least one matching entry exists (stem or
+#                        variant) but none declared `expected_version_regex`
 #   "ERR:<message>"    — manifest load / schema error
 r27_lookup_regex() {
   local family="$1"
@@ -94,21 +107,55 @@ capmat = m.get("cli_capability_matrix") or {}
 if not isinstance(capmat, dict):
     print("ERR:cli_capability_matrix is not a mapping", end="")
     sys.exit(0)
-entry = capmat.get(family)
-if entry is None:
+
+def regex_of(entry, key):
+    if not isinstance(entry, dict):
+        return None, "ERR:cli_capability_matrix." + key + " is not a mapping"
+    regex = entry.get("expected_version_regex")
+    if regex in (None, ""):
+        return None, None
+    if not isinstance(regex, str):
+        return None, "ERR:cli_capability_matrix." + key + ".expected_version_regex must be a string"
+    return regex, None
+
+candidates = []
+direct = capmat.get(family)
+if direct is not None:
+    candidates.append((family, direct))
+variant_keys = sorted(k for k in capmat
+                      if isinstance(k, str) and k.startswith(family + "-"))
+for vk in variant_keys:
+    candidates.append((vk, capmat.get(vk)))
+
+if not candidates:
     print("", end="")
     sys.exit(0)
-if not isinstance(entry, dict):
-    print("ERR:cli_capability_matrix." + family + " is not a mapping", end="")
-    sys.exit(0)
-regex = entry.get("expected_version_regex")
-if regex in (None, ""):
+
+found = []
+for key, entry in candidates:
+    regex, err = regex_of(entry, key)
+    if err is not None:
+        print(err, end="")
+        sys.exit(0)
+    if regex is not None:
+        found.append((key, regex))
+
+if not found:
     print("WARN_NO_REGEX", end="")
     sys.exit(0)
-if not isinstance(regex, str):
-    print("ERR:expected_version_regex must be a string", end="")
-    sys.exit(0)
-print("REGEX:" + regex, end="")
+
+distinct = sorted({r for _, r in found})
+if len(distinct) > 1:
+    keys_listing = ", ".join(k for k, _ in found)
+    print(("cli-probe: WARN: cli_capability_matrix." + family
+           + "* variants disagree on expected_version_regex ("
+           + keys_listing
+           + "); using first deterministic (" + found[0][0]
+           + " → '" + found[0][1] + "'). See R-27."), file=sys.stderr)
+
+print("REGEX")
+print(found[0][1])
+print(found[0][0], end="")
 PY
 }
 
@@ -140,7 +187,12 @@ probe_family() {
   bin_path="$(command -v "$binary" 2>/dev/null || true)"
   if [[ -z "$bin_path" ]]; then
     emit "| \`$family\` | _(not installed)_ | — | \`command -v $binary\` returned empty; skip dispatch for this family or install the CLI. |"
-    exit_code=1
+    # Only escalate to PARTIAL (exit 1); never downgrade an already-set hard
+    # failure (exit 2 from canonical-flag drift OR R-27 cli-version-signature
+    # mismatch on an earlier family in the iteration).
+    if [[ "$exit_code" -lt 1 ]]; then
+      exit_code=1
+    fi
     return
   fi
 
@@ -149,29 +201,35 @@ probe_family() {
   # R-27 (v1.9.7+) per-family --version signature gate. Only fires when
   # the caller passed --manifest <path>. Mismatch sets exit_code=2 and
   # records a distinguishing diagnostic in the Category-4 stanza row.
-  local r27_token="" r27_regex="" r27_mismatch=""
+  # The lookup function may return a multi-line REGEX token where line
+  # 2 is the regex and line 3 is the matched manifest key (e.g.
+  # `claude-sonnet` when probing `claude` against a variant-keyed
+  # matrix).
+  local r27_token="" r27_first_line="" r27_regex="" r27_matched_key="" r27_mismatch=""
   if [[ -n "$manifest_path" ]]; then
     r27_token="$(r27_lookup_regex "$family")"
-    case "$r27_token" in
+    r27_first_line="$(printf '%s' "$r27_token" | head -n1)"
+    case "$r27_first_line" in
       "")
         :
         ;;
       WARN_NO_REGEX)
-        echo "cli-probe: WARN: cli_capability_matrix.$family declared but no expected_version_regex — passive provenance only. See R-27." >&2
+        echo "cli-probe: WARN: cli_capability_matrix.$family (or any $family-* variant) declared but no expected_version_regex — passive provenance only. See R-27." >&2
         ;;
-      REGEX:*)
-        r27_regex="${r27_token#REGEX:}"
+      REGEX)
+        r27_regex="$(printf '%s' "$r27_token" | sed -n '2p')"
+        r27_matched_key="$(printf '%s' "$r27_token" | sed -n '3p')"
         if ! printf '%s' "$version_out" | grep -qE "$r27_regex"; then
           r27_mismatch="$r27_regex"
           exit_code=2
         fi
         ;;
       ERR:*)
-        echo "cli-probe: refusing — ${r27_token#ERR:}" >&2
+        echo "cli-probe: refusing — ${r27_first_line#ERR:}" >&2
         exit 64
         ;;
       *)
-        echo "cli-probe: refusing — R-27 lookup returned unexpected token: $r27_token" >&2
+        echo "cli-probe: refusing — R-27 lookup returned unexpected token: $r27_first_line" >&2
         exit 64
         ;;
     esac
@@ -215,7 +273,7 @@ probe_family() {
   esac
 
   if [[ -n "$r27_mismatch" ]]; then
-    emit "| \`$family\` | \`$version_out\` | \`$invocation\` | **cli-version-signature-mismatch (R-27)**: expected regex \`$r27_mismatch\` did not match \`--version\` first line. Verify the resolved binary at $bin_path is the real $family CLI (not a shim), or update the manifest's \`cli_capability_matrix.$family.expected_version_regex\` if the upstream version-string format changed. |"
+    emit "| \`$family\` | \`$version_out\` | \`$invocation\` | **cli-version-signature-mismatch (R-27)**: matched manifest key \`$r27_matched_key\`; expected regex \`$r27_mismatch\` did not match \`--version\` first line. Verify the resolved binary at $bin_path is the real $family CLI (not a shim), or update the manifest's \`cli_capability_matrix.$r27_matched_key.expected_version_regex\` if the upstream version-string format changed. |"
     return
   fi
 
