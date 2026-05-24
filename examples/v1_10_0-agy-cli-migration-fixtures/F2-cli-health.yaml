@@ -1,0 +1,67 @@
+---
+id: F2-cli-health
+fixture_path: examples/v1_10_0-agy-cli-migration-fixtures/F2-cli-health.yaml
+runner_output_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+runner_output_kind: structural
+captured_at: "2026-05-24T15:32:53Z"
+session_id: slice-1-impl-2026-05-24-2e675ea9
+exact_invocation: "n/a — structural fixture; live-capture variants live in Slice 4 direct probes"
+slice: 1
+deliverable_id: v1-10-0-antigravity-cli-migration-probe-schema
+proves: |
+  Broken AGY falls back to healthy Gemini; broken AGY + broken/missing
+  Gemini halts with `no-google-family-cli-available`. Probe health must
+  inspect more than `command -v` — a present AGY binary with broken
+  auth state, missing `--print` support, missing `--print-timeout`
+  support, or timeout-shaped stdout failure is NOT healthy for future
+  default dispatch. Slice 1 exposes the health signal; Slice 4 direct
+  probes drive the live captures and the default-flip readiness gate.
+---
+
+# F2 — CLI health (broken-AGY fallback + all-broken halt)
+
+This is a structural fixture. Slice 1 records the invariants the
+probe + wrapper must enforce; Slice 4 readiness fixtures capture the
+live runs against deliberately broken AGY binaries.
+
+## Health states the probe MUST distinguish
+
+| State | binary presence | `--print` | `--print-timeout` | auth | timeout-stdout | Resolution |
+|-------|----------------|-----------|-------------------|------|----------------|------------|
+| AGY healthy + Gemini healthy | INSTALLED | OK | OK | OBSERVABLE | clean | Slice 1: Gemini-default. Slice 4 post-flip: AGY-default with Gemini fallback. |
+| AGY healthy + Gemini missing | INSTALLED | OK | OK | OBSERVABLE | clean | Slice 1: Gemini-default ⇒ halt `no-gemini-cli-available` for ordinary dispatch (AGY substrate selectable via `expected_cli: agy`). |
+| AGY missing + Gemini healthy | NOT_INSTALLED | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN | Gemini-default. AGY-routed dispatch (`expected_cli: agy`) halts with `expected-cli-unavailable` (Slice 2 F17 owns the wrapper assertion). |
+| AGY broken (flag drift) + Gemini healthy | INSTALLED | MISSING or — | MISSING or — | OBSERVABLE-or-UNOBSERVABLE | unknown | Fall back to healthy Gemini for ordinary dispatch. `expected_cli: agy` halts with `expected-cli-unavailable`. |
+| AGY broken (auth) + Gemini healthy | INSTALLED | OK | OK | UNOBSERVABLE | unknown | Fall back to healthy Gemini. `expected_cli: agy` halts with `expected-cli-unavailable`. |
+| AGY broken + Gemini broken/missing | (broken) | — | — | — | — | Halt `no-google-family-cli-available`. |
+
+## Wrapper-side rejection (Slice 2 will assert)
+
+When `expected_cli: agy` selects AGY but the probe reports broken
+flags, broken auth, or timeout-shaped stdout, the wrapper MUST halt
+with `expected-cli-unavailable` rather than silently fall back to
+Gemini CLI. Silent fallback would change the recorded
+`execution_cli` from `agy` to `gemini` without operator awareness.
+F17 (Slice 2) owns that assertion.
+
+## Timeout-shaped stdout (Slice 2 F5 owns the live proof)
+
+AGY 1.0.x emits timeout text in stdout while exiting 0:
+
+```
+…waiting for response …deadline exceeded…
+```
+
+Slice 1 records the invariant — the wrapper MUST hard-fail this
+shape even at exit 0 — and references the architecture's pattern
+list at `docs/v1.10.0-antigravity-cli-migration-architecture.md` §
+6. Slice 2 F5 dispatches the fixture-backed live proof. F2 here
+asserts that the probe surfaces a `timeout-shaped stdout: DEFERRED_TO_SLICE_2_F5`
+row so operators can see the dependency.
+
+## Kill-switch interaction
+
+`LLM_DEV_AGY_DISABLE=1` (`<CLI_AGY_DISABLE?>`) forces Gemini CLI
+regardless of AGY health. F14 (`agy-kill-switch`) owns the wrapper-
+side assertion; F2 records that the probe surfaces the kill-switch
+reading in its Google-family resolution block.

@@ -158,6 +158,9 @@ verdict paths, and tracker updates always happen on `<WORKSPACE>`.
 | `<CLI_CODEX?>` | CLI invocation for Codex worker. Re-derive with `scripts/cli-probe.sh`. v1.6+: Codex CLI 0.130.0 retired `--full-auto`; the non-deprecated equivalent for non-interactive review dispatch is `codex exec --dangerously-bypass-approvals-and-sandbox --sandbox workspace-write --skip-git-repo-check`. | `codex exec --dangerously-bypass-approvals-and-sandbox --sandbox workspace-write --skip-git-repo-check` |
 | `<CLI_CODEX_MODEL?>` | Model identifier the Codex CLI should target. Under framework.md § P14 (v1.3+), non-Claude orchestrators do **not** select this token's value — `scripts/dispatch-family-review.sh --model auto` resolves mechanically at dispatch time via the CLI's own config default and records the observed model in `resolved_model`. Hardcoding a literal Codex model identifier from a non-Codex orchestrator session is a P14 violation (`verify-family-dispatch.sh` FAILs such intents). Preflight remains available for adopter-side sanity checks: `bash scripts/verify-tokens.sh --probe-codex-model <model>`. | `auto` (resolved by dispatch wrapper at dispatch time) |
 | `<CLI_GEMINI?>` | CLI invocation for Gemini worker. Re-derive with `scripts/cli-probe.sh`. `-p` emits to stdout; wire `cli_capability_matrix.gemini.writes_files_non_interactively: false` so dispatcher captures stdout to a file (v1.3+). | `gemini -p` |
+| `<CLI_AGY?>` | (v1.10.0+) **Orchestrator-side control.** Canonical AGY (Antigravity) non-interactive base invocation when AGY is the chosen execution-CLI substrate for Gemini-family work. AGY records `family: gemini`, `execution_cli: agy`, `provider_equivalence_class: google` — it is NOT a separate review family and cannot count toward strict-P3 provider diversity. Ordinary Gemini-family dispatch remains Gemini-default through v1.10.0 Slice 3; the default flip lands in Slice 4. No template-owned AGY invocation slot exists in v1.10.0 — Slice 4 may add one. | `agy --sandbox --print` |
+| `<CLI_AGY_DISABLE?>` | (v1.10.0+) **Orchestrator-side control.** Operator kill switch that forces Gemini CLI for Google-family dispatch even when AGY is healthy. Load-bearing after the Slice 4 default flip so operators can roll back to the legacy Gemini CLI without redeploying. Re-executed against the post-flip default-resolution code path by Slice 4 (F14). | `LLM_DEV_AGY_DISABLE=1` |
+| `<CLI_AGY_TIMEOUT?>` | (v1.10.0+) **Orchestrator-side control.** Wrapper-owned AGY `--print-timeout` value. Operators do not pass arbitrary AGY argv through the dispatch interface; the wrapper supplies `--sandbox`, `--print`, and `--print-timeout <value>` only. AGY 1.0.x emits timeout-shaped stdout while exiting 0; the wrapper's error model hard-fails that shape regardless of exit code (Slice 2 F5). | `10m` |
 | `<TEST_COMMAND>` | Full test suite command. Under v1.4+ adopters may parameterize via `<VENV_BIN?>` (see below) to avoid hardcoded interpreter paths. | `pytest -xvs` or `${VENV_BIN}/python -m pytest` |
 | `<SMOKE_CHECKS:LIST>` | Per-phase fast checks (name + command) | `import: python -c "import currency"` |
 | `<STATIC_CHECKS:LIST?>` | Linters, typecheckers | `ruff check`, `mypy .` |
@@ -295,6 +298,18 @@ Orchestrator-only tokens:
 - `<SUBAGENT_SESSION_ISOLATION>` — (v1.4+) subagent session-isolation
   mode; consumed by the adopter's orchestrator runbook at
   subagent-dispatch time. Not a template body token.
+- `<CLI_AGY?>` — (v1.10.0+) orchestrator-side AGY (Antigravity)
+  canonical invocation. Consumed by the dispatch wrapper when AGY is
+  the selected execution-CLI substrate for Gemini-family work;
+  templates do not substitute it. Not a template body token.
+- `<CLI_AGY_DISABLE?>` — (v1.10.0+) orchestrator-side kill switch
+  forcing Gemini CLI for Google-family dispatch when AGY is healthy.
+  Consumed by the dispatch wrapper and by Slice 4's post-flip
+  default-resolution code. Not a template body token.
+- `<CLI_AGY_TIMEOUT?>` — (v1.10.0+) orchestrator-side wrapper-owned
+  AGY `--print-timeout` value. Consumed by the dispatch wrapper; not
+  exposed through the operator dispatch interface. Not a template body
+  token.
 
 If you add a new orchestrator-only token, append it to this list so
 `verify-tokens.sh` keeps the unused-warning quiet without manual suppression.

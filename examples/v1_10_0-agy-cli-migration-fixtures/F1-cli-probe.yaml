@@ -1,0 +1,81 @@
+---
+id: F1-cli-probe
+fixture_path: examples/v1_10_0-agy-cli-migration-fixtures/F1-cli-probe.yaml
+runner_output_sha256: c7297241badf83c984efaaaffb2af07791d84a5cbbb8211775c777eaab89cd63
+runner_output_kind: live_capture
+captured_at: "2026-05-24T15:32:53Z"
+session_id: slice-1-impl-2026-05-24-2e675ea9
+exact_invocation: "bash scripts/cli-probe.sh"
+slice: 1
+deliverable_id: v1-10-0-antigravity-cli-migration-probe-schema
+proves: |
+  Google-family probe covers AGY, Gemini, both, AGY missing with Gemini,
+  and neither. Probe health inspects more than `command -v`: it checks
+  `--print` and `--print-timeout` flag support, observable auth state,
+  and surfaces a kill-switch reading. Ordinary Gemini-family dispatch
+  remains Gemini-default — AGY is reported, not preferred.
+---
+
+# F1 — Google-family probe coverage
+
+This fixture asserts that `scripts/cli-probe.sh` reports AGY state
+additively, without breaking the existing per-family rows, and that
+it exposes the health signal Slice 4 needs to gate the default flip.
+
+## Captured invocation
+
+The capture under
+[`captures/cli-probe-current.txt`](captures/cli-probe-current.txt)
+was produced by running:
+
+```bash
+bash scripts/cli-probe.sh
+```
+
+on `2026-05-24T15:32:53Z` against this repo's branch
+`codex/v1-10-0-agy-probe-schema` (host had AGY 1.0.2 installed and
+healthy, Gemini 0.43.0 installed and healthy).
+
+## Asserted scenarios
+
+The probe MUST produce a verdict-shaped row + health-detail block
+for each of the following Google-family CLI states. Slice 1 hosts
+only the live capture for the both-installed-healthy state. The
+remaining six rows describe expected behavior the probe MUST produce
+when the corresponding host state holds. Slice 2 and Slice 4 may add
+additional live captures alongside this fixture without editing the
+fixture loop.
+
+| Scenario | AGY | Gemini | Probe table emits | AGY health block emits |
+|----------|-----|--------|-------------------|-----------------------|
+| both healthy (captured) | INSTALLED+OK | INSTALLED+OK | `agy` row + `gemini` row | binary=INSTALLED, --print=OK, --print-timeout=OK, auth=OBSERVABLE |
+| AGY only | INSTALLED+OK | NOT_INSTALLED | `agy` row + `gemini` _(not installed)_ row | binary=INSTALLED, ... |
+| Gemini only | NOT_INSTALLED | INSTALLED+OK | `agy` _(not installed)_ row + `gemini` row | binary=NOT_INSTALLED, all other checks UNKNOWN |
+| AGY missing with Gemini | NOT_INSTALLED | INSTALLED+OK | (same as Gemini-only) | binary=NOT_INSTALLED |
+| neither | NOT_INSTALLED | NOT_INSTALLED | both rows _(not installed)_ + Google-family resolution emits `halt no-google-family-cli-available` | binary=NOT_INSTALLED |
+| AGY broken (flag drift) | INSTALLED+DRIFT | INSTALLED+OK | `agy` row with **Canonical flag ... not found in --help** | binary=INSTALLED, --print=MISSING or --print-timeout=MISSING |
+| AGY broken + Gemini broken | INSTALLED+DRIFT or NOT_INSTALLED | INSTALLED+DRIFT or NOT_INSTALLED | Google-family resolution emits `halt no-google-family-cli-available` | (any broken combination) |
+
+## Kill-switch reading
+
+The probe MUST surface the kill switch (`LLM_DEV_AGY_DISABLE`) by
+reading its value from the environment and stating whether
+Google-family dispatch is forced to Gemini CLI. F14 (`agy-kill-switch`)
+asserts the wrapper-side behavior; F1 asserts the operator-facing
+reading is visible.
+
+## Default invariant
+
+Slice 1 keeps Gemini-default. The probe documents the target
+resolution chain (`kill switch → AGY → Gemini → halt`) but the
+default flip lands in Slice 4 only. F1 makes the chain visible to
+operators; F4 (Slice 2) and Slice 4's direct probes prove the
+runtime behavior.
+
+## Exit codes
+
+| Combination | Expected exit code |
+|-------------|-------------------|
+| all 5 probed (claude, codex, gemini, gpt, agy) healthy + flags confirmed | 0 |
+| any binary not installed (including agy) | 1 |
+| any canonical flag missing in installed binary's --help (including AGY `--print` or `--print-timeout`) | 2 |

@@ -1,0 +1,37 @@
+
+<!-- cli-probe.sh output — regenerate with `bash scripts/cli-probe.sh` -->
+
+## Category 4 — Tooling (verified by cli-probe.sh on 2026-05-24)
+
+| Family | Version | Canonical invocation | Notes |
+|--------|---------|----------------------|-------|
+| `claude` | `2.1.150 (Claude Code)` | `claude --permission-mode bypassPermissions --add-dir .` | v2.1+ canonical. Do NOT use `--dangerously-skip-permissions` (stalls silently — D7 FL-claude-flags). |
+| `codex` | `codex-cli 0.133.0` | `codex exec --dangerously-bypass-approvals-and-sandbox --sandbox workspace-write --skip-git-repo-check` | v0.130+ canonical (v1.6+). Codex CLI 0.130.0 retired `--full-auto`; the modern non-interactive equivalent is `--dangerously-bypass-approvals-and-sandbox --sandbox workspace-write --skip-git-repo-check`. Pair with `<CLI_CODEX_MODEL?>` for per-model targeting; `--no-interactive` does not exist (D4 FL#1). |
+| `gemini` | `0.43.0` | `gemini -p` | v0.37+ canonical. `-p` emits to stdout; redirect per `writes_files_non_interactively` capability when capturing to a file (v1.3+). `--headless` does not exist (D4 FL#1). |
+| `gpt` | _(dispatched via codex substrate; ADR 0007 §4)_ | `codex exec --dangerously-bypass-approvals-and-sandbox --sandbox workspace-write --skip-git-repo-check --output-last-message <artifact> --model <gpt-*> <prompt>` | v1.6+ — no standalone gpt CLI; framework routes `--family gpt` through codex with a literal gpt-* model and `--output-last-message` for the final-message artifact (distinguishable from codex-family's stdin `-` sentinel). codex+gpt share provider `openai` (PROVIDER_EQUIVALENCE) and cannot double-count as cross-provider adversarial diversity. |
+| `agy` | `1.0.2` | `agy --sandbox --print` | v1.10.0+ execution-CLI substrate for Gemini-family work. Records `family: gemini`, `execution_cli: agy`, `provider_equivalence_class: google` — NOT a separate strict-P3 family. Wrapper-owned argv: `--sandbox`, `--print`, `--print-timeout`; operator-supplied flags rejected. Kill switch: `LLM_DEV_AGY_DISABLE=1` forces Gemini CLI even when AGY is healthy. See AGY health detail below. |
+
+Re-run `bash scripts/cli-probe.sh --output tokens.local.md` after CLI upgrades.
+
+
+<!-- AGY health detail — v1.10.0+ Slice 1 -->
+
+### AGY health detail (v1.10.0+)
+
+| Check | Status | Detail |
+|-------|--------|--------|
+| binary presence | INSTALLED | `/Users/jonathanoh/.local/bin/agy` |
+| `--print` support | OK | wrapper-owned non-interactive flag (v1.10.0 dispatch contract) |
+| `--print-timeout` support | OK | wrapper-owned timeout flag (v1.10.0 dispatch contract; `<CLI_AGY_TIMEOUT?>`) |
+| auth state | OBSERVABLE | non-secret observation only — `credential_class` recorded at dispatch intent per docs/specs/v1.10.0-agy-cli-capability-schema-spec.md § 5. |
+| timeout-shaped stdout | DEFERRED_TO_SLICE_2_F5 | wrapper hard-fails timeout text in stdout even when exit code is 0 (architecture § 6); proof lives in F5. |
+
+### Google-family resolution (v1.10.0+)
+
+```text
+kill switch forced Gemini  ->  healthy AGY  ->  legacy Gemini CLI  ->  halt no-google-family-cli-available
+```
+
+Kill switch (`LLM_DEV_AGY_DISABLE`) is **unset**; AGY may be selected by the wrapper if healthy. Slice 1 keeps Gemini-default; Slice 4 lands the flip and the post-flip kill-switch regression (F14).
+
+cli-probe: OK (5/5 families probed; canonical flags confirmed; AGY substrate reported)

@@ -14,7 +14,7 @@
 # schema; manifests drafted before `manifest_version` was required
 # still need the field added — the `required` list itself is
 # unchanged from v1.0.0):
-#   - manifest_version accepts "1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", "1.7.0", "1.7.1", "1.8.0", "1.9.0", "1.9.2", "1.9.3", "1.9.4", "1.9.5", or "1.9.6".
+#   - manifest_version accepts "1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", "1.7.0", "1.7.1", "1.8.0", "1.9.0", "1.9.2", "1.9.3", "1.9.4", "1.9.5", "1.9.6", or "1.10.0".
 #     v1.1.1 adopters may stamp "1.1.1" even though v1.1.1 added no
 #     schema fields — the version string tracks bundle identity.
 #     v1.2.0 unlocks review_rounds[] + cli_capability_matrix[].evidence_cap
@@ -365,8 +365,24 @@ properties:
       gated on `manifest_version >= "1.9.6"` so v1.9.5 manifests stay
       valid under the rule they were authored against. See
       `docs/specs/v1.9.6-self-receipting-dogfood-readjudication-spec.md`.
+      v1.10.0 widens the enum additively to accept "1.10.0" stamps for
+      adopters opting into the Antigravity (AGY) CLI migration probe-
+      schema slice (Slice 1 of `v1-10-0-antigravity-cli-migration`).
+      Two cli_capability_matrix additions land at v1.10.0 — both
+      optional and per-family: a family-level `expected_version_regex`
+      (used by R-27 version-signature lookup step 2), and an
+      `execution_clis` map keyed by execution-CLI name carrying per-
+      CLI version regex, write-behavior, fallback model, model-
+      restriction, and credential-provenance state. `execution_clis`
+      keys are execution CLI names, not review families. The slice
+      also adds `propertyNames` rejection of `cli_capability_matrix.agy`
+      as a new review family — AGY is an execution CLI substrate for
+      Gemini-family work, not a separate strict-P3 family. Existing
+      v1.0.0–v1.9.6 manifests remain valid unchanged. See
+      `docs/specs/v1.10.0-agy-cli-capability-schema-spec.md` and
+      `docs/v1.10.0-antigravity-cli-migration-architecture.md`.
     type: string
-    enum: ["1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", "1.7.0", "1.7.1", "1.8.0", "1.9.0", "1.9.2", "1.9.3", "1.9.4", "1.9.5", "1.9.6"]
+    enum: ["1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", "1.7.0", "1.7.1", "1.8.0", "1.9.0", "1.9.2", "1.9.3", "1.9.4", "1.9.5", "1.9.6", "1.10.0"]
 
   user_facing:
     description: When true, Phases B.1/B.2/D.2 require a Product reviewer (Template 19) in model_assignments. Enforcement lives in verify-p3.sh. Default false preserves v1.0.0 behavior.
@@ -576,6 +592,15 @@ properties:
   cli_capability_matrix:
     description: What each family's CLI can do. Drives halt classification.
     type: object
+    # (v1.10.0+) Reject `cli_capability_matrix.agy` as a review-family
+    # branch. AGY is an execution CLI substrate for Gemini-family work
+    # (recorded as `family: gemini`, `execution_cli: agy`), not a new
+    # strict-P3 review family. The substrate branch belongs under
+    # `cli_capability_matrix.gemini.execution_clis.agy`. See
+    # docs/specs/v1.10.0-agy-cli-capability-schema-spec.md § 3.
+    propertyNames:
+      not:
+        const: "agy"
     additionalProperties:
       type: object
       additionalProperties: false
@@ -584,6 +609,19 @@ properties:
         git:         { type: boolean }
         test_runner: { type: boolean }
         doc_index:   { type: boolean }
+        expected_version_regex:
+          description: |
+            (v1.10.0+) Optional family-native CLI version-signature
+            regex consumed by R-27 version-signature lookup step 2.
+            Used when `execution_cli` equals the family-native CLI and
+            no `execution_clis.<execution_cli>.expected_version_regex`
+            is declared. AGY-routed dispatches must use the
+            `execution_clis.agy.expected_version_regex` branch — the
+            family-level Gemini CLI regex is not a valid AGY fallback.
+            Failure mode when no regex is found by R-27 lookup:
+            `cli-version-signature-mismatch`.
+          type: string
+          minLength: 1
         evidence_cap:
           description: |
             (v1.2+) Maximum evidence class this family's reviewers may claim
@@ -665,6 +703,118 @@ properties:
             Addresses folio F-015 + F-061 (2 slices stuck on sed-extract
             workaround; absorbs folio B-4 stdout-worker-adapter scope).
           type: boolean
+        execution_clis:
+          description: |
+            (v1.10.0+) Optional map of execution-CLI substrate branches
+            under this review family. Keys are execution CLI names
+            (not review families) — e.g., `gemini` (family-native) and
+            `agy` (Antigravity substrate for Gemini-family work).
+            Slice 1 of v1-10-0-antigravity-cli-migration uses this to
+            express `cli_capability_matrix.gemini.execution_clis.agy`.
+            AGY is recorded in dispatch as `family: gemini`,
+            `execution_provider: gemini`, `execution_cli: agy`,
+            `provider_equivalence_class: google`. Strict-P3 diversity
+            is counted by family/provider; AGY + Gemini CLI cannot
+            double-count as separate Google-family providers.
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties: false
+            properties:
+              expected_version_regex:
+                description: |
+                  (v1.10.0+) Version-signature regex used by R-27
+                  lookup step 1 when this execution_cli is selected.
+                  AGY-routed dispatches MUST declare this branch — the
+                  family-level Gemini CLI regex is not a valid fallback
+                  for AGY. Missing branch under `execution_cli: agy`
+                  fails closed with `cli-version-signature-mismatch`.
+                type: string
+                minLength: 1
+              writes_files_non_interactively:
+                description: |
+                  (v1.10.0+) Optional override of family-level write
+                  behavior for this execution CLI. Absent = inherit
+                  family-level value. AGY in v1.10.0 is declared
+                  `false`; the dispatcher captures stdout/stderr via
+                  the wrapper-controlled `--print` path.
+                type: boolean
+              fallback_models:
+                description: |
+                  (v1.10.0+) Per-execution-CLI fallback model list. Same
+                  shape and semantics as the family-level field (v1.3+
+                  declarative; v1.4+ mechanical fall-through). Remains
+                  a Gemini-family model policy; AGY-routed substitution
+                  does not change family cardinality.
+                type: array
+                items:
+                  type: string
+                  minLength: 1
+              model_restrictions:
+                description: |
+                  (v1.10.0+) Per-execution-CLI model policy. Same shape
+                  and v1.9.2 exact-string semantics as the family-level
+                  field. Active restrictions (denied_models non-empty
+                  or allowed_models requires a concrete match) make
+                  `credential_class: unknown` fail closed with
+                  `credential-class-unobservable-under-restrictions`.
+                type: object
+                additionalProperties: false
+                properties:
+                  denied_models:
+                    type: array
+                    items:
+                      type: string
+                      minLength: 1
+                  allowed_models:
+                    type: array
+                    items:
+                      type: string
+                      minLength: 1
+              credential_provenance:
+                description: |
+                  (v1.10.0+) Non-secret credential observation metadata.
+                  Records what the wrapper observed about the execution
+                  CLI's auth state without storing tokens, account
+                  identifiers, refresh tokens, or email addresses.
+                  When the branch is present, all four fields are
+                  required. `secrets_stored` must be literal `false`.
+                  See docs/specs/v1.10.0-agy-cli-capability-schema-spec.md
+                  § 5.
+                type: object
+                additionalProperties: false
+                required: [credential_class, observable, source, secrets_stored]
+                properties:
+                  credential_class:
+                    description: |
+                      One of `consumer`, `enterprise`, `unknown`, or a
+                      future schema-approved class. `unknown` under
+                      active model_restrictions is rejected by the
+                      dispatch wrapper with
+                      `credential-class-unobservable-under-restrictions`.
+                    type: string
+                    enum: [consumer, enterprise, unknown]
+                  observable:
+                    description: |
+                      Whether the wrapper could observe the class from
+                      a non-secret source (e.g., `agy auth status`
+                      output).
+                    type: boolean
+                  source:
+                    description: |
+                      Human-readable non-secret source — e.g.,
+                      `agy auth status credential class`. MUST NOT
+                      contain tokens, account ids, emails, or refresh/
+                      access tokens.
+                    type: string
+                    minLength: 1
+                  secrets_stored:
+                    description: |
+                      MUST be literal `false`. The provenance branch is
+                      a guard against secret storage; setting this true
+                      is a schema violation.
+                    type: boolean
+                    const: false
 
   smoke_checks:
     description: Per-phase fast checks. Fills <SMOKE_CHECKS[]>.

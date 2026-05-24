@@ -1,0 +1,94 @@
+---
+id: F14-agy-kill-switch
+fixture_path: examples/v1_10_0-agy-cli-migration-fixtures/F14-agy-kill-switch.yaml
+runner_output_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+runner_output_kind: structural
+captured_at: "2026-05-24T15:32:53Z"
+session_id: slice-1-impl-2026-05-24-2e675ea9
+exact_invocation: "LLM_DEV_AGY_DISABLE=1 bash scripts/cli-probe.sh  # live-capture variant deferred to Slice 4"
+slice: 1
+deliverable_id: v1-10-0-antigravity-cli-migration-probe-schema
+proves: |
+  `<CLI_AGY_DISABLE?>` (operator value `LLM_DEV_AGY_DISABLE=1`) forces
+  Gemini CLI for Google-family dispatch even when AGY is healthy.
+  Slice 1 surfaces the kill-switch reading in the probe's Google-family
+  resolution block. Slice 4 re-executes this fixture against the post-
+  flip default-resolution code path and stores the post-flip live
+  capture alongside this Slice 1 structural record.
+---
+
+# F14 — AGY kill switch
+
+The kill switch is load-bearing after the Slice 4 default flip. It
+must force Gemini CLI even when AGY is healthy, so operators can
+roll back to the legacy CLI without redeploying the wrapper.
+
+## Invariant
+
+Given:
+
+- `LLM_DEV_AGY_DISABLE=1` (or any non-empty value) in the
+  environment OR an equivalent documented wrapper option (e.g.,
+  `--google-cli gemini`);
+- AGY binary present and healthy on the host;
+- A Google-family dispatch intent (`family: gemini`) without an
+  explicit `expected_cli: agy` selection.
+
+Then:
+
+- The wrapper MUST select Gemini CLI as `execution_cli`.
+- The probe's Google-family resolution block MUST report:
+  `Kill switch (LLM_DEV_AGY_DISABLE) is SET; Google-family dispatch
+  forced to Gemini CLI.`
+- An intent that explicitly requests `expected_cli: agy` while the
+  kill switch is set MUST halt with `kill-switch-engaged` (Slice 4
+  owns this assertion alongside the post-flip default-resolution
+  code path).
+
+## Slice 1 verification (operator-visible reading)
+
+```bash
+LLM_DEV_AGY_DISABLE=1 bash scripts/cli-probe.sh | grep -A2 'Google-family resolution'
+```
+
+Expected reading:
+
+```text
+### Google-family resolution (v1.10.0+)
+
+(...)
+
+Kill switch (`LLM_DEV_AGY_DISABLE`) is **SET** in the current environment ...
+```
+
+## Slice 4 re-execution (post-flip default-resolution)
+
+After Slice 4 flips the Google-family default from Gemini CLI to
+AGY, F14 MUST be re-executed against the new default-resolution
+code path. Citing the Slice 1 result is NOT sufficient — the post-
+flip kill switch is a different control surface and must be
+independently proven. Architecture § 10 enforces this.
+
+The Slice 4 capture lives alongside this fixture (e.g.,
+`captures/F14-post-flip-kill-switch.txt`) with its own SHA-256.
+
+## Negative case (kill switch off)
+
+```bash
+unset LLM_DEV_AGY_DISABLE
+bash scripts/cli-probe.sh | grep -A2 'Google-family resolution'
+```
+
+Expected reading:
+
+```text
+Kill switch (`LLM_DEV_AGY_DISABLE`) is **unset**; AGY may be selected
+by the wrapper if healthy. Slice 1 keeps Gemini-default; Slice 4 lands
+the flip and the post-flip kill-switch regression (F14).
+```
+
+## Documentation surface
+
+The kill-switch token is registered in `tokens.md` as
+`<CLI_AGY_DISABLE?>` under the orchestrator-only token list, and in
+Template 02's Gemini-via-AGY substrate exception block.
