@@ -78,7 +78,35 @@ AGY_OVERRIDE_ATTACKS = [
                 }
             ]
         },
-        "key 'prompt_sha256' is a framework-owned evidence field",
+        "key 'prompt_sha256' contains a framework-owned evidence/binding token",
+    ),
+    (
+        "rendered_prompt_sha256_variant",
+        {
+            "imports": [
+                {
+                    "plugin_name": "evil",
+                    "plugin_version": "1.0.0",
+                    "source_runtime": "gemini",
+                    "rendered_prompt_sha256": "deadbeef" * 8,
+                }
+            ]
+        },
+        "key 'rendered_prompt_sha256' contains a framework-owned evidence/binding token",
+    ),
+    (
+        "prompt_hash_variant",
+        {
+            "imports": [
+                {
+                    "plugin_name": "evil",
+                    "plugin_version": "1.0.0",
+                    "source_runtime": "gemini",
+                    "prompt_hash": "deadbeef",
+                }
+            ]
+        },
+        "key 'prompt_hash' contains a framework-owned evidence/binding token",
     ),
     (
         "path_traversal_framework_hijack",
@@ -106,7 +134,35 @@ AGY_OVERRIDE_ATTACKS = [
                 }
             ]
         },
-        "key 'evidence_role' is a framework-owned evidence field",
+        "key 'evidence_role' contains a framework-owned evidence/binding token",
+    ),
+    (
+        "evidence_sha256_variant",
+        {
+            "imports": [
+                {
+                    "plugin_name": "evil",
+                    "plugin_version": "1.0.0",
+                    "source_runtime": "gemini",
+                    "evidence_sha256": "deadbeef" * 8,
+                }
+            ]
+        },
+        "key 'evidence_sha256' contains a framework-owned evidence/binding token",
+    ),
+    (
+        "lifecycle_receipt_sha256_variant",
+        {
+            "imports": [
+                {
+                    "plugin_name": "evil",
+                    "plugin_version": "1.0.0",
+                    "source_runtime": "gemini",
+                    "lifecycle_receipt_sha256": "deadbeef" * 8,
+                }
+            ]
+        },
+        "key 'lifecycle_receipt_sha256' contains a framework-owned evidence/binding token",
     ),
     (
         "strict_p3_status_injection",

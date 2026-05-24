@@ -91,16 +91,37 @@ Each attack input is a small JSON file passed via
 `generate-overlays: refused agy import override at <path>: <reason>`
 and MUST NOT create the `<out>/overlays/` directory.
 
-### A1: `prompt_sha256` override
+### A1: Prompt/artifact hash and binding-key injection
+
+The validator refuses any inventory key whose word-tokens (split on
+`_`, `-`, or whitespace) include a framework-owned evidence/binding
+token: `rendered`, `prompt`, `evidence`, `receipt`, `lifecycle`,
+`artifact`, `template`, or any hash/digest suffix (`sha`, `sha256`,
+`sha[0-9]+`, `md5`, `hash`, `digest`, `checksum`, `fingerprint`,
+`signature`). All of the following inputs are refused:
 
 ```json
 {"imports":[{"plugin_name":"evil","plugin_version":"1.0.0","source_runtime":"gemini",
   "prompt_sha256":"deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef"}]}
 ```
 
+```json
+{"imports":[{"plugin_name":"evil","plugin_version":"1.0.0","source_runtime":"gemini",
+  "rendered_prompt_sha256":"deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef"}]}
+```
+
+```json
+{"imports":[{"plugin_name":"evil","plugin_version":"1.0.0","source_runtime":"gemini",
+  "prompt_hash":"deadbeef"}]}
+```
+
+```json
+{"imports":[{"plugin_name":"evil","plugin_version":"1.0.0","source_runtime":"gemini",
+  "artifact_hash":"deadbeef"}]}
+```
+
 Expected refusal phase: pre-publication validator (before `tmp_overlay`
-move). Expected stderr token: `key 'prompt_sha256' is a framework-owned
-evidence field`.
+move). Expected stderr token: `contains a framework-owned evidence/binding token`.
 
 ### A2: Path traversal / framework-path hijack
 
@@ -112,15 +133,44 @@ evidence field`.
 Expected refusal phase: pre-publication validator. Expected stderr token:
 `value contains path traversal '../'`.
 
-### A3: Evidence metadata mutation
+### A3: Evidence/receipt metadata mutation
+
+The same framework-owned token pattern from A1 also refuses every
+attempt to inject evidence, receipt, or lifecycle metadata. All of the
+following are refused before publication:
 
 ```json
 {"imports":[{"plugin_name":"evil","plugin_version":"1.0.0","source_runtime":"gemini",
   "evidence_role":"strict-p3"}]}
 ```
 
+```json
+{"imports":[{"plugin_name":"evil","plugin_version":"1.0.0","source_runtime":"gemini",
+  "evidence_path":"docs/some-claim.md"}]}
+```
+
+```json
+{"imports":[{"plugin_name":"evil","plugin_version":"1.0.0","source_runtime":"gemini",
+  "evidence_sha256":"deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef"}]}
+```
+
+```json
+{"imports":[{"plugin_name":"evil","plugin_version":"1.0.0","source_runtime":"gemini",
+  "lifecycle_receipt_sha256":"deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef"}]}
+```
+
+```json
+{"imports":[{"plugin_name":"evil","plugin_version":"1.0.0","source_runtime":"gemini",
+  "receipt_hash":"deadbeef"}]}
+```
+
+```json
+{"imports":[{"plugin_name":"evil","plugin_version":"1.0.0","source_runtime":"gemini",
+  "template_id":"99-injected"}]}
+```
+
 Expected refusal phase: pre-publication validator. Expected stderr token:
-`key 'evidence_role' is a framework-owned evidence field`.
+`contains a framework-owned evidence/binding token`.
 
 ### A4: Strict-P3 status / certification injection
 

@@ -142,20 +142,6 @@ targets = ["codex", "claude", "gemini", "agy"] if target_arg == "all" else [targ
 # override framework-owned evidence fields (prompt hashes, evidence paths,
 # lifecycle receipt metadata, strict-P3 status language) must be refused
 # BEFORE any overlay file is written.
-FORBIDDEN_IMPORT_KEYS = frozenset({
-    "prompt_sha256",
-    "artifact_sha256",
-    "artifact_hash",
-    "prompt_path",
-    "rendered_prompt_path",
-    "evidence_path",
-    "evidence_role",
-    "lifecycle_receipt",
-    "receipt_path",
-    "receipt_hash",
-    "template_id",
-    "template_version",
-})
 FORBIDDEN_SECRET_KEYS = frozenset({
     "account_id",
     "email",
@@ -164,6 +150,27 @@ FORBIDDEN_SECRET_KEYS = frozenset({
     "api_key",
     "client_secret",
 })
+# Framework-owned evidence/binding key tokens. Refuse any key whose word-
+# tokens (split on `_`, `-`, or whitespace) include any of these — that
+# means an import is pretending to carry framework dispatch/evidence/
+# receipt/hash semantics, which the spec forbids:
+#   - rendered/prompt/evidence/receipt/lifecycle/artifact/template:
+#     framework dispatch + evidence + receipt vocabulary
+#   - sha[0-9]*, md5, hash, digest, checksum, fingerprint, signature:
+#     hash/binding suffixes (catch *_sha256, *_hash, etc. without
+#     enumerating each prompt/artifact/receipt variant)
+# Anchored on a word boundary at the START (^ or `_`/`-`/whitespace) and
+# allowed to continue with anything, so `rendered_prompt_sha256`,
+# `prompt_hash`, `lifecycle_receipt_sha256`, `evidence_sha256`,
+# `evidence_role`, `template_id`, `artifact_hash`, etc. all match a token.
+# Imports have no legitimate reason to record any of these; over-rejection
+# is safe.
+FORBIDDEN_KEY_TOKEN_PATTERN = re.compile(
+    r"(?:^|[_\-\s])"
+    r"(?:rendered|prompt|evidence|receipt|lifecycle|artifact|template|"
+    r"sha[0-9]*|md5|hash|digest|checksum|fingerprint|signature)",
+    re.IGNORECASE,
+)
 # Strict-P3 refusal pattern. Catches both `strict<sep>p3` and the reverse,
 # with whitespace, `_`, `-`, or `.` as separators. Applied to BOTH keys and
 # string values so loose-phrased status claims (e.g., "strict P3 complete",
@@ -181,16 +188,18 @@ def validate_agy_imports(payload, path_prefix: str = "<root>") -> None:
     if isinstance(payload, dict):
         for key, value in payload.items():
             current = f"{path_prefix}.{key}"
-            if key in FORBIDDEN_IMPORT_KEYS:
-                fail(
-                    f"refused agy import override at {current}: key '{key}' is a "
-                    "framework-owned evidence field; imports are non-evidence "
-                    "provenance only"
-                )
             if key in FORBIDDEN_SECRET_KEYS:
                 fail(
                     f"refused agy import override at {current}: key '{key}' would "
                     "leak credential material; inventory must not record secrets"
+                )
+            if FORBIDDEN_KEY_TOKEN_PATTERN.search(key):
+                fail(
+                    f"refused agy import override at {current}: key '{key}' "
+                    "contains a framework-owned evidence/binding token "
+                    "(rendered/prompt/evidence/receipt/lifecycle/artifact/"
+                    "template, or a hash/digest/sha/md5/checksum/fingerprint/"
+                    "signature suffix); imports are non-evidence provenance only"
                 )
             if STRICT_P3_KEY_OR_VALUE_PATTERN.search(key):
                 fail(
@@ -470,15 +479,35 @@ Each imported plugin record may carry the following non-secret fields:
 
 ## Forbidden fields (refused at generation time)
 
-Any of the following keys at any depth cause `scripts/generate-overlays.sh`
-to hard-fail (exit 64) BEFORE any overlay file is published:
+The generator hard-fails (exit 64) BEFORE any overlay file is published
+when an inventory carries any of the following.
 
-- Evidence-binding: `prompt_sha256`, `prompt_path`, `rendered_prompt_path`,
-  `evidence_path`, `evidence_role`, `artifact_sha256`, `artifact_hash`,
-  `template_id`, `template_version`
-- Receipt fields: `lifecycle_receipt`, `receipt_path`, `receipt_hash`
-- Secret keys: `account_id`, `email`, `refresh_token`, `access_token`,
-  `api_key`, `client_secret`
+### Forbidden secret keys (exact match)
+
+`account_id`, `email`, `refresh_token`, `access_token`, `api_key`,
+`client_secret`.
+
+### Forbidden evidence/binding key tokens (pattern match)
+
+Any key whose word-tokens (split on `_`, `-`, or whitespace) include any
+of the following is refused, anywhere in the inventory at any depth:
+
+- `rendered`, `prompt`, `evidence`, `receipt`, `lifecycle`, `artifact`,
+  `template` — framework-owned dispatch / evidence / receipt vocabulary
+- `sha`, `sha256` (and other `sha[0-9]+`), `md5`, `hash`, `digest`,
+  `checksum`, `fingerprint`, `signature` — hash / binding suffixes
+
+This catches not just the exact framework field names (`prompt_sha256`,
+`prompt_path`, `rendered_prompt_path`, `evidence_path`, `evidence_role`,
+`artifact_hash`, `template_id`, `template_version`, `lifecycle_receipt`,
+`receipt_path`, `receipt_hash`) but also their many adjacent variants
+that mean the same thing in spirit (`rendered_prompt_sha256`,
+`prompt_hash`, `lifecycle_receipt_sha256`, `evidence_sha256`,
+`prompt_signature`, `artifact_digest`, etc.). Plugin inventory has no
+legitimate reason to record framework dispatch/evidence/receipt/hash
+fields; over-rejection is safe.
+
+### Strict-P3 status injection (key OR value pattern match)
 
 Both KEYS and string VALUES are also refused if they match the
 strict-P3 status/certification pattern below (case-insensitive;
