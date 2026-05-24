@@ -87,6 +87,21 @@ v1-9-6-self-receipting-dogfood-readjudication: provider_limited_fallback_complet
 
 ## 5. Surprises
 
+- **PR #38 review caught a silent-skip in `verify-gate-commands.sh`.**
+  Maintainer review showed only 8 rows executed against the v1.9.6
+  manifest (7 cardinality + `G-test-1`), while the YAML declares 15
+  (7 cardinality + 8 gate prerequisites). Root cause: the loop at
+  [`scripts/verify-gate-commands.sh:213`](../../scripts/verify-gate-commands.sh:213)
+  redirects `rows_file` onto stdin, and `eval "$cmd"` at line 118
+  inherits that stdin — any command that reads stdin (here, sub-tools
+  invoked by the first gate's `bash scripts/verify-all.sh`) consumes
+  the rows file, advancing the read position so subsequent loop
+  iterations silently hit EOF. Fixed in-PR with a one-line
+  `</dev/null` on the `eval` invocation. Post-fix verifier reports 15
+  PASS for the v1.9.6 manifest. Not a v1.9.6-introduced regression;
+  this is a pre-existing latent bug whose impact only became visible
+  when v1.9.6 ordered a stdin-consuming gate first.
+
 - **`_ver_tuple()` returns `(0,0,0)` for unparseable semver.** This
   silently downgrades every version-gated rule for any manifest with
   a malformed `manifest_version` (e.g., `"1.9.6-rc1"`, `"v1.9.6"`).

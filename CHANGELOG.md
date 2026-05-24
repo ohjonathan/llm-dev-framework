@@ -99,6 +99,17 @@ manifest cardinality_assertion (F1-ALIGN: grep window too narrow to
 capture the load-bearing `same_provider` call). Closed in D.4 with
 a tighter grep target and wider `-B 12` context.
 
+**Verifier tooling fix (PR #38 review).** `scripts/verify-gate-commands.sh`
+silently skipped manifest gate prerequisites following the first
+stdin-consuming command, because the loop at line 213 redirects
+`rows_file` onto stdin and `eval "$cmd"` at line 118 inherited it. The
+v1.9.6 manifest exposed the bug by ordering
+`bash scripts/verify-all.sh` (`G-test-1`) first — only 8 of 15 rows
+executed under the broken verifier. Fixed in-PR with `</dev/null` on
+the `eval` invocation; post-fix the verifier reports 15 PASS for the
+v1.9.6 manifest. Not a v1.9.6-introduced regression; pre-existing
+latent bug.
+
 **Doctrine refresh.** None required. The provider-equality
 widening is version-gated and the existing template language in
 `templates/15-verifier.md` § Self-receipting mode already covers

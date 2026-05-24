@@ -115,7 +115,14 @@ check_row() {
   local expect="$4"
 
   local out exit_code
-  out="$(eval "$cmd" 2>&1)"
+  # Detach stdin from the evaluated command so it cannot consume the
+  # rows_file that the caller's `while read ... < "$rows_file"` loop is
+  # iterating over. Without this, any gate command that reads stdin
+  # (e.g., a pipeline whose first stage reads from FD 0) will silently
+  # advance the rows_file read position and cause subsequent rows to
+  # be skipped — only the rows before the first stdin-consuming command
+  # would execute, with no diagnostic. (PR #38 review finding.)
+  out="$(eval "$cmd" </dev/null 2>&1)"
   exit_code=$?
 
   case "$expect" in
