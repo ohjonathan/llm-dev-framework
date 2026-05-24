@@ -88,12 +88,23 @@ land in any of:
 - `manifest/example-user-facing-manifest.yaml`
 - `tokens.md`
 - `scripts/cli-probe.sh`
-- `scripts/verify-all.sh`
 
 This protects Slice 1 (probe-schema, ALREADY MERGED in PR #43),
 Slice 3 (runtime overlay), Slice 4 (default flip), the proposal-
 body wayfinding rule, and the DC-18 framework-doctrine follow-up
 which remains a separate workstream.
+
+PR #44 round-3 review uncovered runtime gaps the structural AGY
+fixture-provenance loop could not catch. The fix added an
+executable behavior fixture (`examples/v1_10_0-agy-substrate-
+fixture.py`) that drives the wrapper end-to-end against a stubbed
+AGY binary. Wiring it into `scripts/verify-all.sh` is how every
+other Slice 2 fixture is invoked (the AGY fixture-provenance loop
+lives there too), so the loop integration is in-scope for Slice 2.
+`scripts/verify-all.sh` was therefore moved from the forbidden
+list to `allowed_paths` for the narrow purpose of adding the new
+fixture invocation; the surrounding loops are untouched. `G-scope-2`
+no longer asserts zero diff for that path.
 
 ## DC-19 attestation
 

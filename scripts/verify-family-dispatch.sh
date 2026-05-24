@@ -2130,6 +2130,62 @@ for d in dispatches:
                 "capability-schema-spec.md §5)"
             )
 
+    # v1.10.0 Slice 2 (PR #44 round-4 fix): when an AGY receipt records
+    # an intent_model_restrictions snapshot, recompute the expected
+    # snapshot from the same intent+dispatch the wrapper saw and assert
+    # each field matches. Otherwise a forged or stale snapshot could
+    # pass through (the previous check only verified the field was a
+    # dict). The recomputation reuses the verifier's own
+    # merge_model_restrictions so both sides derive from the canonical
+    # policy. Scope is AGY-only to avoid pinning the legacy receipt
+    # shape for non-AGY families.
+    snapshot = res.get("intent_model_restrictions")
+    if (
+        not is_orch_consolidation
+        and str(res.get("execution_cli") or "").lower() == "agy"
+        and isinstance(snapshot, dict)
+    ):
+        expected_denied = sorted(model_policy["denied"])
+        if model_policy["allowed_sets"]:
+            expected_allowed = sorted(set.intersection(*model_policy["allowed_sets"]))
+        else:
+            expected_allowed = []
+        expected_active = bool(model_policy["denied"] or model_policy["allowed_sets"])
+        # exp_cli (intent.expected_cli) is the canonical execution_cli
+        # binding for this dispatch; the wrapper writes the same value
+        # into the snapshot. A snapshot whose execution_cli disagrees
+        # with the intent is forged or stale.
+        if str(snapshot.get("family") or "") != fam:
+            add_problem(
+                f"intent_model_restrictions.family={snapshot.get('family')!r} "
+                f"does not match dispatch family {fam!r} (forged or stale snapshot)"
+            )
+        if str(snapshot.get("execution_cli") or "") != exp_cli:
+            add_problem(
+                f"intent_model_restrictions.execution_cli={snapshot.get('execution_cli')!r} "
+                f"does not match intent.expected_cli {exp_cli!r} (forged or stale snapshot)"
+            )
+        actual_denied = snapshot.get("denied_models")
+        if actual_denied != expected_denied:
+            add_problem(
+                f"intent_model_restrictions.denied_models={actual_denied!r} "
+                f"does not match recomputed policy {expected_denied!r} "
+                "(forged or stale snapshot)"
+            )
+        actual_allowed = snapshot.get("allowed_models")
+        if actual_allowed != expected_allowed:
+            add_problem(
+                f"intent_model_restrictions.allowed_models={actual_allowed!r} "
+                f"does not match recomputed policy {expected_allowed!r} "
+                "(forged or stale snapshot)"
+            )
+        if snapshot.get("active") is not expected_active:
+            add_problem(
+                f"intent_model_restrictions.active={snapshot.get('active')!r} "
+                f"does not match recomputed policy {expected_active!r} "
+                "(forged or stale snapshot)"
+            )
+
     # P14 fallback provenance. Wrapper-time rejection is not enough for
     # committed result files: the verifier is the audit boundary for
     # dispatch-result.yaml, so fallback fields must remain same-family

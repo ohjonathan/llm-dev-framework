@@ -467,6 +467,29 @@ EOF
   exit 1
 fi
 
+# v1.10.0 Slice 2: AGY substrate accepts only --model auto. AGY does
+# not honor `-m`/`--model` in --print mode and does not banner the
+# model in stderr, so a literal --model value cannot be enforced and
+# would otherwise be silently recorded as model_used without any
+# wrapper-side proof. Refuse early; the operator must pass --model
+# auto (or omit the flag — model defaults to auto upstream) so the
+# receipt records resolved_model=cli-default-unknown honestly. The
+# pre-dispatch model-restriction preflight downstream catches the
+# adjacent case where intent declares active restrictions with
+# expected_model=auto.
+if [[ "$gemini_via_agy_substrate" == "1" && "$model" != "auto" ]]; then
+  cat >&2 <<EOF
+dispatch-family-review: refusing — --expected-cli agy requires --model auto
+    (got --model='$model'). AGY ignores -m / --model in v1.10.0 and
+    does not banner the model in --print mode, so a literal --model
+    value would be recorded as model_used without any wrapper-side
+    proof. Pass --model auto (or omit --model — it defaults to auto)
+    and the receipt will honestly record resolved_model=cli-default-
+    unknown. See docs/specs/v1.10.0-agy-google-dispatch-spec.md §7.
+EOF
+  exit 64
+fi
+
 # ADR 0007 §4 + v1.6: gpt-family dispatches MUST use a literal gpt-*
 # model identifier. The framework records both `family: gpt` and the
 # specific model id so a gpt-family run is distinguishable from a

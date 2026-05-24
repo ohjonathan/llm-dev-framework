@@ -44,6 +44,7 @@ def find_bundle_root() -> Path:
 BUNDLE = find_bundle_root()
 ROOT = BUNDLE.parent.parent if BUNDLE.parent.name == "frameworks" else BUNDLE
 DISPATCH = BUNDLE / "scripts" / "dispatch-family-review.sh"
+VERIFY = BUNDLE / "scripts" / "verify-family-dispatch.sh"
 
 
 def write(path: Path, text: str) -> None:
@@ -212,7 +213,9 @@ status: pending
 
 def invoke_wrapper(*, intent: Path, result: Path, prompt: Path, artifact: Path,
                    agy_bin: Path, mode: str,
-                   extra_env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+                   extra_env: dict[str, str] | None = None,
+                   model: str = "auto",
+                   orchestrator_family: str | None = None) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
     env["AGY_FIXTURE_MODE"] = mode
     if extra_env:
@@ -221,21 +224,24 @@ def invoke_wrapper(*, intent: Path, result: Path, prompt: Path, artifact: Path,
     rel_prompt = prompt.relative_to(ROOT)
     rel_intent = intent.relative_to(ROOT)
     rel_result = result.relative_to(ROOT)
+    argv = [
+        "bash", str(DISPATCH),
+        "--family", "gemini",
+        "--expected-cli", "agy",
+        "--lens", "peer",
+        "--prompt-file", str(rel_prompt),
+        "--model", model,
+        "--dispatch-id", "agy-substrate-fixture-peer",
+        "--artifact-path", str(rel_artifact),
+        "--intent-file", str(rel_intent),
+        "--result-file", str(rel_result),
+        "--cli-binary", str(agy_bin),
+        "--test-mode",
+    ]
+    if orchestrator_family:
+        argv.extend(["--orchestrator-family", orchestrator_family])
     return subprocess.run(
-        [
-            "bash", str(DISPATCH),
-            "--family", "gemini",
-            "--expected-cli", "agy",
-            "--lens", "peer",
-            "--prompt-file", str(rel_prompt),
-            "--model", "auto",
-            "--dispatch-id", "agy-substrate-fixture-peer",
-            "--artifact-path", str(rel_artifact),
-            "--intent-file", str(rel_intent),
-            "--result-file", str(rel_result),
-            "--cli-binary", str(agy_bin),
-            "--test-mode",
-        ],
+        argv,
         cwd=ROOT,
         capture_output=True,
         text=True,
@@ -301,6 +307,110 @@ def case_stdout_429(tmp: Path, agy_bin: Path) -> None:
     passed("stdout-429: refuses M5 fallback + records 429 evidence from stdout")
 
 
+def case_forged_snapshot_rejected(tmp: Path) -> None:
+    # Construct a minimal intent+result pair with an AGY dispatch and
+    # an active model_restrictions policy. The receipt records a
+    # snapshot whose denied_models disagrees with the intent's policy.
+    # The verifier must reject the snapshot mismatch — presence alone
+    # is not enough; the fields must match the recomputed policy.
+    reviews = tmp / "forged-snapshot" / "reviews"
+    reviews.mkdir(parents=True, exist_ok=True)
+    intent_path = reviews / "intent.yaml"
+    result_path = reviews / "result.yaml"
+    rel_root = reviews.relative_to(ROOT)
+    intent = {
+        "authoring_session_family": "codex",
+        "artifact_root": str(rel_root),
+        "model_restrictions": {
+            "gemini": {"denied_models": ["gemini-1.5-pro-actually-denied"]},
+        },
+        "dispatches": [
+            {
+                "dispatch_id": "forged-snapshot-fixture",
+                "family": "gemini",
+                "role": "peer",
+                "review_mode": "phase-b-spec-review",
+                "expected_provider": "gemini",
+                "expected_cli": "agy",
+                "expected_model": "auto",
+                "expected_artifact": str(rel_root / "forged.md"),
+                "prompt_path": str(rel_root / ".prompts" / "forged.md"),
+                "evidence_cap": "static-inspection",
+                "dispatch_method": "external-cli",
+                "scope": "Forged-snapshot verifier guard fixture.",
+                "status": "pending",
+            }
+        ],
+    }
+    write(intent_path, yaml.safe_dump(intent, sort_keys=False))
+    forged_result = {
+        "results": [
+            {
+                "dispatch_id": "forged-snapshot-fixture",
+                "family": "gemini",
+                "execution_provider": "gemini",
+                "execution_cli": "agy",
+                "model_id": "auto",
+                "resolved_model": "cli-default-unknown",
+                "status": "completed",
+                "dispatch_method": "external-cli",
+                "credential_class": "consumer",
+                "gemini_via_agy_substrate": True,
+                # Snapshot disagrees with intent.model_restrictions:
+                # intent denies 'gemini-1.5-pro-actually-denied' but the
+                # snapshot claims an empty denied_models list (forged).
+                "intent_model_restrictions": {
+                    "family": "gemini",
+                    "execution_cli": "agy",
+                    "denied_models": [],
+                    "allowed_models": [],
+                    "active": False,
+                },
+            }
+        ],
+    }
+    write(result_path, yaml.safe_dump(forged_result, sort_keys=False))
+    proc = subprocess.run(
+        ["bash", str(VERIFY), "--intent", str(intent_path), "--result", str(result_path)],
+        cwd=ROOT, capture_output=True, text=True,
+    )
+    combined = (proc.stdout or "") + (proc.stderr or "")
+    if proc.returncode == 0:
+        fail("forged-snapshot verifier exit", "expected non-zero, got 0", proc)
+    if "intent_model_restrictions.denied_models" not in combined:
+        fail("forged-snapshot denied_models diagnostic",
+             "expected denied_models mismatch in verifier output", proc)
+    if "forged or stale snapshot" not in combined:
+        fail("forged-snapshot diagnostic phrase",
+             "expected 'forged or stale snapshot' phrase in verifier output", proc)
+    passed("forged-snapshot: verifier rejects denied_models mismatch")
+
+
+def case_literal_model_rejected(tmp: Path, agy_bin: Path) -> None:
+    # AGY ignores -m/--model in v1.10.0 and has no model banner, so a
+    # literal --model value cannot be enforced. The wrapper must
+    # refuse with --model auto guidance BEFORE any AGY interaction.
+    reviews = tmp / "literal-model" / "reviews"
+    intent, result, prompt, artifact = make_intent(reviews)
+    # --orchestrator-family=gemini lets the literal model pass P14
+    # (cross-family model selection) so the test exercises the AGY-
+    # specific rejection rather than the upstream P14 gate.
+    proc = invoke_wrapper(
+        intent=intent, result=result, prompt=prompt, artifact=artifact,
+        agy_bin=agy_bin, mode="healthy", model="gemini-1.5-pro",
+        orchestrator_family="gemini",
+    )
+    if proc.returncode != 64:
+        fail("literal-model wrapper exit", f"expected exit 64 (refusing), got {proc.returncode}", proc)
+    if "requires --model auto" not in proc.stderr:
+        fail("literal-model diagnostic", "expected 'requires --model auto' guidance in stderr", proc)
+    if result.exists():
+        data = yaml.safe_load(result.read_text()) or {}
+        if (data.get("results") or []):
+            fail("literal-model no-result invariant", "literal --model refusal must not append a result entry", proc)
+    passed("literal-model: refuses non-auto --model before AGY interaction")
+
+
 def case_preflight_halt(tmp: Path, agy_bin: Path, mode: str, label: str,
                         expected_diag_token: str,
                         extra_env: dict[str, str] | None = None,
@@ -357,6 +467,8 @@ def main() -> int:
                             expected_diag_token="agy auth status",
                             extra_env={"LLM_DEV_AGY_SKIP_PREFLIGHT": "1"},
                             scope_id="no-env-bypass")
+        case_literal_model_rejected(tmp, agy_bin)
+        case_forged_snapshot_rejected(tmp)
     finally:
         if os.environ.get("KEEP_AGY_SUBSTRATE_FIXTURE") != "1":
             shutil.rmtree(tmp, ignore_errors=True)
