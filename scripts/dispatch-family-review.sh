@@ -1005,24 +1005,42 @@ if [[ "$gemini_via_agy_substrate" == "1" && "${LLM_DEV_AGY_SKIP_PREFLIGHT:-}" !=
     echo "    AGY flag drift suspected; mirrors scripts/cli-probe.sh:agy_health_detail)" >&2
     exit 1
   fi
-  if ! printf '%s' "$_agy_help_out" | grep -qF -- "--print"; then
+  # The --print contract is the bare flag, not its prefix. A help output
+  # that advertises only --print-timeout must NOT satisfy the --print
+  # check (otherwise partial flag drift slips past preflight). Anchor
+  # with a leading non-hyphen (or start-of-line) and trailing non-hyphen
+  # (or end-of-line) so '--print-timeout' alone fails this match.
+  if ! printf '%s' "$_agy_help_out" | grep -qE -- '(^|[^-])--print($|[^-])'; then
     echo "dispatch-family-review: halting expected-cli-unavailable" >&2
     echo "    (intent expected_cli=agy but \`agy --help\` does not advertise --print;" >&2
     echo "    v1.10.0 dispatch contract requires --print per docs/specs/v1.10.0-agy-google-dispatch-spec.md §5)" >&2
     exit 1
   fi
-  if ! printf '%s' "$_agy_help_out" | grep -qF -- "--print-timeout"; then
+  if ! printf '%s' "$_agy_help_out" | grep -qE -- '(^|[^-])--print-timeout($|[^A-Za-z0-9_-])'; then
     echo "dispatch-family-review: halting expected-cli-unavailable" >&2
     echo "    (intent expected_cli=agy but \`agy --help\` does not advertise --print-timeout;" >&2
     echo "    v1.10.0 dispatch contract requires --print-timeout per docs/specs/v1.10.0-agy-google-dispatch-spec.md §5)" >&2
     exit 1
   fi
-  if ! "$resolved_realpath" auth status >/dev/null 2>&1; then
+  # F17 §2: `agy auth status` is broken when it "exits non-zero OR
+  # emits `auth expired` / `login required`". A clean exit code with
+  # an unauthenticated-state message in the output still means AGY
+  # cannot dispatch.
+  _agy_auth_out=""
+  if ! _agy_auth_out="$("$resolved_realpath" auth status 2>&1)"; then
     echo "dispatch-family-review: halting expected-cli-unavailable" >&2
     echo "    (intent expected_cli=agy but \`agy auth status\` exited non-zero;" >&2
     echo "    auth broken / login required — re-run \`agy auth login\` then retry," >&2
     echo "    or re-dispatch without --expected-cli agy to use the legacy Gemini CLI;" >&2
     echo "    mirrors scripts/cli-probe.sh:agy_health_detail UNOBSERVABLE branch)" >&2
+    exit 1
+  fi
+  if printf '%s' "$_agy_auth_out" | grep -iqE 'auth(entication)?[ _-]?(expired|required|failed)|login required|please (log[ -]?in|sign[ -]?in)|credential(s)? (unavailable|missing|invalid)|not (logged|signed) in|unauthenticated'; then
+    echo "dispatch-family-review: halting expected-cli-unavailable" >&2
+    echo "    (intent expected_cli=agy but \`agy auth status\` reports unauthenticated state" >&2
+    echo "    on stdout/stderr — exit 0 with login-required / auth-expired text counts as" >&2
+    echo "    broken per F17 §2; re-run \`agy auth login\` then retry, or re-dispatch" >&2
+    echo "    without --expected-cli agy to use the legacy Gemini CLI)" >&2
     exit 1
   fi
 fi

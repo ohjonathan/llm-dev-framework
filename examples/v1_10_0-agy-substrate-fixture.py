@@ -68,9 +68,19 @@ case "$1" in
   --help)
     case "$mode" in
       flag_drift)
-        # --help present but does NOT advertise --print. AGY is
-        # treated as flag_drift by the preflight.
+        # --help present but advertises neither --print nor
+        # --print-timeout. AGY is treated as flag_drift by preflight.
         echo "Usage: agy [--sandbox] [--help]"
+        exit 0
+        ;;
+      partial_drift)
+        # --help advertises --print-timeout but NOT the bare --print
+        # flag. A naive substring grep for '--print' would match
+        # '--print-timeout' and let preflight pass — the boundary
+        # regex must reject this.
+        echo "Usage: agy [--sandbox] [--print-timeout <seconds>] [PROMPT]"
+        echo "  --sandbox          non-interactive sandbox"
+        echo "  --print-timeout    wrapper-owned timeout"
         exit 0
         ;;
       help_broken)
@@ -91,8 +101,16 @@ case "$1" in
     if [[ "$2" == "status" ]]; then
       case "$mode" in
         auth_broken)
+          # Exit non-zero + login-required text. The exit-code branch
+          # of preflight catches this.
           echo "login required" >&2
           exit 1
+          ;;
+        auth_stdout_unauth)
+          # F17 §2: exit 0 with login-required text still counts as
+          # broken. The content branch of preflight must catch this.
+          echo "login required to use agy"
+          exit 0
           ;;
         *)
           echo "Authenticated as consumer (Google account)"
@@ -313,8 +331,14 @@ def main() -> int:
         case_stdout_429(tmp, agy_bin)
         case_preflight_halt(tmp, agy_bin, "auth_broken", "auth-broken preflight",
                             expected_diag_token="agy auth status")
+        case_preflight_halt(tmp, agy_bin, "auth_stdout_unauth",
+                            "auth-stdout-unauth preflight",
+                            expected_diag_token="login-required")
         case_preflight_halt(tmp, agy_bin, "flag_drift", "flag-drift preflight",
                             expected_diag_token="--print")
+        case_preflight_halt(tmp, agy_bin, "partial_drift",
+                            "partial-drift preflight",
+                            expected_diag_token="does not advertise --print")
         case_preflight_halt(tmp, agy_bin, "help_broken", "help-broken preflight",
                             expected_diag_token="--help")
     finally:
