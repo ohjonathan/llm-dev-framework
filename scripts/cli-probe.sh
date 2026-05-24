@@ -288,12 +288,22 @@ agy_health_detail() {
     # `agy auth status` here when AGY ships a stable subcommand for
     # that; for v1.10.0 Slice 1 we record observability rather than
     # the class itself, since the class is intent-time data.
+    #
+    # Per docs/specs/v1.10.0-agy-google-dispatch-spec.md § 3 + F2
+    # line 35: "A present AGY binary with broken auth state ... is
+    # not healthy for default dispatch." An UNOBSERVABLE auth state
+    # therefore drops agy_status to `auth_broken` (if not already in
+    # a worse state) so the combined Google-family resolution check
+    # below correctly halts when paired with broken/missing Gemini.
     if "$agy_bin" auth status >/dev/null 2>&1; then
       agy_auth_state="OBSERVABLE"
     else
       agy_auth_state="UNOBSERVABLE"
+      if [[ "$agy_status" == "ok" || "$agy_status" == "unknown" ]]; then
+        agy_status="auth_broken"
+      fi
     fi
-    emit "| auth state | $agy_auth_state | non-secret observation only — \`credential_class\` recorded at dispatch intent per docs/specs/v1.10.0-agy-cli-capability-schema-spec.md § 5. |"
+    emit "| auth state | $agy_auth_state | non-secret observation only — \`credential_class\` recorded at dispatch intent per docs/specs/v1.10.0-agy-cli-capability-schema-spec.md § 5. UNOBSERVABLE is treated as broken AGY (not healthy for default dispatch). |"
     # Timeout-shaped stdout cannot be observed at probe time without
     # actually dispatching a slow request — Slice 1 records the
     # invariant, Slice 2 F5 dispatches the fixture-backed proof.
@@ -336,8 +346,8 @@ case "$gemini_status" in
   *)                        gemini_broken=0 ;;
 esac
 case "$agy_status" in
-  not_installed|flag_drift) agy_broken=1 ;;
-  *)                        agy_broken=0 ;;
+  not_installed|flag_drift|auth_broken) agy_broken=1 ;;
+  *)                                    agy_broken=0 ;;
 esac
 if [[ "$gemini_broken" -eq 1 && "$agy_broken" -eq 1 ]]; then
   both_broken_or_missing=1

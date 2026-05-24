@@ -1,9 +1,9 @@
 ---
 id: F1-cli-probe
 fixture_path: examples/v1_10_0-agy-cli-migration-fixtures/F1-cli-probe.yaml
-runner_output_sha256: e30eab5e810bdfb4cdfc6c03f13cbc504095a3095a493739a24e7c9bf4f6569b
+runner_output_sha256: 60c22670c0d5947bcfbe97339aa58cb2dd09488cb7a1cdd176120451d9bc21b1
 runner_output_kind: live_capture
-captured_at: "2026-05-24T16:16:30Z"
+captured_at: "2026-05-24T16:36:32Z"
 session_id: slice-1-impl-2026-05-24-2e675ea9
 exact_invocation: "bash scripts/cli-probe.sh"
 slice: 1
@@ -32,12 +32,14 @@ was produced by running:
 bash scripts/cli-probe.sh
 ```
 
-on `2026-05-24T16:16:30Z` against this repo's branch
+on `2026-05-24T16:36:32Z` against this repo's branch
 `codex/v1-10-0-agy-probe-schema` (host had AGY 1.0.2 installed and
 healthy, Gemini 0.43.0 installed and healthy). Includes the
 round-1 review fix that surfaces `agy_status=ok, gemini_status=ok`
-in the exit-code summary line so reviewers can confirm the
-combined-Google-family resolution check ran without halting.
+in the exit-code summary line, and the round-2 review fix that
+treats AGY `auth state: UNOBSERVABLE` as `agy_status=auth_broken`
+so the combined Google-family check correctly halts when AGY auth
+breaks alongside broken/missing Gemini.
 
 ## Asserted scenarios
 

@@ -23,7 +23,7 @@ Re-run `bash scripts/cli-probe.sh --output tokens.local.md` after CLI upgrades.
 | binary presence | INSTALLED | `/Users/jonathanoh/.local/bin/agy` |
 | `--print` support | OK | wrapper-owned non-interactive flag (v1.10.0 dispatch contract) |
 | `--print-timeout` support | OK | wrapper-owned timeout flag (v1.10.0 dispatch contract; `<CLI_AGY_TIMEOUT?>`) |
-| auth state | OBSERVABLE | non-secret observation only — `credential_class` recorded at dispatch intent per docs/specs/v1.10.0-agy-cli-capability-schema-spec.md § 5. |
+| auth state | OBSERVABLE | non-secret observation only — `credential_class` recorded at dispatch intent per docs/specs/v1.10.0-agy-cli-capability-schema-spec.md § 5. UNOBSERVABLE is treated as broken AGY (not healthy for default dispatch). |
 | timeout-shaped stdout | DEFERRED_TO_SLICE_2_F5 | wrapper hard-fails timeout text in stdout even when exit code is 0 (architecture § 6); proof lives in F5. |
 
 ### Google-family resolution (v1.10.0+)
