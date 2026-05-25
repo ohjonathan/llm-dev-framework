@@ -1684,7 +1684,7 @@ Gemini intent fallback contract documented in
 ### Slice 5 — Fallback contract + default flip landed (F-FALLBACK CLOSED)
 
 **Status.** Implementation landed on `codex/v1-10-0-agy-fallback-contract`
-off `main @ 475248c` (PR #46 Slice 4 merge). Merge SHA: `TBD` (this
+off `main @ 475248c` (PR #46 Slice 4 merge). Merge SHA: `765d3c4` (this
 entry will be restamped from `TBD` to the Slice 5 PR's merge SHA in a
 separate post-merge mechanical-only commit per
 [`framework.md` lines 1107-1120](framework.md:1107)). **Default flip
