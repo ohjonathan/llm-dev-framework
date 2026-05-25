@@ -15,29 +15,19 @@ proves: |
   resolution block. Slice 4 re-executes this fixture against the post-
   flip default-resolution code path and stores the post-flip live
   capture alongside this Slice 1 structural record.
-slice_4_post_flip_capture:
-  slice: 4
-  deliverable_id: v1-10-0-antigravity-cli-migration-default-flip
-  capture_path: examples/v1_10_0-agy-cli-migration-fixtures/captures/F14-post-flip-kill-switch.txt
-  capture_sha256: "346efb486b5e01f47093b86ae94ba5ef728556f5355d2f93ebb491a1c293090e"
-  captured_at: "2026-05-25T00:15:43Z"
-  session_id: slice-4-impl-2026-05-24-claude
-  exact_invocation: "LLM_DEV_AGY_DISABLE=1 bash scripts/cli-probe.sh"
-  agy_observed_version: "1.0.2"
-  gemini_observed_version: "0.43.0"
-  cli_probe_exit_code: 0
-  proves: |
-    The post-Slice-4 default-resolution code path in
-    `scripts/cli-probe.sh` and `scripts/dispatch-family-review.sh`
-    still honors `LLM_DEV_AGY_DISABLE=1` to force Gemini CLI for
-    Google-family dispatch. The captured probe output (sha256 above)
-    contains the kill-switch SET reading verbatim AND the post-flip
-    Google-family resolution chain text (`kill switch forced Gemini ->
-    healthy AGY -> legacy Gemini CLI -> halt
-    no-google-family-cli-available`). Architecture §10 requires this
-    re-execution; citing the Slice 1 result alone is not sufficient
-    because the post-flip resolution code is a different control
-    surface.
+slice_4_post_flip_capture_status: not-applicable-flip-blocked
+slice_4_post_flip_capture_rationale: |
+  Slice 4 was scoped to re-execute F14 against the post-flip default-
+  resolution code path. Per the PR #46 review (see
+  review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md
+  Finding F-FALLBACK), the default flip remained BLOCKED — the Slice
+  4 surface reverted `scripts/cli-probe.sh` and
+  `scripts/dispatch-family-review.sh` to Slice 1/2/3 behavior. There
+  is no post-flip code path to re-execute against, so the Slice 4
+  capture is not applicable. F14's Slice 1 structural assertion still
+  holds and continues to be the canonical kill-switch invariant. When
+  a future slice closes Finding F-FALLBACK and lands the flip, that
+  slice owns the post-flip F14 re-execution and capture.
 ---
 
 # F14 — AGY kill switch
@@ -84,36 +74,28 @@ Expected reading:
 Kill switch (`LLM_DEV_AGY_DISABLE`) is **SET** in the current environment ...
 ```
 
-## Slice 4 re-execution (post-flip default-resolution) — COMPLETE
+## Slice 4 re-execution (post-flip default-resolution) — BLOCKED
 
-Slice 4 (`v1-10-0-antigravity-cli-migration-default-flip`)
-re-executed this fixture against the post-flip default-resolution
-code path on `2026-05-25T00:15:43Z`. The capture lives at
-[`captures/F14-post-flip-kill-switch.txt`](captures/F14-post-flip-kill-switch.txt)
-with sha256
-`346efb486b5e01f47093b86ae94ba5ef728556f5355d2f93ebb491a1c293090e`,
-recorded in the frontmatter under `slice_4_post_flip_capture:`.
+Slice 4 (`v1-10-0-antigravity-cli-migration-default-flip`) was scoped
+to re-execute this fixture against the post-flip default-resolution
+code path per Architecture §10. **The Slice 4 default flip remained
+BLOCKED** following the PR #46 review (see
+[review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md](../../review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md)
+Finding F-FALLBACK).
 
-The captured probe stdout contains, verbatim, both the post-flip
-Google-family resolution chain block and the kill-switch SET reading:
-
-```text
-### Google-family resolution (v1.10.0+)
-
-```text
-kill switch forced Gemini  ->  healthy AGY  ->  legacy Gemini CLI  ->  halt no-google-family-cli-available
-```
-
-Kill switch (`LLM_DEV_AGY_DISABLE`) is **SET** in the current environment (`LLM_DEV_AGY_DISABLE=1`); Google-family dispatch forced to Gemini CLI.
-```
-
-The post-flip code path therefore preserves the kill-switch
-invariant: even though AGY is now the default for healthy hosts,
-setting `LLM_DEV_AGY_DISABLE=1` still forces Gemini CLI. Architecture
-§10 satisfied. Slice 4 also extended the
+Slice 4 reverted the resolution-code changes in
+[`scripts/cli-probe.sh`](../../scripts/cli-probe.sh) and
 [`scripts/dispatch-family-review.sh`](../../scripts/dispatch-family-review.sh)
-auto-resolution block to skip AGY promotion when the kill switch is
-set, so the dispatch wrapper agrees with the probe reading.
+back to Slice 1/2/3 behavior. There is no post-flip code path on
+`main` after Slice 4 merges, so the post-flip re-execution is not
+applicable. F14's Slice 1 structural assertion (kill switch forces
+Gemini CLI even when AGY is healthy) remains the canonical kill-switch
+invariant.
+
+When a future slice closes Finding F-FALLBACK and lands the actual
+flip, that slice owns the post-flip F14 re-execution and capture per
+Architecture §10. The Slice 1 provenance fields above remain
+authoritative until then.
 
 ## Negative case (kill switch off)
 

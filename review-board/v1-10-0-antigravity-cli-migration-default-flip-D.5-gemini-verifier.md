@@ -45,16 +45,18 @@ Verifier-specific assertions:
    google/gemini provider slot; no `family: agy` introduced; no
    `cli_capability_matrix.agy` introduced.
 
-## Optional substrate dogfood (maintainer follow-up)
+## Note: no Slice 4 substrate dogfood available
 
-When the maintainer dispatches D.5 under a multi-CLI environment, the
-verifier dispatch can optionally exercise the new Slice 4 default flip
-itself by NOT passing `--expected-cli` (since the wrapper now
-auto-resolves `--family gemini` to AGY). Doing so attests the same
-gemini-family verdict THROUGH the AGY substrate — provider/family
-cardinality is unchanged (still google/gemini), so strict-P3 counting
-is not affected. Alternatively, the verifier can force the legacy
-Gemini CLI with `--expected-cli gemini` or `LLM_DEV_AGY_DISABLE=1`.
+The original Slice 4 plan offered the maintainer the option of
+dogfooding the new default flip during the D.5 verifier dispatch
+(omitting `--expected-cli` to ride the auto-resolution path). Because
+the Slice 4 default flip is **BLOCKED** (Finding F-FALLBACK), no
+auto-resolution lives on `main`. The maintainer's D.5 verifier
+dispatch should be authored with explicit `expected_cli: gemini` in
+the intent and passed `--family gemini` to the wrapper (current Slice
+2 behavior). The optional AGY substrate path remains available
+through explicit `expected_cli: agy` for any maintainer who wants to
+exercise it — provider/family cardinality is unchanged either way.
 
 ## Deferred dispatch
 

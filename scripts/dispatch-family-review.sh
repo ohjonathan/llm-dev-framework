@@ -444,75 +444,24 @@ EOF
   esac
 fi
 
-# v1.10.0 Slice 4 default-flip auto-resolution. When --family gemini is
-# dispatched WITHOUT an explicit --expected-cli override AND the kill
-# switch is off AND --test-mode is off AND --cli-binary is unset AND
-# AGY is healthy at probe time, the wrapper auto-promotes the substrate
-# selection to AGY. This implements the Google-family selection chain:
-#
-#   kill switch forced Gemini -> healthy AGY -> legacy Gemini CLI ->
-#     halt no-google-family-cli-available
-#
-# Auto-resolution does NOT weaken intent/result verification: the
-# downstream intent cross-check (around line 1076) still enforces that
-# intent.expected_cli matches the derived expected_cli. Post-flip
-# orchestrators declare `expected_cli: agy` in the intent for ordinary
-# Gemini-family dispatches. Stale intents declaring
-# `expected_cli: gemini` will fail the cross-check honestly; the
-# operator must either update the intent OR pass --expected-cli gemini
-# to force the legacy substrate.
-#
-# Test-mode bypass: when --test-mode is set or --cli-binary is provided,
-# the dispatch is exercising an explicit fixture binary (typically a
-# stub gemini binary under /tmp/.../adopter/bin/gemini). Auto-resolution
-# MUST NOT second-guess that explicit selection — the fixture's contract
-# is "use the binary I told you, with the family I told you". This
-# preserves backward compatibility with the gemini-wrapper-maintenance
-# and f36-wrapper-integration fixtures (and any future test fixture
-# that drives --family gemini through a stub binary).
-#
-# Health predicates mirror scripts/cli-probe.sh:agy_health_detail —
-# binary presence, --print advertised, --print-timeout advertised, and
-# `agy auth status` exit code (note: per the Slice 4 direct-probes
-# Finding F-AUTH, AGY 1.0.x does not ship a real `auth` subcommand;
-# the exit-0 check is preserved for forward compatibility with future
-# AGY versions). Defense-in-depth: the existing Slice 2 preflight
-# around line 1026 re-runs the same checks against the RESOLVED AGY
-# realpath and halts with expected-cli-unavailable if anything drifts
-# between auto-resolution and resolution-time.
-if [[ "$family" == "gemini" && -z "$expected_cli_override" && -z "${LLM_DEV_AGY_DISABLE:-}" && "$test_mode" -ne 1 && -z "$cli_binary_override" ]]; then
-  _agy_auto_bin="$(command -v agy 2>/dev/null || true)"
-  _agy_auto_healthy=0
-  if [[ -n "$_agy_auto_bin" ]]; then
-    if _agy_auto_help="$("$_agy_auto_bin" --help 2>&1)"; then
-      if printf '%s' "$_agy_auto_help" | grep -qE -- '(^|[^-])--print($|[^-])' \
-         && printf '%s' "$_agy_auto_help" | grep -qE -- '(^|[^-])--print-timeout($|[^A-Za-z0-9_-])'; then
-        if _agy_auto_auth="$("$_agy_auto_bin" auth status 2>&1)"; then
-          if ! printf '%s' "$_agy_auto_auth" | grep -iqE 'auth(entication)?[ _-]?(expired|required|failed)|login required|please (log[ -]?in|sign[ -]?in)|credential(s)? (unavailable|missing|invalid)|not (logged|signed) in|unauthenticated'; then
-            _agy_auto_healthy=1
-          fi
-        fi
-      fi
-    fi
-  fi
-  unset _agy_auto_bin _agy_auto_help _agy_auto_auth
-  if [[ "$_agy_auto_healthy" -eq 1 ]]; then
-    echo "dispatch-family-review: v1.10.0 Slice 4 default flip — auto-promoting --family gemini to AGY substrate (LLM_DEV_AGY_DISABLE unset, AGY healthy). Set LLM_DEV_AGY_DISABLE=1 or pass --expected-cli gemini to force the legacy Gemini CLI." >&2
-    expected_cli_override="agy"
-    gemini_via_agy_substrate=1
-  fi
-  unset _agy_auto_healthy
-fi
-
 # v1.10.0 Slice 2: AGY kill switch. LLM_DEV_AGY_DISABLE=1 (or any non-
 # empty value) forces Gemini CLI for Google-family dispatch. When an
 # operator explicitly requests --expected-cli agy AND the kill switch
 # is set, halt with `expected-cli-unavailable` rather than silently
 # falling back. The default flip (Slice 4) makes the kill switch the
-# canonical operator override; the Slice 4 auto-resolution block above
-# already skips AGY promotion when the kill switch is set, so this
-# check only fires when the operator explicitly passed
-# `--expected-cli agy` alongside an active kill switch.
+# canonical operator override; before Slice 4, ordinary --family
+# gemini without --expected-cli agy continues to select Gemini CLI
+# unchanged, so the kill switch is a no-op for non-substrate dispatch.
+#
+# Slice 4 status: the default flip remains BLOCKED. PR #46 review
+# identified that the exact intent.expected_cli ↔ derived expected_cli
+# cross-check (around line 1153) cannot honestly express the documented
+# `healthy AGY -> legacy Gemini CLI` fallback chain for a single intent
+# without changing verifier semantics (forbidden surface). The Slice 4
+# implementation kept Slice 2 dispatch behavior unchanged and recorded
+# the structural blocker — see
+# review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md
+# Finding F-FALLBACK.
 if [[ "$gemini_via_agy_substrate" == "1" && -n "${LLM_DEV_AGY_DISABLE:-}" ]]; then
   cat >&2 <<EOF
 dispatch-family-review: halting expected-cli-unavailable

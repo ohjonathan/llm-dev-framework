@@ -14,17 +14,18 @@
 #     emits a row inside the family table and an additional AGY
 #     health-detail block reporting binary presence, `--print` /
 #     `--print-timeout` flag support, observable auth state, and the
-#     kill-switch token name.
+#     kill-switch token name. Ordinary Gemini-family dispatch remains
+#     Gemini-default; the AGY default flip lands in Slice 4.
 #
-# v1.10.0 Slice 4 (default flip):
-#   - After Slice 4, ordinary Google-family dispatch (`--family gemini`
-#     without an explicit `--expected-cli`) prefers healthy AGY and
-#     falls back to Gemini CLI as the legacy substrate. The kill switch
-#     `LLM_DEV_AGY_DISABLE=1` forces Gemini CLI even when AGY is
-#     healthy. The probe's Google-family resolution block reflects this
-#     post-flip reading. Gemini CLI is NOT removed; provider/family
-#     cardinality is unchanged (AGY + Gemini CLI = one google/gemini
-#     slot).
+# Slice 4 status: the default flip remains BLOCKED. PR #46 review
+# identified that the exact intent.expected_cli ↔ derived expected_cli
+# cross-check cannot honestly express the documented `healthy AGY ->
+# legacy Gemini CLI` fallback chain for a single intent without
+# changing verifier semantics (forbidden surface). The Slice 4 surface
+# kept this script unchanged from Slice 1/2/3 and recorded the
+# structural blocker — see
+# review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md
+# Finding F-FALLBACK.
 #
 # Usage:
 #   bash scripts/cli-probe.sh                 # write stanza to stdout
@@ -168,7 +169,7 @@ probe_family() {
       ;;
     agy)
       invocation="agy --sandbox --print"
-      notes="v1.10.0+ execution-CLI substrate for Gemini-family work. Records \`family: gemini\`, \`execution_cli: agy\`, \`provider_equivalence_class: google\` — NOT a separate strict-P3 family. Wrapper-owned argv: \`--sandbox\`, \`--print\`, \`--print-timeout\`; operator-supplied flags rejected. Preferred Google-family execution CLI for healthy hosts after v1.10.0 Slice 4 default flip; Gemini CLI is the legacy fallback (not removed). Kill switch: \`LLM_DEV_AGY_DISABLE=1\` forces Gemini CLI even when AGY is healthy. See AGY health detail below."
+      notes="v1.10.0+ execution-CLI substrate for Gemini-family work. Records \`family: gemini\`, \`execution_cli: agy\`, \`provider_equivalence_class: google\` — NOT a separate strict-P3 family. Wrapper-owned argv: \`--sandbox\`, \`--print\`, \`--print-timeout\`; operator-supplied flags rejected. Kill switch: \`LLM_DEV_AGY_DISABLE=1\` forces Gemini CLI even when AGY is healthy. See AGY health detail below."
       ;;
     *)
       invocation="$binary"
@@ -329,7 +330,7 @@ agy_health_detail() {
   if [[ -n "$kill_switch_value" ]]; then
     emit "Kill switch (\`LLM_DEV_AGY_DISABLE\`) is **SET** in the current environment (\`LLM_DEV_AGY_DISABLE=$kill_switch_value\`); Google-family dispatch forced to Gemini CLI."
   else
-    emit "Kill switch (\`LLM_DEV_AGY_DISABLE\`) is **unset**; AGY is preferred for Google-family dispatch when healthy; Gemini CLI is the legacy fallback (v1.10.0 Slice 4 default flip). Set \`LLM_DEV_AGY_DISABLE=1\` to force Gemini CLI."
+    emit "Kill switch (\`LLM_DEV_AGY_DISABLE\`) is **unset**; AGY may be selected by the wrapper if healthy. Slice 1 keeps Gemini-default; the Slice 4 default flip remains BLOCKED pending exact-intent contract redesign (PR #46 review — see review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md Finding F-FALLBACK)."
   fi
   emit ""
 }

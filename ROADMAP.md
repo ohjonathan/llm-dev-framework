@@ -1578,65 +1578,73 @@ AGY + Gemini-CLI count as a single google/gemini provider slot. Lifecycle
 receipt schema unchanged. Strict-P3 lifecycle verification behavior
 unchanged. The default flip remains Slice 4.
 
-### Slice 4 — Default flip & readiness (in progress)
+### Slice 4 — Default flip & readiness (BLOCKED — readiness audit landed; flip deferred)
 
 **Status.** Implementation landed on `codex/v1-10-0-agy-default-flip`
 off `main @ c8718e1` (PR #45 merge). Merge SHA: `TBD` (this entry will
 be restamped from `TBD` to the Slice 4 PR's merge SHA in a separate
 post-merge mechanical-only commit per
-[`framework.md` lines 1107-1120](framework.md:1107)). Provider-limited
-fallback complete; strict-P3 not certified (single-Claude session has
-only two distinct non-author review families available — codex and
-gemini; AGY counts as a gemini substrate); maintainer release actions
-deferred.
+[`framework.md` lines 1107-1120](framework.md:1107)). **Default flip
+NOT performed.** Provider-limited fallback complete under the
+readiness-audit framing; strict-P3 not certified; maintainer release
+actions deferred. The actual flip is deferred to a follow-up slice
+that closes Finding F-FALLBACK (see below).
 
-**Scope.** Flip the Google-family default execution CLI from Gemini CLI
-to AGY for healthy hosts. Edit
-[`scripts/cli-probe.sh`](scripts/cli-probe.sh) post-flip Google-family
-resolution wording and the AGY substrate row note. Add a Slice 4
-auto-resolution block to
+**Outcome (BLOCKED).** PR #46 review identified Finding **F-FALLBACK**:
+the documented `healthy AGY -> legacy Gemini CLI` fallback chain
+cannot be honestly expressed for a single `expected_cli: agy` intent
+under the current exact `intent.expected_cli` ↔ derived
+`expected_cli` cross-check at
 [`scripts/dispatch-family-review.sh`](scripts/dispatch-family-review.sh)
-so ordinary `--family gemini` (no explicit `--expected-cli`) auto-promotes
-to AGY when the kill switch is off and AGY is healthy, falls back to
-Gemini CLI otherwise. Update
-[`templates/02-phase-dispatch-handoff.md`](templates/02-phase-dispatch-handoff.md)
-with a new "Gemini-via-AGY default flip" subsection that documents
-intent-authoring guidance, auto-resolution, the kill switch, and the
-unchanged cardinality/evidence boundaries. Narrow
-[`tokens.md`](tokens.md) wording updates to `<CLI_GEMINI?>` (now
-documented as legacy fallback) and `<CLI_AGY?>` (now documented as
-preferred for healthy hosts) — **no net-new AGY tokens added** (those
-belong to Slice 1). Re-execute F14 against the post-flip code path and
-record the live capture under
-[`examples/v1_10_0-agy-cli-migration-fixtures/captures/F14-post-flip-kill-switch.txt`](examples/v1_10_0-agy-cli-migration-fixtures/captures/F14-post-flip-kill-switch.txt)
-with provenance appended to
-[F14-agy-kill-switch.yaml](examples/v1_10_0-agy-cli-migration-fixtures/F14-agy-kill-switch.yaml)
-under `slice_4_post_flip_capture:` (Slice 1 provenance preserved
-verbatim).
+~line 1153. The reviewer's reproduction (no `agy` on PATH, healthy
+stub `gemini`, `intent.expected_cli=agy`) returns exit 1 with
+`dispatch-family-review: intent cross-check failed`. Closing the gap
+requires either a new intent field/value or softened verifier
+semantics on the agy↔gemini axis — both forbidden Slice 4 surfaces
+(`scripts/verify-family-dispatch.sh`, manifest schema, example
+manifests). Per orchestrator-prompt §8 stop-condition "the
+implementation needs `verify-family-dispatch.sh` schema changes",
+the slice reverts the resolution-code changes and ships as a
+readiness audit + structural blocker recording.
 
-**Post-flip resolution chain.**
+**Surfaces touched (final state on `main` after the slice).**
 
-```text
-kill switch forced Gemini -> healthy AGY -> legacy Gemini CLI -> halt no-google-family-cli-available
-```
+- [`scripts/cli-probe.sh`](scripts/cli-probe.sh) and
+  [`scripts/dispatch-family-review.sh`](scripts/dispatch-family-review.sh)
+  are functionally identical to Slice 1/2/3. Each carries a small
+  "Slice 4 status: BLOCKED" comment pointing operators at the
+  direct-probes ledger so the design gap is discoverable.
+- [`templates/02-phase-dispatch-handoff.md`](templates/02-phase-dispatch-handoff.md)
+  carries a new "Gemini-via-AGY default flip (Slice 4 of v1.10.0) —
+  BLOCKED" subsection documenting the structural blocker and the
+  current Slice 1/2/3 behavior preserved.
+- [`tokens.md`](tokens.md) `<CLI_GEMINI?>` is reverted to pre-flip
+  wording; `<CLI_AGY?>` description notes the BLOCKED status.
+- [F14-agy-kill-switch.yaml](examples/v1_10_0-agy-cli-migration-fixtures/F14-agy-kill-switch.yaml)
+  records `slice_4_post_flip_capture_status: not-applicable-flip-blocked`;
+  the post-flip capture file under `captures/` was removed (no
+  post-flip code path exists after the revert); Slice 1 top-level
+  provenance is preserved verbatim — AGY fixture-provenance loop
+  still passes for F14.
+- Lifecycle artifacts (manifest, tracker, direct-probes ledger,
+  three D.2 stubs, D.3, D.5, D.6, retro, Phase E log) are all
+  present and authored under the BLOCKED outcome framing.
 
-**Direct probe ledger.** The slice captures the live AGY readiness
+**Readiness ledger.** The slice captured live AGY substrate readiness
 evidence in
 [`review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md`](review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md)
-with `evidence_role: provenance-only` and `strict_p3_evidence: false`.
-Live probes: `agy --version` → `1.0.2`; `agy --help` advertises
-`--print` / `--print-timeout` / `--sandbox` / `--dangerously-skip-permissions`;
-`bash scripts/cli-probe.sh` (both kill-switch unset + set readings);
-**gating** live verdict-shape dispatch via
-`agy --sandbox --print --print-timeout 60s` produced verdict-shaped
-stdout (exit 0, ~6s, sha256 `ff0008dc…`); `agy plugin list` exits 0 with
-`No imported plugins.`. Fixture-backed (cited): F5 (timeout-text-on-exit-0),
-F10 (rate-limit), F6 (dangerous-flag refusal). Recorded structural
-limitation: AGY 1.0.2 does not ship an `auth` subcommand (the wrapper's
-`agy auth status` heuristic always passes; credential class is
-unobservable on AGY 1.0.x → wrapper records `credential_class: unknown`
-honestly; restricted dispatches still fail closed via the existing
-intent-validation path).
+with `evidence_role: provenance-only` and
+`strict_p3_evidence: false`. Live probes: `agy --version` → `1.0.2`;
+`agy --help` advertises `--print` / `--print-timeout` / `--sandbox` /
+`--dangerously-skip-permissions`; `bash scripts/cli-probe.sh` (both
+readings); **gating** live verdict-shape dispatch via
+`agy --sandbox --print --print-timeout 60s` PASSED — stdout sha256
+`ff0008dc…`. F-FALLBACK is unrelated to AGY's runtime behavior; this
+evidence remains useful as the baseline for the follow-up slice that
+closes F-FALLBACK and lands the actual flip. Structural limitations
+also recorded: F-AUTH (AGY 1.0.x ships no `auth` subcommand;
+credential class unobservable) and F-TRAILING (AGY echoes
+`--print-timeout` as a trailing stdout line; cosmetic).
 
 **Minimum AGY version policy.** Observed `1.0.2`; expected version
 regex branch `^[0-9]+[.][0-9]+[.][0-9]+`; minimum probed/supported
@@ -1644,10 +1652,10 @@ regex branch `^[0-9]+[.][0-9]+[.][0-9]+`; minimum probed/supported
 while exiting 0 (F5 hard-fail load-bearing); older versions unprobed.
 
 **Hard invariants preserved.** No `family: agy`. No
-`cli_capability_matrix.agy`. Gemini CLI not removed; legacy fallback
-language present in tokens, Template 02, and release docs. AGY +
-Gemini CLI continue to count as one google/gemini provider slot. No
-edits to [`scripts/verify-family-dispatch.sh`](scripts/verify-family-dispatch.sh),
+`cli_capability_matrix.agy`. Gemini CLI continues to be the
+Google-family default on `main`. AGY + Gemini CLI continue to count as
+one google/gemini provider slot. No edits to
+[`scripts/verify-family-dispatch.sh`](scripts/verify-family-dispatch.sh),
 [`scripts/generate-overlays.sh`](scripts/generate-overlays.sh),
 [`scripts/llm-dev`](scripts/llm-dev),
 [`docs/runtime-overlay-architecture.md`](docs/runtime-overlay-architecture.md),
@@ -1655,11 +1663,17 @@ the manifest schema, example manifests, or the
 [`scripts/verify-all.sh`](scripts/verify-all.sh) AGY fixture-provenance
 loop registration (forbidden-surface diff vs `main` is empty). Plugin
 install / import / skill activation / hook output continue to be
-non-evidence. Runtime overlay evidence stays `evidence_role: none`. No
-silent intent/result mismatch — the wrapper's auto-resolution is
-matched by the existing intent cross-check, so stale
-`expected_cli: gemini` intents against a healthy-AGY host fail honestly
-unless the operator passes `--expected-cli gemini` explicitly.
+non-evidence. Runtime overlay evidence stays `evidence_role: none`.
+
+**Required follow-up before the flip can land.** A separate slice
+must pick one of three F-FALLBACK remediations (new intent
+field/value; softened verifier semantics on the agy↔gemini axis; or
+operator-side dual-intent + M5-style fallback chains), run it through
+its own architecture + spec + implementation lifecycle, then land the
+actual flip + post-flip F14 re-execution per Architecture §10 under
+that follow-up's name. See
+[the retro § 5 + § 7](docs/retros/v1-10-0-antigravity-cli-migration-default-flip-retro.md)
+for the three design options.
 
 ---
 

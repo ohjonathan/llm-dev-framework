@@ -36,17 +36,29 @@ The Slice 4 implementation orchestrator prompt requires every readiness
 claim to honestly distinguish a `live_local_probe` from a
 `fixture_backed_probe`. Both rows are present below.
 
-## Gating contract
+## Gating contract and outcome
 
-The user-authorized gating contract for Slice 4 is:
+The user-authorized gating contract for Slice 4 was:
 
 > Make it as live as is safe and reproducible, but do not torture the
 > provider just to get dramatic evidence. … if the live verdict-shape probe
 > cannot be run, I would not flip the default. … flip, unless the live
 > verdict-shape probe or model/credential restriction preflight fails.
 
-Result: the gating probe (P6 below) **succeeded**. The default flip
-proceeds.
+The gating probe (P6 below) **succeeded** — AGY 1.0.2 produced verdict-
+shaped stdout against the wrapper-mandated argv. **However**, the PR #46
+review identified a separate structural blocker (Finding F-FALLBACK below)
+that is independent of AGY's runtime behavior: the documented
+`healthy AGY -> legacy Gemini CLI` fallback chain cannot be honestly
+expressed for a single `expected_cli: agy` intent under the current
+exact `intent.expected_cli` ↔ derived `expected_cli` cross-check, and
+closing it requires verifier-side or schema-side changes that are
+forbidden surfaces for Slice 4.
+
+**Outcome: the Slice 4 default flip is BLOCKED.** Slice 4 reverted the
+resolution-code changes and ships as a readiness audit + structural
+blocker recording. The live probe evidence below remains useful for the
+follow-up slice that closes F-FALLBACK and lands the actual flip.
 
 ## Probe ledger
 
@@ -66,6 +78,74 @@ proceeds.
 | P12 | Issue #42 Gemini stdout-shape regression class | live_local_probe | PASS | P6 is the AGY readiness proof for the [Issue #42](https://github.com/ohjonathan/llm-dev-framework/issues/42) Gemini-stdout brittleness class — AGY produces a verdict-shaped artifact under the wrapper-mandated argv contract for the same logical review shape that historically tripped Gemini CLI. Scope is AGY-only; the generic path-rebind / round-path preflight / verifier-command drift class remains separate framework-hardening work |
 
 ## Findings
+
+### Finding F-FALLBACK — exact `expected_cli` cross-check incompatible with documented fallback chain (MERGE BLOCKER for flip; recorded by PR #46 review)
+
+The Slice 4 implementation initially added an auto-resolution block to
+[`scripts/dispatch-family-review.sh`](../scripts/dispatch-family-review.sh)
+that auto-promoted `--family gemini` (no `--expected-cli`) to AGY when
+healthy and fell back to derived `expected_cli=gemini` when AGY was
+broken. The PR #46 review reproduced the following failure on a host
+with no `agy` on PATH and a healthy stub `gemini`:
+
+- intent declares `expected_cli: agy` (the post-flip authoring
+  convention promoted by the original Slice 4 Template 02 subsection);
+- wrapper auto-resolution probes AGY → not healthy → leaves
+  `expected_cli_override` empty;
+- default `expected_cli=$family` kicks in → derived = `gemini`;
+- intent cross-check at
+  [`scripts/dispatch-family-review.sh`](../scripts/dispatch-family-review.sh)
+  ~line 1153 fails: `intent.expected_cli='agy' != --family derived
+  cli='gemini'`;
+- wrapper exits 1 with `dispatch-family-review: intent cross-check
+  failed`.
+
+The documented architecture §4 / readiness-spec §7 chain
+`healthy AGY -> legacy Gemini CLI` therefore only works when the
+intent was authored as `expected_cli: gemini` from the start — which
+is an explicit legacy selection, not dynamic fallback from the new
+default. Symmetrically, stale `expected_cli: gemini` intents against a
+healthy-AGY host would have been auto-promoted to AGY (derived=`agy`),
+which then fails the cross-check too (intent=`gemini` vs
+derived=`agy`). Both directions of the chain were broken at the intent
+boundary.
+
+**Why this cannot be fixed in Slice 4 scope.** Closing it honestly
+requires either:
+
+1. **A new intent field or value** (e.g. `accept_legacy_fallback: true`,
+   or an `expected_cli: agy-with-gemini-fallback` enum value) that the
+   verifier accepts as binding to either CLI. Touches
+   [`manifest/deliverable-manifest.schema.yaml`](../manifest/deliverable-manifest.schema.yaml)
+   and the intent-validation surface (FORBIDDEN for Slice 4).
+2. **Softened verifier semantics** on the agy↔gemini axis (allow
+   `intent.expected_cli=agy` to match a result-recorded honest downgrade
+   to `gemini`). Touches
+   [`scripts/verify-family-dispatch.sh`](../scripts/verify-family-dispatch.sh)
+   (FORBIDDEN for Slice 4).
+3. **Operator-side dual-intent + M5-style fallback** authored at
+   intent-creation time (primary `expected_cli: agy` + fallback
+   `expected_cli: gemini`). The orchestrator picks the substitute on
+   primary failure. This works under current semantics but is a
+   workflow change for adopters, not a "default flip."
+
+Slice 4 takes the orchestrator-prompt §8 stop-condition path
+("the implementation needs `verify-family-dispatch.sh` schema
+changes") and **blocks the flip**. The Slice 4 surface reverted the
+resolution-code changes in
+[`scripts/cli-probe.sh`](../scripts/cli-probe.sh) and
+[`scripts/dispatch-family-review.sh`](../scripts/dispatch-family-review.sh)
+back to Slice 1/2/3 behavior. Templates and tokens were reverted to
+pre-flip wording. F14's `slice_4_post_flip_capture:` block was
+removed (no post-flip code path exists after the revert).
+
+**Recommended follow-up (NOT in Slice 4 scope).** A maintainer slice
+should pick option 1 or 2 above, run it through its own architecture +
+spec + implementation lifecycle (the cap amendment policy already
+covers the workstream id), and then land the actual flip + post-flip
+F14 re-execution under that follow-up's name. The Slice 4 live probe
+evidence below (P1–P12) remains useful as the AGY substrate readiness
+baseline.
 
 ### Finding F-AUTH — AGY 1.0.2 has no `auth` subcommand (Slice-2-inherited)
 

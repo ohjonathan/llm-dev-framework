@@ -23,7 +23,7 @@ for cross-repo dependency probes, exact merge authority grants,
 historical receipt-gap disposition, grep-gate self-match linting,
 and generated strict-P3 command blocks.
 
-> **Status note (v1.10.0 — Antigravity CLI Migration, four-slice arc).**
+> **Status note (v1.10.0 — Antigravity CLI Migration; Slice 4 default flip BLOCKED).**
 > v1.10.0 is the named cap amendment from [PR #39](https://github.com/ohjonathan/llm-dev-framework/pull/39)
 > that migrates the Google-family terminal substrate from Gemini CLI
 > to AGY (Antigravity) while preserving every existing strict-P3,
@@ -33,26 +33,32 @@ and generated strict-P3 command blocks.
 > [PR #44](https://github.com/ohjonathan/llm-dev-framework/pull/44)),
 > and Slice 3 (runtime overlay,
 > [PR #45](https://github.com/ohjonathan/llm-dev-framework/pull/45))
-> all landed on `main` first behind explicit opt-in
-> (`--expected-cli agy`). Slice 4 flips the default for ordinary
-> `--family gemini` dispatch: AGY is now preferred for healthy hosts
-> and Gemini CLI is the **legacy fallback** (not removed). Operators
-> roll back at any time with `LLM_DEV_AGY_DISABLE=1`
-> (`<CLI_AGY_DISABLE?>`), which forces Gemini CLI even when AGY is
-> healthy. The wrapper auto-resolves the substrate at dispatch time
-> without weakening intent/result verification — stale intents
-> declaring `expected_cli: gemini` against a healthy-AGY host must
-> either be updated or paired with an explicit `--expected-cli gemini`.
-> AGY and Gemini CLI continue to count as a single google/gemini
-> provider slot for strict-P3; AGY plugin install / import / skill
-> activation / hook output are NOT lifecycle evidence. See the Slice 4
-> CHANGELOG entry and
+> all landed on `main` behind explicit opt-in (`--expected-cli agy`).
+> **Slice 4's actual default flip is BLOCKED** — PR #46 review
+> identified Finding F-FALLBACK (the documented `healthy AGY → legacy
+> Gemini CLI` fallback chain cannot be honestly expressed for a single
+> `expected_cli: agy` intent under the current exact intent/result
+> cross-check, and closing it requires schema or verifier changes that
+> are forbidden Slice 4 surfaces). Per orchestrator-prompt §8 stop
+> condition, Slice 4 reverts the resolution-code changes and ships as
+> a readiness audit + structural blocker recording. Ordinary
+> `--family gemini` dispatch continues to select Gemini CLI on `main`;
+> AGY remains opt-in via explicit `--expected-cli agy`;
+> `LLM_DEV_AGY_DISABLE=1` (`<CLI_AGY_DISABLE?>`) continues to force
+> Gemini CLI for AGY-intent dispatches. AGY and Gemini CLI continue
+> to count as a single google/gemini provider slot for strict-P3; AGY
+> plugin install / import / skill activation / hook output are NOT
+> lifecycle evidence. The Slice 4 live readiness evidence (gating
+> verdict-shape probe against local `agy 1.0.2` DID succeed; F-FALLBACK
+> is unrelated to AGY's runtime behavior) is captured in
 > [`review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md`](review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md)
-> for the live readiness ledger (verdict-shape probe against local
-> `agy 1.0.2` gated the flip). The post-flip kill-switch invariant is
-> re-proven by F14
-> ([`examples/v1_10_0-agy-cli-migration-fixtures/F14-agy-kill-switch.yaml`](examples/v1_10_0-agy-cli-migration-fixtures/F14-agy-kill-switch.yaml)
-> `slice_4_post_flip_capture:`).
+> with `evidence_role: provenance-only` and remains useful as the AGY
+> substrate baseline for the follow-up slice that closes F-FALLBACK
+> and lands the actual flip. See the Slice 4 CHANGELOG entry, the
+> [D.6 gate](review-board/v1-10-0-antigravity-cli-migration-default-flip-D.6-orchestrator-gate.md),
+> and the [retro § 5 + § 7](docs/retros/v1-10-0-antigravity-cli-migration-default-flip-retro.md)
+> for the three F-FALLBACK design options the follow-up can choose
+> from.
 
 > **Status note (v1.9.5 — framework-slice self-receipting convention).**
 > v1.9.5 lands the framework-slice self-receipting convention deferred

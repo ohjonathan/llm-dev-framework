@@ -3,68 +3,65 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
-## v1.10.0 — Antigravity CLI Migration (Slice 4 — default flip)
+## v1.10.0 — Antigravity CLI Migration (Slice 4 — readiness audit; default flip BLOCKED)
 
-v1.10.0 Slice 4 flips the Google-family default execution CLI from
-Gemini CLI to AGY (Antigravity) for healthy hosts, keeping Gemini CLI
-as the **legacy fallback** (not removed). The flip lands behind the
-`<CLI_AGY_DISABLE?>` kill switch (`LLM_DEV_AGY_DISABLE=1` forces Gemini
-CLI even when AGY is healthy) and behind a gating live verdict-shape
-probe captured in the Slice 4 direct-probes ledger. Provider/family
-cardinality is unchanged — AGY + Gemini CLI continue to count as one
-google/gemini provider slot for strict-P3 purposes.
+v1.10.0 Slice 4 was scoped to flip the Google-family default execution
+CLI from Gemini CLI to AGY for healthy hosts. **The flip is BLOCKED.**
+PR #46 review identified Finding **F-FALLBACK**: the documented
+`healthy AGY → legacy Gemini CLI` fallback chain cannot be honestly
+expressed for a single `expected_cli: agy` intent under the current
+exact `intent.expected_cli` ↔ derived `expected_cli` cross-check, and
+closing it requires changes to forbidden Slice 4 surfaces
+(`scripts/verify-family-dispatch.sh`, manifest schema, example
+manifests). Per orchestrator-prompt §8 stop-condition "the
+implementation needs `verify-family-dispatch.sh` schema changes",
+Slice 4 reverts the resolution-code changes and ships as a readiness
+audit + structural blocker recording.
 
-This is the fourth and final slice of the named v1.10.0 cap amendment
+This is the fourth slice of the named v1.10.0 cap amendment
 [PR #39](https://github.com/ohjonathan/llm-dev-framework/pull/39). The
-prior slices (probe/schema PR #43, dispatch/verifier PR #44, runtime
-overlay PR #45) all landed on `main` first. Slice 4 only adds the
-default flip behind a guarded readiness check; the substrate path,
-verifier exception, manifest schema, overlay target, and fixtures came
-from the earlier slices.
+prior slices (probe/schema [PR #43](https://github.com/ohjonathan/llm-dev-framework/pull/43),
+dispatch/verifier [PR #44](https://github.com/ohjonathan/llm-dev-framework/pull/44),
+runtime overlay [PR #45](https://github.com/ohjonathan/llm-dev-framework/pull/45))
+landed on `main` first behind explicit opt-in (`--expected-cli agy`).
+**The actual default flip is deferred to a follow-up slice** that
+closes F-FALLBACK with its own architecture pass + spec +
+implementation lifecycle.
 
-**Default-resolution chain (post-flip).**
+**What's still on `main` (current default-resolution behavior).**
 
-```text
-kill switch forced Gemini -> healthy AGY -> legacy Gemini CLI -> halt no-google-family-cli-available
-```
+Ordinary `--family gemini` dispatch continues to select Gemini CLI
+(family-native default; Slice 2 behavior). Explicit `--expected-cli agy`
+continues to dispatch through AGY and halts `expected-cli-unavailable`
+if AGY is missing or broken. `LLM_DEV_AGY_DISABLE=1` forces Gemini CLI
+for AGY-intent dispatches. None of this changed in Slice 4 — the
+auto-resolution block that would have implemented the flip was reverted.
 
-**Surfaces edited in Slice 4.**
+**Final-state surface diff on `main` after the slice.**
 
-- [`scripts/cli-probe.sh`](scripts/cli-probe.sh) — Google-family
-  resolution block now reads "AGY is preferred for Google-family
-  dispatch when healthy; Gemini CLI is the legacy fallback (v1.10.0
-  Slice 4 default flip)"; the AGY substrate row note picks up the same
-  wording. No structural changes to `probe_family()` or the combined
-  health check.
+- [`scripts/cli-probe.sh`](scripts/cli-probe.sh) is functionally
+  identical to Slice 1/2/3. Header comment + the kill-switch UNSET
+  branch carry a small `Slice 4 status: BLOCKED` marker pointing at
+  the direct-probes ledger.
 - [`scripts/dispatch-family-review.sh`](scripts/dispatch-family-review.sh)
-  — new Slice 4 auto-resolution block: when `--family gemini` is
-  invoked **without** `--expected-cli` AND the kill switch is off AND
-  AGY is healthy at probe time (binary present, `--print` and
-  `--print-timeout` advertised, `agy auth status` clean per the Slice 2
-  preflight predicates), the wrapper auto-promotes the substrate
-  selection to AGY. Auto-resolution does **not** weaken intent/result
-  verification — the downstream intent cross-check still enforces that
-  `intent.expected_cli` matches the derived `expected_cli`. Stale
-  intents declaring `expected_cli: gemini` against a healthy-AGY host
-  fail the cross-check honestly; operators must either update the
-  intent or pass `--expected-cli gemini` to force the legacy CLI.
+  is functionally identical to Slice 2. A small `Slice 4 status:
+  BLOCKED` marker comment near the kill-switch check points at the
+  direct-probes ledger.
 - [`templates/02-phase-dispatch-handoff.md`](templates/02-phase-dispatch-handoff.md)
-  — new "Gemini-via-AGY default flip (Slice 4 of v1.10.0)" subsection
-  documents intent-authoring guidance, wrapper auto-resolution, the
-  kill switch, and the unchanged cardinality / evidence / overlay
-  boundaries.
-- [`tokens.md`](tokens.md) — narrow wording updates to `<CLI_GEMINI?>`
-  (now documented as the legacy Google-family fallback after v1.10.0
-  Slice 4) and `<CLI_AGY?>` (now documented as preferred for healthy
-  hosts). **No net-new AGY tokens** — `<CLI_AGY?>`, `<CLI_AGY_DISABLE?>`,
-  and `<CLI_AGY_TIMEOUT?>` were registered in Slice 1.
+  — new `Gemini-via-AGY default flip (Slice 4 of v1.10.0) — BLOCKED`
+  subsection documenting the structural blocker and the preserved
+  Slice 1/2/3 behavior.
+- [`tokens.md`](tokens.md) — `<CLI_GEMINI?>` reverted to pre-flip
+  wording; `<CLI_AGY?>` description notes the BLOCKED status. **No
+  net-new AGY tokens.**
 - [`examples/v1_10_0-agy-cli-migration-fixtures/F14-agy-kill-switch.yaml`](examples/v1_10_0-agy-cli-migration-fixtures/F14-agy-kill-switch.yaml)
-  — Slice 1 provenance preserved verbatim at the top level; a new
-  `slice_4_post_flip_capture:` block carries the post-flip live capture
-  (`captures/F14-post-flip-kill-switch.txt`, sha256
-  `346efb486b5e01f47093b86ae94ba5ef728556f5355d2f93ebb491a1c293090e`)
-  proving the kill switch still forces Gemini CLI against the
-  post-flip default-resolution code path. Architecture §10 satisfied.
+  — Slice 1 top-level provenance preserved verbatim;
+  `slice_4_post_flip_capture_status: not-applicable-flip-blocked`
+  recorded; the live capture file under `captures/` was removed (no
+  post-flip code path exists after the revert).
+- Lifecycle artifacts (manifest, tracker, direct-probes ledger,
+  three D.2 stubs, D.3, D.5, D.6, retro, Phase E log) all present
+  and authored under the BLOCKED-outcome framing.
 
 **Forbidden surfaces — empty diff.** No edits to
 [`scripts/verify-family-dispatch.sh`](scripts/verify-family-dispatch.sh),
@@ -77,32 +74,40 @@ kill switch forced Gemini -> healthy AGY -> legacy Gemini CLI -> halt no-google-
 or the [`scripts/verify-all.sh`](scripts/verify-all.sh) AGY
 fixture-provenance loop registration.
 
-**Operator rollback.** `LLM_DEV_AGY_DISABLE=1` (`<CLI_AGY_DISABLE?>`)
-forces Gemini CLI for Google-family dispatch even when AGY is healthy.
-An intent declaring `expected_cli: agy` alongside an active kill
-switch halts with `expected-cli-unavailable` (silent fallback is
-refused — the kill switch must not rewrite an honest intent).
-
 **Direct probe ledger.**
 [`review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md`](review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md)
-captures the Slice 4 readiness evidence with
+captures the Slice 4 AGY substrate readiness evidence with
 `evidence_role: provenance-only` and `strict_p3_evidence: false`. The
 live gating probe (a minimal
 `agy --sandbox --print --print-timeout 60s` verdict-shape dispatch)
-produced verdict-shaped stdout against local `agy 1.0.2` (exit 0, ~6
-seconds). The ledger also records a Slice-2-inherited structural
-limitation: AGY 1.0.2 ships no `auth` subcommand, so the wrapper's
-`agy auth status` heuristic cannot prove credential class on this AGY
-generation; the wrapper records `credential_class: unknown` honestly
-and restricted dispatches still fail closed via the existing
-intent-validation path.
+DID produce verdict-shaped stdout against local `agy 1.0.2` (exit 0,
+~6 seconds, stdout sha256
+`ff0008dc86af01726b7c78378e93c1f009b1baefe6adbd2d2d485fad138ed24a`).
+F-FALLBACK is unrelated to AGY's runtime behavior — it is a
+verifier-contract gap that surfaced when the implementation tried to
+deliver the documented fallback chain through the existing intent
+shape. The ledger also records a Slice-2-inherited structural
+limitation (Finding F-AUTH): AGY 1.0.2 ships no `auth` subcommand, so
+the wrapper's `agy auth status` heuristic cannot prove credential
+class on this AGY generation; the wrapper records
+`credential_class: unknown` honestly and restricted dispatches still
+fail closed via the existing intent-validation path.
 
 **Strict-P3 status.** Slice 4 ships under provider-limited fallback.
 A single Claude implementation session has only two distinct non-author
-review families locally available (codex and gemini; AGY counts as a
-gemini substrate); D.2 / D.3 / D.5 ship as honest blocked stubs with
-`provider_limited_fallback: true`; D.6 + Phase E + retro complete.
+review families locally available (codex and gemini); D.2 / D.3 / D.5
+ship as honest blocked stubs with `provider_limited_fallback: true`;
+D.6 + Phase E + retro complete (under the BLOCKED-outcome framing).
 Strict-P3 closure routes to a maintainer multi-CLI dispatch.
+
+**Required follow-up before the flip can land.** A separate slice
+must pick one of three F-FALLBACK remediations (new intent
+field/value; softened verifier semantics on the agy↔gemini axis; or
+operator-side dual-intent + M5-style fallback chains) and run it
+through its own architecture + spec + implementation lifecycle. See
+the [retro § 5 + § 7](docs/retros/v1-10-0-antigravity-cli-migration-default-flip-retro.md)
+for the three design options. The Slice 4 live readiness evidence is
+useful as the AGY substrate baseline for the follow-up.
 
 ## v1.9.6 — Self-Receipting Dogfood Re-Adjudication
 

@@ -1,7 +1,7 @@
 manifest_version: "1.10.0"
 id: v1-10-0-antigravity-cli-migration-default-flip
 slug: v1-10-0-antigravity-cli-migration-default-flip
-summary: "Slice 4 of v1-10-0-antigravity-cli-migration. Flips the Google-family default execution CLI from Gemini CLI to AGY (Antigravity) for healthy hosts, keeping Gemini CLI as the legacy fallback (not removed). Edits scripts/cli-probe.sh post-flip Google-family resolution wording and the AGY substrate row note. Adds a Slice 4 auto-resolution block to scripts/dispatch-family-review.sh so ordinary --family gemini (no explicit --expected-cli) auto-promotes to AGY when LLM_DEV_AGY_DISABLE is unset and AGY is healthy at probe time, otherwise falls back to Gemini CLI. Adds a new 'Gemini-via-AGY default flip (Slice 4 of v1.10.0)' subsection to templates/02-phase-dispatch-handoff.md documenting intent-authoring guidance, wrapper auto-resolution, the kill switch, and the unchanged cardinality / evidence / overlay boundaries. Narrow tokens.md wording updates to <CLI_GEMINI?> (legacy fallback) and <CLI_AGY?> (preferred for healthy hosts) — NO net-new AGY tokens. Re-executes F14 against the post-flip code path; appends a slice_4_post_flip_capture block to F14-agy-kill-switch.yaml with the live capture under captures/F14-post-flip-kill-switch.txt while preserving the Slice 1 provenance verbatim. Authors a direct-probes ledger under review-board/ with evidence_role: provenance-only and strict_p3_evidence: false documenting the live readiness evidence (version, help surface, the gating verdict-shape dispatch against local agy 1.0.2, kill-switch reading, model observability) and a Slice-2-inherited structural limitation (AGY 1.0.2 ships no `auth` subcommand — the wrapper's auth heuristic is degenerate; credential class is unobservable on AGY 1.0.x and recorded as `unknown` honestly). Preserves dispatch behavior for explicit --expected-cli agy (still halts with expected-cli-unavailable when AGY is broken) and for the kill switch (still forces Gemini). The wrapper's auto-resolution does not weaken intent/result verification — stale intents declaring expected_cli: gemini against a healthy-AGY host fail the existing intent cross-check honestly. Forbidden surfaces (scripts/verify-family-dispatch.sh, scripts/generate-overlays.sh, scripts/llm-dev, docs/runtime-overlay-architecture.md, manifest schema, example manifests, scripts/verify-all.sh AGY fixture-provenance loop registration) are NOT edited. AGY plugin install / import / skill activation / hook output remain non-evidence (Slice 3 boundary preserved). Strict-P3 is NOT certified for Slice 4; the slice ships under provider-limited fallback because a single Claude session has only two distinct non-author review families (codex, gemini) — AGY counts as a gemini substrate, gpt counts as a codex substrate."
+summary: "Slice 4 of v1-10-0-antigravity-cli-migration. SCOPE: flip the Google-family default execution CLI from Gemini CLI to AGY for healthy hosts. OUTCOME: default flip BLOCKED. The PR #46 review identified Finding F-FALLBACK — the documented `healthy AGY -> legacy Gemini CLI` fallback chain cannot be honestly expressed for a single `expected_cli: agy` intent under the current exact intent.expected_cli ↔ derived expected_cli cross-check at scripts/dispatch-family-review.sh ~line 1153. Closing the gap requires either a new intent field/value or softened verifier semantics on the agy↔gemini axis — both forbidden Slice 4 surfaces (scripts/verify-family-dispatch.sh, manifest schema, example manifests). Per orchestrator-prompt §8 stop-condition 'the implementation needs verify-family-dispatch.sh schema changes', Slice 4 reverted the resolution-code changes in scripts/cli-probe.sh and scripts/dispatch-family-review.sh back to Slice 1/2/3 behavior and ships as a readiness audit + structural blocker recording. Live readiness probes against local agy 1.0.2 are captured in the direct-probes ledger with evidence_role: provenance-only / strict_p3_evidence: false (gating verdict-shape probe DID succeed — F-FALLBACK is unrelated to AGY's runtime behavior). The F14 slice_4_post_flip_capture is marked not-applicable-flip-blocked and the captured file removed (no post-flip code path exists after the revert). Slice 1 F14 provenance is preserved verbatim. The Slice 4 surface keeps no net-new AGY tokens; templates/02 Slice 4 subsection is rewritten as a BLOCKED framing pointing at F-FALLBACK; tokens.md <CLI_GEMINI?> is reverted; tokens.md <CLI_AGY?> description carries a BLOCKED note. ROADMAP, CHANGELOG, README are reframed to readiness-audit + blocker. Forbidden surfaces (scripts/verify-family-dispatch.sh, scripts/generate-overlays.sh, scripts/llm-dev, docs/runtime-overlay-architecture.md, manifest schema, example manifests, scripts/verify-all.sh AGY fixture-provenance loop registration) are NOT edited. AGY plugin install / import / skill activation / hook output remain non-evidence (Slice 3 boundary preserved). Strict-P3 is NOT certified; the slice ships under provider-limited fallback because a single Claude session has only two distinct non-author review families. The follow-up slice that closes F-FALLBACK runs its own architecture + spec + implementation lifecycle and owns the actual flip + post-flip F14 re-execution."
 
 deliverable_type: standard
 
@@ -25,7 +25,6 @@ scope:
     - templates/02-phase-dispatch-handoff.md
     - tokens.md
     - examples/v1_10_0-agy-cli-migration-fixtures/F14-agy-kill-switch.yaml
-    - examples/v1_10_0-agy-cli-migration-fixtures/captures/F14-post-flip-kill-switch.txt
     - docs/trackers/v1-10-0-antigravity-cli-migration-default-flip.md
     - docs/retros/v1-10-0-antigravity-cli-migration-default-flip-retro.md
     - docs/logs/2026-05-24_v1-10-0-antigravity-cli-migration-default-flip.md
@@ -55,33 +54,36 @@ scope:
     - name: "Slice 4 deliverable manifest exists"
       command: "test -f manifest/v1-10-0-antigravity-cli-migration-default-flip.yaml && echo OK"
       expect: "literal:OK"
-    - name: "cli-probe.sh drops the pre-flip 'Slice 1 keeps Gemini-default' wording"
-      command: "grep -c 'Slice 1 keeps Gemini-default' scripts/cli-probe.sh"
-      expect: "literal:0"
-    - name: "cli-probe.sh carries the post-flip 'AGY is preferred' wording"
-      command: "grep -c 'AGY is preferred for Google-family dispatch when healthy' scripts/cli-probe.sh"
-      expect: "gte:1"
-    - name: "dispatch wrapper auto-resolves gemini -> agy when healthy + kill switch unset"
+    - name: "cli-probe.sh dispatch wrapper auto-resolution block REMOVED (flip blocked)"
       command: "grep -c 'Slice 4 default-flip auto-resolution' scripts/dispatch-family-review.sh"
+      expect: "literal:0"
+    - name: "cli-probe.sh post-flip 'AGY is preferred' wording REMOVED (flip blocked)"
+      command: "grep -c 'AGY is preferred for Google-family dispatch when healthy' scripts/cli-probe.sh"
+      expect: "literal:0"
+    - name: "cli-probe.sh kill-switch UNSET branch reverted to Slice 1 default-language baseline"
+      command: "grep -c 'Slice 1 keeps Gemini-default' scripts/cli-probe.sh"
       expect: "gte:1"
-    - name: "dispatch wrapper auto-resolution leaves substrate unset when kill switch is on"
-      command: "grep -c 'LLM_DEV_AGY_DISABLE' scripts/dispatch-family-review.sh"
-      expect: "gte:3"
-    - name: "Template 02 carries the Slice 4 default-flip subsection"
-      command: "grep -c 'Gemini-via-AGY default flip (Slice 4 of v1.10.0)' templates/02-phase-dispatch-handoff.md"
+    - name: "cli-probe.sh carries Slice 4 BLOCKED marker pointing at F-FALLBACK"
+      command: "grep -c 'Slice 4 default flip remains BLOCKED' scripts/cli-probe.sh"
+      expect: "gte:1"
+    - name: "dispatch wrapper carries Slice 4 BLOCKED marker pointing at F-FALLBACK"
+      command: "grep -c 'Slice 4 status: the default flip remains BLOCKED' scripts/dispatch-family-review.sh"
+      expect: "gte:1"
+    - name: "Template 02 carries the Slice 4 BLOCKED subsection"
+      command: "grep -c 'Gemini-via-AGY default flip (Slice 4 of v1.10.0) — BLOCKED' templates/02-phase-dispatch-handoff.md"
       expect: "gte:1"
     - name: "tokens.md adds NO net-new AGY tokens beyond Slice 1's three"
       command: "grep -cE '^\\| `<CLI_AGY[A-Z_]*\\?>`' tokens.md"
       expect: "literal:3"
-    - name: "tokens.md <CLI_GEMINI?> documents post-flip legacy-fallback role"
+    - name: "tokens.md <CLI_GEMINI?> reverted to pre-flip wording (no 'legacy Google-family fallback' phrase)"
       command: "grep -c 'Gemini CLI is the legacy Google-family fallback' tokens.md"
+      expect: "literal:0"
+    - name: "F14 fixture carries slice_4_post_flip_capture_status: not-applicable-flip-blocked"
+      command: "grep -c 'slice_4_post_flip_capture_status: not-applicable-flip-blocked' examples/v1_10_0-agy-cli-migration-fixtures/F14-agy-kill-switch.yaml"
       expect: "gte:1"
-    - name: "F14 fixture carries slice_4_post_flip_capture block with live capture sha256"
-      command: "grep -c 'slice_4_post_flip_capture:' examples/v1_10_0-agy-cli-migration-fixtures/F14-agy-kill-switch.yaml"
-      expect: "gte:1"
-    - name: "F14 post-flip capture exists and is non-empty"
-      command: "test -s examples/v1_10_0-agy-cli-migration-fixtures/captures/F14-post-flip-kill-switch.txt && echo OK"
-      expect: "literal:OK"
+    - name: "F14 post-flip capture file REMOVED (no post-flip code path exists after revert)"
+      command: "test -e examples/v1_10_0-agy-cli-migration-fixtures/captures/F14-post-flip-kill-switch.txt && echo PRESENT || echo ABSENT"
+      expect: "literal:ABSENT"
     - name: "F14 still carries Slice 1 provenance verbatim at top level (required by verify-all.sh loop)"
       command: "head -10 examples/v1_10_0-agy-cli-migration-fixtures/F14-agy-kill-switch.yaml | grep -c 'slice-1-impl-2026-05-24-2e675ea9'"
       expect: "gte:1"
@@ -90,6 +92,12 @@ scope:
       expect: "gte:1"
     - name: "direct-probes ledger labels strict_p3_evidence: false"
       command: "grep -c 'strict_p3_evidence: false' review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md"
+      expect: "gte:1"
+    - name: "direct-probes ledger records Finding F-FALLBACK as the MERGE BLOCKER"
+      command: "grep -c 'Finding F-FALLBACK' review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md"
+      expect: "gte:1"
+    - name: "D.6 gate certification reflects BLOCKED outcome"
+      command: "grep -c 'provider_limited_fallback_complete_flip_blocked' review-board/v1-10-0-antigravity-cli-migration-default-flip-D.6-orchestrator-gate.md"
       expect: "gte:1"
 
 artifacts:
@@ -154,13 +162,13 @@ smoke_checks:
       - name: "dispatch-family-review.sh parses cleanly"
         command: "bash -n scripts/dispatch-family-review.sh"
         expect: "exit-0"
-      - name: "cli-probe.sh renders post-flip Google-family resolution wording (kill switch unset)"
-        command: "bash scripts/cli-probe.sh 2>&1 | grep -c 'AGY is preferred for Google-family dispatch when healthy'"
-        expect: "gte:1"
-      - name: "cli-probe.sh kill-switch SET reading still forces Gemini CLI"
+      - name: "cli-probe.sh kill-switch SET reading still forces Gemini CLI (Slice 1 invariant preserved)"
         command: "LLM_DEV_AGY_DISABLE=1 bash scripts/cli-probe.sh 2>&1 | grep -c 'forced to Gemini CLI'"
         expect: "gte:1"
-      - name: "AGY fixture-provenance loop still passes for F14 (slice_4_post_flip_capture added)"
+      - name: "cli-probe.sh kill-switch UNSET reading carries the Slice 4 BLOCKED marker"
+        command: "bash scripts/cli-probe.sh 2>&1 | grep -c 'Slice 4 default flip remains BLOCKED'"
+        expect: "gte:1"
+      - name: "AGY fixture-provenance loop still passes for F14 (Slice 1 provenance preserved)"
         command: "bash scripts/verify-all.sh 2>&1 | grep -c 'PASS F14-agy-kill-switch'"
         expect: "gte:1"
       - name: "verify-frontmatter.sh passes"
@@ -171,13 +179,13 @@ smoke_checks:
         expect: "exit-0"
 
 regression_guards:
-  - name: "RG-v1.10.0-df-1-no-pre-flip-wording: cli-probe.sh drops the pre-flip 'Slice 1 keeps Gemini-default; Slice 4 lands the flip' sentence"
-    command: "grep -c 'Slice 1 keeps Gemini-default; Slice 4 lands the flip' scripts/cli-probe.sh"
+  - name: "RG-v1.10.0-df-1-flip-blocked-marker-cli-probe: cli-probe.sh carries the Slice 4 BLOCKED marker pointing at F-FALLBACK"
+    command: "grep -c 'Slice 4 default flip remains BLOCKED' scripts/cli-probe.sh"
     owns_deliverable_id: v1-10-0-antigravity-cli-migration-default-flip
-  - name: "RG-v1.10.0-df-2-post-flip-wording: cli-probe.sh + Template 02 + tokens.md all carry 'legacy fallback' wording for Gemini CLI"
-    command: "grep -lE 'legacy fallback|legacy Gemini' scripts/cli-probe.sh templates/02-phase-dispatch-handoff.md tokens.md | wc -l | tr -d ' '"
+  - name: "RG-v1.10.0-df-2-flip-blocked-marker-dispatch: dispatch wrapper carries the Slice 4 BLOCKED marker pointing at F-FALLBACK"
+    command: "grep -c 'Slice 4 status: the default flip remains BLOCKED' scripts/dispatch-family-review.sh"
     owns_deliverable_id: v1-10-0-antigravity-cli-migration-default-flip
-  - name: "RG-v1.10.0-df-3-auto-resolution-block-present: dispatch wrapper carries the Slice 4 auto-resolution block"
+  - name: "RG-v1.10.0-df-3-no-auto-resolution-block: dispatch wrapper has NO Slice 4 auto-resolution block on main (reverted after F-FALLBACK)"
     command: "grep -c 'Slice 4 default-flip auto-resolution' scripts/dispatch-family-review.sh"
     owns_deliverable_id: v1-10-0-antigravity-cli-migration-default-flip
   - name: "RG-v1.10.0-df-4-no-family-agy-introduced: Slice 4 does not introduce family: agy as an ACTIVE manifest or fixture key"
@@ -195,6 +203,12 @@ regression_guards:
   - name: "RG-v1.10.0-df-8-direct-probes-non-evidence: direct-probes ledger declares evidence_role: provenance-only and strict_p3_evidence: false"
     command: "grep -cE 'evidence_role:[[:space:]]+provenance-only|strict_p3_evidence:[[:space:]]+false' review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md"
     owns_deliverable_id: v1-10-0-antigravity-cli-migration-default-flip
+  - name: "RG-v1.10.0-df-9-f-fallback-recorded: direct-probes ledger and D.6 gate both reference Finding F-FALLBACK as the merge blocker"
+    command: "grep -lc 'Finding F-FALLBACK' review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md review-board/v1-10-0-antigravity-cli-migration-default-flip-D.6-orchestrator-gate.md | wc -l | tr -d ' '"
+    owns_deliverable_id: v1-10-0-antigravity-cli-migration-default-flip
+  - name: "RG-v1.10.0-df-10-f14-post-flip-capture-removed: the post-flip capture file is absent (flip blocked)"
+    command: "test ! -e examples/v1_10_0-agy-cli-migration-fixtures/captures/F14-post-flip-kill-switch.txt && echo OK"
+    owns_deliverable_id: v1-10-0-antigravity-cli-migration-default-flip
 
 gate_prerequisites:
   - id: G-test-1
@@ -205,19 +219,19 @@ gate_prerequisites:
       expect: "exit-0"
   - id: G-test-2
     category: test
-    description: "cli-probe.sh renders the post-flip Google-family resolution wording when the kill switch is unset."
+    description: "cli-probe.sh kill-switch UNSET reading carries the Slice 4 BLOCKED marker (no post-flip wording landed on main)."
     verification:
-      command: "bash scripts/cli-probe.sh 2>&1 | grep -c 'AGY is preferred for Google-family dispatch when healthy'"
+      command: "bash scripts/cli-probe.sh 2>&1 | grep -c 'Slice 4 default flip remains BLOCKED'"
       expect: "gte:1"
   - id: G-test-3
     category: test
-    description: "cli-probe.sh kill-switch SET reading still forces Gemini CLI against the post-flip code path (F14 invariant)."
+    description: "cli-probe.sh kill-switch SET reading still forces Gemini CLI (Slice 1 kill-switch invariant preserved; F-FALLBACK is unrelated)."
     verification:
       command: "LLM_DEV_AGY_DISABLE=1 bash scripts/cli-probe.sh 2>&1 | grep -c 'forced to Gemini CLI'"
       expect: "gte:1"
   - id: G-test-4
     category: test
-    description: "AGY fixture-provenance loop still passes for F14 after slice_4_post_flip_capture is appended."
+    description: "AGY fixture-provenance loop still passes for F14 (Slice 1 provenance preserved; slice_4_post_flip_capture removed)."
     verification:
       command: "bash scripts/verify-all.sh 2>&1 | grep -c 'PASS F14-agy-kill-switch'"
       expect: "gte:1"
@@ -235,16 +249,16 @@ gate_prerequisites:
       expect: "literal:0"
   - id: G-verdict-1
     category: verdict-presence
-    description: "D.6 orchestrator gate exists and declares the slice's certification status."
+    description: "D.6 orchestrator gate exists and declares the BLOCKED certification status."
     verification:
-      command: "test -f review-board/v1-10-0-antigravity-cli-migration-default-flip-D.6-orchestrator-gate.md && grep -c 'provider_limited_fallback_complete' review-board/v1-10-0-antigravity-cli-migration-default-flip-D.6-orchestrator-gate.md"
+      command: "test -f review-board/v1-10-0-antigravity-cli-migration-default-flip-D.6-orchestrator-gate.md && grep -c 'provider_limited_fallback_complete_flip_blocked' review-board/v1-10-0-antigravity-cli-migration-default-flip-D.6-orchestrator-gate.md"
       expect: "gte:1"
   - id: G-verdict-2
     category: verdict-presence
-    description: "Direct-probes ledger exists and labels itself provenance-only / non-strict-P3."
+    description: "Direct-probes ledger exists, labels itself provenance-only / non-strict-P3, and records Finding F-FALLBACK as the merge blocker for the flip."
     verification:
-      command: "test -f review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md && grep -c 'evidence_role: provenance-only' review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md"
-      expect: "gte:1"
+      command: "test -f review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md && grep -lE 'evidence_role: provenance-only|Finding F-FALLBACK' review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md | wc -l | tr -d ' '"
+      expect: "literal:1"
 
 self_review_caveats: []
 
