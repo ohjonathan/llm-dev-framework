@@ -1,0 +1,102 @@
+---
+id: F19-agy-unhealthy-policy-permits-fallback
+fixture_path: examples/v1_10_0-agy-cli-migration-fixtures/F19-agy-unhealthy-policy-permits-fallback.yaml
+runner_output_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+runner_output_kind: structural
+captured_at: "2026-05-25T01:00:00Z"
+session_id: slice-5-impl-2026-05-25-a1b2c3d4
+exact_invocation: "bash scripts/dispatch-family-review.sh --family gemini ... (intent declares execution_cli_fallback; AGY unhealthy)"
+slice: 5
+deliverable_id: v1-10-0-antigravity-cli-migration-fallback-contract
+proves: |
+  When intent declares `expected_cli: agy` AND an
+  `execution_cli_fallback` policy permitting `gemini` and the
+  classified reason code, an AGY health failure routes the wrapper to
+  Gemini CLI and emits the five Slice 5 fallback-tracking fields. The
+  verifier accepts the conditional-shape receipt; the legacy exact-
+  check on `execution_cli == expected_cli` is suspended only because
+  both the intent policy and the matching result fields are present.
+---
+
+# F19 — AGY unhealthy + policy permits fallback (Slice 5)
+
+The narrow AGY → Gemini fallback contract authorizes the wrapper to
+route around AGY health failures when the dispatch intent explicitly
+declares an `execution_cli_fallback` policy and the failure mode
+matches an allowed reason code.
+
+## Intent (with fallback policy)
+
+```yaml
+dispatches:
+  - dispatch_id: example-deliverable-D.2-gemini-adversarial
+    family: gemini
+    expected_provider: gemini
+    expected_cli: agy
+    expected_model: auto
+    role: adversarial
+    execution_cli_fallback:
+      allowed: true
+      allowed_clis:
+        - gemini
+      allowed_reason_codes:
+        - agy-disabled
+        - agy-missing
+        - agy-unhealthy
+        - agy-flag-drift
+        - agy-auth-unobservable
+```
+
+## Failure modes covered
+
+1. AGY binary missing on PATH → `fallback_reason_code: agy-missing`.
+2. AGY `--help` exits non-zero or lacks `--print` / `--print-timeout`
+   → `fallback_reason_code: agy-flag-drift`.
+3. AGY `agy auth status` exits non-zero or reports unauthenticated
+   text → `fallback_reason_code: agy-auth-unobservable`.
+
+(Reason code `agy-disabled` is covered by F21; `agy-unhealthy` is the
+generic catch-all for AGY preflight failures not covered by the more
+specific codes.)
+
+## Wrapper-produced result (required shape, all five fallback fields)
+
+```yaml
+results:
+  - dispatch_id: example-deliverable-D.2-gemini-adversarial
+    family: gemini
+    execution_provider: gemini
+    execution_cli: gemini             # actual CLI that ran
+    expected_cli: agy                 # mirrors intent.expected_cli
+    preferred_execution_cli: agy
+    fallback_from_execution_cli: agy
+    fallback_policy_applied: true
+    fallback_reason_code: agy-missing
+    fallback_reason_detail: "command -v agy returned empty or non-executable"
+    resolved_executable_realpath: /Users/<user>/.npm-global/bin/gemini.js
+    cli_version: "0.43.0"
+    artifact_status: completed
+    # gemini_via_agy_substrate is ABSENT — the actual run was Gemini.
+```
+
+## Required assertions
+
+- result `execution_cli: gemini` (actual CLI);
+- result `expected_cli: agy` (mirrors intent);
+- result includes all five Slice 5 fallback fields with the values
+  above;
+- `fallback_reason_code` is a member of
+  `intent.execution_cli_fallback.allowed_reason_codes`;
+- result does NOT carry `gemini_via_agy_substrate: true` (Gemini ran);
+- verifier accepts the receipt under the Slice 5 conditional accept
+  branch in `scripts/verify-family-dispatch.sh`;
+- the legacy exact-check on `execution_cli == expected_cli` is
+  suspended only because both the intent policy and the matching
+  result fields are present.
+
+## Negative case (verifier-side)
+
+A forged result with `fallback_policy_applied: true` whose intent
+declares NO `execution_cli_fallback` policy is rejected — covered by
+the verifier's "result.fallback_policy_applied=true but intent
+declares no execution_cli_fallback policy" diagnostic.

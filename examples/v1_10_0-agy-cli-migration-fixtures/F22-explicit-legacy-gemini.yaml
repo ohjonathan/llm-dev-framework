@@ -1,0 +1,89 @@
+---
+id: F22-explicit-legacy-gemini
+fixture_path: examples/v1_10_0-agy-cli-migration-fixtures/F22-explicit-legacy-gemini.yaml
+runner_output_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+runner_output_kind: structural
+captured_at: "2026-05-25T01:00:00Z"
+session_id: slice-5-impl-2026-05-25-a1b2c3d4
+exact_invocation: "bash scripts/dispatch-family-review.sh --family gemini --expected-cli gemini ... (legacy explicit Gemini-direct path)"
+slice: 5
+deliverable_id: v1-10-0-antigravity-cli-migration-fallback-contract
+proves: |
+  Explicit `--expected-cli gemini` continues to run Gemini CLI
+  directly under Slice 5, bypassing both the AGY substrate and the
+  fallback contract. The receipt shape is bit-stable with the
+  pre-Slice-5 legacy Gemini dispatch (no `gemini_via_agy_substrate`,
+  no fallback fields). The verifier accepts the receipt under the
+  legacy exact-check branch because intent declares no
+  `execution_cli_fallback` policy.
+---
+
+# F22 — Explicit legacy Gemini-direct path (Slice 5)
+
+Slice 5 preserves the operator-side override for adopters who want to
+keep dispatching through Gemini CLI directly. Passing
+`--expected-cli gemini` selects the family-native path unconditionally
+— no AGY preflight, no fallback contract, no Slice 5 result fields.
+The intent must declare `expected_cli: gemini` to satisfy the cross-
+check.
+
+## Intent (explicit legacy Gemini)
+
+```yaml
+dispatches:
+  - dispatch_id: example-deliverable-D.2-gemini-adversarial
+    family: gemini
+    expected_provider: gemini
+    expected_cli: gemini
+    expected_model: auto
+    role: adversarial
+    # NO execution_cli_fallback block — legacy path does not invoke
+    # the Slice 5 contract.
+```
+
+## Operator invocation (explicit --expected-cli gemini)
+
+```bash
+bash scripts/dispatch-family-review.sh \
+  --family gemini \
+  --expected-cli gemini \
+  --lens adversarial \
+  --dispatch-id example-deliverable-D.2-gemini-adversarial \
+  --prompt-file <p> --intent-file <i> --result-file <r> \
+  --artifact-path review-board/example-deliverable-D.2-gemini-adversarial.md
+```
+
+## Wrapper-produced result (legacy shape, bit-stable with Slice 1–4)
+
+```yaml
+results:
+  - dispatch_id: example-deliverable-D.2-gemini-adversarial
+    family: gemini
+    execution_provider: gemini
+    execution_cli: gemini
+    resolved_executable_realpath: /Users/<user>/.npm-global/bin/gemini.js
+    cli_version: "0.43.0"
+    artifact_status: completed
+    # gemini_via_agy_substrate is ABSENT
+    # All five Slice 5 fallback fields are ABSENT
+```
+
+## Required assertions
+
+- result `execution_cli: gemini` (legacy path);
+- result does NOT carry `gemini_via_agy_substrate: true`;
+- result does NOT carry any Slice 5 fallback field;
+- verifier accepts the receipt under the LEGACY exact-check branch
+  (`result.execution_cli == intent.expected_cli`), not the Slice 5
+  conditional branch;
+- AGY-related health checks are skipped entirely (no AGY preflight
+  fires when `gemini_via_agy_substrate=0`).
+
+## Backwards compatibility guarantee
+
+This fixture is the load-bearing proof that Slice 5 does NOT silently
+change the legacy explicit-Gemini path. Adopters with existing
+intents that declare `expected_cli: gemini` continue to dispatch
+through Gemini CLI as before; they only need to add `--expected-cli
+gemini` to their wrapper invocation (or leave their tooling untouched
+if it already does so).

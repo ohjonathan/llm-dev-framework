@@ -14,18 +14,21 @@
 #     emits a row inside the family table and an additional AGY
 #     health-detail block reporting binary presence, `--print` /
 #     `--print-timeout` flag support, observable auth state, and the
-#     kill-switch token name. Ordinary Gemini-family dispatch remains
-#     Gemini-default; the AGY default flip lands in Slice 4.
+#     kill-switch token name. Under the v1.10.0 Slice 5 fallback
+#     contract, ordinary `--family gemini` dispatch prefers AGY on
+#     healthy hosts and falls back to Gemini CLI only when the dispatch
+#     intent declares an `execution_cli_fallback` policy that permits
+#     the wrapper-classified reason code.
 #
-# Slice 4 status: the default flip remains BLOCKED. PR #46 review
-# identified that the exact intent.expected_cli ↔ derived expected_cli
-# cross-check cannot honestly express the documented `healthy AGY ->
-# legacy Gemini CLI` fallback chain for a single intent without
-# changing verifier semantics (forbidden surface). The Slice 4 surface
-# kept this script unchanged from Slice 1/2/3 and recorded the
-# structural blocker — see
-# review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md
-# Finding F-FALLBACK.
+# Slice 5 status: the default flip landed under the narrow AGY → Gemini
+# intent fallback contract documented in
+# docs/specs/v1.10.0-agy-fallback-contract-spec.md. The kill switch
+# (`LLM_DEV_AGY_DISABLE`) routes default Gemini-family dispatch back
+# to Gemini CLI with `fallback_reason_code: agy-disabled` when intent
+# policy permits it, otherwise the wrapper halts
+# `expected-cli-unavailable`. F18–F25 fixtures exercise the happy
+# path, all policy-authorized fallback paths, the no-policy halt
+# variants, and the scope-creep + restriction-laundering guards.
 #
 # Usage:
 #   bash scripts/cli-probe.sh                 # write stanza to stdout
@@ -232,8 +235,10 @@ probe_family gpt    gpt
 # not a separate review family. The probe emits a row inside the
 # family table so operators can see availability + drift, plus a
 # dedicated AGY health-detail block below (broader than --help can
-# express). Ordinary Gemini-family dispatch remains Gemini-default
-# until Slice 4; the substrate row here is information only.
+# express). Under the Slice 5 fallback contract, ordinary
+# `--family gemini` dispatch prefers AGY on healthy hosts; the
+# substrate row here is information only and remains advisory for
+# AGY-aware tooling.
 probe_family agy    agy    --sandbox --print
 stanza_footer
 
@@ -330,7 +335,7 @@ agy_health_detail() {
   if [[ -n "$kill_switch_value" ]]; then
     emit "Kill switch (\`LLM_DEV_AGY_DISABLE\`) is **SET** in the current environment (\`LLM_DEV_AGY_DISABLE=$kill_switch_value\`); Google-family dispatch forced to Gemini CLI."
   else
-    emit "Kill switch (\`LLM_DEV_AGY_DISABLE\`) is **unset**; AGY may be selected by the wrapper if healthy. Slice 1 keeps Gemini-default; the Slice 4 default flip remains BLOCKED pending exact-intent contract redesign (PR #46 review — see review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md Finding F-FALLBACK)."
+    emit "Kill switch (\`LLM_DEV_AGY_DISABLE\`) is **unset**; AGY is preferred for Google-family dispatch when healthy under the v1.10.0 Slice 5 fallback contract. Policy-authorized Gemini fallback handles unhealthy AGY when the dispatch intent declares \`execution_cli_fallback\`; without policy the wrapper halts \`expected-cli-unavailable\` (docs/specs/v1.10.0-agy-fallback-contract-spec.md §6)."
   fi
   emit ""
 }

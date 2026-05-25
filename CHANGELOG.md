@@ -3,6 +3,129 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
+## v1.10.0 — Antigravity CLI Migration (Slice 5 — F-FALLBACK closure + default flip landed)
+
+v1.10.0 Slice 5 closes Finding F-FALLBACK from PR #46 (Slice 4 readiness
+audit) by introducing the narrow AGY → Gemini intent fallback contract
+documented in
+[`docs/specs/v1.10.0-agy-fallback-contract-spec.md`](docs/specs/v1.10.0-agy-fallback-contract-spec.md),
+then lands the actual default flip under that contract. Adopters opt
+into AGY by declaring `intent.expected_cli: agy` (the new adopter
+norm); the `--expected-cli agy` command-line flag continues to work
+but is no longer required when the intent declares the substrate.
+Adopters with existing intents declaring `intent.expected_cli: gemini`
+(or no field) continue to dispatch through Gemini CLI under the
+legacy path, preserving pre-Slice-5 behavior bit-for-bit. When an
+intent declares AGY, AGY health failures route through the new
+wrapper helper `switch_to_gemini_fallback` when the dispatch intent
+also declares an `execution_cli_fallback` policy that permits the
+classified reason code. Intents without a policy preserve the
+pre-Slice-5 exact-check semantics — AGY-unhealthy halts with
+`expected-cli-unavailable` per F17/F20.
+
+This is the fifth and closing slice of the named v1.10.0 cap amendment
+[PR #39](https://github.com/ohjonathan/llm-dev-framework/pull/39). It
+supersedes Slice 4 (PR #46, merge `475248c`) which shipped as a
+readiness audit and BLOCKED the default flip on F-FALLBACK. The prior
+slices (probe/schema [PR #43](https://github.com/ohjonathan/llm-dev-framework/pull/43),
+dispatch/verifier [PR #44](https://github.com/ohjonathan/llm-dev-framework/pull/44),
+runtime overlay [PR #45](https://github.com/ohjonathan/llm-dev-framework/pull/45))
+landed first behind explicit opt-in. Slice 5 is the final slice of
+the workstream.
+
+**Intent shape (new).** The dispatch intent gains an optional
+`execution_cli_fallback` block under each `dispatches[*]` entry:
+
+```yaml
+execution_cli_fallback:
+  allowed: true
+  allowed_clis:
+    - gemini
+  allowed_reason_codes:
+    - agy-disabled
+    - agy-missing
+    - agy-unhealthy
+    - agy-flag-drift
+    - agy-auth-unobservable
+```
+
+The block is optional; absent or `allowed: false` preserves the
+pre-Slice-5 exact-check semantics. `allowed_clis` is hard-restricted
+to `[gemini]` under v1.10.0; `allowed_reason_codes` is a closed
+enum (any unknown code is rejected at intent-parse time).
+
+**Result shape (new).** When a policy-authorized fallback fires, the
+result records five additional fields:
+
+```yaml
+expected_cli: agy                  # mirrors intent.expected_cli
+execution_cli: gemini              # actual CLI that ran
+preferred_execution_cli: agy
+fallback_from_execution_cli: agy
+fallback_policy_applied: true
+fallback_reason_code: agy-missing
+fallback_reason_detail: "command -v agy returned empty"
+```
+
+Non-fallback dispatches preserve the pre-Slice-5 receipt shape
+bit-for-bit (the five new fields are absent).
+
+**Kill switch behavior (Slice 5 update).** `LLM_DEV_AGY_DISABLE=1`
+routes default Gemini-family dispatch to Gemini CLI with
+`fallback_reason_code: agy-disabled` when intent policy permits the
+code; otherwise the wrapper halts `expected-cli-unavailable`
+(legacy F17 behavior preserved for intents without policy).
+
+**Fixture coverage.** New fixtures F18 (default happy path), F19
+(AGY unhealthy + policy permits fallback), F20 (AGY unhealthy + no
+policy halts), F21 (kill switch + policy routes to Gemini), F22
+(explicit legacy Gemini), F23 (forged cross-provider fallback
+rejected), F24 (reason-code mismatch), F25 (active restrictions
+fail closed under fallback). F4 (`gemini-fallback`) reframed to
+prove the explicit `--expected-cli gemini` override path; F14
+(`agy-kill-switch`) re-executed under the Slice 5 post-flip code
+path (`slice_5_post_flip_capture_status: re-executed`); F17
+(`expected-cli-unavailable`) narrowed to no-policy halts.
+
+**Backwards compatibility.** Slice 5 is INTENT-DRIVEN: the wrapper
+consults `intent.expected_cli` first. Adopters with existing intents
+declaring `expected_cli: gemini` (or with no `expected_cli` field at
+all) continue to dispatch through Gemini CLI under the legacy path
+WITHOUT any tooling change. Adopters who want to opt into AGY update
+their intent files to declare `expected_cli: agy`; the
+`--expected-cli` command-line flag becomes optional in this case.
+The operator-side rollback knob is `--expected-cli gemini` (or
+`LLM_DEV_AGY_DISABLE=1` with a declared policy permitting
+`agy-disabled` for the AGY-intent rollback path).
+
+**Hard invariants preserved.** AGY remains an execution CLI
+substrate for Gemini-family work; there is no `family: agy`, no
+`cli_capability_matrix.agy`, no Gemini CLI removal. AGY + Gemini
+CLI continue to count as ONE google/gemini provider slot for
+strict-P3 cardinality. Active `model_restrictions` continue to
+fail closed under fallback — the `intent_model_restrictions`
+snapshot is keyed on intent's `expected_cli` (the preferred CLI),
+so a forged receipt that drops the snapshot OR claims a denied
+model is rejected (F25 exercises this guard explicitly).
+
+**Strict-P3 status.** Slice 5 ships under provider-limited fallback
+for the same structural reason as Slices 1–4: a single Claude
+session has only two distinct non-author review families (codex and
+gemini). D.2/D.3/D.5 review-board artifacts are honest stubs
+labeled `provider_limited_fallback: true`. Strict-P3 is NOT
+certified. Maintainer release actions (commit / tag / push / PR /
+merge / issue closure) are deferred per the handoff Release Policy.
+
+The Slice 5 D.6 orchestrator gate
+[`review-board/v1-10-0-antigravity-cli-migration-fallback-contract-D.6-orchestrator-gate.md`](review-board/v1-10-0-antigravity-cli-migration-fallback-contract-D.6-orchestrator-gate.md)
+records the certification statement and the deferred-dispatch list.
+The retro
+[`docs/retros/v1-10-0-antigravity-cli-migration-fallback-contract-retro.md`](docs/retros/v1-10-0-antigravity-cli-migration-fallback-contract-retro.md)
+documents the design choice (option 1 from the Slice 4 retro), the
+implementation lessons (including a bash 3.2 heredoc quirk
+F-BASH32-HEREDOC), and the deferred items for v1.11.0+ (notably
+F-AUTH closure when AGY 1.1.x ships).
+
 ## v1.10.0 — Antigravity CLI Migration (Slice 4 — readiness audit; default flip BLOCKED)
 
 v1.10.0 Slice 4 was scoped to flip the Google-family default execution

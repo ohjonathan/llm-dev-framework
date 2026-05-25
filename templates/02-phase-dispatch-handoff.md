@@ -974,58 +974,118 @@ is retired for v1.10.0 and replaced by G-scope-1.5: future verifier
 edits must cite a named substrate exception schema and fixture
 matrix (F8a/F8b are the current pair).
 
-### Gemini-via-AGY default flip (Slice 4 of v1.10.0) — BLOCKED
+### Gemini-via-AGY default flip (Slice 5 of v1.10.0)
 
-Slice 4 was scoped to flip the Google-family default execution CLI
-from Gemini CLI to AGY for healthy hosts. **The flip remains BLOCKED**
-following the PR #46 review. The structural blocker is in the existing
-intent/result schema, not in the AGY substrate itself: the documented
-fallback chain
+Slice 5 lands the v1.10.0 default flip from Gemini CLI to AGY for
+ordinary Google-family dispatch under the narrow AGY → Gemini intent
+fallback contract documented in
+[`docs/specs/v1.10.0-agy-fallback-contract-spec.md`](../docs/specs/v1.10.0-agy-fallback-contract-spec.md).
+The contract closes Finding F-FALLBACK from PR #46 (Slice 4) by adding
+an optional dispatch-intent block (`execution_cli_fallback`) and five
+result-side fields (`preferred_execution_cli`,
+`fallback_from_execution_cli`, `fallback_policy_applied`,
+`fallback_reason_code`, `fallback_reason_detail`) that let the
+verifier mechanically distinguish a policy-authorized fallback from an
+undeclared mismatch.
+
+**Resolution chain (Slice 5).**
 
 ```text
-kill switch forced Gemini -> healthy AGY -> legacy Gemini CLI -> halt no-google-family-cli-available
+kill switch forced Gemini ->
+  healthy AGY ->
+    policy-authorized Gemini fallback ->
+      halt expected-cli-unavailable | no-google-family-cli-available
 ```
 
-cannot be honestly expressed for a single `expected_cli: agy` intent
-under the current exact `intent.expected_cli` ↔ derived `expected_cli`
-cross-check ([`scripts/dispatch-family-review.sh`](../scripts/dispatch-family-review.sh)
-around line 1153). The wrapper's auto-resolved AGY-broken fallback to
-Gemini CLI would then trip the cross-check and exit 1 with an
-intent-mismatch error before Gemini CLI can run. Closing this honestly
-requires either a new intent value/field (e.g.
-`accept_legacy_fallback: true`) or softened verifier semantics for the
-agy↔gemini axis — both of which are forbidden surfaces for Slice 4
-(`scripts/verify-family-dispatch.sh`, manifest schema, example
-manifests). See
-[`review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md`](../review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md)
-Finding F-FALLBACK for the reviewer's reproduction and rationale.
+**Current behavior (intent-driven).**
 
-**Current behavior (unchanged from Slice 2):**
-
-- Ordinary `--family gemini` dispatch (no `--expected-cli`) continues
-  to select Gemini CLI directly (the family-native default).
-- Explicit `--expected-cli agy` continues to halt
-  `expected-cli-unavailable` when AGY is missing or broken (no silent
-  Gemini fallback).
-- `LLM_DEV_AGY_DISABLE=1` (`<CLI_AGY_DISABLE?>`) continues to force
-  Gemini CLI for explicit AGY-intent dispatches (halts with
-  `expected-cli-unavailable`); it is a no-op for ordinary
-  Gemini-default dispatch.
+- The wrapper consults `intent.expected_cli` first. When the intent
+  declares `expected_cli: agy`, the AGY substrate is selected even
+  without `--expected-cli agy` on the command line — the new adopter
+  norm. When the intent declares `expected_cli: gemini` (or omits
+  the field entirely), the wrapper continues to dispatch through
+  Gemini CLI under the legacy path; no tooling change is required
+  for pre-Slice-5 adopters.
+- Explicit `--expected-cli agy` runs AGY when healthy. When AGY is
+  unhealthy and the dispatch intent declares an
+  `execution_cli_fallback` policy that permits `gemini` and the
+  classified reason code, the wrapper falls back to Gemini CLI and
+  emits the five fallback-tracking fields. Without policy, the wrapper
+  halts `expected-cli-unavailable` (legacy Slice 1–4 behavior).
+- `LLM_DEV_AGY_DISABLE=1` (`<CLI_AGY_DISABLE?>`) routes default
+  Gemini-family dispatch to Gemini CLI with
+  `fallback_reason_code: agy-disabled` when intent policy permits the
+  code, otherwise halts `expected-cli-unavailable`.
 - AGY + Gemini CLI continue to count as one google/gemini provider
   slot. There is no `family: agy`, no `cli_capability_matrix.agy`.
   Antigravity plugins, plugin install/import inventory, skill
   activation, hook output, and runtime overlay artifacts (Slice 3)
   remain `evidence_role: none`.
 
-**Direct-probe readiness ledger.** The Slice 4 implementation captured
-the live AGY substrate readiness evidence (version, help surface,
-verdict-shape dispatch, kill-switch reading, model observability, and
-the AGY 1.0.x auth-subcommand structural limitation) in
-[`review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md`](../review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md)
-with `evidence_role: provenance-only` and
-`strict_p3_evidence: false`. This evidence is useful when the
-follow-up redesign closes the F-FALLBACK gap and a future slice can
-land the actual flip.
+**Intent shape with fallback policy.**
+
+```yaml
+dispatches:
+  - dispatch_id: <deliverable>-D.2-gemini-adversarial
+    family: gemini
+    expected_provider: gemini
+    expected_cli: agy
+    expected_model: auto
+    execution_cli_fallback:
+      allowed: true
+      allowed_clis:
+        - gemini
+      allowed_reason_codes:
+        - agy-disabled
+        - agy-missing
+        - agy-unhealthy
+        - agy-flag-drift
+        - agy-auth-unobservable
+```
+
+**Result shape under fallback.**
+
+```yaml
+results:
+  - dispatch_id: <deliverable>-D.2-gemini-adversarial
+    family: gemini
+    execution_provider: gemini
+    execution_cli: gemini             # actual CLI that ran
+    expected_cli: agy                 # mirrors intent.expected_cli
+    preferred_execution_cli: agy
+    fallback_from_execution_cli: agy
+    fallback_policy_applied: true
+    fallback_reason_code: agy-missing
+    fallback_reason_detail: "command -v agy returned empty"
+```
+
+**Operational guidance.**
+
+- When `result.fallback_policy_applied: true` AND `intent` declares no
+  `execution_cli_fallback` policy, the verifier rejects the receipt
+  (no laundering forged receipts into the new contract).
+- Active `model_restrictions` continue to fail closed under fallback.
+  The `intent_model_restrictions` snapshot is keyed on the intent's
+  `expected_cli` (the preferred CLI), so a restricted AGY context is
+  not laundered into an unrestricted Gemini result. F25 fixture
+  exercises this guard.
+- `allowed_reason_codes` is a closed enum
+  (`agy-missing`, `agy-flag-drift`, `agy-auth-unobservable`,
+  `agy-disabled`, `agy-unhealthy`); unknown codes fail verifier
+  validation.
+- `allowed_clis` must be exactly `[gemini]` under v1.10.0. Cross-
+  provider fallback (codex, claude, gpt, or `family: agy`) is
+  rejected at intent-parse time. F23 fixture exercises this guard.
+
+**Fixture coverage.** F18 (AGY default happy path), F19 (AGY unhealthy
+with policy), F20 (AGY unhealthy without policy halts), F21 (kill
+switch with policy), F22 (explicit legacy Gemini), F23 (forged cross-
+provider fallback rejected), F24 (reason-code mismatch), F25 (active
+restrictions fail closed under fallback). F4 (`gemini-fallback`) is
+reframed to prove the explicit `--expected-cli gemini` override path;
+F14 (`agy-kill-switch`) is re-executed against the Slice 5 post-flip
+code path; F17 (`expected-cli-unavailable`) is narrowed to halts that
+occur only when intent declares no fallback policy.
 
 ### Wrapper rejection diagnostics (F35, v1.7.0)
 

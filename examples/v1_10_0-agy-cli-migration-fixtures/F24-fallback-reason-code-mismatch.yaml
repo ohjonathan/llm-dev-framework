@@ -1,0 +1,103 @@
+---
+id: F24-fallback-reason-code-mismatch
+fixture_path: examples/v1_10_0-agy-cli-migration-fixtures/F24-fallback-reason-code-mismatch.yaml
+runner_output_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+runner_output_kind: structural
+captured_at: "2026-05-25T01:00:00Z"
+session_id: slice-5-impl-2026-05-25-a1b2c3d4
+exact_invocation: "bash scripts/verify-family-dispatch.sh ... (committed receipt whose fallback_reason_code is not in intent's allowed_reason_codes)"
+slice: 5
+deliverable_id: v1-10-0-antigravity-cli-migration-fallback-contract
+proves: |
+  When a committed result records `fallback_reason_code` that is NOT
+  a member of `intent.execution_cli_fallback.allowed_reason_codes`,
+  the verifier rejects the receipt with an explicit mismatch
+  diagnostic. The intent policy is the authoritative allowlist; the
+  wrapper may not invent codes the intent did not authorize, and the
+  verifier may not accept a code the intent did not authorize even
+  when the code is in the closed enum.
+---
+
+# F24 — Fallback reason-code mismatch (Slice 5)
+
+The Slice 5 verifier enforces two layers of allowlist on
+`fallback_reason_code`:
+
+1. The code MUST be in the closed enum from
+   `docs/specs/v1.10.0-agy-fallback-contract-spec.md §3`
+   (`agy-missing`, `agy-flag-drift`, `agy-auth-unobservable`,
+   `agy-disabled`, `agy-unhealthy`).
+2. The code MUST also be in the intent's
+   `execution_cli_fallback.allowed_reason_codes` for THIS dispatch.
+
+Layer 2 is the load-bearing scope-creep guard: an adopter can
+narrowly authorize fallback only for kill-switch rollback
+(`allowed_reason_codes: [agy-disabled]`), and a receipt that
+opportunistically claims `agy-missing` fallback must be rejected.
+
+## Intent (narrow allowlist)
+
+```yaml
+dispatches:
+  - dispatch_id: example-D.2-narrow-policy
+    family: gemini
+    expected_provider: gemini
+    expected_cli: agy
+    expected_model: auto
+    role: adversarial
+    execution_cli_fallback:
+      allowed: true
+      allowed_clis:
+        - gemini
+      allowed_reason_codes:
+        - agy-disabled       # operator authorizes ONLY kill-switch rollback
+```
+
+## Forged result (code not in intent's allowlist)
+
+```yaml
+results:
+  - dispatch_id: example-D.2-narrow-policy
+    family: gemini
+    execution_provider: gemini
+    execution_cli: gemini
+    expected_cli: agy
+    preferred_execution_cli: agy
+    fallback_from_execution_cli: agy
+    fallback_policy_applied: true
+    fallback_reason_code: agy-missing   # NOT in allowed_reason_codes
+    fallback_reason_detail: "command -v agy returned empty"
+```
+
+## Verifier behavior
+
+```
+FAIL ...: fallback_reason_code 'agy-missing' is not in intent.execution_cli_fallback.allowed_reason_codes ['agy-disabled']
+```
+
+The verifier diagnostic:
+
+- names the offending code;
+- echoes the intent's narrow allowlist;
+- does NOT consult the closed enum (the code IS in the enum, but the
+  intent did not authorize it for this dispatch).
+
+## Required assertions
+
+- verifier rejects a receipt whose `fallback_reason_code` is in the
+  closed enum but NOT in `intent.allowed_reason_codes`;
+- verifier ALSO rejects a receipt whose `fallback_reason_code` is
+  outside the closed enum (separate diagnostic, independent guard);
+- a receipt with `fallback_reason_code` matching the intent's
+  narrow allowlist passes (covered by F21 for the `agy-disabled`
+  happy path).
+
+## Wrapper-side prevention
+
+The wrapper consults the intent policy via
+`check_fallback_policy_permits` before invoking
+`switch_to_gemini_fallback`. If the classified reason code is not in
+the intent's allowlist, the wrapper halts
+`expected-cli-unavailable` instead of falling back. F24 is the
+verifier-side proof that even if a forged receipt bypasses the
+wrapper, the verifier catches the mismatch at the audit boundary.

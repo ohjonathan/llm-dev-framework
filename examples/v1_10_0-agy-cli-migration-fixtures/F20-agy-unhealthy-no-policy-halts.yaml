@@ -1,0 +1,80 @@
+---
+id: F20-agy-unhealthy-no-policy-halts
+fixture_path: examples/v1_10_0-agy-cli-migration-fixtures/F20-agy-unhealthy-no-policy-halts.yaml
+runner_output_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+runner_output_kind: structural
+captured_at: "2026-05-25T01:00:00Z"
+session_id: slice-5-impl-2026-05-25-a1b2c3d4
+exact_invocation: "bash scripts/dispatch-family-review.sh --family gemini ... (intent declares NO execution_cli_fallback; AGY unhealthy)"
+slice: 5
+deliverable_id: v1-10-0-antigravity-cli-migration-fallback-contract
+proves: |
+  When intent declares `expected_cli: agy` AND NO
+  `execution_cli_fallback` policy, an AGY health failure halts with
+  `expected-cli-unavailable` — the pre-Slice-5 strict semantics are
+  preserved bit-for-bit. F17's claim narrows: the halt-on-unhealthy
+  behavior now applies only when no fallback policy is declared.
+---
+
+# F20 — AGY unhealthy + no policy halts (narrows F17)
+
+Slice 5 does NOT silently change the halt-on-unhealthy behavior for
+legacy intents. An intent that declares `expected_cli: agy` without an
+`execution_cli_fallback` policy continues to halt the wrapper with
+`expected-cli-unavailable` when AGY is unhealthy. This is the legacy
+contract from Slice 2/4 (F17) preserved bit-for-bit.
+
+## Intent (no fallback policy)
+
+```yaml
+dispatches:
+  - dispatch_id: example-deliverable-D.2-gemini-adversarial
+    family: gemini
+    expected_provider: gemini
+    expected_cli: agy
+    expected_model: auto
+    role: adversarial
+    # NO execution_cli_fallback block — adopter opts out of Slice 5
+    # fallback behavior.
+```
+
+## Failure modes that halt
+
+All four cases from F17 still halt under Slice 5 when the intent
+declares no fallback policy:
+
+1. AGY binary missing → halt `expected-cli-unavailable`;
+2. AGY `--help` exited non-zero / missing `--print` / missing
+   `--print-timeout` → halt `expected-cli-unavailable`;
+3. AGY `agy auth status` broken / unauthenticated → halt
+   `expected-cli-unavailable`;
+4. `LLM_DEV_AGY_DISABLE=1` set → halt `expected-cli-unavailable`
+   (covered for the policy-present case by F21).
+
+```
+$ bash scripts/dispatch-family-review.sh --family gemini --expected-cli agy \
+  --intent-file <i_no_policy> ...
+dispatch-family-review: halting expected-cli-unavailable
+    (intent expected_cli=agy but AGY binary not found on PATH;
+    silent fallback to Gemini CLI is refused per
+    docs/specs/v1.10.0-agy-google-dispatch-spec.md §5 and
+    docs/specs/v1.10.0-agy-fallback-contract-spec.md §6)
+$ echo $?
+1
+```
+
+## Required assertions
+
+- all four cases halt with `expected-cli-unavailable` (exit non-zero);
+- no `dispatch-result.yaml` entry is written for a halted dispatch;
+- the wrapper diagnostic names the failure mode (missing binary /
+  broken auth / failed probe / kill switch);
+- the contract holds with OR without `--expected-cli agy` on the
+  command line, as long as the intent declares no fallback policy.
+
+## Narrowing of F17
+
+F17's claim is now: "halts only when intent declares no
+`execution_cli_fallback` policy." When the intent declares a policy
+that permits the failure-mode reason code, the wrapper routes to
+Gemini CLI per F19/F21 instead of halting.

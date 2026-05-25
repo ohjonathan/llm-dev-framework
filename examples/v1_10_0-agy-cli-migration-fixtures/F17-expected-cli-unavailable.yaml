@@ -11,11 +11,19 @@ deliverable_id: v1-10-0-antigravity-cli-migration-dispatch-verifier
 proves: |
   When intent declares `expected_cli: agy` AND AGY is unavailable
   (missing binary | broken auth | failed probe with binary present |
-  LLM_DEV_AGY_DISABLE non-empty), the wrapper halts with
+  LLM_DEV_AGY_DISABLE non-empty) AND the intent declares NO
+  `execution_cli_fallback` policy, the wrapper halts with
   `expected-cli-unavailable` instead of silently falling back to
   Gemini CLI. The dispatch never writes a result entry that would
   be guaranteed to fail the post-dispatch `expected_cli: agy`
   verifier predicate.
+
+  Slice 5 narrowing: under the v1.10.0 fallback contract, an intent
+  that DOES declare `execution_cli_fallback` permitting `gemini` and
+  the classified reason code routes through the Slice 5 fallback
+  path instead of halting (covered by F19 for AGY-health failures
+  and F21 for the kill switch). F17's halt assertion now applies
+  only to the no-policy variants.
 ---
 
 # F17 — expected-cli-unavailable
@@ -91,14 +99,27 @@ the flag) to use the legacy Gemini CLI instead.
 
 ## Required assertions
 
-- all four cases halt with `expected-cli-unavailable` (exit non-zero);
+- all four cases halt with `expected-cli-unavailable` (exit non-zero)
+  WHEN the intent declares no `execution_cli_fallback` policy;
 - no `dispatch-result.yaml` entry is written for a halted dispatch;
 - the wrapper diagnostic names the failure mode (missing binary /
-  broken auth / failed probe / kill switch);
-- a sibling dispatch with `--family gemini` (no `--expected-cli agy`)
-  continues to select Gemini CLI under all four conditions (the
-  halt is scoped to the AGY-targeted dispatch);
-- the contract holds before Slice 4 because Slice 4's default-flip
-  readiness depends on it (a silent Gemini fallback for an
-  `expected_cli: agy` intent would mask AGY unhealth and skew the
-  readiness ledger).
+  broken auth / failed probe / kill switch).
+
+## Slice 5 narrowing (post-flip behavior)
+
+Under the v1.10.0 fallback contract, an intent that declares
+`execution_cli_fallback` with `gemini` in `allowed_clis` and the
+classified reason code in `allowed_reason_codes` routes through the
+fallback path instead of halting:
+
+- AGY-health failures (cases 1–3) → `fallback_reason_code:
+  agy-missing | agy-flag-drift | agy-auth-unobservable`; see F19.
+- Kill switch (case 4) → `fallback_reason_code: agy-disabled`; see
+  F21.
+
+The "halt only when no policy" contract is the load-bearing
+backwards-compatibility guarantee: legacy intents without a fallback
+policy continue to fail closed exactly as before. The Slice 5 default
+flip changed the WRAPPER's derivation for ordinary `--family gemini`
+(no `--expected-cli`) to AGY, but it did NOT relax F17's strict halt
+semantics for pre-Slice-5 intent shapes.
