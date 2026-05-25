@@ -93,17 +93,23 @@ if it fails.
 
 ## Changes Made
 
-### Code surfaces
+### Code surfaces (final state on `main` after the revert)
 
-- [`scripts/cli-probe.sh`](../../scripts/cli-probe.sh) — header
-  comment + AGY substrate row note + `agy_health_detail` Google-family
-  resolution UNSET-branch wording all updated to the post-flip reading
-  ("AGY is preferred for Google-family dispatch when healthy; Gemini
-  CLI is the legacy fallback (v1.10.0 Slice 4 default flip)").
+- [`scripts/cli-probe.sh`](../../scripts/cli-probe.sh) — initially
+  updated to the post-flip reading ("AGY is preferred for Google-family
+  dispatch when healthy; Gemini CLI is the legacy fallback (v1.10.0
+  Slice 4 default flip)") in commit `c3afe16`, then **reverted** in
+  commit `56aa5d2` after PR #46 review identified F-FALLBACK. The
+  script on `main` now carries a short "Slice 4 status: BLOCKED" marker
+  in the header comment + the kill-switch UNSET branch text pointing
+  at the direct-probes ledger; otherwise functionally identical to
+  Slice 1/2/3.
 - [`scripts/dispatch-family-review.sh`](../../scripts/dispatch-family-review.sh)
-  — new Slice 4 auto-resolution block inserted after the `--expected-cli`
-  validation. Gated on `family == gemini && expected_cli_override == ""
-  && LLM_DEV_AGY_DISABLE unset && test_mode != 1 && cli_binary_override == ""`.
+  — auto-resolution block initially inserted after the `--expected-cli`
+  validation in commit `c3afe16`, then **reverted** in commit
+  `56aa5d2`. The script on `main` now carries a short "Slice 4 status:
+  BLOCKED" comment near the kill-switch check pointing at the direct-
+  probes ledger; otherwise functionally identical to Slice 2.
 
 ### Docs + tokens
 

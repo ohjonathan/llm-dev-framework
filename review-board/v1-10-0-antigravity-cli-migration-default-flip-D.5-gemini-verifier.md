@@ -20,30 +20,49 @@ implementation session is a single Claude session; a genuine cross-
 family gemini-verifier dispatch is not possible without the operator
 driving a separate gemini CLI session.
 
-## Verifier scope (deferred)
+## Verifier scope (deferred) — BLOCKED-outcome framing
 
-The D.5 verifier lens for Slice 4 should re-attest the same
-implementation surface that D.2 examined, from a cross-family lens.
-Verifier-specific assertions:
+The Slice 4 default flip is BLOCKED (Finding F-FALLBACK; PR #46
+review). The D.5 verifier lens for the slice should re-attest the
+final BLOCKED-state implementation surface that D.2 examined, from
+a cross-family lens. Verifier-specific assertions:
 
-1. **Post-flip resolution chain** in [`scripts/cli-probe.sh`](../scripts/cli-probe.sh)
-   renders the architecture §4 chain verbatim. Live invocation:
-   `bash scripts/cli-probe.sh` → confirms the kill-switch UNSET
-   reading.
-2. **Wrapper auto-resolution** in [`scripts/dispatch-family-review.sh`](../scripts/dispatch-family-review.sh)
-   promotes `--family gemini` (no `--expected-cli`) to AGY substrate
-   when AGY is healthy. Test by dispatching against a small test
-   fixture intent file with `expected_cli: agy`.
-3. **Kill-switch invariant.** `LLM_DEV_AGY_DISABLE=1 bash scripts/cli-probe.sh`
-   reads `forced to Gemini CLI`. F14 post-flip capture sha256 matches
-   [`captures/F14-post-flip-kill-switch.txt`](../examples/v1_10_0-agy-cli-migration-fixtures/F14-post-flip-kill-switch.txt).
+1. **No post-flip resolution chain on `main`.**
+   [`scripts/cli-probe.sh`](../scripts/cli-probe.sh) does NOT render
+   the architecture §4 chain as the active default; the kill-switch
+   UNSET branch carries a "Slice 4 default flip remains BLOCKED"
+   marker pointing at the direct-probes ledger. Live invocation:
+   `bash scripts/cli-probe.sh` → confirms the BLOCKED marker is
+   present AND the kill-switch UNSET reading still says "Slice 1
+   keeps Gemini-default".
+2. **No wrapper auto-resolution on `main`.**
+   [`scripts/dispatch-family-review.sh`](../scripts/dispatch-family-review.sh)
+   has NO "Slice 4 default-flip auto-resolution" block; ordinary
+   `--family gemini` (no `--expected-cli`) still selects Gemini CLI
+   (Slice 2 behavior). Explicit `--expected-cli agy` still halts
+   `expected-cli-unavailable` when AGY is broken (unchanged).
+3. **Kill-switch invariant preserved.**
+   `LLM_DEV_AGY_DISABLE=1 bash scripts/cli-probe.sh` reads
+   `forced to Gemini CLI` (Slice 1 invariant unchanged). F14 carries
+   `slice_4_post_flip_capture_status: not-applicable-flip-blocked`
+   and the would-be post-flip capture file under `captures/` is
+   absent (no post-flip code path exists after the revert).
 4. **Forbidden-surface diff is empty.** `git diff main..HEAD --
    scripts/verify-family-dispatch.sh scripts/generate-overlays.sh
    scripts/llm-dev docs/runtime-overlay-architecture.md
-   manifest/deliverable-manifest.schema.yaml ...` returns no output.
+   manifest/deliverable-manifest.schema.yaml ...` returns no output
+   (G-scope-4).
 5. **Cardinality unchanged.** AGY + Gemini CLI continue to count as one
    google/gemini provider slot; no `family: agy` introduced; no
    `cli_capability_matrix.agy` introduced.
+6. **Lifecycle artifacts cross-reference F-FALLBACK consistently.**
+   D.6 carries `default_flip_performed: false` +
+   `certification_statement: provider_limited_fallback_complete_flip_blocked`;
+   the direct-probes ledger Findings block leads with F-FALLBACK +
+   F-AUTH + F-MODEL + F-TRAILING; the retro promotes F-FALLBACK as
+   the primary lesson with three remediation options; ROADMAP /
+   CHANGELOG / README all use the "readiness audit + flip BLOCKED"
+   framing.
 
 ## Note: no Slice 4 substrate dogfood available
 

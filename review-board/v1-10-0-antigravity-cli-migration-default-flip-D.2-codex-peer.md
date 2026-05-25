@@ -21,29 +21,32 @@ driving a separate codex CLI session.
 ## What this artifact represents
 
 A canonical placeholder for the codex peer-lens review of the Slice 4
-implementation surface:
+implementation surface — which, after the PR #46 revert (Finding
+F-FALLBACK), is a **readiness audit + structural blocker recording**,
+not a default flip. The peer reviewer's job is to attest the revert
+quality and the blocker documentation:
 
-- the Slice 4 changes to [`scripts/cli-probe.sh`](../scripts/cli-probe.sh)
-  (header comment + AGY substrate row note + `agy_health_detail`
-  Google-family resolution UNSET-branch wording all updated to the
-  post-flip reading);
-- the Slice 4 changes to [`scripts/dispatch-family-review.sh`](../scripts/dispatch-family-review.sh)
-  (new auto-resolution block after the `--expected-cli` validation;
-  the wrapper auto-promotes `--family gemini` without `--expected-cli`
-  to AGY when the kill switch is off and AGY is healthy at probe time;
-  intent/result honesty preserved via the existing intent cross-check);
+- the Slice 4 final-state diff vs `main` in
+  [`scripts/cli-probe.sh`](../scripts/cli-probe.sh) and
+  [`scripts/dispatch-family-review.sh`](../scripts/dispatch-family-review.sh)
+  — both functionally identical to Slice 1/2/3 plus a small
+  `Slice 4 status: BLOCKED` marker pointing at the direct-probes ledger;
 - the Slice 4 changes to [`templates/02-phase-dispatch-handoff.md`](../templates/02-phase-dispatch-handoff.md)
-  (new "Gemini-via-AGY default flip (Slice 4 of v1.10.0)" subsection);
-- the Slice 4 changes to [`tokens.md`](../tokens.md) (two narrow wording
-  updates; **no net-new AGY tokens**);
-- the F14 post-flip re-execution under
+  — new "Gemini-via-AGY default flip (Slice 4 of v1.10.0) — BLOCKED"
+  subsection;
+- the Slice 4 changes to [`tokens.md`](../tokens.md) — `<CLI_GEMINI?>`
+  reverted to pre-flip wording; `<CLI_AGY?>` carries a BLOCKED note;
+  **no net-new AGY tokens**;
+- the F14 fixture
   [`examples/v1_10_0-agy-cli-migration-fixtures/F14-agy-kill-switch.yaml`](../examples/v1_10_0-agy-cli-migration-fixtures/F14-agy-kill-switch.yaml)
-  and
-  [`captures/F14-post-flip-kill-switch.txt`](../examples/v1_10_0-agy-cli-migration-fixtures/captures/F14-post-flip-kill-switch.txt);
+  carrying `slice_4_post_flip_capture_status: not-applicable-flip-blocked`
+  with Slice 1 top-level provenance preserved verbatim;
 - the [direct-probes ledger](v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md)
-  with `evidence_role: provenance-only` and `strict_p3_evidence: false`;
+  with `evidence_role: provenance-only` and `strict_p3_evidence: false`,
+  carrying Finding **F-FALLBACK** as the merge blocker;
 - the [ROADMAP](../ROADMAP.md), [CHANGELOG](../CHANGELOG.md), and
-  [README](../README.md) release-doc updates.
+  [README](../README.md) release-doc updates (all reframed to
+  "readiness audit + flip BLOCKED").
 
 Strict-P3 closure requires this lens, alongside the `codex_alignment`
 and `codex_adversarial` sibling sessions, to land verdict-shaped output

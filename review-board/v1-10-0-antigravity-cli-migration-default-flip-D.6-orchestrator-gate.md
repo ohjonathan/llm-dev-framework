@@ -169,12 +169,16 @@ emits `CLI error: bubbletea: …`, and exits 0. The wrapper's
 unauth-pattern grep does not match `bubbletea` / `CLI error` /
 `device not configured`, so the auth preflight passes.
 
-**Slice 4 disposition.** The flip proceeds because the **live
-verdict-shape probe** (P6 in the direct-probes ledger) provides the
-actual liveness signal. The wrapper records `credential_class: unknown`
-honestly; restricted dispatches still fail closed via the existing
-intent-validation path. This limitation is recorded for maintainer
-follow-up:
+**Slice 4 disposition.** The flip does NOT proceed — F-FALLBACK is
+the load-bearing blocker recorded above; F-AUTH is a separate
+inherited limitation that does not by itself gate the flip. The
+**live verdict-shape probe** (P6 in the direct-probes ledger) is
+the actual AGY-runtime liveness signal and DID pass, but F-FALLBACK
+is unrelated to AGY's runtime behavior — it is a verifier-contract
+gap. For the current code path on `main`, the wrapper records
+`credential_class: unknown` honestly and restricted dispatches
+still fail closed via the existing intent-validation path. The
+F-AUTH limitation is recorded for maintainer follow-up:
 
 1. Re-derive the auth probe against future AGY versions when AGY ships
    a real `auth` subcommand (likely AGY 1.1.x).
@@ -208,7 +212,7 @@ does not invalidate the probe. Noted for maintainer awareness.
 | D.2 codex alignment | maintainer | `... --role alignment --family codex` |
 | D.2 codex adversarial | maintainer | `... --role adversarial --family codex` |
 | D.3 canonical consolidation | maintainer | `... --phase D.3 --role meta-consolidator --family claude` |
-| D.5 gemini verifier | maintainer | `... --phase D.5 --role verifier --family gemini` (optionally OMIT `--expected-cli` to dogfood the Slice 4 default flip — provider cardinality unchanged) |
+| D.5 gemini verifier | maintainer | `... --phase D.5 --role verifier --family gemini` (intent should declare `expected_cli: gemini` — the Slice 4 default flip is BLOCKED, so no auto-resolution lives on `main`; the optional AGY substrate path remains available through explicit `expected_cli: agy` for any maintainer who wants to exercise it — provider cardinality unchanged either way) |
 | Optional live timeout / 429 captures | maintainer (controlled environment) | Re-run `agy --sandbox --print --print-timeout 1s` with a slow prompt to capture timeout-text-on-exit-0; or capture a real 429 if quota allows. Upgrade F5 / F10 fixtures from `fixture_backed` to live where possible |
 | Optional AGY 1.1.x auth reprobing | maintainer (when AGY 1.1.x ships) | Re-derive the `agy auth status` heuristic; consider extending the wrapper's unauth-pattern grep to catch the AGY 1.0.x `bubbletea` TTY-error string |
 
