@@ -1751,6 +1751,27 @@ D.2 codex / D.3 / D.5 gemini reviews are honest stubs labeled
 reconciliation feature request) remains out of scope. F-AUTH
 re-probing deferred to when AGY 1.1.x ships a real `auth` subcommand.
 
+**Workstream closure (2026-05-25).** Slice 5 is the closing slice of
+the v1.10.0 cap amendment. The Slice 5 implementation PR ([PR #48](https://github.com/ohjonathan/llm-dev-framework/pull/48))
+merged at `765d3c4`; the ROADMAP restamp PR ([PR #49](https://github.com/ohjonathan/llm-dev-framework/pull/49))
+merged at `e834a05`. The release-docs PR
+(`codex/v1-10-0-release-docs-and-publish`) carries the adopter-facing
+README rewrite + the v1.10.0 upgrade guide and is the immediate
+predecessor of the `v1.10.0` tag commit. The Antigravity CLI
+Migration workstream is closed at v1.10.0; the next minor (v1.11.0+)
+carries the F-AUTH closure work deferred to when AGY 1.1.x ships a
+real `auth` subcommand.
+
+**Out-of-scope for v1.10.0 publication.**
+[PR #40](https://github.com/ohjonathan/llm-dev-framework/pull/40)
+(`v1.9.7 R-27 per-family --version signature gate`) is retargeted to
+**post-v1.10.0** per the maintainer release-train decision recorded
+on the PR on 2026-05-25. It is **not** a v1.10.0 publication
+blocker. Before resuming review/merge on PR #40, rebase against
+`main` after v1.10.0 publishes, update release-facing language away
+from `v1.9.7` to the chosen post-v1.10.0 target, rerun the existing
+R-27 validation block, then resume review from the refreshed head.
+
 ---
 
 ## v2.0.0 — Manifest generator

@@ -3,7 +3,23 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
-## v1.10.0 — Antigravity CLI Migration (Slice 5 — F-FALLBACK closure + default flip landed)
+## v1.10.0 — Antigravity CLI Migration (released 2026-05-25; Slice 5 closes the workstream — F-FALLBACK closure + default flip landed)
+
+**Adopter impact (read first).** v1.10.0 adds AGY (`agy`) as an opt-in
+execution CLI substrate for Gemini-family dispatch. Existing adopters
+who declare `intent.expected_cli: gemini` (or omit the field) **do
+not need to change their intent files** — the wrapper consults
+`intent.expected_cli` first and the legacy Gemini-direct path is
+preserved bit-for-bit. Opt into AGY for a deliverable by declaring
+`intent.expected_cli: agy`; opt into graceful AGY → Gemini failover
+by declaring an `execution_cli_fallback` policy block. Rollback knobs
+are `--expected-cli gemini` (one-shot override) and
+`LLM_DEV_AGY_DISABLE=1` (env kill switch). AGY and Gemini CLI
+continue to count as **one** `google`/`gemini` provider slot for
+strict-P3 cardinality. The full upgrade walkthrough lives in
+[`docs/adopter-v1-10-0-upgrade-guide.md`](docs/adopter-v1-10-0-upgrade-guide.md).
+Release status: `provider_limited_fallback_complete; strict P3 not
+certified` for the framework slice.
 
 v1.10.0 Slice 5 closes Finding F-FALLBACK from PR #46 (Slice 4 readiness
 audit) by introducing the narrow AGY → Gemini intent fallback contract
