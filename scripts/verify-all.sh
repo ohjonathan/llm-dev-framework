@@ -356,7 +356,10 @@ echo
 echo "::: v1.9.x fallback fixtures (provider-limited-fallback mode, no --skip-dispatch-verification) :::"
 # Entry format: name|mode|expected_exit
 v1_9x_fallback_fixtures=(
-  "manifest-v18-external-cli-fell-back-to-no-cli.yaml|provider-limited-fallback|0"
+  # v1.10.1 / issue #52: zero-attempt provider-limited fallback is now a
+  # hard failure (`zero-attempt-provider-limited-fallback` /
+  # `orchestrator-self-grant`), even for older v1.9.x fixture manifests.
+  "manifest-v18-external-cli-fell-back-to-no-cli.yaml|provider-limited-fallback|1"
   "manifest-v18-fallback-output-hash-mismatch.yaml|provider-limited-fallback|1"
   "manifest-v18-fallback-transcript-hash-mismatch.yaml|provider-limited-fallback|1"
   "manifest-v18-fallback-dispatch-result-path-missing.yaml|provider-limited-fallback|1"
@@ -366,14 +369,16 @@ v1_9x_fallback_fixtures=(
   # v1.9.2 D.4 fix (peer F1 + adversarial F1): missing-field bypass:
   "manifest-v18-fallback-missing-artifact-sha.yaml|provider-limited-fallback|1"
   # v1.9.4 lookup-helper closure of v1.9.3 D.2 F3-PEER + F2-ADV:
-  # wrong-first/correct-second (positive — helper picks hash-matching):
-  "manifest-v18-fallback-lookup-wrong-first-correct-second.yaml|provider-limited-fallback|0"
+  # wrong-first/correct-second (previously positive for lookup; now
+  # intentionally fails earlier because every supporting fallback row is
+  # zero-attempt):
+  "manifest-v18-fallback-lookup-wrong-first-correct-second.yaml|provider-limited-fallback|1"
   # multiple same-(family, role) candidates, none hash-match (negative —
   # helper refuses to choose, dispatch-entry-not-found fires):
   "manifest-v18-fallback-lookup-no-match-ambiguous.yaml|provider-limited-fallback|1"
-  # covering-loop mirror of wrong-first/correct-second (positive —
-  # F3-PEER symmetry assertion on a different (phase, role) slot):
-  "manifest-v18-fallback-lookup-covering-wrong-first.yaml|provider-limited-fallback|0"
+  # covering-loop mirror of wrong-first/correct-second (also fails under
+  # the zero-attempt fallback hardening):
+  "manifest-v18-fallback-lookup-covering-wrong-first.yaml|provider-limited-fallback|1"
   # v1.9.4 PR #35 reviewer P1 fixture (tier-terminal-on-structural-match):
   # exact-id entry with status=failed + unrelated dispatch_id entry
   # with status=completed and matching hash must FAIL closed via
@@ -426,12 +431,15 @@ echo
 # dispatch.sh, which the v1.9.5 convention does not need to extend).
 # Strict-P3 receipts are unchanged and continue to be carried by the
 # issue-5 strict-P3 production fixture above.
+# v1.10.1 zero-attempt fallback hardening (#52) intentionally rejects
+# the historically accepted all-fallback "pass" fixtures unless a
+# legitimate external-cli / external-api / AGY attempt exists first.
 echo "::: v1.9.5 self-receipting fixtures (provider-limited-fallback mode, no --skip-dispatch-verification) :::"
 v1_9_5_self_receipting_dir="$here/../examples/v1_9_5-self-receipting-fixtures"
 v1_9_5_self_receipting_fixtures=(
-  "manifest-v195-self-receipted-pass.yaml|provider-limited-fallback|0"
+  "manifest-v195-self-receipted-pass.yaml|provider-limited-fallback|1"
   "manifest-v195-no-inventory-review-pending.yaml|provider-limited-fallback|1"
-  "manifest-v195-same-family-non-strict.yaml|provider-limited-fallback|0"
+  "manifest-v195-same-family-non-strict.yaml|provider-limited-fallback|1"
   "manifest-v195-bad-receipt-hash.yaml|provider-limited-fallback|1"
   "manifest-v195-bad-orchestrator-artifact-hash.yaml|provider-limited-fallback|1"
   "manifest-v195-missing-orchestrator-d6.yaml|provider-limited-fallback|1"
@@ -484,12 +492,15 @@ echo
 #   - rule fires under provider-equality without re_adjudication_ref
 #   - rule satisfied when re_adjudication_ref resolves to a queue id
 #   - rule does NOT fire on a clean cross-provider D.2/D.5 set
+# v1.10.1 zero-attempt fallback hardening (#52) intentionally rejects
+# the latter two until their fallback receipts are backed by an actual
+# external-cli / external-api / AGY attempt.
 echo "::: v1.9.6 self-receipting dogfood re-adjudication fixtures (provider-limited-fallback mode) :::"
 v1_9_6_self_receipting_dir="$here/../examples/v1_9_6-self-receipting-dogfood-fixtures"
 v1_9_6_self_receipting_fixtures=(
   "manifest-v196-provider-equality-fires-without-ref.yaml|provider-limited-fallback|1"
-  "manifest-v196-provider-equality-passes-with-ref.yaml|provider-limited-fallback|0"
-  "manifest-v196-cross-provider-no-rule-fire.yaml|provider-limited-fallback|0"
+  "manifest-v196-provider-equality-passes-with-ref.yaml|provider-limited-fallback|1"
+  "manifest-v196-cross-provider-no-rule-fire.yaml|provider-limited-fallback|1"
 )
 v1_9_6_fail=0
 v1_9_6_skip=0
@@ -643,6 +654,16 @@ if python3 "$bundle/examples/v1_10_0-agy-substrate-fixture.py"; then
   :
 else
   failed+=("v1_10_0-agy-substrate-fixture.py")
+fi
+echo
+
+# v1.10.1 R-27 per-family --version signature gate. Retargeted from
+# PR #40's v1.9.7 branch after the v1.10.0 AGY migration landed.
+echo "::: r27-version-signature-fixture.py :::"
+if python3 "$bundle/examples/r27-version-signature-fixture.py"; then
+  :
+else
+  failed+=("r27-version-signature-fixture.py")
 fi
 echo
 

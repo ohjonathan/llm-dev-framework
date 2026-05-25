@@ -207,7 +207,12 @@ What is done well. Calibrates credibility. Required — absence reads as
 unearned severity.
 
 ## 7. Verdict
-Approve | Needs Fixes | Re-scope
+Approve | Request changes | Reject | Concur
+
+Verdict-line discipline: the first non-blank line under `## Verdict`
+MUST be exactly one of `Approve`, `Request changes`, `Reject`, or
+`Concur`, with no punctuation or commentary on that line. Explain the
+reasoning on following lines only.
 
 ## 8. Notes
 Anything that doesn't fit above.

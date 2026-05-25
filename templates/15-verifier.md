@@ -32,6 +32,11 @@ things and two things only:
 **Your role.** You are the Verifier for `<DELIVERABLE_ID>`, operating in
 family `<FAMILY>`. Your scope is narrow by design.
 
+**Gemini/AGY H1 guard.** When `<FAMILY>` is `gemini` (including Gemini
+work routed through `execution_cli: agy`), the first Markdown content
+line after YAML frontmatter MUST be a single H1 (`# ...`). Do not start
+the body with `## Verdict`, a table, or prose.
+
 **Inputs (read first, in order).**
 
 1. `<CANONICAL_VERDICT_PATH>` — the preserved-blockers table.
@@ -271,9 +276,14 @@ verdict: Approve | Request Further Fixes
 - Paths touched outside allowed set: <list or "none">
 
 ## Verdict
-Approve | Request Further Fixes
+Approve | Request changes | Reject | Concur
 
-## If "Request Further Fixes"
+Verdict-line discipline: the first non-blank line under `## Verdict`
+MUST be exactly one of `Approve`, `Request changes`, `Reject`, or
+`Concur`, with no punctuation or commentary on that line. Explain the
+reasoning on following lines only.
+
+## If "Request changes"
 | Finding | Evidence | Required further action |
 |---------|----------|--------------------------|
 ```

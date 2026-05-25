@@ -1407,6 +1407,17 @@ for _fam in _dl_author_list_raw:
 # against it. Otherwise the legacy authoring_session_family proxy is used.
 explicit_identity_intent = bool(deliverable_author_families)
 
+
+def version_at_least(raw, target):
+    match = re.search(r"(\d+)\.(\d+)\.(\d+)", str(raw or ""))
+    if not match:
+        return False
+    return tuple(int(part) for part in match.groups()) >= target
+
+
+manifest_version = str(intent.get("manifest_version") or "").strip()
+gemini_legacy_requires_reason = version_at_least(manifest_version, (1, 10, 1))
+
 for d in dispatches:
     did = d.get("dispatch_id", "<unnamed>")
     exp_model = (d.get("expected_model") or "").strip()
@@ -1649,6 +1660,21 @@ for d in dispatches:
 
     res = results_by_id.get(did)
     metadata_problems = []
+    legacy_reason = str(d.get("legacy_execution_cli_override_reason") or "").strip()
+    if gemini_legacy_requires_reason and fam == "gemini":
+        if not exp_cli:
+            metadata_problems.append(
+                "legacy-gemini-without-override: manifest_version >= 1.10.1 "
+                "Gemini dispatches must declare expected_cli: agy; direct "
+                "Gemini CLI requires expected_cli: gemini plus "
+                "legacy_execution_cli_override_reason"
+            )
+        elif exp_cli == "gemini" and not legacy_reason:
+            metadata_problems.append(
+                "legacy-gemini-without-override: expected_cli: gemini under "
+                "manifest_version >= 1.10.1 requires non-empty "
+                "legacy_execution_cli_override_reason"
+            )
     model_policy, model_policy_problems = merge_model_restrictions(intent, d, fam)
     metadata_problems.extend(f"model_restrictions: {p}" for p in model_policy_problems)
     # v1.10.0 Slice 5: parse + validate the AGY -> Gemini intent
@@ -2255,6 +2281,18 @@ for d in dispatches:
             if result_expected_cli_override_applied:
                 override_cli = res.get("expected_cli")
                 intent_cli = res.get("intent_expected_cli")
+                if (
+                    gemini_legacy_requires_reason
+                    and fam == "gemini"
+                    and res.get("execution_cli") == "gemini"
+                    and not legacy_reason
+                ):
+                    add_problem(
+                        "legacy-gemini-without-override: "
+                        "expected_cli_override_applied=true selected Gemini-direct "
+                        "under manifest_version >= 1.10.1 without "
+                        "legacy_execution_cli_override_reason"
+                    )
                 if intent_cli != exp_cli:
                     add_problem(
                         f"intent_expected_cli {intent_cli!r} does not match intent.expected_cli {exp_cli!r}"

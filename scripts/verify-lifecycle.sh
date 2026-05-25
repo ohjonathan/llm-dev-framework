@@ -1284,6 +1284,89 @@ if duplicate_diag:
     problems.extend(duplicate_diag)
 
 
+def _result_entries_from_receipt(receipt):
+    """Return the parsed dispatch-result entries for a receipt, if any.
+
+    The lifecycle verifier has several later checks that match one receipt
+    against one result row. This helper is intentionally narrower: it reads
+    the whole result file so the zero-attempt guard can reason about whether
+    the fallback result was preceded by any legitimate wrapper/API attempt in
+    the same phase.
+    """
+    result_value = receipt.get("dispatch_result_path")
+    result_path = resolve_relative(result_value) if result_value else None
+    if result_path is None or not result_path.is_file():
+        return None, None
+    try:
+        result_doc = yaml.safe_load(result_path.read_text()) or {}
+    except (OSError, yaml.YAMLError):
+        return result_path, None
+    entries = result_doc.get("results") or []
+    if not isinstance(entries, list):
+        return result_path, None
+    return result_path, [e for e in entries if isinstance(e, dict)]
+
+
+def _check_zero_attempt_provider_limited_fallback():
+    """Hard-fail fallback receipts that never attempted a real dispatch.
+
+    Provider-limited fallback is only honest after the orchestrator tried a
+    legitimate dispatch substrate and recorded the provider/tool blockage.
+    A result file containing only provider-limited/operator-judged fallback
+    rows for a phase is a self-grant, not a dispatch outcome.
+    """
+    if skip_dispatch or mode != "provider-limited-fallback":
+        return
+    legitimate_methods = {"agy", "external-api", "external-cli"}
+    fallback_methods = {
+        "operator-judged-fallback",
+        "provider-limited-fallback",
+    }
+    seen_keys = set()
+    for (_ph, _role, _fam), (_rnd, receipt) in indexed.items():
+        if not (
+            receipt.get("provider_limited_fallback") is True
+            or receipt.get("operator_judged") is True
+        ):
+            continue
+        result_path, entries = _result_entries_from_receipt(receipt)
+        if result_path is None or entries is None:
+            continue
+        receipt_phase = (receipt.get("phase") or "").strip()
+        phase_entries = [
+            e for e in entries
+            if (e.get("phase") or receipt_phase or "").strip() == receipt_phase
+        ]
+        if not phase_entries:
+            phase_entries = entries
+        fallback_seen_here = any(
+            str(e.get("dispatch_method") or "").strip() in fallback_methods
+            for e in phase_entries
+        )
+        if not fallback_seen_here:
+            continue
+        attempts = [
+            e for e in phase_entries
+            if str(e.get("dispatch_method") or "external-cli").strip() in legitimate_methods
+        ]
+        if attempts:
+            continue
+        key = (str(result_path), receipt_phase)
+        if key in seen_keys:
+            continue
+        seen_keys.add(key)
+        problems.append(
+            "zero-attempt-provider-limited-fallback: "
+            f"phase={receipt_phase!r} result={result_path.name!r} "
+            "recovery_class=orchestrator-self-grant - "
+            "0 legitimate dispatch attempts "
+            f"(dispatch_method in {sorted(legitimate_methods)!r}) before fallback"
+        )
+
+
+_check_zero_attempt_provider_limited_fallback()
+
+
 # ---------------------------------------------------------------------------
 # F37 (v1.7.0, Issue #16) — parallel sibling-slot dispatch attestation.
 #
@@ -2212,6 +2295,14 @@ def _classify_recovery(problem_text):
       - provider-limited-fallback-incomplete
     """
     p = problem_text
+    if p.startswith("zero-attempt-provider-limited-fallback:"):
+        return (
+            "orchestrator-self-grant",
+            "Re-run the affected dispatch through an allowed execution "
+            "substrate (external-cli, agy, or external-api) before claiming "
+            "provider-limited fallback. Fallback rows with no legitimate "
+            "attempt are not evidence.",
+        )
     if p.startswith("fallback-disclosure-evidence-missing:") or \
        p.startswith("fallback-disclosure-hash-mismatch:") or \
        p.startswith("fallback-disclosure-unknown-family:"):
@@ -3317,6 +3408,14 @@ if all_problems:
         fail(f"provider-limited fallback verification rejected ({len(all_problems)} issue(s))")
     else:
         fail(f"strict-P3 lifecycle verification rejected ({len(all_problems)} issue(s))")
+    groups = {}
+    for p in all_problems:
+        key = p.split(":", 1)[0]
+        groups[key] = groups.get(key, 0) + 1
+    if len(groups) > 1 or any(count > 1 for count in groups.values()):
+        print("verify-lifecycle: problem groups:", file=sys.stderr)
+        for key in sorted(groups):
+            print(f"  - {key}: {groups[key]}", file=sys.stderr)
     for p in all_problems:
         diag(p)
     if discharged_diag:

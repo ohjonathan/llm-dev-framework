@@ -77,13 +77,13 @@ post-release evidence.
 `scripts/verify-family-dispatch.sh` is untouched (G-scope-1 carried
 forward from v1.9.1 / v1.9.3 / v1.9.4 / v1.9.5).
 
-**Deferred to v1.9.7.**
+**Deferred to v1.10.1.**
 
 - `_ver_tuple()` hardening against malformed semver
   (`"1.9.6-rc1"` / `"v1.9.6"` parse to `(0,0,0)`, silently
   downgrading every version-gated rule). Mitigated by
   `verify-schema.sh` rejecting out-of-enum values in the canonical
-  pipeline; v1.9.7 should fail closed in the verifier itself.
+  pipeline; v1.10.1 should fail closed in the verifier itself.
   Surfaced as F1-ADV in v1.9.6 D.2 codex adversarial.
 - Queue-item integrity layering between `verify-lifecycle.sh` and
   `verify-re-adjudication.sh`. F2-ADV.
@@ -1764,13 +1764,11 @@ real `auth` subcommand.
 
 **Out-of-scope for v1.10.0 publication.**
 [PR #40](https://github.com/ohjonathan/llm-dev-framework/pull/40)
-(`v1.9.7 R-27 per-family --version signature gate`) is retargeted to
-**post-v1.10.0** per the maintainer release-train decision recorded
-on the PR on 2026-05-25. It is **not** a v1.10.0 publication
-blocker. Before resuming review/merge on PR #40, rebase against
-`main` after v1.10.0 publishes, update release-facing language away
-from `v1.9.7` to the chosen post-v1.10.0 target, rerun the existing
-R-27 validation block, then resume review from the refreshed head.
+(`v1.10.1 R-27 per-family --version signature gate`) is retargeted to
+the v1.10.1 patch line after v1.10.0 publication. The refreshed work
+rebases the R-27 gate onto the AGY-aware codebase, updates
+release-facing language to `v1.10.1`, and reruns the R-27
+validation block before review resumes.
 
 ---
 

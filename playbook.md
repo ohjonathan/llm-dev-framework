@@ -737,6 +737,16 @@ A Meta Orchestrator session produces one or more of:
   plus the fixture pair under `examples/meta-orchestrator-handoff/`
   (wired into `scripts/verify-all.sh`).
 
+**Strict-P3 transition cleanup (v1.10.1).** When a deliverable moves
+from provider-limited fallback back to strict-P3, delete stale fallback
+blocks instead of leaving them as harmless-looking history in the live
+handoff or manifest. Remove `provider_limited_review_exception`,
+`fallback_evidence_mode: provider_limited_fallback`,
+`harness_blocked_*`, fallback disclosure prose, and any copied
+"warning-only / strict-P3 not certified" status text unless the current
+verification mode still depends on them. Historical logs may keep the
+old fallback narrative; live artifacts for the strict-P3 run must not.
+
 The session does **not** produce per-deliverable product
 implementation, per-phase reviews, verifier outputs, D.6 verdicts,
 or per-deliverable retrospectives.

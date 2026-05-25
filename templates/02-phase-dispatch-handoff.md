@@ -331,7 +331,8 @@ files co-located with the deliverable's review-board:
       role:              <exact role label; wrapper --lens MUST match this value>
       review_mode:       <focused-adversarial | full-3-lens | meta-consolidation>
       expected_provider: <codex | gemini | claude | gpt>  # native: equals family
-      expected_cli:      <codex | gemini | claude>        # CLI binary name; for family=gpt this MUST be 'codex' (ADR 0007 §4 substrate)
+      expected_cli:      <codex | gemini | claude | agy>  # CLI binary name; for family=gpt this MUST be 'codex' (ADR 0007 §4 substrate); for new Gemini-family work use 'agy'
+      legacy_execution_cli_override_reason: <required non-empty string when manifest_version >= 1.10.1 intentionally uses expected_cli: gemini>
       expected_model:    auto                        # v1.3+ default under P14 (see below); for family=gpt MUST be a gpt-* literal
       expected_artifact: <path relative to repo root>
       evidence_cap:      <direct-run | orchestrator-preflight | static-inspection>
@@ -427,8 +428,8 @@ files co-located with the deliverable's review-board:
       command_argv_redacted:         [...]              # prompt content elided
       prompt_path:                   review-board/.prompts/<dispatch-id>.md   # bundle-rel (v1.3 legacy) OR <artifact_root>/.prompts/<dispatch-id>.md (v1.4 M8)
       prompt_sha256:                 sha256:<hash>
-      stdin_path:                    review-board/.prompts/<dispatch-id>.md   # codex only; else null. Same frame as prompt_path.
-      stdin_sha256:                  sha256:<hash>                              # codex only; else null
+      stdin_path:                    review-board/.prompts/<dispatch-id>.md   # codex and AGY; else null. Same frame as prompt_path.
+      stdin_sha256:                  sha256:<hash>                              # codex and AGY; else null
       exit_code:                     <0 on success>
       started_at:                    <iso-8601 UTC>
       ended_at:                      <iso-8601 UTC>
@@ -630,6 +631,17 @@ files co-located with the deliverable's review-board:
   Same-provider variants may be recorded honestly as same-provider
   evidence, but they are not provider diversity and must not be counted
   as provider-distinct strict-P3 proof.
+- **Generated intent family is canonical.** New/generated dispatch
+  intents use canonical `family` values (`codex`, `gemini`, `claude`,
+  `gpt`). Do not write `family: agy` (AGY is `execution_cli: agy` under
+  `family: gemini`), and do not encode model/SKU variants in
+  `intent.family`; put them in `expected_model` or the receipt-side
+  variant field when the wrapper is invoked with `--family-as`.
+- **Round-2+ prompt artifact-path preflight.** Any redispatch with
+  `--round 2` or higher must cite the current `--artifact-path` in the
+  canonical prompt before dispatch. `scripts/dispatch-family-review.sh`
+  fails early with `prompt-artifact-path-drift` when a later-round prompt
+  still points at a stale prior-round artifact.
 - **Worker owns verdict body + verdict frontmatter.** MAY NOT write
   `execution_provider` in verdict frontmatter — that field is reserved
   for wrapper-injected provenance (v1.4). In v1.3, it must be absent.
@@ -905,8 +917,8 @@ Gemini CLI. AGY is opt-in in Slice 2; the default flip is Slice 4.
 With `--expected-cli agy`, the wrapper:
 
 - constructs argv itself as `agy --sandbox --print --print-timeout
-  <duration> <prompt-body>` (operators may set `<CLI_AGY_TIMEOUT?>`
-  via `LLM_DEV_AGY_TIMEOUT`; default `10m`);
+  <duration>` and sends the prompt body on stdin (operators may set
+  `<CLI_AGY_TIMEOUT?>` via `LLM_DEV_AGY_TIMEOUT`; default `10m`);
 - refuses `--dangerously-skip-permissions`, interactive prompt
   flags, background/task-resume modes, and operator argv that
   removes `--sandbox`, `--print`, or `--print-timeout`;
@@ -931,6 +943,7 @@ provenance fields:
 | --- | --- |
 | `execution_cli: agy` | substrate (with `family: gemini`) |
 | `gemini_via_agy_substrate: true` | wrapper attestation that the AGY substrate path ran |
+| `stdin_path` / `stdin_sha256` | canonical prompt provenance for the AGY stdin payload |
 | `credential_class` | `consumer` \| `enterprise` \| `unknown` (no secrets) |
 | `intent_model_restrictions` | merged policy snapshot keyed by `family.execution_cli` |
 | `raw_stdout_normalized_path` | DC-19 canonical-stdout path (present only when normalization changed content) |
@@ -1001,11 +1014,16 @@ kill switch forced Gemini ->
 
 - The wrapper consults `intent.expected_cli` first. When the intent
   declares `expected_cli: agy`, the AGY substrate is selected even
-  without `--expected-cli agy` on the command line — the new adopter
-  norm. When the intent declares `expected_cli: gemini` (or omits
-  the field entirely), the wrapper continues to dispatch through
-  Gemini CLI under the legacy path; no tooling change is required
-  for pre-Slice-5 adopters.
+  without `--expected-cli agy` on the command line. For
+  `manifest_version: "1.10.1"` and newer, generated Gemini-family
+  dispatch intent entries MUST declare `expected_cli: agy`. Intentional
+  direct Gemini CLI dispatch must declare `expected_cli: gemini` plus a
+  non-empty `legacy_execution_cli_override_reason`; omitting
+  `expected_cli` or using Gemini-direct without the reason fails with
+  `legacy-gemini-without-override`.
+- Legacy pre-v1.10.1 intents that declare `expected_cli: gemini` (or
+  omit the field entirely) continue to dispatch through Gemini CLI under
+  the legacy path.
 - Explicit `--expected-cli agy` runs AGY when healthy. When AGY is
   unhealthy and the dispatch intent declares an
   `execution_cli_fallback` policy that permits `gemini` and the
@@ -1030,9 +1048,9 @@ dispatches:
     family: gemini
     expected_provider: gemini
     expected_cli: agy
-    expected_model: auto
-    execution_cli_fallback:
-      allowed: true
+	    expected_model: auto
+	    execution_cli_fallback:
+	      allowed: true
       allowed_clis:
         - gemini
       allowed_reason_codes:
@@ -1040,7 +1058,19 @@ dispatches:
         - agy-missing
         - agy-unhealthy
         - agy-flag-drift
-        - agy-auth-unobservable
+	        - agy-auth-unobservable
+	```
+
+For intentional Gemini-direct dispatch on new AGY-aware work:
+
+```yaml
+manifest_version: "1.10.1"
+dispatches:
+  - dispatch_id: <deliverable>-B.1-gemini-peer
+    family: gemini
+    expected_provider: gemini
+    expected_cli: gemini
+    legacy_execution_cli_override_reason: "Pinned legacy Gemini CLI for <narrow reason>."
 ```
 
 **Result shape under fallback.**

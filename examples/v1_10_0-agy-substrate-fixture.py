@@ -14,6 +14,8 @@ provenance loop does not cover:
      no result entry is appended.
   3. AGY flag drift (--help omits --print / --print-timeout). Same
      halt behavior as case 2.
+  4. AGY stdin prompt delivery. The wrapper must not pass prompt text
+     as argv; receipts record stdin_path / stdin_sha256 for AGY.
 
 The fixture stubs the AGY binary as a small shell script whose
 behavior is selected by AGY_FIXTURE_MODE. The wrapper resolves the
@@ -124,10 +126,44 @@ case "$1" in
     ;;
   --sandbox)
     # Dispatch invocation. The wrapper passes:
-    #   agy --sandbox --print --print-timeout <N> <prompt>
+    #   agy --sandbox --print --print-timeout <N>
+    # with the prompt body on stdin.
+    stdin_payload="$(cat)"
     case "$mode" in
       stdout_429)
         echo "WARNING: RESOURCE_EXHAUSTED — rate limit hit; not retrying"
+        exit 0
+        ;;
+      stdin_required)
+        if [[ "$#" -ne 4 ]]; then
+          echo "agy stub: expected stdin prompt delivery with 4 argv entries, got $# args: $*" >&2
+          exit 64
+        fi
+        if [[ "$stdin_payload" != *"Review the AGY fixture"* ]]; then
+          echo "agy stub: expected AGY fixture prompt on stdin" >&2
+          exit 64
+        fi
+        cat <<'VERDICT'
+---
+phase: B.1
+role: peer
+family: gemini
+deliverable_id: v1-10-1-agy-stdin-fixture
+status: completed
+evidence_labels_used:
+  - static-inspection
+---
+
+# AGY stdin fixture verdict
+
+## Verdict
+
+Approve
+
+The stub confirms the dispatch wrapper sends AGY prompt content through
+stdin and keeps argv limited to wrapper-owned flags. The fixture body is
+static text; it exists only to exercise receipt provenance.
+VERDICT
         exit 0
         ;;
       healthy)
@@ -321,7 +357,8 @@ def invoke_wrapper(*, intent: Path, result: Path, prompt: Path, artifact: Path,
                    orchestrator_family: str | None = None,
                    extra_path_dir: Path | None = None,
                    expected_cli: str = "agy",
-                   cli_binary: Path | None = None) -> subprocess.CompletedProcess[str]:
+                   cli_binary: Path | None = None,
+                   extra_args: list[str] | None = None) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
     env["AGY_FIXTURE_MODE"] = mode
     if extra_env:
@@ -353,6 +390,8 @@ def invoke_wrapper(*, intent: Path, result: Path, prompt: Path, artifact: Path,
     ]
     if orchestrator_family:
         argv.extend(["--orchestrator-family", orchestrator_family])
+    if extra_args:
+        argv.extend(extra_args)
     return subprocess.run(
         argv,
         cwd=ROOT,
@@ -418,6 +457,147 @@ def case_stdout_429(tmp: Path, agy_bin: Path) -> None:
     if "RESOURCE_EXHAUSTED" not in tail and "rate" not in tail.lower() and "429" not in tail:
         fail("stdout-429 stderr_tail_200 evidence", f"expected 429 evidence in stderr_tail_200, got {tail!r}", proc)
     passed("stdout-429: refuses M5 fallback + records 429 evidence from stdout")
+
+
+def case_stdin_prompt_delivery(tmp: Path, agy_bin: Path) -> None:
+    reviews = tmp / "stdin-prompt" / "reviews"
+    intent, result, prompt, artifact = make_intent(reviews)
+    proc = invoke_wrapper(
+        intent=intent, result=result, prompt=prompt, artifact=artifact,
+        agy_bin=agy_bin, mode="stdin_required",
+    )
+    if proc.returncode != 0:
+        fail("stdin-prompt wrapper exit", f"expected zero, got {proc.returncode}", proc)
+    data = yaml.safe_load(result.read_text()) or {}
+    results = data.get("results") or []
+    if len(results) != 1:
+        fail("stdin-prompt result count", f"expected 1 result entry, got {len(results)}", proc)
+    res = results[0]
+    if res.get("status") != "completed":
+        fail("stdin-prompt status", f"expected completed, got {res.get('status')!r}", proc)
+    expected_stdin = str(prompt.relative_to(ROOT))
+    if res.get("stdin_path") != expected_stdin:
+        fail(
+            "stdin-prompt stdin_path",
+            f"expected {expected_stdin!r}, got {res.get('stdin_path')!r}",
+            proc,
+        )
+    if res.get("stdin_sha256") != res.get("prompt_sha256"):
+        fail(
+            "stdin-prompt stdin_sha256",
+            "expected stdin_sha256 to mirror prompt_sha256",
+            proc,
+        )
+    argv = res.get("command_argv_redacted") or []
+    if "<prompt-body-redacted>" in argv:
+        fail("stdin-prompt argv redaction", "AGY argv must not include prompt placeholder", proc)
+    if argv != ["agy", "--sandbox", "--print", "--print-timeout", "10m"]:
+        fail("stdin-prompt argv shape", f"unexpected AGY argv redaction: {argv!r}", proc)
+    passed("stdin-prompt: AGY prompt is delivered through stdin and recorded")
+
+
+def case_v1101_gemini_direct_requires_override_reason(tmp: Path) -> None:
+    reviews = tmp / "v1101-legacy-gemini" / "reviews"
+    reviews.mkdir(parents=True, exist_ok=True)
+    rel_root = reviews.relative_to(ROOT)
+
+    def write_intent(expected_cli: str | None, reason: str | None) -> Path:
+        suffix = expected_cli or "missing"
+        intent_path = reviews / f"intent-{suffix}-{bool(reason)}.yaml"
+        dispatch = {
+            "dispatch_id": f"legacy-gemini-{suffix}-{bool(reason)}",
+            "family": "gemini",
+            "role": "peer",
+            "review_mode": "phase-b-spec-review",
+            "expected_provider": "gemini",
+            "expected_model": "auto",
+            "expected_artifact": str(rel_root / f"{suffix}.md"),
+            "prompt_path": str(rel_root / ".prompts" / f"{suffix}.md"),
+            "evidence_cap": "static-inspection",
+            "dispatch_method": "external-cli",
+            "scope": "v1.10.1 Gemini legacy override fixture.",
+            "status": "pending",
+        }
+        if expected_cli is not None:
+            dispatch["expected_cli"] = expected_cli
+        if reason is not None:
+            dispatch["legacy_execution_cli_override_reason"] = reason
+        write(
+            intent_path,
+            yaml.safe_dump(
+                {
+                    "manifest_version": "1.10.1",
+                    "authoring_session_family": "codex",
+                    "artifact_root": str(rel_root),
+                    "dispatches": [dispatch],
+                },
+                sort_keys=False,
+            ),
+        )
+        return intent_path
+
+    missing_cli = write_intent(None, None)
+    legacy_without_reason = write_intent("gemini", None)
+    legacy_with_reason = write_intent("gemini", "Pinned legacy Gemini CLI during staged AGY rollout.")
+
+    for label, intent_path in (
+        ("missing expected_cli", missing_cli),
+        ("legacy without reason", legacy_without_reason),
+    ):
+        proc = subprocess.run(
+            ["bash", str(VERIFY), "--intent", str(intent_path), "--result", str(reviews / f"{label}.yaml")],
+            cwd=ROOT, capture_output=True, text=True,
+        )
+        combined = (proc.stdout or "") + (proc.stderr or "")
+        if proc.returncode == 0:
+            fail(f"v1.10.1 {label}", "expected verifier failure", proc)
+        if "legacy-gemini-without-override" not in combined:
+            fail(
+                f"v1.10.1 {label} diagnostic",
+                "expected legacy-gemini-without-override diagnostic",
+                proc,
+            )
+
+    proc = subprocess.run(
+        ["bash", str(VERIFY), "--intent", str(legacy_with_reason), "--result", str(reviews / "ok.yaml")],
+        cwd=ROOT, capture_output=True, text=True,
+    )
+    if proc.returncode != 0:
+        fail("v1.10.1 legacy with reason", "expected pending verifier success", proc)
+    passed("v1.10.1 Gemini-direct: verifier requires explicit legacy override reason")
+
+
+def case_round2_prompt_artifact_path_drift(tmp: Path, agy_bin: Path) -> None:
+    reviews = tmp / "round2-path-drift" / "reviews"
+    intent, result, prompt, artifact = make_intent(reviews)
+    proc = invoke_wrapper(
+        intent=intent,
+        result=result,
+        prompt=prompt,
+        artifact=artifact,
+        agy_bin=agy_bin,
+        mode="stdin_required",
+        extra_args=[
+            "--append-receipt", str((reviews / "receipt-inventory.yaml").relative_to(ROOT)),
+            "--phase", "B.1",
+            "--template-id", "03-review-board-peer",
+            "--template-version", "v1.10.1",
+            "--round", "2",
+        ],
+    )
+    if proc.returncode != 64:
+        fail("round2 artifact-path drift exit", f"expected exit 64, got {proc.returncode}", proc)
+    if "prompt-artifact-path-drift" not in proc.stderr:
+        fail(
+            "round2 artifact-path drift diagnostic",
+            "expected prompt-artifact-path-drift in stderr",
+            proc,
+        )
+    if result.exists():
+        data = yaml.safe_load(result.read_text()) or {}
+        if data.get("results"):
+            fail("round2 artifact-path drift no-result", "preflight must not append a result", proc)
+    passed("round2 prompt preflight: stale artifact paths fail before dispatch")
 
 
 def case_forged_snapshot_rejected(tmp: Path) -> None:
@@ -790,6 +970,9 @@ def main() -> int:
 
         print("::: v1.10.0 AGY substrate behavior fixture :::")
         case_stdout_429(tmp, agy_bin)
+        case_stdin_prompt_delivery(tmp, agy_bin)
+        case_v1101_gemini_direct_requires_override_reason(tmp)
+        case_round2_prompt_artifact_path_drift(tmp, agy_bin)
         case_preflight_halt(tmp, agy_bin, "auth_broken", "auth-broken preflight",
                             expected_diag_token="agy auth status")
         case_preflight_halt(tmp, agy_bin, "auth_stdout_unauth",

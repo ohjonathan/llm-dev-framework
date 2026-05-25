@@ -3,6 +3,18 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
+## v1.10.1 — Open-Issue Remediation (unreleased)
+
+- Hard-fails zero-attempt provider-limited fallback with
+  `zero-attempt-provider-limited-fallback` / `orchestrator-self-grant`.
+- Sends AGY prompt bodies on stdin and records `stdin_path` /
+  `stdin_sha256` for AGY receipts.
+- Requires new Gemini-family dispatch intents to default to
+  `expected_cli: agy`; intentional Gemini-direct v1.10.1 work must carry
+  `legacy_execution_cli_override_reason`.
+- Retargets PR #40's R-27 version-signature gate to v1.10.1 and wires
+  the fixture into `verify-all`.
+
 ## v1.10.0 — Antigravity CLI Migration (released 2026-05-25; Slice 5 closes the workstream — F-FALLBACK closure + default flip landed)
 
 **Adopter impact (read first).** v1.10.0 adds AGY (`agy`) as an opt-in
@@ -367,24 +379,24 @@ the doctrine at the level of "same-family overlap stays
 non-strict" — the v1.9.6 change refines "same-family" into "same-
 provider" but the template's wording subsumes both.
 
-**Deferred to v1.9.7.**
+**Deferred to v1.10.1.**
 
 - `_ver_tuple()` hardening against malformed semver
   (`"1.9.6-rc1"` / `"v1.9.6"` currently parse to `(0,0,0)`,
   silently downgrading every version-gated rule). Mitigated today
   by `verify-schema.sh` rejecting out-of-enum values before
-  `verify-lifecycle.sh` runs; v1.9.7 should fail closed in the
+  `verify-lifecycle.sh` runs; v1.10.1 should fail closed in the
   verifier itself.
 - Queue-item integrity layering between `verify-lifecycle.sh` and
   `verify-re-adjudication.sh`. Operators running only
   `verify-lifecycle.sh` can have `re_adjudication_ref` resolve to
   a queue item with a fabricated `blocked_family_ref`; the latter
-  check is only in `verify-re-adjudication.sh`. v1.9.7 candidate:
+  check is only in `verify-re-adjudication.sh`. v1.10.1 candidate:
   either fold the integrity check into `verify-lifecycle.sh` or
   make `verify-re-adjudication.sh` a hard prerequisite.
 - Transcript SHA-256 semantics for cross-family dispatch artifacts.
   SHA-256s in frontmatter are tamper-evidence, not anti-forgery
-  provenance. v1.9.7 candidate: codify in a doctrine note (likely
+  provenance. v1.10.1 candidate: codify in a doctrine note (likely
   `templates/15-verifier.md` or a new
   `templates/16-cross-family-dispatch.md`) and ensure transcripts
   are git-tracked from creation.
