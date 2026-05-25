@@ -1718,7 +1718,10 @@ and adopter intents continue to work bit-for-bit without change.
 The kill switch (`LLM_DEV_AGY_DISABLE=1`) routes default Gemini-family
 dispatch back to Gemini CLI with `fallback_reason_code: agy-disabled`
 when intent policy permits it; otherwise halts `expected-cli-unavailable`
-(F20 + F21 cover both paths).
+(F20 + F21 cover both paths). Operators can also pass explicit
+`--expected-cli gemini` as a one-shot rollback; if that overrides an
+AGY intent, the wrapper records override provenance and emits no
+fallback fields.
 
 **Surfaces touched.** Schema additive field
 `execution_cli_fallback_supported` on the AGY substrate branch;

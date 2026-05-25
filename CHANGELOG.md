@@ -68,7 +68,10 @@ fallback_reason_detail: "command -v agy returned empty"
 ```
 
 Non-fallback dispatches preserve the pre-Slice-5 receipt shape
-bit-for-bit (the five new fields are absent).
+bit-for-bit (the five new fields are absent). The explicit rollback
+case `--expected-cli gemini` against an AGY intent records separate
+override provenance (`expected_cli_override_applied`, `expected_cli`,
+and `intent_expected_cli`) and still emits no fallback fields.
 
 **Kill switch behavior (Slice 5 update).** `LLM_DEV_AGY_DISABLE=1`
 routes default Gemini-family dispatch to Gemini CLI with
@@ -96,7 +99,9 @@ their intent files to declare `expected_cli: agy`; the
 `--expected-cli` command-line flag becomes optional in this case.
 The operator-side rollback knob is `--expected-cli gemini` (or
 `LLM_DEV_AGY_DISABLE=1` with a declared policy permitting
-`agy-disabled` for the AGY-intent rollback path).
+`agy-disabled` for the AGY-intent rollback path). The CLI override
+path runs Gemini directly and is verified separately from the fallback
+contract.
 
 **Hard invariants preserved.** AGY remains an execution CLI
 substrate for Gemini-family work; there is no `family: agy`, no

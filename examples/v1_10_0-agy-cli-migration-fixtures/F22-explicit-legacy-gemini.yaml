@@ -24,8 +24,11 @@ Slice 5 preserves the operator-side override for adopters who want to
 keep dispatching through Gemini CLI directly. Passing
 `--expected-cli gemini` selects the family-native path unconditionally
 — no AGY preflight, no fallback contract, no Slice 5 result fields.
-The intent must declare `expected_cli: gemini` to satisfy the cross-
-check.
+When the intent already declares `expected_cli: gemini`, the receipt
+is accepted under the legacy exact-check branch. When the operator
+uses `--expected-cli gemini` against an AGY intent, the wrapper records
+override provenance (`expected_cli_override_applied: true`) so the
+verifier can distinguish explicit rollback from undeclared fallback.
 
 ## Intent (explicit legacy Gemini)
 
@@ -76,6 +79,9 @@ results:
 - verifier accepts the receipt under the LEGACY exact-check branch
   (`result.execution_cli == intent.expected_cli`), not the Slice 5
   conditional branch;
+- for AGY-intent rollback, verifier accepts only when the result records
+  `expected_cli_override_applied: true`, `expected_cli: gemini`, and
+  `intent_expected_cli: agy`;
 - AGY-related health checks are skipped entirely (no AGY preflight
   fires when `gemini_via_agy_substrate=0`).
 
@@ -86,4 +92,7 @@ change the legacy explicit-Gemini path. Adopters with existing
 intents that declare `expected_cli: gemini` continue to dispatch
 through Gemini CLI as before; they only need to add `--expected-cli
 gemini` to their wrapper invocation (or leave their tooling untouched
-if it already does so).
+if it already does so). Operators can also use `--expected-cli gemini`
+as a one-shot rollback against an AGY intent without editing the
+intent file; that path records override provenance and remains
+separate from the AGY -> Gemini fallback contract.

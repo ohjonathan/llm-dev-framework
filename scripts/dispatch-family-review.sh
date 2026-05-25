@@ -1290,14 +1290,15 @@ fi
 
 # ---- intent cross-check ---------------------------------------------
 
-intent_check="$(python3 - "$intent_file" "$dispatch_id" "$canonical_family" "${preferred_execution_cli:-$expected_cli}" "$model" "$artifact_path" "$lens" <<'PY'
+intent_check="$(python3 - "$intent_file" "$dispatch_id" "$canonical_family" "${preferred_execution_cli:-$expected_cli}" "$model" "$artifact_path" "$lens" "${expected_cli_override:-}" <<'PY'
 import sys, yaml
-intent_path, did, fam, cli, model, artifact, lens = sys.argv[1:8]
+intent_path, did, fam, cli, model, artifact, lens, cli_override = sys.argv[1:9]
 # v1.10.0 Slice 5: cli is the wrapper PREFERRED execution CLI, not the
 # actual post-fallback value. When switch_to_gemini_fallback fired, the
 # wrapper passes preferred_execution_cli (agy) here; otherwise it passes
-# expected_cli, which already equals intent.expected_cli when no
-# override is in play under the no-policy paths.
+# expected_cli. A non-empty --expected-cli is an operator-side override
+# and is allowed to differ from intent.expected_cli; the result writer
+# records that mismatch so the verifier can audit it later.
 with open(intent_path) as f:
     intent = yaml.safe_load(f) or {}
 entries = [d for d in (intent.get("dispatches") or []) if d.get("dispatch_id") == did]
@@ -1311,7 +1312,10 @@ d = entries[0]
 problems = []
 if d.get("family") != fam:
     problems.append(f"intent.family={d.get('family')!r} != --family={fam!r}")
-if d.get("expected_cli") != cli:
+if cli_override:
+    if cli != cli_override:
+        problems.append(f"--expected-cli override {cli_override!r} != --family derived cli={cli!r}")
+elif d.get("expected_cli") != cli:
     problems.append(f"intent.expected_cli={d.get('expected_cli')!r} != --family derived cli={cli!r}")
 if d.get("expected_model") != model:
     problems.append(f"intent.expected_model={d.get('expected_model')!r} != --model={model!r}")
@@ -3198,6 +3202,7 @@ python3 - \
   "$gemini_via_agy_substrate" "${agy_fatal_class:-}" \
   "$fallback_policy_applied" "$fallback_reason_code" "$fallback_reason_detail" \
   "$preferred_execution_cli" "$fallback_from_execution_cli" \
+  "${expected_cli_override:-}" "${intent_expected_cli:-}" \
 <<'PY'
 import sys, yaml, os, json, tempfile, shutil
 (_script, result_file,
@@ -3225,7 +3230,8 @@ import sys, yaml, os, json, tempfile, shutil
  gemini_via_agy_substrate_str, agy_fatal_class,
  fallback_policy_applied_str, fallback_reason_code_arg,
  fallback_reason_detail_arg, preferred_execution_cli_arg,
- fallback_from_execution_cli_arg) = sys.argv
+ fallback_from_execution_cli_arg,
+ expected_cli_override_arg, intent_expected_cli_arg) = sys.argv
 
 entry = {
     "dispatch_id": dispatch_id,
@@ -3324,9 +3330,11 @@ if agy_fatal_class:
 # both the intent's preferred CLI (`expected_cli` + `preferred_execution_cli`
 # + `fallback_from_execution_cli`, all equal to "agy") and the five
 # fallback-tracking fields. The actual CLI that ran lives in
-# `execution_cli` (already written above as "gemini"). On non-fallback
-# dispatches these keys are absent so legacy result consumers see
-# unchanged shape.
+# `execution_cli` (already written above as "gemini"). On explicit
+# operator rollback (`--expected-cli gemini` against an AGY intent),
+# the wrapper records separate override provenance and does not emit
+# fallback fields, so the verifier can distinguish direct rollback
+# from policy fallback.
 if fallback_policy_applied_str == "1":
     entry["expected_cli"] = preferred_execution_cli_arg
     entry["preferred_execution_cli"] = preferred_execution_cli_arg
@@ -3334,6 +3342,10 @@ if fallback_policy_applied_str == "1":
     entry["fallback_policy_applied"] = True
     entry["fallback_reason_code"] = fallback_reason_code_arg
     entry["fallback_reason_detail"] = fallback_reason_detail_arg
+elif expected_cli_override_arg and expected_cli_override_arg != intent_expected_cli_arg:
+    entry["expected_cli"] = expected_cli_override_arg
+    entry["intent_expected_cli"] = intent_expected_cli_arg
+    entry["expected_cli_override_applied"] = True
 
 if os.path.isfile(result_file):
     with open(result_file) as f:
