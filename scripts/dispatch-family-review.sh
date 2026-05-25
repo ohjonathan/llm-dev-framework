@@ -452,6 +452,16 @@ fi
 # canonical operator override; before Slice 4, ordinary --family
 # gemini without --expected-cli agy continues to select Gemini CLI
 # unchanged, so the kill switch is a no-op for non-substrate dispatch.
+#
+# Slice 4 status: the default flip remains BLOCKED. PR #46 review
+# identified that the exact intent.expected_cli ↔ derived expected_cli
+# cross-check (around line 1153) cannot honestly express the documented
+# `healthy AGY -> legacy Gemini CLI` fallback chain for a single intent
+# without changing verifier semantics (forbidden surface). The Slice 4
+# implementation kept Slice 2 dispatch behavior unchanged and recorded
+# the structural blocker — see
+# review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md
+# Finding F-FALLBACK.
 if [[ "$gemini_via_agy_substrate" == "1" && -n "${LLM_DEV_AGY_DISABLE:-}" ]]; then
   cat >&2 <<EOF
 dispatch-family-review: halting expected-cli-unavailable

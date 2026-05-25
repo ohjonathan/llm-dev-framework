@@ -17,6 +17,16 @@
 #     kill-switch token name. Ordinary Gemini-family dispatch remains
 #     Gemini-default; the AGY default flip lands in Slice 4.
 #
+# Slice 4 status: the default flip remains BLOCKED. PR #46 review
+# identified that the exact intent.expected_cli ↔ derived expected_cli
+# cross-check cannot honestly express the documented `healthy AGY ->
+# legacy Gemini CLI` fallback chain for a single intent without
+# changing verifier semantics (forbidden surface). The Slice 4 surface
+# kept this script unchanged from Slice 1/2/3 and recorded the
+# structural blocker — see
+# review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md
+# Finding F-FALLBACK.
+#
 # Usage:
 #   bash scripts/cli-probe.sh                 # write stanza to stdout
 #   bash scripts/cli-probe.sh --output FILE   # append stanza to FILE
@@ -320,7 +330,7 @@ agy_health_detail() {
   if [[ -n "$kill_switch_value" ]]; then
     emit "Kill switch (\`LLM_DEV_AGY_DISABLE\`) is **SET** in the current environment (\`LLM_DEV_AGY_DISABLE=$kill_switch_value\`); Google-family dispatch forced to Gemini CLI."
   else
-    emit "Kill switch (\`LLM_DEV_AGY_DISABLE\`) is **unset**; AGY may be selected by the wrapper if healthy. Slice 1 keeps Gemini-default; Slice 4 lands the flip and the post-flip kill-switch regression (F14)."
+    emit "Kill switch (\`LLM_DEV_AGY_DISABLE\`) is **unset**; AGY may be selected by the wrapper if healthy. Slice 1 keeps Gemini-default; the Slice 4 default flip remains BLOCKED pending exact-intent contract redesign (PR #46 review — see review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md Finding F-FALLBACK)."
   fi
   emit ""
 }

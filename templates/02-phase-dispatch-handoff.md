@@ -974,6 +974,59 @@ is retired for v1.10.0 and replaced by G-scope-1.5: future verifier
 edits must cite a named substrate exception schema and fixture
 matrix (F8a/F8b are the current pair).
 
+### Gemini-via-AGY default flip (Slice 4 of v1.10.0) — BLOCKED
+
+Slice 4 was scoped to flip the Google-family default execution CLI
+from Gemini CLI to AGY for healthy hosts. **The flip remains BLOCKED**
+following the PR #46 review. The structural blocker is in the existing
+intent/result schema, not in the AGY substrate itself: the documented
+fallback chain
+
+```text
+kill switch forced Gemini -> healthy AGY -> legacy Gemini CLI -> halt no-google-family-cli-available
+```
+
+cannot be honestly expressed for a single `expected_cli: agy` intent
+under the current exact `intent.expected_cli` ↔ derived `expected_cli`
+cross-check ([`scripts/dispatch-family-review.sh`](../scripts/dispatch-family-review.sh)
+around line 1153). The wrapper's auto-resolved AGY-broken fallback to
+Gemini CLI would then trip the cross-check and exit 1 with an
+intent-mismatch error before Gemini CLI can run. Closing this honestly
+requires either a new intent value/field (e.g.
+`accept_legacy_fallback: true`) or softened verifier semantics for the
+agy↔gemini axis — both of which are forbidden surfaces for Slice 4
+(`scripts/verify-family-dispatch.sh`, manifest schema, example
+manifests). See
+[`review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md`](../review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md)
+Finding F-FALLBACK for the reviewer's reproduction and rationale.
+
+**Current behavior (unchanged from Slice 2):**
+
+- Ordinary `--family gemini` dispatch (no `--expected-cli`) continues
+  to select Gemini CLI directly (the family-native default).
+- Explicit `--expected-cli agy` continues to halt
+  `expected-cli-unavailable` when AGY is missing or broken (no silent
+  Gemini fallback).
+- `LLM_DEV_AGY_DISABLE=1` (`<CLI_AGY_DISABLE?>`) continues to force
+  Gemini CLI for explicit AGY-intent dispatches (halts with
+  `expected-cli-unavailable`); it is a no-op for ordinary
+  Gemini-default dispatch.
+- AGY + Gemini CLI continue to count as one google/gemini provider
+  slot. There is no `family: agy`, no `cli_capability_matrix.agy`.
+  Antigravity plugins, plugin install/import inventory, skill
+  activation, hook output, and runtime overlay artifacts (Slice 3)
+  remain `evidence_role: none`.
+
+**Direct-probe readiness ledger.** The Slice 4 implementation captured
+the live AGY substrate readiness evidence (version, help surface,
+verdict-shape dispatch, kill-switch reading, model observability, and
+the AGY 1.0.x auth-subcommand structural limitation) in
+[`review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md`](../review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md)
+with `evidence_role: provenance-only` and
+`strict_p3_evidence: false`. This evidence is useful when the
+follow-up redesign closes the F-FALLBACK gap and a future slice can
+land the actual flip.
+
 ### Wrapper rejection diagnostics (F35, v1.7.0)
 
 When the wrapper rejects an artifact at the F35 shape gate or refuses
