@@ -974,6 +974,85 @@ is retired for v1.10.0 and replaced by G-scope-1.5: future verifier
 edits must cite a named substrate exception schema and fixture
 matrix (F8a/F8b are the current pair).
 
+### Gemini-via-AGY default flip (Slice 4 of v1.10.0)
+
+Slice 4 flips the Google-family default execution CLI from Gemini CLI
+to AGY for healthy hosts. Gemini CLI is **not removed** — it remains
+the legacy fallback and can be forced by the kill switch or by
+explicit operator intent. Provider/family cardinality is unchanged;
+AGY + Gemini CLI continue to count as one google/gemini provider slot
+for strict-P3 purposes.
+
+**Post-flip resolution chain** (mirrored in
+[`scripts/cli-probe.sh`](../scripts/cli-probe.sh) and
+[`scripts/dispatch-family-review.sh`](../scripts/dispatch-family-review.sh)):
+
+```text
+kill switch forced Gemini -> healthy AGY -> legacy Gemini CLI -> halt no-google-family-cli-available
+```
+
+**Intent-authoring guidance for orchestrators after the flip.** Ordinary
+Gemini-family dispatch intents should declare `expected_cli: agy` so
+the intent matches the wrapper's auto-resolved default:
+
+```yaml
+dispatches:
+  - dispatch_id: <DELIVERABLE_ID>-D.2-gemini-adversarial
+    family: gemini
+    expected_provider: gemini
+    expected_cli: agy            # post-flip default
+    expected_model: auto
+```
+
+Operators who want to force the legacy Gemini CLI declare
+`expected_cli: gemini` in the intent and pass `--expected-cli gemini`
+(or simply omit `--expected-cli` and set `LLM_DEV_AGY_DISABLE=1`) to
+the wrapper.
+
+**Wrapper auto-resolution.** When the operator invokes
+`scripts/dispatch-family-review.sh --family gemini` **without**
+`--expected-cli`, the wrapper probes AGY health inline and:
+
+- If `LLM_DEV_AGY_DISABLE` is set → wrapper leaves the substrate
+  unselected; downstream resolution selects Gemini CLI.
+- Else if AGY binary is present + `--print` and `--print-timeout`
+  advertised + `agy auth status` exits 0 without unauth-pattern
+  matches → wrapper promotes the substrate selection to AGY (the
+  derived `expected_cli` becomes `agy`).
+- Else → wrapper leaves the substrate unselected; downstream
+  resolution selects Gemini CLI as the legacy fallback.
+
+Auto-resolution does **not** weaken intent/result verification: the
+downstream intent cross-check still requires `intent.expected_cli`
+to match the wrapper-derived value. Stale intents that declare
+`expected_cli: gemini` against a healthy-AGY host will fail the
+cross-check honestly — operators must either update the intent OR
+pass `--expected-cli gemini` to force the legacy CLI explicitly.
+
+**Kill switch (`<CLI_AGY_DISABLE?>`).** `LLM_DEV_AGY_DISABLE=1` (or
+any non-empty value) forces Gemini CLI for Google-family dispatch
+even when AGY is healthy. An intent that declares
+`expected_cli: agy` alongside an active kill switch halts with
+`expected-cli-unavailable` (this is intentional — the kill switch
+must not silently rewrite an honest intent).
+
+**Cardinality, evidence, and overlay boundaries are unchanged.** AGY
+remains an execution-CLI substrate for Gemini-family work; there is
+no `family: agy`, no `cli_capability_matrix.agy` review family, and
+no new strict-P3 slot. Antigravity plugins, plugin install/import
+inventory, skill activation, hook output, and runtime overlay
+artifacts (Slice 3) remain `evidence_role: none` and never count as
+lifecycle or review evidence.
+
+**Direct-probe readiness ledger.** The Slice 4 implementation
+captured the live readiness evidence (version, help surface, the
+gating verdict-shape dispatch, kill-switch reading, model
+observability, and the known AGY 1.0.x auth-subcommand structural
+limitation) in
+[`review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md`](../review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md)
+with `evidence_role: provenance-only` and
+`strict_p3_evidence: false`.
+
 ### Wrapper rejection diagnostics (F35, v1.7.0)
 
 When the wrapper rejects an artifact at the F35 shape gate or refuses

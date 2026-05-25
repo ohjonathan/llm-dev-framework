@@ -3,6 +3,107 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
+## v1.10.0 — Antigravity CLI Migration (Slice 4 — default flip)
+
+v1.10.0 Slice 4 flips the Google-family default execution CLI from
+Gemini CLI to AGY (Antigravity) for healthy hosts, keeping Gemini CLI
+as the **legacy fallback** (not removed). The flip lands behind the
+`<CLI_AGY_DISABLE?>` kill switch (`LLM_DEV_AGY_DISABLE=1` forces Gemini
+CLI even when AGY is healthy) and behind a gating live verdict-shape
+probe captured in the Slice 4 direct-probes ledger. Provider/family
+cardinality is unchanged — AGY + Gemini CLI continue to count as one
+google/gemini provider slot for strict-P3 purposes.
+
+This is the fourth and final slice of the named v1.10.0 cap amendment
+[PR #39](https://github.com/ohjonathan/llm-dev-framework/pull/39). The
+prior slices (probe/schema PR #43, dispatch/verifier PR #44, runtime
+overlay PR #45) all landed on `main` first. Slice 4 only adds the
+default flip behind a guarded readiness check; the substrate path,
+verifier exception, manifest schema, overlay target, and fixtures came
+from the earlier slices.
+
+**Default-resolution chain (post-flip).**
+
+```text
+kill switch forced Gemini -> healthy AGY -> legacy Gemini CLI -> halt no-google-family-cli-available
+```
+
+**Surfaces edited in Slice 4.**
+
+- [`scripts/cli-probe.sh`](scripts/cli-probe.sh) — Google-family
+  resolution block now reads "AGY is preferred for Google-family
+  dispatch when healthy; Gemini CLI is the legacy fallback (v1.10.0
+  Slice 4 default flip)"; the AGY substrate row note picks up the same
+  wording. No structural changes to `probe_family()` or the combined
+  health check.
+- [`scripts/dispatch-family-review.sh`](scripts/dispatch-family-review.sh)
+  — new Slice 4 auto-resolution block: when `--family gemini` is
+  invoked **without** `--expected-cli` AND the kill switch is off AND
+  AGY is healthy at probe time (binary present, `--print` and
+  `--print-timeout` advertised, `agy auth status` clean per the Slice 2
+  preflight predicates), the wrapper auto-promotes the substrate
+  selection to AGY. Auto-resolution does **not** weaken intent/result
+  verification — the downstream intent cross-check still enforces that
+  `intent.expected_cli` matches the derived `expected_cli`. Stale
+  intents declaring `expected_cli: gemini` against a healthy-AGY host
+  fail the cross-check honestly; operators must either update the
+  intent or pass `--expected-cli gemini` to force the legacy CLI.
+- [`templates/02-phase-dispatch-handoff.md`](templates/02-phase-dispatch-handoff.md)
+  — new "Gemini-via-AGY default flip (Slice 4 of v1.10.0)" subsection
+  documents intent-authoring guidance, wrapper auto-resolution, the
+  kill switch, and the unchanged cardinality / evidence / overlay
+  boundaries.
+- [`tokens.md`](tokens.md) — narrow wording updates to `<CLI_GEMINI?>`
+  (now documented as the legacy Google-family fallback after v1.10.0
+  Slice 4) and `<CLI_AGY?>` (now documented as preferred for healthy
+  hosts). **No net-new AGY tokens** — `<CLI_AGY?>`, `<CLI_AGY_DISABLE?>`,
+  and `<CLI_AGY_TIMEOUT?>` were registered in Slice 1.
+- [`examples/v1_10_0-agy-cli-migration-fixtures/F14-agy-kill-switch.yaml`](examples/v1_10_0-agy-cli-migration-fixtures/F14-agy-kill-switch.yaml)
+  — Slice 1 provenance preserved verbatim at the top level; a new
+  `slice_4_post_flip_capture:` block carries the post-flip live capture
+  (`captures/F14-post-flip-kill-switch.txt`, sha256
+  `346efb486b5e01f47093b86ae94ba5ef728556f5355d2f93ebb491a1c293090e`)
+  proving the kill switch still forces Gemini CLI against the
+  post-flip default-resolution code path. Architecture §10 satisfied.
+
+**Forbidden surfaces — empty diff.** No edits to
+[`scripts/verify-family-dispatch.sh`](scripts/verify-family-dispatch.sh),
+[`scripts/generate-overlays.sh`](scripts/generate-overlays.sh),
+[`scripts/llm-dev`](scripts/llm-dev),
+[`docs/runtime-overlay-architecture.md`](docs/runtime-overlay-architecture.md),
+[`manifest/deliverable-manifest.schema.yaml`](manifest/deliverable-manifest.schema.yaml),
+[`manifest/example-manifest.yaml`](manifest/example-manifest.yaml),
+[`manifest/example-user-facing-manifest.yaml`](manifest/example-user-facing-manifest.yaml),
+or the [`scripts/verify-all.sh`](scripts/verify-all.sh) AGY
+fixture-provenance loop registration.
+
+**Operator rollback.** `LLM_DEV_AGY_DISABLE=1` (`<CLI_AGY_DISABLE?>`)
+forces Gemini CLI for Google-family dispatch even when AGY is healthy.
+An intent declaring `expected_cli: agy` alongside an active kill
+switch halts with `expected-cli-unavailable` (silent fallback is
+refused — the kill switch must not rewrite an honest intent).
+
+**Direct probe ledger.**
+[`review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md`](review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md)
+captures the Slice 4 readiness evidence with
+`evidence_role: provenance-only` and `strict_p3_evidence: false`. The
+live gating probe (a minimal
+`agy --sandbox --print --print-timeout 60s` verdict-shape dispatch)
+produced verdict-shaped stdout against local `agy 1.0.2` (exit 0, ~6
+seconds). The ledger also records a Slice-2-inherited structural
+limitation: AGY 1.0.2 ships no `auth` subcommand, so the wrapper's
+`agy auth status` heuristic cannot prove credential class on this AGY
+generation; the wrapper records `credential_class: unknown` honestly
+and restricted dispatches still fail closed via the existing
+intent-validation path.
+
+**Strict-P3 status.** Slice 4 ships under provider-limited fallback.
+A single Claude implementation session has only two distinct non-author
+review families locally available (codex and gemini; AGY counts as a
+gemini substrate); D.2 / D.3 / D.5 ship as honest blocked stubs with
+`provider_limited_fallback: true`; D.6 + Phase E + retro complete.
+Strict-P3 closure routes to a maintainer multi-CLI dispatch.
+
 ## v1.9.6 — Self-Receipting Dogfood Re-Adjudication
 
 Narrow patch release that closes the v1.9.5 dogfood caveat

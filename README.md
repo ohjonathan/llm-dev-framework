@@ -23,6 +23,37 @@ for cross-repo dependency probes, exact merge authority grants,
 historical receipt-gap disposition, grep-gate self-match linting,
 and generated strict-P3 command blocks.
 
+> **Status note (v1.10.0 — Antigravity CLI Migration, four-slice arc).**
+> v1.10.0 is the named cap amendment from [PR #39](https://github.com/ohjonathan/llm-dev-framework/pull/39)
+> that migrates the Google-family terminal substrate from Gemini CLI
+> to AGY (Antigravity) while preserving every existing strict-P3,
+> provider-cardinality, and evidence invariant. Slice 1 (probe / schema,
+> [PR #43](https://github.com/ohjonathan/llm-dev-framework/pull/43)),
+> Slice 2 (dispatch / verifier,
+> [PR #44](https://github.com/ohjonathan/llm-dev-framework/pull/44)),
+> and Slice 3 (runtime overlay,
+> [PR #45](https://github.com/ohjonathan/llm-dev-framework/pull/45))
+> all landed on `main` first behind explicit opt-in
+> (`--expected-cli agy`). Slice 4 flips the default for ordinary
+> `--family gemini` dispatch: AGY is now preferred for healthy hosts
+> and Gemini CLI is the **legacy fallback** (not removed). Operators
+> roll back at any time with `LLM_DEV_AGY_DISABLE=1`
+> (`<CLI_AGY_DISABLE?>`), which forces Gemini CLI even when AGY is
+> healthy. The wrapper auto-resolves the substrate at dispatch time
+> without weakening intent/result verification — stale intents
+> declaring `expected_cli: gemini` against a healthy-AGY host must
+> either be updated or paired with an explicit `--expected-cli gemini`.
+> AGY and Gemini CLI continue to count as a single google/gemini
+> provider slot for strict-P3; AGY plugin install / import / skill
+> activation / hook output are NOT lifecycle evidence. See the Slice 4
+> CHANGELOG entry and
+> [`review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md`](review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md)
+> for the live readiness ledger (verdict-shape probe against local
+> `agy 1.0.2` gated the flip). The post-flip kill-switch invariant is
+> re-proven by F14
+> ([`examples/v1_10_0-agy-cli-migration-fixtures/F14-agy-kill-switch.yaml`](examples/v1_10_0-agy-cli-migration-fixtures/F14-agy-kill-switch.yaml)
+> `slice_4_post_flip_capture:`).
+
 > **Status note (v1.9.5 — framework-slice self-receipting convention).**
 > v1.9.5 lands the framework-slice self-receipting convention deferred
 > from v1.9.3 retro item #2 and split out of v1.9.4 per the

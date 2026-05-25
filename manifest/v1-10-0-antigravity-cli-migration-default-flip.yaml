@@ -1,0 +1,275 @@
+manifest_version: "1.10.0"
+id: v1-10-0-antigravity-cli-migration-default-flip
+slug: v1-10-0-antigravity-cli-migration-default-flip
+summary: "Slice 4 of v1-10-0-antigravity-cli-migration. Flips the Google-family default execution CLI from Gemini CLI to AGY (Antigravity) for healthy hosts, keeping Gemini CLI as the legacy fallback (not removed). Edits scripts/cli-probe.sh post-flip Google-family resolution wording and the AGY substrate row note. Adds a Slice 4 auto-resolution block to scripts/dispatch-family-review.sh so ordinary --family gemini (no explicit --expected-cli) auto-promotes to AGY when LLM_DEV_AGY_DISABLE is unset and AGY is healthy at probe time, otherwise falls back to Gemini CLI. Adds a new 'Gemini-via-AGY default flip (Slice 4 of v1.10.0)' subsection to templates/02-phase-dispatch-handoff.md documenting intent-authoring guidance, wrapper auto-resolution, the kill switch, and the unchanged cardinality / evidence / overlay boundaries. Narrow tokens.md wording updates to <CLI_GEMINI?> (legacy fallback) and <CLI_AGY?> (preferred for healthy hosts) — NO net-new AGY tokens. Re-executes F14 against the post-flip code path; appends a slice_4_post_flip_capture block to F14-agy-kill-switch.yaml with the live capture under captures/F14-post-flip-kill-switch.txt while preserving the Slice 1 provenance verbatim. Authors a direct-probes ledger under review-board/ with evidence_role: provenance-only and strict_p3_evidence: false documenting the live readiness evidence (version, help surface, the gating verdict-shape dispatch against local agy 1.0.2, kill-switch reading, model observability) and a Slice-2-inherited structural limitation (AGY 1.0.2 ships no `auth` subcommand — the wrapper's auth heuristic is degenerate; credential class is unobservable on AGY 1.0.x and recorded as `unknown` honestly). Preserves dispatch behavior for explicit --expected-cli agy (still halts with expected-cli-unavailable when AGY is broken) and for the kill switch (still forces Gemini). The wrapper's auto-resolution does not weaken intent/result verification — stale intents declaring expected_cli: gemini against a healthy-AGY host fail the existing intent cross-check honestly. Forbidden surfaces (scripts/verify-family-dispatch.sh, scripts/generate-overlays.sh, scripts/llm-dev, docs/runtime-overlay-architecture.md, manifest schema, example manifests, scripts/verify-all.sh AGY fixture-provenance loop registration) are NOT edited. AGY plugin install / import / skill activation / hook output remain non-evidence (Slice 3 boundary preserved). Strict-P3 is NOT certified for Slice 4; the slice ships under provider-limited fallback because a single Claude session has only two distinct non-author review families (codex, gemini) — AGY counts as a gemini substrate, gpt counts as a codex substrate."
+
+deliverable_type: standard
+
+owners:
+  - "Jonathan Oh"
+
+# Slice 4 of v1-10-0-antigravity-cli-migration. Architecture + 4 specs +
+# 5 slice handoffs + meta-orchestrator prompt landed in PR #41
+# (merge 525d7fb, 2026-05-24). Slice 1 (probe-schema) landed in PR #43
+# (merge 559b6da). Slice 2 (dispatch/verifier) landed in PR #44 (merge
+# 5baa94b). Slice 3 (runtime overlay) landed in PR #45 (merge c8718e1).
+# Slice 4 (this slice, default flip + readiness) is the final slice and
+# the only slice authorized to change the Google-family default
+# resolution behavior.
+
+scope:
+  allowed_paths:
+    - manifest/v1-10-0-antigravity-cli-migration-default-flip.yaml
+    - scripts/cli-probe.sh
+    - scripts/dispatch-family-review.sh
+    - templates/02-phase-dispatch-handoff.md
+    - tokens.md
+    - examples/v1_10_0-agy-cli-migration-fixtures/F14-agy-kill-switch.yaml
+    - examples/v1_10_0-agy-cli-migration-fixtures/captures/F14-post-flip-kill-switch.txt
+    - docs/trackers/v1-10-0-antigravity-cli-migration-default-flip.md
+    - docs/retros/v1-10-0-antigravity-cli-migration-default-flip-retro.md
+    - docs/logs/2026-05-24_v1-10-0-antigravity-cli-migration-default-flip.md
+    - review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md
+    - review-board/v1-10-0-antigravity-cli-migration-default-flip-D.2-codex-peer.md
+    - review-board/v1-10-0-antigravity-cli-migration-default-flip-D.2-codex-alignment.md
+    - review-board/v1-10-0-antigravity-cli-migration-default-flip-D.2-codex-adversarial.md
+    - review-board/v1-10-0-antigravity-cli-migration-default-flip-D.3-verdict.md
+    - review-board/v1-10-0-antigravity-cli-migration-default-flip-D.5-gemini-verifier.md
+    - review-board/v1-10-0-antigravity-cli-migration-default-flip-D.6-orchestrator-gate.md
+    - ROADMAP.md
+    - CHANGELOG.md
+    - README.md
+  forbidden_paths:
+    - manifest/deliverable-manifest.schema.yaml
+    - manifest/example-manifest.yaml
+    - manifest/example-user-facing-manifest.yaml
+    - scripts/verify-family-dispatch.sh
+    - scripts/generate-overlays.sh
+    - scripts/llm-dev
+    - docs/runtime-overlay-architecture.md
+    - scripts/verify-all.sh
+    - framework.md
+    - docs/v1.10.0-antigravity-cli-migration-proposal.md
+  forbidden_symbols: []
+  cardinality_assertions:
+    - name: "Slice 4 deliverable manifest exists"
+      command: "test -f manifest/v1-10-0-antigravity-cli-migration-default-flip.yaml && echo OK"
+      expect: "literal:OK"
+    - name: "cli-probe.sh drops the pre-flip 'Slice 1 keeps Gemini-default' wording"
+      command: "grep -c 'Slice 1 keeps Gemini-default' scripts/cli-probe.sh"
+      expect: "literal:0"
+    - name: "cli-probe.sh carries the post-flip 'AGY is preferred' wording"
+      command: "grep -c 'AGY is preferred for Google-family dispatch when healthy' scripts/cli-probe.sh"
+      expect: "gte:1"
+    - name: "dispatch wrapper auto-resolves gemini -> agy when healthy + kill switch unset"
+      command: "grep -c 'Slice 4 default-flip auto-resolution' scripts/dispatch-family-review.sh"
+      expect: "gte:1"
+    - name: "dispatch wrapper auto-resolution leaves substrate unset when kill switch is on"
+      command: "grep -c 'LLM_DEV_AGY_DISABLE' scripts/dispatch-family-review.sh"
+      expect: "gte:3"
+    - name: "Template 02 carries the Slice 4 default-flip subsection"
+      command: "grep -c 'Gemini-via-AGY default flip (Slice 4 of v1.10.0)' templates/02-phase-dispatch-handoff.md"
+      expect: "gte:1"
+    - name: "tokens.md adds NO net-new AGY tokens beyond Slice 1's three"
+      command: "grep -cE '^\\| `<CLI_AGY[A-Z_]*\\?>`' tokens.md"
+      expect: "literal:3"
+    - name: "tokens.md <CLI_GEMINI?> documents post-flip legacy-fallback role"
+      command: "grep -c 'Gemini CLI is the legacy Google-family fallback' tokens.md"
+      expect: "gte:1"
+    - name: "F14 fixture carries slice_4_post_flip_capture block with live capture sha256"
+      command: "grep -c 'slice_4_post_flip_capture:' examples/v1_10_0-agy-cli-migration-fixtures/F14-agy-kill-switch.yaml"
+      expect: "gte:1"
+    - name: "F14 post-flip capture exists and is non-empty"
+      command: "test -s examples/v1_10_0-agy-cli-migration-fixtures/captures/F14-post-flip-kill-switch.txt && echo OK"
+      expect: "literal:OK"
+    - name: "F14 still carries Slice 1 provenance verbatim at top level (required by verify-all.sh loop)"
+      command: "head -10 examples/v1_10_0-agy-cli-migration-fixtures/F14-agy-kill-switch.yaml | grep -c 'slice-1-impl-2026-05-24-2e675ea9'"
+      expect: "gte:1"
+    - name: "direct-probes ledger labels evidence_role: provenance-only"
+      command: "grep -c 'evidence_role: provenance-only' review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md"
+      expect: "gte:1"
+    - name: "direct-probes ledger labels strict_p3_evidence: false"
+      command: "grep -c 'strict_p3_evidence: false' review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md"
+      expect: "gte:1"
+
+artifacts:
+  spec: "docs/specs/v1.10.0-agy-default-flip-readiness-spec.md"
+  family_verdict: "review-board/v1-10-0-antigravity-cli-migration-default-flip-<phase>-<family>-<role>.md"
+  canonical_verdict: "review-board/v1-10-0-antigravity-cli-migration-default-flip-D.3-verdict.md"
+  fix_summary: "review-board/v1-10-0-antigravity-cli-migration-default-flip-D.4-fix-summary.md"
+  verification: "review-board/v1-10-0-antigravity-cli-migration-default-flip-D.5-<family>-verifier.md"
+  final_approval: "review-board/v1-10-0-antigravity-cli-migration-default-flip-D.6-orchestrator-gate.md"
+  retro: "docs/retros/v1-10-0-antigravity-cli-migration-default-flip-retro.md"
+
+model_assignments:
+  - phase: "A"
+    assignments:
+      claude: spec-author
+  - phase: "C"
+    assignments:
+      claude: implementation-author
+  - phase: "D.2"
+    assignments:
+      codex: peer
+      codex_alignment: alignment
+      codex_adversarial: adversarial
+  - phase: "D.5"
+    assignments:
+      gemini: verifier
+  - phase: "D.6"
+    assignments:
+      claude: final-approval
+  - phase: "E"
+    assignments:
+      claude: retro
+
+merge_authority:
+  mode: recommendation_only
+
+cross_repo_dependencies: []
+historical_receipt_gaps: []
+gate_only_invariants: []
+convergence_metrics: []
+
+# Slice 4 operates under provider-limited fallback for the same
+# structural reason as Slices 1, 2, and 3: a single Claude session has
+# only two distinct non-author review families available (codex and
+# gemini) because AGY counts as a gemini substrate and gpt counts as a
+# codex substrate. Strict-P3 (three distinct non-author families) is
+# not achievable in-session. D.2 / D.3 / D.5 review-board artifacts
+# are honest stubs labeled `provider_limited_fallback: true`.
+# Maintainer release actions (commit / tag / push / PR / merge /
+# issue closure) are deferred per the handoff Release Policy. The
+# slice does NOT use the formal `re_adjudication_queue` (mirrors
+# Slices 1-3) — the deferred dispatch is captured in D.6 orchestrator
+# gate, the retro, and the Phase E Ontos log.
+re_adjudication_queue: []
+
+smoke_checks:
+  - phase: "C"
+    checks:
+      - name: "cli-probe.sh parses cleanly"
+        command: "bash -n scripts/cli-probe.sh"
+        expect: "exit-0"
+      - name: "dispatch-family-review.sh parses cleanly"
+        command: "bash -n scripts/dispatch-family-review.sh"
+        expect: "exit-0"
+      - name: "cli-probe.sh renders post-flip Google-family resolution wording (kill switch unset)"
+        command: "bash scripts/cli-probe.sh 2>&1 | grep -c 'AGY is preferred for Google-family dispatch when healthy'"
+        expect: "gte:1"
+      - name: "cli-probe.sh kill-switch SET reading still forces Gemini CLI"
+        command: "LLM_DEV_AGY_DISABLE=1 bash scripts/cli-probe.sh 2>&1 | grep -c 'forced to Gemini CLI'"
+        expect: "gte:1"
+      - name: "AGY fixture-provenance loop still passes for F14 (slice_4_post_flip_capture added)"
+        command: "bash scripts/verify-all.sh 2>&1 | grep -c 'PASS F14-agy-kill-switch'"
+        expect: "gte:1"
+      - name: "verify-frontmatter.sh passes"
+        command: "bash scripts/verify-frontmatter.sh"
+        expect: "exit-0"
+      - name: "verify-schema.sh passes (Slice 4 manifest validates)"
+        command: "bash scripts/verify-schema.sh"
+        expect: "exit-0"
+
+regression_guards:
+  - name: "RG-v1.10.0-df-1-no-pre-flip-wording: cli-probe.sh drops the pre-flip 'Slice 1 keeps Gemini-default; Slice 4 lands the flip' sentence"
+    command: "grep -c 'Slice 1 keeps Gemini-default; Slice 4 lands the flip' scripts/cli-probe.sh"
+    owns_deliverable_id: v1-10-0-antigravity-cli-migration-default-flip
+  - name: "RG-v1.10.0-df-2-post-flip-wording: cli-probe.sh + Template 02 + tokens.md all carry 'legacy fallback' wording for Gemini CLI"
+    command: "grep -lE 'legacy fallback|legacy Gemini' scripts/cli-probe.sh templates/02-phase-dispatch-handoff.md tokens.md | wc -l | tr -d ' '"
+    owns_deliverable_id: v1-10-0-antigravity-cli-migration-default-flip
+  - name: "RG-v1.10.0-df-3-auto-resolution-block-present: dispatch wrapper carries the Slice 4 auto-resolution block"
+    command: "grep -c 'Slice 4 default-flip auto-resolution' scripts/dispatch-family-review.sh"
+    owns_deliverable_id: v1-10-0-antigravity-cli-migration-default-flip
+  - name: "RG-v1.10.0-df-4-no-family-agy-introduced: Slice 4 does not introduce family: agy as an ACTIVE manifest or fixture key"
+    command: "grep -rnE '^[[:space:]]*family:[[:space:]]*agy([[:space:]]|$)' manifest/v1-10-0-antigravity-cli-migration-default-flip.yaml examples/v1_10_0-agy-cli-migration-fixtures/F14-agy-kill-switch.yaml review-board/v1-10-0-antigravity-cli-migration-default-flip-*.md 2>/dev/null | grep -vE '#.*reject' | wc -l | tr -d ' '"
+    owns_deliverable_id: v1-10-0-antigravity-cli-migration-default-flip
+  - name: "RG-v1.10.0-df-5-no-net-new-agy-tokens: tokens.md still carries exactly the three Slice 1 AGY tokens"
+    command: "grep -cE '^\\| `<CLI_AGY[A-Z_]*\\?>`' tokens.md"
+    owns_deliverable_id: v1-10-0-antigravity-cli-migration-default-flip
+  - name: "RG-v1.10.0-df-6-no-forbidden-edits: Slice 4 does NOT modify forbidden surfaces (verify-family-dispatch.sh, generate-overlays.sh, llm-dev, runtime-overlay-architecture.md, schema, example manifests, verify-all.sh, framework.md, proposal body)"
+    command: "git diff main..HEAD -- manifest/deliverable-manifest.schema.yaml manifest/example-manifest.yaml manifest/example-user-facing-manifest.yaml scripts/verify-family-dispatch.sh scripts/generate-overlays.sh scripts/llm-dev docs/runtime-overlay-architecture.md scripts/verify-all.sh framework.md docs/v1.10.0-antigravity-cli-migration-proposal.md | wc -l | tr -d ' '"
+    owns_deliverable_id: v1-10-0-antigravity-cli-migration-default-flip
+  - name: "RG-v1.10.0-df-7-f14-slice-1-provenance-preserved: F14 still carries Slice 1 top-level provenance fields verbatim (required by verify-all.sh AGY fixture-provenance loop)"
+    command: "awk 'BEGIN{seen=0} /^---[[:space:]]*$/{seen++; if(seen==2)exit; next} seen==1{print}' examples/v1_10_0-agy-cli-migration-fixtures/F14-agy-kill-switch.yaml | grep -cE '^(fixture_path|runner_output_sha256|captured_at|session_id|exact_invocation):'"
+    owns_deliverable_id: v1-10-0-antigravity-cli-migration-default-flip
+  - name: "RG-v1.10.0-df-8-direct-probes-non-evidence: direct-probes ledger declares evidence_role: provenance-only and strict_p3_evidence: false"
+    command: "grep -cE 'evidence_role:[[:space:]]+provenance-only|strict_p3_evidence:[[:space:]]+false' review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md"
+    owns_deliverable_id: v1-10-0-antigravity-cli-migration-default-flip
+
+gate_prerequisites:
+  - id: G-test-1
+    category: test
+    description: "scripts/cli-probe.sh and scripts/dispatch-family-review.sh both parse under `bash -n`."
+    verification:
+      command: "bash -n scripts/cli-probe.sh && bash -n scripts/dispatch-family-review.sh"
+      expect: "exit-0"
+  - id: G-test-2
+    category: test
+    description: "cli-probe.sh renders the post-flip Google-family resolution wording when the kill switch is unset."
+    verification:
+      command: "bash scripts/cli-probe.sh 2>&1 | grep -c 'AGY is preferred for Google-family dispatch when healthy'"
+      expect: "gte:1"
+  - id: G-test-3
+    category: test
+    description: "cli-probe.sh kill-switch SET reading still forces Gemini CLI against the post-flip code path (F14 invariant)."
+    verification:
+      command: "LLM_DEV_AGY_DISABLE=1 bash scripts/cli-probe.sh 2>&1 | grep -c 'forced to Gemini CLI'"
+      expect: "gte:1"
+  - id: G-test-4
+    category: test
+    description: "AGY fixture-provenance loop still passes for F14 after slice_4_post_flip_capture is appended."
+    verification:
+      command: "bash scripts/verify-all.sh 2>&1 | grep -c 'PASS F14-agy-kill-switch'"
+      expect: "gte:1"
+  - id: G-test-5
+    category: test
+    description: "scripts/verify-frontmatter.sh and scripts/verify-schema.sh pass after Slice 4 edits."
+    verification:
+      command: "bash scripts/verify-frontmatter.sh && bash scripts/verify-schema.sh"
+      expect: "exit-0"
+  - id: G-scope-4
+    category: scope
+    description: "Slice 4 does NOT modify forbidden surfaces (verify-family-dispatch.sh, generate-overlays.sh, llm-dev, runtime-overlay-architecture.md, manifest schema, example manifests, verify-all.sh, framework.md, proposal body)."
+    verification:
+      command: "git diff main..HEAD -- manifest/deliverable-manifest.schema.yaml manifest/example-manifest.yaml manifest/example-user-facing-manifest.yaml scripts/verify-family-dispatch.sh scripts/generate-overlays.sh scripts/llm-dev docs/runtime-overlay-architecture.md scripts/verify-all.sh framework.md docs/v1.10.0-antigravity-cli-migration-proposal.md | wc -l | tr -d ' '"
+      expect: "literal:0"
+  - id: G-verdict-1
+    category: verdict-presence
+    description: "D.6 orchestrator gate exists and declares the slice's certification status."
+    verification:
+      command: "test -f review-board/v1-10-0-antigravity-cli-migration-default-flip-D.6-orchestrator-gate.md && grep -c 'provider_limited_fallback_complete' review-board/v1-10-0-antigravity-cli-migration-default-flip-D.6-orchestrator-gate.md"
+      expect: "gte:1"
+  - id: G-verdict-2
+    category: verdict-presence
+    description: "Direct-probes ledger exists and labels itself provenance-only / non-strict-P3."
+    verification:
+      command: "test -f review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md && grep -c 'evidence_role: provenance-only' review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md"
+      expect: "gte:1"
+
+self_review_caveats: []
+
+consolidation_mode: external
+
+tracker:
+  path: "docs/trackers/v1-10-0-antigravity-cli-migration-default-flip.md"
+  columns: ["phase", "owner", "status", "artifact", "evidence", "timestamp"]
+
+branch_map:
+  default: "codex/v1-10-0-agy-default-flip"
+
+references:
+  - path: "docs/specs/v1.10.0-agy-default-flip-readiness-spec.md"
+    relevance: "Slice 4 source spec — defines the readiness gate, fixture matrix, direct-probe requirements, minimum AGY version policy, post-flip resolution chain, rollback contract, release-note language, and acceptance criteria."
+  - path: "docs/specs/v1.10.0-agy-google-dispatch-spec.md"
+    relevance: "Slice 2 spec referenced by Slice 4 — defines the Google-family resolution chain (§4) and the wrapper dispatch contract (§5) that Slice 4 extends with auto-resolution. Forbidden-surface boundary for verify-family-dispatch.sh stays in this spec's jurisdiction."
+  - path: "docs/v1.10.0-antigravity-cli-migration-architecture.md"
+    relevance: "Workstream architecture — §10 defines the default-flip model and the F14 post-flip re-execution requirement that Slice 4 satisfies. §4 defines the resolution chain. §11 defines the rollback model."
+  - path: "docs/trackers/v1-10-0-antigravity-cli-migration.md"
+    relevance: "Parent workstream tracker — Slice 4 closes the workstream's implementation arc; the parent tracker will reference Slice 4's PR merge SHA in a separate post-merge mechanical-only restamp."
+  - path: "docs/handoffs/2026-05-23-v1-10-0-antigravity-cli-migration-default-flip-orchestrator-prompt.md"
+    relevance: "Source implementation orchestrator prompt — defines this slice's scope, the entry gate, the implementation obligations, the lifecycle artifact list, the validation block, and the final response status language."
+  - path: "framework.md"
+    relevance: "Cap amendment policy (lines 1107-1120) — Slice 4 ships under the v1-10-0-antigravity-cli-migration named workstream; future restamping commits in this workstream are mechanical-only and forbidden to carry verifier/schema/template/token/script/fixture/runtime-payload changes."
+
+sibling_deliverable_ids: []
+review_rounds: []

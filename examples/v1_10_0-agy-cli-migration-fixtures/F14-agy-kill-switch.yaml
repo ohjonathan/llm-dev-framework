@@ -15,6 +15,29 @@ proves: |
   resolution block. Slice 4 re-executes this fixture against the post-
   flip default-resolution code path and stores the post-flip live
   capture alongside this Slice 1 structural record.
+slice_4_post_flip_capture:
+  slice: 4
+  deliverable_id: v1-10-0-antigravity-cli-migration-default-flip
+  capture_path: examples/v1_10_0-agy-cli-migration-fixtures/captures/F14-post-flip-kill-switch.txt
+  capture_sha256: "346efb486b5e01f47093b86ae94ba5ef728556f5355d2f93ebb491a1c293090e"
+  captured_at: "2026-05-25T00:15:43Z"
+  session_id: slice-4-impl-2026-05-24-claude
+  exact_invocation: "LLM_DEV_AGY_DISABLE=1 bash scripts/cli-probe.sh"
+  agy_observed_version: "1.0.2"
+  gemini_observed_version: "0.43.0"
+  cli_probe_exit_code: 0
+  proves: |
+    The post-Slice-4 default-resolution code path in
+    `scripts/cli-probe.sh` and `scripts/dispatch-family-review.sh`
+    still honors `LLM_DEV_AGY_DISABLE=1` to force Gemini CLI for
+    Google-family dispatch. The captured probe output (sha256 above)
+    contains the kill-switch SET reading verbatim AND the post-flip
+    Google-family resolution chain text (`kill switch forced Gemini ->
+    healthy AGY -> legacy Gemini CLI -> halt
+    no-google-family-cli-available`). Architecture §10 requires this
+    re-execution; citing the Slice 1 result alone is not sufficient
+    because the post-flip resolution code is a different control
+    surface.
 ---
 
 # F14 — AGY kill switch
@@ -61,16 +84,36 @@ Expected reading:
 Kill switch (`LLM_DEV_AGY_DISABLE`) is **SET** in the current environment ...
 ```
 
-## Slice 4 re-execution (post-flip default-resolution)
+## Slice 4 re-execution (post-flip default-resolution) — COMPLETE
 
-After Slice 4 flips the Google-family default from Gemini CLI to
-AGY, F14 MUST be re-executed against the new default-resolution
-code path. Citing the Slice 1 result is NOT sufficient — the post-
-flip kill switch is a different control surface and must be
-independently proven. Architecture § 10 enforces this.
+Slice 4 (`v1-10-0-antigravity-cli-migration-default-flip`)
+re-executed this fixture against the post-flip default-resolution
+code path on `2026-05-25T00:15:43Z`. The capture lives at
+[`captures/F14-post-flip-kill-switch.txt`](captures/F14-post-flip-kill-switch.txt)
+with sha256
+`346efb486b5e01f47093b86ae94ba5ef728556f5355d2f93ebb491a1c293090e`,
+recorded in the frontmatter under `slice_4_post_flip_capture:`.
 
-The Slice 4 capture lives alongside this fixture (e.g.,
-`captures/F14-post-flip-kill-switch.txt`) with its own SHA-256.
+The captured probe stdout contains, verbatim, both the post-flip
+Google-family resolution chain block and the kill-switch SET reading:
+
+```text
+### Google-family resolution (v1.10.0+)
+
+```text
+kill switch forced Gemini  ->  healthy AGY  ->  legacy Gemini CLI  ->  halt no-google-family-cli-available
+```
+
+Kill switch (`LLM_DEV_AGY_DISABLE`) is **SET** in the current environment (`LLM_DEV_AGY_DISABLE=1`); Google-family dispatch forced to Gemini CLI.
+```
+
+The post-flip code path therefore preserves the kill-switch
+invariant: even though AGY is now the default for healthy hosts,
+setting `LLM_DEV_AGY_DISABLE=1` still forces Gemini CLI. Architecture
+§10 satisfied. Slice 4 also extended the
+[`scripts/dispatch-family-review.sh`](../../scripts/dispatch-family-review.sh)
+auto-resolution block to skip AGY promotion when the kill switch is
+set, so the dispatch wrapper agrees with the probe reading.
 
 ## Negative case (kill switch off)
 
