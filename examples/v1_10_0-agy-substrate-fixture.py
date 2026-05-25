@@ -162,6 +162,74 @@ esac
 """
 
 
+GEMINI_STUB = r"""#!/usr/bin/env bash
+# Minimal Gemini stub used by v1.10.0 Slice 5 fallback cases. The
+# wrapper's switch_to_gemini_fallback helper resolves `gemini` via
+# `command -v`, so the runner prepends this stub's directory to PATH.
+# The stub returns a deterministic verdict-shaped stdout so the
+# downstream artifact-write + verifier path can complete without a
+# real Gemini install. AGY-substrate dispatch never reaches this stub
+# unless the wrapper has switched state to the Gemini codepath under
+# the Slice 5 fallback contract.
+case "$1" in
+  --version)
+    echo "0.43.0"
+    exit 0
+    ;;
+  --help)
+    cat <<'HELP'
+Usage: gemini [-p <prompt>] [-m <model>]
+  -p, --prompt   Headless prompt mode (stdout output)
+  -m, --model    Model selector
+HELP
+    exit 0
+    ;;
+  -p)
+    # Verdict-shaped stdout for the wrapper's F35 verdict-shape gate.
+    # The gate requires YAML frontmatter with phase/role/family/
+    # deliverable_id/status (status in {completed, approved}), at
+    # least one ATX heading outside the frontmatter, a `## Verdict`
+    # heading, and a verdict line (Approve / Request changes / Reject
+    # / Concur) directly beneath it. See scripts/_lib/verdict_shape.py.
+    cat <<'OUT'
+---
+phase: B.1
+role: peer
+family: gemini
+deliverable_id: v1-10-0-antigravity-cli-migration-fallback-contract
+status: completed
+---
+
+# AGY -> Gemini fallback fixture verdict
+
+## Verdict
+
+Approve
+
+The Slice 5 Gemini fixture stub emits a deterministic verdict-shaped
+payload so the wrapper-side fallback path can complete its artifact
+write + receipt emit. No review semantics apply; the runner exercises
+only the wrapper-side fallback-field emission contract.
+
+This paragraph intentionally keeps the raw stdout above the verifier's
+minimum substantive-length threshold for Gemini completed receipts. The
+content is static fixture prose, not review evidence: it proves that
+direct Gemini rollback and policy-authorized fallback both write a
+canonical verdict-shaped artifact from wrapper-captured stdout rather
+than from an out-of-band worker file. Keeping the text long also guards
+against regressions where a terse stub would pass the wrapper but fail
+the verifier's F35/F36 stdout-shape predicate.
+OUT
+    exit 0
+    ;;
+  *)
+    echo "gemini-stub: unhandled arg: $*" >&2
+    exit 64
+    ;;
+esac
+"""
+
+
 def make_intent(reviews: Path) -> tuple[Path, Path, Path, Path]:
     prompts = reviews / ".prompts"
     raw = reviews / ".raw"
@@ -211,15 +279,60 @@ status: pending
     return intent, result, prompt, artifact
 
 
+def make_intent_with_fallback_policy(
+    reviews: Path,
+    allowed_clis: list[str] | None = None,
+    allowed_reason_codes: list[str] | None = None,
+) -> tuple[Path, Path, Path, Path]:
+    """v1.10.0 Slice 5: intent factory with execution_cli_fallback policy.
+
+    Mirrors make_intent but adds an execution_cli_fallback block under
+    the lone dispatch entry. allowed_clis defaults to ['gemini'] and
+    allowed_reason_codes defaults to the closed enum from
+    docs/specs/v1.10.0-agy-fallback-contract-spec.md §3. Callers
+    override either list to exercise scope-creep guards (F23) or
+    narrow allowlist behavior (F24/F21 cases).
+    """
+    if allowed_clis is None:
+        allowed_clis = ["gemini"]
+    if allowed_reason_codes is None:
+        allowed_reason_codes = [
+            "agy-disabled",
+            "agy-missing",
+            "agy-unhealthy",
+            "agy-flag-drift",
+            "agy-auth-unobservable",
+        ]
+    intent, result, prompt, artifact = make_intent(reviews)
+    intent_data = yaml.safe_load(intent.read_text())
+    intent_data["dispatches"][0]["execution_cli_fallback"] = {
+        "allowed": True,
+        "allowed_clis": allowed_clis,
+        "allowed_reason_codes": allowed_reason_codes,
+    }
+    write(intent, yaml.safe_dump(intent_data, sort_keys=False))
+    return intent, result, prompt, artifact
+
+
 def invoke_wrapper(*, intent: Path, result: Path, prompt: Path, artifact: Path,
                    agy_bin: Path, mode: str,
                    extra_env: dict[str, str] | None = None,
                    model: str = "auto",
-                   orchestrator_family: str | None = None) -> subprocess.CompletedProcess[str]:
+                   orchestrator_family: str | None = None,
+                   extra_path_dir: Path | None = None,
+                   expected_cli: str = "agy",
+                   cli_binary: Path | None = None) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
     env["AGY_FIXTURE_MODE"] = mode
     if extra_env:
         env.update(extra_env)
+    if extra_path_dir is not None:
+        # v1.10.0 Slice 5: prepend the directory containing the gemini
+        # stub so switch_to_gemini_fallback's `command -v gemini` finds
+        # it. The Slice 5 fallback helper does not honor --cli-binary
+        # for the secondary CLI; PATH-prepend is the supported test
+        # affordance.
+        env["PATH"] = f"{extra_path_dir}{os.pathsep}{env.get('PATH', '')}"
     rel_artifact = artifact.relative_to(ROOT)
     rel_prompt = prompt.relative_to(ROOT)
     rel_intent = intent.relative_to(ROOT)
@@ -227,7 +340,7 @@ def invoke_wrapper(*, intent: Path, result: Path, prompt: Path, artifact: Path,
     argv = [
         "bash", str(DISPATCH),
         "--family", "gemini",
-        "--expected-cli", "agy",
+        "--expected-cli", expected_cli,
         "--lens", "peer",
         "--prompt-file", str(rel_prompt),
         "--model", model,
@@ -235,7 +348,7 @@ def invoke_wrapper(*, intent: Path, result: Path, prompt: Path, artifact: Path,
         "--artifact-path", str(rel_artifact),
         "--intent-file", str(rel_intent),
         "--result-file", str(rel_result),
-        "--cli-binary", str(agy_bin),
+        "--cli-binary", str(cli_binary or agy_bin),
         "--test-mode",
     ]
     if orchestrator_family:
@@ -386,6 +499,150 @@ def case_forged_snapshot_rejected(tmp: Path) -> None:
     passed("forged-snapshot: verifier rejects denied_models mismatch")
 
 
+def case_fallback_missing_snapshot_rejected(tmp: Path) -> None:
+    # PR #48 review regression: a Slice 5 fallback receipt has
+    # result.execution_cli=gemini, but its preferred/fallback-from CLI
+    # is still AGY. Active model_restrictions must therefore require
+    # the AGY-keyed intent_model_restrictions snapshot even though the
+    # actual CLI was Gemini.
+    reviews = tmp / "fallback-missing-snapshot" / "reviews"
+    reviews.mkdir(parents=True, exist_ok=True)
+    intent_path = reviews / "intent.yaml"
+    result_path = reviews / "result.yaml"
+    rel_root = reviews.relative_to(ROOT)
+    intent = {
+        "authoring_session_family": "codex",
+        "artifact_root": str(rel_root),
+        "model_restrictions": {
+            "gemini": {"denied_models": ["gemini-2.5-flash"]},
+        },
+        "dispatches": [
+            {
+                "dispatch_id": "fallback-missing-snapshot-fixture",
+                "family": "gemini",
+                "role": "peer",
+                "review_mode": "phase-b-spec-review",
+                "expected_provider": "gemini",
+                "expected_cli": "agy",
+                "expected_model": "auto",
+                "expected_artifact": str(rel_root / "fallback.md"),
+                "prompt_path": str(rel_root / ".prompts" / "fallback.md"),
+                "evidence_cap": "static-inspection",
+                "dispatch_method": "external-cli",
+                "scope": "Fallback missing-snapshot verifier guard fixture.",
+                "status": "pending",
+                "execution_cli_fallback": {
+                    "allowed": True,
+                    "allowed_clis": ["gemini"],
+                    "allowed_reason_codes": ["agy-missing"],
+                },
+            }
+        ],
+    }
+    write(intent_path, yaml.safe_dump(intent, sort_keys=False))
+    forged_result = {
+        "results": [
+            {
+                "dispatch_id": "fallback-missing-snapshot-fixture",
+                "family": "gemini",
+                "role": "peer",
+                "execution_provider": "gemini",
+                "execution_cli": "gemini",
+                "expected_cli": "agy",
+                "preferred_execution_cli": "agy",
+                "fallback_from_execution_cli": "agy",
+                "fallback_policy_applied": True,
+                "fallback_reason_code": "agy-missing",
+                "fallback_reason_detail": "command -v agy returned empty",
+                "model_id": "auto",
+                "resolved_model": "gemini-1.5-pro",
+                "status": "completed",
+                "dispatch_method": "external-cli",
+                # intent_model_restrictions intentionally omitted.
+            }
+        ],
+    }
+    write(result_path, yaml.safe_dump(forged_result, sort_keys=False))
+    proc = subprocess.run(
+        ["bash", str(VERIFY), "--intent", str(intent_path), "--result", str(result_path)],
+        cwd=ROOT, capture_output=True, text=True,
+    )
+    combined = (proc.stdout or "") + (proc.stderr or "")
+    if proc.returncode == 0:
+        fail("fallback-missing-snapshot verifier exit", "expected non-zero, got 0", proc)
+    if "missing intent_model_restrictions snapshot" not in combined:
+        fail("fallback-missing-snapshot diagnostic",
+             "expected missing snapshot diagnostic in verifier output", proc)
+    passed("fallback-missing-snapshot: verifier rejects fallback receipt without AGY policy snapshot")
+
+
+def case_expected_cli_gemini_override_for_agy_intent(
+    tmp: Path,
+    agy_bin: Path,
+    gemini_bin: Path,
+) -> None:
+    # PR #48 review regression: --expected-cli gemini is documented as
+    # the operator rollback path even when the intent's preferred CLI is
+    # AGY. The wrapper should run Gemini directly, record override
+    # provenance, and the verifier should accept that as direct
+    # operator override rather than policy fallback.
+    reviews = tmp / "expected-cli-gemini-override" / "reviews"
+    intent, result, prompt, artifact = make_intent(reviews)
+    proc = invoke_wrapper(
+        intent=intent,
+        result=result,
+        prompt=prompt,
+        artifact=artifact,
+        agy_bin=agy_bin,
+        mode="healthy",
+        expected_cli="gemini",
+        cli_binary=gemini_bin,
+    )
+    if proc.returncode != 0:
+        fail("expected-cli-gemini-override wrapper exit",
+             f"expected zero, got {proc.returncode}", proc)
+    if "intent cross-check failed" in proc.stderr:
+        fail("expected-cli-gemini-override cross-check",
+             "override should satisfy the intent cross-check", proc)
+    data = yaml.safe_load(result.read_text()) or {}
+    results = data.get("results") or []
+    if len(results) != 1:
+        fail("expected-cli-gemini-override result count",
+             f"expected one result entry, got {len(results)}", proc)
+    entry = results[0]
+    if entry.get("execution_cli") != "gemini":
+        fail("expected-cli-gemini-override execution_cli",
+             f"expected gemini, got {entry.get('execution_cli')!r}", proc)
+    if entry.get("expected_cli_override_applied") is not True:
+        fail("expected-cli-gemini-override provenance",
+             "expected expected_cli_override_applied=true", proc)
+    if entry.get("expected_cli") != "gemini":
+        fail("expected-cli-gemini-override expected_cli",
+             f"expected gemini, got {entry.get('expected_cli')!r}", proc)
+    if entry.get("intent_expected_cli") != "agy":
+        fail("expected-cli-gemini-override intent_expected_cli",
+             f"expected agy, got {entry.get('intent_expected_cli')!r}", proc)
+    forbidden_fallback_fields = {
+        "preferred_execution_cli",
+        "fallback_from_execution_cli",
+        "fallback_policy_applied",
+        "fallback_reason_code",
+        "fallback_reason_detail",
+    }
+    present = sorted(forbidden_fallback_fields.intersection(entry.keys()))
+    if present:
+        fail("expected-cli-gemini-override fallback fields",
+             f"direct override must not emit fallback fields, found {present!r}", proc)
+    verify_proc = subprocess.run(
+        ["bash", str(VERIFY), "--intent", str(intent), "--result", str(result)],
+        cwd=ROOT, capture_output=True, text=True,
+    )
+    if verify_proc.returncode != 0:
+        fail("expected-cli-gemini-override verifier",
+             f"expected verifier success, got {verify_proc.returncode}", verify_proc)
+    passed("expected-cli-gemini-override: AGY intent can roll back to Gemini with verifier acceptance")
+
+
 def case_literal_model_rejected(tmp: Path, agy_bin: Path) -> None:
     # AGY ignores -m/--model in v1.10.0 and has no model banner, so a
     # literal --model value cannot be enforced. The wrapper must
@@ -437,11 +694,99 @@ def case_preflight_halt(tmp: Path, agy_bin: Path, mode: str, label: str,
     passed(f"{label}: preflight halts before AGY invocation")
 
 
+def case_slice5_fallback_succeeds(tmp: Path, agy_bin: Path, gemini_bin_dir: Path,
+                                    mode: str, expected_reason_code: str,
+                                    label: str,
+                                    extra_env: dict[str, str] | None = None,
+                                    scope_id: str | None = None) -> None:
+    """v1.10.0 Slice 5: AGY-unhealthy + policy permits fallback → Gemini runs.
+
+    Exercises F19 (auth_broken / flag_drift with policy) and F21 (kill
+    switch with policy). The wrapper is expected to switch state to
+    the Gemini codepath, run the Gemini stub, and emit a receipt with
+    the five Slice 5 fallback fields populated.
+    """
+    scope = scope_id or mode
+    reviews = tmp / f"slice5-fallback-{scope}" / "reviews"
+    intent, result, prompt, artifact = make_intent_with_fallback_policy(reviews)
+    proc = invoke_wrapper(
+        intent=intent, result=result, prompt=prompt, artifact=artifact,
+        agy_bin=agy_bin, mode=mode,
+        extra_env=extra_env,
+        extra_path_dir=gemini_bin_dir,
+    )
+    if proc.returncode != 0:
+        fail(f"{label} wrapper exit", f"expected zero, got {proc.returncode}", proc)
+    if "AGY → Gemini CLI fallback" not in proc.stderr and "kill switch → Gemini CLI fallback" not in proc.stderr:
+        fail(f"{label} diagnostic", "expected fallback diagnostic in stderr", proc)
+    if not result.exists():
+        fail(f"{label} result", "expected dispatch-result.yaml to exist after successful fallback", proc)
+    data = yaml.safe_load(result.read_text()) or {}
+    results = data.get("results") or []
+    if not results:
+        fail(f"{label} result entry", "expected one result entry, got none", proc)
+    entry = results[0]
+    if entry.get("execution_cli") != "gemini":
+        fail(f"{label} execution_cli", f"expected 'gemini', got {entry.get('execution_cli')!r}", proc)
+    if entry.get("expected_cli") != "agy":
+        fail(f"{label} expected_cli", f"expected 'agy', got {entry.get('expected_cli')!r}", proc)
+    if entry.get("preferred_execution_cli") != "agy":
+        fail(f"{label} preferred_execution_cli",
+             f"expected 'agy', got {entry.get('preferred_execution_cli')!r}", proc)
+    if entry.get("fallback_from_execution_cli") != "agy":
+        fail(f"{label} fallback_from_execution_cli",
+             f"expected 'agy', got {entry.get('fallback_from_execution_cli')!r}", proc)
+    if entry.get("fallback_policy_applied") is not True:
+        fail(f"{label} fallback_policy_applied",
+             f"expected True, got {entry.get('fallback_policy_applied')!r}", proc)
+    if entry.get("fallback_reason_code") != expected_reason_code:
+        fail(f"{label} fallback_reason_code",
+             f"expected {expected_reason_code!r}, got {entry.get('fallback_reason_code')!r}", proc)
+    detail = entry.get("fallback_reason_detail")
+    if not isinstance(detail, str) or not detail.strip():
+        fail(f"{label} fallback_reason_detail",
+             f"expected non-empty string, got {detail!r}", proc)
+    passed(f"{label}: AGY → Gemini fallback recorded ({expected_reason_code})")
+
+
+def case_slice5_invalid_policy_rejected(tmp: Path, agy_bin: Path) -> None:
+    """v1.10.0 Slice 5 (F23): scope-creep intents are rejected at arg-time.
+
+    The wrapper validates intent.execution_cli_fallback.allowed_clis
+    against the v1.10.0 narrow scope (must be exactly ['gemini']).
+    Cross-provider variants (codex, claude, gpt) exit 64 before any
+    AGY interaction.
+    """
+    reviews = tmp / "slice5-invalid-policy" / "reviews"
+    intent, result, prompt, artifact = make_intent_with_fallback_policy(
+        reviews,
+        allowed_clis=["codex"],          # scope-creep
+        allowed_reason_codes=["agy-missing"],
+    )
+    proc = invoke_wrapper(
+        intent=intent, result=result, prompt=prompt, artifact=artifact,
+        agy_bin=agy_bin, mode="healthy",
+    )
+    if proc.returncode != 64:
+        fail("invalid-policy exit", f"expected 64, got {proc.returncode}", proc)
+    if "execution_cli_fallback.allowed_clis must be exactly" not in proc.stderr:
+        fail("invalid-policy diagnostic",
+             "expected allowed_clis narrow-scope diagnostic in stderr", proc)
+    if result.exists():
+        data = yaml.safe_load(result.read_text()) or {}
+        if data.get("results"):
+            fail("invalid-policy no-result invariant",
+                 "arg-time rejection must not append a result entry", proc)
+    passed("invalid-policy: cross-provider allowed_clis rejected at arg-time")
+
+
 def main() -> int:
     tmp = Path(tempfile.mkdtemp(prefix=".agy-substrate-fixture-", dir=ROOT))
     try:
         agy_bin = tmp / "bin" / "agy"
         write_executable(agy_bin, AGY_STUB)
+        gemini_bin = tmp / "bin" / "gemini"
+        write_executable(gemini_bin, GEMINI_STUB)
 
         print("::: v1.10.0 AGY substrate behavior fixture :::")
         case_stdout_429(tmp, agy_bin)
@@ -469,6 +814,33 @@ def main() -> int:
                             scope_id="no-env-bypass")
         case_literal_model_rejected(tmp, agy_bin)
         case_forged_snapshot_rejected(tmp)
+        case_fallback_missing_snapshot_rejected(tmp)
+
+        # v1.10.0 Slice 5 cases — F19, F21, F23.
+        print("::: v1.10.0 Slice 5 AGY → Gemini fallback contract cases :::")
+        gemini_bin_dir = tmp / "bin"
+        case_expected_cli_gemini_override_for_agy_intent(tmp, agy_bin, gemini_bin)
+        case_slice5_fallback_succeeds(
+            tmp, agy_bin, gemini_bin_dir,
+            mode="auth_broken",
+            expected_reason_code="agy-auth-unobservable",
+            label="F19 auth-broken-policy-permits",
+        )
+        case_slice5_fallback_succeeds(
+            tmp, agy_bin, gemini_bin_dir,
+            mode="flag_drift",
+            expected_reason_code="agy-flag-drift",
+            label="F19 flag-drift-policy-permits",
+        )
+        case_slice5_fallback_succeeds(
+            tmp, agy_bin, gemini_bin_dir,
+            mode="healthy",
+            expected_reason_code="agy-disabled",
+            label="F21 kill-switch-policy-routes",
+            extra_env={"LLM_DEV_AGY_DISABLE": "1"},
+            scope_id="kill-switch",
+        )
+        case_slice5_invalid_policy_rejected(tmp, agy_bin)
     finally:
         if os.environ.get("KEEP_AGY_SUBSTRATE_FIXTURE") != "1":
             shutil.rmtree(tmp, ignore_errors=True)

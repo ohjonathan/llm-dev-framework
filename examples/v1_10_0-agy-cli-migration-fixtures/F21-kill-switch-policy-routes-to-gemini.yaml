@@ -1,0 +1,107 @@
+---
+id: F21-kill-switch-policy-routes-to-gemini
+fixture_path: examples/v1_10_0-agy-cli-migration-fixtures/F21-kill-switch-policy-routes-to-gemini.yaml
+runner_output_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+runner_output_kind: structural
+captured_at: "2026-05-25T01:00:00Z"
+session_id: slice-5-impl-2026-05-25-a1b2c3d4
+exact_invocation: "LLM_DEV_AGY_DISABLE=1 bash scripts/dispatch-family-review.sh --family gemini ... (intent policy permits agy-disabled)"
+slice: 5
+deliverable_id: v1-10-0-antigravity-cli-migration-fallback-contract
+proves: |
+  When `LLM_DEV_AGY_DISABLE=1` is set AND the dispatch intent declares
+  an `execution_cli_fallback` policy permitting `agy-disabled` and
+  `gemini`, the wrapper routes default Gemini-family dispatch to
+  Gemini CLI with `fallback_reason_code: agy-disabled`. Without the
+  policy, the same kill-switch configuration halts with
+  `expected-cli-unavailable` (F20 sibling case). The kill switch
+  remains the canonical operator rollback knob in v1.10.0.
+---
+
+# F21 — Kill switch + policy routes to Gemini (Slice 5)
+
+The kill switch is load-bearing under the Slice 5 default flip. It
+must let operators force Gemini CLI even when AGY is installed and
+healthy, so they can roll back to the legacy CLI without redeploying.
+Under the Slice 5 fallback contract, the kill switch routes through
+the same `execution_cli_fallback` policy as the AGY-health-failure
+codes; the policy must explicitly authorize `agy-disabled` for the
+kill switch to produce a fallback rather than a halt.
+
+## Intent (with fallback policy permitting agy-disabled)
+
+```yaml
+dispatches:
+  - dispatch_id: example-deliverable-D.2-gemini-adversarial
+    family: gemini
+    expected_provider: gemini
+    expected_cli: agy
+    expected_model: auto
+    role: adversarial
+    execution_cli_fallback:
+      allowed: true
+      allowed_clis:
+        - gemini
+      allowed_reason_codes:
+        - agy-disabled
+```
+
+## Operator invocation
+
+```bash
+LLM_DEV_AGY_DISABLE=1 bash scripts/dispatch-family-review.sh \
+  --family gemini \
+  --lens adversarial \
+  --dispatch-id example-deliverable-D.2-gemini-adversarial \
+  --prompt-file <p> --intent-file <i_policy> --result-file <r> \
+  --artifact-path review-board/example-deliverable-D.2-gemini-adversarial.md
+```
+
+The wrapper observes the kill switch is set, checks the intent
+policy, finds `agy-disabled` in `allowed_reason_codes` and `gemini` in
+`allowed_clis`, routes through Gemini CLI, and emits the five Slice 5
+fallback fields with `fallback_reason_code: agy-disabled`.
+
+## Wrapper-produced result (required shape)
+
+```yaml
+results:
+  - dispatch_id: example-deliverable-D.2-gemini-adversarial
+    family: gemini
+    execution_provider: gemini
+    execution_cli: gemini
+    expected_cli: agy
+    preferred_execution_cli: agy
+    fallback_from_execution_cli: agy
+    fallback_policy_applied: true
+    fallback_reason_code: agy-disabled
+    fallback_reason_detail: "LLM_DEV_AGY_DISABLE=1"
+    resolved_executable_realpath: /Users/<user>/.npm-global/bin/gemini.js
+    cli_version: "0.43.0"
+    artifact_status: completed
+```
+
+## Required assertions
+
+- result `execution_cli: gemini`, `fallback_reason_code: agy-disabled`;
+- result emits all five Slice 5 fallback fields;
+- verifier accepts the receipt under the Slice 5 conditional accept
+  branch;
+- the wrapper diagnostic confirms the fallback path:
+  `dispatch-family-review: kill switch → Gemini CLI fallback (agy-disabled per intent policy)`.
+
+## Negative case (no policy → halt)
+
+When the same `LLM_DEV_AGY_DISABLE=1` environment is paired with an
+intent that declares NO `execution_cli_fallback` policy, the wrapper
+halts with `expected-cli-unavailable` per F20 — the kill switch alone
+does NOT authorize fallback. The operator must declare the policy
+explicitly in the intent.
+
+## Negative case (policy missing agy-disabled in reason codes)
+
+When the intent declares `execution_cli_fallback` with `allowed_clis:
+[gemini]` but `allowed_reason_codes` does NOT include `agy-disabled`
+(e.g., only `agy-missing`), the kill switch halts with
+`expected-cli-unavailable`. The wrapper cannot fall back on a reason
+code the intent did not authorize.

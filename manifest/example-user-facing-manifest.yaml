@@ -195,6 +195,10 @@ cli_capability_matrix:
           observable: true
           source: agy auth status credential class
           secrets_stored: false
+        # (v1.10.0 Slice 5) Declarative opt-in for the AGY → Gemini
+        # intent fallback contract. See
+        # docs/specs/v1.10.0-agy-fallback-contract-spec.md.
+        execution_cli_fallback_supported: true
 
 # (v1.3+) Demo entries for new v1.3 schema fields.
 # See example-manifest.yaml for richer demos + rationale.

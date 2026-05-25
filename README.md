@@ -23,7 +23,7 @@ for cross-repo dependency probes, exact merge authority grants,
 historical receipt-gap disposition, grep-gate self-match linting,
 and generated strict-P3 command blocks.
 
-> **Status note (v1.10.0 — Antigravity CLI Migration; Slice 4 default flip BLOCKED).**
+> **Status note (v1.10.0 — Antigravity CLI Migration; Slice 5 default flip landed under the fallback contract).**
 > v1.10.0 is the named cap amendment from [PR #39](https://github.com/ohjonathan/llm-dev-framework/pull/39)
 > that migrates the Google-family terminal substrate from Gemini CLI
 > to AGY (Antigravity) while preserving every existing strict-P3,
@@ -34,31 +34,31 @@ and generated strict-P3 command blocks.
 > and Slice 3 (runtime overlay,
 > [PR #45](https://github.com/ohjonathan/llm-dev-framework/pull/45))
 > all landed on `main` behind explicit opt-in (`--expected-cli agy`).
-> **Slice 4's actual default flip is BLOCKED** — PR #46 review
-> identified Finding F-FALLBACK (the documented `healthy AGY → legacy
-> Gemini CLI` fallback chain cannot be honestly expressed for a single
-> `expected_cli: agy` intent under the current exact intent/result
-> cross-check, and closing it requires schema or verifier changes that
-> are forbidden Slice 4 surfaces). Per orchestrator-prompt §8 stop
-> condition, Slice 4 reverts the resolution-code changes and ships as
-> a readiness audit + structural blocker recording. Ordinary
-> `--family gemini` dispatch continues to select Gemini CLI on `main`;
-> AGY remains opt-in via explicit `--expected-cli agy`;
-> `LLM_DEV_AGY_DISABLE=1` (`<CLI_AGY_DISABLE?>`) continues to force
-> Gemini CLI for AGY-intent dispatches. AGY and Gemini CLI continue
-> to count as a single google/gemini provider slot for strict-P3; AGY
-> plugin install / import / skill activation / hook output are NOT
-> lifecycle evidence. The Slice 4 live readiness evidence (gating
-> verdict-shape probe against local `agy 1.0.2` DID succeed; F-FALLBACK
-> is unrelated to AGY's runtime behavior) is captured in
-> [`review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md`](review-board/v1-10-0-antigravity-cli-migration-default-flip-direct-probes.md)
-> with `evidence_role: provenance-only` and remains useful as the AGY
-> substrate baseline for the follow-up slice that closes F-FALLBACK
-> and lands the actual flip. See the Slice 4 CHANGELOG entry, the
-> [D.6 gate](review-board/v1-10-0-antigravity-cli-migration-default-flip-D.6-orchestrator-gate.md),
-> and the [retro § 5 + § 7](docs/retros/v1-10-0-antigravity-cli-migration-default-flip-retro.md)
-> for the three F-FALLBACK design options the follow-up can choose
-> from.
+> Slice 4 (default flip readiness, [PR #46](https://github.com/ohjonathan/llm-dev-framework/pull/46))
+> shipped as a readiness audit and BLOCKED the default flip on
+> Finding F-FALLBACK. **Slice 5** closes F-FALLBACK by introducing the
+> narrow AGY → Gemini intent fallback contract documented in
+> [`docs/specs/v1.10.0-agy-fallback-contract-spec.md`](docs/specs/v1.10.0-agy-fallback-contract-spec.md)
+> and lands the actual default flip under that contract. Ordinary
+> `--family gemini` dispatch now prefers AGY on healthy hosts;
+> intent-policy-authorized Gemini fallback handles AGY-unhealthy hosts;
+> intents without a fallback policy preserve pre-Slice-5 exact-check
+> semantics bit-for-bit. Adopters that want to keep the legacy
+> Gemini-direct path pass `--expected-cli gemini` explicitly.
+> `LLM_DEV_AGY_DISABLE=1` (`<CLI_AGY_DISABLE?>`) routes default
+> Gemini-family dispatch back to Gemini CLI with
+> `fallback_reason_code: agy-disabled` when intent policy permits the
+> code; otherwise halts `expected-cli-unavailable`. AGY and Gemini CLI
+> continue to count as a single google/gemini provider slot for
+> strict-P3; AGY plugin install / import / skill activation / hook
+> output are NOT lifecycle evidence. Active `model_restrictions`
+> continue to fail closed under fallback (the snapshot is keyed on
+> intent's `expected_cli`, so a forged receipt that drops the
+> snapshot or claims a denied model is rejected). See the Slice 5
+> CHANGELOG entry, the
+> [D.6 gate](review-board/v1-10-0-antigravity-cli-migration-fallback-contract-D.6-orchestrator-gate.md),
+> and the [retro](docs/retros/v1-10-0-antigravity-cli-migration-fallback-contract-retro.md)
+> for the contract details and the deferred items for v1.11.0+.
 
 > **Status note (v1.9.5 — framework-slice self-receipting convention).**
 > v1.9.5 lands the framework-slice self-receipting convention deferred

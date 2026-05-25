@@ -1,0 +1,111 @@
+---
+id: F23-forged-cross-provider-fallback-rejected
+fixture_path: examples/v1_10_0-agy-cli-migration-fixtures/F23-forged-cross-provider-fallback-rejected.yaml
+runner_output_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+runner_output_kind: structural
+captured_at: "2026-05-25T01:00:00Z"
+session_id: slice-5-impl-2026-05-25-a1b2c3d4
+exact_invocation: "bash scripts/verify-family-dispatch.sh ... (intent with cross-provider allowed_clis OR family: agy)"
+slice: 5
+deliverable_id: v1-10-0-antigravity-cli-migration-fallback-contract
+proves: |
+  The wrapper and verifier hard-reject scope-creep variants of the
+  Slice 5 fallback contract: `allowed_clis` containing anything other
+  than `gemini` (e.g., `codex`, `claude`, `gpt`); intents declaring
+  `family: agy`; and any combination that would generalize the
+  contract beyond the AGY → Gemini single chain in scope for v1.10.0.
+---
+
+# F23 — Forged cross-provider fallback rejected (Slice 5)
+
+The Slice 5 fallback contract is intentionally narrow: AGY → Gemini
+only, under `family: gemini`. The wrapper validates the intent's
+`execution_cli_fallback` policy shape at arg-time, and the verifier
+rejects forged result receipts that attempt to widen the contract.
+Both reject scope-creep at the earliest mechanical boundary.
+
+## Negative case 1 — allowed_clis contains a non-Gemini CLI
+
+Intent fragment:
+
+```yaml
+dispatches:
+  - dispatch_id: example-D.2-codex-fallback-forged
+    family: gemini
+    expected_cli: agy
+    expected_model: auto
+    execution_cli_fallback:
+      allowed: true
+      allowed_clis:
+        - codex          # REJECTED: only `gemini` permitted in v1.10.0
+      allowed_reason_codes:
+        - agy-missing
+```
+
+Wrapper behavior:
+
+```
+dispatch-family-review: refusing — invalid intent.execution_cli_fallback policy
+    execution_cli_fallback.allowed_clis must be exactly ['gemini'] under v1.10.0 (got ['codex'])
+    See docs/specs/v1.10.0-agy-fallback-contract-spec.md §3.
+$ echo $?
+64
+```
+
+Verifier behavior (when the malformed intent is committed without the
+wrapper running):
+
+```
+FAIL ...: execution_cli_fallback: execution_cli_fallback.allowed_clis contains values outside the v1.10.0 narrow scope ['gemini']: ['codex']
+```
+
+## Negative case 2 — allowed_clis contains `claude`
+
+Same shape with `allowed_clis: [claude]`. Same rejection diagnostics.
+
+## Negative case 3 — allowed_clis contains `gpt`
+
+Same shape with `allowed_clis: [gpt]`. Same rejection diagnostics.
+
+## Negative case 4 — intent declares `family: agy`
+
+Intent fragment:
+
+```yaml
+dispatches:
+  - dispatch_id: example-D.2-agy-family-forged
+    family: agy             # REJECTED: there is no `family: agy`
+    expected_cli: agy
+    expected_model: auto
+```
+
+Verifier behavior (the existing Slice 2 `family: agy` rejection at
+`scripts/verify-family-dispatch.sh` continues to apply and is
+independent of the Slice 5 fallback contract):
+
+```
+FAIL ...: family 'agy' is not a review family; AGY is recorded as family=gemini + execution_cli=agy under the Slice 2 substrate exception (docs/specs/v1.10.0-agy-google-dispatch-spec.md §11)
+```
+
+## Required assertions
+
+- wrapper rejects intent with `--expected-cli agy` and
+  `allowed_clis: [codex|claude|gpt|...]` at arg-time (exit 64);
+- wrapper rejects intent with `--family agy` at arg-time (exit 64);
+- verifier rejects committed intent files with the same forged
+  shapes — the diagnostic names the offending field and the
+  v1.10.0 narrow scope;
+- the closed-enum check on `allowed_reason_codes` is independent of
+  the `allowed_clis` check; both fire when violated.
+
+## Forbidden scope-creep summary
+
+- `allowed_clis` MUST be exactly `[gemini]` under v1.10.0;
+- `allowed_reason_codes` MUST be a subset of the closed enum
+  (`agy-missing`, `agy-flag-drift`, `agy-auth-unobservable`,
+  `agy-disabled`, `agy-unhealthy`);
+- `family: agy` MUST NOT appear in any intent or result;
+- `cli_capability_matrix.agy` (a top-level review family) MUST NOT
+  appear in any manifest;
+- the fallback contract MUST NOT be extended to cover non-Google
+  families without a new spec slice.

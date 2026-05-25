@@ -771,6 +771,23 @@ properties:
                     items:
                       type: string
                       minLength: 1
+              execution_cli_fallback_supported:
+                description: |
+                  (v1.10.0+) Optional declarative flag. When `true`, this
+                  execution-CLI substrate participates in the AGY → Gemini
+                  intent fallback contract documented in
+                  `docs/specs/v1.10.0-agy-fallback-contract-spec.md`.
+                  Adopter manifests set this to `true` only on
+                  `cli_capability_matrix.gemini.execution_clis.agy`; the
+                  family-native `gemini` branch leaves it absent (any
+                  value is permitted but has no contract effect on the
+                  family-native execution path). Absence preserves the
+                  pre-Slice-5 exact `intent.expected_cli ==
+                  result.execution_cli` semantics. The contract itself
+                  lives on the dispatch intent and result, not on this
+                  manifest field — this flag is a declarative readiness
+                  marker, not the enforcement mechanism.
+                type: boolean
               credential_provenance:
                 description: |
                   (v1.10.0+) Non-secret credential observation metadata.

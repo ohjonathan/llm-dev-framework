@@ -204,6 +204,51 @@ cli_capability_matrix:
           observable: true
           source: agy auth status credential class
           secrets_stored: false
+        # (v1.10.0 Slice 5) Declarative opt-in marker for the
+        # AGY → Gemini intent fallback contract. Setting this to
+        # true documents that the adopter has reviewed and accepts
+        # the Slice 5 fallback contract on this AGY substrate
+        # branch. Enforcement lives on the dispatch intent and
+        # result, NOT on this manifest field. See
+        # docs/specs/v1.10.0-agy-fallback-contract-spec.md.
+        execution_cli_fallback_supported: true
+
+# (v1.10.0 Slice 5) Reference shape — dispatch intent + result with the
+# AGY → Gemini intent fallback contract enabled. This block is NOT a
+# manifest field; it is reproduced here so adopters can see the contract
+# in one place. The dispatch intent file (separate from this manifest)
+# carries `execution_cli_fallback` under each dispatches[*] entry; the
+# wrapper-produced result file records the five fallback-tracking
+# fields when policy-authorized fallback fires.
+#
+# dispatches:
+#   - dispatch_id: example-D.2-gemini-adversarial
+#     family: gemini
+#     expected_provider: gemini
+#     expected_cli: agy
+#     expected_model: auto
+#     execution_cli_fallback:
+#       allowed: true
+#       allowed_clis:
+#         - gemini
+#       allowed_reason_codes:
+#         - agy-disabled
+#         - agy-missing
+#         - agy-unhealthy
+#         - agy-flag-drift
+#         - agy-auth-unobservable
+#
+# results:
+#   - dispatch_id: example-D.2-gemini-adversarial
+#     family: gemini
+#     execution_provider: gemini
+#     execution_cli: gemini                # actual CLI that ran
+#     expected_cli: agy                    # preferred CLI from intent
+#     preferred_execution_cli: agy         # mirrors intent.expected_cli
+#     fallback_from_execution_cli: agy     # mirrors intent.expected_cli
+#     fallback_policy_applied: true
+#     fallback_reason_code: agy-missing
+#     fallback_reason_detail: "command -v agy returned empty"
 
 smoke_checks:
   - phase: "C"

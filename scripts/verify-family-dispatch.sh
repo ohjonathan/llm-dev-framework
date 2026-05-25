@@ -243,6 +243,21 @@ ALLOW_RE = re.compile(r"^(codex|gemini|claude|gpt|agy)(\.(js|mjs|cjs|py|exe)|-[A
 # exception schema (e.g., the F8a/F8b fixtures) and the fixture
 # matrix that proves the exception, not just an allowlist widening.
 # G-scope-1 is retired for v1.10.0; G-scope-1.5 is its successor.
+#
+# v1.10.0 Slice 5 (F-FALLBACK closure): closed enum of fallback
+# reason codes the wrapper may emit and the intent may authorize.
+# Adding a new code requires updating
+# docs/specs/v1.10.0-agy-fallback-contract-spec.md §3 in the same
+# slice. The verifier rejects any other code at intent or result
+# parse time.
+ALLOWED_FALLBACK_REASON_CODES = frozenset({
+    "agy-missing",
+    "agy-flag-drift",
+    "agy-auth-unobservable",
+    "agy-disabled",
+    "agy-unhealthy",
+})
+ALLOWED_FALLBACK_CLIS = frozenset({"gemini"})
 PROBE_HASH_RE = re.compile(r"^sha256:[a-f0-9]{64}$")
 # Computed once from the active bundle plus the historical v1 bundle
 # prefix so extracted checkouts and old dispatch records both resolve.
@@ -840,6 +855,71 @@ def has_control_char(value):
         ord(ch) in INVISIBLE_CODEPOINTS or unicodedata.category(ch) == "Cf"
         for ch in text
     )
+
+
+def parse_execution_cli_fallback_policy(dispatch):
+    """v1.10.0 Slice 5: parse + validate intent.execution_cli_fallback.
+
+    Returns (policy_dict_or_None, list_of_problems). When the policy is
+    absent or `allowed: false`, returns (None, []). When present and
+    valid, returns (dict, []). When present but malformed, returns
+    (None, [problems...]) so the dispatch loop emits the diagnostics
+    via the existing metadata_problems channel.
+
+    The closed enum is enforced here so downstream verifier checks can
+    trust the policy shape. See
+    docs/specs/v1.10.0-agy-fallback-contract-spec.md §3.
+    """
+    raw = dispatch.get("execution_cli_fallback")
+    if raw is None:
+        return None, []
+    if not isinstance(raw, dict):
+        return None, ["execution_cli_fallback must be a mapping"]
+    problems = []
+    allowed = raw.get("allowed")
+    if not isinstance(allowed, bool):
+        problems.append("execution_cli_fallback.allowed must be boolean")
+        return None, problems
+    if not allowed:
+        return None, []
+    clis = raw.get("allowed_clis") or []
+    if not isinstance(clis, list) or not clis:
+        problems.append(
+            "execution_cli_fallback.allowed_clis must be a non-empty list when allowed=true"
+        )
+    elif any(not isinstance(c, str) for c in clis):
+        problems.append(
+            "execution_cli_fallback.allowed_clis entries must all be strings"
+        )
+    elif set(clis) - ALLOWED_FALLBACK_CLIS:
+        bad = sorted(set(clis) - ALLOWED_FALLBACK_CLIS)
+        problems.append(
+            f"execution_cli_fallback.allowed_clis contains values outside "
+            f"the v1.10.0 narrow scope {sorted(ALLOWED_FALLBACK_CLIS)!r}: {bad!r}"
+        )
+    codes = raw.get("allowed_reason_codes") or []
+    if not isinstance(codes, list) or not codes:
+        problems.append(
+            "execution_cli_fallback.allowed_reason_codes must be a non-empty list when allowed=true"
+        )
+    elif any(not isinstance(c, str) for c in codes):
+        problems.append(
+            "execution_cli_fallback.allowed_reason_codes entries must all be strings"
+        )
+    else:
+        bad_codes = sorted(set(codes) - ALLOWED_FALLBACK_REASON_CODES)
+        if bad_codes:
+            problems.append(
+                f"execution_cli_fallback.allowed_reason_codes contains unknown codes: "
+                f"{bad_codes!r}; allowed enum: {sorted(ALLOWED_FALLBACK_REASON_CODES)!r}"
+            )
+    if problems:
+        return None, problems
+    return {
+        "allowed": True,
+        "allowed_clis": list(clis),
+        "allowed_reason_codes": list(codes),
+    }, []
 
 
 def broad_substitution_match(value):
@@ -1571,6 +1651,14 @@ for d in dispatches:
     metadata_problems = []
     model_policy, model_policy_problems = merge_model_restrictions(intent, d, fam)
     metadata_problems.extend(f"model_restrictions: {p}" for p in model_policy_problems)
+    # v1.10.0 Slice 5: parse + validate the AGY -> Gemini intent
+    # fallback policy. Shape errors surface as metadata_problems so
+    # malformed intents fail early; valid absent policies preserve
+    # pre-Slice-5 exact-check semantics on the cross-check below.
+    fallback_policy, fallback_policy_problems = parse_execution_cli_fallback_policy(d)
+    metadata_problems.extend(
+        f"execution_cli_fallback: {p}" for p in fallback_policy_problems
+    )
     if advisory_only:
         if supersession_mode not in SUPERSESSION_MODES:
             metadata_problems.append(
@@ -2085,20 +2173,131 @@ for d in dispatches:
 
     # B1–B3. Provider / CLI / model match (skip provider/CLI for
     # orchestrator-consolidation entries, which have no CLI).
+    #
+    # v1.10.0 Slice 5: when the intent declares an
+    # execution_cli_fallback policy AND the result records
+    # fallback_policy_applied=true, the strict
+    # `result.execution_cli == intent.expected_cli` check is replaced
+    # with five conditional predicates (allowed_clis membership,
+    # allowed_reason_codes membership, preferred_execution_cli +
+    # fallback_from_execution_cli mirror the intent, fallback_reason_
+    # detail non-empty and control-character-free). Absent policy
+    # preserves the original exact check bit-for-bit. See
+    # docs/specs/v1.10.0-agy-fallback-contract-spec.md §7.
+    result_fallback_applied = res.get("fallback_policy_applied") is True
+    result_expected_cli_override_applied = res.get("expected_cli_override_applied") is True
     if not is_orch_consolidation:
         if res.get("execution_provider") != exp_provider:
             add_problem(f"execution_provider {res.get('execution_provider')!r} != expected {exp_provider!r}")
-        if res.get("execution_cli") != exp_cli:
-            add_problem(f"execution_cli {res.get('execution_cli')!r} != expected {exp_cli!r}")
+        if result_fallback_applied and fallback_policy is None:
+            add_problem(
+                "result.fallback_policy_applied=true but intent declares no "
+                "execution_cli_fallback policy; receipts may not invoke the "
+                "Slice 5 fallback contract without an authorizing intent "
+                "(docs/specs/v1.10.0-agy-fallback-contract-spec.md §7)"
+            )
+        if result_expected_cli_override_applied and result_fallback_applied:
+            add_problem(
+                "expected_cli_override_applied=true cannot be combined with "
+                "fallback_policy_applied=true; the explicit CLI override path "
+                "runs the selected CLI directly and must not masquerade as "
+                "policy fallback"
+            )
+        if fallback_policy is not None and result_fallback_applied:
+            actual_cli = res.get("execution_cli")
+            if actual_cli not in fallback_policy["allowed_clis"]:
+                add_problem(
+                    f"execution_cli {actual_cli!r} is not in intent.execution_cli_fallback.allowed_clis "
+                    f"{fallback_policy['allowed_clis']!r}"
+                )
+            reason_code = res.get("fallback_reason_code")
+            if not isinstance(reason_code, str) or not reason_code:
+                add_problem(
+                    "fallback_policy_applied=true requires a non-empty fallback_reason_code"
+                )
+            elif reason_code not in fallback_policy["allowed_reason_codes"]:
+                add_problem(
+                    f"fallback_reason_code {reason_code!r} is not in intent.execution_cli_fallback.allowed_reason_codes "
+                    f"{fallback_policy['allowed_reason_codes']!r}"
+                )
+            elif reason_code not in ALLOWED_FALLBACK_REASON_CODES:
+                add_problem(
+                    f"fallback_reason_code {reason_code!r} is not in the closed enum "
+                    f"{sorted(ALLOWED_FALLBACK_REASON_CODES)!r}"
+                )
+            preferred = res.get("preferred_execution_cli")
+            if preferred != exp_cli:
+                add_problem(
+                    f"preferred_execution_cli {preferred!r} does not equal intent.expected_cli {exp_cli!r}"
+                )
+            fallback_from = res.get("fallback_from_execution_cli")
+            if fallback_from != exp_cli:
+                add_problem(
+                    f"fallback_from_execution_cli {fallback_from!r} does not equal intent.expected_cli {exp_cli!r}"
+                )
+            detail = res.get("fallback_reason_detail")
+            if not isinstance(detail, str) or not detail.strip():
+                add_problem(
+                    "fallback_policy_applied=true requires a non-empty fallback_reason_detail"
+                )
+            elif has_control_char(detail):
+                add_problem(
+                    "fallback_reason_detail contains control characters; only printable text is permitted"
+                )
+        else:
+            # No fallback policy applied OR no intent policy: enforce
+            # the pre-Slice-5 exact check unless the wrapper recorded
+            # an explicit --expected-cli override. Slice 5 documents
+            # --expected-cli as an operator-side override; the receipt
+            # has to carry enough wrapper-owned provenance for the
+            # verifier to distinguish that path from an undeclared
+            # AGY -> Gemini fallback.
+            if result_expected_cli_override_applied:
+                override_cli = res.get("expected_cli")
+                intent_cli = res.get("intent_expected_cli")
+                if intent_cli != exp_cli:
+                    add_problem(
+                        f"intent_expected_cli {intent_cli!r} does not match intent.expected_cli {exp_cli!r}"
+                    )
+                if override_cli != res.get("execution_cli"):
+                    add_problem(
+                        f"expected_cli override {override_cli!r} does not match execution_cli {res.get('execution_cli')!r}"
+                    )
+                if not (
+                    fam == "gemini"
+                    and exp_cli in ("", "agy")
+                    and res.get("execution_cli") == "gemini"
+                ):
+                    add_problem(
+                        "expected_cli_override_applied=true is only accepted "
+                        "for the Slice 5 Gemini-direct rollback path "
+                        "(intent.expected_cli empty/agy -> execution_cli gemini)"
+                    )
+            elif res.get("execution_cli") != exp_cli:
+                add_problem(f"execution_cli {res.get('execution_cli')!r} != expected {exp_cli!r}")
     if res.get("model_id") != exp_model:
         add_problem(f"model_id {res.get('model_id')!r} != expected {exp_model!r}")
     add_model_restriction_problem("model_id", res.get("model_id"))
     add_model_restriction_problem("resolved_model", res.get("resolved_model"))
 
-    # v1.10.0 Slice 2: AGY substrate active-restriction checks. When
-    # the dispatch is AGY (result.execution_cli == "agy") AND the
-    # merged intent policy is active (non-empty denied_models or
-    # non-empty allowed_models), the result must record:
+    result_cli = str(res.get("execution_cli") or "").lower()
+    exp_cli_lower = str(exp_cli or "").lower()
+    fallback_preferred_cli = str(res.get("preferred_execution_cli") or "").lower()
+    fallback_from_cli = str(res.get("fallback_from_execution_cli") or "").lower()
+    agy_policy_subject = (
+        result_cli == "agy"
+        or (
+            result_fallback_applied
+            and exp_cli_lower == "agy"
+            and (fallback_preferred_cli == "agy" or fallback_from_cli == "agy")
+        )
+    )
+
+    # v1.10.0 Slice 2 + Slice 5: AGY substrate active-restriction checks.
+    # When the selected policy subject is AGY (result.execution_cli ==
+    # "agy", OR a Slice 5 fallback receipt whose preferred/fallback-from
+    # CLI is AGY) AND the merged intent policy is active (non-empty
+    # denied_models or non-empty allowed_models), the result must record:
     #   - intent_model_restrictions snapshot (so the receipt commits
     #     to the policy the wrapper enforced, not a side-channel read);
     #   - credential_class != "unknown" (mirrors the schema's
@@ -2110,22 +2309,23 @@ for d in dispatches:
     # these paths.
     if (
         not is_orch_consolidation
-        and str(res.get("execution_cli") or "").lower() == "agy"
+        and agy_policy_subject
         and (model_policy["denied"] or model_policy["allowed_sets"])
     ):
         if not isinstance(res.get("intent_model_restrictions"), dict):
             add_problem(
-                "AGY receipt missing intent_model_restrictions snapshot under "
-                "active model_restrictions; the receipt must commit to the "
-                "policy the wrapper enforced (docs/specs/v1.10.0-agy-google-"
-                "dispatch-spec.md §7)"
+                "AGY-preferred receipt missing intent_model_restrictions "
+                "snapshot under active model_restrictions; the receipt must "
+                "commit to the policy the wrapper enforced "
+                "(docs/specs/v1.10.0-agy-google-dispatch-spec.md §7; "
+                "docs/specs/v1.10.0-agy-fallback-contract-spec.md §8)"
             )
         cred_class = str(res.get("credential_class") or "").lower()
-        if cred_class == "unknown":
+        if not cred_class or cred_class == "unknown":
             add_problem(
                 "credential-class-unobservable-under-restrictions: AGY "
-                "receipt records credential_class=unknown while intent "
-                "declares active model_restrictions for the selected "
+                "receipt records credential_class missing/unknown while "
+                "intent declares active model_restrictions for the selected "
                 "family.execution_cli (docs/specs/v1.10.0-agy-cli-"
                 "capability-schema-spec.md §5)"
             )
@@ -2137,12 +2337,13 @@ for d in dispatches:
     # pass through (the previous check only verified the field was a
     # dict). The recomputation reuses the verifier's own
     # merge_model_restrictions so both sides derive from the canonical
-    # policy. Scope is AGY-only to avoid pinning the legacy receipt
-    # shape for non-AGY families.
+    # policy. Scope is AGY-policy-subject-only to avoid pinning the
+    # legacy receipt shape for non-AGY families while still covering
+    # Slice 5 fallback receipts where actual execution_cli is gemini.
     snapshot = res.get("intent_model_restrictions")
     if (
         not is_orch_consolidation
-        and str(res.get("execution_cli") or "").lower() == "agy"
+        and agy_policy_subject
         and isinstance(snapshot, dict)
     ):
         expected_denied = sorted(model_policy["denied"])

@@ -1675,6 +1675,82 @@ that follow-up's name. See
 [the retro § 5 + § 7](docs/retros/v1-10-0-antigravity-cli-migration-default-flip-retro.md)
 for the three design options.
 
+**Superseded by Slice 5 (`v1-10-0-antigravity-cli-migration-fallback-contract`).**
+See the next entry — Slice 5 picked option 1 (new intent field) and
+closed F-FALLBACK + landed the default flip under the narrow AGY →
+Gemini intent fallback contract documented in
+[`docs/specs/v1.10.0-agy-fallback-contract-spec.md`](docs/specs/v1.10.0-agy-fallback-contract-spec.md).
+
+### Slice 5 — Fallback contract + default flip landed (F-FALLBACK CLOSED)
+
+**Status.** Implementation landed on `codex/v1-10-0-agy-fallback-contract`
+off `main @ 475248c` (PR #46 Slice 4 merge). Merge SHA: `TBD` (this
+entry will be restamped from `TBD` to the Slice 5 PR's merge SHA in a
+separate post-merge mechanical-only commit per
+[`framework.md` lines 1107-1120](framework.md:1107)). **Default flip
+PERFORMED under the new contract.** Provider-limited fallback complete;
+strict-P3 not certified (single Claude session, 2 non-author families);
+maintainer release actions deferred. Closing slice of the v1.10.0 cap
+amendment.
+
+**Contract (new).** Optional dispatch-intent block
+`execution_cli_fallback: {allowed, allowed_clis: [gemini],
+allowed_reason_codes: [...]}` authorizes the wrapper to fall back from
+AGY to Gemini CLI on enumerated AGY health failures. The result records
+five new fields (`preferred_execution_cli`, `fallback_from_execution_cli`,
+`fallback_policy_applied`, `fallback_reason_code`, `fallback_reason_detail`)
+so the verifier can mechanically distinguish a policy-authorized
+fallback from an undeclared mismatch. The contract is narrow:
+`allowed_clis` is hard-restricted to `[gemini]`, the reason-code enum
+is closed (`agy-missing`, `agy-flag-drift`, `agy-auth-unobservable`,
+`agy-disabled`, `agy-unhealthy`), and absent policies preserve
+pre-Slice-5 exact-check semantics bit-for-bit. See
+[`docs/specs/v1.10.0-agy-fallback-contract-spec.md`](docs/specs/v1.10.0-agy-fallback-contract-spec.md)
+for the full spec.
+
+**Default flip.** Slice 5 is INTENT-DRIVEN. The wrapper consults
+`intent.expected_cli` first: declaring `intent.expected_cli: agy`
+selects the AGY substrate (the new adopter norm) without requiring
+`--expected-cli agy` on the command line; declaring
+`intent.expected_cli: gemini` (or omitting the field) keeps the
+legacy Gemini-direct path. Pre-Slice-5 wrapper-maintenance tooling
+and adopter intents continue to work bit-for-bit without change.
+The kill switch (`LLM_DEV_AGY_DISABLE=1`) routes default Gemini-family
+dispatch back to Gemini CLI with `fallback_reason_code: agy-disabled`
+when intent policy permits it; otherwise halts `expected-cli-unavailable`
+(F20 + F21 cover both paths). Operators can also pass explicit
+`--expected-cli gemini` as a one-shot rollback; if that overrides an
+AGY intent, the wrapper records override provenance and emits no
+fallback fields.
+
+**Surfaces touched.** Schema additive field
+`execution_cli_fallback_supported` on the AGY substrate branch;
+amendments to dispatch + capability-schema + architecture specs;
+tokens.md BLOCKED-marker scrub; wrapper helper `switch_to_gemini_fallback`
++ AGY-failure halt sites + kill-switch handler + result-write
+extension; verifier closed-enum guards + `parse_execution_cli_fallback_policy`
+helper + conditional accept branch; cli-probe.sh BLOCKED-marker scrub;
+template-02 Slice 5 subsection (replaces Slice 4 BLOCKED subsection);
+8 new fixtures F18–F25 + F4/F14/F17 reframes + substrate runner
+extension; full lifecycle artifacts (manifest, tracker, D.2×3 / D.3 /
+D.5 / D.6 stubs, retro, Phase E log).
+
+**Hard invariants preserved.** No `family: agy`. No
+`cli_capability_matrix.agy`. Gemini CLI not removed. AGY + Gemini CLI
+remain one google/gemini provider slot. No edits to forbidden
+surfaces (`scripts/verify-all.sh`, `scripts/generate-overlays.sh`,
+`scripts/llm-dev`, `docs/runtime-overlay-architecture.md`,
+`framework.md`, proposal body). Active `model_restrictions` continue
+to fail closed under fallback (snapshot keyed on intent's
+`expected_cli`; F25 exercises the laundering guard).
+
+**Deferred items.** Maintainer-deferred per the handoff Release
+Policy (commit / tag / push / PR / merge / release / issue closure).
+D.2 codex / D.3 / D.5 gemini reviews are honest stubs labeled
+`provider_limited_fallback: true`. Issue #47 (post-merge
+reconciliation feature request) remains out of scope. F-AUTH
+re-probing deferred to when AGY 1.1.x ships a real `auth` subcommand.
+
 ---
 
 ## v2.0.0 — Manifest generator
