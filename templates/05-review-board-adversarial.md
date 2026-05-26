@@ -23,6 +23,11 @@ depends_on: [framework.md, 01-worker-session-contract.md, 02-phase-dispatch-hand
 **Your role.** You are the Adversarial reviewer for `<DELIVERABLE_ID>` at
 phase `<PHASE_ID>`, family `<FAMILY>`. Your lens is failure.
 
+**Gemini/AGY H1 guard.** When `<FAMILY>` is `gemini` (including Gemini
+work routed through `execution_cli: agy`), the first Markdown content
+line after YAML frontmatter MUST be a single H1 (`# ...`). Do not start
+the body with `## Verdict`, a table, or prose.
+
 **Family-diversity invariant (v1.2+ manifests).** The adversarial family
 MUST differ in **provider** from the author family. Provider is the first
 hyphen-delimited segment of the family name (`claude-opus` and
@@ -312,7 +317,12 @@ Same shape; `static-inspection` evidence allowed.
 ### Minor
 
 ## 9. Verdict
-Approve | Needs Fixes | Re-scope
+Approve | Request changes | Reject | Concur
+
+Verdict-line discipline: the first non-blank line under `## Verdict`
+MUST be exactly one of `Approve`, `Request changes`, `Reject`, or
+`Concur`, with no punctuation or commentary on that line. Explain the
+reasoning on following lines only.
 
 ## 10. Notes
 ```

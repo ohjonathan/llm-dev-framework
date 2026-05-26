@@ -33,6 +33,7 @@
 # Usage:
 #   bash scripts/cli-probe.sh                 # write stanza to stdout
 #   bash scripts/cli-probe.sh --output FILE   # append stanza to FILE
+#   bash scripts/cli-probe.sh --manifest FILE # enforce R-27 version signatures
 #
 # Exit codes:
 #   0 — all probed families produced a row with canonical flags
@@ -54,6 +55,7 @@
 set -u
 
 output=""
+manifest_file=""
 exit_code=0
 
 # Per-family health state, tracked across the family loop so the
@@ -72,18 +74,27 @@ while [[ $# -gt 0 ]]; do
       shift
       output="${1:-}"
       ;;
+    --manifest)
+      shift
+      manifest_file="${1:-}"
+      ;;
     -h|--help)
       sed -n '2,30p' "$0"
       exit 0
       ;;
     *)
       echo "cli-probe: unknown argument: $1" >&2
-      echo "usage: bash scripts/cli-probe.sh [--output FILE]" >&2
+      echo "usage: bash scripts/cli-probe.sh [--output FILE] [--manifest FILE]" >&2
       exit 64
       ;;
   esac
   shift || true
 done
+
+if [[ -n "$manifest_file" && ! -f "$manifest_file" ]]; then
+  echo "cli-probe: --manifest path does not exist: $manifest_file" >&2
+  exit 64
+fi
 
 emit() {
   if [[ -n "$output" ]]; then
@@ -93,12 +104,98 @@ emit() {
   fi
 }
 
+r27_lookup_regex() {
+  local family="$1" execution_cli="$2"
+  [[ -n "$manifest_file" ]] || { printf 'NO_MANIFEST'; return; }
+  python3 - "$manifest_file" "$family" "$execution_cli" <<'PY'
+import sys, yaml
+
+manifest_path, family, execution_cli = sys.argv[1:4]
+canonical = "gemini" if family == "agy" else family
+try:
+    with open(manifest_path) as f:
+        manifest = yaml.safe_load(f) or {}
+except Exception as exc:
+    print("ERR:manifest-load-failed:" + str(exc), end="")
+    sys.exit(0)
+capmat = manifest.get("cli_capability_matrix") or {}
+if not isinstance(capmat, dict):
+    print("ERR:cli_capability_matrix is not a mapping", end="")
+    sys.exit(0)
+keys = [canonical]
+provider = canonical.split("-", 1)[0]
+if provider not in keys:
+    keys.append(provider)
+any_entry = False
+for key in keys:
+    entry = capmat.get(key)
+    if entry is None:
+        continue
+    any_entry = True
+    if not isinstance(entry, dict):
+        print("ERR:cli_capability_matrix." + key + " is not a mapping", end="")
+        sys.exit(0)
+    execs = entry.get("execution_clis") or {}
+    if isinstance(execs, dict) and execution_cli:
+        exec_entry = execs.get(execution_cli)
+        if isinstance(exec_entry, dict):
+            regex = exec_entry.get("expected_version_regex")
+            if isinstance(regex, str) and regex:
+                print("REGEX")
+                print(regex)
+                print(key + ".execution_clis." + execution_cli, end="")
+                sys.exit(0)
+            if regex not in (None, ""):
+                print("ERR:cli_capability_matrix." + key + ".execution_clis." + execution_cli + ".expected_version_regex must be a string", end="")
+                sys.exit(0)
+    regex = entry.get("expected_version_regex")
+    if isinstance(regex, str) and regex:
+        print("REGEX")
+        print(regex)
+        print(key, end="")
+        sys.exit(0)
+    if regex not in (None, ""):
+        print("ERR:cli_capability_matrix." + key + ".expected_version_regex must be a string", end="")
+        sys.exit(0)
+variant_entries = []
+for key in sorted(str(k) for k in capmat.keys()):
+    if not key.startswith(canonical + "-"):
+        continue
+    entry = capmat.get(key)
+    if not isinstance(entry, dict):
+        print("ERR:cli_capability_matrix." + key + " is not a mapping", end="")
+        sys.exit(0)
+    regex = entry.get("expected_version_regex")
+    if isinstance(regex, str) and regex:
+        variant_entries.append((key, regex))
+    elif regex not in (None, ""):
+        print("ERR:cli_capability_matrix." + key + ".expected_version_regex must be a string", end="")
+        sys.exit(0)
+if variant_entries:
+    unique = sorted({regex for _, regex in variant_entries})
+    if len(unique) > 1:
+        print(
+            "cli-probe: WARN: "
+            + canonical
+            + " variants disagree on expected_version_regex; using deterministic first key "
+            + variant_entries[0][0],
+            file=sys.stderr,
+        )
+    print("REGEX")
+    print(variant_entries[0][1])
+    print(variant_entries[0][0], end="")
+    sys.exit(0)
+print("DECLARED_NO_REGEX" if any_entry else "NO_ENTRY", end="")
+PY
+}
+
 probe_family() {
   local family="$1"
   local binary="$2"
   local canonical_flags=("${@:3}")
 
   local bin_path version_out help_out missing_flag=""
+  local r27_lookup r27_first_line expected_regex matched_key
 
   # v1.10.0+: AGY is a Gemini-family execution-CLI substrate, NOT an
   # essential family. AGY missing or AGY flag drift on its own MUST
@@ -124,7 +221,7 @@ probe_family() {
   bin_path="$(command -v "$binary" 2>/dev/null || true)"
   if [[ -z "$bin_path" ]]; then
     emit "| \`$family\` | _(not installed)_ | — | \`command -v $binary\` returned empty; skip dispatch for this family or install the CLI. |"
-    if [[ $is_substrate -eq 0 ]]; then
+    if [[ $is_substrate -eq 0 && "$exit_code" -eq 0 ]]; then
       exit_code=1
     fi
     if [[ "$family" == "agy" ]]; then
@@ -136,6 +233,37 @@ probe_family() {
   fi
 
   version_out="$("$binary" --version 2>&1 | head -1 || true)"
+  local version_signature_note=""
+  if [[ -n "$manifest_file" ]]; then
+    local execution_cli="$family"
+    [[ "$family" == "agy" ]] && execution_cli="agy"
+    r27_lookup="$(r27_lookup_regex "$family" "$execution_cli")"
+    r27_first_line="$(printf '%s\n' "$r27_lookup" | sed -n '1p')"
+    case "$r27_first_line" in
+      NO_MANIFEST|NO_ENTRY)
+        :
+        ;;
+      DECLARED_NO_REGEX)
+        version_signature_note=" R-27: manifest declares this family but no expected_version_regex; passive provenance only."
+        ;;
+      REGEX)
+        expected_regex="$(printf '%s' "$r27_lookup" | sed -n '2p')"
+        matched_key="$(printf '%s' "$r27_lookup" | sed -n '3p')"
+        if printf '%s' "$version_out" | grep -qE "$expected_regex"; then
+          version_signature_note=" R-27: expected_version_regex matched ($matched_key)."
+        else
+          emit "| \`$family\` | \`$version_out\` | \`$binary --version\` | **cli-version-signature-mismatch (R-27).** expected /\`$expected_regex\`/ from \`cli_capability_matrix.$matched_key\`; resolved \`$bin_path\`. |"
+          exit_code=2
+          return
+        fi
+        ;;
+      ERR:*)
+        emit "| \`$family\` | \`$version_out\` | \`$binary --version\` | **R-27 manifest error:** ${r27_first_line#ERR:}. |"
+        exit_code=2
+        return
+        ;;
+    esac
+  fi
 
   # Use --help if the binary supports it; fall back to help subcommand for codex.
   if help_out="$("$binary" --help 2>&1)"; then
@@ -190,7 +318,7 @@ probe_family() {
     return
   fi
 
-  emit "| \`$family\` | \`$version_out\` | \`$invocation\` | $notes |"
+  emit "| \`$family\` | \`$version_out\` | \`$invocation\` | $notes$version_signature_note |"
   if [[ "$family" == "agy" ]]; then
     agy_status="ok"
   elif [[ "$family" == "gemini" ]]; then

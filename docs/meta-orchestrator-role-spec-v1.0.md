@@ -11,18 +11,19 @@ target_release: v1.4.2
 phase: A
 mode_label: framework lifecycle
 depends_on:
+  - framework.md
+  - playbook.md
+  - templates/00-orchestrator-runbook.md
+  - templates/02-phase-dispatch-handoff.md
+  - templates/08-retrospective.md
+  - templates/11-continuation-prompt.md
+  - templates/16-proposal-review.md
+  - tokens.md
+inputs:
   - docs/proposals/2026-04-28_meta-orchestrator-role-proposal.md
   - docs/proposals/2026-04-28_fsm-layering-architecture-note.md
   - docs/trackers/meta-orchestrator-role.md
   - docs/.project-internal/reviews/meta-orchestrator-role-proposal-verdict.md
-  - frameworks/llm-dev-v1/framework.md
-  - frameworks/llm-dev-v1/playbook.md
-  - frameworks/llm-dev-v1/templates/00-orchestrator-runbook.md
-  - frameworks/llm-dev-v1/templates/02-phase-dispatch-handoff.md
-  - frameworks/llm-dev-v1/templates/08-retrospective.md
-  - frameworks/llm-dev-v1/templates/11-continuation-prompt.md
-  - frameworks/llm-dev-v1/templates/16-proposal-review.md
-  - frameworks/llm-dev-v1/tokens.md
 ---
 
 # Spec v1.0 — meta-orchestrator-role

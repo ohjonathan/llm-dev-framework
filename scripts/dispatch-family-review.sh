@@ -11,14 +11,15 @@
 #
 # Usage:
 #   bash scripts/dispatch-family-review.sh \
-#     --family <codex|gemini|claude> \
+#     --family <codex|gemini|claude|gpt> \
 #     --lens <intent.role> \
 #     --prompt-file <path> \
 #     --model <auto|model-id> \
 #     --dispatch-id <id matching intent.dispatches[].dispatch_id> \
 #     --artifact-path <path> \
 #     --intent-file <path to dispatch-intent.yaml> \
-#     --result-file <path to dispatch-result.yaml>
+#     --result-file <path to dispatch-result.yaml> \
+#     [--manifest <path to deliverable manifest>]
 #
 # Variant binding (v1.6+, issue #5 / PR #6 caveat fix):
 #   --family-as <variant>     records the variant family (e.g. claude-sonnet,
@@ -69,6 +70,13 @@
 #                             another provider family).
 #
 # Optional:
+#   --manifest <path>        (v1.10.1+ R-27) deliverable manifest used for
+#                             cli_capability_matrix expected_version_regex
+#                             checks. For new Gemini-family work,
+#                             manifest_version >= 1.10.1 requires AGY by
+#                             default; intentional Gemini-direct dispatch
+#                             must include
+#                             legacy_execution_cli_override_reason.
 #   --artifact-root <path>    (v1.4+ M8) repo-relative path naming the
 #                             boundary root under which expected_artifact,
 #                             --result-file, .prompts/, and .raw/ all
@@ -182,6 +190,7 @@ dispatch_id=""
 artifact_path=""
 intent_file=""
 result_file=""
+manifest_file=""
 cli_binary_override=""
 cap_override=""
 orchestrator_family=""
@@ -268,6 +277,7 @@ while [[ $# -gt 0 ]]; do
     --artifact-path)       shift; artifact_path="${1:-}" ;;
     --intent-file)         shift; intent_file="${1:-}" ;;
     --result-file)         shift; result_file="${1:-}" ;;
+    --manifest)            shift; manifest_file="${1:-}" ;;
     --artifact-root)       shift; artifact_root_arg="${1:-}" ;;
     --adopter-root)        shift; adopter_root_arg="${1:-}" ;;
     --cli-binary)          shift; cli_binary_override="${1:-}" ;;
@@ -430,6 +440,8 @@ esac
 # this point the policy defaults to empty and the cross-check emits the
 # authoritative diagnostic.
 intent_expected_cli=""
+intent_manifest_version=""
+intent_legacy_cli_override_reason=""
 if [[ -f "$intent_file" ]]; then
   _intent_lookup_out="$(python3 - "$intent_file" "$dispatch_id" 2>/dev/null <<'PY'
 import sys, yaml, json
@@ -442,17 +454,21 @@ try:
             if not isinstance(policy, dict):
                 policy = {}
             print(json.dumps({
+                "manifest_version": intent.get("manifest_version") or "",
                 "expected_cli": d.get("expected_cli") or "",
+                "legacy_execution_cli_override_reason": d.get("legacy_execution_cli_override_reason") or "",
                 "fallback_policy": policy,
             }))
             sys.exit(0)
-    print(json.dumps({"expected_cli": "", "fallback_policy": {}}))
+    print(json.dumps({"manifest_version": intent.get("manifest_version") or "", "expected_cli": "", "legacy_execution_cli_override_reason": "", "fallback_policy": {}}))
 except Exception:
-    print(json.dumps({"expected_cli": "", "fallback_policy": {}}))
+    print(json.dumps({"manifest_version": "", "expected_cli": "", "legacy_execution_cli_override_reason": "", "fallback_policy": {}}))
 PY
 )" || _intent_lookup_out=""
   if [[ -n "$_intent_lookup_out" ]]; then
+    intent_manifest_version="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("manifest_version") or "")' 2>/dev/null || true)"
     intent_expected_cli="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("expected_cli") or "")' 2>/dev/null || true)"
+    intent_legacy_cli_override_reason="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("legacy_execution_cli_override_reason") or "")' 2>/dev/null || true)"
     intent_fallback_policy_json="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin).get("fallback_policy") or {}))' 2>/dev/null || echo '{}')"
   fi
   if [[ -z "$intent_fallback_policy_json" ]]; then
@@ -501,6 +517,20 @@ PY
     exit 64
   fi
 fi
+
+intent_version_is_v1101_plus="$(python3 - "$intent_manifest_version" <<'PY'
+import re
+import sys
+
+raw = sys.argv[1].strip()
+match = re.search(r"(\d+)\.(\d+)\.(\d+)", raw)
+if not match:
+    print("false")
+    sys.exit(0)
+version = tuple(int(x) for x in match.groups())
+print("true" if version >= (1, 10, 1) else "false")
+PY
+)"
 
 # v1.10.0 Slice 5: helper — returns 0 if intent.execution_cli_fallback
 # policy permits AGY → Gemini fallback for the given reason code, else 1.
@@ -619,6 +649,31 @@ elif [[ "$family" == "gemini" && "$intent_expected_cli" == "agy" ]]; then
   # under the legacy path, preserving pre-Slice-5 behavior bit-for-bit
   # for existing wrapper-maintenance fixtures and adopter tooling.
   gemini_via_agy_substrate=1
+fi
+
+if [[ "$family" == "gemini" && "$intent_version_is_v1101_plus" == "true" ]]; then
+  if [[ -z "$intent_expected_cli" ]]; then
+    cat >&2 <<EOF
+dispatch-family-review: refusing — legacy-gemini-without-override
+    manifest_version='$intent_manifest_version' Gemini dispatches must
+    declare intent.expected_cli: agy. Direct Gemini CLI is legacy in
+    v1.10.1+ and requires expected_cli: gemini plus a non-empty
+    legacy_execution_cli_override_reason.
+EOF
+    exit 64
+  fi
+  if [[ "$intent_expected_cli" == "gemini" || "$expected_cli_override" == "gemini" ]]; then
+    if [[ -z "$intent_legacy_cli_override_reason" ]]; then
+      cat >&2 <<EOF
+dispatch-family-review: refusing — legacy-gemini-without-override
+    manifest_version='$intent_manifest_version' selected Gemini-direct
+    dispatch without legacy_execution_cli_override_reason. Use
+    expected_cli: agy for ordinary Gemini-family work, or document the
+    intentional legacy Gemini CLI override in the dispatch intent.
+EOF
+      exit 64
+    fi
+  fi
 fi
 
 # v1.10.0 Slice 2 + Slice 5: AGY kill switch. LLM_DEV_AGY_DISABLE=1 (or
@@ -1634,6 +1689,42 @@ case "$artifact_check" in
     ;;
 esac
 
+if [[ "${receipt_round:-1}" =~ ^[0-9]+$ && "${receipt_round:-1}" -gt 1 ]]; then
+  prompt_artifact_preflight="$(python3 - "$canonical_prompt_abs" "$artifact_path" "$resolved_artifact" "$receipt_round" <<'PY'
+import sys
+
+prompt_path, artifact_path, resolved_artifact, round_str = sys.argv[1:5]
+try:
+    text = open(prompt_path, encoding="utf-8", errors="replace").read()
+except OSError as exc:
+    print(f"ERR:could not read canonical prompt: {exc}")
+    sys.exit(0)
+needles = [artifact_path, resolved_artifact]
+needles = [n for n in needles if n and n in text]
+if needles:
+    print("OK")
+else:
+    print(
+        "ERR:prompt-artifact-path-drift: "
+        f"round={round_str} expected artifact path {artifact_path!r} "
+        "was not found in the canonical prompt"
+    )
+PY
+)"
+  case "$prompt_artifact_preflight" in
+    OK) ;;
+    ERR:*)
+      echo "dispatch-family-review: refusing — ${prompt_artifact_preflight#ERR:}" >&2
+      echo "    (round-2+ redispatch prompts must cite the current --artifact-path before dispatch)" >&2
+      exit 64
+      ;;
+    *)
+      echo "dispatch-family-review: prompt artifact-path preflight failed: $prompt_artifact_preflight" >&2
+      exit 1
+      ;;
+  esac
+fi
+
 # v1.7.1 Workstream A: realpath containment pre-flight for --result-file
 # mirrors the artifact-path pre-flight above. Same adopter-root +
 # framework-submodule rejection.
@@ -2003,6 +2094,113 @@ probe_out="$("$resolved_realpath" --version 2>&1 || true)"
 cli_version="$(printf '%s' "$probe_out" | head -n1)"
 provider_probe_hash="sha256:$(printf '%s' "$probe_out" | shasum -a 256 | awk '{print $1}')"
 
+# ---- R-27: per-family --version signature gate ----------------------
+#
+# When --manifest is passed, look up the selected family's
+# expected_version_regex and verify the captured first `--version` line
+# matches. AGY-routed Gemini dispatches prefer the execution-CLI branch
+# `cli_capability_matrix.gemini.execution_clis.agy.expected_version_regex`.
+expected_version_regex_matched=""
+if [[ -n "$manifest_file" ]]; then
+  if [[ ! -f "$manifest_file" ]]; then
+    echo "dispatch-family-review: refusing — --manifest path does not exist: $manifest_file" >&2
+    exit 64
+  fi
+  r27_lookup="$(python3 - "$manifest_file" "$canonical_family" "$family" "$expected_cli" <<'PY'
+import sys, yaml
+
+manifest_path, canonical_family, family_stem, execution_cli = sys.argv[1:5]
+try:
+    with open(manifest_path) as f:
+        m = yaml.safe_load(f) or {}
+except Exception as exc:
+    print("ERR:manifest-load-failed:" + str(exc), end="")
+    sys.exit(0)
+capmat = m.get("cli_capability_matrix") or {}
+if not isinstance(capmat, dict):
+    print("ERR:cli_capability_matrix is not a mapping", end="")
+    sys.exit(0)
+
+keys = []
+for item in (canonical_family, family_stem):
+    if item and item not in keys:
+        keys.append(item)
+provider = (family_stem or canonical_family or "").split("-", 1)[0]
+if provider and provider not in keys:
+    keys.append(provider)
+
+any_entry = False
+for key in keys:
+    entry = capmat.get(key)
+    if entry is None:
+        continue
+    any_entry = True
+    if not isinstance(entry, dict):
+        print("ERR:cli_capability_matrix." + key + " is not a mapping", end="")
+        sys.exit(0)
+    execs = entry.get("execution_clis") or {}
+    if isinstance(execs, dict) and execution_cli:
+        exec_entry = execs.get(execution_cli)
+        if exec_entry is not None:
+            if not isinstance(exec_entry, dict):
+                print("ERR:cli_capability_matrix." + key + ".execution_clis." + execution_cli + " is not a mapping", end="")
+                sys.exit(0)
+            regex = exec_entry.get("expected_version_regex")
+            if isinstance(regex, str) and regex:
+                print("REGEX")
+                print(regex)
+                print(key + ".execution_clis." + execution_cli, end="")
+                sys.exit(0)
+            if regex not in (None, ""):
+                print("ERR:cli_capability_matrix." + key + ".execution_clis." + execution_cli + ".expected_version_regex must be a string", end="")
+                sys.exit(0)
+    regex = entry.get("expected_version_regex")
+    if regex in (None, ""):
+        continue
+    if not isinstance(regex, str):
+        print("ERR:cli_capability_matrix." + key + ".expected_version_regex must be a string", end="")
+        sys.exit(0)
+    print("REGEX")
+    print(regex)
+    print(key, end="")
+    sys.exit(0)
+
+print("DECLARED_NO_REGEX" if any_entry else "NO_ENTRY", end="")
+PY
+)"
+  r27_first_line="$(printf '%s\n' "$r27_lookup" | sed -n '1p')"
+  case "$r27_first_line" in
+    NO_ENTRY)
+      :
+      ;;
+    DECLARED_NO_REGEX)
+      echo "dispatch-family-review: WARN: cli_capability_matrix declared for family=$canonical_family (or stem=$family) but no expected_version_regex — passive provenance only. See R-27." >&2
+      ;;
+    REGEX)
+      expected_regex="$(printf '%s' "$r27_lookup" | sed -n '2p')"
+      r27_matched_key="$(printf '%s' "$r27_lookup" | sed -n '3p')"
+      if printf '%s' "$cli_version" | grep -qE "$expected_regex"; then
+        expected_version_regex_matched="true"
+      else
+        cat >&2 <<EOF
+dispatch-family-review: cli-version-signature-mismatch: family=$canonical_family matched_key=$r27_matched_key expected=/$expected_regex/ got='$cli_version'
+dispatch-family-review: refusing to dispatch — provider binary at $resolved_realpath did not match the family's expected --version signature.
+dispatch-family-review: remediation — verify the resolved binary is the real $canonical_family CLI (not a shim), or update the manifest's cli_capability_matrix.$r27_matched_key.expected_version_regex if the upstream version-string format changed.
+EOF
+        exit 64
+      fi
+      ;;
+    ERR:*)
+      echo "dispatch-family-review: refusing — ${r27_first_line#ERR:}" >&2
+      exit 64
+      ;;
+    *)
+      echo "dispatch-family-review: refusing — R-27 lookup returned unexpected token: $r27_first_line" >&2
+      exit 64
+      ;;
+  esac
+fi
+
 # ---- invoke CLI -----------------------------------------------------
 
 started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -2272,14 +2470,14 @@ invoke_cli_attempt() {
       fi
       ;;
     gemini)
-      local prompt_body
-      prompt_body="$(cat "$canonical_prompt_abs")"
       # v1.10.0 Slice 2: AGY (Antigravity) execution-CLI substrate
       # for Gemini-family work — selected when intent declares
       # `expected_cli: agy` AND the operator passes `--expected-cli
       # agy`. The wrapper constructs argv itself per
       # docs/specs/v1.10.0-agy-google-dispatch-spec.md §5:
-      #   agy --sandbox --print --print-timeout <duration> <prompt-body>
+      #   agy --sandbox --print --print-timeout <duration>
+      # and sends the prompt body on stdin. AGY prompt text never appears
+      # as an argv argument.
       # The flags are wrapper-owned and not operator-overridable. AGY
       # in v1.10.0 is treated as writes_files_non_interactively:false;
       # the wrapper captures stdout/stderr and writes verdict
@@ -2301,11 +2499,15 @@ invoke_cli_attempt() {
       # path is already absolute (resolved by F19 above), so cwd does
       # not affect where stdout/stderr are written.
       if [[ "$gemini_via_agy_substrate" == "1" ]]; then
-        (cd "$repo_root" && "$resolved_realpath" --sandbox --print --print-timeout "$agy_print_timeout" "$prompt_body" >"$stdout_path" 2>"$stderr_path")
-      elif [[ -n "$model_to_use" ]]; then
-        (cd "$repo_root" && "$resolved_realpath" -p "$prompt_body" -m "$model_to_use" >"$stdout_path" 2>"$stderr_path")
+        (cd "$repo_root" && "$resolved_realpath" --sandbox --print --print-timeout "$agy_print_timeout" <"$canonical_prompt_abs" >"$stdout_path" 2>"$stderr_path")
       else
-        (cd "$repo_root" && "$resolved_realpath" -p "$prompt_body" >"$stdout_path" 2>"$stderr_path")
+        local prompt_body
+        prompt_body="$(cat "$canonical_prompt_abs")"
+        if [[ -n "$model_to_use" ]]; then
+          (cd "$repo_root" && "$resolved_realpath" -p "$prompt_body" -m "$model_to_use" >"$stdout_path" 2>"$stderr_path")
+        else
+          (cd "$repo_root" && "$resolved_realpath" -p "$prompt_body" >"$stdout_path" 2>"$stderr_path")
+        fi
       fi
       ;;
     claude)
@@ -3143,15 +3345,21 @@ case "$family" in
       # sandbox print form). Operators do not pass arbitrary AGY argv
       # through the dispatch interface; the wrapper supplies sandbox,
       # print, and print-timeout. The redacted form preserves the
-      # actual flag order and the timeout value used at dispatch.
-      argv_redacted='["agy","--sandbox","--print","--print-timeout","'"$agy_print_timeout"'","<prompt-body-redacted>"]'
+      # actual flag order and the timeout value used at dispatch. The
+      # prompt is delivered on stdin, so no prompt placeholder appears
+      # in argv.
+      argv_redacted='["agy","--sandbox","--print","--print-timeout","'"$agy_print_timeout"'"]'
+      stdin_path="$prompt_path_rel"
+      stdin_sha256="$prompt_sha256"
     elif [[ -n "$pre_dispatch_model" ]]; then
       argv_redacted='["gemini","-p","<prompt-body-redacted>","-m","'"$pre_dispatch_model"'"]'
+      stdin_path=""
+      stdin_sha256=""
     else
       argv_redacted='["gemini","-p","<prompt-body-redacted>"]'
+      stdin_path=""
+      stdin_sha256=""
     fi
-    stdin_path=""
-    stdin_sha256=""
     ;;
   claude)
     if [[ -n "$pre_dispatch_model" ]]; then
@@ -3203,6 +3411,7 @@ python3 - \
   "$fallback_policy_applied" "$fallback_reason_code" "$fallback_reason_detail" \
   "$preferred_execution_cli" "$fallback_from_execution_cli" \
   "${expected_cli_override:-}" "${intent_expected_cli:-}" \
+  "${expected_version_regex_matched:-}" \
 <<'PY'
 import sys, yaml, os, json, tempfile, shutil
 (_script, result_file,
@@ -3231,7 +3440,8 @@ import sys, yaml, os, json, tempfile, shutil
  fallback_policy_applied_str, fallback_reason_code_arg,
  fallback_reason_detail_arg, preferred_execution_cli_arg,
  fallback_from_execution_cli_arg,
- expected_cli_override_arg, intent_expected_cli_arg) = sys.argv
+ expected_cli_override_arg, intent_expected_cli_arg,
+ expected_version_regex_matched_str) = sys.argv
 
 entry = {
     "dispatch_id": dispatch_id,
@@ -3346,6 +3556,9 @@ elif expected_cli_override_arg and expected_cli_override_arg != intent_expected_
     entry["expected_cli"] = expected_cli_override_arg
     entry["intent_expected_cli"] = intent_expected_cli_arg
     entry["expected_cli_override_applied"] = True
+
+if expected_version_regex_matched_str == "true":
+    entry["expected_version_regex_matched"] = True
 
 if os.path.isfile(result_file):
     with open(result_file) as f:

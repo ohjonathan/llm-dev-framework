@@ -9,15 +9,16 @@ risk_level: high
 target_release: v1.4.1
 phase: A
 depends_on:
+  - framework-integrity-remediation-build-plan
+  - framework.md
+  - playbook.md
+inputs:
   - docs/handoffs/2026-04-24_framework-integrity-remediation-kickoff.md
   - docs/proposals/2026-04-24_framework-integrity-remediation-scope.md
-  - frameworks/llm-dev-v1/docs/framework-integrity-remediation-build-plan.md
   - docs/drafts/2026-04-24_codex-framework-noncompliance-remediation-report.md
   - docs/drafts/2026-04-24_codex-framework-noncompliance-transcript-excerpts.md
   - docs/drafts/2026-04-24_codex-noncompliance-attestation-fresh-opus.md
   - docs/drafts/2026-04-24_codex-noncompliance-attestation-gemini.md
-  - frameworks/llm-dev-v1/framework.md
-  - frameworks/llm-dev-v1/playbook.md
 ---
 
 # Spec v1.0 — framework-integrity-remediation
