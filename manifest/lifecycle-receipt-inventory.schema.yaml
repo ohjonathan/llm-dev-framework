@@ -21,7 +21,7 @@
 #     (the defensive `counts_toward_strict_p3: false` constant is
 #     enforced by `scripts/verify-lifecycle.sh` with diagnostic
 #     `orchestrator-artifact-strict-p3-claim-rejected`).
-#   - v1.10.1 (Issue #61): no schema-version bump. Receipts may
+#   - v1.10.2 (Issue #61): no schema-version bump. Receipts may
 #     optionally carry explicit dispatch/capture ids, stderr path/hash,
 #     and additive supersession metadata so redispatch histories remain
 #     immutable without invalidating v1 / v2 / v3 inventories.

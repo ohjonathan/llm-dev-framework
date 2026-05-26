@@ -1,4 +1,4 @@
-# LLM Development Framework — v1.10.1
+# LLM Development Framework — v1.10.2
 
 A portable, project-agnostic meta-prompt framework for LLM-driven
 software development. Adopt it into any repo, point it at the model
@@ -9,24 +9,24 @@ execution receipts, strict-P3 review-board cardinality, and honest
 provider-limited fallback modes when your CLI fleet can't satisfy
 strict-P3.
 
-v1.10.1 — **Open-Issue Remediation** — tightens provider-limited
-fallback evidence, moves AGY prompt delivery to stdin, defaults new
-Gemini-family intents toward AGY, retargets the R-27 CLI version
-signature gate, and adds adopter recovery/reporting commands. It
-builds on v1.10.0's **Antigravity CLI Migration**, which added AGY
-(`agy`) as an execution CLI substrate for Google-family (`gemini`)
-dispatch while preserving the existing Gemini CLI path. AGY is not a
-new review family; AGY and Gemini CLI continue to count as one
-`google`/`gemini` provider slot for strict-P3 cardinality. Existing
-adopters who declare `intent.expected_cli: gemini` (or omit the
-field) keep the legacy Gemini-direct path bit-for-bit; new
-Gemini-family v1.10.1 work should declare `intent.expected_cli: agy`
-unless it also records a non-empty
-`legacy_execution_cli_override_reason`. See
+v1.10.2 — **Redispatch Evidence Repair** — fixes Issue #61 by making
+wrapper dispatch captures immutable per execution, preserving
+same-`dispatch_id` history with explicit supersession metadata, and
+adding safe repair tooling for pre-fix/shared-path adopter histories.
+It builds on v1.10.1's **Open-Issue Remediation**, which tightened
+provider-limited fallback evidence, moved AGY prompt delivery to stdin,
+defaulted new Gemini-family intents toward AGY, retargeted the R-27 CLI
+version-signature gate, and added adopter recovery/reporting commands.
+AGY is not a new review family; AGY and Gemini CLI continue to count as
+one `google`/`gemini` provider slot for strict-P3 cardinality. Existing
+adopters who declare `intent.expected_cli: gemini` (or omit the field)
+keep the legacy Gemini-direct path bit-for-bit; new Gemini-family
+v1.10.1+ work should declare `intent.expected_cli: agy` unless it also
+records a non-empty `legacy_execution_cli_override_reason`. See
 [`docs/adopter-v1-10-0-upgrade-guide.md`](docs/adopter-v1-10-0-upgrade-guide.md)
 for the upgrade path.
 
-> **Release status (v1.10.1).** `provider_limited_fallback_complete; strict P3 not certified.`
+> **Release status (v1.10.2).** `provider_limited_fallback_complete; strict P3 not certified.`
 > The framework slice itself ships under provider-limited fallback because
 > a single-Claude-session review board has only two distinct non-author
 > review families (codex, gemini) and cannot satisfy strict-P3
@@ -84,10 +84,10 @@ The legacy manual onboarding flow (verbatim bundle copy +
 who do not want a submodule; see the
 [v1.2 manual onboarding appendix](#legacy-manual-onboarding-v12) below.
 
-### Upgrade an existing adopter to v1.10.1
+### Upgrade an existing adopter to v1.10.2
 
 ```bash
-scripts/llm-dev update --to latest        # resolves to v1.10.1 once published
+scripts/llm-dev update --to latest        # resolves to v1.10.2 once published
 scripts/llm-dev doctor
 ```
 
@@ -104,7 +104,7 @@ the rollback knobs.
 | `playbook.md` | Operator walkthrough: how to wire the templates together |
 | `tokens.md` | Canonical `<ANGLE_UPPER>` substitution-token glossary |
 | `templates/00`-`24` | Per-phase / per-role meta-prompt templates (spec, spec-review, implementation, code-review, plus pre-A entry points, product lens, meta-orchestrator, etc.) |
-| `manifest/deliverable-manifest.schema.yaml` | Typed YAML schema for a deliverable (additive optional fields through v1.10.1) |
+| `manifest/deliverable-manifest.schema.yaml` | Typed YAML schema for a deliverable (additive optional fields through v1.10.2) |
 | `manifest/example-manifest.yaml` | Worked v1.0.0-shape example (non-user-facing) |
 | `manifest/example-user-facing-manifest.yaml` | Worked v1.1-shape example with Product lens |
 | `scripts/llm-dev` | Repo-local adopter wrapper (resolves the framework via `.llm-dev/config.yaml`) |
@@ -136,6 +136,26 @@ A full per-file inventory lives in
 | `scripts/llm-dev update --to latest\|vX.Y.Z\|<ref>` | Re-pin the framework checkout. |
 | `scripts/llm-dev agents install` | Refresh the AGENTS.md managed block. |
 
+## v1.10.2: Redispatch Evidence Repair
+
+v1.10.2 is a safety patch on top of v1.10.1:
+
+- Dispatch wrapper captures are immutable per execution: prompt,
+  raw stdout, and stderr paths use a capture-specific `capture_id`
+  instead of the bare `dispatch_id`.
+- Dispatch results preserve multiple rows for one `dispatch_id` when
+  each row has a distinct `capture_id`; older captures are explicit
+  superseded evidence rather than overwritten history.
+- Lifecycle receipts and dispatch results record stderr paths and
+  hashes, and verifiers reject missing/tampered stderr evidence.
+- Capture-level supersession validates target lookup, target back-links,
+  required metadata, and cycles.
+- `scripts/llm-dev repair-redispatch` can mark pre-fix histories
+  superseded and, with `--issue-ref <ref> --freeze-new-captures`, freeze
+  recoverable new prompt/raw/stderr bytes to immutable paths.
+- Old overwritten bytes are not reconstructed. They remain superseded
+  historical evidence.
+
 ## v1.10.1: Open-Issue Remediation
 
 v1.10.1 is a safety and operations patch on top of v1.10.0:
@@ -153,14 +173,6 @@ v1.10.1 is a safety and operations patch on top of v1.10.0:
 - Operators get wrapper drift checks, artifact rebinding,
   post-merge reconciliation, review-chain reporting, and live-doc
   stale phrase sweeps.
-- Redispatch evidence is capture-specific: the wrapper records
-  `capture_id`, `round`, stderr path/hash fields, and receipt
-  supersession metadata. Existing shared-path histories can be repaired
-  with `scripts/llm-dev repair-redispatch --issue-ref <ref>
-  --freeze-new-captures`; old overwritten bytes are retained only as
-  superseded historical evidence,
-  not reconstructed.
-
 ## v1.10.0: AGY And Gemini CLI
 
 v1.10.0 closes the multi-slice **Antigravity CLI Migration**
@@ -245,7 +257,7 @@ full contract is in
 If you already run a v1.9.x adopter install and you have not opted
 into AGY:
 
-- Run `scripts/llm-dev update --to latest` (resolves to `v1.10.1`
+- Run `scripts/llm-dev update --to latest` (resolves to `v1.10.2`
   once this release publishes), then `scripts/llm-dev doctor`.
 - Existing intent files declaring `intent.expected_cli: gemini` (or
   omitting the field) continue to dispatch through Gemini CLI under
@@ -292,7 +304,7 @@ flow. The upgrade guide walks the full sequence with examples:
   Gemini / AGY packages stamp `evidence_role: none` and
   `strict_p3_evidence: false`. Plugin imports, skill activation, and
   hook output are not lifecycle evidence.
-- **v1.10.1 release status.** `provider_limited_fallback_complete;
+- **v1.10.2 release status.** `provider_limited_fallback_complete;
   strict P3 not certified` for the framework slice. Strict-P3
   certification for adopter deliverables is unchanged.
 

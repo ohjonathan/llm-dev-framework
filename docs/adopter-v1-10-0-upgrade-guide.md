@@ -76,7 +76,7 @@ shapes to v1.9.x.
 To pick up the latest v1.10 patch without changing anything else:
 
 ```bash
-scripts/llm-dev update --to latest     # resolves to v1.10.1 once published
+scripts/llm-dev update --to latest     # resolves to v1.10.2 once published
 scripts/llm-dev doctor
 ```
 
