@@ -693,10 +693,31 @@ cmd_post_merge() {
   else
     echo "  remote branch: origin/$branch absent or origin unavailable"
   fi
+  local github_state="" github_merge_commit="" github_head="" github_base="" github_merged_at=""
   if command -v gh >/dev/null 2>&1; then
-    gh pr view "$pr" --json state,mergedAt,mergeCommit,headRefName,baseRefName \
-      --template '  github: {{.state}} head={{.headRefName}} base={{.baseRefName}} mergedAt={{.mergedAt}} mergeCommit={{if .mergeCommit}}{{.mergeCommit.oid}}{{end}}{{"\n"}}' \
-      2>/dev/null || echo "  github: gh could not read PR #$pr"
+    local github_meta="" github_summary=""
+    github_meta="$(gh pr view "$pr" --json state,mergedAt,mergeCommit,headRefName,baseRefName 2>/dev/null || true)"
+    if [[ -n "$github_meta" ]]; then
+      github_summary="$(python3 - "$github_meta" <<'PY'
+import json
+import sys
+
+doc = json.loads(sys.argv[1])
+merge_commit = doc.get("mergeCommit") or {}
+print("|".join([
+    str(doc.get("state") or ""),
+    str(merge_commit.get("oid") or ""),
+    str(doc.get("headRefName") or ""),
+    str(doc.get("baseRefName") or ""),
+    str(doc.get("mergedAt") or ""),
+]))
+PY
+)"
+      IFS='|' read -r github_state github_merge_commit github_head github_base github_merged_at <<<"$github_summary"
+      echo "  github: $github_state head=$github_head base=$github_base mergedAt=$github_merged_at mergeCommit=$github_merge_commit"
+    else
+      echo "  github: gh could not read PR #$pr"
+    fi
   else
     echo "  github: gh not installed; skipped PR metadata"
   fi
@@ -739,15 +760,19 @@ cmd_post_merge() {
   elif git -C "$repo_root" show-ref --verify --quiet "refs/remotes/origin/$branch"; then
     branch_ref="refs/remotes/origin/$branch"
   fi
-  if [[ -n "$branch_ref" ]] && git -C "$repo_root" show-ref --verify --quiet refs/heads/main; then
-    if git -C "$repo_root" merge-base --is-ancestor "$branch_ref" main; then
+  if git -C "$repo_root" show-ref --verify --quiet refs/heads/main; then
+    if [[ -n "$branch_ref" ]] && git -C "$repo_root" merge-base --is-ancestor "$branch_ref" main; then
       echo "  reachability: $branch is contained in local main"
+    elif [[ "$github_state" == "MERGED" && -n "$github_merge_commit" ]] \
+      && git -C "$repo_root" cat-file -e "$github_merge_commit^{commit}" 2>/dev/null \
+      && git -C "$repo_root" merge-base --is-ancestor "$github_merge_commit" main; then
+      echo "  reachability: PR merge commit ${github_merge_commit:0:12} is contained in local main (squash/rebase merge accepted)"
     else
       echo "  reachability: $branch is NOT contained in local main"
       post_merge_fail=1
     fi
   else
-    echo "  reachability: skipped (branch ref or local main missing)"
+    echo "  reachability: skipped (local main missing)"
     post_merge_fail=1
   fi
 
