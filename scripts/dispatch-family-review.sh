@@ -11,14 +11,15 @@
 #
 # Usage:
 #   bash scripts/dispatch-family-review.sh \
-#     --family <codex|gemini|claude> \
+#     --family <codex|gemini|claude|gpt> \
 #     --lens <intent.role> \
 #     --prompt-file <path> \
 #     --model <auto|model-id> \
 #     --dispatch-id <id matching intent.dispatches[].dispatch_id> \
 #     --artifact-path <path> \
 #     --intent-file <path to dispatch-intent.yaml> \
-#     --result-file <path to dispatch-result.yaml>
+#     --result-file <path to dispatch-result.yaml> \
+#     [--manifest <path to deliverable manifest>]
 #
 # Variant binding (v1.6+, issue #5 / PR #6 caveat fix):
 #   --family-as <variant>     records the variant family (e.g. claude-sonnet,
@@ -69,6 +70,13 @@
 #                             another provider family).
 #
 # Optional:
+#   --manifest <path>        (v1.10.1+ R-27) deliverable manifest used for
+#                             cli_capability_matrix expected_version_regex
+#                             checks. For new Gemini-family work,
+#                             manifest_version >= 1.10.1 requires AGY by
+#                             default; intentional Gemini-direct dispatch
+#                             must include
+#                             legacy_execution_cli_override_reason.
 #   --artifact-root <path>    (v1.4+ M8) repo-relative path naming the
 #                             boundary root under which expected_artifact,
 #                             --result-file, .prompts/, and .raw/ all
@@ -1675,11 +1683,11 @@ case "$artifact_check" in
     echo "    (the artifact path must be a regular file or nonexistent leaf; a symlink would redirect the wrapper write to the symlink target)" >&2
     exit 1
     ;;
-	  *)
-	    echo "dispatch-family-review: artifact-path canonicalization failed: $artifact_check" >&2
-	    exit 1
-	    ;;
-	esac
+  *)
+    echo "dispatch-family-review: artifact-path canonicalization failed: $artifact_check" >&2
+    exit 1
+    ;;
+esac
 
 if [[ "${receipt_round:-1}" =~ ^[0-9]+$ && "${receipt_round:-1}" -gt 1 ]]; then
   prompt_artifact_preflight="$(python3 - "$canonical_prompt_abs" "$artifact_path" "$resolved_artifact" "$receipt_round" <<'PY'

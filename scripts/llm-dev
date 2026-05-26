@@ -25,11 +25,11 @@
 #                                            (issue #10)
 #   rebind-artifact --result ...           — validate and rebind a dispatch
 #                                            result row to a moved artifact
-#   post-merge --pr ... --branch ...       — report non-destructive merge
-#                                            reconciliation state
+#   post-merge --pr ... --branch ...       — reconcile/report PR branch
+#                                            reachability after merge
 #   review-chain report <manifest>         — non-gating review-chain depth
 #                                            report
-#   verify-live-docs                       — stale live-doc phrase sweep
+#   verify-live-docs [--policy <path>]     — stale live-doc phrase sweep
 #   strict-p3-commands <manifest-path>      — v1.9.0+ emit canonical final
 #                                            verification commands for a
 #                                            strict-P3 lifecycle
@@ -66,7 +66,7 @@ usage:
                                   --artifact <path> --reason <text>
   scripts/llm-dev post-merge --pr <number> --branch <branch> [--verify-all]
   scripts/llm-dev review-chain report <manifest-path>
-  scripts/llm-dev verify-live-docs
+  scripts/llm-dev verify-live-docs [--policy <path>]
   scripts/llm-dev strict-p3-commands <manifest-path>
   scripts/llm-dev generate-overlays --target codex|claude|gemini|agy|all
                                     --out <dir> [--force]
@@ -91,9 +91,14 @@ Note:
                         re_adjudication_queue[] (issue #10).
   `rebind-artifact`   — validate a moved review artifact and update the
                         matching dispatch-result row with its new path/hash.
-  `post-merge`        — non-destructive branch/PR reconciliation report.
+  `post-merge`        — fetch origin/main, fast-forward local main when
+                        safe, check branch reachability, and run default
+                        post-merge validations.
   `review-chain`      — non-gating review family/round depth report.
-  `verify-live-docs`  — stale live-doc phrase sweep with historical allowlists.
+  `verify-live-docs`  — stale live-doc phrase sweep with version-aware
+                        historical allowlists; extend with --policy,
+                        docs/live-docs-policy.yaml, or
+                        .llm-dev/live-docs-policy.yaml.
   `strict-p3-commands` — (v1.9.0+) print canonical verifier command
                         blocks derived from the manifest, so handoffs
                         do not drift on argument shape (issue #11).
@@ -574,7 +579,9 @@ cmd_rebind_artifact() {
   done
   [[ -n "$result" && -n "$dispatch_id" && -n "$artifact" && -n "$reason" ]] \
     || die "rebind-artifact requires --result, --dispatch-id, --artifact, and --reason"
-  python3 - "$repo_root" "$(abs_path "$result")" "$dispatch_id" "$(abs_path "$artifact")" "$reason" <<'PY'
+  local fw
+  fw="$(framework_path_or_self)"
+  python3 - "$repo_root" "$fw" "$(abs_path "$result")" "$dispatch_id" "$(abs_path "$artifact")" "$reason" <<'PY'
 import datetime as dt
 import hashlib
 import sys
@@ -584,10 +591,14 @@ from pathlib import Path
 import yaml
 
 repo = Path(sys.argv[1]).resolve()
-result_path = Path(sys.argv[2]).resolve()
-dispatch_id = sys.argv[3]
-artifact_path = Path(sys.argv[4]).resolve()
-reason = sys.argv[5].strip()
+framework = Path(sys.argv[2]).resolve()
+sys.path.insert(0, str(framework / "scripts" / "_lib"))
+from verdict_shape import classify_verdict_shape  # noqa: E402
+
+result_path = Path(sys.argv[3]).resolve()
+dispatch_id = sys.argv[4]
+artifact_path = Path(sys.argv[5]).resolve()
+reason = sys.argv[6].strip()
 
 if not result_path.is_file():
     raise SystemExit(f"rebind-artifact: result file not found: {result_path}")
@@ -615,8 +626,17 @@ with artifact_path.open("rb") as fh:
     for chunk in iter(lambda: fh.read(65536), b""):
         h.update(chunk)
 row = matches[0]
+shape = classify_verdict_shape(artifact_path.read_text(encoding="utf-8", errors="replace"))
+if shape.get("shape") != "verdict_shaped":
+    missing = "; ".join(str(x) for x in shape.get("missing") or [])
+    raise SystemExit(f"rebind-artifact: artifact is not verdict-shaped; refusing status repair ({missing})")
+
+old_status = row.get("status")
 row["artifact_path"] = str(rel_artifact)
 row["artifact_sha256"] = h.hexdigest()
+if old_status != "completed":
+    row["status_before_rebind"] = old_status
+row["status"] = "completed"
 row["artifact_rebind_reason"] = reason
 row["artifact_rebound_at"] = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -624,7 +644,10 @@ with tempfile.NamedTemporaryFile("w", delete=False, dir=str(result_path.parent))
     yaml.safe_dump(data, tmp, sort_keys=False)
     tmp_path = Path(tmp.name)
 tmp_path.replace(result_path)
-print(f"rebind-artifact: updated {result_path.relative_to(repo)} dispatch_id={dispatch_id} artifact_path={rel_artifact}")
+print(
+    f"rebind-artifact: updated {result_path.relative_to(repo)} dispatch_id={dispatch_id} "
+    f"artifact_path={rel_artifact} status={old_status!r}->'completed'"
+)
 PY
 }
 
@@ -647,11 +670,19 @@ cmd_post_merge() {
     shift || true
   done
   [[ -n "$pr" && -n "$branch" ]] || die "post-merge requires --pr and --branch"
+  local post_merge_fail=0
   echo "llm-dev post-merge report"
   echo "  repo:   $repo_root"
   echo "  pr:     #$pr"
   echo "  branch: $branch"
   git -C "$repo_root" rev-parse --short HEAD | sed 's/^/  head:   /'
+
+  echo "  fetch:  origin main"
+  if ! git -C "$repo_root" fetch origin main >/dev/null 2>&1; then
+    echo "  fetch:  FAILED (origin/main unavailable)"
+    post_merge_fail=1
+  fi
+
   if git -C "$repo_root" show-ref --verify --quiet "refs/heads/$branch"; then
     echo "  local branch: present"
   else
@@ -669,13 +700,72 @@ cmd_post_merge() {
   else
     echo "  github: gh not installed; skipped PR metadata"
   fi
-  echo "  destructive actions: none"
-  if [[ "$verify_all" -eq 1 ]]; then
-    local fw
-    fw="$(framework_path_or_self)"
-    echo "  verify-all: running $fw/scripts/verify-all.sh"
-    bash "$fw/scripts/verify-all.sh"
+
+  if git -C "$repo_root" show-ref --verify --quiet refs/remotes/origin/main; then
+    if git -C "$repo_root" show-ref --verify --quiet refs/heads/main; then
+      if git -C "$repo_root" merge-base --is-ancestor main refs/remotes/origin/main; then
+        if [[ "$(git -C "$repo_root" branch --show-current)" == "main" ]]; then
+          if git -C "$repo_root" merge --ff-only refs/remotes/origin/main >/dev/null; then
+            echo "  local main: fast-forwarded to origin/main"
+          else
+            echo "  local main: fast-forward FAILED"
+            post_merge_fail=1
+          fi
+        else
+          if git -C "$repo_root" branch -f main refs/remotes/origin/main >/dev/null; then
+            echo "  local main: fast-forwarded to origin/main"
+          else
+            echo "  local main: fast-forward FAILED"
+            post_merge_fail=1
+          fi
+        fi
+      else
+        echo "  local main: diverged from origin/main; refusing non-ff update"
+        post_merge_fail=1
+      fi
+    else
+      if git -C "$repo_root" branch main refs/remotes/origin/main >/dev/null; then
+        echo "  local main: created at origin/main"
+      else
+        echo "  local main: create FAILED"
+        post_merge_fail=1
+      fi
+    fi
   fi
+
+  local branch_ref=""
+  if git -C "$repo_root" show-ref --verify --quiet "refs/heads/$branch"; then
+    branch_ref="$branch"
+  elif git -C "$repo_root" show-ref --verify --quiet "refs/remotes/origin/$branch"; then
+    branch_ref="refs/remotes/origin/$branch"
+  fi
+  if [[ -n "$branch_ref" ]] && git -C "$repo_root" show-ref --verify --quiet refs/heads/main; then
+    if git -C "$repo_root" merge-base --is-ancestor "$branch_ref" main; then
+      echo "  reachability: $branch is contained in local main"
+    else
+      echo "  reachability: $branch is NOT contained in local main"
+      post_merge_fail=1
+    fi
+  else
+    echo "  reachability: skipped (branch ref or local main missing)"
+    post_merge_fail=1
+  fi
+
+  local fw
+  fw="$(framework_path_or_self)"
+  echo "  validation: git diff --check"
+  git -C "$repo_root" diff --check || post_merge_fail=1
+  echo "  validation: verify-schema.sh"
+  bash "$fw/scripts/verify-schema.sh" || post_merge_fail=1
+  echo "  validation: verify-frontmatter.sh"
+  bash "$fw/scripts/verify-frontmatter.sh" || post_merge_fail=1
+
+  echo "  destructive actions: none (fast-forward only)"
+  if [[ "$verify_all" -eq 1 ]]; then
+    echo "  verify-all: running $fw/scripts/verify-all.sh"
+    bash "$fw/scripts/verify-all.sh" || post_merge_fail=1
+  fi
+  return "$post_merge_fail"
 }
 
 # ---------------------------------------------------------------------------
@@ -733,11 +823,29 @@ PY
 # verify-live-docs
 # ---------------------------------------------------------------------------
 cmd_verify_live_docs() {
-  python3 - "$repo_root" <<'PY'
+  local policy=""
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --policy) shift; policy="${1:-}" ;;
+      -h|--help)
+        echo "usage: scripts/llm-dev verify-live-docs [--policy <path>]"
+        exit 0
+        ;;
+      *) die "verify-live-docs: unknown argument: $1" ;;
+    esac
+    shift || true
+  done
+  python3 - "$repo_root" "${policy:+$(abs_path "$policy")}" <<'PY'
 import sys
+import re
 from pathlib import Path
 
+import yaml
+
 repo = Path(sys.argv[1]).resolve()
+explicit_policy = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 and sys.argv[2] else None
+if explicit_policy and not explicit_policy.is_file():
+    raise SystemExit(f"verify-live-docs: policy file not found: {explicit_policy}")
 roots = [
     repo / "CHANGELOG.md",
     repo / "ROADMAP.md",
@@ -747,21 +855,110 @@ roots = [
     repo / "templates",
     repo / "docs",
 ]
-excluded_parts = {
-    ("docs", "logs"),
-    ("docs", "handoffs"),
-    ("docs", "retros"),
-    ("docs", "trackers"),
+policy = {
+    "current_version": "1.10.1",
+    "excluded_prefixes": [
+        "docs/logs",
+        "docs/handoffs",
+        "docs/retros",
+        "docs/trackers",
+    ],
+    "patterns": [
+        {"id": "stale-v1.9.7", "text": "v1.9.7"},
+        {"id": "agy-argv-prompt-body", "text": "agy --sandbox --print --print-timeout <duration> <prompt-body>"},
+        {"id": "stdin-codex-only", "text": "codex only; else null"},
+    ],
+    "historical_allow": [
+        {
+            "id": "stale-v1.9.7",
+            "path": "docs/v1.10.0-antigravity-cli-migration-proposal.md",
+            "max_target_release": "1.10.0",
+        },
+        {
+            "id": "stale-v1.9.7",
+            "path": "docs/specs/v1.9.6-self-receipting-dogfood-readjudication-spec.md",
+            "max_target_release": "1.9.6",
+        },
+    ],
 }
-historical_allow = {
-    Path("docs/v1.10.0-antigravity-cli-migration-proposal.md"),
-    Path("docs/specs/v1.9.6-self-receipting-dogfood-readjudication-spec.md"),
-}
-patterns = [
-    ("stale-v1.9.7", "v1.9.7"),
-    ("agy-argv-prompt-body", "agy --sandbox --print --print-timeout <duration> <prompt-body>"),
-    ("stdin-codex-only", "codex only; else null"),
-]
+
+def merge_policy_file(path):
+    if not path or not path.is_file():
+        return
+    doc = yaml.safe_load(path.read_text()) or {}
+    if not isinstance(doc, dict):
+        raise SystemExit(f"verify-live-docs: policy must be a mapping: {path}")
+    if doc.get("current_version"):
+        policy["current_version"] = str(doc["current_version"])
+    for key in ("excluded_prefixes", "patterns", "historical_allow"):
+        if key in doc:
+            if not isinstance(doc[key], list):
+                raise SystemExit(f"verify-live-docs: policy.{key} must be a list: {path}")
+            policy[key].extend(doc[key])
+
+for policy_path in (
+    repo / "docs" / "live-docs-policy.yaml",
+    repo / ".llm-dev" / "live-docs-policy.yaml",
+    explicit_policy,
+):
+    merge_policy_file(policy_path)
+
+def version_tuple(value):
+    text = str(value or "").strip()
+    text = text[1:] if text.startswith("v") else text
+    nums = [int(x) for x in re.findall(r"\d+", text)[:3]]
+    while len(nums) < 3:
+        nums.append(0)
+    return tuple(nums)
+
+def frontmatter_target_release(text):
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return ""
+    for line in lines[1:80]:
+        if line.strip() == "---":
+            break
+        if line.startswith("target_release:"):
+            return line.split(":", 1)[1].strip().strip('"').strip("'")
+    return ""
+
+def is_excluded(rel):
+    rel_s = rel.as_posix()
+    for prefix in policy["excluded_prefixes"]:
+        prefix_s = str(prefix).strip().strip("/")
+        if rel_s == prefix_s or rel_s.startswith(prefix_s + "/"):
+            return True
+    return False
+
+def is_allowed(pattern_id, rel, target_release):
+    rel_s = rel.as_posix()
+    target_v = version_tuple(target_release)
+    current_v = version_tuple(policy["current_version"])
+    for entry in policy["historical_allow"]:
+        if not isinstance(entry, dict):
+            continue
+        if entry.get("id") not in (None, pattern_id):
+            continue
+        if str(entry.get("path") or "").strip().strip("/") != rel_s:
+            continue
+        max_release = entry.get("max_target_release")
+        if max_release and target_v > version_tuple(max_release):
+            continue
+        min_release = entry.get("min_target_release")
+        if min_release and target_v < version_tuple(min_release):
+            continue
+        expires_after = entry.get("expires_after_current_version")
+        if expires_after and current_v > version_tuple(expires_after):
+            continue
+        return True
+    return False
+
+patterns = []
+for item in policy["patterns"]:
+    if not isinstance(item, dict) or not item.get("id") or not item.get("text"):
+        raise SystemExit("verify-live-docs: each policy pattern must include id and text")
+    patterns.append((str(item["id"]), str(item["text"])))
+
 files = []
 for root in roots:
     if root.is_file():
@@ -772,15 +969,15 @@ for root in roots:
 hits = []
 for path in sorted(set(files)):
     rel = path.relative_to(repo)
-    parts = rel.parts
-    if any(tuple(parts[:2]) == ex for ex in excluded_parts):
+    if is_excluded(rel):
         continue
     text = path.read_text(encoding="utf-8", errors="replace")
+    target_release = frontmatter_target_release(text)
     for line_no, line in enumerate(text.splitlines(), 1):
         for label, needle in patterns:
             if needle not in line:
                 continue
-            if label == "stale-v1.9.7" and rel in historical_allow:
+            if is_allowed(label, rel, target_release):
                 continue
             hits.append((label, rel, line_no, line.strip()))
 

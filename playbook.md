@@ -742,10 +742,14 @@ from provider-limited fallback back to strict-P3, delete stale fallback
 blocks instead of leaving them as harmless-looking history in the live
 handoff or manifest. Remove `provider_limited_review_exception`,
 `fallback_evidence_mode: provider_limited_fallback`,
-`harness_blocked_*`, fallback disclosure prose, and any copied
-"warning-only / strict-P3 not certified" status text unless the current
-verification mode still depends on them. Historical logs may keep the
-old fallback narrative; live artifacts for the strict-P3 run must not.
+`harness_blocked_*`, `re_adjudication_queue`, fallback disclosure prose,
+and any copied "warning-only / strict-P3 not certified" status text unless
+the current verification mode still depends on them. If the old fallback
+artifacts are still useful for audit, move them under
+`review-board/.pre-strict-p3/` and cite that archive from the session log
+instead of keeping the stale blocks in live strict-P3 artifacts. Historical
+logs may keep the old fallback narrative; live artifacts for the strict-P3
+run must not.
 
 The session does **not** produce per-deliverable product
 implementation, per-phase reviews, verifier outputs, D.6 verdicts,

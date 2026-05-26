@@ -1048,9 +1048,9 @@ dispatches:
     family: gemini
     expected_provider: gemini
     expected_cli: agy
-	    expected_model: auto
-	    execution_cli_fallback:
-	      allowed: true
+    expected_model: auto
+    execution_cli_fallback:
+      allowed: true
       allowed_clis:
         - gemini
       allowed_reason_codes:
@@ -1058,8 +1058,8 @@ dispatches:
         - agy-missing
         - agy-unhealthy
         - agy-flag-drift
-	        - agy-auth-unobservable
-	```
+        - agy-auth-unobservable
+```
 
 For intentional Gemini-direct dispatch on new AGY-aware work:
 

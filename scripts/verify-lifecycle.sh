@@ -1347,7 +1347,7 @@ def _check_zero_attempt_provider_limited_fallback():
             continue
         attempts = [
             e for e in phase_entries
-            if str(e.get("dispatch_method") or "external-cli").strip() in legitimate_methods
+            if str(e.get("dispatch_method") or "unknown").strip() in legitimate_methods
         ]
         if attempts:
             continue

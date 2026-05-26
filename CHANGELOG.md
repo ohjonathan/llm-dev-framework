@@ -14,6 +14,13 @@ Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
   `legacy_execution_cli_override_reason`.
 - Retargets PR #40's R-27 version-signature gate to v1.10.1 and wires
   the fixture into `verify-all`.
+- Adopter impact: historical all-fallback provider-limited receipt
+  inventories that never recorded an actual `external-cli`,
+  `external-api`, or AGY attempt now fail lifecycle verification until
+  re-run or re-adjudicated with legitimate dispatch evidence.
+- Adds adopter recovery/reporting helpers for wrapper drift, artifact
+  rebinding, post-merge reconciliation, review-chain reporting, and
+  version-aware live-doc stale phrase sweeps.
 
 ## v1.10.0 — Antigravity CLI Migration (released 2026-05-25; Slice 5 closes the workstream — F-FALLBACK closure + default flip landed)
 
