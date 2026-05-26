@@ -3,7 +3,7 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
-## v1.10.1 — Open-Issue Remediation (unreleased)
+## v1.10.1 — Open-Issue Remediation (released 2026-05-26)
 
 - Hard-fails zero-attempt provider-limited fallback with
   `zero-attempt-provider-limited-fallback` / `orchestrator-self-grant`.

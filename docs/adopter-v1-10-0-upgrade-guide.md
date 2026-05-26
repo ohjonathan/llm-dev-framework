@@ -73,10 +73,10 @@ path. Ordinary `--family gemini` dispatches continue to hit Gemini
 CLI under the legacy code path, with identical receipts and result
 shapes to v1.9.x.
 
-To pick up v1.10.0 without changing anything else:
+To pick up the latest v1.10 patch without changing anything else:
 
 ```bash
-scripts/llm-dev update --to latest     # resolves to v1.10.0 once published
+scripts/llm-dev update --to latest     # resolves to v1.10.1 once published
 scripts/llm-dev doctor
 ```
 
