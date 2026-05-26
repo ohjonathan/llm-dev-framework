@@ -1095,7 +1095,7 @@ import sys
 
 dispatch_id, round_s, pid = sys.argv[1:4]
 stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-print(f"{dispatch_id}.r{round_s}.c{stamp}.{pid}.{secrets.token_hex(4)}")
+print(f"{dispatch_id}.r{round_s}.c{stamp}.{pid}.{secrets.token_hex(16)}")
 PY
 )"
 
