@@ -267,6 +267,7 @@ BUNDLE_PREFIXES = tuple(dict.fromkeys((f"frameworks/{bundle.name}/", "frameworks
 # '../../playbook') could overwrite repo files. Reject during intent
 # parse so malformed committed intents fail fast.
 DISPATCH_ID_RE = re.compile(r"^[A-Za-z0-9._-]+$")
+CAPTURE_ID_RE = DISPATCH_ID_RE
 LEGACY_GEMINI_STDOUT_RESULT_KEYS = {
     (
         "docs/.project-internal/reviews/johnny-os-phase-3-ontos-reference-integration-scope-dispatch-result.yaml",
@@ -1607,7 +1608,11 @@ if os.path.isfile(result_path):
     except Exception as e:
         print(f"verify-family-dispatch: FAIL — cannot parse result file: {e}", file=sys.stderr)
         sys.exit(1)
-    for r in (result.get("results") or []):
+    raw_result_rows = [r for r in (result.get("results") or []) if isinstance(r, dict)]
+    results_grouped = {}
+    seen_result_keys = set()
+    result_shape_failures = []
+    for r in raw_result_rows:
         rid = r.get("dispatch_id", "")
         if not DISPATCH_ID_RE.match(rid):
             print(
@@ -1616,15 +1621,175 @@ if os.path.isfile(result_path):
                 file=sys.stderr,
             )
             sys.exit(1)
-        if rid in results_by_id:
-            print(f"FAIL duplicate-dispatch-id in result: {rid}", file=sys.stderr)
+        raw_capture_id = r.get("capture_id")
+        if raw_capture_id is not None and not isinstance(raw_capture_id, str):
+            print(
+                f"FAIL invalid-capture-id in result: {raw_capture_id!r} "
+                "— capture_id must be a string",
+                file=sys.stderr,
+            )
             sys.exit(1)
-        results_by_id[rid] = r
+        capture_id = (raw_capture_id or "").strip()
+        if capture_id and not CAPTURE_ID_RE.match(capture_id):
+            print(
+                f"FAIL invalid-capture-id in result: {capture_id!r} "
+                f"— must match {CAPTURE_ID_RE.pattern}",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        # Legacy rows omit capture_id; treat that as capture_id=dispatch_id
+        # so mixed old/new histories cannot create two logical captures
+        # for the same execution identity.
+        effective_capture_id = capture_id or rid
+        row_key = (rid, effective_capture_id)
+        if row_key in seen_result_keys:
+            label = f"{rid} capture_id={capture_id!r}" if capture_id else rid
+            print(f"FAIL duplicate-dispatch-result-capture: {label}", file=sys.stderr)
+            sys.exit(1)
+        seen_result_keys.add(row_key)
+        results_grouped.setdefault(rid, []).append(r)
     # Orphan detection: every result.dispatch_id must exist in intent.
-    for rid in results_by_id:
+    for rid in results_grouped:
         if rid not in seen_ids:
             print(f"FAIL orphan-result: dispatch_id '{rid}' not in intent", file=sys.stderr)
             sys.exit(1)
+    def _effective_capture_id(row, rid):
+        capture = row.get("capture_id")
+        return capture.strip() if isinstance(capture, str) and capture.strip() else rid
+
+    def _optional_capture_ref(row, field):
+        raw = row.get(field)
+        if raw is None:
+            return ""
+        if not isinstance(raw, str) or not raw.strip():
+            return None
+        return raw.strip()
+
+    def _result_round(row):
+        raw = row.get("round")
+        if raw is None:
+            return 1
+        try:
+            return int(raw)
+        except (TypeError, ValueError):
+            return None
+
+    for rid, rows in results_grouped.items():
+        capture_to_row = {_effective_capture_id(r, rid): r for r in rows}
+        active_rows = [r for r in rows if not r.get("superseded_by_capture_id")]
+        for r in rows:
+            source_capture = _effective_capture_id(r, rid)
+            source_round = _result_round(r)
+            if source_round is None:
+                result_shape_failures.append(
+                    f"dispatch-id {rid!r} capture {source_capture!r} has invalid round={r.get('round')!r}"
+                )
+
+            target_capture = _optional_capture_ref(r, "superseded_by_capture_id")
+            if target_capture is None:
+                result_shape_failures.append(
+                    f"dispatch-id {rid!r} capture {source_capture!r} has empty/non-string superseded_by_capture_id"
+                )
+            elif target_capture:
+                if not CAPTURE_ID_RE.match(target_capture):
+                    result_shape_failures.append(
+                        f"dispatch-id {rid!r} capture {source_capture!r} has invalid superseded_by_capture_id={target_capture!r}"
+                    )
+                if target_capture == source_capture:
+                    result_shape_failures.append(
+                        f"dispatch-id {rid!r} capture {source_capture!r} supersedes itself"
+                    )
+                target_row = capture_to_row.get(target_capture)
+                if target_row is None:
+                    result_shape_failures.append(
+                        f"dispatch-id {rid!r} capture {source_capture!r} superseded_by_capture_id={target_capture!r} has no target row"
+                    )
+                else:
+                    target_round = _result_round(target_row)
+                    if source_round is not None and target_round is not None and target_round < source_round:
+                        result_shape_failures.append(
+                            f"dispatch-id {rid!r} capture {source_capture!r} round={source_round} "
+                            f"targets lower-round capture {target_capture!r} round={target_round}"
+                        )
+                    supersedes = target_row.get("supersedes_capture_ids")
+                    if not isinstance(supersedes, list) or source_capture not in supersedes:
+                        result_shape_failures.append(
+                            f"dispatch-id {rid!r} capture {source_capture!r} target {target_capture!r} "
+                            "does not back-link via supersedes_capture_ids"
+                        )
+                for required in ("supersession_reason", "superseded_at"):
+                    value = r.get(required)
+                    if not isinstance(value, str) or not value.strip():
+                        result_shape_failures.append(
+                            f"dispatch-id {rid!r} capture {source_capture!r} missing {required}"
+                        )
+
+            supersedes = r.get("supersedes_capture_ids")
+            if supersedes is not None:
+                if not isinstance(supersedes, list) or not all(isinstance(x, str) and x.strip() for x in supersedes):
+                    result_shape_failures.append(
+                        f"dispatch-id {rid!r} capture {source_capture!r} supersedes_capture_ids must be a list of non-empty strings"
+                    )
+                else:
+                    for old_capture in supersedes:
+                        if old_capture == source_capture:
+                            result_shape_failures.append(
+                                f"dispatch-id {rid!r} capture {source_capture!r} lists itself in supersedes_capture_ids"
+                            )
+                            continue
+                        old_row = capture_to_row.get(old_capture)
+                        if old_row is None:
+                            result_shape_failures.append(
+                                f"dispatch-id {rid!r} capture {source_capture!r} supersedes missing capture {old_capture!r}"
+                            )
+                            continue
+                        backlink = _optional_capture_ref(old_row, "superseded_by_capture_id")
+                        if backlink != source_capture:
+                            result_shape_failures.append(
+                                f"dispatch-id {rid!r} capture {source_capture!r} supersedes {old_capture!r} "
+                                f"but old.superseded_by_capture_id={backlink!r}"
+                            )
+
+        for start_capture in list(capture_to_row):
+            seen_chain = set()
+            cur_capture = start_capture
+            while cur_capture:
+                if cur_capture in seen_chain:
+                    result_shape_failures.append(
+                        f"dispatch-id {rid!r} supersession cycle from {start_capture!r} loops at {cur_capture!r}"
+                    )
+                    break
+                seen_chain.add(cur_capture)
+                cur_row = capture_to_row.get(cur_capture)
+                if cur_row is None:
+                    break
+                next_capture = _optional_capture_ref(cur_row, "superseded_by_capture_id")
+                cur_capture = next_capture if isinstance(next_capture, str) else ""
+
+        if len(rows) > 1:
+            missing_capture = [
+                r for r in rows
+                if not str(r.get("capture_id") or "").strip()
+                and not r.get("superseded_by_capture_id")
+            ]
+            if missing_capture:
+                result_shape_failures.append(
+                    f"duplicate-dispatch-id {rid!r} contains active legacy rows without capture_id; "
+                    "run scripts/llm-dev repair-redispatch --issue-ref <ref> --freeze-new-captures or split the rows"
+                )
+            if len(active_rows) != 1:
+                result_shape_failures.append(
+                    f"duplicate-dispatch-id {rid!r} has {len(active_rows)} active result rows; "
+                    "older captures must carry superseded_by_capture_id"
+                )
+        if active_rows:
+            results_by_id[rid] = active_rows[-1]
+        else:
+            results_by_id[rid] = rows[-1]
+    if result_shape_failures:
+        for failure in result_shape_failures:
+            print(f"FAIL result-supersession: {failure}", file=sys.stderr)
+        sys.exit(1)
 
 # Per-dispatch checks.
 fail_count = 0
@@ -3088,12 +3253,14 @@ for d in dispatches:
         "prompt_path":     prompts_root,
         "stdin_path":      prompts_root,
         "raw_output_path": raw_root,
+        "stderr_path":     raw_root,
     }
     if not is_orch_consolidation:
         for field_path, field_hash, label in (
             ("prompt_path",     "prompt_sha256",   "prompt"),
             ("stdin_path",      "stdin_sha256",    "stdin"),
             ("raw_output_path", "raw_output_hash", "raw_output"),
+            ("stderr_path",     "stderr_hash",     "stderr"),
         ):
             path_val = res.get(field_path)
             hash_val = res.get(field_hash)

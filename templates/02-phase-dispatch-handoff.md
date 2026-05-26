@@ -119,13 +119,15 @@ Absent `fallback_models[]` -> no same-family wrapper fallback.
 Provider-side capacity errors hard-fail unless the orchestrator
 authors a substitute-family intent entry.
 
-**Retry identity rule.** Every retry that asks a model to produce a
-new artifact gets a new `dispatch_id`, new prompt path, new raw-output
-path, and new artifact path. Do not reuse an internal prompt target,
-raw-output target, or artifact path from a failed Gemini dispatch:
-headless Gemini may honor the prompt's write target independently of
-the wrapper's stdout capture, and shared paths can mutate earlier
-artifacts.
+**Retry identity rule.** A substitute-family fallback gets a new
+`dispatch_id`. A same-intent redispatch may keep the same
+`dispatch_id`, but every wrapper execution gets a distinct
+`capture_id`; prompt, stdout, and stderr captures are named by
+`capture_id`, not by bare `dispatch_id`. Do not reuse an internal
+prompt target, raw-output target, stderr target, or artifact path from
+a failed Gemini dispatch: headless Gemini may honor the prompt's write
+target independently of the wrapper's stdout capture, and shared paths
+can mutate earlier artifacts.
 
 **Gemini stdout-first prompt rule.** Gemini dispatch prompts SHOULD ask
 the reviewer to stream the final markdown report to stdout and SHOULD
@@ -398,8 +400,12 @@ files co-located with the deliverable's review-board:
   the resolved model post-hoc (see result schema below).
 
 - `<DELIVERABLE_ID>-dispatch-result.yaml` — dispatch wrapper writes
-  AFTER each dispatch completes. ONE result entry per dispatch_id
-  (per lens, not per family). Workers MAY NOT hand-author this file;
+  AFTER each dispatch completes. New rows are keyed by
+  `(dispatch_id, capture_id)`: multiple rows may share a `dispatch_id`
+  only when each has a unique `capture_id` and capture-level
+  supersession leaves at most one active row. Dispatch-result rows
+  supersede by `capture_id`; lifecycle receipts supersede separately
+  by receipt `run_id`. Workers MAY NOT hand-author this file;
   orchestrators commit the file but MAY NOT compose its contents from
   memory. Schema (wrapper-produced fields, see
   `scripts/dispatch-family-review.sh`):
@@ -407,6 +413,8 @@ files co-located with the deliverable's review-board:
   ```yaml
   results:
     - dispatch_id:                   <matches intent>
+      capture_id:                    <wrapper-generated per-execution id>
+      round:                         <review round; defaults to 1 for legacy rows>
       family:                        <fam>
       role:                          <role>
       execution_provider:            <fam>              # MUST equal intent.expected_provider
@@ -426,14 +434,15 @@ files co-located with the deliverable's review-board:
       model_selection_rule:          <claude-cli-alias-strongest | cli-config-default+post-dispatch-banner-parse | cli-config-default+post-dispatch-best-effort | same-family-literal>
       model_selection_rule_version:  v1.3.0
       command_argv_redacted:         [...]              # prompt content elided
-      prompt_path:                   review-board/.prompts/<dispatch-id>.md   # bundle-rel (v1.3 legacy) OR <artifact_root>/.prompts/<dispatch-id>.md (v1.4 M8)
+      prompt_path:                   review-board/.prompts/<capture-id>.md    # bundle-rel (v1.3 legacy) OR <artifact_root>/.prompts/<capture-id>.md (v1.4 M8)
       prompt_sha256:                 sha256:<hash>
-      stdin_path:                    review-board/.prompts/<dispatch-id>.md   # codex and AGY; else null. Same frame as prompt_path.
+      stdin_path:                    review-board/.prompts/<capture-id>.md    # codex and AGY; else null. Same frame as prompt_path.
       stdin_sha256:                  sha256:<hash>                              # codex and AGY; else null
       exit_code:                     <0 on success>
       started_at:                    <iso-8601 UTC>
       ended_at:                      <iso-8601 UTC>
-      raw_output_path:               review-board/.raw/<dispatch-id>.raw.txt  # bundle-rel (legacy) OR <artifact_root>/.raw/<dispatch-id>.raw.txt (v1.4 M8)
+      raw_output_path:               review-board/.raw/<capture-id>.raw.txt   # bundle-rel (legacy) OR <artifact_root>/.raw/<capture-id>.raw.txt (v1.4 M8)
+      stderr_path:                   review-board/.raw/<capture-id>.stderr.txt
       # v1.4+ M5 provider-capacity fallback provenance. These fields are
       # always present. fallback_attempts[] always includes the
       # primary attempt; fallback_reason is "none" when no fallback was
@@ -469,6 +478,7 @@ files co-located with the deliverable's review-board:
       artifact_write_conflict:       <bool; true when a pre-existing artifact differed from stdout-canonical content>
       artifact_prewrite_sha256:      sha256:<hash before stdout overwrite> | null
       raw_output_hash:               sha256:<hash>
+      stderr_hash:                   sha256:<hash>
       evidence_cap:                  <cap or null>
       evidence_labels_used:          [<labels from verdict frontmatter + body>]
       evidence_cap_violations:       <int; MUST be 0 or verify-family-dispatch fails>
@@ -493,7 +503,25 @@ files co-located with the deliverable's review-board:
       # --allow-sequential were passed to the wrapper).
       dispatch_batch_id:             <stable id for coordinated sibling wave> | absent
       sequential_dispatch_caveat:    {reason, timestamp} | absent
+      # v1.10.1+ Issue #61: populated when a later capture supersedes
+      # an older row for the same dispatch_id.
+      superseded_by_capture_id:      <later capture_id> | absent
+      supersedes_capture_ids:        [<older capture_id>, ...] | absent
+      supersession_reason:           <human-readable reason> | absent
+      superseded_at:                 <iso-8601 UTC> | absent
   ```
+
+  **Issue #61 redispatch evidence rule (v1.10.1+).** Prompt, raw
+  stdout, and raw stderr bytes are immutable per execution. The wrapper
+  always copies the prompt to `.prompts/<capture-id>.md`, writes
+  stdout/stderr to `.raw/<capture-id>.*`, and records `capture_id`,
+  `round`, `stderr_path`, and `stderr_hash` in the result row. Legacy
+  rows without `capture_id` remain valid and are interpreted as
+  `capture_id == dispatch_id`, but duplicate active rows for one
+  `dispatch_id` are rejected. A `superseded_by_capture_id` row must
+  point at an existing capture for the same dispatch id, the target
+  must back-link via `supersedes_capture_ids`, and supersession chains
+  must not cycle.
 
   **F35 (v1.7.0) shape-invalid status.** `status: shape_invalid` is a
   new dispatch-result enum value distinct from `failed`. It signals
@@ -642,6 +670,14 @@ files co-located with the deliverable's review-board:
   canonical prompt before dispatch. `scripts/dispatch-family-review.sh`
   fails early with `prompt-artifact-path-drift` when a later-round prompt
   still points at a stale prior-round artifact.
+- **Canonical redispatch recovery.** Re-run the wrapper with
+  `--round N`; verify the dispatch and lifecycle inventory; run
+  `scripts/llm-dev repair-redispatch --manifest <path> --old-run-id <id>
+  --new-run-id <id> --reason <text> --issue-ref <ref>
+  --freeze-new-captures` only for pre-fix/shared-path histories that
+  need explicit supersession and capture freezing. Do not invent hashes
+  for old overwritten bytes: mark those rows/receipts superseded
+  historical evidence.
 - **Worker owns verdict body + verdict frontmatter.** MAY NOT write
   `execution_provider` in verdict frontmatter — that field is reserved
   for wrapper-injected provenance (v1.4). In v1.3, it must be absent.
@@ -656,14 +692,14 @@ files co-located with the deliverable's review-board:
   verdict-shape gate. The verifier
   enforces that contract without a warn-only branch.
 - **Result portability.** The wrapper records repo-relative paths for
-  `prompt_path`, `stdin_path`, and `raw_output_path` — prompts are
-  copied into `review-board/.prompts/<dispatch-id>.md` (or used in-place
-  if already there), raw stdout lands in `review-board/.raw/`, and the
-  committed `dispatch-result.yaml` re-hashes identically on any
-  checkout (CI, reviewer host, etc.). `resolved_executable_realpath`
-  is host-local by definition; `verify-family-dispatch.sh` enforces
-  only portable checks on it (basename regex + stem) by default,
-  with `--host-audit` opting into a same-host file-exists audit.
+  `prompt_path`, `stdin_path`, `raw_output_path`, and `stderr_path` —
+  prompts are copied into `review-board/.prompts/<capture-id>.md`,
+  stdout/stderr land in `review-board/.raw/`, and the committed
+  `dispatch-result.yaml` re-hashes identically on any checkout (CI,
+  reviewer host, etc.). `resolved_executable_realpath` is host-local
+  by definition; `verify-family-dispatch.sh` enforces only portable
+  checks on it (basename regex + stem) by default, with `--host-audit`
+  opting into a same-host file-exists audit.
 - **No simulation.** The Agent tool executes Claude, period. Spawning
   an Agent subagent with `family: gemini` or `family: codex` labels
   produces Claude output with foreign labels — zero provider-diversity

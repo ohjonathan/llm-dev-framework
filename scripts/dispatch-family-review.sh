@@ -1022,7 +1022,6 @@ PY
   prompts_abs_dir="$repo_root/$prompts_rel_dir"
   raw_rel_dir="$artifact_root_eff/.raw"
   raw_abs_dir="$repo_root/$raw_rel_dir"
-  relative_strip_prefix="$repo_root"
 else
   # Legacy v1.3 default: bundle/review-board.
   rb_lexical_abs="$bundle/review-board"
@@ -1030,7 +1029,6 @@ else
   prompts_abs_dir="$bundle/$prompts_rel_dir"
   raw_rel_dir="review-board/.raw"
   raw_abs_dir="$bundle/$raw_rel_dir"
-  relative_strip_prefix="$bundle"
 fi
 
 # F27 (1.2-fix): reject a symlinked artifact root or existing parent
@@ -1086,24 +1084,36 @@ for d in "$prompts_abs_dir" "$raw_abs_dir"; do
   fi
 done
 
-# If the caller's --prompt-file already sits under review-board/.prompts/,
-# use as-is (repo-relative). Otherwise, copy to a canonical location named
-# by dispatch_id so the committed result has a stable in-repo anchor.
+# Issue #61: every wrapper execution gets a capture-specific namespace.
+# Earlier versions named prompt/raw/stderr files by bare dispatch_id, so
+# a redispatch could overwrite bytes referenced by an older receipt.
+dispatch_round="${receipt_round:-1}"
+capture_id="$(python3 - "$dispatch_id" "$dispatch_round" "$$" <<'PY'
+import datetime as dt
+import secrets
+import sys
+
+dispatch_id, round_s, pid = sys.argv[1:4]
+stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+print(f"{dispatch_id}.r{round_s}.c{stamp}.{pid}.{secrets.token_hex(16)}")
+PY
+)"
+
+# Always copy to the capture-specific canonical prompt path. Even when
+# the caller supplies a prompt already under .prompts/, reusing it would
+# make later rounds able to mutate earlier receipt evidence.
 prompt_abs_input="$(python3 -c 'import os,sys; print(os.path.abspath(sys.argv[1]))' "$prompt_file")"
-if [[ "$prompt_abs_input" == "$prompts_abs_dir/"* ]]; then
-  prompt_path_rel="${prompt_abs_input#"$relative_strip_prefix"/}"
-  canonical_prompt_abs="$prompt_abs_input"
-else
-  canonical_prompt_abs="$prompts_abs_dir/${dispatch_id}.md"
-  # F22: rm -f before cp removes any pre-existing entry (including
-  # symlinks) at the canonical path. Without this, a symlink planted
-  # at .prompts/<dispatch-id>.md → ../../playbook.md would redirect
-  # cp's write to playbook.md. rm -f deletes the symlink itself, not
-  # its target; the subsequent cp creates a new regular file.
+canonical_prompt_abs="$prompts_abs_dir/${capture_id}.md"
+# F22: rm -f before cp removes any pre-existing entry (including
+# symlinks) at the canonical path. Without this, a symlink planted
+# at .prompts/<capture-id>.md → ../../playbook.md would redirect
+# cp's write to playbook.md. rm -f deletes the symlink itself, not
+# its target; the subsequent cp creates a new regular file.
+if [[ "$prompt_abs_input" != "$canonical_prompt_abs" ]]; then
   rm -f "$canonical_prompt_abs"
   cp "$prompt_file" "$canonical_prompt_abs"
-  prompt_path_rel="$prompts_rel_dir/${dispatch_id}.md"
 fi
+prompt_path_rel="$prompts_rel_dir/${capture_id}.md"
 # F22: the canonical prompt must end up as a regular file (not a symlink
 # the adopter may have pre-placed when passing --prompt-file pointing
 # inside .prompts/). Defense-in-depth against the use-as-is branch.
@@ -1111,7 +1121,8 @@ if [[ -L "$canonical_prompt_abs" ]]; then
   echo "dispatch-family-review: refusing — canonical prompt path is a symlink: $canonical_prompt_abs" >&2
   exit 1
 fi
-raw_output_path_rel="$raw_rel_dir/${dispatch_id}.raw.txt"
+raw_output_path_rel="$raw_rel_dir/${capture_id}.raw.txt"
+stderr_path_rel="$raw_rel_dir/${capture_id}.stderr.txt"
 
 # ---- prerequisite check ---------------------------------------------
 
@@ -2206,8 +2217,8 @@ fi
 started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 started_epoch="$(date -u +%s)"
 
-raw_stdout="$raw_abs_dir/${dispatch_id}.raw.txt"
-raw_stderr="$raw_abs_dir/${dispatch_id}.stderr.txt"
+raw_stdout="$raw_abs_dir/${capture_id}.raw.txt"
+raw_stderr="$raw_abs_dir/${capture_id}.stderr.txt"
 
 # M5 (v1.4+): 429 detection regex. Matches the common provider-
 # capacity stderr shapes: HTTP 429 (bounded by non-digit neighbors
@@ -2673,8 +2684,8 @@ if [[ "$should_try_fallback" == true ]]; then
     echo "dispatch-family-review: primary dispatch 429; sleeping ${sleep_s}s before fallback attempt $attempt_n" >&2
     sleep "$sleep_s"
     candidate_model="$(python3 -c 'import json, sys; print(json.loads(sys.argv[1])[int(sys.argv[2])])' "$fallback_models_json" "$i")"
-    fallback_stdout="$raw_abs_dir/${dispatch_id}.attempt-${attempt_n}.raw.txt"
-    fallback_stderr="$raw_abs_dir/${dispatch_id}.attempt-${attempt_n}.stderr.txt"
+    fallback_stdout="$raw_abs_dir/${capture_id}.attempt-${attempt_n}.raw.txt"
+    fallback_stderr="$raw_abs_dir/${capture_id}.attempt-${attempt_n}.stderr.txt"
     attempt_started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     invoke_cli_attempt "$candidate_model" "$fallback_stdout" "$fallback_stderr" && attempt_exit=0 || attempt_exit=$?
     attempt_ended_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -3003,6 +3014,7 @@ fi
 # point in the script.
 
 raw_output_hash="$(file_hash "$raw_stdout")"
+stderr_hash="$(file_hash "$raw_stderr")"
 artifact_sha256="$(file_hash "$resolved_artifact")"
 prompt_sha256="$(file_hash "$canonical_prompt_abs")"
 
@@ -3391,7 +3403,8 @@ python3 - \
   "$model" "$argv_redacted" \
   "$prompt_path_rel" "$prompt_sha256" "$stdin_path" "$stdin_sha256" "$exit_code" \
   "$started_at" "$ended_at" \
-  "$raw_output_path_rel" "$raw_output_hash" \
+  "$raw_output_path_rel" "$raw_output_hash" "$stderr_path_rel" "$stderr_hash" \
+  "$capture_id" "$dispatch_round" \
   "${intent_cap:-}" "$evidence_labels_used_json" "$evidence_cap_violations" \
   "$artifact_path" "$artifact_sha256" "$artifact_status" \
   "$resolved_model" "$model_probe_command" "$model_candidate_list_json" \
@@ -3420,7 +3433,8 @@ import sys, yaml, os, json, tempfile, shutil
  model_id, argv_redacted_json,
  prompt_path, prompt_sha256, stdin_path, stdin_sha256, exit_code_str,
  started_at, ended_at,
- raw_output_path, raw_output_hash,
+ raw_output_path, raw_output_hash, stderr_path, stderr_hash,
+ capture_id, dispatch_round,
  evidence_cap, evidence_labels_json, evidence_cap_violations_str,
  artifact_path, artifact_sha256, status,
  resolved_model, model_probe_command, model_candidate_list_json,
@@ -3445,6 +3459,8 @@ import sys, yaml, os, json, tempfile, shutil
 
 entry = {
     "dispatch_id": dispatch_id,
+    "capture_id": capture_id,
+    "round": int(dispatch_round or "1"),
     "family": family,
     "role": role,
     "execution_provider": execution_provider,
@@ -3469,6 +3485,8 @@ entry = {
     "ended_at": ended_at,
     "raw_output_path": raw_output_path,
     "raw_output_hash": raw_output_hash,
+    "stderr_path": stderr_path,
+    "stderr_hash": stderr_hash,
     "evidence_cap": evidence_cap or None,
     "evidence_labels_used": json.loads(evidence_labels_json),
     "evidence_cap_violations": int(evidence_cap_violations_str),
@@ -3567,8 +3585,36 @@ else:
     doc = {}
 
 results = doc.get("results") or []
-# Remove any prior entry with same dispatch_id (idempotent retry).
-results = [r for r in results if r.get("dispatch_id") != dispatch_id]
+# Keep prior captures for the same dispatch_id as audit history. A
+# re-dispatch supersedes older active captures instead of overwriting or
+# deleting them, so existing receipt references remain byte-stable.
+superseded_capture_ids = []
+for r in results:
+    if not isinstance(r, dict):
+        continue
+    if r.get("dispatch_id") != dispatch_id:
+        continue
+    if r.get("capture_id") == capture_id:
+        continue
+    if not r.get("superseded_by_capture_id"):
+        old_capture = r.get("capture_id") or r.get("dispatch_id")
+        if old_capture:
+            superseded_capture_ids.append(old_capture)
+        r["superseded_by_capture_id"] = capture_id
+        r["superseded_at"] = ended_at
+        r["supersession_reason"] = f"redispatch round {dispatch_round}"
+if superseded_capture_ids:
+    entry["supersedes_capture_ids"] = superseded_capture_ids
+
+# Idempotent retry of the same capture only: replace that exact row.
+results = [
+    r for r in results
+    if not (
+        isinstance(r, dict)
+        and r.get("dispatch_id") == dispatch_id
+        and r.get("capture_id") == capture_id
+    )
+]
 results.append(entry)
 doc["results"] = results
 
@@ -3662,7 +3708,7 @@ PY
   # stays consistent with the binary provider.
   receipt_family="${canonical_family:-$family}"
   receipt_provider="${receipt_family%%-*}"
-  receipt_run_id="${dispatch_id}-${lens}"
+  receipt_run_id="${capture_id}-${lens}"
 
   # Canonical repo-relative paths for intent + result. Re-use the same
   # relativization logic as the result.yaml writes (prompt_path_rel /
@@ -3736,6 +3782,10 @@ PY
     "$artifact_path_rel" \
     "$artifact_sha256" \
     "$raw_output_path_rel" \
+    "$stderr_path_rel" \
+    "$stderr_hash" \
+    "$dispatch_id" \
+    "$capture_id" \
     "$started_at" \
     "$ended_at" \
     "$exit_code" \
@@ -3760,7 +3810,8 @@ import os, sys, yaml
  deliverable_id, run_id, phase, role, family, provider,
  template_id, template_version,
  prompt_sha256, output_artifact_path, output_artifact_sha256,
- transcript_or_log_path, started_at, ended_at, exit_code_str,
+ transcript_or_log_path, stderr_path, stderr_sha256,
+ dispatch_id, capture_id, started_at, ended_at, exit_code_str,
  strict_str, fallback_str,
  dispatch_intent_path, dispatch_result_path,
  round_str,
@@ -3800,6 +3851,8 @@ if isinstance(_intent_doc, dict):
 
 entry = {
     "run_id": run_id,
+    "dispatch_id": dispatch_id,
+    "capture_id": capture_id,
     "deliverable_id": deliverable_id,
     "phase": phase,
     "round": int(round_str) if round_str else 1,
@@ -3817,6 +3870,8 @@ entry = {
     "output_artifact_path": output_artifact_path,
     "output_artifact_sha256": strip_sha_prefix(output_artifact_sha256),
     "transcript_or_log_path": transcript_or_log_path,
+    "stderr_path": stderr_path,
+    "stderr_sha256": strip_sha_prefix(stderr_sha256),
     "started_at": started_at,
     "ended_at": ended_at,
     "exit_code": int(exit_code_str),
@@ -3876,9 +3931,9 @@ else:
 
 if not doc:
     doc = {"schema_version": 1, "deliverable_id": deliverable_id, "receipts": []}
-elif doc.get("schema_version") != 1:
+elif doc.get("schema_version") not in (1, 2, 3):
     print(
-        f"dispatch-family-review: refusing — inventory {inventory_path} schema_version={doc.get('schema_version')!r} (expected 1)",
+        f"dispatch-family-review: refusing — inventory {inventory_path} schema_version={doc.get('schema_version')!r} (expected 1, 2, or 3)",
         file=sys.stderr,
     )
     sys.exit(1)
@@ -3910,6 +3965,36 @@ for existing in receipts:
             file=sys.stderr,
         )
         sys.exit(1)
+superseded_run_ids = []
+if this_round > 1:
+    for existing in receipts:
+        if not isinstance(existing, dict):
+            continue
+        ekey = (
+            (existing.get("phase") or "").strip(),
+            (existing.get("role") or "").strip(),
+            (existing.get("family") or "").strip(),
+        )
+        if ekey != (phase, role, family):
+            continue
+        try:
+            existing_round = int(existing.get("round") or 1)
+        except (TypeError, ValueError):
+            continue
+        if existing_round >= this_round:
+            continue
+        if existing.get("superseded_by_run_id"):
+            continue
+        old_run_id = (existing.get("run_id") or "").strip()
+        if not old_run_id:
+            continue
+        existing["superseded_by_run_id"] = run_id
+        existing["superseded_at"] = ended_at
+        existing["supersession_reason"] = f"redispatch round {this_round}"
+        superseded_run_ids.append(old_run_id)
+if superseded_run_ids:
+    entry["supersedes_run_ids"] = superseded_run_ids
+    entry["supersession_reason"] = f"redispatch round {this_round}"
 receipts.append(entry)
 doc["receipts"] = receipts
 

@@ -21,6 +21,17 @@ Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 - Adds adopter recovery/reporting helpers for wrapper drift, artifact
   rebinding, post-merge reconciliation, review-chain reporting, and
   version-aware live-doc stale phrase sweeps.
+- Fixes redispatch evidence overwrite risk (#61): wrapper captures now
+  use per-execution `capture_id` paths for prompts, stdout, and stderr;
+  dispatch results and receipts record stderr hashes plus explicit
+  supersession metadata; verifiers reject active duplicate result rows,
+  validate capture-level supersession targets/back-links/cycles, and
+  exclude superseded receipts from strict-P3 selection.
+- Adds `scripts/llm-dev repair-redispatch` for pre-fix/shared-path
+  histories. The command requires an issue reference and substantive
+  reason, uses the receipt-inventory lock, records repair audit metadata,
+  can freeze the new capture to immutable prompt/raw/stderr paths, and
+  refuses to fabricate hashes for overwritten historical bytes.
 
 ## v1.10.0 — Antigravity CLI Migration (released 2026-05-25; Slice 5 closes the workstream — F-FALLBACK closure + default flip landed)
 

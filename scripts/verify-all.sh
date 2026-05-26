@@ -154,6 +154,19 @@ else
 fi
 echo
 
+echo "::: redispatch-evidence-repair-fixture.py :::"
+if python3 "$bundle/examples/redispatch-evidence-repair-fixture.py"; then
+  :
+else
+  status=$?
+  if [[ $status -eq 2 ]]; then
+    skipped+=("redispatch-evidence-repair-fixture.py")
+  else
+    failed+=("redispatch-evidence-repair-fixture.py")
+  fi
+fi
+echo
+
 # v1.5.x (issue #3) fixture loop: confirm
 # scripts/check-meta-orchestrator-handoff.sh detects the 9-field
 # Meta Orchestrator one-shot handoff checklist correctly. The "good"

@@ -422,6 +422,8 @@ def _match_dispatch_entry(
     family,
     role,
     run_id,
+    dispatch_id=None,
+    capture_id=None,
     accepted_statuses,
     receipt_prompt_sha=None,
     receipt_artifact_sha=None,
@@ -448,6 +450,8 @@ def _match_dispatch_entry(
     ``rejected_status_first`` rather than fall through.
 
     Tiers:
+      0. ``capture``        — capture_id == receipt.capture_id, when
+                              present.
       1. ``exact``          — dispatch_id == expected_did derived from
                               ``run_id`` by stripping trailing ``-<role>``.
       2. ``legacy_prefix``  — (if ``allow_legacy_prefix``) dispatch_id is
@@ -502,9 +506,10 @@ def _match_dispatch_entry(
         })
 
     run_id_s = run_id or ""
-    expected_did = run_id_s
+    expected_did = (dispatch_id or "").strip() or run_id_s
     if role and expected_did.endswith("-" + role):
         expected_did = expected_did[: -len(role) - 1]
+    capture_id_s = (capture_id or "").strip()
 
     def _family_role_ok(entry):
         if not isinstance(entry, dict):
@@ -516,6 +521,8 @@ def _match_dispatch_entry(
         return True
 
     def _status_ok(entry):
+        if entry.get("superseded_by_capture_id"):
+            return False
         s_raw = entry.get("status")
         if not isinstance(s_raw, str):
             return False
@@ -606,6 +613,21 @@ def _match_dispatch_entry(
             "ambiguous": False,
             "rejected_status_first": rejected_status_first,
         }, True)
+
+    # --- Tier 0: exact capture_id ---
+    if capture_id_s:
+        capture_structural = []
+        for entry in result_entries:
+            if not _family_role_ok(entry):
+                continue
+            eid = entry.get("capture_id")
+            eid_s = eid.strip() if isinstance(eid, str) else ""
+            if eid_s != capture_id_s:
+                continue
+            capture_structural.append(entry)
+        entry, info, terminal = _tier_resolve(capture_structural, "capture")
+        if terminal:
+            return (entry, info)
 
     # --- Tier 1: exact dispatch_id ---
     # Collect ALL structural matches (regardless of status) so the tier
@@ -1250,11 +1272,102 @@ if not isinstance(receipts, list) or not receipts:
     emit_status("review_pending")
     sys.exit(1)
 
+def _receipt_run_id(receipt):
+    return (receipt.get("run_id") or "").strip() if isinstance(receipt, dict) else ""
+
+
+def _optional_str(value):
+    return value.strip() if isinstance(value, str) else ""
+
+
+def _receipt_round(receipt):
+    raw = receipt.get("round") if isinstance(receipt, dict) else None
+    try:
+        return int(raw or 1)
+    except (TypeError, ValueError):
+        return 1
+
+
+receipts_by_run_id = {}
+supersession_diag = []
+for r in receipts:
+    rid = _receipt_run_id(r)
+    if not rid:
+        continue
+    if rid in receipts_by_run_id:
+        supersession_diag.append(f"duplicate-run-id: receipt run_id={rid!r}")
+    else:
+        receipts_by_run_id[rid] = r
+
+superseded_receipt_ids = set()
+for r in receipts:
+    if not isinstance(r, dict):
+        continue
+    rid = _receipt_run_id(r)
+    raw_target = r.get("superseded_by_run_id")
+    if raw_target is not None and not isinstance(raw_target, str):
+        supersession_diag.append(
+            f"supersession-target-invalid: receipt {rid!r} superseded_by_run_id must be a string"
+        )
+    target_id = _optional_str(raw_target)
+    if target_id:
+        superseded_receipt_ids.add(rid)
+        if not rid:
+            supersession_diag.append("supersession-missing-run-id: superseded receipt has no run_id")
+        if target_id == rid:
+            supersession_diag.append(f"supersession-self-cycle: receipt {rid!r} supersedes itself")
+        target = receipts_by_run_id.get(target_id)
+        if target is None:
+            supersession_diag.append(
+                f"supersession-target-missing: receipt {rid!r} superseded_by_run_id={target_id!r}"
+            )
+        else:
+            for field in ("deliverable_id", "phase", "role", "family"):
+                if (target.get(field) or "") != (r.get(field) or ""):
+                    supersession_diag.append(
+                        f"supersession-field-mismatch: receipt {rid!r} field={field} "
+                        f"target={target.get(field)!r} source={r.get(field)!r}"
+                    )
+            if _receipt_round(target) <= _receipt_round(r):
+                supersession_diag.append(
+                    f"supersession-round-order: receipt {rid!r} round={_receipt_round(r)} "
+                    f"target={target_id!r} round={_receipt_round(target)}"
+                )
+    supersedes = r.get("supersedes_run_ids")
+    if supersedes is not None:
+        if not isinstance(supersedes, list) or not all(isinstance(x, str) and x.strip() for x in supersedes):
+            supersession_diag.append(f"supersedes-run-ids-invalid: receipt {rid!r} supersedes_run_ids must be a list of non-empty strings")
+        else:
+            for old_id in supersedes:
+                old = receipts_by_run_id.get(old_id)
+                if old is None:
+                    supersession_diag.append(f"supersedes-target-missing: receipt {rid!r} names {old_id!r}")
+                elif _optional_str(old.get("superseded_by_run_id")) != rid:
+                    supersession_diag.append(
+                        f"supersedes-backlink-missing: receipt {rid!r} names {old_id!r} "
+                        f"but old.superseded_by_run_id={old.get('superseded_by_run_id')!r}"
+                    )
+
+for start_id in list(receipts_by_run_id):
+    seen = set()
+    cur_id = start_id
+    while cur_id:
+        if cur_id in seen:
+            supersession_diag.append(f"supersession-cycle: receipt chain from {start_id!r} loops at {cur_id!r}")
+            break
+        seen.add(cur_id)
+        cur = receipts_by_run_id.get(cur_id)
+        if not isinstance(cur, dict):
+            break
+        cur_id = _optional_str(cur.get("superseded_by_run_id"))
+
 # Index by (phase, role, family) → latest round entry.
 indexed = {}
 duplicate_diag = []
 for r in receipts:
     if not isinstance(r, dict):
+        continue
+    if _receipt_run_id(r) in superseded_receipt_ids:
         continue
     key = (
         (r.get("phase") or "").strip(),
@@ -1282,6 +1395,8 @@ fallback_seen = False
 
 if duplicate_diag:
     problems.extend(duplicate_diag)
+if supersession_diag:
+    problems.extend(supersession_diag)
 
 
 def _result_entries_from_receipt(receipt):
@@ -1763,6 +1878,31 @@ for (phase, role, fam) in expected:
             f"transcript_or_log_path={transcript_value!r}"
         )
 
+    # Optional stderr capture hash. Legacy receipts do not carry this
+    # field, but once present it becomes evidence and must be byte-bound.
+    stderr_value = r.get("stderr_path")
+    if stderr_value is not None:
+        stderr_path = resolve_relative(stderr_value, manifest_root()) if isinstance(stderr_value, str) else None
+        if stderr_path is None or not stderr_path.is_file():
+            problems.append(
+                f"missing-stderr: receipt {key} round={rnd} "
+                f"stderr_path={stderr_value!r}"
+            )
+        else:
+            declared_stderr, stderr_err = validate_declared_sha(r.get("stderr_sha256"))
+            if stderr_err is not None:
+                problems.append(
+                    f"invalid-sha256: receipt {key} round={rnd} "
+                    f"stderr_sha256 {stderr_err}"
+                )
+            else:
+                actual_stderr = file_sha256(stderr_path)
+                if declared_stderr != actual_stderr:
+                    problems.append(
+                        f"hash-mismatch: receipt {key} round={rnd} stderr "
+                        f"declared={declared_stderr} actual={actual_stderr}"
+                    )
+
     # Dispatch bundle attestation. Dedupe by (intent, result) pair for
     # the subprocess call, but the per-receipt entry-binding below runs
     # for every receipt — that's what closes the soundness gap codex
@@ -1833,6 +1973,8 @@ for (phase, role, fam) in expected:
             family=fam,
             role=role,
             run_id=rrid,
+            dispatch_id=(r.get("dispatch_id") or "").strip(),
+            capture_id=(r.get("capture_id") or "").strip(),
             accepted_statuses=STRICT_STATUSES,
             receipt_prompt_sha=receipt_prompt_strict,
             receipt_artifact_sha=receipt_artifact_strict,
@@ -1991,6 +2133,8 @@ for (phase, role, fam) in expected:
             family=fam,
             role=role,
             run_id=rrid_fp,
+            dispatch_id=(r.get("dispatch_id") or "").strip(),
+            capture_id=(r.get("capture_id") or "").strip(),
             accepted_statuses=FALLBACK_STATUSES,
             receipt_prompt_sha=receipt_prompt_fp,
             receipt_artifact_sha=receipt_artifact_fp,
@@ -2722,6 +2866,8 @@ if inv_schema >= 2 or mode == "provider-limited-fallback":
                     family=fam_k,
                     role=role_k,
                     run_id=rrid_k,
+                    dispatch_id=(r_k.get("dispatch_id") or "").strip(),
+                    capture_id=(r_k.get("capture_id") or "").strip(),
                     accepted_statuses=FALLBACK_STATUSES,
                     receipt_prompt_sha=receipt_prompt_k,
                     receipt_artifact_sha=receipt_artifact_k,
