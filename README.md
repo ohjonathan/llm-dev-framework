@@ -127,6 +127,7 @@ A full per-file inventory lives in
 | `scripts/llm-dev verify-staging ...` | Check staged / unstaged paths before commit and D.6 approval. |
 | `scripts/llm-dev re-adjudication list\|verify <manifest>` | Inspect or verify provider-limited fallback re-adjudication queues. |
 | `scripts/llm-dev rebind-artifact --result <path> --dispatch-id <id> --artifact <path> --reason <text>` | Validate and record post-hoc artifact relocation. |
+| `scripts/llm-dev repair-redispatch --manifest <path> --old-run-id <id> --new-run-id <id> --reason <text> [--freeze-new-captures]` | Mark pre-fix redispatch histories superseded and freeze shared captures to immutable paths. |
 | `scripts/llm-dev strict-p3-commands <manifest>` | Emit canonical final verification commands from manifest fields. |
 | `scripts/llm-dev post-merge --pr <n> --branch <branch> [--verify-all]` | Reconcile merged PR branches and run post-merge validation. |
 | `scripts/llm-dev review-chain report <manifest>` | Report non-gating review-family chain depth. |
@@ -152,6 +153,12 @@ v1.10.1 is a safety and operations patch on top of v1.10.0:
 - Operators get wrapper drift checks, artifact rebinding,
   post-merge reconciliation, review-chain reporting, and live-doc
   stale phrase sweeps.
+- Redispatch evidence is capture-specific: the wrapper records
+  `capture_id`, `round`, stderr path/hash fields, and receipt
+  supersession metadata. Existing shared-path histories can be repaired
+  with `scripts/llm-dev repair-redispatch --freeze-new-captures`; old
+  overwritten bytes are retained only as superseded historical evidence,
+  not reconstructed.
 
 ## v1.10.0: AGY And Gemini CLI
 

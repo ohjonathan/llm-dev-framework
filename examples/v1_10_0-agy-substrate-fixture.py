@@ -475,19 +475,33 @@ def case_stdin_prompt_delivery(tmp: Path, agy_bin: Path) -> None:
     res = results[0]
     if res.get("status") != "completed":
         fail("stdin-prompt status", f"expected completed, got {res.get('status')!r}", proc)
-    expected_stdin = str(prompt.relative_to(ROOT))
+    capture_id = str(res.get("capture_id") or "")
+    if not capture_id:
+        fail("stdin-prompt capture_id", "expected wrapper-generated capture_id", proc)
+    expected_stdin = res.get("prompt_path")
     if res.get("stdin_path") != expected_stdin:
         fail(
             "stdin-prompt stdin_path",
             f"expected {expected_stdin!r}, got {res.get('stdin_path')!r}",
             proc,
         )
+    stdin_path = ROOT / str(res.get("stdin_path"))
+    raw_path = ROOT / str(res.get("raw_output_path"))
+    stderr_path = ROOT / str(res.get("stderr_path"))
+    if stdin_path.name != f"{capture_id}.md" or ".prompts" not in stdin_path.parts:
+        fail("stdin-prompt prompt capture path", f"unexpected prompt path {stdin_path}", proc)
+    if raw_path.name != f"{capture_id}.raw.txt" or ".raw" not in raw_path.parts:
+        fail("stdin-prompt raw capture path", f"unexpected raw path {raw_path}", proc)
+    if stderr_path.name != f"{capture_id}.stderr.txt" or ".raw" not in stderr_path.parts:
+        fail("stdin-prompt stderr capture path", f"unexpected stderr path {stderr_path}", proc)
     if res.get("stdin_sha256") != res.get("prompt_sha256"):
         fail(
             "stdin-prompt stdin_sha256",
             "expected stdin_sha256 to mirror prompt_sha256",
             proc,
         )
+    if not res.get("stderr_hash") or not stderr_path.is_file():
+        fail("stdin-prompt stderr_hash", "expected hash-bound stderr capture", proc)
     argv = res.get("command_argv_redacted") or []
     if "<prompt-body-redacted>" in argv:
         fail("stdin-prompt argv redaction", "AGY argv must not include prompt placeholder", proc)

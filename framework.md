@@ -1807,11 +1807,14 @@ finding — vector (c) "extra-entry-precedence: ordering-dependent
 silent acceptance").
 
 **Helper API.** `_match_dispatch_entry(result_entries, *, family, role,
-run_id, accepted_statuses, receipt_prompt_sha=, receipt_artifact_sha=,
-receipt_artifact_path=, allow_legacy_prefix=, allow_family_role_fallback=)`.
-Lookup tier order: `exact dispatch_id → (optional) legacy_prefix
-(longest wins) → (optional) family_role`. Status filtering happens
-inside the helper via `accepted_statuses`. When a tier yields multiple
+run_id, dispatch_id=None, capture_id=None, accepted_statuses,
+receipt_prompt_sha=, receipt_artifact_sha=, receipt_artifact_path=,
+allow_legacy_prefix=, allow_family_role_fallback=)`. Lookup tier order:
+`exact capture_id → exact dispatch_id → (optional) legacy_prefix
+(longest wins) → (optional) family_role`. Missing `capture_id` is
+legacy-compatible and falls back to the pre-v1.10.1 `run_id` /
+`dispatch_id` matching behavior. Status filtering happens inside the
+helper via `accepted_statuses`. When a tier yields multiple
 candidates, the helper scores each by how many of `prompt_sha256` /
 `artifact_sha256` / `artifact_path basename` agree with the receipt
 side and selects the highest-scoring entry; when the max score is 0
@@ -1952,6 +1955,43 @@ fixtures (all eleven run end-to-end in `scripts/verify-all.sh`
 without `--skip-dispatch-verification`).
 
 <!-- Provenance: v1.9.5 framework-slice self-receipting convention; CHANGELOG v1.9.5 section -->
+
+### v1.10.1 — Redispatch evidence repair (Issue #61)
+
+Redispatch is additive evidence, not an overwrite. New wrapper
+executions generate a per-execution `capture_id` before prompt capture
+and use that id for `.prompts/<capture-id>.md`,
+`.raw/<capture-id>.raw.txt`, and `.raw/<capture-id>.stderr.txt`.
+Dispatch results record `capture_id`, `round`, `stderr_path`, and
+`stderr_hash`; receipts may record `dispatch_id`, `capture_id`,
+`stderr_path`, `stderr_sha256`, and explicit supersession fields.
+Legacy rows without `capture_id` remain valid and are interpreted as
+`capture_id == dispatch_id`.
+
+Verifier doctrine:
+
+- `verify-family-dispatch.sh` allows multiple rows for one
+  `dispatch_id` only when capture ids are unique and at most one row is
+  active; older rows must carry `superseded_by_capture_id`.
+- `verify-lifecycle.sh` matches receipts by explicit `capture_id` /
+  `dispatch_id` first, then legacy run-id fallback, and excludes
+  `superseded_by_run_id` receipts from strict-P3 tuple selection.
+- Supersession must point to a present, later-round receipt for the
+  same deliverable, phase, role, and family. Self-supersession and
+  cycles fail closed.
+- Stderr evidence is hash-bound whenever present on either result or
+  receipt surfaces.
+
+Canonical recovery: redispatch with `--round N`, verify the dispatch
+and lifecycle inventory, then run
+`scripts/llm-dev repair-redispatch --manifest <path> --old-run-id <id>
+--new-run-id <id> --reason <text> [--freeze-new-captures]` only for
+pre-fix/shared-path histories. Repair tooling may mark old evidence as
+superseded, and may freeze the new capture to immutable prompt/raw/stderr
+paths, but it must not reconstruct overwritten old bytes or invent
+hashes for them.
+
+<!-- Provenance: v1.10.1 redispatch evidence repair (Issue #61); CHANGELOG v1.10.1 section -->
 
 ## Out of scope for this framework
 

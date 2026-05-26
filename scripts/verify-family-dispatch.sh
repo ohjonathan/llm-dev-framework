@@ -267,6 +267,7 @@ BUNDLE_PREFIXES = tuple(dict.fromkeys((f"frameworks/{bundle.name}/", "frameworks
 # '../../playbook') could overwrite repo files. Reject during intent
 # parse so malformed committed intents fail fast.
 DISPATCH_ID_RE = re.compile(r"^[A-Za-z0-9._-]+$")
+CAPTURE_ID_RE = DISPATCH_ID_RE
 LEGACY_GEMINI_STDOUT_RESULT_KEYS = {
     (
         "docs/.project-internal/reviews/johnny-os-phase-3-ontos-reference-integration-scope-dispatch-result.yaml",
@@ -1607,7 +1608,11 @@ if os.path.isfile(result_path):
     except Exception as e:
         print(f"verify-family-dispatch: FAIL — cannot parse result file: {e}", file=sys.stderr)
         sys.exit(1)
-    for r in (result.get("results") or []):
+    raw_result_rows = [r for r in (result.get("results") or []) if isinstance(r, dict)]
+    results_grouped = {}
+    seen_result_keys = set()
+    result_shape_failures = []
+    for r in raw_result_rows:
         rid = r.get("dispatch_id", "")
         if not DISPATCH_ID_RE.match(rid):
             print(
@@ -1616,15 +1621,56 @@ if os.path.isfile(result_path):
                 file=sys.stderr,
             )
             sys.exit(1)
-        if rid in results_by_id:
-            print(f"FAIL duplicate-dispatch-id in result: {rid}", file=sys.stderr)
+        capture_id = str(r.get("capture_id") or "").strip()
+        if capture_id and not CAPTURE_ID_RE.match(capture_id):
+            print(
+                f"FAIL invalid-capture-id in result: {capture_id!r} "
+                f"— must match {CAPTURE_ID_RE.pattern}",
+                file=sys.stderr,
+            )
             sys.exit(1)
-        results_by_id[rid] = r
+        # Legacy rows omit capture_id; treat that as capture_id=dispatch_id
+        # so mixed old/new histories cannot create two logical captures
+        # for the same execution identity.
+        effective_capture_id = capture_id or rid
+        row_key = (rid, effective_capture_id)
+        if row_key in seen_result_keys:
+            label = f"{rid} capture_id={capture_id!r}" if capture_id else rid
+            print(f"FAIL duplicate-dispatch-result-capture: {label}", file=sys.stderr)
+            sys.exit(1)
+        seen_result_keys.add(row_key)
+        results_grouped.setdefault(rid, []).append(r)
     # Orphan detection: every result.dispatch_id must exist in intent.
-    for rid in results_by_id:
+    for rid in results_grouped:
         if rid not in seen_ids:
             print(f"FAIL orphan-result: dispatch_id '{rid}' not in intent", file=sys.stderr)
             sys.exit(1)
+    for rid, rows in results_grouped.items():
+        active_rows = [r for r in rows if not r.get("superseded_by_capture_id")]
+        if len(rows) > 1:
+            missing_capture = [
+                r for r in rows
+                if not str(r.get("capture_id") or "").strip()
+                and not r.get("superseded_by_capture_id")
+            ]
+            if missing_capture:
+                result_shape_failures.append(
+                    f"duplicate-dispatch-id {rid!r} contains active legacy rows without capture_id; "
+                    "run scripts/llm-dev repair-redispatch --freeze-new-captures or split the rows"
+                )
+            if len(active_rows) != 1:
+                result_shape_failures.append(
+                    f"duplicate-dispatch-id {rid!r} has {len(active_rows)} active result rows; "
+                    "older captures must carry superseded_by_capture_id"
+                )
+        if active_rows:
+            results_by_id[rid] = active_rows[-1]
+        else:
+            results_by_id[rid] = rows[-1]
+    if result_shape_failures:
+        for failure in result_shape_failures:
+            print(f"FAIL result-supersession: {failure}", file=sys.stderr)
+        sys.exit(1)
 
 # Per-dispatch checks.
 fail_count = 0
@@ -3088,12 +3134,14 @@ for d in dispatches:
         "prompt_path":     prompts_root,
         "stdin_path":      prompts_root,
         "raw_output_path": raw_root,
+        "stderr_path":     raw_root,
     }
     if not is_orch_consolidation:
         for field_path, field_hash, label in (
             ("prompt_path",     "prompt_sha256",   "prompt"),
             ("stdin_path",      "stdin_sha256",    "stdin"),
             ("raw_output_path", "raw_output_hash", "raw_output"),
+            ("stderr_path",     "stderr_hash",     "stderr"),
         ):
             path_val = res.get(field_path)
             hash_val = res.get(field_hash)
