@@ -402,8 +402,10 @@ files co-located with the deliverable's review-board:
 - `<DELIVERABLE_ID>-dispatch-result.yaml` — dispatch wrapper writes
   AFTER each dispatch completes. New rows are keyed by
   `(dispatch_id, capture_id)`: multiple rows may share a `dispatch_id`
-  only when each has a unique `capture_id` and supersession leaves at
-  most one active row. Workers MAY NOT hand-author this file;
+  only when each has a unique `capture_id` and capture-level
+  supersession leaves at most one active row. Dispatch-result rows
+  supersede by `capture_id`; lifecycle receipts supersede separately
+  by receipt `run_id`. Workers MAY NOT hand-author this file;
   orchestrators commit the file but MAY NOT compose its contents from
   memory. Schema (wrapper-produced fields, see
   `scripts/dispatch-family-review.sh`):
@@ -516,7 +518,10 @@ files co-located with the deliverable's review-board:
   `round`, `stderr_path`, and `stderr_hash` in the result row. Legacy
   rows without `capture_id` remain valid and are interpreted as
   `capture_id == dispatch_id`, but duplicate active rows for one
-  `dispatch_id` are rejected.
+  `dispatch_id` are rejected. A `superseded_by_capture_id` row must
+  point at an existing capture for the same dispatch id, the target
+  must back-link via `supersedes_capture_ids`, and supersession chains
+  must not cycle.
 
   **F35 (v1.7.0) shape-invalid status.** `status: shape_invalid` is a
   new dispatch-result enum value distinct from `failed`. It signals
@@ -668,10 +673,11 @@ files co-located with the deliverable's review-board:
 - **Canonical redispatch recovery.** Re-run the wrapper with
   `--round N`; verify the dispatch and lifecycle inventory; run
   `scripts/llm-dev repair-redispatch --manifest <path> --old-run-id <id>
-  --new-run-id <id> --reason <text> --freeze-new-captures` only for
-  pre-fix/shared-path histories that need explicit supersession and
-  capture freezing. Do not invent hashes for old overwritten bytes:
-  mark those rows/receipts superseded historical evidence.
+  --new-run-id <id> --reason <text> --issue-ref <ref>
+  --freeze-new-captures` only for pre-fix/shared-path histories that
+  need explicit supersession and capture freezing. Do not invent hashes
+  for old overwritten bytes: mark those rows/receipts superseded
+  historical evidence.
 - **Worker owns verdict body + verdict frontmatter.** MAY NOT write
   `execution_provider` in verdict frontmatter — that field is reserved
   for wrapper-injected provenance (v1.4). In v1.3, it must be absent.

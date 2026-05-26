@@ -122,6 +122,12 @@ properties:
         - dispatch_intent_path
         - dispatch_result_path
       additionalProperties: false
+      dependencies:
+        stderr_path:
+          - stderr_sha256
+        supersession_repaired_at:
+          - supersession_issue_ref
+          - supersession_repair_tool
       properties:
 
         run_id:
@@ -305,6 +311,21 @@ properties:
 
         superseded_at:
           description: ISO-8601 UTC timestamp at which this receipt was marked superseded.
+          type: string
+          minLength: 1
+
+        supersession_issue_ref:
+          description: Issue, PR, or decision reference authorizing a repair/supersession edit.
+          type: string
+          minLength: 2
+
+        supersession_repaired_at:
+          description: ISO-8601 UTC timestamp at which repair tooling wrote supersession metadata.
+          type: string
+          minLength: 1
+
+        supersession_repair_tool:
+          description: Tool command that wrote the repair metadata.
           type: string
           minLength: 1
 

@@ -186,26 +186,46 @@ def wrapper_capture_immutability(tmp: Path) -> tuple[Path, Path, Path]:
     assert "fixture stderr round 1" in first_paths["stderr"].read_text(encoding="utf-8")
     assert "Gemini fixture round 2" in (root / rows[1]["raw_output_path"]).read_text(encoding="utf-8")
 
-    bad = copy.deepcopy(doc)
-    for row in bad["results"]:
-        row.pop("superseded_by_capture_id", None)
-    bad_result = rb / "redispatch-active-duplicate-result.yaml"
-    dump_yaml(bad_result, bad)
-    proc = run(
-        [
-            "bash",
-            VERIFY_FAMILY,
-            "--allow-pending",
-            "--intent",
-            intent,
-            "--result",
-            bad_result,
-            "--adopter-root",
-            root,
-        ],
-        expect=1,
-    )
-    assert "result-supersession" in proc.stderr
+    def expect_result_failure(label: str, mutator, needle: str) -> None:
+        bad = copy.deepcopy(doc)
+        mutator(bad)
+        bad_result = rb / f"{label}.yaml"
+        dump_yaml(bad_result, bad)
+        proc = run(
+            [
+                "bash",
+                VERIFY_FAMILY,
+                "--allow-pending",
+                "--intent",
+                intent,
+                "--result",
+                bad_result,
+                "--adopter-root",
+                root,
+            ],
+            expect=1,
+        )
+        assert needle in proc.stderr, proc.stderr
+
+    def active_duplicate(bad):
+        for row in bad["results"]:
+            row.pop("superseded_by_capture_id", None)
+
+    def missing_capture_target(bad):
+        bad["results"][0]["superseded_by_capture_id"] = "missing-capture"
+
+    def missing_backlink(bad):
+        bad["results"][1].pop("supersedes_capture_ids", None)
+
+    def capture_cycle(bad):
+        bad["results"][1]["superseded_by_capture_id"] = bad["results"][0]["capture_id"]
+        bad["results"][1]["superseded_at"] = "2026-05-26T00:00:00Z"
+        bad["results"][0]["supersedes_capture_ids"] = [bad["results"][1]["capture_id"]]
+
+    expect_result_failure("redispatch-active-duplicate-result", active_duplicate, "result-supersession")
+    expect_result_failure("redispatch-missing-capture-target", missing_capture_target, "no target row")
+    expect_result_failure("redispatch-missing-capture-backlink", missing_backlink, "does not back-link")
+    expect_result_failure("redispatch-capture-cycle", capture_cycle, "supersession cycle")
     return root, intent, result
 
 
@@ -289,13 +309,24 @@ def lifecycle_supersession_checks(tmp: Path) -> None:
     def cross_family(doc):
         doc["receipts"][0]["superseded_by_run_id"] = doc["receipts"][1]["run_id"]
 
+    def stderr_hash_mismatch(doc):
+        doc["receipts"][0]["stderr_path"] = doc["receipts"][0]["transcript_or_log_path"]
+        doc["receipts"][0]["stderr_sha256"] = "0" * 64
+
     expect_diag("lifecycle-missing-target", missing_target, "supersession-target-missing")
     expect_diag("lifecycle-self", self_supersession, "supersession-self-cycle")
     expect_diag("lifecycle-cycle", cycle, "supersession-cycle")
     expect_diag("lifecycle-cross-family", cross_family, "supersession-field-mismatch")
+    expect_diag("lifecycle-stderr-hash", stderr_hash_mismatch, "hash-mismatch")
 
 
-def write_repair_tree(root: Path, *, corrupt_raw: bool = False) -> Path:
+def write_repair_tree(
+    root: Path,
+    *,
+    corrupt_raw: bool = False,
+    missing_stderr: bool = False,
+    superseded_result: bool = False,
+) -> Path:
     rb = root / "review-board"
     prompts = rb / ".prompts"
     raw = rb / ".raw"
@@ -329,6 +360,8 @@ evidence_labels_used:
     artifact_hash = sha256(artifact)
     if corrupt_raw:
         raw_out.write_text("corrupted shared raw bytes\n", encoding="utf-8")
+    if missing_stderr:
+        stderr.unlink()
 
     result = rb / "repair-dispatch-result.yaml"
     dispatch_id = "repair-fixture-B.1-gemini-peer"
@@ -353,6 +386,12 @@ evidence_labels_used:
             ]
         },
     )
+    if superseded_result:
+        result_doc = load_yaml(result)
+        result_doc["results"][0]["superseded_by_capture_id"] = "later-capture"
+        result_doc["results"][0]["superseded_at"] = "2026-05-26T00:01:00Z"
+        result_doc["results"][0]["supersession_reason"] = "fixture pre-superseded row"
+        dump_yaml(result, result_doc)
     inventory = root / "receipts.yaml"
     base_receipt = {
         "deliverable_id": "repair-fixture",
@@ -400,6 +439,8 @@ def repair_cli_checks(tmp: Path) -> None:
             "repair-new",
             "--reason",
             "fixture redispatch repair",
+            "--issue-ref",
+            "#61",
             "--freeze-new-captures",
         ]
     )
@@ -407,6 +448,8 @@ def repair_cli_checks(tmp: Path) -> None:
     inv = load_yaml(manifest.parent / "receipts.yaml")
     old, new = inv["receipts"]
     assert old["superseded_by_run_id"] == "repair-new"
+    assert old["supersession_issue_ref"] == "#61"
+    assert old["supersession_repair_tool"] == "scripts/llm-dev repair-redispatch"
     assert "repair-old" in new["supersedes_run_ids"]
     assert new["capture_id"].startswith("repair-fixture-B.1-gemini-peer.repair.")
     for field in ("transcript_or_log_path", "stderr_path"):
@@ -418,6 +461,7 @@ def repair_cli_checks(tmp: Path) -> None:
     assert row["capture_id"] == new["capture_id"]
     assert row["raw_output_path"] == new["transcript_or_log_path"]
     assert row["stderr_path"] == new["stderr_path"]
+    assert row["supersession_issue_ref"] == "#61"
 
     bad_manifest = write_repair_tree(tmp / "repair-bad", corrupt_raw=True)
     proc = run(
@@ -432,11 +476,75 @@ def repair_cli_checks(tmp: Path) -> None:
             "repair-new",
             "--reason",
             "fixture redispatch repair",
+            "--issue-ref",
+            "#61",
             "--freeze-new-captures",
         ],
         expect=1,
     )
     assert "raw output hash mismatch before freeze" in proc.stderr
+
+    missing_stderr_manifest = write_repair_tree(tmp / "repair-missing-stderr", missing_stderr=True)
+    proc = run(
+        [
+            LLM_DEV,
+            "repair-redispatch",
+            "--manifest",
+            missing_stderr_manifest,
+            "--old-run-id",
+            "repair-old",
+            "--new-run-id",
+            "repair-new",
+            "--reason",
+            "fixture redispatch repair",
+            "--issue-ref",
+            "#61",
+            "--freeze-new-captures",
+        ],
+        expect=1,
+    )
+    assert "declared stderr capture is not readable" in proc.stderr
+
+    short_reason_manifest = write_repair_tree(tmp / "repair-short-reason")
+    proc = run(
+        [
+            LLM_DEV,
+            "repair-redispatch",
+            "--manifest",
+            short_reason_manifest,
+            "--old-run-id",
+            "repair-old",
+            "--new-run-id",
+            "repair-new",
+            "--reason",
+            "x",
+            "--issue-ref",
+            "#61",
+        ],
+        expect=1,
+    )
+    assert "at least 12 characters" in proc.stderr
+
+    superseded_result_manifest = write_repair_tree(tmp / "repair-superseded-result", superseded_result=True)
+    proc = run(
+        [
+            LLM_DEV,
+            "repair-redispatch",
+            "--manifest",
+            superseded_result_manifest,
+            "--old-run-id",
+            "repair-old",
+            "--new-run-id",
+            "repair-new",
+            "--reason",
+            "fixture redispatch repair",
+            "--issue-ref",
+            "#61",
+            "--freeze-new-captures",
+        ],
+        expect=1,
+    )
+    assert "matches only superseded dispatch-result rows" in proc.stderr
 
 
 def main() -> int:

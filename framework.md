@@ -1966,13 +1966,16 @@ Dispatch results record `capture_id`, `round`, `stderr_path`, and
 `stderr_hash`; receipts may record `dispatch_id`, `capture_id`,
 `stderr_path`, `stderr_sha256`, and explicit supersession fields.
 Legacy rows without `capture_id` remain valid and are interpreted as
-`capture_id == dispatch_id`.
+`capture_id == dispatch_id`. Dispatch-result rows supersede by
+`capture_id`; lifecycle receipt rows supersede by `run_id`.
 
 Verifier doctrine:
 
 - `verify-family-dispatch.sh` allows multiple rows for one
   `dispatch_id` only when capture ids are unique and at most one row is
-  active; older rows must carry `superseded_by_capture_id`.
+  active; older rows must carry `superseded_by_capture_id`, point to an
+  existing target capture, avoid cycles, and have a target back-link via
+  `supersedes_capture_ids`.
 - `verify-lifecycle.sh` matches receipts by explicit `capture_id` /
   `dispatch_id` first, then legacy run-id fallback, and excludes
   `superseded_by_run_id` receipts from strict-P3 tuple selection.
@@ -1985,11 +1988,12 @@ Verifier doctrine:
 Canonical recovery: redispatch with `--round N`, verify the dispatch
 and lifecycle inventory, then run
 `scripts/llm-dev repair-redispatch --manifest <path> --old-run-id <id>
---new-run-id <id> --reason <text> [--freeze-new-captures]` only for
-pre-fix/shared-path histories. Repair tooling may mark old evidence as
-superseded, and may freeze the new capture to immutable prompt/raw/stderr
-paths, but it must not reconstruct overwritten old bytes or invent
-hashes for them.
+--new-run-id <id> --reason <text> --issue-ref <ref>
+[--freeze-new-captures]` only for pre-fix/shared-path histories.
+Repair tooling locks the inventory, records the issue reference and
+repair metadata, may mark old evidence as superseded, and may freeze
+the new capture to immutable prompt/raw/stderr paths, but it must not
+reconstruct overwritten old bytes or invent hashes for them.
 
 <!-- Provenance: v1.10.1 redispatch evidence repair (Issue #61); CHANGELOG v1.10.1 section -->
 

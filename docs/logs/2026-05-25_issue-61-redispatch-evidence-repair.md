@@ -30,11 +30,13 @@ prompt/stdout/stderr evidence to capture-specific paths, stores stderr
 hashes, preserves same-`dispatch_id` result history, and marks older
 captures/receipts superseded when later rounds append receipts. Verifiers
 match by explicit `capture_id`/`dispatch_id` before legacy fallback,
-validate stderr hashes, reject active duplicate result rows, and reject
-missing/self/cyclic/cross-tuple receipt supersession. Added
-`scripts/llm-dev repair-redispatch` for pre-fix shared-path histories,
-with optional freezing of new capture bytes and no fabrication of old
-overwritten evidence.
+validate stderr hashes, reject active duplicate result rows, reject
+missing/self/cyclic capture supersession, and reject missing/self/cyclic/
+cross-tuple receipt supersession. Added `scripts/llm-dev
+repair-redispatch` for pre-fix shared-path histories, with required
+issue reference and repair metadata, optional freezing of new capture
+bytes, receipt-inventory locking, and no fabrication of old overwritten
+evidence.
 
 ## Testing
 
