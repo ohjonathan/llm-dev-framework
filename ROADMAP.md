@@ -97,8 +97,8 @@ forward from v1.9.1 / v1.9.3 / v1.9.4 / v1.9.5).
   command bodies.
 
 #26 (review-family chain-depth reporting) and #27 (live-doc stale-
-phrase sweep) remain deferred, but they are not included in PR #39's v1.10.0
-cap amendment.
+phrase sweep) were closed in the v1.10.1 open-issue remediation patch,
+outside PR #39's v1.10.0 cap amendment.
 
 ---
 

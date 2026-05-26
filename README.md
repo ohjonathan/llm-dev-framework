@@ -1,4 +1,4 @@
-# LLM Development Framework — v1.10.0
+# LLM Development Framework — v1.10.1
 
 A portable, project-agnostic meta-prompt framework for LLM-driven
 software development. Adopt it into any repo, point it at the model
@@ -9,20 +9,24 @@ execution receipts, strict-P3 review-board cardinality, and honest
 provider-limited fallback modes when your CLI fleet can't satisfy
 strict-P3.
 
-v1.10.0 — **Antigravity CLI Migration** — adds AGY (`agy`) as an
-execution CLI substrate for Google-family (`gemini`) dispatch while
-preserving the existing Gemini CLI path. AGY is not a new review
-family; AGY and Gemini CLI continue to count as one
+v1.10.1 — **Open-Issue Remediation** — tightens provider-limited
+fallback evidence, moves AGY prompt delivery to stdin, defaults new
+Gemini-family intents toward AGY, retargets the R-27 CLI version
+signature gate, and adds adopter recovery/reporting commands. It
+builds on v1.10.0's **Antigravity CLI Migration**, which added AGY
+(`agy`) as an execution CLI substrate for Google-family (`gemini`)
+dispatch while preserving the existing Gemini CLI path. AGY is not a
+new review family; AGY and Gemini CLI continue to count as one
 `google`/`gemini` provider slot for strict-P3 cardinality. Existing
 adopters who declare `intent.expected_cli: gemini` (or omit the
-field) keep the legacy Gemini-direct path bit-for-bit; adopters who
-want AGY opt in by declaring `intent.expected_cli: agy` and, if they
-want graceful AGY → Gemini failover, an `execution_cli_fallback`
-policy block. See
+field) keep the legacy Gemini-direct path bit-for-bit; new
+Gemini-family v1.10.1 work should declare `intent.expected_cli: agy`
+unless it also records a non-empty
+`legacy_execution_cli_override_reason`. See
 [`docs/adopter-v1-10-0-upgrade-guide.md`](docs/adopter-v1-10-0-upgrade-guide.md)
 for the upgrade path.
 
-> **Release status (v1.10.0).** `provider_limited_fallback_complete; strict P3 not certified.`
+> **Release status (v1.10.1).** `provider_limited_fallback_complete; strict P3 not certified.`
 > The framework slice itself ships under provider-limited fallback because
 > a single-Claude-session review board has only two distinct non-author
 > review families (codex, gemini) and cannot satisfy strict-P3
@@ -80,10 +84,10 @@ The legacy manual onboarding flow (verbatim bundle copy +
 who do not want a submodule; see the
 [v1.2 manual onboarding appendix](#legacy-manual-onboarding-v12) below.
 
-### Upgrade an existing adopter to v1.10.0
+### Upgrade an existing adopter to v1.10.1
 
 ```bash
-scripts/llm-dev update --to latest        # resolves to v1.10.0 once published
+scripts/llm-dev update --to latest        # resolves to v1.10.1 once published
 scripts/llm-dev doctor
 ```
 
@@ -100,7 +104,7 @@ the rollback knobs.
 | `playbook.md` | Operator walkthrough: how to wire the templates together |
 | `tokens.md` | Canonical `<ANGLE_UPPER>` substitution-token glossary |
 | `templates/00`-`24` | Per-phase / per-role meta-prompt templates (spec, spec-review, implementation, code-review, plus pre-A entry points, product lens, meta-orchestrator, etc.) |
-| `manifest/deliverable-manifest.schema.yaml` | Typed YAML schema for a deliverable (additive optional fields through v1.10.0) |
+| `manifest/deliverable-manifest.schema.yaml` | Typed YAML schema for a deliverable (additive optional fields through v1.10.1) |
 | `manifest/example-manifest.yaml` | Worked v1.0.0-shape example (non-user-facing) |
 | `manifest/example-user-facing-manifest.yaml` | Worked v1.1-shape example with Product lens |
 | `scripts/llm-dev` | Repo-local adopter wrapper (resolves the framework via `.llm-dev/config.yaml`) |
@@ -122,10 +126,32 @@ A full per-file inventory lives in
 | `scripts/llm-dev verify-lifecycle <manifest>` | Verify lifecycle receipts against strict-P3 or fallback modes. |
 | `scripts/llm-dev verify-staging ...` | Check staged / unstaged paths before commit and D.6 approval. |
 | `scripts/llm-dev re-adjudication list\|verify <manifest>` | Inspect or verify provider-limited fallback re-adjudication queues. |
+| `scripts/llm-dev rebind-artifact --result <path> --dispatch-id <id> --artifact <path> --reason <text>` | Validate and record post-hoc artifact relocation. |
 | `scripts/llm-dev strict-p3-commands <manifest>` | Emit canonical final verification commands from manifest fields. |
+| `scripts/llm-dev post-merge --pr <n> --branch <branch> [--verify-all]` | Reconcile merged PR branches and run post-merge validation. |
+| `scripts/llm-dev review-chain report <manifest>` | Report non-gating review-family chain depth. |
+| `scripts/llm-dev verify-live-docs` | Sweep live docs for stale release/version phrases. |
 | `scripts/llm-dev generate-overlays --target codex\|claude\|gemini\|agy\|all --out <dir>` | Emit non-evidence runtime overlay packages. |
 | `scripts/llm-dev update --to latest\|vX.Y.Z\|<ref>` | Re-pin the framework checkout. |
 | `scripts/llm-dev agents install` | Refresh the AGENTS.md managed block. |
+
+## v1.10.1: Open-Issue Remediation
+
+v1.10.1 is a safety and operations patch on top of v1.10.0:
+
+- Zero-attempt provider-limited fallback now fails with
+  `zero-attempt-provider-limited-fallback` /
+  `orchestrator-self-grant`.
+- AGY prompt bodies are delivered on stdin and AGY receipts record
+  `stdin_path` / `stdin_sha256`.
+- New Gemini-family v1.10.1 dispatch intents default to
+  `expected_cli: agy`; intentional Gemini-direct work must include
+  `legacy_execution_cli_override_reason`.
+- The R-27 per-family CLI `--version` signature gate is retargeted
+  to v1.10.1 and included in `verify-all`.
+- Operators get wrapper drift checks, artifact rebinding,
+  post-merge reconciliation, review-chain reporting, and live-doc
+  stale phrase sweeps.
 
 ## v1.10.0: AGY And Gemini CLI
 
@@ -211,14 +237,17 @@ full contract is in
 If you already run a v1.9.x adopter install and you have not opted
 into AGY:
 
-- Run `scripts/llm-dev update --to latest` (resolves to `v1.10.0`
+- Run `scripts/llm-dev update --to latest` (resolves to `v1.10.1`
   once this release publishes), then `scripts/llm-dev doctor`.
 - Existing intent files declaring `intent.expected_cli: gemini` (or
   omitting the field) continue to dispatch through Gemini CLI under
   the legacy path. No intent rewrite is required.
 - All v1.7.x / v1.8.x / v1.9.x manifests, dispatch results, lifecycle
   receipts, and committed fixtures continue to validate unchanged;
-  every v1.10.0 schema addition is additive and optional.
+  every v1.10.x schema addition is additive and optional. Historical
+  all-fallback provider-limited receipt inventories that never
+  recorded an actual external CLI, external API, or AGY attempt now
+  fail lifecycle verification until re-run or honestly re-adjudicated.
 
 If you want to opt into AGY for a new deliverable, declare
 `intent.expected_cli: agy`, optionally add an
@@ -242,6 +271,7 @@ flow. The upgrade guide walks the full sequence with examples:
   `provider_limited_review_exception` block; the verifier emits
   `provider_limited_fallback_complete` instead of failing. See
   [`docs/specs/v1.8-provider-limited-fallback-spec.md`](docs/specs/v1.8-provider-limited-fallback-spec.md).
+  Since v1.10.1, zero-attempt fallback claims fail closed.
 - **Author-family exclusion + adversarial-provider distinction.**
   Carried forward from v1.7.x. The adversarial reviewer's provider
   must differ from the author's.
@@ -254,7 +284,7 @@ flow. The upgrade guide walks the full sequence with examples:
   Gemini / AGY packages stamp `evidence_role: none` and
   `strict_p3_evidence: false`. Plugin imports, skill activation, and
   hook output are not lifecycle evidence.
-- **v1.10.0 release status.** `provider_limited_fallback_complete;
+- **v1.10.1 release status.** `provider_limited_fallback_complete;
   strict P3 not certified` for the framework slice. Strict-P3
   certification for adopter deliverables is unchanged.
 
