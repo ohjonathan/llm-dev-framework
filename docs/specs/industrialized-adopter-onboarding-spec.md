@@ -4,7 +4,8 @@ deliverable_id: industrialized-adopter-onboarding
 role: spec-author
 family: claude-opus
 version: 1.0
-status: draft-for-review
+status: draft
+original_status: draft-for-review
 ---
 
 # Spec v1.0 — industrialized-adopter-onboarding

@@ -91,8 +91,9 @@ sort -u "$tmp/defined" -o "$tmp/defined"
 # Flag-based awk range so the next `## ` heading terminates extraction
 # regardless of its first letter (an earlier range `/,/^## [^O]/` broke on
 # sections starting with 'O' — ADV-SF-001). Extraction is restricted to
-# bullet rows matching ^- `<TOKEN>` so explanatory prose inside the section
-# cannot add suppressed token names by accident (CODEX-SF3 v1.1.1 hardening).
+# bullet rows matching ^- `<TOKEN>` / ^- `<TOKEN?>` so explanatory prose inside
+# the section cannot add suppressed token names by accident (CODEX-SF3 v1.1.1
+# hardening).
 
 # Section-presence precondition (v1.1.1 C-2). Missing section is a regression;
 # fail with a named diagnostic rather than silent exit under `set -euo pipefail`
@@ -106,9 +107,10 @@ fi
 awk '
   /^## Orchestrator-only tokens/ { flag = 1; next }
   flag && /^## / { flag = 0 }
-  flag && /^- `<[A-Z][A-Z0-9_]+>`/ { print }
+  flag && /^- `<[A-Z][A-Z0-9_]+\??>`/ { print }
 ' "$tokens" \
-  | grep -oE '<[A-Z][A-Z0-9_]+>' \
+  | grep -oE '<[A-Z][A-Z0-9_]+\??>' \
+  | sed -E 's/\?//g' \
   | sort -u > "$tmp/orchestrator_only" || true
 
 used_not_defined=$(comm -23 "$tmp/used" "$tmp/defined")
