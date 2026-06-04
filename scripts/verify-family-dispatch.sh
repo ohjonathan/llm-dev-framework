@@ -1033,6 +1033,18 @@ def provider_segment(value):
     return text.split("-", 1)[0] if text else ""
 
 
+def model_pin_provider(family, model):
+    fam = provider_segment(family)
+    m = normalize_audit_text(model).strip().casefold()
+    if fam in {"codex", "gpt"} or m.startswith("gpt-") or re.match(r"^o[0-9]", m):
+        return "openai"
+    if fam == "gemini" or m.startswith("gemini-"):
+        return "google"
+    if fam == "claude" or m in {"opus", "sonnet", "haiku"} or m.startswith("claude-"):
+        return "anthropic"
+    return fam
+
+
 def strict_int(value):
     if isinstance(value, bool):
         return None
@@ -1419,6 +1431,22 @@ def version_at_least(raw, target):
 manifest_version = str(intent.get("manifest_version") or "").strip()
 gemini_legacy_requires_reason = version_at_least(manifest_version, (1, 10, 1))
 
+literal_pin_providers = {}
+for d in dispatches:
+    exp_model = (d.get("expected_model") or "").strip()
+    if exp_model and exp_model != "auto":
+        provider = model_pin_provider(d.get("family"), exp_model)
+        literal_pin_providers.setdefault(provider, []).append(d.get("dispatch_id", "<unnamed>"))
+if len(literal_pin_providers) > 1:
+    details = ", ".join(f"{provider}: {ids}" for provider, ids in sorted(literal_pin_providers.items()))
+    print(
+        "FAIL p14-model-pin-mixed-bundle: literal expected_model pins span "
+        f"multiple providers ({details}). Split provider-specific dispatch "
+        "bundles, or use expected_model: auto for cross-provider entries.",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+
 for d in dispatches:
     did = d.get("dispatch_id", "<unnamed>")
     exp_model = (d.get("expected_model") or "").strip()
@@ -1476,16 +1504,21 @@ for d in dispatches:
         sys.exit(1)
     if exp_model == "auto":
         continue  # delegation is always safe under P14
-    # Literal expected_model. Require authoring_session_family.
-    if not authoring_session_family:
+    # Literal expected_model. Require authoring_session_family, except
+    # infer gpt when the entry itself is family:gpt with a gpt-* model.
+    effective_authoring_session_family = authoring_session_family
+    if not effective_authoring_session_family and fam == "gpt" and exp_model.lower().startswith("gpt-"):
+        effective_authoring_session_family = "gpt"
+    if not effective_authoring_session_family:
         print(
             f"FAIL p14-model-pin: {did} — expected_model={exp_model!r} is a "
             f"literal but intent lacks top-level `authoring_session_family`. "
             f"Under P14 (R-3), literal model pins require explicit "
             f"orchestrator-family attestation at the intent level. "
-            f"Set `authoring_session_family: <claude|codex|gemini>` at the "
-            f"intent's top level, or switch expected_model to 'auto' to "
-            f"delegate selection to the target CLI.",
+            f"Set `authoring_session_family: <claude|codex|gemini|gpt>` at "
+            f"the intent's top level, pass `--orchestrator-family gpt` when "
+            f"authoring GPT dispatch bundles, or switch expected_model to "
+            f"'auto' to delegate selection to the target CLI.",
             file=sys.stderr,
         )
         sys.exit(1)
@@ -1495,12 +1528,12 @@ for d in dispatches:
     # claude-sonnet share provider 'claude' and may self-select
     # models per P14's same-family carve-out).
     fam_provider = provider_segment(fam)
-    auth_provider = provider_segment(authoring_session_family)
+    auth_provider = provider_segment(effective_authoring_session_family)
     if fam_provider != auth_provider:
         print(
             f"FAIL p14-model-pin: {did} — family={fam!r} (provider {fam_provider!r}) "
             f"with literal expected_model={exp_model!r}, but intent "
-            f"authoring_session_family={authoring_session_family!r} "
+            f"authoring_session_family={effective_authoring_session_family!r} "
             f"(provider {auth_provider!r}). Framework P14 (R-3): the "
             f"orchestrator may not specify model versions for another "
             f"provider. Use `expected_model: auto` (wrapper delegates to "

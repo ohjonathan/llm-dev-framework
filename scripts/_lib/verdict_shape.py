@@ -16,7 +16,8 @@ module path from `$(pwd)`.
 
 Public API:
 
-    classify_verdict_shape(text: str) -> dict
+    classify_verdict_shape(text: str, require_h1: bool = False) -> dict
+    strip_bounded_leading_preamble(text: str) -> tuple[str, dict]
 
 Returned dict shape:
 
@@ -36,7 +37,9 @@ Returned dict shape:
   2. Frontmatter parses as a YAML mapping containing `phase`, `role`,
      `family`, `deliverable_id`, and `status` (non-empty strings).
   3. `status` is `completed` or `approved` (case-insensitive).
-  4. At least one ATX heading (`# `) outside the frontmatter.
+  4. At least one ATX heading (`# `) outside the frontmatter. When
+     `require_h1=True` (Gemini stdout/dispatch parity), at least one
+     H1 heading (`# `) is required.
   5. A `## Verdict` heading (case-insensitive on the word "Verdict";
      leading whitespace tolerated on the line).
   6. The first non-blank line beneath the `## Verdict` heading parses
@@ -94,6 +97,7 @@ VERDICT_VOCAB: Dict[str, str] = {
 _FRONTMATTER_OPEN = re.compile(r"^[ \t]*---[ \t]*$")
 _FRONTMATTER_CLOSE = re.compile(r"^[ \t]*---[ \t]*$")
 _ATX_HEADING = re.compile(r"^#{1,6}[ \t]+\S")
+_H1_HEADING = re.compile(r"^#[ \t]+\S")
 _VERDICT_HEADING = re.compile(r"^[ \t]*##[ \t]+verdict\b", re.IGNORECASE)
 
 
@@ -201,6 +205,77 @@ def _has_any_heading(body: str) -> bool:
     return False
 
 
+def _has_h1_heading(body: str) -> bool:
+    for line in body.splitlines():
+        if _H1_HEADING.match(line):
+            return True
+    return False
+
+
+def strip_bounded_leading_preamble(
+    text: str,
+    *,
+    max_lines: int = 8,
+    max_chars: int = 500,
+) -> Tuple[str, Dict[str, Any]]:
+    """Strip a small Claude-style preamble before YAML frontmatter.
+
+    This is intentionally narrow and side-effect free. It only strips
+    prose before the first standalone `---` when that prose is short and
+    contains no markdown/code-fence shape that could itself be an
+    artifact. Callers use it for raw-transcript promotion candidacy; the
+    canonical verifier still requires the promoted bytes themselves to be
+    verdict-shaped after stripping.
+    """
+    if not isinstance(text, str):
+        return text, {
+            "preamble_stripped": False,
+            "preamble_strip_reason": "non-string input",
+        }
+
+    lines = text.splitlines(keepends=True)
+    idx = 0
+    while idx < len(lines) and lines[idx].strip() == "":
+        idx += 1
+    if idx >= len(lines) or _FRONTMATTER_OPEN.match(lines[idx]):
+        return text, {
+            "preamble_stripped": False,
+            "preamble_strip_reason": "frontmatter already first",
+        }
+
+    fence_idx: Optional[int] = None
+    for i in range(idx + 1, min(len(lines), idx + max_lines + 2)):
+        if _FRONTMATTER_OPEN.match(lines[i]):
+            fence_idx = i
+            break
+    if fence_idx is None:
+        return text, {
+            "preamble_stripped": False,
+            "preamble_strip_reason": "no bounded frontmatter fence",
+        }
+
+    preamble = lines[:fence_idx]
+    preamble_chars = sum(len(line) for line in preamble)
+    nonblank_preamble_lines = [line for line in preamble if line.strip()]
+    if len(nonblank_preamble_lines) > max_lines or preamble_chars > max_chars:
+        return text, {
+            "preamble_stripped": False,
+            "preamble_strip_reason": "preamble too large",
+        }
+    for line in nonblank_preamble_lines:
+        stripped = line.lstrip()
+        if stripped.startswith(("#", "```", "~~~")):
+            return text, {
+                "preamble_stripped": False,
+                "preamble_strip_reason": "preamble looked like markdown artifact",
+            }
+    return "".join(lines[fence_idx:]), {
+        "preamble_stripped": True,
+        "preamble_stripped_lines": fence_idx,
+        "preamble_strip_reason": "bounded leading preamble stripped",
+    }
+
+
 def _first_nonblank_below(lines: List[str], start_idx: int) -> Optional[str]:
     for line in lines[start_idx:]:
         if line.strip() == "":
@@ -212,7 +287,7 @@ def _first_nonblank_below(lines: List[str], start_idx: int) -> Optional[str]:
     return None
 
 
-def classify_verdict_shape(text: str) -> Dict[str, Any]:
+def classify_verdict_shape(text: str, require_h1: bool = False) -> Dict[str, Any]:
     """Classify the strict-P3 verdict-shape of `text`.
 
     Returns a dict with the keys documented in the module docstring.
@@ -256,6 +331,8 @@ def classify_verdict_shape(text: str) -> Dict[str, Any]:
     assert body is not None  # _split_frontmatter contract
     if not _has_any_heading(body):
         missing.append("missing any markdown heading after frontmatter")
+    if require_h1 and not _has_h1_heading(body):
+        missing.append("missing H1 heading (`# ...`) required for Gemini stdout/dispatch parity")
 
     after_heading_idx, verdict_missing = _find_verdict_section(body)
     missing.extend(verdict_missing)
@@ -269,10 +346,22 @@ def classify_verdict_shape(text: str) -> Dict[str, Any]:
         else:
             verdict_vocab = _classify_verdict_text(candidate)
             if verdict_vocab is None:
-                missing.append(
-                    "first non-blank line under `## Verdict` is not in "
-                    "vocabulary {Approve | Request changes | Reject | Concur}"
-                )
+                if candidate.strip().rstrip(".!:").strip("*_`").lower() == "verified":
+                    missing.append(
+                        "verdict-verified-rejected: first non-blank line under "
+                        "`## Verdict` was `Verified`; use canonical `Approve`"
+                    )
+                elif candidate.strip().lower().startswith("verdict:"):
+                    missing.append(
+                        "verdict-line-labeled: first non-blank line under "
+                        "`## Verdict` must be bare {Approve | Request changes | Reject | Concur}, "
+                        "not a labeled sentence"
+                    )
+                else:
+                    missing.append(
+                        "first non-blank line under `## Verdict` is not in "
+                        "vocabulary {Approve | Request changes | Reject | Concur}"
+                    )
 
     if missing:
         return {
@@ -294,6 +383,7 @@ def classify_verdict_shape(text: str) -> Dict[str, Any]:
 
 __all__ = [
     "classify_verdict_shape",
+    "strip_bounded_leading_preamble",
     "REQUIRED_FRONTMATTER_KEYS",
     "ACCEPTED_STATUS_VALUES",
     "VERDICT_VOCAB",

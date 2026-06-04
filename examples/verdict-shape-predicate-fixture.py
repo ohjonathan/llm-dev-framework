@@ -219,6 +219,30 @@ def run() -> int:
     else:
         print("  PASS request-changes -> verdict_shaped")
 
+    # v1.10.3: Gemini parity can require an H1 heading.
+    no_h1 = HAPPY.replace("# Peer review — fixture", "### Peer review — fixture")
+    r = classify_verdict_shape(no_h1, require_h1=True)
+    if r["shape"] != "shape_invalid" or not any("missing H1" in m for m in r["missing"]):
+        failures.append(f"require-h1: unexpected result {r!r}")
+    else:
+        print("  PASS require-h1 -> shape_invalid (missing H1 rejected)")
+
+    # v1.10.3: natural-language verifier term stays rejected; prompts
+    # must use canonical Approve instead.
+    verified = HAPPY.replace("Approve\n", "Verified\n")
+    r = classify_verdict_shape(verified)
+    if r["shape"] != "shape_invalid" or not any("verdict-verified-rejected" in m for m in r["missing"]):
+        failures.append(f"verified-rejected: unexpected result {r!r}")
+    else:
+        print("  PASS verified-rejected -> shape_invalid")
+
+    labeled = HAPPY.replace("Approve\n", "Verdict: Approve\n")
+    r = classify_verdict_shape(labeled)
+    if r["shape"] != "shape_invalid" or not any("verdict-line-labeled" in m for m in r["missing"]):
+        failures.append(f"labeled-verdict: unexpected result {r!r}")
+    else:
+        print("  PASS labeled-verdict -> shape_invalid")
+
     if failures:
         print()
         print("verdict-shape-predicate-fixture: FAIL")

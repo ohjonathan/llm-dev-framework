@@ -74,6 +74,11 @@ certification of the underlying work.
     `<FORBIDDEN_SYMBOLS?>`.
 11. Run the cardinality assertions (`<CARDINALITY_ASSERTIONS?>`) and
     confirm each passes.
+12. If you claim cleanup, locking, lease release, or abandoned-worktree
+    removal behavior, add or run an executable test/fixture that proves
+    the claim. Prose such as "git worktree prune cleans this up" is not
+    evidence unless the command is actually exercised in the declared
+    concurrency envelope.
 
 **Task-ordering rules.**
 

@@ -25,6 +25,9 @@
 #     optionally carry explicit dispatch/capture ids, stderr path/hash,
 #     and additive supersession metadata so redispatch histories remain
 #     immutable without invalidating v1 / v2 / v3 inventories.
+#   - v1.10.3: no schema-version bump. Receipts and orchestrator
+#     artifacts may carry `actual_executed_family` to distinguish the
+#     family that actually ran from a predeclared fallback family.
 #
 # Structural + typed spec for the canonical strict-P3 lifecycle receipt
 # inventory consumed by scripts/verify-lifecycle.sh.
@@ -184,6 +187,14 @@ properties:
 
         family:
           description: Reviewer / verifier family (e.g., codex, gemini, claude-opus, claude-sonnet).
+          type: string
+          minLength: 1
+
+        actual_executed_family:
+          description: |
+            (v1.10.3+) Family that actually executed this receipt. When
+            absent, verifiers fall back to `family` for legacy
+            inventories. New wrapper receipts populate this field.
           type: string
           minLength: 1
 
@@ -636,6 +647,12 @@ properties:
             Family that authored the attested artifact (e.g., claude,
             codex). For framework slices this is typically the
             orchestrator's family.
+          type: string
+          minLength: 1
+        actual_executed_family:
+          description: |
+            (v1.10.3+) Family that actually executed the break-point
+            artifact. When absent, verifiers fall back to author_family.
           type: string
           minLength: 1
         template_id:

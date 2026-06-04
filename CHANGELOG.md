@@ -3,6 +3,31 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
+## v1.10.3 — Adopter Retro Hardening (released 2026-06-04)
+
+- Closes the PR #160 adopter-retro hardening slice for
+  llm-dev-framework.
+- Dispatch/verdict contract: Gemini wrapper completion now requires H1
+  parity with `verify-family-dispatch.sh`; verdict diagnostics reject
+  `Verified` and labeled verdict lines with named messages; bounded
+  Claude-style preambles can be stripped for raw-transcript promotion.
+- Model/429 handling: GPT literal pins can infer GPT authoring identity,
+  mixed literal-provider bundles fail early, and recovered same-family
+  429 throttles remain strict evidence instead of provider-limited
+  fallback receipts.
+- Lifecycle identity: receipts and orchestrator artifacts can carry
+  `actual_executed_family`; manifests can declare explicit
+  `authorship.*`; break-point artifacts fail when their actual executor
+  overlaps the deliverable author.
+- D.6 and authoring gates: `verify-d6-gate.sh --allow-gated`,
+  `verify-authoring-constraints.py`, `verify-post-d6-scope.sh`,
+  `verify-handoff-base.sh`, `check-meta-orchestrator-handoff.sh
+  --explain-regex`, and `verify-all.sh --adopter-mode --manifest`
+  cover the new operator surfaces.
+- Schema/docs: `manifest_version` enum widens to `"1.10.3"` and
+  templates document the new authorship, D.6, scanner, and handoff-base
+  contracts.
+
 ## v1.10.2 — Redispatch Evidence Repair (released 2026-05-26)
 
 - Fixes redispatch evidence overwrite risk (#61): wrapper captures now

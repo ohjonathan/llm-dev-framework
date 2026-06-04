@@ -12,6 +12,50 @@ set -u
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 bundle="$(cd "$here/.." && pwd)"
 
+usage() {
+  cat <<'USAGE'
+usage: bash scripts/verify-all.sh [--adopter-mode --manifest <path>]
+
+Without flags, runs the framework bundle's full self-conformance suite.
+With --adopter-mode, runs manifest-scoped adopter verification only and
+skips bundle-only fixtures such as AGY substrate/self-test payloads.
+USAGE
+}
+
+adopter_mode=0
+adopter_manifest=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --adopter-mode) adopter_mode=1 ;;
+    --manifest)
+      shift
+      adopter_manifest="${1:-}"
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      usage >&2
+      exit 64
+      ;;
+  esac
+  shift || true
+done
+
+if [[ "$adopter_mode" == "1" ]]; then
+  if [[ -z "$adopter_manifest" || ! -r "$adopter_manifest" ]]; then
+    echo "verify-all: --adopter-mode requires --manifest <readable-path>" >&2
+    exit 64
+  fi
+  echo "verify-all: adopter-mode — skipping framework bundle self-fixtures"
+  bash "$here/verify-adopter.sh" "$adopter_manifest"
+  exit $?
+elif [[ -n "$adopter_manifest" ]]; then
+  echo "verify-all: --manifest is only valid with --adopter-mode" >&2
+  exit 64
+fi
+
 checks=(
   "verify-schema.sh"
   "verify-tokens.sh"
@@ -1165,6 +1209,17 @@ if python3 "$bundle/examples/runtime-overlay-fixture.py"; then
   :
 else
   failed+=("runtime-overlay-fixture.py")
+fi
+echo
+
+# v1.10.3 (PR #160 adopter retro remediation): compact fixture for
+# Gemini H1 parity, verdict-line diagnostics, bounded preamble
+# recovery, gated D.6, authoring scanners, and handoff regex explain.
+echo "::: v1_10_3-pr160-hardening-fixture.py :::"
+if python3 "$bundle/examples/v1_10_3-pr160-hardening-fixture.py"; then
+  :
+else
+  failed+=("v1_10_3-pr160-hardening-fixture.py")
 fi
 echo
 

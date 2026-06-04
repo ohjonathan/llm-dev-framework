@@ -2361,9 +2361,10 @@ PY
 # scripts/_lib/verdict_shape.py predicate. Emits a single line of JSON:
 # {"shape": "verdict_shaped"|"shape_invalid", "missing": [...],
 #  "verdict_vocab": "approve"|...|null, "reason": "..."}. The optional
-# second arg "strip-gemini-fence" strips an opening ```lang fence + a
-# trailing ``` fence before classifying (mirrors the Gemini stdout
-# canonical-extraction at the stdout-to-artifact write step).
+# second arg accepts a comma-separated mode list:
+#   strip-gemini-fence — strip an opening ```lang fence + trailing ```
+#   strip-preamble     — strip one bounded leading prose preamble before ---
+#   require-h1         — require an H1 heading (Gemini parity)
 #
 # The predicate module is shipped IN the framework bundle, so it lives
 # at $bundle/scripts/_lib/verdict_shape.py, not under the adopter
@@ -2384,7 +2385,7 @@ import sys
 from pathlib import Path
 bundle_path, path, mode = sys.argv[1:4]
 sys.path.insert(0, str(Path(bundle_path) / "scripts" / "_lib"))
-from verdict_shape import classify_verdict_shape
+from verdict_shape import classify_verdict_shape, strip_bounded_leading_preamble
 try:
     text = open(path, encoding="utf-8", errors="replace").read()
 except OSError:
@@ -2393,13 +2394,22 @@ except OSError:
         "missing": ["file read failed"],
         "verdict_vocab": None,
         "reason": "file read failed",
+        "preamble_stripped": False,
     }))
     sys.exit(0)
-if mode == "strip-gemini-fence":
+modes = {part.strip() for part in mode.split(",") if part.strip()}
+if "strip-gemini-fence" in modes:
     bt = chr(96)
     text = re.sub(r"^\s*" + bt * 3 + r"[a-zA-Z0-9_+-]*\s*\n", "", text, count=1)
     text = re.sub(r"\n\s*" + bt * 3 + r"\s*$", "\n", text)
-result = classify_verdict_shape(text)
+preamble_meta = {
+    "preamble_stripped": False,
+    "preamble_stripped_lines": 0,
+    "preamble_strip_reason": "",
+}
+if "strip-preamble" in modes:
+    text, preamble_meta = strip_bounded_leading_preamble(text)
+result = classify_verdict_shape(text, require_h1=("require-h1" in modes))
 # Avoid leaking the parsed frontmatter back to bash; emit only the
 # fields callers consume.
 print(json.dumps({
@@ -2407,6 +2417,9 @@ print(json.dumps({
     "missing": result["missing"],
     "verdict_vocab": result["verdict_vocab"],
     "reason": result["reason"],
+    "preamble_stripped": preamble_meta.get("preamble_stripped", False),
+    "preamble_stripped_lines": preamble_meta.get("preamble_stripped_lines", 0),
+    "preamble_strip_reason": preamble_meta.get("preamble_strip_reason", ""),
 }))
 PY
 }
@@ -2421,6 +2434,25 @@ predicate_missing() {
   printf '%s' "$1" | python3 -c 'import sys,json; print(" | ".join(json.loads(sys.stdin.read())["missing"]))'
 }
 
+predicate_bool_field() {
+  local json="$1" field="$2"
+  printf '%s' "$json" | python3 -c 'import json,sys; field=sys.argv[1]; doc=json.loads(sys.stdin.read()); print("true" if doc.get(field) is True else "false")' "$field"
+}
+
+write_promotable_raw_transcript() {
+  local in_path="$1" out_path="$2"
+  python3 - "$bundle" "$in_path" "$out_path" <<'PY'
+import sys
+from pathlib import Path
+bundle_path, in_path, out_path = sys.argv[1:4]
+sys.path.insert(0, str(Path(bundle_path) / "scripts" / "_lib"))
+from verdict_shape import strip_bounded_leading_preamble
+text = Path(in_path).read_text(encoding="utf-8", errors="replace")
+text, _meta = strip_bounded_leading_preamble(text)
+Path(out_path).write_text(text, encoding="utf-8")
+PY
+}
+
 # Return 0 when a stdout transcript is verdict-shaped per the F35
 # predicate (post-fence-strip). Used for the M5 Gemini 429 recovery
 # path's `primary_stdout_substantive` flag. The predicate is the
@@ -2432,7 +2464,7 @@ predicate_missing() {
 is_substantive_raw_output() {
   [[ -f "$1" ]] || return 1
   local shape_json
-  shape_json="$(classify_verdict_shape_file "$1" strip-gemini-fence)"
+  shape_json="$(classify_verdict_shape_file "$1" strip-gemini-fence,require-h1)"
   [[ "$(predicate_shape "$shape_json")" == "verdict_shaped" ]]
 }
 
@@ -2924,7 +2956,9 @@ fi
 artifact_shape="unknown"
 artifact_shape_missing=""
 if [[ -f "$resolved_artifact" ]]; then
-  _artifact_shape_json="$(classify_verdict_shape_file "$resolved_artifact")"
+  _artifact_shape_mode="as-is"
+  [[ "$family" == "gemini" ]] && _artifact_shape_mode="require-h1"
+  _artifact_shape_json="$(classify_verdict_shape_file "$resolved_artifact" "$_artifact_shape_mode")"
   artifact_shape="$(predicate_shape "$_artifact_shape_json")"
   artifact_shape_missing="$(predicate_missing "$_artifact_shape_json")"
 fi
@@ -2950,9 +2984,10 @@ if [[ $exit_code -eq 0 \
    && "$family" != "gemini" \
    && "$artifact_status" != "completed" \
    && -f "$raw_stdout" ]]; then
-  _raw_shape_json="$(classify_verdict_shape_file "$raw_stdout")"
+  _raw_shape_json="$(classify_verdict_shape_file "$raw_stdout" strip-preamble)"
   _raw_shape="$(predicate_shape "$_raw_shape_json")"
   if [[ "$_raw_shape" == "verdict_shaped" ]]; then
+    _raw_preamble_stripped="$(predicate_bool_field "$_raw_shape_json" preamble_stripped)"
     _raw_missing_summary=""
     case "$artifact_status" in
       shape_invalid)
@@ -2971,9 +3006,14 @@ if [[ $exit_code -eq 0 \
     # F22 / F23 alignment: remove any pre-existing symlink at the
     # artifact path before copy so we never write through a symlink.
     rm -f "$resolved_artifact"
-    cp "$raw_stdout" "$resolved_artifact"
+    if [[ "$_raw_preamble_stripped" == "true" ]]; then
+      write_promotable_raw_transcript "$raw_stdout" "$resolved_artifact"
+      recovery_caveat="raw_transcript_promoted_after_bounded_preamble: ${_raw_missing_summary}"
+    else
+      cp "$raw_stdout" "$resolved_artifact"
+      recovery_caveat="raw_transcript_promoted: ${_raw_missing_summary}"
+    fi
     promoted_artifact_sha256="$(file_hash "$resolved_artifact")"
-    recovery_caveat="raw_transcript_promoted: ${_raw_missing_summary}"
     artifact_source="raw_transcript_promoted"
     artifact_status="completed"
     # Clear prior problems related to the recovered artifact-miss /
@@ -3462,6 +3502,7 @@ entry = {
     "capture_id": capture_id,
     "round": int(dispatch_round or "1"),
     "family": family,
+    "actual_executed_family": family,
     "role": role,
     "execution_provider": execution_provider,
     "execution_cli": execution_cli,
@@ -3660,6 +3701,9 @@ if [[ -n "$append_receipt" && "$artifact_status" == "completed" && "$exit_code" 
   # validating would otherwise produce a receipt for an unshaped
   # artifact. Predicate is the single source of truth.
   _receipt_shape_json="$(classify_verdict_shape_file "$resolved_artifact")"
+  if [[ "$family" == "gemini" ]]; then
+    _receipt_shape_json="$(classify_verdict_shape_file "$resolved_artifact" require-h1)"
+  fi
   _receipt_shape="$(predicate_shape "$_receipt_shape_json")"
   if [[ "$_receipt_shape" != "verdict_shaped" ]]; then
     _receipt_missing="$(predicate_missing "$_receipt_shape_json")"
@@ -3668,13 +3712,16 @@ if [[ -n "$append_receipt" && "$artifact_status" == "completed" && "$exit_code" 
     exit 1
   fi
 
-  # Detect provider-limited fallback: M5 fallback chain fired or
-  # --test-mode (synthetic dispatch). strict_p3_candidate is the
-  # logical inverse.
+  # Detect provider-limited fallback. A same-family transient 429 that
+  # recovers with verdict-shaped output is strict evidence with a
+  # throttle caveat, not a provider-limited fallback. Only synthetic
+  # fixture mode or an actual wrapper fallback/exhaustion path sets the
+  # fallback receipt category.
   receipt_fallback="false"
   if [[ "$test_mode" -eq 1 ]]; then
     receipt_fallback="true"
-  elif [[ -n "${fallback_reason:-}" && "${fallback_reason:-}" != "null" && "${fallback_reason:-}" != "none" ]]; then
+  elif [[ "$wrapper_429_classification" == "recovered-by-wrapper-fallback" \
+       || "$wrapper_429_classification" == "failed-fallback-exhausted" ]]; then
     receipt_fallback="true"
   fi
   receipt_strict="true"
@@ -3700,6 +3747,14 @@ PY
     echo "dispatch-family-review: --append-receipt could not derive deliverable_id from intent or artifact-path" >&2
     echo "    (set intent.deliverable_id or use a <deliverable>-<phase>-* artifact filename)" >&2
     exit 1
+  fi
+  if [[ -z "${dispatch_batch_id:-}" \
+     && -z "${sequential_dispatch_caveat_reason:-}" ]]; then
+    case "$receipt_phase" in
+      B.1|B.2|D.2|D.5)
+        dispatch_batch_id="auto-${receipt_deliverable_id}-${receipt_phase}-round-${receipt_round}"
+        ;;
+    esac
   fi
 
   # When --family-as is set the receipt records the variant (e.g.,
@@ -3858,6 +3913,7 @@ entry = {
     "round": int(round_str) if round_str else 1,
     "role": role,
     "family": family,
+    "actual_executed_family": family,
     "provider": provider,
     "template_id": template_id,
     "template_version": template_version,

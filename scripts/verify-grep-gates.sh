@@ -16,7 +16,10 @@ usage() {
 usage: bash scripts/verify-grep-gates.sh [--manifest <path>]
 
 Validates grep/rg gate commands in scope.cardinality_assertions[] and
-gate_prerequisites[]. With no --manifest, bundled examples are checked.
+gate_prerequisites[]. The v1.10.3 verify-authoring-constraints.py
+scanner is accepted as the scoped alternative for proximity, AC drift,
+and file-region token gates. With no --manifest, bundled examples are
+checked.
 USAGE
 }
 
@@ -258,6 +261,13 @@ for path in sys.argv[1:]:
 
     for section, name, command, expect in command_rows(manifest):
         if not command:
+            continue
+        if "verify-authoring-constraints.py" in command:
+            if not re.search(r"verify-authoring-constraints\.py\s+(proximity|ac-impl-detail|token-scope)\b", command):
+                failures.append(
+                    f"{path}: {section}/{name}: verify-authoring-constraints.py command must name proximity, ac-impl-detail, or token-scope"
+                )
+            checked += 1
             continue
         try:
             argv = shlex.split(command)

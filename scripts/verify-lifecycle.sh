@@ -994,40 +994,63 @@ if mode == "strict-p3" and fallback_evidence_mode != "strict_p3":
     emit_status("manifest_valid")
     sys.exit(1)
 
-# Author families ← model_assignments[phase=A] AND model_assignments[phase=C].
-# Multi-author exclusion (gemini SPEC-ADV-5): collect EVERY family
-# carrying an authoring role, not just the first Phase A entry. If two
-# families co-author the spec or implementation, both must be excluded
-# from review by P3.
+# Author families. v1.10.3 introduces an explicit authorship split so
+# structural orchestration roles do not accidentally become deliverable
+# authors. When manifest.authorship.deliverable_author_families[] is
+# present, it is authoritative. Legacy manifests fall back to
+# model_assignments[A/C/D.4] authoring roles.
+def _string_list(value):
+    if isinstance(value, str):
+        return [value.strip()] if value.strip() else []
+    if isinstance(value, list):
+        return [item.strip() for item in value if isinstance(item, str) and item.strip()]
+    return []
+
+
 AUTHOR_ROLES = {"spec-author", "author", "implementation-author", "fix-author"}
+authorship = manifest.get("authorship") if isinstance(manifest.get("authorship"), dict) else {}
+explicit_authors = set(_string_list(authorship.get("deliverable_author_families")))
+if isinstance(authorship.get("deliverable_author_family"), str) and authorship.get("deliverable_author_family").strip():
+    explicit_authors.add(authorship.get("deliverable_author_family").strip())
+structural_orchestrators = set(_string_list(authorship.get("structural_orchestrator_families")))
+
 author_families = set()
-for entry in (manifest.get("model_assignments") or []):
-    if not isinstance(entry, dict):
-        continue
-    phase = (entry.get("phase") or "").strip()
-    if phase not in {"A", "C", "D.4"}:
-        continue
-    for fam, role in (entry.get("assignments") or {}).items():
-        if (role or "").strip() in AUTHOR_ROLES:
-            author_families.add((fam or "").strip())
+if explicit_authors:
+    author_families = explicit_authors
+else:
+    for entry in (manifest.get("model_assignments") or []):
+        if not isinstance(entry, dict):
+            continue
+        phase = (entry.get("phase") or "").strip()
+        if phase not in {"A", "C", "D.4"}:
+            continue
+        for fam, role in (entry.get("assignments") or {}).items():
+            fam_s = (fam or "").strip()
+            if (role or "").strip() in AUTHOR_ROLES and fam_s:
+                author_families.add(fam_s)
+    author_families -= structural_orchestrators
 
 if not author_families:
-    fail("manifest.model_assignments missing any author family in Phase A / C / D.4")
+    fail("manifest missing deliverable author family (authorship.deliverable_author_families[] or model_assignments A/C/D.4 author roles)")
     emit_status("manifest_valid")
     sys.exit(1)
 
 # author_family kept as the canonical Phase A author for diagnostic prose.
 author_family = ""
-for entry in (manifest.get("model_assignments") or []):
-    if isinstance(entry, dict) and (entry.get("phase") or "").strip() == "A":
-        for fam, role in (entry.get("assignments") or {}).items():
-            if (role or "").strip() in {"spec-author", "author"}:
-                author_family = (fam or "").strip()
-                break
-        break
-if not author_family:
-    # Fall back to the first author family in the multi-author set.
+if explicit_authors:
     author_family = sorted(author_families)[0]
+else:
+    for entry in (manifest.get("model_assignments") or []):
+        if isinstance(entry, dict) and (entry.get("phase") or "").strip() == "A":
+            for fam, role in (entry.get("assignments") or {}).items():
+                fam_s = (fam or "").strip()
+                if (role or "").strip() in {"spec-author", "author"} and fam_s in author_families:
+                    author_family = fam_s
+                    break
+            break
+    if not author_family:
+        # Fall back to the first author family in the multi-author set.
+        author_family = sorted(author_families)[0]
 
 author_providers = {provider_of(f) for f in author_families if f}
 author_provider = provider_of(author_family)
@@ -1606,6 +1629,11 @@ for (phase, role, fam) in expected:
         problems.append(f"invalid-field: receipt {key} round={rnd} provider_limited_fallback must be boolean")
     if "exit_code" in r and not isinstance(r.get("exit_code"), int):
         problems.append(f"invalid-field: receipt {key} round={rnd} exit_code must be integer")
+    actual_executed_family = (r.get("actual_executed_family") or fam)
+    if not isinstance(actual_executed_family, str) or not actual_executed_family.strip():
+        problems.append(f"invalid-field: receipt {key} round={rnd} actual_executed_family must be a non-empty string when present")
+        actual_executed_family = fam
+    actual_executed_family = actual_executed_family.strip()
 
     # Hash field regex validation (codex CODE-ALIGN-2, gemini CODE-ADV-4,
     # claude-sonnet F-6): every receipt SHA field must be 64-char hex
@@ -1641,6 +1669,12 @@ for (phase, role, fam) in expected:
             f"family={fam!r} is in the manifest's author-family set "
             f"(authors: {sorted(author_families)})"
         )
+    if actual_executed_family in author_families:
+        problems.append(
+            f"actual-executed-family-in-review: receipt {key} round={rnd} "
+            f"actual_executed_family={actual_executed_family!r} is in the "
+            f"manifest's deliverable-author set (authors: {sorted(author_families)})"
+        )
 
     # Adversarial provider-distinct (multi-author-aware). Codex
     # CODE-ALIGN-4: the waiver is only valid when the manifest entry
@@ -1648,13 +1682,13 @@ for (phase, role, fam) in expected:
     # ADR 0007 §4 (v1.6+): equivalence-class comparison via PROVIDER_EQUIVALENCE
     # so codex and gpt (both vendor=openai) cannot satisfy cross-provider
     # adversarial diversity against each other.
-    if role == "adversarial" and any(same_provider(fam, af) for af in author_families):
+    if role == "adversarial" and any(same_provider(actual_executed_family, af) for af in author_families):
         if not adversarial_waiver_satisfied(phase, fam):
-            fam_class = _equivalence_class(provider_of(fam))
+            fam_class = _equivalence_class(provider_of(actual_executed_family))
             author_classes = sorted({_equivalence_class(provider_of(af)) for af in author_families})
             problems.append(
                 f"same-provider-adversarial: receipt {key} round={rnd} "
-                f"family={fam!r} resolves to provider-equivalence class {fam_class!r} "
+                f"actual_executed_family={actual_executed_family!r} resolves to provider-equivalence class {fam_class!r} "
                 f"(via PROVIDER_EQUIVALENCE; ADR 0007 §4) which matches an author "
                 f"family's equivalence class (authors: {sorted(author_families)} → classes {author_classes}). "
                 f"codex and gpt are distinct families but share the openai provider — one cannot satisfy "
@@ -2671,12 +2705,26 @@ if inv_schema >= 2 or mode == "provider-limited-fallback":
         if not is_non_canonical:
             continue
         key_k = (ph_k, role_k, fam_k)
+        actual_k = r_k.get("actual_executed_family") or fam_k
+        if not isinstance(actual_k, str) or not actual_k.strip():
+            problems.append(
+                f"invalid-field: covering receipt {key_k} round={rnd_k} "
+                "actual_executed_family must be a non-empty string when present"
+            )
+            actual_k = fam_k
+        actual_k = actual_k.strip()
         # Author-family exclusion still applies to covering receipts.
         if fam_k in author_families:
             problems.append(
                 f"author-family-in-fallback-coverage: receipt {key_k} round={rnd_k} "
                 f"family={fam_k!r} is in the author family set; a fallback "
                 f"receipt cannot be authored by the deliverable author"
+            )
+        if actual_k in author_families:
+            problems.append(
+                f"actual-executed-family-in-fallback-coverage: receipt {key_k} round={rnd_k} "
+                f"actual_executed_family={actual_k!r} is in the author family set; "
+                f"a fallback receipt cannot be executed by the deliverable author"
             )
         # Hash + frontmatter check for the covering receipt's output artifact.
         out_path_value_k = r_k.get("output_artifact_path")
@@ -3332,6 +3380,7 @@ def _load_orchestrator_artifacts(inv):
 
 
 def _validate_orchestrator_artifact(item, inv, d2_d5_families, manifest_obj,
+                                    deliverable_author_families,
                                     provider_equality_widened=False):
     """Return a list of problem strings (empty on success). Fires the
     five v1.9.5 diagnostics:
@@ -3367,6 +3416,14 @@ def _validate_orchestrator_artifact(item, inv, d2_d5_families, manifest_obj,
     phase = item.get("phase")
     role = item.get("role")
     fam = item.get("author_family")
+    actual_fam = item.get("actual_executed_family") or fam
+    if not isinstance(actual_fam, str) or not actual_fam.strip():
+        out.append(
+            f"orchestrator-artifact-actual-executor-invalid: artifact_id={aid!r} "
+            "actual_executed_family must be a non-empty string when present"
+        )
+        actual_fam = fam
+    actual_fam = actual_fam.strip() if isinstance(actual_fam, str) else actual_fam
 
     # 2. output_artifact_path exists + sha256 matches.
     out_path_value = item.get("output_artifact_path")
@@ -3484,6 +3541,16 @@ def _validate_orchestrator_artifact(item, inv, d2_d5_families, manifest_obj,
                     f"re_adjudication_ref={raref!r} does not resolve in manifest.re_adjudication_queue"
                 )
 
+    if phase in ("B.3", "D.3", "D.6") and any(
+        same_provider(actual_fam, af) for af in deliverable_author_families
+    ):
+        out.append(
+            f"orchestrator-artifact-breakpoint-executor-overlap: artifact_id={aid!r} "
+            f"phase={phase!r} actual_executed_family={actual_fam!r} overlaps "
+            f"deliverable author family set ({sorted(deliverable_author_families)}); "
+            "B.3/D.3/D.6 break-point artifacts must be executed by a non-author family"
+        )
+
     return out
 
 
@@ -3537,7 +3604,7 @@ if orchestrator_artifacts_list:
     for a in orchestrator_artifacts_list:
         problems.extend(
             _validate_orchestrator_artifact(
-                a, inventory, _d2_d5_families, manifest,
+                a, inventory, _d2_d5_families, manifest, author_families,
                 provider_equality_widened=_provider_equality_widened,
             )
         )
