@@ -33,14 +33,23 @@ def read_text(path: str) -> str:
         sys.exit(2)
 
 
-def normalize(value: str) -> str:
-    return re.sub(r"[^a-z0-9]+", " ", value.lower())
+def normalized_words(value: str) -> list[str]:
+    return re.findall(r"[a-z0-9]+", value.lower())
+
+
+def contains_word_sequence(words: list[str], needle: list[str]) -> bool:
+    if not needle:
+        return False
+    last_start = len(words) - len(needle)
+    if last_start < 0:
+        return False
+    return any(words[idx : idx + len(needle)] == needle for idx in range(last_start + 1))
 
 
 def cmd_proximity(args: argparse.Namespace) -> int:
     text = read_text(args.path)
     lines = text.splitlines()
-    tokens = [normalize(t).strip() for t in args.tokens if normalize(t).strip()]
+    tokens = [(token, normalized_words(token)) for token in args.tokens if normalized_words(token)]
     if not tokens:
         print("proximity: at least one non-empty --tokens value is required", file=sys.stderr)
         return 64
@@ -48,8 +57,8 @@ def cmd_proximity(args: argparse.Namespace) -> int:
     window = max(1, args.window_lines)
     for start in range(0, len(lines)):
         chunk = "\n".join(lines[start : start + window])
-        norm = normalize(chunk)
-        if all(token in norm for token in tokens):
+        words = normalized_words(chunk)
+        if all(contains_word_sequence(words, token_words) for _, token_words in tokens):
             hits.append((start + 1, min(len(lines), start + window)))
     if args.expect == "absent" and hits:
         for start, end in hits[:10]:
@@ -70,27 +79,42 @@ def cmd_proximity(args: argparse.Namespace) -> int:
     return 0
 
 
+def markdown_headings(lines: list[str]) -> list[tuple[int, int, int, str]]:
+    atx_re = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
+    setext_re = re.compile(r"^\s*(=+|-+)\s*$")
+    headings: list[tuple[int, int, int, str]] = []
+    for idx, line in enumerate(lines):
+        m = atx_re.match(line)
+        if m:
+            headings.append((idx, idx + 1, len(m.group(1)), m.group(2).strip()))
+            continue
+        if idx + 1 >= len(lines):
+            continue
+        underline = setext_re.match(lines[idx + 1])
+        title = line.strip()
+        if (
+            underline
+            and title
+            and not title.startswith(("#", "|", "-", "*", "+", "`"))
+        ):
+            level = 1 if underline.group(1).startswith("=") else 2
+            headings.append((idx, idx + 2, level, title))
+    return sorted(headings, key=lambda item: item[0])
+
+
 def acceptance_criteria_ranges(lines: list[str], section_regex: str) -> list[tuple[int, int]]:
     section_re = re.compile(section_regex, re.IGNORECASE)
-    heading_re = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
+    headings = markdown_headings(lines)
     ranges: list[tuple[int, int]] = []
-    start: int | None = None
-    level: int | None = None
-    for idx, line in enumerate(lines):
-        m = heading_re.match(line)
-        if not m:
+    for pos, (heading_idx, content_start, level, title) in enumerate(headings):
+        if not section_re.search(title):
             continue
-        current_level = len(m.group(1))
-        title = m.group(2)
-        if start is not None and level is not None and current_level <= level:
-            ranges.append((start, idx))
-            start = None
-            level = None
-        if section_re.search(title):
-            start = idx + 1
-            level = current_level
-    if start is not None:
-        ranges.append((start, len(lines)))
+        end = len(lines)
+        for next_heading_idx, _, next_level, _ in headings[pos + 1 :]:
+            if next_level <= level:
+                end = next_heading_idx
+                break
+        ranges.append((content_start, end))
     return ranges
 
 
@@ -126,6 +150,10 @@ def strip_ignored(text: str, args: argparse.Namespace) -> str:
     return text
 
 
+class RegionSelectionError(Exception):
+    pass
+
+
 def select_region(text: str, args: argparse.Namespace) -> str:
     if not args.start_regex and not args.end_regex:
         return text
@@ -134,17 +162,23 @@ def select_region(text: str, args: argparse.Namespace) -> str:
     if args.start_regex:
         m = re.search(args.start_regex, text, re.MULTILINE)
         if not m:
-            return ""
+            raise RegionSelectionError(f"start-regex not found: {args.start_regex!r}")
         start = m.end()
     if args.end_regex:
         m = re.search(args.end_regex, text[start:], re.MULTILINE)
-        if m:
-            end = start + m.start()
+        if not m:
+            raise RegionSelectionError(f"end-regex not found: {args.end_regex!r}")
+        end = start + m.start()
     return text[start:end]
 
 
 def cmd_token_scope(args: argparse.Namespace) -> int:
-    text = strip_ignored(select_region(read_text(args.path), args), args)
+    try:
+        region = select_region(read_text(args.path), args)
+    except RegionSelectionError as exc:
+        print(f"token-scope: FAIL {args.path}: {exc}", file=sys.stderr)
+        return 1
+    text = strip_ignored(region, args)
     token_re = re.compile(args.token if args.regex else re.escape(args.token), re.MULTILINE)
     hits = list(token_re.finditer(text))
     if args.expect == "absent" and hits:

@@ -16,7 +16,7 @@ USAGE
 }
 
 base=""
-allow_marker='post[_ -]?d6[_ -]?change[_ -]?disposition:[[:space:]]*(re[_ -]?reviewed|scope[_ -]?down[_ -]?non[_ -]?normative)'
+allow_marker='^[[:space:]]*post[_ -]?d6[_ -]?change[_ -]?disposition:[[:space:]]*(re[_ -]?reviewed|scope[_ -]?down[_ -]?non[_ -]?normative)'
 paths=()
 
 while [[ $# -gt 0 ]]; do
@@ -54,7 +54,11 @@ if ! git rev-parse --verify "$base^{commit}" >/dev/null 2>&1; then
   exit 2
 fi
 
-mapfile -t changed < <(git diff --name-only "$base" -- "${paths[@]}")
+changed=()
+while IFS= read -r changed_path; do
+  [[ -n "$changed_path" ]] || continue
+  changed+=("$changed_path")
+done < <(git diff --name-only "$base" -- "${paths[@]}")
 failures=()
 for file in "${changed[@]}"; do
   case "$file" in
@@ -64,7 +68,20 @@ for file in "${changed[@]}"; do
   if [[ ! -f "$file" ]]; then
     continue
   fi
-  if grep -qiE "$allow_marker" "$file"; then
+  frontmatter="$(
+    awk '
+      BEGIN { seen = 0 }
+      /^---[[:space:]]*$/ {
+        seen++
+        if (seen == 2) {
+          exit
+        }
+        next
+      }
+      seen == 1 { print }
+    ' "$file"
+  )"
+  if [[ -n "$frontmatter" ]] && printf '%s\n' "$frontmatter" | grep -qiE "$allow_marker"; then
     continue
   fi
   failures+=("$file")

@@ -1212,6 +1212,22 @@ else
 fi
 echo
 
+echo "::: verify-post-d6-scope-fixture.sh :::"
+if bash "$bundle/examples/verify-post-d6-scope-fixture.sh"; then
+  :
+else
+  failed+=("verify-post-d6-scope-fixture.sh")
+fi
+echo
+
+echo "::: verify-handoff-base-fixture.sh :::"
+if bash "$bundle/examples/verify-handoff-base-fixture.sh"; then
+  :
+else
+  failed+=("verify-handoff-base-fixture.sh")
+fi
+echo
+
 # v1.10.3 (PR #160 adopter retro remediation): compact fixture for
 # Gemini H1 parity, verdict-line diagnostics, bounded preamble
 # recovery, gated D.6, authoring scanners, and handoff regex explain.

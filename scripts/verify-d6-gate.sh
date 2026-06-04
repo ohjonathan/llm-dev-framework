@@ -162,7 +162,7 @@ if d6_status in {"gated", "withheld"}:
             file=sys.stderr,
         )
         sys.exit(1)
-    if re.search(r"\|\s*PASSED\s*\|", text):
+    if re.search(r"\|\s*PASSED\s*\|", text, re.IGNORECASE):
         print(
             f"verify-d6-gate: {path}: gated/withheld D.6 must not carry "
             "PASSED gate-table rows",

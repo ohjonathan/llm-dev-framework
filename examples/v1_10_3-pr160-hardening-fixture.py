@@ -87,6 +87,26 @@ GATED
         cp = run(["bash", str(BUNDLE / "scripts" / "verify-d6-gate.sh"), "--strict-p3", str(d6)])
         require(cp.returncode != 0, "verify-d6-gate --strict-p3 rejects gated D.6", failures)
 
+        d6_lower = tmp / "d6-gated-lowercase-passed.md"
+        d6_lower.write_text("""---
+id: fixture-final-approval
+deliverable_id: fixture
+role: final-approval
+status: gated
+halt_reason: "waiting for missing verifier"
+---
+
+# Final-Approval Gate
+
+## Gate table
+
+| # | Prerequisite | Result | Evidence class | Reproduction |
+|---|---|---|---|---|
+| 1 | Strict-P3 lifecycle receipts verified | passed | command-exit-0 | bash scripts/verify-lifecycle.sh |
+""")
+        cp = run(["bash", str(BUNDLE / "scripts" / "verify-d6-gate.sh"), "--allow-gated", str(d6_lower)])
+        require(cp.returncode != 0, "verify-d6-gate rejects lowercase passed rows in gated D.6", failures)
+
         ac = tmp / "spec.md"
         ac.write_text("""# Spec
 
@@ -100,6 +120,19 @@ GATED
         require(cp.returncode != 0 and "_migrate_event_payload" in cp.stderr,
                 "AC implementation-detail scanner catches function names", failures)
 
+        ac_setext = tmp / "spec-setext.md"
+        ac_setext.write_text("""# Spec
+
+Acceptance Criteria
+===================
+
+- System must call _migrate_event_payload.
+""")
+        cp = run(["python3", str(BUNDLE / "scripts" / "verify-authoring-constraints.py"),
+                  "ac-impl-detail", "--path", str(ac_setext)])
+        require(cp.returncode != 0 and "_migrate_event_payload" in cp.stderr,
+                "AC implementation-detail scanner catches Setext headings", failures)
+
         prox = tmp / "bundle.md"
         prox.write_text("Engine\nBundle\nClassifier\nRenderer\nStorage\n")
         cp = run(["python3", str(BUNDLE / "scripts" / "verify-authoring-constraints.py"),
@@ -107,12 +140,25 @@ GATED
                   "--tokens", "Engine", "Bundle", "Storage", "--expect", "absent"])
         require(cp.returncode != 0, "proximity scanner is order/delimiter insensitive", failures)
 
+        prox_false = tmp / "engineering.md"
+        prox_false.write_text("Engineering\nBundle\nStorage\n")
+        cp = run(["python3", str(BUNDLE / "scripts" / "verify-authoring-constraints.py"),
+                  "proximity", "--path", str(prox_false), "--window-lines", "3",
+                  "--tokens", "Engine", "Bundle", "Storage", "--expect", "absent"])
+        require(cp.returncode == 0, "proximity scanner does not substring-match engine inside engineering", failures)
+
         code = tmp / "code.py"
         code.write_text('"""forbidden_api in docs"""\n\ndef call():\n    return 1\n')
         cp = run(["python3", str(BUNDLE / "scripts" / "verify-authoring-constraints.py"),
                   "token-scope", "--path", str(code), "--token", "forbidden_api",
                   "--ignore-docstrings", "--expect", "absent"])
         require(cp.returncode == 0, "token-scope can ignore docstring false positives", failures)
+
+        cp = run(["python3", str(BUNDLE / "scripts" / "verify-authoring-constraints.py"),
+                  "token-scope", "--path", str(code), "--token", "missing_token",
+                  "--start-regex", "REGION START", "--expect", "absent"])
+        require(cp.returncode != 0 and "start-regex not found" in cp.stderr,
+                "token-scope fails closed when start-regex is missing", failures)
 
         handoff = tmp / "handoff.md"
         handoff.write_text("""# Handoff
