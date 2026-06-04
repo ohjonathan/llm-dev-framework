@@ -1,0 +1,6 @@
+=== verify-family-dispatch (require-complete) ===
+Intent:  /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/pr-63-v1-10-3-pr160-remediation-dispatch-intent.yaml (1 dispatches)
+Result:  /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/pr-63-v1-10-3-pr160-remediation-dispatch-result.yaml (1 completed, 0 pending)
+PASS pr-63-v1-10-3-pr160-remediation-D.2-gemini-adversarial: gemini/adversarial — artifact pr-63-v1-10-3-pr160-remediation-D.2-gemini-adversarial.md
+---
+verify-family-dispatch: OK — 1 dispatches verified
