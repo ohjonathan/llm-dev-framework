@@ -55,37 +55,51 @@ if ! git rev-parse --verify "$base^{commit}" >/dev/null 2>&1; then
 fi
 
 changed=()
+changed_count=0
 while IFS= read -r changed_path; do
   [[ -n "$changed_path" ]] || continue
   changed+=("$changed_path")
+  changed_count=$((changed_count + 1))
 done < <(git diff --name-only "$base" -- "${paths[@]}")
 failures=()
-for file in "${changed[@]}"; do
-  case "$file" in
-    *.md|*.yaml|*.yml) ;;
-    *) continue ;;
-  esac
-  if [[ ! -f "$file" ]]; then
-    continue
-  fi
-  frontmatter="$(
-    awk '
-      BEGIN { seen = 0 }
-      /^---[[:space:]]*$/ {
-        seen++
-        if (seen == 2) {
+if [[ "$changed_count" -gt 0 ]]; then
+  for file in "${changed[@]}"; do
+    case "$file" in
+      *.md|*.yaml|*.yml) ;;
+      *) continue ;;
+    esac
+    if [[ ! -f "$file" ]]; then
+      continue
+    fi
+    frontmatter="$(
+      awk '
+        NR == 1 {
+          if ($0 !~ /^---[[:space:]]*$/) {
+            exit
+          }
+          in_frontmatter = 1
+          next
+        }
+        in_frontmatter && /^---[[:space:]]*$/ {
+          closed = 1
           exit
         }
-        next
-      }
-      seen == 1 { print }
-    ' "$file"
-  )"
-  if [[ -n "$frontmatter" ]] && printf '%s\n' "$frontmatter" | grep -qiE "$allow_marker"; then
-    continue
-  fi
-  failures+=("$file")
-done
+        in_frontmatter {
+          body = body $0 "\n"
+        }
+        END {
+          if (closed) {
+            printf "%s", body
+          }
+        }
+      ' "$file"
+    )"
+    if [[ -n "$frontmatter" ]] && printf '%s\n' "$frontmatter" | grep -qiE "$allow_marker"; then
+      continue
+    fi
+    failures+=("$file")
+  done
+fi
 
 if [[ ${#failures[@]} -gt 0 ]]; then
   echo "verify-post-d6-scope: FAILED — post-D.6 normative-looking edits lack disposition marker" >&2
@@ -95,4 +109,4 @@ if [[ ${#failures[@]} -gt 0 ]]; then
   exit 1
 fi
 
-echo "verify-post-d6-scope: OK (${#changed[@]} changed path(s) inspected)"
+echo "verify-post-d6-scope: OK ($changed_count changed path(s) inspected)"

@@ -133,6 +133,40 @@ Acceptance Criteria
         require(cp.returncode != 0 and "_migrate_event_payload" in cp.stderr,
                 "AC implementation-detail scanner catches Setext headings", failures)
 
+        ac_thematic = tmp / "spec-thematic-break.md"
+        ac_thematic.write_text("""# Spec
+
+## Acceptance Criteria
+The system remains observable.
+---
+- System must call _migrate_event_payload.
+""")
+        cp = run(["python3", str(BUNDLE / "scripts" / "verify-authoring-constraints.py"),
+                  "ac-impl-detail", "--path", str(ac_thematic)])
+        require(cp.returncode != 0 and "_migrate_event_payload" in cp.stderr,
+                "AC scanner does not truncate on thematic-break-like hyphen rules", failures)
+
+        ac_frontmatter = tmp / "spec-frontmatter-heading.md"
+        ac_frontmatter.write_text("""---
+Acceptance Criteria
+---
+- System must call _migrate_event_payload.
+""")
+        cp = run(["python3", str(BUNDLE / "scripts" / "verify-authoring-constraints.py"),
+                  "ac-impl-detail", "--path", str(ac_frontmatter)])
+        require(cp.returncode == 0, "AC scanner ignores YAML-frontmatter Setext lookalikes", failures)
+
+        ac_blockquote = tmp / "spec-blockquote-heading.md"
+        ac_blockquote.write_text("""# Spec
+
+> Acceptance Criteria
+---
+- System must call _migrate_event_payload.
+""")
+        cp = run(["python3", str(BUNDLE / "scripts" / "verify-authoring-constraints.py"),
+                  "ac-impl-detail", "--path", str(ac_blockquote)])
+        require(cp.returncode == 0, "AC scanner ignores blockquoted Setext lookalikes", failures)
+
         prox = tmp / "bundle.md"
         prox.write_text("Engine\nBundle\nClassifier\nRenderer\nStorage\n")
         cp = run(["python3", str(BUNDLE / "scripts" / "verify-authoring-constraints.py"),

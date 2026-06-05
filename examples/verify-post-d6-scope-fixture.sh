@@ -24,6 +24,16 @@ EOF
 git -C "$tmp" add docs/spec.md
 git -C "$tmp" commit -qm "base"
 
+got=0
+(cd "$tmp" && bash "$script" --base HEAD templates) >"$tmp/empty-diff.out" 2>&1 || got=$?
+if [[ "$got" -eq 0 ]]; then
+  echo "  PASS empty diff over watched path is accepted"
+else
+  echo "  FAIL empty diff over watched path expected exit=0 got=$got"
+  cat "$tmp/empty-diff.out"
+  exit 1
+fi
+
 cat >"$tmp/docs/spec.md" <<'EOF'
 ---
 id: post-d6-fixture
@@ -41,6 +51,44 @@ if [[ "$got" -eq 1 ]]; then
 else
   echo "  FAIL body-comment disposition marker expected exit=1 got=$got"
   cat "$tmp/body-marker.out"
+  exit 1
+fi
+
+cat >"$tmp/docs/spec.md" <<'EOF'
+# Spec
+
+---
+post_d6_change_disposition: scope_down_non_normative
+---
+
+Body-only pseudo-frontmatter must not satisfy the gate.
+EOF
+got=0
+(cd "$tmp" && bash "$script" --base HEAD docs/spec.md) >"$tmp/pseudo-frontmatter.out" 2>&1 || got=$?
+if [[ "$got" -eq 1 ]]; then
+  echo "  PASS body pseudo-frontmatter marker is rejected"
+else
+  echo "  FAIL body pseudo-frontmatter marker expected exit=1 got=$got"
+  cat "$tmp/pseudo-frontmatter.out"
+  exit 1
+fi
+
+cat >"$tmp/docs/spec.md" <<'EOF'
+---
+id: post-d6-fixture
+post_d6_change_disposition: scope_down_non_normative
+
+# Spec
+
+Missing closing frontmatter fence must fail closed.
+EOF
+got=0
+(cd "$tmp" && bash "$script" --base HEAD docs/spec.md) >"$tmp/missing-close.out" 2>&1 || got=$?
+if [[ "$got" -eq 1 ]]; then
+  echo "  PASS missing closing frontmatter fence is rejected"
+else
+  echo "  FAIL missing closing frontmatter fence expected exit=1 got=$got"
+  cat "$tmp/missing-close.out"
   exit 1
 fi
 

@@ -46,6 +46,15 @@ def contains_word_sequence(words: list[str], needle: list[str]) -> bool:
     return any(words[idx : idx + len(needle)] == needle for idx in range(last_start + 1))
 
 
+def strip_yaml_frontmatter_lines(lines: list[str]) -> list[str]:
+    if not lines or not re.match(r"^---\s*$", lines[0]):
+        return lines
+    for idx in range(1, len(lines)):
+        if re.match(r"^---\s*$", lines[idx]):
+            return [""] * (idx + 1) + lines[idx + 1 :]
+    return lines
+
+
 def cmd_proximity(args: argparse.Namespace) -> int:
     text = read_text(args.path)
     lines = text.splitlines()
@@ -92,10 +101,19 @@ def markdown_headings(lines: list[str]) -> list[tuple[int, int, int, str]]:
             continue
         underline = setext_re.match(lines[idx + 1])
         title = line.strip()
+        underline_text = underline.group(1) if underline else ""
+        thematic_break_like = (
+            underline_text.startswith("-")
+            and (
+                title.endswith((".", "!", "?", ";", ","))
+                or len(normalized_words(title)) > 8
+            )
+        )
         if (
             underline
             and title
-            and not title.startswith(("#", "|", "-", "*", "+", "`"))
+            and not thematic_break_like
+            and not title.startswith(("#", "|", "-", "*", "+", "`", ">"))
         ):
             level = 1 if underline.group(1).startswith("=") else 2
             headings.append((idx, idx + 2, level, title))
@@ -120,7 +138,7 @@ def acceptance_criteria_ranges(lines: list[str], section_regex: str) -> list[tup
 
 def cmd_ac_impl_detail(args: argparse.Namespace) -> int:
     text = read_text(args.path)
-    lines = text.splitlines()
+    lines = strip_yaml_frontmatter_lines(text.splitlines())
     ranges = acceptance_criteria_ranges(lines, args.section_regex)
     allow = {item.lower() for item in args.allow_token}
     failures: list[str] = []
