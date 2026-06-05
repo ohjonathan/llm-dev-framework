@@ -92,6 +92,21 @@ structural defects, not editorial issues.
   / `<CARDINALITY_ASSERTIONS?>`. Your spec must not promise work outside
   the allowed paths or violate cardinality assertions.
 
+**v1.10.3 authoring constraints.**
+
+- Declare the concurrency / locking envelope explicitly when the design
+  mentions cleanup, leases, worktrees, locks, or concurrent writers:
+  `single-operator-crash-safe`, `multi-writer-mutual-exclusion`, or
+  `no-shared-state`. Do not widen a crash-safety claim into a
+  multi-writer guarantee in prose.
+- Acceptance criteria describe observable behavior, not implementation
+  prescriptions. Do not put function names, storage types, SQL keywords,
+  or snake_case implementation identifiers in acceptance criteria unless
+  the user explicitly made that surface public API.
+- Before submitting, run any applicable authoring gates, for example:
+  `python3 scripts/verify-authoring-constraints.py ac-impl-detail --path <spec>`
+  and proximity checks for forbidden bundled concepts.
+
 **Output.** Write the spec to the single path in `<ARTIFACT_OUTPUT_PATHS>`.
 Frontmatter:
 

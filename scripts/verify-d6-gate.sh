@@ -15,6 +15,7 @@
 # Usage:
 #   verify-d6-gate.sh <final-approval-path>
 #   verify-d6-gate.sh --strict-p3 [--manifest <manifest-path>] <final-approval-path>
+#   verify-d6-gate.sh --allow-gated <final-approval-path>
 #
 # In --strict-p3 mode (issue #5), additionally:
 #   - Require exactly one row whose Prerequisite normalizes to
@@ -37,10 +38,12 @@ manifest_path=""
 target=""
 allow_warn=0
 skip_dispatch=0
+allow_gated=0
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --strict-p3) strict_p3=1 ;;
+    --allow-gated) allow_gated=1 ;;
     --allow-warn) allow_warn=1 ;;
     --skip-dispatch-verification)
       # Passthrough to verify-lifecycle.sh — same env-guard applies
@@ -53,7 +56,7 @@ while [[ $# -gt 0 ]]; do
       [[ -n "$manifest_path" ]] || { echo "verify-d6-gate: missing path after --manifest" >&2; exit 1; }
       ;;
     -h|--help)
-      echo "usage: verify-d6-gate.sh [--strict-p3] [--allow-warn] [--skip-dispatch-verification] [--manifest <path>] <final-approval-path>"
+      echo "usage: verify-d6-gate.sh [--strict-p3] [--allow-gated] [--allow-warn] [--skip-dispatch-verification] [--manifest <path>] <final-approval-path>"
       exit 0
       ;;
     --*)
@@ -73,7 +76,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ -z "$target" ]]; then
-  echo "usage: verify-d6-gate.sh [--strict-p3] [--manifest <path>] <final-approval-path>" >&2
+  echo "usage: verify-d6-gate.sh [--strict-p3] [--allow-gated] [--manifest <path>] <final-approval-path>" >&2
   exit 1
 fi
 
@@ -91,12 +94,17 @@ if ! command -v python3 >/dev/null 2>&1; then
   exit 2
 fi
 
-python3 - "$target" "$strict_p3" <<'PY'
+python3 - "$target" "$strict_p3" "$allow_gated" <<'PY'
 import re
 import sys
+try:
+    import yaml
+except ImportError:
+    yaml = None
 
 path = sys.argv[1]
 strict_p3 = (sys.argv[2] == "1")
+allow_gated = (sys.argv[3] == "1")
 STRICT_ROW_TEXT = "strict-p3 lifecycle receipts verified"
 
 ALLOWED_CLASSES = {
@@ -113,6 +121,56 @@ ALLOWED_CLASSES = {
 
 with open(path, "r") as f:
     lines = f.readlines()
+text = "".join(lines)
+
+frontmatter = {}
+if text.startswith("---"):
+    end = text.find("\n---", 3)
+    if end > 0 and yaml is not None:
+        try:
+            parsed = yaml.safe_load(text[3:end]) or {}
+            if isinstance(parsed, dict):
+                frontmatter = parsed
+        except yaml.YAMLError:
+            frontmatter = {}
+
+d6_status = str(frontmatter.get("status") or "").strip().lower()
+if d6_status in {"gated", "withheld"}:
+    if strict_p3:
+        print(
+            f"verify-d6-gate: {path}: status={d6_status!r} cannot certify --strict-p3",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    if not allow_gated:
+        print(
+            f"verify-d6-gate: {path}: status={d6_status!r}; rerun with --allow-gated "
+            "to validate an honest blocked final-approval artifact",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    halt_reason = str(
+        frontmatter.get("halt_reason")
+        or frontmatter.get("withheld_reason")
+        or frontmatter.get("gate_halt_reason")
+        or ""
+    ).strip()
+    if not halt_reason:
+        print(
+            f"verify-d6-gate: {path}: gated/withheld D.6 requires frontmatter "
+            "`halt_reason`",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    if re.search(r"\|\s*PASSED\s*\|", text, re.IGNORECASE):
+        print(
+            f"verify-d6-gate: {path}: gated/withheld D.6 must not carry "
+            "PASSED gate-table rows",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    print(f"verify-d6-gate: GATED ({d6_status}; halt_reason present)")
+    sys.exit(0)
 
 # Locate the Gate table under `## Gate table`.
 in_table_section = False

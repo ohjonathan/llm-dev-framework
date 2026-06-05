@@ -278,7 +278,7 @@ files co-located with the deliverable's review-board:
   # reviewer overlap with the explicit author set, while the legacy
   # proxy stays advisory-only. Setting BOTH is permitted (the explicit
   # fields take precedence).
-  authoring_session_family: <codex | gemini | claude>   # optional if all expected_model are 'auto'
+  authoring_session_family: <codex | gemini | claude | gpt>   # optional if all expected_model are 'auto'; family:gpt + gpt-* literal may be inferred
 
   # v1.7.0+ F34: dispatch identity split (Issue #18). These three
   # fields separate the four identities that overload the legacy
@@ -301,6 +301,10 @@ files co-located with the deliverable's review-board:
   meta_orchestrator_family: <codex | gemini | claude> | null    # v1.7.0 optional
   deliverable_author_family: <codex | gemini | claude | claude-opus | gpt> | null  # v1.7.0 optional
   deliverable_author_families: []                               # v1.7.0 optional list of family ids
+
+  # v1.10.3: literal expected_model pins may not span multiple
+  # providers in one dispatch bundle. Split GPT/Claude/Gemini literal
+  # pins into provider-specific bundles, or use expected_model: auto.
 
   # v1.4+ M8 (optional): repo-relative path naming the boundary root
   # for this intent's expected_artifact / dispatch-result / .prompts /
@@ -416,6 +420,7 @@ files co-located with the deliverable's review-board:
       capture_id:                    <wrapper-generated per-execution id>
       round:                         <review round; defaults to 1 for legacy rows>
       family:                        <fam>
+      actual_executed_family:        <fam>              # v1.10.3; the family that actually ran, not a predeclared fallback label
       role:                          <role>
       execution_provider:            <fam>              # MUST equal intent.expected_provider
       execution_cli:                 <cli>              # MUST equal intent.expected_cli; for family=gpt this is 'codex' (substrate)
@@ -772,7 +777,7 @@ avoid "write exactly one file" language and should not ask Gemini to
 use `write_file`; the wrapper writes the artifact from raw stdout
 after the CLI exits and records any collision with a pre-existing
 tool-written artifact. The streamed markdown must include verdict
-frontmatter, a heading, and a `## Verdict` section; completed Gemini
+frontmatter, an H1 heading (`# ...`), and a `## Verdict` section; completed Gemini
 reviews with empty or non-verdict stdout are failed evidence.
 
 ### v1.7.0 wrapper flags (F37 — parallel sibling-slot attestation)
@@ -801,7 +806,10 @@ records the id on both `dispatch-result.yaml` and (when
 `--append-receipt`) the lifecycle receipt; `verify-lifecycle.sh
 --mode strict-p3` for v1.7.0 manifests requires either a shared batch
 id across all sibling receipts OR an explicit
-`sequential_dispatch_caveat` on every one.
+`sequential_dispatch_caveat` on every one. v1.10.3 wrapper receipts
+auto-fill a deterministic batch id for B.1/B.2/D.2/D.5 sibling phases
+when neither explicit flag is present, but operators should still pass
+a human-readable batch id for real parallel waves.
 
 ### GPT (Codex substrate) final-message contract (F36, v1.7.0)
 

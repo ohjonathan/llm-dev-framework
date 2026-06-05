@@ -341,7 +341,9 @@ orchestrator halted before D.6 and E").
    (typically `bash scripts/verify-all.sh`, `git diff --check`,
    `bash scripts/verify-frontmatter.sh`, plus any deliverable-specific
    fixture invocations). Commands are quoted verbatim; placeholders
-   are forbidden.
+   are forbidden. Adopter handoffs use
+   `bash scripts/verify-all.sh --adopter-mode --manifest <manifest>`
+   when the framework is installed as a submodule.
 8. **Commit / tag / push / merge / issue-closure policy.** Which
    release actions the session may perform vs which are deferred to
    the maintainer. Defaults to "all deferred to maintainer." A row
@@ -357,13 +359,20 @@ orchestrator halted before D.6 and E").
 Mechanical verification: a regression fixture pair lives at
 `examples/meta-orchestrator-handoff/{good-full-checklist.md,
 bad-no-fallback-continuation.md}`; the checker is
-`scripts/check-meta-orchestrator-handoff.sh`. The bad fixture is
+`scripts/check-meta-orchestrator-handoff.sh`. Use
+`--explain-regex` when a draft fails so the missing marker/content
+contract is visible. The bad fixture is
 exactly the v1.5.0 incident shape (it warns not to fabricate evidence
 but omits fields 5, 7, 8, and 9). The good fixture is the canonical
 9-field handoff and is wired into `scripts/verify-all.sh` as a
 PASS expectation. Future Meta Orchestrators authoring a one-shot
 handoff prompt SHOULD run the checker against their draft before
 emitting it.
+
+Before handing off an adopter implementation, record the handoff base
+commit and run `bash scripts/verify-handoff-base.sh --handoff <prompt>
+--repo <adopter-root>` so stale submodule or origin/main assumptions are
+found before Phase C begins.
 
 Cross-reference: `playbook.md § Meta-orchestrator role § Standard
 outputs § O7. One-shot implementation-orchestrator handoff prompt`.

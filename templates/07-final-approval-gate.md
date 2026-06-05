@@ -177,12 +177,21 @@ parse the table without prose ambiguity — Result column uses exact
 tokens `PASSED` / `FAILED`; Evidence-class column uses an allowed
 tag set.
 
+**Honest gated / withheld D.6 (v1.10.3+).** If the gate cannot carry
+passing evidence, do not omit D.6 and do not write a passing table.
+Set frontmatter `status: gated` or `status: withheld`, include
+`halt_reason: <why>`, omit all `PASSED` gate-table rows, and validate
+with `scripts/verify-d6-gate.sh --allow-gated <artifact>`. A gated or
+withheld artifact never certifies strict-P3 and `--strict-p3` rejects it.
+
 ```markdown
 ---
 id: <DELIVERABLE_ID>-final-approval
 deliverable_id: <DELIVERABLE_ID>
 role: final-approval
-status: passed | failed
+status: passed | failed | gated | withheld
+deliverable_manifest_path: <relative path from this artifact to manifest>
+halt_reason: <required only when status is gated or withheld>
 ---
 
 # Final-Approval Gate — <DELIVERABLE_ID>

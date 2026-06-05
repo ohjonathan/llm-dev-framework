@@ -136,6 +136,13 @@ historical_receipt_gaps: []   # replay-required / superseded / accepted-non-bloc
 gate_only_invariants: []      # gate-only claims with rationale + reconciliation requirement
 convergence_metrics: []       # repeated finding clusters + count + families
 
+# v1.10.3 (PR #160 adopter-retro remediation).
+authorship:
+  deliverable_author_families: []
+  structural_orchestrator_families: []
+actual_executed_family_notes: []   # any B.3/D.3/D.6 executor-vs-author break-point caveats
+post_d6_change_disposition: <n/a | re_reviewed | scope_down_non_normative>
+
 When `mode_label: outside-framework direct implementation`, the section
 MUST instead state explicitly: "no framework lifecycle was run; this
 retro records observation only and does not certify closure." All path

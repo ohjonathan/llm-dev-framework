@@ -34,6 +34,10 @@
 #   review-chain report <manifest>         — non-gating review-chain depth
 #                                            report
 #   verify-live-docs [--policy <path>]     — stale live-doc phrase sweep
+#   verify-authoring-constraints ...       — v1.10.3 scoped authoring
+#                                            scanner
+#   verify-post-d6-scope ...               — v1.10.3 post-D.6 drift gate
+#   verify-handoff-base ...                — v1.10.3 stale-base preflight
 #   strict-p3-commands <manifest-path>      — v1.9.0+ emit canonical final
 #                                            verification commands for a
 #                                            strict-P3 lifecycle
@@ -75,6 +79,9 @@ usage:
   scripts/llm-dev post-merge --pr <number> --branch <branch> [--verify-all]
   scripts/llm-dev review-chain report <manifest-path>
   scripts/llm-dev verify-live-docs [--policy <path>]
+  scripts/llm-dev verify-authoring-constraints <proximity|ac-impl-detail|token-scope> ...
+  scripts/llm-dev verify-post-d6-scope --base <git-ref> <path>...
+  scripts/llm-dev verify-handoff-base --handoff <path> [--repo <path>]
   scripts/llm-dev strict-p3-commands <manifest-path>
   scripts/llm-dev generate-overlays --target codex|claude|gemini|agy|all
                                     --out <dir> [--force]
@@ -111,6 +118,12 @@ Note:
                         historical allowlists; extend with --policy,
                         docs/live-docs-policy.yaml, or
                         .llm-dev/live-docs-policy.yaml.
+  `verify-authoring-constraints` — scoped token/proximity/AC drift
+                        scanner for v1.10.3 gate authors.
+  `verify-post-d6-scope` — rejects post-D.6 normative-looking edits
+                        without re-review or non-normative disposition.
+  `verify-handoff-base` — fetches remote main and rejects stale handoff
+                        base SHAs before implementation begins.
   `strict-p3-commands` — (v1.9.0+) print canonical verifier command
                         blocks derived from the manifest, so handoffs
                         do not drift on argument shape (issue #11).
@@ -566,6 +579,21 @@ PY
       ;;
     *)
       die "re-adjudication: unknown subcommand '$sub' (use list or verify)"
+      ;;
+  esac
+}
+
+cmd_fw_script() {
+  local script_name="$1"
+  shift
+  local fw
+  fw="$(framework_path_or_self)"
+  case "$script_name" in
+    verify-authoring-constraints.py)
+      python3 "$fw/scripts/$script_name" "$@"
+      ;;
+    *)
+      bash "$fw/scripts/$script_name" "$@"
       ;;
   esac
 }
@@ -1795,6 +1823,9 @@ main() {
     post-merge)         cmd_post_merge "$@" ;;
     review-chain)       cmd_review_chain "$@" ;;
     verify-live-docs)   cmd_verify_live_docs "$@" ;;
+    verify-authoring-constraints) cmd_fw_script verify-authoring-constraints.py "$@" ;;
+    verify-post-d6-scope) cmd_fw_script verify-post-d6-scope.sh "$@" ;;
+    verify-handoff-base) cmd_fw_script verify-handoff-base.sh "$@" ;;
     strict-p3-commands) cmd_strict_p3_commands "$@" ;;
     generate-overlays)  cmd_generate_overlays "$@" ;;
     update)             cmd_update "$@" ;;

@@ -1,0 +1,239 @@
+#!/usr/bin/env python3
+"""v1.10.3 PR #160 remediation regression fixture."""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+
+HERE = Path(__file__).resolve().parent
+BUNDLE = HERE.parent
+sys.path.insert(0, str(BUNDLE / "scripts" / "_lib"))
+
+from verdict_shape import classify_verdict_shape, strip_bounded_leading_preamble  # noqa: E402
+
+
+BASE_VERDICT = """---
+id: v1103-fixture
+deliverable_id: v1103-fixture
+phase: B.1
+role: peer
+family: gemini
+status: completed
+---
+
+# Fixture Review
+
+## Verdict
+Approve
+"""
+
+
+def run(cmd: list[str], *, cwd: Path | None = None) -> subprocess.CompletedProcess:
+    return subprocess.run(cmd, cwd=cwd or BUNDLE, text=True, capture_output=True, check=False)
+
+
+def require(condition: bool, message: str, failures: list[str]) -> None:
+    if condition:
+        print(f"  PASS {message}")
+    else:
+        failures.append(message)
+
+
+def main() -> int:
+    failures: list[str] = []
+
+    no_h1 = BASE_VERDICT.replace("# Fixture Review\n\n", "### Fixture Review\n\n")
+    r = classify_verdict_shape(no_h1, require_h1=True)
+    require(r["shape"] == "shape_invalid" and any("missing H1" in m for m in r["missing"]),
+            "Gemini require_h1 rejects heading-only non-H1 output", failures)
+
+    verified = BASE_VERDICT.replace("Approve", "Verified")
+    r = classify_verdict_shape(verified)
+    require(r["shape"] == "shape_invalid" and any("verdict-verified-rejected" in m for m in r["missing"]),
+            "Verified verdict is rejected with named diagnostic", failures)
+
+    labeled = BASE_VERDICT.replace("Approve", "Verdict: Approve")
+    r = classify_verdict_shape(labeled)
+    require(r["shape"] == "shape_invalid" and any("verdict-line-labeled" in m for m in r["missing"]),
+            "labeled verdict line is rejected", failures)
+
+    stripped, meta = strip_bounded_leading_preamble("Here is the review artifact:\n\n" + BASE_VERDICT)
+    r = classify_verdict_shape(stripped)
+    require(meta.get("preamble_stripped") is True and r["shape"] == "verdict_shaped",
+            "bounded leading preamble can be stripped before promotion", failures)
+
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        d6 = tmp / "d6-gated.md"
+        d6.write_text("""---
+id: fixture-final-approval
+deliverable_id: fixture
+role: final-approval
+status: gated
+halt_reason: "waiting for missing verifier"
+---
+
+# Final-Approval Gate
+
+## Gate outcome
+GATED
+""")
+        cp = run(["bash", str(BUNDLE / "scripts" / "verify-d6-gate.sh"), "--allow-gated", str(d6)])
+        require(cp.returncode == 0 and "GATED" in cp.stdout, "verify-d6-gate --allow-gated accepts honest gated D.6", failures)
+        cp = run(["bash", str(BUNDLE / "scripts" / "verify-d6-gate.sh"), "--strict-p3", str(d6)])
+        require(cp.returncode != 0, "verify-d6-gate --strict-p3 rejects gated D.6", failures)
+
+        d6_lower = tmp / "d6-gated-lowercase-passed.md"
+        d6_lower.write_text("""---
+id: fixture-final-approval
+deliverable_id: fixture
+role: final-approval
+status: gated
+halt_reason: "waiting for missing verifier"
+---
+
+# Final-Approval Gate
+
+## Gate table
+
+| # | Prerequisite | Result | Evidence class | Reproduction |
+|---|---|---|---|---|
+| 1 | Strict-P3 lifecycle receipts verified | passed | command-exit-0 | bash scripts/verify-lifecycle.sh |
+""")
+        cp = run(["bash", str(BUNDLE / "scripts" / "verify-d6-gate.sh"), "--allow-gated", str(d6_lower)])
+        require(cp.returncode != 0, "verify-d6-gate rejects lowercase passed rows in gated D.6", failures)
+
+        ac = tmp / "spec.md"
+        ac.write_text("""# Spec
+
+## Acceptance Criteria
+- User can import registry data.
+- System must call _migrate_event_payload.
+- Migration must not use BEGIN EXCLUSIVE.
+""")
+        cp = run(["python3", str(BUNDLE / "scripts" / "verify-authoring-constraints.py"),
+                  "ac-impl-detail", "--path", str(ac)])
+        require(cp.returncode != 0 and "_migrate_event_payload" in cp.stderr,
+                "AC implementation-detail scanner catches function names", failures)
+
+        ac_setext = tmp / "spec-setext.md"
+        ac_setext.write_text("""# Spec
+
+Acceptance Criteria
+===================
+
+- System must call _migrate_event_payload.
+""")
+        cp = run(["python3", str(BUNDLE / "scripts" / "verify-authoring-constraints.py"),
+                  "ac-impl-detail", "--path", str(ac_setext)])
+        require(cp.returncode != 0 and "_migrate_event_payload" in cp.stderr,
+                "AC implementation-detail scanner catches Setext headings", failures)
+
+        ac_thematic = tmp / "spec-thematic-break.md"
+        ac_thematic.write_text("""# Spec
+
+## Acceptance Criteria
+The system remains observable.
+---
+- System must call _migrate_event_payload.
+""")
+        cp = run(["python3", str(BUNDLE / "scripts" / "verify-authoring-constraints.py"),
+                  "ac-impl-detail", "--path", str(ac_thematic)])
+        require(cp.returncode != 0 and "_migrate_event_payload" in cp.stderr,
+                "AC scanner does not truncate on thematic-break-like hyphen rules", failures)
+
+        ac_frontmatter = tmp / "spec-frontmatter-heading.md"
+        ac_frontmatter.write_text("""---
+Acceptance Criteria
+---
+- System must call _migrate_event_payload.
+""")
+        cp = run(["python3", str(BUNDLE / "scripts" / "verify-authoring-constraints.py"),
+                  "ac-impl-detail", "--path", str(ac_frontmatter)])
+        require(cp.returncode == 0, "AC scanner ignores YAML-frontmatter Setext lookalikes", failures)
+
+        ac_blockquote = tmp / "spec-blockquote-heading.md"
+        ac_blockquote.write_text("""# Spec
+
+> Acceptance Criteria
+---
+- System must call _migrate_event_payload.
+""")
+        cp = run(["python3", str(BUNDLE / "scripts" / "verify-authoring-constraints.py"),
+                  "ac-impl-detail", "--path", str(ac_blockquote)])
+        require(cp.returncode == 0, "AC scanner ignores blockquoted Setext lookalikes", failures)
+
+        prox = tmp / "bundle.md"
+        prox.write_text("Engine\nBundle\nClassifier\nRenderer\nStorage\n")
+        cp = run(["python3", str(BUNDLE / "scripts" / "verify-authoring-constraints.py"),
+                  "proximity", "--path", str(prox), "--window-lines", "5",
+                  "--tokens", "Engine", "Bundle", "Storage", "--expect", "absent"])
+        require(cp.returncode != 0, "proximity scanner is order/delimiter insensitive", failures)
+
+        prox_false = tmp / "engineering.md"
+        prox_false.write_text("Engineering\nBundle\nStorage\n")
+        cp = run(["python3", str(BUNDLE / "scripts" / "verify-authoring-constraints.py"),
+                  "proximity", "--path", str(prox_false), "--window-lines", "3",
+                  "--tokens", "Engine", "Bundle", "Storage", "--expect", "absent"])
+        require(cp.returncode == 0, "proximity scanner does not substring-match engine inside engineering", failures)
+
+        code = tmp / "code.py"
+        code.write_text('"""forbidden_api in docs"""\n\ndef call():\n    return 1\n')
+        cp = run(["python3", str(BUNDLE / "scripts" / "verify-authoring-constraints.py"),
+                  "token-scope", "--path", str(code), "--token", "forbidden_api",
+                  "--ignore-docstrings", "--expect", "absent"])
+        require(cp.returncode == 0, "token-scope can ignore docstring false positives", failures)
+
+        cp = run(["python3", str(BUNDLE / "scripts" / "verify-authoring-constraints.py"),
+                  "token-scope", "--path", str(code), "--token", "missing_token",
+                  "--start-regex", "REGION START", "--expect", "absent"])
+        require(cp.returncode != 0 and "start-regex not found" in cp.stderr,
+                "token-scope fails closed when start-regex is missing", failures)
+
+        handoff = tmp / "handoff.md"
+        handoff.write_text("""# Handoff
+
+deliverable_id: fixture
+
+## User goal
+Ship the thing.
+
+## Artifact list through Phase E
+Phase E retro included.
+
+## Strict provider path
+strict_p3_review_complete
+
+## Provider-limited fallback path
+provider_limited_fallback_complete
+
+## Stop-only conditions
+missing prerequisite only; CLI unavailable is NOT a stop condition.
+
+## Validation commands
+bash scripts/verify-all.sh
+
+## Release action policy
+Commit, Tag, Push are all maintainer deferred; merge is out of scope.
+
+## Final response status language
+strict_p3_review_complete
+""")
+        cp = run(["bash", str(BUNDLE / "scripts" / "check-meta-orchestrator-handoff.sh"),
+                  "--explain-regex", str(handoff)])
+        require(cp.returncode == 0 and "regex contract" in cp.stdout,
+                "handoff checker accepts uppercase release-action terms and explains regex", failures)
+
+    if failures:
+        for failure in failures:
+            print(f"  FAIL {failure}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

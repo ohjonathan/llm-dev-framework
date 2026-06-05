@@ -109,6 +109,11 @@ closure.
 
 **Per-blocker verification procedure.**
 
+**Verdict line discipline (v1.10.3+).** The first nonblank line under
+`## Verdict` must be exactly one canonical verdict word/phrase:
+`Approve`, `Request changes`, `Reject`, or `Concur`. Do not write
+`Verified`; use `Approve` when the verified gate passes.
+
 For each preserved blocker in `<CANONICAL_VERDICT_PATH>`:
 
 1. Reproduce the original failure against the pre-fix commit. Record the

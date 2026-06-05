@@ -38,7 +38,7 @@
 #      language                     canonical final-status strings.
 #
 # Usage:
-#   bash scripts/check-meta-orchestrator-handoff.sh <prompt-file>
+#   bash scripts/check-meta-orchestrator-handoff.sh [--explain-regex] <prompt-file>
 #
 # Exit codes:
 #   0  — All nine fields detected with their required content markers.
@@ -47,11 +47,34 @@
 
 set -u
 
-prompt_file="${1:-}"
+explain_regex=0
+prompt_file=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --explain-regex) explain_regex=1 ;;
+    -h|--help)
+      echo "usage: bash scripts/check-meta-orchestrator-handoff.sh [--explain-regex] <prompt-file>"
+      exit 0
+      ;;
+    --*)
+      echo "check-meta-orchestrator-handoff: unknown flag: $1" >&2
+      exit 64
+      ;;
+    *)
+      if [[ -z "$prompt_file" ]]; then
+        prompt_file="$1"
+      else
+        echo "check-meta-orchestrator-handoff: unexpected positional arg: $1" >&2
+        exit 64
+      fi
+      ;;
+  esac
+  shift || true
+done
 
 if [[ -z "$prompt_file" ]]; then
   echo "check-meta-orchestrator-handoff: <prompt-file> argument is required" >&2
-  echo "usage: bash scripts/check-meta-orchestrator-handoff.sh <prompt-file>" >&2
+  echo "usage: bash scripts/check-meta-orchestrator-handoff.sh [--explain-regex] <prompt-file>" >&2
   exit 64
 fi
 
@@ -66,6 +89,7 @@ if [[ ! -f "$prompt_file" ]]; then
 fi
 
 failures=()
+regex_contract=()
 
 check_field() {
   # Args: field-number field-label regex-marker [regex-content]
@@ -77,13 +101,16 @@ check_field() {
   local marker="$3"
   local content="${4:-}"
 
+  regex_contract+=("Field ${num} (${label}) marker /${marker}/i")
+  [[ -n "$content" ]] && regex_contract+=("Field ${num} (${label}) content /${content}/i")
+
   if ! grep -qiE "$marker" "$prompt_file"; then
     failures+=("Field ${num} (${label}): missing — no match for regex '${marker}'")
     return
   fi
 
   if [[ -n "$content" ]]; then
-    if ! grep -qE "$content" "$prompt_file"; then
+    if ! grep -qiE "$content" "$prompt_file"; then
       failures+=("Field ${num} (${label}): marker present but content marker missing — no match for regex '${content}'")
       return
     fi
@@ -137,6 +164,12 @@ check_field 9 "final response status language" \
   '(strict_p3_review_complete|provider_limited_fallback_complete)'
 
 if [[ ${#failures[@]} -eq 0 ]]; then
+  if [[ "$explain_regex" == "1" ]]; then
+    echo "check-meta-orchestrator-handoff: regex contract"
+    for r in "${regex_contract[@]}"; do
+      echo "  - $r"
+    done
+  fi
   echo "check-meta-orchestrator-handoff: OK ($prompt_file — 9/9 fields detected)"
   exit 0
 fi
@@ -145,6 +178,13 @@ echo "check-meta-orchestrator-handoff: FAILED ($prompt_file — ${#failures[@]} 
 for f in "${failures[@]}"; do
   echo "  - $f" >&2
 done
+if [[ "$explain_regex" == "1" ]]; then
+  echo "" >&2
+  echo "Regex contract:" >&2
+  for r in "${regex_contract[@]}"; do
+    echo "  - $r" >&2
+  done
+fi
 echo "" >&2
 echo "See templates/24-meta-orchestrator-kickoff.md § 10.5 for the canonical 9-field handoff checklist." >&2
 exit 1

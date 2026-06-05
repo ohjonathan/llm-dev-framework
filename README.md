@@ -1,4 +1,4 @@
-# LLM Development Framework — v1.10.2
+# LLM Development Framework — v1.10.3
 
 A portable, project-agnostic meta-prompt framework for LLM-driven
 software development. Adopt it into any repo, point it at the model
@@ -9,7 +9,12 @@ execution receipts, strict-P3 review-board cardinality, and honest
 provider-limited fallback modes when your CLI fleet can't satisfy
 strict-P3.
 
-v1.10.2 — **Redispatch Evidence Repair** — fixes Issue #61 by making
+v1.10.3 — **Adopter Retro Hardening** — closes the PR #160
+llm-dev-framework adopter findings with stricter Gemini/GPT dispatch
+contracts, honest gated D.6 handling, explicit execution/authorship
+identity, post-D.6 drift checks, scoped authoring scanners, and adopter
+mode verification. It builds on v1.10.2 — **Redispatch Evidence Repair** —
+which fixes Issue #61 by making
 wrapper dispatch captures immutable per execution, preserving
 same-`dispatch_id` history with explicit supersession metadata, and
 adding safe repair tooling for pre-fix/shared-path adopter histories.
@@ -26,7 +31,7 @@ records a non-empty `legacy_execution_cli_override_reason`. See
 [`docs/adopter-v1-10-0-upgrade-guide.md`](docs/adopter-v1-10-0-upgrade-guide.md)
 for the upgrade path.
 
-> **Release status (v1.10.2).** `provider_limited_fallback_complete; strict P3 not certified.`
+> **Release status (v1.10.3).** `provider_limited_fallback_complete; strict P3 not certified.`
 > The framework slice itself ships under provider-limited fallback because
 > a single-Claude-session review board has only two distinct non-author
 > review families (codex, gemini) and cannot satisfy strict-P3
@@ -84,10 +89,10 @@ The legacy manual onboarding flow (verbatim bundle copy +
 who do not want a submodule; see the
 [v1.2 manual onboarding appendix](#legacy-manual-onboarding-v12) below.
 
-### Upgrade an existing adopter to v1.10.2
+### Upgrade an existing adopter to v1.10.3
 
 ```bash
-scripts/llm-dev update --to latest        # resolves to v1.10.2 once published
+scripts/llm-dev update --to latest        # resolves to v1.10.3 once published
 scripts/llm-dev doctor
 ```
 
@@ -104,7 +109,7 @@ the rollback knobs.
 | `playbook.md` | Operator walkthrough: how to wire the templates together |
 | `tokens.md` | Canonical `<ANGLE_UPPER>` substitution-token glossary |
 | `templates/00`-`24` | Per-phase / per-role meta-prompt templates (spec, spec-review, implementation, code-review, plus pre-A entry points, product lens, meta-orchestrator, etc.) |
-| `manifest/deliverable-manifest.schema.yaml` | Typed YAML schema for a deliverable (additive optional fields through v1.10.2) |
+| `manifest/deliverable-manifest.schema.yaml` | Typed YAML schema for a deliverable (additive optional fields through v1.10.3) |
 | `manifest/example-manifest.yaml` | Worked v1.0.0-shape example (non-user-facing) |
 | `manifest/example-user-facing-manifest.yaml` | Worked v1.1-shape example with Product lens |
 | `scripts/llm-dev` | Repo-local adopter wrapper (resolves the framework via `.llm-dev/config.yaml`) |
@@ -132,9 +137,31 @@ A full per-file inventory lives in
 | `scripts/llm-dev post-merge --pr <n> --branch <branch> [--verify-all]` | Reconcile merged PR branches and run post-merge validation. |
 | `scripts/llm-dev review-chain report <manifest>` | Report non-gating review-family chain depth. |
 | `scripts/llm-dev verify-live-docs` | Sweep live docs for stale release/version phrases. |
+| `scripts/llm-dev verify-authoring-constraints ...` | Run v1.10.3 scoped proximity, AC-drift, and token-scope scanners. |
+| `scripts/llm-dev verify-post-d6-scope ...` | Reject post-D.6 normative edits without re-review/scope-down disposition. |
+| `scripts/llm-dev verify-handoff-base ...` | Fetch remote main and reject stale handoff-base assumptions. |
 | `scripts/llm-dev generate-overlays --target codex\|claude\|gemini\|agy\|all --out <dir>` | Emit non-evidence runtime overlay packages. |
 | `scripts/llm-dev update --to latest\|vX.Y.Z\|<ref>` | Re-pin the framework checkout. |
 | `scripts/llm-dev agents install` | Refresh the AGENTS.md managed block. |
+
+## v1.10.3: Adopter Retro Hardening
+
+v1.10.3 is a safety patch on top of v1.10.2:
+
+- Gemini dispatch completion now requires the same H1 + verdict shape
+  that `verify-family-dispatch.sh` already enforced.
+- Verdict diagnostics name `Verified` and labeled verdict-line drift.
+- Same-family transient 429 recovery stays strict evidence with a
+  throttle caveat; true fallback remains explicitly labeled.
+- Lifecycle receipts and orchestrator artifacts may record
+  `actual_executed_family`; lifecycle verification uses explicit
+  `authorship.*` when present.
+- D.6 can honestly end as `gated` / `withheld` via
+  `verify-d6-gate.sh --allow-gated` without weakening strict-P3.
+- `verify-authoring-constraints.py`, `verify-post-d6-scope.sh`, and
+  `verify-handoff-base.sh` cover the PR #160 scanner/base-drift gaps.
+- `verify-all.sh --adopter-mode --manifest <path>` skips framework
+  bundle self-fixtures for adopter checkouts.
 
 ## v1.10.2: Redispatch Evidence Repair
 
@@ -257,7 +284,7 @@ full contract is in
 If you already run a v1.9.x adopter install and you have not opted
 into AGY:
 
-- Run `scripts/llm-dev update --to latest` (resolves to `v1.10.2`
+- Run `scripts/llm-dev update --to latest` (resolves to `v1.10.3`
   once this release publishes), then `scripts/llm-dev doctor`.
 - Existing intent files declaring `intent.expected_cli: gemini` (or
   omitting the field) continue to dispatch through Gemini CLI under
@@ -304,7 +331,7 @@ flow. The upgrade guide walks the full sequence with examples:
   Gemini / AGY packages stamp `evidence_role: none` and
   `strict_p3_evidence: false`. Plugin imports, skill activation, and
   hook output are not lifecycle evidence.
-- **v1.10.2 release status.** `provider_limited_fallback_complete;
+- **v1.10.3 release status.** `provider_limited_fallback_complete;
   strict P3 not certified` for the framework slice. Strict-P3
   certification for adopter deliverables is unchanged.
 
