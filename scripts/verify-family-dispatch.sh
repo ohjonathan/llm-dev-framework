@@ -1390,8 +1390,10 @@ authoring_session_family = (intent.get("authoring_session_family") or "").strip(
 # reviewer vs. true author rather than reviewer vs. orchestrator
 # session. Legacy ≤v1.6.2 intents (which set only
 # `authoring_session_family`) keep the existing proxy semantics for
-# back-compat; B8.5 stays advisory for them. New v1.7.0 intents whose
-# reviewer family overlaps the explicit author set fail closed.
+# back-compat; a legacy proxy hit downgrades to an advisory note only
+# for `advisory_only: true` intent entries and otherwise still fails.
+# New v1.7.0 intents whose reviewer family overlaps the explicit
+# author set fail closed.
 meta_orchestrator_family = (intent.get("meta_orchestrator_family") or "").strip()
 _dl_author_single = (intent.get("deliverable_author_family") or "").strip()
 _dl_author_list_raw = intent.get("deliverable_author_families") or []
@@ -3054,7 +3056,9 @@ for d in dispatches:
         #
         # Legacy semantics (≤v1.6.2 intents with only
         # `authoring_session_family`): reviewer family == orchestrator
-        # session family is treated as self-review (advisory). Tight in
+        # session family is treated as self-review (advisory_ok=True,
+        # i.e. downgraded to an advisory note only for advisory_only
+        # intent entries; otherwise a normal failure). Tight in
         # the common case where the orchestrator authored the
         # deliverable; loose when the orchestrator session is a
         # substrate routing other-family dispatches.

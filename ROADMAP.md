@@ -1128,7 +1128,7 @@ green throughout the build.
 | #34 | R-28 | v1.3.1 | Tamper-evident provenance on dispatch-result yaml. |
 | #35 | R-29 | v1.3.1 | Cryptographic proof of wrapper execution. |
 | #36 | R-30 | v1.4 | Mechanical consumers for declarative-only v1.3 schema fields. |
-| #37 | R-31 | v1.4 | Full mechanical author-family ≠ reviewer-family enforcement (supersedes R-25 B8.5). |
+| #37 | R-31 | Delivered v1.7.0 (F34) | Full mechanical author-family ≠ reviewer-family enforcement via explicit dispatch identity split; supersedes the R-25 B8.5 tactical proxy for v1.7.0+ intents. |
 
 **Exit criteria met.** Full 3-family review board (Claude + Codex +
 Gemini) per minor-release policy, now also under the signal-density
@@ -1271,7 +1271,7 @@ lands.
 | Should-ship (aggregate retro §6) | S1, S2, S3, S6, S7, S9, S10, S11, S12 — 9 items | v1.4.1 patch or later |
 | Sub-M9 optional schema fields | `non_defect_classifications` / `carry_forward_deferrals` / `closes_blockers_by_round` / `post_round_refinements` / `clarification_artifacts` (5 fields) | v1.4.1 or later |
 | Watchlist (aggregate retro §7) | W.1–W.4 | watchlist |
-| Pre-tracked v1.4 minor-queue | #28 (R-13 Blind Review Protocols) / #36 (R-30 mechanical consumers) / #37 (R-31 full author ≠ reviewer enforcement) | v1.5+ |
+| Pre-tracked v1.4 minor-queue | #28 (R-13 Blind Review Protocols) / #36 (R-30 mechanical consumers) | v1.5+ |
 | v1.3-retro open items | items 1, 2, 4, 5, 8, 9, 10 | v1.4.1 / v1.5 |
 | v1.3.1 residuals | CX-B1 / CX-B2 / ADV-01 / ADV-03 (#33–#35) | v1.3.1 patch (out of v1.4 regardless) |
 

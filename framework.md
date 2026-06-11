@@ -540,9 +540,16 @@ forces some overlap) but MUST be mechanically visible.
    author-family ≠ orchestrator-session-family (rare; requires a
    non-authoring orchestrator dispatching a self-review), the proxy
    does not fire. Full mechanical author-family ≠ reviewer-family
-   enforcement (separating `author_family` from
-   `authoring_session_family`) is tracked as R-31 / #37 for v1.4;
-   that work supersedes the tactical B8.5 check.
+   enforcement (separating the explicit `deliverable_author_family` /
+   `deliverable_author_families` intent fields from
+   `authoring_session_family`) shipped as F34 in v1.7.0 (R-31 /
+   ohjonathan/johnny-os#37): when an intent declares explicit author
+   identity, B8.5 is a hard check that fails closed on reviewer/author
+   overlap (`verify-family-dispatch.sh`, B8.5 F34 hard check). The
+   `authoring_session_family` proxy described above is retained for
+   ≤v1.6.2 back-compat intents; a legacy proxy hit still fails the
+   dispatch unless the intent entry declares `advisory_only: true`,
+   in which case it is downgraded to an advisory note.
 3. When the fix-author family (Phase D.4) is also a D.5 verifier,
    Phase D.5 MUST include at least one **non-self-review** verifier
    (a different family) with `test_runner: true` declared in
