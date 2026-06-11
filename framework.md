@@ -546,8 +546,10 @@ forces some overlap) but MUST be mechanically visible.
    ohjonathan/johnny-os#37): when an intent declares explicit author
    identity, B8.5 is a hard check that fails closed on reviewer/author
    overlap (`verify-family-dispatch.sh`, B8.5 F34 hard check). The
-   `authoring_session_family` proxy described above is retained only
-   for ≤v1.6.2 back-compat intents and stays advisory for them.
+   `authoring_session_family` proxy described above is retained for
+   ≤v1.6.2 back-compat intents; a legacy proxy hit still fails the
+   dispatch unless the intent entry declares `advisory_only: true`,
+   in which case it is downgraded to an advisory note.
 3. When the fix-author family (Phase D.4) is also a D.5 verifier,
    Phase D.5 MUST include at least one **non-self-review** verifier
    (a different family) with `test_runner: true` declared in
