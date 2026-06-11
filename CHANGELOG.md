@@ -2343,7 +2343,7 @@ bundled example manifests stay at `manifest_version: "1.0.0"` /
 | R-27 | v1.3.1 | #33 | Mechanical provider-authentication beyond basename (per-family version-signature check, trusted executable-path policy, or signed CI attestation). |
 | R-28, R-29 | v1.3.1 | #34, #35 | Tamper-evident provenance + cryptographic proof of wrapper execution. R-28 (result yaml signing) and R-29 (HMAC / session-key wrapper signing) may bundle. |
 | R-30 | v1.4 | #36 | Mechanical consumers for declarative-only v1.3 schema fields (`writes_files_non_interactively`, `consolidation_mode`). |
-| R-31 | v1.4 | #37 | Full mechanical author-family ≠ reviewer-family enforcement (supersedes R-25 B8.5 tactical proxy). |
+| R-31 | Delivered v1.7.0 (F34) | #37 | Full mechanical author-family ≠ reviewer-family enforcement via explicit dispatch identity split (`deliverable_author_family` / `deliverable_author_families`); supersedes the R-25 B8.5 tactical proxy for v1.7.0+ intents. |
 
 **Meta-observation on the Phase 4.1 closure.** The blocker preserved by the re-authored Codex family consolidator (CODEX-PEER-B1 + CA-SF-1) was caught only under the symmetric 3-lens coverage the new lens-scaling doctrine requires — Phase 2's single Codex adversarial + Claude's pre-incident 3-lens + Gemini's 3-lens all missed it. Cross-family peer + alignment agreement at the lens-type level is a new signal class, and its first in-flight application caught a doctrine-vs-implementation drift in P14 itself (the principle the whole model-integrity proposal exists to enforce). Captured in the Phase 11 retro's lens-scaling-doctrine subsection at `docs/retros/v1.3-build-retro.md`.
 
