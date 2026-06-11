@@ -1,11 +1,17 @@
 #!/usr/bin/env bash
-# verify-version-bump.sh — v1.3
+# verify-version-bump.sh — v1.11
 #
-# Asserts that the latest `## vX.Y.Z — Released ...` entry in
-# CHANGELOG.md is present in the `manifest_version` enum of
+# Asserts that the latest released entry in CHANGELOG.md is present in
+# the `manifest_version` enum of
 # `manifest/deliverable-manifest.schema.yaml`. Catches the v1.1.1
 # regression that let a stamped release ship with an unwidened
 # schema enum — v1.2 fix-pass ALIGN-B1 (v1.2-build-retro #17).
+#
+# v1.11: the heading regex also accepts the modern
+# `## vX.Y.Z — <Title> (released YYYY-MM-DD)` style used since v1.9.3;
+# the original `## vX.Y.Z — Released ...` style remains accepted. The
+# old regex silently resolved "latest" as 1.9.2 (issue #64 packaging
+# pre-flight), leaving enum widening unenforced for modern headings.
 #
 # Rule of thumb: every bundle-version bump MUST also widen the
 # `manifest_version` enum so adopters can declare the new version
@@ -43,7 +49,7 @@ schema_path = sys.argv[2]
 latest = None
 with open(changelog_path) as f:
     for line in f:
-        m = re.match(r"^##\s+v(\d+\.\d+\.\d+)\s+—\s+Released", line)
+        m = re.match(r"^##\s+v(\d+\.\d+\.\d+)\s+—\s+(?:Released|.*\(released\b)", line)
         if m:
             latest = m.group(1)
             break
@@ -80,7 +86,7 @@ if latest not in enum:
 all_released = []
 with open(changelog_path) as f:
     for line in f:
-        m = re.match(r"^##\s+v(\d+\.\d+\.\d+)\s+—\s+Released", line)
+        m = re.match(r"^##\s+v(\d+\.\d+\.\d+)\s+—\s+(?:Released|.*\(released\b)", line)
         if m:
             all_released.append(m.group(1))
 

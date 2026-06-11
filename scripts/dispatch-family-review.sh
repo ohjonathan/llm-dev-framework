@@ -2214,6 +2214,16 @@ fi
 
 # ---- invoke CLI -----------------------------------------------------
 
+# (v1.11.0+, issue #64 item 2) name the expected artifact shape up
+# front — the contract is checked post-capture; knowing it pre-dispatch
+# lets prompt authors pin it before spending the dispatch.
+if [[ "$family" == "gemini" ]]; then
+  _h1_word="H1 title"
+else
+  _h1_word="ATX heading"
+fi
+echo "dispatch-family-review: expected artifact shape — F35 verdict (frontmatter[phase,role,family,deliverable_id,status] + ${_h1_word} + '## Verdict' + bare verdict word); preflight with: scripts/llm-dev lint-artifact --family $family <path|->" >&2
+
 started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 started_epoch="$(date -u +%s)"
 
@@ -2421,6 +2431,27 @@ print(json.dumps({
     "preamble_stripped_lines": preamble_meta.get("preamble_stripped_lines", 0),
     "preamble_strip_reason": preamble_meta.get("preamble_strip_reason", ""),
 }))
+PY
+}
+
+# (v1.11.0+, issue #64 item 2) Print the canonical F35 expected-shape
+# contract to stderr so a shape_invalid outcome always NAMES what the
+# wrapper expected — operators fix the prompt, not the bytes. Single
+# source of truth: verdict_shape.expected_shape_contract(). Pass
+# "require-h1" as $1 for Gemini-parity wording.
+print_expected_shape_contract() {
+  local mode="${1:-}"
+  python3 - "$bundle" "$mode" <<'PY' >&2
+import sys
+from pathlib import Path
+bundle_path, mode = sys.argv[1:3]
+sys.path.insert(0, str(Path(bundle_path) / "scripts" / "_lib"))
+from verdict_shape import expected_shape_contract
+print("F35 verdict artifact shape contract:")
+for i, req in enumerate(expected_shape_contract(require_h1=(mode == "require-h1")), 1):
+    print(f"  {i}. {req}")
+print("preflight a captured artifact or candidate stdout with: scripts/llm-dev lint-artifact [--family <fam>] <path|->")
+print("see templates/02-phase-dispatch-handoff.md § Verdict artifact shape contract (F35)")
 PY
 }
 
@@ -2867,7 +2898,7 @@ fi
 
 if [[ "$family" == "gemini" && $exit_code -eq 0 ]] && ! is_substantive_raw_output "$raw_stdout"; then
   artifact_status="failed"
-  problems+=("Gemini stdout was not verdict-shaped; completed Gemini external-cli dispatches must stream verdict frontmatter and body to stdout")
+  problems+=("Gemini stdout was not verdict-shaped — completed Gemini dispatches must stream the FULL artifact to stdout: YAML frontmatter + H1 title (not a bare H1 alone, not a summary) + '## Verdict' with a bare verdict word")
 fi
 
 if [[ "$family" == "gemini" && -f "$raw_stdout" ]]; then
@@ -3709,6 +3740,11 @@ if [[ -n "$append_receipt" && "$artifact_status" == "completed" && "$exit_code" 
     _receipt_missing="$(predicate_missing "$_receipt_shape_json")"
     echo "dispatch-family-review: refusing --append-receipt — F35 shape gate: artifact at $resolved_artifact is not verdict-shaped (${_receipt_missing:-no diagnostic})" >&2
     echo "    Strict-P3 receipts attest verdict-shaped evidence only. Fix the worker output (Template 02 § GPT/Gemini output contracts) and re-dispatch, or use scripts/llm-dev verify-lifecycle --explain-recovery for raw-transcript-promotion candidacy." >&2
+    if [[ "$family" == "gemini" ]]; then
+      print_expected_shape_contract require-h1
+    else
+      print_expected_shape_contract
+    fi
     exit 1
   fi
 
@@ -4080,8 +4116,22 @@ if [[ "$artifact_status" == "completed" ]]; then
   exit 0
 else
   echo "dispatch-family-review: FAILED — $dispatch_id" >&2
+  _shape_failure=0
   for p in "${problems[@]}"; do
     echo "    ↳ $p" >&2
+    case "$p" in
+      "F35 shape gate:"*|*"was not verdict-shaped"*) _shape_failure=1 ;;
+    esac
   done
+  # (v1.11.0+, issue #64 item 2) when the failure is shape-related,
+  # NAME the expected shape so the operator fixes the prompt instead
+  # of re-dispatching blind (two adopter re-dispatches lost to this).
+  if [[ "$_shape_failure" -eq 1 || "$artifact_status" == "shape_invalid" ]]; then
+    if [[ "$family" == "gemini" ]]; then
+      print_expected_shape_contract require-h1
+    else
+      print_expected_shape_contract
+    fi
+  fi
   exit 1
 fi

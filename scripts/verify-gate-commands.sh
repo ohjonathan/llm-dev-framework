@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# verify-gate-commands.sh — v1.3
+# verify-gate-commands.sh — v1.11
 #
 # Executes the commands declared in a manifest's
 # scope.cardinality_assertions[] and gate_prerequisites[].verification
@@ -8,6 +8,20 @@
 # validates manifest STRUCTURE + semantic invariants; this script
 # validates that the declared commands actually WORK against the
 # adopter's workspace.
+#
+# v1.11 (issue #64 item 3):
+#   - `--category <name>` (repeatable) filters executed rows to the
+#     named gate categories (test / scope / cardinality /
+#     verdict-presence / blocker-closure / branch). Cardinality
+#     assertions run under the pseudo-category `cardinality`.
+#   - When the manifest declares `gate_env[]`, the env table is printed
+#     BEFORE any command executes; a `required: true` entry without a
+#     `default` that is unset in the caller environment fails closed
+#     with an `environment-setup` classification and NO gate commands
+#     execute — an environment-setup failure must never be misread as
+#     a product-behavior failure. Declared defaults are exported for
+#     the duration of the run and reported. FAIL rows whose command
+#     references a defaulted/unset declared variable get an env hint.
 #
 # Addresses folio F-056 (v1.2.0 slice 6b.1 shipped with 2 of 12
 # cardinality-gate commands pointing at nonexistent test paths;
@@ -31,6 +45,7 @@
 set -u
 
 manifest=""
+category_filters=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -38,13 +53,21 @@ while [[ $# -gt 0 ]]; do
       shift
       manifest="${1:-}"
       ;;
+    --category)
+      shift
+      if [[ -z "${1:-}" ]]; then
+        echo "verify-gate-commands: --category requires a value" >&2
+        exit 2
+      fi
+      category_filters="$category_filters $1"
+      ;;
     -h|--help)
-      sed -n '2,30p' "$0"
+      sed -n '2,42p' "$0"
       exit 0
       ;;
     *)
       echo "verify-gate-commands: unknown argument: $1" >&2
-      echo "usage: bash scripts/verify-gate-commands.sh --manifest <path>" >&2
+      echo "usage: bash scripts/verify-gate-commands.sh --manifest <path> [--category <name>]..." >&2
       exit 2
       ;;
   esac
@@ -75,9 +98,14 @@ BANNER
 # pre-planted as a symlink to an arbitrary path and tricked into
 # overwriting.
 rows_file="$(mktemp)"
-trap 'rm -f "$rows_file"' EXIT
+env_file="$(mktemp)"
+trap 'rm -f "$rows_file" "$env_file"' EXIT
 
-# Emit a newline-delimited TSV on stdout: category<TAB>id<TAB>command<TAB>expect
+# Emit a newline-delimited TSV on stdout:
+#   type<TAB>category<TAB>id<TAB>command<TAB>expect
+# `type` is cardinality|gate (display label); `category` is the gate's
+# six-category field, or the pseudo-category `cardinality` for
+# cardinality assertions (the --category filter operates on this).
 python3 - "$manifest" <<'PY' > "$rows_file"
 import sys, yaml
 
@@ -91,17 +119,99 @@ for ca in ((m.get("scope") or {}).get("cardinality_assertions") or []):
     cmd = ca.get("command", "")
     expect = ca.get("expect", "")
     if cmd and expect:
-        print(f"cardinality\t{name}\t{cmd}\t{expect}")
+        print(f"cardinality\tcardinality\t{name}\t{cmd}\t{expect}")
 
 # Gate prerequisites
 for gp in (m.get("gate_prerequisites") or []):
     gid = gp.get("id", "<no-id>")
+    gcat = gp.get("category", "<no-category>")
     ver = gp.get("verification") or {}
     cmd = ver.get("command", "")
     expect = ver.get("expect", "")
     if cmd and expect:
-        print(f"gate\t{gid}\t{cmd}\t{expect}")
+        print(f"gate\t{gcat}\t{gid}\t{cmd}\t{expect}")
 PY
+
+# gate_env rows (v1.11+, issue #64 item 3):
+#   name<TAB>required<TAB>default-or-marker<TAB>scope<TAB>example
+python3 - "$manifest" <<'PY' > "$env_file"
+import sys, yaml
+
+NO_DEFAULT = "__NO_DEFAULT__"
+
+path = sys.argv[1]
+with open(path) as f:
+    m = yaml.safe_load(f)
+
+for entry in (m.get("gate_env") or []):
+    name = entry.get("name", "")
+    if not name:
+        continue
+    required = "true" if entry.get("required") else "false"
+    default = entry.get("default", NO_DEFAULT)
+    if default is None:
+        default = NO_DEFAULT
+    scope = entry.get("scope") or "both"
+    example = entry.get("example") or f"{name}=<value>"
+    print(f"{name}\t{required}\t{default}\t{scope}\t{example}")
+PY
+
+# ---------------------------------------------------------------------------
+# gate_env phase (v1.11+): print the table, reject reserved names, apply
+# declared defaults, and fail closed on required-unset BEFORE any gate
+# command executes.
+# ---------------------------------------------------------------------------
+env_rc=0
+env_names_defaulted_or_unset=""
+if [[ -s "$env_file" ]]; then
+  echo "verify-gate-commands: declared gate environment (gate_env, v1.11.0+):"
+  printf '  %-24s %-9s %-6s %s\n' "NAME" "REQUIRED" "SCOPE" "STATE"
+  while IFS=$'\t' read -r name required default scope example; do
+    [[ -z "$name" ]] && continue
+    # Reserved-name denylist (defense-in-depth alongside
+    # verify-gate-environment.sh; schema pattern cannot express this).
+    case "$name" in
+      PATH|IFS|BASH_ENV|ENV|PYTHONSTARTUP|LD_*|DYLD_*)
+        echo "  FAIL  env/$name — gate-env-reserved-name: $name may not be declared in gate_env"
+        env_rc=1
+        continue
+        ;;
+    esac
+    if [[ -n "${!name:-}" ]]; then
+      printf '  %-24s %-9s %-6s %s\n' "$name" "$required" "$scope" "set (caller environment)"
+    elif [[ "$default" != "__NO_DEFAULT__" ]]; then
+      printf '  %-24s %-9s %-6s %s\n' "$name" "$required" "$scope" "unset (default \"$default\" available)"
+      export "$name=$default"
+      echo "  note: $name unset — declared default \"$default\" applied for this run"
+      env_names_defaulted_or_unset="$env_names_defaulted_or_unset $name"
+    elif [[ "$required" == "true" && ( "$scope" == "gate" || "$scope" == "both" ) ]]; then
+      printf '  %-24s %-9s %-6s %s\n' "$name" "$required" "$scope" "UNSET — required"
+      echo "  FAIL  env/$name — environment-setup: required gate_env variable unset. Set it, e.g.: $example. This is an environment-setup failure, NOT a product-behavior failure."
+      env_rc=1
+      env_names_defaulted_or_unset="$env_names_defaulted_or_unset $name"
+    else
+      printf '  %-24s %-9s %-6s %s\n' "$name" "$required" "$scope" "unset (optional)"
+      env_names_defaulted_or_unset="$env_names_defaulted_or_unset $name"
+    fi
+  done < "$env_file"
+  echo
+  if [[ $env_rc -ne 0 ]]; then
+    echo "verify-gate-commands: FAILED — environment-setup. NO gate commands executed; fix the environment and re-run. This failure class is environment-setup, NOT product-behavior."
+    exit 1
+  fi
+fi
+
+# Append an env hint to a FAIL row when the failed command references a
+# declared gate_env variable that was defaulted or remains unset.
+env_hint() {
+  local cmd="$1"
+  local name
+  for name in $env_names_defaulted_or_unset; do
+    if [[ "$cmd" == *"\$$name"* || "$cmd" == *"\${$name"* || "$cmd" == *"$name="* ]]; then
+      echo "        hint: possible environment-setup failure — gate_env $name (run scripts/verify-gate-environment.sh --manifest $manifest)"
+    fi
+  done
+}
 
 rc=0
 passed=0
@@ -215,11 +325,24 @@ check_row() {
 }
 
 echo "verify-gate-commands: executing cardinality + gate-prerequisite commands from $manifest"
+if [[ -n "$category_filters" ]]; then
+  echo "verify-gate-commands: category filter:$category_filters"
+fi
 echo
 
-while IFS=$'\t' read -r category id cmd expect; do
-  [[ -z "$category" ]] && continue
-  check_row "$category" "$id" "$cmd" "$expect"
+while IFS=$'\t' read -r rtype gcat id cmd expect; do
+  [[ -z "$rtype" ]] && continue
+  if [[ -n "$category_filters" ]]; then
+    case " $category_filters " in
+      *" $gcat "*) ;;
+      *) continue ;;
+    esac
+  fi
+  failed_before=$failed
+  check_row "$rtype" "$id" "$cmd" "$expect"
+  if [[ $failed -gt $failed_before ]]; then
+    env_hint "$cmd"
+  fi
 done < "$rows_file"
 
 # rows_file cleanup handled by trap above.

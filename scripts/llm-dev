@@ -61,7 +61,7 @@ CUSTOM_END_MARKER="<!-- /USER CUSTOM -->"
 usage() {
   cat <<'USAGE'
 usage:
-  scripts/llm-dev doctor
+  scripts/llm-dev doctor [--manifest <path>]
   scripts/llm-dev new <deliverable-id>
   scripts/llm-dev verify <manifest-path>
   scripts/llm-dev verify-lifecycle [--mode strict-p3|provider-limited-fallback]
@@ -83,6 +83,16 @@ usage:
   scripts/llm-dev verify-post-d6-scope --base <git-ref> <path>...
   scripts/llm-dev verify-handoff-base --handoff <path> [--repo <path>]
   scripts/llm-dev strict-p3-commands <manifest-path>
+  scripts/llm-dev review-seats [--check] [--phase <id>] <manifest-path>
+  scripts/llm-dev gate-preflight <manifest-path> [--category <name>] [--all]
+  scripts/llm-dev lint-artifact [--family <fam>] [--require-h1] [--json]
+                                [--print-contract] [<artifact-path>|-]
+  scripts/llm-dev append-supplemental-review --inventory <path> --manifest <path>
+                                  --result <dispatch-result.yaml>
+                                  --capture-id <id>
+                                  --provider-overlap-basis <family>
+                                  --rationale <text>
+                                  [--manifest-ref <id>] [--round <n>]
   scripts/llm-dev generate-overlays --target codex|claude|gemini|agy|all
                                     --out <dir> [--force]
                                     [--agy-import-manifest <path>]
@@ -127,6 +137,29 @@ Note:
   `strict-p3-commands` — (v1.9.0+) print canonical verifier command
                         blocks derived from the manifest, so handoffs
                         do not drift on argument shape (issue #11).
+  `review-seats`      — (v1.11.0+) per-phase review-seat table derived
+                        from the manifest (issue #64 item 6). Surfaces
+                        early that user_facing: true adds a Product
+                        reviewer to BOTH design rounds (B.1 AND B.2)
+                        plus D.2. --check exits 1 on seat gaps.
+  `gate-preflight`    — (v1.11.0+) run the manifest's gate environment
+                        preflight + forbidden-symbol greps + scope-
+                        category gate commands BEFORE D.6 (issue #64
+                        item 4: unit tests do not execute manifest
+                        gate greps). --all runs every gate category.
+  `lint-artifact`     — (v1.11.0+) F35 verdict-shape lint for a
+                        captured artifact or candidate stdout BEFORE
+                        re-dispatch or receipt append (issue #64
+                        item 2). `--family gemini` applies the
+                        wrapper's H1 + fence-strip parity;
+                        --print-contract prints the canonical
+                        expected-shape contract for prompt authors.
+  `append-supplemental-review` — (v1.11.0+) record a same-provider
+                        supplemental review pass in the receipt
+                        inventory's supplemental_reviews[] array
+                        (schema_version 4) — visibly separate from
+                        strict-P3 receipts, never counted (issue #64
+                        item 7).
   `generate-overlays` — emit generated, non-evidence skills/plugins/
                         extensions. Rendered prompts and lifecycle
                         receipts remain the only strict-P3 evidence path.
@@ -310,6 +343,24 @@ refresh_adopter_wrapper() {
 cmd_doctor() {
   local failed=0
   local fw fw_rel ref repo_url
+  local seats_manifest=""
+
+  # (v1.11.0+, issue #64 item 6) optional --manifest appends the
+  # review-seat table after the existing checks. No-arg doctor output
+  # stays byte-identical.
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --manifest)
+        shift
+        seats_manifest="${1:-}"
+        [[ -n "$seats_manifest" ]] || die "doctor: missing path after --manifest"
+        ;;
+      *)
+        die "doctor: unknown argument: $1"
+        ;;
+    esac
+    shift || true
+  done
 
   [[ -r "$config_path" ]] || die "config not found at $config_path (run install-adopter.sh first)"
   fw="$(framework_path)"
@@ -380,6 +431,11 @@ cmd_doctor() {
     fi
   done
 
+  if [[ -n "$seats_manifest" ]]; then
+    echo
+    bash "$fw/scripts/review-seats.sh" "$(abs_path "$seats_manifest")" || failed=1
+  fi
+
   if [[ "$failed" -eq 0 ]]; then
     echo "llm-dev doctor: PASS"
   else
@@ -401,6 +457,21 @@ cmd_new() {
     cd "$repo_root"
     MANIFEST_DIR="$(abs_path "$mdir")" bash "$fw/examples/day-one.sh" "$deliverable_id"
   )
+
+  # (v1.11.0+, issue #64 item 6) surface the required review seats at
+  # deliverable open — the company-os pr3b1 retro hit the
+  # "user_facing forces two design rounds" requirement only at
+  # verify-p3 time, far too late.
+  local scaffolded
+  scaffolded="$(abs_path "$mdir")/$deliverable_id.yaml"
+  if [[ -r "$scaffolded" ]]; then
+    echo
+    bash "$fw/scripts/review-seats.sh" "$scaffolded" || true
+    echo
+    echo "llm-dev new: if this deliverable is user-facing, set 'user_facing: true' —"
+    echo "  that adds a Product reviewer seat to B.1, B.2 AND D.2 (two full design"
+    echo "  rounds). Re-run: scripts/llm-dev review-seats $scaffolded"
+  fi
 }
 
 # ---------------------------------------------------------------------------
@@ -1519,6 +1590,63 @@ cmd_strict_p3_commands() {
 }
 
 # ---------------------------------------------------------------------------
+# gate-preflight <manifest> [--category <name>] [--all] — v1.11.0 (issue #64
+# item 4). The mechanical "run your manifest grep gates yourself BEFORE
+# D.6" surface: gate environment preflight first (halts on
+# environment-setup failure so it is never misread as product behavior),
+# then the exemption-aware forbidden-symbol scan, then scope-category
+# gate commands (--all runs every category).
+# ---------------------------------------------------------------------------
+cmd_gate_preflight() {
+  local manifest="" all=0 fw
+  local -a categories=()
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --category)
+        shift
+        [[ -n "${1:-}" ]] || die "gate-preflight: missing value after --category"
+        categories+=("$1")
+        ;;
+      --all) all=1 ;;
+      -*) die "gate-preflight: unknown argument: $1" ;;
+      *)
+        [[ -z "$manifest" ]] || die "gate-preflight: multiple manifest paths given"
+        manifest="$1"
+        ;;
+    esac
+    shift || true
+  done
+  [[ -n "$manifest" ]] || die "gate-preflight requires <manifest-path>"
+  fw="$(framework_path_or_self)"
+  local mpath
+  mpath="$(abs_path "$manifest")"
+
+  echo "llm-dev gate-preflight: 1/3 gate environment (verify-gate-environment.sh)"
+  bash "$fw/scripts/verify-gate-environment.sh" --manifest "$mpath" \
+    || die "gate-preflight halted: environment-setup failure (fix the environment; this is NOT a product-behavior failure)"
+
+  echo
+  echo "llm-dev gate-preflight: 2/3 forbidden-symbol scan (grep-forbidden-symbols.sh)"
+  bash "$fw/scripts/grep-forbidden-symbols.sh" --manifest "$mpath" \
+    || die "gate-preflight halted: forbidden-symbol match on runtime surfaces"
+
+  echo
+  if [[ "$all" -eq 1 ]]; then
+    echo "llm-dev gate-preflight: 3/3 gate commands (all categories)"
+    bash "$fw/scripts/verify-gate-commands.sh" --manifest "$mpath"
+  elif [[ ${#categories[@]} -gt 0 ]]; then
+    echo "llm-dev gate-preflight: 3/3 gate commands (categories: ${categories[*]})"
+    local -a cat_flags=()
+    local c
+    for c in "${categories[@]}"; do cat_flags+=(--category "$c"); done
+    bash "$fw/scripts/verify-gate-commands.sh" --manifest "$mpath" "${cat_flags[@]}"
+  else
+    echo "llm-dev gate-preflight: 3/3 gate commands (--category scope; use --all for every category)"
+    bash "$fw/scripts/verify-gate-commands.sh" --manifest "$mpath" --category scope
+  fi
+}
+
+# ---------------------------------------------------------------------------
 # generate-overlays --target codex|claude|gemini|all --out <dir>
 #
 # Emits generated runtime overlays only. The output is ergonomic and never
@@ -1827,6 +1955,10 @@ main() {
     verify-post-d6-scope) cmd_fw_script verify-post-d6-scope.sh "$@" ;;
     verify-handoff-base) cmd_fw_script verify-handoff-base.sh "$@" ;;
     strict-p3-commands) cmd_strict_p3_commands "$@" ;;
+    review-seats)       cmd_fw_script review-seats.sh "$@" ;;
+    gate-preflight)     cmd_gate_preflight "$@" ;;
+    lint-artifact)      cmd_fw_script verify-dispatch-shape.sh "$@" ;;
+    append-supplemental-review) cmd_fw_script append-supplemental-review.sh "$@" ;;
     generate-overlays)  cmd_generate_overlays "$@" ;;
     update)             cmd_update "$@" ;;
     agents)             cmd_agents_install "$@" ;;

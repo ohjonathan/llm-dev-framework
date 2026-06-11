@@ -17,6 +17,8 @@ the templates or verifier output.
 | `legacy-gemini-without-override` | A v1.10.1+ Gemini intent omitted `expected_cli: agy` or selected Gemini CLI without a reason. | Use `expected_cli: agy`, or add `expected_cli: gemini` plus `legacy_execution_cli_override_reason`. |
 | `credential-class-unobservable-under-restrictions` | AGY could not prove credential class while model restrictions were active. | Use an observable credential context or remove/relax the restriction with authority. |
 | `family 'agy' is not a review family` | AGY was written as the reviewer family instead of execution CLI. | Use `family: gemini` and `execution_cli: agy`. |
+| `gemini-bare-h1-stdout` | Wrapper error: "Gemini stdout was not verdict-shaped — completed Gemini dispatches must stream the FULL artifact to stdout: YAML frontmatter + H1 title (not a bare H1 alone, not a summary) + '## Verdict' with a bare verdict word". The prompt asked for a summary or a bare H1 instead of full artifact streaming. | Fix the prompt to instruct streaming frontmatter + H1 + body to stdout; prevent recurrence by piping candidate stdout through `scripts/llm-dev lint-artifact --family gemini -`. |
+| `unpinned-verdict-line` | Wrapper `missing[]` diagnostics `verdict-line-labeled` / `verdict-verified-rejected`: the prompt did not pin the `## Verdict` heading's first non-blank line to a bare verdict word, so the worker wrote a labeled line (`Verdict: Approve`) or `Verified`. | Fix the prompt to pin the bare verdict word (`Approve`, `Request changes`, `Reject`, or `Concur` — no label prefix, no punctuation, no `Verified`); preflight with `scripts/llm-dev lint-artifact <artifact-path>` before re-dispatch. |
 
 Reviewer artifact shape reminders:
 

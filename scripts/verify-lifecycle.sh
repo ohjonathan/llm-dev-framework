@@ -1231,13 +1231,17 @@ if not isinstance(inventory, dict):
     sys.exit(1)
 
 inv_schema = inventory.get("schema_version")
-if inv_schema not in (1, 2, 3):
+if inv_schema not in (1, 2, 3, 4):
     # v1.9.5 widened (1, 2) → (1, 2, 3) to admit framework-slice self-
     # receipting inventories. v3 ⊇ v2 ⊇ v1 for every existing receipts-
     # side predicate; v3 REQUIRES orchestrator_artifacts on top
     # (see manifest/lifecycle-receipt-inventory.schema.yaml and
     # docs/specs/v1.9.5-framework-slice-self-receipting-spec.md § 5.1).
-    fail(f"inventory schema_version must be 1, 2, or 3, got {inv_schema!r}")
+    # v1.11.0 (issue #64 item 7) widened (1, 2, 3) → (1, 2, 3, 4) to
+    # admit supplemental same-provider review records; under v4
+    # orchestrator_artifacts becomes optional (validated identically
+    # to v3 when present).
+    fail(f"inventory schema_version must be 1, 2, 3, or 4, got {inv_schema!r}")
     emit_status("review_pending")
     sys.exit(1)
 
@@ -3373,7 +3377,9 @@ problems.extend(manifest_blockage_problems)
 # ---------------------------------------------------------------------------
 
 def _load_orchestrator_artifacts(inv):
-    if inv.get("schema_version") != 3:
+    # v4 (issue #64): orchestrator_artifacts is optional under v4 but
+    # validated identically to v3 when present.
+    if inv.get("schema_version") not in (3, 4):
         return []
     oas = inv.get("orchestrator_artifacts") or []
     return list(oas) if isinstance(oas, list) else []
@@ -3611,10 +3617,242 @@ if orchestrator_artifacts_list:
 
 
 # ---------------------------------------------------------------------------
+# v1.11.0 (issue #64 item 7) — supplemental same-provider reviews.
+# v4 inventory only. A SEPARATE array, deliberately not a fifth receipt
+# category: supplemental entries never enter the strict-P3
+# (phase, role, family) selection index, never discharge a missing
+# receipt tuple, and never certify strict-P3 (defensive
+# `counts_toward_strict_p3: false` constant, mirroring
+# orchestrator_artifacts). verify-lifecycle reports them on a separate
+# summary line so they are structurally impossible to miscount as
+# strict-P3 receipts (company-os pr3b retro: "the strict-P3 receipts
+# count only the codex/gpt/gemini external CLIs").
+# ---------------------------------------------------------------------------
+
+def _validate_supplemental_review(item, inv, manifest_obj, deliverable_author_families,
+                                  strict_expected_set):
+    """Return a list of problem strings (empty on success)."""
+    out = []
+    if not isinstance(item, dict):
+        out.append(f"supplemental-hash-mismatch: entry is not a mapping: {item!r}")
+        return out
+    sid = item.get("supplemental_id") or "<no-id>"
+
+    # 1. Defensive constant first (fail-fast, orchestrator_artifacts parity).
+    ctsp = item.get("counts_toward_strict_p3", None)
+    if ctsp is not False:
+        out.append(
+            f"supplemental-strict-p3-claim-rejected: supplemental_id={sid!r} "
+            f"counts_toward_strict_p3 must be literal false (got {ctsp!r}); "
+            f"supplemental same-provider reviews never certify strict-P3"
+        )
+        return out
+
+    phase = (item.get("phase") or "").strip()
+    role = (item.get("role") or "").strip()
+    fam = (item.get("family") or "").strip()
+    basis = (item.get("provider_overlap_basis") or "").strip()
+
+    # 2. Same-provider invariant: a cross-provider review is regular
+    # receipt evidence and must not be demoted to supplemental.
+    if not basis or not same_provider(fam, basis):
+        out.append(
+            f"supplemental-not-same-provider: supplemental_id={sid!r} "
+            f"family={fam!r} does not share a provider with "
+            f"provider_overlap_basis={basis!r}; a cross-provider review is "
+            f"regular receipt evidence — record it as a receipt, not supplemental"
+        )
+
+    # 3. Exact-family self-review is the self-review-caveat path's
+    # concern, not a supplemental pass.
+    if fam in deliverable_author_families:
+        out.append(
+            f"supplemental-author-self-review: supplemental_id={sid!r} "
+            f"family={fam!r} is a deliverable author family "
+            f"({sorted(deliverable_author_families)}); same-family review is "
+            f"self-review (P13 self_review_caveats), not a supplemental pass"
+        )
+
+    # 4. A supplemental entry may not double-represent an expected
+    # strict tuple.
+    if (phase, role, fam) in strict_expected_set:
+        out.append(
+            f"supplemental-shadows-strict-tuple: supplemental_id={sid!r} "
+            f"(phase={phase!r}, role={role!r}, family={fam!r}) is an expected "
+            f"strict-P3 tuple; record that dispatch as a receipt, not supplemental"
+        )
+
+    # 5. Hash-binding: artifact exists + sha256 matches.
+    out_path_value = item.get("output_artifact_path")
+    out_path = (
+        resolve_relative(out_path_value, manifest_root())
+        if isinstance(out_path_value, str) else None
+    )
+    if out_path is None or not out_path.is_file():
+        out.append(
+            f"supplemental-hash-mismatch: supplemental_id={sid!r} "
+            f"output_artifact_path={out_path_value!r} not found on disk"
+        )
+        return out
+    declared = normalize_sha(item.get("output_artifact_sha256"))
+    if declared is None:
+        out.append(
+            f"supplemental-hash-mismatch: supplemental_id={sid!r} "
+            f"output_artifact_sha256={item.get('output_artifact_sha256')!r} not a valid sha256"
+        )
+        return out
+    actual = file_sha256(out_path)
+    if declared != actual:
+        out.append(
+            f"supplemental-hash-mismatch: supplemental_id={sid!r} "
+            f"output_artifact declared={declared} actual={actual}"
+        )
+
+    # 6. Frontmatter contract (receipt-side parity).
+    fm = parse_frontmatter(out_path) or {}
+    for fm_key, expected_value in (
+        ("phase", phase), ("role", role), ("family", fam),
+        ("deliverable_id", inv.get("deliverable_id")),
+    ):
+        fm_value = fm.get(fm_key)
+        fm_value = fm_value.strip() if isinstance(fm_value, str) else fm_value
+        if fm_value != expected_value:
+            out.append(
+                f"supplemental-frontmatter-mismatch: supplemental_id={sid!r} "
+                f"output frontmatter {fm_key}={fm_value!r} (expected {expected_value!r})"
+            )
+
+    # 7. Manifest declaration cross-check: when the MANIFEST declares
+    # supplemental_reviews[], every inventory item must back-reference a
+    # declared id via manifest_ref.
+    declared_ids = {
+        d.get("id") for d in (manifest_obj.get("supplemental_reviews") or [])
+        if isinstance(d, dict)
+    }
+    if declared_ids:
+        mref = item.get("manifest_ref")
+        if not (isinstance(mref, str) and mref.strip() in declared_ids):
+            out.append(
+                f"supplemental-undeclared: supplemental_id={sid!r} "
+                f"manifest_ref={mref!r} does not resolve to a declared "
+                f"manifest supplemental_reviews[].id ({sorted(d for d in declared_ids if d)})"
+            )
+
+    # 8. Dispatch attestation (covering-fallback-site parity; gated on
+    # `not skip_dispatch` for fixture runs).
+    intent_value = item.get("dispatch_intent_path")
+    result_value = item.get("dispatch_result_path")
+    intent_path = resolve_relative(intent_value, manifest_root()) if isinstance(intent_value, str) else None
+    result_path = resolve_relative(result_value, manifest_root()) if isinstance(result_value, str) else None
+    if not skip_dispatch:
+        if intent_path is None or not intent_path.is_file() or \
+           result_path is None or not result_path.is_file():
+            out.append(
+                f"supplemental-dispatch-attestation-missing: supplemental_id={sid!r} "
+                f"dispatch intent/result not found on disk "
+                f"(intent={intent_value!r}, result={result_value!r})"
+            )
+            return out
+        try:
+            with open(result_path) as rf_s:
+                result_doc_s = yaml.safe_load(rf_s) or {}
+        except (OSError, yaml.YAMLError) as e_s:
+            out.append(
+                f"supplemental-dispatch-attestation-missing: supplemental_id={sid!r} "
+                f"could not parse dispatch result: {e_s}"
+            )
+            return out
+        matching_s, info_s = _match_dispatch_entry(
+            result_doc_s.get("results") or [],
+            family=fam,
+            role=role,
+            run_id=(item.get("run_id") or "").strip(),
+            dispatch_id=(item.get("dispatch_id") or "").strip(),
+            capture_id=(item.get("capture_id") or "").strip(),
+            accepted_statuses=STRICT_STATUSES,
+            receipt_prompt_sha=normalize_sha(item.get("prompt_sha256")),
+            receipt_artifact_sha=declared,
+            receipt_artifact_path=out_path_value,
+            allow_legacy_prefix=True,
+            allow_family_role_fallback=True,
+        )
+        if matching_s is None:
+            out.append(
+                f"supplemental-dispatch-attestation-missing: supplemental_id={sid!r} "
+                f"no completed dispatch-result entry in {result_path.name} backs "
+                f"family={fam!r} role={role!r} (tier={info_s.get('tier')!r})"
+            )
+
+    return out
+
+
+supplemental_reviews_raw = inventory.get("supplemental_reviews")
+supplemental_reviews_list = []
+if supplemental_reviews_raw is not None:
+    if inv_schema != 4:
+        problems.append(
+            f"supplemental-reviews-require-schema-v4: inventory declares "
+            f"supplemental_reviews[] under schema_version={inv_schema!r}; "
+            f"the array requires schema_version: 4 (bundle >= v1.11.0)"
+        )
+    elif not isinstance(supplemental_reviews_raw, list):
+        problems.append(
+            f"supplemental-reviews-require-schema-v4: supplemental_reviews "
+            f"must be a list; got {type(supplemental_reviews_raw).__name__}"
+        )
+    else:
+        supplemental_reviews_list = supplemental_reviews_raw
+        for s in supplemental_reviews_list:
+            problems.extend(
+                _validate_supplemental_review(
+                    s, inventory, manifest, author_families, expected_set,
+                )
+            )
+
+# Declared-but-missing manifest entries are informational only —
+# supplemental is non-gating by definition.
+_manifest_supplemental_ids = {
+    d.get("id") for d in (manifest.get("supplemental_reviews") or [])
+    if isinstance(d, dict) and d.get("id")
+}
+_inventory_supplemental_refs = {
+    s.get("manifest_ref") for s in supplemental_reviews_list
+    if isinstance(s, dict) and s.get("manifest_ref")
+}
+_supplemental_pending = sorted(_manifest_supplemental_ids - _inventory_supplemental_refs)
+if _supplemental_pending:
+    print(
+        f"verify-lifecycle: note: manifest declares supplemental_reviews not yet "
+        f"recorded in the inventory (non-gating): {', '.join(_supplemental_pending)}",
+        file=sys.stderr,
+    )
+
+
+# ---------------------------------------------------------------------------
 # Terminal status decision (preserves v1.7.x exit codes for legacy paths).
 # ---------------------------------------------------------------------------
 
 all_problems = list(problems) + list(plre_problems)
+
+def _emit_supplemental_summary():
+    # v1.11.0 (issue #64 item 7): printed ONLY when supplemental entries
+    # exist so legacy stderr stays byte-identical.
+    if not supplemental_reviews_list:
+        return
+    fams = sorted({
+        (s.get("family") or "").strip()
+        for s in supplemental_reviews_list if isinstance(s, dict)
+    })
+    print(
+        f"verify-lifecycle: strict-P3 receipts: {len(expected_set)} expected tuple(s) satisfied",
+        file=sys.stderr,
+    )
+    print(
+        f"verify-lifecycle: supplemental same-provider reviews: "
+        f"{len(supplemental_reviews_list)} (non-gating; excluded from strict-P3 "
+        f"receipt counts) — families: {', '.join(f for f in fams if f)}",
+        file=sys.stderr,
+    )
 
 if all_problems:
     if mode == "provider-limited-fallback":
@@ -3676,6 +3914,7 @@ if fallback_seen:
     emit_status("provider_limited_fallback_complete")
     sys.exit(0 if allow_warn else 1)
 
+_emit_supplemental_summary()
 emit_status("strict_p3_review_complete")
 sys.exit(0)
 PY

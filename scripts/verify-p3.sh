@@ -751,5 +751,17 @@ for path in paths:
 if overall_rc == 0:
     suffix = f" (user-facing extension checked on {sum(1 for p in paths if yaml.safe_load(open(p)).get('user_facing', False))} of {len(paths)} manifests)"
     print(f"verify-p3: OK — all manifests satisfy strict P3{suffix}")
+    # v1.11.0 (issue #64 item 6): review-seat visibility pointer. New
+    # lines only — every pre-existing output line above is preserved
+    # verbatim (adopter tooling parses them).
+    for p in paths:
+        m_summary = yaml.safe_load(open(p)) or {}
+        if m_summary.get("user_facing", False):
+            mid = m_summary.get("id", p)
+            print(
+                f"verify-p3: {mid}: user_facing=true -> Product seats required on "
+                f"B.1 + B.2 + D.2 (BOTH design rounds); run "
+                f"scripts/review-seats.sh {p} for the full seat table"
+            )
 sys.exit(overall_rc)
 PY

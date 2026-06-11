@@ -3,6 +3,73 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
+## v1.11.0 — Adopter Retro Ergonomics (released 2026-06-10)
+
+- Closes the issue #64 company-os Phase E retro backlog — all seven
+  items, fully additive; existing v1.0.0–v1.10.3 manifests and v1–v3
+  receipt inventories validate and behave unchanged.
+- Scoped cleanliness gates (#64 item 1): optional `scope.cleanliness`
+  `{pathspecs[], exclude_pathspecs[]}`; `scripts/clean-tree-scoped.sh`
+  derives deliverable-owned pathspecs (slug-bound artifact globs, not
+  shared dirnames) so clean-tree branch gates ignore ambient
+  sibling-session noise; new `verify-cleanliness-scope.sh` rejects
+  unscoped porcelain branch gates only for ≥1.11.0 manifests declaring
+  `sibling_deliverable_ids`.
+- Dispatch stdout shape preflight (#64 item 2): new
+  `scripts/llm-dev lint-artifact` (`scripts/verify-dispatch-shape.sh`)
+  lints a captured artifact or piped candidate stdout against the F35
+  predicate with exact wrapper parity (`--family gemini` implies
+  H1 + fence-strip); `verdict_shape.expected_shape_contract()` is the
+  single prose source of truth, and the dispatch wrapper now names the
+  expected shape at dispatch start and prints the full contract block
+  on every shape_invalid failure.
+- Gate environment ergonomics (#64 item 3): optional top-level
+  `gate_env[]`; `verify-gate-commands.sh` prints the env table, applies
+  declared defaults, classifies required-unset variables as
+  `environment-setup` failures BEFORE executing any gate, appends env
+  hints to failing rows, and gains a repeatable `--category` filter;
+  new `scripts/verify-gate-environment.sh` standalone preflight with a
+  reserved-name denylist.
+- Forbidden-symbol guardrails (#64 item 4): optional
+  `scope.forbidden_symbol_exemptions[]` (exact paths, reasoned,
+  per-symbol) consumed by new `scripts/grep-forbidden-symbols.sh` —
+  suppressed-match counts always printed, comments never exempt;
+  `verify-grep-gates.sh` validates exemption shape and rejects
+  exemption-bypassing raw-grep scope gates for ≥1.11.0 manifests; new
+  `scripts/llm-dev gate-preflight` runs env preflight + symbol scan +
+  scope-category gates before D.6; Template 07 gains forbidden-symbol
+  hygiene doctrine (no literals in comments; non-secret-shaped fake
+  credentials).
+- Code-fix-then-lifecycle (#64 item 5): optional
+  `implementation_sequencing` block (`spec-first` default;
+  `code-first-user-gated` requires auditable `user_gate_ref` +
+  `implementation_ref`) — sequencing, not phase-skipping; Template 08
+  retro mirror enforced by `verify-lifecycle-claim.sh` for ≥1.11.0
+  manifests; framework.md/playbook.md document the pattern and Template
+  02/07 carry the reviewer-facing and gate-side attestations.
+- Review-seat visibility (#64 item 6): new
+  `scripts/llm-dev review-seats` (`scripts/review-seats.sh`) prints the
+  per-phase seat table and surfaces that `user_facing: true` requires
+  the Product lens on BOTH design rounds (B.1 and B.2) plus D.2;
+  integrated into `llm-dev new` (post-scaffold), `doctor --manifest`,
+  and a `verify-p3.sh` summary pointer.
+- Supplemental same-provider reviews (#64 item 7): receipt-inventory
+  `schema_version: 4` adds a separate hash-bound
+  `supplemental_reviews[]` array (defensive
+  `counts_toward_strict_p3: false`; same-provider invariant; never
+  satisfies or shadows strict-P3 tuples) plus an optional manifest
+  declaration; appended via new `scripts/llm-dev
+  append-supplemental-review`; `verify-lifecycle.sh` reports
+  `supplemental same-provider reviews: M (non-gating; excluded from
+  strict-P3 receipt counts)` on a separate summary line. Inventories
+  stamping `schema_version: 4` require bundle ≥ v1.11.0 (older
+  verifiers fail closed).
+- Schema/docs: `manifest_version` enum widens to `"1.11.0"`;
+  `verify-version-bump.sh` now parses the modern
+  `(released YYYY-MM-DD)` heading style so enum widening is mechanically
+  enforced again; the dynamic-workflow-substrate draft spec restamps to
+  `v1.12.0`; new per-slice spec + adopter upgrade guide under `docs/`.
+
 ## v1.10.3 — Adopter Retro Hardening (released 2026-06-04)
 
 - Closes the PR #160 adopter-retro hardening slice for

@@ -66,6 +66,8 @@ status: completed | halted
 mode_label: <framework lifecycle | outside-framework direct implementation | product-recovery review>
 user_facing: <bool>   # mirrors manifest user_facing; default false
 author_family: <claude-opus | claude-sonnet | codex | gemini | ...>   # author family for this deliverable; mirrors manifest model_assignments[phase: A] author entry AND the cited Phase A spec frontmatter `family:`. Required when mode_label = framework lifecycle. Source-of-truth for P3 author-family exclusion enforcement on phase_b_family_verdicts.
+implementation_sequencing: <spec-first | code-first-user-gated>   # mirrors manifest; absent = spec-first
+implementation_sequencing_user_gate_ref: <ref>                    # REQUIRED when code-first-user-gated (verify-lifecycle-claim.sh enforces for manifest_version >= 1.11.0)
 phase_a_spec_path: <path or "n/a (outside-framework)">
 phase_b_canonical_verdict_path: <path or "n/a">
 phase_b_family_verdicts:

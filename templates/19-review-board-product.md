@@ -178,7 +178,13 @@ implementation to cross-reference)" and proceed to §3. Attempting to
 evaluate §2.2 at spec time requires either a prototype that was
 explicitly included in the Phase A spec (rare) or halting per the
 halt catalog's "artifact under review is a spec, not an
-implementation" guard.
+implementation" guard. (v1.11.0+) Exception under code-first
+sequencing: when the manifest declares
+`implementation_sequencing.mode: code-first-user-gated`, B.1 / B.2
+Product reviewers SHOULD also run this spec-vs-implementation
+cross-reference against `implementation_ref` — the real
+implementation exists at review time (see Template 02 § Code-first
+sequencing context).
 
 | Spec-declared surface (from §2.1) | In implementation? | Implementation surface | In §2.1? |
 |-----------------------------------|--------------------|------------------------|----------|
@@ -241,6 +247,14 @@ Approve | Needs Fixes | Re-scope
 
 (Same verdict set as Peer / Alignment / Adversarial. Meta-consolidator
 reads these verbatim — do not invent new verdict labels.)
+
+Verdict-line discipline: the first non-blank line under `## Verdict`
+MUST be exactly one bare verdict word — `Approve`, `Request changes`,
+`Reject`, or `Concur` when dispatched through the wrapper's shape gate
+— with no punctuation or commentary on that line. Explain the
+reasoning on following lines only. Full shape contract: Template 02
+§ Verdict artifact shape contract (F35); preflight a captured artifact
+with `scripts/llm-dev lint-artifact` before re-dispatch.
 
 ## 10. Notes
 Anything that doesn't fit above, including cross-cutting concerns where

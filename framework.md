@@ -129,6 +129,51 @@ enforcement lives in `scripts/verify-lifecycle-claim.sh` (P18).
 
 ---
 
+## Implementation sequencing (v1.11.0+)
+
+A deliverable declares the order in which implementation and lifecycle
+review run via the optional manifest block `implementation_sequencing
+{mode, user_gate_ref, implementation_ref, rationale}`. Absent block ⇒
+`spec-first`, the legacy v1.0.0 order, unchanged. The second mode,
+`code-first-user-gated`, records the code-fix-then-lifecycle pattern:
+the implementation is completed AND verified BEFORE the B.1 review
+fanout, and the user explicitly gates the lifecycle on that verified
+diff, so the review boards critique real, runnable code instead of
+spec hypotheticals.
+
+This is SEQUENCING, not phase-skipping — every phase still runs:
+
+| Phase   | Under `code-first-user-gated`                                  |
+|---------|----------------------------------------------------------------|
+| A       | Unchanged — still produces the spec                            |
+| B.1     | Reviews the spec + the implemented diff (`implementation_ref`) |
+| B.2     | Re-reviews after the spec incorporates B.1 findings            |
+| C       | Reconciliation pass: implemented diff vs approved spec; spec deltas applied as ordinary C work |
+| D / E   | Unchanged                                                      |
+
+**Auditable user gate.** When `mode: code-first-user-gated`,
+`user_gate_ref` (where the user authorized lifecycle-on-verified-diff:
+a `docs/logs/` path, decision id, or PR comment ref) and
+`implementation_ref` (the commit / branch / diff the B.1 board was
+pointed at) are REQUIRED — the manifest schema enforces both, so an
+unauditable code-first claim fails validation before any dispatch.
+
+Code-first does NOT relax P3, P4, P9, or P10, and does not reduce
+strict-P3 receipt requirements by a single receipt. It is orthogonal
+to the canonical mode labels above — a code-first deliverable is still
+`framework lifecycle` and says so.
+
+**Retro mirror.** The retro's lifecycle backing block (Template 08)
+must mirror the declaration via `implementation_sequencing` +
+`implementation_sequencing_user_gate_ref`;
+`scripts/verify-lifecycle-claim.sh` cross-checks the mirror for
+`manifest_version >= 1.11.0` manifests (diagnostics:
+`sequencing-mirror-missing`, `sequencing-user-gate-unattested`).
+
+<!-- Provenance: issue #64 item 5; company-os pr3b2 retro ("implementing + verifying before ~15 dispatches meant B.1/B.2/D.2 reviewed real, runnable code") -->
+
+---
+
 ## Principles
 
 <!-- Each principle cites its source in a provenance comment. Reader-facing prose stays clean. -->
@@ -176,6 +221,18 @@ must not be represented as provider diversity. They never satisfy the
 adversarial provider-distinct proof required below, and any artifact
 claiming provider diversity must cite actual provider-distinct wrapper
 dispatch evidence rather than variant labels alone.
+
+**Supplemental same-provider reviews (v1.11.0+, issue #64 item 7).**
+Supplemental same-provider reviews (e.g. the orchestrator's
+claude-sonnet variant reviewing a claude-opus-authored artifact) are
+recorded in the receipt inventory's `supplemental_reviews[]` array
+(schema_version 4) via `scripts/append-supplemental-review.sh` —
+never in `receipts[]`, never in `model_assignments`, and never in
+strict-P3 receipt counts; `verify-lifecycle.sh` reports them on a
+separate non-gating summary line. A cross-provider review is regular
+receipt evidence and must not be demoted to supplemental. Evidence:
+company-os pr3b retro (a same-provider sonnet product pass is not a
+cross-provider receipt).
 
 A **round** is one pass of the full review board on a single artifact
 version. A phase may contain multiple rounds. Each round produces exactly
@@ -392,6 +449,10 @@ mechanically without re-reading the prose:
   fallback canonical, and `verify-lifecycle-claim.sh --allow-warn`
   remains the only gate that exits 0 under the
   `provider-limited-review-exception` block.
+
+Supplemental same-provider evidence (v1.11.0+) is a third, non-gating
+class — distinct from both strict-P3 receipts and provider-limited
+warning-only fallback — and it never discharges either.
 
 <!-- Provenance: playbook §2 intentional model diversity; v1.0.0 review board verdict §7 B1; v1.1 extension scope per docs/v1.1-doctrine-decisions.md §3; v1.2 adversarial-family invariant per docs/v1.2-build-plan.md §Phase-1.1; v1.3 reviewer-family unavailability ladder per docs/v1.3-build-plan.md §Phase-1.3; v1.5.x boundary bullets per docs/specs/issue-3-provider-limited-fallback-handoffs-spec.md § 4.7 -->
 

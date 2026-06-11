@@ -185,6 +185,7 @@ verdict paths, and tracker updates always happen on `<WORKSPACE>`.
 | `<TRACKER_PATH>` | Location of the phase-state tracker | `docs/trackers/currency-converter.md` |
 | `<TRACKER_ROW_SCHEMA:LIST>` | Column names of the tracker | `phase, owner, status, artifact, evidence` |
 | `<GATE_PREREQUISITES:LIST>` | Yes/no items for the final-approval gate | `full test suite passes; no spec deviations; scope lock intact` |
+| `<GATE_ENV:LIST?>` | Declared gate environment variables (name + required + default + example) printed by gate surfaces before any gate command executes (v1.11.0+) | `STUDIO_RENDER_PORT (optional, default 8130); PYTHONPATH (required)` |
 
 ## Category 6 — Review board composition
 
@@ -233,6 +234,7 @@ empty when the orchestrator has nothing to inject.
 | `<RUN_ORDER_NOTES?>` | Phase-specific order or sequence hints | `Peer first, then Alignment, then Adversarial` |
 | `<ARTIFACT_UNDER_REVIEW?>` | Path to the artifact the worker is reviewing or implementing against | `docs/specs/currency-converter-spec.md` |
 | `<HALT_CATALOG_BLOCK>` | Inlined role-specific halt-catalog entry from `01-worker-session-contract.md` | (multiline block) |
+| `<IMPLEMENTATION_SEQUENCING_NOTE?>` | (v1.11.0+) Code-first sequencing note inlined into B.1 / B.2 / D.2 Runtime facts; required when the manifest declares `implementation_sequencing.mode: code-first-user-gated`, empty otherwise. Names `implementation_ref` and carries the "review the real diff, not only spec/override inputs" sentence — see `02-phase-dispatch-handoff.md` § Code-first sequencing context. | `artifact under review is the resolved implementation at feat/pr3b2 @ 4f0c2e1; review the real diff, not only spec/override inputs` |
 | `<MODE_LABEL?>` | (v1.4.1+) Canonical lifecycle mode label declared by the orchestrator. One of `framework lifecycle`, `outside-framework direct implementation`, `product-recovery review`. Optional in `templates/02-phase-dispatch-handoff.md`'s `optional_tokens` because the field defaults to `framework lifecycle` for v1.4.1+ adopters when undeclared (legacy adopters see the default rather than a hard break). The value flows from the orchestrator's tracker first row + `manifest.lifecycle_mode` (when declared) and is consumed by `scripts/verify-lifecycle-claim.sh` as the source-of-truth for mode-router branching (framework.md § Canonical lifecycle mode labels + § P18). | `framework lifecycle` |
 
 ## Category 11 — End-to-end authoring (templates 12–15)

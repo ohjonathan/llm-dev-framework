@@ -527,6 +527,35 @@ def validate_FL(body, raw, lba):
     user_facing = bool(lba.get("user_facing", False))
     author_family = (lba.get("author_family") or "").strip()
 
+    # v1.11.0 (issue #64 item 5): code-first sequencing mirror. When the
+    # manifest declares implementation_sequencing.mode:
+    # code-first-user-gated under manifest_version >= 1.11.0, the retro
+    # backing block must mirror the declaration and carry the auditable
+    # user-gate ref (Template 08 § Lifecycle backing artifacts).
+    if manifest is not None:
+        seq = manifest.get("implementation_sequencing")
+        seq_mode = (seq.get("mode") or "").strip() if isinstance(seq, dict) else ""
+        try:
+            mv_tuple = tuple(int(x) for x in str(manifest.get("manifest_version") or "0").split("."))
+        except ValueError:
+            mv_tuple = (0,)
+        if seq_mode == "code-first-user-gated" and mv_tuple >= (1, 11, 0):
+            retro_seq_raw = lba.get("implementation_sequencing")
+            retro_seq = (retro_seq_raw or "").strip() if isinstance(retro_seq_raw, str) else ""
+            if retro_seq != "code-first-user-gated":
+                problems.append(
+                    "sequencing-mirror-missing: manifest declares implementation_sequencing.mode="
+                    f"'code-first-user-gated' but the retro backing block carries "
+                    f"implementation_sequencing={retro_seq_raw!r} (Template 08 mirror required)"
+                )
+            retro_gate = lba.get("implementation_sequencing_user_gate_ref")
+            if is_hollow(retro_gate):
+                problems.append(
+                    "sequencing-user-gate-unattested: code-first-user-gated requires a non-empty "
+                    "implementation_sequencing_user_gate_ref in the retro backing block "
+                    "(where the user authorized running the lifecycle on the verified diff)"
+                )
+
     PATH_FIELDS = [
         ("phase_a_spec_path", True),
         ("phase_b_canonical_verdict_path", True),
