@@ -15,6 +15,14 @@
 #       vice versa) on this case, the two have drifted.
 #   (d) no-arg invocation -> exit 64 (usage).
 #   (e) unreadable manifest path -> exit 2 (repo convention).
+#   (f) D.5 verifier-participation floor (issue #64 PR review): the
+#       bundled plain example (one advisory-only static-inspection
+#       verifier, two countable) exits 0 with the advisory note; a
+#       synthesized manifest where EVERY D.5 verifier resolves to
+#       static-inspection -> `--check` exits 1 with the
+#       countable-evidence GAP (Template 15 evidence rule; Template 07
+#       verdict-presence: advisory verdicts never count toward verifier
+#       participation).
 #
 # Soft-skips (exit 0) when python3/pyyaml is unavailable, mirroring the
 # scripts' own exit-2 dependency convention.
@@ -157,6 +165,53 @@ if [[ "$got" -eq 2 ]]; then
   pass "(e) unreadable manifest exits 2"
 else
   flunk "(e) unreadable manifest expected exit=2 got=$got"
+fi
+
+# --- (f) D.5 verifier-participation floor (issue #64 PR review).
+# Plain example: gemini is advisory-only but codex + claude-sonnet are
+# countable -> exit 0 AND the advisory note line is printed.
+got=0
+bash "$script" --check "$plain_manifest" >"$tmp/f1.out" 2>&1 || got=$?
+if [[ "$got" -eq 0 ]]; then
+  pass "(f) plain example with >=1 countable verifier passes --check"
+else
+  flunk "(f) plain example --check expected exit=0 got=$got"
+  cat "$tmp/f1.out"
+fi
+if grep -q "do not count toward verifier participation" "$tmp/f1.out"; then
+  pass "(f) advisory-only D.5 seats are flagged with the participation note"
+else
+  flunk "(f) missing advisory-seat participation note"
+fi
+# All-advisory bench: every D.5 verifier family capped static-inspection
+# -> --check exit 1 with the countable-evidence GAP.
+python3 - "$plain_manifest" "$tmp/all-advisory.yaml" <<'PYEOF'
+import sys, yaml
+src, dst = sys.argv[1], sys.argv[2]
+m = yaml.safe_load(open(src))
+d5_fams = set()
+for entry in m.get("model_assignments") or []:
+    if entry.get("phase") == "D.5":
+        for fam, role in (entry.get("assignments") or {}).items():
+            if role == "verifier":
+                d5_fams.add(fam)
+cap = m.setdefault("cli_capability_matrix", {})
+for fam in d5_fams:
+    cap.setdefault(fam, {})["evidence_cap"] = "static-inspection"
+yaml.safe_dump(m, open(dst, "w"), sort_keys=False)
+PYEOF
+got=0
+bash "$script" --check "$tmp/all-advisory.yaml" >"$tmp/f2.out" 2>&1 || got=$?
+if [[ "$got" -eq 1 ]]; then
+  pass "(f) all-advisory D.5 bench fails --check"
+else
+  flunk "(f) all-advisory D.5 bench expected exit=1 got=$got"
+  cat "$tmp/f2.out"
+fi
+if grep -q "GAP D.5: no countable-evidence verifier" "$tmp/f2.out"; then
+  pass "(f) GAP names the countable-evidence verifier requirement"
+else
+  flunk "(f) missing countable-evidence GAP line"
 fi
 
 if [[ "$fail" -eq 0 ]]; then

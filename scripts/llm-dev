@@ -1621,8 +1621,12 @@ cmd_gate_preflight() {
   local mpath
   mpath="$(abs_path "$manifest")"
 
-  echo "llm-dev gate-preflight: 1/3 gate environment (verify-gate-environment.sh)"
-  bash "$fw/scripts/verify-gate-environment.sh" --manifest "$mpath" \
+  # --scope gate (issue #64 PR review): only entries declared scope
+  # gate|both can block this preflight — verify-gate-commands.sh never
+  # executes smoke-scoped entries, so a required smoke-only variable
+  # must not block a gate-only run.
+  echo "llm-dev gate-preflight: 1/3 gate environment (verify-gate-environment.sh --scope gate)"
+  bash "$fw/scripts/verify-gate-environment.sh" --manifest "$mpath" --scope gate \
     || die "gate-preflight halted: environment-setup failure (fix the environment; this is NOT a product-behavior failure)"
 
   echo

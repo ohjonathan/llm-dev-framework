@@ -150,6 +150,38 @@ else
   failures=$((failures + 1))
 fi
 
+# --- --scope filter (issue #64 PR review): a required smoke-only
+# variable must not block a gate-scoped preflight (this is what
+# `llm-dev gate-preflight` runs), but still blocks the default
+# full-environment check and the smoke-scoped check.
+# mf_required's FIXTURE_GATE_PORT is required + scope: smoke.
+got=0
+env -u FIXTURE_GATE_PORT bash "$script" --manifest "$mf_required" --scope gate >"$tmp/scope-gate.out" 2>&1 || got=$?
+if [[ "$got" -eq 0 ]] && grep -qF "out of scope for --scope gate" "$tmp/scope-gate.out"; then
+  echo "  PASS --scope gate ignores a required smoke-only variable (marked out of scope)"
+else
+  echo "  FAIL --scope gate expected exit=0 + out-of-scope state got=$got"
+  cat "$tmp/scope-gate.out"
+  failures=$((failures + 1))
+fi
+got=0
+env -u FIXTURE_GATE_PORT bash "$script" --manifest "$mf_required" --scope smoke >"$tmp/scope-smoke.out" 2>&1 || got=$?
+if [[ "$got" -eq 1 ]] && grep -qF "environment-setup" "$tmp/scope-smoke.out"; then
+  echo "  PASS --scope smoke still blocks the required smoke variable"
+else
+  echo "  FAIL --scope smoke expected exit=1 got=$got"
+  cat "$tmp/scope-smoke.out"
+  failures=$((failures + 1))
+fi
+got=0
+bash "$script" --manifest "$mf_required" --scope bogus >"$tmp/scope-bogus.out" 2>&1 || got=$?
+if [[ "$got" -eq 2 ]]; then
+  echo "  PASS invalid --scope value exits 2"
+else
+  echo "  FAIL invalid --scope expected exit=2 got=$got"
+  failures=$((failures + 1))
+fi
+
 if [[ "$failures" -gt 0 ]]; then
   echo "gate-env-fixture: FAIL ($failures assertion(s) failed)"
   exit 1

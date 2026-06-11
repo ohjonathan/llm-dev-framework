@@ -17,11 +17,18 @@
 #   - B.3 / D.3: a meta-consolidator seat under consolidation_mode
 #     `external` (the default); `fast-path` and
 #     `author-direct-with-external-lens` consolidate without one.
-#   - D.5: >=3 distinct non-author verifier families.
-#
-# Families assigned as D.5 verifiers whose
-# cli_capability_matrix.<fam>.evidence_cap is `static-inspection` are
-# annotated as advisory-only seats (Template 15 halt rule).
+#   - D.5: >=3 distinct non-author verifier families, of which >=1 must
+#     carry countable evidence. Families whose evidence cap resolves to
+#     `static-inspection` (explicit, or framework-default when any
+#     capability is false) are advisory-only seats: Template 15's
+#     evidence rule and Template 07's verdict-presence rule disregard
+#     their verdicts when counting verifier participation, so a D.5
+#     bench where EVERY seat is advisory-only is a GAP — the gate could
+#     never count a verifier artifact. Advisory seats still count
+#     toward the 3-family floor (verify-p3.sh parity; Template 15's
+#     "the three verifiers ... must between them cover every blocker
+#     with at least one direct-run or orchestrator-preflight
+#     verification" includes them on the bench).
 #
 # advisory_sidecars[] (non-cardinality) and supplemental_reviews[]
 # (same-provider passes that are NEVER strict-P3 receipts) are echoed on
@@ -185,6 +192,21 @@ def evidence_cap_of(fam):
     return None
 
 
+def advisory_only(fam):
+    """Resolved advisory-only status for a D.5 verifier seat (mirrors
+    verify-p3.sh's Template 15 halt-rule logic): explicit
+    evidence_cap: static-inspection, OR cap absent while any capability
+    is false (framework-default resolves to static-inspection —
+    framework.md § Framework-default evidence caps)."""
+    cap = evidence_cap_of(fam)
+    if cap == "static-inspection":
+        return True
+    caps = cap_matrix.get(fam)
+    if cap is None and isinstance(caps, dict):
+        return any(caps.get(k) is False for k in ("shell", "git", "test_runner"))
+    return False
+
+
 # --- Build table rows (B.1, B.2, B.3, D.2, D.3, D.5 — only phases
 # present in model_assignments or required by rules).
 TABLE_PHASES = ["B.1", "B.2", "B.3", "D.2", "D.3", "D.5"]
@@ -204,14 +226,17 @@ for ph in TABLE_PHASES:
         required = "meta-consolidator (or fast-path)"
     else:  # D.5
         show = True
-        required = ">=3 verifier families (non-author)"
+        required = ">=3 verifier families (non-author; >=1 with countable evidence)"
     if not show:
         continue
     tokens = []
     for fam, role in phase_pairs.get(ph, []):
         token = f"{fam}:{role}"
-        if ph == "D.5" and role == "verifier" and evidence_cap_of(fam) == "static-inspection":
-            token += f" [{fam}: evidence_cap=static-inspection -> advisory-only seat]"
+        if ph == "D.5" and role == "verifier" and advisory_only(fam):
+            cap_label = "evidence_cap=static-inspection"
+            if evidence_cap_of(fam) is None:
+                cap_label += " (framework-default)"
+            token += f" [{fam}: {cap_label} -> advisory-only seat]"
         tokens.append(token)
     if tokens:
         assigned = ", ".join(tokens)
@@ -268,6 +293,8 @@ for ph in ("B.3", "D.3"):
 
 d5_verifiers = fams_with_role("D.5", "verifier")
 d5_non_author = d5_verifiers - author_set
+d5_advisory = {f for f in d5_verifiers if advisory_only(f)}
+d5_countable = d5_non_author - d5_advisory
 if not d5_verifiers:
     add_gap(
         "D.5",
@@ -280,6 +307,33 @@ elif len(d5_non_author) < 3:
         "third distinct non-author verifier family",
         f"strict P3 requires >=3 distinct non-author verifier families on D.5; "
         f"found {len(d5_non_author)}: {sorted(d5_non_author)}",
+    )
+# Verifier-participation floor (issue #64 PR review): static-inspection
+# verifier verdicts are advisory — Template 15's evidence rule and
+# Template 07's verdict-presence rule disregard them when counting
+# verifier participation, so a bench where EVERY seat is advisory-only
+# can never satisfy the gate. >=1 countable (direct-run /
+# orchestrator-preflight capable) non-author verifier is required.
+if d5_verifiers and not d5_countable:
+    add_gap(
+        "D.5",
+        "countable-evidence verifier (direct-run / orchestrator-preflight)",
+        f"every assigned D.5 verifier family resolves to "
+        f"evidence_cap: static-inspection ({sorted(d5_advisory)}); advisory "
+        f"verdicts are disregarded when counting verifier participation "
+        f"(Template 15 evidence rule; Template 07 verdict-presence)",
+    )
+d5_advisory_note = None
+if d5_countable and d5_advisory:
+    remaining = (
+        f"{len(d5_countable)} countable verifier family remains"
+        if len(d5_countable) == 1
+        else f"{len(d5_countable)} countable verifier families remain"
+    )
+    d5_advisory_note = (
+        f"note: D.5 advisory-only seat(s) {sorted(d5_advisory)} do not count toward "
+        f"verifier participation at the final-approval gate (Template 15 evidence "
+        f"rule; Template 07 verdict-presence) — {remaining}."
     )
 
 # --- Summary lines.
@@ -325,6 +379,10 @@ if user_facing:
         "B.1 AND B.2 — plus D.2. A full B.2 round is mandatory even for a small fix "
         "(framework.md § P3 user-facing extension; verify-p3.sh enforces)."
     )
+
+if d5_advisory_note and (not phase_filter or phase_filter == "D.5"):
+    print()
+    print(d5_advisory_note)
 
 print()
 print(f"advisory sidecars (non-cardinality): {', '.join(advisory_items) if advisory_items else 'none'}")
