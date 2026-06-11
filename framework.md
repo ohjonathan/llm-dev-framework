@@ -604,7 +604,7 @@ forces some overlap) but MUST be mechanically visible.
    enforcement (separating the explicit `deliverable_author_family` /
    `deliverable_author_families` intent fields from
    `authoring_session_family`) shipped as F34 in v1.7.0 (R-31 /
-   ohjonathan/johnny-os#37): when an intent declares explicit author
+   adopter-repo issue #37): when an intent declares explicit author
    identity, B8.5 is a hard check that fails closed on reviewer/author
    overlap (`verify-family-dispatch.sh`, B8.5 F34 hard check). The
    `authoring_session_family` proxy described above is retained for
