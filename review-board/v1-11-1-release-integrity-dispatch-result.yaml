@@ -1019,3 +1019,80 @@ results:
     denied_models: []
     allowed_models: []
     active: false
+- dispatch_id: v1-11-1-release-integrity-D.2-codex-adversarial-r10
+  capture_id: v1-11-1-release-integrity-D.2-codex-adversarial-r10.r10.c20260612T232545Z.86439.fbbda1f36dbea9b7d1416199b677832f
+  round: 10
+  family: codex
+  actual_executed_family: codex
+  role: adversarial
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.139.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.139.0
+  provider_probe_hash: sha256:d9c31d7af3bfe91d559cf96862eb7940ef91c98adf82f9008c9454a021b2b845
+  model_id: auto
+  resolved_model: gpt-5.5
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - '-'
+  prompt_path: review-board/.prompts/v1-11-1-release-integrity-D.2-codex-adversarial-r10.r10.c20260612T232545Z.86439.fbbda1f36dbea9b7d1416199b677832f.md
+  prompt_sha256: sha256:62c816af44c52738e75d1146bd1c28a96e7fa6c9301978cf3e6c0f2b45dfe8c4
+  stdin_path: review-board/.prompts/v1-11-1-release-integrity-D.2-codex-adversarial-r10.r10.c20260612T232545Z.86439.fbbda1f36dbea9b7d1416199b677832f.md
+  stdin_sha256: sha256:62c816af44c52738e75d1146bd1c28a96e7fa6c9301978cf3e6c0f2b45dfe8c4
+  exit_code: 0
+  started_at: '2026-06-12T23:25:46Z'
+  ended_at: '2026-06-12T23:31:14Z'
+  raw_output_path: review-board/.raw/v1-11-1-release-integrity-D.2-codex-adversarial-r10.r10.c20260612T232545Z.86439.fbbda1f36dbea9b7d1416199b677832f.raw.txt
+  raw_output_hash: sha256:715b47f5a864bee95573ba3af9471a393475da7011bac3d0c68d1a51d9c4040d
+  stderr_path: review-board/.raw/v1-11-1-release-integrity-D.2-codex-adversarial-r10.r10.c20260612T232545Z.86439.fbbda1f36dbea9b7d1416199b677832f.stderr.txt
+  stderr_hash: sha256:919658489147754e9805c9ffdea91e5a5ac183ede8d5c64fb9208cffd0f96433
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/v1-11-1-release-integrity-D.2-codex-adversarial-r10.md
+  artifact_sha256: sha256:715b47f5a864bee95573ba3af9471a393475da7011bac3d0c68d1a51d9c4040d
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.5
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-06-12T23:25:46Z'
+    ended_at: '2026-06-12T23:31:14Z'
+    detected_429: false
+    stderr_tail_200: 'r, ADV-R10-1 shows the same-line conflicting-token rule is no
+      longer raw-line complete after `_strip_blocks()`, so the structural closure
+      required by this round is not satisfied.
+
+
+      tokens used
+
+      126,695'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  intent_model_restrictions:
+    family: codex
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false

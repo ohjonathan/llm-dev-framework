@@ -1839,7 +1839,19 @@ def _strip_blocks(text):
 def _first_visible_line(text):
     """First line whose RENDERED text is non-empty.
 
-    D.4 round-9 restructure (ADV-R9-1): selection now uses the same
+    Returns (line_no, stripped_line, raw_line):
+      - stripped_line comes from the block-stripped text and feeds the
+        visible-text MATCHER;
+      - raw_line is the original source line at the same line number
+        and feeds the conflicting-version-token rule, which is
+        specified on the RAW banner line (D.4 round-10 fix,
+        ADV-R10-1 — the round-9 restructure had the token rule
+        scanning the stripped line, so comment/script-embedded
+        conflicting tokens on the banner line stopped counting).
+        _strip_blocks preserves newline counts and only truncates
+        trailing content, so the line-number mapping is exact.
+
+    D.4 round-9 restructure (ADV-R9-1): selection uses the same
     visibility semantics as matching — comments and script/style
     blocks are stripped block-level first, link-reference definitions
     (escaped-bracket labels, ADV-R6-3; indented title continuations,
@@ -1847,6 +1859,7 @@ def _first_visible_line(text):
     is empty (pure tags, pure image spans) cannot be the banner line.
     A hidden line can therefore never shield the real title from the
     matcher or the conflicting-token rule."""
+    raw_lines = text.splitlines()
     after_ref_def = False
     for line_no, line in enumerate(_strip_blocks(text).splitlines(), 1):
         stripped = line.strip()
@@ -1863,8 +1876,9 @@ def _first_visible_line(text):
         after_ref_def = False
         if not _visible_text(stripped).strip():
             continue
-        return line_no, stripped
-    return 0, ""
+        raw_line = raw_lines[line_no - 1].strip() if line_no <= len(raw_lines) else stripped
+        return line_no, stripped, raw_line
+    return 0, "", ""
 
 
 for rel_name in policy["required_current_version_banners"]:
@@ -1882,14 +1896,14 @@ for rel_name in policy["required_current_version_banners"]:
         hits.append(("stale-version-banner", banner_rel, 0, "file missing"))
         continue
     banner_text = banner_path.read_text(encoding="utf-8", errors="replace")
-    first_line_no, first_line = _first_visible_line(banner_text)
+    first_line_no, first_line, first_raw_line = _first_visible_line(banner_text)
     if not banner_rx.search(_visible_text(first_line)):
         hits.append(
             (
                 "stale-version-banner",
                 banner_rel,
                 first_line_no,
-                f"{first_line}  [expected {banner_needle} per CHANGELOG.md]",
+                f"{first_raw_line}  [expected {banner_needle} per CHANGELOG.md]",
             )
         )
     else:
@@ -1905,10 +1919,13 @@ for rel_name in policy["required_current_version_banners"]:
         any_version_rx = re.compile(
             r"(?<![0-9A-Za-z.\-])v\d+\.\d+\.\d+(?![0-9A-Za-z.\-])"
         )
+        # D.4 round-10 fix (ADV-R10-1): the token rule scans the RAW
+        # source line, not the block-stripped one — comment/script-
+        # embedded conflicting tokens on the banner line must count.
         conflicting = sorted(
             {
                 tok
-                for tok in any_version_rx.findall(first_line)
+                for tok in any_version_rx.findall(first_raw_line)
                 if tok != banner_needle
             }
         )
@@ -1918,7 +1935,7 @@ for rel_name in policy["required_current_version_banners"]:
                     "conflicting-version-token",
                     banner_rel,
                     first_line_no,
-                    f"{first_line}  [token(s) {', '.join(conflicting)} conflict with {banner_needle} per CHANGELOG.md]",
+                    f"{first_raw_line}  [token(s) {', '.join(conflicting)} conflict with {banner_needle} per CHANGELOG.md]",
                 )
             )
 

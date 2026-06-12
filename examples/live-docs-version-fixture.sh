@@ -201,6 +201,16 @@ run_case "script content does not satisfy a versionless title" 1 "stale-version-
 printf '![logo](https://example.invalid/logo.svg)\n# Fixture Framework — v3.1.0\n\nbody.\n' >"$tmp/README.md"
 run_case "image-only first line yields to a current title beneath it" 0 "verify-live-docs: PASS"
 
+# Case 7v (D.2 round-10 ADV-R10-1): the conflicting-token rule scans the
+# RAW banner line — a comment-embedded non-current token on the banner
+# line fails even when the visible title is current.
+printf '# Fixture Framework — v3.1.0 <!-- v3.0.0 -->\n\nbody.\n' >"$tmp/README.md"
+run_case "comment-embedded conflicting token on the banner line fails" 1 "conflicting-version-token: README.md:1"
+
+# Case 7w (same invariant, script form on one line).
+printf '# Fixture Framework — v3.1.0 <script>/* v3.0.0 */</script>\n\nbody.\n' >"$tmp/README.md"
+run_case "script-embedded conflicting token on the banner line fails" 1 "conflicting-version-token: README.md:1"
+
 # Case 8 (D.2 review PEER-1, D3-3): banner policy paths must stay inside
 # the repo — an absolute path is rejected without being read.
 printf '# Fixture Framework — v3.1.0\n\nbody.\n' >"$tmp/README.md"

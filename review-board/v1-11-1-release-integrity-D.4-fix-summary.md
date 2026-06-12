@@ -190,11 +190,27 @@ stale-title class via line SELECTION rather than same-line leakage.
 
 Fixture now 29 assertions; suite green.
 
+## Round 10 (ADV-R10-1) — raw-line invariant restored
+
+The round-10 check
+(`review-board/v1-11-1-release-integrity-D.2-codex-adversarial-r10.md`)
+confirmed the round-9 closures and rendered-text selection hold, and
+caught a regression the round-9 restructure itself introduced: the
+conflicting-token rule was scanning the BLOCK-STRIPPED banner line, so
+comment/script-embedded conflicting tokens on the banner line stopped
+counting — violating the recorded raw-line invariant.
+
+| ID | Fix | Regression pin |
+|---|---|---|
+| ADV-R10-1 (blocker) | `_first_visible_line()` now returns (line_no, stripped_line, raw_line): selection and matching keep rendered-text semantics; the conflicting-token rule scans the RAW source line at the selected line number (exact mapping — block stripping preserves newline counts and only truncates trailing content). Hit messages report the raw line. | `examples/live-docs-version-fixture.sh` cases 7v–7w |
+
+Fixture now 31 assertions; suite green.
+
 ## Verdict
 
 Concur
 
-All findings through round 9 closed — both leak families (same-line
-hidden syntax; hidden-line selection) are now closed structurally, not
-per-vector. Round-10 final gate dispatched under the standing queue
-ruling.
+All findings through round 10 closed. Both structural closures hold by
+construction again: selection = first line with rendered text; matcher
+= visible text of that line; token rule = raw text of that same line.
+Round-11 final gate dispatched under the standing queue ruling.

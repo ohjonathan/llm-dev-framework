@@ -290,6 +290,27 @@ dispatches:
       demonstrable finding outside the queued versionless class.
     status: pending
 
+  # --- Phase D.2 round 11 — Final gate after restoring the raw-line
+  # token invariant (three-layer contract anchored to one line) ---
+  - dispatch_id: v1-11-1-release-integrity-D.2-codex-adversarial-r11
+    family: codex
+    role: adversarial
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1-11-1-release-integrity-D.2-codex-adversarial-r11.md
+    prompt_path: review-board/.prompts/v1-11-1-release-integrity-D.2-codex-adversarial-r11.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Round-11 final gate: ADV-R10-1 closed (token rule scans the raw
+      source line at the selected line number); verdict turns on the
+      three-layer contract + any new demonstrable finding outside the
+      queued versionless class.
+    status: pending
+
   - dispatch_id: v1-11-1-release-integrity-D.5-gemini-verifier
     family: gemini
     role: verifier
