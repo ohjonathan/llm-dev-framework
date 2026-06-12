@@ -63,6 +63,10 @@ checks=(
   "verify-p3.sh"
   "verify-pre-a.sh"
   "verify-gate-categories.sh"
+  # Static self-check (reserved names, entry shape) over the example
+  # manifests; the environment-dependent half is covered by
+  # examples/gate-env-fixture.sh further down.
+  "verify-gate-environment.sh"
   "verify-artifact-paths.sh"
   "verify-hygiene-exemptions.sh"
   "verify-cross-repo-dependencies.sh"

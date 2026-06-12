@@ -14,8 +14,18 @@
 # pattern alone cannot express the denylist.
 #
 # Usage:
-#   bash scripts/verify-gate-environment.sh --manifest <path> [--quiet]
+#   bash scripts/verify-gate-environment.sh [--manifest <path>] [--quiet]
 #                                           [--scope gate|smoke|all]
+#
+# Without --manifest the script runs the bundle self-check: it iterates
+# the bundled example manifests and applies STATIC rules only
+# (reserved-name denylist, entry shape) — the required-unset
+# environment check is deliberately skipped because it depends on the
+# caller environment, and the suite must not go green/red on ambient
+# env vars. The environment half is covered by
+# examples/gate-env-fixture.sh, which constructs controlled
+# environments. This mode exists so verify-all.sh regression-tests the
+# verifier itself at the bundle level (v1.11.0 suite wiring).
 #
 # --quiet suppresses the NAME / REQUIRED / SCOPE / STATE table on
 # success (the table still prints on failure).
@@ -31,13 +41,14 @@
 #
 # Exit codes:
 #   0 — no gate_env declared, or every entry valid and satisfiable
+#       (self-check mode: every example manifest passes the static rules)
 #   1 — reserved name declared, or required entry without default unset
 #   2 — python3/pyyaml missing or unreadable manifest
 
 set -u
 
 usage() {
-  echo "usage: verify-gate-environment.sh --manifest <path> [--quiet] [--scope gate|smoke|all]" >&2
+  echo "usage: verify-gate-environment.sh [--manifest <path>] [--quiet] [--scope gate|smoke|all]" >&2
 }
 
 manifest=""
@@ -76,14 +87,22 @@ while [[ $# -gt 0 ]]; do
   shift || true
 done
 
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+bundle="$(cd "$here/.." && pwd)"
+
+# No --manifest → bundle self-check over the example manifests,
+# static rules only (see header).
+static_only=0
 if [[ -z "$manifest" ]]; then
-  usage
-  exit 2
+  static_only=1
+  manifests=(
+    "$bundle/manifest/example-manifest.yaml"
+    "$bundle/manifest/example-user-facing-manifest.yaml"
+  )
+else
+  manifests=("$manifest")
 fi
-if [[ ! -r "$manifest" ]]; then
-  echo "verify-gate-environment: cannot read manifest: $manifest" >&2
-  exit 2
-fi
+
 if ! command -v python3 >/dev/null 2>&1; then
   echo "verify-gate-environment: SKIP (python3 missing)" >&2
   exit 2
@@ -93,14 +112,27 @@ if ! python3 -c "import yaml" >/dev/null 2>&1; then
   exit 2
 fi
 
-python3 - "$manifest" "$quiet" "$scope_filter" <<'PY'
+rc=0
+for m in "${manifests[@]}"; do
+  if [[ ! -r "$m" ]]; then
+    echo "verify-gate-environment: cannot read manifest: $m" >&2
+    exit 2
+  fi
+  if python3 - "$m" "$quiet" "$scope_filter" "$static_only" <<'PY'
 import os
 import sys
 
 import yaml
 
-manifest_path, quiet_flag, scope_filter = sys.argv[1], sys.argv[2], sys.argv[3]
+manifest_path, quiet_flag, scope_filter, static_flag = (
+    sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4],
+)
 quiet = quiet_flag == "1"
+# Static self-check: apply declaration-level rules only; never consult
+# os.environ, so the result cannot depend on the caller environment.
+# Output lines in --manifest mode are byte-pinned by
+# examples/gate-env-fixture.sh — only static mode may add the label.
+static_only = static_flag == "1"
 
 try:
     with open(manifest_path) as f:
@@ -111,7 +143,10 @@ except (OSError, yaml.YAMLError) as exc:
 
 entries = manifest.get("gate_env") or []
 if not entries:
-    print("verify-gate-environment: OK (no gate_env declared)")
+    if static_only:
+        print(f"verify-gate-environment: OK ({os.path.basename(manifest_path)}: no gate_env declared)")
+    else:
+        print("verify-gate-environment: OK (no gate_env declared)")
     sys.exit(0)
 
 RESERVED_EXACT = {"PATH", "IFS", "BASH_ENV", "ENV", "PYTHONSTARTUP"}
@@ -141,7 +176,9 @@ for entry in entries:
     # blocks scope gate|both before executing gate rows.
     in_scope = scope_filter == "all" or scope == "both" or scope == scope_filter
 
-    if name in os.environ:
+    if static_only:
+        state = "declaration-only (static self-check; caller environment not consulted)"
+    elif name in os.environ:
         state = "set (caller environment)"
     elif default is not None:
         state = f'unset (default "{default}" available)'
@@ -173,5 +210,22 @@ for line in unset_failures:
 if failed:
     sys.exit(1)
 
-print(f"verify-gate-environment: OK ({len(entries)} gate_env entries checked)")
+if static_only:
+    print(
+        f"verify-gate-environment: OK ({os.path.basename(manifest_path)}: "
+        f"{len(entries)} gate_env entries checked — static self-check)"
+    )
+else:
+    print(f"verify-gate-environment: OK ({len(entries)} gate_env entries checked)")
 PY
+  then
+    :
+  else
+    status=$?
+    if [[ $status -eq 2 ]]; then
+      exit 2
+    fi
+    rc=1
+  fi
+done
+exit "$rc"
