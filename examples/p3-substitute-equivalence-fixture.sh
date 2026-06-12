@@ -20,8 +20,10 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 if ! command -v python3 >/dev/null 2>&1 || ! python3 -c "import yaml" >/dev/null 2>&1; then
+  # exit 2 so the verify-all.sh ledger records a skip, not a pass
+  # (D.2 review PEER-3).
   echo "p3-substitute-equivalence-fixture: SKIP (python3/pyyaml missing)"
-  exit 0
+  exit 2
 fi
 
 failures=0
@@ -89,6 +91,19 @@ if [[ $rc -eq 0 ]] && ! grep -q "WARN: reviewer_family_substitutes" <<<"$out"; t
   echo "  PASS cross-provider substitute still passes cleanly at 1.11.1"
 else
   echo "  FAIL expected clean exit 0 for cross-provider substitute, got exit $rc"
+  failures=$((failures + 1))
+fi
+
+# Case 4 (D.2 review ADV-2): case-variant substitute "GPT-4" must NOT
+# bypass the equivalence gate at 1.11.1 — stems are normalized before
+# the table lookup.
+write_manifest "$tmp/new-gpt-case.yaml" "1.11.1" "GPT-4"
+rc=0
+out="$(bash "$script" --manifest "$tmp/new-gpt-case.yaml" 2>&1)" || rc=$?
+if [[ $rc -eq 1 ]] && grep -q "shares a provider equivalence class" <<<"$out"; then
+  echo "  PASS case-variant GPT-4 substitute FAILs at 1.11.1 (stem normalization)"
+else
+  echo "  FAIL expected exit 1 for case-variant GPT-4 substitute, got exit $rc"
   failures=$((failures + 1))
 fi
 

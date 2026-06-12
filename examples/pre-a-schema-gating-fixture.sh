@@ -18,17 +18,22 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 if ! command -v check-jsonschema >/dev/null 2>&1; then
+  # exit 2 so the verify-all.sh ledger records a skip, not a pass
+  # (D.2 review PEER-3).
   echo "pre-a-schema-gating-fixture: SKIP (check-jsonschema missing)"
-  exit 0
+  exit 2
 fi
 if ! command -v python3 >/dev/null 2>&1 || ! python3 -c "import yaml" >/dev/null 2>&1; then
   echo "pre-a-schema-gating-fixture: SKIP (python3/pyyaml missing)"
-  exit 0
+  exit 2
 fi
 
-# Derive the three cases from the bundled user-facing example (which
-# declares pre_a.entry: proposal AND artifacts.proposal_verdict) so the
-# fixture tracks the example's shape instead of duplicating it.
+# Derive the cases from the bundled user-facing example (which declares
+# pre_a.entry: proposal AND artifacts.proposal_verdict) so the fixture
+# tracks the example's shape instead of duplicating it. All three pre-A
+# entry variants are pinned (D.2 review PEER-1 / ALIGN-1): for each of
+# proposal/triage/validation, the matching artifact field is required
+# at 1.11.1, not required at 1.11.0, and accepted when present.
 python3 - "$bundle" "$tmp" <<'PY'
 import copy
 import sys
@@ -45,22 +50,35 @@ if entry != "proposal":
         f"pre_a.entry is {entry!r}, expected 'proposal'"
     )
 
-c1 = copy.deepcopy(base)
-c1["manifest_version"] = "1.11.1"
-c1["artifacts"].pop("proposal_verdict", None)
-with open(f"{tmp}/new-missing.yaml", "w") as f:
-    yaml.safe_dump(c1, f)
+PAIRS = {
+    "proposal": "proposal_verdict",
+    "triage": "triage_report",
+    "validation": "validation_run_report",
+}
 
-c2 = copy.deepcopy(base)
-c2["manifest_version"] = "1.11.0"
-c2["artifacts"].pop("proposal_verdict", None)
-with open(f"{tmp}/old-missing.yaml", "w") as f:
-    yaml.safe_dump(c2, f)
+for entry_name, artifact_field in PAIRS.items():
+    stem = copy.deepcopy(base)
+    stem["pre_a"]["entry"] = entry_name
+    # Strip all three pre-A artifact fields, then add back only what
+    # each case needs.
+    for f_ in PAIRS.values():
+        stem["artifacts"].pop(f_, None)
 
-c3 = copy.deepcopy(base)
-c3["manifest_version"] = "1.11.1"
-with open(f"{tmp}/new-present.yaml", "w") as f:
-    yaml.safe_dump(c3, f)
+    c1 = copy.deepcopy(stem)
+    c1["manifest_version"] = "1.11.1"
+    with open(f"{tmp}/{entry_name}-new-missing.yaml", "w") as fh:
+        yaml.safe_dump(c1, fh)
+
+    c2 = copy.deepcopy(stem)
+    c2["manifest_version"] = "1.11.0"
+    with open(f"{tmp}/{entry_name}-old-missing.yaml", "w") as fh:
+        yaml.safe_dump(c2, fh)
+
+    c3 = copy.deepcopy(stem)
+    c3["manifest_version"] = "1.11.1"
+    c3["artifacts"][artifact_field] = f"docs/reviews/pre-a-{entry_name}-artifact.md"
+    with open(f"{tmp}/{entry_name}-new-present.yaml", "w") as fh:
+        yaml.safe_dump(c3, fh)
 PY
 
 failures=0
@@ -77,9 +95,11 @@ expect() {
   fi
 }
 
-expect new-missing.yaml fail "1.11.1 + pre_a proposal without proposal_verdict is rejected"
-expect old-missing.yaml pass "identical manifest stamped 1.11.0 still validates (additive compat)"
-expect new-present.yaml pass "1.11.1 with proposal_verdict declared validates"
+for entry_name in proposal triage validation; do
+  expect "$entry_name-new-missing.yaml" fail "1.11.1 + pre_a $entry_name without its artifact is rejected"
+  expect "$entry_name-old-missing.yaml" pass "pre_a $entry_name stamped 1.11.0 without artifact still validates (additive compat)"
+  expect "$entry_name-new-present.yaml" pass "1.11.1 + pre_a $entry_name with its artifact validates"
+done
 
 if [[ $failures -gt 0 ]]; then
   echo "pre-a-schema-gating-fixture: FAIL ($failures assertion(s) failed)"

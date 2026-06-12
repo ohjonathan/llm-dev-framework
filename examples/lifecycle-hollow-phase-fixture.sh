@@ -20,8 +20,10 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 if ! command -v python3 >/dev/null 2>&1 || ! python3 -c "import yaml" >/dev/null 2>&1; then
+  # exit 2 so the verify-all.sh ledger records a skip, not a pass
+  # (D.2 review PEER-3).
   echo "lifecycle-hollow-phase-fixture: SKIP (python3/pyyaml missing)"
-  exit 0
+  exit 2
 fi
 
 failures=0
@@ -108,6 +110,37 @@ if ! grep -q "present but hollow" <<<"$out" && grep -q "status=review_pending" <
   echo "  PASS fully-assigned manifest clears the hollow checks"
 else
   echo "  FAIL fully-assigned manifest tripped the hollow check; exit $rc"
+  failures=$((failures + 1))
+fi
+
+# Case 5 (D.2 review ADV-1): an engineering role keyed by an EMPTY
+# family ({"": peer}) must not satisfy the hollow check — empty
+# families contribute no expected receipt tuples downstream.
+cat >"$tmp/empty-family.yaml" <<'YAML'
+manifest_version: "1.7.1"
+id: lifecycle-hollow-phase-fixture
+model_assignments:
+  - phase: A
+    assignments:
+      codex-cli: spec-author
+  - phase: B.1
+    assignments:
+      "": peer
+  - phase: D.2
+    assignments:
+      claude-sonnet: peer
+      gemini-cli: adversarial
+      mistral-large: alignment
+  - phase: D.5
+    assignments:
+      claude-sonnet: verifier
+YAML
+rc=0
+out="$(bash "$script" "$tmp/empty-family.yaml" --mode strict-p3 2>&1)" || rc=$?
+if [[ $rc -eq 1 ]] && grep -q "B.1 present but hollow for strict-P3" <<<"$out"; then
+  echo "  PASS empty-family engineering role does not satisfy the hollow check"
+else
+  echo "  FAIL expected exit 1 + hollow-B.1 diagnostic for empty-family role, got exit $rc"
   failures=$((failures + 1))
 fi
 

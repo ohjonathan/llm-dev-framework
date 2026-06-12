@@ -20,8 +20,10 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 if ! command -v python3 >/dev/null 2>&1 || ! python3 -c "import yaml" >/dev/null 2>&1; then
+  # exit 2 so the verify-all.sh ledger records a skip, not a pass
+  # (D.2 review PEER-3).
   echo "gate-commands-strict-fixture: SKIP (python3/pyyaml missing)"
-  exit 0
+  exit 2
 fi
 
 failures=0
@@ -88,6 +90,26 @@ if [[ $rc -eq 0 ]]; then
   echo "  PASS all-green manifest still exits 0"
 else
   echo "  FAIL expected exit 0 for all-green manifest, got exit $rc"
+  failures=$((failures + 1))
+fi
+
+# Case 4 (D.2 review ADV-3): a malformed numeric threshold ("gte:")
+# must fail closed as malformed, not coerce to 0 and pass.
+cat >"$tmp/malformed-expect.yaml" <<'YAML'
+manifest_version: "1.11.0"
+id: gate-commands-strict-fixture-malformed
+scope:
+  cardinality_assertions:
+    - name: bad-empty-n
+      command: "echo 5"
+      expect: "gte:"
+YAML
+rc=0
+out="$(bash "$script" --manifest "$tmp/malformed-expect.yaml" 2>&1)" || rc=$?
+if [[ $rc -eq 1 ]] && grep -q "malformed numeric expectation" <<<"$out"; then
+  echo "  PASS malformed threshold 'gte:' fails closed"
+else
+  echo "  FAIL expected exit 1 + malformed-expectation diagnostic, got exit $rc"
   failures=$((failures + 1))
 fi
 

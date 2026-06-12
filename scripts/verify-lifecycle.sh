@@ -1161,9 +1161,14 @@ if mode == "strict-p3":
         # on its own). Safe at >=1.7.1: any manifest passing the
         # documented four-check flow already has non-hollow B.1/D.2.
         def _engineering_role_present(phase_name):
+            # D.4 fix for D.2 review ADV-1: an engineering role keyed by
+            # an empty family ({"": peer}) must not count — empty
+            # families are dropped by the expected-tuple builder below,
+            # so they contribute no receipts and the phase is still
+            # hollow in evidence terms.
             return any(
-                (role or "").strip() in ENGINEERING_ROLES
-                for _fam, role in collect_assignments(phase_name).items()
+                fam and (role or "").strip() in ENGINEERING_ROLES
+                for fam, role in collect_assignments(phase_name).items()
             )
 
         if "B.1" not in phases_present:

@@ -604,17 +604,40 @@ for path in paths:
             # literal-stem hits keep failing at every version >= 1.2.0
             # exactly as before.
             literal_hit = sub_provider in author_providers
+            # D.4 fix for D.2 review ADV-2: normalize stems (strip +
+            # lowercase) before the equivalence-table lookup so a
+            # case-variant substitute like "GPT-4" cannot bypass the
+            # openai class. The literal comparison above deliberately
+            # stays case-sensitive — it FAILs at >= 1.2.0 and
+            # normalizing it would be an ungated tightening; the
+            # normalized comparison lives only on this version-gated
+            # equivalence path.
+            def _norm_stem(family):
+                if not family:
+                    return ""
+                return str(family).strip().lower().split("-", 1)[0]
+
+            def _norm_class(family):
+                return _equivalence_class(_norm_stem(family))
+
             equivalence_hit = any(
-                _same_provider(substitute, af) for af in author_families if af
+                _norm_class(substitute) == _norm_class(af)
+                for af in author_families
+                if af
             )
             if literal_hit or (
                 equivalence_hit
                 and _version_tuple(manifest_version) >= (1, 11, 1)
             ):
-                sub_class = _equivalence_class(sub_provider)
+                sub_class = _norm_class(substitute)
                 author_classes = sorted(
-                    {_equivalence_class(ap) for ap in author_providers}
+                    {_norm_class(af) for af in author_families if af}
                 )
+                # D.4 fix for D.2 review PEER-2: the message no longer
+                # recommends cross_provider_adversarial_passes[] — that
+                # waiver is validated for direct adversarial
+                # assignments only; this substitute path does not
+                # consult it.
                 print(
                     f"verify-p3: {path}: reviewer_family_substitutes[{i}] "
                     f"substitute {substitute!r} (provider {sub_provider!r}, "
@@ -622,16 +645,17 @@ for path in paths:
                     f"equivalence class with author families "
                     f"{sorted(author_providers)!r} (classes {author_classes}; "
                     f"ADR 0007 §4). v1.2 adversarial-family invariant applies "
-                    f"to substitutes too — pick a cross-provider substitute "
-                    f"or add a cross_provider_adversarial_passes[] entry "
-                    f"covering this swap.",
+                    f"to substitutes too — declare a substitute from a "
+                    f"different vendor (the cross_provider_adversarial_passes[] "
+                    f"waiver applies to direct adversarial assignments, not "
+                    f"substitutes).",
                     file=sys.stderr,
                 )
                 overall_rc = 1
             elif equivalence_hit:
-                sub_class = _equivalence_class(sub_provider)
+                sub_class = _norm_class(substitute)
                 author_classes = sorted(
-                    {_equivalence_class(ap) for ap in author_providers}
+                    {_norm_class(af) for af in author_families if af}
                 )
                 print(
                     f"verify-p3: {path}: WARN: reviewer_family_substitutes[{i}] "

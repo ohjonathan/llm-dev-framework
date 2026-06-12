@@ -325,6 +325,17 @@ check_row() {
     gte:*|lte:*|eq:*)
       local op="${expect%%:*}"
       local n="${expect#*:}"
+      # D.4 fix for D.2 review ADV-3: a malformed threshold (e.g. bare
+      # "gte:") used to be coerced to 0 by [[ -ge ]] and false-pass.
+      # Fail closed as a malformed expectation instead; schema
+      # validation rejects this shape in the full suite, this guards
+      # the standalone runner.
+      if ! [[ "$n" =~ ^-?[0-9]+$ ]]; then
+        failed=$((failed + 1))
+        rc=1
+        echo "  FAIL  $category/$id — malformed numeric expectation '$expect' (threshold must be an integer)"
+        return
+      fi
       local got
       got="$(printf '%s' "$out" | awk 'NR==1 {gsub(/[[:space:]]/, ""); print}')"
       if ! [[ "$got" =~ ^-?[0-9]+$ ]]; then
