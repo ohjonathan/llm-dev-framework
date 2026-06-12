@@ -1806,22 +1806,54 @@ def _visible_text(line):
     return _strip_html_tags(text)
 
 
-def _first_visible_line(text):
-    """First non-blank rendered line: skips HTML comments and Markdown
-    link-reference definitions (`[label]: ...` — including the
-    `[//]: # (comment)` idiom), which render as nothing.
+_RAW_BLOCK_RX = re.compile(
+    r"<(script|style)\b[^>]*>.*?</\1\s*>", re.IGNORECASE | re.DOTALL
+)
+_RAW_BLOCK_OPEN_RX = re.compile(r"<(script|style)\b", re.IGNORECASE)
+_COMMENT_BLOCK_RX = re.compile(r"<!--.*?-->", re.DOTALL)
 
-    D.4 round-6 fixes: the label pattern accepts escaped brackets
-    (ADV-R6-3), and a definition's optional INDENTED quoted-title
-    continuation line is skipped too (ADV-R6-2)."""
-    in_comment = False
+
+def _strip_blocks(text):
+    """Strip content that renders as nothing at BLOCK level: HTML
+    comments (possibly multi-line) and script/style elements INCLUDING
+    their bodies (D.4 round-9 fix, ADV-R9-1 — script content is never
+    rendered text, and a script line must not be selectable as the
+    banner line). Unterminated blocks strip to end of file
+    (fail-closed). Replacements preserve newline counts so reported
+    line numbers stay meaningful."""
+
+    def _keep_newlines(m):
+        return "\n" * m.group(0).count("\n")
+
+    text = _COMMENT_BLOCK_RX.sub(_keep_newlines, text)
+    m = re.search(r"<!--", text)
+    if m:
+        text = text[: m.start()]
+    text = _RAW_BLOCK_RX.sub(_keep_newlines, text)
+    m = _RAW_BLOCK_OPEN_RX.search(text)
+    if m:
+        text = text[: m.start()]
+    return text
+
+
+def _first_visible_line(text):
+    """First line whose RENDERED text is non-empty.
+
+    D.4 round-9 restructure (ADV-R9-1): selection now uses the same
+    visibility semantics as matching — comments and script/style
+    blocks are stripped block-level first, link-reference definitions
+    (escaped-bracket labels, ADV-R6-3; indented title continuations,
+    ADV-R6-2) are skipped, and any remaining line whose _visible_text
+    is empty (pure tags, pure image spans) cannot be the banner line.
+    A hidden line can therefore never shield the real title from the
+    matcher or the conflicting-token rule."""
     after_ref_def = False
-    for line_no, line in enumerate(text.splitlines(), 1):
+    for line_no, line in enumerate(_strip_blocks(text).splitlines(), 1):
         stripped = line.strip()
         if not stripped:
             after_ref_def = False
             continue
-        if not in_comment and re.match(r"^\[(?:[^\]\\]|\\.)*\]:", stripped):
+        if re.match(r"^\[(?:[^\]\\]|\\.)*\]:", stripped):
             after_ref_def = True
             continue
         if after_ref_def and re.match(r"^\s*([\"'(]).*[\"')]\s*$", line):
@@ -1829,24 +1861,9 @@ def _first_visible_line(text):
             after_ref_def = False
             continue
         after_ref_def = False
-        scan = stripped
-        while scan:
-            if in_comment:
-                end = scan.find("-->")
-                if end < 0:
-                    scan = ""
-                    continue
-                in_comment = False
-                scan = scan[end + 3:].strip()
-            else:
-                start = scan.find("<!--")
-                if start < 0:
-                    return line_no, scan
-                visible = scan[:start].strip()
-                if visible:
-                    return line_no, stripped
-                in_comment = True
-                scan = scan[start + 4:]
+        if not _visible_text(stripped).strip():
+            continue
+        return line_no, stripped
     return 0, ""
 
 

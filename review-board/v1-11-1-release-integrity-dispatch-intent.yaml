@@ -269,6 +269,27 @@ dispatches:
       finding OUTSIDE the versionless class.
     status: pending
 
+  # --- Phase D.2 round 10 — Final gate after the selection-semantics
+  # restructure (both leak families structurally closed) ---
+  - dispatch_id: v1-11-1-release-integrity-D.2-codex-adversarial-r10
+    family: codex
+    role: adversarial
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1-11-1-release-integrity-D.2-codex-adversarial-r10.md
+    prompt_path: review-board/.prompts/v1-11-1-release-integrity-D.2-codex-adversarial-r10.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Round-10 final gate: ADV-R9-1 closed via rendered-text line
+      selection (_strip_blocks + visible-emptiness skip); verdict
+      turns on round-9 closures + both structural closures + any new
+      demonstrable finding outside the queued versionless class.
+    status: pending
+
   - dispatch_id: v1-11-1-release-integrity-D.5-gemini-verifier
     family: gemini
     role: verifier

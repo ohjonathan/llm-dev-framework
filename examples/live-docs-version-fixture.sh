@@ -181,6 +181,26 @@ run_case "image alt text does not satisfy a versionless title" 1 "stale-version-
 printf '# Fixture Framework — v3.1.0 ![build](https://example.invalid/badge.svg)\n\nbody.\n' >"$tmp/README.md"
 run_case "current title with an image badge still passes" 0 "verify-live-docs: PASS"
 
+# Case 7r (D.2 round-9 ADV-R9-1): a script element above a stale title
+# renders to nothing and must not be selectable as the banner line.
+printf '<script>/* v3.1.0 */</script>\n# Fixture Framework — v3.0.0\n\nbody.\n' >"$tmp/README.md"
+run_case "script element does not shield a stale visible title" 1 "stale-version-banner: README.md:2"
+
+# Case 7s (D.2 round-9): multi-line script bodies are stripped
+# block-level — content lines inside the element are not banner lines.
+printf '<script>\nconst v = "v3.1.0";\n</script>\n# Fixture Framework — v3.0.0\n\nbody.\n' >"$tmp/README.md"
+run_case "multi-line script body does not shield a stale visible title" 1 "stale-version-banner: README.md:4"
+
+# Case 7t (round-9 queued-hardening, closed by the same restructure):
+# a versionless title cannot pass via hidden script content either.
+printf '<script>/* v3.1.0 */</script>\n# Fixture Framework\n\nbody.\n' >"$tmp/README.md"
+run_case "script content does not satisfy a versionless title" 1 "stale-version-banner: README.md:2"
+
+# Case 7u (positive control): an image-only first line is skipped and a
+# current title on the next line passes.
+printf '![logo](https://example.invalid/logo.svg)\n# Fixture Framework — v3.1.0\n\nbody.\n' >"$tmp/README.md"
+run_case "image-only first line yields to a current title beneath it" 0 "verify-live-docs: PASS"
+
 # Case 8 (D.2 review PEER-1, D3-3): banner policy paths must stay inside
 # the repo — an absolute path is rejected without being read.
 printf '# Fixture Framework — v3.1.0\n\nbody.\n' >"$tmp/README.md"

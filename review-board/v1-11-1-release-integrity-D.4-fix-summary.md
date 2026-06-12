@@ -171,9 +171,30 @@ the anti-pattern the v1.12.0 slice exists to end.
 
 Fixture now 25 assertions; suite green.
 
+## Round 9 (ADV-R9-1) — selection-semantics restructure
+
+The round-9 check
+(`review-board/v1-11-1-release-integrity-D.2-codex-adversarial-r9.md`)
+honored the queue ruling (one versionless vector reported as
+queued-hardening) and correctly escalated ADV-R9-1 as OUTSIDE the
+queued class: a `<script>` line renders to nothing but was selected as
+the banner line, shielding the real stale title on the next line from
+both the matcher and the conflicting-token rule — reopening the
+stale-title class via line SELECTION rather than same-line leakage.
+
+| ID | Fix | Regression pin |
+|---|---|---|
+| ADV-R9-1 (blocker) | Selection now uses the same visibility semantics as matching: `_strip_blocks()` removes HTML comments and script/style elements INCLUDING bodies block-level (multi-line, case-insensitive, fail-closed on unterminated, newline-preserving for line numbers), and `_first_visible_line()` skips any remaining line whose `_visible_text` is empty. A hidden line can never be the banner line; the first RENDERING line is checked by both rules. | `examples/live-docs-version-fixture.sh` cases 7r–7s |
+| (bonus) round-9 queued-hardening item | Closed by the same restructure — script content is stripped entirely, so it cannot satisfy a versionless title either. | case 7t |
+| (positive control) | An image-only first line yields to the real title beneath it. | case 7u |
+
+Fixture now 29 assertions; suite green.
+
 ## Verdict
 
 Concur
 
-All findings through round 8 closed; round-9 final gate dispatched
-under the recorded queue ruling.
+All findings through round 9 closed — both leak families (same-line
+hidden syntax; hidden-line selection) are now closed structurally, not
+per-vector. Round-10 final gate dispatched under the standing queue
+ruling.
