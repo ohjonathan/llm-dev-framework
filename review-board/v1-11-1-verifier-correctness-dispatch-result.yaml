@@ -312,3 +312,313 @@ results:
     denied_models: []
     allowed_models: []
     active: false
+- dispatch_id: v1-11-1-verifier-correctness-D.2-codex-adversarial-r2
+  capture_id: v1-11-1-verifier-correctness-D.2-codex-adversarial-r2.r1.c20260612T053432Z.61235.0ae155aa17cffc59ba1eee987a9ece1c
+  round: 1
+  family: codex
+  actual_executed_family: codex
+  role: adversarial
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.139.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.139.0
+  provider_probe_hash: sha256:d9c31d7af3bfe91d559cf96862eb7940ef91c98adf82f9008c9454a021b2b845
+  model_id: auto
+  resolved_model: gpt-5.5
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - '-'
+  prompt_path: review-board/.prompts/v1-11-1-verifier-correctness-D.2-codex-adversarial-r2.r1.c20260612T053432Z.61235.0ae155aa17cffc59ba1eee987a9ece1c.md
+  prompt_sha256: sha256:e0c85e781bfbf10e4039bf7bcc23f2b4bcb01c8e42dfc7389b69ebe785e19690
+  stdin_path: review-board/.prompts/v1-11-1-verifier-correctness-D.2-codex-adversarial-r2.r1.c20260612T053432Z.61235.0ae155aa17cffc59ba1eee987a9ece1c.md
+  stdin_sha256: sha256:e0c85e781bfbf10e4039bf7bcc23f2b4bcb01c8e42dfc7389b69ebe785e19690
+  exit_code: 0
+  started_at: '2026-06-12T05:34:32Z'
+  ended_at: '2026-06-12T05:42:02Z'
+  raw_output_path: review-board/.raw/v1-11-1-verifier-correctness-D.2-codex-adversarial-r2.r1.c20260612T053432Z.61235.0ae155aa17cffc59ba1eee987a9ece1c.raw.txt
+  raw_output_hash: sha256:75aa3a690b0f9cedc75baba7cc9e17db83b174f97a7409b080da504f21b0e762
+  stderr_path: review-board/.raw/v1-11-1-verifier-correctness-D.2-codex-adversarial-r2.r1.c20260612T053432Z.61235.0ae155aa17cffc59ba1eee987a9ece1c.stderr.txt
+  stderr_hash: sha256:9acf1199d2ab2100a65d34df89637eb7bce98d13c6d8ca6ce03c2525c7d6ffc3
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/v1-11-1-verifier-correctness-D.2-codex-adversarial-r2.md
+  artifact_sha256: sha256:75aa3a690b0f9cedc75baba7cc9e17db83b174f97a7409b080da504f21b0e762
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.5
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-06-12T05:34:32Z'
+    ended_at: '2026-06-12T05:42:02Z'
+    detected_429: false
+    stderr_tail_200: 'D3-2 are closed on the requested attack surfaces. I am requesting
+      changes for the new schema-protected standalone `verify-p3.sh` false-pass above,
+      not for a surviving D.3 blocker.
+
+      tokens used
+
+      186,536'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_transcript_promoted
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  raw_transcript_sha256: sha256:75aa3a690b0f9cedc75baba7cc9e17db83b174f97a7409b080da504f21b0e762
+  promoted_artifact_sha256: sha256:75aa3a690b0f9cedc75baba7cc9e17db83b174f97a7409b080da504f21b0e762
+  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/v1-11-1-verifier-correctness-D.2-codex-adversarial-r2.md'
+  intent_model_restrictions:
+    family: codex
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+  superseded_by_capture_id: v1-11-1-verifier-correctness-D.2-codex-adversarial-r2.r2.c20260612T054715Z.73602.88c3978cce2d6b26d9baec27000764b2
+  superseded_at: '2026-06-12T05:54:21Z'
+  supersession_reason: redispatch round 2
+- dispatch_id: v1-11-1-verifier-correctness-D.5-gemini-verifier
+  capture_id: v1-11-1-verifier-correctness-D.5-gemini-verifier.r1.c20260612T054202Z.71988.6703c303c5a9ac3744f589a852d1906b
+  round: 1
+  family: gemini
+  actual_executed_family: gemini
+  role: verifier
+  execution_provider: gemini
+  execution_cli: agy
+  resolved_executable: /Users/jonathanoh/.local/bin/agy
+  resolved_executable_realpath: /Users/jonathanoh/.local/bin/agy
+  cli_version: 1.0.7
+  provider_probe_hash: sha256:e9f981f1154c92381d63b653cfbfc79be92c3f6cc95e0915a5e5c19f3924ca58
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - agy
+  - --sandbox
+  - --print
+  - --print-timeout
+  - 10m
+  prompt_path: review-board/.prompts/v1-11-1-verifier-correctness-D.5-gemini-verifier.r1.c20260612T054202Z.71988.6703c303c5a9ac3744f589a852d1906b.md
+  prompt_sha256: sha256:e304cdce9d034b748adbd04a1e48b59c07df77b71e03d6bc871f79eea0c51fbe
+  stdin_path: review-board/.prompts/v1-11-1-verifier-correctness-D.5-gemini-verifier.r1.c20260612T054202Z.71988.6703c303c5a9ac3744f589a852d1906b.md
+  stdin_sha256: sha256:e304cdce9d034b748adbd04a1e48b59c07df77b71e03d6bc871f79eea0c51fbe
+  exit_code: 0
+  started_at: '2026-06-12T05:42:04Z'
+  ended_at: '2026-06-12T05:43:02Z'
+  raw_output_path: review-board/.raw/v1-11-1-verifier-correctness-D.5-gemini-verifier.r1.c20260612T054202Z.71988.6703c303c5a9ac3744f589a852d1906b.raw.txt
+  raw_output_hash: sha256:fe3304fcd62766cac5bf6fcb07dd002e576b94e5bdcb994b0584594d7ba9bfa7
+  stderr_path: review-board/.raw/v1-11-1-verifier-correctness-D.5-gemini-verifier.r1.c20260612T054202Z.71988.6703c303c5a9ac3744f589a852d1906b.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: static-inspection
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/v1-11-1-verifier-correctness-D.5-gemini-verifier.md
+  artifact_sha256: sha256:fe3304fcd62766cac5bf6fcb07dd002e576b94e5bdcb994b0584594d7ba9bfa7
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-06-12T05:42:04Z'
+    ended_at: '2026-06-12T05:43:02Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: false
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_stdout
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  credential_class: unknown
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: agy
+    denied_models: []
+    allowed_models: []
+    active: false
+  gemini_via_agy_substrate: true
+  superseded_by_capture_id: v1-11-1-verifier-correctness-D.5-gemini-verifier.r1.c20260612T054419Z.72603.13a64a45a7f4e33cca665b8cdc01a22c
+  superseded_at: '2026-06-12T05:46:45Z'
+  supersession_reason: redispatch round 1
+- dispatch_id: v1-11-1-verifier-correctness-D.5-gemini-verifier
+  capture_id: v1-11-1-verifier-correctness-D.5-gemini-verifier.r1.c20260612T054419Z.72603.13a64a45a7f4e33cca665b8cdc01a22c
+  round: 1
+  family: gemini
+  actual_executed_family: gemini
+  role: verifier
+  execution_provider: gemini
+  execution_cli: gemini
+  resolved_executable: /opt/homebrew/bin/gemini
+  resolved_executable_realpath: /opt/homebrew/Cellar/gemini-cli/0.44.0/libexec/lib/node_modules/@google/gemini-cli/bundle/gemini.js
+  cli_version: 0.44.0
+  provider_probe_hash: sha256:99baa89c145382ab7fe63b66e7aa650d76f8293fde6ce8c3d6c486a7dc45ceca
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - gemini
+  - -p
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/v1-11-1-verifier-correctness-D.5-gemini-verifier.r1.c20260612T054419Z.72603.13a64a45a7f4e33cca665b8cdc01a22c.md
+  prompt_sha256: sha256:e304cdce9d034b748adbd04a1e48b59c07df77b71e03d6bc871f79eea0c51fbe
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-06-12T05:44:20Z'
+  ended_at: '2026-06-12T05:46:45Z'
+  raw_output_path: review-board/.raw/v1-11-1-verifier-correctness-D.5-gemini-verifier.r1.c20260612T054419Z.72603.13a64a45a7f4e33cca665b8cdc01a22c.raw.txt
+  raw_output_hash: sha256:60ba316e6e29b36bd5b1ac9fe5a5059497497d18453eaa47d2dd21e2ddc7f7e7
+  stderr_path: review-board/.raw/v1-11-1-verifier-correctness-D.5-gemini-verifier.r1.c20260612T054419Z.72603.13a64a45a7f4e33cca665b8cdc01a22c.stderr.txt
+  stderr_hash: sha256:a649a3bc14792a3d2f0d5ea454f204fa91a68500001141036da1dc8e8c76e59f
+  evidence_cap: static-inspection
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/v1-11-1-verifier-correctness-D.5-gemini-verifier.md
+  artifact_sha256: sha256:60ba316e6e29b36bd5b1ac9fe5a5059497497d18453eaa47d2dd21e2ddc7f7e7
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-06-12T05:44:20Z'
+    ended_at: '2026-06-12T05:46:45Z'
+    detected_429: true
+    stderr_tail_200: "-color support is recommended for a better visual experience.\n\
+      Attempt 1 failed with status 429. Retrying with backoff... _GaxiosError: [{\n\
+      \  \"error\": {\n    \"code\": 429,\n    \"message\": \"N"
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: recovered-internal-retry
+  artifact_source: raw_stdout
+  artifact_write_conflict: true
+  artifact_prewrite_sha256: sha256:fe3304fcd62766cac5bf6fcb07dd002e576b94e5bdcb994b0584594d7ba9bfa7
+  gemini_429_caveat: stderr_throttle_warning
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: gemini
+    denied_models: []
+    allowed_models: []
+    active: false
+  expected_cli: gemini
+  intent_expected_cli: agy
+  expected_cli_override_applied: true
+  supersedes_capture_ids:
+  - v1-11-1-verifier-correctness-D.5-gemini-verifier.r1.c20260612T054202Z.71988.6703c303c5a9ac3744f589a852d1906b
+- dispatch_id: v1-11-1-verifier-correctness-D.2-codex-adversarial-r2
+  capture_id: v1-11-1-verifier-correctness-D.2-codex-adversarial-r2.r2.c20260612T054715Z.73602.88c3978cce2d6b26d9baec27000764b2
+  round: 2
+  family: codex
+  actual_executed_family: codex
+  role: adversarial
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.139.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.139.0
+  provider_probe_hash: sha256:d9c31d7af3bfe91d559cf96862eb7940ef91c98adf82f9008c9454a021b2b845
+  model_id: auto
+  resolved_model: gpt-5.5
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - '-'
+  prompt_path: review-board/.prompts/v1-11-1-verifier-correctness-D.2-codex-adversarial-r2.r2.c20260612T054715Z.73602.88c3978cce2d6b26d9baec27000764b2.md
+  prompt_sha256: sha256:52be33308175632a384027cb7064df47bcfe70765325fd87e2d91027e0d6efe6
+  stdin_path: review-board/.prompts/v1-11-1-verifier-correctness-D.2-codex-adversarial-r2.r2.c20260612T054715Z.73602.88c3978cce2d6b26d9baec27000764b2.md
+  stdin_sha256: sha256:52be33308175632a384027cb7064df47bcfe70765325fd87e2d91027e0d6efe6
+  exit_code: 0
+  started_at: '2026-06-12T05:47:15Z'
+  ended_at: '2026-06-12T05:54:21Z'
+  raw_output_path: review-board/.raw/v1-11-1-verifier-correctness-D.2-codex-adversarial-r2.r2.c20260612T054715Z.73602.88c3978cce2d6b26d9baec27000764b2.raw.txt
+  raw_output_hash: sha256:bf63e3ac2fc1316fce8fc64c2d14fe92a1d66af9709c4a6e67cbc06935de063e
+  stderr_path: review-board/.raw/v1-11-1-verifier-correctness-D.2-codex-adversarial-r2.r2.c20260612T054715Z.73602.88c3978cce2d6b26d9baec27000764b2.stderr.txt
+  stderr_hash: sha256:960ad831074c67483d4b211281e858a2812ecef2f50bb3958d5734869138ba33
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/v1-11-1-verifier-correctness-D.2-codex-adversarial-r2.md
+  artifact_sha256: sha256:bf63e3ac2fc1316fce8fc64c2d14fe92a1d66af9709c4a6e67cbc06935de063e
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.5
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-06-12T05:47:15Z'
+    ended_at: '2026-06-12T05:54:21Z'
+    detected_429: false
+    stderr_tail_200: 'However, ADV-R2-1 is a schema-valid direct `verify-p3.sh` false
+      pass for the same provider-equivalence invariant, so the fixed code still needs
+      another correction before approval.
+
+      tokens used
+
+      190,056'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_transcript_promoted
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  raw_transcript_sha256: sha256:bf63e3ac2fc1316fce8fc64c2d14fe92a1d66af9709c4a6e67cbc06935de063e
+  promoted_artifact_sha256: sha256:bf63e3ac2fc1316fce8fc64c2d14fe92a1d66af9709c4a6e67cbc06935de063e
+  recovery_caveat: 'raw_transcript_promoted: artifact present but failed prior checks'
+  intent_model_restrictions:
+    family: codex
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - v1-11-1-verifier-correctness-D.2-codex-adversarial-r2.r1.c20260612T053432Z.61235.0ae155aa17cffc59ba1eee987a9ece1c

@@ -27,9 +27,30 @@ this round; nothing queued.
 - `bash scripts/verify-all.sh` exits 0 end-to-end.
 - shellcheck clean on every touched script and fixture.
 
+## Round 2 (ADV-R2-1)
+
+The round-2 adversarial re-review
+(`review-board/v1-11-1-verifier-correctness-D.2-codex-adversarial-r2.md`)
+confirmed D3-1 and the D3-2 substitute path closed, and escalated one
+new blocker:
+
+| ID | Fix | Where | Regression pin |
+|---|---|---|---|
+| ADV-R2-1 (blocker) | The DIRECT v1.2+ adversarial-family invariant and the `cross_provider_adversarial_passes` provider check now use `_same_provider_versioned()`: the historical case-sensitive comparison first, then (at manifest_version ≥ 1.11.1 only) the normalized strip+lowercase comparison. `GPT-4: adversarial` against a codex author fails at 1.11.1; the identical manifest at 1.10.3 keeps its historical pass bit-for-bit. | `scripts/verify-p3.sh` (v1.2.0+ block) | `examples/p3-substitute-equivalence-fixture.sh` case 5 (both directions) |
+
+Deliberate asymmetry, recorded: the direct path gets no sub-1.11.1 WARN
+(unlike the substitute path) — direct case-variant families are
+authoring typos at rest in historical manifests, and warning on them
+would be retroactive noise; the substitute WARN exists because
+substitutes are forward-looking declarations.
+
+Unicode-lookalike stems (e.g. fullwidth `ＧＰＴ`) remain identity-class
+unknown vendors per the round-2 ruling (unknown-vendor behavior, not a
+demonstrated bypass); queued as a v1.12.0 `_lib` consolidation note.
+
 ## Verdict
 
 Concur
 
-Fixes applied for every D.3 finding; round-2 adversarial re-review
-requested on the two blocker surfaces before D.5.
+All D.3 findings and the round-2 escalation ADV-R2-1 fixed; round-3
+adversarial closure check requested before D.6.

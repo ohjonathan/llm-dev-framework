@@ -94,6 +94,57 @@ else
   failures=$((failures + 1))
 fi
 
+# Case 5 (D.2 review ADV-R2-1): a case-variant DIRECT adversarial
+# assignment must not bypass the v1.2+ invariant at 1.11.1 either —
+# and the same manifest at 1.10.3 must keep its historical pass
+# (case-sensitive comparison preserved below the gate).
+write_direct_manifest() {
+  local path="$1" version="$2" adversarial_family="$3"
+  cat >"$path" <<YAML
+manifest_version: "$version"
+id: p3-substitute-equivalence-fixture-direct
+model_assignments:
+  - phase: A
+    assignments:
+      codex-cli: spec-author
+  - phase: B.1
+    assignments:
+      claude-sonnet: peer
+      $adversarial_family: adversarial
+      gemini-cli: alignment
+  - phase: D.2
+    assignments:
+      claude-sonnet: peer
+      gemini-cli: adversarial
+      claude-opus: alignment
+  - phase: D.5
+    assignments:
+      claude-sonnet: verifier
+      gemini-cli: verifier
+      claude-opus: verifier
+YAML
+}
+
+write_direct_manifest "$tmp/direct-new-case.yaml" "1.11.1" "GPT-4"
+rc=0
+out="$(bash "$script" --manifest "$tmp/direct-new-case.yaml" 2>&1)" || rc=$?
+if [[ $rc -eq 1 ]] && grep -q "equivalence class" <<<"$out"; then
+  echo "  PASS case-variant direct adversarial assignment FAILs at 1.11.1"
+else
+  echo "  FAIL expected exit 1 for case-variant direct adversarial at 1.11.1, got exit $rc"
+  failures=$((failures + 1))
+fi
+
+write_direct_manifest "$tmp/direct-old-case.yaml" "1.10.3" "GPT-4"
+rc=0
+out="$(bash "$script" --manifest "$tmp/direct-old-case.yaml" 2>&1)" || rc=$?
+if [[ $rc -eq 0 ]]; then
+  echo "  PASS case-variant direct adversarial keeps its historical pass at 1.10.3"
+else
+  echo "  FAIL expected exit 0 at 1.10.3 (additive compat), got exit $rc"
+  failures=$((failures + 1))
+fi
+
 # Case 4 (D.2 review ADV-2): case-variant substitute "GPT-4" must NOT
 # bypass the equivalence gate at 1.11.1 — stems are normalized before
 # the table lookup.

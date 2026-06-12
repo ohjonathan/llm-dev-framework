@@ -94,3 +94,69 @@ receipts:
   promoted_artifact_sha256: 3775c370184cd13c4861485912180fbd5e3e53f83acd889d0a74607751f6312c
   recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/v1-11-1-verifier-correctness-D.2-codex-adversarial.md'
   dispatch_batch_id: auto-v1-11-1-verifier-correctness-D.2-round-1
+  superseded_by_run_id: v1-11-1-verifier-correctness-D.2-codex-adversarial-r2.r2.c20260612T054715Z.73602.88c3978cce2d6b26d9baec27000764b2-adversarial
+  superseded_at: '2026-06-12T05:54:21Z'
+  supersession_reason: redispatch round 2
+- run_id: v1-11-1-verifier-correctness-D.5-gemini-verifier.r1.c20260612T054419Z.72603.13a64a45a7f4e33cca665b8cdc01a22c-verifier
+  dispatch_id: v1-11-1-verifier-correctness-D.5-gemini-verifier
+  capture_id: v1-11-1-verifier-correctness-D.5-gemini-verifier.r1.c20260612T054419Z.72603.13a64a45a7f4e33cca665b8cdc01a22c
+  deliverable_id: v1-11-1-verifier-correctness
+  phase: D.5
+  round: 1
+  role: verifier
+  family: gemini
+  actual_executed_family: gemini
+  provider: gemini
+  template_id: 15-verifier
+  template_version: 1.0.0
+  prompt_sha256: e304cdce9d034b748adbd04a1e48b59c07df77b71e03d6bc871f79eea0c51fbe
+  input_artifact_sha256: e304cdce9d034b748adbd04a1e48b59c07df77b71e03d6bc871f79eea0c51fbe
+  output_artifact_path: review-board/v1-11-1-verifier-correctness-D.5-gemini-verifier.md
+  output_artifact_sha256: 60ba316e6e29b36bd5b1ac9fe5a5059497497d18453eaa47d2dd21e2ddc7f7e7
+  transcript_or_log_path: review-board/.raw/v1-11-1-verifier-correctness-D.5-gemini-verifier.r1.c20260612T054419Z.72603.13a64a45a7f4e33cca665b8cdc01a22c.raw.txt
+  stderr_path: review-board/.raw/v1-11-1-verifier-correctness-D.5-gemini-verifier.r1.c20260612T054419Z.72603.13a64a45a7f4e33cca665b8cdc01a22c.stderr.txt
+  stderr_sha256: a649a3bc14792a3d2f0d5ea454f204fa91a68500001141036da1dc8e8c76e59f
+  started_at: '2026-06-12T05:44:20Z'
+  ended_at: '2026-06-12T05:46:45Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/v1-11-1-verifier-correctness-dispatch-intent.yaml
+  dispatch_result_path: review-board/v1-11-1-verifier-correctness-dispatch-result.yaml
+  artifact_source: raw_stdout
+  gemini_429_caveat: stderr_throttle_warning
+  dispatch_batch_id: auto-v1-11-1-verifier-correctness-D.5-round-1
+- run_id: v1-11-1-verifier-correctness-D.2-codex-adversarial-r2.r2.c20260612T054715Z.73602.88c3978cce2d6b26d9baec27000764b2-adversarial
+  dispatch_id: v1-11-1-verifier-correctness-D.2-codex-adversarial-r2
+  capture_id: v1-11-1-verifier-correctness-D.2-codex-adversarial-r2.r2.c20260612T054715Z.73602.88c3978cce2d6b26d9baec27000764b2
+  deliverable_id: v1-11-1-verifier-correctness
+  phase: D.2
+  round: 2
+  role: adversarial
+  family: codex
+  actual_executed_family: codex
+  provider: codex
+  template_id: 05-review-board-adversarial
+  template_version: 1.0.0
+  prompt_sha256: 52be33308175632a384027cb7064df47bcfe70765325fd87e2d91027e0d6efe6
+  input_artifact_sha256: 52be33308175632a384027cb7064df47bcfe70765325fd87e2d91027e0d6efe6
+  output_artifact_path: review-board/v1-11-1-verifier-correctness-D.2-codex-adversarial-r2.md
+  output_artifact_sha256: bf63e3ac2fc1316fce8fc64c2d14fe92a1d66af9709c4a6e67cbc06935de063e
+  transcript_or_log_path: review-board/.raw/v1-11-1-verifier-correctness-D.2-codex-adversarial-r2.r2.c20260612T054715Z.73602.88c3978cce2d6b26d9baec27000764b2.raw.txt
+  stderr_path: review-board/.raw/v1-11-1-verifier-correctness-D.2-codex-adversarial-r2.r2.c20260612T054715Z.73602.88c3978cce2d6b26d9baec27000764b2.stderr.txt
+  stderr_sha256: 960ad831074c67483d4b211281e858a2812ecef2f50bb3958d5734869138ba33
+  started_at: '2026-06-12T05:47:15Z'
+  ended_at: '2026-06-12T05:54:21Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/v1-11-1-verifier-correctness-dispatch-intent.yaml
+  dispatch_result_path: review-board/v1-11-1-verifier-correctness-dispatch-result.yaml
+  artifact_source: raw_transcript_promoted
+  raw_transcript_sha256: bf63e3ac2fc1316fce8fc64c2d14fe92a1d66af9709c4a6e67cbc06935de063e
+  promoted_artifact_sha256: bf63e3ac2fc1316fce8fc64c2d14fe92a1d66af9709c4a6e67cbc06935de063e
+  recovery_caveat: 'raw_transcript_promoted: artifact present but failed prior checks'
+  dispatch_batch_id: auto-v1-11-1-verifier-correctness-D.2-round-2
+  supersedes_run_ids:
+  - v1-11-1-verifier-correctness-D.2-codex-adversarial.r1.c20260612T051839Z.37618.4b3da169e74bff7259671137dc5e9e46-adversarial
+  supersession_reason: redispatch round 2

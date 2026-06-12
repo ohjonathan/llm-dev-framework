@@ -125,6 +125,49 @@ dispatches:
       whether any blocker requires a D.4 fix round before D.5.
     status: pending
 
+  # --- Phase D.2 round 2 — Adversarial re-review of the D.4 fix round
+  # (blockers D3-1 / D3-2 closure check; same lens family, new session) ---
+  - dispatch_id: v1-11-1-verifier-correctness-D.2-codex-adversarial-r2
+    family: codex
+    role: adversarial
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1-11-1-verifier-correctness-D.2-codex-adversarial-r2.md
+    prompt_path: review-board/.prompts/v1-11-1-verifier-correctness-D.2-codex-adversarial-r2.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Round-2 adversarial re-review scoped to the D.4 fix commit:
+      verify blockers D3-1 (empty-family hollow bypass) and D3-2
+      (case-variant equivalence bypass) are actually closed, attempt
+      fresh bypasses of the fixed predicates, and spot-check the four
+      should-fix/nit closures.
+    status: pending
+
+  # --- Phase D.2 round 3 — Adversarial closure check for ADV-R2-1
+  # (direct-assignment case-variant equivalence bypass fix) ---
+  - dispatch_id: v1-11-1-verifier-correctness-D.2-codex-adversarial-r3
+    family: codex
+    role: adversarial
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1-11-1-verifier-correctness-D.2-codex-adversarial-r3.md
+    prompt_path: review-board/.prompts/v1-11-1-verifier-correctness-D.2-codex-adversarial-r3.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Round-3 narrow closure check: ADV-R2-1 (direct adversarial
+      assignment case-variant bypass) fixed via
+      _same_provider_versioned(); confirm closure, probe fresh
+      bypasses, confirm 1.10.3 additive compat and suite green.
+    status: pending
+
   # --- Phase D.5 — Verifier (google family via AGY, v1.10.1+ norm) ---
   - dispatch_id: v1-11-1-verifier-correctness-D.5-gemini-verifier
     family: gemini

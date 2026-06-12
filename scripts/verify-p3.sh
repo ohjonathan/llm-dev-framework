@@ -238,6 +238,33 @@ for path in paths:
         def _same_provider(a, b):
             return _equivalence_class(_provider_of(a)) == _equivalence_class(_provider_of(b))
 
+        # D.4 round-2 fix for D.2 review ADV-R2-1: the case-sensitive,
+        # untrimmed _provider_of() let a schema-valid case variant
+        # ("GPT-4: adversarial" against a codex author) bypass the
+        # direct v1.2+ adversarial-family invariant and the
+        # cross_provider_adversarial_passes provider check. At
+        # manifest_version >= 1.11.1 the comparison also runs on
+        # normalized stems (strip + lowercase); below 1.11.1 the
+        # historical case-sensitive behavior is preserved bit-for-bit
+        # (an ungated flip would be a retroactive tightening). The
+        # substitute path above carries the same normalization.
+        _norm_equivalence_gate = _version_tuple(manifest_version) >= (1, 11, 1)
+
+        def _norm_provider_stem(family):
+            if not family:
+                return ""
+            return str(family).strip().lower().split("-", 1)[0]
+
+        def _same_provider_versioned(a, b):
+            if _same_provider(a, b):
+                return True
+            if _norm_equivalence_gate:
+                return (
+                    _equivalence_class(_norm_provider_stem(a))
+                    == _equivalence_class(_norm_provider_stem(b))
+                )
+            return False
+
         author_providers = {_provider_of(f) for f in author_families if f}
 
         # v1.2 escape hatch (structured; replaces the v1.2.0-RC1 gate-id-prefix
@@ -281,7 +308,7 @@ for path in paths:
             # ADR 0007 §4 (v1.6+): equivalence-class comparison so a waiver
             # declaring provider=gpt against a codex-author (both vendor=openai)
             # is correctly rejected as same-provider.
-            if any(_same_provider(xp_provider, ap) for ap in author_providers):
+            if any(_same_provider_versioned(xp_provider, ap) for ap in author_providers):
                 xp_class = _equivalence_class(_provider_of(xp_provider))
                 author_classes = sorted({_equivalence_class(ap) for ap in author_providers})
                 print(
@@ -335,7 +362,7 @@ for path in paths:
                 # _same_provider() so codex and gpt (both vendor=openai)
                 # are correctly recognized as same-provider against each
                 # other or against any other openai-equivalent author.
-                if any(_same_provider(fam, af) for af in author_families) and phase not in escape_phases:
+                if any(_same_provider_versioned(fam, af) for af in author_families) and phase not in escape_phases:
                     fam_class = _equivalence_class(_provider_of(fam))
                     author_classes = sorted({_equivalence_class(_provider_of(af)) for af in author_families})
                     print(

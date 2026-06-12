@@ -9,9 +9,11 @@ the implementation as committed.
 
 ## What to verify
 
-Commit `514507f` on branch `feat/v1-11-1-verifier-correctness` (cwd is
-the repo root). Read the diff (`git show 514507f` if available in your
-sandbox, otherwise read the files directly):
+Commits `514507f` (slice) and `a5e36d6` (D.4 fix round closing the D.3
+blockers — see review-board/v1-11-1-verifier-correctness-D.4-fix-summary.md)
+on branch `feat/v1-11-1-verifier-correctness` (cwd is the repo root).
+Read the diffs (`git show` if available in your sandbox, otherwise read
+the files directly):
 
 - `scripts/verify-gate-commands.sh` (A1), `scripts/verify-lifecycle.sh`
   (A1+A3), `scripts/verify-p3.sh` (A2),
