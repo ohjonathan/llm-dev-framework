@@ -103,6 +103,24 @@ for c in "${checks[@]}"; do
   echo
 done
 
+# v1.11.1: live-docs sweep (B1). Bundle-only — it sweeps THIS repo's
+# README/CHANGELOG/docs against the CHANGELOG-derived current version,
+# so it must not run in adopter checkouts (adopter-mode exits before
+# this section). Previously the watchdog existed but nothing ran it;
+# README drifted two releases stale without a hit.
+echo "::: llm-dev verify-live-docs :::"
+if "$bundle/scripts/llm-dev" verify-live-docs; then
+  :
+else
+  status=$?
+  if [[ $status -eq 2 ]]; then
+    skipped+=("llm-dev-verify-live-docs")
+  else
+    failed+=("llm-dev-verify-live-docs")
+  fi
+fi
+echo
+
 # v1.2 fixture regression: verify-d6-gate.sh runs per-deliverable, not
 # per-bundle, so the bundle check validates the script against a known-good
 # fixture (examples/d6-gate-fixture.md). If the parser or schema drifts,
@@ -1169,7 +1187,9 @@ for v1111_fixture in \
   p3-substitute-equivalence-fixture.sh \
   gate-commands-strict-fixture.sh \
   lifecycle-hollow-phase-fixture.sh \
-  pre-a-schema-gating-fixture.sh; do
+  pre-a-schema-gating-fixture.sh \
+  tag-parity-fixture.sh \
+  live-docs-version-fixture.sh; do
   echo "::: $v1111_fixture :::"
   if bash "$bundle/examples/$v1111_fixture"; then
     :

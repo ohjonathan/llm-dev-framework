@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Regression coverage for the v1.11.1 verify-live-docs fixes (B1):
+#   - current_version is DERIVED from the CHANGELOG top released
+#     heading (the hardcoded literal had gone two releases stale and
+#     neutered every version-aware rule);
+#   - README.md is swept and its first non-blank line must name the
+#     current version (stale-version-banner — the README-title drift
+#     class that motivated this slice);
+#   - a policy file's explicit current_version still overrides the
+#     derivation (documented precedence preserved).
+#
+# Runs against a synthetic repo with a copied wrapper: find_repo_root
+# binds a copied scripts/llm-dev to its own git toplevel.
+
+set -euo pipefail
+
+bundle="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+if ! command -v python3 >/dev/null 2>&1 || ! python3 -c "import yaml" >/dev/null 2>&1; then
+  echo "live-docs-version-fixture: SKIP (python3/pyyaml missing)"
+  exit 2
+fi
+if ! command -v git >/dev/null 2>&1; then
+  echo "live-docs-version-fixture: SKIP (git missing)"
+  exit 2
+fi
+
+mkdir -p "$tmp/scripts"
+cp "$bundle/scripts/llm-dev" "$tmp/scripts/"
+
+cat >"$tmp/CHANGELOG.md" <<'MD'
+# Changelog
+
+## v3.1.0 — Fixture Release (released 2026-06-12)
+
+- synthetic newest release.
+
+## v3.0.0 — Older Fixture Release (released 2026-06-01)
+
+- synthetic older release.
+MD
+
+git -C "$tmp" -c user.name=fixture -c user.email=fixture@example.invalid init -q
+
+failures=0
+
+run_case() {
+  local label="$1" want_rc="$2" want_text="$3"
+  local rc=0 out
+  out="$(cd "$tmp" && bash scripts/llm-dev verify-live-docs 2>&1)" || rc=$?
+  if [[ "$rc" -eq "$want_rc" ]] && { [[ -z "$want_text" ]] || grep -q "$want_text" <<<"$out"; }; then
+    echo "  PASS $label"
+  else
+    echo "  FAIL $label (rc=$rc wanted $want_rc); output:"
+    printf '%s\n' "$out" | sed 's/^/    /'
+    failures=$((failures + 1))
+  fi
+}
+
+# Case 1: README banner pinned to the OLDER version → stale-version-banner.
+printf '# Fixture Framework — v3.0.0\n\nbody.\n' >"$tmp/README.md"
+run_case "stale README banner is caught against the CHANGELOG-derived version" 1 "stale-version-banner: README.md:1"
+
+# Case 2: README banner names the current version → PASS.
+printf '# Fixture Framework — v3.1.0\n\nbody.\n' >"$tmp/README.md"
+run_case "current README banner passes" 0 "verify-live-docs: PASS"
+
+# Case 3: policy-file current_version override still wins over derivation.
+printf '# Fixture Framework — v3.0.0\n\nbody.\n' >"$tmp/README.md"
+mkdir -p "$tmp/.llm-dev"
+printf 'current_version: "3.0.0"\n' >"$tmp/.llm-dev/live-docs-policy.yaml"
+run_case "explicit policy current_version overrides the derivation" 0 "verify-live-docs: PASS"
+rm -f "$tmp/.llm-dev/live-docs-policy.yaml"
+
+# Case 4: CHANGELOG without a released heading fails loud (cannot derive).
+printf '# Changelog\n\nno releases yet.\n' >"$tmp/CHANGELOG.md"
+run_case "underivable current_version fails with a diagnostic" 1 "cannot derive current_version"
+
+if [[ $failures -gt 0 ]]; then
+  echo "live-docs-version-fixture: FAIL ($failures assertion(s) failed)"
+  exit 1
+fi
+echo "live-docs-version-fixture: PASS"

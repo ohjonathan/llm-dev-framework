@@ -219,10 +219,31 @@ trim_value() {
     -e "s/'$//"
 }
 
+# v1.11.1 (A4): script-level temp-file registry + EXIT trap so aborted
+# runs (die, signal) do not leak mktemp files. Register every mktemp
+# result with _track_tmp; rm -f on an already-moved file is harmless.
+_llm_dev_tmpfiles=()
+_track_tmp() {
+  _llm_dev_tmpfiles+=("$1")
+}
+_llm_dev_cleanup() {
+  if [[ "${#_llm_dev_tmpfiles[@]}" -gt 0 ]]; then
+    rm -f "${_llm_dev_tmpfiles[@]}"
+  fi
+  return 0
+}
+trap _llm_dev_cleanup EXIT
+
 config_get() {
   local key="$1"
   [[ -r "$config_path" ]] || return 1
-  sed -n -E "s/^[[:space:]]*${key}:[[:space:]]*//p" "$config_path" \
+  # v1.11.1 (A5): escape the key before interpolating into the sed ERE.
+  # All current callers pass literal keys; this hardens against a
+  # future caller passing regex metacharacters (which previously made
+  # the pattern silently match nothing or the wrong line).
+  local key_escaped
+  key_escaped="$(printf '%s' "$key" | sed -e 's@[][\\.*^$()+?{}|/]@\\&@g')"
+  sed -n -E "s/^[[:space:]]*${key_escaped}:[[:space:]]*//p" "$config_path" \
     | head -n 1 \
     | trim_value
 }
@@ -264,6 +285,7 @@ set_config_value() {
   local key="$1" value="$2" tmp
   [[ -r "$config_path" ]] || die "config not readable at $config_path"
   tmp="$(mktemp)"
+  _track_tmp "$tmp"
   awk -v key="$key" -v value="$value" '
     BEGIN { done = 0 }
     $0 ~ "^[[:space:]]*" key ":" {
@@ -1431,6 +1453,10 @@ explicit_policy = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 and sys.argv[
 if explicit_policy and not explicit_policy.is_file():
     raise SystemExit(f"verify-live-docs: policy file not found: {explicit_policy}")
 roots = [
+    # v1.11.1: README.md added — the most visible live doc was the one
+    # file the sweep never read (it drifted to two releases stale
+    # without a single hit).
+    repo / "README.md",
     repo / "CHANGELOG.md",
     repo / "ROADMAP.md",
     repo / "framework.md",
@@ -1439,8 +1465,43 @@ roots = [
     repo / "templates",
     repo / "docs",
 ]
+
+
+def _changelog_current_version():
+    """Derive the current released version from CHANGELOG.md.
+
+    v1.11.1: replaces the hardcoded current_version literal, which had
+    silently gone two releases stale and neutered every version-aware
+    rule. The regex is kept textually identical to the one in
+    scripts/verify-version-bump.sh (the suite's existing ground truth
+    for CHANGELOG release headings) — update both together.
+    """
+    changelog = repo / "CHANGELOG.md"
+    if not changelog.is_file():
+        raise SystemExit(
+            "verify-live-docs: CHANGELOG.md not found — cannot derive "
+            "current_version (declare one in a live-docs policy file to "
+            "override)"
+        )
+    heading = re.compile(r"^##\s+v(\d+\.\d+\.\d+)\s+—\s+(?:Released|.*\(released\b)")
+    for line in changelog.read_text(encoding="utf-8", errors="replace").splitlines():
+        m = heading.match(line)
+        if m:
+            return m.group(1)
+    raise SystemExit(
+        "verify-live-docs: no `## vX.Y.Z — ... (released ...)` heading in "
+        "CHANGELOG.md — cannot derive current_version (declare one in a "
+        "live-docs policy file to override)"
+    )
+
+
 policy = {
-    "current_version": "1.10.1",
+    "current_version": _changelog_current_version(),
+    # Files whose FIRST non-blank line must name the current version
+    # (the README-title drift class). Mergeable from policy files.
+    "required_current_version_banners": [
+        "README.md",
+    ],
     "excluded_prefixes": [
         "docs/logs",
         "docs/handoffs",
@@ -1474,7 +1535,7 @@ def merge_policy_file(path):
         raise SystemExit(f"verify-live-docs: policy must be a mapping: {path}")
     if doc.get("current_version"):
         policy["current_version"] = str(doc["current_version"])
-    for key in ("excluded_prefixes", "patterns", "historical_allow"):
+    for key in ("excluded_prefixes", "patterns", "historical_allow", "required_current_version_banners"):
         if key in doc:
             if not isinstance(doc[key], list):
                 raise SystemExit(f"verify-live-docs: policy.{key} must be a list: {path}")
@@ -1551,6 +1612,34 @@ for root in roots:
         files.extend(p for p in root.rglob("*.md") if p.is_file())
 
 hits = []
+
+# v1.11.1 banner check: the first non-blank line of each listed file
+# must name the current version. This is the mechanical guard for the
+# README-title drift class (title pinned to an old release while the
+# CHANGELOG moves on).
+banner_needle = f"v{policy['current_version']}"
+for rel_name in policy["required_current_version_banners"]:
+    banner_path = repo / str(rel_name)
+    banner_rel = Path(str(rel_name))
+    if not banner_path.is_file():
+        hits.append(("stale-version-banner", banner_rel, 0, "file missing"))
+        continue
+    banner_text = banner_path.read_text(encoding="utf-8", errors="replace")
+    first_line_no, first_line = 0, ""
+    for line_no, line in enumerate(banner_text.splitlines(), 1):
+        if line.strip():
+            first_line_no, first_line = line_no, line.strip()
+            break
+    if banner_needle not in first_line:
+        hits.append(
+            (
+                "stale-version-banner",
+                banner_rel,
+                first_line_no,
+                f"{first_line}  [expected {banner_needle} per CHANGELOG.md]",
+            )
+        )
+
 for path in sorted(set(files)):
     rel = path.relative_to(repo)
     if is_excluded(rel):
@@ -1801,7 +1890,9 @@ cmd_agents_install() {
   [[ -w "$agents_target" ]] || die "AGENTS.md is not writable: ${agents_target#$repo_root/}"
 
   block_file="$(mktemp)"
+  _track_tmp "$block_file"
   tmp="$(mktemp)"
+  _track_tmp "$tmp"
   agents_block > "$block_file"
   has_custom="$(
     awk \

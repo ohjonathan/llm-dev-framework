@@ -1,0 +1,2 @@
+verify-live-docs: FAIL
+  stale-version-banner: README.md:1: # LLM Development Framework — v1.10.3  [expected v1.11.0 per CHANGELOG.md]

@@ -1,4 +1,4 @@
-# LLM Development Framework — v1.10.3
+# LLM Development Framework — v1.11.0
 
 A portable, project-agnostic meta-prompt framework for LLM-driven
 software development. Adopt it into any repo, point it at the model
