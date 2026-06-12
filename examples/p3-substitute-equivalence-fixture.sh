@@ -145,6 +145,52 @@ else
   failures=$((failures + 1))
 fi
 
+# Case 6 (D.2 review ADV-R3-1): whitespace before the provider hyphen
+# ("gpt -4") must not produce a padded stem that misses the
+# equivalence table at 1.11.1.
+write_direct_manifest "$tmp/direct-ws-hyphen.yaml" "1.11.1" "\"gpt -4\""
+rc=0
+out="$(bash "$script" --manifest "$tmp/direct-ws-hyphen.yaml" 2>&1)" || rc=$?
+if [[ $rc -eq 1 ]] && grep -q "equivalence class" <<<"$out"; then
+  echo "  PASS whitespace-before-hyphen direct adversarial FAILs at 1.11.1"
+else
+  echo "  FAIL expected exit 1 for 'gpt -4' direct adversarial at 1.11.1, got exit $rc"
+  failures=$((failures + 1))
+fi
+
+# Author-side variant of the same attack.
+cat >"$tmp/direct-ws-author.yaml" <<'YAML'
+manifest_version: "1.11.1"
+id: p3-substitute-equivalence-fixture-ws-author
+model_assignments:
+  - phase: A
+    assignments:
+      "codex -cli": spec-author
+  - phase: B.1
+    assignments:
+      claude-sonnet: peer
+      gpt-4: adversarial
+      gemini-cli: alignment
+  - phase: D.2
+    assignments:
+      claude-sonnet: peer
+      gemini-cli: adversarial
+      claude-opus: alignment
+  - phase: D.5
+    assignments:
+      claude-sonnet: verifier
+      gemini-cli: verifier
+      claude-opus: verifier
+YAML
+rc=0
+out="$(bash "$script" --manifest "$tmp/direct-ws-author.yaml" 2>&1)" || rc=$?
+if [[ $rc -eq 1 ]] && grep -q "equivalence class" <<<"$out"; then
+  echo "  PASS whitespace-padded AUTHOR family does not evade the gate at 1.11.1"
+else
+  echo "  FAIL expected exit 1 for whitespace-padded author at 1.11.1, got exit $rc"
+  failures=$((failures + 1))
+fi
+
 # Case 4 (D.2 review ADV-2): case-variant substitute "GPT-4" must NOT
 # bypass the equivalence gate at 1.11.1 — stems are normalized before
 # the table lookup.

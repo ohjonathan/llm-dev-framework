@@ -168,6 +168,27 @@ dispatches:
       bypasses, confirm 1.10.3 additive compat and suite green.
     status: pending
 
+  # --- Phase D.2 round 4 — Adversarial closure check for ADV-R3-1
+  # (whitespace-before-hyphen stem-padding bypass fix) ---
+  - dispatch_id: v1-11-1-verifier-correctness-D.2-codex-adversarial-r4
+    family: codex
+    role: adversarial
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1-11-1-verifier-correctness-D.2-codex-adversarial-r4.md
+    prompt_path: review-board/.prompts/v1-11-1-verifier-correctness-D.2-codex-adversarial-r4.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Round-4 narrow closure check: ADV-R3-1 (whitespace-before-hyphen
+      stem padding) fixed via collapse-all-whitespace normalization;
+      confirm closure, probe known-vendor-class bypasses only, confirm
+      1.10.3 additive compat and suite green.
+    status: pending
+
   # --- Phase D.5 — Verifier (google family via AGY, v1.10.1+ norm) ---
   - dispatch_id: v1-11-1-verifier-correctness-D.5-gemini-verifier
     family: gemini

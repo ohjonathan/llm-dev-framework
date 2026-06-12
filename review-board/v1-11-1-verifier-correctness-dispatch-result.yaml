@@ -622,3 +622,82 @@ results:
     active: false
   supersedes_capture_ids:
   - v1-11-1-verifier-correctness-D.2-codex-adversarial-r2.r1.c20260612T053432Z.61235.0ae155aa17cffc59ba1eee987a9ece1c
+- dispatch_id: v1-11-1-verifier-correctness-D.2-codex-adversarial-r3
+  capture_id: v1-11-1-verifier-correctness-D.2-codex-adversarial-r3.r3.c20260612T055747Z.93438.efebd614a9054a34f30ff087c0ec145d
+  round: 3
+  family: codex
+  actual_executed_family: codex
+  role: adversarial
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.139.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.139.0
+  provider_probe_hash: sha256:d9c31d7af3bfe91d559cf96862eb7940ef91c98adf82f9008c9454a021b2b845
+  model_id: auto
+  resolved_model: gpt-5.5
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - '-'
+  prompt_path: review-board/.prompts/v1-11-1-verifier-correctness-D.2-codex-adversarial-r3.r3.c20260612T055747Z.93438.efebd614a9054a34f30ff087c0ec145d.md
+  prompt_sha256: sha256:c20576dda45e97f1f49afdb4061cd1666cf28b5a347915b25b6d8f65fa377119
+  stdin_path: review-board/.prompts/v1-11-1-verifier-correctness-D.2-codex-adversarial-r3.r3.c20260612T055747Z.93438.efebd614a9054a34f30ff087c0ec145d.md
+  stdin_sha256: sha256:c20576dda45e97f1f49afdb4061cd1666cf28b5a347915b25b6d8f65fa377119
+  exit_code: 0
+  started_at: '2026-06-12T05:57:48Z'
+  ended_at: '2026-06-12T06:04:14Z'
+  raw_output_path: review-board/.raw/v1-11-1-verifier-correctness-D.2-codex-adversarial-r3.r3.c20260612T055747Z.93438.efebd614a9054a34f30ff087c0ec145d.raw.txt
+  raw_output_hash: sha256:1f0638282ee6c9ef2e2e348a876cdcc62a996215956ff8bb22461d13cceaee6d
+  stderr_path: review-board/.raw/v1-11-1-verifier-correctness-D.2-codex-adversarial-r3.r3.c20260612T055747Z.93438.efebd614a9054a34f30ff087c0ec145d.stderr.txt
+  stderr_hash: sha256:e99270ba450cea3be9140c43a32f7d36d5df47525cbcaf29b9de58c028077eb0
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/v1-11-1-verifier-correctness-D.2-codex-adversarial-r3.md
+  artifact_sha256: sha256:1f0638282ee6c9ef2e2e348a876cdcc62a996215956ff8bb22461d13cceaee6d
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.5
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-06-12T05:57:48Z'
+    ended_at: '2026-06-12T06:04:14Z'
+    detected_429: false
+    stderr_tail_200: 'll-suite checks pass. However, ADV-R3-1 demonstrates a new 1.11.1
+      direct-assignment false pass in the same `_same_provider_versioned()` path,
+      so the closure is not approval-ready.
+
+      tokens used
+
+      185,369'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_transcript_promoted
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  raw_transcript_sha256: sha256:1f0638282ee6c9ef2e2e348a876cdcc62a996215956ff8bb22461d13cceaee6d
+  promoted_artifact_sha256: sha256:1f0638282ee6c9ef2e2e348a876cdcc62a996215956ff8bb22461d13cceaee6d
+  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/v1-11-1-verifier-correctness-D.2-codex-adversarial-r3.md'
+  intent_model_restrictions:
+    family: codex
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false

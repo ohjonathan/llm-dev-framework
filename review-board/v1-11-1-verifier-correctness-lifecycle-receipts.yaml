@@ -159,4 +159,40 @@ receipts:
   dispatch_batch_id: auto-v1-11-1-verifier-correctness-D.2-round-2
   supersedes_run_ids:
   - v1-11-1-verifier-correctness-D.2-codex-adversarial.r1.c20260612T051839Z.37618.4b3da169e74bff7259671137dc5e9e46-adversarial
-  supersession_reason: redispatch round 2
+  supersession_reason: redispatch round 3
+  superseded_by_run_id: v1-11-1-verifier-correctness-D.2-codex-adversarial-r3.r3.c20260612T055747Z.93438.efebd614a9054a34f30ff087c0ec145d-adversarial
+  superseded_at: '2026-06-12T06:04:14Z'
+- run_id: v1-11-1-verifier-correctness-D.2-codex-adversarial-r3.r3.c20260612T055747Z.93438.efebd614a9054a34f30ff087c0ec145d-adversarial
+  dispatch_id: v1-11-1-verifier-correctness-D.2-codex-adversarial-r3
+  capture_id: v1-11-1-verifier-correctness-D.2-codex-adversarial-r3.r3.c20260612T055747Z.93438.efebd614a9054a34f30ff087c0ec145d
+  deliverable_id: v1-11-1-verifier-correctness
+  phase: D.2
+  round: 3
+  role: adversarial
+  family: codex
+  actual_executed_family: codex
+  provider: codex
+  template_id: 05-review-board-adversarial
+  template_version: 1.0.0
+  prompt_sha256: c20576dda45e97f1f49afdb4061cd1666cf28b5a347915b25b6d8f65fa377119
+  input_artifact_sha256: c20576dda45e97f1f49afdb4061cd1666cf28b5a347915b25b6d8f65fa377119
+  output_artifact_path: review-board/v1-11-1-verifier-correctness-D.2-codex-adversarial-r3.md
+  output_artifact_sha256: 1f0638282ee6c9ef2e2e348a876cdcc62a996215956ff8bb22461d13cceaee6d
+  transcript_or_log_path: review-board/.raw/v1-11-1-verifier-correctness-D.2-codex-adversarial-r3.r3.c20260612T055747Z.93438.efebd614a9054a34f30ff087c0ec145d.raw.txt
+  stderr_path: review-board/.raw/v1-11-1-verifier-correctness-D.2-codex-adversarial-r3.r3.c20260612T055747Z.93438.efebd614a9054a34f30ff087c0ec145d.stderr.txt
+  stderr_sha256: e99270ba450cea3be9140c43a32f7d36d5df47525cbcaf29b9de58c028077eb0
+  started_at: '2026-06-12T05:57:48Z'
+  ended_at: '2026-06-12T06:04:14Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/v1-11-1-verifier-correctness-dispatch-intent.yaml
+  dispatch_result_path: review-board/v1-11-1-verifier-correctness-dispatch-result.yaml
+  artifact_source: raw_transcript_promoted
+  raw_transcript_sha256: 1f0638282ee6c9ef2e2e348a876cdcc62a996215956ff8bb22461d13cceaee6d
+  promoted_artifact_sha256: 1f0638282ee6c9ef2e2e348a876cdcc62a996215956ff8bb22461d13cceaee6d
+  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/v1-11-1-verifier-correctness-D.2-codex-adversarial-r3.md'
+  dispatch_batch_id: auto-v1-11-1-verifier-correctness-D.2-round-3
+  supersedes_run_ids:
+  - v1-11-1-verifier-correctness-D.2-codex-adversarial-r2.r2.c20260612T054715Z.73602.88c3978cce2d6b26d9baec27000764b2-adversarial
+  supersession_reason: redispatch round 3

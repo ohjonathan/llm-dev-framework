@@ -48,9 +48,21 @@ Unicode-lookalike stems (e.g. fullwidth `ＧＰＴ`) remain identity-class
 unknown vendors per the round-2 ruling (unknown-vendor behavior, not a
 demonstrated bypass); queued as a v1.12.0 `_lib` consolidation note.
 
+## Round 3 (ADV-R3-1)
+
+The round-3 closure check
+(`review-board/v1-11-1-verifier-correctness-D.2-codex-adversarial-r3.md`)
+confirmed ADV-R2-1 closed (including author-side case variants,
+waiver-provider case variants, and escape-hatch interaction) and
+escalated one new blocker:
+
+| ID | Fix | Where | Regression pin |
+|---|---|---|---|
+| ADV-R3-1 (blocker) | `_norm_provider_stem()` / `_norm_stem()` now remove ALL whitespace before stem extraction — `"gpt -4"` used to normalize to stem `"gpt "` (trailing space), miss the equivalence table, and bypass the ≥ 1.11.1 gate. No legitimate family name contains whitespace; collapsing it cannot misclassify a real vendor. Compat probe: a 1.10.3 manifest with the same whitespace variant passes identically before and after the fix (the normalized path stays gated). | `scripts/verify-p3.sh` | `examples/p3-substitute-equivalence-fixture.sh` case 6 (adversarial-side and author-side whitespace variants) |
+
 ## Verdict
 
 Concur
 
-All D.3 findings and the round-2 escalation ADV-R2-1 fixed; round-3
+All D.3 findings plus escalations ADV-R2-1 and ADV-R3-1 fixed; round-4
 adversarial closure check requested before D.6.

@@ -251,9 +251,15 @@ for path in paths:
         _norm_equivalence_gate = _version_tuple(manifest_version) >= (1, 11, 1)
 
         def _norm_provider_stem(family):
+            # D.4 round-3 fix for D.2 review ADV-R3-1: remove ALL
+            # whitespace (not just leading/trailing) before extracting
+            # the stem — "gpt -4" used to normalize to stem "gpt "
+            # (trailing space), miss the equivalence table, and bypass
+            # the gate. No legitimate family name contains whitespace.
             if not family:
                 return ""
-            return str(family).strip().lower().split("-", 1)[0]
+            collapsed = "".join(str(family).lower().split())
+            return collapsed.split("-", 1)[0]
 
         def _same_provider_versioned(a, b):
             if _same_provider(a, b):
@@ -640,9 +646,13 @@ for path in paths:
             # normalized comparison lives only on this version-gated
             # equivalence path.
             def _norm_stem(family):
+                # Whitespace-collapsing per ADV-R3-1 — keep in sync
+                # with _norm_provider_stem above (v1.12.0 _lib
+                # consolidation will unify these).
                 if not family:
                     return ""
-                return str(family).strip().lower().split("-", 1)[0]
+                collapsed = "".join(str(family).lower().split())
+                return collapsed.split("-", 1)[0]
 
             def _norm_class(family):
                 return _equivalence_class(_norm_stem(family))
