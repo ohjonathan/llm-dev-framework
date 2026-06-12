@@ -46,9 +46,31 @@ current version passes (the check's stated scope is first-visible-line,
 not first-H1); a lowercase bare `— released` heading is not counted by
 the parity regex (matches no real CHANGELOG style).
 
+## Round 3 (ADV-R3-1)
+
+The round-3 closure check
+(`review-board/v1-11-1-release-integrity-D.2-codex-adversarial-r3.md`)
+closed ADV-R2-1 and demonstrated a fresh evasion class: Markdown syntax
+that is invisible when rendered — a current-version link DESTINATION
+after a stale visible title, and a `[//]: # (v<cur>)` reference-comment
+line — satisfied the raw-text regex.
+
+| ID | Fix | Regression pin |
+|---|---|---|
+| ADV-R3-1 (should-fix; D3-1 residual class) | The banner check now approximates RENDERED text: `_visible_text()` strips inline link/image destinations and raw HTML tags before matching, and `_first_visible_line()` skips Markdown link-reference definitions (including the `[//]: # (...)` comment idiom). Strictly fail-closed: hidden-syntax versions stop counting; visible text untouched. Positive control pins that a legitimate title with a trailing CI badge still passes. | `examples/live-docs-version-fixture.sh` cases 7c–7e |
+
+Scope statement for the closure rounds: the banner guard's contract is
+"the first VISIBLE (rendered-text approximation) line names the exact
+current version." Stripped syntax: HTML comments, raw HTML tags,
+link/image destinations+titles, link-reference definitions. Evasions
+requiring a full Markdown rendering engine beyond this approximation
+are hardening notes, not blockers — the guard defends against drift
+and casual masking, not a hostile README author with commit access
+(who could simply edit the checker).
+
 ## Verdict
 
 Concur
 
-All D.3 findings and the round-2 residual closed; round-3 narrow
-closure check requested before D.6.
+All findings through round 3 closed; round-4 narrow closure check
+requested before D.6.

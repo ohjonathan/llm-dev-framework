@@ -104,6 +104,21 @@ run_case "prerelease-suffixed banner does not pass via substring" 1 "stale-versi
 printf '# Fixture Framework — v3.1.0.1\n\nbody.\n' >"$tmp/README.md"
 run_case "dotted longer version token does not pass by prefix" 1 "stale-version-banner: README.md:1"
 
+# Case 7c (D.2 round-3 ADV-R3-1): a current version hidden in a
+# Markdown link DESTINATION after a stale visible title must not pass.
+printf '# Fixture Framework — v3.0.0 [](https://example.invalid/releases/v3.1.0)\n\nbody.\n' >"$tmp/README.md"
+run_case "link-destination version does not mask a stale visible title" 1 "stale-version-banner: README.md:1"
+
+# Case 7d (D.2 round-3 ADV-R3-1): a Markdown reference-comment line
+# ([//]: # (v3.1.0)) renders as nothing and must not be the banner line.
+printf '[//]: # (v3.1.0)\n# Fixture Framework — v3.0.0\n\nbody.\n' >"$tmp/README.md"
+run_case "markdown reference-comment does not mask a stale visible title" 1 "stale-version-banner: README.md:2"
+
+# Case 7e (positive control): a legitimate title with a trailing badge
+# keeps passing — visible text still names the current version.
+printf '# Fixture Framework — v3.1.0 [![CI](https://example.invalid/badge.svg)](https://example.invalid/ci)\n\nbody.\n' >"$tmp/README.md"
+run_case "legitimate title with trailing badge still passes" 0 "verify-live-docs: PASS"
+
 # Case 8 (D.2 review PEER-1, D3-3): banner policy paths must stay inside
 # the repo — an absolute path is rejected without being read.
 printf '# Fixture Framework — v3.1.0\n\nbody.\n' >"$tmp/README.md"

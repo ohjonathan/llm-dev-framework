@@ -1650,12 +1650,31 @@ banner_rx = re.compile(
 )
 
 
+def _visible_text(line):
+    """Approximate the RENDERED text of a Markdown line.
+
+    D.4 round-3 fix (ADV-R3-1): the banner regex must not be satisfied
+    by Markdown syntax that is invisible when rendered — inline
+    link/image destinations+titles (`[](...v<cur>...)`) and raw HTML
+    tags with attributes. Stripping these is strictly fail-closed: a
+    version that only exists in hidden syntax stops counting; visible
+    text is untouched.
+    """
+    text = re.sub(r"\]\([^)]*\)", "]", line)
+    text = re.sub(r"<[^>]*>", "", text)
+    return text
+
+
 def _first_visible_line(text):
-    """First non-blank line that is not inside an HTML comment."""
+    """First non-blank rendered line: skips HTML comments and Markdown
+    link-reference definitions (`[label]: ...` — including the
+    `[//]: # (comment)` idiom), which render as nothing."""
     in_comment = False
     for line_no, line in enumerate(text.splitlines(), 1):
         stripped = line.strip()
         if not stripped:
+            continue
+        if not in_comment and re.match(r"^\[[^\]]*\]:", stripped):
             continue
         scan = stripped
         while scan:
@@ -1694,7 +1713,7 @@ for rel_name in policy["required_current_version_banners"]:
         continue
     banner_text = banner_path.read_text(encoding="utf-8", errors="replace")
     first_line_no, first_line = _first_visible_line(banner_text)
-    if not banner_rx.search(first_line):
+    if not banner_rx.search(_visible_text(first_line)):
         hits.append(
             (
                 "stale-version-banner",
