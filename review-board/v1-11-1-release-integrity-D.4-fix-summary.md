@@ -84,9 +84,23 @@ content):
 
 Fixture now 15 assertions; suite green.
 
+## Round 5 (ADV-R5-1 / ADV-R5-2)
+
+The round-5 closure check
+(`review-board/v1-11-1-release-integrity-D.2-codex-adversarial-r5.md`)
+closed ADV-R4-1/ADV-R4-2 and found two final in-scope gaps, both
+CommonMark-semantics details in the scanners:
+
+| ID | Fix | Regression pin |
+|---|---|---|
+| ADV-R5-1 (should-fix) | `_strip_link_spans()` honors backslash escapes — `\)` in a destination no longer closes the span early and leaks the quoted title. | `examples/live-docs-version-fixture.sh` case 7h |
+| ADV-R5-2 (should-fix) | `_strip_html_tags()` recognizes inline HTML comments and consumes to `-->` (not the first `>`); unterminated comments strip to end of line (fail-closed). | case 7i |
+
+Fixture now 17 assertions; suite green.
+
 ## Verdict
 
 Concur
 
-All findings through round 4 closed; round-5 narrow closure check
-requested before D.6.
+All findings through round 5 closed; round-6 closure check requested as
+the final convergence gate before D.6.

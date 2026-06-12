@@ -129,6 +129,16 @@ run_case "quoted link title after balanced-paren destination does not pass" 1 "s
 printf '# Fixture Framework — v3.0.0 <span title="> v3.1.0"></span>\n\nbody.\n' >"$tmp/README.md"
 run_case "quoted-gt HTML attribute version does not pass" 1 "stale-version-banner: README.md:1"
 
+# Case 7h (D.2 round-5 ADV-R5-1): a backslash-escaped paren in the link
+# destination must not close the span early and leak the quoted title.
+printf '# Fixture Framework — v3.0.0 [docs](https://example.invalid/a\\) "v3.1.0")\n\nbody.\n' >"$tmp/README.md"
+run_case "escaped-paren destination does not leak the link title" 1 "stale-version-banner: README.md:1"
+
+# Case 7i (D.2 round-5 ADV-R5-2): an inline HTML comment closes at -->,
+# not at an embedded '>'; comment text must not leak.
+printf '# Fixture Framework — v3.0.0 <!-- > v3.1.0 -->\n\nbody.\n' >"$tmp/README.md"
+run_case "embedded-gt inline HTML comment does not leak" 1 "stale-version-banner: README.md:1"
+
 # Case 8 (D.2 review PEER-1, D3-3): banner policy paths must stay inside
 # the repo — an absolute path is rejected without being read.
 printf '# Fixture Framework — v3.1.0\n\nbody.\n' >"$tmp/README.md"

@@ -230,4 +230,36 @@ receipts:
   dispatch_batch_id: auto-v1-11-1-release-integrity-D.2-round-4
   supersedes_run_ids:
   - v1-11-1-release-integrity-D.2-codex-adversarial-r3.r3.c20260612T222753Z.44389.1b9511734c866272367e235e7d2855d1-adversarial
-  supersession_reason: redispatch round 4
+  supersession_reason: redispatch round 5
+  superseded_by_run_id: v1-11-1-release-integrity-D.2-codex-adversarial-r5.r5.c20260612T224409Z.84290.1754d36e593f3812e80f082622e41def-adversarial
+  superseded_at: '2026-06-12T22:48:29Z'
+- run_id: v1-11-1-release-integrity-D.2-codex-adversarial-r5.r5.c20260612T224409Z.84290.1754d36e593f3812e80f082622e41def-adversarial
+  dispatch_id: v1-11-1-release-integrity-D.2-codex-adversarial-r5
+  capture_id: v1-11-1-release-integrity-D.2-codex-adversarial-r5.r5.c20260612T224409Z.84290.1754d36e593f3812e80f082622e41def
+  deliverable_id: v1-11-1-release-integrity
+  phase: D.2
+  round: 5
+  role: adversarial
+  family: codex
+  actual_executed_family: codex
+  provider: codex
+  template_id: 05-review-board-adversarial
+  template_version: 1.0.0
+  prompt_sha256: 7be29975a30709ea5f4f9c2bf07b4a416d8bcfb113c1ec5a7e84fa288db55fa3
+  input_artifact_sha256: 7be29975a30709ea5f4f9c2bf07b4a416d8bcfb113c1ec5a7e84fa288db55fa3
+  output_artifact_path: review-board/v1-11-1-release-integrity-D.2-codex-adversarial-r5.md
+  output_artifact_sha256: fb970b85f64e80cc81a8dbd365d305e6c9b749d8ec0472aff8180b5c2b4e3f12
+  transcript_or_log_path: review-board/.raw/v1-11-1-release-integrity-D.2-codex-adversarial-r5.r5.c20260612T224409Z.84290.1754d36e593f3812e80f082622e41def.raw.txt
+  stderr_path: review-board/.raw/v1-11-1-release-integrity-D.2-codex-adversarial-r5.r5.c20260612T224409Z.84290.1754d36e593f3812e80f082622e41def.stderr.txt
+  stderr_sha256: 20407a8381a8d7e971d9dbb0c9d7eeadf0f8a5119ca21d6ab61f33348dbddb70
+  started_at: '2026-06-12T22:44:10Z'
+  ended_at: '2026-06-12T22:48:29Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/v1-11-1-release-integrity-dispatch-intent.yaml
+  dispatch_result_path: review-board/v1-11-1-release-integrity-dispatch-result.yaml
+  dispatch_batch_id: auto-v1-11-1-release-integrity-D.2-round-5
+  supersedes_run_ids:
+  - v1-11-1-release-integrity-D.2-codex-adversarial-r4.r4.c20260612T223556Z.64343.3e1e7824928b2e839e8b1ed6d7a26eca-adversarial
+  supersession_reason: redispatch round 5

@@ -1668,6 +1668,12 @@ def _strip_link_spans(text):
         k, depth, in_quote = j + 2, 1, ""
         while k < n and depth:
             c = text[k]
+            # D.4 round-5 fix (ADV-R5-1): honor backslash escapes —
+            # CommonMark allows `\)` inside destinations, which used to
+            # close the span early and leak the quoted title.
+            if c == "\\":
+                k += 2
+                continue
             if in_quote:
                 if c == in_quote:
                     in_quote = ""
@@ -1695,6 +1701,14 @@ def _strip_html_tags(text):
             out.append(text[i:])
             break
         out.append(text[i:j])
+        # D.4 round-5 fix (ADV-R5-2): an inline HTML COMMENT closes at
+        # `-->`, not at the first `>` — treating it as a generic tag
+        # leaked comment text after an embedded `>`. Unterminated
+        # comments strip to end of line (fail-closed).
+        if text.startswith("<!--", j):
+            end = text.find("-->", j + 4)
+            i = end + 3 if end >= 0 else n
+            continue
         k, in_quote, closed = j + 1, "", False
         while k < n:
             c = text[k]

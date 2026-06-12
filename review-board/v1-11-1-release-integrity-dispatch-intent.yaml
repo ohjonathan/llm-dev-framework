@@ -186,6 +186,25 @@ dispatches:
       statement.
     status: pending
 
+  # --- Phase D.2 round 6 — Final convergence gate for ADV-R5-1/R5-2 ---
+  - dispatch_id: v1-11-1-release-integrity-D.2-codex-adversarial-r6
+    family: codex
+    role: adversarial
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1-11-1-release-integrity-D.2-codex-adversarial-r6.md
+    prompt_path: review-board/.prompts/v1-11-1-release-integrity-D.2-codex-adversarial-r6.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Round-6 final convergence gate: ADV-R5-1 (escape handling) and
+      ADV-R5-2 (inline-comment termination) fixed; strictly narrow
+      in-scope probing per the recorded scope statement.
+    status: pending
+
   - dispatch_id: v1-11-1-release-integrity-D.5-gemini-verifier
     family: gemini
     role: verifier
