@@ -126,10 +126,28 @@ one version. This strictness is the point of the guard.
 
 Fixture now 21 assertions; suite green; the real repo's README passes.
 
+## Round 7 (ADV-R7-1)
+
+The round-7 check
+(`review-board/v1-11-1-release-integrity-D.2-codex-adversarial-r7.md`)
+confirmed the structural rule holds — the reviewer's own probes show
+the stale-title drift class cannot be reopened ("adding a stale
+visible token to the same vector is caught by
+conflicting-version-token") — and found one residual in the WEAKER
+versionless-title class:
+
+| ID | Fix | Regression pin |
+|---|---|---|
+| ADV-R7-1 (should-fix) | `_visible_text()` strips the second label of full reference-style links (`[docs][label]` renders only "docs"); standalone shortcut references (`[v1.2.3]`) DO render their text and are kept. | `examples/live-docs-version-fixture.sh` cases 7n–7o |
+
+Fixture now 23 assertions; suite green.
+
 ## Verdict
 
 Concur
 
-All findings through round 6 closed, with the leak class retired
-structurally rather than per-vector; round-7 closure check requested as
-the final convergence gate before D.6.
+All findings through round 7 closed. Round-8 closure check requested as
+the final gate before D.6; per the recorded scope statement the
+remaining surface is versionless-title masking only (should-fix at
+most), so an Approve is expected absent a new demonstrable in-scope
+class.

@@ -226,6 +226,27 @@ dispatches:
       surface is versionless-title masking (should-fix at most).
     status: pending
 
+  # --- Phase D.2 round 8 — Final gate after ADV-R7-1
+  # (reference-link-label) fix ---
+  - dispatch_id: v1-11-1-release-integrity-D.2-codex-adversarial-r8
+    family: codex
+    role: adversarial
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1-11-1-release-integrity-D.2-codex-adversarial-r8.md
+    prompt_path: review-board/.prompts/v1-11-1-release-integrity-D.2-codex-adversarial-r8.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Round-8 final gate: ADV-R7-1 fixed (reference-link labels are
+      syntax, shortcut-reference text stays visible); stale-title
+      class structurally closed since round 6; remaining surface is
+      versionless-title masking (should-fix at most).
+    status: pending
+
   - dispatch_id: v1-11-1-release-integrity-D.5-gemini-verifier
     family: gemini
     role: verifier

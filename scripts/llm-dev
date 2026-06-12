@@ -1748,8 +1748,16 @@ def _visible_text(line):
     tags with attributes. Stripping is strictly fail-closed: a version
     that only exists in hidden syntax stops counting; visible text is
     untouched.
+
+    D.4 round-7 fix (ADV-R7-1): the second label of a full
+    reference-style link (`[docs][label]`) is syntax, not rendered
+    text — only the first bracket's text displays. Standalone
+    shortcut references (`[v1.2.3]`) DO render their text and are
+    kept.
     """
-    return _strip_html_tags(_strip_link_spans(line))
+    text = _strip_link_spans(line)
+    text = re.sub(r"\]\[(?:[^\]\\]|\\.)*\]", "]", text)
+    return _strip_html_tags(text)
 
 
 def _first_visible_line(text):

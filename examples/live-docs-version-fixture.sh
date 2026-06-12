@@ -160,6 +160,17 @@ run_case "escaped-bracket reference label does not mask a stale title" 1 "README
 printf '# Fixture Framework — v3.1.0 (formerly v3.0.0)\n\nbody.\n' >"$tmp/README.md"
 run_case "a conflicting version token alongside the current version fails" 1 "conflicting-version-token: README.md:1"
 
+# Case 7n (D.2 round-7 ADV-R7-1): a reference-style link LABEL is
+# syntax, not visible text — a versionless title must not pass via the
+# label of [docs][v3.1.0].
+printf '# Fixture Framework [docs][v3.1.0]\n\n[v3.1.0]: https://example.invalid/current\n\nbody.\n' >"$tmp/README.md"
+run_case "reference-link label does not satisfy a versionless title" 1 "stale-version-banner: README.md:1"
+
+# Case 7o (positive control): a current title with a reference-style
+# link still passes — the visible text carries the version.
+printf '# Fixture Framework — v3.1.0 [docs][ref]\n\n[ref]: https://example.invalid\n\nbody.\n' >"$tmp/README.md"
+run_case "current title with a reference-style link still passes" 0 "verify-live-docs: PASS"
+
 # Case 8 (D.2 review PEER-1, D3-3): banner policy paths must stay inside
 # the repo — an absolute path is rejected without being read.
 printf '# Fixture Framework — v3.1.0\n\nbody.\n' >"$tmp/README.md"
