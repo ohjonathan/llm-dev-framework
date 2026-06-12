@@ -42,7 +42,11 @@
 #   2  — manifest unreadable, python3/pyyaml unavailable, or a
 #        command itself was malformed.
 
-set -u
+# v1.11.1: strict mode. Previously `set -u` only — a failing python
+# extraction below left an empty rows/env file and the script continued
+# to a clean "OK (0 passed)" exit (false pass on malformed manifests).
+# Every intentionally-tolerated non-zero site is explicitly guarded.
+set -euo pipefail
 
 manifest=""
 category_filters=""
@@ -78,6 +82,14 @@ if [[ -z "$manifest" || ! -r "$manifest" ]]; then
   echo "verify-gate-commands: --manifest <path> required and must be readable" >&2
   exit 2
 fi
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "verify-gate-commands: SKIP (python3 missing)" >&2
+  exit 2
+fi
+if ! python3 -c "import yaml" >/dev/null 2>&1; then
+  echo "verify-gate-commands: SKIP (python3 pyyaml missing)" >&2
+  exit 2
+fi
 
 # CLAUDE-SF-4 warning banner (v1.3+): this script EXECUTES manifest-
 # declared command strings via `eval`. Any adopter running it against
@@ -106,7 +118,8 @@ trap 'rm -f "$rows_file" "$env_file"' EXIT
 # `type` is cardinality|gate (display label); `category` is the gate's
 # six-category field, or the pseudo-category `cardinality` for
 # cardinality assertions (the --category filter operates on this).
-python3 - "$manifest" <<'PY' > "$rows_file"
+rows_rc=0
+python3 - "$manifest" <<'PY' > "$rows_file" || rows_rc=$?
 import sys, yaml
 
 path = sys.argv[1]
@@ -131,10 +144,15 @@ for gp in (m.get("gate_prerequisites") or []):
     if cmd and expect:
         print(f"gate\t{gcat}\t{gid}\t{cmd}\t{expect}")
 PY
+if [[ "$rows_rc" -ne 0 ]]; then
+  echo "verify-gate-commands: FAILED — could not extract gate rows from manifest (malformed YAML?): $manifest" >&2
+  exit 2
+fi
 
 # gate_env rows (v1.11+, issue #64 item 3):
 #   name<TAB>required<TAB>default-or-marker<TAB>scope<TAB>example
-python3 - "$manifest" <<'PY' > "$env_file"
+env_extract_rc=0
+python3 - "$manifest" <<'PY' > "$env_file" || env_extract_rc=$?
 import sys, yaml
 
 NO_DEFAULT = "__NO_DEFAULT__"
@@ -155,6 +173,10 @@ for entry in (m.get("gate_env") or []):
     example = entry.get("example") or f"{name}=<value>"
     print(f"{name}\t{required}\t{default}\t{scope}\t{example}")
 PY
+if [[ "$env_extract_rc" -ne 0 ]]; then
+  echo "verify-gate-commands: FAILED — could not extract gate_env from manifest (malformed YAML?): $manifest" >&2
+  exit 2
+fi
 
 # ---------------------------------------------------------------------------
 # gate_env phase (v1.11+): print the table, reject reserved names, apply
@@ -232,8 +254,11 @@ check_row() {
   # advance the rows_file read position and cause subsequent rows to
   # be skipped — only the rows before the first stdin-consuming command
   # would execute, with no diagnostic. (PR #38 review finding.)
-  out="$(eval "$cmd" </dev/null 2>&1)"
-  exit_code=$?
+  # Gate commands are EXPECTED to fail for exit-nonzero rows; the
+  # `|| exit_code=$?` guard keeps a failing command from killing the
+  # runner under `set -e`.
+  exit_code=0
+  out="$(eval "$cmd" </dev/null 2>&1)" || exit_code=$?
 
   case "$expect" in
     exit-0)
@@ -269,7 +294,12 @@ check_row() {
     literal:*)
       local needle="${expect#literal:}"
       local trimmed
-      trimmed="$(printf '%s' "$out" | awk 'NR==1 {sub(/[[:space:]]+$/, ""); print; exit}')"
+      # No early-exit consumers on $out pipelines anywhere in this
+      # function: under pipefail an early exit (awk `exit`, head -1,
+      # grep -q) SIGPIPEs the printf on >pipe-buffer output and turns
+      # a matching row into a spurious 141 failure. Consumers read all
+      # input instead.
+      trimmed="$(printf '%s' "$out" | awk 'NR==1 {sub(/[[:space:]]+$/, ""); print}')"
       if [[ "$trimmed" == "$needle" ]]; then
         passed=$((passed + 1))
         echo "  PASS  $category/$id — $expect"
@@ -281,7 +311,9 @@ check_row() {
       ;;
     regex:*)
       local pattern="${expect#regex:}"
-      if printf '%s' "$out" | grep -qE "$pattern"; then
+      # grep -c (not -q) so grep reads all input — see pipefail note in
+      # the literal: branch. Count discarded; only the exit status used.
+      if printf '%s' "$out" | grep -cE "$pattern" >/dev/null; then
         passed=$((passed + 1))
         echo "  PASS  $category/$id — $expect"
       else
@@ -294,7 +326,7 @@ check_row() {
       local op="${expect%%:*}"
       local n="${expect#*:}"
       local got
-      got="$(printf '%s' "$out" | head -1 | tr -d '[:space:]')"
+      got="$(printf '%s' "$out" | awk 'NR==1 {gsub(/[[:space:]]/, ""); print}')"
       if ! [[ "$got" =~ ^-?[0-9]+$ ]]; then
         failed=$((failed + 1))
         rc=1

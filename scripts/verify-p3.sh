@@ -594,19 +594,56 @@ for path in paths:
 
             sub_provider = _provider_of(substitute)
             author_providers = {_provider_of(f) for f in author_families if f}
-            if sub_provider in author_providers:
+            # v1.11.1: equivalence-class comparison (ADR 0007 §4) via
+            # _same_provider(), mirroring the direct-assignment adversarial
+            # check and the cross_provider_adversarial_passes waiver check
+            # above. The pre-1.11.1 literal-stem comparison let a substitute
+            # like gpt-* slip past a codex-* author (both vendor=openai).
+            # Additive-compat: equivalence-only hits FAIL at
+            # manifest_version >= 1.11.1 and WARN (non-fatal) below;
+            # literal-stem hits keep failing at every version >= 1.2.0
+            # exactly as before.
+            literal_hit = sub_provider in author_providers
+            equivalence_hit = any(
+                _same_provider(substitute, af) for af in author_families if af
+            )
+            if literal_hit or (
+                equivalence_hit
+                and _version_tuple(manifest_version) >= (1, 11, 1)
+            ):
+                sub_class = _equivalence_class(sub_provider)
+                author_classes = sorted(
+                    {_equivalence_class(ap) for ap in author_providers}
+                )
                 print(
                     f"verify-p3: {path}: reviewer_family_substitutes[{i}] "
-                    f"substitute {substitute!r} (provider {sub_provider!r}) "
-                    f"shares provider with author families "
-                    f"{sorted(author_providers)!r}. v1.2 adversarial-family "
-                    f"invariant applies to substitutes too — pick a "
-                    f"cross-provider substitute or add a "
-                    f"cross_provider_adversarial_passes[] entry covering "
-                    f"this swap.",
+                    f"substitute {substitute!r} (provider {sub_provider!r}, "
+                    f"equivalence class {sub_class!r}) shares a provider "
+                    f"equivalence class with author families "
+                    f"{sorted(author_providers)!r} (classes {author_classes}; "
+                    f"ADR 0007 §4). v1.2 adversarial-family invariant applies "
+                    f"to substitutes too — pick a cross-provider substitute "
+                    f"or add a cross_provider_adversarial_passes[] entry "
+                    f"covering this swap.",
                     file=sys.stderr,
                 )
                 overall_rc = 1
+            elif equivalence_hit:
+                sub_class = _equivalence_class(sub_provider)
+                author_classes = sorted(
+                    {_equivalence_class(ap) for ap in author_providers}
+                )
+                print(
+                    f"verify-p3: {path}: WARN: reviewer_family_substitutes[{i}] "
+                    f"substitute {substitute!r} (provider {sub_provider!r}) "
+                    f"resolves to equivalence class {sub_class!r} which matches "
+                    f"an author equivalence class {author_classes} "
+                    f"(ADR 0007 §4 — e.g. codex and gpt are both vendor "
+                    f"openai). Advisory for manifest_version "
+                    f"{manifest_version!r} (< 1.11.1); this becomes a FAIL at "
+                    f"manifest_version >= 1.11.1.",
+                    file=sys.stderr,
+                )
 
     # v1.4 anchor-parity strict mode (S8).
     # Opt-in mechanical Phase-A anchor-to-file parity check. When

@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Regression coverage for the v1.11.1 verify-p3.sh adversarial-substitute
+# provider-equivalence fix.
+#
+# Pre-v1.11.1, reviewer_family_substitutes adversarial substitutes were
+# compared against author providers by LITERAL stem only, so a gpt-*
+# substitute slipped past a codex-* author even though both resolve to
+# vendor openai (ADR 0007 §4). The fix applies the same
+# _same_provider()/_equivalence_class() predicate the direct-assignment
+# adversarial check uses, version-gated for additive compatibility:
+#   - manifest_version >= 1.11.1 — equivalence collision FAILs (exit 1)
+#   - 1.2.0 <= manifest_version < 1.11.1 — WARN only (exit 0)
+#   - genuinely cross-provider substitutes pass at any version.
+
+set -euo pipefail
+
+bundle="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+script="$bundle/scripts/verify-p3.sh"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+if ! command -v python3 >/dev/null 2>&1 || ! python3 -c "import yaml" >/dev/null 2>&1; then
+  echo "p3-substitute-equivalence-fixture: SKIP (python3/pyyaml missing)"
+  exit 0
+fi
+
+failures=0
+
+write_manifest() {
+  local path="$1" version="$2" substitute="$3"
+  cat >"$path" <<YAML
+manifest_version: "$version"
+id: p3-substitute-equivalence-fixture
+model_assignments:
+  - phase: A
+    assignments:
+      codex-cli: spec-author
+  - phase: B.1
+    assignments:
+      claude-sonnet: peer
+      gemini-cli: adversarial
+      claude-opus: alignment
+  - phase: D.2
+    assignments:
+      claude-sonnet: peer
+      gemini-cli: adversarial
+      claude-opus: alignment
+  - phase: D.5
+    assignments:
+      claude-sonnet: verifier
+      gemini-cli: verifier
+      claude-opus: verifier
+reviewer_family_substitutes:
+  - primary: gemini-cli
+    substitute: $substitute
+    lens: adversarial
+YAML
+}
+
+# Case 1: gpt substitute against codex author at 1.11.1 — equivalence
+# collision must FAIL with the equivalence-class diagnostic.
+write_manifest "$tmp/new-gpt.yaml" "1.11.1" "gpt-4"
+rc=0
+out="$(bash "$script" --manifest "$tmp/new-gpt.yaml" 2>&1)" || rc=$?
+if [[ $rc -eq 1 ]] && grep -q "shares a provider equivalence class" <<<"$out"; then
+  echo "  PASS gpt substitute vs codex author FAILs at manifest_version 1.11.1"
+else
+  echo "  FAIL expected exit 1 + equivalence diagnostic at 1.11.1, got exit $rc"
+  failures=$((failures + 1))
+fi
+
+# Case 2: identical manifest stamped 1.10.3 — additive compatibility:
+# WARN only, exit 0.
+write_manifest "$tmp/old-gpt.yaml" "1.10.3" "gpt-4"
+rc=0
+out="$(bash "$script" --manifest "$tmp/old-gpt.yaml" 2>&1)" || rc=$?
+if [[ $rc -eq 0 ]] && grep -q "WARN: reviewer_family_substitutes" <<<"$out"; then
+  echo "  PASS same manifest at 1.10.3 passes with a WARN (additive compat)"
+else
+  echo "  FAIL expected exit 0 + WARN at 1.10.3, got exit $rc"
+  failures=$((failures + 1))
+fi
+
+# Case 3: cross-provider substitute at 1.11.1 — no overreach.
+write_manifest "$tmp/new-cross.yaml" "1.11.1" "mistral-large"
+rc=0
+out="$(bash "$script" --manifest "$tmp/new-cross.yaml" 2>&1)" || rc=$?
+if [[ $rc -eq 0 ]] && ! grep -q "WARN: reviewer_family_substitutes" <<<"$out"; then
+  echo "  PASS cross-provider substitute still passes cleanly at 1.11.1"
+else
+  echo "  FAIL expected clean exit 0 for cross-provider substitute, got exit $rc"
+  failures=$((failures + 1))
+fi
+
+if [[ $failures -gt 0 ]]; then
+  echo "p3-substitute-equivalence-fixture: FAIL ($failures assertion(s) failed)"
+  exit 1
+fi
+echo "p3-substitute-equivalence-fixture: PASS"
