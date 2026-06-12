@@ -185,10 +185,10 @@ gate_prerequisites:
       expect: "eq:4"
   - id: G-blocker-1
     category: blocker-closure
-    description: "No unresolved blocker lines in the D.3 canonical verdict (grep under a 'Preserved blockers' header returns nothing)."
+    description: "The D.3 preserved blockers (D3-1, D3-2) and subsequent adversarial escalations (ADV-R2-1, ADV-R3-1) are closed: the final adversarial closure round (r4) verdict is a bare Approve."
     verification:
-      command: "awk '/^## Preserved blockers/,/^## /' review-board/v1-11-1-verifier-correctness-D.3-verdict.md | grep -E '^- \\*\\*ID:\\*\\*'"
-      expect: "exit-nonzero"
+      command: "awk '/^## Verdict/{found=1; next} found && NF {print; exit}' review-board/v1-11-1-verifier-correctness-D.2-codex-adversarial-r4.md"
+      expect: "literal:Approve"
   - id: G-branch-1
     category: branch
     description: "Working tree clean within deliverable scope (ambient sibling-session files ignored by design; v1.11.0 scoped clean-tree gate)."
