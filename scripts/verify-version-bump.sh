@@ -77,7 +77,7 @@ schema_path = sys.argv[2]
 latest = None
 with open(changelog_path) as f:
     for line in f:
-        m = re.match(r"^##\s+v(\d+\.\d+\.\d+)\s+—\s+(?:Released|.*\(released\b)", line)
+        m = re.match(r"^##\s+v(\d+\.\d+\.\d+)\s+[—–-]\s+(?:Released|.*\((?:Released|released)\b)", line)
         if m:
             latest = m.group(1)
             break
@@ -114,7 +114,7 @@ if latest not in enum:
 all_released = []
 with open(changelog_path) as f:
     for line in f:
-        m = re.match(r"^##\s+v(\d+\.\d+\.\d+)\s+—\s+(?:Released|.*\(released\b)", line)
+        m = re.match(r"^##\s+v(\d+\.\d+\.\d+)\s+[—–-]\s+(?:Released|.*\((?:Released|released)\b)", line)
         if m:
             all_released.append(m.group(1))
 
@@ -143,7 +143,7 @@ released_versions="$(python3 - "$changelog" <<'PY'
 import re
 import sys
 
-rx = re.compile(r"^##\s+v(\d+\.\d+\.\d+)\s+—\s+(?:Released|.*\(released\b)")
+rx = re.compile(r"^##\s+v(\d+\.\d+\.\d+)\s+[—–-]\s+(?:Released|.*\((?:Released|released)\b)")
 with open(sys.argv[1]) as f:
     for line in f:
         m = rx.match(line)
@@ -168,6 +168,11 @@ fi
 # They are named here as explicit historical debt rather than silently
 # skipped; backfilling a tag and deleting its entry shrinks the list.
 # Any release NOT in this list that is missing a tag fails parity.
+# Known limitation (D.2 review ADV-4/D3-6, accepted as narrow debt):
+# exemption is keyed by version string only, so a hypothetical NEW
+# CHANGELOG heading re-releasing a grandfathered version would pass
+# untagged. Semver forbids re-releasing a published version; the list
+# is frozen and these nine version strings are permanently dead.
 grandfathered_untagged=(
   v1.0.0 v1.1.0 v1.1.1 v1.2.0 v1.3.0 v1.4.0 v1.4.1 v1.4.2 v1.9.2
 )

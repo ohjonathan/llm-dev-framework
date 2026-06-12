@@ -1483,7 +1483,14 @@ def _changelog_current_version():
             "current_version (declare one in a live-docs policy file to "
             "override)"
         )
-    heading = re.compile(r"^##\s+v(\d+\.\d+\.\d+)\s+—\s+(?:Released|.*\(released\b)")
+    # D.4 fix for D.2 review ADV-3/D3-4: tolerate en/em/hyphen dashes
+    # and a capitalized "(Released" so release-like heading variants
+    # cannot fall out of the version-aware rules. Keep textually
+    # identical to the three sites in scripts/verify-version-bump.sh.
+    # Spec-defined semantics (D.3 ruling on D3-5): the derived version
+    # is the TOP released heading — CHANGELOG is newest-first by
+    # contract; ordering itself is not validated here.
+    heading = re.compile(r"^##\s+v(\d+\.\d+\.\d+)\s+[—–-]\s+(?:Released|.*\((?:Released|released)\b)")
     for line in changelog.read_text(encoding="utf-8", errors="replace").splitlines():
         m = heading.match(line)
         if m:
@@ -1496,9 +1503,14 @@ def _changelog_current_version():
 
 
 policy = {
-    "current_version": _changelog_current_version(),
-    # Files whose FIRST non-blank line must name the current version
-    # (the README-title drift class). Mergeable from policy files.
+    # D.4 fix for D.2 review PEER-2/ALIGN-1 (D3-2): current_version is
+    # derived LAZILY after policy files merge, so an explicit policy
+    # value can rescue an underivable CHANGELOG as the diagnostics
+    # promise. None = derive after merge.
+    "current_version": None,
+    # Files whose first non-blank, non-HTML-comment line must name the
+    # current version (the README-title drift class). Mergeable from
+    # policy files; entries must stay inside the repo (D3-3).
     "required_current_version_banners": [
         "README.md",
     ],
@@ -1547,6 +1559,9 @@ for policy_path in (
     explicit_policy,
 ):
     merge_policy_file(policy_path)
+
+if not policy["current_version"]:
+    policy["current_version"] = _changelog_current_version()
 
 def version_tuple(value):
     text = str(value or "").strip()
@@ -1613,24 +1628,71 @@ for root in roots:
 
 hits = []
 
-# v1.11.1 banner check: the first non-blank line of each listed file
-# must name the current version. This is the mechanical guard for the
+# v1.11.1 banner check: the first VISIBLE line of each listed file must
+# name the current version. This is the mechanical guard for the
 # README-title drift class (title pinned to an old release while the
 # CHANGELOG moves on).
+#
+# D.4 fixes for the D.2 round:
+#   - D3-1 (blocker): HTML-comment lines are skipped when selecting the
+#     banner line (a hidden `<!-- v1.11.0 -->` above a stale visible
+#     title used to satisfy the check), and the version must match with
+#     boundaries (a prerelease-looking `v1.11.0-beta` or a longer
+#     version containing the needle no longer passes).
+#   - D3-3: banner entries are constrained to files inside the repo;
+#     absolute or escaping paths fail closed with a named hit instead
+#     of reading (and partially disclosing) outside-repo files.
 banner_needle = f"v{policy['current_version']}"
+banner_rx = re.compile(
+    r"(?<![0-9A-Za-z.\-])" + re.escape(banner_needle) + r"(?![0-9A-Za-z\-])"
+)
+
+
+def _first_visible_line(text):
+    """First non-blank line that is not inside an HTML comment."""
+    in_comment = False
+    for line_no, line in enumerate(text.splitlines(), 1):
+        stripped = line.strip()
+        if not stripped:
+            continue
+        scan = stripped
+        while scan:
+            if in_comment:
+                end = scan.find("-->")
+                if end < 0:
+                    scan = ""
+                    continue
+                in_comment = False
+                scan = scan[end + 3:].strip()
+            else:
+                start = scan.find("<!--")
+                if start < 0:
+                    return line_no, scan
+                visible = scan[:start].strip()
+                if visible:
+                    return line_no, stripped
+                in_comment = True
+                scan = scan[start + 4:]
+    return 0, ""
+
+
 for rel_name in policy["required_current_version_banners"]:
-    banner_path = repo / str(rel_name)
     banner_rel = Path(str(rel_name))
+    if banner_rel.is_absolute():
+        hits.append(("stale-version-banner", banner_rel, 0, "banner path must be repo-relative (absolute path rejected)"))
+        continue
+    banner_path = (repo / banner_rel).resolve()
+    try:
+        banner_path.relative_to(repo)
+    except ValueError:
+        hits.append(("stale-version-banner", banner_rel, 0, "banner path escapes the repo (rejected)"))
+        continue
     if not banner_path.is_file():
         hits.append(("stale-version-banner", banner_rel, 0, "file missing"))
         continue
     banner_text = banner_path.read_text(encoding="utf-8", errors="replace")
-    first_line_no, first_line = 0, ""
-    for line_no, line in enumerate(banner_text.splitlines(), 1):
-        if line.strip():
-            first_line_no, first_line = line_no, line.strip()
-            break
-    if banner_needle not in first_line:
+    first_line_no, first_line = _first_visible_line(banner_text)
+    if not banner_rx.search(first_line):
         hits.append(
             (
                 "stale-version-banner",

@@ -72,11 +72,42 @@ printf '# Fixture Framework — v3.0.0\n\nbody.\n' >"$tmp/README.md"
 mkdir -p "$tmp/.llm-dev"
 printf 'current_version: "3.0.0"\n' >"$tmp/.llm-dev/live-docs-policy.yaml"
 run_case "explicit policy current_version overrides the derivation" 0 "verify-live-docs: PASS"
+
+# Case 4 (D.2 review PEER-2/ALIGN-1, D3-2): the policy override must
+# also rescue an UNDERIVABLE CHANGELOG (lazy derivation).
+printf '# Changelog\n\nno releases yet.\n' >"$tmp/CHANGELOG.md"
+run_case "policy override rescues an underivable CHANGELOG" 0 "verify-live-docs: PASS"
 rm -f "$tmp/.llm-dev/live-docs-policy.yaml"
 
-# Case 4: CHANGELOG without a released heading fails loud (cannot derive).
-printf '# Changelog\n\nno releases yet.\n' >"$tmp/CHANGELOG.md"
-run_case "underivable current_version fails with a diagnostic" 1 "cannot derive current_version"
+# Case 5: underivable CHANGELOG with NO override fails loud.
+run_case "underivable current_version without override fails with a diagnostic" 1 "cannot derive current_version"
+cat >"$tmp/CHANGELOG.md" <<'MD'
+# Changelog
+
+## v3.1.0 — Fixture Release (released 2026-06-12)
+
+- synthetic newest release.
+MD
+
+# Case 6 (D.2 review ADV-1, D3-1 blocker): a current-version HTML
+# comment above a stale visible title must NOT satisfy the banner check.
+printf '<!-- current v3.1.0 -->\n# Fixture Framework — v3.0.0\n\nbody.\n' >"$tmp/README.md"
+run_case "hidden HTML-comment version does not mask a stale visible title" 1 "stale-version-banner: README.md:2"
+
+# Case 7 (D.2 review ADV-1, D3-1 blocker): a prerelease-looking banner
+# (v3.1.0-beta) must not pass via substring match.
+printf '# Fixture Framework — v3.1.0-beta\n\nbody.\n' >"$tmp/README.md"
+run_case "prerelease-suffixed banner does not pass via substring" 1 "stale-version-banner: README.md:1"
+
+# Case 8 (D.2 review PEER-1, D3-3): banner policy paths must stay inside
+# the repo — an absolute path is rejected without being read.
+printf '# Fixture Framework — v3.1.0\n\nbody.\n' >"$tmp/README.md"
+mkdir -p "$tmp/.llm-dev"
+printf 'required_current_version_banners:\n  - "/etc/hosts"\n' >"$tmp/.llm-dev/live-docs-policy.yaml"
+run_case "absolute banner path is rejected (repo containment)" 1 "absolute path rejected"
+printf 'required_current_version_banners:\n  - "../outside.md"\n' >"$tmp/.llm-dev/live-docs-policy.yaml"
+run_case "escaping banner path is rejected (repo containment)" 1 "escapes the repo"
+rm -f "$tmp/.llm-dev/live-docs-policy.yaml"
 
 if [[ $failures -gt 0 ]]; then
   echo "live-docs-version-fixture: FAIL ($failures assertion(s) failed)"

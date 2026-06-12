@@ -1,0 +1,150 @@
+# v1-11-1-release-integrity — dispatch intent (v1.3+ external-CLI uniform).
+#
+# Review of the v1.11.1 R2 slice (commit 01ec4fd on
+# feat/v1-11-1-release-integrity, stacked on R1 / PR #70):
+# release-integrity fixes B1/B2/A4/A5 + two fixtures.
+# Spec: docs/specs/v1.11.1-release-integrity-spec.md
+# Manifest: manifest/v1.11.1-release-integrity.yaml
+#
+# Author family: claude (excluded per P3). Two distinct non-author
+# families on this host (codex/openai, gemini/google) → strict-P3 not
+# satisfiable; framework-lifecycle mode, merge_authority:
+# recommendation_only (R1/v1.9.x precedent). D.5 dispatches
+# Gemini-direct from the start: the R1 round established that the AGY
+# substrate streams tool narration to stdout and structurally fails
+# the F35 verdict-shape contract on this host (see
+# docs/retros/v1-11-1-verifier-correctness-retro.md), so this intent
+# declares expected_cli: gemini with the documented
+# legacy_execution_cli_override_reason instead of re-failing through
+# AGY first.
+
+authoring_session_family: claude
+
+artifact_root: review-board
+
+dispatches:
+
+  - dispatch_id: v1-11-1-release-integrity-D.2-codex-peer
+    family: codex
+    role: peer
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1-11-1-release-integrity-D.2-codex-peer.md
+    prompt_path: review-board/.prompts/v1-11-1-release-integrity-D.2-codex-peer.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Peer review (craft stance): the CHANGELOG-derivation and banner
+      check in cmd_verify_live_docs, the tag-parity stage and
+      grandfather list in verify-version-bump.sh, the A4 trap patterns,
+      the A5 escaping, and the two fixtures' assertion quality.
+    status: pending
+
+  - dispatch_id: v1-11-1-release-integrity-D.2-codex-alignment
+    family: codex
+    role: alignment
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1-11-1-release-integrity-D.2-codex-alignment.md
+    prompt_path: review-board/.prompts/v1-11-1-release-integrity-D.2-codex-alignment.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Alignment review: spec § 2 change table vs the diff; scope
+      discipline vs manifest allowed_paths; the frozen-grandfather and
+      newest-exempt design decisions vs framework precedent (frozen
+      pre-1.11.1 schema lists, historical_receipt_gaps); the
+      fix-the-checker-first evidence chain.
+    status: pending
+
+  - dispatch_id: v1-11-1-release-integrity-D.2-codex-adversarial
+    family: codex
+    role: adversarial
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1-11-1-release-integrity-D.2-codex-adversarial.md
+    prompt_path: review-board/.prompts/v1-11-1-release-integrity-D.2-codex-adversarial.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Adversarial review (failure stance): can the banner check be
+      satisfied dishonestly or evaded; can tag parity be bypassed
+      (heading-format variants the regex misses, grandfather-list
+      abuse, newest-exemption abuse with multiple untagged releases);
+      does the CHANGELOG derivation mis-parse any real historical
+      heading; do the A4 traps break any installer/update path.
+    status: pending
+
+  - dispatch_id: v1-11-1-release-integrity-D.3-codex-meta-consolidator
+    family: codex
+    role: meta-consolidator
+    review_mode: meta-consolidation
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1-11-1-release-integrity-D.3-verdict.md
+    prompt_path: review-board/.prompts/v1-11-1-release-integrity-D.3-codex-meta-consolidator.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Meta-consolidation of the three D.2 lens verdicts into the
+      canonical D.3 verdict (dedupe, conflict rulings, blocker /
+      should-fix / nit classification, D.4 disposition).
+    status: pending
+
+  # --- Phase D.2 round 2 — Adversarial closure check for D3-1 (banner
+  # evasion) + should-fix closures ---
+  - dispatch_id: v1-11-1-release-integrity-D.2-codex-adversarial-r2
+    family: codex
+    role: adversarial
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1-11-1-release-integrity-D.2-codex-adversarial-r2.md
+    prompt_path: review-board/.prompts/v1-11-1-release-integrity-D.2-codex-adversarial-r2.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Round-2 narrow closure check: D3-1 banner-evasion fix
+      (_first_visible_line + boundary regex), D3-2 lazy derivation,
+      D3-3 repo containment, D3-4 regex widening; probe fresh evasions,
+      confirm fixtures + suite green.
+    status: pending
+
+  - dispatch_id: v1-11-1-release-integrity-D.5-gemini-verifier
+    family: gemini
+    role: verifier
+    review_mode: verification
+    expected_provider: gemini
+    expected_cli: gemini
+    legacy_execution_cli_override_reason: >-
+      AGY substrate streams tool-use narration to stdout before the
+      artifact and structurally fails the F35 verdict-shape contract on
+      this host (v1-11-1-verifier-correctness D.5 incident, immutable
+      capture review-board/.raw/v1-11-1-verifier-correctness-D.5-*).
+      Gemini-direct is the documented operator path for verdict-shaped
+      dispatches until AGY narration can be suppressed.
+    expected_model: auto
+    expected_artifact: review-board/v1-11-1-release-integrity-D.5-gemini-verifier.md
+    prompt_path: review-board/.prompts/v1-11-1-release-integrity-D.5-gemini-verifier.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Independent verification of the five spec § 4 acceptance criteria
+      from a non-author, non-D.2 family. Static-inspection cap: verify
+      by reading code/fixtures; label execution-dependent claims
+      should-verify-dynamic.
+    status: pending

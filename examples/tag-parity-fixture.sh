@@ -83,6 +83,49 @@ run_case "all released versions tagged passes" 0 "OK tag-parity"
 $GIT tag -d v2.0.0 >/dev/null
 run_case "untagged OLDER release fails parity naming the version" 1 "no git tag: v2.0.0"
 
+# Case 5 (D.2 review ADV-3, D3-4): release-like heading VARIANTS — an
+# en-dash separator and a capitalized "(Released" — must still count
+# toward the parity set (each older + untagged → exit 1).
+cat >"$tmp/CHANGELOG.md" <<'MD'
+# Changelog
+
+## v2.1.0 — Newest Thing (released 2026-06-12)
+
+- newest release entry.
+
+## v2.0.5 – En Dash Thing (released 2026-06-05)
+
+- en-dash separator variant.
+
+## v2.0.0 — Older Thing (Released 2026-06-01)
+
+- capitalized parenthetical variant... wait, this one uses the bare style.
+MD
+cat >"$tmp/manifest/deliverable-manifest.schema.yaml" <<'YAML'
+properties:
+  manifest_version:
+    enum: ["2.0.0", "2.0.5", "2.1.0"]
+YAML
+run_case "en-dash heading variant still counts toward parity" 1 "no git tag: v2.0.5"
+
+cat >"$tmp/CHANGELOG.md" <<'MD'
+# Changelog
+
+## v2.1.0 — Newest Thing (released 2026-06-12)
+
+- newest release entry.
+
+## v2.0.6 — Capital Thing (Released 2026-06-06)
+
+- capitalized "(Released" parenthetical variant.
+MD
+cat >"$tmp/manifest/deliverable-manifest.schema.yaml" <<'YAML'
+properties:
+  manifest_version:
+    enum: ["2.0.6", "2.1.0"]
+YAML
+run_case "capitalized (Released variant still counts toward parity" 1 "no git tag: v2.0.6"
+
 if [[ $failures -gt 0 ]]; then
   echo "tag-parity-fixture: FAIL ($failures assertion(s) failed)"
   exit 1

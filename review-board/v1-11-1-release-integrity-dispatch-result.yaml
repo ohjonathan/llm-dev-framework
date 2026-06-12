@@ -1,0 +1,322 @@
+results:
+- dispatch_id: v1-11-1-release-integrity-D.2-codex-peer
+  capture_id: v1-11-1-release-integrity-D.2-codex-peer.r1.c20260612T063330Z.60219.b770212ce3528ab82e6d5094f04c325c
+  round: 1
+  family: codex
+  actual_executed_family: codex
+  role: peer
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.139.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.139.0
+  provider_probe_hash: sha256:d9c31d7af3bfe91d559cf96862eb7940ef91c98adf82f9008c9454a021b2b845
+  model_id: auto
+  resolved_model: gpt-5.5
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - '-'
+  prompt_path: review-board/.prompts/v1-11-1-release-integrity-D.2-codex-peer.r1.c20260612T063330Z.60219.b770212ce3528ab82e6d5094f04c325c.md
+  prompt_sha256: sha256:190214e1104948437234d19915fd5421130b371c0fd2e5dfc6366f40fdcc30e1
+  stdin_path: review-board/.prompts/v1-11-1-release-integrity-D.2-codex-peer.r1.c20260612T063330Z.60219.b770212ce3528ab82e6d5094f04c325c.md
+  stdin_sha256: sha256:190214e1104948437234d19915fd5421130b371c0fd2e5dfc6366f40fdcc30e1
+  exit_code: 0
+  started_at: '2026-06-12T06:33:31Z'
+  ended_at: '2026-06-12T06:37:32Z'
+  raw_output_path: review-board/.raw/v1-11-1-release-integrity-D.2-codex-peer.r1.c20260612T063330Z.60219.b770212ce3528ab82e6d5094f04c325c.raw.txt
+  raw_output_hash: sha256:5316f865b06a72a77f5cc2309f1933b1939426b1613dc1fbac42eae864fdfa6b
+  stderr_path: review-board/.raw/v1-11-1-release-integrity-D.2-codex-peer.r1.c20260612T063330Z.60219.b770212ce3528ab82e6d5094f04c325c.stderr.txt
+  stderr_hash: sha256:b51d160651964b5cce39225a9facba9ad5a8a8d5b169aa4b2e3b84e2c56d0432
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/v1-11-1-release-integrity-D.2-codex-peer.md
+  artifact_sha256: sha256:5316f865b06a72a77f5cc2309f1933b1939426b1613dc1fbac42eae864fdfa6b
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.5
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-06-12T06:33:31Z'
+    ended_at: '2026-06-12T06:37:32Z'
+    detected_429: false
+    stderr_tail_200: 'r the stated acceptance matrix, but the new banner policy key
+      needs path containment, and the current-version override path should match the
+      documented behavior before this lands.
+
+      tokens used
+
+      117,458'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_transcript_promoted
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  raw_transcript_sha256: sha256:5316f865b06a72a77f5cc2309f1933b1939426b1613dc1fbac42eae864fdfa6b
+  promoted_artifact_sha256: sha256:5316f865b06a72a77f5cc2309f1933b1939426b1613dc1fbac42eae864fdfa6b
+  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/v1-11-1-release-integrity-D.2-codex-peer.md'
+  intent_model_restrictions:
+    family: codex
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+- dispatch_id: v1-11-1-release-integrity-D.2-codex-alignment
+  capture_id: v1-11-1-release-integrity-D.2-codex-alignment.r1.c20260612T063733Z.70702.e1a5d5fca1715365c5e3aee9a312e442
+  round: 1
+  family: codex
+  actual_executed_family: codex
+  role: alignment
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.139.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.139.0
+  provider_probe_hash: sha256:d9c31d7af3bfe91d559cf96862eb7940ef91c98adf82f9008c9454a021b2b845
+  model_id: auto
+  resolved_model: gpt-5.5
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - '-'
+  prompt_path: review-board/.prompts/v1-11-1-release-integrity-D.2-codex-alignment.r1.c20260612T063733Z.70702.e1a5d5fca1715365c5e3aee9a312e442.md
+  prompt_sha256: sha256:c57e3979a234bf6d9ead2baa9f3b6f0864bf4ccf5e1b036d618450ea8578d27f
+  stdin_path: review-board/.prompts/v1-11-1-release-integrity-D.2-codex-alignment.r1.c20260612T063733Z.70702.e1a5d5fca1715365c5e3aee9a312e442.md
+  stdin_sha256: sha256:c57e3979a234bf6d9ead2baa9f3b6f0864bf4ccf5e1b036d618450ea8578d27f
+  exit_code: 0
+  started_at: '2026-06-12T06:37:33Z'
+  ended_at: '2026-06-12T06:41:57Z'
+  raw_output_path: review-board/.raw/v1-11-1-release-integrity-D.2-codex-alignment.r1.c20260612T063733Z.70702.e1a5d5fca1715365c5e3aee9a312e442.raw.txt
+  raw_output_hash: sha256:f27faf0075b316a484d4e626ecafdc67851b1ddff342b03b5a29bb6a6da78abe
+  stderr_path: review-board/.raw/v1-11-1-release-integrity-D.2-codex-alignment.r1.c20260612T063733Z.70702.e1a5d5fca1715365c5e3aee9a312e442.stderr.txt
+  stderr_hash: sha256:c7dff79ed621c4070dfde99259f811e67595d6e8ec741c82a7d905b5b7c98277
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/v1-11-1-release-integrity-D.2-codex-alignment.md
+  artifact_sha256: sha256:f27faf0075b316a484d4e626ecafdc67851b1ddff342b03b5a29bb6a6da78abe
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.5
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-06-12T06:37:33Z'
+    ended_at: '2026-06-12T06:41:57Z'
+    detected_429: false
+    stderr_tail_200: 'eleased heading. The pre-fix evidence file contains the expected
+      stale README banner catch.
+
+
+      The remaining alignment gap is the broken `current_version` policy override
+      path above.
+
+      tokens used
+
+      85,605'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_transcript_promoted
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  raw_transcript_sha256: sha256:f27faf0075b316a484d4e626ecafdc67851b1ddff342b03b5a29bb6a6da78abe
+  promoted_artifact_sha256: sha256:f27faf0075b316a484d4e626ecafdc67851b1ddff342b03b5a29bb6a6da78abe
+  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/v1-11-1-release-integrity-D.2-codex-alignment.md'
+  intent_model_restrictions:
+    family: codex
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+- dispatch_id: v1-11-1-release-integrity-D.2-codex-adversarial
+  capture_id: v1-11-1-release-integrity-D.2-codex-adversarial.r1.c20260612T064158Z.81248.ffb8f2d25a88377a715b43ae1a3ee7e4
+  round: 1
+  family: codex
+  actual_executed_family: codex
+  role: adversarial
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.139.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.139.0
+  provider_probe_hash: sha256:d9c31d7af3bfe91d559cf96862eb7940ef91c98adf82f9008c9454a021b2b845
+  model_id: auto
+  resolved_model: gpt-5.5
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - '-'
+  prompt_path: review-board/.prompts/v1-11-1-release-integrity-D.2-codex-adversarial.r1.c20260612T064158Z.81248.ffb8f2d25a88377a715b43ae1a3ee7e4.md
+  prompt_sha256: sha256:20d0f246577861fed756565ac6bc62ddcdcbdaaf262c53a707051c8f5f75a16f
+  stdin_path: review-board/.prompts/v1-11-1-release-integrity-D.2-codex-adversarial.r1.c20260612T064158Z.81248.ffb8f2d25a88377a715b43ae1a3ee7e4.md
+  stdin_sha256: sha256:20d0f246577861fed756565ac6bc62ddcdcbdaaf262c53a707051c8f5f75a16f
+  exit_code: 0
+  started_at: '2026-06-12T06:41:58Z'
+  ended_at: '2026-06-12T06:47:24Z'
+  raw_output_path: review-board/.raw/v1-11-1-release-integrity-D.2-codex-adversarial.r1.c20260612T064158Z.81248.ffb8f2d25a88377a715b43ae1a3ee7e4.raw.txt
+  raw_output_hash: sha256:56b843cbae5f1d8cdc113a982eddf95dbc854ee62a683428171d4ac1f00fc913
+  stderr_path: review-board/.raw/v1-11-1-release-integrity-D.2-codex-adversarial.r1.c20260612T064158Z.81248.ffb8f2d25a88377a715b43ae1a3ee7e4.stderr.txt
+  stderr_hash: sha256:431b6085f896ff5ce0046000c31886896ac13b2086f2d4e9d9cc53ca1337bfc7
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/v1-11-1-release-integrity-D.2-codex-adversarial.md
+  artifact_sha256: sha256:56b843cbae5f1d8cdc113a982eddf95dbc854ee62a683428171d4ac1f00fc913
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.5
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-06-12T06:41:58Z'
+    ended_at: '2026-06-12T06:47:24Z'
+    detected_429: false
+    stderr_tail_200: 'r` created `custom-manifests/a5-probe.yaml`.
+
+
+      The adversarial malformed-input probes still found bypasses in the banner and
+      CHANGELOG parsers that directly affect B1/B2 integrity.
+
+      tokens used
+
+      172,385'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_transcript_promoted
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  raw_transcript_sha256: sha256:56b843cbae5f1d8cdc113a982eddf95dbc854ee62a683428171d4ac1f00fc913
+  promoted_artifact_sha256: sha256:56b843cbae5f1d8cdc113a982eddf95dbc854ee62a683428171d4ac1f00fc913
+  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/v1-11-1-release-integrity-D.2-codex-adversarial.md'
+  intent_model_restrictions:
+    family: codex
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+- dispatch_id: v1-11-1-release-integrity-D.3-codex-meta-consolidator
+  capture_id: v1-11-1-release-integrity-D.3-codex-meta-consolidator.r1.c20260612T221010Z.13417.3fed1c7d31a7754a554e85c68910ae36
+  round: 1
+  family: codex
+  actual_executed_family: codex
+  role: meta-consolidator
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.139.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.139.0
+  provider_probe_hash: sha256:d9c31d7af3bfe91d559cf96862eb7940ef91c98adf82f9008c9454a021b2b845
+  model_id: auto
+  resolved_model: gpt-5.5
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - '-'
+  prompt_path: review-board/.prompts/v1-11-1-release-integrity-D.3-codex-meta-consolidator.r1.c20260612T221010Z.13417.3fed1c7d31a7754a554e85c68910ae36.md
+  prompt_sha256: sha256:a4ceebe21a51ad170e2a55e19edc787556eb3cd59d7bc15a36c5711071a5c72d
+  stdin_path: review-board/.prompts/v1-11-1-release-integrity-D.3-codex-meta-consolidator.r1.c20260612T221010Z.13417.3fed1c7d31a7754a554e85c68910ae36.md
+  stdin_sha256: sha256:a4ceebe21a51ad170e2a55e19edc787556eb3cd59d7bc15a36c5711071a5c72d
+  exit_code: 0
+  started_at: '2026-06-12T22:10:10Z'
+  ended_at: '2026-06-12T22:12:32Z'
+  raw_output_path: review-board/.raw/v1-11-1-release-integrity-D.3-codex-meta-consolidator.r1.c20260612T221010Z.13417.3fed1c7d31a7754a554e85c68910ae36.raw.txt
+  raw_output_hash: sha256:ff18ddfc787b3db20981650cf2ecf9e93f1035eaaa22091443cf37cc008ea3ea
+  stderr_path: review-board/.raw/v1-11-1-release-integrity-D.3-codex-meta-consolidator.r1.c20260612T221010Z.13417.3fed1c7d31a7754a554e85c68910ae36.stderr.txt
+  stderr_hash: sha256:9ba8908c2ac9f3522da4c6f4537553486b6b61237717bb3cf33dd5a9af39642e
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/v1-11-1-release-integrity-D.3-verdict.md
+  artifact_sha256: sha256:ff18ddfc787b3db20981650cf2ecf9e93f1035eaaa22091443cf37cc008ea3ea
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.5
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-06-12T22:10:10Z'
+    ended_at: '2026-06-12T22:12:32Z'
+    detected_429: false
+    stderr_tail_200: '4 fix round is required before D.5. The should-fix items are
+      not independently blocker-grade, but they should be closed in the same round
+      unless explicitly deferred with rationale.
+
+      tokens used
+
+      59,283'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_transcript_promoted
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  raw_transcript_sha256: sha256:ff18ddfc787b3db20981650cf2ecf9e93f1035eaaa22091443cf37cc008ea3ea
+  promoted_artifact_sha256: sha256:ff18ddfc787b3db20981650cf2ecf9e93f1035eaaa22091443cf37cc008ea3ea
+  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/v1-11-1-release-integrity-D.3-verdict.md'
+  intent_model_restrictions:
+    family: codex
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
