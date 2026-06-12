@@ -8,12 +8,12 @@ Branch: `feat/v1-11-1-release-integrity` (stacked on R1 / PR #70)
 |---|---|---|---|---|---|
 | A (spec) | claude | done | docs/specs/v1.11.1-release-integrity-spec.md | spec committed with implementation | 2026-06-12 |
 | C (implementation) | claude | done | scripts/llm-dev, scripts/verify-version-bump.sh, scripts/verify-all.sh, scripts/install-adopter.sh, README.md (banner), examples/{tag-parity,live-docs-version}-fixture.sh | suite green incl. wired live-docs stage; 8/8 fixture assertions; pre-fix catch evidence captured | 2026-06-12 |
-| D.2 (review board) | codex ×3 lenses | pending | review-board/v1-11-1-release-integrity-D.2-codex-{peer,alignment,adversarial}.md | — | — |
-| D.3 (consolidation) | codex | pending | review-board/v1-11-1-release-integrity-D.3-verdict.md | — | — |
-| D.4 (fixes) | claude | pending | review-board/v1-11-1-release-integrity-D.4-fix-summary.md | — | — |
-| D.5 (verification) | gemini | pending | review-board/v1-11-1-release-integrity-D.5-gemini-verifier.md | — | — |
-| D.6 (gate) | orchestrator | pending | review-board/v1-11-1-release-integrity-D.6-orchestrator-gate.md | — | — |
-| E (retro) | claude | pending | docs/retros/v1-11-1-release-integrity-retro.md | — | — |
+| D.2 (review board) | codex ×3 lenses | done | review-board/v1-11-1-release-integrity-D.2-codex-{peer,alignment,adversarial}.md (+ adversarial r2–r11) | 15 dispatches verified complete; 13 hash-bound receipts | 2026-06-12 |
+| D.3 (consolidation) | codex | done | review-board/v1-11-1-release-integrity-D.3-verdict.md | Request changes; D3-1 promoted to blocker | 2026-06-12 |
+| D.4 (fixes) | claude | done | review-board/v1-11-1-release-integrity-D.4-fix-summary.md | 10 fix rounds; two structural closures + queue ruling; r11 Approve | 2026-06-12 |
+| D.5 (verification) | gemini | done | review-board/v1-11-1-release-integrity-D.5-gemini-verifier.md | Approve; all 5 ACs; intent-declared Gemini-direct override | 2026-06-12 |
+| D.6 (gate) | orchestrator | done | review-board/v1-11-1-release-integrity-D.6-orchestrator-gate.md | framework_lifecycle_complete; 12/12 gate rows PASSED | 2026-06-12 |
+| E (retro) | claude | done | docs/retros/v1-11-1-release-integrity-retro.md | regex-vs-contract lesson; queue-ruling pattern; round-count trigger | 2026-06-12 |
 
 ## Honest-status notes
 
