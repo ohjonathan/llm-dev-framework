@@ -165,6 +165,27 @@ dispatches:
       exotica beyond the approximation are hardening notes.
     status: pending
 
+  # --- Phase D.2 round 5 — Final adversarial closure check for
+  # ADV-R4-1/ADV-R4-2 (stripping-scanner parser gaps) ---
+  - dispatch_id: v1-11-1-release-integrity-D.2-codex-adversarial-r5
+    family: codex
+    role: adversarial
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1-11-1-release-integrity-D.2-codex-adversarial-r5.md
+    prompt_path: review-board/.prompts/v1-11-1-release-integrity-D.2-codex-adversarial-r5.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Round-5 final closure: ADV-R4-1/ADV-R4-2 fixed via depth- and
+      quote-aware strip scanners (fail-closed on unbalanced input);
+      strictly narrow in-scope probing per the recorded scope
+      statement.
+    status: pending
+
   - dispatch_id: v1-11-1-release-integrity-D.5-gemini-verifier
     family: gemini
     role: verifier

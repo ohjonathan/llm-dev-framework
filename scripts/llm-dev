@@ -1650,19 +1650,79 @@ banner_rx = re.compile(
 )
 
 
+def _strip_link_spans(text):
+    """Remove inline link/image `](...)` spans (destination + title).
+
+    D.4 round-4 fix (ADV-R4-1): a `[^)]*` regex stopped at the first
+    `)` and leaked quoted link titles after balanced-paren
+    destinations. This scanner tracks paren depth and quoted strings;
+    an unbalanced span strips to end of line (fail-closed — hidden is
+    the safe direction)."""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        j = text.find("](", i)
+        if j < 0:
+            out.append(text[i:])
+            break
+        out.append(text[i:j + 1])
+        k, depth, in_quote = j + 2, 1, ""
+        while k < n and depth:
+            c = text[k]
+            if in_quote:
+                if c == in_quote:
+                    in_quote = ""
+            elif c in "\"'":
+                in_quote = c
+            elif c == "(":
+                depth += 1
+            elif c == ")":
+                depth -= 1
+            k += 1
+        i = k
+    return "".join(out)
+
+
+def _strip_html_tags(text):
+    """Remove raw HTML tag spans honoring quoted attribute values.
+
+    D.4 round-4 fix (ADV-R4-2): a `<[^>]*>` regex stopped at a `>`
+    inside a quoted attribute and leaked the rest of the attribute
+    text. An unclosed tag strips to end of line (fail-closed)."""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        j = text.find("<", i)
+        if j < 0:
+            out.append(text[i:])
+            break
+        out.append(text[i:j])
+        k, in_quote, closed = j + 1, "", False
+        while k < n:
+            c = text[k]
+            if in_quote:
+                if c == in_quote:
+                    in_quote = ""
+            elif c in "\"'":
+                in_quote = c
+            elif c == ">":
+                closed = True
+                k += 1
+                break
+            k += 1
+        i = k if closed else n
+    return "".join(out)
+
+
 def _visible_text(line):
     """Approximate the RENDERED text of a Markdown line.
 
     D.4 round-3 fix (ADV-R3-1): the banner regex must not be satisfied
     by Markdown syntax that is invisible when rendered — inline
     link/image destinations+titles (`[](...v<cur>...)`) and raw HTML
-    tags with attributes. Stripping these is strictly fail-closed: a
-    version that only exists in hidden syntax stops counting; visible
-    text is untouched.
+    tags with attributes. Stripping is strictly fail-closed: a version
+    that only exists in hidden syntax stops counting; visible text is
+    untouched.
     """
-    text = re.sub(r"\]\([^)]*\)", "]", line)
-    text = re.sub(r"<[^>]*>", "", text)
-    return text
+    return _strip_html_tags(_strip_link_spans(line))
 
 
 def _first_visible_line(text):

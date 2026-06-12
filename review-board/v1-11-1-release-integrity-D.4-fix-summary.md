@@ -68,9 +68,25 @@ are hardening notes, not blockers — the guard defends against drift
 and casual masking, not a hostile README author with commit access
 (who could simply edit the checker).
 
+## Round 4 (ADV-R4-1 / ADV-R4-2)
+
+The round-4 closure check
+(`review-board/v1-11-1-release-integrity-D.2-codex-adversarial-r4.md`)
+closed ADV-R3-1 (both reproductions + positive control) and found two
+in-scope parser gaps in the stripping itself — both the same defect
+class (regex stops at the first delimiter inside quoted/nested
+content):
+
+| ID | Fix | Regression pin |
+|---|---|---|
+| ADV-R4-1 (should-fix) | `_strip_link_spans()` replaces the `\]\([^)]*\)` regex with a paren-depth + quote-aware scanner — a quoted link TITLE after a balanced-paren destination no longer leaks into the matched text; unbalanced spans strip to end of line (fail-closed). | `examples/live-docs-version-fixture.sh` case 7f |
+| ADV-R4-2 (should-fix) | `_strip_html_tags()` replaces the `<[^>]*>` regex with a quote-aware scanner — a `>` inside a quoted attribute no longer terminates the tag span; unclosed tags strip to end of line (fail-closed). | case 7g |
+
+Fixture now 15 assertions; suite green.
+
 ## Verdict
 
 Concur
 
-All findings through round 3 closed; round-4 narrow closure check
+All findings through round 4 closed; round-5 narrow closure check
 requested before D.6.

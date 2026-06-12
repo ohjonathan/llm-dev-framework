@@ -119,6 +119,16 @@ run_case "markdown reference-comment does not mask a stale visible title" 1 "sta
 printf '# Fixture Framework — v3.1.0 [![CI](https://example.invalid/badge.svg)](https://example.invalid/ci)\n\nbody.\n' >"$tmp/README.md"
 run_case "legitimate title with trailing badge still passes" 0 "verify-live-docs: PASS"
 
+# Case 7f (D.2 round-4 ADV-R4-1): a quoted link TITLE after a
+# balanced-paren destination must not leak into the matched text.
+printf '# Fixture Framework — v3.0.0 [docs](https://example.invalid/a_(old) "v3.1.0")\n\nbody.\n' >"$tmp/README.md"
+run_case "quoted link title after balanced-paren destination does not pass" 1 "stale-version-banner: README.md:1"
+
+# Case 7g (D.2 round-4 ADV-R4-2): a '>' inside a quoted HTML attribute
+# must not leak the rest of the attribute into the matched text.
+printf '# Fixture Framework — v3.0.0 <span title="> v3.1.0"></span>\n\nbody.\n' >"$tmp/README.md"
+run_case "quoted-gt HTML attribute version does not pass" 1 "stale-version-banner: README.md:1"
+
 # Case 8 (D.2 review PEER-1, D3-3): banner policy paths must stay inside
 # the repo — an absolute path is rejected without being read.
 printf '# Fixture Framework — v3.1.0\n\nbody.\n' >"$tmp/README.md"
