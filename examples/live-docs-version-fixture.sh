@@ -171,6 +171,16 @@ run_case "reference-link label does not satisfy a versionless title" 1 "stale-ve
 printf '# Fixture Framework — v3.1.0 [docs][ref]\n\n[ref]: https://example.invalid\n\nbody.\n' >"$tmp/README.md"
 run_case "current title with a reference-style link still passes" 0 "verify-live-docs: PASS"
 
+# Case 7p (D.2 round-8 ADV-R8-1): image ALT text is not rendered title
+# text — a versionless title must not pass via ![v3.1.0](badge.svg).
+printf '# Fixture Framework ![v3.1.0](https://example.invalid/badge.svg)\n\nbody.\n' >"$tmp/README.md"
+run_case "image alt text does not satisfy a versionless title" 1 "stale-version-banner: README.md:1"
+
+# Case 7q (positive control): a current title WITH a badge image still
+# passes — the visible text carries the version, the image is stripped.
+printf '# Fixture Framework — v3.1.0 ![build](https://example.invalid/badge.svg)\n\nbody.\n' >"$tmp/README.md"
+run_case "current title with an image badge still passes" 0 "verify-live-docs: PASS"
+
 # Case 8 (D.2 review PEER-1, D3-3): banner policy paths must stay inside
 # the repo — an absolute path is rejected without being read.
 printf '# Fixture Framework — v3.1.0\n\nbody.\n' >"$tmp/README.md"

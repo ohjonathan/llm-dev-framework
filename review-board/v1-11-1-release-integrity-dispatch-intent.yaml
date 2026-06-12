@@ -247,6 +247,28 @@ dispatches:
       versionless-title masking (should-fix at most).
     status: pending
 
+  # --- Phase D.2 round 9 — Final gate under the recorded
+  # versionless-class queue ruling ---
+  - dispatch_id: v1-11-1-release-integrity-D.2-codex-adversarial-r9
+    family: codex
+    role: adversarial
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1-11-1-release-integrity-D.2-codex-adversarial-r9.md
+    prompt_path: review-board/.prompts/v1-11-1-release-integrity-D.2-codex-adversarial-r9.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Round-9 final gate: ADV-R8-1 fixed (image spans stripped); the
+      D.4 queue ruling governs — further versionless-class vectors are
+      reported as queued-hardening for v1.12.0, not verdict-affecting;
+      verdict turns on round-8 closure + structural closure + any new
+      finding OUTSIDE the versionless class.
+    status: pending
+
   - dispatch_id: v1-11-1-release-integrity-D.5-gemini-verifier
     family: gemini
     role: verifier

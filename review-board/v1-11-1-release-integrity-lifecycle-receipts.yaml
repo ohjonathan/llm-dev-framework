@@ -334,4 +334,40 @@ receipts:
   dispatch_batch_id: auto-v1-11-1-release-integrity-D.2-round-7
   supersedes_run_ids:
   - v1-11-1-release-integrity-D.2-codex-adversarial-r6.r6.c20260612T225118Z.4693.4af9b7c92abe50017272d026abf7a94a-adversarial
-  supersession_reason: redispatch round 7
+  supersession_reason: redispatch round 8
+  superseded_by_run_id: v1-11-1-release-integrity-D.2-codex-adversarial-r8.r8.c20260612T230856Z.45416.57db27d1f9c84308aafd321b99c4b7a8-adversarial
+  superseded_at: '2026-06-12T23:13:06Z'
+- run_id: v1-11-1-release-integrity-D.2-codex-adversarial-r8.r8.c20260612T230856Z.45416.57db27d1f9c84308aafd321b99c4b7a8-adversarial
+  dispatch_id: v1-11-1-release-integrity-D.2-codex-adversarial-r8
+  capture_id: v1-11-1-release-integrity-D.2-codex-adversarial-r8.r8.c20260612T230856Z.45416.57db27d1f9c84308aafd321b99c4b7a8
+  deliverable_id: v1-11-1-release-integrity
+  phase: D.2
+  round: 8
+  role: adversarial
+  family: codex
+  actual_executed_family: codex
+  provider: codex
+  template_id: 05-review-board-adversarial
+  template_version: 1.0.0
+  prompt_sha256: c55617f588b298f291b6752484531ada109cab110fb8ee0b05b262255c4c4f5d
+  input_artifact_sha256: c55617f588b298f291b6752484531ada109cab110fb8ee0b05b262255c4c4f5d
+  output_artifact_path: review-board/v1-11-1-release-integrity-D.2-codex-adversarial-r8.md
+  output_artifact_sha256: 25d17eb9454410f6514f2fff0d5cce0f1d561248012346e32fe19f61b811856a
+  transcript_or_log_path: review-board/.raw/v1-11-1-release-integrity-D.2-codex-adversarial-r8.r8.c20260612T230856Z.45416.57db27d1f9c84308aafd321b99c4b7a8.raw.txt
+  stderr_path: review-board/.raw/v1-11-1-release-integrity-D.2-codex-adversarial-r8.r8.c20260612T230856Z.45416.57db27d1f9c84308aafd321b99c4b7a8.stderr.txt
+  stderr_sha256: 010dde0be3c785ee46d4bbde2713f37efc6fcf27b35c565b63f23632929bc1a5
+  started_at: '2026-06-12T23:08:56Z'
+  ended_at: '2026-06-12T23:13:06Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/v1-11-1-release-integrity-dispatch-intent.yaml
+  dispatch_result_path: review-board/v1-11-1-release-integrity-dispatch-result.yaml
+  artifact_source: raw_transcript_promoted
+  raw_transcript_sha256: 25d17eb9454410f6514f2fff0d5cce0f1d561248012346e32fe19f61b811856a
+  promoted_artifact_sha256: 25d17eb9454410f6514f2fff0d5cce0f1d561248012346e32fe19f61b811856a
+  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/v1-11-1-release-integrity-D.2-codex-adversarial-r8.md'
+  dispatch_batch_id: auto-v1-11-1-release-integrity-D.2-round-8
+  supersedes_run_ids:
+  - v1-11-1-release-integrity-D.2-codex-adversarial-r7.r7.c20260612T230103Z.25081.3332fbe78ebb3e1b1b30f310f0456635-adversarial
+  supersession_reason: redispatch round 8

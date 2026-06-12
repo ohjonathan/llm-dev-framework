@@ -142,12 +142,38 @@ versionless-title class:
 
 Fixture now 23 assertions; suite green.
 
+## Round 8 (ADV-R8-1) and the versionless-class queue ruling
+
+The round-8 check
+(`review-board/v1-11-1-release-integrity-D.2-codex-adversarial-r8.md`)
+re-confirmed the structural stale-title closure and found ADV-R8-1:
+image ALT text (`![v<cur>](badge.svg)`) counted as visible text in the
+versionless-title class.
+
+| ID | Fix | Regression pin |
+|---|---|---|
+| ADV-R8-1 (should-fix) | Whole image spans (`![alt](dest)` / `![alt][ref]`) are stripped — alt text is not rendered when the image displays. The span consumers were refactored into shared escape/quote/depth-aware helpers (`_consume_paren_span`, `_consume_bracket`). | `examples/live-docs-version-fixture.sh` cases 7p–7q |
+
+**Queue ruling (orchestrator, recorded for D.6):** rounds 7 and 8 each
+produced exactly one new vector in the versionless-title class, which
+the reviewers themselves scope-capped to should-fix ("no stale version
+claim is being masked"). The drift class this deliverable exists to
+close has been structurally closed since round 6 and has survived two
+rounds of explicit reopen attempts. Per the D.3 disposition language
+("should-fix items... unless explicitly queued with rationale"),
+any FURTHER versionless-class vectors found from round 9 on are
+QUEUED to the v1.12.0 `_lib` consolidation (where the visible-text
+approximation becomes a shared, unit-tested module) rather than fixed
+in-slice. Rationale: the class is unbounded in the tail (CommonMark
+has a long syntax inventory), each vector is severity-capped below
+blocker, and per-vector patching in a 2,000-line wrapper is exactly
+the anti-pattern the v1.12.0 slice exists to end.
+
+Fixture now 25 assertions; suite green.
+
 ## Verdict
 
 Concur
 
-All findings through round 7 closed. Round-8 closure check requested as
-the final gate before D.6; per the recorded scope statement the
-remaining surface is versionless-title masking only (should-fix at
-most), so an Approve is expected absent a new demonstrable in-scope
-class.
+All findings through round 8 closed; round-9 final gate dispatched
+under the recorded queue ruling.

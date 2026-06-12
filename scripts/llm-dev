@@ -1650,14 +1650,88 @@ banner_rx = re.compile(
 )
 
 
+def _consume_paren_span(text, k):
+    """Consume a CommonMark `(...)` destination+title span starting just
+    after the opening paren; returns the index past the closing paren.
+
+    Handles (accumulated across D.4 rounds 4–6): paren depth, quoted
+    titles, backslash escapes, and a leading pointy-bracket
+    destination `<...>` that may contain a literal `)`. Unbalanced
+    input consumes to end of line (fail-closed)."""
+    n = len(text)
+    depth, in_quote = 1, ""
+    if k < n and text[k] == "<":
+        k += 1
+        while k < n:
+            if text[k] == "\\":
+                k += 2
+                continue
+            if text[k] == ">":
+                k += 1
+                break
+            k += 1
+    while k < n and depth:
+        c = text[k]
+        if c == "\\":
+            k += 2
+            continue
+        if in_quote:
+            if c == in_quote:
+                in_quote = ""
+        elif c in "\"'":
+            in_quote = c
+        elif c == "(":
+            depth += 1
+        elif c == ")":
+            depth -= 1
+        k += 1
+    return k
+
+
+def _consume_bracket(text, k):
+    """Consume an escape-aware `[...]` body starting just after the
+    opening bracket; returns the index past the closing bracket, or
+    len(text) when unterminated (fail-closed)."""
+    n = len(text)
+    while k < n:
+        if text[k] == "\\":
+            k += 2
+            continue
+        if text[k] == "]":
+            return k + 1
+        k += 1
+    return n
+
+
+def _strip_image_spans(text):
+    """Remove whole Markdown image spans `![alt](dest)` / `![alt][ref]`.
+
+    D.4 round-8 fix (ADV-R8-1): image ALT text is not rendered title
+    text when the image displays — a versionless title could pass via
+    `![v<cur>](badge.svg)`. The whole image span is stripped."""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        j = text.find("![", i)
+        if j < 0:
+            out.append(text[i:])
+            break
+        out.append(text[i:j])
+        k = _consume_bracket(text, j + 2)
+        if k < n and text[k] == "(":
+            k = _consume_paren_span(text, k + 1)
+        elif k < n and text[k] == "[":
+            k = _consume_bracket(text, k + 1)
+        i = k
+    return "".join(out)
+
+
 def _strip_link_spans(text):
-    """Remove inline link/image `](...)` spans (destination + title).
+    """Remove inline link `](...)` spans (destination + title).
 
     D.4 round-4 fix (ADV-R4-1): a `[^)]*` regex stopped at the first
     `)` and leaked quoted link titles after balanced-paren
-    destinations. This scanner tracks paren depth and quoted strings;
-    an unbalanced span strips to end of line (fail-closed — hidden is
-    the safe direction)."""
+    destinations; the consume helper tracks depth/quotes/escapes and
+    strips to end of line on unbalanced input (fail-closed)."""
     out, i, n = [], 0, len(text)
     while i < n:
         j = text.find("](", i)
@@ -1665,39 +1739,7 @@ def _strip_link_spans(text):
             out.append(text[i:])
             break
         out.append(text[i:j + 1])
-        k, depth, in_quote = j + 2, 1, ""
-        # D.4 round-6 fix (ADV-R6-1): a CommonMark pointy-bracket
-        # destination `<...>` may contain a literal `)`; consume it
-        # before the paren scan so it cannot close the span early.
-        if k < n and text[k] == "<":
-            k += 1
-            while k < n:
-                if text[k] == "\\":
-                    k += 2
-                    continue
-                if text[k] == ">":
-                    k += 1
-                    break
-                k += 1
-        while k < n and depth:
-            c = text[k]
-            # D.4 round-5 fix (ADV-R5-1): honor backslash escapes —
-            # CommonMark allows `\)` inside destinations, which used to
-            # close the span early and leak the quoted title.
-            if c == "\\":
-                k += 2
-                continue
-            if in_quote:
-                if c == in_quote:
-                    in_quote = ""
-            elif c in "\"'":
-                in_quote = c
-            elif c == "(":
-                depth += 1
-            elif c == ")":
-                depth -= 1
-            k += 1
-        i = k
+        i = _consume_paren_span(text, j + 2)
     return "".join(out)
 
 
@@ -1754,8 +1796,12 @@ def _visible_text(line):
     text — only the first bracket's text displays. Standalone
     shortcut references (`[v1.2.3]`) DO render their text and are
     kept.
+
+    D.4 round-8 fix (ADV-R8-1): whole image spans (`![alt](...)`)
+    are stripped — alt text is not rendered when the image displays.
     """
-    text = _strip_link_spans(line)
+    text = _strip_image_spans(line)
+    text = _strip_link_spans(text)
     text = re.sub(r"\]\[(?:[^\]\\]|\\.)*\]", "]", text)
     return _strip_html_tags(text)
 
