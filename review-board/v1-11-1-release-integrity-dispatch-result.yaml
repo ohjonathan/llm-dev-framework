@@ -320,3 +320,151 @@ results:
     denied_models: []
     allowed_models: []
     active: false
+- dispatch_id: v1-11-1-release-integrity-D.2-codex-adversarial-r2
+  capture_id: v1-11-1-release-integrity-D.2-codex-adversarial-r2.r2.c20260612T221728Z.23854.61bd202154fb4c060dd9841f0175a4de
+  round: 2
+  family: codex
+  actual_executed_family: codex
+  role: adversarial
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.139.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.139.0
+  provider_probe_hash: sha256:d9c31d7af3bfe91d559cf96862eb7940ef91c98adf82f9008c9454a021b2b845
+  model_id: auto
+  resolved_model: gpt-5.5
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - '-'
+  prompt_path: review-board/.prompts/v1-11-1-release-integrity-D.2-codex-adversarial-r2.r2.c20260612T221728Z.23854.61bd202154fb4c060dd9841f0175a4de.md
+  prompt_sha256: sha256:01e1dfb0540ec67fbc3823eb10f901753bfd7372481ccfd5dbf3e6cc010cfcfb
+  stdin_path: review-board/.prompts/v1-11-1-release-integrity-D.2-codex-adversarial-r2.r2.c20260612T221728Z.23854.61bd202154fb4c060dd9841f0175a4de.md
+  stdin_sha256: sha256:01e1dfb0540ec67fbc3823eb10f901753bfd7372481ccfd5dbf3e6cc010cfcfb
+  exit_code: 0
+  started_at: '2026-06-12T22:17:29Z'
+  ended_at: '2026-06-12T22:23:37Z'
+  raw_output_path: review-board/.raw/v1-11-1-release-integrity-D.2-codex-adversarial-r2.r2.c20260612T221728Z.23854.61bd202154fb4c060dd9841f0175a4de.raw.txt
+  raw_output_hash: sha256:0318717d373f8b620610bb33f23be750dcf7be05c0fc2bbb4dee81e85a5a493d
+  stderr_path: review-board/.raw/v1-11-1-release-integrity-D.2-codex-adversarial-r2.r2.c20260612T221728Z.23854.61bd202154fb4c060dd9841f0175a4de.stderr.txt
+  stderr_hash: sha256:7e6211eb42d2f8a626fba48102ff3785e3404d2e26ecb9f64ea1f0eec79d46c8
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/v1-11-1-release-integrity-D.2-codex-adversarial-r2.md
+  artifact_sha256: sha256:0318717d373f8b620610bb33f23be750dcf7be05c0fc2bbb4dee81e85a5a493d
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.5
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-06-12T22:17:29Z'
+    ended_at: '2026-06-12T22:23:37Z'
+    detected_429: false
+    stderr_tail_200: '/D3-4 are closed with direct-run evidence. The remaining dotted-token
+      false-pass is a demonstrated boundary-regex evasion in the same banner guard,
+      so D3-1 is not fully closed yet.
+
+      tokens used
+
+      89,896'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_transcript_promoted
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  raw_transcript_sha256: sha256:0318717d373f8b620610bb33f23be750dcf7be05c0fc2bbb4dee81e85a5a493d
+  promoted_artifact_sha256: sha256:0318717d373f8b620610bb33f23be750dcf7be05c0fc2bbb4dee81e85a5a493d
+  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/v1-11-1-release-integrity-D.2-codex-adversarial-r2.md'
+  intent_model_restrictions:
+    family: codex
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+- dispatch_id: v1-11-1-release-integrity-D.5-gemini-verifier
+  capture_id: v1-11-1-release-integrity-D.5-gemini-verifier.r1.c20260612T222338Z.34373.e8ed6c9dce1e338acd1875fdedc8b39c
+  round: 1
+  family: gemini
+  actual_executed_family: gemini
+  role: verifier
+  execution_provider: gemini
+  execution_cli: gemini
+  resolved_executable: /opt/homebrew/bin/gemini
+  resolved_executable_realpath: /opt/homebrew/Cellar/gemini-cli/0.44.0/libexec/lib/node_modules/@google/gemini-cli/bundle/gemini.js
+  cli_version: 0.44.0
+  provider_probe_hash: sha256:99baa89c145382ab7fe63b66e7aa650d76f8293fde6ce8c3d6c486a7dc45ceca
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - gemini
+  - -p
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/v1-11-1-release-integrity-D.5-gemini-verifier.r1.c20260612T222338Z.34373.e8ed6c9dce1e338acd1875fdedc8b39c.md
+  prompt_sha256: sha256:d49df35fc25ae6edaa8ed1fe55dc436d2453cb33afc208dd1b87e3ad31027a80
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-06-12T22:23:39Z'
+  ended_at: '2026-06-12T22:25:02Z'
+  raw_output_path: review-board/.raw/v1-11-1-release-integrity-D.5-gemini-verifier.r1.c20260612T222338Z.34373.e8ed6c9dce1e338acd1875fdedc8b39c.raw.txt
+  raw_output_hash: sha256:9061ceef6d1f918f3ca2cf6eb0ee1570ceb68ae245e4e9ce348fa73c3705f82a
+  stderr_path: review-board/.raw/v1-11-1-release-integrity-D.5-gemini-verifier.r1.c20260612T222338Z.34373.e8ed6c9dce1e338acd1875fdedc8b39c.stderr.txt
+  stderr_hash: sha256:4c72272ccc04a91e3e4e6267765af2009a6676c45c70f01bb27e88826e9b8136
+  evidence_cap: static-inspection
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/v1-11-1-release-integrity-D.5-gemini-verifier.md
+  artifact_sha256: sha256:9061ceef6d1f918f3ca2cf6eb0ee1570ceb68ae245e4e9ce348fa73c3705f82a
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-06-12T22:23:39Z'
+    ended_at: '2026-06-12T22:25:02Z'
+    detected_429: false
+    stderr_tail_200: "better visual experience.\nError during GrepLogic execution:\
+      \ Error: Process exited with code 2: rg: regex parse error:\n    (?:() {$)\n\
+      \           ^\nerror: repetition quantifier expects a valid decimal"
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_stdout
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: gemini
+    denied_models: []
+    allowed_models: []
+    active: false

@@ -94,3 +94,68 @@ receipts:
   promoted_artifact_sha256: 56b843cbae5f1d8cdc113a982eddf95dbc854ee62a683428171d4ac1f00fc913
   recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/v1-11-1-release-integrity-D.2-codex-adversarial.md'
   dispatch_batch_id: auto-v1-11-1-release-integrity-D.2-round-1
+  superseded_by_run_id: v1-11-1-release-integrity-D.2-codex-adversarial-r2.r2.c20260612T221728Z.23854.61bd202154fb4c060dd9841f0175a4de-adversarial
+  superseded_at: '2026-06-12T22:23:37Z'
+  supersession_reason: redispatch round 2
+- run_id: v1-11-1-release-integrity-D.2-codex-adversarial-r2.r2.c20260612T221728Z.23854.61bd202154fb4c060dd9841f0175a4de-adversarial
+  dispatch_id: v1-11-1-release-integrity-D.2-codex-adversarial-r2
+  capture_id: v1-11-1-release-integrity-D.2-codex-adversarial-r2.r2.c20260612T221728Z.23854.61bd202154fb4c060dd9841f0175a4de
+  deliverable_id: v1-11-1-release-integrity
+  phase: D.2
+  round: 2
+  role: adversarial
+  family: codex
+  actual_executed_family: codex
+  provider: codex
+  template_id: 05-review-board-adversarial
+  template_version: 1.0.0
+  prompt_sha256: 01e1dfb0540ec67fbc3823eb10f901753bfd7372481ccfd5dbf3e6cc010cfcfb
+  input_artifact_sha256: 01e1dfb0540ec67fbc3823eb10f901753bfd7372481ccfd5dbf3e6cc010cfcfb
+  output_artifact_path: review-board/v1-11-1-release-integrity-D.2-codex-adversarial-r2.md
+  output_artifact_sha256: 0318717d373f8b620610bb33f23be750dcf7be05c0fc2bbb4dee81e85a5a493d
+  transcript_or_log_path: review-board/.raw/v1-11-1-release-integrity-D.2-codex-adversarial-r2.r2.c20260612T221728Z.23854.61bd202154fb4c060dd9841f0175a4de.raw.txt
+  stderr_path: review-board/.raw/v1-11-1-release-integrity-D.2-codex-adversarial-r2.r2.c20260612T221728Z.23854.61bd202154fb4c060dd9841f0175a4de.stderr.txt
+  stderr_sha256: 7e6211eb42d2f8a626fba48102ff3785e3404d2e26ecb9f64ea1f0eec79d46c8
+  started_at: '2026-06-12T22:17:29Z'
+  ended_at: '2026-06-12T22:23:37Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/v1-11-1-release-integrity-dispatch-intent.yaml
+  dispatch_result_path: review-board/v1-11-1-release-integrity-dispatch-result.yaml
+  artifact_source: raw_transcript_promoted
+  raw_transcript_sha256: 0318717d373f8b620610bb33f23be750dcf7be05c0fc2bbb4dee81e85a5a493d
+  promoted_artifact_sha256: 0318717d373f8b620610bb33f23be750dcf7be05c0fc2bbb4dee81e85a5a493d
+  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/v1-11-1-release-integrity-D.2-codex-adversarial-r2.md'
+  dispatch_batch_id: auto-v1-11-1-release-integrity-D.2-round-2
+  supersedes_run_ids:
+  - v1-11-1-release-integrity-D.2-codex-adversarial.r1.c20260612T064158Z.81248.ffb8f2d25a88377a715b43ae1a3ee7e4-adversarial
+  supersession_reason: redispatch round 2
+- run_id: v1-11-1-release-integrity-D.5-gemini-verifier.r1.c20260612T222338Z.34373.e8ed6c9dce1e338acd1875fdedc8b39c-verifier
+  dispatch_id: v1-11-1-release-integrity-D.5-gemini-verifier
+  capture_id: v1-11-1-release-integrity-D.5-gemini-verifier.r1.c20260612T222338Z.34373.e8ed6c9dce1e338acd1875fdedc8b39c
+  deliverable_id: v1-11-1-release-integrity
+  phase: D.5
+  round: 1
+  role: verifier
+  family: gemini
+  actual_executed_family: gemini
+  provider: gemini
+  template_id: 15-verifier
+  template_version: 1.0.0
+  prompt_sha256: d49df35fc25ae6edaa8ed1fe55dc436d2453cb33afc208dd1b87e3ad31027a80
+  input_artifact_sha256: d49df35fc25ae6edaa8ed1fe55dc436d2453cb33afc208dd1b87e3ad31027a80
+  output_artifact_path: review-board/v1-11-1-release-integrity-D.5-gemini-verifier.md
+  output_artifact_sha256: 9061ceef6d1f918f3ca2cf6eb0ee1570ceb68ae245e4e9ce348fa73c3705f82a
+  transcript_or_log_path: review-board/.raw/v1-11-1-release-integrity-D.5-gemini-verifier.r1.c20260612T222338Z.34373.e8ed6c9dce1e338acd1875fdedc8b39c.raw.txt
+  stderr_path: review-board/.raw/v1-11-1-release-integrity-D.5-gemini-verifier.r1.c20260612T222338Z.34373.e8ed6c9dce1e338acd1875fdedc8b39c.stderr.txt
+  stderr_sha256: 4c72272ccc04a91e3e4e6267765af2009a6676c45c70f01bb27e88826e9b8136
+  started_at: '2026-06-12T22:23:39Z'
+  ended_at: '2026-06-12T22:25:02Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/v1-11-1-release-integrity-dispatch-intent.yaml
+  dispatch_result_path: review-board/v1-11-1-release-integrity-dispatch-result.yaml
+  artifact_source: raw_stdout
+  dispatch_batch_id: auto-v1-11-1-release-integrity-D.5-round-1

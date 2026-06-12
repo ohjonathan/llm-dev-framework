@@ -28,9 +28,27 @@ deferred except the documented D3-6 acceptance.
 - `bash scripts/verify-all.sh` exits 0 end-to-end (live-docs stage wired).
 - shellcheck clean on every touched file.
 
+## Round 2 (ADV-R2-1)
+
+The round-2 closure check
+(`review-board/v1-11-1-release-integrity-D.2-codex-adversarial-r2.md`)
+closed D3-2/D3-3/D3-4 and the original D3-1 reproductions (including
+fresh multi-line-comment, same-line-comment, symlink-escape, and
+old-style-heading probes), and found one residual in the same guard:
+
+| ID | Fix | Regression pin |
+|---|---|---|
+| ADV-R2-1 (should-fix; D3-1 residual) | `.` added to the lookahead of the banner boundary regex — `v3.1.0.1` no longer satisfies the check by prefix. The strictness consequence (a banner ending `v<cur>.` with a literal sentence period now fails) is accepted: titles do not end in periods, and false-stale is the safe direction. | `examples/live-docs-version-fixture.sh` case 7b |
+
+Round-2 hardening notes recorded, not fixed (per the reviewer's own
+non-blocker labeling): a non-title first visible line naming the
+current version passes (the check's stated scope is first-visible-line,
+not first-H1); a lowercase bare `— released` heading is not counted by
+the parity regex (matches no real CHANGELOG style).
+
 ## Verdict
 
 Concur
 
-All D.3 findings closed; round-2 adversarial closure check requested on
-D3-1 before D.5.
+All D.3 findings and the round-2 residual closed; round-3 narrow
+closure check requested before D.6.

@@ -1,0 +1,6 @@
+Warning: 256-color support not detected. Using a terminal with at least 256-color support is recommended for a better visual experience.
+Error during GrepLogic execution: Error: Process exited with code 2: rg: regex parse error:
+    (?:() {$)
+           ^
+error: repetition quantifier expects a valid decimal
+

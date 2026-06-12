@@ -99,6 +99,11 @@ run_case "hidden HTML-comment version does not mask a stale visible title" 1 "st
 printf '# Fixture Framework — v3.1.0-beta\n\nbody.\n' >"$tmp/README.md"
 run_case "prerelease-suffixed banner does not pass via substring" 1 "stale-version-banner: README.md:1"
 
+# Case 7b (D.2 round-2 ADV-R2-1): a dotted longer version token
+# (v3.1.0.1) must not pass by prefix either.
+printf '# Fixture Framework — v3.1.0.1\n\nbody.\n' >"$tmp/README.md"
+run_case "dotted longer version token does not pass by prefix" 1 "stale-version-banner: README.md:1"
+
 # Case 8 (D.2 review PEER-1, D3-3): banner policy paths must stay inside
 # the repo — an absolute path is rejected without being read.
 printf '# Fixture Framework — v3.1.0\n\nbody.\n' >"$tmp/README.md"

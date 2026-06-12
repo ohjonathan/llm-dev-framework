@@ -123,6 +123,27 @@ dispatches:
       confirm fixtures + suite green.
     status: pending
 
+  # --- Phase D.2 round 3 — Adversarial closure check for ADV-R2-1
+  # (dotted-token banner prefix evasion fix) ---
+  - dispatch_id: v1-11-1-release-integrity-D.2-codex-adversarial-r3
+    family: codex
+    role: adversarial
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1-11-1-release-integrity-D.2-codex-adversarial-r3.md
+    prompt_path: review-board/.prompts/v1-11-1-release-integrity-D.2-codex-adversarial-r3.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Round-3 narrow closure check: ADV-R2-1 (dotted longer version
+      token passing by prefix) fixed by adding '.' to the lookahead;
+      confirm closure, spot-check earlier closures, probe the final
+      boundary regex, confirm fixtures + suite green.
+    status: pending
+
   - dispatch_id: v1-11-1-release-integrity-D.5-gemini-verifier
     family: gemini
     role: verifier

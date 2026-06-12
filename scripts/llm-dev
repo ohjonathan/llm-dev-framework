@@ -1643,8 +1643,10 @@ hits = []
 #     absolute or escaping paths fail closed with a named hit instead
 #     of reading (and partially disclosing) outside-repo files.
 banner_needle = f"v{policy['current_version']}"
+# D.4 round-2 fix (ADV-R2-1): '.' in the lookahead too — `v3.1.0.1`
+# satisfied the check by prefix when only the lookbehind excluded dots.
 banner_rx = re.compile(
-    r"(?<![0-9A-Za-z.\-])" + re.escape(banner_needle) + r"(?![0-9A-Za-z\-])"
+    r"(?<![0-9A-Za-z.\-])" + re.escape(banner_needle) + r"(?![0-9A-Za-z.\-])"
 )
 
 
