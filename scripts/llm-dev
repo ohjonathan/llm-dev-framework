@@ -1666,6 +1666,19 @@ def _strip_link_spans(text):
             break
         out.append(text[i:j + 1])
         k, depth, in_quote = j + 2, 1, ""
+        # D.4 round-6 fix (ADV-R6-1): a CommonMark pointy-bracket
+        # destination `<...>` may contain a literal `)`; consume it
+        # before the paren scan so it cannot close the span early.
+        if k < n and text[k] == "<":
+            k += 1
+            while k < n:
+                if text[k] == "\\":
+                    k += 2
+                    continue
+                if text[k] == ">":
+                    k += 1
+                    break
+                k += 1
         while k < n and depth:
             c = text[k]
             # D.4 round-5 fix (ADV-R5-1): honor backslash escapes —
@@ -1742,14 +1755,26 @@ def _visible_text(line):
 def _first_visible_line(text):
     """First non-blank rendered line: skips HTML comments and Markdown
     link-reference definitions (`[label]: ...` — including the
-    `[//]: # (comment)` idiom), which render as nothing."""
+    `[//]: # (comment)` idiom), which render as nothing.
+
+    D.4 round-6 fixes: the label pattern accepts escaped brackets
+    (ADV-R6-3), and a definition's optional INDENTED quoted-title
+    continuation line is skipped too (ADV-R6-2)."""
     in_comment = False
+    after_ref_def = False
     for line_no, line in enumerate(text.splitlines(), 1):
         stripped = line.strip()
         if not stripped:
+            after_ref_def = False
             continue
-        if not in_comment and re.match(r"^\[[^\]]*\]:", stripped):
+        if not in_comment and re.match(r"^\[(?:[^\]\\]|\\.)*\]:", stripped):
+            after_ref_def = True
             continue
+        if after_ref_def and re.match(r"^\s*([\"'(]).*[\"')]\s*$", line):
+            # CommonMark allows the reference title on its own line.
+            after_ref_def = False
+            continue
+        after_ref_def = False
         scan = stripped
         while scan:
             if in_comment:
@@ -1796,6 +1821,35 @@ for rel_name in policy["required_current_version_banners"]:
                 f"{first_line}  [expected {banner_needle} per CHANGELOG.md]",
             )
         )
+    else:
+        # D.4 round-6 structural rule (board convergence): six closure
+        # rounds showed that hidden-syntax stripping is an arms race —
+        # every leak vector smuggled the CURRENT version past a STALE
+        # visible title. Inverted check: any version-shaped token on
+        # the RAW banner line that is not the current version fails,
+        # regardless of where it hides. The stale token in the drift
+        # class is by definition visible, so this closes the whole
+        # leak family structurally; the visible-text approximation
+        # above remains as the guard for versionless-title masking.
+        any_version_rx = re.compile(
+            r"(?<![0-9A-Za-z.\-])v\d+\.\d+\.\d+(?![0-9A-Za-z.\-])"
+        )
+        conflicting = sorted(
+            {
+                tok
+                for tok in any_version_rx.findall(first_line)
+                if tok != banner_needle
+            }
+        )
+        if conflicting:
+            hits.append(
+                (
+                    "conflicting-version-token",
+                    banner_rel,
+                    first_line_no,
+                    f"{first_line}  [token(s) {', '.join(conflicting)} conflict with {banner_needle} per CHANGELOG.md]",
+                )
+            )
 
 for path in sorted(set(files)):
     rel = path.relative_to(repo)

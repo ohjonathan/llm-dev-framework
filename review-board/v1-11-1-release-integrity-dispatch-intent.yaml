@@ -205,6 +205,27 @@ dispatches:
       in-scope probing per the recorded scope statement.
     status: pending
 
+  # --- Phase D.2 round 7 — Final convergence gate after the
+  # structural conflicting-version-token inversion ---
+  - dispatch_id: v1-11-1-release-integrity-D.2-codex-adversarial-r7
+    family: codex
+    role: adversarial
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1-11-1-release-integrity-D.2-codex-adversarial-r7.md
+    prompt_path: review-board/.prompts/v1-11-1-release-integrity-D.2-codex-adversarial-r7.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Round-7 final convergence: ADV-R6-1/2/3 fixed concretely AND the
+      stale-title leak class retired structurally via the
+      conflicting-version-token rule on the raw banner line; remaining
+      surface is versionless-title masking (should-fix at most).
+    status: pending
+
   - dispatch_id: v1-11-1-release-integrity-D.5-gemini-verifier
     family: gemini
     role: verifier

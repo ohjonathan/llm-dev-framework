@@ -98,9 +98,38 @@ CommonMark-semantics details in the scanners:
 
 Fixture now 17 assertions; suite green.
 
+## Round 6 (ADV-R6-1/R6-2/R6-3) — structural convergence
+
+The round-6 check
+(`review-board/v1-11-1-release-integrity-D.2-codex-adversarial-r6.md`)
+closed ADV-R5-1/R5-2 and found three more in-scope stripping gaps
+(pointy-bracket destinations with `)`; multi-line reference-definition
+titles; escaped `]` in reference labels). All three are fixed
+concretely (cases 7j–7l), AND the matching strategy is now inverted to
+end the arms race structurally:
+
+**Conflicting-version-token rule.** Every leak vector across six rounds
+smuggled the CURRENT version past a STALE visible title — and the stale
+token is, by definition of the drift class, visible on the raw line.
+The banner check now ALSO fails if any version-shaped token
+(`v\d+\.\d+\.\d+`, same boundaries) on the RAW banner line differs from
+the current version (`conflicting-version-token` hit, case 7m). Hidden
+current-version smuggling is therefore irrelevant to the stale-title
+class: the stale token itself fails the check no matter what else
+leaks. The visible-text approximation remains as defense for
+versionless-title masking only.
+
+Consequence accepted and recorded: a banner line legitimately naming an
+older three-component version alongside the current one (e.g.
+"v3.1.0 (formerly v3.0.0)") now fails — banner lines must name exactly
+one version. This strictness is the point of the guard.
+
+Fixture now 21 assertions; suite green; the real repo's README passes.
+
 ## Verdict
 
 Concur
 
-All findings through round 5 closed; round-6 closure check requested as
+All findings through round 6 closed, with the leak class retired
+structurally rather than per-vector; round-7 closure check requested as
 the final convergence gate before D.6.

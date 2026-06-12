@@ -139,6 +139,27 @@ run_case "escaped-paren destination does not leak the link title" 1 "stale-versi
 printf '# Fixture Framework — v3.0.0 <!-- > v3.1.0 -->\n\nbody.\n' >"$tmp/README.md"
 run_case "embedded-gt inline HTML comment does not leak" 1 "stale-version-banner: README.md:1"
 
+# Case 7j (D.2 round-6 ADV-R6-1): a pointy-bracket destination with an
+# embedded ')' must not close the link span early. Caught structurally
+# by the conflicting-version-token rule (the stale token is visible).
+printf '# Fixture Framework — v3.0.0 [docs](<https://example.invalid/a) v3.1.0>)\n\nbody.\n' >"$tmp/README.md"
+run_case "pointy-bracket destination leak fails on the stale visible token" 1 "README.md:1"
+
+# Case 7k (D.2 round-6 ADV-R6-2): a multi-line reference-definition
+# title renders as nothing and must not become the banner line.
+printf '[ref]: https://example.invalid\n  "v3.1.0"\n# Fixture Framework — v3.0.0\n\nbody.\n' >"$tmp/README.md"
+run_case "reference-definition title continuation does not mask a stale title" 1 "README.md:3"
+
+# Case 7l (D.2 round-6 ADV-R6-3): an escaped ']' in a reference label
+# must still be recognized as a (skipped) reference definition.
+printf '[foo\\]bar]: https://example.invalid/v3.1.0\n# Fixture Framework — v3.0.0\n\nbody.\n' >"$tmp/README.md"
+run_case "escaped-bracket reference label does not mask a stale title" 1 "README.md:2"
+
+# Case 7m (D.2 round-6 structural rule): ANY non-current version-shaped
+# token on the banner line fails, even alongside the current version.
+printf '# Fixture Framework — v3.1.0 (formerly v3.0.0)\n\nbody.\n' >"$tmp/README.md"
+run_case "a conflicting version token alongside the current version fails" 1 "conflicting-version-token: README.md:1"
+
 # Case 8 (D.2 review PEER-1, D3-3): banner policy paths must stay inside
 # the repo — an absolute path is rejected without being read.
 printf '# Fixture Framework — v3.1.0\n\nbody.\n' >"$tmp/README.md"
