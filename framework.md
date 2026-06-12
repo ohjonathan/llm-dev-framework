@@ -242,7 +242,11 @@ non-author families, plus one canonical verdict from the meta-consolidator.
 **Fast-path exception (v1.2+ manifests).** Under
 `manifest_version: 1.2.0` or later, when all lens verdicts in a
 B.3 or D.3 round are unanimous (all-Approve or all-Needs-Fixes) AND no
-cross-lens finding conflicts exist, the orchestrator MAY author the
+cross-lens finding conflicts exist — defined precisely: same-ID
+rulings agree across lens tables, and no family raises a finding that
+another family explicitly rejects (v1.11.1 normative consolidation;
+this definition previously lived only in the playbook and had drifted
+from the doctrine wording) — the orchestrator MAY author the
 canonical verdict directly without dispatching a separate
 meta-consolidator family session. The canonical artifact uses Template
 06's output scaffolding and carries `consolidation_mode: fast-path`

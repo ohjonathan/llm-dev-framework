@@ -9,36 +9,27 @@ execution receipts, strict-P3 review-board cardinality, and honest
 provider-limited fallback modes when your CLI fleet can't satisfy
 strict-P3.
 
-v1.10.3 — **Adopter Retro Hardening** — closes the PR #160
-llm-dev-framework adopter findings with stricter Gemini/GPT dispatch
-contracts, honest gated D.6 handling, explicit execution/authorship
-identity, post-D.6 drift checks, scoped authoring scanners, and adopter
-mode verification. It builds on v1.10.2 — **Redispatch Evidence Repair** —
-which fixes Issue #61 by making
-wrapper dispatch captures immutable per execution, preserving
-same-`dispatch_id` history with explicit supersession metadata, and
-adding safe repair tooling for pre-fix/shared-path adopter histories.
-It builds on v1.10.1's **Open-Issue Remediation**, which tightened
-provider-limited fallback evidence, moved AGY prompt delivery to stdin,
-defaulted new Gemini-family intents toward AGY, retargeted the R-27 CLI
-version-signature gate, and added adopter recovery/reporting commands.
-AGY is not a new review family; AGY and Gemini CLI continue to count as
-one `google`/`gemini` provider slot for strict-P3 cardinality. Existing
-adopters who declare `intent.expected_cli: gemini` (or omit the field)
-keep the legacy Gemini-direct path bit-for-bit; new Gemini-family
-v1.10.1+ work should declare `intent.expected_cli: agy` unless it also
-records a non-empty `legacy_execution_cli_override_reason`. See
-[`docs/adopter-v1-10-0-upgrade-guide.md`](docs/adopter-v1-10-0-upgrade-guide.md)
-for the upgrade path.
+v1.11.0 — **Adopter Retro Ergonomics** — closes the issue #64
+company-os Phase E retro backlog: scoped cleanliness gates, dispatch
+stdout shape preflight (`llm-dev lint-artifact`), gate environment
+declarations (`gate_env[]`), exemption-aware forbidden-symbol gates,
+code-first implementation sequencing, review-seat planning, and
+supplemental reviews — all additive; existing v1.0.0–v1.10.3 manifests
+validate and behave unchanged. Per-release detail lives in
+[`CHANGELOG.md`](CHANGELOG.md); adopter upgrade paths live in
+[`docs/adopter-v1-11-0-upgrade-guide.md`](docs/adopter-v1-11-0-upgrade-guide.md)
+and [`docs/adopter-v1-10-0-upgrade-guide.md`](docs/adopter-v1-10-0-upgrade-guide.md).
 
-> **Release status (v1.10.3).** `provider_limited_fallback_complete; strict P3 not certified.`
-> The framework slice itself ships under provider-limited fallback because
-> a single-Claude-session review board has only two distinct non-author
-> review families (codex, gemini) and cannot satisfy strict-P3
-> cardinality on its own. AGY runtime behavior is hash-bound and covered
-> by fixtures F18–F25; strict-P3 certification for adopter deliverables
-> is unchanged and remains achievable when the adopter's CLI fleet
-> provides ≥3 distinct non-author families.
+> **Release status.** The current released version is the top entry of
+> [`CHANGELOG.md`](CHANGELOG.md) (mechanically enforced: `scripts/llm-dev
+> verify-live-docs` checks this README's title against it, and
+> `scripts/verify-version-bump.sh` checks tag parity). Framework slices
+> ship under provider-limited fallback — `framework_lifecycle_complete;
+> strict P3 not certified` — because a single-orchestrator-session review
+> board has fewer than three distinct non-author families; strict-P3
+> certification for adopter deliverables is unchanged and remains
+> achievable when the adopter's CLI fleet provides ≥3 distinct non-author
+> families.
 
 ## Quick Start
 
@@ -89,10 +80,10 @@ The legacy manual onboarding flow (verbatim bundle copy +
 who do not want a submodule; see the
 [v1.2 manual onboarding appendix](#legacy-manual-onboarding-v12) below.
 
-### Upgrade an existing adopter to v1.10.3
+### Upgrade an existing adopter to the current release
 
 ```bash
-scripts/llm-dev update --to latest        # resolves to v1.10.3 once published
+scripts/llm-dev update --to latest        # resolves to the newest published tag
 scripts/llm-dev doctor
 ```
 
@@ -109,7 +100,7 @@ the rollback knobs.
 | `playbook.md` | Operator walkthrough: how to wire the templates together |
 | `tokens.md` | Canonical `<ANGLE_UPPER>` substitution-token glossary |
 | `templates/00`-`24` | Per-phase / per-role meta-prompt templates (spec, spec-review, implementation, code-review, plus pre-A entry points, product lens, meta-orchestrator, etc.) |
-| `manifest/deliverable-manifest.schema.yaml` | Typed YAML schema for a deliverable (additive optional fields through v1.10.3) |
+| `manifest/deliverable-manifest.schema.yaml` | Typed YAML schema for a deliverable (additive optional fields through v1.11.1) |
 | `manifest/example-manifest.yaml` | Worked v1.0.0-shape example (non-user-facing) |
 | `manifest/example-user-facing-manifest.yaml` | Worked v1.1-shape example with Product lens |
 | `scripts/llm-dev` | Repo-local adopter wrapper (resolves the framework via `.llm-dev/config.yaml`) |
@@ -137,171 +128,30 @@ A full per-file inventory lives in
 | `scripts/llm-dev post-merge --pr <n> --branch <branch> [--verify-all]` | Reconcile merged PR branches and run post-merge validation. |
 | `scripts/llm-dev review-chain report <manifest>` | Report non-gating review-family chain depth. |
 | `scripts/llm-dev verify-live-docs` | Sweep live docs for stale release/version phrases. |
-| `scripts/llm-dev verify-authoring-constraints ...` | Run v1.10.3 scoped proximity, AC-drift, and token-scope scanners. |
+| `scripts/llm-dev verify-authoring-constraints ...` | Run the scoped proximity, AC-drift, and token-scope scanners (v1.10.3+). |
 | `scripts/llm-dev verify-post-d6-scope ...` | Reject post-D.6 normative edits without re-review/scope-down disposition. |
 | `scripts/llm-dev verify-handoff-base ...` | Fetch remote main and reject stale handoff-base assumptions. |
 | `scripts/llm-dev generate-overlays --target codex\|claude\|gemini\|agy\|all --out <dir>` | Emit non-evidence runtime overlay packages. |
 | `scripts/llm-dev update --to latest\|vX.Y.Z\|<ref>` | Re-pin the framework checkout. |
 | `scripts/llm-dev agents install` | Refresh the AGENTS.md managed block. |
 
-## v1.10.3: Adopter Retro Hardening
+## Release history
 
-v1.10.3 is a safety patch on top of v1.10.2:
+Per-release notes — including the v1.10.x line (Adopter Retro
+Hardening, Redispatch Evidence Repair, Open-Issue Remediation, and the
+AGY substrate introduction) — live in [`CHANGELOG.md`](CHANGELOG.md).
+This README no longer duplicates them: triple-maintained release prose
+is exactly how the README drifted two releases stale before v1.11.1's
+mechanically-enforced banner (see `scripts/llm-dev verify-live-docs`).
 
-- Gemini dispatch completion now requires the same H1 + verdict shape
-  that `verify-family-dispatch.sh` already enforced.
-- Verdict diagnostics name `Verified` and labeled verdict-line drift.
-- Same-family transient 429 recovery stays strict evidence with a
-  throttle caveat; true fallback remains explicitly labeled.
-- Lifecycle receipts and orchestrator artifacts may record
-  `actual_executed_family`; lifecycle verification uses explicit
-  `authorship.*` when present.
-- D.6 can honestly end as `gated` / `withheld` via
-  `verify-d6-gate.sh --allow-gated` without weakening strict-P3.
-- `verify-authoring-constraints.py`, `verify-post-d6-scope.sh`, and
-  `verify-handoff-base.sh` cover the PR #160 scanner/base-drift gaps.
-- `verify-all.sh --adopter-mode --manifest <path>` skips framework
-  bundle self-fixtures for adopter checkouts.
-
-## v1.10.2: Redispatch Evidence Repair
-
-v1.10.2 is a safety patch on top of v1.10.1:
-
-- Dispatch wrapper captures are immutable per execution: prompt,
-  raw stdout, and stderr paths use a capture-specific `capture_id`
-  instead of the bare `dispatch_id`.
-- Dispatch results preserve multiple rows for one `dispatch_id` when
-  each row has a distinct `capture_id`; older captures are explicit
-  superseded evidence rather than overwritten history.
-- Lifecycle receipts and dispatch results record stderr paths and
-  hashes, and verifiers reject missing/tampered stderr evidence.
-- Capture-level supersession validates target lookup, target back-links,
-  required metadata, and cycles.
-- `scripts/llm-dev repair-redispatch` can mark pre-fix histories
-  superseded and, with `--issue-ref <ref> --freeze-new-captures`, freeze
-  recoverable new prompt/raw/stderr bytes to immutable paths.
-- Old overwritten bytes are not reconstructed. They remain superseded
-  historical evidence.
-
-## v1.10.1: Open-Issue Remediation
-
-v1.10.1 is a safety and operations patch on top of v1.10.0:
-
-- Zero-attempt provider-limited fallback now fails with
-  `zero-attempt-provider-limited-fallback` /
-  `orchestrator-self-grant`.
-- AGY prompt bodies are delivered on stdin and AGY receipts record
-  `stdin_path` / `stdin_sha256`.
-- New Gemini-family v1.10.1 dispatch intents default to
-  `expected_cli: agy`; intentional Gemini-direct work must include
-  `legacy_execution_cli_override_reason`.
-- The R-27 per-family CLI `--version` signature gate is retargeted
-  to v1.10.1 and included in `verify-all`.
-- Operators get wrapper drift checks, artifact rebinding,
-  post-merge reconciliation, review-chain reporting, and live-doc
-  stale phrase sweeps.
-## v1.10.0: AGY And Gemini CLI
-
-v1.10.0 closes the multi-slice **Antigravity CLI Migration**
-workstream from
-[PR #39](https://github.com/ohjonathan/llm-dev-framework/pull/39).
-Google now positions Antigravity CLI (`agy`) as the preferred
-Google-family terminal substrate; v1.10.0 adds AGY as an opt-in
-execution CLI under the existing `family: gemini`, with a narrow
-intent-authorized fallback to Gemini CLI for AGY-unhealthy hosts.
-
-### What AGY is — and isn't
-
-- AGY is an **execution CLI substrate** for Gemini-family dispatch.
-  It is not a new review family. There is no `family: agy` and no
-  `cli_capability_matrix.agy`.
-- AGY and Gemini CLI continue to count as **one** `google`/`gemini`
-  provider slot for strict-P3 cardinality. The same review board
-  cannot use AGY for one role and Gemini CLI for another and claim
-  two distinct families.
-- AGY plugin install, plugin import, skill activation, and hook
-  output are **not** lifecycle evidence (runtime overlay
-  `evidence_role: none` invariant carried forward from v1.9.x).
-
-### Intent-driven dispatch (the new norm)
-
-The wrapper consults `intent.expected_cli` first:
-
-| `intent.expected_cli` | Default behavior |
-|---|---|
-| `gemini` (or omitted) | Dispatches through Gemini CLI under the legacy path. **Existing adopters need no change.** |
-| `agy` | Dispatches through AGY. The `--expected-cli agy` command-line flag becomes optional when the intent declares the substrate. |
-
-This is **not** a silent switch: a `--family gemini` dispatch
-against an intent that declares `expected_cli: gemini` continues to
-hit Gemini CLI bit-for-bit identically to v1.9.x.
-
-### AGY → Gemini fallback (optional, policy-authorized)
-
-Intents that opt into AGY may declare an optional
-`execution_cli_fallback` block under each `dispatches[*]` entry:
-
-```yaml
-execution_cli_fallback:
-  allowed: true
-  allowed_clis:
-    - gemini
-  allowed_reason_codes:
-    - agy-disabled
-    - agy-missing
-    - agy-unhealthy
-    - agy-flag-drift
-    - agy-auth-unobservable
-```
-
-When AGY health checks fail with a classified reason code that the
-intent's policy permits, the wrapper falls back to Gemini CLI and
-records five additional result fields (`preferred_execution_cli`,
-`fallback_from_execution_cli`, `fallback_policy_applied`,
-`fallback_reason_code`, `fallback_reason_detail`) so the verifier
-can mechanically distinguish a policy-authorized fallback from an
-undeclared mismatch. Intents without a policy preserve the
-pre-Slice-5 exact-check semantics — AGY-unhealthy halts with
-`expected-cli-unavailable`.
-
-The contract is narrow on purpose: `allowed_clis` is hard-restricted
-to `[gemini]`, the reason-code enum is closed, and active
-`model_restrictions` continue to fail closed under fallback (the
-snapshot is keyed on intent's `expected_cli`, so a forged receipt
-that drops the snapshot or claims a denied model is rejected). The
-full contract is in
-[`docs/specs/v1.10.0-agy-fallback-contract-spec.md`](docs/specs/v1.10.0-agy-fallback-contract-spec.md).
-
-### Rollback knobs
-
-| Knob | Effect |
-|---|---|
-| `--expected-cli gemini` | One-shot operator override: dispatches the current `--family gemini` invocation through Gemini CLI even if the intent declares AGY. The result records override provenance and emits no fallback fields. |
-| `LLM_DEV_AGY_DISABLE=1` | Environment kill switch. When the intent declares an `execution_cli_fallback` policy that permits `agy-disabled`, the wrapper routes to Gemini CLI and records the reason code; otherwise halts `expected-cli-unavailable` (legacy F17 behavior preserved). |
-
-## Upgrade Notes For Existing Adopters
-
-If you already run a v1.9.x adopter install and you have not opted
-into AGY:
-
-- Run `scripts/llm-dev update --to latest` (resolves to `v1.10.3`
-  once this release publishes), then `scripts/llm-dev doctor`.
-- Existing intent files declaring `intent.expected_cli: gemini` (or
-  omitting the field) continue to dispatch through Gemini CLI under
-  the legacy path. No intent rewrite is required.
-- All v1.7.x / v1.8.x / v1.9.x manifests, dispatch results, lifecycle
-  receipts, and committed fixtures continue to validate unchanged;
-  every v1.10.x schema addition is additive and optional. Historical
-  all-fallback provider-limited receipt inventories that never
-  recorded an actual external CLI, external API, or AGY attempt now
-  fail lifecycle verification until re-run or honestly re-adjudicated.
-
-If you want to opt into AGY for a new deliverable, declare
-`intent.expected_cli: agy`, optionally add an
-`execution_cli_fallback` policy block, and run your normal dispatch
-flow. The upgrade guide walks the full sequence with examples:
-
-- [`docs/adopter-v1-10-0-upgrade-guide.md`](docs/adopter-v1-10-0-upgrade-guide.md)
+One recurring confusion is worth restating here: **AGY is an execution
+CLI substrate for Gemini-family dispatch, not a review family.** There
+is no `family: agy`; AGY and Gemini CLI count as ONE `google`/`gemini`
+provider slot for strict-P3 cardinality, and AGY plugin/skill/hook
+output is never lifecycle evidence. The full contract is
+[`docs/specs/v1.10.0-agy-fallback-contract-spec.md`](docs/specs/v1.10.0-agy-fallback-contract-spec.md);
+the upgrade path is
+[`docs/adopter-v1-10-0-upgrade-guide.md`](docs/adopter-v1-10-0-upgrade-guide.md).
 
 ## Safety And Evidence Model
 
@@ -331,9 +181,10 @@ flow. The upgrade guide walks the full sequence with examples:
   Gemini / AGY packages stamp `evidence_role: none` and
   `strict_p3_evidence: false`. Plugin imports, skill activation, and
   hook output are not lifecycle evidence.
-- **v1.10.3 release status.** `provider_limited_fallback_complete;
-  strict P3 not certified` for the framework slice. Strict-P3
-  certification for adopter deliverables is unchanged.
+- **Framework-slice release status.** Framework slices ship
+  `framework_lifecycle_complete; strict P3 not certified` (see the
+  Release status note above). Strict-P3 certification for adopter
+  deliverables is unchanged.
 
 ## Docs Map
 
@@ -346,6 +197,7 @@ flow. The upgrade guide walks the full sequence with examples:
 | Substitution-token glossary | [`tokens.md`](tokens.md) |
 | The AGY fallback contract (v1.10.0) | [`docs/specs/v1.10.0-agy-fallback-contract-spec.md`](docs/specs/v1.10.0-agy-fallback-contract-spec.md) |
 | AGY upgrade path for existing adopters | [`docs/adopter-v1-10-0-upgrade-guide.md`](docs/adopter-v1-10-0-upgrade-guide.md) |
+| v1.11.0 Adopter Retro Ergonomics upgrade path | [`docs/adopter-v1-11-0-upgrade-guide.md`](docs/adopter-v1-11-0-upgrade-guide.md) |
 | Normative vs non-normative file inventory; downstream adoption notes | [`PROVENANCE.md`](PROVENANCE.md) |
 | End-to-end mental walkthrough (non-user-facing) | [`examples/walkthrough-mini-deliverable.md`](examples/walkthrough-mini-deliverable.md) |
 | End-to-end mental walkthrough (user-facing with Product lens) | [`examples/walkthrough-user-facing.md`](examples/walkthrough-user-facing.md) |
@@ -386,9 +238,9 @@ This bundle versions as a unit: `llm-dev-vMAJOR.MINOR.PATCH`. See
 [`CHANGELOG.md`](CHANGELOG.md) for the full release log; recent
 release tags are visible via `git tag --list 'v1.*'`. Breaking
 changes to template contracts bump the major (→ `llm-dev-v2/`).
-v1.10.0 is the closing slice of the named Antigravity CLI Migration
-cap amendment from PR #39; the next minor (v1.11.0+) will carry the
-F-AUTH closure work deferred to when AGY 1.1.x ships a real `auth`
+v1.11.0 closed the issue #64 Adopter Retro Ergonomics backlog. The
+F-AUTH closure work remains deferred (tracked in
+[`ROADMAP.md`](ROADMAP.md)) until AGY 1.1.x ships a real `auth`
 subcommand.
 
 ## Provenance

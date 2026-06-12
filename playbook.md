@@ -903,10 +903,12 @@ When a Meta Orchestrator session emits a downstream prompt packet:
 
 ## Review board — strict three-lens composition
 
+The normative cardinality rule is `framework.md § Principles § P3 —
+Model diversity (strict)`; this section is its operator-side reading.
 v1 requires **at least four model families configured**: one author family
-plus three distinct non-author families for every review board. No
-degraded modes — no "skip a lens", no "double-role same family", no
-"single-family" fallback. If only three families are available, one of
+plus three distinct non-author families for every review board, with no
+degraded modes (the full enumeration is P3's). If only three families
+are available, one of
 them can be split into a second variant (e.g., `claude-opus` +
 `claude-sonnet`) so long as the variants are independent CLI invocations.
 If fewer than four distinct families/variants can be configured, v1 is
@@ -942,19 +944,17 @@ Stale assertions surface as false D.6 failures (F-026, F-027 in the
 v1.1 adoption friction log). Template `06-meta-consolidator.md` prescribes
 the re-baseline as a normative B.3 step.
 
-**Orchestrator consolidation fast-path (v1.2+ manifests only).** Under
-`manifest_version: 1.2.0` or later, when all lens verdicts in a B.3 or
-D.3 round return the *same* overall verdict (all Approve or all
-Needs-Fixes) AND no blocker conflicts exist across the lens tables
-(same-ID rulings agree; no family raises a finding another family
-explicitly rejects), the orchestrator MAY author the canonical verdict
-directly without dispatching a separate meta-consolidator family
-session. The canonical artifact still uses Template 06's output
-scaffolding (frontmatter, family verdict table, preserved blockers,
-metrics, decision summary), but the orchestrator writes it in-session
-and tags the frontmatter with `consolidation_mode: fast-path`. Reserved
-for non-split verdicts: any disagreement between lenses (including a
-lens raising a finding a peer rejected) requires the full
+**Orchestrator consolidation fast-path (v1.2+ manifests only).** The
+normative rule — eligibility predicate included — lives in
+`framework.md § Principles § P3 Fast-path exception`; this section
+carries only the dispatch mechanics (v1.11.1: the predicate wording
+had drifted between the two documents; framework.md § P3 is now the
+single normative home). Mechanics: the canonical artifact still uses
+Template 06's output scaffolding (frontmatter, family verdict table,
+preserved blockers, metrics, decision summary), but the orchestrator
+writes it in-session and tags the frontmatter with
+`consolidation_mode: fast-path`. Any disagreement between lenses
+(including a lens raising a finding a peer rejected) requires the full
 meta-consolidator family dispatch so P5 + cross-family contradiction
 handling runs with its own reviewer. Template 06 §3 consolidation
 workflow notes the fast-path; the body of the template (input
@@ -974,6 +974,29 @@ rounds hit repeatedly — dispatching a 4th family session just to
 rubber-stamp unanimous Approve burned meaningful time (folio F-023,
 F-028, F-029). Split-verdict rounds continue to use the full
 consolidator dispatch; no acceptance loss.
+
+**Adversarial closure-round discipline (v1.11.1, from the
+`v1-11-1-release-integrity` 11-round board).** Two patterns keep
+fix-and-recheck loops honest AND terminating:
+
+1. *Two-rounds-same-class trigger.* When two consecutive closure
+   rounds produce findings of the same CLASS (e.g., successive
+   evasions of the same guard via different syntax), stop per-vector
+   patching: either invert the check so the adversarial case fails on
+   its own evidence, or replace the pattern-matching with a real
+   parser. Guards whose contract references rendered/semantic content
+   over a rich syntax (Markdown, HTML, shell) do not converge under
+   regex patching — an adversarial lens will out-enumerate any patch
+   series.
+2. *Severity-capped queue ruling.* When a finding class is
+   severity-capped below blocker by the reviewers' own scope
+   statements, the orchestrator MAY record an explicit ruling in the
+   D.4 fix summary: further same-class vectors are reported as
+   `queued-hardening` with reproductions attached (landing in a named
+   backlog), and the round verdict turns only on closure-holding and
+   findings OUTSIDE the capped class. The ruling must name its
+   rationale and destination; the lens keeps probing honestly while
+   the loop terminates by construction rather than exhaustion.
 
 **Fast-path audit trail (v1.4.1+).** Every fast-path canonical verdict
 MUST include `consolidation_mode: fast-path` in frontmatter and a
@@ -1003,6 +1026,11 @@ reviewer is cheap; a user-facing regression caught post-ship is not.
 
 ## External family dispatch (v1.3+)
 
+The provider-distinctness doctrine this section operationalizes —
+the v1.2+ adversarial-family invariant and v1.6+ vendor equivalence
+(`PROVIDER_EQUIVALENCE`, ADR 0007 §4) — is normative in
+`framework.md § Strict-P3 hardening surface`; do not restate it here.
+
 **The Agent tool runs Claude only.** Spawning an Agent-tool subagent
 with `family: gemini` or `family: codex` labels produces a Claude
 execution with foreign labels — zero provider-diversity signal. P3
@@ -1031,6 +1059,20 @@ wrapper:**
    and appends the result entry atomically. Workers may not
    hand-author result entries; orchestrators commit the wrapper-
    produced file but may not compose it from memory.
+
+   **Receipt-bound dispatches (v1.11.1 documentation of existing
+   wrapper guards).** When appending a strict-P3 receipt
+   (`--append-receipt <inventory>`), the wrapper REQUIRES template
+   provenance: `--phase <B.1|B.2|D.2|D.5>` (only receipt-bound phases
+   are accepted — D.3/D.6 artifacts are orchestrator artifacts, not
+   receipts), `--template-id <NN-template-name>`, and
+   `--template-version <semver from the template's frontmatter>`.
+   Re-dispatching the same (phase, role, family) requires `--round <n>`
+   — receipts are immutable per round — and a round-2+ prompt MUST cite
+   its own `--artifact-path` in the prompt body (prompt-artifact-path
+   drift guard). Each of these is enforced with a fail-fast diagnostic;
+   this paragraph exists so operators meet them on the first dispatch
+   instead of discovering them serially.
 4. Before consolidation (B.3 / D.3), run
    `bash scripts/verify-family-dispatch.sh --require-complete`.
    Template 06 halts on any mismatch, pending entry, or
