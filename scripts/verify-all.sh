@@ -79,7 +79,6 @@ checks=(
   "verify-circuit-breaker.sh"
   "verify-family-dispatch.sh"
   "verify-shellcheck.sh"
-  "verify-version-bump.sh"
   "verify-watch-item.sh"
   "verify-self-review-caveat.sh"
   "verify-advisory-stress-test.sh"
@@ -102,6 +101,44 @@ for c in "${checks[@]}"; do
   fi
   echo
 done
+
+# v1.11.1 P1b (external review): verify-version-bump runs with
+# --allow-untagged-newest here because verify-all is the DEV/PR-window
+# context, where the newest released CHANGELOG entry legitimately may
+# not be tagged yet. Release preflight runs `verify-version-bump.sh
+# --remote` WITHOUT the flag, so an untagged newest release is caught
+# before publish (the v1.10.3-class drift cannot recur for the newest
+# release).
+echo "::: verify-version-bump.sh (--allow-untagged-newest) :::"
+if bash "$here/verify-version-bump.sh" --allow-untagged-newest; then
+  :
+else
+  status=$?
+  if [[ $status -eq 2 ]]; then
+    skipped+=("verify-version-bump.sh")
+  else
+    failed+=("verify-version-bump.sh")
+  fi
+fi
+echo
+
+# v1.11.1: live-docs sweep (B1). Bundle-only — it sweeps THIS repo's
+# README/CHANGELOG/docs against the CHANGELOG-derived current version,
+# so it must not run in adopter checkouts (adopter-mode exits before
+# this section). Previously the watchdog existed but nothing ran it;
+# README drifted two releases stale without a hit.
+echo "::: llm-dev verify-live-docs :::"
+if "$bundle/scripts/llm-dev" verify-live-docs; then
+  :
+else
+  status=$?
+  if [[ $status -eq 2 ]]; then
+    skipped+=("llm-dev-verify-live-docs")
+  else
+    failed+=("llm-dev-verify-live-docs")
+  fi
+fi
+echo
 
 # v1.2 fixture regression: verify-d6-gate.sh runs per-deliverable, not
 # per-bundle, so the bundle check validates the script against a known-good
@@ -1169,7 +1206,9 @@ for v1111_fixture in \
   p3-substitute-equivalence-fixture.sh \
   gate-commands-strict-fixture.sh \
   lifecycle-hollow-phase-fixture.sh \
-  pre-a-schema-gating-fixture.sh; do
+  pre-a-schema-gating-fixture.sh \
+  tag-parity-fixture.sh \
+  live-docs-version-fixture.sh; do
   echo "::: $v1111_fixture :::"
   if bash "$bundle/examples/$v1111_fixture"; then
     :

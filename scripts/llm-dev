@@ -219,10 +219,31 @@ trim_value() {
     -e "s/'$//"
 }
 
+# v1.11.1 (A4): script-level temp-file registry + EXIT trap so aborted
+# runs (die, signal) do not leak mktemp files. Register every mktemp
+# result with _track_tmp; rm -f on an already-moved file is harmless.
+_llm_dev_tmpfiles=()
+_track_tmp() {
+  _llm_dev_tmpfiles+=("$1")
+}
+_llm_dev_cleanup() {
+  if [[ "${#_llm_dev_tmpfiles[@]}" -gt 0 ]]; then
+    rm -f "${_llm_dev_tmpfiles[@]}"
+  fi
+  return 0
+}
+trap _llm_dev_cleanup EXIT
+
 config_get() {
   local key="$1"
   [[ -r "$config_path" ]] || return 1
-  sed -n -E "s/^[[:space:]]*${key}:[[:space:]]*//p" "$config_path" \
+  # v1.11.1 (A5): escape the key before interpolating into the sed ERE.
+  # All current callers pass literal keys; this hardens against a
+  # future caller passing regex metacharacters (which previously made
+  # the pattern silently match nothing or the wrong line).
+  local key_escaped
+  key_escaped="$(printf '%s' "$key" | sed -e 's@[][\\.*^$()+?{}|/]@\\&@g')"
+  sed -n -E "s/^[[:space:]]*${key_escaped}:[[:space:]]*//p" "$config_path" \
     | head -n 1 \
     | trim_value
 }
@@ -264,6 +285,7 @@ set_config_value() {
   local key="$1" value="$2" tmp
   [[ -r "$config_path" ]] || die "config not readable at $config_path"
   tmp="$(mktemp)"
+  _track_tmp "$tmp"
   awk -v key="$key" -v value="$value" '
     BEGIN { done = 0 }
     $0 ~ "^[[:space:]]*" key ":" {
@@ -1431,6 +1453,10 @@ explicit_policy = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 and sys.argv[
 if explicit_policy and not explicit_policy.is_file():
     raise SystemExit(f"verify-live-docs: policy file not found: {explicit_policy}")
 roots = [
+    # v1.11.1: README.md added — the most visible live doc was the one
+    # file the sweep never read (it drifted to two releases stale
+    # without a single hit).
+    repo / "README.md",
     repo / "CHANGELOG.md",
     repo / "ROADMAP.md",
     repo / "framework.md",
@@ -1439,8 +1465,55 @@ roots = [
     repo / "templates",
     repo / "docs",
 ]
+
+
+def _changelog_current_version():
+    """Derive the current released version from CHANGELOG.md.
+
+    v1.11.1: replaces the hardcoded current_version literal, which had
+    silently gone two releases stale and neutered every version-aware
+    rule. The regex is kept textually identical to the one in
+    scripts/verify-version-bump.sh (the suite's existing ground truth
+    for CHANGELOG release headings) — update both together.
+    """
+    changelog = repo / "CHANGELOG.md"
+    if not changelog.is_file():
+        raise SystemExit(
+            "verify-live-docs: CHANGELOG.md not found — cannot derive "
+            "current_version (declare one in a live-docs policy file to "
+            "override)"
+        )
+    # D.4 fix for D.2 review ADV-3/D3-4: tolerate en/em/hyphen dashes
+    # and a capitalized "(Released" so release-like heading variants
+    # cannot fall out of the version-aware rules. Keep textually
+    # identical to the three sites in scripts/verify-version-bump.sh.
+    # Spec-defined semantics (D.3 ruling on D3-5): the derived version
+    # is the TOP released heading — CHANGELOG is newest-first by
+    # contract; ordering itself is not validated here.
+    heading = re.compile(r"^##\s+v(\d+\.\d+\.\d+)\s+[—–-]\s+(?:Released|.*\((?:Released|released)\b)")
+    for line in changelog.read_text(encoding="utf-8", errors="replace").splitlines():
+        m = heading.match(line)
+        if m:
+            return m.group(1)
+    raise SystemExit(
+        "verify-live-docs: no `## vX.Y.Z — ... (released ...)` heading in "
+        "CHANGELOG.md — cannot derive current_version (declare one in a "
+        "live-docs policy file to override)"
+    )
+
+
 policy = {
-    "current_version": "1.10.1",
+    # D.4 fix for D.2 review PEER-2/ALIGN-1 (D3-2): current_version is
+    # derived LAZILY after policy files merge, so an explicit policy
+    # value can rescue an underivable CHANGELOG as the diagnostics
+    # promise. None = derive after merge.
+    "current_version": None,
+    # Files whose first non-blank, non-HTML-comment line must name the
+    # current version (the README-title drift class). Mergeable from
+    # policy files; entries must stay inside the repo (D3-3).
+    "required_current_version_banners": [
+        "README.md",
+    ],
     "excluded_prefixes": [
         "docs/logs",
         "docs/handoffs",
@@ -1474,7 +1547,7 @@ def merge_policy_file(path):
         raise SystemExit(f"verify-live-docs: policy must be a mapping: {path}")
     if doc.get("current_version"):
         policy["current_version"] = str(doc["current_version"])
-    for key in ("excluded_prefixes", "patterns", "historical_allow"):
+    for key in ("excluded_prefixes", "patterns", "historical_allow", "required_current_version_banners"):
         if key in doc:
             if not isinstance(doc[key], list):
                 raise SystemExit(f"verify-live-docs: policy.{key} must be a list: {path}")
@@ -1486,6 +1559,9 @@ for policy_path in (
     explicit_policy,
 ):
     merge_policy_file(policy_path)
+
+if not policy["current_version"]:
+    policy["current_version"] = _changelog_current_version()
 
 def version_tuple(value):
     text = str(value or "").strip()
@@ -1551,6 +1627,318 @@ for root in roots:
         files.extend(p for p in root.rglob("*.md") if p.is_file())
 
 hits = []
+
+# v1.11.1 banner check: the first VISIBLE line of each listed file must
+# name the current version. This is the mechanical guard for the
+# README-title drift class (title pinned to an old release while the
+# CHANGELOG moves on).
+#
+# D.4 fixes for the D.2 round:
+#   - D3-1 (blocker): HTML-comment lines are skipped when selecting the
+#     banner line (a hidden `<!-- v1.11.0 -->` above a stale visible
+#     title used to satisfy the check), and the version must match with
+#     boundaries (a prerelease-looking `v1.11.0-beta` or a longer
+#     version containing the needle no longer passes).
+#   - D3-3: banner entries are constrained to files inside the repo;
+#     absolute or escaping paths fail closed with a named hit instead
+#     of reading (and partially disclosing) outside-repo files.
+banner_needle = f"v{policy['current_version']}"
+# D.4 round-2 fix (ADV-R2-1): '.' in the lookahead too — `v3.1.0.1`
+# satisfied the check by prefix when only the lookbehind excluded dots.
+banner_rx = re.compile(
+    r"(?<![0-9A-Za-z.\-])" + re.escape(banner_needle) + r"(?![0-9A-Za-z.\-])"
+)
+
+
+def _consume_paren_span(text, k):
+    """Consume a CommonMark `(...)` destination+title span starting just
+    after the opening paren; returns the index past the closing paren.
+
+    Handles (accumulated across D.4 rounds 4–6): paren depth, quoted
+    titles, backslash escapes, and a leading pointy-bracket
+    destination `<...>` that may contain a literal `)`. Unbalanced
+    input consumes to end of line (fail-closed)."""
+    n = len(text)
+    depth, in_quote = 1, ""
+    if k < n and text[k] == "<":
+        k += 1
+        while k < n:
+            if text[k] == "\\":
+                k += 2
+                continue
+            if text[k] == ">":
+                k += 1
+                break
+            k += 1
+    while k < n and depth:
+        c = text[k]
+        if c == "\\":
+            k += 2
+            continue
+        if in_quote:
+            if c == in_quote:
+                in_quote = ""
+        elif c in "\"'":
+            in_quote = c
+        elif c == "(":
+            depth += 1
+        elif c == ")":
+            depth -= 1
+        k += 1
+    return k
+
+
+def _consume_bracket(text, k):
+    """Consume an escape-aware `[...]` body starting just after the
+    opening bracket; returns the index past the closing bracket, or
+    len(text) when unterminated (fail-closed)."""
+    n = len(text)
+    while k < n:
+        if text[k] == "\\":
+            k += 2
+            continue
+        if text[k] == "]":
+            return k + 1
+        k += 1
+    return n
+
+
+def _strip_image_spans(text):
+    """Remove whole Markdown image spans `![alt](dest)` / `![alt][ref]`.
+
+    D.4 round-8 fix (ADV-R8-1): image ALT text is not rendered title
+    text when the image displays — a versionless title could pass via
+    `![v<cur>](badge.svg)`. The whole image span is stripped."""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        j = text.find("![", i)
+        if j < 0:
+            out.append(text[i:])
+            break
+        out.append(text[i:j])
+        k = _consume_bracket(text, j + 2)
+        if k < n and text[k] == "(":
+            k = _consume_paren_span(text, k + 1)
+        elif k < n and text[k] == "[":
+            k = _consume_bracket(text, k + 1)
+        i = k
+    return "".join(out)
+
+
+def _strip_link_spans(text):
+    """Remove inline link `](...)` spans (destination + title).
+
+    D.4 round-4 fix (ADV-R4-1): a `[^)]*` regex stopped at the first
+    `)` and leaked quoted link titles after balanced-paren
+    destinations; the consume helper tracks depth/quotes/escapes and
+    strips to end of line on unbalanced input (fail-closed)."""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        j = text.find("](", i)
+        if j < 0:
+            out.append(text[i:])
+            break
+        out.append(text[i:j + 1])
+        i = _consume_paren_span(text, j + 2)
+    return "".join(out)
+
+
+def _strip_html_tags(text):
+    """Remove raw HTML tag spans honoring quoted attribute values.
+
+    D.4 round-4 fix (ADV-R4-2): a `<[^>]*>` regex stopped at a `>`
+    inside a quoted attribute and leaked the rest of the attribute
+    text. An unclosed tag strips to end of line (fail-closed)."""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        j = text.find("<", i)
+        if j < 0:
+            out.append(text[i:])
+            break
+        out.append(text[i:j])
+        # D.4 round-5 fix (ADV-R5-2): an inline HTML COMMENT closes at
+        # `-->`, not at the first `>` — treating it as a generic tag
+        # leaked comment text after an embedded `>`. Unterminated
+        # comments strip to end of line (fail-closed).
+        if text.startswith("<!--", j):
+            end = text.find("-->", j + 4)
+            i = end + 3 if end >= 0 else n
+            continue
+        k, in_quote, closed = j + 1, "", False
+        while k < n:
+            c = text[k]
+            if in_quote:
+                if c == in_quote:
+                    in_quote = ""
+            elif c in "\"'":
+                in_quote = c
+            elif c == ">":
+                closed = True
+                k += 1
+                break
+            k += 1
+        i = k if closed else n
+    return "".join(out)
+
+
+def _visible_text(line):
+    """Approximate the RENDERED text of a Markdown line.
+
+    D.4 round-3 fix (ADV-R3-1): the banner regex must not be satisfied
+    by Markdown syntax that is invisible when rendered — inline
+    link/image destinations+titles (`[](...v<cur>...)`) and raw HTML
+    tags with attributes. Stripping is strictly fail-closed: a version
+    that only exists in hidden syntax stops counting; visible text is
+    untouched.
+
+    D.4 round-7 fix (ADV-R7-1): the second label of a full
+    reference-style link (`[docs][label]`) is syntax, not rendered
+    text — only the first bracket's text displays. Standalone
+    shortcut references (`[v1.2.3]`) DO render their text and are
+    kept.
+
+    D.4 round-8 fix (ADV-R8-1): whole image spans (`![alt](...)`)
+    are stripped — alt text is not rendered when the image displays.
+    """
+    text = _strip_image_spans(line)
+    text = _strip_link_spans(text)
+    text = re.sub(r"\]\[(?:[^\]\\]|\\.)*\]", "]", text)
+    return _strip_html_tags(text)
+
+
+_RAW_BLOCK_RX = re.compile(
+    r"<(script|style)\b[^>]*>.*?</\1\s*>", re.IGNORECASE | re.DOTALL
+)
+_RAW_BLOCK_OPEN_RX = re.compile(r"<(script|style)\b", re.IGNORECASE)
+_COMMENT_BLOCK_RX = re.compile(r"<!--.*?-->", re.DOTALL)
+
+
+def _strip_blocks(text):
+    """Strip content that renders as nothing at BLOCK level: HTML
+    comments (possibly multi-line) and script/style elements INCLUDING
+    their bodies (D.4 round-9 fix, ADV-R9-1 — script content is never
+    rendered text, and a script line must not be selectable as the
+    banner line). Unterminated blocks strip to end of file
+    (fail-closed). Replacements preserve newline counts so reported
+    line numbers stay meaningful."""
+
+    def _keep_newlines(m):
+        return "\n" * m.group(0).count("\n")
+
+    text = _COMMENT_BLOCK_RX.sub(_keep_newlines, text)
+    m = re.search(r"<!--", text)
+    if m:
+        text = text[: m.start()]
+    text = _RAW_BLOCK_RX.sub(_keep_newlines, text)
+    m = _RAW_BLOCK_OPEN_RX.search(text)
+    if m:
+        text = text[: m.start()]
+    return text
+
+
+def _first_visible_line(text):
+    """First line whose RENDERED text is non-empty.
+
+    Returns (line_no, stripped_line, raw_line):
+      - stripped_line comes from the block-stripped text and feeds the
+        visible-text MATCHER;
+      - raw_line is the original source line at the same line number
+        and feeds the conflicting-version-token rule, which is
+        specified on the RAW banner line (D.4 round-10 fix,
+        ADV-R10-1 — the round-9 restructure had the token rule
+        scanning the stripped line, so comment/script-embedded
+        conflicting tokens on the banner line stopped counting).
+        _strip_blocks preserves newline counts and only truncates
+        trailing content, so the line-number mapping is exact.
+
+    D.4 round-9 restructure (ADV-R9-1): selection uses the same
+    visibility semantics as matching — comments and script/style
+    blocks are stripped block-level first, link-reference definitions
+    (escaped-bracket labels, ADV-R6-3; indented title continuations,
+    ADV-R6-2) are skipped, and any remaining line whose _visible_text
+    is empty (pure tags, pure image spans) cannot be the banner line.
+    A hidden line can therefore never shield the real title from the
+    matcher or the conflicting-token rule."""
+    raw_lines = text.splitlines()
+    after_ref_def = False
+    for line_no, line in enumerate(_strip_blocks(text).splitlines(), 1):
+        stripped = line.strip()
+        if not stripped:
+            after_ref_def = False
+            continue
+        if re.match(r"^\[(?:[^\]\\]|\\.)*\]:", stripped):
+            after_ref_def = True
+            continue
+        if after_ref_def and re.match(r"^\s*([\"'(]).*[\"')]\s*$", line):
+            # CommonMark allows the reference title on its own line.
+            after_ref_def = False
+            continue
+        after_ref_def = False
+        if not _visible_text(stripped).strip():
+            continue
+        raw_line = raw_lines[line_no - 1].strip() if line_no <= len(raw_lines) else stripped
+        return line_no, stripped, raw_line
+    return 0, "", ""
+
+
+for rel_name in policy["required_current_version_banners"]:
+    banner_rel = Path(str(rel_name))
+    if banner_rel.is_absolute():
+        hits.append(("stale-version-banner", banner_rel, 0, "banner path must be repo-relative (absolute path rejected)"))
+        continue
+    banner_path = (repo / banner_rel).resolve()
+    try:
+        banner_path.relative_to(repo)
+    except ValueError:
+        hits.append(("stale-version-banner", banner_rel, 0, "banner path escapes the repo (rejected)"))
+        continue
+    if not banner_path.is_file():
+        hits.append(("stale-version-banner", banner_rel, 0, "file missing"))
+        continue
+    banner_text = banner_path.read_text(encoding="utf-8", errors="replace")
+    first_line_no, first_line, first_raw_line = _first_visible_line(banner_text)
+    if not banner_rx.search(_visible_text(first_line)):
+        hits.append(
+            (
+                "stale-version-banner",
+                banner_rel,
+                first_line_no,
+                f"{first_raw_line}  [expected {banner_needle} per CHANGELOG.md]",
+            )
+        )
+    else:
+        # D.4 round-6 structural rule (board convergence): six closure
+        # rounds showed that hidden-syntax stripping is an arms race —
+        # every leak vector smuggled the CURRENT version past a STALE
+        # visible title. Inverted check: any version-shaped token on
+        # the RAW banner line that is not the current version fails,
+        # regardless of where it hides. The stale token in the drift
+        # class is by definition visible, so this closes the whole
+        # leak family structurally; the visible-text approximation
+        # above remains as the guard for versionless-title masking.
+        any_version_rx = re.compile(
+            r"(?<![0-9A-Za-z.\-])v\d+\.\d+\.\d+(?![0-9A-Za-z.\-])"
+        )
+        # D.4 round-10 fix (ADV-R10-1): the token rule scans the RAW
+        # source line, not the block-stripped one — comment/script-
+        # embedded conflicting tokens on the banner line must count.
+        conflicting = sorted(
+            {
+                tok
+                for tok in any_version_rx.findall(first_raw_line)
+                if tok != banner_needle
+            }
+        )
+        if conflicting:
+            hits.append(
+                (
+                    "conflicting-version-token",
+                    banner_rel,
+                    first_line_no,
+                    f"{first_raw_line}  [token(s) {', '.join(conflicting)} conflict with {banner_needle} per CHANGELOG.md]",
+                )
+            )
+
 for path in sorted(set(files)):
     rel = path.relative_to(repo)
     if is_excluded(rel):
@@ -1801,7 +2189,9 @@ cmd_agents_install() {
   [[ -w "$agents_target" ]] || die "AGENTS.md is not writable: ${agents_target#$repo_root/}"
 
   block_file="$(mktemp)"
+  _track_tmp "$block_file"
   tmp="$(mktemp)"
+  _track_tmp "$tmp"
   agents_block > "$block_file"
   has_custom="$(
     awk \

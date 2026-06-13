@@ -1,0 +1,218 @@
+manifest_version: "1.11.1"
+id: v1-11-1-release-integrity
+slug: v1-11-1-release-integrity
+summary: "v1.11.1 R2 slice closing findings B1/B2/A4/A5 of the 2026-06-11 framework review: (B1) verify-live-docs sweeps README.md, derives current_version from the CHANGELOG top released heading instead of a hardcoded literal that had gone two releases stale, enforces a required current-version banner on README's first line, and is wired into verify-all as a bundle-only stage so the watchdog actually runs — the fixed checker was run BEFORE the README banner fix and its catch is captured as evidence; (B2) verify-version-bump gains a CHANGELOG-to-tag parity stage — every released entry except the newest must have a local v<version> tag, tagless checkouts soft-skip, --remote adds ls-remote preflight, and a FROZEN grandfather list names the nine never-tagged pre-discipline releases (v1.0.0-v1.4.2, v1.9.2) as explicit debt; (A4) temp-file EXIT-trap cleanup in scripts/llm-dev and install-adopter.sh; (A5) config_get escapes its key before sed-ERE interpolation. Two new fixtures (8 assertions) wire into verify-all.sh. Strict-P3 is NOT certified for this slice itself (two non-author families on this host); board runs codex three-lens D.2 + gemini D.5 under merge_authority: recommendation_only per the R1/v1.9.x precedent."
+
+deliverable_type: standard
+
+owners:
+  - "Jonathan Oh"
+
+scope:
+  allowed_paths:
+    - manifest/v1.11.1-release-integrity.yaml
+    - scripts/llm-dev
+    - scripts/install-adopter.sh
+    - scripts/verify-version-bump.sh
+    - scripts/verify-all.sh
+    - README.md
+    - examples/tag-parity-fixture.sh
+    - examples/live-docs-version-fixture.sh
+    - docs/specs/v1.11.1-release-integrity-spec.md
+    - docs/trackers/v1-11-1-release-integrity.md
+    - docs/retros/v1-11-1-release-integrity-retro.md
+    - review-board/v1-11-1-release-integrity-B1-pre-fix-catch-evidence.txt
+    - review-board/v1-11-1-release-integrity-D.2-codex-peer.md
+    - review-board/v1-11-1-release-integrity-D.2-codex-alignment.md
+    - review-board/v1-11-1-release-integrity-D.2-codex-adversarial.md
+    - review-board/v1-11-1-release-integrity-D.3-verdict.md
+    - review-board/v1-11-1-release-integrity-D.4-fix-summary.md
+    - review-board/v1-11-1-release-integrity-D.5-gemini-verifier.md
+    - review-board/v1-11-1-release-integrity-D.6-orchestrator-gate.md
+    - review-board/v1-11-1-release-integrity-dispatch-intent.yaml
+    - review-board/v1-11-1-release-integrity-dispatch-result.yaml
+    - review-board/v1-11-1-release-integrity-lifecycle-receipts.yaml
+    - CHANGELOG.md
+    - ROADMAP.md
+  forbidden_paths:
+    - docs/logs/
+    - scripts/dispatch-family-review.sh
+    - scripts/verify-family-dispatch.sh
+    - scripts/verify-p3.sh
+    - scripts/verify-lifecycle.sh
+  forbidden_symbols: []
+  cleanliness:
+    pathspecs: []   # empty = derive from allowed_paths/artifacts/tracker
+    exclude_pathspecs:
+      - "review-board/.external/"
+  cardinality_assertions:
+    - name: "v1.11.1 R2 spec exists"
+      command: "test -f docs/specs/v1.11.1-release-integrity-spec.md && echo OK"
+      expect: "literal:OK"
+    - name: "verify-live-docs derives current_version from CHANGELOG"
+      command: "grep -c '_changelog_current_version' scripts/llm-dev"
+      expect: "gte:2"
+    - name: "README.md is in the live-docs sweep roots"
+      command: "grep -c 'repo / \"README.md\"' scripts/llm-dev"
+      expect: "gte:1"
+    - name: "banner check present"
+      command: "grep -c 'required_current_version_banners' scripts/llm-dev"
+      expect: "gte:3"
+    - name: "tag-parity stage present with newest exemption"
+      command: "grep -c 'tag-parity' scripts/verify-version-bump.sh"
+      expect: "gte:3"
+    - name: "grandfather list is present and frozen-commented"
+      command: "grep -c 'FROZEN 2026-06-12' scripts/verify-version-bump.sh"
+      expect: "eq:1"
+    - name: "verify-all wires the live-docs stage"
+      command: "grep -c 'llm-dev verify-live-docs' scripts/verify-all.sh"
+      expect: "gte:1"
+    - name: "pre-fix catch evidence captured"
+      command: "grep -c 'stale-version-banner: README.md:1' review-board/v1-11-1-release-integrity-B1-pre-fix-catch-evidence.txt"
+      expect: "eq:1"
+
+artifacts:
+  spec: "docs/specs/v1.11.1-release-integrity-spec.md"
+  family_verdict: "review-board/v1-11-1-release-integrity-<phase>-<family>-<role>.md"
+  canonical_verdict: "review-board/v1-11-1-release-integrity-<phase>-verdict.md"
+  fix_summary: "review-board/v1-11-1-release-integrity-D.4-fix-summary.md"
+  verification: "review-board/v1-11-1-release-integrity-D.5-<family>-verifier.md"
+  final_approval: "review-board/v1-11-1-release-integrity-D.6-orchestrator-gate.md"
+  retro: "docs/retros/v1-11-1-release-integrity-retro.md"
+
+model_assignments:
+  - phase: "A"
+    assignments:
+      claude: spec-author
+  - phase: "C"
+    assignments:
+      claude: implementation-author
+  - phase: "D.2"
+    assignments:
+      codex: peer
+      codex_alignment: alignment
+      codex_adversarial: adversarial
+  - phase: "D.5"
+    assignments:
+      gemini: verifier
+  - phase: "E"
+    assignments:
+      claude: retro
+
+merge_authority:
+  mode: recommendation_only
+
+cross_repo_dependencies: []
+historical_receipt_gaps: []
+gate_only_invariants: []
+convergence_metrics: []
+re_adjudication_queue: []
+
+smoke_checks:
+  - phase: "C"
+    checks:
+      - name: "full conformance suite passes including the R2 fixtures and the live-docs stage"
+        command: "bash scripts/verify-all.sh"
+        expect: "exit-0"
+      - name: "B1 fixture passes standalone"
+        command: "bash examples/live-docs-version-fixture.sh"
+        expect: "exit-0"
+      - name: "B2 fixture passes standalone"
+        command: "bash examples/tag-parity-fixture.sh"
+        expect: "exit-0"
+
+regression_guards:
+  - name: "RG-v1111-r2-suite: full suite green with live-docs stage wired"
+    command: "bash scripts/verify-all.sh"
+    owns_deliverable_id: v1-11-1-release-integrity
+  - name: "RG-v1111-r2-installer: install-adopter fixture green under the A4 trap"
+    command: "bash examples/install-adopter-fixture.sh"
+    owns_deliverable_id: v1-11-1-release-integrity
+  - name: "RG-v1111-r2-version-bump: enum + tag parity green locally"
+    command: "bash scripts/verify-version-bump.sh"
+    owns_deliverable_id: v1-11-1-release-integrity
+
+gate_prerequisites:
+  - id: G-test-1
+    category: test
+    description: "Full conformance gate passes end-to-end including the two new R2 fixtures and the wired live-docs stage."
+    verification:
+      command: "bash scripts/verify-all.sh"
+      expect: "exit-0"
+  - id: G-test-2
+    category: test
+    description: "B1 — derived-version + banner + override + fail-loud fixture passes."
+    verification:
+      command: "bash examples/live-docs-version-fixture.sh"
+      expect: "exit-0"
+  - id: G-test-3
+    category: test
+    description: "B2 — tag-parity fixture passes (skip/exempt/pass/fail matrix)."
+    verification:
+      command: "bash examples/tag-parity-fixture.sh"
+      expect: "exit-0"
+  - id: G-test-4
+    category: test
+    description: "A4 — installer fixture green (caught a trap-scoping bug in an intermediate version)."
+    verification:
+      command: "bash examples/install-adopter-fixture.sh"
+      expect: "exit-0"
+  - id: G-scope-1
+    category: scope
+    description: "This slice does NOT modify the verifiers owned by sibling R1."
+    verification:
+      command: "git diff feat/v1-11-1-verifier-correctness..HEAD -- scripts/verify-p3.sh scripts/verify-lifecycle.sh scripts/verify-gate-commands.sh | wc -l | tr -d ' '"
+      expect: "literal:0"
+  - id: G-cardinality-1
+    category: cardinality
+    description: "Exactly two R2 fixtures exist and are wired into verify-all."
+    verification:
+      command: "ls examples/tag-parity-fixture.sh examples/live-docs-version-fixture.sh | wc -l | tr -d ' '"
+      expect: "eq:2"
+  - id: G-blocker-1
+    category: blocker-closure
+    description: "Blocker closure: the latest adversarial round verdict for this slice is a bare Approve."
+    verification:
+      command: "awk '/^## Verdict/{found=1; next} found && NF {print; exit}' \"$(ls -t review-board/v1-11-1-release-integrity-D.2-codex-adversarial*.md | head -1)\""
+      expect: "literal:Approve"
+  - id: G-branch-1
+    category: branch
+    description: "Working tree clean within deliverable scope (v1.11.0 scoped clean-tree gate)."
+    verification:
+      command: "bash scripts/clean-tree-scoped.sh --manifest manifest/v1.11.1-release-integrity.yaml"
+      expect: "exit-0"
+  - id: G-verdict-1
+    category: verdict-presence
+    description: "D.3 canonical verdict artifact exists."
+    verification:
+      command: "test -f review-board/v1-11-1-release-integrity-D.3-verdict.md && echo OK"
+      expect: "literal:OK"
+  - id: G-verdict-2
+    category: verdict-presence
+    description: "D.6 orchestrator gate exists and records the honest lifecycle-mode status string."
+    verification:
+      command: "test -f review-board/v1-11-1-release-integrity-D.6-orchestrator-gate.md && grep -c 'recommendation_only' review-board/v1-11-1-release-integrity-D.6-orchestrator-gate.md"
+      expect: "gte:1"
+
+self_review_caveats: []
+consolidation_mode: external
+
+tracker:
+  path: "docs/trackers/v1-11-1-release-integrity.md"
+  columns: ["phase", "owner", "status", "artifact", "evidence", "timestamp"]
+
+branch_map:
+  default: "feat/v1-11-1-release-integrity"
+
+references:
+  - path: "docs/specs/v1.11.1-release-integrity-spec.md"
+    relevance: "This slice's spec — problem statement, change table, fix-the-checker-first evidence, AC list."
+  - path: "manifest/v1.11.1-verifier-correctness.yaml"
+    relevance: "Sibling R1 deliverable (PR #70) whose ceremony shape and honest-status precedent this slice follows."
+  - path: "review-board/v1-11-1-release-integrity-B1-pre-fix-catch-evidence.txt"
+    relevance: "Captured output of the FIXED verify-live-docs catching the real README staleness before the banner fix."
+
+sibling_deliverable_ids:
+  - v1-11-1-verifier-correctness
+  - v1-11-1-docs-truth
+review_rounds: []

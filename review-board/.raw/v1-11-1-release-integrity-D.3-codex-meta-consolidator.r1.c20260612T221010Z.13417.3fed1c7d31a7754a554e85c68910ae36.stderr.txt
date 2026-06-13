@@ -1,0 +1,1536 @@
+OpenAI Codex v0.139.0
+--------
+workdir: /Users/jonathanoh/Developer/workspaces/llm-dev-framework
+model: gpt-5.5
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: xhigh
+reasoning summaries: none
+session id: 019ebde2-b36d-7171-b2e6-aac0caccabc3
+--------
+user
+# D.3 Meta-Consolidation — v1-11-1-release-integrity
+
+You are the META-CONSOLIDATOR (codex, non-author) for the llm-dev-framework
+deliverable `v1-11-1-release-integrity`. Three D.2 lens reviews of
+commit `01ec4fd` are complete. Consolidate them into the single
+canonical D.3 verdict.
+
+## Inputs (read all three)
+
+- `review-board/v1-11-1-release-integrity-D.2-codex-peer.md`
+- `review-board/v1-11-1-release-integrity-D.2-codex-alignment.md`
+- `review-board/v1-11-1-release-integrity-D.2-codex-adversarial.md`
+
+Context if needed: `docs/specs/v1.11.1-release-integrity-spec.md`,
+the diff (`git show 01ec4fd`).
+
+## Consolidation rules
+
+1. Dedupe findings raised by multiple lenses; keep the strongest
+   statement and credit all raising lenses.
+2. Resolve cross-lens conflicts explicitly with one-line rulings.
+3. Classify every surviving finding: `blocker` (must fix before D.5),
+   `should-fix`, `nit`. Findings labeled speculation by their own lens
+   cannot be blockers.
+4. If any blocker survives, the verdict is `Request changes` and a D.4
+   fix round is required; otherwise `Approve`.
+
+## Required output format (mechanically validated — deviations fail the dispatch)
+
+Print ONLY the canonical verdict artifact to stdout, exactly this shape:
+
+1. YAML frontmatter fenced by `---` lines with keys:
+   `phase: "D.3"`, `role: "meta-consolidator"`, `family: "codex"`,
+   `deliverable_id: "v1-11-1-release-integrity"`, `status: "completed"`.
+2. An H1 title line (`# ...`).
+3. A consolidated findings table (ID, severity, source lens(es),
+   file:line, disposition), then a `## Preserved blockers` section that
+   is EXPLICITLY `None.` if no blockers survive.
+4. A `## Verdict` heading whose first non-blank line is EXACTLY one bare
+   word/phrase from: `Approve` | `Request changes` | `Reject` — no label
+   prefix, no punctuation. Rationale on subsequent lines.
+
+Do not print anything before the frontmatter or after the verdict section.
+
+exec
+/bin/zsh -lc 'ontos activate' in /Users/jonathanoh/Developer/workspaces/llm-dev-framework
+ succeeded in 127ms:
+Activation status: usable_with_warnings
+Map: refreshed
+Docs scanned: 142
+Documents loaded: 142
+Issues: load=0, validation_errors=0, validation_warnings=207
+Recommended agent action: continue; use direct reads for task-critical docs
+Loaded: ['v1.10.0-antigravity-cli-migration-proposal', 'v1.10.0-antigravity-cli-migration-architecture', 'v1.10.0-agy-google-dispatch-spec', 'v1.9.2-model-family-restrictions-spec', 'runtime-overlay-architecture']
+
+exec
+/bin/zsh -lc "sed -n '1,240p' review-board/v1-11-1-release-integrity-D.2-codex-peer.md" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework
+exec
+/bin/zsh -lc "sed -n '1,180p' Ontos_Context_Map.md" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework
+ succeeded in 0ms:
+---
+phase: "D.2"
+role: "peer"
+family: "codex"
+deliverable_id: "v1-11-1-release-integrity"
+status: "completed"
+---
+# Peer Review — v1-11-1-release-integrity
+
+## Findings
+
+PEER-1 — should-fix — scripts/llm-dev:1622
+
+`required_current_version_banners` entries are joined directly onto `repo` without constraining them to repo-relative paths. An absolute path in a checked-in or explicit policy is honored, read, and its first non-blank line is printed in the failure output.
+
+Evidence run:
+
+`required_current_version_banners: ["/etc/passwd"]` in `.llm-dev/live-docs-policy.yaml` produced:
+
+`verify-live-docs: FAIL`
+`stale-version-banner: /etc/passwd:1: ##  [expected v9.9.9 per CHANGELOG.md]`
+
+This turns a repo policy key into an outside-repo file read and partial log disclosure surface. The banner paths should reject absolute paths, `..`, and resolved paths outside `repo`.
+
+PEER-2 — should-fix — scripts/llm-dev:1499
+
+The default policy calls `_changelog_current_version()` before any policy file is merged, so a policy `current_version` cannot actually override an underivable `CHANGELOG.md`. That contradicts both the preserved override behavior and the diagnostic that says to “declare one in a live-docs policy file to override.”
+
+Evidence run:
+
+With `CHANGELOG.md` containing no released heading, `README.md` naming `v9.9.9`, and `.llm-dev/live-docs-policy.yaml` containing `current_version: "9.9.9"`, `scripts/llm-dev verify-live-docs` exited 1 with:
+
+`verify-live-docs: no \`## vX.Y.Z — ... (released ...)\` heading in CHANGELOG.md — cannot derive current_version (declare one in a live-docs policy file to override)`
+
+Load policy files before deriving, or derive lazily only when no merged `current_version` exists.
+
+## Verification Notes
+
+Direct runs passed for the intended happy-path suite: `bash examples/live-docs-version-fixture.sh`, `bash examples/tag-parity-fixture.sh`, `bash scripts/verify-version-bump.sh`, `scripts/llm-dev verify-live-docs`, and `bash scripts/verify-all.sh`.
+
+## Verdict
+
+Request changes
+
+The core implementation is directionally solid and the shipped fixtures cover the stated acceptance matrix, but the new banner policy key needs path containment, and the current-version override path should match the documented behavior before this lands.
+
+ succeeded in 0ms:
+---
+id: ontos_context_map
+type: reference
+status: complete
+ontos_map_version: 2
+generated_by: ontos map
+generated_at: 2026-06-12 15:10:25
+---
+
+# llm-dev-framework Tiered Context Map
+
+> Auto-generated by Ontos 3.0
+> Last updated: 2026-06-12 15:10:25
+
+This document provides a tiered index of the knowledge graph for AI orientation.
+- **Tier 1: Essential Context**: (~2k tokens) Project summary, recent work, and architecture.
+- **Tier 2: Document Index**: Full list of all tracked documents.
+- **Tier 3: Full Graph Details**: Dependency trees, timelines, and health metrics.
+
+## Tier 1: Essential Context
+
+### Project Summary
+- **Name:** llm-dev-framework
+- **Doc Count:** 142
+- **Last Updated:** 2026-06-12 22:10:25 UTC
+
+### Recent Activity
+| Log | Status | Summary |
+|-----|--------|---------|
+| v1-10-0-antigravity-cli-migration-fallback-contract-tracker | unknown | No summary |
+| v1-10-0-antigravity-cli-migration-dispatch-verifier-retro | complete | No summary |
+| v1-10-0-antigravity-cli-migration-probe-schema-retro | complete | No summary |
+| ... and 67 more logs | | |
+
+### Key Documents
+- `v1.10.0-antigravity-cli-migration-proposal` (10 dependents) — docs/v1.10.0-antigravity-cli-migration-proposal.md
+- `v1.10.0-antigravity-cli-migration-architecture` (8 dependents) — docs/v1.10.0-antigravity-cli-migration-architecture.md
+- `v1.10.0-agy-google-dispatch-spec` (7 dependents) — docs/specs/v1.10.0-agy-google-dispatch-spec.md
+
+### Critical Paths
+- **Docs Root:** `docs/`
+- **Logs:** `docs/logs/`
+
+---
+
+## Tier 2: Document Index
+
+
+
+## Documents
+
+| Path | ID | Type | Status |
+|------|-----|------|--------|
+| docs/adopter-v1-10-0-upgrade-guide.md | `adopter-v1-10-0-upgrade-guide` | reference | active |
+| docs/adopter-v1-11-0-upgrade-guide.md | `adopter-v1-11-0-upgrade-guide` | reference | active |
+| docs/atom/two-phase-commit-lifecycle-pattern.md | `two-phase-commit-lifecycle-pattern` | atom | complete |
+| docs/external-review-provenance-hardening-spec-v1.0.md | `external-review-provenance-hardening-spec-v1.0` | unknown | completed |
+| docs/framework-integrity-remediation-build-plan.md | `framework-integrity-remediation-build-plan` | unknown | draft |
+| docs/framework-integrity-remediation-spec-v1.0.md | `framework-integrity-remediation-spec` | unknown | completed |
+| docs/handoffs/2026-05-21-v1.7-strict-p3-hardening-orchestrator-prompt.md | `v1.7-strict-p3-hardening-orchestrator-prompt` | reference | draft |
+| docs/handoffs/2026-05-21-v1.7.1-adopter-path-evidence-integrity-orchestrator-prompt.md | `v1.7.1-adopter-path-evidence-integrity-orchestrator-prompt` | reference | draft |
+| docs/handoffs/2026-05-21-v1.8-provider-limited-fallback-orchestrator-prompt.md | `v1.8-provider-limited-fallback-orchestrator-prompt` | reference | draft |
+| docs/handoffs/2026-05-23-v1-10-0-antigravity-cli-migration-architecture-specs-orchestrator-prompt.md | `v1-10-0-antigravity-cli-migration-architecture-specs-orchestrator-prompt` | reference | draft |
+| docs/handoffs/2026-05-23-v1-10-0-antigravity-cli-migration-default-flip-orchestrator-prompt.md | `v1-10-0-antigravity-cli-migration-default-flip-orchestrator-prompt` | reference | draft |
+| docs/handoffs/2026-05-23-v1-10-0-antigravity-cli-migration-dispatch-verifier-orchestrator-prompt.md | `v1-10-0-antigravity-cli-migration-dispatch-verifier-orchestrator-prompt` | reference | draft |
+| docs/handoffs/2026-05-23-v1-10-0-antigravity-cli-migration-meta-orchestrator-prompt.md | `v1-10-0-antigravity-cli-migration-meta-orchestrator-prompt` | reference | draft |
+| docs/handoffs/2026-05-23-v1-10-0-antigravity-cli-migration-probe-schema-orchestrator-prompt.md | `v1-10-0-antigravity-cli-migration-probe-schema-orchestrator-prompt` | reference | draft |
+| docs/handoffs/2026-05-23-v1-10-0-antigravity-cli-migration-runtime-overlay-orchestrator-prompt.md | `v1-10-0-antigravity-cli-migration-runtime-overlay-orchestrator-prompt` | reference | draft |
+| docs/handoffs/2026-05-23-v1-9-4-dispatch-lookup-and-self-receipts-orchestrator-prompt.md | `v1-9-4-dispatch-lookup-and-self-receipts-orchestrator-prompt` | reference | draft |
+| docs/handoffs/2026-05-23-v1-9-5-bookkeeping-closure-orchestrator-prompt.md | `v1-9-5-bookkeeping-closure-orchestrator-prompt` | reference | draft |
+| docs/handoffs/2026-05-23-v1-9-5-framework-slice-self-receipting-orchestrator-prompt.md | `v1-9-5-framework-slice-self-receipting-orchestrator-prompt` | reference | draft |
+| docs/handoffs/2026-05-23-v1-9-6-self-receipting-dogfood-orchestrator-prompt.md | `v1-9-6-self-receipting-dogfood-orchestrator-prompt` | reference | draft |
+| docs/handoffs/2026-05-25-v1-10-0-release-publication-docs-prompt.md | `v1-10-0-release-publication-docs-prompt` | reference | draft |
+| docs/logs/2026-05-10-industrialized-adopter-onboarding-status.md | `2026-05-10-industrialized-adopter-onboarding-status` | unknown | unknown |
+| docs/logs/2026-05-10_add-stable-cfs-diagnostic-rule-ids.md | `log_20260510_add-stable-cfs-diagnostic-rule-ids` | log | active |
+| docs/logs/2026-05-10_address-pr-2-review-evidence-blockers.md | `log_20260510_address-pr-2-review-evidence-blockers` | log | active |
+| docs/logs/2026-05-10_close-pr-2-round-2-evidence-bypasses.md | `log_20260510_close-pr-2-round-2-evidence-bypasses` | log | active |
+| docs/logs/2026-05-10_close-round-2-substitution-bypasses.md | `log_20260510_close-round-2-substitution-bypasses` | log | active |
+| docs/logs/2026-05-10_support-cross-family-provider-substitution.md | `log_20260510_support-cross-family-provider-substitution` | log | active |
+| docs/logs/2026-05-11_harden-adopter-activation-for-generated-agents.md | `log_20260511_harden-adopter-activation-for-generated-agents` | log | active |
+| docs/logs/2026-05-11_honest-strict-p3-closure-via-family-as-variant-b.md | `log_20260511_honest-strict-p3-closure-via-family-as-variant-b` | log | active |
+| docs/logs/2026-05-11_investigate-readme-version-discrepancy.md | `log_20260511_investigate-readme-version-discrepancy` | log | active |
+| docs/logs/2026-05-11_land-real-b-1-d-2-d-5-review-board-strict-p3-rec.md | `log_20260511_land-real-b-1-d-2-d-5-review-board-strict-p3-rec` | log | active |
+| docs/logs/2026-05-11_merge-pull-request-4-from-ohjonathan-codex-harden.md | `log_20260511_merge-pull-request-4-from-ohjonathan-codex-harden` | log | active |
+| docs/logs/2026-05-11_round-5-codex-gemini-d-5-verification-of-the-final.md | `log_20260511_round-5-codex-gemini-d-5-verification-of-the-final` | log | active |
+| docs/logs/2026-05-11_round-6-superseding-codex-gemini-d-5-verificatio.md | `log_20260511_round-6-superseding-codex-gemini-d-5-verificatio` | log | active |
+| docs/logs/2026-05-11_upgrade-issue-5-closure-to-strict-p3-review-compl.md | `log_20260511_upgrade-issue-5-closure-to-strict-p3-review-compl` | log | active |
+| docs/logs/2026-05-12_issue-3-provider-limited-fallback-handoffs-first-c.md | `log_20260512_issue-3-provider-limited-fallback-handoffs-first-c` | log | active |
+| docs/logs/2026-05-21_v1-8-0-provider-limited-fallback-lifecycle-mode.md | `log_20260521_v1-8-0-provider-limited-fallback-lifecycle-mode` | log | active |
+| docs/logs/2026-05-21_v1-9-adopter-retro-backlog-hardening.md | `log_20260521_v1-9-adopter-retro-backlog-hardening` | log | active |
+| docs/logs/2026-05-21_v1-9-release-finalization.md | `log_20260521_v1-9-release-finalization` | log | active |
+| docs/logs/2026-05-22_generalize-model-restriction-coverage.md | `log_20260522_generalize-model-restriction-coverage` | log | active |
+| docs/logs/2026-05-22_runtime-overlay-architecture.md | `log_20260522_runtime-overlay-architecture` | log | active |
+| docs/logs/2026-05-22_v1-9-2-model-family-restrictions.md | `log_20260522_v1-9-2-model-family-restrictions` | log | active |
+| docs/logs/2026-05-23_address-pr-39-claude-feedback.md | `log_20260523_address-pr-39-claude-feedback` | log | active |
+| docs/logs/2026-05-23_address-pr-39-round-2-feedback.md | `log_20260523_address-pr-39-round-2-feedback` | log | active |
+| docs/logs/2026-05-23_address-pr-39-round-3-feedback.md | `log_20260523_address-pr-39-round-3-feedback` | log | active |
+| docs/logs/2026-05-23_agy-cli-migration-proposal.md | `log_20260523_agy-cli-migration-proposal` | log | active |
+| docs/logs/2026-05-23_close-v1-9-5-bookkeeping-gap-execution.md | `log_20260523_close-v1-9-5-bookkeeping-gap-execution` | log | active |
+| docs/logs/2026-05-23_close-v1-9-5-bookkeeping-gap.md | `log_20260523_close-v1-9-5-bookkeeping-gap` | log | active |
+| docs/logs/2026-05-23_enhance-pr-39-after-round-4-approval.md | `log_20260523_enhance-pr-39-after-round-4-approval` | log | active |
+| docs/logs/2026-05-23_merge-pr-32-model-family-restrictions.md | `log_20260523_merge-pr-32-model-family-restrictions` | log | active |
+| docs/logs/2026-05-23_merge-pr-38-v1-9-6-self-receipting-dogfood-readjud.md | `log_20260523_merge-pr-38-v1-9-6-self-receipting-dogfood-readjud` | log | active |
+| docs/logs/2026-05-23_retarget-agy-migration-proposal-v1-10-0.md | `log_20260523_retarget-agy-migration-proposal-v1-10-0` | log | active |
+| docs/logs/2026-05-23_v1-10-0-antigravity-cli-migration-issue-42-doc-hoo.md | `log_20260523_v1-10-0-antigravity-cli-migration-issue-42-doc-hoo` | log | active |
+| docs/logs/2026-05-23_v1-10-0-antigravity-cli-migration-meta-orchestrati.md | `log_20260523_v1-10-0-antigravity-cli-migration-meta-orchestrati` | log | active |
+| docs/logs/2026-05-23_v1-10-0-antigravity-cli-migration-pr41-review-fixe.md | `log_20260523_v1-10-0-antigravity-cli-migration-pr41-review-fixe` | log | active |
+| docs/logs/2026-05-23_v1-9-6-self-receipting-dogfood-readjudication.md | `log_20260523_v1-9-6-self-receipting-dogfood-readjudication` | log | active |
+| docs/logs/2026-05-23_write-v1-9-6-self-receipting-dogfood-prompt.md | `log_20260523_write-v1-9-6-self-receipting-dogfood-prompt` | log | active |
+| docs/logs/2026-05-24_address-pr-48-fallback-review-findings.md | `log_20260524_address-pr-48-fallback-review-findings` | log | active |
+| docs/logs/2026-05-24_review-pr-48.md | `log_20260524_review-pr-48` | log | active |
+| docs/logs/2026-05-24_v1-10-0-antigravity-cli-migration-default-flip.md | `log_20260524_v1-10-0-antigravity-cli-migration-default-flip` | log | active |
+| docs/logs/2026-05-24_v1-10-0-antigravity-cli-migration-dispatch-verifier.md | `log_20260524_v1-10-0-antigravity-cli-migration-dispatch-verifier` | log | complete |
+| docs/logs/2026-05-24_v1-10-0-antigravity-cli-migration-fallback-contrac.md | `log_20260524_v1-10-0-antigravity-cli-migration-fallback-contrac` | log | active |
+| docs/logs/2026-05-24_v1-10-0-antigravity-cli-migration-pr41-round2-revi.md | `log_20260524_v1-10-0-antigravity-cli-migration-pr41-round2-revi` | log | active |
+| docs/logs/2026-05-24_v1-10-0-antigravity-cli-migration-pr41-round3-clea.md | `log_20260524_v1-10-0-antigravity-cli-migration-pr41-round3-clea` | log | active |
+| docs/logs/2026-05-24_v1-10-0-antigravity-cli-migration-probe-schema.md | `log_20260524_v1-10-0-antigravity-cli-migration-probe-schema` | log | complete |
+| docs/logs/2026-05-24_v1-10-0-antigravity-cli-migration-runtime-overlay.md | `log_20260524_v1-10-0-antigravity-cli-migration-runtime-overlay` | log | active |
+| docs/logs/2026-05-25_issue-61-redispatch-evidence-repair-merged.md | `log_20260525_issue-61-redispatch-evidence-repair-merged` | log | active |
+| docs/logs/2026-05-25_issue-61-redispatch-evidence-repair.md | `log_20260525_issue-61-redispatch-evidence-repair` | log | active |
+| docs/logs/2026-05-25_issue-61-redispatch-review-hardening.md | `log_20260525_issue-61-redispatch-review-hardening` | log | active |
+| docs/logs/2026-05-25_open-issue-remediation.md | `log_20260525_open-issue-remediation` | log | active |
+| docs/logs/2026-05-25_prepare-v1-10-0-release-docs.md | `log_20260525_prepare-v1-10-0-release-docs` | log | active |
+| docs/logs/2026-05-25_publish-v1-10-0.md | `log_20260525_publish-v1-10-0` | log | active |
+| docs/logs/2026-05-25_publish-v1-10-1.md | `log_20260525_publish-v1-10-1` | log | active |
+| docs/logs/2026-05-25_publish-v1-10-2.md | `log_20260525_publish-v1-10-2` | log | active |
+| docs/logs/2026-05-29_edit-dynamic-workflow-substrate-draft.md | `log_20260529_edit-dynamic-workflow-substrate-draft` | log | active |
+| docs/logs/2026-05-29_research-dynamic-workflows-for-llm-dev-framework.md | `log_20260529_research-dynamic-workflows-for-llm-dev-framework` | log | active |
+| docs/logs/2026-05-30_repo-cleanup-hygiene.md | `log_20260530_repo-cleanup-hygiene` | log | active |
+| docs/logs/2026-06-04_merge-pr-63-v1-10-3-pr160-remediation.md | `log_20260604_merge-pr-63-v1-10-3-pr160-remediation` | log | active |
+| docs/logs/2026-06-04_v1-10-3-pr160-remediation.md | `log_20260604_v1-10-3-pr160-remediation` | log | active |
+| docs/logs/2026-06-11_review-pr-69.md | `log_20260611_review-pr-69` | log | active |
+| docs/meta-orchestrator-role-spec-v1.0.md | `meta-orchestrator-role-spec` | unknown | completed |
+| docs/retros/industrialized-adopter-onboarding-retro.md | `industrialized-adopter-onboarding-retro` | unknown | completed |
+| docs/retros/issue-3-provider-limited-fallback-handoffs-retro.md | `issue-3-provider-limited-fallback-handoffs-retrospective` | unknown | completed |
+| docs/retros/v1-10-0-antigravity-cli-migration-default-flip-retro.md | `v1-10-0-antigravity-cli-migration-default-flip-retro` | log | completed |
+| docs/retros/v1-10-0-antigravity-cli-migration-dispatch-verifier-retro.md | `v1-10-0-antigravity-cli-migration-dispatch-verifier-retro` | log | complete |
+| docs/retros/v1-10-0-antigravity-cli-migration-fallback-contract-retro.md | `v1-10-0-antigravity-cli-migration-fallback-contract-retro` | unknown | completed |
+| docs/retros/v1-10-0-antigravity-cli-migration-probe-schema-retro.md | `v1-10-0-antigravity-cli-migration-probe-schema-retro` | log | complete |
+| docs/retros/v1-10-0-antigravity-cli-migration-runtime-overlay-retro.md | `v1-10-0-antigravity-cli-migration-runtime-overlay-retro` | log | complete |
+| docs/retros/v1-11-1-verifier-correctness-retro.md | `v1-11-1-verifier-correctness-retro` | unknown | unknown |
+| docs/retros/v1-8-provider-limited-fallback-retro.md | `v1-8-provider-limited-fallback-retro` | retro | active |
+| docs/retros/v1-9-3-fallback-hash-binding-retro.md | `v1-9-3-fallback-hash-binding-retro` | retro | complete |
+| docs/retros/v1-9-4-dispatch-entry-lookup-helper-retro.md | `v1-9-4-dispatch-entry-lookup-helper-retro` | retro | complete |
+| docs/retros/v1-9-5-framework-slice-self-receipting-retro.md | `v1-9-5-framework-slice-self-receipting-retro` | retro | complete |
+| docs/retros/v1-9-6-self-receipting-dogfood-readjudication-retro.md | `v1-9-6-self-receipting-dogfood-readjudication-retro` | log | complete |
+| docs/retros/v1-9-adopter-retro-backlog-hardening-retro.md | `v1-9-adopter-retro-backlog-hardening-retro` | retro | complete |
+| docs/runtime-overlay-architecture.md | `runtime-overlay-architecture` | atom | draft |
+| docs/specs/industrialized-adopter-onboarding-spec.md | `industrialized-adopter-onboarding-spec` | unknown | draft |
+| docs/specs/issue-3-provider-limited-fallback-handoffs-spec.md | `issue-3-provider-limited-fallback-handoffs-spec` | unknown | completed |
+| docs/specs/issue-5-lifecycle-receipts-spec.md | `issue-5-lifecycle-receipts-spec` | unknown | completed |
+| docs/specs/reviewer-failure-modes-quickref.md | `reviewer-failure-modes-quickref` | unknown | unknown |
+| docs/specs/v1.10.0-agy-cli-capability-schema-spec.md | `v1.10.0-agy-cli-capability-schema-spec` | atom | draft |
+| docs/specs/v1.10.0-agy-default-flip-readiness-spec.md | `v1.10.0-agy-default-flip-readiness-spec` | atom | draft |
+| docs/specs/v1.10.0-agy-fallback-contract-spec.md | `v1.10.0-agy-fallback-contract-spec` | atom | draft |
+| docs/specs/v1.10.0-agy-google-dispatch-spec.md | `v1.10.0-agy-google-dispatch-spec` | atom | draft |
+| docs/specs/v1.10.0-agy-runtime-overlay-spec.md | `v1.10.0-agy-runtime-overlay-spec` | atom | draft |
+| docs/specs/v1.11.0-adopter-retro-ergonomics-spec.md | `v1.11.0-adopter-retro-ergonomics-spec` | atom | active |
+| docs/specs/v1.11.1-release-integrity-spec.md | `v1.11.1-release-integrity-spec` | unknown | unknown |
+| docs/specs/v1.11.1-verifier-correctness-spec.md | `v1.11.1-verifier-correctness-spec` | unknown | unknown |
+| docs/specs/v1.12.0-dynamic-workflow-substrate-spec.md | `v1.12.0-dynamic-workflow-substrate-spec` | atom | draft |
+| docs/specs/v1.8-provider-limited-fallback-spec.md | `v1.8-provider-limited-fallback-spec` | atom | active |
+| docs/specs/v1.9-adopter-retro-backlog-hardening-spec.md | `v1.9-adopter-retro-backlog-hardening-spec` | atom | complete |
+| docs/specs/v1.9.2-model-family-restrictions-spec.md | `v1.9.2-model-family-restrictions-spec` | atom | complete |
+| docs/specs/v1.9.3-fallback-hash-binding-spec.md | `v1.9.3-fallback-hash-binding-spec` | atom | active |
+| docs/specs/v1.9.4-dispatch-entry-lookup-helper-spec.md | `v1.9.4-dispatch-entry-lookup-helper-spec` | atom | active |
+| docs/specs/v1.9.5-framework-slice-self-receipting-spec.md | `v1.9.5-framework-slice-self-receipting-spec` | atom | active |
+| docs/specs/v1.9.6-self-receipting-dogfood-readjudication-spec.md | `v1.9.6-self-receipting-dogfood-readjudication-spec` | atom | active |
+| docs/trackers/industrialized-adopter-onboarding.md | `industrialized-adopter-onboarding` | unknown | unknown |
+| docs/trackers/issue-3-provider-limited-fallback-handoffs.md | `issue-3-provider-limited-fallback-handoffs` | unknown | unknown |
+| docs/trackers/v1-10-0-antigravity-cli-migration-default-flip.md | `v1-10-0-antigravity-cli-migration-default-flip-tracker` | log | unknown |
+| docs/trackers/v1-10-0-antigravity-cli-migration-dispatch-verifier.md | `v1-10-0-antigravity-cli-migration-dispatch-verifier-tracker` | log | unknown |
+| docs/trackers/v1-10-0-antigravity-cli-migration-fallback-contract.md | `v1-10-0-antigravity-cli-migration-fallback-contract-tracker` | log | unknown |
+| docs/trackers/v1-10-0-antigravity-cli-migration-probe-schema.md | `v1-10-0-antigravity-cli-migration-probe-schema-tracker` | log | unknown |
+| docs/trackers/v1-10-0-antigravity-cli-migration-runtime-overlay.md | `v1-10-0-antigravity-cli-migration-runtime-overlay-tracker` | log | unknown |
+| docs/trackers/v1-10-0-antigravity-cli-migration.md | `v1-10-0-antigravity-cli-migration-tracker` | tracker | draft |
+| docs/trackers/v1-11-1-release-integrity.md | `v1-11-1-release-integrity` | unknown | unknown |
+| docs/trackers/v1-11-1-verifier-correctness.md | `v1-11-1-verifier-correctness` | unknown | unknown |
+| docs/trackers/v1-8-provider-limited-fallback.md | `v1-8-provider-limited-fallback-tracker` | tracker | unknown |
+| docs/trackers/v1-9-3-fallback-hash-binding.md | `v1-9-3-fallback-hash-binding-tracker` | tracker | complete |
+
+exec
+/bin/zsh -lc "sed -n '1,260p' review-board/v1-11-1-release-integrity-D.2-codex-alignment.md" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework
+ succeeded in 0ms:
+---
+phase: "D.2"
+role: "alignment"
+family: "codex"
+deliverable_id: "v1-11-1-release-integrity"
+status: "completed"
+---
+# v1.11.1 Release Integrity Alignment Review
+
+## Findings
+
+- ALIGN-1 [should-fix] scripts/llm-dev:1498 — `policy["current_version"]` is derived eagerly before any policy file is merged, so policy-file override precedence is not fully preserved as required by docs/specs/v1.11.1-release-integrity-spec.md:40. Direct probe: in a temp repo with `README.md` first line naming `v9.9.9`, an underivable `CHANGELOG.md`, and `.llm-dev/live-docs-policy.yaml` containing `current_version: "9.9.9"`, `(cd "$tmp" && bash scripts/llm-dev verify-live-docs)` exited `1` with `cannot derive current_version (declare one in a live-docs policy file to override)`. That means the documented override escape hatch cannot actually override an underivable CHANGELOG; the fixture only proves override after derivation already succeeds.
+
+## Verdict
+
+Request changes
+
+The commit stays within manifest scope (`git show 01ec4fd --name-only` produced 11 changed paths, extras `[]`), the B1/B2 fixtures pass, `scripts/llm-dev verify-live-docs` passes, `bash scripts/verify-version-bump.sh` passes locally, and `bash scripts/verify-all.sh` passes end-to-end. The tag grandfather list and newest-entry exemption are explicitly documented and bounded to the exact list / first released heading. The pre-fix evidence file contains the expected stale README banner catch.
+
+The remaining alignment gap is the broken `current_version` policy override path above.
+
+exec
+/bin/zsh -lc "sed -n '1,260p' review-board/v1-11-1-release-integrity-D.2-codex-adversarial.md" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework
+ succeeded in 0ms:
+---
+phase: "D.2"
+role: "adversarial"
+family: "codex"
+deliverable_id: "v1-11-1-release-integrity"
+status: "completed"
+---
+# v1.11.1 Release Integrity Adversarial Review
+
+## Findings
+
+**ADV-1 — should-fix — `scripts/llm-dev:1633`**
+
+The README banner check accepts any substring occurrence of `v<current>` in the first nonblank line, so a hidden/current comment or prerelease-looking wrong banner can satisfy the guard while the visible title remains stale.
+
+Evidence run against an isolated temp bundle with `CHANGELOG.md` current `v1.11.0`:
+
+```text
+CASE html-comment-current-then-stale-title rc=0
+verify-live-docs: PASS
+---
+CASE prerelease-substring rc=0
+verify-live-docs: PASS
+---
+CASE visible-stale-title rc=1
+verify-live-docs: FAIL
+  stale-version-banner: README.md:1: # LLM Development Framework — v1.10.3  [expected v1.11.0 per CHANGELOG.md]
+```
+
+The first passing case used line 1 `<!-- current v1.11.0 -->` and line 2 `# LLM Development Framework — v1.10.3`. This preserves the exact stale visible README-title drift class while passing the checker.
+
+**ADV-2 — should-fix — `scripts/llm-dev:1487`**
+
+`verify-live-docs` derives `current_version` from the first matching release heading, without validating CHANGELOG order or selecting the semver-newest release. An out-of-order CHANGELOG lets a stale README pass.
+
+Evidence:
+
+```text
+CASE out-of-order-newest-not-first rc=0
+verify-live-docs: PASS
+```
+
+That probe used `CHANGELOG.md` with `v1.10.3` first and `v1.11.0` later, plus README line 1 `# LLM Development Framework — v1.10.3`. If the intended invariant is "README matches latest released CHANGELOG entry", this is a bypass.
+
+**ADV-3 — should-fix — `scripts/verify-version-bump.sh:146`**
+
+The tag-parity parser ignores plausible release-heading variants, so older untagged releases can disappear from the parity set. The same regex is duplicated at `scripts/verify-version-bump.sh:80` and `scripts/verify-version-bump.sh:117`.
+
+Evidence from isolated git temp bundles:
+
+```text
+CASE canonical-older-untagged-fails rc=1
+verify-version-bump: FAIL tag-parity — the following released CHANGELOG version(s) have no git tag: v9.8.0
+---
+CASE en-dash-older-untagged-bypass rc=0
+verify-version-bump: OK tag-parity (1 older released version(s) tagged; newest exempt; 0 pre-discipline release(s) grandfathered)
+---
+CASE capital-released-parenthetical-bypass rc=0
+verify-version-bump: OK tag-parity (1 older released version(s) tagged; newest exempt; 0 pre-discipline release(s) grandfathered)
+```
+
+The bypass cases used `## v9.8.0 – Older ... (released ...)` with an en dash, and `## v9.8.0 — Older ... (Released ...)` with capitalized parenthetical `Released`. Both looked release-like but were not counted.
+
+**ADV-4 — nit — `scripts/verify-version-bump.sh:198`**
+
+The grandfather exemption is keyed only by version string, so a new colliding CHANGELOG heading for a grandfathered version is reachable and passes untagged.
+
+Evidence:
+
+```text
+CASE grandfather-version-collision-bypass rc=0
+verify-version-bump: OK tag-parity (1 older released version(s) tagged; newest exempt; 1 pre-discipline release(s) grandfathered)
+```
+
+The probe added a new `## v1.9.2 — New colliding entry after freeze (released 2026-06-11)` under a newer release. Since `v1.9.2` is in the frozen list, the checker grandfathered it without distinguishing the historical entry from the new colliding one.
+
+## Verdict
+
+Request changes
+
+The shipped happy-path gates are green: `bash scripts/verify-all.sh`, `bash examples/install-adopter-fixture.sh`, `bash examples/live-docs-version-fixture.sh`, `bash examples/tag-parity-fixture.sh`, `bash scripts/verify-version-bump.sh`, and `scripts/llm-dev verify-live-docs` all passed. A5 real-key resolution also passed in a temp adopter: `doctor_rc=0`, `new_rc=0`, and `manifest_dir` created `custom-manifests/a5-probe.yaml`.
+
+The adversarial malformed-input probes still found bypasses in the banner and CHANGELOG parsers that directly affect B1/B2 integrity.
+
+exec
+/bin/zsh -lc "nl -ba docs/specs/v1.11.1-release-integrity-spec.md | sed -n '1,220p'" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework
+ succeeded in 0ms:
+     1	# v1.11.1 Release Integrity — Spec
+     2	
+     3	- **Deliverable:** `v1-11-1-release-integrity`
+     4	- **Author family:** claude (Fable 5 orchestrating session)
+     5	- **Status:** implemented; review board pending
+     6	- **Origin:** 2026-06-11 framework review, findings B1/B2/A4/A5; sibling
+     7	  of `v1-11-1-verifier-correctness` (R1, PR #70).
+     8	
+     9	## 1. Problem
+    10	
+    11	The release pipeline could declare releases that adopters cannot
+    12	install, and the watchdog meant to catch documentation drift was
+    13	structurally blind:
+    14	
+    15	1. **B1 — verify-live-docs double-bug.** The sweep roots omitted
+    16	   README.md (the single most visible live doc), and
+    17	   `current_version` was a hardcoded literal (`"1.10.1"`) that had
+    18	   silently gone two releases stale — `current_version` was consulted
+    19	   only by allowlist expiry, so the sweep had no version-aware rule at
+    20	   all. Compounding both: nothing ran verify-live-docs automatically
+    21	   (it was not wired into verify-all.sh). Net effect: README titled
+    22	   itself v1.10.3 while v1.11.0 shipped, with zero hits.
+    23	2. **B2 — no CHANGELOG↔tag parity.** CHANGELOG declared v1.10.3
+    24	   (2026-06-04) released, but the latest tag local AND remote was
+    25	   v1.10.2 — and `install-adopter.sh` pins fresh adopters to the
+    26	   latest semver tag, so the docs described behavior nobody could
+    27	   install. Investigation also surfaced nine never-tagged historical
+    28	   releases (v1.0.0–v1.4.2, v1.9.2) predating the tagging discipline.
+    29	3. **A4 — temp-file leaks.** `scripts/llm-dev` (`set_config_value`,
+    30	   `agents install`) and `scripts/install-adopter.sh` (`write_config`)
+    31	   created mktemp files with no cleanup trap — aborted runs leak.
+    32	4. **A5 — config_get regex fragility.** The config key was
+    33	   interpolated unescaped into a sed ERE (all callers literal today;
+    34	   hardening).
+    35	
+    36	## 2. Change summary
+    37	
+    38	| Fix | File | Change |
+    39	|---|---|---|
+    40	| B1 | `scripts/llm-dev` (cmd_verify_live_docs) | README.md added to sweep roots; `current_version` DERIVED from the CHANGELOG top released heading (regex kept textually identical to verify-version-bump.sh; fails loud if underivable); new `required_current_version_banners` policy key (default `[README.md]`): first non-blank line must name `v<current>`; policy-file override precedence preserved. |
+    41	| B1 | `scripts/verify-all.sh` | `llm-dev verify-live-docs` wired as a bundle-only stage (adopter-mode exits earlier) — the watchdog now actually runs. |
+    42	| B1 | `README.md` | Title banner bumped to the CHANGELOG-current v1.11.0 (minimal fix; full README restructure is the R3 sibling's scope). |
+    43	| B2 | `scripts/verify-version-bump.sh` | New tag-parity stage: every released CHANGELOG entry except the NEWEST (pre-tag-at-PR exemption) must have a local `v<version>` tag; tagless/non-git checkouts soft-skip (exit 2); `--remote` flag adds `git ls-remote` for release preflight; frozen pre-discipline grandfather list names the nine historical untagged releases as explicit debt (never append; backfill-and-delete shrinks it). Also `set -u` → `set -euo pipefail`. |
+    44	| A4 | `scripts/llm-dev`, `scripts/install-adopter.sh` | Temp-file registry + EXIT trap (llm-dev); guarded-global EXIT trap (write_config). |
+    45	| A5 | `scripts/llm-dev` | config_get escapes the key before sed-ERE interpolation. |
+    46	
+    47	## 3. The fix-the-checker-first evidence
+    48	
+    49	The fixed verify-live-docs was run against the real repo BEFORE the
+    50	README banner fix and caught the drift:
+    51	
+    52	> `stale-version-banner: README.md:1: # LLM Development Framework —
+    53	> v1.10.3  [expected v1.11.0 per CHANGELOG.md]`
+    54	
+    55	Captured verbatim at
+    56	`review-board/v1-11-1-release-integrity-B1-pre-fix-catch-evidence.txt`.
+    57	
+    58	## 4. Acceptance criteria (mechanically gated)
+    59	
+    60	1. `examples/live-docs-version-fixture.sh` — stale banner caught against
+    61	   the derived version; current banner passes; policy override wins;
+    62	   underivable CHANGELOG fails loud (4 assertions).
+    63	2. `examples/tag-parity-fixture.sh` — tagless skip (2), newest-exempt
+    64	   (0), all-tagged (0), older-untagged (1, naming the version)
+    65	   (4 assertions).
+    66	3. `bash scripts/verify-version-bump.sh` passes locally (v1.10.3 tag
+    67	   exists locally from program Slice 0; 9 grandfathered named).
+    68	4. `scripts/llm-dev verify-live-docs` passes post-banner-fix and runs
+    69	   inside `bash scripts/verify-all.sh`, which passes end-to-end.
+    70	5. The existing `examples/install-adopter-fixture.sh` still passes
+    71	   (it caught a trap-scoping bug in an intermediate A4 version —
+    72	   single-quoted `$tmp` expanding an out-of-scope local at EXIT under
+    73	   `set -u`; the shipped version uses a guarded global).
+    74	
+    75	## 5. Review-board plan
+    76	
+    77	Identical to R1 (two non-author families on this host): codex
+    78	three-lens D.2 + codex D.3 + gemini D.5 (Gemini-direct
+    79	`--expected-cli gemini` override per the R1 AGY/F35 incident),
+    80	`merge_authority: recommendation_only`, strict-P3 not certified.
+    81	
+    82	## 6. Out of scope
+    83	
+    84	- Full README restructure, docs-map, spec de-duplication →
+    85	  `v1-11-1-docs-truth` (R3).
+    86	- Pushing the v1.10.3 tag to origin (user action; the `--remote`
+    87	  preflight intentionally fails until then).
+    88	- Backfilling the nine grandfathered historical tags (maintainer
+    89	  archaeology; the frozen list documents the debt).
+
+exec
+/bin/zsh -lc "nl -ba scripts/llm-dev | sed -n '1460,1665p'" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework
+ succeeded in 0ms:
+  1460	    repo / "CHANGELOG.md",
+  1461	    repo / "ROADMAP.md",
+  1462	    repo / "framework.md",
+  1463	    repo / "playbook.md",
+  1464	    repo / "tokens.md",
+  1465	    repo / "templates",
+  1466	    repo / "docs",
+  1467	]
+  1468	
+  1469	
+  1470	def _changelog_current_version():
+  1471	    """Derive the current released version from CHANGELOG.md.
+  1472	
+  1473	    v1.11.1: replaces the hardcoded current_version literal, which had
+  1474	    silently gone two releases stale and neutered every version-aware
+  1475	    rule. The regex is kept textually identical to the one in
+  1476	    scripts/verify-version-bump.sh (the suite's existing ground truth
+  1477	    for CHANGELOG release headings) — update both together.
+  1478	    """
+  1479	    changelog = repo / "CHANGELOG.md"
+  1480	    if not changelog.is_file():
+  1481	        raise SystemExit(
+  1482	            "verify-live-docs: CHANGELOG.md not found — cannot derive "
+  1483	            "current_version (declare one in a live-docs policy file to "
+  1484	            "override)"
+  1485	        )
+  1486	    heading = re.compile(r"^##\s+v(\d+\.\d+\.\d+)\s+—\s+(?:Released|.*\(released\b)")
+  1487	    for line in changelog.read_text(encoding="utf-8", errors="replace").splitlines():
+  1488	        m = heading.match(line)
+  1489	        if m:
+  1490	            return m.group(1)
+  1491	    raise SystemExit(
+  1492	        "verify-live-docs: no `## vX.Y.Z — ... (released ...)` heading in "
+  1493	        "CHANGELOG.md — cannot derive current_version (declare one in a "
+  1494	        "live-docs policy file to override)"
+  1495	    )
+  1496	
+  1497	
+  1498	policy = {
+  1499	    "current_version": _changelog_current_version(),
+  1500	    # Files whose FIRST non-blank line must name the current version
+  1501	    # (the README-title drift class). Mergeable from policy files.
+  1502	    "required_current_version_banners": [
+  1503	        "README.md",
+  1504	    ],
+  1505	    "excluded_prefixes": [
+  1506	        "docs/logs",
+  1507	        "docs/handoffs",
+  1508	        "docs/retros",
+  1509	        "docs/trackers",
+  1510	    ],
+  1511	    "patterns": [
+  1512	        {"id": "stale-v1.9.7", "text": "v1.9.7"},
+  1513	        {"id": "agy-argv-prompt-body", "text": "agy --sandbox --print --print-timeout <duration> <prompt-body>"},
+  1514	        {"id": "stdin-codex-only", "text": "codex only; else null"},
+  1515	    ],
+  1516	    "historical_allow": [
+  1517	        {
+  1518	            "id": "stale-v1.9.7",
+  1519	            "path": "docs/v1.10.0-antigravity-cli-migration-proposal.md",
+  1520	            "max_target_release": "1.10.0",
+  1521	        },
+  1522	        {
+  1523	            "id": "stale-v1.9.7",
+  1524	            "path": "docs/specs/v1.9.6-self-receipting-dogfood-readjudication-spec.md",
+  1525	            "max_target_release": "1.9.6",
+  1526	        },
+  1527	    ],
+  1528	}
+  1529	
+  1530	def merge_policy_file(path):
+  1531	    if not path or not path.is_file():
+  1532	        return
+  1533	    doc = yaml.safe_load(path.read_text()) or {}
+  1534	    if not isinstance(doc, dict):
+  1535	        raise SystemExit(f"verify-live-docs: policy must be a mapping: {path}")
+  1536	    if doc.get("current_version"):
+  1537	        policy["current_version"] = str(doc["current_version"])
+  1538	    for key in ("excluded_prefixes", "patterns", "historical_allow", "required_current_version_banners"):
+  1539	        if key in doc:
+  1540	            if not isinstance(doc[key], list):
+  1541	                raise SystemExit(f"verify-live-docs: policy.{key} must be a list: {path}")
+  1542	            policy[key].extend(doc[key])
+  1543	
+  1544	for policy_path in (
+  1545	    repo / "docs" / "live-docs-policy.yaml",
+  1546	    repo / ".llm-dev" / "live-docs-policy.yaml",
+  1547	    explicit_policy,
+  1548	):
+  1549	    merge_policy_file(policy_path)
+  1550	
+  1551	def version_tuple(value):
+  1552	    text = str(value or "").strip()
+  1553	    text = text[1:] if text.startswith("v") else text
+  1554	    nums = [int(x) for x in re.findall(r"\d+", text)[:3]]
+  1555	    while len(nums) < 3:
+  1556	        nums.append(0)
+  1557	    return tuple(nums)
+  1558	
+  1559	def frontmatter_target_release(text):
+  1560	    lines = text.splitlines()
+  1561	    if not lines or lines[0].strip() != "---":
+  1562	        return ""
+  1563	    for line in lines[1:80]:
+  1564	        if line.strip() == "---":
+  1565	            break
+  1566	        if line.startswith("target_release:"):
+  1567	            return line.split(":", 1)[1].strip().strip('"').strip("'")
+  1568	    return ""
+  1569	
+  1570	def is_excluded(rel):
+  1571	    rel_s = rel.as_posix()
+  1572	    for prefix in policy["excluded_prefixes"]:
+  1573	        prefix_s = str(prefix).strip().strip("/")
+  1574	        if rel_s == prefix_s or rel_s.startswith(prefix_s + "/"):
+  1575	            return True
+  1576	    return False
+  1577	
+  1578	def is_allowed(pattern_id, rel, target_release):
+  1579	    rel_s = rel.as_posix()
+  1580	    target_v = version_tuple(target_release)
+  1581	    current_v = version_tuple(policy["current_version"])
+  1582	    for entry in policy["historical_allow"]:
+  1583	        if not isinstance(entry, dict):
+  1584	            continue
+  1585	        if entry.get("id") not in (None, pattern_id):
+  1586	            continue
+  1587	        if str(entry.get("path") or "").strip().strip("/") != rel_s:
+  1588	            continue
+  1589	        max_release = entry.get("max_target_release")
+  1590	        if max_release and target_v > version_tuple(max_release):
+  1591	            continue
+  1592	        min_release = entry.get("min_target_release")
+  1593	        if min_release and target_v < version_tuple(min_release):
+  1594	            continue
+  1595	        expires_after = entry.get("expires_after_current_version")
+  1596	        if expires_after and current_v > version_tuple(expires_after):
+  1597	            continue
+  1598	        return True
+  1599	    return False
+  1600	
+  1601	patterns = []
+  1602	for item in policy["patterns"]:
+  1603	    if not isinstance(item, dict) or not item.get("id") or not item.get("text"):
+  1604	        raise SystemExit("verify-live-docs: each policy pattern must include id and text")
+  1605	    patterns.append((str(item["id"]), str(item["text"])))
+  1606	
+  1607	files = []
+  1608	for root in roots:
+  1609	    if root.is_file():
+  1610	        files.append(root)
+  1611	    elif root.is_dir():
+  1612	        files.extend(p for p in root.rglob("*.md") if p.is_file())
+  1613	
+  1614	hits = []
+  1615	
+  1616	# v1.11.1 banner check: the first non-blank line of each listed file
+  1617	# must name the current version. This is the mechanical guard for the
+  1618	# README-title drift class (title pinned to an old release while the
+  1619	# CHANGELOG moves on).
+  1620	banner_needle = f"v{policy['current_version']}"
+  1621	for rel_name in policy["required_current_version_banners"]:
+  1622	    banner_path = repo / str(rel_name)
+  1623	    banner_rel = Path(str(rel_name))
+  1624	    if not banner_path.is_file():
+  1625	        hits.append(("stale-version-banner", banner_rel, 0, "file missing"))
+  1626	        continue
+  1627	    banner_text = banner_path.read_text(encoding="utf-8", errors="replace")
+  1628	    first_line_no, first_line = 0, ""
+  1629	    for line_no, line in enumerate(banner_text.splitlines(), 1):
+  1630	        if line.strip():
+  1631	            first_line_no, first_line = line_no, line.strip()
+  1632	            break
+  1633	    if banner_needle not in first_line:
+  1634	        hits.append(
+  1635	            (
+  1636	                "stale-version-banner",
+  1637	                banner_rel,
+  1638	                first_line_no,
+  1639	                f"{first_line}  [expected {banner_needle} per CHANGELOG.md]",
+  1640	            )
+  1641	        )
+  1642	
+  1643	for path in sorted(set(files)):
+  1644	    rel = path.relative_to(repo)
+  1645	    if is_excluded(rel):
+  1646	        continue
+  1647	    text = path.read_text(encoding="utf-8", errors="replace")
+  1648	    target_release = frontmatter_target_release(text)
+  1649	    for line_no, line in enumerate(text.splitlines(), 1):
+  1650	        for label, needle in patterns:
+  1651	            if needle not in line:
+  1652	                continue
+  1653	            if is_allowed(label, rel, target_release):
+  1654	                continue
+  1655	            hits.append((label, rel, line_no, line.strip()))
+  1656	
+  1657	if hits:
+  1658	    print("verify-live-docs: FAIL")
+  1659	    for label, rel, line_no, line in hits:
+  1660	        print(f"  {label}: {rel}:{line_no}: {line}")
+  1661	    raise SystemExit(1)
+  1662	print("verify-live-docs: PASS")
+  1663	PY
+  1664	}
+  1665	
+
+exec
+/bin/zsh -lc 'git show --stat --oneline 01ec4fd' in /Users/jonathanoh/Developer/workspaces/llm-dev-framework
+ succeeded in 0ms:
+01ec4fd v1.11.1 R2: release integrity — B1/B2/A4/A5 + fixtures + deliverable scaffolding
+ README.md                                          |   2 +-
+ docs/specs/v1.11.1-release-integrity-spec.md       |  89 +++++++++
+ docs/trackers/v1-11-1-release-integrity.md         |  29 +++
+ examples/live-docs-version-fixture.sh              |  85 ++++++++
+ examples/tag-parity-fixture.sh                     |  90 +++++++++
+ manifest/v1.11.1-release-integrity.yaml            | 218 +++++++++++++++++++++
+ ...release-integrity-B1-pre-fix-catch-evidence.txt |   2 +
+ scripts/install-adopter.sh                         |   6 +
+ scripts/llm-dev                                    |  97 ++++++++-
+ scripts/verify-all.sh                              |  22 ++-
+ scripts/verify-version-bump.sh                     | 115 ++++++++++-
+ 11 files changed, 747 insertions(+), 8 deletions(-)
+
+exec
+/bin/zsh -lc "nl -ba scripts/verify-version-bump.sh | sed -n '1,240p'" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework
+ succeeded in 0ms:
+     1	#!/usr/bin/env bash
+     2	# verify-version-bump.sh — v1.11
+     3	#
+     4	# Asserts that the latest released entry in CHANGELOG.md is present in
+     5	# the `manifest_version` enum of
+     6	# `manifest/deliverable-manifest.schema.yaml`. Catches the v1.1.1
+     7	# regression that let a stamped release ship with an unwidened
+     8	# schema enum — v1.2 fix-pass ALIGN-B1 (v1.2-build-retro #17).
+     9	#
+    10	# v1.11: the heading regex also accepts the modern
+    11	# `## vX.Y.Z — <Title> (released YYYY-MM-DD)` style used since v1.9.3;
+    12	# the original `## vX.Y.Z — Released ...` style remains accepted. The
+    13	# old regex silently resolved "latest" as 1.9.2 (issue #64 packaging
+    14	# pre-flight), leaving enum widening unenforced for modern headings.
+    15	#
+    16	# Rule of thumb: every bundle-version bump MUST also widen the
+    17	# `manifest_version` enum so adopters can declare the new version
+    18	# in their manifests. Version-gated invariants (like v1.2's
+    19	# adversarial-family provider rule) are dead-letter until the enum
+    20	# allows the version string to appear.
+    21	#
+    22	# v1.11.1 (B2): CHANGELOG↔git-tag parity. Every released CHANGELOG
+    23	# entry EXCEPT the newest must have a local annotated/lightweight tag
+    24	# `v<version>`. The newest entry is exempt because at PR time the
+    25	# release heading legitimately precedes the tag. This catches the
+    26	# v1.10.3 incident: CHANGELOG + README declared the release while the
+    27	# latest published tag was v1.10.2, and install-adopter.sh pins
+    28	# adopters to the latest tag — docs described behavior adopters could
+    29	# not install. Tagless or non-git checkouts soft-skip the parity stage
+    30	# (exit 2 convention) rather than fail; `--remote` additionally checks
+    31	# `git ls-remote --tags origin` for release preflight (needs network).
+    32	#
+    33	# Exits 0 on success; 1 on enum/version mismatch or missing tag for an
+    34	# older released version; 2 if CHANGELOG.md / the schema is missing or
+    35	# the parity stage cannot run (not a git checkout / no tags fetched).
+    36	
+    37	set -euo pipefail
+    38	
+    39	remote_check=0
+    40	while [[ $# -gt 0 ]]; do
+    41	  case "$1" in
+    42	    --remote) remote_check=1 ;;
+    43	    -h|--help)
+    44	      echo "usage: bash scripts/verify-version-bump.sh [--remote]" >&2
+    45	      exit 0
+    46	      ;;
+    47	    *)
+    48	      echo "verify-version-bump: unknown argument: $1" >&2
+    49	      exit 64
+    50	      ;;
+    51	  esac
+    52	  shift || true
+    53	done
+    54	
+    55	here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    56	bundle="$(cd "$here/.." && pwd)"
+    57	
+    58	changelog="$bundle/CHANGELOG.md"
+    59	schema="$bundle/manifest/deliverable-manifest.schema.yaml"
+    60	
+    61	if [[ ! -r "$changelog" ]]; then
+    62	  echo "verify-version-bump: CHANGELOG.md not readable at $changelog" >&2
+    63	  exit 2
+    64	fi
+    65	if [[ ! -r "$schema" ]]; then
+    66	  echo "verify-version-bump: schema not readable at $schema" >&2
+    67	  exit 2
+    68	fi
+    69	
+    70	python3 - "$changelog" "$schema" <<'PY'
+    71	import sys, re, yaml
+    72	
+    73	changelog_path = sys.argv[1]
+    74	schema_path = sys.argv[2]
+    75	
+    76	# Extract the latest `## vX.Y.Z — Released ...` version from CHANGELOG.
+    77	latest = None
+    78	with open(changelog_path) as f:
+    79	    for line in f:
+    80	        m = re.match(r"^##\s+v(\d+\.\d+\.\d+)\s+—\s+(?:Released|.*\(released\b)", line)
+    81	        if m:
+    82	            latest = m.group(1)
+    83	            break
+    84	
+    85	if latest is None:
+    86	    print("verify-version-bump: no `## vX.Y.Z — Released ...` entry found in CHANGELOG.md", file=sys.stderr)
+    87	    sys.exit(1)
+    88	
+    89	# Extract manifest_version enum from schema.
+    90	with open(schema_path) as f:
+    91	    schema = yaml.safe_load(f)
+    92	
+    93	enum = (
+    94	    (schema.get("properties") or {})
+    95	    .get("manifest_version", {})
+    96	    .get("enum", [])
+    97	)
+    98	
+    99	if latest not in enum:
+   100	    print(
+   101	        f"verify-version-bump: CHANGELOG.md latest-released version {latest!r} "
+   102	        f"is NOT in the manifest_version enum {enum}. Every bundle-version "
+   103	        f"bump MUST widen the enum so adopters can declare the new version "
+   104	        f"in their manifests (v1.2-build-retro #17 / ALIGN-B1).",
+   105	        file=sys.stderr,
+   106	    )
+   107	    sys.exit(1)
+   108	
+   109	# CLAUDE-MIN-14 (v1.3+): assert that ALL historically-released versions
+   110	# (every `## vX.Y.Z — Released` heading in CHANGELOG) appear in the enum.
+   111	# Accidental prune of `"1.0.0"` mid-release would otherwise pass the
+   112	# latest-only check silently, breaking backward compatibility for
+   113	# adopters whose manifests stamp older versions.
+   114	all_released = []
+   115	with open(changelog_path) as f:
+   116	    for line in f:
+   117	        m = re.match(r"^##\s+v(\d+\.\d+\.\d+)\s+—\s+(?:Released|.*\(released\b)", line)
+   118	        if m:
+   119	            all_released.append(m.group(1))
+   120	
+   121	missing_historical = [v for v in all_released if v not in enum]
+   122	if missing_historical:
+   123	    print(
+   124	        f"verify-version-bump: the following previously-released "
+   125	        f"version(s) are missing from the manifest_version enum: "
+   126	        f"{missing_historical}. Enum widening must be additive — never "
+   127	        f"prune older versions or backward-compat breaks for manifests "
+   128	        f"stamped at those versions. Current enum: {enum}.",
+   129	        file=sys.stderr,
+   130	    )
+   131	    sys.exit(1)
+   132	
+   133	print(
+   134	    f"verify-version-bump: OK (CHANGELOG latest {latest!r} ∈ enum {enum}; "
+   135	    f"all {len(all_released)} historical version(s) preserved)"
+   136	)
+   137	sys.exit(0)
+   138	PY
+   139	
+   140	# --- v1.11.1 CHANGELOG↔tag parity stage (B2) -------------------------------
+   141	
+   142	released_versions="$(python3 - "$changelog" <<'PY'
+   143	import re
+   144	import sys
+   145	
+   146	rx = re.compile(r"^##\s+v(\d+\.\d+\.\d+)\s+—\s+(?:Released|.*\(released\b)")
+   147	with open(sys.argv[1]) as f:
+   148	    for line in f:
+   149	        m = rx.match(line)
+   150	        if m:
+   151	            print(m.group(1))
+   152	PY
+   153	)"
+   154	
+   155	if ! git -C "$bundle" rev-parse --git-dir >/dev/null 2>&1; then
+   156	  echo "verify-version-bump: SKIP tag-parity (not a git checkout)" >&2
+   157	  exit 2
+   158	fi
+   159	tag_count="$(git -C "$bundle" tag --list 'v*' | wc -l | tr -d ' ')"
+   160	if [[ "$tag_count" -eq 0 ]]; then
+   161	  echo "verify-version-bump: SKIP tag-parity (no v* tags fetched — shallow/tagless clone?)" >&2
+   162	  exit 2
+   163	fi
+   164	
+   165	# Pre-discipline grandfather list (FROZEN 2026-06-12 — never append).
+   166	# These releases predate the bundle's tagging discipline (begun at
+   167	# v1.5.0; v1.9.2 was a discipline lapse) and were never tagged anywhere.
+   168	# They are named here as explicit historical debt rather than silently
+   169	# skipped; backfilling a tag and deleting its entry shrinks the list.
+   170	# Any release NOT in this list that is missing a tag fails parity.
+   171	grandfathered_untagged=(
+   172	  v1.0.0 v1.1.0 v1.1.1 v1.2.0 v1.3.0 v1.4.0 v1.4.1 v1.4.2 v1.9.2
+   173	)
+   174	
+   175	is_grandfathered() {
+   176	  local needle="$1" g
+   177	  for g in "${grandfathered_untagged[@]}"; do
+   178	    [[ "$g" == "$needle" ]] && return 0
+   179	  done
+   180	  return 1
+   181	}
+   182	
+   183	newest=1
+   184	grandfathered_seen=0
+   185	missing_tags=()
+   186	while IFS= read -r ver; do
+   187	  [[ -z "$ver" ]] && continue
+   188	  if [[ "$newest" -eq 1 ]]; then
+   189	    # The newest released entry is exempt: at PR time the CHANGELOG
+   190	    # heading legitimately precedes the tag (the tag lands on merge).
+   191	    newest=0
+   192	    if ! git -C "$bundle" rev-parse -q --verify "refs/tags/v$ver" >/dev/null; then
+   193	      echo "verify-version-bump: note — newest release v$ver is not tagged yet (exempt; tag it when the release merges)"
+   194	    fi
+   195	    continue
+   196	  fi
+   197	  if ! git -C "$bundle" rev-parse -q --verify "refs/tags/v$ver" >/dev/null; then
+   198	    if is_grandfathered "v$ver"; then
+   199	      grandfathered_seen=$((grandfathered_seen + 1))
+   200	      continue
+   201	    fi
+   202	    missing_tags+=("v$ver")
+   203	  elif [[ "$remote_check" -eq 1 ]]; then
+   204	    if [[ -z "$(git -C "$bundle" ls-remote --tags origin "refs/tags/v$ver" 2>/dev/null)" ]]; then
+   205	      missing_tags+=("v$ver (local only — not on origin)")
+   206	    fi
+   207	  fi
+   208	done <<<"$released_versions"
+   209	
+   210	if [[ "${#missing_tags[@]}" -gt 0 ]]; then
+   211	  echo "verify-version-bump: FAIL tag-parity — the following released CHANGELOG version(s) have no git tag: ${missing_tags[*]}" >&2
+   212	  echo "    Every released entry except the newest must be tagged: adopters pin to the latest tag (install-adopter.sh), so an untagged release is documentation describing behavior nobody can install." >&2
+   213	  echo "    Fix: git tag -a v<version> -m '<version> - <Release Name>' <release-commit> && git push origin v<version>" >&2
+   214	  exit 1
+   215	fi
+   216	
+   217	released_count="$(printf '%s\n' "$released_versions" | sed '/^$/d' | wc -l | tr -d ' ')"
+   218	echo "verify-version-bump: OK tag-parity ($((released_count - 1 - grandfathered_seen)) older released version(s) tagged; newest exempt; $grandfathered_seen pre-discipline release(s) grandfathered)"
+   219	exit 0
+
+exec
+/bin/zsh -lc "rg --files review-board | rg 'D\\.3|meta|consolid'" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework
+ succeeded in 0ms:
+review-board/v1-10-0-antigravity-cli-migration-fallback-contract-D.3-verdict.md
+review-board/industrialized-adopter-onboarding-D.3-verdict.md
+review-board/v1-9-4-dispatch-entry-lookup-helper-D.3-verdict.md
+review-board/framework-integrity-remediation-D.3-verdict.md
+review-board/v1-10-0-antigravity-cli-migration-default-flip-D.3-verdict.md
+review-board/meta-orchestrator-role-B.1-claude-sonnet-peer.md
+review-board/v1-9-3-fallback-hash-binding-D.3-verdict.md
+review-board/pr-63-v1-10-3-pr160-remediation-D.3-verdict.md
+review-board/meta-orchestrator-role-D.6-orchestrator-gate.md
+review-board/meta-orchestrator-role-D.3-gemini-adversarial.md
+review-board/meta-orchestrator-role-D.5-gemini-verifier.md
+review-board/meta-orchestrator-role-D.2-codex-alignment.md
+review-board/v1-10-0-antigravity-cli-migration-dispatch-verifier-D.3-verdict.md
+review-board/v1-10-0-antigravity-cli-migration-runtime-overlay-D.3-verdict.md
+review-board/meta-orchestrator-role-B.3-verdict.md
+review-board/issue-3-provider-limited-fallback-handoffs-D.3-verdict.md
+review-board/v1-11-1-verifier-correctness-D.3-verdict.md
+review-board/meta-orchestrator-role-D.4-fix-summary.md
+review-board/meta-orchestrator-role-D.3-verdict.md
+review-board/meta-orchestrator-role-B.1-r2-claude-sonnet-peer.md
+review-board/meta-orchestrator-role-B.1-r2-gemini-adversarial.md
+review-board/v1-9-6-self-receipting-dogfood-readjudication-D.3-verdict.md
+review-board/meta-orchestrator-role-B.1-r2-codex-alignment.md
+review-board/meta-orchestrator-role-D.1-claude-sonnet-peer.md
+review-board/v1-9-5-framework-slice-self-receipting-D.3-verdict.md
+review-board/meta-orchestrator-role-B.1-codex-alignment.md
+review-board/meta-orchestrator-role-B.1-gemini-adversarial.md
+review-board/meta-orchestrator-role-D.5-codex-verifier.md
+review-board/v1-10-0-antigravity-cli-migration-probe-schema-D.3-verdict.md
+review-board/_invalidated/framework-integrity-remediation-B.3-r5-codex-meta-consolidator-attempt1.stderr.txt
+review-board/_invalidated/framework-integrity-remediation-B.3-r5-codex-meta-consolidator-attempt1.raw.txt
+
+exec
+/bin/zsh -lc "rg -n \"Preserved blockers|meta-consolidator|phase: \\\"D.3\\\"\" review-board docs | head -80" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework
+ succeeded in 0ms:
+review-board/v1-10-0-antigravity-cli-migration-probe-schema-D.3-verdict.md:5:role: meta-consolidator
+review-board/v1-10-0-antigravity-cli-migration-probe-schema-D.3-verdict.md:47:  --role meta-consolidator \
+docs/handoffs/2026-05-21-v1.8-provider-limited-fallback-orchestrator-prompt.md:65:   - `templates/06-meta-consolidator.md`
+docs/handoffs/2026-05-21-v1.8-provider-limited-fallback-orchestrator-prompt.md:420:- Update `templates/06-meta-consolidator.md` so fallback receipts are
+docs/handoffs/2026-05-21-v1.8-provider-limited-fallback-orchestrator-prompt.md:467:- `templates/06-meta-consolidator.md`
+review-board/framework-integrity-remediation-B.3-r6-verdict.md:6:role: meta-consolidator
+review-board/framework-integrity-remediation-B.3-r6-verdict.md:62:## Preserved blockers (merge-blocking)
+docs/v1.3-build-plan.md:278:- **Files.** `templates/06-meta-consolidator.md`, `templates/14-fix-summary.md`.
+docs/v1.3-build-plan.md:320:- **Files.** `templates/06-meta-consolidator.md`, `manifest/deliverable-manifest.schema.yaml`, `scripts/verify-p3.sh`.
+docs/v1.3-build-plan.md:343:Template 06 edit: fast-path eligibility checks blocker-count parity, not verdict-label parity, when any family is evidence-capped. `templates/06-meta-consolidator.md`.
+docs/v1.3-build-plan.md:347:Peer template: "If you grade a finding as minor but it has direct-run evidence that would justify a blocker under alignment or adversarial, flag for meta-consolidator." `templates/03-review-board-peer.md`.
+docs/v1.3-build-plan.md:375:- **Full 3-family review board** (Claude + Codex + Gemini): Claude family runs internal 3-lens (Peer/Alignment/Adversarial) + family meta-consolidator in-session. Session halts after Claude family verdict. User dispatches Codex and Gemini externally. Cross-family canonical verdict (Codex authors). Gemini reviewer-of-reviewer audit. Fix loop if needed. Merge on Approve + Gemini Concur.
+docs/v1.3-build-plan.md:425:`templates/06-meta-consolidator.md` — smoke-check re-baseline (5.6), author-direct variant (5.13), fast-path blocker-count-parity (6.1).
+review-board/framework-integrity-remediation-r8-dispatch-intent.yaml:13:# The B.3 r8 meta-consolidator runs in codex.
+review-board/framework-integrity-remediation-r8-dispatch-intent.yaml:34:# codex (B.3 meta-consolidator) flow through the wrapper as external
+review-board/framework-integrity-remediation-r8-dispatch-intent.yaml:48:# (codex alignment, gemini adversarial, codex meta-consolidator).
+review-board/framework-integrity-remediation-r8-dispatch-intent.yaml:188:  # --- Phase B.3 r8 — Codex meta-consolidator ---
+review-board/framework-integrity-remediation-r8-dispatch-intent.yaml:189:  - dispatch_id: framework-integrity-remediation-B.3-r8-codex-meta-consolidator
+review-board/framework-integrity-remediation-r8-dispatch-intent.yaml:191:    role: meta-consolidator
+review-board/framework-integrity-remediation-r8-dispatch-intent.yaml:197:    prompt_path: frameworks/llm-dev-v1/review-board/.prompts/framework-integrity-remediation-B.3-r8-codex-meta-consolidator.prompt.md
+review-board/v1.2.0-review-codex-alignment.md:28:  - frameworks/llm-dev-v1/templates/06-meta-consolidator.md
+review-board/v1.2.0-review-codex-alignment.md:63:verdict "from the meta-consolidator" (`framework.md:134-137`), and the
+review-board/v1.2.0-review-codex-alignment.md:195:| ALIGN-SF1 | The orchestrator consolidation fast-path conflicts with unchanged doctrine and artifact ownership. P3 still requires the canonical verdict to come from the meta-consolidator, and the artifact contract still lists Canonical verdict owner as Meta-Consolidator, while the v1.2 playbook lets the orchestrator author it directly on unanimous rounds. The path is not gated by `manifest_version`, so older manifests run under the v1.2 bundle could silently get the new ownership model. | static-inspection | `framework.md:134-137`, `framework.md:271-277`, `playbook.md:123-136`, `templates/06-meta-consolidator.md:45-54` | Either update `framework.md` P3/P5/artifact contracts with an explicit v1.2 fast-path exception and opt-in/version boundary, or require the meta-consolidator artifact to remain worker-authored for all v1.x manifests. |
+docs/v1.2-build-plan.md:100:   runs as reviewer-of-reviewer (audits the meta-consolidator output).
+docs/v1.2-build-plan.md:128:`templates/06-meta-consolidator.md`,
+docs/v1.2-build-plan.md:319:  `templates/06-meta-consolidator.md`.
+docs/v1.2-build-plan.md:337:- **Files.** `templates/06-meta-consolidator.md`.
+docs/v1.2-build-plan.md:356:- **johnny-os evidence.** D3 ran the full meta-consolidator every round
+docs/v1.2-build-plan.md:361:  canonical verdict directly without a separate meta-consolidator
+docs/v1.2-build-plan.md:364:- **Files.** `playbook.md`, `templates/06-meta-consolidator.md`.
+docs/v1.2-build-plan.md:540:- `templates/06-meta-consolidator.md` — metrics block (Phase 3.4),
+docs/v1.2-scope-proposal.md:176:| CB escalation-record (v1.1.1, finding #4) | `templates/06-meta-consolidator.md` |
+docs/v1.2-scope-proposal.md:177:| CB ID carry-forward (v1.2, finding #4) | `manifest/deliverable-manifest.schema.yaml`; `templates/06-meta-consolidator.md`; `scripts/verify-*.sh`; `manifest/example-manifest.yaml` |
+docs/v1.2-scope-proposal.md:181:| Reviewer evidence cap (v1.2, finding #6) | `templates/05-review-board-adversarial.md`; `templates/06-meta-consolidator.md` |
+docs/v1.2-scope-proposal.md:184:| Preserve/downgrade metrics (v1.2, finding #9) | `templates/06-meta-consolidator.md` |
+review-board/v1.1.1-gemini-audit.md:17:**Yes.** The canonical meta-consolidator correctly carried forward every family-level preserved blocker. Both the Claude and Codex family verdicts explicitly returned zero preserved blockers. The canonical verdict mirrors this, reporting zero preserved blockers and accurately reflecting the consensus of the underlying family evaluations. No silent demotions occurred.
+review-board/v1.1.1-gemini-audit.md:26:**Yes.** The Approve verdict is highly defensible and not lenient. Neither family raised a merge-blocking finding. Furthermore, the canonical meta-consolidator rigorously verified that the fix-pass commits closed all actionable should-fix findings. For example, findings backed by `direct-run` evidence, such as the `verify-tokens.sh` silent abort (ADV-SF1, CODEX-SF4) and extraction breadth (CODEX-SF3), were addressed in `d04e890`. Findings backed by `static-inspection` evidence regarding stale release/status prose (PEER-SF1, PEER-SF2, CODEX-SF1, CODEX-SF2) were properly closed in `9210553` and `1ba23b1`. With zero open should-fixes and verify-all passing at branch HEAD, the Approve verdict is logically sound.
+review-board/industrialized-adopter-onboarding-B.3-verdict.md:6:role: meta-consolidator
+review-board/industrialized-adopter-onboarding-B.3-verdict.md:67:## Preserved blockers (merge-blocking)
+review-board/framework-integrity-remediation-dispatch-intent-D.2-snapshot.yaml:5:# Used by the D.3 r1 codex meta-consolidator to run
+review-board/framework-integrity-remediation-dispatch-intent-D.2-snapshot.yaml:8:# D.3-codex-meta-consolidator entry, which would FAIL --require-complete
+review-board/framework-integrity-remediation-dispatch-intent-D.2-snapshot.yaml:10:# meta-consolidator result entry only AFTER the CLI session exits).
+review-board/pr-63-v1-10-3-pr160-remediation-D.3-verdict.md:6:role: meta-consolidator
+review-board/pr-63-v1-10-3-pr160-remediation-D.3-verdict.md:22:consolidation_mode: meta-consolidator
+review-board/pr-63-v1-10-3-pr160-remediation-D.3-verdict.md:117:## Preserved blockers (merge-blocking)
+docs/v1.4-build-plan.md:52:   canonical mini-board at Phase 3 close** with meta-consolidator
+docs/v1.4-build-plan.md:254:**Files:** `templates/06-meta-consolidator.md`, `playbook.md`
+docs/v1.4-build-plan.md:273:  - `templates/06-meta-consolidator.md`: add mandatory
+docs/v1.4-build-plan.md:340:  - `templates/06-meta-consolidator.md`: add `## 5. Advisory
+docs/v1.4-build-plan.md:493:**Files:** `templates/14-fix-summary.md`, `templates/06-meta-consolidator.md`
+docs/v1.4-build-plan.md:595:  non-empty, meta-consolidator artifact must contain the advisory
+review-board/issue-3-provider-limited-fallback-handoffs-D.2-codex-alignment.md:17:  - templates/06-meta-consolidator.md
+review-board/issue-3-provider-limited-fallback-handoffs-D.2-codex-alignment.md:85:| Cardinality assertion: template 06 ships mode | manifest cardinality_assertions[1] | yes | direct-run: `grep -c 'consolidation_mode: provider_limited_fallback' templates/06-meta-consolidator.md` → ≥1 |
+review-board/v1.1.1-review-codex-adversarial.md:126:| ADV-MIN1 | B-5 is normative but not mechanical: a B.3 consolidator can skip the cardinality re-baseline and still emit `Approve` without a verifier detecting the omission. This is not a v1.1.1 blocker because the patch only promises a normative prompt step, but it should remain honestly tracked. The v1.2 build plan's Phase 1.3 mechanical work is circuit-breaker ID carry-forward, while `ADV-SF-003 (mechanical B.3 cardinality re-baseline)` appears under explicit deferrals. | `frameworks/llm-dev-v1/templates/06-meta-consolidator.md:171`; `frameworks/llm-dev-v1/templates/06-meta-consolidator.md:185`; `frameworks/llm-dev-v1/playbook.md:115`; `frameworks/llm-dev-v1/docs/v1.2-build-plan.md:186`; `frameworks/llm-dev-v1/docs/v1.2-build-plan.md:513` | static-inspection | Keep v1.1.1 as human-enforced, but do not imply Phase 1.3 mechanically covers cardinality. Track a future verifier/output-schema field if skip detection becomes required. |
+docs/v1-build-plan.md:33:│   ├── 06-meta-consolidator.md       # Meta-prompt: adjudicates family verdicts → canonical verdict; blocker-preservation rule
+docs/v1-build-plan.md:65:- `06-meta-consolidator.md` and `07-final-approval-gate.md` are new explicit templates — the D2 report flagged both as implicit in the playbook and worth surfacing
+docs/v1-build-plan.md:101:4. Draft templates in dependency order: `01-worker-session-contract` → `00-orchestrator-runbook` → `02-phase-dispatch-handoff` → `03/04/05-review-board-*` → `06-meta-consolidator` → `07-final-approval-gate` → `08-retrospective` → `09-incident-postmortem` → `10-infra-bootstrap` → `11-continuation-prompt`.
+docs/v1-build-plan.md:112:- **Dogfood**: walk the `examples/walkthrough-mini-deliverable.md` mentally — from manifest to orchestrator prompt to worker contracts to meta-consolidator → final approval. If any step requires a template we didn't build, loop back.
+review-board/d8-runtime-state-dispatch-intent.yaml:117:  # Phase B.3 — Codex meta-consolidator.
+review-board/d8-runtime-state-dispatch-intent.yaml:125:    role: meta-consolidator
+docs/v1.1-doctrine-decisions.md:47:meta-consolidator pattern. The divergence from Templates 16 and 17 (which
+docs/v1.1-build-plan.md:113:## Phase 3 — Product lens template + meta-consolidator update
+docs/v1.1-build-plan.md:133:- `templates/06-meta-consolidator.md`: intake 4 verdicts when
+docs/v1.1-build-plan.md:143:Exit: Product template ships; meta-consolidator correctly gates on
+review-board/v1.2.0-rereview-codex.md:62:| ALIGN-SF1 fast-path version gate | Static read of `framework.md:139`, `framework.md:299`, `playbook.md:123`, and `templates/06-meta-consolidator.md:45`. | Pass |
+review-board/v1.2.0-rereview-codex.md:104:  meta-consolidator. `templates/06-meta-consolidator.md:45` retitles the note
+review-board/v1.2.0-rereview-codex.md:105:  with the same version gate, and `templates/06-meta-consolidator.md:58`
+review-board/v1.2.0-rereview-codex.md:106:  through `templates/06-meta-consolidator.md:61` excludes pre-v1.2 manifests.
+review-board/v1-10-0-antigravity-cli-migration-dispatch-verifier-D.6-orchestrator-gate.md:156:| D.3 canonical consolidation | maintainer | `... --phase D.3 --role meta-consolidator --family codex` |
+review-board/v1-11-1-verifier-correctness-D.6-orchestrator-gate.md:32:| D.3 meta-consolidator | codex | real `codex exec` dispatch |
+review-board/v1.1.0-review-claude-adversarial.md:26:| "verify-p3.sh enforces the P3 user-facing extension invariant (generator-spec invariant 15)." | The script's user-facing check asserts `product` **role presence** per phase but never verifies that when `user_facing: true` the schema-optional field `artifacts.product_verdict` is actually populated, even though the schema description at line 205 says "required when user_facing is true (verify-artifact-paths.sh enforces)." verify-artifact-paths.sh (see §2) does NOT read the user-facing manifest at all. | Dropping `artifacts.product_verdict` from the user-facing manifest passes `verify-all.sh`, yet meta-consolidator (template 06, line 16 + 162) reads `<PRODUCT_VERDICT_PATH>` and halts. The invariant is prose-only. |
+review-board/v1.1.0-review-claude-adversarial.md:36:| User-facing manifest ships without `artifacts.product_verdict` → meta-consolidator halts at B.1. | Author removes/forgets the optional field; schema permits it; verify-p3.sh checks role presence but not artifact-path presence; verify-artifact-paths.sh ignores user-facing manifest entirely. | No — `verify-all.sh` stays green. Failure surfaces only at consolidation dispatch. Direct-run reproduction: §8 B1. |
+review-board/v1.1.0-review-claude-adversarial.md:150:shape ↔ meta-consolidator intake) where any single link missing a check
+review-board/v1.1.0-review-claude-adversarial.md:167:| ADV-B1 | `artifacts.product_verdict` is schema-optional and nothing enforces its presence when `user_facing: true`, despite the schema description at line 205 claiming "verify-artifact-paths.sh enforces" and template 06 (line 162) halting at runtime if it's missing. | `manifest/deliverable-manifest.schema.yaml:204-206`; `scripts/verify-p3.sh:91-103`; `scripts/verify-artifact-paths.sh:22`; `templates/06-meta-consolidator.md:16,162` | direct-run | `python3 -c "import yaml; m=yaml.safe_load(open('manifest/example-user-facing-manifest.yaml')); del m['artifacts']['product_verdict']; yaml.safe_dump(m, open('/tmp/mf-no-pv.yaml','w'))"` then `check-jsonschema --schemafile manifest/deliverable-manifest.schema.yaml /tmp/mf-no-pv.yaml` → `ok -- validation done, exit=0`. verify-p3.sh / verify-artifact-paths.sh would also pass (they don't check this field). | Observed: all static checks green despite the invariant the schema itself advertises. Expected: a static check rejects `user_facing: true ∧ !artifacts.product_verdict`. | Extend `verify-p3.sh` user-facing branch (or `verify-artifact-paths.sh`) with: `if user_facing and not m['artifacts'].get('product_verdict'): fail`. Also widen verify-artifact-paths.sh to iterate both manifests (see ADV-B3). |
+review-board/v1.1.0-review-claude-adversarial.md:177:| ADV-SF4 | Multiple `product` entries on the same phase (different families) pass verify-p3.sh but contradict template 06's singular `<PRODUCT_VERDICT_PATH>`. | schema (no constraint); verify-p3.sh:91-103; templates/06-meta-consolidator.md:15-16, 32-39. | direct-run | `python3 -c "import yaml; m=yaml.safe_load(open('manifest/example-user-facing-manifest.yaml')); m['model_assignments'].append({'phase':'B.1','assignments':{'gemini':'product'}}); yaml.safe_dump(m, open('/tmp/dual.yaml','w'))"` then `check-jsonschema` → `ok`. verify-p3 logic traced → OK (passes "at least one product"). | Observed: multiple Product families on one phase pass statics. Expected: one of {reject in verify-p3, accept multiple + make `<PRODUCT_VERDICT_PATH>` a list in template 06}. Pick one. | Either fail when >1 Product role on a single phase (simplest), or extend `<PRODUCT_VERDICT_PATH>` to `<PRODUCT_VERDICT_PATHS[]>` and update template 06's intake. |
+review-board/v1.1.0-review-claude-adversarial.md:178:| ADV-SF5 | `<USER_FACING>` / `<PRODUCT_VERDICT_PATH>` tokens are declared optional in template 06 and in tokens.md but are NOT mechanically linked to `manifest.user_facing` / `manifest.artifacts.product_verdict`. An adopter can mis-fill the token (e.g. `USER_FACING=false` but `user_facing: true` in manifest) and template 06 silently takes the 3-row path, dropping the Product verdict on the floor. | tokens.md:143-144; templates/06-meta-consolidator.md:13-16. | static-inspection | Tokens are filled by the operator/generator; no v1 script closes the loop. | Observed: token/manifest coherence is a generator-v2 promise. Expected (for v1.1): at minimum a verify-tokens.sh warning, or a template-level note directing the operator to derive the token from the manifest verbatim. | Add a "derived from manifest" column to tokens.md Category 6 for `<USER_FACING?>`, `<PRODUCT_VERDICT_PATH?>`, `<AUTHOR_FAMILY>`, etc., and cross-reference in generator-spec. |
+review-board/framework-integrity-remediation-r7-dispatch-result.yaml:115:- dispatch_id: framework-integrity-remediation-B.3-r7-codex-meta-consolidator
+review-board/framework-integrity-remediation-r7-dispatch-result.yaml:117:  role: meta-consolidator
+review-board/framework-integrity-remediation-r7-dispatch-result.yaml:136:  prompt_path: frameworks/llm-dev-v1/review-board/.prompts/framework-integrity-remediation-B.3-r7-codex-meta-consolidator.prompt.md
+review-board/framework-integrity-remediation-r7-dispatch-result.yaml:138:  stdin_path: frameworks/llm-dev-v1/review-board/.prompts/framework-integrity-remediation-B.3-r7-codex-meta-consolidator.prompt.md
+
+exec
+/bin/zsh -lc "sed -n '1,180p' review-board/v1-11-1-verifier-correctness-D.3-verdict.md" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework
+exec
+/bin/zsh -lc "sed -n '1,160p' review-board/v1-10-0-antigravity-cli-migration-probe-schema-D.3-verdict.md" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework
+ succeeded in 0ms:
+---
+phase: "D.3"
+role: "meta-consolidator"
+family: "codex"
+deliverable_id: "v1-11-1-verifier-correctness"
+status: "completed"
+---
+# D.3 Canonical Verdict - v1-11-1-verifier-correctness
+
+| ID | severity | source lens(es) | file:line | disposition |
+|---|---|---|---|---|
+| D3-1 | blocker | ADV-1 | scripts/verify-lifecycle.sh:1163 | Survives. Empty family keys with engineering roles make B.1/D.2 pass the hollow-phase guard, then produce no expected receipt tuples. This is a concrete standalone lifecycle false-pass in the A3 target surface. |
+| D3-2 | blocker | ADV-2 | scripts/verify-p3.sh:592 | Survives. Provider/equivalence lookup is case-sensitive and untrimmed, so `GPT-4` bypasses the v1.11.1 substitute equivalence check against a codex author. Alignment's A2 approval covered the lowercase/version-gated path; the uppercase bypass is concrete and rules. |
+| D3-3 | should-fix | PEER-1 / ALIGN-1 | examples/pre-a-schema-gating-fixture.sh:29 | Survives as should-fix. Alignment correctly notes the schema implements all three branches, but the committed fixture only pins `proposal`; expand or otherwise mechanically pin `triage` and `validation` before closure or queue with explicit rationale. |
+| D3-4 | should-fix | PEER-2 | scripts/verify-p3.sh:624 | Survives. The A2 failure diagnostic recommends adding `cross_provider_adversarial_passes[]`, but the substitute failure path does not honor that waiver. Alignment's approval of A2 logic does not cover this operator-facing remediation mismatch. |
+| D3-5 | should-fix | ADV-3 | scripts/verify-gate-commands.sh:325 | Survives as should-fix. Standalone `verify-gate-commands.sh` treats malformed numeric expectations such as `gte:` as zero and can false-pass. Because schema validation rejects this shape in the full suite, this is not promoted to blocker. |
+| D3-6 | nit | PEER-3 | examples/p3-substitute-equivalence-fixture.sh:22 | Survives as nit. New fixtures soft-skip with exit 0 when dependencies are missing, which matches some precedent but weakens the `verify-all.sh` skip ledger. |
+
+## Preserved blockers
+
+- D3-1: Empty-family B.1/D.2 assignments bypass the lifecycle hollow-phase guard.
+- D3-2: Case-variant OpenAI substitutes bypass the v1.11.1 substitute equivalence check.
+
+## Verdict
+
+Request changes
+
+Blockers D3-1 and D3-2 are concrete false-pass paths in the target verifier surfaces, so D.4 is required before D.5. The should-fix items should be addressed in the same fix round unless explicitly queued with rationale.
+
+ succeeded in 0ms:
+---
+id: v1-10-0-antigravity-cli-migration-probe-schema-D.3-verdict
+deliverable_id: v1-10-0-antigravity-cli-migration-probe-schema
+phase: D.3
+role: meta-consolidator
+author_family: claude
+status: blocked-pending-D.2
+provider_limited_fallback: true
+blocker_reason: D.2-lenses-not-dispatched
+captured_at: 2026-05-24T15:32:53Z
+---
+
+# D.3 Canonical Verdict — v1-10-0-antigravity-cli-migration-probe-schema — BLOCKED PENDING D.2
+
+**Status:** `blocked-pending-D.2`. Canonical consolidation cannot
+proceed until the three D.2 lens artifacts (codex peer, codex
+alignment, codex adversarial) carry verdict-shaped output. Slice 1
+operates under provider-limited fallback; the consolidator is
+deferred to the same maintainer multi-CLI dispatch that closes D.2.
+
+## D.2 dispatch summary
+
+| Lens | Family | Verdict | Findings | Status |
+|------|--------|---------|----------|--------|
+| peer | codex | — | — | [blocked stub](v1-10-0-antigravity-cli-migration-probe-schema-D.2-codex-peer.md) |
+| alignment | codex | — | — | [blocked stub](v1-10-0-antigravity-cli-migration-probe-schema-D.2-codex-alignment.md) |
+| adversarial | codex | — | — | [blocked stub](v1-10-0-antigravity-cli-migration-probe-schema-D.2-codex-adversarial.md) |
+
+## Findings table
+
+(none — consolidator cannot run without D.2 inputs)
+
+## Verdict
+
+**Blocked.** The canonical D.3 consolidation cannot be produced from
+empty D.2 lens artifacts. Closure routes to maintainer dispatch.
+
+## Routing
+
+When all three D.2 lens artifacts carry verdict-shaped output,
+re-run:
+
+```bash
+bash scripts/dispatch-family-review.sh \
+  --deliverable v1-10-0-antigravity-cli-migration-probe-schema \
+  --phase D.3 \
+  --role meta-consolidator \
+  --family codex
+```
+
+and replace this stub with the consolidated verdict.
+
+## Strict-P3 closure pathway
+
+See
+[D.6 orchestrator gate](v1-10-0-antigravity-cli-migration-probe-schema-D.6-orchestrator-gate.md).
+
+exec
+/bin/zsh -lc "sed -n '1,180p' review-board/pr-63-v1-10-3-pr160-remediation-D.3-verdict.md" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework
+ succeeded in 0ms:
+---
+id: pr-63-v1-10-3-pr160-remediation-D.3-verdict
+deliverable_id: pr-63-v1-10-3-pr160-remediation
+phase: D.3
+round: r1
+role: meta-consolidator
+family: claude-opus
+families_consulted: [claude-opus, claude-sonnet, gemini]
+verdicts_consulted:
+  - path: review-board/pr-63-v1-10-3-pr160-remediation-D.2-claude-opus-alignment.md
+    sha256: a3a0a67336261dd3c6c11de1ca27703814566bd1d6c945402ba6913c51cb317a
+    role: alignment
+    family: claude-opus
+  - path: review-board/pr-63-v1-10-3-pr160-remediation-D.2-claude-sonnet-peer.md
+    sha256: c21c127452cee8932cdd5edf691cbd14764d312b91ab129f42ef7a1db9b16002
+    role: peer
+    family: claude-sonnet
+  - path: review-board/pr-63-v1-10-3-pr160-remediation-D.2-gemini-adversarial.md
+    sha256: ad548789078681f3761c8c93fc5eabf1242ac8f0e34540ded72a44844cbdca17
+    role: adversarial
+    family: gemini
+consolidation_mode: meta-consolidator
+evidence_labels_used: [direct-run, static-inspection]
+preserved_blocker_ids: ["B-1"]
+status: completed
+verify_family_dispatch_verified_by:
+  family: claude-opus
+  at: 2026-06-04T18:21:37Z
+  command_output_path: review-board/.raw/pr-63-vfd-output.txt
+  command_output_sha256: 193d810cfda3543864a7b0546854922c118e4bdbda302bdde663fce119f86906
+  intent_file_used: review-board/pr-63-v1-10-3-pr160-remediation-dispatch-intent.yaml
+  external_cli_dispatch_verified: [pr-63-v1-10-3-pr160-remediation-D.2-gemini-adversarial]
+  agent_tool_verified:
+    - artifact_path: review-board/pr-63-v1-10-3-pr160-remediation-D.2-claude-opus-alignment.md
+      artifact_sha256: a3a0a67336261dd3c6c11de1ca27703814566bd1d6c945402ba6913c51cb317a
+      frontmatter_family: claude-opus
+      frontmatter_role: alignment
+      frontmatter_status: completed
+    - artifact_path: review-board/pr-63-v1-10-3-pr160-remediation-D.2-claude-sonnet-peer.md
+      artifact_sha256: c21c127452cee8932cdd5edf691cbd14764d312b91ab129f42ef7a1db9b16002
+      frontmatter_family: claude-sonnet
+      frontmatter_role: peer
+      frontmatter_status: completed
+---
+
+# Canonical Verdict — pr-63-v1-10-3-pr160-remediation / D.3
+
+## Context header
+- **Phase:** D.3 (Code Consolidation)
+- **Date:** 2026-06-04
+- **Spec / PR under review:** GitHub PR #63 "[codex] Implement v1.10.3 PR160 remediation" — branch `codex/v1-10-3-pr160-remediation`, head `e4791423f73c638744a4b82ce33dfa45c76f9c51` (the worktree IS the PR head). Change set: 27 files, +1323/−82.
+- **Reviewers:**
+  | Family | Posture | Lens |
+  |--------|---------|------|
+  | claude-sonnet | parallel | Peer |
+  | claude-opus | parallel | Alignment |
+  | gemini | parallel | Adversarial |
+- **User-facing:** false
+- **Overall Status:** Needs Fixes
+
+## Family verdict table
+| Family | Role | Verdict | Blocker count (as filed) |
+|--------|------|---------|--------------------------|
+| claude-sonnet | Peer | Request changes (Needs Fixes) | 1 |
+| claude-opus | Alignment | Approve | 0 |
+| gemini | Adversarial | Request changes (Needs Fixes) | 3 |
+
+**Dispatch integrity (pre-consolidation setup, v1.3+).** All three consumed
+verdicts hash-match their frontmatter SHAs (re-computed at consolidation time,
+direct-run): alignment `a3a0a673…`, peer `c21c1274…`, adversarial `ad548789…`.
+Gemini's dispatch intent declares `evidence_cap: static-inspection`
+(`dispatch-intent.yaml:51`) and `expected_provider: gemini` (provider distinct
+from the codex author). The `verify-family-dispatch.sh --require-complete`
+output at `review-board/.raw/pr-63-vfd-output.txt` re-hashes to
+`193d810c…`, matching the attestation field. Verdict count (3 formal lenses)
+matches intent. No quarantined / invalidated artifacts consumed. No halt
+condition triggered.
+
+## Verdict
+
+Request changes
+
+One preserved, direct-run-reproduced blocker (B-1: `verify-post-d6-scope.sh`
+is non-functional on macOS bash 3.2). Template 06's `Overall Status` token for
+this verdict is **Needs Fixes**; the orchestrator-canonical token is **Request
+changes** (the two are synonymous here). Rationale in full at the Decision
+summary; adjudication detail in the consolidated findings table, Preserved
+blockers, and Contradictions sections below.
+
+## Consolidated findings table (post-adjudication)
+Severity, evidence class, and elevated/downgraded status are **after** my
+direct-run spot-checks (not as filed by the raising lens).
+
+| ID | Source lens | Severity (adjudicated) | Evidence class (after spot-check) | File:line | One-line action |
+|----|-------------|------------------------|-----------------------------------|-----------|-----------------|
+| **B-1** | peer P-1 (corrob. gemini X-3, peer P-2) | **Blocking** | **direct-run (reproduced)** | `scripts/verify-post-d6-scope.sh:57` | Replace `mapfile -t` with a portable `while read -r` loop (or bash-version soft-skip exit 2); the script is 100% non-functional on macOS bash 3.2. |
+| S-1 | peer P-2 | should-fix | direct-run (reproduced) | `scripts/verify-all.sh` (checks 59–81); `examples/v1_10_3-pr160-hardening-fixture.py` | Add fixture coverage for `verify-post-d6-scope.sh` + `verify-handoff-base.sh`; correct the log's "wired into verify-all.sh" claim (only `verify-authoring-constraints.py` is wired). |
+| S-2 | gemini X-2 | should-fix **(ELEVATED)** | direct-run (reproduced) | `scripts/verify-authoring-constraints.py:136-138` (`select_region`) | `token-scope` fails open: a missed `--start-regex` returns `""` so `--expect absent` silently passes. Exit non-zero when `start_regex` is supplied but unmatched. |
+| S-3 | gemini X-5 | should-fix **(ELEVATED)** | direct-run (reproduced) | `scripts/verify-d6-gate.sh:165` | Gated-D.6 PASSED-row guard uses `re.search(r"\|\s*PASSED\s*\|", text)` without `re.IGNORECASE`; lowercase `\| passed \|` evades it. Add `re.IGNORECASE`. |
+| S-4 | gemini X-4 | should-fix **(ELEVATED)** | direct-run (reproduced) | `scripts/verify-authoring-constraints.py:52` | `proximity` uses substring `token in norm`; `engine` falsely matches `engineering`. Use word-boundary / space-padded matching. (= peer P-7's class of false-match defect on the same scanner.) |
+| S-5 | gemini X-3 | should-fix **(ELEVATED, conditional)** | direct-run (logic reproduced in isolation; end-to-end blocked by B-1) | `scripts/verify-post-d6-scope.sh:67` | Marker grep scans the whole file body; a disposition marker in an HTML comment or prose bypasses the gate. Parse the YAML frontmatter (or restrict to the first `---` block). Currently masked by B-1 (script never reaches line 67 on bash 3.2). |
+| S-6 | peer P-3 | should-fix | direct-run (code-path reproduced) | `scripts/verify-d6-gate.sh:126-137` | When PyYAML is absent, `yaml=None` → `frontmatter={}` → `d6_status=""` → the gated/withheld branch is silently skipped and the artifact falls through to a misleading "missing PASSED row" error. Add a `yaml is None` + raw `^status:\s*(gated|withheld)` guard that emits "PyYAML required" and exits 1. |
+| S-7 | gemini X-6 | should-fix | direct-run (reproduced) | `scripts/verify-authoring-constraints.py:75` (`acceptance_criteria_ranges`) | `ac-impl-detail` recognizes only ATX (`#`) headings; a Setext (`===`/`---`) "Acceptance Criteria" heading drops the whole section from the scan. Support Setext headings. |
+| S-8 | alignment A-1 | should-fix | static-inspection + direct-run (git grep) | absent — `templates/* playbook.md framework.md docs/*` | Retro **A7** (post-revision re-review must run against the original/restored artifact) is neither implemented nor recorded as a documented deferral. Add a one-paragraph protocol, or an explicit "A7 deferred" line in the remediation log. |
+| M-1 | gemini X-1 | minor **(DOWNGRADED from "Blocking")** | direct-run (did NOT reproduce as a spoof) | `scripts/verify-family-dispatch.sh:1510-1511` | The `family:gpt` + `gpt-*` → `gpt` inference is a **same-provider** self-attestation, not a cross-provider spoof; the actual cross-provider cases all FAIL (see Contradictions). Optional: a one-line comment noting the inference is intentionally same-provider-only. |
+| M-2 | gemini X-8 | minor | static-inspection | `scripts/verify-family-dispatch.sh:1510` (`startswith("gpt-")`) | The GPT-inference prefix check misses `o1`/`o3` OpenAI variants. Add `o[0-9]` to the inference predicate (or rely on explicit attestation). Narrow residual of M-1. |
+| M-3 | peer P-7 | minor | static-inspection | `scripts/verify-authoring-constraints.py:18-25` (`DEFAULT_IMPL_DETAIL_RE`) | The DML pattern requires `…\bFROM\b`, so `INSERT INTO foo VALUES(1)` / bare `DELETE FROM foo` are missed. False-negative edge case. (Same scanner as S-4.) |
+| M-4 | peer P-5 | minor | static-inspection | `scripts/verify-handoff-base.sh:60` | Unconditional `git fetch` with no `--skip-fetch`/offline mode and no comment; airgapped adopters get an opaque failure. Add a `--skip-fetch` flag + a network-dependency comment. |
+| M-5 | gemini X-7 | minor | static-inspection | `scripts/verify-lifecycle.sh:1672` | `actual_executed_family in author_families` is an exact-family match while `_validate_orchestrator_artifact` uses `same_provider`; align the two if provider-level exclusion is intended. |
+| M-6 | alignment A-2 (= gemini's omission of B4) | minor | static-inspection + direct-run (git grep) | absent — `templates/07-final-approval-gate.md` | Retro **B4** (dispatched final-approval defers authoritative proof to post-commit `verify-d6-gate.sh`) is undocumented and not deferred. P2; add a one-line note or scope-out. |
+| M-7 | alignment A-3 = peer P-6 | minor (transparency) | direct-run (grep) | `manifest/deliverable-manifest.schema.yaml` `concurrency_envelope` | `concurrency_envelope` is declaration-only with no consuming verifier; the parallel `post_d6_change_disposition` IS consumed. Add a "declaration-only; enforced by review discipline" schema comment. |
+
+**Gemini elevation/downgrade summary (rule 1 + 2 disposition):**
+- **Elevated to should-fix (corroborated by direct-run):** X-2 → S-2, X-3 → S-5 (conditional), X-4 → S-4, X-5 → S-3. Gemini filed X-1/X-2/X-3 as "Blocking"; under the evidence-cap rule none could stand as a blocker on gemini's `static-inspection` cap, so each was independently reproduced. X-2/X-3/X-5 reproduced; they land as should-fix (not blocker — see "Why none of gemini's findings become a *blocker*" below).
+- **Downgraded / effectively dismissed:** X-1 → M-1 (the spoof does **not** reproduce; the inference is same-provider-self-attestation — see Contradictions C-1). X-1 is the single most consequential gemini claim and it is a **misread of the threat model**, not a real bypass.
+
+## Preserved blockers (merge-blocking)
+
+- **ID:** B-1
+- **Raised by:** claude-sonnet / peer (P-1). Corroborated by gemini / adversarial (X-3, same file) and by claude-sonnet / peer (P-2, root-cause: the file is unexercised).
+- **Description:** `scripts/verify-post-d6-scope.sh` uses `mapfile -t` (a bash 4.0+ builtin). macOS ships `/bin/bash` 3.2.57, where `mapfile` does not exist. The script aborts at line 57 with `mapfile: command not found` and exit code **127** — it never reaches any of its actual scope-gate logic. The repo elsewhere explicitly avoids `mapfile` for exactly this reason (`post-rebase-tracker-restamp.sh` carries the comment "Portable read-loop form (macOS default bash 3.2 lacks `mapfile`)").
+- **Location:** `scripts/verify-post-d6-scope.sh:57`
+- **Evidence:** **direct-run** — `bash --version` → `GNU bash, version 3.2.57(1)-release (arm64-apple-darwin25)`; `/bin/bash --version` → same. `bash scripts/verify-post-d6-scope.sh --base main templates/` → `scripts/verify-post-d6-scope.sh: line 57: mapfile: command not found`, `EXIT=127`. No bash 4+/5 interpreter is present on this machine (`for b in /opt/homebrew/bin/bash /usr/local/bin/bash …` enumerates only 3.2.57), so the default-interpreter failure is total.
+- **Reproduction:** On any stock macOS, `bash scripts/verify-post-d6-scope.sh --base main templates/`.
+- **Why this is blocker-grade (not a downgraded should-fix):** It is a NEW file introduced by this PR; it is the post-D.6 normative-scope gate (a strict-P3-adjacent control surface, retro B3); and it is *categorically* non-functional on the framework's own documented primary developer platform. This is direct-run evidence from a formal lens with a clean reproduction — preserved under template 06 P5 rule 1. (Note: this also silently disables S-5's bypass on bash 3.2 — but the correct read is "the gate does not run at all," which is strictly worse than "the gate has a bypass.")
+- **Required action:** Replace `mapfile -t changed < <(git diff --name-only "$base" -- "${paths[@]}")` with a portable read loop, e.g. `changed=(); while IFS= read -r line; do changed+=("$line"); done < <(git diff --name-only "$base" -- "${paths[@]}")`. While here, also close S-5 (frontmatter-scoped marker parse) since the script must be rewritten anyway.
+
+## Downgraded blockers (now should-fix or minor)
+
+- **gemini X-1 → M-1 (minor).** **Downgrade reason:** judgment/threat-model misread, contradicted by direct inspection (does not reproduce as a spoof). Filed by gemini as "Blocking"; gemini's evidence cap is `static-inspection`, so it could not stand as a blocker regardless. My direct-run reproduction (4 scenarios, real `verify-family-dispatch.sh`) shows the inference at `:1510-1511` fires **only** when the dispatch entry is itself `family: gpt` with a `gpt-*` literal — a same-provider self-attestation, not a cross-provider selection. The cross-provider attack gemini describes (a non-gpt orchestrator pinning a GPT model) is blocked: a `family: gemini` entry pinning `gpt-4` FAILs `p14-model-pin`; a mixed bundle FAILs `p14-model-pin-mixed-bundle`; an explicit `authoring_session_family: gemini` FAILs the provider-mismatch check. See Contradictions C-1 for the full evidence. The only residual (M-2/X-8: `o1`/`o3` not inferred) is a narrow ergonomic gap, not a bypass.
+- **gemini X-2 → S-2, X-3 → S-5, X-5 → S-3 (should-fix, ELEVATED not downgraded).** Filed as "Blocking" but reproduced as real defects; per "Why none become a *blocker*" below, they hold at should-fix.
+
+## Should-fix findings
+S-1 (peer P-2), S-2 (gemini X-2, elevated), S-3 (gemini X-5, elevated), S-4
+(gemini X-4, elevated), S-5 (gemini X-3, elevated/conditional), S-6 (peer
+P-3), S-7 (gemini X-6), S-8 (alignment A-1 / retro A7). See the consolidated
+table for evidence class, file:line, and action on each.
+
+**Why none of gemini's reproduced findings become a *blocker* (only B-1 is):**
+S-2/S-3/S-4/S-5/S-7 are all silent-bypass vectors in the *new authoring/D.6
+scanners*. They are genuine and reproduced, but each is a fail-**open** on an
+**advisory adopter-authoring aid**, not a strict-P3 lifecycle gate, and none is
+wired into `verify-all.sh` or any lifecycle receipt path (so none can produce a
+false strict-P3 PASS today). They harden a defense-in-depth surface and should
+be fixed in D.4, but they do not block merge by themselves (template 06 P5
+rule 4). B-1 is categorically different: it is a total non-function of a new
+gate on the primary platform, with a clean direct-run repro.
+
+## Minor findings
+M-1 (gemini X-1, downgraded), M-2 (gemini X-8), M-3 (peer P-7), M-4 (peer
+P-5), M-5 (gemini X-7), M-6 (alignment A-2 / retro B4), M-7 (alignment A-3 =
+peer P-6 / `concurrency_envelope`). See table.
+
+## Contradictions
+A genuine fact-level contradiction between the alignment lens and the
+adversarial lens, resolved by direct inspection + reproduction.
+
+- **Contradiction C-1 — Does the `family:gpt`/`gpt-*` inference in
+  `verify-family-dispatch.sh:1510-1511` break P14 by enabling cross-provider
+  orchestrator spoofing?**
+  - **Gemini (adversarial) says:** YES — "A Gemini orchestrator can spoof GPT
+    authorship to illegally draft a GPT literal model pin, completely
+    bypassing the P14 explicit-attestation check" (X-1, filed Blocking).
+    Evidence class: `static-inspection`.
+  - **Alignment (claude-opus) says:** NO — the inference fires only when "the
+    dispatch entry is itself `family: gpt` with a `gpt-*` literal — self-evident
+    same-provider attestation, not cross-provider selection," and the
+    cross-provider FAIL branch is preserved verbatim (§1, §4). Evidence class:
+    `static-inspection`.
+  - **Resolution: ALIGNMENT IS CORRECT (direct-run reproduction).** I built
+    four real intents and ran `verify-family-dispatch.sh --allow-pending`:
+    - **(A)** `family: gpt`, `expected_model: gpt-4`, no `authoring_session_family`
+      → `OK` (this is the inference path; it is a GPT entry selecting a GPT
+      model — same provider, no escalation).
+    - **(B)** `family: gemini`, `expected_model: gpt-4`, no
+      `authoring_session_family` → `FAIL p14-model-pin … intent lacks
+      top-level authoring_session_family` (the inference does NOT fire because
+      `fam != "gpt"`; the spoof gemini describes is blocked).
+    - **(C)** mixed bundle `{gpt:gpt-4, gemini:gemini-1.5-pro}` → `FAIL
+      p14-model-pin-mixed-bundle: literal expected_model pins span multiple
+
+exec
+/bin/zsh -lc "nl -ba CHANGELOG.md | sed -n '1,120p'" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework
+ succeeded in 0ms:
+     1	# Changelog
+     2	
+     3	All notable changes to the `llm-dev-v1` framework bundle are documented here.
+     4	Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
+     5	
+     6	## v1.11.0 — Adopter Retro Ergonomics (released 2026-06-10)
+     7	
+     8	- Closes the issue #64 company-os Phase E retro backlog — all seven
+     9	  items, fully additive; existing v1.0.0–v1.10.3 manifests and v1–v3
+    10	  receipt inventories validate and behave unchanged.
+    11	- Scoped cleanliness gates (#64 item 1): optional `scope.cleanliness`
+    12	  `{pathspecs[], exclude_pathspecs[]}`; `scripts/clean-tree-scoped.sh`
+    13	  derives deliverable-owned pathspecs (slug-bound artifact globs, not
+    14	  shared dirnames) so clean-tree branch gates ignore ambient
+    15	  sibling-session noise; new `verify-cleanliness-scope.sh` rejects
+    16	  unscoped porcelain branch gates only for ≥1.11.0 manifests declaring
+    17	  `sibling_deliverable_ids`.
+    18	- Dispatch stdout shape preflight (#64 item 2): new
+    19	  `scripts/llm-dev lint-artifact` (`scripts/verify-dispatch-shape.sh`)
+    20	  lints a captured artifact or piped candidate stdout against the F35
+    21	  predicate with exact wrapper parity (`--family gemini` implies
+    22	  H1 + fence-strip); `verdict_shape.expected_shape_contract()` is the
+    23	  single prose source of truth, and the dispatch wrapper now names the
+    24	  expected shape at dispatch start and prints the full contract block
+    25	  on every shape_invalid failure.
+    26	- Gate environment ergonomics (#64 item 3): optional top-level
+    27	  `gate_env[]`; `verify-gate-commands.sh` prints the env table, applies
+    28	  declared defaults, classifies required-unset variables as
+    29	  `environment-setup` failures BEFORE executing any gate, appends env
+    30	  hints to failing rows, and gains a repeatable `--category` filter;
+    31	  new `scripts/verify-gate-environment.sh` standalone preflight with a
+    32	  reserved-name denylist.
+    33	- Forbidden-symbol guardrails (#64 item 4): optional
+    34	  `scope.forbidden_symbol_exemptions[]` (exact paths, reasoned,
+    35	  per-symbol) consumed by new `scripts/grep-forbidden-symbols.sh` —
+    36	  suppressed-match counts always printed, comments never exempt;
+    37	  `verify-grep-gates.sh` validates exemption shape and rejects
+    38	  exemption-bypassing raw-grep scope gates for ≥1.11.0 manifests; new
+    39	  `scripts/llm-dev gate-preflight` runs env preflight + symbol scan +
+    40	  scope-category gates before D.6; Template 07 gains forbidden-symbol
+    41	  hygiene doctrine (no literals in comments; non-secret-shaped fake
+    42	  credentials).
+    43	- Code-fix-then-lifecycle (#64 item 5): optional
+    44	  `implementation_sequencing` block (`spec-first` default;
+    45	  `code-first-user-gated` requires auditable `user_gate_ref` +
+    46	  `implementation_ref`) — sequencing, not phase-skipping; Template 08
+    47	  retro mirror enforced by `verify-lifecycle-claim.sh` for ≥1.11.0
+    48	  manifests; framework.md/playbook.md document the pattern and Template
+    49	  02/07 carry the reviewer-facing and gate-side attestations.
+    50	- Review-seat visibility (#64 item 6): new
+    51	  `scripts/llm-dev review-seats` (`scripts/review-seats.sh`) prints the
+    52	  per-phase seat table and surfaces that `user_facing: true` requires
+    53	  the Product lens on BOTH design rounds (B.1 and B.2) plus D.2;
+    54	  integrated into `llm-dev new` (post-scaffold), `doctor --manifest`,
+    55	  and a `verify-p3.sh` summary pointer.
+    56	- Supplemental same-provider reviews (#64 item 7): receipt-inventory
+    57	  `schema_version: 4` adds a separate hash-bound
+    58	  `supplemental_reviews[]` array (defensive
+    59	  `counts_toward_strict_p3: false`; same-provider invariant; never
+    60	  satisfies or shadows strict-P3 tuples) plus an optional manifest
+    61	  declaration; appended via new `scripts/llm-dev
+    62	  append-supplemental-review`; `verify-lifecycle.sh` reports
+    63	  `supplemental same-provider reviews: M (non-gating; excluded from
+    64	  strict-P3 receipt counts)` on a separate summary line. Inventories
+    65	  stamping `schema_version: 4` require bundle ≥ v1.11.0 (older
+    66	  verifiers fail closed).
+    67	- Schema/docs: `manifest_version` enum widens to `"1.11.0"`;
+    68	  `verify-version-bump.sh` now parses the modern
+    69	  `(released YYYY-MM-DD)` heading style so enum widening is mechanically
+    70	  enforced again; the dynamic-workflow-substrate draft spec restamps to
+    71	  `v1.12.0`; new per-slice spec + adopter upgrade guide under `docs/`.
+    72	
+    73	## v1.10.3 — Adopter Retro Hardening (released 2026-06-04)
+    74	
+    75	- Closes the PR #160 adopter-retro hardening slice for
+    76	  llm-dev-framework.
+    77	- Dispatch/verdict contract: Gemini wrapper completion now requires H1
+    78	  parity with `verify-family-dispatch.sh`; verdict diagnostics reject
+    79	  `Verified` and labeled verdict lines with named messages; bounded
+    80	  Claude-style preambles can be stripped for raw-transcript promotion.
+    81	- Model/429 handling: GPT literal pins can infer GPT authoring identity,
+    82	  mixed literal-provider bundles fail early, and recovered same-family
+    83	  429 throttles remain strict evidence instead of provider-limited
+    84	  fallback receipts.
+    85	- Lifecycle identity: receipts and orchestrator artifacts can carry
+    86	  `actual_executed_family`; manifests can declare explicit
+    87	  `authorship.*`; break-point artifacts fail when their actual executor
+    88	  overlaps the deliverable author.
+    89	- D.6 and authoring gates: `verify-d6-gate.sh --allow-gated`,
+    90	  `verify-authoring-constraints.py`, `verify-post-d6-scope.sh`,
+    91	  `verify-handoff-base.sh`, `check-meta-orchestrator-handoff.sh
+    92	  --explain-regex`, and `verify-all.sh --adopter-mode --manifest`
+    93	  cover the new operator surfaces.
+    94	- Schema/docs: `manifest_version` enum widens to `"1.10.3"` and
+    95	  templates document the new authorship, D.6, scanner, and handoff-base
+    96	  contracts.
+    97	
+    98	## v1.10.2 — Redispatch Evidence Repair (released 2026-05-26)
+    99	
+   100	- Fixes redispatch evidence overwrite risk (#61): wrapper captures now
+   101	  use per-execution `capture_id` paths for prompts, stdout, and stderr;
+   102	  dispatch results and receipts record stderr hashes plus explicit
+   103	  supersession metadata; verifiers reject active duplicate result rows,
+   104	  validate capture-level supersession targets/back-links/cycles, and
+   105	  exclude superseded receipts from strict-P3 selection.
+   106	- Adds `scripts/llm-dev repair-redispatch` for pre-fix/shared-path
+   107	  histories. The command requires an issue reference and substantive
+   108	  reason, uses the receipt-inventory lock, records repair audit metadata,
+   109	  can freeze the new capture to immutable prompt/raw/stderr paths, and
+   110	  refuses to fabricate hashes for overwritten historical bytes.
+   111	- Increases the wrapper-generated capture nonce to 128 bits while
+   112	  preserving the existing capture-id shape.
+   113	- Adopter impact: pre-fix/shared-path redispatch histories should be
+   114	  repaired with `scripts/llm-dev repair-redispatch --issue-ref <ref>
+   115	  --freeze-new-captures` only when recoverable new capture bytes exist;
+   116	  overwritten historical bytes remain superseded evidence, not
+   117	  reconstructed hashes.
+   118	
+   119	## v1.10.1 — Open-Issue Remediation (released 2026-05-26)
+   120	
+
+exec
+/bin/zsh -lc 'rg -n "''^##'"\\s+v[0-9]\" CHANGELOG.md" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework
+ succeeded in 0ms:
+6:## v1.11.0 — Adopter Retro Ergonomics (released 2026-06-10)
+73:## v1.10.3 — Adopter Retro Hardening (released 2026-06-04)
+98:## v1.10.2 — Redispatch Evidence Repair (released 2026-05-26)
+119:## v1.10.1 — Open-Issue Remediation (released 2026-05-26)
+138:## v1.10.0 — Antigravity CLI Migration (released 2026-05-25; Slice 5 closes the workstream — F-FALLBACK closure + default flip landed)
+282:## v1.10.0 — Antigravity CLI Migration (Slice 4 — readiness audit; default flip BLOCKED)
+388:## v1.9.6 — Self-Receipting Dogfood Re-Adjudication
+548:## v1.9.5 — Framework-Slice Self-Receipting Convention
+668:## v1.9.4 — Dispatch-Entry Lookup Helper (closes v1.9.3 D.2 F3-PEER + F2-ADV)
+784:## v1.9.3 — Provider-Limited Fallback Verifier Repair & Hash-Binding (Issue #28, supersedes v1.9.1 PR #31)
+861:## v1.9.2 — Released 2026-05-23 (PR #29 — model-family restrictions)
+886:## v1.9.0 — Released 2026-05-22 (PR #23, merge `ffd20dd`, Issues #10 + #11 — adopter-retro backlog hardening)
+915:## v1.8.0 — Released 2026-05-21 (PR #22, merge `6a1690e`, Issue #10 — provider-limited fallback lifecycle mode)
+1163:## v1.7.1 — Draft (PR pending, Issues #10, #11 — adopter path + evidence integrity hardening)
+1315:## v1.7.0 — Draft (PR pending, Issues #16, #17, #18 — strict-P3 hardening)
+1490:## v1.6.2 — Draft (PR pending, Company-OS Issue #53 follow-up)
+1549:## v1.6.1 — Draft (PR pending, Company-OS Issue #53)
+1634:## v1.6.0 — Draft (PR pending, ADR 0007 §4)
+1719:## v1.6 line — Codex dispatch modernization (PR #13, merge `ea7ec35`)
+1791:## v1.5.1 — Released 2026-05-12 (PR #8, merge `012becc`)
+1879:## v1.5.0 — Released 2026-05-11
+1997:## v1.4.2 — Released 2026-04-29
+2075:## v1.4.1 — Released 2026-04-28 (PR #69)
+2110:## v1.4.0 — Released 2026-04-23 (PR #65, merge `5d76e0f`)
+2293:## v1.3.0 — Released 2026-04-19 (PR #56, merge `23d1122`)
+2431:## v1.2.0 — Released 2026-04-16 (PR #8, merge `e40b5c3`)
+2522:## v1.1.1 — Released 2026-04-16 (PR #7, merge `4dfa01f`)
+2552:## v1.1.0 — Released 2026-04-15 (PR #4, merge `2ec49e7`)
+2667:## v1.0.0 — Released 2026-04-15 (PR #3, merge `1a1d9e5`)
+
+codex
+---
+phase: "D.3"
+role: "meta-consolidator"
+family: "codex"
+deliverable_id: "v1-11-1-release-integrity"
+status: "completed"
+---
+# D.3 Canonical Verdict - v1-11-1-release-integrity
+
+| ID | severity | source lens(es) | file:line | disposition |
+|---|---|---|---|---|
+| D3-1 | blocker | ADV-1 | scripts/llm-dev:1633 | Survives and is promoted. The first-nonblank-line substring check can pass on a current-version HTML comment or prerelease-looking string while the visible README title remains stale, preserving the B1 README-title drift class this deliverable is meant to close. |
+| D3-2 | should-fix | PEER-2 / ALIGN-1 | scripts/llm-dev:1499 | Survives. `current_version` is derived before policy files are merged, so a policy override cannot rescue an underivable CHANGELOG despite the spec and diagnostic promising that escape hatch. |
+| D3-3 | should-fix | PEER-1 | scripts/llm-dev:1622 | Survives. `required_current_version_banners` accepts absolute or escaping paths and can read/report the first nonblank line from outside the repo; constrain banner paths to repo-relative containment. |
+| D3-4 | should-fix | ADV-3 | scripts/verify-version-bump.sh:80,117,146 | Survives. Alignment's canonical-heading pass stands, but release-like variants using an en dash or capitalized `(Released ...)` can disappear from the tag-parity set; harden or explicitly reject noncanonical release headings. |
+| D3-5 | nit | ADV-2 | scripts/llm-dev:1487 | Downgraded. The spec defines the derived version as the top released CHANGELOG heading, so the out-of-order semantic-newest probe is a changelog-ordering hardening note, not a D.5 blocker. |
+| D3-6 | nit | ADV-4 | scripts/verify-version-bump.sh:198 | Survives as narrow debt. Alignment is right that the grandfather list is exact by version; adversarial is right that version-only keying permits a duplicate grandfathered heading to pass untagged. |
+
+## Preserved blockers
+
+- D3-1: README banner checking can be satisfied by a hidden/current substring while the visible README title remains stale, leaving the core B1 release-integrity drift class open.
+
+## Verdict
+
+Request changes
+
+D3-1 is a concrete false-pass in the target B1 guard, so a D.4 fix round is required before D.5. The should-fix items are not independently blocker-grade, but they should be closed in the same round unless explicitly deferred with rationale.
+tokens used
+59,283
