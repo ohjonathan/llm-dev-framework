@@ -130,7 +130,9 @@ receipts:
   dispatch_batch_id: auto-v1-11-1-docs-truth-D.2-round-2
   supersedes_run_ids:
   - v1-11-1-docs-truth-D.2-codex-adversarial.r1.c20260612T235946Z.50551.e5061d9220f4c96ac14c4448e38b0c63-adversarial
-  supersession_reason: redispatch round 2
+  supersession_reason: redispatch round 3
+  superseded_by_run_id: v1-11-1-docs-truth-D.2-codex-adversarial-r3.r3.c20260613T002232Z.91910.b4c8df4c7e4d52d95f8a84ed9696fe4f-adversarial
+  superseded_at: '2026-06-13T00:26:34Z'
 - run_id: v1-11-1-docs-truth-D.5-gemini-verifier.r1.c20260613T001921Z.81869.b0373c85f51d5bddd36eab5b508e1487-verifier
   dispatch_id: v1-11-1-docs-truth-D.5-gemini-verifier
   capture_id: v1-11-1-docs-truth-D.5-gemini-verifier.r1.c20260613T001921Z.81869.b0373c85f51d5bddd36eab5b508e1487
@@ -159,3 +161,37 @@ receipts:
   dispatch_result_path: review-board/v1-11-1-docs-truth-dispatch-result.yaml
   artifact_source: raw_stdout
   dispatch_batch_id: auto-v1-11-1-docs-truth-D.5-round-1
+- run_id: v1-11-1-docs-truth-D.2-codex-adversarial-r3.r3.c20260613T002232Z.91910.b4c8df4c7e4d52d95f8a84ed9696fe4f-adversarial
+  dispatch_id: v1-11-1-docs-truth-D.2-codex-adversarial-r3
+  capture_id: v1-11-1-docs-truth-D.2-codex-adversarial-r3.r3.c20260613T002232Z.91910.b4c8df4c7e4d52d95f8a84ed9696fe4f
+  deliverable_id: v1-11-1-docs-truth
+  phase: D.2
+  round: 3
+  role: adversarial
+  family: codex
+  actual_executed_family: codex
+  provider: codex
+  template_id: 05-review-board-adversarial
+  template_version: 1.0.0
+  prompt_sha256: 8b73e554eccb3e8fe786ea07ef7ebe6ec7b7766fa0b42c7c6aac2f3783e41298
+  input_artifact_sha256: 8b73e554eccb3e8fe786ea07ef7ebe6ec7b7766fa0b42c7c6aac2f3783e41298
+  output_artifact_path: review-board/v1-11-1-docs-truth-D.2-codex-adversarial-r3.md
+  output_artifact_sha256: 52b540fa9b5194e6d8124abeac7c9d208add159f216bc00fca8417ae60c93367
+  transcript_or_log_path: review-board/.raw/v1-11-1-docs-truth-D.2-codex-adversarial-r3.r3.c20260613T002232Z.91910.b4c8df4c7e4d52d95f8a84ed9696fe4f.raw.txt
+  stderr_path: review-board/.raw/v1-11-1-docs-truth-D.2-codex-adversarial-r3.r3.c20260613T002232Z.91910.b4c8df4c7e4d52d95f8a84ed9696fe4f.stderr.txt
+  stderr_sha256: d213bd919b320674f11d0ea348edf150b604c561033eb0204c8b55d2aab11516
+  started_at: '2026-06-13T00:22:32Z'
+  ended_at: '2026-06-13T00:26:34Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/v1-11-1-docs-truth-dispatch-intent.yaml
+  dispatch_result_path: review-board/v1-11-1-docs-truth-dispatch-result.yaml
+  artifact_source: raw_transcript_promoted
+  raw_transcript_sha256: 52b540fa9b5194e6d8124abeac7c9d208add159f216bc00fca8417ae60c93367
+  promoted_artifact_sha256: 52b540fa9b5194e6d8124abeac7c9d208add159f216bc00fca8417ae60c93367
+  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/v1-11-1-docs-truth-D.2-codex-adversarial-r3.md'
+  dispatch_batch_id: auto-v1-11-1-docs-truth-D.2-round-3
+  supersedes_run_ids:
+  - v1-11-1-docs-truth-D.2-codex-adversarial-r2.r2.c20260613T001246Z.71545.a2f600e5e27f13728cfc10357749a86e-adversarial
+  supersession_reason: redispatch round 3

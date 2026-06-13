@@ -480,3 +480,95 @@ results:
     denied_models: []
     allowed_models: []
     active: false
+- dispatch_id: v1-11-1-docs-truth-D.2-codex-adversarial-r3
+  capture_id: v1-11-1-docs-truth-D.2-codex-adversarial-r3.r3.c20260613T002232Z.91910.b4c8df4c7e4d52d95f8a84ed9696fe4f
+  round: 3
+  family: codex
+  actual_executed_family: codex
+  role: adversarial
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.139.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.139.0
+  provider_probe_hash: sha256:d9c31d7af3bfe91d559cf96862eb7940ef91c98adf82f9008c9454a021b2b845
+  model_id: auto
+  resolved_model: gpt-5.5
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - '-'
+  prompt_path: review-board/.prompts/v1-11-1-docs-truth-D.2-codex-adversarial-r3.r3.c20260613T002232Z.91910.b4c8df4c7e4d52d95f8a84ed9696fe4f.md
+  prompt_sha256: sha256:8b73e554eccb3e8fe786ea07ef7ebe6ec7b7766fa0b42c7c6aac2f3783e41298
+  stdin_path: review-board/.prompts/v1-11-1-docs-truth-D.2-codex-adversarial-r3.r3.c20260613T002232Z.91910.b4c8df4c7e4d52d95f8a84ed9696fe4f.md
+  stdin_sha256: sha256:8b73e554eccb3e8fe786ea07ef7ebe6ec7b7766fa0b42c7c6aac2f3783e41298
+  exit_code: 0
+  started_at: '2026-06-13T00:22:32Z'
+  ended_at: '2026-06-13T00:26:34Z'
+  raw_output_path: review-board/.raw/v1-11-1-docs-truth-D.2-codex-adversarial-r3.r3.c20260613T002232Z.91910.b4c8df4c7e4d52d95f8a84ed9696fe4f.raw.txt
+  raw_output_hash: sha256:52b540fa9b5194e6d8124abeac7c9d208add159f216bc00fca8417ae60c93367
+  stderr_path: review-board/.raw/v1-11-1-docs-truth-D.2-codex-adversarial-r3.r3.c20260613T002232Z.91910.b4c8df4c7e4d52d95f8a84ed9696fe4f.stderr.txt
+  stderr_hash: sha256:d213bd919b320674f11d0ea348edf150b604c561033eb0204c8b55d2aab11516
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/v1-11-1-docs-truth-D.2-codex-adversarial-r3.md
+  artifact_sha256: sha256:52b540fa9b5194e6d8124abeac7c9d208add159f216bc00fca8417ae60c93367
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.5
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-06-13T00:22:32Z'
+    ended_at: '2026-06-13T00:26:34Z'
+    detected_429: false
+    stderr_tail_200: 'rify-live-docs: PASS`. |
+
+      | Required command: full suite | Passed | `bash scripts/verify-all.sh` completed
+      with `verify-all: PASSED`. |
+
+
+      ## New Findings
+
+
+      None.
+
+
+      ## Verdict
+
+
+      Approve
+
+      tokens used
+
+      114,388'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_transcript_promoted
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  raw_transcript_sha256: sha256:52b540fa9b5194e6d8124abeac7c9d208add159f216bc00fca8417ae60c93367
+  promoted_artifact_sha256: sha256:52b540fa9b5194e6d8124abeac7c9d208add159f216bc00fca8417ae60c93367
+  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/v1-11-1-docs-truth-D.2-codex-adversarial-r3.md'
+  intent_model_restrictions:
+    family: codex
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
