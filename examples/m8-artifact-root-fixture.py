@@ -45,8 +45,11 @@ hold under both legacy and configured modes.
 Runs as a self-test under verify-all.sh.
 """
 
+import atexit
 import os
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 
@@ -286,7 +289,18 @@ def main():
     # Use a concrete repo_root with actual filesystem presence so
     # .resolve() normalizes correctly across POSIX variants (/var ↔
     # /private/var on macOS).
-    real_repo = Path(__file__).resolve().parent.parent.parent.parent
+    #
+    # P2 remediation (external review): the old derivation walked four
+    # parents from __file__, which COLLAPSES to /tmp when the suite runs
+    # from a /tmp worktree — and then `../../tmp/evil` resolves back
+    # INSIDE the collapsed root, inverting the escape-rejection cases.
+    # A dedicated, uniquely-named synthetic root under mkdtemp is
+    # immune: the `..`-escapes climb out of it regardless of where the
+    # suite runs, and it has real filesystem presence for .resolve().
+    _synth_parent = tempfile.mkdtemp(prefix="m8-artifact-root-fixture-")
+    atexit.register(shutil.rmtree, _synth_parent, ignore_errors=True)
+    real_repo = Path(_synth_parent) / "synthetic-repo-root"
+    real_repo.mkdir(parents=True, exist_ok=True)
 
     # Sub-case 6.a — escape via `..`: must be rejected.
     if validate_root_in_repo(real_repo, "../outside"):

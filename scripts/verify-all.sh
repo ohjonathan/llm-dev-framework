@@ -1199,6 +1199,22 @@ else
 fi
 echo
 
+# v1.12.0 P1 import-shadow remediation (external review): every _lib
+# consumer must fail closed when its _lib path lacks the module rather
+# than importing an ambient shim.
+echo "::: lib-import-guard-fixture.sh :::"
+if bash "$bundle/examples/lib-import-guard-fixture.sh"; then
+  :
+else
+  rcv=$?
+  if [[ "$rcv" -eq 2 ]]; then
+    skipped+=("lib-import-guard-fixture.sh")
+  else
+    failed+=("lib-import-guard-fixture.sh")
+  fi
+fi
+echo
+
 # v1.11.0 (issue #64 items 1/3/4/6): gate-ergonomics + review-seat
 # fixtures. Each is temp-dir sandboxed and soft-skips (exit 2) when
 # python3/pyyaml is unavailable.

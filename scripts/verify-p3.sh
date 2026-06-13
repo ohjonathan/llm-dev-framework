@@ -55,15 +55,39 @@ from collections import defaultdict
 # v1.12.0 (C1): provider-equivalence + semver primitives live in the
 # shared _lib modules — verify-p3 no longer carries its own copies
 # (the v1.11.1 R1 board proved per-file copies drift).
-sys.path.insert(0, os.path.join(os.environ["LLM_DEV_BUNDLE"], "scripts", "_lib"))
-from provider_equivalence import (  # noqa: E402
-    provider_of as _lib_provider_of,
-    equivalence_class as _lib_equivalence_class,
-    same_provider as _lib_same_provider,
-    norm_provider_stem as _lib_norm_provider_stem,
-    norm_equivalence_class as _lib_norm_equivalence_class,
-)
-from semver import version_tuple as _lib_version_tuple  # noqa: E402
+import importlib.util as _ilu  # noqa: E402
+
+
+def _load_lib_module(_lib_dir, _name):
+    # v1.12.0 P1 import-shadow remediation (external review): load
+    # shared _lib modules by ABSOLUTE PATH under the verified bundle —
+    # never via sys.path — so a copied script with a missing _lib and
+    # ambient shim modules cannot shadow a safety predicate. A missing
+    # module is a HARD fail (fail-closed even under verify-all's
+    # exit-2-is-skip semantics), not a silent fall-through. This
+    # bootstrap loader is the one piece deliberately replicated across
+    # _lib consumers: it protects the single-sourced modules and cannot
+    # itself live in _lib without the shadowing risk it prevents.
+    _p = os.path.join(str(_lib_dir), _name + ".py")
+    if not os.path.isfile(_p):
+        sys.exit(
+            "verify-p3: framework _lib module missing: " + _p
+            + " — refusing to import from elsewhere (check framework_path)"
+        )
+    _spec = _ilu.spec_from_file_location("_llmdev_lib_" + _name, _p)
+    _mod = _ilu.module_from_spec(_spec)
+    _spec.loader.exec_module(_mod)
+    return _mod
+
+
+_lib_dir = os.path.join(os.environ["LLM_DEV_BUNDLE"], "scripts", "_lib")
+_pe = _load_lib_module(_lib_dir, "provider_equivalence")
+_lib_provider_of = _pe.provider_of
+_lib_equivalence_class = _pe.equivalence_class
+_lib_same_provider = _pe.same_provider
+_lib_norm_provider_stem = _pe.norm_provider_stem
+_lib_norm_equivalence_class = _pe.norm_equivalence_class
+_lib_version_tuple = _load_lib_module(_lib_dir, "semver").version_tuple
 
 paths = sys.argv[1:]
 overall_rc = 0

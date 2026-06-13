@@ -104,7 +104,7 @@ the rollback knobs.
 | `playbook.md` | Operator walkthrough: how to wire the templates together |
 | `tokens.md` | Canonical `<ANGLE_UPPER>` substitution-token glossary |
 | `templates/00`-`24` | Per-phase / per-role meta-prompt templates (spec, spec-review, implementation, code-review, plus pre-A entry points, product lens, meta-orchestrator, etc.) |
-| `manifest/deliverable-manifest.schema.yaml` | Typed YAML schema for a deliverable (additive, version-gated fields through v1.11.1 — new requirements bind only at new manifest_version values) |
+| `manifest/deliverable-manifest.schema.yaml` | Typed YAML schema for a deliverable (additive, version-gated fields through v1.12.0 — new requirements bind only at new manifest_version values) |
 | `manifest/example-manifest.yaml` | Worked v1.0.0-shape example (non-user-facing) |
 | `manifest/example-user-facing-manifest.yaml` | Worked v1.1-shape example with Product lens |
 | `scripts/llm-dev` | Repo-local adopter wrapper (resolves the framework via `.llm-dev/config.yaml`) |
