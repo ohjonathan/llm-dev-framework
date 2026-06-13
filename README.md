@@ -1,4 +1,4 @@
-# LLM Development Framework — v1.11.0
+# LLM Development Framework — v1.12.0
 
 A portable, project-agnostic meta-prompt framework for LLM-driven
 software development. Adopt it into any repo, point it at the model
@@ -9,14 +9,20 @@ execution receipts, strict-P3 review-board cardinality, and honest
 provider-limited fallback modes when your CLI fleet can't satisfy
 strict-P3.
 
-v1.11.0 — **Adopter Retro Ergonomics** — closes the issue #64
-company-os Phase E retro backlog: scoped cleanliness gates, dispatch
-stdout shape preflight (`llm-dev lint-artifact`), gate environment
-declarations (`gate_env[]`), exemption-aware forbidden-symbol gates,
-code-first implementation sequencing, review-seat planning, and
-supplemental reviews — all additive; existing v1.0.0–v1.10.3 manifests
-validate and behave unchanged. Per-release detail lives in
-[`CHANGELOG.md`](CHANGELOG.md); adopter upgrade paths live in
+v1.12.0 — **Lib Consolidation** — makes `scripts/_lib/`
+(`provider_equivalence`, `semver`, `visible_text`) the single source of
+truth for predicate logic that had been copied across the verifiers,
+adds the embedded-python ceiling and review-board archival policies,
+and folds in a post-merge external-review remediation (fail-closed
+`_lib` loading, fixture path-independence, doc-truth fixes). It builds
+on v1.11.1 — **Verifier Correctness, Release Integrity & Docs Truth** —
+which closed the 2026-06-11 framework-review findings (strict-mode
+verifiers, provider-equivalence hardening, the `verify-live-docs`
+watchdog and CHANGELOG↔tag parity, and a README/spec/tokens
+truth-up). Both releases are fully additive: existing v1.0.0–v1.11.0
+manifests and v1–v4 receipt inventories validate and behave unchanged.
+Per-release detail lives in [`CHANGELOG.md`](CHANGELOG.md); adopter
+upgrade paths live in
 [`docs/adopter-v1-11-0-upgrade-guide.md`](docs/adopter-v1-11-0-upgrade-guide.md)
 and [`docs/adopter-v1-10-0-upgrade-guide.md`](docs/adopter-v1-10-0-upgrade-guide.md).
 

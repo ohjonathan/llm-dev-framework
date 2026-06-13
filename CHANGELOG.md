@@ -3,6 +3,117 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
+## v1.12.0 — Lib Consolidation (released 2026-06-13)
+
+- Closes the 2026-06-11 framework-review track C (the completeness
+  critic's "single biggest opportunity") plus the debt queued by the
+  three v1.11.1 slices. Fully additive: existing v1.0.0–v1.11.1
+  manifests and v1–v4 receipt inventories validate and behave
+  unchanged; the literal provider-equivalence predicate tier is
+  byte-identical, so every shipped receipt re-validates.
+- `scripts/_lib/` consolidation (C1): `provider_equivalence.py`,
+  `semver.py`, and `visible_text.py` become the single source of truth
+  for logic that was copied across `verify-p3.sh`,
+  `verify-lifecycle.sh`, `verify-lifecycle-claim.sh`,
+  `verify-live-docs`, and `append-supplemental-review.sh`. The
+  v1.11.1 R1 board proved per-file copies drift (one copy gained a
+  normalization fix another missed); the modules end that class.
+  - `provider_equivalence.py` carries BOTH predicate tiers: the
+    historical literal-stem tier (byte-stable for every shipped
+    receipt) and the v1.11.1+ normalized tier, which now NFKC-folds
+    so fullwidth lookalikes (e.g. `ＧＰＴ`) resolve to their ASCII
+    vendor class on the version-gated paths — closing the v1.11.1 R1
+    round-2 open question.
+  - `visible_text.py` is the eleven-round v1.11.1 R2 banner-guard
+    machinery, plus closure of that round's queued footnote-label
+    vector (`[^v1.2.3]` renders as a marker, not text, and is
+    stripped).
+- Shared fixture harness (C2): `examples/_fixture_lib.py`
+  (bundle-root discovery, sha256, run-and-expect-exit), consumed
+  opportunistically; `examples/lib-primitives-fixture.py` pins the
+  three modules' contracts directly (18 assertions) and is wired into
+  `verify-all.sh`.
+- Embedded-python ceiling (C3): `framework.md` records that new
+  embedded Python ≥ ~30 lines goes in `scripts/_lib/`, not a shell
+  heredoc (the verdict_shape.py precedent); the three giant scripts
+  migrate opportunistically per touching fix, never by flag-day
+  rewrite.
+- Hygiene (B6): `docs/review-board-archival-policy.md`
+  (relocation-with-rebinding, never deletion); the tracked
+  `.scratch-v1-9-5/` debt removed.
+- External-review remediation (post-merge ChatGPT pass, an additional
+  non-author review family): P1a — the four `_lib` consumers load
+  shared modules by ABSOLUTE PATH under the verified bundle (no
+  `sys.path` shadow surface) and FAIL CLOSED on a missing module
+  (`examples/lib-import-guard-fixture.sh` proves each consumer refuses
+  a planted shim instead of false-passing a same-provider check); P2 —
+  `examples/m8-artifact-root-fixture.py` derives its synthetic repo
+  root from `mkdtemp` instead of a parent-walk that collapsed toward
+  `/tmp` in worktrees; P3 — four spec headers and the README schema
+  row corrected to current state.
+- `manifest_version` enum widened to `1.12.0` (additive). PROVENANCE.md
+  records the three new normative `_lib` modules (adopters MUST NOT
+  fork).
+
+## v1.11.1 — Verifier Correctness, Release Integrity & Docs Truth (released 2026-06-13)
+
+- Closes the 2026-06-11 framework-review findings across three
+  dogfooded slices. Fully additive: every tightening is version-gated
+  at `manifest_version >= 1.11.1`, so existing v1.0.0–v1.11.0
+  manifests and v1–v4 receipt inventories validate and behave
+  unchanged.
+- R1 — verifier correctness:
+  - A1: `set -euo pipefail` in `verify-lifecycle.sh` and
+    `verify-gate-commands.sh`, closing a live false pass where a
+    malformed manifest left an empty rows file and the gate runner
+    still exited `OK (0 passed)`. Expected-fail gates stay tolerated
+    and large gate output is SIGPIPE-safe under pipefail.
+  - A2: `verify-p3.sh`'s `reviewer_family_substitutes` adversarial
+    check applies the ADR 0007 §4 vendor-equivalence predicate
+    (and, post-board, normalized stems) so a `gpt-*` substitute no
+    longer slips past a `codex-*` author. FAIL at >= 1.11.1, WARN
+    below.
+  - A3: `verify-lifecycle.sh` strict-p3 fails closed with named
+    diagnostics when a declared B.1/D.2 carries no (non-empty-family)
+    engineering-role assignment; pre-1.7.1 diagnostics byte-identical.
+  - A7: the deliverable schema gates `proposal_verdict` /
+    `triage_report` / `validation_run_report` on `pre_a.entry` via
+    `allOf` blocks, version-gated as "not in the frozen pre-1.11.1
+    enum list" so future versions inherit enforcement.
+- R2 — release integrity:
+  - B1: `verify-live-docs` sweeps `README.md`, derives
+    `current_version` from the CHANGELOG top released heading (the
+    hardcoded literal had gone two releases stale), enforces a
+    first-line current-version banner, and is wired into
+    `verify-all.sh` — the watchdog now actually runs. The banner guard
+    survived an eleven-round adversarial closure loop (regex → parser).
+  - B2: `verify-version-bump.sh` enforces CHANGELOG↔git-tag parity —
+    every released CHANGELOG entry must have a `v<version>` tag (this
+    caught the v1.10.3-class "released but never tagged" drift). A
+    frozen grandfather list names nine never-tagged pre-discipline
+    releases (v1.0.0–v1.4.2, v1.9.2). Post-board (P1b): the newest
+    released entry is exempt ONLY under `--allow-untagged-newest`
+    (passed by `verify-all` in the PR window); default + `--remote`
+    release preflight hard-fail on an untagged newest release, so the
+    drift cannot recur silently for the newest version either.
+  - A4: temp-file EXIT-trap cleanup in `scripts/llm-dev` and
+    `install-adopter.sh`. A5: `config_get` escapes its key before
+    sed-ERE interpolation.
+- R3 — docs truth:
+  - B3: README release detail single-sourced to CHANGELOG (the
+    triple-maintained per-release prose was how the README drifted);
+    current-release banner mechanically checked by B1.
+  - B4: the fast-path unanimity predicate consolidated into
+    `framework.md § P3` as the single normative home; `playbook.md`
+    reduced to mechanics + pointer (it had drifted). P3-composition
+    and external-dispatch passages gain normative-home pointers.
+  - B5: `tokens.md` grammar blesses bare references to declared list
+    tokens (what `verify-tokens.sh` already normalizes). The
+    lifecycle-receipt `role` enum gains a deliberate-narrowing comment;
+    the playbook documents the receipt-bound dispatch flags and the
+    adversarial closure-round discipline.
+- `manifest_version` enum widened to `1.11.1` (additive).
+
 ## v1.11.0 — Adopter Retro Ergonomics (released 2026-06-10)
 
 - Closes the issue #64 company-os Phase E retro backlog — all seven
