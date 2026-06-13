@@ -1,0 +1,199 @@
+manifest_version: "1.11.1"
+id: v1-11-1-docs-truth
+slug: v1-11-1-docs-truth
+summary: "v1.11.1 R3 slice closing findings B3/B4/B5 of the 2026-06-11 framework review plus the receipts-enum documentation gap and two retro-driven playbook additions: (B3) README restructured so release detail lives only in CHANGELOG — per-release sections collapsed to a short Release history with the AGY-substrate clarification, current-release narration with upgrade-guide pointers, Docs Map gains the v1.11.0 guide, and the release-status block names its own mechanical enforcement (the R2 verify-live-docs banner + conflicting-token rules are this slice's acceptance gate); (B4) the fast-path unanimity predicate is consolidated into framework.md P3 as the single normative home using the playbook's precise drifted wording (same-ID rulings agree; no family raises a finding another family explicitly rejects), with the playbook reduced to dispatch mechanics + pointer, and the P3-composition and external-dispatch sections gain normative-home pointers; (B5) tokens.md grammar blesses bare references to declared list tokens, documenting the verify-tokens normalization with no retroactive template churn; the lifecycle-receipt inventory role enum gains a deliberate-narrowing comment; the playbook documents the receipt-bound dispatch flags (R1 retro) and the adversarial closure-round discipline — two-rounds-same-class trigger and severity-capped queue ruling (R2 retro). Docs-only slice; board per R1/R2 precedent under merge_authority: recommendation_only."
+
+deliverable_type: standard
+
+owners:
+  - "Jonathan Oh"
+
+scope:
+  allowed_paths:
+    - manifest/v1.11.1-docs-truth.yaml
+    - README.md
+    - framework.md
+    - playbook.md
+    - tokens.md
+    - manifest/lifecycle-receipt-inventory.schema.yaml
+    - docs/specs/v1.11.1-docs-truth-spec.md
+    - docs/trackers/v1-11-1-docs-truth.md
+    - docs/retros/v1-11-1-docs-truth-retro.md
+    - review-board/v1-11-1-docs-truth-D.2-codex-peer.md
+    - review-board/v1-11-1-docs-truth-D.2-codex-alignment.md
+    - review-board/v1-11-1-docs-truth-D.2-codex-adversarial.md
+    - review-board/v1-11-1-docs-truth-D.3-verdict.md
+    - review-board/v1-11-1-docs-truth-D.4-fix-summary.md
+    - review-board/v1-11-1-docs-truth-D.5-gemini-verifier.md
+    - review-board/v1-11-1-docs-truth-D.6-orchestrator-gate.md
+    - review-board/v1-11-1-docs-truth-dispatch-intent.yaml
+    - review-board/v1-11-1-docs-truth-dispatch-result.yaml
+    - review-board/v1-11-1-docs-truth-lifecycle-receipts.yaml
+    - CHANGELOG.md
+    - ROADMAP.md
+  forbidden_paths:
+    - docs/logs/
+    - scripts/
+    - examples/
+    - manifest/deliverable-manifest.schema.yaml
+  forbidden_symbols: []
+  cleanliness:
+    pathspecs: []   # empty = derive from allowed_paths/artifacts/tracker
+    exclude_pathspecs:
+      - "review-board/.external/"
+  cardinality_assertions:
+    - name: "v1.11.1 R3 spec exists"
+      command: "test -f docs/specs/v1.11.1-docs-truth-spec.md && echo OK"
+      expect: "literal:OK"
+    - name: "fast-path predicate has exactly one normative home (framework.md)"
+      command: "grep -c 'same-ID' framework.md"
+      expect: "eq:1"
+    - name: "playbook fast-path passage points at the normative home"
+      command: "grep -c 'single normative home' playbook.md"
+      expect: "gte:1"
+    - name: "tokens grammar blesses bare list-token references"
+      command: "grep -c 'Bare references to declared list tokens' tokens.md"
+      expect: "eq:1"
+    - name: "receipts role enum carries the deliberate-narrowing comment"
+      command: "grep -c 'DELIBERATELY narrower' manifest/lifecycle-receipt-inventory.schema.yaml"
+      expect: "eq:1"
+    - name: "playbook documents the receipt-bound dispatch flags"
+      command: "grep -c 'Receipt-bound dispatches' playbook.md"
+      expect: "eq:1"
+    - name: "playbook records the closure-round discipline"
+      command: "grep -c 'Adversarial closure-round discipline' playbook.md"
+      expect: "eq:1"
+    - name: "README Docs Map links the v1.11.0 upgrade guide"
+      command: "grep -c 'adopter-v1-11-0-upgrade-guide' README.md"
+      expect: "gte:2"
+
+artifacts:
+  spec: "docs/specs/v1.11.1-docs-truth-spec.md"
+  family_verdict: "review-board/v1-11-1-docs-truth-<phase>-<family>-<role>.md"
+  canonical_verdict: "review-board/v1-11-1-docs-truth-<phase>-verdict.md"
+  fix_summary: "review-board/v1-11-1-docs-truth-D.4-fix-summary.md"
+  verification: "review-board/v1-11-1-docs-truth-D.5-<family>-verifier.md"
+  final_approval: "review-board/v1-11-1-docs-truth-D.6-orchestrator-gate.md"
+  retro: "docs/retros/v1-11-1-docs-truth-retro.md"
+
+model_assignments:
+  - phase: "A"
+    assignments:
+      claude: spec-author
+  - phase: "C"
+    assignments:
+      claude: implementation-author
+  - phase: "D.2"
+    assignments:
+      codex: peer
+      codex_alignment: alignment
+      codex_adversarial: adversarial
+  - phase: "D.5"
+    assignments:
+      gemini: verifier
+  - phase: "E"
+    assignments:
+      claude: retro
+
+merge_authority:
+  mode: recommendation_only
+
+cross_repo_dependencies: []
+historical_receipt_gaps: []
+gate_only_invariants: []
+convergence_metrics: []
+re_adjudication_queue: []
+
+smoke_checks:
+  - phase: "C"
+    checks:
+      - name: "live-docs sweep green on the restructured README (R2 checker = R3 acceptance gate)"
+        command: "scripts/llm-dev verify-live-docs"
+        expect: "exit-0"
+      - name: "token glossary still verifier-clean after the grammar addition"
+        command: "bash scripts/verify-tokens.sh"
+        expect: "exit-0"
+      - name: "full conformance suite passes"
+        command: "bash scripts/verify-all.sh"
+        expect: "exit-0"
+
+regression_guards:
+  - name: "RG-v1111-r3-live-docs: restructured README passes the mechanical banner + token rules"
+    command: "scripts/llm-dev verify-live-docs"
+    owns_deliverable_id: v1-11-1-docs-truth
+  - name: "RG-v1111-r3-suite: docs edits break no verifier"
+    command: "bash scripts/verify-all.sh"
+    owns_deliverable_id: v1-11-1-docs-truth
+
+gate_prerequisites:
+  - id: G-test-1
+    category: test
+    description: "Full conformance gate passes end-to-end on the docs-truth edits."
+    verification:
+      command: "bash scripts/verify-all.sh"
+      expect: "exit-0"
+  - id: G-test-2
+    category: test
+    description: "R2's verify-live-docs (banner + conflicting-token rules) passes on the restructured README."
+    verification:
+      command: "scripts/llm-dev verify-live-docs"
+      expect: "exit-0"
+  - id: G-scope-1
+    category: scope
+    description: "Docs-only slice: no script, example, or deliverable-schema changes."
+    verification:
+      command: "git diff feat/v1-11-1-release-integrity..HEAD -- scripts/ examples/ manifest/deliverable-manifest.schema.yaml | wc -l | tr -d ' '"
+      expect: "literal:0"
+  - id: G-cardinality-1
+    category: cardinality
+    description: "The fast-path predicate's precise wording appears exactly once across framework.md + playbook.md (single normative home)."
+    verification:
+      command: "cat framework.md playbook.md | grep -c 'same-ID rulings agree'"
+      expect: "eq:1"
+  - id: G-blocker-1
+    category: blocker-closure
+    description: "Blocker closure: the latest adversarial round verdict for this slice is a bare Approve."
+    verification:
+      command: "awk '/^## Verdict/{found=1; next} found && NF {print; exit}' \"$(ls -t review-board/v1-11-1-docs-truth-D.2-codex-adversarial*.md | head -1)\""
+      expect: "literal:Approve"
+  - id: G-branch-1
+    category: branch
+    description: "Working tree clean within deliverable scope (v1.11.0 scoped clean-tree gate)."
+    verification:
+      command: "bash scripts/clean-tree-scoped.sh --manifest manifest/v1.11.1-docs-truth.yaml"
+      expect: "exit-0"
+  - id: G-verdict-1
+    category: verdict-presence
+    description: "D.3 canonical verdict artifact exists."
+    verification:
+      command: "test -f review-board/v1-11-1-docs-truth-D.3-verdict.md && echo OK"
+      expect: "literal:OK"
+  - id: G-verdict-2
+    category: verdict-presence
+    description: "D.6 orchestrator gate exists and records the honest lifecycle-mode status string."
+    verification:
+      command: "test -f review-board/v1-11-1-docs-truth-D.6-orchestrator-gate.md && grep -c 'recommendation_only' review-board/v1-11-1-docs-truth-D.6-orchestrator-gate.md"
+      expect: "gte:1"
+
+self_review_caveats: []
+consolidation_mode: external
+
+tracker:
+  path: "docs/trackers/v1-11-1-docs-truth.md"
+  columns: ["phase", "owner", "status", "artifact", "evidence", "timestamp"]
+
+branch_map:
+  default: "feat/v1-11-1-docs-truth"
+
+references:
+  - path: "docs/specs/v1.11.1-docs-truth-spec.md"
+    relevance: "This slice's spec — problem statement, change table, AC list."
+  - path: "docs/retros/v1-11-1-verifier-correctness-retro.md"
+    relevance: "R1 retro — source of the receipt-bound dispatch documentation item."
+  - path: "docs/retros/v1-11-1-release-integrity-retro.md"
+    relevance: "R2 retro — source of the closure-round discipline guidance; its verify-live-docs is this slice's acceptance gate."
+
+sibling_deliverable_ids:
+  - v1-11-1-verifier-correctness
+  - v1-11-1-release-integrity
+review_rounds: []

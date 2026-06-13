@@ -203,6 +203,14 @@ properties:
           default: 1
 
         role:
+          # DELIBERATELY narrower than the manifest schema's role_label
+          # enum (16 roles): strict-P3 receipts exist only for phases
+          # B.1/B.2/D.2/D.5, which use exactly these four roles.
+          # D.3/D.4/D.6 decision artifacts are recorded as
+          # orchestrator_artifacts (canonical-consolidator/fix-author/
+          # final-approval), NOT as receipts. Do not "complete" this
+          # enum by copying role_label in — the narrowing is the
+          # contract (v1.11.1 clarification).
           description: Engineering review or verifier role.
           type: string
           enum: [peer, alignment, adversarial, verifier]

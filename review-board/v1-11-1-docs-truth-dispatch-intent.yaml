@@ -1,0 +1,149 @@
+# v1-11-1-docs-truth — dispatch intent (v1.3+ external-CLI uniform).
+#
+# Review of the v1.11.1 R3 docs-truth slice (commit 7a3958a on
+# feat/v1-11-1-docs-truth, stacked on R2 / PR #71). Docs-only.
+# Spec: docs/specs/v1.11.1-docs-truth-spec.md
+# Manifest: manifest/v1.11.1-docs-truth.yaml
+#
+# Author family: claude (excluded per P3). Two non-author families →
+# framework-lifecycle mode, recommendation_only (R1/R2 precedent).
+# D.5 dispatches Gemini-direct per the recorded AGY/F35 incident.
+
+authoring_session_family: claude
+
+artifact_root: review-board
+
+dispatches:
+
+  - dispatch_id: v1-11-1-docs-truth-D.2-codex-peer
+    family: codex
+    role: peer
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1-11-1-docs-truth-D.2-codex-peer.md
+    prompt_path: review-board/.prompts/v1-11-1-docs-truth-D.2-codex-peer.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Peer review (craft stance): prose quality, internal-link
+      validity, and reader-flow of the README restructure; clarity of
+      the new playbook/tokens passages.
+    status: pending
+
+  - dispatch_id: v1-11-1-docs-truth-D.2-codex-alignment
+    family: codex
+    role: alignment
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1-11-1-docs-truth-D.2-codex-alignment.md
+    prompt_path: review-board/.prompts/v1-11-1-docs-truth-D.2-codex-alignment.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Alignment review: spec-to-diff parity; scope discipline;
+      RATIFY-OR-REJECT the B4 normative decision (fast-path predicate
+      consolidated into framework.md using the playbook's precise
+      wording); retro-item faithfulness (do the playbook additions
+      accurately document the wrapper guards and the R2 discipline?).
+    status: pending
+
+  - dispatch_id: v1-11-1-docs-truth-D.2-codex-adversarial
+    family: codex
+    role: adversarial
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1-11-1-docs-truth-D.2-codex-adversarial.md
+    prompt_path: review-board/.prompts/v1-11-1-docs-truth-D.2-codex-adversarial.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Adversarial review (docs-only): hunt for FACTUAL claims in the
+      changed docs that contradict the code or evidence — commands
+      that do not exist, flags misdocumented, claims the verifiers do
+      not enforce, links to missing files, and any stale-version
+      statement the mechanical rules miss.
+    status: pending
+
+  - dispatch_id: v1-11-1-docs-truth-D.3-codex-meta-consolidator
+    family: codex
+    role: meta-consolidator
+    review_mode: meta-consolidation
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1-11-1-docs-truth-D.3-verdict.md
+    prompt_path: review-board/.prompts/v1-11-1-docs-truth-D.3-codex-meta-consolidator.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Meta-consolidation of the three D.2 lens verdicts into the
+      canonical D.3 verdict.
+    status: pending
+
+  # --- Phase D.2 round 2 — Adversarial closure check ---
+  - dispatch_id: v1-11-1-docs-truth-D.2-codex-adversarial-r2
+    family: codex
+    role: adversarial
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1-11-1-docs-truth-D.2-codex-adversarial-r2.md
+    prompt_path: review-board/.prompts/v1-11-1-docs-truth-D.2-codex-adversarial-r2.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Round-2 narrow closure check on the D.4 docs fixes (D3-1..D3-8);
+      probe changed prose for new factual contradictions.
+    status: pending
+
+  # --- Phase D.2 round 3 — Final closure check ---
+  - dispatch_id: v1-11-1-docs-truth-D.2-codex-adversarial-r3
+    family: codex
+    role: adversarial
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1-11-1-docs-truth-D.2-codex-adversarial-r3.md
+    prompt_path: review-board/.prompts/v1-11-1-docs-truth-D.2-codex-adversarial-r3.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Round-3 final closure: ADV-R2-1/R2-2 fixed (invented status
+      string eliminated everywhere; counts exact).
+    status: pending
+
+  - dispatch_id: v1-11-1-docs-truth-D.5-gemini-verifier
+    family: gemini
+    role: verifier
+    review_mode: verification
+    expected_provider: gemini
+    expected_cli: gemini
+    legacy_execution_cli_override_reason: >-
+      AGY substrate streams tool-use narration to stdout and
+      structurally fails the F35 verdict-shape contract on this host
+      (v1-11-1-verifier-correctness D.5 incident). Gemini-direct is the
+      documented operator path for verdict-shaped dispatches.
+    expected_model: auto
+    expected_artifact: review-board/v1-11-1-docs-truth-D.5-gemini-verifier.md
+    prompt_path: review-board/.prompts/v1-11-1-docs-truth-D.5-gemini-verifier.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Independent verification of the five spec § 3 acceptance
+      criteria. Static-inspection cap.
+    status: pending

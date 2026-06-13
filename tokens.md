@@ -32,6 +32,21 @@ template-local schema placeholders explicitly reserved (currently only
 | `{{#if TOKEN}}…{{/if}}` | Conditional block. The body renders only if `TOKEN` is defined and non-empty. Used when an optional token appears inline in prose. | Orchestrator/generator removes the block or emits the body. |
 | `{{#unless TOKEN}}…{{/unless}}` | Inverse conditional. Body renders only when `TOKEN` is undefined or empty. | Orchestrator/generator emits the body or removes it. |
 
+### Bare references to declared list tokens (v1.11.1 clarification)
+
+A template MAY reference a token declared as `<TOKEN[]>` /
+`<TOKEN:LIST>` using the bare form `<TOKEN>` when the surrounding
+context already establishes list rendering (e.g., the token stands
+alone inside a fenced block or after a bullet marker). The glossary
+entry's declared form remains authoritative for the token's TYPE;
+`verify-tokens.sh` normalizes `[]` / `:LIST` / `?` suffixes on both
+sides before comparing, so bare references resolve to their declared
+glossary entries mechanically. Dozens of such bare references exist
+across shipped templates (58 references across 21 template files at
+the v1.11.1 count); they are valid and are NOT to be churned to suffixed forms
+retroactively. New templates SHOULD prefer the
+suffixed form where it does not hurt readability.
+
 ### Multiline and list rendering
 
 - Lists never render inline inside markdown tables. Templates that need a
