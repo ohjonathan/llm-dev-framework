@@ -1159,6 +1159,31 @@ for v111_fixture in \
   echo
 done
 
+# v1.11.1 verifier-correctness fixtures: adversarial-substitute
+# provider equivalence (verify-p3), strict-mode false-pass closure
+# (verify-gate-commands), hollow hard-required phases
+# (verify-lifecycle), and pre-A artifact schema gating. Each is
+# temp-dir sandboxed and prints its own SKIP when a dependency is
+# missing.
+for v1111_fixture in \
+  p3-substitute-equivalence-fixture.sh \
+  gate-commands-strict-fixture.sh \
+  lifecycle-hollow-phase-fixture.sh \
+  pre-a-schema-gating-fixture.sh; do
+  echo "::: $v1111_fixture :::"
+  if bash "$bundle/examples/$v1111_fixture"; then
+    :
+  else
+    rcv=$?
+    if [[ "$rcv" -eq 2 ]]; then
+      skipped+=("$v1111_fixture")
+    else
+      failed+=("$v1111_fixture")
+    fi
+  fi
+  echo
+done
+
 # v1.7.0 F36 (Issue #17 + #18): wrapper-integration fixture covering
 # the four hardening recovery paths: Gemini stderr-429 shape-gated
 # recovery (verdict-shaped stdout + 429 stderr → caveat, completed);

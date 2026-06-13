@@ -60,7 +60,11 @@
 # sha256 ties execution to bytes but the receipt is unsigned; HMAC /
 # GitHub attestation is the CI hardening path and remains future work.
 
-set -uo pipefail
+# v1.11.1: full strict mode (-e added). The bash layer is argument
+# parsing + dependency guards + a single python3 heredoc whose exit
+# status is the script's; -e protects any future bash added after the
+# heredoc from swallowing a python failure.
+set -euo pipefail
 
 mode=""
 manifest_path=""
@@ -1147,16 +1151,48 @@ if mode == "strict-p3":
     if v171_required_phase_clarity:
         # Per-phase diagnostics — operator can see exactly which phase
         # they are missing without inspecting the model_assignments block.
+        #
+        # v1.11.1: presence alone is not enough. A phase entry that
+        # declares no engineering-role assignment ("hollow") used to
+        # pass these checks while contributing zero expected receipts,
+        # so a standalone verify-lifecycle run never demanded that
+        # phase's evidence (verify-p3 catches the same manifest on
+        # family cardinality, but the lifecycle gate must fail closed
+        # on its own). Safe at >=1.7.1: any manifest passing the
+        # documented four-check flow already has non-hollow B.1/D.2.
+        def _engineering_role_present(phase_name):
+            # D.4 fix for D.2 review ADV-1: an engineering role keyed by
+            # an empty family ({"": peer}) must not count — empty
+            # families are dropped by the expected-tuple builder below,
+            # so they contribute no receipts and the phase is still
+            # hollow in evidence terms.
+            return any(
+                fam and (role or "").strip() in ENGINEERING_ROLES
+                for fam, role in collect_assignments(phase_name).items()
+            )
+
         if "B.1" not in phases_present:
             fail("B.1 hard-required for strict-P3 (spec-review family)")
             diag("declare engineering roles peer/alignment/adversarial under phase: B.1 in model_assignments")
             diag("B.3 / D.3 consolidation absence is permitted only under consolidation_mode: fast-path; D.6 final approval is separate from family-dispatch evidence")
             emit_status("manifest_valid")
             sys.exit(1)
+        if not _engineering_role_present("B.1"):
+            fail("B.1 present but hollow for strict-P3 (no engineering-role assignments)")
+            diag("phase B.1 is declared in model_assignments but carries no peer/alignment/adversarial assignment; a hollow phase contributes no expected receipts and cannot count as spec-review evidence")
+            diag("declare engineering roles peer/alignment/adversarial under phase: B.1 in model_assignments")
+            emit_status("manifest_valid")
+            sys.exit(1)
         if "D.2" not in phases_present:
             fail("D.2 hard-required for strict-P3 (code-review family)")
             diag("declare engineering roles peer/alignment/adversarial under phase: D.2 in model_assignments")
             diag("B.3 / D.3 consolidation absence is permitted only under consolidation_mode: fast-path; D.6 final approval is separate from family-dispatch evidence")
+            emit_status("manifest_valid")
+            sys.exit(1)
+        if not _engineering_role_present("D.2"):
+            fail("D.2 present but hollow for strict-P3 (no engineering-role assignments)")
+            diag("phase D.2 is declared in model_assignments but carries no peer/alignment/adversarial assignment; a hollow phase contributes no expected receipts and cannot count as code-review evidence")
+            diag("declare engineering roles peer/alignment/adversarial under phase: D.2 in model_assignments")
             emit_status("manifest_valid")
             sys.exit(1)
         if not d5_verifier_present:

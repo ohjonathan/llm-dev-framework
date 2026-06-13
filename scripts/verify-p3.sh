@@ -238,6 +238,39 @@ for path in paths:
         def _same_provider(a, b):
             return _equivalence_class(_provider_of(a)) == _equivalence_class(_provider_of(b))
 
+        # D.4 round-2 fix for D.2 review ADV-R2-1: the case-sensitive,
+        # untrimmed _provider_of() let a schema-valid case variant
+        # ("GPT-4: adversarial" against a codex author) bypass the
+        # direct v1.2+ adversarial-family invariant and the
+        # cross_provider_adversarial_passes provider check. At
+        # manifest_version >= 1.11.1 the comparison also runs on
+        # normalized stems (strip + lowercase); below 1.11.1 the
+        # historical case-sensitive behavior is preserved bit-for-bit
+        # (an ungated flip would be a retroactive tightening). The
+        # substitute path above carries the same normalization.
+        _norm_equivalence_gate = _version_tuple(manifest_version) >= (1, 11, 1)
+
+        def _norm_provider_stem(family):
+            # D.4 round-3 fix for D.2 review ADV-R3-1: remove ALL
+            # whitespace (not just leading/trailing) before extracting
+            # the stem — "gpt -4" used to normalize to stem "gpt "
+            # (trailing space), miss the equivalence table, and bypass
+            # the gate. No legitimate family name contains whitespace.
+            if not family:
+                return ""
+            collapsed = "".join(str(family).lower().split())
+            return collapsed.split("-", 1)[0]
+
+        def _same_provider_versioned(a, b):
+            if _same_provider(a, b):
+                return True
+            if _norm_equivalence_gate:
+                return (
+                    _equivalence_class(_norm_provider_stem(a))
+                    == _equivalence_class(_norm_provider_stem(b))
+                )
+            return False
+
         author_providers = {_provider_of(f) for f in author_families if f}
 
         # v1.2 escape hatch (structured; replaces the v1.2.0-RC1 gate-id-prefix
@@ -281,7 +314,7 @@ for path in paths:
             # ADR 0007 §4 (v1.6+): equivalence-class comparison so a waiver
             # declaring provider=gpt against a codex-author (both vendor=openai)
             # is correctly rejected as same-provider.
-            if any(_same_provider(xp_provider, ap) for ap in author_providers):
+            if any(_same_provider_versioned(xp_provider, ap) for ap in author_providers):
                 xp_class = _equivalence_class(_provider_of(xp_provider))
                 author_classes = sorted({_equivalence_class(ap) for ap in author_providers})
                 print(
@@ -335,7 +368,7 @@ for path in paths:
                 # _same_provider() so codex and gpt (both vendor=openai)
                 # are correctly recognized as same-provider against each
                 # other or against any other openai-equivalent author.
-                if any(_same_provider(fam, af) for af in author_families) and phase not in escape_phases:
+                if any(_same_provider_versioned(fam, af) for af in author_families) and phase not in escape_phases:
                     fam_class = _equivalence_class(_provider_of(fam))
                     author_classes = sorted({_equivalence_class(_provider_of(af)) for af in author_families})
                     print(
@@ -594,19 +627,84 @@ for path in paths:
 
             sub_provider = _provider_of(substitute)
             author_providers = {_provider_of(f) for f in author_families if f}
-            if sub_provider in author_providers:
+            # v1.11.1: equivalence-class comparison (ADR 0007 §4) via
+            # _same_provider(), mirroring the direct-assignment adversarial
+            # check and the cross_provider_adversarial_passes waiver check
+            # above. The pre-1.11.1 literal-stem comparison let a substitute
+            # like gpt-* slip past a codex-* author (both vendor=openai).
+            # Additive-compat: equivalence-only hits FAIL at
+            # manifest_version >= 1.11.1 and WARN (non-fatal) below;
+            # literal-stem hits keep failing at every version >= 1.2.0
+            # exactly as before.
+            literal_hit = sub_provider in author_providers
+            # D.4 fix for D.2 review ADV-2: normalize stems (strip +
+            # lowercase) before the equivalence-table lookup so a
+            # case-variant substitute like "GPT-4" cannot bypass the
+            # openai class. The literal comparison above deliberately
+            # stays case-sensitive — it FAILs at >= 1.2.0 and
+            # normalizing it would be an ungated tightening; the
+            # normalized comparison lives only on this version-gated
+            # equivalence path.
+            def _norm_stem(family):
+                # Whitespace-collapsing per ADV-R3-1 — keep in sync
+                # with _norm_provider_stem above (v1.12.0 _lib
+                # consolidation will unify these).
+                if not family:
+                    return ""
+                collapsed = "".join(str(family).lower().split())
+                return collapsed.split("-", 1)[0]
+
+            def _norm_class(family):
+                return _equivalence_class(_norm_stem(family))
+
+            equivalence_hit = any(
+                _norm_class(substitute) == _norm_class(af)
+                for af in author_families
+                if af
+            )
+            if literal_hit or (
+                equivalence_hit
+                and _version_tuple(manifest_version) >= (1, 11, 1)
+            ):
+                sub_class = _norm_class(substitute)
+                author_classes = sorted(
+                    {_norm_class(af) for af in author_families if af}
+                )
+                # D.4 fix for D.2 review PEER-2: the message no longer
+                # recommends cross_provider_adversarial_passes[] — that
+                # waiver is validated for direct adversarial
+                # assignments only; this substitute path does not
+                # consult it.
                 print(
                     f"verify-p3: {path}: reviewer_family_substitutes[{i}] "
-                    f"substitute {substitute!r} (provider {sub_provider!r}) "
-                    f"shares provider with author families "
-                    f"{sorted(author_providers)!r}. v1.2 adversarial-family "
-                    f"invariant applies to substitutes too — pick a "
-                    f"cross-provider substitute or add a "
-                    f"cross_provider_adversarial_passes[] entry covering "
-                    f"this swap.",
+                    f"substitute {substitute!r} (provider {sub_provider!r}, "
+                    f"equivalence class {sub_class!r}) shares a provider "
+                    f"equivalence class with author families "
+                    f"{sorted(author_providers)!r} (classes {author_classes}; "
+                    f"ADR 0007 §4). v1.2 adversarial-family invariant applies "
+                    f"to substitutes too — declare a substitute from a "
+                    f"different vendor (the cross_provider_adversarial_passes[] "
+                    f"waiver applies to direct adversarial assignments, not "
+                    f"substitutes).",
                     file=sys.stderr,
                 )
                 overall_rc = 1
+            elif equivalence_hit:
+                sub_class = _norm_class(substitute)
+                author_classes = sorted(
+                    {_norm_class(af) for af in author_families if af}
+                )
+                print(
+                    f"verify-p3: {path}: WARN: reviewer_family_substitutes[{i}] "
+                    f"substitute {substitute!r} (provider {sub_provider!r}) "
+                    f"resolves to equivalence class {sub_class!r} which matches "
+                    f"an author equivalence class {author_classes} "
+                    f"(ADR 0007 §4 — e.g. codex and gpt are both vendor "
+                    f"openai). Advisory for manifest_version "
+                    f"{manifest_version!r} (< 1.11.1); this becomes a FAIL at "
+                    f"manifest_version >= 1.11.1.",
+                    file=sys.stderr,
+                )
 
     # v1.4 anchor-parity strict mode (S8).
     # Opt-in mechanical Phase-A anchor-to-file parity check. When
