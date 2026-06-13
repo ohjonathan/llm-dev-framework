@@ -211,32 +211,15 @@ def load_yaml(path, label):
         refuse(f"{label}-unreadable", f"{path}: {exc}")
 
 
-# --- same-provider semantics: replicated from scripts/verify-lifecycle.sh
-# provider_of() / PROVIDER_EQUIVALENCE / same_provider() (ADR 0007 §4).
-# codex and gpt both dispatch through OpenAI substrate; unknown stems
-# fall through to their literal value.
-PROVIDER_EQUIVALENCE = {
-    "codex":  "openai",
-    "gpt":    "openai",
-    "claude": "anthropic",
-    "gemini": "google",
-}
-
-
-def provider_of(family):
-    if not family:
-        return ""
-    return str(family).split("-", 1)[0]
-
-
-def _equivalence_class(stem):
-    if not stem:
-        return ""
-    return PROVIDER_EQUIVALENCE.get(stem, stem)
-
-
-def same_provider(a, b):
-    return _equivalence_class(provider_of(a)) == _equivalence_class(provider_of(b))
+# --- same-provider semantics (ADR 0007 §4): shared _lib module
+# (v1.12.0 D.4 — the board found this fourth copy after the slice
+# claimed single-sourcing; replicated-from comments are exactly the
+# drift pattern the module exists to end).
+sys.path.insert(0, os.path.join(bundle, "scripts", "_lib"))
+from provider_equivalence import (  # noqa: E402
+    provider_of,
+    same_provider,
+)
 
 
 def detect_repo_root(anchor):

@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "scripts" / "_lib"))
 
 import provider_equivalence as pe  # noqa: E402
@@ -72,6 +73,23 @@ check(
 ln, stripped, raw = vt.first_visible_line("<!-- hidden -->\n# Title — v3.0.0 <!-- v3.1.0 -->\n")
 check("raw line keeps comment content for token rules", "v3.1.0" in raw)
 check("stripped line drops comment content for matching", "v3.1.0" not in vt.visible_text(stripped))
+
+# --- _fixture_lib (C2): first consumer + self-pins (D.2 review PEER-1
+# of the v1.12.0 board, consolidated D3-5) ---
+import _fixture_lib as fl  # noqa: E402
+
+check(
+    "_fixture_lib.bundle_root walks up to the bundle",
+    fl.bundle_root(__file__) == HERE.parent,
+)
+check(
+    "_fixture_lib.sha256_file matches hashlib on a known file",
+    len(fl.sha256_file(HERE.parent / "scripts" / "_lib" / "semver.py")) == 64,
+)
+_re_failures = []
+fl.run_expect(["true"], 0, "run_expect: true exits 0", _re_failures)
+fl.run_expect(["false"], 1, "run_expect: false exits 1", _re_failures)
+check("_fixture_lib.run_expect verdicts are correct", not _re_failures)
 
 if failures:
     print(f"lib-primitives-fixture: FAIL ({len(failures)} assertion(s) failed)")

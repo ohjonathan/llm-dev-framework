@@ -427,8 +427,23 @@ def validate_postmortem():
     # ADR 0007 §4 (v1.6+): equivalence-class comparison so codex- and
     # gpt-reviewers (both vendor=openai) don't count as provider-distinct
     # against an openai-equivalent author.
+    # v1.12.0 D.4 (D3-4): the shared provider_of() stringifies its
+    # input, so a malformed non-string reviewer_family (e.g. a bare
+    # number) would silently count as provider-distinct where the old
+    # per-file copy crashed. Validate types explicitly instead —
+    # fail-closed with a named diagnostic, not an accident.
+    for i, a in enumerate(attestations):
+        rf = a.get("reviewer_family") if isinstance(a, dict) else None
+        if rf is not None and not isinstance(rf, str):
+            problems.append(
+                f"malformed-reviewer-family: non_author_attestations[{i}].reviewer_family "
+                f"must be a string family name (got {type(rf).__name__}: {rf!r})"
+            )
     has_distinct = any(
-        a.get("reviewer_family") and not same_provider(a.get("reviewer_family"), auth_family)
+        isinstance(a, dict)
+        and isinstance(a.get("reviewer_family"), str)
+        and a.get("reviewer_family")
+        and not same_provider(a.get("reviewer_family"), auth_family)
         for a in attestations
     )
     governing = bool(fm.get("governing_input"))

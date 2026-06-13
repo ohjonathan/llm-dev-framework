@@ -14,11 +14,17 @@ operator-facing clutter WITHOUT weakening the evidence model.
 2. **Archival = relocation with rebinding, never loss.** When a
    release line is superseded by TWO subsequent minors (e.g., v1.9.x
    artifacts once v1.11.x ships), its review-board artifacts MAY move
-   to `review-board/archive/<release-line>/`, PROVIDED every receipt
-   and result row citing a moved path is rebound via
-   `scripts/llm-dev rebind-artifact` (which validates hashes and
-   records the relocation). Bulk moves without rebinding fail
-   `verify-lifecycle`.
+   to `review-board/archive/<release-line>/`, PROVIDED every citation
+   of a moved path is updated and re-verified. NOTE the current
+   tooling boundary (v1.12.0): `scripts/llm-dev rebind-artifact`
+   rebinds DISPATCH-RESULT rows only (artifact_path + hash + status +
+   reason); lifecycle RECEIPTS bind `output_artifact_path` by path and
+   hash independently (`verify-lifecycle.sh` requires the path to
+   exist and hash-match), and no receipt-rebinding command exists yet.
+   Until one ships, an archival pass that moves receipt-cited paths is
+   NOT mechanically supported — treat receipt-citing artifacts as
+   unarchivable, or scope a receipt-rebinding follow-up first. Bulk
+   moves without complete rebinding fail `verify-lifecycle`.
 3. **`.prompts/` and `.raw/` move with their round.** Immutable
    captures are part of the round's evidence and archive together.
 4. **Active lines never archive.** The current minor and the one

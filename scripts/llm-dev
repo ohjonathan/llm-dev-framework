@@ -1453,12 +1453,31 @@ framework = Path(sys.argv[2]).resolve()
 # v1.12.0 (C1): the banner-guard text machinery lives in the shared
 # _lib module (extracted after the v1.11.1 R2 eleven-round board);
 # this command keeps only policy handling and the two banner rules.
-sys.path.insert(0, str(framework / "scripts" / "_lib"))
-from visible_text import (  # noqa: E402
-    visible_text as _visible_text,
-    first_visible_line as _first_visible_line,
-)
-from semver import loose_version_tuple as version_tuple  # noqa: E402
+# D.4 (D3-3): the import is FAIL-CLOSED — a copied-wrapper layout
+# whose framework path lacks _lib must refuse, not fall through to
+# whatever modules the adopter root happens to contain (the board
+# demonstrated a shim-injection false PASS).
+_lib_dir = (framework / "scripts" / "_lib").resolve()
+for _required in ("visible_text.py", "semver.py"):
+    if not (_lib_dir / _required).is_file():
+        raise SystemExit(
+            f"verify-live-docs: framework _lib module missing: "
+            f"{_lib_dir / _required} — refusing to import from elsewhere "
+            f"(check .llm-dev/config.yaml framework_path)"
+        )
+sys.path.insert(0, str(_lib_dir))
+import visible_text as _vt_mod  # noqa: E402
+import semver as _semver_mod  # noqa: E402
+for _mod in (_vt_mod, _semver_mod):
+    _mod_file = Path(getattr(_mod, "__file__", "")).resolve()
+    if not str(_mod_file).startswith(str(_lib_dir)):
+        raise SystemExit(
+            f"verify-live-docs: module {_mod.__name__} resolved outside the "
+            f"framework _lib ({_mod_file}) — refusing (fail-closed)"
+        )
+_visible_text = _vt_mod.visible_text
+_first_visible_line = _vt_mod.first_visible_line
+version_tuple = _semver_mod.loose_version_tuple
 
 explicit_policy = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 and sys.argv[3] else None
 if explicit_policy and not explicit_policy.is_file():
