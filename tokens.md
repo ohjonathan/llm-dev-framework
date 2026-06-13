@@ -41,9 +41,10 @@ alone inside a fenced block or after a bullet marker). The glossary
 entry's declared form remains authoritative for the token's TYPE;
 `verify-tokens.sh` normalizes `[]` / `:LIST` / `?` suffixes on both
 sides before comparing, so bare references resolve to their declared
-glossary entries mechanically. ~35 such bare references exist across
-shipped templates; they are valid and are NOT to be churned to
-suffixed forms retroactively. New templates SHOULD prefer the
+glossary entries mechanically. Dozens of such bare references exist
+across shipped templates (58 across 20 templates at the v1.11.1
+count); they are valid and are NOT to be churned to suffixed forms
+retroactively. New templates SHOULD prefer the
 suffixed form where it does not hurt readability.
 
 ### Multiline and list rendering

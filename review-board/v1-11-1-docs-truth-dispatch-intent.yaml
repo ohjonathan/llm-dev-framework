@@ -90,6 +90,24 @@ dispatches:
       canonical D.3 verdict.
     status: pending
 
+  # --- Phase D.2 round 2 — Adversarial closure check ---
+  - dispatch_id: v1-11-1-docs-truth-D.2-codex-adversarial-r2
+    family: codex
+    role: adversarial
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1-11-1-docs-truth-D.2-codex-adversarial-r2.md
+    prompt_path: review-board/.prompts/v1-11-1-docs-truth-D.2-codex-adversarial-r2.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Round-2 narrow closure check on the D.4 docs fixes (D3-1..D3-8);
+      probe changed prose for new factual contradictions.
+    status: pending
+
   - dispatch_id: v1-11-1-docs-truth-D.5-gemini-verifier
     family: gemini
     role: verifier

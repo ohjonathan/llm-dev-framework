@@ -24,8 +24,10 @@ and [`docs/adopter-v1-10-0-upgrade-guide.md`](docs/adopter-v1-10-0-upgrade-guide
 > [`CHANGELOG.md`](CHANGELOG.md) (mechanically enforced: `scripts/llm-dev
 > verify-live-docs` checks this README's title against it, and
 > `scripts/verify-version-bump.sh` checks tag parity). Framework slices
-> ship under provider-limited fallback — `framework_lifecycle_complete;
-> strict P3 not certified` — because a single-orchestrator-session review
+> ship without strict-P3 certification (`scripts/verify-lifecycle.sh`
+> emits `strict_p3_review_complete`, `provider_limited_fallback_complete`,
+> or `operator_judged_fallback_complete`; framework-slice boards reach
+> none of the strict tier) because a single-orchestrator-session review
 > board has fewer than three distinct non-author families; strict-P3
 > certification for adopter deliverables is unchanged and remains
 > achievable when the adopter's CLI fleet provides ≥3 distinct non-author
@@ -88,6 +90,8 @@ scripts/llm-dev doctor
 ```
 
 Existing intent files do not need to change to keep working. See
+[`docs/adopter-v1-11-0-upgrade-guide.md`](docs/adopter-v1-11-0-upgrade-guide.md)
+for the current-release upgrade path (Adopter Retro Ergonomics), and
 [`docs/adopter-v1-10-0-upgrade-guide.md`](docs/adopter-v1-10-0-upgrade-guide.md)
 to opt into AGY, declare an `execution_cli_fallback` policy, or use
 the rollback knobs.
@@ -100,7 +104,7 @@ the rollback knobs.
 | `playbook.md` | Operator walkthrough: how to wire the templates together |
 | `tokens.md` | Canonical `<ANGLE_UPPER>` substitution-token glossary |
 | `templates/00`-`24` | Per-phase / per-role meta-prompt templates (spec, spec-review, implementation, code-review, plus pre-A entry points, product lens, meta-orchestrator, etc.) |
-| `manifest/deliverable-manifest.schema.yaml` | Typed YAML schema for a deliverable (additive optional fields through v1.11.1) |
+| `manifest/deliverable-manifest.schema.yaml` | Typed YAML schema for a deliverable (additive, version-gated fields through v1.11.1 — new requirements bind only at new manifest_version values) |
 | `manifest/example-manifest.yaml` | Worked v1.0.0-shape example (non-user-facing) |
 | `manifest/example-user-facing-manifest.yaml` | Worked v1.1-shape example with Product lens |
 | `scripts/llm-dev` | Repo-local adopter wrapper (resolves the framework via `.llm-dev/config.yaml`) |

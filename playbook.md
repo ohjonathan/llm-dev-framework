@@ -1064,15 +1064,18 @@ wrapper:**
    wrapper guards).** When appending a strict-P3 receipt
    (`--append-receipt <inventory>`), the wrapper REQUIRES template
    provenance: `--phase <B.1|B.2|D.2|D.5>` (only receipt-bound phases
-   are accepted — D.3/D.6 artifacts are orchestrator artifacts, not
-   receipts), `--template-id <NN-template-name>`, and
-   `--template-version <semver from the template's frontmatter>`.
+   are accepted, fail-fast — D.3/D.6 artifacts are orchestrator
+   artifacts, not receipts), `--template-id`, and `--template-version`.
+   The wrapper validates the provenance flags for PRESENCE only (use
+   the template's `NN-template-name` id and its frontmatter `version:`
+   by convention; nothing cross-checks them against the template file).
    Re-dispatching the same (phase, role, family) requires `--round <n>`
-   — receipts are immutable per round — and a round-2+ prompt MUST cite
-   its own `--artifact-path` in the prompt body (prompt-artifact-path
-   drift guard). Each of these is enforced with a fail-fast diagnostic;
-   this paragraph exists so operators meet them on the first dispatch
-   instead of discovering them serially.
+   — receipts are immutable per round; this guard fires at receipt
+   APPEND time, after the dispatch completes, not at argument parsing —
+   and a round-2+ prompt MUST cite its own `--artifact-path` in the
+   prompt body (prompt-artifact-path drift guard, checked before
+   dispatch). This paragraph exists so operators meet these guards on
+   the first dispatch instead of discovering them serially.
 4. Before consolidation (B.3 / D.3), run
    `bash scripts/verify-family-dispatch.sh --require-complete`.
    Template 06 halts on any mismatch, pending entry, or
@@ -1216,7 +1219,7 @@ for other providers. If you find yourself typing a specific model
 name for a family that is not your own, stop. You are structurally
 conflicted on this decision; the framework removes you from it.
 
-This is [framework.md § P14](../../frameworks/llm-dev-v1/framework.md#p14--model-selection-exclusion-v13).
+This is [framework.md § P14](framework.md#p14--model-selection-exclusion-v13).
 Mechanical enforcement:
 
 - `scripts/dispatch-family-review.sh --model auto` (default) — the
