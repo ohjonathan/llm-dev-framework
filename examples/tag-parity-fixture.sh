@@ -55,10 +55,15 @@ $GIT commit -qm "fixture bundle"
 
 failures=0
 
+# run_case [extra-flag]: the optional 4th arg is passed to the script.
 run_case() {
-  local label="$1" want_rc="$2" want_text="$3"
+  local label="$1" want_rc="$2" want_text="$3" flag="${4:-}"
   local rc=0 out
-  out="$(bash "$tmp/scripts/verify-version-bump.sh" 2>&1)" || rc=$?
+  if [[ -n "$flag" ]]; then
+    out="$(bash "$tmp/scripts/verify-version-bump.sh" "$flag" 2>&1)" || rc=$?
+  else
+    out="$(bash "$tmp/scripts/verify-version-bump.sh" 2>&1)" || rc=$?
+  fi
   if [[ "$rc" -eq "$want_rc" ]] && { [[ -z "$want_text" ]] || grep -q "$want_text" <<<"$out"; }; then
     echo "  PASS $label"
   else
@@ -71,11 +76,16 @@ run_case() {
 # Case 1: no v* tags at all → skip (exit 2).
 run_case "tagless checkout soft-skips the parity stage" 2 "no v\* tags fetched"
 
-# Case 2: only the newest untagged → exempt, exit 0.
+# Case 2 (P1b): newest untagged WITHOUT the flag → hard FAIL (the
+# v1.10.3-class drift is caught for the newest release too).
 $GIT tag v2.0.0
-run_case "untagged NEWEST release is exempt" 0 "newest release v2.1.0 is not tagged yet"
+run_case "untagged NEWEST release FAILS by default (P1b)" 1 "NEWEST released entry"
 
-# Case 3: all tagged → exit 0.
+# Case 2b (P1b): same state WITH --allow-untagged-newest → exempt
+# (the PR/dev window the flag exists for).
+run_case "untagged NEWEST release exempt under --allow-untagged-newest" 0 "permitted by --allow-untagged-newest" "--allow-untagged-newest"
+
+# Case 3: all tagged → exit 0 (no flag needed).
 $GIT tag v2.1.0
 run_case "all released versions tagged passes" 0 "OK tag-parity"
 

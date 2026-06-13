@@ -37,11 +37,21 @@
 set -euo pipefail
 
 remote_check=0
+allow_untagged_newest=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --remote) remote_check=1 ;;
+    # v1.11.1 P1b remediation (external review): the newest released
+    # CHANGELOG entry is exempt from tag parity ONLY with this flag,
+    # which the PR/dev pipeline passes during the window where the
+    # heading legitimately precedes the tag. WITHOUT it (the default,
+    # and release preflight), an untagged newest released entry is a
+    # hard FAIL — otherwise the v1.10.3-class "released but never
+    # tagged" drift could recur silently and permanently for the
+    # newest release, contradicting the "mechanically enforced" claim.
+    --allow-untagged-newest) allow_untagged_newest=1 ;;
     -h|--help)
-      echo "usage: bash scripts/verify-version-bump.sh [--remote]" >&2
+      echo "usage: bash scripts/verify-version-bump.sh [--remote] [--allow-untagged-newest]" >&2
       exit 0
       ;;
     *)
@@ -191,11 +201,16 @@ missing_tags=()
 while IFS= read -r ver; do
   [[ -z "$ver" ]] && continue
   if [[ "$newest" -eq 1 ]]; then
-    # The newest released entry is exempt: at PR time the CHANGELOG
-    # heading legitimately precedes the tag (the tag lands on merge).
     newest=0
     if ! git -C "$bundle" rev-parse -q --verify "refs/tags/v$ver" >/dev/null; then
-      echo "verify-version-bump: note — newest release v$ver is not tagged yet (exempt; tag it when the release merges)"
+      if [[ "$allow_untagged_newest" -eq 1 ]]; then
+        # PR/dev window: the heading legitimately precedes the tag.
+        echo "verify-version-bump: note — newest release v$ver is untagged (permitted by --allow-untagged-newest; tag it on merge)"
+      else
+        # Default + release preflight: an untagged newest RELEASED entry
+        # is a hard fail (P1b remediation).
+        missing_tags+=("v$ver (NEWEST released entry — untagged; pass --allow-untagged-newest only during the PR window)")
+      fi
     fi
     continue
   fi
@@ -220,5 +235,7 @@ if [[ "${#missing_tags[@]}" -gt 0 ]]; then
 fi
 
 released_count="$(printf '%s\n' "$released_versions" | sed '/^$/d' | wc -l | tr -d ' ')"
-echo "verify-version-bump: OK tag-parity ($((released_count - 1 - grandfathered_seen)) older released version(s) tagged; newest exempt; $grandfathered_seen pre-discipline release(s) grandfathered)"
+newest_note="newest enforced"
+[[ "$allow_untagged_newest" -eq 1 ]] && newest_note="newest exempt (--allow-untagged-newest)"
+echo "verify-version-bump: OK tag-parity ($((released_count - 1 - grandfathered_seen)) older released version(s) tagged; $newest_note; $grandfathered_seen pre-discipline release(s) grandfathered)"
 exit 0

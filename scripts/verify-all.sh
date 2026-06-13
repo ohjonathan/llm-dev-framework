@@ -79,7 +79,6 @@ checks=(
   "verify-circuit-breaker.sh"
   "verify-family-dispatch.sh"
   "verify-shellcheck.sh"
-  "verify-version-bump.sh"
   "verify-watch-item.sh"
   "verify-self-review-caveat.sh"
   "verify-advisory-stress-test.sh"
@@ -102,6 +101,26 @@ for c in "${checks[@]}"; do
   fi
   echo
 done
+
+# v1.11.1 P1b (external review): verify-version-bump runs with
+# --allow-untagged-newest here because verify-all is the DEV/PR-window
+# context, where the newest released CHANGELOG entry legitimately may
+# not be tagged yet. Release preflight runs `verify-version-bump.sh
+# --remote` WITHOUT the flag, so an untagged newest release is caught
+# before publish (the v1.10.3-class drift cannot recur for the newest
+# release).
+echo "::: verify-version-bump.sh (--allow-untagged-newest) :::"
+if bash "$here/verify-version-bump.sh" --allow-untagged-newest; then
+  :
+else
+  status=$?
+  if [[ $status -eq 2 ]]; then
+    skipped+=("verify-version-bump.sh")
+  else
+    failed+=("verify-version-bump.sh")
+  fi
+fi
+echo
 
 # v1.11.1: live-docs sweep (B1). Bundle-only — it sweeps THIS repo's
 # README/CHANGELOG/docs against the CHANGELOG-derived current version,
