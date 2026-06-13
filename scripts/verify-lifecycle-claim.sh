@@ -103,6 +103,32 @@ allow_warn = (allow_warn_str == "1")
 input_path = Path(input_path)
 manifest_path = Path(manifest_path) if manifest_path else None
 here = Path(here)
+import importlib.util as _ilu  # noqa: E402
+
+
+def _load_lib_module(_lib_dir, _name):
+    # v1.12.0 P1 import-shadow remediation (external review): load
+    # shared _lib modules by ABSOLUTE PATH under the verified bundle —
+    # never via sys.path — so a copied script with a missing _lib and
+    # ambient shim modules cannot shadow a safety predicate. A missing
+    # module is a HARD fail (fail-closed even under verify-all's
+    # exit-2-is-skip semantics), not a silent fall-through. This
+    # bootstrap loader is the one piece deliberately replicated across
+    # _lib consumers: it protects the single-sourced modules and cannot
+    # itself live in _lib without the shadowing risk it prevents.
+    _p = os.path.join(str(_lib_dir), _name + ".py")
+    if not os.path.isfile(_p):
+        sys.exit(
+            "verify-lifecycle-claim: framework _lib module missing: " + _p
+            + " — refusing to import from elsewhere (check framework_path)"
+        )
+    _spec = _ilu.spec_from_file_location("_llmdev_lib_" + _name, _p)
+    _mod = _ilu.module_from_spec(_spec)
+    _spec.loader.exec_module(_mod)
+    return _mod
+
+
+_lib_dir = str((here / "_lib").resolve())
 d6_script = here / "verify-d6-gate.sh"
 
 FORBIDDEN_PHRASES = (
@@ -199,34 +225,14 @@ def parse_lifecycle_yaml(section_text):
         return None
 
 
-def provider(family):
-    if not family:
-        return ""
-    return family.split("-", 1)[0]
-
-
-# ADR 0007 §4 — vendor equivalence for cross-provider adversarial.
-# codex and gpt both dispatch through OpenAI substrate (v1.6+) and MUST
-# NOT double-count as cross-provider adversarial diversity. The literal-
-# stem `provider()` is preserved for back-compat; the equivalence table
-# is consulted ONLY inside `same_provider()`, the predicate used by the
-# cross-provider distinctness checks below.
-PROVIDER_EQUIVALENCE = {
-    "codex":  "openai",
-    "gpt":    "openai",
-    "claude": "anthropic",
-    "gemini": "google",
-}
-
-
-def _equivalence_class(stem):
-    if not stem:
-        return ""
-    return PROVIDER_EQUIVALENCE.get(stem, stem)
-
-
-def same_provider(a, b):
-    return _equivalence_class(provider(a)) == _equivalence_class(provider(b))
+# ADR 0007 §4 vendor equivalence — primitives imported from the shared
+# scripts/_lib/provider_equivalence.py (v1.12.0 C1). The literal-stem
+# provider() is preserved for back-compat via the module's provider_of.
+_pe = _load_lib_module(_lib_dir, "provider_equivalence")  # noqa: E402
+PROVIDER_EQUIVALENCE = _pe.PROVIDER_EQUIVALENCE
+provider = _pe.provider_of
+_equivalence_class = _pe.equivalence_class
+same_provider = _pe.same_provider
 
 
 def resolve_path(value):
@@ -444,8 +450,23 @@ def validate_postmortem():
     # ADR 0007 §4 (v1.6+): equivalence-class comparison so codex- and
     # gpt-reviewers (both vendor=openai) don't count as provider-distinct
     # against an openai-equivalent author.
+    # v1.12.0 D.4 (D3-4): the shared provider_of() stringifies its
+    # input, so a malformed non-string reviewer_family (e.g. a bare
+    # number) would silently count as provider-distinct where the old
+    # per-file copy crashed. Validate types explicitly instead —
+    # fail-closed with a named diagnostic, not an accident.
+    for i, a in enumerate(attestations):
+        rf = a.get("reviewer_family") if isinstance(a, dict) else None
+        if rf is not None and not isinstance(rf, str):
+            problems.append(
+                f"malformed-reviewer-family: non_author_attestations[{i}].reviewer_family "
+                f"must be a string family name (got {type(rf).__name__}: {rf!r})"
+            )
     has_distinct = any(
-        a.get("reviewer_family") and not same_provider(a.get("reviewer_family"), auth_family)
+        isinstance(a, dict)
+        and isinstance(a.get("reviewer_family"), str)
+        and a.get("reviewer_family")
+        and not same_provider(a.get("reviewer_family"), auth_family)
         for a in attestations
     )
     governing = bool(fm.get("governing_input"))

@@ -1441,7 +1441,7 @@ cmd_verify_live_docs() {
     esac
     shift || true
   done
-  python3 - "$repo_root" "${policy:+$(abs_path "$policy")}" <<'PY'
+  python3 - "$repo_root" "$(framework_path_or_self)" "${policy:+$(abs_path "$policy")}" <<'PY'
 import sys
 import re
 from pathlib import Path
@@ -1449,7 +1449,37 @@ from pathlib import Path
 import yaml
 
 repo = Path(sys.argv[1]).resolve()
-explicit_policy = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 and sys.argv[2] else None
+framework = Path(sys.argv[2]).resolve()
+# v1.12.0 (C1): the banner-guard text machinery lives in the shared
+# _lib module (extracted after the v1.11.1 R2 eleven-round board);
+# this command keeps only policy handling and the two banner rules.
+# D.4 (D3-3): the import is FAIL-CLOSED — a copied-wrapper layout
+# whose framework path lacks _lib must refuse, not fall through to
+# whatever modules the adopter root happens to contain (the board
+# demonstrated a shim-injection false PASS).
+_lib_dir = (framework / "scripts" / "_lib").resolve()
+for _required in ("visible_text.py", "semver.py"):
+    if not (_lib_dir / _required).is_file():
+        raise SystemExit(
+            f"verify-live-docs: framework _lib module missing: "
+            f"{_lib_dir / _required} — refusing to import from elsewhere "
+            f"(check .llm-dev/config.yaml framework_path)"
+        )
+sys.path.insert(0, str(_lib_dir))
+import visible_text as _vt_mod  # noqa: E402
+import semver as _semver_mod  # noqa: E402
+for _mod in (_vt_mod, _semver_mod):
+    _mod_file = Path(getattr(_mod, "__file__", "")).resolve()
+    if not str(_mod_file).startswith(str(_lib_dir)):
+        raise SystemExit(
+            f"verify-live-docs: module {_mod.__name__} resolved outside the "
+            f"framework _lib ({_mod_file}) — refusing (fail-closed)"
+        )
+_visible_text = _vt_mod.visible_text
+_first_visible_line = _vt_mod.first_visible_line
+version_tuple = _semver_mod.loose_version_tuple
+
+explicit_policy = Path(sys.argv[3]).resolve() if len(sys.argv) > 3 and sys.argv[3] else None
 if explicit_policy and not explicit_policy.is_file():
     raise SystemExit(f"verify-live-docs: policy file not found: {explicit_policy}")
 roots = [
@@ -1563,13 +1593,6 @@ for policy_path in (
 if not policy["current_version"]:
     policy["current_version"] = _changelog_current_version()
 
-def version_tuple(value):
-    text = str(value or "").strip()
-    text = text[1:] if text.startswith("v") else text
-    nums = [int(x) for x in re.findall(r"\d+", text)[:3]]
-    while len(nums) < 3:
-        nums.append(0)
-    return tuple(nums)
 
 def frontmatter_target_release(text):
     lines = text.splitlines()
@@ -1650,235 +1673,6 @@ banner_rx = re.compile(
 )
 
 
-def _consume_paren_span(text, k):
-    """Consume a CommonMark `(...)` destination+title span starting just
-    after the opening paren; returns the index past the closing paren.
-
-    Handles (accumulated across D.4 rounds 4–6): paren depth, quoted
-    titles, backslash escapes, and a leading pointy-bracket
-    destination `<...>` that may contain a literal `)`. Unbalanced
-    input consumes to end of line (fail-closed)."""
-    n = len(text)
-    depth, in_quote = 1, ""
-    if k < n and text[k] == "<":
-        k += 1
-        while k < n:
-            if text[k] == "\\":
-                k += 2
-                continue
-            if text[k] == ">":
-                k += 1
-                break
-            k += 1
-    while k < n and depth:
-        c = text[k]
-        if c == "\\":
-            k += 2
-            continue
-        if in_quote:
-            if c == in_quote:
-                in_quote = ""
-        elif c in "\"'":
-            in_quote = c
-        elif c == "(":
-            depth += 1
-        elif c == ")":
-            depth -= 1
-        k += 1
-    return k
-
-
-def _consume_bracket(text, k):
-    """Consume an escape-aware `[...]` body starting just after the
-    opening bracket; returns the index past the closing bracket, or
-    len(text) when unterminated (fail-closed)."""
-    n = len(text)
-    while k < n:
-        if text[k] == "\\":
-            k += 2
-            continue
-        if text[k] == "]":
-            return k + 1
-        k += 1
-    return n
-
-
-def _strip_image_spans(text):
-    """Remove whole Markdown image spans `![alt](dest)` / `![alt][ref]`.
-
-    D.4 round-8 fix (ADV-R8-1): image ALT text is not rendered title
-    text when the image displays — a versionless title could pass via
-    `![v<cur>](badge.svg)`. The whole image span is stripped."""
-    out, i, n = [], 0, len(text)
-    while i < n:
-        j = text.find("![", i)
-        if j < 0:
-            out.append(text[i:])
-            break
-        out.append(text[i:j])
-        k = _consume_bracket(text, j + 2)
-        if k < n and text[k] == "(":
-            k = _consume_paren_span(text, k + 1)
-        elif k < n and text[k] == "[":
-            k = _consume_bracket(text, k + 1)
-        i = k
-    return "".join(out)
-
-
-def _strip_link_spans(text):
-    """Remove inline link `](...)` spans (destination + title).
-
-    D.4 round-4 fix (ADV-R4-1): a `[^)]*` regex stopped at the first
-    `)` and leaked quoted link titles after balanced-paren
-    destinations; the consume helper tracks depth/quotes/escapes and
-    strips to end of line on unbalanced input (fail-closed)."""
-    out, i, n = [], 0, len(text)
-    while i < n:
-        j = text.find("](", i)
-        if j < 0:
-            out.append(text[i:])
-            break
-        out.append(text[i:j + 1])
-        i = _consume_paren_span(text, j + 2)
-    return "".join(out)
-
-
-def _strip_html_tags(text):
-    """Remove raw HTML tag spans honoring quoted attribute values.
-
-    D.4 round-4 fix (ADV-R4-2): a `<[^>]*>` regex stopped at a `>`
-    inside a quoted attribute and leaked the rest of the attribute
-    text. An unclosed tag strips to end of line (fail-closed)."""
-    out, i, n = [], 0, len(text)
-    while i < n:
-        j = text.find("<", i)
-        if j < 0:
-            out.append(text[i:])
-            break
-        out.append(text[i:j])
-        # D.4 round-5 fix (ADV-R5-2): an inline HTML COMMENT closes at
-        # `-->`, not at the first `>` — treating it as a generic tag
-        # leaked comment text after an embedded `>`. Unterminated
-        # comments strip to end of line (fail-closed).
-        if text.startswith("<!--", j):
-            end = text.find("-->", j + 4)
-            i = end + 3 if end >= 0 else n
-            continue
-        k, in_quote, closed = j + 1, "", False
-        while k < n:
-            c = text[k]
-            if in_quote:
-                if c == in_quote:
-                    in_quote = ""
-            elif c in "\"'":
-                in_quote = c
-            elif c == ">":
-                closed = True
-                k += 1
-                break
-            k += 1
-        i = k if closed else n
-    return "".join(out)
-
-
-def _visible_text(line):
-    """Approximate the RENDERED text of a Markdown line.
-
-    D.4 round-3 fix (ADV-R3-1): the banner regex must not be satisfied
-    by Markdown syntax that is invisible when rendered — inline
-    link/image destinations+titles (`[](...v<cur>...)`) and raw HTML
-    tags with attributes. Stripping is strictly fail-closed: a version
-    that only exists in hidden syntax stops counting; visible text is
-    untouched.
-
-    D.4 round-7 fix (ADV-R7-1): the second label of a full
-    reference-style link (`[docs][label]`) is syntax, not rendered
-    text — only the first bracket's text displays. Standalone
-    shortcut references (`[v1.2.3]`) DO render their text and are
-    kept.
-
-    D.4 round-8 fix (ADV-R8-1): whole image spans (`![alt](...)`)
-    are stripped — alt text is not rendered when the image displays.
-    """
-    text = _strip_image_spans(line)
-    text = _strip_link_spans(text)
-    text = re.sub(r"\]\[(?:[^\]\\]|\\.)*\]", "]", text)
-    return _strip_html_tags(text)
-
-
-_RAW_BLOCK_RX = re.compile(
-    r"<(script|style)\b[^>]*>.*?</\1\s*>", re.IGNORECASE | re.DOTALL
-)
-_RAW_BLOCK_OPEN_RX = re.compile(r"<(script|style)\b", re.IGNORECASE)
-_COMMENT_BLOCK_RX = re.compile(r"<!--.*?-->", re.DOTALL)
-
-
-def _strip_blocks(text):
-    """Strip content that renders as nothing at BLOCK level: HTML
-    comments (possibly multi-line) and script/style elements INCLUDING
-    their bodies (D.4 round-9 fix, ADV-R9-1 — script content is never
-    rendered text, and a script line must not be selectable as the
-    banner line). Unterminated blocks strip to end of file
-    (fail-closed). Replacements preserve newline counts so reported
-    line numbers stay meaningful."""
-
-    def _keep_newlines(m):
-        return "\n" * m.group(0).count("\n")
-
-    text = _COMMENT_BLOCK_RX.sub(_keep_newlines, text)
-    m = re.search(r"<!--", text)
-    if m:
-        text = text[: m.start()]
-    text = _RAW_BLOCK_RX.sub(_keep_newlines, text)
-    m = _RAW_BLOCK_OPEN_RX.search(text)
-    if m:
-        text = text[: m.start()]
-    return text
-
-
-def _first_visible_line(text):
-    """First line whose RENDERED text is non-empty.
-
-    Returns (line_no, stripped_line, raw_line):
-      - stripped_line comes from the block-stripped text and feeds the
-        visible-text MATCHER;
-      - raw_line is the original source line at the same line number
-        and feeds the conflicting-version-token rule, which is
-        specified on the RAW banner line (D.4 round-10 fix,
-        ADV-R10-1 — the round-9 restructure had the token rule
-        scanning the stripped line, so comment/script-embedded
-        conflicting tokens on the banner line stopped counting).
-        _strip_blocks preserves newline counts and only truncates
-        trailing content, so the line-number mapping is exact.
-
-    D.4 round-9 restructure (ADV-R9-1): selection uses the same
-    visibility semantics as matching — comments and script/style
-    blocks are stripped block-level first, link-reference definitions
-    (escaped-bracket labels, ADV-R6-3; indented title continuations,
-    ADV-R6-2) are skipped, and any remaining line whose _visible_text
-    is empty (pure tags, pure image spans) cannot be the banner line.
-    A hidden line can therefore never shield the real title from the
-    matcher or the conflicting-token rule."""
-    raw_lines = text.splitlines()
-    after_ref_def = False
-    for line_no, line in enumerate(_strip_blocks(text).splitlines(), 1):
-        stripped = line.strip()
-        if not stripped:
-            after_ref_def = False
-            continue
-        if re.match(r"^\[(?:[^\]\\]|\\.)*\]:", stripped):
-            after_ref_def = True
-            continue
-        if after_ref_def and re.match(r"^\s*([\"'(]).*[\"')]\s*$", line):
-            # CommonMark allows the reference title on its own line.
-            after_ref_def = False
-            continue
-        after_ref_def = False
-        if not _visible_text(stripped).strip():
-            continue
-        raw_line = raw_lines[line_no - 1].strip() if line_no <= len(raw_lines) else stripped
-        return line_no, stripped, raw_line
-    return 0, "", ""
 
 
 for rel_name in policy["required_current_version_banners"]:

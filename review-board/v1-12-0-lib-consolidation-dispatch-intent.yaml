@@ -1,0 +1,146 @@
+# v1-12-0-lib-consolidation — dispatch intent (v1.3+ external-CLI uniform).
+#
+# Review of the v1.12.0 consolidation slice (commits 5c5c35a +
+# ceremony on feat/v1-12-0-lib-consolidation, stacked on R3 / PR #72).
+# Spec: docs/specs/v1.12.0-lib-consolidation-spec.md
+# Manifest: manifest/v1.12.0-lib-consolidation.yaml
+#
+# Author family: claude (excluded per P3). Two non-author families →
+# framework-lifecycle mode, recommendation_only. D.5 Gemini-direct per
+# the recorded AGY/F35 incident.
+
+authoring_session_family: claude
+
+artifact_root: review-board
+
+dispatches:
+
+  - dispatch_id: v1-12-0-lib-consolidation-D.2-codex-peer
+    family: codex
+    role: peer
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1-12-0-lib-consolidation-D.2-codex-peer.md
+    prompt_path: review-board/.prompts/v1-12-0-lib-consolidation-D.2-codex-peer.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Peer review (craft stance): module API design, alias-wiring
+      cleanliness in the four consumers, fixture quality, policy-doc
+      clarity.
+    status: pending
+
+  - dispatch_id: v1-12-0-lib-consolidation-D.2-codex-alignment
+    family: codex
+    role: alignment
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1-12-0-lib-consolidation-D.2-codex-alignment.md
+    prompt_path: review-board/.prompts/v1-12-0-lib-consolidation-D.2-codex-alignment.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Alignment review: spec-to-diff parity; compat argument soundness
+      (literal tier byte-stable; normalized tier confined to gated
+      paths); RATIFY-OR-REJECT the NFKC decision; scope discipline.
+    status: pending
+
+  - dispatch_id: v1-12-0-lib-consolidation-D.2-codex-adversarial
+    family: codex
+    role: adversarial
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1-12-0-lib-consolidation-D.2-codex-adversarial.md
+    prompt_path: review-board/.prompts/v1-12-0-lib-consolidation-D.2-codex-adversarial.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Adversarial review: hunt for behavior DIVERGENCE introduced by
+      the extraction (literal tier vs pre-extraction behavior at every
+      version; alias scoping in the heredocs; _lib resolution in
+      adopter layouts), NFKC over-reach, and fixture-copy gaps.
+    status: pending
+
+  - dispatch_id: v1-12-0-lib-consolidation-D.3-codex-meta-consolidator
+    family: codex
+    role: meta-consolidator
+    review_mode: meta-consolidation
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1-12-0-lib-consolidation-D.3-verdict.md
+    prompt_path: review-board/.prompts/v1-12-0-lib-consolidation-D.3-codex-meta-consolidator.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Meta-consolidation of the three D.2 lens verdicts.
+    status: pending
+
+  # --- Phase D.2 round 2 — Adversarial closure check ---
+  - dispatch_id: v1-12-0-lib-consolidation-D.2-codex-adversarial-r2
+    family: codex
+    role: adversarial
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1-12-0-lib-consolidation-D.2-codex-adversarial-r2.md
+    prompt_path: review-board/.prompts/v1-12-0-lib-consolidation-D.2-codex-adversarial-r2.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Round-2 closure check on the D.4 fixes (D3-1..D3-5); probe new
+      divergence from the fourth-copy wiring.
+    status: pending
+
+  # --- Phase D.2 round 3 — Final closure check ---
+  - dispatch_id: v1-12-0-lib-consolidation-D.2-codex-adversarial-r3
+    family: codex
+    role: adversarial
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1-12-0-lib-consolidation-D.2-codex-adversarial-r3.md
+    prompt_path: review-board/.prompts/v1-12-0-lib-consolidation-D.2-codex-adversarial-r3.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Round-3 final closure: ADV-R2-1 (dropped _equivalence_class
+      import) fixed + append success-path smoke added; probe for any
+      other dropped symbol.
+    status: pending
+
+  - dispatch_id: v1-12-0-lib-consolidation-D.5-gemini-verifier
+    family: gemini
+    role: verifier
+    review_mode: verification
+    expected_provider: gemini
+    expected_cli: gemini
+    legacy_execution_cli_override_reason: >-
+      AGY substrate streams tool-use narration to stdout and
+      structurally fails the F35 verdict-shape contract on this host
+      (v1-11-1-verifier-correctness D.5 incident). Gemini-direct is the
+      documented operator path for verdict-shaped dispatches.
+    expected_model: auto
+    expected_artifact: review-board/v1-12-0-lib-consolidation-D.5-gemini-verifier.md
+    prompt_path: review-board/.prompts/v1-12-0-lib-consolidation-D.5-gemini-verifier.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Independent verification of the five spec § 4 acceptance
+      criteria. Static-inspection cap.
+    status: pending

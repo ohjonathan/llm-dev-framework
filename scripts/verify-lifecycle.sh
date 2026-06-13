@@ -228,6 +228,33 @@ final_approval = Path(final_approval).resolve() if final_approval else None
 here = Path(here).resolve()
 dispatch_verifier = here / "verify-family-dispatch.sh"
 
+import importlib.util as _ilu  # noqa: E402
+
+
+def _load_lib_module(_lib_dir, _name):
+    # v1.12.0 P1 import-shadow remediation (external review): load
+    # shared _lib modules by ABSOLUTE PATH under the verified bundle —
+    # never via sys.path — so a copied script with a missing _lib and
+    # ambient shim modules cannot shadow a safety predicate. A missing
+    # module is a HARD fail (fail-closed even under verify-all's
+    # exit-2-is-skip semantics), not a silent fall-through. This
+    # bootstrap loader is the one piece deliberately replicated across
+    # _lib consumers: it protects the single-sourced modules and cannot
+    # itself live in _lib without the shadowing risk it prevents.
+    _p = os.path.join(str(_lib_dir), _name + ".py")
+    if not os.path.isfile(_p):
+        sys.exit(
+            "verify-lifecycle: framework _lib module missing: " + _p
+            + " — refusing to import from elsewhere (check framework_path)"
+        )
+    _spec = _ilu.spec_from_file_location("_llmdev_lib_" + _name, _p)
+    _mod = _ilu.module_from_spec(_spec)
+    _spec.loader.exec_module(_mod)
+    return _mod
+
+
+_lib_dir = str(here / "_lib")
+
 REQUIRED_RECEIPT_FIELDS = (
     "run_id",
     "deliverable_id",
@@ -273,45 +300,16 @@ def diag(msg):
     print(f"  ↳ {msg}", file=sys.stderr)
 
 
-def provider_of(family):
-    if not family:
-        return ""
-    return str(family).split("-", 1)[0]
-
-
-# ADR 0007 §4 — vendor equivalence for cross-provider adversarial checks.
-# codex and gpt both dispatch through OpenAI substrate (codex CLI uses
-# ChatGPT auth; v1.6 gpt-family dispatches via codex with a gpt-* model).
-# They count as distinct families but share the openai provider, so they
-# MUST NOT double-count as cross-provider adversarial diversity against
-# each other or against any other openai-equivalent family.
-#
-# `provider_of()` continues to return the literal first-segment stem so
-# every shipped receipt (provider: codex / claude / gemini) validates
-# byte-identically. The equivalence table below is consulted ONLY inside
-# `same_provider()`, which is the comparison primitive used by the cross-
-# provider-adversarial guardrail. Backward compatibility: any provider
-# stem not listed in the table falls through to its literal value.
-PROVIDER_EQUIVALENCE = {
-    "codex":  "openai",
-    "gpt":    "openai",
-    "claude": "anthropic",
-    "gemini": "google",
-}
-
-
-def _equivalence_class(stem):
-    if not stem:
-        return ""
-    return PROVIDER_EQUIVALENCE.get(stem, stem)
-
-
-def same_provider(a, b):
-    """Compare two families (or provider stems) by their ADR 0007 §4
-    vendor equivalence class. Used by the cross-provider-adversarial
-    guardrail so codex + gpt cannot both satisfy cross-provider
-    adversarial diversity against the same author family set."""
-    return _equivalence_class(provider_of(a)) == _equivalence_class(provider_of(b))
+# ADR 0007 §4 vendor equivalence — primitives imported from the shared
+# scripts/_lib/provider_equivalence.py (v1.12.0 C1; the v1.11.1 R1
+# board proved per-verifier copies drift). provider_of stays the
+# literal stem so every shipped receipt validates byte-identically;
+# same_provider compares by vendor equivalence class.
+_pe = _load_lib_module(_lib_dir, "provider_equivalence")  # noqa: E402
+PROVIDER_EQUIVALENCE = _pe.PROVIDER_EQUIVALENCE
+provider_of = _pe.provider_of
+_equivalence_class = _pe.equivalence_class
+same_provider = _pe.same_provider
 
 
 def is_hollow(value):

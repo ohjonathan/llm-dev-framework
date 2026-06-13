@@ -39,6 +39,23 @@ Everything in the bundle EXCEPT the paths listed in the next section:
   `repo_root`) so it resolves correctly under both the self-test and
   `.llm-dev/framework/` adopter layouts. Adopters MUST NOT fork the
   predicate; file an issue if a new edge case needs handling.
+- `scripts/_lib/provider_equivalence.py` (v1.12.0+; C1 — single source
+  of truth for the ADR 0007 §4 `PROVIDER_EQUIVALENCE` table and both
+  predicate tiers: the historical literal-stem tier and the v1.11.1+
+  normalized tier with NFKC folding). Consumed by `verify-p3.sh`,
+  `verify-lifecycle.sh`, and `verify-lifecycle-claim.sh`. Adopters
+  MUST NOT fork.
+- `scripts/_lib/semver.py` (v1.12.0+; C1 — strict and loose
+  version-tuple parsers; strict collapses unparseable values to
+  `(0, 0, 0)` so version gates stay opt-in). Consumed by
+  `verify-p3.sh` and `scripts/llm-dev verify-live-docs`. Adopters
+  MUST NOT fork.
+- `scripts/_lib/visible_text.py` (v1.12.0+; C1 — rendered-text
+  approximation for Markdown banner lines: block stripping,
+  span/bracket scanners, the three-layer
+  selection/matching/raw-line contract from the v1.11.1 R2 board).
+  Consumed by `scripts/llm-dev verify-live-docs`; unit-pinned by
+  `examples/lib-primitives-fixture.py`. Adopters MUST NOT fork.
 - `examples/lifecycle-receipt-fixtures/manifest-parallel-batch-happy.yaml`
   + `receipts-parallel-batch-happy.yaml`,
   `manifest-parallel-batch-missing.yaml` +

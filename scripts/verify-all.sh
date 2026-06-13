@@ -1174,6 +1174,47 @@ else
 fi
 echo
 
+# v1.12.0 (C1): unit pins for the shared _lib primitives consumed by
+# verify-p3 / verify-lifecycle / verify-lifecycle-claim / verify-live-docs.
+echo "::: lib-primitives-fixture.py :::"
+if python3 "$bundle/examples/lib-primitives-fixture.py"; then
+  :
+else
+  failed+=("lib-primitives-fixture.py")
+fi
+echo
+
+# v1.12.0 D.4: success-path smoke for the supplemental-review append
+# tool (the v1.11.0 feature shipped with no success-path coverage).
+echo "::: append-supplemental-smoke-fixture.sh :::"
+if bash "$bundle/examples/append-supplemental-smoke-fixture.sh"; then
+  :
+else
+  rcv=$?
+  if [[ "$rcv" -eq 2 ]]; then
+    skipped+=("append-supplemental-smoke-fixture.sh")
+  else
+    failed+=("append-supplemental-smoke-fixture.sh")
+  fi
+fi
+echo
+
+# v1.12.0 P1 import-shadow remediation (external review): every _lib
+# consumer must fail closed when its _lib path lacks the module rather
+# than importing an ambient shim.
+echo "::: lib-import-guard-fixture.sh :::"
+if bash "$bundle/examples/lib-import-guard-fixture.sh"; then
+  :
+else
+  rcv=$?
+  if [[ "$rcv" -eq 2 ]]; then
+    skipped+=("lib-import-guard-fixture.sh")
+  else
+    failed+=("lib-import-guard-fixture.sh")
+  fi
+fi
+echo
+
 # v1.11.0 (issue #64 items 1/3/4/6): gate-ergonomics + review-seat
 # fixtures. Each is temp-dir sandboxed and soft-skips (exit 2) when
 # python3/pyyaml is unavailable.
