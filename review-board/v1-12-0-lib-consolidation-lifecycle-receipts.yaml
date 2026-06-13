@@ -130,7 +130,9 @@ receipts:
   dispatch_batch_id: auto-v1-12-0-lib-consolidation-D.2-round-2
   supersedes_run_ids:
   - v1-12-0-lib-consolidation-D.2-codex-adversarial.r1.c20260613T005203Z.36039.9e4c53107afcdb12ad524c691fff1013-adversarial
-  supersession_reason: redispatch round 2
+  supersession_reason: redispatch round 3
+  superseded_by_run_id: v1-12-0-lib-consolidation-D.2-codex-adversarial-r3.r3.c20260613T022805Z.89683.3be839bfef4e85f7979185650f8f8e0a-adversarial
+  superseded_at: '2026-06-13T02:31:54Z'
 - run_id: v1-12-0-lib-consolidation-D.5-gemini-verifier.r1.c20260613T021659Z.74944.f3560802354d51ab09d7b37a1eeb8148-verifier
   dispatch_id: v1-12-0-lib-consolidation-D.5-gemini-verifier
   capture_id: v1-12-0-lib-consolidation-D.5-gemini-verifier.r1.c20260613T021659Z.74944.f3560802354d51ab09d7b37a1eeb8148
@@ -159,3 +161,37 @@ receipts:
   dispatch_result_path: review-board/v1-12-0-lib-consolidation-dispatch-result.yaml
   artifact_source: raw_stdout
   dispatch_batch_id: auto-v1-12-0-lib-consolidation-D.5-round-1
+- run_id: v1-12-0-lib-consolidation-D.2-codex-adversarial-r3.r3.c20260613T022805Z.89683.3be839bfef4e85f7979185650f8f8e0a-adversarial
+  dispatch_id: v1-12-0-lib-consolidation-D.2-codex-adversarial-r3
+  capture_id: v1-12-0-lib-consolidation-D.2-codex-adversarial-r3.r3.c20260613T022805Z.89683.3be839bfef4e85f7979185650f8f8e0a
+  deliverable_id: v1-12-0-lib-consolidation
+  phase: D.2
+  round: 3
+  role: adversarial
+  family: codex
+  actual_executed_family: codex
+  provider: codex
+  template_id: 05-review-board-adversarial
+  template_version: 1.0.0
+  prompt_sha256: 31f525eb0ae07a420c0fb73f49011fc421138ac90b9da474d7e0ed5ce81c7ead
+  input_artifact_sha256: 31f525eb0ae07a420c0fb73f49011fc421138ac90b9da474d7e0ed5ce81c7ead
+  output_artifact_path: review-board/v1-12-0-lib-consolidation-D.2-codex-adversarial-r3.md
+  output_artifact_sha256: c72041c3ed232397579bdc0383f69a05fbd6000064658e332b98815527943f88
+  transcript_or_log_path: review-board/.raw/v1-12-0-lib-consolidation-D.2-codex-adversarial-r3.r3.c20260613T022805Z.89683.3be839bfef4e85f7979185650f8f8e0a.raw.txt
+  stderr_path: review-board/.raw/v1-12-0-lib-consolidation-D.2-codex-adversarial-r3.r3.c20260613T022805Z.89683.3be839bfef4e85f7979185650f8f8e0a.stderr.txt
+  stderr_sha256: f229e4602099409f88600c49d783a55a2803d55173ee7f0f4d7d1935f68166df
+  started_at: '2026-06-13T02:28:06Z'
+  ended_at: '2026-06-13T02:31:54Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/v1-12-0-lib-consolidation-dispatch-intent.yaml
+  dispatch_result_path: review-board/v1-12-0-lib-consolidation-dispatch-result.yaml
+  artifact_source: raw_transcript_promoted
+  raw_transcript_sha256: c72041c3ed232397579bdc0383f69a05fbd6000064658e332b98815527943f88
+  promoted_artifact_sha256: c72041c3ed232397579bdc0383f69a05fbd6000064658e332b98815527943f88
+  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/v1-12-0-lib-consolidation-D.2-codex-adversarial-r3.md'
+  dispatch_batch_id: auto-v1-12-0-lib-consolidation-D.2-round-3
+  supersedes_run_ids:
+  - v1-12-0-lib-consolidation-D.2-codex-adversarial-r2.r2.c20260613T021127Z.64334.d945ac92edfd04234aaaf9261f66680b-adversarial
+  supersession_reason: redispatch round 3
