@@ -94,3 +94,68 @@ receipts:
   promoted_artifact_sha256: 93d9496716b91e6b5f95905bee060ce713fd601c4531b5573b6abb0caccefc57
   recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/v1-11-1-docs-truth-D.2-codex-adversarial.md'
   dispatch_batch_id: auto-v1-11-1-docs-truth-D.2-round-1
+  superseded_by_run_id: v1-11-1-docs-truth-D.2-codex-adversarial-r2.r2.c20260613T001246Z.71545.a2f600e5e27f13728cfc10357749a86e-adversarial
+  superseded_at: '2026-06-13T00:19:20Z'
+  supersession_reason: redispatch round 2
+- run_id: v1-11-1-docs-truth-D.2-codex-adversarial-r2.r2.c20260613T001246Z.71545.a2f600e5e27f13728cfc10357749a86e-adversarial
+  dispatch_id: v1-11-1-docs-truth-D.2-codex-adversarial-r2
+  capture_id: v1-11-1-docs-truth-D.2-codex-adversarial-r2.r2.c20260613T001246Z.71545.a2f600e5e27f13728cfc10357749a86e
+  deliverable_id: v1-11-1-docs-truth
+  phase: D.2
+  round: 2
+  role: adversarial
+  family: codex
+  actual_executed_family: codex
+  provider: codex
+  template_id: 05-review-board-adversarial
+  template_version: 1.0.0
+  prompt_sha256: e13e60b2e238c996eb2be099f81487c4b6b2821ff6a9cdd2947a4b6fbd77b335
+  input_artifact_sha256: e13e60b2e238c996eb2be099f81487c4b6b2821ff6a9cdd2947a4b6fbd77b335
+  output_artifact_path: review-board/v1-11-1-docs-truth-D.2-codex-adversarial-r2.md
+  output_artifact_sha256: 3c72fb35419dff76b2bbce2a45eeabe36c825607d5618452fe50eb5eb8ed4477
+  transcript_or_log_path: review-board/.raw/v1-11-1-docs-truth-D.2-codex-adversarial-r2.r2.c20260613T001246Z.71545.a2f600e5e27f13728cfc10357749a86e.raw.txt
+  stderr_path: review-board/.raw/v1-11-1-docs-truth-D.2-codex-adversarial-r2.r2.c20260613T001246Z.71545.a2f600e5e27f13728cfc10357749a86e.stderr.txt
+  stderr_sha256: f7bfdf1fdbb36922b642d3eed809c344b6f754bcfb8e8f3943da7e2ed6aa6dd8
+  started_at: '2026-06-13T00:12:46Z'
+  ended_at: '2026-06-13T00:19:20Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/v1-11-1-docs-truth-dispatch-intent.yaml
+  dispatch_result_path: review-board/v1-11-1-docs-truth-dispatch-result.yaml
+  artifact_source: raw_transcript_promoted
+  raw_transcript_sha256: 3c72fb35419dff76b2bbce2a45eeabe36c825607d5618452fe50eb5eb8ed4477
+  promoted_artifact_sha256: 3c72fb35419dff76b2bbce2a45eeabe36c825607d5618452fe50eb5eb8ed4477
+  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/v1-11-1-docs-truth-D.2-codex-adversarial-r2.md'
+  dispatch_batch_id: auto-v1-11-1-docs-truth-D.2-round-2
+  supersedes_run_ids:
+  - v1-11-1-docs-truth-D.2-codex-adversarial.r1.c20260612T235946Z.50551.e5061d9220f4c96ac14c4448e38b0c63-adversarial
+  supersession_reason: redispatch round 2
+- run_id: v1-11-1-docs-truth-D.5-gemini-verifier.r1.c20260613T001921Z.81869.b0373c85f51d5bddd36eab5b508e1487-verifier
+  dispatch_id: v1-11-1-docs-truth-D.5-gemini-verifier
+  capture_id: v1-11-1-docs-truth-D.5-gemini-verifier.r1.c20260613T001921Z.81869.b0373c85f51d5bddd36eab5b508e1487
+  deliverable_id: v1-11-1-docs-truth
+  phase: D.5
+  round: 1
+  role: verifier
+  family: gemini
+  actual_executed_family: gemini
+  provider: gemini
+  template_id: 15-verifier
+  template_version: 1.0.0
+  prompt_sha256: 6b65903208d9577acdf8daf61aeaf9f9f78ba43dd5bca27cb38f0ce26f0dbc44
+  input_artifact_sha256: 6b65903208d9577acdf8daf61aeaf9f9f78ba43dd5bca27cb38f0ce26f0dbc44
+  output_artifact_path: review-board/v1-11-1-docs-truth-D.5-gemini-verifier.md
+  output_artifact_sha256: d36e882f3cc44e561690f4dbb0f3fa2a7d4174b483637e9357c1fb247da7eb94
+  transcript_or_log_path: review-board/.raw/v1-11-1-docs-truth-D.5-gemini-verifier.r1.c20260613T001921Z.81869.b0373c85f51d5bddd36eab5b508e1487.raw.txt
+  stderr_path: review-board/.raw/v1-11-1-docs-truth-D.5-gemini-verifier.r1.c20260613T001921Z.81869.b0373c85f51d5bddd36eab5b508e1487.stderr.txt
+  stderr_sha256: f15fcdc4d7de2dc6e2c53406b647e8ecab63fc8aec420eb3803aeaa0b30006d0
+  started_at: '2026-06-13T00:19:22Z'
+  ended_at: '2026-06-13T00:21:24Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/v1-11-1-docs-truth-dispatch-intent.yaml
+  dispatch_result_path: review-board/v1-11-1-docs-truth-dispatch-result.yaml
+  artifact_source: raw_stdout
+  dispatch_batch_id: auto-v1-11-1-docs-truth-D.5-round-1

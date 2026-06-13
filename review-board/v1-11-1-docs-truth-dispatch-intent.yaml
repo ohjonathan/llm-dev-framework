@@ -108,6 +108,24 @@ dispatches:
       probe changed prose for new factual contradictions.
     status: pending
 
+  # --- Phase D.2 round 3 — Final closure check ---
+  - dispatch_id: v1-11-1-docs-truth-D.2-codex-adversarial-r3
+    family: codex
+    role: adversarial
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v1-11-1-docs-truth-D.2-codex-adversarial-r3.md
+    prompt_path: review-board/.prompts/v1-11-1-docs-truth-D.2-codex-adversarial-r3.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Round-3 final closure: ADV-R2-1/R2-2 fixed (invented status
+      string eliminated everywhere; counts exact).
+    status: pending
+
   - dispatch_id: v1-11-1-docs-truth-D.5-gemini-verifier
     family: gemini
     role: verifier

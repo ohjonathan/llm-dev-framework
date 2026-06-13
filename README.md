@@ -185,8 +185,9 @@ the upgrade path is
   Gemini / AGY packages stamp `evidence_role: none` and
   `strict_p3_evidence: false`. Plugin imports, skill activation, and
   hook output are not lifecycle evidence.
-- **Framework-slice release status.** Framework slices ship
-  `framework_lifecycle_complete; strict P3 not certified` (see the
+- **Framework-slice release status.** Framework slices ship without
+  strict-P3 certification — their boards reach none of
+  `scripts/verify-lifecycle.sh`'s strict-tier statuses (see the
   Release status note above). Strict-P3 certification for adopter
   deliverables is unchanged.
 

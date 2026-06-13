@@ -26,9 +26,19 @@ All eight findings addressed in one round.
 `scripts/llm-dev verify-live-docs` PASS; `verify-tokens.sh` PASS;
 `bash scripts/verify-all.sh` PASS end-to-end.
 
+## Round 2 (ADV-R2-1 / ADV-R2-2)
+
+The round-2 closure check confirmed all eight D.3 closures and found
+two residuals: the Safety-section bullet still used the invented
+status string the D3-5 fix had removed from the release-status block
+(now reworded with the verifier's real strict-tier framing), and the
+bare-reference parenthetical undercounted the file spread (58
+references across 21 template files). Both fixed;
+`rg framework_lifecycle_complete README.md` now returns nothing.
+
 ## Verdict
 
 Concur
 
-All D.3 findings closed; round-2 adversarial closure check requested
-before D.5.
+All findings through round 2 closed; round-3 closure check requested
+as the final gate before D.6.

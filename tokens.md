@@ -42,8 +42,8 @@ entry's declared form remains authoritative for the token's TYPE;
 `verify-tokens.sh` normalizes `[]` / `:LIST` / `?` suffixes on both
 sides before comparing, so bare references resolve to their declared
 glossary entries mechanically. Dozens of such bare references exist
-across shipped templates (58 across 20 templates at the v1.11.1
-count); they are valid and are NOT to be churned to suffixed forms
+across shipped templates (58 references across 21 template files at
+the v1.11.1 count); they are valid and are NOT to be churned to suffixed forms
 retroactively. New templates SHOULD prefer the
 suffixed form where it does not hurt readability.
 
