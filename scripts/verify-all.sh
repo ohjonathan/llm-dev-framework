@@ -1184,6 +1184,21 @@ else
 fi
 echo
 
+# v1.12.0 D.4: success-path smoke for the supplemental-review append
+# tool (the v1.11.0 feature shipped with no success-path coverage).
+echo "::: append-supplemental-smoke-fixture.sh :::"
+if bash "$bundle/examples/append-supplemental-smoke-fixture.sh"; then
+  :
+else
+  rcv=$?
+  if [[ "$rcv" -eq 2 ]]; then
+    skipped+=("append-supplemental-smoke-fixture.sh")
+  else
+    failed+=("append-supplemental-smoke-fixture.sh")
+  fi
+fi
+echo
+
 # v1.11.0 (issue #64 items 1/3/4/6): gate-ergonomics + review-seat
 # fixtures. Each is temp-dir sandboxed and soft-skips (exit 2) when
 # python3/pyyaml is unavailable.

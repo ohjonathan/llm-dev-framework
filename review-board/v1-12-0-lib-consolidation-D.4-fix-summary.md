@@ -25,9 +25,30 @@ D3-1). All five findings addressed in one round.
 diagnostic; `grep -rl 'PROVIDER_EQUIVALENCE = {' scripts` returns 1;
 shellcheck clean; `bash scripts/verify-all.sh` PASS end-to-end.
 
+## Round 2 (ADV-R2-1)
+
+The round-2 closure check confirmed D3-2/D3-3/D3-4/D3-5 closed but
+caught a real bug the D.4 wiring introduced AND a coverage gap that
+hid it: the fourth-copy rewrite imported `provider_of`/`same_provider`
+but dropped the `_equivalence_class` name that two call sites
+(`scripts/append-supplemental-review.sh:327,460`) still use, so the
+append tool's SUCCESS path crashed with `NameError` — and `verify-all`
+passed anyway because nothing ran the append tool to a successful
+append (the v1.11.0 supplemental feature shipped with only
+pre-built-inventory validation, never a success-path smoke).
+
+| ID | Fix | Regression pin |
+|---|---|---|
+| ADV-R2-1 (blocker) | Import `equivalence_class as _equivalence_class` alongside the other two symbols, restoring both call sites. | NEW `examples/append-supplemental-smoke-fixture.sh` (wired into verify-all) — runs the append tool to a successful same-provider append AND asserts the cross-provider path refuses with its named diagnostic (no NameError), closing the success-path coverage gap permanently. |
+
+The lesson generalizes: a fixture that only validates static artifacts
+does not cover the TOOL that produces them. The D.5 verifier (Approve,
+all five ACs) and the structural single-source cardinality both still
+hold.
+
 ## Verdict
 
 Concur
 
-All D.3 findings closed; round-2 adversarial closure check requested
-before D.5.
+All findings through round 2 closed; round-3 closure check requested
+as the final gate before D.6.

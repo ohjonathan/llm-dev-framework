@@ -219,6 +219,7 @@ sys.path.insert(0, os.path.join(bundle, "scripts", "_lib"))
 from provider_equivalence import (  # noqa: E402
     provider_of,
     same_provider,
+    equivalence_class as _equivalence_class,
 )
 
 

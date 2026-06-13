@@ -334,3 +334,155 @@ results:
     denied_models: []
     allowed_models: []
     active: false
+- dispatch_id: v1-12-0-lib-consolidation-D.2-codex-adversarial-r2
+  capture_id: v1-12-0-lib-consolidation-D.2-codex-adversarial-r2.r2.c20260613T021127Z.64334.d945ac92edfd04234aaaf9261f66680b
+  round: 2
+  family: codex
+  actual_executed_family: codex
+  role: adversarial
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.139.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.139.0
+  provider_probe_hash: sha256:d9c31d7af3bfe91d559cf96862eb7940ef91c98adf82f9008c9454a021b2b845
+  model_id: auto
+  resolved_model: gpt-5.5
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - '-'
+  prompt_path: review-board/.prompts/v1-12-0-lib-consolidation-D.2-codex-adversarial-r2.r2.c20260613T021127Z.64334.d945ac92edfd04234aaaf9261f66680b.md
+  prompt_sha256: sha256:84365d9b0d58d309c9b40a4fb15b85d59faa2aca28d2472eaa4d73c24bb78fc9
+  stdin_path: review-board/.prompts/v1-12-0-lib-consolidation-D.2-codex-adversarial-r2.r2.c20260613T021127Z.64334.d945ac92edfd04234aaaf9261f66680b.md
+  stdin_sha256: sha256:84365d9b0d58d309c9b40a4fb15b85d59faa2aca28d2472eaa4d73c24bb78fc9
+  exit_code: 0
+  started_at: '2026-06-13T02:11:28Z'
+  ended_at: '2026-06-13T02:16:59Z'
+  raw_output_path: review-board/.raw/v1-12-0-lib-consolidation-D.2-codex-adversarial-r2.r2.c20260613T021127Z.64334.d945ac92edfd04234aaaf9261f66680b.raw.txt
+  raw_output_hash: sha256:675939d2ff5e8dbef6b382200ba4ff112da1bcc8259e6e39d0735221b1b94f59
+  stderr_path: review-board/.raw/v1-12-0-lib-consolidation-D.2-codex-adversarial-r2.r2.c20260613T021127Z.64334.d945ac92edfd04234aaaf9261f66680b.stderr.txt
+  stderr_hash: sha256:b975e54347b143f19bbbe5202982b14703028aa73bc9376082c64ec17bc2eb67
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/v1-12-0-lib-consolidation-D.2-codex-adversarial-r2.md
+  artifact_sha256: sha256:675939d2ff5e8dbef6b382200ba4ff112da1bcc8259e6e39d0735221b1b94f59
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.5
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-06-13T02:11:28Z'
+    ended_at: '2026-06-13T02:16:59Z'
+    detected_429: false
+    stderr_tail_200: 'ves correctly. `verify-all` passing is insufficient because
+      it validates existing supplemental inventory fixtures, not the append tool''s
+      success path.
+
+
+      ## Verdict
+
+
+      Request changes
+
+      tokens used
+
+      135,262'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_transcript_promoted
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  raw_transcript_sha256: sha256:675939d2ff5e8dbef6b382200ba4ff112da1bcc8259e6e39d0735221b1b94f59
+  promoted_artifact_sha256: sha256:675939d2ff5e8dbef6b382200ba4ff112da1bcc8259e6e39d0735221b1b94f59
+  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/v1-12-0-lib-consolidation-D.2-codex-adversarial-r2.md'
+  intent_model_restrictions:
+    family: codex
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+- dispatch_id: v1-12-0-lib-consolidation-D.5-gemini-verifier
+  capture_id: v1-12-0-lib-consolidation-D.5-gemini-verifier.r1.c20260613T021659Z.74944.f3560802354d51ab09d7b37a1eeb8148
+  round: 1
+  family: gemini
+  actual_executed_family: gemini
+  role: verifier
+  execution_provider: gemini
+  execution_cli: gemini
+  resolved_executable: /opt/homebrew/bin/gemini
+  resolved_executable_realpath: /opt/homebrew/Cellar/gemini-cli/0.44.0/libexec/lib/node_modules/@google/gemini-cli/bundle/gemini.js
+  cli_version: 0.44.0
+  provider_probe_hash: sha256:99baa89c145382ab7fe63b66e7aa650d76f8293fde6ce8c3d6c486a7dc45ceca
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - gemini
+  - -p
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/v1-12-0-lib-consolidation-D.5-gemini-verifier.r1.c20260613T021659Z.74944.f3560802354d51ab09d7b37a1eeb8148.md
+  prompt_sha256: sha256:78d781d60db67caec717ba10a1733566e069625d1e37fda1f310417da9438d24
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-06-13T02:17:00Z'
+  ended_at: '2026-06-13T02:18:11Z'
+  raw_output_path: review-board/.raw/v1-12-0-lib-consolidation-D.5-gemini-verifier.r1.c20260613T021659Z.74944.f3560802354d51ab09d7b37a1eeb8148.raw.txt
+  raw_output_hash: sha256:01651fbeb06d0a43b26582871245610c11dacaea87fe72e039fcf4a52591e1a6
+  stderr_path: review-board/.raw/v1-12-0-lib-consolidation-D.5-gemini-verifier.r1.c20260613T021659Z.74944.f3560802354d51ab09d7b37a1eeb8148.stderr.txt
+  stderr_hash: sha256:f15fcdc4d7de2dc6e2c53406b647e8ecab63fc8aec420eb3803aeaa0b30006d0
+  evidence_cap: static-inspection
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/v1-12-0-lib-consolidation-D.5-gemini-verifier.md
+  artifact_sha256: sha256:01651fbeb06d0a43b26582871245610c11dacaea87fe72e039fcf4a52591e1a6
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-06-13T02:17:00Z'
+    ended_at: '2026-06-13T02:18:10Z'
+    detected_429: false
+    stderr_tail_200: 'Warning: 256-color support not detected. Using a terminal with
+      at least 256-color support is recommended for a better visual experience.'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_stdout
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: gemini
+    denied_models: []
+    allowed_models: []
+    active: false
