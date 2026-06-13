@@ -228,6 +228,10 @@ final_approval = Path(final_approval).resolve() if final_approval else None
 here = Path(here).resolve()
 dispatch_verifier = here / "verify-family-dispatch.sh"
 
+# v1.12.0 (C1): provider-equivalence primitives come from the shared
+# _lib module — single source of truth, no more per-verifier copies.
+sys.path.insert(0, str(here / "_lib"))
+
 REQUIRED_RECEIPT_FIELDS = (
     "run_id",
     "deliverable_id",
@@ -273,45 +277,17 @@ def diag(msg):
     print(f"  ↳ {msg}", file=sys.stderr)
 
 
-def provider_of(family):
-    if not family:
-        return ""
-    return str(family).split("-", 1)[0]
-
-
-# ADR 0007 §4 — vendor equivalence for cross-provider adversarial checks.
-# codex and gpt both dispatch through OpenAI substrate (codex CLI uses
-# ChatGPT auth; v1.6 gpt-family dispatches via codex with a gpt-* model).
-# They count as distinct families but share the openai provider, so they
-# MUST NOT double-count as cross-provider adversarial diversity against
-# each other or against any other openai-equivalent family.
-#
-# `provider_of()` continues to return the literal first-segment stem so
-# every shipped receipt (provider: codex / claude / gemini) validates
-# byte-identically. The equivalence table below is consulted ONLY inside
-# `same_provider()`, which is the comparison primitive used by the cross-
-# provider-adversarial guardrail. Backward compatibility: any provider
-# stem not listed in the table falls through to its literal value.
-PROVIDER_EQUIVALENCE = {
-    "codex":  "openai",
-    "gpt":    "openai",
-    "claude": "anthropic",
-    "gemini": "google",
-}
-
-
-def _equivalence_class(stem):
-    if not stem:
-        return ""
-    return PROVIDER_EQUIVALENCE.get(stem, stem)
-
-
-def same_provider(a, b):
-    """Compare two families (or provider stems) by their ADR 0007 §4
-    vendor equivalence class. Used by the cross-provider-adversarial
-    guardrail so codex + gpt cannot both satisfy cross-provider
-    adversarial diversity against the same author family set."""
-    return _equivalence_class(provider_of(a)) == _equivalence_class(provider_of(b))
+# ADR 0007 §4 vendor equivalence — primitives imported from the shared
+# scripts/_lib/provider_equivalence.py (v1.12.0 C1; the v1.11.1 R1
+# board proved per-verifier copies drift). provider_of stays the
+# literal stem so every shipped receipt validates byte-identically;
+# same_provider compares by vendor equivalence class.
+from provider_equivalence import (  # noqa: E402
+    PROVIDER_EQUIVALENCE,
+    provider_of,
+    equivalence_class as _equivalence_class,
+    same_provider,
+)
 
 
 def is_hollow(value):

@@ -103,6 +103,8 @@ allow_warn = (allow_warn_str == "1")
 input_path = Path(input_path)
 manifest_path = Path(manifest_path) if manifest_path else None
 here = Path(here)
+# v1.12.0 (C1): shared provider-equivalence primitives.
+sys.path.insert(0, str((here / "_lib").resolve()))
 d6_script = here / "verify-d6-gate.sh"
 
 FORBIDDEN_PHRASES = (
@@ -199,34 +201,15 @@ def parse_lifecycle_yaml(section_text):
         return None
 
 
-def provider(family):
-    if not family:
-        return ""
-    return family.split("-", 1)[0]
-
-
-# ADR 0007 §4 — vendor equivalence for cross-provider adversarial.
-# codex and gpt both dispatch through OpenAI substrate (v1.6+) and MUST
-# NOT double-count as cross-provider adversarial diversity. The literal-
-# stem `provider()` is preserved for back-compat; the equivalence table
-# is consulted ONLY inside `same_provider()`, the predicate used by the
-# cross-provider distinctness checks below.
-PROVIDER_EQUIVALENCE = {
-    "codex":  "openai",
-    "gpt":    "openai",
-    "claude": "anthropic",
-    "gemini": "google",
-}
-
-
-def _equivalence_class(stem):
-    if not stem:
-        return ""
-    return PROVIDER_EQUIVALENCE.get(stem, stem)
-
-
-def same_provider(a, b):
-    return _equivalence_class(provider(a)) == _equivalence_class(provider(b))
+# ADR 0007 §4 vendor equivalence — primitives imported from the shared
+# scripts/_lib/provider_equivalence.py (v1.12.0 C1). The literal-stem
+# provider() is preserved for back-compat via the module's provider_of.
+from provider_equivalence import (  # noqa: E402
+    PROVIDER_EQUIVALENCE,
+    provider_of as provider,
+    equivalence_class as _equivalence_class,
+    same_provider,
+)
 
 
 def resolve_path(value):

@@ -191,6 +191,29 @@ else
   failures=$((failures + 1))
 fi
 
+# Case 7 (v1.12.0 NFKC decision): a fullwidth-lookalike direct
+# adversarial family must resolve to its ASCII vendor class at 1.11.1+
+# (previously ruled unknown-vendor; the shared _lib normalizes NFKC).
+write_direct_manifest "$tmp/direct-fullwidth.yaml" "1.11.1" "ＧＰＴ-4"
+rc=0
+out="$(bash "$script" --manifest "$tmp/direct-fullwidth.yaml" 2>&1)" || rc=$?
+if [[ $rc -eq 1 ]] && grep -q "equivalence class" <<<"$out"; then
+  echo "  PASS fullwidth-lookalike direct adversarial FAILs at 1.11.1 (NFKC)"
+else
+  echo "  FAIL expected exit 1 for fullwidth lookalike at 1.11.1, got exit $rc"
+  failures=$((failures + 1))
+fi
+
+write_direct_manifest "$tmp/direct-fullwidth-old.yaml" "1.10.3" "ＧＰＴ-4"
+rc=0
+out="$(bash "$script" --manifest "$tmp/direct-fullwidth-old.yaml" 2>&1)" || rc=$?
+if [[ $rc -eq 0 ]]; then
+  echo "  PASS fullwidth lookalike keeps its historical pass at 1.10.3"
+else
+  echo "  FAIL expected exit 0 at 1.10.3 (gated), got exit $rc"
+  failures=$((failures + 1))
+fi
+
 # Case 4 (D.2 review ADV-2): case-variant substitute "GPT-4" must NOT
 # bypass the equivalence gate at 1.11.1 — stems are normalized before
 # the table lookup.

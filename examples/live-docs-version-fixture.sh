@@ -29,6 +29,9 @@ fi
 
 mkdir -p "$tmp/scripts"
 cp "$bundle/scripts/llm-dev" "$tmp/scripts/"
+# v1.12.0: the banner machinery lives in scripts/_lib (resolved via
+# framework_path_or_self — in this synthetic repo, the repo itself).
+cp -R "$bundle/scripts/_lib" "$tmp/scripts/_lib"
 
 cat >"$tmp/CHANGELOG.md" <<'MD'
 # Changelog

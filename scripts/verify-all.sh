@@ -1174,6 +1174,16 @@ else
 fi
 echo
 
+# v1.12.0 (C1): unit pins for the shared _lib primitives consumed by
+# verify-p3 / verify-lifecycle / verify-lifecycle-claim / verify-live-docs.
+echo "::: lib-primitives-fixture.py :::"
+if python3 "$bundle/examples/lib-primitives-fixture.py"; then
+  :
+else
+  failed+=("lib-primitives-fixture.py")
+fi
+echo
+
 # v1.11.0 (issue #64 items 1/3/4/6): gate-ergonomics + review-seat
 # fixtures. Each is temp-dir sandboxed and soft-skips (exit 2) when
 # python3/pyyaml is unavailable.

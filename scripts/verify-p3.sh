@@ -48,9 +48,22 @@ else
   )
 fi
 
-python3 - "${manifests[@]}" <<'PY'
+LLM_DEV_BUNDLE="$bundle" python3 - "${manifests[@]}" <<'PY'
 import os, re, sys, yaml
 from collections import defaultdict
+
+# v1.12.0 (C1): provider-equivalence + semver primitives live in the
+# shared _lib modules — verify-p3 no longer carries its own copies
+# (the v1.11.1 R1 board proved per-file copies drift).
+sys.path.insert(0, os.path.join(os.environ["LLM_DEV_BUNDLE"], "scripts", "_lib"))
+from provider_equivalence import (  # noqa: E402
+    provider_of as _lib_provider_of,
+    equivalence_class as _lib_equivalence_class,
+    same_provider as _lib_same_provider,
+    norm_provider_stem as _lib_norm_provider_stem,
+    norm_equivalence_class as _lib_norm_equivalence_class,
+)
+from semver import version_tuple as _lib_version_tuple  # noqa: E402
 
 paths = sys.argv[1:]
 overall_rc = 0
@@ -204,39 +217,16 @@ for path in paths:
             overall_rc = 1
 
     # v1.2 adversarial-family provider invariant (grandfathered for < 1.2.0).
-    def _version_tuple(v):
-        try:
-            return tuple(int(x) for x in str(v).split("."))
-        except Exception:
-            return (0, 0, 0)
+    _version_tuple = _lib_version_tuple
 
     manifest_version = m.get("manifest_version", "1.0.0")
     if _version_tuple(manifest_version) >= (1, 2, 0):
-        def _provider_of(family):
-            if not family:
-                return ""
-            return str(family).split("-", 1)[0]
-
         # ADR 0007 §4 — vendor equivalence for cross-provider adversarial.
-        # codex and gpt both dispatch through OpenAI substrate (v1.6+) and
-        # MUST NOT double-count as cross-provider adversarial diversity.
-        # The literal-stem `_provider_of()` is preserved for back-compat;
-        # the equivalence table is consulted ONLY inside `_same_provider()`,
-        # which is the predicate used by the same-provider guardrails below.
-        _PROVIDER_EQUIVALENCE = {
-            "codex":  "openai",
-            "gpt":    "openai",
-            "claude": "anthropic",
-            "gemini": "google",
-        }
-
-        def _equivalence_class(stem):
-            if not stem:
-                return ""
-            return _PROVIDER_EQUIVALENCE.get(stem, stem)
-
-        def _same_provider(a, b):
-            return _equivalence_class(_provider_of(a)) == _equivalence_class(_provider_of(b))
+        # Both predicate tiers now come from scripts/_lib/
+        # provider_equivalence.py (single source of truth; v1.12.0 C1).
+        _provider_of = _lib_provider_of
+        _equivalence_class = _lib_equivalence_class
+        _same_provider = _lib_same_provider
 
         # D.4 round-2 fix for D.2 review ADV-R2-1: the case-sensitive,
         # untrimmed _provider_of() let a schema-valid case variant
@@ -250,16 +240,9 @@ for path in paths:
         # substitute path above carries the same normalization.
         _norm_equivalence_gate = _version_tuple(manifest_version) >= (1, 11, 1)
 
-        def _norm_provider_stem(family):
-            # D.4 round-3 fix for D.2 review ADV-R3-1: remove ALL
-            # whitespace (not just leading/trailing) before extracting
-            # the stem — "gpt -4" used to normalize to stem "gpt "
-            # (trailing space), miss the equivalence table, and bypass
-            # the gate. No legitimate family name contains whitespace.
-            if not family:
-                return ""
-            collapsed = "".join(str(family).lower().split())
-            return collapsed.split("-", 1)[0]
+        # Normalized tier (whitespace collapse per ADV-R3-1; NFKC fold
+        # per the v1.12.0 lookalike decision) — shared module.
+        _norm_provider_stem = _lib_norm_provider_stem
 
         def _same_provider_versioned(a, b):
             if _same_provider(a, b):
@@ -622,9 +605,6 @@ for path in paths:
             and lens == "adversarial"
             and substitute
         ):
-            def _provider_of(family):
-                return str(family).split("-", 1)[0] if family else ""
-
             sub_provider = _provider_of(substitute)
             author_providers = {_provider_of(f) for f in author_families if f}
             # v1.11.1: equivalence-class comparison (ADR 0007 §4) via
@@ -645,17 +625,8 @@ for path in paths:
             # normalizing it would be an ungated tightening; the
             # normalized comparison lives only on this version-gated
             # equivalence path.
-            def _norm_stem(family):
-                # Whitespace-collapsing per ADV-R3-1 — keep in sync
-                # with _norm_provider_stem above (v1.12.0 _lib
-                # consolidation will unify these).
-                if not family:
-                    return ""
-                collapsed = "".join(str(family).lower().split())
-                return collapsed.split("-", 1)[0]
-
-            def _norm_class(family):
-                return _equivalence_class(_norm_stem(family))
+            # Unified in scripts/_lib/provider_equivalence.py (v1.12.0).
+            _norm_class = _lib_norm_equivalence_class
 
             equivalence_hit = any(
                 _norm_class(substitute) == _norm_class(af)

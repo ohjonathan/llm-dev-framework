@@ -1193,6 +1193,23 @@ changes.
 
 <!-- Provenance: v1.2-build-retro friction #17 (enum widening) + #20 (Phase-completeness silent deferral); v1.3 build plan §Phase 5.4 -->
 
+### Embedded-python ceiling (v1.12.0)
+
+New embedded Python inside a shell heredoc that exceeds roughly 30
+lines goes in `scripts/_lib/` as a real module (resolved via the
+bundle path, per the `verdict_shape.py` precedent) — not in the
+heredoc. Rationale, demonstrated twice in the v1.11.1 boards: heredoc
+logic is invisible to shellcheck, untestable in isolation, and gets
+COPIED between verifiers where the copies drift independently
+(`PROVIDER_EQUIVALENCE` existed three times; the substitute-path copy
+missed the normalization fix the direct-path copy received). The three
+v1.12.0 extractions (`provider_equivalence.py`, `semver.py`,
+`visible_text.py`) carry their own unit fixture
+(`examples/lib-primitives-fixture.py`). Existing giant heredocs
+migrate opportunistically: each future fix touching one moves the
+touched logic to `_lib` in the same deliverable, with the fixture
+suite as the equivalence proof — no big-bang rewrites.
+
 ## Industrialized adopter surface (v1.5.0+)
 
 v1.5.0 ships a canonical adopter-side public interface so any repo
