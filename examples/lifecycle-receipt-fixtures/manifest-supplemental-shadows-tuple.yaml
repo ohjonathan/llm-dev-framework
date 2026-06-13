@@ -1,0 +1,45 @@
+# Issue #64 item 7 fixture — supplemental same-provider reviews (inventory v4).
+# Derived from manifest-strict-happy.yaml; reuses its receipts + artifacts
+# byte-identically so hashes stay stable.
+
+# Lifecycle-receipt-fixtures shared base manifest.
+#
+# This is a deliberately minimal manifest — it only includes the fields
+# verify-lifecycle.sh actually reads (id, model_assignments, optional
+# cross_provider_adversarial_passes, optional lifecycle_receipt_inventory_path,
+# optional p3_exception). It is NOT a full manifest and would NOT pass
+# verify-schema.sh; fixtures bypass schema validation and test only the
+# strict-P3 receipt invariants.
+#
+# Author family is claude-opus. B.1 / D.2 each get peer + alignment +
+# adversarial across the three non-author families. D.5 has three
+# verifiers. Adversarial provider distinct from claude (codex on B.1,
+# gemini on D.2 — both non-claude). Receipts reference existing
+# framework-integrity-remediation review-board artifacts so the
+# dispatch-bundle subprocess (verify-family-dispatch.sh --require-complete)
+# has real intent/result pairs to verify against.
+
+manifest_version: "1.11.0"
+id: lifecycle-strict-happy-fixture
+
+model_assignments:
+  - phase: A
+    assignments:
+      claude-opus: spec-author
+  - phase: B.1
+    assignments:
+      claude-sonnet: peer
+      codex: alignment
+      gemini: adversarial
+  - phase: D.2
+    assignments:
+      claude-sonnet: peer
+      codex: alignment
+      gemini: adversarial
+  - phase: D.5
+    assignments:
+      codex: verifier
+      gemini: verifier
+      claude-sonnet: verifier
+
+lifecycle_receipt_inventory_path: receipts-supplemental-shadows-tuple.yaml

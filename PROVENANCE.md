@@ -71,6 +71,47 @@ Everything in the bundle EXCEPT the paths listed in the next section:
   emits the expected `recovery_class:` strings + next-action hints.
   Also asserts the diagnostic-only invariant (inventory mtime
   unchanged).
+- v1.11.0 adopter-retro-ergonomics scripts (v1.11.0+; issue #64).
+  `scripts/clean-tree-scoped.sh` (scoped-cleanliness branch gate
+  driven by `scope.cleanliness`), `scripts/verify-cleanliness-scope.sh`
+  (rejects unscoped repo-wide porcelain expect-empty gates on
+  `manifest_version >= 1.11.0` manifests with declared siblings, and
+  declared-but-unlinked cleanliness blocks),
+  `scripts/verify-gate-environment.sh` (`gate_env[]` validation +
+  `gate-env-reserved-name` denylist),
+  `scripts/grep-forbidden-symbols.sh` (manifest-driven
+  forbidden-symbol grep honoring
+  `scope.forbidden_symbol_exemptions[]` with printed, declared
+  suppression), `scripts/verify-dispatch-shape.sh` (F35
+  expected-shape lint backing `scripts/llm-dev lint-artifact`),
+  `scripts/review-seats.sh` (review-seat roster + `--check`), and
+  `scripts/append-supplemental-review.sh` (receipt-inventory
+  `supplemental_reviews[]` appender, schema_version 4). All fall
+  under the blanket `scripts/*.sh` entry above; enumerated here
+  because each carries dedicated fixture coverage (next bullet).
+- v1.11.0 fixtures (v1.11.0+; issue #64 regression coverage).
+  `examples/clean-tree-scoped-fixture.sh`,
+  `examples/gate-env-fixture.sh`,
+  `examples/grep-forbidden-symbols-fixture.sh`,
+  `examples/verify-dispatch-shape-fixture.py`, and
+  `examples/review-seats-fixture.sh` exercise the new scripts;
+  the four supplemental-review pairs
+  `examples/lifecycle-receipt-fixtures/manifest-supplemental-happy.yaml`
+  + `receipts-supplemental-happy.yaml`,
+  `manifest-supplemental-claims-strict.yaml` +
+  `receipts-supplemental-claims-strict.yaml`,
+  `manifest-supplemental-cross-provider.yaml` +
+  `receipts-supplemental-cross-provider.yaml`, and
+  `manifest-supplemental-shadows-tuple.yaml` +
+  `receipts-supplemental-shadows-tuple.yaml` (schema_version 4
+  inventory rules) plus the new product artifact
+  `examples/lifecycle-receipt-fixtures/artifacts/lifecycle-strict-happy-fixture-B.1-claude-sonnet-product.md`
+  exercise the supplemental same-provider review surface; and
+  `examples/lifecycle-claim-code-first-happy.md` +
+  `examples/lifecycle-claim-code-first-missing-gate.md` +
+  `examples/lifecycle-claim-fixtures/manifest-code-first.yaml`
+  exercise the implementation-sequencing retro mirror. All
+  registered in [`scripts/verify-all.sh`](scripts/verify-all.sh).
 - `docs/atom/*.md` (v1.4+) — bundle-internal atom docs cited normatively by framework.md principles (e.g., P17 two-phase commit pattern). Moved inside the bundle at v1.4.0 so the bundle stays self-contained; adopter copies of `frameworks/llm-dev-v1/` inherit atom docs without separate copy.
 
 Breaking changes to any normative file bump the bundle major version.

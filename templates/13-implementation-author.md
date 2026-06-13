@@ -17,6 +17,7 @@ optional_tokens:
   - CARDINALITY_ASSERTIONS
   - FORBIDDEN_SYMBOLS
   - COMMIT_PREFIX
+  - GATE_ENV
 depends_on: [framework.md, 01-worker-session-contract.md, 02-phase-dispatch-handoff.md, 12-spec-author.md]
 ---
 
@@ -68,10 +69,16 @@ certification of the underlying work.
    does not resolve is a spec-vs-code divergence — halt per Template
    01 Phase-C halt catalog "Spec-vs-implementation divergence" (v1.3+).
 7. Write tests per the Test Strategy section.
-8. Run `<SMOKE_CHECKS>` and fix failures before committing.
+8. Run `<SMOKE_CHECKS>` and fix failures before committing. (v1.11.0+)
+   First export any `<GATE_ENV[]>` entries with scope `smoke` or `both`,
+   and record in the final report which were defaulted vs explicitly set.
 9. Commit with prefix `<COMMIT_PREFIX?>`, one commit per logical unit.
 10. Do not touch `<NO_TOUCH_PATHS>`. Do not introduce
-    `<FORBIDDEN_SYMBOLS?>`.
+    `<FORBIDDEN_SYMBOLS?>`. (v1.11.0+) Never write a forbidden literal in
+    a comment — cite the gate id instead (Template 07 § Forbidden-symbol
+    hygiene). Fake credentials in tests/fixtures must be
+    non-secret-shaped — never real provider prefixes (Template 07
+    § Forbidden-symbol hygiene, rule 2).
 11. Run the cardinality assertions (`<CARDINALITY_ASSERTIONS?>`) and
     confirm each passes.
 12. If you claim cleanup, locking, lease release, or abandoned-worktree
@@ -79,6 +86,10 @@ certification of the underlying work.
     the claim. Prose such as "git worktree prune cleans this up" is not
     evidence unless the command is actually exercised in the declared
     concurrency envelope.
+13. (v1.11.0+) Before declaring C complete — and again before D.6 — run
+    `scripts/llm-dev gate-preflight <manifest>`. Passing unit tests do
+    NOT prove the manifest's grep gates pass (issue #64 item 4, 3rd
+    adopter recurrence).
 
 **Task-ordering rules.**
 

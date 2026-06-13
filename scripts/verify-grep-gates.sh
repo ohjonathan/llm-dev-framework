@@ -69,10 +69,10 @@ repo_root = Path.cwd().resolve()
 
 def command_rows(manifest):
     for row in ((manifest.get("scope") or {}).get("cardinality_assertions") or []):
-        yield "scope.cardinality_assertions", row.get("name", "<unnamed>"), row.get("command", ""), row.get("expect", "")
+        yield "scope.cardinality_assertions", "cardinality", row.get("name", "<unnamed>"), row.get("command", ""), row.get("expect", "")
     for row in manifest.get("gate_prerequisites") or []:
         verification = row.get("verification") or {}
-        yield "gate_prerequisites", row.get("id", "<no-id>"), verification.get("command", ""), verification.get("expect", "")
+        yield "gate_prerequisites", row.get("category", ""), row.get("id", "<no-id>"), verification.get("command", ""), verification.get("expect", "")
 
 
 def normalize_target(target):
@@ -251,6 +251,62 @@ def has_nested_or_xargs_bypass(command, argv):
     return any(("grep " in token or "rg " in token) and command_mentions_narrative_path(token) for token in argv)
 
 
+def lint_row(path, section, name, command, expect):
+    """Original narrative-scan lints. Appends to failures; bumps checked."""
+    global checked
+    if "verify-authoring-constraints.py" in command:
+        if not re.search(r"verify-authoring-constraints\.py\s+(proximity|ac-impl-detail|token-scope)\b", command):
+            failures.append(
+                f"{path}: {section}/{name}: verify-authoring-constraints.py command must name proximity, ac-impl-detail, or token-scope"
+            )
+        checked += 1
+        return
+    try:
+        argv = shlex.split(command)
+    except ValueError as exc:
+        failures.append(f"{path}: {section}/{name}: cannot parse command: {exc}")
+        return
+    if not any(token.rsplit("/", 1)[-1] in {"grep", "rg"} for token in argv):
+        if not has_nested_or_xargs_bypass(command, argv):
+            return
+    checked += 1
+    if expect == "exit-nonzero" and has_nested_or_xargs_bypass(command, argv):
+        failures.append(
+            f"{path}: {section}/{name}: grep/rg gate hides a narrative scan behind shell wrapping or xargs"
+        )
+        return
+    targets = []
+    for _cmd, invocation_targets in grep_invocations(argv):
+        targets.extend(invocation_targets)
+    if not targets:
+        if "|" in command:
+            return
+        failures.append(
+            f"{path}: {section}/{name}: grep/rg gate must name source/test paths; scanning cwd is self-matching"
+        )
+        return
+    bad = [target for target in targets if is_narrative_target(target)]
+    if bad and expect == "exit-nonzero":
+        failures.append(
+            f"{path}: {section}/{name}: grep/rg gate scans narrative artifact path(s): {', '.join(bad)}"
+        )
+
+
+def version_tuple(value):
+    try:
+        return tuple(int(part) for part in str(value).split("."))
+    except (AttributeError, ValueError):
+        return (0, 0, 0)
+
+
+def command_invokes_raw_grep(command):
+    try:
+        argv = shlex.split(command)
+    except ValueError:
+        return "grep " in command or "rg " in command
+    return any(token.rsplit("/", 1)[-1] in {"grep", "rg"} for token in argv)
+
+
 for path in sys.argv[1:]:
     try:
         with open(path) as f:
@@ -259,45 +315,81 @@ for path in sys.argv[1:]:
         failures.append(f"{path}: cannot read manifest: {exc}")
         continue
 
-    for section, name, command, expect in command_rows(manifest):
+    scope = manifest.get("scope") or {}
+    forbidden_symbols = [s for s in (scope.get("forbidden_symbols") or []) if s]
+    exemptions = scope.get("forbidden_symbol_exemptions") or []
+    is_v1_11 = version_tuple(manifest.get("manifest_version")) >= (1, 11, 0)
+
+    # ------------------------------------------------------------------
+    # v1.11.0 (issue #64 item 4): exemption shape validation. Defense in
+    # depth over the schema: exact paths only (no globs), substantive
+    # reason, symbols subset of scope.forbidden_symbols. Path
+    # nonexistence is a WARN only — bundled examples reference
+    # adopter-side paths that do not exist in this checkout.
+    # ------------------------------------------------------------------
+    for ex in exemptions:
+        if not isinstance(ex, dict):
+            failures.append(f"{path}: scope.forbidden_symbol_exemptions: entries must be objects")
+            continue
+        ex_path = str(ex.get("path") or "")
+        ex_reason = str(ex.get("reason") or "")
+        ex_symbols = ex.get("symbols")
+        if any(ch in ex_path for ch in "*?["):
+            failures.append(
+                f"{path}: scope.forbidden_symbol_exemptions/{ex_path}: glob metacharacters not allowed — exemptions name exact files or directory prefixes only"
+            )
+        if len(ex_reason) < 10:
+            failures.append(
+                f"{path}: scope.forbidden_symbol_exemptions/{ex_path}: reason must be a substantive sentence (>= 10 chars)"
+            )
+        if ex_symbols:
+            unknown = [s for s in ex_symbols if s not in forbidden_symbols]
+            if unknown:
+                failures.append(
+                    f"{path}: scope.forbidden_symbol_exemptions/{ex_path}: symbols not declared in scope.forbidden_symbols: {', '.join(unknown)}"
+                )
+        if ex_path and not Path(ex_path).exists():
+            print(
+                f"verify-grep-gates: note: {path}: exemption path does not exist in this checkout: {ex_path} (adopter-side path; not a failure)",
+                file=sys.stderr,
+            )
+
+    for section, category, name, command, expect in command_rows(manifest):
         if not command:
             continue
-        if "verify-authoring-constraints.py" in command:
-            if not re.search(r"verify-authoring-constraints\.py\s+(proximity|ac-impl-detail|token-scope)\b", command):
-                failures.append(
-                    f"{path}: {section}/{name}: verify-authoring-constraints.py command must name proximity, ac-impl-detail, or token-scope"
-                )
-            checked += 1
+        before = len(failures)
+        lint_row(path, section, name, command, expect)
+        if len(failures) != before:
+            continue  # one diagnostic per row
+        # --------------------------------------------------------------
+        # v1.11.0 (issue #64 item 4): exemption-bypass rule. When the
+        # manifest declares forbidden_symbol_exemptions, scope-category
+        # gates / cardinality assertions that scan forbidden symbols
+        # via raw grep/rg silently bypass the declared exemptions AND
+        # hide the suppressed-match count. They must compose
+        # scripts/grep-forbidden-symbols.sh (exemption-aware,
+        # suppressed-count-visible). Version-gated: FAIL only for
+        # manifest_version >= 1.11.0; informational note below that.
+        # --------------------------------------------------------------
+        if not exemptions or not forbidden_symbols:
             continue
-        try:
-            argv = shlex.split(command)
-        except ValueError as exc:
-            failures.append(f"{path}: {section}/{name}: cannot parse command: {exc}")
+        if category not in {"scope", "cardinality"}:
             continue
-        if not any(token.rsplit("/", 1)[-1] in {"grep", "rg"} for token in argv):
-            if not has_nested_or_xargs_bypass(command, argv):
-                continue
-        checked += 1
-        if expect == "exit-nonzero" and has_nested_or_xargs_bypass(command, argv):
-            failures.append(
-                f"{path}: {section}/{name}: grep/rg gate hides a narrative scan behind shell wrapping or xargs"
-            )
+        if "grep-forbidden-symbols.sh" in command or "grep-code-only.sh" in command:
             continue
-        targets = []
-        for _cmd, invocation_targets in grep_invocations(argv):
-            targets.extend(invocation_targets)
-        if not targets:
-            if "|" in command:
-                continue
-            failures.append(
-                f"{path}: {section}/{name}: grep/rg gate must name source/test paths; scanning cwd is self-matching"
-            )
+        if not command_invokes_raw_grep(command):
             continue
-        bad = [target for target in targets if is_narrative_target(target)]
-        if bad and expect == "exit-nonzero":
-            failures.append(
-                f"{path}: {section}/{name}: grep/rg gate scans narrative artifact path(s): {', '.join(bad)}"
-            )
+        if not any(symbol in command for symbol in forbidden_symbols):
+            continue
+        message = (
+            f"{path}: {section}/{name}: exemption-bypass: gate scans forbidden symbols with raw grep/rg "
+            f"while scope.forbidden_symbol_exemptions is declared — use scripts/grep-forbidden-symbols.sh "
+            f"(exemption-aware; suppressed counts stay visible)"
+        )
+        if is_v1_11:
+            failures.append(message)
+        else:
+            print(f"verify-grep-gates: note: {message} (legacy manifest_version, not enforced)", file=sys.stderr)
 
 if failures:
     for failure in failures:

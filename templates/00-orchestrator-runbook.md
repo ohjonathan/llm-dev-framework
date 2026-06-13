@@ -45,6 +45,13 @@ implementation`, or `product-recovery review`) at deliverable open and
 records it in the tracker's first row. Switching modes mid-deliverable
 requires user authorization.
 
+**Review-seat preview at deliverable open (v1.11.0+).** At deliverable
+open, run `scripts/llm-dev review-seats <manifest>` and record the seat
+table in the tracker BEFORE Phase A. This surfaces early that
+`user_facing: true` adds a Product reviewer to BOTH design rounds — B.1
+AND B.2 — plus D.2, and that a full B.2 round is mandatory even for a
+small fix (company-os pr3b1 retro).
+
 **Workspace discipline.**
 
 - Your control workspace is `<WORKSPACE>`. Keep it clean.

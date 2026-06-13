@@ -93,6 +93,8 @@ Next steps:
   2. Fill $tokens_local with your adopter values (CLI invocations,
      workspace path, test command, MANIFEST_DIR, CLI_CODEX_MODEL).
   3. Preflight: bash $bundle/scripts/verify-tokens.sh --probe-codex-model <CLI_CODEX_MODEL>
-  4. Validate the manifest: bash $bundle/scripts/verify-adopter.sh "$dst"
-  5. See $bundle/README.md § Adopter onboarding (v1.2+) for the full flow.
+  4. Review required seats (v1.11.0+): bash $bundle/scripts/review-seats.sh "$dst"
+     (user_facing: true adds a Product reviewer to BOTH design rounds — B.1 AND B.2 — plus D.2)
+  5. Validate the manifest: bash $bundle/scripts/verify-adopter.sh "$dst"
+  6. See $bundle/README.md § Adopter onboarding (v1.2+) for the full flow.
 NEXT

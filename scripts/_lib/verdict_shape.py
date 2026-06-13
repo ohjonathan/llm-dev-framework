@@ -18,6 +18,7 @@ Public API:
 
     classify_verdict_shape(text: str, require_h1: bool = False) -> dict
     strip_bounded_leading_preamble(text: str) -> tuple[str, dict]
+    expected_shape_contract(require_h1: bool = False) -> list
 
 Returned dict shape:
 
@@ -276,6 +277,36 @@ def strip_bounded_leading_preamble(
     }
 
 
+def expected_shape_contract(require_h1: bool = False) -> list:
+    """Canonical operator-facing F35 contract, one requirement per item.
+
+    Single source of truth quoted by verify-dispatch-shape.sh,
+    dispatch-family-review.sh failure paths, and Template 02.
+
+    Returns the six verdict-shape requirements as plain strings with no
+    embedded numbering — callers number them for display. The wording
+    mirrors the module docstring's requirement list; requirement 4
+    tightens from "any ATX heading" to "an H1 heading" when
+    `require_h1=True` (Gemini stdout/dispatch parity).
+    """
+    heading_requirement = (
+        "at least one H1 heading (# ...) outside frontmatter"
+        if require_h1
+        else "at least one ATX heading (# ...) outside frontmatter"
+    )
+    return [
+        "leading YAML frontmatter fenced by --- lines",
+        "frontmatter keys phase, role, family, deliverable_id, status "
+        "(non-empty strings)",
+        "status is completed or approved",
+        heading_requirement,
+        "a ## Verdict heading",
+        "first non-blank line under ## Verdict is the BARE verdict word: "
+        "Approve | Request changes | Reject | Concur — no label prefix, "
+        "no punctuation, no Verified",
+    ]
+
+
 def _first_nonblank_below(lines: List[str], start_idx: int) -> Optional[str]:
     for line in lines[start_idx:]:
         if line.strip() == "":
@@ -383,6 +414,7 @@ def classify_verdict_shape(text: str, require_h1: bool = False) -> Dict[str, Any
 
 __all__ = [
     "classify_verdict_shape",
+    "expected_shape_contract",
     "strip_bounded_leading_preamble",
     "REQUIRED_FRONTMATTER_KEYS",
     "ACCEPTED_STATUS_VALUES",

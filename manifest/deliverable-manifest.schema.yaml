@@ -14,7 +14,7 @@
 # schema; manifests drafted before `manifest_version` was required
 # still need the field added — the `required` list itself is
 # unchanged from v1.0.0):
-#   - manifest_version accepts "1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", "1.7.0", "1.7.1", "1.8.0", "1.9.0", "1.9.2", "1.9.3", "1.9.4", "1.9.5", "1.9.6", "1.10.0", "1.10.1", "1.10.2", or "1.10.3".
+#   - manifest_version accepts "1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", "1.7.0", "1.7.1", "1.8.0", "1.9.0", "1.9.2", "1.9.3", "1.9.4", "1.9.5", "1.9.6", "1.10.0", "1.10.1", "1.10.2", "1.10.3", or "1.11.0".
 #     v1.1.1 adopters may stamp "1.1.1" even though v1.1.1 added no
 #     schema fields — the version string tracks bundle identity.
 #     v1.2.0 unlocks review_rounds[] + cli_capability_matrix[].evidence_cap
@@ -392,8 +392,34 @@ properties:
       remediation slice. New optional fields include `authorship`,
       `concurrency_envelope`, and `post_d6_change_disposition`; existing
       manifests remain valid unchanged.
+      v1.11.0 widens the enum additively for the issue #64 adopter
+      Phase E retro-ergonomics slice. New optional fields:
+      `scope.cleanliness` (deliverable-scoped clean-tree pathspecs;
+      scripts/clean-tree-scoped.sh derives slug-bound artifact globs so
+      branch gates ignore ambient sibling-session noise),
+      `scope.forbidden_symbol_exemptions[]` (exemption-aware
+      forbidden-symbol scans via scripts/grep-forbidden-symbols.sh with
+      always-visible suppressed counts), top-level `gate_env[]`
+      (declared gate environment, printed and preflighted;
+      environment-setup failures classified before any gate executes),
+      top-level `implementation_sequencing` (code-fix-then-lifecycle
+      sequencing declaration with auditable user gate), and top-level
+      `supplemental_reviews[]` (same-provider supplemental review
+      declarations, visibly separate from strict-P3 receipt counts;
+      execution records live in receipt-inventory schema_version 4).
+      Items 2 and 6 of issue #64 are script/template surface only
+      (scripts/verify-dispatch-shape.sh + `llm-dev lint-artifact`;
+      scripts/review-seats.sh + `llm-dev review-seats`). Version-gated
+      enforcement: verify-cleanliness-scope.sh rejects unscoped
+      porcelain branch gates only for >=1.11.0 manifests declaring
+      sibling_deliverable_ids; verify-grep-gates.sh rejects
+      exemption-bypassing scope gates only for >=1.11.0 manifests
+      declaring exemptions; verify-lifecycle-claim.sh requires the
+      retro sequencing mirror only for >=1.11.0 manifests declaring
+      code-first sequencing. All fields optional; existing
+      v1.0.0–v1.10.3 manifests remain valid unchanged.
     type: string
-    enum: ["1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", "1.7.0", "1.7.1", "1.8.0", "1.9.0", "1.9.2", "1.9.3", "1.9.4", "1.9.5", "1.9.6", "1.10.0", "1.10.1", "1.10.2", "1.10.3"]
+    enum: ["1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", "1.7.0", "1.7.1", "1.8.0", "1.9.0", "1.9.2", "1.9.3", "1.9.4", "1.9.5", "1.9.6", "1.10.0", "1.10.1", "1.10.2", "1.10.3", "1.11.0"]
 
   user_facing:
     description: When true, Phases B.1/B.2/D.2 require a Product reviewer (Template 19) in model_assignments. Enforcement lives in verify-p3.sh. Default false preserves v1.0.0 behavior.
@@ -595,6 +621,39 @@ properties:
         description: Fills <FORBIDDEN_SYMBOLS[]>. Strings that must not appear.
         type: array
         items: { type: string }
+      forbidden_symbol_exemptions:
+        description: |
+          (v1.11.0+) Narrow, reasoned exemptions for forbidden_symbols
+          scans, consumed by scripts/grep-forbidden-symbols.sh. Each
+          entry exempts ONE path (exact file or directory prefix — no
+          `*` globs) from matching, optionally restricted to specific
+          symbols. Exempted matches are still counted and printed as
+          `suppressed: N` on every run — coverage is never weakened
+          silently. Comments are NOT exemptible: never write the
+          forbidden literal in a comment (cite the gate id instead),
+          and keep fake test credentials non-secret-shaped (issue #64
+          item 4; 3rd adopter recurrence: "NO octokit" comments and
+          ghp_-shaped fake tokens tripping literal gates). See
+          templates/07-final-approval-gate.md § Forbidden-symbol
+          hygiene. Shape rules enforced by verify-grep-gates.sh.
+        type: array
+        items:
+          type: object
+          required: [path, reason]
+          additionalProperties: false
+          properties:
+            path:
+              description: Exact file or directory prefix to exempt. Glob metacharacters rejected by verify-grep-gates.sh.
+              type: string
+              minLength: 1
+            reason:
+              description: One-sentence reason the exemption is safe (e.g., non-runtime fixture data).
+              type: string
+              minLength: 10
+            symbols:
+              description: Subset of scope.forbidden_symbols this exemption covers. Absent = all symbols (use sparingly).
+              type: array
+              items: { type: string, minLength: 1 }
       cardinality_assertions:
         description: Runnable assertions (shell or language). Each must pass.
         type: array
@@ -606,6 +665,43 @@ properties:
             name:    { type: string }
             command: { type: string }
             expect:  { "$ref": "#/definitions/expectation" }
+      cleanliness:
+        description: |
+          (v1.11.0+) Deliverable-scoped clean-tree definition for
+          branch-category gates. A repo-wide `git status --porcelain`
+          with expect `empty` trips on ambient untracked noise from
+          sibling sessions in multi-session adopter repos (issue #64
+          item 1; the company-os G-branch-2 incident, where a clean-tree
+          gate had to be hand-rescoped to the deliverable's exact files
+          plus `review-board ':(exclude)review-board/.external/'`).
+          Declaring this block lets `scripts/clean-tree-scoped.sh
+          --manifest <path>` check ONLY deliverable-owned surfaces.
+          When `pathspecs` is absent or empty the helper derives the
+          positive pathspec from: scope.allowed_paths verbatim;
+          scope.allowed_path_patterns as `:(glob)` entries; each
+          artifacts.* pattern with placeholder runs (`<...>`) replaced
+          by `*` as a `:(glob)` entry (NOT the bare dirname —
+          docs/reviews/ is shared across deliverables); and
+          tracker.path. `exclude_pathspecs` entries are appended as git
+          `:(exclude)` pathspecs (the leading `:(exclude)` is added
+          when missing). Recommended multi-session pattern: `pathspecs`
+          gains `review-board` and `exclude_pathspecs` gains
+          `review-board/.external/`. Repo-wide porcelain gates remain
+          valid in general; for manifest_version >= 1.11.0 manifests
+          with non-empty sibling_deliverable_ids,
+          verify-cleanliness-scope.sh rejects an unscoped
+          porcelain+empty branch gate.
+        type: object
+        additionalProperties: false
+        properties:
+          pathspecs:
+            description: Positive git pathspecs the clean-tree gate checks. Overrides derivation entirely when non-empty.
+            type: array
+            items: { type: string, minLength: 1 }
+          exclude_pathspecs:
+            description: Pathspecs excluded from the clean-tree check (sibling-session / external capture noise).
+            type: array
+            items: { type: string, minLength: 1 }
 
   artifacts:
     description: Expected artifact output paths. Family verdicts and canonical verdicts are split into separate templates so the orchestrator can derive paths mechanically without ambiguity.
@@ -958,6 +1054,53 @@ properties:
             command: { type: string }
             expect:  { "$ref": "#/definitions/expectation" }
 
+  gate_env:
+    description: |
+      (v1.11.0+) Environment variables that gate_prerequisites /
+      smoke_checks / cardinality_assertions commands consume. Gate
+      surfaces PRINT this table before executing commands, so an
+      environment-setup failure is never misread as a product-behavior
+      failure (issue #64 item 3; the company-os :8130 preview-port
+      collision and uv-no-editable-install PYTHONPATH incidents).
+      verify-gate-commands.sh refuses to execute ANY command while a
+      `required: true` entry without a `default` is unset, failing with
+      an `environment-setup` classification. Declared defaults are
+      exported for the duration of the run and reported. Reserved names
+      (PATH, IFS, LD_*, DYLD_*, PYTHONSTARTUP, BASH_ENV, ENV) are
+      rejected by scripts/verify-gate-environment.sh
+      (gate-env-reserved-name) — the schema name pattern alone cannot
+      express the denylist.
+    type: array
+    items:
+      type: object
+      required: [name, description]
+      additionalProperties: false
+      properties:
+        name:
+          description: Environment variable name (UPPER_SNAKE_CASE).
+          type: string
+          pattern: "^[A-Z][A-Z0-9_]*$"
+        description:
+          description: What the variable controls and why a gate needs it.
+          type: string
+          minLength: 10
+        example:
+          description: Copy-pasteable setting, e.g. "STUDIO_RENDER_PORT=8131" or "PYTHONPATH=packages/foo/src:apps/foo-cli/src".
+          type: string
+          minLength: 1
+        required:
+          description: When true and no default is declared, gate surfaces fail closed (environment-setup) while the variable is unset.
+          type: boolean
+          default: false
+        default:
+          description: Value exported when unset. A required entry with a default never blocks execution.
+          type: string
+        scope:
+          description: Which check surfaces consume the variable.
+          type: string
+          enum: [smoke, gate, both]
+          default: both
+
   cross_provider_adversarial_passes:
     description: |
       (v1.2+) When the manifest assigns an `adversarial` role whose family
@@ -1249,6 +1392,113 @@ properties:
     type: string
     enum: [framework lifecycle, outside-framework direct implementation, product-recovery review]
     default: framework lifecycle
+
+  implementation_sequencing:
+    description: |
+      (v1.11.0+, issue #64 item 5) Optional declaration of the order in
+      which implementation and lifecycle review run. Absent =>
+      spec-first (legacy v1.0.0 behavior, unchanged).
+      `code-first-user-gated` records the adopter pattern from the
+      company-os Phase E retros: the implementation is completed AND
+      verified BEFORE the B.1 review fanout, the user explicitly gates
+      the lifecycle on that verified diff, and the B.1/B.2/D.2 boards
+      review the real, runnable implementation rather than only
+      spec/override inputs. This is SEQUENCING, not phase-skipping:
+      every phase still runs. Phase A still produces the spec; B.1
+      reviews spec + implemented diff; B.2 re-reviews after the spec
+      incorporates B.1 findings; Phase C becomes a reconciliation pass
+      confirming the implemented diff matches the approved spec
+      (applying spec deltas as ordinary C work); D.* and E run
+      unchanged. Code-first does NOT relax P3/P9/P10 or strict-P3
+      receipt requirements. Orthogonal to lifecycle_mode — a code-first
+      deliverable is still `framework lifecycle`.
+      When mode is code-first-user-gated, user_gate_ref (where the user
+      authorized lifecycle-on-verified-diff: docs/logs path, decision
+      id, or PR comment ref) and implementation_ref (the
+      commit/branch/diff the B.1 board was pointed at) are REQUIRED so
+      the gate is auditable. Mirrored in the retro lifecycle backing
+      block (Template 08); verify-lifecycle-claim.sh --manifest
+      cross-checks the mirror for manifest_version >= 1.11.0.
+      See playbook.md § Code-fix-then-lifecycle (user-gated) and
+      framework.md § Implementation sequencing.
+    type: object
+    required: [mode]
+    additionalProperties: false
+    properties:
+      mode:
+        type: string
+        enum: [spec-first, code-first-user-gated]
+        default: spec-first
+      user_gate_ref:
+        description: Required when mode is code-first-user-gated. Auditable reference to the explicit user authorization to run the lifecycle on the verified diff.
+        type: string
+        minLength: 1
+      implementation_ref:
+        description: Required when mode is code-first-user-gated. The commit / branch / diff reference the B.1 board reviewed.
+        type: string
+        minLength: 1
+      rationale:
+        description: Optional short reason code-first sequencing was chosen.
+        type: string
+    allOf:
+      - if:
+          properties:
+            mode:
+              const: code-first-user-gated
+          required: [mode]
+        then:
+          required: [user_gate_ref, implementation_ref]
+
+  supplemental_reviews:
+    description: |
+      (v1.11.0+, issue #64 item 7) Optional declarations of SUPPLEMENTAL
+      same-provider review passes — e.g., the orchestrator's own
+      claude-sonnet variant reviewing a claude-opus-authored artifact.
+      These are legitimate additional evidence but are NEVER strict-P3
+      receipts: they are not listed in model_assignments, never counted
+      by verify-p3.sh family-cardinality math, never satisfy expected
+      (phase, role, family) receipt tuples, and verify-lifecycle.sh
+      reports them on a separate summary line ("supplemental
+      same-provider reviews: M (non-gating; excluded from strict-P3
+      receipt counts)"). Execution records live in the lifecycle receipt
+      inventory's `supplemental_reviews[]` array (schema_version 4),
+      appended via scripts/append-supplemental-review.sh; each inventory
+      item's manifest_ref must resolve to an `id` declared here when
+      this field is present. A cross-provider review must be recorded
+      as a regular receipt, not demoted to supplemental — the inventory
+      validator enforces same_provider(family, provider_overlap_basis).
+    type: array
+    items:
+      type: object
+      required: [id, phase, role, family, provider_overlap_basis, rationale]
+      additionalProperties: false
+      properties:
+        id:
+          description: Stable identifier (unique within this list); referenced by inventory supplemental_reviews[].manifest_ref.
+          type: string
+          pattern: "^[a-z][a-z0-9]*([.-][a-z0-9]+)*$"
+        phase:
+          type: string
+          enum: ["B.1", "B.2", "D.2", "D.5"]
+        role:
+          type: string
+          enum: [peer, alignment, adversarial, product, verifier]
+        family:
+          description: Family performing the supplemental pass (e.g. claude-sonnet).
+          type: string
+          minLength: 1
+        provider_overlap_basis:
+          description: Family (author or orchestrator) this review shares a provider with (e.g. claude-opus). Same-provider overlap is what makes the pass supplemental rather than receipt-bearing.
+          type: string
+          minLength: 1
+        rationale:
+          description: Why the same-provider pass adds value (e.g. product lens from a distinct model of the author's provider).
+          type: string
+          minLength: 10
+        expected_artifact_path:
+          description: Optional path pattern where the supplemental verdict artifact is expected to land.
+          type: string
+          minLength: 1
 
   require_lifecycle_dispatch_bundles:
     description: |

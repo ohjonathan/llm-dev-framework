@@ -1,4 +1,4 @@
-# Lifecycle Receipt Inventory Schema — v1 (issue #5) / v2 (issue #10) / v3 (v1.9.5).
+# Lifecycle Receipt Inventory Schema — v1 (issue #5) / v2 (issue #10) / v3 (v1.9.5) / v4 (issue #64).
 #
 # Schema version history:
 #   - v1 (issue #5, v1.6.0): canonical strict-P3 receipt inventory.
@@ -28,6 +28,23 @@
 #   - v1.10.3: no schema-version bump. Receipts and orchestrator
 #     artifacts may carry `actual_executed_family` to distinguish the
 #     family that actually ran from a predeclared fallback family.
+#   - v4 (issue #64 item 7, v1.11.0): adds an optional top-level
+#     `supplemental_reviews[]` array carrying hash-bound records of
+#     SUPPLEMENTAL same-provider review passes (e.g., the
+#     orchestrator's claude-sonnet variant reviewing a
+#     claude-opus-authored artifact). Supplemental entries are NEVER
+#     strict-P3 receipts: they never satisfy expected
+#     (phase, role, family) tuples, never count in family-cardinality
+#     math, and carry the defensive `counts_toward_strict_p3: false`
+#     constant (true hard-fails with
+#     `supplemental-strict-p3-claim-rejected`). Forbidden under
+#     v1 / v2 / v3. Under v4, `orchestrator_artifacts[]` becomes
+#     OPTIONAL (validated identically to v3 when present; framework
+#     slices that self-receipt must still include it — the v3
+#     presence rule is frozen, not relaxed retroactively). v1-v3
+#     inventories validate unchanged; older verifiers fail closed on
+#     `schema_version: 4` (adopters must be on bundle >= v1.11.0
+#     before stamping v4).
 #
 # Structural + typed spec for the canonical strict-P3 lifecycle receipt
 # inventory consumed by scripts/verify-lifecycle.sh.
@@ -84,8 +101,13 @@ properties:
       want the convention stay on schema_version: 2. v1 / v2
       inventories validate unchanged; the field is forbidden under
       v1 / v2 via the allOf gating at the bottom of this file.
+      v4 (issue #64 item 7, v1.11.0) admits the optional top-level
+      `supplemental_reviews[]` array (forbidden under v1-v3) and
+      makes `orchestrator_artifacts[]` optional (validated
+      identically to v3 when present). Stamp v4 only on bundle
+      >= v1.11.0 — older verifiers fail closed.
     type: integer
-    enum: [1, 2, 3]
+    enum: [1, 2, 3, 4]
 
   deliverable_id:
     description: Must match the manifest `id` for the deliverable this inventory belongs to.
@@ -609,6 +631,12 @@ properties:
       v1 / v2 (a v1 / v2 inventory MUST NOT carry this field).
       Adopters who do NOT want the self-receipting convention stay
       on schema_version 2.
+      Under v4 (issue #64) the field is OPTIONAL and validated
+      identically to v3 when present. The v3 presence rule is frozen
+      for v3 stamps; framework slices that self-receipt must still
+      include the array on v4 inventories — omitting it on a v4
+      framework-slice inventory drops the self-receipting claim, it
+      does not relax it.
     type: array
     minItems: 1
     items:
@@ -718,6 +746,135 @@ properties:
           description: Free text.
           type: string
 
+  # -------------------------------------------------------------------
+  # v4 (issue #64 item 7, v1.11.0) — supplemental same-provider reviews.
+  # A SEPARATE array, deliberately not a fifth receipt category: a
+  # supplemental entry can never enter the strict-P3
+  # (phase, role, family) selection index, never shadows a real strict
+  # receipt, and is structurally impossible to miscount as one (the
+  # exact failure mode from the company-os pr3b retro: "the
+  # strict-P3 receipts count only the codex/gpt/gemini external CLIs").
+  # Same defensive-constant pattern as orchestrator_artifacts.
+  # -------------------------------------------------------------------
+  supplemental_reviews:
+    description: |
+      (v4+) Hash-bound records of SUPPLEMENTAL same-provider review
+      passes (e.g., the orchestrator's own claude-sonnet variant
+      reviewing a claude-opus-authored artifact). These are legitimate
+      same-provider evidence but are NEVER strict-P3 receipts: they do
+      not satisfy expected (phase, role, family) tuples, never count
+      in strict-P3 family cardinality, and verify-lifecycle.sh reports
+      them on a separate summary line ("supplemental same-provider
+      reviews: M (non-gating; excluded from strict-P3 receipt
+      counts)"). The validator enforces same_provider(family,
+      provider_overlap_basis) — a cross-provider review must be
+      recorded as a regular receipt, not demoted to supplemental.
+      Append entries via scripts/append-supplemental-review.sh.
+      Forbidden under schema_version 1-3.
+    type: array
+    minItems: 1
+    items:
+      type: object
+      required:
+        - supplemental_id
+        - phase
+        - role
+        - family
+        - provider
+        - provider_overlap_basis
+        - rationale
+        - output_artifact_path
+        - output_artifact_sha256
+        - transcript_or_log_path
+        - dispatch_intent_path
+        - dispatch_result_path
+        - counts_toward_strict_p3
+      additionalProperties: false
+      properties:
+        supplemental_id:
+          description: Stable identifier (unique within the array).
+          type: string
+          minLength: 1
+        phase:
+          description: Review phase the supplemental pass shadows.
+          type: string
+          enum: ["B.1", "B.2", "D.2", "D.5"]
+        role:
+          description: Lens role. `product` included — the motivating adopter case was a claude-sonnet product pass on a claude-opus-authored deliverable.
+          type: string
+          enum: [peer, alignment, adversarial, product, verifier]
+        family:
+          description: Family that performed the supplemental pass (e.g. claude-sonnet).
+          type: string
+          minLength: 1
+        provider:
+          description: Provider identity of `family` (e.g. anthropic).
+          type: string
+          minLength: 1
+        provider_overlap_basis:
+          description: |
+            Family (author or orchestrator) this review shares a
+            provider with, e.g. claude-opus. verify-lifecycle.sh
+            enforces same_provider(family, provider_overlap_basis) —
+            a cross-provider review must be recorded as a receipt,
+            not hidden here (`supplemental-not-same-provider`).
+          type: string
+          minLength: 1
+        rationale:
+          description: Why the same-provider pass adds value.
+          type: string
+          minLength: 10
+        round:
+          type: integer
+          minimum: 1
+        run_id:
+          type: string
+          minLength: 1
+        capture_id:
+          type: string
+          minLength: 1
+        prompt_sha256:
+          type: string
+          pattern: "^(sha256:)?[0-9a-f]{64}$"
+        template_id:
+          type: string
+          minLength: 1
+        template_version:
+          type: string
+          minLength: 1
+        output_artifact_path:
+          description: Repo-relative path to the supplemental verdict artifact (must be F35 verdict-shaped).
+          type: string
+          minLength: 1
+        output_artifact_sha256:
+          description: sha256 of output_artifact_path bytes; the validator recomputes and compares (`supplemental-hash-mismatch`).
+          type: string
+          pattern: "^(sha256:)?[0-9a-f]{64}$"
+        transcript_or_log_path:
+          type: string
+          minLength: 1
+        dispatch_intent_path:
+          type: string
+          minLength: 1
+        dispatch_result_path:
+          type: string
+          minLength: 1
+        manifest_ref:
+          description: Back-reference to a manifest supplemental_reviews[].id when the manifest declares the pass.
+          type: string
+          minLength: 1
+        counts_toward_strict_p3:
+          description: |
+            Defensive constant. The validator hard-fails with
+            `supplemental-strict-p3-claim-rejected` if true, regardless
+            of mode. Supplemental same-provider reviews NEVER certify
+            strict-P3; the receipts side remains the sole basis.
+          type: boolean
+          const: false
+        notes:
+          description: Free text.
+          type: string
+
 # ---------------------------------------------------------------------------
 # v1.8.0 — Receipt-category XOR enforcement and schema_version gating.
 # ---------------------------------------------------------------------------
@@ -782,3 +939,18 @@ allOf:
         orchestrator_artifacts:
           type: array
           minItems: 1
+  # ---------------------------------------------------------------------------
+  # v4 (issue #64 item 7, v1.11.0) — supplemental_reviews is FORBIDDEN
+  # under v1 / v2 / v3 and optional under v4. orchestrator_artifacts is
+  # optional under v4 (validated identically to v3 when present); the
+  # v3 required-presence rule above applies to `const: 3` stamps only.
+  # ---------------------------------------------------------------------------
+  - if:
+      properties:
+        schema_version:
+          enum: [1, 2, 3]
+      required: [schema_version]
+    then:
+      properties:
+        supplemental_reviews:
+          not: {}

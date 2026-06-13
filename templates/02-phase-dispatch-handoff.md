@@ -30,6 +30,7 @@ optional_tokens:
   - MODE_LABEL
   - CLI_AGY_DISABLE
   - CLI_AGY_TIMEOUT
+  - IMPLEMENTATION_SEQUENCING_NOTE
 depends_on: [00-orchestrator-runbook.md, 01-worker-session-contract.md]
 ---
 
@@ -176,6 +177,30 @@ reason about sibling state without reading the sibling's manifest.
 
 When `sibling_deliverable_ids[]` is empty or absent, this section
 is omitted from the preamble entirely.
+
+## Code-first sequencing context (v1.11.0+)
+
+When the dispatching deliverable's manifest declares
+`implementation_sequencing.mode: code-first-user-gated` (with
+`user_gate_ref`, `implementation_ref`, and `rationale`), every
+B.1 / B.2 / D.2 dispatch preamble MUST include a Runtime-facts note
+(`<IMPLEMENTATION_SEQUENCING_NOTE?>`) naming `implementation_ref` and
+carrying the sentence: "The artifact under review is the resolved,
+runnable implementation at <implementation_ref>; review the real
+diff, not only spec/override inputs."
+
+This is SEQUENCING, not phase-skipping: every phase still runs. B.1
+reviews the spec plus the implemented diff; B.2 re-reviews after the
+spec incorporates B.1; Phase C becomes a reconciliation pass; D/E are
+unchanged. The mode does NOT relax P3 / P9 / P10 / strict-P3.
+`verify-lifecycle-claim.sh` enforces the Template-08 retro mirror
+(`implementation_sequencing` + `implementation_sequencing_user_gate_ref`)
+for >= 1.11.0 manifests (diagnostics: `sequencing-mirror-missing`,
+`sequencing-user-gate-unattested`). Adopter evidence: company-os
+pr3b2 (code-fix-then-lifecycle user-gated sequencing).
+
+When `implementation_sequencing` is absent or `mode: spec-first`, the
+note is omitted from the preamble entirely.
 
 ## Verdict-file verification (v1.3+ family-dispatch phases)
 
@@ -874,6 +899,42 @@ recoverable 429 marker — the wrapper records
 stderr-throttle shape-gating). Empty stdout, prompt echoes, fenced-
 only meta-commentary, or missing frontmatter still fail closed.
 
+### Verdict artifact shape contract (F35) — canonical (v1.11.0+)
+
+The expected-shape contract is owned by
+`verdict_shape.expected_shape_contract()` in
+`scripts/_lib/verdict_shape.py`. The six requirements, quoted
+verbatim (callers number them):
+
+1. leading YAML frontmatter fenced by --- lines
+2. frontmatter keys phase, role, family, deliverable_id, status
+   (non-empty strings)
+3. status is completed or approved
+4. at least one ATX heading (# ...) outside frontmatter
+   [with require_h1 (Gemini): at least one H1 heading (# ...)
+   outside frontmatter]
+5. a ## Verdict heading
+6. first non-blank line under ## Verdict is the BARE verdict word:
+   Approve | Request changes | Reject | Concur — no label prefix,
+   no punctuation, no Verified
+
+Two retro-derived prompt-author MUSTs (company-os Phase E retros):
+
+- Gemini prompts MUST instruct the worker to stream FRONTMATTER +
+  H1 + body to stdout — a bare `# Title` without frontmatter is
+  rejected as `shape_invalid` (one adopter re-dispatch lost to
+  exactly this).
+- Every review prompt MUST pin the `## Verdict` heading's first
+  non-blank line to a bare verdict word — labeled lines
+  (`Verdict: Approve`) and `Verified` are rejected by name (one
+  B.1 codex re-dispatch lost).
+
+Preflight a candidate artifact (or stdout via `-`) with
+`scripts/llm-dev lint-artifact [--family <fam>] [<path>|-]` before
+re-dispatch; `--family gemini` implies the require-h1 variant. The
+dispatch wrapper prints this contract block on every `shape_invalid`
+failure and a one-line expected-shape note at dispatch start.
+
 ### Gemini-via-AGY substrate exception (Slice 1 of v1.10.0)
 
 AGY (Antigravity) is an execution CLI substrate for Gemini-family
@@ -1223,6 +1284,9 @@ here. `verify-family-dispatch.sh` is the mechanical enforcement.
 - CLI drift notes: `<CLI_DRIFT_NOTES?>`
 - Preflight evidence already in the tracker: `<PREFLIGHT_EVIDENCE?>`
 - Run-order notes for this dispatch: `<RUN_ORDER_NOTES?>`
+- Implementation-sequencing note (v1.11.0+; required when the manifest
+  declares `implementation_sequencing.mode: code-first-user-gated` —
+  see § Code-first sequencing context): `<IMPLEMENTATION_SEQUENCING_NOTE?>`
 
 ### Read before acting (in order)
 
@@ -1413,3 +1477,10 @@ absent (B.1 / D.2 / D.5) and what receipt category satisfies it.
       the framework submodule. The dispatcher pre-flight enforces this
       automatically; if you see a `adopter-root containment: refusing`
       diagnostic, fix the manifest rather than papering over.
+- [ ] (v1.11.0+) gate_env preflight green:
+      `bash scripts/verify-gate-environment.sh --manifest <m>`
+      (required vars exported or defaults accepted).
+- [ ] (v1.11.0+) Before the D.6 dispatch:
+      `scripts/llm-dev gate-preflight <m>` run by the orchestrator;
+      scope-category grep gates green (unit tests do not execute
+      manifest gate greps).

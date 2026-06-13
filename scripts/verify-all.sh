@@ -63,12 +63,17 @@ checks=(
   "verify-p3.sh"
   "verify-pre-a.sh"
   "verify-gate-categories.sh"
+  # Static self-check (reserved names, entry shape) over the example
+  # manifests; the environment-dependent half is covered by
+  # examples/gate-env-fixture.sh further down.
+  "verify-gate-environment.sh"
   "verify-artifact-paths.sh"
   "verify-hygiene-exemptions.sh"
   "verify-cross-repo-dependencies.sh"
   "verify-merge-authority.sh"
   "verify-historical-receipt-gaps.sh"
   "verify-grep-gates.sh"
+  "verify-cleanliness-scope.sh"
   "verify-v1-9-metadata.sh"
   "verify-portability.sh"
   "verify-circuit-breaker.sh"
@@ -141,6 +146,12 @@ lifecycle_fixtures=(
   "lifecycle-claim-same-provider-adversarial.md|--retro|1"
   "lifecycle-claim-invalid-backing-frontmatter.md|--retro|1"
   "lifecycle-claim-product-cardinality.md|--retro|1|lifecycle-claim-fixtures/manifest-multi-b1.yaml"
+  # v1.11.0 (issue #64 item 5): code-first sequencing mirror. The
+  # manifest declares implementation_sequencing.mode:
+  # code-first-user-gated; the retro backing block must mirror it with
+  # a non-empty user-gate ref.
+  "lifecycle-claim-code-first-happy.md|--retro|0|lifecycle-claim-fixtures/manifest-code-first.yaml"
+  "lifecycle-claim-code-first-missing-gate.md|--retro|1|lifecycle-claim-fixtures/manifest-code-first.yaml"
 )
 lifecycle_fail=0
 lifecycle_skip=0
@@ -294,6 +305,16 @@ lifecycle_receipt_fixtures=(
   "manifest-parallel-batch-happy.yaml|0"
   "manifest-parallel-batch-missing.yaml|1"
   "manifest-parallel-sequential-caveat.yaml|0"
+  # v1.11.0 (issue #64 item 7): supplemental same-provider reviews
+  # (inventory schema_version 4). happy = strict set complete + one
+  # declared claude-sonnet product supplemental pass → exit 0 plus the
+  # separate non-gating summary line (asserted below the loop).
+  # claims-strict / shadows-tuple / cross-provider exercise the three
+  # core refusal diagnostics.
+  "manifest-supplemental-happy.yaml|0"
+  "manifest-supplemental-claims-strict.yaml|1"
+  "manifest-supplemental-shadows-tuple.yaml|1"
+  "manifest-supplemental-cross-provider.yaml|1"
 )
 lr_fail=0
 lr_skip=0
@@ -327,6 +348,18 @@ if [[ "$got" -eq 64 ]]; then
   echo "  PASS env-guard-rejects-skip-flag (exit=64)"
 else
   echo "  FAIL env-guard-rejects-skip-flag expected=64 got=$got"
+  lr_fail=1
+fi
+# v1.11.0 (issue #64 item 7): the supplemental-happy fixture must report
+# supplemental passes on a SEPARATE summary line, visibly excluded from
+# strict-P3 receipt counts.
+sup_out="$(LLM_DEV_TEST_FIXTURE=1 bash "$here/verify-lifecycle.sh" \
+  "$bundle/examples/lifecycle-receipt-fixtures/manifest-supplemental-happy.yaml" \
+  --mode strict-p3 --skip-dispatch-verification 2>&1 || true)"
+if grep -q "supplemental same-provider reviews: 1 (non-gating; excluded from strict-P3 receipt counts)" <<<"$sup_out"; then
+  echo "  PASS supplemental-summary-line-present"
+else
+  echo "  FAIL supplemental-summary-line-present — summary line missing from verify-lifecycle output"
   lr_fail=1
 fi
 if [[ $lr_fail -ne 0 ]]; then
@@ -1093,6 +1126,38 @@ else
   failed+=("verdict-shape-predicate-fixture.py")
 fi
 echo
+
+# v1.11.0 (issue #64 item 2): operator-facing F35 shape lint
+# (scripts/verify-dispatch-shape.sh, exposed as `llm-dev lint-artifact`).
+echo "::: verify-dispatch-shape-fixture.py :::"
+if python3 "$bundle/examples/verify-dispatch-shape-fixture.py"; then
+  :
+else
+  failed+=("verify-dispatch-shape-fixture.py")
+fi
+echo
+
+# v1.11.0 (issue #64 items 1/3/4/6): gate-ergonomics + review-seat
+# fixtures. Each is temp-dir sandboxed and soft-skips (exit 2) when
+# python3/pyyaml is unavailable.
+for v111_fixture in \
+  clean-tree-scoped-fixture.sh \
+  gate-env-fixture.sh \
+  grep-forbidden-symbols-fixture.sh \
+  review-seats-fixture.sh; do
+  echo "::: $v111_fixture :::"
+  if bash "$bundle/examples/$v111_fixture"; then
+    :
+  else
+    rcv=$?
+    if [[ "$rcv" -eq 2 ]]; then
+      skipped+=("$v111_fixture")
+    else
+      failed+=("$v111_fixture")
+    fi
+  fi
+  echo
+done
 
 # v1.7.0 F36 (Issue #17 + #18): wrapper-integration fixture covering
 # the four hardening recovery paths: Gemini stderr-429 shape-gated

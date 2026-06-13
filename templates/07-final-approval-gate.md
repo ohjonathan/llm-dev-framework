@@ -11,6 +11,7 @@ required_tokens:
   - DEFAULT_BRANCH
 optional_tokens:
   - CARDINALITY_ASSERTIONS
+  - GATE_ENV
 depends_on: [framework.md, 01-worker-session-contract.md, 06-meta-consolidator.md]
 ---
 
@@ -40,6 +41,15 @@ Each must be reproducibly yes. One no fails the gate. Do not round up.
 <GATE_PREREQUISITES[]>
 ```
 
+**Gate environment variables (optional; v1.11.0+).** When the manifest
+declares `gate_env`, the declared entries render below. Export every
+required entry (and apply declared defaults) BEFORE running any
+prerequisite — see **Gate environment (v1.11.0+)** below.
+
+```
+<GATE_ENV[]>
+```
+
 **Category coverage (mandatory).** The gate must include at least one
 prerequisite in each of the six categories. The schema enforces the
 minimum; this template is the consumer.
@@ -51,7 +61,7 @@ minimum; this template is the consumer.
 | cardinality       | Manifest's `<CARDINALITY_ASSERTIONS[]>` all pass                         |
 | verdict-presence  | All required canonical verdicts (B.3, D.3) and D.5 verifier artifacts present |
 | blocker-closure   | No open / preserved blocker lines remain in any canonical verdict       |
-| branch            | Branch hygiene: working tree clean, ahead of `<DEFAULT_BRANCH>` by N, behind by 0 |
+| branch            | Branch hygiene: working tree clean, ahead of `<DEFAULT_BRANCH>` by N, behind by 0; scoped per `scope.cleanliness` when declared (see **Clean-tree scoping (v1.11.0+)** below) |
 
 **Scope-lock split (v1.3+).** `category: scope` gates MUST target
 either **code-path** surfaces (strict) OR **doc-prose** surfaces
@@ -84,6 +94,96 @@ whose command scans prose too is a **rewrite candidate**, not a
 merge-gate row. v1.2.0-RC1 shipped with this exact class of bug
 (ALIGN-BLOCKER1 around the `G-xprov-adv-` prefix convention; later
 rewritten to a structured field + gate cross-reference).
+
+**Clean-tree scoping (v1.11.0+).** A repo-wide
+`git status --porcelain` + expect `empty` branch gate is a known
+multi-session footgun: sibling sessions' ambient untracked state
+(their worktrees, scratch files, in-flight review artifacts) fails
+the gate even when THIS deliverable's tree is clean (company-os
+G-branch-2 incident — the adopter had to hand-scope the porcelain
+gate mid-D.6). The canonical scoped form is
+`bash scripts/clean-tree-scoped.sh --manifest <path>` with expect
+`exit-0`; it derives its pathspec from the manifest's
+`scope.cleanliness {pathspecs[], exclude_pathspecs[]}` block
+(`--print-pathspec` shows the derivation). The recommended
+multi-session pathspec pattern is:
+
+```
+git status --porcelain -- <owned paths> review-board ':(exclude)review-board/.external/'
+```
+
+Manifests with non-empty `sibling_deliverable_ids` at
+`manifest_version >= 1.11.0` MUST use the scoped form: an unscoped
+`git status --porcelain` + expect-empty branch gate is a rewrite
+candidate and `scripts/verify-cleanliness-scope.sh` rejects it (it
+also rejects a declared `scope.cleanliness` block that no branch
+gate actually links to).
+
+**Gate environment (v1.11.0+).** When the manifest declares
+`gate_env[]` (`{name, description, example, required, default,
+scope}`), the D.6 gate artifact MUST reproduce the env table BEFORE
+the gate table, and every `FAILED` row in the failure-diagnosis
+section MUST carry a failure class:
+
+- `environment-setup` — a declared variable was unset or
+  mis-exported. Remediation: export the variable and re-run the
+  gate. This is NOT a D.4 loop; no product code changes.
+- `product-behavior` — the gate command ran in a correct
+  environment and the product failed. Remediation: the loop-back
+  map (`scope` → D.4, `verdict-presence` → re-dispatch, etc.).
+
+Preflight with `scripts/verify-gate-environment.sh --manifest
+<path>` (which also rejects reserved env names —
+`gate-env-reserved-name`). `verify-gate-commands.sh` prints the env
+table, applies declared defaults, and fails closed with the
+`environment-setup` classification BEFORE executing any gate
+command ("This is an environment-setup failure, NOT a
+product-behavior failure."), so a missing variable can never
+masquerade as a product failure (company-os Phase E retro:
+`STUDIO_RENDER_PORT` :8130 collision + uv `PYTHONPATH`).
+
+**Forbidden-symbol hygiene (v1.11.0+).** Three rules, all backed by
+adopter retro evidence:
+
+1. **Never write a forbidden literal in comments — cite the gate id
+   instead.** Write `no direct GitHub SDK — see G-scope-1`, not
+   `NO octokit`. A comment-shaped match still FAILs
+   `scripts/grep-forbidden-symbols.sh` (the failure hint says to
+   cite the gate id rather than the literal).
+2. **Fake credentials in tests/fixtures must be non-secret-shaped.**
+   Never use real provider prefixes (`ghp_`, `github_pat_`, `sk-`,
+   `AKIA`); use shapes like `test-token-0000-not-a-credential`.
+   Declared, reasoned exceptions go in
+   `scope.forbidden_symbol_exemptions[]` (`{path (no globs), reason
+   (>=10 chars), symbols? subset}`); the gate artifact MUST quote
+   the gate's suppressed-match count line ("suppressed: N match(es)
+   across M exempted path(s) ... — coverage reduction is declared,
+   not silent"). `verify-grep-gates.sh` rejects gates that bypass
+   the exemption-aware helper (`exemption-bypass`, >=1.11.0).
+3. **Run the manifest's grep gates directly before entering D.6** —
+   `scripts/llm-dev gate-preflight <manifest>`. Passing unit tests
+   do NOT prove the manifest gate greps pass (3rd adopter
+   recurrence: company-os `NO octokit` comments + `ghp_`-shaped
+   fake tokens surfaced at D.6, not at C).
+
+**Code-first sequencing attestation (v1.11.0+).** When the manifest
+declares `implementation_sequencing.mode: code-first-user-gated`,
+the gate checklist MUST also verify, as prose-checked items:
+
+- `implementation_sequencing.user_gate_ref` resolves to a real user
+  authorization record (tracker row, handoff prompt, or log entry);
+- the B.1 / B.2 dispatch prompts cite
+  `implementation_sequencing.implementation_ref` (reviewers saw the
+  implemented diff alongside the spec);
+- spec deltas raised in B.1 / B.2 were reconciled in Phase C (the
+  reconciliation pass), not silently dropped.
+
+This is SEQUENCING, not phase-skipping — every phase still runs and
+no P3/P9/P10/strict-P3 requirement is relaxed. The mechanical side
+lives in the schema plus `verify-lifecycle-claim.sh`'s Template-08
+retro-mirror enforcement (`sequencing-mirror-missing`,
+`sequencing-user-gate-unattested`); this checklist is the
+human-checked complement.
 
 **Evidence (strict).**
 

@@ -1,11 +1,13 @@
-# Example deliverable manifest (v1.9.2 shape).
+# Example deliverable manifest (v1.11.0 shape).
 #
 # Toy deliverable: add a pure-Python currency-converter module with a
 # 1-function public API and a small ISO-4217 table. Chosen to be obviously
 # portable and have no host-project specifics.
 #
 # This example conforms to deliverable-manifest.schema.yaml and exercises
-# the v1.9.2 model-family restriction policy. See
+# the v1.9.2 model-family restriction policy plus the v1.11.0 issue #64
+# gate-ergonomics surface (scope.cleanliness, forbidden_symbol_exemptions,
+# gate_env, implementation_sequencing). See
 # `example-user-facing-manifest.yaml` for a legacy v1.1 manifest that
 # validates unchanged and exercises user_facing: true, pre_a, and the
 # Product role.
@@ -14,7 +16,7 @@
 # gemini) so the strict ≥3 non-author rule (P3) can be satisfied for
 # every review phase.
 
-manifest_version: "1.9.2"
+manifest_version: "1.11.0"
 id: currency-converter
 slug: currency-converter
 summary: "Pure-Python currency conversion helper with a fixed ISO-4217 lookup table and a single public convert() function."
@@ -60,6 +62,19 @@ scope:
     - "requests."
     - "httpx."
     - "import asyncio"
+  # (v1.11.0+, issue #64 item 4) Narrow, reasoned exemptions for the
+  # forbidden-symbol scan. scripts/grep-forbidden-symbols.sh excludes
+  # these paths but ALWAYS prints the suppressed-match count — coverage
+  # reduction is declared, never silent. Comments are not exemptible:
+  # never write a forbidden literal in a comment (cite the gate id
+  # instead), and keep fake test credentials non-secret-shaped (e.g.
+  # `test-token-0000-not-a-credential`, never a real `ghp_`/`sk-`/
+  # `AKIA` prefix). Demo-only entry: a fixtures dir whose recorded
+  # HTTP cassettes legitimately contain `httpx.` strings.
+  forbidden_symbol_exemptions:
+    - path: "tests/fixtures/"
+      reason: "Recorded HTTP cassettes are non-runtime fixture data; httpx strings here are payload bytes, not imports."
+      symbols: ["httpx."]
   cardinality_assertions:
     - name: "ISO table has exactly 20 entries"
       command: "python -c 'from src.currency import CURRENCIES; print(len(CURRENCIES))'"
@@ -67,6 +82,20 @@ scope:
     - name: "Public API exports exactly CURRENCIES and convert"
       command: "python -c 'import src.currency as m; print(sorted([n for n in dir(m) if not n.startswith(\"_\")]))'"
       expect: "literal:['CURRENCIES', 'convert']"
+  # (v1.11.0+, issue #64 item 1) Deliverable-scoped clean-tree
+  # definition. scripts/clean-tree-scoped.sh derives the positive
+  # pathspec from allowed_paths + allowed_path_patterns + slug-bound
+  # artifacts globs + tracker.path when `pathspecs` is empty, so the
+  # G-branch-1 gate below checks ONLY deliverable-owned surfaces and
+  # ignores ambient untracked noise from sibling sessions (the
+  # company-os G-branch-2 incident). Recommended multi-session
+  # pattern: add `review-board` to pathspecs and
+  # `review-board/.external/` to exclude_pathspecs so wrapper capture
+  # noise from OTHER deliverables' sessions never trips this gate.
+  cleanliness:
+    pathspecs: []   # empty = derive from allowed_paths/artifacts/tracker
+    exclude_pathspecs:
+      - "review-board/.external/"
 
 artifacts:
   spec:              "docs/specs/currency-converter-spec.md"
@@ -310,6 +339,42 @@ self_review_caveats: []
 # lens citations, v1.3+). See Template 06 for the full rules.
 consolidation_mode: external
 
+# (v1.11.0+, issue #64 item 5) Implementation sequencing. Default
+# spec-first is the legacy order. The code-fix-then-lifecycle pattern
+# (`mode: code-first-user-gated`) records that the implementation was
+# completed AND verified before the B.1 review fanout, with the user
+# explicitly gating the lifecycle on that verified diff — reviewers
+# then critique real, runnable code instead of spec hypotheticals.
+# SEQUENCING, not phase-skipping: every phase still runs (B.2
+# re-reviews after the spec incorporates B.1; C reconciles the diff
+# against the approved spec). Code-first form requires auditable refs:
+#   implementation_sequencing:
+#     mode: code-first-user-gated
+#     user_gate_ref: "docs/logs/2026-06-09_code-first-gate.md"
+#     implementation_ref: "feature/currency-converter @ 0123abc"
+#     rationale: "Small verified fix; review the real diff."
+# See playbook.md § Code-fix-then-lifecycle (user-gated).
+implementation_sequencing:
+  mode: spec-first
+
+# (v1.11.0+, issue #64 item 7) Supplemental same-provider review
+# declarations. These never appear in model_assignments, never count
+# in P3 family-cardinality math, and never satisfy strict-P3 receipt
+# tuples — execution records live in the receipt inventory's
+# supplemental_reviews[] (schema_version 4), appended via
+# scripts/llm-dev append-supplemental-review, and are reported on a
+# separate "supplemental same-provider reviews: M (non-gating)"
+# summary line. Demo-only (commented): the canonical adopter case is
+# the orchestrator's own claude-sonnet variant adding a product-lens
+# pass on a claude-opus-authored deliverable.
+# supplemental_reviews:
+#   - id: sonnet-product-b1
+#     phase: "B.1"
+#     role: product
+#     family: claude-sonnet
+#     provider_overlap_basis: claude-opus
+#     rationale: "Product lens from a distinct model of the author provider."
+
 reviewer_family_substitutes:
   - primary: gemini
     substitute: codex
@@ -334,6 +399,30 @@ cross_provider_adversarial_passes:
     provider: codex
     artifact_path: "docs/reviews/currency-converter-B.1-r2-codex-adversarial.md"
 
+# (v1.11.0+, issue #64 item 3) Environment variables the gate /
+# smoke commands consume. Gate surfaces print this table BEFORE
+# executing commands; verify-gate-commands.sh fails closed with an
+# `environment-setup` classification while a required entry without a
+# default is unset — an environment failure is never misread as a
+# product-behavior failure. Preflight standalone with:
+#   bash scripts/verify-gate-environment.sh --manifest <path>
+# Demo entries model the two recurring adopter incidents: a
+# preview-render gate that hardcoded a busy local port (override via
+# env), and CLI-subprocess smoke tests needing app `src` dirs on
+# PYTHONPATH because `uv` does not editable-install app packages.
+gate_env:
+  - name: STUDIO_RENDER_PORT
+    description: "Port the preview-render gate binds; override when 8130 is taken by a live service on this host."
+    example: "STUDIO_RENDER_PORT=8131"
+    required: false
+    default: "8130"
+    scope: gate
+  - name: PYTHONPATH
+    description: "App src dirs for CLI-subprocess smoke tests; uv does not editable-install app packages by default."
+    example: "PYTHONPATH=src:packages/currency/src"
+    required: false
+    scope: both
+
 # Gate prerequisites organized by category. Every category has ≥1 entry.
 # Self-contained commands only — no project-local scripts required.
 gate_prerequisites:
@@ -343,12 +432,16 @@ gate_prerequisites:
     verification:
       command: "pytest -xvs"
       expect: "exit-0"
+  # (v1.11.0+, issue #64 item 4) Composes the exemption-aware helper
+  # instead of raw grep: scope.forbidden_symbol_exemptions stays
+  # honored AND the suppressed-match count stays visible. Run it
+  # yourself before D.6: scripts/llm-dev gate-preflight <manifest>.
   - id: G-scope-1
     category: scope
-    description: "Scope lock intact: forbidden symbols absent from allowed paths."
+    description: "Scope lock intact: forbidden symbols absent from runtime surfaces (exemption-aware; suppressed counts printed)."
     verification:
-      command: "grep -rE 'requests\\.|httpx\\.|import asyncio' src/currency/"
-      expect: "exit-nonzero"
+      command: "bash scripts/grep-forbidden-symbols.sh --manifest manifest/example-manifest.yaml"
+      expect: "exit-0"
   - id: G-scope-2
     category: scope
     description: "No changes outside scope-lock allowed paths."
@@ -397,12 +490,17 @@ gate_prerequisites:
     verification:
       command: "awk '/^## Preserved blockers/,/^## /' docs/reviews/currency-converter-*-verdict.md | grep -E '^- \\*\\*ID:\\*\\*'"
       expect: "exit-nonzero"
+  # (v1.11.0+, issue #64 item 1) Scoped clean-tree gate. The repo-wide
+  # `git status --porcelain` + expect-empty form is a known
+  # multi-session footgun (it trips on sibling sessions' ambient
+  # untracked state); the helper derives deliverable-owned pathspecs
+  # from scope.cleanliness + allowed_paths + artifacts globs.
   - id: G-branch-1
     category: branch
-    description: "Working tree clean (no uncommitted changes)."
+    description: "Working tree clean within deliverable scope (ambient sibling-session files ignored by design)."
     verification:
-      command: "git status --porcelain"
-      expect: "empty"
+      command: "bash scripts/clean-tree-scoped.sh --manifest manifest/example-manifest.yaml"
+      expect: "exit-0"
   - id: G-branch-2
     category: branch
     description: "Branch is behind main by zero commits (fully up to date with target)."

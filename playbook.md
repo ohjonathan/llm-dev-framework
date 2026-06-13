@@ -616,6 +616,63 @@ labels`). Discipline:
 
 ---
 
+## Code-fix-then-lifecycle (user-gated) (v1.11.0+)
+
+The default sequencing is spec-first: Phase A spec, then review, then
+implementation. `implementation_sequencing.mode: code-first-user-gated`
+(manifest, v1.11.0+; `framework.md § Implementation sequencing`)
+inverts that order for a narrow case while keeping every phase intact.
+
+**When to use.** Small, locally verifiable changes where the
+~15-dispatch review fanout would otherwise critique hypothetical code.
+The strongest adopter review outcomes came from boards inspecting
+concrete code plus deterministic gates, not spec prose about code that
+does not exist yet. If the change is large, exploratory, or cannot be
+verified locally before review, stay spec-first.
+
+**The user gate.** Before the B.1 fanout the orchestrator MUST capture
+explicit user authorization to run the lifecycle on the verified diff,
+recorded in the manifest as
+`implementation_sequencing.user_gate_ref` (a `docs/logs/` path,
+decision id, or PR comment ref) plus
+`implementation_sequencing.implementation_ref` (the commit / branch /
+diff the boards review). Both fields are schema-required when the mode
+is `code-first-user-gated`; an unauditable gate fails manifest
+validation before any dispatch.
+
+**Per-phase semantics.**
+
+| Phase    | `code-first-user-gated` semantics                                |
+|----------|------------------------------------------------------------------|
+| A        | Unchanged — the spec is still authored and approved              |
+| B.1      | Reviews the spec + the real implemented diff (`implementation_ref`) |
+| B.2      | Re-reviews after the spec incorporates B.1 findings              |
+| C        | Reconciliation pass: implemented diff vs approved spec; spec deltas applied as ordinary C work |
+| D.* / E  | Unchanged                                                        |
+
+**Reviewer-side rule.** Every B.1 / B.2 / D.2 dispatch preamble names
+`implementation_ref` and states that the artifact under review is the
+resolved, runnable implementation (Template 02 § Code-first sequencing
+context). A reviewer must never discover mid-review that the "spec" it
+was handed is already implemented code.
+
+**Retro representation.** The retro's lifecycle backing block
+(Template 08) mirrors the manifest declaration via
+`implementation_sequencing` +
+`implementation_sequencing_user_gate_ref`;
+`scripts/verify-lifecycle-claim.sh` enforces the mirror for
+`manifest_version >= 1.11.0` manifests (diagnostics:
+`sequencing-mirror-missing`, `sequencing-user-gate-unattested`).
+
+**What this is NOT.** Not a phase waiver — every phase runs. Not
+`outside-framework direct implementation` — the deliverable is still
+`framework lifecycle` and declares that label. No relaxation of P3,
+P9, or P10, and no reduction in strict-P3 receipt requirements.
+
+<!-- Provenance: issue #64 item 5; company-os pr3b2 retro ("implementing + verifying before ~15 dispatches meant B.1/B.2/D.2 reviewed real, runnable code") -->
+
+---
+
 ## Meta-orchestrator role — framework continuity (v1.4.2+ pilot)
 
 The **Meta Orchestrator** is a framework-native pilot role added in
@@ -1628,6 +1685,17 @@ four axes MUST hold — if any axis fails, run sequentially.
   files, halt — do NOT auto-resolve; the sibling's merge has
   changed semantics that the second deliverable must consciously
   adopt.
+- **Scoped cleanliness gates (v1.11.0+).** Parallel deliverables MUST
+  NOT use repo-wide `git status --porcelain` expect-empty branch
+  gates — a sibling session's legitimate in-flight files fail them
+  spuriously. Declare `scope.cleanliness {pathspecs[],
+  exclude_pathspecs[]}` and gate via
+  `scripts/clean-tree-scoped.sh --manifest <path>`, with
+  `review-board` in `pathspecs` and `review-board/.external/` in
+  `exclude_pathspecs` so wrapper-capture noise from sibling sessions
+  is excluded. `scripts/verify-cleanliness-scope.sh` enforces this
+  for `manifest_version >= 1.11.0` manifests with non-empty
+  `sibling_deliverable_ids[]`.
 
 **Parallel-execution context in the deliverable handoff (S-16).** When
 a deliverable is part of a parallel run, its orchestration handoff

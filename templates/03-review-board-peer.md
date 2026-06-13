@@ -212,7 +212,9 @@ Approve | Request changes | Reject | Concur
 Verdict-line discipline: the first non-blank line under `## Verdict`
 MUST be exactly one of `Approve`, `Request changes`, `Reject`, or
 `Concur`, with no punctuation or commentary on that line. Explain the
-reasoning on following lines only.
+reasoning on following lines only. Full shape contract: Template 02
+§ Verdict artifact shape contract (F35); preflight a captured artifact
+with `scripts/llm-dev lint-artifact` before re-dispatch.
 
 ## 8. Notes
 Anything that doesn't fit above.
