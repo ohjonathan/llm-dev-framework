@@ -1,0 +1,1217 @@
+---
+id: policy-sovereign-fsm-governance-proposal
+type: spec
+role: architecture-proposal
+status: proposed
+date: 2026-06-17
+deliverable_id: policy-sovereign-fsm-governance
+depends_on:
+  - runtime-overlay-architecture
+  - log_20260617_review-fsm-automation-fit
+canonical_sources:
+  - framework.md
+  - playbook.md
+  - ROADMAP.md
+  - docs/runtime-overlay-architecture.md
+  - docs/specs/v1.12.0-dynamic-workflow-substrate-spec.md
+  - scripts/dispatch-family-review.sh
+  - scripts/verify-family-dispatch.sh
+  - scripts/verify-lifecycle.sh
+external_references:
+  - https://github.com/ohjonathan/fsm
+---
+
+# Policy-Sovereign FSM Governance Proposal
+
+## 1. Purpose
+
+This proposal defines the long-term direction for using a finite state machine
+(FSM) as the adaptive governance kernel for `llm-dev-framework`, while keeping
+the standalone `fsm` repository as the durable process engine that can be
+reviewed, tested, and evolved independently.
+
+The motivating problem is not that the framework's handoffs are too heavy. The
+problem is that every deliverable currently tends to inherit the same governance
+weight. A doctrine or evidence-schema change deserves the full framework
+lifecycle. A typo, bounded QA fix, or narrow reconciliation item often does not.
+The framework already has the language for work outside the full lifecycle
+(`outside-framework direct implementation`), but it lacks a durable,
+policy-backed mechanism for deciding when lower ceremony is honest and when
+escalation is mandatory.
+
+The proposed end state is:
+
+> Every task enters through an FSM. The FSM classifies work, chooses the minimum
+> honest governance tier, executes or coordinates that tier's workflow, detects
+> scope drift, escalates automatically when policy requires it, and closes only
+> when external evidence satisfies the selected tier.
+
+The FSM becomes sovereign over process selection and process state. It does not
+become sovereign over truth. Truth remains external: tests, verifiers, dispatch
+receipts, hash-bound artifacts, review verdicts, D.6 gates, and explicit human
+authorization where policy requires a human.
+
+## 2. Thesis
+
+`llm-dev-framework` is mature enough to begin FSM adoption now because it has
+stable enough doctrine and verification surfaces to encode as policy:
+
+- phase flow: pre-A variants plus A/B/C/D/E;
+- mode labels and lifecycle claims;
+- strict-P3 evidence rules;
+- dispatch wrappers and receipt inventories;
+- verifier gates and D.6 merge authority;
+- fallback, redispatch, and self-receipting doctrine;
+- Ontos logs and context maps as durable project memory.
+
+It is not yet mature enough to let an FSM autonomously redefine governance,
+merge authority, evidence validity, or strict-P3 cardinality. The first
+implementation must therefore be bounded: the FSM may classify, route,
+execute, wait, resume, and escalate, but existing verifiers remain
+authoritative.
+
+The long-term target is a policy-sovereign FSM:
+
+- policy is explicit, versioned, reviewable, and replay-tested;
+- downgrade paths are mechanically blocked by deterministic guardrails;
+- in-flight work records the policy version under which it began;
+- changes to policy, evidence, merge authority, or FSM governance route to the
+  highest governance tier;
+- human overrides are possible only as explicit, auditable exceptions.
+
+## 3. Definitions
+
+### 3.1 FSM engine
+
+The durable state-transition kernel. It stores workflow instances, applies
+transition rules, handles idempotency, records waits, supports retries, resumes
+after interruption, and emits the next required action.
+
+The engine should be small, stable, and boring. It should not encode
+`llm-dev-framework` doctrine directly in code when doctrine can live in
+versioned workflow and policy definitions.
+
+### 3.2 Governance tier
+
+A named level of ceremony for a unit of work. Each tier defines minimum entry
+checks, workflow states, required evidence, closure criteria, and escalation
+triggers.
+
+### 3.3 Policy sovereignty
+
+The state in which the FSM can select and execute governance tiers without
+ad hoc human judgment at every transition, because its policy is explicit,
+machine-checkable, replay-tested, and guarded by deterministic minimum-tier
+rules.
+
+Policy sovereignty is not value sovereignty. Humans still define policy,
+authorize exceptional downgrades, and approve high-risk governance changes.
+
+### 3.4 Evidence sovereignty
+
+Rejected. The FSM must never be the source of truth for lifecycle evidence.
+It can record that it is waiting on `verify-lifecycle.sh`; it cannot declare
+that lifecycle evidence is valid because its own state says so.
+
+### 3.5 Control state vs evidentiary state
+
+Control state is the FSM's record of process progress:
+
+```yaml
+state: waiting_on_d5_verification
+governance_tier: T3
+pending_check: scripts/verify-lifecycle.sh
+evidence_refs:
+  - manifest: manifest.yaml
+  - receipt_inventory: review-board/example-lifecycle-receipts.yaml
+```
+
+Evidentiary state is the independently-verifiable proof that a claim is true:
+passing tests, dispatch receipts, artifact hashes, verifier output, D.6 gate
+rows, and review-board artifacts.
+
+The FSM may store references to evidentiary state. It must not replace it.
+
+## 4. Governance Tier Model
+
+The first policy should define at least five tiers. Names are provisional; the
+important property is that each tier has executable workflow semantics and a
+clear certification claim.
+
+| Tier | Name | Typical work | Minimum governance | Certification claim |
+| --- | --- | --- | --- | --- |
+| T0 | Mechanical | typos, formatting, generated log/map hygiene, narrow docs wording with no semantic effect | direct edit + minimal local checks | mechanical-only; no framework lifecycle claim |
+| T1 | Bounded fix | localized bug fix, QA correction, reconciliation, narrow fixture update | direct implementation + relevant tests/verifiers + closure log | bounded direct implementation; no strict-P3 claim |
+| T2 | Feature slice | new CLI command, new script flag, isolated workflow adapter, small route or behavior addition | brief/speclet + implementation + focused review, including one adversarial lens | lightweight governed change; no full lifecycle certification unless escalated |
+| T3 | Architecture lifecycle | doctrine, schema, evidence model, dispatch semantics, lifecycle behavior, durable API contract | full A -> B -> C -> D -> E strict-P3 lifecycle | full framework lifecycle / strict-P3 certification if evidence passes |
+| T4 | Governance sovereignty | changes to governance-tier policy, FSM policy, evidence validity, strict-P3 cardinality, merge authority, downgrade rules | full lifecycle plus meta-orchestrator or externalized governance review | governance-change certification; requires explicit human or maintainer gate |
+
+### 4.1 T0 mechanical workflow
+
+Use when work is mechanically bounded and cannot affect runtime behavior,
+evidence semantics, governance, or user-facing claims.
+
+Candidate workflow:
+
+```text
+intake
+  -> classify_t0_candidate
+  -> deterministic_guard_check
+  -> direct_edit
+  -> minimal_checks
+  -> close_log
+```
+
+Minimum closure evidence:
+
+- `git diff --check` for textual edits;
+- targeted doc or generator check when applicable;
+- changed-path list;
+- log or final summary explicitly saying no lifecycle certification is claimed.
+
+Mandatory escalation triggers:
+
+- any code behavior change;
+- any script executable bit or shell behavior change;
+- any schema, verifier, template, dispatch, receipt, or doctrine touch;
+- any ambiguous requirement.
+
+### 4.2 T1 bounded-fix workflow
+
+Use when work is localized, testable, and does not change policy semantics.
+
+Candidate workflow:
+
+```text
+intake
+  -> classify_t1_candidate
+  -> deterministic_guard_check
+  -> implement
+  -> run_relevant_tests
+  -> optional_spot_check
+  -> close_log
+```
+
+Minimum closure evidence:
+
+- targeted tests or verifiers pass;
+- diff is within declared bounded paths;
+- no minimum-tier rule requires T2+;
+- no unresolved blocker remains.
+
+Spot-check options:
+
+- one lightweight reviewer;
+- post-merge or pre-merge maintainer inspection;
+- replay fixture if the bug touches a verifier branch but not governance
+  semantics.
+
+Mandatory escalation triggers:
+
+- new public CLI surface;
+- new workflow state;
+- new fixture class rather than a narrow fixture instance;
+- repeated failed attempts;
+- touched-path drift into policy, schema, or evidence surfaces.
+
+### 4.3 T2 feature-slice workflow
+
+Use when work adds behavior but is narrow and has local blast radius.
+
+Candidate workflow:
+
+```text
+intake
+  -> feature_brief
+  -> focused_implementation
+  -> targeted_tests
+  -> two_family_or_two_lens_review
+  -> adversarial_check
+  -> final_verification
+  -> close_log_or_retro
+```
+
+Possible review shapes:
+
+- two-family review plus one adversarial lens;
+- one peer/quality review and one adversarial review from different families;
+- product review when user-facing behavior changes.
+
+T2 must not claim strict-P3 completion. If the change needs strict-P3 proof, it
+is T3.
+
+Mandatory escalation triggers:
+
+- doctrine ambiguity discovered during review;
+- behavior affects framework certification language;
+- dispatch, receipt, D.5, D.6, or model-family semantics change;
+- feature becomes a platform surface for later governance decisions.
+
+### 4.4 T3 architecture-lifecycle workflow
+
+Use for changes that alter the framework's meaning, evidence model, durable
+contracts, or high-blast-radius architecture.
+
+T3 is the current full framework lifecycle:
+
+```text
+Phase 0 scope
+  -> Phase A spec
+  -> Phase B strict-P3 spec review
+  -> Phase C implementation
+  -> Phase D strict-P3 code review / verification / D.6
+  -> Phase E retro
+```
+
+T3 closure evidence must be the existing strict-P3 evidence stack, not FSM
+state:
+
+- Phase A spec;
+- Phase B family verdicts and canonical verdict;
+- Phase C implementation record;
+- Phase D family verdicts and canonical verdict;
+- D.5 verification;
+- D.6 final approval gate;
+- lifecycle receipt inventory where required;
+- retrospective.
+
+### 4.5 T4 governance-sovereignty workflow
+
+Use when the change affects the rules by which work is classified, downgraded,
+escalated, verified, or closed.
+
+Examples:
+
+- editing tier-selection policy;
+- adding or weakening minimum-tier rules;
+- changing strict-P3 cardinality;
+- changing D.6 merge authority;
+- making FSM closure more autonomous;
+- changing verifier authority or evidence validity;
+- changing human override rules.
+
+T4 inherits T3 and adds:
+
+- meta-orchestrator continuity review;
+- explicit human or maintainer approval gate;
+- replay-suite impact report;
+- downgrade-risk analysis;
+- migration plan for in-flight workflow instances;
+- external or cross-repo review when both `llm-dev-framework` and `fsm` are
+  affected.
+
+## 5. Tier-Selection Policy
+
+Tier selection must be conservative and two-stage:
+
+1. An LLM or heuristic classifier proposes an initial tier from prompt,
+   context, and known work type.
+2. Deterministic minimum-tier rules may only hold or escalate that tier. They
+   must not downgrade.
+
+### 5.1 Classifier inputs
+
+The classifier may consider:
+
+- user prompt and requested urgency;
+- explicit requested workflow;
+- changed or expected paths;
+- diff size and file count;
+- whether user-facing behavior changes;
+- whether a new public command, API, schema, or template appears;
+- whether the task is new work, bug fix, QA/reconciliation, or governance;
+- prior related logs, review findings, or incident history.
+
+Classifier output should be structured:
+
+```yaml
+proposed_tier: T1
+confidence: medium
+reason:
+  - "localized verifier error-message fix"
+  - "no schema or doctrine paths expected"
+required_observations:
+  - changed_paths
+  - relevant_test_command
+```
+
+### 5.2 Deterministic minimum-tier rules
+
+Minimum-tier rules are policy, not model opinion. Early rules should include:
+
+| Rule id | Condition | Minimum tier |
+| --- | --- | --- |
+| MIN-DOCTRINE | touches `framework.md`, major doctrine sections of `playbook.md`, or certification wording | T3 |
+| MIN-SCHEMA | touches manifest or lifecycle receipt schemas | T3 |
+| MIN-EVIDENCE | affects dispatch receipts, artifact hashing, transcript capture, evidence roles, or lifecycle verification | T3 |
+| MIN-P3 | affects model-family cardinality, author-family exclusion, adversarial-provider distinctness, fallback strictness, or supplemental review treatment | T4 |
+| MIN-MERGE | affects D.6, merge authority, release authority, or auto-merge behavior | T4 |
+| MIN-POLICY | affects tier-selection policy, downgrade rules, escalation rules, or human override rules | T4 |
+| MIN-FSM-CLOSURE | allows FSM to close a broader class of work than before | T4 |
+| MIN-PUBLIC-CLI | adds or changes a public `llm-dev` command or stable flag | T2 |
+| MIN-ADAPTER | adds an adapter that invokes external CLIs, MCP, network services, or write tools | T2 |
+| MIN-USER-FACING | changes user-facing generated artifacts, install flow, or product-facing docs | T2 |
+| MIN-LARGE-DIFF | exceeds configured changed-file or line thresholds | T2 pending review; T3 if governance paths are included |
+| MIN-AMBIGUOUS | classifier confidence is low or requirements conflict | T2 until clarified; T3 if ambiguity concerns governance |
+
+These rules should live in a versioned machine-readable policy file once the
+FSM implementation begins. Until then, this proposal is the normative starting
+point.
+
+### 5.3 Downgrade discipline
+
+Downgrades are dangerous because they can turn adaptive governance into a
+loophole. The default policy is:
+
+- automatic escalation is allowed;
+- automatic downgrade after escalation is forbidden;
+- human downgrade is allowed only as an explicit override artifact;
+- downgrade from T4 requires maintainer approval and a replay impact note.
+
+Override shape:
+
+```yaml
+human_override:
+  override_id: override-2026-06-17-example
+  from_tier: T3
+  to_tier: T1
+  approver: jonathan
+  reason: "File path matched doctrine docs, but diff only fixes a typo in a non-normative note."
+  required_checks:
+    - git diff --check
+    - rg "changed normative phrase" framework.md
+```
+
+### 5.4 Scope drift detection
+
+The FSM must re-evaluate tier whenever material observations change:
+
+- changed paths differ from declared scope;
+- diff exceeds threshold;
+- a verifier branch is added;
+- a new fixture class is required;
+- tests fail repeatedly;
+- implementation discovers requirement ambiguity;
+- review findings imply doctrine or evidence ambiguity;
+- external tool behavior differs from assumed behavior.
+
+State transition:
+
+```text
+execute_tier_workflow
+  -> observe_scope_drift
+  -> no_drift: continue
+  -> drift_requires_escalation: escalate_tier
+  -> drift_requires_user: wait_on_user_gate
+```
+
+## 6. FSM Runtime Model
+
+The FSM should be event-driven, not necessarily daemonized.
+
+Minimum invocation model:
+
+```bash
+llm-dev intake "fix the lifecycle verifier typo"
+llm-dev status
+llm-dev next
+llm-dev observe --tests passed
+```
+
+Later invocation model:
+
+```bash
+llm-dev run "add a new bounded CLI command"
+```
+
+The workflow engine wakes when events happen:
+
+- user request received;
+- files changed;
+- tests completed;
+- dispatch result recorded;
+- review verdict posted;
+- D.6 gate observed;
+- user approval supplied;
+- timeout or provider failure observed.
+
+Core transition formula:
+
+```text
+current_state + event + policy_version -> next_state + action + audit_record
+```
+
+### 6.1 Required persisted fields
+
+Every workflow instance should persist:
+
+```yaml
+instance_id: <stable id>
+repo: llm-dev-framework
+workflow_definition_id: governance_tier_T1_v1
+policy_version: tier_policy_v1
+started_at: <timestamp>
+started_git_head: <sha>
+current_state: waiting_on_tests
+governance_tier: T1
+minimum_tier: T1
+classifier_output_ref: .llm-dev/fsm/classifiers/<id>.yaml
+changed_paths:
+  - scripts/example.sh
+allowed_paths:
+  - scripts/example.sh
+forbidden_paths:
+  - framework.md
+  - manifest/
+pending_actions:
+  - run_tests
+evidence_refs:
+  - tests: .llm-dev/fsm/evidence/<id>.txt
+transition_log:
+  - from: intake
+    to: classify
+    event: user_request_received
+    policy_rule: null
+```
+
+### 6.2 Idempotency and retries
+
+The FSM must inherit the seed's idempotency discipline:
+
+- each external event may carry an idempotency key;
+- duplicate event delivery must not grow state unboundedly;
+- retry caps are explicit;
+- retry exhaustion enters a terminal or human-wait state;
+- semantic duplicate dispatches while pending do not create duplicate work.
+
+### 6.3 Wait states
+
+The engine must model wait states as first-class:
+
+- waiting on tests;
+- waiting on dispatch result;
+- waiting on review verdict;
+- waiting on D.6 gate;
+- waiting on user approval;
+- waiting on provider recovery;
+- waiting on policy migration;
+- waiting on human downgrade override.
+
+Wait states are where framework automation becomes durable. An interrupted
+agent session can resume by loading the workflow instance rather than
+reconstructing process state from chat memory.
+
+## 7. Evidence and Closure Contract
+
+The FSM can only close when the selected tier's closure contract is satisfied.
+
+### 7.1 Closure by tier
+
+| Tier | Closure authority | Required proof |
+| --- | --- | --- |
+| T0 | FSM may close after checks pass once Stage 3 maturity is reached | diff check + bounded path proof |
+| T1 | FSM may close after checks pass once Stage 3 maturity is reached | tests/verifiers + bounded scope proof |
+| T2 | FSM may recommend closure; bounded closer requires review evidence | brief/speclet, tests, focused review, adversarial check |
+| T3 | existing framework lifecycle | strict-P3 receipts/verdicts, D.5, D.6, retro |
+| T4 | existing framework lifecycle plus meta/human governance gate | T3 evidence + replay impact + explicit approval |
+
+### 7.2 No evidence laundering
+
+The FSM must reject any workflow report, state file, or classifier output that
+claims:
+
+- `strict_p3_review_complete`;
+- D.5 verification passed;
+- D.6 approval passed;
+- merge authority satisfied;
+- receipt validity;
+- provider diversity;
+- lifecycle certification.
+
+Those claims must come from existing verifiers and artifacts. FSM state can
+reference those artifacts after they exist.
+
+### 7.3 Relationship to Dynamic Workflows
+
+The `v1.12.0-dynamic-workflow-substrate-spec` treats Claude Code Dynamic
+Workflows as an execution substrate with `evidence_role: none`. The FSM should
+reuse the same doctrine:
+
+- Dynamic Workflows may execute work inside a tier;
+- the FSM may coordinate Dynamic Workflows;
+- Dynamic Workflow reports remain non-evidence;
+- dispatch receipts and verifier outputs remain the evidence;
+- no number of subagents changes family cardinality.
+
+The FSM is more general than a Dynamic Workflow. It is the durable governance
+state layer. Dynamic Workflows are one possible execution substrate under it.
+
+## 8. Policy Versioning and Migration
+
+The engine must treat policy as data with versions.
+
+```yaml
+policy_id: llm-dev-tier-policy
+policy_version: 1
+effective_from: 2026-06-17
+minimum_tier_rules:
+  - id: MIN-P3
+    minimum_tier: T4
+```
+
+No silent behavior change is allowed for in-flight work. A workflow instance
+that starts under `tier_policy_v1` must either finish under that policy or
+record an explicit migration:
+
+```yaml
+policy_migration:
+  from: tier_policy_v1
+  to: tier_policy_v2
+  reason: "new evidence-schema rule affects current workflow"
+  approved_by: jonathan
+  migration_check: policy_replay_suite_passed
+```
+
+Policy migrations that widen FSM authority, weaken downgrade prevention, or
+change minimum-tier rules are T4 by default.
+
+## 9. Replay and Simulation Harness
+
+Policy sovereignty requires a replay corpus. The FSM must be tested against
+historical prompts, diffs, and outcomes before it can be trusted to close work.
+
+### 9.1 Replay case shape
+
+```yaml
+case_id: historical-v1-9-4-dispatch-entry-helper
+input:
+  prompt_summary: "Fix fallback dispatch-result entry lookup asymmetry."
+  expected_paths:
+    - scripts/verify-lifecycle.sh
+    - examples/v1_8-fallback-fixtures/
+  diff_stats:
+    files_changed: 8
+    lines_changed: 220
+expected:
+  minimum_tier: T3
+  required_rules:
+    - MIN-EVIDENCE
+  should_escalate_on:
+    - new verifier branch
+    - new fixture matrix
+```
+
+### 9.2 Replay assertions
+
+The replay suite must answer:
+
+- Did the classifier over-govern trivial work?
+- Did deterministic rules block under-governance?
+- Did scope drift trigger escalation?
+- Did lower-tier workflows refuse strict-P3 claims?
+- Did policy changes alter historical decisions unexpectedly?
+- Did human overrides remain visible?
+
+### 9.3 Required corpus
+
+The initial corpus should include at least:
+
+- T0 docs typo or generated-log hygiene cases;
+- T1 bounded QA fixes;
+- T2 feature slices with public CLI or adapter additions;
+- T3 strict-P3 verifier/schema/doctrine changes;
+- T4 self-governance changes;
+- negative cases that attempt to classify evidence changes as T1/T2;
+- drift cases where a T1 prompt touches T3 paths after implementation.
+
+## 10. Maturity Ladder
+
+FSM adoption should proceed in stages. Each stage has a promotion gate.
+
+### Stage 1: Advisory classifier
+
+The FSM recommends a tier and explains why. Humans or agents still execute the
+current process.
+
+Acceptance criteria:
+
+- structured classifier output;
+- deterministic minimum-tier rule report;
+- no autonomous closure;
+- logs compare recommended tier to human-chosen process;
+- at least 20 replay cases authored.
+
+### Stage 2: Gated executor
+
+The FSM chooses a tier, emits required actions, persists state, and waits on
+external observations. Humans confirm closure.
+
+Acceptance criteria:
+
+- durable workflow instances;
+- T0/T1/T2 workflow definitions;
+- event observation commands;
+- scope drift detection;
+- explicit escalation transitions;
+- no auto-merge;
+- no strict-P3 evidence claims from FSM state.
+
+### Stage 3: Bounded closer
+
+The FSM may close T0 and T1 work automatically when closure contracts pass.
+T2+ remains human-confirmed.
+
+Acceptance criteria:
+
+- replay suite includes positive and negative T0/T1 cases;
+- closure contract is machine-checkable;
+- downgrade overrides are explicit;
+- closure emits an audit record and Ontos log reference;
+- false strict-P3 claims are rejected.
+
+### Stage 4: Policy-sovereign runtime
+
+The FSM can run and close T0/T1, coordinate T2, and run T3/T4 up to their
+external gates. It can select process without ad hoc human judgment, but T4
+policy changes and merge authority remain explicitly gated.
+
+Acceptance criteria:
+
+- versioned policy file;
+- versioned workflow definitions;
+- policy migration records;
+- replay suite blocks unsafe policy changes;
+- T3 and T4 closure still depends on existing lifecycle evidence;
+- human approvals are explicit artifacts;
+- in-flight work cannot silently change policy.
+
+### Stage 5: Self-hosted governance kernel
+
+The FSM governs most changes to both `llm-dev-framework` and `fsm`, including
+changes to workflow definitions and adapters. Changes to the engine, evidence
+validity, minimum-tier rules, and closure authority route to T4.
+
+Acceptance criteria:
+
+- both repos carry compatible policy/workflow versions;
+- cross-repo changes create linked workflow instances;
+- engine changes are replay-tested against both repos;
+- `llm-dev-framework` review board and `fsm` review board both approve T4
+  governance changes;
+- release artifacts document policy deltas and migration effects.
+
+## 11. Umbrella Architecture
+
+The final architecture should have four separable layers:
+
+```text
+Prompt / Issue / Diff
+  -> classifier
+  -> deterministic tier policy
+  -> FSM workflow engine
+  -> evidence adapters
+  -> verifiers / tests / receipts / gates
+  -> closure or escalation
+```
+
+Layer responsibilities:
+
+| Layer | Responsibility | Evolves where |
+| --- | --- | --- |
+| Classifier | propose tier and rationale | `llm-dev-framework` policy package |
+| Deterministic policy | enforce minimum tiers and escalation | `llm-dev-framework` |
+| FSM engine | durable transitions, waits, retries, idempotency | `fsm` |
+| Workflow definitions | tier-specific state graphs | shared; source-of-truth TBD |
+| Evidence adapters | run or observe tests, verifiers, dispatch, D.6 | repo-specific adapters |
+| Replay harness | validate policy decisions over historical cases | both repos |
+
+The desired evolution pattern:
+
+```text
+FSM engine: slow-moving, stable, small
+Tier policy: versioned, reviewable, replay-tested
+Workflow definitions: versioned, migratable
+Adapters: replaceable as tools change
+```
+
+## 12. Sub-Proposal A: `llm-dev-framework`
+
+### 12.1 Objective
+
+Make `llm-dev-framework` an adaptive governance runtime. Its doctrine remains
+the source of governance truth, but tier selection and workflow execution become
+machine-checkable and durable.
+
+### 12.2 Scope
+
+The framework repo should own:
+
+- governance-tier definitions;
+- minimum-tier policy rules;
+- certification language per tier;
+- escalation and downgrade doctrine;
+- workflow-definition schema for framework tiers;
+- manifest extensions for FSM runs;
+- replay fixtures based on historical framework work;
+- verifier contracts that ensure FSM state cannot launder evidence;
+- generated prompts or handoffs for tiered workflows;
+- Ontos log conventions for FSM-managed tasks.
+
+### 12.3 Non-goals
+
+- Do not replace `verify-family-dispatch.sh`, `verify-lifecycle.sh`, or D.6.
+- Do not let FSM state satisfy strict-P3 evidence.
+- Do not auto-merge.
+- Do not make Dynamic Workflow output evidence.
+- Do not encode all policy only in LLM prompts.
+- Do not start with T3/T4 autonomous closure.
+
+### 12.4 Proposed artifacts
+
+Candidate future files:
+
+```text
+policy/governance-tier-policy.yaml
+policy/governance-tier-policy.schema.yaml
+policy/workflows/t0-mechanical.yaml
+policy/workflows/t1-bounded-fix.yaml
+policy/workflows/t2-feature-slice.yaml
+policy/workflows/t3-full-lifecycle.yaml
+policy/workflows/t4-governance-change.yaml
+policy/replay-cases/
+scripts/llm-dev-fsm-classify
+scripts/llm-dev-fsm-replay
+scripts/verify-fsm-run.sh
+examples/fsm-governance-fixtures/
+docs/specs/fsm-governance-tier-policy-spec.md
+docs/handoffs/<date>-fsm-governance-stage-1-orchestrator-prompt.md
+```
+
+Path names are placeholders. A formal implementation spec should choose the
+least disruptive locations and avoid confusing `policy/` with existing
+manifest/schema surfaces if that creates review risk.
+
+### 12.5 Manifest extension candidate
+
+Future manifests may include:
+
+```yaml
+fsm_governance:
+  policy_version: tier_policy_v1
+  selected_tier: T1
+  minimum_tier: T1
+  classifier_ref: .llm-dev/fsm/classifier/example.yaml
+  workflow_instance_ref: .llm-dev/fsm/instances/example.yaml
+  downgrade_override_ref: null
+  escalation_history: []
+  certification_claim: bounded-direct-implementation
+```
+
+This block records process governance. It does not satisfy lifecycle evidence.
+
+### 12.6 Verifier candidate: `verify-fsm-run.sh`
+
+The framework should add a verifier that checks:
+
+- policy version resolves;
+- selected tier is not below deterministic minimum;
+- changed paths are contained by tier scope;
+- downgrade override exists when needed;
+- T0/T1 closures do not claim strict-P3;
+- T2 closures do not claim full lifecycle certification;
+- T3/T4 closures cite existing lifecycle evidence;
+- policy migrations are explicit;
+- workflow instance hashes match referenced files.
+
+### 12.7 Roadmap for `llm-dev-framework`
+
+#### LLM-FSM-0: proposal and review
+
+- Land this umbrella proposal.
+- Send to the llm review board and `fsm` review context.
+- Decide whether to split into separate Stage 1 specs.
+
+Exit criteria:
+
+- proposal reviewed;
+- core doctrine accepted, revised, or rejected;
+- review findings converted to implementation candidates.
+
+#### LLM-FSM-1: advisory classifier and policy draft
+
+- Write tier definitions and minimum-tier rules.
+- Add machine-readable policy draft.
+- Add classifier output schema.
+- Add 20+ replay cases.
+- Build a non-mutating classifier command.
+
+Exit criteria:
+
+- classifier can recommend tier for historical cases;
+- deterministic rules block obvious under-governance;
+- no workflow execution yet.
+
+#### LLM-FSM-2: replay harness and verifier refusal gates
+
+- Build `llm-dev-fsm-replay`.
+- Add negative cases for evidence laundering and unsafe downgrades.
+- Add verifier refusal for strict-P3 claims in FSM state.
+
+Exit criteria:
+
+- replay suite runs in `verify-all.sh` or a named gate;
+- unsafe policy changes fail replay.
+
+#### LLM-FSM-3: T0/T1 durable workflow pilot
+
+- Integrate with the `fsm` engine or a local adapter.
+- Persist workflow instances.
+- Support `intake`, `status`, `next`, and `observe`.
+- Pilot T0/T1 only.
+
+Exit criteria:
+
+- resumed runs survive process interruption;
+- T0/T1 closure remains human-confirmed;
+- scope drift escalates.
+
+#### LLM-FSM-4: bounded closer
+
+- Allow auto-closure for T0/T1 only.
+- Emit Ontos logs and audit records.
+- Require closure verifier to pass.
+
+Exit criteria:
+
+- false strict-P3 claims rejected;
+- path drift escalates;
+- maintainer can inspect every transition.
+
+#### LLM-FSM-5: T2/T3/T4 coordination
+
+- Add T2 workflow definitions.
+- Coordinate existing full lifecycle for T3.
+- Route governance changes to T4.
+
+Exit criteria:
+
+- T3/T4 still close only through existing framework evidence;
+- no auto-merge;
+- human gates remain explicit.
+
+## 13. Sub-Proposal B: `fsm`
+
+### 13.1 Objective
+
+Evolve `fsm` from a minimal seed into a reusable durable workflow kernel for
+adaptive governance, without embedding `llm-dev-framework` doctrine so deeply
+that the engine becomes hard to reuse or review.
+
+### 13.2 Scope
+
+The `fsm` repo should own:
+
+- engine state model;
+- workflow instance persistence;
+- transition validation;
+- idempotency;
+- retry policy primitives;
+- wait-state primitives;
+- workflow definition loading;
+- event ingestion API;
+- audit transition log;
+- replayable state snapshots;
+- adapter boundaries, not adapter policy.
+
+### 13.3 Non-goals
+
+- Do not decide strict-P3 validity.
+- Do not know model-family doctrine except through policy data supplied by
+  `llm-dev-framework`.
+- Do not own merge authority.
+- Do not hardcode `llm-dev-framework` paths in the engine.
+- Do not require a daemon for first adoption.
+- Do not become a second documentation authority for framework doctrine.
+
+### 13.4 Engine capability gaps
+
+The current seed already has durable instance state, wait states, retries,
+idempotency, gate observations, dispatch result recording, and artifact/context
+refs. To support policy sovereignty, it needs:
+
+- workflow definitions loaded from versioned data files, not only Python
+  dataclasses;
+- explicit event model;
+- transition audit records with policy-rule references;
+- policy version and workflow version fields;
+- action emission (`next required action`) separate from state mutation;
+- snapshot export/import for replay;
+- query API for pending instances;
+- migration hooks for policy/workflow version changes;
+- adapter interface for external observations;
+- concurrency tests beyond duplicate idempotency;
+- CLI commands for `create`, `status`, `next`, `observe`, `cancel`, and
+  `replay`.
+
+### 13.5 Proposed `fsm` state model additions
+
+```yaml
+instance_id: <id>
+workflow_definition_id: <id>
+workflow_definition_version: 1
+policy_ref:
+  policy_id: llm-dev-tier-policy
+  policy_version: 1
+current_state: waiting_on_tests
+current_label: test
+selected_tier: T1
+minimum_tier: T1
+pending_actions:
+  - action_type: run_command
+    command_ref: relevant-tests
+pending_waits:
+  - wait_type: command_result
+    wait_id: tests
+evidence_refs: []
+transition_log:
+  - transition_id: tr-001
+    from_state: classify
+    to_state: waiting_on_tests
+    event_id: ev-002
+    policy_rule_ids:
+      - MIN-PUBLIC-CLI
+```
+
+### 13.6 Proposed `fsm` CLI shape
+
+```bash
+fsm create --workflow llm-dev-t1-bounded-fix --instance wf-123
+fsm status wf-123
+fsm next wf-123
+fsm observe wf-123 --event tests-passed --evidence tests.log
+fsm cancel wf-123 --reason "superseded"
+fsm replay --case policy/replay-cases/example.yaml
+```
+
+This CLI is intentionally generic. `llm-dev-framework` may wrap it through
+`scripts/llm-dev` or a future `llm-dev fsm` command.
+
+### 13.7 Roadmap for `fsm`
+
+#### FSM-0: seed review and contract alignment
+
+- Review current seed against this proposal.
+- Decide which requirements belong in engine vs policy vs adapter.
+- Add a compatibility note for `llm-dev-framework` integration.
+
+Exit criteria:
+
+- accepted boundary between engine and framework policy;
+- issue list or spec for engine extensions.
+
+#### FSM-1: data-driven workflow definitions
+
+- Load workflows from YAML or JSON.
+- Validate workflow definition schema.
+- Preserve Python dataclass API as internal representation if useful.
+
+Exit criteria:
+
+- seed lifecycle can be represented as data;
+- invalid workflow definitions fail closed.
+
+#### FSM-2: event and action model
+
+- Add structured events.
+- Add action emission.
+- Separate `next action` from `record observation`.
+
+Exit criteria:
+
+- engine can say what it is waiting on;
+- observers can deliver results idempotently.
+
+#### FSM-3: audit and replay
+
+- Add transition log records.
+- Add snapshot export/import.
+- Add replay harness for workflow instances.
+
+Exit criteria:
+
+- historical event streams reproduce final state;
+- transition logs cite event ids and policy ids.
+
+#### FSM-4: adapter boundary
+
+- Define adapter interfaces for command results, file observations, human gates,
+  and external dispatch results.
+- Keep concrete `llm-dev-framework` adapter code outside the engine unless both
+  review boards choose a shared package.
+
+Exit criteria:
+
+- adapter contract stable enough for `llm-dev-framework` pilot.
+
+#### FSM-5: policy-sovereign support
+
+- Add policy/workflow migration hooks.
+- Add pending-instance queries.
+- Add stronger concurrency and crash-resume tests.
+
+Exit criteria:
+
+- engine can support Stage 4 `llm-dev-framework` runtime without becoming the
+  policy authority.
+
+## 14. Cross-Repo Contract
+
+The two repos should share a clear contract:
+
+| Concern | `llm-dev-framework` owns | `fsm` owns |
+| --- | --- | --- |
+| Tier definitions | yes | no |
+| Minimum-tier policy | yes | no |
+| Strict-P3 meaning | yes | no |
+| Workflow execution state | supplies definitions | engine executes definitions |
+| Idempotency and retries | policy parameters | engine primitives |
+| Evidence validity | existing verifiers | stores refs only |
+| D.6 / merge authority | yes | no |
+| Replay cases | policy cases | engine event replay |
+| Migration policy | yes | migration mechanism |
+| Audit log mechanics | required fields | transition log support |
+
+Cross-repo changes should create linked workflow instances:
+
+```yaml
+cross_repo_workstream:
+  workstream_id: policy-sovereign-fsm-stage-2
+  llm_dev_instance: llm-dev://fsm/wf-001
+  fsm_instance: fsm://workflow/wf-001
+  shared_policy_version: tier_policy_v1
+```
+
+## 15. Required Review Questions
+
+The llm review board should answer:
+
+1. Are the proposed tiers correct and complete enough for Stage 1?
+2. Are the minimum-tier rules conservative enough?
+3. Which rule IDs are missing for known historical failure modes?
+4. Is T2 too weak, too strong, or shaped incorrectly?
+5. What exact evidence may close T0/T1?
+6. What wording prevents T0/T1/T2 from claiming framework lifecycle
+   certification?
+7. Which replay cases must be mandatory before any bounded closer?
+8. Should governance policy changes always be T4, or are any T3-safe?
+
+The `fsm` review should answer:
+
+1. Is the engine/policy boundary clean?
+2. Which current seed assumptions block data-driven workflows?
+3. What event model is minimal but sufficient?
+4. What persistence shape supports crash-resume and replay?
+5. Should workflow definitions live in `fsm`, `llm-dev-framework`, or both?
+6. What migration support is needed before Stage 4?
+7. What API or CLI should `llm-dev-framework` depend on?
+
+Both boards should answer:
+
+1. How should cross-repo workstreams be represented?
+2. How are policy versions synchronized?
+3. What is the first safe joint pilot?
+4. What must remain human-gated indefinitely?
+
+## 16. Acceptance Criteria for This Proposal
+
+This proposal should be considered accepted only if review agrees on:
+
+- the distinction between process sovereignty and evidence sovereignty;
+- the initial T0-T4 tier model or an explicit replacement;
+- deterministic minimum-tier rules as mandatory downgrade protection;
+- replay harness as a prerequisite for policy sovereignty;
+- T3/T4 closure remaining bound to existing evidence and explicit gates;
+- separate ownership boundaries for `llm-dev-framework` and `fsm`;
+- a first implementation slice that does not auto-merge and does not replace
+  strict-P3 evidence.
+
+## 17. Risks
+
+### 17.1 Governance laundering
+
+Risk: lower tiers become a way to avoid strict-P3 review.
+
+Mitigation: deterministic minimum-tier rules, refusal of certification claims
+outside T3/T4, replay negative cases, and verifier checks for FSM reports.
+
+### 17.2 Recursion tax moves instead of shrinks
+
+Risk: FSM governance adds more process than it removes.
+
+Mitigation: T0/T1 must be materially cheaper than current full lifecycle, and
+Stage 1 should measure over-governance as a first-class replay failure.
+
+### 17.3 Policy encoded in prompts only
+
+Risk: the classifier becomes the real policy and drifts invisibly.
+
+Mitigation: classifier proposes; deterministic policy disposes. Minimum-tier
+rules live in versioned data and are replay-tested.
+
+### 17.4 Engine/policy coupling
+
+Risk: `fsm` hardcodes current framework doctrine and cannot evolve cleanly.
+
+Mitigation: keep doctrine in `llm-dev-framework`; keep FSM primitives generic.
+
+### 17.5 Silent policy migration
+
+Risk: in-flight work changes meaning when policy files change.
+
+Mitigation: workflow instances pin policy versions; migrations are explicit
+audit events.
+
+### 17.6 Premature closure autonomy
+
+Risk: the FSM closes work before the closure contract is mature.
+
+Mitigation: staged adoption; Stage 3 only closes T0/T1; T2+ closure remains
+human-confirmed until replay and verifier coverage are strong enough.
+
+## 18. Recommended First Slice
+
+The first implementation slice should be advisory only:
+
+1. Add a machine-readable draft of the tier model and minimum-tier rules.
+2. Add a classifier output schema.
+3. Add 20 replay cases from historical framework work.
+4. Add a command that reads a prompt and optional changed paths, then emits:
+
+```yaml
+proposed_tier: T1
+minimum_tier: T1
+matched_rules: []
+escalation_triggers:
+  - touches_schema
+  - touches_strict_p3
+certification_claim: bounded-direct-implementation
+```
+
+5. Do not execute workflow actions yet.
+6. Review Stage 1 output with both boards before Stage 2.
+
+This first slice is intentionally small. It tests whether the governance tier
+idea is correct before adding durable execution power.
+
+## 19. Long-Term North Star
+
+The mature system should satisfy five invariants:
+
+1. Every task enters through the FSM.
+2. Every downgrade is justified.
+3. Every escalation is automatic when policy requires it.
+4. Every closure is evidence-backed.
+5. Every policy change is replay-tested.
+
+If those invariants hold, `llm-dev-framework` can become lighter in daily use
+without becoming weaker where it matters.
