@@ -341,9 +341,11 @@ Minimum-tier rules are policy, not model opinion. Early rules should include:
 
 | Rule id | Condition | Minimum tier |
 | --- | --- | --- |
-| MIN-DOCTRINE | touches `framework.md`, major doctrine sections of `playbook.md`, or certification wording | T3 |
+| MIN-DOCTRINE | touches `framework.md`, behavioral or logical content in `playbook.md`, or certification wording | T3 |
 | MIN-SCHEMA | touches manifest or lifecycle receipt schemas | T3 |
 | MIN-EVIDENCE | affects dispatch receipts, artifact hashing, transcript capture, evidence roles, or lifecycle verification | T3 |
+| MIN-VERIFIER | touches `scripts/verify-*.sh`, `scripts/verify-all.sh`, verifier registration, verifier exit-code semantics, or verification workflows | T4 |
+| MIN-DEPENDENCY | touches dependency or execution-environment configuration such as `requirements*.txt`, `pyproject.toml`, lockfiles, package manifests, Dockerfiles, tool install scripts, or dependency-bearing CI setup | T3 |
 | MIN-P3 | affects model-family cardinality, author-family exclusion, adversarial-provider distinctness, fallback strictness, or supplemental review treatment | T4 |
 | MIN-MERGE | affects D.6, merge authority, release authority, or auto-merge behavior | T4 |
 | MIN-POLICY | affects tier-selection policy, downgrade rules, escalation rules, or human override rules | T4 |
@@ -358,6 +360,17 @@ These rules should live in a versioned machine-readable policy file once the
 FSM implementation begins. Until then, this proposal is the normative starting
 point.
 
+`playbook.md` is treated as doctrine by default. Behavioral or logical changes
+to the playbook are T3 minimum. A T0 path is available only for mechanical
+typos, formatting, or non-normative wording fixes that do not alter lifecycle
+behavior, and that downgrade must satisfy the human-override authentication
+rule below.
+
+Verifier scripts and verification workflows are T4 by default because they are
+the mechanism that protects every lower tier. An agent must not be able to
+weaken validation rules under the same lightweight path the weakened verifier
+would later authorize.
+
 ### 5.3 Downgrade discipline
 
 Downgrades are dangerous because they can turn adaptive governance into a
@@ -365,8 +378,17 @@ loophole. The default policy is:
 
 - automatic escalation is allowed;
 - automatic downgrade after escalation is forbidden;
-- human downgrade is allowed only as an explicit override artifact;
+- human downgrade is allowed only as an explicit, authenticated override
+  artifact;
 - downgrade from T4 requires maintainer approval and a replay impact note.
+
+Raw YAML is not sufficient authority for a downgrade because an agent can forge
+it. The first implementation must require a cryptographic maintainer proof for
+any commit that introduces or modifies a `human_override` block: a GPG- or
+SSH-signed commit by an authorized maintainer is the minimum accepted local
+mechanism. A future hosted workflow may add an equivalent authenticated
+maintainer review gate, but an `approver:` string inside the YAML is only
+metadata unless it is backed by that external authentication.
 
 Override shape:
 
@@ -376,6 +398,11 @@ human_override:
   from_tier: T3
   to_tier: T1
   approver: jonathan
+  auth:
+    mechanism: signed_commit
+    signature_type: ssh
+    signer: jonathan
+    verification_ref: <commit-sha-or-review-url>
   reason: "File path matched doctrine docs, but diff only fixes a typo in a non-normative note."
   required_checks:
     - git diff --check
@@ -389,6 +416,7 @@ The FSM must re-evaluate tier whenever material observations change:
 - changed paths differ from declared scope;
 - diff exceeds threshold;
 - a verifier branch is added;
+- dependency or execution-environment files are touched;
 - a new fixture class is required;
 - tests fail repeatedly;
 - implementation discovers requirement ambiguity;
@@ -581,6 +609,11 @@ Policy sovereignty requires a replay corpus. The FSM must be tested against
 historical prompts, diffs, and outcomes before it can be trusted to close work.
 
 ### 9.1 Replay case shape
+
+Replay cases should be static YAML files stored with the framework policy, for
+example under `policy/replay-cases/`. They should run as fast local tests with
+no network dependency, no live model dependency, and no external reviewer
+dispatch.
 
 ```yaml
 case_id: historical-v1-9-4-dispatch-entry-helper
@@ -779,6 +812,7 @@ policy/workflows/t2-feature-slice.yaml
 policy/workflows/t3-full-lifecycle.yaml
 policy/workflows/t4-governance-change.yaml
 policy/replay-cases/
+.llm-dev/fsm/advisory.md
 scripts/llm-dev-fsm-classify
 scripts/llm-dev-fsm-replay
 scripts/verify-fsm-run.sh
@@ -790,6 +824,16 @@ docs/handoffs/<date>-fsm-governance-stage-1-orchestrator-prompt.md
 Path names are placeholders. A formal implementation spec should choose the
 least disruptive locations and avoid confusing `policy/` with existing
 manifest/schema surfaces if that creates review risk.
+
+Policy files and workflow definitions should be canonical in
+`llm-dev-framework`. The `fsm` engine may load them directly from the
+workspace at runtime, but it should treat them as caller-supplied policy data,
+not as doctrine owned by the engine repository.
+
+Stage 1 advisory classification should write a local report to
+`.llm-dev/fsm/advisory.md`. The file is a local process artifact, not lifecycle
+evidence. It should be validated by `verify-fsm-run.sh` for shape, tier-floor
+compliance, and prohibited certification claims.
 
 ### 12.5 Manifest extension candidate
 
@@ -816,7 +860,10 @@ The framework should add a verifier that checks:
 - policy version resolves;
 - selected tier is not below deterministic minimum;
 - changed paths are contained by tier scope;
-- downgrade override exists when needed;
+- downgrade override exists and carries authenticated maintainer proof when
+  needed;
+- Stage 1 advisory output, when present, lives at `.llm-dev/fsm/advisory.md`
+  and matches the advisory report schema;
 - T0/T1 closures do not claim strict-P3;
 - T2 closures do not claim full lifecycle certification;
 - T3/T4 closures cite existing lifecycle evidence;
@@ -1073,7 +1120,8 @@ The two repos should share a clear contract:
 | Tier definitions | yes | no |
 | Minimum-tier policy | yes | no |
 | Strict-P3 meaning | yes | no |
-| Workflow execution state | supplies definitions | engine executes definitions |
+| Workflow definitions | canonical source | loads and validates caller-supplied definitions |
+| Workflow execution state | supplies policy references | engine executes definitions |
 | Idempotency and retries | policy parameters | engine primitives |
 | Evidence validity | existing verifiers | stores refs only |
 | D.6 / merge authority | yes | no |
@@ -1184,7 +1232,7 @@ The first implementation slice should be advisory only:
 
 1. Add a machine-readable draft of the tier model and minimum-tier rules.
 2. Add a classifier output schema.
-3. Add 20 replay cases from historical framework work.
+3. Add 20 static YAML replay cases from historical framework work.
 4. Add a command that reads a prompt and optional changed paths, then emits:
 
 ```yaml
@@ -1195,10 +1243,13 @@ escalation_triggers:
   - touches_schema
   - touches_strict_p3
 certification_claim: bounded-direct-implementation
+report_path: .llm-dev/fsm/advisory.md
 ```
 
-5. Do not execute workflow actions yet.
-6. Review Stage 1 output with both boards before Stage 2.
+5. Write the same advisory classification report to
+   `.llm-dev/fsm/advisory.md` for local inspection and verifier checks.
+6. Do not execute workflow actions yet.
+7. Review Stage 1 output with both boards before Stage 2.
 
 This first slice is intentionally small. It tests whether the governance tier
 idea is correct before adding durable execution power.
