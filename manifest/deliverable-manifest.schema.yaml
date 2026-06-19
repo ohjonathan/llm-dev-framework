@@ -62,8 +62,9 @@
 #     R-21 doctrine (append new intent entry with expected_model:
 #     auto), declarative in the manifest itself.
 #   - top-level sibling_deliverable_ids[] — parallel-execution
-#     declaration (mechanical consumer: playbook.md § Parallel
-#     execution + post-rebase-tracker-restamp.sh).
+#     declaration (mechanical consumers: post-rebase-tracker-restamp.sh;
+#     reciprocity via check-handoff.sh --sibling-manifest — R-30/R30-D,
+#     v1.13.0; playbook.md § Parallel execution for the manual axes).
 #   - top-level self_review_caveats[] — P13 overlap declarations
 #     (mechanical consumer: verify-p3.sh for D.2/D.3/D.5 detection;
 #     tactical self_review: true frontmatter check via R-25 B8.5 in
@@ -1167,8 +1168,10 @@ properties:
       § Parallel execution, expert mode). Non-empty declaration
       obliges the orchestrator to:
         - verify each sibling's manifest reciprocally lists this
-          deliverable's `id` (reciprocity check — currently orchestrator-
-          manual; deferred to v1.3.1, see CHANGELOG "deferred" list);
+          deliverable's `id` (reciprocity check — mechanically
+          enforceable since v1.13.0 via
+          `check-handoff.sh --sibling-manifest <path>` (R-30/R30-D);
+          remains an orchestrator NOTE when the flag is omitted);
         - list each sibling's `scope.allowed_paths` in THIS manifest's
           `scope.forbidden_paths` (scope-isolation axis);
         - include a "Parallel-execution context" section in the
