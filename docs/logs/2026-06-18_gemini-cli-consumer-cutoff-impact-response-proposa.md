@@ -4,7 +4,7 @@ type: log
 status: active
 event_type: decision
 source: codex
-branch: codex/glm-5-2-proposal-review
+branch: codex/gemini-cli-cutoff-impact-proposal
 created: 2026-06-18
 ---
 

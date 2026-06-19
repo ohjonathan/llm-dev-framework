@@ -2,9 +2,9 @@
 id: gemini-cli-consumer-cutoff-impact-response-proposal
 type: spec
 role: framework-scope-proposal
+bundle: llm-dev-v1
 status: proposed
 date: 2026-06-19
-author_family: codex
 depends_on:
   - v1.10.0-antigravity-cli-migration-proposal
   - v1.10.0-antigravity-cli-migration-architecture
@@ -59,8 +59,10 @@ Standard Gemini Code Assist customers, Gemini Code Assist for GitHub through
 Google Cloud, and paid Gemini / Gemini Enterprise Agent Platform API-key paths
 remain supported.
 
-Current date for this proposal: June 19, 2026. The consumer/free cutoff date is
-therefore in the past.
+Date context for this proposal: the announcement's operational boundary is
+June 18, 2026. Local session logs and UTC review captures can straddle June
+18/19, so downstream specs should key behavior to the announced cutoff date,
+not to the author's local clock.
 
 ## 3. Current Framework State
 
@@ -157,6 +159,13 @@ Add a non-failing diagnostic to `scripts/cli-probe.sh`:
   unhealthy, and Gemini CLI is present, emit a warning that Gemini CLI may
   require enterprise/paid entitlement and that consumer/free users should
   install or repair AGY.
+- When a post-cutoff dispatch or doctor context can statically observe a
+  declared legacy Gemini path, such as `expected_cli: gemini`,
+  `LLM_DEV_AGY_DISABLE=1`, or
+  `execution_cli_fallback.allowed_clis: [gemini]`, emit the same warning even
+  if AGY is healthy. This avoids suppressing the warning in the common failure
+  mode where AGY transiently fails and fallback reaches a non-serving consumer
+  Gemini CLI.
 - Do not fail the probe solely because of the date. Enterprise/paid Gemini CLI
   remains valid.
 - Do not require a live Gemini request during probe.
@@ -211,8 +220,9 @@ support. The response must be a warning and guidance update, not a removal.
 - Gemini CLI is described as legacy/enterprise/paid rather than removed.
 - `LLM_DEV_AGY_DISABLE=1` and `--expected-cli gemini` are documented as
   legacy/enterprise/paid rollback controls.
-- `cli-probe.sh` warns, but does not fail, when a post-cutoff host has Gemini
-  CLI but lacks healthy AGY.
+- Diagnostics warn, but do not fail, when a post-cutoff host has Gemini CLI but
+  lacks healthy AGY, or when a post-cutoff intent declares Gemini-direct or
+  Gemini-fallback execution.
 - The probe warning can be tested deterministically without changing the system
   clock.
 - The warning stores no secrets and performs no live billable request.
@@ -240,7 +250,19 @@ support. The response must be a warning and guidance update, not a removal.
 Claude reviewed this proposal through `dispatch-family-review.sh` and returned
 Approve in
 `review-board/gemini-cli-consumer-cutoff-impact-response-proposal-claude-review-r3.md`.
-Gemini-family review through AGY also returned Approve in
+This is the primary model-attested approval: the dispatch selected Claude
+`opus`, completed without a 429 classification, and wrote the worker artifact
+recorded in the dispatch result.
+
+Gemini-family review through AGY returned a corroborating Approve in
 `review-board/gemini-cli-consumer-cutoff-impact-response-proposal-gemini-agy-review-r2.md`.
 The first AGY attempt failed the F35 stdout-shape gate, then the tighter r2
-redispatch completed and verifies cleanly with the dispatch result.
+redispatch completed and verifies cleanly with the dispatch result. The result
+also records a stderr throttle warning and `cli-default-unknown` model identity,
+so this leg is useful Google-family corroboration rather than a stronger
+attestation than the Claude gate.
+
+Claude review finding PR-T-4 asked for the nonexistent Claude r2 reference to
+be corrected. This committed proposal resolves that by referencing the
+materialized Claude r3 artifact; the captured review artifacts remain unchanged
+as provenance.
