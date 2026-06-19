@@ -1,7 +1,7 @@
 ---
 id: log_20260618_gemini-cli-consumer-cutoff-impact-response-phase-a
 type: log
-status: active
+status: complete
 event_type: chore
 source: codex
 branch: codex/gemini-cli-cutoff-phase-a
@@ -117,3 +117,14 @@ Targeted advisory review board:
 - `scripts/verify-family-dispatch.sh --intent review-board/gemini-cli-consumer-cutoff-impact-response-phase-a-dispatch-intent.yaml --result review-board/gemini-cli-consumer-cutoff-impact-response-phase-a-dispatch-result.yaml`
   passes with the Gemini adversarial row recorded as an advisory failed capture
   superseded by the authorized cross-family substitute.
+
+## Closure
+
+- PR #77 was approved for merge with no blocking follow-up requested.
+- Two residual notes were accepted and documented: the review-board rows retain
+  `phase: D.2` only as traceability labels under an advisory board
+  classification, and the Phase A intent walker may warn on advisory or
+  superseded rows because the warning remains advisory-only.
+- Final merge path is docs-and-diagnostics only; no commits, tags, schema
+  version bumps, provider cardinality changes, or hidden Gemini-to-AGY
+  promotion were introduced outside the approved Phase A slice.
