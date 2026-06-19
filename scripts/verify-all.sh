@@ -1446,6 +1446,14 @@ else
 fi
 echo
 
+echo "::: r30-writes-noninteractive-fixture.py (R30-B) :::"
+if python3 "$bundle/examples/r30-writes-noninteractive-fixture.py"; then
+  :
+else
+  failed+=("r30-writes-noninteractive-fixture.py")
+fi
+echo
+
 echo "-----------------------------------------------------------------"
 if [[ ${#failed[@]} -gt 0 ]]; then
   echo "verify-all: FAILED: ${failed[*]}"
