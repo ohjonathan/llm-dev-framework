@@ -29,9 +29,9 @@ dispatches:
     scope: |
       Peer review of the Model Routing And Tooling Abstraction proposal.
       Evaluate completeness, implementability, clarity, layer boundaries,
-      OpenCode substrate framing, Claude Code Router exploration, and whether
-      the proposal gives a future implementer enough detail without changing
-      framework behavior.
+      family-derived cardinality, evidence trust tiers, OpenCode substrate
+      framing, Claude Code Router exploration, and whether the proposal gives a
+      future implementer enough detail without changing framework behavior.
     status: pending
 
   - dispatch_id: model-routing-and-tooling-abstraction-B.1-claude-alignment
@@ -49,8 +49,8 @@ dispatches:
     scope: |
       Alignment review of the Model Routing And Tooling Abstraction proposal.
       Check the proposal against existing family/provider, dispatch, verifier,
-      GPT-via-Codex, Gemini-via-AGY, model restriction, and runtime-overlay
-      precedents.
+      GPT-via-Codex, Gemini-via-AGY, model restriction, strict-P3 cardinality,
+      and runtime-overlay precedents.
     status: pending
 
   - dispatch_id: model-routing-and-tooling-abstraction-B.1-gemini-adversarial
@@ -67,9 +67,9 @@ dispatches:
     fallback_models: []
     scope: |
       Adversarial review of the Model Routing And Tooling Abstraction proposal.
-      Stress provider-cardinality laundering, OpenAI-compatible endpoint
-      ambiguity, Claude Code Router provenance, backward compatibility, secret
-      redaction, and live probe requirements.
+      Stress cardinality laundering, OpenAI-compatible endpoint ambiguity,
+      Claude Code Router provenance, backward compatibility, secret redaction,
+      evidence trust tiers, endpoint-origin leakage, and live probe limits.
     status: pending
 
   - dispatch_id: model-routing-and-tooling-abstraction-B.3-claude-consolidator

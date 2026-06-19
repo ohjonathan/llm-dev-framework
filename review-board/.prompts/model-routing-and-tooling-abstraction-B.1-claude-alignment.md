@@ -31,12 +31,16 @@ Alignment questions:
   substrate precedents?
 - Does it avoid treating OpenCode, Claude Code Router, Neuralwatt, or Z.ai as
   model families?
-- Is the proposed `serving_provider` layer compatible with existing
-  provider-equivalence doctrine, or does it require a clearly named doctrine
-  change?
-- Does backward-compatible inference for current families avoid historical
-  receipt churn?
-- Are live provider probes required before strict-P3 eligibility?
+- Does the proposal preserve existing provider-equivalence doctrine by keeping
+  strict-P3 cardinality derived from `family`, not `serving_provider`?
+- Does `evidence_trust_tier` act as an eligibility gate rather than a diversity
+  count?
+- Does the backward-compatibility section avoid silently upgrading historical
+  receipts into first-party serving evidence?
+- Are live provider probes required before advisory/dogfood use, while router
+  strict-P3 promotion requires independent attestation?
+- Does the proposal keep allowlist-widening behind named substrate exceptions
+  and fixture matrices?
 - Are proposal-only boundaries clear enough that no runtime behavior is implied
   by this PR?
 

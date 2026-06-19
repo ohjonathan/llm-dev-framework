@@ -16,12 +16,15 @@ Important context:
 Primary questions:
 
 - Is the north-star split between `family`, `serving_provider`,
-  `execution_cli`, and `transport_profile` clear and implementable?
-- Does the proposal explain why `family -> provider` is insufficient for GLM,
-  Neuralwatt, self-hosting, OpenCode, and Claude Code Router?
+  `execution_cli`, and `evidence_trust_tier` clear and implementable?
+- Does the proposal preserve family/lineage as the strict-P3 diversity axis
+  while adding `serving_provider` as non-cardinality compliance metadata?
 - Is OpenCode framed correctly as the first OpenAI-compatible execution CLI,
-  not as a model family?
-- Is Claude Code Router framed correctly as an exploratory tooling substrate?
+  not as a model family or provider evidence?
+- Is Claude Code Router framed correctly as lower-trust exploratory tooling?
+- Is `wire_protocol` demoted enough that it cannot become a provenance axis?
+- Are redaction and endpoint-origin requirements specific enough for a future
+  implementation proposal?
 - Are the open questions real review-board decisions rather than hidden
   implementation gaps?
 - Does the proposal give a future implementer enough direction without

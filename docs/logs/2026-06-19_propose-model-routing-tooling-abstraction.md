@@ -21,7 +21,7 @@ would not address the broader routing problem.
 
 Create a proposal-only branch and PR that supersedes PR #75 with a north-star
 architecture for separating model family, serving provider, execution CLI, and
-transport profile.
+evidence trust.
 
 ## Decision
 
@@ -31,13 +31,19 @@ Tooling Abstraction proposal.
 The proposal frames:
 
 - `family` as the model lineage/intelligence.
-- `serving_provider` as the data/compliance boundary.
+- `serving_provider` as the non-cardinality data/compliance boundary.
 - `execution_cli` as the local receipt-producing tool.
-- `transport_profile` as the protocol/config shape.
+- `evidence_trust_tier` as the strict-P3 eligibility gate.
 
 It treats OpenCode as the first planned OpenAI-compatible CLI substrate and
 keeps Claude Code Router in exploratory scope until provenance and verdict
 shape are proven.
+
+Follow-up PR feedback identified a category error in the first version: it left
+strict-P3 provider cardinality open to `serving_provider`. The proposal was
+updated to make family/lineage-derived provider equivalence a fixed invariant,
+demote wire protocol to metadata, and default generic routers to lower-trust
+advisory/dogfood evidence.
 
 ## Key Decisions
 
@@ -45,27 +51,30 @@ shape are proven.
   template implementation changes.
 - Use PR #75 as superseded prior research rather than carrying the GLM-specific
   implementation path forward.
-- Require future live provider probes before any new provider/tool tuple is
-  eligible for strict-P3 evidence.
-- Preserve backward compatibility by allowing existing first-party families to
-  infer serving provider until a future migration is approved.
-- Leave provider-cardinality, v1 serving provider set, and compliance fields as
-  explicit review-board questions.
+- Keep strict-P3 cardinality derived from `family`, not `serving_provider`.
+- Require future live provider probes before advisory/dogfood use, while
+  requiring independent attestation before generic routers can become
+  strict-P3 eligible.
+- Preserve backward compatibility without silently upgrading historical
+  receipts into first-party serving evidence.
+- Leave v1 serving provider set, compliance fields, and attestation mechanisms
+  as explicit review-board questions.
 
 ## Rationale
 
-The existing framework derives provider class mostly from family. That remains
-adequate for current first-party families and approved substrate exceptions,
-but it cannot express GLM served by Z.ai, Neuralwatt, self-hosting, or another
-OpenAI-compatible provider through different execution tools. A layered model
-keeps intelligence, data boundary, and tool provenance distinct.
+The existing framework derives strict-P3 provider equivalence from family. That
+must remain the diversity axis. The missing capability is not provider
+cardinality by host; it is non-cardinality metadata for GLM served by Z.ai,
+Neuralwatt, self-hosting, or another OpenAI-compatible provider through
+different execution tools, plus an eligibility gate that keeps lower-trust
+routers out of strict-P3 until independently attested.
 
 ## Alternatives Considered
 
 - Continue PR #75: too narrow, because it overfits GLM to Z.ai plus Claude
   Code and does not solve Neuralwatt/self-host/OpenCode routing.
 - Add only OpenCode support: useful but premature without deciding how
-  provider cardinality and serving-provider provenance are represented.
+  serving-provider provenance and evidence trust are represented.
 - Add only GLM support: likely to recreate the same abstraction pressure on the
   next open-weight or gateway-served model.
 
@@ -74,11 +83,13 @@ keeps intelligence, data boundary, and tool provenance distinct.
 - PR #75 should be closed as superseded after the new proposal PR is opened and
   linked.
 - Review-board prompts now ask Claude and Gemini to pressure-test layer
-  boundaries, OpenCode, Claude Code Router, provider cardinality, backward
-  compatibility, and live probe requirements.
+  boundaries, OpenCode, Claude Code Router, family-derived cardinality,
+  evidence trust tiers, backward compatibility, redaction, and live probe
+  limits.
 - Future implementation work can proceed in slices after proposal approval:
-  contract, OpenCode substrate, GLM dogfood, Claude Code Router exploration,
-  and cardinality hardening.
+  contract and trust gate, redaction, OpenCode advisory substrate, GLM dogfood,
+  Claude Code Router exploration, and strict-P3 promotion only after
+  independent attestation.
 
 ## Impacts
 

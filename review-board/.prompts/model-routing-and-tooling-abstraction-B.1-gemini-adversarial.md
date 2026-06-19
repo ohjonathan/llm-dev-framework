@@ -14,8 +14,8 @@ docs/model-routing-and-tooling-abstraction-proposal.md
 
 Primary attack surfaces:
 
-- Cardinality laundering through vague `serving_provider` or
-  `provider_equivalence_class` fields.
+- Cardinality laundering through any path that counts `serving_provider`,
+  `wire_protocol`, OpenCode, or Claude Code Router as diversity evidence.
 - Treating OpenCode or Claude Code Router as provider evidence rather than
   execution tooling.
 - Backward-compatibility inference that silently changes historical receipt
@@ -24,9 +24,10 @@ Primary attack surfaces:
   boundary.
 - Claude Code Router preserving Claude UI/tooling while routing to a
   non-Anthropic serving provider.
-- Missing live probe requirements before strict-P3 eligibility.
+- Treating a live probe against the same endpoint as independent attestation.
+- Missing or weak `evidence_trust_tier` gating before strict-P3 eligibility.
 - Secret leakage through per-project config snapshots, env captures, stderr,
-  raw output, or provider probe logs.
+  raw output, endpoint origins, or provider probe logs.
 - GLM examples that overfit to Neuralwatt or Z.ai instead of preserving the
   general abstraction.
 - Compliance/security fields that are too vague to be useful or too detailed
