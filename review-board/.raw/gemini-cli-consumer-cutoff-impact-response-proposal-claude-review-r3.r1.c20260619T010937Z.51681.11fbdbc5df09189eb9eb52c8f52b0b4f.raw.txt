@@ -1,0 +1,18 @@
+Done. I reviewed the proposal as the Claude proposal-reviewer and wrote the artifact to `review-board/gemini-cli-consumer-cutoff-impact-response-proposal-claude-review-r3.md`.
+
+## Verdict: **Approve** (= Template 16 "Proceed to Phase A")
+
+I verified every "current state" claim in the proposal against the working tree by direct `grep`/`ls` rather than taking them on faith — all check out:
+
+- Upgrade guide's "no immediate intent rewrite required" (L68) / "You can stop here." (L83)
+- `tokens.md` AGY tokens + the single-Google-slot encoding (L175-178)
+- `verify-family-dispatch.sh` rejecting `family: agy` (L2385-2396)
+- `cli-probe.sh` already probing both AGY and Gemini, `scripts/llm-dev doctor` exists, all edit targets exist, and `LLM_DEV_PROBE_DATE` is naming-consistent with existing `LLM_DEV_*` vars.
+
+**Why Approve and not Request changes:** the direction has clean problem-solution fit, is tightly aligned with the v1.10.0 AGY architecture, and is conservative (one advisory non-failing probe warning + prose; runtime compatibility preserved). The remaining findings are should-fix refinements, all tractable in one spec pass — carried as `resolve-during-A`, none direction-changing.
+
+**Highest-signal finding (PR-T-4, structural):** §11 claims a prior `claude-review-r2.md` Approve, but **that file does not exist** in `review-board/`. The dispatch intent's own scope ("earlier attempts were invalidated by artifact materialization") is consistent with r2 never materializing — so the proposal asserts an auditable verdict that can't be audited. This r3 is the first materialized Claude verdict. Flagged for correction in the spec, plus a note to the orchestrator.
+
+Other `resolve-during-A` items: pin the external cutoff date with an access date (single-source dependency), explicitly record the docs-only-vs-wrapper-refusal decision (Review Q1), and specify `LLM_DEV_PROBE_DATE` parse-failure semantics. No product-vs-technical disagreements; both lenses concur.
+
+One note: the dispatch prompt says today is 2026-06-19 while my session context says 2026-06-18 — I used 2026-06-19 per the explicit dispatch fact. The pending Gemini-via-AGY peer review still carries the F35 stdout-shape risk; I left an orchestrator reminder in the Notes.
