@@ -1454,6 +1454,15 @@ else
 fi
 echo
 
+# v1.13.0 R-13: blind-review structural isolation (#67).
+echo "::: r13-blind-review-fixture.py (R-13) :::"
+if python3 "$bundle/examples/r13-blind-review-fixture.py"; then
+  :
+else
+  failed+=("r13-blind-review-fixture.py")
+fi
+echo
+
 echo "-----------------------------------------------------------------"
 if [[ ${#failed[@]} -gt 0 ]]; then
   echo "verify-all: FAILED: ${failed[*]}"

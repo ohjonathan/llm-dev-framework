@@ -329,6 +329,27 @@ Evidence: D3 Manifest Spec retro (same-provider + sandbox adversarial
 produced advisory-only quality 5× in one run); folio.love F-006; v1.2.0
 Codex Alignment ALIGN-BLOCKER1.
 
+**Blind-review isolation (R-13, v1.13.0+).** The adversarial-family
+invariant hardens *who* a reviewer is; R-13 hardens *what reasoning*
+their prompt carried. The attack is **reasoning laundering**: the
+orchestrator authors the analysis, passes it to another family's CLI as
+"rephrase this", and commits the output under that family's name — which
+passes every correct-CLI, correct-identity, hash-matching receipt check.
+A dispatch intent MAY declare a typed `prompt_inputs[]` per dispatch
+(`review_input` = the artifact under review; `task_instruction` = a
+template-bound rubric; `author_reasoning` = **disallowed** to a
+non-author family). `scripts/verify-blind-review.sh` then asserts, for
+each non-author dispatch, that every declared input resolves to bytes
+whose sha256 matches the declaration and appears verbatim in the
+dispatched prompt (the bytes the wrapper hashes as `prompt_sha256`), and
+that no unlabelled free-form residual block survives — refusing
+laundering with `exit 64`. **Honest residual:** this is *structural*
+isolation. *Semantic* laundering — reasoning paraphrased by the
+orchestrator and genuinely re-expressed by the reviewer — evades
+structural checks and remains an open research question (cryptographic
+content attestation). The check is opt-in and additive: dispatches that
+declare no `prompt_inputs` are unaffected.
+
 **Framework-default evidence caps (v1.3+).** When a manifest's
 `cli_capability_matrix.<family>.evidence_cap` is absent and the
 family's capability row declares `shell: false`, `git: false`, OR
