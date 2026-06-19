@@ -1420,6 +1420,16 @@ else
 fi
 echo
 
+# v1.13.0 R-30: mechanical consumers for declarative-only manifest
+# fields (#65). One fixture per landed sub-item.
+echo "::: r30-allowed-path-patterns-fixture.py (R30-A) :::"
+if python3 "$bundle/examples/r30-allowed-path-patterns-fixture.py"; then
+  :
+else
+  failed+=("r30-allowed-path-patterns-fixture.py")
+fi
+echo
+
 echo "-----------------------------------------------------------------"
 if [[ ${#failed[@]} -gt 0 ]]; then
   echo "verify-all: FAILED: ${failed[*]}"

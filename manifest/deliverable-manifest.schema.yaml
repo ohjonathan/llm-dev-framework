@@ -47,9 +47,10 @@
 #
 # v1.3 additions (all additive; declarative in v1.3 unless noted —
 # mechanical consumers land in v1.3.1 / v1.4):
-#   - cli_capability_matrix.<family>.allowed_path_patterns — optional
-#     scope-lock glob list (mechanical consumer: verify-artifact-paths
-#     in v1.3).
+#   - scope.allowed_path_patterns — optional scope-lock glob list,
+#     unioned with scope.allowed_paths (mechanical consumer:
+#     verify-changed-path-scope.sh — R-30/R30-A, v1.13.0; git :(glob)
+#     dialect). Declarative-only in v1.3–v1.12.
 #   - cli_capability_matrix.<family>.fallback_models[] — ordered
 #     fallback preference (declarative in v1.3 per R-22 / R-32;
 #     mechanical cross-provider fall-through is v1.4).
