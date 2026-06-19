@@ -411,7 +411,10 @@ probe_family() {
 
 stanza_header() {
   local date_iso
-  date_iso="$effective_date"
+  # The stanza provenance date must remain the live probe date. Test
+  # overrides only drive advisory gating, never committed verification
+  # provenance in generated token stanzas.
+  date_iso="$(date -u +%Y-%m-%d)"
   emit ""
   emit "<!-- cli-probe.sh output — regenerate with \`bash scripts/cli-probe.sh\` -->"
   emit ""

@@ -92,6 +92,9 @@ legacy Gemini intents to AGY, or performing live auth/account probing.
 
 Targeted advisory review board:
 
+- This board is an advisory implementation review, not a strict-P3 D.2
+  lifecycle board. Because Gemini-family execution was blocked on this host,
+  both completed review artifacts are Claude-family captures.
 - `gemini-cli-consumer-cutoff-impact-response-phase-a-claude-alignment-review-r1`
   completed through Claude with verdict `Approve`.
 - `gemini-cli-consumer-cutoff-impact-response-phase-a-gemini-adversarial-review-r1`
