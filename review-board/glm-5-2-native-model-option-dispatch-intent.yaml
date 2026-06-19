@@ -1,0 +1,85 @@
+# Dispatch intent for GLM 5.2 native model option proposal review board.
+#
+# Scope: proposal-only review of docs/glm-5-2-native-model-option-proposal.md.
+# This board is PR review evidence, not strict-P3 lifecycle certification:
+# the proposal was authored in a Codex session, so Codex participation is
+# disclosed as same-author-family review evidence rather than canonical
+# external-family proof.
+authoring_session_family: codex
+artifact_root: review-board
+
+dispatches:
+  - dispatch_id: glm-5-2-native-model-option-B.1-codex-peer
+    family: codex
+    role: peer
+    review_mode: proposal-review
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/glm-5-2-native-model-option-B.1-codex-peer.md
+    prompt_path: review-board/.prompts/glm-5-2-native-model-option-B.1-codex-peer.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Peer review of the GLM 5.2 native model option proposal. Evaluate
+      completeness, implementability, clarity, rollout shape, test plan, and
+      whether the proposal gives a future implementer enough detail without
+      prematurely changing framework behavior.
+    status: pending
+
+  - dispatch_id: glm-5-2-native-model-option-B.1-claude-alignment
+    family: claude
+    role: alignment
+    review_mode: proposal-review
+    expected_provider: claude
+    expected_cli: claude
+    expected_model: auto
+    expected_artifact: review-board/glm-5-2-native-model-option-B.1-claude-alignment.md
+    prompt_path: review-board/.prompts/glm-5-2-native-model-option-B.1-claude-alignment.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Alignment review of the GLM 5.2 native model option proposal. Check the
+      proposal against existing family/provider, dispatch, verifier, model
+      restriction, AGY substrate, and runtime-overlay precedents.
+    status: pending
+
+  - dispatch_id: glm-5-2-native-model-option-B.1-gemini-adversarial
+    family: gemini
+    role: adversarial
+    review_mode: proposal-review
+    expected_provider: gemini
+    expected_cli: gemini
+    expected_model: auto
+    expected_artifact: review-board/glm-5-2-native-model-option-B.1-gemini-adversarial.md
+    prompt_path: review-board/.prompts/glm-5-2-native-model-option-B.1-gemini-adversarial.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Adversarial review of the GLM 5.2 native model option proposal. Stress
+      endpoint confusion, family/provider cardinality drift, secret leakage,
+      hidden reasoning leakage, timeout/quota failure modes, and over-broad
+      external-api precedent.
+    status: pending
+
+  - dispatch_id: glm-5-2-native-model-option-B.3-codex-consolidator
+    family: codex
+    role: meta-consolidator
+    review_mode: cross-family-canonical
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/glm-5-2-native-model-option-B.3-verdict.md
+    prompt_path: review-board/.prompts/glm-5-2-native-model-option-B.3-codex-consolidator.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Consolidate Codex peer, Claude alignment, and Gemini adversarial review
+      artifacts for the GLM 5.2 native model option proposal. Preserve supported
+      blockers, downgrade unsupported claims, and emit the canonical proposal
+      review verdict for PR discussion. Do not claim strict-P3 certification.
+    status: pending
