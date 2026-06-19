@@ -13,16 +13,21 @@ docs/glm-5-2-native-model-option-proposal.md
 
 Primary attack surfaces:
 
-- Endpoint confusion between general Z.ai API and Coding Plan API.
+- Global `ANTHROPIC_BASE_URL` bleed that silently turns ordinary Claude-family
+  evidence into Z.ai/GLM evidence.
+- Confusion between Claude Code as execution substrate and GLM as provider
+  family.
 - `family: glm` versus `provider_equivalence_class: zai` drift.
-- A fake `zai-api` CLI precedent leaking into local executable checks.
+- Over-broad `glm via claude` exception leaking into ordinary executable checks.
 - Secret persistence in receipts, raw captures, stderr tails, or sidecars.
-- Hidden reasoning content persistence.
-- Over-broad `external-api` precedent for future providers.
-- `reasoning_effort` semantics that differ from Z.ai documentation.
+- Hidden reasoning content appearing in visible Claude Code stdout.
+- Model identity ambiguity between `glm-5.2`, `glm-5.2[1m]`, Claude model
+  display names, and `expected_model: auto`.
+- Over-broad tool-substrate precedent for future providers.
+- `reasoning_effort` semantics under Claude Code mediation.
 - Quota, rate-limit, timeout, and partial-response failure modes.
-- Strict-P3 cardinality laundering through `family: zai` or OpenAI-compatible
-  SDK naming.
+- Strict-P3 cardinality laundering through `family: zai`, Anthropic-compatible
+  endpoint naming, or OpenAI-compatible SDK naming.
 
 Output exactly to:
 

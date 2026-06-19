@@ -23,7 +23,8 @@ Review questions:
 
 - Is the proposal complete enough for a future implementation PR?
 - Are the family/provider/accounting decisions clear?
-- Is the proposed `external-api` receipt contract implementable?
+- Is the proposed Claude Code/Z.ai `external-cli` substrate contract
+  implementable?
 - Does the fixture/test matrix cover the real risk surface?
 - Are rollout, non-goals, risks, and review-board questions crisp?
 - Are there gaps that would force implementers to improvise?

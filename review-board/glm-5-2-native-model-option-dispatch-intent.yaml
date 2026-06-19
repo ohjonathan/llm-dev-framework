@@ -47,7 +47,8 @@ dispatches:
     scope: |
       Alignment review of the GLM 5.2 native model option proposal. Check the
       proposal against existing family/provider, dispatch, verifier, model
-      restriction, AGY substrate, and runtime-overlay precedents.
+      restriction, AGY substrate, GPT-via-Codex substrate, Claude Code
+      transport, and runtime-overlay precedents.
     status: pending
 
   - dispatch_id: glm-5-2-native-model-option-B.1-gemini-adversarial
@@ -64,9 +65,9 @@ dispatches:
     fallback_models: []
     scope: |
       Adversarial review of the GLM 5.2 native model option proposal. Stress
-      endpoint confusion, family/provider cardinality drift, secret leakage,
-      hidden reasoning leakage, timeout/quota failure modes, and over-broad
-      external-api precedent.
+      Claude Code environment bleed, family/provider cardinality drift, secret
+      leakage, hidden reasoning leakage, model identity ambiguity,
+      timeout/quota failure modes, and over-broad tool-substrate precedent.
     status: pending
 
   - dispatch_id: glm-5-2-native-model-option-B.3-claude-consolidator

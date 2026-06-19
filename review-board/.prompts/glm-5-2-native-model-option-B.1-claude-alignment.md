@@ -30,9 +30,10 @@ Alignment questions:
 
 - Does `family: glm` with provider equivalence `zai` fit existing
   provider-family doctrine?
-- Does `execution_cli: zai-api` follow the AGY/GPT substrate precedent without
-  creating a fake provider family?
-- Is introducing `dispatch_method: external-api` consistent with current
+- Does `family: glm` through `execution_cli: claude` and
+  `glm_transport: claude-code-zai` follow the AGY/GPT substrate precedent
+  without creating a fake provider family?
+- Is keeping GLM on `dispatch_method: external-cli` consistent with current
   dispatch/result verification architecture?
 - Does the model restriction proposal preserve v1.9.2 fail-closed semantics?
 - Does the proposal avoid unsupported edits to defaults, strict-P3 claims, or

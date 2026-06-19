@@ -27,6 +27,12 @@ external_references:
   - https://docs.z.ai/api-reference/llm/chat-completion
   - https://docs.z.ai/guides/develop/http/introduction
   - https://docs.z.ai/guides/develop/openai/python
+  - https://docs.z.ai/devpack/tool/others
+  - https://docs.z.ai/devpack/tool/claude
+  - https://docs.z.ai/devpack/tool/opencode
+  - https://opencode.ai/docs/cli/
+  - https://opencode.ai/docs/providers/
+  - https://github.com/Factory-AI/factory/issues/787
   - https://docs.z.ai/guides/overview/pricing
   - https://github.com/simonw/llm/issues/1347
   - https://www.reddit.com/r/ZaiGLM/comments/1u6a7r6/glm_52_on_zai_is_getting_hammered_right_now/
@@ -36,13 +42,15 @@ external_references:
 
 ## 1. Purpose
 
-Evaluate adding Z.ai's `glm-5.2` as a first-class model option for the
+Evaluate adding Z.ai's GLM 5.2 as a first-class model option for the
 framework's dispatch workflow.
 
 The proposal is to introduce **GLM as a review/model family** and **Z.ai as the
-provider-equivalence class**, with an explicit API-backed dispatch route. The
-integration should not pretend that GLM is Claude, Gemini, Codex, GPT, or an
-OpenAI shim. It should also not introduce `family: zai`; Z.ai is the vendor and
+provider-equivalence class**, while using a supported coding-tool substrate for
+transport. The preferred v1 transport is Claude Code pointed at Z.ai's
+Anthropic-compatible GLM endpoint, but the dispatch family remains `glm`; it
+must not be recorded as Claude, Anthropic, OpenAI, GPT, or an OpenAI-compatible
+shim. It should also not introduce `family: zai`; Z.ai is the vendor and
 provider class, while GLM is the family that dispatches and reviewers select.
 
 This is a proposal only. No dispatcher, verifier, schema, template, token, or
@@ -55,15 +63,34 @@ Adopt GLM 5.2 behind an explicit, non-default dispatch selection:
 - `family: glm`
 - `expected_provider: glm`
 - `execution_provider: glm`
-- `expected_cli: zai-api`
-- `execution_cli: zai-api`
-- `dispatch_method: external-api`
-- `expected_model: glm-5.2`
+- `expected_cli: claude`
+- `execution_cli: claude`
+- `dispatch_method: external-cli`
+- `glm_transport: claude-code-zai`
+- `zai_protocol: anthropic`
+- `zai_base_url: https://api.z.ai/api/anthropic`
+- `zai_model: glm-5.2[1m]` for Claude Code's 1M-context mapping, with
+  `glm-5.2` as the underlying GLM model family target
+- `expected_model: auto` unless a live probe proves Claude Code accepts a
+  literal GLM model id reliably through `--model`
 - provider-equivalence class: `zai`
 
-The recommended implementation path is a wrapper-owned HTTP integration using
-Z.ai Chat Completions. `zai-api` should be treated as the framework's named
-external API substrate, not as a local executable discovered on `PATH`.
+The recommended implementation path is a **supported-tool external-CLI
+substrate**: invoke the real Claude Code binary, but only for `family: glm`
+dispatches run it with inline-scoped Z.ai environment variables:
+
+```text
+ANTHROPIC_BASE_URL=https://api.z.ai/api/anthropic
+ANTHROPIC_AUTH_TOKEN=<ZAI_API_KEY value>
+CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000
+ANTHROPIC_DEFAULT_OPUS_MODEL=glm-5.2[1m]
+ANTHROPIC_DEFAULT_SONNET_MODEL=glm-5.2[1m]
+ANTHROPIC_DEFAULT_HAIKU_MODEL=glm-5.2[1m]
+```
+
+These variables must be passed to the child process invocation only. They must
+not be exported globally, written to user shell profiles, or allowed to affect
+ordinary `family: claude` dispatches.
 
 GLM should be available for deliberate long-context implementation and review
 tasks. It should not become a default review family until this repo has local
@@ -86,9 +113,21 @@ The current framework has mature machinery for external CLI dispatch:
 The framework already has precedent for a family/substrate mismatch: `gpt`
 dispatch can run through the Codex CLI while still counting as an OpenAI-backed
 GPT-family review. The Antigravity migration similarly distinguishes Google
-family work from the AGY CLI substrate. GLM should follow that discipline, but
-with one important difference: the clean Z.ai integration is HTTP API transport,
-not a local CLI.
+family work from the AGY CLI substrate.
+
+GLM should follow that discipline. In v1, the lowest-friction transport is not
+raw HTTP; it is Claude Code as a supported GLM Coding Plan tool. The new
+exception should therefore be shaped like:
+
+```text
+family: glm, execution_provider: glm, execution_cli: claude,
+glm_transport: claude-code-zai
+```
+
+This keeps the mature `external-cli` receipt path, real executable realpath
+checks, provider-probe hash, raw stdout/stderr capture, and verdict-shape
+pipeline. It also avoids treating Z.ai's OpenAI-compatible or
+Anthropic-compatible protocols as OpenAI or Anthropic provider evidence.
 
 ## 4. External Signal
 
@@ -118,10 +157,24 @@ For GLM Coding Plan usage, Z.ai documents a dedicated coding endpoint:
 https://api.z.ai/api/coding/paas/v4
 ```
 
-Z.ai also documents OpenAI-compatible SDK usage: callers can use the OpenAI
-Python SDK by changing the API key and base URL. That compatibility is useful
-for operators, but the framework should still record this as Z.ai/GLM
-provenance rather than OpenAI provenance.
+Z.ai's Coding Plan tool integration docs distinguish two supported tool
+protocol endpoints:
+
+```text
+OpenAI Chat Completions: https://api.z.ai/api/coding/paas/v4
+Anthropic Messages:     https://api.z.ai/api/anthropic
+```
+
+Z.ai's Claude Code guide configures Claude Code with
+`ANTHROPIC_BASE_URL=https://api.z.ai/api/anthropic` and
+`ANTHROPIC_AUTH_TOKEN=<key>`, and says the interface may still display Claude
+models while the actual models used are GLM models. That is useful for
+operators but dangerous for this framework if recorded as Claude evidence.
+
+Z.ai also documents OpenAI-compatible SDK usage. That compatibility remains
+useful for future follow-up work and for direct probes, but the first
+framework-supported path should use a supported coding tool so Coding Plan
+usage and headless CLI dispatch stay aligned.
 
 Pricing currently lists GLM-5.2 at `$1.40` input and `$4.40` output per 1M
 tokens, with cached input listed at `$0.26` per 1M and cached storage marked as
@@ -137,18 +190,23 @@ should guide operational guardrails, not model-quality conclusions.
 
 1. **Do not collapse family and provider.** GLM is the family. Z.ai is the
    provider-equivalence class. `family: zai` should be invalid.
-2. **Do not fake a CLI.** The integration should add an honest `external-api`
-   dispatch method instead of disguising HTTP as an external CLI.
+2. **Do not relabel GLM as Claude.** Claude Code is only the execution
+   substrate. Review artifacts must say `family: glm` and provider class `zai`.
 3. **Preserve strict-P3 accounting.** GLM should count as provider class `zai`,
    distinct from OpenAI, Google, and Anthropic.
-4. **Fail closed on model identity.** The first version should support only
-   `glm-5.2`. Other GLM/Z.ai model ids can be proposed later.
-5. **Never persist secrets or hidden reasoning.** Receipts may record redacted
-   headers and boolean reasoning-content presence, but not API keys or
-   `reasoning_content`.
-6. **Make endpoint provenance reviewable.** Receipts must bind the endpoint,
-   request hash, response metadata, and artifact hash.
-7. **Ship deliberately.** GLM should start as explicit opt-in dispatch, not as a
+4. **Use supported-tool transport first.** The Coding Plan is documented around
+   supported tools. Raw HTTP should be a later or fallback design, not the
+   lowest-friction default.
+5. **Fail closed on model identity.** The first version should configure only
+   GLM 5.2, preferably `glm-5.2[1m]` in Claude Code's documented mapping. Other
+   GLM/Z.ai model ids can be proposed later.
+6. **Never persist secrets.** Receipts may record redacted child-process
+   environment names and non-secret endpoint/model values, but not API keys,
+   bearer tokens, or hidden reasoning.
+7. **Make transport provenance reviewable.** Receipts must bind the executable,
+   inline-scoped Z.ai endpoint/model configuration, prompt hash, raw transcript
+   hash, and artifact hash.
+8. **Ship deliberately.** GLM should start as explicit opt-in dispatch, not as a
    default review-family choice.
 
 ## 6. Proposed Contract
@@ -183,10 +241,13 @@ dispatches:
     role: adversarial
     family: glm
     expected_provider: glm
-    expected_cli: zai-api
-    expected_model: glm-5.2
-    dispatch_method: external-api
-    reasoning_effort: high
+    expected_cli: claude
+    expected_model: auto
+    dispatch_method: external-cli
+    glm_transport: claude-code-zai
+    zai_protocol: anthropic
+    zai_base_url: https://api.z.ai/api/anthropic
+    zai_model: glm-5.2[1m]
     expected_artifact: review-board/<DELIVERABLE_ID>-D.2-glm-adversarial.md
 ```
 
@@ -196,38 +257,29 @@ The intent must not use:
 family: zai
 ```
 
-`expected_cli: zai-api` is a named API substrate, not a binary expected on
-`PATH`.
+`expected_cli: claude` is the real binary substrate. The wrapper must record
+`execution_provider: glm` and a GLM-specific transport marker such as
+`glm_transport: claude-code-zai` so the result cannot be mistaken for Anthropic
+provider evidence.
 
-`expected_model: glm-5.2` is a deliberate narrow exception to the existing P14
-"cross-provider literal model pin" rule. The exception should apply only when
-all of these are true:
+`expected_model: auto` is recommended for v1 because the Claude Code integration
+documents GLM model mapping through environment configuration, including the
+`glm-5.2[1m]` suffix. The framework should not assume that passing
+`--model glm-5.2[1m]` is stable until a live CLI probe proves it. Model identity
+must instead be captured through explicit inline environment configuration and
+result fields:
 
-- `family: glm`
-- `expected_cli: zai-api`
-- `dispatch_method: external-api`
-- `expected_model: glm-5.2`
+```yaml
+zai_model_configured: glm-5.2[1m]
+claude_code_auto_compact_window: 1000000
+```
 
-Every other cross-provider literal model pin remains invalid. This keeps the
-API integration fail-closed around the one reviewed model id without reopening
-the broader model-selection loophole that P14 closed.
-
-The exception must be added at every current P14 enforcement surface:
-
-- `dispatch-family-review.sh` literal `--model` guard
-- `verify-family-dispatch.sh` expected-model verifier
-- `verify-family-dispatch.sh` mixed literal-model bundle gate
-- `verify-family-dispatch.sh` `model_pin_provider` helper or any successor
-  model-pin provider-class helper
-- `check-handoff.sh` Template 02 handoff validation
-- `templates/02-phase-dispatch-handoff.md` operator guidance
-- `framework.md` P14 prose
-
-The exception should not apply to `family: zai`, any non-GLM family, any
-non-`external-api` dispatch method, or any GLM model id other than `glm-5.2`.
-`external-api` has no local CLI default to delegate model choice to, so the
-literal model id is a fail-closed transport requirement rather than an
-operator-selected competitor-family model choice.
+If implementation probes show that Claude Code reliably accepts a literal GLM
+model via `--model`, a later revision may narrow `expected_model` to that
+literal. Until then, do not add a broad P14 exception for arbitrary GLM model
+ids. The only allowed model mapping for v1 should be the reviewed
+`glm-5.2[1m]` Claude Code configuration, with `glm-5.2` understood as the
+underlying GLM 5.2 family target.
 
 ### 6.3 Dispatch Result
 
@@ -243,13 +295,17 @@ results:
     actual_executed_family: glm
     execution_provider: glm
     provider_equivalence_class: zai
-    execution_cli: zai-api
-    api_substrate: zai-api
-    resolved_executable: zai-api
-    resolved_executable_realpath: zai-api
-    dispatch_method: external-api
-    model_id: glm-5.2
-    resolved_model: glm-5.2
+    execution_cli: claude
+    glm_transport: claude-code-zai
+    zai_protocol: anthropic
+    zai_base_url: https://api.z.ai/api/anthropic
+    zai_model_configured: glm-5.2[1m]
+    claude_code_auto_compact_window: 1000000
+    resolved_executable: /path/to/claude
+    resolved_executable_realpath: /path/to/claude-or-version-manager-target
+    dispatch_method: external-cli
+    model_id: auto
+    resolved_model: glm-5.2[1m]
     provider_probe_hash: sha256:<hex>
     prompt_path: review-board/.prompts/<capture>.md
     prompt_sha256: sha256:<hex>
@@ -263,88 +319,50 @@ results:
     evidence_cap_violations: 0
     artifact_path: review-board/<DELIVERABLE_ID>-D.2-glm-adversarial.md
     artifact_sha256: sha256:<hex>
-    api_endpoint: https://api.z.ai/api/paas/v4/chat/completions
-    request_sha256: sha256:<hex>
-    headers_redacted:
-      Authorization: Bearer <redacted>
-      Content-Type: application/json
-    thinking:
-      type: enabled
-      clear_thinking: true
-    reasoning_effort: high
+    command_env_redacted:
+      ANTHROPIC_BASE_URL: https://api.z.ai/api/anthropic
+      ANTHROPIC_AUTH_TOKEN: <redacted>
+      CLAUDE_CODE_AUTO_COMPACT_WINDOW: "1000000"
+      ANTHROPIC_DEFAULT_OPUS_MODEL: glm-5.2[1m]
+      ANTHROPIC_DEFAULT_SONNET_MODEL: glm-5.2[1m]
+      ANTHROPIC_DEFAULT_HAIKU_MODEL: glm-5.2[1m]
     command_argv_redacted:
-      - POST
-      - https://api.z.ai/api/paas/v4/chat/completions
-      - Authorization
-      - Bearer <redacted>
-      - Content-Type
-      - application/json
-      - model
-      - glm-5.2
-      - thinking.type
-      - enabled
-      - thinking.clear_thinking
-      - "true"
-      - reasoning_effort
-      - high
-      - messages
+      - claude
+      - --permission-mode
+      - bypassPermissions
+      - --add-dir
+      - <repo-root>
+      - -p
       - <prompt-body-redacted>
-    api_response_metadata_path: review-board/.raw/<capture>.response-meta.json
 ```
 
 `results:` is the existing dispatch-result top-level key. GLM rows add
-API-specific fields to the base result row; they do not introduce a new
+transport-specific fields to the base result row; they do not introduce a new
 parallel `dispatch_results:` document shape. When `artifact_root` is not the
-legacy `review-board`, prompt/raw/sidecar paths must be under the active
-artifact root, e.g. `<artifact_root>/.raw/<capture>.response-meta.json`.
+legacy `review-board`, prompt/raw paths must be under the active artifact root.
 
-`api_substrate: zai-api` is the canonical API-transport identity. The
-`resolved_executable` sentinel fields are compatibility fields for the existing
-result-row vocabulary and may be accepted only after the verifier has already
-confirmed `dispatch_method: external-api`, `family: glm`, and
-`api_substrate: zai-api`. The ordinary CLI branch must never accept `zai-api` as
-a real executable or realpath.
+The result intentionally does not claim provider response ids, raw Z.ai response
+body hashes, or token usage. Claude Code does not expose those raw Z.ai API
+objects through its headless CLI contract. The v1 evidence anchor is therefore
+CLI-based: real executable identity, version probe, wrapper-owned inline
+environment, prompt hash, raw transcript hash, stderr hash, verdict-shaped
+artifact hash, and provider-equivalence accounting. A later raw-API adapter may
+add provider response body hashing if the board wants API-level evidence.
 
-The response metadata sidecar should contain enough information to verify the
-API call without storing hidden model reasoning:
+### 6.4 Claude Code GLM Verifier Branch
 
-```yaml
-endpoint: https://api.z.ai/api/paas/v4/chat/completions
-request_sha256: sha256:<hex>
-api_response_body_sha256: sha256:<hex>
-provider_response_id: <string or null>
-status: 200
-model: glm-5.2
-finish_reason: stop
-usage:
-  prompt_tokens: <number>
-  completion_tokens: <number>
-  total_tokens: <number>
-reasoning_content_present: true
+GLM should stay on `dispatch_method: external-cli`. The verifier branch should
+mirror the existing `gpt via codex` and `gemini via agy` substrate exceptions:
+
+```text
+family: glm, execution_provider: glm, execution_cli: claude,
+expected_cli: claude, glm_transport: claude-code-zai
 ```
 
-The sidecar must not contain:
-
-- `Authorization` with an unredacted value
-- `ZAI_API_KEY`
-- hidden reasoning fields such as `reasoning_content`
-- full prompt bodies beyond existing raw prompt capture policy
-
-### 6.4 External-API Verifier Branch
-
-`dispatch_method: external-api` should be a separate verifier branch, not a
-subtype of the existing CLI path. The branch still verifies family, provider,
-model, prompt hash, artifact hash, status, and evidence-cap fields, but it
-replaces local executable provenance with API provenance.
-
-CLI-only checks replaced for GLM:
-
-| Existing CLI check | GLM external-api replacement |
-|---|---|
-| `command -v <expected_cli>` | Require literal `api_substrate: zai-api` and `execution_cli: zai-api`. |
-| realpath exists and basename allowlist | After confirming the external-api branch, require `resolved_executable: zai-api` and `resolved_executable_realpath: zai-api`; no host filesystem check. |
-| CLI `--version` signature | Record `provider_probe_hash` over API substrate metadata: substrate name, normalized approved base URL, final endpoint, and model id. Per-dispatch effort remains a structured receipt field, not part of the substrate fingerprint. |
-| argv proves CLI invocation | `command_argv_redacted` proves method, endpoint, redacted auth, model, thinking, reasoning effort, and redacted prompt body. |
+The verifier should accept a `claude` realpath stem for this exact tuple only.
+It must not accept arbitrary `family: glm` receipts through other local
+executables, and it must not count the `claude` binary as Anthropic provider
+cardinality when the GLM transport marker is present.
 
 Checks that still apply:
 
@@ -352,228 +370,152 @@ Checks that still apply:
 - `family: glm`
 - `expected_provider: glm`
 - `execution_provider: glm`
-- `api_substrate: zai-api`
-- `expected_cli: zai-api`
-- `execution_cli: zai-api`
-- `expected_model: glm-5.2`
-- `model_id: glm-5.2`
-- `resolved_model: glm-5.2`
+- `expected_cli: claude`
+- `execution_cli: claude`
+- `dispatch_method: external-cli`
+- `glm_transport: claude-code-zai`
+- `zai_protocol: anthropic`
+- `zai_base_url: https://api.z.ai/api/anthropic`
+- `zai_model_configured` is the reviewed GLM 5.2 mapping
 - prompt and artifact hashes
+- raw stdout and stderr hashes
+- provider probe hash over the actual Claude Code binary version output
 - no evidence-cap violations
 - verdict artifact shape
 - `family: zai` rejection
 
-API-only checks:
+GLM-specific checks:
 
-- endpoint is the general endpoint or Coding Plan endpoint, with localhost only
-  in fixture/test mode
-- `request_sha256` is present and matches the response metadata sidecar
-- `headers_redacted.Authorization` is exactly `Bearer <redacted>`
-- no persisted field contains `ZAI_API_KEY` or an unredacted bearer token
-- response metadata sidecar is under the active artifact root's `.raw/`
-  directory, normally `review-board/.raw/`
-- sidecar endpoint and request hash match the result row
-- sidecar includes `api_response_body_sha256` when response bytes exist and
-  matches the result row if the result row stores the same hash
-- sidecar records provider response id when returned by the API
-- sidecar is built from an allowlist of metadata keys and does not persist
-  hidden reasoning fields, even if the vendor renames them
-- response-side `model`, when present, is `glm-5.2`
-- model-pin provider accounting uses the same provider-equivalence class as
-  strict-P3 cardinality (`glm -> zai`) or explicitly bypasses the CLI model-pin
-  helper for the exact external-api tuple
+- `command_env_redacted.ANTHROPIC_BASE_URL` is exactly
+  `https://api.z.ai/api/anthropic`
+- `command_env_redacted.ANTHROPIC_AUTH_TOKEN` is exactly `<redacted>`
+- no result, raw capture, stderr tail, prompt copy, or artifact contains
+  `ZAI_API_KEY` or an unredacted bearer token
+- `ANTHROPIC_BASE_URL` pointing at Z.ai is refused for ordinary
+  `family: claude` dispatches unless an explicit non-evidence diagnostic mode is
+  added; global env bleed must not silently redirect Claude-family evidence
+- `resolved_model` may be `glm-5.2[1m]`, `glm-5.2`, or
+  `cli-default-unknown` only in a non-strict bootstrap phase; strict-P3 use
+  requires a reviewed model mapping field and local receipts proving the
+  effective model behavior
+- provider cardinality uses `glm -> zai`, not `claude -> anthropic`
 
-### 6.5 Failed External-API Rows
+### 6.5 Failed GLM Rows
 
-Failed GLM API attempts should be visible without pretending to be completed
-review evidence. When the wrapper reaches the provider and receives an HTTP,
-timeout, network, or parse failure, it should append a failed result row with:
+Failed GLM attempts should be visible without pretending to be completed review
+evidence. When Claude Code exits non-zero, emits a known auth/endpoint/rate
+limit/timeout shape, or produces non-verdict stdout, append a failed result row
+with:
 
 ```yaml
 status: failed
-dispatch_method: external-api
+dispatch_method: external-cli
 family: glm
 execution_provider: glm
-execution_cli: zai-api
-model_id: glm-5.2
-api_endpoint: <endpoint>
-request_sha256: sha256:<hex if request was built>
-api_failure_class: auth | endpoint | rate-limit | server | timeout-or-network | invalid-response
-http_status: <integer or null>
-headers_redacted:
-  Authorization: Bearer <redacted>
+execution_cli: claude
+glm_transport: claude-code-zai
+zai_failure_class: auth | endpoint | rate-limit | server | timeout | invalid-response | cli-shape
+command_env_redacted:
+  ANTHROPIC_BASE_URL: https://api.z.ai/api/anthropic
+  ANTHROPIC_AUTH_TOKEN: <redacted>
 ```
 
 `--allow-pending` may report the failed row as diagnostic evidence while still
 allowing unfinished boards to proceed only when the intent remains pending or a
 superseding dispatch is declared. `--require-complete` must reject failed
-non-advisory GLM rows, just as it rejects failed CLI dispatch rows today. A
-response metadata sidecar is optional for transport failures that never produce
-a response body; when present, it must obey the same redaction and containment
-rules as successful sidecars.
+non-advisory GLM rows, just as it rejects failed CLI dispatch rows today. Any
+failure excerpts recorded from stdout or stderr must obey the same redaction and
+containment rules as successful rows.
 
-### 6.6 Endpoint Allowlist
+## 7. Claude Code Invocation Contract
 
-Endpoint validation should parse the URL, not string-match suffixes. Production
-URLs are allowed only when all of these are true:
+The wrapper-owned invocation should use the same headless Claude Code path that
+already works for `family: claude`, with the GLM/Z.ai environment scoped to one
+child process:
 
-- scheme is exactly `https`
-- no username or password/userinfo is present
-- host is exactly `api.z.ai` after IDNA/ASCII normalization and lowercasing
-- no trailing-dot host variant is accepted
-- port is absent or `443`
-- query and fragment are absent
-- normalized base path is exactly `/api/paas/v4` or `/api/coding/paas/v4`
-
-The wrapper should strip a single trailing slash from the base URL before
-appending `/chat/completions`, then record the normalized final endpoint in the
-receipt. Localhost or loopback URLs are allowed only in fixture/test mode and
-must never be accepted in production dispatch.
-
-## 7. API Request Shape
-
-The wrapper-owned request should be minimal and auditable:
-
-```json
-{
-  "model": "glm-5.2",
-  "messages": [
-    {
-      "role": "user",
-      "content": "<dispatch prompt>"
-    }
-  ],
-  "thinking": {
-    "type": "enabled",
-    "clear_thinking": true
-  },
-  "reasoning_effort": "high",
-  "stream": false
-}
+```bash
+env \
+  ANTHROPIC_BASE_URL=https://api.z.ai/api/anthropic \
+  ANTHROPIC_AUTH_TOKEN="$ZAI_API_KEY" \
+  CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000 \
+  ANTHROPIC_DEFAULT_OPUS_MODEL='glm-5.2[1m]' \
+  ANTHROPIC_DEFAULT_SONNET_MODEL='glm-5.2[1m]' \
+  ANTHROPIC_DEFAULT_HAIKU_MODEL='glm-5.2[1m]' \
+  claude --permission-mode bypassPermissions --add-dir <repo-root> \
+    -p <prompt-body>
 ```
 
-Recommended defaults:
+The wrapper may still invoke `"$resolved_realpath"` rather than the literal
+`claude` command after normal binary resolution. The receipt should redact
+`ANTHROPIC_AUTH_TOKEN` and should not include `ZAI_API_KEY`.
 
-- `LLM_DEV_ZAI_BASE_URL=https://api.z.ai/api/paas/v4`
-- endpoint path: `/chat/completions`
-- `ZAI_API_KEY` read from environment only
-- `reasoning_effort=high`; Z.ai documents provider default `max`, but the
-  framework v1 default should be `high` as an explicit cost/latency guard unless
-  the review board chooses provider-default parity
-- `stream=false` for v1 receipt stability
-- timeout configurable through `LLM_DEV_ZAI_TIMEOUT_SECONDS`, defaulting to a
-  conservative long-running value
+### 7.1 Environment Scope
 
-The wrapper should permit the Coding Plan endpoint only through explicit base
-URL configuration:
+The implementation must avoid global configuration writes. It must not edit:
 
-```text
-LLM_DEV_ZAI_BASE_URL=https://api.z.ai/api/coding/paas/v4
-```
+- `~/.claude/settings.json`
+- shell profile files
+- repo-local `.env` files
+- tool helper generated config
 
-The wrapper should reject unknown production hosts. Test fixtures may use
-localhost only under a `--test-mode` or equivalent fixture-only flag.
+The only allowed credential source is `ZAI_API_KEY` from the wrapper's
+environment, transformed into `ANTHROPIC_AUTH_TOKEN` for the child process and
+redacted everywhere else.
 
-### 7.1 Request Hash Canonicalization
+### 7.2 Model Identity
 
-`request_sha256` should be computed over a canonical UTF-8 JSON request body,
-not over shell argv, headers, or response bytes:
+Claude Code's Z.ai docs use `glm-5.2[1m]` to enable 1M context. The Chat
+Completions API model enum lists `glm-5.2`, while the bracketed suffix is
+documented in the Claude Code tool-mapping path. Therefore:
 
-- JSON object keys sorted recursively
-- arrays preserve their original order
-- all strings normalized to Unicode NFC before serialization
-- compact separators `,` and `:`
-- ASCII escaping disabled; encode the final JSON as UTF-8
-- no trailing newline
-- no floating-point values are expected in the request; if a future field would
-  require floats, define a decimal-string representation before adding it
-- prompt content included as sent to the API
-- authorization header excluded from the hash
-- endpoint excluded from the hash and verified separately through
-  `api_endpoint`
+- v1 should configure `glm-5.2[1m]` only for Claude Code transport
+- v1 should record `zai_model_configured: glm-5.2[1m]`
+- v1 should treat `glm-5.2` as the underlying model-family target
+- literal `--model glm-5.2[1m]` should be introduced only after a local live
+  probe confirms Claude Code accepts it in headless mode
+- strict-P3-critical use should wait until local receipts show stable model
+  reporting under this transport
 
-This makes request-body provenance reproducible without putting secrets into
-the hash input. A future implementation may add a second endpoint-bound hash,
-but v1 should keep one request-body hash plus explicit endpoint equality in the
-result and sidecar.
+### 7.3 Redaction
 
-`provider_probe_hash` should use the same canonical JSON rules over:
+Redaction must happen before writing result rows, stderr excerpts, raw metadata,
+or diagnostic comments. The forbidden strings include:
 
-```json
-{
-  "substrate": "zai-api",
-  "base_url": "<normalized base URL>",
-  "endpoint": "<final /chat/completions endpoint>",
-  "model": "glm-5.2"
-}
-```
+- `ZAI_API_KEY`
+- the actual API key value
+- `ANTHROPIC_AUTH_TOKEN` with an unredacted value
+- `Authorization: Bearer <actual token>`
 
-This keeps the probe hash deterministic even though there is no local
-`zai-api --version` command.
-
-### 7.2 Response Binding And Redaction
-
-`external-api` provenance is partly wrapper-attested because there is no child
-process argv or executable realpath to bind. The implementation should state
-that tradeoff directly and add these tamper-evident anchors:
-
-- compute `api_response_body_sha256` over the provider's raw response bytes
-  before parsing or redaction; store the hash, not the raw body
-- store provider response id when returned by the API
-- parse the final artifact only from `choices[0].message.content`
-- build response metadata sidecars from an allowlist of keys:
-  `endpoint`, `request_sha256`, `api_response_body_sha256`,
-  `provider_response_id`, `status`, `model`, `finish_reason`, `usage`, and
-  `reasoning_content_present`
-- never persist non-allowlisted message fields; this prevents leakage if the
-  provider renames hidden reasoning fields
-- sanitize stderr tails and error excerpts before writing them to result rows or
-  sidecars; redaction must happen at write time, not only during verification
-
-If a provider ever embeds chain-of-thought text directly into
-`message.content`, the wrapper cannot reliably separate it from final answer
-content. That should be treated as a provider behavior risk and a reason to
-disable or re-scope GLM dispatch until the response contract is clarified.
+Claude Code may hide raw provider response details, so v1 cannot guarantee
+hidden-reasoning field redaction from a raw Z.ai JSON response. The practical
+guard is to capture only Claude Code's final stdout artifact and to run the
+existing verdict-shape checks over that output. If Claude Code emits visible
+reasoning text into the artifact, the artifact should fail review quality or
+shape checks and the transport should be re-scoped.
 
 ## 8. Reasoning Effort Policy
 
-The review board should make one explicit decision here.
+The raw Z.ai Chat Completion API exposes `reasoning_effort`, but the preferred
+v1 transport is Claude Code. Z.ai's Claude Code documentation maps Claude Code
+effort selections onto GLM 5.2 effective effort:
 
-### Option A: narrow framework policy
+- `low`, `medium`, and `high` map to GLM `high`
+- `xhigh`, `max`, and `ultracode` map to GLM `max`
 
-Accept only:
-
-- `high`
-- `max`
-
-This maps cleanly to the intended workflow: `high` for ordinary long-context
-review/implementation, `max` for explicitly expensive long-horizon tasks. It
-avoids falsely implying that `low` and `medium` are meaningfully distinct when
-Z.ai currently documents both as mapped to `high`. It also avoids `minimal` and
-`none`, which conflict with the proposal's thinking-enabled design.
-
-### Option B: API-compatible policy
-
-Accept:
-
-- `low`
-- `medium`
-- `high`
-- `max`
-
-This is friendlier to callers who think in cross-provider effort tiers, but
-receipts should record both requested and effective effort:
+For v1, the framework should not invent a direct API field on top of Claude
+Code. Instead, it should support a small dispatch option that maps to Claude
+Code's supported effort mechanism if that mechanism is available in headless
+mode:
 
 ```yaml
-reasoning_effort_requested: low
-reasoning_effort_effective: high
+glm_reasoning_effort_requested: high | max
+glm_reasoning_effort_effective: high | max
 ```
 
-### Recommended decision
-
-Adopt **Option A** for the first implementation. Add Option B only if review
-board feedback says cross-provider effort vocabulary matters more than
-semantic precision.
+If headless Claude Code does not expose effort selection cleanly, omit the
+field from v1 implementation and record the omission as a transport limitation.
+Do not claim API-level reasoning effort control when the dispatch path is
+tool-mediated.
 
 ## 9. Implementation Scope
 
@@ -589,14 +531,16 @@ Files likely to change:
 Proposed behavior:
 
 - Add `glm -> zai` provider equivalence.
-- Accept `dispatch_method: external-api`.
 - Reject `family: zai` in dispatch-family contexts.
-- Reserve `external-api` for `family: glm` in v1.
-- Document that Z.ai provider cardinality is reached only through `family: glm`.
+- Document that Z.ai provider cardinality is reached only through `family: glm`,
+  even when the execution CLI is Claude Code.
+- Add narrow schema/prose allowance for `family: glm` with
+  `expected_cli: claude`, `dispatch_method: external-cli`, and
+  `glm_transport: claude-code-zai`.
 - Keep schema changes narrowly scoped. `dispatch_method` is currently enforced
   primarily by script and Template 02 contract rather than by a schema enum, so
   the implementation should not pretend schema validation alone gates the new
-  method.
+  transport tuple.
 
 ### 9.2 Dispatch Wrapper
 
@@ -607,29 +551,24 @@ Files likely to change:
 Proposed behavior:
 
 - Accept `--family glm`.
-- Require `expected_cli: zai-api` by intent or flag.
-- Require `--model glm-5.2`.
+- Derive `expected_cli: claude` only when the intent declares
+  `glm_transport: claude-code-zai`.
 - Require `ZAI_API_KEY`.
-- Build the Chat Completions request inside the wrapper.
-- Redact authorization in command provenance.
-- Hash the canonical JSON request body.
-- Write only final assistant content to the dispatch raw stdout capture.
-- Enforce verdict-shape parity with the CLI path: final assistant content must
+- Invoke the real Claude Code binary through the existing headless `claude -p`
+  path.
+- Pass Z.ai variables through inline child-process environment only.
+- Redact `ANTHROPIC_AUTH_TOKEN` and `ZAI_API_KEY` in command provenance,
+  stderr excerpts, and result rows.
+- Write Claude Code stdout to the normal raw stdout capture.
+- Enforce verdict-shape parity with the CLI path: final stdout content must
   satisfy the existing F35 verdict artifact contract before the result can be
   marked completed.
-- Write response metadata sidecar without hidden reasoning content.
-- Classify HTTP/API failures:
-  - `401` / `403`: authentication or permission
-  - `404`: endpoint or model routing
-  - `429`: rate limit or quota
-  - `5xx`: provider server failure
-  - timeout/network exception: timeout or network
+- Classify likely failure modes from exit code and stderr/stdout diagnostics:
+  auth, endpoint, rate-limit, server, timeout, invalid-response, or cli-shape.
 - Fail without writing secrets when `ZAI_API_KEY` is absent.
-
-The implementation may use Python stdlib `urllib.request` from the shell
-wrapper to avoid adding a new runtime dependency. The OpenAI SDK compatibility
-docs are useful confirmation that the API is familiar, but using the SDK would
-create dependency/version work this framework does not otherwise need.
+- Refuse ordinary `family: claude` dispatch when ambient `ANTHROPIC_BASE_URL`
+  points at `api.z.ai`, unless a future explicitly non-evidence mode permits
+  it. This closes the global-env footgun.
 
 ### 9.3 Verifier
 
@@ -639,26 +578,21 @@ Files likely to change:
 
 Proposed behavior:
 
-- Accept `dispatch_method: external-api`.
-- Require `dispatch_method: external-api` for `family: glm`.
-- Reject `external-api` for non-GLM families in v1.
 - Reject `family: zai` in intent and result receipts.
-- Enforce `expected_provider: glm`, `expected_cli: zai-api`, and
-  `expected_model: glm-5.2`.
-- Verify API endpoint is one of the approved Z.ai endpoints, with localhost
-  allowed only in fixture/test mode.
-- Verify `request_sha256`, `provider_probe_hash`, `prompt_sha256`, and
+- Enforce `expected_provider: glm`, `expected_cli: claude`, and
+  `dispatch_method: external-cli`.
+- Accept the `claude` executable realpath stem for GLM only when the intent and
+  result both declare `glm_transport: claude-code-zai`.
+- Verify `provider_probe_hash`, `prompt_sha256`, raw stdout/stderr hashes, and
   `artifact_sha256` are present and well-formed.
-- Verify `headers_redacted.Authorization == "Bearer <redacted>"`.
-- Verify `command_argv_redacted` contains no API key, bearer token, or
-  `ZAI_API_KEY`.
-- Verify response metadata sidecar exists, is under the raw artifact area,
-  matches endpoint and request hash, and does not contain `reasoning_content`.
-- Verify `thinking.type: enabled` and `thinking.clear_thinking: true`.
-- Verify reasoning effort policy according to the review-board decision in
-  Section 8.
-- Preserve the P14 literal-model rule for every family except the exact GLM
-  external-api tuple named in Section 6.2.
+- Verify `command_env_redacted.ANTHROPIC_BASE_URL` is exactly
+  `https://api.z.ai/api/anthropic`.
+- Verify `command_env_redacted.ANTHROPIC_AUTH_TOKEN` is exactly `<redacted>`.
+- Verify model mapping fields are limited to reviewed GLM 5.2 values.
+- Verify `command_argv_redacted` and `command_env_redacted` contain no API key,
+  bearer token, or `ZAI_API_KEY`.
+- Preserve the P14 literal-model rule. Do not add a literal GLM model exception
+  unless the implementation proves a stable Claude Code `--model` path.
 
 ### 9.4 Template and Token Layer
 
@@ -670,9 +604,8 @@ Files likely to change:
 Proposed behavior:
 
 - Add `glm` to family examples.
-- Add `zai-api` to execution substrate examples.
-- Add `external-api` to dispatch method examples.
-- Add `<CLI_ZAI_API?>` or equivalent operator-side token documentation.
+- Add the `glm via claude` substrate tuple to execution examples.
+- Add `<CLI_GLM?>` or equivalent operator-side token documentation.
 - Include a GLM intent/result example.
 - Warn operators that GLM is suited for long-context work but should be used
   deliberately because reasoning-heavy runs can be quota-, latency-, and
@@ -685,34 +618,28 @@ creates template-owned Z.ai invocation slots.
 
 Files likely to change:
 
-- `examples/glm-external-api-fixture.py`
+- `examples/glm-claude-code-zai-fixture.py`
 - `scripts/verify-all.sh`
 
 Fixture matrix:
 
 | ID | Case | Expected behavior |
 |---|---|---|
-| G1 | GLM mocked happy path | Wrapper writes a verdict-shaped artifact from mocked API JSON; verifier passes. |
+| G1 | GLM mocked Claude happy path | Fake `claude` binary receives inline Z.ai env, emits verdict-shaped stdout, wrapper writes artifact, verifier passes. |
 | G2 | Missing `ZAI_API_KEY` | Wrapper fails before invocation and writes no secret-bearing receipt. |
-| G3 | 401/403 | Receipt or failure classification indicates auth/permission. |
-| G4 | 404 | Classification points to endpoint/model route. |
-| G5 | 429 | Classification points to quota/rate limit. |
-| G6 | 5xx | Classification points to provider server failure. |
-| G7 | Timeout/network | Classification points to timeout/network. |
-| G8 | Unknown GLM model | Fails closed before invocation. |
-| G9 | Exact GLM P14 exception | `family: glm`, `dispatch_method: external-api`, `expected_model: glm-5.2` passes; arbitrary cross-provider literal pins still fail. |
-| G10 | `family: zai` | Verifier rejects intent, result, and capability-matrix family keys. |
-| G11 | Non-GLM `external-api` | Verifier rejects. |
-| G12 | Disallowed endpoint | Production hosts outside the two approved Z.ai bases fail; localhost passes only in test mode. |
-| G13 | Forged API substrate | `execution_cli` or resolved executable other than literal `zai-api` fails. |
-| G14 | Request hash mismatch | Result and sidecar request hashes must match the canonical body hash. |
-| G15 | Sidecar path escape | Sidecar outside `review-board/.raw/`, symlink escape, or traversal path fails. |
-| G16 | Response model mismatch | API metadata reporting a model other than `glm-5.2` fails. |
-| G17 | Empty or malformed assistant content | Wrapper does not promote empty/non-verdict output to a completed review artifact. |
-| G18 | Secret redaction | No result, raw capture, sidecar, or stderr tail contains `ZAI_API_KEY` or bearer token. |
-| G19 | Hidden reasoning redaction | Metadata may record presence, but never stores `reasoning_content`. |
-| G20 | Provider cardinality | GLM counts as `zai`, distinct from OpenAI/Google/Anthropic. |
-| G21 | Non-default artifact root | Prompt, raw output, stderr, response metadata sidecar, and artifact paths resolve under the active `artifact_root`, not hardcoded `review-board/`. |
+| G3 | Global Claude env footgun | Ordinary `family: claude` dispatch with ambient `ANTHROPIC_BASE_URL=https://api.z.ai/api/anthropic` is refused or explicitly non-evidence. |
+| G4 | Family laundering | `family: claude` result claiming Z.ai/GLM model evidence fails provider accounting. |
+| G5 | GLM via wrong binary | `family: glm` with realpath stem other than accepted Claude Code path fails. |
+| G6 | Missing transport marker | `family: glm`, `execution_cli: claude` without `glm_transport: claude-code-zai` fails. |
+| G7 | Forged Anthropic cardinality | GLM via Claude Code counts as provider class `zai`, not `anthropic`. |
+| G8 | `family: zai` | Verifier rejects intent, result, and capability-matrix family keys. |
+| G9 | Model mapping allowlist | Only reviewed GLM 5.2 mapping values pass; arbitrary GLM/Z.ai model ids fail closed. |
+| G10 | Verdict shape | Empty, prompt-echo, tool-narration-only, or non-verdict stdout fails. |
+| G11 | Secret redaction | No result, raw capture, stderr tail, or artifact contains `ZAI_API_KEY`, `ANTHROPIC_AUTH_TOKEN=<actual>`, or bearer token. |
+| G12 | Failure classification | Auth, endpoint, rate-limit, timeout, server, invalid-response, and cli-shape failures produce failed rows. |
+| G13 | Provider probe | `provider_probe_hash` is present and derived from the actual Claude Code version probe. |
+| G14 | Non-default artifact root | Prompt, raw output, stderr, and artifact paths resolve under the active `artifact_root`, not hardcoded `review-board/`. |
+| G15 | OpenCode exploratory fixture | Optional fixture proves whether `opencode run` keeps verdict prompt output clean enough for a future distinct-binary substrate. |
 
 Required checks for implementation PR:
 
@@ -722,8 +649,8 @@ Required checks for implementation PR:
 - `bash scripts/verify-frontmatter.sh`
 - `bash scripts/verify-tokens.sh`
 - `bash examples/verify-handoff-base-fixture.sh`
-- `python3 -m py_compile examples/glm-external-api-fixture.py`
-- `python3 examples/glm-external-api-fixture.py`
+- `python3 -m py_compile examples/glm-claude-code-zai-fixture.py`
+- `python3 examples/glm-claude-code-zai-fixture.py`
 - `bash scripts/verify-family-dispatch.sh --allow-pending`
 - `bash scripts/verify-all.sh`
 
@@ -733,6 +660,8 @@ Optional live probe:
 - Use a tiny prompt.
 - Do not record hidden reasoning content.
 - Redact all authorization.
+- Run only through inline-scoped Claude Code environment, not global
+  `~/.claude/settings.json` changes.
 - Treat live probe failure as an operator/environment signal, not a unit-test
   failure, unless explicitly run in a release qualification environment.
 
@@ -743,17 +672,17 @@ Optional live probe:
 The review board should approve or request changes on:
 
 - family/provider split (`glm` -> `zai`)
-- `external-api` dispatch method
-- `zai-api` virtual execution substrate
-- model pin to `glm-5.2`
-- reasoning-effort policy
-- endpoint allowlist
-- hidden reasoning redaction policy
+- supported-tool `external-cli` transport through Claude Code
+- the narrow `glm via claude` substrate exception
+- inline-scoped Z.ai environment and global-env footgun guard
+- model mapping policy for `glm-5.2[1m]`
+- reasoning-effort policy under Claude Code mediation
+- secret redaction policy
 
 ### Phase 1: Add Contract and Fixture
 
 Implement provider/schema/dispatch/verifier/template/token changes and the
-mocked API fixture. GLM remains explicit opt-in only.
+mocked Claude Code/Z.ai fixture. GLM remains explicit opt-in only.
 
 ### Phase 2: Dogfood on Non-Critical Reviews
 
@@ -761,7 +690,7 @@ Run GLM on one or more non-strict-P3-critical review tasks. Collect:
 
 - completion status
 - latency
-- usage tokens
+- any available usage or quota signal
 - timeout/rate-limit behavior
 - artifact shape quality
 - verifier friction
@@ -770,14 +699,14 @@ Run GLM on one or more non-strict-P3-critical review tasks. Collect:
 ### Phase 3: Controlled Strict-P3 Use
 
 Permit GLM in strict-P3 candidate benches only after the repo has enough local
-receipts to show that the API path is reliable and the verifier catches all
-known provenance failures.
+receipts to show that the Claude Code/Z.ai path is reliable and the verifier
+catches all known provenance failures.
 
 Starter threshold for the first implementation: at least three non-critical
 completed GLM receipts, zero verifier redaction failures, one recorded
 rate-limit/timeout or explicit no-failure observation, and one successful
-`verify-family-dispatch --require-complete` run over a GLM external-api receipt
-before GLM is eligible for strict-P3-critical paths.
+`verify-family-dispatch --require-complete` run over a GLM Claude Code/Z.ai
+receipt before GLM is eligible for strict-P3-critical paths.
 
 ### Phase 4: Revisit Defaults
 
@@ -787,70 +716,92 @@ changes.
 
 ## 11. Risks
 
-### 11.1 Endpoint Confusion
+### 11.1 Global Claude Environment Bleed
 
-The general endpoint and Coding Plan endpoint differ. Public issue evidence
-shows that a small endpoint typo can surface as confusing provider errors. The
-wrapper should validate the base URL before dispatch and write the final
-endpoint into receipts.
+The largest operational footgun is setting `ANTHROPIC_BASE_URL` globally. That
+would silently redirect ordinary Claude-family dispatches to Z.ai while the
+framework might still record Claude/Anthropic evidence. The wrapper should
+inline-scope GLM env and reject Z.ai Anthropic endpoint env during ordinary
+Claude-family evidence dispatch.
 
-### 11.2 Cost and Quota Burn
+### 11.2 Model Identity Ambiguity
+
+Claude Code may display Claude names while Z.ai uses GLM models behind the
+server mapping. The result must record the configured GLM mapping and avoid
+strict-P3-critical use until local receipts establish stable effective-model
+behavior.
+
+### 11.3 Cost and Quota Burn
 
 GLM 5.2's 1M context is useful but can make token spend invisible until late in
-a run. Reasoning-heavy tasks can also produce large outputs. Receipts should
-record usage when returned by the provider, and GLM should remain opt-in until
-operators understand local cost behavior.
+a run. Tool-mediated dispatch may not expose the same token usage fields as raw
+API calls. GLM should remain opt-in until operators understand local cost and
+quota behavior.
 
-### 11.3 Latency and Timeout Sensitivity
+### 11.4 Latency and Timeout Sensitivity
 
 Launch/community reports mention timeouts and slow responses. The wrapper
 should classify timeout/network failures clearly and avoid treating a partial
 or malformed response as a completed review artifact.
 
-### 11.4 Hidden Reasoning Leakage
+### 11.5 Hidden Reasoning Leakage
 
-Z.ai responses may expose reasoning fields in streaming or message structures.
-The framework should not persist hidden reasoning content. It should write only
-the final assistant content as the review artifact and may record
-`reasoning_content_present: true` in metadata for auditability.
+Raw Z.ai responses may expose reasoning fields in streaming or message
+structures, but Claude Code does not expose raw provider JSON through the
+proposed path. The framework should capture only final stdout artifacts and
+reject or re-scope the transport if visible reasoning text is emitted into
+review artifacts.
 
-### 11.5 Strict-P3 Cardinality Drift
+### 11.6 Strict-P3 Cardinality Drift
 
 If implementers write `family: zai`, the framework could confuse vendor and
 family accounting. The verifier should reject this explicitly rather than
 normalizing it silently.
 
-### 11.6 API Transport Precedent
+### 11.7 Tool Transport Precedent
 
-Adding `external-api` creates a broader pattern future providers may want to
-use. The initial implementation should reserve the method for GLM only, so the
-review board can evaluate a single narrow exception before generalizing it.
+Adding `glm via claude` creates another family/substrate exception. The
+implementation should keep it as narrow as the `gpt via codex` and
+`gemini via agy` precedents and require fixtures before any future
+tool-mediated provider path is accepted.
+
+### 11.8 OpenCode And Droid Uncertainty
+
+OpenCode may be a cleaner distinct-binary option, but its verdict-shaped stdout
+contract must be proven before it can replace Claude Code. Factory Droid should
+not be primary until a fresh probe shows headless BYOK custom model selection
+works reliably.
 
 ## 12. Non-Goals
 
 - Do not make GLM a default review family.
 - Do not add `family: zai`.
 - Do not count Z.ai as OpenAI because the API is OpenAI-compatible.
+- Do not count Z.ai as Anthropic because the Claude Code transport uses an
+  Anthropic-compatible endpoint.
 - Do not support arbitrary GLM/Z.ai model ids in the first implementation.
-- Do not add a new dependency on the OpenAI SDK or Z.ai SDK unless review board
-  feedback prefers that over stdlib HTTP.
+- Do not edit `~/.claude/settings.json` or rely on global Claude Code config.
+- Do not add a new dependency on the OpenAI SDK or Z.ai SDK in the first
+  Claude Code transport implementation.
 - Do not persist hidden reasoning content.
 - Do not change existing Codex/GPT/Gemini/Claude dispatch behavior.
 
 ## 13. Review Questions
 
 1. Should GLM 5.2 ship as `family: glm` with provider equivalence `zai`?
-2. Should `dispatch_method: external-api` be introduced now, scoped only to GLM?
-3. Is `zai-api` the right virtual execution substrate name?
-4. Should the first implementation support only `glm-5.2`?
-5. Should reasoning effort be narrowed to `high|max`, or should the framework
-   accept `low|medium|high|max` and record effective normalization?
-6. Should the Coding Plan endpoint be allowed through `LLM_DEV_ZAI_BASE_URL`,
-   or should it require a separate explicit flag?
-7. Should GLM receipts include usage/token accounting as a required field when
-   returned by the API?
-8. Is a mocked fixture sufficient for merge, with live probe optional, or
-   should release qualification require a live `ZAI_API_KEY` probe?
+2. Should v1 use Claude Code as the supported-tool transport instead of raw
+   HTTP?
+3. Is `glm_transport: claude-code-zai` the right marker for the narrow
+   `family: glm` through `execution_cli: claude` exception?
+4. Should v1 configure `glm-5.2[1m]` through inline Claude Code environment, or
+   require a live probe before choosing between `glm-5.2` and `glm-5.2[1m]`?
+5. Should ordinary `family: claude` dispatch fail closed when ambient
+   `ANTHROPIC_BASE_URL` points at Z.ai?
+6. Should reasoning effort be supported in v1 only if Claude Code exposes a
+   stable headless control?
+7. Is OpenCode worth validating as the follow-up distinct-binary substrate?
+8. Is a mocked Claude Code/Z.ai fixture sufficient for merge, with live probe
+   optional, or should release qualification require a live `ZAI_API_KEY` probe?
 9. What minimum local receipt evidence is required before GLM can be used in
    strict-P3-critical paths?
 
@@ -859,23 +810,26 @@ review board can evaluate a single narrow exception before generalizing it.
 Approve this proposal if the board agrees that:
 
 - GLM has enough distinct provider/model identity to be added as its own family.
-- The API transport is explicit and auditable.
+- The Claude Code/Z.ai supported-tool transport is explicit, narrow, and
+  auditable enough for a first implementation.
 - The proposed verifier changes are sufficient to prevent family/provider
   accounting drift.
-- Secret and hidden-reasoning redaction are mandatory implementation gates.
+- Secret redaction and global-env bleed prevention are mandatory implementation
+  gates.
 - GLM remains opt-in until local receipts prove operational reliability.
 
 Request changes if the board wants:
 
 - a different provider-equivalence model,
-- a no-API-transport policy for v1,
+- a different transport, such as OpenCode or raw HTTP,
 - a different reasoning-effort policy,
 - live-probe evidence before implementation approval,
-- or a broader external API abstraction before GLM-specific work begins.
+- or a broader tool-substrate abstraction before GLM-specific work begins.
 
 Reject if the board believes:
 
-- OpenAI-compatible API transport would undermine existing dispatch evidence,
+- Claude Code mediated Z.ai transport would undermine existing dispatch
+  evidence,
 - GLM should not count as a distinct provider class,
 - or Z.ai operational risk is too high for any framework-supported dispatch
   path at this time.
@@ -889,6 +843,14 @@ Reject if the board believes:
 - Z.ai HTTP docs: document the general endpoint and Coding Plan endpoint.
 - Z.ai OpenAI SDK docs: confirm OpenAI-compatible usage with Z.ai API key and
   base URL.
+- Z.ai Tool Integration docs: document supported-tool scope and both Coding Plan
+  protocol endpoints.
+- Z.ai Claude Code docs: document the Anthropic-compatible endpoint, token env,
+  server-side GLM model mapping, `glm-5.2[1m]`, and effort mapping.
+- OpenCode docs: document `opencode run`, output format controls, and Z.AI
+  provider setup; this supports a possible follow-up substrate.
+- Factory issue #787: records headless `droid exec --model` BYOK custom-model
+  friction, so Droid should not be the primary route without a fresh probe.
 - Z.ai pricing docs: list GLM-5.2 input/output token pricing.
 - GitHub issue #1347 in `simonw/llm`: anecdotal endpoint typo/friction signal.
 - Reddit `r/ZaiGLM` GLM 5.2 timeout thread: anecdotal load/quota/latency signal.
