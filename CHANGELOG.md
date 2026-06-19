@@ -3,6 +3,64 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
+## v1.13.0 — Mechanical Consumers & Blind-Review Isolation (released 2026-06-19)
+
+Closes the three open design issues (#65 / #66 / #67). Fully additive:
+every check below is opt-in (activated by a manifest field, a flag, or a
+declared input), so existing v1.0.0–v1.12.1 manifests and v1–v4 receipt
+inventories validate and behave unchanged. `verify-all.sh` output for the
+bundled example manifests is byte-identical except for the new fixtures.
+
+- **R-30 — mechanical consumers for the four declarative-only v1.3 fields
+  (#65).** The R-22 declarative-only table now lists no remaining
+  unconsumed fields. Each sub-item ships its own self-asserting fixture
+  wired into `verify-all.sh`:
+  - **R30-A `scope.allowed_path_patterns`** — new
+    `scripts/verify-changed-path-scope.sh` resolves `scope.allowed_paths`
+    ∪ `scope.allowed_path_patterns` against `git diff --name-only <base>`
+    + untracked files, failing any changed path outside the in-scope union
+    or matching `scope.forbidden_paths` (which hard-wins). Matching is
+    delegated to git's `:(glob)` pathspec engine — byte-identical to
+    `grep-forbidden-symbols.sh` / `clean-tree-scoped.sh`. Opt-in via
+    `--base`; no-op when `allowed_path_patterns` is empty.
+  - **R30-B `writes_files_non_interactively`** —
+    `verify-family-dispatch.sh --manifest` cross-checks the capability
+    against the receipt's `artifact_source`: a `false` declaration (or any
+    gemini-via-agy dispatch) must record a wrapper capture
+    (`raw_stdout` / `raw_transcript_promoted`), never `worker_file`. FAIL
+    under `--require-complete`, INFO under `--allow-pending`. No-op without
+    `--manifest`.
+  - **R30-C `consolidation_mode: author-direct-with-external-lens`** —
+    `verify-p3.sh` now requires, for this mode, that an external
+    adversarial lens exists on B.1/B.2/D.2 and is held by a non-author
+    family (authorship-aware author set). The existing adversarial-lens
+    provider-distinct check (all modes) is untouched.
+  - **R30-D `sibling_deliverable_ids`** — `check-handoff.sh
+    --sibling-manifest <path>` enforces reciprocity; without the flag the
+    historical informational NOTE + exit 0 is preserved verbatim.
+  - Fixes three stale schema header comments and flips all four R-22
+    declarative-only rows.
+- **R-13 — blind-review structural isolation (#67).** New
+  `scripts/verify-blind-review.sh` + typed `prompt_inputs[]` in the
+  dispatch intent (documented in Template 02). For a dispatch to a
+  non-author family, it asserts every declared `review_input` /
+  `task_instruction` resolves to bytes whose sha256 matches the
+  declaration and appears verbatim in the dispatched prompt (the bytes the
+  wrapper hashes as `prompt_sha256`), and that no unlabelled free-form
+  residual block survives — refusing reasoning laundering with `exit 64`.
+  `author_reasoning` to a non-author family is a hard refuse. Opt-in
+  (dispatches without `prompt_inputs` are skipped). **Honest residual:**
+  structural isolation only — semantic re-expression of laundered
+  reasoning remains an open research question (`framework.md` § P3).
+- **R-28 / R-29 — signed dispatch provenance (#66): design only, no
+  crypto.** The §P9 deferral stands. `docs/r28-r29-signed-provenance-
+  design.md` resolves the five open residuals (canonical-serialization
+  byte spec + test vector, nonce/replay registry, HMAC-local /
+  ed25519-CI dependency decision, the CI-pipeline prerequisite, and
+  migration/grandfathering) so the CI-hardening work is execution-ready
+  if and when authorized. No signing primitive ships; local receipts
+  remain "consistency-bound but unsigned".
+
 ## v1.12.1 — Gemini CLI Cutoff Advisory (released 2026-06-19)
 
 - Documents Google's June 18, 2026 consumer/free Gemini CLI serving
