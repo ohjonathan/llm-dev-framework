@@ -42,6 +42,23 @@ provider cardinality, or adding live auth/account probing.
 - `manifest/deliverable-manifest.schema.yaml` now accepts `"1.12.1"` in the
   top-level manifest version comment and primary enum.
 
+## Alternatives Considered
+
+- Leaving the changelog entry pending was rejected because PR #77 is merged and
+  adopters pinned to release tags need an installable bundle version.
+- Tagging PR #77's merge commit directly was rejected because the release note
+  and manifest-version enum had not yet been closed on `main`.
+- Adding new schema fields or dispatch behavior was rejected because the
+  release is advisory-only and should not widen runtime semantics.
+
+## Impacts
+
+- Adopters can pin or stamp `v1.12.1` to receive the Gemini CLI cutoff advisory
+  docs and diagnostics.
+- Existing `v1.0.0` through `v1.12.0` manifests remain valid unchanged.
+- Strict-P3 provider cardinality and Gemini/AGY dispatch compatibility remain
+  unchanged.
+
 ## Testing
 
 - `bash scripts/verify-frontmatter.sh`
