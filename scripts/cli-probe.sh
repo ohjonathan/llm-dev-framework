@@ -34,6 +34,7 @@
 #   bash scripts/cli-probe.sh                 # write stanza to stdout
 #   bash scripts/cli-probe.sh --output FILE   # append stanza to FILE
 #   bash scripts/cli-probe.sh --manifest FILE # enforce R-27 version signatures
+#   bash scripts/cli-probe.sh --intent FILE   # warn on post-cutoff legacy Gemini paths
 #
 # Exit codes:
 #   0 — all probed families produced a row with canonical flags
@@ -56,6 +57,8 @@ set -u
 
 output=""
 manifest_file=""
+intent_file=""
+effective_date=""
 exit_code=0
 
 # Per-family health state, tracked across the family loop so the
@@ -78,13 +81,17 @@ while [[ $# -gt 0 ]]; do
       shift
       manifest_file="${1:-}"
       ;;
+    --intent)
+      shift
+      intent_file="${1:-}"
+      ;;
     -h|--help)
       sed -n '2,30p' "$0"
       exit 0
       ;;
     *)
       echo "cli-probe: unknown argument: $1" >&2
-      echo "usage: bash scripts/cli-probe.sh [--output FILE] [--manifest FILE]" >&2
+      echo "usage: bash scripts/cli-probe.sh [--output FILE] [--manifest FILE] [--intent FILE]" >&2
       exit 64
       ;;
   esac
@@ -96,12 +103,88 @@ if [[ -n "$manifest_file" && ! -f "$manifest_file" ]]; then
   exit 64
 fi
 
+if [[ -n "$intent_file" && ! -f "$intent_file" ]]; then
+  echo "cli-probe: --intent path does not exist: $intent_file" >&2
+  exit 64
+fi
+
+effective_date="${LLM_DEV_PROBE_DATE:-$(date -u +%Y-%m-%d)}"
+if [[ -n "${LLM_DEV_PROBE_DATE:-}" ]]; then
+  if ! [[ "$LLM_DEV_PROBE_DATE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+    echo "cli-probe: invalid LLM_DEV_PROBE_DATE '$LLM_DEV_PROBE_DATE' (expected strict YYYY-MM-DD)" >&2
+    exit 64
+  fi
+  if ! python3 - "$LLM_DEV_PROBE_DATE" <<'PY' >/dev/null 2>&1
+import sys
+from datetime import date
+
+try:
+    parsed = date.fromisoformat(sys.argv[1])
+except ValueError:
+    sys.exit(1)
+if parsed.isoformat() != sys.argv[1]:
+    sys.exit(1)
+PY
+  then
+    echo "cli-probe: invalid LLM_DEV_PROBE_DATE '$LLM_DEV_PROBE_DATE' (expected strict YYYY-MM-DD)" >&2
+    exit 64
+  fi
+fi
+
 emit() {
   if [[ -n "$output" ]]; then
     printf "%s\n" "$*" >> "$output"
   else
     printf "%s\n" "$*"
   fi
+}
+
+intent_legacy_gemini_triggers() {
+  [[ -n "$intent_file" ]] || return 0
+  python3 - "$intent_file" <<'PY'
+import sys
+from pathlib import Path
+
+try:
+    import yaml
+except Exception as exc:
+    print(f"cli-probe: intent-load-failed: PyYAML unavailable: {exc}", file=sys.stderr)
+    sys.exit(64)
+
+path = Path(sys.argv[1])
+try:
+    doc = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+except Exception as exc:
+    print(f"cli-probe: intent-load-failed: {path}: {exc}", file=sys.stderr)
+    sys.exit(64)
+
+triggers = set()
+
+def scalar_is_gemini(value):
+    return isinstance(value, str) and value.strip().lower() == "gemini"
+
+def allowed_clis_contains_gemini(value):
+    if isinstance(value, list):
+        return any(scalar_is_gemini(item) for item in value)
+    return scalar_is_gemini(value)
+
+def walk(node):
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key == "expected_cli" and scalar_is_gemini(value):
+                triggers.add("intent-expected-cli-gemini")
+            if key == "execution_cli_fallback" and isinstance(value, dict):
+                if allowed_clis_contains_gemini(value.get("allowed_clis")):
+                    triggers.add("intent-fallback-allows-gemini")
+            walk(value)
+    elif isinstance(node, list):
+        for item in node:
+            walk(item)
+
+walk(doc)
+for trigger in sorted(triggers):
+    print(trigger)
+PY
 }
 
 r27_lookup_regex() {
@@ -328,7 +411,7 @@ probe_family() {
 
 stanza_header() {
   local date_iso
-  date_iso="$(date -u +%Y-%m-%d)"
+  date_iso="$effective_date"
   emit ""
   emit "<!-- cli-probe.sh output — regenerate with \`bash scripts/cli-probe.sh\` -->"
   emit ""
@@ -506,6 +589,40 @@ if [[ "$gemini_broken" -eq 1 && "$agy_broken" -eq 1 ]]; then
     exit_code=1
   fi
 fi
+
+post_cutoff_legacy_gemini_warning() {
+  local cutoff_date="2026-06-18"
+  local trigger_lines trigger_rc
+  local triggers=()
+
+  [[ "$effective_date" < "$cutoff_date" ]] && return 0
+
+  trigger_lines="$(intent_legacy_gemini_triggers)"
+  trigger_rc=$?
+  if [[ "$trigger_rc" -ne 0 ]]; then
+    exit "$trigger_rc"
+  fi
+  if [[ -n "$trigger_lines" ]]; then
+    while IFS= read -r trigger; do
+      [[ -n "$trigger" ]] && triggers+=("$trigger")
+    done <<< "$trigger_lines"
+  fi
+
+  if [[ -n "${LLM_DEV_AGY_DISABLE:-}" ]]; then
+    triggers+=("agy-disable-env")
+  fi
+  if [[ "$gemini_status" != "not_installed" && "$agy_broken" -eq 1 ]]; then
+    triggers+=("host-gemini-without-healthy-agy")
+  fi
+
+  [[ "${#triggers[@]}" -eq 0 ]] && return 0
+
+  local IFS=,
+  printf '%s\n' "WARN post-cutoff-legacy-gemini-warning: consumer/free Gemini CLI serving ended on 2026-06-18; Gemini CLI may require enterprise/paid/API-key entitlement; install/repair AGY for consumer/free Google-family work; triggers=${triggers[*]}" >&2
+  printf '\n' >&2
+}
+
+post_cutoff_legacy_gemini_warning
 
 if [[ "$exit_code" -eq 0 ]]; then
   echo "cli-probe: OK (5/5 families probed; canonical flags confirmed; AGY substrate reported; agy_status=$agy_status, gemini_status=$gemini_status)" >&2

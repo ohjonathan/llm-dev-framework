@@ -1,0 +1,85 @@
+# gemini-cli-consumer-cutoff-impact-response-phase-a — targeted advisory implementation review.
+
+authoring_session_family: codex
+
+artifact_root: review-board
+
+dispatches:
+  - dispatch_id: gemini-cli-consumer-cutoff-impact-response-phase-a-claude-alignment-review-r1
+    phase: D.2
+    family: claude
+    role: alignment
+    review_mode: implementation-review
+    expected_provider: claude
+    expected_cli: claude
+    expected_model: auto
+    expected_artifact: review-board/gemini-cli-consumer-cutoff-impact-response-phase-a-claude-alignment-review-r1.md
+    prompt_path: review-board/.prompts/gemini-cli-consumer-cutoff-impact-response-phase-a-claude-alignment-review-r1.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Targeted advisory implementation review for the Phase A Gemini CLI
+      consumer cutoff docs-and-diagnostics slice.
+    status: pending
+
+  - dispatch_id: gemini-cli-consumer-cutoff-impact-response-phase-a-gemini-adversarial-review-r1
+    phase: D.2
+    family: gemini
+    role: adversarial
+    review_mode: implementation-review
+    expected_provider: gemini
+    expected_cli: gemini
+    legacy_execution_cli_override_reason: >-
+      AGY was attempted first for this targeted Gemini-family advisory review
+      and produced provider-limited captures: one verdict-like response was
+      written outside stdout/F35 shape, and the constrained retry timed out
+      after spawning unrelated validation narration. Gemini CLI direct is used
+      only for this entitled legacy review provenance, not as the recommended
+      consumer/free Google-family path.
+    expected_model: auto
+    expected_artifact: review-board/gemini-cli-consumer-cutoff-impact-response-phase-a-gemini-adversarial-review-r1.md
+    prompt_path: review-board/.prompts/gemini-cli-consumer-cutoff-impact-response-phase-a-gemini-adversarial-review-r1.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    advisory_only: true
+    advisory_reason: >-
+      Gemini-family advisory review was blocked after AGY artifact-shape and
+      timeout/provider-limited captures, followed by Gemini CLI direct
+      ineligible-tier authentication failure on this host.
+    supersession_mode: cross_family_substitution
+    superseded_by_dispatch_id: gemini-cli-consumer-cutoff-impact-response-phase-a-claude-substitute-adversarial-review-r1
+    provider_failure_class: provider_cli_error
+    substitution_authority: docs/logs/2026-06-18_gemini-cli-consumer-cutoff-impact-response-phase-a.md
+    substitution_reason: >-
+      For gemini-cli-consumer-cutoff-impact-response-phase-a-gemini-adversarial-review-r1
+      only, AGY stdout/F35 timeout captures and Gemini CLI ineligible-tier
+      errors prevented a completed Gemini-family capture; Claude adversarial
+      substitute records the same review scope.
+    substitution_scope: single_dispatch
+    scope: |
+      Targeted Gemini-family adversarial review. AGY was attempted first and
+      hit provider-limited artifact-shape/timeout capture failures, so this row
+      uses documented Gemini-direct legacy override provenance.
+    status: pending
+
+  - dispatch_id: gemini-cli-consumer-cutoff-impact-response-phase-a-claude-substitute-adversarial-review-r1
+    phase: D.2
+    family: claude
+    role: adversarial
+    review_mode: implementation-review
+    expected_provider: claude
+    expected_cli: claude
+    expected_model: auto
+    expected_artifact: review-board/gemini-cli-consumer-cutoff-impact-response-phase-a-claude-substitute-adversarial-review-r1.md
+    prompt_path: review-board/.prompts/gemini-cli-consumer-cutoff-impact-response-phase-a-claude-substitute-adversarial-review-r1.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    substituted_for_dispatch_id: gemini-cli-consumer-cutoff-impact-response-phase-a-gemini-adversarial-review-r1
+    scope: |
+      Narrow same-role cross-family substitute for the blocked Gemini-family
+      adversarial review. This does not change the implementation's Google
+      family dispatch guidance or strict-P3 provider-cardinality invariants.
+    status: pending

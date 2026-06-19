@@ -31,12 +31,12 @@ def sha256_file(path):
     return h.hexdigest()
 
 
-def run_expect(cmd, expect_rc, label, failures, cwd=None):
+def run_expect(cmd, expect_rc, label, failures, cwd=None, env=None):
     """Run `cmd` (list), append to `failures` on rc mismatch, and print
     a PASS/FAIL line in the suite's house style. Returns the
     CompletedProcess for output assertions."""
     proc = subprocess.run(
-        cmd, cwd=cwd, capture_output=True, text=True, check=False
+        cmd, cwd=cwd, env=env, capture_output=True, text=True, check=False
     )
     if proc.returncode == expect_rc:
         print(f"  PASS {label}")

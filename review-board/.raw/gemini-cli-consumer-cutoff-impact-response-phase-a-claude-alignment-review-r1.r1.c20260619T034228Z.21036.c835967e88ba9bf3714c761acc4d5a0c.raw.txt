@@ -1,0 +1,133 @@
+All eight verification points hold and every validation command passes. Here is the verdict artifact.
+
+---
+
+```markdown
+---
+review_kind: targeted-alignment-review
+deliverable_id: gemini-cli-consumer-cutoff-impact-response-phase-a
+reviewer_family: claude
+reviewer_role: alignment
+round: 1
+phase: alignment
+verdict: Approve
+scope:
+  - scripts/cli-probe.sh
+  - scripts/llm-dev
+  - examples/post-cutoff-legacy-gemini-warning-fixture.py
+  - examples/post-cutoff-legacy-gemini-warning-fixtures/
+  - scripts/verify-all.sh
+  - examples/_fixture_lib.py
+  - README.md
+  - CHANGELOG.md
+  - docs/adopter-v1-10-0-upgrade-guide.md
+  - docs/specs/v1.10.0-agy-fallback-contract-spec.md
+  - docs/specs/reviewer-failure-modes-quickref.md
+  - tokens.md
+  - templates/02-phase-dispatch-handoff.md
+blocking_findings: 0
+non_blocking_observations: 2
+---
+
+# Alignment Review — Gemini CLI Consumer Cutoff Phase A
+
+## Verdict
+
+Approve
+
+This Phase A docs-and-diagnostics slice satisfies every alignment requirement in
+the charter. The change is purely additive: a new non-failing advisory plus
+documentation that separates schema/runtime compatibility from consumer/free
+operational viability. No dispatch behavior, family taxonomy, or strict-P3
+cardinality is touched. All orchestrator validation commands reproduce green on
+my independent run, and I verified the boundary and negative cases directly.
+
+## Requirement-by-requirement findings
+
+1. **Warnings advisory and non-failing except input errors — CONFIRMED.**
+   `post_cutoff_legacy_gemini_warning()` only `emit`s; it never mutates
+   `exit_code`. I confirmed `--intent` against a post-cutoff legacy intent
+   emits the `WARN` line and still exits `0`. The only non-zero exits are
+   genuine input errors: invalid `LLM_DEV_PROBE_DATE` (exit 64), invalid/
+   unloadable intent YAML (`intent-load-failed`, exit 64), and missing
+   `--intent`/`--manifest` paths (exit 64). The fixture exercises both 64
+   paths.
+
+2. **No dispatch changes / no Gemini removal / no `family: agy` / no strict-P3
+   cardinality change — CONFIRMED.** `gemini` and `agy` are still probed
+   exactly as before; the AGY substrate row remains `family: gemini,
+   execution_cli: agy`. Grep confirms no `family: agy` or
+   `cli_capability_matrix.agy` was introduced in source, and the fixture
+   asserts the warning line itself never implies `family: agy`. The fixture
+   manifest correctly nests `agy` under `cli_capability_matrix.gemini.
+   execution_clis`.
+
+3. **`LLM_DEV_PROBE_DATE` strict, deterministic, timezone-neutral — CONFIRMED.**
+   Double validation: ERE `^[0-9]{4}-[0-9]{2}-[0-9]{2}$` plus a Python
+   `date.fromisoformat` round-trip that rejects non-canonical forms (e.g.
+   `2026-6-18`). Default derives from `date -u`; the cutoff test is a lexical
+   `YYYY-MM-DD` string compare with no timezone arithmetic. `2026-13-99` and
+   `2026-6-18` both reject with exit 64.
+
+4. **`--intent` structured YAML parsing catches both legacy markers —
+   CONFIRMED.** `intent_legacy_gemini_triggers()` uses `yaml.safe_load` and a
+   recursive walk that flags `expected_cli: gemini` (`intent-expected-cli-
+   gemini`) and `execution_cli_fallback.allowed_clis` containing `gemini`
+   (`intent-fallback-allows-gemini`). Both fixtures trigger as expected; the
+   match is case/whitespace-normalized scalar comparison, not a substring grep.
+
+5. **`--manifest` stays scoped to manifest/R-27 — CONFIRMED.** The intent
+   walker returns early when `intent_file` is empty, so `--manifest` never
+   reaches intent-field scanning. I ran `--manifest` post-cutoff and confirmed
+   zero `intent-*` triggers; the fixture's "manifest capability warning absent"
+   case corroborates.
+
+6. **`doctor --intent` surfaces advisory without dumping the probe —
+   CONFIRMED.** `cmd_doctor` captures the probe to a temp file (registered with
+   the EXIT-trap cleanup), then prints only the matched warning line via
+   `grep -F`. On input error it surfaces only the targeted diagnostic lines.
+   The full Category-4 stanza is never echoed. Advisory does not fail doctor.
+
+7. **Docs separate compatibility from operational viability and preserve
+   entitled paths — CONFIRMED.** README, both upgrade guides, the fallback
+   spec, tokens, the dispatch handoff template, and the failure-modes quickref
+   consistently state that schema/runtime compatibility persists while
+   consumer/free serving ended 2026-06-18, and that Gemini CLI remains valid
+   for legacy/enterprise/paid/API-key entitled contexts with AGY as the normal
+   consumer/free path. CHANGELOG explicitly disclaims removal/`family: agy`/
+   cardinality change.
+
+8. **No live auth/account probing or secret material — CONFIRMED.** The single
+   credential touchpoint is `"$agy_bin" auth status >/dev/null 2>&1`, which
+   consumes only the exit status and discards all stdout/stderr; it records the
+   non-secret token `OBSERVABLE`/`UNOBSERVABLE` only. No identifiers, emails,
+   tokens, or refresh material are read or stored, and the warning string
+   carries none. The fixture stubs every CLI so the suite never touches real
+   credentials.
+
+## Independent validation (reproduced green)
+
+- `python3 examples/post-cutoff-legacy-gemini-warning-fixture.py` → OK (19/19 PASS)
+- `bash scripts/cli-probe.sh` → rc 0
+- pre-cutoff (`2026-06-17`) legacy intent → no warning
+- post-cutoff (`2026-06-18`) legacy intent → `intent-expected-cli-gemini` warning, rc 0
+- `--manifest` alone post-cutoff → no intent triggers
+- invalid date → exit 64; `git diff --check` → clean; `shellcheck scripts/cli-probe.sh` → no findings
+- `verify-all.sh` wiring present at line 800
+
+## Non-blocking observations (not gating; no change required for Phase A)
+
+1. **`doctor --intent` swallows non-64 probe exits.** When the probe exits 1
+   (a worker CLI absent) or 2 (canonical-flag drift) and no cutoff warning is
+   present, doctor prints `PASS no post-cutoff legacy Gemini warning` and does
+   not propagate that status. This is acceptable because doctor's dedicated
+   `claude/codex/gemini` presence checks already cover binary availability and
+   the `--intent` flag is scoped strictly to the cutoff advisory — but a future
+   phase may wish to note the suppressed probe status for operator clarity.
+
+2. **Intent walk is whole-tree, not dispatch-scoped.** `expected_cli: gemini`
+   anywhere in the document triggers the advisory. This is intentionally
+   conservative (an advisory should over-warn rather than miss), so it is
+   correct for Phase A; worth a one-line comment if later phases tighten the
+   match to `dispatches[].expected_cli`.
+```

@@ -1,0 +1,8 @@
+dispatches:
+  - dispatch_id: gemini-cli-consumer-cutoff-impact-response-phase-a-clean
+    phase: B.1
+    family: gemini
+    role: peer
+    expected_provider: gemini
+    expected_cli: agy
+    expected_model: auto

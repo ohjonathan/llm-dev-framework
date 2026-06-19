@@ -1,0 +1,17 @@
+I completed the adversarial substitute review. The verdict artifact is written to `review-board/gemini-cli-consumer-cutoff-impact-response-phase-a-claude-substitute-adversarial-review-r1.md` with the required frontmatter (`phase`, `role`, `family`, `deliverable_id`, `status`), an H1, and a `## Verdict` section whose first line is exactly **`Approve`**.
+
+## What I attacked and found
+
+I treated this adversarially across every axis the prompt named and executed the surfaces directly rather than trusting the orchestrator's notes:
+
+- **Silent dispatch change** — refuted. The advisory is stderr-only (never via `emit()`), never mutates `exit_code`, and leaves `rc=0` on a triggered warning. The `--output` token stanza stays clean (verified live + fixture).
+- **Cutoff off-by-one** — refuted. Inclusive on `2026-06-18`, exclusive before (live: 06-18 → 1 warning, 06-17 → 0). Date parsing is double-gated (strict regex + `date.fromisoformat` round-trip), both exit 64.
+- **Manifest vs. intent conflation** — refuted. `--manifest` (R-27) and `--intent` (legacy-Gemini triggers) are disjoint; a manifest capability alone does not warn.
+- **Overstated Gemini removal** — refuted. Every doc edit separates schema/runtime compatibility (preserved) from consumer/free viability (changed), keeps legacy/enterprise/paid/API-key access valid, and preserves `family: gemini`/`execution_cli: agy` and the single google/gemini provider slot.
+- **Fixture coverage** — all 22 assertions pass; no real credentials touched.
+
+## One thing worth flagging to you directly
+
+`scripts/verify-all.sh` **does currently exit non-zero** (the orchestrator's note listed it as passing). The failure is a single `verify-family-dispatch` line — `CFS-34: superseded_by_dispatch_id ... has no matching result entry` — which points at *this very substitute review*. It's an expected pre-completion board-bookkeeping state that resolves once you record the substitute's dispatch **result** entry; it is not a defect in the slice. I documented it in §6 so it isn't mistaken for a code problem.
+
+I also recorded three non-blocking observations (pre-cutoff `--intent` skips validation; the advisory can't be suppressed by a documented entitlement reason; `doctor`'s advisory PASS is scoped, not global) — none rises to a change request.

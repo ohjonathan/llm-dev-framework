@@ -794,6 +794,17 @@ else
 fi
 echo
 
+# v1.12.1 Gemini CLI consumer/free cutoff advisory fixture. Stubs the
+# worker CLIs so the post-cutoff warning matrix is deterministic and
+# does not rely on real Google credentials or live auth/account probes.
+echo "::: post-cutoff-legacy-gemini-warning-fixture.py :::"
+if python3 "$bundle/examples/post-cutoff-legacy-gemini-warning-fixture.py"; then
+  :
+else
+  failed+=("post-cutoff-legacy-gemini-warning-fixture.py")
+fi
+echo
+
 # v1.8.0 (Issue #10) re-adjudication queue fixtures. Exercise
 # scripts/verify-re-adjudication.sh against synthetic manifests
 # covering valid + four failure cases.
