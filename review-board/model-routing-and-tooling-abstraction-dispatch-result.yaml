@@ -1,0 +1,444 @@
+results:
+- dispatch_id: model-routing-and-tooling-abstraction-B.1-claude-peer
+  capture_id: model-routing-and-tooling-abstraction-B.1-claude-peer.r1.c20260619T231632Z.87128.6029ff526c66a0679c174fe9e9537496
+  round: 1
+  family: claude
+  actual_executed_family: claude
+  role: peer
+  execution_provider: claude
+  execution_cli: claude
+  resolved_executable: /Users/jonathanoh/.local/bin/claude
+  resolved_executable_realpath: /Users/jonathanoh/.local/share/claude/versions/2.1.181
+  cli_version: 2.1.181 (Claude Code)
+  provider_probe_hash: sha256:ebcf59d62e7fe50f021c6f86d133b39e5a3c557ca86bd221466a388effb444e3
+  model_id: auto
+  resolved_model: opus
+  model_probe_command: claude --help 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | sort
+    -u
+  model_candidate_list:
+  - opus
+  - sonnet
+  model_selection_rule: claude-cli-alias-strongest
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - claude
+  - --permission-mode
+  - bypassPermissions
+  - --add-dir
+  - .
+  - -p
+  - <prompt-body-redacted>
+  - --model
+  - opus
+  prompt_path: review-board/.prompts/model-routing-and-tooling-abstraction-B.1-claude-peer.r1.c20260619T231632Z.87128.6029ff526c66a0679c174fe9e9537496.md
+  prompt_sha256: sha256:270d62ad6eeb9bea91b0d24d9a7d23f7e9bb74e12befff60d21b1c3bd281bf46
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-06-19T23:16:33Z'
+  ended_at: '2026-06-19T23:18:59Z'
+  raw_output_path: review-board/.raw/model-routing-and-tooling-abstraction-B.1-claude-peer.r1.c20260619T231632Z.87128.6029ff526c66a0679c174fe9e9537496.raw.txt
+  raw_output_hash: sha256:c037d85e1a3ea73cd6a94cae0f690fe7c7bd7b0456bd0dc8adca77949f9ed3b6
+  stderr_path: review-board/.raw/model-routing-and-tooling-abstraction-B.1-claude-peer.r1.c20260619T231632Z.87128.6029ff526c66a0679c174fe9e9537496.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/model-routing-and-tooling-abstraction-B.1-claude-peer.md
+  artifact_sha256: sha256:7b701f057187275ddd43c4f9e3de6107d06faa62f5fc91453d553aab4fb60a4d
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: opus
+  model_used: opus
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: opus
+    exit_code: 0
+    started_at: '2026-06-19T23:16:33Z'
+    ended_at: '2026-06-19T23:18:59Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  intent_model_restrictions:
+    family: claude
+    execution_cli: claude
+    denied_models: []
+    allowed_models: []
+    active: false
+- dispatch_id: model-routing-and-tooling-abstraction-B.1-claude-alignment
+  capture_id: model-routing-and-tooling-abstraction-B.1-claude-alignment.r1.c20260619T231905Z.88375.3f8e4d40f30d963246ca932435e1168f
+  round: 1
+  family: claude
+  actual_executed_family: claude
+  role: alignment
+  execution_provider: claude
+  execution_cli: claude
+  resolved_executable: /Users/jonathanoh/.local/bin/claude
+  resolved_executable_realpath: /Users/jonathanoh/.local/share/claude/versions/2.1.181
+  cli_version: 2.1.181 (Claude Code)
+  provider_probe_hash: sha256:ebcf59d62e7fe50f021c6f86d133b39e5a3c557ca86bd221466a388effb444e3
+  model_id: auto
+  resolved_model: opus
+  model_probe_command: claude --help 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | sort
+    -u
+  model_candidate_list:
+  - opus
+  - sonnet
+  model_selection_rule: claude-cli-alias-strongest
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - claude
+  - --permission-mode
+  - bypassPermissions
+  - --add-dir
+  - .
+  - -p
+  - <prompt-body-redacted>
+  - --model
+  - opus
+  prompt_path: review-board/.prompts/model-routing-and-tooling-abstraction-B.1-claude-alignment.r1.c20260619T231905Z.88375.3f8e4d40f30d963246ca932435e1168f.md
+  prompt_sha256: sha256:bd8b486d4721b193bdeb91aafa27c5f225730a462f7337bcaeb4cb8139f24a4d
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-06-19T23:19:06Z'
+  ended_at: '2026-06-19T23:22:28Z'
+  raw_output_path: review-board/.raw/model-routing-and-tooling-abstraction-B.1-claude-alignment.r1.c20260619T231905Z.88375.3f8e4d40f30d963246ca932435e1168f.raw.txt
+  raw_output_hash: sha256:0000ec0b142b29ef8aad22fb2f8f3411e02e53a7f37ff2f0f10a6b78b4d8398e
+  stderr_path: review-board/.raw/model-routing-and-tooling-abstraction-B.1-claude-alignment.r1.c20260619T231905Z.88375.3f8e4d40f30d963246ca932435e1168f.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/model-routing-and-tooling-abstraction-B.1-claude-alignment.md
+  artifact_sha256: sha256:7b64bba73b2369fa191ac35a32260bdfe577790b5a189f9b12de518513faadb2
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: opus
+  model_used: opus
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: opus
+    exit_code: 0
+    started_at: '2026-06-19T23:19:06Z'
+    ended_at: '2026-06-19T23:22:28Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  intent_model_restrictions:
+    family: claude
+    execution_cli: claude
+    denied_models: []
+    allowed_models: []
+    active: false
+- dispatch_id: model-routing-and-tooling-abstraction-B.1-gemini-adversarial
+  capture_id: model-routing-and-tooling-abstraction-B.1-gemini-adversarial.r1.c20260619T232236Z.89365.3e1a27a0fe7f9c75efd2a881498c43b4
+  round: 1
+  family: gemini
+  actual_executed_family: gemini
+  role: adversarial
+  execution_provider: gemini
+  execution_cli: gemini
+  resolved_executable: /opt/homebrew/bin/gemini
+  resolved_executable_realpath: /opt/homebrew/Cellar/gemini-cli/0.44.0/libexec/lib/node_modules/@google/gemini-cli/bundle/gemini.js
+  cli_version: 0.44.0
+  provider_probe_hash: sha256:99baa89c145382ab7fe63b66e7aa650d76f8293fde6ce8c3d6c486a7dc45ceca
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - gemini
+  - -p
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/model-routing-and-tooling-abstraction-B.1-gemini-adversarial.r1.c20260619T232236Z.89365.3e1a27a0fe7f9c75efd2a881498c43b4.md
+  prompt_sha256: sha256:c99d41cf20f605eb22b4bcf6b55b0175539ddb4de81c218feedddc4dd8704e1b
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 1
+  started_at: '2026-06-19T23:22:37Z'
+  ended_at: '2026-06-19T23:22:40Z'
+  raw_output_path: review-board/.raw/model-routing-and-tooling-abstraction-B.1-gemini-adversarial.r1.c20260619T232236Z.89365.3e1a27a0fe7f9c75efd2a881498c43b4.raw.txt
+  raw_output_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  stderr_path: review-board/.raw/model-routing-and-tooling-abstraction-B.1-gemini-adversarial.r1.c20260619T232236Z.89365.3e1a27a0fe7f9c75efd2a881498c43b4.stderr.txt
+  stderr_hash: sha256:e8ee1451a01d98698e6a01b863c1b46762eb26c90d2b98247551fe2ca18dc981
+  evidence_cap: static-inspection
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/model-routing-and-tooling-abstraction-B.1-gemini-adversarial.md
+  artifact_sha256: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 1
+    started_at: '2026-06-19T23:22:37Z'
+    ended_at: '2026-06-19T23:22:40Z'
+    detected_429: false
+    stderr_tail_200: "opt/homebrew/Cellar/gemini-cli/0.44.0/libexec/lib/node_modules/@google/gemini-cli/bundle/chunk-BE42OOYM.js:307452:5)\n\
+      \    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"
+    stdout_substantive: false
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_stdout
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: gemini
+    denied_models: []
+    allowed_models: []
+    active: false
+  superseded_by_capture_id: model-routing-and-tooling-abstraction-B.1-gemini-adversarial.r1.c20260619T232605Z.576.68fd5b644cf91ab716120c049848e188
+  superseded_at: '2026-06-19T23:27:11Z'
+  supersession_reason: redispatch round 1
+- dispatch_id: model-routing-and-tooling-abstraction-B.1-gemini-adversarial
+  capture_id: model-routing-and-tooling-abstraction-B.1-gemini-adversarial.r1.c20260619T232605Z.576.68fd5b644cf91ab716120c049848e188
+  round: 1
+  family: gemini
+  actual_executed_family: gemini
+  role: adversarial
+  execution_provider: gemini
+  execution_cli: agy
+  resolved_executable: /Users/jonathanoh/.local/bin/agy
+  resolved_executable_realpath: /Users/jonathanoh/.local/bin/agy
+  cli_version: 1.0.10
+  provider_probe_hash: sha256:aeff856af84f6fd019532674cd9e77aaa9865ccff9f4a412c408323a66753168
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - agy
+  - --sandbox
+  - --print
+  - --print-timeout
+  - 10m
+  prompt_path: review-board/.prompts/model-routing-and-tooling-abstraction-B.1-gemini-adversarial.r1.c20260619T232605Z.576.68fd5b644cf91ab716120c049848e188.md
+  prompt_sha256: sha256:c99d41cf20f605eb22b4bcf6b55b0175539ddb4de81c218feedddc4dd8704e1b
+  stdin_path: review-board/.prompts/model-routing-and-tooling-abstraction-B.1-gemini-adversarial.r1.c20260619T232605Z.576.68fd5b644cf91ab716120c049848e188.md
+  stdin_sha256: sha256:c99d41cf20f605eb22b4bcf6b55b0175539ddb4de81c218feedddc4dd8704e1b
+  exit_code: 0
+  started_at: '2026-06-19T23:26:06Z'
+  ended_at: '2026-06-19T23:27:11Z'
+  raw_output_path: review-board/.raw/model-routing-and-tooling-abstraction-B.1-gemini-adversarial.r1.c20260619T232605Z.576.68fd5b644cf91ab716120c049848e188.raw.txt
+  raw_output_hash: sha256:f1c99ff6c2de66905cfcfe89170760db2325dea9e477224411e01e6e4fe997ae
+  stderr_path: review-board/.raw/model-routing-and-tooling-abstraction-B.1-gemini-adversarial.r1.c20260619T232605Z.576.68fd5b644cf91ab716120c049848e188.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: static-inspection
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/model-routing-and-tooling-abstraction-B.1-gemini-adversarial.md
+  artifact_sha256: sha256:f1c99ff6c2de66905cfcfe89170760db2325dea9e477224411e01e6e4fe997ae
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-06-19T23:26:06Z'
+    ended_at: '2026-06-19T23:27:11Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: false
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_stdout
+  artifact_write_conflict: true
+  artifact_prewrite_sha256: sha256:1010df04880e01c98ca64335927912b53bdb77b13318c953a12fa5c69219014b
+  credential_class: unknown
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: agy
+    denied_models: []
+    allowed_models: []
+    active: false
+  gemini_via_agy_substrate: true
+  supersedes_capture_ids:
+  - model-routing-and-tooling-abstraction-B.1-gemini-adversarial.r1.c20260619T232236Z.89365.3e1a27a0fe7f9c75efd2a881498c43b4
+  superseded_by_capture_id: model-routing-and-tooling-abstraction-B.1-gemini-adversarial.r1.c20260619T232822Z.2946.5e0006d41030d8ceba5ab85b8b6c9bd4
+  superseded_at: '2026-06-19T23:29:02Z'
+  supersession_reason: redispatch round 1
+- dispatch_id: model-routing-and-tooling-abstraction-B.1-gemini-adversarial
+  capture_id: model-routing-and-tooling-abstraction-B.1-gemini-adversarial.r1.c20260619T232822Z.2946.5e0006d41030d8ceba5ab85b8b6c9bd4
+  round: 1
+  family: gemini
+  actual_executed_family: gemini
+  role: adversarial
+  execution_provider: gemini
+  execution_cli: agy
+  resolved_executable: /Users/jonathanoh/.local/bin/agy
+  resolved_executable_realpath: /Users/jonathanoh/.local/bin/agy
+  cli_version: 1.0.10
+  provider_probe_hash: sha256:aeff856af84f6fd019532674cd9e77aaa9865ccff9f4a412c408323a66753168
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - agy
+  - --sandbox
+  - --print
+  - --print-timeout
+  - 10m
+  prompt_path: review-board/.prompts/model-routing-and-tooling-abstraction-B.1-gemini-adversarial.r1.c20260619T232822Z.2946.5e0006d41030d8ceba5ab85b8b6c9bd4.md
+  prompt_sha256: sha256:e79f8f6b39f80082d5f7fc83aa206a1524cdd6da0028be794c86555c92dd2b97
+  stdin_path: review-board/.prompts/model-routing-and-tooling-abstraction-B.1-gemini-adversarial.r1.c20260619T232822Z.2946.5e0006d41030d8ceba5ab85b8b6c9bd4.md
+  stdin_sha256: sha256:e79f8f6b39f80082d5f7fc83aa206a1524cdd6da0028be794c86555c92dd2b97
+  exit_code: 0
+  started_at: '2026-06-19T23:28:23Z'
+  ended_at: '2026-06-19T23:29:02Z'
+  raw_output_path: review-board/.raw/model-routing-and-tooling-abstraction-B.1-gemini-adversarial.r1.c20260619T232822Z.2946.5e0006d41030d8ceba5ab85b8b6c9bd4.raw.txt
+  raw_output_hash: sha256:08904799dd3c8ee48e4ae254c94d857c23d1a427a307521b1298f7820c423c8c
+  stderr_path: review-board/.raw/model-routing-and-tooling-abstraction-B.1-gemini-adversarial.r1.c20260619T232822Z.2946.5e0006d41030d8ceba5ab85b8b6c9bd4.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/model-routing-and-tooling-abstraction-B.1-gemini-adversarial.md
+  artifact_sha256: sha256:08904799dd3c8ee48e4ae254c94d857c23d1a427a307521b1298f7820c423c8c
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-06-19T23:28:23Z'
+    ended_at: '2026-06-19T23:29:02Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_stdout
+  artifact_write_conflict: true
+  artifact_prewrite_sha256: sha256:f1c99ff6c2de66905cfcfe89170760db2325dea9e477224411e01e6e4fe997ae
+  credential_class: unknown
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: agy
+    denied_models: []
+    allowed_models: []
+    active: false
+  gemini_via_agy_substrate: true
+  supersedes_capture_ids:
+  - model-routing-and-tooling-abstraction-B.1-gemini-adversarial.r1.c20260619T232605Z.576.68fd5b644cf91ab716120c049848e188
+- dispatch_id: model-routing-and-tooling-abstraction-B.3-claude-consolidator
+  capture_id: model-routing-and-tooling-abstraction-B.3-claude-consolidator.r1.c20260619T232920Z.3792.b30de9e0a983d993f50b78b5401af983
+  round: 1
+  family: claude
+  actual_executed_family: claude
+  role: meta-consolidator
+  execution_provider: claude
+  execution_cli: claude
+  resolved_executable: /Users/jonathanoh/.local/bin/claude
+  resolved_executable_realpath: /Users/jonathanoh/.local/share/claude/versions/2.1.181
+  cli_version: 2.1.181 (Claude Code)
+  provider_probe_hash: sha256:ebcf59d62e7fe50f021c6f86d133b39e5a3c557ca86bd221466a388effb444e3
+  model_id: auto
+  resolved_model: opus
+  model_probe_command: claude --help 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | sort
+    -u
+  model_candidate_list:
+  - opus
+  - sonnet
+  model_selection_rule: claude-cli-alias-strongest
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - claude
+  - --permission-mode
+  - bypassPermissions
+  - --add-dir
+  - .
+  - -p
+  - <prompt-body-redacted>
+  - --model
+  - opus
+  prompt_path: review-board/.prompts/model-routing-and-tooling-abstraction-B.3-claude-consolidator.r1.c20260619T232920Z.3792.b30de9e0a983d993f50b78b5401af983.md
+  prompt_sha256: sha256:6c4fc341d53ad34a940c468ffb5199e72e6a630b9b4942103c82d76ea3347fb5
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-06-19T23:29:21Z'
+  ended_at: '2026-06-19T23:32:22Z'
+  raw_output_path: review-board/.raw/model-routing-and-tooling-abstraction-B.3-claude-consolidator.r1.c20260619T232920Z.3792.b30de9e0a983d993f50b78b5401af983.raw.txt
+  raw_output_hash: sha256:67918e68b159c44e03c3b0ed7bd83f8ca879fc9a36c6cf5d1ed5c1f07774074b
+  stderr_path: review-board/.raw/model-routing-and-tooling-abstraction-B.3-claude-consolidator.r1.c20260619T232920Z.3792.b30de9e0a983d993f50b78b5401af983.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/model-routing-and-tooling-abstraction-B.3-verdict.md
+  artifact_sha256: sha256:442bcce3863e7da95bccdfd82ea56665a6338b19cab3b3639d1956f11e15e5c4
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: opus
+  model_used: opus
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: opus
+    exit_code: 0
+    started_at: '2026-06-19T23:29:21Z'
+    ended_at: '2026-06-19T23:32:22Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  intent_model_restrictions:
+    family: claude
+    execution_cli: claude
+    denied_models: []
+    allowed_models: []
+    active: false

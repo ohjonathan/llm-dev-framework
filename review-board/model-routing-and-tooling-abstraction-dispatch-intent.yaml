@@ -58,7 +58,7 @@ dispatches:
     role: adversarial
     review_mode: proposal-review
     expected_provider: gemini
-    expected_cli: gemini
+    expected_cli: agy
     expected_model: auto
     expected_artifact: review-board/model-routing-and-tooling-abstraction-B.1-gemini-adversarial.md
     prompt_path: review-board/.prompts/model-routing-and-tooling-abstraction-B.1-gemini-adversarial.md
@@ -72,6 +72,8 @@ dispatches:
       evidence trust tiers, endpoint-origin leakage, and live probe limits.
       Static design-internal trust/cardinality contradictions may be blocker
       findings; execution-only risks remain should-fix under static inspection.
+      Dispatch through the AGY execution substrate because legacy Gemini CLI is
+      no longer supported for this consumer/free environment.
     status: pending
 
   - dispatch_id: model-routing-and-tooling-abstraction-B.3-claude-consolidator

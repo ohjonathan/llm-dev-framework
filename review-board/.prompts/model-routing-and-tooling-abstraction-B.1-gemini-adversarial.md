@@ -40,18 +40,31 @@ Primary attack surfaces:
 - Compliance/security fields that are too vague to be useful or too detailed
   for the proposal phase.
 
-Output exactly to:
+Output artifact path:
 
 ```text
 review-board/model-routing-and-tooling-abstraction-B.1-gemini-adversarial.md
 ```
 
+Output contract:
+
+- Stream only the final markdown artifact to stdout.
+- Do not write files.
+- Do not include tool narration, progress updates, summaries, or a wrapper code
+  fence around the artifact.
+- The first byte of stdout must be the opening `---` of YAML frontmatter.
+- Include frontmatter keys `phase`, `role`, `family`, `deliverable_id`, and
+  `status`.
+- Include one H1 heading.
+- Include a `## Verdict` heading.
+- The first non-blank line under `## Verdict` must be exactly `Approve`,
+  `Request changes`, `Reject`, or `Concur`.
+
 Gemini H1 guard: after YAML frontmatter, the first Markdown content line must
 be a single H1.
 
-Use this shape:
+Use this shape and fill it in:
 
-```markdown
 ---
 id: model-routing-and-tooling-abstraction-B.1-gemini-adversarial
 deliverable_id: model-routing-and-tooling-abstraction
@@ -93,7 +106,6 @@ Explain the verdict here. The first non-blank line under `## Verdict` must be
 exactly one of `Approve`, `Request changes`, `Reject`, or `Concur`.
 
 ## 6. Notes
-```
 
 If you request changes, replace the verdict token with `Request changes` and
 make each finding actionable. Static-inspection findings may be Blocking when

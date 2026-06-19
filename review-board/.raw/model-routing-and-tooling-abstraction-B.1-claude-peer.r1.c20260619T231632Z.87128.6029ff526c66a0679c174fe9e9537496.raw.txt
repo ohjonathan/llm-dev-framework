@@ -1,0 +1,17 @@
+Peer review written to `review-board/model-routing-and-tooling-abstraction-B.1-claude-peer.md`.
+
+**Verdict: Approve** (with four should-fixes, none blocking).
+
+The proposal answers the assignment's primary questions affirmatively. I grounded the review by verifying its load-bearing claims against the cited code:
+
+- **`provider_equivalence.py:47-51`** — `equivalence_class()` self-classes unknown stems, so the §4.1 claim that a single `glm` family string needs no `PROVIDER_EQUIVALENCE` entry (and must never map `glm → zai`) is accurate.
+- **`verify-family-dispatch.sh:273`** — the `ALLOW_RE` allowlist (`codex|gemini|claude|gpt|agy`) plus the named `agy` substrate exception confirm the OpenCode/CCR "cite a named schema + fixture matrix, not a bare allowlist edit" discipline is the real precedent.
+
+Key findings:
+
+- **SF-1 (top should-fix):** The "verifier recomputes, never trusts the stored value" invariant is stated for the provider-equivalence *class* but **not** for `evidence_trust_tier` — the field that actually gates eligibility. The "executable provenance wins" example implies the right rule but never generalizes it. One sentence would close it; I flagged it as the one I'd want fixed even in the proposal text.
+- **SF-2:** §9 redaction is a denylist of literal secret values a verifier can't know — needs reframing around detection patterns + a positive redaction-marker contract.
+- **SF-3 / SF-4:** trust tier isn't reconciled with existing lifecycle status strings; absent-field → `legacy-unattested` mapping is ambiguous.
+- Three minor consistency items (`router_substrate` undefined outside §7, Q9 dependency overlap, Neuralwatt conditional in a field definition).
+
+The first non-blank line under `## Verdict` is exactly `Approve`, matching the required token set.
