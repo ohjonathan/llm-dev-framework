@@ -1125,8 +1125,8 @@ green throughout the build.
 | #27 | R-12 | v1.3.1 | Model-provenance audit matrix per deliverable (Codex / Gemini authored). |
 | #28 | R-13 | Delivered v1.13.0 (structural) | Blind Review Protocols — prevent reasoning laundering. Structural isolation shipped (`verify-blind-review.sh` + typed `prompt_inputs[]`); semantic re-expression of laundered reasoning remains an open residual (cryptographic content attestation). |
 | #33 | R-27 | v1.3.1 | Mechanical provider-authentication beyond realpath basename. |
-| #34 | R-28 | v1.3.1 | Tamper-evident provenance on dispatch-result yaml. |
-| #35 | R-29 | v1.3.1 | Cryptographic proof of wrapper execution. |
+| #34 | R-28 | Deferred (§P9; design ready) | Tamper-evident provenance on dispatch-result yaml. Design residuals resolved in `docs/r28-r29-signed-provenance-design.md` (canonical-serialization byte spec + vectors, nonce/replay registry, crypto-dep decision, CI prerequisite, migration); no crypto ships — §P9 deferral stands, implementation contingent on maintainer authorization + a CI dispatch pipeline. |
+| #35 | R-29 | Deferred (§P9; design ready) | Cryptographic proof of wrapper execution. Bundled with R-28 in `docs/r28-r29-signed-provenance-design.md` (HMAC local tier / ed25519 CI tier). Deferred pending §P9 authorization + CI. |
 | #36 | R-30 | Delivered v1.13.0 (R30-A..D) | Mechanical consumers for declarative-only v1.3 schema fields: scope.allowed_path_patterns (verify-changed-path-scope.sh), writes_files_non_interactively + consolidation_mode + sibling_deliverable_ids (verify-family-dispatch.sh / verify-p3.sh / check-handoff.sh). |
 | #37 | R-31 | Delivered v1.7.0 (F34) | Full mechanical author-family ≠ reviewer-family enforcement via explicit dispatch identity split; supersedes the R-25 B8.5 tactical proxy for v1.7.0+ intents. |
 
