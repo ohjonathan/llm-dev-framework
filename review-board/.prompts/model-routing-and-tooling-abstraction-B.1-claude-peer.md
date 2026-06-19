@@ -19,9 +19,12 @@ Primary questions:
   `execution_cli`, and `evidence_trust_tier` clear and implementable?
 - Does the proposal preserve family/lineage as the strict-P3 diversity axis
   while adding `serving_provider` as non-cardinality compliance metadata?
+- Is provider-equivalence cardinality clearly verifier-computed from `family`,
+  with any stored class treated as advisory display only?
 - Is OpenCode framed correctly as the first OpenAI-compatible execution CLI,
   not as a model family or provider evidence?
-- Is Claude Code Router framed correctly as lower-trust exploratory tooling?
+- Is Claude Code Router, including GLM-through-Claude-Code routing, framed
+  correctly as lower-trust exploratory tooling?
 - Is `wire_protocol` demoted enough that it cannot become a provenance axis?
 - Are redaction and endpoint-origin requirements specific enough for a future
   implementation proposal?

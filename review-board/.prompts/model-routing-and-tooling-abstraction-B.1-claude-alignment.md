@@ -33,12 +33,16 @@ Alignment questions:
   model families?
 - Does the proposal preserve existing provider-equivalence doctrine by keeping
   strict-P3 cardinality derived from `family`, not `serving_provider`?
+- Does it require verifiers to recompute provider-equivalence/cardinality from
+  `family` and reject any stored-field mismatch?
 - Does `evidence_trust_tier` act as an eligibility gate rather than a diversity
   count?
 - Does the backward-compatibility section avoid silently upgrading historical
   receipts into first-party serving evidence?
 - Are live provider probes required before advisory/dogfood use, while router
   strict-P3 promotion requires independent attestation?
+- Is GLM through Claude Code's Anthropic-compatible endpoint kept out of
+  `first-party-native` unless a future attestation mechanism promotes it?
 - Does the proposal keep allowlist-widening behind named substrate exceptions
   and fixture matrices?
 - Are proposal-only boundaries clear enough that no runtime behavior is implied

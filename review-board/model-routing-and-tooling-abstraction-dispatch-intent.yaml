@@ -70,6 +70,8 @@ dispatches:
       Stress cardinality laundering, OpenAI-compatible endpoint ambiguity,
       Claude Code Router provenance, backward compatibility, secret redaction,
       evidence trust tiers, endpoint-origin leakage, and live probe limits.
+      Static design-internal trust/cardinality contradictions may be blocker
+      findings; execution-only risks remain should-fix under static inspection.
     status: pending
 
   - dispatch_id: model-routing-and-tooling-abstraction-B.3-claude-consolidator
@@ -87,7 +89,8 @@ dispatches:
     scope: |
       Consolidate Claude peer, Claude alignment, and Gemini adversarial review
       artifacts for the Model Routing And Tooling Abstraction proposal. Preserve
-      supported blockers, downgrade unsupported claims, and emit the canonical
-      proposal review verdict for PR discussion. Do not claim strict-P3
-      certification.
+      supported blockers, including static design-internal trust/cardinality
+      blockers. Downgrade execution-dependent or unsupported claims, and emit
+      the canonical proposal review verdict for PR discussion. Do not claim
+      strict-P3 certification.
     status: pending

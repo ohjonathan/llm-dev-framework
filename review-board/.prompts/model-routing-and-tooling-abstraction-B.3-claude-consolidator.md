@@ -18,9 +18,10 @@ docs/model-routing-and-tooling-abstraction-proposal.md
 Consolidation rules:
 
 - Do not claim strict-P3 certification. This is a proposal-only board.
-- Preserve supported blockers and should-fix findings.
-- Downgrade findings that require execution when the source evidence is
-  static-inspection only.
+- Preserve supported blockers and should-fix findings, including statically
+  provable design-internal trust/cardinality blockers.
+- Downgrade findings that require execution, provider probes, or live endpoint
+  behavior when the source evidence is static-inspection only.
 - Treat PR #75 as superseded research, not as the active proposal.
 - Emit one canonical review verdict for the proposal.
 

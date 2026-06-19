@@ -78,12 +78,16 @@ and the receipt is in a strict-P3-eligible `evidence_trust_tier`. Multiple
 hosts serving one model lineage create multiple data boundaries, but still only
 one lineage slot.
 
+Provider equivalence is verifier-computed, not author-submitted. If a future
+receipt carries a display copy of the computed class, the verifier must
+recompute it from `family`, reject any mismatch, and never use the stored copy
+for cardinality.
+
 For first-party families, the default remains first-party serving through the
 family-native or already-approved substrate:
 
 ```yaml
 family: claude
-provider_equivalence_class: anthropic
 serving_provider: anthropic
 execution_cli: claude
 evidence_trust_tier: first-party-native
@@ -94,7 +98,6 @@ able to express the richer non-cardinality data boundary:
 
 ```yaml
 family: glm
-provider_equivalence_class: glm
 serving_provider: neuralwatt
 execution_cli: opencode
 evidence_trust_tier: self-asserted-router
@@ -164,8 +167,10 @@ Examples:
 For GLM, strict-P3 cardinality should derive from the GLM lineage. The future
 implementation should not map `glm -> zai`; GLM served by Z.ai, Neuralwatt,
 self-hosting, or another host must remain one GLM lineage slot. If the
-provider-equivalence table needs an explicit entry, it should preserve that
-collapse rather than pointing at one serving provider.
+framework keeps a single `glm` family string and unknown stems already
+self-class, no explicit `PROVIDER_EQUIVALENCE` entry is needed. Add an entry
+only if future GLM labels need collapse, and collapse them to the GLM lineage
+class, never to `zai` or another serving provider.
 
 ### 4.2 `serving_provider`
 
@@ -222,7 +227,7 @@ Initial vocabulary for review:
 
 | Tier | Meaning | Strict-P3 eligibility |
 | --- | --- | --- |
-| `first-party-native` | Approved first-party or named substrate path with executable provenance and native/provider-owned serving. | Eligible. |
+| `first-party-native` | Approved first-party or named substrate path with executable provenance and a native/provider-owned route for that family/tooling contract. | Eligible. |
 | `attested-third-party` | Third-party serving with independent non-endpoint attestation accepted by the review board. | Eligible only after a named attestation mechanism exists. |
 | `self-asserted-router` | Generic router or arbitrary base URL whose endpoint self-asserts model/provider identity. | Not eligible; advisory/dogfood only. |
 | `legacy-unattested` | Historical or weaker receipts without the new fields or trust proof. | Not eligible through this field; preserve existing legacy gates only. |
@@ -230,6 +235,23 @@ Initial vocabulary for review:
 No `attested-third-party` mechanism exists today. Until one is designed and
 reviewed, OpenCode and Claude Code Router routes to arbitrary providers should
 default to `self-asserted-router`.
+
+Executable provenance wins when the CLI and serving route disagree. A
+first-party CLI pointed at a foreign or provider-compatible endpoint is not
+`first-party-native`, even if the serving provider owns the model weights. For
+example, GLM served by Z.ai through Claude Code's Anthropic-compatible endpoint
+should start as:
+
+```yaml
+family: glm
+serving_provider: zai
+execution_cli: claude
+wire_protocol: anthropic-compatible
+evidence_trust_tier: self-asserted-router
+```
+
+That route may become eligible only through a future independent attestation
+mechanism and named substrate fixture matrix.
 
 ## 5. Decision Framework For Routing
 
@@ -316,7 +338,6 @@ results:
   - dispatch_id: <DELIVERABLE_ID>-D.2-glm-adversarial
     status: completed
     family: glm
-    provider_equivalence_class: glm
     serving_provider: neuralwatt
     execution_cli: opencode
     evidence_trust_tier: self-asserted-router
@@ -336,9 +357,11 @@ results:
 ```
 
 The exact field names are proposal-level. The important semantics are fixed:
-`provider_equivalence_class` or any successor cardinality field is derived from
-`family`, while `serving_provider` is compliance metadata and
-`evidence_trust_tier` gates eligibility.
+provider-equivalence class is derived from `family`, while `serving_provider`
+is compliance metadata and `evidence_trust_tier` gates eligibility. A stored
+`provider_equivalence_class` or successor cardinality display field is optional
+and advisory only; verifier logic must recompute from `family`, reject
+mismatches, and never trust the stored value for strict-P3 cardinality.
 
 ## 9. Redaction And Endpoint Metadata
 

@@ -3,8 +3,11 @@
 You are the Gemini adversarial reviewer for
 `model-routing-and-tooling-abstraction`, phase `B.1`. Your lens is failure.
 This dispatch has `evidence_cap: static-inspection`, so do not claim direct-run
-evidence or blocker-grade findings that require execution. Stress the proposal
-as a design artifact.
+evidence or blocker-grade findings that require execution. You may still mark a
+statically provable, design-internal trust or cardinality contradiction as
+Blocking or blocking-for-implementation. Execution-dependent risks should remain
+Should-fix unless independently corroborated. Stress the proposal as a design
+artifact.
 
 Proposal under review:
 
@@ -16,6 +19,8 @@ Primary attack surfaces:
 
 - Cardinality laundering through any path that counts `serving_provider`,
   `wire_protocol`, OpenCode, or Claude Code Router as diversity evidence.
+- Trusting a stored `provider_equivalence_class` or successor cardinality field
+  instead of requiring verifier recomputation from `family`.
 - Treating OpenCode or Claude Code Router as provider evidence rather than
   execution tooling.
 - Backward-compatibility inference that silently changes historical receipt
@@ -24,6 +29,8 @@ Primary attack surfaces:
   boundary.
 - Claude Code Router preserving Claude UI/tooling while routing to a
   non-Anthropic serving provider.
+- GLM served by Z.ai through Claude Code's Anthropic-compatible endpoint being
+  mislabeled as `first-party-native`.
 - Treating a live probe against the same endpoint as independent attestation.
 - Missing or weak `evidence_trust_tier` gating before strict-P3 eligibility.
 - Secret leakage through per-project config snapshots, env captures, stderr,
@@ -89,5 +96,7 @@ exactly one of `Approve`, `Request changes`, `Reject`, or `Concur`.
 ```
 
 If you request changes, replace the verdict token with `Request changes` and
-make each finding actionable. Static-inspection findings should normally be
-should-fix unless the proposal itself is internally contradictory.
+make each finding actionable. Static-inspection findings may be Blocking when
+the proposal itself creates a design-internal trust/cardinality contradiction.
+Findings that require runtime execution, provider probes, or live endpoint
+behavior should remain Should-fix unless independently corroborated.
