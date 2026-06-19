@@ -212,13 +212,37 @@ check. Run:
 
 ```bash
 bash scripts/verify-family-dispatch.sh --require-complete \
+  --manifest <path-to-deliverable-manifest> \
   --intent   review-board/<DELIVERABLE_ID>-dispatch-intent.yaml \
   --result   review-board/<DELIVERABLE_ID>-dispatch-result.yaml
 ```
 
+`--manifest` is REQUIRED here (not optional): it activates the R30-B
+`writes_files_non_interactively` ↔ receipt `artifact_source` cross-check
+(v1.13.0+). Omitting it silently skips that mechanical consumer.
+
 Any FAIL (missing artifact, provider mismatch, hash drift, pending
-entry, evidence-cap violation) → HALT the consolidation and re-dispatch
-the bad family. Template 06 encodes the same check as a precondition.
+entry, evidence-cap violation, R30-B capability↔receipt mismatch) → HALT
+the consolidation and re-dispatch the bad family. Template 06 encodes the
+same check as a precondition.
+
+**R-13 blind-review isolation (v1.13.0+).** Whenever any dispatch declares
+typed `prompt_inputs` (see the Dispatch provenance contract below), the
+same pre-consolidation gate MUST ALSO run `verify-blind-review.sh` — the
+mechanical consumer for `prompt_inputs` is not otherwise wired into the
+gate, so skipping it would leave the typed inputs declarative:
+
+```bash
+bash scripts/verify-blind-review.sh \
+  --intent review-board/<DELIVERABLE_ID>-dispatch-intent.yaml \
+  --result review-board/<DELIVERABLE_ID>-dispatch-result.yaml
+```
+
+An `exit 64` (reasoning laundering: an unlabelled free-form block, an
+`author_reasoning` input to a non-author family, a relabelled-input hash
+mismatch, or a declared block absent from the dispatched prompt) → HALT.
+Passing `--result` binds each verified prompt to its receipt
+`prompt_sha256`; without it the verifier emits a binding-UNVERIFIED NOTE.
 
 Phase B, D.2, and D.5 dispatch bundles MUST pass
 `verify-family-dispatch.sh --require-complete` before consolidation or
@@ -368,6 +392,28 @@ files co-located with the deliverable's review-board:
       expected_artifact: <path relative to repo root>
       evidence_cap:      <direct-run | orchestrator-preflight | static-inspection>
       dispatch_method:   <external-cli | orchestrator-consolidation>  # default external-cli
+      # v1.13.0+ R-13 (optional): typed prompt-input declaration for
+      # blind-review isolation. When present on a dispatch to a NON-author
+      # family, scripts/verify-blind-review.sh asserts the dispatched
+      # prompt is covered by exactly these declared blocks — preventing
+      # reasoning laundering (orchestrator-authored analysis passed to
+      # another family's CLI under that family's name). Omit for
+      # back-compat (the check is opt-in). kind: author_reasoning is
+      # DISALLOWED on a dispatch to a non-author family (hard refuse,
+      # exit 64). STRUCTURAL isolation only — semantic re-expression of
+      # laundered reasoning is out of scope (framework.md § P3 / R-13
+      # honest residual).
+      prompt_inputs:
+        - kind: review_input          # the diff/artifact under review (allowed)
+          path: <repo-rel path to the bytes embedded verbatim in the prompt>
+          sha256: sha256:<hash of those bytes>
+        - kind: task_instruction      # the rubric/role prompt (allowed)
+          template_id: "05"           # resolved under templates/<id>-*.md; or use `path:`
+          sha256: sha256:<hash of the resolved template/rubric bytes>
+        # Every large block in the prompt MUST map to a declared
+        # review_input/task_instruction sha256; an unlabelled residual
+        # block over --max-residual-bytes is refused as possible
+        # reasoning laundering.
       # v1.4+ M5 (optional): pre-authorized substitute model chain
       # used by dispatch-family-review.sh on a detected 429 from the
       # primary invocation. Bounded at 2 fallback attempts (3 total

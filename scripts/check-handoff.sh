@@ -34,18 +34,32 @@
 #      FAILs the same class under --require-complete. v1.4+ elevates
 #      this to FAIL at authoring time too.
 #
+#   D. (v1.3+ R-30 / R30-D) sibling_deliverable_ids reciprocity.
+#      Optional: pass `--sibling-manifest <path>` (repeatable) to enforce
+#      that, for each id this manifest declares in sibling_deliverable_ids,
+#      a supplied sibling manifest both carries that `id` AND reciprocally
+#      lists THIS deliverable's `id`. With no --sibling-manifest, the
+#      historical informational NOTE is emitted and exit stays 0
+#      (reciprocity remains the orchestrator's manual duty, exactly as
+#      v1.3–v1.12). Supplying sibling manifests opts into mechanical
+#      enforcement: an unresolvable or one-directional sibling FAILs
+#      (rc=1). Version-gated to manifest_version >= 1.3.0 (the field's
+#      introduction); pre-v1.3 manifests keep the NOTE.
+#
 # Usage:
-#   bash scripts/check-handoff.sh --manifest <path> [--dispatch-intent <path>]
+#   bash scripts/check-handoff.sh --manifest <path> [--dispatch-intent <path>] \
+#       [--sibling-manifest <path> ...]
 #
 # Exit codes:
-#   0  — Checks A/B pass; Check C WARNs only.
-#   1  — Check A or B fails (see stderr for details).
+#   0  — Checks A/B/D pass; Check C WARNs only.
+#   1  — Check A, B, or D fails (see stderr for details).
 #   64 — usage error.
 
 set -u
 
 manifest=""
 dispatch_intent=""
+sibling_manifests=()
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -57,13 +71,17 @@ while [[ $# -gt 0 ]]; do
       shift
       dispatch_intent="${1:-}"
       ;;
+    --sibling-manifest)
+      shift
+      sibling_manifests+=("${1:-}")
+      ;;
     -h|--help)
-      sed -n '2,42p' "$0"
+      sed -n '2,54p' "$0"
       exit 0
       ;;
     *)
       echo "check-handoff: unknown argument: $1" >&2
-      echo "usage: bash scripts/check-handoff.sh --manifest <path> [--dispatch-intent <path>]" >&2
+      echo "usage: bash scripts/check-handoff.sh --manifest <path> [--dispatch-intent <path>] [--sibling-manifest <path> ...]" >&2
       exit 64
       ;;
   esac
@@ -75,11 +93,19 @@ if [[ -z "$manifest" || ! -r "$manifest" ]]; then
   exit 64
 fi
 
-python3 - "$manifest" "$dispatch_intent" <<'PY'
+for sm in ${sibling_manifests[@]+"${sibling_manifests[@]}"}; do
+  if [[ -z "$sm" || ! -r "$sm" ]]; then
+    echo "check-handoff: --sibling-manifest <path> must be readable: ${sm:-<empty>}" >&2
+    exit 64
+  fi
+done
+
+python3 - "$manifest" "$dispatch_intent" ${sibling_manifests[@]+"${sibling_manifests[@]}"} <<'PY'
 import re, sys, yaml, os
 
 path = sys.argv[1]
 dispatch_intent_path = sys.argv[2] if len(sys.argv) > 2 else ""
+sibling_manifest_paths = sys.argv[3:]
 with open(path) as f:
     m = yaml.safe_load(f)
 
@@ -246,7 +272,9 @@ if dispatch_intent_path:
                 )
 
 siblings = m.get("sibling_deliverable_ids") or []
-if siblings:
+
+
+def _emit_sibling_note():
     # CLAUDE-MIN-11: truncate long lists in the NOTE output — for
     # large sibling lists (hypothetical pre-maxItems schemas or an
     # adopter fork that raised the cap), don't dump 50 IDs on one
@@ -261,9 +289,105 @@ if siblings:
         f"sibling_deliverable_ids: {display}. "
         f"Reciprocity check (each sibling's manifest reciprocally lists "
         f"this deliverable's `id`) is the orchestrator's manual duty at "
-        f"0-setup. See playbook.md § Parallel execution.",
+        f"0-setup. See playbook.md § Parallel execution. "
+        f"(Pass --sibling-manifest <path> to enforce reciprocity "
+        f"mechanically — R-30/R30-D.)",
         file=sys.stderr,
     )
+
+
+if siblings:
+    # R30-D (v1.13.0): mechanical reciprocity enforcement is opt-in via
+    # --sibling-manifest. Without it — or for pre-v1.3 manifests — keep
+    # the historical informational NOTE + exit 0 verbatim.
+    if sibling_manifest_paths and _version_tuple(manifest_version) >= (1, 3, 0):
+        this_id = (m.get("id") or "").strip()
+        if not this_id:
+            print(
+                f"check-handoff: {path}: cannot verify sibling reciprocity — "
+                f"manifest has no top-level `id`.",
+                file=sys.stderr,
+            )
+            rc = 1
+        else:
+            # Map each supplied sibling manifest by its declared id.
+            # Duplicate ids across supplied manifests are a hard FAIL, not a
+            # silent last-wins overwrite: otherwise a forged second manifest
+            # declaring the same id (but reciprocating) could shadow a genuine
+            # non-reciprocating sibling and the gate would falsely verify.
+            by_id = {}
+            dup_ids = set()
+            for sp in sibling_manifest_paths:
+                try:
+                    with open(sp) as f:
+                        sm = yaml.safe_load(f) or {}
+                except (OSError, yaml.YAMLError) as exc:
+                    print(
+                        f"check-handoff: cannot read --sibling-manifest {sp}: {exc}",
+                        file=sys.stderr,
+                    )
+                    rc = 1
+                    continue
+                sid = (sm.get("id") or "").strip()
+                if sid:
+                    if sid in by_id:
+                        dup_ids.add(sid)
+                    by_id[sid] = (
+                        sp,
+                        {
+                            s
+                            for s in (sm.get("sibling_deliverable_ids") or [])
+                            if isinstance(s, str)
+                        },
+                    )
+            for sid in sorted(dup_ids):
+                print(
+                    f"check-handoff: {path}: multiple --sibling-manifest files "
+                    f"declare id={sid!r}; refusing to resolve reciprocity "
+                    f"ambiguously (a duplicate could shadow a non-reciprocating "
+                    f"sibling).",
+                    file=sys.stderr,
+                )
+                rc = 1
+            recip_failures = []
+            for declared in sorted(set(siblings)):
+                if declared not in by_id:
+                    recip_failures.append(
+                        f"{declared}: no supplied --sibling-manifest carries "
+                        f"id={declared!r} (declared sibling unresolvable)"
+                    )
+                    continue
+                sp, sib_sibs = by_id[declared]
+                if this_id not in sib_sibs:
+                    recip_failures.append(
+                        f"{declared}: sibling manifest {sp} (id={declared!r}) "
+                        f"does not reciprocally list this deliverable "
+                        f"id={this_id!r} (one-directional handoff)"
+                    )
+            if recip_failures:
+                print(
+                    f"check-handoff: {path}: sibling_deliverable_ids "
+                    f"reciprocity FAILED:",
+                    file=sys.stderr,
+                )
+                for w in recip_failures:
+                    print(f"    ↳ {w}", file=sys.stderr)
+                print(
+                    "    Resolution: each sibling's manifest must list this "
+                    "deliverable's `id` in its own sibling_deliverable_ids "
+                    "(and you must pass every declared sibling via "
+                    "--sibling-manifest). See playbook.md § Parallel execution.",
+                    file=sys.stderr,
+                )
+                rc = 1
+            elif rc == 0:
+                print(
+                    f"check-handoff: OK — sibling_deliverable_ids reciprocity "
+                    f"verified for {len(set(siblings))} sibling(s) of "
+                    f"id={this_id!r}."
+                )
+    else:
+        _emit_sibling_note()
 
 if rc == 0:
     print(f"check-handoff: OK — handoff checks pass for {path}")

@@ -50,6 +50,7 @@ intent_override=""
 result_override=""
 host_audit="no"
 adopter_root_override=""
+manifest_override=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -59,11 +60,13 @@ while [[ $# -gt 0 ]]; do
     --result)            shift; result_override="${1:-}" ;;
     --host-audit)        host_audit="yes" ;;
     --adopter-root)      shift; adopter_root_override="${1:-}" ;;
+    --manifest)          shift; manifest_override="${1:-}" ;;
     -h|--help)
       cat <<'USAGE'
 usage: verify-family-dispatch.sh [--allow-pending|--require-complete]
                                  [--intent <path>] [--result <path>]
                                  [--host-audit] [--adopter-root <path>]
+                                 [--manifest <path>]
 
 Cross-verify v1.3+ external family dispatch attestation files. Reads
 review-board/<ver>-dispatch-intent.yaml and review-board/<ver>-dispatch-
@@ -84,6 +87,15 @@ Modes:
                       upward from intent_path / cwd / bundle looking
                       for .llm-dev/config.yaml, then .git, then
                       manifests/ (mirrors dispatch-family-review.sh).
+  --manifest <p>      (v1.13.0 R-30/R30-B) opt-in capability↔receipt
+                      cross-check. Reads cli_capability_matrix from <p>
+                      and asserts that a family declared
+                      writes_files_non_interactively: false (or any
+                      gemini-via-agy dispatch) records a wrapper-capture
+                      artifact_source (raw_stdout / raw_transcript_
+                      promoted), not worker_file. FAIL under
+                      --require-complete; INFO (non-gating) under
+                      --allow-pending. Absent = no cross-check.
 
 Default discovery verifies EVERY *-dispatch-intent.yaml under review-
 board/ (not just the latest); a bad earlier intent cannot be masked
@@ -113,6 +125,11 @@ fi
 if ! python3 -c "import yaml" >/dev/null 2>&1; then
   echo "verify-family-dispatch: SKIP (python3 pyyaml missing)" >&2
   exit 2
+fi
+
+if [[ -n "$manifest_override" && ! -r "$manifest_override" ]]; then
+  echo "verify-family-dispatch: --manifest <path> must be readable: $manifest_override" >&2
+  exit 1
 fi
 
 # ---- intent-file discovery ------------------------------------------
@@ -157,13 +174,32 @@ for intent_file in "${intent_files[@]}"; do
   # loop continues through all discovered intents and reports the worst
   # outcome via rc_overall.
   rc=0
-  python3 - "$intent_file" "$result_file" "$mode" "$bundle" "$host_audit" "$adopter_root_override" <<'PY' || rc=$?
+  python3 - "$intent_file" "$result_file" "$mode" "$bundle" "$host_audit" "$adopter_root_override" "$manifest_override" <<'PY' || rc=$?
 import os, sys, yaml, hashlib, subprocess, re, unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
 intent_path, result_path, mode, bundle, host_audit_arg, adopter_root_override = sys.argv[1:7]
+manifest_path = sys.argv[7] if len(sys.argv) > 7 else ""
+
+# R30-B (v1.13.0): load cli_capability_matrix from the optional manifest
+# for the writes_files_non_interactively ↔ receipt artifact_source
+# cross-check. Absent/empty --manifest disables the check entirely
+# (back-compat: verify-all runs without --manifest, so it is a no-op there).
+r30b_capability_matrix = {}
+if manifest_path:
+    try:
+        with open(manifest_path) as _mf:
+            _manifest = yaml.safe_load(_mf) or {}
+        r30b_capability_matrix = _manifest.get("cli_capability_matrix") or {}
+    except (OSError, yaml.YAMLError) as _exc:
+        print(
+            f"verify-family-dispatch: SKIP R30-B — cannot read --manifest "
+            f"{manifest_path}: {_exc}",
+            file=sys.stderr,
+        )
+        r30b_capability_matrix = {}
 bundle = Path(bundle).resolve()
 intent_path = Path(intent_path).expanduser()
 result_path = Path(result_path).expanduser()
@@ -2372,6 +2408,59 @@ for d in dispatches:
             "temporary/mock executable path recorded with test_mode=false; "
             "real require-complete dispatches must not attest /tmp or mock_bin CLIs"
         )
+
+    # R30-B (v1.13.0): writes_files_non_interactively ↔ receipt
+    # artifact_source cross-check (opt-in via --manifest). A family
+    # declared incapable of writing files non-interactively — or any
+    # gemini-via-agy dispatch, whose substrate always captures stdout —
+    # must record a wrapper-capture artifact_source, never worker_file
+    # (which would claim the family wrote its own file). A `true`/default
+    # capability permits either source, so it adds no constraint.
+    # The check is NOT gated on `"artifact_source" in res`: artifact_source
+    # is an OPTIONAL receipt field, so gating on its presence would let a
+    # non-interactive family evade the invariant by simply omitting it. For
+    # a must-capture family a MISSING artifact_source is itself a violation
+    # (None is not a wrapper-capture value). A true/default capability sets
+    # _must_capture False, so the block is inert for ordinary worker_file
+    # results regardless of whether the field is present.
+    if (
+        r30b_capability_matrix
+        and not is_orch_consolidation
+        and res_status == "completed"
+    ):
+        _caps = r30b_capability_matrix.get(fam)
+        if isinstance(_caps, dict):
+            _writes = _caps.get("writes_files_non_interactively", True)
+            _is_agy = fam == "gemini" and res.get("execution_cli") == "agy"
+            _must_capture = (_writes is False) or _is_agy
+            _src = res.get("artifact_source")
+            _CAPTURE = {"raw_stdout", "raw_transcript_promoted"}
+            if _must_capture and _src not in _CAPTURE:
+                _why = (
+                    "execution_cli=agy (the AGY substrate always captures stdout)"
+                    if _is_agy and _writes is not False
+                    else "cli_capability_matrix declares "
+                    "writes_files_non_interactively: false"
+                )
+                _seen = (
+                    "omits artifact_source"
+                    if _src is None
+                    else f"records artifact_source={_src!r}"
+                )
+                _msg = (
+                    f"R30-B capability↔receipt: family {fam!r} — {_why} — so the "
+                    f"result artifact_source must be a wrapper capture "
+                    f"({sorted(_CAPTURE)}), but the receipt {_seen}. A "
+                    f"non-interactive family cannot have produced its own "
+                    f"worker_file."
+                )
+                if mode == "require-complete":
+                    add_problem(_msg)
+                else:
+                    # Advisory under --allow-pending: a pure INFO that must
+                    # NOT inflate info_count (the pending-dispatch counter);
+                    # this is a completed, otherwise-verified dispatch.
+                    print(f"INFO r30b-capability: {did} — {_msg}")
 
     # F13: wrapper-owned result identity fields MUST agree with intent.
     # A fabricated result would otherwise be able to attach itself to any

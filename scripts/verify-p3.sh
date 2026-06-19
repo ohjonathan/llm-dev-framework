@@ -399,6 +399,94 @@ for path in paths:
                     )
                     overall_rc = 1
 
+        # R30-C (v1.13.0): consolidation_mode author-direct-with-external-
+        # lens validation. The general adversarial-lens provider-distinct
+        # invariant above already runs for ALL consolidation modes; R30-C
+        # adds the two narrow, mode-gated guarantees the schema prose
+        # promises but nothing enforced: (1) an external adversarial lens
+        # must actually exist on B.1/B.2/D.2, and (2) that lens must be a
+        # NON-author FAMILY — stricter than the provider-class check above
+        # and not defeatable by a cross_provider_adversarial_passes escape
+        # hatch, so the author cannot author their own adversarial critique.
+        consolidation_mode = m.get("consolidation_mode") or "external"
+        if consolidation_mode == "author-direct-with-external-lens":
+            # Authorship-aware author set, mirroring verify-lifecycle.sh's
+            # precedence (and the schema contract): an explicit
+            # authorship.deliverable_author_families / deliverable_author_family
+            # REPLACES the structural phase-A spec-author set (it is the
+            # authoritative exclusion source when present), minus
+            # authorship.structural_orchestrator_families; only when no
+            # explicit authorship is declared do we fall back to phase-A
+            # spec-author. Computed separately so the existing checks keep
+            # their phase-A-only `author_families` unchanged.
+            _authorship = m.get("authorship") or {}
+            _declared = [f for f in (_authorship.get("deliverable_author_families") or []) if f]
+            _single = _authorship.get("deliverable_author_family")
+            if _declared:
+                r30c_authors = set(_declared)
+            elif _single:
+                r30c_authors = {_single}
+            else:
+                r30c_authors = set(author_families)
+            r30c_authors -= {
+                f for f in (_authorship.get("structural_orchestrator_families") or []) if f
+            }
+
+            adversarial_assignments = []
+            adv_phases_present = set()
+            for entry in assignments:
+                p = entry.get("phase")
+                if p not in adv_check_phases:
+                    continue
+                amap = entry.get("assignments", {}) or {}
+                if amap:
+                    adv_phases_present.add(p)
+                for fam, role in amap.items():
+                    if role == "adversarial":
+                        adversarial_assignments.append((p, fam))
+
+            # (1) Lens-presence is PER PHASE: every author-direct review phase
+            # that is actually used (B.1 / B.2 / D.2 present in
+            # model_assignments) must carry its own external adversarial lens.
+            # Aggregating "at least one anywhere" would let, say, D.2 skip the
+            # external adversarial critique while B.1 carries it.
+            phases_with_adv = {p for p, _ in adversarial_assignments}
+            missing_lens = sorted(adv_phases_present - phases_with_adv)
+            if missing_lens:
+                print(
+                    f"verify-p3: {path}: consolidation_mode="
+                    f"author-direct-with-external-lens but review phase(s) "
+                    f"{missing_lens} carry no adversarial lens. Each used "
+                    f"author-direct review phase (B.1/B.2/D.2) requires its own "
+                    f"external adversarial review — author-direct consolidation "
+                    f"may skip the meta-consolidator, not the per-phase "
+                    f"adversarial lens (schema consolidation_mode doc; "
+                    f"R-30/R30-C).",
+                    file=sys.stderr,
+                )
+                overall_rc = 1
+
+            # (2) Family-membership: no adversarial lens, on any phase, may be
+            # held by an author family.
+            self_adv = sorted(
+                f"{phase}:{fam}"
+                for phase, fam in adversarial_assignments
+                if fam in r30c_authors
+            )
+            if self_adv:
+                print(
+                    f"verify-p3: {path}: consolidation_mode="
+                    f"author-direct-with-external-lens but the adversarial "
+                    f"lens is held by author family(ies) {self_adv} "
+                    f"(authors: {sorted(r30c_authors)}). Author-direct "
+                    f"consolidation MUST route the adversarial lens to a "
+                    f"non-author family — the author may not author their "
+                    f"own adversarial critique (schema consolidation_mode "
+                    f"doc; R-30/R30-C).",
+                    file=sys.stderr,
+                )
+                overall_rc = 1
+
     # v1.3 checks — gated on manifest_version >= 1.3.0 to preserve
     # backward-compat with v1.0.0 / v1.1.0 / v1.1.1 / v1.2.0 manifests
     # (CHANGELOG non-goal: "manifest contracts preserved"). Mirrors the

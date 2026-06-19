@@ -1420,6 +1420,49 @@ else
 fi
 echo
 
+# v1.13.0 R-30: mechanical consumers for declarative-only manifest
+# fields (#65). One fixture per landed sub-item.
+echo "::: r30-allowed-path-patterns-fixture.py (R30-A) :::"
+if python3 "$bundle/examples/r30-allowed-path-patterns-fixture.py"; then
+  :
+else
+  failed+=("r30-allowed-path-patterns-fixture.py")
+fi
+echo
+
+echo "::: r30-sibling-reciprocity-fixture.py (R30-D) :::"
+if python3 "$bundle/examples/r30-sibling-reciprocity-fixture.py"; then
+  :
+else
+  failed+=("r30-sibling-reciprocity-fixture.py")
+fi
+echo
+
+echo "::: r30-consolidation-mode-fixture.py (R30-C) :::"
+if python3 "$bundle/examples/r30-consolidation-mode-fixture.py"; then
+  :
+else
+  failed+=("r30-consolidation-mode-fixture.py")
+fi
+echo
+
+echo "::: r30-writes-noninteractive-fixture.py (R30-B) :::"
+if python3 "$bundle/examples/r30-writes-noninteractive-fixture.py"; then
+  :
+else
+  failed+=("r30-writes-noninteractive-fixture.py")
+fi
+echo
+
+# v1.13.0 R-13: blind-review structural isolation (#67).
+echo "::: r13-blind-review-fixture.py (R-13) :::"
+if python3 "$bundle/examples/r13-blind-review-fixture.py"; then
+  :
+else
+  failed+=("r13-blind-review-fixture.py")
+fi
+echo
+
 echo "-----------------------------------------------------------------"
 if [[ ${#failed[@]} -gt 0 ]]; then
   echo "verify-all: FAILED: ${failed[*]}"

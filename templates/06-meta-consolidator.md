@@ -176,12 +176,20 @@ Before consuming any family verdict:
 
    ```bash
    bash scripts/verify-family-dispatch.sh --require-complete \
+     --manifest <path-to-deliverable-manifest> \
      --intent review-board/<DELIVERABLE_ID>-dispatch-intent.yaml \
      --result review-board/<DELIVERABLE_ID>-dispatch-result.yaml
    ```
 
+   `--manifest` is REQUIRED (activates the R30-B
+   `writes_files_non_interactively` ↔ `artifact_source` cross-check,
+   v1.13.0+). When any dispatch declares typed `prompt_inputs`, ALSO run
+   `bash scripts/verify-blind-review.sh --intent <…>-dispatch-intent.yaml
+   --result <…>-dispatch-result.yaml` (R-13 blind-review isolation).
+
    Any FAIL (pending entry, provider mismatch, hash drift, missing
-   artifact, evidence-cap violation) → HALT. The orchestrator must
+   artifact, evidence-cap violation, R30-B capability↔receipt mismatch,
+   or an R-13 `exit 64` laundering finding) → HALT. The orchestrator must
    re-dispatch the offending family through
    `scripts/dispatch-family-review.sh` before consolidation resumes.
 

@@ -1123,11 +1123,11 @@ green throughout the build.
 |---|--------|--------|---------|
 | #26 | R-11 | v1.3.1 | Audit authorship prohibition (Claude excluded from model-provenance audit). |
 | #27 | R-12 | v1.3.1 | Model-provenance audit matrix per deliverable (Codex / Gemini authored). |
-| #28 | R-13 | v1.4 | Blind Review Protocols — prevent reasoning laundering. |
+| #28 | R-13 | Delivered v1.13.0 (structural) | Blind Review Protocols — prevent reasoning laundering. Structural isolation shipped (`verify-blind-review.sh` + typed `prompt_inputs[]`); semantic re-expression of laundered reasoning remains an open residual (cryptographic content attestation). |
 | #33 | R-27 | v1.3.1 | Mechanical provider-authentication beyond realpath basename. |
-| #34 | R-28 | v1.3.1 | Tamper-evident provenance on dispatch-result yaml. |
-| #35 | R-29 | v1.3.1 | Cryptographic proof of wrapper execution. |
-| #36 | R-30 | v1.4 | Mechanical consumers for declarative-only v1.3 schema fields. |
+| #34 | R-28 | Deferred (§P9; design ready) | Tamper-evident provenance on dispatch-result yaml. Design residuals resolved in `docs/r28-r29-signed-provenance-design.md` (canonical-serialization byte spec + vectors, nonce/replay registry, crypto-dep decision, CI prerequisite, migration); no crypto ships — §P9 deferral stands, implementation contingent on maintainer authorization + a CI dispatch pipeline. |
+| #35 | R-29 | Deferred (§P9; design ready) | Cryptographic proof of wrapper execution. Bundled with R-28 in `docs/r28-r29-signed-provenance-design.md` (HMAC local tier / ed25519 CI tier). Deferred pending §P9 authorization + CI. |
+| #36 | R-30 | Delivered v1.13.0 (R30-A..D) | Mechanical consumers for declarative-only v1.3 schema fields: scope.allowed_path_patterns (verify-changed-path-scope.sh), writes_files_non_interactively + consolidation_mode + sibling_deliverable_ids (verify-family-dispatch.sh / verify-p3.sh / check-handoff.sh). |
 | #37 | R-31 | Delivered v1.7.0 (F34) | Full mechanical author-family ≠ reviewer-family enforcement via explicit dispatch identity split; supersedes the R-25 B8.5 tactical proxy for v1.7.0+ intents. |
 
 **Exit criteria met.** Full 3-family review board (Claude + Codex +
@@ -1271,7 +1271,7 @@ lands.
 | Should-ship (aggregate retro §6) | S1, S2, S3, S6, S7, S9, S10, S11, S12 — 9 items | v1.4.1 patch or later |
 | Sub-M9 optional schema fields | `non_defect_classifications` / `carry_forward_deferrals` / `closes_blockers_by_round` / `post_round_refinements` / `clarification_artifacts` (5 fields) | v1.4.1 or later |
 | Watchlist (aggregate retro §7) | W.1–W.4 | watchlist |
-| Pre-tracked v1.4 minor-queue | #28 (R-13 Blind Review Protocols) / #36 (R-30 mechanical consumers) | v1.5+ |
+| Pre-tracked v1.4 minor-queue | #28 (R-13 Blind Review Protocols) / #36 (R-30 mechanical consumers) | Delivered v1.13.0 (R-30 fully; R-13 structural — semantic residual open) |
 | v1.3-retro open items | items 1, 2, 4, 5, 8, 9, 10 | v1.4.1 / v1.5 |
 | v1.3.1 residuals | CX-B1 / CX-B2 / ADV-01 / ADV-03 (#33–#35) | v1.3.1 patch (out of v1.4 regardless) |
 
