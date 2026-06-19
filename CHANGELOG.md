@@ -3,7 +3,7 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
-## v1.12.1 — Gemini CLI Cutoff Advisory (pending 2026-06-19)
+## v1.12.1 — Gemini CLI Cutoff Advisory (released 2026-06-19)
 
 - Documents Google's June 18, 2026 consumer/free Gemini CLI serving
   cutoff across README, adopter guidance, tokens, dispatch handoff
@@ -22,6 +22,9 @@ Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
   `--intent`, and a stubbed fixture suite wired into `verify-all.sh`.
   No live auth/account probing, Gemini removal, `family: agy`, or
   strict-P3 cardinality change is introduced.
+- `manifest_version` now accepts `"1.12.1"` so adopters can stamp this
+  advisory bundle; no new schema fields, dispatch behavior, or
+  provider-cardinality rules are added.
 
 ## v1.12.0 — Lib Consolidation (released 2026-06-13)
 

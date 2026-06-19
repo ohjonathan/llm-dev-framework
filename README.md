@@ -1,4 +1,4 @@
-# LLM Development Framework — v1.12.0
+# LLM Development Framework — v1.12.1
 
 A portable, project-agnostic meta-prompt framework for LLM-driven
 software development. Adopt it into any repo, point it at the model
@@ -9,23 +9,21 @@ execution receipts, strict-P3 review-board cardinality, and honest
 provider-limited fallback modes when your CLI fleet can't satisfy
 strict-P3.
 
-v1.12.0 — **Lib Consolidation** — makes `scripts/_lib/`
-(`provider_equivalence`, `semver`, `visible_text`) the single source of
-truth for predicate logic that had been copied across the verifiers,
-adds the embedded-python ceiling and review-board archival policies,
-and folds in a post-merge external-review remediation (fail-closed
-`_lib` loading, fixture path-independence, doc-truth fixes). It builds
-on v1.11.1 — **Verifier Correctness, Release Integrity & Docs Truth** —
-which closed the 2026-06-11 framework-review findings (strict-mode
-verifiers, provider-equivalence hardening, the `verify-live-docs`
-watchdog and CHANGELOG↔tag parity, and a README/spec/tokens
-truth-up). This release is fully additive: existing v1.0.0–v1.12.0
-manifests and v1–v4 receipt inventories validate and behave unchanged.
-A pending v1.12.1 patch note documents the Gemini CLI consumer/free
-cutoff advisory: AGY is the normal execution path for new
-consumer/free Google-family work after June 18, 2026, while Gemini CLI
+v1.12.1 — **Gemini CLI Cutoff Advisory** — documents Google's
+June 18, 2026 consumer/free Gemini CLI serving cutoff and adds
+non-failing advisory diagnostics. AGY is the normal execution path for
+new consumer/free Google-family work after the cutoff, while Gemini CLI
 remains valid for legacy, enterprise, paid, and API-key entitled
-contexts. It does not change schema or dispatch compatibility.
+contexts. It builds on v1.12.0 — **Lib Consolidation** — which made
+`scripts/_lib/` (`provider_equivalence`, `semver`, `visible_text`) the
+single source of truth for predicate logic copied across verifiers,
+added the embedded-python ceiling and review-board archival policies,
+and folded in post-merge external-review remediation. This release is
+fully additive: existing v1.0.0–v1.12.0 manifests and v1–v4 receipt
+inventories validate and behave unchanged. Adopters may stamp
+`manifest_version: "1.12.1"` to identify this advisory bundle; no new
+schema fields, dispatch behavior, or provider-cardinality rules are
+introduced.
 Per-release detail lives in [`CHANGELOG.md`](CHANGELOG.md); adopter
 upgrade paths live in
 [`docs/adopter-v1-11-0-upgrade-guide.md`](docs/adopter-v1-11-0-upgrade-guide.md)
