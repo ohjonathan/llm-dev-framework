@@ -1438,6 +1438,14 @@ else
 fi
 echo
 
+echo "::: r30-consolidation-mode-fixture.py (R30-C) :::"
+if python3 "$bundle/examples/r30-consolidation-mode-fixture.py"; then
+  :
+else
+  failed+=("r30-consolidation-mode-fixture.py")
+fi
+echo
+
 echo "-----------------------------------------------------------------"
 if [[ ${#failed[@]} -gt 0 ]]; then
   echo "verify-all: FAILED: ${failed[*]}"

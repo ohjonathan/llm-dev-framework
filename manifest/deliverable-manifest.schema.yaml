@@ -55,9 +55,11 @@
 #     fallback preference (declarative in v1.3 per R-22 / R-32;
 #     mechanical cross-provider fall-through is v1.4).
 #   - cli_capability_matrix.<family>.writes_files_non_interactively —
-#     declarative flag (v1.4 mechanical consumer — R-30 / #36).
-#   - review_rounds[].consolidation_mode — declarative at v1.3
-#     (v1.4 mechanical consumer — R-30 / #36).
+#     declarative flag (mechanical consumer: verify-family-dispatch.sh
+#     capability↔receipt cross-check — R-30/R30-B, v1.13.0).
+#   - top-level consolidation_mode — declarative at v1.3; fast-path
+#     consumed by verify-lifecycle.sh; author-direct-with-external-lens
+#     consumed by verify-p3.sh (R-30/R30-C, v1.13.0).
 #   - review_rounds[].reviewer_family_substitutes[] — mechanical via
 #     R-21 doctrine (append new intent entry with expected_model:
 #     auto), declarative in the manifest itself.
@@ -1153,9 +1155,13 @@ properties:
       provided each external verdict is cited with an evidence row
       in the canonical. `verify-p3.sh` continues to enforce the
       adversarial-family provider-distinct invariant on the external
-      adversarial lens regardless of consolidation mode — author-
-      direct does NOT permit the author to author their own adversarial
-      critique. Evidence: folio F-029 / F-030 / F-059 (7 successful
+      adversarial lens regardless of consolidation mode; since v1.13.0
+      (R-30/R30-C) it additionally enforces, specifically for this mode,
+      that an external adversarial lens EXISTS on B.1/B.2/D.2 and that it
+      is held by a non-author family — author-direct does NOT permit the
+      author to author their own adversarial critique (mechanically
+      checked, not defeatable by a cross_provider_adversarial_passes
+      escape hatch). Evidence: folio F-029 / F-030 / F-059 (7 successful
       applications across slices 6a / 7 / 6b.1 / 6b.2).
     type: string
     enum: [external, fast-path, author-direct-with-external-lens]

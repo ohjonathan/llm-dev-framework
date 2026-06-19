@@ -2454,7 +2454,7 @@ bundled example manifests stay at `manifest_version: "1.0.0"` /
 > | Field | Status |
 > |---|---|
 > | `writes_files_non_interactively` | declarative only; Template 02 stdout-to-file prose is the contract |
-> | `consolidation_mode` | declarative only; Template 06 prose is the contract |
+> | `consolidation_mode` | mechanically consumed: `fast-path` by `verify-lifecycle.sh`; `author-direct-with-external-lens` by `verify-p3.sh` since v1.13.0 (R-30/R30-C — requires a non-author external adversarial lens) |
 > | `scope.allowed_path_patterns` | mechanically consumed since v1.13.0 (R-30/R30-A) via `verify-changed-path-scope.sh` — git `:(glob)` changed-path scope lock, opt-in when non-empty; worker-side scope-lock per Template 01 remains the authoring contract |
 > | `sibling_deliverable_ids[]` | mechanically consumed since v1.13.0 (R-30/R30-D): `check-handoff.sh --sibling-manifest <path>` enforces reciprocity; without the flag it still emits the informational note (exit 0) |
 >
