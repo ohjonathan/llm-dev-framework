@@ -247,13 +247,16 @@ for d in intent.get("dispatches") or []:
             f"full R-13 guarantee."
         )
 
-    prompt_text = prompt_bytes.decode("utf-8", errors="replace")
-    # Coverage is computed against the ORIGINAL prompt via a per-char
-    # covered map (interval union), NOT by sequentially deleting block
-    # text from a mutable copy — so a declared block that is a substring
-    # of (or overlaps) another declared block cannot cannibalize it and
-    # trip a false-positive "does not appear verbatim" / unlabelled-block.
-    covered_flags = [False] * len(prompt_text)
+    # Coverage is computed at the BYTE level against the ORIGINAL prompt
+    # via a per-byte covered map (interval union). Operating on raw bytes —
+    # NOT text decoded with errors="replace" — is essential for soundness:
+    # lossy decoding collapses distinct invalid byte sequences to the same
+    # U+FFFD, which could let a declared input "match" (and a laundered
+    # block hide) bytes it does not actually equal. The union (not
+    # sequential deletion) also makes a block that is a substring of another
+    # declared block harmless (no order-dependent false "does not appear
+    # verbatim").
+    covered_flags = bytearray(len(prompt_bytes))
     dispatch_ok = True
 
     for inp in prompt_inputs:
@@ -336,11 +339,10 @@ for d in intent.get("dispatches") or []:
             dispatch_ok = False
             continue
 
-        block_text = block_bytes.decode("utf-8", errors="replace")
-        idx = prompt_text.find(block_text) if block_text else -1
+        idx = prompt_bytes.find(block_bytes) if block_bytes else -1
         if idx != -1:
-            for _j in range(idx, idx + len(block_text)):
-                covered_flags[_j] = True
+            for _j in range(idx, idx + len(block_bytes)):
+                covered_flags[_j] = 1
         else:
             print(
                 f"verify-blind-review: {did}: declared {kind} (sha256 {declared_sha}) "
@@ -351,8 +353,8 @@ for d in intent.get("dispatches") or []:
             launder = True
             dispatch_ok = False
 
-    uncovered = "".join(ch for _j, ch in enumerate(prompt_text) if not covered_flags[_j])
-    residual_bytes = len(uncovered.strip().encode("utf-8"))
+    uncovered = bytes(b for _j, b in enumerate(prompt_bytes) if not covered_flags[_j])
+    residual_bytes = len(uncovered.strip())
     if dispatch_ok and residual_bytes > max_residual:
         print(
             f"verify-blind-review: {did}: dispatch to non-author family {fam!r} "

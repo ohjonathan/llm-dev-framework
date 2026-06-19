@@ -433,43 +433,59 @@ for path in paths:
             }
 
             adversarial_assignments = []
+            adv_phases_present = set()
             for entry in assignments:
-                if entry.get("phase") not in adv_check_phases:
+                p = entry.get("phase")
+                if p not in adv_check_phases:
                     continue
-                for fam, role in entry.get("assignments", {}).items():
+                amap = entry.get("assignments", {}) or {}
+                if amap:
+                    adv_phases_present.add(p)
+                for fam, role in amap.items():
                     if role == "adversarial":
-                        adversarial_assignments.append((entry.get("phase"), fam))
+                        adversarial_assignments.append((p, fam))
 
-            if not adversarial_assignments:
+            # (1) Lens-presence is PER PHASE: every author-direct review phase
+            # that is actually used (B.1 / B.2 / D.2 present in
+            # model_assignments) must carry its own external adversarial lens.
+            # Aggregating "at least one anywhere" would let, say, D.2 skip the
+            # external adversarial critique while B.1 carries it.
+            phases_with_adv = {p for p, _ in adversarial_assignments}
+            missing_lens = sorted(adv_phases_present - phases_with_adv)
+            if missing_lens:
                 print(
                     f"verify-p3: {path}: consolidation_mode="
-                    f"author-direct-with-external-lens requires at least one "
-                    f"external adversarial lens on B.1/B.2/D.2, but none is "
-                    f"assigned. Author-direct consolidation may skip the "
-                    f"meta-consolidator, not the external adversarial review "
-                    f"(schema consolidation_mode doc; R-30/R30-C).",
+                    f"author-direct-with-external-lens but review phase(s) "
+                    f"{missing_lens} carry no adversarial lens. Each used "
+                    f"author-direct review phase (B.1/B.2/D.2) requires its own "
+                    f"external adversarial review — author-direct consolidation "
+                    f"may skip the meta-consolidator, not the per-phase "
+                    f"adversarial lens (schema consolidation_mode doc; "
+                    f"R-30/R30-C).",
                     file=sys.stderr,
                 )
                 overall_rc = 1
-            else:
-                self_adv = sorted(
-                    f"{phase}:{fam}"
-                    for phase, fam in adversarial_assignments
-                    if fam in r30c_authors
+
+            # (2) Family-membership: no adversarial lens, on any phase, may be
+            # held by an author family.
+            self_adv = sorted(
+                f"{phase}:{fam}"
+                for phase, fam in adversarial_assignments
+                if fam in r30c_authors
+            )
+            if self_adv:
+                print(
+                    f"verify-p3: {path}: consolidation_mode="
+                    f"author-direct-with-external-lens but the adversarial "
+                    f"lens is held by author family(ies) {self_adv} "
+                    f"(authors: {sorted(r30c_authors)}). Author-direct "
+                    f"consolidation MUST route the adversarial lens to a "
+                    f"non-author family — the author may not author their "
+                    f"own adversarial critique (schema consolidation_mode "
+                    f"doc; R-30/R30-C).",
+                    file=sys.stderr,
                 )
-                if self_adv:
-                    print(
-                        f"verify-p3: {path}: consolidation_mode="
-                        f"author-direct-with-external-lens but the adversarial "
-                        f"lens is held by author family(ies) {self_adv} "
-                        f"(authors: {sorted(r30c_authors)}). Author-direct "
-                        f"consolidation MUST route the adversarial lens to a "
-                        f"non-author family — the author may not author their "
-                        f"own adversarial critique (schema consolidation_mode "
-                        f"doc; R-30/R30-C).",
-                        file=sys.stderr,
-                    )
-                    overall_rc = 1
+                overall_rc = 1
 
     # v1.3 checks — gated on manifest_version >= 1.3.0 to preserve
     # backward-compat with v1.0.0 / v1.1.0 / v1.1.1 / v1.2.0 manifests

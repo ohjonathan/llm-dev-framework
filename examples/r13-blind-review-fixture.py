@@ -273,6 +273,34 @@ def main():
         }, sort_keys=False))
         expect("non-dict prompt_input entry maps to prereq exit 2", _run(d), 2)
 
+        # 14. Byte-coverage soundness regression: a declared review_input whose
+        # BYTES are absent from the prompt bytes, but which decodes (errors=
+        # replace) to the same text as a different byte sequence present in the
+        # prompt. Lossy text coverage would FALSELY accept it (both collapse to
+        # U+FFFD); byte-level coverage must refuse (exit 64). The --result
+        # prompt_sha256 binding is made to MATCH, isolating coverage as the
+        # decider.
+        d = _scenario(tmp, "byte-coverage")
+        prompt_bytes = (TEMPLATE_TEXT + "\n\nDIFF").encode("utf-8") + b"\xff"
+        (d / "prompt.md").write_bytes(prompt_bytes)
+        (d / "hunk.bin").write_bytes(b"DIFF\xfe")  # decodes to "DIFF�", like prompt's "DIFF\xff"
+        _write_intent(d, [{
+            "dispatch_id": "bytecov-gemini", "family": "gemini",
+            "prompt_path": "prompt.md",
+            "prompt_inputs": [
+                RUBRIC_INPUT,
+                {"kind": "review_input", "path": "hunk.bin",
+                 "sha256": hashlib.sha256(b"DIFF\xfe").hexdigest()},
+            ],
+        }])
+        (d / "result.yaml").write_text(yaml.safe_dump({
+            "results": [{"dispatch_id": "bytecov-gemini",
+                         "prompt_sha256": "sha256:" + hashlib.sha256(prompt_bytes).hexdigest()}]
+        }))
+        expect("byte-level coverage refuses a declared input absent from prompt bytes",
+               _run(d, "--result", str(d / "result.yaml"), "--max-residual-bytes", "0"),
+               64, needle="does not appear verbatim")
+
         # 10. Usage + prerequisite exit codes.
         expect("missing --intent is usage error 64",
                subprocess.run(["bash", SCRIPT], capture_output=True, text=True), 64)

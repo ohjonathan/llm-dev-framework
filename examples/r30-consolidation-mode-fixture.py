@@ -96,7 +96,7 @@ def main():
             "author-direct with no external adversarial lens fails",
             failures,
         )
-        if "requires at least one external adversarial lens" not in proc.stderr:
+        if "carry no adversarial lens" not in proc.stderr:
             print("  FAIL lens-presence diagnostic missing")
             failures.append("lens-presence diagnostic")
         else:
@@ -174,6 +174,29 @@ def main():
             "pre-1.2 manifest grandfathers R30-C (version-gated)",
             failures,
         )
+
+        # 7. PER-PHASE lens regression: B.1 keeps its adversarial lens but D.2
+        # loses it (D.2 still present with peer/alignment). Aggregating "≥1
+        # adversarial anywhere" would pass; the per-phase rule must FAIL D.2.
+        m = _load()
+        _set_mode(m, "author-direct-with-external-lens")
+        for entry in m["model_assignments"]:
+            if entry.get("phase") == "D.2":
+                amap = entry.get("assignments", {})
+                for famk, rolev in list(amap.items()):
+                    if rolev == "adversarial":
+                        amap[famk] = "peer"  # D.2 now has no adversarial lens
+        proc = fl.run_expect(
+            ["bash", SCRIPT, "--manifest", _write(tmp, "per-phase", m)],
+            1,
+            "author-direct with B.1 adversarial but no D.2 adversarial fails (per-phase)",
+            failures,
+        )
+        if "D.2" not in proc.stderr:
+            print("  FAIL per-phase diagnostic does not name the lens-less phase D.2")
+            failures.append("per-phase diagnostic names D.2")
+        else:
+            print("  PASS per-phase diagnostic names the lens-less phase D.2")
 
     if failures:
         print(f"\nr30-consolidation-mode-fixture: FAIL ({len(failures)} case(s))")

@@ -212,13 +212,37 @@ check. Run:
 
 ```bash
 bash scripts/verify-family-dispatch.sh --require-complete \
+  --manifest <path-to-deliverable-manifest> \
   --intent   review-board/<DELIVERABLE_ID>-dispatch-intent.yaml \
   --result   review-board/<DELIVERABLE_ID>-dispatch-result.yaml
 ```
 
+`--manifest` is REQUIRED here (not optional): it activates the R30-B
+`writes_files_non_interactively` ↔ receipt `artifact_source` cross-check
+(v1.13.0+). Omitting it silently skips that mechanical consumer.
+
 Any FAIL (missing artifact, provider mismatch, hash drift, pending
-entry, evidence-cap violation) → HALT the consolidation and re-dispatch
-the bad family. Template 06 encodes the same check as a precondition.
+entry, evidence-cap violation, R30-B capability↔receipt mismatch) → HALT
+the consolidation and re-dispatch the bad family. Template 06 encodes the
+same check as a precondition.
+
+**R-13 blind-review isolation (v1.13.0+).** Whenever any dispatch declares
+typed `prompt_inputs` (see the Dispatch provenance contract below), the
+same pre-consolidation gate MUST ALSO run `verify-blind-review.sh` — the
+mechanical consumer for `prompt_inputs` is not otherwise wired into the
+gate, so skipping it would leave the typed inputs declarative:
+
+```bash
+bash scripts/verify-blind-review.sh \
+  --intent review-board/<DELIVERABLE_ID>-dispatch-intent.yaml \
+  --result review-board/<DELIVERABLE_ID>-dispatch-result.yaml
+```
+
+An `exit 64` (reasoning laundering: an unlabelled free-form block, an
+`author_reasoning` input to a non-author family, a relabelled-input hash
+mismatch, or a declared block absent from the dispatched prompt) → HALT.
+Passing `--result` binds each verified prompt to its receipt
+`prompt_sha256`; without it the verifier emits a binding-UNVERIFIED NOTE.
 
 Phase B, D.2, and D.5 dispatch bundles MUST pass
 `verify-family-dispatch.sh --require-complete` before consolidation or

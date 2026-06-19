@@ -352,16 +352,23 @@ def validate_dispatch_bundles(bundles, label):
             errors.append(f"{item_label}.result_path does not resolve: {result_value!r}")
             continue
         try:
+            _dispatch_args = [
+                "bash",
+                str(dispatch_script),
+                "--require-complete",
+                "--intent",
+                str(intent_path),
+                "--result",
+                str(result_path),
+            ]
+            # R30-B (v1.13.0): forward the deliverable manifest when supplied
+            # so verify-family-dispatch runs the writes_files_non_interactively
+            # ↔ receipt artifact_source cross-check on the strict-P3 lifecycle
+            # path (not just when an orchestrator passes --manifest by hand).
+            if manifest_path:
+                _dispatch_args += ["--manifest", str(manifest_path)]
             r = subprocess.run(
-                [
-                    "bash",
-                    str(dispatch_script),
-                    "--require-complete",
-                    "--intent",
-                    str(intent_path),
-                    "--result",
-                    str(result_path),
-                ],
+                _dispatch_args,
                 capture_output=True,
                 text=True,
             )
