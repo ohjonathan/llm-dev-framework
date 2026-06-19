@@ -1,6 +1,6 @@
 # Peer Review Prompt — GLM 5.2 Native Model Option Proposal
 
-You are the Codex peer reviewer for `glm-5-2-native-model-option`, phase `B.1`.
+You are the Claude peer reviewer for `glm-5-2-native-model-option`, phase `B.1`.
 Your lens is quality, completeness, clarity, and implementability.
 
 Important context:
@@ -8,8 +8,7 @@ Important context:
 - Proposal under review: `docs/glm-5-2-native-model-option-proposal.md`
 - This is a proposal-only PR. No implementation files should be changed by this
   review.
-- The proposal was authored by a Codex session. Disclose any self-review limits
-  in notes, but still review rigorously.
+- The proposal was authored by a Codex session. You are a non-author family.
 - Existing precedents to inspect if useful:
   - `docs/v1.10.0-antigravity-cli-migration-proposal.md`
   - `docs/v1.10.0-antigravity-cli-migration-architecture.md`
@@ -32,23 +31,23 @@ Review questions:
 Output exactly to:
 
 ```text
-review-board/glm-5-2-native-model-option-B.1-codex-peer.md
+review-board/glm-5-2-native-model-option-B.1-claude-peer.md
 ```
 
 Use this shape:
 
 ```markdown
 ---
-id: glm-5-2-native-model-option-B.1-codex-peer
+id: glm-5-2-native-model-option-B.1-claude-peer
 deliverable_id: glm-5-2-native-model-option
 phase: B.1
 role: peer
-family: codex
+family: claude
 evidence_labels_used: []
 status: completed
 ---
 
-# Peer Review — glm-5-2-native-model-option / B.1 / codex
+# Peer Review — glm-5-2-native-model-option / B.1 / claude
 
 ## 1. Completeness check
 

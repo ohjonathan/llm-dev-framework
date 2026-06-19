@@ -311,6 +311,8 @@ API call without storing hidden model reasoning:
 ```yaml
 endpoint: https://api.z.ai/api/paas/v4/chat/completions
 request_sha256: sha256:<hex>
+api_response_body_sha256: sha256:<hex>
+provider_response_id: <string or null>
 status: 200
 model: glm-5.2
 finish_reason: stop
@@ -325,7 +327,7 @@ The sidecar must not contain:
 
 - `Authorization` with an unredacted value
 - `ZAI_API_KEY`
-- `reasoning_content`
+- hidden reasoning fields such as `reasoning_content`
 - full prompt bodies beyond existing raw prompt capture policy
 
 ### 6.4 External-API Verifier Branch
@@ -341,7 +343,7 @@ CLI-only checks replaced for GLM:
 |---|---|
 | `command -v <expected_cli>` | Require literal `api_substrate: zai-api` and `execution_cli: zai-api`. |
 | realpath exists and basename allowlist | After confirming the external-api branch, require `resolved_executable: zai-api` and `resolved_executable_realpath: zai-api`; no host filesystem check. |
-| CLI `--version` signature | Record `provider_probe_hash` over API substrate metadata: substrate name, approved base URL, model id, and reasoning-effort policy. |
+| CLI `--version` signature | Record `provider_probe_hash` over API substrate metadata: substrate name, normalized approved base URL, final endpoint, and model id. Per-dispatch effort remains a structured receipt field, not part of the substrate fingerprint. |
 | argv proves CLI invocation | `command_argv_redacted` proves method, endpoint, redacted auth, model, thinking, reasoning effort, and redacted prompt body. |
 
 Checks that still apply:
@@ -371,7 +373,11 @@ API-only checks:
 - response metadata sidecar is under the active artifact root's `.raw/`
   directory, normally `review-board/.raw/`
 - sidecar endpoint and request hash match the result row
-- sidecar does not contain a key named `reasoning_content`
+- sidecar includes `api_response_body_sha256` when response bytes exist and
+  matches the result row if the result row stores the same hash
+- sidecar records provider response id when returned by the API
+- sidecar is built from an allowlist of metadata keys and does not persist
+  hidden reasoning fields, even if the vendor renames them
 - response-side `model`, when present, is `glm-5.2`
 - model-pin provider accounting uses the same provider-equivalence class as
   strict-P3 cardinality (`glm -> zai`) or explicitly bypasses the CLI model-pin
@@ -405,6 +411,24 @@ non-advisory GLM rows, just as it rejects failed CLI dispatch rows today. A
 response metadata sidecar is optional for transport failures that never produce
 a response body; when present, it must obey the same redaction and containment
 rules as successful sidecars.
+
+### 6.6 Endpoint Allowlist
+
+Endpoint validation should parse the URL, not string-match suffixes. Production
+URLs are allowed only when all of these are true:
+
+- scheme is exactly `https`
+- no username or password/userinfo is present
+- host is exactly `api.z.ai` after IDNA/ASCII normalization and lowercasing
+- no trailing-dot host variant is accepted
+- port is absent or `443`
+- query and fragment are absent
+- normalized base path is exactly `/api/paas/v4` or `/api/coding/paas/v4`
+
+The wrapper should strip a single trailing slash from the base URL before
+appending `/chat/completions`, then record the normalized final endpoint in the
+receipt. Localhost or loopback URLs are allowed only in fixture/test mode and
+must never be accepted in production dispatch.
 
 ## 7. API Request Shape
 
@@ -456,8 +480,13 @@ localhost only under a `--test-mode` or equivalent fixture-only flag.
 not over shell argv, headers, or response bytes:
 
 - JSON object keys sorted recursively
+- arrays preserve their original order
+- all strings normalized to Unicode NFC before serialization
 - compact separators `,` and `:`
+- ASCII escaping disabled; encode the final JSON as UTF-8
 - no trailing newline
+- no floating-point values are expected in the request; if a future field would
+  require floats, define a decimal-string representation before adding it
 - prompt content included as sent to the API
 - authorization header excluded from the hash
 - endpoint excluded from the hash and verified separately through
@@ -475,13 +504,36 @@ result and sidecar.
   "substrate": "zai-api",
   "base_url": "<normalized base URL>",
   "endpoint": "<final /chat/completions endpoint>",
-  "model": "glm-5.2",
-  "reasoning_effort_policy": "<high|max or requested/effective policy>"
+  "model": "glm-5.2"
 }
 ```
 
 This keeps the probe hash deterministic even though there is no local
 `zai-api --version` command.
+
+### 7.2 Response Binding And Redaction
+
+`external-api` provenance is partly wrapper-attested because there is no child
+process argv or executable realpath to bind. The implementation should state
+that tradeoff directly and add these tamper-evident anchors:
+
+- compute `api_response_body_sha256` over the provider's raw response bytes
+  before parsing or redaction; store the hash, not the raw body
+- store provider response id when returned by the API
+- parse the final artifact only from `choices[0].message.content`
+- build response metadata sidecars from an allowlist of keys:
+  `endpoint`, `request_sha256`, `api_response_body_sha256`,
+  `provider_response_id`, `status`, `model`, `finish_reason`, `usage`, and
+  `reasoning_content_present`
+- never persist non-allowlisted message fields; this prevents leakage if the
+  provider renames hidden reasoning fields
+- sanitize stderr tails and error excerpts before writing them to result rows or
+  sidecars; redaction must happen at write time, not only during verification
+
+If a provider ever embeds chain-of-thought text directly into
+`message.content`, the wrapper cannot reliably separate it from final answer
+content. That should be treated as a provider behavior risk and a reason to
+disable or re-scope GLM dispatch until the response contract is clarified.
 
 ## 8. Reasoning Effort Policy
 

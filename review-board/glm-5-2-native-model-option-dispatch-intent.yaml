@@ -2,22 +2,26 @@
 #
 # Scope: proposal-only review of docs/glm-5-2-native-model-option-proposal.md.
 # This board is PR review evidence, not strict-P3 lifecycle certification:
-# the proposal was authored in a Codex session, so Codex participation is
-# disclosed as same-author-family review evidence rather than canonical
-# external-family proof.
+# the proposal was authored in a Codex session and the review package seats
+# only two non-author provider families (Claude and Gemini).
 authoring_session_family: codex
 artifact_root: review-board
+strict_p3_claim: false
+review_board_classification:
+  mode: proposal_review_non_strict_p3
+  strict_p3_certified: false
+  rationale: "Proposal-only PR review package; author family Codex is excluded from review seats, but only Claude and Gemini are seated."
 
 dispatches:
-  - dispatch_id: glm-5-2-native-model-option-B.1-codex-peer
-    family: codex
+  - dispatch_id: glm-5-2-native-model-option-B.1-claude-peer
+    family: claude
     role: peer
     review_mode: proposal-review
-    expected_provider: codex
-    expected_cli: codex
+    expected_provider: claude
+    expected_cli: claude
     expected_model: auto
-    expected_artifact: review-board/glm-5-2-native-model-option-B.1-codex-peer.md
-    prompt_path: review-board/.prompts/glm-5-2-native-model-option-B.1-codex-peer.md
+    expected_artifact: review-board/glm-5-2-native-model-option-B.1-claude-peer.md
+    prompt_path: review-board/.prompts/glm-5-2-native-model-option-B.1-claude-peer.md
     evidence_cap: direct-run
     dispatch_method: external-cli
     fallback_models: []
@@ -65,20 +69,20 @@ dispatches:
       external-api precedent.
     status: pending
 
-  - dispatch_id: glm-5-2-native-model-option-B.3-codex-consolidator
-    family: codex
+  - dispatch_id: glm-5-2-native-model-option-B.3-claude-consolidator
+    family: claude
     role: meta-consolidator
     review_mode: cross-family-canonical
-    expected_provider: codex
-    expected_cli: codex
+    expected_provider: claude
+    expected_cli: claude
     expected_model: auto
     expected_artifact: review-board/glm-5-2-native-model-option-B.3-verdict.md
-    prompt_path: review-board/.prompts/glm-5-2-native-model-option-B.3-codex-consolidator.md
+    prompt_path: review-board/.prompts/glm-5-2-native-model-option-B.3-claude-consolidator.md
     evidence_cap: direct-run
     dispatch_method: external-cli
     fallback_models: []
     scope: |
-      Consolidate Codex peer, Claude alignment, and Gemini adversarial review
+      Consolidate Claude peer, Claude alignment, and Gemini adversarial review
       artifacts for the GLM 5.2 native model option proposal. Preserve supported
       blockers, downgrade unsupported claims, and emit the canonical proposal
       review verdict for PR discussion. Do not claim strict-P3 certification.

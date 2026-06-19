@@ -1,11 +1,11 @@
 # Meta-Consolidator Prompt — GLM 5.2 Native Model Option Proposal
 
-You are the Codex meta-consolidator for `glm-5-2-native-model-option`, phase
+You are the Claude meta-consolidator for `glm-5-2-native-model-option`, phase
 `B.3`.
 
 Inputs:
 
-- `review-board/glm-5-2-native-model-option-B.1-codex-peer.md`
+- `review-board/glm-5-2-native-model-option-B.1-claude-peer.md`
 - `review-board/glm-5-2-native-model-option-B.1-claude-alignment.md`
 - `review-board/glm-5-2-native-model-option-B.1-gemini-adversarial.md`
 - `review-board/glm-5-2-native-model-option-dispatch-intent.yaml`
@@ -15,15 +15,14 @@ Inputs:
 Before consolidating, run:
 
 ```bash
-bash scripts/verify-family-dispatch.sh --require-complete \
+bash scripts/verify-family-dispatch.sh --allow-pending \
   --intent review-board/glm-5-2-native-model-option-dispatch-intent.yaml \
   --result review-board/glm-5-2-native-model-option-dispatch-result.yaml
 ```
 
-If the B.3 consolidator entry itself is still pending at the time you run the
-command, use the output as a pre-consolidation check for the three B.1 reviews
-and disclose that the B.3 row is expected to become complete after your own
-dispatch result is appended. Do not claim strict-P3 certification.
+Confirm the three B.1 rows are completed and that only the B.3 consolidator row
+is pending. If any B.1 row is pending, failed, shape-invalid, or missing, halt
+and request re-dispatch. Do not claim strict-P3 certification.
 
 Output exactly to:
 
@@ -39,13 +38,13 @@ id: glm-5-2-native-model-option-B.3-verdict
 deliverable_id: glm-5-2-native-model-option
 phase: B.3
 role: meta-consolidator
-family: codex
-review_board_families: [codex, claude, gemini]
+family: claude
+review_board_families: [claude, gemini]
 status: completed
 strict_p3_certified: false
 ---
 
-# Canonical Verdict — glm-5-2-native-model-option / B.3 / codex
+# Canonical Verdict — glm-5-2-native-model-option / B.3 / claude
 
 ## 1. Dispatch verification
 
