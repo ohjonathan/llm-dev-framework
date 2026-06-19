@@ -111,8 +111,12 @@ nonce        = "n-0001"
 signed_at    = 1781913600
 ```
 
-Canonical bytes (keys sorted by code point, no whitespace, `signed_fields`
-last only because "s" > the others — it sorts naturally):
+Canonical bytes (keys sorted by code point, no whitespace). Note the tail
+order: `signed_at`, then `signed_fields`, then `started_at`, then
+`stderr_hash` — `started_at`/`stderr_hash` sort AFTER `signed_fields`
+because their second character ("t") orders after signed_fields' ("i").
+(`signed_at` here is an illustrative epoch; the Residual 2 skew window is
+measured against verification-time `now`, not against `started_at`.)
 
 ```
 {"artifact_sha256":"sha256:cccc","dispatch_id":"v1.13.0-gemini-peer","ended_at":"2026-06-19T00:00:01Z","execution_cli":"agy","execution_provider":"gemini","exit_code":0,"family":"gemini","model_used":"gemini-2.5-pro","nonce":"n-0001","prompt_sha256":"sha256:aaaa","raw_output_hash":"sha256:bbbb","resolved_executable_realpath":"/opt/agy/bin/agy","role":"peer","signed_at":1781913600,"signed_fields":["dispatch_id","family","role","execution_provider","execution_cli","resolved_executable_realpath","model_used","prompt_sha256","raw_output_hash","artifact_sha256","stderr_hash","exit_code","started_at","ended_at","nonce","signed_at","signed_fields"],"started_at":"2026-06-19T00:00:00Z","stderr_hash":"sha256:dddd"}

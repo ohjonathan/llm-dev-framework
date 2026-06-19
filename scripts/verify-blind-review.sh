@@ -36,6 +36,11 @@
 # by the reviewer — evades these checks and remains an open research
 # question (cryptographic content attestation). Structural isolation
 # raises the bar substantially but is not a complete semantic guarantee.
+# Also note: --max-residual-bytes (default 512) is a deliberate allowance
+# for legitimate uncovered framing/glue; it therefore PERMITS up to that
+# many bytes of undeclared prose per dispatch. Deployments wanting tighter
+# isolation should lower it (e.g. --max-residual-bytes 0 to forbid ANY
+# uncovered text once the rubric + artifact are declared blocks).
 #
 # Author family is derived from the intent exactly as B8.5 does:
 # deliverable_author_families[] / deliverable_author_family, falling back
@@ -177,6 +182,13 @@ prereq = False
 checked = 0
 
 for d in intent.get("dispatches") or []:
+    if not isinstance(d, dict):
+        print(
+            f"verify-blind-review: malformed dispatch entry (not a mapping): {d!r}",
+            file=sys.stderr,
+        )
+        prereq = True
+        continue
     did = d.get("dispatch_id", "<unnamed>")
     fam = (d.get("family") or "").strip()
     prompt_inputs = d.get("prompt_inputs")
@@ -188,6 +200,14 @@ for d in intent.get("dispatches") or []:
             f"verify-blind-review: NOTE — {did} (family {fam!r}) declares no "
             f"prompt_inputs; blind-review isolation is opt-in, skipped."
         )
+        continue
+    if not isinstance(prompt_inputs, list):
+        print(
+            f"verify-blind-review: {did}: prompt_inputs must be a list "
+            f"(got {type(prompt_inputs).__name__})",
+            file=sys.stderr,
+        )
+        prereq = True
         continue
 
     prompt_rel = d.get("prompt_path")
@@ -205,7 +225,9 @@ for d in intent.get("dispatches") or []:
         continue
 
     # Optional receipt binding: the prompt we verify must be the one the
-    # wrapper hashed.
+    # wrapper hashed. When unavailable, say so loudly — otherwise a clean
+    # decoy prompt_path could pass while the real dispatched prompt was
+    # laundered (the binding is what ties prompt_path to prompt_sha256).
     if did in result_prompt_sha and result_prompt_sha[did]:
         if sha256_bytes(prompt_bytes) != result_prompt_sha[did]:
             print(
@@ -216,12 +238,34 @@ for d in intent.get("dispatches") or []:
             )
             launder = True
             continue
+    else:
+        print(
+            f"verify-blind-review: NOTE — {did}: prompt↔receipt binding "
+            f"UNVERIFIED (no result.prompt_sha256 for this dispatch); verifying "
+            f"the bytes at intent.prompt_path, not necessarily the dispatched "
+            f"prompt. Pass --result with a per-dispatch prompt_sha256 for the "
+            f"full R-13 guarantee."
+        )
 
     prompt_text = prompt_bytes.decode("utf-8", errors="replace")
-    residual = prompt_text
+    # Coverage is computed against the ORIGINAL prompt via a per-char
+    # covered map (interval union), NOT by sequentially deleting block
+    # text from a mutable copy — so a declared block that is a substring
+    # of (or overlaps) another declared block cannot cannibalize it and
+    # trip a false-positive "does not appear verbatim" / unlabelled-block.
+    covered_flags = [False] * len(prompt_text)
     dispatch_ok = True
 
     for inp in prompt_inputs:
+        if not isinstance(inp, dict):
+            print(
+                f"verify-blind-review: {did}: prompt_input entry is not a "
+                f"mapping: {inp!r}",
+                file=sys.stderr,
+            )
+            prereq = True
+            dispatch_ok = False
+            continue
         kind = (inp.get("kind") or "").strip()
         if kind == "author_reasoning":
             print(
@@ -293,8 +337,10 @@ for d in intent.get("dispatches") or []:
             continue
 
         block_text = block_bytes.decode("utf-8", errors="replace")
-        if block_text and block_text in residual:
-            residual = residual.replace(block_text, "", 1)
+        idx = prompt_text.find(block_text) if block_text else -1
+        if idx != -1:
+            for _j in range(idx, idx + len(block_text)):
+                covered_flags[_j] = True
         else:
             print(
                 f"verify-blind-review: {did}: declared {kind} (sha256 {declared_sha}) "
@@ -305,7 +351,8 @@ for d in intent.get("dispatches") or []:
             launder = True
             dispatch_ok = False
 
-    residual_bytes = len(residual.strip().encode("utf-8"))
+    uncovered = "".join(ch for _j, ch in enumerate(prompt_text) if not covered_flags[_j])
+    residual_bytes = len(uncovered.strip().encode("utf-8"))
     if dispatch_ok and residual_bytes > max_residual:
         print(
             f"verify-blind-review: {did}: dispatch to non-author family {fam!r} "

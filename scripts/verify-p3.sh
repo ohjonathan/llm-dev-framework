@@ -410,19 +410,27 @@ for path in paths:
         # hatch, so the author cannot author their own adversarial critique.
         consolidation_mode = m.get("consolidation_mode") or "external"
         if consolidation_mode == "author-direct-with-external-lens":
-            # Authorship-aware author set (v1.10.3): phase-A spec-author is
-            # authoritative; fall back to authorship.* when phase A names
-            # no author. Computed separately so the existing checks keep
+            # Authorship-aware author set, mirroring verify-lifecycle.sh's
+            # precedence (and the schema contract): an explicit
+            # authorship.deliverable_author_families / deliverable_author_family
+            # REPLACES the structural phase-A spec-author set (it is the
+            # authoritative exclusion source when present), minus
+            # authorship.structural_orchestrator_families; only when no
+            # explicit authorship is declared do we fall back to phase-A
+            # spec-author. Computed separately so the existing checks keep
             # their phase-A-only `author_families` unchanged.
-            r30c_authors = set(author_families)
-            if not r30c_authors:
-                _authorship = m.get("authorship") or {}
-                _declared = _authorship.get("deliverable_author_families") or []
-                _single = _authorship.get("deliverable_author_family")
-                if _declared:
-                    r30c_authors = {f for f in _declared if f}
-                elif _single:
-                    r30c_authors = {_single}
+            _authorship = m.get("authorship") or {}
+            _declared = [f for f in (_authorship.get("deliverable_author_families") or []) if f]
+            _single = _authorship.get("deliverable_author_family")
+            if _declared:
+                r30c_authors = set(_declared)
+            elif _single:
+                r30c_authors = {_single}
+            else:
+                r30c_authors = set(author_families)
+            r30c_authors -= {
+                f for f in (_authorship.get("structural_orchestrator_families") or []) if f
+            }
 
             adversarial_assignments = []
             for entry in assignments:

@@ -311,7 +311,12 @@ if siblings:
             rc = 1
         else:
             # Map each supplied sibling manifest by its declared id.
+            # Duplicate ids across supplied manifests are a hard FAIL, not a
+            # silent last-wins overwrite: otherwise a forged second manifest
+            # declaring the same id (but reciprocating) could shadow a genuine
+            # non-reciprocating sibling and the gate would falsely verify.
             by_id = {}
+            dup_ids = set()
             for sp in sibling_manifest_paths:
                 try:
                     with open(sp) as f:
@@ -325,6 +330,8 @@ if siblings:
                     continue
                 sid = (sm.get("id") or "").strip()
                 if sid:
+                    if sid in by_id:
+                        dup_ids.add(sid)
                     by_id[sid] = (
                         sp,
                         {
@@ -333,6 +340,15 @@ if siblings:
                             if isinstance(s, str)
                         },
                     )
+            for sid in sorted(dup_ids):
+                print(
+                    f"check-handoff: {path}: multiple --sibling-manifest files "
+                    f"declare id={sid!r}; refusing to resolve reciprocity "
+                    f"ambiguously (a duplicate could shadow a non-reciprocating "
+                    f"sibling).",
+                    file=sys.stderr,
+                )
+                rc = 1
             recip_failures = []
             for declared in sorted(set(siblings)):
                 if declared not in by_id:

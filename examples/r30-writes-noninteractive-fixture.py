@@ -16,9 +16,18 @@ R30-B is the sole variable. Proves:
     under --allow-pending;
   * unreadable --manifest → usage error (exit 1).
 
-The gemini-via-agy override is enforced in practice by the existing
-gemini external-cli artifact_source==raw_stdout requirement, so it is not
-separately bundled here.
+The gemini-via-agy clause of the consumer (_must_capture via _is_agy) is
+deliberately NOT bundled here, and its coverage gap is acknowledged: for
+the only family it applies to (gemini external-cli), the pre-existing
+gemini block in verify-family-dispatch.sh is STRICTLY STRONGER — it already
+requires artifact_source == "raw_stdout" exactly (R30-B's agy branch also
+accepts "raw_transcript_promoted"), so the gemini block dominates every
+gemini+agy outcome and the agy clause is redundant defense-in-depth (it
+would only matter if that gemini block were ever relaxed). Building a
+passing gemini+agy --require-complete bundle to exercise it in isolation is
+not possible precisely because the gemini block fires first; this fixture
+covers the non-gemini false-declared path, which is the consumer's
+load-bearing case.
 
 Self-asserting: exits 0 when all cases hold, 1 otherwise.
 """
@@ -183,6 +192,10 @@ Static-inspection evidence only.
             }
         ]
     }
+    # artifact_source=None means OMIT the field entirely (it is an optional
+    # receipt field) — exercises the omission-bypass guard.
+    if artifact_source is None:
+        del result_data["results"][0]["artifact_source"]
     write(intent, yaml.safe_dump(intent_data, sort_keys=False))
     write(result, yaml.safe_dump(result_data, sort_keys=False))
     return intent, result
@@ -231,6 +244,17 @@ def main() -> int:
             run(["bash", str(VERIFY_DISPATCH), "--require-complete",
                  "--intent", str(i), "--result", str(r), "--manifest", str(mf)]),
             1, failures, needle="R30-B capability",
+        )
+
+        # 1b. false + OMITTED artifact_source → FAIL (omission-bypass guard).
+        # artifact_source is optional; gating the check on its presence would
+        # let a non-interactive family evade by simply dropping the field.
+        i, r = dispatch_bundle(tmp, None)
+        expect(
+            "false + omitted artifact_source fails (omission bypass closed)",
+            run(["bash", str(VERIFY_DISPATCH), "--require-complete",
+                 "--intent", str(i), "--result", str(r), "--manifest", str(mf)]),
+            1, failures, needle="omits artifact_source",
         )
 
         # 2. false + wrapper-capture artifact_source → pass

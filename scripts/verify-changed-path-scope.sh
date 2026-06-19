@@ -113,8 +113,13 @@ if not allowed_patterns:
 
 
 def git_lines(args):
+    # core.quotePath=false so non-ASCII paths are emitted as readable UTF-8
+    # (not octal-escaped) in diagnostics. Applied to every invocation so the
+    # changed-set and in-scope-set use identical quoting and the set
+    # arithmetic stays internally consistent.
     proc = subprocess.run(
-        ["git"] + args, capture_output=True, text=True, check=False
+        ["git", "-c", "core.quotePath=false"] + args,
+        capture_output=True, text=True, check=False
     )
     if proc.returncode != 0:
         print(
@@ -139,6 +144,12 @@ all_changed = diff_changed | untracked
 in_scope = git_lines(["diff", "--name-only", base, "--"] + allowed_specs)
 in_scope |= git_lines(["ls-files", "--others", "--exclude-standard", "--"] + allowed_specs)
 
+# forbidden_paths (schema: <NO_TOUCH_PATHS[]>) are path PREFIXES, exactly
+# like scope.allowed_paths — so they are passed as plain pathspecs (git's
+# default recursive-prefix match), NOT :(glob). Only scope.allowed_path_patterns
+# carries git :(glob) glob syntax. (Converting these to :(glob) would break
+# directory-prefix forbidding: ':(glob)secrets/' matches only the literal dir
+# entry, not files under it.) There is no forbidden_path_patterns glob axis.
 forbidden_hit = set()
 if forbidden_paths:
     forbidden_hit |= git_lines(["diff", "--name-only", base, "--"] + forbidden_paths)

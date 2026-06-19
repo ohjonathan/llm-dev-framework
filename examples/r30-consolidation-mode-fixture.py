@@ -69,7 +69,13 @@ def _rename_adversarial_to_peer(m):
 def main():
     failures = []
     with tempfile.TemporaryDirectory() as tmp:
-        # 1. author-direct + valid non-author external adversarial → pass
+        # 1. author-direct + valid non-author external adversarial → pass.
+        # Real purpose: prove R30-C is FAMILY-level, not provider-level — the
+        # example manifest's B.1 adversarial is claude-sonnet against a
+        # claude-opus phase-A author, which SHARE provider 'claude'; R30-C
+        # passes it (distinct family) where a provider-level rule would not.
+        # (Exit 0 alone cannot distinguish "R30-C ran and passed" from "R30-C
+        # skipped"; cases 2 and 3 prove the block actually fires.)
         m = _load()
         _set_mode(m, "author-direct-with-external-lens")
         fl.run_expect(

@@ -2416,11 +2416,17 @@ for d in dispatches:
     # must record a wrapper-capture artifact_source, never worker_file
     # (which would claim the family wrote its own file). A `true`/default
     # capability permits either source, so it adds no constraint.
+    # The check is NOT gated on `"artifact_source" in res`: artifact_source
+    # is an OPTIONAL receipt field, so gating on its presence would let a
+    # non-interactive family evade the invariant by simply omitting it. For
+    # a must-capture family a MISSING artifact_source is itself a violation
+    # (None is not a wrapper-capture value). A true/default capability sets
+    # _must_capture False, so the block is inert for ordinary worker_file
+    # results regardless of whether the field is present.
     if (
         r30b_capability_matrix
         and not is_orch_consolidation
         and res_status == "completed"
-        and "artifact_source" in res
     ):
         _caps = r30b_capability_matrix.get(fam)
         if isinstance(_caps, dict):
@@ -2436,18 +2442,25 @@ for d in dispatches:
                     else "cli_capability_matrix declares "
                     "writes_files_non_interactively: false"
                 )
+                _seen = (
+                    "omits artifact_source"
+                    if _src is None
+                    else f"records artifact_source={_src!r}"
+                )
                 _msg = (
                     f"R30-B capability↔receipt: family {fam!r} — {_why} — so the "
                     f"result artifact_source must be a wrapper capture "
-                    f"({sorted(_CAPTURE)}), but the receipt records "
-                    f"artifact_source={_src!r}. A non-interactive family cannot "
-                    f"have produced its own worker_file."
+                    f"({sorted(_CAPTURE)}), but the receipt {_seen}. A "
+                    f"non-interactive family cannot have produced its own "
+                    f"worker_file."
                 )
                 if mode == "require-complete":
                     add_problem(_msg)
                 else:
+                    # Advisory under --allow-pending: a pure INFO that must
+                    # NOT inflate info_count (the pending-dispatch counter);
+                    # this is a completed, otherwise-verified dispatch.
                     print(f"INFO r30b-capability: {did} — {_msg}")
-                    info_count += 1
 
     # F13: wrapper-owned result identity fields MUST agree with intent.
     # A fabricated result would otherwise be able to attach itself to any

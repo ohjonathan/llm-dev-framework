@@ -149,6 +149,32 @@ def main():
             failures,
         )
 
+        # Duplicate sibling id across supplied manifests → FAIL. A forged
+        # reciprocating duplicate must not silently shadow a genuine
+        # non-reciprocating sibling (last-wins). A lists B; supply two files
+        # both id=deliverable-b — one reciprocating, one not.
+        def _wm_at(fname, did, sibs):
+            p = Path(tmp) / fname
+            p.write_text(yaml.safe_dump(
+                {"manifest_version": "1.12.0", "id": did, "sibling_deliverable_ids": sibs},
+                sort_keys=False))
+            return str(p)
+        a_dup = _wm_at("a-dup.yaml", "deliverable-a", ["deliverable-b"])
+        b_forged = _wm_at("b-forged.yaml", "deliverable-b", [])  # non-reciprocal
+        b_recip = _wm_at("b-recip.yaml", "deliverable-b", ["deliverable-a"])
+        proc = fl.run_expect(
+            ["bash", SCRIPT, "--manifest", a_dup,
+             "--sibling-manifest", b_forged, "--sibling-manifest", b_recip],
+            1,
+            "duplicate sibling id across manifests fails (no shadowing)",
+            failures,
+        )
+        if "multiple --sibling-manifest files" not in proc.stderr:
+            print("  FAIL duplicate-id diagnostic missing")
+            failures.append("duplicate-id diagnostic")
+        else:
+            print("  PASS duplicate-id diagnostic present")
+
         # Unreadable --sibling-manifest → usage error 64
         fl.run_expect(
             ["bash", SCRIPT, "--manifest", a, "--sibling-manifest",

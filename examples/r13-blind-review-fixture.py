@@ -222,6 +222,57 @@ def main():
         expect("result prompt_sha256 mismatch fails 64", _run(d, "--result", str(d / "result.yaml")),
                64, needle="different prompt")
 
+        # 11. Overlap regression: one declared review_input is a substring of
+        # another. Old sequential-removal code would mutate the prompt and
+        # report the longer block as 'does not appear verbatim' (false 64).
+        # Interval-union coverage must PASS. The substring block is declared
+        # FIRST to trigger the old order-dependent bug.
+        d = _scenario(tmp, "overlap")
+        hunk = "new line of code\n"  # substring of DIFF
+        assert hunk in DIFF
+        (d / "hunk.txt").write_text(hunk)
+        (d / "diff.txt").write_text(DIFF)
+        (d / "prompt.md").write_text(TEMPLATE_TEXT + "\n\n" + DIFF)
+        _write_intent(d, [{
+            "dispatch_id": "overlap-gemini", "family": "gemini",
+            "prompt_path": "prompt.md",
+            "prompt_inputs": [
+                {"kind": "review_input", "path": "hunk.txt", "sha256": sha256_text(hunk)},
+                RUBRIC_INPUT,
+                {"kind": "review_input", "path": "diff.txt", "sha256": sha256_text(DIFF)},
+            ],
+        }])
+        expect("overlapping declared inputs (substring) pass — no order-dependent false 64", _run(d), 0)
+
+        # 12. Binding-NOTE regression: prompt_inputs declared, no --result →
+        # the prompt↔receipt binding is unverified and MUST say so loudly.
+        d = _scenario(tmp, "binding-note")
+        (d / "diff.txt").write_text(DIFF)
+        (d / "prompt.md").write_text(TEMPLATE_TEXT + "\n\n" + DIFF)
+        _write_intent(d, [{
+            "dispatch_id": "note-gemini", "family": "gemini",
+            "prompt_path": "prompt.md",
+            "prompt_inputs": [
+                RUBRIC_INPUT,
+                {"kind": "review_input", "path": "diff.txt", "sha256": sha256_text(DIFF)},
+            ],
+        }])
+        expect("no --result emits a binding-UNVERIFIED NOTE (passes)", _run(d), 0, needle="binding UNVERIFIED")
+
+        # 13. Malformed input regression: a non-dict prompt_input entry must
+        # map to the prerequisite exit code (2), not an uncaught traceback (1).
+        d = _scenario(tmp, "malformed")
+        (d / "prompt.md").write_text(TEMPLATE_TEXT)
+        (d / "intent.yaml").write_text(yaml.safe_dump({
+            "deliverable_author_families": ["claude"],
+            "dispatches": [{
+                "dispatch_id": "malformed-gemini", "family": "gemini",
+                "prompt_path": "prompt.md",
+                "prompt_inputs": ["not-a-mapping"],
+            }],
+        }, sort_keys=False))
+        expect("non-dict prompt_input entry maps to prereq exit 2", _run(d), 2)
+
         # 10. Usage + prerequisite exit codes.
         expect("missing --intent is usage error 64",
                subprocess.run(["bash", SCRIPT], capture_output=True, text=True), 64)
