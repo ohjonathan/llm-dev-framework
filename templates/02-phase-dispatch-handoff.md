@@ -946,6 +946,11 @@ by family/provider, so AGY and the Gemini CLI cannot double-count as
 two separate Google-family providers. This mirrors the GPT-via-Codex
 substrate contract above.
 
+Post-cutoff operational note: after June 18, 2026, new
+consumer/free Google-family work should use AGY. Gemini CLI remains
+valid for legacy, enterprise, paid, and API-key entitled contexts,
+but it is no longer general consumer/free fallback guidance.
+
 Ordinary Gemini-family dispatch remains Gemini-default through Slice
 3; the default flip from Gemini CLI to AGY lands in Slice 4 only
 after the F1–F17 fixture matrix and direct AGY probes are complete.
@@ -1128,7 +1133,9 @@ kill switch forced Gemini ->
   `legacy-gemini-without-override`.
 - Legacy pre-v1.10.1 intents that declare `expected_cli: gemini` (or
   omit the field entirely) continue to dispatch through Gemini CLI under
-  the legacy path.
+  the legacy path. After June 18, 2026, this preserves schema/runtime
+  compatibility but only remains operational for legacy, enterprise,
+  paid, or API-key entitled Gemini CLI contexts.
 - Explicit `--expected-cli agy` runs AGY when healthy. When AGY is
   unhealthy and the dispatch intent declares an
   `execution_cli_fallback` policy that permits `gemini` and the
@@ -1138,7 +1145,9 @@ kill switch forced Gemini ->
 - `LLM_DEV_AGY_DISABLE=1` (`<CLI_AGY_DISABLE?>`) routes default
   Gemini-family dispatch to Gemini CLI with
   `fallback_reason_code: agy-disabled` when intent policy permits the
-  code, otherwise halts `expected-cli-unavailable`.
+  code, otherwise halts `expected-cli-unavailable`. Use this as an
+  entitled legacy rollback control, not a consumer/free post-cutoff
+  fallback.
 - AGY + Gemini CLI continue to count as one google/gemini provider
   slot. There is no `family: agy`, no `cli_capability_matrix.agy`.
   Antigravity plugins, plugin install/import inventory, skill
@@ -1210,7 +1219,10 @@ results:
   validation.
 - `allowed_clis` must be exactly `[gemini]` under v1.10.0. Cross-
   provider fallback (codex, claude, gpt, or `family: agy`) is
-  rejected at intent-parse time. F23 fixture exercises this guard.
+  rejected at intent-parse time. F23 fixture exercises this guard. A
+  Gemini fallback record is honest provenance; it does not make
+  retired consumer/free Gemini CLI credentials serve requests after
+  June 18, 2026.
 
 **Fixture coverage.** F18 (AGY default happy path), F19 (AGY unhealthy
 with policy), F20 (AGY unhealthy without policy halts), F21 (kill

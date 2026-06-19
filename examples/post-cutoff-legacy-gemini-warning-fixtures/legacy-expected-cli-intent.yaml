@@ -1,0 +1,9 @@
+dispatches:
+  - dispatch_id: gemini-cli-consumer-cutoff-impact-response-phase-a-legacy
+    phase: B.1
+    family: gemini
+    role: peer
+    expected_provider: gemini
+    expected_cli: gemini
+    expected_model: auto
+    legacy_execution_cli_override_reason: "Fixture: entitled legacy Gemini CLI context."

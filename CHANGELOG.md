@@ -3,6 +3,26 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
+## v1.12.1 — Gemini CLI Cutoff Advisory (pending 2026-06-19)
+
+- Documents Google's June 18, 2026 consumer/free Gemini CLI serving
+  cutoff across README, adopter guidance, tokens, dispatch handoff
+  text, and the AGY fallback contract. AGY is the normal
+  Google-family path for new consumer/free work; Gemini CLI remains
+  supported as a legacy, enterprise, paid, or API-key entitled path.
+- Adds a non-failing `post-cutoff-legacy-gemini-warning` to
+  `scripts/cli-probe.sh` and `scripts/llm-dev doctor --intent` when a
+  post-cutoff host lacks healthy AGY while Gemini CLI is present, when
+  `LLM_DEV_AGY_DISABLE=1` is set, or when a dispatch intent declares
+  `expected_cli: gemini` / Gemini fallback policy. `--manifest`
+  remains scoped to manifest/R-27 checks and does not scan intent-only
+  fields.
+- Adds `LLM_DEV_PROBE_DATE` for deterministic UTC-neutral warning
+  tests, strict `YYYY-MM-DD` validation, structured YAML parsing for
+  `--intent`, and a stubbed fixture suite wired into `verify-all.sh`.
+  No live auth/account probing, Gemini removal, `family: agy`, or
+  strict-P3 cardinality change is introduced.
+
 ## v1.12.0 — Lib Consolidation (released 2026-06-13)
 
 - Closes the 2026-06-11 framework-review track C (the completeness

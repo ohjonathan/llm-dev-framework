@@ -1,0 +1,85 @@
+I have launched the `verify-all.sh` script to validate the changes in the workspace. I will now wait for the background task to complete.
+---
+id: gemini-cli-consumer-cutoff-phase-a-adversarial-review
+type: review
+status: complete
+verdict: Approve
+date: 2026-06-18
+---
+
+# Targeted Adversarial Review: Gemini CLI Consumer Cutoff Phase A
+
+## Verdict
+
+Approve
+
+## Executive Summary
+
+This adversarial review evaluates the Phase A docs-and-diagnostics response for Google's June 18, 2026 consumer/free Gemini CLI serving cutoff under deliverable `gemini-cli-consumer-cutoff-impact-response-phase-a`. 
+
+The implementation meets the core requirements: it successfully introduces advisory diagnostics warning of the potential need for enterprise/paid entitlements after the cutoff date without refitting runtime dispatch, altering the strict-P3 provider cardinality, or introducing `family: agy`. Existing Gemini CLI compatibility remains intact for entitled legacy, enterprise, paid, or API-key users.
+
+However, several edge cases, warning side-effects, and robustness gaps have been identified. These issues should be logged for remediation in subsequent maintenance cycles.
+
+---
+
+## Key Review Findings
+
+### 1. Token File Pollution via Output Redirection
+In [scripts/cli-probe.sh](file:///Users/jonathanoh/Developer/workspaces/llm-dev-framework/scripts/cli-probe.sh#L621-L622), the script issues the `post-cutoff-legacy-gemini-warning` diagnostic using the `emit` helper function rather than writing it to standard error (`>&2`). If an operator refreshes their workspace token stanzas using:
+```bash
+bash scripts/cli-probe.sh --output tokens.local.md
+```
+the warning string is written directly into [tokens.local.md](file:///Users/jonathanoh/Developer/workspaces/llm-dev-framework/tokens.local.md), polluting the Category 4 documentation with raw, transient warning logs. 
+* **Recommendation:** Print the warning string explicitly to `stderr` (`>&2`). Since the `doctor` wrapper in [scripts/llm-dev](file:///Users/jonathanoh/Developer/workspaces/llm-dev-framework/scripts/llm-dev#L480) captures both stdout and stderr (`2>&1`), it will still correctly identify the warning, while `tokens.local.md` will remain clean.
+
+### 2. Missing PyYAML Blocks Host and Environment Warnings
+In [scripts/cli-probe.sh](file:///Users/jonathanoh/Developer/workspaces/llm-dev-framework/scripts/cli-probe.sh#L600), the warning function synchronously evaluates `intent_legacy_gemini_triggers`. If the host lacks the `pyyaml` library, the Python inline script prints a load failure message to stderr and exits with status `64`. Because the shell wrapper immediately aborts if `trigger_rc` is non-zero, it never checks the host state (`gemini_status` and `agy_broken`) or the environment-level overrides (`LLM_DEV_AGY_DISABLE`):
+```bash
+  trigger_lines="$(intent_legacy_gemini_triggers)"
+  trigger_rc=$?
+  if [[ "$trigger_rc" -ne 0 ]]; then
+    exit "$trigger_rc" # Exits immediately; bypasses all subsequent checks
+  fi
+```
+This means an adopter without PyYAML will fail to see host-level or environment-level warnings, even if their host is severely misconfigured or the kill-switch is set.
+* **Recommendation:** Evaluate the non-YAML host and environment triggers before executing `intent_legacy_gemini_triggers`, or handle a missing `pyyaml` gracefully by issuing a warning about the library presence rather than halting the warning pipeline.
+
+### 3. False Positives via Recursive Dictionary Walk
+The Python scanner in `intent_legacy_gemini_triggers` recursively walks the parsed YAML document looking for dictionary keys named `expected_cli` or `execution_cli_fallback`. If an adopter leaves a comment, metadata dictionary, or deactivated dispatch block inside the intent YAML containing these keys (e.g., `operator_notes: { expected_cli: gemini }`), the scanner triggers `intent-expected-cli-gemini` and warns the user, even if all active dispatches have been cleanly migrated to AGY.
+* **Recommendation:** Restrict the YAML scanner walk to the `dispatches[]` list structure rather than checking the entire document recursively at any nesting level.
+
+### 4. Indefinite Hang Potential on Credentials Status Check
+During the AGY health check in [scripts/cli-probe.sh](file:///Users/jonathanoh/Developer/workspaces/llm-dev-framework/scripts/cli-probe.sh#L524), the script executes:
+```bash
+if "$agy_bin" auth status >/dev/null 2>&1; then
+```
+This command runs synchronously without a timeout. If the Antigravity CLI performs a network request to verify authentication status and the Google authorization endpoint is sluggish, blocked, or hangs behind a firewall, the entire probe blocks indefinitely. This will freeze developer pre-commit hooks and CI/CD pipelines.
+* **Recommendation:** Execute the auth check under a local command wrapper timeout or defer to an asynchronous check.
+
+### 5. Entitlement-Blind Warnings and Lack of Suppression
+Adopters using valid legacy, paid, enterprise, or API-key Gemini CLI setups will see the warning message in their terminal and logs indefinitely:
+```text
+WARN post-cutoff-legacy-gemini-warning: consumer/free Gemini CLI serving ended on 2026-06-18; Gemini CLI may require enterprise/paid/API-key entitlement...
+```
+There is no environment variable (e.g., `LLM_DEV_GEMINI_ENTITLED=1`) or configuration setting to suppress this advisory warning for legitimately entitled users. This will lead to persistent warnings noise in enterprise build logs.
+* **Recommendation:** Introduce a warning suppression mechanism for verified entitled environments.
+
+### 6. UTC vs. Local Timezone Skew
+The probe date calculation relies on `date -u +%Y-%m-%d`. For developers working in western time zones (e.g., PDT/PST), the UTC clock flips to June 18, 2026, while it is still late afternoon on June 17, 2026 locally. Consequently, developers running setup verification will see the post-cutoff warnings trigger "early" relative to their local clock. 
+* **Recommendation:** Accept this skew as a trade-off for UTC-neutral test determinism, but document the behavior to prevent operator confusion.
+
+---
+
+## File Verification Matrix
+
+| Target File | Status | Notes |
+| :--- | :--- | :--- |
+| [README.md](file:///Users/jonathanoh/Developer/workspaces/llm-dev-framework/README.md) | **Verified** | Distinguishes schema compatibility from consumer viability. Recommends AGY for new consumer/free dispatches. |
+| [tokens.md](file:///Users/jonathanoh/Developer/workspaces/llm-dev-framework/tokens.md) | **Verified** | Properly qualifies `<CLI_GEMINI?>` as legacy/enterprise and `<CLI_AGY?>` as standard for Google-family work. |
+| [scripts/cli-probe.sh](file:///Users/jonathanoh/Developer/workspaces/llm-dev-framework/scripts/cli-probe.sh) | **Verified with Warnings** | Implements the deterministic UTC date checking and YAML intent scan, but suffers from output pollution and hang risks. |
+| [scripts/llm-dev](file:///Users/jonathanoh/Developer/workspaces/llm-dev-framework/scripts/llm-dev) | **Verified** | Correctly hooks `doctor --intent` to surface warnings without raising hard exit failures for advisory blocks. |
+| [docs/adopter-v1-10-0-upgrade-guide.md](file:///Users/jonathanoh/Developer/workspaces/llm-dev-framework/docs/adopter-v1-10-0-upgrade-guide.md) | **Verified** | Preserves compatibility guarantees while explaining post-cutoff requirements clearly. |
+| [docs/specs/v1.10.0-agy-fallback-contract-spec.md](file:///Users/jonathanoh/Developer/workspaces/llm-dev-framework/docs/specs/v1.10.0-agy-fallback-contract-spec.md) | **Verified** | Properly clarifies that fallback is only operationally viable if Gemini credentials remain entitled. |
+| [templates/02-phase-dispatch-handoff.md](file:///Users/jonathanoh/Developer/workspaces/llm-dev-framework/templates/02-phase-dispatch-handoff.md) | **Verified** | Retains `family: gemini` and `execution_cli: agy` invariants and details fallback limits. |
+| [examples/post-cutoff-legacy-gemini-warning-fixture.py](file:///Users/jonathanoh/Developer/workspaces/llm-dev-framework/examples/post-cutoff-legacy-gemini-warning-fixture.py) | **Verified** | Asserts date checks, YAML parsing failures, and correct warning trigger strings. |

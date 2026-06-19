@@ -8,6 +8,7 @@
 #
 # Commands:
 #   doctor                                 — environment + config health check
+#                                            accepts --intent for Gemini cutoff advisories
 #   new <deliverable-id>                   — scaffold manifest + tracker
 #   verify <manifest-path>                 — run framework verify-adopter.sh
 #                                            (manifest conformance only;
@@ -61,7 +62,7 @@ CUSTOM_END_MARKER="<!-- /USER CUSTOM -->"
 usage() {
   cat <<'USAGE'
 usage:
-  scripts/llm-dev doctor [--manifest <path>]
+  scripts/llm-dev doctor [--manifest <path>] [--intent <path>]
   scripts/llm-dev new <deliverable-id>
   scripts/llm-dev verify <manifest-path>
   scripts/llm-dev verify-lifecycle [--mode strict-p3|provider-limited-fallback]
@@ -366,16 +367,24 @@ cmd_doctor() {
   local failed=0
   local fw fw_rel ref repo_url
   local seats_manifest=""
+  local cutoff_intent=""
 
   # (v1.11.0+, issue #64 item 6) optional --manifest appends the
   # review-seat table after the existing checks. No-arg doctor output
-  # stays byte-identical.
+  # stays byte-identical. v1.12.1+ optional --intent surfaces the
+  # post-cutoff legacy Gemini advisory from cli-probe without dumping
+  # the full probe report.
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --manifest)
         shift
         seats_manifest="${1:-}"
         [[ -n "$seats_manifest" ]] || die "doctor: missing path after --manifest"
+        ;;
+      --intent)
+        shift
+        cutoff_intent="${1:-}"
+        [[ -n "$cutoff_intent" ]] || die "doctor: missing path after --intent"
         ;;
       *)
         die "doctor: unknown argument: $1"
@@ -456,6 +465,28 @@ cmd_doctor() {
   if [[ -n "$seats_manifest" ]]; then
     echo
     bash "$fw/scripts/review-seats.sh" "$(abs_path "$seats_manifest")" || failed=1
+  fi
+
+  if [[ -n "$cutoff_intent" ]]; then
+    local intent_abs probe_out probe_status warning_lines
+    intent_abs="$(abs_path "$cutoff_intent")"
+    [[ -r "$intent_abs" ]] || die "doctor: --intent path is not readable: $cutoff_intent"
+    probe_out="$(mktemp)"
+    _track_tmp "$probe_out"
+
+    echo
+    echo "Gemini CLI cutoff advisory:"
+    probe_status=0
+    bash "$fw/scripts/cli-probe.sh" --intent "$intent_abs" >"$probe_out" 2>&1 || probe_status=$?
+    warning_lines="$(grep -F "post-cutoff-legacy-gemini-warning" "$probe_out" || true)"
+    if [[ -n "$warning_lines" ]]; then
+      printf '%s\n' "$warning_lines"
+    elif [[ "$probe_status" -eq 64 ]]; then
+      sed -n '/intent-load-failed/p;/invalid LLM_DEV_PROBE_DATE/p;/--intent path/p' "$probe_out" >&2
+      failed=1
+    else
+      echo "  PASS no post-cutoff legacy Gemini warning"
+    fi
   fi
 
   if [[ "$failed" -eq 0 ]]; then

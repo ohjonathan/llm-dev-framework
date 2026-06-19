@@ -1,0 +1,7 @@
+manifest_version: "1.12.0"
+deliverable_id: gemini-cli-consumer-cutoff-impact-response-phase-a
+execution_cli_fallback_supported: true
+cli_capability_matrix:
+  gemini:
+    execution_clis:
+      agy: {}

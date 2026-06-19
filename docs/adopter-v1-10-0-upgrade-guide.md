@@ -65,13 +65,20 @@ Key invariants that did **not** change:
   receipts, and committed fixtures continue to validate unchanged;
   every v1.10.0 schema addition is additive and optional.
 
-## Existing Gemini CLI users: no immediate intent rewrite required
+## Existing Gemini CLI users: compatibility preserved
 
 If your dispatch intents declare `intent.expected_cli: gemini` (or
 omit the field entirely), v1.10.0 does **nothing** to your dispatch
 path. Ordinary `--family gemini` dispatches continue to hit Gemini
 CLI under the legacy code path, with identical receipts and result
 shapes to v1.9.x.
+
+After June 18, 2026, that compatibility guarantee is no longer the
+same thing as consumer/free operational viability. Google ended
+consumer/free Gemini CLI request serving on that date; new
+consumer/free Google-family work should use AGY. Gemini CLI direct
+dispatch remains supported by the framework for legacy, enterprise,
+paid, and API-key entitled hosts.
 
 To pick up the latest v1.10 patch without changing anything else:
 
@@ -80,8 +87,10 @@ scripts/llm-dev update --to latest     # resolves to v1.10.3 once published
 scripts/llm-dev doctor
 ```
 
-You can stop here. Nothing further is required to keep running the
-framework as you have been.
+You can stop here only if your Gemini CLI context is still entitled
+to serve requests, or if this upgrade is purely a schema-compatible
+intermediate step before moving consumer/free Google-family work to
+AGY.
 
 ## Opt into AGY for a deliverable
 
@@ -115,14 +124,15 @@ substrate instead of Gemini CLI:
 
    The receipt's `execution_cli` field will read `agy`.
 
-## Declare a fallback policy (optional)
+## Declare a fallback policy for entitled legacy Gemini hosts
 
 By default, an AGY intent with no fallback policy halts
 `expected-cli-unavailable` when AGY is missing or unhealthy — the
 same exact-check semantics as v1.9.x for explicit `--expected-cli`
-dispatches. If you want the wrapper to fall back to Gemini CLI on
-classified AGY health failures, declare an `execution_cli_fallback`
-block on the dispatch intent:
+dispatches. If the host's Gemini CLI credentials are still entitled
+through a legacy, enterprise, paid, or API-key path, and you want the
+wrapper to fall back to Gemini CLI on classified AGY health failures,
+declare an `execution_cli_fallback` block on the dispatch intent:
 
 ```yaml
 dispatches:
@@ -155,7 +165,8 @@ policy-authorized fallback from an undeclared mismatch:
 The contract is narrow on purpose:
 
 - `allowed_clis` is hard-restricted to `[gemini]`. Other targets
-  fail at intent-parse time.
+  fail at intent-parse time. After June 18, 2026, this is an
+  entitlement-aware legacy fallback, not a consumer/free fallback.
 - `allowed_reason_codes` is a closed enum. Unknown codes fail at
   intent-parse time.
 - Active `model_restrictions` continue to fail closed under
@@ -170,10 +181,14 @@ For the full grammar and the verifier behavior, see
 
 | Knob | Effect |
 |---|---|
-| `--expected-cli gemini` (command line) | One-shot operator override. Dispatches the current `--family gemini` invocation through Gemini CLI even if the intent declares AGY. The result records override provenance (`expected_cli_override_applied`, `expected_cli`, `intent_expected_cli`) and emits **no** fallback fields. |
-| `LLM_DEV_AGY_DISABLE=1` (env var) | Environment kill switch. When the intent declares an `execution_cli_fallback` policy that permits `agy-disabled`, the wrapper routes to Gemini CLI and records `fallback_reason_code: agy-disabled`. Without a permitting policy, the wrapper halts `expected-cli-unavailable` (legacy F17 behavior preserved). |
-| Revert the intent | Set `intent.expected_cli: gemini` (or remove the field) on the affected dispatch. The wrapper returns to the legacy Gemini-direct path immediately on the next dispatch. |
+| `--expected-cli gemini` (command line) | One-shot entitled legacy override. Dispatches the current `--family gemini` invocation through Gemini CLI even if the intent declares AGY. The result records override provenance (`expected_cli_override_applied`, `expected_cli`, `intent_expected_cli`) and emits **no** fallback fields. |
+| `LLM_DEV_AGY_DISABLE=1` (env var) | Entitled legacy kill switch. When the intent declares an `execution_cli_fallback` policy that permits `agy-disabled`, the wrapper routes to Gemini CLI and records `fallback_reason_code: agy-disabled`. Without a permitting policy, the wrapper halts `expected-cli-unavailable` (legacy F17 behavior preserved). |
+| Revert the intent | Set `intent.expected_cli: gemini` (or remove the field) on the affected dispatch only for a legacy/enterprise/paid/API-key Gemini CLI context. The wrapper returns to the legacy Gemini-direct path immediately on the next dispatch. |
 | Pin to an earlier framework tag | `scripts/llm-dev update --to v1.9.6` (or any earlier semver tag). The v1.10.0 schema additions are optional, so older framework checkouts continue to validate v1.10.0-era manifests as long as you remove any AGY-specific fields. |
+
+Run `scripts/llm-dev doctor --intent <dispatch-intent.yaml>` to surface
+the non-failing `post-cutoff-legacy-gemini-warning` advisory when a
+post-cutoff host or intent still points at legacy Gemini CLI.
 
 ## Validation commands
 

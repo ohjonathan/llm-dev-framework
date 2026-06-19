@@ -19,8 +19,13 @@ on v1.11.1 — **Verifier Correctness, Release Integrity & Docs Truth** —
 which closed the 2026-06-11 framework-review findings (strict-mode
 verifiers, provider-equivalence hardening, the `verify-live-docs`
 watchdog and CHANGELOG↔tag parity, and a README/spec/tokens
-truth-up). Both releases are fully additive: existing v1.0.0–v1.11.0
+truth-up). This release is fully additive: existing v1.0.0–v1.12.0
 manifests and v1–v4 receipt inventories validate and behave unchanged.
+A pending v1.12.1 patch note documents the Gemini CLI consumer/free
+cutoff advisory: AGY is the normal execution path for new
+consumer/free Google-family work after June 18, 2026, while Gemini CLI
+remains valid for legacy, enterprise, paid, and API-key entitled
+contexts. It does not change schema or dispatch compatibility.
 Per-release detail lives in [`CHANGELOG.md`](CHANGELOG.md); adopter
 upgrade paths live in
 [`docs/adopter-v1-11-0-upgrade-guide.md`](docs/adopter-v1-11-0-upgrade-guide.md)
@@ -95,12 +100,16 @@ scripts/llm-dev update --to latest        # resolves to the newest published tag
 scripts/llm-dev doctor
 ```
 
-Existing intent files do not need to change to keep working. See
+Existing intent files remain schema-compatible. After June 18, 2026,
+consumer/free Google-family work should use AGY; Gemini CLI direct
+dispatch and Gemini fallback are legacy/enterprise/paid/API-key
+entitlement paths rather than general consumer/free rollback advice.
+See
 [`docs/adopter-v1-11-0-upgrade-guide.md`](docs/adopter-v1-11-0-upgrade-guide.md)
 for the current-release upgrade path (Adopter Retro Ergonomics), and
 [`docs/adopter-v1-10-0-upgrade-guide.md`](docs/adopter-v1-10-0-upgrade-guide.md)
 to opt into AGY, declare an `execution_cli_fallback` policy, or use
-the rollback knobs.
+the entitled legacy rollback knobs.
 
 ## What You Get
 
@@ -126,7 +135,7 @@ A full per-file inventory lives in
 
 | Command | Purpose |
 |---|---|
-| `scripts/llm-dev doctor` | Verify config + framework checkout + dependency CLIs. |
+| `scripts/llm-dev doctor` | Verify config + framework checkout + dependency CLIs; use `--intent <path>` to surface post-cutoff legacy Gemini advisories. |
 | `scripts/llm-dev new <id>` | Scaffold manifest + tracker for a new deliverable. |
 | `scripts/llm-dev verify <manifest>` | Run the four manifest-scoped conformance checks. |
 | `scripts/llm-dev verify-lifecycle <manifest>` | Verify lifecycle receipts against strict-P3 or fallback modes. |
@@ -238,10 +247,12 @@ the upgrade path is
   python3 -m pip install --user --break-system-packages pyyaml   # or use a venv
   ```
 
-- **AGY (optional, v1.10.0+).** Only required if an adopter
-  deliverable opts into the AGY substrate (`intent.expected_cli:
-  agy`). Minimum probed version is `1.0.2`. Install per Google's
-  Antigravity CLI documentation.
+- **AGY (v1.10.0+).** New consumer/free Google-family work should
+  use the AGY substrate (`intent.expected_cli: agy`) after Google's
+  June 18, 2026 Gemini CLI serving cutoff. Gemini CLI remains a valid
+  legacy/enterprise/paid/API-key path for entitled hosts. Minimum
+  probed AGY version is `1.0.2`; install per Google's Antigravity CLI
+  documentation.
 
 ## Versioning
 
