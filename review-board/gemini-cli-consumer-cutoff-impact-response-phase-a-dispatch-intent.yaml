@@ -6,10 +6,11 @@ artifact_root: review-board
 review_board_classification: advisory-targeted-implementation-review
 strict_p3_claim: false
 review_board_note: |
-  This targeted implementation review uses D.2-compatible role labels for
-  traceability, but it is advisory only and does not satisfy or claim the
-  strict-P3 D.2 lifecycle floor. Because Gemini-family execution was blocked
-  on this host, both completed review artifacts are Claude-family captures.
+  This targeted implementation review keeps phase: D.2 on individual rows as
+  D.2-compatible role labels for traceability, but it is advisory only and
+  does not satisfy or claim the strict-P3 D.2 lifecycle floor. Because
+  Gemini-family execution was blocked on this host, both completed review
+  artifacts are Claude-family captures.
 
 dispatches:
   - dispatch_id: gemini-cli-consumer-cutoff-impact-response-phase-a-claude-alignment-review-r1

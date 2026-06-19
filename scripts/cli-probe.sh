@@ -160,6 +160,11 @@ except Exception as exc:
 
 triggers = set()
 
+# Phase A is intentionally conservative: this advisory scan walks the
+# entire supplied intent document and warns on any static Gemini-direct
+# or Gemini-fallback declaration, including advisory/superseded rows.
+# If this ever becomes gating rather than advisory, narrow the walk to
+# active dispatch rows first.
 def scalar_is_gemini(value):
     return isinstance(value, str) and value.strip().lower() == "gemini"
 

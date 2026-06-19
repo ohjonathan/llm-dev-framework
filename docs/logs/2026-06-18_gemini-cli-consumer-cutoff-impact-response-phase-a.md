@@ -31,6 +31,11 @@ legacy Gemini intents to AGY, or performing live auth/account probing.
 - Warn on statically declared legacy Gemini paths (`expected_cli: gemini`,
   `execution_cli_fallback.allowed_clis: [gemini]`) even when AGY is healthy,
   closing the PR #76 entitlement-blind-spot guidance.
+- Keep the intent walk conservative for Phase A: any supplied intent document
+  containing static Gemini-direct or Gemini-fallback declarations can warn,
+  including advisory or superseded rows. This remains acceptable while the
+  signal is advisory-only; a future gating signal should narrow to active
+  dispatch rows first.
 - Kept the release note pending instead of released so the slice does not widen
   `manifest_version` or touch the deliverable schema.
 
@@ -93,8 +98,10 @@ legacy Gemini intents to AGY, or performing live auth/account probing.
 Targeted advisory review board:
 
 - This board is an advisory implementation review, not a strict-P3 D.2
-  lifecycle board. Because Gemini-family execution was blocked on this host,
-  both completed review artifacts are Claude-family captures.
+  lifecycle board. The review-board intent keeps `phase: D.2` on individual
+  rows only as D.2-compatible role labels for traceability. Because
+  Gemini-family execution was blocked on this host, both completed review
+  artifacts are Claude-family captures.
 - `gemini-cli-consumer-cutoff-impact-response-phase-a-claude-alignment-review-r1`
   completed through Claude with verdict `Approve`.
 - `gemini-cli-consumer-cutoff-impact-response-phase-a-gemini-adversarial-review-r1`
