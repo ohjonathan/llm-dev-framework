@@ -310,6 +310,11 @@ PROVIDER_EQUIVALENCE = _pe.PROVIDER_EQUIVALENCE
 provider_of = _pe.provider_of
 _equivalence_class = _pe.equivalence_class
 same_provider = _pe.same_provider
+_rt = _load_lib_module(_lib_dir, "route_trust")  # noqa: E402
+STRICT_P3_ELIGIBLE_TRUST_TIERS = _rt.STRICT_P3_ELIGIBLE_TRUST_TIERS
+ATTESTED_THIRD_PARTY_S1_PROBLEM = _rt.ATTESTED_THIRD_PARTY_S1_PROBLEM
+route_metadata_blank = _rt.route_metadata_blank
+validate_route_trust_tier = _rt.validate_route_trust_tier
 
 
 def is_hollow(value):
@@ -1783,6 +1788,30 @@ for (phase, role, fam) in expected:
     if pf is True or oj is True or ms is True:
         fallback_seen = True
 
+    receipt_trust = validate_route_trust_tier(
+        family=fam,
+        execution_cli=r.get("execution_cli"),
+        serving_provider=r.get("serving_provider"),
+        wire_protocol=r.get("wire_protocol"),
+        stored_tier=r.get("evidence_trust_tier"),
+    )
+    for trust_problem in receipt_trust["problems"]:
+        if sc is not True and trust_problem == ATTESTED_THIRD_PARTY_S1_PROBLEM:
+            continue
+        problems.append(
+            f"route-trust: receipt {key} round={rnd} {trust_problem}"
+        )
+    if (
+        sc is True
+        and receipt_trust["explicit_or_route"]
+        and receipt_trust["effective_tier"] not in STRICT_P3_ELIGIBLE_TRUST_TIERS
+    ):
+        problems.append(
+            f"route-trust: receipt {key} round={rnd} effective "
+            f"evidence_trust_tier {receipt_trust['effective_tier']!r} "
+            f"is not strict-P3 eligible"
+        )
+
     # v1.8.0 fallback_disclosure block validation. Required on
     # non-canonical receipts that are judgment-bearing or that
     # reference a blocked family.
@@ -2114,6 +2143,42 @@ for (phase, role, fam) in expected:
                         f"dispatch-artifact-path-mismatch: receipt {key} round={rnd} "
                         f"receipt={r_artifact_path!r} dispatch_result={e_artifact_path!r}"
                     )
+            dispatch_trust = validate_route_trust_tier(
+                family=fam,
+                execution_cli=matching.get("execution_cli"),
+                serving_provider=matching.get("serving_provider"),
+                wire_protocol=matching.get("wire_protocol"),
+                stored_tier=matching.get("evidence_trust_tier"),
+            )
+            for trust_problem in dispatch_trust["problems"]:
+                if sc is not True and trust_problem == ATTESTED_THIRD_PARTY_S1_PROBLEM:
+                    continue
+                problems.append(
+                    f"route-trust: dispatch result for receipt {key} "
+                    f"round={rnd} {trust_problem}"
+                )
+            if (
+                sc is True
+                and dispatch_trust["explicit_or_route"]
+                and dispatch_trust["effective_tier"] not in STRICT_P3_ELIGIBLE_TRUST_TIERS
+            ):
+                problems.append(
+                    f"route-trust: dispatch result for receipt {key} round={rnd} "
+                    f"effective evidence_trust_tier "
+                    f"{dispatch_trust['effective_tier']!r} is not strict-P3 eligible"
+                )
+            receipt_tier = r.get("evidence_trust_tier")
+            dispatch_tier = matching.get("evidence_trust_tier")
+            if (
+                not route_metadata_blank(receipt_tier)
+                and not route_metadata_blank(dispatch_tier)
+                and str(receipt_tier).strip() != str(dispatch_tier).strip()
+            ):
+                problems.append(
+                    f"route-trust: receipt {key} round={rnd} evidence_trust_tier "
+                    f"{receipt_tier!r} disagrees with dispatch_result "
+                    f"{dispatch_tier!r}"
+                )
 
     # v1.9.1 (Issue #28): Receipt-category routing for dispatch
     # attestation. Strict-P3 candidate receipts are routed to

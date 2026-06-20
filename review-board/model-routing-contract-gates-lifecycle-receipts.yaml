@@ -1,0 +1,96 @@
+schema_version: 1
+deliverable_id: model-routing-contract-gates
+receipts:
+- run_id: model-routing-contract-gates-D.2-claude-peer.r1.c20260620T062410Z.42448.17b0374c74a3fc02610ee04faf19a96e-peer
+  dispatch_id: model-routing-contract-gates-D.2-claude-peer
+  capture_id: model-routing-contract-gates-D.2-claude-peer.r1.c20260620T062410Z.42448.17b0374c74a3fc02610ee04faf19a96e
+  deliverable_id: model-routing-contract-gates
+  phase: D.2
+  round: 1
+  role: peer
+  family: claude
+  actual_executed_family: claude
+  provider: claude
+  template_id: 03-review-board-peer
+  template_version: 1.0.0
+  prompt_sha256: 186bc42bb248e5053844c6649fdde5061212b8db0d7fa2eddd92440f94ea252a
+  input_artifact_sha256: 186bc42bb248e5053844c6649fdde5061212b8db0d7fa2eddd92440f94ea252a
+  output_artifact_path: review-board/model-routing-contract-gates-D.2-claude-peer.md
+  output_artifact_sha256: 2614724a710cfe141a9b877ca8e25bbbebe4eb02bb5a8cad8f9b40da17e795a9
+  transcript_or_log_path: review-board/.raw/model-routing-contract-gates-D.2-claude-peer.r1.c20260620T062410Z.42448.17b0374c74a3fc02610ee04faf19a96e.raw.txt
+  stderr_path: review-board/.raw/model-routing-contract-gates-D.2-claude-peer.r1.c20260620T062410Z.42448.17b0374c74a3fc02610ee04faf19a96e.stderr.txt
+  stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  started_at: '2026-06-20T06:24:11Z'
+  ended_at: '2026-06-20T06:26:12Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/model-routing-contract-gates-dispatch-intent.yaml
+  dispatch_result_path: review-board/model-routing-contract-gates-dispatch-result.yaml
+  meta_orchestrator_family: codex
+  deliverable_author_family: codex
+  sequential_dispatch_caveat:
+    reason: PR82 strict-capable board rerun after provider-path failures
+    timestamp: '2026-06-20T06:24:10Z'
+- run_id: model-routing-contract-gates-D.2-claude-adversarial.r1.c20260620T062620Z.57716.65b4ae6dc063e9f97bd8fd1277f838fe-adversarial
+  dispatch_id: model-routing-contract-gates-D.2-claude-adversarial
+  capture_id: model-routing-contract-gates-D.2-claude-adversarial.r1.c20260620T062620Z.57716.65b4ae6dc063e9f97bd8fd1277f838fe
+  deliverable_id: model-routing-contract-gates
+  phase: D.2
+  round: 1
+  role: adversarial
+  family: claude
+  actual_executed_family: claude
+  provider: claude
+  template_id: 05-review-board-adversarial
+  template_version: 1.0.0
+  prompt_sha256: 8a3f93c9c77b7f00a9ea4541ff6ce1b30b3364777423140bbebcdd27a6fb0d2d
+  input_artifact_sha256: 8a3f93c9c77b7f00a9ea4541ff6ce1b30b3364777423140bbebcdd27a6fb0d2d
+  output_artifact_path: review-board/model-routing-contract-gates-D.2-claude-adversarial.md
+  output_artifact_sha256: d766f44385e1b7ccb7f290a791810b1b6f6c29493d53f66246cd56e8fa894273
+  transcript_or_log_path: review-board/.raw/model-routing-contract-gates-D.2-claude-adversarial.r1.c20260620T062620Z.57716.65b4ae6dc063e9f97bd8fd1277f838fe.raw.txt
+  stderr_path: review-board/.raw/model-routing-contract-gates-D.2-claude-adversarial.r1.c20260620T062620Z.57716.65b4ae6dc063e9f97bd8fd1277f838fe.stderr.txt
+  stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  started_at: '2026-06-20T06:26:20Z'
+  ended_at: '2026-06-20T06:29:49Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/model-routing-contract-gates-dispatch-intent.yaml
+  dispatch_result_path: review-board/model-routing-contract-gates-dispatch-result.yaml
+  meta_orchestrator_family: codex
+  deliverable_author_family: codex
+  sequential_dispatch_caveat:
+    reason: PR82 strict-capable board rerun after AGY/Gemini provider-path timeout
+    timestamp: '2026-06-20T06:26:19Z'
+- run_id: model-routing-contract-gates-D.5-claude-verifier.r1.c20260620T062956Z.75371.b057562f3b24938cee577c06aede38b3-verifier
+  dispatch_id: model-routing-contract-gates-D.5-claude-verifier
+  capture_id: model-routing-contract-gates-D.5-claude-verifier.r1.c20260620T062956Z.75371.b057562f3b24938cee577c06aede38b3
+  deliverable_id: model-routing-contract-gates
+  phase: D.5
+  round: 1
+  role: verifier
+  family: claude
+  actual_executed_family: claude
+  provider: claude
+  template_id: 15-verifier
+  template_version: 1.0.0
+  prompt_sha256: 68a24f02c9c5d15c6c09bda6abffa9057d2130c1ef88797aba4260b516bc9492
+  input_artifact_sha256: 68a24f02c9c5d15c6c09bda6abffa9057d2130c1ef88797aba4260b516bc9492
+  output_artifact_path: review-board/model-routing-contract-gates-D.5-claude-verifier.md
+  output_artifact_sha256: e4c5f8c7de26d2757a15e4d0f49d337a7356c2430f7a81f8c17bad3ea1c936d7
+  transcript_or_log_path: review-board/.raw/model-routing-contract-gates-D.5-claude-verifier.r1.c20260620T062956Z.75371.b057562f3b24938cee577c06aede38b3.raw.txt
+  stderr_path: review-board/.raw/model-routing-contract-gates-D.5-claude-verifier.r1.c20260620T062956Z.75371.b057562f3b24938cee577c06aede38b3.stderr.txt
+  stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  started_at: '2026-06-20T06:29:57Z'
+  ended_at: '2026-06-20T06:31:39Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/model-routing-contract-gates-dispatch-intent.yaml
+  dispatch_result_path: review-board/model-routing-contract-gates-dispatch-result.yaml
+  meta_orchestrator_family: codex
+  deliverable_author_family: codex
+  sequential_dispatch_caveat:
+    reason: PR82 strict-capable board rerun after provider-path failures
+    timestamp: '2026-06-20T06:29:56Z'

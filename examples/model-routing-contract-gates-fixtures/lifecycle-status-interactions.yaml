@@ -1,0 +1,18 @@
+id: s1-lifecycle-status-interactions
+fixture_path: examples/model-routing-contract-gates-fixtures/lifecycle-status-interactions.yaml
+runner_output_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+runner_output_kind: structural
+captured_at: "2026-06-20T00:00:00Z"
+session_id: codex/model-routing-contract-gates
+exact_invocation: "python3 examples/model-routing-contract-gates-fixture.py"
+slice: S1 Contract and gate
+deliverable_id: model-routing-contract-gates
+proves:
+  - strict_p3_review_complete remains available for legacy missing-field receipts.
+  - provider_limited_fallback_complete and operator_judged_fallback_complete continue through existing category booleans.
+  - Explicit ineligible route tiers cannot certify strict-P3.
+mechanical_cases:
+  - lifecycle legacy-missing-fields remains strict-capable
+  - lifecycle self-asserted strict rejection
+  - lifecycle provider-limited status preserved
+  - lifecycle operator-judged status preserved

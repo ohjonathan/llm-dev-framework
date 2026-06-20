@@ -95,6 +95,15 @@
 #   - top-level p3_exception - optional structured record for the
 #     provider-limited-review-exception. Declarative in schema;
 #     mechanically consumed by verify-lifecycle-claim.sh --allow-warn.
+#
+# S1 model-routing contract gates (PR #80 follow-up) add no new
+# deliverable-manifest fields. Optional route metadata
+# (`serving_provider`, `wire_protocol`, `evidence_trust_tier`) lives on
+# dispatch results and lifecycle receipts, where verifiers derive or
+# clamp strict-P3 eligibility. Family/provider cardinality and
+# model_restrictions remain keyed by `family` or provider-stem lineage;
+# `serving_provider`, `execution_cli`, and `wire_protocol` are not
+# cardinality or restriction keys.
 
 $schema: "http://json-schema.org/draft-07/schema#"
 $id: "deliverable-manifest-v1"
@@ -837,6 +846,10 @@ properties:
             so `dispatch-family-review.sh` can reject blocked primary and
             fallback candidates before provider invocation and
             `verify-family-dispatch.sh` can re-check committed provenance.
+            S1 route metadata does not change this keying:
+            `serving_provider`, `execution_cli`, and `wire_protocol` are
+            ignored for model-restriction lookup; unknown policy keys still
+            fail closed when no dispatch family/stem matches them.
             Intent policy objects accept only `denied_models` and
             `allowed_models`; typoed keys fail closed.
             An opaque delegated default (`cli-default-unknown`) cannot prove

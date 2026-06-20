@@ -116,6 +116,11 @@ wire_protocol: openai-compatible
 operators and fixtures reason about OpenAI-compatible or Anthropic-compatible
 configuration, but it must not drive strict-P3 cardinality.
 
+Model restrictions remain keyed by `family` or provider-stem lineage, never by
+`serving_provider`, `execution_cli`, or `wire_protocol`. A policy key such as
+`neuralwatt` cannot restrict `family: glm` unless it is also an actual
+family/stem lineage key.
+
 OpenCode should be the first planned OpenAI-compatible CLI substrate to
 evaluate. Claude Code Router should be explored as a lower-trust routing path
 for using Claude Code as tooling rather than treating Claude Code as only a
@@ -197,8 +202,7 @@ Examples:
 
 - `anthropic` for Claude served by Anthropic.
 - `zai` for GLM served by Z.ai.
-- `neuralwatt` for GLM served by Neuralwatt, if direct verification confirms
-  prompt/completion data does not route to Z.ai.
+- `neuralwatt` for GLM served by Neuralwatt.
 - `selfhosted` for an operator-controlled local or cloud deployment.
 
 `serving_provider` must not become a strict-P3 cardinality axis. Three serving
@@ -449,6 +453,13 @@ Minimum live probe goals:
 - Confirm failure modes are classified for auth, endpoint, rate limit, timeout,
   server error, and invalid response when feasible.
 
+Serving-provider compliance claims belong in operator review and live-probe
+evidence, not in the `serving_provider` field definition. For example,
+Neuralwatt or any other third-party host must be reviewed for prompt/completion
+data path and retention behavior before operators treat that token as anything
+more than compliance metadata; that review does not by itself promote the route
+above `self-asserted-router`.
+
 Strict-P3 promotion requires more than a live probe for arbitrary routers. It
 also requires a review-board-approved trust-tier policy, named substrate
 exception, fixture matrix, and independent attestation mechanism when the route
@@ -520,7 +531,9 @@ optional notes.
    claude-code-router`, `execution_cli: claude` plus `router_substrate`, or a
    separate experimental bridge?
 9. How should model restrictions apply when `family` and `serving_provider`
-   are independent but cardinality remains family-derived?
+   are independent but cardinality remains family-derived? Answer for S1:
+   restrictions stay keyed by `family` / provider-stem lineage; serving-
+   provider keys fail as unknown policy keys.
 
 ## 15. Proposed Review Board Verdict Criteria
 

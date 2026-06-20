@@ -175,6 +175,7 @@ for intent_file in "${intent_files[@]}"; do
   # outcome via rc_overall.
   rc=0
   python3 - "$intent_file" "$result_file" "$mode" "$bundle" "$host_audit" "$adopter_root_override" "$manifest_override" <<'PY' || rc=$?
+import importlib.util
 import os, sys, yaml, hashlib, subprocess, re, unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
@@ -207,6 +208,25 @@ if not intent_path.is_absolute():
     intent_path = (Path.cwd() / intent_path).resolve()
 if not result_path.is_absolute():
     result_path = (Path.cwd() / result_path).resolve()
+
+
+def _load_lib_module(_lib_dir, _name):
+    _p = os.path.join(str(_lib_dir), _name + ".py")
+    if not os.path.isfile(_p):
+        sys.exit(
+            "verify-family-dispatch: framework _lib module missing: " + _p
+            + " — refusing to import from elsewhere"
+        )
+    _spec = importlib.util.spec_from_file_location("_llmdev_lib_" + _name, _p)
+    _mod = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(_mod)
+    return _mod
+
+
+_rt = _load_lib_module(bundle / "scripts" / "_lib", "route_trust")
+STRICT_P3_ELIGIBLE_TRUST_TIERS = _rt.STRICT_P3_ELIGIBLE_TRUST_TIERS
+ATTESTED_THIRD_PARTY_S1_PROBLEM = _rt.ATTESTED_THIRD_PARTY_S1_PROBLEM
+validate_route_trust_tier = _rt.validate_route_trust_tier
 
 
 def detect_repo_root(bundle_path, intent_path):
@@ -2602,6 +2622,27 @@ for d in dispatches:
                     )
             elif res.get("execution_cli") != exp_cli:
                 add_problem(f"execution_cli {res.get('execution_cli')!r} != expected {exp_cli!r}")
+    route_trust = validate_route_trust_tier(
+        family=fam,
+        execution_cli=res.get("execution_cli"),
+        serving_provider=res.get("serving_provider"),
+        wire_protocol=res.get("wire_protocol"),
+        stored_tier=res.get("evidence_trust_tier"),
+    )
+    for trust_problem in route_trust["problems"]:
+        add_problem(
+            f"route-trust: {trust_problem}",
+            advisory_ok=(trust_problem == ATTESTED_THIRD_PARTY_S1_PROBLEM),
+        )
+    if (
+        route_trust["explicit_or_route"]
+        and not advisory_only
+        and route_trust["effective_tier"] not in STRICT_P3_ELIGIBLE_TRUST_TIERS
+    ):
+        add_problem(
+            "route-trust: effective evidence_trust_tier "
+            f"{route_trust['effective_tier']!r} is not strict-P3 eligible"
+        )
     if res.get("model_id") != exp_model:
         add_problem(f"model_id {res.get('model_id')!r} != expected {exp_model!r}")
     add_model_restriction_problem("model_id", res.get("model_id"))

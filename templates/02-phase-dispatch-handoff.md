@@ -375,6 +375,9 @@ files co-located with the deliverable's review-board:
   # delegated defaults such as `cli-default-unknown` cannot prove either
   # allow-list or deny-list compliance. Policy objects accept only
   # `denied_models` and `allowed_models`; typoed keys fail closed.
+  # S1 contract gate: top-level keys remain family/provider-stem keys
+  # only. Do not key model_restrictions by `serving_provider`,
+  # `execution_cli`, or `wire_protocol`.
   model_restrictions:
     gemini:
       denied_models: [gemini-2.5-flash]
@@ -495,6 +498,9 @@ files co-located with the deliverable's review-board:
       role:                          <role>
       execution_provider:            <fam>              # MUST equal intent.expected_provider
       execution_cli:                 <cli>              # MUST equal intent.expected_cli; for family=gpt this is 'codex' (substrate)
+      serving_provider:              <anthropic|google|openai|...> | null  # S1 optional: compliance/data-boundary metadata only; never cardinality
+      wire_protocol:                 <anthropic-native|google-native|openai-compatible|...> | null  # S1 optional transport metadata; never cardinality
+      evidence_trust_tier:           <first-party-native|attested-third-party|self-asserted-router|legacy-unattested> | null  # S1 optional stored tier; verifier derives/clamps effective tier
       resolved_executable:           <absolute path on dispatch host>
       resolved_executable_realpath:  <symlink-resolved; basename matches wrapper allowlist regex; stem == execution_provider EXCEPT v1.6.1 F30 gpt-via-codex (stem=codex with execution_provider=gpt)>
       cli_version:                   <from --version>
@@ -741,6 +747,15 @@ files co-located with the deliverable's review-board:
   `family: gemini`), and do not encode model/SKU variants in
   `intent.family`; put them in `expected_model` or the receipt-side
   variant field when the wrapper is invoked with `--family-as`.
+- **S1 route metadata is eligibility metadata, not diversity.**
+  `execution_provider` remains the wrapper-owned dispatch/provider
+  contract checked against intent. Optional `serving_provider` names a
+  data/compliance boundary, optional `wire_protocol` names transport
+  shape, and optional `evidence_trust_tier` is verifier-derived or
+  clamped for strict-P3 eligibility. Missing legacy fields display as
+  `legacy-unattested` only. `serving_provider`, `execution_cli`, and
+  `wire_protocol` never count for family/provider cardinality and never
+  key model restrictions.
 - **Round-2+ prompt artifact-path preflight.** Any redispatch with
   `--round 2` or higher must cite the current `--artifact-path` in the
   canonical prompt before dispatch. `scripts/dispatch-family-review.sh`
