@@ -1,0 +1,519 @@
+#!/usr/bin/env python3
+"""Executable fixture for PR #80 S2 redaction and endpoint-origin audit."""
+
+import copy
+import hashlib
+import os
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+import yaml
+
+from _fixture_lib import bundle_root, run_expect, sha256_file
+
+
+ROOT = bundle_root(__file__)
+sys.path.insert(0, str(ROOT / "scripts" / "_lib"))
+from route_redaction import (  # noqa: E402
+    compare_s2_metadata,
+    scan_text_for_secrets,
+    validate_endpoint_origin,
+    validate_structured_redaction,
+)
+
+MODEL = "claude-3-5-sonnet"
+ZERO_SHA = "sha256:" + hashlib.sha256(b"").hexdigest()
+
+
+def rel(path):
+    return str(Path(path).resolve().relative_to(ROOT))
+
+
+def sha256_text(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def result_sha(path):
+    return "sha256:" + sha256_file(path)
+
+
+def write_yaml(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+
+
+def write_text(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+def first_party_route():
+    return {
+        "serving_provider": "anthropic",
+        "wire_protocol": "anthropic-native",
+        "evidence_trust_tier": "first-party-native",
+    }
+
+
+def redacted_endpoint(label="neuralwatt"):
+    return {
+        "endpoint_origin_redacted": True,
+        "endpoint_origin_hash": "sha256:" + sha256_text(f"endpoint:{label}"),
+        "endpoint_origin_label": label,
+    }
+
+
+def verdict_text(title, leak_text=""):
+    body = (
+        "---\n"
+        "phase: B.1\n"
+        "role: peer\n"
+        "family: claude\n"
+        "status: completed\n"
+        "evidence_labels_used:\n"
+        "  - static-inspection\n"
+        "---\n"
+        f"# {title}\n\n"
+        "Static inspection fixture artifact.\n"
+    )
+    if leak_text:
+        body += f"\n{leak_text}\n"
+    return body
+
+
+def build_dispatch_case(
+    root,
+    name,
+    *,
+    route=None,
+    artifact_leak="",
+    prompt_leak="",
+    raw_leak="",
+    stderr_leak="",
+):
+    case_dir = root / name
+    rb = case_dir / "review-board"
+    prompts = rb / ".prompts"
+    raw = rb / ".raw"
+    did = f"s2-{name}"
+    artifact = rb / f"{did}.md"
+    prompt = prompts / f"{did}.md"
+    raw_output = raw / f"{did}.raw.txt"
+    stderr = raw / f"{did}.stderr.txt"
+    intent = rb / f"{did}-dispatch-intent.yaml"
+    result = rb / f"{did}-dispatch-result.yaml"
+
+    artifact_text = verdict_text("S2 fixture verdict", artifact_leak)
+    prompt_text = "Review the S2 fixture artifact.\n" + prompt_leak
+    raw_text = artifact_text + raw_leak
+    stderr_text = stderr_leak
+
+    write_text(artifact, artifact_text)
+    write_text(prompt, prompt_text)
+    write_text(raw_output, raw_text)
+    write_text(stderr, stderr_text)
+
+    intent_doc = {
+        "manifest_version": "1.13.0",
+        "authoring_session_family": "claude",
+        "meta_orchestrator_family": "codex",
+        "deliverable_author_family": "codex",
+        "artifact_root": rel(rb),
+        "dispatches": [
+            {
+                "dispatch_id": did,
+                "family": "claude",
+                "role": "peer",
+                "review_mode": "focused-adversarial",
+                "expected_provider": "claude",
+                "expected_cli": "claude",
+                "expected_model": MODEL,
+                "expected_artifact": rel(artifact),
+                "evidence_cap": "static-inspection",
+                "dispatch_method": "external-cli",
+            }
+        ],
+    }
+
+    result_entry = {
+        "dispatch_id": did,
+        "capture_id": f"{did}-capture",
+        "round": 1,
+        "family": "claude",
+        "actual_executed_family": "claude",
+        "role": "peer",
+        "execution_provider": "claude",
+        "execution_cli": "claude",
+        "resolved_executable": "/usr/local/bin/claude",
+        "resolved_executable_realpath": "/usr/local/bin/claude",
+        "cli_version": "claude fixture",
+        "provider_probe_hash": f"sha256:{sha256_text('claude fixture')}",
+        "model_id": MODEL,
+        "command_argv_redacted": ["claude", "--model", MODEL, "<prompt>"],
+        "prompt_path": rel(prompt),
+        "prompt_sha256": result_sha(prompt),
+        "stdin_path": None,
+        "stdin_sha256": None,
+        "exit_code": 0,
+        "started_at": "2026-06-20T00:00:00Z",
+        "ended_at": "2026-06-20T00:00:01Z",
+        "raw_output_path": rel(raw_output),
+        "raw_output_hash": result_sha(raw_output),
+        "stderr_path": rel(stderr),
+        "stderr_hash": result_sha(stderr),
+        "artifact_path": rel(artifact),
+        "artifact_sha256": result_sha(artifact),
+        "evidence_cap": "static-inspection",
+        "evidence_labels_used": ["static-inspection"],
+        "evidence_cap_violations": 0,
+        "status": "completed",
+        "dispatch_method": "external-cli",
+        "test_mode": True,
+    }
+    if route:
+        result_entry.update(route)
+
+    write_yaml(intent, intent_doc)
+    write_yaml(result, {"results": [result_entry]})
+    return intent, result
+
+
+def build_advisory_endpoint_case(root, name, *, public=False):
+    route = {
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible",
+        "evidence_trust_tier": "self-asserted-router",
+        "command_env_redacted": {"OPENAI_API_KEY": "<redacted:env>"},
+    }
+    if public:
+        route.update(
+            {
+                "endpoint_origin_public": True,
+                "endpoint_origin_hash": "sha256:" + sha256_text("https://api.openai.com"),
+                "endpoint_origin_label": "openai",
+                "endpoint_origin_public_url": "https://api.openai.com",
+            }
+        )
+    else:
+        route.update(redacted_endpoint("neuralwatt"))
+
+    intent, result = build_dispatch_case(root, name, route=route)
+    intent_doc = yaml.safe_load(intent.read_text(encoding="utf-8"))
+    result_doc = yaml.safe_load(result.read_text(encoding="utf-8"))
+    dispatch = intent_doc["dispatches"][0]
+    advisory = result_doc["results"][0]
+    did = dispatch["dispatch_id"]
+    superseder_id = f"{did}-superseder"
+
+    case_dir = root / name
+    rb = case_dir / "review-board"
+    clean_artifact = rb / f"{superseder_id}.md"
+    clean_prompt = rb / ".prompts" / f"{superseder_id}.md"
+    clean_raw = rb / ".raw" / f"{superseder_id}.raw.txt"
+    clean_stderr = rb / ".raw" / f"{superseder_id}.stderr.txt"
+    clean_artifact_text = verdict_text("S2 superseding verdict")
+    write_text(clean_artifact, clean_artifact_text)
+    write_text(clean_prompt, "Review the S2 fixture superseder.\n")
+    write_text(clean_raw, clean_artifact_text)
+    write_text(clean_stderr, "")
+
+    dispatch.update(
+        {
+            "advisory_only": True,
+            "advisory_reason": "fixture pins S2 lower-trust route redaction behavior",
+            "superseded_by_dispatch_id": superseder_id,
+            "supersession_mode": "same_family",
+        }
+    )
+    superseding_dispatch = copy.deepcopy(dispatch)
+    for key in ("advisory_only", "advisory_reason", "superseded_by_dispatch_id", "supersession_mode"):
+        superseding_dispatch.pop(key, None)
+    superseding_dispatch["dispatch_id"] = superseder_id
+    superseding_dispatch["expected_artifact"] = rel(clean_artifact)
+    intent_doc["dispatches"].append(superseding_dispatch)
+
+    superseding_result = copy.deepcopy(advisory)
+    for key in (
+        "serving_provider",
+        "wire_protocol",
+        "evidence_trust_tier",
+        "command_env_redacted",
+        "provider_config_redacted",
+        "endpoint_origin_redacted",
+        "endpoint_origin_hash",
+        "endpoint_origin_label",
+        "endpoint_origin_public",
+        "endpoint_origin_public_url",
+    ):
+        superseding_result.pop(key, None)
+    superseding_result.update(
+        {
+            "dispatch_id": superseder_id,
+            "capture_id": f"{superseder_id}-capture",
+            "prompt_path": rel(clean_prompt),
+            "prompt_sha256": result_sha(clean_prompt),
+            "raw_output_path": rel(clean_raw),
+            "raw_output_hash": result_sha(clean_raw),
+            "stderr_path": rel(clean_stderr),
+            "stderr_hash": ZERO_SHA,
+            "artifact_path": rel(clean_artifact),
+            "artifact_sha256": result_sha(clean_artifact),
+        }
+    )
+    result_doc["results"].append(superseding_result)
+    write_yaml(intent, intent_doc)
+    write_yaml(result, result_doc)
+    return intent, result
+
+
+def run_dispatch_case(tmp_root, failures, name, expect_rc, *, route=None, must_contain=None, **kwargs):
+    intent, result = build_dispatch_case(tmp_root, name, route=route, **kwargs)
+    return run_verified_case(failures, name, expect_rc, intent, result, must_contain)
+
+
+def run_verified_case(failures, name, expect_rc, intent, result, must_contain=None):
+    proc = run_expect(
+        [
+            "bash",
+            "scripts/verify-family-dispatch.sh",
+            "--allow-pending",
+            "--intent",
+            str(intent),
+            "--result",
+            str(result),
+            "--adopter-root",
+            str(ROOT),
+        ],
+        expect_rc,
+        f"family-dispatch {name}",
+        failures,
+        cwd=ROOT,
+    )
+    combined = proc.stdout + proc.stderr
+    if must_contain:
+        needles = [must_contain] if isinstance(must_contain, str) else list(must_contain)
+        for needle in needles:
+            if needle in combined:
+                print(f"  PASS {name} diagnostic contains {needle!r}")
+            else:
+                print(f"  FAIL {name} diagnostic missing {needle!r}")
+                failures.append(f"{name}-diagnostic-{needle}")
+    return proc
+
+
+def expect_helper_problem(failures, name, problems, needles):
+    combined = "\n".join(problems)
+    if problems and all(needle in combined for needle in needles):
+        print(f"  PASS helper {name}")
+        return
+    print(f"  FAIL helper {name}")
+    print(f"    problems={problems!r}")
+    print(f"    expected needles={needles!r}")
+    failures.append(f"helper-{name}")
+
+
+def main():
+    print("::: model-routing-redaction-fixture :::")
+    failures = []
+    safe_digest = "sha256:" + ("a" * 64)
+    short_entropy = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789"
+    expect_helper_problem(
+        failures,
+        "safe-digest-does-not-hide-later-high-entropy-token",
+        scan_text_for_secrets(f"{safe_digest} {short_entropy}", "helper-text"),
+        ["secret-redaction", "high-entropy"],
+    )
+    expect_helper_problem(
+        failures,
+        "prefixed-query-secret-key",
+        validate_structured_redaction(
+            {"endpoint": "https://api.example.com/chat?google_api_key=fixture"},
+            "helper-query",
+        ),
+        ["secret-redaction", "secret-bearing-url"],
+    )
+    expect_helper_problem(
+        failures,
+        "embedded-json-secret-key",
+        validate_structured_redaction(
+            {"snapshot": '{"OPENAI_API_KEY":"fixture"}'},
+            "helper-json",
+        ),
+        ["secret-redaction", "OPENAI_API_KEY"],
+    )
+    expect_helper_problem(
+        failures,
+        "public-link-local-host-rejected",
+        validate_endpoint_origin(
+            {
+                "endpoint_origin_public": True,
+                "endpoint_origin_hash": "sha256:" + sha256_text("https://169.254.169.254"),
+                "endpoint_origin_label": "metadata",
+                "endpoint_origin_public_url": "https://169.254.169.254",
+            },
+            label="helper-public",
+        ),
+        ["endpoint-origin", "private host"],
+    )
+    expect_helper_problem(
+        failures,
+        "receipt-dispatch-s2-metadata-diff",
+        compare_s2_metadata(
+            {"command_env_redacted": {"OPENAI_API_KEY": "<redacted:env>"}},
+            {"command_env_redacted": {"OPENAI_API_KEY": "<redacted:secret>"}},
+            "helper-parity",
+        ),
+        ["secret-redaction", "differs"],
+    )
+    with tempfile.TemporaryDirectory(
+        prefix=".model-routing-redaction-", dir=ROOT / "examples"
+    ) as td:
+        tmp_root = Path(td)
+        safe_route = {
+            **first_party_route(),
+            "command_env_redacted": {
+                "OPENAI_API_KEY": "<redacted:env>",
+                "ANTHROPIC_AUTH_TOKEN": "<redacted:secret>",
+            },
+            "provider_config_redacted": {
+                "headers": {"Authorization": "<secret-redacted>"},
+                "base_url": "<redacted>",
+            },
+        }
+        run_dispatch_case(tmp_root, failures, "happy-redacted", 0, route=safe_route)
+
+        leaked_key = {
+            **first_party_route(),
+            "command_env_redacted": {"OPENAI_API_KEY": "sk-test1234567890abcdef"},
+        }
+        run_dispatch_case(
+            tmp_root,
+            failures,
+            "known-env-leak",
+            1,
+            route=leaked_key,
+            must_contain=["secret-redaction", "unredacted"],
+        )
+
+        bearer = {
+            **first_party_route(),
+            "provider_config_redacted": {
+                "headers": {"Authorization": "Bearer abcdefghijklmnopqrstuvwxyz123456"}
+            },
+        }
+        run_dispatch_case(
+            tmp_root,
+            failures,
+            "bearer-header-leak",
+            1,
+            route=bearer,
+            must_contain=["secret-redaction", "bearer"],
+        )
+
+        high_entropy = {
+            **first_party_route(),
+            "provider_config_redacted": {
+                "opaque": "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_QWERTY"
+            },
+        }
+        run_dispatch_case(
+            tmp_root,
+            failures,
+            "high-entropy-leak",
+            1,
+            route=high_entropy,
+            must_contain=["secret-redaction", "high-entropy"],
+        )
+
+        secret_url = {
+            **first_party_route(),
+            "provider_config_redacted": {
+                "endpoint": "https://api.example.com/v1/chat?api_key=fixture-token"
+            },
+        }
+        run_dispatch_case(
+            tmp_root,
+            failures,
+            "secret-bearing-url",
+            1,
+            route=secret_url,
+            must_contain=["secret-bearing-url", "secret-redaction"],
+        )
+
+        endpoint_intent, endpoint_result = build_advisory_endpoint_case(
+            tmp_root, "endpoint-redacted-hash", public=False
+        )
+        run_verified_case(
+            failures,
+            "endpoint-redacted-hash",
+            0,
+            endpoint_intent,
+            endpoint_result,
+        )
+
+        raw_endpoint = {
+            **first_party_route(),
+            "endpoint_origin": "https://tenant42.internal.example.com/openai",
+        }
+        run_dispatch_case(
+            tmp_root,
+            failures,
+            "raw-endpoint-leak",
+            1,
+            route=raw_endpoint,
+            must_contain=["endpoint-origin", "unredacted"],
+        )
+
+        public_intent, public_result = build_advisory_endpoint_case(
+            tmp_root, "public-endpoint-optout", public=True
+        )
+        run_verified_case(
+            failures,
+            "public-endpoint-optout",
+            0,
+            public_intent,
+            public_result,
+        )
+
+        file_scan_route = {
+            **first_party_route(),
+            "command_env_redacted": {"OPENAI_API_KEY": "<redacted:env>"},
+        }
+        run_dispatch_case(
+            tmp_root,
+            failures,
+            "file-surface-leak",
+            1,
+            route=file_scan_route,
+            artifact_leak="Authorization: Bearer fileartifacttoken123456",
+            prompt_leak="OPENAI_API_KEY=sk-prompt1234567890abcdef\n",
+            raw_leak="\nJWT eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJmaXh0dXJlIn0.signaturepart\n",
+            stderr_leak="stderr token AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_QWERTY\n",
+            must_contain=["secret-redaction", "bearer", "high-entropy"],
+        )
+
+        run_expect(
+            ["python3", "examples/model-routing-contract-gates-fixture.py"],
+            0,
+            "S1 invariants preserved",
+            failures,
+            cwd=ROOT,
+        )
+
+    for leftover in (ROOT / "examples").glob(".model-routing-redaction-*"):
+        if leftover.is_dir():
+            shutil.rmtree(leftover, ignore_errors=True)
+
+    if failures:
+        print("model-routing-redaction-fixture: FAIL")
+        for failure in failures:
+            print(f"  - {failure}")
+        return 1
+    print("model-routing-redaction-fixture: OK")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,385 @@
+results:
+- dispatch_id: model-routing-redaction-D.2-claude-peer
+  capture_id: model-routing-redaction-D.2-claude-peer.r1.c20260620T132322Z.86150.5dcf0de1ebd5cc709cb408b08566f1e9
+  round: 1
+  family: claude
+  actual_executed_family: claude
+  role: peer
+  execution_provider: claude
+  execution_cli: claude
+  resolved_executable: /Users/jonathanoh/.local/bin/claude
+  resolved_executable_realpath: /Users/jonathanoh/.local/share/claude/versions/2.1.181
+  cli_version: 2.1.181 (Claude Code)
+  provider_probe_hash: sha256:ebcf59d62e7fe50f021c6f86d133b39e5a3c557ca86bd221466a388effb444e3
+  model_id: auto
+  resolved_model: opus
+  model_probe_command: claude --help 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | sort
+    -u
+  model_candidate_list:
+  - opus
+  - sonnet
+  model_selection_rule: claude-cli-alias-strongest
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - claude
+  - --permission-mode
+  - bypassPermissions
+  - --add-dir
+  - .
+  - -p
+  - <prompt-body-redacted>
+  - --model
+  - opus
+  prompt_path: review-board/.prompts/model-routing-redaction-D.2-claude-peer.r1.c20260620T132322Z.86150.5dcf0de1ebd5cc709cb408b08566f1e9.md
+  prompt_sha256: sha256:29f6cc85b0b855290136458312efb3b27c95b7c18f3cdae09dd49fa9d5d3ddcc
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-06-20T13:23:23Z'
+  ended_at: '2026-06-20T13:28:00Z'
+  raw_output_path: review-board/.raw/model-routing-redaction-D.2-claude-peer.r1.c20260620T132322Z.86150.5dcf0de1ebd5cc709cb408b08566f1e9.raw.txt
+  raw_output_hash: sha256:6d71b07e0235bb6513ccda92431a3a91b75aec41e4664718ff7f5af8a1d80882
+  stderr_path: review-board/.raw/model-routing-redaction-D.2-claude-peer.r1.c20260620T132322Z.86150.5dcf0de1ebd5cc709cb408b08566f1e9.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/model-routing-redaction-D.2-claude-peer.md
+  artifact_sha256: sha256:d37fa20d0246e1b1c91c97435b217603e602b05342b953ffc3c1e9e29d703221
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: opus
+  model_used: opus
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: opus
+    exit_code: 0
+    started_at: '2026-06-20T13:23:23Z'
+    ended_at: '2026-06-20T13:28:00Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: S2 review-board dispatches run sequentially in this implementation session
+    timestamp: '2026-06-20T13:23:22Z'
+  intent_model_restrictions:
+    family: claude
+    execution_cli: claude
+    denied_models: []
+    allowed_models: []
+    active: false
+- dispatch_id: model-routing-redaction-D.2-gemini-adversarial
+  capture_id: model-routing-redaction-D.2-gemini-adversarial.r1.c20260620T132809Z.88798.a3186ee0c8d2ec82c13b54d3607c43eb
+  round: 1
+  family: gemini
+  actual_executed_family: gemini
+  role: adversarial
+  execution_provider: gemini
+  execution_cli: agy
+  resolved_executable: /Users/jonathanoh/.local/bin/agy
+  resolved_executable_realpath: /Users/jonathanoh/.local/bin/agy
+  cli_version: 1.0.10
+  provider_probe_hash: sha256:aeff856af84f6fd019532674cd9e77aaa9865ccff9f4a412c408323a66753168
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - agy
+  - --sandbox
+  - --print
+  - --print-timeout
+  - 10m
+  prompt_path: review-board/.prompts/model-routing-redaction-D.2-gemini-adversarial.r1.c20260620T132809Z.88798.a3186ee0c8d2ec82c13b54d3607c43eb.md
+  prompt_sha256: sha256:574dff3670fdf65b6f0ca8be3eee17fb3c67f2a151976e16109dbb11eb00c2d6
+  stdin_path: review-board/.prompts/model-routing-redaction-D.2-gemini-adversarial.r1.c20260620T132809Z.88798.a3186ee0c8d2ec82c13b54d3607c43eb.md
+  stdin_sha256: sha256:574dff3670fdf65b6f0ca8be3eee17fb3c67f2a151976e16109dbb11eb00c2d6
+  exit_code: 1
+  started_at: '2026-06-20T13:28:11Z'
+  ended_at: '2026-06-20T13:33:14Z'
+  raw_output_path: review-board/.raw/model-routing-redaction-D.2-gemini-adversarial.r1.c20260620T132809Z.88798.a3186ee0c8d2ec82c13b54d3607c43eb.raw.txt
+  raw_output_hash: sha256:d862f40d35e971be3f7d906b7d89c15856818c22e644f942940219c4ff14890a
+  stderr_path: review-board/.raw/model-routing-redaction-D.2-gemini-adversarial.r1.c20260620T132809Z.88798.a3186ee0c8d2ec82c13b54d3607c43eb.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: static-inspection
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/model-routing-redaction-D.2-gemini-adversarial.md
+  artifact_sha256: sha256:d862f40d35e971be3f7d906b7d89c15856818c22e644f942940219c4ff14890a
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 1
+    started_at: '2026-06-20T13:28:11Z'
+    ended_at: '2026-06-20T13:33:14Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: false
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_stdout
+  artifact_write_conflict: true
+  artifact_prewrite_sha256: sha256:1f07b54c2289d142ee5e68c70dcf764815479eee8c226a978c028737752d1125
+  sequential_dispatch_caveat:
+    reason: S2 review-board dispatches run sequentially in this implementation session
+    timestamp: '2026-06-20T13:28:09Z'
+  credential_class: unknown
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: agy
+    denied_models: []
+    allowed_models: []
+    active: false
+  gemini_via_agy_substrate: true
+  agy_dispatch_fatal_class: timeout
+  superseded_by_capture_id: model-routing-redaction-D.2-gemini-adversarial.r1.c20260620T133426Z.9472.422b5718f4d8dbdc901dc9f74b4c8907
+  superseded_at: '2026-06-20T13:38:22Z'
+  supersession_reason: redispatch round 1
+- dispatch_id: model-routing-redaction-D.2-gemini-adversarial
+  capture_id: model-routing-redaction-D.2-gemini-adversarial.r1.c20260620T133426Z.9472.422b5718f4d8dbdc901dc9f74b4c8907
+  round: 1
+  family: gemini
+  actual_executed_family: gemini
+  role: adversarial
+  execution_provider: gemini
+  execution_cli: agy
+  resolved_executable: /Users/jonathanoh/.local/bin/agy
+  resolved_executable_realpath: /Users/jonathanoh/.local/bin/agy
+  cli_version: 1.0.10
+  provider_probe_hash: sha256:aeff856af84f6fd019532674cd9e77aaa9865ccff9f4a412c408323a66753168
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - agy
+  - --sandbox
+  - --print
+  - --print-timeout
+  - 20m
+  prompt_path: review-board/.prompts/model-routing-redaction-D.2-gemini-adversarial.r1.c20260620T133426Z.9472.422b5718f4d8dbdc901dc9f74b4c8907.md
+  prompt_sha256: sha256:2ca23cf5c6ccadd752fe1a1f7de5502373b6ceaf6d2b3ea38a10a59f201e46e5
+  stdin_path: review-board/.prompts/model-routing-redaction-D.2-gemini-adversarial.r1.c20260620T133426Z.9472.422b5718f4d8dbdc901dc9f74b4c8907.md
+  stdin_sha256: sha256:2ca23cf5c6ccadd752fe1a1f7de5502373b6ceaf6d2b3ea38a10a59f201e46e5
+  exit_code: 0
+  started_at: '2026-06-20T13:34:28Z'
+  ended_at: '2026-06-20T13:38:22Z'
+  raw_output_path: review-board/.raw/model-routing-redaction-D.2-gemini-adversarial.r1.c20260620T133426Z.9472.422b5718f4d8dbdc901dc9f74b4c8907.raw.txt
+  raw_output_hash: sha256:be0f57dc48c0b2b78a27b88085513cbcf02b80d5e07910e18165a719117c5f2f
+  stderr_path: review-board/.raw/model-routing-redaction-D.2-gemini-adversarial.r1.c20260620T133426Z.9472.422b5718f4d8dbdc901dc9f74b4c8907.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: static-inspection
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/model-routing-redaction-D.2-gemini-adversarial.md
+  artifact_sha256: sha256:be0f57dc48c0b2b78a27b88085513cbcf02b80d5e07910e18165a719117c5f2f
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-06-20T13:34:28Z'
+    ended_at: '2026-06-20T13:38:22Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: false
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_stdout
+  artifact_write_conflict: true
+  artifact_prewrite_sha256: sha256:81de2d2a96505e6ee52c8c736dfdadbb9ba00fd59216f6a3b6fe8c9c6d55133a
+  sequential_dispatch_caveat:
+    reason: S2 review-board dispatches run sequentially in this implementation session
+    timestamp: '2026-06-20T13:34:26Z'
+  credential_class: unknown
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: agy
+    denied_models: []
+    allowed_models: []
+    active: false
+  gemini_via_agy_substrate: true
+  supersedes_capture_ids:
+  - model-routing-redaction-D.2-gemini-adversarial.r1.c20260620T132809Z.88798.a3186ee0c8d2ec82c13b54d3607c43eb
+  superseded_by_capture_id: model-routing-redaction-D.2-gemini-adversarial.r1.c20260620T134503Z.43612.a29ef5faf6ca03c470e8909a812a4caf
+  superseded_at: '2026-06-20T13:50:07Z'
+  supersession_reason: redispatch round 1
+- dispatch_id: model-routing-redaction-D.2-gemini-adversarial
+  capture_id: model-routing-redaction-D.2-gemini-adversarial.r1.c20260620T134503Z.43612.a29ef5faf6ca03c470e8909a812a4caf
+  round: 1
+  family: gemini
+  actual_executed_family: gemini
+  role: adversarial
+  execution_provider: gemini
+  execution_cli: agy
+  resolved_executable: /Users/jonathanoh/.local/bin/agy
+  resolved_executable_realpath: /Users/jonathanoh/.local/bin/agy
+  cli_version: 1.0.10
+  provider_probe_hash: sha256:aeff856af84f6fd019532674cd9e77aaa9865ccff9f4a412c408323a66753168
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - agy
+  - --sandbox
+  - --print
+  - --print-timeout
+  - 20m
+  prompt_path: review-board/.prompts/model-routing-redaction-D.2-gemini-adversarial.r1.c20260620T134503Z.43612.a29ef5faf6ca03c470e8909a812a4caf.md
+  prompt_sha256: sha256:606a0959614bf73dafffdfc591271efd766bd16f1f9b49243aa5eb69aae04aec
+  stdin_path: review-board/.prompts/model-routing-redaction-D.2-gemini-adversarial.r1.c20260620T134503Z.43612.a29ef5faf6ca03c470e8909a812a4caf.md
+  stdin_sha256: sha256:606a0959614bf73dafffdfc591271efd766bd16f1f9b49243aa5eb69aae04aec
+  exit_code: 1
+  started_at: '2026-06-20T13:45:05Z'
+  ended_at: '2026-06-20T13:50:07Z'
+  raw_output_path: review-board/.raw/model-routing-redaction-D.2-gemini-adversarial.r1.c20260620T134503Z.43612.a29ef5faf6ca03c470e8909a812a4caf.raw.txt
+  raw_output_hash: sha256:e6a703804d69e254149d7857de5965cdf2c734478053872b33cd011237689bd9
+  stderr_path: review-board/.raw/model-routing-redaction-D.2-gemini-adversarial.r1.c20260620T134503Z.43612.a29ef5faf6ca03c470e8909a812a4caf.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: static-inspection
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/model-routing-redaction-D.2-gemini-adversarial.md
+  artifact_sha256: sha256:e6a703804d69e254149d7857de5965cdf2c734478053872b33cd011237689bd9
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 1
+    started_at: '2026-06-20T13:45:05Z'
+    ended_at: '2026-06-20T13:50:07Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: false
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_stdout
+  artifact_write_conflict: true
+  artifact_prewrite_sha256: sha256:be0f57dc48c0b2b78a27b88085513cbcf02b80d5e07910e18165a719117c5f2f
+  sequential_dispatch_caveat:
+    reason: S2 review-board dispatches run sequentially in this implementation session
+    timestamp: '2026-06-20T13:45:03Z'
+  credential_class: unknown
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: agy
+    denied_models: []
+    allowed_models: []
+    active: false
+  gemini_via_agy_substrate: true
+  agy_dispatch_fatal_class: timeout
+  supersedes_capture_ids:
+  - model-routing-redaction-D.2-gemini-adversarial.r1.c20260620T133426Z.9472.422b5718f4d8dbdc901dc9f74b4c8907
+  superseded_by_capture_id: model-routing-redaction-D.2-gemini-adversarial.r1.c20260620T135050Z.54556.6521bf9274c8fa176862cfc6c12d3552
+  superseded_at: '2026-06-20T13:50:54Z'
+  supersession_reason: redispatch round 1
+- dispatch_id: model-routing-redaction-D.2-gemini-adversarial
+  capture_id: model-routing-redaction-D.2-gemini-adversarial.r1.c20260620T135050Z.54556.6521bf9274c8fa176862cfc6c12d3552
+  round: 1
+  family: gemini
+  actual_executed_family: gemini
+  role: adversarial
+  execution_provider: gemini
+  execution_cli: gemini
+  resolved_executable: /opt/homebrew/bin/gemini
+  resolved_executable_realpath: /opt/homebrew/Cellar/gemini-cli/0.44.0/libexec/lib/node_modules/@google/gemini-cli/bundle/gemini.js
+  cli_version: 0.44.0
+  provider_probe_hash: sha256:99baa89c145382ab7fe63b66e7aa650d76f8293fde6ce8c3d6c486a7dc45ceca
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - gemini
+  - -p
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/model-routing-redaction-D.2-gemini-adversarial.r1.c20260620T135050Z.54556.6521bf9274c8fa176862cfc6c12d3552.md
+  prompt_sha256: sha256:606a0959614bf73dafffdfc591271efd766bd16f1f9b49243aa5eb69aae04aec
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 1
+  started_at: '2026-06-20T13:50:51Z'
+  ended_at: '2026-06-20T13:50:54Z'
+  raw_output_path: review-board/.raw/model-routing-redaction-D.2-gemini-adversarial.r1.c20260620T135050Z.54556.6521bf9274c8fa176862cfc6c12d3552.raw.txt
+  raw_output_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  stderr_path: review-board/.raw/model-routing-redaction-D.2-gemini-adversarial.r1.c20260620T135050Z.54556.6521bf9274c8fa176862cfc6c12d3552.stderr.txt
+  stderr_hash: sha256:e8ee1451a01d98698e6a01b863c1b46762eb26c90d2b98247551fe2ca18dc981
+  evidence_cap: static-inspection
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/model-routing-redaction-D.2-gemini-adversarial.md
+  artifact_sha256: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 1
+    started_at: '2026-06-20T13:50:51Z'
+    ended_at: '2026-06-20T13:50:54Z'
+    detected_429: false
+    stderr_tail_200: "opt/homebrew/Cellar/gemini-cli/0.44.0/libexec/lib/node_modules/@google/gemini-cli/bundle/chunk-BE42OOYM.js:307452:5)\n\
+      \    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"
+    stdout_substantive: false
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_stdout
+  artifact_write_conflict: true
+  artifact_prewrite_sha256: sha256:e6a703804d69e254149d7857de5965cdf2c734478053872b33cd011237689bd9
+  sequential_dispatch_caveat:
+    reason: S2 review-board dispatches run sequentially in this implementation session
+    timestamp: '2026-06-20T13:50:50Z'
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: gemini
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - model-routing-redaction-D.2-gemini-adversarial.r1.c20260620T134503Z.43612.a29ef5faf6ca03c470e8909a812a4caf

@@ -1,0 +1,16 @@
+id: s2-endpoint-origin-audit
+fixture_path: examples/model-routing-redaction-fixtures/endpoint-origin-audit.yaml
+runner_output_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+runner_output_kind: structural
+captured_at: "2026-06-20T00:00:00Z"
+session_id: codex/model-routing-redaction
+exact_invocation: "python3 examples/model-routing-redaction-fixture.py"
+slice: S2 Redaction
+deliverable_id: model-routing-redaction
+proves:
+  - Redacted endpoint origins pass only with sha256 hashes and coarse labels.
+  - Raw endpoint origins fail unless a public non-secret origin is explicitly disclosed.
+mechanical_cases:
+  - endpoint-redacted-hash
+  - raw-endpoint-leak
+  - public-endpoint-optout

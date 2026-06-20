@@ -31,6 +31,14 @@ def result_sha(path):
     return "sha256:" + sha256_file(path)
 
 
+def redacted_endpoint(label="third-party"):
+    return {
+        "endpoint_origin_redacted": True,
+        "endpoint_origin_hash": "sha256:" + sha256_text(f"endpoint:{label}"),
+        "endpoint_origin_label": label,
+    }
+
+
 def write_yaml(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
@@ -152,6 +160,7 @@ def build_advisory_attested_case(root, name):
         "serving_provider": "anthropic",
         "wire_protocol": "anthropic-native",
         "evidence_trust_tier": "attested-third-party",
+        **redacted_endpoint("anthropic"),
     }
     intent, result = build_dispatch_case(root, name, route=advisory_route)
     intent_doc = yaml.safe_load(intent.read_text(encoding="utf-8"))
@@ -320,6 +329,7 @@ def run_lifecycle_cases(tmp_root, failures):
             "serving_provider": "neuralwatt",
             "wire_protocol": "openai-compatible",
             "evidence_trust_tier": "self-asserted-router",
+            **redacted_endpoint("neuralwatt"),
         }
     )
     write_yaml(forged_receipts, doc)
@@ -355,6 +365,7 @@ def run_lifecycle_cases(tmp_root, failures):
             "serving_provider": "anthropic",
             "wire_protocol": "anthropic-native",
             "evidence_trust_tier": "attested-third-party",
+            **redacted_endpoint("anthropic"),
         }
     )
     write_yaml(attested_receipts, doc)
@@ -436,6 +447,14 @@ def run_lifecycle_cases(tmp_root, failures):
             "blocked_evidence_sha256": sha256_file(blockage),
             "fallback_route": "mechanical stub fixture; warning-only",
         }
+        receipt.update(
+            {
+                "serving_provider": "neuralwatt",
+                "wire_protocol": "openai-compatible",
+                "evidence_trust_tier": "self-asserted-router",
+                **redacted_endpoint("neuralwatt"),
+            }
+        )
         break
     write_yaml(stub_receipts, stub_doc)
 
@@ -448,6 +467,7 @@ def run_lifecycle_cases(tmp_root, failures):
                 "serving_provider": "neuralwatt",
                 "wire_protocol": "openai-compatible",
                 "evidence_trust_tier": "self-asserted-router",
+                **redacted_endpoint("neuralwatt"),
             }
         )
         break
@@ -571,6 +591,7 @@ def main():
                 "serving_provider": "neuralwatt",
                 "wire_protocol": "openai-compatible",
                 "evidence_trust_tier": "first-party-native",
+                **redacted_endpoint("neuralwatt"),
             },
             must_contain="overstates verifier-derived route trust",
         )
@@ -583,6 +604,7 @@ def main():
                 "serving_provider": "neuralwatt",
                 "wire_protocol": "openai-compatible",
                 "evidence_trust_tier": "self-asserted-router",
+                **redacted_endpoint("neuralwatt"),
             },
             must_contain="not strict-P3 eligible",
         )
@@ -595,6 +617,7 @@ def main():
                 "serving_provider": "anthropic",
                 "wire_protocol": "anthropic-native",
                 "evidence_trust_tier": "attested-third-party",
+                **redacted_endpoint("anthropic"),
             },
             must_contain="no S1 attestation mechanism",
         )

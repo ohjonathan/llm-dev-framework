@@ -1,0 +1,68 @@
+manifest_version: "1.13.0"
+authoring_session_family: gpt
+meta_orchestrator_family: codex
+deliverable_author_family: codex
+artifact_root: review-board
+strict_p3_claim: false
+review_board_classification:
+  mode: implementation_review_non_strict_p3
+  strict_p3_certified: false
+  rationale: "Completed S2 board seats use Claude, Gemini, and GPT via Codex. The implementation/meta-orchestrator family is Codex, while authoring_session_family is GPT only to satisfy the framework P14 literal-model contract for the GPT-via-Codex dispatch bundle. GPT shares the OpenAI provider equivalence class with the Codex implementation author, so this is review-board completion evidence, not strict-P3 lifecycle certification."
+
+dispatches:
+  - dispatch_id: model-routing-redaction-D.2-claude-peer
+    family: claude
+    role: peer
+    review_mode: redaction-peer-alignment
+    expected_provider: claude
+    expected_cli: claude
+    expected_model: auto
+    expected_artifact: review-board/model-routing-redaction-D.2-claude-peer.md
+    prompt_path: review-board/.prompts/model-routing-redaction-D.2-claude-peer.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Peer/alignment review of PR #80 S2 redaction and endpoint-origin verifier
+      behavior. Focus on implementation correctness, schema/template/doc
+      alignment, no runtime-scope creep, and no trust-tier/cardinality drift.
+    status: pending
+
+  - dispatch_id: model-routing-redaction-D.2-gemini-adversarial
+    family: gemini
+    role: adversarial
+    review_mode: redaction-security-adversarial
+    expected_provider: gemini
+    expected_cli: gemini
+    legacy_execution_cli_override_reason: "AGY substrate produced repeated timeout/non-verdict captures for this S2 board; direct Gemini CLI is used as a same-family reviewer retry, not as runtime support."
+    expected_model: auto
+    expected_artifact: review-board/model-routing-redaction-D.2-gemini-adversarial.md
+    prompt_path: review-board/.prompts/model-routing-redaction-D.2-gemini-adversarial.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Security-adversarial review of the S2 helper, verifier integrations, and
+      fixtures. Stress false negatives, false positives, forged markers,
+      structured parsing, endpoint audit leakage, file-surface scanning, and
+      public endpoint opt-out constraints.
+    status: pending
+
+  - dispatch_id: model-routing-redaction-D.5-gpt-verifier
+    family: gpt
+    role: verifier
+    review_mode: redaction-verifier-consolidator
+    expected_provider: gpt
+    expected_cli: codex
+    expected_model: gpt-5
+    expected_artifact: review-board/model-routing-redaction-D.5-gpt-verifier.md
+    prompt_path: review-board/.prompts/model-routing-redaction-D.5-gpt-verifier.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      GPT-via-Codex verifier/consolidator for the completed S2 implementation
+      and review-board evidence. Verify the targeted fixture and dispatch
+      contract where practical, consolidate reviewer findings, and preserve the
+      no-runtime-support boundary.
+    status: pending

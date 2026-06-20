@@ -501,6 +501,13 @@ files co-located with the deliverable's review-board:
       serving_provider:              <anthropic|google|openai|...> | null  # S1 optional: compliance/data-boundary metadata only; never cardinality
       wire_protocol:                 <anthropic-native|google-native|openai-compatible|...> | null  # S1 optional transport metadata; never cardinality
       evidence_trust_tier:           <first-party-native|attested-third-party|self-asserted-router|legacy-unattested> | null  # S1 optional stored tier; verifier derives/clamps effective tier
+      command_env_redacted:          {OPENAI_API_KEY: <redacted:env>, ...} | null  # S2 optional parsed env snapshot; secret keys require explicit redaction markers
+      provider_config_redacted:      {...} | null  # S2 optional parsed config snapshot; verifiers reject secret-shaped values and raw secret-bearing URLs
+      endpoint_origin_redacted:      true | null   # S2 default for non-first-party/router origins; raw endpoint is not stored
+      endpoint_origin_hash:          sha256:<hash> | null  # S2 binds the original origin without revealing tenant/internal/region/secrets
+      endpoint_origin_label:         <coarse-token> | null  # S2 coarse audit label, not a raw hostname, tenant, or region
+      endpoint_origin_public:        true | null   # S2 explicit opt-out only for public non-secret HTTPS origins
+      endpoint_origin_public_url:    https://<public-origin> | null  # S2 public opt-out URL; no userinfo/query/fragment/private host
       resolved_executable:           <absolute path on dispatch host>
       resolved_executable_realpath:  <symlink-resolved; basename matches wrapper allowlist regex; stem == execution_provider EXCEPT v1.6.1 F30 gpt-via-codex (stem=codex with execution_provider=gpt)>
       cli_version:                   <from --version>
@@ -756,6 +763,18 @@ files co-located with the deliverable's review-board:
   `legacy-unattested` only. `serving_provider`, `execution_cli`, and
   `wire_protocol` never count for family/provider cardinality and never
   key model restrictions.
+- **S2 redaction and endpoint-origin audit.** Secret-bearing env/config
+  snapshots are stored only as parsed redacted structures. Accepted
+  positive markers are `<redacted>`, `<redacted:env>`,
+  `<redacted:secret>`, and `<secret-redacted>`; empty strings, nulls,
+  omitted fields, `***`, or informal words such as `hidden` are not
+  proof of redaction when a secret-bearing key is present. Non-first-
+  party/router-compatible route metadata must preserve auditability
+  through `serving_provider`, `endpoint_origin_label`, and
+  `endpoint_origin_hash` while omitting raw endpoint origins by default.
+  Operators may intentionally disclose a public non-secret endpoint only
+  with `endpoint_origin_public: true`, a safe HTTPS
+  `endpoint_origin_public_url`, a hash, and a coarse label.
 - **Round-2+ prompt artifact-path preflight.** Any redispatch with
   `--round 2` or higher must cite the current `--artifact-path` in the
   canonical prompt before dispatch. `scripts/dispatch-family-review.sh`

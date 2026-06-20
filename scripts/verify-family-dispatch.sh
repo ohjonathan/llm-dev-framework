@@ -227,6 +227,10 @@ _rt = _load_lib_module(bundle / "scripts" / "_lib", "route_trust")
 STRICT_P3_ELIGIBLE_TRUST_TIERS = _rt.STRICT_P3_ELIGIBLE_TRUST_TIERS
 ATTESTED_THIRD_PARTY_S1_PROBLEM = _rt.ATTESTED_THIRD_PARTY_S1_PROBLEM
 validate_route_trust_tier = _rt.validate_route_trust_tier
+_rr = _load_lib_module(bundle / "scripts" / "_lib", "route_redaction")
+validate_record_redaction = _rr.validate_record_redaction
+record_requires_file_scan = _rr.record_requires_file_scan
+scan_text_for_secrets = _rr.scan_text_for_secrets
 
 
 def detect_repo_root(bundle_path, intent_path):
@@ -2643,6 +2647,13 @@ for d in dispatches:
             "route-trust: effective evidence_trust_tier "
             f"{route_trust['effective_tier']!r} is not strict-P3 eligible"
         )
+    redaction_scan_in_scope = record_requires_file_scan(res, route_trust)
+    for redaction_problem in validate_record_redaction(
+        res,
+        label=f"dispatch result {did}",
+        route_trust=route_trust,
+    ):
+        add_problem(f"route-redaction: {redaction_problem}")
     if res.get("model_id") != exp_model:
         add_problem(f"model_id {res.get('model_id')!r} != expected {exp_model!r}")
     add_model_restriction_problem("model_id", res.get("model_id"))
@@ -3113,6 +3124,10 @@ for d in dispatches:
             add_problem("result missing artifact_sha256")
         elif actual_hash != claimed_hash:
             add_problem(f"artifact_sha256 mismatch: on-disk {actual_hash} vs result {claimed_hash}")
+        elif redaction_scan_in_scope:
+            artifact_text = resolved_artifact.read_text(encoding="utf-8", errors="replace")
+            for redaction_problem in scan_text_for_secrets(artifact_text, f"{did} artifact"):
+                add_problem(f"route-redaction: {redaction_problem}")
 
         is_gemini_external_cli = fam == "gemini" and not is_orch_consolidation
         is_legacy_gemini = is_gemini_external_cli and is_legacy_gemini_stdout_result(res)
@@ -3456,6 +3471,10 @@ for d in dispatches:
             actual = sha256_file(p)
             if actual != hash_val:
                 add_problem(f"{label}_sha256 mismatch: on-disk {actual} vs result {hash_val}")
+            elif redaction_scan_in_scope:
+                text = p.read_text(encoding="utf-8", errors="replace")
+                for redaction_problem in scan_text_for_secrets(text, f"{did} {label}"):
+                    add_problem(f"route-redaction: {redaction_problem}")
 
     # Emit per-dispatch result.
     if problems:

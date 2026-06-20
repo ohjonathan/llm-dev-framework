@@ -393,23 +393,49 @@ eligibility.
 
 ## 9. Redaction And Endpoint Metadata
 
-Future implementation slices must define a verifier-enforced redaction
-contract before accepting OpenAI-compatible or router-mediated receipts.
+S2 defines a verifier-enforced redaction contract before accepting
+OpenAI-compatible or router-mediated receipts. The contract is based on
+detectable patterns and positive redaction markers, not unverifiable references
+to "actual" secret values.
 
-Minimum forbidden strings and sources:
+Secret-bearing env/config snapshots must be parsed structures when available
+and may use only explicit positive markers for secret values:
 
-- actual API key values
-- `Authorization: Bearer <actual token>`
-- `OPENAI_API_KEY=<actual value>`
-- `ANTHROPIC_AUTH_TOKEN=<actual value>`
-- `ZAI_API_KEY=<actual value>`
-- provider config snapshots containing secrets
-- stderr, raw output, prompt copies, or artifacts containing unredacted tokens
+- `<redacted>`
+- `<redacted:env>`
+- `<redacted:secret>`
+- `<secret-redacted>`
 
-Endpoint origins should be redacted by default for non-first-party and
-self-hosted providers because base URLs can reveal internal hostnames, tenants,
-or deployment regions. Receipts may store a hash or coarse provider label
-unless the operator explicitly chooses a public non-secret endpoint origin.
+Empty strings, `null`, `***`, `hidden`, omitted fields, and similar placeholders
+are not proof of safe redaction when a secret-bearing key is present. Verifiers
+reject known secret env names, obvious future secret suffixes such as
+`_API_KEY`, `_AUTH_TOKEN`, `_ACCESS_TOKEN`, `_SECRET`, and `_BEARER_TOKEN`,
+bearer headers, common token prefixes, JWT-shaped values, conservative
+high-entropy strings, and URLs containing credentials or secret query
+parameters.
+
+S2 result/receipt metadata is additive and non-cardinality:
+
+```yaml
+command_env_redacted:
+  OPENAI_API_KEY: <redacted:env>
+provider_config_redacted:
+  headers:
+    Authorization: <secret-redacted>
+endpoint_origin_redacted: true
+endpoint_origin_hash: sha256:<hex>
+endpoint_origin_label: neuralwatt
+```
+
+Endpoint origins are redacted by default for non-first-party, router-compatible,
+or self-hosted routes because base URLs can reveal internal hostnames, tenants,
+deployment regions, credentials, or query tokens. Audit remains possible through
+`serving_provider`, a coarse `endpoint_origin_label`, and
+`endpoint_origin_hash`, which binds the original origin without disclosing it.
+Operators may intentionally disclose a public non-secret endpoint origin only
+with `endpoint_origin_public: true`, `endpoint_origin_public_url`, a hash, and a
+coarse label; verifiers reject userinfo, query strings, fragments, private or
+internal hosts, tenant-like labels, and secret-bearing URLs.
 
 ## 10. Backward Compatibility
 
