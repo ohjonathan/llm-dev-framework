@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Executable fixture for PR #80 S2 redaction and endpoint-origin audit."""
 
+import base64
 import copy
 import hashlib
 import os
@@ -330,6 +331,16 @@ def main():
     failures = []
     safe_digest = "sha256:" + ("a" * 64)
     short_entropy = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789"
+    wrapped_secret = base64.b64encode(
+        hashlib.sha512(b"wrapped secret").digest()
+    ).decode("ascii")
+    valid_sri = base64.b64encode(
+        hashlib.sha512(b"valid sri").digest()
+    ).decode("ascii")
+    valid_png_data_uri = (
+        "data:image/png;base64,"
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII="
+    )
     expect_helper_problem(
         failures,
         "safe-digest-does-not-hide-later-high-entropy-token",
@@ -415,14 +426,13 @@ def main():
         ),
         ["secret-redaction", "slack token"],
     )
-    expect_helper_problem(
+    expect_helper_clean(
         failures,
-        "hex-token-subthreshold",
+        "opaque-hex-token-does-not-fail-without-secret-context",
         validate_structured_redaction(
             {"opaque": "0123456789abcdef0123456789abcdef"},
             "helper-hex",
         ),
-        ["secret-redaction", "high-entropy"],
     )
     expect_helper_problem(
         failures,
@@ -432,6 +442,126 @@ def main():
             "helper-hex-key",
         ),
         ["secret-redaction", "ENCRYPTION_KEY"],
+    )
+    expect_helper_problem(
+        failures,
+        "sri-prefix-does-not-hide-secret",
+        scan_text_for_secrets(f"sha512-{wrapped_secret}", "helper-sri-wrapper"),
+        ["secret-redaction", "high-entropy"],
+    )
+    expect_helper_problem(
+        failures,
+        "structured-sri-prefix-needs-integrity-context",
+        validate_structured_redaction(
+            {"data": "sha512-" + wrapped_secret},
+            "helper-sri-wrapper",
+        ),
+        ["secret-redaction", "high-entropy"],
+    )
+    expect_helper_problem(
+        failures,
+        "data-uri-wrapper-does-not-hide-secret",
+        scan_text_for_secrets(
+            "data:application/octet-stream;base64," + wrapped_secret,
+            "helper-data-uri-wrapper",
+        ),
+        ["secret-redaction", "high-entropy"],
+    )
+    expect_helper_problem(
+        failures,
+        "fake-image-data-uri-does-not-hide-secret",
+        validate_structured_redaction(
+            {"image": "data:image/png;base64," + wrapped_secret},
+            "helper-data-uri-wrapper",
+        ),
+        ["secret-redaction", "high-entropy"],
+    )
+    expect_helper_clean(
+        failures,
+        "valid-sri-and-image-data-uri-pass",
+        scan_text_for_secrets(
+            "\n".join(
+                [
+                    "integrity sha512-" + valid_sri,
+                    "preview " + valid_png_data_uri,
+                ]
+            ),
+            "helper-benign-media",
+        ),
+    )
+    expect_helper_clean(
+        failures,
+        "benign-hex-identifiers-and-doc-link-pass",
+        scan_text_for_secrets(
+            "See commit 1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b, "
+            "md5 d41d8cd98f00b204e9800998ecf8427e, "
+            "uuid 550e8400e29b41d4a716446655440000, "
+            "docs https://docs.example.com/guide",
+            "helper-benign-identifiers",
+        ),
+    )
+    expect_helper_clean(
+        failures,
+        "non-secret-key-token-names-pass",
+        validate_structured_redaction(
+            {
+                "IDEMPOTENCY_KEY": "request-123",
+                "PARTITION_KEY": "tenant#fixture",
+                "SORT_KEY": "created#1",
+                "PRIMARY_KEY": "pk-fixture",
+                "CACHE_KEY": "cache-entry",
+                "ROUTING_KEY": "route.fixture",
+                "SHARD_KEY": "shard-1",
+                "DEDUP_KEY": "dedup-1",
+                "NEXT_TOKEN": "page-2",
+                "PAGE_TOKEN": "page-3",
+                "CONTINUATION_TOKEN": "continue",
+                "CSRF_TOKEN": "csrf-placeholder",
+            },
+            "helper-non-secret-names",
+        ),
+    )
+    expect_helper_problem(
+        failures,
+        "ambiguous-raw-hex-digest-field-fails",
+        validate_structured_redaction(
+            {
+                "integrity": (
+                    "0123456789abcdef0123456789abcdef"
+                    "0123456789abcdef0123456789abcdef"
+                )
+            },
+            "helper-hex-digest",
+        ),
+        ["secret-redaction", "high-entropy"],
+    )
+    expect_helper_clean(
+        failures,
+        "known-digest-field-allows-bare-hex",
+        validate_structured_redaction(
+            {
+                "artifact_sha256": (
+                    "0123456789abcdef0123456789abcdef"
+                    "0123456789abcdef0123456789abcdef"
+                )
+            },
+            "helper-known-digest",
+        ),
+    )
+    expect_helper_problem(
+        failures,
+        "malformed-url-is-controlled-diagnostic",
+        scan_text_for_secrets("note redis://[::1 here", "helper-malformed-url"),
+        ["secret-redaction", "malformed-url"],
+    )
+    expect_helper_problem(
+        failures,
+        "chunked-benign-file-token-does-not-hide-secret",
+        scan_text_for_secrets(
+            "review-Ab12Cd34-Ef56Gh78-Ij90Kl12",
+            "helper-chunked-token",
+        ),
+        ["secret-redaction", "high-entropy"],
     )
     expect_helper_problem(
         failures,
@@ -462,6 +592,17 @@ def main():
             "helper-record",
         ),
         ["endpoint-origin", "unredacted raw endpoint"],
+    )
+    expect_helper_clean(
+        failures,
+        "docs-link-in-arbitrary-field-pass",
+        validate_record_redaction(
+            {
+                **redacted_endpoint("neuralwatt"),
+                "notes": "see https://docs.example.com/guide",
+            },
+            "helper-record",
+        ),
     )
     expect_helper_problem(
         failures,
@@ -534,8 +675,8 @@ def main():
     )
     benign_evidence = "\n".join(
         [
-            "integrity sha512-abcDEF0123456789+/abcDEF0123456789+/abcDEF0123456789+/abcDEF==",
-            "image data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=",
+            "integrity sha512-" + valid_sri,
+            "image " + valid_png_data_uri,
             "index 0123456789abcdef0123456789abcdef01234567..89abcdef0123456789abcdef0123456789abcdef 100644",
             "id: lifecycle-strict-happy-fixture-D.5-codex-verifier",
         ]

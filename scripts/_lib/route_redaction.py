@@ -7,6 +7,7 @@ in family cardinality or trust-tier derivation.
 """
 
 import base64
+import binascii
 import ipaddress
 import json
 import math
@@ -51,11 +52,22 @@ SECRET_NAME_SUFFIX_RE = re.compile(
     r"_PASSWORD|_TOKEN|_KEY)$"
 )
 NON_SECRET_NAME_EXACT = frozenset({
+    "CACHE_KEY",
+    "CONTINUATION_TOKEN",
+    "CSRF_TOKEN",
+    "DEDUP_KEY",
+    "IDEMPOTENCY_KEY",
+    "NEXT_TOKEN",
+    "PAGE_TOKEN",
+    "PARTITION_KEY",
+    "PRIMARY_KEY",
     "PUBLIC_KEY",
     "PUBLISHABLE_KEY",
+    "ROUTING_KEY",
+    "SHARD_KEY",
+    "SORT_KEY",
 })
 NON_SECRET_NAME_SUFFIX_RE = re.compile(r"(_PUBLIC_KEY|_PUBLISHABLE_KEY)$")
-HASH_CONTEXT_RE = re.compile(r"(?:^|_)(?:hash|sha256|sha512|digest|checksum|fingerprint|integrity)(?:_|$)")
 SHA256_RE = re.compile(r"^(sha256:)?[0-9a-f]{64}$")
 TOKEN_LABEL_RE = re.compile(r"^[a-z][a-z0-9_-]*$")
 BEARER_RE = re.compile(
@@ -73,11 +85,14 @@ JWT_RE = re.compile(
 HEX_TOKEN_RE = re.compile(r"^[0-9a-fA-F]{32,}$")
 HIGH_ENTROPY_TOKEN_RE = re.compile(r"\b[A-Za-z0-9._~+/=-]{32,}\b")
 URL_RE = re.compile(r"\b[A-Za-z][A-Za-z0-9+.-]*://[^\s'\"<>()]+")
-SRI_RE = re.compile(r"\bsha(?:256|384|512)-[A-Za-z0-9+/]+={0,2}\b")
+SRI_RE = re.compile(
+    r"(?<![A-Za-z0-9+/=])(sha(?:256|384|512))-"
+    r"([A-Za-z0-9+/]+={0,2})(?![A-Za-z0-9+/=])"
+)
 DATA_URI_BASE64_RE = re.compile(
-    r"\bdata:[A-Za-z0-9.+/-]+/[A-Za-z0-9.+-]+"
+    r"\bdata:(image/(?:png|jpeg|gif|webp))"
     r"(?:;[A-Za-z0-9.+-]+=[A-Za-z0-9.+-]+)*;base64,"
-    r"[A-Za-z0-9+/=]+",
+    r"([A-Za-z0-9+/=]+)",
     re.IGNORECASE,
 )
 FULL_INDEX_RE = re.compile(
@@ -179,6 +194,48 @@ SECRETISH_TOKEN_PARTS = frozenset({
     "secret",
     "token",
 })
+SAFE_BARE_DIGEST_FIELDS = frozenset({
+    "artifact_sha256",
+    "endpoint_origin_hash",
+    "provider_probe_hash",
+    "prompt_sha256",
+    "raw_output_hash",
+    "runner_output_sha256",
+    "stderr_hash",
+    "stdin_sha256",
+})
+SUSPICIOUS_HEX_DIGEST_FIELDS = frozenset({
+    "checksum",
+    "content_digest",
+    "digest",
+    "fingerprint",
+    "integrity",
+    "sha256_note",
+})
+SRI_CONTEXT_FIELDS = frozenset({
+    "integrity",
+    "sri",
+    "subresource_integrity",
+})
+SRI_EXPECTED_BYTES = {
+    "sha256": 32,
+    "sha384": 48,
+    "sha512": 64,
+}
+ENDPOINT_AUDIT_SKIP_FIELDS = frozenset({
+    "endpoint_origin_hash",
+    "endpoint_origin_label",
+    "endpoint_origin_public",
+    "endpoint_origin_public_url",
+    "endpoint_origin_redacted",
+})
+ENDPOINT_LEAK_HOST_TOKENS = frozenset({
+    "account",
+    "client",
+    "customer",
+    "tenant",
+    "workspace",
+})
 MAX_WALK_DEPTH = 64
 _DEPTH_LIMIT = object()
 
@@ -206,10 +263,18 @@ def _entropy(text):
     return -sum((count / total) * math.log2(count / total) for count in counts.values())
 
 
+def _normalized_key(key):
+    if not isinstance(key, str):
+        return ""
+    return key.strip().lower().replace("-", "_")
+
+
 def _context_allows_bare_digest(context_key):
-    if not isinstance(context_key, str):
-        return False
-    return HASH_CONTEXT_RE.search(context_key.strip().lower().replace("-", "_")) is not None
+    return _normalized_key(context_key) in SAFE_BARE_DIGEST_FIELDS
+
+
+def _context_flags_hex_digest(context_key):
+    return _normalized_key(context_key) in SUSPICIOUS_HEX_DIGEST_FIELDS
 
 
 def _looks_like_safe_digest(text, context_key=None, allow_bare=False):
@@ -228,14 +293,25 @@ def _high_entropy_problem(text, context_key=None, allow_bare_digest=False):
     if not re.fullmatch(r"[A-Za-z0-9._~+/=-]+", s):
         return None
     if HEX_TOKEN_RE.fullmatch(s):
-        return "high-entropy"
+        if len(s) == 64 and _context_flags_hex_digest(context_key):
+            return "high-entropy"
+        return None
     if _entropy(s) >= 4.2:
         return "high-entropy"
     return None
 
 
+def _split_url(url):
+    try:
+        return urlsplit(url), None
+    except ValueError:
+        return None, "malformed-url"
+
+
 def _url_secret_problem(url):
-    parsed = urlsplit(url)
+    parsed, problem = _split_url(url)
+    if problem:
+        return problem
     if parsed.username or parsed.password:
         return "secret-bearing-url credentials"
     for key, value in parse_qsl(parsed.query, keep_blank_values=True):
@@ -260,10 +336,65 @@ def _embedded_json_value(text):
     return None
 
 
-def _without_benign_high_entropy_segments(text):
+def _valid_sri_digest(algorithm, digest):
+    try:
+        decoded = base64.b64decode(digest, validate=True)
+    except (binascii.Error, ValueError):
+        return False
+    return len(decoded) == SRI_EXPECTED_BYTES.get(algorithm.lower())
+
+
+def _sri_context_allowed(text, start, context_key=None):
+    normalized = _normalized_key(context_key)
+    if normalized in SRI_CONTEXT_FIELDS or normalized.endswith("_integrity"):
+        return True
+    line_start = text.rfind("\n", 0, start) + 1
+    prefix = text[line_start:start].lower()[-80:]
+    return (
+        re.search(r"(?:^|[^a-z0-9])(?:integrity|sri)(?:$|[^a-z0-9])", prefix)
+        is not None
+    )
+
+
+def _valid_image_data_uri(mime_type, payload):
+    try:
+        decoded = base64.b64decode(payload, validate=True)
+    except (binascii.Error, ValueError):
+        return False
+    lowered = mime_type.lower()
+    if lowered == "image/png":
+        return decoded.startswith(b"\x89PNG\r\n\x1a\n")
+    if lowered == "image/jpeg":
+        return decoded.startswith(b"\xff\xd8\xff")
+    if lowered == "image/gif":
+        return decoded.startswith((b"GIF87a", b"GIF89a"))
+    if lowered == "image/webp":
+        return (
+            len(decoded) >= 12
+            and decoded.startswith(b"RIFF")
+            and decoded[8:12] == b"WEBP"
+        )
+    return False
+
+
+def _without_benign_high_entropy_segments(text, context_key=None):
     sanitized = FULL_INDEX_RE.sub(" index <digest>..<digest> ", text)
-    sanitized = DATA_URI_BASE64_RE.sub(" data:<base64> ", sanitized)
-    sanitized = SRI_RE.sub(" sri-<digest> ", sanitized)
+
+    def replace_data_uri(match):
+        if _valid_image_data_uri(match.group(1), match.group(2)):
+            return " data:<base64> "
+        return match.group(0)
+
+    def replace_sri(match):
+        if (
+            _valid_sri_digest(match.group(1), match.group(2))
+            and _sri_context_allowed(sanitized, match.start(), context_key=context_key)
+        ):
+            return " sri-<digest> "
+        return match.group(0)
+
+    sanitized = DATA_URI_BASE64_RE.sub(replace_data_uri, sanitized)
+    sanitized = SRI_RE.sub(replace_sri, sanitized)
     return sanitized
 
 
@@ -275,6 +406,11 @@ def _looks_like_benign_file_token(text):
     if any(part in SECRETISH_TOKEN_PARTS for part in parts):
         return False
     if not any(part in BENIGN_FILE_TOKEN_PARTS for part in parts):
+        return False
+    aggregate_unknown = "".join(
+        part for part in parts if part not in BENIGN_FILE_TOKEN_PARTS
+    )
+    if len(aggregate_unknown) >= 20 and _entropy(aggregate_unknown) >= 3.5:
         return False
     for part in parts:
         if len(part) >= 24 and _entropy(part) >= 3.5:
@@ -305,7 +441,7 @@ def _secret_shape_problem(text, context_key=None):
         problem = _url_secret_problem(match.group(0))
         if problem:
             return problem
-    sanitized = _without_benign_high_entropy_segments(text)
+    sanitized = _without_benign_high_entropy_segments(text, context_key=context_key)
     high_entropy = _high_entropy_problem(sanitized, context_key=context_key)
     if high_entropy:
         return high_entropy
@@ -419,8 +555,9 @@ def scan_text_for_secrets(text, label):
     for match in URL_RE.finditer(text):
         problem = _url_secret_problem(match.group(0))
         if problem:
+            diagnostic = "secret-bearing-url" if "secret-bearing-url" in problem else problem
             problems.append(
-                f"secret-redaction: unredacted secret-bearing-url in {label}"
+                f"secret-redaction: unredacted {diagnostic} in {label}"
             )
     for regex, diagnostic in (
         (BEARER_RE, "bearer token"),
@@ -478,10 +615,52 @@ def _host_is_internal(host):
     return any(label in INTERNAL_HOST_LABELS for label in labels)
 
 
+def _host_is_private_or_reserved(host):
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return (
+        not ip.is_global
+        or ip.is_private
+        or ip.is_loopback
+        or ip.is_link_local
+        or ip.is_reserved
+        or ip.is_unspecified
+    )
+
+
+def _host_has_endpoint_leak_token(host):
+    labels = [part for part in re.split(r"[.-]+", host.lower()) if part]
+    for label in labels:
+        if any(
+            label == token or label.startswith(token)
+            for token in ENDPOINT_LEAK_HOST_TOKENS
+        ):
+            return True
+    return False
+
+
+def _url_looks_like_raw_endpoint_leak(url):
+    parsed, problem = _split_url(url)
+    if problem or not parsed or not parsed.scheme or not parsed.netloc:
+        return bool(problem)
+    host = (parsed.hostname or "").lower()
+    if not host:
+        return False
+    return (
+        _host_is_private_or_reserved(host)
+        or _host_is_internal(host)
+        or _host_has_endpoint_leak_token(host)
+    )
+
+
 def _safe_public_url(value):
     if not isinstance(value, str) or not value.strip():
         return False, "missing"
-    parsed = urlsplit(value.strip())
+    parsed, problem = _split_url(value.strip())
+    if problem:
+        return False, problem
     if parsed.scheme != "https" or not parsed.netloc:
         return False, "must be https"
     if parsed.username or parsed.password:
@@ -491,18 +670,7 @@ def _safe_public_url(value):
     host = (parsed.hostname or "").lower()
     if not host or host.startswith((".", "-")):
         return False, "invalid host"
-    try:
-        ip = ipaddress.ip_address(host)
-    except ValueError:
-        ip = None
-    if ip is not None and (
-        not ip.is_global
-        or ip.is_private
-        or ip.is_loopback
-        or ip.is_link_local
-        or ip.is_reserved
-        or ip.is_unspecified
-    ):
+    if _host_is_private_or_reserved(host):
         return False, "private host"
     if _host_is_internal(host):
         return False, "internal host"
@@ -637,13 +805,7 @@ def validate_record_redaction(record, label="record", route_trust=None):
                 f"secret-redaction: structured redaction depth exceeded at {path}"
             )
             continue
-        if key in {
-            "endpoint_origin_redacted",
-            "endpoint_origin_hash",
-            "endpoint_origin_label",
-            "endpoint_origin_public",
-            "endpoint_origin_public_url",
-        }:
+        if key in ENDPOINT_AUDIT_SKIP_FIELDS:
             continue
         if key is not None and _is_endpoint_field(key):
             if is_redaction_marker(child):
@@ -652,17 +814,10 @@ def validate_record_redaction(record, label="record", route_trust=None):
                 problems.append(
                     f"endpoint-origin: unredacted raw endpoint field {path}"
                 )
-        if endpoint_audit_asserted and key not in {
-            "endpoint_origin_redacted",
-            "endpoint_origin_hash",
-            "endpoint_origin_label",
-            "endpoint_origin_public",
-            "endpoint_origin_public_url",
-        }:
+        if endpoint_audit_asserted and key not in ENDPOINT_AUDIT_SKIP_FIELDS:
             for text in _strings_for_scan(child):
                 for match in URL_RE.finditer(text):
-                    parsed = urlsplit(match.group(0))
-                    if parsed.scheme and parsed.netloc:
+                    if _url_looks_like_raw_endpoint_leak(match.group(0)):
                         problems.append(
                             f"endpoint-origin: unredacted raw endpoint at {path}"
                         )
