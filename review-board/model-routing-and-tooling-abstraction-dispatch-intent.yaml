@@ -1,0 +1,98 @@
+# Dispatch intent for Model Routing And Tooling Abstraction proposal review.
+#
+# Scope: proposal-only review of
+# docs/model-routing-and-tooling-abstraction-proposal.md.
+# This board is PR review evidence, not strict-P3 lifecycle certification:
+# the proposal was authored in a Codex session and the review package seats
+# only two non-author provider families (Claude and Gemini).
+authoring_session_family: codex
+artifact_root: review-board
+strict_p3_claim: false
+review_board_classification:
+  mode: proposal_review_non_strict_p3
+  strict_p3_certified: false
+  rationale: "Proposal-only PR review package; author family Codex is excluded from review seats, but only Claude and Gemini are seated."
+
+dispatches:
+  - dispatch_id: model-routing-and-tooling-abstraction-B.1-claude-peer
+    family: claude
+    role: peer
+    review_mode: proposal-review
+    expected_provider: claude
+    expected_cli: claude
+    expected_model: auto
+    expected_artifact: review-board/model-routing-and-tooling-abstraction-B.1-claude-peer.md
+    prompt_path: review-board/.prompts/model-routing-and-tooling-abstraction-B.1-claude-peer.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Peer review of the Model Routing And Tooling Abstraction proposal.
+      Evaluate completeness, implementability, clarity, layer boundaries,
+      family-derived cardinality, evidence trust tiers, OpenCode substrate
+      framing, Claude Code Router exploration, and whether the proposal gives a
+      future implementer enough detail without changing framework behavior.
+    status: pending
+
+  - dispatch_id: model-routing-and-tooling-abstraction-B.1-claude-alignment
+    family: claude
+    role: alignment
+    review_mode: proposal-review
+    expected_provider: claude
+    expected_cli: claude
+    expected_model: auto
+    expected_artifact: review-board/model-routing-and-tooling-abstraction-B.1-claude-alignment.md
+    prompt_path: review-board/.prompts/model-routing-and-tooling-abstraction-B.1-claude-alignment.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Alignment review of the Model Routing And Tooling Abstraction proposal.
+      Check the proposal against existing family/provider, dispatch, verifier,
+      GPT-via-Codex, Gemini-via-AGY, model restriction, strict-P3 cardinality,
+      and runtime-overlay precedents.
+    status: pending
+
+  - dispatch_id: model-routing-and-tooling-abstraction-B.1-gemini-adversarial
+    family: gemini
+    role: adversarial
+    review_mode: proposal-review
+    expected_provider: gemini
+    expected_cli: agy
+    expected_model: auto
+    expected_artifact: review-board/model-routing-and-tooling-abstraction-B.1-gemini-adversarial.md
+    prompt_path: review-board/.prompts/model-routing-and-tooling-abstraction-B.1-gemini-adversarial.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Adversarial review of the Model Routing And Tooling Abstraction proposal.
+      Stress cardinality laundering, OpenAI-compatible endpoint ambiguity,
+      Claude Code Router provenance, backward compatibility, secret redaction,
+      evidence trust tiers, endpoint-origin leakage, and live probe limits.
+      Static design-internal trust/cardinality contradictions may be blocker
+      findings; execution-only risks remain should-fix under static inspection.
+      Dispatch through the AGY execution substrate because legacy Gemini CLI is
+      no longer supported for this consumer/free environment.
+    status: pending
+
+  - dispatch_id: model-routing-and-tooling-abstraction-B.3-claude-consolidator
+    family: claude
+    role: meta-consolidator
+    review_mode: cross-family-canonical
+    expected_provider: claude
+    expected_cli: claude
+    expected_model: auto
+    expected_artifact: review-board/model-routing-and-tooling-abstraction-B.3-verdict.md
+    prompt_path: review-board/.prompts/model-routing-and-tooling-abstraction-B.3-claude-consolidator.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Consolidate Claude peer, Claude alignment, and Gemini adversarial review
+      artifacts for the Model Routing And Tooling Abstraction proposal. Preserve
+      supported blockers, including static design-internal trust/cardinality
+      blockers. Downgrade execution-dependent or unsupported claims, and emit
+      the canonical proposal review verdict for PR discussion. Do not claim
+      strict-P3 certification.
+    status: pending
