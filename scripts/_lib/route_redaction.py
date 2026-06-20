@@ -234,20 +234,8 @@ STRUCTURED_REDACTION_FIELDS = frozenset({
     "command_env_redacted",
     "provider_config_redacted",
 })
-RECORD_SECRET_SCAN_SKIP_SUFFIXES = (
-    "_hash",
-    "_path",
-    "_realpath",
-    "_sha256",
-)
-RECORD_SECRET_SCAN_SKIP_FIELDS = (
-    ENDPOINT_AUDIT_SKIP_FIELDS
-    | SAFE_BARE_DIGEST_FIELDS
-    | frozenset({
-        "resolved_executable",
-        "resolved_executable_realpath",
-    })
-)
+RECORD_HASH_FIELD_SUFFIXES = ("_hash", "_sha256")
+RECORD_PATH_FIELD_SUFFIXES = ("_path", "_realpath")
 MAX_WALK_DEPTH = 64
 _DEPTH_LIMIT = object()
 
@@ -741,18 +729,40 @@ def _skip_record_scalar_secret_scan(path, key, label):
     for field in STRUCTURED_REDACTION_FIELDS:
         if _path_is_under_record_field(path, label, field):
             return True
+    return False
+
+
+def _record_field_claims_safe_hash(key, value):
     if not isinstance(key, str):
         return False
     normalized = _normalized_key(key)
-    if normalized in RECORD_SECRET_SCAN_SKIP_FIELDS:
+    if not normalized.endswith(RECORD_HASH_FIELD_SUFFIXES):
+        return False
+    if value in (None, ""):
         return True
-    return normalized.endswith(RECORD_SECRET_SCAN_SKIP_SUFFIXES)
+    return isinstance(value, str) and _looks_like_safe_digest(value, allow_bare=True)
 
 
-def _record_scalar_secret_problems(text, label):
+def _record_field_claims_path_shape(key, value):
+    if not isinstance(key, str) or not isinstance(value, str):
+        return False
+    normalized = _normalized_key(key)
+    if not normalized.endswith(RECORD_PATH_FIELD_SUFFIXES):
+        return False
+    stripped = value.strip()
+    if not stripped or any(ch.isspace() for ch in stripped):
+        return False
+    if "://" in stripped or ":" in stripped:
+        return False
+    return "/" in stripped or stripped.startswith(".")
+
+
+def _record_scalar_secret_problems(text, label, suppress_high_entropy=False):
     problems = []
     for problem in scan_text_for_secrets(text, label):
         if "malformed-url" in problem:
+            continue
+        if suppress_high_entropy and "high-entropy token" in problem:
             continue
         problems.append(problem)
     return problems
@@ -834,16 +844,15 @@ def validate_record_redaction(record, label="record", route_trust=None):
                 f"secret-redaction: structured redaction depth exceeded at {path}"
             )
             continue
-        if key in ENDPOINT_AUDIT_SKIP_FIELDS:
-            continue
-        if key is not None and _is_endpoint_field(key):
+        endpoint_metadata_field = key in ENDPOINT_AUDIT_SKIP_FIELDS
+        if not endpoint_metadata_field and key is not None and _is_endpoint_field(key):
             if is_redaction_marker(child):
                 continue
             if isinstance(child, str) and URL_RE.search(child):
                 problems.append(
                     f"endpoint-origin: unredacted raw endpoint field {path}"
                 )
-        if endpoint_audit_asserted and key not in ENDPOINT_AUDIT_SKIP_FIELDS:
+        if endpoint_audit_asserted and not endpoint_metadata_field:
             for text in _strings_for_scan(child):
                 for match in URL_RE.finditer(text):
                     if _url_looks_like_raw_endpoint_leak(match.group(0)):
@@ -852,6 +861,8 @@ def validate_record_redaction(record, label="record", route_trust=None):
                         )
                         break
         if row_secret_scan_in_scope and not _skip_record_scalar_secret_scan(path, key, label):
+            if _record_field_claims_safe_hash(key, child):
+                continue
             if key is not None and is_secret_key(key):
                 if not is_redaction_marker(child):
                     problems.append(
@@ -859,6 +870,13 @@ def validate_record_redaction(record, label="record", route_trust=None):
                         "expected explicit redaction marker"
                     )
                 continue
+            suppress_high_entropy = _record_field_claims_path_shape(key, child)
             for text in _strings_for_scan(child):
-                problems.extend(_record_scalar_secret_problems(text, path))
+                problems.extend(
+                    _record_scalar_secret_problems(
+                        text,
+                        path,
+                        suppress_high_entropy=suppress_high_entropy,
+                    )
+                )
     return problems

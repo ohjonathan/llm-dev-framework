@@ -694,6 +694,54 @@ def main():
         ),
         ["secret-redaction", "bearer", "command_argv_redacted"],
     )
+    expect_helper_problem(
+        failures,
+        "inline-unknown-hash-field-secret",
+        validate_record_redaction(
+            {
+                **redacted_endpoint("neuralwatt"),
+                "leaked_hash": "Authorization: Bearer leakedhashtoken123456",
+            },
+            "helper-record",
+        ),
+        ["secret-redaction", "bearer", "leaked_hash"],
+    )
+    expect_helper_problem(
+        failures,
+        "inline-secret-key-hash-field-secret",
+        validate_record_redaction(
+            {
+                **redacted_endpoint("neuralwatt"),
+                "openai_api_key_hash": "sk-" + "hashfield1234567890abcdef",
+            },
+            "helper-record",
+        ),
+        ["secret-redaction", "sk-token", "openai_api_key_hash"],
+    )
+    expect_helper_problem(
+        failures,
+        "inline-unknown-path-field-secret",
+        validate_record_redaction(
+            {
+                **redacted_endpoint("neuralwatt"),
+                "leaked_path": "Authorization: Bearer leakedpathtoken123456",
+            },
+            "helper-record",
+        ),
+        ["secret-redaction", "bearer", "leaked_path"],
+    )
+    expect_helper_clean(
+        failures,
+        "unknown-hash-and-path-benign-shapes-pass",
+        validate_record_redaction(
+            {
+                **redacted_endpoint("neuralwatt"),
+                "diagnostic_hash": "sha256:" + ("c" * 64),
+                "diagnostic_path": "review-board/model-routing-redaction-D.5-gpt-verifier.md",
+            },
+            "helper-record",
+        ),
+    )
     expect_helper_clean(
         failures,
         "non-s2-inline-secret-scan-skipped",
@@ -919,6 +967,26 @@ def main():
                 "stderr_tail_200": "Authorization: Bearer rowtailtoken123456"
             },
             must_contain=["secret-redaction", "bearer", "stderr_tail_200"],
+        )
+
+        run_dispatch_case(
+            tmp_root,
+            failures,
+            "result-row-suffix-field-leak",
+            1,
+            route=result_row_secret,
+            result_extra={
+                "leaked_hash": "Authorization: Bearer rowhashtoken123456",
+                "openai_api_key_hash": "sk-" + "rowhashfield1234567890abcdef",
+                "leaked_path": "Authorization: Bearer rowpathtoken123456",
+            },
+            must_contain=[
+                "secret-redaction",
+                "leaked_hash",
+                "openai_api_key_hash",
+                "leaked_path",
+                "sk-token",
+            ],
         )
 
         public_intent, public_result = build_advisory_endpoint_case(
