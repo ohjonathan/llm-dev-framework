@@ -10,7 +10,7 @@ files as needed, and run only bounded targeted checks if useful. Prefer:
 
 ```text
 python3 examples/model-routing-redaction-fixture.py
-bash scripts/verify-family-dispatch.sh --allow-pending
+bash scripts/verify-family-dispatch.sh --require-complete --intent review-board/model-routing-redaction-dispatch-intent.yaml --result review-board/model-routing-redaction-dispatch-result.yaml
 ```
 
 Do not run the full `verify-all.sh` suite unless it is clearly necessary.
@@ -64,6 +64,9 @@ Verify or consolidate these points explicitly:
 - S1 route-trust/cardinality invariants remain intact after fixture updates.
 - CSF-3 and CSF-6 are closed by verifier-backed evidence; S3 through S6 remain
   future work.
+- The failed Gemini adversarial row is either completed by same-family evidence
+  or explicitly advisory and superseded by a verifier-accepted single-dispatch
+  substitute.
 - OpenCode, GLM, router runtime, API-key-consuming runtime work, endpoint
   configuration, and new provider support are explicitly out of scope.
 - The review-board evidence is completed external dispatch evidence but not

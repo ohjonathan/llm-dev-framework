@@ -7,7 +7,7 @@ strict_p3_claim: false
 review_board_classification:
   mode: implementation_review_non_strict_p3
   strict_p3_certified: false
-  rationale: "Completed S2 board seats use Claude, Gemini, and GPT via Codex. The implementation/meta-orchestrator family is Codex, while authoring_session_family is GPT only to satisfy the framework P14 literal-model contract for the GPT-via-Codex dispatch bundle. GPT shares the OpenAI provider equivalence class with the Codex implementation author, so this is review-board completion evidence, not strict-P3 lifecycle certification."
+  rationale: "Completed S2 board evidence uses Claude peer, a failed Gemini adversarial advisory row superseded by a narrow Claude cross-family substitute because local Gemini/AGY execution could not produce a verdict-shaped artifact, and GPT via Codex verifier evidence. The implementation/meta-orchestrator family is Codex, while authoring_session_family is GPT only to satisfy the framework P14 literal-model contract for the GPT-via-Codex dispatch bundle. GPT shares the OpenAI provider equivalence class with the Codex implementation author, so this is review-board completion evidence, not strict-P3 lifecycle certification."
 
 dispatches:
   - dispatch_id: model-routing-redaction-D.2-claude-peer
@@ -41,11 +41,41 @@ dispatches:
     evidence_cap: static-inspection
     dispatch_method: external-cli
     fallback_models: []
+    advisory_only: true
+    advisory_reason: "Gemini-family S2 adversarial seat attempted through AGY and direct Gemini CLI, but the active provider tooling could not produce verifier-shaped review evidence."
+    superseded_by_dispatch_id: model-routing-redaction-D.2-claude-substitute-adversarial
+    supersession_mode: cross_family_substitution
+    provider_failure_class: provider_cli_error
+    substitution_authority: docs/logs/2026-06-20_model-routing-redaction-gemini-substitution.md
+    substitution_reason: "Single-dispatch substitution for model-routing-redaction-D.2-gemini-adversarial after wrapper-recorded Gemini provider CLI failure; no broader Gemini waiver."
+    substitution_scope: single_dispatch
     scope: |
       Security-adversarial review of the S2 helper, verifier integrations, and
       fixtures. Stress false negatives, false positives, forged markers,
       structured parsing, endpoint audit leakage, file-surface scanning, and
       public endpoint opt-out constraints.
+    status: pending
+
+  - dispatch_id: model-routing-redaction-D.2-claude-substitute-adversarial
+    family: claude
+    role: adversarial
+    review_mode: redaction-security-adversarial-substitute
+    expected_provider: claude
+    expected_cli: claude
+    expected_model: auto
+    expected_artifact: review-board/model-routing-redaction-D.2-claude-substitute-adversarial.md
+    prompt_path: review-board/.prompts/model-routing-redaction-D.2-claude-substitute-adversarial.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    substituted_for_dispatch_id: model-routing-redaction-D.2-gemini-adversarial
+    failed_dispatch_ids:
+      - model-routing-redaction-D.2-gemini-adversarial
+    scope: |
+      Cross-family substitute adversarial review for the failed Gemini-family
+      S2 adversarial seat. Preserve the same security lens and single-dispatch
+      scope; do not treat this as a broad Gemini-provider waiver or strict-P3
+      lifecycle certification.
     status: pending
 
   - dispatch_id: model-routing-redaction-D.5-gpt-verifier
@@ -54,7 +84,7 @@ dispatches:
     review_mode: redaction-verifier-consolidator
     expected_provider: gpt
     expected_cli: codex
-    expected_model: gpt-5
+    expected_model: gpt-5.5
     expected_artifact: review-board/model-routing-redaction-D.5-gpt-verifier.md
     prompt_path: review-board/.prompts/model-routing-redaction-D.5-gpt-verifier.prompt.md
     evidence_cap: direct-run

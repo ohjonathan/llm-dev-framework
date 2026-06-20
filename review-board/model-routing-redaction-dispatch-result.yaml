@@ -383,3 +383,336 @@ results:
     active: false
   supersedes_capture_ids:
   - model-routing-redaction-D.2-gemini-adversarial.r1.c20260620T134503Z.43612.a29ef5faf6ca03c470e8909a812a4caf
+- dispatch_id: model-routing-redaction-D.2-claude-substitute-adversarial
+  capture_id: model-routing-redaction-D.2-claude-substitute-adversarial.r1.c20260620T173944Z.91968.c473eaad74f103bed9bf4e5a3c1abccb
+  round: 1
+  family: claude
+  actual_executed_family: claude
+  role: adversarial
+  execution_provider: claude
+  execution_cli: claude
+  resolved_executable: /Users/jonathanoh/.local/bin/claude
+  resolved_executable_realpath: /Users/jonathanoh/.local/share/claude/versions/2.1.181
+  cli_version: 2.1.181 (Claude Code)
+  provider_probe_hash: sha256:ebcf59d62e7fe50f021c6f86d133b39e5a3c557ca86bd221466a388effb444e3
+  model_id: auto
+  resolved_model: opus
+  model_probe_command: claude --help 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | sort
+    -u
+  model_candidate_list:
+  - opus
+  - sonnet
+  model_selection_rule: claude-cli-alias-strongest
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - claude
+  - --permission-mode
+  - bypassPermissions
+  - --add-dir
+  - .
+  - -p
+  - <prompt-body-redacted>
+  - --model
+  - opus
+  prompt_path: review-board/.prompts/model-routing-redaction-D.2-claude-substitute-adversarial.r1.c20260620T173944Z.91968.c473eaad74f103bed9bf4e5a3c1abccb.md
+  prompt_sha256: sha256:5ea474d24047938257abb20dbcce305a88661d79693226a3e67caeff97d5b837
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-06-20T17:39:45Z'
+  ended_at: '2026-06-20T17:44:00Z'
+  raw_output_path: review-board/.raw/model-routing-redaction-D.2-claude-substitute-adversarial.r1.c20260620T173944Z.91968.c473eaad74f103bed9bf4e5a3c1abccb.raw.txt
+  raw_output_hash: sha256:bff45141c547c8b533790fd9b119df47d8c9c1f3338d0834bdab7baca8129446
+  stderr_path: review-board/.raw/model-routing-redaction-D.2-claude-substitute-adversarial.r1.c20260620T173944Z.91968.c473eaad74f103bed9bf4e5a3c1abccb.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/model-routing-redaction-D.2-claude-substitute-adversarial.md
+  artifact_sha256: sha256:bff45141c547c8b533790fd9b119df47d8c9c1f3338d0834bdab7baca8129446
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: opus
+  model_used: opus
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: opus
+    exit_code: 0
+    started_at: '2026-06-20T17:39:45Z'
+    ended_at: '2026-06-20T17:44:00Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_transcript_promoted
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  raw_transcript_sha256: sha256:bff45141c547c8b533790fd9b119df47d8c9c1f3338d0834bdab7baca8129446
+  promoted_artifact_sha256: sha256:bff45141c547c8b533790fd9b119df47d8c9c1f3338d0834bdab7baca8129446
+  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at /Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/model-routing-redaction-D.2-claude-substitute-adversarial.md'
+  sequential_dispatch_caveat:
+    reason: S2 review-board dispatches run sequentially in this completion pass
+    timestamp: '2026-06-20T17:39:44Z'
+  intent_model_restrictions:
+    family: claude
+    execution_cli: claude
+    denied_models: []
+    allowed_models: []
+    active: false
+- dispatch_id: model-routing-redaction-D.5-gpt-verifier
+  capture_id: model-routing-redaction-D.5-gpt-verifier.r1.c20260620T174411Z.94695.041b7fcc7366f146d291c2a32d688410
+  round: 1
+  family: gpt
+  actual_executed_family: gpt
+  role: verifier
+  execution_provider: gpt
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.139.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.139.0
+  provider_probe_hash: sha256:d9c31d7af3bfe91d559cf96862eb7940ef91c98adf82f9008c9454a021b2b845
+  model_id: gpt-5
+  resolved_model: gpt-5
+  model_probe_command: (none) same-family literal accepted under P14
+  model_candidate_list:
+  - gpt-5
+  model_selection_rule: same-family-literal
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - --output-last-message
+  - <artifact-path>
+  - --model
+  - gpt-5
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/model-routing-redaction-D.5-gpt-verifier.r1.c20260620T174411Z.94695.041b7fcc7366f146d291c2a32d688410.md
+  prompt_sha256: sha256:9ddab19a08981390ac02416e9f17741adc1608b199853e1cdafd66e7af8957fa
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 1
+  started_at: '2026-06-20T17:44:11Z'
+  ended_at: '2026-06-20T17:44:15Z'
+  raw_output_path: review-board/.raw/model-routing-redaction-D.5-gpt-verifier.r1.c20260620T174411Z.94695.041b7fcc7366f146d291c2a32d688410.raw.txt
+  raw_output_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  stderr_path: review-board/.raw/model-routing-redaction-D.5-gpt-verifier.r1.c20260620T174411Z.94695.041b7fcc7366f146d291c2a32d688410.stderr.txt
+  stderr_hash: sha256:cdf76912b6455c8a7c338f97634a477d5ea7b22dad83972467eaa440f820ecf7
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/model-routing-redaction-D.5-gpt-verifier.md
+  artifact_sha256: sha256:missing
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: gpt-5
+  model_used: gpt-5
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: gpt-5
+    exit_code: 1
+    started_at: '2026-06-20T17:44:11Z'
+    ended_at: '2026-06-20T17:44:15Z'
+    detected_429: false
+    stderr_tail_200: 'Codex with a ChatGPT account."}}
+
+      ERROR: {"type":"error","status":400,"error":{"type":"invalid_request_error","message":"The
+      ''gpt-5'' model is not supported when using Codex with a ChatGPT account."}}'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: S2 review-board dispatches run sequentially in this completion pass
+    timestamp: '2026-06-20T17:44:10Z'
+  intent_model_restrictions:
+    family: gpt
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+  superseded_by_capture_id: model-routing-redaction-D.5-gpt-verifier.r1.c20260620T174717Z.99036.ad51f9e9324ec38f3f605ae7befc2db9
+  superseded_at: '2026-06-20T17:50:09Z'
+  supersession_reason: redispatch round 1
+- dispatch_id: model-routing-redaction-D.5-gpt-verifier
+  capture_id: model-routing-redaction-D.5-gpt-verifier.r1.c20260620T174717Z.99036.ad51f9e9324ec38f3f605ae7befc2db9
+  round: 1
+  family: gpt
+  actual_executed_family: gpt
+  role: verifier
+  execution_provider: gpt
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.139.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.139.0
+  provider_probe_hash: sha256:d9c31d7af3bfe91d559cf96862eb7940ef91c98adf82f9008c9454a021b2b845
+  model_id: gpt-5.5
+  resolved_model: gpt-5.5
+  model_probe_command: (none) same-family literal accepted under P14
+  model_candidate_list:
+  - gpt-5.5
+  model_selection_rule: same-family-literal
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - --output-last-message
+  - <artifact-path>
+  - --model
+  - gpt-5.5
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/model-routing-redaction-D.5-gpt-verifier.r1.c20260620T174717Z.99036.ad51f9e9324ec38f3f605ae7befc2db9.md
+  prompt_sha256: sha256:9ddab19a08981390ac02416e9f17741adc1608b199853e1cdafd66e7af8957fa
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-06-20T17:47:17Z'
+  ended_at: '2026-06-20T17:50:09Z'
+  raw_output_path: review-board/.raw/model-routing-redaction-D.5-gpt-verifier.r1.c20260620T174717Z.99036.ad51f9e9324ec38f3f605ae7befc2db9.raw.txt
+  raw_output_hash: sha256:4151834bf7d884402a8338ccdbfea287f6b12af2d6acff4e7207b317025c51dd
+  stderr_path: review-board/.raw/model-routing-redaction-D.5-gpt-verifier.r1.c20260620T174717Z.99036.ad51f9e9324ec38f3f605ae7befc2db9.stderr.txt
+  stderr_hash: sha256:2a5d5a6420ab9c4d209eafba2096e5a3101803d8aa589d4773f91f2d4aaba79f
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/model-routing-redaction-D.5-gpt-verifier.md
+  artifact_sha256: sha256:523a91c9fb43dd43ffc1de16d45434ec9b61f37425cf4e2775499fb7290b4c1e
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: gpt-5.5
+  model_used: gpt-5.5
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: gpt-5.5
+    exit_code: 0
+    started_at: '2026-06-20T17:47:17Z'
+    ended_at: '2026-06-20T17:50:09Z'
+    detected_429: false
+    stderr_tail_200: "tic validation alone.\n- These caveats should stay visible before\
+      \ S3/S4 API-key-consuming or routed-provider work, but they do not block S2\u2019\
+      s verifier-scoped redaction/audit slice.\ntokens used\n179,406"
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: S2 review-board dispatches run sequentially in this completion pass
+    timestamp: '2026-06-20T17:47:16Z'
+  intent_model_restrictions:
+    family: gpt
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - model-routing-redaction-D.5-gpt-verifier.r1.c20260620T174411Z.94695.041b7fcc7366f146d291c2a32d688410
+  superseded_by_capture_id: model-routing-redaction-D.5-gpt-verifier.r1.c20260620T175053Z.5069.0528a8419d348441d8be262598a9f241
+  superseded_at: '2026-06-20T17:53:05Z'
+  supersession_reason: redispatch round 1
+- dispatch_id: model-routing-redaction-D.5-gpt-verifier
+  capture_id: model-routing-redaction-D.5-gpt-verifier.r1.c20260620T175053Z.5069.0528a8419d348441d8be262598a9f241
+  round: 1
+  family: gpt
+  actual_executed_family: gpt
+  role: verifier
+  execution_provider: gpt
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.139.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.139.0
+  provider_probe_hash: sha256:d9c31d7af3bfe91d559cf96862eb7940ef91c98adf82f9008c9454a021b2b845
+  model_id: gpt-5.5
+  resolved_model: gpt-5.5
+  model_probe_command: (none) same-family literal accepted under P14
+  model_candidate_list:
+  - gpt-5.5
+  model_selection_rule: same-family-literal
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - --output-last-message
+  - <artifact-path>
+  - --model
+  - gpt-5.5
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/model-routing-redaction-D.5-gpt-verifier.r1.c20260620T175053Z.5069.0528a8419d348441d8be262598a9f241.md
+  prompt_sha256: sha256:5f042103a2344ccb07f68d3b987e9eca5b2f4a1c4a7ca25d9766a1c4b3956ac0
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-06-20T17:50:53Z'
+  ended_at: '2026-06-20T17:53:05Z'
+  raw_output_path: review-board/.raw/model-routing-redaction-D.5-gpt-verifier.r1.c20260620T175053Z.5069.0528a8419d348441d8be262598a9f241.raw.txt
+  raw_output_hash: sha256:76d06cffdf8a6f4699f69f1d7739f182536f7f106c3d25c1d3d65a22bbe85d88
+  stderr_path: review-board/.raw/model-routing-redaction-D.5-gpt-verifier.r1.c20260620T175053Z.5069.0528a8419d348441d8be262598a9f241.stderr.txt
+  stderr_hash: sha256:33e6a053f9c00dc0907f107da53ea455f5195096b3677e06b5468aef7f40c086
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/model-routing-redaction-D.5-gpt-verifier.md
+  artifact_sha256: sha256:fb49ac4acabceaf70daf665905f640c16bf2430f2794ff5a23491eb1096d032c
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: gpt-5.5
+  model_used: gpt-5.5
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: gpt-5.5
+    exit_code: 0
+    started_at: '2026-06-20T17:50:53Z'
+    ended_at: '2026-06-20T17:53:05Z'
+    detected_429: false
+    stderr_tail_200: "c validation alone.\n- These caveats should remain visible before\
+      \ S3/S4 API-key-consuming or routed-provider work, but they do not block S2\u2019\
+      s verifier-scoped redaction/audit slice.\ntokens used\n114,060"
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: S2 review-board dispatches run sequentially in this completion pass
+    timestamp: '2026-06-20T17:50:53Z'
+  intent_model_restrictions:
+    family: gpt
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - model-routing-redaction-D.5-gpt-verifier.r1.c20260620T174717Z.99036.ad51f9e9324ec38f3f605ae7befc2db9
