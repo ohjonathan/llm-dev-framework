@@ -1,0 +1,15 @@
+I completed the bounded static peer review and wrote the artifact to `review-board/model-routing-opencode-advisory-substrate-D.2-claude-peer.md`.
+
+## Verdict: Approve (with caveats)
+
+All eight required challenge points hold up under static inspection:
+
+- **OpenCode stays tooling** — `--family opencode` is rejected in both the dispatcher and verifier; `--family glm` is accepted only as a declared advisory route, which is `advisory_only`/non-gating and therefore can't enter strict-P3 cardinality. The schema rejects top-level `cli_capability_matrix.opencode` (now `not.enum: [agy, opencode]`) while allowing the nested `glm.execution_clis.opencode`.
+- **GLM lineage** is enforced redundantly on both sides across the full model-field set plus `opencode_model_ref` and intent `fallback_models[]`.
+- **Endpoint hashing** is provably leak-free: material is strictly `scheme://hostname[:port]` with `:unset` / `:set-unparseable` sentinels — userinfo/path/query are dropped by construction.
+- **Failure class** is closed-enum, clamped, only present on failed rows, paired with the `sha256:missing` rule.
+- **Result-only and intent-only forgeries** fail closed because the verifier predicate requires the full intent+result tuple to agree and fires whenever either side names `opencode`.
+- **`recovery_caveat`** is now only high-entropy-suppressed (targeted secret detectors retained), and caveats use the stable `<expected-artifact>` placeholder.
+- **Fixtures** are comprehensive (incl. a real end-to-end wrapper run over all seven failure classes) and don't weaken S1/S2.
+
+The three residual risks I flagged are all low-severity (provider-segment of `opencode_model_ref` lacks its own charset regex; high-entropy heuristic suppression on `recovery_caveat`; result-side fallback fields not independently lineage-checked) — none blocking, given argv quoting, JSON-key encoding, and the advisory/non-gating nature of the route.

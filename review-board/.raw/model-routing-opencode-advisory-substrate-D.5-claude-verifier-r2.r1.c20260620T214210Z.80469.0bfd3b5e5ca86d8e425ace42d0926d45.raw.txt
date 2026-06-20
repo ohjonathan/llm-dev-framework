@@ -1,0 +1,21 @@
+I've completed the corrective R2 verification against the committed tree at `4a695be`. **Verdict: Approve.**
+
+## Summary
+
+All five mandated R2 points pass static verification on the committed diff:
+
+1. **`recovery_caveat` not suppressed** — `4a695be` removed `"recovery_caveat"` from `RECORD_HIGH_ENTROPY_SUPPRESSED_FIELDS` (`route_redaction.py:253-257`). The set now holds only generated capture/supersession ID fields. The caveat flows through the full secret scan including the high-entropy heuristic.
+
+2. **Stable placeholder** — `recovery_caveat` is built from a summary that interpolates `${artifact_caveat_path}` = `<expected-artifact>` (`dispatch:3237,3383,3394`), never the absolute `$resolved_artifact` path or a scratch ID.
+
+3. **Lowercase provider tokens** — `verify:2781-2790` enforces `^[a-z][a-z0-9._-]*$` on `opencode_provider_id` and `serving_provider`, plus their equality.
+
+4. **Exact `sha256:missing`** — `verify:3294` tightened to `claimed_hash != "sha256:missing"` (no longer accepting `""`/`None`). This closes the R1 residual risk.
+
+5. **Surviving invariants intact** — GLM lineage on all model fields + `opencode_model_ref` (both sides), exact `provider/model` shape, endpoint hashing bounded to `scheme://hostname[:port]` with `:unset`/`:set-unparseable` sentinels (no raw URL leak), 7-member closed failure enum with fail-closed `malformed-output` default, and OpenCode-as-tooling boundaries (argv JSON-encoded, `--family opencode` rejected, schema blocks top-level `cli_capability_matrix.opencode`).
+
+Notably, this R2 pass found that `4a695be` closed **all three** optional-hardening residual risks the R1 verifier had flagged (model-ref charset, caveat suppression, exact sha sentinel).
+
+Bounded checks: fixture → exit 0 `PASS`; `bash -n` both scripts + `ast.parse` route_redaction → clean. I did not run the full `verify-all.sh` suite.
+
+Artifact written to `review-board/model-routing-opencode-advisory-substrate-D.5-claude-verifier-r2.md`.

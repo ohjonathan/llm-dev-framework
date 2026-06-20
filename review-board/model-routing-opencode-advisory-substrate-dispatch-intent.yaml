@@ -1,0 +1,85 @@
+manifest_version: "1.13.0"
+authoring_session_family: codex
+meta_orchestrator_family: codex
+deliverable_author_family: codex
+artifact_root: review-board
+strict_p3_claim: false
+review_board_classification:
+  mode: executable_allowlist_followup_review
+  strict_p3_capable_evidence: true
+  strict_p3_certified: false
+  rationale: "S3 follow-up board uses wrapper-owned external dispatches with Codex author family excluded. OpenCode itself remains advisory execution tooling under family=glm and is not strict-P3 eligible."
+
+dispatches:
+  - dispatch_id: model-routing-opencode-advisory-substrate-D.2-claude-peer
+    family: claude
+    role: peer
+    review_mode: opencode-advisory-peer
+    expected_provider: claude
+    expected_cli: claude
+    expected_model: auto
+    expected_artifact: review-board/model-routing-opencode-advisory-substrate-D.2-claude-peer.md
+    prompt_path: review-board/model-routing-opencode-advisory-substrate-D.2-claude-peer.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Peer/static review for S3 OpenCode advisory substrate follow-up. Focus on
+      GLM lineage, OpenCode-as-tooling boundary, route metadata, redaction,
+      endpoint hashing, failure classes, and fixture coverage.
+    status: pending
+
+  - dispatch_id: model-routing-opencode-advisory-substrate-D.2-gemini-adversarial
+    family: gemini
+    role: adversarial
+    review_mode: opencode-advisory-adversarial
+    expected_provider: gemini
+    expected_cli: agy
+    expected_model: auto
+    expected_artifact: review-board/model-routing-opencode-advisory-substrate-D.2-gemini-adversarial.md
+    prompt_path: review-board/model-routing-opencode-advisory-substrate-D.2-gemini-adversarial.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Gemini-family adversarial/static review through the AGY execution CLI.
+      Attack forged OpenCode route tuples, non-GLM model leakage, malformed
+      opencode_model_ref values, trust-tier inflation, endpoint/config leaks,
+      and capability/cardinality drift.
+    status: pending
+
+  - dispatch_id: model-routing-opencode-advisory-substrate-D.5-claude-verifier
+    family: claude
+    role: verifier
+    review_mode: opencode-advisory-verifier
+    expected_provider: claude
+    expected_cli: claude
+    expected_model: auto
+    expected_artifact: review-board/model-routing-opencode-advisory-substrate-D.5-claude-verifier.md
+    prompt_path: review-board/model-routing-opencode-advisory-substrate-D.5-claude-verifier.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Verifier/consolidator for S3 follow-up. Read the brief and D.2 artifacts,
+      consolidate findings, and verify that the board evidence does not promote
+      OpenCode beyond advisory execution tooling.
+    status: pending
+
+  - dispatch_id: model-routing-opencode-advisory-substrate-D.5-claude-verifier-r2
+    family: claude
+    role: verifier
+    review_mode: opencode-advisory-verifier-r2
+    expected_provider: claude
+    expected_cli: claude
+    expected_model: auto
+    expected_artifact: review-board/model-routing-opencode-advisory-substrate-D.5-claude-verifier-r2.md
+    prompt_path: review-board/model-routing-opencode-advisory-substrate-D.5-claude-verifier-r2.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Corrective verifier pass after the code follow-up commit. Confirm the
+      committed diff excludes recovery_caveat from high-entropy suppression and
+      includes the provider-token and exact-missing-artifact-hash hardening.
+    status: pending

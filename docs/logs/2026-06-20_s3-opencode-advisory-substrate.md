@@ -67,8 +67,54 @@ preserve strict-P3 cardinality as family-derived.
 - Added `examples/model-routing-opencode-fixture.py` and
   `examples/model-routing-opencode-fixtures/S3-opencode-advisory-route.yaml`,
   and wired the fixture into `scripts/verify-all.sh`.
-- Narrowed route redaction false positives for wrapper-generated capture IDs and
-  recovery caveats while preserving explicit secret-pattern scanning.
+- Narrowed route redaction false positives for wrapper-generated capture and
+  supersession IDs while preserving explicit secret-pattern scanning; recovery
+  caveats use stable placeholders and remain scanned like ordinary metadata.
+
+## PR #85 Follow-Up
+
+- Commit `4a695be` addressed the PR review findings around receipt honesty and
+  robustness: GLM lineage is enforced on OpenCode intent/result model surfaces,
+  `opencode_model_ref` is exactly `provider/model`, provider tokens are lowercase
+  metadata tokens, command argv redaction is JSON-built, endpoint hashing reads
+  the live URL outside argv and hashes only `scheme://hostname[:port]`, and the
+  malformed-output classifier falls through through one final branch.
+- Removed `recovery_caveat` from high-entropy suppression. Wrapper recovery
+  caveats now use `<expected-artifact>` instead of absolute paths or generated
+  scratch IDs.
+- Tightened failed OpenCode advisory rows to require the exact
+  `artifact_sha256: sha256:missing` sentinel and expanded the fixture matrix for
+  malformed refs, non-GLM logical/model-ref values, result-only/intent-only
+  forgeries, missing trust/endpoint audit, failure-class state, and schema
+  top-level/nested OpenCode capability behavior.
+
+## Review Board
+
+Created a PR #85 follow-up board under
+`review-board/model-routing-opencode-advisory-substrate-*`:
+
+- D.2 Claude peer:
+  `review-board/model-routing-opencode-advisory-substrate-D.2-claude-peer.md`
+  — Approve.
+- D.2 Gemini adversarial via AGY:
+  `review-board/model-routing-opencode-advisory-substrate-D.2-gemini-adversarial.md`
+  — Approve.
+- D.5 Claude verifier/consolidator:
+  `review-board/model-routing-opencode-advisory-substrate-D.5-claude-verifier.md`
+  — Approve.
+- D.5 Claude verifier R2:
+  `review-board/model-routing-opencode-advisory-substrate-D.5-claude-verifier-r2.md`
+  — Approve; verifies committed follow-up diff `4a695be`, confirms
+  `recovery_caveat` is not high-entropy-suppressed, and confirms the provider
+  token / exact `sha256:missing` hardening.
+
+Board verification passed:
+
+- `bash scripts/verify-family-dispatch.sh --require-complete --intent review-board/model-routing-opencode-advisory-substrate-dispatch-intent.yaml --result review-board/model-routing-opencode-advisory-substrate-dispatch-result.yaml --adopter-root "$PWD"`
+- `bash scripts/llm-dev lint-artifact --family claude review-board/model-routing-opencode-advisory-substrate-D.2-claude-peer.md`
+- `bash scripts/llm-dev lint-artifact --family gemini review-board/model-routing-opencode-advisory-substrate-D.2-gemini-adversarial.md`
+- `bash scripts/llm-dev lint-artifact --family claude review-board/model-routing-opencode-advisory-substrate-D.5-claude-verifier.md`
+- `bash scripts/llm-dev lint-artifact --family claude review-board/model-routing-opencode-advisory-substrate-D.5-claude-verifier-r2.md`
 
 ## Impacts
 
