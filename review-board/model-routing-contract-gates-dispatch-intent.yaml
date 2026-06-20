@@ -13,14 +13,14 @@ dispatches:
     expected_artifact: review-board/model-routing-contract-gates-D.2-claude-peer.md
     evidence_cap: static-inspection
     dispatch_method: external-cli
-  - dispatch_id: model-routing-contract-gates-D.2-gemini-adversarial
-    family: gemini
+  - dispatch_id: model-routing-contract-gates-D.2-claude-adversarial
+    family: claude
     role: adversarial
     review_mode: focused-adversarial
-    expected_provider: gemini
-    expected_cli: agy
+    expected_provider: claude
+    expected_cli: claude
     expected_model: auto
-    expected_artifact: review-board/model-routing-contract-gates-D.2-gemini-adversarial.md
+    expected_artifact: review-board/model-routing-contract-gates-D.2-claude-adversarial.md
     evidence_cap: static-inspection
     dispatch_method: external-cli
   - dispatch_id: model-routing-contract-gates-D.5-claude-verifier

@@ -1,0 +1,16 @@
+Peer review complete. Artifact written to `review-board/model-routing-contract-gates-D.2-claude-peer.md`.
+
+**Verdict: Approve** (with caveats in Residual Risks).
+
+All eight challenge points hold under static inspection:
+
+- **Schema/template/verifier agree** — field docs in both schemas and the template match the runtime contract in `route_trust.py` and its consumption in `verify-lifecycle.sh`.
+- **Stored tier cannot promote** — `validate_route_trust_tier` seeds `effective = derived` and only equals-or-downgrades; an overstated `first-party-native` is flagged.
+- **Legacy missing fields stay display-only** — no route metadata + no stored tier → `legacy-unattested, explicit_or_route=False`, and the strict-P3 gate is guarded by `explicit_or_route`, so it neither gates nor restamps.
+- **`execution_provider` stays wrapper-owned** — derivation never reads or rewrites it; no conflation into `serving_provider`.
+- **Non-cardinality** — `serving_provider`/`execution_cli`/`wire_protocol` appear nowhere in cardinality or cross-provider-adversarial logic, which keys only on `family`.
+- **Ineligible tiers fail strict-P3; fallback stays boolean-driven** — eligibility failure is gated on `sc is True`; the attested-third-party problem is suppressed for non-strict receipts.
+- **Model restrictions stay lineage-keyed** — only `family_key` + provider-stem are read; a `serving_provider` value as a key fails as unknown.
+- **No runtime/provider expansion** — no OpenCode/router runtime/endpoint/API key; GLM aliases collapse to the `glm` lineage stem only; `neuralwatt`/`zai` are example free tokens that derive `self-asserted-router` and are strict-P3 ineligible.
+
+The main residual flags: the review is static-only, the trust gate is opt-in (a metadata-less new strict receipt stays `legacy-unattested` by design), and the schema prose carries `neuralwatt`/`zai` example tokens worth pruning if zero forward references are wanted.

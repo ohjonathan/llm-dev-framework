@@ -48,4 +48,8 @@ evidence_labels_used:
 ---
 ```
 
-Use verdict vocabulary exactly: APPROVE, APPROVE WITH WARNINGS, or REQUEST CHANGES. Include findings first, then residual risks. Do not claim strict-P3 certification unless lifecycle and dispatch evidence satisfy repository rules.
+Use the repository F35 verdict vocabulary exactly: `Approve`, `Request changes`,
+`Reject`, or `Concur`. If the artifact approves with caveats, use the bare
+verdict word `Approve` and place warnings in Findings or Residual Risks.
+Include findings first, then residual risks. Do not claim strict-P3
+certification unless lifecycle and dispatch evidence satisfy repository rules.
