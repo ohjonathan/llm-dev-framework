@@ -730,14 +730,26 @@ def main():
         ),
         ["secret-redaction", "bearer", "leaked_path"],
     )
+    expect_helper_problem(
+        failures,
+        "inline-unknown-path-field-high-entropy-secret",
+        validate_record_redaction(
+            {
+                **redacted_endpoint("neuralwatt"),
+                "leaked_path": "logs/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_QWERTY",
+            },
+            "helper-record",
+        ),
+        ["secret-redaction", "high-entropy", "leaked_path"],
+    )
     expect_helper_clean(
         failures,
-        "unknown-hash-and-path-benign-shapes-pass",
+        "safe-hash-and-known-path-benign-shapes-pass",
         validate_record_redaction(
             {
                 **redacted_endpoint("neuralwatt"),
                 "diagnostic_hash": "sha256:" + ("c" * 64),
-                "diagnostic_path": "review-board/model-routing-redaction-D.5-gpt-verifier.md",
+                "prompt_path": "review-board/model-routing-redaction-D.5-gpt-verifier.md",
             },
             "helper-record",
         ),
@@ -987,6 +999,18 @@ def main():
                 "leaked_path",
                 "sk-token",
             ],
+        )
+
+        run_dispatch_case(
+            tmp_root,
+            failures,
+            "result-row-unknown-path-entropy-leak",
+            1,
+            route=result_row_secret,
+            result_extra={
+                "leaked_path": "logs/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_QWERTY",
+            },
+            must_contain=["secret-redaction", "high-entropy", "leaked_path"],
         )
 
         public_intent, public_result = build_advisory_endpoint_case(

@@ -235,7 +235,21 @@ STRUCTURED_REDACTION_FIELDS = frozenset({
     "provider_config_redacted",
 })
 RECORD_HASH_FIELD_SUFFIXES = ("_hash", "_sha256")
-RECORD_PATH_FIELD_SUFFIXES = ("_path", "_realpath")
+RECORD_PATH_FIELDS = frozenset({
+    "artifact_path",
+    "blocked_evidence_path",
+    "dispatch_intent_path",
+    "dispatch_result_path",
+    "expected_artifact",
+    "output_artifact_path",
+    "prompt_path",
+    "raw_output_path",
+    "resolved_executable",
+    "resolved_executable_realpath",
+    "stderr_path",
+    "stdin_path",
+    "transcript_or_log_path",
+})
 MAX_WALK_DEPTH = 64
 _DEPTH_LIMIT = object()
 
@@ -747,7 +761,7 @@ def _record_field_claims_path_shape(key, value):
     if not isinstance(key, str) or not isinstance(value, str):
         return False
     normalized = _normalized_key(key)
-    if not normalized.endswith(RECORD_PATH_FIELD_SUFFIXES):
+    if normalized not in RECORD_PATH_FIELDS:
         return False
     stripped = value.strip()
     if not stripped or any(ch.isspace() for ch in stripped):
