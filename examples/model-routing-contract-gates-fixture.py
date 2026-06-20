@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Executable fixture for PR #80 S1 model-routing contract gates."""
+"""Executable fixture for PR #82 S1 model-routing contract gates."""
 
 import copy
 import hashlib
@@ -39,6 +39,12 @@ def write_yaml(path, data):
 def write_text(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
+
+
+def copy_lifecycle_fixture(tmp_root, name):
+    case_dir = tmp_root / name
+    shutil.copytree(ROOT / "examples" / "lifecycle-receipt-fixtures", case_dir)
+    return case_dir
 
 
 def build_dispatch_case(root, name, *, route=None, model_restrictions=None):
@@ -233,6 +239,130 @@ def run_lifecycle_cases(tmp_root, failures):
     else:
         print("  PASS lifecycle self-asserted diagnostic")
 
+    attested_receipts = tmp_root / "lifecycle-attested-third-party.yaml"
+    doc = yaml.safe_load(strict_receipts.read_text(encoding="utf-8"))
+    doc = copy.deepcopy(doc)
+    doc["receipts"][0].update(
+        {
+            "execution_cli": "claude",
+            "serving_provider": "anthropic",
+            "wire_protocol": "anthropic-native",
+            "evidence_trust_tier": "attested-third-party",
+        }
+    )
+    write_yaml(attested_receipts, doc)
+    proc = run_expect(
+        [
+            "bash",
+            "scripts/verify-lifecycle.sh",
+            str(strict_manifest),
+            "--mode",
+            "strict-p3",
+            "--receipt-inventory",
+            str(attested_receipts),
+            "--skip-dispatch-verification",
+        ],
+        1,
+        "lifecycle attested-third-party strict rejection",
+        failures,
+        cwd=ROOT,
+        env=lifecycle_env(),
+    )
+    if "no S1 attestation mechanism" not in (proc.stdout + proc.stderr):
+        print("  FAIL lifecycle attested-third-party diagnostic missing S1 attestation text")
+        failures.append("lifecycle-attested-third-party-diagnostic")
+    else:
+        print("  PASS lifecycle attested-third-party diagnostic")
+
+    stub_case = copy_lifecycle_fixture(tmp_root, "lifecycle-non-strict-stub-dispatch")
+    stub_manifest = stub_case / "manifest-non-strict-stub-dispatch.yaml"
+    stub_receipts = stub_case / "receipts-non-strict-stub-dispatch.yaml"
+    stub_result = stub_case / "fixture-dispatch-result.yaml"
+    blockage = stub_case / "blockage-evidence" / "codex-exec-blocked.txt"
+    write_text(blockage, "codex blocked for non-strict route trust fixture.\n")
+
+    manifest_doc = yaml.safe_load(
+        (stub_case / "manifest-strict-happy.yaml").read_text(encoding="utf-8")
+    )
+    manifest_doc["lifecycle_receipt_inventory_path"] = stub_receipts.name
+    manifest_doc["p3_exception"] = {
+        "name": "provider-limited-review-exception",
+        "certification": "warning-only",
+        "authorization_ref": "synthetic S1 fixture authorization",
+        "strict_p3_gap": "D.5 codex verifier is represented by a mechanical stub.",
+        "caveat_text": (
+            "Strict P3 is not certified for this fixture; the warning-only "
+            "provider-limited-review-exception cannot be marketed as strict closure."
+        ),
+    }
+    manifest_doc["harness_blocked_families"] = [
+        {
+            "family": "codex",
+            "provider": "openai",
+            "affected_phases": ["D.5"],
+            "affected_role": "verifier",
+            "blockage_category": "harness_blocked",
+            "blockage_evidence_path": rel(blockage),
+            "blockage_evidence_sha256": sha256_file(blockage),
+            "first_observed": "2026-06-20T00:00:00Z",
+            "retry_policy": "fixture-only",
+            "fallback_route": "mechanical stub fixture",
+            "re_adjudication_owner": "Jonathan Oh",
+        }
+    ]
+    write_yaml(stub_manifest, manifest_doc)
+
+    stub_doc = yaml.safe_load(
+        (stub_case / "receipts-strict-happy.yaml").read_text(encoding="utf-8")
+    )
+    stub_doc = copy.deepcopy(stub_doc)
+    stub_doc["schema_version"] = 2
+    for receipt in stub_doc["receipts"]:
+        if receipt.get("run_id") != "lifecycle-strict-happy-fixture-D.5-codex-verifier":
+            continue
+        receipt["strict_p3_candidate"] = False
+        receipt["provider_limited_fallback"] = False
+        receipt["mechanical_stub"] = True
+        receipt["fallback_disclosure"] = {
+            "blocked_family_ref": "codex",
+            "blocked_evidence_path": rel(blockage),
+            "blocked_evidence_sha256": sha256_file(blockage),
+            "fallback_route": "mechanical stub fixture; warning-only",
+        }
+        break
+    write_yaml(stub_receipts, stub_doc)
+
+    result_doc = yaml.safe_load(stub_result.read_text(encoding="utf-8"))
+    for entry in result_doc["results"]:
+        if entry.get("dispatch_id") != "lifecycle-strict-happy-fixture-D.5-codex-verifier":
+            continue
+        entry.update(
+            {
+                "serving_provider": "neuralwatt",
+                "wire_protocol": "openai-compatible",
+                "evidence_trust_tier": "self-asserted-router",
+            }
+        )
+        break
+    write_yaml(stub_result, result_doc)
+
+    run_expect(
+        [
+            "bash",
+            "scripts/verify-lifecycle.sh",
+            str(stub_manifest),
+            "--mode",
+            "strict-p3",
+            "--allow-warn",
+            "--skip-dispatch-verification",
+        ],
+        0,
+        "lifecycle non-strict dispatch route metadata does not sink run",
+        failures,
+        cwd=ROOT,
+        env=lifecycle_env(),
+    )
+
     run_expect(
         [
             "bash",
@@ -348,6 +478,18 @@ def main():
                 "evidence_trust_tier": "self-asserted-router",
             },
             must_contain="not strict-P3 eligible",
+        )
+        run_dispatch_case(
+            tmp_root,
+            failures,
+            "attested-third-party",
+            1,
+            route={
+                "serving_provider": "anthropic",
+                "wire_protocol": "anthropic-native",
+                "evidence_trust_tier": "attested-third-party",
+            },
+            must_contain="no S1 attestation mechanism",
         )
         run_dispatch_case(
             tmp_root,

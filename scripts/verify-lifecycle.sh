@@ -295,6 +295,10 @@ S1_NATIVE_WIRE_PROTOCOLS = {
     "google": frozenset({"", "google", "google-native", "gemini-native", "gemini-cli", "agy-google"}),
     "openai": frozenset({"", "openai", "openai-native", "codex-native", "codex-cli", "openai-responses"}),
 }
+ATTESTED_THIRD_PARTY_S1_PROBLEM = (
+    "evidence_trust_tier='attested-third-party' has no S1 attestation "
+    "mechanism and is not strict-P3 eligible"
+)
 
 
 # ---------------------------------------------------------------------------
@@ -414,10 +418,7 @@ def validate_route_trust_tier(family, execution_cli, serving_provider, wire_prot
         effective = stored
     elif stored == "attested-third-party":
         effective = stored
-        problems.append(
-            "evidence_trust_tier='attested-third-party' has no S1 attestation "
-            "mechanism and is not strict-P3 eligible"
-        )
+        problems.append(ATTESTED_THIRD_PARTY_S1_PROBLEM)
 
     return {
         "effective_tier": effective,
@@ -1905,6 +1906,8 @@ for (phase, role, fam) in expected:
         stored_tier=r.get("evidence_trust_tier"),
     )
     for trust_problem in receipt_trust["problems"]:
+        if sc is not True and trust_problem == ATTESTED_THIRD_PARTY_S1_PROBLEM:
+            continue
         problems.append(
             f"route-trust: receipt {key} round={rnd} {trust_problem}"
         )
@@ -2258,12 +2261,15 @@ for (phase, role, fam) in expected:
                 stored_tier=matching.get("evidence_trust_tier"),
             )
             for trust_problem in dispatch_trust["problems"]:
+                if sc is not True and trust_problem == ATTESTED_THIRD_PARTY_S1_PROBLEM:
+                    continue
                 problems.append(
                     f"route-trust: dispatch result for receipt {key} "
                     f"round={rnd} {trust_problem}"
                 )
             if (
-                dispatch_trust["explicit_or_route"]
+                sc is True
+                and dispatch_trust["explicit_or_route"]
                 and dispatch_trust["effective_tier"] not in STRICT_P3_ELIGIBLE_TRUST_TIERS
             ):
                 problems.append(
