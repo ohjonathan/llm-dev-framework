@@ -49,7 +49,7 @@ SECRET_NAME_EXACT = frozenset({
 
 SECRET_NAME_SUFFIX_RE = re.compile(
     r"(_API_KEY|_AUTH_TOKEN|_ACCESS_TOKEN|_SECRET|_BEARER_TOKEN|"
-    r"_PASSWORD|_TOKEN|_KEY)$"
+    r"_PASSWORD)$"
 )
 NON_SECRET_NAME_EXACT = frozenset({
     "CACHE_KEY",
@@ -85,6 +85,7 @@ JWT_RE = re.compile(
 HEX_TOKEN_RE = re.compile(r"^[0-9a-fA-F]{32,}$")
 HIGH_ENTROPY_TOKEN_RE = re.compile(r"\b[A-Za-z0-9._~+/=-]{32,}\b")
 URL_RE = re.compile(r"\b[A-Za-z][A-Za-z0-9+.-]*://[^\s'\"<>()]+")
+EXPLICIT_SHA256_RE = re.compile(r"\bsha256:[0-9a-f]{64}\b")
 SRI_RE = re.compile(
     r"(?<![A-Za-z0-9+/=])(sha(?:256|384|512))-"
     r"([A-Za-z0-9+/]+={0,2})(?![A-Za-z0-9+/=])"
@@ -229,13 +230,6 @@ ENDPOINT_AUDIT_SKIP_FIELDS = frozenset({
     "endpoint_origin_public_url",
     "endpoint_origin_redacted",
 })
-ENDPOINT_LEAK_HOST_TOKENS = frozenset({
-    "account",
-    "client",
-    "customer",
-    "tenant",
-    "workspace",
-})
 MAX_WALK_DEPTH = 64
 _DEPTH_LIMIT = object()
 
@@ -379,6 +373,7 @@ def _valid_image_data_uri(mime_type, payload):
 
 def _without_benign_high_entropy_segments(text, context_key=None):
     sanitized = FULL_INDEX_RE.sub(" index <digest>..<digest> ", text)
+    sanitized = EXPLICIT_SHA256_RE.sub(" sha256:<digest> ", sanitized)
 
     def replace_data_uri(match):
         if _valid_image_data_uri(match.group(1), match.group(2)):
@@ -630,29 +625,14 @@ def _host_is_private_or_reserved(host):
     )
 
 
-def _host_has_endpoint_leak_token(host):
-    labels = [part for part in re.split(r"[.-]+", host.lower()) if part]
-    for label in labels:
-        if any(
-            label == token or label.startswith(token)
-            for token in ENDPOINT_LEAK_HOST_TOKENS
-        ):
-            return True
-    return False
-
-
 def _url_looks_like_raw_endpoint_leak(url):
     parsed, problem = _split_url(url)
     if problem or not parsed or not parsed.scheme or not parsed.netloc:
-        return bool(problem)
+        return False
     host = (parsed.hostname or "").lower()
     if not host:
         return False
-    return (
-        _host_is_private_or_reserved(host)
-        or _host_is_internal(host)
-        or _host_has_endpoint_leak_token(host)
-    )
+    return _host_is_private_or_reserved(host) or _host_is_internal(host)
 
 
 def _safe_public_url(value):

@@ -517,9 +517,27 @@ def main():
                 "PAGE_TOKEN": "page-3",
                 "CONTINUATION_TOKEN": "continue",
                 "CSRF_TOKEN": "csrf-placeholder",
+                "XSRF_TOKEN": "xsrf-placeholder",
+                "SESSION_KEY": "session-id",
+                "LICENSE_KEY": "license-id",
+                "OBJECT_KEY": "object/name.txt",
+                "LOCALE_KEY": "en-US",
+                "TRANSLATION_KEY": "home.title",
             },
             "helper-non-secret-names",
         ),
+    )
+    expect_helper_problem(
+        failures,
+        "generic-key-secret-shaped-value-still-fails",
+        validate_structured_redaction(
+            {
+                "SESSION_KEY": "sk_" + "live_1234567890abcdefghijklmnop",
+                "OBJECT_KEY": "Bearer abcdefghijklmnopqrstuvwxyz123456",
+            },
+            "helper-generic-key-secret-value",
+        ),
+        ["secret-redaction", "sk-token"],
     )
     expect_helper_problem(
         failures,
@@ -546,6 +564,17 @@ def main():
                 )
             },
             "helper-known-digest",
+        ),
+    )
+    expect_helper_clean(
+        failures,
+        "explicit-sha256-digest-fields-pass",
+        validate_structured_redaction(
+            {
+                "checksum": "sha256:" + ("a" * 64),
+                "integrity": "sha256:" + ("b" * 64),
+            },
+            "helper-explicit-digest",
         ),
     )
     expect_helper_problem(
@@ -600,6 +629,36 @@ def main():
             {
                 **redacted_endpoint("neuralwatt"),
                 "notes": "see https://docs.example.com/guide",
+            },
+            "helper-record",
+        ),
+    )
+    expect_helper_clean(
+        failures,
+        "public-saas-links-in-arbitrary-field-pass",
+        validate_record_redaction(
+            {
+                **redacted_endpoint("neuralwatt"),
+                "notes": " ".join(
+                    [
+                        "https://accounts.google.com",
+                        "https://account.microsoft.com",
+                        "https://customer.zendesk.com",
+                        "https://workspace.slack.com",
+                        "https://clientportal.example.com",
+                    ]
+                ),
+            },
+            "helper-record",
+        ),
+    )
+    expect_helper_clean(
+        failures,
+        "malformed-url-in-arbitrary-field-not-endpoint-leak",
+        validate_record_redaction(
+            {
+                **redacted_endpoint("neuralwatt"),
+                "notes": "debug fragment http://[oops",
             },
             "helper-record",
         ),
