@@ -104,6 +104,11 @@
 # model_restrictions remain keyed by `family` or provider-stem lineage;
 # `serving_provider`, `execution_cli`, and `wire_protocol` are not
 # cardinality or restriction keys.
+#
+# S2 model-routing redaction also adds no deliverable-manifest fields.
+# Redacted env/config snapshots and endpoint-origin audit metadata live
+# on dispatch results and lifecycle receipts only; they are verifier
+# evidence, not provider runtime configuration.
 
 $schema: "http://json-schema.org/draft-07/schema#"
 $id: "deliverable-manifest-v1"

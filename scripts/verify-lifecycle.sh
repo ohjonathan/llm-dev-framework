@@ -315,6 +315,11 @@ STRICT_P3_ELIGIBLE_TRUST_TIERS = _rt.STRICT_P3_ELIGIBLE_TRUST_TIERS
 ATTESTED_THIRD_PARTY_S1_PROBLEM = _rt.ATTESTED_THIRD_PARTY_S1_PROBLEM
 route_metadata_blank = _rt.route_metadata_blank
 validate_route_trust_tier = _rt.validate_route_trust_tier
+_rr = _load_lib_module(_lib_dir, "route_redaction")  # noqa: E402
+validate_record_redaction = _rr.validate_record_redaction
+record_requires_file_scan = _rr.record_requires_file_scan
+compare_s2_metadata = _rr.compare_s2_metadata
+scan_text_for_secrets = _rr.scan_text_for_secrets
 
 
 def is_hollow(value):
@@ -1811,6 +1816,15 @@ for (phase, role, fam) in expected:
             f"evidence_trust_tier {receipt_trust['effective_tier']!r} "
             f"is not strict-P3 eligible"
         )
+    redaction_scan_in_scope = record_requires_file_scan(r, receipt_trust)
+    for redaction_problem in validate_record_redaction(
+        r,
+        label=f"receipt {key} round={rnd}",
+        route_trust=receipt_trust,
+    ):
+        problems.append(
+            f"route-redaction: receipt {key} round={rnd} {redaction_problem}"
+        )
 
     # v1.8.0 fallback_disclosure block validation. Required on
     # non-canonical receipts that are judgment-bearing or that
@@ -1940,6 +1954,12 @@ for (phase, role, fam) in expected:
                 f"hash-mismatch: receipt {key} round={rnd} output_artifact "
                 f"declared={declared} actual={actual}"
             )
+        elif redaction_scan_in_scope:
+            text = out_path.read_text(encoding="utf-8", errors="replace")
+            for redaction_problem in scan_text_for_secrets(text, f"receipt {key} artifact"):
+                problems.append(
+                    f"route-redaction: receipt {key} round={rnd} {redaction_problem}"
+                )
 
         # Frontmatter REQUIRED (gemini SPEC-ADV-2 + SPEC-ADV-4): the
         # checks were previously of the form `if fm_phase and fm_phase
@@ -1978,6 +1998,12 @@ for (phase, role, fam) in expected:
             f"missing-transcript: receipt {key} round={rnd} "
             f"transcript_or_log_path={transcript_value!r}"
         )
+    elif redaction_scan_in_scope:
+        text = transcript_path.read_text(encoding="utf-8", errors="replace")
+        for redaction_problem in scan_text_for_secrets(text, f"receipt {key} transcript"):
+            problems.append(
+                f"route-redaction: receipt {key} round={rnd} {redaction_problem}"
+            )
 
     # Optional stderr capture hash. Legacy receipts do not carry this
     # field, but once present it becomes evidence and must be byte-bound.
@@ -2003,6 +2029,12 @@ for (phase, role, fam) in expected:
                         f"hash-mismatch: receipt {key} round={rnd} stderr "
                         f"declared={declared_stderr} actual={actual_stderr}"
                     )
+                elif redaction_scan_in_scope:
+                    text = stderr_path.read_text(encoding="utf-8", errors="replace")
+                    for redaction_problem in scan_text_for_secrets(text, f"receipt {key} stderr"):
+                        problems.append(
+                            f"route-redaction: receipt {key} round={rnd} {redaction_problem}"
+                        )
 
     # Dispatch bundle attestation. Dedupe by (intent, result) pair for
     # the subprocess call, but the per-receipt entry-binding below runs
@@ -2166,6 +2198,23 @@ for (phase, role, fam) in expected:
                     f"route-trust: dispatch result for receipt {key} round={rnd} "
                     f"effective evidence_trust_tier "
                     f"{dispatch_trust['effective_tier']!r} is not strict-P3 eligible"
+                )
+            for redaction_problem in validate_record_redaction(
+                matching,
+                label=f"dispatch result for receipt {key} round={rnd}",
+                route_trust=dispatch_trust,
+            ):
+                problems.append(
+                    f"route-redaction: dispatch result for receipt {key} "
+                    f"round={rnd} {redaction_problem}"
+                )
+            for redaction_problem in compare_s2_metadata(
+                r,
+                matching,
+                label=f"receipt {key} round={rnd} vs dispatch result",
+            ):
+                problems.append(
+                    f"route-redaction: receipt {key} round={rnd} {redaction_problem}"
                 )
             receipt_tier = r.get("evidence_trust_tier")
             dispatch_tier = matching.get("evidence_trust_tier")

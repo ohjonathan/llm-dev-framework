@@ -90,10 +90,10 @@ probe-only and lower-trust. `S6` is last.
 
 | ID | Source | Required follow-up | Owning slice | Status |
 | --- | --- | --- | --- | --- |
-| CSF-3 | B.3 verdict | Replace literal secret value templates with detectable redaction rules: key-format regexes, known env-var names with non-redacted values, high-entropy heuristics, positive redaction markers, and structural parser-based env/config redaction. | S2 Redaction | open |
+| CSF-3 | B.3 verdict | Replace literal secret value templates with detectable redaction rules: key-format regexes, known env-var names with non-redacted values, high-entropy heuristics, positive redaction markers, and structural parser-based env/config redaction. | S2 Redaction | closed in S2: `scripts/_lib/route_redaction.py` centralizes positive markers, key-name detection, bearer/JWT/token/high-entropy/secret URL checks, and parsed env/config validation; `examples/model-routing-redaction-fixture.py` pins happy redaction, env leak, bearer leak, high-entropy leak, secret-bearing URL, and file-surface leak cases. |
 | CSF-4 | B.3 verdict | Define how `evidence_trust_tier` maps onto existing lifecycle statuses, including `strict_p3_review_complete`, `provider_limited_fallback_complete`, and `operator_judged_fallback_complete`. | S1 Contract and gate | closed in S1: `scripts/verify-lifecycle.sh` gates strict receipts on effective trust while provider-limited/operator-judged statuses remain category-boolean driven; see `examples/model-routing-contract-gates-fixtures/lifecycle-status-interactions.yaml`. |
 | CSF-5 | B.3 verdict | Make absent `evidence_trust_tier` display as `legacy-unattested` only; do not retroactively gate, ungate, or restamp historical receipts. | S1 Contract and gate | closed in S1: optional schema fields plus verifier legacy classification; see `manifest/lifecycle-receipt-inventory.schema.yaml`, `scripts/verify-family-dispatch.sh`, and `examples/model-routing-contract-gates-fixtures/legacy-missing-fields.yaml`. |
-| CSF-6 | B.3 verdict | Define endpoint-origin audit evidence alongside endpoint redaction, preserving compliance review without leaking tenant, internal host, region, or secret-bearing URL data. | S2 Redaction | open |
+| CSF-6 | B.3 verdict | Define endpoint-origin audit evidence alongside endpoint redaction, preserving compliance review without leaking tenant, internal host, region, or secret-bearing URL data. | S2 Redaction | closed in S2: dispatch/lifecycle verifiers require non-first-party/router route metadata to carry redacted endpoint-origin audit evidence or explicit public disclosure; fixtures pin redacted hash+label pass, raw endpoint leak fail, and public non-secret endpoint opt-out pass. |
 | CSF-7 | B.3 verdict | Constrain admissible family values and GLM aliases so self-classing cannot split one lineage into multiple strict-P3 cardinality slots. | S1 Contract and gate | closed in S1: GLM-style aliases collapse only to GLM lineage in `scripts/_lib/provider_equivalence.py`; see `examples/model-routing-contract-gates-fixtures/glm-lineage-aliases.yaml`. |
 | CMN-1 | B.3 verdict | Define `router_substrate` as an explicit receipt field or mark the Claude Code Router example as illustrative-only before implementation. | S5 Claude Code Router exploration | open |
 | CMN-2 | B.3 verdict | State that model restrictions remain keyed by `family` or provider-stem lineage, not by `serving_provider`. | S1 Contract and gate | closed in S1: documented in `docs/model-routing-and-tooling-abstraction-proposal.md`, `manifest/deliverable-manifest.schema.yaml`, and `templates/02-phase-dispatch-handoff.md`; fixture `model-restrictions-family-keyed.yaml` proves serving-provider keys stay unknown. |
@@ -176,8 +176,6 @@ non-strict eligibility label.
 
 ## Current Next Action
 
-Start S1 on `codex/model-routing-contract-gates`. Keep the PR narrow: no
-OpenCode, no GLM, no Z.ai/Neuralwatt provider support, and no Claude Code Router
-runtime changes. The only product of S1 should be the framework's ability to
-represent, verify, and gate the new tuple without changing current strict-P3
-outcomes.
+S2 Redaction is implemented on `codex/model-routing-redaction`. Next action is
+S3 OpenCode advisory substrate only after this PR merges; keep S3 narrow and do
+not treat the S2 endpoint/redaction metadata as provider runtime support.

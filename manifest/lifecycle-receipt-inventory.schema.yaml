@@ -34,6 +34,12 @@
 #     as additive route metadata. Missing fields are treated by
 #     verifiers as display-only `legacy-unattested`; historical
 #     receipts are not restamped.
+#   - S2 model-routing redaction (PR #80 follow-up): no schema-version
+#     bump. Receipts may optionally carry `command_env_redacted`,
+#     `provider_config_redacted`, and `endpoint_origin_*` audit metadata
+#     as additive redaction evidence. Verifiers enforce redaction and
+#     endpoint-origin audit semantics without changing receipt
+#     cardinality.
 #   - v4 (issue #64 item 7, v1.11.0): adds an optional top-level
 #     `supplemental_reviews[]` array carrying hash-bound records of
 #     SUPPLEMENTAL same-provider review passes (e.g., the
@@ -160,6 +166,10 @@ properties:
           - evidence_trust_tier
         wire_protocol:
           - evidence_trust_tier
+        endpoint_origin_public_url:
+          - endpoint_origin_public
+          - endpoint_origin_hash
+          - endpoint_origin_label
         supersession_repaired_at:
           - supersession_issue_ref
           - supersession_repair_tool
@@ -293,6 +303,69 @@ properties:
             - attested-third-party
             - self-asserted-router
             - legacy-unattested
+
+        command_env_redacted:
+          description: |
+            Optional parsed environment snapshot emitted by a wrapper
+            after applying S2 redaction. Secret-bearing keys must carry
+            explicit positive redaction markers; empty strings, nulls,
+            omitted values, `***`, and informal words such as `hidden`
+            are not proof of redaction.
+          type:
+            - object
+            - array
+            - string
+
+        provider_config_redacted:
+          description: |
+            Optional parsed provider/config snapshot emitted by a
+            wrapper after applying S2 redaction. Verifiers inspect the
+            structure for known secret key names, secret-shaped values,
+            and secret-bearing URLs.
+          type:
+            - object
+            - array
+            - string
+
+        endpoint_origin_redacted:
+          description: |
+            Optional S2 endpoint-origin audit marker. `true` means the
+            raw endpoint origin was intentionally not stored; the
+            receipt must also carry endpoint_origin_hash and a coarse
+            endpoint_origin_label.
+          type: boolean
+
+        endpoint_origin_hash:
+          description: |
+            sha256 hash binding the raw endpoint origin without
+            revealing tenant, internal host, region, credentials, or
+            query tokens.
+          type: string
+          pattern: "^sha256:[0-9a-f]{64}$"
+
+        endpoint_origin_label:
+          description: |
+            Coarse lowercase audit label for the endpoint origin. This
+            must not encode raw hostnames, tenant names, regions, or
+            secret-bearing URL material.
+          type: string
+          pattern: "^[a-z][a-z0-9_-]*$"
+
+        endpoint_origin_public:
+          description: |
+            Optional explicit opt-out from default endpoint-origin
+            redaction. `true` is accepted only for public, non-secret
+            HTTPS origins with endpoint_origin_public_url, hash, and a
+            coarse label.
+          type: boolean
+
+        endpoint_origin_public_url:
+          description: |
+            Public non-secret endpoint origin intentionally disclosed
+            by the operator. Verifiers reject userinfo, query strings,
+            fragments, private/internal hosts, and secret-bearing URLs.
+          type: string
+          minLength: 1
 
         template_id:
           description: Template identifier the dispatch was driven from (e.g., 03-review-board-peer).
@@ -670,6 +743,26 @@ properties:
               description: Required when the receipt is operator_judged. Plain-language statement of what the judgment covers (artifact id, claim scope).
               type: string
               minLength: 1
+      allOf:
+        - if:
+            properties:
+              endpoint_origin_redacted:
+                const: true
+            required: [endpoint_origin_redacted]
+          then:
+            required:
+              - endpoint_origin_hash
+              - endpoint_origin_label
+        - if:
+            properties:
+              endpoint_origin_public:
+                const: true
+            required: [endpoint_origin_public]
+          then:
+            required:
+              - endpoint_origin_hash
+              - endpoint_origin_label
+              - endpoint_origin_public_url
 
   # -------------------------------------------------------------------
   # v3 (v1.9.5, framework-slice self-receipting) — top-level array of

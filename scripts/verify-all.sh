@@ -833,6 +833,62 @@ else
 fi
 echo
 
+# PR #80 S2 redaction fixture provenance. These descriptors are
+# structural; the executable fixture below owns the mechanical cases.
+echo "::: model-routing redaction fixture-provenance loop :::"
+s2_redaction_fixtures_dir="$here/../examples/model-routing-redaction-fixtures"
+s2_redaction_required_fields=(
+  "fixture_path"
+  "runner_output_kind"
+  "captured_at"
+  "session_id"
+  "exact_invocation"
+)
+s2_redaction_fail=0
+s2_redaction_skip=0
+if [[ ! -d "$s2_redaction_fixtures_dir" ]]; then
+  echo "  SKIP S2 redaction fixtures (directory missing)"
+  s2_redaction_skip=1
+else
+  shopt -s nullglob
+  s2_redaction_fixture_files=("$s2_redaction_fixtures_dir"/*.yaml)
+  shopt -u nullglob
+  if [[ ${#s2_redaction_fixture_files[@]} -eq 0 ]]; then
+    echo "  SKIP S2 redaction fixtures (no *.yaml fixtures present in directory)"
+    s2_redaction_skip=1
+  else
+    for fx in "${s2_redaction_fixture_files[@]}"; do
+      fx_base="$(basename "$fx")"
+      missing=()
+      for field in "${s2_redaction_required_fields[@]}"; do
+        if ! grep -qE "^${field}:" "$fx"; then
+          missing+=("$field")
+        fi
+      done
+      if [[ ${#missing[@]} -eq 0 ]]; then
+        echo "  PASS $fx_base (S2 provenance fields present)"
+      else
+        echo "  FAIL $fx_base missing=[${missing[*]}]"
+        s2_redaction_fail=1
+      fi
+    done
+  fi
+fi
+if [[ $s2_redaction_fail -ne 0 ]]; then
+  failed+=("verify-all.sh(model-routing-redaction-fixture-provenance)")
+elif [[ $s2_redaction_skip -ne 0 ]]; then
+  skipped+=("verify-all.sh(model-routing-redaction-fixture-provenance)")
+fi
+echo
+
+echo "::: model-routing-redaction-fixture.py :::"
+if python3 "$bundle/examples/model-routing-redaction-fixture.py"; then
+  :
+else
+  failed+=("model-routing-redaction-fixture.py")
+fi
+echo
+
 # v1.10.0 Slice 2 AGY substrate behavior fixture. Stubs the AGY binary
 # and drives the wrapper end-to-end for the runtime invariants the
 # fixture-provenance loop cannot see: stdout-429 + refused fallback

@@ -1,0 +1,14 @@
+id: s2-file-surface-scan
+fixture_path: examples/model-routing-redaction-fixtures/file-surface-scan.yaml
+runner_output_kind: structural
+captured_at: "2026-06-20T00:00:00Z"
+session_id: codex/model-routing-redaction
+exact_invocation: "python3 examples/model-routing-redaction-fixture.py"
+slice: S2 Redaction
+deliverable_id: model-routing-redaction
+proves:
+  - Prompt, raw stdout, stderr, and artifact bytes are scanned when S2 metadata makes a row in scope.
+  - Stable diagnostics include secret-redaction, bearer, and high-entropy substrings.
+mechanical_cases:
+  - file-surface-leak
+  - S1 invariants preserved
