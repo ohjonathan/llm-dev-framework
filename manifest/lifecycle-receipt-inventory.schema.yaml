@@ -76,7 +76,7 @@
 # HMAC / GitHub attestation is the CI hardening path and remains future
 # work. Do not market local-only receipts as tamper-proof.
 
-$schema: "https://json-schema.org/draft-07/schema#"
+$schema: "http://json-schema.org/draft-07/schema#"
 $id: "lifecycle-receipt-inventory-v1"
 type: object
 required:

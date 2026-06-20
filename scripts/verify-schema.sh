@@ -15,6 +15,8 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 bundle="$(cd "$here/.." && pwd)"
 
 schema="$bundle/manifest/deliverable-manifest.schema.yaml"
+receipt_schema="$bundle/manifest/lifecycle-receipt-inventory.schema.yaml"
+run_bundle_regressions=1
 
 # v1.2: accept `--manifest <path>` to validate a single adopter manifest.
 # Default (no args): validate the two bundled example manifests.
@@ -24,6 +26,7 @@ if [[ "${1:-}" == "--manifest" ]]; then
     exit 1
   fi
   manifests=("$2")
+  run_bundle_regressions=0
 else
   manifests=(
     "$bundle/manifest/example-manifest.yaml"
@@ -43,4 +46,29 @@ for manifest in "${manifests[@]}"; do
   echo "verify-schema: validating $manifest against $schema"
   check-jsonschema --schemafile "$schema" "$manifest"
 done
+
+if [[ "$run_bundle_regressions" == "1" ]]; then
+  invalid_receipt="$bundle/examples/lifecycle-receipt-fixtures/receipts-schema-dependency-missing-stderr-sha.yaml"
+  echo "verify-schema: validating dependency rejection for $invalid_receipt against $receipt_schema"
+  dependency_output="$(mktemp "${TMPDIR:-/tmp}/verify-schema-dependency.XXXXXX")"
+  trap 'rm -f "$dependency_output"' EXIT
+  set +e
+  check-jsonschema --schemafile "$receipt_schema" "$invalid_receipt" >"$dependency_output" 2>&1
+  dependency_status=$?
+  set -e
+  if [[ "$dependency_status" -eq 0 ]]; then
+    echo "verify-schema: FAILED — lifecycle receipt dependency regression was accepted." >&2
+    echo "verify-schema: expected stderr_path without stderr_sha256 to be rejected." >&2
+    exit 1
+  fi
+  if ! grep -Fq "'stderr_sha256' is a dependency of 'stderr_path'" "$dependency_output"; then
+    echo "verify-schema: FAILED — lifecycle receipt dependency regression did not emit the expected diagnostic." >&2
+    echo "verify-schema: expected stderr_path without stderr_sha256 to be the rejection cause." >&2
+    sed 's/^/  /' "$dependency_output" >&2
+    exit 1
+  fi
+  rm -f "$dependency_output"
+  trap - EXIT
+  echo "verify-schema: OK (lifecycle receipt dependency regression rejected)"
+fi
 echo "verify-schema: OK (${#manifests[@]} manifests validated)"
