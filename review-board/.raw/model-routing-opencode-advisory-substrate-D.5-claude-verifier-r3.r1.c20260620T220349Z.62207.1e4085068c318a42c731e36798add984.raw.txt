@@ -1,0 +1,12 @@
+R3 verification complete. Verdict: **Approve**. Artifact written to `review-board/model-routing-opencode-advisory-substrate-D.5-claude-verifier-r3.md`.
+
+All four round-2 optional items are addressed, and none change OpenCode's advisory, non-cardinality posture:
+
+1. **Script** — `verify-family-dispatch.sh:2447-2459` rejects non-terminal OpenCode rows carrying `opencode_dispatch_failure_class`, placed *before* the `require-complete` gate so it fires under `--allow-pending`. It's a tightening, not an allowlist widening.
+2. **Fixture** — `non-terminal-with-failure-class` (pending + stray `timeout` class) expects rc 1. I ran the fixture: **EXIT 0**, case passes with the "only permitted on failed" diagnostic; no regression in the existing terminal-status case.
+3. **Intent YAML** — declares `strict_p3_certified: false` and `merge_authority: recommendation_only` with a matching rationale.
+4. **Docs** — proposal (×2) and tracker all bound advisory non-cardinality widening to those two declarations.
+
+Non-author basis confirmed (author family Codex across all three intent fields).
+
+Two residual risks noted, both low: the non-terminal check keys on `opencode` CLI fields (a row omitting both would slip past, but fails other checks), and `merge_authority` is a declared field this pass confirms is *declared*, not gate-enforced.

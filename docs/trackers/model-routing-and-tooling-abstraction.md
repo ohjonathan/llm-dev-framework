@@ -58,6 +58,10 @@ Non-negotiable invariants:
 - Any implementation touching `provider_equivalence.py`,
   `verify-family-dispatch.sh` executable allowlists, or strict-P3 provider
   cardinality requires a strict-P3-capable review board.
+- Advisory, non-cardinality substrate allowlist widening may use the available
+  provider-limited board strength when the author family makes true strict-P3
+  impossible, but it must declare `strict_p3_certified: false` and
+  `merge_authority: recommendation_only`.
 - Implementation PRs may use proposal/advisory review for docs-only planning,
   but runtime/schema/verifier changes must not merge on advisory evidence alone.
 

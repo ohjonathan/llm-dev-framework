@@ -2444,6 +2444,19 @@ for d in dispatches:
     # Still require matching family, role, model, artifact presence + hash.
     res_status = res.get("status", "")
     if res_status != "completed" and res_status != "failed":
+        if (
+            str(exp_cli or "").lower() == "opencode"
+            or str(res.get("execution_cli") or "").lower() == "opencode"
+        ):
+            failure_class = res.get("opencode_dispatch_failure_class")
+            if failure_class not in (None, ""):
+                print(
+                    f"FAIL non-terminal:     {did} — "
+                    "opencode_dispatch_failure_class is only permitted on failed OpenCode advisory results",
+                    file=sys.stderr,
+                )
+                fail_count += 1
+                continue
         if mode == "require-complete":
             print(f"FAIL non-terminal:     {did} — result.status={res_status!r}", file=sys.stderr)
             fail_count += 1

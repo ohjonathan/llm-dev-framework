@@ -248,6 +248,10 @@ evidence.
 Any future allowlist widening must cite a named substrate-exception schema and
 a fixture matrix, matching the discipline used by GPT-via-Codex and
 Gemini-via-AGY. A bare executable allowlist edit is not sufficient.
+Advisory, non-cardinality substrate allowlist widening may use the available
+provider-limited board strength when the author family makes true strict-P3
+impossible, but it must declare `strict_p3_certified: false` and
+`merge_authority: recommendation_only`.
 
 ### 4.4 `evidence_trust_tier`
 
@@ -600,6 +604,10 @@ Any implementation touching `provider_equivalence.py`,
 `verify-family-dispatch.sh` executable allowlists, or strict-P3 provider
 cardinality must go through a strict-P3-capable board. This proposal board is
 advisory by construction.
+Advisory, non-cardinality substrate allowlist widening may use the available
+provider-limited board strength when the author family makes true strict-P3
+impossible, but it must declare `strict_p3_certified: false` and
+`merge_authority: recommendation_only`.
 
 The advisory board's remaining implementation obligations are tracked in
 `docs/trackers/model-routing-and-tooling-abstraction.md`; implementation slices

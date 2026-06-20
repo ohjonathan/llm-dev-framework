@@ -739,6 +739,23 @@ def main() -> int:
             needles=["only permitted"],
         )
 
+        non_terminal_failure_class_intent, non_terminal_failure_class_result = build_case(
+            tmp_root,
+            "non-terminal-with-failure-class",
+            result_extra={
+                "status": "pending",
+                "opencode_dispatch_failure_class": "timeout",
+            },
+        )
+        run_verified(
+            failures,
+            "non-terminal-with-failure-class",
+            1,
+            non_terminal_failure_class_intent,
+            non_terminal_failure_class_result,
+            needles=["only permitted on failed"],
+        )
+
         failed_without_class_intent, failed_without_class_result = build_case(
             tmp_root,
             "failed-without-class",
