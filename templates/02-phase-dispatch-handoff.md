@@ -1182,6 +1182,62 @@ is retired for v1.10.0 and replaced by G-scope-1.5: future verifier
 edits must cite a named substrate exception schema and fixture
 matrix (F8a/F8b are the current pair).
 
+### OpenCode advisory route substrate (S3)
+
+OpenCode is supported only as an advisory OpenAI-compatible
+execution CLI substrate. It is never a review family, never a
+strict-P3 lineage slot, and never a provider-cardinality source.
+Do not write `family: opencode`, `expected_provider: opencode`, or
+`cli_capability_matrix.opencode`. Capability overrides belong under
+the real model family, for example
+`cli_capability_matrix.glm.execution_clis.opencode`.
+
+The only accepted S3 dispatch tuple is:
+
+```yaml
+family: glm
+expected_provider: glm
+expected_cli: opencode
+expected_model: <logical-glm-model-id>
+advisory_only: true
+advisory_mode: route
+serving_provider: <zai|neuralwatt|...>
+wire_protocol: openai-compatible
+evidence_trust_tier: self-asserted-router
+opencode_model_ref: <provider/model>
+endpoint_origin_label: <coarse-token>
+```
+
+The wrapper owns argv and invokes:
+
+```text
+opencode run --model <provider/model> --dir <repo-root> <prompt>
+```
+
+It passes isolated inline `OPENCODE_CONFIG_CONTENT` for the selected
+provider/model. Config values must reference env vars such as
+`OPENCODE_BASE_URL` and `OPENCODE_API_KEY`; receipts may record only
+redacted env/config metadata plus endpoint hash/label audit data.
+Raw API keys, bearer tokens, secret-bearing endpoint URLs, stderr
+leaks, raw-output leaks, prompt leaks, or artifact leaks fail closed.
+
+OpenCode stdout is captured and promoted through the existing
+verdict-shape gate. Non-verdict stdout fails closed even if the
+process exits 0. Failed S3 dispatches must classify into one of:
+`missing-auth`, `auth-401-403`, `not-found-404`, `rate-limit-429`,
+`server-5xx`, `timeout`, or `malformed-output`.
+
+`scripts/verify-family-dispatch.sh` widens the executable allowlist
+to include `opencode` only for the named
+`opencode_advisory_route` predicate: intent/result must declare
+`family: glm`, `expected_cli`/`execution_cli: opencode`,
+`advisory_mode: route`, `wire_protocol: openai-compatible`,
+`evidence_trust_tier: self-asserted-router`, endpoint audit
+metadata, and a realpath stem of exactly `opencode`. Any
+`first-party-native` OpenCode receipt, missing trust tier, missing
+endpoint audit, non-advisory strict entry, or `family: opencode`
+fails closed.
+
 ### Gemini-via-AGY default flip (Slice 5 of v1.10.0)
 
 Slice 5 lands the v1.10.0 default flip from Gemini CLI to AGY for

@@ -250,6 +250,12 @@ RECORD_PATH_FIELDS = frozenset({
     "stdin_path",
     "transcript_or_log_path",
 })
+RECORD_HIGH_ENTROPY_SUPPRESSED_FIELDS = frozenset({
+    "capture_id",
+    "recovery_caveat",
+    "superseded_by_capture_id",
+    "supersedes_capture_ids",
+})
 MAX_WALK_DEPTH = 64
 _DEPTH_LIMIT = object()
 
@@ -771,6 +777,18 @@ def _record_field_claims_path_shape(key, value):
     return "/" in stripped or stripped.startswith(".")
 
 
+def _record_field_claims_identifier_shape(path, key, value, label):
+    if not isinstance(value, str):
+        return False
+    normalized = _normalized_key(key)
+    if normalized in RECORD_HIGH_ENTROPY_SUPPRESSED_FIELDS:
+        return True
+    for field in RECORD_HIGH_ENTROPY_SUPPRESSED_FIELDS:
+        if _path_is_under_record_field(path, label, field):
+            return True
+    return False
+
+
 def _record_scalar_secret_problems(text, label, suppress_high_entropy=False):
     problems = []
     for problem in scan_text_for_secrets(text, label):
@@ -884,7 +902,10 @@ def validate_record_redaction(record, label="record", route_trust=None):
                         "expected explicit redaction marker"
                     )
                 continue
-            suppress_high_entropy = _record_field_claims_path_shape(key, child)
+            suppress_high_entropy = (
+                _record_field_claims_path_shape(key, child)
+                or _record_field_claims_identifier_shape(path, key, child, label)
+            )
             for text in _strings_for_scan(child):
                 problems.extend(
                     _record_scalar_secret_problems(

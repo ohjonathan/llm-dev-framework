@@ -70,6 +70,7 @@ exit_code=0
 # code, only the combined check below may.
 agy_status="unknown"
 gemini_status="unknown"
+opencode_status="unknown"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -199,7 +200,7 @@ r27_lookup_regex() {
 import sys, yaml
 
 manifest_path, family, execution_cli = sys.argv[1:4]
-canonical = "gemini" if family == "agy" else family
+canonical = "gemini" if family == "agy" else ("glm" if family == "opencode" else family)
 try:
     with open(manifest_path) as f:
         manifest = yaml.safe_load(f) or {}
@@ -292,7 +293,7 @@ probe_family() {
   # after all probes is the only place that may halt with
   # `no-google-family-cli-available`.
   local is_substrate=0
-  if [[ "$family" == "agy" ]]; then
+  if [[ "$family" == "agy" || "$family" == "opencode" ]]; then
     is_substrate=1
   fi
 
@@ -314,6 +315,8 @@ probe_family() {
     fi
     if [[ "$family" == "agy" ]]; then
       agy_status="not_installed"
+    elif [[ "$family" == "opencode" ]]; then
+      opencode_status="not_installed"
     elif [[ "$family" == "gemini" ]]; then
       gemini_status="not_installed"
     fi
@@ -390,6 +393,10 @@ probe_family() {
       invocation="agy --sandbox --print"
       notes="v1.10.0+ execution-CLI substrate for Gemini-family work. Records \`family: gemini\`, \`execution_cli: agy\`, \`provider_equivalence_class: google\` — NOT a separate strict-P3 family. Wrapper-owned argv: \`--sandbox\`, \`--print\`, \`--print-timeout\`; operator-supplied flags rejected. Kill switch: \`LLM_DEV_AGY_DISABLE=1\` forces Gemini CLI even when AGY is healthy. See AGY health detail below."
       ;;
+    opencode)
+      invocation="opencode run --model <provider/model> --dir <repo> <prompt>"
+      notes="S3 advisory execution-CLI substrate for OpenAI-compatible routes under a real model family (for example \`family: glm\`, \`execution_cli: opencode\`). OpenCode is tooling, not a strict-P3 family; provider/cardinality remains family-derived. See OpenCode health detail below."
+      ;;
     *)
       invocation="$binary"
       notes=""
@@ -400,6 +407,8 @@ probe_family() {
     emit "| \`$family\` | \`$version_out\` | \`$invocation\` | **Canonical flag \`$missing_flag\` not found in --help.** CLI drift suspected; re-derive invocation from $bin_path --help. |"
     if [[ "$family" == "agy" ]]; then
       agy_status="flag_drift"
+    elif [[ "$family" == "opencode" ]]; then
+      opencode_status="flag_drift"
     elif [[ "$family" == "gemini" ]]; then
       gemini_status="flag_drift"
     fi
@@ -409,6 +418,8 @@ probe_family() {
   emit "| \`$family\` | \`$version_out\` | \`$invocation\` | $notes$version_signature_note |"
   if [[ "$family" == "agy" ]]; then
     agy_status="ok"
+  elif [[ "$family" == "opencode" ]]; then
+    opencode_status="ok"
   elif [[ "$family" == "gemini" ]]; then
     gemini_status="ok"
   fi
@@ -459,6 +470,11 @@ probe_family gpt    gpt
 # substrate row here is information only and remains advisory for
 # AGY-aware tooling.
 probe_family agy    agy    --sandbox --print
+# S3: OpenCode is optional advisory tooling, not a review family. The
+# row documents availability for route-aware tooling; missing OpenCode
+# does not alter global probe exit unless a future S3-specific command
+# opts into that requirement.
+probe_family opencode opencode run
 stanza_footer
 
 # ---------------------------------------------------------------------
@@ -560,6 +576,55 @@ agy_health_detail() {
 }
 
 agy_health_detail
+
+# ---------------------------------------------------------------------
+# OpenCode health detail (S3 advisory substrate)
+# ---------------------------------------------------------------------
+opencode_health_detail() {
+  local opencode_bin run_help run_model_ok run_dir_ok
+
+  opencode_bin="$(command -v opencode 2>/dev/null || true)"
+  emit ""
+  emit "<!-- OpenCode health detail — S3 advisory substrate -->"
+  emit ""
+  emit "### OpenCode health detail (S3 advisory)"
+  emit ""
+  emit "| Check | Status | Detail |"
+  emit "|-------|--------|--------|"
+
+  if [[ -z "$opencode_bin" ]]; then
+    emit "| binary presence | NOT_INSTALLED | \`command -v opencode\` returned empty; S3 OpenCode advisory routes are unavailable. |"
+    emit "| \`run --model\` support | UNKNOWN | binary not installed |"
+    emit "| \`run --dir\` support | UNKNOWN | binary not installed |"
+    emit "| config isolation | DEFERRED_TO_DISPATCH | dispatcher injects \`OPENCODE_CONFIG_CONTENT\` and records only redacted env/config metadata. |"
+    return
+  fi
+
+  emit "| binary presence | INSTALLED | \`$opencode_bin\` |"
+  if run_help="$("$opencode_bin" run --help 2>&1)"; then
+    if printf "%s" "$run_help" | grep -qF -- "--model"; then
+      run_model_ok="OK"
+    else
+      run_model_ok="MISSING"
+      [[ "$opencode_status" == "ok" || "$opencode_status" == "unknown" ]] && opencode_status="flag_drift"
+    fi
+    if printf "%s" "$run_help" | grep -qF -- "--dir"; then
+      run_dir_ok="OK"
+    else
+      run_dir_ok="MISSING"
+      [[ "$opencode_status" == "ok" || "$opencode_status" == "unknown" ]] && opencode_status="flag_drift"
+    fi
+  else
+    run_model_ok="UNKNOWN"
+    run_dir_ok="UNKNOWN"
+    [[ "$opencode_status" == "ok" || "$opencode_status" == "unknown" ]] && opencode_status="flag_drift"
+  fi
+  emit "| \`run --model\` support | $run_model_ok | S3 wrapper invokes \`opencode run --model <provider/model>\`. |"
+  emit "| \`run --dir\` support | $run_dir_ok | S3 wrapper pins execution directory with \`--dir <repo>\`. |"
+  emit "| config isolation | WRAPPER_OWNED | S3 dispatch uses \`OPENCODE_CONFIG_CONTENT\`; receipts store redacted env/config metadata, endpoint hash, and endpoint label only. |"
+}
+
+opencode_health_detail
 
 # ---------------------------------------------------------------------
 # Combined Google-family resolution (v1.10.0+, Slice 1)

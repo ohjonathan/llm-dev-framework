@@ -53,8 +53,9 @@ future compliant inference host.
 This proposal supersedes PR #75. PR #75 remains useful prior research, but the
 framework should design the general abstraction before dogfooding GLM.
 
-This is a proposal-only document. It does not change dispatcher, verifier,
-schema, template, token, or provider-equivalence behavior.
+This document remains the north-star proposal. Implementation slices may update
+the dispatcher, verifier, schema, templates, and fixtures only under the rollout
+constraints below; strict-P3 cardinality still remains family-derived.
 
 ## 2. Recommendation
 
@@ -121,10 +122,12 @@ Model restrictions remain keyed by `family` or provider-stem lineage, never by
 `neuralwatt` cannot restrict `family: glm` unless it is also an actual
 family/stem lineage key.
 
-OpenCode should be the first planned OpenAI-compatible CLI substrate to
-evaluate. Claude Code Router should be explored as a lower-trust routing path
-for using Claude Code as tooling rather than treating Claude Code as only a
-Claude-model vehicle.
+OpenCode is the first OpenAI-compatible CLI substrate implemented under this
+proposal. S3 keeps it narrow: OpenCode is tooling only, represented as
+`family: glm` plus `execution_cli: opencode` in advisory route mode, never as
+`family: opencode` and never as strict-P3 evidence. Claude Code Router remains a
+lower-trust S5 exploration path for using Claude Code as tooling rather than
+treating Claude Code as only a Claude-model vehicle.
 
 First-run setup should eventually expose this split directly to adopters. That
 work is broader than a v1.x connector slice: it should be treated as v2.0 route
@@ -367,12 +370,21 @@ should consume the selected route evidence, not own the installer questions.
 
 ## 6. OpenCode As First OpenAI-Compatible CLI
 
-OpenCode is the preferred first OpenAI-compatible CLI substrate to evaluate
-because its documentation explicitly supports custom OpenAI-compatible
-providers through `@ai-sdk/openai-compatible`, `options.baseURL`, provider
-credentials, and per-project `opencode.json` configuration.
+OpenCode is implemented in S3 as the first OpenAI-compatible CLI substrate.
+The implementation is intentionally direct-to-dispatch-intent rather than
+route-profile driven: an intent must declare `family: glm`,
+`expected_cli: opencode`, `advisory_only: true`, `advisory_mode: route`,
+`serving_provider`, `wire_protocol: openai-compatible`,
+`evidence_trust_tier: self-asserted-router`, logical `expected_model`, an
+`opencode_model_ref` such as `zai/glm-5.2`, and redacted endpoint metadata.
+Route-profile consumption stays deferred to the v2.0 route planner.
 
-The first implementation proposal after this architecture should prove:
+OpenCode was chosen first because its documentation supports custom
+OpenAI-compatible providers through `@ai-sdk/openai-compatible`,
+`options.baseURL`, env-referenced provider credentials, and per-project
+configuration.
+
+The S3 implementation proves:
 
 - Headless invocation can accept a review prompt and produce a clean
   verdict-shaped artifact.
@@ -386,10 +398,9 @@ The first implementation proposal after this architecture should prove:
 - Provider cardinality does not derive from `opencode` or
   `serving_provider`; it remains family-derived.
 
-OpenCode should not become a family. It is a receipt-producing execution CLI.
+OpenCode must not become a family. It is a receipt-producing execution CLI.
 Until independent attestation exists, arbitrary OpenAI-compatible OpenCode
-routes should remain `self-asserted-router` and therefore not strict-P3
-eligible.
+routes remain `self-asserted-router` and therefore not strict-P3 eligible.
 
 ## 7. Claude Code Router Exploration
 
@@ -567,16 +578,17 @@ Recommended follow-up slices after proposal approval:
    first-party behavior and treating historical receipts as non-upgraded.
 2. **Redaction slice:** add verifier-enforced denylist and endpoint-origin
    redaction fixtures before accepting new secret-bearing provider config.
-3. **OpenCode advisory substrate slice:** add OpenCode capability probing and a
-   mocked OpenAI-compatible provider fixture, defaulting to
-   `self-asserted-router`.
-4. **GLM dogfood slice:** add GLM through one reviewed serving provider as
-   advisory/dogfood evidence first, likely Z.ai or Neuralwatt depending on data
-   path and live probe results.
-5. **Claude Code Router exploration:** probe whether router-mediated Claude
-   Code can satisfy executable provenance and verdict-shape requirements,
+3. **OpenCode advisory substrate slice:** implemented in S3 as a direct
+   dispatch-intent route using OpenCode, isolated inline config, mocked
+   OpenAI-compatible provider fixtures, redaction checks, and closed failure
+   classification, defaulting to `self-asserted-router`.
+4. **GLM dogfood slice:** still S4; add GLM through one reviewed serving
+   provider as advisory/dogfood evidence first, likely Z.ai or Neuralwatt
+   depending on data path and live probe results.
+5. **Claude Code Router exploration:** still S5; probe whether router-mediated
+   Claude Code can satisfy executable provenance and verdict-shape requirements,
    remaining lower-trust by default.
-6. **Strict-P3 promotion slice:** only after a real strict-P3 review board,
+6. **Strict-P3 promotion slice:** still S6; only after a real strict-P3 review board,
    independent attestation design, and named substrate fixture matrix should
    any non-first-party router path become strict-P3 eligible.
 

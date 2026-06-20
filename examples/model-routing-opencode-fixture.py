@@ -1,0 +1,649 @@
+#!/usr/bin/env python3
+"""Executable fixture for S3 OpenCode advisory route substrate."""
+
+from __future__ import annotations
+
+import hashlib
+import os
+import stat
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import yaml
+
+from _fixture_lib import bundle_root, run_expect, sha256_file
+
+
+ROOT = bundle_root(__file__)
+DISPATCH = ROOT / "scripts" / "dispatch-family-review.sh"
+VERIFY = ROOT / "scripts" / "verify-family-dispatch.sh"
+MODEL = "glm-5.2"
+MODEL_REF = "zai/glm-5.2"
+ZERO_SHA = "sha256:" + hashlib.sha256(b"").hexdigest()
+
+
+def rel(path: Path) -> str:
+    return str(Path(path).resolve().relative_to(ROOT))
+
+
+def sha256_text(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def result_sha(path: Path) -> str:
+    return "sha256:" + sha256_file(path)
+
+
+def write_text(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+def write_yaml(path: Path, data) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+
+
+def write_executable(path: Path, text: str) -> None:
+    write_text(path, text)
+    path.chmod(path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+
+
+def verdict_text(title: str, *, family: str = "glm", leak: str = "") -> str:
+    body = (
+        "---\n"
+        "phase: B.1\n"
+        "role: peer\n"
+        f"family: {family}\n"
+        "deliverable_id: s3-opencode-advisory-route\n"
+        "status: completed\n"
+        "evidence_labels_used:\n"
+        "  - static-inspection\n"
+        "---\n\n"
+        f"# {title}\n\n"
+        "## Verdict\n\n"
+        "Approve\n\n"
+        "Static fixture verdict for OpenCode advisory route validation.\n"
+    )
+    if leak:
+        body += "\n" + leak + "\n"
+    return body
+
+
+def endpoint(label: str = "zai"):
+    return {
+        "endpoint_origin_redacted": True,
+        "endpoint_origin_hash": "sha256:" + sha256_text(f"endpoint:{label}"),
+        "endpoint_origin_label": label,
+    }
+
+
+def route_result():
+    return {
+        "opencode_advisory_route": True,
+        "opencode_model_ref": MODEL_REF,
+        "opencode_provider_id": "zai",
+        "serving_provider": "zai",
+        "wire_protocol": "openai-compatible",
+        "evidence_trust_tier": "self-asserted-router",
+        "command_env_redacted": {
+            "OPENCODE_CONFIG_CONTENT": "<redacted>",
+            "OPENCODE_BASE_URL": "<redacted:env>",
+            "OPENCODE_API_KEY": "<redacted:env>",
+        },
+        "provider_config_redacted": {
+            "provider_id": "zai",
+            "model_ref": MODEL_REF,
+            "npm": "@ai-sdk/openai-compatible",
+            "options": {
+                "baseURL": "<redacted>",
+                "baseURL_env": "OPENCODE_BASE_URL",
+                "apiKey": "<redacted:env>",
+                "apiKey_env": "OPENCODE_API_KEY",
+            },
+        },
+        **endpoint("zai"),
+    }
+
+
+def build_case(
+    root: Path,
+    name: str,
+    *,
+    family: str = "glm",
+    expected_provider: str = "glm",
+    expected_cli: str = "opencode",
+    result_family: str | None = None,
+    execution_provider: str | None = None,
+    execution_cli: str | None = None,
+    intent_extra: dict | None = None,
+    result_extra: dict | None = None,
+    artifact_leak: str = "",
+    prompt_leak: str = "",
+    raw_leak: str = "",
+    stderr_leak: str = "",
+) -> tuple[Path, Path]:
+    case_dir = root / name
+    rb = case_dir / "review-board"
+    prompts = rb / ".prompts"
+    raw = rb / ".raw"
+    did = f"s3-{name}"
+    artifact = rb / f"{did}.md"
+    prompt = prompts / f"{did}.md"
+    raw_output = raw / f"{did}.raw.txt"
+    stderr = raw / f"{did}.stderr.txt"
+    intent = rb / f"{did}-dispatch-intent.yaml"
+    result = rb / f"{did}-dispatch-result.yaml"
+
+    artifact_text = verdict_text("S3 OpenCode fixture verdict", family=family, leak=artifact_leak)
+    prompt_text = "Review the S3 OpenCode advisory route fixture.\n" + prompt_leak
+    raw_text = artifact_text + raw_leak
+    stderr_text = stderr_leak
+    write_text(artifact, artifact_text)
+    write_text(prompt, prompt_text)
+    write_text(raw_output, raw_text)
+    write_text(stderr, stderr_text)
+
+    dispatch = {
+        "dispatch_id": did,
+        "family": family,
+        "role": "peer",
+        "review_mode": "focused-adversarial",
+        "expected_provider": expected_provider,
+        "expected_cli": expected_cli,
+        "expected_model": MODEL,
+        "expected_artifact": rel(artifact),
+        "evidence_cap": "static-inspection",
+        "dispatch_method": "external-cli",
+        "advisory_only": True,
+        "advisory_mode": "route",
+        "advisory_reason": "fixture pins non-gating OpenCode advisory route behavior",
+        "serving_provider": "zai",
+        "wire_protocol": "openai-compatible",
+        "evidence_trust_tier": "self-asserted-router",
+        "opencode_model_ref": MODEL_REF,
+        "endpoint_origin_label": "zai",
+    }
+    if intent_extra:
+        dispatch.update(intent_extra)
+
+    intent_doc = {
+        "manifest_version": "1.13.0",
+        "authoring_session_family": "codex",
+        "meta_orchestrator_family": "codex",
+        "deliverable_author_family": "codex",
+        "artifact_root": rel(rb),
+        "dispatches": [dispatch],
+    }
+
+    result_entry = {
+        "dispatch_id": did,
+        "capture_id": f"{did}-capture",
+        "round": 1,
+        "family": result_family or family,
+        "actual_executed_family": result_family or family,
+        "role": "peer",
+        "execution_provider": execution_provider or expected_provider,
+        "execution_cli": execution_cli or expected_cli,
+        "resolved_executable": "/usr/local/bin/opencode",
+        "resolved_executable_realpath": "/usr/local/bin/opencode",
+        "cli_version": "opencode fixture",
+        "provider_probe_hash": "sha256:" + sha256_text("opencode fixture"),
+        "model_id": MODEL,
+        "resolved_model": MODEL,
+        "model_probe_command": "(fixture) logical GLM model id",
+        "model_candidate_list": [MODEL],
+        "model_selection_rule": "operator-declared-advisory-route",
+        "model_selection_rule_version": "v1.3.0",
+        "command_argv_redacted": [
+            "opencode",
+            "run",
+            "--model",
+            MODEL_REF,
+            "--dir",
+            "<repo-root>",
+            "<prompt-body-redacted>",
+        ],
+        "prompt_path": rel(prompt),
+        "prompt_sha256": result_sha(prompt),
+        "stdin_path": None,
+        "stdin_sha256": None,
+        "exit_code": 0,
+        "started_at": "2026-06-20T00:00:00Z",
+        "ended_at": "2026-06-20T00:00:01Z",
+        "raw_output_path": rel(raw_output),
+        "raw_output_hash": result_sha(raw_output),
+        "stderr_path": rel(stderr),
+        "stderr_hash": result_sha(stderr),
+        "artifact_path": rel(artifact),
+        "artifact_sha256": result_sha(artifact),
+        "evidence_cap": "static-inspection",
+        "evidence_labels_used": ["static-inspection"],
+        "evidence_cap_violations": 0,
+        "status": "completed",
+        "dispatch_method": "external-cli",
+        "test_mode": True,
+        "artifact_source": "raw_transcript_promoted",
+        "artifact_write_conflict": False,
+        "artifact_prewrite_sha256": "",
+        **route_result(),
+    }
+    if result_extra:
+        result_entry.update(result_extra)
+
+    write_yaml(intent, intent_doc)
+    write_yaml(result, {"results": [result_entry]})
+    return intent, result
+
+
+def run_verified(failures, name: str, expect_rc: int, intent: Path, result: Path, needles=None):
+    proc = run_expect(
+        [
+            "bash",
+            "scripts/verify-family-dispatch.sh",
+            "--allow-pending",
+            "--intent",
+            str(intent),
+            "--result",
+            str(result),
+            "--adopter-root",
+            str(ROOT),
+        ],
+        expect_rc,
+        f"family-dispatch {name}",
+        failures,
+        cwd=ROOT,
+    )
+    combined = proc.stdout + proc.stderr
+    for needle in needles or []:
+        if needle in combined:
+            print(f"  PASS {name} diagnostic contains {needle!r}")
+        else:
+            print(f"  FAIL {name} diagnostic missing {needle!r}")
+            failures.append(f"{name}-diagnostic-{needle}")
+    return proc
+
+
+OPENCODE_STUB = r"""#!/usr/bin/env bash
+mode="${OPENCODE_FIXTURE_MODE:-happy}"
+case "$1" in
+  --version)
+    echo "opencode fixture-stub 0.0.0"
+    exit 0
+    ;;
+  --help)
+    echo "Usage: opencode run [--model <provider/model>] [--dir <repo>] <prompt>"
+    exit 0
+    ;;
+  run)
+    case "$mode" in
+      happy)
+        cat <<'VERDICT'
+---
+phase: B.1
+role: peer
+family: glm
+deliverable_id: s3-opencode-wrapper-happy
+status: completed
+evidence_labels_used:
+  - static-inspection
+---
+
+# OpenCode wrapper fixture verdict
+
+## Verdict
+
+Approve
+
+The stub emits a verdict-shaped transcript so the dispatcher promotes
+OpenCode stdout through the existing raw-transcript path.
+VERDICT
+        exit 0
+        ;;
+      missing-auth)
+        echo "API key missing: environment variable OPENCODE_API_KEY not set" >&2
+        exit 1
+        ;;
+      auth-401-403)
+        echo "401 unauthorized: invalid API key" >&2
+        exit 1
+        ;;
+      not-found-404)
+        echo "404 model not found" >&2
+        exit 1
+        ;;
+      rate-limit-429)
+        echo "HTTP 429 rate limit exceeded"
+        exit 0
+        ;;
+      server-5xx)
+        echo "502 bad gateway from upstream" >&2
+        exit 1
+        ;;
+      timeout)
+        echo "request timed out after deadline exceeded" >&2
+        exit 1
+        ;;
+      malformed-output)
+        echo "This is not a verdict-shaped artifact."
+        exit 0
+        ;;
+      *)
+        echo "unknown fixture mode: $mode" >&2
+        exit 64
+        ;;
+    esac
+    ;;
+  *)
+    echo "opencode stub: unhandled args: $*" >&2
+    exit 64
+    ;;
+esac
+"""
+
+
+def make_wrapper_intent(root: Path, name: str) -> tuple[Path, Path, Path, Path]:
+    rb = root / name / "review-board"
+    prompt = rb / ".prompts" / f"s3-wrapper-{name}.md"
+    artifact = rb / f"s3-wrapper-{name}.md"
+    intent = rb / f"s3-wrapper-{name}-dispatch-intent.yaml"
+    result = rb / f"s3-wrapper-{name}-dispatch-result.yaml"
+    write_text(prompt, "Review the S3 OpenCode wrapper fixture.\n")
+    dispatch = {
+        "dispatch_id": f"s3-wrapper-{name}",
+        "family": "glm",
+        "role": "peer",
+        "review_mode": "focused-adversarial",
+        "expected_provider": "glm",
+        "expected_cli": "opencode",
+        "expected_model": MODEL,
+        "expected_artifact": rel(artifact),
+        "evidence_cap": "static-inspection",
+        "dispatch_method": "external-cli",
+        "advisory_only": True,
+        "advisory_mode": "route",
+        "advisory_reason": "fixture pins wrapper-owned OpenCode route behavior",
+        "serving_provider": "zai",
+        "wire_protocol": "openai-compatible",
+        "evidence_trust_tier": "self-asserted-router",
+        "opencode_model_ref": MODEL_REF,
+        "endpoint_origin_label": "zai",
+    }
+    write_yaml(
+        intent,
+        {
+            "manifest_version": "1.13.0",
+            "authoring_session_family": "codex",
+            "artifact_root": rel(rb),
+            "dispatches": [dispatch],
+        },
+    )
+    return intent, result, prompt, artifact
+
+
+def run_wrapper_case(
+    failures,
+    tmp_root: Path,
+    stub: Path,
+    mode: str,
+    expected_rc: int,
+    expected_class: str | None = None,
+):
+    intent, result, prompt, artifact = make_wrapper_intent(tmp_root, mode)
+    env = os.environ.copy()
+    env["OPENCODE_FIXTURE_MODE"] = mode
+    env["OPENCODE_BASE_URL"] = "https://api.zai.example/v1"
+    if mode != "missing-auth":
+        env["OPENCODE_API_KEY"] = "fixture-api-key"
+    else:
+        env.pop("OPENCODE_API_KEY", None)
+    argv = [
+        "bash",
+        str(DISPATCH),
+        "--family",
+        "glm",
+        "--expected-cli",
+        "opencode",
+        "--lens",
+        "peer",
+        "--prompt-file",
+        rel(prompt),
+        "--model",
+        MODEL,
+        "--dispatch-id",
+        f"s3-wrapper-{mode}",
+        "--artifact-path",
+        rel(artifact),
+        "--intent-file",
+        rel(intent),
+        "--result-file",
+        rel(result),
+        "--cli-binary",
+        str(stub),
+        "--test-mode",
+    ]
+    proc = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True, env=env)
+    if proc.returncode == expected_rc:
+        print(f"  PASS wrapper {mode} rc={expected_rc}")
+    else:
+        print(f"  FAIL wrapper {mode} rc={proc.returncode} wanted {expected_rc}")
+        print(f"    stdout: {proc.stdout[:500]}")
+        print(f"    stderr: {proc.stderr[:500]}")
+        failures.append(f"wrapper-{mode}-rc")
+        return
+    data = yaml.safe_load(result.read_text(encoding="utf-8")) or {}
+    rows = data.get("results") or []
+    if len(rows) != 1:
+        print(f"  FAIL wrapper {mode} result count {len(rows)}")
+        failures.append(f"wrapper-{mode}-result-count")
+        return
+    row = rows[0]
+    if expected_class:
+        if row.get("opencode_dispatch_failure_class") == expected_class:
+            print(f"  PASS wrapper {mode} failure class {expected_class}")
+        else:
+            print(
+                f"  FAIL wrapper {mode} class={row.get('opencode_dispatch_failure_class')!r} "
+                f"wanted {expected_class!r}"
+            )
+            failures.append(f"wrapper-{mode}-class")
+    else:
+        if row.get("status") == "completed" and row.get("opencode_advisory_route") is True:
+            print(f"  PASS wrapper {mode} completed advisory route metadata")
+        else:
+            print(f"  FAIL wrapper {mode} status/metadata row={row!r}")
+            failures.append(f"wrapper-{mode}-metadata")
+    run_verified(failures, f"wrapper-{mode}-verify", 0, intent, result)
+
+
+def main() -> int:
+    print("::: model-routing-opencode-fixture :::")
+    failures: list[str] = []
+
+    with tempfile.TemporaryDirectory(prefix=".model-routing-opencode-", dir=ROOT / "examples") as td:
+        tmp_root = Path(td)
+
+        happy_intent, happy_result = build_case(tmp_root, "happy-route")
+        proc = run_verified(
+            failures,
+            "happy-route",
+            0,
+            happy_intent,
+            happy_result,
+            needles=["PASS advisory route"],
+        )
+        if "zai" in (proc.stdout + proc.stderr) and "opencode" in (proc.stdout + proc.stderr):
+            print("  PASS happy-route records route substrate without provider cardinality promotion")
+
+        opencode_family_intent, opencode_family_result = build_case(
+            tmp_root,
+            "family-opencode-rejected",
+            family="opencode",
+            expected_provider="opencode",
+            result_family="opencode",
+            execution_provider="opencode",
+            artifact_leak="",
+        )
+        run_verified(
+            failures,
+            "family-opencode-rejected",
+            1,
+            opencode_family_intent,
+            opencode_family_result,
+            needles=["family 'opencode' is not a review family"],
+        )
+
+        no_mode_intent, no_mode_result = build_case(
+            tmp_root,
+            "without-route-mode",
+            intent_extra={"advisory_mode": ""},
+        )
+        run_verified(
+            failures,
+            "without-route-mode",
+            1,
+            no_mode_intent,
+            no_mode_result,
+            needles=["expected_cli=opencode requires family=glm"],
+        )
+
+        forged_intent, forged_result = build_case(
+            tmp_root,
+            "forged-first-party",
+            intent_extra={"evidence_trust_tier": "first-party-native"},
+            result_extra={"evidence_trust_tier": "first-party-native"},
+        )
+        run_verified(
+            failures,
+            "forged-first-party",
+            1,
+            forged_intent,
+            forged_result,
+            needles=["first-party-native"],
+        )
+
+        serving_provider_cardinality_intent, serving_provider_cardinality_result = build_case(
+            tmp_root,
+            "serving-provider-cardinality",
+            execution_provider="zai",
+        )
+        run_verified(
+            failures,
+            "serving-provider-cardinality",
+            1,
+            serving_provider_cardinality_intent,
+            serving_provider_cardinality_result,
+            needles=["execution_provider"],
+        )
+
+        env_leak_intent, env_leak_result = build_case(
+            tmp_root,
+            "raw-api-key-leak",
+            result_extra={
+                "command_env_redacted": {
+                    "OPENCODE_CONFIG_CONTENT": "<redacted>",
+                    "ZAI_API_KEY": "sk-fixture1234567890abcdef",
+                }
+            },
+        )
+        run_verified(
+            failures,
+            "raw-api-key-leak",
+            1,
+            env_leak_intent,
+            env_leak_result,
+            needles=["secret-redaction", "ZAI_API_KEY"],
+        )
+
+        bearer_intent, bearer_result = build_case(
+            tmp_root,
+            "bearer-token-leak",
+            result_extra={
+                "provider_config_redacted": {
+                    "headers": {"Authorization": "Bearer abcdefghijklmnopqrstuvwxyz123456"}
+                }
+            },
+        )
+        run_verified(
+            failures,
+            "bearer-token-leak",
+            1,
+            bearer_intent,
+            bearer_result,
+            needles=["secret-redaction", "bearer"],
+        )
+
+        secret_url_intent, secret_url_result = build_case(
+            tmp_root,
+            "secret-url-leak",
+            result_extra={
+                "provider_config_redacted": {
+                    "endpoint": "https://api.example.com/v1/chat?api_key=fixture-token"
+                }
+            },
+        )
+        run_verified(
+            failures,
+            "secret-url-leak",
+            1,
+            secret_url_intent,
+            secret_url_result,
+            needles=["secret-bearing-url"],
+        )
+
+        raw_endpoint_intent, raw_endpoint_result = build_case(
+            tmp_root,
+            "raw-endpoint-leak",
+            result_extra={"endpoint_origin": "https://tenant.example.internal/v1"},
+        )
+        run_verified(
+            failures,
+            "raw-endpoint-leak",
+            1,
+            raw_endpoint_intent,
+            raw_endpoint_result,
+            needles=["endpoint-origin", "unredacted"],
+        )
+
+        file_leak_intent, file_leak_result = build_case(
+            tmp_root,
+            "file-surface-leak",
+            artifact_leak="Authorization: Bearer artifacttoken1234567890",
+            prompt_leak="OPENCODE_API_KEY=sk-prompt1234567890abcdef\n",
+            raw_leak="\nAuthorization: Bearer rawtoken1234567890\n",
+            stderr_leak="Authorization: Bearer stderrtoken1234567890\n",
+        )
+        run_verified(
+            failures,
+            "file-surface-leak",
+            1,
+            file_leak_intent,
+            file_leak_result,
+            needles=["secret-redaction"],
+        )
+
+        stub = tmp_root / "bin" / "opencode"
+        write_executable(stub, OPENCODE_STUB)
+        run_wrapper_case(failures, tmp_root, stub, "happy", 0, None)
+        for klass in (
+            "missing-auth",
+            "auth-401-403",
+            "not-found-404",
+            "rate-limit-429",
+            "server-5xx",
+            "timeout",
+            "malformed-output",
+        ):
+            run_wrapper_case(failures, tmp_root, stub, klass, 1, klass)
+
+    if failures:
+        print("FAIL model-routing-opencode-fixture:", ", ".join(failures), file=sys.stderr)
+        return 1
+    print("PASS model-routing-opencode-fixture")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
