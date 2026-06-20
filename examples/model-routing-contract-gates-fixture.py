@@ -147,6 +147,113 @@ def build_dispatch_case(root, name, *, route=None, model_restrictions=None):
     return intent, result
 
 
+def build_advisory_attested_case(root, name):
+    advisory_route = {
+        "serving_provider": "anthropic",
+        "wire_protocol": "anthropic-native",
+        "evidence_trust_tier": "attested-third-party",
+    }
+    intent, result = build_dispatch_case(root, name, route=advisory_route)
+    intent_doc = yaml.safe_load(intent.read_text(encoding="utf-8"))
+    result_doc = yaml.safe_load(result.read_text(encoding="utf-8"))
+    dispatch = intent_doc["dispatches"][0]
+    advisory = result_doc["results"][0]
+    did = dispatch["dispatch_id"]
+    superseder_id = f"{did}-superseder"
+
+    case_dir = root / name
+    rb = case_dir / "review-board"
+    clean_artifact = rb / f"{superseder_id}.md"
+    clean_prompt = rb / ".prompts" / f"{superseder_id}.md"
+    clean_raw = rb / ".raw" / f"{superseder_id}.raw.txt"
+    clean_stderr = rb / ".raw" / f"{superseder_id}.stderr.txt"
+    clean_artifact_text = (
+        "---\n"
+        "phase: B.1\n"
+        "role: peer\n"
+        "family: claude\n"
+        "status: completed\n"
+        "evidence_labels_used:\n"
+        "  - static-inspection\n"
+        "---\n"
+        "# S1 fixture superseding verdict\n\n"
+        "Static inspection fixture superseder.\n"
+    )
+    write_text(clean_artifact, clean_artifact_text)
+    write_text(clean_prompt, "Review the S1 fixture superseder.\n")
+    write_text(clean_raw, clean_artifact_text)
+    write_text(clean_stderr, "")
+
+    dispatch.update(
+        {
+            "advisory_only": True,
+            "advisory_reason": "fixture pins non-gating routed evidence behavior",
+            "superseded_by_dispatch_id": superseder_id,
+            "supersession_mode": "same_family",
+        }
+    )
+    superseding_dispatch = copy.deepcopy(dispatch)
+    superseding_dispatch.pop("advisory_only", None)
+    superseding_dispatch.pop("advisory_reason", None)
+    superseding_dispatch.pop("superseded_by_dispatch_id", None)
+    superseding_dispatch.pop("supersession_mode", None)
+    superseding_dispatch["dispatch_id"] = superseder_id
+    superseding_dispatch["expected_artifact"] = rel(clean_artifact)
+    intent_doc["dispatches"].append(superseding_dispatch)
+
+    superseding_result = copy.deepcopy(advisory)
+    for key in ("serving_provider", "wire_protocol", "evidence_trust_tier"):
+        superseding_result.pop(key, None)
+    superseding_result.update(
+        {
+            "dispatch_id": superseder_id,
+            "capture_id": f"{superseder_id}-capture",
+            "prompt_path": rel(clean_prompt),
+            "prompt_sha256": result_sha(clean_prompt),
+            "raw_output_path": rel(clean_raw),
+            "raw_output_hash": result_sha(clean_raw),
+            "stderr_path": rel(clean_stderr),
+            "stderr_hash": ZERO_SHA,
+            "artifact_path": rel(clean_artifact),
+            "artifact_sha256": result_sha(clean_artifact),
+        }
+    )
+    result_doc["results"].append(superseding_result)
+
+    write_yaml(intent, intent_doc)
+    write_yaml(result, result_doc)
+    return intent, result
+
+
+def run_advisory_attested_case(tmp_root, failures):
+    intent, result = build_advisory_attested_case(
+        tmp_root, "advisory-attested-third-party"
+    )
+    proc = run_expect(
+        [
+            "bash",
+            "scripts/verify-family-dispatch.sh",
+            "--allow-pending",
+            "--intent",
+            str(intent),
+            "--result",
+            str(result),
+            "--adopter-root",
+            str(ROOT),
+        ],
+        0,
+        "family-dispatch advisory attested-third-party remains non-gating",
+        failures,
+        cwd=ROOT,
+    )
+    combined = proc.stdout + proc.stderr
+    if "PASS advisory" not in combined or "no S1 attestation mechanism" not in combined:
+        print("  FAIL advisory attested-third-party diagnostic missing advisory route note")
+        failures.append("advisory-attested-third-party-diagnostic")
+    else:
+        print("  PASS advisory attested-third-party diagnostic")
+
+
 def run_dispatch_case(tmp_root, failures, name, expect_rc, *, route=None, model_restrictions=None, must_contain=None):
     intent, result = build_dispatch_case(
         tmp_root, name, route=route, model_restrictions=model_restrictions
@@ -491,6 +598,7 @@ def main():
             },
             must_contain="no S1 attestation mechanism",
         )
+        run_advisory_attested_case(tmp_root, failures)
         run_dispatch_case(
             tmp_root,
             failures,

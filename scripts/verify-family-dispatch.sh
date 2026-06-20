@@ -223,7 +223,10 @@ def _load_lib_module(_lib_dir, _name):
     return _mod
 
 
-_pe = _load_lib_module(bundle / "scripts" / "_lib", "provider_equivalence")
+_rt = _load_lib_module(bundle / "scripts" / "_lib", "route_trust")
+STRICT_P3_ELIGIBLE_TRUST_TIERS = _rt.STRICT_P3_ELIGIBLE_TRUST_TIERS
+ATTESTED_THIRD_PARTY_S1_PROBLEM = _rt.ATTESTED_THIRD_PARTY_S1_PROBLEM
+validate_route_trust_tier = _rt.validate_route_trust_tier
 
 
 def detect_repo_root(bundle_path, intent_path):
@@ -312,19 +315,6 @@ ALLOWED_FALLBACK_REASON_CODES = frozenset({
 })
 ALLOWED_FALLBACK_CLIS = frozenset({"gemini"})
 PROBE_HASH_RE = re.compile(r"^sha256:[a-f0-9]{64}$")
-ROUTE_METADATA_TOKEN_RE = re.compile(r"^[a-z][a-z0-9._-]*$")
-EVIDENCE_TRUST_TIERS = frozenset({
-    "first-party-native",
-    "attested-third-party",
-    "self-asserted-router",
-    "legacy-unattested",
-})
-STRICT_P3_ELIGIBLE_TRUST_TIERS = frozenset({"first-party-native"})
-S1_NATIVE_WIRE_PROTOCOLS = {
-    "anthropic": frozenset({"", "anthropic", "anthropic-native", "claude-cli"}),
-    "google": frozenset({"", "google", "google-native", "gemini-native", "gemini-cli", "agy-google"}),
-    "openai": frozenset({"", "openai", "openai-native", "codex-native", "codex-cli", "openai-responses"}),
-}
 # Computed once from the active bundle plus the historical v1 bundle
 # prefix so extracted checkouts and old dispatch records both resolve.
 BUNDLE_PREFIXES = tuple(dict.fromkeys((f"frameworks/{bundle.name}/", "frameworks/llm-dev-v1/")))
@@ -800,115 +790,6 @@ def model_restriction_problem(model, policy):
     if policy["allowed_sets"] and not all(m in allowed for allowed in policy["allowed_sets"]):
         return f"model {model!r} is not listed in allowed_models"
     return None
-
-
-def route_metadata_blank(value):
-    return value is None or (isinstance(value, str) and value.strip() == "")
-
-
-def route_metadata_token(value):
-    if route_metadata_blank(value):
-        return ""
-    if not isinstance(value, str):
-        return None
-    token = value.strip()
-    if token != token.lower() or not ROUTE_METADATA_TOKEN_RE.match(token):
-        return None
-    return token
-
-
-def derive_route_trust_tier(family, execution_cli, serving_provider, wire_protocol):
-    """Derive effective S1 route trust from verifier-owned fields.
-
-    Stored evidence_trust_tier is never trusted for promotion. A row
-    derives first-party-native only when the family lineage, execution CLI,
-    serving-provider boundary, and optional wire protocol line up with an
-    already-approved native path. Router/gateway routes remain
-    self-asserted in S1.
-    """
-    family_stem = _pe.norm_provider_stem(family)
-    provider_class = _pe.norm_equivalence_class(family)
-    cli = str(execution_cli or "").strip().lower()
-    serving = route_metadata_token(serving_provider)
-    wire = route_metadata_token(wire_protocol)
-    if serving is None or wire is None:
-        return "self-asserted-router"
-    native_wires = S1_NATIVE_WIRE_PROTOCOLS.get(provider_class, frozenset({""}))
-    if serving != provider_class or wire not in native_wires:
-        return "self-asserted-router"
-    if provider_class == "anthropic" and family_stem == "claude" and cli == "claude":
-        return "first-party-native"
-    if provider_class == "google" and family_stem == "gemini" and cli in {"agy", "gemini"}:
-        return "first-party-native"
-    if provider_class == "openai" and family_stem in {"codex", "gpt"} and cli == "codex":
-        return "first-party-native"
-    return "self-asserted-router"
-
-
-def validate_route_trust_tier(family, execution_cli, serving_provider, wire_protocol, stored_tier):
-    problems = []
-    route_metadata_present = (
-        not route_metadata_blank(serving_provider)
-        or not route_metadata_blank(wire_protocol)
-    )
-    stored_present = not route_metadata_blank(stored_tier)
-
-    serving = route_metadata_token(serving_provider)
-    if serving is None:
-        problems.append(
-            f"serving_provider {serving_provider!r} must be a lowercase metadata token"
-        )
-    wire = route_metadata_token(wire_protocol)
-    if wire is None:
-        problems.append(
-            f"wire_protocol {wire_protocol!r} must be a lowercase metadata token"
-        )
-
-    if not route_metadata_present and not stored_present:
-        return {
-            "effective_tier": "legacy-unattested",
-            "explicit_or_route": False,
-            "problems": problems,
-        }
-    if route_metadata_present and not stored_present:
-        problems.append(
-            "evidence_trust_tier is required whenever serving_provider or "
-            "wire_protocol route metadata is present"
-        )
-
-    stored = str(stored_tier or "").strip()
-    if stored_present and stored not in EVIDENCE_TRUST_TIERS:
-        problems.append(
-            f"evidence_trust_tier {stored!r} is not in closed enum "
-            f"{sorted(EVIDENCE_TRUST_TIERS)!r}"
-        )
-
-    derived = derive_route_trust_tier(
-        family=family,
-        execution_cli=execution_cli,
-        serving_provider=serving_provider,
-        wire_protocol=wire_protocol,
-    )
-    effective = derived
-    if stored == "first-party-native" and derived != "first-party-native":
-        problems.append(
-            "evidence_trust_tier='first-party-native' overstates verifier-derived "
-            f"route trust ({derived})"
-        )
-    elif stored in {"self-asserted-router", "legacy-unattested"}:
-        effective = stored
-    elif stored == "attested-third-party":
-        effective = stored
-        problems.append(
-            "evidence_trust_tier='attested-third-party' has no S1 attestation "
-            "mechanism and is not strict-P3 eligible"
-        )
-
-    return {
-        "effective_tier": effective,
-        "explicit_or_route": stored_present or route_metadata_present,
-        "problems": problems,
-    }
 
 
 M5_429_RE = re.compile(
@@ -2749,7 +2630,10 @@ for d in dispatches:
         stored_tier=res.get("evidence_trust_tier"),
     )
     for trust_problem in route_trust["problems"]:
-        add_problem(f"route-trust: {trust_problem}")
+        add_problem(
+            f"route-trust: {trust_problem}",
+            advisory_ok=(trust_problem == ATTESTED_THIRD_PARTY_S1_PROBLEM),
+        )
     if (
         route_trust["explicit_or_route"]
         and not advisory_only
