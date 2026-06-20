@@ -28,6 +28,12 @@
 #   - v1.10.3: no schema-version bump. Receipts and orchestrator
 #     artifacts may carry `actual_executed_family` to distinguish the
 #     family that actually ran from a predeclared fallback family.
+#   - S1 model-routing contract gates (PR #80 follow-up): no schema-
+#     version bump. Receipts may optionally carry `execution_cli`,
+#     `serving_provider`, `wire_protocol`, and `evidence_trust_tier`
+#     as additive route metadata. Missing fields are treated by
+#     verifiers as display-only `legacy-unattested`; historical
+#     receipts are not restamped.
 #   - v4 (issue #64 item 7, v1.11.0): adds an optional top-level
 #     `supplemental_reviews[]` array carrying hash-bound records of
 #     SUPPLEMENTAL same-provider review passes (e.g., the
@@ -150,6 +156,10 @@ properties:
       dependencies:
         stderr_path:
           - stderr_sha256
+        serving_provider:
+          - evidence_trust_tier
+        wire_protocol:
+          - evidence_trust_tier
         supersession_repaired_at:
           - supersession_issue_ref
           - supersession_repair_tool
@@ -235,6 +245,54 @@ properties:
             same-provider-adversarial guard.
           type: string
           minLength: 1
+
+        execution_cli:
+          description: |
+            Optional wrapper-owned CLI/substrate that actually executed
+            this receipt (for example `claude`, `codex`, `gemini`, or
+            `agy`). When absent, legacy receipts keep their existing
+            lifecycle semantics. This is not a provider-cardinality
+            axis.
+          type: string
+          pattern: "^[a-z][a-z0-9._-]*$"
+
+        serving_provider:
+          description: |
+            Optional lowercase metadata token naming the infrastructure
+            or data-boundary that handled the request (for example
+            `anthropic`, `google`, `openai`, `neuralwatt`, or `zai`).
+            This is compliance metadata only: it is never used for
+            strict-P3 family/provider cardinality, and it does not
+            replace the existing wrapper-owned `provider` /
+            `execution_provider` contracts.
+          type: string
+          pattern: "^[a-z][a-z0-9._-]*$"
+
+        wire_protocol:
+          description: |
+            Optional lowercase transport metadata token (for example
+            `anthropic-native`, `google-native`, `openai-responses`, or
+            `openai-compatible`). It can help verifiers clamp route
+            trust but is never a provenance or cardinality axis.
+          type: string
+          pattern: "^[a-z][a-z0-9._-]*$"
+
+        evidence_trust_tier:
+          description: |
+            Optional stored trust-tier declaration. Verifiers derive or
+            clamp the effective tier from family lineage, execution_cli,
+            serving_provider, and wire_protocol; this field is never
+            trusted for promotion. If serving_provider or wire_protocol
+            is present on new route evidence, evidence_trust_tier must
+            also be present. Missing legacy fields display as
+            `legacy-unattested` and do not gate, ungate, or restamp old
+            receipts.
+          type: string
+          enum:
+            - first-party-native
+            - attested-third-party
+            - self-asserted-router
+            - legacy-unattested
 
         template_id:
           description: Template identifier the dispatch was driven from (e.g., 03-review-board-peer).

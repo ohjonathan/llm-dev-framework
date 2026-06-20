@@ -18,10 +18,14 @@ Two predicate tiers, BOTH preserved deliberately:
   ASCII vendor class — v1.12.0 decision closing the v1.11.1 R1 round-2
   open question), lowercased, all whitespace removed before stem
   extraction. Callers version-gate WHICH tier applies; this module
-  only guarantees the two tiers themselves never drift again.
+only guarantees the two tiers themselves never drift again.
 
 Adopters MUST NOT fork this module (same contract as
 ``verdict_shape.py``).
+
+S1 contract-gate note: GLM-style names collapse only to the GLM family
+lineage. This is a family-lineage alias, not a serving-provider or
+vendor-equivalence mapping; do not map ``glm`` to ``zai`` here.
 """
 
 import unicodedata
@@ -36,6 +40,24 @@ PROVIDER_EQUIVALENCE = {
     "gemini": "google",
 }
 
+FAMILY_LINEAGE_ALIASES = {
+    "glm4": "glm",
+    "glm4.5": "glm",
+    "glm45": "glm",
+    "glm_4_5": "glm",
+    "glm5": "glm",
+    "glm5.2": "glm",
+    "glm52": "glm",
+    "glm_5_2": "glm",
+}
+
+
+def lineage_stem(stem):
+    """Collapse known family-lineage aliases without changing vendor."""
+    if not stem:
+        return ""
+    return FAMILY_LINEAGE_ALIASES.get(stem, stem)
+
 
 def provider_of(family):
     """Literal first-hyphen-segment stem (historical, case-sensitive)."""
@@ -48,6 +70,7 @@ def equivalence_class(stem):
     """Vendor class for a stem; unknown stems are their own class."""
     if not stem:
         return ""
+    stem = lineage_stem(stem)
     return PROVIDER_EQUIVALENCE.get(stem, stem)
 
 

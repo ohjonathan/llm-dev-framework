@@ -772,6 +772,67 @@ elif [[ $agy_skip -ne 0 ]]; then
 fi
 echo
 
+# PR #80 S1 model-routing contract-gate fixture provenance. These are
+# plain YAML descriptors (not markdown-frontmatter fixtures) because
+# the executable harness below provides the mechanical output.
+echo "::: model-routing contract gate fixture-provenance loop :::"
+s1_contract_fixtures_dir="$here/../examples/model-routing-contract-gates-fixtures"
+s1_contract_required_fields=(
+  "fixture_path"
+  "runner_output_sha256"
+  "runner_output_kind"
+  "captured_at"
+  "session_id"
+  "exact_invocation"
+)
+s1_contract_fail=0
+s1_contract_skip=0
+if [[ ! -d "$s1_contract_fixtures_dir" ]]; then
+  echo "  SKIP S1 contract fixtures (directory missing)"
+  s1_contract_skip=1
+else
+  shopt -s nullglob
+  s1_contract_fixture_files=("$s1_contract_fixtures_dir"/*.yaml)
+  shopt -u nullglob
+  if [[ ${#s1_contract_fixture_files[@]} -eq 0 ]]; then
+    echo "  SKIP S1 contract fixtures (no *.yaml fixtures present in directory)"
+    s1_contract_skip=1
+  else
+    for fx in "${s1_contract_fixture_files[@]}"; do
+      fx_base="$(basename "$fx")"
+      missing=()
+      for field in "${s1_contract_required_fields[@]}"; do
+        if ! grep -qE "^${field}:" "$fx"; then
+          missing+=("$field")
+        fi
+      done
+      if ! grep -qE '^runner_output_sha256: "?[0-9a-f]{64}"?$' "$fx"; then
+        missing+=("runner_output_sha256:64hex")
+      fi
+      if [[ ${#missing[@]} -eq 0 ]]; then
+        echo "  PASS $fx_base (S1 provenance fields present)"
+      else
+        echo "  FAIL $fx_base missing=[${missing[*]}]"
+        s1_contract_fail=1
+      fi
+    done
+  fi
+fi
+if [[ $s1_contract_fail -ne 0 ]]; then
+  failed+=("verify-all.sh(model-routing-contract-fixture-provenance)")
+elif [[ $s1_contract_skip -ne 0 ]]; then
+  skipped+=("verify-all.sh(model-routing-contract-fixture-provenance)")
+fi
+echo
+
+echo "::: model-routing-contract-gates-fixture.py :::"
+if python3 "$bundle/examples/model-routing-contract-gates-fixture.py"; then
+  :
+else
+  failed+=("model-routing-contract-gates-fixture.py")
+fi
+echo
+
 # v1.10.0 Slice 2 AGY substrate behavior fixture. Stubs the AGY binary
 # and drives the wrapper end-to-end for the runtime invariants the
 # fixture-provenance loop cannot see: stdout-429 + refused fallback

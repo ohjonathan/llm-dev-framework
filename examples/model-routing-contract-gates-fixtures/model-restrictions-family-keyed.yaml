@@ -1,0 +1,15 @@
+id: s1-model-restrictions-family-keyed
+fixture_path: examples/model-routing-contract-gates-fixtures/model-restrictions-family-keyed.yaml
+runner_output_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+runner_output_kind: structural
+captured_at: "2026-06-20T00:00:00Z"
+session_id: codex/model-routing-contract-gates
+exact_invocation: "python3 examples/model-routing-contract-gates-fixture.py"
+slice: S1 Contract and gate
+deliverable_id: model-routing-contract-gates
+proves:
+  - model_restrictions keyed by family/provider-stem lineage are enforced.
+  - model_restrictions keyed by serving_provider fail as unknown policy keys.
+mechanical_cases:
+  - family-dispatch family-model-restriction
+  - family-dispatch serving-provider-restriction-key
