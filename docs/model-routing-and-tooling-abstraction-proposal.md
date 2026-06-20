@@ -484,6 +484,11 @@ Any implementation touching `provider_equivalence.py`,
 cardinality must go through a strict-P3-capable board. This proposal board is
 advisory by construction.
 
+The advisory board's remaining implementation obligations are tracked in
+`docs/trackers/model-routing-and-tooling-abstraction.md`; implementation slices
+should treat the applicable rows there as acceptance criteria rather than as
+optional notes.
+
 ## 13. Non-Goals
 
 - Do not implement runtime support in this proposal PR.
