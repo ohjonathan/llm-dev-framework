@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import shutil
 import stat
 import subprocess
 import sys
@@ -80,12 +81,17 @@ def endpoint(label: str = "zai"):
     }
 
 
-def route_result():
-    return {
+def route_result(
+    *,
+    model_ref: str = MODEL_REF,
+    provider_id: str = "zai",
+    endpoint_label: str = "zai",
+):
+    data = {
         "opencode_advisory_route": True,
-        "opencode_model_ref": MODEL_REF,
-        "opencode_provider_id": "zai",
-        "serving_provider": "zai",
+        "opencode_model_ref": model_ref,
+        "opencode_provider_id": provider_id,
+        "serving_provider": provider_id,
         "wire_protocol": "openai-compatible",
         "evidence_trust_tier": "self-asserted-router",
         "command_env_redacted": {
@@ -94,8 +100,8 @@ def route_result():
             "OPENCODE_API_KEY": "<redacted:env>",
         },
         "provider_config_redacted": {
-            "provider_id": "zai",
-            "model_ref": MODEL_REF,
+            "provider_id": provider_id,
+            "model_ref": model_ref,
             "npm": "@ai-sdk/openai-compatible",
             "options": {
                 "baseURL": "<redacted>",
@@ -104,8 +110,9 @@ def route_result():
                 "apiKey_env": "OPENCODE_API_KEY",
             },
         },
-        **endpoint("zai"),
     }
+    data.update(endpoint(endpoint_label))
+    return data
 
 
 def build_case(
@@ -115,11 +122,19 @@ def build_case(
     family: str = "glm",
     expected_provider: str = "glm",
     expected_cli: str = "opencode",
+    expected_model: str = MODEL,
+    model_ref: str = MODEL_REF,
+    result_model_id: str | None = None,
+    result_resolved_model: str | None = None,
+    result_model_candidate_list: list[str] | None = None,
+    result_model_ref: str | None = None,
+    opencode_provider_id: str = "zai",
     result_family: str | None = None,
     execution_provider: str | None = None,
     execution_cli: str | None = None,
     intent_extra: dict | None = None,
     result_extra: dict | None = None,
+    result_drop_keys: list[str] | None = None,
     artifact_leak: str = "",
     prompt_leak: str = "",
     raw_leak: str = "",
@@ -153,7 +168,7 @@ def build_case(
         "review_mode": "focused-adversarial",
         "expected_provider": expected_provider,
         "expected_cli": expected_cli,
-        "expected_model": MODEL,
+        "expected_model": expected_model,
         "expected_artifact": rel(artifact),
         "evidence_cap": "static-inspection",
         "dispatch_method": "external-cli",
@@ -163,7 +178,7 @@ def build_case(
         "serving_provider": "zai",
         "wire_protocol": "openai-compatible",
         "evidence_trust_tier": "self-asserted-router",
-        "opencode_model_ref": MODEL_REF,
+        "opencode_model_ref": model_ref,
         "endpoint_origin_label": "zai",
     }
     if intent_extra:
@@ -178,6 +193,10 @@ def build_case(
         "dispatches": [dispatch],
     }
 
+    model_id = result_model_id if result_model_id is not None else expected_model
+    resolved_model = result_resolved_model if result_resolved_model is not None else model_id
+    candidate_list = result_model_candidate_list if result_model_candidate_list is not None else [model_id]
+    result_route_model_ref = result_model_ref if result_model_ref is not None else model_ref
     result_entry = {
         "dispatch_id": did,
         "capture_id": f"{did}-capture",
@@ -191,17 +210,17 @@ def build_case(
         "resolved_executable_realpath": "/usr/local/bin/opencode",
         "cli_version": "opencode fixture",
         "provider_probe_hash": "sha256:" + sha256_text("opencode fixture"),
-        "model_id": MODEL,
-        "resolved_model": MODEL,
+        "model_id": model_id,
+        "resolved_model": resolved_model,
         "model_probe_command": "(fixture) logical GLM model id",
-        "model_candidate_list": [MODEL],
+        "model_candidate_list": candidate_list,
         "model_selection_rule": "operator-declared-advisory-route",
         "model_selection_rule_version": "v1.3.0",
         "command_argv_redacted": [
             "opencode",
             "run",
             "--model",
-            MODEL_REF,
+            result_route_model_ref,
             "--dir",
             "<repo-root>",
             "<prompt-body-redacted>",
@@ -228,10 +247,12 @@ def build_case(
         "artifact_source": "raw_transcript_promoted",
         "artifact_write_conflict": False,
         "artifact_prewrite_sha256": "",
-        **route_result(),
+        **route_result(model_ref=result_route_model_ref, provider_id=opencode_provider_id),
     }
     if result_extra:
         result_entry.update(result_extra)
+    for key in result_drop_keys or []:
+        result_entry.pop(key, None)
 
     write_yaml(intent, intent_doc)
     write_yaml(result, {"results": [result_entry]})
@@ -264,6 +285,31 @@ def run_verified(failures, name: str, expect_rc: int, intent: Path, result: Path
             print(f"  FAIL {name} diagnostic missing {needle!r}")
             failures.append(f"{name}-diagnostic-{needle}")
     return proc
+
+
+def run_schema_manifest_case(failures, tmp_root: Path, name: str, mutate, expect_rc: int, needles=None):
+    if shutil.which("check-jsonschema") is None:
+        print("  FAIL schema fixture requires check-jsonschema")
+        failures.append(f"{name}-check-jsonschema-missing")
+        return
+    manifest = yaml.safe_load((ROOT / "manifest" / "example-manifest.yaml").read_text(encoding="utf-8"))
+    mutate(manifest)
+    path = tmp_root / f"{name}.yaml"
+    write_yaml(path, manifest)
+    proc = run_expect(
+        ["bash", "scripts/verify-schema.sh", "--manifest", str(path)],
+        expect_rc,
+        f"schema {name}",
+        failures,
+        cwd=ROOT,
+    )
+    combined = proc.stdout + proc.stderr
+    for needle in needles or []:
+        if needle in combined:
+            print(f"  PASS schema {name} diagnostic contains {needle!r}")
+        else:
+            print(f"  FAIL schema {name} diagnostic missing {needle!r}")
+            failures.append(f"{name}-schema-diagnostic-{needle}")
 
 
 OPENCODE_STUB = r"""#!/usr/bin/env bash
@@ -344,7 +390,13 @@ esac
 """
 
 
-def make_wrapper_intent(root: Path, name: str) -> tuple[Path, Path, Path, Path]:
+def make_wrapper_intent(
+    root: Path,
+    name: str,
+    *,
+    expected_model: str = MODEL,
+    model_ref: str = MODEL_REF,
+) -> tuple[Path, Path, Path, Path]:
     rb = root / name / "review-board"
     prompt = rb / ".prompts" / f"s3-wrapper-{name}.md"
     artifact = rb / f"s3-wrapper-{name}.md"
@@ -358,7 +410,7 @@ def make_wrapper_intent(root: Path, name: str) -> tuple[Path, Path, Path, Path]:
         "review_mode": "focused-adversarial",
         "expected_provider": "glm",
         "expected_cli": "opencode",
-        "expected_model": MODEL,
+        "expected_model": expected_model,
         "expected_artifact": rel(artifact),
         "evidence_cap": "static-inspection",
         "dispatch_method": "external-cli",
@@ -368,7 +420,7 @@ def make_wrapper_intent(root: Path, name: str) -> tuple[Path, Path, Path, Path]:
         "serving_provider": "zai",
         "wire_protocol": "openai-compatible",
         "evidence_trust_tier": "self-asserted-router",
-        "opencode_model_ref": MODEL_REF,
+        "opencode_model_ref": model_ref,
         "endpoint_origin_label": "zai",
     }
     write_yaml(
@@ -390,8 +442,16 @@ def run_wrapper_case(
     mode: str,
     expected_rc: int,
     expected_class: str | None = None,
+    *,
+    expected_model: str = MODEL,
+    model_ref: str = MODEL_REF,
 ):
-    intent, result, prompt, artifact = make_wrapper_intent(tmp_root, mode)
+    intent, result, prompt, artifact = make_wrapper_intent(
+        tmp_root,
+        mode,
+        expected_model=expected_model,
+        model_ref=model_ref,
+    )
     env = os.environ.copy()
     env["OPENCODE_FIXTURE_MODE"] = mode
     env["OPENCODE_BASE_URL"] = "https://api.zai.example/v1"
@@ -411,7 +471,7 @@ def run_wrapper_case(
         "--prompt-file",
         rel(prompt),
         "--model",
-        MODEL,
+        expected_model,
         "--dispatch-id",
         f"s3-wrapper-{mode}",
         "--artifact-path",
@@ -456,6 +516,67 @@ def run_wrapper_case(
             print(f"  FAIL wrapper {mode} status/metadata row={row!r}")
             failures.append(f"wrapper-{mode}-metadata")
     run_verified(failures, f"wrapper-{mode}-verify", 0, intent, result)
+
+
+def run_wrapper_invalid_intent_case(
+    failures,
+    tmp_root: Path,
+    stub: Path,
+    name: str,
+    *,
+    expected_model: str = MODEL,
+    model_ref: str = MODEL_REF,
+    diagnostic: str,
+):
+    intent, result, prompt, artifact = make_wrapper_intent(
+        tmp_root,
+        name,
+        expected_model=expected_model,
+        model_ref=model_ref,
+    )
+    env = os.environ.copy()
+    env["OPENCODE_FIXTURE_MODE"] = "happy"
+    env["OPENCODE_BASE_URL"] = "https://api.zai.example/v1"
+    env["OPENCODE_API_KEY"] = "fixture-api-key"
+    proc = subprocess.run(
+        [
+            "bash",
+            str(DISPATCH),
+            "--family",
+            "glm",
+            "--expected-cli",
+            "opencode",
+            "--lens",
+            "peer",
+            "--prompt-file",
+            rel(prompt),
+            "--model",
+            expected_model,
+            "--dispatch-id",
+            f"s3-wrapper-{name}",
+            "--artifact-path",
+            rel(artifact),
+            "--intent-file",
+            rel(intent),
+            "--result-file",
+            rel(result),
+            "--cli-binary",
+            str(stub),
+            "--test-mode",
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    combined = proc.stdout + proc.stderr
+    if proc.returncode == 64 and diagnostic in combined and not result.exists():
+        print(f"  PASS wrapper {name} invalid intent rejected")
+    else:
+        print(f"  FAIL wrapper {name} invalid intent rc={proc.returncode}")
+        print(f"    stdout: {proc.stdout[:500]}")
+        print(f"    stderr: {proc.stderr[:500]}")
+        failures.append(f"wrapper-{name}-invalid-intent")
 
 
 def main() -> int:
@@ -536,6 +657,282 @@ def main() -> int:
             serving_provider_cardinality_intent,
             serving_provider_cardinality_result,
             needles=["execution_provider"],
+        )
+
+        non_glm_expected_intent, non_glm_expected_result = build_case(
+            tmp_root,
+            "non-glm-expected-model",
+            expected_model="gpt-4o-mini",
+            model_ref="zai/gpt-4o-mini",
+            result_model_id="gpt-4o-mini",
+            result_resolved_model="gpt-4o-mini",
+            result_model_candidate_list=["gpt-4o-mini"],
+        )
+        run_verified(
+            failures,
+            "non-glm-expected-model",
+            1,
+            non_glm_expected_intent,
+            non_glm_expected_result,
+            needles=["not in GLM lineage"],
+        )
+
+        malformed_model_ref_intent, malformed_model_ref_result = build_case(
+            tmp_root,
+            "malformed-model-ref-result",
+            result_model_ref="zai/glm 5.2",
+        )
+        run_verified(
+            failures,
+            "malformed-model-ref-result",
+            1,
+            malformed_model_ref_intent,
+            malformed_model_ref_result,
+            needles=["opencode_model_ref model segment has invalid characters"],
+        )
+
+        non_glm_model_ref_intent, non_glm_model_ref_result = build_case(
+            tmp_root,
+            "non-glm-model-ref-result",
+            result_model_ref="zai/gpt-4o-mini",
+        )
+        run_verified(
+            failures,
+            "non-glm-model-ref-result",
+            1,
+            non_glm_model_ref_intent,
+            non_glm_model_ref_result,
+            needles=["opencode_model_ref model segment"],
+        )
+
+        non_glm_result_models_intent, non_glm_result_models_result = build_case(
+            tmp_root,
+            "non-glm-result-model-fields",
+            result_model_id="gpt-4o-mini",
+            result_resolved_model="gpt-4o-mini",
+            result_model_candidate_list=[MODEL, "gpt-4o-mini"],
+            result_extra={
+                "model_used": "gpt-4o-mini",
+                "primary_model_requested": "gpt-4o-mini",
+            },
+        )
+        run_verified(
+            failures,
+            "non-glm-result-model-fields",
+            1,
+            non_glm_result_models_intent,
+            non_glm_result_models_result,
+            needles=["model_id='gpt-4o-mini'", "model_used='gpt-4o-mini'", "model_candidate_list"],
+        )
+
+        completed_failure_class_intent, completed_failure_class_result = build_case(
+            tmp_root,
+            "completed-with-failure-class",
+            result_extra={"opencode_dispatch_failure_class": "timeout"},
+        )
+        run_verified(
+            failures,
+            "completed-with-failure-class",
+            1,
+            completed_failure_class_intent,
+            completed_failure_class_result,
+            needles=["only permitted"],
+        )
+
+        failed_without_class_intent, failed_without_class_result = build_case(
+            tmp_root,
+            "failed-without-class",
+            result_extra={
+                "status": "failed",
+                "exit_code": 1,
+                "artifact_sha256": "sha256:missing",
+            },
+        )
+        run_verified(
+            failures,
+            "failed-without-class",
+            1,
+            failed_without_class_intent,
+            failed_without_class_result,
+            needles=["requires opencode_dispatch_failure_class"],
+        )
+
+        failed_out_of_enum_intent, failed_out_of_enum_result = build_case(
+            tmp_root,
+            "failed-out-of-enum",
+            result_extra={
+                "status": "failed",
+                "exit_code": 1,
+                "artifact_sha256": "sha256:missing",
+                "opencode_dispatch_failure_class": "dns-failure",
+            },
+        )
+        run_verified(
+            failures,
+            "failed-out-of-enum",
+            1,
+            failed_out_of_enum_intent,
+            failed_out_of_enum_result,
+            needles=["requires opencode_dispatch_failure_class"],
+        )
+
+        failed_bad_artifact_hash_intent, failed_bad_artifact_hash_result = build_case(
+            tmp_root,
+            "failed-with-non-missing-artifact-hash",
+            result_extra={
+                "status": "failed",
+                "exit_code": 1,
+                "opencode_dispatch_failure_class": "timeout",
+            },
+        )
+        run_verified(
+            failures,
+            "failed-with-non-missing-artifact-hash",
+            1,
+            failed_bad_artifact_hash_intent,
+            failed_bad_artifact_hash_result,
+            needles=["artifact_sha256='sha256:missing'"],
+        )
+
+        failed_missing_artifact_hash_intent, failed_missing_artifact_hash_result = build_case(
+            tmp_root,
+            "failed-without-artifact-hash",
+            result_extra={
+                "status": "failed",
+                "exit_code": 1,
+                "opencode_dispatch_failure_class": "timeout",
+            },
+            result_drop_keys=["artifact_sha256"],
+        )
+        run_verified(
+            failures,
+            "failed-without-artifact-hash",
+            1,
+            failed_missing_artifact_hash_intent,
+            failed_missing_artifact_hash_result,
+            needles=["artifact_sha256='sha256:missing'"],
+        )
+
+        bad_provider_token_intent, bad_provider_token_result = build_case(
+            tmp_root,
+            "bad-provider-token-result",
+            result_extra={
+                "opencode_provider_id": "zai bad",
+                "serving_provider": "zai bad",
+                "opencode_model_ref": "zai bad/glm-5.2",
+            },
+        )
+        run_verified(
+            failures,
+            "bad-provider-token-result",
+            1,
+            bad_provider_token_intent,
+            bad_provider_token_result,
+            needles=["opencode_provider_id must be a lowercase metadata token"],
+        )
+
+        missing_trust_tier_intent, missing_trust_tier_result = build_case(
+            tmp_root,
+            "missing-trust-tier",
+            result_extra={"evidence_trust_tier": ""},
+        )
+        run_verified(
+            failures,
+            "missing-trust-tier",
+            1,
+            missing_trust_tier_intent,
+            missing_trust_tier_result,
+            needles=["self-asserted-router"],
+        )
+
+        missing_endpoint_intent, missing_endpoint_result = build_case(
+            tmp_root,
+            "missing-endpoint-audit",
+            result_drop_keys=[
+                "endpoint_origin_redacted",
+                "endpoint_origin_hash",
+                "endpoint_origin_label",
+            ],
+        )
+        run_verified(
+            failures,
+            "missing-endpoint-audit",
+            1,
+            missing_endpoint_intent,
+            missing_endpoint_result,
+            needles=["endpoint audit metadata present"],
+        )
+
+        result_only_intent, result_only_result = build_case(
+            tmp_root,
+            "result-only-opencode-forgery",
+            family="claude",
+            expected_provider="claude",
+            expected_cli="claude",
+            expected_model="auto",
+            result_family="claude",
+            execution_provider="claude",
+            execution_cli="opencode",
+            result_model_id="auto",
+            result_resolved_model="auto",
+            result_model_candidate_list=[],
+            intent_extra={"advisory_only": False, "advisory_mode": ""},
+        )
+        run_verified(
+            failures,
+            "result-only-opencode-forgery",
+            1,
+            result_only_intent,
+            result_only_result,
+            needles=["OpenCode route must"],
+        )
+
+        intent_only_intent, intent_only_result = build_case(
+            tmp_root,
+            "intent-only-opencode-forgery",
+            execution_cli="claude",
+            result_extra={"opencode_advisory_route": False},
+        )
+        run_verified(
+            failures,
+            "intent-only-opencode-forgery",
+            1,
+            intent_only_intent,
+            intent_only_result,
+            needles=["OpenCode route must"],
+        )
+
+        def nested_opencode_capability(manifest):
+            manifest.setdefault("cli_capability_matrix", {}).setdefault("glm", {})["execution_clis"] = {
+                "opencode": {
+                    "expected_version_regex": "^opencode fixture",
+                    "writes_files_non_interactively": False,
+                }
+            }
+
+        def top_level_opencode_capability(manifest):
+            manifest.setdefault("cli_capability_matrix", {})["opencode"] = {
+                "execution_clis": {
+                    "opencode": {
+                        "expected_version_regex": "^opencode fixture",
+                    }
+                }
+            }
+
+        run_schema_manifest_case(
+            failures,
+            tmp_root,
+            "cli-capability-glm-opencode-accepted",
+            nested_opencode_capability,
+            0,
+        )
+        run_schema_manifest_case(
+            failures,
+            tmp_root,
+            "cli-capability-top-level-opencode-rejected",
+            top_level_opencode_capability,
+            1,
+            needles=["opencode"],
         )
 
         env_leak_intent, env_leak_result = build_case(
@@ -626,6 +1023,23 @@ def main() -> int:
 
         stub = tmp_root / "bin" / "opencode"
         write_executable(stub, OPENCODE_STUB)
+        run_wrapper_invalid_intent_case(
+            failures,
+            tmp_root,
+            stub,
+            "wrapper-non-glm-logical",
+            expected_model="gpt-4o-mini",
+            model_ref="zai/gpt-4o-mini",
+            diagnostic="must stay within GLM lineage",
+        )
+        run_wrapper_invalid_intent_case(
+            failures,
+            tmp_root,
+            stub,
+            "wrapper-malformed-model-ref",
+            model_ref="zai/glm 5.2",
+            diagnostic="opencode_model_ref model segment has invalid characters",
+        )
         run_wrapper_case(failures, tmp_root, stub, "happy", 0, None)
         for klass in (
             "missing-auth",

@@ -803,8 +803,14 @@ import sys
     provider_id,
 ) = sys.argv[1:12]
 token_re = re.compile(r"^[a-z][a-z0-9._-]*$")
+model_ref_segment_re = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]*$")
 env_re = re.compile(r"^[A-Z][A-Z0-9_]*$")
 problems = []
+
+def is_glm_lineage(value):
+    model_value = str(value or "").strip().lower()
+    return model_value == "glm" or model_value.startswith("glm-")
+
 if advisory_only != "true":
     problems.append("advisory_only=true is required")
 if advisory_mode != "route":
@@ -817,10 +823,18 @@ if trust_tier != "self-asserted-router":
     problems.append("evidence_trust_tier must be 'self-asserted-router'")
 if model == "auto" or not model:
     problems.append("expected_model/logical --model must be a concrete GLM model_id")
-if not model_ref or "/" not in model_ref:
-    problems.append("opencode_model_ref must be provider/model")
-elif model_ref.split("/", 1)[0] != provider_id:
-    problems.append("opencode_provider_id must match opencode_model_ref provider prefix")
+elif not is_glm_lineage(model):
+    problems.append("expected_model/logical --model must stay within GLM lineage")
+if not model_ref or model_ref.count("/") != 1:
+    problems.append("opencode_model_ref must be exactly provider/model")
+else:
+    model_ref_provider, model_ref_model = model_ref.split("/", 1)
+    if model_ref_provider != provider_id:
+        problems.append("opencode_provider_id must match opencode_model_ref provider prefix")
+    if not model_ref_segment_re.match(model_ref_model):
+        problems.append("opencode_model_ref model segment has invalid characters")
+    elif not is_glm_lineage(model_ref_model):
+        problems.append("opencode_model_ref model segment must stay within GLM lineage")
 if not token_re.match(endpoint_label or ""):
     problems.append("endpoint_origin_label must be a coarse lowercase token")
 for name, label in ((base_url_env, "opencode_base_url_env"), (api_key_env, "opencode_api_key_env")):
@@ -2478,23 +2492,33 @@ doc = {
 print(json.dumps(doc, separators=(",", ":")))
 PY
 )"
-  opencode_endpoint_hash="$(python3 - "$opencode_base_url_value" "$opencode_base_url_env" <<'PY'
+  opencode_endpoint_hash="$(printf '%s' "$opencode_base_url_value" | python3 -c '
 import hashlib
 import sys
 from urllib.parse import urlsplit
 
-value, env_name = sys.argv[1:3]
+env_name = sys.argv[1]
+value = sys.stdin.read()
 if value:
     parsed = urlsplit(value)
-    if parsed.scheme and parsed.netloc:
-        material = f"{parsed.scheme}://{parsed.netloc}"
+    invalid_port = False
+    try:
+        port = parsed.port
+    except ValueError:
+        port = None
+        invalid_port = True
+    if invalid_port:
+        material = f"env:{env_name}:set-unparseable"
+    elif parsed.scheme and parsed.hostname and port is not None:
+        material = f"{parsed.scheme}://{parsed.hostname}:{port}"
+    elif parsed.scheme and parsed.hostname:
+        material = f"{parsed.scheme}://{parsed.hostname}"
     else:
-        material = value
+        material = f"env:{env_name}:set-unparseable"
 else:
     material = f"env:{env_name}:unset"
 print("sha256:" + hashlib.sha256(material.encode("utf-8")).hexdigest())
-PY
-)"
+' "$opencode_base_url_env")"
   opencode_command_env_redacted_json="$(python3 - "$opencode_base_url_env" "$opencode_api_key_env" <<'PY'
 import json
 import sys
@@ -3210,6 +3234,7 @@ gemini_429_caveat=""
 raw_transcript_sha256=""
 promoted_artifact_sha256=""
 recovery_caveat=""
+artifact_caveat_path="<expected-artifact>"
 
 if [[ $exit_code -ne 0 ]]; then
   artifact_status="failed"
@@ -3355,7 +3380,7 @@ if [[ $exit_code -eq 0 \
         if [[ -f "$resolved_artifact" ]]; then
           _raw_missing_summary="artifact present but failed prior checks"
         else
-          _raw_missing_summary="expected artifact not produced at $resolved_artifact"
+          _raw_missing_summary="expected artifact not produced at ${artifact_caveat_path}"
         fi
         ;;
     esac
@@ -3724,8 +3749,6 @@ elif re.search(r"\b(timed out|timeout|deadline exceeded|etimedout|context deadli
     print("timeout")
 elif re.search(r"\b(api key missing|missing api key|no api key|missing auth|login required|not authenticated|credential(s)? missing|env var .*not set|environment variable .*not set)\b", text):
     print("missing-auth")
-elif str(exit_code) == "0" and artifact_status != "completed":
-    print("malformed-output")
 else:
     print("malformed-output")
 PY
@@ -3834,7 +3857,21 @@ case "$family" in
     ;;
   glm)
     if [[ "$opencode_advisory_route" == "1" ]]; then
-      argv_redacted='["opencode","run","--model","'"$opencode_model_ref"'","--dir","<repo-root>","<prompt-body-redacted>"]'
+      argv_redacted="$(python3 - "$opencode_model_ref" <<'PY'
+import json
+import sys
+
+print(json.dumps([
+    "opencode",
+    "run",
+    "--model",
+    sys.argv[1],
+    "--dir",
+    "<repo-root>",
+    "<prompt-body-redacted>",
+], separators=(",", ":")))
+PY
+)"
       stdin_path=""
       stdin_sha256=""
     fi

@@ -1615,6 +1615,13 @@ for d in dispatches:
         # S3 OpenCode routes are operator-owned tooling metadata, not an
         # orchestrator-authored cross-provider model selection. The stricter
         # route tuple is validated later in this verifier.
+        if not same_family_model("glm", exp_model):
+            print(
+                f"FAIL p14-model-pin: {did} — OpenCode advisory route "
+                f"expected_model={exp_model!r} is not in GLM lineage",
+                file=sys.stderr,
+            )
+            sys.exit(1)
         continue
     # Literal expected_model. Require authoring_session_family, except
     # infer gpt when the entry itself is family:gpt with a gpt-* model.
@@ -2771,8 +2778,62 @@ for d in dispatches:
             add_problem("OpenCode advisory result missing opencode_advisory_route=true")
         if not res.get("opencode_model_ref"):
             add_problem("OpenCode advisory result missing opencode_model_ref")
-        if str(res.get("opencode_provider_id") or "").lower() in ("", "opencode"):
+        opencode_provider_raw = str(res.get("opencode_provider_id") or "").strip()
+        opencode_provider_id = opencode_provider_raw.lower()
+        if opencode_provider_id in ("", "opencode"):
             add_problem("OpenCode advisory result opencode_provider_id must identify the serving provider, not opencode")
+        elif not re.match(r"^[a-z][a-z0-9._-]*$", opencode_provider_raw):
+            add_problem("OpenCode advisory result opencode_provider_id must be a lowercase metadata token")
+        opencode_serving_provider_raw = str(res.get("serving_provider") or "").strip()
+        opencode_serving_provider = opencode_serving_provider_raw.lower()
+        if opencode_serving_provider and not re.match(r"^[a-z][a-z0-9._-]*$", opencode_serving_provider_raw):
+            add_problem("OpenCode advisory result serving_provider must be a lowercase metadata token")
+        if (
+            opencode_provider_id
+            and opencode_serving_provider
+            and opencode_serving_provider != opencode_provider_id
+        ):
+            add_problem("OpenCode advisory result serving_provider must match opencode_provider_id")
+        opencode_model_ref = str(res.get("opencode_model_ref") or "").strip()
+        if opencode_model_ref:
+            if opencode_model_ref.count("/") != 1:
+                add_problem("OpenCode advisory result opencode_model_ref must be exactly provider/model")
+            else:
+                opencode_ref_provider, opencode_ref_model = opencode_model_ref.split("/", 1)
+                if opencode_provider_id and opencode_ref_provider.lower() != opencode_provider_id:
+                    add_problem("OpenCode advisory result opencode_model_ref provider must match opencode_provider_id")
+                if not re.match(r"^[A-Za-z0-9][A-Za-z0-9._:-]*$", opencode_ref_model):
+                    add_problem("OpenCode advisory result opencode_model_ref model segment has invalid characters")
+                elif not same_family_model("glm", opencode_ref_model):
+                    add_problem(
+                        f"OpenCode advisory result opencode_model_ref model segment {opencode_ref_model!r} "
+                        "is not in GLM lineage"
+                    )
+        for model_field, model_value in (
+            ("expected_model", exp_model),
+            ("model_id", res.get("model_id")),
+            ("resolved_model", res.get("resolved_model")),
+            ("model_used", res.get("model_used")),
+            ("primary_model_requested", res.get("primary_model_requested")),
+        ):
+            model_value_text = str(model_value or "").strip()
+            if model_value_text and not same_family_model("glm", model_value_text):
+                add_problem(
+                    f"OpenCode advisory result {model_field}={model_value_text!r} "
+                    "is not in GLM lineage"
+                )
+        model_candidate_list = res.get("model_candidate_list")
+        if model_candidate_list is not None:
+            if not isinstance(model_candidate_list, list):
+                add_problem("OpenCode advisory result model_candidate_list must be a list when present")
+            else:
+                for idx, candidate in enumerate(model_candidate_list):
+                    candidate_text = str(candidate or "").strip()
+                    if not candidate_text or not same_family_model("glm", candidate_text):
+                        add_problem(
+                            f"OpenCode advisory result model_candidate_list[{idx}]={candidate!r} "
+                            "is not in GLM lineage"
+                        )
         failure_class = res.get("opencode_dispatch_failure_class")
         if res_status == "failed":
             if failure_class not in OPENCODE_FAILURE_CLASSES:
@@ -3230,7 +3291,7 @@ for d in dispatches:
     sym_component = first_symlink_component(resolved_artifact, rb_lexical)
     if result_is_opencode_advisory_route and res_status == "failed":
         claimed_hash = res.get("artifact_sha256", "")
-        if claimed_hash not in ("sha256:missing", "", None):
+        if claimed_hash != "sha256:missing":
             add_problem(
                 "failed OpenCode advisory route without a verdict artifact "
                 "must record artifact_sha256='sha256:missing'"
