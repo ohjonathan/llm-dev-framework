@@ -83,6 +83,13 @@ receipt carries a display copy of the computed class, the verifier must
 recompute it from `family`, reject any mismatch, and never use the stored copy
 for cardinality.
 
+Evidence trust tier must follow the same discipline. If a future receipt stores
+`evidence_trust_tier`, the verifier must derive or clamp the effective tier
+from mechanically available evidence such as `execution_cli`, executable
+provenance, `serving_provider`, endpoint-origin evidence, wire protocol, and
+the named substrate exception policy. A stored tier is advisory display data; it
+must never promote a self-asserted or unverified route into strict-P3 evidence.
+
 For first-party families, the default remains first-party serving through the
 family-native or already-approved substrate:
 
@@ -178,6 +185,14 @@ class, never to `zai` or another serving provider.
 and returns model outputs. It is the primary field for data-security,
 jurisdiction, retention, audit, and compliance discussion.
 
+`serving_provider` is not the existing `execution_provider` field. Current
+dispatch-result rows use `execution_provider` as wrapper-produced dispatch
+provenance that must equal `intent.expected_provider`; workers may not
+self-report it in verdict frontmatter. A future migration may rename or
+deprecate that legacy field, but this proposal treats `serving_provider` as a
+new additive compliance/data-boundary field that must not overwrite,
+reinterpret, or be inferred from `execution_provider`.
+
 Examples:
 
 - `anthropic` for Claude served by Anthropic.
@@ -222,6 +237,13 @@ Gemini-via-AGY. A bare executable allowlist edit is not sufficient.
 `evidence_trust_tier` is a closed eligibility gate. It does not add diversity;
 it decides whether an otherwise distinct lineage receipt may count for
 strict-P3.
+
+The effective tier is verifier-derived, not author-trusted. The verifier should
+compute the highest supported tier from the route evidence and clamp or reject
+any stored value that overstates that evidence. In particular, executable
+realpath/version evidence proves which tool ran; endpoint-origin, protocol, and
+provider configuration evidence determine whether that tool used a native
+provider-owned route or a foreign/router-compatible route.
 
 Initial vocabulary for review:
 
@@ -358,10 +380,12 @@ results:
 
 The exact field names are proposal-level. The important semantics are fixed:
 provider-equivalence class is derived from `family`, while `serving_provider`
-is compliance metadata and `evidence_trust_tier` gates eligibility. A stored
-`provider_equivalence_class` or successor cardinality display field is optional
-and advisory only; verifier logic must recompute from `family`, reject
-mismatches, and never trust the stored value for strict-P3 cardinality.
+is compliance metadata and `evidence_trust_tier` gates eligibility. Stored
+cardinality and trust-tier fields are optional display data, not trusted
+inputs. Verifier logic must recompute provider-equivalence from `family`, derive
+or clamp the effective trust tier from route evidence, reject mismatches or
+overstatements, and never trust stored values for strict-P3 cardinality or
+eligibility.
 
 ## 9. Redaction And Endpoint Metadata
 
