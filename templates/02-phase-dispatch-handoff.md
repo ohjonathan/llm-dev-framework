@@ -775,6 +775,11 @@ files co-located with the deliverable's review-board:
   Operators may intentionally disclose a public non-secret endpoint only
   with `endpoint_origin_public: true`, a safe HTTPS
   `endpoint_origin_public_url`, a hash, and a coarse label.
+  File-byte redaction scans are intentionally scoped to dispatch/result
+  rows and receipts that carry explicit S2 route/redaction metadata, or
+  whose derived route trust requires endpoint-origin audit; legacy
+  evidence without S2 metadata is not retroactively scanned because
+  historical review prompts may contain illustrative secret examples.
 - **Round-2+ prompt artifact-path preflight.** Any redispatch with
   `--round 2` or higher must cite the current `--artifact-path` in the
   canonical prompt before dispatch. `scripts/dispatch-family-review.sh`

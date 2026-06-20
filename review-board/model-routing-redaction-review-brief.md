@@ -63,8 +63,9 @@ dispatch-result row so a receipt cannot launder cleaner redaction metadata than
 the wrapper dispatch result.
 
 File-surface scanning is scoped to rows/receipts that carry explicit S2
-route/redaction metadata. When in scope, prompt/stdin/raw/stderr/artifact files
-are scanned after the existing hash/existence checks.
+route/redaction metadata, or whose derived route trust requires endpoint-origin
+audit. When in scope, prompt/stdin/raw/stderr/artifact files are scanned after
+the existing hash/existence checks.
 
 Stable diagnostic substrings expected by fixtures include `secret-redaction`,
 `endpoint-origin`, `unredacted`, `high-entropy`, and `secret-bearing-url`.
@@ -105,4 +106,3 @@ The implementation session ran the following before review-board dispatch:
 Reviewers should not trust this list as their own direct-run evidence unless
 they rerun commands themselves. Static review findings are sufficient for the
 Claude and Gemini seats; the GPT verifier may run bounded targeted commands.
-

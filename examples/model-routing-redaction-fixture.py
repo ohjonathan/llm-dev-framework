@@ -18,8 +18,10 @@ ROOT = bundle_root(__file__)
 sys.path.insert(0, str(ROOT / "scripts" / "_lib"))
 from route_redaction import (  # noqa: E402
     compare_s2_metadata,
+    record_requires_file_scan,
     scan_text_for_secrets,
     validate_endpoint_origin,
+    validate_record_redaction,
     validate_structured_redaction,
 )
 
@@ -314,6 +316,15 @@ def expect_helper_problem(failures, name, problems, needles):
     failures.append(f"helper-{name}")
 
 
+def expect_helper_clean(failures, name, problems):
+    if not problems:
+        print(f"  PASS helper {name}")
+        return
+    print(f"  FAIL helper {name}")
+    print(f"    problems={problems!r}")
+    failures.append(f"helper-{name}")
+
+
 def main():
     print("::: model-routing-redaction-fixture :::")
     failures = []
@@ -366,6 +377,178 @@ def main():
             "helper-parity",
         ),
         ["secret-redaction", "differs"],
+    )
+    expect_helper_problem(
+        failures,
+        "receipt-dispatch-s2-metadata-present-only",
+        compare_s2_metadata(
+            {"command_env_redacted": {"OPENAI_API_KEY": "<redacted:env>"}},
+            {},
+            "helper-parity",
+        ),
+        ["secret-redaction", "present only"],
+    )
+    expect_helper_problem(
+        failures,
+        "common-secret-key-password",
+        validate_structured_redaction({"PASSWORD": "Summer2024!"}, "helper-env"),
+        ["secret-redaction", "PASSWORD"],
+    )
+    expect_helper_problem(
+        failures,
+        "common-secret-key-aws-access-key",
+        validate_structured_redaction({"AWS_ACCESS_KEY_ID": "AKIA1234567890ABCDEF"}, "helper-env"),
+        ["secret-redaction", "AWS_ACCESS_KEY_ID"],
+    )
+    expect_helper_problem(
+        failures,
+        "known-token-prefixes",
+        validate_structured_redaction(
+            {
+                "slack": "xox" + "b-2401-1234567890123-abcdef1234567890",
+                "gitlab": "gl" + "pat-abcdefghijklmnopqrstuvwxyz",
+                "google": "ya" + "29.a0AfH6SMBfixturetoken",
+                "stripe": "sk_" + "live_1234567890abcdefghijklmnop",
+                "aws": "AK" + "IA1234567890ABCDEF",
+            },
+            "helper-prefixes",
+        ),
+        ["secret-redaction", "slack token"],
+    )
+    expect_helper_problem(
+        failures,
+        "hex-token-subthreshold",
+        validate_structured_redaction(
+            {"opaque": "0123456789abcdef0123456789abcdef"},
+            "helper-hex",
+        ),
+        ["secret-redaction", "high-entropy"],
+    )
+    expect_helper_problem(
+        failures,
+        "hex-key-context",
+        validate_structured_redaction(
+            {"ENCRYPTION_KEY": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"},
+            "helper-hex-key",
+        ),
+        ["secret-redaction", "ENCRYPTION_KEY"],
+    )
+    expect_helper_problem(
+        failures,
+        "non-http-credential-url",
+        validate_structured_redaction(
+            {"dsn": "postgres://user:pass@db.internal.local/app"},
+            "helper-dsn",
+        ),
+        ["secret-redaction", "secret-bearing-url"],
+    )
+    expect_helper_problem(
+        failures,
+        "yaml-binary-secret",
+        validate_structured_redaction(
+            {"blob": b"sk-live-binary-secret-value"},
+            "helper-bytes",
+        ),
+        ["secret-redaction", "sk-token"],
+    )
+    expect_helper_problem(
+        failures,
+        "raw-endpoint-in-arbitrary-field",
+        validate_record_redaction(
+            {
+                **redacted_endpoint("neuralwatt"),
+                "serving_note": "routed via https://tenant-acme.internal.corp:8443/v1",
+            },
+            "helper-record",
+        ),
+        ["endpoint-origin", "unredacted raw endpoint"],
+    )
+    expect_helper_problem(
+        failures,
+        "public-cgnat-host-rejected",
+        validate_endpoint_origin(
+            {
+                "endpoint_origin_public": True,
+                "endpoint_origin_hash": "sha256:" + sha256_text("https://100.64.0.1"),
+                "endpoint_origin_label": "shared",
+                "endpoint_origin_public_url": "https://100.64.0.1",
+            },
+            label="helper-public-cgnat",
+        ),
+        ["endpoint-origin", "private host"],
+    )
+    expect_helper_problem(
+        failures,
+        "public-url-query-rejected",
+        validate_endpoint_origin(
+            {
+                "endpoint_origin_public": True,
+                "endpoint_origin_hash": "sha256:" + sha256_text("https://api.example.com?token=x"),
+                "endpoint_origin_label": "example",
+                "endpoint_origin_public_url": "https://api.example.com?token=x",
+            },
+            label="helper-public-query",
+        ),
+        ["endpoint-origin", "query or fragment"],
+    )
+    expect_helper_problem(
+        failures,
+        "public-url-userinfo-rejected",
+        validate_endpoint_origin(
+            {
+                "endpoint_origin_public": True,
+                "endpoint_origin_hash": "sha256:" + sha256_text("https://user:pass@api.example.com"),
+                "endpoint_origin_label": "example",
+                "endpoint_origin_public_url": "https://user:pass@api.example.com",
+            },
+            label="helper-public-userinfo",
+        ),
+        ["endpoint-origin", "userinfo credentials"],
+    )
+    expect_helper_problem(
+        failures,
+        "coarse-region-label-rejected",
+        validate_endpoint_origin(
+            {
+                "endpoint_origin_public": True,
+                "endpoint_origin_hash": "sha256:" + sha256_text("https://api.example.com"),
+                "endpoint_origin_label": "openai-us-east-1",
+                "endpoint_origin_public_url": "https://api.example.com",
+            },
+            label="helper-label-region",
+        ),
+        ["endpoint-origin", "coarse token"],
+    )
+    expect_helper_clean(
+        failures,
+        "public-host-boundary-avoids-substring-false-positive",
+        validate_endpoint_origin(
+            {
+                "endpoint_origin_public": True,
+                "endpoint_origin_hash": "sha256:" + sha256_text("https://internalize.com"),
+                "endpoint_origin_label": "team10-prod",
+                "endpoint_origin_public_url": "https://internalize.com",
+            },
+            label="helper-public-boundary",
+        ),
+    )
+    benign_evidence = "\n".join(
+        [
+            "integrity sha512-abcDEF0123456789+/abcDEF0123456789+/abcDEF0123456789+/abcDEF==",
+            "image data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=",
+            "index 0123456789abcdef0123456789abcdef01234567..89abcdef0123456789abcdef0123456789abcdef 100644",
+            "id: lifecycle-strict-happy-fixture-D.5-codex-verifier",
+        ]
+    )
+    expect_helper_clean(
+        failures,
+        "benign-file-evidence-high-entropy-shapes",
+        scan_text_for_secrets(benign_evidence, "helper-file-evidence"),
+    )
+    expect_helper_clean(
+        failures,
+        "clean-non-s2-route-does-not-require-file-scan",
+        [] if not record_requires_file_scan(first_party_route(), {"effective_tier": "first-party-native", "explicit_or_route": True}) else ["unexpected-scan"],
     )
     with tempfile.TemporaryDirectory(
         prefix=".model-routing-redaction-", dir=ROOT / "examples"
@@ -466,6 +649,20 @@ def main():
             must_contain=["endpoint-origin", "unredacted"],
         )
 
+        arbitrary_endpoint = {
+            **first_party_route(),
+            **redacted_endpoint("neuralwatt"),
+            "serving_note": "routed via https://tenant-acme.internal.corp:8443/v1",
+        }
+        run_dispatch_case(
+            tmp_root,
+            failures,
+            "arbitrary-field-raw-endpoint-leak",
+            1,
+            route=arbitrary_endpoint,
+            must_contain=["endpoint-origin", "unredacted raw endpoint"],
+        )
+
         public_intent, public_result = build_advisory_endpoint_case(
             tmp_root, "public-endpoint-optout", public=True
         )
@@ -492,6 +689,15 @@ def main():
             raw_leak="\nJWT eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJmaXh0dXJlIn0.signaturepart\n",
             stderr_leak="stderr token AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_QWERTY\n",
             must_contain=["secret-redaction", "bearer", "high-entropy"],
+        )
+
+        run_dispatch_case(
+            tmp_root,
+            failures,
+            "clean-non-s2-file-scan-skipped",
+            0,
+            route=first_party_route(),
+            artifact_leak="Authorization: Bearer historicalexample123456",
         )
 
         run_expect(

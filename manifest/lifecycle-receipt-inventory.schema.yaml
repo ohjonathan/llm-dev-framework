@@ -166,13 +166,6 @@ properties:
           - evidence_trust_tier
         wire_protocol:
           - evidence_trust_tier
-        endpoint_origin_redacted:
-          - endpoint_origin_hash
-          - endpoint_origin_label
-        endpoint_origin_public:
-          - endpoint_origin_hash
-          - endpoint_origin_label
-          - endpoint_origin_public_url
         endpoint_origin_public_url:
           - endpoint_origin_public
           - endpoint_origin_hash
@@ -750,6 +743,26 @@ properties:
               description: Required when the receipt is operator_judged. Plain-language statement of what the judgment covers (artifact id, claim scope).
               type: string
               minLength: 1
+      allOf:
+        - if:
+            properties:
+              endpoint_origin_redacted:
+                const: true
+            required: [endpoint_origin_redacted]
+          then:
+            required:
+              - endpoint_origin_hash
+              - endpoint_origin_label
+        - if:
+            properties:
+              endpoint_origin_public:
+                const: true
+            required: [endpoint_origin_public]
+          then:
+            required:
+              - endpoint_origin_hash
+              - endpoint_origin_label
+              - endpoint_origin_public_url
 
   # -------------------------------------------------------------------
   # v3 (v1.9.5, framework-slice self-receipting) — top-level array of

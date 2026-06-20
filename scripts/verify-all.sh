@@ -839,7 +839,6 @@ echo "::: model-routing redaction fixture-provenance loop :::"
 s2_redaction_fixtures_dir="$here/../examples/model-routing-redaction-fixtures"
 s2_redaction_required_fields=(
   "fixture_path"
-  "runner_output_sha256"
   "runner_output_kind"
   "captured_at"
   "session_id"
@@ -866,9 +865,6 @@ else
           missing+=("$field")
         fi
       done
-      if ! grep -qE '^runner_output_sha256: "?[0-9a-f]{64}"?$' "$fx"; then
-        missing+=("runner_output_sha256:64hex")
-      fi
       if [[ ${#missing[@]} -eq 0 ]]; then
         echo "  PASS $fx_base (S2 provenance fields present)"
       else

@@ -49,6 +49,11 @@ done
 
 if [[ "$run_bundle_regressions" == "1" ]]; then
   invalid_receipt="$bundle/examples/lifecycle-receipt-fixtures/receipts-schema-dependency-missing-stderr-sha.yaml"
+  explicit_false_receipt="$bundle/examples/lifecycle-receipt-fixtures/receipts-schema-endpoint-origin-false.yaml"
+  echo "verify-schema: validating endpoint-origin explicit false acceptance for $explicit_false_receipt against $receipt_schema"
+  check-jsonschema --schemafile "$receipt_schema" "$explicit_false_receipt"
+  echo "verify-schema: OK (endpoint-origin explicit false regression accepted)"
+
   echo "verify-schema: validating dependency rejection for $invalid_receipt against $receipt_schema"
   dependency_output="$(mktemp "${TMPDIR:-/tmp}/verify-schema-dependency.XXXXXX")"
   trap 'rm -f "$dependency_output"' EXIT

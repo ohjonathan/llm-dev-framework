@@ -6,6 +6,7 @@ detectable secret/redaction rules for route metadata without participating
 in family cardinality or trust-tier derivation.
 """
 
+import base64
 import ipaddress
 import json
 import math
@@ -29,26 +30,61 @@ SECRET_NAME_EXACT = frozenset({
     "ZAI_API_KEY",
     "OPENAI_BASE_URL",
     "ANTHROPIC_BASE_URL",
+    "PASSWORD",
+    "TOKEN",
+    "API_TOKEN",
+    "SLACK_TOKEN",
+    "REFRESH_TOKEN",
+    "SESSION_TOKEN",
+    "DB_PASSWORD",
+    "DATABASE_PASSWORD",
+    "AWS_ACCESS_KEY_ID",
+    "AWS_SECRET_ACCESS_KEY",
+    "ENCRYPTION_KEY",
+    "HMAC_KEY",
+    "PRIVATE_KEY",
+    "SIGNING_KEY",
 })
 
 SECRET_NAME_SUFFIX_RE = re.compile(
-    r"(_API_KEY|_AUTH_TOKEN|_ACCESS_TOKEN|_SECRET|_BEARER_TOKEN)$"
+    r"(_API_KEY|_AUTH_TOKEN|_ACCESS_TOKEN|_SECRET|_BEARER_TOKEN|"
+    r"_PASSWORD|_TOKEN|_KEY)$"
 )
+NON_SECRET_NAME_EXACT = frozenset({
+    "PUBLIC_KEY",
+    "PUBLISHABLE_KEY",
+})
+NON_SECRET_NAME_SUFFIX_RE = re.compile(r"(_PUBLIC_KEY|_PUBLISHABLE_KEY)$")
+HASH_CONTEXT_RE = re.compile(r"(?:^|_)(?:hash|sha256|sha512|digest|checksum|fingerprint|integrity)(?:_|$)")
 SHA256_RE = re.compile(r"^(sha256:)?[0-9a-f]{64}$")
 TOKEN_LABEL_RE = re.compile(r"^[a-z][a-z0-9_-]*$")
 BEARER_RE = re.compile(
     r"(?i)\b(?:authorization\s*:\s*)?bearer\s+[A-Za-z0-9._~+/=-]{8,}"
 )
-SK_RE = re.compile(r"\bsk-[A-Za-z0-9_-]{8,}\b")
-GHO_RE = re.compile(r"\bgho_[A-Za-z0-9_]{8,}\b")
+SK_RE = re.compile(r"\bsk(?:-[A-Za-z0-9_-]{8,}|_(?:live|test)_[A-Za-z0-9]{8,})\b")
+GITHUB_RE = re.compile(r"\bgh[pousr]_[A-Za-z0-9_]{8,}\b")
+GITLAB_RE = re.compile(r"\bglpat-[A-Za-z0-9_-]{8,}\b")
+SLACK_RE = re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{8,}\b")
+GOOGLE_OAUTH_RE = re.compile(r"\bya29\.[A-Za-z0-9._-]{8,}\b")
+AWS_ACCESS_KEY_RE = re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")
 JWT_RE = re.compile(
     r"\b[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b"
 )
-LONG_BASE64ISH_RE = re.compile(r"\b[A-Za-z0-9+/_=-]{40,}\b")
+HEX_TOKEN_RE = re.compile(r"^[0-9a-fA-F]{32,}$")
 HIGH_ENTROPY_TOKEN_RE = re.compile(r"\b[A-Za-z0-9._~+/=-]{32,}\b")
-URL_RE = re.compile(r"https?://[^\s'\"<>()]+")
+URL_RE = re.compile(r"\b[A-Za-z][A-Za-z0-9+.-]*://[^\s'\"<>()]+")
+SRI_RE = re.compile(r"\bsha(?:256|384|512)-[A-Za-z0-9+/]+={0,2}\b")
+DATA_URI_BASE64_RE = re.compile(
+    r"\bdata:[A-Za-z0-9.+/-]+/[A-Za-z0-9.+-]+"
+    r"(?:;[A-Za-z0-9.+-]+=[A-Za-z0-9.+-]+)*;base64,"
+    r"[A-Za-z0-9+/=]+",
+    re.IGNORECASE,
+)
+FULL_INDEX_RE = re.compile(
+    r"(?m)^index [0-9a-f]{40,64}\.\.[0-9a-f]{40,64}(?: [0-7]{6})?$"
+)
 ENV_ASSIGN_RE = re.compile(
-    r"\b([A-Z][A-Z0-9_]*(?:API_KEY|AUTH_TOKEN|ACCESS_TOKEN|SECRET|BEARER_TOKEN|BASE_URL))\b"
+    r"\b([A-Z][A-Z0-9_]*(?:KEY(?:_ID)?|TOKEN|SECRET|PASSWORD|BASE_URL))\b"
     r"\s*[:=]\s*([^\s,;]+)"
 )
 
@@ -84,30 +120,67 @@ S2_METADATA_FIELDS = (
     "endpoint_origin_public",
     "endpoint_origin_public_url",
 )
-INTERNAL_HOST_MARKERS = (
-    "localhost",
+INTERNAL_HOST_SUFFIXES = (
+    ".localhost",
     ".local",
     ".internal",
     ".corp",
     ".lan",
     ".svc",
-    "internal",
 )
-COARSE_LABEL_FORBIDDEN = (
+INTERNAL_HOST_LABELS = frozenset({
+    "localhost",
+    "internal",
+})
+COARSE_LABEL_FORBIDDEN_TOKENS = frozenset({
     "tenant",
+    "customer",
+    "client",
+    "account",
+    "workspace",
     "internal",
     "localhost",
-    "127",
-    "10-",
-    "172-",
-    "192-168",
-    "us-east",
-    "us-west",
-    "eu-west",
-    "eu-central",
-    "ap-south",
-    "ap-northeast",
+})
+AWS_REGION_RE = re.compile(
+    r"(?:^|[-_])(?:us-gov|us|eu|ap|sa|ca|af|me|il|mx)-[a-z]+-\d(?:$|[-_])"
 )
+PRIVATE_LABEL_RE = re.compile(
+    r"(?:^|[-_])(?:127|10|192[-_]168|172[-_](?:1[6-9]|2[0-9]|3[01]))(?:$|[-_])"
+)
+BENIGN_FILE_TOKEN_PARTS = frozenset({
+    "adversarial",
+    "alignment",
+    "artifact",
+    "board",
+    "capture",
+    "codex",
+    "contract",
+    "dispatch",
+    "fixture",
+    "framework",
+    "happy",
+    "lifecycle",
+    "manifest",
+    "model",
+    "receipt",
+    "redaction",
+    "review",
+    "routing",
+    "strict",
+    "transcript",
+    "verifier",
+})
+SECRETISH_TOKEN_PARTS = frozenset({
+    "api",
+    "auth",
+    "bearer",
+    "key",
+    "password",
+    "secret",
+    "token",
+})
+MAX_WALK_DEPTH = 64
+_DEPTH_LIMIT = object()
 
 
 def is_redaction_marker(value):
@@ -118,6 +191,8 @@ def is_secret_key(key):
     if not isinstance(key, str):
         return False
     name = key.strip().upper().replace("-", "_")
+    if name in NON_SECRET_NAME_EXACT or NON_SECRET_NAME_SUFFIX_RE.search(name):
+        return False
     return name in SECRET_NAME_EXACT or SECRET_NAME_SUFFIX_RE.search(name) is not None
 
 
@@ -131,30 +206,29 @@ def _entropy(text):
     return -sum((count / total) * math.log2(count / total) for count in counts.values())
 
 
-def _looks_like_safe_digest(text):
-    s = text.strip()
-    return SHA256_RE.match(s) is not None
-
-
-def _looks_like_slug_token(text):
-    s = text.strip()
-    if not any(sep in s for sep in "-_."):
+def _context_allows_bare_digest(context_key):
+    if not isinstance(context_key, str):
         return False
-    lowered = s.lower()
-    if not re.fullmatch(r"[a-z0-9]+(?:[-_.][a-z0-9]+){2,}", lowered):
-        return False
-    parts = [part for part in re.split(r"[-_.]+", lowered) if part]
-    return any(part.isalpha() and len(part) >= 4 for part in parts)
+    return HASH_CONTEXT_RE.search(context_key.strip().lower().replace("-", "_")) is not None
 
 
-def _high_entropy_problem(text):
+def _looks_like_safe_digest(text, context_key=None, allow_bare=False):
     s = text.strip()
-    if len(s) < 32 or _looks_like_safe_digest(s):
-        return None
-    if _looks_like_slug_token(s):
+    if re.match(r"^sha256:[0-9a-f]{64}$", s):
+        return True
+    if re.match(r"^[0-9a-f]{64}$", s):
+        return allow_bare or _context_allows_bare_digest(context_key)
+    return False
+
+
+def _high_entropy_problem(text, context_key=None, allow_bare_digest=False):
+    s = text.strip()
+    if len(s) < 32 or _looks_like_safe_digest(s, context_key, allow_bare_digest):
         return None
     if not re.fullmatch(r"[A-Za-z0-9._~+/=-]+", s):
         return None
+    if HEX_TOKEN_RE.fullmatch(s):
+        return "high-entropy"
     if _entropy(s) >= 4.2:
         return "high-entropy"
     return None
@@ -186,28 +260,62 @@ def _embedded_json_value(text):
     return None
 
 
-def _secret_shape_problem(text):
+def _without_benign_high_entropy_segments(text):
+    sanitized = FULL_INDEX_RE.sub(" index <digest>..<digest> ", text)
+    sanitized = DATA_URI_BASE64_RE.sub(" data:<base64> ", sanitized)
+    sanitized = SRI_RE.sub(" sri-<digest> ", sanitized)
+    return sanitized
+
+
+def _looks_like_benign_file_token(text):
+    lowered = text.strip().lower()
+    if not re.fullmatch(r"[a-z0-9]+(?:[-_.][a-z0-9]+){2,}", lowered):
+        return False
+    parts = [part for part in re.split(r"[-_.]+", lowered) if part]
+    if any(part in SECRETISH_TOKEN_PARTS for part in parts):
+        return False
+    if not any(part in BENIGN_FILE_TOKEN_PARTS for part in parts):
+        return False
+    for part in parts:
+        if len(part) >= 24 and _entropy(part) >= 3.5:
+            return False
+    return True
+
+
+def _secret_shape_problem(text, context_key=None):
     if not isinstance(text, str) or is_redaction_marker(text):
         return None
     if BEARER_RE.search(text):
         return "bearer token"
     if SK_RE.search(text):
         return "sk-token"
-    if GHO_RE.search(text):
+    if GITHUB_RE.search(text):
         return "github token"
+    if GITLAB_RE.search(text):
+        return "gitlab token"
+    if SLACK_RE.search(text):
+        return "slack token"
+    if GOOGLE_OAUTH_RE.search(text):
+        return "google oauth token"
+    if AWS_ACCESS_KEY_RE.search(text):
+        return "aws access key"
     if JWT_RE.search(text):
         return "jwt"
     for match in URL_RE.finditer(text):
         problem = _url_secret_problem(match.group(0))
         if problem:
             return problem
-    high_entropy = _high_entropy_problem(text)
+    sanitized = _without_benign_high_entropy_segments(text)
+    high_entropy = _high_entropy_problem(sanitized, context_key=context_key)
     if high_entropy:
         return high_entropy
-    for match in HIGH_ENTROPY_TOKEN_RE.finditer(text):
+    for match in HIGH_ENTROPY_TOKEN_RE.finditer(sanitized):
         token = match.group(0)
-        if _looks_like_safe_digest(token) or _looks_like_slug_token(token):
+        if _looks_like_safe_digest(token, context_key=context_key):
             continue
+        hex_problem = _high_entropy_problem(token, context_key=context_key)
+        if hex_problem:
+            return hex_problem
         threshold = 4.0 if len(token) >= 40 else 4.2
         if _entropy(token) >= threshold:
             return "high-entropy"
@@ -221,23 +329,48 @@ def _is_endpoint_field(key):
     return lowered in ENDPOINT_FIELD_NAMES or lowered.endswith(ENDPOINT_FIELD_SUFFIXES)
 
 
-def _walk(value, path):
-    yield path, None, value
+def _walk(value, path, key=None, depth=0):
+    yield path, key, value
     if isinstance(value, dict):
         for key, child in value.items():
             child_path = f"{path}.{key}" if path else str(key)
-            yield child_path, key, child
-            yield from _walk(child, child_path)
+            if depth + 1 > MAX_WALK_DEPTH:
+                yield child_path, key, _DEPTH_LIMIT
+            else:
+                yield from _walk(child, child_path, key, depth + 1)
     elif isinstance(value, list):
         for idx, child in enumerate(value):
             child_path = f"{path}[{idx}]"
-            yield from _walk(child, child_path)
+            if depth + 1 > MAX_WALK_DEPTH:
+                yield child_path, None, _DEPTH_LIMIT
+            else:
+                yield from _walk(child, child_path, None, depth + 1)
+
+
+def _strings_for_scan(value):
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, bytes):
+        strings = []
+        try:
+            strings.append(value.decode("utf-8"))
+        except UnicodeDecodeError:
+            pass
+        if value:
+            strings.append(base64.b64encode(value).decode("ascii"))
+        return strings
+    return []
 
 
 def validate_structured_redaction(value, label):
     """Validate a parsed env/config snapshot or redacted command payload."""
     problems = []
     for path, key, child in _walk(value, label):
+        if child is _DEPTH_LIMIT:
+            problems.append(
+                f"secret-redaction: structured redaction depth exceeded at {path}"
+            )
+            continue
         if key is not None and is_secret_key(key):
             if not is_redaction_marker(child):
                 problems.append(
@@ -256,18 +389,19 @@ def validate_structured_redaction(value, label):
                 problems.append(
                     f"endpoint-origin: unredacted endpoint-origin value at {path}"
                 )
-        if isinstance(child, str):
-            embedded = _embedded_json_value(child)
+        for text in _strings_for_scan(child):
+            embedded = _embedded_json_value(text)
             if embedded is not None:
                 problems.extend(
                     validate_structured_redaction(embedded, f"{path}<json>")
                 )
-            problem = _secret_shape_problem(child)
+            problem = _secret_shape_problem(text, context_key=key)
             if problem:
                 diagnostic = "secret-bearing-url" if "secret-bearing-url" in problem else problem
                 problems.append(
                     f"secret-redaction: unredacted {diagnostic} at {path}"
                 )
+                break
     return problems
 
 
@@ -291,15 +425,26 @@ def scan_text_for_secrets(text, label):
     for regex, diagnostic in (
         (BEARER_RE, "bearer token"),
         (SK_RE, "sk-token"),
-        (GHO_RE, "github token"),
+        (GITHUB_RE, "github token"),
+        (GITLAB_RE, "gitlab token"),
+        (SLACK_RE, "slack token"),
+        (GOOGLE_OAUTH_RE, "google oauth token"),
+        (AWS_ACCESS_KEY_RE, "aws access key"),
         (JWT_RE, "jwt"),
     ):
         if regex.search(text):
             problems.append(f"secret-redaction: unredacted {diagnostic} in {label}")
-    for match in HIGH_ENTROPY_TOKEN_RE.finditer(text):
+    sanitized = _without_benign_high_entropy_segments(text)
+    for match in HIGH_ENTROPY_TOKEN_RE.finditer(sanitized):
         token = match.group(0)
-        if _looks_like_safe_digest(token) or _looks_like_slug_token(token):
+        if _looks_like_benign_file_token(token):
             continue
+        if _looks_like_safe_digest(token, allow_bare=True):
+            continue
+        hex_problem = _high_entropy_problem(token, allow_bare_digest=True)
+        if hex_problem:
+            problems.append(f"secret-redaction: unredacted high-entropy token in {label}")
+            break
         threshold = 4.0 if len(token) >= 40 else 4.2
         if _entropy(token) >= threshold:
             problems.append(f"secret-redaction: unredacted high-entropy token in {label}")
@@ -318,7 +463,19 @@ def _safe_coarse_label(value):
     if not TOKEN_LABEL_RE.match(label):
         return False
     lowered = label.lower()
-    return not any(marker in lowered for marker in COARSE_LABEL_FORBIDDEN)
+    parts = [part for part in re.split(r"[-_]+", lowered) if part]
+    if any(part in COARSE_LABEL_FORBIDDEN_TOKENS for part in parts):
+        return False
+    if AWS_REGION_RE.search(lowered) or PRIVATE_LABEL_RE.search(lowered):
+        return False
+    return True
+
+
+def _host_is_internal(host):
+    labels = [part for part in host.strip(".").split(".") if part]
+    if host == "localhost" or host.endswith(INTERNAL_HOST_SUFFIXES):
+        return True
+    return any(label in INTERNAL_HOST_LABELS for label in labels)
 
 
 def _safe_public_url(value):
@@ -339,17 +496,16 @@ def _safe_public_url(value):
     except ValueError:
         ip = None
     if ip is not None and (
-        ip.is_private
+        not ip.is_global
+        or ip.is_private
         or ip.is_loopback
         or ip.is_link_local
         or ip.is_reserved
         or ip.is_unspecified
     ):
         return False, "private host"
-    if any(marker in host for marker in INTERNAL_HOST_MARKERS):
+    if _host_is_internal(host):
         return False, "internal host"
-    if re.match(r"^(127\.|10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)", host):
-        return False, "private host"
     if _url_secret_problem(value):
         return False, "secret-bearing-url"
     return True, ""
@@ -470,8 +626,17 @@ def validate_record_redaction(record, label="record", route_trust=None):
             label=label,
         )
     )
+    endpoint_audit_asserted = (
+        record.get("endpoint_origin_redacted") is True
+        or record.get("endpoint_origin_public") is True
+    )
     # Catch raw endpoint/base-url fields accidentally added to result rows.
     for path, key, child in _walk(record, label):
+        if child is _DEPTH_LIMIT:
+            problems.append(
+                f"secret-redaction: structured redaction depth exceeded at {path}"
+            )
+            continue
         if key in {
             "endpoint_origin_redacted",
             "endpoint_origin_hash",
@@ -487,4 +652,19 @@ def validate_record_redaction(record, label="record", route_trust=None):
                 problems.append(
                     f"endpoint-origin: unredacted raw endpoint field {path}"
                 )
+        if endpoint_audit_asserted and key not in {
+            "endpoint_origin_redacted",
+            "endpoint_origin_hash",
+            "endpoint_origin_label",
+            "endpoint_origin_public",
+            "endpoint_origin_public_url",
+        }:
+            for text in _strings_for_scan(child):
+                for match in URL_RE.finditer(text):
+                    parsed = urlsplit(match.group(0))
+                    if parsed.scheme and parsed.netloc:
+                        problems.append(
+                            f"endpoint-origin: unredacted raw endpoint at {path}"
+                        )
+                        break
     return problems
