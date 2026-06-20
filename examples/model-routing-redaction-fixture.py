@@ -91,6 +91,7 @@ def build_dispatch_case(
     name,
     *,
     route=None,
+    result_extra=None,
     artifact_leak="",
     prompt_leak="",
     raw_leak="",
@@ -177,6 +178,8 @@ def build_dispatch_case(
     }
     if route:
         result_entry.update(route)
+    if result_extra:
+        result_entry.update(result_extra)
 
     write_yaml(intent, intent_doc)
     write_yaml(result, {"results": [result_entry]})
@@ -665,6 +668,45 @@ def main():
     )
     expect_helper_problem(
         failures,
+        "inline-stderr-tail-secret",
+        validate_record_redaction(
+            {
+                **redacted_endpoint("neuralwatt"),
+                "stderr_tail_200": "Authorization: Bearer inlinefixturetoken123456",
+            },
+            "helper-record",
+        ),
+        ["secret-redaction", "bearer", "stderr_tail_200"],
+    )
+    expect_helper_problem(
+        failures,
+        "inline-command-argv-secret",
+        validate_record_redaction(
+            {
+                **redacted_endpoint("neuralwatt"),
+                "command_argv_redacted": [
+                    "runner",
+                    "--header",
+                    "Authorization: Bearer commandargvtoken123456",
+                ],
+            },
+            "helper-record",
+        ),
+        ["secret-redaction", "bearer", "command_argv_redacted"],
+    )
+    expect_helper_clean(
+        failures,
+        "non-s2-inline-secret-scan-skipped",
+        validate_record_redaction(
+            {
+                **first_party_route(),
+                "stderr_tail_200": "Authorization: Bearer historicalexample123456",
+            },
+            "helper-record",
+        ),
+    )
+    expect_helper_problem(
+        failures,
         "public-cgnat-host-rejected",
         validate_endpoint_origin(
             {
@@ -863,6 +905,22 @@ def main():
             must_contain=["endpoint-origin", "unredacted raw endpoint"],
         )
 
+        result_row_secret = {
+            **first_party_route(),
+            **redacted_endpoint("neuralwatt"),
+        }
+        run_dispatch_case(
+            tmp_root,
+            failures,
+            "result-row-scalar-leak",
+            1,
+            route=result_row_secret,
+            result_extra={
+                "stderr_tail_200": "Authorization: Bearer rowtailtoken123456"
+            },
+            must_contain=["secret-redaction", "bearer", "stderr_tail_200"],
+        )
+
         public_intent, public_result = build_advisory_endpoint_case(
             tmp_root, "public-endpoint-optout", public=True
         )
@@ -898,6 +956,17 @@ def main():
             0,
             route=first_party_route(),
             artifact_leak="Authorization: Bearer historicalexample123456",
+        )
+
+        run_dispatch_case(
+            tmp_root,
+            failures,
+            "clean-non-s2-row-scan-skipped",
+            0,
+            route=first_party_route(),
+            result_extra={
+                "stderr_tail_200": "Authorization: Bearer historicalexample123456"
+            },
         )
 
         run_expect(

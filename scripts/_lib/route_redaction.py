@@ -230,6 +230,24 @@ ENDPOINT_AUDIT_SKIP_FIELDS = frozenset({
     "endpoint_origin_public_url",
     "endpoint_origin_redacted",
 })
+STRUCTURED_REDACTION_FIELDS = frozenset({
+    "command_env_redacted",
+    "provider_config_redacted",
+})
+RECORD_SECRET_SCAN_SKIP_SUFFIXES = (
+    "_hash",
+    "_path",
+    "_realpath",
+    "_sha256",
+)
+RECORD_SECRET_SCAN_SKIP_FIELDS = (
+    ENDPOINT_AUDIT_SKIP_FIELDS
+    | SAFE_BARE_DIGEST_FIELDS
+    | frozenset({
+        "resolved_executable",
+        "resolved_executable_realpath",
+    })
+)
 MAX_WALK_DEPTH = 64
 _DEPTH_LIMIT = object()
 
@@ -710,6 +728,36 @@ def record_requires_file_scan(record, route_trust=None):
     return record_has_s2_metadata(record) or route_requires_endpoint_audit(route_trust)
 
 
+def _path_is_under_record_field(path, label, field):
+    prefix = f"{label}.{field}" if label else field
+    return (
+        path == prefix
+        or path.startswith(prefix + ".")
+        or path.startswith(prefix + "[")
+    )
+
+
+def _skip_record_scalar_secret_scan(path, key, label):
+    for field in STRUCTURED_REDACTION_FIELDS:
+        if _path_is_under_record_field(path, label, field):
+            return True
+    if not isinstance(key, str):
+        return False
+    normalized = _normalized_key(key)
+    if normalized in RECORD_SECRET_SCAN_SKIP_FIELDS:
+        return True
+    return normalized.endswith(RECORD_SECRET_SCAN_SKIP_SUFFIXES)
+
+
+def _record_scalar_secret_problems(text, label):
+    problems = []
+    for problem in scan_text_for_secrets(text, label):
+        if "malformed-url" in problem:
+            continue
+        problems.append(problem)
+    return problems
+
+
 def validate_endpoint_origin(record, require_audit=False, label="record"):
     problems = []
     if not isinstance(record, dict):
@@ -764,7 +812,7 @@ def validate_record_redaction(record, label="record", route_trust=None):
     problems = []
     if not isinstance(record, dict):
         return problems
-    for key in ("command_env_redacted", "provider_config_redacted"):
+    for key in STRUCTURED_REDACTION_FIELDS:
         if key in record:
             problems.extend(validate_structured_redaction(record.get(key), f"{label}.{key}"))
     problems.extend(
@@ -778,6 +826,7 @@ def validate_record_redaction(record, label="record", route_trust=None):
         record.get("endpoint_origin_redacted") is True
         or record.get("endpoint_origin_public") is True
     )
+    row_secret_scan_in_scope = record_requires_file_scan(record, route_trust)
     # Catch raw endpoint/base-url fields accidentally added to result rows.
     for path, key, child in _walk(record, label):
         if child is _DEPTH_LIMIT:
@@ -802,4 +851,14 @@ def validate_record_redaction(record, label="record", route_trust=None):
                             f"endpoint-origin: unredacted raw endpoint at {path}"
                         )
                         break
+        if row_secret_scan_in_scope and not _skip_record_scalar_secret_scan(path, key, label):
+            if key is not None and is_secret_key(key):
+                if not is_redaction_marker(child):
+                    problems.append(
+                        f"secret-redaction: unredacted secret key {key!r} at {path}; "
+                        "expected explicit redaction marker"
+                    )
+                continue
+            for text in _strings_for_scan(child):
+                problems.extend(_record_scalar_secret_problems(text, path))
     return problems
