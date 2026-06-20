@@ -96,7 +96,7 @@
 #     provider-limited-review-exception. Declarative in schema;
 #     mechanically consumed by verify-lifecycle-claim.sh --allow-warn.
 
-$schema: "https://json-schema.org/draft-07/schema#"
+$schema: "http://json-schema.org/draft-07/schema#"
 $id: "deliverable-manifest-v1"
 type: object
 required:
