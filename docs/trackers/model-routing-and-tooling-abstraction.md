@@ -281,3 +281,20 @@ stdout path, now populated for fenced OpenCode stdout) was added to the redactio
 path-field allowlist so a long repo path is not mistaken for a high-entropy
 secret. Validate with
 `PATH="$HOME/.opencode/bin:$PATH" NEURALWATT_PROBE_FAMILY=glm python3 examples/model-routing-neuralwatt-opencode-live-probe.py`.
+
+S4b OpenCode output-location contract: OpenCode is an agentic CLI and its default
+`build` agent is permitted to write to its own global temp scratch dir
+(`$TMPDIR/opencode/…`). Given an unbound prompt ("return a markdown artifact"),
+real OpenCode 1.17.9 + GLM-5.2 wrote the verdict to that temp file — **outside
+the adopter root** — and the framework correctly refused to promote it
+(containment is fail-closed; `status: failed`,
+`opencode_dispatch_failure_class: malformed-output`). The fix is the contract,
+not the promotion: an OpenCode advisory prompt MUST bind the output location to
+the expected artifact path under `--dir` (the wrapper passes `--dir =` the
+adopter root). The supported good outcomes are a direct write to the expected
+path (`artifact_source: worker_file`), an adopter-contained sibling
+(`opencode_written_file_promoted`), or stdout (`raw_transcript_promoted`); any
+write outside the adopter root fails closed and is never promoted. The live probe
+`examples/model-routing-neuralwatt-opencode-live-probe.py` now instructs OpenCode
+to write the complete artifact to the exact relative artifact path under `--dir`
+and to use no temporary/scratch directory.

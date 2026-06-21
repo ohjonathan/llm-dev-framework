@@ -463,6 +463,19 @@ VERDICT
         echo "Wrote file successfully"
         exit 0
         ;;
+      temp-escape)
+        # Faithful repro of real OpenCode 1.17.9 + GLM: the build agent wrote
+        # a valid verdict to its OWN temp scratch dir (outside the adopter
+        # root) and announced it on stdout/stderr. The framework must refuse
+        # to promote an outside-root file (containment fail-closed).
+        esc="${OPENCODE_FIXTURE_ESCAPE_PATH:?temp-escape requires OPENCODE_FIXTURE_ESCAPE_PATH}"
+        mkdir -p "$(dirname "$esc")"
+        printf '%s' "${OPENCODE_FIXTURE_OUTBODY:-}" > "$esc"
+        printf 'Created %s\n' "$esc"
+        printf 'Write %s\n' "$esc" >&2
+        echo "Wrote file successfully." >&2
+        exit 0
+        ;;
       plant-parent-symlink)
         # The agentic CLI plants a symlink at a PARENT of the expected
         # artifact path mid-run (it has --dir write access), then writes a
@@ -1109,6 +1122,41 @@ def run_opencode_fenced_stdout(failures, adopter, stub, name, tuple_kwargs):
     else:
         print(f"  PASS {label} fenced stdout de-fenced -> raw_transcript_promoted")
     run_verified(failures, f"{label}-verify", 0, intent, result, adopter_root=adopter)
+
+
+def run_opencode_temp_escape(failures, adopter, stub, name, tuple_kwargs):
+    """Faithful repro of real OpenCode + GLM writing the verdict to its own
+    temp scratch dir OUTSIDE the adopter root and announcing it. The framework
+    must REFUSE to promote an outside-root file (containment fail-closed)."""
+    intent, result, prompt, artifact, did = make_f38_intent(adopter, name, tuple_kwargs)
+    escape = Path("/tmp/opencode-escape") / "review.md"  # outside the adopter root
+    env = _f38_env(tuple_kwargs, "temp-escape")
+    env["OPENCODE_FIXTURE_ESCAPE_PATH"] = str(escape)
+    env["OPENCODE_FIXTURE_OUTBODY"] = verdict_text("Temp-escape verdict", family=tuple_kwargs["family"])
+    proc, row = _f38_invoke(stub, adopter, did, tuple_kwargs, intent, result, prompt, artifact, env)
+    label = f"opencode-temp-escape-{name}"
+    problems = []
+    if proc.returncode != 1:
+        problems.append(f"rc={proc.returncode} (wanted 1)")
+    if row is None:
+        problems.append("no result row")
+    else:
+        if row.get("status") != "failed":
+            problems.append(f"status={row.get('status')!r}")
+        if row.get("opencode_dispatch_failure_class") != "malformed-output":
+            problems.append(f"failure_class={row.get('opencode_dispatch_failure_class')!r}")
+        if row.get("artifact_source") == F38_PROMOTE_SOURCE:
+            problems.append("outside-root temp file was promoted")
+    if artifact.exists():
+        problems.append("expected artifact exists (outside-root file must NOT be promoted)")
+    if problems:
+        print(f"  FAIL {label}: {problems}")
+        print(f"    stderr: {proc.stderr[:300]}")
+        failures.append(label)
+    else:
+        print(f"  PASS {label} outside-root temp write refused (fail-closed)")
+    run_verified(failures, f"{label}-verify", 0, intent, result, adopter_root=adopter)
+    shutil.rmtree(escape.parent, ignore_errors=True)
 
 
 def main() -> int:
@@ -2339,6 +2387,9 @@ def main() -> int:
             # F36 must strip the fence and promote (glm/zai + glm/neuralwatt).
             run_opencode_fenced_stdout(failures, adopter("fenced"), stub, "glm-zai", glm_zai_tuple)
             run_opencode_fenced_stdout(failures, adopter("fenced-nw"), stub, "glm-neuralwatt", glm_nw_tuple)
+            # Real OpenCode/GLM may write the verdict to its OWN temp scratch
+            # dir (outside the adopter root) — must be refused fail-closed.
+            run_opencode_temp_escape(failures, adopter("tempesc"), stub, "glm-neuralwatt", glm_nw_tuple)
 
             # Reject by CONTENT (fail closed -> malformed-output, no promotion).
             run_f38_reject_body(

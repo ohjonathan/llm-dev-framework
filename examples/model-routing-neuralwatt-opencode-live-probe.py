@@ -97,13 +97,24 @@ def run_probe(family: str, model_id: str) -> int:
         def arel(p: Path) -> str:
             return str(p.resolve().relative_to(adopter.resolve()))
 
+        # Bind the OUTPUT LOCATION: OpenCode is agentic and, given an unbound
+        # prompt, may write the artifact to its own temp scratch dir (outside
+        # the adopter root), which is correctly refused. Tell it the exact
+        # artifact path under --dir (the relative path also equals the
+        # --artifact-path the dispatcher passes, so a compliant write lands at
+        # the expected path -> worker_file). Relative (not absolute) keeps the
+        # prompt free of the random temp-dir path that would trip redaction.
         write_text(
             prompt,
-            "Return only a minimal markdown review artifact with YAML frontmatter "
-            f"phase B.1, role peer, family {family}, deliverable_id "
-            f"{did}, status completed, then an H1, "
-            "a '## Verdict' heading, and the single verdict word Approve. "
-            "Do not include reasoning.\n",
+            "You are reviewing code. Write the COMPLETE review artifact — and "
+            f"nothing else — to the file '{arel(artifact)}' relative to the "
+            "project working directory (the --dir you were given). Do not create "
+            "any other files. Do not write to any temporary, scratch, or system "
+            "directory. The file must contain exactly: YAML frontmatter with "
+            f"phase: B.1, role: peer, family: {family}, deliverable_id: {did}, "
+            "status: completed; then an H1 heading; then a '## Verdict' heading; "
+            "then the single word Approve. Do not include reasoning. Do not print "
+            "the artifact to stdout.\n",
         )
         write_yaml(
             intent,
