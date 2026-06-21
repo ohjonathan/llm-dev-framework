@@ -97,6 +97,8 @@ def route_result(
         "opencode_advisory_route": True,
         "opencode_model_ref": model_ref,
         "opencode_provider_id": provider_id,
+        "opencode_base_url_env": base_url_env,
+        "opencode_api_key_env": api_key_env,
         "serving_provider": provider_id,
         "wire_protocol": "openai-compatible",
         "evidence_trust_tier": "self-asserted-router",
@@ -942,6 +944,28 @@ def main() -> int:
             needles=["opencode_base_url_env=NEURALWATT_BASE_URL"],
         )
 
+        glm_neuralwatt_env_without_provider_intent, glm_neuralwatt_env_without_provider_result = build_case(
+            tmp_root,
+            "glm-neuralwatt-env-without-provider-rejected",
+            family="glm",
+            expected_provider="glm",
+            expected_model=GLM_NEURALWATT_MODEL,
+            model_ref=MODEL_REF,
+            opencode_provider_id="zai",
+            serving_provider="zai",
+            endpoint_label="zai",
+            base_url_env="NEURALWATT_BASE_URL",
+            api_key_env="NEURALWATT_API_KEY",
+        )
+        run_verified(
+            failures,
+            "glm-neuralwatt-env-without-provider-rejected",
+            1,
+            glm_neuralwatt_env_without_provider_intent,
+            glm_neuralwatt_env_without_provider_result,
+            needles=["requires serving_provider=neuralwatt"],
+        )
+
         glm_neuralwatt_provider_prefix_kwargs = {
             **glm_neuralwatt_kwargs,
             "model_ref": MODEL_REF,
@@ -977,18 +1001,18 @@ def main() -> int:
             1,
             glm_neuralwatt_slash_launder_intent,
             glm_neuralwatt_slash_launder_result,
-            needles=["opencode_model_ref model segment"],
+            needles=["is not in GLM lineage"],
         )
 
         glm_neuralwatt_inverse_slash_kwargs = {
             **glm_neuralwatt_kwargs,
-            "model_ref": "neuralwatt/qwen3/glm-5.2",
+            "model_ref": "neuralwatt/glm-5.2/glm-4.6",
         }
         glm_neuralwatt_inverse_slash_intent, glm_neuralwatt_inverse_slash_result = build_case(
             tmp_root,
             "glm-neuralwatt-inverse-slash-launder-rejected",
             **glm_neuralwatt_inverse_slash_kwargs,
-            result_model_ref="neuralwatt/qwen3/glm-5.2",
+            result_model_ref="neuralwatt/glm-5.2/glm-4.6",
         )
         run_verified(
             failures,
@@ -996,7 +1020,7 @@ def main() -> int:
             1,
             glm_neuralwatt_inverse_slash_intent,
             glm_neuralwatt_inverse_slash_result,
-            needles=["opencode_model_ref model segment"],
+            needles=["is not in GLM lineage"],
         )
 
         qwen_slash_kwargs = {**qwen_kwargs, "model_ref": "neuralwatt/qwen/glm-4.6"}
@@ -1012,7 +1036,7 @@ def main() -> int:
             1,
             qwen_slash_launder_intent,
             qwen_slash_launder_result,
-            needles=["opencode_model_ref model segment"],
+            needles=["is not in QWEN lineage"],
         )
 
         qwen_inverse_slash_kwargs = {**qwen_kwargs, "model_ref": "neuralwatt/glm-4.6/qwen3"}
@@ -1028,7 +1052,7 @@ def main() -> int:
             1,
             qwen_inverse_slash_intent,
             qwen_inverse_slash_result,
-            needles=["opencode_model_ref model segment"],
+            needles=["is not in QWEN lineage"],
         )
 
         provider_config_model_ref_intent, provider_config_model_ref_result = build_case(
@@ -1164,7 +1188,7 @@ def main() -> int:
             1,
             non_glm_model_ref_intent,
             non_glm_model_ref_result,
-            needles=["opencode_model_ref model segment"],
+            needles=["is not in GLM lineage"],
         )
 
         non_glm_result_models_intent, non_glm_result_models_result = build_case(
@@ -1602,7 +1626,7 @@ def main() -> int:
             "wrapper-glm-neuralwatt-inverse-slash-launder",
             **{
                 **glm_neuralwatt_wrapper_kwargs,
-                "model_ref": "neuralwatt/qwen3/glm-5.2",
+                "model_ref": "neuralwatt/glm-5.2/glm-4.6",
             },
             diagnostic="opencode_model_ref model segment must stay within GLM lineage",
         )
@@ -1628,6 +1652,15 @@ def main() -> int:
                 "api_key_env": "",
             },
             diagnostic="requires opencode_base_url_env=NEURALWATT_BASE_URL",
+        )
+        run_wrapper_invalid_intent_case(
+            failures,
+            tmp_root,
+            stub,
+            "wrapper-glm-neuralwatt-env-without-provider",
+            base_url_env="NEURALWATT_BASE_URL",
+            api_key_env="NEURALWATT_API_KEY",
+            diagnostic="requires serving_provider=neuralwatt",
         )
         run_wrapper_invalid_intent_case(
             failures,
