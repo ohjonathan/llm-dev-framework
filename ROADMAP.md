@@ -1774,6 +1774,11 @@ validation block before review resumes.
 
 ## v2.0.0 — Manifest generator
 
+**Planning home.** v2 proposals, trackers, and planning logs now live under
+[`docs/v2/`](docs/v2/). The active v2 route-planner proposal is
+[`docs/v2/route-planner-proposal.md`](docs/v2/route-planner-proposal.md), with
+backlog in [`docs/v2/trackers/route-planner.md`](docs/v2/trackers/route-planner.md).
+
 **Trigger.** Hand-composing prompts for a third deliverable is painful
 enough to justify a tool.
 

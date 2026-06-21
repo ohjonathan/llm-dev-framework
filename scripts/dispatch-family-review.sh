@@ -432,7 +432,7 @@ fi
 # --model for codex dispatch).
 if [[ "$model" != "auto" ]]; then
   p14_opencode_advisory_literal=0
-  if [[ "$family" == "glm" \
+  if [[ ( "$family" == "glm" || "$family" == "qwen" ) \
      && ( "$expected_cli_override" == "opencode" || "$intent_expected_cli" == "opencode" ) \
      && "$intent_advisory_mode" == "route" \
      && "$intent_advisory_only" == "true" ]]; then
@@ -474,13 +474,17 @@ EOF
 fi
 
 case "$family" in
-  codex|gemini|claude|gpt|glm) ;;
+  codex|gemini|claude|gpt|glm|qwen) ;;
   opencode)
     echo "dispatch-family-review: unsupported --family: opencode (OpenCode is execution_cli=opencode under a real model family, never a review family)" >&2
     exit 64
     ;;
+  neuralwatt)
+    echo "dispatch-family-review: unsupported --family: neuralwatt (Neuralwatt is serving_provider=neuralwatt metadata, never a review family)" >&2
+    exit 64
+    ;;
   *)
-    echo "dispatch-family-review: unsupported --family: $family (allowed: codex|gemini|claude|gpt|glm)" >&2
+    echo "dispatch-family-review: unsupported --family: $family (allowed: codex|gemini|claude|gpt|glm|qwen)" >&2
     exit 64
     ;;
 esac
@@ -527,15 +531,16 @@ try:
                 or d.get("serving_provider")
                 or ""
             )
+            serving_provider = d.get("serving_provider") or ""
             base_url_env = (
                 d.get("opencode_base_url_env")
                 or opencode.get("base_url_env")
-                or "OPENCODE_BASE_URL"
+                or ("" if str(serving_provider).lower() == "neuralwatt" else "OPENCODE_BASE_URL")
             )
             api_key_env = (
                 d.get("opencode_api_key_env")
                 or opencode.get("api_key_env")
-                or "OPENCODE_API_KEY"
+                or ("" if str(serving_provider).lower() == "neuralwatt" else "OPENCODE_API_KEY")
             )
             provider_id = (
                 d.get("opencode_provider_id")
@@ -550,7 +555,7 @@ try:
                 "legacy_execution_cli_override_reason": d.get("legacy_execution_cli_override_reason") or "",
                 "fallback_policy": policy,
                 "opencode_model_ref": model_ref,
-                "opencode_serving_provider": d.get("serving_provider") or "",
+                "opencode_serving_provider": serving_provider,
                 "opencode_wire_protocol": d.get("wire_protocol") or "",
                 "opencode_evidence_trust_tier": d.get("evidence_trust_tier") or "",
                 "opencode_endpoint_label": endpoint_label,
@@ -714,6 +719,7 @@ switch_to_gemini_fallback() {
 #   --family gemini --expected-cli agy     (explicit AGY substrate)
 #   --family gemini --expected-cli gemini  (explicit legacy Gemini CLI)
 #   --family glm    --expected-cli opencode (S3 advisory OpenAI-compatible route)
+#   --family qwen   --expected-cli opencode (S4a Neuralwatt advisory route)
 #   --family <fam>  --expected-cli <fam>   (no-op family-native CLI for codex/claude)
 # Any other --expected-cli value is refused.
 #
@@ -730,7 +736,7 @@ if [[ -n "$expected_cli_override" ]]; then
     gemini:agy)
       gemini_via_agy_substrate=1
       ;;
-    glm:opencode)
+    glm:opencode|qwen:opencode)
       opencode_advisory_route=1
       ;;
     *)
@@ -743,6 +749,7 @@ dispatch-family-review: refusing — --expected-cli '$expected_cli_override'
       --family gemini --expected-cli agy     (explicit AGY; docs/specs/v1.10.0-agy-google-dispatch-spec.md §5)
       --family gemini --expected-cli gemini  (explicit legacy Gemini CLI; Slice 5 default-flip override)
       --family glm    --expected-cli opencode (S3 advisory OpenAI-compatible route)
+      --family qwen   --expected-cli opencode (S4a Neuralwatt advisory route)
       --family <fam>  --expected-cli <fam>   (no-op; family-native CLI)
 
     family=gemini with execution_cli=agy preserves
@@ -763,25 +770,25 @@ elif [[ "$family" == "gemini" && "$intent_expected_cli" == "agy" ]]; then
   # under the legacy path, preserving pre-Slice-5 behavior bit-for-bit
   # for existing wrapper-maintenance fixtures and adopter tooling.
   gemini_via_agy_substrate=1
-elif [[ "$family" == "glm" && "$intent_expected_cli" == "opencode" ]]; then
+elif [[ ( "$family" == "glm" || "$family" == "qwen" ) && "$intent_expected_cli" == "opencode" ]]; then
   # S3: OpenCode is an advisory execution CLI substrate for a real model
   # family. The dispatch intent, not a route profile, selects it.
   opencode_advisory_route=1
 fi
 
-if [[ "$family" == "glm" && "$opencode_advisory_route" != "1" ]]; then
+if [[ ( "$family" == "glm" || "$family" == "qwen" ) && "$opencode_advisory_route" != "1" ]]; then
   cat >&2 <<EOF
-dispatch-family-review: refusing — --family glm is only accepted for S3
+dispatch-family-review: refusing — --family $family is only accepted for
     advisory OpenCode routes. The intent must declare expected_cli:
     opencode and advisory_mode: route; OpenCode remains tooling, not a
-    review family, and GLM strict-P3 promotion is deferred.
+    review family, and strict-P3 promotion is deferred.
 EOF
   exit 64
 fi
 
 if [[ "$opencode_advisory_route" == "1" ]]; then
   opencode_route_problem="$(python3 - \
-    "$intent_advisory_only" "$intent_advisory_mode" \
+    "$family" "$intent_advisory_only" "$intent_advisory_mode" \
     "$opencode_serving_provider" "$opencode_wire_protocol" \
     "$opencode_evidence_trust_tier" "$model" "$opencode_model_ref" \
     "$opencode_endpoint_label" "$opencode_base_url_env" \
@@ -790,6 +797,7 @@ import re
 import sys
 
 (
+    family,
     advisory_only,
     advisory_mode,
     serving_provider,
@@ -801,15 +809,30 @@ import sys
     base_url_env,
     api_key_env,
     provider_id,
-) = sys.argv[1:12]
+) = sys.argv[1:13]
 token_re = re.compile(r"^[a-z][a-z0-9._-]*$")
 model_ref_segment_re = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]*$")
 env_re = re.compile(r"^[A-Z][A-Z0-9_]*$")
 problems = []
 
-def is_glm_lineage(value):
+def same_family_model(family_value, value):
+    family_value = str(family_value or "").strip().lower()
     model_value = str(value or "").strip().lower()
-    return model_value == "glm" or model_value.startswith("glm-")
+    if not model_value:
+        return False
+    if family_value == "glm":
+        return model_value == "glm" or model_value.startswith("glm-")
+    if family_value == "qwen":
+        parts = model_value.split("/")
+        return bool(parts) and all(
+            part and re.match(r"^qwen(?:[0-9]+)?(?:[-_.:]|$)", part)
+            for part in parts
+        )
+    return False
+
+def safe_model_ref_model(value):
+    parts = str(value or "").split("/")
+    return bool(parts) and all(model_ref_segment_re.match(part or "") for part in parts)
 
 if advisory_only != "true":
     problems.append("advisory_only=true is required")
@@ -821,20 +844,30 @@ if wire_protocol != "openai-compatible":
     problems.append("wire_protocol must be 'openai-compatible'")
 if trust_tier != "self-asserted-router":
     problems.append("evidence_trust_tier must be 'self-asserted-router'")
+if family not in {"glm", "qwen"}:
+    problems.append("OpenCode advisory route family must be one of: glm, qwen")
+if family == "qwen" and serving_provider != "neuralwatt":
+    problems.append("family=qwen OpenCode advisory route requires serving_provider=neuralwatt")
+if family == "qwen" and provider_id != "neuralwatt":
+    problems.append("family=qwen OpenCode advisory route requires opencode_provider_id=neuralwatt")
+if family == "qwen" and base_url_env != "NEURALWATT_BASE_URL":
+    problems.append("family=qwen OpenCode advisory route requires opencode_base_url_env=NEURALWATT_BASE_URL")
+if family == "qwen" and api_key_env != "NEURALWATT_API_KEY":
+    problems.append("family=qwen OpenCode advisory route requires opencode_api_key_env=NEURALWATT_API_KEY")
 if model == "auto" or not model:
-    problems.append("expected_model/logical --model must be a concrete GLM model_id")
-elif not is_glm_lineage(model):
-    problems.append("expected_model/logical --model must stay within GLM lineage")
-if not model_ref or model_ref.count("/") != 1:
-    problems.append("opencode_model_ref must be exactly provider/model")
+    problems.append(f"expected_model/logical --model must be a concrete {family.upper()} model_id")
+elif not same_family_model(family, model):
+    problems.append(f"expected_model/logical --model must stay within {family.upper()} lineage")
+if not model_ref or "/" not in model_ref:
+    problems.append("opencode_model_ref must be provider/model")
 else:
     model_ref_provider, model_ref_model = model_ref.split("/", 1)
     if model_ref_provider != provider_id:
         problems.append("opencode_provider_id must match opencode_model_ref provider prefix")
-    if not model_ref_segment_re.match(model_ref_model):
+    if not safe_model_ref_model(model_ref_model):
         problems.append("opencode_model_ref model segment has invalid characters")
-    elif not is_glm_lineage(model_ref_model):
-        problems.append("opencode_model_ref model segment must stay within GLM lineage")
+    elif not same_family_model(family, model_ref_model):
+        problems.append(f"opencode_model_ref model segment must stay within {family.upper()} lineage")
 if not token_re.match(endpoint_label or ""):
     problems.append("endpoint_origin_label must be a coarse lowercase token")
 for name, label in ((base_url_env, "opencode_base_url_env"), (api_key_env, "opencode_api_key_env")):
@@ -847,7 +880,7 @@ if problems:
 PY
 )"
   if [[ -n "$opencode_route_problem" ]]; then
-    echo "dispatch-family-review: refusing — invalid S3 OpenCode advisory route intent" >&2
+    echo "dispatch-family-review: refusing — invalid OpenCode advisory route intent" >&2
     echo "    $opencode_route_problem" >&2
     exit 64
   fi
@@ -1481,13 +1514,13 @@ elif [[ "$gemini_via_agy_substrate" == "1" ]]; then
       exit 1
   fi
 elif [[ "$opencode_advisory_route" == "1" ]]; then
-  # S3: GLM via OpenCode advisory substrate. The realpath stem must be
-  # exactly opencode; the receipt records family=glm + execution_cli=opencode.
+  # OpenCode advisory substrate. The realpath stem must be exactly
+  # opencode; the receipt records the real family + execution_cli=opencode.
   if [[ "$provider_stem_for_check" != "opencode" ]]; then
     echo "dispatch-family-review: refusing — --expected-cli opencode requires the OpenCode binary, but $provider_check_source stem is '$provider_stem_for_check' (exec basename: '$resolved_exec_base'; realpath basename: '$realpath_base')" >&2
     echo "    resolved executable: $resolved_exec" >&2
     echo "    resolved realpath: $resolved_realpath" >&2
-    echo "    S3 OpenCode advisory routes accept the opencode binary only; family remains glm" >&2
+    echo "    OpenCode advisory routes accept the opencode binary only; family remains $family" >&2
     exit 1
   fi
 elif [[ "$provider_stem_for_check" != "$family" ]]; then
@@ -1657,6 +1690,12 @@ def same_family_model(family, model):
         return m == "gpt" or m.startswith("gpt-")
     if family == "glm":
         return m == "glm" or m.startswith("glm-")
+    if family == "qwen":
+        parts = m.split("/")
+        return bool(parts) and all(
+            part and re.match(r"^qwen(?:[0-9]+)?(?:[-_.:]|$)", part)
+            for part in parts
+        )
     return False
 
 def merge_model_restrictions(intent, dispatch, family):
@@ -2163,7 +2202,7 @@ else
   # Literal --model (already validated cross-provider-safe above).
   pre_dispatch_model="$model"
   if [[ "$opencode_advisory_route" == "1" ]]; then
-    model_probe_command="(intent) S3 OpenCode advisory route logical model_id with opencode_model_ref"
+    model_probe_command="(intent) OpenCode advisory route logical model_id with opencode_model_ref"
     model_selection_rule="operator-declared-advisory-route"
   else
     model_probe_command="(none) same-family literal accepted under P14"
@@ -2933,9 +2972,9 @@ invoke_cli_attempt() {
         --model "$model_to_use" \
       "$prompt_body" >"$stdout_path" 2>"$stderr_path"
       ;;
-    glm)
+    glm|qwen)
       if [[ "$opencode_advisory_route" != "1" ]]; then
-        echo "dispatch-family-review: internal error — family=glm without S3 OpenCode advisory route" >&2
+        echo "dispatch-family-review: internal error — family=$family without OpenCode advisory route" >&2
         set -e
         return 64
       else
@@ -3200,8 +3239,8 @@ case "$family" in
     # dispatch alias ('opus' etc.) is the most reliable anchor.
     resolved_model="$pre_dispatch_model"
     ;;
-  glm)
-    # S3 OpenCode advisory routes distinguish the logical model_id
+  glm|qwen)
+    # OpenCode advisory routes distinguish the logical model_id
     # (`model_id`/`resolved_model`) from the provider/model CLI selector
     # (`opencode_model_ref`) recorded separately below.
     resolved_model="$pre_dispatch_model"
@@ -3855,7 +3894,7 @@ case "$family" in
     stdin_path=""
     stdin_sha256=""
     ;;
-  glm)
+  glm|qwen)
     if [[ "$opencode_advisory_route" == "1" ]]; then
       argv_redacted="$(python3 - "$opencode_model_ref" <<'PY'
 import json

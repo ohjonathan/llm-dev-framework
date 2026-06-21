@@ -1,0 +1,10 @@
+fixture_path: examples/model-routing-opencode-fixture.py
+runner_output_kind: executable-fixture
+captured_at: 2026-06-21T00:00:00Z
+session_id: s4a-neuralwatt-opencode-dogfood
+exact_invocation: "python3 examples/model-routing-opencode-fixture.py"
+summary: >
+  Exercises S4a Neuralwatt + OpenCode advisory dogfood routing for Qwen,
+  including Neuralwatt-as-serving-provider rejection of family laundering,
+  Qwen lineage checks, redacted Neuralwatt env/config metadata, and closed
+  OpenCode failure classification.

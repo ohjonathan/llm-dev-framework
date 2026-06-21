@@ -1,0 +1,222 @@
+results:
+- dispatch_id: model-routing-neuralwatt-opencode-dogfood-D.2-claude-peer
+  capture_id: model-routing-neuralwatt-opencode-dogfood-D.2-claude-peer.r1.c20260621T141155Z.19521.8d62fc725c39685cb2e144207c59eae4
+  round: 1
+  family: claude
+  actual_executed_family: claude
+  role: peer
+  execution_provider: claude
+  execution_cli: claude
+  resolved_executable: /Users/jonathanoh/.local/bin/claude
+  resolved_executable_realpath: /Users/jonathanoh/.local/share/claude/versions/2.1.185
+  cli_version: 2.1.185 (Claude Code)
+  provider_probe_hash: sha256:b9e9d82e3de10e4846ed6a4587a64e95451a8460ca5b567fc89ac29139c2ad5c
+  model_id: auto
+  resolved_model: opus
+  model_probe_command: claude --help 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | sort
+    -u
+  model_candidate_list:
+  - opus
+  - sonnet
+  model_selection_rule: claude-cli-alias-strongest
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - claude
+  - --permission-mode
+  - bypassPermissions
+  - --add-dir
+  - .
+  - -p
+  - <prompt-body-redacted>
+  - --model
+  - opus
+  prompt_path: review-board/.prompts/model-routing-neuralwatt-opencode-dogfood-D.2-claude-peer.r1.c20260621T141155Z.19521.8d62fc725c39685cb2e144207c59eae4.md
+  prompt_sha256: sha256:af18e0a947585e012277cfc24f04c575877db188dd210d50b303778e85029dbe
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-06-21T14:11:56Z'
+  ended_at: '2026-06-21T14:16:32Z'
+  raw_output_path: review-board/.raw/model-routing-neuralwatt-opencode-dogfood-D.2-claude-peer.r1.c20260621T141155Z.19521.8d62fc725c39685cb2e144207c59eae4.raw.txt
+  raw_output_hash: sha256:0e13f59890cec758b39dcbee6827663f88cce5f5765130ba86cbde1e4087b9c1
+  stderr_path: review-board/.raw/model-routing-neuralwatt-opencode-dogfood-D.2-claude-peer.r1.c20260621T141155Z.19521.8d62fc725c39685cb2e144207c59eae4.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/model-routing-neuralwatt-opencode-dogfood-D.2-claude-peer.md
+  artifact_sha256: sha256:705aa285237dde8dee36b61fce5cc8e158c43f2cedaa04c0b49d66a48dcdde61
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: opus
+  model_used: opus
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: opus
+    exit_code: 0
+    started_at: '2026-06-21T14:11:56Z'
+    ended_at: '2026-06-21T14:16:32Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  intent_model_restrictions:
+    family: claude
+    execution_cli: claude
+    denied_models: []
+    allowed_models: []
+    active: false
+- dispatch_id: model-routing-neuralwatt-opencode-dogfood-D.2-gemini-adversarial
+  capture_id: model-routing-neuralwatt-opencode-dogfood-D.2-gemini-adversarial.r1.c20260621T142358Z.37918.25e7d1b97faac2960d974b901c836cfc
+  round: 1
+  family: gemini
+  actual_executed_family: gemini
+  role: adversarial
+  execution_provider: gemini
+  execution_cli: agy
+  resolved_executable: /Users/jonathanoh/.local/bin/agy
+  resolved_executable_realpath: /Users/jonathanoh/.local/bin/agy
+  cli_version: 1.0.10
+  provider_probe_hash: sha256:aeff856af84f6fd019532674cd9e77aaa9865ccff9f4a412c408323a66753168
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - agy
+  - --sandbox
+  - --print
+  - --print-timeout
+  - 10m
+  prompt_path: review-board/.prompts/model-routing-neuralwatt-opencode-dogfood-D.2-gemini-adversarial.r1.c20260621T142358Z.37918.25e7d1b97faac2960d974b901c836cfc.md
+  prompt_sha256: sha256:6c904b12b6f139892316e06e770581f2c522448ee9aa6b0513670c9c5d7eb788
+  stdin_path: review-board/.prompts/model-routing-neuralwatt-opencode-dogfood-D.2-gemini-adversarial.r1.c20260621T142358Z.37918.25e7d1b97faac2960d974b901c836cfc.md
+  stdin_sha256: sha256:6c904b12b6f139892316e06e770581f2c522448ee9aa6b0513670c9c5d7eb788
+  exit_code: 0
+  started_at: '2026-06-21T14:23:59Z'
+  ended_at: '2026-06-21T14:24:20Z'
+  raw_output_path: review-board/.raw/model-routing-neuralwatt-opencode-dogfood-D.2-gemini-adversarial.r1.c20260621T142358Z.37918.25e7d1b97faac2960d974b901c836cfc.raw.txt
+  raw_output_hash: sha256:cdd4fe01ab6f02f79846ff081ecabb9f784c812e8de9067e2e9518a1822c00e0
+  stderr_path: review-board/.raw/model-routing-neuralwatt-opencode-dogfood-D.2-gemini-adversarial.r1.c20260621T142358Z.37918.25e7d1b97faac2960d974b901c836cfc.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/model-routing-neuralwatt-opencode-dogfood-D.2-gemini-adversarial.md
+  artifact_sha256: sha256:cdd4fe01ab6f02f79846ff081ecabb9f784c812e8de9067e2e9518a1822c00e0
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-06-21T14:23:59Z'
+    ended_at: '2026-06-21T14:24:20Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_stdout
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  credential_class: unknown
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: agy
+    denied_models: []
+    allowed_models: []
+    active: false
+  gemini_via_agy_substrate: true
+- dispatch_id: model-routing-neuralwatt-opencode-dogfood-D.5-claude-verifier
+  capture_id: model-routing-neuralwatt-opencode-dogfood-D.5-claude-verifier.r1.c20260621T142827Z.51984.d91c2b73b182b506be40a540d58cef4f
+  round: 1
+  family: claude
+  actual_executed_family: claude
+  role: verifier
+  execution_provider: claude
+  execution_cli: claude
+  resolved_executable: /Users/jonathanoh/.local/bin/claude
+  resolved_executable_realpath: /Users/jonathanoh/.local/share/claude/versions/2.1.185
+  cli_version: 2.1.185 (Claude Code)
+  provider_probe_hash: sha256:b9e9d82e3de10e4846ed6a4587a64e95451a8460ca5b567fc89ac29139c2ad5c
+  model_id: auto
+  resolved_model: opus
+  model_probe_command: claude --help 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | sort
+    -u
+  model_candidate_list:
+  - opus
+  - sonnet
+  model_selection_rule: claude-cli-alias-strongest
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - claude
+  - --permission-mode
+  - bypassPermissions
+  - --add-dir
+  - .
+  - -p
+  - <prompt-body-redacted>
+  - --model
+  - opus
+  prompt_path: review-board/.prompts/model-routing-neuralwatt-opencode-dogfood-D.5-claude-verifier.r1.c20260621T142827Z.51984.d91c2b73b182b506be40a540d58cef4f.md
+  prompt_sha256: sha256:9a6a192e88b64483ffcab22f46b534c45900746d65f42623c136d5bf82b3dbca
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-06-21T14:28:28Z'
+  ended_at: '2026-06-21T14:31:08Z'
+  raw_output_path: review-board/.raw/model-routing-neuralwatt-opencode-dogfood-D.5-claude-verifier.r1.c20260621T142827Z.51984.d91c2b73b182b506be40a540d58cef4f.raw.txt
+  raw_output_hash: sha256:69b542228cc1b73c315347541935cc00e1fca0422f5b192062332643dbba7037
+  stderr_path: review-board/.raw/model-routing-neuralwatt-opencode-dogfood-D.5-claude-verifier.r1.c20260621T142827Z.51984.d91c2b73b182b506be40a540d58cef4f.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/model-routing-neuralwatt-opencode-dogfood-D.5-claude-verifier.md
+  artifact_sha256: sha256:dc96314b74064a1582b1a30df20a5d1959327ac847f2f330328bbde1670b0377
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: opus
+  model_used: opus
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: opus
+    exit_code: 0
+    started_at: '2026-06-21T14:28:28Z'
+    ended_at: '2026-06-21T14:31:08Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  intent_model_restrictions:
+    family: claude
+    execution_cli: claude
+    denied_models: []
+    allowed_models: []
+    active: false

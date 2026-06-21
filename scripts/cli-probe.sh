@@ -200,7 +200,11 @@ r27_lookup_regex() {
 import sys, yaml
 
 manifest_path, family, execution_cli = sys.argv[1:4]
-canonical = "gemini" if family == "agy" else ("glm" if family == "opencode" else family)
+if family == "opencode":
+    family_keys = ["glm", "qwen"]
+else:
+    canonical = "gemini" if family == "agy" else family
+    family_keys = [canonical]
 try:
     with open(manifest_path) as f:
         manifest = yaml.safe_load(f) or {}
@@ -211,10 +215,11 @@ capmat = manifest.get("cli_capability_matrix") or {}
 if not isinstance(capmat, dict):
     print("ERR:cli_capability_matrix is not a mapping", end="")
     sys.exit(0)
-keys = [canonical]
-provider = canonical.split("-", 1)[0]
-if provider not in keys:
-    keys.append(provider)
+keys = list(family_keys)
+for canonical in family_keys:
+    provider = canonical.split("-", 1)[0]
+    if provider not in keys:
+        keys.append(provider)
 any_entry = False
 for key in keys:
     entry = capmat.get(key)
@@ -247,8 +252,12 @@ for key in keys:
         print("ERR:cli_capability_matrix." + key + ".expected_version_regex must be a string", end="")
         sys.exit(0)
 variant_entries = []
+variant_roots = []
+for canonical in family_keys:
+    if canonical not in variant_roots:
+        variant_roots.append(canonical)
 for key in sorted(str(k) for k in capmat.keys()):
-    if not key.startswith(canonical + "-"):
+    if not any(key.startswith(root + "-") for root in variant_roots):
         continue
     entry = capmat.get(key)
     if not isinstance(entry, dict):
@@ -395,7 +404,7 @@ probe_family() {
       ;;
     opencode)
       invocation="opencode run --model <provider/model> --dir <repo> <prompt>"
-      notes="S3 advisory execution-CLI substrate for OpenAI-compatible routes under a real model family (for example \`family: glm\`, \`execution_cli: opencode\`). OpenCode is tooling, not a strict-P3 family; provider/cardinality remains family-derived. See OpenCode health detail below."
+      notes="S3/S4a advisory execution-CLI substrate for OpenAI-compatible routes under a real model family (for example \`family: glm\` or \`family: qwen\`, \`execution_cli: opencode\`). OpenCode is tooling, not a strict-P3 family; provider/cardinality remains family-derived. See OpenCode health detail below."
       ;;
     *)
       invocation="$binary"
@@ -593,7 +602,7 @@ opencode_health_detail() {
   emit "|-------|--------|--------|"
 
   if [[ -z "$opencode_bin" ]]; then
-    emit "| binary presence | NOT_INSTALLED | \`command -v opencode\` returned empty; S3 OpenCode advisory routes are unavailable. |"
+    emit "| binary presence | NOT_INSTALLED | \`command -v opencode\` returned empty; OpenCode advisory routes are unavailable. |"
     emit "| \`run --model\` support | UNKNOWN | binary not installed |"
     emit "| \`run --dir\` support | UNKNOWN | binary not installed |"
     emit "| config isolation | DEFERRED_TO_DISPATCH | dispatcher injects \`OPENCODE_CONFIG_CONTENT\` and records only redacted env/config metadata. |"
@@ -619,7 +628,7 @@ opencode_health_detail() {
     run_dir_ok="UNKNOWN"
     [[ "$opencode_status" == "ok" || "$opencode_status" == "unknown" ]] && opencode_status="flag_drift"
   fi
-  emit "| \`run --model\` support | $run_model_ok | S3 wrapper invokes \`opencode run --model <provider/model>\`. |"
+  emit "| \`run --model\` support | $run_model_ok | wrapper invokes \`opencode run --model <provider/model>\`. |"
   emit "| \`run --dir\` support | $run_dir_ok | S3 wrapper pins execution directory with \`--dir <repo>\`. |"
   emit "| config isolation | WRAPPER_OWNED | S3 dispatch uses \`OPENCODE_CONFIG_CONTENT\`; receipts store redacted env/config metadata, endpoint hash, and endpoint label only. |"
 }
