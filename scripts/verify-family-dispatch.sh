@@ -696,7 +696,8 @@ def same_family_model(family, model):
     if f == "glm" or f.startswith("glm-"):
         return m.startswith("glm-") or m == "glm"
     if f == "qwen" or f.startswith("qwen-"):
-        return m.startswith("qwen-") or m.startswith("qwen/") or m == "qwen"
+        qwen_segment = m.rsplit("/", 1)[-1]
+        return re.match(r"^qwen(?:[0-9]+)?(?:[-_.:]|$)", qwen_segment) is not None
     return False
 
 
@@ -2876,6 +2877,25 @@ for d in dispatches:
                         f"OpenCode advisory result opencode_model_ref model segment {opencode_ref_model!r} "
                         f"is not in {str(fam).upper()} lineage"
                     )
+        provider_config = res.get("provider_config_redacted")
+        if provider_config not in (None, ""):
+            if not isinstance(provider_config, dict):
+                add_problem("OpenCode advisory result provider_config_redacted must be a mapping")
+            else:
+                config_model_ref = str(provider_config.get("model_ref") or "").strip()
+                config_provider_id = str(provider_config.get("provider_id") or "").strip()
+                if config_model_ref and opencode_model_ref and config_model_ref != opencode_model_ref:
+                    add_problem("OpenCode advisory result provider_config_redacted.model_ref must match opencode_model_ref")
+                elif config_model_ref and "/" in config_model_ref:
+                    config_model = config_model_ref.split("/", 1)[1]
+                    if not same_family_model(fam, config_model):
+                        add_problem("OpenCode advisory result provider_config_redacted.model_ref is not in declared family lineage")
+                if (
+                    config_provider_id
+                    and opencode_provider_id
+                    and config_provider_id != opencode_provider_id
+                ):
+                    add_problem("OpenCode advisory result provider_config_redacted.provider_id must match opencode_provider_id")
         if str(fam or "").lower() == "qwen":
             if opencode_provider_id != "neuralwatt":
                 add_problem("family=qwen OpenCode advisory result requires opencode_provider_id=neuralwatt")

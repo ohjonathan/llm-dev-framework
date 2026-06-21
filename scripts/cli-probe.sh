@@ -252,8 +252,12 @@ for key in keys:
         print("ERR:cli_capability_matrix." + key + ".expected_version_regex must be a string", end="")
         sys.exit(0)
 variant_entries = []
+variant_roots = []
+for canonical in family_keys:
+    if canonical not in variant_roots:
+        variant_roots.append(canonical)
 for key in sorted(str(k) for k in capmat.keys()):
-    if not key.startswith(canonical + "-"):
+    if not any(key.startswith(root + "-") for root in variant_roots):
         continue
     entry = capmat.get(key)
     if not isinstance(entry, dict):

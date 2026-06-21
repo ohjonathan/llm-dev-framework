@@ -756,6 +756,62 @@ def main():
     )
     expect_helper_clean(
         failures,
+        "qwen-model-config-redaction-pass",
+        validate_record_redaction(
+            {
+                **redacted_endpoint("neuralwatt"),
+                "model_id": "Qwen/Qwen3-Coder-480B-A35B-Instruct",
+                "provider_config_redacted": {
+                    "provider_id": "neuralwatt",
+                    "model_ref": "neuralwatt/Qwen/Qwen3-Coder-480B-A35B-Instruct",
+                    "npm": "@ai-sdk/openai-compatible",
+                    "options": {
+                        "baseURL": "<redacted>",
+                        "baseURL_env": "NEURALWATT_BASE_URL",
+                        "apiKey": "<redacted:env>",
+                        "apiKey_env": "NEURALWATT_API_KEY",
+                    },
+                },
+            },
+            "helper-record",
+        ),
+    )
+    expect_helper_problem(
+        failures,
+        "qwen-model-field-high-entropy-secret",
+        validate_record_redaction(
+            {
+                **redacted_endpoint("neuralwatt"),
+                "model_id": "qwen-Zk7Qp2Lm9Rt4Wv8Yb3Nc6Df1Gh0JxAa5Ee2Ii7Oo",
+            },
+            "helper-record",
+        ),
+        ["secret-redaction", "high-entropy", "model_id"],
+    )
+    expect_helper_problem(
+        failures,
+        "qwen-config-model-ref-high-entropy-secret",
+        validate_record_redaction(
+            {
+                **redacted_endpoint("neuralwatt"),
+                "provider_config_redacted": {
+                    "provider_id": "neuralwatt",
+                    "model_ref": "neuralwatt/qwen-Zk7Qp2Lm9Rt4Wv8Yb3Nc6Df1Gh0JxAa5Ee2Ii7Oo",
+                    "npm": "@ai-sdk/openai-compatible",
+                    "options": {
+                        "baseURL": "<redacted>",
+                        "baseURL_env": "NEURALWATT_BASE_URL",
+                        "apiKey": "<redacted:env>",
+                        "apiKey_env": "NEURALWATT_API_KEY",
+                    },
+                },
+            },
+            "helper-record",
+        ),
+        ["secret-redaction", "high-entropy", "provider_config_redacted.model_ref"],
+    )
+    expect_helper_clean(
+        failures,
         "non-s2-inline-secret-scan-skipped",
         validate_record_redaction(
             {

@@ -199,7 +199,6 @@ MODEL_IDENTIFIER_TOKEN_PARTS = frozenset({
     "llama",
     "mistral",
     "moonshotai",
-    "neuralwatt",
     "qwen",
     "qwen3",
     "zhipuai",
@@ -481,7 +480,19 @@ def _looks_like_model_identifier(text):
         return False
     if any(part in SECRETISH_TOKEN_PARTS for part in parts):
         return False
-    return any(part in MODEL_IDENTIFIER_TOKEN_PARTS for part in parts)
+    if not any(part in MODEL_IDENTIFIER_TOKEN_PARTS for part in parts):
+        return False
+    aggregate_unknown = "".join(
+        part for part in parts if part not in MODEL_IDENTIFIER_TOKEN_PARTS
+    )
+    if len(aggregate_unknown) >= 20 and _entropy(aggregate_unknown) >= 3.5:
+        return False
+    for part in parts:
+        if part in MODEL_IDENTIFIER_TOKEN_PARTS:
+            continue
+        if len(part) >= 24 and _entropy(part) >= 3.5:
+            return False
+    return True
 
 
 def _field_claims_model_identifier_shape(path, key, value, label):

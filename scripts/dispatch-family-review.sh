@@ -535,12 +535,12 @@ try:
             base_url_env = (
                 d.get("opencode_base_url_env")
                 or opencode.get("base_url_env")
-                or ("NEURALWATT_BASE_URL" if str(serving_provider).lower() == "neuralwatt" else "OPENCODE_BASE_URL")
+                or ("" if str(serving_provider).lower() == "neuralwatt" else "OPENCODE_BASE_URL")
             )
             api_key_env = (
                 d.get("opencode_api_key_env")
                 or opencode.get("api_key_env")
-                or ("NEURALWATT_API_KEY" if str(serving_provider).lower() == "neuralwatt" else "OPENCODE_API_KEY")
+                or ("" if str(serving_provider).lower() == "neuralwatt" else "OPENCODE_API_KEY")
             )
             provider_id = (
                 d.get("opencode_provider_id")
@@ -823,7 +823,8 @@ def same_family_model(family_value, value):
     if family_value == "glm":
         return model_value == "glm" or model_value.startswith("glm-")
     if family_value == "qwen":
-        return model_value == "qwen" or model_value.startswith("qwen-") or model_value.startswith("qwen/")
+        qwen_segment = model_value.rsplit("/", 1)[-1]
+        return bool(re.match(r"^qwen(?:[0-9]+)?(?:[-_.:]|$)", qwen_segment))
     return False
 
 def safe_model_ref_model(value):
@@ -1687,7 +1688,8 @@ def same_family_model(family, model):
     if family == "glm":
         return m == "glm" or m.startswith("glm-")
     if family == "qwen":
-        return m == "qwen" or m.startswith("qwen-") or m.startswith("qwen/")
+        qwen_segment = m.rsplit("/", 1)[-1]
+        return bool(re.match(r"^qwen(?:[0-9]+)?(?:[-_.:]|$)", qwen_segment))
     return False
 
 def merge_model_restrictions(intent, dispatch, family):
