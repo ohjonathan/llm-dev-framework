@@ -265,6 +265,10 @@ RECORD_PATH_FIELDS = frozenset({
     "output_artifact_path",
     "prompt_path",
     "raw_output_path",
+    # DC-19 / F36: path to the fence-normalized raw stdout (recorded when the
+    # single-outer-Markdown-fence strip changes bytes). A declared path field,
+    # like raw_output_path — not a secret-bearing scalar.
+    "raw_stdout_normalized_path",
     "resolved_executable",
     "resolved_executable_realpath",
     "stderr_path",

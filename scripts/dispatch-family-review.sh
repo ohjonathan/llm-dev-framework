@@ -2751,6 +2751,12 @@ PY
 #   strip-preamble     — strip one bounded leading prose preamble before ---
 #   require-h1         — require an H1 heading (Gemini parity)
 #
+# Optional third arg: an output path. When given, the NORMALIZED text
+# (after the modes above are applied) is written to it. This lets a
+# promotion caller write the EXACT bytes the same function+modes just
+# classified as verdict-shaped — no second copy of the fence/preamble
+# transforms to drift. Callers passing 1-2 args are unaffected (no write).
+#
 # The predicate module is shipped IN the framework bundle, so it lives
 # at $bundle/scripts/_lib/verdict_shape.py, not under the adopter
 # repo's repo_root. In the self-test layout bundle==repo_root, but in
@@ -2758,17 +2764,17 @@ PY
 # predicate import MUST resolve via $bundle to avoid
 # ModuleNotFoundError under adopter invocations.
 classify_verdict_shape_file() {
-  local path="$1" mode="${2:-as-is}"
+  local path="$1" mode="${2:-as-is}" out_path="${3:-}"
   if [[ ! -f "$path" ]]; then
     printf '{"shape":"shape_invalid","missing":["file not found: %s"],"verdict_vocab":null,"reason":"file not found"}' "$path"
     return 0
   fi
-  python3 - "$bundle" "$path" "$mode" <<'PY'
+  python3 - "$bundle" "$path" "$mode" "$out_path" <<'PY'
 import json
 import re
 import sys
 from pathlib import Path
-bundle_path, path, mode = sys.argv[1:4]
+bundle_path, path, mode, out_path = sys.argv[1:5]
 sys.path.insert(0, str(Path(bundle_path) / "scripts" / "_lib"))
 from verdict_shape import classify_verdict_shape, strip_bounded_leading_preamble
 try:
@@ -2795,6 +2801,11 @@ preamble_meta = {
 if "strip-preamble" in modes:
     text, preamble_meta = strip_bounded_leading_preamble(text)
 result = classify_verdict_shape(text, require_h1=("require-h1" in modes))
+# When an output path is provided, persist the normalized bytes that
+# were just classified (the promotion caller writes exactly what passed
+# the gate). Only the fields below are returned to bash.
+if out_path:
+    Path(out_path).write_text(text, encoding="utf-8")
 # Avoid leaking the parsed frontmatter back to bash; emit only the
 # fields callers consume.
 print(json.dumps({
@@ -2875,9 +2886,15 @@ is_substantive_raw_output() {
 }
 
 is_promotable_raw_verdict_output() {
+  # OpenCode-advisory substantiveness gate (used at the primary-attempt
+  # 429 classification). OpenCode (e.g. 1.17.9 + GLM) streams a valid
+  # verdict wrapped in a whole-artifact ```markdown fence, so strip the
+  # fence as well as a bounded preamble before classifying — otherwise a
+  # fenced-but-valid stdout reads as non-substantive. A genuine throttle
+  # ("HTTP 429 ...") has no verdict and stays non-substantive.
   [[ -f "$1" ]] || return 1
   local shape_json
-  shape_json="$(classify_verdict_shape_file "$1" strip-preamble)"
+  shape_json="$(classify_verdict_shape_file "$1" strip-gemini-fence,strip-preamble)"
   [[ "$(predicate_shape "$shape_json")" == "verdict_shaped" ]]
 }
 
@@ -3435,7 +3452,13 @@ if [[ $exit_code -eq 0 \
    && "$family" != "gemini" \
    && "$artifact_status" != "completed" \
    && -f "$raw_stdout" ]]; then
-  _raw_shape_json="$(classify_verdict_shape_file "$raw_stdout" strip-preamble)"
+  # OpenCode (e.g. 1.17.9 + GLM) streams a valid verdict to stdout wrapped
+  # in a whole-artifact ```markdown fence. For the OpenCode advisory route,
+  # also strip that fence (the existing strip-gemini-fence transform) before
+  # classifying; other families keep the bounded-preamble-only behavior.
+  _raw_modes="strip-preamble"
+  [[ "$opencode_advisory_route" == "1" ]] && _raw_modes="strip-gemini-fence,strip-preamble"
+  _raw_shape_json="$(classify_verdict_shape_file "$raw_stdout" "$_raw_modes")"
   _raw_shape="$(predicate_shape "$_raw_shape_json")"
   if [[ "$_raw_shape" == "verdict_shaped" ]]; then
     _raw_preamble_stripped="$(predicate_bool_field "$_raw_shape_json" preamble_stripped)"
@@ -3457,7 +3480,14 @@ if [[ $exit_code -eq 0 \
     # F22 / F23 alignment: remove any pre-existing symlink at the
     # artifact path before copy so we never write through a symlink.
     rm -f "$resolved_artifact"
-    if [[ "$_raw_preamble_stripped" == "true" ]]; then
+    if [[ "$opencode_advisory_route" == "1" ]]; then
+      # Write the EXACT bytes the gate just accepted: re-run the same
+      # classifier+modes with an output path so the promoted artifact is the
+      # fence/preamble-stripped verdict, not the fenced wrapper. No second
+      # copy of the transform to drift from the classification above.
+      classify_verdict_shape_file "$raw_stdout" "$_raw_modes" "$resolved_artifact" >/dev/null
+      recovery_caveat="raw_transcript_promoted_after_fence_or_preamble: ${_raw_missing_summary}"
+    elif [[ "$_raw_preamble_stripped" == "true" ]]; then
       write_promotable_raw_transcript "$raw_stdout" "$resolved_artifact"
       recovery_caveat="raw_transcript_promoted_after_bounded_preamble: ${_raw_missing_summary}"
     else

@@ -373,6 +373,34 @@ OpenCode stdout through the existing raw-transcript path.
 VERDICT
         exit 0
         ;;
+      fenced-stdout)
+        # Real OpenCode (1.17.9 + GLM) streams the WHOLE verdict artifact to
+        # stdout wrapped in a ```markdown code fence. F36 must strip the fence
+        # and promote the de-fenced verdict as raw_transcript_promoted.
+        printf '%s\n' '```markdown'
+        cat <<VERDICT
+---
+phase: B.1
+role: peer
+family: ${fixture_family}
+deliverable_id: s3-opencode-fenced
+status: completed
+evidence_labels_used:
+  - static-inspection
+---
+
+# OpenCode fenced verdict
+
+## Verdict
+
+Approve
+
+The stub wraps the whole verdict artifact in a markdown code fence, as real
+OpenCode does, to exercise F36 fence-stripping promotion.
+VERDICT
+        printf '%s\n' '```'
+        exit 0
+        ;;
       missing-auth)
         echo "API key missing: environment variable ${api_key_env} not set" >&2
         exit 1
@@ -1041,6 +1069,45 @@ def run_f38_stdout_unaffected(failures, adopter, stub, name, tuple_kwargs):
     else:
         print(f"  FAIL {label} rc={proc.returncode} src={row and row.get('artifact_source')!r}")
         failures.append(label)
+    run_verified(failures, f"{label}-verify", 0, intent, result, adopter_root=adopter)
+
+
+def run_opencode_fenced_stdout(failures, adopter, stub, name, tuple_kwargs):
+    """Real-bug repro: OpenCode streams the whole verdict to stdout wrapped in
+    a ```markdown fence. F36 must strip the fence and promote the de-fenced
+    verdict as raw_transcript_promoted (NOT malformed-output)."""
+    intent, result, prompt, artifact, did = make_f38_intent(adopter, name, tuple_kwargs)
+    env = _f38_env(tuple_kwargs, "fenced-stdout")
+    proc, row = _f38_invoke(stub, adopter, did, tuple_kwargs, intent, result, prompt, artifact, env)
+    label = f"opencode-fenced-{name}"
+    problems = []
+    if proc.returncode != 0 or row is None:
+        problems.append(f"rc={proc.returncode}")
+    else:
+        if row.get("status") != "completed":
+            problems.append(f"status={row.get('status')!r}")
+        if row.get("artifact_source") != "raw_transcript_promoted":
+            problems.append(f"artifact_source={row.get('artifact_source')!r} (wanted raw_transcript_promoted)")
+        if row.get("opencode_dispatch_failure_class"):
+            problems.append(f"failure_class={row.get('opencode_dispatch_failure_class')!r}")
+        if not artifact.exists():
+            problems.append("artifact not written")
+        else:
+            disk = artifact.read_text(encoding="utf-8")
+            if "```" in disk:
+                problems.append("promoted artifact still contains a markdown fence")
+            if not disk.startswith("---"):
+                problems.append("promoted artifact does not start with frontmatter")
+            if row.get("artifact_sha256") != result_sha(artifact):
+                problems.append("artifact_sha256 != on-disk hash")
+            if row.get("promoted_artifact_sha256") and row.get("promoted_artifact_sha256") != result_sha(artifact):
+                problems.append("promoted_artifact_sha256 != on-disk hash")
+    if problems:
+        print(f"  FAIL {label}: {problems}")
+        print(f"    stderr: {proc.stderr[:300]}")
+        failures.append(label)
+    else:
+        print(f"  PASS {label} fenced stdout de-fenced -> raw_transcript_promoted")
     run_verified(failures, f"{label}-verify", 0, intent, result, adopter_root=adopter)
 
 
@@ -2268,6 +2335,10 @@ def main() -> int:
             run_f38_worker_file(failures, adopter("direct"), stub, "direct-glm", glm_zai_tuple)
             # Existing stdout->F36 promotion still works (regression).
             run_f38_stdout_unaffected(failures, adopter("stdout"), stub, "stdout-glm", glm_zai_tuple)
+            # Real OpenCode/GLM streams a ```markdown-fenced verdict to stdout;
+            # F36 must strip the fence and promote (glm/zai + glm/neuralwatt).
+            run_opencode_fenced_stdout(failures, adopter("fenced"), stub, "glm-zai", glm_zai_tuple)
+            run_opencode_fenced_stdout(failures, adopter("fenced-nw"), stub, "glm-neuralwatt", glm_nw_tuple)
 
             # Reject by CONTENT (fail closed -> malformed-output, no promotion).
             run_f38_reject_body(

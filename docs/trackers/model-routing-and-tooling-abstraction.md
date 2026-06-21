@@ -261,3 +261,23 @@ available, validate with
 `PATH="$HOME/.opencode/bin:$PATH" python3 examples/model-routing-neuralwatt-opencode-live-probe.py`
 (the probe covers both the `glm`/`glm-5.2` and `qwen` Neuralwatt targets and
 skips cleanly without the env).
+
+S4b live-dogfood follow-up (fenced stdout): the real OpenCode 1.17.9 +
+Neuralwatt + GLM-5.2 run did **not** write a sibling file — it exited 0 and
+streamed a valid GLM verdict to stdout wrapped in a whole-artifact
+` ```markdown ` code fence. F36 raw-stdout promotion classified with
+`strip-preamble`, which does not strip code fences, so the fenced stdout read as
+`shape_invalid`; F38 then found no sibling and recorded `malformed-output`. Fix:
+for the OpenCode advisory route, F36 now classifies (and promotes) the raw
+stdout with `strip-gemini-fence,strip-preamble`, so OpenCode's whole-artifact
+markdown fence is stripped and the **de-fenced** verdict is promoted as
+`artifact_source: raw_transcript_promoted` (sibling-file F38 promotion is
+unchanged). The promoted bytes are written by the same classifier+modes that
+accepted them (`classify_verdict_shape_file` gained an optional output-path arg),
+so the on-disk artifact equals the bytes that passed the gate and the hashes bind
+to it. Non-verdict stdout still fails closed; Gemini, strict-P3, and non-OpenCode
+families are unchanged. `raw_stdout_normalized_path` (the DC-19 fence-normalized
+stdout path, now populated for fenced OpenCode stdout) was added to the redaction
+path-field allowlist so a long repo path is not mistaken for a high-entropy
+secret. Validate with
+`PATH="$HOME/.opencode/bin:$PATH" NEURALWATT_PROBE_FAMILY=glm python3 examples/model-routing-neuralwatt-opencode-live-probe.py`.
