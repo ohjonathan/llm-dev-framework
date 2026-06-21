@@ -282,7 +282,7 @@ def build_case(
     return intent, result
 
 
-def run_verified(failures, name: str, expect_rc: int, intent: Path, result: Path, needles=None):
+def run_verified(failures, name: str, expect_rc: int, intent: Path, result: Path, needles=None, adopter_root: Path | None = None):
     proc = run_expect(
         [
             "bash",
@@ -293,7 +293,7 @@ def run_verified(failures, name: str, expect_rc: int, intent: Path, result: Path
             "--result",
             str(result),
             "--adopter-root",
-            str(ROOT),
+            str(adopter_root or ROOT),
         ],
         expect_rc,
         f"family-dispatch {name}",
@@ -399,6 +399,56 @@ VERDICT
         ;;
       malformed-output)
         echo "This is not a verdict-shaped artifact."
+        exit 0
+        ;;
+      wrote-file)
+        # F38: OpenCode wrote its verdict to a SIBLING file (path given
+        # via env, relative to cwd = the adopter root) and streamed only
+        # write-chatter to stdout, leaving the expected --artifact-path
+        # empty. EMIT_PATH controls whether the explicit write-message
+        # (parsed by F38) names the file or whether F38 must fall back to
+        # its bounded set.
+        out="${OPENCODE_FIXTURE_OUTFILE:?wrote-file requires OPENCODE_FIXTURE_OUTFILE}"
+        mkdir -p "$(dirname "$out")"
+        printf '%s' "${OPENCODE_FIXTURE_OUTBODY:-}" > "$out"
+        if [[ "${OPENCODE_FIXTURE_EMIT_PATH:-1}" == "1" ]]; then
+          printf 'Created `%s`\n' "$out"
+        fi
+        echo "Wrote file successfully"
+        exit 0
+        ;;
+      direct-artifact)
+        # OpenCode wrote directly to the expected --artifact-path: the
+        # normal worker_file path, no F38 promotion.
+        out="${OPENCODE_FIXTURE_DIRECT_ARTIFACT:?direct-artifact requires OPENCODE_FIXTURE_DIRECT_ARTIFACT}"
+        mkdir -p "$(dirname "$out")"
+        printf '%s' "${OPENCODE_FIXTURE_OUTBODY:-}" > "$out"
+        echo "Wrote the review artifact directly to the expected path."
+        exit 0
+        ;;
+      announce-only)
+        # Stub writes nothing; it only ANNOUNCES a path (pre-staged by
+        # the fixture) so F38's write-message parser surfaces an attacker-
+        # controlled candidate that must be rejected by containment /
+        # symlink / shape / redaction gates.
+        printf 'Created `%s`\n' "${OPENCODE_FIXTURE_ANNOUNCE:?announce-only requires OPENCODE_FIXTURE_ANNOUNCE}"
+        echo "Wrote file successfully"
+        exit 0
+        ;;
+      plant-parent-symlink)
+        # The agentic CLI plants a symlink at a PARENT of the expected
+        # artifact path mid-run (it has --dir write access), then writes a
+        # valid sibling. F38's destination-side TOCTOU guard must refuse to
+        # write/delete through the planted parent symlink.
+        out="${OPENCODE_FIXTURE_OUTFILE:?plant-parent-symlink requires OPENCODE_FIXTURE_OUTFILE}"
+        mkdir -p "$(dirname "$out")"
+        printf '%s' "${OPENCODE_FIXTURE_OUTBODY:-}" > "$out"
+        link="${OPENCODE_FIXTURE_PLANT_LINK:?plant-parent-symlink requires OPENCODE_FIXTURE_PLANT_LINK}"
+        target="${OPENCODE_FIXTURE_PLANT_TARGET:?plant-parent-symlink requires OPENCODE_FIXTURE_PLANT_TARGET}"
+        rm -rf "$link" 2>/dev/null
+        ln -s "$target" "$link"
+        printf 'Created `%s`\n' "$out"
+        echo "Wrote file successfully"
         exit 0
         ;;
       *)
@@ -650,6 +700,348 @@ def run_wrapper_invalid_intent_case(
         print(f"    stdout: {proc.stdout[:500]}")
         print(f"    stderr: {proc.stderr[:500]}")
         failures.append(f"wrapper-{name}-invalid-intent")
+
+
+F38_PROMOTE_SOURCE = "opencode_written_file_promoted"
+
+
+def _load_single_row(result: Path):
+    if not result.exists():
+        return None
+    data = yaml.safe_load(result.read_text(encoding="utf-8")) or {}
+    rows = data.get("results") or []
+    return rows[0] if len(rows) == 1 else None
+
+
+def make_f38_intent(adopter: Path, name: str, tuple_kwargs: dict, *, artifact_subdir: str = ""):
+    """Build a wrapper dispatch intent rooted at an EXTERNAL adopter dir
+    (outside the framework checkout). Returns adopter-relative path strings
+    so OpenCode's write-messages and the promoted-path receipt stay short
+    and low-entropy (a real adopter writes to short repo paths)."""
+    rb = adopter / "review-board"
+    did = f"s3-wrapper-{name}"
+    prompt = rb / ".prompts" / f"{did}.md"
+    art_dir = rb / artifact_subdir if artifact_subdir else rb
+    artifact = art_dir / f"{did}.md"
+    art_rel = f"review-board/{artifact_subdir}/{did}.md" if artifact_subdir else f"review-board/{did}.md"
+    intent = rb / f"{did}-dispatch-intent.yaml"
+    result = rb / f"{did}-dispatch-result.yaml"
+    write_text(prompt, "Review the F38 OpenCode wrapper fixture.\n")
+    dispatch = {
+        "dispatch_id": did,
+        "family": tuple_kwargs["family"],
+        "role": "peer",
+        "review_mode": "focused-adversarial",
+        "expected_provider": tuple_kwargs["expected_provider"],
+        "expected_cli": "opencode",
+        "expected_model": tuple_kwargs["expected_model"],
+        "expected_artifact": art_rel,
+        "evidence_cap": "static-inspection",
+        "dispatch_method": "external-cli",
+        "advisory_only": True,
+        "advisory_mode": "route",
+        "advisory_reason": "F38 fixture pins OpenCode written-file promotion",
+        "serving_provider": tuple_kwargs["serving_provider"],
+        "wire_protocol": "openai-compatible",
+        "evidence_trust_tier": "self-asserted-router",
+        "opencode_provider_id": tuple_kwargs["opencode_provider_id"],
+        "opencode_model_ref": tuple_kwargs["model_ref"],
+        "opencode_base_url_env": tuple_kwargs["base_url_env"],
+        "opencode_api_key_env": tuple_kwargs["api_key_env"],
+        "endpoint_origin_label": tuple_kwargs["serving_provider"],
+    }
+    write_yaml(
+        intent,
+        {
+            "manifest_version": "1.13.0",
+            "authoring_session_family": "codex",
+            "artifact_root": "review-board",
+            "dispatches": [dispatch],
+        },
+    )
+    return intent, result, prompt, artifact, did
+
+
+def _f38_env(tuple_kwargs: dict, mode: str) -> dict:
+    env = os.environ.copy()
+    env["OPENCODE_FIXTURE_MODE"] = mode
+    env["OPENCODE_FIXTURE_FAMILY"] = tuple_kwargs["family"]
+    ake = tuple_kwargs.get("api_key_env", "OPENCODE_API_KEY")
+    bue = tuple_kwargs.get("base_url_env", "OPENCODE_BASE_URL")
+    env["OPENCODE_FIXTURE_API_KEY_ENV"] = ake
+    env[bue] = (
+        "https://api.neuralwatt.com/v1"
+        if tuple_kwargs.get("serving_provider") == "neuralwatt"
+        else "https://api.zai.example/v1"
+    )
+    env[ake] = "fixture-api-key"
+    return env
+
+
+def _f38_invoke(stub: Path, adopter: Path, did: str, tuple_kwargs, intent, result, prompt, artifact, env):
+    def arel(p):
+        return str(Path(p).resolve().relative_to(adopter.resolve()))
+
+    argv = [
+        "bash",
+        str(DISPATCH),
+        "--family",
+        tuple_kwargs["family"],
+        "--expected-cli",
+        "opencode",
+        "--lens",
+        "peer",
+        "--prompt-file",
+        arel(prompt),
+        "--model",
+        tuple_kwargs["expected_model"],
+        "--dispatch-id",
+        did,
+        "--artifact-path",
+        arel(artifact),
+        "--intent-file",
+        arel(intent),
+        "--result-file",
+        arel(result),
+        "--cli-binary",
+        str(stub),
+        "--test-mode",
+        "--adopter-root",
+        str(adopter),
+    ]
+    proc = subprocess.run(argv, cwd=adopter, capture_output=True, text=True, env=env)
+    return proc, _load_single_row(result)
+
+
+def run_f38_promote(failures, adopter, stub, name, tuple_kwargs, *, emit_path: bool):
+    """OpenCode wrote a verdict-shaped SIBLING file; F38 must promote it."""
+    fam = tuple_kwargs["family"]
+    intent, result, prompt, artifact, did = make_f38_intent(adopter, name, tuple_kwargs)
+    rb = artifact.parent
+    # emit_path -> a name NOT in the bounded set, forcing write-message parse.
+    # bounded   -> exactly <artifact_dir>/<dispatch_id>.review.md (bounded set).
+    sibling = rb / (f"opencode-out.review.md" if emit_path else f"{did}.review.md")
+    sibling_rel = str(sibling.relative_to(adopter))
+    body = verdict_text(f"OpenCode sibling verdict {name}", family=fam)
+    env = _f38_env(tuple_kwargs, "wrote-file")
+    env["OPENCODE_FIXTURE_OUTFILE"] = sibling_rel
+    env["OPENCODE_FIXTURE_OUTBODY"] = body
+    env["OPENCODE_FIXTURE_EMIT_PATH"] = "1" if emit_path else "0"
+    proc, row = _f38_invoke(stub, adopter, did, tuple_kwargs, intent, result, prompt, artifact, env)
+    label = f"f38-promote-{name}"
+    if proc.returncode != 0 or row is None:
+        print(f"  FAIL {label} rc={proc.returncode}")
+        print(f"    stderr: {proc.stderr[:400]}")
+        failures.append(f"{label}-rc")
+        return
+    problems = []
+    if row.get("status") != "completed":
+        problems.append(f"status={row.get('status')!r}")
+    if row.get("opencode_advisory_route") is not True:
+        problems.append("advisory_route!=true")
+    if row.get("artifact_source") != F38_PROMOTE_SOURCE:
+        problems.append(f"artifact_source={row.get('artifact_source')!r}")
+    if row.get("opencode_promoted_artifact_path") != sibling_rel:
+        problems.append(f"promoted_path={row.get('opencode_promoted_artifact_path')!r}")
+    if not artifact.exists():
+        problems.append("expected artifact not promoted on disk")
+    else:
+        disk = artifact.read_text(encoding="utf-8")
+        if disk != body:
+            problems.append("promoted bytes != validated sibling bytes")
+        if row.get("opencode_promoted_artifact_sha256") != result_sha(artifact):
+            problems.append("opencode_promoted_artifact_sha256 mismatch")
+        if row.get("artifact_sha256") != result_sha(artifact):
+            problems.append("artifact_sha256 mismatch")
+    if problems:
+        print(f"  FAIL {label}: {problems} row={row!r}")
+        failures.append(label)
+    else:
+        disc = "write-message" if emit_path else "bounded-set"
+        print(f"  PASS {label} promoted via {disc} -> {F38_PROMOTE_SOURCE}")
+    run_verified(failures, f"{label}-verify", 0, intent, result, adopter_root=adopter)
+
+
+def run_f38_reject_body(failures, adopter, stub, name, tuple_kwargs, *, body):
+    """Stub wrote a sibling whose CONTENT must block promotion (non-verdict,
+    secret, or frontmatter mismatch). F38 fails closed -> malformed-output."""
+    intent, result, prompt, artifact, did = make_f38_intent(adopter, name, tuple_kwargs)
+    sibling = artifact.parent / "opencode-out.review.md"
+    env = _f38_env(tuple_kwargs, "wrote-file")
+    env["OPENCODE_FIXTURE_OUTFILE"] = str(sibling.relative_to(adopter))
+    env["OPENCODE_FIXTURE_OUTBODY"] = body
+    env["OPENCODE_FIXTURE_EMIT_PATH"] = "1"
+    proc, row = _f38_invoke(stub, adopter, did, tuple_kwargs, intent, result, prompt, artifact, env)
+    label = f"f38-reject-{name}"
+    problems = []
+    if proc.returncode != 1:
+        problems.append(f"rc={proc.returncode} (wanted 1)")
+    if row is None:
+        problems.append("no result row")
+    else:
+        if row.get("status") != "failed":
+            problems.append(f"status={row.get('status')!r}")
+        if row.get("opencode_dispatch_failure_class") != "malformed-output":
+            problems.append(f"failure_class={row.get('opencode_dispatch_failure_class')!r}")
+        if row.get("artifact_source") == F38_PROMOTE_SOURCE:
+            problems.append("artifact was promoted despite invalid candidate")
+    if artifact.exists():
+        problems.append("expected artifact exists (should not have been promoted)")
+    if problems:
+        print(f"  FAIL {label}: {problems}")
+        print(f"    stderr: {proc.stderr[:300]}")
+        failures.append(label)
+    else:
+        print(f"  PASS {label} fail-closed (no promotion, malformed-output)")
+    run_verified(failures, f"{label}-verify", 0, intent, result, adopter_root=adopter)
+
+
+def run_f38_reject_path(failures, adopter, stub, name, tuple_kwargs, *, prestage):
+    """Stub ANNOUNCES an attacker-controlled path (pre-staged by `prestage`)
+    that must be rejected by containment / symlink gates -> malformed-output."""
+    intent, result, prompt, artifact, did = make_f38_intent(adopter, name, tuple_kwargs)
+    announce, cleanup = prestage(adopter, did, artifact)
+    env = _f38_env(tuple_kwargs, "announce-only")
+    env["OPENCODE_FIXTURE_ANNOUNCE"] = announce
+    proc, row = _f38_invoke(stub, adopter, did, tuple_kwargs, intent, result, prompt, artifact, env)
+    label = f"f38-reject-{name}"
+    problems = []
+    if proc.returncode != 1:
+        problems.append(f"rc={proc.returncode} (wanted 1)")
+    if row is None:
+        problems.append("no result row")
+    elif row.get("artifact_source") == F38_PROMOTE_SOURCE:
+        problems.append("attacker path was promoted")
+    if artifact.exists():
+        problems.append("expected artifact exists (should not have been promoted)")
+    if problems:
+        print(f"  FAIL {label}: {problems}")
+        print(f"    stderr: {proc.stderr[:300]}")
+        failures.append(label)
+    else:
+        print(f"  PASS {label} attacker candidate rejected (no promotion)")
+    run_verified(failures, f"{label}-verify", 0, intent, result, adopter_root=adopter)
+    if cleanup:
+        cleanup()
+
+
+def run_f38_reject_stale(failures, adopter, stub, name, tuple_kwargs):
+    """A verdict-shaped sibling at the bounded-set location PRE-EXISTS this
+    dispatch (mtime before dispatch start) and the CLI produces nothing new.
+    F38's freshness gate must refuse to promote the stale file (no
+    fabrication of this run's verdict) -> malformed-output."""
+    intent, result, prompt, artifact, did = make_f38_intent(adopter, name, tuple_kwargs)
+    # Stale verdict file at the bounded-set discovery location, aged well
+    # before the dispatch starts.
+    stale = artifact.parent / f"{did}.review.md"
+    write_text(stale, verdict_text("Stale leftover verdict", family=tuple_kwargs["family"]))
+    old = 1_700_000_000  # fixed epoch far in the past
+    os.utime(stale, (old, old))
+    env = _f38_env(tuple_kwargs, "malformed-output")  # CLI writes nothing new this run
+    proc, row = _f38_invoke(stub, adopter, did, tuple_kwargs, intent, result, prompt, artifact, env)
+    label = f"f38-reject-{name}"
+    problems = []
+    if proc.returncode != 1:
+        problems.append(f"rc={proc.returncode} (wanted 1)")
+    if row is None:
+        problems.append("no result row")
+    else:
+        if row.get("artifact_source") == F38_PROMOTE_SOURCE:
+            problems.append("stale file was promoted")
+        if row.get("opencode_dispatch_failure_class") != "malformed-output":
+            problems.append(f"failure_class={row.get('opencode_dispatch_failure_class')!r}")
+    if artifact.exists():
+        problems.append("expected artifact exists (stale file should not have been promoted)")
+    if problems:
+        print(f"  FAIL {label}: {problems}")
+        print(f"    stderr: {proc.stderr[:300]}")
+        failures.append(label)
+    else:
+        print(f"  PASS {label} stale sibling not promoted (freshness gate)")
+    run_verified(failures, f"{label}-verify", 0, intent, result, adopter_root=adopter)
+
+
+def run_f38_reject_dest_symlink(failures, adopter, stub, name, tuple_kwargs):
+    """The CLI plants a symlink at a PARENT of the expected artifact path
+    mid-run, then writes a valid sibling. F38's destination-side TOCTOU
+    guard must refuse to write/delete through the planted parent symlink."""
+    intent, result, prompt, artifact, did = make_f38_intent(
+        adopter, name, tuple_kwargs, artifact_subdir="out"
+    )
+    sibling = adopter / "review-board" / "opencode-out.review.md"  # NOT under out/
+    evil_target = Path("/tmp/f38destevil")
+    evil_target.mkdir(parents=True, exist_ok=True)
+    env = _f38_env(tuple_kwargs, "plant-parent-symlink")
+    env["OPENCODE_FIXTURE_OUTFILE"] = str(sibling.relative_to(adopter))
+    env["OPENCODE_FIXTURE_OUTBODY"] = verdict_text("valid sibling", family=tuple_kwargs["family"])
+    env["OPENCODE_FIXTURE_PLANT_LINK"] = "review-board/out"
+    env["OPENCODE_FIXTURE_PLANT_TARGET"] = str(evil_target)
+    proc, row = _f38_invoke(stub, adopter, did, tuple_kwargs, intent, result, prompt, artifact, env)
+    label = f"f38-reject-{name}"
+    problems = []
+    if proc.returncode != 1:
+        problems.append(f"rc={proc.returncode} (wanted 1)")
+    if row is not None and row.get("artifact_source") == F38_PROMOTE_SOURCE:
+        problems.append("promoted through a parent symlink")
+    # The promoted bytes must NOT have been written through the symlink.
+    if (evil_target / f"{did}.md").exists():
+        problems.append("wrote through parent symlink to outside the adopter root")
+    if problems:
+        print(f"  FAIL {label}: {problems}")
+        print(f"    stderr: {proc.stderr[:300]}")
+        failures.append(label)
+    else:
+        print(f"  PASS {label} parent-symlink dest rejected (no out-of-root write)")
+    # Defense in depth: the verifier independently rejects the still-planted
+    # parent symlink on the expected artifact path (rc 1).
+    run_verified(
+        failures, f"{label}-verify", 1, intent, result,
+        needles=["traverses a symlink"], adopter_root=adopter,
+    )
+    shutil.rmtree(evil_target, ignore_errors=True)
+
+
+def run_f38_worker_file(failures, adopter, stub, name, tuple_kwargs):
+    """OpenCode wrote directly to the expected --artifact-path: worker_file,
+    no F38 promotion."""
+    intent, result, prompt, artifact, did = make_f38_intent(adopter, name, tuple_kwargs)
+    body = verdict_text(f"OpenCode direct verdict {name}", family=tuple_kwargs["family"])
+    env = _f38_env(tuple_kwargs, "direct-artifact")
+    env["OPENCODE_FIXTURE_DIRECT_ARTIFACT"] = str(artifact.relative_to(adopter))
+    env["OPENCODE_FIXTURE_OUTBODY"] = body
+    proc, row = _f38_invoke(stub, adopter, did, tuple_kwargs, intent, result, prompt, artifact, env)
+    label = f"f38-worker-{name}"
+    problems = []
+    if proc.returncode != 0 or row is None:
+        problems.append(f"rc={proc.returncode}")
+    elif row.get("status") != "completed":
+        problems.append(f"status={row.get('status')!r}")
+    elif row.get("artifact_source") != "worker_file":
+        problems.append(f"artifact_source={row.get('artifact_source')!r} (wanted worker_file)")
+    if problems:
+        print(f"  FAIL {label}: {problems}")
+        print(f"    stderr: {proc.stderr[:300]}")
+        failures.append(label)
+    else:
+        print(f"  PASS {label} direct write -> worker_file (no promotion)")
+    run_verified(failures, f"{label}-verify", 0, intent, result, adopter_root=adopter)
+
+
+def run_f38_stdout_unaffected(failures, adopter, stub, name, tuple_kwargs):
+    """Existing behavior: when OpenCode streams a verdict to stdout, F36
+    promotes it (raw_transcript_promoted) — F38 must NOT change that."""
+    intent, result, prompt, artifact, did = make_f38_intent(adopter, name, tuple_kwargs)
+    env = _f38_env(tuple_kwargs, "happy")  # stub streams a verdict to stdout
+    proc, row = _f38_invoke(stub, adopter, did, tuple_kwargs, intent, result, prompt, artifact, env)
+    label = f"f38-stdout-{name}"
+    if proc.returncode == 0 and row and row.get("status") == "completed" and (
+        row.get("artifact_source") == "raw_transcript_promoted"
+    ):
+        print(f"  PASS {label} stdout path still -> raw_transcript_promoted")
+    else:
+        print(f"  FAIL {label} rc={proc.returncode} src={row and row.get('artifact_source')!r}")
+        failures.append(label)
+    run_verified(failures, f"{label}-verify", 0, intent, result, adopter_root=adopter)
 
 
 def main() -> int:
@@ -1819,6 +2211,205 @@ def main() -> int:
                 base_url_env="NEURALWATT_BASE_URL",
                 api_key_env="NEURALWATT_API_KEY",
             )
+
+        # ---- F38: OpenCode advisory written-file promotion ----------------
+        glm_zai_tuple = {
+            "family": "glm",
+            "expected_provider": "glm",
+            "serving_provider": "zai",
+            "opencode_provider_id": "zai",
+            "expected_model": MODEL,
+            "model_ref": MODEL_REF,
+            "base_url_env": "OPENCODE_BASE_URL",
+            "api_key_env": "OPENCODE_API_KEY",
+        }
+        glm_nw_tuple = {
+            "family": "glm",
+            "expected_provider": "glm",
+            "serving_provider": "neuralwatt",
+            "opencode_provider_id": "neuralwatt",
+            "expected_model": GLM_NEURALWATT_MODEL,
+            "model_ref": GLM_NEURALWATT_MODEL_REF,
+            "base_url_env": "NEURALWATT_BASE_URL",
+            "api_key_env": "NEURALWATT_API_KEY",
+        }
+        qwen_nw_tuple = {
+            "family": "qwen",
+            "expected_provider": "qwen",
+            "serving_provider": "neuralwatt",
+            "opencode_provider_id": "neuralwatt",
+            "expected_model": QWEN_MODEL,
+            "model_ref": QWEN_MODEL_REF,
+            "base_url_env": "NEURALWATT_BASE_URL",
+            "api_key_env": "NEURALWATT_API_KEY",
+        }
+
+        # Dispatcher-driven F38 cases run against an EXTERNAL adopter root
+        # (outside the framework checkout) so OpenCode's write-messages and
+        # the promoted-path receipt are short adopter-relative paths — both
+        # the realistic adopter layout AND keeps the framework-submodule
+        # containment guard (which rejects an adopter nested in the framework)
+        # and the redaction high-entropy heuristic happy.
+        with tempfile.TemporaryDirectory(prefix="f38-adopter-") as f38_td:
+            f38_root = Path(f38_td)
+
+            def adopter(case: str) -> Path:
+                d = f38_root / case
+                d.mkdir(parents=True, exist_ok=True)
+                return d
+
+            # Happy path (write-message discovery) + real dogfood tuple + qwen.
+            run_f38_promote(failures, adopter("happy"), stub, "happy-glm-zai", glm_zai_tuple, emit_path=True)
+            run_f38_promote(failures, adopter("dogfood"), stub, "dogfood-glm-neuralwatt", glm_nw_tuple, emit_path=True)
+            run_f38_promote(failures, adopter("qwen"), stub, "qwen-neuralwatt", qwen_nw_tuple, emit_path=True)
+            # Bounded-set discovery (no parseable write-message).
+            run_f38_promote(failures, adopter("bounded"), stub, "bounded-glm", glm_zai_tuple, emit_path=False)
+            # Direct write to the expected artifact -> worker_file (no promotion).
+            run_f38_worker_file(failures, adopter("direct"), stub, "direct-glm", glm_zai_tuple)
+            # Existing stdout->F36 promotion still works (regression).
+            run_f38_stdout_unaffected(failures, adopter("stdout"), stub, "stdout-glm", glm_zai_tuple)
+
+            # Reject by CONTENT (fail closed -> malformed-output, no promotion).
+            run_f38_reject_body(
+                failures, adopter("nonverdict"), stub, "nonverdict", glm_zai_tuple,
+                body="This file is not verdict-shaped at all.\n",
+            )
+            run_f38_reject_body(
+                failures, adopter("secret"), stub, "secret-leak", glm_zai_tuple,
+                body=verdict_text(
+                    "OpenCode verdict with a leaked secret",
+                    family="glm",
+                    leak="Authorization: Bearer f38leaktoken1234567890",
+                ),
+            )
+            run_f38_reject_body(
+                failures, adopter("frontmatter"), stub, "frontmatter-mismatch", glm_zai_tuple,
+                # shape-valid, but frontmatter family != intent family (glm).
+                body=verdict_text("OpenCode verdict, wrong family", family="gemini"),
+            )
+
+            # Reject by PATH (containment / symlink gates). Announce paths
+            # are kept SHORT so the failed receipt's raw_output (which echoes
+            # the announced path) stays low-entropy — a real adopter's paths
+            # are short too; long random paths are a fixture-only artifact.
+            def _prestage_outside(adopter_dir, dispatch_id, artifact):
+                # Verdict-shaped file OUTSIDE the adopter root (absolute).
+                evil = Path("/tmp/f38o.md")
+                evil.write_text(verdict_text("Out-of-root verdict", family="glm"), encoding="utf-8")
+                return "/tmp/f38o.md", lambda: evil.unlink(missing_ok=True)
+
+            def _prestage_traversal(adopter_dir, dispatch_id, artifact):
+                # Verdict-shaped file in the adopter's PARENT, announced via a
+                # short relative path with .. that escapes the adopter root.
+                evil = adopter_dir.parent / "f38t.md"
+                evil.write_text(verdict_text("Traversal verdict", family="glm"), encoding="utf-8")
+                return "../f38t.md", lambda: evil.unlink(missing_ok=True)
+
+            def _prestage_symlink(adopter_dir, dispatch_id, artifact):
+                # In-root symlink whose target is a verdict file OUTSIDE root.
+                target = Path("/tmp/f38s.md")
+                target.write_text(verdict_text("Symlink target verdict", family="glm"), encoding="utf-8")
+                link = artifact.parent / "x.review.md"
+                link.parent.mkdir(parents=True, exist_ok=True)
+                if link.exists() or link.is_symlink():
+                    link.unlink()
+                link.symlink_to(target)
+                return "review-board/x.review.md", lambda: (
+                    link.unlink(missing_ok=True),
+                    target.unlink(missing_ok=True),
+                )
+
+            run_f38_reject_path(failures, adopter("outside"), stub, "outside-root", glm_zai_tuple, prestage=_prestage_outside)
+            run_f38_reject_path(failures, adopter("traversal"), stub, "traversal", glm_zai_tuple, prestage=_prestage_traversal)
+            run_f38_reject_path(failures, adopter("symlink"), stub, "symlink-escape", glm_zai_tuple, prestage=_prestage_symlink)
+            # Reject a STALE pre-existing sibling (freshness gate) and a
+            # destination whose PARENT was symlinked mid-run (dest TOCTOU).
+            run_f38_reject_stale(failures, adopter("stale"), stub, "stale-sibling", glm_zai_tuple)
+            run_f38_reject_dest_symlink(failures, adopter("destsym"), stub, "dest-parent-symlink", glm_zai_tuple)
+
+        # ---- F38 verifier forgery rejections (static result mutation) -----
+        # Baseline: a legitimately-promoted result verifies OK.
+        ok_intent, ok_result = build_case(
+            tmp_root, "f38-static-ok",
+            result_extra={
+                "artifact_source": F38_PROMOTE_SOURCE,
+                "opencode_promoted_artifact_path": "review-board/s3-f38-static-ok.review.md",
+                "opencode_promoted_artifact_sha256": ZERO_SHA,
+            },
+        )
+        run_verified(failures, "f38-static-ok", 0, ok_intent, ok_result)
+
+        # (a) missing opencode_promoted_artifact_sha256.
+        miss_intent, miss_result = build_case(
+            tmp_root, "f38-forge-missing-sha",
+            result_extra={
+                "artifact_source": F38_PROMOTE_SOURCE,
+                "opencode_promoted_artifact_path": "review-board/s3-f38-forge-missing-sha.review.md",
+            },
+        )
+        run_verified(
+            failures, "f38-forge-missing-sha", 1, miss_intent, miss_result,
+            needles=["opencode_promoted_artifact_sha256"],
+        )
+        # (b) promoted path outside the adopter root.
+        out_intent, out_result = build_case(
+            tmp_root, "f38-forge-outside",
+            result_extra={
+                "artifact_source": F38_PROMOTE_SOURCE,
+                "opencode_promoted_artifact_sha256": ZERO_SHA,
+                "opencode_promoted_artifact_path": "/etc/passwd",
+            },
+        )
+        run_verified(
+            failures, "f38-forge-outside", 1, out_intent, out_result,
+            needles=["outside the adopter root"],
+        )
+        # (c) F38 source on a route that is NOT a verified OpenCode advisory route.
+        noroute_intent, noroute_result = build_case(
+            tmp_root, "f38-forge-noroute",
+            result_extra={
+                "artifact_source": F38_PROMOTE_SOURCE,
+                "opencode_promoted_artifact_sha256": ZERO_SHA,
+                "opencode_promoted_artifact_path": "review-board/s3-f38-forge-noroute.review.md",
+            },
+            result_drop_keys=["opencode_advisory_route"],
+        )
+        run_verified(
+            failures, "f38-forge-noroute", 1, noroute_intent, noroute_result,
+            needles=["verified OpenCode advisory route"],
+        )
+        # (d) final artifact not verdict-shaped on disk.
+        nshape_intent, nshape_result = build_case(
+            tmp_root, "f38-forge-nonverdict",
+            result_extra={
+                "artifact_source": F38_PROMOTE_SOURCE,
+                "opencode_promoted_artifact_sha256": ZERO_SHA,
+                "opencode_promoted_artifact_path": "review-board/s3-f38-forge-nonverdict.review.md",
+            },
+        )
+        # Overwrite the on-disk artifact with junk + realign artifact_sha256
+        # so the hash check passes and the verdict-shape gate is what fires.
+        junk_artifact = tmp_root / "f38-forge-nonverdict" / "review-board" / "s3-f38-forge-nonverdict.md"
+        junk_artifact.write_text("not a verdict at all\n", encoding="utf-8")
+        nshape_doc = yaml.safe_load(nshape_result.read_text(encoding="utf-8"))
+        nshape_doc["results"][0]["artifact_sha256"] = result_sha(junk_artifact)
+        write_yaml(nshape_result, nshape_doc)
+        run_verified(
+            failures, "f38-forge-nonverdict", 1, nshape_intent, nshape_result,
+            needles=["not verdict-shaped on disk"],
+        )
+        # (e) F38 provenance present WITHOUT artifact_source=opencode_written_file_promoted.
+        prov_intent, prov_result = build_case(
+            tmp_root, "f38-forge-prov-no-source",
+            result_extra={
+                "opencode_promoted_artifact_sha256": ZERO_SHA,
+                "opencode_promoted_artifact_path": "review-board/s3-f38-forge-prov-no-source.review.md",
+            },
+        )
+        run_verified(
+            failures, "f38-forge-prov-no-source", 1, prov_intent, prov_result,
+            needles=["without artifact_source=opencode_written_file_promoted"],
+        )
 
     if failures:
         print("FAIL model-routing-opencode-fixture:", ", ".join(failures), file=sys.stderr)

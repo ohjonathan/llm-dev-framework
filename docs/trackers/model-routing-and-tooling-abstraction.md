@@ -215,3 +215,47 @@ Code Router in S5 exploration and keep v2 route-planner feedback in `docs/v2/`.
 Residual notes: normalized trigger/raw-body asymmetry fails closed, and static
 verification binds env names rather than runtime env values, preserving the
 `self-asserted-router` strict-P3 boundary.
+
+S4b OpenCode artifact-path dogfood fix is implemented on
+`codex/opencode-artifact-path-dogfood-fix` as feature F38 (OpenCode advisory
+written-file promotion). Live dogfood showed OpenCode, being an agentic CLI,
+writing its verdict to a sibling file (e.g. `<dispatch-id>.review.md`) under the
+adopter root while streaming only write-chatter to stdout, so the expected
+`--artifact-path` stayed empty and the dispatcher classified the dispatch
+`malformed-output` even though a valid verdict existed. F38 adds a narrow,
+fail-closed recovery in `dispatch-family-review.sh` that fires only on an
+OpenCode advisory route (`opencode_advisory_route==1`, i.e. the named `glm` and
+`qwen` advisory families) when the CLI exited 0 and the expected artifact is
+missing: it discovers the written file deterministically (explicit `Created
+\`…\``/`Write …`/`Wrote …` stdout messages, then a bounded set of
+`<dispatch-id>.review.md`/`<dispatch-id>.md` at the adopter root and the
+expected artifact's own directory — no recursive scan), validates it for
+verdict-shape, adopter-root containment, no-symlink (no-follow walk),
+freshness (candidate mtime at/after dispatch start, so a stale leftover from a
+re-dispatch reusing the id is never promoted), frontmatter↔intent family/role
+parity, and secret redaction, and — after a destination-side no-follow re-walk
+that refuses to write/delete through a parent symlink the agentic CLI may have
+planted post-validation — only then copies it to the expected artifact path
+with `artifact_source:
+opencode_written_file_promoted` plus `opencode_promoted_artifact_path` and
+`opencode_promoted_artifact_sha256` provenance. Any failed gate keeps the
+existing fail-closed `malformed-output` behavior. `verify-family-dispatch.sh`
+admits the new capture source in the R30-B cross-check and independently
+re-asserts the route, provenance, containment, and on-disk verdict-shape. The
+route stays `self-asserted-router` and is never strict-P3 eligible — F38 also
+hardens the `--append-receipt` gate to refuse OpenCode advisory routes so a
+promoted (or directly written) verdict can never append a strict-P3 lifecycle
+receipt. Verdict-shape validation is not weakened, OpenCode is not made a
+family, historical receipts are not restamped, and the behavior is confined to
+OpenCode advisory routes.
+
+Operator note: OpenCode may write its verdict to a `<dispatch-id>.review.md`
+file instead of the exact `--artifact-path`. The wrapper now promotes that file
+**only** after verdict-shape, adopter-root containment, no-symlink,
+frontmatter-parity, and redaction checks pass; the promoted route remains
+advisory `self-asserted-router` evidence and is never strict-P3 eligible. When
+`NEURALWATT_BASE_URL`/`NEURALWATT_API_KEY` and the `opencode` binary are
+available, validate with
+`PATH="$HOME/.opencode/bin:$PATH" python3 examples/model-routing-neuralwatt-opencode-live-probe.py`
+(the probe covers both the `glm`/`glm-5.2` and `qwen` Neuralwatt targets and
+skips cleanly without the env).

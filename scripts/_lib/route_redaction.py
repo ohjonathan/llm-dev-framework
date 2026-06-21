@@ -258,6 +258,10 @@ RECORD_PATH_FIELDS = frozenset({
     "dispatch_intent_path",
     "dispatch_result_path",
     "expected_artifact",
+    # F38: repo-relative path of the OpenCode-written sibling file the
+    # wrapper validated + promoted. A declared path field (like
+    # artifact_path), not a secret-bearing scalar.
+    "opencode_promoted_artifact_path",
     "output_artifact_path",
     "prompt_path",
     "raw_output_path",

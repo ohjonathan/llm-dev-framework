@@ -3297,6 +3297,13 @@ promoted_artifact_sha256=""
 recovery_caveat=""
 artifact_caveat_path="<expected-artifact>"
 
+# F38 (Issue: OpenCode dogfood artifact path) — provenance for the
+# OpenCode advisory written-file promotion path below. Empty unless the
+# F38 recovery fires (an OpenCode advisory dispatch that wrote a verdict-
+# shaped sibling file instead of the expected --artifact-path).
+opencode_promoted_artifact_path=""
+opencode_promoted_artifact_sha256=""
+
 if [[ $exit_code -ne 0 ]]; then
   artifact_status="failed"
   problems+=("CLI exit_code=$exit_code")
@@ -3475,6 +3482,224 @@ if [[ $exit_code -eq 0 \
     # Re-classify shape for downstream consumers (pre-receipt gate).
     artifact_shape="verdict_shaped"
     artifact_shape_missing=""
+  fi
+fi
+
+# F38 (OpenCode dogfood artifact path): OpenCode advisory written-FILE
+# promotion. OpenCode is an agentic CLI; on the advisory route it often
+# writes its verdict to a SIBLING file under the adopter root
+# (e.g. "<dispatch-id>.review.md") and streams only write-chatter
+# ("Created `…`", "Wrote file successfully") to stdout, leaving the
+# expected --artifact-path empty. F36 above cannot recover this because
+# raw stdout is not itself verdict-shaped; F38 is the sibling-FILE
+# analogue of F36's raw-STDOUT promotion.
+#
+# Precedence: F36 runs first. If stdout was verdict-shaped, F36 already
+# set artifact_status=completed and this block is skipped — so a worker
+# that BOTH streams a verdict AND writes a sibling promotes the stdout
+# (deterministic). F38 fires only for the genuine sibling-file case.
+#
+# Scope: gated on opencode_advisory_route==1 (glm AND qwen advisory
+# routes). The safety perimeter is the validation below — verdict-shape,
+# adopter-root containment, no-symlink (no-follow walk), frontmatter↔
+# intent parity, and secret redaction — identical for both families.
+# The route stays self-asserted-router and is never strict-P3 eligible
+# (the --append-receipt gate refuses opencode_advisory_route below).
+# A detected-but-unrecovered 429 (failed-exit0-non-substantive) is
+# excluded so the throttle still fails closed via the failure-class
+# block (-> rate-limit-429), never as a silent promotion.
+if [[ $exit_code -eq 0 \
+   && "$opencode_advisory_route" == "1" \
+   && "$artifact_status" != "completed" \
+   && "$wrapper_429_classification" != "failed-exit0-non-substantive" ]]; then
+  _f38_result="$(python3 - \
+    "$bundle" "$repo_root" "$dispatch_id" "$family" "$lens" \
+    "$raw_stdout" "$raw_stderr" "$resolved_artifact" "$started_epoch" <<'PY'
+import hashlib
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+bundle, repo_root, dispatch_id, family, role, raw_stdout, raw_stderr, dest, started_epoch = sys.argv[1:10]
+started_epoch = int(started_epoch)
+
+
+def discover_and_promote():
+    sys.path.insert(0, str(Path(bundle) / "scripts" / "_lib"))
+    from verdict_shape import classify_verdict_shape, strip_bounded_leading_preamble
+    from route_redaction import scan_text_for_secrets
+    from adopter_root import assert_path_contained, ContainmentError
+
+    repo_abs = os.path.abspath(repo_root)
+    bt = chr(96)
+
+    def read(path):
+        try:
+            return Path(path).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return ""
+
+    # 1. Deterministic candidate discovery (NO recursive scan):
+    #    (a) explicit OpenCode write-messages on stdout/stderr, then
+    #    (b) a tiny bounded fallback set anchored at the adopter root
+    #        (OpenCode runs with cd "$repo_root" / --dir "$repo_root").
+    streams = read(raw_stdout) + "\n" + read(raw_stderr)
+    candidates = []
+    seen = set()
+
+    def add(p):
+        p = (p or "").strip().strip('"').strip("'")
+        if p and p not in seen:
+            seen.add(p)
+            candidates.append(p)
+
+    # Backtick-quoted path after a write verb: Created `foo.md`, Wrote `foo.md`.
+    for m in re.finditer(
+        r"(?:Created|Wrote|Write|Writing|Saved|Updated|Added)\s+" + bt + r"([^" + bt + r"]+)" + bt,
+        streams,
+    ):
+        add(m.group(1))
+    # Bare path after a write verb, restricted to *.md to avoid grabbing prose.
+    for m in re.finditer(
+        r"(?:Created|Wrote|Write|Writing|Saved|Updated|Added)\s+(\S+\.md)\b",
+        streams,
+    ):
+        add(m.group(1))
+    # Bounded fallback set: anchored at OpenCode's cwd (the adopter root)
+    # AND at the expected artifact's own directory — OpenCode is frequently
+    # told the artifact path in the prompt body and writes a sibling next to
+    # it. Both anchors stay under the adopter root; no recursive scan.
+    dest_dir = os.path.dirname(os.path.abspath(dest))
+    for _base in (repo_abs, dest_dir):
+        add(os.path.join(_base, "{}.review.md".format(dispatch_id)))
+        add(os.path.join(_base, "{}.md".format(dispatch_id)))
+
+    def symlink_in_path(path_abs):
+        # No-follow walk from the adopter root to the leaf: refuse if ANY
+        # component (including the leaf) is a symlink, even one that stays
+        # in-root. F22/F25 parity for an attacker-influenceable path.
+        try:
+            rel = os.path.relpath(path_abs, repo_abs)
+        except ValueError:
+            return True
+        cur = repo_abs
+        for part in rel.split(os.sep):
+            cur = os.path.join(cur, part)
+            if os.path.islink(cur):
+                return True
+        return False
+
+    # Destination-side TOCTOU guard. The agentic OpenCode CLI ran with
+    # adopter-root write access AFTER the dispatch-start F19/F26 validation
+    # of the expected artifact path, so it could have planted a symlink at
+    # a PARENT component of the destination. Re-walk the destination's
+    # components now (no-follow) so the copy below never writes — and
+    # os.remove never deletes — THROUGH a symlink out of the adopter root.
+    dest_abs = os.path.abspath(dest)
+    if symlink_in_path(dest_abs):
+        return {"promote": False, "skips": ["destination path traverses a symlink"]}
+
+    skips = []
+    for cand in candidates:
+        cand_abs = cand if os.path.isabs(cand) else os.path.join(repo_abs, cand)
+        cand_abs = os.path.abspath(cand_abs)  # lexical .. normalization, no symlink follow
+        # Lexical containment first (catches traversal / absolute escapes).
+        try:
+            if os.path.commonpath([repo_abs, cand_abs]) != repo_abs:
+                skips.append("{}: outside adopter root".format(cand))
+                continue
+        except ValueError:
+            skips.append("{}: uncomparable path".format(cand))
+            continue
+        # Realpath containment + framework-submodule rejection (defense in
+        # depth). ValueError covers pathological inputs (e.g. embedded NUL)
+        # that resolve()/commonpath reject — skip the candidate, don't abort.
+        try:
+            assert_path_contained(cand_abs, repo_abs, bundle, command_or_field="F38 candidate")
+        except (ContainmentError, ValueError):
+            skips.append("{}: containment failed".format(cand))
+            continue
+        if symlink_in_path(cand_abs):
+            skips.append("{}: symlink in path".format(cand))
+            continue
+        if not os.path.isfile(cand_abs):
+            continue
+        # Freshness: the candidate must have been written DURING this
+        # dispatch (mtime >= dispatch start). A stale/leftover sibling from
+        # a prior run reusing this dispatch-id — or any pre-existing verdict
+        # file the worker did not produce this run — is not promotable.
+        # Mirrors the F7 stale-artifact mtime gate (int-second comparison).
+        try:
+            if int(os.path.getmtime(cand_abs)) < started_epoch:
+                skips.append("{}: stale (mtime predates dispatch start)".format(cand))
+                continue
+        except OSError:
+            continue
+        raw_text = read(cand_abs)
+        text, _meta = strip_bounded_leading_preamble(raw_text)
+        shape = classify_verdict_shape(text)
+        if shape["shape"] != "verdict_shaped":
+            skips.append("{}: not verdict-shaped ({})".format(cand, shape.get("reason")))
+            continue
+        fm = shape.get("frontmatter") or {}
+        if str(fm.get("family") or "") != family:
+            skips.append("{}: frontmatter family != intent".format(cand))
+            continue
+        if str(fm.get("role") or "") != role:
+            skips.append("{}: frontmatter role != intent".format(cand))
+            continue
+        if scan_text_for_secrets(text, "{} opencode-candidate".format(dispatch_id)):
+            skips.append("{}: redaction violation".format(cand))
+            continue
+        # Promote: write the EXACT validated bytes to the destination so the
+        # promoted bytes equal the validated bytes (no TOCTOU re-read). The
+        # original sibling file is preserved as debugging evidence (copy).
+        promoted = text.encode("utf-8")
+        if os.path.islink(dest) or os.path.exists(dest):
+            os.remove(dest)  # never write through a destination symlink (F22 parity)
+        os.makedirs(os.path.dirname(dest) or ".", exist_ok=True)
+        Path(dest).write_bytes(promoted)
+        digest = "sha256:" + hashlib.sha256(promoted).hexdigest()
+        rel = os.path.relpath(cand_abs, repo_abs)
+        return {"promote": True, "candidate_rel": rel, "sha256": digest}
+
+    return {"promote": False, "skips": skips}
+
+
+try:
+    print(json.dumps(discover_and_promote()))
+except Exception as _exc:  # noqa: BLE001 — fail closed, never crash the wrapper
+    # The wrapper runs under `set -euo pipefail`; an unhandled error here
+    # must NOT abort the dispatch. Emit a no-promotion verdict so the
+    # dispatch falls through to the existing malformed-output classifier.
+    print(json.dumps({"promote": False, "error": type(_exc).__name__}))
+PY
+)"
+  if [[ "$(printf '%s' "$_f38_result" | python3 -c 'import sys,json; print("yes" if json.loads(sys.stdin.read()).get("promote") else "no")')" == "yes" ]]; then
+    opencode_promoted_artifact_path="$(printf '%s' "$_f38_result" | python3 -c 'import sys,json; print(json.loads(sys.stdin.read())["candidate_rel"])')"
+    opencode_promoted_artifact_sha256="$(printf '%s' "$_f38_result" | python3 -c 'import sys,json; print(json.loads(sys.stdin.read())["sha256"])')"
+    artifact_source="opencode_written_file_promoted"
+    artifact_status="completed"
+    artifact_shape="verdict_shaped"
+    artifact_shape_missing=""
+    # The promoted source path lives in opencode_promoted_artifact_path;
+    # keep the caveat path-free so the result-row redaction scan never
+    # mistakes a long repo path for a high-entropy secret token.
+    recovery_caveat="opencode_written_file_promoted"
+    # Clear the artifact-miss / F35 shape-gate problems now satisfied by
+    # the promoted sibling file; preserve unrelated diagnostics (mirrors
+    # F36's filtered_problems loop).
+    filtered_problems=()
+    for _p in "${problems[@]}"; do
+      case "$_p" in
+        "expected artifact not produced"*) continue ;;
+        "F35 shape gate:"*)                continue ;;
+      esac
+      filtered_problems+=("$_p")
+    done
+    problems=("${filtered_problems[@]+"${filtered_problems[@]}"}")
   fi
 fi
 
@@ -3975,6 +4200,7 @@ python3 - \
   "$opencode_evidence_trust_tier" "$opencode_endpoint_hash" \
   "$opencode_endpoint_label" "$opencode_command_env_redacted_json" \
   "$opencode_provider_config_redacted_json" \
+  "$opencode_promoted_artifact_path" "$opencode_promoted_artifact_sha256" \
 <<'PY'
 import sys, yaml, os, json, tempfile, shutil
 (_script, result_file,
@@ -4012,7 +4238,8 @@ import sys, yaml, os, json, tempfile, shutil
  opencode_serving_provider, opencode_wire_protocol,
  opencode_evidence_trust_tier, opencode_endpoint_hash,
  opencode_endpoint_label, opencode_command_env_redacted_json,
- opencode_provider_config_redacted_json) = sys.argv
+ opencode_provider_config_redacted_json,
+ opencode_promoted_artifact_path, opencode_promoted_artifact_sha256) = sys.argv
 
 entry = {
     "dispatch_id": dispatch_id,
@@ -4134,6 +4361,12 @@ if opencode_advisory_route_str == "1":
         entry["provider_config_redacted"] = {}
     if opencode_failure_class:
         entry["opencode_dispatch_failure_class"] = opencode_failure_class
+    # F38 — OpenCode advisory written-file promotion provenance. Present
+    # only when the F38 recovery promoted a verdict-shaped sibling file.
+    if opencode_promoted_artifact_path:
+        entry["opencode_promoted_artifact_path"] = opencode_promoted_artifact_path
+    if opencode_promoted_artifact_sha256:
+        entry["opencode_promoted_artifact_sha256"] = opencode_promoted_artifact_sha256
 
 # v1.10.0 Slice 5 — AGY → Gemini intent fallback contract. When the
 # wrapper executed a policy-authorized fallback per
@@ -4232,7 +4465,20 @@ trap - EXIT
 # extra hashing needed). Honest-provenance note: receipts are
 # unsigned; HMAC / GitHub attestation is the CI hardening path.
 
-if [[ -n "$append_receipt" && "$artifact_status" == "completed" && "$exit_code" -eq 0 ]]; then
+if [[ -n "$append_receipt" && "$opencode_advisory_route" == "1" ]]; then
+  # F38 / S3–S4 invariant: OpenCode advisory routes are self-asserted-
+  # router evidence and are NEVER strict-P3 eligible (proposal §4.4), so
+  # they cannot append a strict-P3 lifecycle receipt — not for a directly
+  # written artifact, and especially not for an F38-promoted sibling
+  # file. The advisory dispatch result was already written to the result
+  # file above; only the receipt append is skipped. Emitted as a loud
+  # INFO (not a hard error) so an advisory dogfood dispatch that passes
+  # --append-receipt still exits 0 with an honest, non-strict receipt-less
+  # result. This also closes the latent pre-F38 path where a directly
+  # written verdict-shaped OpenCode artifact would have appended a
+  # strict-P3 receipt for a self-asserted-router route.
+  echo "dispatch-family-review: skipping --append-receipt — OpenCode advisory route (self-asserted-router) is not strict-P3 eligible; no lifecycle receipt appended." >&2
+elif [[ -n "$append_receipt" && "$artifact_status" == "completed" && "$exit_code" -eq 0 ]]; then
   # F35 (v1.7.0, Issue #17): pre-receipt strict shape gate. Even after
   # the artifact_status decision marks the dispatch completed, refuse
   # to append a strict-P3 receipt if the artifact at this moment is

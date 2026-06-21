@@ -231,6 +231,9 @@ _rr = _load_lib_module(bundle / "scripts" / "_lib", "route_redaction")
 validate_record_redaction = _rr.validate_record_redaction
 record_requires_file_scan = _rr.record_requires_file_scan
 scan_text_for_secrets = _rr.scan_text_for_secrets
+# F38: reused to assert a promoted OpenCode sibling file is verdict-shaped.
+_vs = _load_lib_module(bundle / "scripts" / "_lib", "verdict_shape")
+classify_verdict_shape = _vs.classify_verdict_shape
 
 
 def detect_repo_root(bundle_path, intent_path):
@@ -2632,7 +2635,11 @@ for d in dispatches:
             _is_opencode = fam in {"glm", "qwen"} and res.get("execution_cli") == "opencode"
             _must_capture = (_writes is False) or _is_agy or _is_opencode
             _src = res.get("artifact_source")
-            _CAPTURE = {"raw_stdout", "raw_transcript_promoted"}
+            # F38: opencode_written_file_promoted is a legitimate wrapper
+            # capture source for OpenCode advisory routes (the wrapper
+            # validated + promoted a verdict-shaped sibling file the CLI
+            # wrote). Its own integrity is enforced by the F38 block below.
+            _CAPTURE = {"raw_stdout", "raw_transcript_promoted", "opencode_written_file_promoted"}
             if _must_capture and _src not in _CAPTURE:
                 _why = (
                     "execution_cli=agy (the AGY substrate always captures stdout)"
@@ -2856,6 +2863,61 @@ for d in dispatches:
         and bool(res.get("endpoint_origin_hash"))
         and bool(res.get("endpoint_origin_label"))
     )
+    # F38 promotion-integrity (independent of exp_cli so a NON-OpenCode
+    # forgery is still caught). artifact_source=opencode_written_file_
+    # promoted is only legitimate on a completed OpenCode advisory route,
+    # with well-formed provenance and an adopter-root-contained source
+    # path. The promoted artifact's verdict-shape is asserted in the
+    # completed-artifact branch below; its hash + secret scan are already
+    # covered by the generic artifact re-hash / redaction scan.
+    _f38_promoted = res.get("artifact_source") == "opencode_written_file_promoted"
+    _f38_has_prov = bool(res.get("opencode_promoted_artifact_path")) or bool(
+        res.get("opencode_promoted_artifact_sha256")
+    )
+    if _f38_promoted:
+        if not (
+            result_is_opencode_advisory_route
+            and res.get("opencode_advisory_route") is True
+        ):
+            add_problem(
+                "F38: artifact_source=opencode_written_file_promoted is only valid "
+                "on a verified OpenCode advisory route"
+            )
+        if res_status != "completed":
+            add_problem(
+                "F38: artifact_source=opencode_written_file_promoted requires status=completed"
+            )
+        _f38_sha = str(res.get("opencode_promoted_artifact_sha256") or "")
+        if not re.match(r"^sha256:[0-9a-f]{64}$", _f38_sha):
+            add_problem(
+                "F38: opencode_written_file_promoted requires a well-formed "
+                "opencode_promoted_artifact_sha256 (sha256:<64-hex>)"
+            )
+        _f38_path = str(res.get("opencode_promoted_artifact_path") or "")
+        if not _f38_path:
+            add_problem(
+                "F38: opencode_written_file_promoted requires opencode_promoted_artifact_path"
+            )
+        else:
+            _ar = os.path.abspath(str(repo_root))
+            _pn = _f38_path if os.path.isabs(_f38_path) else os.path.join(_ar, _f38_path)
+            _pn = os.path.abspath(_pn)
+            try:
+                if os.path.commonpath([_ar, _pn]) != _ar:
+                    add_problem(
+                        "F38: opencode_promoted_artifact_path resolves outside the "
+                        f"adopter root: {_f38_path}"
+                    )
+            except ValueError:
+                add_problem(
+                    "F38: opencode_promoted_artifact_path is not comparable to the "
+                    f"adopter root: {_f38_path}"
+                )
+    elif _f38_has_prov:
+        add_problem(
+            "F38: opencode_promoted_artifact_* present without "
+            "artifact_source=opencode_written_file_promoted"
+        )
     if str(exp_cli or "").lower() == "opencode" or str(res.get("execution_cli") or "").lower() == "opencode":
         if not result_is_opencode_advisory_route:
             add_problem(
@@ -3493,6 +3555,17 @@ for d in dispatches:
             artifact_text = resolved_artifact.read_text(encoding="utf-8", errors="replace")
             for redaction_problem in scan_text_for_secrets(artifact_text, f"{did} artifact"):
                 add_problem(f"route-redaction: {redaction_problem}")
+
+        # F38: a promoted OpenCode sibling file must itself be verdict-
+        # shaped on disk (the wrapper validated shape before promotion;
+        # this re-asserts it independently so a forged receipt naming a
+        # non-verdict artifact is rejected).
+        if res.get("artifact_source") == "opencode_written_file_promoted":
+            _f38_disk = resolved_artifact.read_text(encoding="utf-8", errors="replace")
+            if classify_verdict_shape(_f38_disk).get("shape") != "verdict_shaped":
+                add_problem(
+                    "F38: promoted OpenCode artifact is not verdict-shaped on disk"
+                )
 
         is_gemini_external_cli = fam == "gemini" and not is_orch_consolidation
         is_legacy_gemini = is_gemini_external_cli and is_legacy_gemini_stdout_result(res)
