@@ -2893,6 +2893,17 @@ for d in dispatches:
                 "F38: opencode_written_file_promoted requires a well-formed "
                 "opencode_promoted_artifact_sha256 (sha256:<64-hex>)"
             )
+        # The promoted bytes ARE the final artifact (the wrapper copies the
+        # validated candidate verbatim to the expected path), so the
+        # promoted-artifact digest must equal artifact_sha256 — which is in
+        # turn bound to the on-disk bytes by the B5 hash check below. Binding
+        # it here stops a forged receipt from pairing a real artifact with an
+        # arbitrary well-formed promoted digest.
+        elif _f38_sha != str(res.get("artifact_sha256") or ""):
+            add_problem(
+                "F38: opencode_promoted_artifact_sha256 must equal artifact_sha256 "
+                "(the promoted file is the final artifact)"
+            )
         _f38_path = str(res.get("opencode_promoted_artifact_path") or "")
         if not _f38_path:
             add_problem(

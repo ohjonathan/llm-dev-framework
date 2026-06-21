@@ -241,7 +241,9 @@ opencode_written_file_promoted` plus `opencode_promoted_artifact_path` and
 `opencode_promoted_artifact_sha256` provenance. Any failed gate keeps the
 existing fail-closed `malformed-output` behavior. `verify-family-dispatch.sh`
 admits the new capture source in the R30-B cross-check and independently
-re-asserts the route, provenance, containment, and on-disk verdict-shape. The
+re-asserts the route, provenance (including binding
+`opencode_promoted_artifact_sha256` to `artifact_sha256`, since the promoted
+file IS the final artifact), containment, and on-disk verdict-shape. The
 route stays `self-asserted-router` and is never strict-P3 eligible — F38 also
 hardens the `--append-receipt` gate to refuse OpenCode advisory routes so a
 promoted (or directly written) verdict can never append a strict-P3 lifecycle

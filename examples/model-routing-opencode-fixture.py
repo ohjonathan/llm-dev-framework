@@ -2328,16 +2328,34 @@ def main() -> int:
             run_f38_reject_dest_symlink(failures, adopter("destsym"), stub, "dest-parent-symlink", glm_zai_tuple)
 
         # ---- F38 verifier forgery rejections (static result mutation) -----
-        # Baseline: a legitimately-promoted result verifies OK.
+        # Baseline: a legitimately-promoted result verifies OK. The promoted
+        # digest must equal artifact_sha256 (the promoted file IS the final
+        # artifact), so bind it to the build_case artifact hash.
         ok_intent, ok_result = build_case(
             tmp_root, "f38-static-ok",
             result_extra={
                 "artifact_source": F38_PROMOTE_SOURCE,
                 "opencode_promoted_artifact_path": "review-board/s3-f38-static-ok.review.md",
-                "opencode_promoted_artifact_sha256": ZERO_SHA,
             },
         )
+        _ok_doc = yaml.safe_load(ok_result.read_text(encoding="utf-8"))
+        _ok_doc["results"][0]["opencode_promoted_artifact_sha256"] = _ok_doc["results"][0]["artifact_sha256"]
+        write_yaml(ok_result, _ok_doc)
         run_verified(failures, "f38-static-ok", 0, ok_intent, ok_result)
+
+        # (a0) promoted digest is well-formed but does NOT match artifact_sha256.
+        mm_intent, mm_result = build_case(
+            tmp_root, "f38-forge-sha-mismatch",
+            result_extra={
+                "artifact_source": F38_PROMOTE_SOURCE,
+                "opencode_promoted_artifact_path": "review-board/s3-f38-forge-sha-mismatch.review.md",
+                "opencode_promoted_artifact_sha256": "sha256:" + ("a" * 64),
+            },
+        )
+        run_verified(
+            failures, "f38-forge-sha-mismatch", 1, mm_intent, mm_result,
+            needles=["must equal artifact_sha256"],
+        )
 
         # (a) missing opencode_promoted_artifact_sha256.
         miss_intent, miss_result = build_case(
