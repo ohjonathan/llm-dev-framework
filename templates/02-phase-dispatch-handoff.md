@@ -1182,7 +1182,7 @@ is retired for v1.10.0 and replaced by G-scope-1.5: future verifier
 edits must cite a named substrate exception schema and fixture
 matrix (F8a/F8b are the current pair).
 
-### OpenCode advisory route substrate (S3/S4a)
+### OpenCode advisory route substrate (S3/S4a/S4)
 
 OpenCode is supported only as an advisory OpenAI-compatible
 execution CLI substrate. It is never a review family, never a
@@ -1229,6 +1229,25 @@ opencode_api_key_env: NEURALWATT_API_KEY
 endpoint_origin_label: neuralwatt
 ```
 
+The accepted S4 Neuralwatt/GLM advisory tuple is:
+
+```yaml
+family: glm
+expected_provider: glm
+expected_cli: opencode
+expected_model: glm-5.2
+advisory_only: true
+advisory_mode: route
+serving_provider: neuralwatt
+wire_protocol: openai-compatible
+evidence_trust_tier: self-asserted-router
+opencode_provider_id: neuralwatt
+opencode_model_ref: neuralwatt/glm-5.2
+opencode_base_url_env: NEURALWATT_BASE_URL
+opencode_api_key_env: NEURALWATT_API_KEY
+endpoint_origin_label: neuralwatt
+```
+
 The wrapper owns argv and invokes:
 
 ```text
@@ -1238,7 +1257,7 @@ opencode run --model <provider/model-id> --dir <repo-root> <prompt>
 It passes isolated inline `OPENCODE_CONFIG_CONTENT` for the selected
 provider/model. Config values must reference env vars such as
 `OPENCODE_BASE_URL`/`OPENCODE_API_KEY` for generic fixtures or
-`NEURALWATT_BASE_URL`/`NEURALWATT_API_KEY` for the S4a Neuralwatt
+`NEURALWATT_BASE_URL`/`NEURALWATT_API_KEY` for the S4a/S4 Neuralwatt
 route; receipts may record only redacted env/config metadata plus
 endpoint hash/label audit data. Raw API keys, bearer tokens,
 secret-bearing endpoint URLs, stderr leaks, raw-output leaks, prompt
@@ -1248,11 +1267,14 @@ leaks, or artifact leaks fail closed.
 must match `opencode_provider_id`; the model id must match the declared
 family lineage. S4a accepts safe slash-separated Neuralwatt Qwen model
 ids after the provider prefix, for example
-`neuralwatt/Qwen/Qwen3-Coder-480B-A35B-Instruct`.
+`neuralwatt/Qwen/Qwen3-Coder-480B-A35B-Instruct`. S4 GLM accepts the
+provider/model wrapper `neuralwatt/glm-5.2`, but the GLM model segment
+itself must remain a clean GLM id without slash-separated provider or
+family laundering.
 
 OpenCode stdout is captured and promoted through the existing
 verdict-shape gate. Non-verdict stdout fails closed even if the
-process exits 0. Failed S3/S4a dispatches must classify into one of:
+process exits 0. Failed S3/S4a/S4 dispatches must classify into one of:
 `missing-auth`, `auth-401-403`, `not-found-404`, `rate-limit-429`,
 `server-5xx`, `timeout`, or `malformed-output`.
 
@@ -1267,7 +1289,11 @@ metadata, and a realpath stem of exactly `opencode`. Qwen routes must
 also declare `serving_provider: neuralwatt`,
 `opencode_provider_id: neuralwatt`, `opencode_base_url_env:
 NEURALWATT_BASE_URL`, and `opencode_api_key_env:
-NEURALWATT_API_KEY`. Any
+NEURALWATT_API_KEY`. GLM routes claiming Neuralwatt must also declare
+`serving_provider: neuralwatt`, `opencode_provider_id: neuralwatt`,
+`opencode_base_url_env: NEURALWATT_BASE_URL`, `opencode_api_key_env:
+NEURALWATT_API_KEY`, `endpoint_origin_label: neuralwatt`, and matching
+`provider_config_redacted` metadata. Any
 `first-party-native` OpenCode receipt, missing trust tier, missing
 endpoint audit, non-advisory strict entry, `family: opencode`, or
 `family: neuralwatt` fails closed.

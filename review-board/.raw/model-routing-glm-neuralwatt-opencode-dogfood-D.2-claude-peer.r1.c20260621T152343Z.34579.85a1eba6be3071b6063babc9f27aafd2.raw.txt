@@ -1,0 +1,21 @@
+The artifact passes both gates: `verify-dispatch-shape.sh` reports `OK — verdict_shaped (verdict: approve)` and `verify-frontmatter.sh` is clean.
+
+## Summary
+
+I completed the D.2 Claude peer review of the S4 GLM + Neuralwatt + OpenCode advisory dogfood and wrote the verdict artifact to `review-board/model-routing-glm-neuralwatt-opencode-dogfood-D.2-claude-peer.md`.
+
+**Verdict: Approve** (recommendation-only, one LOW non-blocking note).
+
+**Root cause of the prior `shape_invalid` receipts:** the existing draft of this artifact had its verdict qualifier appended directly to the verdict word line (`Approve — recommendation-only, with one LOW...`), which fails the verdict-shape gate. The gate requires the first nonblank line under `## Verdict` to be a *bare* vocabulary word. I fixed it to a bare `Approve` and moved the qualifier into a following paragraph — now `verify-dispatch-shape.sh` returns `OK — verdict_shaped (verdict: approve)`.
+
+**What I verified by static inspection (evidence cap honored):**
+- **GLM lineage** — enforced symmetrically on intent (dispatcher `same_family_model`, no internal `/`, `glm-`/`glm` only) and result side across every model field; fixture-pinned.
+- **Slash + inverse-slash laundering** — `neuralwatt/glm-5.2/qwen3` and `neuralwatt/qwen3/glm-5.2` both fail because the model segment retains a `/`; pinned at verifier and wrapper.
+- **Neuralwatt-as-serving-provider** — `family: neuralwatt` rejected at dispatcher and verifier; the GLM-Neuralwatt tuple is locked all-or-nothing (serving_provider/provider_id/env/label), and `execution_provider: neuralwatt` cardinality drift is rejected.
+- **OpenCode-as-tooling** — `family: opencode` rejected; admitted only as `execution_cli: opencode`; schema fences top-level `cli_capability_matrix.opencode`.
+- **Redaction** — `NEURALWATT_API_KEY`/`NEURALWATT_BASE_URL` in `SECRET_NAME_EXACT`; all four file surfaces scanned; fails closed.
+- **Failure classes** — closed, state-bound enum.
+- **Live-probe** — skips cleanly (rc 0) on missing env, Qwen only via explicit operator env, shape-only verification.
+- **Governance boundary** — `self-asserted-router` not in `STRICT_P3_ELIGIBLE_TRUST_TIERS`; `strict_p3_certified: false`; advisory non-gating.
+
+**One LOW observation** (preserved from the strong existing draft, independently confirmed): the schema's `propertyNames.not.enum` fences `agy` and `opencode` but not `neuralwatt` — non-exploitable dead config since cardinality is sourced from `family`/`execution_provider` (both hard-reject `neuralwatt`), flagged only as defense-in-depth symmetry.
