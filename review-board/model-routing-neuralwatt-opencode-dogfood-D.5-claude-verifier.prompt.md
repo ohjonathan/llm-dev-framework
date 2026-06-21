@@ -11,14 +11,38 @@ Confirm whether the implementation enforces Qwen lineage, Neuralwatt metadata,
 OpenCode tooling boundaries, redaction, failure classes, live-probe skip behavior,
 and recommendation-only governance with `strict_p3_certified: false`.
 
-Write the verifier artifact to:
+Your entire final response must be the complete verifier artifact. If you write
+the artifact file directly, it must satisfy the same shape. The artifact must
+begin with this YAML frontmatter:
 
-`review-board/model-routing-neuralwatt-opencode-dogfood-D.5-claude-verifier.md`
-
+```yaml
 ---
 phase: D.5
 role: verifier
 family: claude
 deliverable_id: model-routing-neuralwatt-opencode-dogfood
-evidence_cap: static-inspection
+status: completed
+evidence_labels_used:
+  - static-inspection
 ---
+```
+
+Then include:
+
+- `# S4a Neuralwatt OpenCode Dogfood D.5 Claude Verifier`
+- `## Verdict`
+- one bare verdict word on the next nonblank line: `Approve`, `Request changes`, `Reject`, or `Concur`
+- consolidation/verification sections after the bare verdict
+
+Do not put labels, punctuation, or explanation on the verdict word line. For
+example, use:
+
+```markdown
+## Verdict
+
+Approve
+
+Recommendation-only evidence...
+```
+
+not `Approve as recommendation-only evidence`.
