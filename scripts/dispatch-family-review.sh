@@ -821,7 +821,7 @@ def same_family_model(family_value, value):
     if not model_value:
         return False
     if family_value == "glm":
-        return model_value == "glm" or model_value.startswith("glm-")
+        return "/" not in model_value and (model_value == "glm" or model_value.startswith("glm-"))
     if family_value == "qwen":
         parts = model_value.split("/")
         return bool(parts) and all(
@@ -846,6 +846,18 @@ if trust_tier != "self-asserted-router":
     problems.append("evidence_trust_tier must be 'self-asserted-router'")
 if family not in {"glm", "qwen"}:
     problems.append("OpenCode advisory route family must be one of: glm, qwen")
+serving_provider_norm = str(serving_provider or "").strip().lower()
+provider_id_norm = str(provider_id or "").strip().lower()
+endpoint_label_norm = str(endpoint_label or "").strip().lower()
+base_url_env_norm = str(base_url_env or "").strip()
+api_key_env_norm = str(api_key_env or "").strip()
+glm_neuralwatt_route = family == "glm" and (
+    serving_provider_norm == "neuralwatt"
+    or provider_id_norm == "neuralwatt"
+    or base_url_env_norm == "NEURALWATT_BASE_URL"
+    or api_key_env_norm == "NEURALWATT_API_KEY"
+    or endpoint_label_norm == "neuralwatt"
+)
 if family == "qwen" and serving_provider != "neuralwatt":
     problems.append("family=qwen OpenCode advisory route requires serving_provider=neuralwatt")
 if family == "qwen" and provider_id != "neuralwatt":
@@ -854,6 +866,16 @@ if family == "qwen" and base_url_env != "NEURALWATT_BASE_URL":
     problems.append("family=qwen OpenCode advisory route requires opencode_base_url_env=NEURALWATT_BASE_URL")
 if family == "qwen" and api_key_env != "NEURALWATT_API_KEY":
     problems.append("family=qwen OpenCode advisory route requires opencode_api_key_env=NEURALWATT_API_KEY")
+if glm_neuralwatt_route and serving_provider != "neuralwatt":
+    problems.append("family=glm Neuralwatt OpenCode advisory route requires serving_provider=neuralwatt")
+if glm_neuralwatt_route and provider_id != "neuralwatt":
+    problems.append("family=glm Neuralwatt OpenCode advisory route requires opencode_provider_id=neuralwatt")
+if glm_neuralwatt_route and base_url_env != "NEURALWATT_BASE_URL":
+    problems.append("family=glm Neuralwatt OpenCode advisory route requires opencode_base_url_env=NEURALWATT_BASE_URL")
+if glm_neuralwatt_route and api_key_env != "NEURALWATT_API_KEY":
+    problems.append("family=glm Neuralwatt OpenCode advisory route requires opencode_api_key_env=NEURALWATT_API_KEY")
+if glm_neuralwatt_route and endpoint_label != "neuralwatt":
+    problems.append("family=glm Neuralwatt OpenCode advisory route requires endpoint_origin_label=neuralwatt")
 if model == "auto" or not model:
     problems.append(f"expected_model/logical --model must be a concrete {family.upper()} model_id")
 elif not same_family_model(family, model):
@@ -862,7 +884,7 @@ if not model_ref or "/" not in model_ref:
     problems.append("opencode_model_ref must be provider/model")
 else:
     model_ref_provider, model_ref_model = model_ref.split("/", 1)
-    if model_ref_provider != provider_id:
+    if model_ref_provider.strip().lower() != provider_id_norm:
         problems.append("opencode_provider_id must match opencode_model_ref provider prefix")
     if not safe_model_ref_model(model_ref_model):
         problems.append("opencode_model_ref model segment has invalid characters")
@@ -1689,7 +1711,7 @@ def same_family_model(family, model):
     if family == "gpt":
         return m == "gpt" or m.startswith("gpt-")
     if family == "glm":
-        return m == "glm" or m.startswith("glm-")
+        return "/" not in m and (m == "glm" or m.startswith("glm-"))
     if family == "qwen":
         parts = m.split("/")
         return bool(parts) and all(
@@ -3948,6 +3970,7 @@ python3 - \
   "${expected_version_regex_matched:-}" \
   "$opencode_advisory_route" "$opencode_dispatch_failure_class" \
   "$opencode_model_ref" "$opencode_provider_id" \
+  "$opencode_base_url_env" "$opencode_api_key_env" \
   "$opencode_serving_provider" "$opencode_wire_protocol" \
   "$opencode_evidence_trust_tier" "$opencode_endpoint_hash" \
   "$opencode_endpoint_label" "$opencode_command_env_redacted_json" \
@@ -3985,6 +4008,7 @@ import sys, yaml, os, json, tempfile, shutil
  expected_version_regex_matched_str,
  opencode_advisory_route_str, opencode_failure_class,
  opencode_model_ref, opencode_provider_id,
+ opencode_base_url_env, opencode_api_key_env,
  opencode_serving_provider, opencode_wire_protocol,
  opencode_evidence_trust_tier, opencode_endpoint_hash,
  opencode_endpoint_label, opencode_command_env_redacted_json,
@@ -4092,6 +4116,8 @@ if opencode_advisory_route_str == "1":
     entry["opencode_advisory_route"] = True
     entry["opencode_model_ref"] = opencode_model_ref
     entry["opencode_provider_id"] = opencode_provider_id
+    entry["opencode_base_url_env"] = opencode_base_url_env
+    entry["opencode_api_key_env"] = opencode_api_key_env
     entry["serving_provider"] = opencode_serving_provider
     entry["wire_protocol"] = opencode_wire_protocol
     entry["evidence_trust_tier"] = opencode_evidence_trust_tier

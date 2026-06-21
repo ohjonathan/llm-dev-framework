@@ -694,7 +694,7 @@ def same_family_model(family, model):
     if f == "gpt" or f.startswith("gpt-"):
         return m.startswith("gpt-") or m == "gpt"
     if f == "glm" or f.startswith("glm-"):
-        return m.startswith("glm-") or m == "glm"
+        return "/" not in m and (m.startswith("glm-") or m == "glm")
     if f == "qwen" or f.startswith("qwen-"):
         parts = m.split("/")
         return bool(parts) and all(
@@ -2052,6 +2052,11 @@ for d in dispatches:
             or opencode_intent.get("api_key_env")
             or ""
         )
+        opencode_endpoint_label_intent = (
+            d.get("endpoint_origin_label")
+            or opencode_intent.get("endpoint_origin_label")
+            or ""
+        )
         if not advisory_reason:
             metadata_problems.append("OpenCode advisory route requires advisory_reason")
         if str(d.get("serving_provider") or "").strip() == "":
@@ -2073,6 +2078,24 @@ for d in dispatches:
                 metadata_problems.append("family=qwen OpenCode advisory route requires opencode_base_url_env=NEURALWATT_BASE_URL")
             if opencode_api_key_env_intent != "NEURALWATT_API_KEY":
                 metadata_problems.append("family=qwen OpenCode advisory route requires opencode_api_key_env=NEURALWATT_API_KEY")
+        glm_neuralwatt_intent = str(fam or "").lower() == "glm" and (
+            str(d.get("serving_provider") or "").strip().lower() == "neuralwatt"
+            or str(opencode_provider_id_intent or "").strip().lower() == "neuralwatt"
+            or str(opencode_base_url_env_intent or "").strip() == "NEURALWATT_BASE_URL"
+            or str(opencode_api_key_env_intent or "").strip() == "NEURALWATT_API_KEY"
+            or str(opencode_endpoint_label_intent or "").strip().lower() == "neuralwatt"
+        )
+        if glm_neuralwatt_intent:
+            if str(d.get("serving_provider") or "").lower() != "neuralwatt":
+                metadata_problems.append("family=glm Neuralwatt OpenCode advisory route requires serving_provider=neuralwatt")
+            if str(opencode_provider_id_intent or "").lower() != "neuralwatt":
+                metadata_problems.append("family=glm Neuralwatt OpenCode advisory route requires opencode_provider_id=neuralwatt")
+            if opencode_base_url_env_intent != "NEURALWATT_BASE_URL":
+                metadata_problems.append("family=glm Neuralwatt OpenCode advisory route requires opencode_base_url_env=NEURALWATT_BASE_URL")
+            if opencode_api_key_env_intent != "NEURALWATT_API_KEY":
+                metadata_problems.append("family=glm Neuralwatt OpenCode advisory route requires opencode_api_key_env=NEURALWATT_API_KEY")
+            if str(opencode_endpoint_label_intent or "").lower() != "neuralwatt":
+                metadata_problems.append("family=glm Neuralwatt OpenCode advisory route requires endpoint_origin_label=neuralwatt")
         if superseded_by:
             metadata_problems.append("OpenCode advisory route must not use superseded_by_dispatch_id; it is non-gating route evidence")
     elif advisory_mode == "route":
@@ -2928,6 +2951,33 @@ for d in dispatches:
                 add_problem("family=qwen OpenCode advisory result requires opencode_provider_id=neuralwatt")
             if opencode_serving_provider != "neuralwatt":
                 add_problem("family=qwen OpenCode advisory result requires serving_provider=neuralwatt")
+        expected_base_url_env = str(
+            res.get("opencode_base_url_env") or opencode_base_url_env_intent or ""
+        ).strip()
+        expected_api_key_env = str(
+            res.get("opencode_api_key_env") or opencode_api_key_env_intent or ""
+        ).strip()
+        endpoint_origin_label = str(res.get("endpoint_origin_label") or "").strip().lower()
+        glm_neuralwatt_result = str(fam or "").lower() == "glm" and (
+            opencode_provider_id == "neuralwatt"
+            or opencode_serving_provider == "neuralwatt"
+            or expected_base_url_env == "NEURALWATT_BASE_URL"
+            or expected_api_key_env == "NEURALWATT_API_KEY"
+            or endpoint_origin_label == "neuralwatt"
+        )
+        if glm_neuralwatt_result:
+            if opencode_provider_id != "neuralwatt":
+                add_problem("family=glm Neuralwatt OpenCode advisory result requires opencode_provider_id=neuralwatt")
+            if opencode_serving_provider != "neuralwatt":
+                add_problem("family=glm Neuralwatt OpenCode advisory result requires serving_provider=neuralwatt")
+            if expected_base_url_env != "NEURALWATT_BASE_URL":
+                add_problem("family=glm Neuralwatt OpenCode advisory result requires opencode_base_url_env=NEURALWATT_BASE_URL")
+            if expected_api_key_env != "NEURALWATT_API_KEY":
+                add_problem("family=glm Neuralwatt OpenCode advisory result requires opencode_api_key_env=NEURALWATT_API_KEY")
+            if endpoint_origin_label != "neuralwatt":
+                add_problem("family=glm Neuralwatt OpenCode advisory result requires endpoint_origin_label=neuralwatt")
+            if not isinstance(provider_config, dict):
+                add_problem("family=glm Neuralwatt OpenCode advisory result requires provider_config_redacted")
         for model_field, model_value in (
             ("expected_model", exp_model),
             ("model_id", res.get("model_id")),

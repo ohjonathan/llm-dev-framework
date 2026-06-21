@@ -1,0 +1,69 @@
+manifest_version: "1.13.0"
+authoring_session_family: codex
+meta_orchestrator_family: codex
+deliverable_author_family: codex
+artifact_root: review-board
+strict_p3_claim: false
+review_board_classification:
+  mode: executable_allowlist_followup_review
+  strict_p3_capable_evidence: false
+  strict_p3_certified: false
+  merge_authority: recommendation_only
+  rationale: "S4 adds advisory OpenCode routing for GLM through Neuralwatt. The route remains self-asserted-router evidence and is not strict-P3 eligible."
+
+dispatches:
+  - dispatch_id: model-routing-glm-neuralwatt-opencode-dogfood-D.2-claude-peer
+    family: claude
+    role: peer
+    review_mode: glm-neuralwatt-opencode-dogfood-peer
+    expected_provider: claude
+    expected_cli: claude
+    expected_model: auto
+    expected_artifact: review-board/model-routing-glm-neuralwatt-opencode-dogfood-D.2-claude-peer.md
+    prompt_path: review-board/model-routing-glm-neuralwatt-opencode-dogfood-D.2-claude-peer.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Peer/static review for S4 GLM + Neuralwatt + OpenCode advisory dogfood.
+      Focus on GLM lineage, slash-laundering rejection, Neuralwatt-as-serving-
+      provider boundary, route metadata, redaction, failure classes, live-probe
+      skip behavior, and no strict-P3 promotion.
+    status: pending
+
+  - dispatch_id: model-routing-glm-neuralwatt-opencode-dogfood-D.2-gemini-adversarial
+    family: gemini
+    role: adversarial
+    review_mode: glm-neuralwatt-opencode-dogfood-adversarial
+    expected_provider: gemini
+    expected_cli: agy
+    expected_model: auto
+    expected_artifact: review-board/model-routing-glm-neuralwatt-opencode-dogfood-D.2-gemini-adversarial.md
+    prompt_path: review-board/model-routing-glm-neuralwatt-opencode-dogfood-D.2-gemini-adversarial.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Gemini-family adversarial/static review through the AGY execution CLI.
+      Attack forged Neuralwatt/OpenCode family claims, non-GLM model leakage,
+      slash laundering and inverse slash laundering, trust-tier inflation,
+      endpoint/config leaks, provider-prefix mismatch, and capability/cardinality drift.
+    status: pending
+
+  - dispatch_id: model-routing-glm-neuralwatt-opencode-dogfood-D.5-claude-verifier
+    family: claude
+    role: verifier
+    review_mode: glm-neuralwatt-opencode-dogfood-verifier
+    expected_provider: claude
+    expected_cli: claude
+    expected_model: auto
+    expected_artifact: review-board/model-routing-glm-neuralwatt-opencode-dogfood-D.5-claude-verifier.md
+    prompt_path: review-board/model-routing-glm-neuralwatt-opencode-dogfood-D.5-claude-verifier.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Verifier/consolidator for S4 GLM + Neuralwatt + OpenCode dogfood. Read
+      the brief and D.2 artifacts, consolidate findings, and verify that the
+      board package remains recommendation-only with strict_p3_certified: false.
+    status: pending

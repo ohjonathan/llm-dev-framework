@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Optional live probe for S4a Neuralwatt + OpenCode advisory routing.
+"""Optional live probe for S4/S4a Neuralwatt + OpenCode advisory routing.
 
 The probe is intentionally skipped unless the operator provides Neuralwatt
 configuration through environment variables. It records no secrets and verifies
@@ -23,7 +23,14 @@ from _fixture_lib import bundle_root
 ROOT = bundle_root(__file__)
 DISPATCH = ROOT / "scripts" / "dispatch-family-review.sh"
 VERIFY = ROOT / "scripts" / "verify-family-dispatch.sh"
-DEFAULT_MODEL = "Qwen/Qwen3-Coder-480B-A35B-Instruct"
+DEFAULT_MODELS = {
+    "glm": "glm-5.2",
+    "qwen": "Qwen/Qwen3-Coder-480B-A35B-Instruct",
+}
+MODEL_ENV_BY_FAMILY = {
+    "glm": "NEURALWATT_GLM_MODEL_ID",
+    "qwen": "NEURALWATT_QWEN_MODEL_ID",
+}
 FAILURE_CLASSES = {
     "missing-auth",
     "auth-401-403",
@@ -49,6 +56,22 @@ def write_yaml(path: Path, data) -> None:
     path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
 
 
+def select_probe_route() -> tuple[str, str] | None:
+    family = os.environ.get("NEURALWATT_PROBE_FAMILY", "glm").strip().lower()
+    if family not in DEFAULT_MODELS:
+        print(
+            "FAIL neuralwatt-opencode-live-probe: NEURALWATT_PROBE_FAMILY must be "
+            f"one of {sorted(DEFAULT_MODELS)}, got {family!r}"
+        )
+        return None
+    model_id = (
+        os.environ.get(MODEL_ENV_BY_FAMILY[family])
+        or os.environ.get("NEURALWATT_MODEL_ID")
+        or DEFAULT_MODELS[family]
+    )
+    return family, model_id
+
+
 def main() -> int:
     missing = [
         name
@@ -59,7 +82,7 @@ def main() -> int:
         print(
             "SKIP neuralwatt-opencode-live-probe: missing "
             + ", ".join(missing)
-            + "; S4a runtime is configured but live Neuralwatt evidence is pending."
+            + "; S4/S4a runtime is configured but live Neuralwatt evidence is pending."
         )
         return 0
 
@@ -67,13 +90,16 @@ def main() -> int:
         print("FAIL neuralwatt-opencode-live-probe: opencode binary not found on PATH")
         return 1
 
-    model_id = os.environ.get("NEURALWATT_MODEL_ID", DEFAULT_MODEL)
+    selected = select_probe_route()
+    if selected is None:
+        return 1
+    family, model_id = selected
     model_ref = f"neuralwatt/{model_id}"
 
     with tempfile.TemporaryDirectory(prefix=".neuralwatt-opencode-live-", dir=ROOT / "examples") as td:
         tmp = Path(td)
         rb = tmp / "review-board"
-        did = "s4a-neuralwatt-opencode-live-probe"
+        did = f"s4-{family}-neuralwatt-opencode-live-probe"
         prompt = rb / ".prompts" / f"{did}.md"
         artifact = rb / f"{did}.md"
         intent = rb / f"{did}-dispatch-intent.yaml"
@@ -82,8 +108,8 @@ def main() -> int:
         write_text(
             prompt,
             "Return only a minimal markdown review artifact with YAML frontmatter "
-            "phase B.1, role peer, family qwen, deliverable_id "
-            "s4a-neuralwatt-opencode-live-probe, status completed, then an H1, "
+            f"phase B.1, role peer, family {family}, deliverable_id "
+            f"{did}, status completed, then an H1, "
             "a '## Verdict' heading, and the single verdict word Approve. "
             "Do not include reasoning.\n",
         )
@@ -98,10 +124,10 @@ def main() -> int:
                 "dispatches": [
                     {
                         "dispatch_id": did,
-                        "family": "qwen",
+                        "family": family,
                         "role": "peer",
                         "review_mode": "neuralwatt-opencode-live-probe",
-                        "expected_provider": "qwen",
+                        "expected_provider": family,
                         "expected_cli": "opencode",
                         "expected_model": model_id,
                         "expected_artifact": rel(artifact),
@@ -109,7 +135,7 @@ def main() -> int:
                         "dispatch_method": "external-cli",
                         "advisory_only": True,
                         "advisory_mode": "route",
-                        "advisory_reason": "optional S4a Neuralwatt live response-shape probe",
+                        "advisory_reason": f"optional S4 {family.upper()} Neuralwatt live response-shape probe",
                         "serving_provider": "neuralwatt",
                         "wire_protocol": "openai-compatible",
                         "evidence_trust_tier": "self-asserted-router",
@@ -129,7 +155,7 @@ def main() -> int:
                     "bash",
                     str(DISPATCH),
                     "--family",
-                    "qwen",
+                    family,
                     "--expected-cli",
                     "opencode",
                     "--lens",

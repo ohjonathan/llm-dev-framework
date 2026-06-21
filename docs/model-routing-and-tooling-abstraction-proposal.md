@@ -365,6 +365,38 @@ configuration, but receipts must still use the concrete Qwen lineage and
 redacted Neuralwatt env/config metadata. `family: neuralwatt` and
 `family: opencode` remain invalid.
 
+S4 adds the concrete GLM dogfood route through Neuralwatt via OpenCode under the
+same advisory-only trust boundary:
+
+```yaml
+family: glm
+expected_provider: glm
+expected_cli: opencode
+expected_model: glm-5.2
+advisory_only: true
+advisory_mode: route
+serving_provider: neuralwatt
+wire_protocol: openai-compatible
+evidence_trust_tier: self-asserted-router
+opencode_provider_id: neuralwatt
+opencode_model_ref: neuralwatt/glm-5.2
+opencode_base_url_env: NEURALWATT_BASE_URL
+opencode_api_key_env: NEURALWATT_API_KEY
+endpoint_origin_label: neuralwatt
+```
+
+GLM model ids must remain clean GLM lineage ids. `neuralwatt/glm-5.2` is valid
+only as the OpenCode provider/model reference; the model segment itself must
+not use slash-separated provider or family laundering.
+
+Residual note: normalized Neuralwatt trigger checks are stricter than the raw
+requirement-body comparisons, but upstream token/env validation makes legitimate
+false rejects unreachable and the asymmetry fails closed.
+
+Threat-model note: static verification binds env names and redacted metadata,
+not `os.environ` values, so a custom env name whose runtime value targets
+Neuralwatt remains `self-asserted-router` and cannot count for strict-P3.
+
 OpenCode was chosen first because its documentation supports custom
 OpenAI-compatible providers through `@ai-sdk/openai-compatible`,
 `options.baseURL`, env-referenced provider credentials, and per-project
@@ -575,9 +607,11 @@ Recommended follow-up slices after proposal approval:
    `expected_cli: opencode`, Neuralwatt env/config redaction, mocked fixture
    coverage, and a skipped-unless-configured live probe. The route remains
    `self-asserted-router` and recommendation-only.
-5. **GLM dogfood slice:** still S4; add GLM through one reviewed serving
-   provider as advisory/dogfood evidence first, likely Z.ai or Neuralwatt
-   depending on data path and live probe results.
+5. **GLM dogfood slice:** implemented in S4 as direct advisory routing for
+   `family: glm`, `serving_provider: neuralwatt`, `expected_cli: opencode`,
+   Neuralwatt env/config redaction, GLM slash-laundering rejection, mocked
+   fixture coverage, and a skipped-unless-configured live probe. The route
+   remains `self-asserted-router` and recommendation-only.
 6. **Claude Code Router exploration:** still S5; probe whether router-mediated
    Claude Code can satisfy executable provenance and verdict-shape requirements,
    remaining lower-trust by default.
