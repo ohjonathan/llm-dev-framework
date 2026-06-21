@@ -12,6 +12,7 @@ depends_on:
 # v2 Route Planner Tracker
 
 Proposal: `docs/v2/route-planner-proposal.md`
+Build decisions: `docs/v2/logs/2026-06-21_v2-build-decisions.md` (Gate 0 resolved 2026-06-21)
 
 This tracker owns the v2 route-profile, role capability matching, connector
 fallback, and model capability assessment backlog. It is intentionally separate
@@ -33,10 +34,10 @@ from the v1 model-routing tracker.
 
 | ID | Source | Required follow-up | Status |
 | --- | --- | --- | --- |
-| RPUX-1 | Operator feedback 2026-06-20 | Define first-run setup questions for model families, connector choices, auto-vs-pinned model policy, failure choices, and role capability matching; decide whether the durable profile lives in `.llm-dev/routes.yaml`, a versioned `.llm-dev/config.yaml` extension, or both. | open |
-| RPUX-2 | Operator feedback 2026-06-21 | Add automatic model capability assessment for routes exposed through connectors such as OpenCode/Neuralwatt. Inventory available Qwen, GLM, Kimi, and future model lineages; run role-shaped probes; recommend lifecycle roles with confidence, evidence caps, and expiry metadata. Capability scores must not promote self-asserted router routes to strict-P3. | open |
-| RPUX-3 | Derived from RPUX-1/RPUX-2 | Define the route-resolution FSM and how it interfaces with, but remains separate from, the A/B/C/D/E lifecycle FSM. | open |
-| RPUX-4 | Derived from RPUX-1/RPUX-2 | Define profile/cache secret hygiene: allowed secret references, forbidden raw values, endpoint-origin handling, and redaction validation. | open |
+| RPUX-1 | Operator feedback 2026-06-20 | Define first-run setup questions for model families, connector choices, auto-vs-pinned model policy, failure choices, and role capability matching; decide whether the durable profile lives in `.llm-dev/routes.yaml`, a versioned `.llm-dev/config.yaml` extension, or both. | **decided 2026-06-21**: `.llm-dev/routes.yaml` (Option A); a `config.yaml` `routes_path:` pointer (Option C) is the conflict fallback only. Failure policy = `next-connector` + `halt-and-ask` first (D8); first-run display per D11. See build-decisions log. |
+| RPUX-2 | Operator feedback 2026-06-21 | Add automatic model capability assessment for routes exposed through connectors such as OpenCode/Neuralwatt. Inventory available Qwen, GLM, Kimi, and future model lineages; run role-shaped probes; recommend lifecycle roles with confidence, evidence caps, and expiry metadata. Capability scores must not promote self-asserted router routes to strict-P3. | **scoped 2026-06-21**: v1 = 3-category objective suite (protocol conformance / operational reliability / task quality) keyed by route fingerprint (D9); fingerprint-change + TTL-backstop expiry, ceiling-tightens on expiry (D10). Records split: static descriptors manifest-adjacent, probed cache in `.llm-dev/` (D7). |
+| RPUX-3 | Derived from RPUX-1/RPUX-2 | Define the route-resolution FSM and how it interfaces with, but remains separate from, the A/B/C/D/E lifecycle FSM. | **superseded 2026-06-21**: master proposal reshaped this into a deterministic route resolver + dispatch-attempt state machine + lifecycle state machine. VSM workflow definition owned by `llm-dev`, consumed by `ohjonathan/fsm` (D6). |
+| RPUX-4 | Derived from RPUX-1/RPUX-2 | Define profile/cache secret hygiene: allowed secret references, forbidden raw values, endpoint-origin handling, and redaction validation. | open — applies to `.llm-dev/routes.yaml` (home decided, RPUX-1) and the probed capability cache; redaction + P14 validation still to be specified. |
 
 ## Acceptance Themes
 
