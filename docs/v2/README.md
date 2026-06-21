@@ -3,6 +3,7 @@ id: v2-home
 type: reference
 status: active
 depends_on:
+  - v2-master-proposal
   - v2-route-planner-proposal
   - v2-route-planner-tracker
 ---
@@ -14,6 +15,12 @@ logs.
 
 ## Active v2 planning
 
+- [**v2 master proposal**](v2-proposal.md) — the canonical, self-contained v2
+  proposal. States the unifying thesis ("v2 names the state; v1 already proved
+  the evidence"), the four root causes, and addresses all three v2 goals
+  (multi-connector/model support, FSM-adoption readiness, and the full open-issue
+  backlog) while preserving every v1 invariant. Sits above the route-planner
+  pillar below, which it absorbs and restates.
 - [Route planner proposal](route-planner-proposal.md) — route profiles,
   first-run setup, role capability matching, connector/model fallback, and
   automatic model capability assessment.
