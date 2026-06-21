@@ -294,7 +294,7 @@ cap_rank = {"direct-run": 2, "orchestrator-preflight": 1, "static-inspection": 0
 # (npm entrypoint). The wrapper accepts these; the verifier MUST accept
 # the same pattern or real dispatches pass the wrapper and fail at
 # --require-complete (split-brain).
-ALLOW_RE = re.compile(r"^(codex|gemini|claude|gpt|agy)(\.(js|mjs|cjs|py|exe)|-[A-Za-z0-9._-]+)?$")
+ALLOW_RE = re.compile(r"^(codex|gemini|claude|gpt|agy|opencode)(\.(js|mjs|cjs|py|exe)|-[A-Za-z0-9._-]+)?$")
 # v1.10.0 Slice 2 (G-scope-1.5): `agy` is added to the executable
 # allowlist only to support the narrow gemini-via-agy substrate
 # exception below. The substrate is recorded as
@@ -303,6 +303,12 @@ ALLOW_RE = re.compile(r"^(codex|gemini|claude|gpt|agy)(\.(js|mjs|cjs|py|exe)|-[A
 # exception schema (e.g., the F8a/F8b fixtures) and the fixture
 # matrix that proves the exception, not just an allowlist widening.
 # G-scope-1 is retired for v1.10.0; G-scope-1.5 is its successor.
+#
+# S3: `opencode` is added to the executable allowlist only for the
+# named OpenCode advisory route predicate below. It must verify as
+# family=glm + execution_cli=opencode + advisory_mode=route with
+# self-asserted OpenAI-compatible route metadata; family=opencode is
+# always rejected and OpenCode never contributes strict-P3 cardinality.
 #
 # v1.10.0 Slice 5 (F-FALLBACK closure): closed enum of fallback
 # reason codes the wrapper may emit and the intent may authorize.
@@ -318,6 +324,15 @@ ALLOWED_FALLBACK_REASON_CODES = frozenset({
     "agy-unhealthy",
 })
 ALLOWED_FALLBACK_CLIS = frozenset({"gemini"})
+OPENCODE_FAILURE_CLASSES = frozenset({
+    "missing-auth",
+    "auth-401-403",
+    "not-found-404",
+    "rate-limit-429",
+    "server-5xx",
+    "timeout",
+    "malformed-output",
+})
 PROBE_HASH_RE = re.compile(r"^sha256:[a-f0-9]{64}$")
 # Computed once from the active bundle plus the historical v1 bundle
 # prefix so extracted checkouts and old dispatch records both resolve.
@@ -677,6 +692,8 @@ def same_family_model(family, model):
     # adversarial diversity.
     if f == "gpt" or f.startswith("gpt-"):
         return m.startswith("gpt-") or m == "gpt"
+    if f == "glm" or f.startswith("glm-"):
+        return m.startswith("glm-") or m == "glm"
     return False
 
 
@@ -1495,6 +1512,28 @@ gemini_legacy_requires_reason = version_at_least(manifest_version, (1, 10, 1))
 
 literal_pin_providers = {}
 for d in dispatches:
+    did = d.get("dispatch_id", "<unnamed>")
+    fam = str(d.get("family") or "").strip().lower()
+    exp_cli = str(d.get("expected_cli") or "").strip().lower()
+    advisory_mode = str(d.get("advisory_mode") or "").strip()
+    advisory_only = d.get("advisory_only") is True
+    if fam == "opencode":
+        print(
+            f"FAIL family-opencode: {did} — family 'opencode' is not a review family; "
+            "OpenCode is recorded as family=glm + expected_cli=opencode for the S3 "
+            "advisory route only",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    if exp_cli == "opencode" and not (
+        fam == "glm" and advisory_only and advisory_mode == "route"
+    ):
+        print(
+            f"FAIL opencode-advisory-route: {did} — expected_cli=opencode requires "
+            "family=glm, advisory_only=true, and advisory_mode='route'",
+            file=sys.stderr,
+        )
+        sys.exit(1)
     exp_model = (d.get("expected_model") or "").strip()
     if exp_model and exp_model != "auto":
         provider = model_pin_provider(d.get("family"), exp_model)
@@ -1566,6 +1605,24 @@ for d in dispatches:
         sys.exit(1)
     if exp_model == "auto":
         continue  # delegation is always safe under P14
+    p14_opencode_advisory_route = (
+        fam == "glm"
+        and str(d.get("expected_cli") or "").lower() == "opencode"
+        and d.get("advisory_only") is True
+        and str(d.get("advisory_mode") or "") == "route"
+    )
+    if p14_opencode_advisory_route:
+        # S3 OpenCode routes are operator-owned tooling metadata, not an
+        # orchestrator-authored cross-provider model selection. The stricter
+        # route tuple is validated later in this verifier.
+        if not same_family_model("glm", exp_model):
+            print(
+                f"FAIL p14-model-pin: {did} — OpenCode advisory route "
+                f"expected_model={exp_model!r} is not in GLM lineage",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        continue
     # Literal expected_model. Require authoring_session_family, except
     # infer gpt when the entry itself is family:gpt with a gpt-* model.
     effective_authoring_session_family = authoring_session_family
@@ -1907,6 +1964,13 @@ for d in dispatches:
     intent_status = d.get("status", "")
     intent_dispatch_method = d.get("dispatch_method", "external-cli")
     advisory_only = d.get("advisory_only") is True
+    advisory_mode = str(d.get("advisory_mode") or "").strip()
+    opencode_advisory_route_intent = (
+        advisory_only
+        and advisory_mode == "route"
+        and str(fam or "").lower() == "glm"
+        and str(exp_cli or "").lower() == "opencode"
+    )
     advisory_reason = str(d.get("advisory_reason") or "").strip()
     superseded_by = str(d.get("superseded_by_dispatch_id") or "").strip()
     supersession_mode = str(d.get("supersession_mode") or "same_family").strip()
@@ -1945,7 +2009,26 @@ for d in dispatches:
     metadata_problems.extend(
         f"execution_cli_fallback: {p}" for p in fallback_policy_problems
     )
-    if advisory_only:
+    if advisory_mode == "route" and not advisory_only:
+        metadata_problems.append("advisory_mode='route' requires advisory_only=true")
+    if opencode_advisory_route_intent:
+        if not advisory_reason:
+            metadata_problems.append("OpenCode advisory route requires advisory_reason")
+        if str(d.get("serving_provider") or "").strip() == "":
+            metadata_problems.append("OpenCode advisory route requires serving_provider")
+        if d.get("wire_protocol") != "openai-compatible":
+            metadata_problems.append("OpenCode advisory route requires wire_protocol: openai-compatible")
+        if d.get("evidence_trust_tier") != "self-asserted-router":
+            metadata_problems.append("OpenCode advisory route requires evidence_trust_tier: self-asserted-router")
+        if str(exp_provider or "").lower() == "opencode":
+            metadata_problems.append("OpenCode advisory route expected_provider must be the model family/provider, not opencode")
+        if superseded_by:
+            metadata_problems.append("OpenCode advisory route must not use superseded_by_dispatch_id; it is non-gating route evidence")
+    elif advisory_mode == "route":
+        metadata_problems.append(
+            "advisory_mode='route' is currently accepted only for family=glm with expected_cli=opencode"
+        )
+    if advisory_only and advisory_mode != "route":
         if supersession_mode not in SUPERSESSION_MODES:
             metadata_problems.append(
                 f"supersession_mode={supersession_mode!r} is not one of {sorted(SUPERSESSION_MODES)!r}"
@@ -2361,6 +2444,19 @@ for d in dispatches:
     # Still require matching family, role, model, artifact presence + hash.
     res_status = res.get("status", "")
     if res_status != "completed" and res_status != "failed":
+        if (
+            str(exp_cli or "").lower() == "opencode"
+            or str(res.get("execution_cli") or "").lower() == "opencode"
+        ):
+            failure_class = res.get("opencode_dispatch_failure_class")
+            if failure_class not in (None, ""):
+                print(
+                    f"FAIL non-terminal:     {did} — "
+                    "opencode_dispatch_failure_class is only permitted on failed OpenCode advisory results",
+                    file=sys.stderr,
+                )
+                fail_count += 1
+                continue
         if mode == "require-complete":
             print(f"FAIL non-terminal:     {did} — result.status={res_status!r}", file=sys.stderr)
             fail_count += 1
@@ -2455,14 +2551,20 @@ for d in dispatches:
         _caps = r30b_capability_matrix.get(fam)
         if isinstance(_caps, dict):
             _writes = _caps.get("writes_files_non_interactively", True)
+            _exec_caps = (_caps.get("execution_clis") or {}).get(res.get("execution_cli"))
+            if isinstance(_exec_caps, dict) and "writes_files_non_interactively" in _exec_caps:
+                _writes = _exec_caps.get("writes_files_non_interactively")
             _is_agy = fam == "gemini" and res.get("execution_cli") == "agy"
-            _must_capture = (_writes is False) or _is_agy
+            _is_opencode = fam == "glm" and res.get("execution_cli") == "opencode"
+            _must_capture = (_writes is False) or _is_agy or _is_opencode
             _src = res.get("artifact_source")
             _CAPTURE = {"raw_stdout", "raw_transcript_promoted"}
             if _must_capture and _src not in _CAPTURE:
                 _why = (
                     "execution_cli=agy (the AGY substrate always captures stdout)"
                     if _is_agy and _writes is not False
+                    else "execution_cli=opencode (the S3 advisory substrate captures stdout)"
+                    if _is_opencode and _writes is not False
                     else "cli_capability_matrix declares "
                     "writes_files_non_interactively: false"
                 )
@@ -2508,6 +2610,12 @@ for d in dispatches:
             "family 'agy' is not a review family; AGY is recorded as "
             "family=gemini + execution_cli=agy under the Slice 2 substrate "
             "exception (docs/specs/v1.10.0-agy-google-dispatch-spec.md §11)"
+        )
+    if str(fam).lower() == "opencode" or str(res.get("family") or "").lower() == "opencode":
+        add_problem(
+            "family 'opencode' is not a review family; OpenCode is recorded "
+            "as family=glm + execution_cli=opencode only for the S3 advisory "
+            "route substrate"
         )
 
     # B1–B3. Provider / CLI / model match (skip provider/CLI for
@@ -2654,6 +2762,100 @@ for d in dispatches:
         route_trust=route_trust,
     ):
         add_problem(f"route-redaction: {redaction_problem}")
+    result_is_opencode_advisory_route = (
+        opencode_advisory_route_intent
+        and str(res.get("family") or "").lower() == "glm"
+        and str(res.get("execution_provider") or "").lower() == "glm"
+        and str(res.get("execution_cli") or "").lower() == "opencode"
+        and str(res.get("serving_provider") or "").strip() != ""
+        and res.get("wire_protocol") == "openai-compatible"
+        and res.get("evidence_trust_tier") == "self-asserted-router"
+        and (
+            res.get("endpoint_origin_redacted") is True
+            or res.get("endpoint_origin_public") is True
+        )
+        and bool(res.get("endpoint_origin_hash"))
+        and bool(res.get("endpoint_origin_label"))
+    )
+    if str(exp_cli or "").lower() == "opencode" or str(res.get("execution_cli") or "").lower() == "opencode":
+        if not result_is_opencode_advisory_route:
+            add_problem(
+                "OpenCode route must be family=glm, execution_provider=glm, "
+                "intent.expected_cli/result.execution_cli=opencode, advisory_mode=route, "
+                "wire_protocol=openai-compatible, evidence_trust_tier=self-asserted-router, "
+                "and endpoint audit metadata present"
+            )
+        if res.get("evidence_trust_tier") == "first-party-native":
+            add_problem("OpenCode advisory route cannot assert first-party-native trust")
+        if res.get("opencode_advisory_route") is not True:
+            add_problem("OpenCode advisory result missing opencode_advisory_route=true")
+        if not res.get("opencode_model_ref"):
+            add_problem("OpenCode advisory result missing opencode_model_ref")
+        opencode_provider_raw = str(res.get("opencode_provider_id") or "").strip()
+        opencode_provider_id = opencode_provider_raw.lower()
+        if opencode_provider_id in ("", "opencode"):
+            add_problem("OpenCode advisory result opencode_provider_id must identify the serving provider, not opencode")
+        elif not re.match(r"^[a-z][a-z0-9._-]*$", opencode_provider_raw):
+            add_problem("OpenCode advisory result opencode_provider_id must be a lowercase metadata token")
+        opencode_serving_provider_raw = str(res.get("serving_provider") or "").strip()
+        opencode_serving_provider = opencode_serving_provider_raw.lower()
+        if opencode_serving_provider and not re.match(r"^[a-z][a-z0-9._-]*$", opencode_serving_provider_raw):
+            add_problem("OpenCode advisory result serving_provider must be a lowercase metadata token")
+        if (
+            opencode_provider_id
+            and opencode_serving_provider
+            and opencode_serving_provider != opencode_provider_id
+        ):
+            add_problem("OpenCode advisory result serving_provider must match opencode_provider_id")
+        opencode_model_ref = str(res.get("opencode_model_ref") or "").strip()
+        if opencode_model_ref:
+            if opencode_model_ref.count("/") != 1:
+                add_problem("OpenCode advisory result opencode_model_ref must be exactly provider/model")
+            else:
+                opencode_ref_provider, opencode_ref_model = opencode_model_ref.split("/", 1)
+                if opencode_provider_id and opencode_ref_provider.lower() != opencode_provider_id:
+                    add_problem("OpenCode advisory result opencode_model_ref provider must match opencode_provider_id")
+                if not re.match(r"^[A-Za-z0-9][A-Za-z0-9._:-]*$", opencode_ref_model):
+                    add_problem("OpenCode advisory result opencode_model_ref model segment has invalid characters")
+                elif not same_family_model("glm", opencode_ref_model):
+                    add_problem(
+                        f"OpenCode advisory result opencode_model_ref model segment {opencode_ref_model!r} "
+                        "is not in GLM lineage"
+                    )
+        for model_field, model_value in (
+            ("expected_model", exp_model),
+            ("model_id", res.get("model_id")),
+            ("resolved_model", res.get("resolved_model")),
+            ("model_used", res.get("model_used")),
+            ("primary_model_requested", res.get("primary_model_requested")),
+        ):
+            model_value_text = str(model_value or "").strip()
+            if model_value_text and not same_family_model("glm", model_value_text):
+                add_problem(
+                    f"OpenCode advisory result {model_field}={model_value_text!r} "
+                    "is not in GLM lineage"
+                )
+        model_candidate_list = res.get("model_candidate_list")
+        if model_candidate_list is not None:
+            if not isinstance(model_candidate_list, list):
+                add_problem("OpenCode advisory result model_candidate_list must be a list when present")
+            else:
+                for idx, candidate in enumerate(model_candidate_list):
+                    candidate_text = str(candidate or "").strip()
+                    if not candidate_text or not same_family_model("glm", candidate_text):
+                        add_problem(
+                            f"OpenCode advisory result model_candidate_list[{idx}]={candidate!r} "
+                            "is not in GLM lineage"
+                        )
+        failure_class = res.get("opencode_dispatch_failure_class")
+        if res_status == "failed":
+            if failure_class not in OPENCODE_FAILURE_CLASSES:
+                add_problem(
+                    "failed OpenCode advisory result requires opencode_dispatch_failure_class "
+                    f"in {sorted(OPENCODE_FAILURE_CLASSES)!r}, got {failure_class!r}"
+                )
+        elif failure_class not in (None, ""):
+            add_problem("opencode_dispatch_failure_class is only permitted on failed OpenCode advisory results")
     if res.get("model_id") != exp_model:
         add_problem(f"model_id {res.get('model_id')!r} != expected {exp_model!r}")
     add_model_restriction_problem("model_id", res.get("model_id"))
@@ -3100,7 +3302,14 @@ for d in dispatches:
     # target. Use first_symlink_component() which walks review-board
     # → leaf.
     sym_component = first_symlink_component(resolved_artifact, rb_lexical)
-    if sym_component is not None:
+    if result_is_opencode_advisory_route and res_status == "failed":
+        claimed_hash = res.get("artifact_sha256", "")
+        if claimed_hash != "sha256:missing":
+            add_problem(
+                "failed OpenCode advisory route without a verdict artifact "
+                "must record artifact_sha256='sha256:missing'"
+            )
+    elif sym_component is not None:
         add_problem(
             f"expected_artifact traverses a symlink at {sym_component} → "
             f"{sym_component.resolve()}"
@@ -3391,7 +3600,12 @@ for d in dispatches:
                         and result_execution_cli == "agy"
                         and intent_expected_cli == "agy"
                     )
-                    if not (is_gpt_via_codex or is_gemini_via_agy_substrate):
+                    is_opencode_advisory_route = (
+                        exp_prov == "glm"
+                        and accepted_stem == "opencode"
+                        and result_is_opencode_advisory_route
+                    )
+                    if not (is_gpt_via_codex or is_gemini_via_agy_substrate or is_opencode_advisory_route):
                         add_problem(
                             f"{accepted_source} stem {accepted_stem!r} "
                             f"(realpath basename: {real_base!r}; exec basename: {exec_base!r}) "
@@ -3484,7 +3698,9 @@ for d in dispatches:
         fail_count += len(problems)
     elif advisory_only:
         note = "; ".join(advisory_notes) if advisory_notes else "non-gating advisory entry"
-        if supersession_mode == "cross_family_substitution":
+        if advisory_mode == "route":
+            print(f"PASS advisory route {did}: {fam}/{role} — {note}")
+        elif supersession_mode == "cross_family_substitution":
             print(
                 f"PASS advisory {did}: {fam}/{role} — superseded by authorized "
                 f"cross-family substitution {superseded_by} ({provider_failure_class}; {note})"

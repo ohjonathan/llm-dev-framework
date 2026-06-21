@@ -889,6 +889,61 @@ else
 fi
 echo
 
+# PR #80 S3 OpenCode advisory route fixture provenance.
+echo "::: model-routing OpenCode fixture-provenance loop :::"
+s3_opencode_fixtures_dir="$here/../examples/model-routing-opencode-fixtures"
+s3_opencode_required_fields=(
+  "fixture_path"
+  "runner_output_kind"
+  "captured_at"
+  "session_id"
+  "exact_invocation"
+)
+s3_opencode_fail=0
+s3_opencode_skip=0
+if [[ ! -d "$s3_opencode_fixtures_dir" ]]; then
+  echo "  SKIP S3 OpenCode fixtures (directory missing)"
+  s3_opencode_skip=1
+else
+  shopt -s nullglob
+  s3_opencode_fixture_files=("$s3_opencode_fixtures_dir"/*.yaml)
+  shopt -u nullglob
+  if [[ ${#s3_opencode_fixture_files[@]} -eq 0 ]]; then
+    echo "  SKIP S3 OpenCode fixtures (no *.yaml fixtures present in directory)"
+    s3_opencode_skip=1
+  else
+    for fx in "${s3_opencode_fixture_files[@]}"; do
+      fx_base="$(basename "$fx")"
+      missing=()
+      for field in "${s3_opencode_required_fields[@]}"; do
+        if ! grep -qE "^${field}:" "$fx"; then
+          missing+=("$field")
+        fi
+      done
+      if [[ ${#missing[@]} -eq 0 ]]; then
+        echo "  PASS $fx_base (S3 provenance fields present)"
+      else
+        echo "  FAIL $fx_base missing=[${missing[*]}]"
+        s3_opencode_fail=1
+      fi
+    done
+  fi
+fi
+if [[ $s3_opencode_fail -ne 0 ]]; then
+  failed+=("verify-all.sh(model-routing-opencode-fixture-provenance)")
+elif [[ $s3_opencode_skip -ne 0 ]]; then
+  skipped+=("verify-all.sh(model-routing-opencode-fixture-provenance)")
+fi
+echo
+
+echo "::: model-routing-opencode-fixture.py :::"
+if python3 "$bundle/examples/model-routing-opencode-fixture.py"; then
+  :
+else
+  failed+=("model-routing-opencode-fixture.py")
+fi
+echo
+
 # v1.10.0 Slice 2 AGY substrate behavior fixture. Stubs the AGY binary
 # and drives the wrapper end-to-end for the runtime invariants the
 # fixture-provenance loop cannot see: stdout-429 + refused fallback

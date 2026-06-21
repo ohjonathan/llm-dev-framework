@@ -248,6 +248,7 @@ family_as=""
 # scripts/cli-probe.sh and the architecture §5 example.
 expected_cli_override=""
 gemini_via_agy_substrate=0
+opencode_advisory_route=0
 agy_print_timeout="${LLM_DEV_AGY_TIMEOUT:-10m}"
 
 # v1.10.0 Slice 5: AGY → Gemini intent fallback contract state. Populated
@@ -384,6 +385,42 @@ EOF
   exit 64
 fi
 
+# S3 OpenCode advisory route pre-read. The normal intent cross-check still
+# runs after CLI resolution; this early read only lets the P14 literal-model
+# guard distinguish a declared advisory OpenCode route from an orchestrator
+# trying to pin another provider's model.
+intent_expected_cli=""
+intent_advisory_mode=""
+intent_advisory_only="false"
+if [[ -f "$intent_file" ]]; then
+  _p14_intent_lookup_out="$(python3 - "$intent_file" "$dispatch_id" 2>/dev/null <<'PY'
+import json
+import sys
+import yaml
+
+try:
+    with open(sys.argv[1]) as f:
+        intent = yaml.safe_load(f) or {}
+    for d in (intent.get("dispatches") or []):
+        if d.get("dispatch_id") == sys.argv[2]:
+            print(json.dumps({
+                "expected_cli": d.get("expected_cli") or "",
+                "advisory_mode": d.get("advisory_mode") or "",
+                "advisory_only": d.get("advisory_only") is True,
+            }))
+            sys.exit(0)
+except Exception:
+    pass
+print(json.dumps({"expected_cli": "", "advisory_mode": "", "advisory_only": False}))
+PY
+)" || _p14_intent_lookup_out=""
+  if [[ -n "$_p14_intent_lookup_out" ]]; then
+    intent_expected_cli="$(printf '%s' "$_p14_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("expected_cli") or "")' 2>/dev/null || true)"
+    intent_advisory_mode="$(printf '%s' "$_p14_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("advisory_mode") or "")' 2>/dev/null || true)"
+    intent_advisory_only="$(printf '%s' "$_p14_intent_lookup_out" | python3 -c 'import json,sys; print("true" if json.load(sys.stdin).get("advisory_only") is True else "false")' 2>/dev/null || echo "false")"
+  fi
+fi
+
 # R-2 (P14): cross-provider literal --model rejection. Orchestrator may
 # only pass a literal model for same-family dispatch (self-selection).
 # Any other case → exit 64 citing P14. No --force / --confirm bypass.
@@ -394,7 +431,17 @@ fi
 # explicitly declare --orchestrator-family codex to pass a literal
 # --model for codex dispatch).
 if [[ "$model" != "auto" ]]; then
+  p14_opencode_advisory_literal=0
+  if [[ "$family" == "glm" \
+     && ( "$expected_cli_override" == "opencode" || "$intent_expected_cli" == "opencode" ) \
+     && "$intent_advisory_mode" == "route" \
+     && "$intent_advisory_only" == "true" ]]; then
+    p14_opencode_advisory_literal=1
+  fi
   if [[ -z "$orchestrator_family" ]]; then
+    if [[ "$p14_opencode_advisory_literal" == "1" ]]; then
+      :
+    else
     cat >&2 <<EOF
 dispatch-family-review: refusing — literal --model='$model' requires
     --orchestrator-family <family> to be declared (must match --family).
@@ -406,9 +453,10 @@ dispatch-family-review: refusing — literal --model='$model' requires
     same-family self-selection. See framework.md § P14 and
     docs/proposals/2026-04-18_model-integrity-proposal.md.
 EOF
-    exit 64
+      exit 64
+    fi
   fi
-  if [[ "$orchestrator_family" != "$family" ]]; then
+  if [[ -n "$orchestrator_family" && "$orchestrator_family" != "$family" ]]; then
     cat >&2 <<EOF
 dispatch-family-review: refusing — cross-provider literal --model.
 
@@ -426,9 +474,13 @@ EOF
 fi
 
 case "$family" in
-  codex|gemini|claude|gpt) ;;
+  codex|gemini|claude|gpt|glm) ;;
+  opencode)
+    echo "dispatch-family-review: unsupported --family: opencode (OpenCode is execution_cli=opencode under a real model family, never a review family)" >&2
+    exit 64
+    ;;
   *)
-    echo "dispatch-family-review: unsupported --family: $family (allowed: codex|gemini|claude|gpt)" >&2
+    echo "dispatch-family-review: unsupported --family: $family (allowed: codex|gemini|claude|gpt|glm)" >&2
     exit 64
     ;;
 esac
@@ -439,9 +491,16 @@ esac
 # validates the rest of the intent shape; if the file is malformed at
 # this point the policy defaults to empty and the cross-check emits the
 # authoritative diagnostic.
-intent_expected_cli=""
 intent_manifest_version=""
 intent_legacy_cli_override_reason=""
+opencode_model_ref=""
+opencode_serving_provider=""
+opencode_wire_protocol=""
+opencode_evidence_trust_tier=""
+opencode_endpoint_label=""
+opencode_base_url_env=""
+opencode_api_key_env=""
+opencode_provider_id=""
 if [[ -f "$intent_file" ]]; then
   _intent_lookup_out="$(python3 - "$intent_file" "$dispatch_id" 2>/dev/null <<'PY'
 import sys, yaml, json
@@ -453,23 +512,73 @@ try:
             policy = d.get("execution_cli_fallback") or {}
             if not isinstance(policy, dict):
                 policy = {}
+            opencode = d.get("opencode") or {}
+            if not isinstance(opencode, dict):
+                opencode = {}
+            model_ref = (
+                d.get("opencode_model_ref")
+                or d.get("route_model_ref")
+                or opencode.get("model_ref")
+                or ""
+            )
+            endpoint_label = (
+                d.get("endpoint_origin_label")
+                or opencode.get("endpoint_origin_label")
+                or d.get("serving_provider")
+                or ""
+            )
+            base_url_env = (
+                d.get("opencode_base_url_env")
+                or opencode.get("base_url_env")
+                or "OPENCODE_BASE_URL"
+            )
+            api_key_env = (
+                d.get("opencode_api_key_env")
+                or opencode.get("api_key_env")
+                or "OPENCODE_API_KEY"
+            )
+            provider_id = (
+                d.get("opencode_provider_id")
+                or opencode.get("provider_id")
+                or (str(model_ref).split("/", 1)[0] if "/" in str(model_ref) else "")
+            )
             print(json.dumps({
                 "manifest_version": intent.get("manifest_version") or "",
                 "expected_cli": d.get("expected_cli") or "",
+                "advisory_mode": d.get("advisory_mode") or "",
+                "advisory_only": d.get("advisory_only") is True,
                 "legacy_execution_cli_override_reason": d.get("legacy_execution_cli_override_reason") or "",
                 "fallback_policy": policy,
+                "opencode_model_ref": model_ref,
+                "opencode_serving_provider": d.get("serving_provider") or "",
+                "opencode_wire_protocol": d.get("wire_protocol") or "",
+                "opencode_evidence_trust_tier": d.get("evidence_trust_tier") or "",
+                "opencode_endpoint_label": endpoint_label,
+                "opencode_base_url_env": base_url_env,
+                "opencode_api_key_env": api_key_env,
+                "opencode_provider_id": provider_id,
             }))
             sys.exit(0)
-    print(json.dumps({"manifest_version": intent.get("manifest_version") or "", "expected_cli": "", "legacy_execution_cli_override_reason": "", "fallback_policy": {}}))
+    print(json.dumps({"manifest_version": intent.get("manifest_version") or "", "expected_cli": "", "advisory_mode": "", "advisory_only": False, "legacy_execution_cli_override_reason": "", "fallback_policy": {}}))
 except Exception:
-    print(json.dumps({"manifest_version": "", "expected_cli": "", "legacy_execution_cli_override_reason": "", "fallback_policy": {}}))
+    print(json.dumps({"manifest_version": "", "expected_cli": "", "advisory_mode": "", "advisory_only": False, "legacy_execution_cli_override_reason": "", "fallback_policy": {}}))
 PY
 )" || _intent_lookup_out=""
   if [[ -n "$_intent_lookup_out" ]]; then
     intent_manifest_version="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("manifest_version") or "")' 2>/dev/null || true)"
     intent_expected_cli="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("expected_cli") or "")' 2>/dev/null || true)"
+    intent_advisory_mode="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("advisory_mode") or "")' 2>/dev/null || true)"
+    intent_advisory_only="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print("true" if json.load(sys.stdin).get("advisory_only") is True else "false")' 2>/dev/null || echo "false")"
     intent_legacy_cli_override_reason="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("legacy_execution_cli_override_reason") or "")' 2>/dev/null || true)"
     intent_fallback_policy_json="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin).get("fallback_policy") or {}))' 2>/dev/null || echo '{}')"
+    opencode_model_ref="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("opencode_model_ref") or "")' 2>/dev/null || true)"
+    opencode_serving_provider="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("opencode_serving_provider") or "")' 2>/dev/null || true)"
+    opencode_wire_protocol="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("opencode_wire_protocol") or "")' 2>/dev/null || true)"
+    opencode_evidence_trust_tier="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("opencode_evidence_trust_tier") or "")' 2>/dev/null || true)"
+    opencode_endpoint_label="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("opencode_endpoint_label") or "")' 2>/dev/null || true)"
+    opencode_base_url_env="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("opencode_base_url_env") or "")' 2>/dev/null || true)"
+    opencode_api_key_env="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("opencode_api_key_env") or "")' 2>/dev/null || true)"
+    opencode_provider_id="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("opencode_provider_id") or "")' 2>/dev/null || true)"
   fi
   if [[ -z "$intent_fallback_policy_json" ]]; then
     intent_fallback_policy_json='{}'
@@ -604,6 +713,7 @@ switch_to_gemini_fallback() {
 #   --family gpt    --expected-cli codex   (ADR 0007 §4 — implicit; flag optional)
 #   --family gemini --expected-cli agy     (explicit AGY substrate)
 #   --family gemini --expected-cli gemini  (explicit legacy Gemini CLI)
+#   --family glm    --expected-cli opencode (S3 advisory OpenAI-compatible route)
 #   --family <fam>  --expected-cli <fam>   (no-op family-native CLI for codex/claude)
 # Any other --expected-cli value is refused.
 #
@@ -620,6 +730,9 @@ if [[ -n "$expected_cli_override" ]]; then
     gemini:agy)
       gemini_via_agy_substrate=1
       ;;
+    glm:opencode)
+      opencode_advisory_route=1
+      ;;
     *)
       cat >&2 <<EOF
 dispatch-family-review: refusing — --expected-cli '$expected_cli_override'
@@ -629,6 +742,7 @@ dispatch-family-review: refusing — --expected-cli '$expected_cli_override'
       --family gpt    --expected-cli codex   (implicit; ADR 0007 §4)
       --family gemini --expected-cli agy     (explicit AGY; docs/specs/v1.10.0-agy-google-dispatch-spec.md §5)
       --family gemini --expected-cli gemini  (explicit legacy Gemini CLI; Slice 5 default-flip override)
+      --family glm    --expected-cli opencode (S3 advisory OpenAI-compatible route)
       --family <fam>  --expected-cli <fam>   (no-op; family-native CLI)
 
     family=gemini with execution_cli=agy preserves
@@ -649,6 +763,94 @@ elif [[ "$family" == "gemini" && "$intent_expected_cli" == "agy" ]]; then
   # under the legacy path, preserving pre-Slice-5 behavior bit-for-bit
   # for existing wrapper-maintenance fixtures and adopter tooling.
   gemini_via_agy_substrate=1
+elif [[ "$family" == "glm" && "$intent_expected_cli" == "opencode" ]]; then
+  # S3: OpenCode is an advisory execution CLI substrate for a real model
+  # family. The dispatch intent, not a route profile, selects it.
+  opencode_advisory_route=1
+fi
+
+if [[ "$family" == "glm" && "$opencode_advisory_route" != "1" ]]; then
+  cat >&2 <<EOF
+dispatch-family-review: refusing — --family glm is only accepted for S3
+    advisory OpenCode routes. The intent must declare expected_cli:
+    opencode and advisory_mode: route; OpenCode remains tooling, not a
+    review family, and GLM strict-P3 promotion is deferred.
+EOF
+  exit 64
+fi
+
+if [[ "$opencode_advisory_route" == "1" ]]; then
+  opencode_route_problem="$(python3 - \
+    "$intent_advisory_only" "$intent_advisory_mode" \
+    "$opencode_serving_provider" "$opencode_wire_protocol" \
+    "$opencode_evidence_trust_tier" "$model" "$opencode_model_ref" \
+    "$opencode_endpoint_label" "$opencode_base_url_env" \
+    "$opencode_api_key_env" "$opencode_provider_id" <<'PY'
+import re
+import sys
+
+(
+    advisory_only,
+    advisory_mode,
+    serving_provider,
+    wire_protocol,
+    trust_tier,
+    model,
+    model_ref,
+    endpoint_label,
+    base_url_env,
+    api_key_env,
+    provider_id,
+) = sys.argv[1:12]
+token_re = re.compile(r"^[a-z][a-z0-9._-]*$")
+model_ref_segment_re = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]*$")
+env_re = re.compile(r"^[A-Z][A-Z0-9_]*$")
+problems = []
+
+def is_glm_lineage(value):
+    model_value = str(value or "").strip().lower()
+    return model_value == "glm" or model_value.startswith("glm-")
+
+if advisory_only != "true":
+    problems.append("advisory_only=true is required")
+if advisory_mode != "route":
+    problems.append("advisory_mode='route' is required")
+if not token_re.match(serving_provider or ""):
+    problems.append("serving_provider must be a lowercase metadata token")
+if wire_protocol != "openai-compatible":
+    problems.append("wire_protocol must be 'openai-compatible'")
+if trust_tier != "self-asserted-router":
+    problems.append("evidence_trust_tier must be 'self-asserted-router'")
+if model == "auto" or not model:
+    problems.append("expected_model/logical --model must be a concrete GLM model_id")
+elif not is_glm_lineage(model):
+    problems.append("expected_model/logical --model must stay within GLM lineage")
+if not model_ref or model_ref.count("/") != 1:
+    problems.append("opencode_model_ref must be exactly provider/model")
+else:
+    model_ref_provider, model_ref_model = model_ref.split("/", 1)
+    if model_ref_provider != provider_id:
+        problems.append("opencode_provider_id must match opencode_model_ref provider prefix")
+    if not model_ref_segment_re.match(model_ref_model):
+        problems.append("opencode_model_ref model segment has invalid characters")
+    elif not is_glm_lineage(model_ref_model):
+        problems.append("opencode_model_ref model segment must stay within GLM lineage")
+if not token_re.match(endpoint_label or ""):
+    problems.append("endpoint_origin_label must be a coarse lowercase token")
+for name, label in ((base_url_env, "opencode_base_url_env"), (api_key_env, "opencode_api_key_env")):
+    if not env_re.match(name or ""):
+        problems.append(f"{label} must name an uppercase environment variable")
+if provider_id in {"", "opencode"}:
+    problems.append("opencode_provider_id must identify the serving provider, not opencode")
+if problems:
+    print("; ".join(problems))
+PY
+)"
+  if [[ -n "$opencode_route_problem" ]]; then
+    echo "dispatch-family-review: refusing — invalid S3 OpenCode advisory route intent" >&2
+    echo "    $opencode_route_problem" >&2
+    exit 64
+  fi
 fi
 
 if [[ "$family" == "gemini" && "$intent_version_is_v1101_plus" == "true" ]]; then
@@ -1159,6 +1361,9 @@ fi
 if [[ "$gemini_via_agy_substrate" == "1" ]]; then
   expected_cli="agy"
 fi
+if [[ "$opencode_advisory_route" == "1" ]]; then
+  expected_cli="opencode"
+fi
 
 if [[ -n "$cli_binary_override" ]]; then
   resolved_exec="$cli_binary_override"
@@ -1229,7 +1434,7 @@ is_known_claude_version_manager_realpath() {
   [[ -x "$realpath" && ! -L "$realpath" ]]
 }
 
-allow_re='^(codex|gemini|claude|agy)(\.(js|mjs|cjs|py|exe)|-[A-Za-z0-9._-]+)?$'
+allow_re='^(codex|gemini|claude|agy|opencode)(\.(js|mjs|cjs|py|exe)|-[A-Za-z0-9._-]+)?$'
 if [[ "$realpath_base" =~ $allow_re ]]; then
   provider_stem_for_check="$(stem_of_basename "$realpath_base")"
   provider_check_source="realpath basename"
@@ -1273,6 +1478,16 @@ elif [[ "$gemini_via_agy_substrate" == "1" ]]; then
     echo "    resolved executable: $resolved_exec" >&2
     echo "    resolved realpath: $resolved_realpath" >&2
     echo "    v1.10.0 gemini-family AGY substrate accepts the agy binary only (docs/specs/v1.10.0-agy-google-dispatch-spec.md §5)" >&2
+      exit 1
+  fi
+elif [[ "$opencode_advisory_route" == "1" ]]; then
+  # S3: GLM via OpenCode advisory substrate. The realpath stem must be
+  # exactly opencode; the receipt records family=glm + execution_cli=opencode.
+  if [[ "$provider_stem_for_check" != "opencode" ]]; then
+    echo "dispatch-family-review: refusing — --expected-cli opencode requires the OpenCode binary, but $provider_check_source stem is '$provider_stem_for_check' (exec basename: '$resolved_exec_base'; realpath basename: '$realpath_base')" >&2
+    echo "    resolved executable: $resolved_exec" >&2
+    echo "    resolved realpath: $resolved_realpath" >&2
+    echo "    S3 OpenCode advisory routes accept the opencode binary only; family remains glm" >&2
     exit 1
   fi
 elif [[ "$provider_stem_for_check" != "$family" ]]; then
@@ -1440,6 +1655,8 @@ def same_family_model(family, model):
         )
     if family == "gpt":
         return m == "gpt" or m.startswith("gpt-")
+    if family == "glm":
+        return m == "glm" or m.startswith("glm-")
     return False
 
 def merge_model_restrictions(intent, dispatch, family):
@@ -1945,9 +2162,14 @@ print(json.dumps(aliases))
 else
   # Literal --model (already validated cross-provider-safe above).
   pre_dispatch_model="$model"
-  model_probe_command="(none) same-family literal accepted under P14"
+  if [[ "$opencode_advisory_route" == "1" ]]; then
+    model_probe_command="(intent) S3 OpenCode advisory route logical model_id with opencode_model_ref"
+    model_selection_rule="operator-declared-advisory-route"
+  else
+    model_probe_command="(none) same-family literal accepted under P14"
+    model_selection_rule="same-family-literal"
+  fi
   model_candidate_list_json="[\"$model\"]"
-  model_selection_rule="same-family-literal"
 fi
 
 # A model restriction policy is a pre-invocation guarantee, not merely a
@@ -2237,6 +2459,98 @@ raw_stderr="$raw_abs_dir/${capture_id}.stderr.txt"
 # "quota-exceeded", and Google's "RESOURCE_EXHAUSTED".
 M5_429_PATTERN='(^|[^0-9])429([^0-9]|$)|too many requests|rate.?limit|quota.?exceeded|RESOURCE_EXHAUSTED'
 
+opencode_config_content=""
+opencode_command_env_redacted_json="{}"
+opencode_provider_config_redacted_json="{}"
+opencode_endpoint_hash=""
+if [[ "$opencode_advisory_route" == "1" ]]; then
+  opencode_base_url_value="${!opencode_base_url_env:-}"
+  opencode_config_content="$(python3 - "$opencode_provider_id" "$opencode_model_ref" "$opencode_base_url_env" "$opencode_api_key_env" <<'PY'
+import json
+import sys
+
+provider_id, model_ref, base_url_env, api_key_env = sys.argv[1:5]
+model_name = model_ref.split("/", 1)[1]
+doc = {
+    "$schema": "https://opencode.ai/config.json",
+    "provider": {
+        provider_id: {
+            "npm": "@ai-sdk/openai-compatible",
+            "name": provider_id,
+            "options": {
+                "baseURL": "{env:" + base_url_env + "}",
+                "apiKey": "{env:" + api_key_env + "}",
+            },
+            "models": {
+                model_name: {
+                    "name": model_name,
+                },
+            },
+        },
+    },
+}
+print(json.dumps(doc, separators=(",", ":")))
+PY
+)"
+  opencode_endpoint_hash="$(printf '%s' "$opencode_base_url_value" | python3 -c '
+import hashlib
+import sys
+from urllib.parse import urlsplit
+
+env_name = sys.argv[1]
+value = sys.stdin.read()
+if value:
+    parsed = urlsplit(value)
+    invalid_port = False
+    try:
+        port = parsed.port
+    except ValueError:
+        port = None
+        invalid_port = True
+    if invalid_port:
+        material = f"env:{env_name}:set-unparseable"
+    elif parsed.scheme and parsed.hostname and port is not None:
+        material = f"{parsed.scheme}://{parsed.hostname}:{port}"
+    elif parsed.scheme and parsed.hostname:
+        material = f"{parsed.scheme}://{parsed.hostname}"
+    else:
+        material = f"env:{env_name}:set-unparseable"
+else:
+    material = f"env:{env_name}:unset"
+print("sha256:" + hashlib.sha256(material.encode("utf-8")).hexdigest())
+' "$opencode_base_url_env")"
+  opencode_command_env_redacted_json="$(python3 - "$opencode_base_url_env" "$opencode_api_key_env" <<'PY'
+import json
+import sys
+
+base_url_env, api_key_env = sys.argv[1:3]
+print(json.dumps({
+    "OPENCODE_CONFIG_CONTENT": "<redacted>",
+    base_url_env: "<redacted:env>",
+    api_key_env: "<redacted:env>",
+}, sort_keys=True))
+PY
+)"
+  opencode_provider_config_redacted_json="$(python3 - "$opencode_provider_id" "$opencode_model_ref" "$opencode_base_url_env" "$opencode_api_key_env" <<'PY'
+import json
+import sys
+
+provider_id, model_ref, base_url_env, api_key_env = sys.argv[1:5]
+print(json.dumps({
+    "provider_id": provider_id,
+    "model_ref": model_ref,
+    "npm": "@ai-sdk/openai-compatible",
+    "options": {
+        "baseURL": "<redacted>",
+        "baseURL_env": base_url_env,
+        "apiKey": "<redacted:env>",
+        "apiKey_env": api_key_env,
+    },
+}, sort_keys=True))
+PY
+)"
+fi
+
 # Return 0 when $1 (stderr file path) matches the 429 pattern.
 is_429_stderr() {
   [[ -f "$1" ]] || return 1
@@ -2499,6 +2813,13 @@ is_substantive_raw_output() {
   [[ "$(predicate_shape "$shape_json")" == "verdict_shaped" ]]
 }
 
+is_promotable_raw_verdict_output() {
+  [[ -f "$1" ]] || return 1
+  local shape_json
+  shape_json="$(classify_verdict_shape_file "$1" strip-preamble)"
+  [[ "$(predicate_shape "$shape_json")" == "verdict_shaped" ]]
+}
+
 # Invoke the CLI once with the given model + raw path pair. Per-family
 # argv branching identical to v1.3 behavior. Returns CLI exit code;
 # does NOT inspect stderr for 429 (caller's responsibility).
@@ -2610,7 +2931,23 @@ invoke_cli_attempt() {
         --skip-git-repo-check \
         --output-last-message "$resolved_artifact" \
         --model "$model_to_use" \
-        "$prompt_body" >"$stdout_path" 2>"$stderr_path"
+      "$prompt_body" >"$stdout_path" 2>"$stderr_path"
+      ;;
+    glm)
+      if [[ "$opencode_advisory_route" != "1" ]]; then
+        echo "dispatch-family-review: internal error — family=glm without S3 OpenCode advisory route" >&2
+        set -e
+        return 64
+      else
+        local prompt_body
+        prompt_body="$(cat "$canonical_prompt_abs")"
+        (cd "$repo_root" && \
+          OPENCODE_CONFIG_CONTENT="$opencode_config_content" \
+          "$resolved_realpath" run \
+            --model "$opencode_model_ref" \
+            --dir "$repo_root" \
+            "$prompt_body" >"$stdout_path" 2>"$stderr_path")
+      fi
       ;;
   esac
   rc=$?
@@ -2686,6 +3023,11 @@ if [[ "$gemini_via_agy_substrate" == "1" && "$primary_detected_429" != "true" ]]
     primary_detected_429=true
   fi
 fi
+if [[ "$opencode_advisory_route" == "1" && "$primary_detected_429" != "true" ]]; then
+  if [[ -f "$raw_stdout" ]] && grep -iqE "$M5_429_PATTERN" "$raw_stdout"; then
+    primary_detected_429=true
+  fi
+fi
 
 # v1.10.0 Slice 2: AGY dispatch-fatal class detection on both streams.
 # Hard-fails timeout / auth-broken / sandbox-refused / interactive-
@@ -2704,6 +3046,9 @@ if [[ "$gemini_via_agy_substrate" == "1" ]]; then
 fi
 
 if [[ "$family" == "gemini" ]] && ! is_substantive_raw_output "$raw_stdout"; then
+  primary_stdout_substantive=false
+fi
+if [[ "$opencode_advisory_route" == "1" ]] && ! is_promotable_raw_verdict_output "$raw_stdout"; then
   primary_stdout_substantive=false
 fi
 append_attempt 1 primary "$pre_dispatch_model" "$raw_stderr" "$exit_code" "$attempt_started_at" "$attempt_ended_at" "$primary_stdout_substantive" "$primary_detected_429" "$raw_stdout"
@@ -2855,6 +3200,12 @@ case "$family" in
     # dispatch alias ('opus' etc.) is the most reliable anchor.
     resolved_model="$pre_dispatch_model"
     ;;
+  glm)
+    # S3 OpenCode advisory routes distinguish the logical model_id
+    # (`model_id`/`resolved_model`) from the provider/model CLI selector
+    # (`opencode_model_ref`) recorded separately below.
+    resolved_model="$pre_dispatch_model"
+    ;;
 esac
 if [[ -z "$resolved_model" ]]; then
   if [[ -n "$pre_dispatch_model" ]]; then
@@ -2883,6 +3234,7 @@ gemini_429_caveat=""
 raw_transcript_sha256=""
 promoted_artifact_sha256=""
 recovery_caveat=""
+artifact_caveat_path="<expected-artifact>"
 
 if [[ $exit_code -ne 0 ]]; then
   artifact_status="failed"
@@ -3028,7 +3380,7 @@ if [[ $exit_code -eq 0 \
         if [[ -f "$resolved_artifact" ]]; then
           _raw_missing_summary="artifact present but failed prior checks"
         else
-          _raw_missing_summary="expected artifact not produced at $resolved_artifact"
+          _raw_missing_summary="expected artifact not produced at ${artifact_caveat_path}"
         fi
         ;;
     esac
@@ -3369,6 +3721,44 @@ if [[ "$gemini_via_agy_substrate" == "1" \
   fi
 fi
 
+opencode_dispatch_failure_class=""
+if [[ "$opencode_advisory_route" == "1" && "$artifact_status" != "completed" ]]; then
+  opencode_dispatch_failure_class="$(python3 - "$raw_stdout" "$raw_stderr" "$exit_code" "$artifact_status" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+stdout_path, stderr_path, exit_code, artifact_status = sys.argv[1:5]
+
+def read(path):
+    try:
+        return Path(path).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+
+text = (read(stdout_path) + "\n" + read(stderr_path)).lower()
+if re.search(r"\b(429|rate.?limit|too many requests|quota.?exceeded|resource_exhausted)\b", text):
+    print("rate-limit-429")
+elif re.search(r"\b(401|403|unauthori[sz]ed|forbidden|invalid api key|authentication failed|permission denied)\b", text):
+    print("auth-401-403")
+elif re.search(r"\b(404|not found|model not found|unknown model)\b", text):
+    print("not-found-404")
+elif re.search(r"\b(500|501|502|503|504|server error|bad gateway|service unavailable|gateway timeout|internal error)\b", text):
+    print("server-5xx")
+elif re.search(r"\b(timed out|timeout|deadline exceeded|etimedout|context deadline)\b", text):
+    print("timeout")
+elif re.search(r"\b(api key missing|missing api key|no api key|missing auth|login required|not authenticated|credential(s)? missing|env var .*not set|environment variable .*not set)\b", text):
+    print("missing-auth")
+else:
+    print("malformed-output")
+PY
+)"
+  case "$opencode_dispatch_failure_class" in
+    missing-auth|auth-401-403|not-found-404|rate-limit-429|server-5xx|timeout|malformed-output) ;;
+    *) opencode_dispatch_failure_class="malformed-output" ;;
+  esac
+fi
+
 # ---- atomic result-file append --------------------------------------
 
 lock_file="$result_file.lock"
@@ -3465,6 +3855,27 @@ case "$family" in
     stdin_path=""
     stdin_sha256=""
     ;;
+  glm)
+    if [[ "$opencode_advisory_route" == "1" ]]; then
+      argv_redacted="$(python3 - "$opencode_model_ref" <<'PY'
+import json
+import sys
+
+print(json.dumps([
+    "opencode",
+    "run",
+    "--model",
+    sys.argv[1],
+    "--dir",
+    "<repo-root>",
+    "<prompt-body-redacted>",
+], separators=(",", ":")))
+PY
+)"
+      stdin_path=""
+      stdin_sha256=""
+    fi
+    ;;
 esac
 
 python3 - \
@@ -3496,6 +3907,12 @@ python3 - \
   "$preferred_execution_cli" "$fallback_from_execution_cli" \
   "${expected_cli_override:-}" "${intent_expected_cli:-}" \
   "${expected_version_regex_matched:-}" \
+  "$opencode_advisory_route" "$opencode_dispatch_failure_class" \
+  "$opencode_model_ref" "$opencode_provider_id" \
+  "$opencode_serving_provider" "$opencode_wire_protocol" \
+  "$opencode_evidence_trust_tier" "$opencode_endpoint_hash" \
+  "$opencode_endpoint_label" "$opencode_command_env_redacted_json" \
+  "$opencode_provider_config_redacted_json" \
 <<'PY'
 import sys, yaml, os, json, tempfile, shutil
 (_script, result_file,
@@ -3526,7 +3943,13 @@ import sys, yaml, os, json, tempfile, shutil
  fallback_reason_detail_arg, preferred_execution_cli_arg,
  fallback_from_execution_cli_arg,
  expected_cli_override_arg, intent_expected_cli_arg,
- expected_version_regex_matched_str) = sys.argv
+ expected_version_regex_matched_str,
+ opencode_advisory_route_str, opencode_failure_class,
+ opencode_model_ref, opencode_provider_id,
+ opencode_serving_provider, opencode_wire_protocol,
+ opencode_evidence_trust_tier, opencode_endpoint_hash,
+ opencode_endpoint_label, opencode_command_env_redacted_json,
+ opencode_provider_config_redacted_json) = sys.argv
 
 entry = {
     "dispatch_id": dispatch_id,
@@ -3623,6 +4046,29 @@ if gemini_via_agy_substrate_str == "1":
     entry["gemini_via_agy_substrate"] = True
 if agy_fatal_class:
     entry["agy_dispatch_fatal_class"] = agy_fatal_class
+
+# S3 — OpenCode advisory route. OpenCode is an execution CLI substrate,
+# never a review family and never strict-P3 eligible in this slice.
+if opencode_advisory_route_str == "1":
+    entry["opencode_advisory_route"] = True
+    entry["opencode_model_ref"] = opencode_model_ref
+    entry["opencode_provider_id"] = opencode_provider_id
+    entry["serving_provider"] = opencode_serving_provider
+    entry["wire_protocol"] = opencode_wire_protocol
+    entry["evidence_trust_tier"] = opencode_evidence_trust_tier
+    entry["endpoint_origin_redacted"] = True
+    entry["endpoint_origin_hash"] = opencode_endpoint_hash
+    entry["endpoint_origin_label"] = opencode_endpoint_label
+    try:
+        entry["command_env_redacted"] = json.loads(opencode_command_env_redacted_json)
+    except (ValueError, TypeError):
+        entry["command_env_redacted"] = {}
+    try:
+        entry["provider_config_redacted"] = json.loads(opencode_provider_config_redacted_json)
+    except (ValueError, TypeError):
+        entry["provider_config_redacted"] = {}
+    if opencode_failure_class:
+        entry["opencode_dispatch_failure_class"] = opencode_failure_class
 
 # v1.10.0 Slice 5 — AGY → Gemini intent fallback contract. When the
 # wrapper executed a policy-authorized fallback per

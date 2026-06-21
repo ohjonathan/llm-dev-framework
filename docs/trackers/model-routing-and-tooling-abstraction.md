@@ -16,7 +16,7 @@ PR: https://github.com/ohjonathan/llm-dev-framework/pull/80
 
 This tracker is the meta-orchestrator roadmap for implementing PR #80. It
 preserves the advisory review board's remaining obligations and converts the
-proposal's six rollout slices into implementation-ready work packages.
+proposal's rollout slices into implementation-ready work packages.
 
 The implementation must keep the PR #80 north-star tuple intact:
 
@@ -41,6 +41,9 @@ Non-negotiable invariants:
 - `execution_cli` is executable provenance, not model lineage.
 - `wire_protocol` is transport metadata, not provenance or cardinality.
 - `evidence_trust_tier` is verifier-derived or clamped, never author-trusted.
+- Adopter route profiles are operator configuration, not evidence; they may
+  select approved routes but cannot promote trust tier, add cardinality, or let
+  an active orchestrator bypass P14 by pinning another provider's model.
 - Historical receipts are not restamped, retroactively upgraded, or
   retroactively downgraded.
 - New non-first-party or router-mediated routes start advisory/dogfood unless a
@@ -55,6 +58,10 @@ Non-negotiable invariants:
 - Any implementation touching `provider_equivalence.py`,
   `verify-family-dispatch.sh` executable allowlists, or strict-P3 provider
   cardinality requires a strict-P3-capable review board.
+- Advisory, non-cardinality substrate allowlist widening may use the available
+  provider-limited board strength when the author family makes true strict-P3
+  impossible, but it must declare `strict_p3_certified: false` and
+  `merge_authority: recommendation_only`.
 - Implementation PRs may use proposal/advisory review for docs-only planning,
   but runtime/schema/verifier changes must not merge on advisory evidence alone.
 
@@ -63,17 +70,21 @@ Non-negotiable invariants:
 ```text
 S1 Contract and gate
   -> S2 Redaction
-       -> S3 OpenCode advisory substrate
+       -> S3 OpenCode advisory substrate (implemented)
             -> S4 GLM dogfood
-  -> S5 Claude Code Router exploration
+       -> S5 Claude Code Router exploration
 S6 Strict-P3 promotion depends on S1-S5 plus independent attestation design.
 ```
 
 `S1` is mandatory first. `S2` should land before any real secret-bearing
-provider configuration. `S3` is the first planned OpenAI-compatible substrate.
-`S4` can dogfood GLM only after the framework can represent advisory routed
-evidence safely. `S5` may run in parallel with `S3` only if it remains
-probe-only and lower-trust. `S6` is last.
+provider configuration. `S3` is implemented as the first OpenAI-compatible
+substrate, directly against dispatch intents rather than route profiles. `S4`
+can dogfood GLM only after the framework can represent advisory routed evidence
+safely. `S5` may run in parallel only if it remains probe-only and lower-trust.
+`S6` is last. Adopter route profiles and first-run setup should not land as an
+S2.5 runtime slice; they belong in the v2.0 route planner because they affect
+role capability matching, model policy, connector fallback, and operator
+failure choices.
 
 ## Implementation Slices
 
@@ -81,7 +92,7 @@ probe-only and lower-trust. `S6` is last.
 | --- | --- | --- | --- | --- | --- | --- |
 | S1 Contract and gate | Add the receipt/schema/verifier vocabulary for `serving_provider` and `evidence_trust_tier` while preserving current strict-P3 behavior. | `codex/model-routing-contract-gates` | `manifest/`, `templates/02-phase-dispatch-handoff.md`, `scripts/verify-family-dispatch.sh`, `scripts/verify-lifecycle.sh`, fixtures, docs | Fixture matrix for legacy-missing fields, forged trust tier, trust/lifecycle mapping, family alias/cardinality constraints, and model-restriction keying. | Strict-P3-capable board required if verifier/lifecycle/schema behavior changes. | Existing receipts still verify; missing fields are display-only `legacy-unattested`; stored tier overstatements fail or clamp; cardinality remains family-derived. |
 | S2 Redaction | Define detectable secret redaction and endpoint-origin audit/redaction contracts before accepting OpenAI-compatible provider config. | `codex/model-routing-redaction` | `scripts/verify-family-dispatch.sh`, redaction helpers, fixtures, templates, docs | Fixtures for API keys, bearer headers, env snapshots, high-entropy tokens, endpoint-origin hashes, public opt-out origins, stderr/raw/prompt/artifact leaks. | Strict-P3-capable board if verifier gates change; security-focused adversarial seat required. | Secret-bearing config cannot pass unredacted; endpoint audit remains possible through coarse labels/hashes without leaking internal URLs. |
-| S3 OpenCode advisory substrate | Add OpenCode as the first OpenAI-compatible execution CLI substrate, defaulting arbitrary provider routes to `self-asserted-router`. | `codex/opencode-advisory-substrate` | `scripts/dispatch-family-review.sh`, `scripts/verify-family-dispatch.sh`, `scripts/cli-probe.sh`, capability fixtures, docs | Mocked OpenAI-compatible provider fixture; headless prompt-to-stdout verdict shape; config isolation; secret redaction; auth/404/429/5xx/timeout classifications. | Strict-P3-capable board for allowlist/dispatch changes; no strict-P3 eligibility unless S6 later promotes. | OpenCode dispatch can produce advisory receipts with honest tuple metadata; `family: opencode` is rejected; provider cardinality does not derive from OpenCode or serving provider. |
+| S3 OpenCode advisory substrate | Implement OpenCode as the first OpenAI-compatible execution CLI substrate, defaulting arbitrary provider routes to `self-asserted-router`. | `codex/opencode-advisory-substrate` | `scripts/dispatch-family-review.sh`, `scripts/verify-family-dispatch.sh`, `scripts/cli-probe.sh`, capability fixtures, docs | Closed in S3: mocked OpenAI-compatible provider fixture; headless prompt-to-stdout verdict shape; inline config isolation; secret redaction; auth/404/429/5xx/timeout/malformed-output classifications. | Strict-P3-capable board for allowlist/dispatch changes; no strict-P3 eligibility unless S6 later promotes. | Implemented: OpenCode dispatch produces advisory receipts with honest tuple metadata; `family: opencode` is rejected; provider cardinality does not derive from OpenCode or serving provider. |
 | S4 GLM dogfood | Add GLM through one reviewed serving provider as advisory/dogfood evidence first. | `codex/glm-dogfood-routing` | model family restrictions, dispatch fixtures, provider probe docs, GLM docs/examples | Live provider probe; mocked failure matrix; model id restriction for chosen provider; no reasoning/secret leakage; quota/timeout classification. | Strict-P3-capable board if adding family/cardinality support; advisory board acceptable only for docs/probe notes. | `family: glm` is represented honestly; `zai`/`neuralwatt` are serving providers, not families; GLM evidence remains advisory unless S6 promotes. |
 | S5 Claude Code Router exploration | Probe router-mediated Claude Code as tooling while keeping it lower-trust. | `codex/claude-code-router-exploration` | probe docs, optional experimental fixtures, no default allowlist widening without named exception | Probe route detection; `ANTHROPIC_BASE_URL`/router/proxy detection notes; verdict-shape capture; lower-trust receipts. | Proposal/advisory board for exploration; strict-P3-capable board for executable allowlist or eligibility changes. | Router-mediated Claude Code cannot inherit Anthropic/Claude trust; `router_substrate` is defined or examples remain illustrative-only. |
 | S6 Strict-P3 promotion | Promote only specific non-first-party/router routes after attestation, strict board review, and fixture proof. | `codex/model-routing-strict-p3-promotion` | attestation docs, verifier policy, lifecycle gates, provider equivalence/cardinality fixtures | Independent attestation design; named substrate exception schema; fixture matrix for forged endpoint/model/provider identity; live probe corpus. | Strict-P3-capable board mandatory, with adversarial cross-provider seat. | A narrow, named route may count for strict-P3; all generic routers remain advisory/dogfood. |
@@ -98,6 +109,7 @@ probe-only and lower-trust. `S6` is last.
 | CMN-1 | B.3 verdict | Define `router_substrate` as an explicit receipt field or mark the Claude Code Router example as illustrative-only before implementation. | S5 Claude Code Router exploration | open |
 | CMN-2 | B.3 verdict | State that model restrictions remain keyed by `family` or provider-stem lineage, not by `serving_provider`. | S1 Contract and gate | closed in S1: documented in `docs/model-routing-and-tooling-abstraction-proposal.md`, `manifest/deliverable-manifest.schema.yaml`, and `templates/02-phase-dispatch-handoff.md`; fixture `model-restrictions-family-keyed.yaml` proves serving-provider keys stay unknown. |
 | CMN-3 | B.3 verdict | Move the Neuralwatt compliance conditional out of the `serving_provider` field definition and into operator review, compliance, or live-probe guidance. | S1 Contract and gate | closed in S1: `docs/model-routing-and-tooling-abstraction-proposal.md` moves the Neuralwatt data-path condition to live-probe/operator-review guidance. |
+| RPUX-1 | Operator feedback 2026-06-20 | Define first-run setup questions for model families, connector choices, auto-vs-pinned model policy, failure choices, and role capability matching; decide whether the durable profile lives in `.llm-dev/routes.yaml`, a versioned `.llm-dev/config.yaml` extension, or both. | v2.0 route planner | deferred to v2.0 |
 
 ## Closed In Proposal Text
 
@@ -127,6 +139,15 @@ Runtime slices must additionally name:
 - How historical receipts remain byte-identical and semantically non-upgraded.
 - What failure classes are introduced or reused.
 
+Setup/profile slices must additionally name:
+
+- Which prompts are interactive-only and what deterministic defaults or flags
+  preserve CI, fixture, and one-prompt installs.
+- Which profile fields are operator-owned versus generated by the wrapper.
+- How raw secrets are excluded from framework-managed config.
+- How P14 rejects AI-authored cross-family model pins while allowing
+  human/operator-owned connector defaults or pins.
+
 ## Global Fixture Themes
 
 The following fixture classes should be distributed across S1-S6 instead of
@@ -147,6 +168,9 @@ being deferred to the end:
   invalid JSON/markdown, prompt echo, and non-verdict output are classified.
 - **Operator clarity:** advisory/dogfood receipts are visibly non-strict and do
   not masquerade as first-party-native evidence.
+- **Setup compatibility:** first-run prompts have non-interactive equivalents,
+  no raw secrets are stored, and route profiles cannot substitute for dispatch
+  receipts.
 
 ## Meta-Orchestrator Stop Conditions
 
@@ -163,6 +187,9 @@ Stop a slice and return to proposal/review if any of the following happens:
 - Historical receipts would need restamping to pass.
 - A secret-bearing provider configuration is accepted before S2 redaction
   fixtures land.
+- A route profile stores raw secrets or secret-bearing endpoint URLs.
+- A route profile lets an active orchestrator pin or silently downgrade another
+  provider's model in violation of P14.
 - A non-first-party implementation lacks a live provider probe or an explicit
   advisory-only label.
 
@@ -176,6 +203,13 @@ non-strict eligibility label.
 
 ## Current Next Action
 
-S2 Redaction is implemented on `codex/model-routing-redaction`. Next action is
-S3 OpenCode advisory substrate only after this PR merges; keep S3 narrow and do
-not treat the S2 endpoint/redaction metadata as provider runtime support.
+S3 OpenCode advisory substrate is implemented on
+`codex/opencode-advisory-substrate` as direct dispatch-intent routing. D.6 is
+executed at
+`review-board/model-routing-opencode-advisory-substrate-D.6-orchestrator-gate.md`
+with `strict_p3_certified: false` and `merge_authority: recommendation_only`.
+Next action is S4 GLM dogfood through one reviewed serving provider, still
+advisory unless S6 later promotes a route through independent attestation. Keep
+Claude Code Router in S5 exploration and collect route-profile, first-run setup,
+role capability matching, and connector/model fallback feedback into a v2.0
+route-planner track rather than shipping it as S2.5 in v1.x.

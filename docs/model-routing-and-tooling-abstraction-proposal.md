@@ -53,8 +53,9 @@ future compliant inference host.
 This proposal supersedes PR #75. PR #75 remains useful prior research, but the
 framework should design the general abstraction before dogfooding GLM.
 
-This is a proposal-only document. It does not change dispatcher, verifier,
-schema, template, token, or provider-equivalence behavior.
+This document remains the north-star proposal. Implementation slices may update
+the dispatcher, verifier, schema, templates, and fixtures only under the rollout
+constraints below; strict-P3 cardinality still remains family-derived.
 
 ## 2. Recommendation
 
@@ -121,10 +122,22 @@ Model restrictions remain keyed by `family` or provider-stem lineage, never by
 `neuralwatt` cannot restrict `family: glm` unless it is also an actual
 family/stem lineage key.
 
-OpenCode should be the first planned OpenAI-compatible CLI substrate to
-evaluate. Claude Code Router should be explored as a lower-trust routing path
-for using Claude Code as tooling rather than treating Claude Code as only a
-Claude-model vehicle.
+OpenCode is the first OpenAI-compatible CLI substrate implemented under this
+proposal. S3 keeps it narrow: OpenCode is tooling only, represented as
+`family: glm` plus `execution_cli: opencode` in advisory route mode, never as
+`family: opencode` and never as strict-P3 evidence. Claude Code Router remains a
+lower-trust S5 exploration path for using Claude Code as tooling rather than
+treating Claude Code as only a Claude-model vehicle.
+
+First-run setup should eventually expose this split directly to adopters. That
+work is broader than a v1.x connector slice: it should be treated as v2.0 route
+planning scope because it affects role capability matching, model selection,
+connector fallback, and operator failure policy. The setup flow should ask which
+model lineages the repo wants to enable, then which execution CLIs/connectors
+may serve each lineage, then how model versions are resolved. This keeps
+"Claude Code as a connector", "AGY as the Gemini-family execution CLI", "Codex
+as the GPT/Codex execution surface", and "OpenCode as an OpenAI-compatible
+substrate" from collapsing back into one overloaded provider field.
 
 ## 3. Why The Current Shape Is Not Enough
 
@@ -235,6 +248,10 @@ evidence.
 Any future allowlist widening must cite a named substrate-exception schema and
 a fixture matrix, matching the discipline used by GPT-via-Codex and
 Gemini-via-AGY. A bare executable allowlist edit is not sufficient.
+Advisory, non-cardinality substrate allowlist widening may use the available
+provider-limited board strength when the author family makes true strict-P3
+impossible, but it must declare `strict_p3_certified: false` and
+`merge_authority: recommendation_only`.
 
 ### 4.4 `evidence_trust_tier`
 
@@ -301,14 +318,77 @@ provider, execution CLI, and evidence trust tier, it should not be eligible for
 strict-P3 evidence. It may still produce advisory, exploratory, or dogfood
 evidence if receipts are honest about the trust tier.
 
+### 5.1 V2.0 Route Planner And First-Run UX
+
+The full installer or first-run setup surface should be deferred to v2.0. It
+should collect an adopter-owned route profile before the first deliverable is
+scaffolded, but only after the framework has a route planner that can account
+for role capability needs. The profile is distinct from a deliverable manifest:
+it records local operator policy and connector availability, while manifests
+continue to describe deliverable-specific phase assignments and evidence
+requirements.
+
+The setup flow should ask in this order:
+
+1. Which model families/lineages should this repo enable for authoring and
+   review, such as Claude, Gemini, GPT/Codex, GLM, or future families?
+2. For each enabled family, which execution CLIs/connectors are allowed, such
+   as `claude`, `agy`, `codex`, `gemini`, `opencode`, or
+   `claude-code-router`, and what is their preferred order?
+3. For each connector route, what serving provider and wire protocol are
+   expected, and is the route first-party native, advisory/router-mediated, or
+   future attested third-party?
+4. For each family or route, should model selection use the current P14
+   `auto` rule, or should a human/operator-owned profile pin a model id?
+5. On failure, should the wrapper halt and ask, try the next approved connector,
+   try a same-family fallback model, or require an explicit one-off override?
+
+`auto` remains the default and strictest path: dispatch intents use
+`expected_model: auto`; the wrapper delegates to the target CLI or route
+resolver; receipts record `resolved_model`, `model_selection_rule`, and the
+rule version. A pinned model policy may be supported only as adopter/operator
+configuration, not as an AI-authored cross-family handoff shortcut. The verifier
+must preserve P14 by distinguishing `operator-route-profile` model pins from
+orchestrator-authored literal model pins and by rejecting any profile mutation
+that would let the active orchestrator silently downgrade another provider.
+
+The profile should be stored outside historical receipts, likely as a future
+`.llm-dev/routes.yaml` or a schema-versioned extension to `.llm-dev/config.yaml`.
+Until that schema exists, the current flat `.llm-dev/config.yaml` should remain
+bootstrap-only. Installer prompting must also preserve deterministic,
+non-interactive installs: CI, fixture, and one-prompt install paths should be
+able to choose defaults or pass an explicit profile file without a TTY prompt.
+
+Route profiles are configuration and operator UX, not strict-P3 evidence. They
+may select which connector is attempted, but receipts still have to prove the
+actual `family`, `serving_provider`, `execution_cli`, model id, redaction
+metadata, and effective trust tier. Secrets should remain in provider CLIs,
+environment managers, or secret stores; framework-managed route profiles may
+reference secret names but must not store raw secret values.
+
+This belongs beside the FSM work, but not inside the A/B/C/D/E lifecycle phase
+FSM itself. Treat it as a v2.0 adopter setup and route-resolution FSM that
+precedes Phase 0 and feeds dispatch: `unconfigured -> probed -> selected ->
+dispatched -> failed -> operator-decision -> redispatched`. Lifecycle phases
+should consume the selected route evidence, not own the installer questions.
+
 ## 6. OpenCode As First OpenAI-Compatible CLI
 
-OpenCode is the preferred first OpenAI-compatible CLI substrate to evaluate
-because its documentation explicitly supports custom OpenAI-compatible
-providers through `@ai-sdk/openai-compatible`, `options.baseURL`, provider
-credentials, and per-project `opencode.json` configuration.
+OpenCode is implemented in S3 as the first OpenAI-compatible CLI substrate.
+The implementation is intentionally direct-to-dispatch-intent rather than
+route-profile driven: an intent must declare `family: glm`,
+`expected_cli: opencode`, `advisory_only: true`, `advisory_mode: route`,
+`serving_provider`, `wire_protocol: openai-compatible`,
+`evidence_trust_tier: self-asserted-router`, logical `expected_model`, an
+`opencode_model_ref` such as `zai/glm-5.2`, and redacted endpoint metadata.
+Route-profile consumption stays deferred to the v2.0 route planner.
 
-The first implementation proposal after this architecture should prove:
+OpenCode was chosen first because its documentation supports custom
+OpenAI-compatible providers through `@ai-sdk/openai-compatible`,
+`options.baseURL`, env-referenced provider credentials, and per-project
+configuration.
+
+The S3 implementation proves:
 
 - Headless invocation can accept a review prompt and produce a clean
   verdict-shaped artifact.
@@ -322,10 +402,9 @@ The first implementation proposal after this architecture should prove:
 - Provider cardinality does not derive from `opencode` or
   `serving_provider`; it remains family-derived.
 
-OpenCode should not become a family. It is a receipt-producing execution CLI.
+OpenCode must not become a family. It is a receipt-producing execution CLI.
 Until independent attestation exists, arbitrary OpenAI-compatible OpenCode
-routes should remain `self-asserted-router` and therefore not strict-P3
-eligible.
+routes remain `self-asserted-router` and therefore not strict-P3 eligible.
 
 ## 7. Claude Code Router Exploration
 
@@ -503,23 +582,32 @@ Recommended follow-up slices after proposal approval:
    first-party behavior and treating historical receipts as non-upgraded.
 2. **Redaction slice:** add verifier-enforced denylist and endpoint-origin
    redaction fixtures before accepting new secret-bearing provider config.
-3. **OpenCode advisory substrate slice:** add OpenCode capability probing and a
-   mocked OpenAI-compatible provider fixture, defaulting to
-   `self-asserted-router`.
-4. **GLM dogfood slice:** add GLM through one reviewed serving provider as
-   advisory/dogfood evidence first, likely Z.ai or Neuralwatt depending on data
-   path and live probe results.
-5. **Claude Code Router exploration:** probe whether router-mediated Claude
-   Code can satisfy executable provenance and verdict-shape requirements,
+3. **OpenCode advisory substrate slice:** implemented in S3 as a direct
+   dispatch-intent route using OpenCode, isolated inline config, mocked
+   OpenAI-compatible provider fixtures, redaction checks, and closed failure
+   classification, defaulting to `self-asserted-router`.
+4. **GLM dogfood slice:** still S4; add GLM through one reviewed serving
+   provider as advisory/dogfood evidence first, likely Z.ai or Neuralwatt
+   depending on data path and live probe results.
+5. **Claude Code Router exploration:** still S5; probe whether router-mediated
+   Claude Code can satisfy executable provenance and verdict-shape requirements,
    remaining lower-trust by default.
-6. **Strict-P3 promotion slice:** only after a real strict-P3 review board,
+6. **Strict-P3 promotion slice:** still S6; only after a real strict-P3 review board,
    independent attestation design, and named substrate fixture matrix should
    any non-first-party router path become strict-P3 eligible.
+
+Do not add the route profile as an S2.5 runtime slice in v1.x. Route profiles,
+first-run setup questions, role capability matching, and connector/model
+fallback policy should be gathered into a larger v2.0 planning track.
 
 Any implementation touching `provider_equivalence.py`,
 `verify-family-dispatch.sh` executable allowlists, or strict-P3 provider
 cardinality must go through a strict-P3-capable board. This proposal board is
 advisory by construction.
+Advisory, non-cardinality substrate allowlist widening may use the available
+provider-limited board strength when the author family makes true strict-P3
+impossible, but it must declare `strict_p3_certified: false` and
+`merge_authority: recommendation_only`.
 
 The advisory board's remaining implementation obligations are tracked in
 `docs/trackers/model-routing-and-tooling-abstraction.md`; implementation slices
@@ -538,6 +626,11 @@ optional notes.
 - Do not add arbitrary OpenAI-compatible routing without live probes,
   redaction fixtures, and lower-trust receipt labeling.
 - Do not make `wire_protocol` or any transport metadata a provenance axis.
+- Do not let first-run model pins bypass P14; operator-owned route profiles must
+  be distinguished from AI-authored cross-family literal pins in the v2.0 route
+  planner.
+- Do not store raw API keys, bearer tokens, or secret-bearing endpoint URLs in
+  framework-managed route profiles.
 
 ## 14. Review Questions
 
@@ -560,6 +653,10 @@ optional notes.
    are independent but cardinality remains family-derived? Answer for S1:
    restrictions stay keyed by `family` / provider-stem lineage; serving-
    provider keys fail as unknown policy keys.
+10. Should the first-run route profile live in `.llm-dev/routes.yaml`, a
+    schema-versioned extension to `.llm-dev/config.yaml`, or both?
+11. Which failure policies should be supported first: halt-and-ask,
+    next-connector, same-family fallback model, or explicit one-off override?
 
 ## 15. Proposed Review Board Verdict Criteria
 
@@ -574,6 +671,8 @@ Approve this proposal if the board agrees that:
   independently attested.
 - Historical receipts must not be silently upgraded.
 - Redaction and endpoint-origin policy are mandatory before implementation.
+- First-run route-profile UX is necessary before adding broad connector choices
+  that would otherwise be hidden in manifests or hand-authored dispatch intents.
 
 Request changes if the board wants:
 
