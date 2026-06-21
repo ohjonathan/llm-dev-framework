@@ -204,9 +204,12 @@ non-strict eligibility label.
 ## Current Next Action
 
 S3 OpenCode advisory substrate is implemented on
-`codex/opencode-advisory-substrate` as direct dispatch-intent routing. Next
-action is S4 GLM dogfood through one reviewed serving provider, still advisory
-unless S6 later promotes a route through independent attestation. Keep Claude
-Code Router in S5 exploration and collect route-profile, first-run setup, role
-capability matching, and connector/model fallback feedback into a v2.0
+`codex/opencode-advisory-substrate` as direct dispatch-intent routing. D.6 is
+executed at
+`review-board/model-routing-opencode-advisory-substrate-D.6-orchestrator-gate.md`
+with `strict_p3_certified: false` and `merge_authority: recommendation_only`.
+Next action is S4 GLM dogfood through one reviewed serving provider, still
+advisory unless S6 later promotes a route through independent attestation. Keep
+Claude Code Router in S5 exploration and collect route-profile, first-run setup,
+role capability matching, and connector/model fallback feedback into a v2.0
 route-planner track rather than shipping it as S2.5 in v1.x.
