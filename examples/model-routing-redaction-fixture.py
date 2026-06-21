@@ -790,6 +790,18 @@ def main():
     )
     expect_helper_problem(
         failures,
+        "qwen-model-field-mixed-case-glued-secret",
+        validate_record_redaction(
+            {
+                **redacted_endpoint("neuralwatt"),
+                "model_id": "qwen3-coder-KhqXKiHyhweMiOWYIEHkffWB1I",
+            },
+            "helper-record",
+        ),
+        ["secret-redaction", "high-entropy", "model_id"],
+    )
+    expect_helper_problem(
+        failures,
         "qwen-config-model-ref-high-entropy-secret",
         validate_record_redaction(
             {

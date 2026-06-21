@@ -873,6 +873,22 @@ def main() -> int:
             needles=["opencode_model_ref model segment"],
         )
 
+        qwen_inverse_slash_kwargs = {**qwen_kwargs, "model_ref": "neuralwatt/glm-4.6/qwen3"}
+        qwen_inverse_slash_intent, qwen_inverse_slash_result = build_case(
+            tmp_root,
+            "qwen-inverse-slash-launder-rejected",
+            **qwen_inverse_slash_kwargs,
+            result_model_ref="neuralwatt/glm-4.6/qwen3",
+        )
+        run_verified(
+            failures,
+            "qwen-inverse-slash-launder-rejected",
+            1,
+            qwen_inverse_slash_intent,
+            qwen_inverse_slash_result,
+            needles=["opencode_model_ref model segment"],
+        )
+
         provider_config_model_ref_intent, provider_config_model_ref_result = build_case(
             tmp_root,
             "provider-config-model-ref-mismatch",
@@ -898,6 +914,60 @@ def main() -> int:
             provider_config_model_ref_intent,
             provider_config_model_ref_result,
             needles=["provider_config_redacted.model_ref"],
+        )
+
+        provider_config_base_env_intent, provider_config_base_env_result = build_case(
+            tmp_root,
+            "provider-config-base-env-mismatch",
+            **qwen_kwargs,
+            result_extra={
+                "provider_config_redacted": {
+                    "provider_id": "neuralwatt",
+                    "model_ref": QWEN_MODEL_REF,
+                    "npm": "@ai-sdk/openai-compatible",
+                    "options": {
+                        "baseURL": "<redacted>",
+                        "baseURL_env": "ZAI_BASE_URL",
+                        "apiKey": "<redacted:env>",
+                        "apiKey_env": "NEURALWATT_API_KEY",
+                    },
+                }
+            },
+        )
+        run_verified(
+            failures,
+            "provider-config-base-env-mismatch",
+            1,
+            provider_config_base_env_intent,
+            provider_config_base_env_result,
+            needles=["provider_config_redacted.options.baseURL_env"],
+        )
+
+        provider_config_key_env_intent, provider_config_key_env_result = build_case(
+            tmp_root,
+            "provider-config-key-env-mismatch",
+            **qwen_kwargs,
+            result_extra={
+                "provider_config_redacted": {
+                    "provider_id": "neuralwatt",
+                    "model_ref": QWEN_MODEL_REF,
+                    "npm": "@ai-sdk/openai-compatible",
+                    "options": {
+                        "baseURL": "<redacted>",
+                        "baseURL_env": "NEURALWATT_BASE_URL",
+                        "apiKey": "<redacted:env>",
+                        "apiKey_env": "ZAI_API_KEY",
+                    },
+                }
+            },
+        )
+        run_verified(
+            failures,
+            "provider-config-key-env-mismatch",
+            1,
+            provider_config_key_env_intent,
+            provider_config_key_env_result,
+            needles=["provider_config_redacted.options.apiKey_env"],
         )
 
         malformed_model_ref_intent, malformed_model_ref_result = build_case(
@@ -1326,6 +1396,21 @@ def main() -> int:
             opencode_provider_id="neuralwatt",
             expected_model=QWEN_MODEL,
             model_ref="neuralwatt/qwen/glm-4.6",
+            base_url_env="NEURALWATT_BASE_URL",
+            api_key_env="NEURALWATT_API_KEY",
+            diagnostic="opencode_model_ref model segment must stay within QWEN lineage",
+        )
+        run_wrapper_invalid_intent_case(
+            failures,
+            tmp_root,
+            stub,
+            "wrapper-qwen-inverse-slash-launder",
+            family="qwen",
+            expected_provider="qwen",
+            serving_provider="neuralwatt",
+            opencode_provider_id="neuralwatt",
+            expected_model=QWEN_MODEL,
+            model_ref="neuralwatt/glm-4.6/qwen3",
             base_url_env="NEURALWATT_BASE_URL",
             api_key_env="NEURALWATT_API_KEY",
             diagnostic="opencode_model_ref model segment must stay within QWEN lineage",

@@ -475,13 +475,39 @@ def _looks_like_model_identifier(text):
         return False
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/+-]*", stripped):
         return False
-    parts = [part.lower() for part in re.split(r"[/._:+-]+", stripped) if part]
+    raw_parts = [part for part in re.split(r"[/._:+-]+", stripped) if part]
+    parts = [part.lower() for part in raw_parts]
     if not parts:
         return False
     if any(part in SECRETISH_TOKEN_PARTS for part in parts):
         return False
     if not any(part in MODEL_IDENTIFIER_TOKEN_PARTS for part in parts):
         return False
+    full_token_high_entropy = False
+    for match in HIGH_ENTROPY_TOKEN_RE.finditer(stripped):
+        token = match.group(0)
+        if _looks_like_safe_digest(token, allow_bare=True):
+            continue
+        if _high_entropy_problem(token, allow_bare_digest=True):
+            full_token_high_entropy = True
+            break
+        threshold = 4.0 if len(token) >= 40 else 4.2
+        if _entropy(token) >= threshold:
+            full_token_high_entropy = True
+            break
+    if full_token_high_entropy:
+        aggregate_unknown_preserved = "".join(
+            raw_part
+            for raw_part, part in zip(raw_parts, parts)
+            if part not in MODEL_IDENTIFIER_TOKEN_PARTS
+        )
+        if len(aggregate_unknown_preserved) >= 24 and _entropy(aggregate_unknown_preserved) >= 4.0:
+            return False
+        for raw_part, part in zip(raw_parts, parts):
+            if part in MODEL_IDENTIFIER_TOKEN_PARTS:
+                continue
+            if len(raw_part) >= 24 and _entropy(raw_part) >= 4.0:
+                return False
     aggregate_unknown = "".join(
         part for part in parts if part not in MODEL_IDENTIFIER_TOKEN_PARTS
     )

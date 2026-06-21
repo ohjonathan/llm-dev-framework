@@ -823,8 +823,11 @@ def same_family_model(family_value, value):
     if family_value == "glm":
         return model_value == "glm" or model_value.startswith("glm-")
     if family_value == "qwen":
-        qwen_segment = model_value.rsplit("/", 1)[-1]
-        return bool(re.match(r"^qwen(?:[0-9]+)?(?:[-_.:]|$)", qwen_segment))
+        parts = model_value.split("/")
+        return bool(parts) and all(
+            part and re.match(r"^qwen(?:[0-9]+)?(?:[-_.:]|$)", part)
+            for part in parts
+        )
     return False
 
 def safe_model_ref_model(value):
@@ -1688,8 +1691,11 @@ def same_family_model(family, model):
     if family == "glm":
         return m == "glm" or m.startswith("glm-")
     if family == "qwen":
-        qwen_segment = m.rsplit("/", 1)[-1]
-        return bool(re.match(r"^qwen(?:[0-9]+)?(?:[-_.:]|$)", qwen_segment))
+        parts = m.split("/")
+        return bool(parts) and all(
+            part and re.match(r"^qwen(?:[0-9]+)?(?:[-_.:]|$)", part)
+            for part in parts
+        )
     return False
 
 def merge_model_restrictions(intent, dispatch, family):

@@ -696,8 +696,11 @@ def same_family_model(family, model):
     if f == "glm" or f.startswith("glm-"):
         return m.startswith("glm-") or m == "glm"
     if f == "qwen" or f.startswith("qwen-"):
-        qwen_segment = m.rsplit("/", 1)[-1]
-        return re.match(r"^qwen(?:[0-9]+)?(?:[-_.:]|$)", qwen_segment) is not None
+        parts = m.split("/")
+        return bool(parts) and all(
+            part and re.match(r"^qwen(?:[0-9]+)?(?:[-_.:]|$)", part) is not None
+            for part in parts
+        )
     return False
 
 
@@ -1982,6 +1985,8 @@ for d in dispatches:
         and str(fam or "").lower() in {"glm", "qwen"}
         and str(exp_cli or "").lower() == "opencode"
     )
+    opencode_base_url_env_intent = ""
+    opencode_api_key_env_intent = ""
     advisory_reason = str(d.get("advisory_reason") or "").strip()
     superseded_by = str(d.get("superseded_by_dispatch_id") or "").strip()
     supersession_mode = str(d.get("supersession_mode") or "same_family").strip()
@@ -2896,6 +2901,28 @@ for d in dispatches:
                     and config_provider_id != opencode_provider_id
                 ):
                     add_problem("OpenCode advisory result provider_config_redacted.provider_id must match opencode_provider_id")
+                config_options = provider_config.get("options") or {}
+                if config_options and not isinstance(config_options, dict):
+                    add_problem("OpenCode advisory result provider_config_redacted.options must be a mapping")
+                elif isinstance(config_options, dict):
+                    expected_base_url_env = str(
+                        res.get("opencode_base_url_env") or opencode_base_url_env_intent or ""
+                    ).strip()
+                    expected_api_key_env = str(
+                        res.get("opencode_api_key_env") or opencode_api_key_env_intent or ""
+                    ).strip()
+                    config_base_url_env = str(config_options.get("baseURL_env") or "").strip()
+                    config_api_key_env = str(config_options.get("apiKey_env") or "").strip()
+                    if expected_base_url_env and config_base_url_env != expected_base_url_env:
+                        add_problem(
+                            "OpenCode advisory result provider_config_redacted.options.baseURL_env "
+                            "must match opencode_base_url_env"
+                        )
+                    if expected_api_key_env and config_api_key_env != expected_api_key_env:
+                        add_problem(
+                            "OpenCode advisory result provider_config_redacted.options.apiKey_env "
+                            "must match opencode_api_key_env"
+                        )
         if str(fam or "").lower() == "qwen":
             if opencode_provider_id != "neuralwatt":
                 add_problem("family=qwen OpenCode advisory result requires opencode_provider_id=neuralwatt")
