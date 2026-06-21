@@ -136,15 +136,10 @@ model lineage. Claude Code Router remains a lower-trust S5 exploration path
 for using Claude Code as tooling rather than treating Claude Code as only a
 Claude-model vehicle.
 
-First-run setup should eventually expose this split directly to adopters. That
-work is broader than a v1.x connector slice: it should be treated as v2.0 route
-planning scope because it affects role capability matching, model selection,
-connector fallback, and operator failure policy. The setup flow should ask which
-model lineages the repo wants to enable, then which execution CLIs/connectors
-may serve each lineage, then how model versions are resolved. This keeps
-"Claude Code as a connector", "AGY as the Gemini-family execution CLI", "Codex
-as the GPT/Codex execution surface", and "OpenCode as an OpenAI-compatible
-substrate" from collapsing back into one overloaded provider field.
+First-run route profiles, role capability matching, connector/model fallback,
+and automatic model capability assessment are v2 route-planner scope. They now
+live in `docs/v2/route-planner-proposal.md` and
+`docs/v2/trackers/route-planner.md`.
 
 ## 3. Why The Current Shape Is Not Enough
 
@@ -325,59 +320,14 @@ provider, execution CLI, and evidence trust tier, it should not be eligible for
 strict-P3 evidence. It may still produce advisory, exploratory, or dogfood
 evidence if receipts are honest about the trust tier.
 
-### 5.1 V2.0 Route Planner And First-Run UX
+### 5.1 Deferred v2 Route Planner
 
-The full installer or first-run setup surface should be deferred to v2.0. It
-should collect an adopter-owned route profile before the first deliverable is
-scaffolded, but only after the framework has a route planner that can account
-for role capability needs. The profile is distinct from a deliverable manifest:
-it records local operator policy and connector availability, while manifests
-continue to describe deliverable-specific phase assignments and evidence
-requirements.
+First-run route profiles, role capability matching, connector/model fallback,
+and model capability assessment are intentionally deferred out of v1.x runtime
+work. The dedicated v2 proposal and tracker are:
 
-The setup flow should ask in this order:
-
-1. Which model families/lineages should this repo enable for authoring and
-   review, such as Claude, Gemini, GPT/Codex, GLM, or future families?
-2. For each enabled family, which execution CLIs/connectors are allowed, such
-   as `claude`, `agy`, `codex`, `gemini`, `opencode`, or
-   `claude-code-router`, and what is their preferred order?
-3. For each connector route, what serving provider and wire protocol are
-   expected, and is the route first-party native, advisory/router-mediated, or
-   future attested third-party?
-4. For each family or route, should model selection use the current P14
-   `auto` rule, or should a human/operator-owned profile pin a model id?
-5. On failure, should the wrapper halt and ask, try the next approved connector,
-   try a same-family fallback model, or require an explicit one-off override?
-
-`auto` remains the default and strictest path: dispatch intents use
-`expected_model: auto`; the wrapper delegates to the target CLI or route
-resolver; receipts record `resolved_model`, `model_selection_rule`, and the
-rule version. A pinned model policy may be supported only as adopter/operator
-configuration, not as an AI-authored cross-family handoff shortcut. The verifier
-must preserve P14 by distinguishing `operator-route-profile` model pins from
-orchestrator-authored literal model pins and by rejecting any profile mutation
-that would let the active orchestrator silently downgrade another provider.
-
-The profile should be stored outside historical receipts, likely as a future
-`.llm-dev/routes.yaml` or a schema-versioned extension to `.llm-dev/config.yaml`.
-Until that schema exists, the current flat `.llm-dev/config.yaml` should remain
-bootstrap-only. Installer prompting must also preserve deterministic,
-non-interactive installs: CI, fixture, and one-prompt install paths should be
-able to choose defaults or pass an explicit profile file without a TTY prompt.
-
-Route profiles are configuration and operator UX, not strict-P3 evidence. They
-may select which connector is attempted, but receipts still have to prove the
-actual `family`, `serving_provider`, `execution_cli`, model id, redaction
-metadata, and effective trust tier. Secrets should remain in provider CLIs,
-environment managers, or secret stores; framework-managed route profiles may
-reference secret names but must not store raw secret values.
-
-This belongs beside the FSM work, but not inside the A/B/C/D/E lifecycle phase
-FSM itself. Treat it as a v2.0 adopter setup and route-resolution FSM that
-precedes Phase 0 and feeds dispatch: `unconfigured -> probed -> selected ->
-dispatched -> failed -> operator-decision -> redispatched`. Lifecycle phases
-should consume the selected route evidence, not own the installer questions.
+- `docs/v2/route-planner-proposal.md`
+- `docs/v2/trackers/route-planner.md`
 
 ## 6. OpenCode As First OpenAI-Compatible CLI
 
@@ -636,8 +586,9 @@ Recommended follow-up slices after proposal approval:
    any non-first-party router path become strict-P3 eligible.
 
 Do not add the route profile as an S2.5 runtime slice in v1.x. Route profiles,
-first-run setup questions, role capability matching, and connector/model
-fallback policy should be gathered into a larger v2.0 planning track.
+first-run setup questions, role capability matching, connector/model fallback,
+model capability assessment, and role recommendation now live in the dedicated
+v2 route planner proposal and tracker under `docs/v2/`.
 
 Any implementation touching `provider_equivalence.py`,
 `verify-family-dispatch.sh` executable allowlists, or strict-P3 provider
@@ -665,11 +616,8 @@ optional notes.
 - Do not add arbitrary OpenAI-compatible routing without live probes,
   redaction fixtures, and lower-trust receipt labeling.
 - Do not make `wire_protocol` or any transport metadata a provenance axis.
-- Do not let first-run model pins bypass P14; operator-owned route profiles must
-  be distinguished from AI-authored cross-family literal pins in the v2.0 route
-  planner.
-- Do not store raw API keys, bearer tokens, or secret-bearing endpoint URLs in
-  framework-managed route profiles.
+- Do not implement the v2 route planner in this v1 proposal; see
+  `docs/v2/route-planner-proposal.md`.
 
 ## 14. Review Questions
 
@@ -692,10 +640,8 @@ optional notes.
    are independent but cardinality remains family-derived? Answer for S1:
    restrictions stay keyed by `family` / provider-stem lineage; serving-
    provider keys fail as unknown policy keys.
-10. Should the first-run route profile live in `.llm-dev/routes.yaml`, a
-    schema-versioned extension to `.llm-dev/config.yaml`, or both?
-11. Which failure policies should be supported first: halt-and-ask,
-    next-connector, same-family fallback model, or explicit one-off override?
+10. Which parts of this v1 route abstraction should the v2 route planner consume
+    directly, and which should remain v1-only compatibility behavior?
 
 ## 15. Proposed Review Board Verdict Criteria
 
@@ -710,8 +656,8 @@ Approve this proposal if the board agrees that:
   independently attested.
 - Historical receipts must not be silently upgraded.
 - Redaction and endpoint-origin policy are mandatory before implementation.
-- First-run route-profile UX is necessary before adding broad connector choices
-  that would otherwise be hidden in manifests or hand-authored dispatch intents.
+- v2 route-planner work is correctly split into `docs/v2/` rather than shipped
+  as an S2.5 runtime bridge in v1.x.
 
 Request changes if the board wants:
 

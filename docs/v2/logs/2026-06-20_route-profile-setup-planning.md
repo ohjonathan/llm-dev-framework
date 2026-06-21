@@ -65,9 +65,9 @@ Goal:
 
 Key Decisions:
 
-- Added proposal section `5.1 V2.0 Route Planner And First-Run UX`.
-- Removed the S2.5 runtime-slice framing from the tracker and deferred RPUX-1
-  to a future v2.0 route planner.
+- Moved route-profile planning into the dedicated v2 proposal at
+  `docs/v2/route-planner-proposal.md`.
+- Moved RPUX-1 into `docs/v2/trackers/route-planner.md`.
 - Defined route profiles as configuration and operator UX, not strict-P3
   evidence.
 - Identified non-interactive installer compatibility as a v2.0 requirement for
