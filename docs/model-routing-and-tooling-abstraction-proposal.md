@@ -389,6 +389,14 @@ GLM model ids must remain clean GLM lineage ids. `neuralwatt/glm-5.2` is valid
 only as the OpenCode provider/model reference; the model segment itself must
 not use slash-separated provider or family laundering.
 
+Residual note: normalized Neuralwatt trigger checks are stricter than the raw
+requirement-body comparisons, but upstream token/env validation makes legitimate
+false rejects unreachable and the asymmetry fails closed.
+
+Threat-model note: static verification binds env names and redacted metadata,
+not `os.environ` values, so a custom env name whose runtime value targets
+Neuralwatt remains `self-asserted-router` and cannot count for strict-P3.
+
 OpenCode was chosen first because its documentation supports custom
 OpenAI-compatible providers through `@ai-sdk/openai-compatible`,
 `options.baseURL`, env-referenced provider credentials, and per-project

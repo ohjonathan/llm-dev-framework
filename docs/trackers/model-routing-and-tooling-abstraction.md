@@ -212,3 +212,6 @@ laundering; `neuralwatt/glm-5.2` is valid only as the OpenCode provider/model
 reference. The route remains `self-asserted-router` evidence and is not
 strict-P3 eligible. S6 remains the only strict-P3 promotion slice. Keep Claude
 Code Router in S5 exploration and keep v2 route-planner feedback in `docs/v2/`.
+Residual notes: normalized trigger/raw-body asymmetry fails closed, and static
+verification binds env names rather than runtime env values, preserving the
+`self-asserted-router` strict-P3 boundary.
