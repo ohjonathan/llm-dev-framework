@@ -775,7 +775,8 @@ properties:
     # branches. AGY is an execution CLI substrate for Gemini-family work
     # (recorded as `family: gemini`, `execution_cli: agy`), and OpenCode
     # is an advisory OpenAI-compatible execution CLI substrate under a
-    # real model family (S3 uses `family: glm`, `execution_cli: opencode`).
+    # real model family (S3 uses `family: glm`, S4a uses `family: qwen`,
+    # both with `execution_cli: opencode`).
     # Neither is a strict-P3 review family. Substrate branches belong under
     # `cli_capability_matrix.<family>.execution_clis.<cli>`. See
     # docs/specs/v1.10.0-agy-cli-capability-schema-spec.md § 3.
@@ -894,8 +895,8 @@ properties:
             under this review family. Keys are execution CLI names
             (not review families) — e.g., `gemini` (family-native) and
             `agy` (Antigravity substrate for Gemini-family work) and
-            `opencode` (S3 advisory OpenAI-compatible substrate under
-            a real family such as `glm`).
+            `opencode` (S3/S4a advisory OpenAI-compatible substrate under
+            a real family such as `glm` or `qwen`).
             Slice 1 of v1-10-0-antigravity-cli-migration uses this to
             express `cli_capability_matrix.gemini.execution_clis.agy`.
             AGY is recorded in dispatch as `family: gemini`,
@@ -905,7 +906,8 @@ properties:
             double-count as separate Google-family providers.
             OpenCode likewise remains tooling, not intelligence:
             `cli_capability_matrix.opencode` is rejected, while
-            `cli_capability_matrix.glm.execution_clis.opencode` may
+            `cli_capability_matrix.glm.execution_clis.opencode` and
+            `cli_capability_matrix.qwen.execution_clis.opencode` may
             describe the advisory execution substrate.
           type: object
           additionalProperties:

@@ -31,6 +31,9 @@ external_references:
   - https://github.com/musistudio/claude-code-router
   - https://docs.z.ai/guides/llm/glm-5.2
   - https://docs.z.ai/devpack/tool/claude
+  - https://portal.neuralwatt.com/docs/integrations/opencode
+  - https://portal.neuralwatt.com/docs/api/overview
+  - https://portal.neuralwatt.com/models
   - https://portal.neuralwatt.com/models/glm-5.2
   - https://portal.neuralwatt.com/privacy
 ---
@@ -123,11 +126,15 @@ Model restrictions remain keyed by `family` or provider-stem lineage, never by
 family/stem lineage key.
 
 OpenCode is the first OpenAI-compatible CLI substrate implemented under this
-proposal. S3 keeps it narrow: OpenCode is tooling only, represented as
+proposal. S3 kept it narrow: OpenCode is tooling only, represented as
 `family: glm` plus `execution_cli: opencode` in advisory route mode, never as
-`family: opencode` and never as strict-P3 evidence. Claude Code Router remains a
-lower-trust S5 exploration path for using Claude Code as tooling rather than
-treating Claude Code as only a Claude-model vehicle.
+`family: opencode` and never as strict-P3 evidence. S4a extends the same named
+advisory predicate to a Neuralwatt-served Qwen route:
+`family: qwen`, `serving_provider: neuralwatt`, and
+`execution_cli: opencode`. Neuralwatt remains serving-provider metadata, not
+model lineage. Claude Code Router remains a lower-trust S5 exploration path
+for using Claude Code as tooling rather than treating Claude Code as only a
+Claude-model vehicle.
 
 First-run setup should eventually expose this split directly to adopters. That
 work is broader than a v1.x connector slice: it should be treated as v2.0 route
@@ -383,6 +390,31 @@ route-profile driven: an intent must declare `family: glm`,
 `opencode_model_ref` such as `zai/glm-5.2`, and redacted endpoint metadata.
 Route-profile consumption stays deferred to the v2.0 route planner.
 
+S4a keeps the same trust boundary and adds a Neuralwatt dogfood route for Qwen.
+The accepted tuple is deliberately concrete rather than generic:
+
+```yaml
+family: qwen
+expected_provider: qwen
+expected_cli: opencode
+expected_model: Qwen/Qwen3-Coder-480B-A35B-Instruct
+advisory_only: true
+advisory_mode: route
+serving_provider: neuralwatt
+wire_protocol: openai-compatible
+evidence_trust_tier: self-asserted-router
+opencode_provider_id: neuralwatt
+opencode_model_ref: neuralwatt/Qwen/Qwen3-Coder-480B-A35B-Instruct
+opencode_base_url_env: NEURALWATT_BASE_URL
+opencode_api_key_env: NEURALWATT_API_KEY
+endpoint_origin_label: neuralwatt
+```
+
+Operators may choose a different Neuralwatt Qwen model id through operator
+configuration, but receipts must still use the concrete Qwen lineage and
+redacted Neuralwatt env/config metadata. `family: neuralwatt` and
+`family: opencode` remain invalid.
+
 OpenCode was chosen first because its documentation supports custom
 OpenAI-compatible providers through `@ai-sdk/openai-compatible`,
 `options.baseURL`, env-referenced provider credentials, and per-project
@@ -401,6 +433,8 @@ The S3 implementation proves:
   and artifact hash.
 - Provider cardinality does not derive from `opencode` or
   `serving_provider`; it remains family-derived.
+- Neuralwatt/OpenCode dogfood does not make broad OpenAI-compatible routes
+  strict-P3 eligible; strict promotion remains S6.
 
 OpenCode must not become a family. It is a receipt-producing execution CLI.
 Until independent attestation exists, arbitrary OpenAI-compatible OpenCode
@@ -586,13 +620,18 @@ Recommended follow-up slices after proposal approval:
    dispatch-intent route using OpenCode, isolated inline config, mocked
    OpenAI-compatible provider fixtures, redaction checks, and closed failure
    classification, defaulting to `self-asserted-router`.
-4. **GLM dogfood slice:** still S4; add GLM through one reviewed serving
+4. **Neuralwatt + OpenCode dogfood slice:** implemented in S4a as direct
+   advisory routing for `family: qwen`, `serving_provider: neuralwatt`,
+   `expected_cli: opencode`, Neuralwatt env/config redaction, mocked fixture
+   coverage, and a skipped-unless-configured live probe. The route remains
+   `self-asserted-router` and recommendation-only.
+5. **GLM dogfood slice:** still S4; add GLM through one reviewed serving
    provider as advisory/dogfood evidence first, likely Z.ai or Neuralwatt
    depending on data path and live probe results.
-5. **Claude Code Router exploration:** still S5; probe whether router-mediated
+6. **Claude Code Router exploration:** still S5; probe whether router-mediated
    Claude Code can satisfy executable provenance and verdict-shape requirements,
    remaining lower-trust by default.
-6. **Strict-P3 promotion slice:** still S6; only after a real strict-P3 review board,
+7. **Strict-P3 promotion slice:** still S6; only after a real strict-P3 review board,
    independent attestation design, and named substrate fixture matrix should
    any non-first-party router path become strict-P3 eligible.
 

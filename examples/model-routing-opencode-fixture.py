@@ -22,6 +22,8 @@ DISPATCH = ROOT / "scripts" / "dispatch-family-review.sh"
 VERIFY = ROOT / "scripts" / "verify-family-dispatch.sh"
 MODEL = "glm-5.2"
 MODEL_REF = "zai/glm-5.2"
+QWEN_MODEL = "Qwen/Qwen3-Coder-480B-A35B-Instruct"
+QWEN_MODEL_REF = f"neuralwatt/{QWEN_MODEL}"
 ZERO_SHA = "sha256:" + hashlib.sha256(b"").hexdigest()
 
 
@@ -86,6 +88,8 @@ def route_result(
     model_ref: str = MODEL_REF,
     provider_id: str = "zai",
     endpoint_label: str = "zai",
+    base_url_env: str = "OPENCODE_BASE_URL",
+    api_key_env: str = "OPENCODE_API_KEY",
 ):
     data = {
         "opencode_advisory_route": True,
@@ -96,8 +100,8 @@ def route_result(
         "evidence_trust_tier": "self-asserted-router",
         "command_env_redacted": {
             "OPENCODE_CONFIG_CONTENT": "<redacted>",
-            "OPENCODE_BASE_URL": "<redacted:env>",
-            "OPENCODE_API_KEY": "<redacted:env>",
+            base_url_env: "<redacted:env>",
+            api_key_env: "<redacted:env>",
         },
         "provider_config_redacted": {
             "provider_id": provider_id,
@@ -105,9 +109,9 @@ def route_result(
             "npm": "@ai-sdk/openai-compatible",
             "options": {
                 "baseURL": "<redacted>",
-                "baseURL_env": "OPENCODE_BASE_URL",
+                "baseURL_env": base_url_env,
                 "apiKey": "<redacted:env>",
-                "apiKey_env": "OPENCODE_API_KEY",
+                "apiKey_env": api_key_env,
             },
         },
     }
@@ -135,6 +139,10 @@ def build_case(
     intent_extra: dict | None = None,
     result_extra: dict | None = None,
     result_drop_keys: list[str] | None = None,
+    serving_provider: str | None = None,
+    endpoint_label: str | None = None,
+    base_url_env: str = "OPENCODE_BASE_URL",
+    api_key_env: str = "OPENCODE_API_KEY",
     artifact_leak: str = "",
     prompt_leak: str = "",
     raw_leak: str = "",
@@ -161,6 +169,8 @@ def build_case(
     write_text(raw_output, raw_text)
     write_text(stderr, stderr_text)
 
+    serving_provider = serving_provider or opencode_provider_id
+    endpoint_label = endpoint_label or serving_provider
     dispatch = {
         "dispatch_id": did,
         "family": family,
@@ -175,11 +185,14 @@ def build_case(
         "advisory_only": True,
         "advisory_mode": "route",
         "advisory_reason": "fixture pins non-gating OpenCode advisory route behavior",
-        "serving_provider": "zai",
+        "serving_provider": serving_provider,
         "wire_protocol": "openai-compatible",
         "evidence_trust_tier": "self-asserted-router",
+        "opencode_provider_id": opencode_provider_id,
         "opencode_model_ref": model_ref,
-        "endpoint_origin_label": "zai",
+        "opencode_base_url_env": base_url_env,
+        "opencode_api_key_env": api_key_env,
+        "endpoint_origin_label": endpoint_label,
     }
     if intent_extra:
         dispatch.update(intent_extra)
@@ -247,7 +260,13 @@ def build_case(
         "artifact_source": "raw_transcript_promoted",
         "artifact_write_conflict": False,
         "artifact_prewrite_sha256": "",
-        **route_result(model_ref=result_route_model_ref, provider_id=opencode_provider_id),
+        **route_result(
+            model_ref=result_route_model_ref,
+            provider_id=opencode_provider_id,
+            endpoint_label=endpoint_label,
+            base_url_env=base_url_env,
+            api_key_env=api_key_env,
+        ),
     }
     if result_extra:
         result_entry.update(result_extra)
@@ -314,6 +333,8 @@ def run_schema_manifest_case(failures, tmp_root: Path, name: str, mutate, expect
 
 OPENCODE_STUB = r"""#!/usr/bin/env bash
 mode="${OPENCODE_FIXTURE_MODE:-happy}"
+fixture_family="${OPENCODE_FIXTURE_FAMILY:-glm}"
+api_key_env="${OPENCODE_FIXTURE_API_KEY_ENV:-OPENCODE_API_KEY}"
 case "$1" in
   --version)
     echo "opencode fixture-stub 0.0.0"
@@ -326,11 +347,11 @@ case "$1" in
   run)
     case "$mode" in
       happy)
-        cat <<'VERDICT'
+        cat <<VERDICT
 ---
 phase: B.1
 role: peer
-family: glm
+family: ${fixture_family}
 deliverable_id: s3-opencode-wrapper-happy
 status: completed
 evidence_labels_used:
@@ -349,7 +370,7 @@ VERDICT
         exit 0
         ;;
       missing-auth)
-        echo "API key missing: environment variable OPENCODE_API_KEY not set" >&2
+        echo "API key missing: environment variable ${api_key_env} not set" >&2
         exit 1
         ;;
       auth-401-403)
@@ -394,8 +415,14 @@ def make_wrapper_intent(
     root: Path,
     name: str,
     *,
+    family: str = "glm",
+    expected_provider: str = "glm",
+    serving_provider: str = "zai",
+    opencode_provider_id: str = "zai",
     expected_model: str = MODEL,
     model_ref: str = MODEL_REF,
+    base_url_env: str = "OPENCODE_BASE_URL",
+    api_key_env: str = "OPENCODE_API_KEY",
 ) -> tuple[Path, Path, Path, Path]:
     rb = root / name / "review-board"
     prompt = rb / ".prompts" / f"s3-wrapper-{name}.md"
@@ -405,10 +432,10 @@ def make_wrapper_intent(
     write_text(prompt, "Review the S3 OpenCode wrapper fixture.\n")
     dispatch = {
         "dispatch_id": f"s3-wrapper-{name}",
-        "family": "glm",
+        "family": family,
         "role": "peer",
         "review_mode": "focused-adversarial",
-        "expected_provider": "glm",
+        "expected_provider": expected_provider,
         "expected_cli": "opencode",
         "expected_model": expected_model,
         "expected_artifact": rel(artifact),
@@ -417,11 +444,14 @@ def make_wrapper_intent(
         "advisory_only": True,
         "advisory_mode": "route",
         "advisory_reason": "fixture pins wrapper-owned OpenCode route behavior",
-        "serving_provider": "zai",
+        "serving_provider": serving_provider,
         "wire_protocol": "openai-compatible",
         "evidence_trust_tier": "self-asserted-router",
+        "opencode_provider_id": opencode_provider_id,
         "opencode_model_ref": model_ref,
-        "endpoint_origin_label": "zai",
+        "opencode_base_url_env": base_url_env,
+        "opencode_api_key_env": api_key_env,
+        "endpoint_origin_label": serving_provider,
     }
     write_yaml(
         intent,
@@ -443,27 +473,46 @@ def run_wrapper_case(
     expected_rc: int,
     expected_class: str | None = None,
     *,
+    case_name: str | None = None,
+    family: str = "glm",
+    expected_provider: str = "glm",
+    serving_provider: str = "zai",
+    opencode_provider_id: str = "zai",
     expected_model: str = MODEL,
     model_ref: str = MODEL_REF,
+    base_url_env: str = "OPENCODE_BASE_URL",
+    api_key_env: str = "OPENCODE_API_KEY",
 ):
     intent, result, prompt, artifact = make_wrapper_intent(
         tmp_root,
-        mode,
+        case_name or mode,
+        family=family,
+        expected_provider=expected_provider,
+        serving_provider=serving_provider,
+        opencode_provider_id=opencode_provider_id,
         expected_model=expected_model,
         model_ref=model_ref,
+        base_url_env=base_url_env,
+        api_key_env=api_key_env,
     )
     env = os.environ.copy()
     env["OPENCODE_FIXTURE_MODE"] = mode
-    env["OPENCODE_BASE_URL"] = "https://api.zai.example/v1"
+    env["OPENCODE_FIXTURE_FAMILY"] = family
+    env["OPENCODE_FIXTURE_API_KEY_ENV"] = api_key_env
+    env[base_url_env] = (
+        "https://api.neuralwatt.com/v1"
+        if serving_provider == "neuralwatt"
+        else "https://api.zai.example/v1"
+    )
     if mode != "missing-auth":
-        env["OPENCODE_API_KEY"] = "fixture-api-key"
+        env[api_key_env] = "fixture-api-key"
     else:
-        env.pop("OPENCODE_API_KEY", None)
+        env.pop(api_key_env, None)
     argv = [
         "bash",
         str(DISPATCH),
         "--family",
-        "glm",
+        family,
         "--expected-cli",
         "opencode",
         "--lens",
@@ -472,8 +521,8 @@ def run_wrapper_case(
         rel(prompt),
         "--model",
         expected_model,
-        "--dispatch-id",
-        f"s3-wrapper-{mode}",
+            "--dispatch-id",
+            f"s3-wrapper-{case_name or mode}",
         "--artifact-path",
         rel(artifact),
         "--intent-file",
@@ -486,36 +535,36 @@ def run_wrapper_case(
     ]
     proc = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True, env=env)
     if proc.returncode == expected_rc:
-        print(f"  PASS wrapper {mode} rc={expected_rc}")
+        print(f"  PASS wrapper {case_name or mode} rc={expected_rc}")
     else:
-        print(f"  FAIL wrapper {mode} rc={proc.returncode} wanted {expected_rc}")
+        print(f"  FAIL wrapper {case_name or mode} rc={proc.returncode} wanted {expected_rc}")
         print(f"    stdout: {proc.stdout[:500]}")
         print(f"    stderr: {proc.stderr[:500]}")
-        failures.append(f"wrapper-{mode}-rc")
+        failures.append(f"wrapper-{case_name or mode}-rc")
         return
     data = yaml.safe_load(result.read_text(encoding="utf-8")) or {}
     rows = data.get("results") or []
     if len(rows) != 1:
-        print(f"  FAIL wrapper {mode} result count {len(rows)}")
-        failures.append(f"wrapper-{mode}-result-count")
+        print(f"  FAIL wrapper {case_name or mode} result count {len(rows)}")
+        failures.append(f"wrapper-{case_name or mode}-result-count")
         return
     row = rows[0]
     if expected_class:
         if row.get("opencode_dispatch_failure_class") == expected_class:
-            print(f"  PASS wrapper {mode} failure class {expected_class}")
+            print(f"  PASS wrapper {case_name or mode} failure class {expected_class}")
         else:
             print(
-                f"  FAIL wrapper {mode} class={row.get('opencode_dispatch_failure_class')!r} "
+                f"  FAIL wrapper {case_name or mode} class={row.get('opencode_dispatch_failure_class')!r} "
                 f"wanted {expected_class!r}"
             )
-            failures.append(f"wrapper-{mode}-class")
+            failures.append(f"wrapper-{case_name or mode}-class")
     else:
         if row.get("status") == "completed" and row.get("opencode_advisory_route") is True:
-            print(f"  PASS wrapper {mode} completed advisory route metadata")
+            print(f"  PASS wrapper {case_name or mode} completed advisory route metadata")
         else:
-            print(f"  FAIL wrapper {mode} status/metadata row={row!r}")
-            failures.append(f"wrapper-{mode}-metadata")
-    run_verified(failures, f"wrapper-{mode}-verify", 0, intent, result)
+            print(f"  FAIL wrapper {case_name or mode} status/metadata row={row!r}")
+            failures.append(f"wrapper-{case_name or mode}-metadata")
+    run_verified(failures, f"wrapper-{case_name or mode}-verify", 0, intent, result)
 
 
 def run_wrapper_invalid_intent_case(
@@ -524,26 +573,44 @@ def run_wrapper_invalid_intent_case(
     stub: Path,
     name: str,
     *,
+    family: str = "glm",
+    expected_provider: str = "glm",
+    serving_provider: str = "zai",
+    opencode_provider_id: str = "zai",
     expected_model: str = MODEL,
     model_ref: str = MODEL_REF,
+    base_url_env: str = "OPENCODE_BASE_URL",
+    api_key_env: str = "OPENCODE_API_KEY",
     diagnostic: str,
 ):
     intent, result, prompt, artifact = make_wrapper_intent(
         tmp_root,
         name,
+        family=family,
+        expected_provider=expected_provider,
+        serving_provider=serving_provider,
+        opencode_provider_id=opencode_provider_id,
         expected_model=expected_model,
         model_ref=model_ref,
+        base_url_env=base_url_env,
+        api_key_env=api_key_env,
     )
     env = os.environ.copy()
     env["OPENCODE_FIXTURE_MODE"] = "happy"
-    env["OPENCODE_BASE_URL"] = "https://api.zai.example/v1"
-    env["OPENCODE_API_KEY"] = "fixture-api-key"
+    env["OPENCODE_FIXTURE_FAMILY"] = family
+    env["OPENCODE_FIXTURE_API_KEY_ENV"] = api_key_env
+    env[base_url_env] = (
+        "https://api.neuralwatt.com/v1"
+        if serving_provider == "neuralwatt"
+        else "https://api.zai.example/v1"
+    )
+    env[api_key_env] = "fixture-api-key"
     proc = subprocess.run(
         [
             "bash",
             str(DISPATCH),
             "--family",
-            "glm",
+            family,
             "--expected-cli",
             "opencode",
             "--lens",
@@ -585,6 +652,17 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory(prefix=".model-routing-opencode-", dir=ROOT / "examples") as td:
         tmp_root = Path(td)
+        qwen_kwargs = {
+            "family": "qwen",
+            "expected_provider": "qwen",
+            "expected_model": QWEN_MODEL,
+            "model_ref": QWEN_MODEL_REF,
+            "opencode_provider_id": "neuralwatt",
+            "serving_provider": "neuralwatt",
+            "endpoint_label": "neuralwatt",
+            "base_url_env": "NEURALWATT_BASE_URL",
+            "api_key_env": "NEURALWATT_API_KEY",
+        }
 
         happy_intent, happy_result = build_case(tmp_root, "happy-route")
         proc = run_verified(
@@ -597,6 +675,22 @@ def main() -> int:
         )
         if "zai" in (proc.stdout + proc.stderr) and "opencode" in (proc.stdout + proc.stderr):
             print("  PASS happy-route records route substrate without provider cardinality promotion")
+
+        qwen_happy_intent, qwen_happy_result = build_case(
+            tmp_root,
+            "qwen-neuralwatt-happy-route",
+            **qwen_kwargs,
+        )
+        proc = run_verified(
+            failures,
+            "qwen-neuralwatt-happy-route",
+            0,
+            qwen_happy_intent,
+            qwen_happy_result,
+            needles=["PASS advisory route"],
+        )
+        if "neuralwatt" in (proc.stdout + proc.stderr) and "opencode" in (proc.stdout + proc.stderr):
+            print("  PASS qwen-neuralwatt route records serving provider without cardinality promotion")
 
         opencode_family_intent, opencode_family_result = build_case(
             tmp_root,
@@ -616,6 +710,30 @@ def main() -> int:
             needles=["family 'opencode' is not a review family"],
         )
 
+        neuralwatt_family_intent, neuralwatt_family_result = build_case(
+            tmp_root,
+            "family-neuralwatt-rejected",
+            family="neuralwatt",
+            expected_provider="neuralwatt",
+            expected_model=QWEN_MODEL,
+            model_ref=QWEN_MODEL_REF,
+            opencode_provider_id="neuralwatt",
+            serving_provider="neuralwatt",
+            endpoint_label="neuralwatt",
+            result_family="neuralwatt",
+            execution_provider="neuralwatt",
+            base_url_env="NEURALWATT_BASE_URL",
+            api_key_env="NEURALWATT_API_KEY",
+        )
+        run_verified(
+            failures,
+            "family-neuralwatt-rejected",
+            1,
+            neuralwatt_family_intent,
+            neuralwatt_family_result,
+            needles=["family 'neuralwatt' is not a review family"],
+        )
+
         no_mode_intent, no_mode_result = build_case(
             tmp_root,
             "without-route-mode",
@@ -627,7 +745,27 @@ def main() -> int:
             1,
             no_mode_intent,
             no_mode_result,
-            needles=["expected_cli=opencode requires family=glm"],
+            needles=["expected_cli=opencode requires"],
+        )
+
+        qwen_wrong_provider_intent, qwen_wrong_provider_result = build_case(
+            tmp_root,
+            "qwen-nonneuralwatt-provider-rejected",
+            family="qwen",
+            expected_provider="qwen",
+            expected_model=QWEN_MODEL,
+            model_ref=f"zai/{QWEN_MODEL}",
+            opencode_provider_id="zai",
+            serving_provider="zai",
+            endpoint_label="zai",
+        )
+        run_verified(
+            failures,
+            "qwen-nonneuralwatt-provider-rejected",
+            1,
+            qwen_wrong_provider_intent,
+            qwen_wrong_provider_result,
+            needles=["requires serving_provider=neuralwatt"],
         )
 
         forged_intent, forged_result = build_case(
@@ -659,6 +797,21 @@ def main() -> int:
             needles=["execution_provider"],
         )
 
+        qwen_serving_provider_cardinality_intent, qwen_serving_provider_cardinality_result = build_case(
+            tmp_root,
+            "qwen-serving-provider-cardinality",
+            execution_provider="neuralwatt",
+            **qwen_kwargs,
+        )
+        run_verified(
+            failures,
+            "qwen-serving-provider-cardinality",
+            1,
+            qwen_serving_provider_cardinality_intent,
+            qwen_serving_provider_cardinality_result,
+            needles=["execution_provider"],
+        )
+
         non_glm_expected_intent, non_glm_expected_result = build_case(
             tmp_root,
             "non-glm-expected-model",
@@ -675,6 +828,31 @@ def main() -> int:
             non_glm_expected_intent,
             non_glm_expected_result,
             needles=["not in GLM lineage"],
+        )
+
+        non_qwen_expected_intent, non_qwen_expected_result = build_case(
+            tmp_root,
+            "non-qwen-expected-model",
+            family="qwen",
+            expected_provider="qwen",
+            expected_model="glm-5.2",
+            model_ref="neuralwatt/glm-5.2",
+            opencode_provider_id="neuralwatt",
+            serving_provider="neuralwatt",
+            endpoint_label="neuralwatt",
+            result_model_id="glm-5.2",
+            result_resolved_model="glm-5.2",
+            result_model_candidate_list=["glm-5.2"],
+            base_url_env="NEURALWATT_BASE_URL",
+            api_key_env="NEURALWATT_API_KEY",
+        )
+        run_verified(
+            failures,
+            "non-qwen-expected-model",
+            1,
+            non_qwen_expected_intent,
+            non_qwen_expected_result,
+            needles=["not in QWEN lineage"],
         )
 
         malformed_model_ref_intent, malformed_model_ref_result = build_case(
@@ -927,6 +1105,14 @@ def main() -> int:
                 }
             }
 
+        def nested_qwen_opencode_capability(manifest):
+            manifest.setdefault("cli_capability_matrix", {}).setdefault("qwen", {})["execution_clis"] = {
+                "opencode": {
+                    "expected_version_regex": "^opencode fixture",
+                    "writes_files_non_interactively": False,
+                }
+            }
+
         def top_level_opencode_capability(manifest):
             manifest.setdefault("cli_capability_matrix", {})["opencode"] = {
                 "execution_clis": {
@@ -941,6 +1127,13 @@ def main() -> int:
             tmp_root,
             "cli-capability-glm-opencode-accepted",
             nested_opencode_capability,
+            0,
+        )
+        run_schema_manifest_case(
+            failures,
+            tmp_root,
+            "cli-capability-qwen-opencode-accepted",
+            nested_qwen_opencode_capability,
             0,
         )
         run_schema_manifest_case(
@@ -969,6 +1162,26 @@ def main() -> int:
             env_leak_intent,
             env_leak_result,
             needles=["secret-redaction", "ZAI_API_KEY"],
+        )
+
+        neuralwatt_env_leak_intent, neuralwatt_env_leak_result = build_case(
+            tmp_root,
+            "neuralwatt-api-key-leak",
+            result_extra={
+                "command_env_redacted": {
+                    "OPENCODE_CONFIG_CONTENT": "<redacted>",
+                    "NEURALWATT_API_KEY": "sk-fixture1234567890abcdef",
+                }
+            },
+            **qwen_kwargs,
+        )
+        run_verified(
+            failures,
+            "neuralwatt-api-key-leak",
+            1,
+            neuralwatt_env_leak_intent,
+            neuralwatt_env_leak_result,
+            needles=["secret-redaction", "NEURALWATT_API_KEY"],
         )
 
         bearer_intent, bearer_result = build_case(
@@ -1057,6 +1270,21 @@ def main() -> int:
             model_ref="zai/glm 5.2",
             diagnostic="opencode_model_ref model segment has invalid characters",
         )
+        run_wrapper_invalid_intent_case(
+            failures,
+            tmp_root,
+            stub,
+            "wrapper-non-qwen-logical",
+            family="qwen",
+            expected_provider="qwen",
+            serving_provider="neuralwatt",
+            opencode_provider_id="neuralwatt",
+            expected_model="glm-5.2",
+            model_ref="neuralwatt/glm-5.2",
+            base_url_env="NEURALWATT_BASE_URL",
+            api_key_env="NEURALWATT_API_KEY",
+            diagnostic="must stay within QWEN lineage",
+        )
         run_wrapper_case(failures, tmp_root, stub, "happy", 0, None)
         for klass in (
             "missing-auth",
@@ -1068,6 +1296,49 @@ def main() -> int:
             "malformed-output",
         ):
             run_wrapper_case(failures, tmp_root, stub, klass, 1, klass)
+        run_wrapper_case(
+            failures,
+            tmp_root,
+            stub,
+            "happy",
+            0,
+            None,
+            case_name="qwen-happy",
+            family="qwen",
+            expected_provider="qwen",
+            serving_provider="neuralwatt",
+            opencode_provider_id="neuralwatt",
+            expected_model=QWEN_MODEL,
+            model_ref=QWEN_MODEL_REF,
+            base_url_env="NEURALWATT_BASE_URL",
+            api_key_env="NEURALWATT_API_KEY",
+        )
+        for klass in (
+            "missing-auth",
+            "auth-401-403",
+            "not-found-404",
+            "rate-limit-429",
+            "server-5xx",
+            "timeout",
+            "malformed-output",
+        ):
+            run_wrapper_case(
+                failures,
+                tmp_root,
+                stub,
+                klass,
+                1,
+                klass,
+                case_name=f"qwen-{klass}",
+                family="qwen",
+                expected_provider="qwen",
+                serving_provider="neuralwatt",
+                opencode_provider_id="neuralwatt",
+                expected_model=QWEN_MODEL,
+                model_ref=QWEN_MODEL_REF,
+                base_url_env="NEURALWATT_BASE_URL",
+                api_key_env="NEURALWATT_API_KEY",
+            )
 
     if failures:
         print("FAIL model-routing-opencode-fixture:", ", ".join(failures), file=sys.stderr)

@@ -71,6 +71,7 @@ Non-negotiable invariants:
 S1 Contract and gate
   -> S2 Redaction
        -> S3 OpenCode advisory substrate (implemented)
+            -> S4a Neuralwatt + OpenCode dogfood (implemented)
             -> S4 GLM dogfood
        -> S5 Claude Code Router exploration
 S6 Strict-P3 promotion depends on S1-S5 plus independent attestation design.
@@ -93,6 +94,7 @@ failure choices.
 | S1 Contract and gate | Add the receipt/schema/verifier vocabulary for `serving_provider` and `evidence_trust_tier` while preserving current strict-P3 behavior. | `codex/model-routing-contract-gates` | `manifest/`, `templates/02-phase-dispatch-handoff.md`, `scripts/verify-family-dispatch.sh`, `scripts/verify-lifecycle.sh`, fixtures, docs | Fixture matrix for legacy-missing fields, forged trust tier, trust/lifecycle mapping, family alias/cardinality constraints, and model-restriction keying. | Strict-P3-capable board required if verifier/lifecycle/schema behavior changes. | Existing receipts still verify; missing fields are display-only `legacy-unattested`; stored tier overstatements fail or clamp; cardinality remains family-derived. |
 | S2 Redaction | Define detectable secret redaction and endpoint-origin audit/redaction contracts before accepting OpenAI-compatible provider config. | `codex/model-routing-redaction` | `scripts/verify-family-dispatch.sh`, redaction helpers, fixtures, templates, docs | Fixtures for API keys, bearer headers, env snapshots, high-entropy tokens, endpoint-origin hashes, public opt-out origins, stderr/raw/prompt/artifact leaks. | Strict-P3-capable board if verifier gates change; security-focused adversarial seat required. | Secret-bearing config cannot pass unredacted; endpoint audit remains possible through coarse labels/hashes without leaking internal URLs. |
 | S3 OpenCode advisory substrate | Implement OpenCode as the first OpenAI-compatible execution CLI substrate, defaulting arbitrary provider routes to `self-asserted-router`. | `codex/opencode-advisory-substrate` | `scripts/dispatch-family-review.sh`, `scripts/verify-family-dispatch.sh`, `scripts/cli-probe.sh`, capability fixtures, docs | Closed in S3: mocked OpenAI-compatible provider fixture; headless prompt-to-stdout verdict shape; inline config isolation; secret redaction; auth/404/429/5xx/timeout/malformed-output classifications. | Strict-P3-capable board for allowlist/dispatch changes; no strict-P3 eligibility unless S6 later promotes. | Implemented: OpenCode dispatch produces advisory receipts with honest tuple metadata; `family: opencode` is rejected; provider cardinality does not derive from OpenCode or serving provider. |
+| S4a Neuralwatt + OpenCode dogfood | Add a Neuralwatt-served open-source model lineage through OpenCode as advisory/dogfood evidence. | `codex/neuralwatt-opencode-dogfood` | OpenCode dispatcher/verifier predicates, model family restrictions, fixtures, live probe docs, operator docs | Mocked Qwen/Neuralwatt route fixture; live probe skipped unless Neuralwatt env is present; model id restriction; no reasoning/secret leakage; quota/timeout classification. | Provider-limited/recommendation-only board unless a true strict-P3-capable board is available; no strict-P3 eligibility unless S6 later promotes. | `family: qwen` is represented honestly; `neuralwatt` is a serving provider, not a family; OpenCode remains tooling; evidence remains advisory. |
 | S4 GLM dogfood | Add GLM through one reviewed serving provider as advisory/dogfood evidence first. | `codex/glm-dogfood-routing` | model family restrictions, dispatch fixtures, provider probe docs, GLM docs/examples | Live provider probe; mocked failure matrix; model id restriction for chosen provider; no reasoning/secret leakage; quota/timeout classification. | Strict-P3-capable board if adding family/cardinality support; advisory board acceptable only for docs/probe notes. | `family: glm` is represented honestly; `zai`/`neuralwatt` are serving providers, not families; GLM evidence remains advisory unless S6 promotes. |
 | S5 Claude Code Router exploration | Probe router-mediated Claude Code as tooling while keeping it lower-trust. | `codex/claude-code-router-exploration` | probe docs, optional experimental fixtures, no default allowlist widening without named exception | Probe route detection; `ANTHROPIC_BASE_URL`/router/proxy detection notes; verdict-shape capture; lower-trust receipts. | Proposal/advisory board for exploration; strict-P3-capable board for executable allowlist or eligibility changes. | Router-mediated Claude Code cannot inherit Anthropic/Claude trust; `router_substrate` is defined or examples remain illustrative-only. |
 | S6 Strict-P3 promotion | Promote only specific non-first-party/router routes after attestation, strict board review, and fixture proof. | `codex/model-routing-strict-p3-promotion` | attestation docs, verifier policy, lifecycle gates, provider equivalence/cardinality fixtures | Independent attestation design; named substrate exception schema; fixture matrix for forged endpoint/model/provider identity; live probe corpus. | Strict-P3-capable board mandatory, with adversarial cross-provider seat. | A narrow, named route may count for strict-P3; all generic routers remain advisory/dogfood. |
@@ -203,13 +205,15 @@ non-strict eligibility label.
 
 ## Current Next Action
 
-S3 OpenCode advisory substrate is implemented on
-`codex/opencode-advisory-substrate` as direct dispatch-intent routing. D.6 is
-executed at
-`review-board/model-routing-opencode-advisory-substrate-D.6-orchestrator-gate.md`
-with `strict_p3_certified: false` and `merge_authority: recommendation_only`.
-Next action is S4 GLM dogfood through one reviewed serving provider, still
-advisory unless S6 later promotes a route through independent attestation. Keep
-Claude Code Router in S5 exploration and collect route-profile, first-run setup,
-role capability matching, and connector/model fallback feedback into a v2.0
-route-planner track rather than shipping it as S2.5 in v1.x.
+S4a Neuralwatt + OpenCode advisory dogfood is implemented on
+`codex/neuralwatt-opencode-dogfood` as direct dispatch-intent routing for the
+Qwen lineage. It generalizes the S3 OpenCode predicate from GLM-only to the
+named advisory families `glm` and `qwen`, while requiring the Qwen route to use
+`serving_provider: neuralwatt`, `opencode_provider_id: neuralwatt`, and
+redacted Neuralwatt env/config metadata. The route remains
+`self-asserted-router` evidence and is not strict-P3 eligible. S4 GLM dogfood
+through a reviewed serving provider remains separate, and S6 remains the only
+strict-P3 promotion slice. Keep Claude Code Router in S5 exploration and
+collect route-profile, first-run setup, role capability matching, and
+connector/model fallback feedback into a v2.0 route-planner track rather than
+shipping it as S2.5 in v1.x.

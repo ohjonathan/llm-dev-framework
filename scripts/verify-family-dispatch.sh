@@ -304,11 +304,12 @@ ALLOW_RE = re.compile(r"^(codex|gemini|claude|gpt|agy|opencode)(\.(js|mjs|cjs|py
 # matrix that proves the exception, not just an allowlist widening.
 # G-scope-1 is retired for v1.10.0; G-scope-1.5 is its successor.
 #
-# S3: `opencode` is added to the executable allowlist only for the
-# named OpenCode advisory route predicate below. It must verify as
-# family=glm + execution_cli=opencode + advisory_mode=route with
-# self-asserted OpenAI-compatible route metadata; family=opencode is
-# always rejected and OpenCode never contributes strict-P3 cardinality.
+# S3/S4a: `opencode` is added to the executable allowlist only for the
+# named OpenCode advisory route predicate below. It must verify as a real
+# model family + execution_cli=opencode + advisory_mode=route with
+# self-asserted OpenAI-compatible route metadata; family=opencode and
+# family=neuralwatt are always rejected and OpenCode/Neuralwatt never
+# contribute strict-P3 cardinality.
 #
 # v1.10.0 Slice 5 (F-FALLBACK closure): closed enum of fallback
 # reason codes the wrapper may emit and the intent may authorize.
@@ -694,6 +695,8 @@ def same_family_model(family, model):
         return m.startswith("gpt-") or m == "gpt"
     if f == "glm" or f.startswith("glm-"):
         return m.startswith("glm-") or m == "glm"
+    if f == "qwen" or f.startswith("qwen-"):
+        return m.startswith("qwen-") or m.startswith("qwen/") or m == "qwen"
     return False
 
 
@@ -1520,17 +1523,24 @@ for d in dispatches:
     if fam == "opencode":
         print(
             f"FAIL family-opencode: {did} — family 'opencode' is not a review family; "
-            "OpenCode is recorded as family=glm + expected_cli=opencode for the S3 "
-            "advisory route only",
+            "OpenCode is recorded as execution_cli=opencode under a real model family "
+            "for advisory routes only",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    if fam == "neuralwatt":
+        print(
+            f"FAIL family-neuralwatt: {did} — family 'neuralwatt' is not a review family; "
+            "Neuralwatt is recorded as serving_provider=neuralwatt metadata under a real model family",
             file=sys.stderr,
         )
         sys.exit(1)
     if exp_cli == "opencode" and not (
-        fam == "glm" and advisory_only and advisory_mode == "route"
+        fam in {"glm", "qwen"} and advisory_only and advisory_mode == "route"
     ):
         print(
             f"FAIL opencode-advisory-route: {did} — expected_cli=opencode requires "
-            "family=glm, advisory_only=true, and advisory_mode='route'",
+            "family in {glm,qwen}, advisory_only=true, and advisory_mode='route'",
             file=sys.stderr,
         )
         sys.exit(1)
@@ -1606,7 +1616,7 @@ for d in dispatches:
     if exp_model == "auto":
         continue  # delegation is always safe under P14
     p14_opencode_advisory_route = (
-        fam == "glm"
+        fam in {"glm", "qwen"}
         and str(d.get("expected_cli") or "").lower() == "opencode"
         and d.get("advisory_only") is True
         and str(d.get("advisory_mode") or "") == "route"
@@ -1615,10 +1625,10 @@ for d in dispatches:
         # S3 OpenCode routes are operator-owned tooling metadata, not an
         # orchestrator-authored cross-provider model selection. The stricter
         # route tuple is validated later in this verifier.
-        if not same_family_model("glm", exp_model):
+        if not same_family_model(fam, exp_model):
             print(
                 f"FAIL p14-model-pin: {did} — OpenCode advisory route "
-                f"expected_model={exp_model!r} is not in GLM lineage",
+                f"expected_model={exp_model!r} is not in {fam.upper()} lineage",
                 file=sys.stderr,
             )
             sys.exit(1)
@@ -1968,7 +1978,7 @@ for d in dispatches:
     opencode_advisory_route_intent = (
         advisory_only
         and advisory_mode == "route"
-        and str(fam or "").lower() == "glm"
+        and str(fam or "").lower() in {"glm", "qwen"}
         and str(exp_cli or "").lower() == "opencode"
     )
     advisory_reason = str(d.get("advisory_reason") or "").strip()
@@ -2012,6 +2022,30 @@ for d in dispatches:
     if advisory_mode == "route" and not advisory_only:
         metadata_problems.append("advisory_mode='route' requires advisory_only=true")
     if opencode_advisory_route_intent:
+        opencode_intent = d.get("opencode") or {}
+        if not isinstance(opencode_intent, dict):
+            opencode_intent = {}
+        opencode_model_ref_intent = (
+            d.get("opencode_model_ref")
+            or d.get("route_model_ref")
+            or opencode_intent.get("model_ref")
+            or ""
+        )
+        opencode_provider_id_intent = (
+            d.get("opencode_provider_id")
+            or opencode_intent.get("provider_id")
+            or (str(opencode_model_ref_intent).split("/", 1)[0] if "/" in str(opencode_model_ref_intent) else "")
+        )
+        opencode_base_url_env_intent = (
+            d.get("opencode_base_url_env")
+            or opencode_intent.get("base_url_env")
+            or ""
+        )
+        opencode_api_key_env_intent = (
+            d.get("opencode_api_key_env")
+            or opencode_intent.get("api_key_env")
+            or ""
+        )
         if not advisory_reason:
             metadata_problems.append("OpenCode advisory route requires advisory_reason")
         if str(d.get("serving_provider") or "").strip() == "":
@@ -2022,11 +2056,22 @@ for d in dispatches:
             metadata_problems.append("OpenCode advisory route requires evidence_trust_tier: self-asserted-router")
         if str(exp_provider or "").lower() == "opencode":
             metadata_problems.append("OpenCode advisory route expected_provider must be the model family/provider, not opencode")
+        if str(exp_provider or "").lower() == "neuralwatt":
+            metadata_problems.append("OpenCode advisory route expected_provider must be the model family/provider, not neuralwatt")
+        if str(fam or "").lower() == "qwen":
+            if str(d.get("serving_provider") or "").lower() != "neuralwatt":
+                metadata_problems.append("family=qwen OpenCode advisory route requires serving_provider=neuralwatt")
+            if str(opencode_provider_id_intent or "").lower() != "neuralwatt":
+                metadata_problems.append("family=qwen OpenCode advisory route requires opencode_provider_id=neuralwatt")
+            if opencode_base_url_env_intent != "NEURALWATT_BASE_URL":
+                metadata_problems.append("family=qwen OpenCode advisory route requires opencode_base_url_env=NEURALWATT_BASE_URL")
+            if opencode_api_key_env_intent != "NEURALWATT_API_KEY":
+                metadata_problems.append("family=qwen OpenCode advisory route requires opencode_api_key_env=NEURALWATT_API_KEY")
         if superseded_by:
             metadata_problems.append("OpenCode advisory route must not use superseded_by_dispatch_id; it is non-gating route evidence")
     elif advisory_mode == "route":
         metadata_problems.append(
-            "advisory_mode='route' is currently accepted only for family=glm with expected_cli=opencode"
+            "advisory_mode='route' is currently accepted only for family in {glm,qwen} with expected_cli=opencode"
         )
     if advisory_only and advisory_mode != "route":
         if supersession_mode not in SUPERSESSION_MODES:
@@ -2555,7 +2600,7 @@ for d in dispatches:
             if isinstance(_exec_caps, dict) and "writes_files_non_interactively" in _exec_caps:
                 _writes = _exec_caps.get("writes_files_non_interactively")
             _is_agy = fam == "gemini" and res.get("execution_cli") == "agy"
-            _is_opencode = fam == "glm" and res.get("execution_cli") == "opencode"
+            _is_opencode = fam in {"glm", "qwen"} and res.get("execution_cli") == "opencode"
             _must_capture = (_writes is False) or _is_agy or _is_opencode
             _src = res.get("artifact_source")
             _CAPTURE = {"raw_stdout", "raw_transcript_promoted"}
@@ -2614,8 +2659,13 @@ for d in dispatches:
     if str(fam).lower() == "opencode" or str(res.get("family") or "").lower() == "opencode":
         add_problem(
             "family 'opencode' is not a review family; OpenCode is recorded "
-            "as family=glm + execution_cli=opencode only for the S3 advisory "
-            "route substrate"
+            "as execution_cli=opencode under a real model family only for "
+            "advisory route substrates"
+        )
+    if str(fam).lower() == "neuralwatt" or str(res.get("family") or "").lower() == "neuralwatt":
+        add_problem(
+            "family 'neuralwatt' is not a review family; Neuralwatt is recorded "
+            "as serving_provider=neuralwatt metadata under a real model family"
         )
 
     # B1–B3. Provider / CLI / model match (skip provider/CLI for
@@ -2764,8 +2814,8 @@ for d in dispatches:
         add_problem(f"route-redaction: {redaction_problem}")
     result_is_opencode_advisory_route = (
         opencode_advisory_route_intent
-        and str(res.get("family") or "").lower() == "glm"
-        and str(res.get("execution_provider") or "").lower() == "glm"
+        and str(res.get("family") or "").lower() == str(fam or "").lower()
+        and str(res.get("execution_provider") or "").lower() == str(fam or "").lower()
         and str(res.get("execution_cli") or "").lower() == "opencode"
         and str(res.get("serving_provider") or "").strip() != ""
         and res.get("wire_protocol") == "openai-compatible"
@@ -2780,7 +2830,7 @@ for d in dispatches:
     if str(exp_cli or "").lower() == "opencode" or str(res.get("execution_cli") or "").lower() == "opencode":
         if not result_is_opencode_advisory_route:
             add_problem(
-                "OpenCode route must be family=glm, execution_provider=glm, "
+                f"OpenCode route must be family={fam}, execution_provider={fam}, "
                 "intent.expected_cli/result.execution_cli=opencode, advisory_mode=route, "
                 "wire_protocol=openai-compatible, evidence_trust_tier=self-asserted-router, "
                 "and endpoint audit metadata present"
@@ -2809,19 +2859,28 @@ for d in dispatches:
             add_problem("OpenCode advisory result serving_provider must match opencode_provider_id")
         opencode_model_ref = str(res.get("opencode_model_ref") or "").strip()
         if opencode_model_ref:
-            if opencode_model_ref.count("/") != 1:
-                add_problem("OpenCode advisory result opencode_model_ref must be exactly provider/model")
+            if "/" not in opencode_model_ref:
+                add_problem("OpenCode advisory result opencode_model_ref must be provider/model")
             else:
                 opencode_ref_provider, opencode_ref_model = opencode_model_ref.split("/", 1)
                 if opencode_provider_id and opencode_ref_provider.lower() != opencode_provider_id:
                     add_problem("OpenCode advisory result opencode_model_ref provider must match opencode_provider_id")
-                if not re.match(r"^[A-Za-z0-9][A-Za-z0-9._:-]*$", opencode_ref_model):
+                opencode_model_parts = opencode_ref_model.split("/")
+                if (
+                    not opencode_model_parts
+                    or any(not re.match(r"^[A-Za-z0-9][A-Za-z0-9._:-]*$", part or "") for part in opencode_model_parts)
+                ):
                     add_problem("OpenCode advisory result opencode_model_ref model segment has invalid characters")
-                elif not same_family_model("glm", opencode_ref_model):
+                elif not same_family_model(fam, opencode_ref_model):
                     add_problem(
                         f"OpenCode advisory result opencode_model_ref model segment {opencode_ref_model!r} "
-                        "is not in GLM lineage"
+                        f"is not in {str(fam).upper()} lineage"
                     )
+        if str(fam or "").lower() == "qwen":
+            if opencode_provider_id != "neuralwatt":
+                add_problem("family=qwen OpenCode advisory result requires opencode_provider_id=neuralwatt")
+            if opencode_serving_provider != "neuralwatt":
+                add_problem("family=qwen OpenCode advisory result requires serving_provider=neuralwatt")
         for model_field, model_value in (
             ("expected_model", exp_model),
             ("model_id", res.get("model_id")),
@@ -2830,10 +2889,10 @@ for d in dispatches:
             ("primary_model_requested", res.get("primary_model_requested")),
         ):
             model_value_text = str(model_value or "").strip()
-            if model_value_text and not same_family_model("glm", model_value_text):
+            if model_value_text and not same_family_model(fam, model_value_text):
                 add_problem(
                     f"OpenCode advisory result {model_field}={model_value_text!r} "
-                    "is not in GLM lineage"
+                    f"is not in {str(fam).upper()} lineage"
                 )
         model_candidate_list = res.get("model_candidate_list")
         if model_candidate_list is not None:
@@ -2842,10 +2901,10 @@ for d in dispatches:
             else:
                 for idx, candidate in enumerate(model_candidate_list):
                     candidate_text = str(candidate or "").strip()
-                    if not candidate_text or not same_family_model("glm", candidate_text):
+                    if not candidate_text or not same_family_model(fam, candidate_text):
                         add_problem(
                             f"OpenCode advisory result model_candidate_list[{idx}]={candidate!r} "
-                            "is not in GLM lineage"
+                            f"is not in {str(fam).upper()} lineage"
                         )
         failure_class = res.get("opencode_dispatch_failure_class")
         if res_status == "failed":
@@ -3601,7 +3660,7 @@ for d in dispatches:
                         and intent_expected_cli == "agy"
                     )
                     is_opencode_advisory_route = (
-                        exp_prov == "glm"
+                        exp_prov == str(fam or "").lower()
                         and accepted_stem == "opencode"
                         and result_is_opencode_advisory_route
                     )

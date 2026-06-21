@@ -31,6 +31,8 @@ SECRET_NAME_EXACT = frozenset({
     "ZAI_API_KEY",
     "OPENAI_BASE_URL",
     "ANTHROPIC_BASE_URL",
+    "NEURALWATT_API_KEY",
+    "NEURALWATT_BASE_URL",
     "PASSWORD",
     "TOKEN",
     "API_TOKEN",
@@ -186,6 +188,22 @@ BENIGN_FILE_TOKEN_PARTS = frozenset({
     "transcript",
     "verifier",
 })
+MODEL_IDENTIFIER_TOKEN_PARTS = frozenset({
+    "a35b",
+    "coder",
+    "deepseek",
+    "devstral",
+    "glm",
+    "instruct",
+    "kimi",
+    "llama",
+    "mistral",
+    "moonshotai",
+    "neuralwatt",
+    "qwen",
+    "qwen3",
+    "zhipuai",
+})
 SECRETISH_TOKEN_PARTS = frozenset({
     "api",
     "auth",
@@ -254,6 +272,16 @@ RECORD_HIGH_ENTROPY_SUPPRESSED_FIELDS = frozenset({
     "capture_id",
     "superseded_by_capture_id",
     "supersedes_capture_ids",
+})
+RECORD_MODEL_ID_FIELDS = frozenset({
+    "expected_model",
+    "model_requested",
+    "model_id",
+    "model_ref",
+    "model_used",
+    "opencode_model_ref",
+    "primary_model_requested",
+    "resolved_model",
 })
 MAX_WALK_DEPTH = 64
 _DEPTH_LIMIT = object()
@@ -438,7 +466,37 @@ def _looks_like_benign_file_token(text):
     return True
 
 
-def _secret_shape_problem(text, context_key=None):
+def _looks_like_model_identifier(text):
+    stripped = str(text or "").strip()
+    if not stripped or len(stripped) > 200:
+        return False
+    if any(ch.isspace() for ch in stripped):
+        return False
+    if "://" in stripped:
+        return False
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/+-]*", stripped):
+        return False
+    parts = [part.lower() for part in re.split(r"[/._:+-]+", stripped) if part]
+    if not parts:
+        return False
+    if any(part in SECRETISH_TOKEN_PARTS for part in parts):
+        return False
+    return any(part in MODEL_IDENTIFIER_TOKEN_PARTS for part in parts)
+
+
+def _field_claims_model_identifier_shape(path, key, value, label):
+    if not isinstance(value, str) or not _looks_like_model_identifier(value):
+        return False
+    normalized = _normalized_key(key)
+    if normalized in RECORD_MODEL_ID_FIELDS:
+        return True
+    for field in RECORD_MODEL_ID_FIELDS | {"model_candidate_list", "command_argv_redacted"}:
+        if _path_is_under_record_field(path, label, field):
+            return True
+    return False
+
+
+def _secret_shape_problem(text, context_key=None, suppress_high_entropy=False):
     if not isinstance(text, str) or is_redaction_marker(text):
         return None
     if BEARER_RE.search(text):
@@ -462,19 +520,20 @@ def _secret_shape_problem(text, context_key=None):
         if problem:
             return problem
     sanitized = _without_benign_high_entropy_segments(text, context_key=context_key)
-    high_entropy = _high_entropy_problem(sanitized, context_key=context_key)
-    if high_entropy:
-        return high_entropy
-    for match in HIGH_ENTROPY_TOKEN_RE.finditer(sanitized):
-        token = match.group(0)
-        if _looks_like_safe_digest(token, context_key=context_key):
-            continue
-        hex_problem = _high_entropy_problem(token, context_key=context_key)
-        if hex_problem:
-            return hex_problem
-        threshold = 4.0 if len(token) >= 40 else 4.2
-        if _entropy(token) >= threshold:
-            return "high-entropy"
+    if not suppress_high_entropy:
+        high_entropy = _high_entropy_problem(sanitized, context_key=context_key)
+        if high_entropy:
+            return high_entropy
+        for match in HIGH_ENTROPY_TOKEN_RE.finditer(sanitized):
+            token = match.group(0)
+            if _looks_like_safe_digest(token, context_key=context_key):
+                continue
+            hex_problem = _high_entropy_problem(token, context_key=context_key)
+            if hex_problem:
+                return hex_problem
+            threshold = 4.0 if len(token) >= 40 else 4.2
+            if _entropy(token) >= threshold:
+                return "high-entropy"
     return None
 
 
@@ -551,7 +610,11 @@ def validate_structured_redaction(value, label):
                 problems.extend(
                     validate_structured_redaction(embedded, f"{path}<json>")
                 )
-            problem = _secret_shape_problem(text, context_key=key)
+            problem = _secret_shape_problem(
+                text,
+                context_key=key,
+                suppress_high_entropy=_field_claims_model_identifier_shape(path, key, text, label),
+            )
             if problem:
                 diagnostic = "secret-bearing-url" if "secret-bearing-url" in problem else problem
                 problems.append(
@@ -904,6 +967,7 @@ def validate_record_redaction(record, label="record", route_trust=None):
             suppress_high_entropy = (
                 _record_field_claims_path_shape(key, child)
                 or _record_field_claims_identifier_shape(path, key, child, label)
+                or _field_claims_model_identifier_shape(path, key, child, label)
             )
             for text in _strings_for_scan(child):
                 problems.extend(

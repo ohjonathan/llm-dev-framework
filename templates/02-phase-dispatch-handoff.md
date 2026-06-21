@@ -1182,17 +1182,19 @@ is retired for v1.10.0 and replaced by G-scope-1.5: future verifier
 edits must cite a named substrate exception schema and fixture
 matrix (F8a/F8b are the current pair).
 
-### OpenCode advisory route substrate (S3)
+### OpenCode advisory route substrate (S3/S4a)
 
 OpenCode is supported only as an advisory OpenAI-compatible
 execution CLI substrate. It is never a review family, never a
 strict-P3 lineage slot, and never a provider-cardinality source.
-Do not write `family: opencode`, `expected_provider: opencode`, or
-`cli_capability_matrix.opencode`. Capability overrides belong under
+Do not write `family: opencode`, `family: neuralwatt`,
+`expected_provider: opencode`, or `cli_capability_matrix.opencode`.
+Capability overrides belong under
 the real model family, for example
-`cli_capability_matrix.glm.execution_clis.opencode`.
+`cli_capability_matrix.glm.execution_clis.opencode` or
+`cli_capability_matrix.qwen.execution_clis.opencode`.
 
-The only accepted S3 dispatch tuple is:
+The accepted S3 GLM/Z.ai regression tuple is:
 
 ```yaml
 family: glm
@@ -1208,35 +1210,67 @@ opencode_model_ref: <provider/model>
 endpoint_origin_label: <coarse-token>
 ```
 
+The accepted S4a Neuralwatt/Qwen advisory tuple is:
+
+```yaml
+family: qwen
+expected_provider: qwen
+expected_cli: opencode
+expected_model: Qwen/Qwen3-Coder-480B-A35B-Instruct
+advisory_only: true
+advisory_mode: route
+serving_provider: neuralwatt
+wire_protocol: openai-compatible
+evidence_trust_tier: self-asserted-router
+opencode_provider_id: neuralwatt
+opencode_model_ref: neuralwatt/Qwen/Qwen3-Coder-480B-A35B-Instruct
+opencode_base_url_env: NEURALWATT_BASE_URL
+opencode_api_key_env: NEURALWATT_API_KEY
+endpoint_origin_label: neuralwatt
+```
+
 The wrapper owns argv and invokes:
 
 ```text
-opencode run --model <provider/model> --dir <repo-root> <prompt>
+opencode run --model <provider/model-id> --dir <repo-root> <prompt>
 ```
 
 It passes isolated inline `OPENCODE_CONFIG_CONTENT` for the selected
 provider/model. Config values must reference env vars such as
-`OPENCODE_BASE_URL` and `OPENCODE_API_KEY`; receipts may record only
-redacted env/config metadata plus endpoint hash/label audit data.
-Raw API keys, bearer tokens, secret-bearing endpoint URLs, stderr
-leaks, raw-output leaks, prompt leaks, or artifact leaks fail closed.
+`OPENCODE_BASE_URL`/`OPENCODE_API_KEY` for generic fixtures or
+`NEURALWATT_BASE_URL`/`NEURALWATT_API_KEY` for the S4a Neuralwatt
+route; receipts may record only redacted env/config metadata plus
+endpoint hash/label audit data. Raw API keys, bearer tokens,
+secret-bearing endpoint URLs, stderr leaks, raw-output leaks, prompt
+leaks, or artifact leaks fail closed.
+
+`opencode_model_ref` is `<provider>/<model-id>`. The provider segment
+must match `opencode_provider_id`; the model id must match the declared
+family lineage. S4a accepts safe slash-separated Neuralwatt Qwen model
+ids after the provider prefix, for example
+`neuralwatt/Qwen/Qwen3-Coder-480B-A35B-Instruct`.
 
 OpenCode stdout is captured and promoted through the existing
 verdict-shape gate. Non-verdict stdout fails closed even if the
-process exits 0. Failed S3 dispatches must classify into one of:
+process exits 0. Failed S3/S4a dispatches must classify into one of:
 `missing-auth`, `auth-401-403`, `not-found-404`, `rate-limit-429`,
 `server-5xx`, `timeout`, or `malformed-output`.
 
 `scripts/verify-family-dispatch.sh` widens the executable allowlist
 to include `opencode` only for the named
 `opencode_advisory_route` predicate: intent/result must declare
-`family: glm`, `expected_cli`/`execution_cli: opencode`,
+`family: glm` or `family: qwen`,
+`expected_cli`/`execution_cli: opencode`,
 `advisory_mode: route`, `wire_protocol: openai-compatible`,
 `evidence_trust_tier: self-asserted-router`, endpoint audit
-metadata, and a realpath stem of exactly `opencode`. Any
+metadata, and a realpath stem of exactly `opencode`. Qwen routes must
+also declare `serving_provider: neuralwatt`,
+`opencode_provider_id: neuralwatt`, `opencode_base_url_env:
+NEURALWATT_BASE_URL`, and `opencode_api_key_env:
+NEURALWATT_API_KEY`. Any
 `first-party-native` OpenCode receipt, missing trust tier, missing
-endpoint audit, non-advisory strict entry, or `family: opencode`
-fails closed.
+endpoint audit, non-advisory strict entry, `family: opencode`, or
+`family: neuralwatt` fails closed.
 
 ### Gemini-via-AGY default flip (Slice 5 of v1.10.0)
 

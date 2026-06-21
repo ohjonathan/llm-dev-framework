@@ -889,7 +889,7 @@ else
 fi
 echo
 
-# PR #80 S3 OpenCode advisory route fixture provenance.
+# PR #80 S3/S4a OpenCode advisory route fixture provenance.
 echo "::: model-routing OpenCode fixture-provenance loop :::"
 s3_opencode_fixtures_dir="$here/../examples/model-routing-opencode-fixtures"
 s3_opencode_required_fields=(
@@ -921,7 +921,7 @@ else
         fi
       done
       if [[ ${#missing[@]} -eq 0 ]]; then
-        echo "  PASS $fx_base (S3 provenance fields present)"
+        echo "  PASS $fx_base (OpenCode provenance fields present)"
       else
         echo "  FAIL $fx_base missing=[${missing[*]}]"
         s3_opencode_fail=1
@@ -941,6 +941,14 @@ if python3 "$bundle/examples/model-routing-opencode-fixture.py"; then
   :
 else
   failed+=("model-routing-opencode-fixture.py")
+fi
+echo
+
+echo "::: model-routing-neuralwatt-opencode-live-probe.py :::"
+if python3 "$bundle/examples/model-routing-neuralwatt-opencode-live-probe.py"; then
+  :
+else
+  failed+=("model-routing-neuralwatt-opencode-live-probe.py")
 fi
 echo
 
