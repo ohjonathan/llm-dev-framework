@@ -899,7 +899,7 @@ if not token_re.match(serving_provider or ""):
 if wire_protocol != "openai-compatible":
     problems.append("wire_protocol must be 'openai-compatible'")
 if family not in {"glm", "qwen"}:
-    problems.append("OpenCode advisory route family must be one of: glm, qwen")
+    problems.append("OpenCode route family must be one of: glm, qwen")
 serving_provider_norm = str(serving_provider or "").strip().lower()
 provider_id_norm = str(provider_id or "").strip().lower()
 endpoint_label_norm = str(endpoint_label or "").strip().lower()
@@ -921,15 +921,15 @@ if family == "qwen" and base_url_env != "NEURALWATT_BASE_URL":
 if family == "qwen" and api_key_env != "NEURALWATT_API_KEY":
     problems.append("family=qwen OpenCode advisory route requires opencode_api_key_env=NEURALWATT_API_KEY")
 if glm_neuralwatt_route and serving_provider != "neuralwatt":
-    problems.append("family=glm Neuralwatt OpenCode advisory route requires serving_provider=neuralwatt")
+    problems.append("family=glm Neuralwatt OpenCode route requires serving_provider=neuralwatt")
 if glm_neuralwatt_route and provider_id != "neuralwatt":
-    problems.append("family=glm Neuralwatt OpenCode advisory route requires opencode_provider_id=neuralwatt")
+    problems.append("family=glm Neuralwatt OpenCode route requires opencode_provider_id=neuralwatt")
 if glm_neuralwatt_route and base_url_env != "NEURALWATT_BASE_URL":
-    problems.append("family=glm Neuralwatt OpenCode advisory route requires opencode_base_url_env=NEURALWATT_BASE_URL")
+    problems.append("family=glm Neuralwatt OpenCode route requires opencode_base_url_env=NEURALWATT_BASE_URL")
 if glm_neuralwatt_route and api_key_env != "NEURALWATT_API_KEY":
-    problems.append("family=glm Neuralwatt OpenCode advisory route requires opencode_api_key_env=NEURALWATT_API_KEY")
+    problems.append("family=glm Neuralwatt OpenCode route requires opencode_api_key_env=NEURALWATT_API_KEY")
 if glm_neuralwatt_route and endpoint_label != "neuralwatt":
-    problems.append("family=glm Neuralwatt OpenCode advisory route requires endpoint_origin_label=neuralwatt")
+    problems.append("family=glm Neuralwatt OpenCode route requires endpoint_origin_label=neuralwatt")
 if model == "auto" or not model:
     problems.append(f"expected_model/logical --model must be a concrete {family.upper()} model_id")
 elif not same_family_model(family, model):
@@ -956,7 +956,7 @@ if problems:
 PY
 )"
   if [[ -n "$opencode_route_problem" ]]; then
-    echo "dispatch-family-review: refusing — invalid OpenCode advisory route intent" >&2
+    echo "dispatch-family-review: refusing — invalid OpenCode route intent" >&2
     echo "    $opencode_route_problem" >&2
     exit 64
   fi
@@ -4461,24 +4461,7 @@ if opencode_advisory_route_str == "1" or opencode_attested_route_str == "1":
     if opencode_promoted_artifact_sha256:
         entry["opencode_promoted_artifact_sha256"] = opencode_promoted_artifact_sha256
     if opencode_attested_route_str == "1":
-        _attestation_status = (
-            "passed"
-            if status == "completed" and int(exit_code_str or "0") == 0
-            else "failed"
-        )
         entry["route_attestation_profile_id"] = route_attestation_profile_id
-        entry["route_attestation_evidence"] = {
-            "live_probe": {
-                "status": _attestation_status,
-                "profile_id": route_attestation_profile_id,
-                "family": family,
-                "model_id": model_id,
-                "artifact_source": artifact_source or "worker_file",
-                "captured_at": ended_at,
-                "prompt_sha256": prompt_sha256,
-                "artifact_sha256": artifact_sha256,
-            }
-        }
 
 # v1.10.0 Slice 5 — AGY → Gemini intent fallback contract. When the
 # wrapper executed a policy-authorized fallback per
@@ -4896,13 +4879,11 @@ if gemini_429_caveat:
 # GLM/Neuralwatt/OpenCode profile; advisory OpenCode routes never append
 # strict receipts.
 if opencode_attested_route_str == "1":
-    _attestation_status = (
-        "passed"
-        if int(exit_code_str or "0") == 0
-        else "failed"
-    )
+    _attested_model_id = ""
+    if "/" in opencode_model_ref:
+        _attested_model_id = opencode_model_ref.split("/", 1)[1]
     entry["execution_cli"] = "opencode"
-    entry["model_id"] = "glm-5.2"
+    entry["model_id"] = _attested_model_id
     entry["serving_provider"] = opencode_serving_provider
     entry["wire_protocol"] = opencode_wire_protocol
     entry["evidence_trust_tier"] = opencode_evidence_trust_tier
@@ -4922,18 +4903,6 @@ if opencode_attested_route_str == "1":
     except (ValueError, TypeError):
         entry["provider_config_redacted"] = {}
     entry["route_attestation_profile_id"] = route_attestation_profile_id
-    entry["route_attestation_evidence"] = {
-        "live_probe": {
-            "status": _attestation_status,
-            "profile_id": route_attestation_profile_id,
-            "family": family,
-            "model_id": "glm-5.2",
-            "artifact_source": artifact_source or "worker_file",
-            "captured_at": ended_at,
-            "prompt_sha256": strip_sha_prefix(prompt_sha256),
-            "artifact_sha256": strip_sha_prefix(output_artifact_sha256),
-        }
-    }
 
 # F37 (v1.7.0, Issue #16) — parallel sibling-slot dispatch attestation.
 if dispatch_batch_id:

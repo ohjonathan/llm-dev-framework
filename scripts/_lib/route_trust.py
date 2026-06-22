@@ -213,10 +213,19 @@ def validate_route_trust_tier(
                 "route_attestation_evidence",
                 route_attestation_evidence,
             )
-        attested_ok, attestation_problems, _profile = _ra.validate_attestation_record(
-            attestation_record
+        has_attestation_claim = bool(
+            attestation_record.get("route_attestation_profile_id")
+            or attestation_record.get("route_attestation_evidence")
         )
+        if has_attestation_claim:
+            attested_ok, attestation_problems, _profile = _ra.validate_attestation_record(
+                attestation_record
+            )
+        else:
+            attested_ok = False
+            attestation_problems = []
         if not attested_ok:
+            effective = "self-asserted-router"
             problems.append(ATTESTED_THIRD_PARTY_S1_PROBLEM)
             problems.extend(attestation_problems)
 

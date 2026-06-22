@@ -2167,15 +2167,15 @@ for d in dispatches:
         )
         if glm_neuralwatt_intent:
             if str(d.get("serving_provider") or "").lower() != "neuralwatt":
-                metadata_problems.append("family=glm Neuralwatt OpenCode advisory route requires serving_provider=neuralwatt")
+                metadata_problems.append("family=glm Neuralwatt OpenCode route requires serving_provider=neuralwatt")
             if str(opencode_provider_id_intent or "").lower() != "neuralwatt":
-                metadata_problems.append("family=glm Neuralwatt OpenCode advisory route requires opencode_provider_id=neuralwatt")
+                metadata_problems.append("family=glm Neuralwatt OpenCode route requires opencode_provider_id=neuralwatt")
             if opencode_base_url_env_intent != "NEURALWATT_BASE_URL":
-                metadata_problems.append("family=glm Neuralwatt OpenCode advisory route requires opencode_base_url_env=NEURALWATT_BASE_URL")
+                metadata_problems.append("family=glm Neuralwatt OpenCode route requires opencode_base_url_env=NEURALWATT_BASE_URL")
             if opencode_api_key_env_intent != "NEURALWATT_API_KEY":
-                metadata_problems.append("family=glm Neuralwatt OpenCode advisory route requires opencode_api_key_env=NEURALWATT_API_KEY")
+                metadata_problems.append("family=glm Neuralwatt OpenCode route requires opencode_api_key_env=NEURALWATT_API_KEY")
             if str(opencode_endpoint_label_intent or "").lower() != "neuralwatt":
-                metadata_problems.append("family=glm Neuralwatt OpenCode advisory route requires endpoint_origin_label=neuralwatt")
+                metadata_problems.append("family=glm Neuralwatt OpenCode route requires endpoint_origin_label=neuralwatt")
         if opencode_attested_route_intent and not glm_neuralwatt_intent:
             metadata_problems.append("S6a attested OpenCode route must match the GLM/Neuralwatt/OpenCode profile tuple")
         if opencode_advisory_route_intent and superseded_by:
@@ -2625,7 +2625,7 @@ for d in dispatches:
             if failure_class not in (None, ""):
                 print(
                     f"FAIL non-terminal:     {did} — "
-                    "opencode_dispatch_failure_class is only permitted on failed OpenCode advisory results",
+                    "opencode_dispatch_failure_class is only permitted on failed OpenCode route results",
                     file=sys.stderr,
                 )
                 fail_count += 1
@@ -2922,16 +2922,18 @@ for d in dispatches:
                     )
             elif res.get("execution_cli") != exp_cli:
                 add_problem(f"execution_cli {res.get('execution_cli')!r} != expected {exp_cli!r}")
+    route_record = dict(res)
+    route_record["_adopter_root"] = str(repo_root)
     route_trust = validate_route_trust_tier(
         family=fam,
-        execution_cli=res.get("execution_cli"),
-        serving_provider=res.get("serving_provider"),
-        wire_protocol=res.get("wire_protocol"),
-        stored_tier=res.get("evidence_trust_tier"),
-        router_substrate=res.get("router_substrate"),
-        route_attestation_profile_id=res.get("route_attestation_profile_id"),
-        route_attestation_evidence=res.get("route_attestation_evidence"),
-        record=res,
+        execution_cli=route_record.get("execution_cli"),
+        serving_provider=route_record.get("serving_provider"),
+        wire_protocol=route_record.get("wire_protocol"),
+        stored_tier=route_record.get("evidence_trust_tier"),
+        router_substrate=route_record.get("router_substrate"),
+        route_attestation_profile_id=route_record.get("route_attestation_profile_id"),
+        route_attestation_evidence=route_record.get("route_attestation_evidence"),
+        record=route_record,
     )
     for trust_problem in route_trust["problems"]:
         add_problem(
@@ -3187,17 +3189,17 @@ for d in dispatches:
         )
         if glm_neuralwatt_result:
             if opencode_provider_id != "neuralwatt":
-                add_problem("family=glm Neuralwatt OpenCode advisory result requires opencode_provider_id=neuralwatt")
+                add_problem("family=glm Neuralwatt OpenCode result requires opencode_provider_id=neuralwatt")
             if opencode_serving_provider != "neuralwatt":
-                add_problem("family=glm Neuralwatt OpenCode advisory result requires serving_provider=neuralwatt")
+                add_problem("family=glm Neuralwatt OpenCode result requires serving_provider=neuralwatt")
             if expected_base_url_env != "NEURALWATT_BASE_URL":
-                add_problem("family=glm Neuralwatt OpenCode advisory result requires opencode_base_url_env=NEURALWATT_BASE_URL")
+                add_problem("family=glm Neuralwatt OpenCode result requires opencode_base_url_env=NEURALWATT_BASE_URL")
             if expected_api_key_env != "NEURALWATT_API_KEY":
-                add_problem("family=glm Neuralwatt OpenCode advisory result requires opencode_api_key_env=NEURALWATT_API_KEY")
+                add_problem("family=glm Neuralwatt OpenCode result requires opencode_api_key_env=NEURALWATT_API_KEY")
             if endpoint_origin_label != "neuralwatt":
-                add_problem("family=glm Neuralwatt OpenCode advisory result requires endpoint_origin_label=neuralwatt")
+                add_problem("family=glm Neuralwatt OpenCode result requires endpoint_origin_label=neuralwatt")
             if not isinstance(provider_config, dict):
-                add_problem("family=glm Neuralwatt OpenCode advisory result requires provider_config_redacted")
+                add_problem("family=glm Neuralwatt OpenCode result requires provider_config_redacted")
         for model_field, model_value in (
             ("expected_model", exp_model),
             ("model_id", res.get("model_id")),
@@ -3231,7 +3233,7 @@ for d in dispatches:
                     f"in {sorted(OPENCODE_FAILURE_CLASSES)!r}, got {failure_class!r}"
                 )
         elif failure_class not in (None, ""):
-            add_problem("opencode_dispatch_failure_class is only permitted on failed OpenCode advisory results")
+            add_problem("opencode_dispatch_failure_class is only permitted on failed OpenCode route results")
     if ccr_advisory_route_intent or str(res.get("router_substrate") or "").strip():
         if not result_is_ccr_advisory_route:
             add_problem(

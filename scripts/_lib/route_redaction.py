@@ -257,6 +257,7 @@ RECORD_PATH_FIELDS = frozenset({
     "blocked_evidence_path",
     "dispatch_intent_path",
     "dispatch_result_path",
+    "evidence_artifact_path",
     "expected_artifact",
     # F38: repo-relative path of the OpenCode-written sibling file the
     # wrapper validated + promoted. A declared path field (like
@@ -277,6 +278,7 @@ RECORD_PATH_FIELDS = frozenset({
 })
 RECORD_HIGH_ENTROPY_SUPPRESSED_FIELDS = frozenset({
     "capture_id",
+    "producer",
     "superseded_by_capture_id",
     "supersedes_capture_ids",
 })

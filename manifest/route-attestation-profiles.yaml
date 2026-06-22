@@ -37,12 +37,14 @@ profiles:
       - raw_transcript_promoted
       - opencode_written_file_promoted
     required_live_probe_bindings:
+      - producer
       - family
       - model_id
       - artifact_source
       - captured_at
       - prompt_sha256
       - artifact_sha256
+    live_probe_producer: model-routing-neuralwatt-opencode-live-probe.py
     explicit_exclusions:
       - router_substrate
       - model_ref_slash_laundering

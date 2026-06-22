@@ -45,9 +45,13 @@ The route must provide all of the following:
   metadata with positive redaction markers;
 - allowed artifact source: `worker_file`, `raw_transcript_promoted`, or
   `opencode_written_file_promoted`;
-- `route_attestation_evidence.live_probe` binding the same capture by
-  family, model id, artifact source, captured_at, prompt hash, and
-  artifact hash.
+- `route_attestation_evidence.live_probe` produced by
+  `model-routing-neuralwatt-opencode-live-probe.py`, with an
+  adopter-root-relative `evidence_artifact_path` and
+  `evidence_artifact_sha256` for the probe sidecar;
+- sidecar payload and receipt/result row binding the same capture by
+  producer, status, profile id, family, model id, artifact source,
+  captured_at, prompt hash, and artifact hash.
 
 ## Non-Goals
 
@@ -65,3 +69,7 @@ strict-P3-capable review board before any PR can be considered
 merge-ready. If live Neuralwatt evidence is unavailable, implementation
 may remain as fixtures/docs in a draft PR but must not claim
 `strict_p3_review_complete`.
+
+The local sidecar is hash-consistency-bound evidence, not a
+cryptographic attestation. HMAC or GitHub-attestation envelopes remain
+future hardening before this mechanism may be described as tamper-proof.

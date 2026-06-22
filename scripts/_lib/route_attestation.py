@@ -9,6 +9,7 @@ profile matches the full tuple and same-capture live evidence.
 from __future__ import annotations
 
 import importlib.util
+import hashlib
 import re
 import sys
 from pathlib import Path
@@ -16,6 +17,7 @@ from pathlib import Path
 
 PROFILE_FILE = Path(__file__).resolve().parents[2] / "manifest" / "route-attestation-profiles.yaml"
 PROFILE_ID_NEURALWATT_GLM = "neuralwatt-opencode-glm-5-2-v1"
+LIVE_PROBE_PRODUCER_NEURALWATT = "model-routing-neuralwatt-opencode-live-probe.py"
 SHA_RE = re.compile(r"^(sha256:)?[0-9a-f]{64}$")
 REDACTION_MARKERS = frozenset({
     "<redacted>",
@@ -80,6 +82,14 @@ def _record_artifact_sha(record):
     return _text(record.get("artifact_sha256") or record.get("output_artifact_sha256"))
 
 
+def _sha256_file(path):
+    h = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(65536), b""):
+            h.update(chunk)
+    return "sha256:" + h.hexdigest()
+
+
 def _same_hash(a, b):
     aa = _text(a)
     bb = _text(b)
@@ -109,6 +119,58 @@ def _has_positive_redaction(mapping, key, expected=None):
     if expected is not None:
         return value == expected
     return value in REDACTION_MARKERS
+
+
+def _resolve_evidence_path(record, rel_path, problems):
+    root_text = _text(record.get("_adopter_root") or record.get("_evidence_root"))
+    if not root_text:
+        problems.append("route-attestation: adopter root required to validate live_probe sidecar")
+        return None
+    if not rel_path:
+        problems.append("route-attestation: live_probe.evidence_artifact_path is required")
+        return None
+    path = Path(rel_path)
+    if path.is_absolute():
+        problems.append("route-attestation: live_probe.evidence_artifact_path must be adopter-root-relative")
+        return None
+    if any(part in {"", ".", ".."} for part in path.parts):
+        problems.append("route-attestation: live_probe.evidence_artifact_path must not contain traversal")
+        return None
+    root = Path(root_text).expanduser().resolve()
+    candidate = (root / path).resolve()
+    try:
+        candidate.relative_to(root)
+    except ValueError:
+        problems.append("route-attestation: live_probe.evidence_artifact_path escapes adopter root")
+        return None
+    if not candidate.is_file():
+        problems.append("route-attestation: live_probe evidence sidecar is missing")
+        return None
+    return candidate
+
+
+def _load_evidence_sidecar(record, live_probe, problems):
+    rel_path = _text(live_probe.get("evidence_artifact_path"))
+    expected_sha = _text(live_probe.get("evidence_artifact_sha256"))
+    if not SHA_RE.match(expected_sha):
+        problems.append("route-attestation: live_probe.evidence_artifact_sha256 must be sha256:<64-hex>")
+    sidecar_path = _resolve_evidence_path(record, rel_path, problems)
+    if sidecar_path is None:
+        return None
+    actual_sha = _sha256_file(sidecar_path)
+    if not _same_hash(actual_sha, expected_sha):
+        problems.append("route-attestation: live_probe evidence sidecar sha256 mismatch")
+        return None
+    yaml = _load_yaml_module()
+    try:
+        sidecar = yaml.safe_load(sidecar_path.read_text(encoding="utf-8")) or {}
+    except Exception as exc:  # noqa: BLE001 - fail closed with a verifier diagnostic
+        problems.append(f"route-attestation: live_probe evidence sidecar cannot be parsed: {exc}")
+        return None
+    if not isinstance(sidecar, dict):
+        problems.append("route-attestation: live_probe evidence sidecar must be a mapping")
+        return None
+    return sidecar
 
 
 def validate_attestation_record(record):
@@ -198,10 +260,16 @@ def validate_attestation_record(record):
     if not isinstance(live_probe, dict):
         problems.append("route-attestation: missing route_attestation_evidence.live_probe")
     else:
+        expected_producer = _text(profile.get("live_probe_producer") or LIVE_PROBE_PRODUCER_NEURALWATT)
+        if _text(live_probe.get("producer")) != expected_producer:
+            problems.append("route-attestation: live_probe.producer does not match profile")
         if live_probe.get("status") != "passed":
             problems.append("route-attestation: live_probe.status must be passed")
+        sidecar = _load_evidence_sidecar(record, live_probe, problems)
         expected_capture = _text(record.get("ended_at") or record.get("captured_at"))
         bindings = {
+            "producer": expected_producer,
+            "status": "passed",
             "profile_id": profile_id,
             "family": _text(record.get("family")),
             "model_id": model_id,
@@ -217,6 +285,13 @@ def validate_attestation_record(record):
                     problems.append(f"route-attestation: live_probe.{key} does not bind this capture")
             elif actual != expected:
                 problems.append(f"route-attestation: live_probe.{key} does not bind this capture")
+            if isinstance(sidecar, dict):
+                sidecar_actual = _text(sidecar.get(key))
+                if key in {"prompt_sha256", "artifact_sha256"}:
+                    if not _same_hash(sidecar_actual, expected):
+                        problems.append(f"route-attestation: live_probe sidecar {key} does not bind this capture")
+                elif sidecar_actual != expected:
+                    problems.append(f"route-attestation: live_probe sidecar {key} does not bind this capture")
         if not expected_capture:
             problems.append("route-attestation: live_probe.captured_at cannot bind a record without ended_at")
 

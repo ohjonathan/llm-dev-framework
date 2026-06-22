@@ -18,6 +18,7 @@ from _fixture_lib import bundle_root, run_expect, sha256_file
 ROOT = bundle_root(__file__)
 MODEL = "glm-5.2"
 PROFILE_ID = "neuralwatt-opencode-glm-5-2-v1"
+LIVE_PROBE_PRODUCER = "model-routing-neuralwatt-opencode-live-probe.py"
 ZERO_SHA = "sha256:" + hashlib.sha256(b"").hexdigest()
 
 
@@ -106,7 +107,34 @@ def route_fields(*, trust: str, profile: bool = True, artifact_source: str = "wo
     return data
 
 
-def attach_live_probe(row: dict) -> None:
+def live_probe_payload(row: dict) -> dict:
+    return {
+        "schema_version": 1,
+        "producer": LIVE_PROBE_PRODUCER,
+        "status": "passed",
+        "profile_id": row.get("route_attestation_profile_id", ""),
+        "family": row.get("family", ""),
+        "model_id": row.get("model_id", ""),
+        "artifact_source": row.get("artifact_source") or "worker_file",
+        "captured_at": row.get("ended_at", ""),
+        "prompt_sha256": row.get("prompt_sha256", ""),
+        "artifact_sha256": row.get("artifact_sha256", ""),
+    }
+
+
+def attach_live_probe(row: dict, sidecar: Path) -> None:
+    payload = live_probe_payload(row)
+    write_yaml(sidecar, payload)
+    row["route_attestation_evidence"] = {
+        "live_probe": {
+            **payload,
+            "evidence_artifact_path": rel(sidecar),
+            "evidence_artifact_sha256": result_sha(sidecar),
+        }
+    }
+
+
+def attach_inline_self_copy(row: dict) -> None:
     row["route_attestation_evidence"] = {
         "live_probe": {
             "status": "passed",
@@ -151,6 +179,7 @@ def build_case(
     prompt = prompts / f"{did}.md"
     raw_output = raw / f"{did}.raw.txt"
     stderr = raw / f"{did}.stderr.txt"
+    sidecar = rb / ".route-attestation" / f"{did}.live-probe.yaml"
     intent = rb / f"{did}-dispatch-intent.yaml"
     result = rb / f"{did}-dispatch-result.yaml"
 
@@ -247,7 +276,7 @@ def build_case(
         result_entry["opencode_advisory_route"] = True
         result_entry.pop("route_attestation_profile_id", None)
     elif trust == "attested-third-party":
-        attach_live_probe(result_entry)
+        attach_live_probe(result_entry, sidecar)
     if mutate_result:
         mutate_result(result_entry)
 
@@ -306,6 +335,8 @@ def load_lib(name: str):
 def run_direct_trust_checks(failures, row: dict) -> None:
     route_trust = load_lib("route_trust")
     provider_equivalence = load_lib("provider_equivalence")
+    row = dict(row)
+    row["_adopter_root"] = str(ROOT)
     trust = route_trust.validate_route_trust_tier(
         family=row.get("family"),
         execution_cli=row.get("execution_cli"),
@@ -326,6 +357,24 @@ def run_direct_trust_checks(failures, row: dict) -> None:
         print("  PASS attested-third-party is strict-P3 eligible only after profile validation")
     else:
         failures.append("attested-third-party-eligible-set")
+    invalid = dict(row)
+    invalid["route_attestation_profile_id"] = "unknown-profile"
+    invalid_trust = route_trust.validate_route_trust_tier(
+        family=invalid.get("family"),
+        execution_cli=invalid.get("execution_cli"),
+        serving_provider=invalid.get("serving_provider"),
+        wire_protocol=invalid.get("wire_protocol"),
+        stored_tier=invalid.get("evidence_trust_tier"),
+        router_substrate=invalid.get("router_substrate"),
+        route_attestation_profile_id=invalid.get("route_attestation_profile_id"),
+        route_attestation_evidence=invalid.get("route_attestation_evidence"),
+        record=invalid,
+    )
+    if invalid_trust["effective_tier"] == "self-asserted-router" and invalid_trust["problems"]:
+        print("  PASS failed attestation clamps effective tier to self-asserted-router")
+    else:
+        print(f"  FAIL failed-attestation-clamp: {invalid_trust!r}")
+        failures.append("failed-attestation-clamp")
     if provider_equivalence.norm_equivalence_class(row["family"]) == "glm":
         print("  PASS strict-P3 cardinality remains GLM family-derived")
     else:
@@ -431,6 +480,48 @@ def main() -> int:
                 {"mutate_result": lambda r: r["route_attestation_evidence"]["live_probe"].update({"captured_at": "2026-06-21T00:00:00Z"})},
                 1,
                 ["live_probe.captured_at"],
+            ),
+            (
+                "inline-self-copy-no-sidecar",
+                {},
+                {"mutate_result": attach_inline_self_copy},
+                1,
+                ["evidence_artifact_path"],
+            ),
+            (
+                "sidecar-missing",
+                {},
+                {"mutate_result": lambda r: (ROOT / r["route_attestation_evidence"]["live_probe"]["evidence_artifact_path"]).unlink()},
+                1,
+                ["sidecar is missing"],
+            ),
+            (
+                "sidecar-sha-mismatch",
+                {},
+                {"mutate_result": lambda r: r["route_attestation_evidence"]["live_probe"].update({"evidence_artifact_sha256": ZERO_SHA})},
+                1,
+                ["sidecar sha256 mismatch"],
+            ),
+            (
+                "sidecar-prompt-hash-mismatch",
+                {},
+                {"mutate_result": lambda r: r.update({"prompt_sha256": ZERO_SHA})},
+                1,
+                ["prompt_sha256"],
+            ),
+            (
+                "sidecar-artifact-hash-mismatch",
+                {},
+                {"mutate_result": lambda r: r.update({"artifact_sha256": ZERO_SHA})},
+                1,
+                ["artifact_sha256"],
+            ),
+            (
+                "wrong-producer",
+                {},
+                {"mutate_result": lambda r: r["route_attestation_evidence"]["live_probe"].update({"producer": "dispatch-family-review.sh"})},
+                1,
+                ["producer"],
             ),
             (
                 "missing-live-probe",
