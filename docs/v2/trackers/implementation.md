@@ -1,0 +1,204 @@
+---
+id: v2-implementation-tracker
+deliverable_id: llm-dev-v2
+type: tracker
+status: active
+date: 2026-06-22
+depends_on:
+  - v2-master-proposal
+  - v2-route-planner-proposal
+  - v2-route-planner-tracker
+  - model-routing-and-tooling-abstraction-tracker
+---
+
+# v2 Implementation Tracker
+
+Proposal: `docs/v2/v2-proposal.md`
+
+This tracker turns the v2 master proposal into implementation slices. It sits
+above the route-planner tracker and keeps two things explicit:
+
+- what is already complete;
+- which slices can run concurrently without collapsing v2's state, evidence,
+  route, and strict-P3 boundaries.
+
+## Status Summary
+
+v2 implementation has started, but only on the route-profile configuration
+surface.
+
+Completed:
+
+- `V2-RP-1a` / `RPUX-1a`: `.llm-dev/routes.yaml` route-profile contract,
+  schema, semantic verifier, fixtures, and v2 docs.
+
+Not started:
+
+- durable run-state store;
+- route resolver;
+- capability assessment;
+- D.6 reviewed-tree coverage binding;
+- FSM shadow migration;
+- v2 independent point-fixes for #90, #91, #92, #94;
+- signed-provenance RFC follow-up for #66.
+
+## Preserved Invariants
+
+- v2 changes how state is held, not what strict-P3 means.
+- `family` remains the sole lineage/cardinality axis.
+- `serving_provider`, `execution_cli`, and `wire_protocol` do not add
+  strict-P3 cardinality.
+- `evidence_trust_tier` is verifier-derived or clamped.
+- Receipts remain the evidence ledger; route profiles, route resolutions,
+  capability scores, and run-state records are not consensus evidence.
+- Historical receipts are grandfathered and are not restamped, upgraded, or
+  downgraded.
+- Route/capability state may affect scheduling and recommendations, but cannot
+  promote a self-asserted route to strict-P3.
+- P14 remains intact: AI-authored cross-family model pins are rejected.
+- SQLite is the planned authoritative run-state/event store; mutable YAML is
+  operator configuration only.
+
+## Slice Table
+
+| Slice | Scope | Depends on | Can run with | Status |
+| --- | --- | --- | --- | --- |
+| `V2-RP-1a` | Route profile contract for `.llm-dev/routes.yaml`: schema, semantic verifier, fixtures, docs. | v1 model-routing S1-S6/S6a | Complete before dependent route-planner work | complete |
+| `V2-RP-1b` | First-run setup questions and non-interactive installer/profile inputs that populate or validate `.llm-dev/routes.yaml`. | `V2-RP-1a` | `V2-C1`, `V2-I90`, `V2-I91`, `V2-I92`, docs-only `V2-I66` | open |
+| `V2-RP-2` | Capability assessment harness for concrete route tuples such as GLM/Qwen/Kimi via OpenCode/Neuralwatt; role recommendations with evidence caps and expiry. | `V2-RP-1a`; preferably `V2-RP-1b` | `V2-C1`, `V2-C2`, `V2-I90`, `V2-I91`, `V2-I92` | open |
+| `V2-RP-3` | Route-resolution FSM: deterministic resolver plus dispatch-attempt state machine interface, separate from A/B/C/D/E lifecycle. | `V2-RP-1b`, `V2-C1`; uses `V2-RP-2` outputs when present | `V2-C2`, `V2-C3`, template-only part of `V2-I94` | open |
+| `V2-RP-4` | Profile, capability-cache, and run-state secret hygiene beyond the RPUX-1a route-profile checks. | `V2-RP-1a`; cache/run-state portions depend on `V2-RP-2` and `V2-C1` | `V2-RP-1b`, `V2-RP-2`, `V2-C1` | open |
+| `V2-C1` | Durable state core: SQLite store, run identifiers, append-only `run_event_log`, CAS/ordering semantics, immutable `route_resolution` records, and shadow emitter scaffolding. | v2 master proposal; `V2-RP-1a` for route profile snapshot shape | `V2-RP-1b`, `V2-RP-2`, `V2-I90`, `V2-I91`, `V2-I92` | open |
+| `V2-C2` | D.6 coverage binding for #86: reviewed tree/scope digest, governed-code pathspec diff, additive `coverage_complete` gate that never relaxes `strict_p3_core`. | `V2-C1` or a reviewed compatibility design for where coverage manifests live | `V2-RP-2`, `V2-RP-3`, `V2-I90`, `V2-I91`, `V2-I92` | open |
+| `V2-C3` | State bug closures for #88/#89/#93: prior-round artifact rebinding, in-flight dispatch registry, and repo-root `.framework-version` lock. | `V2-C1` | `V2-C2`, `V2-RP-3`, template-only part of `V2-I94` | open |
+| `V2-C4` | Shadow reconstruction equivalence: prove shadow state equals artifact reconstruction on the fixture corpus; reconstruction remains authoritative for scheduling until this passes. | `V2-C1`, `V2-C2`, `V2-C3` | Independent point-fixes only | open |
+| `V2-C5` | Optional authority flip for scheduling only; certification remains receipt/verifier-based. | `V2-C4` plus strict-P3-capable board approval | None recommended | deferred |
+| `V2-I90` | #90 retro artifact shape: first-class `retro_shaped` artifact class without `## Verdict` requirement. | None; independent point-fix | `V2-RP-1b`, `V2-RP-2`, `V2-C1`, `V2-I91`, `V2-I92` | open |
+| `V2-I91` | #91 structural/code-aware parser for grep gates so comments and prose do not trip code-only checks. | None; independent point-fix | `V2-RP-1b`, `V2-RP-2`, `V2-C1`, `V2-I90`, `V2-I92` | open |
+| `V2-I92` | #92 stdin detachment: uniformly detach stdin on external-CLI branches that do not deliver prompts through stdin. | None; tactical point-fix | Most slices; keep separate because it touches dispatch behavior | open |
+| `V2-I94` | #94 handoff-template state: sibling-object hardening register plus Phase-C refinement section. Template-only part is independent; route-resolution carryover depends on `V2-RP-3`/`V2-C1`. | Split: none for template-only; `V2-RP-3` and `V2-C1` for route-state carryover | `V2-RP-3`, `V2-C3` | open |
+| `V2-I66` | #66 signed-provenance RFC and threat model. Design-only for v2.0; no crypto/verifier implementation and Section P9 remains unchanged. | Prefer `V2-C2` coverage design first, because authenticity is rung 3 after coverage rung 2 | Docs-only can run with `V2-RP-1b`; implementation deferred | design-open |
+
+## Dependency Lanes
+
+### Lane A: Route Planner
+
+```text
+V2-RP-1a complete
+  -> V2-RP-1b setup UX
+       -> V2-RP-2 capability assessment
+            -> V2-RP-3 route-resolution FSM
+  -> V2-RP-4 secret hygiene runs across RP-1b/RP-2/RP-3
+```
+
+`V2-RP-1b` is the next smallest route-planner slice. It is still
+configuration/setup work only; it should not implement runtime route resolution.
+
+### Lane B: Durable State And Coverage
+
+```text
+V2-C1 durable state core
+  -> V2-C2 coverage binding
+  -> V2-C3 state bug closures
+       -> V2-C4 shadow equivalence
+            -> V2-C5 scheduling authority flip (deferred)
+```
+
+This lane is the high-risk v2 core. It should be mostly sequential because the
+later slices depend on the state store's semantics and fixture corpus.
+
+### Lane C: Independent Point-Fixes
+
+```text
+V2-I92 stdin detachment
+V2-I91 structural parser
+V2-I90 retro artifact shape
+V2-I94 template-only handoff extension
+V2-I66 design-only RFC
+```
+
+These can run in parallel with Lane A and early Lane B if each PR keeps a narrow
+scope. `V2-I94` should be split: the template-only extension can proceed early,
+but any route-resolution carryover must wait for `V2-RP-3` and `V2-C1`.
+
+## Recommended Next Batches
+
+### Batch 1: Low-Coupling Work
+
+Can run concurrently:
+
+- `V2-RP-1b` first-run setup UX and non-interactive inputs.
+- `V2-I92` stdin detachment.
+- `V2-I91` structural parser design/implementation.
+- `V2-I90` retro artifact shape.
+- docs-only `V2-I66` signed-provenance RFC refinement.
+
+Do not bundle these into one PR. They are parallel because they touch different
+contracts, not because they are one unit.
+
+### Batch 2: Core State Foundation
+
+Run mostly sequentially:
+
+- `V2-C1` durable state core and shadow emitter scaffolding.
+- `V2-C2` coverage binding.
+- `V2-C3` state bug closures.
+
+`V2-RP-2` capability assessment can begin while `V2-C1` is underway, but its
+cache/run-state integration should wait for the state-store contract.
+
+### Batch 3: Resolver And Shadow Migration
+
+Run after the state core is stable:
+
+- `V2-RP-3` route-resolution FSM.
+- `V2-C4` shadow reconstruction equivalence.
+- route-state portion of `V2-I94`.
+- `V2-C5` scheduling authority flip, only after strict-P3-capable approval.
+
+## Already Done
+
+| Item | Evidence |
+| --- | --- |
+| `V2-RP-1a` route-profile contract | PR #103; `manifest/route-profile.schema.yaml`; `scripts/verify-route-profile.sh`; `scripts/verify-route-profile.py`; `examples/route-profile-fixture.py`; `docs/v2/trackers/route-planner.md` marks `RPUX-1a` complete. |
+| v1 model-routing substrate required by v2 | `docs/trackers/model-routing-and-tooling-abstraction.md` marks S1-S6/S6a complete, including OpenCode, Neuralwatt/GLM dogfood, Claude Code Router exploration, and the named GLM/Neuralwatt/OpenCode attestation profile. |
+
+## Review Gates
+
+- Route-profile/setup-only slices may use docs/schema/fixture review, but any
+  runtime dispatch or verifier behavior change needs the appropriate lifecycle
+  review board.
+- Any change to strict-P3 cardinality, route trust, D.6 closure, receipt
+  interpretation, or scheduling authority needs a strict-P3-capable review
+  board.
+- Independent point-fixes should declare whether they are v2-core, route
+  planner, or isolated defect remediation. Avoid laundering a point-fix through
+  the durable-state thesis.
+
+## Validation Expectations
+
+Every slice should run:
+
+- `git diff --check`
+- `bash scripts/verify-frontmatter.sh`
+- `bash scripts/verify-portability.sh`
+- targeted fixture/verifier checks for touched contracts
+- `bash scripts/verify-all.sh`
+
+Runtime/verifier/state slices should additionally include negative fixtures for
+forgery, historical compatibility, and "configuration is not evidence" where
+applicable.
+
+## Stop Conditions
+
+Stop implementation and return to proposal/review if any slice:
+
+- changes `strict_p3_core` accept/reject meaning;
+- lets route profiles, capability scores, or run state become receipt evidence;
+- restamps or reclassifies historical receipts;
+- counts `serving_provider`, `execution_cli`, or `wire_protocol` toward
+  strict-P3 cardinality;
+- treats connector/provider/model-id string parsing as trusted lineage identity;
+- stores raw secrets or secret-bearing endpoints in route profiles, capability
+  caches, or run-state snapshots;
+- flips scheduling authority before shadow reconstruction equivalence is proven.
