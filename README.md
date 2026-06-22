@@ -1,4 +1,4 @@
-# LLM Development Framework — v1.13.0
+# LLM Development Framework — v1.14.0
 
 A portable, project-agnostic meta-prompt framework for LLM-driven
 software development. Adopt it into any repo, point it at the model
@@ -9,23 +9,19 @@ execution receipts, strict-P3 review-board cardinality, and honest
 provider-limited fallback modes when your CLI fleet can't satisfy
 strict-P3.
 
-v1.13.0 — **Mechanical Consumers & Blind-Review Isolation** — closes the
-three open design issues (#65 / #66 / #67). It ships R-30: mechanical
-consumers for the four schema fields that were declarative-only since
-v1.3 — `scope.allowed_path_patterns` (`verify-changed-path-scope.sh`, a
-git `:(glob)` changed-path scope lock), `writes_files_non_interactively`,
-`consolidation_mode`, and `sibling_deliverable_ids` (cross-checks in
-`verify-family-dispatch.sh`, `verify-p3.sh`, and `check-handoff.sh`) — so
-the R-22 declarative-only table now lists no remaining unconsumed fields.
-It ships R-13 blind-review structural isolation: typed `prompt_inputs[]`
-plus `verify-blind-review.sh`, a hash-coverage gate that refuses
-reasoning laundering (with an explicit, honest semantic-laundering
-residual). And it lands the R-28/R-29 signed-provenance design as a
-committed design doc (no crypto; the §P9 deferral stands). It builds on
-v1.12.1 — **Gemini CLI Cutoff Advisory** — which documented Google's
-June 18, 2026 consumer/free Gemini CLI serving cutoff and added
-non-failing advisory diagnostics. All checks are opt-in and additive:
-existing v1.0.0–v1.12.1 manifests and v1–v4 receipt inventories validate
+v1.14.0 — **Model Routing, OpenCode & Route Profiles** — publishes the
+post-v1.13 model-routing workstream. It separates model lineage
+(`family`), serving/data boundary (`serving_provider`), receipt-producing
+tool (`execution_cli`), transport (`wire_protocol`), and strict-P3 trust
+(`evidence_trust_tier`); keeps `family` as the only strict-P3
+cardinality axis; adds redaction and endpoint-origin audit gates; lands
+OpenCode as the first OpenAI-compatible advisory execution substrate;
+dogfoods Qwen and GLM through Neuralwatt/OpenCode; adds the named
+`neuralwatt-opencode-glm-5-2-v1` route-attestation profile; keeps Claude
+Code Router exploratory/lower-trust; and introduces `.llm-dev/routes.yaml`
+as the v2 route-profile contract. Route profiles and capability metadata
+are operator configuration, not evidence. All changes are additive:
+existing v1.0.0–v1.13.0 manifests and v1–v4 receipt inventories validate
 and behave unchanged.
 Per-release detail lives in [`CHANGELOG.md`](CHANGELOG.md); adopter
 upgrade paths live in
@@ -120,7 +116,8 @@ the entitled legacy rollback knobs.
 | `playbook.md` | Operator walkthrough: how to wire the templates together |
 | `tokens.md` | Canonical `<ANGLE_UPPER>` substitution-token glossary |
 | `templates/00`-`24` | Per-phase / per-role meta-prompt templates (spec, spec-review, implementation, code-review, plus pre-A entry points, product lens, meta-orchestrator, etc.) |
-| `manifest/deliverable-manifest.schema.yaml` | Typed YAML schema for a deliverable (additive, version-gated fields through v1.12.0 — new requirements bind only at new manifest_version values) |
+| `manifest/deliverable-manifest.schema.yaml` | Typed YAML schema for a deliverable (additive, version-gated fields through v1.14.0 — new requirements bind only at new manifest_version values) |
+| `manifest/route-profile.schema.yaml` | Typed schema for `.llm-dev/routes.yaml` operator route profiles (model family, serving provider, execution CLI, protocol, credentials, and role/phase preferences) |
 | `manifest/example-manifest.yaml` | Worked v1.0.0-shape example (non-user-facing) |
 | `manifest/example-user-facing-manifest.yaml` | Worked v1.1-shape example with Product lens |
 | `scripts/llm-dev` | Repo-local adopter wrapper (resolves the framework via `.llm-dev/config.yaml`) |
