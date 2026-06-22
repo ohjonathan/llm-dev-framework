@@ -111,10 +111,26 @@ is Wave 1+, not Wave 0.
 **Phase 0 — Scope-lock + preflight.**
 1. Run `bash scripts/cli-probe.sh --output tokens.local.md` to refresh CLI flags (re-run after any
    CLI upgrade). Do not inline flag text into handoffs — read from the probed fills.
-2. For each Wave-0 deliverable manifest, run `scripts/llm-dev review-seats <manifest>` and record
+2. **Wire + verify the attested GLM route (strict-P3 prerequisite on this host).** This host has
+   only `claude`/`codex`/`gemini` (anthropic/openai/google); author-excluding Claude leaves **2**
+   eligible providers, so strict-P3 is unreachable until the **third** eligible provider —
+   `neuralwatt` via the attested GLM route — is live. Per operator decision (2026-06-22) Wave 0
+   runs full strict-P3, NOT provider-limited fallback. Steps (canonical reference:
+   `docs/specs/model-routing-strict-p3-attestation-spec.md`; profile:
+   `manifest/route-attestation-profiles.yaml` → `neuralwatt-opencode-glm-5-2-v1`):
+   - Install the **OpenCode CLI**; set `NEURALWATT_BASE_URL` + `NEURALWATT_API_KEY`.
+   - Configure the OpenCode `neuralwatt` provider (`model_ref neuralwatt/glm-5.2`, `baseURL` ←
+     `NEURALWATT_BASE_URL`, `apiKey` ← `NEURALWATT_API_KEY`); no `router_substrate`, no model-ref
+     laundering, no provider-cardinality multiplication.
+   - Verify: `bash scripts/cli-probe.sh --output tokens.local.md` must report OpenCode installed
+     (not `not_installed`/`flag_drift`); confirm the route resolves to `attested-third-party` and
+     that `dispatch-family-review.sh` emits the same-capture live-probe evidence sidecar.
+   - **If GLM cannot be wired, STOP and surface to the Meta Orchestrator** — do not silently drop to
+     a 2-family provider-limited board for the state-core freeze.
+3. For each Wave-0 deliverable manifest, run `scripts/llm-dev review-seats <manifest>` and record
    the seat table in the tracker before Phase A. None of the Wave-0 contracts are `user_facing:
    true`, so no Product seat is expected; confirm that explicitly.
-3. Write the scope-lock allowlist (§2) to the tracker. Verify `main` is up to date and clean.
+4. Write the scope-lock allowlist (§2) to the tracker. Verify `main` is up to date and clean.
 
 **Phase A — Author the contracts.** Authoring is worker work dispatched via Template 02 + Template
 12 (spec-author); you orchestrate, you do not author (P1).

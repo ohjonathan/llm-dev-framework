@@ -31,6 +31,25 @@ freeze right (a wrong contract fans into 7 divergent rebases).
 - **W0-L4** `route_resolution_sha256` receipt-binding field → Board A
 - **W0-L5** `.framework-version` lock format → schema/fixture review
 
+## Host prerequisite — wire the attested GLM route FIRST (operator decision 2026-06-22)
+
+Wave 0 runs **full strict-P3**, not provider-limited fallback. This host has only
+`claude`/`codex`/`gemini` (anthropic/openai/google); author-excluding Claude leaves **2** eligible
+providers, so strict-P3 is unreachable until the **third** eligible provider — `neuralwatt` via the
+attested GLM route — is live. GLM-5.2 via OpenCode/Neuralwatt is strict-P3-eligible
+(`attested-third-party`) under the active S6a profile `neuralwatt-opencode-glm-5-2-v1`.
+
+Before convening any board:
+- Install the **OpenCode CLI**; set `NEURALWATT_BASE_URL` + `NEURALWATT_API_KEY`.
+- Configure the OpenCode `neuralwatt` provider (`model_ref neuralwatt/glm-5.2`).
+- Verify with `bash scripts/cli-probe.sh --output tokens.local.md` (OpenCode must show installed),
+  and confirm the route resolves to `attested-third-party`.
+- Canonical reference: `docs/specs/model-routing-strict-p3-attestation-spec.md`; profile in
+  `manifest/route-attestation-profiles.yaml`.
+
+If GLM can't be wired, **stop and surface to the Meta Orchestrator** — do not silently fall back to
+a 2-family provider-limited board for the state-core freeze.
+
 ## How to start the session
 
 1. Open a new session in this repo (`/Users/jonathanoh/Developer/workspaces/llm-dev-framework`).
@@ -46,10 +65,11 @@ freeze right (a wrong contract fans into 7 divergent rebases).
 > the review-board templates 03/04/05/06/15. Your spec is `docs/v2/trackers/v2-execution-plan.md`
 > §2 (the five contracts + reconciliation protocol) and §7 (the worktree + dispatch sequence);
 > invariants are `docs/v2/v2-proposal.md` §11; your tracker is
-> `docs/v2/trackers/implementation.md` (own the Wave-0 rows). Drive: Phase 0 scope-lock → W0-T0
-> serial schema-architecture pre-step → fan out the 3 contract worktrees from `v2/schema-arch` →
-> reconciliation checkpoint → strict-P3 Boards A/B/D (author-family excluded, plain `--lens`
-> tokens, receipt-append flags on every dispatch). **Do not write engine code or any downstream
+> `docs/v2/trackers/implementation.md` (own the Wave-0 rows). Drive: Phase 0 scope-lock — **which on
+> this host includes wiring the attested GLM route (OpenCode/Neuralwatt) as the 3rd strict-P3
+> provider, a prerequisite before any board** — → W0-T0 serial schema-architecture pre-step → fan
+> out the 3 contract worktrees from `v2/schema-arch` → reconciliation checkpoint → strict-P3 Boards
+> A/B/D (author-family excluded, plain `--lens` tokens, receipt-append flags on every dispatch). **Do not write engine code or any downstream
 > consumer file. Surface stop conditions and any `strict_p3_certified:false` to the Meta
 > Orchestrator. Never auto-merge — surface at the freeze gate for user authorization.** Check in
 > after the reconciliation checkpoint and again at the freeze gate.
