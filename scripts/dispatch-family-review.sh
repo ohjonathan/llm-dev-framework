@@ -2801,6 +2801,47 @@ print(text[-200:].strip())
 PY
 }
 
+sanitize_route_stream_text() {
+  python3 -c '
+import sys
+from pathlib import Path
+
+bundle = Path(sys.argv[1])
+sys.path.insert(0, str(bundle / "scripts" / "_lib"))
+from route_redaction import sanitize_text_for_route_stream
+
+sys.stdout.write(sanitize_text_for_route_stream(sys.stdin.read(), "opencode stderr"))
+' "$bundle"
+}
+
+sanitize_opencode_stderr_capture() {
+  local src="$1" dest="$2"
+  python3 - "$bundle" "$src" "$dest" <<'PY'
+import os
+import sys
+from pathlib import Path
+
+bundle, src, dest = sys.argv[1:4]
+sys.path.insert(0, str(Path(bundle) / "scripts" / "_lib"))
+from route_redaction import sanitize_text_for_route_stream
+
+try:
+    text = Path(src).read_text(encoding="utf-8", errors="replace")
+except OSError:
+    text = ""
+
+dest_path = Path(dest)
+dest_path.parent.mkdir(parents=True, exist_ok=True)
+tmp = dest_path.with_suffix(dest_path.suffix + ".tmp")
+try:
+    tmp.unlink()
+except FileNotFoundError:
+    pass
+tmp.write_text(sanitize_text_for_route_stream(text, "opencode stderr"), encoding="utf-8")
+os.replace(tmp, dest_path)
+PY
+}
+
 # F35 (v1.7.0, Issue #17): classify a file via the shared
 # scripts/_lib/verdict_shape.py predicate. Emits a single line of JSON:
 # {"shape": "verdict_shaped"|"shape_invalid", "missing": [...],
@@ -3108,6 +3149,9 @@ append_attempt() {
   local stdout_p="${10:-}"
   local tail=""
   tail="$(stderr_audit_excerpt "$stderr_p" "$detected_429" "$stdout_p" || true)"
+  if [[ "$opencode_route" == "1" && -n "$tail" ]]; then
+    tail="$(printf '%s' "$tail" | sanitize_route_stream_text)"
+  fi
   fallback_attempts_json="$(python3 - "$fallback_attempts_json" "$attempt_n" "$mode" "$model" "$ec" "$started" "$ended" "$detected_429" "$tail" "$stdout_substantive" <<'PY'
 import sys, json
 existing, n, mode, model, ec, started, ended, detected, tail, stdout_substantive = sys.argv[1:11]
@@ -4229,6 +4273,15 @@ PY
     missing-auth|auth-401-403|not-found-404|rate-limit-429|server-5xx|timeout|malformed-output) ;;
     *) opencode_dispatch_failure_class="malformed-output" ;;
   esac
+fi
+
+if [[ "$opencode_route" == "1" ]]; then
+  redacted_stderr="$raw_abs_dir/${capture_id}.stderr.redacted.txt"
+  sanitize_opencode_stderr_capture "$raw_stderr" "$redacted_stderr"
+  rm -f "$raw_stderr" "$raw_abs_dir/${capture_id}".attempt-*.stderr.txt
+  raw_stderr="$redacted_stderr"
+  stderr_path_rel="$raw_rel_dir/${capture_id}.stderr.redacted.txt"
+  stderr_hash="$(file_hash "$raw_stderr")"
 fi
 
 # ---- atomic result-file append --------------------------------------

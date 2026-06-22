@@ -413,6 +413,7 @@ if [[ "${1:-}" == "--version" ]]; then
   exit 0
 fi
 if [[ "${1:-}" == "run" ]]; then
+  echo "OpenCode live debug token ZxCvBnMqWeRtYuIoPaSdFgHjKl1234567890-_TOKEN" >&2
   cat <<'EOF'
 ---
 phase: B.1
@@ -553,6 +554,19 @@ exit 2
     else:
         print("  FAIL wrapper S6a result missing sidecar evidence")
         failures.append("wrapper-result-sidecar")
+    stderr_path = str(row.get("stderr_path") or "")
+    stderr_file = ROOT / stderr_path
+    raw_stderr = ROOT / stderr_path.replace(".stderr.redacted.txt", ".stderr.txt")
+    if (
+        stderr_path.endswith(".stderr.redacted.txt")
+        and stderr_file.is_file()
+        and row.get("stderr_hash") == result_sha(stderr_file)
+        and not raw_stderr.exists()
+    ):
+        print("  PASS wrapper S6a result carries sanitized stderr evidence")
+    else:
+        print("  FAIL wrapper S6a result stderr evidence is not sanitized")
+        failures.append("wrapper-result-stderr-sanitized")
 
     receipts_doc = yaml.safe_load(receipts.read_text(encoding="utf-8"))
     glm_receipts = [
@@ -572,6 +586,12 @@ exit 2
     else:
         print("  FAIL wrapper S6a receipt missing sidecar evidence")
         failures.append("wrapper-receipt-sidecar")
+    receipt_stderr = str(glm_receipts[-1].get("stderr_path") or "") if glm_receipts else ""
+    if receipt_stderr.endswith(".stderr.redacted.txt"):
+        print("  PASS wrapper S6a receipt carries sanitized stderr path")
+    else:
+        print("  FAIL wrapper S6a receipt stderr path is not sanitized")
+        failures.append("wrapper-receipt-stderr-sanitized")
 
     run_expect(
         [

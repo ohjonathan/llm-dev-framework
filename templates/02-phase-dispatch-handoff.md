@@ -533,7 +533,7 @@ files co-located with the deliverable's review-board:
       started_at:                    <iso-8601 UTC>
       ended_at:                      <iso-8601 UTC>
       raw_output_path:               review-board/.raw/<capture-id>.raw.txt   # bundle-rel (legacy) OR <artifact_root>/.raw/<capture-id>.raw.txt (v1.4 M8)
-      stderr_path:                   review-board/.raw/<capture-id>.stderr.txt
+      stderr_path:                   review-board/.raw/<capture-id>.stderr.txt  # route-aware wrappers may use <capture-id>.stderr.redacted.txt
       # v1.4+ M5 provider-capacity fallback provenance. These fields are
       # always present. fallback_attempts[] always includes the
       # primary attempt; fallback_reason is "none" when no fallback was
@@ -602,11 +602,12 @@ files co-located with the deliverable's review-board:
       superseded_at:                 <iso-8601 UTC> | absent
   ```
 
-  **Issue #61 redispatch evidence rule (v1.10.1+).** Prompt, raw
-  stdout, and raw stderr bytes are immutable per execution. The wrapper
-  always copies the prompt to `.prompts/<capture-id>.md`, writes
-  stdout/stderr to `.raw/<capture-id>.*`, and records `capture_id`,
-  `round`, `stderr_path`, and `stderr_hash` in the result row. Legacy
+  **Issue #61 redispatch evidence rule (v1.10.1+).** Prompt and raw
+  stdout bytes are immutable per execution; route-aware wrappers may
+  record sanitized stderr artifacts instead of raw secret-like stderr.
+  The wrapper always copies the prompt to `.prompts/<capture-id>.md`,
+  writes stdout/stderr evidence to `.raw/<capture-id>.*`, and records
+  `capture_id`, `round`, `stderr_path`, and `stderr_hash` in the result row. Legacy
   rows without `capture_id` remain valid and are interpreted as
   `capture_id == dispatch_id`, but duplicate active rows for one
   `dispatch_id` are rejected. A `superseded_by_capture_id` row must

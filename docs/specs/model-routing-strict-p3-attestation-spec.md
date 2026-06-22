@@ -75,3 +75,5 @@ cryptographic attestation. HMAC or GitHub-attestation envelopes remain
 future hardening before this mechanism may be described as tamper-proof.
 The optional Neuralwatt live probe exercises this normal dispatcher path;
 it must not repair result YAML after dispatch.
+Attested OpenCode route evidence must bind sanitized stderr artifacts,
+not raw secret-like child stderr streams.

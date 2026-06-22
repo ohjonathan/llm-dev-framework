@@ -487,8 +487,9 @@ properties:
         stderr_path:
           description: |
             Optional repo-relative path to the stderr capture for this
-            exact wrapper execution. New wrappers record it separately
-            from stdout so provider errors remain hash-bound.
+            exact wrapper execution. Route-aware wrappers may point this
+            at a sanitized stderr artifact so provider errors remain
+            hash-bound without persisting secret-like raw stderr.
           type: string
           minLength: 1
 
