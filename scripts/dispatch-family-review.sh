@@ -479,6 +479,10 @@ case "$family" in
     echo "dispatch-family-review: unsupported --family: opencode (OpenCode is execution_cli=opencode under a real model family, never a review family)" >&2
     exit 64
     ;;
+  claude-code-router)
+    echo "dispatch-family-review: unsupported --family: claude-code-router (Claude Code Router is router_substrate=claude-code-router metadata under a real model family, never a review family)" >&2
+    exit 64
+    ;;
   neuralwatt)
     echo "dispatch-family-review: unsupported --family: neuralwatt (Neuralwatt is serving_provider=neuralwatt metadata, never a review family)" >&2
     exit 64

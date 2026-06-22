@@ -773,16 +773,17 @@ properties:
     type: object
     # (v1.10.0+/S3) Reject execution CLI substrates as review-family
     # branches. AGY is an execution CLI substrate for Gemini-family work
-    # (recorded as `family: gemini`, `execution_cli: agy`), and OpenCode
+    # (recorded as `family: gemini`, `execution_cli: agy`), OpenCode
     # is an advisory OpenAI-compatible execution CLI substrate under a
     # real model family (S3 uses `family: glm`, S4a uses `family: qwen`,
-    # both with `execution_cli: opencode`).
-    # Neither is a strict-P3 review family. Substrate branches belong under
+    # both with `execution_cli: opencode`), and Claude Code Router is
+    # S5 router_substrate metadata under a real model family.
+    # None is a strict-P3 review family. Substrate branches belong under
     # `cli_capability_matrix.<family>.execution_clis.<cli>`. See
     # docs/specs/v1.10.0-agy-cli-capability-schema-spec.md § 3.
     propertyNames:
       not:
-        enum: ["agy", "opencode"]
+        enum: ["agy", "opencode", "claude-code-router"]
     additionalProperties:
       type: object
       additionalProperties: false
@@ -908,7 +909,10 @@ properties:
             `cli_capability_matrix.opencode` is rejected, while
             `cli_capability_matrix.glm.execution_clis.opencode` and
             `cli_capability_matrix.qwen.execution_clis.opencode` may
-            describe the advisory execution substrate.
+            describe the advisory execution substrate. Claude Code Router
+            is even narrower in S5: `cli_capability_matrix.claude-code-router`
+            is rejected, and CCR appears only as `router_substrate:
+            claude-code-router` in lower-trust route receipts.
           type: object
           additionalProperties:
             type: object

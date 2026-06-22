@@ -1,0 +1,222 @@
+results:
+- dispatch_id: model-routing-claude-code-router-exploration-D.2-claude-peer
+  capture_id: model-routing-claude-code-router-exploration-D.2-claude-peer.r1.c20260622T013018Z.92887.d7ad7182d121c59920c7ef88e9eda921
+  round: 1
+  family: claude
+  actual_executed_family: claude
+  role: peer
+  execution_provider: claude
+  execution_cli: claude
+  resolved_executable: /Users/jonathanoh/.local/bin/claude
+  resolved_executable_realpath: /Users/jonathanoh/.local/share/claude/versions/2.1.185
+  cli_version: 2.1.185 (Claude Code)
+  provider_probe_hash: sha256:b9e9d82e3de10e4846ed6a4587a64e95451a8460ca5b567fc89ac29139c2ad5c
+  model_id: auto
+  resolved_model: opus
+  model_probe_command: claude --help 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | sort
+    -u
+  model_candidate_list:
+  - opus
+  - sonnet
+  model_selection_rule: claude-cli-alias-strongest
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - claude
+  - --permission-mode
+  - bypassPermissions
+  - --add-dir
+  - .
+  - -p
+  - <prompt-body-redacted>
+  - --model
+  - opus
+  prompt_path: review-board/.prompts/model-routing-claude-code-router-exploration-D.2-claude-peer.r1.c20260622T013018Z.92887.d7ad7182d121c59920c7ef88e9eda921.md
+  prompt_sha256: sha256:1088ccc936aa72201cccb9be90cbeaeeec7a5a96ecf7abc3900a608161644a97
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-06-22T01:30:19Z'
+  ended_at: '2026-06-22T01:35:23Z'
+  raw_output_path: review-board/.raw/model-routing-claude-code-router-exploration-D.2-claude-peer.r1.c20260622T013018Z.92887.d7ad7182d121c59920c7ef88e9eda921.raw.txt
+  raw_output_hash: sha256:9e794c07fba228e8cc4cbe6d73957a2a92f66a99d3320deba9ed2fd6651e1c5c
+  stderr_path: review-board/.raw/model-routing-claude-code-router-exploration-D.2-claude-peer.r1.c20260622T013018Z.92887.d7ad7182d121c59920c7ef88e9eda921.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/model-routing-claude-code-router-exploration-D.2-claude-peer.md
+  artifact_sha256: sha256:ee7c674678ec7d51a0ee267439844562ecc6f6c7be4a5ffd350b66317fa91276
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: opus
+  model_used: opus
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: opus
+    exit_code: 0
+    started_at: '2026-06-22T01:30:19Z'
+    ended_at: '2026-06-22T01:35:23Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  intent_model_restrictions:
+    family: claude
+    execution_cli: claude
+    denied_models: []
+    allowed_models: []
+    active: false
+- dispatch_id: model-routing-claude-code-router-exploration-D.2-gemini-adversarial
+  capture_id: model-routing-claude-code-router-exploration-D.2-gemini-adversarial.r1.c20260622T013529Z.99657.da3b48154f251f6a4193038f32d8ad29
+  round: 1
+  family: gemini
+  actual_executed_family: gemini
+  role: adversarial
+  execution_provider: gemini
+  execution_cli: agy
+  resolved_executable: /Users/jonathanoh/.local/bin/agy
+  resolved_executable_realpath: /Users/jonathanoh/.local/bin/agy
+  cli_version: 1.0.10
+  provider_probe_hash: sha256:aeff856af84f6fd019532674cd9e77aaa9865ccff9f4a412c408323a66753168
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - agy
+  - --sandbox
+  - --print
+  - --print-timeout
+  - 10m
+  prompt_path: review-board/.prompts/model-routing-claude-code-router-exploration-D.2-gemini-adversarial.r1.c20260622T013529Z.99657.da3b48154f251f6a4193038f32d8ad29.md
+  prompt_sha256: sha256:8d9e6d817ed38ba1929dd9b60dcf7c30463ff659fcc91b51145306094bcc771b
+  stdin_path: review-board/.prompts/model-routing-claude-code-router-exploration-D.2-gemini-adversarial.r1.c20260622T013529Z.99657.da3b48154f251f6a4193038f32d8ad29.md
+  stdin_sha256: sha256:8d9e6d817ed38ba1929dd9b60dcf7c30463ff659fcc91b51145306094bcc771b
+  exit_code: 0
+  started_at: '2026-06-22T01:35:31Z'
+  ended_at: '2026-06-22T01:37:12Z'
+  raw_output_path: review-board/.raw/model-routing-claude-code-router-exploration-D.2-gemini-adversarial.r1.c20260622T013529Z.99657.da3b48154f251f6a4193038f32d8ad29.raw.txt
+  raw_output_hash: sha256:ea963e723eae900720db5a2873b241facc73dd2edf1c3cb67d924f01cb39aa43
+  stderr_path: review-board/.raw/model-routing-claude-code-router-exploration-D.2-gemini-adversarial.r1.c20260622T013529Z.99657.da3b48154f251f6a4193038f32d8ad29.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/model-routing-claude-code-router-exploration-D.2-gemini-adversarial.md
+  artifact_sha256: sha256:ea963e723eae900720db5a2873b241facc73dd2edf1c3cb67d924f01cb39aa43
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-06-22T01:35:31Z'
+    ended_at: '2026-06-22T01:37:12Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_stdout
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  credential_class: unknown
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: agy
+    denied_models: []
+    allowed_models: []
+    active: false
+  gemini_via_agy_substrate: true
+- dispatch_id: model-routing-claude-code-router-exploration-D.5-claude-verifier
+  capture_id: model-routing-claude-code-router-exploration-D.5-claude-verifier.r1.c20260622T013718Z.4272.612475a37c3f3b2d0637589aabebe27a
+  round: 1
+  family: claude
+  actual_executed_family: claude
+  role: verifier
+  execution_provider: claude
+  execution_cli: claude
+  resolved_executable: /Users/jonathanoh/.local/bin/claude
+  resolved_executable_realpath: /Users/jonathanoh/.local/share/claude/versions/2.1.185
+  cli_version: 2.1.185 (Claude Code)
+  provider_probe_hash: sha256:b9e9d82e3de10e4846ed6a4587a64e95451a8460ca5b567fc89ac29139c2ad5c
+  model_id: auto
+  resolved_model: opus
+  model_probe_command: claude --help 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | sort
+    -u
+  model_candidate_list:
+  - opus
+  - sonnet
+  model_selection_rule: claude-cli-alias-strongest
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - claude
+  - --permission-mode
+  - bypassPermissions
+  - --add-dir
+  - .
+  - -p
+  - <prompt-body-redacted>
+  - --model
+  - opus
+  prompt_path: review-board/.prompts/model-routing-claude-code-router-exploration-D.5-claude-verifier.r1.c20260622T013718Z.4272.612475a37c3f3b2d0637589aabebe27a.md
+  prompt_sha256: sha256:7463eb0def0b93c698ec4446cf976ce8a90647099fca2f8eae407849191383de
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-06-22T01:37:19Z'
+  ended_at: '2026-06-22T01:39:28Z'
+  raw_output_path: review-board/.raw/model-routing-claude-code-router-exploration-D.5-claude-verifier.r1.c20260622T013718Z.4272.612475a37c3f3b2d0637589aabebe27a.raw.txt
+  raw_output_hash: sha256:a373109146dd090d9221c7d5190d320566b5fd2f8a334672fa67a536ecb07ed1
+  stderr_path: review-board/.raw/model-routing-claude-code-router-exploration-D.5-claude-verifier.r1.c20260622T013718Z.4272.612475a37c3f3b2d0637589aabebe27a.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/model-routing-claude-code-router-exploration-D.5-claude-verifier.md
+  artifact_sha256: sha256:a373109146dd090d9221c7d5190d320566b5fd2f8a334672fa67a536ecb07ed1
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: opus
+  model_used: opus
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: opus
+    exit_code: 0
+    started_at: '2026-06-22T01:37:19Z'
+    ended_at: '2026-06-22T01:39:28Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  intent_model_restrictions:
+    family: claude
+    execution_cli: claude
+    denied_models: []
+    allowed_models: []
+    active: false

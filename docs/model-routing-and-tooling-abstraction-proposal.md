@@ -120,6 +120,14 @@ wire_protocol: openai-compatible
 operators and fixtures reason about OpenAI-compatible or Anthropic-compatible
 configuration, but it must not drive strict-P3 cardinality.
 
+`router_substrate` is optional lower-trust metadata for router-mediated paths
+that sit underneath an execution CLI. S5 defines only
+`router_substrate: claude-code-router`; it is not a model family, not a serving
+provider, not an execution CLI replacement, and never a strict-P3 cardinality
+axis. Any non-empty router substrate clamps the effective trust tier away from
+`first-party-native` unless a future S6 attestation design explicitly promotes
+a named route.
+
 Model restrictions remain keyed by `family` or provider-stem lineage, never by
 `serving_provider`, `execution_cli`, or `wire_protocol`. A policy key such as
 `neuralwatt` cannot restrict `family: glm` unless it is also an actual
@@ -424,23 +432,28 @@ routes remain `self-asserted-router` and therefore not strict-P3 eligible.
 
 ## 7. Claude Code Router Exploration
 
-Claude Code Router should be explored, but router-mediated evidence must
+S5 defines Claude Code Router as lower-trust router substrate metadata, not as
+a model family or a strict-P3 promotion path. Router-mediated evidence must
 default to lower trust.
 
-The default representation for review should be:
+The default S5 representation for review is Claude Code as the execution
+surface plus Claude Code Router as lower-trust router metadata:
 
 ```yaml
-execution_cli: claude-code-router
+family: glm
+serving_provider: zai
+execution_cli: claude
+router_substrate: claude-code-router
+wire_protocol: anthropic-compatible
 evidence_trust_tier: self-asserted-router
 ```
 
-If a future probe shows the framework actually invokes `claude` while the
-router redirects traffic underneath it, the proposal should treat that as a
-separate router-mediated Claude substrate, still lower trust by default:
+If a future probe shows a distinct `claude-code-router` executable surface,
+that must be reviewed as a separate substrate. S5 does not accept that shape as
+the default representation.
 
 ```yaml
-execution_cli: claude
-router_substrate: claude-code-router
+execution_cli: claude-code-router
 evidence_trust_tier: self-asserted-router
 ```
 
@@ -448,6 +461,30 @@ The important invariant is that router-mediated Claude Code must not inherit
 Anthropic/Claude trust or strict-P3 eligibility merely because the UI or local
 tooling is Claude Code. It may become strict-P3 eligible only through a future
 independent attestation design and a named substrate fixture matrix.
+
+The S5 implementation closes CMN-1 by choosing the explicit field form:
+`router_substrate` is optional additive receipt metadata. The initial accepted
+fixture shape is deliberately narrow:
+
+```yaml
+family: glm
+expected_provider: glm
+expected_cli: claude
+serving_provider: zai
+execution_cli: claude
+router_substrate: claude-code-router
+wire_protocol: anthropic-compatible
+evidence_trust_tier: self-asserted-router
+advisory_only: true
+advisory_mode: route
+```
+
+`family: claude-code-router` is invalid. A receipt that combines
+`execution_cli: claude` with `router_substrate: claude-code-router` remains
+router-mediated evidence and cannot collapse into first-party Anthropic trust.
+Generic Anthropic-compatible endpoints, raw `ANTHROPIC_BASE_URL` observations,
+proxy/router conditions, and CCR probes are evidence for lower-trust routing
+only. S6 remains required for any attested third-party or strict-P3 promotion.
 
 ## 8. Proposed Receipt Shape
 
@@ -461,6 +498,7 @@ results:
     family: glm
     serving_provider: neuralwatt
     execution_cli: opencode
+    router_substrate: <optional-router-substrate>
     evidence_trust_tier: self-asserted-router
     model_id: glm-5.2
     wire_protocol: openai-compatible
@@ -479,12 +517,12 @@ results:
 
 The exact field names are proposal-level. The important semantics are fixed:
 provider-equivalence class is derived from `family`, while `serving_provider`
-is compliance metadata and `evidence_trust_tier` gates eligibility. Stored
-cardinality and trust-tier fields are optional display data, not trusted
-inputs. Verifier logic must recompute provider-equivalence from `family`, derive
-or clamp the effective trust tier from route evidence, reject mismatches or
-overstatements, and never trust stored values for strict-P3 cardinality or
-eligibility.
+is compliance metadata, `router_substrate` is lower-trust router/tooling
+metadata, and `evidence_trust_tier` gates eligibility. Stored cardinality and
+trust-tier fields are optional display data, not trusted inputs. Verifier logic
+must recompute provider-equivalence from `family`, derive or clamp the
+effective trust tier from route evidence, reject mismatches or overstatements,
+and never trust stored values for strict-P3 cardinality or eligibility.
 
 ## 9. Redaction And Endpoint Metadata
 
@@ -667,9 +705,10 @@ optional notes.
    third-party/router route beyond `self-asserted-router`?
 7. Is OpenCode the right first OpenAI-compatible CLI substrate if it starts as
    advisory/dogfood only?
-8. Should Claude Code Router be represented as `execution_cli:
-   claude-code-router`, `execution_cli: claude` plus `router_substrate`, or a
-   separate experimental bridge?
+8. S5 answer for Claude Code Router: router-mediated Claude Code is represented
+   as `execution_cli: claude` plus `router_substrate: claude-code-router`;
+   direct `execution_cli: claude-code-router` remains illustrative until a
+   future executable substrate is reviewed.
 9. How should model restrictions apply when `family` and `serving_provider`
    are independent but cardinality remains family-derived? Answer for S1:
    restrictions stay keyed by `family` / provider-stem lineage; serving-

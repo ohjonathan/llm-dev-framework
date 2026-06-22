@@ -1,0 +1,70 @@
+manifest_version: "1.13.0"
+authoring_session_family: codex
+meta_orchestrator_family: codex
+deliverable_author_family: codex
+artifact_root: review-board
+strict_p3_claim: false
+review_board_classification:
+  mode: router_substrate_followup_review
+  strict_p3_capable_evidence: false
+  strict_p3_certified: false
+  merge_authority: recommendation_only
+  rationale: "S5 adds exploratory Claude Code Router metadata only. Router-mediated evidence remains self-asserted-router and is not strict-P3 eligible."
+
+dispatches:
+  - dispatch_id: model-routing-claude-code-router-exploration-D.2-claude-peer
+    family: claude
+    role: peer
+    review_mode: claude-code-router-exploration-peer
+    expected_provider: claude
+    expected_cli: claude
+    expected_model: auto
+    expected_artifact: review-board/model-routing-claude-code-router-exploration-D.2-claude-peer.md
+    prompt_path: review-board/model-routing-claude-code-router-exploration-D.2-claude-peer.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Peer/static review for S5 Claude Code Router exploration. Focus on
+      router_substrate metadata, GLM/Z.ai CCR route tuple honesty, Claude Code
+      executable-stem handling, model-lineage laundering, endpoint/redaction
+      coverage, and recommendation-only governance.
+    status: pending
+
+  - dispatch_id: model-routing-claude-code-router-exploration-D.2-gemini-adversarial
+    family: gemini
+    role: adversarial
+    review_mode: claude-code-router-exploration-adversarial
+    expected_provider: gemini
+    expected_cli: agy
+    expected_model: auto
+    expected_artifact: review-board/model-routing-claude-code-router-exploration-D.2-gemini-adversarial.md
+    prompt_path: review-board/model-routing-claude-code-router-exploration-D.2-gemini-adversarial.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Gemini-family adversarial/static review through the AGY execution CLI.
+      Attack forged family claims, Anthropic-compatible masquerading, non-GLM
+      model leakage, nested provider_config laundering, trust-tier inflation,
+      endpoint/secret leaks, and any strict-P3/cardinality promotion.
+    status: pending
+
+  - dispatch_id: model-routing-claude-code-router-exploration-D.5-claude-verifier
+    family: claude
+    role: verifier
+    review_mode: claude-code-router-exploration-verifier
+    expected_provider: claude
+    expected_cli: claude
+    expected_model: auto
+    expected_artifact: review-board/model-routing-claude-code-router-exploration-D.5-claude-verifier.md
+    prompt_path: review-board/model-routing-claude-code-router-exploration-D.5-claude-verifier.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: |
+      Verifier/consolidator for S5 Claude Code Router exploration. Read the
+      brief, D.2 artifacts, and dispatch metadata, consolidate findings, and
+      verify that the board package remains recommendation-only with
+      strict_p3_certified: false.
+    status: pending

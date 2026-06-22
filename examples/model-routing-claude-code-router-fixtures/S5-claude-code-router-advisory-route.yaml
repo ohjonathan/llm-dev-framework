@@ -1,0 +1,10 @@
+fixture_path: examples/model-routing-claude-code-router-fixture.py
+runner_output_kind: executable-fixture
+captured_at: 2026-06-22T00:00:00Z
+session_id: s5-claude-code-router-exploration
+exact_invocation: "python3 examples/model-routing-claude-code-router-fixture.py"
+summary: >
+  Exercises S5 Claude Code Router exploratory metadata, including
+  router_substrate=claude-code-router as lower-trust receipt metadata,
+  family=claude-code-router rejection, self-asserted-router clamping,
+  Anthropic-compatible endpoint redaction, and non-strict-P3 advisory routing.

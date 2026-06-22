@@ -33,7 +33,10 @@
 #     `serving_provider`, `wire_protocol`, and `evidence_trust_tier`
 #     as additive route metadata. Missing fields are treated by
 #     verifiers as display-only `legacy-unattested`; historical
-#     receipts are not restamped.
+#     receipts are not restamped. S5 adds optional `router_substrate`
+#     metadata for lower-trust router-mediated paths such as
+#     `claude-code-router`; router substrate is not a model family,
+#     serving provider, strict-P3 cardinality axis, or promotion input.
 #   - S2 model-routing redaction (PR #80 follow-up): no schema-version
 #     bump. Receipts may optionally carry `command_env_redacted`,
 #     `provider_config_redacted`, and `endpoint_origin_*` audit metadata
@@ -166,6 +169,8 @@ properties:
           - evidence_trust_tier
         wire_protocol:
           - evidence_trust_tier
+        router_substrate:
+          - evidence_trust_tier
         endpoint_origin_public_url:
           - endpoint_origin_public
           - endpoint_origin_hash
@@ -287,14 +292,26 @@ properties:
           type: string
           pattern: "^[a-z][a-z0-9._-]*$"
 
+        router_substrate:
+          description: |
+            Optional lowercase router/tooling metadata token for a
+            request path hidden under the execution CLI surface. S5
+            defines `claude-code-router` only as lower-trust metadata
+            for router-mediated Claude Code receipts; it is never a
+            model family, serving-provider, strict-P3 cardinality axis,
+            or trust-promotion input.
+          type: string
+          pattern: "^[a-z][a-z0-9._-]*$"
+
         evidence_trust_tier:
           description: |
             Optional stored trust-tier declaration. Verifiers derive or
             clamp the effective tier from family lineage, execution_cli,
-            serving_provider, and wire_protocol; this field is never
-            trusted for promotion. If serving_provider or wire_protocol
-            is present on new route evidence, evidence_trust_tier must
-            also be present. Missing legacy fields display as
+            serving_provider, wire_protocol, and router_substrate; this
+            field is never trusted for promotion. If serving_provider,
+            wire_protocol, or router_substrate is present on new route
+            evidence, evidence_trust_tier must also be present. Missing
+            legacy fields display as
             `legacy-unattested` and do not gate, ungate, or restamp old
             receipts.
           type: string

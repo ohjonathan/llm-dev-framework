@@ -1,10 +1,11 @@
 """S1 route-trust derivation helpers.
 
 This module is the single source of truth for optional route metadata:
-``serving_provider``, ``wire_protocol``, and ``evidence_trust_tier``.
+``serving_provider``, ``wire_protocol``, ``router_substrate``, and
+``evidence_trust_tier``.
 Stored trust tiers are display metadata only; verifiers derive effective
-trust from family lineage, execution CLI, serving provider, and wire
-protocol before deciding strict-P3 eligibility.
+trust from family lineage, execution CLI, serving provider, wire protocol,
+and router substrate before deciding strict-P3 eligibility.
 """
 
 import importlib.util
@@ -66,13 +67,19 @@ def route_metadata_token(value):
     return token
 
 
-def derive_route_trust_tier(family, execution_cli, serving_provider, wire_protocol):
+def derive_route_trust_tier(
+    family,
+    execution_cli,
+    serving_provider,
+    wire_protocol,
+    router_substrate=None,
+):
     """Derive effective S1 route trust from verifier-owned fields.
 
     Stored evidence_trust_tier is never trusted for promotion. A row
     derives first-party-native only when the family lineage, execution CLI,
-    serving-provider boundary, and optional wire protocol line up with an
-    already-approved native path. Router/gateway routes remain
+    serving-provider boundary, optional wire protocol, and no router substrate
+    line up with an already-approved native path. Router/gateway routes remain
     self-asserted in S1.
     """
     family_stem = _pe.norm_provider_stem(family)
@@ -80,7 +87,10 @@ def derive_route_trust_tier(family, execution_cli, serving_provider, wire_protoc
     cli = str(execution_cli or "").strip().lower()
     serving = route_metadata_token(serving_provider)
     wire = route_metadata_token(wire_protocol)
-    if serving is None or wire is None:
+    router = route_metadata_token(router_substrate)
+    if serving is None or wire is None or router is None:
+        return "self-asserted-router"
+    if router:
         return "self-asserted-router"
     native_wires = S1_NATIVE_WIRE_PROTOCOLS.get(provider_class, frozenset({""}))
     if serving != provider_class or wire not in native_wires:
@@ -94,11 +104,19 @@ def derive_route_trust_tier(family, execution_cli, serving_provider, wire_protoc
     return "self-asserted-router"
 
 
-def validate_route_trust_tier(family, execution_cli, serving_provider, wire_protocol, stored_tier):
+def validate_route_trust_tier(
+    family,
+    execution_cli,
+    serving_provider,
+    wire_protocol,
+    stored_tier,
+    router_substrate=None,
+):
     problems = []
     route_metadata_present = (
         not route_metadata_blank(serving_provider)
         or not route_metadata_blank(wire_protocol)
+        or not route_metadata_blank(router_substrate)
     )
     stored_present = not route_metadata_blank(stored_tier)
 
@@ -112,6 +130,11 @@ def validate_route_trust_tier(family, execution_cli, serving_provider, wire_prot
         problems.append(
             f"wire_protocol {wire_protocol!r} must be a lowercase metadata token"
         )
+    router = route_metadata_token(router_substrate)
+    if router is None:
+        problems.append(
+            f"router_substrate {router_substrate!r} must be a lowercase metadata token"
+        )
 
     if not route_metadata_present and not stored_present:
         return {
@@ -122,7 +145,7 @@ def validate_route_trust_tier(family, execution_cli, serving_provider, wire_prot
     if route_metadata_present and not stored_present:
         problems.append(
             "evidence_trust_tier is required whenever serving_provider or "
-            "wire_protocol route metadata is present"
+            "wire_protocol or router_substrate route metadata is present"
         )
 
     stored = str(stored_tier or "").strip()
@@ -137,6 +160,7 @@ def validate_route_trust_tier(family, execution_cli, serving_provider, wire_prot
         execution_cli=execution_cli,
         serving_provider=serving_provider,
         wire_protocol=wire_protocol,
+        router_substrate=router_substrate,
     )
     effective = derived
     if stored == "first-party-native" and derived != "first-party-native":

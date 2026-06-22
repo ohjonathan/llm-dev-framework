@@ -1,0 +1,19 @@
+The artifact passes the verdict-shape gate (`verdict_shaped`, vocab `approve`, nothing missing). Review complete.
+
+## Summary
+
+I reviewed the S5 Claude Code Router exploration and wrote the D.2 Claude peer verdict to `review-board/model-routing-claude-code-router-exploration-D.2-claude-peer.md`.
+
+**Verdict: Approve** — recommendation-only, consistent with the board's `merge_authority: recommendation_only` / `strict_p3_certified: false`.
+
+**What holds (each traced to code + a fixture):**
+- **Trust clamp** — `derive_route_trust_tier` returns `self-asserted-router` for *any* non-empty `router_substrate` before any native-path check, and it's family-agnostic, so even `family: claude` + CCR substrate can't reach `first-party-native`. Three independent layers reject a forged tier.
+- **Route-tuple honesty** — the accepted GLM/Z.ai shape is a tight conjunction (family=provider=glm, cli=claude, substrate=claude-code-router, serving=zai, anthropic-compatible, self-asserted-router, endpoint audit), each failure path fixtured.
+- **Claude stem handling** — the `is_ccr_advisory_route` exception requires the full honest route predicate; you can't run a GLM review through the `claude` binary otherwise.
+- **Model laundering** — lineage sweep covers `expected_model`/`model_id`/`resolved_model`/`model_used`/`primary_model_requested`/candidate list **and** nested `provider_config_redacted.{model_id,resolved_model,model_ref}`, gated on `router_substrate` presence so a forged result is still swept.
+- **`family: claude-code-router` rejected** both at intent and result; `expected_provider: claude|claude-code-router` rejected (masquerade vector).
+- **Redaction/endpoint + probe** — named secrets caught; probe is non-secret and skips cleanly.
+
+**Two non-blocking follow-ups flagged for S6:**
+1. Intent accepts `expected_model: auto` (short-circuit) but the result-side lineage sweep doesn't exempt delegation markers — an `auto`-delegated CCR route would fail result verification with a misleading "not in GLM lineage". Same asymmetry on the OpenCode path.
+2. A *public* raw endpoint URL under a generic nested key (`provider_config_redacted.endpoint`) evades both the endpoint-field check (key name unrecognized) and the raw-endpoint walk (only internal/private hosts flagged), since there's no positive redaction-marker requirement on that key.

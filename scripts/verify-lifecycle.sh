@@ -1799,6 +1799,7 @@ for (phase, role, fam) in expected:
         serving_provider=r.get("serving_provider"),
         wire_protocol=r.get("wire_protocol"),
         stored_tier=r.get("evidence_trust_tier"),
+        router_substrate=r.get("router_substrate"),
     )
     for trust_problem in receipt_trust["problems"]:
         if sc is not True and trust_problem == ATTESTED_THIRD_PARTY_S1_PROBLEM:
@@ -2181,6 +2182,7 @@ for (phase, role, fam) in expected:
                 serving_provider=matching.get("serving_provider"),
                 wire_protocol=matching.get("wire_protocol"),
                 stored_tier=matching.get("evidence_trust_tier"),
+                router_substrate=matching.get("router_substrate"),
             )
             for trust_problem in dispatch_trust["problems"]:
                 if sc is not True and trust_problem == ATTESTED_THIRD_PARTY_S1_PROBLEM:
