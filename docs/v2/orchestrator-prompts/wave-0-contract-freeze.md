@@ -174,17 +174,25 @@ dispatch:
 **Author-family exclusion + cardinality.** Exclude the family that authored the contract under
 review. strict-P3 needs **≥3 distinct non-author families** with **no same-provider adversarial**;
 `verify-lifecycle.sh --mode strict-p3` is the mechanical arbiter — let it adjudicate, do not
-hand-judge cardinality. Eligibility is the verifier-derived tier in `scripts/_lib/route_trust.py`:
-today effectively **`first-party-native`** (`attested-third-party` is listed in
-`STRICT_P3_ELIGIBLE_TRUST_TIERS` but gated by the missing S1 attestation mechanism, so not eligible
-in practice — proposal §11.3 / O4). Open models (GLM/Qwen via OpenCode/Neuralwatt) resolve to
-`self-asserted-router` and are **advisory only — never countable** toward the ≥3.
+hand-judge cardinality. Eligible tiers (`STRICT_P3_ELIGIBLE_TRUST_TIERS` in
+`scripts/_lib/route_trust.py`) are **`first-party-native` AND `attested-third-party`**. v1.14.0
+(S6a) shipped the active named attestation profile **`neuralwatt-opencode-glm-5-2-v1`**, so
+**GLM-5.2 via OpenCode/Neuralwatt derives `attested-third-party` and IS strict-P3-eligible** when
+the dispatch matches the profile exactly and carries the same-capture live-probe evidence sidecar
+(producer `dispatch-family-review.sh`; bound model_id `glm-5.2`, prompt/artifact sha256, captured_at;
+no `router_substrate` / model-ref laundering / provider-cardinality multiplication). Without that
+match — and for **Qwen/Kimi (no profile)** — the route falls back to `self-asserted-router`,
+**advisory only, never countable**. Capability scores never promote trust (SC-2); the **S6a
+attestation profile + live-probe evidence** is what promotes GLM, not its score.
 
-**Provider-overlap caveat.** Cardinality counts distinct **families**, but the
+**Provider-overlap + host-availability caveat.** Cardinality counts distinct **families**, but the
 no-same-provider-adversarial rule operates on **provider class**: `codex` and `gpt` share provider
-`openai` (`scripts/_lib/provider_equivalence.py`). With only three first-party providers in play
-(anthropic / openai / google) and the author family excluded, provider diversity is tight — compose
-the roster deliberately and let the verifier adjudicate. If it reports provider-limited
+`openai` (`scripts/_lib/provider_equivalence.py`). The eligible providers are anthropic, openai,
+google, **and neuralwatt via the attested GLM route**. With Claude author-excluded you reach ≥3
+distinct providers as `openai + google + neuralwatt(GLM)` — **which requires the GLM route to be
+operational: `opencode` CLI installed + `NEURALWATT_BASE_URL`/`NEURALWATT_API_KEY` set.** If GLM is
+not wired (openai + google = 2), the host is genuinely provider-limited. Compose the roster
+deliberately and let the verifier adjudicate; if it reports provider-limited
 (`strict_p3_certified:false`), take the framework's **provider-limited-fallback** path and
 **surface to the Meta Orchestrator — do not pretend it certified.**
 

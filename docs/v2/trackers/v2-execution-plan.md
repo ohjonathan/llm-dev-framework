@@ -252,7 +252,10 @@ a **single serial resource** — concurrent teams do **not** get N× verify thro
 
 **(b) Board turnaround.** There are **6 batched boards (A–F)**. Each = **(lenses × non-author
 families) separate cross-provider dispatches**. With Claude authoring most state-core work, Claude
-is excluded → valid families `codex`, `gemini` (and `gpt`/`glm`/`qwen` where applicable). A 3-lens
+is excluded → non-author providers `codex`/`gpt` (both `openai`), `gemini` (`google`), and **`glm`
+via the attested neuralwatt-opencode S6a route** (`neuralwatt`, strict-P3-eligible when wired; Qwen/
+Kimi stay advisory). With Claude authoring, reaching 3 distinct eligible providers = `openai` +
+`google` + `neuralwatt(GLM)`, so the attested GLM route is load-bearing for certification. A 3-lens
 board over 2–3 non-author families ≈ **4–9 subagent dispatches**, each producing an artifact to
 adjudicate, plus the mechanical `verify-lifecycle.sh --mode strict-p3` cardinality check, plus a
 likely re-round on spine boards (A/C/E). **Board F (I91 verifier-behavior)** runs in the middle
@@ -432,8 +435,11 @@ argument is required** (it exits 64 without one). Two hard rules the wrapper enf
 - **Board identity** ("Board A / W0-L1") lives in the manifest, the `--dispatch-id`, and the
   `--artifact-path` filename — **never** in `--lens`.
 
-Claude is author-excluded for these state-core schemas, so dispatch to `codex` + `gemini`
-(+ `gpt`/`glm`/`qwen` to reach ≥3 distinct non-author families).
+Claude is author-excluded for these state-core schemas, so dispatch to `codex` + `gemini` + the
+**attested `glm` route** (neuralwatt-opencode S6a) to reach 3 distinct eligible providers. The GLM
+route must be wired (`opencode` CLI + `NEURALWATT_*` creds) and matched to its profile; `gpt` shares
+`openai` with `codex` (no extra diversity) and Qwen/Kimi are advisory (uncountable). If GLM is not
+operational, the board is provider-limited (`strict_p3_certified:false`).
 
 ```bash
 # Emit the canonical, drift-free command block for a board from its manifest (manifest arg REQUIRED):
