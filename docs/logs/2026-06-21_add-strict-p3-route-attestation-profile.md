@@ -33,9 +33,10 @@ evidence exists.
   capture, prompt hash, artifact hash, producer, and profile validation.
 - Changed failed stored `attested-third-party` validation to return
   `effective_tier: self-asserted-router` while preserving all diagnostics.
-- Updated the Neuralwatt/OpenCode live probe so successful S6a runs write
-  `review-board/.route-attestation/<dispatch_id>.live-probe.yaml`, inject the
-  path/hash into the result row, and then rerun verification.
+- Updated `dispatch-family-review.sh` so successful S6a runs write
+  `review-board/.route-attestation/<capture_id>.live-probe.yaml`, inject the
+  path/hash into the result row, propagate it to appended lifecycle receipts,
+  and let the Neuralwatt live probe verify that normal path.
 - Tightened lifecycle verification so non-strict legacy attested-third-party
   remains non-gating, but explicit malformed S6a profile/evidence fields fail.
 - Derived S6a receipt/result model ids from the active profile/model ref path

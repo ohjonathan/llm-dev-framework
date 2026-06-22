@@ -46,8 +46,8 @@ The route must provide all of the following:
 - allowed artifact source: `worker_file`, `raw_transcript_promoted`, or
   `opencode_written_file_promoted`;
 - `route_attestation_evidence.live_probe` produced by
-  `model-routing-neuralwatt-opencode-live-probe.py`, with an
-  adopter-root-relative `evidence_artifact_path` and
+  `dispatch-family-review.sh` during the same completed dispatch, with
+  an adopter-root-relative `evidence_artifact_path` and
   `evidence_artifact_sha256` for the probe sidecar;
 - sidecar payload and receipt/result row binding the same capture by
   producer, status, profile id, family, model id, artifact source,
@@ -73,3 +73,5 @@ may remain as fixtures/docs in a draft PR but must not claim
 The local sidecar is hash-consistency-bound evidence, not a
 cryptographic attestation. HMAC or GitHub-attestation envelopes remain
 future hardening before this mechanism may be described as tamper-proof.
+The optional Neuralwatt live probe exercises this normal dispatcher path;
+it must not repair result YAML after dispatch.

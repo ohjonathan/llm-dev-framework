@@ -9,7 +9,6 @@ only the existing verdict/receipt shape.
 from __future__ import annotations
 
 import os
-import hashlib
 import shutil
 import subprocess
 import sys
@@ -42,15 +41,6 @@ FAILURE_CLASSES = {
     "malformed-output",
 }
 S6A_PROFILE_ID = "neuralwatt-opencode-glm-5-2-v1"
-LIVE_PROBE_PRODUCER = "model-routing-neuralwatt-opencode-live-probe.py"
-
-
-def sha256_file(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(65536), b""):
-            h.update(chunk)
-    return "sha256:" + h.hexdigest()
 
 
 def write_text(path: Path, text: str) -> None:
@@ -236,31 +226,18 @@ def run_probe(family: str, model_id: str) -> int:
             print(f"FAIL neuralwatt-opencode-live-probe[{family}]: completed result carried failure class")
             return 1
         if s6a_attested:
-            sidecar = rb / ".route-attestation" / f"{did}.live-probe.yaml"
-            artifact_source = row.get("artifact_source") or "worker_file"
-            sidecar_payload = {
-                "schema_version": 1,
-                "producer": LIVE_PROBE_PRODUCER,
-                "status": "passed",
-                "profile_id": S6A_PROFILE_ID,
-                "family": row.get("family"),
-                "model_id": row.get("model_id") or model_id,
-                "artifact_source": artifact_source,
-                "captured_at": row.get("ended_at"),
-                "prompt_sha256": row.get("prompt_sha256"),
-                "artifact_sha256": row.get("artifact_sha256"),
-            }
-            write_yaml(sidecar, sidecar_payload)
-            sidecar_hash = sha256_file(sidecar)
-            row["route_attestation_profile_id"] = S6A_PROFILE_ID
-            row["route_attestation_evidence"] = {
-                "live_probe": {
-                    **sidecar_payload,
-                    "evidence_artifact_path": arel(sidecar),
-                    "evidence_artifact_sha256": sidecar_hash,
-                }
-            }
-            write_yaml(result, data)
+            live_probe = (row.get("route_attestation_evidence") or {}).get("live_probe")
+            if not isinstance(live_probe, dict):
+                print(f"FAIL neuralwatt-opencode-live-probe[{family}]: dispatcher did not emit S6a sidecar evidence")
+                return 1
+            sidecar_path = live_probe.get("evidence_artifact_path")
+            sidecar_sha = live_probe.get("evidence_artifact_sha256")
+            if not isinstance(sidecar_path, str) or not (adopter / sidecar_path).is_file():
+                print(f"FAIL neuralwatt-opencode-live-probe[{family}]: S6a sidecar path is missing")
+                return 1
+            if not isinstance(sidecar_sha, str) or not sidecar_sha.startswith("sha256:"):
+                print(f"FAIL neuralwatt-opencode-live-probe[{family}]: S6a sidecar hash is missing")
+                return 1
 
         verify = subprocess.run(
             [

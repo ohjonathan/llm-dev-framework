@@ -321,7 +321,8 @@ single GLM/Neuralwatt/OpenCode tuple
 `manifest/route-attestation-profiles.yaml`; `scripts/_lib/route_attestation.py`
 matches the exact tuple, redacted Neuralwatt env/config metadata, endpoint
 audit data, allowed artifact source, and same-capture live-probe bindings from
-a hash-checked external sidecar. `route_trust.py` treats
+a hash-checked external sidecar produced by `dispatch-family-review.sh`.
+`route_trust.py` treats
 `attested-third-party` as strict-P3 eligible only when that profile validation
 succeeds and clamps failed attestation back to `self-asserted-router`; stored
 trust-tier claims without a valid profile still fail or remain advisory.

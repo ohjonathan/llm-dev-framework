@@ -279,6 +279,7 @@ RECORD_PATH_FIELDS = frozenset({
 RECORD_HIGH_ENTROPY_SUPPRESSED_FIELDS = frozenset({
     "capture_id",
     "producer",
+    "run_id",
     "superseded_by_capture_id",
     "supersedes_capture_ids",
 })

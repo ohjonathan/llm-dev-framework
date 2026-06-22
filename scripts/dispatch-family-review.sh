@@ -3922,6 +3922,103 @@ if [[ "$evidence_cap_violations" -gt 0 ]]; then
   problems+=("evidence_cap_violations=$evidence_cap_violations (cap=$intent_cap)")
 fi
 
+route_attestation_evidence_json=""
+if [[ "$opencode_attested_route" == "1" \
+   && "$artifact_status" == "completed" \
+   && "$exit_code" -eq 0 ]]; then
+  route_attestation_evidence_json="$(python3 - \
+    "$result_file" "$repo_root" "$capture_id" \
+    "$route_attestation_profile_id" "$family" "$model" \
+    "${artifact_source:-worker_file}" "$ended_at" \
+    "$prompt_sha256" "$artifact_sha256" <<'PY'
+import hashlib
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+import yaml
+
+(
+    result_file,
+    repo_root,
+    capture_id,
+    profile_id,
+    family,
+    model_id,
+    artifact_source,
+    captured_at,
+    prompt_sha256,
+    artifact_sha256,
+) = sys.argv[1:11]
+
+safe_id = re.sub(r"[^A-Za-z0-9._-]", "-", capture_id)
+root = Path(repo_root).resolve()
+sidecar_dir = Path(result_file).resolve().parent / ".route-attestation"
+sidecar_path = sidecar_dir / f"{safe_id}.live-probe.yaml"
+try:
+    sidecar_path.resolve().relative_to(root)
+except ValueError:
+    print("ERR:route attestation sidecar would escape adopter root", end="")
+    sys.exit(0)
+
+for parent in [sidecar_dir] + list(sidecar_dir.parents):
+    try:
+        parent.resolve().relative_to(root)
+    except ValueError:
+        break
+    if parent.is_symlink():
+        print(f"ERR:route attestation sidecar path traverses symlink: {parent}", end="")
+        sys.exit(0)
+    if parent == root:
+        break
+
+sidecar_dir.mkdir(parents=True, exist_ok=True)
+if sidecar_dir.is_symlink() or sidecar_path.is_symlink():
+    print("ERR:route attestation sidecar destination is a symlink", end="")
+    sys.exit(0)
+
+payload = {
+    "schema_version": 1,
+    "producer": "dispatch-family-review.sh",
+    "status": "passed",
+    "profile_id": profile_id,
+    "family": family,
+    "model_id": model_id,
+    "artifact_source": artifact_source or "worker_file",
+    "captured_at": captured_at,
+    "prompt_sha256": prompt_sha256,
+    "artifact_sha256": artifact_sha256,
+}
+tmp = sidecar_path.with_suffix(sidecar_path.suffix + ".tmp")
+try:
+    tmp.unlink()
+except FileNotFoundError:
+    pass
+tmp.write_text(yaml.safe_dump(payload, sort_keys=False), encoding="utf-8")
+os.replace(tmp, sidecar_path)
+
+h = hashlib.sha256()
+with sidecar_path.open("rb") as handle:
+    for chunk in iter(lambda: handle.read(65536), b""):
+        h.update(chunk)
+rel_path = sidecar_path.resolve().relative_to(root).as_posix()
+print(json.dumps({
+    "live_probe": {
+        **payload,
+        "evidence_artifact_path": rel_path,
+        "evidence_artifact_sha256": "sha256:" + h.hexdigest(),
+    }
+}, sort_keys=True), end="")
+PY
+)"
+  if [[ "$route_attestation_evidence_json" == ERR:* ]]; then
+    echo "dispatch-family-review: refusing — ${route_attestation_evidence_json#ERR:}" >&2
+    exit 1
+  fi
+fi
+
 # ---- v1.10.0 Slice 2 post-dispatch fields ---------------------------
 #
 # Compute three result-entry fields used by the AGY substrate path and
@@ -4291,6 +4388,7 @@ python3 - \
   "$opencode_provider_config_redacted_json" \
   "$opencode_promoted_artifact_path" "$opencode_promoted_artifact_sha256" \
   "$route_attestation_profile_id" \
+  "$route_attestation_evidence_json" \
 <<'PY'
 import sys, yaml, os, json, tempfile, shutil
 (_script, result_file,
@@ -4330,7 +4428,7 @@ import sys, yaml, os, json, tempfile, shutil
  opencode_endpoint_label, opencode_command_env_redacted_json,
  opencode_provider_config_redacted_json,
  opencode_promoted_artifact_path, opencode_promoted_artifact_sha256,
- route_attestation_profile_id) = sys.argv
+ route_attestation_profile_id, route_attestation_evidence_json) = sys.argv
 
 entry = {
     "dispatch_id": dispatch_id,
@@ -4462,6 +4560,12 @@ if opencode_advisory_route_str == "1" or opencode_attested_route_str == "1":
         entry["opencode_promoted_artifact_sha256"] = opencode_promoted_artifact_sha256
     if opencode_attested_route_str == "1":
         entry["route_attestation_profile_id"] = route_attestation_profile_id
+        try:
+            _attestation_evidence = json.loads(route_attestation_evidence_json or "{}")
+        except (ValueError, TypeError):
+            _attestation_evidence = {}
+        if isinstance(_attestation_evidence, dict) and _attestation_evidence:
+            entry["route_attestation_evidence"] = _attestation_evidence
 
 # v1.10.0 Slice 5 — AGY → Gemini intent fallback contract. When the
 # wrapper executed a policy-authorized fallback per
@@ -4754,6 +4858,7 @@ PY
     "$opencode_endpoint_label" "$opencode_command_env_redacted_json" \
     "$opencode_provider_config_redacted_json" \
     "$route_attestation_profile_id" \
+    "$route_attestation_evidence_json" \
 <<'PY'
 import json
 import os, sys, yaml
@@ -4779,7 +4884,7 @@ import os, sys, yaml
  opencode_evidence_trust_tier, opencode_endpoint_hash,
  opencode_endpoint_label, opencode_command_env_redacted_json,
  opencode_provider_config_redacted_json,
- route_attestation_profile_id) = sys.argv
+ route_attestation_profile_id, route_attestation_evidence_json) = sys.argv
 
 def strip_sha_prefix(s):
     s = (s or "").strip()
@@ -4903,6 +5008,12 @@ if opencode_attested_route_str == "1":
     except (ValueError, TypeError):
         entry["provider_config_redacted"] = {}
     entry["route_attestation_profile_id"] = route_attestation_profile_id
+    try:
+        _attestation_evidence = json.loads(route_attestation_evidence_json or "{}")
+    except (ValueError, TypeError):
+        _attestation_evidence = {}
+    if isinstance(_attestation_evidence, dict) and _attestation_evidence:
+        entry["route_attestation_evidence"] = _attestation_evidence
 
 # F37 (v1.7.0, Issue #16) — parallel sibling-slot dispatch attestation.
 if dispatch_batch_id:

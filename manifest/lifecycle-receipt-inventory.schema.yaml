@@ -356,9 +356,10 @@ properties:
           description: |
             Optional structured S6a attestation evidence. For the
             initial GLM/Neuralwatt/OpenCode profile this contains a
-            live_probe block that names the producer, references an
-            adopter-root-relative probe sidecar by path/hash, and binds
-            the same capture by profile_id, family, model_id,
+            live_probe block that names the dispatcher producer,
+            references an adopter-root-relative probe sidecar by
+            path/hash, and binds the same capture by profile_id, family,
+            model_id,
             artifact_source, captured_at, prompt_sha256, and
             artifact_sha256. Missing, inline-only, stale, or
             mismatched evidence is not strict-P3 eligible.

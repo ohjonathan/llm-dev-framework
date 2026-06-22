@@ -6,6 +6,8 @@ from __future__ import annotations
 import copy
 import hashlib
 import importlib.util
+import os
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -18,7 +20,7 @@ from _fixture_lib import bundle_root, run_expect, sha256_file
 ROOT = bundle_root(__file__)
 MODEL = "glm-5.2"
 PROFILE_ID = "neuralwatt-opencode-glm-5-2-v1"
-LIVE_PROBE_PRODUCER = "model-routing-neuralwatt-opencode-live-probe.py"
+LIVE_PROBE_PRODUCER = "dispatch-family-review.sh"
 ZERO_SHA = "sha256:" + hashlib.sha256(b"").hexdigest()
 
 
@@ -37,6 +39,11 @@ def result_sha(path: Path) -> str:
 def write_text(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
+
+
+def write_executable(path: Path, text: str) -> None:
+    write_text(path, text)
+    path.chmod(0o755)
 
 
 def write_yaml(path: Path, data) -> None:
@@ -385,6 +392,221 @@ def run_direct_trust_checks(failures, row: dict) -> None:
         failures.append("serving-provider-cardinality")
 
 
+def run_wrapper_append_receipt_case(root: Path, failures) -> None:
+    case_dir = root / "wrapper-append-receipt"
+    shutil.copytree(ROOT / "examples" / "lifecycle-receipt-fixtures", case_dir)
+    rb = case_dir / "review-board"
+    bin_dir = case_dir / "bin"
+    did = "s6a-wrapper-peer"
+    prompt = rb / ".prompts" / f"{did}.md"
+    artifact = rb / f"{did}.md"
+    intent = rb / f"{did}-dispatch-intent.yaml"
+    result = rb / f"{did}-dispatch-result.yaml"
+    receipts = case_dir / "receipts-strict-happy.yaml"
+    manifest = case_dir / "manifest-strict-happy.yaml"
+    artifact_root = rel(rb)
+
+    stub = """#!/usr/bin/env bash
+set -euo pipefail
+if [[ "${1:-}" == "--version" ]]; then
+  echo "opencode fixture 1.0.0"
+  exit 0
+fi
+if [[ "${1:-}" == "run" ]]; then
+  cat <<'EOF'
+---
+phase: B.1
+role: peer
+family: glm
+deliverable_id: lifecycle-strict-happy-fixture
+status: completed
+evidence_labels_used:
+  - static-inspection
+---
+
+# S6a Wrapper Receipt Fixture
+
+## Verdict
+
+Approve
+
+Static inspection fixture artifact from stub OpenCode.
+EOF
+  exit 0
+fi
+echo "unexpected opencode invocation: $*" >&2
+exit 2
+"""
+    write_executable(bin_dir / "opencode", stub)
+    write_text(prompt, "Produce the S6a wrapper append-receipt fixture verdict.\n")
+
+    manifest_doc = yaml.safe_load(manifest.read_text(encoding="utf-8"))
+    for entry in manifest_doc["model_assignments"]:
+        if entry.get("phase") == "B.1":
+            assignments = entry["assignments"]
+            assignments.pop("claude-sonnet", None)
+            assignments["glm"] = "peer"
+    write_yaml(manifest, manifest_doc)
+
+    receipts_doc = yaml.safe_load(receipts.read_text(encoding="utf-8"))
+    receipts_doc["receipts"] = [
+        receipt
+        for receipt in receipts_doc.get("receipts", [])
+        if not (
+            receipt.get("phase") == "B.1"
+            and receipt.get("role") == "peer"
+            and receipt.get("family") == "claude-sonnet"
+        )
+    ]
+    write_yaml(receipts, receipts_doc)
+
+    write_yaml(
+        intent,
+        {
+            "manifest_version": "1.13.0",
+            "deliverable_id": "lifecycle-strict-happy-fixture",
+            "authoring_session_family": "codex",
+            "meta_orchestrator_family": "codex",
+            "deliverable_author_family": "codex",
+            "artifact_root": artifact_root,
+            "dispatches": [
+                {
+                    "dispatch_id": did,
+                    "family": "glm",
+                    "role": "peer",
+                    "review_mode": "focused-adversarial",
+                    "expected_provider": "glm",
+                    "expected_cli": "opencode",
+                    "expected_model": MODEL,
+                    "expected_artifact": rel(artifact),
+                    "evidence_cap": "static-inspection",
+                    "dispatch_method": "external-cli",
+                    "serving_provider": "neuralwatt",
+                    "wire_protocol": "openai-compatible",
+                    "evidence_trust_tier": "attested-third-party",
+                    "opencode_provider_id": "neuralwatt",
+                    "opencode_model_ref": f"neuralwatt/{MODEL}",
+                    "opencode_base_url_env": "NEURALWATT_BASE_URL",
+                    "opencode_api_key_env": "NEURALWATT_API_KEY",
+                    "endpoint_origin_label": "neuralwatt",
+                    "route_attestation_profile_id": PROFILE_ID,
+                }
+            ],
+        },
+    )
+
+    env = dict(os.environ)
+    env["PATH"] = str(bin_dir) + os.pathsep + env.get("PATH", "")
+    env["NEURALWATT_BASE_URL"] = "https://fixture.neuralwatt.example/v1"
+    env["NEURALWATT_API_KEY"] = "fixture-secret-not-recorded"
+
+    run_expect(
+        [
+            "bash",
+            str(ROOT / "scripts" / "dispatch-family-review.sh"),
+            "--family",
+            "glm",
+            "--expected-cli",
+            "opencode",
+            "--lens",
+            "peer",
+            "--prompt-file",
+            rel(prompt),
+            "--model",
+            MODEL,
+            "--dispatch-id",
+            did,
+            "--artifact-path",
+            rel(artifact),
+            "--intent-file",
+            rel(intent),
+            "--result-file",
+            rel(result),
+            "--artifact-root",
+            artifact_root,
+            "--adopter-root",
+            str(ROOT),
+            "--append-receipt",
+            str(receipts),
+            "--phase",
+            "B.1",
+            "--template-id",
+            "fixture-template",
+            "--template-version",
+            "1.0.0",
+        ],
+        0,
+        "wrapper S6a dispatch appends receipt",
+        failures,
+        cwd=ROOT,
+        env=env,
+    )
+    if not result.is_file():
+        failures.append("wrapper-result-file-missing")
+        return
+
+    result_doc = yaml.safe_load(result.read_text(encoding="utf-8"))
+    row = (result_doc.get("results") or [{}])[-1]
+    live_probe = (row.get("route_attestation_evidence") or {}).get("live_probe")
+    if isinstance(live_probe, dict) and live_probe.get("evidence_artifact_path"):
+        print("  PASS wrapper S6a result carries sidecar evidence")
+    else:
+        print("  FAIL wrapper S6a result missing sidecar evidence")
+        failures.append("wrapper-result-sidecar")
+
+    receipts_doc = yaml.safe_load(receipts.read_text(encoding="utf-8"))
+    glm_receipts = [
+        receipt
+        for receipt in receipts_doc.get("receipts", [])
+        if receipt.get("phase") == "B.1"
+        and receipt.get("role") == "peer"
+        and receipt.get("family") == "glm"
+    ]
+    receipt_probe = (
+        (glm_receipts[-1].get("route_attestation_evidence") or {}).get("live_probe")
+        if glm_receipts
+        else None
+    )
+    if isinstance(receipt_probe, dict) and receipt_probe.get("evidence_artifact_path"):
+        print("  PASS wrapper S6a receipt carries sidecar evidence")
+    else:
+        print("  FAIL wrapper S6a receipt missing sidecar evidence")
+        failures.append("wrapper-receipt-sidecar")
+
+    run_expect(
+        [
+            "bash",
+            "scripts/verify-family-dispatch.sh",
+            "--require-complete",
+            "--intent",
+            str(intent),
+            "--result",
+            str(result),
+            "--adopter-root",
+            str(ROOT),
+        ],
+        0,
+        "wrapper S6a dispatch verifies require-complete",
+        failures,
+        cwd=ROOT,
+    )
+    run_expect(
+        [
+            "bash",
+            "scripts/verify-lifecycle.sh",
+            str(manifest),
+            "--mode",
+            "strict-p3",
+            "--skip-dispatch-verification",
+        ],
+        0,
+        "wrapper S6a appended receipt verifies lifecycle",
+        failures,
+        cwd=ROOT,
+        env={**os.environ, "LLM_DEV_TEST_FIXTURE": "1"},
+    )
+
+
 def main() -> int:
     print("::: model-routing-strict-p3-attestation-fixture :::")
     failures: list[str] = []
@@ -397,6 +619,7 @@ def main() -> int:
             print("  PASS happy-attested completed without advisory downgrade")
         happy_row = (yaml.safe_load(happy_result.read_text(encoding="utf-8")) or {})["results"][0]
         run_direct_trust_checks(failures, happy_row)
+        run_wrapper_append_receipt_case(tmp_root, failures)
 
         cases = [
             (
@@ -519,7 +742,7 @@ def main() -> int:
             (
                 "wrong-producer",
                 {},
-                {"mutate_result": lambda r: r["route_attestation_evidence"]["live_probe"].update({"producer": "dispatch-family-review.sh"})},
+                {"mutate_result": lambda r: r["route_attestation_evidence"]["live_probe"].update({"producer": "model-routing-neuralwatt-opencode-live-probe.py"})},
                 1,
                 ["producer"],
             ),

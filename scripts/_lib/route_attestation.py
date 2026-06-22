@@ -17,7 +17,7 @@ from pathlib import Path
 
 PROFILE_FILE = Path(__file__).resolve().parents[2] / "manifest" / "route-attestation-profiles.yaml"
 PROFILE_ID_NEURALWATT_GLM = "neuralwatt-opencode-glm-5-2-v1"
-LIVE_PROBE_PRODUCER_NEURALWATT = "model-routing-neuralwatt-opencode-live-probe.py"
+LIVE_PROBE_PRODUCER_NEURALWATT = "dispatch-family-review.sh"
 SHA_RE = re.compile(r"^(sha256:)?[0-9a-f]{64}$")
 REDACTION_MARKERS = frozenset({
     "<redacted>",
