@@ -3,6 +3,64 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
+## v1.14.0 — Model Routing, OpenCode & Route Profiles (released 2026-06-22)
+
+Publishes the post-v1.13 model-routing workstream as an installable bundle.
+This release is additive for existing adopters: existing v1.0.0-v1.13.0
+manifests and v1-v4 receipt inventories validate unchanged, and route profiles
+remain operator configuration rather than lifecycle evidence.
+
+- **North-star model routing tuple.** The framework now models route identity
+  as separate layers: `family` answers which model lineage produced the work,
+  `serving_provider` records the data/compliance boundary,
+  `execution_cli` records the receipt-producing tool, `wire_protocol` records
+  transport metadata, and `evidence_trust_tier` gates strict-P3 eligibility.
+  `family` remains the only strict-P3 lineage/cardinality axis; serving
+  providers and execution CLIs never add provider-diversity slots.
+- **Route trust and redaction gates.** Dispatch and lifecycle verifiers reject
+  forged trust-tier overstatements, keep missing legacy route fields
+  display-only, preserve family-derived GLM cardinality, and add shared
+  redaction helpers for API keys, bearer headers, high-entropy secrets,
+  endpoint-origin audit fields, stderr/raw-output leaks, and file-surface
+  scans. Z.ai, Neuralwatt, OpenCode, Claude Code Router, and AGY are not model
+  families.
+- **OpenCode as an OpenAI-compatible execution substrate.** OpenCode can now
+  produce advisory route receipts for OpenAI-compatible providers. The wrapper
+  records route metadata, classifies auth/404/429/5xx/timeout/malformed-output
+  failures, rejects `family: opencode`, and prevents serving-provider
+  laundering into family/cardinality. OpenCode advisory written-file and fenced
+  stdout outputs can be promoted into verdict-shaped artifacts with hash-bound
+  receipt fields.
+- **Neuralwatt-served Qwen and GLM dogfood.** Qwen and GLM can be exercised
+  through Neuralwatt/OpenCode as advisory/dogfood routes, with slash-laundering
+  model checks, provider/config redaction, optional live probes, and
+  operator-facing failure classification. The GLM live probe has been proven
+  against real OpenCode + Neuralwatt credentials outside the committed fixture
+  path; fixtures remain safe and credential-free.
+- **Named strict-P3 route attestation for GLM/Neuralwatt/OpenCode.** The first
+  non-first-party promotion path is the named attestation profile
+  `neuralwatt-opencode-glm-5-2-v1`. It binds live-probe sidecar evidence,
+  model/provider/endpoint identity, artifact hashes, prompt hashes, and
+  sanitized stderr. Generic OpenAI-compatible routes and router-mediated routes
+  remain advisory unless a future named profile and strict-P3-capable board
+  approve them.
+- **Claude Code Router exploration.** Claude Code Router is represented as
+  lower-trust `router_substrate` metadata under `execution_cli: claude`, not as
+  a family and not as first-party Claude evidence. Anthropic-compatible router
+  paths remain self-asserted/advisory unless a future attestation mechanism
+  promotes a named route.
+- **v2 planning surfaces.** The v2 master proposal and route-planner proposal
+  are now in-tree. RPUX-1a adds `.llm-dev/routes.yaml` as the schema-versioned,
+  repo-level route-profile contract plus `scripts/verify-route-profile.sh`.
+  Route profiles capture operator-owned route defaults, credential references,
+  endpoint-origin handling, failure policy, execution-risk policy, and
+  role/phase preferences; they do not replace dispatch receipts or promote
+  trust tier.
+- **Schema/docs.** `manifest_version` widens additively to `"1.14.0"` so
+  adopters can stamp this bundle. README, trackers, logs, fixtures, and
+  verifier coverage now reflect the published OpenCode/GLM/model-routing
+  surfaces.
+
 ## v1.13.0 — Mechanical Consumers & Blind-Review Isolation (released 2026-06-19)
 
 Closes the three open design issues (#65 / #66 / #67). Fully additive:

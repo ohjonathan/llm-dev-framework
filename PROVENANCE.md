@@ -56,6 +56,19 @@ Everything in the bundle EXCEPT the paths listed in the next section:
   selection/matching/raw-line contract from the v1.11.1 R2 board).
   Consumed by `scripts/llm-dev verify-live-docs`; unit-pinned by
   `examples/lib-primitives-fixture.py`. Adopters MUST NOT fork.
+- `scripts/_lib/route_trust.py`, `scripts/_lib/route_redaction.py`,
+  and `scripts/_lib/route_attestation.py` (v1.14.0+; model-routing
+  trust boundary). Single sources of truth for route trust-tier
+  derivation/clamping, endpoint/secret redaction and audit checks, and
+  named route-attestation sidecar validation. Consumed by
+  `scripts/verify-family-dispatch.sh`, `scripts/verify-lifecycle.sh`,
+  and the model-routing fixtures. Adopters MUST NOT fork.
+- `manifest/route-profile.schema.yaml`,
+  `scripts/verify-route-profile.sh`, and
+  `scripts/verify-route-profile.py` (v1.14.0+; RPUX-1a route-profile
+  contract). Define and validate `.llm-dev/routes.yaml` as an
+  operator-owned route profile. Route profiles are configuration, not
+  strict-P3 evidence, and cannot replace dispatch receipts.
 - `examples/lifecycle-receipt-fixtures/manifest-parallel-batch-happy.yaml`
   + `receipts-parallel-batch-happy.yaml`,
   `manifest-parallel-batch-missing.yaml` +
@@ -129,6 +142,20 @@ Everything in the bundle EXCEPT the paths listed in the next section:
   `examples/lifecycle-claim-fixtures/manifest-code-first.yaml`
   exercise the implementation-sequencing retro mirror. All
   registered in [`scripts/verify-all.sh`](scripts/verify-all.sh).
+- v1.14.0 model-routing fixtures. `examples/model-routing-contract-
+  gates-fixture.py`, `examples/model-routing-redaction-fixture.py`,
+  `examples/model-routing-opencode-fixture.py`,
+  `examples/model-routing-neuralwatt-opencode-live-probe.py`,
+  `examples/model-routing-claude-code-router-fixture.py`,
+  `examples/model-routing-claude-code-router-live-probe.py`,
+  `examples/model-routing-strict-p3-attestation-fixture.py`, and
+  `examples/route-profile-fixture.py` exercise the route identity,
+  redaction, OpenCode advisory substrate, Neuralwatt/Qwen/GLM dogfood,
+  Claude Code Router exploration, named GLM/Neuralwatt/OpenCode
+  attestation, and `.llm-dev/routes.yaml` profile contract. All are
+  registered in [`scripts/verify-all.sh`](scripts/verify-all.sh);
+  optional live probes skip unless operator-owned credentials are
+  present.
 - `docs/atom/*.md` (v1.4+) — bundle-internal atom docs cited normatively by framework.md principles (e.g., P17 two-phase commit pattern). Moved inside the bundle at v1.4.0 so the bundle stays self-contained; adopter copies of `frameworks/llm-dev-v1/` inherit atom docs without separate copy.
 
 Breaking changes to any normative file bump the bundle major version.
