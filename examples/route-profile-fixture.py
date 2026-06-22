@@ -19,12 +19,14 @@ POSITIVE_CASES = (
     "valid-glm-neuralwatt-opencode.yaml",
     "valid-role-phase-preferences.yaml",
     "valid-operator-pinned-qwen.yaml",
+    "valid-operator-slugs.yaml",
 )
 
 NEGATIVE_CASES = (
     ("invalid-raw-api-key.yaml", ("sk-token", "secret-store reference"), ()),
     ("invalid-bearer-token.yaml", ("bearer token",), ()),
     ("invalid-secret-endpoint-url.yaml", ("secret-bearing-url", "unsafe"), ()),
+    ("invalid-schema-token-secret-profile-id.yaml", ("$.profile_id", "sk-token"), ()),
     ("invalid-provider-as-family.yaml", ("not one of", "opencode"), ()),
     ("invalid-evidence-trust-tier.yaml", ("Additional properties", "evidence_trust_tier"), ()),
     ("invalid-capability-promotes-strict-p3.yaml", ("Additional properties", "capability_scores"), ()),
@@ -39,7 +41,7 @@ NEGATIVE_CASES = (
     (
         "invalid-semantic-same-family-fallback-boundary.yaml",
         ("same-family-fallback must forbid cross-family fallback",),
-        (),
+        ("$.profile_id", "high-entropy"),
     ),
     (
         "invalid-semantic-broad-execution-risk.yaml",
@@ -48,23 +50,27 @@ NEGATIVE_CASES = (
             "network_access is too broad",
             "shell_permissions is too broad",
         ),
-        (),
+        ("$.profile_id", "high-entropy"),
     ),
-    ("invalid-semantic-duplicate-route-id.yaml", ("route_id 'qwen-native' is duplicated",), ()),
+    (
+        "invalid-semantic-duplicate-route-id.yaml",
+        ("route_id 'qwen-native' is duplicated",),
+        ("$.profile_id", "high-entropy"),
+    ),
     (
         "invalid-semantic-family-not-enabled.yaml",
         ("family 'qwen' is not listed in enabled_families",),
-        (),
+        ("$.profile_id", "high-entropy"),
     ),
     (
         "invalid-semantic-unknown-preference-route.yaml",
         ("references unknown route_id 'missing-route'",),
-        (),
+        ("$.profile_id", "high-entropy"),
     ),
     (
         "invalid-semantic-preference-family-mismatch.yaml",
         ("references 'glm-neuralwatt-opencode' with family 'glm'; expected 'qwen'",),
-        (),
+        ("$.profile_id", "high-entropy"),
     ),
 )
 

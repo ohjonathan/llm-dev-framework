@@ -33,6 +33,17 @@ def _load_lib(name: str):
 route_redaction = _load_lib("route_redaction")
 
 
+ROUTE_PROFILE_TOKEN_RE = re.compile(r"^[a-z][a-z0-9._-]*$")
+ENDPOINT_LABEL_RE = re.compile(r"^[a-z][a-z0-9_-]*$")
+SCHEMA_TOKEN_KEYS = frozenset({
+    "profile_id",
+    "route_id",
+    "serving_provider",
+    "execution_cli",
+    "wire_protocol",
+})
+
+
 def _schema_family_values():
     schema_path = ROOT / "manifest" / "route-profile.schema.yaml"
     try:
@@ -113,6 +124,18 @@ def walk(value, path="$", key=None):
             yield from walk(child, child_path)
 
 
+def field_claims_route_profile_slug(path, key, value):
+    if not isinstance(value, str):
+        return False
+    if key in SCHEMA_TOKEN_KEYS:
+        return ROUTE_PROFILE_TOKEN_RE.fullmatch(value) is not None
+    if key == "label" and path.endswith(".endpoint_origin.label"):
+        return ENDPOINT_LABEL_RE.fullmatch(value) is not None
+    if key is None and re.search(r"\.route_order\[[0-9]+\]$", path):
+        return ROUTE_PROFILE_TOKEN_RE.fullmatch(value) is not None
+    return False
+
+
 def scan_for_forbidden_state(profile):
     problems = []
     for path, key, child in walk(profile):
@@ -127,7 +150,7 @@ def scan_for_forbidden_state(profile):
                 key,
                 child,
                 "$",
-            )
+            ) or field_claims_route_profile_slug(path, key, child)
             for problem in route_redaction.scan_text_for_secrets(
                 child,
                 path,
