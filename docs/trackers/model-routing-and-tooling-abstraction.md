@@ -2,7 +2,7 @@
 id: model-routing-and-tooling-abstraction-tracker
 deliverable_id: model-routing-and-tooling-abstraction
 type: tracker
-status: active
+status: complete
 date: 2026-06-20
 depends_on:
   - model-routing-and-tooling-abstraction-proposal
@@ -14,9 +14,14 @@ Proposal: `docs/model-routing-and-tooling-abstraction-proposal.md`
 Review board: `review-board/model-routing-and-tooling-abstraction-B.3-verdict.md`
 PR: https://github.com/ohjonathan/llm-dev-framework/pull/80
 
-This tracker is the meta-orchestrator roadmap for implementing PR #80. It
-preserves the advisory review board's remaining obligations and converts the
-proposal's rollout slices into implementation-ready work packages.
+This tracker records the completed meta-orchestrator roadmap for implementing
+PR #80. It preserves the advisory review board's obligations, the completed
+S1-S6/S6a implementation slices, and the v1 trust-boundary invariants.
+
+Future route-profile, connector fallback, route-resolution, and capability
+assessment work belongs to the v2 route planner:
+`docs/v2/route-planner-proposal.md` and
+`docs/v2/trackers/route-planner.md`.
 
 The implementation must keep the PR #80 north-star tuple intact:
 
@@ -68,37 +73,33 @@ Non-negotiable invariants:
 ## Slice Dependency Graph
 
 ```text
-S1 Contract and gate
-  -> S2 Redaction
-       -> S3 OpenCode advisory substrate (implemented)
-            -> S4a Neuralwatt + OpenCode dogfood (implemented)
-            -> S4 GLM dogfood (implemented)
-       -> S5 Claude Code Router exploration
-S6 Strict-P3 promotion depends on S1-S5 plus independent attestation design.
+S1 Contract and gate (complete)
+  -> S2 Redaction (complete)
+       -> S3 OpenCode advisory substrate (complete)
+            -> S4a Neuralwatt + OpenCode dogfood (complete)
+            -> S4 GLM dogfood (complete)
+       -> S5 Claude Code Router exploration (complete)
+S6/S6a Strict-P3 route attestation (complete)
 ```
 
-`S1` is mandatory first. `S2` should land before any real secret-bearing
-provider configuration. `S3` is implemented as the first OpenAI-compatible
-substrate, directly against dispatch intents rather than route profiles. `S4`
-can dogfood GLM only after the framework can represent advisory routed evidence
-safely. `S5` may run in parallel only if it remains probe-only and lower-trust.
-`S6` is last. Adopter route profiles, first-run setup, and model capability
-assessment should not land as an S2.5 runtime slice. That backlog moved to the
+All v1 model-routing implementation slices are complete. Adopter route profiles,
+first-run setup, route-resolution, connector/model fallback, and model
+capability assessment remain out of scope for this tracker and have moved to the
 dedicated v2 route planner under `docs/v2/`.
 
 ## Implementation Slices
 
-| Slice | Purpose | Branch suggestion | Primary paths | Required evidence | Review gate | Exit criteria |
-| --- | --- | --- | --- | --- | --- | --- |
-| S1 Contract and gate | Add the receipt/schema/verifier vocabulary for `serving_provider` and `evidence_trust_tier` while preserving current strict-P3 behavior. | `codex/model-routing-contract-gates` | `manifest/`, `templates/02-phase-dispatch-handoff.md`, `scripts/verify-family-dispatch.sh`, `scripts/verify-lifecycle.sh`, fixtures, docs | Fixture matrix for legacy-missing fields, forged trust tier, trust/lifecycle mapping, family alias/cardinality constraints, and model-restriction keying. | Strict-P3-capable board required if verifier/lifecycle/schema behavior changes. | Existing receipts still verify; missing fields are display-only `legacy-unattested`; stored tier overstatements fail or clamp; cardinality remains family-derived. |
-| S2 Redaction | Define detectable secret redaction and endpoint-origin audit/redaction contracts before accepting OpenAI-compatible provider config. | `codex/model-routing-redaction` | `scripts/verify-family-dispatch.sh`, redaction helpers, fixtures, templates, docs | Fixtures for API keys, bearer headers, env snapshots, high-entropy tokens, endpoint-origin hashes, public opt-out origins, stderr/raw/prompt/artifact leaks. | Strict-P3-capable board if verifier gates change; security-focused adversarial seat required. | Secret-bearing config cannot pass unredacted; endpoint audit remains possible through coarse labels/hashes without leaking internal URLs. |
-| S3 OpenCode advisory substrate | Implement OpenCode as the first OpenAI-compatible execution CLI substrate, defaulting arbitrary provider routes to `self-asserted-router`. | `codex/opencode-advisory-substrate` | `scripts/dispatch-family-review.sh`, `scripts/verify-family-dispatch.sh`, `scripts/cli-probe.sh`, capability fixtures, docs | Closed in S3: mocked OpenAI-compatible provider fixture; headless prompt-to-stdout verdict shape; inline config isolation; secret redaction; auth/404/429/5xx/timeout/malformed-output classifications. | Strict-P3-capable board for allowlist/dispatch changes; no strict-P3 eligibility unless S6 later promotes. | Implemented: OpenCode dispatch produces advisory receipts with honest tuple metadata; `family: opencode` is rejected; provider cardinality does not derive from OpenCode or serving provider. |
-| S4a Neuralwatt + OpenCode dogfood | Add a Neuralwatt-served open-source model lineage through OpenCode as advisory/dogfood evidence. | `codex/neuralwatt-opencode-dogfood` | OpenCode dispatcher/verifier predicates, model family restrictions, fixtures, live probe docs, operator docs | Mocked Qwen/Neuralwatt route fixture; live probe skipped unless Neuralwatt env is present; model id restriction; no reasoning/secret leakage; quota/timeout classification. | Provider-limited/recommendation-only board unless a true strict-P3-capable board is available; no strict-P3 eligibility unless S6 later promotes. | `family: qwen` is represented honestly; `neuralwatt` is a serving provider, not a family; OpenCode remains tooling; evidence remains advisory. |
-| S4 GLM dogfood | Add GLM through one reviewed serving provider as advisory/dogfood evidence first. | `codex/glm-neuralwatt-opencode-dogfood` | `scripts/dispatch-family-review.sh`, `scripts/verify-family-dispatch.sh`, OpenCode fixtures, live probe docs, operator docs | Closed in S4: mocked GLM/Neuralwatt route fixture; live probe skipped unless Neuralwatt env is present; GLM lineage rejects slash laundering; no reasoning/secret leakage; quota/timeout classification. | Recommendation-only board; no strict-P3 eligibility unless S6 later promotes. | Implemented: `family: glm` is represented honestly; `neuralwatt` is a serving provider, not a family; OpenCode remains tooling; GLM evidence remains advisory unless S6 promotes. |
-| S5 Claude Code Router exploration | Probe router-mediated Claude Code as tooling while keeping it lower-trust. | `codex/claude-code-router-exploration` | probe docs, optional experimental fixtures, no default allowlist widening without named exception | Closed in S5: `router_substrate` defined as optional lower-trust metadata; static CCR route fixtures; redacted `ANTHROPIC_BASE_URL`/router/proxy probe helper; no strict-P3 promotion. | Proposal/advisory board for exploration; strict-P3-capable board for executable allowlist or eligibility changes. | Implemented: router-mediated Claude Code cannot inherit Anthropic/Claude trust; `family: claude-code-router` is rejected; S6 remains required for promotion. |
-| S6 Strict-P3 promotion | Promote only specific non-first-party/router routes after attestation, strict board review, and fixture proof. | `codex/model-routing-strict-p3-promotion` | attestation docs, verifier policy, lifecycle gates, provider equivalence/cardinality fixtures | Independent attestation design; named substrate exception schema; fixture matrix for forged endpoint/model/provider identity; live probe corpus. | Strict-P3-capable board mandatory, with adversarial cross-provider seat. | A narrow, named route may count for strict-P3; all generic routers remain advisory/dogfood. |
+| Slice | Purpose | Branch suggestion | Primary paths | Required evidence | Review gate | Exit criteria | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| S1 Contract and gate | Add the receipt/schema/verifier vocabulary for `serving_provider` and `evidence_trust_tier` while preserving current strict-P3 behavior. | `codex/model-routing-contract-gates` | `manifest/`, `templates/02-phase-dispatch-handoff.md`, `scripts/verify-family-dispatch.sh`, `scripts/verify-lifecycle.sh`, fixtures, docs | Fixture matrix for legacy-missing fields, forged trust tier, trust/lifecycle mapping, family alias/cardinality constraints, and model-restriction keying. | Strict-P3-capable board required if verifier/lifecycle/schema behavior changes. | Existing receipts still verify; missing fields are display-only `legacy-unattested`; stored tier overstatements fail or clamp; cardinality remains family-derived. | Complete: contract gates closed CSF-4, CSF-5, CSF-7, CMN-2, and CMN-3. |
+| S2 Redaction | Define detectable secret redaction and endpoint-origin audit/redaction contracts before accepting OpenAI-compatible provider config. | `codex/model-routing-redaction` | `scripts/verify-family-dispatch.sh`, redaction helpers, fixtures, templates, docs | Fixtures for API keys, bearer headers, env snapshots, high-entropy tokens, endpoint-origin hashes, public opt-out origins, stderr/raw/prompt/artifact leaks. | Strict-P3-capable board if verifier gates change; security-focused adversarial seat required. | Secret-bearing config cannot pass unredacted; endpoint audit remains possible through coarse labels/hashes without leaking internal URLs. | Complete: centralized redaction and endpoint-origin audit closed CSF-3 and CSF-6. |
+| S3 OpenCode advisory substrate | Implement OpenCode as the first OpenAI-compatible execution CLI substrate, defaulting arbitrary provider routes to `self-asserted-router`. | `codex/opencode-advisory-substrate` | `scripts/dispatch-family-review.sh`, `scripts/verify-family-dispatch.sh`, `scripts/cli-probe.sh`, capability fixtures, docs | Closed in S3: mocked OpenAI-compatible provider fixture; headless prompt-to-stdout verdict shape; inline config isolation; secret redaction; auth/404/429/5xx/timeout/malformed-output classifications. | Strict-P3-capable board for allowlist/dispatch changes; no strict-P3 eligibility unless S6 later promotes. | Implemented: OpenCode dispatch produces advisory receipts with honest tuple metadata; `family: opencode` is rejected; provider cardinality does not derive from OpenCode or serving provider. | Complete. |
+| S4a Neuralwatt + OpenCode dogfood | Add a Neuralwatt-served open-source model lineage through OpenCode as advisory/dogfood evidence. | `codex/neuralwatt-opencode-dogfood` | OpenCode dispatcher/verifier predicates, model family restrictions, fixtures, live probe docs, operator docs | Closed in S4a: mocked Qwen/Neuralwatt route fixture; live probe skipped unless Neuralwatt env is present; model id restriction; no reasoning/secret leakage; quota/timeout classification. | Provider-limited/recommendation-only board unless a true strict-P3-capable board is available; no strict-P3 eligibility unless S6 later promotes. | Implemented: `family: qwen` is represented honestly; `neuralwatt` is a serving provider, not a family; OpenCode remains tooling; evidence remains advisory. | Complete. |
+| S4 GLM dogfood | Add GLM through one reviewed serving provider as advisory/dogfood evidence first. | `codex/glm-neuralwatt-opencode-dogfood` | `scripts/dispatch-family-review.sh`, `scripts/verify-family-dispatch.sh`, OpenCode fixtures, live probe docs, operator docs | Closed in S4: mocked GLM/Neuralwatt route fixture; live probe skipped unless Neuralwatt env is present; GLM lineage rejects slash laundering; no reasoning/secret leakage; quota/timeout classification. | Recommendation-only board; no strict-P3 eligibility unless S6 later promotes. | Implemented: `family: glm` is represented honestly; `neuralwatt` is a serving provider, not a family; OpenCode remains tooling; GLM evidence remains advisory unless S6 promotes. | Complete. |
+| S5 Claude Code Router exploration | Probe router-mediated Claude Code as tooling while keeping it lower-trust. | `codex/claude-code-router-exploration` | probe docs, optional experimental fixtures, no default allowlist widening without named exception | Closed in S5: `router_substrate` defined as optional lower-trust metadata; static CCR route fixtures; redacted `ANTHROPIC_BASE_URL`/router/proxy probe helper; no strict-P3 promotion. | Proposal/advisory board for exploration; strict-P3-capable board for executable allowlist or eligibility changes. | Implemented: router-mediated Claude Code cannot inherit Anthropic/Claude trust; `family: claude-code-router` is rejected; S6 remains required for promotion. | Complete. |
+| S6/S6a Strict-P3 route attestation | Promote only specific non-first-party/router routes after attestation, strict board review, and fixture proof. | `codex/model-routing-strict-p3-attestation` | `manifest/route-attestation-profiles.yaml`, `scripts/_lib/route_attestation.py`, `scripts/_lib/route_trust.py`, dispatch/lifecycle verifiers, fixtures, docs | Closed in S6a: named profile `neuralwatt-opencode-glm-5-2-v1`, same-capture external sidecar binding, forged endpoint/model/provider identity fixtures, and live-probe corpus. | Strict-P3-capable board mandatory, with adversarial cross-provider seat; PR #101 recorded board limitations and operator-provided live evidence. | Implemented: only the named GLM/Neuralwatt/OpenCode route may count as `attested-third-party`; generic OpenCode routes and Claude Code Router remain advisory/dogfood. | Complete. |
 
-## Open Obligations
+## Closed Obligations
 
 | ID | Source | Required follow-up | Owning slice | Status |
 | --- | --- | --- | --- | --- |
@@ -153,7 +154,7 @@ Setup/profile slices must additionally name:
 
 ## Global Fixture Themes
 
-The following fixture classes should be distributed across S1-S6 instead of
+The following fixture classes were distributed across S1-S6/S6a instead of
 being deferred to the end:
 
 - **Legacy compatibility:** old receipts without new fields continue under
@@ -181,155 +182,55 @@ Stop a slice and return to proposal/review if any of the following happens:
 - A route can store `evidence_trust_tier: first-party-native` without verifier
   derivation or clamping.
 - A generic OpenAI-compatible or Anthropic-compatible endpoint becomes
-  strict-P3 eligible without S6's attestation design.
+  strict-P3 eligible without a named attestation profile.
 - OpenCode, Claude Code Router, Z.ai, or Neuralwatt is represented as a model
   family.
 - Historical receipts would need restamping to pass.
-- A secret-bearing provider configuration is accepted before S2 redaction
-  fixtures land.
+- A secret-bearing provider configuration is accepted without S2 redaction
+  fixtures.
 - A non-first-party implementation lacks a live provider probe or an explicit
   advisory-only label.
 
 ## Implementation Gate
 
-Before any non-first-party or router-mediated route can count for strict-P3, the
-implementation must provide direct fixture or live-probe evidence for the
-relevant route and a strict-P3-capable board must confirm that all applicable
-open obligations above are either closed or intentionally deferred with a
-non-strict eligibility label.
+S6a closes the first named non-first-party promotion path:
+`neuralwatt-opencode-glm-5-2-v1`. Any future non-first-party or router-mediated
+route that should count for strict-P3 must define a new named attestation
+profile, provide direct fixture or live-probe evidence for that exact route, and
+pass a strict-P3-capable board. Generic OpenAI-compatible and
+Anthropic-compatible routers remain advisory/dogfood.
 
-## Current Next Action
+## Completion Record
 
-S4 GLM + Neuralwatt + OpenCode advisory dogfood is implemented on
-`codex/glm-neuralwatt-opencode-dogfood` as direct dispatch-intent routing for
-the GLM lineage. It reuses the S4a Neuralwatt/OpenCode route machinery while
-requiring `serving_provider: neuralwatt`, `opencode_provider_id: neuralwatt`,
-`opencode_base_url_env: NEURALWATT_BASE_URL`,
-`opencode_api_key_env: NEURALWATT_API_KEY`, `endpoint_origin_label:
-neuralwatt`, and matching `provider_config_redacted` metadata for the GLM
-route. GLM model ids remain clean lineage ids without slash-separated
-laundering; `neuralwatt/glm-5.2` is valid only as the OpenCode provider/model
-reference. The route remains `self-asserted-router` evidence and is not
-strict-P3 eligible. S6 remains the only strict-P3 promotion slice. Keep Claude
-Code Router in S5 exploration and keep v2 route-planner feedback in `docs/v2/`.
-Residual notes: normalized trigger/raw-body asymmetry fails closed, and static
-verification binds env names rather than runtime env values, preserving the
-`self-asserted-router` strict-P3 boundary.
+S1-S6/S6a are complete. The v1 tracker is closed with PR #101's S6a route
+attestation as the only implemented strict-P3 promotion path for a
+non-first-party route.
 
-S4b OpenCode artifact-path dogfood fix is implemented on
-`codex/opencode-artifact-path-dogfood-fix` as feature F38 (OpenCode advisory
-written-file promotion). Live dogfood showed OpenCode, being an agentic CLI,
-writing its verdict to a sibling file (e.g. `<dispatch-id>.review.md`) under the
-adopter root while streaming only write-chatter to stdout, so the expected
-`--artifact-path` stayed empty and the dispatcher classified the dispatch
-`malformed-output` even though a valid verdict existed. F38 adds a narrow,
-fail-closed recovery in `dispatch-family-review.sh` that fires only on an
-OpenCode advisory route (`opencode_advisory_route==1`, i.e. the named `glm` and
-`qwen` advisory families) when the CLI exited 0 and the expected artifact is
-missing: it discovers the written file deterministically (explicit `Created
-\`…\``/`Write …`/`Wrote …` stdout messages, then a bounded set of
-`<dispatch-id>.review.md`/`<dispatch-id>.md` at the adopter root and the
-expected artifact's own directory — no recursive scan), validates it for
-verdict-shape, adopter-root containment, no-symlink (no-follow walk),
-freshness (candidate mtime at/after dispatch start, so a stale leftover from a
-re-dispatch reusing the id is never promoted), frontmatter↔intent family/role
-parity, and secret redaction, and — after a destination-side no-follow re-walk
-that refuses to write/delete through a parent symlink the agentic CLI may have
-planted post-validation — only then copies it to the expected artifact path
-with `artifact_source:
-opencode_written_file_promoted` plus `opencode_promoted_artifact_path` and
-`opencode_promoted_artifact_sha256` provenance. Any failed gate keeps the
-existing fail-closed `malformed-output` behavior. `verify-family-dispatch.sh`
-admits the new capture source in the R30-B cross-check and independently
-re-asserts the route, provenance (including binding
-`opencode_promoted_artifact_sha256` to `artifact_sha256`, since the promoted
-file IS the final artifact), containment, and on-disk verdict-shape. The
-route stays `self-asserted-router` and is never strict-P3 eligible — F38 also
-hardens the `--append-receipt` gate to refuse OpenCode advisory routes so a
-promoted (or directly written) verdict can never append a strict-P3 lifecycle
-receipt. Verdict-shape validation is not weakened, OpenCode is not made a
-family, historical receipts are not restamped, and the behavior is confined to
-OpenCode advisory routes.
+- S1 added route identity/trust vocabulary without changing family-derived
+  cardinality.
+- S2 added secret redaction and endpoint-origin audit gates.
+- S3 implemented OpenCode as an advisory OpenAI-compatible execution substrate.
+- S4a and S4 dogfooded Neuralwatt-served Qwen and GLM routes as advisory
+  OpenCode evidence.
+- S4b hardened OpenCode artifact capture for written files, fenced stdout, and
+  explicit output-location binding while preserving advisory-only trust.
+- S5 defined Claude Code Router as lower-trust `router_substrate` metadata.
+- S6/S6a implemented the named GLM/Neuralwatt/OpenCode attestation profile and
+  kept all generic routers non-strict.
 
-Operator note: OpenCode may write its verdict to a `<dispatch-id>.review.md`
-file instead of the exact `--artifact-path`. The wrapper now promotes that file
-**only** after verdict-shape, adopter-root containment, no-symlink,
-frontmatter-parity, and redaction checks pass; the promoted route remains
-advisory `self-asserted-router` evidence and is never strict-P3 eligible. When
-`NEURALWATT_BASE_URL`/`NEURALWATT_API_KEY` and the `opencode` binary are
-available, validate with
-`PATH="$HOME/.opencode/bin:$PATH" python3 examples/model-routing-neuralwatt-opencode-live-probe.py`
-(the probe covers both the `glm`/`glm-5.2` and `qwen` Neuralwatt targets and
-skips cleanly without the env).
+For detailed closeout evidence, see:
 
-S4b live-dogfood follow-up (fenced stdout): the real OpenCode 1.17.9 +
-Neuralwatt + GLM-5.2 run did **not** write a sibling file — it exited 0 and
-streamed a valid GLM verdict to stdout wrapped in a whole-artifact
-` ```markdown ` code fence. F36 raw-stdout promotion classified with
-`strip-preamble`, which does not strip code fences, so the fenced stdout read as
-`shape_invalid`; F38 then found no sibling and recorded `malformed-output`. Fix:
-for the OpenCode advisory route, F36 now classifies (and promotes) the raw
-stdout with `strip-gemini-fence,strip-preamble`, so OpenCode's whole-artifact
-markdown fence is stripped and the **de-fenced** verdict is promoted as
-`artifact_source: raw_transcript_promoted` (sibling-file F38 promotion is
-unchanged). The promoted bytes are written by the same classifier+modes that
-accepted them (`classify_verdict_shape_file` gained an optional output-path arg),
-so the on-disk artifact equals the bytes that passed the gate and the hashes bind
-to it. Non-verdict stdout still fails closed; Gemini, strict-P3, and non-OpenCode
-families are unchanged. `raw_stdout_normalized_path` (the DC-19 fence-normalized
-stdout path, now populated for fenced OpenCode stdout) was added to the redaction
-path-field allowlist so a long repo path is not mistaken for a high-entropy
-secret. Validate with
-`PATH="$HOME/.opencode/bin:$PATH" NEURALWATT_PROBE_FAMILY=glm python3 examples/model-routing-neuralwatt-opencode-live-probe.py`.
+- `docs/logs/2026-06-22_finish-pr-101-s6a.md`
+- `docs/logs/2026-06-22_merge-pr-101-s6a.md`
 
-S4b OpenCode output-location contract: OpenCode is an agentic CLI and its default
-`build` agent is permitted to write to its own global temp scratch dir
-(`$TMPDIR/opencode/…`). Given an unbound prompt ("return a markdown artifact"),
-real OpenCode 1.17.9 + GLM-5.2 wrote the verdict to that temp file — **outside
-the adopter root** — and the framework correctly refused to promote it
-(containment is fail-closed; `status: failed`,
-`opencode_dispatch_failure_class: malformed-output`). The fix is the contract,
-not the promotion: an OpenCode advisory prompt MUST bind the output location to
-the expected artifact path under `--dir` (the wrapper passes `--dir =` the
-adopter root). The supported good outcomes are a direct write to the expected
-path (`artifact_source: worker_file`), an adopter-contained sibling
-(`opencode_written_file_promoted`), or stdout (`raw_transcript_promoted`); any
-write outside the adopter root fails closed and is never promoted. The live probe
-`examples/model-routing-neuralwatt-opencode-live-probe.py` now instructs OpenCode
-to write the complete artifact to the exact relative artifact path under `--dir`
-and to use no temporary/scratch directory.
+## Future Work
 
-S5 Claude Code Router exploration is implemented on
-`codex/claude-code-router-exploration` as an explicit lower-trust metadata
-choice for CMN-1. `router_substrate` is now optional receipt metadata; the only
-implemented value is `claude-code-router`, and it clamps router-mediated Claude
-Code away from `first-party-native` trust. The static fixture proves
-`family: glm` + `execution_cli: claude` + `router_substrate:
-claude-code-router` can pass only as advisory `self-asserted-router` evidence,
-while `family: claude-code-router`, forged `first-party-native` claims,
-non-advisory router routes, missing endpoint audit metadata, and raw
-`ANTHROPIC_BASE_URL`/secret leaks fail closed. The optional probe reports only
-coarse/redacted router signals and skips cleanly unless an operator opts into
-live probing. Claude Code Router is not a model family, not a serving-provider
-cardinality source, and not a default route. S6 remains the only path for any
-strict-P3 promotion of router-mediated evidence.
+Use the v2 route planner for route-profile UX, first-run setup,
+route-resolution, connector/model fallback, profile/cache secret hygiene, and
+automatic model capability assessment:
 
-S6a strict-P3 route attestation is implemented on
-`codex/model-routing-strict-p3-attestation` as a named-profile gate for the
-single GLM/Neuralwatt/OpenCode tuple
-`neuralwatt-opencode-glm-5-2-v1`. The profile lives in
-`manifest/route-attestation-profiles.yaml`; `scripts/_lib/route_attestation.py`
-matches the exact tuple, redacted Neuralwatt env/config metadata, endpoint
-audit data, allowed artifact source, and same-capture live-probe bindings from
-a hash-checked external sidecar produced by `dispatch-family-review.sh`.
-`route_trust.py` treats
-`attested-third-party` as strict-P3 eligible only when that profile validation
-succeeds and clamps failed attestation back to `self-asserted-router`; stored
-trust-tier claims without a valid profile still fail or remain advisory.
-`dispatch-family-review.sh` may append strict receipts only for the attested
-profile, while generic OpenCode routes and Claude Code Router remain
-`self-asserted-router`. Fixture coverage is in
-`examples/model-routing-strict-p3-attestation-fixture.py`. Live Neuralwatt
-evidence is still environment-gated; if `NEURALWATT_BASE_URL`,
-`NEURALWATT_API_KEY`, or `opencode` is unavailable, the PR must remain draft
-and must not claim `strict_p3_review_complete`.
+- Proposal: `docs/v2/route-planner-proposal.md`
+- Tracker: `docs/v2/trackers/route-planner.md`
+
+Do not reopen this tracker for v2 planner implementation unless the work changes
+the completed v1 route evidence or strict-P3 trust boundary.
