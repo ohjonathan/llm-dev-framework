@@ -33,7 +33,23 @@ def _load_lib(name: str):
 route_redaction = _load_lib("route_redaction")
 
 
-VALID_FAMILIES = frozenset({"claude", "gemini", "codex", "gpt", "qwen", "glm", "kimi"})
+def _schema_family_values():
+    schema_path = ROOT / "manifest" / "route-profile.schema.yaml"
+    try:
+        schema = yaml.safe_load(schema_path.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as exc:
+        raise SystemExit(f"verify-route-profile: cannot load schema families: {exc}") from exc
+    families = (
+        ((schema or {}).get("definitions") or {})
+        .get("family", {})
+        .get("enum")
+    )
+    if not isinstance(families, list) or not all(isinstance(item, str) for item in families):
+        raise SystemExit("verify-route-profile: schema is missing definitions.family.enum")
+    return frozenset(families)
+
+
+VALID_FAMILIES = _schema_family_values()
 FORBIDDEN_FAMILY_TOKENS = frozenset({
     "opencode",
     "neuralwatt",
@@ -106,7 +122,18 @@ def scan_for_forbidden_state(profile):
                 f"field {key!r} is forbidden"
             )
         if isinstance(child, str):
-            for problem in route_redaction.scan_text_for_secrets(child, path):
+            suppress_high_entropy = route_redaction.field_claims_model_identifier_shape(
+                path,
+                key,
+                child,
+                "$",
+            )
+            for problem in route_redaction.scan_text_for_secrets(
+                child,
+                path,
+                context_key=key,
+                suppress_high_entropy=suppress_high_entropy,
+            ):
                 problems.append(f"{path}: {problem}")
     return problems
 

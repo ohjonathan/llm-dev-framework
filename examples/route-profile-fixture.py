@@ -10,6 +10,7 @@ from _fixture_lib import bundle_root, run_expect
 
 ROOT = bundle_root(__file__)
 VERIFY = ROOT / "scripts" / "verify-route-profile.sh"
+VERIFY_PY = ROOT / "scripts" / "verify-route-profile.py"
 FIXTURES = ROOT / "examples" / "route-profile-fixtures"
 
 
@@ -17,20 +18,95 @@ POSITIVE_CASES = (
     "valid-minimal-first-party-native.yaml",
     "valid-glm-neuralwatt-opencode.yaml",
     "valid-role-phase-preferences.yaml",
+    "valid-operator-pinned-qwen.yaml",
 )
 
 NEGATIVE_CASES = (
-    "invalid-raw-api-key.yaml",
-    "invalid-bearer-token.yaml",
-    "invalid-secret-endpoint-url.yaml",
-    "invalid-provider-as-family.yaml",
-    "invalid-evidence-trust-tier.yaml",
-    "invalid-capability-promotes-strict-p3.yaml",
-    "invalid-pin-missing-owner.yaml",
-    "invalid-ai-owned-cross-family-pin.yaml",
-    "invalid-silent-boundary-fallback.yaml",
-    "invalid-lifecycle-receipt-fields.yaml",
+    ("invalid-raw-api-key.yaml", ("sk-token", "secret-store reference"), ()),
+    ("invalid-bearer-token.yaml", ("bearer token",), ()),
+    ("invalid-secret-endpoint-url.yaml", ("secret-bearing-url", "unsafe"), ()),
+    ("invalid-provider-as-family.yaml", ("not one of", "opencode"), ()),
+    ("invalid-evidence-trust-tier.yaml", ("Additional properties", "evidence_trust_tier"), ()),
+    ("invalid-capability-promotes-strict-p3.yaml", ("Additional properties", "capability_scores"), ()),
+    ("invalid-pin-missing-owner.yaml", ("'owned_by' is a required property",), ()),
+    (
+        "invalid-ai-owned-cross-family-pin.yaml",
+        ("pin.family 'qwen' must match route family 'glm'", "actor_type must be operator or maintainer"),
+        ("high-entropy",),
+    ),
+    ("invalid-silent-boundary-fallback.yaml", ("allow", "not one of"), ()),
+    ("invalid-lifecycle-receipt-fields.yaml", ("Additional properties", "receipts"), ()),
+    (
+        "invalid-semantic-same-family-fallback-boundary.yaml",
+        ("same-family-fallback must forbid cross-family fallback",),
+        (),
+    ),
+    (
+        "invalid-semantic-broad-execution-risk.yaml",
+        (
+            "workspace_access is too broad",
+            "network_access is too broad",
+            "shell_permissions is too broad",
+        ),
+        (),
+    ),
+    ("invalid-semantic-duplicate-route-id.yaml", ("route_id 'qwen-native' is duplicated",), ()),
+    (
+        "invalid-semantic-family-not-enabled.yaml",
+        ("family 'qwen' is not listed in enabled_families",),
+        (),
+    ),
+    (
+        "invalid-semantic-unknown-preference-route.yaml",
+        ("references unknown route_id 'missing-route'",),
+        (),
+    ),
+    (
+        "invalid-semantic-preference-family-mismatch.yaml",
+        ("references 'glm-neuralwatt-opencode' with family 'glm'; expected 'qwen'",),
+        (),
+    ),
 )
+
+PYTHON_ONLY_NEGATIVE_CASES = (
+    (
+        "invalid-provider-as-family.yaml",
+        ("family 'opencode' is a connector/provider", "family 'opencode' is not a known lineage"),
+        (),
+    ),
+    (
+        "invalid-evidence-trust-tier.yaml",
+        ("field 'evidence_trust_tier' is forbidden",),
+        (),
+    ),
+    (
+        "invalid-capability-promotes-strict-p3.yaml",
+        ("field 'capability_scores' is forbidden",),
+        (),
+    ),
+    (
+        "invalid-lifecycle-receipt-fields.yaml",
+        ("field 'receipts' is forbidden",),
+        (),
+    ),
+    (
+        "invalid-pin-missing-owner.yaml",
+        ("actor_type must be operator or maintainer",),
+        (),
+    ),
+)
+
+
+def assert_diagnostics(proc, must_contain, must_not_contain, label, failures):
+    haystack = proc.stdout + proc.stderr
+    for needle in must_contain:
+        if needle not in haystack:
+            print(f"  FAIL {label} missing diagnostic {needle!r}")
+            failures.append(f"{label}: missing {needle}")
+    for needle in must_not_contain:
+        if needle in haystack:
+            print(f"  FAIL {label} unexpected diagnostic {needle!r}")
+            failures.append(f"{label}: unexpected {needle}")
 
 
 def main() -> int:
@@ -43,13 +119,35 @@ def main() -> int:
             failures,
             cwd=ROOT,
         )
-    for name in NEGATIVE_CASES:
-        run_expect(
+    for name, must_contain, must_not_contain in NEGATIVE_CASES:
+        proc = run_expect(
             ["bash", str(VERIFY), str(FIXTURES / name)],
             1,
             f"route-profile negative {name}",
             failures,
             cwd=ROOT,
+        )
+        assert_diagnostics(
+            proc,
+            must_contain,
+            must_not_contain,
+            f"route-profile negative {name}",
+            failures,
+        )
+    for name, must_contain, must_not_contain in PYTHON_ONLY_NEGATIVE_CASES:
+        proc = run_expect(
+            ["python3", str(VERIFY_PY), str(FIXTURES / name)],
+            1,
+            f"route-profile semantic-only negative {name}",
+            failures,
+            cwd=ROOT,
+        )
+        assert_diagnostics(
+            proc,
+            must_contain,
+            must_not_contain,
+            f"route-profile semantic-only negative {name}",
+            failures,
         )
     if failures:
         print("route-profile-fixture: FAIL")
