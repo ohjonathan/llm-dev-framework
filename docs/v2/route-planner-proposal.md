@@ -84,9 +84,11 @@ operator-owned model policy from orchestrator-authored literal model pins and
 by rejecting any profile mutation that would let the active orchestrator
 silently downgrade another provider.
 
-The durable profile should likely live in `.llm-dev/routes.yaml` or a
-schema-versioned extension to `.llm-dev/config.yaml`. Until that schema exists,
-the current flat `.llm-dev/config.yaml` remains bootstrap-only.
+The durable profile lives in `.llm-dev/routes.yaml`. RPUX-1a defines that file
+as a schema-versioned, repo-level route profile: operator-owned defaults and
+policy that can be supplied non-interactively by CI, fixtures, or installers.
+The current flat `.llm-dev/config.yaml` remains bootstrap-only and is not the
+route-profile contract.
 
 Installer prompting must preserve deterministic, non-interactive installs: CI,
 fixtures, and one-prompt installs should be able to choose defaults or pass an
@@ -95,6 +97,45 @@ explicit profile file without a TTY prompt.
 Route profiles may reference secret names, but must not store raw API keys,
 bearer tokens, or secret-bearing endpoints. Secrets should remain in provider
 CLIs, environment managers, or secret stores.
+
+### RPUX-1a Route Profile Contract
+
+RPUX-1a adds the first route-profile contract only. It does not implement the
+route resolver, run-state snapshotting, capability assessment, runtime
+scheduling, or strict-P3 promotion.
+
+The `.llm-dev/routes.yaml` contract is validated by
+`manifest/route-profile.schema.yaml` and `scripts/verify-route-profile.sh`.
+It records:
+
+- profile metadata (`schema_version`, `profile_id`, operator owner, update
+  timestamp);
+- enabled model families/lineages;
+- route tuples (`family`, `serving_provider`, `execution_cli`,
+  `wire_protocol`);
+- model policy (`auto` by default, operator-owned pins only);
+- credential references, endpoint-origin audit metadata, failure policy, and
+  execution-risk policy; and
+- ordered family and role/phase route preferences.
+
+The contract preserves the v1/v2 trust wall:
+
+- Route profiles are operator configuration, not evidence, and do not replace
+  dispatch receipts.
+- Route profiles are snapshotted by future run-state work, but this slice does
+  not implement snapshotting.
+- Capability assessment remains future work; capability scores cannot promote
+  strict-P3 eligibility.
+- `family` remains the only lineage/cardinality axis; connectors and serving
+  providers such as OpenCode, Neuralwatt, Claude Code Router, AGY, and Z.ai are
+  not families.
+- `evidence_trust_tier` remains verifier-derived or clamped and is not an
+  author-trusted route-profile field.
+- P14 remains intact: operator-owned model pins are distinguishable from
+  AI/orchestrator-authored literal pins, and AI-authored cross-family pins are
+  rejected.
+- No raw secrets or secret-bearing endpoints are permitted; route profiles may
+  reference env var names or secret-store refs only.
 
 ## Route-Resolution FSM
 
@@ -189,8 +230,8 @@ or secret-bearing endpoints in the assessment cache.
 
 ## Review Questions
 
-1. Should route profiles live in `.llm-dev/routes.yaml`, a versioned extension
-   to `.llm-dev/config.yaml`, or both?
+1. Which first-run setup prompts and non-interactive installer flags should
+   populate `.llm-dev/routes.yaml` after the RPUX-1a contract?
 2. Which failure policies should be supported first: halt-and-ask,
    next-connector, same-family fallback model, or explicit one-off override?
 3. Which role-shaped probes are required before the planner can recommend a

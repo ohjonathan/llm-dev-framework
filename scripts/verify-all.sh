@@ -960,6 +960,14 @@ else
 fi
 echo
 
+echo "::: route-profile-fixture.py :::"
+if python3 "$bundle/examples/route-profile-fixture.py"; then
+  :
+else
+  failed+=("route-profile-fixture.py")
+fi
+echo
+
 # PR #100 S5 Claude Code Router exploratory metadata fixture provenance.
 echo "::: model-routing Claude Code Router fixture-provenance loop :::"
 s5_ccr_fixtures_dir="$here/../examples/model-routing-claude-code-router-fixtures"

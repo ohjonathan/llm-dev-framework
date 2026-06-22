@@ -959,7 +959,7 @@ These are carried forward from `docs/v2/route-planner-proposal.md` and extended 
 
 Carried from the route-planner proposal:
 
-1. Should route profiles live in `.llm-dev/routes.yaml`, a versioned extension to `.llm-dev/config.yaml`, or both?
+1. Which first-run setup prompts and non-interactive installer flags should populate the chosen `.llm-dev/routes.yaml` route-profile contract?
 2. Which failure policies should ship first: halt-and-ask, next-connector, same-family fallback model, or explicit one-off override?
 3. Which role-shaped probes are required before the planner can recommend a model for peer, alignment, adversarial, product, verifier, or authoring roles?
 4. How should capability profiles expire when provider-hosted open-source model ids, connector behavior, or route configs change — TTL, fingerprint-change invalidation, or probe-on-drift?
