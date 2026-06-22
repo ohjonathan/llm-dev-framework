@@ -1793,13 +1793,18 @@ for (phase, role, fam) in expected:
     if pf is True or oj is True or ms is True:
         fallback_seen = True
 
+    receipt_route_record = dict(r)
+    receipt_route_record["_adopter_root"] = str(detect_repo_root())
     receipt_trust = validate_route_trust_tier(
         family=fam,
-        execution_cli=r.get("execution_cli"),
-        serving_provider=r.get("serving_provider"),
-        wire_protocol=r.get("wire_protocol"),
-        stored_tier=r.get("evidence_trust_tier"),
-        router_substrate=r.get("router_substrate"),
+        execution_cli=receipt_route_record.get("execution_cli"),
+        serving_provider=receipt_route_record.get("serving_provider"),
+        wire_protocol=receipt_route_record.get("wire_protocol"),
+        stored_tier=receipt_route_record.get("evidence_trust_tier"),
+        router_substrate=receipt_route_record.get("router_substrate"),
+        route_attestation_profile_id=receipt_route_record.get("route_attestation_profile_id"),
+        route_attestation_evidence=receipt_route_record.get("route_attestation_evidence"),
+        record=receipt_route_record,
     )
     for trust_problem in receipt_trust["problems"]:
         if sc is not True and trust_problem == ATTESTED_THIRD_PARTY_S1_PROBLEM:
@@ -2176,13 +2181,18 @@ for (phase, role, fam) in expected:
                         f"dispatch-artifact-path-mismatch: receipt {key} round={rnd} "
                         f"receipt={r_artifact_path!r} dispatch_result={e_artifact_path!r}"
                     )
+            dispatch_route_record = dict(matching)
+            dispatch_route_record["_adopter_root"] = str(detect_repo_root())
             dispatch_trust = validate_route_trust_tier(
                 family=fam,
-                execution_cli=matching.get("execution_cli"),
-                serving_provider=matching.get("serving_provider"),
-                wire_protocol=matching.get("wire_protocol"),
-                stored_tier=matching.get("evidence_trust_tier"),
-                router_substrate=matching.get("router_substrate"),
+                execution_cli=dispatch_route_record.get("execution_cli"),
+                serving_provider=dispatch_route_record.get("serving_provider"),
+                wire_protocol=dispatch_route_record.get("wire_protocol"),
+                stored_tier=dispatch_route_record.get("evidence_trust_tier"),
+                router_substrate=dispatch_route_record.get("router_substrate"),
+                route_attestation_profile_id=dispatch_route_record.get("route_attestation_profile_id"),
+                route_attestation_evidence=dispatch_route_record.get("route_attestation_evidence"),
+                record=dispatch_route_record,
             )
             for trust_problem in dispatch_trust["problems"]:
                 if sc is not True and trust_problem == ATTESTED_THIRD_PARTY_S1_PROBLEM:

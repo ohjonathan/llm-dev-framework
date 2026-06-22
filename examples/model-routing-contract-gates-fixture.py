@@ -490,6 +490,45 @@ def run_lifecycle_cases(tmp_root, failures):
         env=lifecycle_env(),
     )
 
+    malformed_manifest = stub_case / "manifest-non-strict-malformed-attestation.yaml"
+    malformed_receipts = stub_case / "receipts-non-strict-malformed-attestation.yaml"
+    malformed_manifest_doc = copy.deepcopy(manifest_doc)
+    malformed_manifest_doc["lifecycle_receipt_inventory_path"] = malformed_receipts.name
+    malformed_doc = copy.deepcopy(stub_doc)
+    for receipt in malformed_doc["receipts"]:
+        if receipt.get("run_id") != "lifecycle-strict-happy-fixture-D.5-codex-verifier":
+            continue
+        receipt.update(
+            {
+                "evidence_trust_tier": "attested-third-party",
+                "route_attestation_profile_id": "unknown-profile",
+            }
+        )
+        break
+    write_yaml(malformed_manifest, malformed_manifest_doc)
+    write_yaml(malformed_receipts, malformed_doc)
+    proc = run_expect(
+        [
+            "bash",
+            "scripts/verify-lifecycle.sh",
+            str(malformed_manifest),
+            "--mode",
+            "strict-p3",
+            "--allow-warn",
+            "--skip-dispatch-verification",
+        ],
+        1,
+        "lifecycle non-strict malformed S6a attestation fails",
+        failures,
+        cwd=ROOT,
+        env=lifecycle_env(),
+    )
+    if "unknown profile" not in (proc.stdout + proc.stderr):
+        print("  FAIL lifecycle malformed S6a diagnostic missing unknown profile")
+        failures.append("lifecycle-malformed-s6a-diagnostic")
+    else:
+        print("  PASS lifecycle malformed S6a diagnostic")
+
     run_expect(
         [
             "bash",

@@ -40,6 +40,7 @@ FAILURE_CLASSES = {
     "timeout",
     "malformed-output",
 }
+S6A_PROFILE_ID = "neuralwatt-opencode-glm-5-2-v1"
 
 
 def write_text(path: Path, text: str) -> None:
@@ -85,6 +86,7 @@ def run_probe(family: str, model_id: str) -> int:
     --dir, F38 promotes a short adopter-relative path — matching a real
     adopter layout and avoiding framework-root pollution."""
     model_ref = f"neuralwatt/{model_id}"
+    s6a_attested = family == "glm" and model_id == "glm-5.2"
     with tempfile.TemporaryDirectory(prefix="nw-opencode-live-") as td:
         adopter = Path(td)
         rb = adopter / "review-board"
@@ -116,6 +118,41 @@ def run_probe(family: str, model_id: str) -> int:
             "then the single word Approve. Do not include reasoning. Do not print "
             "the artifact to stdout.\n",
         )
+        dispatch = {
+            "dispatch_id": did,
+            "family": family,
+            "role": "peer",
+            "review_mode": "neuralwatt-opencode-live-probe",
+            "expected_provider": family,
+            "expected_cli": "opencode",
+            "expected_model": model_id,
+            "expected_artifact": arel(artifact),
+            "evidence_cap": "static-inspection",
+            "dispatch_method": "external-cli",
+            "serving_provider": "neuralwatt",
+            "wire_protocol": "openai-compatible",
+            "opencode_provider_id": "neuralwatt",
+            "opencode_model_ref": model_ref,
+            "opencode_base_url_env": "NEURALWATT_BASE_URL",
+            "opencode_api_key_env": "NEURALWATT_API_KEY",
+            "endpoint_origin_label": "neuralwatt",
+        }
+        if s6a_attested:
+            dispatch.update(
+                {
+                    "evidence_trust_tier": "attested-third-party",
+                    "route_attestation_profile_id": S6A_PROFILE_ID,
+                }
+            )
+        else:
+            dispatch.update(
+                {
+                    "advisory_only": True,
+                    "advisory_mode": "route",
+                    "advisory_reason": f"optional S4 {family.upper()} Neuralwatt live response-shape probe",
+                    "evidence_trust_tier": "self-asserted-router",
+                }
+            )
         write_yaml(
             intent,
             {
@@ -124,31 +161,7 @@ def run_probe(family: str, model_id: str) -> int:
                 "meta_orchestrator_family": "codex",
                 "deliverable_author_family": "codex",
                 "artifact_root": "review-board",
-                "dispatches": [
-                    {
-                        "dispatch_id": did,
-                        "family": family,
-                        "role": "peer",
-                        "review_mode": "neuralwatt-opencode-live-probe",
-                        "expected_provider": family,
-                        "expected_cli": "opencode",
-                        "expected_model": model_id,
-                        "expected_artifact": arel(artifact),
-                        "evidence_cap": "static-inspection",
-                        "dispatch_method": "external-cli",
-                        "advisory_only": True,
-                        "advisory_mode": "route",
-                        "advisory_reason": f"optional S4 {family.upper()} Neuralwatt live response-shape probe",
-                        "serving_provider": "neuralwatt",
-                        "wire_protocol": "openai-compatible",
-                        "evidence_trust_tier": "self-asserted-router",
-                        "opencode_provider_id": "neuralwatt",
-                        "opencode_model_ref": model_ref,
-                        "opencode_base_url_env": "NEURALWATT_BASE_URL",
-                        "opencode_api_key_env": "NEURALWATT_API_KEY",
-                        "endpoint_origin_label": "neuralwatt",
-                    }
-                ],
+                "dispatches": [dispatch],
             },
         )
 
@@ -212,6 +225,19 @@ def run_probe(family: str, model_id: str) -> int:
         if row.get("status") == "completed" and failure_class:
             print(f"FAIL neuralwatt-opencode-live-probe[{family}]: completed result carried failure class")
             return 1
+        if s6a_attested:
+            live_probe = (row.get("route_attestation_evidence") or {}).get("live_probe")
+            if not isinstance(live_probe, dict):
+                print(f"FAIL neuralwatt-opencode-live-probe[{family}]: dispatcher did not emit S6a sidecar evidence")
+                return 1
+            sidecar_path = live_probe.get("evidence_artifact_path")
+            sidecar_sha = live_probe.get("evidence_artifact_sha256")
+            if not isinstance(sidecar_path, str) or not (adopter / sidecar_path).is_file():
+                print(f"FAIL neuralwatt-opencode-live-probe[{family}]: S6a sidecar path is missing")
+                return 1
+            if not isinstance(sidecar_sha, str) or not sidecar_sha.startswith("sha256:"):
+                print(f"FAIL neuralwatt-opencode-live-probe[{family}]: S6a sidecar hash is missing")
+                return 1
 
         verify = subprocess.run(
             [
@@ -235,6 +261,8 @@ def run_probe(family: str, model_id: str) -> int:
             return 1
         promoted = row.get("artifact_source")
         note = " (F38 promoted)" if promoted == "opencode_written_file_promoted" else f" ({promoted})"
+        if s6a_attested:
+            note += " + S6a sidecar"
         print(f"  PASS neuralwatt-opencode-live-probe[{family}] {model_id}{note}")
     return 0
 

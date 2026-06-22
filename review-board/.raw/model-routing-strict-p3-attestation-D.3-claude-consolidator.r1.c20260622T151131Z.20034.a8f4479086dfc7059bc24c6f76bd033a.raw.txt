@@ -1,0 +1,12 @@
+Wrote `review-board/model-routing-strict-p3-attestation-D.3-verdict.md`.
+
+**Verdict: Approve** — consolidating three unanimous D.2 seats (Claude peer, Claude alignment, Gemini adversarial), all under a `static-inspection` cap.
+
+Key points encoded in the artifact:
+
+- **No blockers.** No D.2 seat raised a supported blocker.
+- **8 consolidated supported findings** (each corroborated by ≥2 seats): exact named-profile fail-closed gating, external hash-recomputed sidecar binding, trust-clamp on attestation failure, wrapper-emitted evidence with no manual surgery, sanitized-stderr persistence, anti-laundering + family-only cardinality, scoped lifecycle tolerance, and honestly-disclosed hardening boundary.
+- **4 non-blocking carry-forwards:** C1 (stale producer line — fix the *brief*, not the code), C2 (hash-consistency not tamper-proof, disclosed), N1 (verifier advisory-framing asymmetry — net fails closed), N2 (sanitization heuristic residual with fail-safe fallback).
+- **Evidence-model distinction preserved per the brief:** explicit non-claim of GPT participation and explicit non-claim of GLM as a reviewer seat. The operator's GLM/Neuralwatt/OpenCode probe is labeled route dogfood / live evidence only.
+
+Verdict shape gate satisfied: first nonblank line under `## Verdict` is the bare word `Approve`. Frontmatter matches the required header exactly.

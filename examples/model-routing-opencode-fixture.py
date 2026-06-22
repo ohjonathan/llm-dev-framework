@@ -373,6 +373,30 @@ OpenCode stdout through the existing raw-transcript path.
 VERDICT
         exit 0
         ;;
+      secret-stderr)
+        echo "OpenCode debug token AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_QWERTY" >&2
+        cat <<VERDICT
+---
+phase: B.1
+role: peer
+family: ${fixture_family}
+deliverable_id: s3-opencode-wrapper-secret-stderr
+status: completed
+evidence_labels_used:
+  - static-inspection
+---
+
+# OpenCode wrapper secret stderr fixture
+
+## Verdict
+
+Approve
+
+The stub emits a verdict-shaped transcript while stderr contains a
+secret-like token that must be sanitized before persistence.
+VERDICT
+        exit 0
+        ;;
       fenced-stdout)
         # Real OpenCode (1.17.9 + GLM) streams the WHOLE verdict artifact to
         # stdout wrapped in a ```markdown code fence. F36 must strip the fence
@@ -660,6 +684,82 @@ def run_wrapper_case(
             print(f"  FAIL wrapper {case_name or mode} status/metadata row={row!r}")
             failures.append(f"wrapper-{case_name or mode}-metadata")
     run_verified(failures, f"wrapper-{case_name or mode}-verify", 0, intent, result)
+
+
+def run_wrapper_secret_stderr_case(failures, tmp_root: Path, stub: Path):
+    case_name = "secret-stderr"
+    intent, result, prompt, artifact = make_wrapper_intent(tmp_root, case_name)
+    env = os.environ.copy()
+    env["OPENCODE_FIXTURE_MODE"] = "secret-stderr"
+    env["OPENCODE_FIXTURE_FAMILY"] = "glm"
+    env["OPENCODE_FIXTURE_API_KEY_ENV"] = "OPENCODE_API_KEY"
+    env["OPENCODE_BASE_URL"] = "https://api.zai.example/v1"
+    env["OPENCODE_API_KEY"] = "fixture-api-key"
+    did = f"s3-wrapper-{case_name}"
+    proc = subprocess.run(
+        [
+            "bash",
+            str(DISPATCH),
+            "--family",
+            "glm",
+            "--expected-cli",
+            "opencode",
+            "--lens",
+            "peer",
+            "--prompt-file",
+            rel(prompt),
+            "--model",
+            MODEL,
+            "--dispatch-id",
+            did,
+            "--artifact-path",
+            rel(artifact),
+            "--intent-file",
+            rel(intent),
+            "--result-file",
+            rel(result),
+            "--cli-binary",
+            str(stub),
+            "--test-mode",
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    if proc.returncode == 0:
+        print("  PASS wrapper secret-stderr rc=0")
+    else:
+        print(f"  FAIL wrapper secret-stderr rc={proc.returncode}")
+        print(f"    stdout: {proc.stdout[:500]}")
+        print(f"    stderr: {proc.stderr[:500]}")
+        failures.append("wrapper-secret-stderr-rc")
+        return
+    row = _load_single_row(result)
+    if row is None:
+        print("  FAIL wrapper secret-stderr missing single result row")
+        failures.append("wrapper-secret-stderr-result")
+        return
+    stderr_path = str(row.get("stderr_path") or "")
+    stderr_file = ROOT / stderr_path
+    raw_stderr = ROOT / stderr_path.replace(".stderr.redacted.txt", ".stderr.txt")
+    problems = []
+    if not stderr_path.endswith(".stderr.redacted.txt"):
+        problems.append(f"stderr_path={stderr_path!r}")
+    if not stderr_file.is_file():
+        problems.append("redacted stderr file missing")
+    elif row.get("stderr_hash") != result_sha(stderr_file):
+        problems.append("stderr_hash mismatch")
+    elif "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_QWERTY" in stderr_file.read_text(encoding="utf-8"):
+        problems.append("redacted stderr still contains high-entropy token")
+    if raw_stderr.exists():
+        problems.append("raw stderr file still exists")
+    if problems:
+        print(f"  FAIL wrapper secret-stderr redaction: {problems}")
+        failures.append("wrapper-secret-stderr-redaction")
+    else:
+        print("  PASS wrapper secret-stderr records sanitized stderr artifact")
+    run_verified(failures, "wrapper-secret-stderr-verify", 0, intent, result)
 
 
 def run_wrapper_invalid_intent_case(
@@ -2244,6 +2344,7 @@ def main() -> int:
             diagnostic="must stay within QWEN lineage",
         )
         run_wrapper_case(failures, tmp_root, stub, "happy", 0, None)
+        run_wrapper_secret_stderr_case(failures, tmp_root, stub)
         for klass in (
             "missing-auth",
             "auth-401-403",

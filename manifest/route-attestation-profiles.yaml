@@ -1,0 +1,51 @@
+---
+# S6a named route attestation profiles.
+#
+# Profiles are framework-owned trust gates, not operator route
+# configuration. A route may derive attested-third-party strict-P3
+# eligibility only when a verifier matches one of these profiles and
+# validates the required same-capture evidence.
+profiles:
+  - profile_id: neuralwatt-opencode-glm-5-2-v1
+    status: active
+    family: glm
+    serving_provider: neuralwatt
+    execution_cli: opencode
+    wire_protocol: openai-compatible
+    evidence_trust_tier: attested-third-party
+    allowed_model_ids:
+      - glm-5.2
+    endpoint_origin_label: neuralwatt
+    router_substrate: null
+    opencode_provider_id: neuralwatt
+    opencode_model_ref: neuralwatt/glm-5.2
+    opencode_base_url_env: NEURALWATT_BASE_URL
+    opencode_api_key_env: NEURALWATT_API_KEY
+    required_command_env_redacted:
+      NEURALWATT_BASE_URL: "<redacted:env>"
+      NEURALWATT_API_KEY: "<redacted:env>"
+    required_provider_config_redacted:
+      provider_id: neuralwatt
+      model_ref: neuralwatt/glm-5.2
+      options:
+        baseURL: "<redacted>"
+        baseURL_env: NEURALWATT_BASE_URL
+        apiKey: "<redacted:env>"
+        apiKey_env: NEURALWATT_API_KEY
+    allowed_artifact_sources:
+      - worker_file
+      - raw_transcript_promoted
+      - opencode_written_file_promoted
+    required_live_probe_bindings:
+      - producer
+      - family
+      - model_id
+      - artifact_source
+      - captured_at
+      - prompt_sha256
+      - artifact_sha256
+    live_probe_producer: dispatch-family-review.sh
+    explicit_exclusions:
+      - router_substrate
+      - model_ref_slash_laundering
+      - provider_cardinality_multiplication

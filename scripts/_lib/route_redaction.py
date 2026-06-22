@@ -257,6 +257,7 @@ RECORD_PATH_FIELDS = frozenset({
     "blocked_evidence_path",
     "dispatch_intent_path",
     "dispatch_result_path",
+    "evidence_artifact_path",
     "expected_artifact",
     # F38: repo-relative path of the OpenCode-written sibling file the
     # wrapper validated + promoted. A declared path field (like
@@ -277,6 +278,8 @@ RECORD_PATH_FIELDS = frozenset({
 })
 RECORD_HIGH_ENTROPY_SUPPRESSED_FIELDS = frozenset({
     "capture_id",
+    "producer",
+    "run_id",
     "superseded_by_capture_id",
     "supersedes_capture_ids",
 })
@@ -715,6 +718,91 @@ def scan_text_for_secrets(text, label):
             problems.append(f"secret-redaction: unredacted high-entropy token in {label}")
             break
     return problems
+
+
+def _status_markers_for_stream(text):
+    markers = []
+    checks = (
+        ("429", r"(?i)(^|[^0-9])429([^0-9]|$)|too many requests|rate.?limit|quota.?exceeded|RESOURCE_EXHAUSTED"),
+        ("401/403", r"(?i)\b(401|403|unauthori[sz]ed|forbidden|invalid api key|authentication failed|permission denied)\b"),
+        ("404", r"(?i)\b(404|not found|model not found|unknown model)\b"),
+        ("5xx", r"(?i)\b(500|501|502|503|504|server error|bad gateway|service unavailable|gateway timeout|internal error)\b"),
+        ("timeout", r"(?i)\b(timed out|timeout|deadline exceeded|etimedout|context deadline)\b"),
+    )
+    for label, pattern in checks:
+        if re.search(pattern, text):
+            markers.append(label)
+    return markers
+
+
+def _safe_route_stream_summary(text):
+    markers = _status_markers_for_stream(text)
+    lines = ["[redacted route stderr: secret-like content removed]"]
+    if markers:
+        lines.append("signals: " + ", ".join(markers))
+    return "\n".join(lines) + "\n"
+
+
+def sanitize_text_for_route_stream(text, label="route stderr"):
+    """Return a persisted route stream that passes the strict redaction scan.
+
+    The wrapper can inspect raw child stderr transiently for classification,
+    but route records must not bind to raw secret-like streams. This helper
+    redacts known secret/token shapes and high-entropy tokens, then asks the
+    existing detector to prove the persisted text is clean. If the proof fails,
+    it falls back to a short status-marker summary.
+    """
+    if not isinstance(text, str) or not text:
+        return ""
+    sanitized = text.replace("\r", "")
+
+    def redact_env(match):
+        name = match.group(1)
+        if is_secret_key(name):
+            return f"{name}=<redacted:secret>"
+        return match.group(0)
+
+    def redact_url(match):
+        value = match.group(0)
+        if _url_secret_problem(value):
+            return "<redacted:url>"
+        return value
+
+    sanitized = ENV_ASSIGN_RE.sub(redact_env, sanitized)
+    sanitized = URL_RE.sub(redact_url, sanitized)
+    sanitized = BEARER_RE.sub("Bearer <redacted:secret>", sanitized)
+    for regex, replacement in (
+        (SK_RE, "<redacted:secret>"),
+        (GITHUB_RE, "<redacted:secret>"),
+        (GITLAB_RE, "<redacted:secret>"),
+        (SLACK_RE, "<redacted:secret>"),
+        (GOOGLE_OAUTH_RE, "<redacted:secret>"),
+        (AWS_ACCESS_KEY_RE, "<redacted:secret>"),
+        (JWT_RE, "<redacted:secret>"),
+    ):
+        sanitized = regex.sub(replacement, sanitized)
+
+    def redact_high_entropy(match):
+        token = match.group(0)
+        if _looks_like_benign_file_token(token):
+            return token
+        if _looks_like_safe_digest(token, allow_bare=True):
+            return token
+        if _high_entropy_problem(token, allow_bare_digest=True):
+            return "<redacted:secret>"
+        threshold = 4.0 if len(token) >= 40 else 4.2
+        if _entropy(token) >= threshold:
+            return "<redacted:secret>"
+        return token
+
+    sanitized = HIGH_ENTROPY_TOKEN_RE.sub(redact_high_entropy, sanitized)
+    if not scan_text_for_secrets(sanitized, label):
+        return sanitized
+
+    summary = _safe_route_stream_summary(text)
+    if scan_text_for_secrets(summary, label):
+        return "[redacted route stderr]\n"
+    return summary
 
 
 def _safe_endpoint_hash(value):

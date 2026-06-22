@@ -285,9 +285,13 @@ Initial vocabulary for review:
 | `self-asserted-router` | Generic router or arbitrary base URL whose endpoint self-asserts model/provider identity. | Not eligible; advisory/dogfood only. |
 | `legacy-unattested` | Historical or weaker receipts without the new fields or trust proof. | Not eligible through this field; preserve existing legacy gates only. |
 
-No `attested-third-party` mechanism exists today. Until one is designed and
-reviewed, OpenCode and Claude Code Router routes to arbitrary providers should
-default to `self-asserted-router`.
+S6a introduces the first `attested-third-party` mechanism as a named
+GLM/Neuralwatt/OpenCode profile:
+`neuralwatt-opencode-glm-5-2-v1`. That profile is narrow and
+verifier-matched, and its live evidence is bound through a hash-checked
+external probe sidecar produced by `dispatch-family-review.sh` for the
+same completed capture. OpenCode routes to arbitrary providers and Claude
+Code Router routes still default to `self-asserted-router`.
 
 Executable provenance wins when the CLI and serving route disagree. A
 first-party CLI pointed at a foreign or provider-compatible endpoint is not
@@ -424,10 +428,12 @@ The S3 implementation proves:
 - Provider cardinality does not derive from `opencode` or
   `serving_provider`; it remains family-derived.
 - Neuralwatt/OpenCode dogfood does not make broad OpenAI-compatible routes
-  strict-P3 eligible; strict promotion remains S6.
+  strict-P3 eligible; S6a promotes only the named
+  `neuralwatt-opencode-glm-5-2-v1` profile after verifier-matched
+  dispatcher-produced sidecar-backed attestation evidence.
 
 OpenCode must not become a family. It is a receipt-producing execution CLI.
-Until independent attestation exists, arbitrary OpenAI-compatible OpenCode
+Even with S6a in place, arbitrary OpenAI-compatible OpenCode
 routes remain `self-asserted-router` and therefore not strict-P3 eligible.
 
 ## 7. Claude Code Router Exploration
@@ -649,13 +655,16 @@ Recommended follow-up slices after proposal approval:
    `family: glm`, `serving_provider: neuralwatt`, `expected_cli: opencode`,
    Neuralwatt env/config redaction, GLM slash-laundering rejection, mocked
    fixture coverage, and a skipped-unless-configured live probe. The route
-   remains `self-asserted-router` and recommendation-only.
+   remains `self-asserted-router` and recommendation-only unless S6a's named
+   `neuralwatt-opencode-glm-5-2-v1` attestation profile verifies it.
 6. **Claude Code Router exploration:** still S5; probe whether router-mediated
    Claude Code can satisfy executable provenance and verdict-shape requirements,
    remaining lower-trust by default.
-7. **Strict-P3 promotion slice:** still S6; only after a real strict-P3 review board,
-   independent attestation design, and named substrate fixture matrix should
-   any non-first-party router path become strict-P3 eligible.
+7. **Strict-P3 promotion slice:** S6a implements the first named attestation
+   profile for GLM/Neuralwatt/OpenCode. It remains draft/blocking without a
+   successful live Neuralwatt dispatch that produced dispatcher sidecar
+   evidence and a strict-P3-capable review board; generic non-first-party/router
+   paths stay non-strict.
 
 Do not add the route profile as an S2.5 runtime slice in v1.x. Route profiles,
 first-run setup questions, role capability matching, connector/model fallback,

@@ -501,6 +501,8 @@ files co-located with the deliverable's review-board:
       serving_provider:              <anthropic|google|openai|...> | null  # S1 optional: compliance/data-boundary metadata only; never cardinality
       wire_protocol:                 <anthropic-native|google-native|openai-compatible|...> | null  # S1 optional transport metadata; never cardinality
       evidence_trust_tier:           <first-party-native|attested-third-party|self-asserted-router|legacy-unattested> | null  # S1 optional stored tier; verifier derives/clamps effective tier
+      route_attestation_profile_id:  <profile-id> | null  # S6a optional; verifier-matched named profile for attested-third-party only
+      route_attestation_evidence:    {live_probe: {...}} | null  # S6a optional; dispatcher-produced sidecar evidence binding profile/model/hash metadata
       command_env_redacted:          {OPENAI_API_KEY: <redacted:env>, ...} | null  # S2 optional parsed env snapshot; secret keys require explicit redaction markers
       provider_config_redacted:      {...} | null  # S2 optional parsed config snapshot; verifiers reject secret-shaped values and raw secret-bearing URLs
       endpoint_origin_redacted:      true | null   # S2 default for non-first-party/router origins; raw endpoint is not stored
@@ -531,7 +533,7 @@ files co-located with the deliverable's review-board:
       started_at:                    <iso-8601 UTC>
       ended_at:                      <iso-8601 UTC>
       raw_output_path:               review-board/.raw/<capture-id>.raw.txt   # bundle-rel (legacy) OR <artifact_root>/.raw/<capture-id>.raw.txt (v1.4 M8)
-      stderr_path:                   review-board/.raw/<capture-id>.stderr.txt
+      stderr_path:                   review-board/.raw/<capture-id>.stderr.txt  # route-aware wrappers may use <capture-id>.stderr.redacted.txt
       # v1.4+ M5 provider-capacity fallback provenance. These fields are
       # always present. fallback_attempts[] always includes the
       # primary attempt; fallback_reason is "none" when no fallback was
@@ -600,11 +602,12 @@ files co-located with the deliverable's review-board:
       superseded_at:                 <iso-8601 UTC> | absent
   ```
 
-  **Issue #61 redispatch evidence rule (v1.10.1+).** Prompt, raw
-  stdout, and raw stderr bytes are immutable per execution. The wrapper
-  always copies the prompt to `.prompts/<capture-id>.md`, writes
-  stdout/stderr to `.raw/<capture-id>.*`, and records `capture_id`,
-  `round`, `stderr_path`, and `stderr_hash` in the result row. Legacy
+  **Issue #61 redispatch evidence rule (v1.10.1+).** Prompt and raw
+  stdout bytes are immutable per execution; route-aware wrappers may
+  record sanitized stderr artifacts instead of raw secret-like stderr.
+  The wrapper always copies the prompt to `.prompts/<capture-id>.md`,
+  writes stdout/stderr evidence to `.raw/<capture-id>.*`, and records
+  `capture_id`, `round`, `stderr_path`, and `stderr_hash` in the result row. Legacy
   rows without `capture_id` remain valid and are interpreted as
   `capture_id == dispatch_id`, but duplicate active rows for one
   `dispatch_id` are rejected. A `superseded_by_capture_id` row must
@@ -1247,6 +1250,40 @@ opencode_base_url_env: NEURALWATT_BASE_URL
 opencode_api_key_env: NEURALWATT_API_KEY
 endpoint_origin_label: neuralwatt
 ```
+
+The accepted S6a Neuralwatt/GLM attested tuple is deliberately narrower
+than the S4 advisory tuple:
+
+```yaml
+family: glm
+expected_provider: glm
+expected_cli: opencode
+expected_model: glm-5.2
+serving_provider: neuralwatt
+wire_protocol: openai-compatible
+evidence_trust_tier: attested-third-party
+route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+opencode_provider_id: neuralwatt
+opencode_model_ref: neuralwatt/glm-5.2
+opencode_base_url_env: NEURALWATT_BASE_URL
+opencode_api_key_env: NEURALWATT_API_KEY
+endpoint_origin_label: neuralwatt
+```
+
+S6a does not promote generic OpenAI-compatible routes. A stored
+`evidence_trust_tier: attested-third-party` is strict-P3 eligible only
+when the verifier matches `route_attestation_profile_id` against
+`manifest/route-attestation-profiles.yaml`, validates the exact tuple,
+checks redacted Neuralwatt env/config metadata, and binds
+`route_attestation_evidence.live_probe` to an adopter-root-relative
+live-probe sidecar by path/hash. The sidecar is produced by
+`dispatch-family-review.sh` during the same completed capture; the
+sidecar and row must both bind the same producer, status, profile id,
+family, model id, artifact source, captured_at, prompt hash, and
+artifact hash. This is local
+hash-consistency evidence, not a signed attestation envelope. Claude
+Code Router remains lower-trust unless a future named profile explicitly
+attests it.
 
 The wrapper owns argv and invokes:
 

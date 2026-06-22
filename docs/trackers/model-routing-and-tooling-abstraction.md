@@ -313,3 +313,23 @@ coarse/redacted router signals and skips cleanly unless an operator opts into
 live probing. Claude Code Router is not a model family, not a serving-provider
 cardinality source, and not a default route. S6 remains the only path for any
 strict-P3 promotion of router-mediated evidence.
+
+S6a strict-P3 route attestation is implemented on
+`codex/model-routing-strict-p3-attestation` as a named-profile gate for the
+single GLM/Neuralwatt/OpenCode tuple
+`neuralwatt-opencode-glm-5-2-v1`. The profile lives in
+`manifest/route-attestation-profiles.yaml`; `scripts/_lib/route_attestation.py`
+matches the exact tuple, redacted Neuralwatt env/config metadata, endpoint
+audit data, allowed artifact source, and same-capture live-probe bindings from
+a hash-checked external sidecar produced by `dispatch-family-review.sh`.
+`route_trust.py` treats
+`attested-third-party` as strict-P3 eligible only when that profile validation
+succeeds and clamps failed attestation back to `self-asserted-router`; stored
+trust-tier claims without a valid profile still fail or remain advisory.
+`dispatch-family-review.sh` may append strict receipts only for the attested
+profile, while generic OpenCode routes and Claude Code Router remain
+`self-asserted-router`. Fixture coverage is in
+`examples/model-routing-strict-p3-attestation-fixture.py`. Live Neuralwatt
+evidence is still environment-gated; if `NEURALWATT_BASE_URL`,
+`NEURALWATT_API_KEY`, or `opencode` is unavailable, the PR must remain draft
+and must not claim `strict_p3_review_complete`.
