@@ -43,6 +43,13 @@
 #     as additive redaction evidence. Verifiers enforce redaction and
 #     endpoint-origin audit semantics without changing receipt
 #     cardinality.
+#   - S6a strict-P3 route attestation: no schema-version bump. Receipts
+#     may optionally carry a framework-owned
+#     `route_attestation_profile_id` and structured
+#     `route_attestation_evidence` alongside OpenCode route metadata.
+#     Verifiers match these fields against
+#     `manifest/route-attestation-profiles.yaml`; stored
+#     `attested-third-party` cannot promote itself.
 #   - v4 (issue #64 item 7, v1.11.0): adds an optional top-level
 #     `supplemental_reviews[]` array carrying hash-bound records of
 #     SUPPLEMENTAL same-provider review passes (e.g., the
@@ -171,6 +178,12 @@ properties:
           - evidence_trust_tier
         router_substrate:
           - evidence_trust_tier
+        route_attestation_profile_id:
+          - evidence_trust_tier
+          - route_attestation_evidence
+        route_attestation_evidence:
+          - evidence_trust_tier
+          - route_attestation_profile_id
         endpoint_origin_public_url:
           - endpoint_origin_public
           - endpoint_origin_hash
@@ -271,6 +284,14 @@ properties:
           type: string
           pattern: "^[a-z][a-z0-9._-]*$"
 
+        model_id:
+          description: |
+            Optional logical model id for named route attestation
+            receipts. S6a uses this to bind the GLM/Neuralwatt/OpenCode
+            profile to `glm-5.2`; it is not a family/cardinality axis.
+          type: string
+          minLength: 1
+
         serving_provider:
           description: |
             Optional lowercase metadata token naming the infrastructure
@@ -320,6 +341,47 @@ properties:
             - attested-third-party
             - self-asserted-router
             - legacy-unattested
+
+        route_attestation_profile_id:
+          description: |
+            Optional S6a framework-owned named route attestation profile
+            id. Present only when evidence_trust_tier is
+            attested-third-party. The verifier matches this id against
+            manifest/route-attestation-profiles.yaml and rejects unknown
+            or tuple-mismatched profiles.
+          type: string
+          pattern: "^[a-z][a-z0-9._-]*$"
+
+        route_attestation_evidence:
+          description: |
+            Optional structured S6a attestation evidence. For the
+            initial GLM/Neuralwatt/OpenCode profile this contains a
+            live_probe block binding the same capture by family,
+            model_id, artifact_source, captured_at, prompt_sha256, and
+            artifact_sha256. Missing or stale/mismatched evidence is
+            not strict-P3 eligible.
+          type: object
+          additionalProperties: true
+
+        opencode_model_ref:
+          description: Optional OpenCode provider/model reference for attested third-party route receipts.
+          type: string
+          minLength: 1
+
+        opencode_provider_id:
+          description: Optional OpenCode provider id for attested third-party route receipts.
+          type: string
+          pattern: "^[a-z][a-z0-9._-]*$"
+
+        opencode_base_url_env:
+          description: Optional env-var name holding the OpenCode provider base URL.
+          type: string
+          pattern: "^[A-Z][A-Z0-9_]*$"
+
+        opencode_api_key_env:
+          description: Optional env-var name holding the OpenCode provider API key.
+          type: string
+          pattern: "^[A-Z][A-Z0-9_]*$"
 
         command_env_redacted:
           description: |

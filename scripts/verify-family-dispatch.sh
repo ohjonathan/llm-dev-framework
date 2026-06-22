@@ -1550,12 +1550,21 @@ for d in dispatches:
             file=sys.stderr,
         )
         sys.exit(1)
+    opencode_attested_route = (
+        fam == "glm"
+        and exp_cli == "opencode"
+        and not advisory_only
+        and str(d.get("evidence_trust_tier") or "") == "attested-third-party"
+        and str(d.get("route_attestation_profile_id") or "") == "neuralwatt-opencode-glm-5-2-v1"
+    )
     if exp_cli == "opencode" and not (
-        fam in {"glm", "qwen"} and advisory_only and advisory_mode == "route"
+        (fam in {"glm", "qwen"} and advisory_only and advisory_mode == "route")
+        or opencode_attested_route
     ):
         print(
             f"FAIL opencode-advisory-route: {did} — expected_cli=opencode requires "
-            "family in {glm,qwen}, advisory_only=true, and advisory_mode='route'",
+            "family in {glm,qwen}, advisory_only=true, and advisory_mode='route', "
+            "or the named S6a attested GLM/Neuralwatt/OpenCode profile",
             file=sys.stderr,
         )
         sys.exit(1)
@@ -1636,6 +1645,13 @@ for d in dispatches:
         and d.get("advisory_only") is True
         and str(d.get("advisory_mode") or "") == "route"
     )
+    p14_opencode_attested_route = (
+        fam == "glm"
+        and str(d.get("expected_cli") or "").lower() == "opencode"
+        and d.get("advisory_only") is not True
+        and str(d.get("evidence_trust_tier") or "") == "attested-third-party"
+        and str(d.get("route_attestation_profile_id") or "") == "neuralwatt-opencode-glm-5-2-v1"
+    )
     p14_ccr_advisory_route = (
         str(fam or "").lower() == "glm"
         and str(d.get("expected_cli") or "").lower() == "claude"
@@ -1651,6 +1667,17 @@ for d in dispatches:
             print(
                 f"FAIL p14-model-pin: {did} — OpenCode advisory route "
                 f"expected_model={exp_model!r} is not in {fam.upper()} lineage",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        continue
+    if p14_opencode_attested_route:
+        # S6a admits exactly one named third-party route profile. It remains
+        # family/cardinality-derived from GLM, never from Neuralwatt/OpenCode.
+        if exp_model != "glm-5.2":
+            print(
+                f"FAIL p14-model-pin: {did} — S6a attested OpenCode route "
+                "requires expected_model='glm-5.2'",
                 file=sys.stderr,
             )
             sys.exit(1)
@@ -2015,6 +2042,14 @@ for d in dispatches:
         and str(fam or "").lower() in {"glm", "qwen"}
         and str(exp_cli or "").lower() == "opencode"
     )
+    opencode_attested_route_intent = (
+        not advisory_only
+        and str(fam or "").lower() == "glm"
+        and str(exp_cli or "").lower() == "opencode"
+        and str(d.get("evidence_trust_tier") or "") == "attested-third-party"
+        and str(d.get("route_attestation_profile_id") or "") == "neuralwatt-opencode-glm-5-2-v1"
+    )
+    opencode_route_intent = opencode_advisory_route_intent or opencode_attested_route_intent
     ccr_advisory_route_intent = (
         advisory_only
         and advisory_mode == "route"
@@ -2064,7 +2099,7 @@ for d in dispatches:
     )
     if advisory_mode == "route" and not advisory_only:
         metadata_problems.append("advisory_mode='route' requires advisory_only=true")
-    if opencode_advisory_route_intent:
+    if opencode_route_intent:
         opencode_intent = d.get("opencode") or {}
         if not isinstance(opencode_intent, dict):
             opencode_intent = {}
@@ -2094,14 +2129,22 @@ for d in dispatches:
             or opencode_intent.get("endpoint_origin_label")
             or ""
         )
-        if not advisory_reason:
+        if opencode_advisory_route_intent and not advisory_reason:
             metadata_problems.append("OpenCode advisory route requires advisory_reason")
+        if opencode_attested_route_intent:
+            if advisory_mode:
+                metadata_problems.append("S6a attested OpenCode route must not use advisory_mode")
+            if exp_model != "glm-5.2":
+                metadata_problems.append("S6a attested OpenCode route requires expected_model=glm-5.2")
         if str(d.get("serving_provider") or "").strip() == "":
-            metadata_problems.append("OpenCode advisory route requires serving_provider")
+            metadata_problems.append("OpenCode route requires serving_provider")
         if d.get("wire_protocol") != "openai-compatible":
-            metadata_problems.append("OpenCode advisory route requires wire_protocol: openai-compatible")
-        if d.get("evidence_trust_tier") != "self-asserted-router":
-            metadata_problems.append("OpenCode advisory route requires evidence_trust_tier: self-asserted-router")
+            metadata_problems.append("OpenCode route requires wire_protocol: openai-compatible")
+        expected_trust_tier = "attested-third-party" if opencode_attested_route_intent else "self-asserted-router"
+        if d.get("evidence_trust_tier") != expected_trust_tier:
+            metadata_problems.append(f"OpenCode route requires evidence_trust_tier: {expected_trust_tier}")
+        if opencode_attested_route_intent and str(d.get("route_attestation_profile_id") or "") != "neuralwatt-opencode-glm-5-2-v1":
+            metadata_problems.append("S6a attested OpenCode route requires route_attestation_profile_id=neuralwatt-opencode-glm-5-2-v1")
         if str(exp_provider or "").lower() == "opencode":
             metadata_problems.append("OpenCode advisory route expected_provider must be the model family/provider, not opencode")
         if str(exp_provider or "").lower() == "neuralwatt":
@@ -2133,7 +2176,9 @@ for d in dispatches:
                 metadata_problems.append("family=glm Neuralwatt OpenCode advisory route requires opencode_api_key_env=NEURALWATT_API_KEY")
             if str(opencode_endpoint_label_intent or "").lower() != "neuralwatt":
                 metadata_problems.append("family=glm Neuralwatt OpenCode advisory route requires endpoint_origin_label=neuralwatt")
-        if superseded_by:
+        if opencode_attested_route_intent and not glm_neuralwatt_intent:
+            metadata_problems.append("S6a attested OpenCode route must match the GLM/Neuralwatt/OpenCode profile tuple")
+        if opencode_advisory_route_intent and superseded_by:
             metadata_problems.append("OpenCode advisory route must not use superseded_by_dispatch_id; it is non-gating route evidence")
     elif ccr_advisory_route_intent:
         if not advisory_reason:
@@ -2884,11 +2929,17 @@ for d in dispatches:
         wire_protocol=res.get("wire_protocol"),
         stored_tier=res.get("evidence_trust_tier"),
         router_substrate=res.get("router_substrate"),
+        route_attestation_profile_id=res.get("route_attestation_profile_id"),
+        route_attestation_evidence=res.get("route_attestation_evidence"),
+        record=res,
     )
     for trust_problem in route_trust["problems"]:
         add_problem(
             f"route-trust: {trust_problem}",
-            advisory_ok=(trust_problem == ATTESTED_THIRD_PARTY_S1_PROBLEM),
+            advisory_ok=(
+                trust_problem == ATTESTED_THIRD_PARTY_S1_PROBLEM
+                or trust_problem.startswith("route-attestation:")
+            ),
         )
     if (
         route_trust["explicit_or_route"]
@@ -2921,6 +2972,22 @@ for d in dispatches:
         and bool(res.get("endpoint_origin_hash"))
         and bool(res.get("endpoint_origin_label"))
     )
+    result_is_opencode_attested_route = (
+        opencode_attested_route_intent
+        and str(res.get("family") or "").lower() == "glm"
+        and str(res.get("execution_provider") or "").lower() == "glm"
+        and str(res.get("execution_cli") or "").lower() == "opencode"
+        and str(res.get("serving_provider") or "").strip().lower() == "neuralwatt"
+        and res.get("wire_protocol") == "openai-compatible"
+        and res.get("evidence_trust_tier") == "attested-third-party"
+        and str(res.get("route_attestation_profile_id") or "") == "neuralwatt-opencode-glm-5-2-v1"
+        and (
+            res.get("endpoint_origin_redacted") is True
+            or res.get("endpoint_origin_public") is True
+        )
+        and bool(res.get("endpoint_origin_hash"))
+        and str(res.get("endpoint_origin_label") or "").strip().lower() == "neuralwatt"
+    )
     result_is_ccr_advisory_route = (
         ccr_advisory_route_intent
         and str(res.get("family") or "").lower() == str(fam or "").lower()
@@ -2950,13 +3017,14 @@ for d in dispatches:
     )
     if _f38_promoted:
         if not (
-            result_is_opencode_advisory_route
+            (result_is_opencode_advisory_route or result_is_opencode_attested_route)
             and res.get("opencode_advisory_route") is True
         ):
-            add_problem(
-                "F38: artifact_source=opencode_written_file_promoted is only valid "
-                "on a verified OpenCode advisory route"
-            )
+            if not result_is_opencode_attested_route:
+                add_problem(
+                    "F38: artifact_source=opencode_written_file_promoted is only valid "
+                    "on a verified OpenCode advisory route or S6a attested route"
+                )
         if res_status != "completed":
             add_problem(
                 "F38: artifact_source=opencode_written_file_promoted requires status=completed"
@@ -3004,17 +3072,22 @@ for d in dispatches:
             "artifact_source=opencode_written_file_promoted"
         )
     if str(exp_cli or "").lower() == "opencode" or str(res.get("execution_cli") or "").lower() == "opencode":
-        if not result_is_opencode_advisory_route:
+        if not (result_is_opencode_advisory_route or result_is_opencode_attested_route):
             add_problem(
                 f"OpenCode route must be family={fam}, execution_provider={fam}, "
-                "intent.expected_cli/result.execution_cli=opencode, advisory_mode=route, "
-                "wire_protocol=openai-compatible, evidence_trust_tier=self-asserted-router, "
-                "and endpoint audit metadata present"
+                "intent.expected_cli/result.execution_cli=opencode, "
+                "wire_protocol=openai-compatible, endpoint audit metadata present, "
+                "and either advisory self-asserted-router route metadata or the "
+                "named S6a attested profile"
             )
         if res.get("evidence_trust_tier") == "first-party-native":
-            add_problem("OpenCode advisory route cannot assert first-party-native trust")
-        if res.get("opencode_advisory_route") is not True:
+            add_problem("OpenCode route cannot assert first-party-native trust")
+        if result_is_opencode_advisory_route and res.get("opencode_advisory_route") is not True:
             add_problem("OpenCode advisory result missing opencode_advisory_route=true")
+        if result_is_opencode_attested_route and res.get("opencode_advisory_route") is True:
+            add_problem("S6a attested OpenCode result must not mark opencode_advisory_route=true")
+        if result_is_opencode_attested_route and not isinstance(res.get("route_attestation_evidence"), dict):
+            add_problem("S6a attested OpenCode result missing route_attestation_evidence")
         if not res.get("opencode_model_ref"):
             add_problem("OpenCode advisory result missing opencode_model_ref")
         opencode_provider_raw = str(res.get("opencode_provider_id") or "").strip()
@@ -3992,6 +4065,11 @@ for d in dispatches:
                         and accepted_stem == "opencode"
                         and result_is_opencode_advisory_route
                     )
+                    is_opencode_attested_route = (
+                        exp_prov == str(fam or "").lower()
+                        and accepted_stem == "opencode"
+                        and result_is_opencode_attested_route
+                    )
                     is_ccr_advisory_route = (
                         exp_prov == str(fam or "").lower()
                         and accepted_stem == "claude"
@@ -4001,6 +4079,7 @@ for d in dispatches:
                         is_gpt_via_codex
                         or is_gemini_via_agy_substrate
                         or is_opencode_advisory_route
+                        or is_opencode_attested_route
                         or is_ccr_advisory_route
                     ):
                         add_problem(

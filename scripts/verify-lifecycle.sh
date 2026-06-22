@@ -1800,9 +1800,15 @@ for (phase, role, fam) in expected:
         wire_protocol=r.get("wire_protocol"),
         stored_tier=r.get("evidence_trust_tier"),
         router_substrate=r.get("router_substrate"),
+        route_attestation_profile_id=r.get("route_attestation_profile_id"),
+        route_attestation_evidence=r.get("route_attestation_evidence"),
+        record=r,
     )
     for trust_problem in receipt_trust["problems"]:
-        if sc is not True and trust_problem == ATTESTED_THIRD_PARTY_S1_PROBLEM:
+        if sc is not True and (
+            trust_problem == ATTESTED_THIRD_PARTY_S1_PROBLEM
+            or trust_problem.startswith("route-attestation:")
+        ):
             continue
         problems.append(
             f"route-trust: receipt {key} round={rnd} {trust_problem}"
@@ -2183,9 +2189,15 @@ for (phase, role, fam) in expected:
                 wire_protocol=matching.get("wire_protocol"),
                 stored_tier=matching.get("evidence_trust_tier"),
                 router_substrate=matching.get("router_substrate"),
+                route_attestation_profile_id=matching.get("route_attestation_profile_id"),
+                route_attestation_evidence=matching.get("route_attestation_evidence"),
+                record=matching,
             )
             for trust_problem in dispatch_trust["problems"]:
-                if sc is not True and trust_problem == ATTESTED_THIRD_PARTY_S1_PROBLEM:
+                if sc is not True and (
+                    trust_problem == ATTESTED_THIRD_PARTY_S1_PROBLEM
+                    or trust_problem.startswith("route-attestation:")
+                ):
                     continue
                 problems.append(
                     f"route-trust: dispatch result for receipt {key} "

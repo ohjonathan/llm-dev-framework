@@ -501,6 +501,8 @@ files co-located with the deliverable's review-board:
       serving_provider:              <anthropic|google|openai|...> | null  # S1 optional: compliance/data-boundary metadata only; never cardinality
       wire_protocol:                 <anthropic-native|google-native|openai-compatible|...> | null  # S1 optional transport metadata; never cardinality
       evidence_trust_tier:           <first-party-native|attested-third-party|self-asserted-router|legacy-unattested> | null  # S1 optional stored tier; verifier derives/clamps effective tier
+      route_attestation_profile_id:  <profile-id> | null  # S6a optional; verifier-matched named profile for attested-third-party only
+      route_attestation_evidence:    {live_probe: {...}} | null  # S6a optional; same-capture live evidence binding profile/model/hash metadata
       command_env_redacted:          {OPENAI_API_KEY: <redacted:env>, ...} | null  # S2 optional parsed env snapshot; secret keys require explicit redaction markers
       provider_config_redacted:      {...} | null  # S2 optional parsed config snapshot; verifiers reject secret-shaped values and raw secret-bearing URLs
       endpoint_origin_redacted:      true | null   # S2 default for non-first-party/router origins; raw endpoint is not stored
@@ -1247,6 +1249,35 @@ opencode_base_url_env: NEURALWATT_BASE_URL
 opencode_api_key_env: NEURALWATT_API_KEY
 endpoint_origin_label: neuralwatt
 ```
+
+The accepted S6a Neuralwatt/GLM attested tuple is deliberately narrower
+than the S4 advisory tuple:
+
+```yaml
+family: glm
+expected_provider: glm
+expected_cli: opencode
+expected_model: glm-5.2
+serving_provider: neuralwatt
+wire_protocol: openai-compatible
+evidence_trust_tier: attested-third-party
+route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+opencode_provider_id: neuralwatt
+opencode_model_ref: neuralwatt/glm-5.2
+opencode_base_url_env: NEURALWATT_BASE_URL
+opencode_api_key_env: NEURALWATT_API_KEY
+endpoint_origin_label: neuralwatt
+```
+
+S6a does not promote generic OpenAI-compatible routes. A stored
+`evidence_trust_tier: attested-third-party` is strict-P3 eligible only
+when the verifier matches `route_attestation_profile_id` against
+`manifest/route-attestation-profiles.yaml`, validates the exact tuple,
+checks redacted Neuralwatt env/config metadata, and binds
+`route_attestation_evidence.live_probe` to the same capture by family,
+model id, artifact source, captured_at, prompt hash, and artifact hash.
+Claude Code Router remains lower-trust unless a future named profile
+explicitly attests it.
 
 The wrapper owns argv and invokes:
 

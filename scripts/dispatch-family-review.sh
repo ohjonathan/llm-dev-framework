@@ -249,6 +249,7 @@ family_as=""
 expected_cli_override=""
 gemini_via_agy_substrate=0
 opencode_advisory_route=0
+opencode_attested_route=0
 agy_print_timeout="${LLM_DEV_AGY_TIMEOUT:-10m}"
 
 # v1.10.0 Slice 5: AGY → Gemini intent fallback contract state. Populated
@@ -392,6 +393,8 @@ fi
 intent_expected_cli=""
 intent_advisory_mode=""
 intent_advisory_only="false"
+intent_evidence_trust_tier=""
+intent_route_attestation_profile_id=""
 if [[ -f "$intent_file" ]]; then
   _p14_intent_lookup_out="$(python3 - "$intent_file" "$dispatch_id" 2>/dev/null <<'PY'
 import json
@@ -407,17 +410,21 @@ try:
                 "expected_cli": d.get("expected_cli") or "",
                 "advisory_mode": d.get("advisory_mode") or "",
                 "advisory_only": d.get("advisory_only") is True,
+                "evidence_trust_tier": d.get("evidence_trust_tier") or "",
+                "route_attestation_profile_id": d.get("route_attestation_profile_id") or "",
             }))
             sys.exit(0)
 except Exception:
     pass
-print(json.dumps({"expected_cli": "", "advisory_mode": "", "advisory_only": False}))
+print(json.dumps({"expected_cli": "", "advisory_mode": "", "advisory_only": False, "evidence_trust_tier": "", "route_attestation_profile_id": ""}))
 PY
 )" || _p14_intent_lookup_out=""
   if [[ -n "$_p14_intent_lookup_out" ]]; then
     intent_expected_cli="$(printf '%s' "$_p14_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("expected_cli") or "")' 2>/dev/null || true)"
     intent_advisory_mode="$(printf '%s' "$_p14_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("advisory_mode") or "")' 2>/dev/null || true)"
     intent_advisory_only="$(printf '%s' "$_p14_intent_lookup_out" | python3 -c 'import json,sys; print("true" if json.load(sys.stdin).get("advisory_only") is True else "false")' 2>/dev/null || echo "false")"
+    intent_evidence_trust_tier="$(printf '%s' "$_p14_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("evidence_trust_tier") or "")' 2>/dev/null || true)"
+    intent_route_attestation_profile_id="$(printf '%s' "$_p14_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("route_attestation_profile_id") or "")' 2>/dev/null || true)"
   fi
 fi
 
@@ -432,14 +439,23 @@ fi
 # --model for codex dispatch).
 if [[ "$model" != "auto" ]]; then
   p14_opencode_advisory_literal=0
+  p14_opencode_attested_literal=0
   if [[ ( "$family" == "glm" || "$family" == "qwen" ) \
      && ( "$expected_cli_override" == "opencode" || "$intent_expected_cli" == "opencode" ) \
      && "$intent_advisory_mode" == "route" \
      && "$intent_advisory_only" == "true" ]]; then
     p14_opencode_advisory_literal=1
   fi
+  if [[ "$family" == "glm" \
+     && ( "$expected_cli_override" == "opencode" || "$intent_expected_cli" == "opencode" ) \
+     && "$intent_advisory_only" != "true" \
+     && "$intent_evidence_trust_tier" == "attested-third-party" \
+     && "$intent_route_attestation_profile_id" == "neuralwatt-opencode-glm-5-2-v1" \
+     && "$model" == "glm-5.2" ]]; then
+    p14_opencode_attested_literal=1
+  fi
   if [[ -z "$orchestrator_family" ]]; then
-    if [[ "$p14_opencode_advisory_literal" == "1" ]]; then
+    if [[ "$p14_opencode_advisory_literal" == "1" || "$p14_opencode_attested_literal" == "1" ]]; then
       :
     else
     cat >&2 <<EOF
@@ -509,6 +525,7 @@ opencode_endpoint_label=""
 opencode_base_url_env=""
 opencode_api_key_env=""
 opencode_provider_id=""
+route_attestation_profile_id=""
 if [[ -f "$intent_file" ]]; then
   _intent_lookup_out="$(python3 - "$intent_file" "$dispatch_id" 2>/dev/null <<'PY'
 import sys, yaml, json
@@ -566,6 +583,7 @@ try:
                 "opencode_base_url_env": base_url_env,
                 "opencode_api_key_env": api_key_env,
                 "opencode_provider_id": provider_id,
+                "route_attestation_profile_id": d.get("route_attestation_profile_id") or "",
             }))
             sys.exit(0)
     print(json.dumps({"manifest_version": intent.get("manifest_version") or "", "expected_cli": "", "advisory_mode": "", "advisory_only": False, "legacy_execution_cli_override_reason": "", "fallback_policy": {}}))
@@ -588,6 +606,7 @@ PY
     opencode_base_url_env="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("opencode_base_url_env") or "")' 2>/dev/null || true)"
     opencode_api_key_env="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("opencode_api_key_env") or "")' 2>/dev/null || true)"
     opencode_provider_id="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("opencode_provider_id") or "")' 2>/dev/null || true)"
+    route_attestation_profile_id="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("route_attestation_profile_id") or "")' 2>/dev/null || true)"
   fi
   if [[ -z "$intent_fallback_policy_json" ]]; then
     intent_fallback_policy_json='{}'
@@ -722,7 +741,7 @@ switch_to_gemini_fallback() {
 #   --family gpt    --expected-cli codex   (ADR 0007 §4 — implicit; flag optional)
 #   --family gemini --expected-cli agy     (explicit AGY substrate)
 #   --family gemini --expected-cli gemini  (explicit legacy Gemini CLI)
-#   --family glm    --expected-cli opencode (S3 advisory OpenAI-compatible route)
+#   --family glm    --expected-cli opencode (S3 advisory or S6a named attested route)
 #   --family qwen   --expected-cli opencode (S4a Neuralwatt advisory route)
 #   --family <fam>  --expected-cli <fam>   (no-op family-native CLI for codex/claude)
 # Any other --expected-cli value is refused.
@@ -741,7 +760,13 @@ if [[ -n "$expected_cli_override" ]]; then
       gemini_via_agy_substrate=1
       ;;
     glm:opencode|qwen:opencode)
-      opencode_advisory_route=1
+      if [[ "$family" == "glm" \
+         && "$opencode_evidence_trust_tier" == "attested-third-party" \
+         && "$route_attestation_profile_id" == "neuralwatt-opencode-glm-5-2-v1" ]]; then
+        opencode_attested_route=1
+      else
+        opencode_advisory_route=1
+      fi
       ;;
     *)
       cat >&2 <<EOF
@@ -752,7 +777,7 @@ dispatch-family-review: refusing — --expected-cli '$expected_cli_override'
       --family gpt    --expected-cli codex   (implicit; ADR 0007 §4)
       --family gemini --expected-cli agy     (explicit AGY; docs/specs/v1.10.0-agy-google-dispatch-spec.md §5)
       --family gemini --expected-cli gemini  (explicit legacy Gemini CLI; Slice 5 default-flip override)
-      --family glm    --expected-cli opencode (S3 advisory OpenAI-compatible route)
+      --family glm    --expected-cli opencode (S3 advisory or S6a named attested route)
       --family qwen   --expected-cli opencode (S4a Neuralwatt advisory route)
       --family <fam>  --expected-cli <fam>   (no-op; family-native CLI)
 
@@ -775,28 +800,39 @@ elif [[ "$family" == "gemini" && "$intent_expected_cli" == "agy" ]]; then
   # for existing wrapper-maintenance fixtures and adopter tooling.
   gemini_via_agy_substrate=1
 elif [[ ( "$family" == "glm" || "$family" == "qwen" ) && "$intent_expected_cli" == "opencode" ]]; then
-  # S3: OpenCode is an advisory execution CLI substrate for a real model
-  # family. The dispatch intent, not a route profile, selects it.
-  opencode_advisory_route=1
+  # S3/S6a: OpenCode is an execution CLI substrate for a real model
+  # family. Generic routes stay advisory; only the named S6a profile may
+  # select attested-third-party.
+  if [[ "$family" == "glm" \
+     && "$opencode_evidence_trust_tier" == "attested-third-party" \
+     && "$route_attestation_profile_id" == "neuralwatt-opencode-glm-5-2-v1" ]]; then
+    opencode_attested_route=1
+  else
+    opencode_advisory_route=1
+  fi
 fi
 
-if [[ ( "$family" == "glm" || "$family" == "qwen" ) && "$opencode_advisory_route" != "1" ]]; then
+if [[ ( "$family" == "glm" || "$family" == "qwen" ) \
+   && "$opencode_advisory_route" != "1" \
+   && "$opencode_attested_route" != "1" ]]; then
   cat >&2 <<EOF
 dispatch-family-review: refusing — --family $family is only accepted for
-    advisory OpenCode routes. The intent must declare expected_cli:
+    OpenCode route dispatch. The intent must declare expected_cli:
     opencode and advisory_mode: route; OpenCode remains tooling, not a
-    review family, and strict-P3 promotion is deferred.
+    review family. Strict-P3 promotion is available only through the
+    named S6a GLM/Neuralwatt/OpenCode attestation profile.
 EOF
   exit 64
 fi
 
-if [[ "$opencode_advisory_route" == "1" ]]; then
+if [[ "$opencode_advisory_route" == "1" || "$opencode_attested_route" == "1" ]]; then
   opencode_route_problem="$(python3 - \
     "$family" "$intent_advisory_only" "$intent_advisory_mode" \
     "$opencode_serving_provider" "$opencode_wire_protocol" \
     "$opencode_evidence_trust_tier" "$model" "$opencode_model_ref" \
     "$opencode_endpoint_label" "$opencode_base_url_env" \
-    "$opencode_api_key_env" "$opencode_provider_id" <<'PY'
+    "$opencode_api_key_env" "$opencode_provider_id" \
+    "$opencode_attested_route" "$route_attestation_profile_id" <<'PY'
 import re
 import sys
 
@@ -813,7 +849,9 @@ import sys
     base_url_env,
     api_key_env,
     provider_id,
-) = sys.argv[1:13]
+    attested_route,
+    profile_id,
+) = sys.argv[1:15]
 token_re = re.compile(r"^[a-z][a-z0-9._-]*$")
 model_ref_segment_re = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]*$")
 env_re = re.compile(r"^[A-Z][A-Z0-9_]*$")
@@ -838,16 +876,28 @@ def safe_model_ref_model(value):
     parts = str(value or "").split("/")
     return bool(parts) and all(model_ref_segment_re.match(part or "") for part in parts)
 
-if advisory_only != "true":
-    problems.append("advisory_only=true is required")
-if advisory_mode != "route":
-    problems.append("advisory_mode='route' is required")
+if attested_route == "1":
+    if advisory_only == "true" or advisory_mode:
+        problems.append("S6a attested OpenCode route must not be advisory")
+    if profile_id != "neuralwatt-opencode-glm-5-2-v1":
+        problems.append("S6a attested OpenCode route requires route_attestation_profile_id=neuralwatt-opencode-glm-5-2-v1")
+    if family != "glm":
+        problems.append("S6a attested OpenCode route family must be glm")
+    if trust_tier != "attested-third-party":
+        problems.append("S6a attested OpenCode route requires evidence_trust_tier='attested-third-party'")
+    if model != "glm-5.2":
+        problems.append("S6a attested OpenCode route requires logical model_id glm-5.2")
+else:
+    if advisory_only != "true":
+        problems.append("advisory_only=true is required")
+    if advisory_mode != "route":
+        problems.append("advisory_mode='route' is required")
+    if trust_tier != "self-asserted-router":
+        problems.append("evidence_trust_tier must be 'self-asserted-router'")
 if not token_re.match(serving_provider or ""):
     problems.append("serving_provider must be a lowercase metadata token")
 if wire_protocol != "openai-compatible":
     problems.append("wire_protocol must be 'openai-compatible'")
-if trust_tier != "self-asserted-router":
-    problems.append("evidence_trust_tier must be 'self-asserted-router'")
 if family not in {"glm", "qwen"}:
     problems.append("OpenCode advisory route family must be one of: glm, qwen")
 serving_provider_norm = str(serving_provider or "").strip().lower()
@@ -910,6 +960,11 @@ PY
     echo "    $opencode_route_problem" >&2
     exit 64
   fi
+fi
+
+opencode_route=0
+if [[ "$opencode_advisory_route" == "1" || "$opencode_attested_route" == "1" ]]; then
+  opencode_route=1
 fi
 
 if [[ "$family" == "gemini" && "$intent_version_is_v1101_plus" == "true" ]]; then
@@ -1420,7 +1475,7 @@ fi
 if [[ "$gemini_via_agy_substrate" == "1" ]]; then
   expected_cli="agy"
 fi
-if [[ "$opencode_advisory_route" == "1" ]]; then
+if [[ "$opencode_route" == "1" ]]; then
   expected_cli="opencode"
 fi
 
@@ -1539,7 +1594,7 @@ elif [[ "$gemini_via_agy_substrate" == "1" ]]; then
     echo "    v1.10.0 gemini-family AGY substrate accepts the agy binary only (docs/specs/v1.10.0-agy-google-dispatch-spec.md §5)" >&2
       exit 1
   fi
-elif [[ "$opencode_advisory_route" == "1" ]]; then
+elif [[ "$opencode_route" == "1" ]]; then
   # OpenCode advisory substrate. The realpath stem must be exactly
   # opencode; the receipt records the real family + execution_cli=opencode.
   if [[ "$provider_stem_for_check" != "opencode" ]]; then
@@ -2227,7 +2282,7 @@ print(json.dumps(aliases))
 else
   # Literal --model (already validated cross-provider-safe above).
   pre_dispatch_model="$model"
-  if [[ "$opencode_advisory_route" == "1" ]]; then
+  if [[ "$opencode_route" == "1" ]]; then
     model_probe_command="(intent) OpenCode advisory route logical model_id with opencode_model_ref"
     model_selection_rule="operator-declared-advisory-route"
   else
@@ -2528,7 +2583,7 @@ opencode_config_content=""
 opencode_command_env_redacted_json="{}"
 opencode_provider_config_redacted_json="{}"
 opencode_endpoint_hash=""
-if [[ "$opencode_advisory_route" == "1" ]]; then
+if [[ "$opencode_route" == "1" ]]; then
   opencode_base_url_value="${!opencode_base_url_env:-}"
   opencode_config_content="$(python3 - "$opencode_provider_id" "$opencode_model_ref" "$opencode_base_url_env" "$opencode_api_key_env" <<'PY'
 import json
@@ -3016,8 +3071,8 @@ invoke_cli_attempt() {
       "$prompt_body" >"$stdout_path" 2>"$stderr_path"
       ;;
     glm|qwen)
-      if [[ "$opencode_advisory_route" != "1" ]]; then
-        echo "dispatch-family-review: internal error — family=$family without OpenCode advisory route" >&2
+      if [[ "$opencode_route" != "1" ]]; then
+        echo "dispatch-family-review: internal error — family=$family without OpenCode route" >&2
         set -e
         return 64
       else
@@ -3105,7 +3160,7 @@ if [[ "$gemini_via_agy_substrate" == "1" && "$primary_detected_429" != "true" ]]
     primary_detected_429=true
   fi
 fi
-if [[ "$opencode_advisory_route" == "1" && "$primary_detected_429" != "true" ]]; then
+if [[ "$opencode_route" == "1" && "$primary_detected_429" != "true" ]]; then
   if [[ -f "$raw_stdout" ]] && grep -iqE "$M5_429_PATTERN" "$raw_stdout"; then
     primary_detected_429=true
   fi
@@ -3130,7 +3185,7 @@ fi
 if [[ "$family" == "gemini" ]] && ! is_substantive_raw_output "$raw_stdout"; then
   primary_stdout_substantive=false
 fi
-if [[ "$opencode_advisory_route" == "1" ]] && ! is_promotable_raw_verdict_output "$raw_stdout"; then
+if [[ "$opencode_route" == "1" ]] && ! is_promotable_raw_verdict_output "$raw_stdout"; then
   primary_stdout_substantive=false
 fi
 append_attempt 1 primary "$pre_dispatch_model" "$raw_stderr" "$exit_code" "$attempt_started_at" "$attempt_ended_at" "$primary_stdout_substantive" "$primary_detected_429" "$raw_stdout"
@@ -3461,7 +3516,7 @@ if [[ $exit_code -eq 0 \
   # also strip that fence (the existing strip-gemini-fence transform) before
   # classifying; other families keep the bounded-preamble-only behavior.
   _raw_modes="strip-preamble"
-  [[ "$opencode_advisory_route" == "1" ]] && _raw_modes="strip-gemini-fence,strip-preamble"
+  [[ "$opencode_route" == "1" ]] && _raw_modes="strip-gemini-fence,strip-preamble"
   _raw_shape_json="$(classify_verdict_shape_file "$raw_stdout" "$_raw_modes")"
   _raw_shape="$(predicate_shape "$_raw_shape_json")"
   if [[ "$_raw_shape" == "verdict_shaped" ]]; then
@@ -3484,7 +3539,7 @@ if [[ $exit_code -eq 0 \
     # F22 / F23 alignment: remove any pre-existing symlink at the
     # artifact path before copy so we never write through a symlink.
     rm -f "$resolved_artifact"
-    if [[ "$opencode_advisory_route" == "1" ]]; then
+    if [[ "$opencode_route" == "1" ]]; then
       # Write the EXACT bytes the gate just accepted: re-run the same
       # classifier+modes with an output path so the promoted artifact is the
       # fence/preamble-stripped verdict, not the fenced wrapper. No second
@@ -3543,7 +3598,7 @@ fi
 # excluded so the throttle still fails closed via the failure-class
 # block (-> rate-limit-429), never as a silent promotion.
 if [[ $exit_code -eq 0 \
-   && "$opencode_advisory_route" == "1" \
+   && "$opencode_route" == "1" \
    && "$artifact_status" != "completed" \
    && "$wrapper_429_classification" != "failed-exit0-non-substantive" ]]; then
   _f38_result="$(python3 - \
@@ -4042,7 +4097,7 @@ if [[ "$gemini_via_agy_substrate" == "1" \
 fi
 
 opencode_dispatch_failure_class=""
-if [[ "$opencode_advisory_route" == "1" && "$artifact_status" != "completed" ]]; then
+if [[ "$opencode_route" == "1" && "$artifact_status" != "completed" ]]; then
   opencode_dispatch_failure_class="$(python3 - "$raw_stdout" "$raw_stderr" "$exit_code" "$artifact_status" <<'PY'
 import re
 import sys
@@ -4176,7 +4231,7 @@ case "$family" in
     stdin_sha256=""
     ;;
   glm|qwen)
-    if [[ "$opencode_advisory_route" == "1" ]]; then
+    if [[ "$opencode_route" == "1" ]]; then
       argv_redacted="$(python3 - "$opencode_model_ref" <<'PY'
 import json
 import sys
@@ -4227,7 +4282,7 @@ python3 - \
   "$preferred_execution_cli" "$fallback_from_execution_cli" \
   "${expected_cli_override:-}" "${intent_expected_cli:-}" \
   "${expected_version_regex_matched:-}" \
-  "$opencode_advisory_route" "$opencode_dispatch_failure_class" \
+  "$opencode_advisory_route" "$opencode_attested_route" "$opencode_dispatch_failure_class" \
   "$opencode_model_ref" "$opencode_provider_id" \
   "$opencode_base_url_env" "$opencode_api_key_env" \
   "$opencode_serving_provider" "$opencode_wire_protocol" \
@@ -4235,6 +4290,7 @@ python3 - \
   "$opencode_endpoint_label" "$opencode_command_env_redacted_json" \
   "$opencode_provider_config_redacted_json" \
   "$opencode_promoted_artifact_path" "$opencode_promoted_artifact_sha256" \
+  "$route_attestation_profile_id" \
 <<'PY'
 import sys, yaml, os, json, tempfile, shutil
 (_script, result_file,
@@ -4266,14 +4322,15 @@ import sys, yaml, os, json, tempfile, shutil
  fallback_from_execution_cli_arg,
  expected_cli_override_arg, intent_expected_cli_arg,
  expected_version_regex_matched_str,
- opencode_advisory_route_str, opencode_failure_class,
+ opencode_advisory_route_str, opencode_attested_route_str, opencode_failure_class,
  opencode_model_ref, opencode_provider_id,
  opencode_base_url_env, opencode_api_key_env,
  opencode_serving_provider, opencode_wire_protocol,
  opencode_evidence_trust_tier, opencode_endpoint_hash,
  opencode_endpoint_label, opencode_command_env_redacted_json,
  opencode_provider_config_redacted_json,
- opencode_promoted_artifact_path, opencode_promoted_artifact_sha256) = sys.argv
+ opencode_promoted_artifact_path, opencode_promoted_artifact_sha256,
+ route_attestation_profile_id) = sys.argv
 
 entry = {
     "dispatch_id": dispatch_id,
@@ -4371,10 +4428,12 @@ if gemini_via_agy_substrate_str == "1":
 if agy_fatal_class:
     entry["agy_dispatch_fatal_class"] = agy_fatal_class
 
-# S3 — OpenCode advisory route. OpenCode is an execution CLI substrate,
-# never a review family and never strict-P3 eligible in this slice.
-if opencode_advisory_route_str == "1":
-    entry["opencode_advisory_route"] = True
+# S3/S6a — OpenCode route. OpenCode is an execution CLI substrate,
+# never a review family. Generic routes remain advisory; S6a attestation
+# requires a named profile and same-capture live evidence.
+if opencode_advisory_route_str == "1" or opencode_attested_route_str == "1":
+    if opencode_advisory_route_str == "1":
+        entry["opencode_advisory_route"] = True
     entry["opencode_model_ref"] = opencode_model_ref
     entry["opencode_provider_id"] = opencode_provider_id
     entry["opencode_base_url_env"] = opencode_base_url_env
@@ -4401,6 +4460,25 @@ if opencode_advisory_route_str == "1":
         entry["opencode_promoted_artifact_path"] = opencode_promoted_artifact_path
     if opencode_promoted_artifact_sha256:
         entry["opencode_promoted_artifact_sha256"] = opencode_promoted_artifact_sha256
+    if opencode_attested_route_str == "1":
+        _attestation_status = (
+            "passed"
+            if status == "completed" and int(exit_code_str or "0") == 0
+            else "failed"
+        )
+        entry["route_attestation_profile_id"] = route_attestation_profile_id
+        entry["route_attestation_evidence"] = {
+            "live_probe": {
+                "status": _attestation_status,
+                "profile_id": route_attestation_profile_id,
+                "family": family,
+                "model_id": model_id,
+                "artifact_source": artifact_source or "worker_file",
+                "captured_at": ended_at,
+                "prompt_sha256": prompt_sha256,
+                "artifact_sha256": artifact_sha256,
+            }
+        }
 
 # v1.10.0 Slice 5 — AGY → Gemini intent fallback contract. When the
 # wrapper executed a policy-authorized fallback per
@@ -4685,7 +4763,16 @@ PY
     "$dispatch_batch_id" \
     "$sequential_dispatch_caveat_reason" \
     "$sequential_dispatch_caveat_timestamp" \
+    "$opencode_attested_route" \
+    "$opencode_model_ref" "$opencode_provider_id" \
+    "$opencode_base_url_env" "$opencode_api_key_env" \
+    "$opencode_serving_provider" "$opencode_wire_protocol" \
+    "$opencode_evidence_trust_tier" "$opencode_endpoint_hash" \
+    "$opencode_endpoint_label" "$opencode_command_env_redacted_json" \
+    "$opencode_provider_config_redacted_json" \
+    "$route_attestation_profile_id" \
 <<'PY'
+import json
 import os, sys, yaml
 
 (_script, inventory_path,
@@ -4701,7 +4788,15 @@ import os, sys, yaml
  artifact_source, gemini_429_caveat,
  raw_transcript_sha256, promoted_artifact_sha256, recovery_caveat,
  dispatch_batch_id,
- sequential_caveat_reason, sequential_caveat_timestamp) = sys.argv
+ sequential_caveat_reason, sequential_caveat_timestamp,
+ opencode_attested_route_str,
+ opencode_model_ref, opencode_provider_id,
+ opencode_base_url_env, opencode_api_key_env,
+ opencode_serving_provider, opencode_wire_protocol,
+ opencode_evidence_trust_tier, opencode_endpoint_hash,
+ opencode_endpoint_label, opencode_command_env_redacted_json,
+ opencode_provider_config_redacted_json,
+ route_attestation_profile_id) = sys.argv
 
 def strip_sha_prefix(s):
     s = (s or "").strip()
@@ -4796,6 +4891,49 @@ if recovery_caveat:
     entry["recovery_caveat"] = recovery_caveat
 if gemini_429_caveat:
     entry["gemini_429_caveat"] = gemini_429_caveat
+
+# S6a — attested third-party route receipts. Only emitted for the named
+# GLM/Neuralwatt/OpenCode profile; advisory OpenCode routes never append
+# strict receipts.
+if opencode_attested_route_str == "1":
+    _attestation_status = (
+        "passed"
+        if int(exit_code_str or "0") == 0
+        else "failed"
+    )
+    entry["execution_cli"] = "opencode"
+    entry["model_id"] = "glm-5.2"
+    entry["serving_provider"] = opencode_serving_provider
+    entry["wire_protocol"] = opencode_wire_protocol
+    entry["evidence_trust_tier"] = opencode_evidence_trust_tier
+    entry["opencode_model_ref"] = opencode_model_ref
+    entry["opencode_provider_id"] = opencode_provider_id
+    entry["opencode_base_url_env"] = opencode_base_url_env
+    entry["opencode_api_key_env"] = opencode_api_key_env
+    entry["endpoint_origin_redacted"] = True
+    entry["endpoint_origin_hash"] = opencode_endpoint_hash
+    entry["endpoint_origin_label"] = opencode_endpoint_label
+    try:
+        entry["command_env_redacted"] = json.loads(opencode_command_env_redacted_json)
+    except (ValueError, TypeError):
+        entry["command_env_redacted"] = {}
+    try:
+        entry["provider_config_redacted"] = json.loads(opencode_provider_config_redacted_json)
+    except (ValueError, TypeError):
+        entry["provider_config_redacted"] = {}
+    entry["route_attestation_profile_id"] = route_attestation_profile_id
+    entry["route_attestation_evidence"] = {
+        "live_probe": {
+            "status": _attestation_status,
+            "profile_id": route_attestation_profile_id,
+            "family": family,
+            "model_id": "glm-5.2",
+            "artifact_source": artifact_source or "worker_file",
+            "captured_at": ended_at,
+            "prompt_sha256": strip_sha_prefix(prompt_sha256),
+            "artifact_sha256": strip_sha_prefix(output_artifact_sha256),
+        }
+    }
 
 # F37 (v1.7.0, Issue #16) — parallel sibling-slot dispatch attestation.
 if dispatch_batch_id:
