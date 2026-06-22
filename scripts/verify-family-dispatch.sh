@@ -1535,6 +1535,14 @@ for d in dispatches:
             file=sys.stderr,
         )
         sys.exit(1)
+    if fam == "claude-code-router":
+        print(
+            f"FAIL family-claude-code-router: {did} — family 'claude-code-router' is not a review family; "
+            "Claude Code Router is recorded as router_substrate=claude-code-router metadata "
+            "under a real model family for advisory routes only",
+            file=sys.stderr,
+        )
+        sys.exit(1)
     if fam == "neuralwatt":
         print(
             f"FAIL family-neuralwatt: {did} — family 'neuralwatt' is not a review family; "
@@ -1628,6 +1636,13 @@ for d in dispatches:
         and d.get("advisory_only") is True
         and str(d.get("advisory_mode") or "") == "route"
     )
+    p14_ccr_advisory_route = (
+        fam == "glm"
+        and str(d.get("expected_cli") or "").lower() == "claude"
+        and d.get("advisory_only") is True
+        and str(d.get("advisory_mode") or "") == "route"
+        and str(d.get("router_substrate") or "").strip().lower() == "claude-code-router"
+    )
     if p14_opencode_advisory_route:
         # S3 OpenCode routes are operator-owned tooling metadata, not an
         # orchestrator-authored cross-provider model selection. The stricter
@@ -1635,6 +1650,18 @@ for d in dispatches:
         if not same_family_model(fam, exp_model):
             print(
                 f"FAIL p14-model-pin: {did} — OpenCode advisory route "
+                f"expected_model={exp_model!r} is not in {fam.upper()} lineage",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        continue
+    if p14_ccr_advisory_route:
+        # S5 CCR routes are operator-owned lower-trust router metadata, not an
+        # orchestrator-authored cross-provider model selection. The stricter
+        # route tuple is validated later in this verifier.
+        if not same_family_model(fam, exp_model):
+            print(
+                f"FAIL p14-model-pin: {did} — Claude Code Router advisory route "
                 f"expected_model={exp_model!r} is not in {fam.upper()} lineage",
                 file=sys.stderr,
             )
@@ -1988,6 +2015,13 @@ for d in dispatches:
         and str(fam or "").lower() in {"glm", "qwen"}
         and str(exp_cli or "").lower() == "opencode"
     )
+    ccr_advisory_route_intent = (
+        advisory_only
+        and advisory_mode == "route"
+        and str(fam or "").lower() == "glm"
+        and str(exp_cli or "").lower() == "claude"
+        and str(d.get("router_substrate") or "").strip().lower() == "claude-code-router"
+    )
     opencode_base_url_env_intent = ""
     opencode_api_key_env_intent = ""
     advisory_reason = str(d.get("advisory_reason") or "").strip()
@@ -2101,9 +2135,26 @@ for d in dispatches:
                 metadata_problems.append("family=glm Neuralwatt OpenCode advisory route requires endpoint_origin_label=neuralwatt")
         if superseded_by:
             metadata_problems.append("OpenCode advisory route must not use superseded_by_dispatch_id; it is non-gating route evidence")
+    elif ccr_advisory_route_intent:
+        if not advisory_reason:
+            metadata_problems.append("Claude Code Router advisory route requires advisory_reason")
+        if str(d.get("serving_provider") or "").strip() == "":
+            metadata_problems.append("Claude Code Router advisory route requires serving_provider")
+        if str(d.get("wire_protocol") or "") != "anthropic-compatible":
+            metadata_problems.append("Claude Code Router advisory route requires wire_protocol: anthropic-compatible")
+        if str(d.get("evidence_trust_tier") or "") != "self-asserted-router":
+            metadata_problems.append("Claude Code Router advisory route requires evidence_trust_tier: self-asserted-router")
+        if str(exp_provider or "").lower() == "claude-code-router":
+            metadata_problems.append("Claude Code Router advisory route expected_provider must be the model family/provider, not claude-code-router")
+        if str(exp_provider or "").lower() == "claude":
+            metadata_problems.append("Claude Code Router advisory route expected_provider must be the model family/provider, not claude")
+        if str(d.get("endpoint_origin_label") or "").strip() == "":
+            metadata_problems.append("Claude Code Router advisory route requires endpoint_origin_label")
+        if superseded_by:
+            metadata_problems.append("Claude Code Router advisory route must not use superseded_by_dispatch_id; it is non-gating route evidence")
     elif advisory_mode == "route":
         metadata_problems.append(
-            "advisory_mode='route' is currently accepted only for family in {glm,qwen} with expected_cli=opencode"
+            "advisory_mode='route' is currently accepted only for family in {glm,qwen} with expected_cli=opencode or family=glm with expected_cli=claude and router_substrate=claude-code-router"
         )
     if advisory_only and advisory_mode != "route":
         if supersession_mode not in SUPERSESSION_MODES:
@@ -2698,6 +2749,12 @@ for d in dispatches:
             "as execution_cli=opencode under a real model family only for "
             "advisory route substrates"
         )
+    if str(fam).lower() == "claude-code-router" or str(res.get("family") or "").lower() == "claude-code-router":
+        add_problem(
+            "family 'claude-code-router' is not a review family; Claude Code Router "
+            "is recorded as router_substrate=claude-code-router metadata under a "
+            "real model family only for advisory route substrates"
+        )
     if str(fam).lower() == "neuralwatt" or str(res.get("family") or "").lower() == "neuralwatt":
         add_problem(
             "family 'neuralwatt' is not a review family; Neuralwatt is recorded "
@@ -2826,6 +2883,7 @@ for d in dispatches:
         serving_provider=res.get("serving_provider"),
         wire_protocol=res.get("wire_protocol"),
         stored_tier=res.get("evidence_trust_tier"),
+        router_substrate=res.get("router_substrate"),
     )
     for trust_problem in route_trust["problems"]:
         add_problem(
@@ -2855,6 +2913,22 @@ for d in dispatches:
         and str(res.get("execution_cli") or "").lower() == "opencode"
         and str(res.get("serving_provider") or "").strip() != ""
         and res.get("wire_protocol") == "openai-compatible"
+        and res.get("evidence_trust_tier") == "self-asserted-router"
+        and (
+            res.get("endpoint_origin_redacted") is True
+            or res.get("endpoint_origin_public") is True
+        )
+        and bool(res.get("endpoint_origin_hash"))
+        and bool(res.get("endpoint_origin_label"))
+    )
+    result_is_ccr_advisory_route = (
+        ccr_advisory_route_intent
+        and str(res.get("family") or "").lower() == str(fam or "").lower()
+        and str(res.get("execution_provider") or "").lower() == str(fam or "").lower()
+        and str(res.get("execution_cli") or "").lower() == "claude"
+        and str(res.get("router_substrate") or "").strip().lower() == "claude-code-router"
+        and str(res.get("serving_provider") or "").strip() != ""
+        and res.get("wire_protocol") == "anthropic-compatible"
         and res.get("evidence_trust_tier") == "self-asserted-router"
         and (
             res.get("endpoint_origin_redacted") is True
@@ -3085,6 +3159,51 @@ for d in dispatches:
                 )
         elif failure_class not in (None, ""):
             add_problem("opencode_dispatch_failure_class is only permitted on failed OpenCode advisory results")
+    if ccr_advisory_route_intent or str(res.get("router_substrate") or "").strip():
+        if not result_is_ccr_advisory_route:
+            add_problem(
+                f"Claude Code Router route must be family={fam}, execution_provider={fam}, "
+                "intent.expected_cli/result.execution_cli=claude, advisory_mode=route, "
+                "router_substrate=claude-code-router, wire_protocol=anthropic-compatible, "
+                "evidence_trust_tier=self-asserted-router, and endpoint audit metadata present"
+            )
+        if res.get("evidence_trust_tier") == "first-party-native":
+            add_problem("Claude Code Router advisory route cannot assert first-party-native trust")
+        router_substrate_raw = str(res.get("router_substrate") or "").strip()
+        if router_substrate_raw != "claude-code-router":
+            add_problem("Claude Code Router advisory result requires router_substrate=claude-code-router")
+        ccr_serving_provider_raw = str(res.get("serving_provider") or "").strip()
+        if not ccr_serving_provider_raw:
+            add_problem("Claude Code Router advisory result requires serving_provider")
+        elif not re.match(r"^[a-z][a-z0-9._-]*$", ccr_serving_provider_raw):
+            add_problem("Claude Code Router advisory result serving_provider must be a lowercase metadata token")
+        if str(res.get("wire_protocol") or "") != "anthropic-compatible":
+            add_problem("Claude Code Router advisory result requires wire_protocol=anthropic-compatible")
+        for model_field, model_value in (
+            ("expected_model", exp_model),
+            ("model_id", res.get("model_id")),
+            ("resolved_model", res.get("resolved_model")),
+            ("model_used", res.get("model_used")),
+            ("primary_model_requested", res.get("primary_model_requested")),
+        ):
+            model_value_text = str(model_value or "").strip()
+            if model_value_text and not same_family_model(fam, model_value_text):
+                add_problem(
+                    f"Claude Code Router advisory result {model_field}={model_value_text!r} "
+                    f"is not in {str(fam).upper()} lineage"
+                )
+        model_candidate_list = res.get("model_candidate_list")
+        if model_candidate_list is not None:
+            if not isinstance(model_candidate_list, list):
+                add_problem("Claude Code Router advisory result model_candidate_list must be a list when present")
+            else:
+                for idx, candidate in enumerate(model_candidate_list):
+                    candidate_text = str(candidate or "").strip()
+                    if not candidate_text or not same_family_model(fam, candidate_text):
+                        add_problem(
+                            f"Claude Code Router advisory result model_candidate_list[{idx}]={candidate!r} "
+                            f"is not in {str(fam).upper()} lineage"
+                        )
     if res.get("model_id") != exp_model:
         add_problem(f"model_id {res.get('model_id')!r} != expected {exp_model!r}")
     add_model_restriction_problem("model_id", res.get("model_id"))
@@ -3845,7 +3964,17 @@ for d in dispatches:
                         and accepted_stem == "opencode"
                         and result_is_opencode_advisory_route
                     )
-                    if not (is_gpt_via_codex or is_gemini_via_agy_substrate or is_opencode_advisory_route):
+                    is_ccr_advisory_route = (
+                        exp_prov == str(fam or "").lower()
+                        and accepted_stem == "claude"
+                        and result_is_ccr_advisory_route
+                    )
+                    if not (
+                        is_gpt_via_codex
+                        or is_gemini_via_agy_substrate
+                        or is_opencode_advisory_route
+                        or is_ccr_advisory_route
+                    ):
                         add_problem(
                             f"{accepted_source} stem {accepted_stem!r} "
                             f"(realpath basename: {real_base!r}; exec basename: {exec_base!r}) "

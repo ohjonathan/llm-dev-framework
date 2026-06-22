@@ -952,6 +952,69 @@ else
 fi
 echo
 
+# PR #80 S5 Claude Code Router exploratory metadata fixture provenance.
+echo "::: model-routing Claude Code Router fixture-provenance loop :::"
+s5_ccr_fixtures_dir="$here/../examples/model-routing-claude-code-router-fixtures"
+s5_ccr_required_fields=(
+  "fixture_path"
+  "runner_output_kind"
+  "captured_at"
+  "session_id"
+  "exact_invocation"
+)
+s5_ccr_fail=0
+s5_ccr_skip=0
+if [[ ! -d "$s5_ccr_fixtures_dir" ]]; then
+  echo "  SKIP S5 Claude Code Router fixtures (directory missing)"
+  s5_ccr_skip=1
+else
+  shopt -s nullglob
+  s5_ccr_fixture_files=("$s5_ccr_fixtures_dir"/*.yaml)
+  shopt -u nullglob
+  if [[ ${#s5_ccr_fixture_files[@]} -eq 0 ]]; then
+    echo "  SKIP S5 Claude Code Router fixtures (no *.yaml fixtures present in directory)"
+    s5_ccr_skip=1
+  else
+    for fx in "${s5_ccr_fixture_files[@]}"; do
+      fx_base="$(basename "$fx")"
+      missing=()
+      for field in "${s5_ccr_required_fields[@]}"; do
+        if ! grep -qE "^${field}:" "$fx"; then
+          missing+=("$field")
+        fi
+      done
+      if [[ ${#missing[@]} -eq 0 ]]; then
+        echo "  PASS $fx_base (Claude Code Router provenance fields present)"
+      else
+        echo "  FAIL $fx_base missing=[${missing[*]}]"
+        s5_ccr_fail=1
+      fi
+    done
+  fi
+fi
+if [[ $s5_ccr_fail -ne 0 ]]; then
+  failed+=("verify-all.sh(model-routing-claude-code-router-fixture-provenance)")
+elif [[ $s5_ccr_skip -ne 0 ]]; then
+  skipped+=("verify-all.sh(model-routing-claude-code-router-fixture-provenance)")
+fi
+echo
+
+echo "::: model-routing-claude-code-router-fixture.py :::"
+if python3 "$bundle/examples/model-routing-claude-code-router-fixture.py"; then
+  :
+else
+  failed+=("model-routing-claude-code-router-fixture.py")
+fi
+echo
+
+echo "::: model-routing-claude-code-router-live-probe.py :::"
+if python3 "$bundle/examples/model-routing-claude-code-router-live-probe.py"; then
+  :
+else
+  failed+=("model-routing-claude-code-router-live-probe.py")
+fi
+echo
+
 # v1.10.0 Slice 2 AGY substrate behavior fixture. Stubs the AGY binary
 # and drives the wrapper end-to-end for the runtime invariants the
 # fixture-provenance loop cannot see: stdout-429 + refused fallback
