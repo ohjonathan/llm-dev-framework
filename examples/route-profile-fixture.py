@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import tempfile
 from pathlib import Path
 
 from _fixture_lib import bundle_root, run_expect
@@ -103,6 +104,36 @@ PYTHON_ONLY_NEGATIVE_CASES = (
 )
 
 
+def run_installed_adopter_no_arg_case(failures):
+    with tempfile.TemporaryDirectory(prefix="route-profile-adopter-") as tmp:
+        adopter = Path(tmp)
+        llm_dev = adopter / ".llm-dev"
+        llm_dev.mkdir()
+        (llm_dev / "config.yaml").write_text(
+            "framework_path: .llm-dev/framework\n",
+            encoding="utf-8",
+        )
+        (llm_dev / "framework").symlink_to(ROOT, target_is_directory=True)
+        (llm_dev / "routes.yaml").write_text(
+            (FIXTURES / "invalid-schema-token-secret-profile-id.yaml").read_text(encoding="utf-8"),
+            encoding="utf-8",
+        )
+        proc = run_expect(
+            ["bash", str(llm_dev / "framework" / "scripts" / "verify-route-profile.sh")],
+            1,
+            "route-profile installed adopter no-arg validates adopter profile",
+            failures,
+            cwd=adopter,
+        )
+        assert_diagnostics(
+            proc,
+            ("$.profile_id", "sk-token"),
+            ("OK (no .llm-dev/routes.yaml present)",),
+            "route-profile installed adopter no-arg validates adopter profile",
+            failures,
+        )
+
+
 def assert_diagnostics(proc, must_contain, must_not_contain, label, failures):
     haystack = proc.stdout + proc.stderr
     for needle in must_contain:
@@ -155,6 +186,7 @@ def main() -> int:
             f"route-profile semantic-only negative {name}",
             failures,
         )
+    run_installed_adopter_no_arg_case(failures)
     if failures:
         print("route-profile-fixture: FAIL")
         return 1
