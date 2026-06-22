@@ -258,9 +258,17 @@ RECORD_PATH_FIELDS = frozenset({
     "dispatch_intent_path",
     "dispatch_result_path",
     "expected_artifact",
+    # F38: repo-relative path of the OpenCode-written sibling file the
+    # wrapper validated + promoted. A declared path field (like
+    # artifact_path), not a secret-bearing scalar.
+    "opencode_promoted_artifact_path",
     "output_artifact_path",
     "prompt_path",
     "raw_output_path",
+    # DC-19 / F36: path to the fence-normalized raw stdout (recorded when the
+    # single-outer-Markdown-fence strip changes bytes). A declared path field,
+    # like raw_output_path — not a secret-bearing scalar.
+    "raw_stdout_normalized_path",
     "resolved_executable",
     "resolved_executable_realpath",
     "stderr_path",

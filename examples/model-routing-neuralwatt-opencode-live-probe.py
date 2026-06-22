@@ -42,10 +42,6 @@ FAILURE_CLASSES = {
 }
 
 
-def rel(path: Path) -> str:
-    return str(Path(path).resolve().relative_to(ROOT))
-
-
 def write_text(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
@@ -56,62 +52,69 @@ def write_yaml(path: Path, data) -> None:
     path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
 
 
-def select_probe_route() -> tuple[str, str] | None:
-    family = os.environ.get("NEURALWATT_PROBE_FAMILY", "glm").strip().lower()
-    if family not in DEFAULT_MODELS:
+def select_probe_families() -> list[str] | None:
+    """Families to probe this run. Default covers BOTH the S4 GLM dogfood
+    target and the S4a Qwen target; pin one via NEURALWATT_PROBE_FAMILY."""
+    pinned = os.environ.get("NEURALWATT_PROBE_FAMILY", "").strip().lower()
+    if not pinned:
+        return ["glm", "qwen"]
+    if pinned not in DEFAULT_MODELS:
         print(
             "FAIL neuralwatt-opencode-live-probe: NEURALWATT_PROBE_FAMILY must be "
-            f"one of {sorted(DEFAULT_MODELS)}, got {family!r}"
+            f"one of {sorted(DEFAULT_MODELS)}, got {pinned!r}"
         )
         return None
-    model_id = (
+    return [pinned]
+
+
+def model_id_for(family: str) -> str:
+    return (
         os.environ.get(MODEL_ENV_BY_FAMILY[family])
         or os.environ.get("NEURALWATT_MODEL_ID")
         or DEFAULT_MODELS[family]
     )
-    return family, model_id
 
 
-def main() -> int:
-    missing = [
-        name
-        for name in ("NEURALWATT_BASE_URL", "NEURALWATT_API_KEY")
-        if not os.environ.get(name)
-    ]
-    if missing:
-        print(
-            "SKIP neuralwatt-opencode-live-probe: missing "
-            + ", ".join(missing)
-            + "; S4/S4a runtime is configured but live Neuralwatt evidence is pending."
-        )
-        return 0
+def run_probe(family: str, model_id: str) -> int:
+    """Run one live GLM/Qwen Neuralwatt/OpenCode dispatch. Returns 0 on a
+    clean completed+verified receipt (including an F38-promoted sibling
+    file), 1 on any classified failure or rejection.
 
-    if shutil.which("opencode") is None:
-        print("FAIL neuralwatt-opencode-live-probe: opencode binary not found on PATH")
-        return 1
-
-    selected = select_probe_route()
-    if selected is None:
-        return 1
-    family, model_id = selected
+    Uses an EXTERNAL adopter root (outside the framework checkout) so that
+    when the real OpenCode CLI writes its verdict to a sibling file under
+    --dir, F38 promotes a short adopter-relative path — matching a real
+    adopter layout and avoiding framework-root pollution."""
     model_ref = f"neuralwatt/{model_id}"
-
-    with tempfile.TemporaryDirectory(prefix=".neuralwatt-opencode-live-", dir=ROOT / "examples") as td:
-        tmp = Path(td)
-        rb = tmp / "review-board"
-        did = f"s4-{family}-neuralwatt-opencode-live-probe"
+    with tempfile.TemporaryDirectory(prefix="nw-opencode-live-") as td:
+        adopter = Path(td)
+        rb = adopter / "review-board"
+        did = f"s4-{family}-live"
         prompt = rb / ".prompts" / f"{did}.md"
         artifact = rb / f"{did}.md"
         intent = rb / f"{did}-dispatch-intent.yaml"
         result = rb / f"{did}-dispatch-result.yaml"
 
+        def arel(p: Path) -> str:
+            return str(p.resolve().relative_to(adopter.resolve()))
+
+        # Bind the OUTPUT LOCATION: OpenCode is agentic and, given an unbound
+        # prompt, may write the artifact to its own temp scratch dir (outside
+        # the adopter root), which is correctly refused. Tell it the exact
+        # artifact path under --dir (the relative path also equals the
+        # --artifact-path the dispatcher passes, so a compliant write lands at
+        # the expected path -> worker_file). Relative (not absolute) keeps the
+        # prompt free of the random temp-dir path that would trip redaction.
         write_text(
             prompt,
-            "Return only a minimal markdown review artifact with YAML frontmatter "
-            f"phase B.1, role peer, family {family}, deliverable_id "
-            f"{did}, status completed, then an H1, "
-            "a '## Verdict' heading, and the single verdict word Approve. "
-            "Do not include reasoning.\n",
+            "You are reviewing code. Write the COMPLETE review artifact — and "
+            f"nothing else — to the file '{arel(artifact)}' relative to the "
+            "project working directory (the --dir you were given). Do not create "
+            "any other files. Do not write to any temporary, scratch, or system "
+            "directory. The file must contain exactly: YAML frontmatter with "
+            f"phase: B.1, role: peer, family: {family}, deliverable_id: {did}, "
+            "status: completed; then an H1 heading; then a '## Verdict' heading; "
+            "then the single word Approve. Do not include reasoning. Do not print "
+            "the artifact to stdout.\n",
         )
         write_yaml(
             intent,
@@ -120,7 +123,7 @@ def main() -> int:
                 "authoring_session_family": "codex",
                 "meta_orchestrator_family": "codex",
                 "deliverable_author_family": "codex",
-                "artifact_root": rel(rb),
+                "artifact_root": "review-board",
                 "dispatches": [
                     {
                         "dispatch_id": did,
@@ -130,7 +133,7 @@ def main() -> int:
                         "expected_provider": family,
                         "expected_cli": "opencode",
                         "expected_model": model_id,
-                        "expected_artifact": rel(artifact),
+                        "expected_artifact": arel(artifact),
                         "evidence_cap": "static-inspection",
                         "dispatch_method": "external-cli",
                         "advisory_only": True,
@@ -161,29 +164,31 @@ def main() -> int:
                     "--lens",
                     "peer",
                     "--prompt-file",
-                    rel(prompt),
+                    arel(prompt),
                     "--model",
                     model_id,
                     "--dispatch-id",
                     did,
                     "--artifact-path",
-                    rel(artifact),
+                    arel(artifact),
                     "--intent-file",
-                    rel(intent),
+                    arel(intent),
                     "--result-file",
-                    rel(result),
+                    arel(result),
+                    "--adopter-root",
+                    str(adopter),
                 ],
-                cwd=ROOT,
+                cwd=adopter,
                 capture_output=True,
                 text=True,
                 timeout=180,
             )
         except subprocess.TimeoutExpired:
-            print("FAIL neuralwatt-opencode-live-probe: timeout")
+            print(f"FAIL neuralwatt-opencode-live-probe[{family}]: timeout")
             return 1
         if not result.exists():
             print(
-                "FAIL neuralwatt-opencode-live-probe: dispatcher produced no result "
+                f"FAIL neuralwatt-opencode-live-probe[{family}]: dispatcher produced no result "
                 f"(rc={proc.returncode})"
             )
             return 1
@@ -191,21 +196,21 @@ def main() -> int:
         data = yaml.safe_load(result.read_text(encoding="utf-8")) or {}
         rows = data.get("results") or []
         if len(rows) != 1:
-            print(f"FAIL neuralwatt-opencode-live-probe: result count {len(rows)}")
+            print(f"FAIL neuralwatt-opencode-live-probe[{family}]: result count {len(rows)}")
             return 1
         row = rows[0]
         failure_class = row.get("opencode_dispatch_failure_class")
         if row.get("status") == "failed":
             if failure_class in FAILURE_CLASSES:
-                print(f"FAIL neuralwatt-opencode-live-probe: classified provider/tool failure {failure_class}")
+                print(f"FAIL neuralwatt-opencode-live-probe[{family}]: classified provider/tool failure {failure_class}")
             else:
                 print(
-                    "FAIL neuralwatt-opencode-live-probe: failed result missing valid "
+                    f"FAIL neuralwatt-opencode-live-probe[{family}]: failed result missing valid "
                     f"failure class ({failure_class!r})"
                 )
             return 1
         if row.get("status") == "completed" and failure_class:
-            print("FAIL neuralwatt-opencode-live-probe: completed result carried failure class")
+            print(f"FAIL neuralwatt-opencode-live-probe[{family}]: completed result carried failure class")
             return 1
 
         verify = subprocess.run(
@@ -218,17 +223,50 @@ def main() -> int:
                 "--result",
                 str(result),
                 "--adopter-root",
-                str(ROOT),
+                str(adopter),
             ],
             cwd=ROOT,
             capture_output=True,
             text=True,
         )
         if verify.returncode != 0:
-            print("FAIL neuralwatt-opencode-live-probe: verifier rejected live receipt")
+            print(f"FAIL neuralwatt-opencode-live-probe[{family}]: verifier rejected live receipt")
+            print(verify.stdout[-800:])
             return 1
+        promoted = row.get("artifact_source")
+        note = " (F38 promoted)" if promoted == "opencode_written_file_promoted" else f" ({promoted})"
+        print(f"  PASS neuralwatt-opencode-live-probe[{family}] {model_id}{note}")
+    return 0
 
-    print("PASS neuralwatt-opencode-live-probe")
+
+def main() -> int:
+    missing = [
+        name
+        for name in ("NEURALWATT_BASE_URL", "NEURALWATT_API_KEY")
+        if not os.environ.get(name)
+    ]
+    if missing:
+        print(
+            "SKIP neuralwatt-opencode-live-probe: missing "
+            + ", ".join(missing)
+            + "; S4/S4a runtime is configured but live Neuralwatt evidence is pending."
+        )
+        return 0
+
+    if shutil.which("opencode") is None:
+        print("FAIL neuralwatt-opencode-live-probe: opencode binary not found on PATH")
+        return 1
+
+    families = select_probe_families()
+    if families is None:
+        return 1
+
+    for family in families:
+        rc = run_probe(family, model_id_for(family))
+        if rc != 0:
+            return rc
+
+    print("PASS neuralwatt-opencode-live-probe (" + ", ".join(families) + ")")
     return 0
 
 
