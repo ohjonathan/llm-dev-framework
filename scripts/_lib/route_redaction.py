@@ -532,6 +532,10 @@ def _looks_like_model_identifier(text):
     return True
 
 
+def looks_like_model_identifier(text):
+    return _looks_like_model_identifier(text)
+
+
 def _field_claims_model_identifier_shape(path, key, value, label):
     if not isinstance(value, str) or not _looks_like_model_identifier(value):
         return False
@@ -542,6 +546,10 @@ def _field_claims_model_identifier_shape(path, key, value, label):
         if _path_is_under_record_field(path, label, field):
             return True
     return False
+
+
+def field_claims_model_identifier_shape(path, key, value, label):
+    return _field_claims_model_identifier_shape(path, key, value, label)
 
 
 def _secret_shape_problem(text, context_key=None, suppress_high_entropy=False):
@@ -672,7 +680,7 @@ def validate_structured_redaction(value, label):
     return problems
 
 
-def scan_text_for_secrets(text, label):
+def scan_text_for_secrets(text, label, context_key=None, suppress_high_entropy=False):
     problems = []
     if not isinstance(text, str) or not text:
         return problems
@@ -702,21 +710,22 @@ def scan_text_for_secrets(text, label):
     ):
         if regex.search(text):
             problems.append(f"secret-redaction: unredacted {diagnostic} in {label}")
-    sanitized = _without_benign_high_entropy_segments(text)
-    for match in HIGH_ENTROPY_TOKEN_RE.finditer(sanitized):
-        token = match.group(0)
-        if _looks_like_benign_file_token(token):
-            continue
-        if _looks_like_safe_digest(token, allow_bare=True):
-            continue
-        hex_problem = _high_entropy_problem(token, allow_bare_digest=True)
-        if hex_problem:
-            problems.append(f"secret-redaction: unredacted high-entropy token in {label}")
-            break
-        threshold = 4.0 if len(token) >= 40 else 4.2
-        if _entropy(token) >= threshold:
-            problems.append(f"secret-redaction: unredacted high-entropy token in {label}")
-            break
+    sanitized = _without_benign_high_entropy_segments(text, context_key=context_key)
+    if not suppress_high_entropy:
+        for match in HIGH_ENTROPY_TOKEN_RE.finditer(sanitized):
+            token = match.group(0)
+            if _looks_like_benign_file_token(token):
+                continue
+            if _looks_like_safe_digest(token, allow_bare=True):
+                continue
+            hex_problem = _high_entropy_problem(token, allow_bare_digest=True)
+            if hex_problem:
+                problems.append(f"secret-redaction: unredacted high-entropy token in {label}")
+                break
+            threshold = 4.0 if len(token) >= 40 else 4.2
+            if _entropy(token) >= threshold:
+                problems.append(f"secret-redaction: unredacted high-entropy token in {label}")
+                break
     return problems
 
 

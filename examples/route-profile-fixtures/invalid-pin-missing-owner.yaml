@@ -1,0 +1,42 @@
+schema_version: 1
+profile_id: rpux-1a-invalid-pin-missing-owner
+created_by:
+  actor_type: operator
+  id: local-operator
+updated_at: 2026-06-22T00:00:00Z
+enabled_families:
+  - glm
+routes:
+  - route_id: glm-neuralwatt-opencode
+    family: glm
+    serving_provider: neuralwatt
+    execution_cli: opencode
+    wire_protocol: openai-compatible
+    model_policy:
+      mode: pinned
+      pin:
+        model_id: glm-5.2
+        family: glm
+    failure_policy:
+      mode: halt-and-ask
+      cross_family_boundary: forbid
+      cross_provider_boundary: forbid
+      cross_trust_boundary: forbid
+    credential_refs:
+      env:
+        - name: NEURALWATT_API_KEY
+    endpoint_origin:
+      mode: redacted
+      label: neuralwatt
+      hash: sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+    execution_risk:
+      workspace_access: read-only
+      network_access: provider-egress
+      shell_permissions: sandboxed
+      secret_path_access: env-refs-only
+      sandbox_policy: external-cli-sandbox
+preferences:
+  family_defaults:
+    - family: glm
+      route_order:
+        - glm-neuralwatt-opencode

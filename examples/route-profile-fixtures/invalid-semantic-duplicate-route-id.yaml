@@ -1,0 +1,66 @@
+schema_version: 1
+profile_id: rpux-1a-invalid-semantic-duplicate-route-id
+created_by:
+  actor_type: operator
+  id: local-operator
+updated_at: 2026-06-22T00:00:00Z
+enabled_families:
+  - qwen
+routes:
+  - route_id: qwen-native
+    family: qwen
+    serving_provider: first-party
+    execution_cli: qwen
+    wire_protocol: qwen-native
+    model_policy:
+      mode: auto
+    failure_policy:
+      mode: halt-and-ask
+      cross_family_boundary: forbid
+      cross_provider_boundary: forbid
+      cross_trust_boundary: forbid
+    credential_refs:
+      env:
+        - name: QWEN_API_KEY
+    endpoint_origin:
+      mode: public
+      label: qwen
+      hash: sha256:6666666666666666666666666666666666666666666666666666666666666666
+      public_url: https://dashscope.aliyuncs.com
+    execution_risk:
+      workspace_access: read-only
+      network_access: provider-egress
+      shell_permissions: none
+      secret_path_access: env-refs-only
+      sandbox_policy: host-default
+  - route_id: qwen-native
+    family: qwen
+    serving_provider: first-party
+    execution_cli: qwen
+    wire_protocol: qwen-native
+    model_policy:
+      mode: auto
+    failure_policy:
+      mode: halt-and-ask
+      cross_family_boundary: forbid
+      cross_provider_boundary: forbid
+      cross_trust_boundary: forbid
+    credential_refs:
+      env:
+        - name: QWEN_API_KEY
+    endpoint_origin:
+      mode: public
+      label: qwen
+      hash: sha256:7777777777777777777777777777777777777777777777777777777777777777
+      public_url: https://dashscope.aliyuncs.com
+    execution_risk:
+      workspace_access: read-only
+      network_access: provider-egress
+      shell_permissions: none
+      secret_path_access: env-refs-only
+      sandbox_policy: host-default
+preferences:
+  family_defaults:
+    - family: qwen
+      route_order:
+        - qwen-native

@@ -1,0 +1,418 @@
+# Route Profile Schema — RPUX-1a / v2 route planner.
+#
+# `.llm-dev/routes.yaml` is repo-level, operator-owned routing defaults and
+# policy. It is not run state, evidence, a dispatch receipt, or a strict-P3
+# promotion surface. JSON Schema owns structural validation; semantic checks
+# that need cross-field context live in `scripts/verify-route-profile.py`.
+
+$schema: "http://json-schema.org/draft-07/schema#"
+$id: "route-profile-v1"
+type: object
+required:
+  - schema_version
+  - profile_id
+  - created_by
+  - updated_at
+  - enabled_families
+  - routes
+  - preferences
+additionalProperties: false
+
+definitions:
+  token:
+    type: string
+    pattern: "^[a-z][a-z0-9._-]*$"
+
+  route_id:
+    type: string
+    pattern: "^[a-z][a-z0-9._-]*$"
+
+  family:
+    type: string
+    enum:
+      - claude
+      - gemini
+      - codex
+      - gpt
+      - qwen
+      - glm
+      - kimi
+
+  timestamp:
+    type: string
+    pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+
+  actor:
+    type: object
+    required:
+      - actor_type
+      - id
+    additionalProperties: false
+    properties:
+      actor_type:
+        type: string
+        enum:
+          - operator
+          - maintainer
+      id:
+        type: string
+        minLength: 1
+
+  pin_owner:
+    type: object
+    required:
+      - actor_type
+      - id
+      - reason
+      - updated_at
+    additionalProperties: false
+    properties:
+      actor_type:
+        type: string
+        enum:
+          - operator
+          - maintainer
+          - ai
+          - orchestrator
+      id:
+        type: string
+        minLength: 1
+      reason:
+        type: string
+        minLength: 1
+      updated_at:
+        $ref: "#/definitions/timestamp"
+
+  model_pin:
+    type: object
+    required:
+      - model_id
+      - family
+      - owned_by
+    additionalProperties: false
+    properties:
+      model_id:
+        type: string
+        minLength: 1
+      family:
+        $ref: "#/definitions/family"
+      owned_by:
+        $ref: "#/definitions/pin_owner"
+
+  model_policy:
+    type: object
+    required:
+      - mode
+    additionalProperties: false
+    properties:
+      mode:
+        type: string
+        enum:
+          - auto
+          - pinned
+      pin:
+        $ref: "#/definitions/model_pin"
+    allOf:
+      - if:
+          properties:
+            mode:
+              const: pinned
+        then:
+          required:
+            - pin
+      - if:
+          properties:
+            mode:
+              const: auto
+        then:
+          not:
+            required:
+              - pin
+
+  credential_refs:
+    type: object
+    additionalProperties: false
+    properties:
+      env:
+        type: array
+        items:
+          type: object
+          required:
+            - name
+          additionalProperties: false
+          properties:
+            name:
+              type: string
+              pattern: "^[A-Z][A-Z0-9_]*$"
+        uniqueItems: true
+      secret_store:
+        type: array
+        items:
+          type: object
+          required:
+            - ref
+          additionalProperties: false
+          properties:
+            ref:
+              type: string
+              minLength: 1
+        uniqueItems: true
+    minProperties: 1
+
+  endpoint_origin:
+    type: object
+    required:
+      - mode
+      - label
+      - hash
+    additionalProperties: false
+    properties:
+      mode:
+        type: string
+        enum:
+          - redacted
+          - public
+      label:
+        type: string
+        pattern: "^[a-z][a-z0-9_-]*$"
+      hash:
+        type: string
+        pattern: "^sha256:[0-9a-f]{64}$"
+      public_url:
+        type: string
+        minLength: 1
+    allOf:
+      - if:
+          properties:
+            mode:
+              const: public
+        then:
+          required:
+            - public_url
+      - if:
+          properties:
+            mode:
+              const: redacted
+        then:
+          not:
+            required:
+              - public_url
+
+  failure_policy:
+    type: object
+    required:
+      - mode
+      - cross_family_boundary
+      - cross_provider_boundary
+      - cross_trust_boundary
+    additionalProperties: false
+    properties:
+      mode:
+        type: string
+        enum:
+          - halt-and-ask
+          - next-approved-route
+          - same-family-fallback
+          - explicit-one-off-override
+      cross_family_boundary:
+        type: string
+        enum:
+          - forbid
+          - operator-approved-only
+      cross_provider_boundary:
+        type: string
+        enum:
+          - forbid
+          - operator-approved-only
+      cross_trust_boundary:
+        type: string
+        enum:
+          - forbid
+          - operator-approved-only
+
+  execution_risk:
+    type: object
+    required:
+      - workspace_access
+      - network_access
+      - shell_permissions
+      - secret_path_access
+      - sandbox_policy
+    additionalProperties: false
+    properties:
+      workspace_access:
+        type: string
+        enum:
+          - none
+          - read-only
+          - scoped-write
+          - full-write
+      network_access:
+        type: string
+        enum:
+          - none
+          - provider-egress
+          - public-egress
+          - unrestricted
+      shell_permissions:
+        type: string
+        enum:
+          - none
+          - read-only
+          - sandboxed
+          - unrestricted
+      secret_path_access:
+        type: string
+        enum:
+          - none
+          - env-refs-only
+          - secret-store-refs
+      sandbox_policy:
+        type: string
+        enum:
+          - none
+          - local-sandbox
+          - external-cli-sandbox
+          - host-default
+
+  route:
+    type: object
+    required:
+      - route_id
+      - family
+      - serving_provider
+      - execution_cli
+      - wire_protocol
+      - model_policy
+      - failure_policy
+      - credential_refs
+      - endpoint_origin
+      - execution_risk
+    additionalProperties: false
+    properties:
+      route_id:
+        $ref: "#/definitions/route_id"
+      family:
+        $ref: "#/definitions/family"
+      serving_provider:
+        $ref: "#/definitions/token"
+      execution_cli:
+        $ref: "#/definitions/token"
+      wire_protocol:
+        $ref: "#/definitions/token"
+      model_policy:
+        $ref: "#/definitions/model_policy"
+      failure_policy:
+        $ref: "#/definitions/failure_policy"
+      credential_refs:
+        $ref: "#/definitions/credential_refs"
+      endpoint_origin:
+        $ref: "#/definitions/endpoint_origin"
+      execution_risk:
+        $ref: "#/definitions/execution_risk"
+
+  route_order:
+    type: array
+    minItems: 1
+    items:
+      $ref: "#/definitions/route_id"
+
+  family_preference:
+    type: object
+    required:
+      - family
+      - route_order
+    additionalProperties: false
+    properties:
+      family:
+        $ref: "#/definitions/family"
+      route_order:
+        $ref: "#/definitions/route_order"
+
+  role_phase_preference:
+    type: object
+    required:
+      - family
+      - role
+      - route_order
+    additionalProperties: false
+    properties:
+      family:
+        $ref: "#/definitions/family"
+      role:
+        type: string
+        enum:
+          - spec-author
+          - implementation-author
+          - peer
+          - alignment
+          - adversarial
+          - product
+          - meta-consolidator
+          - fix-author
+          - verifier
+      phase:
+        type: string
+        enum:
+          - "-A.proposal"
+          - "-A.triage"
+          - "-A.validation"
+          - "0"
+          - A
+          - B.1
+          - B.2
+          - B.3
+          - C
+          - D.1
+          - D.2
+          - D.3
+          - D.4
+          - D.5
+          - D.6
+          - E
+      route_order:
+        $ref: "#/definitions/route_order"
+
+properties:
+  schema_version:
+    type: integer
+    enum:
+      - 1
+
+  profile_id:
+    $ref: "#/definitions/token"
+
+  created_by:
+    $ref: "#/definitions/actor"
+
+  updated_at:
+    $ref: "#/definitions/timestamp"
+
+  enabled_families:
+    type: array
+    minItems: 1
+    uniqueItems: true
+    items:
+      $ref: "#/definitions/family"
+
+  routes:
+    type: array
+    minItems: 1
+    items:
+      $ref: "#/definitions/route"
+
+  preferences:
+    type: object
+    required:
+      - family_defaults
+    additionalProperties: false
+    properties:
+      family_defaults:
+        type: array
+        minItems: 1
+        items:
+          $ref: "#/definitions/family_preference"
+      role_phase_preferences:
+        type: array
+        items:
+          $ref: "#/definitions/role_phase_preference"

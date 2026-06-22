@@ -1,0 +1,39 @@
+schema_version: 1
+profile_id: rpux-1a-invalid-silent-boundary-fallback
+created_by:
+  actor_type: operator
+  id: local-operator
+updated_at: 2026-06-22T00:00:00Z
+enabled_families:
+  - glm
+routes:
+  - route_id: glm-neuralwatt-opencode
+    family: glm
+    serving_provider: neuralwatt
+    execution_cli: opencode
+    wire_protocol: openai-compatible
+    model_policy:
+      mode: auto
+    failure_policy:
+      mode: next-approved-route
+      cross_family_boundary: allow
+      cross_provider_boundary: operator-approved-only
+      cross_trust_boundary: operator-approved-only
+    credential_refs:
+      env:
+        - name: NEURALWATT_API_KEY
+    endpoint_origin:
+      mode: redacted
+      label: neuralwatt
+      hash: sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+    execution_risk:
+      workspace_access: read-only
+      network_access: provider-egress
+      shell_permissions: sandboxed
+      secret_path_access: env-refs-only
+      sandbox_policy: external-cli-sandbox
+preferences:
+  family_defaults:
+    - family: glm
+      route_order:
+        - glm-neuralwatt-opencode

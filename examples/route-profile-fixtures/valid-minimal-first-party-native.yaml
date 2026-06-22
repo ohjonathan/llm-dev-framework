@@ -1,0 +1,40 @@
+schema_version: 1
+profile_id: rpux-1a-minimal-first-party-native
+created_by:
+  actor_type: operator
+  id: local-operator
+updated_at: 2026-06-22T00:00:00Z
+enabled_families:
+  - claude
+routes:
+  - route_id: claude-native
+    family: claude
+    serving_provider: anthropic
+    execution_cli: claude
+    wire_protocol: anthropic-native
+    model_policy:
+      mode: auto
+    failure_policy:
+      mode: halt-and-ask
+      cross_family_boundary: forbid
+      cross_provider_boundary: forbid
+      cross_trust_boundary: forbid
+    credential_refs:
+      env:
+        - name: ANTHROPIC_API_KEY
+    endpoint_origin:
+      mode: public
+      label: anthropic
+      hash: sha256:1111111111111111111111111111111111111111111111111111111111111111
+      public_url: https://api.anthropic.com
+    execution_risk:
+      workspace_access: read-only
+      network_access: provider-egress
+      shell_permissions: none
+      secret_path_access: env-refs-only
+      sandbox_policy: host-default
+preferences:
+  family_defaults:
+    - family: claude
+      route_order:
+        - claude-native
