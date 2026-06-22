@@ -74,6 +74,8 @@ def ccr_route(*, provider: str = "zai") -> dict:
             "auth_token_env": "ANTHROPIC_AUTH_TOKEN",
             "endpoint": "<redacted>",
             "model_id": MODEL,
+            "resolved_model": MODEL,
+            "model_ref": f"{provider}/{MODEL}",
         },
     }
     data.update(endpoint(provider))
@@ -312,6 +314,58 @@ def main() -> int:
         happy_intent, happy_result = build_case(tmp_root, "happy-ccr-advisory")
         run_verified(failures, "happy-ccr-advisory", 0, happy_intent, happy_result)
 
+        claude_resolved_intent, claude_resolved_result = build_case(
+            tmp_root,
+            "resolved-model-claude-launder",
+            result_extra={"resolved_model": CLAUDE_MODEL},
+        )
+        run_verified(
+            failures,
+            "resolved-model-claude-launder",
+            1,
+            claude_resolved_intent,
+            claude_resolved_result,
+            ["is not in GLM lineage"],
+        )
+
+        claude_candidate_intent, claude_candidate_result = build_case(
+            tmp_root,
+            "candidate-list-claude-launder",
+            result_extra={"model_candidate_list": [MODEL, CLAUDE_MODEL]},
+        )
+        run_verified(
+            failures,
+            "candidate-list-claude-launder",
+            1,
+            claude_candidate_intent,
+            claude_candidate_result,
+            ["is not in GLM lineage"],
+        )
+
+        nested_claude_model_intent, nested_claude_model_result = build_case(
+            tmp_root,
+            "provider-config-claude-launder",
+            result_extra={
+                "provider_config_redacted": {
+                    "router_substrate": "claude-code-router",
+                    "base_url_env": "ANTHROPIC_BASE_URL",
+                    "auth_token_env": "ANTHROPIC_AUTH_TOKEN",
+                    "endpoint": "<redacted>",
+                    "model_id": CLAUDE_MODEL,
+                    "resolved_model": CLAUDE_MODEL,
+                    "model_ref": f"zai/{CLAUDE_MODEL}",
+                }
+            },
+        )
+        run_verified(
+            failures,
+            "provider-config-claude-launder",
+            1,
+            nested_claude_model_intent,
+            nested_claude_model_result,
+            ["provider_config_redacted.model_id", "is not in GLM lineage"],
+        )
+
         invalid_family_intent, invalid_family_result = build_case(
             tmp_root,
             "invalid-family-intent",
@@ -344,6 +398,34 @@ def main() -> int:
             ["family 'claude-code-router' is not a review family"],
         )
 
+        expected_provider_claude_intent, expected_provider_claude_result = build_case(
+            tmp_root,
+            "expected-provider-claude",
+            expected_provider="claude",
+        )
+        run_verified(
+            failures,
+            "expected-provider-claude",
+            1,
+            expected_provider_claude_intent,
+            expected_provider_claude_result,
+            ["expected_provider must be the model family/provider, not claude"],
+        )
+
+        expected_provider_ccr_intent, expected_provider_ccr_result = build_case(
+            tmp_root,
+            "expected-provider-claude-code-router",
+            expected_provider="claude-code-router",
+        )
+        run_verified(
+            failures,
+            "expected-provider-claude-code-router",
+            1,
+            expected_provider_ccr_intent,
+            expected_provider_ccr_result,
+            ["expected_provider must be the model family/provider, not claude-code-router"],
+        )
+
         forged_trust_intent, forged_trust_result = build_case(
             tmp_root,
             "forged-first-party-native",
@@ -371,6 +453,63 @@ def main() -> int:
             non_advisory_intent,
             non_advisory_result,
             ["route-trust", "not strict-P3 eligible"],
+        )
+
+        wrong_protocol_intent, wrong_protocol_result = build_case(
+            tmp_root,
+            "wrong-wire-protocol",
+            result_extra={"wire_protocol": "openai-compatible"},
+        )
+        run_verified(
+            failures,
+            "wrong-wire-protocol",
+            1,
+            wrong_protocol_intent,
+            wrong_protocol_result,
+            ["wire_protocol=anthropic-compatible"],
+        )
+
+        missing_router_intent, missing_router_result = build_case(
+            tmp_root,
+            "missing-result-router-substrate",
+            result_drop_keys=["router_substrate"],
+        )
+        run_verified(
+            failures,
+            "missing-result-router-substrate",
+            1,
+            missing_router_intent,
+            missing_router_result,
+            ["router_substrate=claude-code-router"],
+        )
+
+        malformed_provider_intent, malformed_provider_result = build_case(
+            tmp_root,
+            "malformed-serving-provider",
+            route=ccr_route(provider="ZAI"),
+        )
+        run_verified(
+            failures,
+            "malformed-serving-provider",
+            1,
+            malformed_provider_intent,
+            malformed_provider_result,
+            ["serving_provider must be a lowercase metadata token"],
+        )
+
+        non_zai_provider_intent, non_zai_provider_result = build_case(
+            tmp_root,
+            "non-zai-serving-provider",
+            route=ccr_route(provider="anthropic"),
+            intent_extra={"serving_provider": "anthropic"},
+        )
+        run_verified(
+            failures,
+            "non-zai-serving-provider",
+            1,
+            non_zai_provider_intent,
+            non_zai_provider_result,
+            ["requires serving_provider=zai"],
         )
 
         raw_base_url_intent, raw_base_url_result = build_case(

@@ -952,7 +952,7 @@ else
 fi
 echo
 
-# PR #80 S5 Claude Code Router exploratory metadata fixture provenance.
+# PR #100 S5 Claude Code Router exploratory metadata fixture provenance.
 echo "::: model-routing Claude Code Router fixture-provenance loop :::"
 s5_ccr_fixtures_dir="$here/../examples/model-routing-claude-code-router-fixtures"
 s5_ccr_required_fields=(

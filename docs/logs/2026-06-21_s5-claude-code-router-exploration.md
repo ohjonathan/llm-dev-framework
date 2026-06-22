@@ -1,5 +1,5 @@
 ---
-id: log_20260621_merge-pull-request-99-from-ohjonathan-codex-openc
+id: log_20260621_s5-claude-code-router-exploration
 type: log
 status: active
 event_type: s5-claude-code-router-exploration
@@ -11,6 +11,11 @@ created: 2026-06-21
 # S5 Claude Code Router Exploration
 
 ## Summary
+
+Implemented S5 as exploratory/lower-trust Claude Code Router metadata. The
+slice adds `router_substrate: claude-code-router`, keeps CCR out of model
+families and strict-P3 cardinality, proves advisory-only behavior with static
+fixtures, and records that S6 remains required for any strict-P3 promotion.
 
 ## Goal
 

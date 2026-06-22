@@ -436,16 +436,8 @@ S5 defines Claude Code Router as lower-trust router substrate metadata, not as
 a model family or a strict-P3 promotion path. Router-mediated evidence must
 default to lower trust.
 
-The default representation for review should be:
-
-```yaml
-execution_cli: claude-code-router
-evidence_trust_tier: self-asserted-router
-```
-
-If a future probe shows the framework actually invokes `claude` while the
-router redirects traffic underneath it, the framework records that as
-router-mediated Claude tooling, still lower trust by default:
+The default S5 representation for review is Claude Code as the execution
+surface plus Claude Code Router as lower-trust router metadata:
 
 ```yaml
 family: glm
@@ -453,6 +445,15 @@ serving_provider: zai
 execution_cli: claude
 router_substrate: claude-code-router
 wire_protocol: anthropic-compatible
+evidence_trust_tier: self-asserted-router
+```
+
+If a future probe shows a distinct `claude-code-router` executable surface,
+that must be reviewed as a separate substrate. S5 does not accept that shape as
+the default representation.
+
+```yaml
+execution_cli: claude-code-router
 evidence_trust_tier: self-asserted-router
 ```
 

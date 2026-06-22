@@ -1637,7 +1637,7 @@ for d in dispatches:
         and str(d.get("advisory_mode") or "") == "route"
     )
     p14_ccr_advisory_route = (
-        fam == "glm"
+        str(fam or "").lower() == "glm"
         and str(d.get("expected_cli") or "").lower() == "claude"
         and d.get("advisory_only") is True
         and str(d.get("advisory_mode") or "") == "route"
@@ -2138,8 +2138,8 @@ for d in dispatches:
     elif ccr_advisory_route_intent:
         if not advisory_reason:
             metadata_problems.append("Claude Code Router advisory route requires advisory_reason")
-        if str(d.get("serving_provider") or "").strip() == "":
-            metadata_problems.append("Claude Code Router advisory route requires serving_provider")
+        if str(d.get("serving_provider") or "").strip().lower() != "zai":
+            metadata_problems.append("Claude Code Router advisory route requires serving_provider=zai")
         if str(d.get("wire_protocol") or "") != "anthropic-compatible":
             metadata_problems.append("Claude Code Router advisory route requires wire_protocol: anthropic-compatible")
         if str(d.get("evidence_trust_tier") or "") != "self-asserted-router":
@@ -2927,7 +2927,7 @@ for d in dispatches:
         and str(res.get("execution_provider") or "").lower() == str(fam or "").lower()
         and str(res.get("execution_cli") or "").lower() == "claude"
         and str(res.get("router_substrate") or "").strip().lower() == "claude-code-router"
-        and str(res.get("serving_provider") or "").strip() != ""
+        and str(res.get("serving_provider") or "").strip().lower() == "zai"
         and res.get("wire_protocol") == "anthropic-compatible"
         and res.get("evidence_trust_tier") == "self-asserted-router"
         and (
@@ -3177,8 +3177,36 @@ for d in dispatches:
             add_problem("Claude Code Router advisory result requires serving_provider")
         elif not re.match(r"^[a-z][a-z0-9._-]*$", ccr_serving_provider_raw):
             add_problem("Claude Code Router advisory result serving_provider must be a lowercase metadata token")
+        elif ccr_serving_provider_raw.lower() != "zai":
+            add_problem("Claude Code Router advisory result requires serving_provider=zai")
         if str(res.get("wire_protocol") or "") != "anthropic-compatible":
             add_problem("Claude Code Router advisory result requires wire_protocol=anthropic-compatible")
+        ccr_provider_config = res.get("provider_config_redacted")
+        if ccr_provider_config not in (None, ""):
+            if not isinstance(ccr_provider_config, dict):
+                add_problem("Claude Code Router advisory result provider_config_redacted must be a mapping")
+            else:
+                for config_model_field in ("model_id", "resolved_model"):
+                    config_model_value = str(ccr_provider_config.get(config_model_field) or "").strip()
+                    if config_model_value and not same_family_model(fam, config_model_value):
+                        add_problem(
+                            "Claude Code Router advisory result "
+                            f"provider_config_redacted.{config_model_field}={config_model_value!r} "
+                            f"is not in {str(fam).upper()} lineage"
+                        )
+                config_model_ref = str(ccr_provider_config.get("model_ref") or "").strip()
+                if config_model_ref:
+                    config_model_ref_model = (
+                        config_model_ref.split("/", 1)[1]
+                        if "/" in config_model_ref
+                        else config_model_ref
+                    )
+                    if not same_family_model(fam, config_model_ref_model):
+                        add_problem(
+                            "Claude Code Router advisory result "
+                            f"provider_config_redacted.model_ref={config_model_ref!r} "
+                            f"is not in {str(fam).upper()} lineage"
+                        )
         for model_field, model_value in (
             ("expected_model", exp_model),
             ("model_id", res.get("model_id")),
