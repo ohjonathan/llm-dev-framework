@@ -46,8 +46,9 @@ execution-realism), and re-grounded against verified repo state. Anchored to
    any C2 code that reads the *live* store defers to a Wave-3 follow-up.
 3. **Round count.** Spine `C1-impl → C3 → C4` is irreducibly 3 build rounds. The win is breadth
    (C2/RP-2/RP-3/RP-4/I94 off the spine), not fewer spine rounds.
-4. **Board count.** 5 batched strict-P3 boards by shared invariant surface, in an `A → {B,C,D} →
-   E` chain (3 board-rounds deep), with re-rounds explicitly priced.
+4. **Board count.** 6 batched strict-P3 boards by shared invariant surface, in an `A → {B,C,D,F}
+   → E` chain (3 board-rounds deep; **Board F** = the I91 verifier-behavior board, runs in the
+   middle rank and is **off the spine**), with re-rounds explicitly priced.
 
 ---
 
@@ -65,7 +66,7 @@ execution-realism), and re-grounded against verified repo state. Anchored to
 - **The win is breadth, not fewer spine rounds.** The spine always serializes (live CAS/ordering
   in C3; full-corpus shadow-equivalence in C4). Compression comes from (a) front-loading the
   independent lane during C1's design, and (b) the W0-L2 lever that makes **C2 a sibling of C1**.
-- **Quality is held by construction:** 5 batched strict-P3 boards (author-family excluded,
+- **Quality is held by construction:** 6 batched strict-P3 boards (author-family excluded,
   cross-provider 3-lens), mandatory negative fixtures that must fail-closed *before* any board
   certifies (mapped to SC-1..SC-9 in §5), and one-owner-per-hotspot discipline on
   `verify-all.sh` / `route_trust.py` / `route_redaction.py` / the SQLite schema.
@@ -149,7 +150,7 @@ consumers branch. (L4 and L5 are folded into `wt-c1-state` so the L1↔L4 receip
 reconciliation rides one charter; L5 may split into its own worktree if Wave-0 wall-clock is
 critical, but L4 stays with L1.)
 
-### Wave 1 — Build against frozen contracts (6 teams concurrent)
+### Wave 1 — Build against frozen contracts (8 teams concurrent)
 
 | Team | Slice | Worktree / branch | Contract owner / shared file | Review tier |
 |---|---|---|---|---|
@@ -157,8 +158,10 @@ critical, but L4 stays with L1.)
 | **T2** | **V2-C2** D.6 coverage binding (#86): additive `coverage_complete` gate against frozen W0-L1+W0-L2; **never touches the live engine** | `wt-c2-coverage` | sole writer of `scripts/verify-d6-gate.sh` (additive only) | **Board B** |
 | T3 | **V2-RP-1b** setup UX + non-interactive installer → `.llm-dev/routes.yaml` | `wt-rp1b-setup` / `v2/rp1b-setup` | `scripts/install-adopter.sh` setup path; route-profile fixtures | light + **pre-committed scope assertion** |
 | T4 | **V2-I92** stdin detachment (`</dev/null` external-CLI branches) | `wt-i92-stdin` / `v2/i92-stdin` | `scripts/dispatch-family-review.sh` | **Board C** (dispatch behavior) |
-| T5 | **V2-I91** AST/comment-aware parser on `grep-code-only.sh` | `wt-i91-parser` / `v2/i91-parser` | `scripts/grep-code-only.sh` + `verify-grep-gates.sh` | **dedicated verifier-behavior board scope** |
+| T5 | **V2-I91** AST/comment-aware parser on `grep-code-only.sh` | `wt-i91-parser` / `v2/i91-parser` | `scripts/grep-code-only.sh` + `verify-grep-gates.sh` | **Board F** (verifier behavior) |
 | T6 | **V2-I90** `retro_shaped` class **+** **V2-I66** docs RFC (sequential, disjoint files) | `wt-i90-i66` / `v2/i90-retro` | `scripts/_lib/verdict_shape.py` (I90); `docs/v2/` (I66) | I90 = light + reviewer **with a fail-closed smuggling negative fixture**; I66 = docs |
+| T7 | **V2-RP-2 probe logic** (role-shaped probes + capability-record population against frozen W0-L3; **no cache write path** — that waits for C1-impl in Wave 2) | `wt-rp2-capability` (reused from W0-T3) | reads W0-L3 schema; capability probe fixtures | **Board D** |
+| T8 | **V2-RP-4 profile-hygiene** (route-profile secret-hygiene half; depends only on RP-1a, done; cache/run-state hygiene waits for Wave 2) | `wt-rp4-hygiene` / `v2/rp4-hygiene` | route-profile redaction fixtures (`scripts/_lib/route_redaction.py`) | **Board D** (profile redaction / secret-hygiene) |
 
 **Review-tier corrections:**
 - **I91** changes verifier behavior → its own verifier-behavior board scope. Mandatory negative
@@ -170,15 +173,20 @@ critical, but L4 stays with L1.)
   `routes.yaml` only and performs zero dispatch-time resolution. If that assertion fails, the
   slice is reassigned to **Board C before merge**.
 
-**Split discipline:** RP-2 / RP-4 / I94 are *not* started whole in Wave 1. Only their
-schema-consumer halves are eligible early; engine-consuming halves wait for Wave 2/3.
+**Split discipline:** RP-2 / RP-4 / I94 are *split*, not deferred whole — and their early halves
+are **explicitly scheduled, not merely "eligible."** RP-2 probe logic (T7) and RP-4
+profile-hygiene (T8) are first-class Wave-1 teams above; I94's template-only half runs in Wave 2
+(T3 there), where it has no Wave-1 dependency pressure. The **engine-consuming halves** — RP-2
+cache write path, RP-4 cache/run-state hygiene, I94 route-state carryover — wait for C1-impl / RP-3
+in Wave 2/3. **Nothing downstream may assume a half "landed W1" unless it is an explicit Wave-1
+team above** (the gap that previously left Wave 2's "RP-4 profile-hygiene landed W1" unbacked).
 
 ### Wave 2 — Capability + cache write-path beside the spine (3 teams concurrent)
 Begins once **C1-impl is merged** (engine real). C2 is **not** here — it ran in Wave 1.
 
 | Team | Slice | Worktree / branch | Contract owner / shared file | Review tier |
 |---|---|---|---|---|
-| T1 | **V2-RP-2** capability harness (GLM/Qwen/Kimi via OpenCode/Neuralwatt; role recs + evidence caps + expiry); cache **write path** against C1-impl | `wt-rp2-capability` | capability-cache fixtures; reads C1 contract | **Board D** |
+| T1 | **V2-RP-2** capability harness — cache **write path** against C1-impl (probe logic + role recs + evidence caps/expiry landed in W1 as T7) | `wt-rp2-capability` | capability-cache fixtures; reads C1 contract | **Board D** |
 | T2 | **V2-RP-4** cache/run-state secret hygiene (profile-hygiene half landed W1) | `wt-rp4-hygiene` / `v2/rp4-hygiene` | **sole writer of `scripts/_lib/route_trust.py` + `route_redaction.py`** | **Board A** (run-state) / **Board D** (cache) |
 | T3 | **V2-I94 template** (sibling-object hardening register + Phase-C section) | `wt-i94-template` / `v2/i94-template` | handoff templates + `check-handoff.sh` | light (template) |
 
@@ -242,13 +250,15 @@ splitting into 2 PRs ≈ **18+ merges**, each needing at least one green pass pl
 hotspot conflict resolution. Floor: **~2–3.5h** of pure merge-gate wall-clock. The merge queue is
 a **single serial resource** — concurrent teams do **not** get N× verify throughput.
 
-**(b) Board turnaround.** Each batched board = **(lenses × non-author families) separate
-cross-provider dispatches**. With Claude authoring most state-core work, Claude is excluded →
-valid families `codex`, `gemini` (and `gpt`/`glm`/`qwen` where applicable). A 3-lens board over
-2–3 non-author families ≈ **4–9 subagent dispatches**, each producing an artifact to adjudicate,
-plus the mechanical `verify-lifecycle.sh --mode strict-p3` cardinality check, plus a likely
-re-round on spine boards (A/C/E). **Spine boards must run full 3-lens — no 2-family shortcut**
-(a 2-family board honestly certifies `strict_p3_certified:false`).
+**(b) Board turnaround.** There are **6 batched boards (A–F)**. Each = **(lenses × non-author
+families) separate cross-provider dispatches**. With Claude authoring most state-core work, Claude
+is excluded → valid families `codex`, `gemini` (and `gpt`/`glm`/`qwen` where applicable). A 3-lens
+board over 2–3 non-author families ≈ **4–9 subagent dispatches**, each producing an artifact to
+adjudicate, plus the mechanical `verify-lifecycle.sh --mode strict-p3` cardinality check, plus a
+likely re-round on spine boards (A/C/E). **Board F (I91 verifier-behavior)** runs in the middle
+rank parallel with B/C/D and is **off the spine**, so it adds board *work* but not board *depth*.
+**Spine boards must run full 3-lens — no 2-family shortcut** (a 2-family board honestly certifies
+`strict_p3_certified:false`).
 
 **(c) Wave-0 reconciliation iteration.** The 3-schema home/FK reconciliation (§2) costs a serial
 pre-step (~half a round) + a checkpoint; budget it rather than discovering contradictions at the
@@ -260,7 +270,7 @@ board.
 | Wave-0 arch pre-step + 3 parallel schemas + reconciliation checkpoint | ~3–5h |
 | 3 build rounds (authoring, parallelized) | ~9–15h |
 | Serialized merge-gate floor (18+ verify-all passes + re-runs) | ~2–3.5h |
-| Board turnaround, 3 deep, **zero re-rounds** | ~12–20h |
+| Board turnaround (6 boards A–F, 3 deep), **zero re-rounds** | ~12–22h |
 | **Subtotal (best case, no re-rounds)** | **~30–45h** |
 | **+ one spine board re-round (A, C, or E)** | **+8–15h → 40–55+h** |
 
@@ -273,15 +283,15 @@ constraints.
 assuming coreutils `timeout` will hang. Teams run **targeted** checks locally and defer full
 `verify-all.sh` to the merge queue.
 
-**What parallelism buys:** peak **6 concurrent teams in Wave 1** (C1-impl, C2, RP-1b, I92, I91,
-I90/I66). The independent lane + the schema-consumer halves run *during* C1's build. The decisive
-re-classification is **C2 child→sibling**.
+**What parallelism buys:** peak **8 concurrent teams in Wave 1** (C1-impl, C2, RP-1b, I92, I91,
+I90/I66, RP-2-probe, RP-4-profile-hygiene). The independent lane + the scheduled schema-consumer
+halves run *during* C1's build. The decisive re-classification is **C2 child→sibling**.
 
 ---
 
 ## 5. Quality Gates
 
-**5 batched strict-P3 boards, by shared invariant surface, author-family excluded, cross-provider
+**6 batched strict-P3 boards, by shared invariant surface, author-family excluded, cross-provider
 3-lens via `scripts/dispatch-family-review.sh` + `scripts/emit-strict-p3-commands.sh`, cardinality
 certified mechanically by `verify-lifecycle.sh --mode strict-p3`:**
 
@@ -292,10 +302,11 @@ certified mechanically by `verify-lifecycle.sh --mode strict-p3`:**
 | **C — Dispatch Behavior** | V2-RP-3, V2-I92, V2-C3, V2-I94(route-state) | Dispatch run/retry/fallback: P14-at-dispatch, no silent fallback, 3 separate mechanisms, **family cardinality unchanged** | §11.1, §11.2, §11.4, §11.7 |
 | **D — Capability Firewall** | **W0-L3**, V2-RP-2 | Capability score NEVER promotes trust; identity looked-up-not-parsed | §11.6 |
 | **E — Shadow Equivalence** | V2-C4 | shadow == reconstructed on corpus before any flip (SC-4); forged state ≠ consensus | §11.1, O9 |
-| **(dedicated) — Verifier Behavior** | V2-I91 | comment/prose can NEVER suppress a genuine code-only gate hit | §11.1, §11.3 |
+| **F — Verifier Behavior** | V2-I91 | comment/prose can NEVER suppress a genuine code-only gate hit | §11.1, §11.3 |
 
-**Board ordering:** `A → {B, C, D parallel} → E` = **3 board-rounds deep**. Spine boards (A/C/E)
-hold for full 3-lens.
+**Board ordering:** `A → {B, C, D, F parallel} → E` = **3 board-rounds deep**. Board F is **off the
+spine** — it gates only I91, not the `C1→C3→C4` chain, so it joins the middle rank without adding
+depth. Spine boards (A/C/E) hold for full 3-lens.
 
 **Light track (no board, parallel from day one):** RP-1b (with pre-committed zero-resolution
 scope assertion), I94(template), I66, I90 (light + reviewer + smuggling negative fixture).
@@ -314,7 +325,7 @@ certifies:**
 | **§11.1/§11.4 (P14, no silent fallback)** | certifying fallback crossed family boundary with only a log; AI-authored cross-family pin slipped through | certifying cross-family fallback without operator-approval+board-plan-revision → rejected; AI-authored cross-family pin → rejected, operator pin → accepted | C |
 | **no raw secrets in state** | secret / secret-bearing endpoint stored in profile/cache/run-state | redaction negatives for cache + run-state snapshots (mind the OpenCode long-path high-entropy gotcha) | A (run-state) + D (cache) |
 | **#88/#89 (C3)** | round-2 still needs `--artifact-path` re-cited; closure self-collides with in-flight entry | round-2 auto-binds (no `exit 64`); guard still fires on genuine drift; in-flight registry ≠ completed inventory | C |
-| **I91 (verifier behavior)** | a comment/prose string suppressed a genuine code-only gate hit | prose containing a gate-trigger token inside a comment → gate still fires on the real code hit | Verifier-Behavior |
+| **I91 (verifier behavior)** | a comment/prose string suppressed a genuine code-only gate hit | prose containing a gate-trigger token inside a comment → gate still fires on the real code hit | F |
 | **I90 (artifact class)** | `retro_shaped` smuggled a verdict-bearing artifact past `## Verdict` on a non-retro class | non-retro artifact tagged `retro_shaped` to skip `## Verdict` → rejected | light + reviewer |
 
 **Per-slice baseline (every slice, no exceptions):**
@@ -385,14 +396,20 @@ must not be left to three isolated agents.
 # from repo root, main up to date
 git worktree add ../wt-schema-arch -b v2/schema-arch origin/main
 # author: run-state home, coverage-manifest home, capability home, cross-schema FK rules
+# COMMIT the frozen home/FK decisions on v2/schema-arch — the three contract worktrees branch FROM
+# this commit, so it MUST exist before Step 2 (branching from origin/main would skip it and
+# reintroduce the exact cross-schema divergence Wave 0 exists to prevent).
+git -C ../wt-schema-arch add -A
+git -C ../wt-schema-arch commit -m "v2 Wave 0: schema homes + L1/L2/L3 FK reconciliation rules"
 ```
 
-**Step 2 — Fan out the 3 contract-freeze worktrees against the frozen homes.**
+**Step 2 — Fan out the 3 contract-freeze worktrees, branching FROM `v2/schema-arch` (NOT
+`origin/main`)** so each inherits the frozen homes/FK rules:
 
 ```bash
-git worktree add ../wt-c1-state       -b v2/c1-durable-state  origin/main   # W0-L1 + L4 + L5
-git worktree add ../wt-c2-coverage    -b v2/c2-coverage       origin/main   # W0-L2
-git worktree add ../wt-rp2-capability -b v2/rp2-capability    origin/main   # W0-L3
+git worktree add ../wt-c1-state       -b v2/c1-durable-state  v2/schema-arch   # W0-L1 + L4 + L5
+git worktree add ../wt-c2-coverage    -b v2/c2-coverage       v2/schema-arch   # W0-L2
+git worktree add ../wt-rp2-capability -b v2/rp2-capability    v2/schema-arch   # W0-L3
 ```
 - **wt-c1-state** authors `manifest/run-state.schema.yaml` + SQLite DDL + immutable
   `route_resolution` record + `route_resolution_sha256` additive field on
@@ -402,36 +419,54 @@ git worktree add ../wt-rp2-capability -b v2/rp2-capability    origin/main   # W0
 - **wt-rp2-capability** authors the capability-record schema with the no-`evidence_trust_tier`-
   field wall.
 
-**Step 3 — Cross-schema reconciliation checkpoint, then run Boards A, B, D.** A single board is
-**N_lenses × N_non-author-families separate dispatches**, each with a matching artifact
-`intent.role`. Real lens roles are `adversarial | peer | alignment | verifier` — **not**
-`invariant`. Claude is author-excluded for these state-core schemas, so dispatch to `codex` and
-`gemini` (add `gpt`/`glm`/`qwen` to reach full 3-lens cardinality):
+**Step 3 — Cross-schema reconciliation checkpoint, then run Boards A, B, D.** Author each board's
+deliverable manifest (`model_assignments` per `(phase, role, family)`) plus its dispatch-intent
+file, then let `emit-strict-p3-commands.sh <manifest-path>` print the canonical dispatch + verify
+block — that script exists precisely so handoffs don't drift on argument order, and **its manifest
+argument is required** (it exits 64 without one). Two hard rules the wrapper enforces:
+
+- `--lens` is the **plain role token** and must equal the intent entry's `role` *exactly*
+  (`dispatch-family-review.sh` does `if intent.role != --lens: fail`). Real roles:
+  `peer | alignment | adversarial | verifier`. A dotted form like `d6-board.adversarial` fails the
+  cross-check.
+- **Board identity** ("Board A / W0-L1") lives in the manifest, the `--dispatch-id`, and the
+  `--artifact-path` filename — **never** in `--lens`.
+
+Claude is author-excluded for these state-core schemas, so dispatch to `codex` + `gemini`
+(+ `gpt`/`glm`/`qwen` to reach ≥3 distinct non-author families).
 
 ```bash
-# Board A — one dispatch per (family x lens-role) pair; repeat per board
-bash scripts/dispatch-family-review.sh --family codex  --lens d6-board.adversarial
-bash scripts/dispatch-family-review.sh --family codex  --lens d6-board.verifier
-bash scripts/dispatch-family-review.sh --family gemini --lens d6-board.adversarial
-bash scripts/dispatch-family-review.sh --family gemini --lens d6-board.alignment
-# ...enough (family x lens) dispatches to reach >=3 distinct non-author families across the board
+# Emit the canonical, drift-free command block for a board from its manifest (manifest arg REQUIRED):
+bash scripts/emit-strict-p3-commands.sh <board-a-manifest-path>
 
-# Then emit + run the mechanical cardinality/strict-P3 checks per result:
-bash scripts/emit-strict-p3-commands.sh
-bash scripts/verify-lifecycle.sh <manifest> --mode strict-p3
+# Each emitted dispatch carries the FULL required flag set and a PLAIN --lens token (= intent.role);
+# board identity is in --dispatch-id / --artifact-path / the intent file, not in --lens:
+bash scripts/dispatch-family-review.sh \
+  --family codex --lens adversarial --model auto \
+  --prompt-file <prompt-path> \
+  --dispatch-id wave0-L1-codex-adversarial \
+  --artifact-path review-board/v2-wave0-L1-B.1-codex-adversarial.md \
+  --intent-file <dispatch-intent.yaml> --result-file <dispatch-result.yaml>
+
+# Then the mechanical cardinality/strict-P3 check (manifest arg REQUIRED):
+bash scripts/verify-lifecycle.sh <board-a-manifest-path> --mode strict-p3
 ```
-*(The `intent.role` after the dot must match the dispatch artifact's declared role — one role per
-call. Do not pass a single call covering "+ forgery, + coverage" — that fails role-matching.)*
+*(One role per dispatch; `--lens` is a bare token. Repeat per (family × role) until the board
+reaches ≥3 distinct non-author families.)*
 
-**Step 4 — Only after L1/L2/L4 clear Boards A/B and L3 clears Board D**, start Wave 1: C1-impl in
-`wt-c1-state`, **C2 in `wt-c2-coverage` (now a sibling, not gated on C1-impl)**, plus the
-independent lane each in its own worktree:
+**Step 4 — Only after L1/L2/L4 clear Boards A/B and L3 clears Board D and the Wave-0 contracts
+merge to `main`**, start Wave 1. C1-impl continues in `wt-c1-state` and **C2 in `wt-c2-coverage`**
+(both already carry the `v2/schema-arch` base); RP-2 probe logic (T7) reuses `wt-rp2-capability`
+from Step 2. The remaining teams branch from the post-Wave-0 `origin/main` (which now carries the
+merged frozen schemas):
 
 ```bash
-git worktree add ../wt-rp1b-setup  -b v2/rp1b-setup  origin/main
-git worktree add ../wt-i92-stdin   -b v2/i92-stdin   origin/main
-git worktree add ../wt-i91-parser  -b v2/i91-parser  origin/main
-git worktree add ../wt-i90-i66     -b v2/i90-retro   origin/main
+git worktree add ../wt-rp1b-setup  -b v2/rp1b-setup   origin/main   # T3
+git worktree add ../wt-i92-stdin   -b v2/i92-stdin    origin/main   # T4
+git worktree add ../wt-i91-parser  -b v2/i91-parser   origin/main   # T5
+git worktree add ../wt-i90-i66     -b v2/i90-retro    origin/main   # T6
+git worktree add ../wt-rp4-hygiene -b v2/rp4-hygiene  origin/main   # T8 (profile-hygiene half)
+# T1 wt-c1-state, T2 wt-c2-coverage, T7 wt-rp2-capability already exist from Wave 0.
 ```
 
 **Agent-team shape (every team):** one Claude Code subagent + ultracode in an isolated worktree;
