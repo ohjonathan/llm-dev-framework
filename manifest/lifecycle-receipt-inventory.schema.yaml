@@ -50,6 +50,37 @@
 #     Verifiers match these fields against
 #     `manifest/route-attestation-profiles.yaml`; stored
 #     `attested-third-party` cannot promote itself.
+#   - v2 Wave 0 W0-L4 receipt↔run-state binding (no schema-version
+#     bump, 2026-06-22): receipts may optionally carry
+#     `route_resolution_sha256` — the content hash of the immutable
+#     L1 `run-state-v1` `route_resolution` record (see
+#     `manifest/run-state.schema.yaml` and
+#     `docs/v2/specs/v2-wave0-l4-receipt-resolution-binding-spec.md`).
+#     This is the canonical, content-addressed binding between a
+#     receipt and v2 run-state, with the same hash discipline as the
+#     existing prompt/raw/stderr/output_artifact hashes. It is NOT a
+#     re-key of the legacy freeform `run_id` field (the legacy
+#     receipt `run_id` is grandfathered FREEFORM and stays distinct
+#     from the token-shaped v2 run-state `run_id`; see FK spec §7.1).
+#     Backward-compatible: existing receipts carry no
+#     `route_resolution_sha256` and remain valid; they are NEVER
+#     restamped (SC-7 grandfathering).
+#   - v2 Wave 0 W0-L2 coverage-manifest reference (no schema-version
+#     bump, 2026-06-22): receipts may optionally carry
+#     `coverage_manifest_path` (+ optional `coverage_manifest_sha256`)
+#     pointing at the L2 `coverage-manifest-v1` schema's instances
+#     (`manifest/coverage-manifest.schema.yaml`). Additive reference
+#     only; this file does not own or edit the coverage-manifest body.
+#     Backward-compatible: existing receipts carry neither field and
+#     remain valid; they are NEVER restamped.
+#   - v2 Wave 0 Board A fix-author hardening (no schema-version bump,
+#     2026-06-22): adds a draft-07 dependency so when
+#     `coverage_manifest_sha256` is present it REQUIRES
+#     `coverage_manifest_path` (a content hash needs the path it
+#     hashes). Both fields stay OPTIONAL overall — only the
+#     co-dependence is enforced when the hash is present. Existing
+#     receipts (carrying neither field) validate unchanged; SC-7
+#     grandfathering intact, no restamping.
 #   - v4 (issue #64 item 7, v1.11.0): adds an optional top-level
 #     `supplemental_reviews[]` array carrying hash-bound records of
 #     SUPPLEMENTAL same-provider review passes (e.g., the
@@ -191,6 +222,12 @@ properties:
         supersession_repaired_at:
           - supersession_issue_ref
           - supersession_repair_tool
+        # Should-fix (W0-L4 co-dependence): a coverage-manifest content hash is
+        # meaningless without the path it hashes. Both fields stay OPTIONAL
+        # overall (SC-7 grandfathering intact — legacy receipts carry neither);
+        # only the co-dependence is enforced WHEN the hash is present.
+        coverage_manifest_sha256:
+          - coverage_manifest_path
       properties:
 
         run_id:
@@ -448,6 +485,51 @@ properties:
             fragments, private/internal hosts, and secret-bearing URLs.
           type: string
           minLength: 1
+
+        route_resolution_sha256:
+          description: |
+            (v2 Wave 0 W0-L4, no schema-version bump) Optional
+            content hash binding this receipt to the immutable L1
+            `run-state-v1` `route_resolution` record (see
+            `manifest/run-state.schema.yaml`). Same `sha256:` hash
+            discipline as prompt_sha256 / output_artifact_sha256 /
+            stderr_sha256. This is the CANONICAL, content-addressed
+            binding between a receipt and v2 run-state — NOT a re-key
+            of the legacy freeform `run_id` (which is grandfathered
+            distinct; FK spec §7.1). Missing on legacy receipts;
+            never restamped (SC-7).
+            CANONICAL PREIMAGE: this hash is computed over the canonical
+            serialization of the L1 route_resolution defined in L1 spec
+            §4.1 (and mirrored in L4 spec §1.1) — the same byte recipe
+            run-state uses for its own content address. A receipt names
+            the resolution by content; it does not recompute it.
+            DANGLING-HASH POLICY (L4 spec §1.2): a well-formed but
+            currently-unresolvable route_resolution_sha256 (no matching
+            L1 row available) is ACCEPTED-but-WARNED, never a hard
+            schema failure — the binding is content-addressed and the L1
+            store may be absent/out-of-band at receipt-validation time.
+          type: string
+          pattern: "^sha256:[0-9a-f]{64}$"
+
+        coverage_manifest_path:
+          description: |
+            (v2 Wave 0 W0-L2, no schema-version bump) Optional
+            repo-relative path to an L2 `coverage-manifest-v1` instance
+            (`manifest/coverage-manifest.schema.yaml`) for the review
+            round this receipt belongs to. Additive reference only;
+            this inventory does not own the coverage-manifest body.
+            Missing on legacy receipts; never restamped.
+          type: string
+          minLength: 1
+
+        coverage_manifest_sha256:
+          description: |
+            (v2 Wave 0 W0-L2, no schema-version bump) Optional sha256
+            of `coverage_manifest_path` bytes, for the same hash
+            discipline as the other receipt hashes. Missing on legacy
+            receipts; never restamped.
+          type: string
+          pattern: "^sha256:[0-9a-f]{64}$"
 
         template_id:
           description: Template identifier the dispatch was driven from (e.g., 03-review-board-peer).

@@ -1,0 +1,58 @@
+# v2 Wave 0 Board B — SC-3a coverage-drift coverage manifest fixture.
+#
+# Companion to examples/d6-strict-fixture-coverage-drift.md (referenced by
+# its frontmatter `coverage_manifest_path`). This is the DATA record of the
+# diff-quiet predicate the Wave-1 D.6 gate will consume; it is NOT executed
+# by Wave 0.
+#
+# DRIFT: reviewed_tree_digest != the HEAD governed tree. The diff-quiet
+# predicate over the governed code-only pathspec is NOT quiet
+# (`quiet: false`), so `coverage_complete: false`. No `sha_ack_override`
+# is present, so the gap is unresolved -> a strict-P3 D.6 closure MUST
+# fail (expected nonzero exit) once Wave 1 wires the gate.
+#
+# Validates against manifest/coverage-manifest.schema.yaml (draft-07).
+# Carries NO `evidence_trust_tier` (guardrail).
+
+schema_version: 1
+run_id: wave0-board-b-coverage-drift-fixture
+review_round: 1
+deliverable_id: lifecycle-coverage-drift-fixture
+# Tree the board actually reviewed this round (content identity).
+reviewed_tree_digest: "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+review_scope_digest: "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+base_tree_digest: "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+pathspec_version: coverage-pathspec-v1
+
+governed_code_pathspec:
+  pathspec_version: coverage-pathspec-v1
+  include:
+    - "scripts/**"
+    - "manifest/**"
+  exclude:
+    - ":(exclude)docs/**"
+    - ":(exclude)review-board/**"
+
+path_coverage:
+  - path: "scripts/verify-d6-gate.sh"
+    reviewed: true
+    reviewed_blob_digest: "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+  # A governed path that changed AFTER review -> uncovered at HEAD (drift).
+  - path: "scripts/_lib/route_trust.py"
+    reviewed: true
+    reviewed_blob_digest: "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+
+# The diff-quiet predicate RECORD: NOT quiet -> governed code changed since
+# review. reviewed_treeish != target_treeish over the code-only pathspec.
+diff_quiet_predicate:
+  reviewed_treeish: "1111111111111111111111111111111111111111"
+  target_treeish: "9999999999999999999999999999999999999999"
+  pathspec_version: coverage-pathspec-v1
+  quiet: false
+  changed_paths:
+    - "scripts/_lib/route_trust.py"
+
+# The additive D.6 closure result: false because the diff is not quiet and
+# no SHA-acknowledgment override resolves the gap. `sha_ack_override` is
+# deliberately ABSENT so the coverage gap stays open.
+coverage_complete: false

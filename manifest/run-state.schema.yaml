@@ -1,0 +1,754 @@
+# Run-State Core Schema — v2 Wave 0 L1 home (W0-T0 frozen homes + FK spine).
+#
+# The run-state store is the per-run durable record of the lifecycle: the
+# identifier hierarchy (run_id > dispatch_id > attempt_id > route_resolution_id),
+# the append-only `run_event_log` operational ledger, and the immutable
+# content-addressed `route_resolution` records. The authoritative run state
+# lives here (the Wave-1 SQLite store), NOT in any YAML config.
+#
+# What this file is NOT:
+#   - It is NOT the evidence ledger. It does NOT contain an `evidence_receipts`
+#     table or any receipt writer. Hash-bound lifecycle receipts remain the sole
+#     responsibility of `manifest/lifecycle-receipt-inventory.schema.yaml`.
+#     This schema references receipt evidence ONLY by shared ids
+#     (run_id / dispatch_id / attempt_id / route_resolution_id).
+#   - It is NOT a strict-P3 promotion surface. NEITHER `run_event_log` NOR
+#     `route_resolution` carries an `evidence_trust_tier` field. Trust stays
+#     verifier-derived in `scripts/_lib/route_trust.py`; operational events are
+#     never strict-P3 evidence.
+#   - It is NOT engine code. The CAS predicate and read-only shadow-emitter
+#     below are CONTRACTS/interfaces only; the SQLite DDL is authored later by
+#     W0-L1 in its contract worktree.
+#
+# THE NO-CROSS-WRITE WALL (structural):
+#   `run_event_log` (every operational transition) and the receipt inventory
+#   (evidence-producing transitions) are SEPARATE objects. They link ONLY via
+#   shared ids. This schema never writes into the receipt inventory and the
+#   inventory never writes here.
+
+$schema: "http://json-schema.org/draft-07/schema#"
+$id: "run-state-v1"
+type: object
+required:
+  - schema_version
+  - run_id
+  - run_event_log
+  - route_resolutions
+additionalProperties: false
+
+definitions:
+  # Shared scalar patterns (house style — mirror route-profile.schema.yaml).
+  token:
+    type: string
+    pattern: "^[a-z][a-z0-9._-]*$"
+
+  sha256:
+    type: string
+    pattern: "^sha256:[0-9a-f]{64}$"
+
+  timestamp:
+    type: string
+    pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+
+  # ---- The FK spine: id ownership lives in THIS schema (L1). ----
+  # run_id ⊃ dispatch_id ⊃ attempt_id ⊃ route_resolution_id.
+  # A retry/fallback/override creates a NEW attempt_id with a NEW immutable
+  # route_resolution_id — never a mutation of a prior selection.
+  run_id:
+    description: |
+      Top of the FK spine. Owned by run-state (L1). Token-shaped.
+      Referenced (not owned) by L2 coverage-manifest and by the receipt
+      inventory.
+    $ref: "#/definitions/token"
+
+  dispatch_id:
+    description: |
+      Logical dispatch intent within a run. Owned by L1. FK parent: run_id.
+      A logical dispatch may spawn multiple attempts (retry/fallback).
+    $ref: "#/definitions/token"
+
+  attempt_id:
+    description: |
+      One terminal dispatch attempt. Owned by L1. FK parent: dispatch_id.
+      Every (re)submission mints a NEW attempt_id (no `retrying` state, no
+      attempt reuse), so attempt_id maps to exactly one submission.
+    $ref: "#/definitions/token"
+
+  route_resolution_id:
+    description: |
+      The single immutable route selected for ONE attempt. Owned by L1.
+      FK parent: attempt_id. Write-once: an update to an existing
+      route_resolution_id is FORBIDDEN.
+    $ref: "#/definitions/token"
+
+  # ---- run_event_log: append-only operational ledger (NO evidence_trust_tier). ----
+  run_event:
+    description: |
+      One operational transition (dispatch / retry / pause / cancel /
+      operator-decision). Carries FK ids only; never carries an
+      evidence_trust_tier.
+    type: object
+    required:
+      - run_id
+      - sequence
+      - event_type
+      - occurred_at
+    additionalProperties: false
+    properties:
+      run_id:
+        $ref: "#/definitions/run_id"
+      dispatch_id:
+        $ref: "#/definitions/dispatch_id"
+      attempt_id:
+        $ref: "#/definitions/attempt_id"
+      route_resolution_id:
+        $ref: "#/definitions/route_resolution_id"
+      sequence:
+        description: Per-run monotonic ordering key (append-only).
+        type: integer
+        minimum: 0
+      event_type:
+        description: |
+          The kind of operational transition this event records. These
+          are LIFECYCLE-OPERATIONAL values ONLY (dispatch / retry /
+          pause / cancel / operator-decision / etc.). This enum MUST
+          NOT contain any evidence-tier, certification, or strict-P3
+          value — operational events are never strict-P3 evidence
+          (FK spec §3.2). Trust stays verifier-derived in
+          scripts/_lib/route_trust.py.
+        type: string
+        enum:
+          - run_created
+          - run_setup_recorded
+          - dispatch_created
+          - attempt_started
+          - route_resolved
+          - attempt_submitted
+          - attempt_succeeded
+          - attempt_failed
+          - retry_scheduled
+          - fallback_selected
+          - paused
+          - resumed
+          - cancelled
+          - operator_decision
+          - run_completed
+          - run_aborted
+      occurred_at:
+        $ref: "#/definitions/timestamp"
+      reason:
+        description: |
+          OPTIONAL human-readable reason for pause / cancel / abort /
+          retry transitions. Free text; never a tier or certification.
+        type: string
+        minLength: 1
+      operator_decision:
+        description: |
+          OPTIONAL structured operator-decision payload for
+          event_type=operator_decision (operator-approved override,
+          halt-and-ask resolution, etc.). GUARDRAIL: this object MUST
+          NOT carry an evidence_trust_tier; an operator decision is an
+          operational record, never strict-P3 evidence.
+        type: object
+        required:
+          - decided_by
+          - decision
+        additionalProperties: false
+        properties:
+          decided_by:
+            description: Identity of the operator/maintainer who decided.
+            type: string
+            minLength: 1
+          decision:
+            description: |
+              The operational decision taken (e.g. approve-override,
+              halt, force-cancel). Operational, not a trust tier.
+            type: string
+            minLength: 1
+          rationale:
+            type: string
+            minLength: 1
+      # GUARDRAIL: no `evidence_trust_tier` key may be added to run_event.
+    # Should-fix (event-type -> required-fields): certain operational events
+    # are meaningless without their FK ids / payload. These draft-07 if/then
+    # rules tie an event_type to the fields it MUST carry. Events not listed
+    # here (run_created, run_completed, etc.) are intentionally skeletal:
+    # they carry only the base required set (run_id/sequence/event_type/
+    # occurred_at). See L1 spec §3 "event-type required-field matrix".
+    allOf:
+      # route_resolved binds an attempt to its resolution; the FULL spine
+      # (dispatch_id + attempt_id + route_resolution_id) is required.
+      # RESIDUAL-1 (codex re-review): dispatch_id is REQUIRED here so the DDL's
+      # composite FK (run_id, dispatch_id, attempt_id, route_resolution_id) can
+      # NEVER be NULL-skipped by SQLite — a NULL dispatch_id would let run B
+      # claim run A's resolution (reproduced live). Requiring dispatch_id on
+      # every attempt-scoped event activates the composite FK, binding the
+      # EXACT same-run resolution tuple, not just the global route_resolution_id.
+      - if:
+          properties:
+            event_type:
+              const: route_resolved
+          required:
+            - event_type
+        then:
+          required:
+            - dispatch_id
+            - attempt_id
+            - route_resolution_id
+      # attempt lifecycle events must name their attempt AND its dispatch.
+      # RESIDUAL-1: dispatch_id is required whenever attempt_id is required, so
+      # the composite (run_id, dispatch_id, attempt_id) FK is always activated
+      # (NULL dispatch_id can no longer bypass the same-run check).
+      - if:
+          properties:
+            event_type:
+              enum:
+                - attempt_started
+                - attempt_submitted
+                - attempt_succeeded
+                - attempt_failed
+          required:
+            - event_type
+        then:
+          required:
+            - dispatch_id
+            - attempt_id
+      # a dispatch event must name its dispatch.
+      - if:
+          properties:
+            event_type:
+              const: dispatch_created
+          required:
+            - event_type
+        then:
+          required:
+            - dispatch_id
+      # an operator decision must carry its structured decision payload.
+      - if:
+          properties:
+            event_type:
+              const: operator_decision
+          required:
+            - event_type
+        then:
+          required:
+            - operator_decision
+
+  # ---- route_resolution: immutable content-addressed record (write-once). ----
+  route_resolution:
+    description: |
+      Write-once content-addressed record of the route selected for one
+      attempt. Its content hash is `route_resolution_sha256`. NO
+      evidence_trust_tier field (trust is verifier-derived elsewhere).
+    type: object
+    required:
+      - route_resolution_id
+      - attempt_id
+      - route_resolution_sha256
+      - plan_digest
+      - policy_digest
+      - catalog_snapshot_hash
+      - resolver_version
+      - requested_model_id
+      - selected_catalog_model_id
+      - provider_returned_model_id
+      - execution_policy
+    additionalProperties: false
+    properties:
+      route_resolution_id:
+        $ref: "#/definitions/route_resolution_id"
+      attempt_id:
+        description: FK parent — the attempt this resolution belongs to.
+        $ref: "#/definitions/attempt_id"
+      route_resolution_sha256:
+        description: |
+          Content hash binding this resolution to its bytes. Same field is
+          added additively to the receipt inventory by W0-L4 so a receipt
+          binds the resolution metadata with the same hash discipline.
+
+          CANONICAL PREIMAGE (B3): the hash is computed over a CANONICAL
+          JSON serialization of THIS route_resolution object with
+          `route_resolution_sha256` itself EXCLUDED. The exact preimage
+          (included fields, canonicalization of the nested execution_policy
+          object, sorted-key UTF-8 JSON, no insignificant whitespace,
+          trailing-newline / encoding rules) is normatively specified in
+          L1 spec §4.1 "route_resolution_sha256 canonical preimage" and
+          mirrored in L4 spec §1.1. Two compliant implementations MUST
+          produce the same hash for the same resolution content.
+        $ref: "#/definitions/sha256"
+      plan_digest:
+        $ref: "#/definitions/sha256"
+      policy_digest:
+        $ref: "#/definitions/sha256"
+      catalog_snapshot_hash:
+        $ref: "#/definitions/sha256"
+      resolver_version:
+        $ref: "#/definitions/token"
+      requested_model_id:
+        description: |
+          What the operator/plan asked for. Identity is looked up from the
+          typed-ID registry, never parsed from the id string.
+        type: string
+        minLength: 1
+      selected_catalog_model_id:
+        type: string
+        minLength: 1
+      provider_returned_model_id:
+        type: string
+        minLength: 1
+      execution_policy:
+        description: |
+          The execution-risk / sandbox / network clamp APPLIED to this
+          resolution. This is a DISTINCT axis from evidence trust: it
+          governs what the dispatched execution is permitted to do
+          (workspace / network / shell / secret / sandbox), NOT how
+          trustworthy its output is. House style mirrors
+          route-profile.schema.yaml `execution_risk`. NO
+          evidence_trust_tier key here.
+        type: object
+        required:
+          - workspace_access
+          - network_access
+          - shell_permissions
+          - secret_path_access
+          - sandbox_policy
+        additionalProperties: false
+        properties:
+          workspace_access:
+            type: string
+            enum:
+              - none
+              - read-only
+              - scoped-write
+              - full-write
+          network_access:
+            type: string
+            enum:
+              - none
+              - provider-egress
+              - public-egress
+              - unrestricted
+          shell_permissions:
+            type: string
+            enum:
+              - none
+              - read-only
+              - sandboxed
+              - unrestricted
+          secret_path_access:
+            type: string
+            enum:
+              - none
+              - env-refs-only
+              - secret-store-refs
+          sandbox_policy:
+            type: string
+            enum:
+              - none
+              - local-sandbox
+              - external-cli-sandbox
+              - host-default
+      capability_record_ref:
+        description: |
+          OPTIONAL advisory input only — a capability snapshot (L3) referenced
+          BY this resolution as config. The capability score NEVER flows into
+          evidence_trust_tier. Direction is L1 -> L3 (advisory), never L3 -> L1.
+          The pointer is the L3 route tuple + captured_at key
+          (capability-record-v1), NOT an inlined capability body and NOT
+          a tier. Identity fields are looked-up-from-the-registry, never
+          parsed from a catalog model id string (FK spec §6).
+        type: object
+        required:
+          - family
+          - serving_provider
+          - execution_cli
+          - wire_protocol
+          - model_id
+          - captured_at
+        additionalProperties: false
+        properties:
+          family:
+            $ref: "#/definitions/token"
+          serving_provider:
+            $ref: "#/definitions/token"
+          execution_cli:
+            $ref: "#/definitions/token"
+          wire_protocol:
+            $ref: "#/definitions/token"
+          model_id:
+            description: |
+              Logical catalog model id of the referenced capability
+              snapshot. Identity is looked up, never parsed from this
+              string.
+            type: string
+            minLength: 1
+          captured_at:
+            description: The L3 capability snapshot's captured_at key.
+            $ref: "#/definitions/timestamp"
+          capability_record_sha256:
+            description: |
+              OPTIONAL content hash of the referenced capability record
+              for stable advisory pinning. Advisory only; never a tier.
+            $ref: "#/definitions/sha256"
+
+  # ---- dispatch: logical dispatch intent within a run. ----
+  dispatch:
+    description: |
+      One logical dispatch intent within a run. A dispatch may spawn
+      multiple attempts (retry / fallback / override). FK parent: run_id.
+      Carries FK ids only; NO evidence_trust_tier.
+    type: object
+    required:
+      - dispatch_id
+      - run_id
+      - created_at
+    additionalProperties: false
+    properties:
+      dispatch_id:
+        $ref: "#/definitions/dispatch_id"
+      run_id:
+        description: FK parent — the run this dispatch belongs to.
+        $ref: "#/definitions/run_id"
+      created_at:
+        $ref: "#/definitions/timestamp"
+      intent:
+        description: |
+          OPTIONAL free-form label for the dispatch intent (e.g. the
+          phase/role being dispatched). Display-only; never a tier.
+        type: string
+        minLength: 1
+
+  # ---- attempt: one terminal submission (write-once / create-once). ----
+  attempt:
+    description: |
+      One terminal dispatch attempt — maps 1:1 to a single submission.
+      FK parent: dispatch_id. Every (re)submission mints a NEW attempt_id
+      (no `retrying` state, no attempt reuse): each attempt is terminal.
+      Create-once under the CAS predicate. NO evidence_trust_tier.
+    type: object
+    required:
+      - attempt_id
+      - dispatch_id
+      - run_id
+      - created_at
+    additionalProperties: false
+    properties:
+      attempt_id:
+        $ref: "#/definitions/attempt_id"
+      dispatch_id:
+        description: FK parent — the dispatch this attempt belongs to.
+        $ref: "#/definitions/dispatch_id"
+      run_id:
+        description: FK to the owning run (denormalized for the FK spine).
+        $ref: "#/definitions/run_id"
+      created_at:
+        $ref: "#/definitions/timestamp"
+      terminal_status:
+        description: |
+          Terminal outcome of this attempt. Operational only: an
+          attempt is terminal once set, never reopened (no `retrying`).
+        type: string
+        enum:
+          - succeeded
+          - failed
+          - cancelled
+
+  # ---- setup_state: thin per-run setup record. ----
+  setup_state:
+    description: |
+      A thin per-run setup-state record capturing the immutable inputs a
+      run was initialized with (the profile/plan/catalog snapshot it was
+      pinned to). One per run. NO evidence_trust_tier.
+    type: object
+    required:
+      - run_id
+      - initialized_at
+    additionalProperties: false
+    properties:
+      run_id:
+        $ref: "#/definitions/run_id"
+      initialized_at:
+        $ref: "#/definitions/timestamp"
+      route_profile_id:
+        description: OPTIONAL token id of the route profile this run was pinned to.
+        $ref: "#/definitions/token"
+      plan_digest:
+        $ref: "#/definitions/sha256"
+      policy_digest:
+        $ref: "#/definitions/sha256"
+      catalog_snapshot_hash:
+        $ref: "#/definitions/sha256"
+
+  # ---- sequence allocator: per-run monotonic ordering contract. ----
+  sequence_allocator:
+    description: |
+      The per-run monotonic `sequence` allocator CONTRACT. Each run owns
+      a single strictly-increasing counter. Every appended run_event
+      claims next_sequence = last allocated + 1, gap-free and unique per
+      run (enforced structurally by UNIQUE(run_id, sequence) in the
+      Wave-1 DDL and by the cas_predicate at_sequence assertion). This is
+      a CONTRACT shape, not a live allocator implementation.
+    type: object
+    required:
+      - run_id
+      - next_sequence
+    additionalProperties: false
+    properties:
+      run_id:
+        $ref: "#/definitions/run_id"
+      next_sequence:
+        description: The next sequence value to be allocated for this run.
+        type: integer
+        minimum: 0
+
+  # ---- CAS predicate (CONTRACT only; engine/SQLite is Wave 1). ----
+  cas_predicate:
+    description: |
+      Compare-and-swap predicate guarding `attempt`, `route_resolution`, and
+      `run_event_log` writes (write-once / no-overwrite / append-only). This
+      is a CONTRACT shape, NOT an implementation. The SQLite enforcement
+      (triggers, transaction isolation) is authored later by W0-L1 in Wave 1.
+      The predicate is: "apply new_state to `target` ONLY IF its current state
+      equals expected_prior".
+
+      PREDICATE MATRIX (enforced structurally by the draft-07 allOf below; see
+      also the L1 spec §4 "CAS predicate matrix"):
+
+        target              | expected_prior.kind | requires
+        --------------------|---------------------|-------------------------
+        attempt             | absent              | (create-once: no prior row)
+        route_resolution    | absent              | (create-once: no prior row)
+        run_event_log       | absent              | new_sequence == 0  (the
+                            |                     |   FIRST append to an empty
+                            |                     |   log; there is no prior
+                            |                     |   sequence to extend)
+        run_event_log       | at_sequence         | expected_prior.sequence
+                            |                     |   (the last-known seq) AND
+                            |                     |   new_sequence ==
+                            |                     |   expected_prior.sequence+1
+
+      (a) When expected_prior.kind == at_sequence, expected_prior.sequence is
+          REQUIRED (the last sequence the append extends).
+      (b) When target == run_event_log, new_sequence is REQUIRED (the sequence
+          the append claims).
+      (c) FIRST-APPEND / EMPTY-LOG CASE: the first event (sequence 0) has NO
+          prior sequence to extend, so it is the create path:
+          target=run_event_log + expected_prior.kind=absent + new_sequence=0.
+          Subsequent appends use kind=at_sequence with new_sequence ==
+          sequence+1. `attempt` / `route_resolution` are always
+          kind=absent create-once and carry NO new_sequence.
+    type: object
+    required:
+      - target
+      - expected_prior
+    additionalProperties: false
+    properties:
+      target:
+        description: |
+          What the swap guards. `attempt` and `route_resolution` are
+          create-once; `run_event_log` is append-only by sequence.
+        type: string
+        enum:
+          - attempt
+          - route_resolution
+          - run_event_log
+      expected_prior:
+        description: |
+          The asserted current state the write is conditioned on.
+          `absent` = create-once / first-append (no prior row / no prior
+          sequence to extend); `at_sequence` = append must extend exactly
+          this last sequence (then new_sequence == sequence + 1).
+        type: object
+        required:
+          - kind
+        additionalProperties: false
+        properties:
+          kind:
+            type: string
+            enum:
+              - absent
+              - at_sequence
+          sequence:
+            description: Required when kind=at_sequence; the expected last sequence.
+            type: integer
+            minimum: 0
+        # (a) kind=at_sequence REQUIRES sequence (the last seq being extended).
+        #     B1 fix: without this, an `at_sequence` predicate validated with
+        #     no `sequence`, leaving the append unconstrained.
+        allOf:
+          - if:
+              properties:
+                kind:
+                  const: at_sequence
+              required:
+                - kind
+            then:
+              required:
+                - sequence
+          # An `absent` predicate must NOT carry a `sequence` (there is no
+          # prior sequence to extend on a create / first-append).
+          - if:
+              properties:
+                kind:
+                  const: absent
+              required:
+                - kind
+            then:
+              not:
+                required:
+                  - sequence
+      new_sequence:
+        description: |
+          The sequence the append claims. For an `at_sequence` append it must
+          equal expected_prior.sequence + 1; for the first append
+          (expected_prior.kind=absent) it is 0. Present for run_event_log
+          appends ONLY; absent for attempt / route_resolution create-once.
+        type: integer
+        minimum: 0
+    # B1 fix: target-level conditionals the draft-07 layer can express.
+    allOf:
+      # (b) target=run_event_log REQUIRES new_sequence (the claimed seq).
+      - if:
+          properties:
+            target:
+              const: run_event_log
+          required:
+            - target
+        then:
+          required:
+            - new_sequence
+      # attempt / route_resolution are create-once: kind MUST be absent and
+      # there is NO sequence-append, so new_sequence MUST NOT be present.
+      - if:
+          properties:
+            target:
+              enum:
+                - attempt
+                - route_resolution
+          required:
+            - target
+        then:
+          not:
+            required:
+              - new_sequence
+          properties:
+            expected_prior:
+              properties:
+                kind:
+                  const: absent
+              required:
+                - kind
+      # RESIDUAL-2 (codex re-review): the FIRST append to run_event_log
+      # (expected_prior.kind=absent) MUST claim new_sequence=0 — a first append
+      # cannot start the log at a gap. draft-07 CANNOT express the relative
+      # arithmetic (new_sequence == sequence+1 for at_sequence; that stays a
+      # Wave-1 engine assertion), but it CAN pin the absolute const-0 of the
+      # absent/first-append case, so it is enforced structurally here.
+      - if:
+          properties:
+            target:
+              const: run_event_log
+            expected_prior:
+              properties:
+                kind:
+                  const: absent
+              required:
+                - kind
+          required:
+            - target
+            - expected_prior
+        then:
+          properties:
+            new_sequence:
+              const: 0
+      # (c) The FIRST-APPEND / empty-log case: a run_event_log create
+      #     (expected_prior.kind=absent) is the valid path for sequence 0 —
+      #     it claims new_sequence=0 and carries no prior sequence. The
+      #     relative arithmetic (new_sequence == sequence+1 for at_sequence;
+      #     new_sequence == 0 for absent) is a CONTRACT assertion enforced by
+      #     the Wave-1 live allocator/trigger (draft-07 cannot compare two
+      #     sibling integers); it is specified in the L1 spec §4 matrix.
+
+  # ---- Read-only shadow-emitter interface (INTERFACE only). ----
+  shadow_emitter_event:
+    description: |
+      The field shape a read-only shadow emitter emits. INTERFACE contract
+      only — explicitly NOT an implementation and NOT a writer into any
+      durable store. A shadow emitter OBSERVES run-state transitions and
+      emits a projection for downstream observability; it has NO write
+      path into run_event_log, route_resolutions, or the receipt
+      inventory, and it carries NO evidence_trust_tier.
+    type: object
+    required:
+      - run_id
+      - sequence
+      - event_type
+      - emitted_at
+    additionalProperties: false
+    properties:
+      run_id:
+        $ref: "#/definitions/run_id"
+      dispatch_id:
+        $ref: "#/definitions/dispatch_id"
+      attempt_id:
+        $ref: "#/definitions/attempt_id"
+      route_resolution_id:
+        $ref: "#/definitions/route_resolution_id"
+      sequence:
+        description: The source run_event sequence this projection mirrors.
+        type: integer
+        minimum: 0
+      event_type:
+        description: Mirrors the source run_event.event_type (operational only).
+        type: string
+      emitted_at:
+        $ref: "#/definitions/timestamp"
+
+properties:
+  schema_version:
+    type: integer
+    enum:
+      - 1
+
+  run_id:
+    $ref: "#/definitions/run_id"
+
+  run_event_log:
+    description: Append-only ledger of EVERY operational transition for this run.
+    type: array
+    items:
+      $ref: "#/definitions/run_event"
+
+  route_resolutions:
+    description: |
+      Immutable, content-addressed route_resolution records for this run
+      (one per attempt). Write-once.
+    type: array
+    items:
+      $ref: "#/definitions/route_resolution"
+
+  setup_state:
+    description: The thin per-run setup-state record (one per run).
+    $ref: "#/definitions/setup_state"
+
+  dispatches:
+    description: |
+      Logical dispatch intents for this run (FK parent: run_id). A
+      dispatch may spawn multiple attempts.
+    type: array
+    items:
+      $ref: "#/definitions/dispatch"
+
+  attempts:
+    description: |
+      Terminal dispatch attempts for this run (FK parent: dispatch_id).
+      Each attempt maps 1:1 to a submission; create-once.
+    type: array
+    items:
+      $ref: "#/definitions/attempt"
+
+  sequence_allocator:
+    description: |
+      The per-run monotonic sequence allocator CONTRACT for the
+      append-only run_event_log.
+    $ref: "#/definitions/sequence_allocator"

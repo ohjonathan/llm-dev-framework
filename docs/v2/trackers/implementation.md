@@ -79,6 +79,65 @@ Not started:
 | `V2-I94` | #94 handoff-template state: sibling-object hardening register plus Phase-C refinement section. Template-only part is independent; route-resolution carryover depends on `V2-RP-3`/`V2-C1`. | Split: none for template-only; `V2-RP-3` and `V2-C1` for route-state carryover | `V2-RP-3`, `V2-C3` | open |
 | `V2-I66` | #66 signed-provenance RFC and threat model. Design-only for v2.0; no crypto/verifier implementation and Section P9 remains unchanged. | Prefer `V2-C2` coverage design first, because authenticity is rung 3 after coverage rung 2 | Docs-only can run with `V2-RP-1b`; implementation deferred | design-open |
 
+## Wave 0 — Contract Freeze (in progress; started 2026-06-22)
+
+**Mode label:** `framework lifecycle`. The per-wave Orchestrator owns these rows; workers author the
+deliverables (P1). Canonical runbook: `docs/v2/orchestrator-prompts/wave-0-contract-freeze.md`.
+
+Wave 0 freezes the five v2 state contracts as board-cleared schemas before any of the 7 downstream
+consumers branch. **Schemas + contract docs + fixtures + `verify-all.sh` registration ONLY** — no
+engine code, no runtime, no downstream consumer files.
+
+**Scope-lock allowlist (MAY write):** `manifest/run-state.schema.yaml` (new),
+`manifest/coverage-manifest.schema.yaml` (new), `manifest/capability-record.schema.yaml` (new),
+`manifest/lifecycle-receipt-inventory.schema.yaml` (additive only — sole writer `wt-c1-state`), the
+SQLite DDL file, the `.framework-version` lock-format spec, new `scripts/verify-<contract>.sh`
+(+ `scripts/_lib/` helpers + `verify-all.sh` registration, hand-merged by the orchestrator), Wave-0
+contract docs under `docs/v2/`, fixtures under `examples/`, board lifecycle files
+(`manifest/v2-wave0-*.yaml`, dispatch-intent/result, NEW receipt-inventory instances),
+`review-board/v2-wave0-*` artifacts, and these Wave-0 tracker rows.
+**MUST NOT write (halt `scope-violation`):** any engine/runtime code; any downstream consumer file;
+`scripts/_lib/route_trust.py` accept/reject logic or anything changing `strict_p3_core`; any
+historical receipt (no restamping / re-tiering / back-stamping).
+
+**Boards:** strict-P3, author-family anthropic excluded; eligible non-author roster `codex (openai)`
++ `gemini (google)` + **attested GLM (`neuralwatt-opencode-glm-5-2-v1` → `attested-third-party`)** = 3
+distinct eligible providers (GLM live-probe verified 2026-06-22). NOT provider-limited fallback.
+
+| Contract | Scope | Owner worktree | Board | Status |
+| --- | --- | --- | --- | --- |
+| `W0-T0` | Schema homes (run-state / coverage-manifest / capability-record) + L1↔L2↔L3 FK reconciliation rules; serial pre-step the 3 contract worktrees branch FROM. | `wt-schema-arch` (`v2/schema-arch`) | feeds A/B/D | frozen |
+| `W0-L1` | `manifest/run-state.schema.yaml` body + SQLite DDL: FK spine, CAS predicate, append-only `run_event_log`, immutable content-addressed `route_resolution`, two-ledger no-cross-write wall, read-only shadow-emitter interface. | `wt-c1-state` (`v2/c1-durable-state`) | A | Request-changes → recommendation-only (residual = Wave-1 enforcement reqs) |
+| `W0-L4` | Additive `route_resolution_sha256` field on `lifecycle-receipt-inventory.schema.yaml` (backward-compatible; existing receipts grandfathered). Sole writer `wt-c1-state`. | `wt-c1-state` | A | Request-changes → recommendation-only (folded with L1) |
+| `W0-L5` | `.framework-version` repo-root lock-format spec + per-slice check contract. | `wt-c1-state` | schema/fixture review | frozen (light review; no dedicated board) |
+| `W0-L2` | `manifest/coverage-manifest.schema.yaml` body (tree-binding) + the additive coverage reference on the inventory (applied by `wt-c1-state`, not L2). | `wt-c2-coverage` (`v2/c2-coverage`) | B | peer Concur; adv/verifier Request-changes → recommendation-only |
+| `W0-L3` | `manifest/capability-record.schema.yaml` body; hard wall — no `evidence_trust_tier`, no receipt-inventory write path. | `wt-rp2-capability` (`v2/rp2-capability`) | D | Concur 3/3 (clean) |
+
+**Freeze-gate verdict (2026-06-23) — RECOMMENDATION-ONLY.** Frozen tree: `v2/wave0-integration`
+@ PR #106 head (base `origin/main` 5b97135e; 9879ec04 / 67902bb6 were historical intermediate
+freeze points; held for a user-requested 3rd L1 round + a ChatGPT-P1 L2 digest-injectivity fix).
+Green on the **deterministic subset** (verify-schema / verify-frontmatter / verify-run-state /
+verify-coverage / verify-capability + per-bundle verify-family-dispatch --require-complete); the
+FULL `verify-all.sh` is unrunnable-to-completion here (F-D: cli-probe agy-auth hang) and the
+live-agent probes skip/fail without creds — **full-suite green is NOT claimed**. All §5 negative
+fixtures (SC-2 / SC-3a / SC-3b / SC-7 / SC-9 + no-restamp tamper + no-secrets-in-state) present and
+fail-closed; SC-7 grandfathering proven (existing receipts validate unchanged, no restamping);
+reconciliation checkpoint passed.
+
+Boards ran **codex-anchored recommendation-only** (`strict_p3_certified: false`,
+`merge_authority: recommendation_only`): gemini-direct auth is dead and the attested-GLM route is
+blocked by framework defects (redaction long-path/SHA false-positive + I92 hang), leaving codex as
+the only reliable review family — so the strict-P3 ≥3-family floor was not met. Two D.4 fix rounds
+addressed the board blockers. **Board D (W0-L3): Concur 3/3.** Board B (W0-L2): peer Concur; the
+adversarial/verifier residuals do not relax `strict_p3_core` (Wave-1 must derive `coverage_complete`,
+never trust the boolean). Board A (W0-L1/L4): a user-requested **round-3** closed 3 more DDL items (NOT NULL text PKs, event-type CHECK matrix, STRICT integer typing) — peer-confirmed/prescribed + deterministically verified; round-3 adversarial/verifier + further boards are environmentally blocked (all external review CLIs unusable: codex saturated, gemini auth-dead, attested-GLM redaction/I92). Remaining residuals are the Wave-0/Wave-1 enforcement boundary
+(declarative DDL ≠ full runtime enforcement) — documented as Wave-1 write-path requirements.
+
+Full detail + the §9 Meta-Orchestrator report + the surfaced framework defects (F-A gemini auth, F-B
+AGY I92 hang, F-C redaction false-positive) are in `review-board/v2-wave0-freeze-gate-report.md`.
+**Merge to `main` awaits explicit user authorization (M-A4); not auto-merged.** Re-adjudicate to
+strict-P3 once F-A/F-B/F-C are fixed and a ≥3-family board can run.
+
 ## Dependency Lanes
 
 ### Lane A: Route Planner

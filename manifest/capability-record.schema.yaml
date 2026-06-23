@@ -1,0 +1,393 @@
+# Capability-Record Schema — v2 Wave 0 L3 home (W0-T0 frozen home + hard wall).
+#
+# A capability record is the compositional description of what a route CAN DO,
+# by ownership layer: model / protocol / adapter / runner / sandbox / policy
+# capabilities composing into a derived `effective_route_capabilities` view. It
+# is keyed by the route tuple (family, serving_provider, execution_cli,
+# wire_protocol, model_id) plus `captured_at` and `expiry`.
+#
+# What the record exposes is capability INPUTS, not the final dispatch SELECTION.
+# Prompt shape is NOT stored here: it is route-derived "together with the time
+# budget" (SC-5), and the budget is a dispatch-time input absent from this
+# route-scoped record, so the same route tuple under a 2-min vs 30-min budget
+# would yield different shapes. Prompt-shape selection is therefore an L1
+# dispatch-time derivation that consumes this record's composed capabilities plus
+# the budget; this record stays budget-independent and canonical.
+#
+# Reach composition is FROZEN: the filesystem/network reach enums are total
+# orders declared in ascending order (none < read-only < scoped-write <
+# full-write; none < provider-egress < public-egress < unrestricted). Each
+# composed reach is `min(source_layer, applicable policy_cap)` under that
+# lattice. Missing-data rule: an OMITTED source layer means do-not-compose (the
+# corresponding composed/derived field is omitted, not defaulted); an OMITTED
+# policy cap means no ceiling (do not lower). Fingerprint invalidation is an
+# EXTERNAL invariant (the fingerprint lives in the owning registry, not in this
+# shape) and is Wave 1+; this record carries no fingerprint field.
+#
+# What this file is NOT (the HARD WALL — structural, board-certified later):
+#   - It is NOT evidence and NOT a strict-P3 promotion surface. The schema has
+#     NO `evidence_trust_tier` field and NO FK / write-path into the receipt
+#     inventory or run-state evidence. `additionalProperties: false` at EVERY
+#     object level is what makes this structural: an `evidence_trust_tier` key
+#     cannot validate anywhere. Trust stays verifier-derived
+#     (`scripts/_lib/route_trust.py`); a capability score can recommend a role
+#     and CAP a claim, but it can never promote a route's tier.
+#   - It does NOT parse identity from id strings. Identity fields (family,
+#     serving_provider, execution_cli, wire_protocol, model_id) are looked up
+#     from the typed-ID registry, NEVER derived from a catalog model id string
+#     (e.g. never infer provider from `zai-org/GLM-5.1`).
+#
+# Directionality: a capability record MAY be referenced BY a route_resolution
+# (L1) as advisory input config (a capability snapshot). That edge is L1 -> L3
+# only. The capability score NEVER flows back into evidence_trust_tier.
+
+$schema: "http://json-schema.org/draft-07/schema#"
+$id: "capability-record-v1"
+type: object
+required:
+  - schema_version
+  - route_key
+  - captured_at
+  - expiry
+  - effective_route_capabilities
+additionalProperties: false
+
+definitions:
+  # Shared scalar patterns (house style — mirror route-profile.schema.yaml).
+  token:
+    type: string
+    pattern: "^[a-z][a-z0-9._-]*$"
+
+  sha256:
+    type: string
+    pattern: "^sha256:[0-9a-f]{64}$"
+
+  timestamp:
+    type: string
+    pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+
+  family:
+    type: string
+    enum:
+      - claude
+      - gemini
+      - codex
+      - gpt
+      - qwen
+      - glm
+      - kimi
+
+  # ---- The route-tuple key: identity LOOKED-UP, never parsed. ----
+  route_key:
+    description: |
+      The route tuple this record is valid for. Every field is taken from the
+      typed-ID registry; none is parsed from a catalog model id string. A
+      fingerprint change invalidates the record — but the fingerprint is an
+      EXTERNAL invariant owned by the registry (not a field of this shape; Wave
+      1+), so it is referenced here, not stored here.
+    type: object
+    required:
+      - family
+      - serving_provider
+      - execution_cli
+      - wire_protocol
+      - model_id
+    additionalProperties: false
+    properties:
+      family:
+        $ref: "#/definitions/family"
+      serving_provider:
+        $ref: "#/definitions/token"
+      execution_cli:
+        $ref: "#/definitions/token"
+      wire_protocol:
+        $ref: "#/definitions/token"
+      model_id:
+        type: string
+        minLength: 1
+
+properties:
+  schema_version:
+    type: integer
+    enum:
+      - 1
+
+  route_key:
+    $ref: "#/definitions/route_key"
+
+  captured_at:
+    description: When this capability record was measured/captured.
+    $ref: "#/definitions/timestamp"
+
+  expiry:
+    description: |
+      Coarse TTL backstop. Secondary to fingerprint invalidation, which is an
+      EXTERNAL invariant: the route fingerprint is owned by the registry, not
+      stored in this shape, and the invalidation logic is Wave 1+. Any
+      route_key/fingerprint change invalidates the record before TTL.
+    $ref: "#/definitions/timestamp"
+
+  # Compositional capability layers — each owned by the layer it describes.
+  # BODY authored by W0-L3 (Round 1 — record SHAPE only; assessment ENGINE /
+  # harness behavior is Wave 1+).
+  # GUARDRAIL: `additionalProperties: false` is set on every object below, so no
+  # `evidence_trust_tier` key (and no receipt/run-state FK) can validate anywhere.
+  # Every layer object is OPTIONAL (a partially-probed route may omit a layer);
+  # only the route_key + timestamps + derived view are required at the root.
+  model_capabilities:
+    description: |
+      Properties of the MODEL / model API itself (§5.2). Owned by the model.
+      Does NOT carry tool-execution / suite-running (that is a RUNNER property).
+    type: object
+    additionalProperties: false
+    properties:
+      context_window_tokens:
+        description: Maximum total context window in tokens.
+        type: integer
+        minimum: 1
+      max_output_tokens:
+        description: Maximum tokens the model may emit in one response.
+        type: integer
+        minimum: 1
+      json_mode:
+        description: Whether the model supports a structured/JSON output mode.
+        type: boolean
+      system_role:
+        description: Whether the model honors a distinct system role.
+        type: boolean
+
+  protocol_capabilities:
+    description: |
+      Properties of the WIRE / API surface (§5.2). Owned by the protocol.
+    type: object
+    additionalProperties: false
+    properties:
+      streaming:
+        description: Whether the protocol supports token streaming.
+        type: boolean
+      tool_call_protocol:
+        description: |
+          The tool-call protocol the wire surface speaks (or `none`). This is a
+          PROTOCOL property — it does not assert the model can EXECUTE tools.
+        type: string
+        enum:
+          - none
+          - openai-tools
+          - anthropic-tools
+          - json-schema
+      surface:
+        description: The API surface shape — chat vs responses.
+        type: string
+        enum:
+          - chat
+          - responses
+
+  adapter_capabilities:
+    description: |
+      Properties of the ADAPTER (§5.2): how the prompt is physically delivered.
+      Owned by the adapter, not the model.
+    type: object
+    additionalProperties: false
+    properties:
+      prompt_delivery:
+        description: Prompt delivery shape — stdin vs argv.
+        type: string
+        enum:
+          - stdin
+          - argv
+      max_prompt_bytes:
+        description: |
+          Adapter-imposed ceiling on delivered prompt size in bytes (e.g. an
+          argv-length limit). Distinct from the model context window.
+        type: integer
+        minimum: 1
+
+  runner_capabilities:
+    description: |
+      Properties of the RUNNER that executes shell / test suites (§5.2). This is
+      a RUNNER property, NOT a model property — "can run a test suite" lives here,
+      never in `model_capabilities` (the category error this decomposition
+      prevents). Does not assert ANY evidence eligibility.
+    type: object
+    additionalProperties: false
+    properties:
+      shell_exec:
+        description: Whether the runner can execute shell commands.
+        type: boolean
+      test_suite_exec:
+        description: Whether the runner can run the project's test suite.
+        type: boolean
+      agentic_loop:
+        description: Whether the runner supports a multi-step agentic tool loop.
+        type: boolean
+
+  sandbox_capabilities:
+    description: |
+      Properties of the SANDBOX the route runs inside (§5.2). Owned by the
+      sandbox. Describes what the sandbox PERMITS, never what the route may
+      certify.
+    type: object
+    additionalProperties: false
+    properties:
+      sandbox_mode:
+        description: The sandbox isolation mode the route runs under.
+        type: string
+        enum:
+          - none
+          - local-sandbox
+          - external-cli-sandbox
+          - host-default
+      filesystem_access:
+        description: |
+          Filesystem reach the sandbox grants. FROZEN LATTICE (least→greatest
+          reach, total order): none < read-only < scoped-write < full-write. The
+          enum is declared in ascending order; composition uses `min` over it.
+        type: string
+        enum:
+          - none
+          - read-only
+          - scoped-write
+          - full-write
+      network_access:
+        description: |
+          Network reach the sandbox grants. FROZEN LATTICE (least→greatest reach,
+          total order): none < provider-egress < public-egress < unrestricted.
+          The enum is declared in ascending order; composition uses `min` over it.
+        type: string
+        enum:
+          - none
+          - provider-egress
+          - public-egress
+          - unrestricted
+
+  policy_caps:
+    description: |
+      Operator CLAMP on the layers above (§5.2). A clamp may only LOWER a
+      ceiling (a maximum the route may claim), NEVER raise trust and NEVER
+      promote a tier. There is deliberately no field here that names evidence
+      eligibility; the clamp is over CAPABILITY ceilings only.
+    type: object
+    additionalProperties: false
+    properties:
+      clamped_by:
+        description: |
+          The operator/maintainer who set the clamp, and why. Provenance only;
+          carries no tier.
+        type: object
+        required:
+          - actor_type
+          - id
+          - reason
+        additionalProperties: false
+        properties:
+          actor_type:
+            type: string
+            enum:
+              - operator
+              - maintainer
+          id:
+            type: string
+            minLength: 1
+          reason:
+            type: string
+            minLength: 1
+      max_filesystem_access:
+        description: |
+          Operator ceiling on filesystem reach (clamps `sandbox_capabilities`
+          downward only) under the same FROZEN LATTICE
+          (none < read-only < scoped-write < full-write). Lower-or-equal, never
+          raises; the composed value is `min(sandbox, this)`. An OMITTED cap means
+          NO ceiling (do not lower); composition then uses the source value alone.
+        type: string
+        enum:
+          - none
+          - read-only
+          - scoped-write
+          - full-write
+      max_network_access:
+        description: |
+          Operator ceiling on network reach (clamps `sandbox_capabilities`
+          downward only) under the same FROZEN LATTICE
+          (none < provider-egress < public-egress < unrestricted). The composed
+          value is `min(sandbox, this)`. An OMITTED cap means NO ceiling (do not
+          lower); composition then uses the source value alone.
+        type: string
+        enum:
+          - none
+          - provider-egress
+          - public-egress
+          - unrestricted
+      shell_exec_allowed:
+        description: |
+          Operator clamp permitting/forbidding shell execution. `false` disables
+          a runner shell capability; it can never enable one the runner lacks. An
+          OMITTED clamp means NO clamp (do not lower); composition then uses the
+          runner capability alone.
+        type: boolean
+
+  effective_route_capabilities:
+    description: |
+      Derived COMPOSITION of the six layers above (§5.2): the post-clamp
+      composed-CAPABILITY view that L1 dispatch consumes as INPUT to prompt-shape
+      selection. It does NOT store the final prompt-shape SELECTION: prompt shape
+      is route-derived "together with the time budget" (SC-5), and the budget is
+      a dispatch-time input absent from this route-scoped record, so the
+      selection is an L1 derivation (§5.5, #87), not a stored field here. This
+      record exposes the capability INPUTS; L1 emits the canonical prompt_shape.
+      It has NO edge to evidence eligibility (§5.9 / invariant 6): there is no
+      `evidence_trust_tier` field and no receipt/run-state FK.
+
+      Composition rule (frozen): each composed reach is the MIN, under the frozen
+      reach lattice (§ composition lattice below), of the owning source layer and
+      every applicable `policy_caps` ceiling — `effective = min(source, cap)`. A
+      composed field that exceeds either input is CONTRADICTORY and INVALID; the
+      structural-shape check here cannot compute it (the consistency CHECK is
+      Wave-1 engine work), so the trigger is: present these fields ONLY when they
+      satisfy `effective = min(source, cap)`. Omit a composed field when its
+      source layer is omitted (do-not-compose; see missing-data semantics in the
+      contract spec). `can_run_suite` is the composed runner/sandbox/policy
+      verdict, never a trust signal.
+    type: object
+    additionalProperties: false
+    properties:
+      can_run_suite:
+        description: |
+          Composed (post-clamp) verdict on whether this route can run the test
+          suite. Composition of runner/sandbox/policy — a CAPABILITY, not a
+          trust signal. Omit when the runner or sandbox source layer is omitted
+          (do-not-compose); present only as the post-clamp AND of
+          runner.test_suite_exec, an effective filesystem/network reach the suite
+          needs, and `policy_caps.shell_exec_allowed`.
+        type: boolean
+      composed_filesystem_access:
+        description: |
+          Effective filesystem reach: `min(sandbox_capabilities.filesystem_access,
+          policy_caps.max_filesystem_access)` under the frozen reach lattice
+          (none < read-only < scoped-write < full-write). Omit when
+          `sandbox_capabilities.filesystem_access` is omitted (do-not-compose).
+          Present only when it equals that min; a value exceeding either input is
+          invalid.
+        type: string
+        enum:
+          - none
+          - read-only
+          - scoped-write
+          - full-write
+      composed_network_access:
+        description: |
+          Effective network reach: `min(sandbox_capabilities.network_access,
+          policy_caps.max_network_access)` under the frozen reach lattice
+          (none < provider-egress < public-egress < unrestricted). Omit when
+          `sandbox_capabilities.network_access` is omitted (do-not-compose).
+          Present only when it equals that min; a value exceeding either input is
+          invalid.
+        type: string
+        enum:
+          - none
+          - provider-egress
+          - public-egress
+          - unrestricted
+
+  # NOTE: there is deliberately NO `evidence_trust_tier` property and NO
+  # receipt/run-state FK property here, and additionalProperties:false at the
+  # root forbids one being added. This absence IS the hard wall.

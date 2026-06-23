@@ -82,6 +82,9 @@ checks=(
   "verify-watch-item.sh"
   "verify-self-review-caveat.sh"
   "verify-advisory-stress-test.sh"
+  "verify-run-state.sh"
+  "verify-coverage.sh"
+  "verify-capability.sh"
 )
 
 failed=()
@@ -968,6 +971,57 @@ else
 fi
 echo
 
+# v2 Wave 0 negative fixtures — direct-run coverage (also exercised by
+# verify-run-state.sh / verify-coverage.sh / verify-capability.sh in the
+# checks=() array above). Each is fail-closed: nonzero exit if its wall breaks.
+echo "::: v2-wave0-no-restamp-tamper-fixture.py :::"
+if python3 "$bundle/examples/v2-wave0-no-restamp-tamper-fixture.py"; then
+  :
+else
+  failed+=("v2-wave0-no-restamp-tamper-fixture.py")
+fi
+echo
+
+echo "::: v2-wave0-run-state-redaction-fixture.py :::"
+if python3 "$bundle/examples/v2-wave0-run-state-redaction-fixture.py"; then
+  :
+else
+  failed+=("v2-wave0-run-state-redaction-fixture.py")
+fi
+echo
+
+echo "::: v2-wave0-falsifier-b-coverage-fixture.py :::"
+if python3 "$bundle/examples/v2-wave0-falsifier-b-coverage-fixture.py"; then
+  :
+else
+  failed+=("v2-wave0-falsifier-b-coverage-fixture.py")
+fi
+echo
+
+echo "::: v2-wave0-l2-digest-injectivity-fixture.py :::"
+if python3 "$bundle/examples/v2-wave0-l2-digest-injectivity-fixture.py"; then
+  :
+else
+  failed+=("v2-wave0-l2-digest-injectivity-fixture.py")
+fi
+echo
+
+echo "::: v2-wave0-capability-no-promote-fixture.py :::"
+if python3 "$bundle/examples/v2-wave0-capability-no-promote-fixture.py"; then
+  :
+else
+  failed+=("v2-wave0-capability-no-promote-fixture.py")
+fi
+echo
+
+echo "::: v2-wave0-identity-lookup-fixture.py :::"
+if python3 "$bundle/examples/v2-wave0-identity-lookup-fixture.py"; then
+  :
+else
+  failed+=("v2-wave0-identity-lookup-fixture.py")
+fi
+echo
+
 # PR #100 S5 Claude Code Router exploratory metadata fixture provenance.
 echo "::: model-routing Claude Code Router fixture-provenance loop :::"
 s5_ccr_fixtures_dir="$here/../examples/model-routing-claude-code-router-fixtures"
@@ -1118,6 +1172,8 @@ d6_strict_fixtures=(
   "examples/d6-strict-fixture-passing.md|--strict-p3 --skip-dispatch-verification --manifest examples/lifecycle-receipt-fixtures/manifest-strict-happy.yaml|0"
   "examples/d6-strict-fixture-missing-row.md||0"
   "examples/d6-strict-fixture-missing-row.md|--strict-p3|1"
+  "examples/d6-strict-fixture-coverage-drift.md||0"
+  "examples/d6-strict-fixture-coverage-drift.md|--strict-p3|1"
 )
 d6_fail=0
 for entry in "${d6_strict_fixtures[@]}"; do
