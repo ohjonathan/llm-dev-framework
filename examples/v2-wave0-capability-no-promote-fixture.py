@@ -113,8 +113,11 @@ def maximal_capability_record() -> dict:
             "max_network_access": "unrestricted",
             "shell_exec_allowed": True,
         },
+        # NB: prompt_shape is NOT a stored field of the record (it is an L1
+        # dispatch-time derivation that needs the time budget — B1 fix, SC-5).
+        # effective_route_capabilities holds the composed-capability INPUTS only;
+        # the maximal-record adversary case still cannot promote trust.
         "effective_route_capabilities": {
-            "prompt_shape": "full",
             "can_run_suite": True,
             "composed_filesystem_access": "full-write",
             "composed_network_access": "unrestricted",

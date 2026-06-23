@@ -1,0 +1,163 @@
+manifest_version: 1.14.0
+id: v2-wave0-l1
+slug: v2-wave0-l1
+summary: 'v2 Wave 0 Board A: contract-freeze review of the L1 run-state schema/DDL and the additive L4
+  receipt-to-route_resolution binding (CAS, append-only, two-ledger wall, SC-7 grandfathering).'
+owners:
+- Jonathan Oh
+scope:
+  allowed_paths:
+  - manifest/run-state.schema.yaml
+  - manifest/run-state.ddl.sql
+  - manifest/lifecycle-receipt-inventory.schema.yaml
+  - manifest/v2-wave0-L1.yaml
+  - manifest/v2-wave0-L1-dispatch-intent.yaml
+  - manifest/v2-wave0-L1-dispatch-result.yaml
+  - manifest/v2-wave0-L1-receipts.yaml
+  - docs/v2/specs/v2-wave0-l1-run-state-contract-spec.md
+  - docs/v2/specs/v2-wave0-l4-receipt-resolution-binding-spec.md
+  allowed_path_patterns:
+  - review-board/v2-wave0-L1*
+  - review-board/.prompts/v2-wave0-L1*
+  forbidden_paths:
+  - docs/logs/
+  forbidden_symbols: []
+  cardinality_assertions:
+  - name: run-state schema is parseable YAML
+    command: python3 -c 'import yaml,sys; yaml.safe_load(open("manifest/run-state.schema.yaml"))'
+    expect: exit-0
+  - name: run_event has no evidence_trust_tier (two-ledger wall)
+    command: grep -c 'evidence_trust_tier' manifest/run-state.schema.yaml
+    expect: eq:0
+artifacts:
+  spec: docs/v2/specs/v2-wave0-l1-run-state-contract-spec.md
+  family_verdict: review-board/v2-wave0-L1-<phase>-<family>-<role>.md
+  canonical_verdict: review-board/v2-wave0-L1-<phase>-verdict.md
+  fix_summary: review-board/v2-wave0-L1-D.4-fix-summary.md
+  verification: review-board/v2-wave0-L1-D.5-<family>-verifier.md
+  final_approval: review-board/v2-wave0-L1-final-approval.md
+  retro: docs/retros/v2-wave0-L1-retro.md
+model_assignments:
+- phase: A
+  assignments:
+    claude-opus: spec-author
+- phase: B.1
+  assignments:
+    codex: adversarial
+- phase: D.5
+  assignments:
+    codex: verifier
+- phase: D.6
+  assignments:
+    claude-opus: final-approval
+cli_capability_matrix:
+  claude-opus:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  codex:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  gemini:
+    shell: false
+    git: false
+    test_runner: false
+    doc_index: true
+    evidence_cap: static-inspection
+    fallback_models:
+    - gemini-3.5-flash
+    - gemini-3.1-flash
+    - gemini-3.1-pro-preview
+    - gemini-2.5-pro
+    writes_files_non_interactively: false
+  glm:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+smoke_checks:
+- phase: B.1
+  checks:
+  - name: run-state schema validates as draft-07
+    command: check-jsonschema --check-metaschema manifest/run-state.schema.yaml
+    expect: exit-0
+  - name: coverage/run-state fixtures + receipt inventory still validate
+    command: bash scripts/verify-all.sh
+    expect: exit-0
+regression_guards: []
+lifecycle_receipt_inventory_path: review-board/v2-wave0-L1-receipts.yaml
+required_dispatch_bundles:
+- phase: B.1
+  intent_path: review-board/v2-wave0-L1-dispatch-intent.yaml
+  result_path: review-board/v2-wave0-L1-dispatch-result.yaml
+- phase: D.5
+  intent_path: review-board/v2-wave0-L1-dispatch-intent.yaml
+  result_path: review-board/v2-wave0-L1-dispatch-result.yaml
+gate_prerequisites:
+- id: G-test-1
+  category: test
+  description: verify-all bundle conformance suite passes (schemas + fixtures + receipt inventory).
+  verification:
+    command: bash scripts/verify-all.sh
+    expect: exit-0
+- id: G-scope-1
+  category: scope
+  description: 'Scope-lock intact: no changes outside the Board-A allowed paths.'
+  verification:
+    command: git diff --name-only main..HEAD | grep -vE '^(manifest/run-state\.(schema\.yaml|ddl\.sql)$|manifest/lifecycle-receipt-inventory\.schema\.yaml$|manifest/v2-wave0-L1|docs/v2/specs/v2-wave0-l(1|4)-|review-board/(\.prompts/)?v2-wave0-L1)'
+    expect: exit-nonzero
+- id: G-cardinality-1
+  category: cardinality
+  description: run_event_log / route_resolution carry no evidence_trust_tier (two-ledger wall).
+  verification:
+    command: 'grep -c ''evidence_trust_tier'' manifest/run-state.schema.yaml manifest/run-state.ddl.sql
+      | awk -F: ''{s+=$2} END{print s}'''
+    expect: eq:0
+- id: G-verdict-1
+  category: verdict-presence
+  description: B.1 family verdicts from all three non-author families (codex/gemini/glm) exist.
+  verification:
+    command: ls review-board/v2-wave0-L1-B.1-*-*.md 2>/dev/null | wc -l
+    expect: gte:3
+- id: G-blocker-1
+  category: blocker-closure
+  description: No unresolved blocker lines preserved in the canonical verdict.
+  verification:
+    command: awk '/^## Preserved blockers/,/^## /' review-board/v2-wave0-L1-*-verdict.md 2>/dev/null |
+      grep -E '^- \*\*ID:\*\*'
+    expect: exit-nonzero
+- id: G-branch-1
+  category: branch
+  description: Branch is ahead of main by at least 1 commit.
+  verification:
+    command: git rev-list --count main..HEAD
+    expect: gte:1
+tracker:
+  path: docs/trackers/v2-wave0-L1.md
+  columns:
+  - phase
+  - owner
+  - status
+  - artifact
+  - evidence
+  - timestamp
+branch_map:
+  default: v2/wave0-integration
+references:
+- path: docs/v2/specs/v2-wave0-schema-homes-and-fk-reconciliation-spec.md
+  version: '2026-06-22'
+  relevance: Frozen W0-T0 homes / FK spine / two-ledger wall the L1+L4 contract is authored against.
+- path: manifest/run-state.schema.yaml
+  version: '2026-06-22'
+  relevance: The L1 run-state schema home under review.
+- path: manifest/lifecycle-receipt-inventory.schema.yaml
+  version: '2026-06-22'
+  relevance: Receipt inventory carrying the additive L4 route_resolution_sha256 / coverage refs.
+sibling_deliverable_ids: []
+review_rounds: []
+self_review_caveats: []
+consolidation_mode: external
+reviewer_family_substitutes: []

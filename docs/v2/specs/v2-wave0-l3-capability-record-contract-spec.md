@@ -27,11 +27,16 @@ records), §5.5 / §5.9 (evidence eligibility is a separate decision; Diagram D3
 
 W0-L3 freezes the **record SHAPE only**. The capability assessment
 ENGINE/harness behavior — probing routes, scoring, emitting role-recommendation
-profiles, expiry/fingerprint invalidation logic (proposal §5.4) — is **Wave 1+**
-and is NOT authored here. This round delivers the schema body and this contract
-doc; **no fixtures and no verifiers** (those are a later round). What W0-L3
-guarantees today is that the *frozen shape* admits no field that could become an
-evidence-promotion surface.
+profiles, expiry/fingerprint invalidation logic (proposal §5.4), and the
+cross-field consistency CHECK that recomputes/rejects contradictory composed
+fields (§1.2) — is **Wave 1+** and is NOT authored here. This round delivers the
+schema body, this contract doc, and the two **wall fixtures** that prove SC-2
+(capability cannot promote trust) and SC-9 (identity looked-up) structurally
+(`examples/v2-wave0-capability-no-promote-fixture.py`,
+`examples/v2-wave0-identity-lookup-fixture.py`, driven by
+`scripts/verify-capability.sh`). Those fixtures assert the wall only; they do NOT
+exercise the Wave-1 composition engine. What W0-L3 guarantees today is that the
+*frozen shape* admits no field that could become an evidence-promotion surface.
 
 ## 1. The compositional model
 
@@ -49,7 +54,7 @@ derived view:
 | `runner_capabilities` | the runner | `shell_exec`, `test_suite_exec`, `agentic_loop` |
 | `sandbox_capabilities` | the sandbox | `sandbox_mode`, `filesystem_access`, `network_access` |
 | `policy_caps` | the operator (clamp) | `clamped_by` (actor+reason provenance), `max_filesystem_access`, `max_network_access`, `shell_exec_allowed` |
-| `effective_route_capabilities` | derived (composition) | `prompt_shape` (`full`/`lean`, REQUIRED), `can_run_suite`, `composed_filesystem_access`, `composed_network_access` |
+| `effective_route_capabilities` | derived (composition) | `can_run_suite`, `composed_filesystem_access`, `composed_network_access` — the composed-capability INPUTS. `prompt_shape` is NOT stored here (it is an L1 dispatch-time derivation; see §1.1). |
 
 Two decompositions are load-bearing and stated explicitly:
 
@@ -65,17 +70,94 @@ Two decompositions are load-bearing and stated explicitly:
   evidence eligibility** — the clamp is over CAPABILITY ceilings only.
 
 `effective_route_capabilities` is the **post-clamp composition** of the six
-layers. Together with the time/latency budget it selects **prompt shape**
-(`prompt_shape: full|lean`): a route that cannot suite-run within its agentic
-time budget is dispatched a lean prompt because its composed runner/sandbox
-capability and budget say so (proposal §5.5, closing #87 as derived behavior) —
-**never** because of any evidence ceiling. `effective_route_capabilities` has
-**no edge to evidence eligibility** (§3 below).
+layers — the composed-capability INPUTS (`can_run_suite`,
+`composed_filesystem_access`, `composed_network_access`).
+`effective_route_capabilities` has **no edge to evidence eligibility** (§3
+below).
 
 Every layer object is OPTIONAL (a partially-probed route may omit a layer); the
 only required root fields are the frozen `schema_version`, `route_key`,
-`captured_at`, `expiry`, and the derived `effective_route_capabilities`
-(`prompt_shape` is required within it).
+`captured_at`, `expiry`, and the derived `effective_route_capabilities`. (Within
+`effective_route_capabilities` nothing is individually required — see §1.2 for
+why `prompt_shape` is not stored, and §1.3 for partial-record / missing-data
+semantics.)
+
+## 1.1 prompt_shape is an L1 dispatch-time derivation, NOT a stored field (B1)
+
+The capability record exposes capability **INPUTS**, not the final dispatch
+**SELECTION**. Prompt shape is route-derived "together with the time budget"
+(SC-5, proposal §5.5, closing #87). The time/latency budget is a **dispatch-time
+input** that is deliberately **absent from the route-scoped record key** (the key
+is the route tuple + `captured_at` + `expiry`, with no budget/profile
+dimension). The same route tuple under a 2-minute vs a 30-minute budget would
+therefore select different prompt shapes, so a single canonical `prompt_shape`
+**cannot** be emitted from the record alone.
+
+Resolution (fix-option (a), the option SC-5 makes most natural): **`prompt_shape`
+is NOT a stored or required field of the capability record.** It was removed from
+`effective_route_capabilities` (neither a property nor required). Prompt-shape
+selection is an **L1 dispatch-time derivation** that consumes this record's
+composed capabilities (`can_run_suite`, composed reach) **plus the time budget**;
+L1 emits the one canonical `prompt_shape: full|lean`. A route that cannot
+suite-run within its agentic time budget is dispatched a lean prompt because its
+composed runner/sandbox capability and the budget say so — **never** because of
+any evidence ceiling. This keeps the record budget-independent and canonical, and
+keeps the only consequence of the capability score "prompt SHAPE selection (with
+the budget)" while moving the selection to where the budget actually lives. (The
+alternatives — adding a budget dimension to the record key, or freezing a
+budget-independent rule — were rejected: the former multiplies a route-scoped
+record across budget profiles; the latter contradicts SC-5's explicit
+"together with the time budget.")
+
+## 1.2 Composition is FROZEN: reach lattice + min-rule + validation trigger
+
+`policy_caps` may only LOWER a ceiling, and `effective_route_capabilities` is the
+post-clamp composition. To make that implementable and checkable, the contract
+freezes the ordering, the rule, and the validation trigger:
+
+- **Frozen reach lattice (total order, ascending).** Filesystem reach:
+  `none < read-only < scoped-write < full-write`. Network reach:
+  `none < provider-egress < public-egress < unrestricted`. Both enums are
+  **declared in ascending order** in the schema and in §5; the order is the
+  lattice.
+- **Composition rule.** Each composed reach is the **minimum** of the owning
+  source layer and every applicable `policy_caps` ceiling under that lattice:
+  `composed_filesystem_access = min(sandbox.filesystem_access,
+  policy_caps.max_filesystem_access)` and likewise for network.
+  `can_run_suite` is the post-clamp AND of `runner.test_suite_exec`, the
+  effective reach the suite needs, and `policy_caps.shell_exec_allowed`. A clamp
+  can only lower; it can never raise a capability the source lacks.
+- **Default behavior.** An **omitted policy cap** means **no ceiling** (do not
+  lower) — composition then uses the source value alone. (An omitted *source*
+  layer means do-not-compose; see §1.3.)
+- **Validation trigger.** A composed field that **exceeds either input** under
+  the lattice (e.g. `sandbox.filesystem_access: none`,
+  `max_filesystem_access: read-only`, but `composed_filesystem_access:
+  full-write`) is **CONTRADICTORY and INVALID**. The structural JSON-Schema shape
+  alone cannot compute `min` across sibling objects, so this cross-field
+  consistency **CHECK is Wave-1 engine work**; the contract freezes the ordering,
+  the `min` rule, and this trigger so the engine has an unambiguous definition of
+  "contradictory effective field," and authors must only populate composed fields
+  that satisfy `effective = min(source, cap)`.
+
+## 1.3 Missing-data semantics for partial records
+
+Every source layer is optional, but the derived view is required. The contract
+fixes what an **omitted** layer/field means so partial records compose
+deterministically:
+
+- An **omitted source layer** (e.g. no `sandbox_capabilities`) means
+  **do-not-compose** for any derived field that depends on it: the corresponding
+  `composed_*` field is **omitted, not defaulted** to a value, and `can_run_suite`
+  is omitted when the runner or sandbox layer it needs is absent. An omitted
+  source is "unprobed," **not** an implicit `false`/`none`.
+- An **omitted boolean capability** (e.g. `runner.test_suite_exec` absent) is
+  **unknown/unprobed**, not `false`; `can_run_suite` is only asserted when its
+  inputs are present and compose to a definite verdict.
+- An **omitted policy cap** means **no clamp** (do not lower), per §1.2.
+- `prompt_shape` is unaffected by partiality here because it is not stored (§1.1);
+  L1 derives it at dispatch from whatever composed inputs are present plus the
+  budget.
 
 ## 2. The route_key — identity LOOKED-UP, never PARSED
 
@@ -97,6 +179,16 @@ string.
 
 A fingerprint/route_key change invalidates the record; `expiry` is a coarse TTL
 backstop secondary to fingerprint invalidation (frozen home).
+
+**Fingerprint invalidation is an EXTERNAL invariant, outside this frozen shape.**
+This contract carries **no fingerprint field**: the route fingerprint is owned by
+the typed-ID registry (proposal §5.4 / §5.6), and the invalidation *logic* —
+recomputing the fingerprint, comparing it, and expiring the record — is explicitly
+**Wave 1+** (§0, §6). The references to fingerprint invalidation in the schema
+(`route_key` and `expiry` descriptions) and here are therefore citations to that
+registry-owned invariant, not a promise of a field or behavior in this shape. The
+only invalidation surface *in* the frozen shape is the `route_key` identity and
+the `expiry` TTL backstop.
 
 ## 3. The HARD WALL — structural, via `additionalProperties: false`
 
@@ -134,9 +226,10 @@ The only relationship between the capability record (L3) and run state (L1) is
   input config — a pointer keyed by the route tuple + `captured_at`. That edge is
   owned and written by L1; L3 holds no pointer back.
 - The capability score **NEVER flows into `evidence_trust_tier`** and never
-  promotes a tier (invariant 6 / SC-2 / Diagram D3's blocked edge). The record
-  drives prompt SHAPE (with the time budget), and that is its only consequence in
-  the lifecycle.
+  promotes a tier (invariant 6 / SC-2 / Diagram D3's blocked edge). The record's
+  composed capabilities are an **input** to L1's dispatch-time prompt-shape
+  derivation (with the time budget; §1.1) — the record does not store the
+  selection — and that is its only consequence in the lifecycle.
 - There is no L3 → L1 evidence edge and no L3 write-path into any evidence
   ledger. L3's sole role in the graph is being *referenced by* L1, advisorily.
 
@@ -151,7 +244,9 @@ pattern `^[a-z][a-z0-9._-]*$`, the `sha256` pattern `^sha256:[0-9a-f]{64}$`, the
 route-profile reach vocabulary (`none|read-only|scoped-write|full-write` for
 filesystem, `none|provider-egress|public-egress|unrestricted` for network,
 `none|local-sandbox|external-cli-sandbox|host-default` for sandbox) so the clamp
-and composition compose cleanly with `execution_risk`.
+and composition compose cleanly with `execution_risk`. The filesystem and
+network reach enums are declared in **ascending lattice order**, and that order
+is the frozen total order the `min` composition rule uses (§1.2).
 
 W0-L3 kept the frozen W0-T0 home parts byte-stable: `$id: capability-record-v1`,
 the `route_key` definition and root reference, the root `required` list, the
@@ -161,8 +256,10 @@ six-layer + `effective_route_capabilities` BODY sections were filled.
 ## 6. What this spec does NOT do
 
 - It does NOT author the capability assessment ENGINE/harness, probes, scoring,
-  or fingerprint/expiry invalidation logic (Wave 1+, proposal §5.4).
-- It does NOT author fixtures or verifiers (a later W0-L3 round).
+  fingerprint/expiry invalidation logic, or the cross-field composition
+  consistency CHECK (Wave 1+, proposal §5.4; §1.2).
+- It ships only the two **wall fixtures** (SC-2 + SC-9) and their verifier; it
+  does NOT author composition-engine fixtures (those are Wave 1+).
 - It does NOT add an `evidence_trust_tier` field or any receipt/run-state FK.
 - It does NOT edit `manifest/run-state.schema.yaml`,
   `manifest/coverage-manifest.schema.yaml`,

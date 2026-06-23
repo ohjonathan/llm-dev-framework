@@ -169,6 +169,70 @@ definitions:
             type: string
             minLength: 1
       # GUARDRAIL: no `evidence_trust_tier` key may be added to run_event.
+    # Should-fix (event-type -> required-fields): certain operational events
+    # are meaningless without their FK ids / payload. These draft-07 if/then
+    # rules tie an event_type to the fields it MUST carry. Events not listed
+    # here (run_created, run_completed, etc.) are intentionally skeletal:
+    # they carry only the base required set (run_id/sequence/event_type/
+    # occurred_at). See L1 spec §3 "event-type required-field matrix".
+    allOf:
+      # route_resolved binds an attempt to its resolution; the FULL spine
+      # (dispatch_id + attempt_id + route_resolution_id) is required.
+      # RESIDUAL-1 (codex re-review): dispatch_id is REQUIRED here so the DDL's
+      # composite FK (run_id, dispatch_id, attempt_id, route_resolution_id) can
+      # NEVER be NULL-skipped by SQLite — a NULL dispatch_id would let run B
+      # claim run A's resolution (reproduced live). Requiring dispatch_id on
+      # every attempt-scoped event activates the composite FK, binding the
+      # EXACT same-run resolution tuple, not just the global route_resolution_id.
+      - if:
+          properties:
+            event_type:
+              const: route_resolved
+          required:
+            - event_type
+        then:
+          required:
+            - dispatch_id
+            - attempt_id
+            - route_resolution_id
+      # attempt lifecycle events must name their attempt AND its dispatch.
+      # RESIDUAL-1: dispatch_id is required whenever attempt_id is required, so
+      # the composite (run_id, dispatch_id, attempt_id) FK is always activated
+      # (NULL dispatch_id can no longer bypass the same-run check).
+      - if:
+          properties:
+            event_type:
+              enum:
+                - attempt_started
+                - attempt_submitted
+                - attempt_succeeded
+                - attempt_failed
+          required:
+            - event_type
+        then:
+          required:
+            - dispatch_id
+            - attempt_id
+      # a dispatch event must name its dispatch.
+      - if:
+          properties:
+            event_type:
+              const: dispatch_created
+          required:
+            - event_type
+        then:
+          required:
+            - dispatch_id
+      # an operator decision must carry its structured decision payload.
+      - if:
+          properties:
+            event_type:
+              const: operator_decision
+          required:
+            - event_type
+        then:
+          required:
+            - operator_decision
 
   # ---- route_resolution: immutable content-addressed record (write-once). ----
   route_resolution:
@@ -201,6 +265,16 @@ definitions:
           Content hash binding this resolution to its bytes. Same field is
           added additively to the receipt inventory by W0-L4 so a receipt
           binds the resolution metadata with the same hash discipline.
+
+          CANONICAL PREIMAGE (B3): the hash is computed over a CANONICAL
+          JSON serialization of THIS route_resolution object with
+          `route_resolution_sha256` itself EXCLUDED. The exact preimage
+          (included fields, canonicalization of the nested execution_policy
+          object, sorted-key UTF-8 JSON, no insignificant whitespace,
+          trailing-newline / encoding rules) is normatively specified in
+          L1 spec §4.1 "route_resolution_sha256 canonical preimage" and
+          mirrored in L4 spec §1.1. Two compliant implementations MUST
+          produce the same hash for the same resolution content.
         $ref: "#/definitions/sha256"
       plan_digest:
         $ref: "#/definitions/sha256"
@@ -430,13 +504,39 @@ definitions:
   # ---- CAS predicate (CONTRACT only; engine/SQLite is Wave 1). ----
   cas_predicate:
     description: |
-      Compare-and-swap predicate guarding `attempt` and `route_resolution`
-      writes (write-once / no-overwrite). This is a CONTRACT shape, NOT an
-      implementation. The SQLite enforcement (triggers, transaction
-      isolation) is authored later by W0-L1 in Wave 1. The predicate is:
-      "apply new_state to `target` ONLY IF its current state equals
-      expected_prior" — a write-once create asserts expected_prior=absent;
-      an append asserts expected_prior=the last-known sequence.
+      Compare-and-swap predicate guarding `attempt`, `route_resolution`, and
+      `run_event_log` writes (write-once / no-overwrite / append-only). This
+      is a CONTRACT shape, NOT an implementation. The SQLite enforcement
+      (triggers, transaction isolation) is authored later by W0-L1 in Wave 1.
+      The predicate is: "apply new_state to `target` ONLY IF its current state
+      equals expected_prior".
+
+      PREDICATE MATRIX (enforced structurally by the draft-07 allOf below; see
+      also the L1 spec §4 "CAS predicate matrix"):
+
+        target              | expected_prior.kind | requires
+        --------------------|---------------------|-------------------------
+        attempt             | absent              | (create-once: no prior row)
+        route_resolution    | absent              | (create-once: no prior row)
+        run_event_log       | absent              | new_sequence == 0  (the
+                            |                     |   FIRST append to an empty
+                            |                     |   log; there is no prior
+                            |                     |   sequence to extend)
+        run_event_log       | at_sequence         | expected_prior.sequence
+                            |                     |   (the last-known seq) AND
+                            |                     |   new_sequence ==
+                            |                     |   expected_prior.sequence+1
+
+      (a) When expected_prior.kind == at_sequence, expected_prior.sequence is
+          REQUIRED (the last sequence the append extends).
+      (b) When target == run_event_log, new_sequence is REQUIRED (the sequence
+          the append claims).
+      (c) FIRST-APPEND / EMPTY-LOG CASE: the first event (sequence 0) has NO
+          prior sequence to extend, so it is the create path:
+          target=run_event_log + expected_prior.kind=absent + new_sequence=0.
+          Subsequent appends use kind=at_sequence with new_sequence ==
+          sequence+1. `attempt` / `route_resolution` are always
+          kind=absent create-once and carry NO new_sequence.
     type: object
     required:
       - target
@@ -455,8 +555,9 @@ definitions:
       expected_prior:
         description: |
           The asserted current state the write is conditioned on.
-          `absent` = create-once (no prior row may exist);
-          `at_sequence` = append must extend exactly this last sequence.
+          `absent` = create-once / first-append (no prior row / no prior
+          sequence to extend); `at_sequence` = append must extend exactly
+          this last sequence (then new_sequence == sequence + 1).
         type: object
         required:
           - kind
@@ -471,12 +572,102 @@ definitions:
             description: Required when kind=at_sequence; the expected last sequence.
             type: integer
             minimum: 0
+        # (a) kind=at_sequence REQUIRES sequence (the last seq being extended).
+        #     B1 fix: without this, an `at_sequence` predicate validated with
+        #     no `sequence`, leaving the append unconstrained.
+        allOf:
+          - if:
+              properties:
+                kind:
+                  const: at_sequence
+              required:
+                - kind
+            then:
+              required:
+                - sequence
+          # An `absent` predicate must NOT carry a `sequence` (there is no
+          # prior sequence to extend on a create / first-append).
+          - if:
+              properties:
+                kind:
+                  const: absent
+              required:
+                - kind
+            then:
+              not:
+                required:
+                  - sequence
       new_sequence:
         description: |
-          The sequence the append claims (must equal expected
-          at_sequence + 1). Present for run_event_log appends.
+          The sequence the append claims. For an `at_sequence` append it must
+          equal expected_prior.sequence + 1; for the first append
+          (expected_prior.kind=absent) it is 0. Present for run_event_log
+          appends ONLY; absent for attempt / route_resolution create-once.
         type: integer
         minimum: 0
+    # B1 fix: target-level conditionals the draft-07 layer can express.
+    allOf:
+      # (b) target=run_event_log REQUIRES new_sequence (the claimed seq).
+      - if:
+          properties:
+            target:
+              const: run_event_log
+          required:
+            - target
+        then:
+          required:
+            - new_sequence
+      # attempt / route_resolution are create-once: kind MUST be absent and
+      # there is NO sequence-append, so new_sequence MUST NOT be present.
+      - if:
+          properties:
+            target:
+              enum:
+                - attempt
+                - route_resolution
+          required:
+            - target
+        then:
+          not:
+            required:
+              - new_sequence
+          properties:
+            expected_prior:
+              properties:
+                kind:
+                  const: absent
+              required:
+                - kind
+      # RESIDUAL-2 (codex re-review): the FIRST append to run_event_log
+      # (expected_prior.kind=absent) MUST claim new_sequence=0 — a first append
+      # cannot start the log at a gap. draft-07 CANNOT express the relative
+      # arithmetic (new_sequence == sequence+1 for at_sequence; that stays a
+      # Wave-1 engine assertion), but it CAN pin the absolute const-0 of the
+      # absent/first-append case, so it is enforced structurally here.
+      - if:
+          properties:
+            target:
+              const: run_event_log
+            expected_prior:
+              properties:
+                kind:
+                  const: absent
+              required:
+                - kind
+          required:
+            - target
+            - expected_prior
+        then:
+          properties:
+            new_sequence:
+              const: 0
+      # (c) The FIRST-APPEND / empty-log case: a run_event_log create
+      #     (expected_prior.kind=absent) is the valid path for sequence 0 —
+      #     it claims new_sequence=0 and carries no prior sequence. The
+      #     relative arithmetic (new_sequence == sequence+1 for at_sequence;
+      #     new_sequence == 0 for absent) is a CONTRACT assertion enforced by
+      #     the Wave-1 live allocator/trigger (draft-07 cannot compare two
+      #     sibling integers); it is specified in the L1 spec §4 matrix.
 
   # ---- Read-only shadow-emitter interface (INTERFACE only). ----
   shadow_emitter_event:

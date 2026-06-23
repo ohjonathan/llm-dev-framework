@@ -93,11 +93,50 @@ The wall, restated as this contract enforces it:
 
 - **`run-state-v1` has NO `evidence_receipts` table and NO receipt writer.**
   It references receipt evidence ONLY by shared ids.
-- **NEITHER ledger carries an `evidence_trust_tier` field.** The
-  `event_type` enum is operational-only and contains NO evidence-tier or
-  certification value — an operational event is never strict-P3 evidence.
-  Trust stays verifier-derived in `scripts/_lib/route_trust.py`.
+- **The run-state operational ledger carries NO `evidence_trust_tier`.**
+  Neither `run_event_log` nor `route_resolution` has a trust-tier field, and the
+  `event_type` enum is operational-only — it contains NO evidence-tier or
+  certification value, because an operational event is never strict-P3 evidence.
+  Trust-tier metadata is **receipt-owned**: the receipt inventory keeps its
+  existing optional `evidence_trust_tier` (verifier-derived / clamped in
+  `scripts/_lib/route_trust.py`, never trusted for promotion), and run-state
+  never writes it. The wall is "run-state writes no tier," not "no tier exists
+  anywhere."
 - The two ledgers link **ONLY via shared ids**; neither writes into the other.
+
+### 3.1 Event-type → required-field matrix
+
+A `run_event` always carries the base required set (`run_id`, `sequence`,
+`event_type`, `occurred_at`). Beyond that, certain event types are
+meaningless without their FK ids / payload, so the schema enforces them with
+draft-07 `if/then` rules (in the `run_event` definition `allOf`):
+
+| `event_type` | Additionally REQUIRES | Why |
+|---|---|---|
+| `route_resolved` | `dispatch_id`, `attempt_id`, `route_resolution_id` | binds the attempt to its resolution along the **full same-run spine** |
+| `attempt_started` / `attempt_submitted` / `attempt_succeeded` / `attempt_failed` | `dispatch_id`, `attempt_id` | an attempt-lifecycle event must name its attempt **and that attempt's dispatch** |
+| `dispatch_created` | `dispatch_id` | must name the dispatch created |
+| `operator_decision` | `operator_decision` (structured payload) | the decision record is the point of the event |
+
+**RESIDUAL-1 (codex re-review) — `dispatch_id` is required whenever `attempt_id`
+is.** SQLite skips a composite FK when ANY component column is `NULL`, so a
+`route_resolved` (or attempt-lifecycle) event with `dispatch_id` omitted would
+NULL-skip the `(run_id, dispatch_id, attempt_id)` FK and let run B claim run A's
+`attempt_id` / `route_resolution_id` (reproduced live). Requiring `dispatch_id`
+on every attempt-scoped event activates that composite FK so the spine can never
+be NULL-bypassed. For `route_resolved`, the schema requires the full
+`dispatch_id` + `attempt_id` + `route_resolution_id` set so the DDL's composite
+FK `(run_id, dispatch_id, attempt_id, route_resolution_id) → route_resolutions`
+binds the **exact same-run resolution tuple**, not merely the globally-unique
+`route_resolution_id` a cross-run event could borrow (DDL §6).
+
+All other event types (`run_created`, `run_setup_recorded`, `retry_scheduled`,
+`fallback_selected`, `paused`, `resumed`, `cancelled`, `run_completed`,
+`run_aborted`) are **intentionally skeletal** — they carry only the base
+required set. (`paused` / `cancelled` / `run_aborted` MAY carry a free-text
+`reason`, but it is not required.) This is a deliberate contract decision, not
+an omission: those transitions are fully described by the run-level
+`(run_id, sequence, occurred_at)` triple.
 
 ## 4. Immutable content-addressed `route_resolution` + CAS + ordering
 
@@ -127,13 +166,95 @@ for one attempt. Required fields (frozen by FK spec §4):
   there is no L3 → L1 evidence edge. Identity is looked-up-from-the-registry,
   never parsed from a catalog model id string.
 
-**CAS predicate (CONTRACT only).** Writes of an `attempt` and its
-`route_resolution` are guarded by a compare-and-swap predicate
-(`cas_predicate`): apply `new_state` to `target` ONLY IF its current state
-equals `expected_prior`. A create-once write asserts `expected_prior=absent`;
-a `run_event_log` append asserts `expected_prior=at_sequence <last>` and claims
-`new_sequence = last + 1`. This is a contract shape; the live SQLite CAS /
-isolation is Wave 1.
+**CAS predicate (CONTRACT only).** Writes of an `attempt`, a
+`route_resolution`, and a `run_event_log` append are guarded by a
+compare-and-swap predicate (`cas_predicate`): apply `new_state` to `target`
+ONLY IF its current state equals `expected_prior`. This is a contract shape;
+the live SQLite CAS / isolation is Wave 1.
+
+The predicate is structurally enforced (not merely described) by draft-07
+`if/then` conditionals in the `cas_predicate` definition — closing the gap
+where an `at_sequence` predicate previously validated with no `sequence`, and
+where a `run_event_log` append validated with no `new_sequence`.
+
+**CAS predicate matrix.** The valid `(target, expected_prior.kind)`
+combinations and their required fields:
+
+| `target` | `expected_prior.kind` | Required | Meaning |
+|---|---|---|---|
+| `attempt` | `absent` | — (no `new_sequence`) | create-once: no prior row may exist |
+| `route_resolution` | `absent` | — (no `new_sequence`) | create-once: no prior row may exist |
+| `run_event_log` | `absent` | `new_sequence` **`const 0`** | **first append / empty-log case** — the first event has no prior sequence to extend, so it is the create path at sequence 0 (the `== 0` is now schema-enforced, not just prose) |
+| `run_event_log` | `at_sequence` | `expected_prior.sequence`, `new_sequence` (== `sequence` + 1) | append extends exactly this last sequence |
+
+Schema-enforced rules:
+
+- **(a)** `expected_prior.kind == at_sequence` → `expected_prior.sequence` is
+  REQUIRED.
+- **(b)** `target == run_event_log` → `new_sequence` is REQUIRED.
+- **(c)** `target ∈ {attempt, route_resolution}` → `expected_prior.kind` MUST
+  be `absent` and `new_sequence` MUST be absent (create-once carries no
+  sequence-append).
+- **(d)** *(RESIDUAL-2, codex re-review)* `target == run_event_log` AND
+  `expected_prior.kind == absent` → `new_sequence` MUST be `const 0`. The first
+  append cannot start the log at a gap (a previously-valid
+  `{run_event_log, absent, new_sequence: 5}` is now REJECTED). draft-07 cannot
+  express the *relative* arithmetic `new_sequence == sequence + 1` (that stays a
+  Wave-1 engine assertion), but it CAN pin the *absolute* const-0 of the
+  first-append case, so it is enforced structurally here.
+- An `absent` predicate MUST NOT carry a `sequence` (no prior to extend).
+
+The **first-append / empty-log case** is the explicit create path: the very
+first `run_event_log` write for a run is `target=run_event_log`,
+`expected_prior.kind=absent`, `new_sequence=0` — there is no prior sequence,
+so it is a create, not an extend. Subsequent appends use
+`expected_prior.kind=at_sequence` with `new_sequence == sequence + 1`.
+
+The relative arithmetic (`new_sequence == sequence + 1` for `at_sequence`,
+`new_sequence == 0` for the first append) is a CONTRACT assertion the Wave-1
+live allocator/trigger enforces: draft-07 cannot compare two sibling integers,
+so the schema enforces the field PRESENCE matrix above and the engine enforces
+the arithmetic. The append-only gap-free monotonicity is also backed by
+`UNIQUE(run_id, sequence)` in the DDL.
+
+### 4.1 `route_resolution_sha256` canonical preimage
+
+**B3 — the content-hash preimage is normatively specified here** so two
+independent implementations compute the same hash. `route_resolution_sha256`
+is the content address of a `route_resolution` record and is also the receipt
+inventory's binding into run-state (L4 spec §1.1 mirrors this section).
+
+The preimage is the **canonical serialization** of the `route_resolution`
+object, computed as follows:
+
+1. **Included fields.** Every `route_resolution` property EXCEPT
+   `route_resolution_sha256` itself (a hash cannot include itself):
+   `route_resolution_id`, `attempt_id`, `plan_digest`, `policy_digest`,
+   `catalog_snapshot_hash`, `resolver_version`, `requested_model_id`,
+   `selected_catalog_model_id`, `provider_returned_model_id`,
+   `execution_policy`, and — when present — `capability_record_ref`. An
+   absent OPTIONAL field (`capability_record_ref`,
+   `capability_record_ref.capability_record_sha256`) is OMITTED from the
+   preimage (its key does not appear), never serialized as `null`.
+2. **Serialization.** RFC 8785 JSON Canonicalization Scheme (JCS):
+   UTF-8, object keys sorted lexicographically by Unicode code point at
+   EVERY level (including the nested `execution_policy` and
+   `capability_record_ref` objects), no insignificant whitespace (no spaces
+   after `:` or `,`), and JCS number/string canonicalization. All
+   `route_resolution` scalar values are strings or fixed enum strings, so
+   number canonicalization is not exercised, but JCS is the governing rule.
+3. **Nested `execution_policy`.** Canonicalized as a normal nested JSON object
+   under the same JCS rules (its five required keys sorted lexicographically:
+   `network_access`, `sandbox_policy`, `secret_path_access`,
+   `shell_permissions`, `workspace_access`).
+4. **Encoding / newline.** The preimage is the exact UTF-8 bytes of the JCS
+   output with **NO trailing newline** and no BOM.
+5. **Hash + prefix.** `route_resolution_sha256 = "sha256:" + lowercasehex(
+   SHA-256(preimage_bytes))` — lowercase hex, 64 chars, matching the schema
+   pattern `^sha256:[0-9a-f]{64}$`.
+
+This is the same byte recipe run-state uses for its own content address; a
+receipt binds to it by content (L4), never by recomputation.
 
 **Append-only ordering.** The `run_event_log` is ordered by a per-run
 monotonic `sequence` (the `sequence_allocator` contract: each run owns one
@@ -160,6 +281,71 @@ constraints that encode the contract above. It contains NO DML
 (INSERT/SELECT/UPDATE/DELETE), NO views, and NO application logic. The header
 notes that trigger / engine enforcement (live CAS, immutability, append-only
 triggers, isolation) is Wave 1.
+
+**Composite FK spine (B2 — structural same-run enforcement).** The FK spine
+hierarchy `run_id ⊃ dispatch_id ⊃ attempt_id ⊃ route_resolution_id` is
+enforced by **COMPOSITE** foreign keys, not independent single-column FKs.
+Independent FKs allowed a cross-run spine break — a child row could carry
+`run_id` from run B while its `dispatch_id` / `attempt_id` referenced run A
+(reproduced live: a cross-run `INSERT` was accepted). The composite FKs make
+the parent tuple the FK target, so a child can only attach within the SAME
+run:
+
+- `dispatches` declares `UNIQUE(run_id, dispatch_id)`.
+- `attempts` has a composite FK `(run_id, dispatch_id) → dispatches(run_id,
+  dispatch_id)` and `UNIQUE(run_id, dispatch_id, attempt_id)`.
+- `route_resolutions` denormalizes `run_id` / `dispatch_id`, has a composite FK
+  `(run_id, dispatch_id, attempt_id) → attempts(run_id, dispatch_id,
+  attempt_id)`, and declares `UNIQUE(run_id, dispatch_id, attempt_id,
+  route_resolution_id)` so the full spine tuple is a valid composite FK target.
+- `run_event_log` carries composite FKs `(run_id, dispatch_id) → dispatches`,
+  `(run_id, dispatch_id, attempt_id) → attempts`, and `(run_id, dispatch_id,
+  attempt_id, route_resolution_id) → route_resolutions`.
+
+**RESIDUAL-1 (codex re-review) — the NULL-skip bypass is closed.** SQLite skips
+a composite FK when ANY component column is `NULL`. The round-1 spine was
+NULL-tolerant on `dispatch_id`, so a `route_resolved` event could omit
+`dispatch_id`, claim `run_id` from run B, and point at an `attempt_id` /
+`route_resolution_id` from run A (reproduced live: the cross-run event was
+ACCEPTED). Two layers close it:
+
+1. **Schema layer (§3.1):** every attempt-scoped event_type
+   (`route_resolved`, `attempt_*`) now REQUIRES `dispatch_id`; `route_resolved`
+   additionally requires `route_resolution_id`, so the full spine is present.
+2. **DDL layer:** CHECK constraints on `run_event_log` force the spine columns
+   to appear together — `attempt_id` present ⇒ `dispatch_id` present;
+   `route_resolution_id` present ⇒ `dispatch_id` AND `attempt_id` present — so
+   the composite FKs are ALWAYS active (never NULL-skipped). The new full-spine
+   FK `(run_id, dispatch_id, attempt_id, route_resolution_id) →
+   route_resolutions` makes a `route_resolved` event bind the EXACT same-run
+   resolution tuple, not just the globally-unique `route_resolution_id` a
+   cross-run event could borrow.
+
+With these, the previously-accepted cross-run `INSERT` is now REJECTED with
+`FOREIGN KEY constraint failed` (or, when `dispatch_id` is NULL, `CHECK
+constraint failed`) at every spine level (attempt / resolution / event),
+INCLUDING the `dispatch_id`-NULL route_resolved bypass. The live UPDATE/DELETE
+immutability and CAS allocation triggers remain Wave 1.
+
+**Hash-shape CHECK backstop (should-fix consistency).** The DDL hash columns
+previously CHECKed only the `sha256:` prefix (`GLOB 'sha256:*'`), looser than
+the YAML `^sha256:[0-9a-f]{64}$` pattern. The CHECKs are now tightened to a
+GLOB matching `sha256:` + exactly 64 lowercase-hex characters, so the SQL and
+YAML layers agree on hash shape. The YAML schema's `sha256` pattern remains
+the single canonical authority; the DDL CHECK is a coarse-but-aligned backstop.
+
+**JSON-text blob caveat (two-ledger wall, GLM finding).** A few columns store
+structured payload as opaque JSON-text in this declarative schema
+(`route_resolutions.execution_policy`, `route_resolutions.capability_record_ref`,
+`run_event_log.operator_decision`). The SQL layer cannot inspect keys INSIDE a
+JSON blob, so a rogue `evidence_trust_tier` (or other strict-P3 key) smuggled
+into a TEXT blob would bypass the SQL-layer two-ledger wall. The STRUCTURAL
+backstop today is the **YAML schema layer** (`run-state.schema.yaml`), where
+each nested object is `additionalProperties: false` and carries no tier key.
+**Wave-1 requirement:** the engine MUST parse and scan those JSON-text blobs
+before persisting — rejecting any embedded `evidence_trust_tier` / strict-P3
+key and running the secret scanner — so the SQL and YAML layers agree at
+runtime.
 
 ## 7. What this contract does NOT do
 

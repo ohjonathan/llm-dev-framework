@@ -21,6 +21,54 @@
 #
 # FK to L1: a coverage manifest belongs to a run. It links to run-state via
 # `run_id` (owned by run-state-v1) plus its own review-round/deliverable key.
+#
+# ABSENT-STATE SEMANTICS (FAIL CLOSED — coverage only ever ADDS strictness):
+# the closure-determining body fields are optional in SHAPE so a record can be
+# minimal, but their ABSENCE is NOT silence — it is the strict-denied reading.
+# The Wave-1 D.6 gate MUST treat every absent closure input as the STRICTEST
+# possible value, never as a pass:
+#   - absent `coverage_complete`        ⇒ treated as `false` (NOT complete).
+#   - absent `diff_quiet_predicate`     ⇒ treated as NOT quiet (coverage gap).
+#   - absent `governed_code_pathspec`   ⇒ scope unproven ⇒ NOT complete.
+#   - absent `path_coverage`            ⇒ no path proven reviewed ⇒ NOT complete.
+# Therefore under `--strict-p3`, a record that omits any closure input DENIES
+# strict closure (`strict_p3_core AND coverage_complete` collapses to false on
+# the coverage face). A record may only PRESERVE strict closure by AFFIRMATIVELY
+# proving it: the B1 conditional (schema tail) makes `coverage_complete: true`
+# REQUIRE all three proof fields (`diff_quiet_predicate` with `quiet: true`,
+# `governed_code_pathspec`, `path_coverage`) and FORBID `sha_ack_override`, so a
+# bare `coverage_complete: true` FAILS validation. Even then, Wave-1 MUST
+# DERIVE/recompute `coverage_complete` from those fields + live git state and
+# never trust the self-asserted boolean (the schema proves the fields are
+# PRESENT, not TRUE of the current tree). This is stated normatively in the L2
+# spec §3.2 (absent-state matrix) and §3 (derive-never-trust). Plain
+# (non-strict) mode is NOT gated by coverage and is unaffected.
+#
+# CANONICAL DIGEST PREIMAGES (deterministic + reproducible; git-TREE-derived,
+# never commit-derived). The four `sha256:` digests are NOT free-form hashes;
+# each has a SINGLE fixed byte preimage defined in the L2 spec §7.1 so a Wave-1
+# implementer can independently produce/verify byte-identical values. NOTE: the
+# two tree digests are hashes of a CANONICAL TEXT LISTING, NOT raw git
+# tree-object bytes — git has no native object for a pathspec-filtered tree, and
+# `git cat-file tree` ignores pathspecs, so a `cat-file tree` recipe would be
+# ambiguous. The listing algorithm removes that ambiguity:
+#   - `reviewed_tree_digest` = sha256 of the canonical governed-tree LISTING of
+#     the reviewed tree (`git ls-tree -r -t -z --full-tree <T> -- <include...>
+#     <exclude...>`, each record reserialized `<mode>\n<type>\n<object>\n<path>\n`,
+#     the per-record blocks sorted by raw path bytes, concatenated). Hashed
+#     bytes = the listing text, NOT a git tree object. NOT commit-derived.
+#   - `base_tree_digest`     = same listing algorithm for the diffed BASE tree.
+#   - `review_scope_digest`  = sha256 over the canonical scope serialization:
+#     emit each entry as `<kind>\t<pathspec>` (`<kind>` ∈ include|exclude), form
+#     the COMBINED set of all lines, sort the whole set by UTF-8 bytes, LF-join,
+#     append a trailing LF. (ONE ordering rule — combined-set byte sort; NOT
+#     `include[]`-then-`exclude[]`.) Content-addresses the SCOPE independently
+#     of the trees.
+#   - `reviewed_blob_digest` = sha256 over the raw git BLOB object bytes
+#     (`git cat-file blob <blob>`) at that governed path. NOT commit-derived.
+# Full byte/encoding/ordering rules (incl. symlink=120000 blob, gitlink=160000
+# commit-pointer, empty-set = sha256("")) live in the L2 spec §7.1; schema
+# field descriptions mirror it.
 
 $schema: "http://json-schema.org/draft-07/schema#"
 $id: "coverage-manifest-v1"
@@ -56,11 +104,24 @@ definitions:
 
   # ---- BODY definitions authored by W0-L2 (additive coverage detail) ----
 
-  # git TREE object name (40-hex or 64-hex object id), recorded as data. This
-  # is a raw tree-ish object name, DISTINCT from the `sha256:`-prefixed content
-  # digests above. It exists so the diff-quiet predicate record can name the
-  # exact tree-ish endpoints it would diff (commit identity != code identity:
-  # a tree-ish names the code, a commit SHA names the commit).
+  # git TREE object name (40-hex SHA-1 or 64-hex SHA-256 object id), recorded as
+  # data. This is a raw TREE object name (NOT "tree-ish": a tree-ish in git can
+  # resolve through a commit; this binding is the resolved TREE itself), DISTINCT
+  # from the `sha256:`-prefixed content digests above. It exists so the diff-quiet
+  # predicate record can name the exact TREE endpoints it would diff (commit
+  # identity != code identity: a tree names the code, a commit SHA names the
+  # commit).
+  #
+  # TREE-IDENTITY CONSTRAINT (commit-SHA rejection): a git commit object ID has
+  # the SAME hex SHAPE as a tree object ID, so a pure regex CANNOT distinguish
+  # them. The schema therefore constrains the shape (40/64 lowercase hex, no
+  # `refs`/`HEAD`/`<rev>^{tree}` revision syntax — those are tree-ISH, not tree
+  # object names, and are rejected here), and the L2 spec §7.2 defines the
+  # binding VERIFIER RULE the Wave-1 gate MUST enforce:
+  #   git cat-file -t <git_object_name> == "tree"
+  # i.e. a commit-shaped object name that happens to validate the regex is
+  # REJECTED at gate time because it is not a tree object. Commit identity is
+  # NEVER stored as the binding; only resolved tree object names are.
   git_object_name:
     type: string
     pattern: "^[0-9a-f]{40}([0-9a-f]{24})?$"
@@ -115,6 +176,16 @@ definitions:
   # reviewed this round. This is the per-path face of `reviewed_tree_digest`:
   # each governed path carries the blob/tree it was reviewed at, so coverage
   # is auditable path-by-path, not only as one aggregate tree digest.
+  #
+  # UNIQUE-BY-PATH INVARIANT: `path` is the unique key — at most ONE
+  # path_coverage_detail record per governed `path`. draft-07 cannot express
+  # uniqueBy-key (its `uniqueItems` only dedupes WHOLE objects, so two records
+  # with the same `path` but different `reviewed`/`reviewed_blob_digest` would
+  # both validate). The L2 spec §1.1 states this as a VERIFIER RULE the Wave-1
+  # gate MUST enforce; without it a duplicate `path` could mark one governed
+  # path both reviewed and unreviewed in the same manifest. `uniqueItems: true`
+  # on the array (below) is the strongest draft-07 can do (exact-duplicate
+  # rejection); the by-`path` uniqueness is the verifier rule.
   path_coverage_detail:
     type: object
     required:
@@ -134,7 +205,11 @@ definitions:
       reviewed_blob_digest:
         description: |
           Content digest of the reviewed blob at this path (tree-bound, not
-          commit-bound). Optional per-path detail.
+          commit-bound). Optional per-path detail. CANONICAL PREIMAGE (L2 spec
+          §7.1): sha256 over the raw git blob-object bytes git emits verbatim
+          for `git cat-file blob <blob>` at this governed path (no re-encoding),
+          lowercase hex prefixed `sha256:`. Deterministic; blob/tree-derived,
+          never commit-derived.
         $ref: "#/definitions/sha256"
 
   # The diff-quiet predicate RECORD. This records the SHAPE of the governed-
@@ -157,14 +232,18 @@ definitions:
     properties:
       reviewed_treeish:
         description: |
-          The reviewed-state tree-ish endpoint of the diff (LHS). Code
-          identity, not commit identity. Mirrors `<reviewed_commit>` in the
-          predicate shape but binds to the TREE the board reviewed.
+          The reviewed-state TREE endpoint of the diff (LHS). Code identity,
+          not commit identity. Mirrors `<reviewed_commit>` in the predicate
+          shape but binds to the TREE the board reviewed. The shape is a tree
+          object name; the Wave-1 verifier MUST enforce tree identity
+          (`git cat-file -t == tree`) and reject commit-shaped IDs (L2 §7.2).
         $ref: "#/definitions/git_object_name"
       target_treeish:
         description: |
-          The target endpoint of the diff (RHS), normally HEAD's tree at gate
-          time. Recorded so the predicate is reproducible.
+          The target TREE endpoint of the diff (RHS), normally HEAD's tree at
+          gate time. Recorded so the predicate is reproducible. Tree identity
+          enforced by the Wave-1 verifier (`git cat-file -t == tree`); commit
+          object IDs are rejected (L2 §7.2).
         $ref: "#/definitions/git_object_name"
       pathspec_version:
         description: |
@@ -191,9 +270,18 @@ definitions:
   # Recorded as DATA: an operator may name a governed-code SHA difference as
   # benign, but the acknowledgment MUST resolve a coverage gap by EITHER
   # re-review OR downgrade out of strict-P3 — it can NEVER preserve strict
-  # certification while bypassing coverage. The enum forbids a "preserve
-  # strict + bypass coverage" disposition structurally: there is no value for
-  # it. (The gate that consumes this is Wave 1; W0-L2 freezes the shape.)
+  # certification while bypassing coverage. Two independent guarantees:
+  #   1. The `disposition` enum forbids a "preserve strict + bypass coverage"
+  #      disposition structurally: there is no value for it.
+  #   2. The TOP-LEVEL `if/then` conditional (see end of this file) forces
+  #      `coverage_complete: false` whenever `sha_ack_override` is present, so an
+  #      override can NEVER coexist with a strict-closure-preserving
+  #      `coverage_complete: true`. (B2: structurally impossible by validation,
+  #      not just by prose.)
+  # The record also BINDS the acknowledgment to the SPECIFIC reviewed→target
+  # delta it acknowledges (which SHA difference), so it is auditable and a
+  # Wave-1 implementer knows exactly what was waived.
+  # (The gate that consumes this is Wave 1; W0-L2 freezes the shape.)
   sha_ack_override:
     type: object
     required:
@@ -201,6 +289,8 @@ definitions:
       - reason
       - acknowledged_at
       - disposition
+      - acknowledged_reviewed_treeish
+      - acknowledged_target_treeish
     additionalProperties: false
     properties:
       acknowledged_by:
@@ -212,6 +302,30 @@ definitions:
         minLength: 1
       acknowledged_at:
         $ref: "#/definitions/timestamp"
+      acknowledged_reviewed_treeish:
+        description: |
+          The reviewed-state TREE endpoint (LHS) whose difference from
+          `acknowledged_target_treeish` is being acknowledged. Binds the
+          override to a SPECIFIC reviewed→target delta (not "a SHA difference"
+          in the abstract). MUST equal `diff_quiet_predicate.reviewed_treeish`
+          (cross-field equality is a Wave-1 verifier rule). Tree object name,
+          not commit (§7).
+        $ref: "#/definitions/git_object_name"
+      acknowledged_target_treeish:
+        description: |
+          The target TREE endpoint (RHS) of the acknowledged delta. MUST equal
+          `diff_quiet_predicate.target_treeish` (Wave-1 verifier rule). Tree
+          object name, not commit (§7).
+        $ref: "#/definitions/git_object_name"
+      acknowledged_paths:
+        description: |
+          Optional explicit list of the governed code paths whose change is
+          acknowledged (subset of `diff_quiet_predicate.changed_paths`). Records
+          WHICH paths the operator waived, for path-level auditability.
+        type: array
+        uniqueItems: true
+        items:
+          $ref: "#/definitions/pathspec_entry"
       disposition:
         description: |
           How the acknowledgment resolves the coverage gap. There is NO value
@@ -219,6 +333,9 @@ definitions:
             - re-review            -> trigger another review of changed paths
             - downgrade-from-strict-p3 -> result drops out of strict-P3
           Either path closes the gap; an unverified assertion never does.
+          NOTE: regardless of which value, the top-level `if/then` forces
+          `coverage_complete: false` whenever this override is present, so an
+          override never preserves strict closure.
         type: string
         enum:
           - re-review
@@ -250,15 +367,40 @@ properties:
   reviewed_tree_digest:
     description: |
       git TREE digest of exactly what was reviewed this round. Coverage binds
-      to the tree, not a commit SHA.
+      to the tree, not a commit SHA. CANONICAL PREIMAGE (L2 spec §7.1): sha256
+      of the canonical governed-tree LISTING (NOT raw git tree-object bytes;
+      git has no pathspec-filtered tree object). Algorithm:
+      `git ls-tree -r -t -z --full-tree <reviewed-tree> -- <include...>
+      <exclude...>` (the governed pathspec), reserialize each record as
+      `<mode>\n<type>\n<object>\n<path>\n`, sort the per-record blocks by raw
+      UTF-8 path bytes, concatenate (no separator), sha256 the listing text.
+      Symlinks = `120000`/blob (no dereference); gitlinks = `160000`/commit
+      pointer (no recursion); empty governed set = sha256(""). Deterministic
+      and reproducible; tree-derived, never commit-derived.
     $ref: "#/definitions/sha256"
 
   review_scope_digest:
-    description: Digest of the review scope (the governed pathspec contents reviewed).
+    description: |
+      Digest of the review scope (the governed pathspec contents reviewed).
+      CANONICAL PREIMAGE (L2 spec §7.1): emit each governed entry as
+      `<kind>\t<pathspec>` (`<kind>` is the literal `include` or `exclude`),
+      form the COMBINED set of all lines, sort the whole set lexicographically
+      by UTF-8 bytes, join with LF, append a trailing LF, then sha256. ONE
+      ordering rule — combined-set byte sort (NOT `include[]`-then-`exclude[]`;
+      under byte sort the `exclude` lines precede `include`). Covers BOTH
+      include[] and exclude[]; content-addresses the SCOPE independently of the
+      trees; reproducible.
     $ref: "#/definitions/sha256"
 
   base_tree_digest:
-    description: git TREE digest of the base the reviewed tree was diffed against.
+    description: |
+      git TREE digest of the base the reviewed tree was diffed against.
+      CANONICAL PREIMAGE (L2 spec §7.1): the SAME canonical governed-tree
+      LISTING algorithm as `reviewed_tree_digest`, applied to the BASE tree
+      (`git ls-tree -r -t -z --full-tree <base-tree> -- <include...>
+      <exclude...>`, reserialize `<mode>\n<type>\n<object>\n<path>\n`, sort by
+      raw path bytes, concatenate, sha256 the listing text). Tree-derived,
+      never commit-derived; reproducible.
     $ref: "#/definitions/sha256"
 
   pathspec_version:
@@ -306,12 +448,39 @@ properties:
     description: |
       ADDITIVE D.6 closure result for this round. coverage_complete is true
       iff the board reviewed the governed code being shipped (the diff-quiet
-      predicate is `quiet`, modulo a SHA-ack override that re-reviews or
-      downgrades). D.6 closure = `strict_p3_core AND coverage_complete`:
-      strictly STRONGER than strict_p3_core alone. coverage_complete can only
-      ADD strictness; it can NEVER relax, substitute for, or promote
-      strict_p3_core. This field carries NO strict_p3_core value and is not a
-      strict-P3 promotion surface.
+      predicate is `quiet`) AND no SHA-ack override is present. D.6 closure =
+      `strict_p3_core AND coverage_complete`: strictly STRONGER than
+      strict_p3_core alone. coverage_complete can only ADD strictness; it can
+      NEVER relax, substitute for, or promote strict_p3_core. This field carries
+      NO strict_p3_core value and is not a strict-P3 promotion surface.
+
+      ABSENT-STATE (fail closed): if this field is OMITTED, the Wave-1 gate
+      treats it as `false` (NOT complete) — absence never preserves strict
+      closure. See the header absent-state block and L2 spec §3.2.
+
+      PROOF-REQUIRED (B1, structural): `coverage_complete: true` may ONLY be
+      asserted with affirmative proof. The top-level `if/then` below REQUIRES,
+      whenever this field is `true`: `diff_quiet_predicate` (with
+      `diff_quiet_predicate.quiet: true`), `governed_code_pathspec`, and
+      `path_coverage`, AND forbids `sha_ack_override`. A `true` record missing
+      any proof field, carrying a non-quiet predicate, or carrying an override
+      FAILS validation — the fail-closed rule (§3.2) is enforced by the schema,
+      not only by prose.
+
+      DERIVE-NEVER-TRUST: even when a record is schema-valid, Wave-1 MUST
+      DERIVE/recompute `coverage_complete` from the proof fields and the live
+      git state (re-run the diff-quiet predicate, re-verify per-path coverage);
+      it MUST NOT trust this self-asserted boolean. The schema only guarantees
+      the proof fields are PRESENT and self-consistent, not that they are TRUE
+      of the current tree.
+
+      OVERRIDE INTERACTION (B2, structural): whenever `sha_ack_override` is
+      present, the top-level `if/then` below FORCES this field to `false`. An
+      override can therefore NEVER coexist with `coverage_complete: true`; a
+      record asserting both FAILS validation. This makes "override preserves
+      strict closure by accident" structurally impossible, not just disallowed
+      by prose. An override's job is to ROUTE the gap to re-review or downgrade
+      out of strict-P3 (§6) — it can never keep `coverage_complete` true.
     type: boolean
 
   sha_ack_override:
@@ -319,6 +488,66 @@ properties:
       Optional SHA-naming acknowledgment override record. When governed code
       changed but the difference is named benign, the override MUST resolve
       the gap by re-review OR downgrade out of strict-P3 — it can NEVER
-      preserve strict certification while bypassing coverage (the disposition
-      enum has no value for that). Gate consumption is Wave 1.
+      preserve strict certification while bypassing coverage. Two structural
+      guarantees: (1) the disposition enum has no "preserve strict" value, and
+      (2) the top-level `if/then` below FORCES `coverage_complete: false`
+      whenever this override is present (so override + `coverage_complete: true`
+      FAILS validation). The record also binds the override to the specific
+      reviewed→target tree delta it acknowledges. Gate consumption is Wave 1.
     $ref: "#/definitions/sha_ack_override"
+
+# ---- STRUCTURAL CLOSURE INVARIANTS (draft-07 conditionals) ---------------
+allOf:
+  # ---- B2: override can NEVER coexist with strict-closure-preserving bit ----
+  # An override can NEVER coexist with a strict-closure-preserving
+  # `coverage_complete`. If `sha_ack_override` is PRESENT, `coverage_complete`
+  # MUST be `false` (or absent, which the gate also reads as false). This makes
+  # it structurally impossible — by schema validation, not prose — for a record
+  # to assert both an override AND `coverage_complete: true`. Coverage thus only
+  # ever ADDS strictness: the presence of an override forces the closure result
+  # to non-strict (the gap is routed to re-review / downgrade, never preserved).
+  # Documented in L2 spec §6 (override→coverage_complete mapping table).
+  - if:
+      required:
+        - sha_ack_override
+    then:
+      properties:
+        coverage_complete:
+          const: false
+      # `coverage_complete` may be omitted (absent ⇒ false, fail-closed); but
+      # if present it MUST be false. It can never be true alongside an override.
+
+  # ---- B1: coverage_complete:true REQUIRES the closure-proof fields --------
+  # The strict-closure-preserving bit `coverage_complete: true` may ONLY be
+  # asserted with affirmative proof of closure — never as a bare boolean. When
+  # `coverage_complete == true` this conditional REQUIRES the three proof
+  # fields, pins the diff-quiet predicate to `quiet: true`, and FORBIDS any
+  # `sha_ack_override` (an override already forces `coverage_complete: false`
+  # via the B2 branch above; this makes the asymmetry explicit on the true
+  # face too). A `coverage_complete: true` record missing any proof field, or
+  # carrying a non-quiet predicate, or carrying an override, FAILS validation —
+  # so the fail-closed rule (L2 spec §3.2) is enforced by the schema, not only
+  # by verifier prose. NOTE (L2 spec §3): Wave-1 MUST still DERIVE/recompute
+  # `coverage_complete` from these proof fields and the live git state; it MUST
+  # NOT trust this self-asserted boolean even when the record is schema-valid.
+  - if:
+      properties:
+        coverage_complete:
+          const: true
+      required:
+        - coverage_complete
+    then:
+      required:
+        - diff_quiet_predicate
+        - governed_code_pathspec
+        - path_coverage
+      not:
+        required:
+          - sha_ack_override
+      properties:
+        diff_quiet_predicate:
+          properties:
+            quiet:
+              const: true
+          required:
+            - quiet

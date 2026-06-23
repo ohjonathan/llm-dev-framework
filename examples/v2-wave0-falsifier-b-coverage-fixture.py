@@ -65,9 +65,15 @@ CORPUS = [
     "manifest-hash-mismatch.yaml",           # REJECT (hash binding broken)
 ]
 
-# A minimal, schema-valid additive coverage binding. Its PRESENCE is the
-# v2 condition; strict_p3_core must ignore it entirely. It is hash-bound /
+# A schema-valid additive coverage binding. Its PRESENCE is the v2
+# condition; strict_p3_core must ignore it entirely. It is hash-bound /
 # referenced data per SC-7 — it never restamps a receipt.
+#
+# This binding asserts `coverage_complete: true`, so per the B1 schema
+# conditional it MUST carry the full closure proof: a quiet
+# `diff_quiet_predicate` (`quiet: true`), `governed_code_pathspec`, and
+# `path_coverage`, and NO `sha_ack_override`. Carrying the proof keeps the
+# binding schema-valid AND exercises the positive (complete) closure shape.
 COVERAGE_BINDING = """\
 schema_version: 1
 run_id: wave0-falsifier-b-corpus
@@ -77,6 +83,17 @@ reviewed_tree_digest: "sha256:{d}"
 review_scope_digest: "sha256:{d}"
 base_tree_digest: "sha256:{d}"
 pathspec_version: coverage-pathspec-v1
+governed_code_pathspec:
+  pathspec_version: coverage-pathspec-v1
+  include:
+    - "scripts/**"
+  exclude:
+    - ":(exclude)docs/**"
+    - ":(exclude)review-board/**"
+path_coverage:
+  - path: "scripts/verify-lifecycle.sh"
+    reviewed: true
+    reviewed_blob_digest: "sha256:{d}"
 diff_quiet_predicate:
   reviewed_treeish: "{t}"
   target_treeish: "{t}"

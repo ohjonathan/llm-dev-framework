@@ -73,6 +73,14 @@
 #     only; this file does not own or edit the coverage-manifest body.
 #     Backward-compatible: existing receipts carry neither field and
 #     remain valid; they are NEVER restamped.
+#   - v2 Wave 0 Board A fix-author hardening (no schema-version bump,
+#     2026-06-22): adds a draft-07 dependency so when
+#     `coverage_manifest_sha256` is present it REQUIRES
+#     `coverage_manifest_path` (a content hash needs the path it
+#     hashes). Both fields stay OPTIONAL overall — only the
+#     co-dependence is enforced when the hash is present. Existing
+#     receipts (carrying neither field) validate unchanged; SC-7
+#     grandfathering intact, no restamping.
 #   - v4 (issue #64 item 7, v1.11.0): adds an optional top-level
 #     `supplemental_reviews[]` array carrying hash-bound records of
 #     SUPPLEMENTAL same-provider review passes (e.g., the
@@ -214,6 +222,12 @@ properties:
         supersession_repaired_at:
           - supersession_issue_ref
           - supersession_repair_tool
+        # Should-fix (W0-L4 co-dependence): a coverage-manifest content hash is
+        # meaningless without the path it hashes. Both fields stay OPTIONAL
+        # overall (SC-7 grandfathering intact — legacy receipts carry neither);
+        # only the co-dependence is enforced WHEN the hash is present.
+        coverage_manifest_sha256:
+          - coverage_manifest_path
       properties:
 
         run_id:
@@ -484,6 +498,16 @@ properties:
             of the legacy freeform `run_id` (which is grandfathered
             distinct; FK spec §7.1). Missing on legacy receipts;
             never restamped (SC-7).
+            CANONICAL PREIMAGE: this hash is computed over the canonical
+            serialization of the L1 route_resolution defined in L1 spec
+            §4.1 (and mirrored in L4 spec §1.1) — the same byte recipe
+            run-state uses for its own content address. A receipt names
+            the resolution by content; it does not recompute it.
+            DANGLING-HASH POLICY (L4 spec §1.2): a well-formed but
+            currently-unresolvable route_resolution_sha256 (no matching
+            L1 row available) is ACCEPTED-but-WARNED, never a hard
+            schema failure — the binding is content-addressed and the L1
+            store may be absent/out-of-band at receipt-validation time.
           type: string
           pattern: "^sha256:[0-9a-f]{64}$"
 

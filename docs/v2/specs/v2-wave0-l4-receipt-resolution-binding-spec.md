@@ -44,6 +44,48 @@ This is the receipt inventory's primary FK into v2 run-state (FK spec §8):
 `route_resolution_sha256` → the content-addressed `route_resolution` record in
 `run-state-v1` (L1).
 
+### 1.1 Canonical preimage (B3 — single source of truth in L1 §4.1)
+
+A receipt binds to run-state **by content**, so both sides MUST agree on how
+`route_resolution_sha256` is computed. The canonical preimage is normatively
+defined in **L1 spec §4.1 "`route_resolution_sha256` canonical preimage"** and
+is authoritative; this section restates it only to make L4 self-contained:
+
+- The hash is `"sha256:" + lowercasehex(SHA-256(preimage))` where the preimage
+  is the **RFC 8785 JCS** canonical serialization of the L1 `route_resolution`
+  object with `route_resolution_sha256` itself EXCLUDED.
+- All object keys (including the nested `execution_policy` and
+  `capability_record_ref`) are sorted lexicographically by Unicode code point;
+  UTF-8; no insignificant whitespace; no trailing newline; no BOM.
+- Absent OPTIONAL fields are omitted from the preimage, never serialized as
+  `null`.
+
+The receipt does NOT recompute this hash — it copies the L1 record's content
+address verbatim. Where this section and L1 §4.1 disagree, **L1 §4.1 wins**.
+
+### 1.2 Dangling-hash policy
+
+A receipt may carry a well-formed `route_resolution_sha256` whose matching L1
+`route_resolution` row is not resolvable at receipt-validation time (the L1
+store may be absent, out-of-band, or written by a different process). Because
+the binding is content-addressed (not a live FK), the policy is:
+
+- **Schema layer:** a syntactically valid `route_resolution_sha256`
+  (`^sha256:[0-9a-f]{64}$`) is ACCEPTED. A dangling hash is NEVER a hard schema
+  failure — the schema cannot and does not reach into the L1 store.
+- **Verifier layer (Wave-1, when an L1 store is available):** an unresolvable
+  hash is a **WARNING**, not a hard fail — it is reported (e.g.
+  `route-resolution-binding-dangling`) and does not block the receipt. A
+  receipt is never restamped to drop or rewrite the binding (SC-7).
+- **Tamper invariant:** a dangling or even forged `route_resolution_sha256`
+  changes NO strict-P3 verdict — strict-P3 eligibility derives from the
+  route-trust / receipts axis, never from run-state (the no-restamp tamper
+  fixture proves this).
+
+A NEW receipt SHOULD only carry a `route_resolution_sha256` it can resolve;
+the warning path exists for out-of-band / store-unavailable validation, not as
+a license to mint unbacked bindings.
+
 ## 2. The additive coverage-manifest reference
 
 L4 (alongside the W0-L2 coverage work) also adds an OPTIONAL
@@ -52,6 +94,12 @@ property pointing at the L2 `coverage-manifest-v1` schema's instances
 (`manifest/coverage-manifest.schema.yaml`). This is an additive reference
 only; the inventory does not own or edit the coverage-manifest body. Same
 backward-compatibility discipline as §1.
+
+**Co-dependence (should-fix).** A draft-07 `dependencies` rule makes
+`coverage_manifest_sha256` REQUIRE `coverage_manifest_path` — a content hash
+is meaningless without the path it hashes. Both fields remain OPTIONAL overall;
+only the co-dependence is enforced when the hash is present. Legacy receipts
+carry neither field and validate unchanged (SC-7); no `schema_version` bump.
 
 ## 3. SC-7 grandfathering charter
 

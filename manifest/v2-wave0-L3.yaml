@@ -1,0 +1,157 @@
+manifest_version: 1.14.0
+id: v2-wave0-l3
+slug: v2-wave0-l3
+summary: 'v2 Wave 0 Board D: contract-freeze review of the L3 capability-record schema (no-trust-promotion
+  hard wall, additionalProperties:false everywhere, identity looked-up-never-parsed).'
+owners:
+- Jonathan Oh
+scope:
+  allowed_paths:
+  - manifest/capability-record.schema.yaml
+  - manifest/v2-wave0-L3.yaml
+  - manifest/v2-wave0-L3-dispatch-intent.yaml
+  - manifest/v2-wave0-L3-dispatch-result.yaml
+  - manifest/v2-wave0-L3-receipts.yaml
+  - docs/v2/specs/v2-wave0-l3-capability-record-contract-spec.md
+  allowed_path_patterns:
+  - review-board/v2-wave0-L3*
+  - review-board/.prompts/v2-wave0-L3*
+  forbidden_paths:
+  - docs/logs/
+  forbidden_symbols: []
+  cardinality_assertions:
+  - name: capability-record schema is parseable YAML
+    command: python3 -c 'import yaml,sys; yaml.safe_load(open("manifest/capability-record.schema.yaml"))'
+    expect: exit-0
+  - name: capability-record carries no evidence_trust_tier key (hard wall)
+    command: grep -c 'evidence_trust_tier' manifest/capability-record.schema.yaml
+    expect: eq:0
+artifacts:
+  spec: docs/v2/specs/v2-wave0-l3-capability-record-contract-spec.md
+  family_verdict: review-board/v2-wave0-L3-<phase>-<family>-<role>.md
+  canonical_verdict: review-board/v2-wave0-L3-<phase>-verdict.md
+  fix_summary: review-board/v2-wave0-L3-D.4-fix-summary.md
+  verification: review-board/v2-wave0-L3-D.5-<family>-verifier.md
+  final_approval: review-board/v2-wave0-L3-final-approval.md
+  retro: docs/retros/v2-wave0-L3-retro.md
+model_assignments:
+- phase: A
+  assignments:
+    claude-opus: spec-author
+- phase: B.1
+  assignments:
+    codex: adversarial
+- phase: D.5
+  assignments:
+    codex: verifier
+- phase: D.6
+  assignments:
+    claude-opus: final-approval
+cli_capability_matrix:
+  claude-opus:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  codex:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  gemini:
+    shell: false
+    git: false
+    test_runner: false
+    doc_index: true
+    evidence_cap: static-inspection
+    fallback_models:
+    - gemini-3.5-flash
+    - gemini-3.1-flash
+    - gemini-3.1-pro-preview
+    - gemini-2.5-pro
+    writes_files_non_interactively: false
+  glm:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+smoke_checks:
+- phase: B.1
+  checks:
+  - name: capability-record schema validates as draft-07
+    command: check-jsonschema --check-metaschema manifest/capability-record.schema.yaml
+    expect: exit-0
+  - name: verify-all (schemas + fixtures) passes
+    command: bash scripts/verify-all.sh
+    expect: exit-0
+regression_guards: []
+lifecycle_receipt_inventory_path: review-board/v2-wave0-L3-receipts.yaml
+required_dispatch_bundles:
+- phase: B.1
+  intent_path: review-board/v2-wave0-L3-dispatch-intent.yaml
+  result_path: review-board/v2-wave0-L3-dispatch-result.yaml
+- phase: D.5
+  intent_path: review-board/v2-wave0-L3-dispatch-intent.yaml
+  result_path: review-board/v2-wave0-L3-dispatch-result.yaml
+gate_prerequisites:
+- id: G-test-1
+  category: test
+  description: verify-all bundle conformance suite passes (schemas + fixtures).
+  verification:
+    command: bash scripts/verify-all.sh
+    expect: exit-0
+- id: G-scope-1
+  category: scope
+  description: 'Scope-lock intact: no changes outside the Board-D allowed paths.'
+  verification:
+    command: git diff --name-only main..HEAD | grep -vE '^(manifest/capability-record\.schema\.yaml$|manifest/v2-wave0-L3|docs/v2/specs/v2-wave0-l3-|review-board/(\.prompts/)?v2-wave0-L3)'
+    expect: exit-nonzero
+- id: G-cardinality-1
+  category: cardinality
+  description: additionalProperties:false count equals the type:object count (wall on every object node).
+  verification:
+    command: 'test "$(grep -c ''additionalProperties: false'' manifest/capability-record.schema.yaml)"
+      -ge "$(grep -c ''type: object'' manifest/capability-record.schema.yaml)" && echo ok'
+    expect: literal:ok
+- id: G-verdict-1
+  category: verdict-presence
+  description: B.1 family verdicts from all three non-author families (codex/gemini/glm) exist.
+  verification:
+    command: ls review-board/v2-wave0-L3-B.1-*-*.md 2>/dev/null | wc -l
+    expect: gte:3
+- id: G-blocker-1
+  category: blocker-closure
+  description: No unresolved blocker lines preserved in the canonical verdict.
+  verification:
+    command: awk '/^## Preserved blockers/,/^## /' review-board/v2-wave0-L3-*-verdict.md 2>/dev/null |
+      grep -E '^- \*\*ID:\*\*'
+    expect: exit-nonzero
+- id: G-branch-1
+  category: branch
+  description: Branch is ahead of main by at least 1 commit.
+  verification:
+    command: git rev-list --count main..HEAD
+    expect: gte:1
+tracker:
+  path: docs/trackers/v2-wave0-L3.md
+  columns:
+  - phase
+  - owner
+  - status
+  - artifact
+  - evidence
+  - timestamp
+branch_map:
+  default: v2/wave0-integration
+references:
+- path: docs/v2/specs/v2-wave0-schema-homes-and-fk-reconciliation-spec.md
+  version: '2026-06-22'
+  relevance: "Frozen W0-T0 homes / \xA76 L3 hard wall the L3 contract is authored against."
+- path: manifest/capability-record.schema.yaml
+  version: '2026-06-22'
+  relevance: The L3 capability-record schema home under review.
+sibling_deliverable_ids: []
+review_rounds: []
+self_review_caveats: []
+consolidation_mode: external
+reviewer_family_substitutes: []
