@@ -135,8 +135,33 @@ never trust the boolean). Board A (W0-L1/L4): a user-requested **round-3** close
 
 Full detail + the §9 Meta-Orchestrator report + the surfaced framework defects (F-A gemini auth, F-B
 AGY I92 hang, F-C redaction false-positive) are in `review-board/v2-wave0-freeze-gate-report.md`.
-**Merge to `main` awaits explicit user authorization (M-A4); not auto-merged.** Re-adjudicate to
-strict-P3 once F-A/F-B/F-C are fixed and a ≥3-family board can run.
+**MERGED to `main` via PR #106 (2026-06-23, recommendation-only)** after an independent
+Meta-Orchestrator review (10-agent workflow) re-verified every wall live: contract *shapes* sound,
+no confirmed defects; the merge decision rested only on the out-of-scope strict-P3 board gap (#107)
+and the integrity IOU below. Framework defects filed: **#107** (F-A/F-B gemini+AGY), **#108** (F-C
+redaction false-positive), **#109** (F-D cli-probe agy-auth hang → verify-all unrunnable).
+
+### Wave-1 carry-forward gates (hard — from the Wave-0 recommendation-only freeze)
+
+The frozen DDL *declares* immutability/append-only/content-addressing but **defers runtime
+enforcement to Wave 1** (review confirmed live: a stable-PK content tamper and UPDATE/DELETE on both
+ledgers were accepted; zero triggers). These MUST clear before **any Wave-1 contract freezes** — see
+`docs/v2/orchestrator-prompts/wave-1-build.md` Board A:
+
+1. **L1 immutability + content-address** — C1-impl ships `BEFORE UPDATE/DELETE` triggers on
+   `route_resolutions` + a write-time `route_resolution_sha256 == sha256(JCS/RFC-8785(preimage))`
+   check (the frozen artifact checks only hash *shape* + UNIQUE-collision, never the binding).
+2. **`run_event_log` append-only** — `BEFORE UPDATE/DELETE` triggers + validate every insert vs
+   `run-state.schema.yaml` before persist.
+3. **JSON-text-blob scan** (named by the DDL itself) — parse `route_resolutions.execution_policy` /
+   `route_resolutions.capability_record_ref` / `run_event_log.operator_decision`; reject embedded
+   `evidence_trust_tier`/strict-P3 keys + run the secret scanner before persist.
+4. **Strict-P3 re-adjudication of W0-L1/L2** — a real ≥3-family board must reach
+   `strict_p3_certified: true`; the W0 codex-only recommendation-only basis does NOT carry forward.
+   Gated on **both #107 AND #108**: author=anthropic excluded, `codex` (openai) is the 1st eligible
+   family only — **#107** (gemini/AGY) restores the 2nd (google) and **#108** (attested-GLM
+   redaction false-positive) unblocks the 3rd (`glm`/neuralwatt); #109 additionally blocks a full
+   `verify-all.sh`. (W0-L3 already cleared Concur 3/3.)
 
 ## Dependency Lanes
 

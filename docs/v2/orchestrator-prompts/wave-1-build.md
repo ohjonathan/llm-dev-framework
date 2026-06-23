@@ -193,12 +193,35 @@ Consolidate per Template 06; on needs-fixes, run a bounded fix round (Template 1
 breaker fires on **3 halts on the same `(deliverable, phase, role, family)` tuple** — halt and
 surface if it trips.
 
+**W0-freeze carry-forward gates (from the Wave-0 recommendation-only freeze, PR #106 — MANDATORY).**
+The frozen DDL *declares* immutability / append-only / content-addressing via PK/UNIQUE/CHECK but
+**defers runtime enforcement to Wave 1** (the Meta-Orchestrator review confirmed live that a
+stable-PK content tamper and UPDATE/DELETE on both ledgers were *accepted* by the frozen artifact —
+zero triggers). **C1-impl (T1) MUST ship these, and Board A MUST verify them ENFORCED, not merely
+declared:**
+1. **`route_resolution` immutability + content-address.** `BEFORE UPDATE/DELETE` triggers on
+   `route_resolutions` (write-once) **plus** a write-time check that `route_resolution_sha256 ==
+   sha256(JCS/RFC-8785(canonical preimage))` on every insert. The frozen artifact verifies only hash
+   *shape* + UNIQUE-collision — **never the actual content↔hash binding**.
+2. **`run_event_log` append-only.** `BEFORE UPDATE/DELETE` triggers blocking mutation of recorded
+   events; validate every insert against `manifest/run-state.schema.yaml` before persist.
+3. **JSON-text-blob scan (named by the DDL itself).** Parse `route_resolutions.execution_policy`,
+   `route_resolutions.capability_record_ref`, and `run_event_log.operator_decision` and **reject any
+   embedded `evidence_trust_tier` / strict-P3 key + run the secret scanner** before persisting — the
+   SQL layer treats these as opaque TEXT, so the two-ledger wall is structurally enforced only at the
+   YAML layer until the engine scans them.
+Absent these, the spine's "immutable / append-only / content-addressed" guarantee is
+**declarative-only** — the integrity IOU the Wave-0 verdict gated.
+
 **Board charters (D.2 attack lists):**
 - **Board A (C1-impl):** CAS correctness, monotonic append-only ordering under concurrency,
   immutable content-addressed `route_resolution`, the **two-ledger no-cross-write wall**
   (`run_event_log` ⊥ `evidence_receipts`; neither carries `evidence_trust_tier`), shadow emitter is
   **read-only** (no `import fsm`, no scheduler — SC-6), no raw secrets in run-state, SC-7
-  grandfathering (existing receipts validate unchanged).
+  grandfathering (existing receipts validate unchanged). **Plus the W0-freeze gates above ENFORCED
+  at runtime** — Board A must prove the triggers actually fire on UPDATE/DELETE, the preimage check
+  rejects a content↔hash mismatch, and the JSON-blob scan rejects an embedded trust key; declarative
+  DDL constraints alone do NOT clear Board A.
 - **Board B (C2):** `coverage_complete` only ADDS strictness, **never relaxes** `strict_p3_core`
   (Falsifier B: v1-vs-v2 `strict_p3_core` byte-identical over the corpus — assert on core ALONE;
   overall D.6 is expected to diverge on the drift fixture). Tree-bound, not commit-SHA.
@@ -289,8 +312,17 @@ Wave 1 is **done** when ALL hold:
    unchanged.
 5. The Wave-1 rows of `docs/v2/trackers/implementation.md` record verdicts + merge SHAs.
 6. I92 merged at a quiescent point and a post-merge smoke dispatch passed.
+7. **W0-freeze carry-forward gates discharged:** Board A verified the three integrity gates
+   ENFORCED (immutability/preimage, append-only, JSON-blob scan); AND the **strict-P3
+   re-adjudication of W0-L1/L2** ran on a real ≥3-family board and cleared `strict_p3_certified:
+   true` — Wave-1 contracts MUST NOT freeze on the W0 codex-only recommendation-only basis. A real
+   ≥3-family board needs **both #107 AND #108 fixed**: with author=anthropic excluded, `codex`
+   (openai) is only the 1st eligible family; **#107** (gemini auth/AGY) restores the 2nd (google),
+   and **#108** (attested-GLM redaction false-positive) unblocks the 3rd (`glm`/neuralwatt). (#109
+   additionally blocks a full `verify-all.sh` run.) W0-L3 already cleared Concur 3/3; W0-L1 +
+   W0-L2-adversarial/verifier never got non-codex confirmation.
 
-On all six: emit the §9 report and **await merge authorization**. **Wave 2 (RP-2 cache write path,
+On all seven: emit the §9 report and **await merge authorization**. **Wave 2 (RP-2 cache write path,
 RP-4 cache/run-state hygiene, I94 template) starts only after C1-impl is merged.**
 
 ### 9. Final report to the Meta Orchestrator
@@ -305,6 +337,7 @@ negative_fixtures_present: <yes|no, list missing>
 verify_all: <green|failures>
 grandfathering_proven: <yes|no>              # SC-7, no restamping
 i92_sequenced_safely: <yes|no>               # merged quiescent + post-merge smoke pass
+w0_freeze_gates: { immutability_preimage: <enforced|no>, run_event_log_append_only: <enforced|no>, json_blob_scan: <enforced|no>, strict_p3_readjudication_L1_L2: <pass|blocked-on:[#107,#108,...]|no> }
 blocked_or_surfaced: [ ... ]
 ready_for_wave_2: <yes|no>                   # C1-impl merged
 merge_decision: <awaiting-user-authorization>
