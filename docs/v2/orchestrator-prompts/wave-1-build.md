@@ -62,10 +62,13 @@ each slice within its own per-team scope-lock. Mode label: `framework lifecycle`
    `git merge-base --is-ancestor origin/main HEAD` succeeds** (all merged contracts present). A bare
    `git merge-base HEAD origin/main` does NOT prove this — it only finds a common ancestor. Halt any
    worktree that fails the `--is-ancestor` check.
-3. The attested GLM route is **operational** (`opencode` installed + `NEURALWATT_*` env present;
-   `bash scripts/cli-probe.sh --output tokens.local.md` shows OpenCode healthy; a probe dispatch
-   derives `attested-third-party`). Without it, D.2 boards can't reach 3 eligible providers — halt
-   and surface (do NOT silently drop to provider-limited for the state-core slices).
+3. **Provider posture (hybrid unblock — see §3 Phase U).** At Wave-1 START only `codex` is eligible
+   (#107 blocks gemini/AGY; #108 blocks attested-GLM). **This is EXPECTED — do NOT halt.** §3
+   **Phase U** restores the other two families early (I92 → gemini-via-AGY; #108-fix → attested-GLM;
+   #109-fix → runnable `verify-all`). Run any board that needs ≥3 families **after** Phase U; if a
+   provider is still down afterward, run that board **recommendation-only** and surface — never fake
+   strict-P3. Confirm `opencode` + `NEURALWATT_*` are wired now (the cred setup) so attested-GLM can
+   come up the moment #108 lands.
 4. `git merge-base --is-ancestor origin/main HEAD` verified on the control checkout too (concurrent
    sessions can reposition branches).
 
@@ -97,7 +100,10 @@ a scope-violation halt.
 
 Engine/impl code **is** in scope in Wave 1 — but **per slice**, single-writer. Each team writes only
 its sole-writer file(s) above + its own fixtures + its own `verify-all.sh` registration patch
-(delivered to you for hand-merge, §6). **Forbidden for every team (halt `scope-violation`):**
+(delivered to you for hand-merge, §6). **Phase-U scope-adds:** the #108 fix is RP-4's existing
+`scripts/_lib/route_redaction.py`; the #109 fix adds **`scripts/cli-probe.sh`** (the `agy auth
+status` `timeout` wrapper) as a single-writer Phase-U file — narrow, framework-defect-only, not a
+contract change. **Forbidden for every team (halt `scope-violation`):**
 - `scripts/_lib/route_trust.py` accept/reject logic, or anything that changes `strict_p3_core`
   accept/reject meaning (Falsifier B). RP-4 touches `route_redaction.py`, **never** `route_trust.py`.
 - Any historical receipt (no restamp/re-tier/back-stamp).
@@ -105,6 +111,30 @@ its sole-writer file(s) above + its own fixtures + its own `verify-all.sh` regis
 - `manifest/route-profile.schema.yaml` (frozen, PR #103) — RP-1b validates against it, never edits.
 
 ### 3. Execution model — PIPELINE, not barrier
+
+**Phase U — Early provider unblock (do this FIRST; it converts the strict-P3 bottleneck into a
+Wave-1 win).** Per the operator decision (2026-06-23, hybrid path): #107/#108/#109 currently cap
+every board at recommendation-only (only `codex` is eligible on this host). Three unblock fixes
+**are Wave-1 work** — land + merge them FIRST, re-probe, and the rest of Wave 1's boards (plus the
+deferred Wave-0 L1/L2 re-adjudication) can then run **real ≥3-family strict-P3**:
+- **U1 — I92 (T4):** the `</dev/null` stdin-detachment fix removes the AGY hang (#107's F-B half) →
+  **gemini-via-AGY (google)** becomes usable for verdict-shaped dispatch. (gemini-direct auth stays
+  dead per #107 F-A — AGY is the route.)
+- **U2 — #108 redaction fix (RP-4 / T8, sole writer of `scripts/_lib/route_redaction.py`):** stop
+  false-flagging long file-paths + git SHAs in attested-GLM review *content* as secrets →
+  **attested `glm` (neuralwatt)** evidence passes the redaction gate. Keep the wall intact for real
+  secrets — ship a negative fixture proving a genuine key/token still redacts.
+- **U3 — #109 cli-probe timeout (scope-add: `scripts/cli-probe.sh`):** wrap the `agy auth status`
+  call in a `timeout` so it can't hang → **`verify-all.sh` is runnable to completion again** (lifts
+  the F-D caveat the Wave-0 freeze carried).
+
+Each is a framework-defect fix — give it its own small review and **close its issue** (#107/#108/
+#109). **After U1–U3 merge, re-probe:** `bash scripts/cli-probe.sh --output tokens.local.md` + a
+gemini-via-AGY probe + an attested-GLM probe. If `codex` + `gemini` + attested-`glm` = **≥3 eligible
+families** is restored → run all remaining Wave-1 boards as **real strict-P3**, and schedule the
+**Wave-0 L1/L2 strict-P3 re-adjudication** (gate #3) now that its #107/#108 prerequisite is
+discharged. If a provider is still down → run the affected boards **recommendation-only** and
+**surface to the Meta Orchestrator** — never fake strict-P3.
 
 Per `v2-execution-plan.md` §3/§4, slices verify as soon as ready — do **not** hold a finished slice
 waiting for the others. Each slice flows independently:
