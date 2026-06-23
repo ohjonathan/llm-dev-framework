@@ -156,9 +156,12 @@ ledgers were accepted; zero triggers). These MUST clear before **any Wave-1 cont
 3. **JSON-text-blob scan** (named by the DDL itself) — parse `route_resolutions.execution_policy` /
    `route_resolutions.capability_record_ref` / `run_event_log.operator_decision`; reject embedded
    `evidence_trust_tier`/strict-P3 keys + run the secret scanner before persist.
-4. **Strict-P3 re-adjudication of W0-L1/L2** — a real ≥3-family board (gated on #107) must reach
+4. **Strict-P3 re-adjudication of W0-L1/L2** — a real ≥3-family board must reach
    `strict_p3_certified: true`; the W0 codex-only recommendation-only basis does NOT carry forward.
-   (W0-L3 already cleared Concur 3/3.)
+   Gated on **both #107 AND #108**: author=anthropic excluded, `codex` (openai) is the 1st eligible
+   family only — **#107** (gemini/AGY) restores the 2nd (google) and **#108** (attested-GLM
+   redaction false-positive) unblocks the 3rd (`glm`/neuralwatt); #109 additionally blocks a full
+   `verify-all.sh`. (W0-L3 already cleared Concur 3/3.)
 
 ## Dependency Lanes
 

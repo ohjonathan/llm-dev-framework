@@ -314,10 +314,13 @@ Wave 1 is **done** when ALL hold:
 6. I92 merged at a quiescent point and a post-merge smoke dispatch passed.
 7. **W0-freeze carry-forward gates discharged:** Board A verified the three integrity gates
    ENFORCED (immutability/preimage, append-only, JSON-blob scan); AND the **strict-P3
-   re-adjudication of W0-L1/L2** ran on a real ≥3-family board (gated on #107 being fixed) and
-   cleared `strict_p3_certified: true` — Wave-1 contracts MUST NOT freeze on the W0 codex-only
-   recommendation-only basis. (W0-L3 already cleared Concur 3/3; W0-L1 + W0-L2-adversarial/verifier
-   never got non-codex confirmation.)
+   re-adjudication of W0-L1/L2** ran on a real ≥3-family board and cleared `strict_p3_certified:
+   true` — Wave-1 contracts MUST NOT freeze on the W0 codex-only recommendation-only basis. A real
+   ≥3-family board needs **both #107 AND #108 fixed**: with author=anthropic excluded, `codex`
+   (openai) is only the 1st eligible family; **#107** (gemini auth/AGY) restores the 2nd (google),
+   and **#108** (attested-GLM redaction false-positive) unblocks the 3rd (`glm`/neuralwatt). (#109
+   additionally blocks a full `verify-all.sh` run.) W0-L3 already cleared Concur 3/3; W0-L1 +
+   W0-L2-adversarial/verifier never got non-codex confirmation.
 
 On all seven: emit the §9 report and **await merge authorization**. **Wave 2 (RP-2 cache write path,
 RP-4 cache/run-state hygiene, I94 template) starts only after C1-impl is merged.**
@@ -334,7 +337,7 @@ negative_fixtures_present: <yes|no, list missing>
 verify_all: <green|failures>
 grandfathering_proven: <yes|no>              # SC-7, no restamping
 i92_sequenced_safely: <yes|no>               # merged quiescent + post-merge smoke pass
-w0_freeze_gates: { immutability_preimage: <enforced|no>, run_event_log_append_only: <enforced|no>, json_blob_scan: <enforced|no>, strict_p3_readjudication_L1_L2: <pass|blocked-on-#107|no> }
+w0_freeze_gates: { immutability_preimage: <enforced|no>, run_event_log_append_only: <enforced|no>, json_blob_scan: <enforced|no>, strict_p3_readjudication_L1_L2: <pass|blocked-on:[#107,#108,...]|no> }
 blocked_or_surfaced: [ ... ]
 ready_for_wave_2: <yes|no>                   # C1-impl merged
 merge_decision: <awaiting-user-authorization>
