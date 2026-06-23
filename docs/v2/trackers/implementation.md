@@ -79,6 +79,45 @@ Not started:
 | `V2-I94` | #94 handoff-template state: sibling-object hardening register plus Phase-C refinement section. Template-only part is independent; route-resolution carryover depends on `V2-RP-3`/`V2-C1`. | Split: none for template-only; `V2-RP-3` and `V2-C1` for route-state carryover | `V2-RP-3`, `V2-C3` | open |
 | `V2-I66` | #66 signed-provenance RFC and threat model. Design-only for v2.0; no crypto/verifier implementation and Section P9 remains unchanged. | Prefer `V2-C2` coverage design first, because authenticity is rung 3 after coverage rung 2 | Docs-only can run with `V2-RP-1b`; implementation deferred | design-open |
 
+## Wave 0 — Contract Freeze (in progress; started 2026-06-22)
+
+**Mode label:** `framework lifecycle`. The per-wave Orchestrator owns these rows; workers author the
+deliverables (P1). Canonical runbook: `docs/v2/orchestrator-prompts/wave-0-contract-freeze.md`.
+
+Wave 0 freezes the five v2 state contracts as board-cleared schemas before any of the 7 downstream
+consumers branch. **Schemas + contract docs + fixtures + `verify-all.sh` registration ONLY** — no
+engine code, no runtime, no downstream consumer files.
+
+**Scope-lock allowlist (MAY write):** `manifest/run-state.schema.yaml` (new),
+`manifest/coverage-manifest.schema.yaml` (new), `manifest/capability-record.schema.yaml` (new),
+`manifest/lifecycle-receipt-inventory.schema.yaml` (additive only — sole writer `wt-c1-state`), the
+SQLite DDL file, the `.framework-version` lock-format spec, new `scripts/verify-<contract>.sh`
+(+ `scripts/_lib/` helpers + `verify-all.sh` registration, hand-merged by the orchestrator), Wave-0
+contract docs under `docs/v2/`, fixtures under `examples/`, board lifecycle files
+(`manifest/v2-wave0-*.yaml`, dispatch-intent/result, NEW receipt-inventory instances),
+`review-board/v2-wave0-*` artifacts, and these Wave-0 tracker rows.
+**MUST NOT write (halt `scope-violation`):** any engine/runtime code; any downstream consumer file;
+`scripts/_lib/route_trust.py` accept/reject logic or anything changing `strict_p3_core`; any
+historical receipt (no restamping / re-tiering / back-stamping).
+
+**Boards:** strict-P3, author-family anthropic excluded; eligible non-author roster `codex (openai)`
++ `gemini (google)` + **attested GLM (`neuralwatt-opencode-glm-5-2-v1` → `attested-third-party`)** = 3
+distinct eligible providers (GLM live-probe verified 2026-06-22). NOT provider-limited fallback.
+
+| Contract | Scope | Owner worktree | Board | Status |
+| --- | --- | --- | --- | --- |
+| `W0-T0` | Schema homes (run-state / coverage-manifest / capability-record) + L1↔L2↔L3 FK reconciliation rules; serial pre-step the 3 contract worktrees branch FROM. | `wt-schema-arch` (`v2/schema-arch`) | feeds A/B/D | homes frozen |
+| `W0-L1` | `manifest/run-state.schema.yaml` body + SQLite DDL: FK spine, CAS predicate, append-only `run_event_log`, immutable content-addressed `route_resolution`, two-ledger no-cross-write wall, read-only shadow-emitter interface. | `wt-c1-state` (`v2/c1-durable-state`) | A | pending |
+| `W0-L4` | Additive `route_resolution_sha256` field on `lifecycle-receipt-inventory.schema.yaml` (backward-compatible; existing receipts grandfathered). Sole writer `wt-c1-state`. | `wt-c1-state` | A | pending |
+| `W0-L5` | `.framework-version` repo-root lock-format spec + per-slice check contract. | `wt-c1-state` | schema/fixture review | pending |
+| `W0-L2` | `manifest/coverage-manifest.schema.yaml` body (tree-binding) + the additive coverage reference on the inventory (applied by `wt-c1-state`, not L2). | `wt-c2-coverage` (`v2/c2-coverage`) | B | pending |
+| `W0-L3` | `manifest/capability-record.schema.yaml` body; hard wall — no `evidence_trust_tier`, no receipt-inventory write path. | `wt-rp2-capability` (`v2/rp2-capability`) | D | pending |
+
+Board verdicts, `strict_p3_certified` per board, and the frozen-contract commit SHAs are recorded
+here at the freeze gate (runbook §7 exit criterion 6). The mandatory negative fixtures
+(SC-2 / SC-3a / SC-3b / SC-7 / SC-9 + no-restamp tamper + no-secrets-in-state) must exist and
+fail-closed before any board certifies.
+
 ## Dependency Lanes
 
 ### Lane A: Route Planner

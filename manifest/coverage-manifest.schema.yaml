@@ -1,0 +1,101 @@
+# Coverage-Manifest Schema — v2 Wave 0 L2 home (W0-T0 frozen home + FK to L1).
+#
+# A coverage manifest is the durable review-coverage state for ONE review round
+# of ONE deliverable within a run. It binds a board's certification to the git
+# TREE it actually reviewed (commit identity != code identity), via
+# `reviewed_tree_digest` / `review_scope_digest` / `base_tree_digest` over a
+# versioned pathspec. It is the `coverage_complete` closure input that lets
+# `verify-d6-gate.sh` fail when reviewed code differs from shipped code.
+#
+# What this file is NOT:
+#   - It is NOT run state. It does NOT duplicate run-state fields; it references
+#     the run by `run_id` (FK to run-state-v1 / L1) and never re-defines the
+#     identifier spine.
+#   - It is NOT evidence and NOT a strict-P3 promotion surface. It carries NO
+#     `evidence_trust_tier`. It adds strictness on top of strict_p3_core; it
+#     never relaxes or substitutes for it.
+#   - It does NOT edit the receipt inventory. The receipt inventory references
+#     this manifest ADDITIVELY (W0-L2 adds an optional `coverage_manifest_path`/
+#     ref to `manifest/lifecycle-receipt-inventory.schema.yaml`); that edit is
+#     made ONLY by the receipt-inventory owner, never from here.
+#
+# FK to L1: a coverage manifest belongs to a run. It links to run-state via
+# `run_id` (owned by run-state-v1) plus its own review-round/deliverable key.
+
+$schema: "http://json-schema.org/draft-07/schema#"
+$id: "coverage-manifest-v1"
+type: object
+required:
+  - schema_version
+  - run_id
+  - review_round
+  - deliverable_id
+  - reviewed_tree_digest
+  - review_scope_digest
+  - base_tree_digest
+  - pathspec_version
+additionalProperties: false
+
+definitions:
+  # Shared scalar patterns (house style — mirror route-profile.schema.yaml).
+  token:
+    type: string
+    pattern: "^[a-z][a-z0-9._-]*$"
+
+  sha256:
+    type: string
+    pattern: "^sha256:[0-9a-f]{64}$"
+
+  # ---- FK reference into L1 (run-state-v1). NOT owned here. ----
+  run_id:
+    description: |
+      FK reference to the owning run (id owned by run-state-v1 / L1). This
+      schema references it; it does not own or mint it. No orphan FK: this
+      run_id MUST point at a run-state home record.
+    $ref: "#/definitions/token"
+
+properties:
+  schema_version:
+    type: integer
+    enum:
+      - 1
+
+  run_id:
+    $ref: "#/definitions/run_id"
+
+  review_round:
+    description: The review-round key (per-round coverage binding within the run).
+    type: integer
+    minimum: 1
+
+  deliverable_id:
+    description: The deliverable this coverage round binds to (within the run).
+    $ref: "#/definitions/token"
+
+  reviewed_tree_digest:
+    description: |
+      git TREE digest of exactly what was reviewed this round. Coverage binds
+      to the tree, not a commit SHA.
+    $ref: "#/definitions/sha256"
+
+  review_scope_digest:
+    description: Digest of the review scope (the governed pathspec contents reviewed).
+    $ref: "#/definitions/sha256"
+
+  base_tree_digest:
+    description: git TREE digest of the base the reviewed tree was diffed against.
+    $ref: "#/definitions/sha256"
+
+  pathspec_version:
+    description: |
+      Version of the code-only pathspec used to compute coverage (docs and
+      review-board/ excluded). Pins the scope definition so coverage is
+      reproducible.
+    $ref: "#/definitions/token"
+
+  # BODY authored by W0-L2 in its contract worktree
+  #   (per-path coverage detail, the diff-quiet predicate record against
+  #    HEAD, and any additive coverage-detail fields). The frozen home,
+  #    $id, the tree-binding fields, and the run_id FK to L1 above are NOT
+  #    to be changed by L2. GUARDRAIL: no `evidence_trust_tier` key may be
+  #    added at any level.
