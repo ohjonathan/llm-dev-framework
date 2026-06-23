@@ -106,48 +106,235 @@ properties:
     $ref: "#/definitions/timestamp"
 
   # Compositional capability layers — each owned by the layer it describes.
-  # BODY for each layer authored by W0-L3 in its contract worktree.
-  # GUARDRAIL: `additionalProperties: false` MUST be set on every object the
-  # L3 author adds, so no `evidence_trust_tier` key can validate anywhere.
+  # BODY authored by W0-L3 (Round 1 — record SHAPE only; assessment ENGINE /
+  # harness behavior is Wave 1+).
+  # GUARDRAIL: `additionalProperties: false` is set on every object below, so no
+  # `evidence_trust_tier` key (and no receipt/run-state FK) can validate anywhere.
+  # Every layer object is OPTIONAL (a partially-probed route may omit a layer);
+  # only the route_key + timestamps + derived view are required at the root.
   model_capabilities:
+    description: |
+      Properties of the MODEL / model API itself (§5.2). Owned by the model.
+      Does NOT carry tool-execution / suite-running (that is a RUNNER property).
     type: object
     additionalProperties: false
-    # BODY authored by W0-L3 in its contract worktree.
+    properties:
+      context_window_tokens:
+        description: Maximum total context window in tokens.
+        type: integer
+        minimum: 1
+      max_output_tokens:
+        description: Maximum tokens the model may emit in one response.
+        type: integer
+        minimum: 1
+      json_mode:
+        description: Whether the model supports a structured/JSON output mode.
+        type: boolean
+      system_role:
+        description: Whether the model honors a distinct system role.
+        type: boolean
 
   protocol_capabilities:
+    description: |
+      Properties of the WIRE / API surface (§5.2). Owned by the protocol.
     type: object
     additionalProperties: false
-    # BODY authored by W0-L3 in its contract worktree.
+    properties:
+      streaming:
+        description: Whether the protocol supports token streaming.
+        type: boolean
+      tool_call_protocol:
+        description: |
+          The tool-call protocol the wire surface speaks (or `none`). This is a
+          PROTOCOL property — it does not assert the model can EXECUTE tools.
+        type: string
+        enum:
+          - none
+          - openai-tools
+          - anthropic-tools
+          - json-schema
+      surface:
+        description: The API surface shape — chat vs responses.
+        type: string
+        enum:
+          - chat
+          - responses
 
   adapter_capabilities:
+    description: |
+      Properties of the ADAPTER (§5.2): how the prompt is physically delivered.
+      Owned by the adapter, not the model.
     type: object
     additionalProperties: false
-    # BODY authored by W0-L3 in its contract worktree.
+    properties:
+      prompt_delivery:
+        description: Prompt delivery shape — stdin vs argv.
+        type: string
+        enum:
+          - stdin
+          - argv
+      max_prompt_bytes:
+        description: |
+          Adapter-imposed ceiling on delivered prompt size in bytes (e.g. an
+          argv-length limit). Distinct from the model context window.
+        type: integer
+        minimum: 1
 
   runner_capabilities:
+    description: |
+      Properties of the RUNNER that executes shell / test suites (§5.2). This is
+      a RUNNER property, NOT a model property — "can run a test suite" lives here,
+      never in `model_capabilities` (the category error this decomposition
+      prevents). Does not assert ANY evidence eligibility.
     type: object
     additionalProperties: false
-    # BODY authored by W0-L3 in its contract worktree
-    #   (tool-execution / suite-running live here, NOT in model_capabilities).
+    properties:
+      shell_exec:
+        description: Whether the runner can execute shell commands.
+        type: boolean
+      test_suite_exec:
+        description: Whether the runner can run the project's test suite.
+        type: boolean
+      agentic_loop:
+        description: Whether the runner supports a multi-step agentic tool loop.
+        type: boolean
 
   sandbox_capabilities:
+    description: |
+      Properties of the SANDBOX the route runs inside (§5.2). Owned by the
+      sandbox. Describes what the sandbox PERMITS, never what the route may
+      certify.
     type: object
     additionalProperties: false
-    # BODY authored by W0-L3 in its contract worktree.
+    properties:
+      sandbox_mode:
+        description: The sandbox isolation mode the route runs under.
+        type: string
+        enum:
+          - none
+          - local-sandbox
+          - external-cli-sandbox
+          - host-default
+      filesystem_access:
+        description: Filesystem reach the sandbox grants.
+        type: string
+        enum:
+          - none
+          - read-only
+          - scoped-write
+          - full-write
+      network_access:
+        description: Network reach the sandbox grants.
+        type: string
+        enum:
+          - none
+          - provider-egress
+          - public-egress
+          - unrestricted
 
   policy_caps:
+    description: |
+      Operator CLAMP on the layers above (§5.2). A clamp may only LOWER a
+      ceiling (a maximum the route may claim), NEVER raise trust and NEVER
+      promote a tier. There is deliberately no field here that names evidence
+      eligibility; the clamp is over CAPABILITY ceilings only.
     type: object
     additionalProperties: false
-    # BODY authored by W0-L3 in its contract worktree
-    #   (operator clamp on the above; may LOWER a ceiling, never raise trust).
+    properties:
+      clamped_by:
+        description: |
+          The operator/maintainer who set the clamp, and why. Provenance only;
+          carries no tier.
+        type: object
+        required:
+          - actor_type
+          - id
+          - reason
+        additionalProperties: false
+        properties:
+          actor_type:
+            type: string
+            enum:
+              - operator
+              - maintainer
+          id:
+            type: string
+            minLength: 1
+          reason:
+            type: string
+            minLength: 1
+      max_filesystem_access:
+        description: |
+          Operator ceiling on filesystem reach (clamps `sandbox_capabilities`
+          downward only). Lower-or-equal, never raises.
+        type: string
+        enum:
+          - none
+          - read-only
+          - scoped-write
+          - full-write
+      max_network_access:
+        description: |
+          Operator ceiling on network reach (clamps `sandbox_capabilities`
+          downward only).
+        type: string
+        enum:
+          - none
+          - provider-egress
+          - public-egress
+          - unrestricted
+      shell_exec_allowed:
+        description: |
+          Operator clamp permitting/forbidding shell execution. `false` disables
+          a runner shell capability; it can never enable one the runner lacks.
+        type: boolean
 
   effective_route_capabilities:
     description: |
-      Derived COMPOSITION of the six capability layers. Selects prompt shape
-      (with the time budget); has NO edge to evidence eligibility.
+      Derived COMPOSITION of the six layers above (§5.2). Together with the
+      time/latency budget it selects PROMPT SHAPE (e.g. lean-prompt when the
+      route cannot suite-run in budget — #87). It has NO edge to evidence
+      eligibility (§5.9 / invariant 6): there is no `evidence_trust_tier` field
+      and no receipt/run-state FK. The fields are the post-clamp composed view.
     type: object
+    required:
+      - prompt_shape
     additionalProperties: false
-    # BODY authored by W0-L3 in its contract worktree.
+    properties:
+      prompt_shape:
+        description: |
+          The prompt shape this composition selects. Driven by composed
+          execution capabilities + time budget, NEVER by evidence eligibility.
+        type: string
+        enum:
+          - full
+          - lean
+      can_run_suite:
+        description: |
+          Composed (post-clamp) verdict on whether this route can run the test
+          suite. Composition of runner/sandbox/policy — a CAPABILITY, not a
+          trust signal.
+        type: boolean
+      composed_filesystem_access:
+        description: |
+          Effective filesystem reach after composing sandbox capability with the
+          policy clamp (the lower of the two).
+        type: string
+        enum:
+          - none
+          - read-only
+          - scoped-write
+          - full-write
+      composed_network_access:
+        description: |
+          Effective network reach after composing sandbox capability with the
+          policy clamp (the lower of the two).
+        type: string
+        enum:
+          - none
+          - provider-egress
+          - public-egress
+          - unrestricted
 
   # NOTE: there is deliberately NO `evidence_trust_tier` property and NO
   # receipt/run-state FK property here, and additionalProperties:false at the
