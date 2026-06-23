@@ -47,23 +47,39 @@
 # CANONICAL DIGEST PREIMAGES (deterministic + reproducible; git-TREE-derived,
 # never commit-derived). The four `sha256:` digests are NOT free-form hashes;
 # each has a SINGLE fixed byte preimage defined in the L2 spec §7.1 so a Wave-1
-# implementer can independently produce/verify byte-identical values. NOTE: the
-# two tree digests are hashes of a CANONICAL TEXT LISTING, NOT raw git
+# implementer can independently produce/verify byte-identical values.
+#
+# INJECTIVITY REQUIREMENT (P1): every variable-length field in every preimage is
+# delimited so that NO input can alias another. The earlier line/TAB-joined
+# encodings were NON-injective — a pathspec or path containing the delimiter
+# (`\n`/`\t`) could be split into, or merged from, a different entry set and
+# alias a distinct manifest's digest. The encodings below remove that: tree
+# listings use NUL field/record delimiters (git tree paths can contain `\n`/`\t`
+# but NEVER NUL), and the scope serialization is length-prefixed (every variable
+# field is preceded by its decimal byte count, so arbitrary pathspec bytes,
+# including `\n`/`\t`, are unambiguous). Both are injective by construction.
+#
+# NOTE: the two tree digests are hashes of a CANONICAL TEXT LISTING, NOT raw git
 # tree-object bytes — git has no native object for a pathspec-filtered tree, and
 # `git cat-file tree` ignores pathspecs, so a `cat-file tree` recipe would be
 # ambiguous. The listing algorithm removes that ambiguity:
 #   - `reviewed_tree_digest` = sha256 of the canonical governed-tree LISTING of
 #     the reviewed tree (`git ls-tree -r -t -z --full-tree <T> -- <include...>
-#     <exclude...>`, each record reserialized `<mode>\n<type>\n<object>\n<path>\n`,
-#     the per-record blocks sorted by raw path bytes, concatenated). Hashed
-#     bytes = the listing text, NOT a git tree object. NOT commit-derived.
+#     <exclude...>`, each record reserialized `<mode> NUL <type> NUL <object> NUL
+#     <path> NUL` — NUL (0x00) is the field+record delimiter — the per-record
+#     blocks sorted by raw path bytes, concatenated). Hashed bytes = the listing
+#     text, NOT a git tree object. NOT commit-derived.
 #   - `base_tree_digest`     = same listing algorithm for the diffed BASE tree.
-#   - `review_scope_digest`  = sha256 over the canonical scope serialization:
-#     emit each entry as `<kind>\t<pathspec>` (`<kind>` ∈ include|exclude), form
-#     the COMBINED set of all lines, sort the whole set by UTF-8 bytes, LF-join,
-#     append a trailing LF. (ONE ordering rule — combined-set byte sort; NOT
-#     `include[]`-then-`exclude[]`.) Content-addresses the SCOPE independently
-#     of the trees.
+#   - `review_scope_digest`  = sha256 over the canonical LENGTH-PREFIXED scope
+#     serialization: for each `{kind, pathspec}` entry (`<kind>` ∈
+#     include|exclude) emit `<len(kind_bytes)> LF <kind_bytes> LF
+#     <len(pathspec_bytes)> LF <pathspec_bytes>` (lengths as decimal ASCII
+#     byte-counts of the UTF-8 field bytes), sort the entries by the raw
+#     `(kind_bytes, pathspec_bytes)` tuple, concatenate the entry blocks with NO
+#     separator. (ONE ordering rule — combined-set byte sort over both arrays;
+#     NOT `include[]`-then-`exclude[]`.) The length prefixes make arbitrary
+#     pathspec bytes — including `\n`/`\t` — injective. Content-addresses the
+#     SCOPE independently of the trees.
 #   - `reviewed_blob_digest` = sha256 over the raw git BLOB object bytes
 #     (`git cat-file blob <blob>`) at that governed path. NOT commit-derived.
 # Full byte/encoding/ordering rules (incl. symlink=120000 blob, gitlink=160000
@@ -131,6 +147,14 @@ definitions:
   # `scripts/grep-code-only.sh` exclusions). Inclusions are plain pathspecs;
   # exclusions are git's `:(exclude)` / `:!` magic pathspecs, recorded so the
   # scope is reproducible and auditable, never inferred at gate time.
+  #
+  # ARBITRARY BYTES ARE SAFE (no delimiter constraint needed). The constraint is
+  # only `minLength: 1` (non-empty). The `review_scope_digest` preimage is
+  # LENGTH-PREFIXED (§7.1) so a pathspec that literally contains `\n`/`\t` cannot
+  # alias a different entry set — the digest stays injective regardless of which
+  # bytes a pathspec string contains. We therefore deliberately do NOT forbid
+  # newline/tab here: injectivity is a property of the encoding, not of a
+  # narrowed character class.
   pathspec_entry:
     type: string
     minLength: 1
@@ -372,24 +396,34 @@ properties:
       git has no pathspec-filtered tree object). Algorithm:
       `git ls-tree -r -t -z --full-tree <reviewed-tree> -- <include...>
       <exclude...>` (the governed pathspec), reserialize each record as
-      `<mode>\n<type>\n<object>\n<path>\n`, sort the per-record blocks by raw
-      UTF-8 path bytes, concatenate (no separator), sha256 the listing text.
-      Symlinks = `120000`/blob (no dereference); gitlinks = `160000`/commit
-      pointer (no recursion); empty governed set = sha256(""). Deterministic
-      and reproducible; tree-derived, never commit-derived.
+      `<mode> NUL <type> NUL <object> NUL <path> NUL` (NUL = 0x00 is the field
+      AND record delimiter), sort the per-record blocks by raw UTF-8 path bytes,
+      concatenate (no extra separator), sha256 the listing text. NUL is used
+      precisely because git tree PATHS can contain `\n`/`\t` but can NEVER
+      contain NUL, so the encoding is INJECTIVE — a path with embedded newlines
+      cannot alias a different record set (the P1 fix). Symlinks =
+      `120000`/blob (no dereference); gitlinks = `160000`/commit pointer (no
+      recursion); empty governed set = sha256(""). Deterministic and
+      reproducible; tree-derived, never commit-derived.
     $ref: "#/definitions/sha256"
 
   review_scope_digest:
     description: |
       Digest of the review scope (the governed pathspec contents reviewed).
-      CANONICAL PREIMAGE (L2 spec §7.1): emit each governed entry as
-      `<kind>\t<pathspec>` (`<kind>` is the literal `include` or `exclude`),
-      form the COMBINED set of all lines, sort the whole set lexicographically
-      by UTF-8 bytes, join with LF, append a trailing LF, then sha256. ONE
-      ordering rule — combined-set byte sort (NOT `include[]`-then-`exclude[]`;
-      under byte sort the `exclude` lines precede `include`). Covers BOTH
-      include[] and exclude[]; content-addresses the SCOPE independently of the
-      trees; reproducible.
+      CANONICAL PREIMAGE (L2 spec §7.1) — LENGTH-PREFIXED, injective: for each
+      governed entry `{kind, pathspec}` (`<kind>` is the literal `include` or
+      `exclude`) emit the block
+      `<len(kind_bytes)> LF <kind_bytes> LF <len(pathspec_bytes)> LF
+      <pathspec_bytes>` where each `<len(...)>` is the decimal ASCII byte-count
+      of that field's UTF-8 bytes; form the COMBINED set of all entry blocks,
+      sort by the raw `(kind_bytes, pathspec_bytes)` tuple, concatenate with NO
+      separator, then sha256. ONE ordering rule — combined-set byte sort over
+      both arrays (NOT `include[]`-then-`exclude[]`; under byte sort the
+      `exclude` entries precede `include`). The length prefixes make the
+      preimage INJECTIVE: a pathspec containing `\n`/`\t` cannot be split into,
+      or merged from, a different entry set (the P1 fix). Covers BOTH include[]
+      and exclude[]; content-addresses the SCOPE independently of the trees;
+      reproducible.
     $ref: "#/definitions/sha256"
 
   base_tree_digest:
@@ -398,9 +432,10 @@ properties:
       CANONICAL PREIMAGE (L2 spec §7.1): the SAME canonical governed-tree
       LISTING algorithm as `reviewed_tree_digest`, applied to the BASE tree
       (`git ls-tree -r -t -z --full-tree <base-tree> -- <include...>
-      <exclude...>`, reserialize `<mode>\n<type>\n<object>\n<path>\n`, sort by
-      raw path bytes, concatenate, sha256 the listing text). Tree-derived,
-      never commit-derived; reproducible.
+      <exclude...>`, reserialize `<mode> NUL <type> NUL <object> NUL <path> NUL`
+      with NUL (0x00) as the injective field+record delimiter, sort by raw path
+      bytes, concatenate, sha256 the listing text). Tree-derived, never
+      commit-derived; reproducible.
     $ref: "#/definitions/sha256"
 
   pathspec_version:

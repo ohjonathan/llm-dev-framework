@@ -998,6 +998,14 @@ else
 fi
 echo
 
+echo "::: v2-wave0-l2-digest-injectivity-fixture.py :::"
+if python3 "$bundle/examples/v2-wave0-l2-digest-injectivity-fixture.py"; then
+  :
+else
+  failed+=("v2-wave0-l2-digest-injectivity-fixture.py")
+fi
+echo
+
 echo "::: v2-wave0-capability-no-promote-fixture.py :::"
 if python3 "$bundle/examples/v2-wave0-capability-no-promote-fixture.py"; then
   :

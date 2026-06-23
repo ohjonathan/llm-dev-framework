@@ -359,10 +359,10 @@ implementers MUST produce byte-identical digests.
      NUL-terminates records and emits raw (un-quoted) paths.
 
 2. **Project each record** `<mode> SP <type> SP <object> TAB <path>` to a
-   canonical field tuple and re-serialize it as exactly:
+   canonical field tuple and re-serialize it as exactly (NUL = the byte `0x00`):
 
    ```
-   <mode> LF <type> LF <object> LF <path> LF
+   <mode> NUL <type> NUL <object> NUL <path> NUL
    ```
 
    - `<mode>` is git's 6-digit octal mode verbatim (`100644`, `100755`,
@@ -374,13 +374,24 @@ implementers MUST produce byte-identical digests.
      recursion into the submodule's own history).
    - `<path>` is the raw, root-relative path bytes from the `-z` output
      verbatim (UTF-8, no quoting, no re-encoding, no trailing slash on trees).
+   - **NUL is the field AND record delimiter — and that is what makes this
+     encoding injective (P1).** A git tree `<path>` can contain ANY byte
+     **except** NUL (`0x00`) and `/`-segment-internal NUL is impossible — git
+     refuses to store a NUL in a path. The earlier `<mode> LF <type> LF <object>
+     LF <path> LF` encoding was **NON-injective**: a path containing an embedded
+     `\n` (newlines ARE legal in git paths) could be re-parsed as multiple
+     records and alias a different tree's listing. Because NUL can never appear
+     inside any field here, no input can alias another: the field/record
+     boundaries are unambiguous for arbitrary path bytes. (`<mode>`, `<type>`,
+     `<object>` are drawn from fixed byte classes that also exclude NUL.)
 
-3. **Sort** the per-record 4-line blocks **lexicographically by the raw `<path>`
-   bytes** (UTF-8 byte order). Sorting by path makes the listing independent of
-   git's emission order. Paths are unique within a tree, so the sort is total.
+3. **Sort** the per-record 4-field blocks **lexicographically by the raw
+   `<path>` bytes** (UTF-8 byte order). Sorting by path makes the listing
+   independent of git's emission order. Paths are unique within a tree, so the
+   sort is total.
 
-4. **Concatenate** the sorted blocks with no separator (each block already ends
-   in `LF`). The result is the canonical listing bytes.
+4. **Concatenate** the sorted blocks with no extra separator (each block already
+   ends in a NUL). The result is the canonical listing bytes.
 
 5. `sha256` the listing bytes; prefix the lowercase hex with `sha256:`.
 
@@ -395,26 +406,51 @@ Edge handling inside the listing:
   the empty byte string and the digest is `sha256("")`
   (`sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`).
 
-#### Canonical scope serialization for `review_scope_digest`
+#### Canonical scope serialization for `review_scope_digest` (length-prefixed, injective)
 
-Build a byte string from the `governed_code_pathspec` arrays, then sha256 it:
+Build a byte string from the `governed_code_pathspec` arrays, then sha256 it.
+The encoding is **length-prefixed** so it is INJECTIVE for arbitrary pathspec
+bytes — including pathspecs that literally contain `\n` or `\t`.
 
-1. Emit one line per entry as `<kind>\t<pathspec>` (a `<kind>` value, then a
-   single TAB `\t`, then the verbatim pathspec string), where `<kind>` is the
-   literal `include` or `exclude`.
-2. Form the **combined set of ALL lines** (include and exclude lines together —
-   NOT include-block-then-exclude-block) and sort the **whole combined set
-   lexicographically by UTF-8 bytes**, so the YAML array order is irrelevant.
-   The `<kind>` prefix keeps include/exclude lines distinct and deterministic;
-   under byte sorting the literal prefix `exclude` sorts before `include`.
-3. Join the sorted lines with a single `\n` (LF) and append one trailing `\n`.
-4. `sha256` the resulting UTF-8 bytes; prefix the lowercase hex with `sha256:`.
+1. For each entry, take its `<kind>` (the literal `include` or `exclude`) and
+   its verbatim `<pathspec>` string, both as UTF-8 bytes. Emit the entry **block**
+   as exactly:
 
-This makes `review_scope_digest` cover **both** the `include[]` and `exclude[]`
-arrays as one sorted set, content-addressing the reviewed scope independently
-of the trees. (There is exactly one ordering rule — combined-set byte sort —
-stated identically here and in the schema field description; the earlier
-"`include[]` then `exclude[]`" phrasing is superseded.)
+   ```
+   <len(kind_bytes)> LF <kind_bytes> LF <len(pathspec_bytes)> LF <pathspec_bytes>
+   ```
+
+   where each `<len(...)>` is the **decimal ASCII byte-count** of that field's
+   UTF-8 bytes (e.g. `include` → `7`), and `LF` is the byte `0x0A`. There is NO
+   trailing LF after `<pathspec_bytes>`; the next entry block follows
+   immediately.
+2. Form the **combined set of ALL entry blocks** (include and exclude entries
+   together — NOT include-block-then-exclude-block) and sort the whole combined
+   set **lexicographically by the raw `(kind_bytes, pathspec_bytes)` tuple**
+   (equivalently: by `kind_bytes`, then by `pathspec_bytes`), so the YAML array
+   order is irrelevant. Under byte sorting the literal kind `exclude` sorts
+   before `include`.
+3. **Concatenate** the sorted entry blocks with NO separator.
+4. `sha256` the resulting bytes; prefix the lowercase hex with `sha256:`.
+
+**Why length-prefix (P1 injectivity).** The earlier `<kind>\t<pathspec>`
+LF-joined encoding was **NON-injective**: the schema accepts arbitrary non-empty
+pathspec strings (a pathspec may contain `\n` and `\t`), so
+`include: ["a", "b"]` (two entries → `include\ta\ninclude\tb`) and
+`include: ["a\ninclude\tb"]` (ONE entry whose pathspec literally contains
+`\ninclude\t`) produced the **same** preimage and therefore the same digest —
+two distinct, schema-valid manifests aliasing. Prefixing **every** variable
+field with its byte length removes all delimiter ambiguity: the decoder reads a
+length, then exactly that many bytes, so a `\n`/`\t` inside a pathspec is just
+data and can never be re-parsed as a field/entry boundary. The two cases above
+now differ (the one-entry case carries a single large `<len(pathspec_bytes)>`;
+the two-entry case carries two small ones), so their digests differ. This makes
+`review_scope_digest` cover **both** the `include[]` and `exclude[]` arrays as
+one sorted set, content-addressing the reviewed scope independently of the
+trees, with no collisions. (There is exactly one ordering rule — combined-set
+byte sort — stated identically here and in the schema field description; the
+earlier "`include[]` then `exclude[]`" phrasing and the TAB/LF encoding are
+superseded.)
 
 #### `reviewed_blob_digest` (per-path)
 
@@ -422,13 +458,23 @@ stated identically here and in the schema field description; the earlier
 git emits for the reviewed blob at that governed path, lowercase hex prefixed
 `sha256:`. Tree/blob-derived, never commit-derived.
 
-**Encoding / determinism (apply to all four):**
+**Encoding / determinism / injectivity (apply to all four):**
 - Hashes are over the exact bytes specified above (canonical listing text;
-  scope serialization UTF-8; raw `cat-file blob` bytes). No additional
+  length-prefixed scope serialization; raw `cat-file blob` bytes). No additional
   re-encoding.
 - Every recipe is a pure function of git object content + the recorded
   pathspec, so two implementers on the same tree/scope MUST produce
   byte-identical digests.
+- **Every variable-length field in every preimage is delimited so the preimage
+  is INJECTIVE (P1):** the tree listings use NUL (`0x00`) field/record
+  delimiters (git tree paths can contain `\n`/`\t` but never NUL), and the scope
+  serialization length-prefixes every variable field (so arbitrary pathspec
+  bytes, including `\n`/`\t`, are unambiguous). No two distinct, schema-valid
+  inputs can produce the same preimage — there is no aliasing. This is proven by
+  `examples/v2-wave0-l2-digest-injectivity-fixture.py`, which constructs the
+  `include: ["a","b"]` vs `include: ["a\ninclude\tb"]` reviewer cases (and the
+  analogous tree-path case) and asserts the digests DIFFER under the recipes
+  above.
 
 ### 7.2 Tree-identity (not commit) verifier rule (should-fix #4)
 
