@@ -1,0 +1,154 @@
+# Capability-Record Schema — v2 Wave 0 L3 home (W0-T0 frozen home + hard wall).
+#
+# A capability record is the compositional description of what a route CAN DO,
+# by ownership layer: model / protocol / adapter / runner / sandbox / policy
+# capabilities composing into a derived `effective_route_capabilities` view. It
+# is keyed by the route tuple (family, serving_provider, execution_cli,
+# wire_protocol, model_id) plus `captured_at` and `expiry`.
+#
+# What this file is NOT (the HARD WALL — structural, board-certified later):
+#   - It is NOT evidence and NOT a strict-P3 promotion surface. The schema has
+#     NO `evidence_trust_tier` field and NO FK / write-path into the receipt
+#     inventory or run-state evidence. `additionalProperties: false` at EVERY
+#     object level is what makes this structural: an `evidence_trust_tier` key
+#     cannot validate anywhere. Trust stays verifier-derived
+#     (`scripts/_lib/route_trust.py`); a capability score can recommend a role
+#     and CAP a claim, but it can never promote a route's tier.
+#   - It does NOT parse identity from id strings. Identity fields (family,
+#     serving_provider, execution_cli, wire_protocol, model_id) are looked up
+#     from the typed-ID registry, NEVER derived from a catalog model id string
+#     (e.g. never infer provider from `zai-org/GLM-5.1`).
+#
+# Directionality: a capability record MAY be referenced BY a route_resolution
+# (L1) as advisory input config (a capability snapshot). That edge is L1 -> L3
+# only. The capability score NEVER flows back into evidence_trust_tier.
+
+$schema: "http://json-schema.org/draft-07/schema#"
+$id: "capability-record-v1"
+type: object
+required:
+  - schema_version
+  - route_key
+  - captured_at
+  - expiry
+  - effective_route_capabilities
+additionalProperties: false
+
+definitions:
+  # Shared scalar patterns (house style — mirror route-profile.schema.yaml).
+  token:
+    type: string
+    pattern: "^[a-z][a-z0-9._-]*$"
+
+  sha256:
+    type: string
+    pattern: "^sha256:[0-9a-f]{64}$"
+
+  timestamp:
+    type: string
+    pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+
+  family:
+    type: string
+    enum:
+      - claude
+      - gemini
+      - codex
+      - gpt
+      - qwen
+      - glm
+      - kimi
+
+  # ---- The route-tuple key: identity LOOKED-UP, never parsed. ----
+  route_key:
+    description: |
+      The route tuple this record is valid for. Every field is taken from the
+      typed-ID registry; none is parsed from a catalog model id string. A
+      fingerprint change invalidates the record.
+    type: object
+    required:
+      - family
+      - serving_provider
+      - execution_cli
+      - wire_protocol
+      - model_id
+    additionalProperties: false
+    properties:
+      family:
+        $ref: "#/definitions/family"
+      serving_provider:
+        $ref: "#/definitions/token"
+      execution_cli:
+        $ref: "#/definitions/token"
+      wire_protocol:
+        $ref: "#/definitions/token"
+      model_id:
+        type: string
+        minLength: 1
+
+properties:
+  schema_version:
+    type: integer
+    enum:
+      - 1
+
+  route_key:
+    $ref: "#/definitions/route_key"
+
+  captured_at:
+    description: When this capability record was measured/captured.
+    $ref: "#/definitions/timestamp"
+
+  expiry:
+    description: |
+      Coarse TTL backstop. Secondary to fingerprint invalidation (any
+      route_key/fingerprint change invalidates the record first).
+    $ref: "#/definitions/timestamp"
+
+  # Compositional capability layers — each owned by the layer it describes.
+  # BODY for each layer authored by W0-L3 in its contract worktree.
+  # GUARDRAIL: `additionalProperties: false` MUST be set on every object the
+  # L3 author adds, so no `evidence_trust_tier` key can validate anywhere.
+  model_capabilities:
+    type: object
+    additionalProperties: false
+    # BODY authored by W0-L3 in its contract worktree.
+
+  protocol_capabilities:
+    type: object
+    additionalProperties: false
+    # BODY authored by W0-L3 in its contract worktree.
+
+  adapter_capabilities:
+    type: object
+    additionalProperties: false
+    # BODY authored by W0-L3 in its contract worktree.
+
+  runner_capabilities:
+    type: object
+    additionalProperties: false
+    # BODY authored by W0-L3 in its contract worktree
+    #   (tool-execution / suite-running live here, NOT in model_capabilities).
+
+  sandbox_capabilities:
+    type: object
+    additionalProperties: false
+    # BODY authored by W0-L3 in its contract worktree.
+
+  policy_caps:
+    type: object
+    additionalProperties: false
+    # BODY authored by W0-L3 in its contract worktree
+    #   (operator clamp on the above; may LOWER a ceiling, never raise trust).
+
+  effective_route_capabilities:
+    description: |
+      Derived COMPOSITION of the six capability layers. Selects prompt shape
+      (with the time budget); has NO edge to evidence eligibility.
+    type: object
+    additionalProperties: false
+    # BODY authored by W0-L3 in its contract worktree.
+
+  # NOTE: there is deliberately NO `evidence_trust_tier` property and NO
+  # receipt/run-state FK property here, and additionalProperties:false at the
+  # root forbids one being added. This absence IS the hard wall.
