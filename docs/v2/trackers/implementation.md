@@ -114,7 +114,7 @@ distinct eligible providers (GLM live-probe verified 2026-06-22). NOT provider-l
 | `W0-L3` | `manifest/capability-record.schema.yaml` body; hard wall — no `evidence_trust_tier`, no receipt-inventory write path. | `wt-rp2-capability` (`v2/rp2-capability`) | D | Concur 3/3 (clean) |
 
 **Freeze-gate verdict (2026-06-23) — RECOMMENDATION-ONLY.** Frozen tree: `v2/wave0-integration`
-@ `67902bb6` (base `origin/main` 5b97135e). `verify-all.sh` green; all §5 negative fixtures
+@ `9879ec04` (base `origin/main` 5b97135e; freeze-gate held for a user-requested 3rd L1 round). `verify-all.sh` green; all §5 negative fixtures
 (SC-2 / SC-3a / SC-3b / SC-7 / SC-9 + no-restamp tamper + no-secrets-in-state) present and
 fail-closed; SC-7 grandfathering proven (existing receipts validate unchanged, no restamping);
 reconciliation checkpoint passed.
@@ -125,7 +125,7 @@ blocked by framework defects (redaction long-path/SHA false-positive + I92 hang)
 the only reliable review family — so the strict-P3 ≥3-family floor was not met. Two D.4 fix rounds
 addressed the board blockers. **Board D (W0-L3): Concur 3/3.** Board B (W0-L2): peer Concur; the
 adversarial/verifier residuals do not relax `strict_p3_core` (Wave-1 must derive `coverage_complete`,
-never trust the boolean). Board A (W0-L1/L4): residuals are the Wave-0/Wave-1 enforcement boundary
+never trust the boolean). Board A (W0-L1/L4): a user-requested **round-3** closed 3 more DDL items (NOT NULL text PKs, event-type CHECK matrix, STRICT integer typing) — peer-confirmed/prescribed + deterministically verified; round-3 adversarial/verifier + further boards are environmentally blocked (all external review CLIs unusable: codex saturated, gemini auth-dead, attested-GLM redaction/I92). Remaining residuals are the Wave-0/Wave-1 enforcement boundary
 (declarative DDL ≠ full runtime enforcement) — documented as Wave-1 write-path requirements.
 
 Full detail + the §9 Meta-Orchestrator report + the surfaced framework defects (F-A gemini auth, F-B

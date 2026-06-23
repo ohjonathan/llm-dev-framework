@@ -19,7 +19,7 @@ wave: 0 (contract freeze)
 frozen_tree: v2/wave0-integration @ 67902bb6   # all 5 contracts D.4-fixed + board + verify-all green
 contracts_frozen: [W0-L1, W0-L2, W0-L3, W0-L4, W0-L5]
 board_verdicts:
-  A (W0-L1 run-state + W0-L4 receipt-binding): Request-changes (residual; recommendation-only)
+  A (W0-L1 run-state + W0-L4 receipt-binding): round-3 hardened (see Round-3 addendum); recommendation-only
   B (W0-L2 coverage):                          Request-changes (peer Concur; adversarial/verifier residual)
   D (W0-L3 capability):                        Concur (clean, 3/3)
   L5 (.framework-version lock format):         frozen; light review only (no dedicated board)
@@ -115,12 +115,42 @@ gap) were incorporated into the D.4 fixes before GLM was set aside.
   v2/rp2-capability (homes) → integrated → D.4 round-1 + round-2 → codex-anchored board.
 - `verify-all.sh` green; all §5 negative fixtures fail-closed; SC-7 proven.
 
+## Round-3 addendum (user-requested 3rd L1 round, 2026-06-23) — frozen tree now `9879ec04`
+
+Per the user's freeze-gate choice ("hold for a 3rd L1 review round"), L1 received a 3rd round. The
+round-3 codex **peer** reviewed the round-2 L1 schema and **confirmed all round-1/round-2 fixes
+resolved**, surfacing 3 residual DDL-only items — all now **closed and deterministically verified**
+in `manifest/run-state.ddl.sql`:
+1. **NOT NULL on all text PKs** (`route_resolution_sha256`/`run_id`/`dispatch_id`/`attempt_id`) —
+   SQLite rowid non-INTEGER PKs otherwise accept NULL (content-address bypass). Repro now rejected.
+2. **Event-type CHECK matrix** mirroring the YAML schema (`route_resolved`/`attempt_*`/
+   `dispatch_created`/`operator_decision` required fields) — a route-less `route_resolved` event is
+   now DDL-rejected.
+3. **STRICT tables** (SQLite ≥ 3.37) — integer ordering columns (`sequence`/`next_sequence`) reject
+   non-integer values (`0.5` now rejected); closes the dynamic-typing class.
+Verified on sqlite3 3.51: DDL loads, all 3 repros rejected, happy-path inserts, `verify-run-state`
+exit 0, and the round-1/2 fixes (composite FK spine, hash CHECKs, CAS conditionals) intact.
+
+**Environmental ceiling reached — no further boarding is possible on this host.** The round-3
+**adversarial + verifier** dispatches, and any further board round, **could not run**: during round-3
+the **codex** review CLI hung for 68 minutes producing 0 bytes (saturated by the concurrent
+company-os session) — joining the already-blocked **gemini** (auth dead, F-A) and **attested-GLM**
+(redaction false-positive F-C + I92 hang F-B). All three external review families are now unusable
+here. The 3 round-3 DDL fixes are therefore **applied + deterministically verified + peer-confirmed
+(items 1–2) / peer-prescribed (item 3)**, but **not independently re-boarded by a full 3-lens panel**.
+
+Net: across rounds 1–3, L1 received a full GLM+codex board (r1), a full codex board (r2), and a codex
+peer (r3); the contracts are substantially hardened. The board cycle cannot continue on this host
+until the CLI environment is healthy (concurrent-session contention clears) and F-A/F-B/F-C are fixed.
+
 ## Recommendation to the user (merge decision is yours)
 
-The contracts are materially hardened and `verify-all`-green, with L3 clean and L1/L2 residuals that
-are enforcement-boundary / non-`strict_p3_core` items documented as Wave-1 requirements. Options:
-1. **Authorize merge to `main` recommendation-only** — Wave 1 proceeds against frozen contracts and
-   discharges the documented Wave-1 enforcement requirements. (Re-adjudicate to strict-P3 later once
-   F-A/F-B/F-C are fixed and a 3-family board can run.)
-2. **Hold for a 3rd L1 review round** before merge (diminishing returns; residuals are enforcement-boundary).
-3. **Hold for strict-P3** — fix F-A/F-B/F-C first, then run a genuine 3-family board before any merge.
+The contracts are materially hardened across 3 review rounds, `verify-all`-green, L3 clean, L2 peer
+Concur, and L1's converged DDL residuals closed + verified. The board cycle has hit the environment's
+ceiling (all external review CLIs unusable). Options:
+1. **Authorize merge to `main` recommendation-only** (recommended given the ceiling) — Wave 1 proceeds
+   against the frozen, hardened contracts and discharges the documented Wave-1 enforcement
+   requirements; re-adjudicate to strict-P3 once the environment is healthy and F-A/F-B/F-C are fixed.
+2. **Hold for strict-P3** — pause Wave 0 until the CLI environment is healthy + F-A/F-B/F-C are fixed,
+   then run a genuine ≥3-family board (incl. a clean L1 adversarial/verifier re-board) before any
+   merge. (No further boarding is possible until then.)
