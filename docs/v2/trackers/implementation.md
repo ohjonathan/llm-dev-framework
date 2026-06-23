@@ -106,17 +106,32 @@ distinct eligible providers (GLM live-probe verified 2026-06-22). NOT provider-l
 
 | Contract | Scope | Owner worktree | Board | Status |
 | --- | --- | --- | --- | --- |
-| `W0-T0` | Schema homes (run-state / coverage-manifest / capability-record) + L1↔L2↔L3 FK reconciliation rules; serial pre-step the 3 contract worktrees branch FROM. | `wt-schema-arch` (`v2/schema-arch`) | feeds A/B/D | homes frozen |
-| `W0-L1` | `manifest/run-state.schema.yaml` body + SQLite DDL: FK spine, CAS predicate, append-only `run_event_log`, immutable content-addressed `route_resolution`, two-ledger no-cross-write wall, read-only shadow-emitter interface. | `wt-c1-state` (`v2/c1-durable-state`) | A | pending |
-| `W0-L4` | Additive `route_resolution_sha256` field on `lifecycle-receipt-inventory.schema.yaml` (backward-compatible; existing receipts grandfathered). Sole writer `wt-c1-state`. | `wt-c1-state` | A | pending |
-| `W0-L5` | `.framework-version` repo-root lock-format spec + per-slice check contract. | `wt-c1-state` | schema/fixture review | pending |
-| `W0-L2` | `manifest/coverage-manifest.schema.yaml` body (tree-binding) + the additive coverage reference on the inventory (applied by `wt-c1-state`, not L2). | `wt-c2-coverage` (`v2/c2-coverage`) | B | pending |
-| `W0-L3` | `manifest/capability-record.schema.yaml` body; hard wall — no `evidence_trust_tier`, no receipt-inventory write path. | `wt-rp2-capability` (`v2/rp2-capability`) | D | pending |
+| `W0-T0` | Schema homes (run-state / coverage-manifest / capability-record) + L1↔L2↔L3 FK reconciliation rules; serial pre-step the 3 contract worktrees branch FROM. | `wt-schema-arch` (`v2/schema-arch`) | feeds A/B/D | frozen |
+| `W0-L1` | `manifest/run-state.schema.yaml` body + SQLite DDL: FK spine, CAS predicate, append-only `run_event_log`, immutable content-addressed `route_resolution`, two-ledger no-cross-write wall, read-only shadow-emitter interface. | `wt-c1-state` (`v2/c1-durable-state`) | A | Request-changes → recommendation-only (residual = Wave-1 enforcement reqs) |
+| `W0-L4` | Additive `route_resolution_sha256` field on `lifecycle-receipt-inventory.schema.yaml` (backward-compatible; existing receipts grandfathered). Sole writer `wt-c1-state`. | `wt-c1-state` | A | Request-changes → recommendation-only (folded with L1) |
+| `W0-L5` | `.framework-version` repo-root lock-format spec + per-slice check contract. | `wt-c1-state` | schema/fixture review | frozen (light review; no dedicated board) |
+| `W0-L2` | `manifest/coverage-manifest.schema.yaml` body (tree-binding) + the additive coverage reference on the inventory (applied by `wt-c1-state`, not L2). | `wt-c2-coverage` (`v2/c2-coverage`) | B | peer Concur; adv/verifier Request-changes → recommendation-only |
+| `W0-L3` | `manifest/capability-record.schema.yaml` body; hard wall — no `evidence_trust_tier`, no receipt-inventory write path. | `wt-rp2-capability` (`v2/rp2-capability`) | D | Concur 3/3 (clean) |
 
-Board verdicts, `strict_p3_certified` per board, and the frozen-contract commit SHAs are recorded
-here at the freeze gate (runbook §7 exit criterion 6). The mandatory negative fixtures
-(SC-2 / SC-3a / SC-3b / SC-7 / SC-9 + no-restamp tamper + no-secrets-in-state) must exist and
-fail-closed before any board certifies.
+**Freeze-gate verdict (2026-06-23) — RECOMMENDATION-ONLY.** Frozen tree: `v2/wave0-integration`
+@ `67902bb6` (base `origin/main` 5b97135e). `verify-all.sh` green; all §5 negative fixtures
+(SC-2 / SC-3a / SC-3b / SC-7 / SC-9 + no-restamp tamper + no-secrets-in-state) present and
+fail-closed; SC-7 grandfathering proven (existing receipts validate unchanged, no restamping);
+reconciliation checkpoint passed.
+
+Boards ran **codex-anchored recommendation-only** (`strict_p3_certified: false`,
+`merge_authority: recommendation_only`): gemini-direct auth is dead and the attested-GLM route is
+blocked by framework defects (redaction long-path/SHA false-positive + I92 hang), leaving codex as
+the only reliable review family — so the strict-P3 ≥3-family floor was not met. Two D.4 fix rounds
+addressed the board blockers. **Board D (W0-L3): Concur 3/3.** Board B (W0-L2): peer Concur; the
+adversarial/verifier residuals do not relax `strict_p3_core` (Wave-1 must derive `coverage_complete`,
+never trust the boolean). Board A (W0-L1/L4): residuals are the Wave-0/Wave-1 enforcement boundary
+(declarative DDL ≠ full runtime enforcement) — documented as Wave-1 write-path requirements.
+
+Full detail + the §9 Meta-Orchestrator report + the surfaced framework defects (F-A gemini auth, F-B
+AGY I92 hang, F-C redaction false-positive) are in `review-board/v2-wave0-freeze-gate-report.md`.
+**Merge to `main` awaits explicit user authorization (M-A4); not auto-merged.** Re-adjudicate to
+strict-P3 once F-A/F-B/F-C are fixed and a ≥3-family board can run.
 
 ## Dependency Lanes
 

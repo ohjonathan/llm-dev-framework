@@ -1,0 +1,126 @@
+---
+id: v2-wave0-freeze-gate-report
+type: handoff
+role: freeze-gate-report
+audience: meta-orchestrator
+status: awaiting-user-merge-authorization
+date: 2026-06-23
+---
+
+# v2 Wave 0 — Freeze-Gate Report (recommendation-only)
+
+Per-wave Orchestrator → Meta Orchestrator. **Wave 0 is at the freeze gate; the merge to `main`
+requires explicit user authorization (M-A4). NOT auto-merged.**
+
+## §9 Final report
+
+```
+wave: 0 (contract freeze)
+frozen_tree: v2/wave0-integration @ 67902bb6   # all 5 contracts D.4-fixed + board + verify-all green
+contracts_frozen: [W0-L1, W0-L2, W0-L3, W0-L4, W0-L5]
+board_verdicts:
+  A (W0-L1 run-state + W0-L4 receipt-binding): Request-changes (residual; recommendation-only)
+  B (W0-L2 coverage):                          Request-changes (peer Concur; adversarial/verifier residual)
+  D (W0-L3 capability):                        Concur (clean, 3/3)
+  L5 (.framework-version lock format):         frozen; light review only (no dedicated board)
+strict_p3_certified: false   # per board — provider-limited, see below
+reconciliation_checkpoint: passed
+negative_fixtures_present: yes   # SC-2, SC-3a, SC-3b, SC-7, SC-9, no-restamp tamper, no-secrets-in-state — all fail-closed
+verify_all: green   # verify-all.sh exit 0 on the merged Wave-0 tree
+grandfathering_proven: yes   # SC-7: every existing receipt validates unchanged; no restamping
+blocked_or_surfaced: [gemini-auth-dead, attested-GLM-redaction-false-positive, attested-GLM-I92-hang, residual-L1-L2-enforcement-boundary]
+ready_for_wave_1: conditional   # see "What this freeze is / is not"
+merge_decision: awaiting-user-authorization
+```
+
+## What this freeze is / is not
+
+**Is:** the five v2 state contracts frozen as board-reviewed schemas + DDL + contract docs +
+negative fixtures, `verify-all.sh` green, SC-7 grandfathering proven, all hard-walls intact
+(two-ledger wall, write-once `route_resolution`, L3 no-`evidence_trust_tier`/no-receipt-FK,
+coverage-never-relaxes-`strict_p3_core`). Two D.4 fix rounds hardened the contracts substantially
+against real board findings.
+
+**Is not:** strict-P3 certified. This is **recommendation-only** (`merge_authority:
+recommendation_only`, `strict_p3_certified: false`) — see provider reality below — **with residual
+L1/L2 findings documented as Wave-1 enforcement requirements** (below). A reviewer Concur was reached
+only on L3 (3/3) and L2-peer; L1 and L2-adversarial/verifier remain "Request changes."
+
+## Provider reality (why recommendation-only)
+
+Strict-P3 needs ≥3 distinct non-author eligible families. On this host, author-family `anthropic`
+excluded:
+- **codex (openai)** — reliable; the only fully usable review family.
+- **gemini (google)** — **unavailable**: gemini-direct CLI auth is dead (`IneligibleTierError`,
+  Google free-tier Code Assist client deprecation → Antigravity migration); the AGY substrate
+  **hangs** (~1.5h) on verdict-shaped dispatches (I92 stdin-detachment).
+- **glm (neuralwatt, attested)** — **unusable for these reviews**: although the attested route
+  derives `attested-third-party` and produces excellent reviews, its evidence **fails the
+  attested-route redaction gate** — `route_redaction.py` flags long file-paths + git SHAs in review
+  content as high-entropy secrets (false positive); it also hung ~1.5h once. Both are framework
+  defects out of Wave-0 fix scope.
+
+Per operator decision (2026-06-22) Wave 0 ran the boards **codex-anchored recommendation-only** rather
+than dropping silently. GLM's earlier adversarial findings (including a unique JSON-text-blob wall
+gap) were incorporated into the D.4 fixes before GLM was set aside.
+
+## Per-board detail
+
+- **Board D — W0-L3 capability: Concur ×3.** D.4 moved `prompt_shape` to L1 dispatch-time (SC-5),
+  froze the composition lattice + `min()` clamp, defined missing-data semantics, and anchored
+  fingerprint invalidation as an external invariant. Hard wall verified (no `evidence_trust_tier`,
+  `additionalProperties:false` everywhere, SC-2/SC-9 fixtures pass).
+- **Board B — W0-L2 coverage: peer Concur; adversarial + verifier Request-changes (residual).**
+  D.4 made absent-state fail-closed, made any `sha_ack_override` force `coverage_complete:false`,
+  required closure-proof fields for `coverage_complete:true`, and canonicalized the digest preimages.
+  Residual (minor/major): a `coverage_complete:true` record can still carry `path_coverage:[]` or a
+  `reviewed:false` row and validate — reviewer explicitly notes this **does not relax
+  `strict_p3_core`** (the Wave-1 derive-never-trust rule prevents a strict bypass); it weakens the
+  schema's "affirmative proof" framing. → **Wave-1 must DERIVE/verify `coverage_complete`, never
+  trust the self-asserted boolean** (documented in the L2 spec).
+- **Board A — W0-L1 run-state + W0-L4: Request-changes ×3 (residual).** D.4 closed the cas_predicate
+  conditionals (+ first-append `const 0`), the composite-FK spine NULL-bypass (cross-run mixing now
+  rejected), the RFC-8785 `route_resolution_sha256` preimage, the DDL hash CHECK, the coverage
+  dependency, and the L4 dangling-hash policy. Residual codex-flagged blockers/majors are the
+  **Wave-0/Wave-1 enforcement boundary**: the declarative DDL cannot fully mirror the YAML event
+  matrix (e.g. per-`event_type` required-field CHECKs, write-time hash-presence). The contract now
+  **documents these as Wave-1 write-path requirements** (every `run_event_log` insert MUST validate
+  against `run-state.schema.yaml` before persistence) — the reviewers' own offered resolution.
+
+## Residual findings → Wave-1 must-address (carried, not lost)
+
+1. **L1**: declarative DDL ≠ full runtime enforcement. Wave-1 write path MUST validate every
+   `run_event_log` insert against the YAML event matrix + enforce hash presence/`at_sequence`
+   arithmetic (draft-07/SQLite cannot express these). Contract documents the requirement.
+2. **L2**: Wave-1 MUST derive/verify `coverage_complete` from the proof fields, never trust the
+   boolean; `path_coverage` completeness is a derive-time check. Does not affect `strict_p3_core`.
+3. Full per-finding detail: `review-board/v2-wave0-L{1,2,3}-{B.1,D.5}-codex-*.md`.
+
+## Framework defects surfaced to the Meta Orchestrator (Wave-0 byproduct, not Wave-0 fixes)
+
+- **F-A: gemini-direct auth dead** (Google free-tier deprecation) — review-board loses the google
+  family until migrated; AGY is not a verdict-shaped substitute.
+- **F-B: AGY I92 stdin hang** on verdict-shaped dispatches (~1.5h) — needs the I92 stdin-detachment
+  fix to make AGY usable for verdict-shaped reviews.
+- **F-C: `route_redaction.py` long-path/SHA high-entropy false-positive** blocks attested-route
+  (GLM) evidence on any schema/path/hash-heavy review — needs a path/SHA-shape exemption for
+  free-text attested evidence so the attested-GLM 3rd-family route is usable for strict-P3 boards.
+- Until F-A/F-B/F-C are fixed, this host cannot field a genuine ≥3-family strict-P3 board; Wave-0
+  contracts can be **re-adjudicated to strict-P3** once they are.
+
+## Frozen-contract provenance
+
+- Integration branch `v2/wave0-integration @ 67902bb6` (base `origin/main` 5b97135e).
+- Lineage: W0-T0 `v2/schema-arch` d7a13cad → contract worktrees v2/c1-durable-state, v2/c2-coverage,
+  v2/rp2-capability (homes) → integrated → D.4 round-1 + round-2 → codex-anchored board.
+- `verify-all.sh` green; all §5 negative fixtures fail-closed; SC-7 proven.
+
+## Recommendation to the user (merge decision is yours)
+
+The contracts are materially hardened and `verify-all`-green, with L3 clean and L1/L2 residuals that
+are enforcement-boundary / non-`strict_p3_core` items documented as Wave-1 requirements. Options:
+1. **Authorize merge to `main` recommendation-only** — Wave 1 proceeds against frozen contracts and
+   discharges the documented Wave-1 enforcement requirements. (Re-adjudicate to strict-P3 later once
+   F-A/F-B/F-C are fixed and a 3-family board can run.)
+2. **Hold for a 3rd L1 review round** before merge (diminishing returns; residuals are enforcement-boundary).
+3. **Hold for strict-P3** — fix F-A/F-B/F-C first, then run a genuine 3-family board before any merge.
