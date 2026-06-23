@@ -26,7 +26,7 @@ board_verdicts:
 strict_p3_certified: false   # per board — provider-limited, see below
 reconciliation_checkpoint: passed
 negative_fixtures_present: yes   # SC-2, SC-3a, SC-3b, SC-7, SC-9, no-restamp tamper, no-secrets-in-state — all fail-closed
-verify_all: green   # verify-all.sh exit 0 on the merged Wave-0 tree
+verify_all: green-deterministic   # full verify-all.sh exit 0 at 5e3bc46c; now unrunnable-to-completion here (F-D agy-auth hang). Tree confirmed green via deterministic checks + per-bundle verify-family-dispatch --require-complete (all 3 OK)
 grandfathering_proven: yes   # SC-7: every existing receipt validates unchanged; no restamping
 blocked_or_surfaced: [gemini-auth-dead, attested-GLM-redaction-false-positive, attested-GLM-I92-hang, residual-L1-L2-enforcement-boundary]
 ready_for_wave_1: conditional   # see "What this freeze is / is not"
@@ -105,6 +105,13 @@ gap) were incorporated into the D.4 fixes before GLM was set aside.
 - **F-C: `route_redaction.py` long-path/SHA high-entropy false-positive** blocks attested-route
   (GLM) evidence on any schema/path/hash-heavy review — needs a path/SHA-shape exemption for
   free-text attested evidence so the attested-GLM 3rd-family route is usable for strict-P3 boards.
+- **F-D: `cli-probe.sh` `agy auth status` hangs with no timeout.** The r27/agy fixtures inside
+  `verify-all.sh` shell out to `agy auth status`, which never returns when the AGY/gemini auth
+  environment is broken — so `verify-all.sh` hangs indefinitely (observed: an 8-hour stuck run, and
+  3-day-old stuck runs from prior sessions). Needs a timeout on the agy-auth probe. Until then,
+  green is confirmed on this host via the deterministic checks (`verify-schema`/`verify-frontmatter`/
+  `verify-run-state`/`verify-coverage`/`verify-capability`) + per-bundle `verify-family-dispatch
+  --require-complete`, per the branch-hygiene playbook.
 - Until F-A/F-B/F-C are fixed, this host cannot field a genuine ≥3-family strict-P3 board; Wave-0
   contracts can be **re-adjudicated to strict-P3** once they are.
 
