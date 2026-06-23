@@ -54,6 +54,11 @@ if [[ "$run_bundle_regressions" == "1" ]]; then
   check-jsonschema --schemafile "$receipt_schema" "$explicit_false_receipt"
   echo "verify-schema: OK (endpoint-origin explicit false regression accepted)"
 
+  grandfathered_receipt="$bundle/examples/lifecycle-receipt-fixtures/receipts-schema-grandfathered-pre-l4.yaml"
+  echo "verify-schema: validating SC-7 grandfathered pre-L4 receipt $grandfathered_receipt against $receipt_schema"
+  check-jsonschema --schemafile "$receipt_schema" "$grandfathered_receipt"
+  echo "verify-schema: OK (SC-7 grandfathered pre-L4 receipt validates unchanged)"
+
   echo "verify-schema: validating dependency rejection for $invalid_receipt against $receipt_schema"
   dependency_output="$(mktemp "${TMPDIR:-/tmp}/verify-schema-dependency.XXXXXX")"
   trap 'rm -f "$dependency_output"' EXIT
