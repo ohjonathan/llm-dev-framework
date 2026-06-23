@@ -4,6 +4,8 @@ type: reference
 status: active
 depends_on:
   - v2-master-proposal
+  - v2-implementation-tracker
+  - v2-execution-plan
   - v2-route-planner-proposal
   - v2-route-planner-tracker
 ---
@@ -21,6 +23,13 @@ logs.
   (multi-connector/model support, FSM-adoption readiness, and the full open-issue
   backlog) while preserving every v1 invariant. Sits above the route-planner
   pillar below, which it absorbs and restates.
+- [v2 implementation tracker](trackers/implementation.md) — slice table,
+  dependency lanes, completed work, and concurrency guidance for implementing
+  the v2 master proposal.
+- [v2 execution plan](trackers/v2-execution-plan.md) — optimized parallel
+  agent-team execution path: contract-freeze barrier, wave-by-wave team
+  topology, batched strict-P3 boards, critical-path time model, and kickoff
+  sequence.
 - [Route planner proposal](route-planner-proposal.md) — route profiles,
   first-run setup, role capability matching, connector/model fallback, and
   automatic model capability assessment.

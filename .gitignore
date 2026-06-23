@@ -6,3 +6,8 @@ __pycache__/
 *.swo
 *~
 tokens.local.md
+
+# Local operator secrets (env-by-name only; never commit values) — e.g. NeuralWatt creds
+.llm-dev/*.env
+.llm-dev/neuralwatt.env
+.llm-dev/secrets.env
