@@ -260,7 +260,10 @@ receipt binds to it by content (L4), never by recomputation.
 monotonic `sequence` (the `sequence_allocator` contract: each run owns one
 strictly-increasing, gap-free counter). The DDL encodes this with
 `PRIMARY KEY (run_id, sequence)` + `UNIQUE(run_id, sequence)` and
-`CHECK(sequence >= 0)`.
+`CHECK(sequence >= 0)`, and — because the table is declared `STRICT` — the
+`INTEGER` typing of `sequence` is enforced too (a non-integer such as
+`sequence = 0.5` is rejected, not silently stored as a real). See §6 STRICT
+integer typing.
 
 ## 5. The read-only shadow-emitter INTERFACE
 
@@ -326,6 +329,53 @@ With these, the previously-accepted cross-run `INSERT` is now REJECTED with
 constraint failed`) at every spine level (attempt / resolution / event),
 INCLUDING the `dispatch_id`-NULL route_resolved bypass. The live UPDATE/DELETE
 immutability and CAS allocation triggers remain Wave 1.
+
+**NOT-NULL text primary keys (codex re-review, RESIDUAL-1 blocker).** In a
+SQLite rowid table a non-INTEGER `PRIMARY KEY` still ACCEPTS `NULL`, and a
+`CHECK` constraint passes on `NULL` — so `PRIMARY KEY` alone did not forbid a
+NULL id. Codex reproduced inserting a `route_resolutions` row with
+`route_resolution_sha256 = NULL` (breaking the content-addressed write-once
+invariant), plus NULL `runs.run_id` / `dispatches.dispatch_id` /
+`attempts.attempt_id`. Every text primary key now carries an explicit
+`NOT NULL` (`runs.run_id`, `dispatches.dispatch_id`, `attempts.attempt_id`,
+`route_resolutions.route_resolution_sha256`; `run_event_log`'s composite
+`PRIMARY KEY (run_id, sequence)` already declared both columns `NOT NULL`), so
+those inserts are now REJECTED with `NOT NULL constraint failed`.
+
+**Event-type required-field matrix in the DDL (codex re-review, RESIDUAL-2
+major).** The §3.1 matrix was previously enforced ONLY at the YAML schema
+layer; the DDL had just the spine co-presence CHECKs (which force the spine
+columns to appear *together* but do not require an event to carry the ids its
+*type* demands). So a `route_resolved` event with no
+`dispatch_id`/`attempt_id`/`route_resolution_id`, and an `operator_decision`
+with a NULL `operator_decision` payload, were DDL-accepted. `run_event_log` now
+carries event-type-specific table CHECK constraints that mirror the
+`run-state.schema.yaml` `run_event` `allOf` exactly: `route_resolved` requires
+the full `dispatch_id` + `attempt_id` + `route_resolution_id` spine; the
+attempt-lifecycle events (`attempt_started` / `attempt_submitted` /
+`attempt_succeeded` / `attempt_failed`) require `dispatch_id` + `attempt_id`;
+`dispatch_created` requires `dispatch_id`; `operator_decision` requires the
+`operator_decision` payload. These structural presence checks are therefore NO
+LONGER a Wave-1-only write-path requirement — the DDL enforces them today. (The
+JSON-text blob *contents* of `operator_decision` remain a Wave-1 scan
+requirement; see the JSON-text blob caveat below.)
+
+**STRICT integer typing (codex round-3, major).** SQLite is dynamically typed
+by default: an `INTEGER`-declared column still ACCEPTS a real/text value, so a
+plain `CHECK(sequence >= 0)` did NOT stop `sequence = 0.5` (stored as
+typeof=real) — breaking the integer, gap-free ordering surface the append-only /
+CAS contract depends on (`run_event_log.sequence`, `runs.next_sequence`, and
+`schema_version`). Every `CREATE TABLE` in the DDL is now a SQLite **`STRICT`**
+table, so SQLite ENFORCES the declared column type and an `INTEGER` column
+rejects a non-integer value (`cannot store REAL value in INTEGER column`);
+`sequence = 0.5` and `next_sequence = 0.5` are now REJECTED at insert, while
+valid integers (`0`, `1`, …) still insert. STRICT requires every column to use
+a STRICT-compatible type name (`INT`/`INTEGER`/`REAL`/`TEXT`/`BLOB`/`ANY`);
+every column in this contract is `TEXT` or `INTEGER`, so the DDL is STRICT-clean.
+**Minimum SQLite version: 3.37** (2021-11-27), the release that introduced
+STRICT tables; older `sqlite3` will reject this DDL at load. This typing
+guarantee is therefore NO LONGER a Wave-1-only write-path requirement — the DDL
+enforces it today.
 
 **Hash-shape CHECK backstop (should-fix consistency).** The DDL hash columns
 previously CHECKed only the `sha256:` prefix (`GLOB 'sha256:*'`), looser than

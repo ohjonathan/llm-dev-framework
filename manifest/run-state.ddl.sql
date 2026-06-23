@@ -43,6 +43,20 @@
 --   GLOB pattern (see sha256_glob comment) — they do NOT replace the YAML layer,
 --   which remains the single source of truth for canonical hash shape.
 --
+-- STRICT INTEGER TYPING (codex round-3, MAJOR): every CREATE TABLE below is a
+--   SQLite `STRICT` table. SQLite is dynamically typed by default, so a column
+--   declared `INTEGER` still ACCEPTS a real/text value (e.g. `sequence = 0.5`
+--   stored as typeof=real), which would violate the integer, gap-free ordering
+--   surface the append-only / CAS contract relies on (`run_event_log.sequence`,
+--   `runs.next_sequence`, and `schema_version`). Marking each table `STRICT`
+--   makes SQLite ENFORCE the declared column type: an INTEGER column rejects a
+--   non-integer value ("cannot store REAL value in INTEGER column"). STRICT
+--   requires every column to use a STRICT-compatible type name
+--   (INT/INTEGER/REAL/TEXT/BLOB/ANY); every column here is TEXT or INTEGER, so
+--   the contract is STRICT-clean. MINIMUM SQLite VERSION: 3.37 (2021-11-27),
+--   the release that introduced STRICT tables; older sqlite3 will reject this
+--   DDL at load. (Mirrored in L1 spec §6.)
+--
 -- COMPOSITE FK SPINE (B2 fix): the identifier hierarchy
 --   run_id ⊃ dispatch_id ⊃ attempt_id ⊃ route_resolution_id
 -- is enforced STRUCTURALLY by COMPOSITE keys/FKs, not independent single-column
@@ -64,7 +78,11 @@ PRAGMA foreign_keys = ON;
 --   the YAML `sha256` pattern owns canonical shape).
 -- ---------------------------------------------------------------------------
 CREATE TABLE runs (
-  run_id                TEXT PRIMARY KEY
+  -- RESIDUAL-1 (codex re-review): explicit NOT NULL on the TEXT primary key.
+  -- In a SQLite rowid table a non-INTEGER PRIMARY KEY still ACCEPTS NULL, and
+  -- CHECK constraints pass on NULL, so `PRIMARY KEY` alone does NOT forbid a
+  -- NULL run_id (reproduced live). The explicit NOT NULL closes that.
+  run_id                TEXT PRIMARY KEY NOT NULL
                           CHECK (run_id GLOB '[a-z]*'
                                  AND run_id NOT GLOB '*[^a-z0-9._-]*'),
   schema_version        INTEGER NOT NULL CHECK (schema_version = 1),
@@ -81,7 +99,7 @@ CREATE TABLE runs (
   -- next_sequence = next_sequence allocated here; gap-free, strictly increasing):
   next_sequence         INTEGER NOT NULL DEFAULT 0 CHECK (next_sequence >= 0)
   -- NOTE: deliberately NO evidence_trust_tier column (two-ledger wall).
-);
+) STRICT;  -- STRICT: enforces INTEGER typing on schema_version / next_sequence.
 
 -- ---------------------------------------------------------------------------
 -- dispatches — logical dispatch intent. FK parent: runs(run_id).
@@ -92,7 +110,9 @@ CREATE TABLE runs (
 --     a dispatch that lives in the SAME run.
 -- ---------------------------------------------------------------------------
 CREATE TABLE dispatches (
-  dispatch_id  TEXT PRIMARY KEY
+  -- RESIDUAL-1: explicit NOT NULL on the TEXT primary key (a non-INTEGER PK
+  -- accepts NULL in a rowid table; see runs.run_id note).
+  dispatch_id  TEXT PRIMARY KEY NOT NULL
                  CHECK (dispatch_id GLOB '[a-z]*'
                         AND dispatch_id NOT GLOB '*[^a-z0-9._-]*'),
   run_id       TEXT NOT NULL,
@@ -101,7 +121,7 @@ CREATE TABLE dispatches (
   UNIQUE (run_id, dispatch_id),
   FOREIGN KEY (run_id) REFERENCES runs(run_id)
   -- NOTE: deliberately NO evidence_trust_tier column (two-ledger wall).
-);
+) STRICT;  -- STRICT: enforces declared column types (no integer columns here).
 
 -- ---------------------------------------------------------------------------
 -- attempts — one terminal submission. FK parent: dispatches.
@@ -117,7 +137,9 @@ CREATE TABLE dispatches (
 --     route_resolutions / run_event_log reference up the chain.
 -- ---------------------------------------------------------------------------
 CREATE TABLE attempts (
-  attempt_id      TEXT PRIMARY KEY
+  -- RESIDUAL-1: explicit NOT NULL on the TEXT primary key (a non-INTEGER PK
+  -- accepts NULL in a rowid table; see runs.run_id note).
+  attempt_id      TEXT PRIMARY KEY NOT NULL
                     CHECK (attempt_id GLOB '[a-z]*'
                            AND attempt_id NOT GLOB '*[^a-z0-9._-]*'),
   dispatch_id     TEXT NOT NULL,
@@ -128,7 +150,7 @@ CREATE TABLE attempts (
   UNIQUE (run_id, dispatch_id, attempt_id),
   FOREIGN KEY (run_id, dispatch_id) REFERENCES dispatches(run_id, dispatch_id)
   -- NOTE: deliberately NO evidence_trust_tier column (two-ledger wall).
-);
+) STRICT;  -- STRICT: enforces declared column types (no integer columns here).
 
 -- ---------------------------------------------------------------------------
 -- route_resolutions — immutable, content-addressed, write-once record of the
@@ -154,7 +176,12 @@ CREATE TABLE attempts (
 --     carry the composite spine; their values are pinned to the attempt row.
 -- ---------------------------------------------------------------------------
 CREATE TABLE route_resolutions (
-  route_resolution_sha256    TEXT PRIMARY KEY
+  -- RESIDUAL-1 (codex re-review, BLOCKER): explicit NOT NULL on the
+  -- content-addressed TEXT primary key. A non-INTEGER PRIMARY KEY accepts NULL
+  -- in a SQLite rowid table and the GLOB CHECK passes on NULL, so without this
+  -- a route_resolutions row with route_resolution_sha256 = NULL was ACCEPTED
+  -- (reproduced live), breaking the content-addressed write-once invariant.
+  route_resolution_sha256    TEXT PRIMARY KEY NOT NULL
                                CHECK (route_resolution_sha256 GLOB 'sha256:[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'),
   route_resolution_id        TEXT NOT NULL UNIQUE
                                CHECK (route_resolution_id GLOB '[a-z]*'
@@ -191,7 +218,7 @@ CREATE TABLE route_resolutions (
     REFERENCES attempts(run_id, dispatch_id, attempt_id)
   -- NOTE: deliberately NO evidence_trust_tier column. The capability score
   -- (advisory, L1->L3 only) NEVER becomes a trust tier here.
-);
+) STRICT;  -- STRICT: enforces declared column types (no integer columns here).
 
 -- ---------------------------------------------------------------------------
 -- run_event_log — the append-only OPERATIONAL ledger. One row per operational
@@ -269,6 +296,25 @@ CREATE TABLE run_event_log (
   CHECK (attempt_id IS NULL OR dispatch_id IS NOT NULL),
   CHECK (route_resolution_id IS NULL
          OR (dispatch_id IS NOT NULL AND attempt_id IS NOT NULL)),
+  -- RESIDUAL-2 (codex re-review, MAJOR): event-type required-field matrix.
+  -- The co-presence CHECKs above only force the spine columns to appear
+  -- TOGETHER; they do NOT require an event to carry the ids its type demands.
+  -- Without the matrix below a `route_resolved` event with NO
+  -- dispatch_id/attempt_id/route_resolution_id, and an `operator_decision`
+  -- with NULL operator_decision, were DDL-accepted (the YAML schema's
+  -- event-type allOf enforced them, the DDL did not). These table CHECKs are
+  -- the SQL-layer mirror of the run-state.schema.yaml `run_event` allOf
+  -- (L1 spec §3.1 event-type matrix); event_type names match the enum above
+  -- and the schema's `event_type` enum exactly.
+  CHECK (event_type != 'route_resolved'
+         OR (dispatch_id IS NOT NULL
+             AND attempt_id IS NOT NULL
+             AND route_resolution_id IS NOT NULL)),
+  CHECK (event_type NOT IN ('attempt_started','attempt_submitted',
+                            'attempt_succeeded','attempt_failed')
+         OR (dispatch_id IS NOT NULL AND attempt_id IS NOT NULL)),
+  CHECK (event_type != 'dispatch_created' OR dispatch_id IS NOT NULL),
+  CHECK (event_type != 'operator_decision' OR operator_decision IS NOT NULL),
   PRIMARY KEY (run_id, sequence),
   FOREIGN KEY (run_id) REFERENCES runs(run_id),
   -- COMPOSITE FK spine (B2): same-run dispatch / attempt only.
@@ -287,4 +333,5 @@ CREATE TABLE run_event_log (
   -- operational event is never strict-P3 evidence. There is NO evidence_receipts
   -- table in this store; evidence is the SEPARATE receipt inventory, linked only
   -- by shared ids.
-);
+) STRICT;  -- STRICT: enforces INTEGER typing on the ordering column `sequence`
+           -- (rejects sequence=0.5 etc.), the append-only / CAS ordering surface.
