@@ -53,11 +53,21 @@ each slice within its own per-team scope-lock. Mode label: `framework lifecycle`
 **HARD PREREQUISITE — do not start until ALL hold (verify first, halt if not):**
 1. Wave 0's five contracts are **board-cleared AND merged to `main`** (`git log origin/main` shows
    the W0-L1/L2/L3/L4/L5 freeze commits). Wave 1 builds against merged interfaces, not a branch.
-2. The attested GLM route is **operational** (`opencode` installed + `NEURALWATT_*` env present;
+2. **Every reused W0 worktree carries the FULL merged contract set, not just its own slice's.** A
+   reused worktree (wt-c1-state on `v2/c1-durable-state`, wt-c2-coverage on `v2/c2-coverage`,
+   wt-rp2-capability on `v2/rp2-capability`) was branched from `v2/schema-arch` and holds **only its
+   own** W0 contract — so C2 (needs L1+L2) and RP-2 (needs L3 + reads the others) would build against
+   a stale tree missing L1/L2/L3. Before dispatch, in **each** reused worktree: `git fetch origin`,
+   then rebase/merge its branch onto the post-Wave-0 `origin/main`, and **assert
+   `git merge-base --is-ancestor origin/main HEAD` succeeds** (all merged contracts present). A bare
+   `git merge-base HEAD origin/main` does NOT prove this — it only finds a common ancestor. Halt any
+   worktree that fails the `--is-ancestor` check.
+3. The attested GLM route is **operational** (`opencode` installed + `NEURALWATT_*` env present;
    `bash scripts/cli-probe.sh --output tokens.local.md` shows OpenCode healthy; a probe dispatch
    derives `attested-third-party`). Without it, D.2 boards can't reach 3 eligible providers — halt
    and surface (do NOT silently drop to provider-limited for the state-core slices).
-3. `git merge-base HEAD origin/main` verified (concurrent sessions can reposition branches).
+4. `git merge-base --is-ancestor origin/main HEAD` verified on the control checkout too (concurrent
+   sessions can reposition branches).
 
 **Authoritative inputs (read before dispatching):** `docs/v2/trackers/v2-execution-plan.md` §3
 (Wave 1 team table + split discipline), §4 (time model), §5 (boards + negative fixtures), §6
@@ -101,7 +111,10 @@ waiting for the others. Each slice flows independently:
 **scope-lock → Phase C author (Template 13) → D.2 review (03/04/05) + D.5 verify (15) → D.4
 fix-summary (Template 14) if needed → D.6 final-approval gate (Template 07; `verify-d6-gate.sh` over
 the slice's final-approval artifact) → integration merge (§6).** Light-track slices (RP-1b, I90,
-I66) take their lighter review closure instead of a full strict-P3 D.6 gate.
+I66) take a lighter **review** closure (no full strict-P3 board) but **still clear the D.6
+final-approval gate** before merge — light review replaces the *board*, **never** the structural
+D.6 gate. Docs/config slices satisfy D.6 with the appropriate evidence classes (`file-exists`,
+`grep-empty`, `grep-match`, `command-exit-0`), not `test-pass`.
 
 - **Spine vs lanes.** Only **C1-impl (T1 → Board A)** is on the critical spine (C3/C4 in later waves
   consume the *live* store). C2 and the six lanes (RP-1b, I92, I91, I90/I66, RP-2-probe,
@@ -268,15 +281,16 @@ Wave 1 is **done** when ALL hold:
 1. C1-impl, C2 cleared **Boards A/B** strict-P3 (`verify-lifecycle.sh --mode strict-p3` green, 3
    eligible families); I92 cleared **Board C**; RP-2-probe + RP-4-profile-hygiene cleared **Board
    D**; I91 cleared **Board F**; RP-1b + I90 + I66 cleared light/docs review.
-2. Each board slice (C1, C2, I92, RP-2, RP-4, I91) cleared its **D.6 final-approval gate**
-   (`verify-d6-gate.sh` green on its final-approval artifact) before merge.
+2. **Every slice (all eight, board AND light-track) cleared its D.6 final-approval gate**
+   (`verify-d6-gate.sh` green on its final-approval artifact) before merge — light review does not
+   waive the structural D.6 gate.
 3. All §5 negative fixtures exist and fail-closed.
 4. `bash scripts/verify-all.sh` green on the integrated tree; every existing receipt validates
    unchanged.
 5. The Wave-1 rows of `docs/v2/trackers/implementation.md` record verdicts + merge SHAs.
 6. I92 merged at a quiescent point and a post-merge smoke dispatch passed.
 
-On all five: emit the §9 report and **await merge authorization**. **Wave 2 (RP-2 cache write path,
+On all six: emit the §9 report and **await merge authorization**. **Wave 2 (RP-2 cache write path,
 RP-4 cache/run-state hygiene, I94 template) starts only after C1-impl is merged.**
 
 ### 9. Final report to the Meta Orchestrator
@@ -285,7 +299,7 @@ RP-4 cache/run-state hygiene, I94 template) starts only after C1-impl is merged.
 wave: 1 (build against frozen contracts)
 slices: { C1: <verdict+SHA>, C2: ..., RP-1b: ..., I92: ..., I91: ..., I90: ..., I66: ..., RP-2-probe: ..., RP-4-profile: ... }
 boards: { A: <strict_p3 true|false>, B: ..., C: ..., D: ..., F: ... }
-d6_gates: { C1: <pass|fail>, C2: ..., I92: ..., RP-2: ..., RP-4: ..., I91: ... }  # verify-d6-gate.sh per board slice
+d6_gates: { C1: <pass|fail>, C2: ..., I92: ..., RP-2: ..., RP-4: ..., I91: ..., RP-1b: ..., I90: ..., I66: ... }  # verify-d6-gate.sh per slice (ALL eight, incl. light-track)
 glm_attesting: <yes|no>                      # attested-third-party confirmed on the live probe
 negative_fixtures_present: <yes|no, list missing>
 verify_all: <green|failures>
