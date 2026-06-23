@@ -54,6 +54,181 @@ definitions:
       run_id MUST point at a run-state home record.
     $ref: "#/definitions/token"
 
+  # ---- BODY definitions authored by W0-L2 (additive coverage detail) ----
+
+  # git TREE object name (40-hex or 64-hex object id), recorded as data. This
+  # is a raw tree-ish object name, DISTINCT from the `sha256:`-prefixed content
+  # digests above. It exists so the diff-quiet predicate record can name the
+  # exact tree-ish endpoints it would diff (commit identity != code identity:
+  # a tree-ish names the code, a commit SHA names the commit).
+  git_object_name:
+    type: string
+    pattern: "^[0-9a-f]{40}([0-9a-f]{24})?$"
+
+  # A single code-only pathspec entry. The governed-code pathspec is the
+  # code-only review scope: docs and review-board/ are EXCLUDED (mirrors the
+  # `scripts/grep-code-only.sh` exclusions). Inclusions are plain pathspecs;
+  # exclusions are git's `:(exclude)` / `:!` magic pathspecs, recorded so the
+  # scope is reproducible and auditable, never inferred at gate time.
+  pathspec_entry:
+    type: string
+    minLength: 1
+
+  # The governed-code pathspec definition: the versioned, code-only scope over
+  # which coverage is computed. `pathspec_version` (frozen home field) pins
+  # WHICH version this is; this object records WHAT that version contains so
+  # the scope is self-describing and docs/review-board exclusion is explicit
+  # data, not implicit verifier behavior.
+  governed_code_pathspec:
+    type: object
+    required:
+      - pathspec_version
+      - include
+      - exclude
+    additionalProperties: false
+    properties:
+      pathspec_version:
+        description: |
+          Echo of the top-level `pathspec_version` token this definition
+          binds. MUST equal the manifest `pathspec_version` (cross-field
+          consistency is enforced semantically by the verifier, not here).
+        $ref: "#/definitions/token"
+      include:
+        description: Code-only inclusion pathspecs (the governed scope).
+        type: array
+        minItems: 1
+        uniqueItems: true
+        items:
+          $ref: "#/definitions/pathspec_entry"
+      exclude:
+        description: |
+          Exclusion pathspecs. MUST exclude docs and review-board/ so coverage
+          is code-only; recorded as data (e.g. ":(exclude)docs/**",
+          ":(exclude)review-board/**") rather than assumed by the gate.
+        type: array
+        minItems: 1
+        uniqueItems: true
+        items:
+          $ref: "#/definitions/pathspec_entry"
+
+  # Per-path coverage detail: one record per governed code path the board
+  # reviewed this round. This is the per-path face of `reviewed_tree_digest`:
+  # each governed path carries the blob/tree it was reviewed at, so coverage
+  # is auditable path-by-path, not only as one aggregate tree digest.
+  path_coverage_detail:
+    type: object
+    required:
+      - path
+      - reviewed
+    additionalProperties: false
+    properties:
+      path:
+        description: A governed code path (within the code-only pathspec).
+        $ref: "#/definitions/pathspec_entry"
+      reviewed:
+        description: |
+          Whether this governed path was covered by the board this round.
+          Coverage ADDS strictness: an unreviewed governed path is a coverage
+          gap, never a relaxation of strict_p3_core.
+        type: boolean
+      reviewed_blob_digest:
+        description: |
+          Content digest of the reviewed blob at this path (tree-bound, not
+          commit-bound). Optional per-path detail.
+        $ref: "#/definitions/sha256"
+
+  # The diff-quiet predicate RECORD. This records the SHAPE of the governed-
+  # path diff that the D.6 gate (Wave 1) will run; it is DATA here, NOT
+  # executed by W0-L2. The predicate is:
+  #   git diff --quiet <reviewed_commit> HEAD -- <code-only-pathspec>
+  # which passes (exit 0 / `quiet: true`) iff the governed code paths are
+  # UNCHANGED between the reviewed state and HEAD. This is `coverage_complete`'s
+  # input. Binding endpoints are recorded as tree-ish object names (code
+  # identity), with the commit SHA recorded only as an acknowledgment label —
+  # never as the identity coverage binds to.
+  diff_quiet_predicate:
+    type: object
+    required:
+      - reviewed_treeish
+      - target_treeish
+      - pathspec_version
+      - quiet
+    additionalProperties: false
+    properties:
+      reviewed_treeish:
+        description: |
+          The reviewed-state tree-ish endpoint of the diff (LHS). Code
+          identity, not commit identity. Mirrors `<reviewed_commit>` in the
+          predicate shape but binds to the TREE the board reviewed.
+        $ref: "#/definitions/git_object_name"
+      target_treeish:
+        description: |
+          The target endpoint of the diff (RHS), normally HEAD's tree at gate
+          time. Recorded so the predicate is reproducible.
+        $ref: "#/definitions/git_object_name"
+      pathspec_version:
+        description: |
+          The code-only pathspec version this diff is scoped to. MUST match
+          the manifest `pathspec_version`.
+        $ref: "#/definitions/token"
+      quiet:
+        description: |
+          Recorded outcome of `git diff --quiet ... -- <code-only-pathspec>`:
+          true iff the governed code paths are unchanged (exit 0). false means
+          governed code changed since review -> coverage gap. RECORDED as data
+          in W0-L2; the gate that COMPUTES and ENFORCES it is Wave 1.
+        type: boolean
+      changed_paths:
+        description: |
+          Optional list of governed code paths that differ between the
+          reviewed tree and the target (populated when `quiet` is false).
+        type: array
+        uniqueItems: true
+        items:
+          $ref: "#/definitions/pathspec_entry"
+
+  # The SHA-naming acknowledgment override RECORD (Section 13 / §9 SC-3 / §9).
+  # Recorded as DATA: an operator may name a governed-code SHA difference as
+  # benign, but the acknowledgment MUST resolve a coverage gap by EITHER
+  # re-review OR downgrade out of strict-P3 — it can NEVER preserve strict
+  # certification while bypassing coverage. The enum forbids a "preserve
+  # strict + bypass coverage" disposition structurally: there is no value for
+  # it. (The gate that consumes this is Wave 1; W0-L2 freezes the shape.)
+  sha_ack_override:
+    type: object
+    required:
+      - acknowledged_by
+      - reason
+      - acknowledged_at
+      - disposition
+    additionalProperties: false
+    properties:
+      acknowledged_by:
+        description: The operator/actor id naming the SHA difference benign.
+        type: string
+        minLength: 1
+      reason:
+        type: string
+        minLength: 1
+      acknowledged_at:
+        $ref: "#/definitions/timestamp"
+      disposition:
+        description: |
+          How the acknowledgment resolves the coverage gap. There is NO value
+          that preserves strict certification while bypassing coverage:
+            - re-review            -> trigger another review of changed paths
+            - downgrade-from-strict-p3 -> result drops out of strict-P3
+          Either path closes the gap; an unverified assertion never does.
+        type: string
+        enum:
+          - re-review
+          - downgrade-from-strict-p3
+
+  # ISO-8601 UTC timestamp (house style — mirror route-profile.schema.yaml).
+  timestamp:
+    type: string
+    pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+
 properties:
   schema_version:
     type: integer
@@ -93,9 +268,57 @@ properties:
       reproducible.
     $ref: "#/definitions/token"
 
-  # BODY authored by W0-L2 in its contract worktree
-  #   (per-path coverage detail, the diff-quiet predicate record against
-  #    HEAD, and any additive coverage-detail fields). The frozen home,
-  #    $id, the tree-binding fields, and the run_id FK to L1 above are NOT
-  #    to be changed by L2. GUARDRAIL: no `evidence_trust_tier` key may be
-  #    added at any level.
+  # ---- BODY authored by W0-L2 (additive coverage detail; never relaxes) ----
+  # The frozen home above ($id, required spine, run_id FK to L1, and the four
+  # tree-binding fields) is byte-stable; W0-L2 only ADDS the optional coverage
+  # detail below. GUARDRAIL: no `evidence_trust_tier` key at any level; no
+  # receipt-inventory reference (that is applied by wt-c1-state, not here).
+
+  governed_code_pathspec:
+    description: |
+      The versioned, code-only governed pathspec this round computed coverage
+      over (docs and review-board/ EXCLUDED). Pins WHAT `pathspec_version`
+      contains so coverage scope is self-describing and reproducible.
+    $ref: "#/definitions/governed_code_pathspec"
+
+  path_coverage:
+    description: |
+      Per-path coverage detail: which governed code paths the board reviewed
+      this round, tree-bound (per-path blob digests), not commit-bound. An
+      unreviewed governed path is a coverage GAP — coverage only adds
+      strictness; it never relaxes strict_p3_core.
+    type: array
+    uniqueItems: true
+    items:
+      $ref: "#/definitions/path_coverage_detail"
+
+  diff_quiet_predicate:
+    description: |
+      RECORD (data, not executed here) of the governed-path diff-quiet
+      predicate against HEAD:
+        git diff --quiet <reviewed_commit> HEAD -- <code-only-pathspec>
+      `quiet: true` iff governed code is unchanged since review. This is the
+      `coverage_complete` input. W0-L2 freezes the SHAPE; the D.6 GATE WIRING
+      that computes/enforces it is Wave 1.
+    $ref: "#/definitions/diff_quiet_predicate"
+
+  coverage_complete:
+    description: |
+      ADDITIVE D.6 closure result for this round. coverage_complete is true
+      iff the board reviewed the governed code being shipped (the diff-quiet
+      predicate is `quiet`, modulo a SHA-ack override that re-reviews or
+      downgrades). D.6 closure = `strict_p3_core AND coverage_complete`:
+      strictly STRONGER than strict_p3_core alone. coverage_complete can only
+      ADD strictness; it can NEVER relax, substitute for, or promote
+      strict_p3_core. This field carries NO strict_p3_core value and is not a
+      strict-P3 promotion surface.
+    type: boolean
+
+  sha_ack_override:
+    description: |
+      Optional SHA-naming acknowledgment override record. When governed code
+      changed but the difference is named benign, the override MUST resolve
+      the gap by re-review OR downgrade out of strict-P3 — it can NEVER
+      preserve strict certification while bypassing coverage (the disposition
+      enum has no value for that). Gate consumption is Wave 1.
+    $ref: "#/definitions/sha_ack_override"
