@@ -250,6 +250,24 @@ bash scripts/dispatch-family-review.sh \
   --phase B.1 --template-id 05-review-board-adversarial --template-version 1.0.0
 # --lens is the PLAIN role token (= intent.role); board identity is in the manifest /
 # --dispatch-id / --artifact-path, NEVER in --lens.
+
+# The attested-GLM reviewer (the 3rd eligible provider) uses a LITERAL model, NOT --model auto,
+# and its intent MUST carry the attestation or it resolves self-asserted-router (uncountable):
+bash scripts/dispatch-family-review.sh \
+  --family glm --model glm-5.2 --expected-cli opencode \
+  --lens peer \
+  --prompt-file <prompt-path> \
+  --dispatch-id wave0-L1-glm-peer \
+  --artifact-path review-board/v2-wave0-L1-B.1-glm-peer.md \
+  --intent-file manifest/v2-wave0-L1-dispatch-intent.yaml \
+  --result-file manifest/v2-wave0-L1-dispatch-result.yaml \
+  --append-receipt manifest/v2-wave0-L1-receipts.yaml \
+  --phase B.1 --template-id 03-review-board-peer --template-version 1.0.0
+# Matching intent entry MUST declare: family: glm, expected_model: glm-5.2, expected_cli: opencode,
+# advisory_only: false, evidence_trust_tier: attested-third-party,
+# route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1, plus the same-capture live_probe
+# binding. (The attestation exception waives --orchestrator-family for this literal model; a literal
+# --model on any OTHER family still requires --orchestrator-family == --family per P14.)
 ```
 
 4. **Emit the canonical VERIFICATION block** — `emit-strict-p3-commands.sh` prints *verification*
