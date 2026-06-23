@@ -37,6 +37,7 @@ bundle="$(cd "$here/.." && pwd)"
 schema="$bundle/manifest/coverage-manifest.schema.yaml"
 drift_manifest="$bundle/examples/coverage-drift-manifest.yaml"
 falsifier="$bundle/examples/v2-wave0-falsifier-b-coverage-fixture.py"
+injectivity="$bundle/examples/v2-wave0-l2-digest-injectivity-fixture.py"
 drift_fixture="$bundle/examples/d6-strict-fixture-coverage-drift.md"
 
 fail=0
@@ -53,6 +54,7 @@ require_file() {
 require_file "$schema" || true
 require_file "$drift_manifest" || true
 require_file "$falsifier" || true
+require_file "$injectivity" || true
 require_file "$drift_fixture" || true
 if [[ "$fail" -ne 0 ]]; then
   exit 1
@@ -92,6 +94,18 @@ if python3 "$falsifier"; then
   echo "verify-coverage: OK (Falsifier-B passed; strict_p3_core verdict set unchanged)"
 else
   echo "verify-coverage: FAILED — Falsifier-B fired or errored" >&2
+  fail=1
+fi
+
+# 3b. Digest-preimage injectivity (ChatGPT PR#106 P1): the canonical
+# review_scope_digest / tree-digest preimages must be INJECTIVE — distinct
+# inputs must never alias the same digest (length-prefixed scope, NUL-delimited
+# tree). Fail-closed if any crafted-collision pair aliases.
+echo "verify-coverage: running L2 digest-injectivity fixture"
+if python3 "$injectivity"; then
+  echo "verify-coverage: OK (digest preimages injective; no collision)"
+else
+  echo "verify-coverage: FAILED — digest preimage collision (non-injective)" >&2
   fail=1
 fi
 

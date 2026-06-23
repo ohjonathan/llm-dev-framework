@@ -56,6 +56,13 @@ below + filed follow-up issues):
 - **P3 #6 (L3 SC-2 "future work" drift) — FIXED.** L3 spec now says the SC-2 fixture ships + is
   verified in this freeze.
 
+**Round 2 (ChatGPT re-review @ c4fa4fbb) — cleanup done:** (a) the manifest `G-test-1` gates no
+longer *command* the unrunnable `verify-all.sh` — they now run the new **`scripts/verify-wave0-deterministic.sh`**
+wrapper (the runnable deterministic merge-evidence gate; exit 0 only if the checks actually verified);
+(b) the L2 digest-injectivity fixture is now also registered in `verify-coverage.sh` (so it runs in
+the deterministic gate, not only `verify-all.sh`); (c) the last stale "`verify-all`-green" shorthand in
+the recommendation section is relabeled "deterministic-subset green."
+
 ## What this freeze is / is not
 
 **Is:** the five v2 state contracts frozen as board-reviewed schemas + DDL + contract docs +
@@ -156,7 +163,9 @@ gap) were incorporated into the D.4 fixes before GLM was set aside.
 - Integration branch `v2/wave0-integration @ 67902bb6` (base `origin/main` 5b97135e).
 - Lineage: W0-T0 `v2/schema-arch` d7a13cad → contract worktrees v2/c1-durable-state, v2/c2-coverage,
   v2/rp2-capability (homes) → integrated → D.4 round-1 + round-2 → codex-anchored board.
-- `verify-all.sh` green; all §5 negative fixtures fail-closed; SC-7 proven.
+- Green on the **deterministic subset** (`scripts/verify-wave0-deterministic.sh` — the runnable
+  merge-evidence gate); all §5 negative fixtures fail-closed; SC-7 proven. (Full `verify-all.sh`
+  unrunnable here — F-D / #109.)
 
 ## Round-3 addendum (user-requested 3rd L1 round, 2026-06-23) — frozen tree now `9879ec04`
 
@@ -188,8 +197,9 @@ until the CLI environment is healthy (concurrent-session contention clears) and 
 
 ## Recommendation to the user (merge decision is yours)
 
-The contracts are materially hardened across 3 review rounds, `verify-all`-green, L3 clean, L2 peer
-Concur, and L1's converged DDL residuals closed + verified. The board cycle has hit the environment's
+The contracts are materially hardened across 3 review rounds, **deterministic-subset green**
+(`scripts/verify-wave0-deterministic.sh`), L3 clean, L2 peer Concur, and L1's converged DDL residuals
+closed + verified. The board cycle has hit the environment's
 ceiling (all external review CLIs unusable). Options:
 1. **Authorize merge to `main` recommendation-only** (recommended given the ceiling) — Wave 1 proceeds
    against the frozen, hardened contracts and discharges the documented Wave-1 enforcement

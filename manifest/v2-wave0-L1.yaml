@@ -85,7 +85,7 @@ smoke_checks:
     command: check-jsonschema --check-metaschema manifest/run-state.schema.yaml
     expect: exit-0
   - name: coverage/run-state fixtures + receipt inventory still validate
-    command: bash scripts/verify-all.sh
+    command: bash scripts/verify-wave0-deterministic.sh
     expect: exit-0
 regression_guards: []
 lifecycle_receipt_inventory_path: review-board/v2-wave0-L1-receipts.yaml
@@ -105,7 +105,7 @@ gate_prerequisites:
     subset (verify-schema / verify-frontmatter / verify-run-state / verify-coverage /
     verify-capability) plus per-bundle verify-family-dispatch --require-complete.'
   verification:
-    command: bash scripts/verify-all.sh
+    command: bash scripts/verify-wave0-deterministic.sh
     expect: exit-0
 - id: G-scope-1
   category: scope
