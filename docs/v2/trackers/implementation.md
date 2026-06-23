@@ -114,8 +114,13 @@ distinct eligible providers (GLM live-probe verified 2026-06-22). NOT provider-l
 | `W0-L3` | `manifest/capability-record.schema.yaml` body; hard wall — no `evidence_trust_tier`, no receipt-inventory write path. | `wt-rp2-capability` (`v2/rp2-capability`) | D | Concur 3/3 (clean) |
 
 **Freeze-gate verdict (2026-06-23) — RECOMMENDATION-ONLY.** Frozen tree: `v2/wave0-integration`
-@ `9879ec04` (base `origin/main` 5b97135e; freeze-gate held for a user-requested 3rd L1 round). `verify-all.sh` green; all §5 negative fixtures
-(SC-2 / SC-3a / SC-3b / SC-7 / SC-9 + no-restamp tamper + no-secrets-in-state) present and
+@ PR #106 head (base `origin/main` 5b97135e; 9879ec04 / 67902bb6 were historical intermediate
+freeze points; held for a user-requested 3rd L1 round + a ChatGPT-P1 L2 digest-injectivity fix).
+Green on the **deterministic subset** (verify-schema / verify-frontmatter / verify-run-state /
+verify-coverage / verify-capability + per-bundle verify-family-dispatch --require-complete); the
+FULL `verify-all.sh` is unrunnable-to-completion here (F-D: cli-probe agy-auth hang) and the
+live-agent probes skip/fail without creds — **full-suite green is NOT claimed**. All §5 negative
+fixtures (SC-2 / SC-3a / SC-3b / SC-7 / SC-9 + no-restamp tamper + no-secrets-in-state) present and
 fail-closed; SC-7 grandfathering proven (existing receipts validate unchanged, no restamping);
 reconciliation checkpoint passed.
 

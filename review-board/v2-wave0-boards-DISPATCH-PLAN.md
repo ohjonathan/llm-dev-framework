@@ -1,5 +1,35 @@
 # v2 Wave 0 — Boards A / B / D strict-P3 dispatch plan
 
+> **⚠️ ATTEMPTED / INITIAL strict-P3 plan — SUPERSEDED.** This document is the
+> *original* strict-P3 dispatch plan as drafted. It does **NOT** describe what
+> actually executed: strict-P3 was unreachable on this host, so the boards ran
+> **codex-anchored recommendation-only** instead. For the authoritative record of
+> what ran, see the freeze-gate report. The original plan body below is retained
+> only as the historical attempted plan; do not read it as the execution record.
+
+## Actual execution record
+
+Strict-P3 was **unreachable**: gemini was auth-dead (F-A gemini-auth-dead) and
+the attested-GLM route was blocked (F-B AGY I92 hang, F-C route_redaction
+false-positive). The full `verify-all.sh` is additionally **unrunnable to
+completion on this host** (F-D: `cli-probe.sh`'s `agy auth status` hangs with no
+timeout). So instead of the 12-dispatch 3-family strict-P3 plan below, the boards
+ran **codex-anchored recommendation-only**:
+
+- **Per board:** codex **peer** + codex **adversarial** (phase B.1, two B.1
+  artifacts per board, one family) + codex **verifier** (D.5).
+- **L3 (Board D):** Concur ×3.
+- **L2 (Board B):** peer Concur.
+- **L1 (Board A):** hardened across 3 D.4 rounds.
+- Dispatch artifacts / receipts live under **`review-board/`** (NOT
+  `manifest/...dispatch-*` as the original plan paths below state).
+- **Strict lifecycle verification is NOT claimed.** Green is established
+  recommendation-only, via per-bundle `verify-family-dispatch --require-complete`
+  plus the deterministic check subset (`verify-schema` / `verify-frontmatter` /
+  `verify-run-state` / `verify-coverage` / `verify-capability`).
+
+---
+
 Run order for the **orchestrator** (the worker that authored these files does
 NOT run dispatches and does NOT commit). 12 dispatches total: Board A
 (`v2-wave0-L1`) B.1 ×3 then D.5; Board B (`v2-wave0-L2`) B.1 ×3 then D.5;
@@ -15,8 +45,7 @@ filename, never in the lens/role.
 ## Pre-flight
 
 - Run from the integration worktree root
-  (`/Users/jonathanoh/Developer/workspaces/wt-integration`, branch
-  `v2/wave0-integration`).
+  (`<repo-worktree-root>`, branch `v2/wave0-integration`).
 - **glm adversarial rows only:** source Neuralwatt creds first —
   `source .llm-dev/neuralwatt.env` — so `NEURALWATT_BASE_URL` /
   `NEURALWATT_API_KEY` are exported for the attested OpenCode route. The glm

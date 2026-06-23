@@ -214,8 +214,10 @@ wall, §5.9 Diagram D3, §11 invariant 6, O2; W0-T0 §6):
 A capability score can recommend a route for a role and CAP what that route may
 claim (via `policy_caps` ceilings); it can **never promote** a route's trust
 tier. (SC-2's negative fixture — a maximal score on a `self-asserted-router`
-route still resolving non-strict — is exercised in a later round; the SHAPE
-frozen here is what makes that fixture's outcome structurally guaranteed.)
+route still resolving non-strict — is shipped and verified in this freeze
+(`examples/v2-wave0-capability-no-promote-fixture.py`, one of the two wall
+fixtures); the SHAPE frozen here is what makes that fixture's outcome
+structurally guaranteed.)
 
 ## 4. L1 → L3 directionality (advisory only)
 

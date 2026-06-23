@@ -16,7 +16,7 @@ requires explicit user authorization (M-A4). NOT auto-merged.**
 
 ```
 wave: 0 (contract freeze)
-frozen_tree: v2/wave0-integration @ 67902bb6   # all 5 contracts D.4-fixed + board + verify-all green
+frozen_tree: v2/wave0-integration = PR #106 head   # contract content through the ChatGPT-P1 L2 digest fix; intermediate freeze points were 67902bb6 (D.4) and 9879ec04 (L1 round-3) — those SHAs are historical, NOT the current head
 contracts_frozen: [W0-L1, W0-L2, W0-L3, W0-L4, W0-L5]
 board_verdicts:
   A (W0-L1 run-state + W0-L4 receipt-binding): round-3 hardened (see Round-3 addendum); recommendation-only
@@ -33,13 +33,47 @@ ready_for_wave_1: conditional   # see "What this freeze is / is not"
 merge_decision: awaiting-user-authorization
 ```
 
+## External review (ChatGPT, PR #106 @ 499fc968) — dispositions
+
+ChatGPT reviewed the PR and recommended holding the freeze until the L2 digest issue is fixed and the
+evidence is relabeled. Dispositions (the three evidence lanes ChatGPT asked for are now explicit:
+**attempted plan** → `review-board/v2-wave0-boards-DISPATCH-PLAN.md` banner; **actual evidence
+accepted** → this report + the per-bundle/deterministic checks; **known framework defects** → F-A..F-D
+below + filed follow-up issues):
+- **P1 #1 (L2 digest non-injective) — FIXED.** Length-prefixed `review_scope_digest` + NUL-delimited
+  tree digests (injective by construction); new `examples/v2-wave0-l2-digest-injectivity-fixture.py`
+  proves the reviewer's two collision cases now differ + witnesses the old encoding collided.
+- **P1 #2 (overstated "verify-all green") — FIXED (relabel).** This report, the tracker, and the
+  manifest `G-test-1` gates now state the freeze rests on the deterministic subset + explicitly
+  failed/unrunnable probes, not a full-suite green (see the Verification caveat below).
+- **P2 #3 (stale strict-P3 DISPATCH-PLAN + manifests) — FIXED.** DISPATCH-PLAN banner marks it the
+  superseded attempted plan + an actual-execution-record; manifest `G-verdict-1` gates relabeled to
+  codex-anchored recommendation-only (`gte:2` B.1 codex artifacts, not `gte:3` families).
+- **P2 #4 (stale SHA provenance) — FIXED.** §9 `frozen_tree` now names the PR head + flags 67902bb6 /
+  9879ec04 as historical intermediate points.
+- **P2 #5 (cli-probe agy-auth hang / r27 PATH) — TRACKED as F-D** (not fixed in this contract-scoped
+  PR; follow-up framework issue, since editing `cli-probe.sh` is out of the Wave-0 contract scope).
+- **P3 #6 (L3 SC-2 "future work" drift) — FIXED.** L3 spec now says the SC-2 fixture ships + is
+  verified in this freeze.
+
 ## What this freeze is / is not
 
 **Is:** the five v2 state contracts frozen as board-reviewed schemas + DDL + contract docs +
-negative fixtures, `verify-all.sh` green, SC-7 grandfathering proven, all hard-walls intact
-(two-ledger wall, write-once `route_resolution`, L3 no-`evidence_trust_tier`/no-receipt-FK,
-coverage-never-relaxes-`strict_p3_core`). Two D.4 fix rounds hardened the contracts substantially
-against real board findings.
+negative fixtures, **green on the deterministic verification subset** (`verify-schema` /
+`verify-frontmatter` / `verify-run-state` / `verify-coverage` / `verify-capability` + per-bundle
+`verify-family-dispatch --require-complete`, all confirmed by the external reviewer too), SC-7
+grandfathering proven, all hard-walls intact (two-ledger wall, write-once `route_resolution`, L3
+no-`evidence_trust_tier`/no-receipt-FK, coverage-never-relaxes-`strict_p3_core`). Two D.4 fix rounds
++ a round-3 L1 hardening + the ChatGPT-P1 L2 digest-injectivity fix hardened the contracts
+substantially against real review findings.
+
+**Verification caveat (honest):** the FULL `verify-all.sh` is **NOT verifiably green at the PR head**
+on this host — it is unrunnable to completion (F-D: `cli-probe.sh`'s `agy auth status` hangs with no
+timeout), and the live-agent probes (`model-routing-neuralwatt-opencode-live-probe.py`,
+`model-routing-strict-p3-attestation-fixture.py`) SKIP/fail without live creds. The freeze
+recommendation rests ONLY on the deterministic subset above + the explicitly failed/unrunnable
+probes — not on a full-suite green. (Full `verify-all` was last green at `5e3bc46c`, before F-D
+manifested.)
 
 **Is not:** strict-P3 certified. This is **recommendation-only** (`merge_authority:
 recommendation_only`, `strict_p3_certified: false`) — see provider reality below — **with residual
