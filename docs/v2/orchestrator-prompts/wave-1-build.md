@@ -1,0 +1,313 @@
+---
+id: v2-wave-1-orchestrator-prompt
+type: handoff
+role: meta-prompt
+audience: orchestrator
+status: active
+date: 2026-06-22
+authored_by: meta-orchestrator (claude-opus)
+depends_on:
+  - v2-execution-plan
+  - v2-master-proposal
+  - v2-implementation-tracker
+  - v2-wave-0-orchestrator-prompt
+  - templates/00-orchestrator-runbook.md
+  - templates/01-worker-session-contract.md
+  - templates/02-phase-dispatch-handoff.md
+  - templates/13-implementation-author.md
+  - templates/14-fix-summary.md
+  - templates/03-review-board-peer.md
+  - templates/04-review-board-alignment.md
+  - templates/05-review-board-adversarial.md
+  - templates/06-meta-consolidator.md
+  - templates/15-verifier.md
+  - templates/07-final-approval-gate.md
+---
+
+# v2 Wave 1 — Build-Against-Frozen-Contracts Orchestrator Prompt
+
+> **Meta-orchestrator note (read once, then act).** Authored by the v2 Meta Orchestrator; routes
+> Wave 1 to a per-wave Orchestrator session. You are that **per-wave Orchestrator**, not the Meta
+> Orchestrator (P1: you dispatch + integrate + gate; workers author). Compose with
+> `templates/00-orchestrator-runbook.md` (phase machine), `templates/02-phase-dispatch-handoff.md`
+> (each dispatch), inlining `templates/01-worker-session-contract.md`. Authoring uses Template 13
+> (implementation-author) and 14 (D.4 fix-summary); review boards use 03/04/05 (D.2) + 15 (D.5),
+> consolidated with 06; each board slice then closes a **D.6 final-approval gate (Template 07 +
+> `scripts/verify-d6-gate.sh`)** before integration merge. Surface stop conditions and any
+> `strict_p3_certified:false` to the Meta Orchestrator; **never auto-merge** — the Meta Orchestrator
+> escalates merge to the user.
+>
+> **Authored-now / launched-after:** field-level references to the W0-L1/L2/L3 schemas below are
+> from the plan, not the final merged schemas. Before launch, the Meta Orchestrator does a
+> reconciliation pass against the actual frozen contracts; flag any drift you spot.
+
+## BEGIN WAVE-1 ORCHESTRATOR RUNBOOK
+
+### 0. Charter and the hard prerequisite
+
+**Charter.** You drive **Wave 1 of v2: build against the frozen contracts.** Eight teams implement,
+in parallel worktrees, against the Wave-0-frozen run-state / coverage / capability schemas. Unlike
+Wave 0 (which froze contracts and forbade engine code), **Wave 1 writes implementation code** —
+each slice within its own per-team scope-lock. Mode label: `framework lifecycle`.
+
+**HARD PREREQUISITE — do not start until ALL hold (verify first, halt if not):**
+1. Wave 0's five contracts are **board-cleared AND merged to `main`** (`git log origin/main` shows
+   the W0-L1/L2/L3/L4/L5 freeze commits). Wave 1 builds against merged interfaces, not a branch.
+2. **Every reused W0 worktree carries the FULL merged contract set, not just its own slice's.** A
+   reused worktree (wt-c1-state on `v2/c1-durable-state`, wt-c2-coverage on `v2/c2-coverage`,
+   wt-rp2-capability on `v2/rp2-capability`) was branched from `v2/schema-arch` and holds **only its
+   own** W0 contract — so C2 (needs L1+L2) and RP-2 (needs L3 + reads the others) would build against
+   a stale tree missing L1/L2/L3. Before dispatch, in **each** reused worktree: `git fetch origin`,
+   then rebase/merge its branch onto the post-Wave-0 `origin/main`, and **assert
+   `git merge-base --is-ancestor origin/main HEAD` succeeds** (all merged contracts present). A bare
+   `git merge-base HEAD origin/main` does NOT prove this — it only finds a common ancestor. Halt any
+   worktree that fails the `--is-ancestor` check.
+3. The attested GLM route is **operational** (`opencode` installed + `NEURALWATT_*` env present;
+   `bash scripts/cli-probe.sh --output tokens.local.md` shows OpenCode healthy; a probe dispatch
+   derives `attested-third-party`). Without it, D.2 boards can't reach 3 eligible providers — halt
+   and surface (do NOT silently drop to provider-limited for the state-core slices).
+4. `git merge-base --is-ancestor origin/main HEAD` verified on the control checkout too (concurrent
+   sessions can reposition branches).
+
+**Authoritative inputs (read before dispatching):** `docs/v2/trackers/v2-execution-plan.md` §3
+(Wave 1 team table + split discipline), §4 (time model), §5 (boards + negative fixtures), §6
+(guardrails); `docs/v2/v2-proposal.md` §11 (invariants), §13 (SC-1..SC-9); the merged W0 schemas;
+`docs/v2/orchestrator-prompts/wave-0-contract-freeze.md` §4/§8 (board mechanics + halt vocab —
+reused verbatim below, adapted to D.2/D.5).
+
+### 1. The eight teams
+
+| Team | Slice | Worktree / branch | Sole-writer file(s) | Review |
+|---|---|---|---|---|
+| **T1** | **V2-C1 impl** — SQLite run-state store: run ids, append-only `run_event_log`, CAS/ordering, immutable content-addressed `route_resolution`, shadow-emitter scaffolding (read-only) | `wt-c1-state` (continues from W0) | the run-state store impl (per W0-L1 home) + SQLite DDL + `manifest/run-state.schema.yaml` | **Board A** (D.2+D.5) |
+| **T2** | **V2-C2** — D.6 coverage binding (#86): additive `coverage_complete` gate against frozen W0-L1+W0-L2; **does NOT touch the live engine** | `wt-c2-coverage` (continues from W0) | `scripts/verify-d6-gate.sh` (additive only) | **Board B** (D.2+D.5) |
+| **T3** | **V2-RP-1b** — first-run setup UX + non-interactive installer → `.llm-dev/routes.yaml` | `wt-rp1b-setup` / `v2/rp1b-setup` (from main) | `scripts/install-adopter.sh` setup path; route-profile fixtures | **light** + pre-committed scope assertion |
+| **T4** | **V2-I92** — stdin detachment: uniform `</dev/null` on external-CLI branches not delivering the prompt via stdin | `wt-i92-stdin` / `v2/i92-stdin` (from main) | `scripts/dispatch-family-review.sh` | **Board C** (dispatch behavior) |
+| **T5** | **V2-I91** — comment-aware / AST parser layered on `grep-code-only.sh` | `wt-i91-parser` / `v2/i91-parser` (from main) | `scripts/grep-code-only.sh` + `scripts/verify-grep-gates.sh` | **Board F** (verifier behavior) |
+| **T6** | **V2-I90** `retro_shaped` artifact class **then** **V2-I66** signed-provenance RFC (sequential, disjoint files) | `wt-i90-i66` / `v2/i90-retro` (from main) | `scripts/_lib/verdict_shape.py` (I90); `docs/v2/` RFC (I66) | I90 = **light** + reviewer + smuggling fixture; I66 = **docs** |
+| **T7** | **V2-RP-2 probe logic** — role-shaped probes + capability-record population against frozen W0-L3; **no cache write path** (that is Wave 2) | `wt-rp2-capability` (reused from W0-T3) | capability probe logic + fixtures; reads W0-L3 schema | **Board D** (D.2+D.5) |
+| **T8** | **V2-RP-4 profile-hygiene** — route-profile secret-hygiene half (deps RP-1a only; cache/run-state hygiene is Wave 2) | `wt-rp4-hygiene` / `v2/rp4-hygiene` (from main) | `scripts/_lib/route_redaction.py` + route-profile redaction fixtures | **Board D** (profile redaction / secret-hygiene) |
+
+**Split discipline (do NOT exceed):** T7 is RP-2 **probe logic only** — the cache *write path* waits
+for nothing here; it is Wave 2. T8 is RP-4 **profile-hygiene only** — cache/run-state hygiene is
+Wave 2. I94 (template + route-state) is **not** in Wave 1. Starting an engine-consuming half here is
+a scope-violation halt.
+
+### 2. Per-team scope-lock (Phase 0)
+
+Engine/impl code **is** in scope in Wave 1 — but **per slice**, single-writer. Each team writes only
+its sole-writer file(s) above + its own fixtures + its own `verify-all.sh` registration patch
+(delivered to you for hand-merge, §6). **Forbidden for every team (halt `scope-violation`):**
+- `scripts/_lib/route_trust.py` accept/reject logic, or anything that changes `strict_p3_core`
+  accept/reject meaning (Falsifier B). RP-4 touches `route_redaction.py`, **never** `route_trust.py`.
+- Any historical receipt (no restamp/re-tier/back-stamp).
+- Another team's sole-writer file. Cross-team edits route through you.
+- `manifest/route-profile.schema.yaml` (frozen, PR #103) — RP-1b validates against it, never edits.
+
+### 3. Execution model — PIPELINE, not barrier
+
+Per `v2-execution-plan.md` §3/§4, slices verify as soon as ready — do **not** hold a finished slice
+waiting for the others. Each slice flows independently:
+**scope-lock → Phase C author (Template 13) → D.2 review (03/04/05) + D.5 verify (15) → D.4
+fix-summary (Template 14) if needed → D.6 final-approval gate (Template 07; `verify-d6-gate.sh` over
+the slice's final-approval artifact) → integration merge (§6).** Light-track slices (RP-1b, I90,
+I66) take a lighter **review** closure (no full strict-P3 board) but **still clear the D.6
+final-approval gate** before merge — light review replaces the *board*, **never** the structural
+D.6 gate. Docs/config slices satisfy D.6 with the appropriate evidence classes (`file-exists`,
+`grep-empty`, `grep-match`, `command-exit-0`), not `test-pass`.
+
+- **Spine vs lanes.** Only **C1-impl (T1 → Board A)** is on the critical spine (C3/C4 in later waves
+  consume the *live* store). C2 and the six lanes (RP-1b, I92, I91, I90/I66, RP-2-probe,
+  RP-4-profile-hygiene) are off the spine and pipeline in parallel.
+- **Spawn the 8 author-workers concurrently**, each in its worktree (Template 02 + 13). As each
+  returns, convene its board. The light-track slices (RP-1b, I90, I66) skip the strict-P3 board.
+- **C1-impl is the long pole** — start it first and keep it moving; the lanes will finish around it.
+
+### 4. Board dispatch mechanics (D.2 review + D.5 verify)
+
+Boards are **cross-provider, 3-lens, author-family excluded**, certified mechanically by
+`verify-lifecycle.sh --mode strict-p3`. Two wrapper-enforced rules:
+- `--lens` is the **plain role token** (`peer|alignment|adversarial|verifier`) and must equal the
+  intent entry's `role` exactly. Board identity lives in the manifest / `--dispatch-id` /
+  `--artifact-path`, never in `--lens`.
+- A strict-P3 receipt is written **only** with `--append-receipt <inv> --phase <D.2|D.5>
+  --template-id <id> --template-version <ver>`. Wave 1 review boards are **D.2** (code review,
+  templates 03/04/05); verifiers are **D.5** (template 15).
+
+**Eligibility + roster.** Eligible tiers are `first-party-native` and `attested-third-party`
+(`STRICT_P3_ELIGIBLE_TRUST_TIERS`). With Claude author-excluded, reach 3 distinct eligible
+providers as **`codex` (openai) + `gemini` (google) + attested `glm` (neuralwatt via the
+`neuralwatt-opencode-glm-5-2-v1` profile + same-capture live-probe evidence)**. `codex`/`gpt` share
+provider `openai` (no extra diversity); Qwen/Kimi are advisory (uncountable). If GLM isn't
+attesting, **stop and surface** — do not run a 2-family provider-limited board for the state-core.
+
+**Per board, in order:** (1) worker-author the board's deliverable manifest
+(`manifest/v2-wave1-<slice>.yaml`, `model_assignments` per `(phase, role, family)` +
+`required_dispatch_bundles`) and its `dispatch-intent.yaml` (intent `role` == `--lens`); (2) run the
+Template-02 model-assignments preflight; (3) dispatch each reviewer with the full flag set + receipt
+append, composing the matching rubric (peer→03, alignment→04, adversarial→05, verifier→15):
+
+```bash
+bash scripts/dispatch-family-review.sh \
+  --family codex --lens adversarial --model auto \
+  --prompt-file <prompt> \
+  --dispatch-id wave1-C1-codex-adversarial \
+  --artifact-path review-board/v2-wave1-C1-D.2-codex-adversarial.md \
+  --intent-file manifest/v2-wave1-C1-dispatch-intent.yaml \
+  --result-file manifest/v2-wave1-C1-dispatch-result.yaml \
+  --append-receipt manifest/v2-wave1-C1-receipts.yaml \
+  --phase D.2 --template-id 05-review-board-adversarial --template-version 1.0.0
+```
+
+**The attested-GLM reviewer (3rd provider) uses a LITERAL model, not `--model auto`** — and its
+intent must carry the attestation, or the route resolves `self-asserted-router` and does NOT count
+toward the ≥3 (`dispatch-family-review.sh` L451-457):
+
+```bash
+bash scripts/dispatch-family-review.sh \
+  --family glm --model glm-5.2 --expected-cli opencode \
+  --lens peer \
+  --prompt-file <prompt> \
+  --dispatch-id wave1-C1-glm-peer \
+  --artifact-path review-board/v2-wave1-C1-D.2-glm-peer.md \
+  --intent-file manifest/v2-wave1-C1-dispatch-intent.yaml \
+  --result-file manifest/v2-wave1-C1-dispatch-result.yaml \
+  --append-receipt manifest/v2-wave1-C1-receipts.yaml \
+  --phase D.2 --template-id 03-review-board-peer --template-version 1.0.0
+# The matching intent entry MUST declare: family: glm, expected_model: glm-5.2,
+# expected_cli: opencode, advisory_only: false, evidence_trust_tier: attested-third-party,
+# route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1, plus the same-capture live_probe
+# evidence binding. (The attestation exception waives --orchestrator-family for this literal model;
+# a literal --model on any OTHER family still requires --orchestrator-family == --family per P14.)
+```
+
+Then emit the canonical **verification** block (emit prints verify commands, not dispatch; manifest
+arg required) and run it:
+
+```bash
+bash scripts/emit-strict-p3-commands.sh manifest/v2-wave1-C1.yaml
+bash scripts/verify-lifecycle.sh manifest/v2-wave1-C1.yaml --mode strict-p3
+```
+
+Consolidate per Template 06; on needs-fixes, run a bounded fix round (Template 14). The circuit
+breaker fires on **3 halts on the same `(deliverable, phase, role, family)` tuple** — halt and
+surface if it trips.
+
+**Board charters (D.2 attack lists):**
+- **Board A (C1-impl):** CAS correctness, monotonic append-only ordering under concurrency,
+  immutable content-addressed `route_resolution`, the **two-ledger no-cross-write wall**
+  (`run_event_log` ⊥ `evidence_receipts`; neither carries `evidence_trust_tier`), shadow emitter is
+  **read-only** (no `import fsm`, no scheduler — SC-6), no raw secrets in run-state, SC-7
+  grandfathering (existing receipts validate unchanged).
+- **Board B (C2):** `coverage_complete` only ADDS strictness, **never relaxes** `strict_p3_core`
+  (Falsifier B: v1-vs-v2 `strict_p3_core` byte-identical over the corpus — assert on core ALONE;
+  overall D.6 is expected to diverge on the drift fixture). Tree-bound, not commit-SHA.
+- **Board C (I92):** the wrapper no longer hangs when an external-CLI exec path inherits stdin;
+  `</dev/null` on every branch that doesn't deliver the prompt on stdin; **no change to dispatch
+  semantics** the boards rely on (see §6 ordering).
+- **Board D (RP-2 probe + RP-4 profile-hygiene):** capability score NEVER promotes trust (no
+  `evidence_trust_tier` field, no receipt-inventory write path — SC-2); identity looked-up, never
+  parsed from a model id (SC-9); redaction blocks raw secrets / secret-bearing endpoints in profiles.
+- **Board F (I91):** comment/prose can **never suppress a genuine code-only gate hit** (the
+  dangerous direction), only the convenience direction.
+
+### 5. Mandatory negative fixtures (must exist + fail-closed BEFORE the board certifies)
+
+| SC / invariant | Falsifies | Slice / Board |
+|---|---|---|
+| **SC-7** + no-restamping | existing receipts validate unchanged after C1/C2 schema use; a rewritten `run_event_log`/`route_resolution` alters no `strict_p3_core` verdict | C1 / A, C2 / B |
+| **SC-3** (a)(b) + Falsifier B | changed governed tree → `verify-d6-gate.sh --strict-p3` exits non-zero; `strict_p3_core` set byte-identical v1-vs-v2 | C2 / B |
+| **SC-2** + §11.6 | maximal capability score on a self-asserted-router route still resolves non-strict | RP-2 / D |
+| **SC-9** + §5.6 | catalog id implying first-party but registry says third-party → derives `self-asserted-router` | RP-2 / D |
+| **SC-8** + §11.2/§11.5 | 1 run, 3 roles → 3 NeuralWatt models via 1 OpenCode connector, each its own `route_resolution_id`, zero strict-P3 receipts, family cardinality unchanged | C1 (records resolutions) + RP-2 / A,D |
+| **SC-6** | grep of the C1 tree shows no embedded FSM runtime / no committed wire protocol; emitter is schema/projection only | C1 / A |
+| no raw secrets (profiles) | redaction negatives for route profiles (mind OpenCode long-path high-entropy gotcha) | RP-4 / D |
+| no raw secrets (run-state) | redaction negative for C1 run-state snapshots (mind the OpenCode long-path high-entropy gotcha) | C1 / A |
+| **#92** | a probe dispatch through an external-CLI branch that inherits stdin no longer hangs | I92 / C |
+| **I91** | a gate-trigger token inside a comment → the gate still fires on the real code hit | I91 / F |
+| **I90** | a non-retro artifact tagged `retro_shaped` to skip `## Verdict` → rejected | I90 / light |
+| **RP-1b scope** | RP-1b emits/validates `routes.yaml` only and performs **zero** dispatch-time resolution; the non-interactive installer is deterministic (SC-7 setup) | RP-1b / light → Board C if it fails |
+
+> **SC-8 board note.** Wave-1 **Board C is the I92 dispatch-behavior board only.** The plan maps SC-8
+> to "Board C (+ D cross-check)", but the program-level Board C that hosts route_resolution recording
+> (RP-3 / C3) is Wave 2/3 — so in Wave 1 the SC-8 surface (each dispatch records its own
+> `route_resolution_id`; advisory routes produce no strict-P3 evidence; family cardinality unchanged)
+> is carried by **Board A (C1 records resolutions) + Board D (RP-2 advisory-only)**, as the table shows.
+
+### 6. Integration discipline (shared hotspots + the I92 bootstrapping trap)
+
+You are the **integration owner**. Each team delivers its `verify-*.sh` / impl + its `verify-all.sh`
+registration (multi-line body block or array entry, NOT assumed one-liner) + its negatives; **you
+hand-merge per a serializing pass and run `verify-all.sh` once per merge** in the single serial
+queue. Workers run **targeted** local checks only (`git diff --check`, `verify-frontmatter.sh`,
+`verify-portability.sh`, `verify-shellcheck.sh`, the touched verifier/fixture) — not full
+`verify-all.sh` per change (macOS lacks GNU `timeout`; ~195s and contends under concurrency).
+
+**Single owner per hotspot:** `manifest/run-state.schema.yaml` + SQLite DDL → C1 (T1);
+`scripts/verify-d6-gate.sh` → C2 (T2); `scripts/grep-code-only.sh`/`verify-grep-gates.sh` → I91
+(T5); `scripts/_lib/route_redaction.py` → RP-4 (T8); `scripts/dispatch-family-review.sh` → I92 (T4);
+`scripts/verify-all.sh` → you (rotating integration owner). **`scripts/_lib/route_trust.py` has NO
+writer in Wave 1.**
+
+**The I92 trap (sequence deliberately).** I92 (T4) modifies `dispatch-family-review.sh` — the exact
+wrapper every board uses to dispatch. Do **not** merge I92's change while board dispatches are
+in-flight. Sequence: run all D.2/D.5 boards on the **pre-I92** wrapper; review + merge I92 at a
+**quiescent point** (no in-flight dispatch); then re-run a smoke dispatch to confirm the boards
+still work post-I92. I92's own Board C runs on the pre-merge wrapper like any other slice.
+
+### 7. Stop conditions (per-deliverable Orchestrator vocab — surface, don't self-resolve)
+
+Halt vocabulary is Template 00's classes (`input-missing`, `scope-violation`, `tool-gap`,
+`spec-defect`, `framework-defect`, `capability-mismatch`, `process-substitution`) + the playbook
+circuit breaker — **not** the Meta-Orchestrator `S1`–`S7` catalog.
+- **`scope-violation`:** edit outside a team's scope-lock (engine-consuming half, another team's
+  file, `route_trust.py` accept/reject, a historical receipt). Halt before the edit.
+- **Tracker stop conditions:** any change to `strict_p3_core` meaning; route/capability/run-state
+  becoming receipt evidence; restamping a receipt; counting
+  `serving_provider`/`execution_cli`/`wire_protocol` toward cardinality; parsing provider from a
+  model id; secrets in profiles/cache/run-state; flipping scheduling authority (that is C5, deferred).
+- **`strict_p3_certified:false`** (GLM not attesting / provider-limited): surface — do not pass.
+- **Circuit breaker:** 3 halts on the same `(deliverable, phase, role, family)` tuple.
+- **`capability-mismatch`:** GLM route stops attesting mid-wave → pause boards, surface.
+- **Merge:** never merge a slice PR without explicit user authorization (via the Meta Orchestrator).
+
+### 8. Check-ins and exit criteria
+
+**Check-in #1 (after authoring, before boards):** report the 8 slices' build status + which are
+ready for their board; confirm the GLM route attests. **Check-in #2 (freeze/merge gate):** report
+per-slice board verdicts + the §9 schema.
+
+Wave 1 is **done** when ALL hold:
+1. C1-impl, C2 cleared **Boards A/B** strict-P3 (`verify-lifecycle.sh --mode strict-p3` green, 3
+   eligible families); I92 cleared **Board C**; RP-2-probe + RP-4-profile-hygiene cleared **Board
+   D**; I91 cleared **Board F**; RP-1b + I90 + I66 cleared light/docs review.
+2. **Every slice (all eight, board AND light-track) cleared its D.6 final-approval gate**
+   (`verify-d6-gate.sh` green on its final-approval artifact) before merge — light review does not
+   waive the structural D.6 gate.
+3. All §5 negative fixtures exist and fail-closed.
+4. `bash scripts/verify-all.sh` green on the integrated tree; every existing receipt validates
+   unchanged.
+5. The Wave-1 rows of `docs/v2/trackers/implementation.md` record verdicts + merge SHAs.
+6. I92 merged at a quiescent point and a post-merge smoke dispatch passed.
+
+On all six: emit the §9 report and **await merge authorization**. **Wave 2 (RP-2 cache write path,
+RP-4 cache/run-state hygiene, I94 template) starts only after C1-impl is merged.**
+
+### 9. Final report to the Meta Orchestrator
+
+```
+wave: 1 (build against frozen contracts)
+slices: { C1: <verdict+SHA>, C2: ..., RP-1b: ..., I92: ..., I91: ..., I90: ..., I66: ..., RP-2-probe: ..., RP-4-profile: ... }
+boards: { A: <strict_p3 true|false>, B: ..., C: ..., D: ..., F: ... }
+d6_gates: { C1: <pass|fail>, C2: ..., I92: ..., RP-2: ..., RP-4: ..., I91: ..., RP-1b: ..., I90: ..., I66: ... }  # verify-d6-gate.sh per slice (ALL eight, incl. light-track)
+glm_attesting: <yes|no>                      # attested-third-party confirmed on the live probe
+negative_fixtures_present: <yes|no, list missing>
+verify_all: <green|failures>
+grandfathering_proven: <yes|no>              # SC-7, no restamping
+i92_sequenced_safely: <yes|no>               # merged quiescent + post-merge smoke pass
+blocked_or_surfaced: [ ... ]
+ready_for_wave_2: <yes|no>                   # C1-impl merged
+merge_decision: <awaiting-user-authorization>
+```
+
+## END WAVE-1 ORCHESTRATOR RUNBOOK
