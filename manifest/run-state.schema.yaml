@@ -108,15 +108,67 @@ definitions:
         type: integer
         minimum: 0
       event_type:
+        description: |
+          The kind of operational transition this event records. These
+          are LIFECYCLE-OPERATIONAL values ONLY (dispatch / retry /
+          pause / cancel / operator-decision / etc.). This enum MUST
+          NOT contain any evidence-tier, certification, or strict-P3
+          value — operational events are never strict-P3 evidence
+          (FK spec §3.2). Trust stays verifier-derived in
+          scripts/_lib/route_trust.py.
         type: string
-        # BODY authored by W0-L1 in its contract worktree
-        #   (enum of operational transition kinds; MUST NOT include any
-        #    evidence-tier / certification value).
+        enum:
+          - run_created
+          - run_setup_recorded
+          - dispatch_created
+          - attempt_started
+          - route_resolved
+          - attempt_submitted
+          - attempt_succeeded
+          - attempt_failed
+          - retry_scheduled
+          - fallback_selected
+          - paused
+          - resumed
+          - cancelled
+          - operator_decision
+          - run_completed
+          - run_aborted
       occurred_at:
         $ref: "#/definitions/timestamp"
-      # BODY authored by W0-L1 in its contract worktree
-      #   (operator-decision payload, pause/cancel reasons, etc.).
-      #   GUARDRAIL: no `evidence_trust_tier` key may be added here.
+      reason:
+        description: |
+          OPTIONAL human-readable reason for pause / cancel / abort /
+          retry transitions. Free text; never a tier or certification.
+        type: string
+        minLength: 1
+      operator_decision:
+        description: |
+          OPTIONAL structured operator-decision payload for
+          event_type=operator_decision (operator-approved override,
+          halt-and-ask resolution, etc.). GUARDRAIL: this object MUST
+          NOT carry an evidence_trust_tier; an operator decision is an
+          operational record, never strict-P3 evidence.
+        type: object
+        required:
+          - decided_by
+          - decision
+        additionalProperties: false
+        properties:
+          decided_by:
+            description: Identity of the operator/maintainer who decided.
+            type: string
+            minLength: 1
+          decision:
+            description: |
+              The operational decision taken (e.g. approve-override,
+              halt, force-cancel). Operational, not a trust tier.
+            type: string
+            minLength: 1
+          rationale:
+            type: string
+            minLength: 1
+      # GUARDRAIL: no `evidence_trust_tier` key may be added to run_event.
 
   # ---- route_resolution: immutable content-addressed record (write-once). ----
   route_resolution:
@@ -171,39 +223,295 @@ definitions:
         type: string
         minLength: 1
       execution_policy:
-        # BODY authored by W0-L1 in its contract worktree
-        #   (execution-risk / sandbox / network clamp applied to this
-        #    resolution; distinct axis from evidence trust).
+        description: |
+          The execution-risk / sandbox / network clamp APPLIED to this
+          resolution. This is a DISTINCT axis from evidence trust: it
+          governs what the dispatched execution is permitted to do
+          (workspace / network / shell / secret / sandbox), NOT how
+          trustworthy its output is. House style mirrors
+          route-profile.schema.yaml `execution_risk`. NO
+          evidence_trust_tier key here.
         type: object
+        required:
+          - workspace_access
+          - network_access
+          - shell_permissions
+          - secret_path_access
+          - sandbox_policy
+        additionalProperties: false
+        properties:
+          workspace_access:
+            type: string
+            enum:
+              - none
+              - read-only
+              - scoped-write
+              - full-write
+          network_access:
+            type: string
+            enum:
+              - none
+              - provider-egress
+              - public-egress
+              - unrestricted
+          shell_permissions:
+            type: string
+            enum:
+              - none
+              - read-only
+              - sandboxed
+              - unrestricted
+          secret_path_access:
+            type: string
+            enum:
+              - none
+              - env-refs-only
+              - secret-store-refs
+          sandbox_policy:
+            type: string
+            enum:
+              - none
+              - local-sandbox
+              - external-cli-sandbox
+              - host-default
       capability_record_ref:
         description: |
           OPTIONAL advisory input only — a capability snapshot (L3) referenced
           BY this resolution as config. The capability score NEVER flows into
           evidence_trust_tier. Direction is L1 -> L3 (advisory), never L3 -> L1.
+          The pointer is the L3 route tuple + captured_at key
+          (capability-record-v1), NOT an inlined capability body and NOT
+          a tier. Identity fields are looked-up-from-the-registry, never
+          parsed from a catalog model id string (FK spec §6).
         type: object
-        # BODY authored by W0-L1 in its contract worktree
-        #   (the {route-tuple + captured_at} pointer shape into
-        #    capability-record-v1).
+        required:
+          - family
+          - serving_provider
+          - execution_cli
+          - wire_protocol
+          - model_id
+          - captured_at
+        additionalProperties: false
+        properties:
+          family:
+            $ref: "#/definitions/token"
+          serving_provider:
+            $ref: "#/definitions/token"
+          execution_cli:
+            $ref: "#/definitions/token"
+          wire_protocol:
+            $ref: "#/definitions/token"
+          model_id:
+            description: |
+              Logical catalog model id of the referenced capability
+              snapshot. Identity is looked up, never parsed from this
+              string.
+            type: string
+            minLength: 1
+          captured_at:
+            description: The L3 capability snapshot's captured_at key.
+            $ref: "#/definitions/timestamp"
+          capability_record_sha256:
+            description: |
+              OPTIONAL content hash of the referenced capability record
+              for stable advisory pinning. Advisory only; never a tier.
+            $ref: "#/definitions/sha256"
+
+  # ---- dispatch: logical dispatch intent within a run. ----
+  dispatch:
+    description: |
+      One logical dispatch intent within a run. A dispatch may spawn
+      multiple attempts (retry / fallback / override). FK parent: run_id.
+      Carries FK ids only; NO evidence_trust_tier.
+    type: object
+    required:
+      - dispatch_id
+      - run_id
+      - created_at
+    additionalProperties: false
+    properties:
+      dispatch_id:
+        $ref: "#/definitions/dispatch_id"
+      run_id:
+        description: FK parent — the run this dispatch belongs to.
+        $ref: "#/definitions/run_id"
+      created_at:
+        $ref: "#/definitions/timestamp"
+      intent:
+        description: |
+          OPTIONAL free-form label for the dispatch intent (e.g. the
+          phase/role being dispatched). Display-only; never a tier.
+        type: string
+        minLength: 1
+
+  # ---- attempt: one terminal submission (write-once / create-once). ----
+  attempt:
+    description: |
+      One terminal dispatch attempt — maps 1:1 to a single submission.
+      FK parent: dispatch_id. Every (re)submission mints a NEW attempt_id
+      (no `retrying` state, no attempt reuse): each attempt is terminal.
+      Create-once under the CAS predicate. NO evidence_trust_tier.
+    type: object
+    required:
+      - attempt_id
+      - dispatch_id
+      - run_id
+      - created_at
+    additionalProperties: false
+    properties:
+      attempt_id:
+        $ref: "#/definitions/attempt_id"
+      dispatch_id:
+        description: FK parent — the dispatch this attempt belongs to.
+        $ref: "#/definitions/dispatch_id"
+      run_id:
+        description: FK to the owning run (denormalized for the FK spine).
+        $ref: "#/definitions/run_id"
+      created_at:
+        $ref: "#/definitions/timestamp"
+      terminal_status:
+        description: |
+          Terminal outcome of this attempt. Operational only: an
+          attempt is terminal once set, never reopened (no `retrying`).
+        type: string
+        enum:
+          - succeeded
+          - failed
+          - cancelled
+
+  # ---- setup_state: thin per-run setup record. ----
+  setup_state:
+    description: |
+      A thin per-run setup-state record capturing the immutable inputs a
+      run was initialized with (the profile/plan/catalog snapshot it was
+      pinned to). One per run. NO evidence_trust_tier.
+    type: object
+    required:
+      - run_id
+      - initialized_at
+    additionalProperties: false
+    properties:
+      run_id:
+        $ref: "#/definitions/run_id"
+      initialized_at:
+        $ref: "#/definitions/timestamp"
+      route_profile_id:
+        description: OPTIONAL token id of the route profile this run was pinned to.
+        $ref: "#/definitions/token"
+      plan_digest:
+        $ref: "#/definitions/sha256"
+      policy_digest:
+        $ref: "#/definitions/sha256"
+      catalog_snapshot_hash:
+        $ref: "#/definitions/sha256"
+
+  # ---- sequence allocator: per-run monotonic ordering contract. ----
+  sequence_allocator:
+    description: |
+      The per-run monotonic `sequence` allocator CONTRACT. Each run owns
+      a single strictly-increasing counter. Every appended run_event
+      claims next_sequence = last allocated + 1, gap-free and unique per
+      run (enforced structurally by UNIQUE(run_id, sequence) in the
+      Wave-1 DDL and by the cas_predicate at_sequence assertion). This is
+      a CONTRACT shape, not a live allocator implementation.
+    type: object
+    required:
+      - run_id
+      - next_sequence
+    additionalProperties: false
+    properties:
+      run_id:
+        $ref: "#/definitions/run_id"
+      next_sequence:
+        description: The next sequence value to be allocated for this run.
+        type: integer
+        minimum: 0
 
   # ---- CAS predicate (CONTRACT only; engine/SQLite is Wave 1). ----
   cas_predicate:
     description: |
       Compare-and-swap predicate guarding `attempt` and `route_resolution`
       writes (write-once / no-overwrite). This is a CONTRACT shape, NOT an
-      implementation. The SQLite enforcement is authored later by W0-L1.
+      implementation. The SQLite enforcement (triggers, transaction
+      isolation) is authored later by W0-L1 in Wave 1. The predicate is:
+      "apply new_state to `target` ONLY IF its current state equals
+      expected_prior" — a write-once create asserts expected_prior=absent;
+      an append asserts expected_prior=the last-known sequence.
     type: object
-    # BODY authored by W0-L1 in its contract worktree
-    #   (expected-prior-state / new-state predicate fields).
+    required:
+      - target
+      - expected_prior
+    additionalProperties: false
+    properties:
+      target:
+        description: |
+          What the swap guards. `attempt` and `route_resolution` are
+          create-once; `run_event_log` is append-only by sequence.
+        type: string
+        enum:
+          - attempt
+          - route_resolution
+          - run_event_log
+      expected_prior:
+        description: |
+          The asserted current state the write is conditioned on.
+          `absent` = create-once (no prior row may exist);
+          `at_sequence` = append must extend exactly this last sequence.
+        type: object
+        required:
+          - kind
+        additionalProperties: false
+        properties:
+          kind:
+            type: string
+            enum:
+              - absent
+              - at_sequence
+          sequence:
+            description: Required when kind=at_sequence; the expected last sequence.
+            type: integer
+            minimum: 0
+      new_sequence:
+        description: |
+          The sequence the append claims (must equal expected
+          at_sequence + 1). Present for run_event_log appends.
+        type: integer
+        minimum: 0
 
   # ---- Read-only shadow-emitter interface (INTERFACE only). ----
   shadow_emitter_event:
     description: |
       The field shape a read-only shadow emitter emits. INTERFACE contract
       only — explicitly NOT an implementation and NOT a writer into any
-      durable store.
+      durable store. A shadow emitter OBSERVES run-state transitions and
+      emits a projection for downstream observability; it has NO write
+      path into run_event_log, route_resolutions, or the receipt
+      inventory, and it carries NO evidence_trust_tier.
     type: object
-    # BODY authored by W0-L1 in its contract worktree
-    #   (emitted field shape; read-only, no write path).
+    required:
+      - run_id
+      - sequence
+      - event_type
+      - emitted_at
+    additionalProperties: false
+    properties:
+      run_id:
+        $ref: "#/definitions/run_id"
+      dispatch_id:
+        $ref: "#/definitions/dispatch_id"
+      attempt_id:
+        $ref: "#/definitions/attempt_id"
+      route_resolution_id:
+        $ref: "#/definitions/route_resolution_id"
+      sequence:
+        description: The source run_event sequence this projection mirrors.
+        type: integer
+        minimum: 0
+      event_type:
+        description: Mirrors the source run_event.event_type (operational only).
+        type: string
+      emitted_at:
+        $ref: "#/definitions/timestamp"
 
 properties:
   schema_version:
@@ -228,8 +536,28 @@ properties:
     items:
       $ref: "#/definitions/route_resolution"
 
-  # BODY authored by W0-L1 in its contract worktree
-  #   (dispatch[] and attempt[] tables with their FK parent fields, the
-  #    thin setup-state record, and the per-run sequence allocator). The
-  #    frozen home, $id, FK spine, ledger separation, and write-once
-  #    route_resolution contract above are NOT to be changed by L1.
+  setup_state:
+    description: The thin per-run setup-state record (one per run).
+    $ref: "#/definitions/setup_state"
+
+  dispatches:
+    description: |
+      Logical dispatch intents for this run (FK parent: run_id). A
+      dispatch may spawn multiple attempts.
+    type: array
+    items:
+      $ref: "#/definitions/dispatch"
+
+  attempts:
+    description: |
+      Terminal dispatch attempts for this run (FK parent: dispatch_id).
+      Each attempt maps 1:1 to a submission; create-once.
+    type: array
+    items:
+      $ref: "#/definitions/attempt"
+
+  sequence_allocator:
+    description: |
+      The per-run monotonic sequence allocator CONTRACT for the
+      append-only run_event_log.
+    $ref: "#/definitions/sequence_allocator"
