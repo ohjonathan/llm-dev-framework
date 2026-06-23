@@ -118,10 +118,23 @@ is Wave 1+, not Wave 0.
    runs full strict-P3, NOT provider-limited fallback. Steps (canonical reference:
    `docs/specs/model-routing-strict-p3-attestation-spec.md`; profile:
    `manifest/route-attestation-profiles.yaml` → `neuralwatt-opencode-glm-5-2-v1`):
-   - Install the **OpenCode CLI**; set `NEURALWATT_BASE_URL` + `NEURALWATT_API_KEY`.
+   - Install the **OpenCode CLI**; make `NEURALWATT_BASE_URL` + `NEURALWATT_API_KEY` available.
    - Configure the OpenCode `neuralwatt` provider (`model_ref neuralwatt/glm-5.2`, `baseURL` ←
      `NEURALWATT_BASE_URL`, `apiKey` ← `NEURALWATT_API_KEY`); no `router_substrate`, no model-ref
      laundering, no provider-cardinality multiplication.
+   - **Credential handling (env-by-name only — you never read the values).** Creds flow through the
+     **environment of the non-interactive shell that runs `dispatch-family-review.sh`**; the child
+     `opencode` process inherits them and reads them by name. They are referenced **by env-var name
+     only** in the profile (`opencode_api_key_env`/`opencode_base_url_env`) and **never** written as
+     values into any tracked file, route profile, manifest, receipt, or run-state — `route_redaction.py`
+     lists both `NEURALWATT_*` names as secrets, so a leaked value fails the redaction gate. The
+     operator injects them via one of: a secret manager wrapping the launch (`op run …`, a keychain
+     helper — no plaintext on disk, preferred); a **gitignored** env file sourced by the launch
+     wrapper (e.g. `.llm-dev/neuralwatt.env` — add it to `.gitignore`; today only `tokens.local.md`
+     is ignored); or `~/.zshenv` exports (reaches non-interactive shells — note `~/.zshrc` does
+     **not**). The session/orchestrator confirms **presence, not value**:
+     `[ -n "$NEURALWATT_API_KEY" ] && echo set || echo UNSET` — never `echo`/`cat`/log/commit the
+     value, and never paste it into a prompt or artifact.
    - Verify: `bash scripts/cli-probe.sh --output tokens.local.md` must report OpenCode installed
      (not `not_installed`/`flag_drift`); confirm the route resolves to `attested-third-party` and
      that `dispatch-family-review.sh` emits the same-capture live-probe evidence sidecar.
