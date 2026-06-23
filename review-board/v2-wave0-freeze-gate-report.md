@@ -146,8 +146,10 @@ gap) were incorporated into the D.4 fixes before GLM was set aside.
   green is confirmed on this host via the deterministic checks (`verify-schema`/`verify-frontmatter`/
   `verify-run-state`/`verify-coverage`/`verify-capability`) + per-bundle `verify-family-dispatch
   --require-complete`, per the branch-hygiene playbook.
-- Until F-A/F-B/F-C are fixed, this host cannot field a genuine ≥3-family strict-P3 board; Wave-0
-  contracts can be **re-adjudicated to strict-P3** once they are.
+- **Filed as follow-up framework issues:** #107 (F-A gemini auth + F-B AGY I92 hang), #108 (F-C
+  route_redaction long-path/SHA false-positive), #109 (F-D cli-probe agy-auth hang / r27 PATH).
+- Until F-A/F-B/F-C are fixed, this host cannot field a genuine ≥3-family strict-P3 board (and F-D
+  blocks full `verify-all`); Wave-0 contracts can be **re-adjudicated to strict-P3** once they are.
 
 ## Frozen-contract provenance
 
