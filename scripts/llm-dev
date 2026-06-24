@@ -750,7 +750,10 @@ USAGE
   case "$sub" in
     assess)
       fw="$(framework_path_or_self)"
-      python3 "$fw/scripts/model-capability-assess.py" --repo-root "$repo_root" "$@"
+      python3 "$fw/scripts/model-capability-assess.py" \
+        --repo-root "$repo_root" \
+        --framework-root "$fw" \
+        "$@"
       ;;
     *)
       die "capability: unknown subcommand '$sub' (use assess)"

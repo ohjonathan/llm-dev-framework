@@ -73,9 +73,10 @@ Everything in the bundle EXCEPT the paths listed in the next section:
   route-capability harness). Reconciles Neuralwatt/OpenCode catalogs,
   runs role-shaped probes when the operator chooses live mode, writes
   raw transcripts under `.llm-dev/capability-runs/`, and writes
-  redacted summaries under `docs/reports/model-capability/`. Capability
-  scores are recommendations only and cannot write receipts or promote
-  strict-P3 eligibility.
+  redacted summaries under `docs/reports/model-capability/` as an
+  operator-reviewed commit surface, not raw-output storage. Capability scores
+  are recommendations only and cannot write receipts or promote strict-P3
+  eligibility.
 - `examples/lifecycle-receipt-fixtures/manifest-parallel-batch-happy.yaml`
   + `receipts-parallel-batch-happy.yaml`,
   `manifest-parallel-batch-missing.yaml` +

@@ -223,7 +223,7 @@ A full per-file inventory lives in
 | `scripts/llm-dev verify-authoring-constraints ...` | Run the scoped proximity, AC-drift, and token-scope scanners (v1.10.3+). |
 | `scripts/llm-dev verify-post-d6-scope ...` | Reject post-D.6 normative edits without re-review/scope-down disposition. |
 | `scripts/llm-dev verify-handoff-base ...` | Fetch remote main and reject stale handoff-base assumptions. |
-| `scripts/llm-dev capability assess --mode inventory\|live [--include-primary]` | Inventory Neuralwatt/OpenCode routes or run paid advisory role probes; raw transcripts stay local under `.llm-dev/capability-runs/`. |
+| `scripts/llm-dev capability assess --mode inventory\|live [--include-primary]` | Inventory Neuralwatt/OpenCode routes or run paid advisory role probes; raw transcripts stay local under `.llm-dev/capability-runs/`; redacted reports are operator-reviewed commit artifacts. |
 | `scripts/llm-dev generate-overlays --target codex\|claude\|gemini\|agy\|all --out <dir>` | Emit non-evidence runtime overlay packages. |
 | `scripts/llm-dev update --to latest\|vX.Y.Z\|<ref>` | Re-pin the framework checkout. |
 | `scripts/llm-dev agents install` | Refresh the AGENTS.md managed block. |

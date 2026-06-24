@@ -4,7 +4,7 @@ type: log
 status: active
 event_type: feature
 source: codex
-branch: main
+branch: codex/rpux-2-model-capability-harness
 created: 2026-06-24
 ---
 
@@ -15,8 +15,8 @@ created: 2026-06-24
 Implemented the RPUX-2 advisory model capability harness for Neuralwatt/OpenCode
 route candidates and primary-family comparison baselines. The harness inventories
 catalogs by route tuple, can run role-shaped probes in explicit live mode, writes
-operator-local raw transcripts, and emits redacted tracked summaries plus a
-non-applied route recommendation snippet.
+operator-local raw transcripts, and emits redacted operator-reviewed summaries
+plus a non-applied route recommendation snippet.
 
 ## Implementation
 
@@ -33,9 +33,11 @@ non-applied route recommendation snippet.
   harness and the remaining durable-cache/resolver follow-up.
 - Addressed PR review feedback: route recommendation snippets now emit separate
   role/family entries so a `qwen` route is never listed under `family: glm`;
-  public-output leak guards scan both JSON and Markdown; Codex primary probes no
-  longer combine sandbox bypass with `--sandbox read-only`; and OpenCode verbose
-  parsing ignores stray non-model JSON objects.
+- Addressed Claude review feedback: live OpenCode probes now inject
+  `OPENCODE_CONFIG_CONTENT`, adopter wrappers pass both repo and framework
+  roots, availability probes and primary baselines are excluded from route
+  recommendations, tracked reports omit model-output previews, AGY/Codex primary
+  probes match repo conventions, and fixture coverage exercises these paths.
 
 ## Key Decisions
 
@@ -61,9 +63,9 @@ non-applied route recommendation snippet.
 
 - Operators can now compare Neuralwatt/OpenCode `glm`, `qwen`, and `kimi` routes
   against role rubrics and optional Claude/GPT/Gemini baselines.
-- Raw transcripts stay local under `.llm-dev/capability-runs/`; tracked reports
-  live under `docs/reports/model-capability/` when the default report root is
-  used.
+- Raw transcripts stay local under `.llm-dev/capability-runs/`; redacted reports
+  under `docs/reports/model-capability/` are an operator-reviewed commit surface
+  when the default report root is used.
 - GLM-5.2 remains the only named Neuralwatt strict-P3-attestable route through
   the existing `neuralwatt-opencode-glm-5-2-v1` profile; other Neuralwatt
   routes remain advisory unless a future profile is reviewed.

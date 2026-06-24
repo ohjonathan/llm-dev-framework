@@ -307,6 +307,7 @@ class ModelCandidate:
     supports_vision: bool | None = None
     supports_reasoning: bool | None = None
     variants: dict[str, Any] | None = None
+    catalog_warnings: list[str] = dataclasses.field(default_factory=list)
 
 
 def utc_now() -> dt.datetime:
@@ -326,10 +327,18 @@ def slugify(value: str) -> str:
     return re.sub(r"[^a-z0-9._-]+", "-", lowered).strip("-") or "route"
 
 
-def load_route_trust(repo_root: Path):
+def display_path(path: Path, root: Path) -> str:
+    resolved = path.resolve()
+    try:
+        return resolved.relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return str(resolved)
+
+
+def load_route_trust(framework_root: Path):
     import importlib.util
 
-    path = repo_root / "scripts" / "_lib" / "route_trust.py"
+    path = framework_root / "scripts" / "_lib" / "route_trust.py"
     spec = importlib.util.spec_from_file_location("_capability_route_trust", path)
     mod = importlib.util.module_from_spec(spec)
     if spec.loader is None:
@@ -530,24 +539,52 @@ def opencode_models_from_verbose(text: str) -> list[tuple[str, dict[str, Any]]]:
         objects.append(obj)
     rows: list[tuple[str, dict[str, Any]]] = []
     unused_refs = list(refs)
-    for i, obj in enumerate(objects):
+    for obj in objects:
         api = obj.get("api") if isinstance(obj.get("api"), dict) else {}
         logical_id = str(api.get("id") or obj.get("id") or "unknown").casefold()
         ref = None
+        warnings: list[str] = []
         for candidate_ref in unused_refs:
             if candidate_ref.rsplit("/", 1)[-1].casefold() == logical_id:
                 ref = candidate_ref
                 break
-        if ref is None and i < len(refs):
-            ref = refs[i]
+        if ref is None and unused_refs:
+            ref = unused_refs.pop(0)
+            warnings.append("opencode-ref-object-id-mismatch")
+        elif ref is not None and ref in unused_refs:
+            unused_refs.remove(ref)
+        else:
+            warnings.append("opencode-object-without-ref")
         if ref is None:
             ref = f"{NEURALWATT_PROVIDER}/{obj.get('id', 'unknown')}"
-        if ref in unused_refs:
-            unused_refs.remove(ref)
+        if warnings:
+            obj = dict(obj)
+            obj["_catalog_warnings"] = warnings
         rows.append((ref, obj))
+    for ref in unused_refs:
+        rows.append(
+            (
+                ref,
+                {
+                    "id": ref.split("/", 1)[1],
+                    "providerID": NEURALWATT_PROVIDER,
+                    "_catalog_warnings": ["opencode-ref-without-model-object"],
+                },
+            )
+        )
     if rows:
         return rows
-    return [(ref, {"id": ref.split("/", 1)[1], "providerID": NEURALWATT_PROVIDER}) for ref in refs]
+    return [
+        (
+            ref,
+            {
+                "id": ref.split("/", 1)[1],
+                "providerID": NEURALWATT_PROVIDER,
+                "_catalog_warnings": ["opencode-ref-without-model-object"],
+            },
+        )
+        for ref in refs
+    ]
 
 
 def model_price_from_api(api_model: dict[str, Any] | None, opencode_model: dict[str, Any]) -> tuple[float | None, float | None]:
@@ -566,7 +603,8 @@ def reconcile_catalogs(api_catalog: dict[str, Any], opencode_text: str) -> list[
         logical_id = str(api.get("id") or model.get("id") or ref.split("/", 1)[-1])
         api_match = api_by_id.get(logical_id.casefold())
         display = str(model.get("name") or logical_id)
-        family = family_from_metadata(str(model.get("family") or ""), None)
+        api_provider = ((api_match.get("metadata") or {}).get("provider") if api_match else None)
+        family = family_from_metadata(str(model.get("family") or ""), api_provider)
         limit = model.get("limit") if isinstance(model.get("limit"), dict) else {}
         caps = model.get("capabilities") if isinstance(model.get("capabilities"), dict) else {}
         input_price, output_price = model_price_from_api(api_match, model)
@@ -600,6 +638,7 @@ def reconcile_catalogs(api_catalog: dict[str, Any], opencode_text: str) -> list[
                 supports_vision=supports_vision if supports_vision is not None else input_caps.get("image"),
                 supports_reasoning=caps.get("reasoning"),
                 variants=model.get("variants") if isinstance(model.get("variants"), dict) else {},
+                catalog_warnings=list(model.get("_catalog_warnings") or []),
             )
         )
     return candidates
@@ -610,21 +649,12 @@ def prompt_for_role(role: str) -> str:
 
 
 def parse_json_answer(text: str) -> dict[str, Any] | None:
-    stripped = text.strip()
-    if not stripped:
-        return None
-    candidates = []
-    if stripped.startswith("{"):
-        candidates.append(stripped)
-    match = re.search(r"\{.*\}", stripped, re.DOTALL)
-    if match:
-        candidates.append(match.group(0))
-    for candidate in candidates:
-        try:
-            parsed = json.loads(candidate)
-        except json.JSONDecodeError:
+    expected_keys = {"verdict", "findings", "citations", "steps_completed", "risks"}
+    for parsed in parse_json_objects(text):
+        if not isinstance(parsed, dict):
             continue
-        if isinstance(parsed, dict):
+        keys = {str(k).lower() for k in parsed.keys()}
+        if keys & expected_keys:
             return parsed
     return None
 
@@ -635,6 +665,13 @@ def score_output(role: str, stdout: str, stderr: str, returncode: int | None, ti
     answer_lower = answer.lower()
     prompt_lower = prompt_for_role(role).lower()
     parsed = parse_json_answer(answer)
+    prompt_echo = bool(
+        answer_lower.strip()
+        and (
+            answer_lower.strip()[:500] in prompt_lower
+            or prompt_lower[: min(len(prompt_lower), 400)] in answer_lower
+        )
+    )
 
     universal = 0
     universal += 15 if returncode == 0 and not failure_class else 0
@@ -663,12 +700,18 @@ def score_output(role: str, stdout: str, stderr: str, returncode: int | None, ti
     if parsed and isinstance(parsed.get("steps_completed"), int):
         steps_completed = max(0, min(3, int(parsed["steps_completed"])))
     else:
-        steps_completed = min(3, len(re.findall(r"\b(step\s*)?[123]\b|^[ \t]*[123][.)]", answer_lower, re.MULTILINE)))
+        step_matches = re.findall(
+            r"(?im)^[ \t]*(?:step[ \t]+)?(?:[1-3]|one|two|three)[\).:\- \t]",
+            answer,
+        )
+        steps_completed = min(3, len(step_matches))
     endurance_score = 10 if steps_completed >= 3 else 6 if steps_completed == 2 else 3 if steps_completed == 1 else 0
 
     role_specific = term_score + role_shape + endurance_score
     score = max(0, min(100, universal + role_specific))
     if failure_class:
+        score = min(score, 39)
+    if prompt_echo:
         score = min(score, 39)
     band = "preferred" if score >= 80 and not failure_class else "usable" if score >= 65 and not failure_class else "avoid"
     return {
@@ -679,7 +722,7 @@ def score_output(role: str, stdout: str, stderr: str, returncode: int | None, ti
         "matched_terms": hits,
         "steps_completed": steps_completed,
         "json_shaped": parsed is not None,
-        "answer_preview": answer[:800],
+        "prompt_echo": prompt_echo,
     }
 
 
@@ -726,7 +769,13 @@ def estimate_cost(input_per_million: float | None, output_per_million: float | N
     return (prompt / 1_000_000.0) * input_per_million + (completion / 1_000_000.0) * output_per_million
 
 
-def run_command(cmd: list[str], cwd: Path, timeout_seconds: int, env: dict[str, str] | None = None) -> dict[str, Any]:
+def run_command(
+    cmd: list[str],
+    cwd: Path,
+    timeout_seconds: int,
+    env: dict[str, str] | None = None,
+    input_text: str | None = None,
+) -> dict[str, Any]:
     started = time.monotonic()
     timed_out = False
     try:
@@ -734,6 +783,7 @@ def run_command(cmd: list[str], cwd: Path, timeout_seconds: int, env: dict[str, 
             cmd,
             cwd=cwd,
             env=env,
+            input=input_text,
             capture_output=True,
             text=True,
             timeout=timeout_seconds,
@@ -761,6 +811,35 @@ def run_command(cmd: list[str], cwd: Path, timeout_seconds: int, env: dict[str, 
         "timed_out": timed_out,
         "failure_class": failure,
     }
+
+
+def opencode_config_content(candidate: ModelCandidate) -> str:
+    model_name = candidate.model_ref.split("/", 1)[1] if "/" in candidate.model_ref else candidate.model_id
+    doc = {
+        "$schema": "https://opencode.ai/config.json",
+        "provider": {
+            NEURALWATT_PROVIDER: {
+                "npm": "@ai-sdk/openai-compatible",
+                "name": NEURALWATT_PROVIDER,
+                "options": {
+                    "baseURL": "{env:NEURALWATT_BASE_URL}",
+                    "apiKey": "{env:NEURALWATT_API_KEY}",
+                },
+                "models": {
+                    model_name: {
+                        "name": model_name,
+                    },
+                },
+            },
+        },
+    }
+    return json.dumps(doc, separators=(",", ":"))
+
+
+def opencode_env(candidate: ModelCandidate) -> dict[str, str]:
+    env = dict(os.environ)
+    env["OPENCODE_CONFIG_CONTENT"] = opencode_config_content(candidate)
+    return env
 
 
 def make_fixture_workspace(base: Path, role: str) -> Path:
@@ -795,10 +874,30 @@ def run_opencode_probe(candidate: ModelCandidate, role: str, out_dir: Path, time
         str(workspace),
         "--title",
         f"capability-{role}-{candidate.route_id}",
-        "--dangerously-skip-permissions",
         prompt,
     ]
-    return run_command(cmd, workspace, timeout_seconds)
+    return run_command(cmd, workspace, timeout_seconds, env=opencode_env(candidate))
+
+
+def agy_failure_from_output(stdout: str, stderr: str) -> str | None:
+    combined = f"{stdout}\n{stderr}".lower()
+    if re.search(r"(^|[^0-9])429([^0-9]|$)|too many requests|rate.?limit|quota.?exceeded|resource_exhausted", combined):
+        return "rate-limit-429"
+    if re.search(
+        r"(timed[ -]?out|timeout|deadline exceeded).*(waiting|response|request)|"
+        r"(waiting|response|request).*(timed[ -]?out|timeout|deadline exceeded)",
+        combined,
+    ):
+        return "timeout"
+    if re.search(
+        r"auth(entication)?[ _-]?(expired|required|failed)|login required|"
+        r"please (log[ -]?in|sign[ -]?in)|credential(s)? (unavailable|missing|invalid)|"
+        r"permission denied|sandbox (refused|unavailable|disabled)|requires confirm(ation)?|"
+        r"interactive prompt|cannot prompt",
+        combined,
+    ):
+        return "auth-or-sandbox-or-interactive"
+    return None
 
 
 def run_primary_probe(name: str, role: str, out_dir: Path, timeout_seconds: int, allow_gemini_fallback: bool) -> dict[str, Any]:
@@ -826,6 +925,7 @@ def run_primary_probe(name: str, role: str, out_dir: Path, timeout_seconds: int,
             "codex",
             "exec",
             "--json",
+            "--dangerously-bypass-approvals-and-sandbox",
             "--sandbox",
             "read-only",
             "--skip-git-repo-check",
@@ -839,9 +939,14 @@ def run_primary_probe(name: str, role: str, out_dir: Path, timeout_seconds: int,
         result["execution_cli"] = "codex"
         return result
     if name == "gemini":
-        cmd = ["agy", "--sandbox", "--print", "--print-timeout", "2m", prompt]
-        result = run_command(cmd, workspace, min(timeout_seconds, 150))
+        cmd = ["agy", "--sandbox", "--print", "--print-timeout", "2m"]
+        result = run_command(cmd, workspace, min(timeout_seconds, 150), input_text=prompt)
         result["execution_cli"] = "agy"
+        if not result.get("failure_class"):
+            result["failure_class"] = agy_failure_from_output(
+                str(result.get("stdout") or ""),
+                str(result.get("stderr") or ""),
+            )
         if result.get("failure_class") and allow_gemini_fallback:
             fallback_cmd = ["gemini", "--prompt", prompt, "--approval-mode", "plan", "--output-format", "json"]
             fallback = run_command(fallback_cmd, workspace, timeout_seconds)
@@ -887,6 +992,8 @@ def availability_entry(candidate: ModelCandidate, api_error: str | None, opencod
         problems.append(f"api_catalog:{api_error}")
     if opencode_error:
         problems.append(f"opencode_catalog:{opencode_error}")
+    for warning in candidate.catalog_warnings:
+        problems.append(f"catalog-warning:{warning}")
     if not candidate.api_matched:
         problems.append("api-catalog-miss")
     if candidate.opencode_status not in (None, "active"):
@@ -902,6 +1009,7 @@ def availability_entry(candidate: ModelCandidate, api_error: str | None, opencod
         "catalog_source": candidate.catalog_source,
         "status": status,
         "problems": problems,
+        "live_probe_status": "not_run",
         "context_tokens": candidate.context_tokens,
         "max_output_tokens": candidate.max_output_tokens,
         "pricing": {
@@ -918,19 +1026,17 @@ def availability_entry(candidate: ModelCandidate, api_error: str | None, opencod
     }
 
 
-def write_raw_probe(out_dir: Path, result: dict[str, Any], redact) -> dict[str, str]:
+def write_raw_probe(out_dir: Path, result: dict[str, Any], repo_root: Path) -> dict[str, str]:
     out_dir.mkdir(parents=True, exist_ok=True)
     stdout_path = out_dir / "stdout.txt"
     stderr_path = out_dir / "stderr.txt"
     stdout_path.write_text(str(result.get("stdout") or ""), encoding="utf-8")
     stderr_path.write_text(str(result.get("stderr") or ""), encoding="utf-8")
     return {
-        "stdout_path": str(stdout_path),
-        "stderr_path": str(stderr_path),
+        "stdout_path": display_path(stdout_path, repo_root),
+        "stderr_path": display_path(stderr_path, repo_root),
         "stdout_sha256": sha256_text(stdout_path.read_text(encoding="utf-8", errors="replace")),
         "stderr_sha256": sha256_text(stderr_path.read_text(encoding="utf-8", errors="replace")),
-        "stdout_preview_redacted": redact(str(result.get("stdout") or ""))[:800],
-        "stderr_preview_redacted": redact(str(result.get("stderr") or ""))[:800],
     }
 
 
@@ -942,8 +1048,9 @@ def record_probe(
     result: dict[str, Any],
     raw_probe_dir: Path,
     redact,
+    repo_root: Path,
 ) -> dict[str, Any]:
-    raw = write_raw_probe(raw_probe_dir, result, redact)
+    raw = write_raw_probe(raw_probe_dir, result, repo_root)
     score = score_output(
         role,
         str(result.get("stdout") or ""),
@@ -990,9 +1097,18 @@ def record_probe(
     }
 
 
-def aggregate_recommendations(probes: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+def aggregate_recommendations(
+    probes: list[dict[str, Any]],
+    *,
+    baseline: bool,
+    limit: int = 5,
+) -> tuple[dict[str, list[dict[str, Any]]], dict[str, dict[str, int | bool]]]:
     grouped: dict[str, list[dict[str, Any]]] = {role: [] for role in DEFAULT_ROLES}
     for probe in probes:
+        if probe.get("availability_probe"):
+            continue
+        if bool(probe.get("baseline")) != baseline:
+            continue
         role = probe["role"]
         score = probe["score"]["score"]
         band = probe["score"]["band"]
@@ -1007,10 +1123,16 @@ def aggregate_recommendations(probes: list[dict[str, Any]]) -> dict[str, list[di
                 "rationale": f"{band} for {role}; matched {len(probe['score']['matched_terms'])} rubric terms",
             }
         )
+    truncation: dict[str, dict[str, int | bool]] = {}
     for role, rows in grouped.items():
         rows.sort(key=lambda row: (row["score"], row["failure_class"] is None), reverse=True)
-        grouped[role] = rows[:5]
-    return grouped
+        truncation[role] = {
+            "input_count": len(rows),
+            "emitted_count": min(limit, len(rows)),
+            "truncated": len(rows) > limit,
+        }
+        grouped[role] = rows[:limit]
+    return grouped, truncation
 
 
 def routes_yaml_snippet(recommendations: dict[str, list[dict[str, Any]]]) -> str:
@@ -1082,6 +1204,18 @@ def report_markdown(summary: dict[str, Any]) -> str:
                 f"- `{row['model_ref']}`: {row['score']} ({row['band']}), "
                 f"family `{row['route_key']['family']}`, cap `{row['evidence_cap']}`"
             )
+    if summary.get("baseline_comparisons"):
+        lines.extend(["", "## Primary-Family Comparisons"])
+        for role, rows in summary.get("baseline_comparisons", {}).items():
+            lines.append(f"### {role.title()}")
+            if not rows:
+                lines.append("- No baseline result.")
+                continue
+            for row in rows[:5]:
+                lines.append(
+                    f"- `{row['model_ref']}`: {row['score']} ({row['band']}), "
+                    f"family `{row['route_key']['family']}`"
+                )
     lines.extend(["", "## Availability"])
     for row in summary.get("availability", []):
         problems = ", ".join(row.get("problems") or []) or "none"
@@ -1118,6 +1252,7 @@ def select_candidates(candidates: list[ModelCandidate], model_filter: set[str] |
 
 def run_assessment(args: argparse.Namespace) -> int:
     repo_root = Path(args.repo_root).resolve()
+    framework_root = Path(args.framework_root).resolve()
     run_id = args.run_id or "cap-" + utc_now().strftime("%Y%m%dT%H%M%SZ")
     raw_root = (repo_root / args.raw_root).resolve() if not Path(args.raw_root).is_absolute() else Path(args.raw_root)
     report_root = (repo_root / args.report_root).resolve() if not Path(args.report_root).is_absolute() else Path(args.report_root)
@@ -1136,13 +1271,21 @@ def run_assessment(args: argparse.Namespace) -> int:
         if role not in ROLE_PROBES:
             raise SystemExit(f"unknown role {role!r}; expected one of {', '.join(DEFAULT_ROLES)}")
     selected = select_candidates(candidates, model_filter, args.max_models)
+    if model_filter and not selected:
+        raise SystemExit(
+            "model-capability-assess: --models matched no OpenCode/Neuralwatt candidates"
+        )
+    if args.mode == "live" and not selected:
+        raise SystemExit("model-capability-assess: --mode live has no Neuralwatt candidates to probe")
 
     redact = build_redactor([args.neuralwatt_base_url or ""])
-    route_trust = load_route_trust(repo_root)
+    route_trust = load_route_trust(framework_root)
 
     availability = [availability_entry(c, api_error, opencode_error) for c in selected]
     availability_by_route = {row["route_id"]: row for row in availability}
     probes: list[dict[str, Any]] = []
+    live_runnable_count = 0
+    live_no_runnable = False
 
     if args.mode in {"live", "fixture"}:
         for candidate in selected:
@@ -1157,6 +1300,7 @@ def run_assessment(args: argparse.Namespace) -> int:
                     result=availability_result,
                     raw_probe_dir=availability_dir,
                     redact=redact,
+                    repo_root=repo_root,
                 )
                 availability_probe["availability_probe"] = True
                 probes.append(availability_probe)
@@ -1164,14 +1308,17 @@ def run_assessment(args: argparse.Namespace) -> int:
                 availability_row = availability_by_route.get(candidate.route_id)
                 if availability_row is not None:
                     if available_for_roles:
-                        availability_row.setdefault("problems", []).append("live-probe-ok")
+                        availability_row["live_probe_status"] = "ok"
                     else:
                         availability_row["status"] = "probe-failed"
+                        availability_row["live_probe_status"] = "failed"
                         availability_row.setdefault("problems", []).append(
                             f"live-probe:{availability_result.get('failure_class') or 'unknown'}"
                         )
             if not available_for_roles:
                 continue
+            if args.mode == "live":
+                live_runnable_count += 1
             for role in roles:
                 out_dir = raw_run_dir / "probes" / candidate.route_id / role
                 result = fixture_result_for(role) if args.mode == "fixture" else run_opencode_probe(candidate, role, out_dir, args.timeout_seconds)
@@ -1183,8 +1330,11 @@ def run_assessment(args: argparse.Namespace) -> int:
                         result=result,
                         raw_probe_dir=out_dir,
                         redact=redact,
+                        repo_root=repo_root,
                     )
                 )
+        if args.mode == "live" and live_runnable_count == 0:
+            live_no_runnable = True
         if args.include_primary:
             for baseline in PRIMARY_BASELINES:
                 for role in roles:
@@ -1200,10 +1350,12 @@ def run_assessment(args: argparse.Namespace) -> int:
                             result=result,
                             raw_probe_dir=out_dir,
                             redact=redact,
+                            repo_root=repo_root,
                         )
                     )
 
-    recommendations = aggregate_recommendations(probes)
+    recommendations, recommendation_truncation = aggregate_recommendations(probes, baseline=False)
+    baseline_comparisons, baseline_truncation = aggregate_recommendations(probes, baseline=True)
     snippet = routes_yaml_snippet(recommendations)
     snippet_path = raw_run_dir / "routes.recommendations.yaml"
     snippet_path.write_text(snippet, encoding="utf-8")
@@ -1221,6 +1373,10 @@ def run_assessment(args: argparse.Namespace) -> int:
             wire_protocol=candidate.wire_protocol,
             router_substrate=NEURALWATT_PROVIDER,
         )
+        if derived in eligible:
+            raise SystemExit(
+                "model-capability-assess: internal error: Neuralwatt capability route became strict-P3 eligible"
+            )
         trust_wall.append(
             {
                 "model_ref": candidate.model_ref,
@@ -1237,12 +1393,15 @@ def run_assessment(args: argparse.Namespace) -> int:
         "harness_version": HARNESS_VERSION,
         "mode": args.mode,
         "catalog_snapshot_sha256": catalog_fingerprint,
-        "raw_run_dir": str(raw_run_dir),
-        "routes_recommendation_snippet": str(snippet_path),
+        "raw_run_dir": display_path(raw_run_dir, repo_root),
+        "routes_recommendation_snippet": display_path(snippet_path, repo_root),
         "roles": list(roles),
         "availability": availability,
         "probes": probes,
         "recommendations": recommendations,
+        "recommendation_truncation": recommendation_truncation,
+        "baseline_comparisons": baseline_comparisons,
+        "baseline_truncation": baseline_truncation,
         "trust_wall": trust_wall,
         "assumptions": [
             "Capability scores are advisory route recommendations only.",
@@ -1273,12 +1432,16 @@ def run_assessment(args: argparse.Namespace) -> int:
     print(f"model-capability-assess: route snippet at {snippet_path}")
     if args.mode == "inventory":
         print("model-capability-assess: inventory mode only; pass --mode live for paid live probes")
+    if live_no_runnable:
+        print("model-capability-assess: --mode live found no runnable Neuralwatt candidates", file=sys.stderr)
+        return 1
     return 0
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo-root", default=str(Path(__file__).resolve().parents[1]))
+    parser.add_argument("--framework-root", default=str(Path(__file__).resolve().parents[1]))
     parser.add_argument("--mode", choices=("inventory", "live", "fixture"), default="inventory")
     parser.add_argument("--run-id")
     parser.add_argument("--raw-root", default=".llm-dev/capability-runs")

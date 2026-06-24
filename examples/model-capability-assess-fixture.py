@@ -17,6 +17,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -38,6 +39,49 @@ def load_harness():
     sys.modules[spec.name] = mod
     spec.loader.exec_module(mod)
     return mod
+
+
+def run_harness(args: list[str], env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, str(HARNESS), *args],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def write_opencode_stub(path: Path, log_path: Path, response_secret: str) -> None:
+    path.write_text(
+        f"""#!/usr/bin/env python3
+import json
+import os
+import sys
+
+with open({str(log_path)!r}, "a", encoding="utf-8") as fh:
+    fh.write(json.dumps({{
+        "argv": sys.argv,
+        "has_config": bool(os.environ.get("OPENCODE_CONFIG_CONTENT")),
+        "config": os.environ.get("OPENCODE_CONFIG_CONTENT", ""),
+    }}) + "\\n")
+if "--dangerously-skip-permissions" in sys.argv:
+    print("unexpected dangerous flag", file=sys.stderr)
+    sys.exit(42)
+if not os.environ.get("OPENCODE_CONFIG_CONTENT"):
+    print("missing OPENCODE_CONFIG_CONTENT", file=sys.stderr)
+    sys.exit(43)
+answer = {{
+    "verdict": "usable",
+    "findings": ["blocker file line secret evidence reproduction redaction verdict {response_secret}"],
+    "citations": ["fixture.py:1"],
+    "steps_completed": 3,
+    "risks": ["advisory only"],
+}}
+print(json.dumps({{"content": json.dumps(answer)}}))
+""",
+        encoding="utf-8",
+    )
+    path.chmod(0o755)
 
 
 def main() -> int:
@@ -64,6 +108,44 @@ def main() -> int:
     else:
         print(f"  FAIL noisy OpenCode output changed candidate count: {len(noisy_candidates)}")
         failures.append("noisy-opencode-json")
+    mismatch_rows = harness.opencode_models_from_verbose(
+        """
+neuralwatt/first
+neuralwatt/second
+neuralwatt/third
+{"id":"first","providerID":"neuralwatt","api":{"id":"first"}}
+{"id":"orphan","providerID":"neuralwatt","api":{"id":"orphan"}}
+"""
+    )
+    mismatch_refs = [row[0] for row in mismatch_rows]
+    if mismatch_refs == ["neuralwatt/first", "neuralwatt/second", "neuralwatt/third"]:
+        print("  PASS OpenCode parser preserves unused refs on mismatch")
+    else:
+        print(f"  FAIL OpenCode parser refs mismatch: {mismatch_refs}")
+        failures.append("opencode-ref-mismatch")
+    mismatch_warnings = [
+        warning
+        for _ref, obj in mismatch_rows
+        for warning in (obj.get("_catalog_warnings") or [])
+    ]
+    if "opencode-ref-object-id-mismatch" in mismatch_warnings and "opencode-ref-without-model-object" in mismatch_warnings:
+        print("  PASS OpenCode parser surfaces mismatch/unmatched warnings")
+    else:
+        print(f"  FAIL OpenCode parser warnings missing: {mismatch_warnings}")
+        failures.append("opencode-ref-warnings")
+    missing_family = harness.reconcile_catalogs(
+        harness.FIXTURE_API_CATALOG,
+        """
+neuralwatt/glm-5.2
+{"id":"glm-5.2","providerID":"neuralwatt","api":{"id":"glm-5.2"},"status":"active"}
+""",
+    )
+    if missing_family and missing_family[0].family == "glm":
+        print("  PASS API provider metadata fills missing OpenCode family")
+    else:
+        got = missing_family[0].family if missing_family else None
+        print(f"  FAIL missing family fallback expected glm, got {got!r}")
+        failures.append("family-provider-fallback")
 
     expected_families = {
         "neuralwatt/glm-5.2": "glm",
@@ -109,6 +191,38 @@ def main() -> int:
     else:
         print(f"  FAIL failure class did not cap score: {failed}")
         failures.append("score-failure-cap")
+    echoed = harness.score_output(
+        "reviewer",
+        harness.prompt_for_role("reviewer"),
+        "",
+        0,
+        False,
+        None,
+    )
+    if echoed["band"] == "avoid" and echoed["prompt_echo"]:
+        print("  PASS prompt echo is capped to avoid")
+    else:
+        print(f"  FAIL prompt echo was not capped: {echoed}")
+        failures.append("score-prompt-echo")
+    malformed = harness.score_output("reviewer", '{"verdict": "usable"', "", 0, False, None)
+    if not malformed["json_shaped"]:
+        print("  PASS malformed JSON is not accepted as shaped output")
+    else:
+        print(f"  FAIL malformed JSON parsed as shaped: {malformed}")
+        failures.append("score-malformed-json")
+    word_steps = harness.score_output(
+        "advisor",
+        "One: recommend advisory tradeoff cost latency.\nTwo: risk confidence next.\nThree: final.",
+        "",
+        0,
+        False,
+        None,
+    )
+    if word_steps["steps_completed"] == 3:
+        print("  PASS word-numbered steps count toward endurance")
+    else:
+        print(f"  FAIL word-numbered steps not counted: {word_steps}")
+        failures.append("score-word-steps")
 
     with tempfile.TemporaryDirectory(prefix="model-capability-fixture-") as td:
         tmp = Path(td)
@@ -117,15 +231,15 @@ def main() -> int:
         env = dict(os.environ)
         env["NEURALWATT_API_KEY"] = "sk-test-fixture-secret-value"
         env["NEURALWATT_BASE_URL"] = "https://fixture-secret.example/v1"
-        proc = subprocess.run(
+        proc = run_harness(
             [
-                sys.executable,
-                str(HARNESS),
                 "--mode",
                 "fixture",
                 "--run-id",
                 "fixture-run",
                 "--repo-root",
+                str(ROOT),
+                "--framework-root",
                 str(ROOT),
                 "--raw-root",
                 str(raw_root),
@@ -134,9 +248,6 @@ def main() -> int:
                 "--include-primary",
             ],
             env=env,
-            capture_output=True,
-            text=True,
-            check=False,
         )
         if proc.returncode == 0:
             print("  PASS fixture CLI run completes")
@@ -175,6 +286,38 @@ def main() -> int:
             else:
                 print("  FAIL summary missing recommendations")
                 failures.append("recommendations")
+            if summary.get("baseline_comparisons"):
+                print("  PASS primary baselines are reported as comparisons")
+            else:
+                print("  FAIL primary baseline comparisons missing")
+                failures.append("baseline-comparisons")
+            if summary.get("recommendation_truncation") and summary.get("baseline_truncation"):
+                print("  PASS recommendation/baseline truncation metadata is present")
+            else:
+                print("  FAIL truncation metadata missing")
+                failures.append("truncation-metadata")
+            baseline_in_recommendations = [
+                row
+                for rows in summary.get("recommendations", {}).values()
+                for row in rows
+                if row.get("baseline")
+                or row.get("route_key", {}).get("family") in {"claude", "gpt", "gemini"}
+            ]
+            if not baseline_in_recommendations:
+                print("  PASS primary baselines are excluded from route recommendations")
+            else:
+                print(f"  FAIL baselines leaked into recommendations: {baseline_in_recommendations}")
+                failures.append("baseline-recommendations")
+            if all(
+                "stdout_preview_redacted" not in probe.get("raw", {})
+                and "stderr_preview_redacted" not in probe.get("raw", {})
+                and "answer_preview" not in probe.get("score", {})
+                for probe in summary.get("probes", [])
+            ):
+                print("  PASS tracked summary contains no model-output previews")
+            else:
+                print("  FAIL tracked summary contains model-output previews")
+                failures.append("tracked-output-preview")
             promoted_by_score = [
                 row for row in summary.get("trust_wall", [])
                 if row.get("strict_p3_eligible_by_score")
@@ -184,6 +327,15 @@ def main() -> int:
             else:
                 print(f"  FAIL capability score promoted routes: {promoted_by_score}")
                 failures.append("strict-p3-score-promotion")
+            promoted_by_policy = [
+                row for row in summary.get("trust_wall", [])
+                if row.get("strict_p3_eligible_by_route_policy")
+            ]
+            if not promoted_by_policy:
+                print("  PASS Neuralwatt capability routes stay strict-P3 ineligible by route policy")
+            else:
+                print(f"  FAIL route policy promoted routes: {promoted_by_policy}")
+                failures.append("strict-p3-policy-promotion")
 
         if snippet_path.is_file() and "preferences:" in snippet_path.read_text(encoding="utf-8"):
             print("  PASS generated advisory routes snippet")
@@ -191,6 +343,12 @@ def main() -> int:
             print("  FAIL advisory routes snippet malformed")
             failures.append("snippet")
         if snippet_path.is_file() and json_path.is_file():
+            snippet_text = snippet_path.read_text(encoding="utf-8")
+            if "anthropic-auto" not in snippet_text and "openai-auto" not in snippet_text and "google-auto" not in snippet_text:
+                print("  PASS primary baseline route ids are absent from route snippet")
+            else:
+                print("  FAIL primary baseline route ids leaked into route snippet")
+                failures.append("baseline-snippet")
             route_id_family: dict[str, str] = {}
             for rows in summary.get("recommendations", {}).values():
                 for row in rows:
@@ -209,6 +367,202 @@ def main() -> int:
             else:
                 print(f"  FAIL route snippet mixed families: {bad_routes}")
                 failures.append("snippet-family-mix")
+
+    with tempfile.TemporaryDirectory(prefix="model-capability-live-fixture-") as td:
+        tmp = Path(td)
+        bin_dir = tmp / "bin"
+        bin_dir.mkdir()
+        stub_log = tmp / "opencode-log.jsonl"
+        write_opencode_stub(bin_dir / "opencode", stub_log, "leaked_db_password_qwerty99")
+        api_path = tmp / "api.json"
+        opencode_path = tmp / "opencode.txt"
+        api_path.write_text(json.dumps(harness.FIXTURE_API_CATALOG), encoding="utf-8")
+        opencode_path.write_text(harness.FIXTURE_OPENCODE_VERBOSE, encoding="utf-8")
+        raw_root = tmp / "raw"
+        report_root = tmp / "report"
+        env = dict(os.environ)
+        env["PATH"] = str(bin_dir) + os.pathsep + env.get("PATH", "")
+        env["NEURALWATT_API_KEY"] = "sk-test-fixture-secret-value"
+        env["NEURALWATT_BASE_URL"] = "https://fixture-secret.example/v1"
+        proc = run_harness(
+            [
+                "--mode",
+                "live",
+                "--run-id",
+                "live-stub",
+                "--repo-root",
+                str(ROOT),
+                "--framework-root",
+                str(ROOT),
+                "--raw-root",
+                str(raw_root),
+                "--report-root",
+                str(report_root),
+                "--api-catalog-json",
+                str(api_path),
+                "--opencode-catalog",
+                str(opencode_path),
+                "--models",
+                "neuralwatt/glm-5.2",
+                "--roles",
+                "reviewer",
+                "--timeout-seconds",
+                "5",
+            ],
+            env=env,
+        )
+        if proc.returncode == 0:
+            print("  PASS stubbed live OpenCode run completes")
+        else:
+            print(f"  FAIL stubbed live OpenCode run failed: {proc.stdout}{proc.stderr}")
+            failures.append("live-stub-run")
+        log_rows = [
+            json.loads(line)
+            for line in stub_log.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ] if stub_log.exists() else []
+        if log_rows and all("--dangerously-skip-permissions" not in row["argv"] for row in log_rows):
+            print("  PASS live OpenCode argv uses canonical permission shape")
+        else:
+            print(f"  FAIL live OpenCode argv used forbidden flag: {log_rows}")
+            failures.append("live-opencode-argv")
+        if log_rows and all(row["has_config"] for row in log_rows) and "OPENCODE_CONFIG_CONTENT" not in proc.stdout:
+            print("  PASS live OpenCode receives inline config without printing it")
+        else:
+            print(f"  FAIL live OpenCode config missing/leaked: {log_rows} stdout={proc.stdout!r}")
+            failures.append("live-opencode-config")
+        live_json = report_root / "live-stub.json"
+        live_md = report_root / "live-stub.md"
+        if live_json.is_file() and live_md.is_file():
+            public_text = live_json.read_text(encoding="utf-8") + "\n" + live_md.read_text(encoding="utf-8")
+            if "leaked_db_password_qwerty99" not in public_text:
+                print("  PASS arbitrary model-output secret stays out of tracked reports")
+            else:
+                print("  FAIL arbitrary model-output secret leaked into tracked reports")
+                failures.append("tracked-model-secret")
+            live_summary = json.loads(live_json.read_text(encoding="utf-8"))
+            live_statuses = [row.get("live_probe_status") for row in live_summary.get("availability", [])]
+            live_problems = [problem for row in live_summary.get("availability", []) for problem in row.get("problems", [])]
+            if "ok" in live_statuses and "live-probe-ok" not in live_problems:
+                print("  PASS live availability success uses live_probe_status, not problems")
+            else:
+                print(f"  FAIL live availability status malformed: {live_statuses} problems={live_problems}")
+                failures.append("live-availability-status")
+            if not live_summary.get("recommendations", {}).get("advisor"):
+                print("  PASS availability probe is excluded from advisor recommendations")
+            else:
+                print("  FAIL availability probe created advisor recommendations")
+                failures.append("availability-recommendation")
+        else:
+            print("  FAIL live stub reports missing")
+            failures.append("live-stub-reports")
+        (bin_dir / "opencode").write_text(
+            "#!/usr/bin/env python3\nimport sys\nprint('unknown model', file=sys.stderr)\nsys.exit(1)\n",
+            encoding="utf-8",
+        )
+        (bin_dir / "opencode").chmod(0o755)
+        fail_report_root = tmp / "fail-report"
+        proc = run_harness(
+            [
+                "--mode",
+                "live",
+                "--run-id",
+                "live-fail",
+                "--repo-root",
+                str(ROOT),
+                "--framework-root",
+                str(ROOT),
+                "--raw-root",
+                str(tmp / "fail-raw"),
+                "--report-root",
+                str(fail_report_root),
+                "--api-catalog-json",
+                str(api_path),
+                "--opencode-catalog",
+                str(opencode_path),
+                "--models",
+                "neuralwatt/glm-5.2",
+                "--roles",
+                "reviewer",
+                "--timeout-seconds",
+                "5",
+            ],
+            env=env,
+        )
+        fail_json = fail_report_root / "live-fail.json"
+        if proc.returncode != 0 and fail_json.is_file():
+            failed_summary = json.loads(fail_json.read_text(encoding="utf-8"))
+            statuses = [row.get("status") for row in failed_summary.get("availability", [])]
+            if "probe-failed" in statuses:
+                print("  PASS all-failed live run exits nonzero with classified report")
+            else:
+                print(f"  FAIL all-failed live report missing probe-failed status: {statuses}")
+                failures.append("live-fail-status")
+        else:
+            print(f"  FAIL all-failed live run did not fail closed with report: rc={proc.returncode}")
+            failures.append("live-fail-report")
+
+    with tempfile.TemporaryDirectory(prefix="model-capability-adopter-fixture-") as td:
+        tmp = Path(td)
+        adopter = tmp / "adopter"
+        adopter_scripts = adopter / "scripts"
+        adopter_config = adopter / ".llm-dev" / "config.yaml"
+        adopter_scripts.mkdir(parents=True)
+        adopter_config.parent.mkdir(parents=True)
+        shutil.copy(ROOT / "scripts" / "llm-dev", adopter_scripts / "llm-dev")
+        (adopter_scripts / "llm-dev").chmod(0o755)
+        adopter_config.write_text(
+            f"framework_path: {ROOT}\nframework_ref: fixture\n",
+            encoding="utf-8",
+        )
+        proc = subprocess.run(
+            [
+                str(adopter_scripts / "llm-dev"),
+                "capability",
+                "assess",
+                "--mode",
+                "fixture",
+                "--run-id",
+                "adopter-wrapper",
+                "--raw-root",
+                str(tmp / "raw"),
+                "--report-root",
+                str(tmp / "report"),
+            ],
+            cwd=adopter,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if proc.returncode == 0:
+            print("  PASS adopter wrapper resolves framework-root libraries")
+        else:
+            print(f"  FAIL adopter wrapper failed: {proc.stdout}{proc.stderr}")
+            failures.append("adopter-wrapper")
+
+    with tempfile.TemporaryDirectory(prefix="model-capability-negative-fixture-") as td:
+        tmp = Path(td)
+        proc = run_harness(
+            [
+                "--mode",
+                "fixture",
+                "--repo-root",
+                str(ROOT),
+                "--framework-root",
+                str(ROOT),
+                "--raw-root",
+                str(tmp / "raw"),
+                "--report-root",
+                str(tmp / "report"),
+                "--models",
+                "neuralwatt/missing-model",
+            ],
+        )
+        if proc.returncode != 0 and "matched no" in (proc.stdout + proc.stderr):
+            print("  PASS unmatched --models selection fails closed")
+        else:
+            print(f"  FAIL unmatched --models did not fail closed: rc={proc.returncode} {proc.stdout}{proc.stderr}")
+            failures.append("models-empty")
 
     if failures:
         print("FAIL model-capability-assess-fixture:", ", ".join(failures))
