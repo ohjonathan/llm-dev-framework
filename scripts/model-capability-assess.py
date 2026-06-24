@@ -478,7 +478,18 @@ def load_api_catalog(path: Path | None, mode: str, base_url: str | None) -> tupl
     if mode == "fixture":
         return FIXTURE_API_CATALOG, None
     if path:
-        return json.loads(path.read_text(encoding="utf-8")), None
+        try:
+            loaded = json.loads(path.read_text(encoding="utf-8"))
+        except OSError as exc:
+            raise SystemExit(f"model-capability-assess: cannot read --api-catalog-json {path}: {exc}") from None
+        except json.JSONDecodeError as exc:
+            raise SystemExit(
+                "model-capability-assess: invalid JSON in "
+                f"--api-catalog-json {path}: line {exc.lineno} column {exc.colno}: {exc.msg}"
+            ) from None
+        if not isinstance(loaded, dict):
+            raise SystemExit(f"model-capability-assess: --api-catalog-json {path} must contain a JSON object")
+        return loaded, None
 
     api_key = os.environ.get("NEURALWATT_API_KEY", "")
     base = (base_url or os.environ.get("NEURALWATT_BASE_URL") or "https://api.neuralwatt.com/v1").rstrip("/")

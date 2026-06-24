@@ -635,6 +635,30 @@ neuralwatt/glm-5.2
         else:
             print(f"  FAIL unmatched --models did not fail closed: rc={proc.returncode} {proc.stdout}{proc.stderr}")
             failures.append("models-empty")
+        bad_api_catalog = tmp / "bad-api-catalog.json"
+        bad_api_catalog.write_text('{"data": [', encoding="utf-8")
+        proc = run_harness(
+            [
+                "--mode",
+                "inventory",
+                "--repo-root",
+                str(ROOT),
+                "--framework-root",
+                str(ROOT),
+                "--raw-root",
+                str(tmp / "raw-bad-api"),
+                "--report-root",
+                str(tmp / "report-bad-api"),
+                "--api-catalog-json",
+                str(bad_api_catalog),
+            ],
+        )
+        combined = proc.stdout + proc.stderr
+        if proc.returncode != 0 and "invalid JSON in --api-catalog-json" in combined and "Traceback" not in combined:
+            print("  PASS malformed --api-catalog-json fails cleanly")
+        else:
+            print(f"  FAIL malformed --api-catalog-json diagnostic: rc={proc.returncode} {combined}")
+            failures.append("bad-api-catalog")
 
     if failures:
         print("FAIL model-capability-assess-fixture:", ", ".join(failures))
