@@ -41,6 +41,81 @@ and [`docs/adopter-v1-10-0-upgrade-guide.md`](docs/adopter-v1-10-0-upgrade-guide
 > achievable when the adopter's CLI fleet provides ≥3 distinct non-author
 > families.
 
+## How It Works — Visual Overview
+
+A four-phase lifecycle (`0 → A → B → C → D → E`) with two hard gates,
+driven by an orchestrator that dispatches headless workers across model
+families. The complete visual walkthrough — full phase state machine,
+dispatch sequence, branch/worktree model, and artifact flow — lives in
+[`docs/workflow-visualization.md`](docs/workflow-visualization.md).
+
+**The lifecycle at a glance**
+
+```mermaid
+flowchart LR
+    PRE["Pre-A<br/>(optional)"] --> P0["0 · Scope Lock"]
+    P0 --> A["A · Spec"]
+    A --> B["B · Spec Review"]
+    B --> G1{{"Gate 1<br/>Spec Approved"}}
+    G1 --> C["C · Implement"]
+    C --> D["D · Code Review"]
+    D --> G2{{"Gate 2<br/>Merge Approved"}}
+    G2 --> M["Merge --no-ff<br/>+ release tag"]
+    M --> E["E · Retro"]
+    B -.->|needs fixes| A
+    D -.->|needs fixes| C
+```
+
+**Every review board is three independent lenses, held by three distinct non-author families**
+
+```mermaid
+flowchart TD
+    ART["Artifact under review<br/>spec or PR diff"]
+    ART --> PEER["Peer<br/>Is this good?"]
+    ART --> ALIGN["Alignment<br/>Does it match approved docs?"]
+    ART --> ADV["Adversarial<br/>How does it fail?"]
+    PEER --> META["Meta-consolidator<br/>non-author family"]
+    ALIGN --> META
+    ADV --> META
+    META --> V["Canonical verdict<br/>Blocking / Should-fix / Minor"]
+```
+
+The adversarial lens must be a different *provider* than the author
+family (`anthropic` / `openai` / `google`); every board needs ≥3
+distinct non-author families (strict-P3).
+
+**Model diversity is by family; dispatch is by execution CLI**
+
+```mermaid
+flowchart LR
+    CL["Claude<br/>anthropic"] --> D1["Agent-tool dispatch"]
+    CX["Codex<br/>openai"] --> D2["codex exec …"]
+    GM["Gemini<br/>google"] --> D3["agy --sandbox --print<br/>legacy: gemini -p"]
+    GP["GPT<br/>openai"] --> D4["via codex substrate<br/>--model gpt-*"]
+    GL["GLM / Qwen<br/>(v1.14.0)"] --> D5["opencode substrate<br/>Neuralwatt-served"]
+```
+
+AGY and OpenCode are execution **substrates**, not families. The v1.14.0
+routing tuple separates `family` (the only strict-P3 cardinality axis)
+from `serving_provider` / `execution_cli` / `evidence_trust_tier`. AGY +
+Gemini CLI are one `google` slot and `codex` / `gpt` share vendor
+`openai`. GLM and Qwen are non-first-party routes: **GLM** can be
+promoted to strict-P3 by the named profile
+`neuralwatt-opencode-glm-5-2-v1`, while **Qwen** stays advisory-only
+until a future Qwen profile exists.
+
+**Consensus is evidence, not arithmetic (P5)**
+
+```mermaid
+flowchart LR
+    AP["2 families: Approve"] --> Q{"Blocker carries<br/>file:line + reproduction?"}
+    BL["1 family: Blocker"] --> Q
+    Q -->|yes| K["Blocker preserved"]
+    Q -->|no| DG["Downgraded to should-fix"]
+```
+
+A single evidence-backed blocker overrides two unsupported approvals.
+
 ## Quick Start
 
 ### One-prompt install (v1.5.0+)
@@ -211,6 +286,7 @@ the upgrade path is
 | The full release history and per-version detail | [`CHANGELOG.md`](CHANGELOG.md) |
 | Release-line planning and deferred items | [`ROADMAP.md`](ROADMAP.md) |
 | Numbered doctrine, phase state machine, review-board design | [`framework.md`](framework.md) |
+| A visual walkthrough of the whole workflow (diagrams) | [`docs/workflow-visualization.md`](docs/workflow-visualization.md) |
 | Operator walkthrough and per-phase recipes | [`playbook.md`](playbook.md) |
 | Substitution-token glossary | [`tokens.md`](tokens.md) |
 | The AGY fallback contract (v1.10.0) | [`docs/specs/v1.10.0-agy-fallback-contract-spec.md`](docs/specs/v1.10.0-agy-fallback-contract-spec.md) |
