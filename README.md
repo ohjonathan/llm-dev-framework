@@ -96,11 +96,16 @@ flowchart LR
     CX["Codex<br/>openai"] --> D2["codex exec …"]
     GM["Gemini<br/>google"] --> D3["agy --sandbox --print<br/>legacy: gemini -p"]
     GP["GPT<br/>openai"] --> D4["via codex substrate<br/>--model gpt-*"]
+    GL["GLM / Qwen<br/>(v1.14.0)"] --> D5["opencode substrate<br/>Neuralwatt-served"]
 ```
 
-AGY is an execution substrate for Gemini-family work, **not** a separate
-family — AGY and Gemini CLI count as one `google` provider slot, and
-`codex` / `gpt` share vendor `openai`.
+AGY and OpenCode are execution **substrates**, not families. The v1.14.0
+routing tuple separates `family` (the only strict-P3 cardinality axis)
+from `serving_provider` / `execution_cli` / `evidence_trust_tier`. AGY +
+Gemini CLI are one `google` slot and `codex` / `gpt` share vendor
+`openai`; GLM and Qwen are non-first-party routes — advisory unless a
+named attestation profile (`neuralwatt-opencode-glm-5-2-v1`) promotes
+them.
 
 **Consensus is evidence, not arithmetic (P5)**
 

@@ -29,15 +29,17 @@ canonical_sources:
 
 > **Source documents:** [`framework.md`](../framework.md), [`playbook.md`](../playbook.md), [`README.md`](../README.md), [`CHANGELOG.md`](../CHANGELOG.md), plus [`templates/00-orchestrator-runbook.md`](../templates/00-orchestrator-runbook.md) and [`manifest/example-manifest.yaml`](../manifest/example-manifest.yaml).
 
-> **Version context.** Current as of **v1.13.0 — "Mechanical Consumers & Blind-Review Isolation"** (released 2026-06-19). The workflow *structure* is stable across releases; capabilities newer than a given release are labelled with the version that introduced them. Adopters pin a specific tag via `.llm-dev/config.yaml`; this doc tracks the canonical latest.
+> **Version context.** Current as of **v1.14.0 — "Model Routing, OpenCode & Route Profiles"** (released 2026-06-22). The workflow *structure* is stable across releases; capabilities newer than a given release are labelled with the version that introduced them. Adopters pin a specific tag via `.llm-dev/config.yaml`; this doc tracks the canonical latest.
 
 ---
 
 ## What It Is
 
-The **llm-dev framework** is an adaptive multi-agent workflow for LLM-augmented software development. It uses **intentional model diversity** and **role differentiation** (Peer, Alignment, Adversarial) to catch issues that single-model workflows miss. Four review families are configured — **Claude, Codex, Gemini, and GPT** — of which at least three non-author families staff every review board. The framework is consumed as a git-submodule adopter surface: `scripts/install-adopter.sh` adds `.llm-dev/framework` (pinned to a semver tag) and copies the repo-local `scripts/llm-dev` wrapper, which is the canonical entry point.
+The **llm-dev framework** is an adaptive multi-agent workflow for LLM-augmented software development. It uses **intentional model diversity** and **role differentiation** (Peer, Alignment, Adversarial) to catch issues that single-model workflows miss. Review families are configurable — first-party **Claude, Codex, Gemini, GPT** plus (since v1.14.0) non-first-party **GLM** and **Qwen** served through OpenCode/Neuralwatt — of which at least three distinct non-author families staff every review board. The framework is consumed as a git-submodule adopter surface: `scripts/install-adopter.sh` adds `.llm-dev/framework` (pinned to a semver tag) and copies the repo-local `scripts/llm-dev` wrapper, which is the canonical entry point.
 
-> **Substrate note.** *Family* (who reviews) is separate from *execution CLI* (how it is dispatched). Since **v1.10.0** the Google/Gemini family dispatches through **Antigravity (`agy`)** by default; after Google's **2026-06-18** consumer/free Gemini-CLI serving cutoff (documented in v1.12.1), `agy` is the normal path and `gemini -p` is the legacy/enterprise/paid/API-key path. AGY and Gemini-CLI still count as **one** `google` provider slot.
+> **Substrate note.** *Family* (which model lineage produced the work) is the only strict-P3 cardinality axis, and is separate from how work is dispatched. Since **v1.10.0** the Gemini family dispatches through **Antigravity (`agy`)** by default; after Google's **2026-06-18** consumer/free Gemini-CLI serving cutoff (v1.12.1), `agy` is the normal path and `gemini -p` is the legacy/entitled path. AGY and Gemini-CLI still count as **one** `google` slot.
+>
+> **v1.14.0 routing tuple.** Route identity now separates `family` (lineage) from `serving_provider` (data/compliance boundary), `execution_cli` (receipt-producing tool), `wire_protocol`, and `evidence_trust_tier` (gates strict-P3 eligibility). **OpenCode**, **AGY**, **Claude Code Router**, **Z.ai**, and **Neuralwatt** are *substrates*, never families. Non-first-party routes are advisory unless a **named attestation profile** promotes them — the first is `neuralwatt-opencode-glm-5-2-v1` (GLM via OpenCode/Neuralwatt). Operator route defaults live in `.llm-dev/routes.yaml` (`scripts/verify-route-profile.sh`) and are configuration, **not** lifecycle evidence.
 
 ### Core Design Principles
 
@@ -264,12 +266,13 @@ sequenceDiagram
     Orch->>Orch: Doc-index archive + tracker close
 ```
 
-> **Dispatch substrate, verbatim** (set by v1.6 for Codex and v1.10.0 Slice 5 for Gemini; *not* changed by v1.13.0):
+> **Dispatch substrate, verbatim** (Codex form set in v1.6, Gemini/AGY in v1.10.0, OpenCode routes in v1.14.0):
 > - **Claude family** — Agent-tool dispatch (the wrapper's `claude -p` form is a rare external-CLI fallback only). No `--effort` flag exists anywhere in the framework.
 > - **Codex** — `codex exec --dangerously-bypass-approvals-and-sandbox --sandbox workspace-write --skip-git-repo-check -` (prompt on stdin). `--full-auto` was retired in Codex CLI 0.130.0.
 > - **Gemini family (default)** — `agy --sandbox --print --print-timeout <duration>` (prompt on stdin); wrapper-owned argv, `intent.expected_cli: agy` for `manifest_version ≥ 1.10.1`.
 > - **Gemini family (legacy)** — `gemini -p "<prompt>"`; requires `expected_cli: gemini` **plus** a `legacy_execution_cli_override_reason`, else the wrapper refuses (exit 64). No `--approval-mode` flag.
 > - **GPT** — routed through the codex substrate (`codex exec … --output-last-message <artifact> --model <gpt-*>`); shares vendor `openai` with Codex, so the two cannot count as cross-provider diversity.
+> - **GLM / Qwen (v1.14.0, non-first-party)** — `--family glm|qwen --expected-cli opencode` through the **OpenCode** (OpenAI-compatible) substrate, `serving_provider: neuralwatt`; advisory by default. GLM reaches strict-P3 only under the named attestation profile `neuralwatt-opencode-glm-5-2-v1` (`model glm-5.2`), which binds live-probe sidecar evidence. `family: opencode` is rejected — OpenCode is a substrate, not a family.
 
 ---
 
@@ -295,12 +298,14 @@ The framework does **not** hard-assign a family to each phase. It fixes only the
 
 **Per-family dispatch substrate** (how each is launched — see Dispatch for verbatim argv):
 
-| Family | Provider | Default Execution CLI |
-|--------|----------|----------------------|
-| Claude | `anthropic` | Agent-tool dispatch |
-| Codex | `openai` | `codex exec …` (stdin) |
-| Gemini | `google` | `agy --sandbox --print` (legacy: `gemini -p`) |
-| GPT | `openai` | via codex substrate (`--model gpt-*`) |
+| Family | Provider (strict-P3 axis) | Execution CLI / substrate | Trust tier |
+|--------|----------|---------------------------|------------|
+| Claude | `anthropic` | Agent-tool dispatch | first-party |
+| Codex | `openai` | `codex exec …` (stdin) | first-party |
+| Gemini | `google` | `agy --sandbox --print` (legacy `gemini -p`) | first-party |
+| GPT | `openai` (shares with Codex) | via codex substrate (`--model gpt-*`) | first-party |
+| GLM | `glm` (own slot) | `opencode` (serving: Neuralwatt) | attested via `neuralwatt-opencode-glm-5-2-v1`, else advisory |
+| Qwen | `qwen` (own slot) | `opencode` (serving: Neuralwatt) | advisory |
 
 ---
 
@@ -342,7 +347,7 @@ gitGraph
     commit id: "D.4: fixes"
     commit id: "D.6: final-approval gate"
     checkout main
-    merge feat/deliverable-slug id: "Merge --no-ff" tag: "v1.13.0"
+    merge feat/deliverable-slug id: "Merge --no-ff" tag: "v1.14.0"
 ```
 
 ```mermaid
@@ -452,4 +457,4 @@ flowchart LR
 
 ## Summary
 
-The llm-dev framework orchestrates a **4-phase lifecycle** (Spec → Spec Review → Implement → Code Review) with two hard gates, enforced by a dedicated orchestrator that dispatches headless workers across **four model families** (Claude, Codex, Gemini, GPT), of which **≥3 non-author families** staff every review board. The core value proposition: **model diversity + role differentiation + evidence discipline + hash-bound execution receipts** catch issues a single-model workflow would miss. The Gemini family dispatches through **Antigravity (`agy`)** by default since v1.10.0; framework slices ship under honest **provider-limited fallback** rather than claiming strict-P3 certification they can't reach single-session. Current as of **v1.13.0**.
+The llm-dev framework orchestrates a **4-phase lifecycle** (Spec → Spec Review → Implement → Code Review) with two hard gates, enforced by a dedicated orchestrator that dispatches headless workers across model families — first-party **Claude, Codex, Gemini, GPT** plus non-first-party **GLM/Qwen** routes (v1.14.0) — of which **≥3 distinct non-author families** staff every review board. The core value proposition: **model diversity + role differentiation + evidence discipline + hash-bound execution receipts** catch issues a single-model workflow would miss. The Gemini family dispatches through **Antigravity (`agy`)** since v1.10.0, and v1.14.0 adds the **OpenCode** substrate with a named GLM attestation route; framework slices ship under honest **provider-limited fallback** rather than claiming strict-P3 certification they can't reach single-session. Current as of **v1.14.0**.
