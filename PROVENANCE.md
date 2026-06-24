@@ -69,6 +69,13 @@ Everything in the bundle EXCEPT the paths listed in the next section:
   contract). Define and validate `.llm-dev/routes.yaml` as an
   operator-owned route profile. Route profiles are configuration, not
   strict-P3 evidence, and cannot replace dispatch receipts.
+- `scripts/model-capability-assess.py` (v1.14.0+; RPUX-2 advisory
+  route-capability harness). Reconciles Neuralwatt/OpenCode catalogs,
+  runs role-shaped probes when the operator chooses live mode, writes
+  raw transcripts under `.llm-dev/capability-runs/`, and writes
+  redacted summaries under `docs/reports/model-capability/`. Capability
+  scores are recommendations only and cannot write receipts or promote
+  strict-P3 eligibility.
 - `examples/lifecycle-receipt-fixtures/manifest-parallel-batch-happy.yaml`
   + `receipts-parallel-batch-happy.yaml`,
   `manifest-parallel-batch-missing.yaml` +
@@ -148,11 +155,13 @@ Everything in the bundle EXCEPT the paths listed in the next section:
   `examples/model-routing-neuralwatt-opencode-live-probe.py`,
   `examples/model-routing-claude-code-router-fixture.py`,
   `examples/model-routing-claude-code-router-live-probe.py`,
-  `examples/model-routing-strict-p3-attestation-fixture.py`, and
-  `examples/route-profile-fixture.py` exercise the route identity,
+  `examples/model-routing-strict-p3-attestation-fixture.py`,
+  `examples/route-profile-fixture.py`, and
+  `examples/model-capability-assess-fixture.py` exercise the route identity,
   redaction, OpenCode advisory substrate, Neuralwatt/Qwen/GLM dogfood,
   Claude Code Router exploration, named GLM/Neuralwatt/OpenCode
-  attestation, and `.llm-dev/routes.yaml` profile contract. All are
+  attestation, `.llm-dev/routes.yaml` profile contract, and RPUX-2
+  advisory capability wall. All are
   registered in [`scripts/verify-all.sh`](scripts/verify-all.sh);
   optional live probes skip unless operator-owned credentials are
   present.

@@ -1,0 +1,78 @@
+---
+id: log_20260624_rpux-2-model-capability-harness
+type: log
+status: active
+event_type: feature
+source: codex
+branch: main
+created: 2026-06-24
+---
+
+# rpux-2-model-capability-harness
+
+## Summary
+
+Implemented the RPUX-2 advisory model capability harness for Neuralwatt/OpenCode
+route candidates and primary-family comparison baselines. The harness inventories
+catalogs by route tuple, can run role-shaped probes in explicit live mode, writes
+operator-local raw transcripts, and emits redacted tracked summaries plus a
+non-applied route recommendation snippet.
+
+## Implementation
+
+- Added `scripts/model-capability-assess.py` with inventory, fixture, and live
+  modes; role probes for orchestrator, reviewer, advisor, builder, and
+  architect; scoring bands; failure classification; token/cost capture when
+  available; catalog fingerprinting; and strict trust-wall assertions.
+- Added `scripts/llm-dev capability assess` as the adopter-facing wrapper.
+- Added `examples/model-capability-assess-fixture.py` and registered it in
+  `scripts/verify-all.sh`.
+- Added `.llm-dev/capability-runs/` to `.gitignore` so raw transcripts remain
+  operator-local.
+- Updated README, provenance, and v2 trackers to describe the advisory-only
+  harness and the remaining durable-cache/resolver follow-up.
+
+## Key Decisions
+
+- Default mode is `inventory` to avoid accidental paid live probes.
+- Live probes are opt-in with `--mode live`; primary-family baselines are opt-in
+  with `--include-primary`.
+- Capability scores remain recommendations only. They are not written to
+  receipts, do not create a trust-tier field, and cannot promote strict-P3
+  eligibility.
+- Full OpenCode-routable Neuralwatt coverage is represented as availability
+  rows; stale or failed refs are classified once before role probes are skipped.
+
+## Alternatives Considered
+
+- Auto-applying `.llm-dev/routes.yaml` recommendations was rejected; the harness
+  writes a snippet for operator review only.
+- Writing a durable capability cache was deferred to the route-resolver/state
+  slices so this implementation does not create a second evidence ledger.
+
+## Impacts
+
+- Operators can now compare Neuralwatt/OpenCode `glm`, `qwen`, and `kimi` routes
+  against role rubrics and optional Claude/GPT/Gemini baselines.
+- Raw transcripts stay local under `.llm-dev/capability-runs/`; tracked reports
+  live under `docs/reports/model-capability/` when the default report root is
+  used.
+- GLM-5.2 remains the only named Neuralwatt strict-P3-attestable route through
+  the existing `neuralwatt-opencode-glm-5-2-v1` profile; other Neuralwatt
+  routes remain advisory unless a future profile is reviewed.
+
+## Testing
+
+- `python3 examples/model-capability-assess-fixture.py`
+- `python3 -m py_compile scripts/model-capability-assess.py examples/model-capability-assess-fixture.py`
+- `bash -n scripts/llm-dev scripts/verify-all.sh`
+- `scripts/llm-dev capability assess --mode fixture --run-id wrapper-fixture --raw-root /tmp/llm-dev-capability-wrapper/raw --report-root /tmp/llm-dev-capability-wrapper/report --include-primary`
+- `bash scripts/verify-capability.sh`
+- `python3 examples/model-routing-opencode-fixture.py`
+- `python3 examples/model-routing-strict-p3-attestation-fixture.py`
+- `scripts/model-capability-assess.py --mode inventory --run-id inventory-smoke --raw-root /tmp/llm-dev-capability-inventory/raw --report-root /tmp/llm-dev-capability-inventory/report`
+
+## Documentation
+
+- Updated `README.md`, `PROVENANCE.md`, `docs/v2/trackers/route-planner.md`,
+  and `docs/v2/trackers/implementation.md`.

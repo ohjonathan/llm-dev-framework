@@ -11,3 +11,4 @@ tokens.local.md
 .llm-dev/*.env
 .llm-dev/neuralwatt.env
 .llm-dev/secrets.env
+.llm-dev/capability-runs/

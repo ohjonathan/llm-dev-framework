@@ -971,6 +971,14 @@ else
 fi
 echo
 
+echo "::: model-capability-assess-fixture.py :::"
+if python3 "$bundle/examples/model-capability-assess-fixture.py"; then
+  :
+else
+  failed+=("model-capability-assess-fixture.py")
+fi
+echo
+
 # v2 Wave 0 negative fixtures — direct-run coverage (also exercised by
 # verify-run-state.sh / verify-coverage.sh / verify-capability.sh in the
 # checks=() array above). Each is fail-closed: nonzero exit if its wall breaks.

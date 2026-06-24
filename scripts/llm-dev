@@ -42,6 +42,8 @@
 #   strict-p3-commands <manifest-path>      — v1.9.0+ emit canonical final
 #                                            verification commands for a
 #                                            strict-P3 lifecycle
+#   capability assess ...                  — run advisory model capability
+#                                            assessment for route tuples
 #   generate-overlays --target ... --out ... — emit non-evidence runtime
 #                                            overlay packages for skills,
 #                                            plugins, and extensions
@@ -94,6 +96,8 @@ usage:
                                   --provider-overlap-basis <family>
                                   --rationale <text>
                                   [--manifest-ref <id>] [--round <n>]
+  scripts/llm-dev capability assess [--mode inventory|live|fixture]
+                                    [--include-primary] [...]
   scripts/llm-dev generate-overlays --target codex|claude|gemini|agy|all
                                     --out <dir> [--force]
                                     [--agy-import-manifest <path>]
@@ -161,6 +165,11 @@ Note:
                         (schema_version 4) — visibly separate from
                         strict-P3 receipts, never counted (issue #64
                         item 7).
+  `capability assess` — run the RPUX-2 advisory role-capability
+                        harness. Default mode inventories Neuralwatt/
+                        OpenCode catalogs only; --mode live performs
+                        paid model probes and writes raw transcripts
+                        under .llm-dev/capability-runs/.
   `generate-overlays` — emit generated, non-evidence skills/plugins/
                         extensions. Rendered prompts and lifecycle
                         receipts remain the only strict-P3 evidence path.
@@ -718,6 +727,33 @@ cmd_fw_script() {
       ;;
     *)
       bash "$fw/scripts/$script_name" "$@"
+      ;;
+  esac
+}
+
+# ---------------------------------------------------------------------------
+# capability assess — RPUX-2 advisory model capability harness
+# ---------------------------------------------------------------------------
+cmd_capability() {
+  local sub="${1:-}" fw
+  if [[ -z "$sub" || "$sub" == "-h" || "$sub" == "--help" ]]; then
+    cat <<'USAGE'
+usage: scripts/llm-dev capability assess [--mode inventory|live|fixture] [...]
+
+Run the advisory RPUX-2 model capability harness. Default mode inventories
+Neuralwatt/OpenCode catalogs and writes a redacted summary; --mode live runs
+paid role probes. Scores are recommendations only and never lifecycle evidence.
+USAGE
+    return 0
+  fi
+  shift || true
+  case "$sub" in
+    assess)
+      fw="$(framework_path_or_self)"
+      python3 "$fw/scripts/model-capability-assess.py" --repo-root "$repo_root" "$@"
+      ;;
+    *)
+      die "capability: unknown subcommand '$sub' (use assess)"
       ;;
   esac
 }
@@ -2178,6 +2214,7 @@ main() {
     gate-preflight)     cmd_gate_preflight "$@" ;;
     lint-artifact)      cmd_fw_script verify-dispatch-shape.sh "$@" ;;
     append-supplemental-review) cmd_fw_script append-supplemental-review.sh "$@" ;;
+    capability)         cmd_capability "$@" ;;
     generate-overlays)  cmd_generate_overlays "$@" ;;
     update)             cmd_update "$@" ;;
     agents)             cmd_agents_install "$@" ;;
