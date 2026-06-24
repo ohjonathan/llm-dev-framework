@@ -31,12 +31,14 @@ Completed:
 
 - `V2-RP-1a` / `RPUX-1a`: `.llm-dev/routes.yaml` route-profile contract,
   schema, semantic verifier, fixtures, and v2 docs.
+- `V2-RP-2` / `RPUX-2`: advisory Neuralwatt/OpenCode capability harness,
+  fixture coverage, redacted report output, and operator-local raw run storage.
 
 Not started:
 
 - durable run-state store;
 - route resolver;
-- capability assessment;
+- durable capability cache / route-resolver consumption of capability output;
 - D.6 reviewed-tree coverage binding;
 - FSM shadow migration;
 - v2 independent point-fixes for #90, #91, #92, #94;
@@ -65,7 +67,7 @@ Not started:
 | --- | --- | --- | --- | --- |
 | `V2-RP-1a` | Route profile contract for `.llm-dev/routes.yaml`: schema, semantic verifier, fixtures, docs. | v1 model-routing S1-S6/S6a | Complete before dependent route-planner work | complete |
 | `V2-RP-1b` | First-run setup questions and non-interactive installer/profile inputs that populate or validate `.llm-dev/routes.yaml`. | `V2-RP-1a` | `V2-C1`, `V2-I90`, `V2-I91`, `V2-I92`, docs-only `V2-I66` | open |
-| `V2-RP-2` | Capability assessment harness for concrete route tuples such as GLM/Qwen/Kimi via OpenCode/Neuralwatt; role recommendations with evidence caps and expiry. | `V2-RP-1a`; preferably `V2-RP-1b` | `V2-C1`, `V2-C2`, `V2-I90`, `V2-I91`, `V2-I92` | open |
+| `V2-RP-2` | Capability assessment harness for concrete route tuples such as GLM/Qwen/Kimi via OpenCode/Neuralwatt; role recommendations with evidence caps and expiry. | `V2-RP-1a`; preferably `V2-RP-1b` | `V2-C1`, `V2-C2`, `V2-I90`, `V2-I91`, `V2-I92` | harness complete; durable cache/resolver consumption deferred |
 | `V2-RP-3` | Route-resolution FSM: deterministic resolver plus dispatch-attempt state machine interface, separate from A/B/C/D/E lifecycle. | `V2-RP-1b`, `V2-C1`; uses `V2-RP-2` outputs when present | `V2-C2`, `V2-C3`, template-only part of `V2-I94` | open |
 | `V2-RP-4` | Profile, capability-cache, and run-state secret hygiene beyond the RPUX-1a route-profile checks. | `V2-RP-1a`; cache/run-state portions depend on `V2-RP-2` and `V2-C1` | `V2-RP-1b`, `V2-RP-2`, `V2-C1` | open |
 | `V2-C1` | Durable state core: SQLite store, run identifiers, append-only `run_event_log`, CAS/ordering semantics, immutable `route_resolution` records, and shadow emitter scaffolding. | v2 master proposal; `V2-RP-1a` for route profile snapshot shape | `V2-RP-1b`, `V2-RP-2`, `V2-I90`, `V2-I91`, `V2-I92` | open |
