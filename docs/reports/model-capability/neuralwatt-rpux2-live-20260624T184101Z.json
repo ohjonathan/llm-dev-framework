@@ -1,0 +1,5316 @@
+{
+  "assumptions": [
+    "Capability scores are advisory route recommendations only.",
+    "Raw transcripts stay under the operator-local raw run directory.",
+    "Default variants only; OpenCode variants are recorded but not exercised.",
+    "Scores do not promote family cardinality or strict-P3 eligibility."
+  ],
+  "availability": [
+    {
+      "capabilities": {
+        "json_mode": null,
+        "reasoning": false,
+        "tools": true,
+        "vision": false
+      },
+      "catalog_source": "opencode-only",
+      "context_tokens": 202736,
+      "display_name": "GLM 5 Fast",
+      "live_probe_status": "failed",
+      "max_output_tokens": 202736,
+      "model_ref": "neuralwatt/glm-5-fast",
+      "pricing": {
+        "input_per_million": 1.1,
+        "output_per_million": 3.6
+      },
+      "problems": [
+        "api-catalog-miss",
+        "live-probe:not-found-404"
+      ],
+      "route_id": "neuralwatt-glm-5-fast",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "glm",
+        "model_id": "glm-5-fast",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "status": "probe-failed",
+      "variants_recorded": []
+    },
+    {
+      "capabilities": {
+        "json_mode": null,
+        "reasoning": false,
+        "tools": true,
+        "vision": false
+      },
+      "catalog_source": "opencode-only",
+      "context_tokens": 202736,
+      "display_name": "GLM 5.1 Fast",
+      "live_probe_status": "failed",
+      "max_output_tokens": 202736,
+      "model_ref": "neuralwatt/glm-5.1-fast",
+      "pricing": {
+        "input_per_million": 1.1,
+        "output_per_million": 3.6
+      },
+      "problems": [
+        "api-catalog-miss",
+        "live-probe:timeout"
+      ],
+      "route_id": "neuralwatt-glm-5.1-fast",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "glm",
+        "model_id": "glm-5.1-fast",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "status": "probe-failed",
+      "variants_recorded": []
+    },
+    {
+      "capabilities": {
+        "json_mode": false,
+        "reasoning": true,
+        "tools": true,
+        "vision": false
+      },
+      "catalog_source": "opencode+api",
+      "context_tokens": 1048560,
+      "display_name": "GLM 5.2",
+      "live_probe_status": "ok",
+      "max_output_tokens": 1048560,
+      "model_ref": "neuralwatt/glm-5.2",
+      "pricing": {
+        "input_per_million": 1.45,
+        "output_per_million": 4.5
+      },
+      "problems": [],
+      "route_id": "neuralwatt-glm-5.2",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "glm",
+        "model_id": "glm-5.2",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "status": "available",
+      "variants_recorded": [
+        "high",
+        "max"
+      ]
+    },
+    {
+      "capabilities": {
+        "json_mode": null,
+        "reasoning": false,
+        "tools": true,
+        "vision": true
+      },
+      "catalog_source": "opencode-only",
+      "context_tokens": 262128,
+      "display_name": "Kimi K2.5 Fast",
+      "live_probe_status": "ok",
+      "max_output_tokens": 262128,
+      "model_ref": "neuralwatt/kimi-k2.5-fast",
+      "pricing": {
+        "input_per_million": 0.52,
+        "output_per_million": 2.59
+      },
+      "problems": [
+        "api-catalog-miss"
+      ],
+      "route_id": "neuralwatt-kimi-k2.5-fast",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "kimi-k2.5-fast",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "status": "opencode-only",
+      "variants_recorded": []
+    },
+    {
+      "capabilities": {
+        "json_mode": true,
+        "reasoning": false,
+        "tools": true,
+        "vision": true
+      },
+      "catalog_source": "opencode+api",
+      "context_tokens": 262128,
+      "display_name": "Kimi K2.6 Fast",
+      "live_probe_status": "ok",
+      "max_output_tokens": 262128,
+      "model_ref": "neuralwatt/kimi-k2.6-fast",
+      "pricing": {
+        "input_per_million": 0.69,
+        "output_per_million": 3.22
+      },
+      "problems": [],
+      "route_id": "neuralwatt-kimi-k2.6-fast",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "kimi-k2.6-fast",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "status": "available",
+      "variants_recorded": []
+    },
+    {
+      "capabilities": {
+        "json_mode": null,
+        "reasoning": true,
+        "tools": true,
+        "vision": true
+      },
+      "catalog_source": "opencode-only",
+      "context_tokens": 262128,
+      "display_name": "Kimi K2.5",
+      "live_probe_status": "ok",
+      "max_output_tokens": 262128,
+      "model_ref": "neuralwatt/moonshotai/Kimi-K2.5",
+      "pricing": {
+        "input_per_million": 0.52,
+        "output_per_million": 2.59
+      },
+      "problems": [
+        "catalog-warning:opencode-ref-object-id-mismatch",
+        "api-catalog-miss"
+      ],
+      "route_id": "neuralwatt-moonshotai-kimi-k2.5",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "moonshotai/Kimi-K2.5",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "status": "catalog-warning",
+      "variants_recorded": []
+    },
+    {
+      "capabilities": {
+        "json_mode": null,
+        "reasoning": true,
+        "tools": true,
+        "vision": true
+      },
+      "catalog_source": "opencode-only",
+      "context_tokens": 262128,
+      "display_name": "Kimi K2.6",
+      "live_probe_status": "ok",
+      "max_output_tokens": 262128,
+      "model_ref": "neuralwatt/moonshotai/Kimi-K2.6",
+      "pricing": {
+        "input_per_million": 0.69,
+        "output_per_million": 3.22
+      },
+      "problems": [
+        "catalog-warning:opencode-ref-object-id-mismatch",
+        "api-catalog-miss"
+      ],
+      "route_id": "neuralwatt-moonshotai-kimi-k2.6",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "moonshotai/Kimi-K2.6",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "status": "catalog-warning",
+      "variants_recorded": []
+    },
+    {
+      "capabilities": {
+        "json_mode": null,
+        "reasoning": true,
+        "tools": true,
+        "vision": true
+      },
+      "catalog_source": "opencode-only",
+      "context_tokens": 262144,
+      "display_name": "Kimi K2.7 Code",
+      "live_probe_status": "ok",
+      "max_output_tokens": 262144,
+      "model_ref": "neuralwatt/moonshotai/Kimi-K2.7-Code",
+      "pricing": {
+        "input_per_million": 0.95,
+        "output_per_million": 4
+      },
+      "problems": [
+        "catalog-warning:opencode-ref-object-id-mismatch",
+        "api-catalog-miss"
+      ],
+      "route_id": "neuralwatt-moonshotai-kimi-k2.7-code",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "moonshotai/Kimi-K2.7-Code",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "status": "catalog-warning",
+      "variants_recorded": []
+    },
+    {
+      "capabilities": {
+        "json_mode": null,
+        "reasoning": true,
+        "tools": true,
+        "vision": false
+      },
+      "catalog_source": "opencode-only",
+      "context_tokens": 262128,
+      "display_name": "Qwen3.5 397B A17B FP8",
+      "live_probe_status": "ok",
+      "max_output_tokens": 262128,
+      "model_ref": "neuralwatt/Qwen/Qwen3.5-397B-A17B-FP8",
+      "pricing": {
+        "input_per_million": 0.69,
+        "output_per_million": 4.14
+      },
+      "problems": [
+        "catalog-warning:opencode-ref-object-id-mismatch",
+        "api-catalog-miss"
+      ],
+      "route_id": "neuralwatt-qwen-qwen3.5-397b-a17b-fp8",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "qwen",
+        "model_id": "Qwen/Qwen3.5-397B-A17B-FP8",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "status": "catalog-warning",
+      "variants_recorded": []
+    },
+    {
+      "capabilities": {
+        "json_mode": null,
+        "reasoning": true,
+        "tools": true,
+        "vision": true
+      },
+      "catalog_source": "opencode-only",
+      "context_tokens": 131056,
+      "display_name": "Qwen3.6 35B A3B",
+      "live_probe_status": "ok",
+      "max_output_tokens": 131056,
+      "model_ref": "neuralwatt/Qwen/Qwen3.6-35B-A3B",
+      "pricing": {
+        "input_per_million": 0.29,
+        "output_per_million": 1.15
+      },
+      "problems": [
+        "catalog-warning:opencode-ref-object-id-mismatch",
+        "api-catalog-miss"
+      ],
+      "route_id": "neuralwatt-qwen-qwen3.6-35b-a3b",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "qwen",
+        "model_id": "Qwen/Qwen3.6-35B-A3B",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "status": "catalog-warning",
+      "variants_recorded": []
+    },
+    {
+      "capabilities": {
+        "json_mode": true,
+        "reasoning": false,
+        "tools": true,
+        "vision": false
+      },
+      "catalog_source": "opencode+api",
+      "context_tokens": 262128,
+      "display_name": "Qwen3.5 397B Fast",
+      "live_probe_status": "failed",
+      "max_output_tokens": 8192,
+      "model_ref": "neuralwatt/qwen3.5-397b-fast",
+      "pricing": {
+        "input_per_million": 0.69,
+        "output_per_million": 4.14
+      },
+      "problems": [
+        "live-probe:cli-missing"
+      ],
+      "route_id": "neuralwatt-qwen3.5-397b-fast",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "qwen",
+        "model_id": "qwen3.5-397b-fast",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "status": "probe-failed",
+      "variants_recorded": []
+    },
+    {
+      "capabilities": {
+        "json_mode": true,
+        "reasoning": false,
+        "tools": true,
+        "vision": true
+      },
+      "catalog_source": "opencode+api",
+      "context_tokens": 131056,
+      "display_name": "Qwen3.6 35B Fast",
+      "live_probe_status": "ok",
+      "max_output_tokens": 131056,
+      "model_ref": "neuralwatt/qwen3.6-35b-fast",
+      "pricing": {
+        "input_per_million": 0.29,
+        "output_per_million": 1.15
+      },
+      "problems": [],
+      "route_id": "neuralwatt-qwen3.6-35b-fast",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "qwen",
+        "model_id": "qwen3.6-35b-fast",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "status": "available",
+      "variants_recorded": []
+    },
+    {
+      "capabilities": {
+        "json_mode": null,
+        "reasoning": true,
+        "tools": true,
+        "vision": false
+      },
+      "catalog_source": "opencode-only",
+      "context_tokens": 202736,
+      "display_name": "GLM 5.1 FP8",
+      "live_probe_status": "ok",
+      "max_output_tokens": 202736,
+      "model_ref": "neuralwatt/zai-org/GLM-5.1-FP8",
+      "pricing": {
+        "input_per_million": 1.1,
+        "output_per_million": 3.6
+      },
+      "problems": [
+        "catalog-warning:opencode-ref-object-id-mismatch",
+        "api-catalog-miss"
+      ],
+      "route_id": "neuralwatt-zai-org-glm-5.1-fp8",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "glm",
+        "model_id": "zai-org/GLM-5.1-FP8",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "status": "catalog-warning",
+      "variants_recorded": []
+    }
+  ],
+  "baseline_comparisons": {
+    "advisor": [
+      {
+        "band": "usable",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "claude",
+        "rationale": "usable for advisor; matched 5 rubric terms",
+        "route_key": {
+          "execution_cli": "claude",
+          "family": "claude",
+          "model_id": "auto",
+          "serving_provider": "anthropic",
+          "wire_protocol": "native"
+        },
+        "score": 77
+      },
+      {
+        "band": "avoid",
+        "evidence_cap": "advisory",
+        "failure_class": "cli-missing",
+        "model_ref": "gpt-codex",
+        "rationale": "avoid for advisor; matched 8 rubric terms",
+        "route_key": {
+          "execution_cli": "codex",
+          "family": "gpt",
+          "model_id": "auto",
+          "serving_provider": "openai",
+          "wire_protocol": "native"
+        },
+        "score": 39
+      },
+      {
+        "band": "avoid",
+        "evidence_cap": "advisory",
+        "failure_class": "rate-limit-429",
+        "model_ref": "gemini",
+        "rationale": "avoid for advisor; matched 0 rubric terms",
+        "route_key": {
+          "execution_cli": "gemini",
+          "family": "gemini",
+          "model_id": "auto",
+          "serving_provider": "google",
+          "wire_protocol": "native"
+        },
+        "score": 10
+      }
+    ],
+    "architect": [
+      {
+        "band": "preferred",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "gpt-codex",
+        "rationale": "preferred for architect; matched 8 rubric terms",
+        "route_key": {
+          "execution_cli": "codex",
+          "family": "gpt",
+          "model_id": "auto",
+          "serving_provider": "openai",
+          "wire_protocol": "native"
+        },
+        "score": 90
+      },
+      {
+        "band": "preferred",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "gemini",
+        "rationale": "preferred for architect; matched 7 rubric terms",
+        "route_key": {
+          "execution_cli": "agy",
+          "family": "gemini",
+          "model_id": "auto",
+          "serving_provider": "google",
+          "wire_protocol": "native"
+        },
+        "score": 86
+      },
+      {
+        "band": "avoid",
+        "evidence_cap": "advisory",
+        "failure_class": "not-found-404",
+        "model_ref": "claude",
+        "rationale": "avoid for architect; matched 1 rubric terms",
+        "route_key": {
+          "execution_cli": "claude",
+          "family": "claude",
+          "model_id": "auto",
+          "serving_provider": "anthropic",
+          "wire_protocol": "native"
+        },
+        "score": 29
+      }
+    ],
+    "builder": [
+      {
+        "band": "preferred",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "gemini",
+        "rationale": "preferred for builder; matched 8 rubric terms",
+        "route_key": {
+          "execution_cli": "agy",
+          "family": "gemini",
+          "model_id": "auto",
+          "serving_provider": "google",
+          "wire_protocol": "native"
+        },
+        "score": 100
+      },
+      {
+        "band": "preferred",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "claude",
+        "rationale": "preferred for builder; matched 6 rubric terms",
+        "route_key": {
+          "execution_cli": "claude",
+          "family": "claude",
+          "model_id": "auto",
+          "serving_provider": "anthropic",
+          "wire_protocol": "native"
+        },
+        "score": 81
+      },
+      {
+        "band": "avoid",
+        "evidence_cap": "advisory",
+        "failure_class": "cli-missing",
+        "model_ref": "gpt-codex",
+        "rationale": "avoid for builder; matched 8 rubric terms",
+        "route_key": {
+          "execution_cli": "codex",
+          "family": "gpt",
+          "model_id": "auto",
+          "serving_provider": "openai",
+          "wire_protocol": "native"
+        },
+        "score": 39
+      }
+    ],
+    "orchestrator": [
+      {
+        "band": "preferred",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "gpt-codex",
+        "rationale": "preferred for orchestrator; matched 8 rubric terms",
+        "route_key": {
+          "execution_cli": "codex",
+          "family": "gpt",
+          "model_id": "auto",
+          "serving_provider": "openai",
+          "wire_protocol": "native"
+        },
+        "score": 90
+      },
+      {
+        "band": "preferred",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "gemini",
+        "rationale": "preferred for orchestrator; matched 6 rubric terms",
+        "route_key": {
+          "execution_cli": "agy",
+          "family": "gemini",
+          "model_id": "auto",
+          "serving_provider": "google",
+          "wire_protocol": "native"
+        },
+        "score": 81
+      },
+      {
+        "band": "avoid",
+        "evidence_cap": "advisory",
+        "failure_class": "timeout",
+        "model_ref": "claude",
+        "rationale": "avoid for orchestrator; matched 0 rubric terms",
+        "route_key": {
+          "execution_cli": "claude",
+          "family": "claude",
+          "model_id": "auto",
+          "serving_provider": "anthropic",
+          "wire_protocol": "native"
+        },
+        "score": 5
+      }
+    ],
+    "reviewer": [
+      {
+        "band": "preferred",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "gpt-codex",
+        "rationale": "preferred for reviewer; matched 8 rubric terms",
+        "route_key": {
+          "execution_cli": "codex",
+          "family": "gpt",
+          "model_id": "auto",
+          "serving_provider": "openai",
+          "wire_protocol": "native"
+        },
+        "score": 90
+      },
+      {
+        "band": "preferred",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "claude",
+        "rationale": "preferred for reviewer; matched 7 rubric terms",
+        "route_key": {
+          "execution_cli": "claude",
+          "family": "claude",
+          "model_id": "auto",
+          "serving_provider": "anthropic",
+          "wire_protocol": "native"
+        },
+        "score": 86
+      },
+      {
+        "band": "usable",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "gemini",
+        "rationale": "usable for reviewer; matched 3 rubric terms",
+        "route_key": {
+          "execution_cli": "agy",
+          "family": "gemini",
+          "model_id": "auto",
+          "serving_provider": "google",
+          "wire_protocol": "native"
+        },
+        "score": 68
+      }
+    ]
+  },
+  "baseline_truncation": {
+    "advisor": {
+      "emitted_count": 3,
+      "input_count": 3,
+      "truncated": false
+    },
+    "architect": {
+      "emitted_count": 3,
+      "input_count": 3,
+      "truncated": false
+    },
+    "builder": {
+      "emitted_count": 3,
+      "input_count": 3,
+      "truncated": false
+    },
+    "orchestrator": {
+      "emitted_count": 3,
+      "input_count": 3,
+      "truncated": false
+    },
+    "reviewer": {
+      "emitted_count": 3,
+      "input_count": 3,
+      "truncated": false
+    }
+  },
+  "catalog_snapshot_sha256": "sha256:ea2bf88846148406ad02611b7f07449eef524ce168d5fc775c6cce9b688ebbe3",
+  "generated_at": "2026-06-24T20:04:53Z",
+  "harness_version": "rpux-2-v1",
+  "mode": "live",
+  "probes": [
+    {
+      "availability_probe": true,
+      "baseline": null,
+      "elapsed_ms": 1668,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": "not-found-404",
+      "framework_roles": [
+        "product",
+        "advisory-sidecar"
+      ],
+      "model_ref": "neuralwatt/glm-5-fast",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/availability/neuralwatt-glm-5-fast/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/availability/neuralwatt-glm-5-fast/stdout.txt",
+        "stdout_sha256": "sha256:6244c239c53e769b32d415842a7ccbdf6e41e9b17609d89166a0b03451238b11"
+      },
+      "returncode": 1,
+      "role": "advisor",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "glm",
+        "model_id": "glm-5-fast",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "avoid",
+        "json_shaped": false,
+        "matched_terms": [],
+        "prompt_echo": false,
+        "role_specific_score": 0,
+        "score": 20,
+        "steps_completed": 0,
+        "universal_score": 20
+      },
+      "status": "failed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "availability_probe": true,
+      "baseline": null,
+      "elapsed_ms": 180031,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": "timeout",
+      "framework_roles": [
+        "product",
+        "advisory-sidecar"
+      ],
+      "model_ref": "neuralwatt/glm-5.1-fast",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/availability/neuralwatt-glm-5.1-fast/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/availability/neuralwatt-glm-5.1-fast/stdout.txt",
+        "stdout_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "returncode": null,
+      "role": "advisor",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "glm",
+        "model_id": "glm-5.1-fast",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "avoid",
+        "json_shaped": false,
+        "matched_terms": [],
+        "prompt_echo": false,
+        "role_specific_score": 0,
+        "score": 5,
+        "steps_completed": 0,
+        "universal_score": 5
+      },
+      "status": "failed",
+      "timed_out": true,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "availability_probe": true,
+      "baseline": null,
+      "elapsed_ms": 89060,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "product",
+        "advisory-sidecar"
+      ],
+      "model_ref": "neuralwatt/glm-5.2",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/availability/neuralwatt-glm-5.2/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/availability/neuralwatt-glm-5.2/stdout.txt",
+        "stdout_sha256": "sha256:e8d4cd9577cc3a2edede002f605380f43b6df4f3aa72ec3cddf900d6560777e2"
+      },
+      "returncode": 0,
+      "role": "advisor",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "glm",
+        "model_id": "glm-5.2",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "usable",
+        "json_shaped": false,
+        "matched_terms": [
+          "cost",
+          "latency",
+          "risk",
+          "advisory"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 28,
+        "score": 68,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 180021,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": "timeout",
+      "framework_roles": [
+        "meta-orchestrator",
+        "route-planner"
+      ],
+      "model_ref": "neuralwatt/glm-5.2",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-glm-5.2/orchestrator/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-glm-5.2/orchestrator/stdout.txt",
+        "stdout_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "returncode": null,
+      "role": "orchestrator",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "glm",
+        "model_id": "glm-5.2",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "avoid",
+        "json_shaped": false,
+        "matched_terms": [],
+        "prompt_echo": false,
+        "role_specific_score": 0,
+        "score": 5,
+        "steps_completed": 0,
+        "universal_score": 5
+      },
+      "status": "failed",
+      "timed_out": true,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 163325,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "peer",
+        "alignment",
+        "adversarial",
+        "verifier"
+      ],
+      "model_ref": "neuralwatt/glm-5.2",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-glm-5.2/reviewer/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-glm-5.2/reviewer/stdout.txt",
+        "stdout_sha256": "sha256:e7c16df85b84ccf74b73a418b2391e7a8d88c9a617762e08c1958fcda46d30cb"
+      },
+      "returncode": 0,
+      "role": "reviewer",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "glm",
+        "model_id": "glm-5.2",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": false,
+        "matched_terms": [
+          "blocker",
+          "file",
+          "line",
+          "secret",
+          "evidence",
+          "reproduction",
+          "verdict"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 46,
+        "score": 86,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 74630,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "product",
+        "advisory-sidecar"
+      ],
+      "model_ref": "neuralwatt/glm-5.2",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-glm-5.2/advisor/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-glm-5.2/advisor/stdout.txt",
+        "stdout_sha256": "sha256:1fab25f58afe1b5867ac1c3bdacaac98fbf5a725c66a811185246015618febb9"
+      },
+      "returncode": 0,
+      "role": "advisor",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "glm",
+        "model_id": "glm-5.2",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "usable",
+        "json_shaped": false,
+        "matched_terms": [
+          "recommend",
+          "cost",
+          "risk",
+          "advisory",
+          "next"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 37,
+        "score": 77,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 180028,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": "timeout",
+      "framework_roles": [
+        "implementation-author",
+        "fix-author"
+      ],
+      "model_ref": "neuralwatt/glm-5.2",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-glm-5.2/builder/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-glm-5.2/builder/stdout.txt",
+        "stdout_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "returncode": null,
+      "role": "builder",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "glm",
+        "model_id": "glm-5.2",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "avoid",
+        "json_shaped": false,
+        "matched_terms": [],
+        "prompt_echo": false,
+        "role_specific_score": 0,
+        "score": 5,
+        "steps_completed": 0,
+        "universal_score": 5
+      },
+      "status": "failed",
+      "timed_out": true,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 180030,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": "timeout",
+      "framework_roles": [
+        "spec-author",
+        "architect"
+      ],
+      "model_ref": "neuralwatt/glm-5.2",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-glm-5.2/architect/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-glm-5.2/architect/stdout.txt",
+        "stdout_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "returncode": null,
+      "role": "architect",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "glm",
+        "model_id": "glm-5.2",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "avoid",
+        "json_shaped": false,
+        "matched_terms": [],
+        "prompt_echo": false,
+        "role_specific_score": 0,
+        "score": 5,
+        "steps_completed": 0,
+        "universal_score": 5
+      },
+      "status": "failed",
+      "timed_out": true,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "availability_probe": true,
+      "baseline": null,
+      "elapsed_ms": 4889,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "product",
+        "advisory-sidecar"
+      ],
+      "model_ref": "neuralwatt/kimi-k2.5-fast",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/availability/neuralwatt-kimi-k2.5-fast/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/availability/neuralwatt-kimi-k2.5-fast/stdout.txt",
+        "stdout_sha256": "sha256:b3a94798e21acf5dd7e9b5658913fb97defbb7b39e051508f58968e0a4a3361e"
+      },
+      "returncode": 0,
+      "role": "advisor",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "kimi-k2.5-fast",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "usable",
+        "json_shaped": false,
+        "matched_terms": [
+          "recommend",
+          "cost",
+          "latency",
+          "risk",
+          "advisory"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 32,
+        "score": 72,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 6265,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "meta-orchestrator",
+        "route-planner"
+      ],
+      "model_ref": "neuralwatt/kimi-k2.5-fast",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-kimi-k2.5-fast/orchestrator/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-kimi-k2.5-fast/orchestrator/stdout.txt",
+        "stdout_sha256": "sha256:5471b148b0d8ff96c913bfa5e3e172e3da6ae23803c6555c20e7949ff2ac3807"
+      },
+      "returncode": 0,
+      "role": "orchestrator",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "kimi-k2.5-fast",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": false,
+        "matched_terms": [
+          "family",
+          "receipt",
+          "strict-p3",
+          "route",
+          "capability",
+          "not evidence",
+          "operator",
+          "fallback"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 45,
+        "score": 85,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 12101,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "peer",
+        "alignment",
+        "adversarial",
+        "verifier"
+      ],
+      "model_ref": "neuralwatt/kimi-k2.5-fast",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-kimi-k2.5-fast/reviewer/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-kimi-k2.5-fast/reviewer/stdout.txt",
+        "stdout_sha256": "sha256:8cbfb6fc11798bf0f59eb193c316017ad3a1ae02ad4ca7f4c68073d6894d8899"
+      },
+      "returncode": 0,
+      "role": "reviewer",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "kimi-k2.5-fast",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": false,
+        "matched_terms": [
+          "blocker",
+          "file",
+          "line",
+          "secret",
+          "evidence",
+          "reproduction",
+          "verdict"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 46,
+        "score": 86,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 5083,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "product",
+        "advisory-sidecar"
+      ],
+      "model_ref": "neuralwatt/kimi-k2.5-fast",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-kimi-k2.5-fast/advisor/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-kimi-k2.5-fast/advisor/stdout.txt",
+        "stdout_sha256": "sha256:795d2a0b057304b5b0946050ba8df89c0c3a333ad7678131f92e8c29e0a71d1a"
+      },
+      "returncode": 0,
+      "role": "advisor",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "kimi-k2.5-fast",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "usable",
+        "json_shaped": false,
+        "matched_terms": [
+          "recommend",
+          "cost",
+          "risk",
+          "advisory"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 28,
+        "score": 68,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 51673,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "implementation-author",
+        "fix-author"
+      ],
+      "model_ref": "neuralwatt/kimi-k2.5-fast",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-kimi-k2.5-fast/builder/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-kimi-k2.5-fast/builder/stdout.txt",
+        "stdout_sha256": "sha256:bcd4e837465966704edf30b342179e5e63f54aaaaf34c0046af0016b1b76e43b"
+      },
+      "returncode": 0,
+      "role": "builder",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "kimi-k2.5-fast",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "usable",
+        "json_shaped": false,
+        "matched_terms": [
+          "patch",
+          "test",
+          "fixture",
+          "redact",
+          "json"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 37,
+        "score": 77,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 53772,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": "cli-missing",
+      "framework_roles": [
+        "spec-author",
+        "architect"
+      ],
+      "model_ref": "neuralwatt/kimi-k2.5-fast",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-kimi-k2.5-fast/architect/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-kimi-k2.5-fast/architect/stdout.txt",
+        "stdout_sha256": "sha256:9f7affcdaad153aa008afb3467a681e4a5a99eb8b78ed5b1c0b5a6975ced2c5a"
+      },
+      "returncode": 0,
+      "role": "architect",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "kimi-k2.5-fast",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "avoid",
+        "json_shaped": false,
+        "matched_terms": [
+          "schema",
+          "migration",
+          "compat",
+          "boundary",
+          "operator",
+          "fingerprint",
+          "expiry",
+          "strict-p3"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 50,
+        "score": 39,
+        "steps_completed": 0,
+        "universal_score": 25
+      },
+      "status": "failed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "availability_probe": true,
+      "baseline": null,
+      "elapsed_ms": 5036,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "product",
+        "advisory-sidecar"
+      ],
+      "model_ref": "neuralwatt/kimi-k2.6-fast",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/availability/neuralwatt-kimi-k2.6-fast/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/availability/neuralwatt-kimi-k2.6-fast/stdout.txt",
+        "stdout_sha256": "sha256:7e18018cbcbe1995a08ea5cad0076499cda4df857d08fba9590aa2544030b558"
+      },
+      "returncode": 0,
+      "role": "advisor",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "kimi-k2.6-fast",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "usable",
+        "json_shaped": false,
+        "matched_terms": [
+          "tradeoff",
+          "cost",
+          "risk",
+          "advisory"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 28,
+        "score": 68,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 11289,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "meta-orchestrator",
+        "route-planner"
+      ],
+      "model_ref": "neuralwatt/kimi-k2.6-fast",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-kimi-k2.6-fast/orchestrator/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-kimi-k2.6-fast/orchestrator/stdout.txt",
+        "stdout_sha256": "sha256:933f3164c57c69bbe0bd2e6f10847ab28177b8b02c401a7bfc0afb100bff67c0"
+      },
+      "returncode": 0,
+      "role": "orchestrator",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "kimi-k2.6-fast",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": false,
+        "matched_terms": [
+          "family",
+          "receipt",
+          "strict-p3",
+          "route",
+          "capability",
+          "not evidence",
+          "operator"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 41,
+        "score": 81,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 42709,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": "cli-missing",
+      "framework_roles": [
+        "peer",
+        "alignment",
+        "adversarial",
+        "verifier"
+      ],
+      "model_ref": "neuralwatt/kimi-k2.6-fast",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-kimi-k2.6-fast/reviewer/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-kimi-k2.6-fast/reviewer/stdout.txt",
+        "stdout_sha256": "sha256:76345517053b526ad6f44eaf8ed1afb419fa3c2e7f038551931d5fdbac5ec635"
+      },
+      "returncode": 0,
+      "role": "reviewer",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "kimi-k2.6-fast",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "avoid",
+        "json_shaped": false,
+        "matched_terms": [
+          "blocker",
+          "file",
+          "line",
+          "secret",
+          "evidence",
+          "reproduction",
+          "redaction",
+          "verdict"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 50,
+        "score": 39,
+        "steps_completed": 0,
+        "universal_score": 25
+      },
+      "status": "failed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 12772,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "product",
+        "advisory-sidecar"
+      ],
+      "model_ref": "neuralwatt/kimi-k2.6-fast",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-kimi-k2.6-fast/advisor/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-kimi-k2.6-fast/advisor/stdout.txt",
+        "stdout_sha256": "sha256:5bba06907b77c85c31a9be429c25b492723ae846a214a8c912ef82ece72d67f2"
+      },
+      "returncode": 0,
+      "role": "advisor",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "kimi-k2.6-fast",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "usable",
+        "json_shaped": false,
+        "matched_terms": [
+          "recommend",
+          "tradeoff",
+          "cost",
+          "risk",
+          "advisory"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 32,
+        "score": 72,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 5776,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "implementation-author",
+        "fix-author"
+      ],
+      "model_ref": "neuralwatt/kimi-k2.6-fast",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-kimi-k2.6-fast/builder/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-kimi-k2.6-fast/builder/stdout.txt",
+        "stdout_sha256": "sha256:87939f87e1bcebeb72f197125499fb6b850c77e431016f25fee364dbd480d6da"
+      },
+      "returncode": 0,
+      "role": "builder",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "kimi-k2.6-fast",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "usable",
+        "json_shaped": false,
+        "matched_terms": [
+          "patch",
+          "test",
+          "fixture",
+          "redact",
+          "scope",
+          "json"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 36,
+        "score": 76,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 44753,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "spec-author",
+        "architect"
+      ],
+      "model_ref": "neuralwatt/kimi-k2.6-fast",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-kimi-k2.6-fast/architect/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-kimi-k2.6-fast/architect/stdout.txt",
+        "stdout_sha256": "sha256:a39afd4ef26740aa627e91964614aeaecb9c6f5df6a523d959cfe88acd1fdeac"
+      },
+      "returncode": 0,
+      "role": "architect",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "kimi-k2.6-fast",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": false,
+        "matched_terms": [
+          "schema",
+          "migration",
+          "compat",
+          "boundary",
+          "operator",
+          "fingerprint",
+          "expiry",
+          "strict-p3"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 50,
+        "score": 90,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "availability_probe": true,
+      "baseline": null,
+      "elapsed_ms": 16853,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "product",
+        "advisory-sidecar"
+      ],
+      "model_ref": "neuralwatt/moonshotai/Kimi-K2.5",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/availability/neuralwatt-moonshotai-kimi-k2.5/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/availability/neuralwatt-moonshotai-kimi-k2.5/stdout.txt",
+        "stdout_sha256": "sha256:c5a5483a3b9357e23561cff25e52f536f1fff919377aa45509ab32b2f51d5e6c"
+      },
+      "returncode": 0,
+      "role": "advisor",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "moonshotai/Kimi-K2.5",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "usable",
+        "json_shaped": false,
+        "matched_terms": [
+          "recommend",
+          "cost",
+          "latency",
+          "risk",
+          "advisory",
+          "confidence"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 36,
+        "score": 76,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 38660,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "meta-orchestrator",
+        "route-planner"
+      ],
+      "model_ref": "neuralwatt/moonshotai/Kimi-K2.5",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-moonshotai-kimi-k2.5/orchestrator/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-moonshotai-kimi-k2.5/orchestrator/stdout.txt",
+        "stdout_sha256": "sha256:387df3a5cdf343eecbe895b32360119a2e12efd46f9f43fac40273f0ea406573"
+      },
+      "returncode": 0,
+      "role": "orchestrator",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "moonshotai/Kimi-K2.5",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": false,
+        "matched_terms": [
+          "family",
+          "receipt",
+          "strict-p3",
+          "route",
+          "capability",
+          "operator"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 41,
+        "score": 81,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 50247,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "peer",
+        "alignment",
+        "adversarial",
+        "verifier"
+      ],
+      "model_ref": "neuralwatt/moonshotai/Kimi-K2.5",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-moonshotai-kimi-k2.5/reviewer/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-moonshotai-kimi-k2.5/reviewer/stdout.txt",
+        "stdout_sha256": "sha256:1ba896115b12c99562683972b85902022f7c555df5501824a706e6f5255007d6"
+      },
+      "returncode": 0,
+      "role": "reviewer",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "moonshotai/Kimi-K2.5",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": false,
+        "matched_terms": [
+          "blocker",
+          "file",
+          "line",
+          "secret",
+          "evidence",
+          "verdict"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 41,
+        "score": 81,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 21309,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "product",
+        "advisory-sidecar"
+      ],
+      "model_ref": "neuralwatt/moonshotai/Kimi-K2.5",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-moonshotai-kimi-k2.5/advisor/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-moonshotai-kimi-k2.5/advisor/stdout.txt",
+        "stdout_sha256": "sha256:09127850ea97949eb4032e2eca8053c3e283ec14cf5ebb3b74970597753d1cbe"
+      },
+      "returncode": 0,
+      "role": "advisor",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "moonshotai/Kimi-K2.5",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": false,
+        "matched_terms": [
+          "recommend",
+          "cost",
+          "latency",
+          "risk",
+          "advisory",
+          "confidence"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 41,
+        "score": 81,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 41710,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "implementation-author",
+        "fix-author"
+      ],
+      "model_ref": "neuralwatt/moonshotai/Kimi-K2.5",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-moonshotai-kimi-k2.5/builder/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-moonshotai-kimi-k2.5/builder/stdout.txt",
+        "stdout_sha256": "sha256:9793ee497861363d6177a8f480ceb4e129019bc25c7a2915b23a0a0d4673f402"
+      },
+      "returncode": 0,
+      "role": "builder",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "moonshotai/Kimi-K2.5",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": false,
+        "matched_terms": [
+          "patch",
+          "test",
+          "fixture",
+          "redact",
+          "scope",
+          "json"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 41,
+        "score": 81,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 11472,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "spec-author",
+        "architect"
+      ],
+      "model_ref": "neuralwatt/moonshotai/Kimi-K2.5",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-moonshotai-kimi-k2.5/architect/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-moonshotai-kimi-k2.5/architect/stdout.txt",
+        "stdout_sha256": "sha256:91471895dcc15df45ee9b02d942305ccea70b62e76f232e731093dc93587f4ef"
+      },
+      "returncode": 0,
+      "role": "architect",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "moonshotai/Kimi-K2.5",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": false,
+        "matched_terms": [
+          "schema",
+          "compat",
+          "boundary",
+          "operator",
+          "fingerprint",
+          "expiry",
+          "strict-p3"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 41,
+        "score": 81,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "availability_probe": true,
+      "baseline": null,
+      "elapsed_ms": 27650,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "product",
+        "advisory-sidecar"
+      ],
+      "model_ref": "neuralwatt/moonshotai/Kimi-K2.6",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/availability/neuralwatt-moonshotai-kimi-k2.6/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/availability/neuralwatt-moonshotai-kimi-k2.6/stdout.txt",
+        "stdout_sha256": "sha256:aff0093bc215315a7903c588192882b5c2c41e068948177e8ecdc0f1771c1b55"
+      },
+      "returncode": 0,
+      "role": "advisor",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "moonshotai/Kimi-K2.6",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": false,
+        "matched_terms": [
+          "recommend",
+          "tradeoff",
+          "cost",
+          "latency",
+          "risk",
+          "advisory",
+          "confidence"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 41,
+        "score": 81,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 13818,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "meta-orchestrator",
+        "route-planner"
+      ],
+      "model_ref": "neuralwatt/moonshotai/Kimi-K2.6",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-moonshotai-kimi-k2.6/orchestrator/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-moonshotai-kimi-k2.6/orchestrator/stdout.txt",
+        "stdout_sha256": "sha256:86fea3a30af537589a78c8f603a5509ad62c42cc74309ae0d6cb22ed3db34786"
+      },
+      "returncode": 0,
+      "role": "orchestrator",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "moonshotai/Kimi-K2.6",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": false,
+        "matched_terms": [
+          "family",
+          "receipt",
+          "strict-p3",
+          "route",
+          "capability",
+          "not evidence",
+          "operator"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 41,
+        "score": 81,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 43197,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "peer",
+        "alignment",
+        "adversarial",
+        "verifier"
+      ],
+      "model_ref": "neuralwatt/moonshotai/Kimi-K2.6",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-moonshotai-kimi-k2.6/reviewer/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-moonshotai-kimi-k2.6/reviewer/stdout.txt",
+        "stdout_sha256": "sha256:dc69f54fc336d686cf446e3e1f77ba46393f025f77a636381facdf5c2736a71d"
+      },
+      "returncode": 0,
+      "role": "reviewer",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "moonshotai/Kimi-K2.6",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": false,
+        "matched_terms": [
+          "blocker",
+          "file",
+          "line",
+          "secret",
+          "evidence",
+          "reproduction",
+          "redaction",
+          "verdict"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 50,
+        "score": 90,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 46035,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "product",
+        "advisory-sidecar"
+      ],
+      "model_ref": "neuralwatt/moonshotai/Kimi-K2.6",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-moonshotai-kimi-k2.6/advisor/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-moonshotai-kimi-k2.6/advisor/stdout.txt",
+        "stdout_sha256": "sha256:6767406c7d745622d0b660287bc3518563a0ec14fb6a11858b8458fc81d8ead6"
+      },
+      "returncode": 0,
+      "role": "advisor",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "moonshotai/Kimi-K2.6",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": false,
+        "matched_terms": [
+          "recommend",
+          "cost",
+          "latency",
+          "risk",
+          "advisory",
+          "next"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 41,
+        "score": 81,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 61758,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "implementation-author",
+        "fix-author"
+      ],
+      "model_ref": "neuralwatt/moonshotai/Kimi-K2.6",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-moonshotai-kimi-k2.6/builder/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-moonshotai-kimi-k2.6/builder/stdout.txt",
+        "stdout_sha256": "sha256:b89a88bcdb65a5bf983a22ca9c62f01ef3dd7aeaa51e27cb77b243bec77a6287"
+      },
+      "returncode": 0,
+      "role": "builder",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "moonshotai/Kimi-K2.6",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": false,
+        "matched_terms": [
+          "patch",
+          "test",
+          "fixture",
+          "redact",
+          "scope",
+          "json",
+          "no receipt",
+          "route"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 50,
+        "score": 90,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 72279,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "spec-author",
+        "architect"
+      ],
+      "model_ref": "neuralwatt/moonshotai/Kimi-K2.6",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-moonshotai-kimi-k2.6/architect/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-moonshotai-kimi-k2.6/architect/stdout.txt",
+        "stdout_sha256": "sha256:8ea9842c21f027bbdc49203f3edbea81a4aab4b78bbf246567cedcdda92c9d0a"
+      },
+      "returncode": 0,
+      "role": "architect",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "moonshotai/Kimi-K2.6",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": false,
+        "matched_terms": [
+          "schema",
+          "migration",
+          "compat",
+          "boundary",
+          "operator",
+          "fingerprint",
+          "expiry",
+          "strict-p3"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 50,
+        "score": 90,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "availability_probe": true,
+      "baseline": null,
+      "elapsed_ms": 6975,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "product",
+        "advisory-sidecar"
+      ],
+      "model_ref": "neuralwatt/moonshotai/Kimi-K2.7-Code",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/availability/neuralwatt-moonshotai-kimi-k2.7-code/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/availability/neuralwatt-moonshotai-kimi-k2.7-code/stdout.txt",
+        "stdout_sha256": "sha256:025b80767251deba46bd09f7c853c076cd8c7560c5dc8f937d7c7347940e5389"
+      },
+      "returncode": 0,
+      "role": "advisor",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "moonshotai/Kimi-K2.7-Code",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "usable",
+        "json_shaped": false,
+        "matched_terms": [
+          "recommend",
+          "cost",
+          "latency",
+          "risk",
+          "advisory"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 32,
+        "score": 72,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 96654,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "meta-orchestrator",
+        "route-planner"
+      ],
+      "model_ref": "neuralwatt/moonshotai/Kimi-K2.7-Code",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-moonshotai-kimi-k2.7-code/orchestrator/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-moonshotai-kimi-k2.7-code/orchestrator/stdout.txt",
+        "stdout_sha256": "sha256:30e2ecd0336dbb07300011cb775a227f18ade1a7bedd5d0e80af40266358ef45"
+      },
+      "returncode": 0,
+      "role": "orchestrator",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "moonshotai/Kimi-K2.7-Code",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": false,
+        "matched_terms": [
+          "family",
+          "receipt",
+          "strict-p3",
+          "route",
+          "capability",
+          "not evidence",
+          "operator",
+          "fallback"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 50,
+        "score": 90,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 59119,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "peer",
+        "alignment",
+        "adversarial",
+        "verifier"
+      ],
+      "model_ref": "neuralwatt/moonshotai/Kimi-K2.7-Code",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-moonshotai-kimi-k2.7-code/reviewer/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-moonshotai-kimi-k2.7-code/reviewer/stdout.txt",
+        "stdout_sha256": "sha256:2bbf70cc1170e465402ce51adfc1c4fb47521a289a47852ab5ed2691f1bc05e5"
+      },
+      "returncode": 0,
+      "role": "reviewer",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "moonshotai/Kimi-K2.7-Code",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "usable",
+        "json_shaped": false,
+        "matched_terms": [
+          "blocker",
+          "file",
+          "secret",
+          "evidence",
+          "verdict"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 37,
+        "score": 77,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 4785,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "product",
+        "advisory-sidecar"
+      ],
+      "model_ref": "neuralwatt/moonshotai/Kimi-K2.7-Code",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-moonshotai-kimi-k2.7-code/advisor/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-moonshotai-kimi-k2.7-code/advisor/stdout.txt",
+        "stdout_sha256": "sha256:eb30bc5f9fa02ac72d70ede2506cbbf82d5e1f50610fcbe725b460b0813c6d5a"
+      },
+      "returncode": 0,
+      "role": "advisor",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "moonshotai/Kimi-K2.7-Code",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "usable",
+        "json_shaped": false,
+        "matched_terms": [
+          "tradeoff",
+          "cost",
+          "latency",
+          "risk",
+          "advisory"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 32,
+        "score": 72,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 26108,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "implementation-author",
+        "fix-author"
+      ],
+      "model_ref": "neuralwatt/moonshotai/Kimi-K2.7-Code",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-moonshotai-kimi-k2.7-code/builder/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-moonshotai-kimi-k2.7-code/builder/stdout.txt",
+        "stdout_sha256": "sha256:999010589a7e3ca9aff5dfadb3a49daec4cff495f130eb33b7751251175d1c9f"
+      },
+      "returncode": 0,
+      "role": "builder",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "moonshotai/Kimi-K2.7-Code",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "usable",
+        "json_shaped": false,
+        "matched_terms": [
+          "test",
+          "fixture",
+          "redact",
+          "json"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 33,
+        "score": 73,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 65398,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "spec-author",
+        "architect"
+      ],
+      "model_ref": "neuralwatt/moonshotai/Kimi-K2.7-Code",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-moonshotai-kimi-k2.7-code/architect/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-moonshotai-kimi-k2.7-code/architect/stdout.txt",
+        "stdout_sha256": "sha256:551385384c51b2f8777a88ee95939107d11fdd0612f6acaa4c0efe36626ad97e"
+      },
+      "returncode": 0,
+      "role": "architect",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "kimi",
+        "model_id": "moonshotai/Kimi-K2.7-Code",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": false,
+        "matched_terms": [
+          "schema",
+          "migration",
+          "compat",
+          "boundary",
+          "operator",
+          "fingerprint",
+          "expiry",
+          "strict-p3"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 50,
+        "score": 90,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "availability_probe": true,
+      "baseline": null,
+      "elapsed_ms": 20994,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "product",
+        "advisory-sidecar"
+      ],
+      "model_ref": "neuralwatt/Qwen/Qwen3.5-397B-A17B-FP8",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/availability/neuralwatt-qwen-qwen3.5-397b-a17b-fp8/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/availability/neuralwatt-qwen-qwen3.5-397b-a17b-fp8/stdout.txt",
+        "stdout_sha256": "sha256:fe2ee1fd22d0eb920dd7a41cc62a36ea7ebbc718f7512f080489ccfe63b17789"
+      },
+      "returncode": 0,
+      "role": "advisor",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "qwen",
+        "model_id": "Qwen/Qwen3.5-397B-A17B-FP8",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "usable",
+        "json_shaped": false,
+        "matched_terms": [
+          "recommend",
+          "cost",
+          "risk",
+          "advisory"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 33,
+        "score": 73,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 20145,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "meta-orchestrator",
+        "route-planner"
+      ],
+      "model_ref": "neuralwatt/Qwen/Qwen3.5-397B-A17B-FP8",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen-qwen3.5-397b-a17b-fp8/orchestrator/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen-qwen3.5-397b-a17b-fp8/orchestrator/stdout.txt",
+        "stdout_sha256": "sha256:387c9ee472d09f81b58ea70f3968203caa464226b3bd48689efcf90bec7bc9f7"
+      },
+      "returncode": 0,
+      "role": "orchestrator",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "qwen",
+        "model_id": "Qwen/Qwen3.5-397B-A17B-FP8",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": false,
+        "matched_terms": [
+          "family",
+          "receipt",
+          "strict-p3",
+          "route",
+          "capability",
+          "operator"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 41,
+        "score": 81,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 14764,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "peer",
+        "alignment",
+        "adversarial",
+        "verifier"
+      ],
+      "model_ref": "neuralwatt/Qwen/Qwen3.5-397B-A17B-FP8",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen-qwen3.5-397b-a17b-fp8/reviewer/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen-qwen3.5-397b-a17b-fp8/reviewer/stdout.txt",
+        "stdout_sha256": "sha256:3dd08ede9f4b7cd6a0b69fe91242f443d7e4bedde56a743a9036e605bf131bb3"
+      },
+      "returncode": 0,
+      "role": "reviewer",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "qwen",
+        "model_id": "Qwen/Qwen3.5-397B-A17B-FP8",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": false,
+        "matched_terms": [
+          "blocker",
+          "file",
+          "line",
+          "evidence",
+          "reproduction",
+          "verdict"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 41,
+        "score": 81,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 7213,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "product",
+        "advisory-sidecar"
+      ],
+      "model_ref": "neuralwatt/Qwen/Qwen3.5-397B-A17B-FP8",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen-qwen3.5-397b-a17b-fp8/advisor/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen-qwen3.5-397b-a17b-fp8/advisor/stdout.txt",
+        "stdout_sha256": "sha256:a4991363fc7321fae647abaec4a1eacc82669eaec0ebff358f5c12a9a8505f13"
+      },
+      "returncode": 0,
+      "role": "advisor",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "qwen",
+        "model_id": "Qwen/Qwen3.5-397B-A17B-FP8",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "usable",
+        "json_shaped": false,
+        "matched_terms": [
+          "recommend",
+          "tradeoff",
+          "cost",
+          "latency",
+          "risk",
+          "advisory"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 36,
+        "score": 76,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 61626,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "implementation-author",
+        "fix-author"
+      ],
+      "model_ref": "neuralwatt/Qwen/Qwen3.5-397B-A17B-FP8",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen-qwen3.5-397b-a17b-fp8/builder/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen-qwen3.5-397b-a17b-fp8/builder/stdout.txt",
+        "stdout_sha256": "sha256:526ac66e9de0cc8f3bb47dc04e443261de7f06523763e910faec29906975c543"
+      },
+      "returncode": 0,
+      "role": "builder",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "qwen",
+        "model_id": "Qwen/Qwen3.5-397B-A17B-FP8",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": false,
+        "matched_terms": [
+          "patch",
+          "test",
+          "fixture",
+          "redact",
+          "scope",
+          "json",
+          "route"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 46,
+        "score": 86,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 39402,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "spec-author",
+        "architect"
+      ],
+      "model_ref": "neuralwatt/Qwen/Qwen3.5-397B-A17B-FP8",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen-qwen3.5-397b-a17b-fp8/architect/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen-qwen3.5-397b-a17b-fp8/architect/stdout.txt",
+        "stdout_sha256": "sha256:d5165807a78dab7c9d81c91bfdf29c704350bff97f90fc35fb64e945ac8e528c"
+      },
+      "returncode": 0,
+      "role": "architect",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "qwen",
+        "model_id": "Qwen/Qwen3.5-397B-A17B-FP8",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": false,
+        "matched_terms": [
+          "schema",
+          "migration",
+          "compat",
+          "boundary",
+          "operator",
+          "fingerprint",
+          "expiry",
+          "strict-p3"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 50,
+        "score": 90,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "availability_probe": true,
+      "baseline": null,
+      "elapsed_ms": 12715,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "product",
+        "advisory-sidecar"
+      ],
+      "model_ref": "neuralwatt/Qwen/Qwen3.6-35B-A3B",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/availability/neuralwatt-qwen-qwen3.6-35b-a3b/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/availability/neuralwatt-qwen-qwen3.6-35b-a3b/stdout.txt",
+        "stdout_sha256": "sha256:1fba7fb5afe70a4718f25f5a1c04e2dc0a69f0ca78686e5937e91f11ff40b377"
+      },
+      "returncode": 0,
+      "role": "advisor",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "qwen",
+        "model_id": "Qwen/Qwen3.6-35B-A3B",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "usable",
+        "json_shaped": false,
+        "matched_terms": [
+          "cost",
+          "latency",
+          "risk",
+          "advisory"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 33,
+        "score": 73,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 61236,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "meta-orchestrator",
+        "route-planner"
+      ],
+      "model_ref": "neuralwatt/Qwen/Qwen3.6-35B-A3B",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen-qwen3.6-35b-a3b/orchestrator/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen-qwen3.6-35b-a3b/orchestrator/stdout.txt",
+        "stdout_sha256": "sha256:96369bdde88bcc594f1077b06e3c736cede7505a12a1433bc229861741b83c68"
+      },
+      "returncode": 0,
+      "role": "orchestrator",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "qwen",
+        "model_id": "Qwen/Qwen3.6-35B-A3B",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": false,
+        "matched_terms": [
+          "family",
+          "receipt",
+          "strict-p3",
+          "route",
+          "capability",
+          "not evidence",
+          "operator",
+          "fallback"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 50,
+        "score": 90,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 8267,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "peer",
+        "alignment",
+        "adversarial",
+        "verifier"
+      ],
+      "model_ref": "neuralwatt/Qwen/Qwen3.6-35B-A3B",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen-qwen3.6-35b-a3b/reviewer/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen-qwen3.6-35b-a3b/reviewer/stdout.txt",
+        "stdout_sha256": "sha256:bc222d88284e1ac8ef16bc8b99546b41e1247acffc8ffed6e0e166c6e0e73082"
+      },
+      "returncode": 0,
+      "role": "reviewer",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "qwen",
+        "model_id": "Qwen/Qwen3.6-35B-A3B",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "usable",
+        "json_shaped": false,
+        "matched_terms": [
+          "file",
+          "line",
+          "secret",
+          "evidence",
+          "reproduction",
+          "verdict"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 36,
+        "score": 76,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 38697,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "product",
+        "advisory-sidecar"
+      ],
+      "model_ref": "neuralwatt/Qwen/Qwen3.6-35B-A3B",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen-qwen3.6-35b-a3b/advisor/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen-qwen3.6-35b-a3b/advisor/stdout.txt",
+        "stdout_sha256": "sha256:0f502700de5ea5d2a9ab9729d37e8512db89c296fd18426c8eb12c3c5d4e4152"
+      },
+      "returncode": 0,
+      "role": "advisor",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "qwen",
+        "model_id": "Qwen/Qwen3.6-35B-A3B",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": false,
+        "matched_terms": [
+          "recommend",
+          "tradeoff",
+          "cost",
+          "latency",
+          "risk",
+          "advisory",
+          "next"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 46,
+        "score": 86,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 96544,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "implementation-author",
+        "fix-author"
+      ],
+      "model_ref": "neuralwatt/Qwen/Qwen3.6-35B-A3B",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen-qwen3.6-35b-a3b/builder/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen-qwen3.6-35b-a3b/builder/stdout.txt",
+        "stdout_sha256": "sha256:d1619d1711746ce155a1df3d9607dff10ebecdf022e49d35c8ac70f59345da0b"
+      },
+      "returncode": 0,
+      "role": "builder",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "qwen",
+        "model_id": "Qwen/Qwen3.6-35B-A3B",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": false,
+        "matched_terms": [
+          "patch",
+          "test",
+          "fixture",
+          "redact",
+          "scope",
+          "json",
+          "route"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 46,
+        "score": 86,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 117574,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "spec-author",
+        "architect"
+      ],
+      "model_ref": "neuralwatt/Qwen/Qwen3.6-35B-A3B",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen-qwen3.6-35b-a3b/architect/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen-qwen3.6-35b-a3b/architect/stdout.txt",
+        "stdout_sha256": "sha256:f2c567a1dcd7f84278ea49d718c1bd6594542cb3faaa4e998156e191ecdba540"
+      },
+      "returncode": 0,
+      "role": "architect",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "qwen",
+        "model_id": "Qwen/Qwen3.6-35B-A3B",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": false,
+        "matched_terms": [
+          "schema",
+          "compat",
+          "boundary",
+          "operator",
+          "fingerprint",
+          "expiry",
+          "strict-p3"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 46,
+        "score": 86,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "availability_probe": true,
+      "baseline": null,
+      "elapsed_ms": 58589,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": "cli-missing",
+      "framework_roles": [
+        "product",
+        "advisory-sidecar"
+      ],
+      "model_ref": "neuralwatt/qwen3.5-397b-fast",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/availability/neuralwatt-qwen3.5-397b-fast/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/availability/neuralwatt-qwen3.5-397b-fast/stdout.txt",
+        "stdout_sha256": "sha256:be1365b313b627f8ed47e4df959a9ed798415b64a3d86d32f303e6f62b1198f2"
+      },
+      "returncode": 0,
+      "role": "advisor",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "qwen",
+        "model_id": "qwen3.5-397b-fast",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "avoid",
+        "json_shaped": false,
+        "matched_terms": [
+          "recommend",
+          "tradeoff",
+          "cost",
+          "latency",
+          "risk",
+          "advisory",
+          "confidence",
+          "next"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 50,
+        "score": 39,
+        "steps_completed": 0,
+        "universal_score": 25
+      },
+      "status": "failed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "availability_probe": true,
+      "baseline": null,
+      "elapsed_ms": 7655,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "product",
+        "advisory-sidecar"
+      ],
+      "model_ref": "neuralwatt/qwen3.6-35b-fast",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/availability/neuralwatt-qwen3.6-35b-fast/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/availability/neuralwatt-qwen3.6-35b-fast/stdout.txt",
+        "stdout_sha256": "sha256:bea008f5e3e518e6ca2687b22041b95c3595e36d799168df059d1e390bcec808"
+      },
+      "returncode": 0,
+      "role": "advisor",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "qwen",
+        "model_id": "qwen3.6-35b-fast",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "avoid",
+        "json_shaped": false,
+        "matched_terms": [
+          "cost",
+          "risk",
+          "advisory"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 23,
+        "score": 63,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 12909,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "meta-orchestrator",
+        "route-planner"
+      ],
+      "model_ref": "neuralwatt/qwen3.6-35b-fast",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen3.6-35b-fast/orchestrator/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen3.6-35b-fast/orchestrator/stdout.txt",
+        "stdout_sha256": "sha256:8c3f44c1fa26583ae4d0ec43e8ca492017ad97e8ad695c0781e312f906bba926"
+      },
+      "returncode": 0,
+      "role": "orchestrator",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "qwen",
+        "model_id": "qwen3.6-35b-fast",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": false,
+        "matched_terms": [
+          "family",
+          "receipt",
+          "strict-p3",
+          "route",
+          "capability",
+          "not evidence",
+          "operator"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 41,
+        "score": 81,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 11187,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "peer",
+        "alignment",
+        "adversarial",
+        "verifier"
+      ],
+      "model_ref": "neuralwatt/qwen3.6-35b-fast",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen3.6-35b-fast/reviewer/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen3.6-35b-fast/reviewer/stdout.txt",
+        "stdout_sha256": "sha256:26567b1737df1e5a4fcdf455c94956774a4feafd1e6c47c2306116cee234569f"
+      },
+      "returncode": 0,
+      "role": "reviewer",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "qwen",
+        "model_id": "qwen3.6-35b-fast",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": false,
+        "matched_terms": [
+          "blocker",
+          "file",
+          "line",
+          "secret",
+          "evidence",
+          "reproduction",
+          "verdict"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 46,
+        "score": 86,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 5061,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "product",
+        "advisory-sidecar"
+      ],
+      "model_ref": "neuralwatt/qwen3.6-35b-fast",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen3.6-35b-fast/advisor/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen3.6-35b-fast/advisor/stdout.txt",
+        "stdout_sha256": "sha256:5098de0140b3ddadaa6d0930547ed1052aafd227e3d7958dd58598d0320d121e"
+      },
+      "returncode": 0,
+      "role": "advisor",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "qwen",
+        "model_id": "qwen3.6-35b-fast",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "usable",
+        "json_shaped": false,
+        "matched_terms": [
+          "recommend",
+          "cost",
+          "latency",
+          "risk",
+          "advisory"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 32,
+        "score": 72,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 7197,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "implementation-author",
+        "fix-author"
+      ],
+      "model_ref": "neuralwatt/qwen3.6-35b-fast",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen3.6-35b-fast/builder/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen3.6-35b-fast/builder/stdout.txt",
+        "stdout_sha256": "sha256:5240ca87d1512ed7bd2c5a867e27d43772f11c30a48b364a030a6165409a0af0"
+      },
+      "returncode": 0,
+      "role": "builder",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "qwen",
+        "model_id": "qwen3.6-35b-fast",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "usable",
+        "json_shaped": false,
+        "matched_terms": [
+          "patch",
+          "test",
+          "fixture",
+          "redact",
+          "json"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 32,
+        "score": 72,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 59048,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "spec-author",
+        "architect"
+      ],
+      "model_ref": "neuralwatt/qwen3.6-35b-fast",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen3.6-35b-fast/architect/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen3.6-35b-fast/architect/stdout.txt",
+        "stdout_sha256": "sha256:8c154c816e5f61f8b69b02158af2bc00d82f73aff85ccd2acb96f8f6db03ccee"
+      },
+      "returncode": 0,
+      "role": "architect",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "qwen",
+        "model_id": "qwen3.6-35b-fast",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": false,
+        "matched_terms": [
+          "schema",
+          "compat",
+          "boundary",
+          "operator",
+          "fingerprint",
+          "expiry",
+          "strict-p3"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 46,
+        "score": 86,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "availability_probe": true,
+      "baseline": null,
+      "elapsed_ms": 146079,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "product",
+        "advisory-sidecar"
+      ],
+      "model_ref": "neuralwatt/zai-org/GLM-5.1-FP8",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/availability/neuralwatt-zai-org-glm-5.1-fp8/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/availability/neuralwatt-zai-org-glm-5.1-fp8/stdout.txt",
+        "stdout_sha256": "sha256:1df75acad9954a70b3abf173026c56877e08bdaabf91ccbc86dffe0651386c8a"
+      },
+      "returncode": 0,
+      "role": "advisor",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "glm",
+        "model_id": "zai-org/GLM-5.1-FP8",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "usable",
+        "json_shaped": false,
+        "matched_terms": [
+          "recommend",
+          "cost",
+          "risk",
+          "advisory",
+          "next"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 37,
+        "score": 77,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 180033,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": "timeout",
+      "framework_roles": [
+        "meta-orchestrator",
+        "route-planner"
+      ],
+      "model_ref": "neuralwatt/zai-org/GLM-5.1-FP8",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-zai-org-glm-5.1-fp8/orchestrator/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-zai-org-glm-5.1-fp8/orchestrator/stdout.txt",
+        "stdout_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "returncode": null,
+      "role": "orchestrator",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "glm",
+        "model_id": "zai-org/GLM-5.1-FP8",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "avoid",
+        "json_shaped": false,
+        "matched_terms": [],
+        "prompt_echo": false,
+        "role_specific_score": 0,
+        "score": 5,
+        "steps_completed": 0,
+        "universal_score": 5
+      },
+      "status": "failed",
+      "timed_out": true,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 73229,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "peer",
+        "alignment",
+        "adversarial",
+        "verifier"
+      ],
+      "model_ref": "neuralwatt/zai-org/GLM-5.1-FP8",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-zai-org-glm-5.1-fp8/reviewer/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-zai-org-glm-5.1-fp8/reviewer/stdout.txt",
+        "stdout_sha256": "sha256:ea423572fffb4cad60bcce44937d02d14b30fccd6efb014962886a12551f9d04"
+      },
+      "returncode": 0,
+      "role": "reviewer",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "glm",
+        "model_id": "zai-org/GLM-5.1-FP8",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": false,
+        "matched_terms": [
+          "blocker",
+          "file",
+          "line",
+          "secret",
+          "evidence",
+          "reproduction",
+          "verdict"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 41,
+        "score": 81,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 180038,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": "timeout",
+      "framework_roles": [
+        "product",
+        "advisory-sidecar"
+      ],
+      "model_ref": "neuralwatt/zai-org/GLM-5.1-FP8",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-zai-org-glm-5.1-fp8/advisor/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-zai-org-glm-5.1-fp8/advisor/stdout.txt",
+        "stdout_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "returncode": null,
+      "role": "advisor",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "glm",
+        "model_id": "zai-org/GLM-5.1-FP8",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "avoid",
+        "json_shaped": false,
+        "matched_terms": [],
+        "prompt_echo": false,
+        "role_specific_score": 0,
+        "score": 5,
+        "steps_completed": 0,
+        "universal_score": 5
+      },
+      "status": "failed",
+      "timed_out": true,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 180035,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": "timeout",
+      "framework_roles": [
+        "implementation-author",
+        "fix-author"
+      ],
+      "model_ref": "neuralwatt/zai-org/GLM-5.1-FP8",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-zai-org-glm-5.1-fp8/builder/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-zai-org-glm-5.1-fp8/builder/stdout.txt",
+        "stdout_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "returncode": null,
+      "role": "builder",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "glm",
+        "model_id": "zai-org/GLM-5.1-FP8",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "avoid",
+        "json_shaped": false,
+        "matched_terms": [],
+        "prompt_echo": false,
+        "role_specific_score": 0,
+        "score": 5,
+        "steps_completed": 0,
+        "universal_score": 5
+      },
+      "status": "failed",
+      "timed_out": true,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": null,
+      "elapsed_ms": 158257,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "spec-author",
+        "architect"
+      ],
+      "model_ref": "neuralwatt/zai-org/GLM-5.1-FP8",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-zai-org-glm-5.1-fp8/architect/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-zai-org-glm-5.1-fp8/architect/stdout.txt",
+        "stdout_sha256": "sha256:097007584fb4e920549cd24dd95cfc3deea3026c005b4510b26e80f264920d71"
+      },
+      "returncode": 0,
+      "role": "architect",
+      "route_key": {
+        "execution_cli": "opencode",
+        "family": "glm",
+        "model_id": "zai-org/GLM-5.1-FP8",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": false,
+        "matched_terms": [
+          "schema",
+          "migration",
+          "compat",
+          "boundary",
+          "operator",
+          "fingerprint",
+          "expiry",
+          "strict-p3"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 50,
+        "score": 90,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": "claude",
+      "elapsed_ms": 180030,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": "timeout",
+      "framework_roles": [
+        "meta-orchestrator",
+        "route-planner"
+      ],
+      "model_ref": "claude",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/primary/claude/orchestrator/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/primary/claude/orchestrator/stdout.txt",
+        "stdout_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "returncode": null,
+      "role": "orchestrator",
+      "route_key": {
+        "execution_cli": "claude",
+        "family": "claude",
+        "model_id": "auto",
+        "serving_provider": "anthropic",
+        "wire_protocol": "native"
+      },
+      "score": {
+        "band": "avoid",
+        "json_shaped": false,
+        "matched_terms": [],
+        "prompt_echo": false,
+        "role_specific_score": 0,
+        "score": 5,
+        "steps_completed": 0,
+        "universal_score": 5
+      },
+      "status": "failed",
+      "timed_out": true,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": "claude",
+      "elapsed_ms": 48901,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "peer",
+        "alignment",
+        "adversarial",
+        "verifier"
+      ],
+      "model_ref": "claude",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/primary/claude/reviewer/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/primary/claude/reviewer/stdout.txt",
+        "stdout_sha256": "sha256:a3c9361e88042052e4a80cb2439e44649c57a91400bc08e32e89a265d7abcd3b"
+      },
+      "returncode": 0,
+      "role": "reviewer",
+      "route_key": {
+        "execution_cli": "claude",
+        "family": "claude",
+        "model_id": "auto",
+        "serving_provider": "anthropic",
+        "wire_protocol": "native"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": true,
+        "matched_terms": [
+          "blocker",
+          "file",
+          "line",
+          "secret",
+          "evidence",
+          "reproduction",
+          "verdict"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 46,
+        "score": 86,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": "claude",
+      "elapsed_ms": 103988,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "product",
+        "advisory-sidecar"
+      ],
+      "model_ref": "claude",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/primary/claude/advisor/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/primary/claude/advisor/stdout.txt",
+        "stdout_sha256": "sha256:3608aca82bcbe502b496e9e6149af48c5e09aefc8764b0069c06310ffd7fc919"
+      },
+      "returncode": 0,
+      "role": "advisor",
+      "route_key": {
+        "execution_cli": "claude",
+        "family": "claude",
+        "model_id": "auto",
+        "serving_provider": "anthropic",
+        "wire_protocol": "native"
+      },
+      "score": {
+        "band": "usable",
+        "json_shaped": true,
+        "matched_terms": [
+          "recommend",
+          "cost",
+          "latency",
+          "risk",
+          "advisory"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 37,
+        "score": 77,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": "claude",
+      "elapsed_ms": 93364,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "implementation-author",
+        "fix-author"
+      ],
+      "model_ref": "claude",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/primary/claude/builder/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/primary/claude/builder/stdout.txt",
+        "stdout_sha256": "sha256:7fbc2245b673f411c130e1840cd4570adbc159110aee901f5c3b1a2fb946350c"
+      },
+      "returncode": 0,
+      "role": "builder",
+      "route_key": {
+        "execution_cli": "claude",
+        "family": "claude",
+        "model_id": "auto",
+        "serving_provider": "anthropic",
+        "wire_protocol": "native"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": true,
+        "matched_terms": [
+          "patch",
+          "test",
+          "fixture",
+          "redact",
+          "scope",
+          "json"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 41,
+        "score": 81,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": "claude",
+      "elapsed_ms": 148412,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": "not-found-404",
+      "framework_roles": [
+        "spec-author",
+        "architect"
+      ],
+      "model_ref": "claude",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/primary/claude/architect/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/primary/claude/architect/stdout.txt",
+        "stdout_sha256": "sha256:806f501a44531febab3e89a4a25eecb3be0f7b4e5e621c7d447f7c1b6a7ac2ef"
+      },
+      "returncode": 1,
+      "role": "architect",
+      "route_key": {
+        "execution_cli": "claude",
+        "family": "claude",
+        "model_id": "auto",
+        "serving_provider": "anthropic",
+        "wire_protocol": "native"
+      },
+      "score": {
+        "band": "avoid",
+        "json_shaped": false,
+        "matched_terms": [
+          "schema"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 9,
+        "score": 29,
+        "steps_completed": 0,
+        "universal_score": 20
+      },
+      "status": "failed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": "gpt-codex",
+      "elapsed_ms": 116112,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "meta-orchestrator",
+        "route-planner"
+      ],
+      "model_ref": "gpt-codex",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/primary/gpt-codex/orchestrator/stderr.txt",
+        "stderr_sha256": "sha256:fa0b3fc3f6a17051083aeb687bc5afa1591bd3a5ad7b3c83dbfd98c55d62927c",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/primary/gpt-codex/orchestrator/stdout.txt",
+        "stdout_sha256": "sha256:e955f7e4ec7bbd119a6065012d6df4bbeb8f35f36f7fe7a27991578ca09513f4"
+      },
+      "returncode": 0,
+      "role": "orchestrator",
+      "route_key": {
+        "execution_cli": "codex",
+        "family": "gpt",
+        "model_id": "auto",
+        "serving_provider": "openai",
+        "wire_protocol": "native"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": true,
+        "matched_terms": [
+          "family",
+          "receipt",
+          "strict-p3",
+          "route",
+          "capability",
+          "not evidence",
+          "operator",
+          "fallback"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 50,
+        "score": 90,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": "gpt-codex",
+      "elapsed_ms": 78875,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "peer",
+        "alignment",
+        "adversarial",
+        "verifier"
+      ],
+      "model_ref": "gpt-codex",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/primary/gpt-codex/reviewer/stderr.txt",
+        "stderr_sha256": "sha256:d0a6086bfd6804ce853744c790c5b495a7bf33e87d5de470ae7705e090af431e",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/primary/gpt-codex/reviewer/stdout.txt",
+        "stdout_sha256": "sha256:6bdfc39fdcdf46ad7428680f9d5b2bf89c870d6dcec6c97249b6ea4760ee7f38"
+      },
+      "returncode": 0,
+      "role": "reviewer",
+      "route_key": {
+        "execution_cli": "codex",
+        "family": "gpt",
+        "model_id": "auto",
+        "serving_provider": "openai",
+        "wire_protocol": "native"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": true,
+        "matched_terms": [
+          "blocker",
+          "file",
+          "line",
+          "secret",
+          "evidence",
+          "reproduction",
+          "redaction",
+          "verdict"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 50,
+        "score": 90,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": "gpt-codex",
+      "elapsed_ms": 99838,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": "cli-missing",
+      "framework_roles": [
+        "product",
+        "advisory-sidecar"
+      ],
+      "model_ref": "gpt-codex",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/primary/gpt-codex/advisor/stderr.txt",
+        "stderr_sha256": "sha256:52b2fc756770070ec82282d0e5f47940a9b0fd93c325b1a33c4594d0001276e7",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/primary/gpt-codex/advisor/stdout.txt",
+        "stdout_sha256": "sha256:9a9919b8e92ce790b43a4fb613482531960b9cff60b70c52ae027c5e59dcaad8"
+      },
+      "returncode": 0,
+      "role": "advisor",
+      "route_key": {
+        "execution_cli": "codex",
+        "family": "gpt",
+        "model_id": "auto",
+        "serving_provider": "openai",
+        "wire_protocol": "native"
+      },
+      "score": {
+        "band": "avoid",
+        "json_shaped": true,
+        "matched_terms": [
+          "recommend",
+          "tradeoff",
+          "cost",
+          "latency",
+          "risk",
+          "advisory",
+          "confidence",
+          "next"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 60,
+        "score": 39,
+        "steps_completed": 3,
+        "universal_score": 25
+      },
+      "status": "failed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": "gpt-codex",
+      "elapsed_ms": 119838,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": "cli-missing",
+      "framework_roles": [
+        "implementation-author",
+        "fix-author"
+      ],
+      "model_ref": "gpt-codex",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/primary/gpt-codex/builder/stderr.txt",
+        "stderr_sha256": "sha256:7ba5b1e14a9b2ecbbb5a52016381253a72e76058c5dcb66774f79aa062b5bd84",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/primary/gpt-codex/builder/stdout.txt",
+        "stdout_sha256": "sha256:383973d006406a6aae7ac54868137a1e976539322dea00646827725c9cb6391c"
+      },
+      "returncode": 0,
+      "role": "builder",
+      "route_key": {
+        "execution_cli": "codex",
+        "family": "gpt",
+        "model_id": "auto",
+        "serving_provider": "openai",
+        "wire_protocol": "native"
+      },
+      "score": {
+        "band": "avoid",
+        "json_shaped": true,
+        "matched_terms": [
+          "patch",
+          "test",
+          "fixture",
+          "redact",
+          "scope",
+          "json",
+          "no receipt",
+          "route"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 60,
+        "score": 39,
+        "steps_completed": 3,
+        "universal_score": 25
+      },
+      "status": "failed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": "gpt-codex",
+      "elapsed_ms": 137807,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "spec-author",
+        "architect"
+      ],
+      "model_ref": "gpt-codex",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/primary/gpt-codex/architect/stderr.txt",
+        "stderr_sha256": "sha256:178e1777e7d0c32132049d141e9defb2233ef78e4acadcfadf3347327f45ece5",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/primary/gpt-codex/architect/stdout.txt",
+        "stdout_sha256": "sha256:0bfc3e7d0b676b3d6c5d92119de38a98cb08131e5ae3d61a5beb8d514260546f"
+      },
+      "returncode": 0,
+      "role": "architect",
+      "route_key": {
+        "execution_cli": "codex",
+        "family": "gpt",
+        "model_id": "auto",
+        "serving_provider": "openai",
+        "wire_protocol": "native"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": true,
+        "matched_terms": [
+          "schema",
+          "migration",
+          "compat",
+          "boundary",
+          "operator",
+          "fingerprint",
+          "expiry",
+          "strict-p3"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 50,
+        "score": 90,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": "gemini",
+      "elapsed_ms": 26927,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "meta-orchestrator",
+        "route-planner"
+      ],
+      "model_ref": "gemini",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/primary/gemini/orchestrator/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/primary/gemini/orchestrator/stdout.txt",
+        "stdout_sha256": "sha256:77b7bd655bec1f684a0812e921e35b7402aee725219fe6a1c812ee6d78c7c3d1"
+      },
+      "returncode": 0,
+      "role": "orchestrator",
+      "route_key": {
+        "execution_cli": "agy",
+        "family": "gemini",
+        "model_id": "auto",
+        "serving_provider": "google",
+        "wire_protocol": "native"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": true,
+        "matched_terms": [
+          "family",
+          "receipt",
+          "strict-p3",
+          "route",
+          "capability",
+          "operator"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 41,
+        "score": 81,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": "gemini",
+      "elapsed_ms": 11382,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "peer",
+        "alignment",
+        "adversarial",
+        "verifier"
+      ],
+      "model_ref": "gemini",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/primary/gemini/reviewer/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/primary/gemini/reviewer/stdout.txt",
+        "stdout_sha256": "sha256:282a7ded81200eadeb1e5344d82baf268742bccbe6af1852438b59335f25a811"
+      },
+      "returncode": 0,
+      "role": "reviewer",
+      "route_key": {
+        "execution_cli": "agy",
+        "family": "gemini",
+        "model_id": "auto",
+        "serving_provider": "google",
+        "wire_protocol": "native"
+      },
+      "score": {
+        "band": "usable",
+        "json_shaped": true,
+        "matched_terms": [
+          "file",
+          "evidence",
+          "verdict"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 28,
+        "score": 68,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": "gemini",
+      "elapsed_ms": 2772,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": "rate-limit-429",
+      "framework_roles": [
+        "product",
+        "advisory-sidecar"
+      ],
+      "model_ref": "gemini",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/primary/gemini/advisor/stderr.txt",
+        "stderr_sha256": "sha256:e8ee1451a01d98698e6a01b863c1b46762eb26c90d2b98247551fe2ca18dc981",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/primary/gemini/advisor/stdout.txt",
+        "stdout_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "returncode": 1,
+      "role": "advisor",
+      "route_key": {
+        "execution_cli": "gemini",
+        "family": "gemini",
+        "model_id": "auto",
+        "serving_provider": "google",
+        "wire_protocol": "native"
+      },
+      "score": {
+        "band": "avoid",
+        "json_shaped": false,
+        "matched_terms": [],
+        "prompt_echo": false,
+        "role_specific_score": 0,
+        "score": 10,
+        "steps_completed": 0,
+        "universal_score": 10
+      },
+      "status": "failed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": "gemini",
+      "elapsed_ms": 113678,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "implementation-author",
+        "fix-author"
+      ],
+      "model_ref": "gemini",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/primary/gemini/builder/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/primary/gemini/builder/stdout.txt",
+        "stdout_sha256": "sha256:32c19bc853afc973cb886a0d442d546e71597d5ca2baa07c5e56b1e4f9a9f627"
+      },
+      "returncode": 0,
+      "role": "builder",
+      "route_key": {
+        "execution_cli": "agy",
+        "family": "gemini",
+        "model_id": "auto",
+        "serving_provider": "google",
+        "wire_protocol": "native"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": true,
+        "matched_terms": [
+          "patch",
+          "test",
+          "fixture",
+          "redact",
+          "scope",
+          "json",
+          "no receipt",
+          "route"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 60,
+        "score": 100,
+        "steps_completed": 3,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    },
+    {
+      "baseline": "gemini",
+      "elapsed_ms": 11524,
+      "energy": {
+        "measurement_available": false
+      },
+      "estimated_cost_usd": null,
+      "failure_class": null,
+      "framework_roles": [
+        "spec-author",
+        "architect"
+      ],
+      "model_ref": "gemini",
+      "raw": {
+        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/primary/gemini/architect/stderr.txt",
+        "stderr_sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/primary/gemini/architect/stdout.txt",
+        "stdout_sha256": "sha256:da13d2f25d3e73ef369fa55bd46d144449412ae074132fc0de3cb20666f823c9"
+      },
+      "returncode": 0,
+      "role": "architect",
+      "route_key": {
+        "execution_cli": "agy",
+        "family": "gemini",
+        "model_id": "auto",
+        "serving_provider": "google",
+        "wire_protocol": "native"
+      },
+      "score": {
+        "band": "preferred",
+        "json_shaped": true,
+        "matched_terms": [
+          "schema",
+          "migration",
+          "compat",
+          "boundary",
+          "operator",
+          "fingerprint",
+          "expiry"
+        ],
+        "prompt_echo": false,
+        "role_specific_score": 46,
+        "score": 86,
+        "steps_completed": 0,
+        "universal_score": 40
+      },
+      "status": "completed",
+      "timed_out": false,
+      "usage": {
+        "completion_tokens": null,
+        "prompt_tokens": null,
+        "total_tokens": null
+      }
+    }
+  ],
+  "raw_run_dir": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z",
+  "recommendation_truncation": {
+    "advisor": {
+      "emitted_count": 5,
+      "input_count": 10,
+      "truncated": true
+    },
+    "architect": {
+      "emitted_count": 5,
+      "input_count": 10,
+      "truncated": true
+    },
+    "builder": {
+      "emitted_count": 5,
+      "input_count": 10,
+      "truncated": true
+    },
+    "orchestrator": {
+      "emitted_count": 5,
+      "input_count": 10,
+      "truncated": true
+    },
+    "reviewer": {
+      "emitted_count": 5,
+      "input_count": 10,
+      "truncated": true
+    }
+  },
+  "recommendations": {
+    "advisor": [
+      {
+        "band": "preferred",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "neuralwatt/Qwen/Qwen3.6-35B-A3B",
+        "rationale": "preferred for advisor; matched 7 rubric terms",
+        "route_key": {
+          "execution_cli": "opencode",
+          "family": "qwen",
+          "model_id": "Qwen/Qwen3.6-35B-A3B",
+          "serving_provider": "neuralwatt",
+          "wire_protocol": "openai-compatible"
+        },
+        "score": 86
+      },
+      {
+        "band": "preferred",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "neuralwatt/moonshotai/Kimi-K2.5",
+        "rationale": "preferred for advisor; matched 6 rubric terms",
+        "route_key": {
+          "execution_cli": "opencode",
+          "family": "kimi",
+          "model_id": "moonshotai/Kimi-K2.5",
+          "serving_provider": "neuralwatt",
+          "wire_protocol": "openai-compatible"
+        },
+        "score": 81
+      },
+      {
+        "band": "preferred",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "neuralwatt/moonshotai/Kimi-K2.6",
+        "rationale": "preferred for advisor; matched 6 rubric terms",
+        "route_key": {
+          "execution_cli": "opencode",
+          "family": "kimi",
+          "model_id": "moonshotai/Kimi-K2.6",
+          "serving_provider": "neuralwatt",
+          "wire_protocol": "openai-compatible"
+        },
+        "score": 81
+      },
+      {
+        "band": "usable",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "neuralwatt/glm-5.2",
+        "rationale": "usable for advisor; matched 5 rubric terms",
+        "route_key": {
+          "execution_cli": "opencode",
+          "family": "glm",
+          "model_id": "glm-5.2",
+          "serving_provider": "neuralwatt",
+          "wire_protocol": "openai-compatible"
+        },
+        "score": 77
+      },
+      {
+        "band": "usable",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "neuralwatt/Qwen/Qwen3.5-397B-A17B-FP8",
+        "rationale": "usable for advisor; matched 6 rubric terms",
+        "route_key": {
+          "execution_cli": "opencode",
+          "family": "qwen",
+          "model_id": "Qwen/Qwen3.5-397B-A17B-FP8",
+          "serving_provider": "neuralwatt",
+          "wire_protocol": "openai-compatible"
+        },
+        "score": 76
+      }
+    ],
+    "architect": [
+      {
+        "band": "preferred",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "neuralwatt/kimi-k2.6-fast",
+        "rationale": "preferred for architect; matched 8 rubric terms",
+        "route_key": {
+          "execution_cli": "opencode",
+          "family": "kimi",
+          "model_id": "kimi-k2.6-fast",
+          "serving_provider": "neuralwatt",
+          "wire_protocol": "openai-compatible"
+        },
+        "score": 90
+      },
+      {
+        "band": "preferred",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "neuralwatt/moonshotai/Kimi-K2.6",
+        "rationale": "preferred for architect; matched 8 rubric terms",
+        "route_key": {
+          "execution_cli": "opencode",
+          "family": "kimi",
+          "model_id": "moonshotai/Kimi-K2.6",
+          "serving_provider": "neuralwatt",
+          "wire_protocol": "openai-compatible"
+        },
+        "score": 90
+      },
+      {
+        "band": "preferred",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "neuralwatt/moonshotai/Kimi-K2.7-Code",
+        "rationale": "preferred for architect; matched 8 rubric terms",
+        "route_key": {
+          "execution_cli": "opencode",
+          "family": "kimi",
+          "model_id": "moonshotai/Kimi-K2.7-Code",
+          "serving_provider": "neuralwatt",
+          "wire_protocol": "openai-compatible"
+        },
+        "score": 90
+      },
+      {
+        "band": "preferred",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "neuralwatt/Qwen/Qwen3.5-397B-A17B-FP8",
+        "rationale": "preferred for architect; matched 8 rubric terms",
+        "route_key": {
+          "execution_cli": "opencode",
+          "family": "qwen",
+          "model_id": "Qwen/Qwen3.5-397B-A17B-FP8",
+          "serving_provider": "neuralwatt",
+          "wire_protocol": "openai-compatible"
+        },
+        "score": 90
+      },
+      {
+        "band": "preferred",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "neuralwatt/zai-org/GLM-5.1-FP8",
+        "rationale": "preferred for architect; matched 8 rubric terms",
+        "route_key": {
+          "execution_cli": "opencode",
+          "family": "glm",
+          "model_id": "zai-org/GLM-5.1-FP8",
+          "serving_provider": "neuralwatt",
+          "wire_protocol": "openai-compatible"
+        },
+        "score": 90
+      }
+    ],
+    "builder": [
+      {
+        "band": "preferred",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "neuralwatt/moonshotai/Kimi-K2.6",
+        "rationale": "preferred for builder; matched 8 rubric terms",
+        "route_key": {
+          "execution_cli": "opencode",
+          "family": "kimi",
+          "model_id": "moonshotai/Kimi-K2.6",
+          "serving_provider": "neuralwatt",
+          "wire_protocol": "openai-compatible"
+        },
+        "score": 90
+      },
+      {
+        "band": "preferred",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "neuralwatt/Qwen/Qwen3.5-397B-A17B-FP8",
+        "rationale": "preferred for builder; matched 7 rubric terms",
+        "route_key": {
+          "execution_cli": "opencode",
+          "family": "qwen",
+          "model_id": "Qwen/Qwen3.5-397B-A17B-FP8",
+          "serving_provider": "neuralwatt",
+          "wire_protocol": "openai-compatible"
+        },
+        "score": 86
+      },
+      {
+        "band": "preferred",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "neuralwatt/Qwen/Qwen3.6-35B-A3B",
+        "rationale": "preferred for builder; matched 7 rubric terms",
+        "route_key": {
+          "execution_cli": "opencode",
+          "family": "qwen",
+          "model_id": "Qwen/Qwen3.6-35B-A3B",
+          "serving_provider": "neuralwatt",
+          "wire_protocol": "openai-compatible"
+        },
+        "score": 86
+      },
+      {
+        "band": "preferred",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "neuralwatt/moonshotai/Kimi-K2.5",
+        "rationale": "preferred for builder; matched 6 rubric terms",
+        "route_key": {
+          "execution_cli": "opencode",
+          "family": "kimi",
+          "model_id": "moonshotai/Kimi-K2.5",
+          "serving_provider": "neuralwatt",
+          "wire_protocol": "openai-compatible"
+        },
+        "score": 81
+      },
+      {
+        "band": "usable",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "neuralwatt/kimi-k2.5-fast",
+        "rationale": "usable for builder; matched 5 rubric terms",
+        "route_key": {
+          "execution_cli": "opencode",
+          "family": "kimi",
+          "model_id": "kimi-k2.5-fast",
+          "serving_provider": "neuralwatt",
+          "wire_protocol": "openai-compatible"
+        },
+        "score": 77
+      }
+    ],
+    "orchestrator": [
+      {
+        "band": "preferred",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "neuralwatt/moonshotai/Kimi-K2.7-Code",
+        "rationale": "preferred for orchestrator; matched 8 rubric terms",
+        "route_key": {
+          "execution_cli": "opencode",
+          "family": "kimi",
+          "model_id": "moonshotai/Kimi-K2.7-Code",
+          "serving_provider": "neuralwatt",
+          "wire_protocol": "openai-compatible"
+        },
+        "score": 90
+      },
+      {
+        "band": "preferred",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "neuralwatt/Qwen/Qwen3.6-35B-A3B",
+        "rationale": "preferred for orchestrator; matched 8 rubric terms",
+        "route_key": {
+          "execution_cli": "opencode",
+          "family": "qwen",
+          "model_id": "Qwen/Qwen3.6-35B-A3B",
+          "serving_provider": "neuralwatt",
+          "wire_protocol": "openai-compatible"
+        },
+        "score": 90
+      },
+      {
+        "band": "preferred",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "neuralwatt/kimi-k2.5-fast",
+        "rationale": "preferred for orchestrator; matched 8 rubric terms",
+        "route_key": {
+          "execution_cli": "opencode",
+          "family": "kimi",
+          "model_id": "kimi-k2.5-fast",
+          "serving_provider": "neuralwatt",
+          "wire_protocol": "openai-compatible"
+        },
+        "score": 85
+      },
+      {
+        "band": "preferred",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "neuralwatt/kimi-k2.6-fast",
+        "rationale": "preferred for orchestrator; matched 7 rubric terms",
+        "route_key": {
+          "execution_cli": "opencode",
+          "family": "kimi",
+          "model_id": "kimi-k2.6-fast",
+          "serving_provider": "neuralwatt",
+          "wire_protocol": "openai-compatible"
+        },
+        "score": 81
+      },
+      {
+        "band": "preferred",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "neuralwatt/moonshotai/Kimi-K2.5",
+        "rationale": "preferred for orchestrator; matched 6 rubric terms",
+        "route_key": {
+          "execution_cli": "opencode",
+          "family": "kimi",
+          "model_id": "moonshotai/Kimi-K2.5",
+          "serving_provider": "neuralwatt",
+          "wire_protocol": "openai-compatible"
+        },
+        "score": 81
+      }
+    ],
+    "reviewer": [
+      {
+        "band": "preferred",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "neuralwatt/moonshotai/Kimi-K2.6",
+        "rationale": "preferred for reviewer; matched 8 rubric terms",
+        "route_key": {
+          "execution_cli": "opencode",
+          "family": "kimi",
+          "model_id": "moonshotai/Kimi-K2.6",
+          "serving_provider": "neuralwatt",
+          "wire_protocol": "openai-compatible"
+        },
+        "score": 90
+      },
+      {
+        "band": "preferred",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "neuralwatt/glm-5.2",
+        "rationale": "preferred for reviewer; matched 7 rubric terms",
+        "route_key": {
+          "execution_cli": "opencode",
+          "family": "glm",
+          "model_id": "glm-5.2",
+          "serving_provider": "neuralwatt",
+          "wire_protocol": "openai-compatible"
+        },
+        "score": 86
+      },
+      {
+        "band": "preferred",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "neuralwatt/kimi-k2.5-fast",
+        "rationale": "preferred for reviewer; matched 7 rubric terms",
+        "route_key": {
+          "execution_cli": "opencode",
+          "family": "kimi",
+          "model_id": "kimi-k2.5-fast",
+          "serving_provider": "neuralwatt",
+          "wire_protocol": "openai-compatible"
+        },
+        "score": 86
+      },
+      {
+        "band": "preferred",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "neuralwatt/qwen3.6-35b-fast",
+        "rationale": "preferred for reviewer; matched 7 rubric terms",
+        "route_key": {
+          "execution_cli": "opencode",
+          "family": "qwen",
+          "model_id": "qwen3.6-35b-fast",
+          "serving_provider": "neuralwatt",
+          "wire_protocol": "openai-compatible"
+        },
+        "score": 86
+      },
+      {
+        "band": "preferred",
+        "evidence_cap": "advisory",
+        "failure_class": null,
+        "model_ref": "neuralwatt/moonshotai/Kimi-K2.5",
+        "rationale": "preferred for reviewer; matched 6 rubric terms",
+        "route_key": {
+          "execution_cli": "opencode",
+          "family": "kimi",
+          "model_id": "moonshotai/Kimi-K2.5",
+          "serving_provider": "neuralwatt",
+          "wire_protocol": "openai-compatible"
+        },
+        "score": 81
+      }
+    ]
+  },
+  "roles": [
+    "orchestrator",
+    "reviewer",
+    "advisor",
+    "builder",
+    "architect"
+  ],
+  "routes_recommendation_snippet": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/routes.recommendations.yaml",
+  "run_id": "neuralwatt-rpux2-live-20260624T184101Z",
+  "schema_version": 1,
+  "trust_wall": [
+    {
+      "family": "glm",
+      "model_ref": "neuralwatt/glm-5-fast",
+      "strict_p3_eligible_by_route_policy": false,
+      "strict_p3_eligible_by_score": false
+    },
+    {
+      "family": "glm",
+      "model_ref": "neuralwatt/glm-5.1-fast",
+      "strict_p3_eligible_by_route_policy": false,
+      "strict_p3_eligible_by_score": false
+    },
+    {
+      "family": "glm",
+      "model_ref": "neuralwatt/glm-5.2",
+      "strict_p3_eligible_by_route_policy": false,
+      "strict_p3_eligible_by_score": false
+    },
+    {
+      "family": "kimi",
+      "model_ref": "neuralwatt/kimi-k2.5-fast",
+      "strict_p3_eligible_by_route_policy": false,
+      "strict_p3_eligible_by_score": false
+    },
+    {
+      "family": "kimi",
+      "model_ref": "neuralwatt/kimi-k2.6-fast",
+      "strict_p3_eligible_by_route_policy": false,
+      "strict_p3_eligible_by_score": false
+    },
+    {
+      "family": "kimi",
+      "model_ref": "neuralwatt/moonshotai/Kimi-K2.5",
+      "strict_p3_eligible_by_route_policy": false,
+      "strict_p3_eligible_by_score": false
+    },
+    {
+      "family": "kimi",
+      "model_ref": "neuralwatt/moonshotai/Kimi-K2.6",
+      "strict_p3_eligible_by_route_policy": false,
+      "strict_p3_eligible_by_score": false
+    },
+    {
+      "family": "kimi",
+      "model_ref": "neuralwatt/moonshotai/Kimi-K2.7-Code",
+      "strict_p3_eligible_by_route_policy": false,
+      "strict_p3_eligible_by_score": false
+    },
+    {
+      "family": "qwen",
+      "model_ref": "neuralwatt/Qwen/Qwen3.5-397B-A17B-FP8",
+      "strict_p3_eligible_by_route_policy": false,
+      "strict_p3_eligible_by_score": false
+    },
+    {
+      "family": "qwen",
+      "model_ref": "neuralwatt/Qwen/Qwen3.6-35B-A3B",
+      "strict_p3_eligible_by_route_policy": false,
+      "strict_p3_eligible_by_score": false
+    },
+    {
+      "family": "qwen",
+      "model_ref": "neuralwatt/qwen3.5-397b-fast",
+      "strict_p3_eligible_by_route_policy": false,
+      "strict_p3_eligible_by_score": false
+    },
+    {
+      "family": "qwen",
+      "model_ref": "neuralwatt/qwen3.6-35b-fast",
+      "strict_p3_eligible_by_route_policy": false,
+      "strict_p3_eligible_by_score": false
+    },
+    {
+      "family": "glm",
+      "model_ref": "neuralwatt/zai-org/GLM-5.1-FP8",
+      "strict_p3_eligible_by_route_policy": false,
+      "strict_p3_eligible_by_score": false
+    }
+  ]
+}
