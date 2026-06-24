@@ -30,6 +30,7 @@ NEURALWATT_PROVIDER = "neuralwatt"
 OPENAI_WIRE = "openai-compatible"
 DEFAULT_ROLES = ("orchestrator", "reviewer", "advisor", "builder", "architect")
 PRIMARY_BASELINES = ("claude", "gpt-codex", "gemini")
+EXPECTED_ANSWER_KEYS = {"verdict", "findings", "citations", "steps_completed", "risks"}
 SECRET_ENV_NAMES = (
     "NEURALWATT_API_KEY",
     "NEURALWATT_BASE_URL",
@@ -649,14 +650,49 @@ def prompt_for_role(role: str) -> str:
 
 
 def parse_json_answer(text: str) -> dict[str, Any] | None:
-    expected_keys = {"verdict", "findings", "citations", "steps_completed", "risks"}
+    best: dict[str, Any] | None = None
+    best_match_count = 0
     for parsed in parse_json_objects(text):
         if not isinstance(parsed, dict):
             continue
         keys = {str(k).lower() for k in parsed.keys()}
-        if keys & expected_keys:
-            return parsed
-    return None
+        match_count = len(keys & EXPECTED_ANSWER_KEYS)
+        if match_count > best_match_count:
+            best = parsed
+            best_match_count = match_count
+    return best if best is not None and best_match_count >= 2 else None
+
+
+def normalize_prompt_echo_text(text: str) -> str:
+    return re.sub(r"\s+", " ", text.strip().lower())
+
+
+def is_near_pure_prompt_echo(answer: str, prompt: str, parsed: dict[str, Any] | None) -> bool:
+    if parsed is not None:
+        return False
+    normalized_answer = normalize_prompt_echo_text(answer)
+    normalized_prompt = normalize_prompt_echo_text(prompt)
+    if not normalized_answer:
+        return False
+    if normalized_answer == normalized_prompt:
+        return True
+    if normalized_answer in normalized_prompt and len(normalized_answer) >= int(len(normalized_prompt) * 0.7):
+        return True
+    if normalized_answer.startswith(normalized_prompt) and len(normalized_answer) <= len(normalized_prompt) + 120:
+        return True
+    return normalized_prompt.startswith(normalized_answer) and len(normalized_answer) >= int(len(normalized_prompt) * 0.7)
+
+
+def looks_like_substantive_answer(text: str) -> bool:
+    answer = extract_text_from_events(text)
+    if parse_json_answer(answer) is not None:
+        return True
+    lower = answer.lower()
+    if "## verdict" in lower:
+        return True
+    if len(answer.strip()) < 120:
+        return False
+    return any(term in lower for term in ("verdict", "finding", "blocker", "risk", "recommend", "approve"))
 
 
 def score_output(role: str, stdout: str, stderr: str, returncode: int | None, timed_out: bool, failure_class: str | None) -> dict[str, Any]:
@@ -665,13 +701,7 @@ def score_output(role: str, stdout: str, stderr: str, returncode: int | None, ti
     answer_lower = answer.lower()
     prompt_lower = prompt_for_role(role).lower()
     parsed = parse_json_answer(answer)
-    prompt_echo = bool(
-        answer_lower.strip()
-        and (
-            answer_lower.strip()[:500] in prompt_lower
-            or prompt_lower[: min(len(prompt_lower), 400)] in answer_lower
-        )
-    )
+    prompt_echo = is_near_pure_prompt_echo(answer, prompt_for_role(role), parsed)
 
     universal = 0
     universal += 15 if returncode == 0 and not failure_class else 0
@@ -880,23 +910,30 @@ def run_opencode_probe(candidate: ModelCandidate, role: str, out_dir: Path, time
 
 
 def agy_failure_from_output(stdout: str, stderr: str) -> str | None:
-    combined = f"{stdout}\n{stderr}".lower()
-    if re.search(r"(^|[^0-9])429([^0-9]|$)|too many requests|rate.?limit|quota.?exceeded|resource_exhausted", combined):
-        return "rate-limit-429"
-    if re.search(
-        r"(timed[ -]?out|timeout|deadline exceeded).*(waiting|response|request)|"
-        r"(waiting|response|request).*(timed[ -]?out|timeout|deadline exceeded)",
-        combined,
-    ):
-        return "timeout"
-    if re.search(
-        r"auth(entication)?[ _-]?(expired|required|failed)|login required|"
-        r"please (log[ -]?in|sign[ -]?in)|credential(s)? (unavailable|missing|invalid)|"
-        r"permission denied|sandbox (refused|unavailable|disabled)|requires confirm(ation)?|"
-        r"interactive prompt|cannot prompt",
-        combined,
-    ):
-        return "auth-or-sandbox-or-interactive"
+    def classify_text(text: str) -> str | None:
+        if re.search(r"(^|[^0-9])(?:http\s*)?429([^0-9]|$)|too many requests|rate[ -]?limit(?:ed)?|quota[ -]?exceeded|resource_exhausted", text):
+            return "rate-limit-429"
+        if re.search(
+            r"(timed[ -]?out|timeout|deadline exceeded).*(waiting|response|request)|"
+            r"(waiting|response|request).*(timed[ -]?out|timeout|deadline exceeded)",
+            text,
+        ):
+            return "timeout"
+        if re.search(
+            r"auth(entication)?[ _-]?(expired|required|failed)|login required|"
+            r"please (log[ -]?in|sign[ -]?in)|credential(s)? (unavailable|missing|invalid)|"
+            r"permission denied|sandbox (refused|unavailable|disabled)|requires confirm(ation)?|"
+            r"interactive prompt|cannot prompt",
+            text,
+        ):
+            return "auth-or-sandbox-or-interactive"
+        return None
+
+    stderr_failure = classify_text(stderr.lower())
+    if stderr_failure:
+        return stderr_failure
+    if stdout and not looks_like_substantive_answer(stdout):
+        return classify_text(stdout.lower())
     return None
 
 
@@ -1047,7 +1084,6 @@ def record_probe(
     baseline_name: str | None,
     result: dict[str, Any],
     raw_probe_dir: Path,
-    redact,
     repo_root: Path,
 ) -> dict[str, Any]:
     raw = write_raw_probe(raw_probe_dir, result, repo_root)
@@ -1204,9 +1240,10 @@ def report_markdown(summary: dict[str, Any]) -> str:
                 f"- `{row['model_ref']}`: {row['score']} ({row['band']}), "
                 f"family `{row['route_key']['family']}`, cap `{row['evidence_cap']}`"
             )
-    if summary.get("baseline_comparisons"):
+    baseline_comparisons = summary.get("baseline_comparisons") or {}
+    if any(baseline_comparisons.values()):
         lines.extend(["", "## Primary-Family Comparisons"])
-        for role, rows in summary.get("baseline_comparisons", {}).items():
+        for role, rows in baseline_comparisons.items():
             lines.append(f"### {role.title()}")
             if not rows:
                 lines.append("- No baseline result.")
@@ -1299,7 +1336,6 @@ def run_assessment(args: argparse.Namespace) -> int:
                     baseline_name=None,
                     result=availability_result,
                     raw_probe_dir=availability_dir,
-                    redact=redact,
                     repo_root=repo_root,
                 )
                 availability_probe["availability_probe"] = True
@@ -1329,7 +1365,6 @@ def run_assessment(args: argparse.Namespace) -> int:
                         baseline_name=None,
                         result=result,
                         raw_probe_dir=out_dir,
-                        redact=redact,
                         repo_root=repo_root,
                     )
                 )
@@ -1349,7 +1384,6 @@ def run_assessment(args: argparse.Namespace) -> int:
                             baseline_name=baseline,
                             result=result,
                             raw_probe_dir=out_dir,
-                            redact=redact,
                             repo_root=repo_root,
                         )
                     )

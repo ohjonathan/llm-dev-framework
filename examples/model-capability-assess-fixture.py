@@ -184,6 +184,19 @@ neuralwatt/glm-5.2
     else:
         print(f"  FAIL reviewer scoring too low: {scored}")
         failures.append("score-reviewer")
+    prompted_answer = harness.score_output(
+        "reviewer",
+        harness.prompt_for_role("reviewer") + "\n" + reviewer_good,
+        "",
+        0,
+        False,
+        None,
+    )
+    if prompted_answer["score"] >= 65 and prompted_answer["band"] in {"usable", "preferred"} and not prompted_answer["prompt_echo"]:
+        print("  PASS prompt plus valid JSON answer is not capped as echo")
+    else:
+        print(f"  FAIL prompt plus valid JSON was mis-scored: {prompted_answer}")
+        failures.append("score-prompt-plus-answer")
 
     failed = harness.score_output("reviewer", reviewer_good, "not found", 1, False, "not-found-404")
     if failed["score"] < 40 and failed["band"] == "avoid":
@@ -204,12 +217,48 @@ neuralwatt/glm-5.2
     else:
         print(f"  FAIL prompt echo was not capped: {echoed}")
         failures.append("score-prompt-echo")
+    parsed_stray = harness.parse_json_answer('noise {"findings":["partial"]}\n' + reviewer_good)
+    if parsed_stray and parsed_stray.get("verdict") == "usable" and parsed_stray.get("steps_completed") == 3:
+        print("  PASS JSON parser selects complete answer over stray fragment")
+    else:
+        print(f"  FAIL JSON parser selected wrong object: {parsed_stray}")
+        failures.append("json-stray-fragment")
+    parsed_single_key = harness.parse_json_answer('{"findings":["partial"]}')
+    if parsed_single_key is None:
+        print("  PASS single-key JSON fragment is not accepted as answer")
+    else:
+        print(f"  FAIL single-key JSON fragment was accepted: {parsed_single_key}")
+        failures.append("json-single-key")
     malformed = harness.score_output("reviewer", '{"verdict": "usable"', "", 0, False, None)
     if not malformed["json_shaped"]:
         print("  PASS malformed JSON is not accepted as shaped output")
     else:
         print(f"  FAIL malformed JSON parsed as shaped: {malformed}")
         failures.append("score-malformed-json")
+    agy_answer = json.dumps(
+        {
+            "verdict": "usable",
+            "findings": ["Seeded content mentions permission denied and HTTP 429 as review facts."],
+            "citations": ["fixture.md:1"],
+            "steps_completed": 3,
+            "risks": ["advisory baseline comparison only"],
+        }
+    )
+    if harness.agy_failure_from_output(agy_answer, "") is None:
+        print("  PASS AGY substantive stdout is not classified as auth/rate failure")
+    else:
+        print("  FAIL AGY substantive stdout false-positive failure")
+        failures.append("agy-stdout-false-positive")
+    if harness.agy_failure_from_output("permission denied", "") == "auth-or-sandbox-or-interactive":
+        print("  PASS AGY non-substantive stdout auth failure is classified")
+    else:
+        print("  FAIL AGY non-substantive stdout auth failure was missed")
+        failures.append("agy-stdout-auth")
+    if harness.agy_failure_from_output(agy_answer, "HTTP 429 rate limit exceeded") == "rate-limit-429":
+        print("  PASS AGY stderr rate-limit failure is classified")
+    else:
+        print("  FAIL AGY stderr rate-limit failure was missed")
+        failures.append("agy-stderr-rate")
     word_steps = harness.score_output(
         "advisor",
         "One: recommend advisory tradeoff cost latency.\nTwo: risk confidence next.\nThree: final.",
@@ -223,6 +272,24 @@ neuralwatt/glm-5.2
     else:
         print(f"  FAIL word-numbered steps not counted: {word_steps}")
         failures.append("score-word-steps")
+    empty_baseline_md = harness.report_markdown(
+        {
+            "run_id": "empty-baseline",
+            "generated_at": "2026-06-24T00:00:00Z",
+            "harness_version": "fixture",
+            "mode": "inventory",
+            "catalog_snapshot_sha256": "sha256:test",
+            "recommendations": {role: [] for role in harness.DEFAULT_ROLES},
+            "baseline_comparisons": {role: [] for role in harness.DEFAULT_ROLES},
+            "availability": [],
+            "probes": [],
+        }
+    )
+    if "Primary-Family Comparisons" not in empty_baseline_md:
+        print("  PASS empty baseline markdown section is suppressed")
+    else:
+        print("  FAIL empty baseline markdown section was rendered")
+        failures.append("markdown-empty-baseline")
 
     with tempfile.TemporaryDirectory(prefix="model-capability-fixture-") as td:
         tmp = Path(td)
@@ -291,6 +358,11 @@ neuralwatt/glm-5.2
             else:
                 print("  FAIL primary baseline comparisons missing")
                 failures.append("baseline-comparisons")
+            if "Primary-Family Comparisons" in markdown_text:
+                print("  PASS primary baseline markdown section is rendered when populated")
+            else:
+                print("  FAIL primary baseline markdown section missing when populated")
+                failures.append("markdown-populated-baseline")
             if summary.get("recommendation_truncation") and summary.get("baseline_truncation"):
                 print("  PASS recommendation/baseline truncation metadata is present")
             else:
