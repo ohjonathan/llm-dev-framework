@@ -103,9 +103,10 @@ AGY and OpenCode are execution **substrates**, not families. The v1.14.0
 routing tuple separates `family` (the only strict-P3 cardinality axis)
 from `serving_provider` / `execution_cli` / `evidence_trust_tier`. AGY +
 Gemini CLI are one `google` slot and `codex` / `gpt` share vendor
-`openai`; GLM and Qwen are non-first-party routes — advisory unless a
-named attestation profile (`neuralwatt-opencode-glm-5-2-v1`) promotes
-them.
+`openai`. GLM and Qwen are non-first-party routes: **GLM** can be
+promoted to strict-P3 by the named profile
+`neuralwatt-opencode-glm-5-2-v1`, while **Qwen** stays advisory-only
+until a future Qwen profile exists.
 
 **Consensus is evidence, not arithmetic (P5)**
 
