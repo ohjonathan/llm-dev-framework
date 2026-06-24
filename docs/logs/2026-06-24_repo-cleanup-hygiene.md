@@ -1,7 +1,7 @@
 ---
 id: log_20260624_repo-cleanup-hygiene
 type: log
-status: active
+status: complete
 event_type: chore
 source: codex
 branch: codex/repo-cleanup-hygiene-2026-06-24
@@ -56,14 +56,22 @@ unmerged proposal branches, local Ontos configuration, or review worktrees.
 - The cleanup PR carries only repository hygiene and documentation provenance.
 - Active review/worktree state remains available for follow-up work.
 
+## Closeout
+
+- PR #114 was approved for merge after draft publication.
+- Final cleanup will merge the PR, delete the cleanup branch, and return the
+  local checkout to an up-to-date `main`.
+
 ## Testing
 
 - `git status --short --branch --untracked-files=all`
 - `git ls-remote --heads origin`
 - `gh auth status`
+- `gh pr view 114 --repo ohjonathan/llm-dev-framework`
 - `ontos activate`
 - `ontos map --sync-agents`
 - `ontos doctor`
 - `git diff --check`
+- `git diff --cached --check`
 - `bash scripts/verify-frontmatter.sh`
 - `scripts/llm-dev verify-live-docs`
