@@ -31,6 +31,11 @@ non-applied route recommendation snippet.
   operator-local.
 - Updated README, provenance, and v2 trackers to describe the advisory-only
   harness and the remaining durable-cache/resolver follow-up.
+- Addressed PR review feedback: route recommendation snippets now emit separate
+  role/family entries so a `qwen` route is never listed under `family: glm`;
+  public-output leak guards scan both JSON and Markdown; Codex primary probes no
+  longer combine sandbox bypass with `--sandbox read-only`; and OpenCode verbose
+  parsing ignores stray non-model JSON objects.
 
 ## Key Decisions
 
@@ -42,6 +47,8 @@ non-applied route recommendation snippet.
   eligibility.
 - Full OpenCode-routable Neuralwatt coverage is represented as availability
   rows; stale or failed refs are classified once before role probes are skipped.
+- Advisory route snippets retain the route-profile shape but group
+  recommendations by role and family to preserve the framework family axis.
 
 ## Alternatives Considered
 
@@ -65,7 +72,7 @@ non-applied route recommendation snippet.
 
 - `python3 examples/model-capability-assess-fixture.py`
 - `python3 -m py_compile scripts/model-capability-assess.py examples/model-capability-assess-fixture.py`
-- `bash -n scripts/llm-dev scripts/verify-all.sh`
+- `bash -n scripts/llm-dev && bash -n scripts/verify-all.sh`
 - `scripts/llm-dev capability assess --mode fixture --run-id wrapper-fixture --raw-root /tmp/llm-dev-capability-wrapper/raw --report-root /tmp/llm-dev-capability-wrapper/report --include-primary`
 - `bash scripts/verify-capability.sh`
 - `python3 examples/model-routing-opencode-fixture.py`

@@ -22,6 +22,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import yaml
+
 from _fixture_lib import bundle_root
 
 
@@ -47,12 +49,21 @@ def main() -> int:
         harness.FIXTURE_API_CATALOG,
         harness.FIXTURE_OPENCODE_VERBOSE,
     )
+    noisy_candidates = harness.reconcile_catalogs(
+        harness.FIXTURE_API_CATALOG,
+        '{"not": "a model"}\n' + harness.FIXTURE_OPENCODE_VERBOSE,
+    )
     by_ref = {c.model_ref: c for c in candidates}
     if len(candidates) == 3:
         print("  PASS reconciles all fixture OpenCode refs")
     else:
         print(f"  FAIL expected 3 candidates, got {len(candidates)}")
         failures.append("candidate-count")
+    if len(noisy_candidates) == 3:
+        print("  PASS ignores stray non-model JSON in OpenCode verbose output")
+    else:
+        print(f"  FAIL noisy OpenCode output changed candidate count: {len(noisy_candidates)}")
+        failures.append("noisy-opencode-json")
 
     expected_families = {
         "neuralwatt/glm-5.2": "glm",
@@ -179,6 +190,25 @@ def main() -> int:
         else:
             print("  FAIL advisory routes snippet malformed")
             failures.append("snippet")
+        if snippet_path.is_file() and json_path.is_file():
+            route_id_family: dict[str, str] = {}
+            for rows in summary.get("recommendations", {}).values():
+                for row in rows:
+                    route_key = row["route_key"]
+                    route_id = harness.slugify(f"{route_key['serving_provider']}-{route_key['model_id']}")
+                    route_id_family[route_id] = route_key["family"]
+            snippet = yaml.safe_load(snippet_path.read_text(encoding="utf-8")) or {}
+            bad_routes = []
+            for entry in (snippet.get("preferences") or {}).get("role_phase_preferences") or []:
+                family = entry.get("family")
+                for route_id in entry.get("route_order") or []:
+                    if route_id_family.get(route_id) != family:
+                        bad_routes.append((family, route_id, route_id_family.get(route_id)))
+            if not bad_routes:
+                print("  PASS route snippet keeps route_order entries within their family")
+            else:
+                print(f"  FAIL route snippet mixed families: {bad_routes}")
+                failures.append("snippet-family-mix")
 
     if failures:
         print("FAIL model-capability-assess-fixture:", ", ".join(failures))

@@ -521,10 +521,29 @@ def opencode_models_from_verbose(text: str) -> list[tuple[str, dict[str, Any]]]:
         line = line.strip()
         if line.startswith(f"{NEURALWATT_PROVIDER}/"):
             refs.append(line)
-    objects = [obj for obj in parse_json_objects(text) if isinstance(obj, dict)]
+    objects = []
+    for obj in parse_json_objects(text):
+        if not isinstance(obj, dict):
+            continue
+        if obj.get("providerID") != NEURALWATT_PROVIDER:
+            continue
+        objects.append(obj)
     rows: list[tuple[str, dict[str, Any]]] = []
+    unused_refs = list(refs)
     for i, obj in enumerate(objects):
-        ref = refs[i] if i < len(refs) else f"{NEURALWATT_PROVIDER}/{obj.get('id', 'unknown')}"
+        api = obj.get("api") if isinstance(obj.get("api"), dict) else {}
+        logical_id = str(api.get("id") or obj.get("id") or "unknown").casefold()
+        ref = None
+        for candidate_ref in unused_refs:
+            if candidate_ref.rsplit("/", 1)[-1].casefold() == logical_id:
+                ref = candidate_ref
+                break
+        if ref is None and i < len(refs):
+            ref = refs[i]
+        if ref is None:
+            ref = f"{NEURALWATT_PROVIDER}/{obj.get('id', 'unknown')}"
+        if ref in unused_refs:
+            unused_refs.remove(ref)
         rows.append((ref, obj))
     if rows:
         return rows
@@ -807,7 +826,6 @@ def run_primary_probe(name: str, role: str, out_dir: Path, timeout_seconds: int,
             "codex",
             "exec",
             "--json",
-            "--dangerously-bypass-approvals-and-sandbox",
             "--sandbox",
             "read-only",
             "--skip-git-repo-check",
@@ -873,8 +891,8 @@ def availability_entry(candidate: ModelCandidate, api_error: str | None, opencod
         problems.append("api-catalog-miss")
     if candidate.opencode_status not in (None, "active"):
         problems.append(f"opencode-status:{candidate.opencode_status}")
-    status = "available" if not problems or problems == ["api-catalog-miss"] else "catalog-warning"
-    if "api-catalog-miss" in problems:
+    status = "available" if not problems else "catalog-warning"
+    if problems == ["api-catalog-miss"]:
         status = "opencode-only"
     return {
         "route_id": candidate.route_id,
@@ -1016,18 +1034,26 @@ def routes_yaml_snippet(recommendations: dict[str, list[dict[str, Any]]]) -> str
         best = [row for row in rows if row["band"] in {"preferred", "usable"}]
         if not best:
             continue
-        route_ids = [slugify(f"{row['route_key']['serving_provider']}-{row['route_key']['model_id']}") for row in best[:3]]
         framework_role = role_map.get(role, role)
-        family = best[0]["route_key"]["family"]
-        lines.extend(
-            [
-                f"    - family: {family}",
-                f"      role: {framework_role}",
-                "      route_order:",
-            ]
-        )
-        for route_id in route_ids:
-            lines.append(f"        - {route_id}")
+        by_family: dict[str, list[str]] = {}
+        for row in best:
+            family = row["route_key"]["family"]
+            route_id = slugify(f"{row['route_key']['serving_provider']}-{row['route_key']['model_id']}")
+            by_family.setdefault(family, [])
+            if route_id not in by_family[family] and len(by_family[family]) < 3:
+                by_family[family].append(route_id)
+        for family, route_ids in by_family.items():
+            if not route_ids:
+                continue
+            lines.extend(
+                [
+                    f"    - family: {family}",
+                    f"      role: {framework_role}",
+                    "      route_order:",
+                ]
+            )
+            for route_id in route_ids:
+                lines.append(f"        - {route_id}")
     if len(lines) == 5:
         lines.append("    []")
     return "\n".join(lines) + "\n"
@@ -1227,17 +1253,19 @@ def run_assessment(args: argparse.Namespace) -> int:
     }
     sanitized = sanitize_obj(summary, redact)
     summary_text = json.dumps(sanitized, indent=2, sort_keys=True)
-    if "evidence_trust_tier" in summary_text:
+    markdown_text = report_markdown(sanitized)
+    public_report_text = summary_text + "\n" + markdown_text
+    if "evidence_trust_tier" in public_report_text:
         raise SystemExit("model-capability-assess: internal error: report contains evidence_trust_tier")
     for name in SECRET_ENV_NAMES:
         value = os.environ.get(name)
-        if value and value in summary_text:
+        if value and value in public_report_text:
             raise SystemExit(f"model-capability-assess: internal error: report leaked {name}")
 
     json_path = report_root / f"{run_id}.json"
     md_path = report_root / f"{run_id}.md"
     json_path.write_text(summary_text + "\n", encoding="utf-8")
-    md_path.write_text(report_markdown(sanitized), encoding="utf-8")
+    md_path.write_text(markdown_text, encoding="utf-8")
 
     print(f"model-capability-assess: wrote {json_path.relative_to(repo_root) if json_path.is_relative_to(repo_root) else json_path}")
     print(f"model-capability-assess: wrote {md_path.relative_to(repo_root) if md_path.is_relative_to(repo_root) else md_path}")
