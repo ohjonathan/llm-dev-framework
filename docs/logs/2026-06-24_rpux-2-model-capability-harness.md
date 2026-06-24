@@ -1,7 +1,7 @@
 ---
 id: log_20260624_rpux-2-model-capability-harness
 type: log
-status: active
+status: complete
 event_type: feature
 source: codex
 branch: codex/rpux-2-model-capability-harness
@@ -38,6 +38,11 @@ plus a non-applied route recommendation snippet.
   roots, availability probes and primary baselines are excluded from route
   recommendations, tracked reports omit model-output previews, AGY/Codex primary
   probes match repo conventions, and fixture coverage exercises these paths.
+- Addressed Claude re-review feedback: prompt echoes no longer cap substantive
+  JSON answers, answer parsing chooses the most complete JSON object, AGY
+  failure classification avoids substantive-stdout false positives, empty
+  primary-family Markdown sections are suppressed, and malformed
+  `--api-catalog-json` inputs fail with clean operator diagnostics.
 
 ## Key Decisions
 
@@ -80,6 +85,11 @@ plus a non-applied route recommendation snippet.
 - `python3 examples/model-routing-opencode-fixture.py`
 - `python3 examples/model-routing-strict-p3-attestation-fixture.py`
 - `scripts/model-capability-assess.py --mode inventory --run-id inventory-smoke --raw-root /tmp/llm-dev-capability-inventory/raw --report-root /tmp/llm-dev-capability-inventory/report`
+- Re-review closeout also reran focused fixture/py_compile checks, wrapper
+  fixture smoke, inventory smoke, `bash scripts/verify-capability.sh`,
+  `python3 examples/model-routing-opencode-fixture.py`,
+  `python3 examples/model-routing-strict-p3-attestation-fixture.py`, and
+  `git diff --check`.
 
 ## Documentation
 
