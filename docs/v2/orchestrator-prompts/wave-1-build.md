@@ -314,11 +314,16 @@ queue. Workers run **targeted** local checks only (`git diff --check`, `verify-f
 `scripts/verify-all.sh` → you (rotating integration owner). **`scripts/_lib/route_trust.py` has NO
 writer in Wave 1.**
 
-**The I92 trap (sequence deliberately).** I92 (T4) modifies `dispatch-family-review.sh` — the exact
-wrapper every board uses to dispatch. Do **not** merge I92's change while board dispatches are
-in-flight. Sequence: run all D.2/D.5 boards on the **pre-I92** wrapper; review + merge I92 at a
-**quiescent point** (no in-flight dispatch); then re-run a smoke dispatch to confirm the boards
-still work post-I92. I92's own Board C runs on the pre-merge wrapper like any other slice.
+**The I92 trap (reconciled with Phase U — do NOT contradict §3).** I92 (T4) modifies
+`dispatch-family-review.sh` — the exact wrapper every board uses. **I92 lands in Phase U, BEFORE the
+main board run** (it is a provider-unblock prerequisite, not a mid-flight merge). Sequence:
+**I92's own Board C** runs on the **pre-I92** wrapper (during Phase U — codex-anchored, since
+providers aren't restored yet); review + merge I92 at a **quiescent point** (no in-flight dispatch);
+then re-run a smoke dispatch to confirm the wrapper still works. **All subsequent boards (C1/Board A,
+C2/Board B, RP-2/Board D, I91/Board F) run on the POST-I92 wrapper** — do **NOT** defer the main
+board run to the pre-I92 wrapper; that would run the boards *before* the provider unblock and defeat
+the hybrid. The only dispatches on the pre-I92 wrapper are Phase-U's own (I92's Board C + the
+#108/#109 reviews).
 
 ### 7. Stop conditions (per-deliverable Orchestrator vocab — surface, don't self-resolve)
 

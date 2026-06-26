@@ -91,8 +91,11 @@ pole; everything else runs around it.
 > attestation fields; `--model auto` can't attest). Receipts use `--phase D.2`/`D.5` with
 > `--append-receipt`/`--template-id`/`--template-version`.
 >
-> **Sequence the I92 trap:** I92 modifies `dispatch-family-review.sh` (the wrapper the boards use) —
-> run all boards on the **pre-I92** wrapper, merge I92 at a **quiescent point**, then smoke-test.
+> **Sequence the I92 trap (reconciled with Phase U):** I92 modifies `dispatch-family-review.sh` and
+> lands in **Phase U, BEFORE the main board run**. Only Phase-U's own dispatches (I92's Board C, the
+> #108/#109 reviews) use the **pre-I92** wrapper; merge I92 at a **quiescent point**, smoke-test, then
+> **all subsequent boards run on the POST-I92 wrapper** — do NOT defer them to pre-I92 (that would run
+> them before the provider unblock and defeat the hybrid).
 >
 > **Check in at #1** (after authoring: build status + GLM attests) and **#2** (freeze/merge gate:
 > per-slice board verdicts + D.6 gates + the §9 report). Surface stop conditions and any

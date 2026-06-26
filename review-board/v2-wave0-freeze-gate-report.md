@@ -164,8 +164,10 @@ gap) were incorporated into the D.4 fixes before GLM was set aside.
 - Lineage: W0-T0 `v2/schema-arch` d7a13cad → contract worktrees v2/c1-durable-state, v2/c2-coverage,
   v2/rp2-capability (homes) → integrated → D.4 round-1 + round-2 → codex-anchored board.
 - Green on the **deterministic subset** (`scripts/verify-wave0-deterministic.sh` — the runnable
-  merge-evidence gate); all §5 negative fixtures fail-closed; SC-7 proven. (Full `verify-all.sh`
-  unrunnable here — F-D / #109.)
+  merge-evidence gate); the **six live §5 negatives fail-closed** (SC-2, SC-3b, SC-7, SC-9,
+  no-restamp tamper, no-secrets-in-state) — **SC-3a is shape/exit-only**, drift-enforcement is Wave-1
+  (see the SC-3a caveat above), so it is NOT counted among the fail-closed six; SC-7 proven. (Full
+  `verify-all.sh` unrunnable here — F-D / #109.)
   - **SC-3a caveat (post-merge follow-up):** the coverage-drift fixture freezes the gate's *shape +
     exit contract*, not live drift-enforcement — drift-enforcement is a Wave-1 derive-time check, so
     SC-3a is a **no-op proxy today** (its own GUARDRAIL in `examples/d6-strict-fixture-coverage-drift.md`

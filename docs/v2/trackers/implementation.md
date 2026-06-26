@@ -145,10 +145,11 @@ freeze points; held for a user-requested 3rd L1 round + a ChatGPT-P1 L2 digest-i
 Green on the **deterministic subset** (verify-schema / verify-frontmatter / verify-run-state /
 verify-coverage / verify-capability + per-bundle verify-family-dispatch --require-complete); the
 FULL `verify-all.sh` is unrunnable-to-completion here (F-D: cli-probe agy-auth hang) and the
-live-agent probes skip/fail without creds — **full-suite green is NOT claimed**. All §5 negative
-fixtures (SC-2 / SC-3a / SC-3b / SC-7 / SC-9 + no-restamp tamper + no-secrets-in-state) present and
-fail-closed; SC-7 grandfathering proven (existing receipts validate unchanged, no restamping);
-reconciliation checkpoint passed.
+live-agent probes skip/fail without creds — **full-suite green is NOT claimed**. The §5 negatives are
+present; **six fail-closed live** (SC-2 / SC-3b / SC-7 / SC-9 + no-restamp tamper + no-secrets-in-state).
+**SC-3a is shape/exit-only** (drift-enforcement is Wave-1, no-op proxy today) — present but NOT among
+the live fail-closed six. SC-7 grandfathering proven (existing receipts validate unchanged, no
+restamping); reconciliation checkpoint passed.
 
 Boards ran **codex-anchored recommendation-only** (`strict_p3_certified: false`,
 `merge_authority: recommendation_only`): gemini-direct auth is dead and the attested-GLM route is
