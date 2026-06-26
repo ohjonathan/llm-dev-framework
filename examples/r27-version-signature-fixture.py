@@ -385,16 +385,53 @@ def case_dispatch_declared_no_regex(tmp: Path, failures: list) -> None:
     print("  PASS dispatch-declared-no-regex (matrix declared without regex → WARN once, dispatch proceeds)")
 
 
+def _isolated_probe_path(binary_dir: Path) -> str:
+    """Controlled PATH for probe cases: only the staged synthetic-binary
+    dir plus the dirs needed for the probe to function (the test runner's
+    python3 for the cli-probe.sh `python3 - <<PY` heredocs, and the system
+    bin dirs for `bash`/`grep`/`sed`/`perl`/`command`).
+
+    #109: defaulting to an isolated PATH is a *defect fix*, not cosmetics.
+    Previously this fixture prepended `binary_dir` to the inherited host
+    PATH, so cli-probe.sh could discover the host's real `agy`/`claude`/
+    `gemini`/`opencode` CLIs. A host agent in a broken/wedged auth state
+    (e.g. `agy auth status` hanging) would then stall the probe — and
+    since verify-all.sh runs this fixture, it would stall framework
+    verification (the 8-hour stuck runs in #109). An isolated PATH means
+    the fixture exercises only its own synthetic binaries and cannot
+    inherit live host agent state. The companion timeout fix in
+    cli-probe.sh bounds the probe even when a host CLI *is* reachable.
+    """
+    python3_dir = str(Path(sys.executable).parent)
+    return os.pathsep.join([
+        str(binary_dir),
+        python3_dir,
+        "/usr/bin",
+        "/bin",
+    ])
+
+
 def _run_probe(
     *,
     binary_dir: Path,
     manifest_file: Path | None,
+    use_host_path: bool = False,
 ) -> subprocess.CompletedProcess:
+    """Run cli-probe.sh with the staged binary dir on PATH.
+
+    #109: PATH is isolated by default (see _isolated_probe_path) so the
+    probe cannot pick up live host agent CLIs and stall. A test that
+    explicitly wants the host PATH (none currently do) can opt in with
+    use_host_path=True.
+    """
     cmd = ["bash", str(PROBE)]
     if manifest_file is not None:
         cmd.extend(["--manifest", str(manifest_file)])
     env = os.environ.copy()
-    env["PATH"] = f"{binary_dir}{os.pathsep}{env.get('PATH', '')}"
+    if use_host_path:
+        env["PATH"] = f"{binary_dir}{os.pathsep}{env.get('PATH', '')}"
+    else:
+        env["PATH"] = _isolated_probe_path(binary_dir)
     return subprocess.run(
         cmd, text=True, capture_output=True, check=False, env=env,
     )
@@ -575,18 +612,16 @@ def _run_probe_with_clean_path(
     PyYAML lives in the python3 the test runner is using, which may not
     be the system /usr/bin/python3 — keep `sys.executable`'s directory
     on PATH so the cli-probe.sh `python3 - <<PY` heredocs resolve to
-    the same interpreter and `import yaml` succeeds."""
+    the same interpreter and `import yaml` succeeds.
+
+    #109: this scrubbed PATH is now identical to the default isolated
+    PATH used by `_run_probe`; both route through `_isolated_probe_path`
+    so they cannot drift."""
     cmd = ["bash", str(PROBE)]
     if manifest_file is not None:
         cmd.extend(["--manifest", str(manifest_file)])
     env = os.environ.copy()
-    python3_dir = str(Path(sys.executable).parent)
-    env["PATH"] = os.pathsep.join([
-        str(binary_dir),
-        python3_dir,
-        "/usr/bin",
-        "/bin",
-    ])
+    env["PATH"] = _isolated_probe_path(binary_dir)
     return subprocess.run(
         cmd, text=True, capture_output=True, check=False, env=env,
     )
@@ -820,6 +855,189 @@ def case_probe_variant_conflict_warn(tmp: Path, failures: list) -> None:
     print("  PASS probe-variant-conflict-warn (conflicting variant regexes emit WARN; deterministic-first wins)")
 
 
+def case_probe_agy_auth_hang_times_out(tmp: Path, failures: list) -> None:
+    """Proof for #109 — a hanging `agy auth status` probe must terminate
+    within the hard timeout instead of blocking forever.
+
+    Stages a fake `agy` whose `auth status` sleeps far longer than the
+    probe timeout (`sleep 600`), with a `--help` that advertises the
+    canonical `--print` / `--print-timeout` flags so the ONLY thing that
+    can drop agy_status to broken is the timed-out auth probe. Runs
+    cli-probe.sh with a short LLM_DEV_PROBE_TIMEOUT on an isolated PATH
+    and asserts:
+      - the probe returns in well under the 600s sleep (no hang), and
+      - the AGY health detail records `auth state | UNOBSERVABLE` (the
+        timed-out probe lands on the existing broken/UNOBSERVABLE branch).
+
+    Before #109 this call had no timeout and `bash scripts/cli-probe.sh`
+    (and therefore verify-all.sh) would hang indefinitely on a wedged
+    `agy auth status` — the 8-hour stuck runs reported in the issue."""
+    import time
+
+    binary_dir = tmp / "probe-agy-auth-hang"
+    binary_dir.mkdir()
+    # Fake agy: --help advertises the canonical flags so flag-drift does
+    # NOT fire; --version is benign; `auth status` hangs (sleep 600);
+    # everything else is a no-op. The hang is the only failure signal.
+    _write_cli(
+        binary_dir / "agy",
+        "#!/bin/sh\n"
+        "case \"$1\" in\n"
+        "  --version) echo 'agy 1.0 (#109 hang fixture)'; exit 0 ;;\n"
+        "  --help) printf '%s\\n' '--sandbox --print --print-timeout'; exit 0 ;;\n"
+        "  auth) sleep 600; exit 0 ;;\n"
+        "  *) exit 0 ;;\n"
+        "esac\n"
+    )
+    probe_timeout = 2
+    env = os.environ.copy()
+    env["PATH"] = _isolated_probe_path(binary_dir)
+    env["LLM_DEV_PROBE_TIMEOUT"] = str(probe_timeout)
+    # Belt-and-suspenders: cap the subprocess itself so a regression that
+    # reintroduces the hang fails this test fast instead of wedging CI.
+    # The cap is generous vs the 2s probe timeout but tiny vs sleep 600.
+    hard_cap = 30
+    start = time.monotonic()
+    try:
+        cp = subprocess.run(
+            ["bash", str(PROBE)],
+            text=True, capture_output=True, check=False, env=env,
+            timeout=hard_cap,
+        )
+    except subprocess.TimeoutExpired:
+        failures.append(
+            "probe-agy-auth-hang-times-out: cli-probe.sh did NOT return within "
+            f"{hard_cap}s — the `agy auth status` hang fix (#109) regressed "
+            "(probe is blocking on the sleep-600 fake agy)."
+        )
+        return
+    elapsed = time.monotonic() - start
+    if elapsed >= hard_cap:
+        failures.append(
+            f"probe-agy-auth-hang-times-out: probe took {elapsed:.1f}s "
+            f"(>= {hard_cap}s cap) — hang not bounded."
+        )
+        return
+    if "auth state | UNOBSERVABLE" not in cp.stdout:
+        failures.append(
+            "probe-agy-auth-hang-times-out: timed-out `agy auth status` should "
+            "record 'auth state | UNOBSERVABLE' in the AGY health detail "
+            "(timeout maps to the existing broken-auth branch)\n"
+            f"stdout: {cp.stdout[-700:]}\nstderr: {cp.stderr[-300:]}"
+        )
+        return
+    print(
+        f"  PASS probe-agy-auth-hang-times-out (sleep-600 `agy auth status` "
+        f"bounded by {probe_timeout}s probe timeout; returned in {elapsed:.1f}s, "
+        "classified UNOBSERVABLE — not a hang)"
+    )
+
+
+def case_probe_orphan_pipe_times_out(tmp: Path, failures: list) -> None:
+    """Proof for #109 D2-CODEX-U3-1 (codex U3 blocker) — a probe whose
+    immediate child EXITS but leaves an orphan descendant holding the
+    captured `$(...)` pipe open must still terminate within the hard
+    timeout instead of hanging on the never-closing pipe.
+
+    This is the case the first U3 fix missed. The earlier helper waited
+    only for the immediate child and, on its normal exit, cancelled the
+    alarm and returned — but an orphan descendant that inherited the
+    command-substitution pipe (fds 1/2) kept the write end open, so the
+    probe's `$(... )` capture never saw EOF and hung forever even though
+    the immediate child had already returned.
+
+    Stages a fake `codex` whose `--help` forks an orphan that `sleep`s
+    far past the probe timeout and then the immediate `--help` process
+    exits 0 (codex's verbatim reproduction shape). `--version` is benign
+    and matches no regex concern. Runs cli-probe.sh with a short
+    LLM_DEV_PROBE_TIMEOUT on an isolated PATH under a generous hard
+    subprocess cap and asserts the probe RETURNS (does not hang) well
+    under the orphan's sleep, and that no orphan `sleep` survives the
+    run (the whole process group must be reaped).
+
+    Fail-closed: if cli-probe.sh blocks past the hard cap the
+    subprocess.run timeout raises and this case records a failure rather
+    than wedging the suite."""
+    import time
+
+    binary_dir = tmp / "probe-orphan-pipe"
+    binary_dir.mkdir()
+    # Fake codex: --help advertises the canonical flags so flag-drift does
+    # NOT fire; --version is benign; --help forks an orphan that sleeps
+    # 600s while the immediate --help process exits 0 — the orphan keeps
+    # the inherited capture pipe open. This is codex's D2-CODEX-U3-1 repro.
+    orphan_sleep = 600
+    _write_cli(
+        binary_dir / "codex",
+        "#!/bin/sh\n"
+        "case \"$1\" in\n"
+        "  --version) echo 'codex orphan-pipe 1.0 (#109 U3 fixture)'; exit 0 ;;\n"
+        "  --help|help)\n"
+        f"    perl -e 'if (fork()==0) {{ $SIG{{HUP}}=\"IGNORE\"; sleep {orphan_sleep}; exit 0 }} exit 1'\n"
+        "    exit 0 ;;\n"
+        "  *) exit 0 ;;\n"
+        "esac\n"
+    )
+    probe_timeout = 2
+    env = os.environ.copy()
+    env["PATH"] = _isolated_probe_path(binary_dir)
+    env["LLM_DEV_PROBE_TIMEOUT"] = str(probe_timeout)
+    # Belt-and-suspenders: cap the subprocess so a regression that
+    # reintroduces the orphan-pipe hang fails fast instead of wedging CI.
+    # Generous vs the 2s probe timeout but tiny vs the orphan's sleep.
+    hard_cap = 30
+    start = time.monotonic()
+    try:
+        cp = subprocess.run(
+            ["bash", str(PROBE)],
+            text=True, capture_output=True, check=False, env=env,
+            timeout=hard_cap,
+        )
+    except subprocess.TimeoutExpired:
+        failures.append(
+            "probe-orphan-pipe-times-out: cli-probe.sh did NOT return within "
+            f"{hard_cap}s — the orphan-held-pipe timeout fix (#109 "
+            "D2-CODEX-U3-1) regressed (an orphan descendant of a probe's "
+            "--help is keeping the captured pipe open past the timeout)."
+        )
+        return
+    elapsed = time.monotonic() - start
+    if elapsed >= hard_cap:
+        failures.append(
+            f"probe-orphan-pipe-times-out: probe took {elapsed:.1f}s "
+            f"(>= {hard_cap}s cap) — orphan-pipe hang not bounded."
+        )
+        return
+    # The orphan-pipe case is bounded only if the supervisor killed the
+    # whole process group: confirm no orphan `sleep` from this fixture
+    # survived. Match the fixture's distinctive sleep duration to avoid
+    # colliding with unrelated host processes.
+    leaked = subprocess.run(
+        ["pgrep", "-f", f"sleep {orphan_sleep}"],
+        text=True, capture_output=True, check=False,
+    )
+    if leaked.returncode == 0 and leaked.stdout.strip():
+        # Best-effort cleanup so a detected leak does not poison later
+        # cases or the host, then fail the case.
+        subprocess.run(
+            ["pkill", "-f", f"sleep {orphan_sleep}"],
+            capture_output=True, check=False,
+        )
+        failures.append(
+            "probe-orphan-pipe-times-out: orphan `sleep` survived the probe "
+            "(pids: "
+            f"{leaked.stdout.split()}) — the timeout supervisor did not reap "
+            "the full process group; an orphan descendant outlived the "
+            "timeout (#109 D2-CODEX-U3-1)."
+        )
+        return
+    print(
+        f"  PASS probe-orphan-pipe-times-out (orphan-held capture pipe "
+        f"bounded by {probe_timeout}s probe timeout; returned in {elapsed:.1f}s "
+        "with the whole process group reaped — no orphan leak)"
+    )
+
+
 def main() -> int:
     failures: list[str] = []
     with tempfile.TemporaryDirectory(prefix="r27-version-signature-") as raw:
@@ -837,6 +1055,12 @@ def main() -> int:
         case_dispatch_claude_variant_via_family_as(tmp, failures)
         case_probe_claude_variant_scan(tmp, failures)
         case_probe_variant_conflict_warn(tmp, failures)
+        # #109 — hanging-probe hard-timeout proofs (hang → fast-fail).
+        # Direct-child hang (immediate child is the long-runner) and the
+        # U3 orphan-pipe blocker (immediate child exits but an orphan
+        # descendant holds the captured pipe open — D2-CODEX-U3-1).
+        case_probe_agy_auth_hang_times_out(tmp, failures)
+        case_probe_orphan_pipe_times_out(tmp, failures)
     if failures:
         print()
         print("r27-version-signature-fixture: FAIL")
