@@ -15,6 +15,12 @@
 #      resolves NON-strict).
 #   4. examples/v2-wave0-identity-lookup-fixture.py passes (SC-9: identity
 #      is looked-up from the registry, never parsed from the id string).
+#   5. T7′ / RP-2 conformance: the LIVE W0-L3 records emitted by
+#      scripts/model-capability-assess.py (--emit-capability-records) each
+#      validate against capability-record.schema.yaml, AND a deliberately
+#      non-conformant record is REJECTED (fail-closed). The flat
+#      recommendations[] output stays a derived view; the W0-L3 records are
+#      the canonical conformant shape.
 #
 # Dependency: `check-jsonschema` (https://check-jsonschema.readthedocs.io/).
 # Install:    pip install check-jsonschema   (or pipx install check-jsonschema)
@@ -103,5 +109,110 @@ python3 "$bundle/examples/v2-wave0-capability-no-promote-fixture.py"
 
 echo "verify-capability: running SC-9 identity-lookup fixture"
 python3 "$bundle/examples/v2-wave0-identity-lookup-fixture.py"
+
+# (5) T7′ / RP-2 conformance: the LIVE harness W0-L3 output validates against the
+#     frozen schema, and a deliberately non-conformant record is REJECTED. This
+#     drives the harness (fixture mode — deterministic, no paid probes) to emit
+#     real capability-record-v1 records, then validates each against the schema;
+#     finally it mutates a record off-lattice and asserts the schema rejects it.
+echo "verify-capability: running T7′/RP-2 live-harness W0-L3 conformance check"
+conformance_tmp="$(mktemp -d "${TMPDIR:-/tmp}/verify-capability-conformance.XXXXXX")"
+trap 'rm -rf "$conformance_tmp"' EXIT
+
+records_json="$conformance_tmp/capability-records.json"
+python3 "$bundle/scripts/model-capability-assess.py" \
+  --mode fixture \
+  --repo-root "$conformance_tmp" \
+  --framework-root "$bundle" \
+  --report-root "reports" \
+  --raw-root "raw" \
+  --emit-capability-records "$records_json" >/dev/null
+
+SCHEMA="$schema" RECORDS="$records_json" python3 - <<'PY'
+import json
+import os
+import subprocess
+import sys
+import tempfile
+
+schema = os.environ["SCHEMA"]
+records = json.load(open(os.environ["RECORDS"], encoding="utf-8"))
+
+if not records:
+    print("verify-capability: FAILED — harness emitted no W0-L3 records", file=sys.stderr)
+    sys.exit(1)
+
+
+def validate(instance) -> subprocess.CompletedProcess:
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as fh:
+        json.dump(instance, fh)
+        path = fh.name
+    try:
+        return subprocess.run(
+            ["check-jsonschema", "--schemafile", schema, path],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    finally:
+        os.unlink(path)
+
+
+failures = []
+
+# (a) Every LIVE record validates against the frozen schema.
+for i, rec in enumerate(records):
+    rk = rec.get("route_key", {})
+    label = f"{rk.get('family')}/{rk.get('model_id')}"
+    proc = validate(rec)
+    if proc.returncode == 0:
+        print(f"  PASS live W0-L3 record [{i}] {label} conforms to capability-record.schema.yaml")
+    else:
+        print(f"  FAIL live W0-L3 record [{i}] {label} REJECTED: {proc.stdout}{proc.stderr}")
+        failures.append(f"live-record-rejected:{label}")
+    # Hard wall on the live output: no evidence_trust_tier key anywhere.
+    if "evidence_trust_tier" in json.dumps(rec):
+        print(f"  FAIL live W0-L3 record [{i}] {label} carries evidence_trust_tier")
+        failures.append(f"live-record-evidence-tier:{label}")
+
+# (b) A deliberately NON-conformant record (off-lattice composed reach) is REJECTED.
+bad_reach = json.loads(json.dumps(records[0]))
+bad_reach.setdefault("effective_route_capabilities", {})["composed_filesystem_access"] = "root-write"
+proc = validate(bad_reach)
+if proc.returncode != 0:
+    print("  PASS non-conformant record (off-lattice composed_filesystem_access) is REJECTED")
+else:
+    print("  FAIL off-lattice composed_filesystem_access was NOT rejected")
+    failures.append("non-conformant-reach-accepted")
+
+# (c) A smuggled evidence_trust_tier key is REJECTED by additionalProperties:false.
+smuggled = json.loads(json.dumps(records[0]))
+smuggled["evidence_trust_tier"] = "first-party-native"
+proc = validate(smuggled)
+if proc.returncode != 0 and "evidence_trust_tier" in (proc.stdout + proc.stderr):
+    print("  PASS smuggled evidence_trust_tier on a live record is REJECTED")
+else:
+    print(f"  FAIL smuggled evidence_trust_tier was NOT rejected: {proc.stdout}{proc.stderr}")
+    failures.append("smuggled-evidence-tier-accepted")
+
+if failures:
+    print("verify-capability: FAILED — live W0-L3 conformance broken:", file=sys.stderr)
+    for f in failures:
+        print(f"  - {f}", file=sys.stderr)
+    sys.exit(1)
+print("verify-capability: OK (live W0-L3 harness output conforms; non-conformant rejected)")
+PY
+
+rm -rf "$conformance_tmp"
+trap - EXIT
+
+# (6) + (7) Re-assert SC-2 and SC-9 on the LIVE harness W0-L3 adapter output
+#     (not just the schema file / trust-engine signature). Board D re-asserts
+#     both walls against what the harness actually emits.
+echo "verify-capability: running RP-2 SC-2 live-harness maximal-self-asserted-router fixture"
+python3 "$bundle/examples/v2-wave1-rp2-cap-maximal-self-asserted-router-fixture.py"
+
+echo "verify-capability: running RP-2 SC-9 live-harness identity-lookup fixture"
+python3 "$bundle/examples/v2-wave1-rp2-identity-lookup-fixture.py"
 
 echo "verify-capability: OK"
