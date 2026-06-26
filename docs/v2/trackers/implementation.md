@@ -67,7 +67,7 @@ Not started:
 | --- | --- | --- | --- | --- |
 | `V2-RP-1a` | Route profile contract for `.llm-dev/routes.yaml`: schema, semantic verifier, fixtures, docs. | v1 model-routing S1-S6/S6a | Complete before dependent route-planner work | complete |
 | `V2-RP-1b` | First-run setup questions and non-interactive installer/profile inputs that populate or validate `.llm-dev/routes.yaml`. | `V2-RP-1a` | `V2-C1`, `V2-I90`, `V2-I91`, `V2-I92`, docs-only `V2-I66` | open |
-| `V2-RP-2` | Capability assessment harness for concrete route tuples such as GLM/Qwen/Kimi via OpenCode/Neuralwatt; role recommendations with evidence caps and expiry. | `V2-RP-1a`; preferably `V2-RP-1b` | `V2-C1`, `V2-C2`, `V2-I90`, `V2-I91`, `V2-I92` | harness complete; durable cache/resolver consumption deferred |
+| `V2-RP-2` | Capability assessment harness for concrete route tuples such as GLM/Qwen/Kimi via OpenCode/Neuralwatt; role recommendations with evidence caps and expiry. | `V2-RP-1a`; preferably `V2-RP-1b` | `V2-C1`, `V2-C2`, `V2-I90`, `V2-I91`, `V2-I92` | harness shipped (#113) but emits a **flat shape that does NOT conform to the frozen W0-L3 `capability-record.schema.yaml`** (schema fork — see D1 below). Cache/resolver consumption deferred to Wave 2. Wave-1 **T7′** binds it to W0-L3. |
 | `V2-RP-3` | Route-resolution FSM: deterministic resolver plus dispatch-attempt state machine interface, separate from A/B/C/D/E lifecycle. | `V2-RP-1b`, `V2-C1`; uses `V2-RP-2` outputs when present | `V2-C2`, `V2-C3`, template-only part of `V2-I94` | open |
 | `V2-RP-4` | Profile, capability-cache, and run-state secret hygiene beyond the RPUX-1a route-profile checks. | `V2-RP-1a`; cache/run-state portions depend on `V2-RP-2` and `V2-C1` | `V2-RP-1b`, `V2-RP-2`, `V2-C1` | open |
 | `V2-C1` | Durable state core: SQLite store, run identifiers, append-only `run_event_log`, CAS/ordering semantics, immutable `route_resolution` records, and shadow emitter scaffolding. | v2 master proposal; `V2-RP-1a` for route profile snapshot shape | `V2-RP-1b`, `V2-RP-2`, `V2-I90`, `V2-I91`, `V2-I92` | open |
@@ -80,6 +80,30 @@ Not started:
 | `V2-I92` | #92 stdin detachment: uniformly detach stdin on external-CLI branches that do not deliver prompts through stdin. | None; tactical point-fix | Most slices; keep separate because it touches dispatch behavior | open |
 | `V2-I94` | #94 handoff-template state: sibling-object hardening register plus Phase-C refinement section. Template-only part is independent; route-resolution carryover depends on `V2-RP-3`/`V2-C1`. | Split: none for template-only; `V2-RP-3` and `V2-C1` for route-state carryover | `V2-RP-3`, `V2-C3` | open |
 | `V2-I66` | #66 signed-provenance RFC and threat model. Design-only for v2.0; no crypto/verifier implementation and Section P9 remains unchanged. | Prefer `V2-C2` coverage design first, because authenticity is rung 3 after coverage rung 2 | Docs-only can run with `V2-RP-1b`; implementation deferred | design-open |
+
+### D1 — Capability-record reconciliation (schema fork; operator decision 2026-06-26)
+
+Two capability-record shapes shipped to `main` from the two work tracks and **do not match**:
+
+- **W0-L3 (canonical):** the frozen `manifest/capability-record.schema.yaml` — compositional
+  `effective_route_capabilities` keyed by `route_key`, **Board D Concur 3/3** (the only fully-cleared
+  Wave-0 contract), structural firewall (no `evidence_trust_tier`, `additionalProperties:false`).
+- **Harness (non-conformant):** `scripts/model-capability-assess.py` (PR #113, merged 2026-06-24)
+  emits a **flat shape** (`schema_version:1` / `recommendations` / `probes` / `trust_wall`) with **zero
+  references to the W0-L3 vocabulary**. `verify-capability.sh` validates only the schema file; nothing
+  asserts the harness output conforms to the board-cleared record.
+
+**Decision: W0-L3 is canonical.** Re-opening it would discard the only clean board verdict. The fix is
+an **adapter** so the harness emits W0-L3 records (the flat `recommendations[]` becomes a derived
+view), plus a harness→W0-L3 conformance check, plus Board-D re-assertion of SC-2/SC-9 on **live**
+output. This is Wave-1 **T7′** (re-scoped from "author probes" — the probes already shipped in #113).
+The shared invariant spine did **not** fork (family-sole-cardinality, capability-never-promotes-trust,
+no-secrets) — only the record artifact + sequencing diverged (RPUX-2 even shipped before RPUX-1b).
+
+**Adjacent:** RPUX-2a (`docs/v2/trackers/rpux-2-orchestrator-bakeoff-and-route-control.md`, proposed)
+is **not** a Wave-1 slice — it is a post-RP-3 route-control item (≈ V2-RP-5) that overlaps the RP-3
+resolver FSM and must be reconciled against the §6.5 "three separate mechanisms / no merged FSM" rule
+before acceptance.
 
 ## Wave 0 — Contract Freeze (in progress; started 2026-06-22)
 
@@ -121,10 +145,11 @@ freeze points; held for a user-requested 3rd L1 round + a ChatGPT-P1 L2 digest-i
 Green on the **deterministic subset** (verify-schema / verify-frontmatter / verify-run-state /
 verify-coverage / verify-capability + per-bundle verify-family-dispatch --require-complete); the
 FULL `verify-all.sh` is unrunnable-to-completion here (F-D: cli-probe agy-auth hang) and the
-live-agent probes skip/fail without creds — **full-suite green is NOT claimed**. All §5 negative
-fixtures (SC-2 / SC-3a / SC-3b / SC-7 / SC-9 + no-restamp tamper + no-secrets-in-state) present and
-fail-closed; SC-7 grandfathering proven (existing receipts validate unchanged, no restamping);
-reconciliation checkpoint passed.
+live-agent probes skip/fail without creds — **full-suite green is NOT claimed**. The §5 negatives are
+present; **six fail-closed live** (SC-2 / SC-3b / SC-7 / SC-9 + no-restamp tamper + no-secrets-in-state).
+**SC-3a is shape/exit-only** (drift-enforcement is Wave-1, no-op proxy today) — present but NOT among
+the live fail-closed six. SC-7 grandfathering proven (existing receipts validate unchanged, no
+restamping); reconciliation checkpoint passed.
 
 Boards ran **codex-anchored recommendation-only** (`strict_p3_certified: false`,
 `merge_authority: recommendation_only`): gemini-direct auth is dead and the attested-GLM route is

@@ -62,10 +62,13 @@ each slice within its own per-team scope-lock. Mode label: `framework lifecycle`
    `git merge-base --is-ancestor origin/main HEAD` succeeds** (all merged contracts present). A bare
    `git merge-base HEAD origin/main` does NOT prove this — it only finds a common ancestor. Halt any
    worktree that fails the `--is-ancestor` check.
-3. The attested GLM route is **operational** (`opencode` installed + `NEURALWATT_*` env present;
-   `bash scripts/cli-probe.sh --output tokens.local.md` shows OpenCode healthy; a probe dispatch
-   derives `attested-third-party`). Without it, D.2 boards can't reach 3 eligible providers — halt
-   and surface (do NOT silently drop to provider-limited for the state-core slices).
+3. **Provider posture (hybrid unblock — see §3 Phase U).** At Wave-1 START only `codex` is eligible
+   (#107 blocks gemini/AGY; #108 blocks attested-GLM). **This is EXPECTED — do NOT halt.** §3
+   **Phase U** restores the other two families early (I92 → gemini-via-AGY; #108-fix → attested-GLM;
+   #109-fix → runnable `verify-all`). Run any board that needs ≥3 families **after** Phase U; if a
+   provider is still down afterward, run that board **recommendation-only** and surface — never fake
+   strict-P3. Confirm `opencode` + `NEURALWATT_*` are wired now (the cred setup) so attested-GLM can
+   come up the moment #108 lands.
 4. `git merge-base --is-ancestor origin/main HEAD` verified on the control checkout too (concurrent
    sessions can reposition branches).
 
@@ -85,19 +88,34 @@ reused verbatim below, adapted to D.2/D.5).
 | **T4** | **V2-I92** — stdin detachment: uniform `</dev/null` on external-CLI branches not delivering the prompt via stdin | `wt-i92-stdin` / `v2/i92-stdin` (from main) | `scripts/dispatch-family-review.sh` | **Board C** (dispatch behavior) |
 | **T5** | **V2-I91** — comment-aware / AST parser layered on `grep-code-only.sh` | `wt-i91-parser` / `v2/i91-parser` (from main) | `scripts/grep-code-only.sh` + `scripts/verify-grep-gates.sh` | **Board F** (verifier behavior) |
 | **T6** | **V2-I90** `retro_shaped` artifact class **then** **V2-I66** signed-provenance RFC (sequential, disjoint files) | `wt-i90-i66` / `v2/i90-retro` (from main) | `scripts/_lib/verdict_shape.py` (I90); `docs/v2/` RFC (I66) | I90 = **light** + reviewer + smuggling fixture; I66 = **docs** |
-| **T7** | **V2-RP-2 probe logic** — role-shaped probes + capability-record population against frozen W0-L3; **no cache write path** (that is Wave 2) | `wt-rp2-capability` (reused from W0-T3) | capability probe logic + fixtures; reads W0-L3 schema | **Board D** (D.2+D.5) |
+| **T7′** | **V2-RP-2 W0-L3 conformance** (RE-SCOPED — the probe half is already shipped). The role-shaped probes + recommendations + SC-2/SC-9 firewall fixtures **already shipped in PR #113** (`scripts/model-capability-assess.py`), but that harness emits a **flat shape (`schema_version:1`/`recommendations`/`probes`) that does NOT conform to the frozen W0-L3 `capability-record.schema.yaml`** — a schema fork (see the D1 callout below). T7′ = **adapt the harness to emit/validate W0-L3-conformant `effective_route_capabilities`** (the flat `recommendations[]` becomes a derived view), add a harness→W0-L3 **conformance check** to `scripts/verify-capability.sh`, and have **Board D re-assert SC-2/SC-9 on the LIVE harness output** (today only the schema file is checked). **No cache write path** (Wave 2). | `wt-rp2-capability` (reused) | `scripts/model-capability-assess.py` (W0-L3 adapter) + `scripts/verify-capability.sh` (conformance check) | **Board D** (D.2+D.5) |
 | **T8** | **V2-RP-4 profile-hygiene** — route-profile secret-hygiene half (deps RP-1a only; cache/run-state hygiene is Wave 2) | `wt-rp4-hygiene` / `v2/rp4-hygiene` (from main) | `scripts/_lib/route_redaction.py` + route-profile redaction fixtures | **Board D** (profile redaction / secret-hygiene) |
 
-**Split discipline (do NOT exceed):** T7 is RP-2 **probe logic only** — the cache *write path* waits
-for nothing here; it is Wave 2. T8 is RP-4 **profile-hygiene only** — cache/run-state hygiene is
-Wave 2. I94 (template + route-state) is **not** in Wave 1. Starting an engine-consuming half here is
-a scope-violation halt.
+**Split discipline (do NOT exceed):** T7′ is the RP-2 **W0-L3 conformance/adapter only** — do NOT
+re-author the probes (#113 shipped them) and do NOT add the cache *write path* (Wave 2). T8 is RP-4
+**profile-hygiene only** — cache/run-state hygiene is Wave 2. I94 (template + route-state) is **not**
+in Wave 1. Starting an engine-consuming half here is a scope-violation halt.
+
+> **D1 — Canonical capability record (operator decision 2026-06-26).** Two capability-record shapes
+> exist on `main`: the frozen **W0-L3** `manifest/capability-record.schema.yaml` (Board D Concur 3/3)
+> and the **flat** output of the merged harness (#113). **W0-L3 is canonical** — it cleared the only
+> clean Wave-0 board and is frozen; the harness gets an adapter (T7′), the flat shape becomes a
+> derived view. Do NOT re-open the W0-L3 contract to match the harness. Recorded in
+> `docs/v2/trackers/implementation.md`.
+>
+> **Out of Wave-1 scope:** **RPUX-2a** (`docs/v2/trackers/rpux-2-orchestrator-bakeoff-and-route-control.md`,
+> proposed) is a **post-RP-3** route-control item (≈ V2-RP-5), not a Wave-1 slice — it overlaps the
+> RP-3 resolver FSM and must be reconciled against the §6.5 "three separate mechanisms / no merged
+> FSM" rule before acceptance. Do not pull it into Wave 1.
 
 ### 2. Per-team scope-lock (Phase 0)
 
 Engine/impl code **is** in scope in Wave 1 — but **per slice**, single-writer. Each team writes only
 its sole-writer file(s) above + its own fixtures + its own `verify-all.sh` registration patch
-(delivered to you for hand-merge, §6). **Forbidden for every team (halt `scope-violation`):**
+(delivered to you for hand-merge, §6). **Phase-U scope-adds:** the #108 fix is RP-4's existing
+`scripts/_lib/route_redaction.py`; the #109 fix adds **`scripts/cli-probe.sh`** (the `agy auth
+status` `timeout` wrapper) as a single-writer Phase-U file — narrow, framework-defect-only, not a
+contract change. **Forbidden for every team (halt `scope-violation`):**
 - `scripts/_lib/route_trust.py` accept/reject logic, or anything that changes `strict_p3_core`
   accept/reject meaning (Falsifier B). RP-4 touches `route_redaction.py`, **never** `route_trust.py`.
 - Any historical receipt (no restamp/re-tier/back-stamp).
@@ -105,6 +123,30 @@ its sole-writer file(s) above + its own fixtures + its own `verify-all.sh` regis
 - `manifest/route-profile.schema.yaml` (frozen, PR #103) — RP-1b validates against it, never edits.
 
 ### 3. Execution model — PIPELINE, not barrier
+
+**Phase U — Early provider unblock (do this FIRST; it converts the strict-P3 bottleneck into a
+Wave-1 win).** Per the operator decision (2026-06-23, hybrid path): #107/#108/#109 currently cap
+every board at recommendation-only (only `codex` is eligible on this host). Three unblock fixes
+**are Wave-1 work** — land + merge them FIRST, re-probe, and the rest of Wave 1's boards (plus the
+deferred Wave-0 L1/L2 re-adjudication) can then run **real ≥3-family strict-P3**:
+- **U1 — I92 (T4):** the `</dev/null` stdin-detachment fix removes the AGY hang (#107's F-B half) →
+  **gemini-via-AGY (google)** becomes usable for verdict-shaped dispatch. (gemini-direct auth stays
+  dead per #107 F-A — AGY is the route.)
+- **U2 — #108 redaction fix (RP-4 / T8, sole writer of `scripts/_lib/route_redaction.py`):** stop
+  false-flagging long file-paths + git SHAs in attested-GLM review *content* as secrets →
+  **attested `glm` (neuralwatt)** evidence passes the redaction gate. Keep the wall intact for real
+  secrets — ship a negative fixture proving a genuine key/token still redacts.
+- **U3 — #109 cli-probe timeout (scope-add: `scripts/cli-probe.sh`):** wrap the `agy auth status`
+  call in a `timeout` so it can't hang → **`verify-all.sh` is runnable to completion again** (lifts
+  the F-D caveat the Wave-0 freeze carried).
+
+Each is a framework-defect fix — give it its own small review and **close its issue** (#107/#108/
+#109). **After U1–U3 merge, re-probe:** `bash scripts/cli-probe.sh --output tokens.local.md` + a
+gemini-via-AGY probe + an attested-GLM probe. If `codex` + `gemini` + attested-`glm` = **≥3 eligible
+families** is restored → run all remaining Wave-1 boards as **real strict-P3**, and schedule the
+**Wave-0 L1/L2 strict-P3 re-adjudication** (gate #3) now that its #107/#108 prerequisite is
+discharged. If a provider is still down → run the affected boards **recommendation-only** and
+**surface to the Meta Orchestrator** — never fake strict-P3.
 
 Per `v2-execution-plan.md` §3/§4, slices verify as soon as ready — do **not** hold a finished slice
 waiting for the others. Each slice flows independently:
@@ -272,11 +314,16 @@ queue. Workers run **targeted** local checks only (`git diff --check`, `verify-f
 `scripts/verify-all.sh` → you (rotating integration owner). **`scripts/_lib/route_trust.py` has NO
 writer in Wave 1.**
 
-**The I92 trap (sequence deliberately).** I92 (T4) modifies `dispatch-family-review.sh` — the exact
-wrapper every board uses to dispatch. Do **not** merge I92's change while board dispatches are
-in-flight. Sequence: run all D.2/D.5 boards on the **pre-I92** wrapper; review + merge I92 at a
-**quiescent point** (no in-flight dispatch); then re-run a smoke dispatch to confirm the boards
-still work post-I92. I92's own Board C runs on the pre-merge wrapper like any other slice.
+**The I92 trap (reconciled with Phase U — do NOT contradict §3).** I92 (T4) modifies
+`dispatch-family-review.sh` — the exact wrapper every board uses. **I92 lands in Phase U, BEFORE the
+main board run** (it is a provider-unblock prerequisite, not a mid-flight merge). Sequence:
+**I92's own Board C** runs on the **pre-I92** wrapper (during Phase U — codex-anchored, since
+providers aren't restored yet); review + merge I92 at a **quiescent point** (no in-flight dispatch);
+then re-run a smoke dispatch to confirm the wrapper still works. **All subsequent boards (C1/Board A,
+C2/Board B, RP-2/Board D, I91/Board F) run on the POST-I92 wrapper** — do **NOT** defer the main
+board run to the pre-I92 wrapper; that would run the boards *before* the provider unblock and defeat
+the hybrid. The only dispatches on the pre-I92 wrapper are Phase-U's own (I92's Board C + the
+#108/#109 reviews).
 
 ### 7. Stop conditions (per-deliverable Orchestrator vocab — surface, don't self-resolve)
 
