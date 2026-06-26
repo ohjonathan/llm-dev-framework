@@ -28,6 +28,27 @@
 #      strict_p3_review_complete. NEVER eval the Reproduction-column
 #     command — security boundary.
 #
+# v2 Wave 1 C2 (#86) — ADDITIVE coverage closure gate:
+#   - When --strict-p3 is set AND a COVERAGE manifest is resolvable
+#     (via --coverage-manifest <path>, or the final-approval frontmatter
+#     `coverage_manifest_path`), additionally compute/verify
+#     `coverage_complete` and require D.6 closure =
+#     `strict_p3_core AND coverage_complete`.
+#   - `coverage_complete` binds the certified verdict to the REVIEWED
+#     TREE (#86): a board that did not cover HEAD over the governed
+#     code-only pathspec cannot certify strict-P3. It can ONLY ADD
+#     strictness; it NEVER relaxes `strict_p3_core`.
+#   - Coverage is DERIVED from live git, never trusted from the manifest
+#     boolean (L2 spec §3): tree identity is enforced
+#     (`git cat-file -t <reviewed_tree> == tree`, commit SHAs rejected,
+#     §7.2) and the diff-quiet predicate is recomputed
+#     (`git diff --quiet <reviewed_tree> HEAD -- <governed_pathspec>`,
+#     §4). Absent coverage fields ⇒ false (fail-closed, §3.2); a present
+#     `sha_ack_override` forces `coverage_complete: false` (§6).
+#   - The coverage manifest is DISTINCT from the deliverable/lifecycle
+#     manifest (--manifest). Inputs that supply NO coverage manifest are
+#     byte-behaviorally identical to the pre-C2 gate (Falsifier B).
+#
 # Exits 0 on success, 1 with row-level diagnostics on failure.
 # Exit 2 if python3 missing or the argument is unreadable.
 
@@ -35,6 +56,7 @@ set -euo pipefail
 
 strict_p3=0
 manifest_path=""
+coverage_manifest_path=""
 target=""
 allow_warn=0
 skip_dispatch=0
@@ -55,8 +77,17 @@ while [[ $# -gt 0 ]]; do
       manifest_path="${1:-}"
       [[ -n "$manifest_path" ]] || { echo "verify-d6-gate: missing path after --manifest" >&2; exit 1; }
       ;;
+    --coverage-manifest)
+      # v2 Wave 1 C2 (#86): the ADDITIVE coverage manifest, DISTINCT from
+      # the deliverable/lifecycle --manifest. Supplying it (or a
+      # frontmatter `coverage_manifest_path`) is what turns the coverage
+      # conjunct on; omitting it leaves the pre-C2 gate behavior intact.
+      shift
+      coverage_manifest_path="${1:-}"
+      [[ -n "$coverage_manifest_path" ]] || { echo "verify-d6-gate: missing path after --coverage-manifest" >&2; exit 1; }
+      ;;
     -h|--help)
-      echo "usage: verify-d6-gate.sh [--strict-p3] [--allow-gated] [--allow-warn] [--skip-dispatch-verification] [--manifest <path>] <final-approval-path>"
+      echo "usage: verify-d6-gate.sh [--strict-p3] [--allow-gated] [--allow-warn] [--skip-dispatch-verification] [--manifest <path>] [--coverage-manifest <path>] <final-approval-path>"
       exit 0
       ;;
     --*)
@@ -86,6 +117,10 @@ if [[ ! -r "$target" ]]; then
 fi
 if [[ -n "$manifest_path" && ! -r "$manifest_path" ]]; then
   echo "verify-d6-gate: cannot read manifest: $manifest_path" >&2
+  exit 2
+fi
+if [[ -n "$coverage_manifest_path" && ! -r "$coverage_manifest_path" ]]; then
+  echo "verify-d6-gate: cannot read coverage manifest: $coverage_manifest_path" >&2
   exit 2
 fi
 
@@ -324,6 +359,226 @@ print(f"verify-d6-gate: OK ({len(rows)} rows validated; all PASSED with allowed 
 sys.exit(0)
 PY
 
+# --- v2 Wave 1 C2 (#86): ADDITIVE coverage_complete closure gate ------
+# D.6 closure = strict_p3_core AND coverage_complete. This conjunct can
+# ONLY ADD strictness; it NEVER relaxes strict_p3_core. It runs ONLY in
+# --strict-p3 mode AND ONLY when a COVERAGE manifest is resolvable (via
+# --coverage-manifest or the final-approval frontmatter
+# `coverage_manifest_path`). When NO coverage manifest is resolvable the
+# function returns 3 (not-applicable) and the pre-C2 control flow below
+# runs byte-for-byte unchanged — that is the Falsifier-B guarantee.
+#
+# Return codes (internal):
+#   0  coverage_complete == true  (DERIVED from live git; proceed to the
+#                                  unchanged strict_p3_core delegation)
+#   1  coverage_complete == false (DENY: tree drift, override present,
+#                                  fail-closed absent fields, or bad input)
+#   3  no coverage manifest resolvable -> coverage not applicable
+#
+# coverage_complete is DERIVED, never trusted (L2 spec §3):
+#   - reviewed-tree identity is enforced: git cat-file -t <reviewed_tree>
+#     must be "tree"; a commit-shaped SHA is REJECTED (§7.2);
+#   - the diff-quiet predicate is RECOMPUTED over live git:
+#     git diff --quiet <reviewed_tree> HEAD -- <governed_pathspec> (§4);
+#   - an sha_ack_override present forces coverage_complete:false (§6);
+#   - absent governed_code_pathspec/reviewed_tree_digest/diff predicate
+#     => false (fail-closed, §3.2).
+# We NEVER eval any manifest field as a shell command — fields are read
+# by a constrained python reader and only fed to fixed git plumbing.
+coverage_gate() {
+  local cov_manifest="$coverage_manifest_path"
+
+  # Resolve from frontmatter if not given on the CLI.
+  if [[ -z "$cov_manifest" ]]; then
+    cov_manifest="$(python3 - "$target" <<'EXTRACT'
+import re, sys
+text = open(sys.argv[1]).read()
+if text.startswith("---"):
+    end = text.find("\n---", 3)
+    if end > 0:
+        m = re.search(r"^coverage_manifest_path:\s*(.+)$", text[3:end], re.MULTILINE)
+        if m:
+            print(m.group(1).strip().strip('"').strip("'"))
+EXTRACT
+)"
+    if [[ -n "$cov_manifest" ]]; then
+      case "$cov_manifest" in
+        /*) ;;
+        *)
+          local tdir
+          tdir="$(cd "$(dirname "$target")" && pwd)"
+          cov_manifest="$tdir/$cov_manifest"
+          ;;
+      esac
+    fi
+  fi
+
+  # No coverage manifest -> coverage not applicable (pre-C2 behavior).
+  [[ -n "$cov_manifest" ]] || return 3
+
+  if [[ ! -r "$cov_manifest" ]]; then
+    echo "verify-d6-gate: --strict-p3 coverage manifest not readable: $cov_manifest" >&2
+    return 1
+  fi
+
+  # Parse the coverage manifest fields with a constrained python reader,
+  # then DERIVE coverage_complete from live git below. The reader emits a
+  # small, fixed key=value protocol on stdout; it never executes anything.
+  local parsed
+  parsed="$(python3 - "$cov_manifest" <<'COVPARSE'
+import sys
+try:
+    import yaml
+except ImportError:
+    print("ERR\tpyyaml-missing")
+    sys.exit(0)
+
+try:
+    with open(sys.argv[1]) as f:
+        doc = yaml.safe_load(f) or {}
+except Exception as e:  # noqa: BLE001 - report, never raise
+    print("ERR\tparse-error")
+    sys.exit(0)
+
+if not isinstance(doc, dict):
+    print("ERR\tnot-a-mapping")
+    sys.exit(0)
+
+def emit(k, v):
+    # Tab-delimited; values are git object names / pathspecs / booleans.
+    print(f"{k}\t{v}")
+
+# §6: a present sha_ack_override forces coverage_complete:false.
+emit("sha_ack_override_present", "1" if "sha_ack_override" in doc else "0")
+
+# §3.2 fail-closed: reviewed-tree binding must be present.
+reviewed_tree = doc.get("reviewed_tree_digest")
+if isinstance(reviewed_tree, str) and reviewed_tree.startswith("sha256:"):
+    # reviewed_tree_digest is a CONTENT-LISTING digest, not a git tree
+    # object name; the diff endpoints carry the tree object names. We
+    # surface it only for diagnostics.
+    emit("reviewed_tree_digest", reviewed_tree)
+
+dqp = doc.get("diff_quiet_predicate")
+if isinstance(dqp, dict):
+    rt = dqp.get("reviewed_treeish")
+    tt = dqp.get("target_treeish")
+    if isinstance(rt, str):
+        emit("reviewed_treeish", rt)
+    if isinstance(tt, str):
+        emit("target_treeish", tt)
+    emit("recorded_quiet", "1" if dqp.get("quiet") is True else "0")
+    emit("diff_predicate_present", "1")
+else:
+    emit("diff_predicate_present", "0")
+
+gcp = doc.get("governed_code_pathspec")
+if isinstance(gcp, dict):
+    inc = gcp.get("include")
+    exc = gcp.get("exclude")
+    if isinstance(inc, list):
+        for p in inc:
+            if isinstance(p, str) and p:
+                emit("include", p)
+    if isinstance(exc, list):
+        for p in exc:
+            if isinstance(p, str) and p:
+                emit("exclude", p)
+    emit("governed_pathspec_present", "1")
+else:
+    emit("governed_pathspec_present", "0")
+
+emit("self_asserted_complete", "1" if doc.get("coverage_complete") is True else "0")
+COVPARSE
+)"
+
+  # Decode the fixed protocol into bash state.
+  local sha_ack_present=0 diff_present=0 govern_present=0 recorded_quiet=0
+  local reviewed_treeish="" target_treeish="" self_asserted=0 parse_err=""
+  local -a includes=() excludes=()
+  local key val
+  while IFS=$'\t' read -r key val; do
+    case "$key" in
+      ERR) parse_err="$val" ;;
+      sha_ack_override_present) sha_ack_present="$val" ;;
+      diff_predicate_present) diff_present="$val" ;;
+      governed_pathspec_present) govern_present="$val" ;;
+      recorded_quiet) recorded_quiet="$val" ;;
+      reviewed_treeish) reviewed_treeish="$val" ;;
+      target_treeish) target_treeish="$val" ;;
+      include) includes+=("$val") ;;
+      exclude) excludes+=("$val") ;;
+      self_asserted_complete) self_asserted="$val" ;;
+    esac
+  done <<<"$parsed"
+
+  if [[ -n "$parse_err" ]]; then
+    echo "verify-d6-gate: coverage manifest unreadable ($parse_err): $cov_manifest" >&2
+    return 1
+  fi
+
+  echo "verify-d6-gate: --strict-p3 deriving coverage_complete from $cov_manifest"
+
+  # §6: override present -> coverage_complete:false, full stop.
+  if [[ "$sha_ack_present" == "1" ]]; then
+    echo "verify-d6-gate: coverage DENIED — sha_ack_override present forces coverage_complete:false (L2 §6)" >&2
+    return 1
+  fi
+
+  # §3.2 fail-closed: the proof fields MUST be present.
+  if [[ "$govern_present" != "1" ]]; then
+    echo "verify-d6-gate: coverage DENIED — governed_code_pathspec absent ⇒ scope unproven (fail-closed, L2 §3.2)" >&2
+    return 1
+  fi
+  if [[ "$diff_present" != "1" || -z "$reviewed_treeish" || -z "$target_treeish" ]]; then
+    echo "verify-d6-gate: coverage DENIED — diff_quiet_predicate / tree endpoints absent ⇒ coverage gap (fail-closed, L2 §3.2)" >&2
+    return 1
+  fi
+
+  # §7.2 tree-identity: reviewed_treeish MUST resolve to a git TREE
+  # object. A commit-shaped SHA (same hex shape) is REJECTED. We bind to
+  # the reviewed tree (code identity), never to a commit.
+  local rt_type
+  if ! rt_type="$(git cat-file -t "$reviewed_treeish" 2>/dev/null)"; then
+    echo "verify-d6-gate: coverage DENIED — reviewed_treeish $reviewed_treeish is not a known git object (tree-identity, L2 §7.2)" >&2
+    return 1
+  fi
+  if [[ "$rt_type" != "tree" ]]; then
+    echo "verify-d6-gate: coverage DENIED — reviewed_treeish $reviewed_treeish is a '$rt_type', not a tree (commit-SHA rejected, L2 §7.2)" >&2
+    return 1
+  fi
+
+  # §4 derive-never-trust: RECOMPUTE the diff-quiet predicate over live
+  # git. The reviewed TREE vs HEAD over the governed code-only pathspec.
+  # git diff --quiet exits 0 iff there is NO governed-code drift. We use
+  # the include/exclude pathspecs verbatim (exclude entries already carry
+  # git's :(exclude)/:! magic), passed as data after a `--` separator.
+  local -a pathspec_args=()
+  local p
+  for p in "${includes[@]}"; do pathspec_args+=("$p"); done
+  for p in "${excludes[@]}"; do pathspec_args+=("$p"); done
+
+  local diff_rc=0
+  git diff --quiet "$reviewed_treeish" HEAD -- "${pathspec_args[@]}" >/dev/null 2>&1 || diff_rc=$?
+
+  if [[ "$diff_rc" -gt 1 ]]; then
+    echo "verify-d6-gate: coverage DENIED — git diff failed (rc=$diff_rc) over the governed pathspec" >&2
+    return 1
+  fi
+  if [[ "$diff_rc" -eq 1 ]]; then
+    echo "verify-d6-gate: coverage DENIED — governed code drifted between reviewed tree $reviewed_treeish and HEAD (diff NOT quiet ⇒ coverage_complete:false, L2 §3/§4)" >&2
+    return 1
+  fi
+
+  # diff_rc == 0: derived diff is quiet. coverage_complete := true.
+  # DERIVE-NEVER-TRUST (L2 §3): we IGNORE the manifest's self-asserted
+  # `coverage_complete` and the recorded `diff_quiet_predicate.quiet`;
+  # the closure result is the value we just RECOMPUTED from live git.
+  # Surface the self-asserted vs derived comparison for the audit trail.
+  echo "verify-d6-gate: coverage_complete=true (DERIVED from live git: reviewed tree $reviewed_treeish == HEAD over governed pathspec; self_asserted_complete=$self_asserted recorded_quiet=$recorded_quiet — recomputed, not trusted)"
+  return 0
+}
+
 # --- strict-P3 lifecycle delegation -----------------------------------
 # If we got here in strict-p3 mode, the Python payload above already
 # confirmed the canonical row is present + correctly tagged. Now (and
@@ -333,6 +588,20 @@ PY
 # the final-approval artifact's frontmatter, not from the table cell.
 
 if [[ "$strict_p3" == "1" ]]; then
+  # ADDITIVE coverage conjunct (#86). Run it FIRST so a coverage gap
+  # DENIES closure (exit 1) regardless of strict_p3_core — coverage can
+  # only ADD strictness. When no coverage manifest is resolvable, the
+  # function returns 3 and we fall through to the UNCHANGED strict_p3_core
+  # path below (byte-identical pre-C2 behavior — Falsifier B).
+  coverage_rc=0
+  coverage_gate || coverage_rc=$?
+  if [[ "$coverage_rc" -eq 1 ]]; then
+    echo "verify-d6-gate: FAILED — D.6 strict closure denied on the coverage face (strict_p3_core AND coverage_complete; coverage_complete=false)" >&2
+    exit 1
+  fi
+  # coverage_rc 0 (complete) or 3 (not applicable): continue to the
+  # unchanged strict_p3_core delegation. strict_p3_core meaning/verdict
+  # is untouched by this block.
   effective_manifest="$manifest_path"
   if [[ -z "$effective_manifest" ]]; then
     # Optional fallback: read `deliverable_manifest_path` from the
