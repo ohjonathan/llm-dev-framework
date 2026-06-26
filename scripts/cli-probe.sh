@@ -130,28 +130,105 @@ run_with_timeout() {
       "$_PROBE_TIMEOUT_KIND" "$_secs" "$@"
       ;;
     perl)
-      # Portable hard timeout via perl. We fork: the child exec's the
-      # real command; the parent sets SIGALRM and waitpid()s. If the
-      # child outlives $_secs the alarm fires *in the parent* (the
-      # handler survives because the parent never exec'd), the parent
-      # kills the child's process group, and we exit 124 — the GNU
-      # `timeout` convention. Otherwise we propagate the child's exit
-      # status (or 128+signal if it was signalled). A bare
-      # `alarm; exec` would lose the handler at exec and leak signal
-      # 142 instead of a clean 124, so the fork is deliberate.
+      # Portable hard-timeout *supervisor* via perl. macOS ships no GNU
+      # `timeout`/`gtimeout` but always ships perl, so this is what runs
+      # on the framework's primary dev hosts.
+      #
+      # Design (why a supervisor, not `alarm; exec`):
+      #   We fork a child into ITS OWN process group (setpgrp(0,0), so the
+      #   child's pgid == the child's pid) and exec the real command there.
+      #   The perl PARENT never exec's — it stays alive as the supervisor,
+      #   owning the timer and the process group. Crucially the parent
+      #   reaps the WHOLE GROUP, not just the immediate child.
+      #
+      # The #109 D2-CODEX-U3-1 blocker this fixes:
+      #   The prior helper waitpid()'d the immediate child and, on its
+      #   normal exit, cancelled the alarm and exited. But a CLI's
+      #   `--help`/`--version` can fork an orphan descendant (e.g. a
+      #   backgrounded helper) that INHERITS the caller's `$(...)` capture
+      #   pipe (fds 1/2). The immediate child exiting does NOT close that
+      #   pipe — the orphan keeps the write end open, so the caller's
+      #   command substitution never sees EOF and HANGS, even though the
+      #   probe's immediate child returned. Bounding only the immediate
+      #   child is therefore not enough.
+      #
+      # The fix — the supervisor kills the ENTIRE process group on BOTH
+      # paths so no descendant can outlive the timeout holding the pipe:
+      #   * Timeout path: SIGALRM fires in the parent (handler survives
+      #     because the parent never exec'd). The handler TERMs the whole
+      #     group `-$pgid` *immediately* — this is load-bearing: Perl
+      #     auto-restarts the parent's `waitpid` across a deferred %SIG
+      #     handler, so the wait would otherwise NOT return when the
+      #     immediate child is itself the long-runner (the direct-child
+      #     `agy auth status` sleep-600 case). TERMing the group kills the
+      #     immediate child, the restarted `waitpid` then returns, and the
+      #     post-wait sweep KILLs+reaps any survivor before we exit 124
+      #     (GNU `timeout` convention).
+      #   * Normal-exit path: after the immediate child is reaped we STILL
+      #     TERM+KILL the group to sweep any orphan descendant that
+      #     inherited the capture pipe, then propagate the child's real
+      #     exit status (or 128+signal). The immediate child is already
+      #     dead, so this only reaps stragglers — fast/normal probes with
+      #     no orphan see an empty group and return their true exit code
+      #     and output unchanged.
+      #
+      # The child inherits fds 0/1/2, so the command's stdout/stderr flow
+      # straight to the caller's `$(...)` capture — the supervisor never
+      # buffers or rewrites output.
       perl -e '
+        use POSIX ":sys_wait_h";
         my $s = shift @ARGV;
         my $pid = fork();
         die "fork failed: $!" unless defined $pid;
         if ($pid == 0) {
+          # New process group; pgid == our pid. Child + every descendant
+          # it spawns share this group unless they deliberately leave it.
           setpgrp(0, 0);
           exec @ARGV or do { exit 127; };
         }
-        $SIG{ALRM} = sub { kill("TERM", -$pid); kill("KILL", -$pid); exit 124; };
+        my $pgid = $pid;  # setpgrp(0,0) above makes the group id == child pid
+
+        # Reap the whole group, TERM then KILL after a short grace, so an
+        # orphan descendant holding the captured pipe cannot survive.
+        my $reap_group = sub {
+          # Polite first.
+          kill("TERM", -$pgid);
+          # Grace window: give the group up to ~2s to die on TERM,
+          # polling so we exit promptly once it is gone.
+          for (1 .. 20) {
+            select(undef, undef, undef, 0.1);
+            # kill 0 to a pgid returns true while ANY member survives.
+            last unless kill(0, -$pgid);
+          }
+          # Anything still alive gets the non-catchable signal.
+          kill("KILL", -$pgid) if kill(0, -$pgid);
+          # Reap every group member we can so none linger as zombies.
+          1 while waitpid(-$pgid, WNOHANG) > 0;
+        };
+
+        my $timed_out = 0;
+        # On timeout, TERM the group from inside the handler so the
+        # immediate child dies and the (auto-restarted) waitpid below
+        # returns — Perl restarts waitpid across a deferred %SIG handler,
+        # so merely setting a flag would NOT unblock a wait on a child
+        # that is itself the long-runner.
+        $SIG{ALRM} = sub { $timed_out = 1; kill("TERM", -$pgid); };
         alarm $s;
-        waitpid($pid, 0);
-        my $status = $?;
+        # Wait for the IMMEDIATE child. On timeout the handler has already
+        # signalled the group, so this returns with $timed_out set.
+        my $w = waitpid($pid, 0);
+        my $status = ($w == $pid) ? $? : -1;
         alarm 0;
+
+        if ($timed_out) {
+          $reap_group->();
+          exit 124;
+        }
+
+        # Normal immediate-child exit: still sweep the group for orphans
+        # that inherited the capture pipe (the D2-CODEX-U3-1 case), then
+        # propagate the real exit status.
+        $reap_group->();
         exit($status & 127 ? 128 + ($status & 127) : ($status >> 8));
       ' "$_secs" "$@"
       ;;
