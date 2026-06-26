@@ -281,6 +281,45 @@ def _scan_blob_keys(value, where):
             _scan_blob_keys(item, where)
 
 
+def coerce_blob_object(blob, where):
+    """B-r2-1 — normalize a Gate-3 JSON-text blob field to a parsed JSON OBJECT
+    BEFORE scanning/persisting, closing the JSON-encoded-STRING bypass.
+
+    The bug: a caller could pass a blob field as a PRE-SERIALIZED JSON *string*
+    (e.g. execution_policy='{"evidence_trust_tier":"strict-p3"}'). The engine
+    then `json.dumps()`'d that string, producing a JSON *string scalar*
+    ("\"{...}\"") in the column. The recursive key scan only walks parsed
+    dict/list, so it never saw the smuggled key; and the SQL json_extract
+    backstop returns NULL for object paths on a JSON string scalar — so the
+    forbidden tier key slipped past BOTH walls and was stored.
+
+    Fix: if a blob is given as a `str`, json.loads it FIRST and REQUIRE the
+    result to be a JSON object (dict). A string that does not parse as JSON, or
+    parses to a non-object (number / string / array / bool / null), is REJECTED
+    — every run-state JSON-text blob field is an object per the schema. A blob
+    already given as a dict is returned as-is. The returned OBJECT is what the
+    caller then scans (scan_json_blob) and persists (canonical object JSON), so
+    a JSON string scalar can never reach the column.
+    """
+    if blob is None:
+        return None
+    if isinstance(blob, str):
+        try:
+            parsed = json.loads(blob)
+        except (ValueError, TypeError) as e:
+            raise BlobWallViolation(
+                f"{where} JSON-text blob string does not parse as JSON "
+                f"({e}); run-state blob fields must be JSON objects") from e
+        blob = parsed
+    if not isinstance(blob, dict):
+        raise BlobWallViolation(
+            f"{where} JSON-text blob must be a JSON object, got "
+            f"{type(blob).__name__}; a non-object blob (incl. a JSON string "
+            f"scalar) cannot carry the contract's object shape and is rejected "
+            f"(closes the JSON-encoded-string tier bypass)")
+    return blob
+
+
 def scan_json_blob(blob, where):
     """Gate 3 backstop for one JSON-text blob value (already a python object).
 
@@ -360,6 +399,17 @@ def _is_sequence_pk_collision(exc):
     )
 
 
+def _is_sequence_cas_abort(exc):
+    """True iff `exc` is the DB-layer CAS-sequence trigger ABORT (B-r2-2): the
+    `run_event_log_cas_sequence` trigger RAISE(ABORT)s with a message beginning
+    `CAS sequence: ...` when NEW.sequence != runs.next_sequence (a gap /
+    out-of-order / race-lost insert). `RAISE(ABORT, msg)` surfaces as
+    sqlite3.IntegrityError carrying that message verbatim, so we match on the
+    stable `cas sequence:` token the trigger emits — distinguishing it from any
+    OTHER IntegrityError (a genuine FK/CHECK violation we must surface as-is)."""
+    return "cas sequence:" in str(exc).lower()
+
+
 # ==========================================================================
 # The store engine.
 # ==========================================================================
@@ -386,13 +436,33 @@ class RunStateStore:
     sqlite_master and skips the frozen CREATE TABLE DDL when the tables already
     exist). `:memory:` is the ephemeral (non-durable) mode.
 
-    UNSUPPORTED — direct SQL writes (codex#4): the raw sqlite3 connection is
-    PRIVATE (`_conn`) and is NOT a contract surface. The insert-time gates
-    (content-address, CAS, blob-scan) live in the methods above; bypassing them
-    with `store._conn.execute("INSERT ...")` is unsafe and unsupported — all
-    mutations MUST route through the gated methods. (READ-only SELECTs via the
-    public helpers `.events()` / `.shadow_projection()` are the supported read
-    path.)
+    UNSUPPORTED — direct SQL writes (codex#4): the raw sqlite3 connection is an
+    INTERNAL implementation detail (`_conn`), NOT part of the public write
+    contract. All mutations MUST route through the gated methods above; writing
+    via `store._conn.execute("INSERT ...")` is unsupported. (READ-only SELECTs
+    via the public helpers `.events()` / `.shadow_projection()` are the
+    supported read path.)
+
+    DB-LAYER backstops vs. ENGINE-LAYER enforcement (codex round-2, honest
+    boundary). Several gates now ALSO have a DB-layer trigger so even a raw
+    `_conn` insert is caught, but one cannot:
+      * CAS sequence (B-r2-2): the `run_event_log_cas_sequence` BEFORE INSERT
+        trigger REJECTS a raw gap / out-of-order sequence and is the SINGLE
+        authority that advances `runs.next_sequence`. A raw-SQL sequence GAP is
+        therefore rejected AT THE DB LAYER, not only in append_event().
+      * Blob object-shape + tier (B-r2-1): BEFORE INSERT triggers reject a
+        non-object JSON blob (`json_type != 'object'`) and a top-level embedded
+        `evidence_trust_tier`, so the JSON-string-scalar tier-smuggle path is
+        closed even on a raw insert. (Nested / obfuscated keys are still only
+        caught by the engine's recursive normalized scan — json_extract cannot
+        enumerate them; the DB trigger is a coarse backstop.)
+      * route_resolution CONTENT-HASH (HONEST LIMIT): SQLite has NO sha256, so a
+        mismatched-hash raw INSERT CANNOT be rejected at the DB layer. The
+        content-address check (recompute the §4.1 canonical hash and compare)
+        exists ONLY in put_route_resolution(), the only place sha256 lives. We
+        do NOT claim DB-level content-hash enforcement we cannot deliver:
+        content-addressing is enforced at the ENGINE layer, and raw-SQL writes
+        via the internal `_conn` handle are unsupported (see above).
     """
 
     # The set of tables the frozen DDL creates. Used to decide whether an
@@ -508,7 +578,23 @@ class RunStateStore:
         # stored PK != hash of the persisted canonical bytes.
         _assert_no_extra_keys(resolution)
 
-        # Gate 3 — scan the JSON-text blobs BEFORE persist.
+        # B-r2-1 — coerce blob fields to parsed JSON OBJECTS BEFORE hashing,
+        # scanning, OR persisting. A blob passed as a pre-serialized JSON string
+        # is json.loads'd here (and rejected unless it is a JSON object), so the
+        # tier scan below sees the real structure and the persisted column holds
+        # a canonical OBJECT (never a JSON string scalar that slips both walls).
+        # We write the coerced object back into `resolution` so the hash, scan,
+        # and stored bytes are all built from the same object form.
+        resolution = dict(resolution)  # copy: never mutate the caller's dict.
+        resolution["execution_policy"] = coerce_blob_object(
+            resolution.get("execution_policy"),
+            "route_resolution.execution_policy")
+        if resolution.get("capability_record_ref") is not None:
+            resolution["capability_record_ref"] = coerce_blob_object(
+                resolution.get("capability_record_ref"),
+                "route_resolution.capability_record_ref")
+
+        # Gate 3 — scan the (now-parsed-object) JSON-text blobs BEFORE persist.
         scan_json_blob(resolution.get("execution_policy"),
                        "route_resolution.execution_policy")
         if resolution.get("capability_record_ref") is not None:
@@ -578,6 +664,16 @@ class RunStateStore:
 
         Returns the persisted sequence.
         """
+        # B-r2-1 — coerce the operator_decision blob to a parsed JSON OBJECT
+        # BEFORE matrix-validation, scanning, OR persisting (a pre-serialized
+        # JSON string is json.loads'd here and rejected unless it is an object),
+        # so a JSON string scalar can never reach the column past the tier scan
+        # / json_extract backstop. Copy first: never mutate the caller's dict.
+        event = dict(event)
+        if event.get("operator_decision") is not None:
+            event["operator_decision"] = coerce_blob_object(
+                event.get("operator_decision"), "run_event.operator_decision")
+
         _validate_event_matrix(event)
 
         # Gate 3 — scan operator_decision blob before persist.
@@ -597,6 +693,18 @@ class RunStateStore:
         claimed_seq = event.get("sequence")
         if claimed_seq is None:
             claimed_seq = next_seq  # convenience: claim the head when omitted.
+
+        # B-r2-3 — a boolean sequence must be REJECTED. In Python `bool` is a
+        # subclass of `int`, so `False == 0` and `int(False) == 0`: a caller
+        # passing sequence=False/True would otherwise pass the `claimed_seq ==
+        # next_seq` CAS predicate (at head 0/1) and persist as 0/1, laundering a
+        # non-integer claim into the gap-free ordering surface. Require a REAL
+        # int (excluding bool) on the CAS path.
+        if isinstance(claimed_seq, bool) or not isinstance(claimed_seq, int):
+            raise CASViolation(
+                f"CAS sequence for run {run_id!r} must be a real int, got "
+                f"{claimed_seq!r} ({type(claimed_seq).__name__}); a boolean "
+                f"sequence is rejected (bool is an int subclass: False==0)")
 
         # CAS predicate: the claimed sequence must be exactly the head.
         if claimed_seq != next_seq:
@@ -633,6 +741,13 @@ class RunStateStore:
         # behave correctly instead of seeing a raw sqlite3.IntegrityError.
         # Fail-closed: any other IntegrityError (a genuine FK/CHECK violation)
         # is re-raised unchanged.
+        #
+        # B-r2-2 — next_sequence is now advanced by the DB-layer CAS trigger
+        # (run_event_log_cas_sequence), which is the SINGLE authority for the
+        # advance so the gated method and a raw insert satisfy the SAME CAS
+        # wall. The engine therefore NO LONGER issues its own
+        # `UPDATE runs SET next_sequence = next_sequence + 1` (that would
+        # double-advance now that the trigger advances on every insert).
         try:
             self._conn.execute("BEGIN IMMEDIATE")
             self._conn.execute(
@@ -654,16 +769,19 @@ class RunStateStore:
                      if event.get("operator_decision") is not None else None),
                 ),
             )
-            self._conn.execute(
-                "UPDATE runs SET next_sequence = next_sequence + 1 "
-                "WHERE run_id = ?", (run_id,))
             self._conn.commit()
         except sqlite3.IntegrityError as e:
             self._conn.rollback()
-            if _is_sequence_pk_collision(e):
+            # GLM-005 (PK collision) AND B-r2-2 (DB CAS-trigger ABORT) are both
+            # the CAS race-loser path: a concurrent appender advanced
+            # next_sequence (or took the PK) between this engine's CAS read and
+            # its insert. Map BOTH to CASViolation so consumers catching
+            # CASViolation behave correctly; any OTHER IntegrityError (a genuine
+            # FK/CHECK/blob-wall violation) is re-raised unchanged (fail-closed).
+            if _is_sequence_pk_collision(e) or _is_sequence_cas_abort(e):
                 raise CASViolation(
                     f"CAS sequence collision for run {run_id!r} at sequence "
-                    f"{int(claimed_seq)}: another append took this sequence "
+                    f"{int(claimed_seq)}: another append advanced the sequence "
                     f"first (append-only sequence must be gap-free and "
                     f"monotonic)") from e
             raise

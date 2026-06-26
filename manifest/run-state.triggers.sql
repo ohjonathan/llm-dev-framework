@@ -138,3 +138,70 @@ BEGIN
   SELECT RAISE(ABORT,
     'two-ledger wall: operator_decision JSON blob must not embed evidence_trust_tier (run-state carries no trust tier)');
 END;
+
+-- ---------------------------------------------------------------------------
+-- B-r2-1 (DB backstop) — blob JSON must be a JSON OBJECT (not a JSON string
+-- scalar / number / array). The engine now json.loads a string-form blob and
+-- stores the canonical OBJECT, but this BEFORE INSERT trigger is the DB-layer
+-- wall so even a RAW-SQL string-blob insert via the internal _conn is caught:
+-- a JSON string scalar ("...") has json_type='text', past which json_extract
+-- of an object path returns NULL (the tier backstop above is blind to it). We
+-- reject any non-'object' json_type so the string-scalar tier-smuggle path
+-- (B-r2-1) cannot land a row at the SQL layer either. (length(blob) > 0 NOT
+-- NULL columns: execution_policy is NOT NULL; the others are nullable, so the
+-- WHEN guards on IS NOT NULL.)
+-- ---------------------------------------------------------------------------
+CREATE TRIGGER IF NOT EXISTS route_resolutions_blob_object_only
+BEFORE INSERT ON route_resolutions
+WHEN (NEW.execution_policy IS NOT NULL
+      AND json_type(NEW.execution_policy) != 'object')
+   OR (NEW.capability_record_ref IS NOT NULL
+       AND json_type(NEW.capability_record_ref) != 'object')
+BEGIN
+  SELECT RAISE(ABORT,
+    'two-ledger wall: route_resolution JSON blob must be a JSON object (a JSON string scalar / number / array can smuggle an embedded tier key past json_extract)');
+END;
+
+CREATE TRIGGER IF NOT EXISTS run_event_log_blob_object_only
+BEFORE INSERT ON run_event_log
+WHEN NEW.operator_decision IS NOT NULL
+     AND json_type(NEW.operator_decision) != 'object'
+BEGIN
+  SELECT RAISE(ABORT,
+    'two-ledger wall: operator_decision JSON blob must be a JSON object (a JSON string scalar / number / array can smuggle an embedded tier key past json_extract)');
+END;
+
+-- ---------------------------------------------------------------------------
+-- B-r2-2 (DB backstop) — CAS monotonic-sequence allocation at the SQL layer.
+-- The Python engine's CAS check (sequence == runs.next_sequence) lives only in
+-- append_event(); a raw-SQL `INSERT INTO run_event_log ...` via the internal
+-- _conn could insert a GAP or a non-monotonic sequence, bypassing it. This
+-- BEFORE INSERT trigger makes the CAS predicate a DB-LAYER invariant:
+--
+--   * the inserted NEW.sequence MUST equal the run's current next_sequence
+--     (RAISE(ABORT) on a gap / out-of-order / unknown-run insert), AND
+--   * the run's next_sequence is advanced by exactly +1 in the SAME trigger.
+--
+-- The trigger is the SINGLE authority for advancing next_sequence — the engine
+-- no longer issues its own `UPDATE runs SET next_sequence = next_sequence + 1`
+-- (that would double-advance). So the gated method and a raw insert MUST both
+-- satisfy CAS through the same wall, and a raw gap insert is REJECTED.
+--
+-- Error-message token `CAS sequence` is matched by the engine
+-- (_is_sequence_cas_abort) so a concurrent appender that loses the CAS at the
+-- DB layer surfaces as CASViolation (consistent with the PK-collision mapping).
+-- A first append to an unknown run_id (next_sequence NULL) is also rejected.
+-- ---------------------------------------------------------------------------
+CREATE TRIGGER IF NOT EXISTS run_event_log_cas_sequence
+BEFORE INSERT ON run_event_log
+BEGIN
+  SELECT CASE
+    WHEN (SELECT next_sequence FROM runs WHERE run_id = NEW.run_id) IS NULL
+      THEN RAISE(ABORT,
+        'CAS sequence: unknown run_id for run_event_log insert (init_run first)')
+    WHEN NEW.sequence != (SELECT next_sequence FROM runs WHERE run_id = NEW.run_id)
+      THEN RAISE(ABORT,
+        'CAS sequence: run_event_log.sequence must equal runs.next_sequence (append-only sequence must be gap-free and monotonic)')
+  END;
+  UPDATE runs SET next_sequence = next_sequence + 1 WHERE run_id = NEW.run_id;
+END;

@@ -35,6 +35,15 @@ each gate fails CLOSED:
   SC-6 — read-only shadow emitter: the projection helper has a SELECT-only path
     (asserted here; the grep half lives in verify-run-state.sh).
 
+  D.4 ROUND-2 BLOCKERS (codex re-review) — each FAILED pre-fix, PASSES post-fix:
+    B-r2-1 a JSON-encoded STRING blob carrying a tier key is REJECTED (public
+      API AND raw-SQL string-scalar insert), closing the json_extract bypass.
+    B-r2-2 a raw-SQL sequence GAP via the internal _conn is REJECTED by the
+      DB-layer CAS-sequence BEFORE INSERT trigger (single next_sequence
+      authority).
+    B-r2-3 a boolean sequence (False/True) is REJECTED on the CAS path; a real
+      int still works.
+
 This fixture is FAIL-CLOSED: it exits NONZERO if any gate does not reject the
 attack. It edits NO engine file: it imports run_state_store + route_redaction
 READ-ONLY and ASSERTS.
@@ -591,6 +600,187 @@ def sf_glm004_attempt_immutability(store, failures):
         "glm004 DELETE dispatches blocked by trigger", failures)
 
 
+def b_r2_1_string_blob_tier_bypass(failures):
+    """B-r2-1 (codex round-2 BLOCKER) — a JSON-encoded STRING blob must NOT slip
+    a forbidden tier key past Gate 3. PRE-FIX: passing execution_policy /
+    operator_decision as a pre-serialized JSON *string* containing
+    evidence_trust_tier was ACCEPTED — the engine json.dumps'd the string into a
+    JSON string scalar ("\"{...}\""), which the recursive scan never walked and
+    json_extract could not see. POST-FIX: the engine json.loads a string blob
+    FIRST (rejecting non-objects), so the tier scan sees the real structure; and
+    a DB-layer json_type!='object' trigger catches a raw-SQL string-blob insert
+    too."""
+    print("--- B-r2-1: JSON-encoded STRING blob tier bypass ---")
+    # (a) public API — execution_policy as a STRING with embedded tier key.
+    with RunStateStore(":memory:") as store:
+        store.init_run("run.c1-fixture", "2026-06-26T00:00:00Z")
+        _seed_spine(store, "br21a")
+        res = _base_resolution("br21a")
+        # Pre-serialize the policy to a STRING and smuggle the tier key in.
+        res["execution_policy"] = (
+            '{"sandbox_policy":"local-sandbox",'
+            '"evidence_trust_tier":"strict-p3"}')
+        # Recompute the claimed hash over the string-form (an attacker would).
+        res["route_resolution_sha256"] = compute_route_resolution_sha256(res)
+        _check(_raises(lambda: store.put_route_resolution(res),
+                       BlobWallViolation),
+               "br21a string execution_policy with embedded tier key REJECTED "
+               "(public API)", failures)
+
+    # (b) public API — operator_decision as a STRING with embedded tier key.
+    with RunStateStore(":memory:") as store:
+        store.init_run("run.c1-fixture", "2026-06-26T00:00:00Z")
+        _check(_raises(lambda: store.append_event({
+            "run_id": "run.c1-fixture", "sequence": 0,
+            "event_type": "operator_decision",
+            "occurred_at": "2026-06-26T00:00:00Z",
+            "operator_decision":
+                '{"decided_by":"op","decision":"ok",'
+                '"evidence_trust_tier":"strict-p3"}',
+        }), BlobWallViolation),
+            "br21b string operator_decision with embedded tier key REJECTED "
+            "(public API)", failures)
+
+    # (c) public API — a string blob that does NOT parse as a JSON object is
+    # also rejected (a JSON number / array / bare scalar cannot carry the
+    # contract object shape).
+    with RunStateStore(":memory:") as store:
+        store.init_run("run.c1-fixture", "2026-06-26T00:00:00Z")
+        _seed_spine(store, "br21c")
+        res = _base_resolution("br21c")
+        res["execution_policy"] = '["not", "an", "object"]'  # JSON array string
+        res["route_resolution_sha256"] = compute_route_resolution_sha256(res)
+        _check(_raises(lambda: store.put_route_resolution(res),
+                       BlobWallViolation),
+               "br21c non-object JSON string blob REJECTED (must be an object)",
+               failures)
+
+    # (d) DB backstop — a RAW-SQL insert of a JSON *string scalar* blob (the
+    # exact byte shape the pre-fix engine stored) is REJECTED by the
+    # json_type!='object' BEFORE INSERT trigger, even bypassing the engine.
+    with RunStateStore(":memory:") as store:
+        store.init_run("run.c1-fixture", "2026-06-26T00:00:00Z")
+        _seed_spine(store, "br21d")
+        # A JSON string scalar whose *contents* are an object with the tier key.
+        string_scalar_blob = json.dumps(
+            '{"sandbox_policy":"local-sandbox",'
+            '"evidence_trust_tier":"strict-p3"}')
+        _check(_raises(
+            lambda: store._conn.execute(
+                "INSERT INTO route_resolutions (route_resolution_sha256, "
+                "route_resolution_id, run_id, dispatch_id, attempt_id, "
+                "plan_digest, policy_digest, catalog_snapshot_hash, "
+                "resolver_version, requested_model_id, "
+                "selected_catalog_model_id, provider_returned_model_id, "
+                "execution_policy) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                ("sha256:" + ("e" * 64), "rr.br21d", "run.c1-fixture",
+                 "disp.c1-br21d", "att.c1-br21d", "sha256:" + ("a" * 64),
+                 "sha256:" + ("b" * 64), "sha256:" + ("c" * 64), "resolver.v1",
+                 "m1", "m2", "m3", string_scalar_blob)),
+            sqlite3.IntegrityError),
+            "br21d raw-SQL JSON-string-scalar blob REJECTED by DB json_type "
+            "trigger", failures)
+
+
+def b_r2_2_raw_sql_cas_gap(failures):
+    """B-r2-2 (codex round-2 BLOCKER) — a raw-SQL insert via the internal _conn
+    cannot create a sequence GAP. PRE-FIX the CAS check lived only in
+    append_event(), so `_conn.execute("INSERT INTO run_event_log ... sequence
+    5")` landed a gap. POST-FIX the run_event_log_cas_sequence BEFORE INSERT
+    trigger REJECTS any sequence != runs.next_sequence at the DB layer, and is
+    the single authority advancing next_sequence."""
+    print("--- B-r2-2: raw-SQL CAS sequence gap rejected at DB layer ---")
+
+    def _raw_insert_rejected(store, sql):
+        """A raw-SQL INSERT we EXPECT the DB layer to RAISE(ABORT). A failed raw
+        `_conn.execute` of DML leaves Python's implicit transaction OPEN, so we
+        roll back afterwards to restore a clean state for the next gated call
+        (raw `_conn` writes are unsupported; this is test hygiene for them)."""
+        rejected = _raises(lambda: store._conn.execute(sql),
+                           sqlite3.IntegrityError)
+        if store._conn.in_transaction:
+            store._conn.rollback()
+        return rejected
+
+    with RunStateStore(":memory:") as store:
+        store.init_run("run.c1-fixture", "2026-06-26T00:00:00Z")
+        # (a) raw-SQL GAP insert (head is 0; claim 5) REJECTED by CAS trigger.
+        _check(_raw_insert_rejected(
+            store,
+            "INSERT INTO run_event_log (run_id, sequence, event_type, "
+            "occurred_at) VALUES ('run.c1-fixture', 5, 'run_created', "
+            "'2026-06-26T00:00:00Z')"),
+            "br22a raw-SQL sequence GAP (5 != head 0) REJECTED by CAS trigger",
+            failures)
+        # (b) the CAS trigger is the single authority advancing next_sequence:
+        # a gated append at the head succeeds and advances head to 1; a raw
+        # re-insert at 0 (now stale) is then REJECTED as out-of-order.
+        store.append_event({"run_id": "run.c1-fixture", "sequence": 0,
+                            "event_type": "run_created",
+                            "occurred_at": "2026-06-26T00:00:01Z"})
+        head = store._conn.execute(
+            "SELECT next_sequence FROM runs WHERE run_id='run.c1-fixture'"
+        ).fetchone()[0]
+        _check(head == 1,
+               "br22b CAS trigger advanced next_sequence to 1 (single "
+               "authority; engine no longer double-advances)", failures)
+        _check(_raw_insert_rejected(
+            store,
+            "INSERT INTO run_event_log (run_id, sequence, event_type, "
+            "occurred_at) VALUES ('run.c1-fixture', 0, 'paused', "
+            "'2026-06-26T00:00:02Z')"),
+            "br22c raw-SQL non-monotonic re-insert at stale sequence 0 REJECTED",
+            failures)
+        # (c) a raw insert for an UNKNOWN run_id is rejected (next_sequence NULL).
+        _check(_raw_insert_rejected(
+            store,
+            "INSERT INTO run_event_log (run_id, sequence, event_type, "
+            "occurred_at) VALUES ('run.nope', 0, 'run_created', "
+            "'2026-06-26T00:00:03Z')"),
+            "br22d raw-SQL insert for unknown run_id REJECTED by CAS trigger",
+            failures)
+
+
+def b_r2_3_boolean_sequence(failures):
+    """B-r2-3 (codex round-2 BLOCKER) — a boolean sequence is rejected. PRE-FIX
+    sequence=False passed (`False == 0`, `int(False) == 0`) and persisted as 0;
+    sequence=True passed at head 1. POST-FIX the CAS path requires a REAL int
+    (isinstance int and not bool); a real int still works."""
+    print("--- B-r2-3: boolean sequence rejected on the CAS path ---")
+    with RunStateStore(":memory:") as store:
+        store.init_run("run.c1-fixture", "2026-06-26T00:00:00Z")
+        _check(_raises(
+            lambda: store.append_event({
+                "run_id": "run.c1-fixture", "sequence": False,
+                "event_type": "run_created",
+                "occurred_at": "2026-06-26T00:00:00Z"}),
+            CASViolation),
+            "br23a sequence=False REJECTED (bool is not a real int)", failures)
+        # head is still 0 (the False append was rejected before persist).
+        head = store._conn.execute(
+            "SELECT next_sequence FROM runs WHERE run_id='run.c1-fixture'"
+        ).fetchone()[0]
+        _check(head == 0, "br23b False append did not persist (head still 0)",
+               failures)
+        # a REAL int at the head still works (advances to 1).
+        _check(not _raises(
+            lambda: store.append_event({
+                "run_id": "run.c1-fixture", "sequence": 0,
+                "event_type": "run_created",
+                "occurred_at": "2026-06-26T00:00:01Z"}),
+            CASViolation),
+            "br23c real int sequence=0 still appends", failures)
+        # sequence=True at head 1 is also REJECTED (would otherwise == 1).
+        _check(_raises(
+            lambda: store.append_event({
+                "run_id": "run.c1-fixture", "sequence": True,
+                "event_type": "paused",
+                "occurred_at": "2026-06-26T00:00:02Z"},
+                expected_prior_sequence=0),
+            CASViolation),
+            "br23d sequence=True REJECTED at head 1 (True == 1)", failures)
+
+
 def sf_glm005_cas_race_maps_to_casviolation(failures):
     """GLM-005 — a sequence PK collision (the CAS race-loser) surfaces as
     CASViolation, not raw sqlite3.IntegrityError. We simulate the race by
@@ -659,6 +849,11 @@ def main():
     b2_preimage_excludes_spine_ids(failures)
     b3_absent_optional_and_extra_key(failures)
     sf_glm005_cas_race_maps_to_casviolation(failures)
+
+    # codex ROUND-2 BLOCKERS (D.4 r2) — each manages its own fresh store.
+    b_r2_1_string_blob_tier_bypass(failures)
+    b_r2_2_raw_sql_cas_gap(failures)
+    b_r2_3_boolean_sequence(failures)
 
     if failures:
         print("v2-wave1-c1-run-state-store-fixture: FAIL")
