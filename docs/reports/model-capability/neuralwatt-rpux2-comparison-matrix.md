@@ -34,9 +34,9 @@
 
 - Latency uses successful full role probes from the live run and targeted retries; availability-only catalog probes are excluded.
 - `Successful role probes` can exceed `Roles covered` when a role succeeded more than once across retries.
-- Unresolved failures are roles with no successful full role probe in the source runs.
+- Unresolved failures/gaps distinguish attempted full role probes that never succeeded from roles that were not covered by a full probe.
 
-| Model | Group | Successful role probes | Roles covered | Median latency | Fastest successful | Slowest successful | Unresolved failures |
+| Model | Group | Successful role probes | Roles covered | Median latency | Fastest successful | Slowest successful | Unresolved failures / gaps |
 | --- | --- | ---: | ---: | ---: | --- | --- | --- |
 | neuralwatt/Qwen/Qwen3.5-397B-A17B-FP8 | Neuralwatt / qwen | 5 | 5/5 | 20.1s | advisor 7.2s | builder 61.6s | none |
 | neuralwatt/Qwen/Qwen3.6-35B-A3B | Neuralwatt / qwen | 5 | 5/5 | 61.2s | reviewer 8.3s | architect 117.6s | none |
@@ -46,7 +46,7 @@
 | neuralwatt/moonshotai/Kimi-K2.5 | Neuralwatt / kimi | 5 | 5/5 | 38.7s | architect 11.5s | reviewer 50.2s | none |
 | neuralwatt/moonshotai/Kimi-K2.6 | Neuralwatt / kimi | 5 | 5/5 | 46.0s | orchestrator 13.8s | architect 72.3s | none |
 | neuralwatt/moonshotai/Kimi-K2.7-Code | Neuralwatt / kimi | 5 | 5/5 | 59.1s | advisor 4.8s | orchestrator 96.7s | none |
-| neuralwatt/qwen3.5-397b-fast | Neuralwatt / qwen | 1 | 1/5 | 53.6s | advisor 53.6s | advisor 53.6s | none |
+| neuralwatt/qwen3.5-397b-fast | Neuralwatt / qwen | 1 | 1/5 | 53.6s | advisor 53.6s | advisor 53.6s | 4 roles unprobed |
 | neuralwatt/qwen3.6-35b-fast | Neuralwatt / qwen | 8 | 5/5 | 9.2s | builder 4.8s | architect 59.0s | none |
 | neuralwatt/zai-org/GLM-5.1-FP8 | Neuralwatt / glm | 4 | 3/5 | 115.7s | orchestrator 13.8s | architect 275.3s | advisor:timeout, builder:cli-missing |
 | claude | Primary baseline / claude | 6 | 4/5 | 98.7s | reviewer 48.9s | advisor 197.4s | architect:auth-401-403 |

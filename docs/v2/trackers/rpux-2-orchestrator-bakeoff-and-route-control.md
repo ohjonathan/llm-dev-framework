@@ -1,6 +1,6 @@
 ---
-id: rpux-2-orchestrator-bakeoff-and-route-control
-deliverable_id: rpux-2-orchestrator-bakeoff-and-route-control
+id: rpux-2-orchestrator-bakeoff-and-route-control-tracker
+deliverable_id: v2-route-planner
 type: tracker
 status: proposed
 date: 2026-06-25
@@ -94,7 +94,7 @@ Run the bakeoff progressively rather than launching a full 1M live matrix first.
 | Candidate | Intended role in bakeoff | Current concern |
 | --- | --- | --- |
 | Claude | Gold baseline/control for orchestration | Expensive; operator can exhaust weekly quota |
-| GLM 5.2 | Primary long-context challenger | RPUX-2 found builder/architect adapter failures that need investigation |
+| GLM 5.2 | Primary long-context challenger; inventory advertises 1,048,560 context tokens and 1,048,560 max output tokens, with reasoning and tool metadata | RPUX-2 found builder/architect adapter failures that need investigation; live 1M verification remains pending |
 | Gemini long-context route | Fast alternate if route exposes 1M context and reliable tools | Prior runs showed rate-limit/fallback behavior that must be tracked |
 | GPT/Codex | Strong engineering baseline and reference route | May not satisfy the 1M primary-orchestrator gate depending on exact surface/model |
 | Qwen/Kimi Neuralwatt routes | Shorter-context fallback and specialized role candidates | Current inventory showed roughly 131K-262K context for observed routes |
