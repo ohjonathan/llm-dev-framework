@@ -66,10 +66,75 @@ END;
 -- write-once intent of the DDL (no `retrying` state, no attempt reuse). The
 -- monotonic next_sequence column on `runs` is the ONE field the engine must
 -- advance per append, so `runs` permits UPDATE; attempts/dispatches do not.
+--
+-- GLM-004 — the header above claims "attempts/dispatches do not [permit
+-- UPDATE]," but round-1 shipped ONLY attempts_no_delete, so a direct SQL
+-- `UPDATE attempts SET terminal_status='succeeded' WHERE ...` mutated a
+-- terminal attempt after the fact (the runtime did not match the claim). The
+-- matching BEFORE UPDATE triggers on attempts AND the BEFORE UPDATE/DELETE
+-- triggers on dispatches are added below so the runtime now enforces exactly
+-- what the header promises: attempts and dispatches are create-once and
+-- immutable; only `runs.next_sequence` is mutable (no trigger blocks it).
 -- ---------------------------------------------------------------------------
 CREATE TRIGGER IF NOT EXISTS attempts_no_delete
 BEFORE DELETE ON attempts
 BEGIN
   SELECT RAISE(ABORT,
     'attempts is create-once: DELETE forbidden (every submission is a terminal attempt)');
+END;
+
+CREATE TRIGGER IF NOT EXISTS attempts_no_update
+BEFORE UPDATE ON attempts
+BEGIN
+  SELECT RAISE(ABORT,
+    'attempts is create-once: UPDATE forbidden (a terminal attempt is immutable; a retry mints a NEW attempt_id)');
+END;
+
+CREATE TRIGGER IF NOT EXISTS dispatches_no_update
+BEFORE UPDATE ON dispatches
+BEGIN
+  SELECT RAISE(ABORT,
+    'dispatches is create-once: UPDATE forbidden (a logged dispatch intent is immutable)');
+END;
+
+CREATE TRIGGER IF NOT EXISTS dispatches_no_delete
+BEFORE DELETE ON dispatches
+BEGIN
+  SELECT RAISE(ABORT,
+    'dispatches is create-once: DELETE forbidden (a logged dispatch intent is permanent)');
+END;
+
+-- ---------------------------------------------------------------------------
+-- codex#4 (defense-in-depth) — JSON-text-blob tier-key backstop at the SQL
+-- layer. The primary Gate-3 scan (embedded evidence_trust_tier / strict-P3 key
+-- + secret scan) runs in the engine, where the canonical normalizer and the
+-- secret scanner live; the engine's raw connection is now PRIVATE so the
+-- public direct-SQL bypass is removed. As a second wall, these BEFORE INSERT
+-- triggers use json_extract to reject the canonical `$.evidence_trust_tier`
+-- key embedded at the top level of a JSON-text blob even on a raw INSERT.
+-- (json_extract cannot enumerate arbitrary nested / obfuscated keys, so this
+-- is a coarse backstop — NOT a replacement for the engine's normalized
+-- recursive scan; content-addressing also cannot be computed in SQL.)
+-- ---------------------------------------------------------------------------
+CREATE TRIGGER IF NOT EXISTS route_resolutions_blob_no_tier
+BEFORE INSERT ON route_resolutions
+WHEN (NEW.execution_policy IS NOT NULL
+      AND json_valid(NEW.execution_policy)
+      AND json_extract(NEW.execution_policy, '$.evidence_trust_tier') IS NOT NULL)
+   OR (NEW.capability_record_ref IS NOT NULL
+       AND json_valid(NEW.capability_record_ref)
+       AND json_extract(NEW.capability_record_ref, '$.evidence_trust_tier') IS NOT NULL)
+BEGIN
+  SELECT RAISE(ABORT,
+    'two-ledger wall: route_resolution JSON blob must not embed evidence_trust_tier (run-state carries no trust tier)');
+END;
+
+CREATE TRIGGER IF NOT EXISTS run_event_log_blob_no_tier
+BEFORE INSERT ON run_event_log
+WHEN NEW.operator_decision IS NOT NULL
+     AND json_valid(NEW.operator_decision)
+     AND json_extract(NEW.operator_decision, '$.evidence_trust_tier') IS NOT NULL
+BEGIN
+  SELECT RAISE(ABORT,
+    'two-ledger wall: operator_decision JSON blob must not embed evidence_trust_tier (run-state carries no trust tier)');
 END;

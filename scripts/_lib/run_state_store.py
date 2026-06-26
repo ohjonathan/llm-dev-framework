@@ -48,7 +48,9 @@ path of any kind.
 import hashlib
 import json
 import os
+import re
 import sqlite3
+import unicodedata
 
 # READ-ONLY import of the framework secret scanner. We import the scanner
 # functions and call them; we never modify route_redaction.
@@ -70,14 +72,27 @@ MIN_SQLITE = (3, 37, 0)
 # Forbidden keys (Gate 3): the two-ledger wall. No run-state JSON blob may
 # carry an evidence trust-tier / strict-P3 promotion key — operational state is
 # never strict-P3 evidence (L1 spec §3, §7; run-state.schema.yaml header).
-# Matched case-insensitively against normalized keys (dashes -> underscores) so
-# `evidence-trust-tier`, `strict-p3`, `strict_p3_core` etc. are all caught.
+#
+# codex#5 — the matcher normalizes a key to its alphanumeric skeleton (strip
+# ALL non-alphanumerics incl. dashes/underscores/dots/spaces and zero-width /
+# unicode separators, lowercase, NFKC-fold) BEFORE substring-matching the
+# forbidden tokens. So camelCase / spaced / dotted / zero-width obfuscations
+# (`evidenceTrustTier`, `trustTier`, `strictP3Core`, `evidence trust tier`,
+# `evidence.trust.tier`, `evidence​trust​tier`) all reduce to the same
+# skeleton as the canonical key and are caught. The forbidden tokens below are
+# therefore stored in their own alphanumeric-skeleton form.
 # --------------------------------------------------------------------------
 _FORBIDDEN_KEY_SUBSTRINGS = (
-    "evidence_trust_tier",
-    "strict_p3",
-    "trust_tier",
+    "evidencetrusttier",
+    "strictp3",
+    "trusttier",
 )
+
+# Match any character that is NOT an ASCII alphanumeric. After NFKC folding and
+# lowercasing we strip every such character (dashes, underscores, dots, spaces,
+# zero-width joiners/spaces, and any other unicode separator/format char) so an
+# obfuscated key collapses to its bare alphanumeric skeleton.
+_NON_ALNUM_RE = re.compile(r"[^a-z0-9]+")
 
 
 class RunStateError(Exception):
@@ -112,17 +127,79 @@ class SqliteTooOldError(RunStateError):
 # §4.1 — route_resolution_sha256 canonical preimage (RFC-8785 / JCS).
 # ==========================================================================
 
-# Every route_resolution property EXCEPT route_resolution_sha256 itself.
-# An absent OPTIONAL field is OMITTED from the preimage (never serialized as
-# null). The hash field is always excluded (a hash cannot include itself).
-_PREIMAGE_EXCLUDED = frozenset({"route_resolution_sha256"})
+# B2/B3 (codex#2 + GLM-002/003) — the §4.1 preimage is built from the EXPLICIT
+# included-field allowlist, NOT by exclusion-of-one. §4.1 step 1 enumerates the
+# canonical preimage as "every route_resolution PROPERTY except
+# route_resolution_sha256": i.e. the schema's
+# definitions.route_resolution.properties minus the hash field. The
+# denormalized spine ids `run_id` / `dispatch_id` (DDL-only columns the engine
+# carries for the composite FK) are NOT route_resolution schema properties, so
+# they are NOT preimage fields — a verifier recomputing the hash from the
+# canonical §4.1 field set must get the same bytes.
+#
+# Order here is irrelevant (json.dumps sort_keys re-sorts), but listed in §4.1
+# order for readability. `capability_record_ref` is the only OPTIONAL field; it
+# is OMITTED (key absent) when None — never serialized as `null`.
+_PREIMAGE_REQUIRED_FIELDS = (
+    "route_resolution_id",
+    "attempt_id",
+    "plan_digest",
+    "policy_digest",
+    "catalog_snapshot_hash",
+    "resolver_version",
+    "requested_model_id",
+    "selected_catalog_model_id",
+    "provider_returned_model_id",
+    "execution_policy",
+)
+_PREIMAGE_OPTIONAL_FIELDS = (
+    "capability_record_ref",
+)
+# The full §4.1 included-field set (allowlist for the preimage).
+_PREIMAGE_FIELDS = frozenset(_PREIMAGE_REQUIRED_FIELDS + _PREIMAGE_OPTIONAL_FIELDS)
+
+# Keys the engine accepts on a caller `resolution` dict but that are NOT §4.1
+# preimage fields: the content-address hash itself, plus the two denormalized
+# spine ids the engine persists for the composite FK. Any key outside
+# (_PREIMAGE_FIELDS | _NON_PREIMAGE_CALLER_KEYS) is rejected before hashing so a
+# forgetful/malicious caller cannot land a stored row whose PK != hash of the
+# persisted canonical bytes (additionalProperties:false mirror).
+_NON_PREIMAGE_CALLER_KEYS = frozenset({
+    "route_resolution_sha256",
+    "run_id",
+    "dispatch_id",
+})
+_ALLOWED_CALLER_KEYS = _PREIMAGE_FIELDS | _NON_PREIMAGE_CALLER_KEYS
+
+
+def _assert_no_extra_keys(resolution):
+    """Reject any caller key outside the §4.1 field set + the engine's known
+    denormalized spine ids / hash field (B2/B3 additionalProperties:false
+    mirror). Prevents an extra non-contract key from being hashed (or silently
+    dropped from the persisted row), which would break content-address
+    round-trip (stored PK != hash-of-persisted-bytes)."""
+    extra = set(resolution) - _ALLOWED_CALLER_KEYS
+    if extra:
+        raise ContentAddressMismatch(
+            f"route_resolution carries non-contract key(s) {sorted(extra)!r}: "
+            f"only §4.1 route_resolution properties (+ denormalized run_id/"
+            f"dispatch_id) are permitted (additionalProperties:false)")
 
 
 def canonical_preimage_bytes(resolution):
     """Return the RFC-8785 (JCS) canonical UTF-8 preimage bytes for a
-    route_resolution dict, with route_resolution_sha256 EXCLUDED (L1 spec §4.1).
+    route_resolution dict, built from the EXPLICIT §4.1 included-field allowlist
+    (L1 spec §4.1 step 1) — NOT by excluding the hash field from whatever the
+    caller passed.
 
-    JCS rules applied (the subset the route_resolution schema exercises):
+    §4.1 rules applied:
+      * Included fields = the §4.1 list ONLY (`_PREIMAGE_FIELDS`). The
+        content-address hash and the denormalized spine ids run_id/dispatch_id
+        (DDL-only columns, not route_resolution schema properties) are EXCLUDED.
+      * An absent OPTIONAL field (capability_record_ref) is OMITTED — its key
+        does NOT appear; it is never serialized as `null`.
+      * Any caller key outside the allowed set is REJECTED before hashing.
+    JCS rules (the subset this value space exercises):
       * object keys sorted lexicographically by Unicode code point at EVERY
         level (nested execution_policy / capability_record_ref included);
       * no insignificant whitespace (no space after ':' or ',');
@@ -130,15 +207,24 @@ def canonical_preimage_bytes(resolution):
     All route_resolution scalar values are strings / fixed enum strings, so JCS
     number canonicalization is not exercised; json.dumps with sort_keys and the
     compact (',', ':') separators and ensure_ascii=False is JCS-equivalent for
-    this value space. Absent optional fields are dropped by the caller building
-    `resolution` (they simply do not appear as keys).
+    this value space.
     """
     if not isinstance(resolution, dict):
         raise ContentAddressMismatch(
             "route_resolution must be an object to content-address")
-    preimage_obj = {
-        k: v for k, v in resolution.items() if k not in _PREIMAGE_EXCLUDED
-    }
+    # additionalProperties:false mirror — no rogue key may slip into the hash.
+    _assert_no_extra_keys(resolution)
+    # Build the preimage from the §4.1 allowlist ONLY. Required fields are taken
+    # as-is; the OPTIONAL field is included ONLY when present and non-None
+    # (absent optional => key omitted, never `null`).
+    preimage_obj = {}
+    for k in _PREIMAGE_REQUIRED_FIELDS:
+        if k in resolution:
+            preimage_obj[k] = resolution[k]
+    for k in _PREIMAGE_OPTIONAL_FIELDS:
+        v = resolution.get(k)
+        if v is not None:
+            preimage_obj[k] = v
     # sort_keys=True sorts recursively at every object level (JCS lexicographic
     # by code point for ASCII keys, which all run-state keys are). Compact
     # separators remove insignificant whitespace. ensure_ascii=False keeps the
@@ -164,7 +250,17 @@ def compute_route_resolution_sha256(resolution):
 # ==========================================================================
 
 def _normalize_key(key):
-    return key.strip().lower().replace("-", "_") if isinstance(key, str) else ""
+    """Reduce a JSON key to its bare alphanumeric skeleton for forbidden-token
+    matching (codex#5): NFKC-fold (so full-width / compatibility variants
+    collapse), lowercase, then strip EVERY non-ASCII-alphanumeric character
+    (dashes, underscores, dots, spaces, zero-width joiners/spaces, and any other
+    unicode separator/format char). `evidence_trust_tier`, `evidenceTrustTier`,
+    `evidence trust tier`, `evidence.trust.tier`, and the zero-width-spliced
+    variant all reduce to `evidencetrusttier`."""
+    if not isinstance(key, str):
+        return ""
+    folded = unicodedata.normalize("NFKC", key).lower()
+    return _NON_ALNUM_RE.sub("", folded)
 
 
 def _scan_blob_keys(value, where):
@@ -245,6 +341,26 @@ def _validate_event_matrix(event):
 
 
 # ==========================================================================
+# GLM-005 — map the run_event_log sequence PK race to CASViolation.
+# ==========================================================================
+
+def _is_sequence_pk_collision(exc):
+    """True iff `exc` is the run_event_log (run_id, sequence) PRIMARY KEY /
+    UNIQUE collision (the CAS race-loser path), as opposed to any other
+    IntegrityError (a real FK/CHECK/NOT-NULL violation we must surface as-is).
+
+    SQLite's message for the composite PK is
+    `UNIQUE constraint failed: run_event_log.run_id, run_event_log.sequence`.
+    We match on that table+column signature, not on a fragile exact string."""
+    msg = str(exc).lower()
+    return (
+        "unique constraint failed" in msg
+        and "run_event_log.run_id" in msg
+        and "run_event_log.sequence" in msg
+    )
+
+
+# ==========================================================================
 # The store engine.
 # ==========================================================================
 
@@ -264,17 +380,51 @@ class RunStateStore:
         .shadow_projection(run_id) -> list      READ-ONLY observability mirror
         .close()
     Use as a context manager (`with RunStateStore(path) as s:`).
+
+    Durability (B1): `RunStateStore(path)` opens OR creates a real file store —
+    re-opening an existing store preserves prior rows (the engine introspects
+    sqlite_master and skips the frozen CREATE TABLE DDL when the tables already
+    exist). `:memory:` is the ephemeral (non-durable) mode.
+
+    UNSUPPORTED — direct SQL writes (codex#4): the raw sqlite3 connection is
+    PRIVATE (`_conn`) and is NOT a contract surface. The insert-time gates
+    (content-address, CAS, blob-scan) live in the methods above; bypassing them
+    with `store._conn.execute("INSERT ...")` is unsafe and unsupported — all
+    mutations MUST route through the gated methods. (READ-only SELECTs via the
+    public helpers `.events()` / `.shadow_projection()` are the supported read
+    path.)
     """
+
+    # The set of tables the frozen DDL creates. Used to decide whether an
+    # existing file already holds the run-state schema (B1 durable reopen).
+    _DDL_TABLES = frozenset({
+        "runs", "dispatches", "attempts", "route_resolutions", "run_event_log",
+    })
 
     def __init__(self, path=":memory:", _ddl_path=None, _triggers_path=None):
         self._assert_sqlite_new_enough()
         self.path = path
-        self.conn = sqlite3.connect(path)
-        self.conn.row_factory = sqlite3.Row
-        self.conn.execute("PRAGMA foreign_keys = ON;")
-        self._apply_sql_file(_ddl_path or DDL_PATH)
+        # codex#4 — the raw connection is NON-public (`_conn`). Direct SQL writes
+        # bypass the insert-time content-address / CAS / blob-scan gates, so the
+        # connection is not a supported contract surface: all mutations MUST go
+        # through the gated methods below.
+        self._conn = sqlite3.connect(path)
+        self._conn.row_factory = sqlite3.Row
+        self._conn.execute("PRAGMA foreign_keys = ON;")
+        # B1 (codex#1 + GLM-001) — durable reopen. The frozen DDL uses plain
+        # `CREATE TABLE` (no IF NOT EXISTS) and may NOT be re-edited (frozen
+        # contract). Re-running it on an existing store raises
+        # `OperationalError: table runs already exists`, so the durable store
+        # could only ever be CREATED, never re-opened (only `:memory:` worked).
+        # Fix engine-side: introspect sqlite_master and apply the CREATE TABLE
+        # DDL ONLY when the run-state tables are not already present. The
+        # triggers file is idempotent (CREATE TRIGGER IF NOT EXISTS), so it is
+        # always (re-)applied and a reopen restores the runtime immutability
+        # backstops without disturbing prior rows.
+        if not self._schema_present():
+            self._apply_sql_file(_ddl_path or DDL_PATH)
         self._apply_sql_file(_triggers_path or TRIGGERS_PATH)
-        self.conn.commit()
+        self._conn.commit()
 
     # ---- lifecycle ------------------------------------------------------
     @staticmethod
@@ -285,9 +435,17 @@ class RunStateStore:
                 f"sqlite {sqlite3.sqlite_version} < 3.37; STRICT tables "
                 f"(and this run-state DDL) require >= 3.37")
 
+    def _schema_present(self):
+        """True iff the run-state DDL tables already exist in this DB (an
+        existing durable store being re-opened). B1 durable-reopen guard."""
+        rows = self._conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+        existing = {r["name"] for r in rows}
+        return self._DDL_TABLES.issubset(existing)
+
     def _apply_sql_file(self, sql_path):
         with open(sql_path, "r", encoding="utf-8") as f:
-            self.conn.executescript(f.read())
+            self._conn.executescript(f.read())
 
     def __enter__(self):
         return self
@@ -296,16 +454,16 @@ class RunStateStore:
         self.close()
 
     def close(self):
-        if self.conn is not None:
-            self.conn.close()
-            self.conn = None
+        if self._conn is not None:
+            self._conn.close()
+            self._conn = None
 
     # ---- runs / dispatches / attempts (spine) ---------------------------
     def init_run(self, run_id, initialized_at, route_profile_id=None,
                  plan_digest=None, policy_digest=None,
                  catalog_snapshot_hash=None):
         """Create a run row (top of the FK spine, next_sequence=0)."""
-        self.conn.execute(
+        self._conn.execute(
             "INSERT INTO runs (run_id, schema_version, initialized_at, "
             "route_profile_id, plan_digest, policy_digest, "
             "catalog_snapshot_hash, next_sequence) "
@@ -313,24 +471,24 @@ class RunStateStore:
             (run_id, initialized_at, route_profile_id, plan_digest,
              policy_digest, catalog_snapshot_hash),
         )
-        self.conn.commit()
+        self._conn.commit()
 
     def add_dispatch(self, dispatch_id, run_id, created_at, intent=None):
-        self.conn.execute(
+        self._conn.execute(
             "INSERT INTO dispatches (dispatch_id, run_id, created_at, intent) "
             "VALUES (?, ?, ?, ?)",
             (dispatch_id, run_id, created_at, intent),
         )
-        self.conn.commit()
+        self._conn.commit()
 
     def add_attempt(self, attempt_id, dispatch_id, run_id, created_at,
                     terminal_status=None):
-        self.conn.execute(
+        self._conn.execute(
             "INSERT INTO attempts (attempt_id, dispatch_id, run_id, "
             "created_at, terminal_status) VALUES (?, ?, ?, ?, ?)",
             (attempt_id, dispatch_id, run_id, created_at, terminal_status),
         )
-        self.conn.commit()
+        self._conn.commit()
 
     # ---- Gate 1: route_resolution write (content-address + Gate 3 scan) -
     def put_route_resolution(self, resolution):
@@ -344,6 +502,11 @@ class RunStateStore:
         """
         if not isinstance(resolution, dict):
             raise ContentAddressMismatch("resolution must be a dict")
+
+        # B2/B3 (additionalProperties:false mirror) — reject any non-contract
+        # key BEFORE hashing/persisting so a caller cannot land a row whose
+        # stored PK != hash of the persisted canonical bytes.
+        _assert_no_extra_keys(resolution)
 
         # Gate 3 — scan the JSON-text blobs BEFORE persist.
         scan_json_blob(resolution.get("execution_policy"),
@@ -373,7 +536,7 @@ class RunStateStore:
                        ensure_ascii=False)
             if cap_ref is not None else None)
 
-        self.conn.execute(
+        self._conn.execute(
             "INSERT INTO route_resolutions ("
             "route_resolution_sha256, route_resolution_id, run_id, dispatch_id, "
             "attempt_id, plan_digest, policy_digest, catalog_snapshot_hash, "
@@ -397,7 +560,7 @@ class RunStateStore:
                 cap_ref_text,
             ),
         )
-        self.conn.commit()
+        self._conn.commit()
         return computed
 
     # ---- Gate 2: run_event_log append (CAS + matrix + Gate 3 scan) ------
@@ -424,7 +587,7 @@ class RunStateStore:
 
         run_id = event["run_id"]
         # CAS read: the authoritative next_sequence for this run.
-        row = self.conn.execute(
+        row = self._conn.execute(
             "SELECT next_sequence FROM runs WHERE run_id = ?", (run_id,)
         ).fetchone()
         if row is None:
@@ -460,9 +623,19 @@ class RunStateStore:
 
         # Persist event + advance next_sequence atomically. STRICT typing on
         # `sequence` is enforced by the DDL; INTEGER cast is just hygiene.
+        #
+        # GLM-005 — BEGIN IMMEDIATE takes the write lock up front so the CAS
+        # read+insert is one atomic unit; if a concurrent appender still wins
+        # the (run_id, sequence) PK, the loser hits
+        # `IntegrityError: UNIQUE constraint failed: run_event_log.run_id,
+        # run_event_log.sequence`. We map that PK-race specifically to
+        # CASViolation so API consumers catching CASViolation (e.g. to retry)
+        # behave correctly instead of seeing a raw sqlite3.IntegrityError.
+        # Fail-closed: any other IntegrityError (a genuine FK/CHECK violation)
+        # is re-raised unchanged.
         try:
-            self.conn.execute("BEGIN")
-            self.conn.execute(
+            self._conn.execute("BEGIN IMMEDIATE")
+            self._conn.execute(
                 "INSERT INTO run_event_log ("
                 "run_id, sequence, event_type, occurred_at, dispatch_id, "
                 "attempt_id, route_resolution_id, reason, operator_decision"
@@ -481,19 +654,28 @@ class RunStateStore:
                      if event.get("operator_decision") is not None else None),
                 ),
             )
-            self.conn.execute(
+            self._conn.execute(
                 "UPDATE runs SET next_sequence = next_sequence + 1 "
                 "WHERE run_id = ?", (run_id,))
-            self.conn.commit()
+            self._conn.commit()
+        except sqlite3.IntegrityError as e:
+            self._conn.rollback()
+            if _is_sequence_pk_collision(e):
+                raise CASViolation(
+                    f"CAS sequence collision for run {run_id!r} at sequence "
+                    f"{int(claimed_seq)}: another append took this sequence "
+                    f"first (append-only sequence must be gap-free and "
+                    f"monotonic)") from e
+            raise
         except Exception:
-            self.conn.rollback()
+            self._conn.rollback()
             raise
         return int(claimed_seq)
 
     # ---- read-only helpers ---------------------------------------------
     def events(self, run_id):
         """Read the append-only event ledger for a run (ordered)."""
-        return [dict(r) for r in self.conn.execute(
+        return [dict(r) for r in self._conn.execute(
             "SELECT * FROM run_event_log WHERE run_id = ? ORDER BY sequence",
             (run_id,))]
 
@@ -506,7 +688,7 @@ class RunStateStore:
         no executor, no fsm, no wire protocol here — observability only.
         """
         projection = []
-        for r in self.conn.execute(
+        for r in self._conn.execute(
             "SELECT run_id, sequence, event_type, occurred_at, dispatch_id, "
             "attempt_id, route_resolution_id FROM run_event_log "
             "WHERE run_id = ? ORDER BY sequence", (run_id,)):

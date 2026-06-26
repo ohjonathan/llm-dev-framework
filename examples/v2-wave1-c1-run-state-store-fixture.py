@@ -40,8 +40,11 @@ attack. It edits NO engine file: it imports run_state_store + route_redaction
 READ-ONLY and ASSERTS.
 """
 
+import json
+import os
 import sqlite3
 import sys
+import tempfile
 from pathlib import Path
 
 from _fixture_lib import bundle_root
@@ -51,6 +54,7 @@ sys.path.insert(0, str(ROOT / "scripts" / "_lib"))
 
 from run_state_store import (  # noqa: E402
     RunStateStore,
+    canonical_preimage_bytes,
     compute_route_resolution_sha256,
     ContentAddressMismatch,
     CASViolation,
@@ -97,6 +101,18 @@ def _seed_spine(store, suffix="0"):
                       "2026-06-26T00:00:00Z")
 
 
+def _raises(fn, exc_types):
+    """Return True iff calling fn() raises one of exc_types (used by the D.4
+    boolean regression checks)."""
+    try:
+        fn()
+    except exc_types:
+        return True
+    except Exception:  # noqa: BLE001 — wrong type is NOT the expected raise.
+        return False
+    return False
+
+
 def _expect_raise(fn, exc_types, label, failures):
     try:
         fn()
@@ -118,16 +134,18 @@ def gate1(store, failures):
     store.put_route_resolution(res)
     sha = res["route_resolution_sha256"]
 
-    # (a) UPDATE blocked by trigger.
+    # (a) UPDATE blocked by trigger. (The raw connection is private now —
+    # codex#4 — but the immutability trigger is what we assert here, so we reach
+    # `_conn` deliberately to prove the SQL-layer backstop fires.)
     _expect_raise(
-        lambda: store.conn.execute(
+        lambda: store._conn.execute(
             "UPDATE route_resolutions SET selected_catalog_model_id = 'x' "
             "WHERE route_resolution_sha256 = ?", (sha,)),
         sqlite3.IntegrityError, "g1a UPDATE route_resolutions", failures)
 
     # (b) DELETE blocked by trigger.
     _expect_raise(
-        lambda: store.conn.execute(
+        lambda: store._conn.execute(
             "DELETE FROM route_resolutions WHERE route_resolution_sha256 = ?",
             (sha,)),
         sqlite3.IntegrityError, "g1b DELETE route_resolutions", failures)
@@ -151,14 +169,14 @@ def gate2(store, failures):
 
     # (a) UPDATE of a recorded event blocked by trigger.
     _expect_raise(
-        lambda: store.conn.execute(
+        lambda: store._conn.execute(
             "UPDATE run_event_log SET reason = 'tamper' "
             "WHERE run_id = 'run.c1-fixture' AND sequence = 0"),
         sqlite3.IntegrityError, "g2a UPDATE run_event_log", failures)
 
     # (b) DELETE of a recorded event blocked by trigger.
     _expect_raise(
-        lambda: store.conn.execute(
+        lambda: store._conn.execute(
             "DELETE FROM run_event_log "
             "WHERE run_id = 'run.c1-fixture' AND sequence = 0"),
         sqlite3.IntegrityError, "g2b DELETE run_event_log", failures)
@@ -234,7 +252,7 @@ def sc7_no_restamp(store, failures):
     # The engine NEVER writes an evidence_trust_tier column and the store has
     # no evidence_receipts table. Prove the run-state object cannot carry tier.
     cols = {
-        table: {r[1] for r in store.conn.execute(f"PRAGMA table_info({table})")}
+        table: {r[1] for r in store._conn.execute(f"PRAGMA table_info({table})")}
         for table in ("runs", "dispatches", "attempts",
                       "route_resolutions", "run_event_log")
     }
@@ -246,7 +264,7 @@ def sc7_no_restamp(store, failures):
     else:
         print("  PASS no evidence_trust_tier / strict_p3 column on any table")
 
-    tables = {r[0] for r in store.conn.execute(
+    tables = {r[0] for r in store._conn.execute(
         "SELECT name FROM sqlite_master WHERE type='table'")}
     if "evidence_receipts" in tables:
         print("  FAIL run-state grew an evidence_receipts table")
@@ -269,12 +287,12 @@ def sc6_shadow_readonly(store, failures):
     # The projection must be SELECT-only: calling it must not change the row
     # counts of any table.
     before = {
-        t: store.conn.execute(f"SELECT count(*) FROM {t}").fetchone()[0]
+        t: store._conn.execute(f"SELECT count(*) FROM {t}").fetchone()[0]
         for t in ("run_event_log", "route_resolutions", "runs")
     }
     proj = store.shadow_projection("run.c1-fixture")
     after = {
-        t: store.conn.execute(f"SELECT count(*) FROM {t}").fetchone()[0]
+        t: store._conn.execute(f"SELECT count(*) FROM {t}").fetchone()[0]
         for t in ("run_event_log", "route_resolutions", "runs")
     }
     if before != after:
@@ -291,6 +309,333 @@ def sc6_shadow_readonly(store, failures):
         print("  PASS shadow projection carries no tier key")
 
 
+def _check(cond, label, failures):
+    """Assert a boolean regression invariant (PASS when True)."""
+    if cond:
+        print(f"  PASS {label}")
+    else:
+        print(f"  FAIL {label}")
+        failures.append(label)
+
+
+# ==========================================================================
+# D.4 REGRESSIONS — Board-A blockers B1/B2/B3 + should-fixes. Each asserts a
+# behaviour that FAILED pre-fix and PASSES post-fix.
+# ==========================================================================
+
+def b1_durable_reopen(failures):
+    """B1 (codex#1 + GLM-001) — a durable file store can be re-opened and the
+    prior rows survive. PRE-FIX: second open raised
+    `OperationalError: table runs already exists` (only :memory: worked)."""
+    print("--- B1: durable store reopen preserves prior rows ---")
+    path = tempfile.mktemp(suffix=".c1.sqlite3")
+    try:
+        with RunStateStore(path) as s1:
+            s1.init_run("run.b1-durable", "2026-06-26T00:00:00Z")
+            s1.append_event({"run_id": "run.b1-durable", "sequence": 0,
+                             "event_type": "run_created",
+                             "occurred_at": "2026-06-26T00:00:00Z"})
+        # Reopen the SAME file — pre-fix this raised OperationalError.
+        reopened = True
+        try:
+            with RunStateStore(path) as s2:
+                rows = s2.events("run.b1-durable")
+                runs = s2._conn.execute(
+                    "SELECT run_id, next_sequence FROM runs "
+                    "WHERE run_id = 'run.b1-durable'").fetchone()
+                _check(reopened, "b1 reopen of existing file SUCCEEDS", failures)
+                _check(len(rows) == 1 and rows[0]["event_type"] == "run_created",
+                       "b1 prior run_event_log row survives reopen", failures)
+                _check(runs is not None and runs["next_sequence"] == 1,
+                       "b1 prior runs row + next_sequence survive reopen",
+                       failures)
+                # The reopen must still enforce the gates (triggers reinstalled):
+                _check(_raises(
+                    lambda: s2._conn.execute(
+                        "DELETE FROM run_event_log WHERE run_id='run.b1-durable'"),
+                    sqlite3.IntegrityError),
+                    "b1 immutability triggers active after reopen", failures)
+        except Exception as e:  # noqa: BLE001
+            _check(False, f"b1 reopen raised {type(e).__name__}: {e}", failures)
+    finally:
+        if os.path.exists(path):
+            os.remove(path)
+
+
+def b2_preimage_excludes_spine_ids(failures):
+    """B2 (codex#2 + GLM-002) — the §4.1 preimage is the explicit field list
+    ONLY: run_id/dispatch_id are NOT preimage fields. A dict WITH them hashes
+    IDENTICALLY to the same dict WITHOUT them; and the engine's stored
+    route_resolution_sha256 round-trips (recompute from persisted canonical
+    fields == stored PK). PRE-FIX both diverged."""
+    print("--- B2: §4.1 preimage excludes denormalized spine ids ---")
+    spec_fields = {
+        "route_resolution_id": "rr.b2",
+        "attempt_id": "att.b2",
+        "plan_digest": "sha256:" + ("a" * 64),
+        "policy_digest": "sha256:" + ("b" * 64),
+        "catalog_snapshot_hash": "sha256:" + ("c" * 64),
+        "resolver_version": "resolver.v1",
+        "requested_model_id": "m1",
+        "selected_catalog_model_id": "m2",
+        "provider_returned_model_id": "m3",
+        "execution_policy": {
+            "workspace_access": "read-only", "network_access": "none",
+            "shell_permissions": "none", "secret_path_access": "env-refs-only",
+            "sandbox_policy": "local-sandbox",
+        },
+    }
+    with_spine = dict(spec_fields, run_id="run.b2", dispatch_id="disp.b2")
+    h_spec = compute_route_resolution_sha256(spec_fields)
+    h_spine = compute_route_resolution_sha256(with_spine)
+    _check(h_spec == h_spine,
+           "b2 hash(with run_id/dispatch_id) == hash(without them)", failures)
+    # The included-field set must be EXACTLY the §4.1 list (no run_id/dispatch_id).
+    preimage = json.loads(canonical_preimage_bytes(with_spine).decode())
+    _check("run_id" not in preimage and "dispatch_id" not in preimage,
+           "b2 run_id/dispatch_id absent from canonical preimage", failures)
+    _check(set(preimage) == set(spec_fields),
+           "b2 preimage keys == exact §4.1 field set", failures)
+
+    # Engine round-trip: store a row, recompute from the persisted canonical
+    # fields, compare to the stored PK.
+    with RunStateStore(":memory:") as store:
+        store.init_run("run.c1-fixture", "2026-06-26T00:00:00Z")
+        _seed_spine(store, "b2rt")  # creates disp.c1-b2rt / att.c1-b2rt
+        res = _base_resolution("b2rt")  # run_id=run.c1-fixture, matching spine
+        stored_pk = store.put_route_resolution(res)
+        row = store._conn.execute(
+            "SELECT route_resolution_sha256, route_resolution_id, attempt_id, "
+            "plan_digest, policy_digest, catalog_snapshot_hash, resolver_version, "
+            "requested_model_id, selected_catalog_model_id, "
+            "provider_returned_model_id, execution_policy, capability_record_ref "
+            "FROM route_resolutions WHERE route_resolution_id = 'rr.c1-b2rt'"
+        ).fetchone()
+        # Rebuild the §4.1 canonical field set from the PERSISTED row (NOT the
+        # caller dict) — a downstream verifier's view.
+        recomputed_fields = {
+            "route_resolution_id": row["route_resolution_id"],
+            "attempt_id": row["attempt_id"],
+            "plan_digest": row["plan_digest"],
+            "policy_digest": row["policy_digest"],
+            "catalog_snapshot_hash": row["catalog_snapshot_hash"],
+            "resolver_version": row["resolver_version"],
+            "requested_model_id": row["requested_model_id"],
+            "selected_catalog_model_id": row["selected_catalog_model_id"],
+            "provider_returned_model_id": row["provider_returned_model_id"],
+            "execution_policy": json.loads(row["execution_policy"]),
+        }
+        if row["capability_record_ref"] is not None:
+            recomputed_fields["capability_record_ref"] = json.loads(
+                row["capability_record_ref"])
+        recomputed = compute_route_resolution_sha256(recomputed_fields)
+        _check(recomputed == stored_pk == row["route_resolution_sha256"],
+               "b2 stored route_resolution_sha256 round-trips from persisted "
+               "canonical fields", failures)
+
+
+def b3_absent_optional_and_extra_key(failures):
+    """B3 (codex#3 + GLM-003) — an absent OPTIONAL field is OMITTED (no `null`
+    key); an extra non-contract key is REJECTED before hashing. PRE-FIX a
+    capability_record_ref=None serialized as `null`, and a rogue extra key was
+    hashed-but-not-persisted (round-trip break)."""
+    print("--- B3: absent-optional omitted + extra-key rejected ---")
+    base = {
+        "route_resolution_id": "rr.b3", "attempt_id": "att.b3",
+        "plan_digest": "sha256:" + ("a" * 64),
+        "policy_digest": "sha256:" + ("b" * 64),
+        "catalog_snapshot_hash": "sha256:" + ("c" * 64),
+        "resolver_version": "resolver.v1", "requested_model_id": "m1",
+        "selected_catalog_model_id": "m2", "provider_returned_model_id": "m3",
+        "execution_policy": {
+            "workspace_access": "read-only", "network_access": "none",
+            "shell_permissions": "none", "secret_path_access": "env-refs-only",
+            "sandbox_policy": "local-sandbox",
+        },
+    }
+    # (a) capability_record_ref=None must NOT appear in the preimage at all.
+    with_none = dict(base, capability_record_ref=None)
+    preimage = canonical_preimage_bytes(with_none)
+    _check(b"capability_record_ref" not in preimage,
+           "b3 capability_record_ref=None omitted from preimage (no `null`)",
+           failures)
+    _check(canonical_preimage_bytes(with_none) == canonical_preimage_bytes(base),
+           "b3 hash(cap_ref=None) == hash(cap_ref absent)", failures)
+
+    # (b) an extra non-contract key is REJECTED (never silently hashed).
+    rogue = dict(base, rogue_extra_key="ATTACKER")
+    _check(_raises(lambda: canonical_preimage_bytes(rogue),
+                   ContentAddressMismatch),
+           "b3 extra non-contract key rejected by canonical_preimage_bytes",
+           failures)
+
+    # (c) end-to-end: the extra key is rejected by put_route_resolution too.
+    with RunStateStore(":memory:") as store:
+        store.init_run("run.b3", "2026-06-26T00:00:00Z")
+        store.add_dispatch("disp.b3", "run.b3", "2026-06-26T00:00:00Z")
+        store.add_attempt("att.b3", "disp.b3", "run.b3", "2026-06-26T00:00:00Z")
+        # Build a complete, FK-valid resolution, then add a rogue extra key.
+        # The hash is computed over the contract fields only (the engine would
+        # too); the engine must REJECT the row because of the rogue key, before
+        # it ever persists — proving the extra key cannot round-trip.
+        rogue_res = dict(
+            base, run_id="run.b3", dispatch_id="disp.b3",
+            requested_model_id="m1")
+        rogue_res["attempt_id"] = "att.b3"  # FK-valid attempt
+        rogue_res["route_resolution_sha256"] = compute_route_resolution_sha256(
+            rogue_res)
+        rogue_res["rogue_extra_key"] = "ATTACKER"
+        _check(_raises(lambda: store.put_route_resolution(rogue_res),
+                       ContentAddressMismatch),
+               "b3 put_route_resolution rejects extra non-contract key",
+               failures)
+
+
+def sf_codex4_private_conn(store, failures):
+    """codex#4 — the raw connection is non-public (`_conn`), so the public
+    direct-SQL bypass surface is removed; a defense-in-depth BEFORE INSERT
+    trigger also rejects a top-level embedded evidence_trust_tier on a raw
+    INSERT."""
+    print("--- SHOULD-FIX codex#4: private conn + SQL tier backstop ---")
+    _check(not hasattr(store, "conn") and hasattr(store, "_conn"),
+           "codex4 raw connection is private (no public `.conn`)", failures)
+    # Defense-in-depth: raw INSERT of a route_resolution whose execution_policy
+    # JSON embeds evidence_trust_tier is rejected by the BEFORE INSERT trigger.
+    _seed_spine(store, "sf4")
+    tier_policy = json.dumps({
+        "workspace_access": "read-only", "network_access": "none",
+        "shell_permissions": "none", "secret_path_access": "env-refs-only",
+        "sandbox_policy": "local-sandbox", "evidence_trust_tier": "strict-p3",
+    })
+    _check(_raises(
+        lambda: store._conn.execute(
+            "INSERT INTO route_resolutions (route_resolution_sha256, "
+            "route_resolution_id, run_id, dispatch_id, attempt_id, plan_digest, "
+            "policy_digest, catalog_snapshot_hash, resolver_version, "
+            "requested_model_id, selected_catalog_model_id, "
+            "provider_returned_model_id, execution_policy) VALUES "
+            "(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("sha256:" + ("d" * 64), "rr.sf4", "run.c1-fixture", "disp.c1-sf4",
+             "att.c1-sf4", "sha256:" + ("a" * 64), "sha256:" + ("b" * 64),
+             "sha256:" + ("c" * 64), "resolver.v1", "m1", "m2", "m3",
+             tier_policy)),
+        sqlite3.IntegrityError),
+        "codex4 BEFORE INSERT trigger rejects embedded evidence_trust_tier blob",
+        failures)
+
+
+def sf_codex5_obfuscated_keys(store, failures):
+    """codex#5 — Gate-3 key scan catches camelCase / spaced / dotted /
+    zero-width obfuscations of the forbidden tier keys, while legitimate keys
+    still pass. PRE-FIX every alternate spelling was ACCEPTED."""
+    print("--- SHOULD-FIX codex#5: obfuscated forbidden-key spellings ---")
+    obfuscations = [
+        ("evidenceTrustTier", "camelCase"),
+        ("trustTier", "camelCase short"),
+        ("strictP3Core", "camelCase strict-P3"),
+        ("evidence trust tier", "spaced"),
+        ("evidence.trust.tier", "dotted"),
+        ("evidence​trust​tier", "zero-width-space spliced"),
+        ("EVIDENCE_TRUST_TIER", "uppercase"),
+    ]
+    # Each rejected append is blocked BEFORE persist, so the store head stays at
+    # 0 — every attempt below claims sequence=0 (head) with no expected_prior.
+    for key, why in obfuscations:
+        _check(_raises(
+            lambda k=key: store.append_event({
+                "run_id": "run.c1-fixture", "sequence": 0,
+                "event_type": "operator_decision",
+                "occurred_at": "2026-06-26T00:00:10Z",
+                "operator_decision": {"decided_by": "op", "decision": "ok",
+                                      k: "strict-p3"},
+            }),
+            BlobWallViolation),
+            f"codex5 obfuscation REJECTED: {key!r} ({why})", failures)
+    # A legitimate key with an innocent substring-free name still passes (and
+    # actually persists at sequence 0 — the head is still empty).
+    _check(not _raises(
+        lambda: store.append_event({
+            "run_id": "run.c1-fixture", "sequence": 0,
+            "event_type": "operator_decision",
+            "occurred_at": "2026-06-26T00:00:11Z",
+            "operator_decision": {"decided_by": "op", "decision": "approve",
+                                  "rationale": "looks fine"},
+        }),
+        BlobWallViolation),
+        "codex5 legitimate operator_decision key still passes the wall",
+        failures)
+
+
+def sf_glm004_attempt_immutability(store, failures):
+    """GLM-004 — attempts/dispatches now have UPDATE/DELETE immutability
+    triggers matching the header claim. PRE-FIX a direct
+    `UPDATE attempts SET terminal_status=...` succeeded."""
+    print("--- SHOULD-FIX GLM-004: attempts/dispatches UPDATE immutability ---")
+    _seed_spine(store, "sf004")
+    _check(_raises(
+        lambda: store._conn.execute(
+            "UPDATE attempts SET terminal_status='succeeded' "
+            "WHERE attempt_id='att.c1-sf004'"),
+        sqlite3.IntegrityError),
+        "glm004 UPDATE attempts blocked by trigger", failures)
+    _check(_raises(
+        lambda: store._conn.execute(
+            "UPDATE dispatches SET intent='tampered' "
+            "WHERE dispatch_id='disp.c1-sf004'"),
+        sqlite3.IntegrityError),
+        "glm004 UPDATE dispatches blocked by trigger", failures)
+    _check(_raises(
+        lambda: store._conn.execute(
+            "DELETE FROM dispatches WHERE dispatch_id='disp.c1-sf004'"),
+        sqlite3.IntegrityError),
+        "glm004 DELETE dispatches blocked by trigger", failures)
+
+
+def sf_glm005_cas_race_maps_to_casviolation(failures):
+    """GLM-005 — a sequence PK collision (the CAS race-loser) surfaces as
+    CASViolation, not raw sqlite3.IntegrityError. We simulate the race by
+    pre-occupying the next sequence via a SECOND connection to the same file,
+    then appending through the engine: the engine's INSERT loses the PK and the
+    error is mapped to CASViolation. PRE-FIX this raised IntegrityError."""
+    print("--- SHOULD-FIX GLM-005: CAS race maps to CASViolation ---")
+    path = tempfile.mktemp(suffix=".c1race.sqlite3")
+    try:
+        with RunStateStore(path) as store:
+            store.init_run("run.race", "2026-06-26T00:00:00Z")
+            # Race winner: a second raw connection inserts sequence 0 first and
+            # advances next_sequence — but the engine's `store` still believes
+            # the head is 0 (its CAS read happens before the lock). When the
+            # engine inserts sequence 0 it collides on the (run_id, sequence) PK.
+            other = sqlite3.connect(path)
+            other.execute("PRAGMA foreign_keys = ON;")
+            other.execute("BEGIN IMMEDIATE")
+            other.execute(
+                "INSERT INTO run_event_log (run_id, sequence, event_type, "
+                "occurred_at) VALUES ('run.race', 0, 'run_created', "
+                "'2026-06-26T00:00:00Z')")
+            other.commit()
+            other.close()
+            # Now the engine appends, still believing head==0 -> PK collision.
+            err = None
+            try:
+                store.append_event({"run_id": "run.race", "sequence": 0,
+                                    "event_type": "run_created",
+                                    "occurred_at": "2026-06-26T00:00:01Z"})
+            except CASViolation as e:
+                err = e
+            except Exception as e:  # noqa: BLE001
+                _check(False,
+                       f"glm005 race surfaced {type(e).__name__} (want "
+                       f"CASViolation): {e}", failures)
+                return
+            _check(err is not None,
+                   "glm005 sequence PK race re-raised as CASViolation "
+                   "(not raw IntegrityError)", failures)
+    finally:
+        if os.path.exists(path):
+            os.remove(path)
+
+
 def main():
     print("::: v2-wave1-c1-run-state-store-fixture :::")
     failures = []
@@ -301,6 +646,19 @@ def main():
         gate3(store, failures)
         sc7_no_restamp(store, failures)
         sc6_shadow_readonly(store, failures)
+        sf_codex4_private_conn(store, failures)
+        sf_glm004_attempt_immutability(store, failures)
+
+    # codex#5 needs a clean store (its own sequence counter from 0).
+    with RunStateStore(":memory:") as store:
+        store.init_run("run.c1-fixture", "2026-06-26T00:00:00Z")
+        sf_codex5_obfuscated_keys(store, failures)
+
+    # B1/B2/B3 + GLM-005 manage their own stores (durable files / fresh memory).
+    b1_durable_reopen(failures)
+    b2_preimage_excludes_spine_ids(failures)
+    b3_absent_optional_and_extra_key(failures)
+    sf_glm005_cas_race_maps_to_casviolation(failures)
 
     if failures:
         print("v2-wave1-c1-run-state-store-fixture: FAIL")
