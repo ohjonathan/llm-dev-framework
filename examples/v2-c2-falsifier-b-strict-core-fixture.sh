@@ -46,20 +46,27 @@ if [[ ! -r "$v2_gate" ]]; then
   echo "SKIP v2-c2-falsifier-b: missing $v2_gate" >&2; exit 2
 fi
 
-# Materialize the PRE-C2 (v1) gate from the committed HEAD blob. It MUST
-# live INSIDE scripts/ so its `dirname "${BASH_SOURCE[0]}"` sibling lookup
-# (for verify-lifecycle.sh) resolves to the SAME real directory as the v2
-# script — otherwise a /tmp copy would fail to find verify-lifecycle.sh
-# and diverge for a PATH reason that has nothing to do with strict_p3_core.
+# Materialize the PRE-C2 (v1) gate. The v1 baseline is the most recent
+# COMMITTED verify-d6-gate.sh that does NOT yet carry the C2 coverage flag
+# (so this works whether HEAD is the C2 commit itself, an integration merge,
+# or post-merge main — robust against branch position). It MUST live INSIDE
+# scripts/ so its `dirname "${BASH_SOURCE[0]}"` sibling lookup (for
+# verify-lifecycle.sh) resolves to the SAME real directory as the v2 script —
+# otherwise a /tmp copy would fail to find verify-lifecycle.sh and diverge for
+# a PATH reason that has nothing to do with strict_p3_core.
 tmp_v1="$bundle/scripts/.verify-d6-gate.v1-falsifier.$$.sh"
 trap 'rm -f "$tmp_v1"' EXIT
-if ! git -C "$bundle" show HEAD:scripts/verify-d6-gate.sh >"$tmp_v1" 2>/dev/null; then
-  echo "SKIP v2-c2-falsifier-b: cannot retrieve HEAD:scripts/verify-d6-gate.sh" >&2; exit 2
+v1_ref=""
+for ref in $(git -C "$bundle" rev-list HEAD -- scripts/verify-d6-gate.sh 2>/dev/null); do
+  if ! git -C "$bundle" show "$ref:scripts/verify-d6-gate.sh" 2>/dev/null | grep -q -- '--coverage-manifest'; then
+    v1_ref="$ref"; break
+  fi
+done
+if [[ -z "$v1_ref" ]]; then
+  echo "SKIP v2-c2-falsifier-b: no pre-C2 verify-d6-gate.sh baseline in history; nothing to falsify" >&2; exit 2
 fi
-# Sanity: the retrieved v1 must NOT already carry the C2 coverage flag,
-# else the comparison is vacuous (v1 == v2). Guard the corpus is meaningful.
-if grep -q -- '--coverage-manifest' "$tmp_v1"; then
-  echo "SKIP v2-c2-falsifier-b: HEAD gate already has C2 coverage; nothing to falsify" >&2; exit 2
+if ! git -C "$bundle" show "$v1_ref:scripts/verify-d6-gate.sh" >"$tmp_v1" 2>/dev/null; then
+  echo "SKIP v2-c2-falsifier-b: cannot retrieve pre-C2 verify-d6-gate.sh ($v1_ref)" >&2; exit 2
 fi
 
 # strict_p3_core corpus. Each entry: artifact|flags. NONE supplies a
