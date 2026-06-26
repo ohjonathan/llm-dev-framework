@@ -516,17 +516,69 @@ def _path_segment_has_secret_run(segment):
     return False
 
 
+def _word_is_plausible_path_token(word):
+    """True if ``word`` reads like an ordinary path word-token.
+
+    Legitimate path components are made of lowercase/digit runs
+    (``services``, ``v2``, ``2026``), Capitalized words / CamelCase identifiers
+    (``InvoiceReconciliationController``), or short all-caps acronyms/version
+    fragments (``D``, ``FK``). Random mixed-case base64 material
+    (``wKUzUt4K8k3UOfUvK``) matches none of these and is rejected, so a
+    slash-split high-entropy blob cannot be laundered as a path even when every
+    segment is shorter than ``_PATH_SEGMENT_SECRET_RUN_LEN``.
+    """
+    if not word:
+        return False
+    if re.fullmatch(r"[a-z0-9]+", word):  # lowercase / digit run
+        return True
+    if re.fullmatch(r"[A-Z][a-z0-9]+", word):  # Capitalized word
+        return True
+    if re.fullmatch(r"[A-Z0-9]+", word) and len(word) <= 6:  # short acronym / version
+        return True
+    # CamelCase identifier: optional leading lowercase run, then >=1 Capitalized
+    # word. Excludes runs that mix case without word boundaries (base64).
+    if re.fullmatch(r"[a-z0-9]*(?:[A-Z][a-z0-9]+)+", word):
+        return True
+    return False
+
+
+def _segment_is_plausible_path_component(segment):
+    """True if a whole path segment is word-structured (not random base64).
+
+    Allows a single leading dot for hidden dirs (``.prompts``, ``.config``),
+    then requires every ``-``/``_``/``.``-joined word-token to read like an
+    ordinary path token. Combined with the per-segment + whole-token secret-run
+    guards, this admits genuine repo-relative paths while rejecting arbitrary
+    mixed-case/base64 material split on slashes.
+    """
+    core = segment[1:] if segment.startswith(".") else segment
+    words = [word for word in re.split(r"[-_.]+", core) if word]
+    if not words:
+        return False
+    return all(_word_is_plausible_path_token(word) for word in words)
+
+
 def _looks_like_repo_relative_path(text):
     """#108: True for a benign repo-relative file path in free-text evidence.
 
     Matches multi-segment paths (containing ``/`` or a leading ``./``/``../``)
-    that are EITHER terminated by a known doc/code extension
-    (``BENIGN_PATH_EXTENSIONS``) OR composed entirely of ordinary
-    word-structured segments. In both branches the hard wall is the same: no
-    path segment may hide an embedded high-entropy secret run, so a secret blob
-    glued onto a path prefix (``logs/AbCdEf...QWERTY``) is NOT exempted and
-    still redacts. Also covers the OpenCode long-nested-adopter-path gotcha
-    (deeply nested but word-structured paths read as high-entropy).
+    where every segment is a word-structured path component (lowercase/digit
+    runs, Capitalized/CamelCase identifiers, short acronyms, version/date
+    tokens). The exemption admits real repo-relative paths — including the
+    OpenCode deeply-nested-adopter-path gotcha and hidden ``.prompts``/``.raw``
+    dirs — while two complementary walls keep secrets out:
+
+    1. No single path segment may hide an embedded high-entropy secret run
+       (``logs/AbCdEf...QWERTY`` — a secret blob glued onto a path prefix).
+    2. Every segment must be word-structured, so arbitrary mixed-case/base64
+       material is rejected even when each slash-separated piece is short
+       (``wKUzUt4K8k3UOfUvK/xiJtLOPM/SWOc5USXCCRRawlIe``). This closes the
+       slash-laundering hole the per-segment length threshold alone left open:
+       a base64 blob split into sub-threshold slash-segments still trips the
+       word-structure wall because random mixed-case material is not a
+       plausible path token. Whole-token de-delimited entropy is deliberately
+       NOT used here — it false-positives on long legitimate nested paths whose
+       reassembled words overlap the random-blob entropy band.
     """
     stripped = text.strip()
     if not stripped or any(ch.isspace() for ch in stripped):
@@ -544,22 +596,25 @@ def _looks_like_repo_relative_path(text):
     segments = [seg for seg in stripped.split("/") if seg and seg not in (".", "..")]
     if len(segments) < 2:
         return False
-    # Hard wall: no path segment may hide an embedded high-entropy secret blob.
+    # Wall 1: no single path segment may hide an embedded high-entropy secret
+    # blob (a secret glued onto a path prefix).
     for seg in segments:
         if _path_segment_has_secret_run(seg):
             return False
+    # Wall 2: every segment must read like an ordinary word-structured path
+    # component (allowing a single leading dot for hidden dirs). This rejects
+    # random mixed-case/base64 segments even when each is short enough to clear
+    # the secret-run length threshold above, closing the slash-laundering hole.
+    # A known doc/code extension on the final segment is accepted, but only when
+    # every segment is still word-structured.
     last = segments[-1]
     dot = last.rfind(".")
     ext = last[dot:].lower() if dot > 0 else ""
-    if ext in BENIGN_PATH_EXTENSIONS:
-        return True
-    # No known extension: only exempt when every segment is ordinary path text
-    # (dot/dash/underscore-joined word-tokens, allowing a single leading dot for
-    # hidden dirs like .prompts/.raw), which the secret-run guard above has
-    # already confirmed carries no high-entropy run.
-    return all(
+    if ext not in BENIGN_PATH_EXTENSIONS and not all(
         re.fullmatch(r"\.?[A-Za-z0-9][A-Za-z0-9._+-]*", seg) for seg in segments
-    )
+    ):
+        return False
+    return all(_segment_is_plausible_path_component(seg) for seg in segments)
 
 
 def _looks_like_bare_git_sha(text):

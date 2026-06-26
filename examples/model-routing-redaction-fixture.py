@@ -946,6 +946,15 @@ def main():
     # detection. Genuine credentials and high-entropy secret blobs — including a
     # secret glued onto a path/hidden-dir prefix (the OpenCode long-path gotcha
     # turned adversarial) — must STILL redact (fail-closed).
+    #
+    # D.4 (codex blocker): a slash-containing random base64 blob must NOT be
+    # laundered through the repo-relative-path exemption. Before the D.4 fix
+    # _looks_like_repo_relative_path admitted such a token because each
+    # slash-separated segment was shorter than the per-segment secret-run
+    # threshold; the word-structure wall now rejects the random mixed-case
+    # segments so the blob still redacts in bare text and under both a plain
+    # (logs/) and a hidden-dir (.config/) path prefix.
+    slash_laundered_blob = "wKUzUt4K8k3UOfUvK/xiJtLOPM/SWOc5USXCCRRawlIe"
     u2_secret_cases = {
         "sk-token": "OPENAI_API_KEY=sk-live-1234567890abcdefghijklmnop",
         "github-pat": "ghp_ABCDEFGHIJ1234567890abcdefghijklmnopqrst",
@@ -954,6 +963,9 @@ def main():
         "secret-glued-to-path": "logs/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_QWERTY",
         "secret-glued-deep-path": "a/b/c/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789QWERTYxyz",
         "secret-glued-hidden-dir": ".config/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789QWERTYz",
+        "slash-laundered-blob-bare": "blob " + slash_laundered_blob,
+        "slash-laundered-blob-logs-prefix": "logs/" + slash_laundered_blob,
+        "slash-laundered-blob-hidden-dir": ".config/" + slash_laundered_blob,
     }
     for case_name, secret_text in u2_secret_cases.items():
         expect_helper_problem(
