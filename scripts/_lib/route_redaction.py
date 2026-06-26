@@ -212,6 +212,27 @@ SECRETISH_TOKEN_PARTS = frozenset({
     "secret",
     "token",
 })
+# #108: free-text attested-route evidence (a GLM verdict-shaped schema review)
+# legitimately contains repo-relative file paths ending in these extensions and
+# bare git SHAs. The high-entropy text scan strips these benign shapes before
+# the entropy test, analogous to the structured RECORD_PATH_FIELDS suppression,
+# WITHOUT relaxing detection of secrets glued onto a path/hash prefix.
+BENIGN_PATH_EXTENSIONS = frozenset({
+    ".json",
+    ".md",
+    ".py",
+    ".sh",
+    ".sql",
+    ".txt",
+    ".yaml",
+    ".yml",
+})
+# Width of a high-entropy unbroken word inside a path segment that, if present,
+# disqualifies the path exemption (a secret blob glued onto a path prefix, e.g.
+# logs/AbCdEf...0123456789). Mirrors _looks_like_benign_file_token's per-part
+# guard so genuine secrets-in-paths still redact.
+_PATH_SEGMENT_SECRET_RUN_LEN = 24
+_PATH_SEGMENT_SECRET_RUN_ENTROPY = 3.5
 SAFE_BARE_DIGEST_FIELDS = frozenset({
     "artifact_sha256",
     "endpoint_origin_hash",
@@ -476,6 +497,84 @@ def _looks_like_benign_file_token(text):
     return True
 
 
+def _path_segment_has_secret_run(segment):
+    """True if a path segment hides a high-entropy secret blob.
+
+    A legitimate path segment is a sequence of short word-tokens joined by
+    ``-``/``_``/``.`` (e.g. ``v2-wave0-schema-homes-...-spec``). A secret glued
+    onto a path prefix (``AbCdEf...0123456789-_QWERTY``) contains an unbroken
+    high-entropy run. We split the segment the same way ``-`` paths are split
+    and flag any sub-word that is both long and high-entropy, so the path
+    exemption never excuses a secret-bearing segment.
+    """
+    for word in re.split(r"[-_.]+", segment):
+        if (
+            len(word) >= _PATH_SEGMENT_SECRET_RUN_LEN
+            and _entropy(word) >= _PATH_SEGMENT_SECRET_RUN_ENTROPY
+        ):
+            return True
+    return False
+
+
+def _looks_like_repo_relative_path(text):
+    """#108: True for a benign repo-relative file path in free-text evidence.
+
+    Matches multi-segment paths (containing ``/`` or a leading ``./``/``../``)
+    that are EITHER terminated by a known doc/code extension
+    (``BENIGN_PATH_EXTENSIONS``) OR composed entirely of ordinary
+    word-structured segments. In both branches the hard wall is the same: no
+    path segment may hide an embedded high-entropy secret run, so a secret blob
+    glued onto a path prefix (``logs/AbCdEf...QWERTY``) is NOT exempted and
+    still redacts. Also covers the OpenCode long-nested-adopter-path gotcha
+    (deeply nested but word-structured paths read as high-entropy).
+    """
+    stripped = text.strip()
+    if not stripped or any(ch.isspace() for ch in stripped):
+        return False
+    # Reject URLs / schemes / query-strings / userinfo shapes: those are handled
+    # (and gated) by the dedicated URL scanners, not the path exemption. A
+    # genuine repo-relative path has no ':', '?', or '@'.
+    if ":" in stripped or "?" in stripped or "@" in stripped:
+        return False
+    core = stripped.lstrip("./")
+    if "/" not in core:
+        return False
+    if not re.fullmatch(r"[A-Za-z0-9._/+-]+", stripped):
+        return False
+    segments = [seg for seg in stripped.split("/") if seg and seg not in (".", "..")]
+    if len(segments) < 2:
+        return False
+    # Hard wall: no path segment may hide an embedded high-entropy secret blob.
+    for seg in segments:
+        if _path_segment_has_secret_run(seg):
+            return False
+    last = segments[-1]
+    dot = last.rfind(".")
+    ext = last[dot:].lower() if dot > 0 else ""
+    if ext in BENIGN_PATH_EXTENSIONS:
+        return True
+    # No known extension: only exempt when every segment is ordinary path text
+    # (dot/dash/underscore-joined word-tokens, allowing a single leading dot for
+    # hidden dirs like .prompts/.raw), which the secret-run guard above has
+    # already confirmed carries no high-entropy run.
+    return all(
+        re.fullmatch(r"\.?[A-Za-z0-9][A-Za-z0-9._+-]*", seg) for seg in segments
+    )
+
+
+def _looks_like_bare_git_sha(text):
+    """#108: True for a bare 40-hex git SHA / 64-hex digest in free-text prose.
+
+    Schema/path/hash-heavy review prose legitimately cites bare commit SHAs
+    (40 hex) and bare 64-hex digests. ``sha256:``-prefixed digests are already
+    suppressed by EXPLICIT_SHA256_RE in _without_benign_high_entropy_segments;
+    this excuses the *bare* hex form. Only exact all-hex tokens of the canonical
+    lengths qualify, so a high-entropy mixed-case secret never matches.
+    """
+    s = text.strip()
+    return bool(re.fullmatch(r"[0-9a-f]{40}", s) or re.fullmatch(r"[0-9a-f]{64}", s))
+
+
 def _looks_like_model_identifier(text):
     stripped = str(text or "").strip()
     if not stripped or len(stripped) > 200:
@@ -715,6 +814,14 @@ def scan_text_for_secrets(text, label, context_key=None, suppress_high_entropy=F
         for match in HIGH_ENTROPY_TOKEN_RE.finditer(sanitized):
             token = match.group(0)
             if _looks_like_benign_file_token(token):
+                continue
+            # #108: repo-relative file paths and bare git SHAs / 64-hex digests
+            # in attested-route free-text evidence are benign shapes, not
+            # secrets. Bounded so a secret blob glued onto a path prefix still
+            # trips _path_segment_has_secret_run below.
+            if _looks_like_repo_relative_path(token):
+                continue
+            if _looks_like_bare_git_sha(token):
                 continue
             if _looks_like_safe_digest(token, allow_bare=True):
                 continue
