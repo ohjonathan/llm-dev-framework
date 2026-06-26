@@ -61,6 +61,40 @@ Not started:
 - SQLite is the planned authoritative run-state/event store; mutable YAML is
   operator configuration only.
 
+## Execution Handles
+
+v2 follows the rule: **docs remain canonical; GitHub issues are execution
+handles.** The proposal, tracker, manifests, review artifacts, and receipt
+inventory define scope and certification truth. A GitHub issue gives agents a
+small operational packet for one implementation slice, blocker, or framework
+defect, and MUST link back to the canonical doc/tracker row it summarizes.
+
+Before dispatching a slice or blocker, the orchestrator records one of:
+
+- a GitHub issue URL / number;
+- a PR URL for work that completed before this rule was introduced;
+- an explicit tracker note that no issue is needed because the work is
+  docs-only, already represented by a parent issue, or intentionally deferred.
+
+If an issue and this tracker disagree, this tracker wins and the issue is
+updated. Closing an issue is a release/action claim: it requires the relevant
+review, D.6 gate where applicable, validation evidence, and tracker update to
+be complete.
+
+| Handle | Applies to | Canonical home |
+| --- | --- | --- |
+| PR #103 | `V2-RP-1a` route-profile contract already completed before this rule. | `docs/v2/trackers/route-planner.md`; `docs/v2/route-planner-proposal.md` |
+| PR #113 | `V2-RP-2` advisory capability harness already completed before this rule; Wave-1 T7' still binds it to W0-L3. | `docs/v2/trackers/implementation.md` D1; `manifest/capability-record.schema.yaml` |
+| #66 | `V2-I66` signed-provenance RFC and threat model. | `docs/r28-r29-signed-provenance-design.md`; this tracker |
+| #86 | `V2-C2` reviewed-tree coverage binding. | `docs/v2/v2-proposal.md` §7; this tracker |
+| #87 | Route/capability lean-prompt follow-up. | `docs/v2/v2-proposal.md` §7; route planner tracker |
+| #88, #89, #93 | `V2-C3` state bug closures. | `docs/v2/v2-proposal.md` §7; this tracker |
+| #90 | `V2-I90` retro-shaped artifact class. | `docs/v2/v2-proposal.md` §7; this tracker |
+| #91 | `V2-I91` comment-aware/code-aware grep parser. | `docs/v2/v2-proposal.md` §7; this tracker |
+| #92 | `V2-I92` stdin detachment. | `docs/v2/v2-proposal.md` §7; this tracker |
+| #94 | `V2-I94` handoff-template state. | `docs/v2/v2-proposal.md` §7; this tracker |
+| #107, #108, #109 | Wave-1 Phase-U provider/verification unblocks. | `docs/v2/orchestrator-prompts/wave-1-build.md`; this tracker |
+
 ## Slice Table
 
 | Slice | Scope | Depends on | Can run with | Status |
