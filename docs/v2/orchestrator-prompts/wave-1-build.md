@@ -88,13 +88,25 @@ reused verbatim below, adapted to D.2/D.5).
 | **T4** | **V2-I92** — stdin detachment: uniform `</dev/null` on external-CLI branches not delivering the prompt via stdin | `wt-i92-stdin` / `v2/i92-stdin` (from main) | `scripts/dispatch-family-review.sh` | **Board C** (dispatch behavior) |
 | **T5** | **V2-I91** — comment-aware / AST parser layered on `grep-code-only.sh` | `wt-i91-parser` / `v2/i91-parser` (from main) | `scripts/grep-code-only.sh` + `scripts/verify-grep-gates.sh` | **Board F** (verifier behavior) |
 | **T6** | **V2-I90** `retro_shaped` artifact class **then** **V2-I66** signed-provenance RFC (sequential, disjoint files) | `wt-i90-i66` / `v2/i90-retro` (from main) | `scripts/_lib/verdict_shape.py` (I90); `docs/v2/` RFC (I66) | I90 = **light** + reviewer + smuggling fixture; I66 = **docs** |
-| **T7** | **V2-RP-2 probe logic** — role-shaped probes + capability-record population against frozen W0-L3; **no cache write path** (that is Wave 2) | `wt-rp2-capability` (reused from W0-T3) | capability probe logic + fixtures; reads W0-L3 schema | **Board D** (D.2+D.5) |
+| **T7′** | **V2-RP-2 W0-L3 conformance** (RE-SCOPED — the probe half is already shipped). The role-shaped probes + recommendations + SC-2/SC-9 firewall fixtures **already shipped in PR #113** (`scripts/model-capability-assess.py`), but that harness emits a **flat shape (`schema_version:1`/`recommendations`/`probes`) that does NOT conform to the frozen W0-L3 `capability-record.schema.yaml`** — a schema fork (see the D1 callout below). T7′ = **adapt the harness to emit/validate W0-L3-conformant `effective_route_capabilities`** (the flat `recommendations[]` becomes a derived view), add a harness→W0-L3 **conformance check** to `scripts/verify-capability.sh`, and have **Board D re-assert SC-2/SC-9 on the LIVE harness output** (today only the schema file is checked). **No cache write path** (Wave 2). | `wt-rp2-capability` (reused) | `scripts/model-capability-assess.py` (W0-L3 adapter) + `scripts/verify-capability.sh` (conformance check) | **Board D** (D.2+D.5) |
 | **T8** | **V2-RP-4 profile-hygiene** — route-profile secret-hygiene half (deps RP-1a only; cache/run-state hygiene is Wave 2) | `wt-rp4-hygiene` / `v2/rp4-hygiene` (from main) | `scripts/_lib/route_redaction.py` + route-profile redaction fixtures | **Board D** (profile redaction / secret-hygiene) |
 
-**Split discipline (do NOT exceed):** T7 is RP-2 **probe logic only** — the cache *write path* waits
-for nothing here; it is Wave 2. T8 is RP-4 **profile-hygiene only** — cache/run-state hygiene is
-Wave 2. I94 (template + route-state) is **not** in Wave 1. Starting an engine-consuming half here is
-a scope-violation halt.
+**Split discipline (do NOT exceed):** T7′ is the RP-2 **W0-L3 conformance/adapter only** — do NOT
+re-author the probes (#113 shipped them) and do NOT add the cache *write path* (Wave 2). T8 is RP-4
+**profile-hygiene only** — cache/run-state hygiene is Wave 2. I94 (template + route-state) is **not**
+in Wave 1. Starting an engine-consuming half here is a scope-violation halt.
+
+> **D1 — Canonical capability record (operator decision 2026-06-26).** Two capability-record shapes
+> exist on `main`: the frozen **W0-L3** `manifest/capability-record.schema.yaml` (Board D Concur 3/3)
+> and the **flat** output of the merged harness (#113). **W0-L3 is canonical** — it cleared the only
+> clean Wave-0 board and is frozen; the harness gets an adapter (T7′), the flat shape becomes a
+> derived view. Do NOT re-open the W0-L3 contract to match the harness. Recorded in
+> `docs/v2/trackers/implementation.md`.
+>
+> **Out of Wave-1 scope:** **RPUX-2a** (`docs/v2/trackers/rpux-2-orchestrator-bakeoff-and-route-control.md`,
+> proposed) is a **post-RP-3** route-control item (≈ V2-RP-5), not a Wave-1 slice — it overlaps the
+> RP-3 resolver FSM and must be reconciled against the §6.5 "three separate mechanisms / no merged
+> FSM" rule before acceptance. Do not pull it into Wave 1.
 
 ### 2. Per-team scope-lock (Phase 0)
 
