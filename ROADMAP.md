@@ -1772,40 +1772,47 @@ validation block before review resumes.
 
 ---
 
-## v2.0.0 — Manifest generator
+## v2.0.0 — State layer, route planner & FSM-readiness
 
-**Planning home.** v2 proposals, trackers, and planning logs now live under
-[`docs/v2/`](docs/v2/). The active v2 route-planner proposal is
-[`docs/v2/route-planner-proposal.md`](docs/v2/route-planner-proposal.md), with
-backlog in [`docs/v2/trackers/route-planner.md`](docs/v2/trackers/route-planner.md).
+> **Scope redefined (2026-06-26).** v2.0.0 was originally scoped as a *manifest
+> generator* (Python + Jinja2 emitting prompt suites — now deferred, see end of
+> section). The actual v2, per [`docs/v2/v2-proposal.md`](docs/v2/v2-proposal.md), is
+> the **state layer beneath v1's evidence layer**: it makes lifecycle state — where a
+> run is, what tree a board covered, which framework version a slice is pinned to, and
+> which route/connector resolved a dispatch — explicit, durable, and queryable instead
+> of reconstructed each run. Slogan: *"v2 names the state; v1 already proved the
+> evidence."*
 
-**Trigger.** Hand-composing prompts for a third deliverable is painful
-enough to justify a tool.
+**Planning home.** v2 proposals, trackers, prompts, and logs live under
+[`docs/v2/`](docs/v2/): the master proposal
+[`docs/v2/v2-proposal.md`](docs/v2/v2-proposal.md), the optimized build plan
+[`docs/v2/trackers/v2-execution-plan.md`](docs/v2/trackers/v2-execution-plan.md), the
+slice tracker [`docs/v2/trackers/implementation.md`](docs/v2/trackers/implementation.md),
+and the route-planner backlog
+[`docs/v2/trackers/route-planner.md`](docs/v2/trackers/route-planner.md).
 
-**Scope.** Implement `manifest/generator-spec.md` as a real tool. Probable
-shape: Python + Jinja2, strict templating, unit-tested against
-`manifest/example-manifest.yaml`.
+**Three goals.** **G1** — connector + open-model breadth (route planner + capability
+assessment); **G2** — resolve the open backlog (#86–#94, #66); **G3** — prepare for FSM
+adoption (express the lifecycle as a workflow definition; no engine embedded). All v1
+invariants are preserved verbatim (strict-P3 unchanged; `family` the sole cardinality
+axis; capability scores never promote trust).
 
-**Deliverables.**
+**Status (2026-06-26 — partially executed on `main`).** The RPUX-1a route-profile
+contract and the RPUX-2 capability harness are merged. Wave 0 froze the five state
+contracts **recommendation-only** (provider blockers #107/#108/#109 prevented a
+≥3-family strict-P3 board); Wave 1 (build against the frozen contracts) is staged. See
+[`docs/v2/trackers/implementation.md`](docs/v2/trackers/implementation.md) for the live
+slice status.
 
-- `tools/manifest-generator/` (or separate repo) with CLI entry point.
-- Resolves a manifest + token fill into a full prompt suite, tracker rows,
-  branch map, and `validation-plan.sh`.
-- Enforces the 9 invariants listed in `generator-spec.md` (model-diversity
-  rule P3, author-excluded-from-own-review, orphan-token detection, etc.).
-- `--dry-run` mode for substitution preview.
+**Why this is a major.** v2 adds a durable state layer + route-resolution surface
+beneath the lifecycle; adopters gain new state schemas and a route planner, but the
+manifest schema and strict-P3 semantics are preserved.
 
-**Why this is a major.** The generator changes how workers are dispatched.
-Any project currently hand-composing prompts must migrate its workflow (not
-its manifest — the manifest schema is preserved). Templates themselves may
-also pick up generator-specific frontmatter fields that older orchestrators
-won't parse.
-
-**Non-scope for v2.**
-
-- Running LLM dispatches for you (it emits prompts; orchestrator dispatches).
-- CI integration.
-- Manifest schema changes.
+**Deferred — manifest generator (the original v2.0.0 idea).** Implement
+`manifest/generator-spec.md` as a real tool (Python + Jinja2, strict templating)
+resolving a manifest + token fill into a prompt suite, tracker rows, branch map, and
+`validation-plan.sh`, enforcing the generator-spec invariants. Deferred behind the
+state-layer work; revisit as a later v2.x or v3 item.
 
 ---
 

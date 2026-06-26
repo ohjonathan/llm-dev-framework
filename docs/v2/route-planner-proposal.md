@@ -124,8 +124,10 @@ The contract preserves the v1/v2 trust wall:
   dispatch receipts.
 - Route profiles are snapshotted by future run-state work, but this slice does
   not implement snapshotting.
-- Capability assessment remains future work; capability scores cannot promote
-  strict-P3 eligibility.
+- Capability assessment: the **advisory harness shipped** (RPUX-2 / V2-RP-2,
+  `scripts/model-capability-assess.py`, PR #113); durable cache + route-resolver
+  consumption + W0-L3 record conformance remain open (Wave-1 T7′ / Wave-2). Capability
+  scores still **cannot** promote strict-P3 eligibility.
 - `family` remains the only lineage/cardinality axis; connectors and serving
   providers such as OpenCode, Neuralwatt, Claude Code Router, AGY, and Z.ai are
   not families.

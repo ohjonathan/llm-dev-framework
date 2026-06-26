@@ -3,6 +3,26 @@
 All notable changes to the `llm-dev-v1` framework bundle are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
+## Unreleased — llm-dev-v2 (in progress)
+
+In-progress **llm-dev-v2** work (separate bundle direction; planning under
+[`docs/v2/`](docs/v2/)). Not a v1 bundle release — recorded here for visibility. v2 adds
+a durable **state layer** beneath v1's evidence layer; all v1 invariants are preserved
+(strict-P3 unchanged, `family` the sole cardinality axis, capability never promotes
+trust).
+
+- **v2 Wave 0 — state-contract freeze (recommendation-only)** (#106, #110): the five v2
+  state contracts (run-state schema + DDL, coverage-manifest, capability-record,
+  receipt↔resolution `route_resolution_sha256` binding, `.framework-version` lock)
+  frozen as board-reviewed schemas + fixtures. Boards ran codex-anchored
+  recommendation-only — provider blockers #107/#108/#109 prevented a ≥3-family
+  strict-P3 board; `strict_p3_certified: false`, L1/L2 re-adjudication tracked.
+- **RPUX-2 capability harness** (#113, #115): advisory Neuralwatt/OpenCode capability
+  assessment (`scripts/model-capability-assess.py`) — role-shaped probes, redacted
+  reports, operator-local raw runs. Advisory only; never promotes strict-P3.
+- **v2 Wave 1 orchestrator prompt + execution plan** (#105): the
+  build-against-frozen-contracts runbook; staged, not yet launched.
+
 ## v1.14.0 — Model Routing, OpenCode & Route Profiles (released 2026-06-22)
 
 Publishes the post-v1.13 model-routing workstream as an installable bundle.
