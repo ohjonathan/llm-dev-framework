@@ -72,6 +72,173 @@ agy_status="unknown"
 gemini_status="unknown"
 opencode_status="unknown"
 
+# ---------------------------------------------------------------------
+# Portable hard timeout for live CLI probes (#109)
+#
+# Every live probe in this script shells out to an external agent CLI
+# (`claude`/`codex`/`gemini` `--version`/`--help`, `agy --help`,
+# `agy auth status`, `opencode run --help`). When an agent's auth is
+# broken/unobservable or the binary wedges, those calls can hang
+# *forever* — #109 observed 8-hour-stuck verify-all.sh runs because
+# `agy auth status` (formerly unbounded, ~L557) never returned.
+#
+# A liveness probe must be bounded. `run_with_timeout <secs> <cmd...>`
+# enforces a hard wall-clock limit and exits non-zero (124, GNU-timeout
+# convention) when the limit is hit. A timed-out probe therefore lands
+# on the *same* non-zero / failure branch the code already uses for a
+# broken probe (e.g. `agy auth status` failure drops agy_status to
+# `auth_broken`; a missing `--help` flag stays MISSING/UNKNOWN), so
+# timeout == broken/UNOBSERVABLE without any new classification.
+#
+# Timeout source order:
+#   1. GNU `timeout` / `gtimeout` if present (kills the child cleanly).
+#   2. Portable `perl alarm` fallback. macOS ships neither GNU `timeout`
+#      nor `gtimeout` but always ships `perl`, so the fallback is what
+#      runs on the framework's primary dev hosts.
+#   3. If even `perl` is absent (should never happen), degrade to
+#      running the command unbounded rather than failing the probe —
+#      the pre-#109 behavior — but warn once on stderr.
+#
+# Probe timeout default is short (a *liveness* check, not a dispatch).
+# Overridable via LLM_DEV_PROBE_TIMEOUT (seconds). This is distinct
+# from LLM_DEV_AGY_TIMEOUT, which is the 10m *dispatch* timeout.
+# ---------------------------------------------------------------------
+PROBE_TIMEOUT_SECS="${LLM_DEV_PROBE_TIMEOUT:-10}"
+if ! [[ "$PROBE_TIMEOUT_SECS" =~ ^[0-9]+$ ]] || [[ "$PROBE_TIMEOUT_SECS" -le 0 ]]; then
+  echo "cli-probe: invalid LLM_DEV_PROBE_TIMEOUT '$PROBE_TIMEOUT_SECS' (expected positive integer seconds); using 10" >&2
+  PROBE_TIMEOUT_SECS=10
+fi
+
+_PROBE_TIMEOUT_KIND=""
+if command -v timeout >/dev/null 2>&1; then
+  _PROBE_TIMEOUT_KIND="timeout"
+elif command -v gtimeout >/dev/null 2>&1; then
+  _PROBE_TIMEOUT_KIND="gtimeout"
+elif command -v perl >/dev/null 2>&1; then
+  _PROBE_TIMEOUT_KIND="perl"
+else
+  _PROBE_TIMEOUT_KIND="none"
+  echo "cli-probe: WARN: no 'timeout'/'gtimeout'/'perl' available — live CLI probes run UNBOUNDED (a wedged agent CLI can hang this probe; install GNU coreutils or perl)" >&2
+fi
+
+# run_with_timeout <seconds> <cmd> [args...]
+# Returns the command's exit status, or 124 if the hard timeout fired.
+run_with_timeout() {
+  local _secs="$1"; shift
+  case "$_PROBE_TIMEOUT_KIND" in
+    timeout|gtimeout)
+      "$_PROBE_TIMEOUT_KIND" "$_secs" "$@"
+      ;;
+    perl)
+      # Portable hard-timeout *supervisor* via perl. macOS ships no GNU
+      # `timeout`/`gtimeout` but always ships perl, so this is what runs
+      # on the framework's primary dev hosts.
+      #
+      # Design (why a supervisor, not `alarm; exec`):
+      #   We fork a child into ITS OWN process group (setpgrp(0,0), so the
+      #   child's pgid == the child's pid) and exec the real command there.
+      #   The perl PARENT never exec's — it stays alive as the supervisor,
+      #   owning the timer and the process group. Crucially the parent
+      #   reaps the WHOLE GROUP, not just the immediate child.
+      #
+      # The #109 D2-CODEX-U3-1 blocker this fixes:
+      #   The prior helper waitpid()'d the immediate child and, on its
+      #   normal exit, cancelled the alarm and exited. But a CLI's
+      #   `--help`/`--version` can fork an orphan descendant (e.g. a
+      #   backgrounded helper) that INHERITS the caller's `$(...)` capture
+      #   pipe (fds 1/2). The immediate child exiting does NOT close that
+      #   pipe — the orphan keeps the write end open, so the caller's
+      #   command substitution never sees EOF and HANGS, even though the
+      #   probe's immediate child returned. Bounding only the immediate
+      #   child is therefore not enough.
+      #
+      # The fix — the supervisor kills the ENTIRE process group on BOTH
+      # paths so no descendant can outlive the timeout holding the pipe:
+      #   * Timeout path: SIGALRM fires in the parent (handler survives
+      #     because the parent never exec'd). The handler TERMs the whole
+      #     group `-$pgid` *immediately* — this is load-bearing: Perl
+      #     auto-restarts the parent's `waitpid` across a deferred %SIG
+      #     handler, so the wait would otherwise NOT return when the
+      #     immediate child is itself the long-runner (the direct-child
+      #     `agy auth status` sleep-600 case). TERMing the group kills the
+      #     immediate child, the restarted `waitpid` then returns, and the
+      #     post-wait sweep KILLs+reaps any survivor before we exit 124
+      #     (GNU `timeout` convention).
+      #   * Normal-exit path: after the immediate child is reaped we STILL
+      #     TERM+KILL the group to sweep any orphan descendant that
+      #     inherited the capture pipe, then propagate the child's real
+      #     exit status (or 128+signal). The immediate child is already
+      #     dead, so this only reaps stragglers — fast/normal probes with
+      #     no orphan see an empty group and return their true exit code
+      #     and output unchanged.
+      #
+      # The child inherits fds 0/1/2, so the command's stdout/stderr flow
+      # straight to the caller's `$(...)` capture — the supervisor never
+      # buffers or rewrites output.
+      perl -e '
+        use POSIX ":sys_wait_h";
+        my $s = shift @ARGV;
+        my $pid = fork();
+        die "fork failed: $!" unless defined $pid;
+        if ($pid == 0) {
+          # New process group; pgid == our pid. Child + every descendant
+          # it spawns share this group unless they deliberately leave it.
+          setpgrp(0, 0);
+          exec @ARGV or do { exit 127; };
+        }
+        my $pgid = $pid;  # setpgrp(0,0) above makes the group id == child pid
+
+        # Reap the whole group, TERM then KILL after a short grace, so an
+        # orphan descendant holding the captured pipe cannot survive.
+        my $reap_group = sub {
+          # Polite first.
+          kill("TERM", -$pgid);
+          # Grace window: give the group up to ~2s to die on TERM,
+          # polling so we exit promptly once it is gone.
+          for (1 .. 20) {
+            select(undef, undef, undef, 0.1);
+            # kill 0 to a pgid returns true while ANY member survives.
+            last unless kill(0, -$pgid);
+          }
+          # Anything still alive gets the non-catchable signal.
+          kill("KILL", -$pgid) if kill(0, -$pgid);
+          # Reap every group member we can so none linger as zombies.
+          1 while waitpid(-$pgid, WNOHANG) > 0;
+        };
+
+        my $timed_out = 0;
+        # On timeout, TERM the group from inside the handler so the
+        # immediate child dies and the (auto-restarted) waitpid below
+        # returns — Perl restarts waitpid across a deferred %SIG handler,
+        # so merely setting a flag would NOT unblock a wait on a child
+        # that is itself the long-runner.
+        $SIG{ALRM} = sub { $timed_out = 1; kill("TERM", -$pgid); };
+        alarm $s;
+        # Wait for the IMMEDIATE child. On timeout the handler has already
+        # signalled the group, so this returns with $timed_out set.
+        my $w = waitpid($pid, 0);
+        my $status = ($w == $pid) ? $? : -1;
+        alarm 0;
+
+        if ($timed_out) {
+          $reap_group->();
+          exit 124;
+        }
+
+        # Normal immediate-child exit: still sweep the group for orphans
+        # that inherited the capture pipe (the D2-CODEX-U3-1 case), then
+        # propagate the real exit status.
+        $reap_group->();
+        exit($status & 127 ? 128 + ($status & 127) : ($status >> 8));
+      ' "$_secs" "$@"
+      ;;
+    *)
+      # No portable timeout available — run unbounded (pre-#109 behavior).
+      "$@"
+      ;;
+  esac
+}
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --output)
@@ -332,7 +499,7 @@ probe_family() {
     return
   fi
 
-  version_out="$("$binary" --version 2>&1 | head -1 || true)"
+  version_out="$(run_with_timeout "$PROBE_TIMEOUT_SECS" "$binary" --version 2>&1 | head -1 || true)"
   local version_signature_note=""
   if [[ -n "$manifest_file" ]]; then
     local execution_cli="$family"
@@ -366,9 +533,10 @@ probe_family() {
   fi
 
   # Use --help if the binary supports it; fall back to help subcommand for codex.
-  if help_out="$("$binary" --help 2>&1)"; then
+  # Both probes are timeout-bounded — a wedged CLI's --help must not hang the probe.
+  if help_out="$(run_with_timeout "$PROBE_TIMEOUT_SECS" "$binary" --help 2>&1)"; then
     :
-  elif help_out="$("$binary" help 2>&1)"; then
+  elif help_out="$(run_with_timeout "$PROBE_TIMEOUT_SECS" "$binary" help 2>&1)"; then
     :
   else
     help_out=""
@@ -516,7 +684,7 @@ agy_health_detail() {
     emit "| timeout-shaped stdout | UNKNOWN | binary not installed |"
   else
     emit "| binary presence | INSTALLED | \`$agy_bin\` |"
-    if agy_help="$("$agy_bin" --help 2>&1)"; then
+    if agy_help="$(run_with_timeout "$PROBE_TIMEOUT_SECS" "$agy_bin" --help 2>&1)"; then
       if printf "%s" "$agy_help" | grep -qF -- "--print"; then
         agy_print_ok="OK"
       else
@@ -554,7 +722,15 @@ agy_health_detail() {
     # therefore drops agy_status to `auth_broken` (if not already in
     # a worse state) so the combined Google-family resolution check
     # below correctly halts when paired with broken/missing Gemini.
-    if "$agy_bin" auth status >/dev/null 2>&1; then
+    # #109: `agy auth status` previously had NO timeout. When AGY auth is
+    # broken/unobservable the call can hang forever, wedging cli-probe.sh
+    # and any caller (the r27 fixture → verify-all.sh; 8-hour stuck runs
+    # observed). It is now timeout-bounded: a hang trips the hard limit,
+    # run_with_timeout returns 124 (non-zero), and we fall through to the
+    # existing UNOBSERVABLE → auth_broken branch — i.e. a timed-out probe
+    # is treated exactly like a broken auth probe (not healthy for default
+    # dispatch), with no new classification.
+    if run_with_timeout "$PROBE_TIMEOUT_SECS" "$agy_bin" auth status >/dev/null 2>&1; then
       agy_auth_state="OBSERVABLE"
     else
       agy_auth_state="UNOBSERVABLE"
@@ -610,7 +786,7 @@ opencode_health_detail() {
   fi
 
   emit "| binary presence | INSTALLED | \`$opencode_bin\` |"
-  if run_help="$("$opencode_bin" run --help 2>&1)"; then
+  if run_help="$(run_with_timeout "$PROBE_TIMEOUT_SECS" "$opencode_bin" run --help 2>&1)"; then
     if printf "%s" "$run_help" | grep -qF -- "--model"; then
       run_model_ok="OK"
     else
