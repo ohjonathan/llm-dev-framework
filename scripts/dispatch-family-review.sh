@@ -1627,7 +1627,11 @@ fi
 # the broken stubs intentionally trip it) so no caller needs to skip.
 if [[ "$gemini_via_agy_substrate" == "1" ]]; then
   _agy_help_out=""
-  if ! _agy_help_out="$("$resolved_realpath" --help 2>&1)"; then
+  # INVARIANT (#92): detach stdin (`</dev/null`) on the bare availability
+  # probe too — it builds the same non-interactive command and would hang
+  # the same way if it inherited the runner's stdin under a backgrounded/CI
+  # launch (acceptance criterion #2). This is a probe; no receipt fields.
+  if ! _agy_help_out="$("$resolved_realpath" --help </dev/null 2>&1)"; then
     if ! switch_to_gemini_fallback "agy-flag-drift" "agy --help exited non-zero"; then
       echo "dispatch-family-review: halting expected-cli-unavailable" >&2
       echo "    (intent expected_cli=agy but \`agy --help\` exited non-zero;" >&2
@@ -1662,7 +1666,8 @@ if [[ "$gemini_via_agy_substrate" == "1" ]]; then
   # an unauthenticated-state message in the output still means AGY
   # cannot dispatch.
   _agy_auth_out=""
-  if ! _agy_auth_out="$("$resolved_realpath" auth status 2>&1)"; then
+  # INVARIANT (#92): detach stdin (`</dev/null`) on the auth-status probe.
+  if ! _agy_auth_out="$("$resolved_realpath" auth status </dev/null 2>&1)"; then
     if ! switch_to_gemini_fallback "agy-auth-unobservable" "agy auth status exited non-zero"; then
       echo "dispatch-family-review: halting expected-cli-unavailable" >&2
       echo "    (intent expected_cli=agy but \`agy auth status\` exited non-zero;" >&2
@@ -2238,8 +2243,15 @@ if [[ "$model" == "auto" ]]; then
       # Aliases resolve to the latest concrete model at runtime. Pick
       # the strongest published alias; the CLI decides the concrete
       # model version. No hardcoded version string.
+      # INVARIANT (#92): detach stdin (`</dev/null`) on the model-resolution
+      # candidate probe. `claude --help` is a live external-CLI invocation;
+      # without `</dev/null` it inherits the runner's stdin and can hang
+      # under a backgrounded/CI launch (no TTY, stdin never reaches EOF).
+      # The recorded model_probe_command STRING is left byte-stable (it
+      # documents the logical probe, not the runtime stdin source); only
+      # the actual invocation below detaches stdin.
       model_probe_command="claude --help 2>&1 | grep -oE \"'(opus|sonnet|haiku)'\" | sort -u"
-      candidates="$(claude --help 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | tr -d "'" | sort -u)"
+      candidates="$(claude --help </dev/null 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | tr -d "'" | sort -u)"
       # Prefer opus > sonnet > haiku.
       if printf '%s\n' "$candidates" | grep -qx "opus"; then
         pre_dispatch_model="opus"
@@ -2443,7 +2455,8 @@ esac
 
 # ---- provider probe -------------------------------------------------
 
-probe_out="$("$resolved_realpath" --version 2>&1 || true)"
+# INVARIANT (#92): detach stdin (`</dev/null`) on the --version probe.
+probe_out="$("$resolved_realpath" --version </dev/null 2>&1 || true)"
 cli_version="$(printf '%s' "$probe_out" | head -n1)"
 provider_probe_hash="sha256:$(printf '%s' "$probe_out" | shasum -a 256 | awk '{print $1}')"
 
@@ -3074,22 +3087,33 @@ invoke_cli_attempt() {
       if [[ "$gemini_via_agy_substrate" == "1" ]]; then
         (cd "$repo_root" && "$resolved_realpath" --sandbox --print --print-timeout "$agy_print_timeout" <"$canonical_prompt_abs" >"$stdout_path" 2>"$stderr_path")
       else
+        # INVARIANT (#92): external-CLI dispatches must run with stdin
+        # detached (`</dev/null`) unless the prompt is delivered on stdin —
+        # omitting this hangs under any non-interactive/backgrounded launch
+        # (no TTY, inherited stdin never reaches EOF, recorded as exit 143).
+        # The gemini branch passes the prompt via `-p`, so stdin is detached
+        # here. The runtime stdin source only changes; the recorded
+        # argv_redacted / stdin_path / stdin_sha256 receipt fields are
+        # unchanged (this branch already records stdin_path="").
         local prompt_body
         prompt_body="$(cat "$canonical_prompt_abs")"
         if [[ -n "$model_to_use" ]]; then
-          (cd "$repo_root" && "$resolved_realpath" -p "$prompt_body" -m "$model_to_use" >"$stdout_path" 2>"$stderr_path")
+          (cd "$repo_root" && "$resolved_realpath" -p "$prompt_body" -m "$model_to_use" >"$stdout_path" 2>"$stderr_path" </dev/null)
         else
-          (cd "$repo_root" && "$resolved_realpath" -p "$prompt_body" >"$stdout_path" 2>"$stderr_path")
+          (cd "$repo_root" && "$resolved_realpath" -p "$prompt_body" >"$stdout_path" 2>"$stderr_path" </dev/null)
         fi
       fi
       ;;
     claude)
       local prompt_body
       prompt_body="$(cat "$canonical_prompt_abs")"
+      # INVARIANT (#92): prompt passed via `-p`, so detach stdin (`</dev/null`)
+      # to avoid inheriting/blocking on the runner's stdin under a
+      # backgrounded/CI launch. Receipt fields are unchanged (stdin_path="").
       if [[ -n "$model_to_use" ]]; then
-        "$resolved_realpath" --permission-mode bypassPermissions --add-dir "$bundle/.." -p "$prompt_body" --model "$model_to_use" >"$stdout_path" 2>"$stderr_path"
+        "$resolved_realpath" --permission-mode bypassPermissions --add-dir "$bundle/.." -p "$prompt_body" --model "$model_to_use" >"$stdout_path" 2>"$stderr_path" </dev/null
       else
-        "$resolved_realpath" --permission-mode bypassPermissions --add-dir "$bundle/.." -p "$prompt_body" >"$stdout_path" 2>"$stderr_path"
+        "$resolved_realpath" --permission-mode bypassPermissions --add-dir "$bundle/.." -p "$prompt_body" >"$stdout_path" 2>"$stderr_path" </dev/null
       fi
       ;;
     gpt)
@@ -3103,13 +3127,17 @@ invoke_cli_attempt() {
       # Prompt passed as positional [PROMPT] arg per codex 0.130+ help.
       local prompt_body
       prompt_body="$(cat "$canonical_prompt_abs")"
+      # INVARIANT (#92): codex `exec` here takes the prompt as a positional
+      # [PROMPT] arg (not on stdin), so detach stdin (`</dev/null`) to avoid
+      # inheriting/blocking on the runner's stdin under a backgrounded/CI
+      # launch. Receipt fields are unchanged (stdin_path="").
       "$resolved_realpath" exec \
         --dangerously-bypass-approvals-and-sandbox \
         --sandbox workspace-write \
         --skip-git-repo-check \
         --output-last-message "$resolved_artifact" \
         --model "$model_to_use" \
-      "$prompt_body" >"$stdout_path" 2>"$stderr_path"
+      "$prompt_body" >"$stdout_path" 2>"$stderr_path" </dev/null
       ;;
     glm|qwen)
       if [[ "$opencode_route" != "1" ]]; then
@@ -3117,6 +3145,10 @@ invoke_cli_attempt() {
         set -e
         return 64
       else
+        # INVARIANT (#92): opencode `run` takes the prompt as a positional
+        # arg (not on stdin), so detach stdin (`</dev/null`) to avoid
+        # inheriting/blocking on the runner's stdin under a backgrounded/CI
+        # launch. Receipt fields are unchanged (stdin_path="").
         local prompt_body
         prompt_body="$(cat "$canonical_prompt_abs")"
         (cd "$repo_root" && \
@@ -3124,7 +3156,7 @@ invoke_cli_attempt() {
           "$resolved_realpath" run \
             --model "$opencode_model_ref" \
             --dir "$repo_root" \
-            "$prompt_body" >"$stdout_path" 2>"$stderr_path")
+            "$prompt_body" >"$stdout_path" 2>"$stderr_path" </dev/null)
       fi
       ;;
   esac
@@ -4132,7 +4164,8 @@ fi
 credential_class=""
 if [[ "$gemini_via_agy_substrate" == "1" ]]; then
   credential_class="unknown"
-  if agy_auth_out="$("$resolved_realpath" auth status 2>&1)"; then
+  # INVARIANT (#92): detach stdin (`</dev/null`) on the credential-class probe.
+  if agy_auth_out="$("$resolved_realpath" auth status </dev/null 2>&1)"; then
     case "$(printf '%s' "$agy_auth_out" | tr '[:upper:]' '[:lower:]')" in
       *enterprise*) credential_class="enterprise" ;;
       *consumer*|*personal*|*google[[:space:]-]account*) credential_class="consumer" ;;
