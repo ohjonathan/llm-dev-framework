@@ -13,11 +13,13 @@ depends_on:
 
 # v2 Wave 1 — Start Here (new-session handoff)
 
-> **READY TO LAUNCH (2026-06-23).** The three pre-launch gates are cleared: (1) Wave 0's five
-> contracts are board-cleared and **merged to `main`** (PR #106 + freeze-gate carry-forward #110);
-> (2) the Meta Orchestrator's **reconciliation pass** is done — the runbook's field references match
-> the frozen schemas, no drift; (3) the provider gap (#107/#108) is handled by the **hybrid Phase U
-> early-unblock** (runbook §3), not a hard pre-launch block. Carry the 4 integrity gates forward.
+> **READY TO LAUNCH (2026-06-23; D1 reconciliation 2026-06-26).** The pre-launch gates are cleared:
+> (1) Wave 0's five contracts are board-cleared and **merged to `main`** (PR #106 + freeze-gate
+> carry-forward #110); (2) the Meta Orchestrator's **reconciliation pass** is done — field references
+> match the frozen schemas, and the **D1 capability-record schema fork is resolved (W0-L3 canonical;
+> T7→T7′ rescope)** — see the runbook D1 callout; (3) the provider gap (#107/#108) is handled by the
+> **hybrid Phase U early-unblock** (runbook §3), not a hard pre-launch block. Carry the 4 integrity
+> gates forward, and **run Phase U first** (the #107/#108/#109 unblocks) before the boards.
 
 **Purpose.** Bootstrap a fresh session as the **per-wave Orchestrator for v2 Wave 1 (build against
 frozen contracts)**. The **canonical runbook** you execute is
@@ -27,11 +29,13 @@ anything here conflicts with it, the runbook wins.
 ## What Wave 1 is (30-second version)
 
 Eight teams implement (Phase C), in parallel worktrees, against the Wave-0-frozen run-state /
-coverage / capability contracts — pipelined through review boards. C1-impl (the SQLite store, Board
-A) is the long pole; everything else runs around it.
+coverage / capability contracts — pipelined through review boards. **Phase U runs first** (I92 +
+#108 + #109 restore ≥3 eligible providers), then C1-impl (the SQLite store, Board A) is the long
+pole; everything else runs around it.
 
 - **T1 C1-impl** (Board A) · **T2 C2 coverage gate** (Board B) · **T4 I92 stdin** (Board C) ·
-  **T5 I91 parser** (Board F) · **T7 RP-2 probe** (Board D) · **T8 RP-4 profile-hygiene** (Board D)
+  **T5 I91 parser** (Board F) · **T7′ RP-2 W0-L3 conformance** (Board D — adapt the shipped #113
+  harness to the frozen W0-L3 record; probes are NOT re-authored) · **T8 RP-4 profile-hygiene** (Board D)
 - **Light track:** T3 RP-1b setup, T6 I90 retro-class + I66 RFC — lighter *review*, but **still
   clear the D.6 gate** before merge.
 

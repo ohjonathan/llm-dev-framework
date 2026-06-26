@@ -25,8 +25,8 @@ board_verdicts:
   L5 (.framework-version lock format):         frozen; light review only (no dedicated board)
 strict_p3_certified: false   # per board — provider-limited, see below
 reconciliation_checkpoint: passed
-negative_fixtures_present: yes   # SC-2, SC-3a (shape+exit frozen; drift-enforcement is Wave-1, no-op proxy today), SC-3b, SC-7, SC-9, no-restamp tamper, no-secrets-in-state — six fail-closed live; SC-3a per caveat below
-verify_all: green-deterministic   # full verify-all.sh exit 0 at 5e3bc46c; now unrunnable-to-completion here (F-D agy-auth hang). Tree confirmed green via deterministic checks + per-bundle verify-family-dispatch --require-complete (all 3 OK)
+negative_fixtures_present: yes   # six fail-closed LIVE: SC-2, SC-3b, SC-7, SC-9, no-restamp tamper, no-secrets-in-state. SC-3a is shape+exit-only (drift-enforcement is Wave-1, no-op proxy today) — NOT counted in the six; see caveat below.
+verify_all: green-deterministic   # full verify-all.sh exit 0 at 5e3bc46c; now unrunnable-to-completion here (F-D agy-auth hang; F-D fix = #109, which Wave-1 Phase-U U3 wraps in a `timeout` → runnable again). Tree confirmed green via deterministic checks + per-bundle verify-family-dispatch --require-complete (all 3 OK)
 grandfathering_proven: yes   # SC-7: every existing receipt validates unchanged; no restamping
 blocked_or_surfaced: [gemini-auth-dead, attested-GLM-redaction-false-positive, attested-GLM-I92-hang, residual-L1-L2-enforcement-boundary]
 ready_for_wave_1: conditional   # see "What this freeze is / is not"
