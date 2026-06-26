@@ -16,7 +16,10 @@ Everything in the bundle EXCEPT the paths listed in the next section:
 - `framework.md`, `playbook.md`, `README.md`, `ROADMAP.md`, `CHANGELOG.md`,
   `tokens.md`, `PROVENANCE.md`, `LICENSE`, `.gitignore`
 - `templates/*.md`
-- `manifest/*.yaml`, `manifest/generator-spec.md`
+- `manifest/*.yaml`, `manifest/generator-spec.md`, `manifest/*.sql` (v2; the
+  `run-state.ddl.sql` normative DDL frozen with the v2 state contracts —
+  `run-state.schema.yaml`, `coverage-manifest.schema.yaml`,
+  `capability-record.schema.yaml` are already covered by `manifest/*.yaml`)
 - `examples/*.md`, `examples/*.sh` (v1.5.0+; previously the only
   bundle `.sh` under `examples/` was `day-one.sh`, now joined by
   `install-adopter-fixture.sh`). v1.5.x (issue #3) adds the
