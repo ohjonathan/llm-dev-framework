@@ -54,8 +54,12 @@ correct issue prose if it conflicts with the docs. Issue closure is treated as
 a release/action claim that requires the relevant review, D.6 gate where
 applicable, validation evidence, and tracker update.
 
-## Testing
+## Testing / Hygiene
 
 - `git diff --check -- docs/v2/v2-proposal.md docs/v2/trackers/implementation.md docs/v2/orchestrator-prompts/wave-1-build.md`
 - `bash scripts/verify-frontmatter.sh docs/v2/v2-proposal.md docs/v2/trackers/implementation.md docs/v2/orchestrator-prompts/wave-1-build.md`
 - `bash scripts/verify-portability.sh`
+
+These are lightweight hygiene checks for this docs-only change. They do not
+prove the new v2 execution-handle semantics, and no CI checks were configured
+for the PR branch at the time of authoring.
