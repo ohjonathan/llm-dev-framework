@@ -2243,8 +2243,15 @@ if [[ "$model" == "auto" ]]; then
       # Aliases resolve to the latest concrete model at runtime. Pick
       # the strongest published alias; the CLI decides the concrete
       # model version. No hardcoded version string.
+      # INVARIANT (#92): detach stdin (`</dev/null`) on the model-resolution
+      # candidate probe. `claude --help` is a live external-CLI invocation;
+      # without `</dev/null` it inherits the runner's stdin and can hang
+      # under a backgrounded/CI launch (no TTY, stdin never reaches EOF).
+      # The recorded model_probe_command STRING is left byte-stable (it
+      # documents the logical probe, not the runtime stdin source); only
+      # the actual invocation below detaches stdin.
       model_probe_command="claude --help 2>&1 | grep -oE \"'(opus|sonnet|haiku)'\" | sort -u"
-      candidates="$(claude --help 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | tr -d "'" | sort -u)"
+      candidates="$(claude --help </dev/null 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | tr -d "'" | sort -u)"
       # Prefer opus > sonnet > haiku.
       if printf '%s\n' "$candidates" | grep -qx "opus"; then
         pre_dispatch_model="opus"

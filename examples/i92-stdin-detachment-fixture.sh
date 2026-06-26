@@ -136,15 +136,30 @@ wait "$holder_pid" 2>/dev/null || true
 # the prompt on stdin via the prompt-file redirect, or detaches with
 # `</dev/null`. Anything else is a HANG RISK and fails the guard.
 #
-# We scan the literal external invocations: `"$resolved_realpath" ...`
-# runtime/probe lines. The `python3 ... "$resolved_realpath" ...` line
-# passes the path as a STRING ARG (not an exec) and is excluded.
+# We scan two CLASSES of live external-CLI invocation:
+#
+#   (1) RESOLVED-PATH execs/probes: `"$resolved_realpath" <verb> ...`
+#       (dispatch exec branches, AGY --help/auth probes, --version probe).
+#
+#   (2) BARE-NAME model-resolution / candidate probes: a bare CLI name
+#       (`claude`, `codex`, `gemini`, `agy`, `gpt`, `opencode`) immediately
+#       followed by a probe verb/flag (`--help`, `--version`, `auth`,
+#       `models`, `list`, ...), typically INSIDE a `$( ... )` command
+#       substitution in the `--model auto` resolution block (e.g.
+#       `candidates="$(claude --help ... )"`). The original guard only
+#       covered class (1); the codex Board-C blocker was exactly a class
+#       (2) probe (`claude --help`, no `</dev/null`) that slipped through.
+#
+# The `python3 ... "$resolved_realpath" ...` line passes the path as a
+# STRING ARG (not an exec) and is excluded. `command -v <cli>` and
+# `command -v` lookups do NOT spawn the CLI (PATH lookup only) and are
+# excluded. Comment lines (`#`) and usage/help heredoc text are excluded.
 #
 # Invocations may span multiple physical lines via backslash
 # continuation (codex/gpt `exec`, opencode `run`), so the stdin redirect
-# can live on a LATER line than the `"$resolved_realpath"` token. We
-# therefore assemble each invocation's full LOGICAL line (the start line
-# plus all `\`-continued lines) before checking for a redirect.
+# can live on a LATER line than the CLI token. We therefore assemble each
+# invocation's full LOGICAL line (the start line plus all `\`-continued
+# lines) before checking for a redirect.
 guard_failures=0
 total_guarded=0
 
@@ -162,12 +177,39 @@ guard_report="$(awk '
     if (raw ~ /\\[[:space:]]*$/) { cont = 1; next }
     cont = 0
 
-    # Only logical lines that actually INVOKE the resolved CLI in command
-    # position — token immediately followed by a CLI verb/flag. This skips
-    # helper/predicate references (basename, is_known_..._realpath) and the
-    # python3 line that passes the path as a string arg.
+    # Drop pure comment lines (leading-# logical lines): usage docs and the
+    # recorded model_probe_command STRING are descriptive, not live execs.
+    stripped = logical
+    sub(/^[[:space:]]*/, "", stripped)
+    if (stripped ~ /^#/) { logical=""; next }
+
+    # python3 lines pass any CLI token as a string ARG, not an exec.
     if (logical ~ /python3/) { logical=""; next }
-    if (logical !~ /"\$resolved_realpath" (exec|run|auth|--help|--version|--sandbox|--permission-mode|-p)([[:space:]]|$)/) { logical=""; next }
+
+    is_invocation = 0
+
+    # CLASS 1 — resolved-path exec/probe in command position.
+    if (logical ~ /"\$resolved_realpath" (exec|run|auth|--help|--version|--sandbox|--permission-mode|-p)([[:space:]]|$)/) {
+      is_invocation = 1
+    }
+
+    # CLASS 2 — bare-name model-resolution / candidate probe. A bare CLI
+    # name directly followed by a probe verb/flag. `command -v <cli>` and
+    # the recorded model_probe_command="..." STRING assignment are NOT live
+    # execs and are excluded. We look for the CLI token in command position
+    # (start of line or just after `$(` / `(` / `|` / `&&` / `||` / `;`).
+    if (logical ~ /(^|[(|;&[:space:]]|\$\()(claude|codex|gemini|agy|gpt|opencode)[[:space:]]+(--help|--version|--list|list|models|model|auth|-h|-v)([[:space:]]|$)/) {
+      # Exclude `command -v <cli>` (PATH lookup, does not spawn the CLI).
+      if (logical !~ /command -v[[:space:]]+(claude|codex|gemini|agy|gpt|opencode)/) {
+        # Exclude the recorded descriptive string assignment, which uses an
+        # `=` immediately before the quoted probe string and never runs it.
+        if (logical !~ /model_probe_command="(claude|codex|gemini|agy|gpt|opencode)/) {
+          is_invocation = 1
+        }
+      }
+    }
+
+    if (!is_invocation) { logical=""; next }
 
     # SAFE if the logical command delivers the prompt on stdin (prompt-file
     # redirect) or detaches stdin (</dev/null). Otherwise it is a hang risk.
