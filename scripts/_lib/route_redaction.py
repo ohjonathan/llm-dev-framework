@@ -121,6 +121,55 @@ SECRET_QUERY_KEYS = frozenset({
     "bearer",
 })
 
+# RP-4 route-PROFILE hygiene: profile-shaped secret-bearing key names.
+#
+# `is_secret_key` / SECRET_NAME_* are tuned for ENV-var-name shapes
+# (`*_API_KEY`, `ANTHROPIC_AUTH_TOKEN`) found in command-env / config
+# snapshots. Route PROFILES (`.llm-dev/routes.yaml`) are hand-written operator
+# YAML where a smuggled credential is more likely keyed by a lowercase,
+# config-style name (`api_key:`, `bearer:`, `apiKey:`). Those names are NOT
+# caught by `is_secret_key` (deliberately — they are too generic for the
+# structured env/config scan), so the profile-text scan adds them here. This is
+# additive: it never relaxes the general scanner or the ENV-var-name rules.
+PROFILE_SECRET_KEY_NAMES = frozenset({
+    "access_token",
+    "api_key",
+    "apikey",
+    "auth",
+    "auth_token",
+    "authorization",
+    "bearer",
+    "bearer_token",
+    "client_secret",
+    "credential",
+    "id_token",
+    "password",
+    "passwd",
+    "private_key",
+    "refresh_token",
+    "secret",
+    "secret_key",
+    "session_token",
+    "signature",
+    "token",
+})
+# Profile values that are credential *references*, not raw secrets, and so are
+# allowed after a secret-bearing key: env indirections (`{env:NAME}` /
+# `$ENV{NAME}` / `${NAME}`) and the structured redaction markers. A
+# secret-store URI ref (`vault://...`, `aws-secretsmanager://...`) is allowed by
+# the URL scanner already (no embedded credential), so it is not special-cased
+# here.
+PROFILE_ENV_REF_RE = re.compile(
+    r"^(?:\{env:[A-Z][A-Z0-9_]*\}|\$ENV\{[A-Z][A-Z0-9_]*\}|\$\{[A-Z][A-Z0-9_]*\}|\$[A-Z][A-Z0-9_]*)$"
+)
+# A `key: value` / `key = value` line in route-profile YAML/text. The key is the
+# trailing identifier token before the delimiter (so list-dash and indentation
+# are tolerated), the value is the remainder with surrounding quotes stripped by
+# the caller.
+PROFILE_KV_RE = re.compile(
+    r"(?:^|[\s,{[-])([A-Za-z_][A-Za-z0-9_]*)\s*[:=]\s*(\S.*?)\s*$"
+)
+
 ENDPOINT_FIELD_NAMES = frozenset({
     "endpoint_origin",
     "endpoint_url",
@@ -1281,4 +1330,110 @@ def validate_record_redaction(record, label="record", route_trust=None):
                         suppress_high_entropy=suppress_high_entropy,
                     )
                 )
+    return problems
+
+
+def _is_profile_secret_key(key):
+    """True if a route-profile key name implies a credential value.
+
+    Combines the profile-shaped lowercase config names (PROFILE_SECRET_KEY_NAMES)
+    with the existing ENV-var-name classifier so e.g. ``NEURALWATT_API_KEY`` keyed
+    inline still trips. Non-secret look-alikes (``public_key``, ``cache_key``,
+    ``routing_key``, ``primary_key``) are excluded via the shared NON_SECRET sets.
+    """
+    if not isinstance(key, str):
+        return False
+    normalized = key.strip().lower().replace("-", "_")
+    upper = normalized.upper()
+    if upper in NON_SECRET_NAME_EXACT or NON_SECRET_NAME_SUFFIX_RE.search(upper):
+        return False
+    if normalized in PROFILE_SECRET_KEY_NAMES:
+        return True
+    return is_secret_key(key)
+
+
+def _profile_value_is_credential_ref(value):
+    """True if a profile value is an allowed credential *reference*, not a secret.
+
+    Allowed: env indirections (``{env:NAME}`` / ``$ENV{NAME}`` / ``${NAME}`` /
+    ``$NAME``) and the structured redaction markers. Everything else keyed by a
+    secret-bearing name is treated as a raw secret literal and fails closed.
+    """
+    if not isinstance(value, str):
+        return False
+    stripped = value.strip().strip("'\"")
+    if not stripped:
+        return False
+    if is_redaction_marker(stripped):
+        return True
+    return PROFILE_ENV_REF_RE.match(stripped) is not None
+
+
+def scan_route_profile(routes_yaml_text, label="route profile", mode="strict"):
+    """RP-4: flag raw secrets / secret-bearing endpoints in route-PROFILE text.
+
+    Operates on the *raw text* of a route profile (``.llm-dev/routes.yaml`` or a
+    route-profile artifact) so smuggled credentials are caught even in YAML
+    comments or otherwise-unparsed lines that the structured
+    ``verify-route-profile.py`` walk never reaches. Layered ON TOP of the general
+    scanner — it inherits, and never weakens, the #108 path/SHA exemptions and the
+    token/URL/high-entropy detection in ``scan_text_for_secrets``.
+
+    Flagged (hygiene FAIL / must be redacted before commit):
+      * raw API keys / tokens by shape — ``sk-…``, ``ghp_…``, ``glpat-…``,
+        ``xox?-…``, ``ya29.…``, AWS access keys, JWTs, bearer headers,
+        high-entropy blobs (via ``scan_text_for_secrets``).
+      * a profile-shaped secret-bearing key (``api_key:``, ``bearer:``,
+        ``token:``, ``password:``, …) carrying a raw literal value — even when the
+        value is too short / low-entropy to trip the shape scanners on its own.
+      * secret-bearing endpoint URLs — credentials in userinfo
+        (``https://user:pass@host``) or query string (``…?api_key=…``).
+
+    Allowed (no false positive):
+      * env-refs (``{env:NEURALWATT_API_KEY}`` / ``$ENV{NAME}`` / ``${NAME}``)
+        and redaction markers as credential-key values.
+      * public ``https`` URLs with no embedded credential.
+      * long legitimate nested repo paths and bare git SHAs (inherited #108).
+
+    PROFILE-ONLY: this scans declarative route-profile text. It does NOT touch
+    capability-cache or run-state hygiene (RP-2 + C1, Wave 2). ``mode`` is accepted
+    for caller symmetry; only ``"strict"`` is defined today (any other value is
+    treated as strict — this scan never silently downgrades).
+    """
+    problems = []
+    if not isinstance(routes_yaml_text, str) or not routes_yaml_text:
+        return problems
+    if mode not in ("strict",):
+        # Defensive: an unknown mode must not weaken hygiene — fall through to the
+        # strict scan rather than skip it.
+        mode = "strict"
+
+    # Pass 1: profile-shaped secret-key literals (per line, comment-stripped at the
+    # value level only — a key:value before a `#` still counts, but we never let a
+    # `#`-comment masquerade a raw key as benign).
+    for lineno, raw_line in enumerate(routes_yaml_text.splitlines(), start=1):
+        line = raw_line.rstrip("\n")
+        match = PROFILE_KV_RE.search(line)
+        if not match:
+            continue
+        key, value = match.group(1), match.group(2)
+        # Trim a trailing inline YAML comment from the value when it is clearly a
+        # comment (space + '#'); keep '#' that is part of a token (e.g. URL fragment
+        # / secret-store ref) so we never under-scan.
+        comment = re.search(r"\s+#", value)
+        if comment:
+            value = value[: comment.start()]
+        if _is_profile_secret_key(key) and not _profile_value_is_credential_ref(value):
+            stripped_value = value.strip().strip("'\"")
+            if stripped_value and not is_redaction_marker(stripped_value):
+                problems.append(
+                    f"secret-redaction: route-profile secret-bearing key {key!r} "
+                    f"carries a raw literal value (line {lineno}) in {label}; "
+                    "use an env-ref ({env:NAME}) or secret-store reference"
+                )
+
+    # Pass 2: the general shape/URL/high-entropy scan over the whole profile text.
+    # This is the sole-writer #108 scanner — it already exempts repo-relative
+    # paths, bare git SHAs and safe digests, and flags secret-bearing URLs.
+    problems.extend(scan_text_for_secrets(routes_yaml_text, label))
     return problems

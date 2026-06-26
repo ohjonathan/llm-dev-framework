@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""Executable fixture for V2-RP-4 route-PROFILE secret hygiene.
+
+Exercises ``scan_route_profile`` (scripts/_lib/route_redaction.py) and the
+``verify-route-profile-hygiene.sh`` entrypoint against the route-profile hygiene
+fixtures. Asserts:
+
+  * raw secrets / secret-bearing endpoint URLs fail-closed (hygiene FAIL),
+  * env-refs / public URLs / long nested paths pass clean (no false positive),
+  * inline unit cases for the env-ref forms and the profile secret-key rule,
+  * NO #108 regression: the existing redaction fixture still passes.
+
+PROFILE-ONLY: this fixture covers route-profile text. It does not touch
+capability-cache or run-state hygiene (RP-2 + C1, Wave 2).
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import sys
+from pathlib import Path
+
+from _fixture_lib import bundle_root, run_expect
+
+
+ROOT = bundle_root(__file__)
+VERIFY = ROOT / "scripts" / "verify-route-profile-hygiene.sh"
+FIXTURES = ROOT / "examples" / "route-profile-hygiene-fixtures"
+LIB = ROOT / "scripts" / "_lib" / "route_redaction.py"
+
+
+def _load_route_redaction():
+    spec = importlib.util.spec_from_file_location("_rp4_route_redaction", LIB)
+    mod = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(mod)
+    return mod
+
+
+rr = _load_route_redaction()
+
+
+# (fixture filename, expected_flagged, required diagnostic substrings)
+NEGATIVE_CASES = (
+    ("fail-raw-api-key.yaml", ("sk-token",)),
+    ("fail-bearer-header.yaml", ("bearer token",)),
+    ("fail-api-key-literal.yaml", ("secret-bearing key 'api_key'", "raw literal value")),
+    ("fail-secret-endpoint-url.yaml", ("secret-bearing-url",)),
+    ("fail-userinfo-endpoint-url.yaml", ("secret-bearing-url",)),
+    ("fail-comment-smuggled-secret.yaml", ("github token",)),
+)
+
+POSITIVE_CASES = (
+    "pass-env-refs-and-public-url.yaml",
+    "pass-long-nested-path.yaml",
+)
+
+
+def check_scanner(failures):
+    print("route_redaction.scan_route_profile (unit):")
+    # env-ref forms allowed after a secret-bearing key
+    allowed = [
+        "  api_key: {env:NEURALWATT_API_KEY}",
+        "  apiKey: $ENV{NEURALWATT_API_KEY}",
+        "  api_key: ${NEURALWATT_API_KEY}",
+        "  api_key: <redacted:secret>",
+        "  public_url: https://api.anthropic.com/v1",
+        "  model_id: moonshotai/kimi-k2-instruct",
+        "  ref: vault://kv/data/neuralwatt#api_key",
+    ]
+    for text in allowed:
+        probs = rr.scan_route_profile(text, label="unit-allow")
+        if probs:
+            print(f"  FAIL allow {text!r} -> unexpectedly flagged: {probs}")
+            failures.append(f"unit-allow:{text!r}")
+        else:
+            print(f"  PASS allow {text.strip()}")
+
+    # raw literals / secret shapes must be flagged
+    flagged = [
+        ("  api_key: abcd1234efgh5678", "secret-bearing key 'api_key'"),
+        ("  password: hunter2-not-a-ref", "secret-bearing key 'password'"),
+        ("  token: rawtokenvalue123", "secret-bearing key 'token'"),
+        ("  secret_store: sk-live-1234567890abcdef", "sk-token"),
+        ("  url: https://user:pass@host/v1", "secret-bearing-url"),
+    ]
+    for text, needle in flagged:
+        probs = rr.scan_route_profile(text, label="unit-flag")
+        joined = " | ".join(probs)
+        if probs and needle in joined:
+            print(f"  PASS flag  {text.strip()}")
+        else:
+            print(f"  FAIL flag  {text!r} -> {probs} (wanted {needle!r})")
+            failures.append(f"unit-flag:{text!r}")
+
+    # mode must never silently downgrade
+    probs = rr.scan_route_profile("  api_key: rawliteralvalue", label="unit", mode="lenient")
+    if probs:
+        print("  PASS unknown-mode falls through to strict")
+    else:
+        print("  FAIL unknown-mode downgraded hygiene")
+        failures.append("unit-mode-downgrade")
+
+
+def check_fixtures(failures):
+    print("scan_route_profile over fixtures:")
+    for name, needles in NEGATIVE_CASES:
+        text = (FIXTURES / name).read_text(encoding="utf-8")
+        probs = rr.scan_route_profile(text, label=name)
+        joined = " | ".join(probs)
+        ok = bool(probs) and all(n in joined for n in needles)
+        if ok:
+            print(f"  PASS (flagged) {name}")
+        else:
+            print(f"  FAIL {name} -> {probs} (wanted all of {needles})")
+            failures.append(f"scan:{name}")
+    for name in POSITIVE_CASES:
+        text = (FIXTURES / name).read_text(encoding="utf-8")
+        probs = rr.scan_route_profile(text, label=name)
+        if not probs:
+            print(f"  PASS (clean)   {name}")
+        else:
+            print(f"  FAIL {name} -> unexpectedly flagged: {probs}")
+            failures.append(f"scan:{name}")
+
+
+def check_verifier(failures):
+    print("verify-route-profile-hygiene.sh (exit codes):")
+    for name, _ in NEGATIVE_CASES:
+        run_expect(
+            ["bash", str(VERIFY), str(FIXTURES / name)],
+            1,
+            f"reject {name}",
+            failures,
+        )
+    for name in POSITIVE_CASES:
+        run_expect(
+            ["bash", str(VERIFY), str(FIXTURES / name)],
+            0,
+            f"accept {name}",
+            failures,
+        )
+
+
+def check_no_108_regression(failures):
+    print("no-#108-regression (existing redaction fixture):")
+    redaction_fixture = ROOT / "examples" / "model-routing-redaction-fixture.py"
+    run_expect(
+        [sys.executable, str(redaction_fixture)],
+        0,
+        "model-routing-redaction-fixture.py (#108 wall intact)",
+        failures,
+    )
+
+
+def main():
+    failures: list[str] = []
+    check_scanner(failures)
+    check_fixtures(failures)
+    check_verifier(failures)
+    check_no_108_regression(failures)
+    if failures:
+        print(f"\nroute-profile-hygiene-fixture: FAILED ({len(failures)})")
+        for f in failures:
+            print(f"  - {f}")
+        return 1
+    print("\nroute-profile-hygiene-fixture: OK")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
