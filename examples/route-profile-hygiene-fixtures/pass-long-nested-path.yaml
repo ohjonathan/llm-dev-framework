@@ -1,0 +1,46 @@
+# RP-4 profile-hygiene POSITIVE fixture: the OpenCode long-path high-entropy
+# gotcha. A long legitimate nested repo path and a bare git SHA in profile
+# comments must NOT false-positive. This confirms the profile scan inherits the
+# #108 path/SHA exemptions (the raw-text scan delegates to scan_text_for_secrets).
+schema_version: 1
+profile_id: rp4-pass-long-nested-path
+created_by:
+  actor_type: operator
+  id: local-operator
+# provenance: derived from docs/v2/specs/v2-wave0-schema-homes-and-fk-reconciliation-spec.md
+# baselined onto commit 4456713678d871c622700c1c056c701bdc4f5195
+updated_at: 2026-06-26T00:00:00Z
+enabled_families:
+  - glm
+routes:
+  - route_id: glm-neuralwatt-opencode
+    family: glm
+    serving_provider: neuralwatt
+    execution_cli: opencode
+    wire_protocol: openai-compatible
+    # see scripts/_lib/route_redaction.py and examples/route-profile-hygiene-fixtures/pass-long-nested-path.yaml
+    model_policy:
+      mode: auto
+    failure_policy:
+      mode: halt-and-ask
+      cross_family_boundary: forbid
+      cross_provider_boundary: forbid
+      cross_trust_boundary: forbid
+    credential_refs:
+      env:
+        - name: NEURALWATT_API_KEY
+    endpoint_origin:
+      mode: redacted
+      label: neuralwatt
+      hash: sha256:3333333333333333333333333333333333333333333333333333333333333333
+    execution_risk:
+      workspace_access: read-only
+      network_access: provider-egress
+      shell_permissions: sandboxed
+      secret_path_access: secret-store-refs
+      sandbox_policy: external-cli-sandbox
+preferences:
+  family_defaults:
+    - family: glm
+      route_order:
+        - glm-neuralwatt-opencode

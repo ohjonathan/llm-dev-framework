@@ -121,6 +121,98 @@ SECRET_QUERY_KEYS = frozenset({
     "bearer",
 })
 
+# RP-4 route-PROFILE hygiene: profile-shaped secret-bearing key names.
+#
+# `is_secret_key` / SECRET_NAME_* are tuned for ENV-var-name shapes
+# (`*_API_KEY`, `ANTHROPIC_AUTH_TOKEN`) found in command-env / config
+# snapshots. Route PROFILES (`.llm-dev/routes.yaml`) are hand-written operator
+# YAML where a smuggled credential is more likely keyed by a lowercase,
+# config-style name (`api_key:`, `bearer:`, `apiKey:`). Those names are NOT
+# caught by `is_secret_key` (deliberately — they are too generic for the
+# structured env/config scan), so the profile-text scan adds them here. This is
+# additive: it never relaxes the general scanner or the ENV-var-name rules.
+PROFILE_SECRET_KEY_NAMES = frozenset({
+    "access_token",
+    "api_key",
+    "apikey",
+    "auth",
+    "auth_token",
+    "authorization",
+    "bearer",
+    "bearer_token",
+    "client_secret",
+    "credential",
+    "id_token",
+    "password",
+    "passwd",
+    "private_key",
+    "refresh_token",
+    "secret",
+    "secret_key",
+    "session_token",
+    "signature",
+    "token",
+})
+# Profile values that are credential *references*, not raw secrets, and so are
+# allowed after a secret-bearing key: env indirections (`{env:NAME}` /
+# `$ENV{NAME}` / `${NAME}`) and the structured redaction markers. A
+# secret-store URI ref (`vault://...`, `aws-secretsmanager://...`) is allowed by
+# the URL scanner already (no embedded credential), so it is not special-cased
+# here.
+PROFILE_ENV_REF_RE = re.compile(
+    r"^(?:\{env:[A-Z][A-Z0-9_]*\}|\$ENV\{[A-Z][A-Z0-9_]*\}|\$\{[A-Z][A-Z0-9_]*\}|\$[A-Z][A-Z0-9_]*)$"
+)
+# Separators that ``_is_profile_secret_key`` folds to ``_`` when normalizing a key
+# name, and the corresponding regex character class for the key token. These two
+# constants are the single source of truth that keeps PROFILE_KV_RE's key capture
+# and the normalizer's domain in lock-step: the regex captures EXACTLY the
+# characters the normalizer is prepared to fold, so no key-name formatting (bare,
+# quoted, hyphenated, dotted, or any mix) can be captured as a different token than
+# the one the normalizer matches. ``-`` is placed last in the class so it is a
+# literal, not a range.
+PROFILE_KEY_NORMALIZE_SEPARATORS = ("-", ".")
+PROFILE_KEY_TOKEN_CHARS = r"A-Za-z0-9_.-"
+_PROFILE_KEY_TOKEN = r"[A-Za-z_][" + PROFILE_KEY_TOKEN_CHARS + r"]*"
+# A `key: value` / `key = value` line in route-profile YAML/text. The key is the
+# FULL key token before the delimiter (so list-dash and indentation are tolerated),
+# the value is the remainder with surrounding quotes stripped by the caller.
+#
+# KEY-TOKEN DOMAIN (class fix, RP-4 D.4 r2): the captured key token spans the SAME
+# character class (`_PROFILE_KEY_TOKEN` over `PROFILE_KEY_TOKEN_CHARS`) that
+# `_is_profile_secret_key` normalizes over — letters, digits, `_`, `-`, `.` — and
+# the FULL token is captured (never truncated at a `-`/`.`). This closes the whole
+# class of hyphenated/dotted-alias bypasses (`api-key:`, `api.key:`, quoted
+# `"api-key":` / `'api-key':`, comment-smuggled `# api-key:`) in ONE fix rather
+# than chasing individual variants: each parses to the full token (`api-key` /
+# `api.key`), which the normalizer folds to `api_key` and flags identically to the
+# bare `api_key:` form. The earlier `[A-Za-z0-9_]`-only capture truncated
+# `api-key` at the hyphen (the leading boundary even consumed the `-`), yielding a
+# non-secret trailing `key` token — the regex and normalizer disagreed; now they
+# agree by construction. `-` is removed from the leading boundary so a hyphenated
+# key is never split.
+#
+# QUOTED keys are matched as well as bare ones: `"api_key": v` / `'api-key': v`
+# (and the comment-smuggled `# "api_key": v` variant, since the leading boundary
+# tolerates the `#`-comment prefix's whitespace) are captured exactly like the
+# bare form. The captured group is always the unquoted key token, so
+# `_is_profile_secret_key` and the diagnostic see the same key name regardless of
+# quoting. The closing quote is anchored to the opening quote via a backreference
+# so a half-quoted shape never swallows the delimiter.
+PROFILE_KV_RE = re.compile(
+    r"(?:^|[\s,{[])"
+    r"(?:"
+    r"([\"'])(" + _PROFILE_KEY_TOKEN + r")\1"  # quoted key: "api-key" / 'api.key'
+    r"|"
+    r"(" + _PROFILE_KEY_TOKEN + r")"           # bare key token (incl. -/.)
+    r")"
+    r"\s*[:=]\s*(\S.*?)\s*$"
+)
+# Group indices for PROFILE_KV_RE: 1=opening quote (or None), 2=quoted key name,
+# 3=bare key name, 4=value. Exactly one of group 2 / group 3 is populated.
+_PROFILE_KV_QUOTED_KEY_GROUP = 2
+_PROFILE_KV_BARE_KEY_GROUP = 3
+_PROFILE_KV_VALUE_GROUP = 4
+
 ENDPOINT_FIELD_NAMES = frozenset({
     "endpoint_origin",
     "endpoint_url",
@@ -1281,4 +1373,210 @@ def validate_record_redaction(record, label="record", route_trust=None):
                         suppress_high_entropy=suppress_high_entropy,
                     )
                 )
+    return problems
+
+
+def _is_profile_secret_key(key):
+    """True if a route-profile key name implies a credential value.
+
+    Combines the profile-shaped lowercase config names (PROFILE_SECRET_KEY_NAMES)
+    with the existing ENV-var-name classifier so e.g. ``NEURALWATT_API_KEY`` keyed
+    inline still trips. Non-secret look-alikes (``public_key``, ``cache_key``,
+    ``routing_key``, ``primary_key``) are excluded via the shared NON_SECRET sets.
+
+    NORMALIZATION DOMAIN (must stay in lock-step with ``PROFILE_KV_RE``'s key
+    capture, see ``PROFILE_KEY_NORMALIZE_SEPARATORS`` / ``PROFILE_KEY_TOKEN_CHARS``):
+    case-folds and treats ``-`` and ``.`` as separators equivalent to ``_``, so
+    ``api-key``, ``api.key`` and ``api_key`` all normalize to ``api_key`` and match
+    identically. The root cause of the earlier round-2 bypass was that the regex's
+    key class and this normalizer disagreed (the regex captured a narrower
+    character class than the normalizer folded over), so a hyphenated/dotted alias
+    parsed to a different — non-secret — trailing token. They are now derived from
+    the same separator/character-class constants.
+    """
+    if not isinstance(key, str):
+        return False
+    normalized = key.strip().lower()
+    for separator in PROFILE_KEY_NORMALIZE_SEPARATORS:
+        normalized = normalized.replace(separator, "_")
+    upper = normalized.upper()
+    if upper in NON_SECRET_NAME_EXACT or NON_SECRET_NAME_SUFFIX_RE.search(upper):
+        return False
+    if normalized in PROFILE_SECRET_KEY_NAMES:
+        return True
+    return is_secret_key(normalized)
+
+
+def _profile_flow_scalar(value):
+    """Trim a captured value to its own scalar when it sits inside a flow mapping.
+
+    The per-line scan-all (see ``scan_route_profile`` Pass 1) re-parses every
+    ``key:value`` pair, including those inside YAML flow mappings
+    (``{ api_key: {env:NAME} }``). The value the regex captures for such an inner
+    pair runs to end-of-line and therefore drags in the flow-mapping tail — the
+    closing ``}``/``]`` and any sibling pairs after a ``,``
+    (``"{env:NAME}" }`` / ``${A}, api_key: …``). Left untrimmed this would make a
+    legitimate flow-mapping env-ref look like a raw literal (false positive).
+
+    Return the value up to the first TOP-LEVEL flow delimiter (``,`` ``}`` ``]``),
+    honoring ``{}``/``[]`` nesting opened *inside* the value so an env-ref's own
+    braces (``{env:NAME}``) are kept whole, and skipping delimiters inside a quoted
+    scalar. A plain (non-flow) value with no top-level flow delimiter is returned
+    unchanged. Trimming can only SHORTEN the value, so it never unflags a raw
+    literal — a secret before a top-level ``,``/``}`` is still a raw literal — it
+    only strips flow punctuation so an allowed env-ref is recognized.
+    """
+    if not isinstance(value, str):
+        return value
+    depth = 0
+    quote = None
+    out = []
+    for ch in value:
+        if quote is not None:
+            out.append(ch)
+            if ch == quote:
+                quote = None
+            continue
+        if ch in ("'", '"'):
+            quote = ch
+            out.append(ch)
+            continue
+        if ch in "{[":
+            depth += 1
+            out.append(ch)
+            continue
+        if ch in "}]":
+            if depth == 0:
+                break
+            depth -= 1
+            out.append(ch)
+            continue
+        if ch == "," and depth == 0:
+            break
+        out.append(ch)
+    return "".join(out)
+
+
+def _profile_value_is_credential_ref(value):
+    """True if a profile value is an allowed credential *reference*, not a secret.
+
+    Allowed: env indirections (``{env:NAME}`` / ``$ENV{NAME}`` / ``${NAME}`` /
+    ``$NAME``) and the structured redaction markers. Everything else keyed by a
+    secret-bearing name is treated as a raw secret literal and fails closed.
+    """
+    if not isinstance(value, str):
+        return False
+    stripped = value.strip().strip("'\"")
+    if not stripped:
+        return False
+    if is_redaction_marker(stripped):
+        return True
+    return PROFILE_ENV_REF_RE.match(stripped) is not None
+
+
+def scan_route_profile(routes_yaml_text, label="route profile", mode="strict"):
+    """RP-4: flag raw secrets / secret-bearing endpoints in route-PROFILE text.
+
+    Operates on the *raw text* of a route profile (``.llm-dev/routes.yaml`` or a
+    route-profile artifact) so smuggled credentials are caught even in YAML
+    comments or otherwise-unparsed lines that the structured
+    ``verify-route-profile.py`` walk never reaches. Layered ON TOP of the general
+    scanner — it inherits, and never weakens, the #108 path/SHA exemptions and the
+    token/URL/high-entropy detection in ``scan_text_for_secrets``.
+
+    Flagged (hygiene FAIL / must be redacted before commit):
+      * raw API keys / tokens by shape — ``sk-…``, ``ghp_…``, ``glpat-…``,
+        ``xox?-…``, ``ya29.…``, AWS access keys, JWTs, bearer headers,
+        high-entropy blobs (via ``scan_text_for_secrets``).
+      * a profile-shaped secret-bearing key (``api_key:``, ``bearer:``,
+        ``token:``, ``password:``, …) carrying a raw literal value — even when the
+        value is too short / low-entropy to trip the shape scanners on its own.
+      * secret-bearing endpoint URLs — credentials in userinfo
+        (``https://user:pass@host``) or query string (``…?api_key=…``).
+
+    Allowed (no false positive):
+      * env-refs (``{env:NEURALWATT_API_KEY}`` / ``$ENV{NAME}`` / ``${NAME}``)
+        and redaction markers as credential-key values.
+      * public ``https`` URLs with no embedded credential.
+      * long legitimate nested repo paths and bare git SHAs (inherited #108).
+
+    PROFILE-ONLY: this scans declarative route-profile text. It does NOT touch
+    capability-cache or run-state hygiene (RP-2 + C1, Wave 2). ``mode`` is accepted
+    for caller symmetry; only ``"strict"`` is defined today (any other value is
+    treated as strict — this scan never silently downgrades).
+    """
+    problems = []
+    if not isinstance(routes_yaml_text, str) or not routes_yaml_text:
+        return problems
+    if mode not in ("strict",):
+        # Defensive: an unknown mode must not weaken hygiene — fall through to the
+        # strict scan rather than skip it.
+        mode = "strict"
+
+    # Pass 1: profile-shaped secret-key literals.
+    #
+    # SCAN-ALL-MATCHES (D.4 r3, codex Board-D round-3 class fix): a line may carry
+    # MORE THAN ONE `key:value` pair — a later secret-bearing key can hide behind a
+    # non-secret one in an inline YAML comment (`description: clean # api_key: …`), a
+    # comment-only line (`# operator note: api_key: …`), or a flow mapping
+    # (`refs: { api_key: … }`). The earlier single ``PROFILE_KV_RE.search(line)``
+    # examined ONLY the first pair, so the first key's value swallowed the rest of
+    # the line (it is EOL-anchored) and any shadowed `api_key:` literal was never
+    # checked — a whole line-shadowing bypass class. We now evaluate EVERY pair on
+    # the line: re-search from just past each matched KEY (not past its value), so a
+    # pair embedded inside a prior pair's value is re-parsed and tested in turn.
+    #
+    # The value-capture regex is left UNCHANGED (frozen semantics): the first pair on
+    # a line still captures its full to-EOL value exactly as before, so env-refs,
+    # spaced values, and URLs are unaffected. Extra pairs surfaced by the re-scan are
+    # gated by ``_is_profile_secret_key`` just like the first, so non-secret
+    # fragments (`https://…` re-parsing `https:` as a "key", `env:` inside
+    # `{env:NAME}`) never false-positive. A secret-key token that is NOT preceded by
+    # a match boundary (e.g. `…#api_key` glued to a URL with no separating space) is
+    # not re-parsed as a key, so legitimate secret-store refs stay clean.
+    for lineno, raw_line in enumerate(routes_yaml_text.splitlines(), start=1):
+        line = raw_line.rstrip("\n")
+        pos = 0
+        line_len = len(line)
+        while pos <= line_len:
+            match = PROFILE_KV_RE.search(line, pos)
+            if not match:
+                break
+            quoted = match.group(_PROFILE_KV_QUOTED_KEY_GROUP)
+            key = quoted or match.group(_PROFILE_KV_BARE_KEY_GROUP)
+            value = match.group(_PROFILE_KV_VALUE_GROUP)
+            # Advance the scan cursor to just past THIS pair's key (never past its
+            # value) so a shadowed `key:value` inside the value is re-examined next
+            # iteration. Guard with +1 so a zero-width / boundary match always makes
+            # forward progress and the loop terminates.
+            if quoted is not None:
+                key_end = match.end(_PROFILE_KV_QUOTED_KEY_GROUP)
+            else:
+                key_end = match.end(_PROFILE_KV_BARE_KEY_GROUP)
+            pos = max(key_end, match.start() + 1)
+            # When this pair sits inside a YAML flow mapping, the captured value
+            # drags in the flow tail (closing `}`/`]` and sibling pairs after `,`).
+            # Trim to this pair's own scalar so a flow-mapping env-ref is recognized
+            # as a credential ref (no false positive) while a raw flow literal still
+            # reads as a raw literal. No-op for plain to-EOL values.
+            value = _profile_flow_scalar(value)
+            # Trim a trailing inline YAML comment from the value when it is clearly a
+            # comment (space + '#'); keep '#' that is part of a token (e.g. URL
+            # fragment / secret-store ref) so we never under-scan.
+            comment = re.search(r"\s+#", value)
+            if comment:
+                value = value[: comment.start()]
+            if _is_profile_secret_key(key) and not _profile_value_is_credential_ref(value):
+                stripped_value = value.strip().strip("'\"")
+                if stripped_value and not is_redaction_marker(stripped_value):
+                    problems.append(
+                        f"secret-redaction: route-profile secret-bearing key {key!r} "
+                        f"carries a raw literal value (line {lineno}) in {label}; "
+                        "use an env-ref ({env:NAME}) or secret-store reference"
+                    )
+
+    # Pass 2: the general shape/URL/high-entropy scan over the whole profile text.
+    # This is the sole-writer #108 scanner — it already exempts repo-relative
+    # paths, bare git SHAs and safe digests, and flags secret-bearing URLs.
+    problems.extend(scan_text_for_secrets(routes_yaml_text, label))
     return problems

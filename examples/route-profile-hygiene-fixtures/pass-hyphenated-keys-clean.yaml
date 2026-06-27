@@ -1,0 +1,58 @@
+# RP-4 profile-hygiene POSITIVE fixture (D.4 r2 class-fix false-positive guard):
+# the widened key-token domain (`-`/`.` now captured) must NOT over-flag. A
+# hyphenated/dotted secret-bearing key whose value is a proper credential
+# REFERENCE (env-ref / redaction marker) is clean, and hyphenated/dotted
+# NON-secret look-alike keys (`public-key`, `cache.key`, `routing-key`) carrying
+# ordinary values are clean. This proves the class fix tightened the regex to the
+# normalizer's domain WITHOUT relaxing the non-secret exclusions or the
+# credential-ref allowance.
+schema_version: 1
+profile_id: rp4-pass-hyphenated-keys-clean
+created_by:
+  actor_type: operator
+  id: local-operator
+updated_at: 2026-06-26T00:00:00Z
+enabled_families:
+  - glm
+routes:
+  - route_id: glm-neuralwatt-opencode
+    family: glm
+    serving_provider: neuralwatt
+    execution_cli: opencode
+    wire_protocol: openai-compatible
+    model_policy:
+      mode: auto
+    failure_policy:
+      mode: halt-and-ask
+      cross_family_boundary: forbid
+      cross_provider_boundary: forbid
+      cross_trust_boundary: forbid
+    credential_refs:
+      # hyphenated secret key with an env-ref value (allowed reference)
+      api-key: "{env:NEURALWATT_API_KEY}"
+      # dotted secret key with an env-ref value (allowed reference)
+      auth.token: ${NEURALWATT_API_KEY}
+      # hyphenated secret key with a structured redaction marker (allowed)
+      bearer-token: <redacted:secret>
+    non_secret_metadata:
+      # hyphenated NON-secret look-alike keys carrying ordinary values
+      public-key: somepublicvalue
+      routing-key: glm-queue
+      cache.key: dedup-2026-06-26
+      public_url: https://api.anthropic.com/v1
+      model_id: moonshotai/kimi-k2-instruct
+    endpoint_origin:
+      mode: redacted
+      label: neuralwatt
+      hash: sha256:7777777777777777777777777777777777777777777777777777777777777777
+    execution_risk:
+      workspace_access: read-only
+      network_access: provider-egress
+      shell_permissions: sandboxed
+      secret_path_access: secret-store-refs
+      sandbox_policy: external-cli-sandbox
+preferences:
+  family_defaults:
+    - family: glm
+      route_order:
+        - glm-neuralwatt-opencode

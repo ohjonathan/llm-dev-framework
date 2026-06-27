@@ -1,0 +1,42 @@
+# RP-4 profile-hygiene NEGATIVE fixture: a raw API key literal in a route
+# profile must fail-closed. Keyed by a profile-shaped secret name AND the value
+# is a recognizable `sk-` token shape.
+schema_version: 1
+profile_id: rp4-fail-raw-api-key
+created_by:
+  actor_type: operator
+  id: local-operator
+updated_at: 2026-06-26T00:00:00Z
+enabled_families:
+  - glm
+routes:
+  - route_id: glm-neuralwatt-opencode
+    family: glm
+    serving_provider: neuralwatt
+    execution_cli: opencode
+    wire_protocol: openai-compatible
+    model_policy:
+      mode: auto
+    failure_policy:
+      mode: halt-and-ask
+      cross_family_boundary: forbid
+      cross_provider_boundary: forbid
+      cross_trust_boundary: forbid
+    credential_refs:
+      # leaked raw key — must be an {env:NAME} or secret_store ref instead
+      api_key: sk-live-9f8e7d6c5b4a39281706abcdef012345
+    endpoint_origin:
+      mode: redacted
+      label: neuralwatt
+      hash: sha256:5555555555555555555555555555555555555555555555555555555555555555
+    execution_risk:
+      workspace_access: read-only
+      network_access: provider-egress
+      shell_permissions: sandboxed
+      secret_path_access: secret-store-refs
+      sandbox_policy: external-cli-sandbox
+preferences:
+  family_defaults:
+    - family: glm
+      route_order:
+        - glm-neuralwatt-opencode
