@@ -136,10 +136,15 @@ fi
 # --------------------------------------------------------------------
 # Comment-aware mode (issue #91).
 #
-# git grep -nE prints `path:line:content`. We re-evaluate each matched
-# line in Python: a line is KEPT iff the pattern still matches in the
-# line's CODE REGION (the source with any UNAMBIGUOUS comment tail
-# removed). Lines whose ONLY match lay in a comment tail are dropped.
+# git grep -nE prints `path:line:content`. The Python helper computes
+# each matched line's CODE REGION (the source with any UNAMBIGUOUS comment
+# tail removed) and re-tests the ORIGINAL gate pattern against that code
+# region using the SAME engine the gate fired under (`grep -E`, POSIX
+# ERE) — NOT Python `re`. A line is KEPT iff the code region still matches;
+# lines whose ONLY match lay in a comment tail are dropped. Using the
+# gate's own engine for the re-test removes the ERE-vs-Python-`re` dialect
+# gap, so POSIX bracket classes (`[[:space:]]`, `[[:alpha:]]`, …) can no
+# longer cause a real code hit to be suppressed by a same-line comment.
 #
 # git grep exits 1 when there are no matches; in that case there is
 # nothing to post-filter and we propagate exit 1 (scope-lock intact).

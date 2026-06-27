@@ -12,12 +12,21 @@ PROVABLY comment-only is dropped.
 The single hard invariant (Board F charter, ABSOLUTE): comment/prose can
 NEVER suppress a genuine code-only gate hit. This module is therefore
 written to the safe rule "when in doubt, COUNT it" — a line is dropped
-ONLY when (a) the pattern provably matches the original line as code we
-can re-test in this engine AND (b) the pattern does NOT match the line's
-code region. Any ambiguity — a ``#`` that might be mid-token / parameter
-expansion / inside a string or here-doc, an unterminated ``/* …`` block,
-a regex dialect the re-test engine cannot evaluate (POSIX classes, etc.)
-— is resolved by KEEPING the line. We fail TOWARD firing the gate.
+ONLY when the pattern does NOT match the line's CODE REGION under the
+SAME regex engine the gate uses. Any ambiguity — a ``#`` that might be
+mid-token / parameter expansion / inside a string or here-doc, an
+unterminated ``/* …`` block, or a re-test engine that errors for any
+reason — is resolved by KEEPING the line. We fail TOWARD firing the gate.
+
+ENGINE PARITY (D.4 round 2): the decision "does the gate pattern still
+match the CODE REGION?" is evaluated with the SAME engine the gate fires
+under — POSIX ERE via ``grep -E`` — NOT Python ``re``. The gate is
+``git grep -E``; Python ``re`` is a DIFFERENT dialect that mis-handles
+POSIX bracket classes (``[[:space:]]``, ``[[:alpha:]]``, …): it parses
+``[[:space:]]`` as the char set ``[:space]`` and so DISAGREES with the
+gate about what the code region matches. Re-testing with ``grep -E``
+eliminates that dialect gap entirely. If ``grep`` is unavailable or
+errors for any reason, we KEEP the line (safe rule — never drop).
 
 Multi-line state is tracked per file: shell here-doc bodies (``<<EOF`` …
 ``EOF``), Python triple-quoted string regions (``'''`` / ``\"\"\"``), and
@@ -49,8 +58,9 @@ Exit codes:
 import argparse
 import os
 import re
+import shutil
+import subprocess
 import sys
-import warnings
 
 
 # Per-language comment configuration.
@@ -448,6 +458,60 @@ def precompute_line_states(path, lang):
     return states
 
 
+def _resolve_grep():
+    """Return an argv prefix for a POSIX-ERE ``grep -E`` re-test, or None.
+
+    We re-test the CODE REGION with the SAME engine the gate fires under
+    (POSIX ERE), so the decision can never disagree with ``git grep -E``
+    about whether the code region matches. Prefer ``grep`` (BSD/GNU both
+    accept ``-E`` for ERE). Returns None if no ``grep`` is on PATH, in
+    which case the caller falls back to the safe rule (keep every line).
+    """
+    grep = shutil.which("grep")
+    if grep:
+        return [grep, "-E"]
+    return None
+
+
+def ere_matches(grep_argv, pattern, text):
+    """Return True iff ``pattern`` (POSIX ERE) matches ``text`` under the
+    SAME engine the gate uses (``grep -E``).
+
+    This is the crux of the D.4 round-2 fix: the code-region re-test runs
+    through ``grep -E`` rather than Python ``re`` so POSIX bracket classes
+    (``[[:space:]]``, ``[[:alpha:]]``, ``[[:digit:]]``, …) evaluate exactly
+    as ``git grep -E`` evaluated them when the gate fired.
+
+    The pattern is passed via ``-e`` so a pattern beginning with ``-`` is
+    not mistaken for an option; the text is fed on stdin and grep runs
+    with ``-q`` (quiet) so we read only its exit status:
+        rc 0  -> match     -> True
+        rc 1  -> no match  -> False
+        rc>=2 -> grep error (bad pattern, etc.)
+    On ANY error path (rc>=2, grep missing, OS error, timeout) we raise so
+    the caller applies the safe rule and KEEPS the line — we never let a
+    re-test failure drop a line.
+    """
+    if grep_argv is None:
+        raise RuntimeError("no grep -E engine available for code-region re-test")
+    # `text` is a single physical line; feed it as one line on stdin.
+    proc = subprocess.run(
+        grep_argv + ["-q", "-e", pattern, "--"],
+        input=text + "\n",
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        text=True,
+        timeout=30,
+    )
+    if proc.returncode == 0:
+        return True
+    if proc.returncode == 1:
+        return False
+    raise RuntimeError(
+        "grep -E re-test errored (rc=%d) for pattern" % proc.returncode
+    )
+
+
 def main(argv):
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument("--pattern", required=True)
@@ -456,24 +520,14 @@ def main(argv):
     except SystemExit:
         return 2
 
-    # Compile the pattern for the code-region re-test AND a full-line
-    # pre-test. If Python `re` cannot compile the pattern at all (e.g. a
-    # POSIX class `[[:space:]]` that git-grep's ERE accepts but Python
-    # `re` does not), we CANNOT prove any match is comment-only → keep
-    # every line (fail toward counting). rx is None in that case.
-    #
-    # Some ERE constructs compile in Python `re` but warn (a POSIX class
-    # like `[[:space:]]` is parsed as a "possible nested set" and emits a
-    # FutureWarning while NOT matching whitespace). We silence that warn
-    # — the warning text on stderr is noise; the full-line pre-test below
-    # is what actually keeps such lines (the compiled regex simply won't
-    # match the real content, so the pre-test fails and we keep, count).
-    try:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            rx = re.compile(args.pattern)
-    except re.error:
-        rx = None
+    # The code-region re-test runs through `grep -E` (the SAME engine the
+    # gate fires under), NOT Python `re`. This eliminates the ERE-vs-`re`
+    # dialect gap that previously mis-decided POSIX-class patterns like
+    # `family:[[:space:]]*agy` (Python `re` parses `[[:space:]]` as the
+    # char set `[:space]` and disagrees with git-grep about the match).
+    # If no `grep` is on PATH, grep_argv is None and the safe rule below
+    # keeps every line (fail toward counting).
+    grep_argv = _resolve_grep()
 
     survived = 0
     saw_any = False
@@ -529,31 +583,24 @@ def main(argv):
         # the file scan proved is active coming into this line.
         code_region, _block_after = find_code_region(content, lang, in_block)
 
-        # SAFE-RULE DECISION. Drop the line ONLY when we can PROVE the
-        # match was comment-only:
-        #   keep  iff  rx is None              (dialect we can't re-test)
-        #         OR   rx matches code_region  (real code/string hit)
-        #         OR   NOT rx.search(full line)(can't even prove the
-        #              pattern matches as Python re → can't prove
-        #              comment-only → keep)
-        #   drop  iff  rx matches the FULL original line   (provably
-        #              re-testable + present) AND rx does NOT match the
-        #              code region (the only occurrence was in a comment)
-        keep = True
-        if rx is not None:
-            with warnings.catch_warnings():
-                warnings.simplefilter("ignore")
-                if rx.search(code_region):
-                    keep = True
-                elif rx.search(content):
-                    # Pattern is re-testable and present on the full line,
-                    # but absent from the code region → comment-only.
-                    keep = False
-                else:
-                    # Pattern does not match the full line under Python re
-                    # (dialect mismatch / engine disagreement). We cannot
-                    # prove the match was comment-only → keep (count).
-                    keep = True
+        # SAFE-RULE DECISION (engine parity). Re-test the ORIGINAL gate
+        # pattern against the CODE REGION using the SAME engine the gate
+        # fired under (`grep -E`, POSIX ERE) — never Python `re`. KEEP the
+        # line iff the code region STILL matches; drop it only when the
+        # code region provably does NOT match (the occurrence was in a
+        # comment tail). Any engine failure — grep missing, OS error,
+        # timeout, or a pattern grep rejects — is resolved by KEEPING the
+        # line (fail toward counting; never suppress a real code hit).
+        #
+        # Because the re-test uses the gate's own engine, POSIX bracket
+        # classes (`[[:space:]]`, `[[:alpha:]]`, `[[:digit:]]`, …) now
+        # evaluate identically to the gate: a real code-region hit can no
+        # longer be dropped due to a Python-`re`-vs-ERE dialect mismatch.
+        try:
+            keep = ere_matches(grep_argv, args.pattern, code_region)
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
+            # Re-test could not be performed/decided → safe rule: COUNT.
+            keep = True
 
         if keep:
             sys.stdout.write(line + "\n")

@@ -116,6 +116,33 @@ printf '  family: agy\n' >"$repo/posixclass.sh"
 # real code hit after the close counts.
 printf '/* octokit opens here\nstill octokit inside block\n*/ octokit_call()\n' >"$repo/mlblock.js"
 
+# --- D.4 ROUND 2: codex+glm POSIX-class SAME-LINE-COMMENT suppression ---
+# Root cause: the round-1 parser re-tested the code region with Python
+# `re`, which mis-handles POSIX bracket classes (`[[:space:]]` parses as
+# the char set `[:space]`). A real CODE hit found by `git grep -E` was
+# dropped when a same-line comment also contained a string the broken
+# Python class happened to match. The fix re-tests the code region with
+# the SAME engine the gate uses (`grep -E`), so these all preserve.
+
+# (D.4r2-1) codex's EXACT repro. `family: agy` is real code; the trailing
+# comment `# family:sagy` is the only thing Python `re`'s broken
+# `[[:space:]]` class matched. The CODE region `family: agy` still matches
+# under `grep -E`, so the line MUST be kept (rc=0).
+printf 'family: agy  # family:sagy\n' >"$repo/posix-sameline.sh"
+
+# (D.4r2-2) `[[:alpha:]]` real code hit with a trailing comment. The code
+# region `role = admin` matches; keep (rc=0).
+printf 'role = admin  # role: guest\n' >"$repo/posix-alpha.py"
+
+# (D.4r2-3) `[[:digit:]]` real code hit with a trailing comment. The code
+# region `port = 8080` matches; keep (rc=0).
+printf 'port = 8080  # port=00\n' >"$repo/posix-digit.py"
+
+# (D.4r2-4) CONVENIENCE contrast: a POSIX-class pattern that matches ONLY
+# inside the comment (no code occurrence). The code region `echo hi` does
+# NOT match under `grep -E`, so the line is dropped (rc=1).
+printf 'echo hi  # family: agy lives here\n' >"$repo/posix-convenience.sh"
+
 git -C "$repo" add -A
 git -C "$repo" commit -qm "seed comment-aware fixtures"
 
@@ -262,6 +289,39 @@ assert "[D.4] POSIX-class pattern dialect mismatch does not suppress code hit" 0
 assert "[D.4] multi-line block: opener counts, body drops, post-close code counts" 0 \
   "mlblock.js:3:*/ octokit_call()" "still octokit inside block" \
   -- --code-only 'octokit' mlblock.js
+
+# ---------------------------------------------------------------------
+# D.4 ROUND 2 REGRESSION ASSERTIONS — POSIX-class + same-line comment.
+# Each of these FAILED on the round-1 parser (the Python-`re` code-region
+# re-test mis-decided POSIX bracket classes and DROPPED a real code hit
+# whenever a same-line comment contained text the broken class matched).
+# The fix re-tests the code region with `grep -E` — the SAME engine the
+# gate fires under — so the dialect gap is gone. The first is codex's
+# EXACT repro; #2/#3 cover [[:alpha:]]/[[:digit:]]; #4 is the convenience
+# contrast (POSIX-class match ONLY in a comment -> dropped).
+# ---------------------------------------------------------------------
+
+# D.4r2-1 codex's EXACT repro: `family: agy` is real CODE; `# family:sagy`
+# is the only thing the broken Python class matched. MUST be kept (rc=0).
+assert "[D.4r2] POSIX-class real code hit survives same-line comment (codex repro)" 0 \
+  "posix-sameline.sh:1:family: agy  # family:sagy" "" \
+  -- --code-only 'family:[[:space:]]*agy' posix-sameline.sh
+
+# D.4r2-2 [[:alpha:]] real code hit + trailing comment -> kept.
+assert "[D.4r2] [[:alpha:]] real code hit survives same-line comment" 0 \
+  "posix-alpha.py:1:role = admin" "" \
+  -- --code-only 'role[[:space:]]*=[[:space:]]*[[:alpha:]]+' posix-alpha.py
+
+# D.4r2-3 [[:digit:]] real code hit + trailing comment -> kept.
+assert "[D.4r2] [[:digit:]] real code hit survives same-line comment" 0 \
+  "posix-digit.py:1:port = 8080" "" \
+  -- --code-only 'port[[:space:]]*=[[:space:]]*[[:digit:]]+' posix-digit.py
+
+# D.4r2-4 CONVENIENCE: POSIX-class pattern matches ONLY in the comment ->
+# code region does not match under grep -E -> dropped (rc=1).
+assert "[D.4r2] POSIX-class match only inside comment is NOT counted" 1 \
+  "" "family: agy" \
+  -- --code-only 'family:[[:space:]]*agy' posix-convenience.sh
 
 if [[ "$failures" -gt 0 ]]; then
   echo "grep-code-only-comment-aware-fixture: FAIL ($failures assertion(s) failed)"
