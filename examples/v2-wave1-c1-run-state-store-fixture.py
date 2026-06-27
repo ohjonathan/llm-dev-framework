@@ -51,6 +51,20 @@ each gate fails CLOSED:
       read-only accessor (store._ro) cannot mutate. The DB-layer blob triggers
       now also reject a NESTED `evidenceTrustTier` key (json_tree backstop).
 
+  D.4 ROUND-4 BLOCKER (codex remaining bypass) — FAILED pre-fix, PASSES post:
+    B-r4-1 there is NO reachable write-capable HANDLE. Round-3 closured the
+      connection but still bound `_execute`/`_commit`/`_rollback` onto the
+      instance, so `store._execute("INSERT ...")` was a reachable raw-write path
+      bypassing Gate 1 / Gate 3. Round-4 removes those bound helpers: the gated
+      public methods are closures that call a closure-local `_write` with the
+      gate logic inline, and the class uses __slots__ so the instance has no
+      __dict__ and no `_conn`/`_execute`/`_commit`/`_rollback` slot. codex's
+      exact attack `store._execute("INSERT ...")` raises AttributeError; a fresh
+      `_conn`/`_execute` cannot even be monkeypatched on. HONEST RESIDUAL: a
+      determined caller can still recover the Connection via deep closure / gc
+      introspection — Python cannot fully seal in-process state; this closes the
+      CASUAL / named handles, the only supported write path is the public API.
+
 This fixture is FAIL-CLOSED: it exits NONZERO if any gate does not reject the
 attack. It edits NO engine file: it imports run_state_store + route_redaction
 READ-ONLY and ASSERTS.
@@ -592,12 +606,18 @@ def sf_b_r3_unreachable_connection(store, raw, failures):
     _check(getattr(store, "_conn", None) is None,
            "br31 getattr(store,'_conn',None) is None", failures)
 
-    # (2) The connection object is not in the instance __dict__ at all (no
-    # sqlite3.Connection bound under ANY key).
-    conn_in_dict = any(isinstance(v, sqlite3.Connection)
-                       for v in vars(store).values())
-    _check(not conn_in_dict,
-           "br31 no sqlite3.Connection in store.__dict__ (held in closure)",
+    # (2) The connection object is not bound under ANY instance attribute (no
+    # sqlite3.Connection reachable by name). ROUND-4: the class uses __slots__,
+    # so the instance has NO __dict__ (vars(store) raises TypeError) — we walk
+    # the declared slot values instead, which is the EXHAUSTIVE instance surface.
+    _check(not hasattr(store, "__dict__"),
+           "br31 store has NO __dict__ (__slots__ pins the instance surface)",
+           failures)
+    slot_values = [getattr(store, sl, None)
+                   for sl in type(store).__slots__]
+    conn_in_attrs = any(isinstance(v, sqlite3.Connection) for v in slot_values)
+    _check(not conn_in_attrs,
+           "br31 no sqlite3.Connection in any instance slot (held in closure)",
            failures)
     # And name-mangled fallback is also absent (we chose closure, not mangling).
     _check(getattr(store, "_RunStateStore__conn", None) is None,
@@ -679,6 +699,91 @@ def sf_b_r3_unreachable_connection(store, raw, failures):
              nested_policy))),
         "br31 DB trigger rejects raw INSERT with NESTED evidenceTrustTier "
         "(json_tree backstop)", failures)
+
+
+def sf_b_r4_no_reachable_write_helper(store, failures):
+    """B-r4-1 (codex round-4 BLOCKER) — there is NO reachable write-capable
+    handle on the instance. ROUND-3 held the connection in a closure (no
+    store._conn) but BOUND the raw write helpers `_execute`/`_commit`/`_rollback`
+    onto the instance, so `store._execute("INSERT ...")` was STILL a reachable
+    raw-write path that bypassed the engine-layer Gate 1 (content-hash) / Gate 3
+    (blob scan). ROUND-4 removes those bound helpers: the gated public methods
+    are closures that call the closure-local `_write` directly with the gate
+    logic inline, so the ONLY supported write path is the gated public API.
+
+    PRE-FIX (round-3) `store._execute(...)` succeeded and bypassed the gates;
+    POST-FIX (round-4) every named write handle raises AttributeError / is
+    absent, and codex's exact attack `store._execute("INSERT ...")` raises
+    AttributeError.
+
+    HONEST RESIDUAL (asserted as a documented limit, NOT a defended boundary):
+    a determined in-process caller can still recover the Connection via deep
+    closure / gc introspection — Python cannot fully seal in-process state. This
+    test proves the CASUAL / named write handles are gone; it does NOT claim the
+    closure is impossible to crack via __closure__ / gc."""
+    print("--- B-r4-1 (codex r4): NO reachable write-capable handle ---")
+
+    # (1) None of the round-3 bound write helpers are reachable by name.
+    for name in ("_execute", "_commit", "_rollback", "_write", "_in_tx"):
+        _check(getattr(store, name, None) is None,
+               f"br41 store.{name} is absent / None (no bound write helper)",
+               failures)
+        _check(not hasattr(store, name),
+               f"br41 store has NO `{name}` attribute", failures)
+
+    # (2) No sqlite3.Connection anywhere in the (slot-only) instance surface.
+    slot_values = [getattr(store, sl, None) for sl in type(store).__slots__]
+    _check(not any(isinstance(v, sqlite3.Connection) for v in slot_values),
+           "br41 no sqlite3.Connection in store.__slots__ values", failures)
+    _check(not any(isinstance(v, sqlite3.Cursor) for v in slot_values),
+           "br41 no sqlite3.Cursor bound on the instance either", failures)
+
+    # (3) codex's EXACT round-4 attack raises AttributeError: store._execute is
+    # not a bound helper anymore, so a raw INSERT through it cannot reach the DB.
+    _check(_raises(
+        lambda: store._execute(
+            "INSERT INTO route_resolutions DEFAULT VALUES"),
+        AttributeError),
+        "br41 codex's exact `store._execute(\"INSERT ...\")` raises "
+        "AttributeError", failures)
+    # The companion handles are equally unreachable as callables.
+    _check(_raises(lambda: store._commit(), AttributeError),
+           "br41 `store._commit()` raises AttributeError", failures)
+    _check(_raises(lambda: store._rollback(), AttributeError),
+           "br41 `store._rollback()` raises AttributeError", failures)
+
+    # (4) __slots__ also blocks MONKEYPATCHING a fresh write handle onto the
+    # instance — a caller cannot bolt on their own `_conn` / `_execute`.
+    def _try_patch_conn():
+        store._conn = sqlite3.connect(":memory:")
+
+    def _try_patch_execute():
+        store._execute = lambda *a, **k: None
+
+    _check(_raises(_try_patch_conn, AttributeError),
+           "br41 cannot monkeypatch `store._conn` (no __dict__; __slots__)",
+           failures)
+    _check(_raises(_try_patch_execute, AttributeError),
+           "br41 cannot monkeypatch `store._execute` (no __dict__; __slots__)",
+           failures)
+
+    # (5) The gated public API is STILL the working write path (the seal did not
+    # break legitimate writes). Use a FRESH in-memory store so the assertion is
+    # not coupled to the shared store's current CAS head: init + first append +
+    # read-back, all through the gated public methods.
+    with RunStateStore(":memory:") as fresh:
+        fresh.init_run("run.r4", "2026-06-26T00:00:00Z")
+        seq = fresh.append_event({
+            "run_id": "run.r4", "sequence": 0,
+            "event_type": "run_created",
+            "occurred_at": "2026-06-26T00:00:01Z"})
+        _check(seq == 0,
+               "br41 gated append_event still works after the seal (returns "
+               "sequence 0)", failures)
+        ev = fresh.events("run.r4")
+        _check(len(ev) == 1 and ev[0]["event_type"] == "run_created",
+               "br41 the gated write is readable back (public API is the sole "
+               "write path)", failures)
 
 
 def sf_codex5_obfuscated_keys(store, failures):
@@ -994,6 +1099,7 @@ def main():
                 sc7_no_restamp(store, failures)
                 sc6_shadow_readonly(store, failures)
                 sf_b_r3_unreachable_connection(store, raw, failures)
+                sf_b_r4_no_reachable_write_helper(store, failures)
                 sf_glm004_attempt_immutability(store, raw, failures)
             finally:
                 raw.close()

@@ -436,36 +436,58 @@ class RunStateStore:
     sqlite_master and skips the frozen CREATE TABLE DDL when the tables already
     exist). `:memory:` is the ephemeral (non-durable) mode.
 
-    UNREACHABLE connection (codex round-3 BLOCKER — converged finding): the raw
-    sqlite3 connection is held in a CLOSURE, NOT as an instance attribute. There
-    is NO `store._conn` / `store.conn` / `store.__dict__['_conn']` a caller can
-    reach to issue raw SQL. After construction `getattr(store, "_conn", None)`
-    is None and the connection object is not in `store.__dict__`. ALL writes
-    therefore MUST route through the gated public methods below (which still
-    enforce content-address, CAS, blob-object coercion, nested/obfuscated key
-    scan, and secret scan) — codex's exact attack
-    `store._conn.execute("INSERT ...")` now raises AttributeError.
+    UNREACHABLE connection AND no reachable write helper (codex round-3 +
+    round-4 BLOCKER — converged finding): the raw sqlite3 connection is held in
+    a CLOSURE, NOT as an instance attribute, AND there is NO instance-bound raw
+    write helper (`_execute` / `_commit` / `_rollback`) a caller can reach.
+    After construction `store.__dict__` contains NO `sqlite3.Connection` and NO
+    bound write helper; `getattr(store, "_conn", None)`,
+    `getattr(store, "conn", None)`, `getattr(store, "_execute", None)`,
+    `getattr(store, "_commit", None)`, `getattr(store, "_rollback", None)` are
+    all None. ALL writes therefore MUST route through the gated public methods
+    below (init_run / add_dispatch / add_attempt / put_route_resolution /
+    append_event), each of which performs its INSERT by calling the closured
+    connection DIRECTLY inside the method body — with the gate logic inline —
+    so there is no intermediate named write surface to reach.
 
-    Round-1/round-2 shipped the connection as a private attribute (`_conn`) on
-    the theory that "private" + DB-layer triggers sufficed. codex round-3 showed
-    that "private-by-convention" is still REACHABLE: `store._conn.execute(...)`
-    let a caller persist a route_resolution whose stored hash != the §4.1
-    preimage (no DB-layer sha256 exists), and smuggle nested/obfuscated blob
-    keys past the engine scan. Holding the connection in a closure removes the
-    reachable handle entirely, so the content-address gate (which can ONLY live
-    where sha256 lives — the engine) can no longer be bypassed.
+    EVOLUTION OF THE SEAL:
+      * round-1/2 shipped the connection as a private attribute (`_conn`):
+        `store._conn.execute(...)` was reachable (REJECTED).
+      * round-3 moved the connection into a closure but bound the raw write
+        helpers `_execute`/`_commit`/`_rollback` onto the instance:
+        `store._execute("INSERT ...")` was STILL a reachable raw-write path that
+        bypassed the engine-layer Gate 1 (content-hash) / Gate 3 (blob scan)
+        checks (codex round-4 BLOCKER).
+      * round-4 (THIS pass) removes those bound write helpers entirely. The
+        gated public methods are now CLOSURES defined in __init__ that capture
+        `conn` directly; the only connection-derived instance surfaces are the
+        gated methods themselves, the NARROW read-only accessor `_ro`, and
+        `_close` (lifecycle). No standalone write helper is exposed under any
+        name.
+
+    HONEST RESIDUAL (Python cannot fully seal in-process state): a truly
+    determined in-process caller can STILL reach the connection via deep
+    introspection — e.g. walking a gated method's closure cells
+    (`store.init_run.__func__` is not it; the bound methods are stored as
+    instance attributes, so `vars(store)["init_run"].__closure__[i].cell_contents`
+    or a `gc.get_referents(...)` traversal can recover the Connection). This
+    sealing pass does NOT claim that is impossible. Its GOAL is narrower and
+    achievable: remove every CASUAL / named reachable write handle (`_conn`,
+    `conn`, `_execute`, `_commit`, `_rollback`) so the ONLY supported write path
+    is the gated public API. Casual / named bypasses are closed; closure/gc
+    introspection remains a residual that no pure-Python design can prevent.
 
     NARROW READ accessor (`_ro`): the legitimate internal/observability read
     path (and the Board-A fixture's introspection) needs SELECT/PRAGMA, not the
     writable connection. `_ro(sql, params=())` is a closure-bound, READ-ONLY
     cursor: it rejects any statement that is not a single SELECT / PRAGMA
     table_info / PRAGMA-style read, so it cannot be used to mutate. It returns
-    sqlite3.Row rows. It is the ONLY connection-derived surface exposed, and it
-    has no write path.
+    sqlite3.Row rows. It is the ONLY connection-derived read surface exposed,
+    and it has no write path.
 
     DB-LAYER backstops vs. ENGINE-LAYER enforcement (honest boundary). Several
     gates ALSO have a DB-layer trigger as defense-in-depth, but the engine layer
-    is now the SOLE write path (no reachable raw connection), so:
+    is now the SOLE casual write path (no reachable raw connection / helper), so:
       * CAS sequence (B-r2-2): the `run_event_log_cas_sequence` BEFORE INSERT
         trigger is the SINGLE authority that advances `runs.next_sequence`.
       * Blob object-shape + tier (B-r2-1 + codex r3): BEFORE INSERT triggers
@@ -475,12 +497,33 @@ class RunStateStore:
         form at ANY depth — the engine's recursive normalized scan remains the
         primary, the trigger is the nested-key backstop.
       * route_resolution CONTENT-HASH: SQLite has NO sha256, so the content
-        address is enforced ONLY in put_route_resolution(). With the connection
-        now unreachable there is no raw path around it.
+        address is enforced ONLY in put_route_resolution(). With no named write
+        handle there is no casual raw path around it.
+
+    __slots__ — the class declares __slots__ so the ONLY instance attributes
+    that can exist are `path` plus the gated-method / read / lifecycle closures
+    bound in __init__. A caller cannot monkey-patch a fresh `_conn`/`_execute`
+    onto the instance, and the slot set is the auditable, exhaustive list of
+    every instance surface.
     """
+
+    # __slots__ pins the EXACT instance surface: `path`, the gated write-method
+    # closures, the narrow read accessor, and the lifecycle closer. There is no
+    # `_conn` / `_execute` / `_commit` / `_rollback` slot — those names cannot be
+    # set on an instance at all (AttributeError), so codex's exact attack
+    # `store._execute("INSERT ...")` raises AttributeError because the name is
+    # not a slot AND was never bound.
+    __slots__ = (
+        "path",
+        "init_run", "add_dispatch", "add_attempt",
+        "put_route_resolution", "append_event",
+        "events", "shadow_projection",
+        "_ro", "_close",
+    )
 
     # The set of tables the frozen DDL creates. Used to decide whether an
     # existing file already holds the run-state schema (B1 durable reopen).
+    # NOTE: a class attribute, NOT an instance slot — read-only constant.
     _DDL_TABLES = frozenset({
         "runs", "dispatches", "attempts", "route_resolutions", "run_event_log",
     })
@@ -489,11 +532,13 @@ class RunStateStore:
         self._assert_sqlite_new_enough()
         self.path = path
 
-        # codex round-3 (converged BLOCKER) — the raw connection is held in this
-        # LOCAL variable and captured by the closures bound below; it is NEVER
-        # stored as self._conn / self.conn / any instance attribute, so there is
-        # no reachable handle for raw SQL. The closures are the ONLY references
-        # to `conn` that survive __init__.
+        # codex round-3/4 (converged BLOCKER) — the raw connection is held in
+        # this LOCAL variable and captured by the closures defined below; it is
+        # NEVER stored as self._conn / self.conn / any instance attribute, and
+        # there is NO bound _execute/_commit/_rollback helper either. The
+        # closures (gated methods + _ro + _close) are the ONLY references to
+        # `conn` that survive __init__, and only the gated methods can write —
+        # each with its gate logic inline.
         conn = sqlite3.connect(path)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys = ON;")
@@ -523,18 +568,23 @@ class RunStateStore:
         _apply_sql_file(_triggers_path or TRIGGERS_PATH)
         conn.commit()
 
-        # ---- closures that own the connection ---------------------------
-        # `_state` is the ONLY mutable handle on whether the store is open; the
-        # connection itself never escapes these closures.
+        # ---- closure-local state + helpers ------------------------------
+        # `state` is the ONLY mutable handle on whether the store is open; the
+        # connection itself never escapes these closures. `_require_open`,
+        # `_write`, `_commit`, `_rollback` are LOCAL functions (NOT bound onto
+        # the instance) — they exist only as free variables of the gated method
+        # closures below, so there is no named write surface on the instance.
         state = {"open": True}
 
         def _require_open():
             if not state["open"]:
                 raise RunStateError("run-state store is closed")
 
-        def _execute(sql, params=()):
-            """Closure-bound WRITE path. NOT exposed as an attribute — only the
-            gated methods below call it, so every mutation passes a gate first."""
+        def _write(sql, params=()):
+            # CLOSURE-LOCAL write primitive: reachable ONLY from inside the
+            # gated method closures defined below. It is NEVER assigned to a
+            # `self.` attribute, so `store._execute` / `store._write` do not
+            # exist as reachable handles (codex round-4 seal).
             _require_open()
             return conn.execute(sql, params)
 
@@ -546,14 +596,11 @@ class RunStateStore:
             if state["open"]:
                 conn.rollback()
 
-        def _in_transaction():
-            return state["open"] and conn.in_transaction
-
         def _ro(sql, params=()):
-            """NARROW READ-ONLY accessor (the only connection-derived surface
-            exposed on the instance). Rejects anything that is not a read: only
-            a single SELECT or PRAGMA table_info(...) is permitted, so it can
-            never mutate. Returns a list of sqlite3.Row."""
+            """NARROW READ-ONLY accessor (the only connection-derived read
+            surface exposed on the instance). Rejects anything that is not a
+            read: only a single SELECT or PRAGMA table_info(...) is permitted,
+            so it can never mutate. Returns a list of sqlite3.Row."""
             _require_open()
             stripped = sql.lstrip().rstrip(";").lstrip()
             head = stripped[:6].lower()
@@ -574,15 +621,321 @@ class RunStateStore:
                 conn.close()
                 state["open"] = False
 
-        # Bind ONLY the gated surfaces onto the instance. The raw `conn` is NOT
-        # bound anywhere — it survives solely as a free variable of these
-        # closures. `_execute` / `_commit` / `_rollback` / `_in_tx` are the
-        # internal write/transaction helpers the gated methods call; `_ro` is
-        # the narrow read accessor; `_close` is lifecycle.
-        self._execute = _execute
-        self._commit = _commit
-        self._rollback = _rollback
-        self._in_tx = _in_transaction
+        # ---- gated WRITE methods (closures) -----------------------------
+        # Each gated method runs its gate logic inline, then performs its write
+        # by calling the closure-local `_write`/`_commit` (NOT a bound helper).
+        # These are bound onto the instance so the public API works; the raw
+        # `conn` and the `_write` primitive are NOT — they survive solely as
+        # free variables of these closures.
+
+        def init_run(run_id, initialized_at, route_profile_id=None,
+                     plan_digest=None, policy_digest=None,
+                     catalog_snapshot_hash=None):
+            """Create a run row (top of the FK spine, next_sequence=0)."""
+            _write(
+                "INSERT INTO runs (run_id, schema_version, initialized_at, "
+                "route_profile_id, plan_digest, policy_digest, "
+                "catalog_snapshot_hash, next_sequence) "
+                "VALUES (?, 1, ?, ?, ?, ?, ?, 0)",
+                (run_id, initialized_at, route_profile_id, plan_digest,
+                 policy_digest, catalog_snapshot_hash),
+            )
+            _commit()
+
+        def add_dispatch(dispatch_id, run_id, created_at, intent=None):
+            _write(
+                "INSERT INTO dispatches (dispatch_id, run_id, created_at, "
+                "intent) VALUES (?, ?, ?, ?)",
+                (dispatch_id, run_id, created_at, intent),
+            )
+            _commit()
+
+        def add_attempt(attempt_id, dispatch_id, run_id, created_at,
+                        terminal_status=None):
+            _write(
+                "INSERT INTO attempts (attempt_id, dispatch_id, run_id, "
+                "created_at, terminal_status) VALUES (?, ?, ?, ?, ?)",
+                (attempt_id, dispatch_id, run_id, created_at, terminal_status),
+            )
+            _commit()
+
+        def put_route_resolution(resolution):
+            """Insert an immutable, content-addressed route_resolution.
+
+            Gate 1: route_resolution_sha256 MUST equal the §4.1
+            canonical-preimage hash of the record (hash field excluded). A
+            content<->hash mismatch is REJECTED before persist.
+            Gate 3: execution_policy / capability_record_ref JSON blobs are
+            scanned for forbidden tier keys + raw secrets.
+
+            The write is performed by the closure-local `_write` (no reachable
+            raw handle) so the gate logic ALWAYS runs first.
+            """
+            if not isinstance(resolution, dict):
+                raise ContentAddressMismatch("resolution must be a dict")
+
+            # B2/B3 (additionalProperties:false mirror) — reject any
+            # non-contract key BEFORE hashing/persisting so a caller cannot land
+            # a row whose stored PK != hash of the persisted canonical bytes.
+            _assert_no_extra_keys(resolution)
+
+            # B-r2-1 — coerce blob fields to parsed JSON OBJECTS BEFORE hashing,
+            # scanning, OR persisting. A blob passed as a pre-serialized JSON
+            # string is json.loads'd here (and rejected unless it is a JSON
+            # object), so the tier scan below sees the real structure and the
+            # persisted column holds a canonical OBJECT (never a JSON string
+            # scalar that slips both walls). Copy first: never mutate caller's.
+            resolution = dict(resolution)
+            resolution["execution_policy"] = coerce_blob_object(
+                resolution.get("execution_policy"),
+                "route_resolution.execution_policy")
+            if resolution.get("capability_record_ref") is not None:
+                resolution["capability_record_ref"] = coerce_blob_object(
+                    resolution.get("capability_record_ref"),
+                    "route_resolution.capability_record_ref")
+
+            # Gate 3 — scan the (now-parsed-object) JSON-text blobs.
+            scan_json_blob(resolution.get("execution_policy"),
+                           "route_resolution.execution_policy")
+            if resolution.get("capability_record_ref") is not None:
+                scan_json_blob(resolution.get("capability_record_ref"),
+                               "route_resolution.capability_record_ref")
+
+            # Gate 1 — content-address check: recompute and compare.
+            claimed = resolution.get("route_resolution_sha256")
+            computed = compute_route_resolution_sha256(resolution)
+            if claimed is None:
+                raise ContentAddressMismatch(
+                    "route_resolution_sha256 is required (content address)")
+            if claimed != computed:
+                raise ContentAddressMismatch(
+                    f"route_resolution_sha256 mismatch: claimed {claimed} != "
+                    f"computed {computed} (canonical preimage, L1 spec §4.1)")
+
+            # The JSON-text blob columns are stored as canonical JSON text.
+            exec_policy_text = json.dumps(
+                resolution["execution_policy"], sort_keys=True,
+                separators=(",", ":"), ensure_ascii=False)
+            cap_ref = resolution.get("capability_record_ref")
+            cap_ref_text = (
+                json.dumps(cap_ref, sort_keys=True, separators=(",", ":"),
+                           ensure_ascii=False)
+                if cap_ref is not None else None)
+
+            _write(
+                "INSERT INTO route_resolutions ("
+                "route_resolution_sha256, route_resolution_id, run_id, "
+                "dispatch_id, attempt_id, plan_digest, policy_digest, "
+                "catalog_snapshot_hash, resolver_version, requested_model_id, "
+                "selected_catalog_model_id, provider_returned_model_id, "
+                "execution_policy, capability_record_ref"
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    computed,
+                    resolution["route_resolution_id"],
+                    resolution["run_id"],
+                    resolution["dispatch_id"],
+                    resolution["attempt_id"],
+                    resolution["plan_digest"],
+                    resolution["policy_digest"],
+                    resolution["catalog_snapshot_hash"],
+                    resolution["resolver_version"],
+                    resolution["requested_model_id"],
+                    resolution["selected_catalog_model_id"],
+                    resolution["provider_returned_model_id"],
+                    exec_policy_text,
+                    cap_ref_text,
+                ),
+            )
+            _commit()
+            return computed
+
+        def append_event(event, expected_prior_sequence=None):
+            """Append one operational event under the CAS predicate.
+
+            Gate 2:
+              * event-type required-field matrix (§3.1) validated before persist;
+              * CAS monotonic sequence: the claimed sequence MUST equal the
+                run's current next_sequence (gap-free). For the first append
+                this is 0 (expected_prior absent); for a subsequent append it
+                must be expected_prior_sequence + 1. next_sequence is advanced
+                atomically by the DB-layer CAS trigger.
+            Gate 3: the operator_decision JSON blob is scanned for forbidden
+            tier keys + raw secrets.
+
+            The write is performed by the closure-local `_write`/`_commit`/
+            `_rollback` (no reachable raw handle).
+
+            Returns the persisted sequence.
+            """
+            # B-r2-1 — coerce the operator_decision blob to a parsed JSON OBJECT
+            # BEFORE matrix-validation, scanning, OR persisting (a pre-serialized
+            # JSON string is json.loads'd here and rejected unless it is an
+            # object), so a JSON string scalar can never reach the column past
+            # the tier scan / json_extract backstop. Copy first: never mutate.
+            event = dict(event)
+            if event.get("operator_decision") is not None:
+                event["operator_decision"] = coerce_blob_object(
+                    event.get("operator_decision"),
+                    "run_event.operator_decision")
+
+            _validate_event_matrix(event)
+
+            # Gate 3 — scan operator_decision blob before persist.
+            if event.get("operator_decision") is not None:
+                scan_json_blob(event.get("operator_decision"),
+                               "run_event.operator_decision")
+
+            run_id = event["run_id"]
+            # CAS read: the authoritative next_sequence for this run (via _ro).
+            rows = _ro(
+                "SELECT next_sequence FROM runs WHERE run_id = ?", (run_id,))
+            row = rows[0] if rows else None
+            if row is None:
+                raise CASViolation(f"unknown run_id {run_id!r}; init_run first")
+            next_seq = row["next_sequence"]
+
+            claimed_seq = event.get("sequence")
+            if claimed_seq is None:
+                claimed_seq = next_seq  # convenience: claim the head when omitted.
+
+            # B-r2-3 — a boolean sequence must be REJECTED. In Python `bool` is
+            # a subclass of `int`, so `False == 0` and `int(False) == 0`: a
+            # caller passing sequence=False/True would otherwise pass the
+            # `claimed_seq == next_seq` CAS predicate (at head 0/1) and persist
+            # as 0/1, laundering a non-integer claim into the gap-free ordering
+            # surface. Require a REAL int (excluding bool) on the CAS path.
+            if isinstance(claimed_seq, bool) or not isinstance(claimed_seq, int):
+                raise CASViolation(
+                    f"CAS sequence for run {run_id!r} must be a real int, got "
+                    f"{claimed_seq!r} ({type(claimed_seq).__name__}); a boolean "
+                    f"sequence is rejected (bool is an int subclass: False==0)")
+
+            # CAS predicate: the claimed sequence must be exactly the head.
+            if claimed_seq != next_seq:
+                raise CASViolation(
+                    f"CAS sequence mismatch for run {run_id!r}: claimed "
+                    f"{claimed_seq}, store head is {next_seq} "
+                    f"(append-only sequence must be gap-free and monotonic)")
+
+            # expected_prior assertion (compare-and-swap on the last seq).
+            if next_seq == 0:
+                if expected_prior_sequence is not None:
+                    raise CASViolation(
+                        "first append (empty log) must carry no expected_prior "
+                        "sequence (kind=absent, new_sequence=0)")
+            else:
+                if expected_prior_sequence is None:
+                    raise CASViolation(
+                        f"append to non-empty log for run {run_id!r} must assert "
+                        f"expected_prior_sequence (the last sequence to extend)")
+                if expected_prior_sequence != next_seq - 1:
+                    raise CASViolation(
+                        f"expected_prior_sequence {expected_prior_sequence} does "
+                        f"not extend store head {next_seq} (must be "
+                        f"{next_seq - 1})")
+
+            # Persist event + advance next_sequence atomically. STRICT typing on
+            # `sequence` is enforced by the DDL; INTEGER cast is just hygiene.
+            #
+            # GLM-005 — BEGIN IMMEDIATE takes the write lock up front so the CAS
+            # read+insert is one atomic unit; if a concurrent appender still
+            # wins the (run_id, sequence) PK, the loser hits
+            # `IntegrityError: UNIQUE constraint failed: run_event_log.run_id,
+            # run_event_log.sequence`. We map that PK-race specifically to
+            # CASViolation. Fail-closed: any other IntegrityError (a genuine
+            # FK/CHECK violation) is re-raised unchanged.
+            #
+            # B-r2-2 — next_sequence is advanced by the DB-layer CAS trigger
+            # (run_event_log_cas_sequence), the SINGLE authority for the advance
+            # so the gated method and a raw insert satisfy the SAME CAS wall.
+            # The engine therefore NO LONGER issues its own
+            # `UPDATE runs SET next_sequence = next_sequence + 1`.
+            try:
+                _write("BEGIN IMMEDIATE")
+                _write(
+                    "INSERT INTO run_event_log ("
+                    "run_id, sequence, event_type, occurred_at, dispatch_id, "
+                    "attempt_id, route_resolution_id, reason, operator_decision"
+                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        run_id,
+                        int(claimed_seq),
+                        event["event_type"],
+                        event["occurred_at"],
+                        event.get("dispatch_id"),
+                        event.get("attempt_id"),
+                        event.get("route_resolution_id"),
+                        event.get("reason"),
+                        (json.dumps(event["operator_decision"], sort_keys=True,
+                                    separators=(",", ":"), ensure_ascii=False)
+                         if event.get("operator_decision") is not None
+                         else None),
+                    ),
+                )
+                _commit()
+            except sqlite3.IntegrityError as e:
+                _rollback()
+                # GLM-005 (PK collision) AND B-r2-2 (DB CAS-trigger ABORT) are
+                # both the CAS race-loser path. Map BOTH to CASViolation; any
+                # OTHER IntegrityError (a genuine FK/CHECK/blob-wall violation)
+                # is re-raised unchanged (fail-closed).
+                if _is_sequence_pk_collision(e) or _is_sequence_cas_abort(e):
+                    raise CASViolation(
+                        f"CAS sequence collision for run {run_id!r} at sequence "
+                        f"{int(claimed_seq)}: another append advanced the "
+                        f"sequence first (append-only sequence must be gap-free "
+                        f"and monotonic)") from e
+                raise
+            except Exception:
+                _rollback()
+                raise
+            return int(claimed_seq)
+
+        # ---- read-only methods (closures) -------------------------------
+        def events(run_id):
+            """Read the append-only event ledger for a run (ordered)."""
+            return [dict(r) for r in _ro(
+                "SELECT * FROM run_event_log WHERE run_id = ? ORDER BY sequence",
+                (run_id,))]
+
+        def shadow_projection(run_id):
+            """READ-ONLY shadow-emitter projection (SC-6).
+
+            A pure projection of the operational events into the
+            `shadow_emitter_event` field shape (run-state.schema.yaml). It has
+            NO write path: it only SELECTs (via _ro) and returns dicts. There is
+            no scheduler, no executor, no fsm, no wire protocol here.
+            """
+            projection = []
+            for r in _ro(
+                "SELECT run_id, sequence, event_type, occurred_at, dispatch_id, "
+                "attempt_id, route_resolution_id FROM run_event_log "
+                "WHERE run_id = ? ORDER BY sequence", (run_id,)):
+                item = {
+                    "run_id": r["run_id"],
+                    "sequence": r["sequence"],
+                    "event_type": r["event_type"],
+                    "emitted_at": r["occurred_at"],
+                }
+                for opt in ("dispatch_id", "attempt_id", "route_resolution_id"):
+                    if r[opt] is not None:
+                        item[opt] = r[opt]
+                projection.append(item)
+            return projection
+
+        # Bind ONLY the gated public methods, the narrow read accessor, and the
+        # lifecycle closer. The raw `conn`, the closure-local `_write`/`_commit`/
+        # `_rollback` write primitives, and `state` are NOT bound anywhere —
+        # they survive solely as free variables of these closures. There is no
+        # `self._execute` / `self._conn` / `self._commit` to reach (codex r4).
+        self.init_run = init_run
+        self.add_dispatch = add_dispatch
+        self.add_attempt = add_attempt
+        self.put_route_resolution = put_route_resolution
+        self.append_event = append_event
+        self.events = events
+        self.shadow_projection = shadow_projection
         self._ro = _ro
         self._close = _close
 
@@ -603,297 +956,3 @@ class RunStateStore:
 
     def close(self):
         self._close()
-
-    # ---- runs / dispatches / attempts (spine) ---------------------------
-    def init_run(self, run_id, initialized_at, route_profile_id=None,
-                 plan_digest=None, policy_digest=None,
-                 catalog_snapshot_hash=None):
-        """Create a run row (top of the FK spine, next_sequence=0)."""
-        self._execute(
-            "INSERT INTO runs (run_id, schema_version, initialized_at, "
-            "route_profile_id, plan_digest, policy_digest, "
-            "catalog_snapshot_hash, next_sequence) "
-            "VALUES (?, 1, ?, ?, ?, ?, ?, 0)",
-            (run_id, initialized_at, route_profile_id, plan_digest,
-             policy_digest, catalog_snapshot_hash),
-        )
-        self._commit()
-
-    def add_dispatch(self, dispatch_id, run_id, created_at, intent=None):
-        self._execute(
-            "INSERT INTO dispatches (dispatch_id, run_id, created_at, intent) "
-            "VALUES (?, ?, ?, ?)",
-            (dispatch_id, run_id, created_at, intent),
-        )
-        self._commit()
-
-    def add_attempt(self, attempt_id, dispatch_id, run_id, created_at,
-                    terminal_status=None):
-        self._execute(
-            "INSERT INTO attempts (attempt_id, dispatch_id, run_id, "
-            "created_at, terminal_status) VALUES (?, ?, ?, ?, ?)",
-            (attempt_id, dispatch_id, run_id, created_at, terminal_status),
-        )
-        self._commit()
-
-    # ---- Gate 1: route_resolution write (content-address + Gate 3 scan) -
-    def put_route_resolution(self, resolution):
-        """Insert an immutable, content-addressed route_resolution.
-
-        Gate 1: route_resolution_sha256 MUST equal the §4.1 canonical-preimage
-        hash of the record (hash field excluded). A content<->hash mismatch is
-        REJECTED before persist.
-        Gate 3: execution_policy / capability_record_ref JSON blobs are scanned
-        for forbidden tier keys + raw secrets.
-        """
-        if not isinstance(resolution, dict):
-            raise ContentAddressMismatch("resolution must be a dict")
-
-        # B2/B3 (additionalProperties:false mirror) — reject any non-contract
-        # key BEFORE hashing/persisting so a caller cannot land a row whose
-        # stored PK != hash of the persisted canonical bytes.
-        _assert_no_extra_keys(resolution)
-
-        # B-r2-1 — coerce blob fields to parsed JSON OBJECTS BEFORE hashing,
-        # scanning, OR persisting. A blob passed as a pre-serialized JSON string
-        # is json.loads'd here (and rejected unless it is a JSON object), so the
-        # tier scan below sees the real structure and the persisted column holds
-        # a canonical OBJECT (never a JSON string scalar that slips both walls).
-        # We write the coerced object back into `resolution` so the hash, scan,
-        # and stored bytes are all built from the same object form.
-        resolution = dict(resolution)  # copy: never mutate the caller's dict.
-        resolution["execution_policy"] = coerce_blob_object(
-            resolution.get("execution_policy"),
-            "route_resolution.execution_policy")
-        if resolution.get("capability_record_ref") is not None:
-            resolution["capability_record_ref"] = coerce_blob_object(
-                resolution.get("capability_record_ref"),
-                "route_resolution.capability_record_ref")
-
-        # Gate 3 — scan the (now-parsed-object) JSON-text blobs BEFORE persist.
-        scan_json_blob(resolution.get("execution_policy"),
-                       "route_resolution.execution_policy")
-        if resolution.get("capability_record_ref") is not None:
-            scan_json_blob(resolution.get("capability_record_ref"),
-                           "route_resolution.capability_record_ref")
-
-        # Gate 1 — content-address check: recompute and compare.
-        claimed = resolution.get("route_resolution_sha256")
-        computed = compute_route_resolution_sha256(resolution)
-        if claimed is None:
-            raise ContentAddressMismatch(
-                "route_resolution_sha256 is required (content address)")
-        if claimed != computed:
-            raise ContentAddressMismatch(
-                f"route_resolution_sha256 mismatch: claimed {claimed} != "
-                f"computed {computed} (canonical preimage, L1 spec §4.1)")
-
-        # The JSON-text blob columns are stored as canonical JSON text.
-        exec_policy_text = json.dumps(
-            resolution["execution_policy"], sort_keys=True,
-            separators=(",", ":"), ensure_ascii=False)
-        cap_ref = resolution.get("capability_record_ref")
-        cap_ref_text = (
-            json.dumps(cap_ref, sort_keys=True, separators=(",", ":"),
-                       ensure_ascii=False)
-            if cap_ref is not None else None)
-
-        self._execute(
-            "INSERT INTO route_resolutions ("
-            "route_resolution_sha256, route_resolution_id, run_id, dispatch_id, "
-            "attempt_id, plan_digest, policy_digest, catalog_snapshot_hash, "
-            "resolver_version, requested_model_id, selected_catalog_model_id, "
-            "provider_returned_model_id, execution_policy, capability_record_ref"
-            ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                computed,
-                resolution["route_resolution_id"],
-                resolution["run_id"],
-                resolution["dispatch_id"],
-                resolution["attempt_id"],
-                resolution["plan_digest"],
-                resolution["policy_digest"],
-                resolution["catalog_snapshot_hash"],
-                resolution["resolver_version"],
-                resolution["requested_model_id"],
-                resolution["selected_catalog_model_id"],
-                resolution["provider_returned_model_id"],
-                exec_policy_text,
-                cap_ref_text,
-            ),
-        )
-        self._commit()
-        return computed
-
-    # ---- Gate 2: run_event_log append (CAS + matrix + Gate 3 scan) ------
-    def append_event(self, event, expected_prior_sequence=None):
-        """Append one operational event under the CAS predicate.
-
-        Gate 2:
-          * event-type required-field matrix (§3.1) validated before persist;
-          * CAS monotonic sequence: the claimed sequence MUST equal the run's
-            current next_sequence (gap-free). For the first append this is 0
-            (expected_prior absent); for a subsequent append it must be
-            expected_prior_sequence + 1. next_sequence is advanced atomically.
-        Gate 3: the operator_decision JSON blob is scanned for forbidden tier
-        keys + raw secrets.
-
-        Returns the persisted sequence.
-        """
-        # B-r2-1 — coerce the operator_decision blob to a parsed JSON OBJECT
-        # BEFORE matrix-validation, scanning, OR persisting (a pre-serialized
-        # JSON string is json.loads'd here and rejected unless it is an object),
-        # so a JSON string scalar can never reach the column past the tier scan
-        # / json_extract backstop. Copy first: never mutate the caller's dict.
-        event = dict(event)
-        if event.get("operator_decision") is not None:
-            event["operator_decision"] = coerce_blob_object(
-                event.get("operator_decision"), "run_event.operator_decision")
-
-        _validate_event_matrix(event)
-
-        # Gate 3 — scan operator_decision blob before persist.
-        if event.get("operator_decision") is not None:
-            scan_json_blob(event.get("operator_decision"),
-                           "run_event.operator_decision")
-
-        run_id = event["run_id"]
-        # CAS read: the authoritative next_sequence for this run.
-        rows = self._ro(
-            "SELECT next_sequence FROM runs WHERE run_id = ?", (run_id,))
-        row = rows[0] if rows else None
-        if row is None:
-            raise CASViolation(f"unknown run_id {run_id!r}; init_run first")
-        next_seq = row["next_sequence"]
-
-        claimed_seq = event.get("sequence")
-        if claimed_seq is None:
-            claimed_seq = next_seq  # convenience: claim the head when omitted.
-
-        # B-r2-3 — a boolean sequence must be REJECTED. In Python `bool` is a
-        # subclass of `int`, so `False == 0` and `int(False) == 0`: a caller
-        # passing sequence=False/True would otherwise pass the `claimed_seq ==
-        # next_seq` CAS predicate (at head 0/1) and persist as 0/1, laundering a
-        # non-integer claim into the gap-free ordering surface. Require a REAL
-        # int (excluding bool) on the CAS path.
-        if isinstance(claimed_seq, bool) or not isinstance(claimed_seq, int):
-            raise CASViolation(
-                f"CAS sequence for run {run_id!r} must be a real int, got "
-                f"{claimed_seq!r} ({type(claimed_seq).__name__}); a boolean "
-                f"sequence is rejected (bool is an int subclass: False==0)")
-
-        # CAS predicate: the claimed sequence must be exactly the head.
-        if claimed_seq != next_seq:
-            raise CASViolation(
-                f"CAS sequence mismatch for run {run_id!r}: claimed "
-                f"{claimed_seq}, store head is {next_seq} "
-                f"(append-only sequence must be gap-free and monotonic)")
-
-        # expected_prior assertion (compare-and-swap on the last seq).
-        if next_seq == 0:
-            if expected_prior_sequence is not None:
-                raise CASViolation(
-                    "first append (empty log) must carry no expected_prior "
-                    "sequence (kind=absent, new_sequence=0)")
-        else:
-            if expected_prior_sequence is None:
-                raise CASViolation(
-                    f"append to non-empty log for run {run_id!r} must assert "
-                    f"expected_prior_sequence (the last sequence to extend)")
-            if expected_prior_sequence != next_seq - 1:
-                raise CASViolation(
-                    f"expected_prior_sequence {expected_prior_sequence} does "
-                    f"not extend store head {next_seq} (must be {next_seq - 1})")
-
-        # Persist event + advance next_sequence atomically. STRICT typing on
-        # `sequence` is enforced by the DDL; INTEGER cast is just hygiene.
-        #
-        # GLM-005 — BEGIN IMMEDIATE takes the write lock up front so the CAS
-        # read+insert is one atomic unit; if a concurrent appender still wins
-        # the (run_id, sequence) PK, the loser hits
-        # `IntegrityError: UNIQUE constraint failed: run_event_log.run_id,
-        # run_event_log.sequence`. We map that PK-race specifically to
-        # CASViolation so API consumers catching CASViolation (e.g. to retry)
-        # behave correctly instead of seeing a raw sqlite3.IntegrityError.
-        # Fail-closed: any other IntegrityError (a genuine FK/CHECK violation)
-        # is re-raised unchanged.
-        #
-        # B-r2-2 — next_sequence is now advanced by the DB-layer CAS trigger
-        # (run_event_log_cas_sequence), which is the SINGLE authority for the
-        # advance so the gated method and a raw insert satisfy the SAME CAS
-        # wall. The engine therefore NO LONGER issues its own
-        # `UPDATE runs SET next_sequence = next_sequence + 1` (that would
-        # double-advance now that the trigger advances on every insert).
-        try:
-            self._execute("BEGIN IMMEDIATE")
-            self._execute(
-                "INSERT INTO run_event_log ("
-                "run_id, sequence, event_type, occurred_at, dispatch_id, "
-                "attempt_id, route_resolution_id, reason, operator_decision"
-                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (
-                    run_id,
-                    int(claimed_seq),
-                    event["event_type"],
-                    event["occurred_at"],
-                    event.get("dispatch_id"),
-                    event.get("attempt_id"),
-                    event.get("route_resolution_id"),
-                    event.get("reason"),
-                    (json.dumps(event["operator_decision"], sort_keys=True,
-                                separators=(",", ":"), ensure_ascii=False)
-                     if event.get("operator_decision") is not None else None),
-                ),
-            )
-            self._commit()
-        except sqlite3.IntegrityError as e:
-            self._rollback()
-            # GLM-005 (PK collision) AND B-r2-2 (DB CAS-trigger ABORT) are both
-            # the CAS race-loser path: a concurrent appender advanced
-            # next_sequence (or took the PK) between this engine's CAS read and
-            # its insert. Map BOTH to CASViolation so consumers catching
-            # CASViolation behave correctly; any OTHER IntegrityError (a genuine
-            # FK/CHECK/blob-wall violation) is re-raised unchanged (fail-closed).
-            if _is_sequence_pk_collision(e) or _is_sequence_cas_abort(e):
-                raise CASViolation(
-                    f"CAS sequence collision for run {run_id!r} at sequence "
-                    f"{int(claimed_seq)}: another append advanced the sequence "
-                    f"first (append-only sequence must be gap-free and "
-                    f"monotonic)") from e
-            raise
-        except Exception:
-            self._rollback()
-            raise
-        return int(claimed_seq)
-
-    # ---- read-only helpers ---------------------------------------------
-    def events(self, run_id):
-        """Read the append-only event ledger for a run (ordered)."""
-        return [dict(r) for r in self._ro(
-            "SELECT * FROM run_event_log WHERE run_id = ? ORDER BY sequence",
-            (run_id,))]
-
-    def shadow_projection(self, run_id):
-        """READ-ONLY shadow-emitter projection (SC-6).
-
-        A pure projection of the operational events into the
-        `shadow_emitter_event` field shape (run-state.schema.yaml). It has NO
-        write path: it only SELECTs and returns dicts. There is no scheduler,
-        no executor, no fsm, no wire protocol here — observability only.
-        """
-        projection = []
-        for r in self._ro(
-            "SELECT run_id, sequence, event_type, occurred_at, dispatch_id, "
-            "attempt_id, route_resolution_id FROM run_event_log "
-            "WHERE run_id = ? ORDER BY sequence", (run_id,)):
-            item = {
-                "run_id": r["run_id"],
-                "sequence": r["sequence"],
-                "event_type": r["event_type"],
-                "emitted_at": r["occurred_at"],
-            }
-            for opt in ("dispatch_id", "attempt_id", "route_resolution_id"):
-                if r[opt] is not None:
-                    item[opt] = r[opt]
-            projection.append(item)
-        return projection
