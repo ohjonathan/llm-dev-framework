@@ -57,6 +57,14 @@ NEGATIVE_CASES = (
         "fail-hyphenated-secret-key.yaml",
         ("secret-bearing key 'api-key'", "secret-bearing key 'api.key'", "raw literal value"),
     ),
+    # codex Board-D round-3 regression (CLASS fix): LINE-SHADOWING — a secret-bearing
+    # key hiding behind a non-secret pair on the same line (inline comment,
+    # comment-only line, flow mapping) must fail-closed. The scan now evaluates EVERY
+    # `key:value` pair on the line, not just the first.
+    (
+        "fail-line-shadowed-secret.yaml",
+        ("secret-bearing key 'api_key'", "raw literal value"),
+    ),
     ("fail-secret-endpoint-url.yaml", ("secret-bearing-url",)),
     ("fail-userinfo-endpoint-url.yaml", ("secret-bearing-url",)),
     ("fail-comment-smuggled-secret.yaml", ("github token",)),
@@ -68,6 +76,10 @@ POSITIVE_CASES = (
     # D.4 r2 class-fix false-positive guard: hyphenated/dotted secret keys with
     # credential REFS, and hyphenated/dotted NON-secret look-alike keys, are clean.
     "pass-hyphenated-keys-clean.yaml",
+    # D.4 r3 scan-all false-positive guard: inline comments on non-secret keys and
+    # flow mappings (non-secret, or secret-key-with-env-ref) stay clean even though
+    # the scan now re-parses every pair on the line.
+    "pass-flow-and-comment-clean.yaml",
 )
 
 
@@ -99,6 +111,12 @@ def check_scanner(failures):
         "  public_url: https://api.anthropic.com/v1",
         "  model_id: moonshotai/kimi-k2-instruct",
         "  ref: vault://kv/data/neuralwatt#api_key",
+        # D.4 r3 scan-all false-positive guard: the wider per-line scan must not
+        # over-flag a non-secret key with an ordinary inline comment, a flow mapping
+        # of non-secret keys, or a flow mapping whose secret key carries an env-ref.
+        "  description: route profile for glm   # rotated 2026-06-26",
+        "  non_secret_metadata: { public_key: somepublicvalue, routing_key: glm-queue }",
+        '  credential_refs: { api_key: "{env:NEURALWATT_API_KEY}" }',
     ]
     for text in allowed:
         probs = rr.scan_route_profile(text, label="unit-allow")
@@ -133,6 +151,14 @@ def check_scanner(failures):
         ("  auth-token: rawauthtoken12345", "secret-bearing key 'auth-token'"),
         # comment-smuggled hyphenated secret key
         ("# api-key: abcd1234efgh5678", "secret-bearing key 'api-key'"),
+        # codex Board-D ROUND-3 regression (CLASS fix): LINE-SHADOWING — a
+        # secret-bearing key hidden behind a non-secret pair on the same line must
+        # fail-closed. The scan now evaluates EVERY `key:value` pair on the line, so
+        # the first non-secret key's value no longer shadows a later `api_key:`
+        # literal in an inline comment, a comment-only line, or a flow mapping.
+        ("description: clean # api_key: abcd1234efgh5678", "secret-bearing key 'api_key'"),
+        ("# operator note: api_key: abcd1234efgh5678", "secret-bearing key 'api_key'"),
+        ("credential_refs: { api_key: abcd1234efgh5678 }", "secret-bearing key 'api_key'"),
     ]
     for text, needle in flagged:
         probs = rr.scan_route_profile(text, label="unit-flag")
