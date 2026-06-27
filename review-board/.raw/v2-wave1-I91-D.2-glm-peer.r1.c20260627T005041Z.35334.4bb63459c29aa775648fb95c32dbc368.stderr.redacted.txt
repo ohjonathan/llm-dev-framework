@@ -1,0 +1,273 @@
+[0m
+> build · glm-5.2
+[0m
+[0m→ [0mRead scripts/grep-code-only.sh
+[0m→ [0mRead scripts/_lib/strip_comments.py
+[0m→ [0mRead scripts/verify-grep-gates.sh
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mbash <redacted:secret> 2>&1
+PASS dangerous direction fires on real code hit (multi-line)
+  PASS dangerous direction fires when code + comment share a line
+  PASS convenience direction does not count comment-only token
+  PASS string-literal occurrence counts as code (not a comment)
+  PASS SQL code before -- comment fires
+  PASS SQL -- comment-only token is not counted
+  PASS SQL block-comment-only token is not counted
+  PASS repo-wide scan fires on real hits, drops comment-only files
+  PASS legacy mode (no flag) still reports comment lines
+  PASS [D.4] shell mid-word # (allow#octokit) is code, not a comment
+  PASS [D.4] shell parameter expansion ${value#octokit} is code
+  PASS [D.4] escaped \#octokit is code, not a comment
+  PASS [D.4] shell here-doc body # octokit is string content (counts)
+  PASS [D.4] quoted here-doc body # octokit is string content (counts)
+  PASS [D.4] python triple-quoted body # octokit is string content (counts)
+  PASS [D.4] python real # comment-only token is NOT counted
+  PASS [D.4] unterminated /* octokit COUNTS (safe rule), not dropped
+  PASS [D.4] POSIX-class pattern dialect mismatch does not suppress code hit
+  PASS [D.4] multi-line block: opener counts, body drops, post-close code counts
+grep-code-only-comment-aware-fixture: PASS
+[0m
+[0m$ [0mbash scripts/verify-grep-gates.sh 2>&1
+verify-grep-gates: running comment-aware (#91) behavioral fixture
+  PASS dangerous direction fires on real code hit (multi-line)
+  PASS dangerous direction fires when code + comment share a line
+  PASS convenience direction does not count comment-only token
+  PASS string-literal occurrence counts as code (not a comment)
+  PASS SQL code before -- comment fires
+  PASS SQL -- comment-only token is not counted
+  PASS SQL block-comment-only token is not counted
+  PASS repo-wide scan fires on real hits, drops comment-only files
+  PASS legacy mode (no flag) still reports comment lines
+  PASS [D.4] shell mid-word # (allow#octokit) is code, not a comment
+  PASS [D.4] shell parameter expansion ${value#octokit} is code
+  PASS [D.4] escaped \#octokit is code, not a comment
+  PASS [D.4] shell here-doc body # octokit is string content (counts)
+  PASS [D.4] quoted here-doc body # octokit is string content (counts)
+  PASS [D.4] python triple-quoted body # octokit is string content (counts)
+  PASS [D.4] python real # comment-only token is NOT counted
+  PASS [D.4] unterminated /* octokit COUNTS (safe rule), not dropped
+  PASS [D.4] POSIX-class pattern dialect mismatch does not suppress code hit
+  PASS [D.4] multi-line block: opener counts, body drops, post-close code counts
+grep-code-only-comment-aware-fixture: PASS
+verify-grep-gates: note: /<redacted:secret>: exemption path does not exist in this checkout: tests/fixtures/ (adopter-side path; not a failure)
+verify-grep-gates: OK (8 grep/rg gate(s) checked)
+[0m
+[0m$ [0mtmp="$(mktemp -d)"; repo="$tmp/repo"; mkdir -p "$repo"; git init -q "$repo"; git -C "$repo" config user.email f@e.i; git -C "$repo" config user.name F
+# A clean code hit with NO comment anywhere — both modes must fire identically.
+printf 'call_octokit()\n' >"$repo/clean.sh"
+# A pure comment-only line — legacy reports it, --code-only drops it.
+printf '# octokit in a comment\necho ok\n' >"$repo/conly.sh"
+git -C "$repo" add -A >/dev/null 2>&1; git -C "$repo" commit -qm seed >/dev/null 2>&1
+echo "=== legacy (no flag) on clean.sh ==="; (cd "$repo" && bash "$<redacted:secret>" 'octokit' clean.sh; echo "rc=$?")
+echo "=== --code-only on clean.sh ==="; (cd "$repo" && bash "$<redacted:secret>" --code-only 'octokit' clean.sh; echo "rc=$?")
+echo "=== legacy (no flag) on conly.sh (MUST report the comment line) ==="; (cd "$repo" && bash "$<redacted:secret>" 'octokit' conly.sh; echo "rc=$?")
+echo "=== --code-only on conly.sh (MUST drop, rc=1) ==="; (cd "$repo" && bash "$<redacted:secret>" --code-only 'octokit' conly.sh; echo "rc=$?")
+echo "=== --strip-comments alias works ==="; (cd "$repo" && bash "$<redacted:secret>" --strip-comments 'octokit' conly.sh; echo "rc=$?")
+echo "=== unknown option -> rc=2 ==="; (cd "$repo" && bash "$<redacted:secret>" --bogus 'octokit' conly.sh; echo "rc=$?")
+rm -rf "$tmp"
+=== legacy (no flag) on clean.sh ===
+clean.sh:1:call_octokit()
+rc=0
+=== --code-only on clean.sh ===
+clean.sh:1:call_octokit()
+rc=0
+=== legacy (no flag) on conly.sh (MUST report the comment line) ===
+conly.sh:1:# octokit in a comment
+rc=0
+=== --code-only on conly.sh (MUST drop, rc=1) ===
+rc=1
+=== --strip-comments alias works ===
+rc=1
+=== unknown option -> rc=2 ===
+grep-code-only: unknown option: --bogus
+usage: grep-code-only.sh [--code-only] <pattern> [<pathspec> ...]
+rc=2
+[0m
+[0m$ [0mtmp="$(mktemp -d)"; repo="$tmp/repo"; mkdir -p "$repo"; git init -q "$repo"; git -C "$repo" config user.email f@e.i; git -C "$repo" config user.name F
+# Unknown extension -> no known comment syntax -> whole line is CODE (counts).
+printf '# octokit unknown-ext is code\n' >"$repo/file.unknownext"
+# Inline /* ... */ then code after on same line — code after close must match.
+printf '/* c */ octokit_call()\n' >"$repo/inline-close.js"
+git -C "$repo" add -A >/dev/null 2>&1; git -C "$repo" commit -qm seed >/dev/null 2>&1
+echo "=== unknown ext: whole line counts (rc=0) ==="; (cd "$repo" && bash "$<redacted:secret>" --code-only 'octokit' file.unknownext; echo "rc=$?")
+echo "=== inline block close then code matches (rc=0) ==="; (cd "$repo" && bash "$<redacted:secret>" --code-only 'octokit' inline-close.js; echo "rc=$?")
+rm -rf "$tmp"
+=== unknown ext: whole line counts (rc=0) ===
+file.unknownext:1:# octokit unknown-ext is code
+rc=0
+=== inline block close then code matches (rc=0) ===
+inline-close.js:1:/* c */ octokit_call()
+rc=0
+[0m
+[0m$ [0mgit -C /<redacted:secret> log --oneline -8 2>&1; echo "---"; git -C /<redacted:secret> status --short 2>&1
+15eecba8 v2 Wave 1 I91 D.4: fix comment-aware parser suppressing real code/string hits
+4646c08c v2 Wave 1: merge integration (post-I92 wrapper) into wt-i91-parser for board review tree
+55d29432 v2 Wave 1 I91: comment-aware code-only gate parser (#91)
+2afef605 v2 Wave 1 Phase U: merge I92 (#92) uniform stdin detachment on external-CLI invocations (+ D.4 model-probe fix)
+7d8ac3ea v2 Wave 1 Phase U: merge U2 (#108) attested-route redaction path/SHA exemption (+ D.4 slash-launder fix)
+bf905ba0 v2 Wave 1 Phase U: merge U3 (#109) portable cli-probe timeout + r27 PATH isolation
+29b207e3 v2 Wave 1 U3 (#109) D.4: supervise process group so orphan-held pipes can't outlive the timeout (codex blocker) + orphan fixture
+943c27c1 v2 Wave 1 U2 (#108) D.4: reject slash-laundered high-entropy blobs in path exemption (codex blocker) + negatives
+---
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? review-board/.route-attestation/
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? review-board/v2-wave1-i91-glm-peer.md
+[0m
+[0m→ [0mRead review-board/v2-wave1-i91-glm-peer.md
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mcd /<redacted:secret>
+echo "=== codex-adversarial.md (head) ==="; awk '/^## Verdict/{f=1} f{print} NR>30{exit}' v2-wave1-I91-D.2-codex-adversarial.md 2>/dev/null
+echo "=== codex-adversarial.r1.md (verdict) ==="; awk '/^## Verdict/{f=1} f{print; c++} c>=4{exit}' v2-wave1-I91-D.2-codex-adversarial.r1.md 2>/dev/null
+echo "=== codex-adversarial.r2.md (verdict) ==="; awk '/^## Verdict/{f=1} f{print; c++} c>=4{exit}' v2-wave1-I91-D.2-codex-adversarial.r2.md 2>/dev/null
+echo "=== gemini-alignment.md (verdict) ==="; awk '/^## Verdict/{f=1} f{print; c++} c>=4{exit}' v2-wave1-I91-D.2-gemini-alignment.md 2>/dev/null
+echo "=== gemini-alignment.r1.md (verdict) ==="; awk '/^## Verdict/{f=1} f{print; c++} c>=4{exit}' v2-wave1-I91-D.2-gemini-alignment.r1.md 2>/dev/null
+=== codex-adversarial.md (head) ===
+## Verdict
+Request changes
+
+I saved the artifact at [<redacted:secret>](/<redacted:secret>).
+
+Blocker: a same-line comment can still suppress a real code hit when the gate uses a POSIX-class ERE. Repro showed `family:[[:space:]]*agy` fires on `family: agy`, but adding `# family:sagy` makes `--code-only` return `1` with no output, even though `git grep -E` still matches the code before the comment.
+
+Validated: bundled fixture passes, `verify-grep-gates.sh` passes, shell/Python syntax checks pass, extra edge cases pass, and no-flag behavior matched direct `git grep` byte-for-byte in the sampled pathspec.
+=== codex-adversarial.r1.md (verdict) ===
+## Verdict
+Reject
+
+The hard invariant is broken: real code/string occurrences can be suppressed by the comment-aware post-filter.
+=== codex-adversarial.r2.md (verdict) ===
+## Verdict
+Request changes
+
+A blocker remains in the dangerous direction: adding a same-line comment can still make a real code hit disappear for an ERE pattern using POSIX character classes. The bundled fixture now covers the earlier no-comment POSIX-class case, but it does not cover the same-line collision where Python's fallback regex engine matches different text in the comment.
+=== gemini-alignment.md (verdict) ===
+## Verdict
+
+Approve
+=== gemini-alignment.r1.md (verdict) ===
+## Verdict
+
+Approve
+[0m
+[0m$ [0mtmp="$(mktemp -d)"; repo="$tmp/repo"; mkdir -p "$repo"; git init -q "$repo"; git -C "$repo" config user.email f@e.i; git -C "$repo" config user.name F
+# codex r2 repro: ERE pattern family:[[:space:]]*agy, code hit "family: agy" + same-line comment "# family:sagy"
+printf 'family: agy  # family:sagy\n' >"$repo/f.sh"
+git -C "$repo" add -A >/dev/null 2>&1; git -C "$repo" commit -qm seed >/dev/null 2>&1
+echo "=== content ==="; cat "$repo/f.sh"
+echo "=== legacy (no flag) — git grep ERE must match the code (rc=0) ==="
+(cd "$repo" && bash "$<redacted:secret>" 'family:[[:space:]]*agy' f.sh; echo "rc=$?")
+echo "=== --code-only — does it suppress the code hit? (rc=1 = DANGEROUS suppression) ==="
+(cd "$repo" && bash "$<redacted:secret>" --code-only 'family:[[:space:]]*agy' f.sh; echo "rc=$?")
+echo
+echo "=== how Python re sees code_region vs full content ==="
+python3 - <<'PY'
+import re, warnings
+warnings.simplefilter("ignore")
+pat = "family:[[:space:]]*agy"
+rx = re.compile(pat)
+content = "family: agy  # family:sagy"
+code_region = "family: agy  "   # after stripping the # comment
+print("rx.search(code_region):", rx.search(code_region))
+print("rx.search(content)    :", rx.search(content))
+m = rx.search(content)
+if m: print("  -> match span:", m.span(), "matched text:", repr(m.group(0)))
+PY
+rm -rf "$tmp"
+=== content ===
+family: agy  # family:sagy
+=== legacy (no flag) — git grep ERE must match the code (rc=0) ===
+f.sh:1:family: agy  # family:sagy
+rc=0
+=== --code-only — does it suppress the code hit? (rc=1 = DANGEROUS suppression) ===
+rc=1
+
+=== how Python re sees code_region vs full content ===
+rx.search(code_region): None
+rx.search(content)    : <re.Match object; span=(15, 26), match='family:sagy'>
+  -> match span: (15, 26) matched text: 'family:sagy'
+[0m
+[0m$ [0mcd /<redacted:secret>
+echo "=== POSIX-class patterns already used in repo manifests/gates (realism) ==="
+rg -n '\[\[:' --glob 'manifest/**' --glob 'scripts/**' --glob 'frameworks/**' 2>/dev/null | head -20
+echo
+echo "=== production callers of --code-only / --strip-comments (severity: latent?) ==="
+rg -n -- '--code-only|--strip-comments' --glob '!examples/**' --glob '!review-board/**' --glob '!*.md' 2>/dev/null | head -20
+=== POSIX-class patterns already used in repo manifests/gates (realism) ===
+<redacted:secret>:61:      command: "grep -lE '^[[:space:]]+execution_clis:' manifest/example-manifest.yaml manifest/example-user-facing-manifest.yaml | wc -l | tr -d ' '"
+<redacted:secret>:163:    command: "grep -rnE '^[[:space:]]*family:[[:space:]]*agy([[:space:]]|$)' manifest/ examples/ | wc -l | tr -d ' '"
+<redacted:secret>:160:        command: "grep -E '^(framework_path|framework_repo_url|manifest_dir):[[:space:]]*(/Users/|/home/)' examples/llm-dev-config.example.yaml"
+<redacted:secret>:204:      command: "grep -rE '^(framework_path|manifest_dir):[[:space:]]*(/Users/|/home/)' examples/llm-dev-config.example.yaml"
+scripts/verify-frontmatter.sh:33:    mode!="" && /^[[:space:]]+-[[:space:]]+/ {
+scripts/verify-frontmatter.sh:34:      sub(/^[[:space:]]+-[[:space:]]+/, "")
+<redacted:secret>:175:    command: "grep -rnE '^[[:space:]]*family:[[:space:]]*agy([[:space:]]|$)' <redacted:secret> <redacted:secret>-*.yaml 2>/dev/null | grep -vE '#.*reject' | wc -l | tr -d ' '"
+scripts/verify-gate-commands.sh:302:      trimmed="$(printf '%s' "$out" | awk 'NR==1 {sub(/[[:space:]]+$/, ""); print}')"
+scripts/verify-gate-commands.sh:340:      got="$(printf '%s' "$out" | awk 'NR==1 {gsub(/[[:space:]]/, ""); print}')"
+scripts/dispatch-family-review.sh:4171:      *consumer*|*personal*|*google[[:space:]-]account*) credential_class="consumer" ;;
+scripts/verify-post-d6-scope.sh:19:allow_marker='^[[:space:]]*post[_ -]?d6[_ -]?change[_ -]?disposition:[[:space:]]*(re[_ -]?reviewed|scope[_ -]?down[_ -]?non[_ -]?normative)'
+scripts/verify-post-d6-scope.sh:77:          if ($0 !~ /^---[[:space:]]*$/) {
+scripts/verify-post-d6-scope.sh:83:        in_frontmatter && /^---[[:space:]]*$/ {
+scripts/verify-all.sh:726:      fm="$(awk 'BEGIN{seen=0} /^---[[:space:]]*$/{seen++; if(seen==2)exit; next} seen==1{print}' "$fx")"
+scripts/verify-all.sh:740:        if printf '%s\n' "$fm" | grep -qE "^[[:space:]]*${ffield}[:=]"; then
+scripts/_lib/strip_comments.py:461:    # POSIX class `[[:space:]]` that git-grep's ERE accepts but Python
+scripts/_lib/strip_comments.py:466:    # like `[[:space:]]` is parsed as a "possible nested set" and emits a
+scripts/llm-dev:223:    -e 's/[[:space:]]+#.*$//' \
+scripts/llm-dev:224:    -e 's/^[[:space:]]+//' \
+scripts/llm-dev:225:    -e 's/[[:space:]]+$//' \
+
+=== production callers of --code-only / --strip-comments (severity: latent?) ===
+[0m
+[0m$ [0mcd /<redacted:secret>
+echo "branch: $(git branch --show-current)"
+echo "HEAD: $(git rev-parse HEAD)"
+echo "wc grep-code-only.sh: $(wc -l < scripts/grep-code-only.sh)"
+echo "wc strip_comments.py: $(wc -l < scripts/_lib/strip_comments.py)"
+echo "wc verify-grep-gates.sh: $(wc -l < scripts/verify-grep-gates.sh)"
+echo "wc fixture: $(wc -l < <redacted:secret>)"
+for f in scripts/grep-code-only.sh scripts/_lib/strip_comments.py scripts/verify-grep-gates.sh <redacted:secret>; do
+  printf 'tracked %-60s -> %s\n' "$f" "$(git ls-files --error-unmatch "$f" 2>&1)"
+done
+branch: v2/i91-parser
+HEAD: 15eecba8bc88cff7855d5af55c4d31c184ca3831
+wc grep-code-only.sh:      164
+wc strip_comments.py:      578
+wc verify-grep-gates.sh:      419
+wc fixture:      270
+tracked scripts/grep-code-only.sh                                    -> scripts/grep-code-only.sh
+tracked scripts/_lib/strip_comments.py                               -> scripts/_lib/strip_comments.py
+tracked scripts/verify-grep-gates.sh                                 -> scripts/verify-grep-gates.sh
+tracked <redacted:secret>             -> <redacted:secret>
+[0m
+[0m← [0mWrite <redacted:secret>
+Wrote file successfully.
+[0m

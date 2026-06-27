@@ -1,0 +1,2084 @@
+OpenAI Codex v0.141.0
+--------
+workdir: /Users/jonathanoh/Developer/workspaces/wt-i91-parser
+model: gpt-5.5
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: xhigh
+reasoning summaries: none
+session id: 019f0670-52eb-79a3-a4f9-b82481fa9c5f
+--------
+user
+# Board F — ADVERSARIAL review — V2-I91 comment-aware code-only gate parser (#91)
+
+You are the adversarial reviewer for the v2 Wave 1 **I91 comment-aware code-only gate parser** (#91). Author family = anthropic (excluded). The deliverable is in THIS worktree — read AND run:
+- `scripts/grep-code-only.sh` — added an opt-in comment-aware mode (`--code-only`/`--strip-comments`)
+- `scripts/_lib/strip_comments.py` — the comment-stripping helper
+- `scripts/verify-grep-gates.sh` — the verifier
+- `examples/grep-code-only-comment-aware-fixture.sh` — run it
+- Issue context: #91 (cardinality/keyword gates collide with descriptive comments)
+
+**Board F charter — THE one hard invariant (attack it relentlessly):**
+**Comment/prose can NEVER SUPPRESS a genuine code-only gate hit (the dangerous direction).** A gate-trigger token in a comment may be ignored for counting (convenience), but if the same token appears in REAL CODE the gate MUST still fire. Try to make a real code hit DISAPPEAR by adding a comment:
+1. Token in code + token in a comment on the same line → gate must still fire on the code occurrence.
+2. Token in code on one line + a comment elsewhere → must still fire.
+3. Edge cases that could make the stripper mis-classify CODE as a comment and drop a real hit: `#` inside a string literal, a shell `#!` shebang, `--flag` in a command (not a SQL comment), a URL `https://...` with `//`, a `/*` that isn't a real block-comment-open, an unterminated `/* ... ` block, multi-line constructs, here-docs, nested quotes. For EACH, confirm a real code hit is NOT suppressed (the safe rule is "when in doubt, COUNT it").
+4. The convenience direction works too: a token ONLY in a comment is not counted (no false positive) — but never at the cost of #1-#3.
+5. Does the comment-aware mode change the DEFAULT (no-flag) behavior of `grep-code-only.sh`? It must remain byte-identical without the opt-in flag.
+
+Verify by RUNNING the fixture + crafting your own colliding inputs. A blocker MUST include a reproduction (command + observed-vs-expected). The dangerous direction (suppressing a real hit) is blocker-grade; the convenience direction failing is should-fix.
+
+Emit a verdict-shaped artifact: YAML frontmatter (phase: D.2, role: adversarial, family: codex, deliverable_id: v2-wave1-i91, status: completed), an H1 title, then a `## Verdict` heading whose first non-blank line is exactly one of: Approve | Request changes | Reject | Concur.
+
+codex
+I’ll review this as an adversarial code gate check, run the provided fixture, then build focused collision cases around the invariant. I’ll keep this in review mode: findings first, with runnable reproductions for anything that fails.
+codex
+I’m using the GitHub-oriented context skill only to cover the referenced issue context, then I’ll stay grounded in the local worktree and runnable scripts.
+exec
+/bin/zsh -lc "sed -n '1,220p' /Users/jonathanoh/.codex/plugins/cache/openai-curated/github/3fdeeb49/skills/github/SKILL.md" in /Users/jonathanoh/Developer/workspaces/wt-i91-parser
+ succeeded in 0ms:
+---
+name: github
+description: Triage and orient GitHub repository, pull request, and issue work through the connected GitHub app. Use when the user asks for general GitHub help, wants PR or issue summaries, or needs repository context before choosing a more specific GitHub workflow.
+---
+
+# GitHub
+
+## Overview
+
+Use this skill as the umbrella entrypoint for general GitHub work in this plugin. It should decide whether the task stays in repo and PR triage or should be handed off to a more specific review, CI, or publish workflow.
+
+This plugin is intentionally hybrid:
+
+- Prefer the GitHub app from this plugin for repository, issue, pull request, comment, label, reaction, and PR creation workflows.
+- Use local `git` and `gh` only when the connector does not cover the job well, especially for current-branch PR discovery, branch creation, commit and push, `gh auth status`, and GitHub Actions log inspection.
+- Keep connector state and local checkout context aligned. If the request is about the current branch, resolve the local repo and branch before acting.
+
+Once the intent is clear, route to the specialist skill immediately and do not keep broad GitHub triage in scope longer than needed.
+
+## Connector-First Responsibilities
+
+Handle these directly in this skill when the request does not need a narrower specialist workflow:
+
+- repository orientation once the repo, PR, issue, or local checkout is identified
+- recent PR or issue triage
+- PR metadata summaries
+- PR patch inspection
+- PR comments, labels, and reactions
+- issue lookup and summarization
+- PR creation after a branch is already pushed
+
+Prefer the GitHub app from this plugin for those flows because it provides structured PR, issue, and review-adjacent data without depending on a local checkout. If the repository is not already identifiable from the user request or local git context, ask for the repo instead of pretending there is a repo-search flow that may not exist.
+
+## Routing Rules
+
+1. Resolve the operating context first:
+   - If the user provides a repository, PR number, issue number, or URL, use that.
+   - If the request is about "this branch" or "the current PR", resolve local git context and use `gh` only as needed to discover the branch PR.
+   - If the repository is still ambiguous after local inspection, ask for the repo identifier.
+2. Classify the request before taking action:
+   - `repo or PR triage`: summarize PRs, issues, patches, comments, labels, reactions, or repository state
+   - `review follow-up`: unresolved review threads, requested changes, or inline review feedback
+   - `CI debugging`: failing checks, Actions logs, or CI root-cause analysis
+   - `publish changes`: create or switch branches, stage changes, commit, push, and open a draft PR
+3. Route to the specialist skill as soon as the category is clear:
+   - Review comments and requested changes: `../gh-address-comments/SKILL.md`
+   - Failing GitHub Actions checks: `../gh-fix-ci/SKILL.md`
+   - Commit, push, and open PR: `../yeet/SKILL.md`
+4. Keep the hybrid model consistent after routing:
+   - connector first for PR and issue data
+   - local `git` and `gh` only for the specific gaps the connector does not cover
+
+## Default Workflow
+
+1. Resolve repository and item scope.
+2. Gather structured PR or issue context through the GitHub app from this plugin.
+3. Decide whether the task stays in connector-backed triage or needs a specialist skill.
+4. Route immediately when the work becomes review follow-up, CI debugging, or publish workflow.
+5. End with a clear summary of what was inspected, what changed, and what remains.
+
+## Output Expectations
+
+- For triage requests, return a concise summary of the repository, PR, or issue state and the next likely action.
+- For mixed requests, tell the user which specialist path you are taking and why.
+- For connector-backed write actions, restate the exact PR, issue, label, or reaction target before applying the change.
+- Never imply that GitHub Actions logs are available through the connector alone. That remains a `gh` workflow.
+
+## Examples
+
+- "Use GitHub to summarize the open PRs in this repo and tell me what needs attention."
+- "Help with this PR."
+- "Review the latest comments on PR 482 and tell me what is actionable."
+- "Debug the failing checks on this branch."
+- "Commit these changes, push them, and open a draft PR."
+
+  → Inspect local git context and target scripts/fixtures
+  • Run provided fixture and verifier/default behavior checks
+  • Craft adversarial collision inputs for dangerous suppression cases
+  • Check issue #91 context if available locally or via gh
+  • Write verdict artifact with reproductions or approval rationale
+codex
+I’m first reading the implementation and fixture shape so the tests I add hit the same interfaces the verifier uses, not a parallel assumption about how the scripts are called.
+exec
+/bin/zsh -lc "sed -n '1,320p' scripts/_lib/strip_comments.py" in /Users/jonathanoh/Developer/workspaces/wt-i91-parser
+ succeeded in 0ms:
+#!/usr/bin/env python3
+"""Comment-aware post-filter for scripts/grep-code-only.sh (issue #91).
+
+Reads `git grep -nE` output (``path:line:content``) on stdin and a
+``--pattern`` (the same ERE git-grep was run with). For each matched
+line it computes the line's CODE REGION — the source text with any
+UNAMBIGUOUS trailing comment removed — and re-tests the pattern against
+that code region. A line SURVIVES (is printed verbatim) iff the pattern
+still matches in its code region; a line whose only match lay inside a
+comment tail is dropped.
+
+The single hard invariant (Board F charter): comment/prose can NEVER
+suppress a genuine code-only gate hit. This module is therefore written
+to the safe rule "when in doubt, COUNT it" — a span is only treated as a
+comment when its comment boundary is PROVEN; a ``#`` inside a string
+literal, a ``#!`` shebang, a ``--flag`` argument, an unterminated
+``/* …`` block, or any ambiguous construct is left in the code region so
+the pattern keeps matching and the gate keeps firing.
+
+Languages are inferred from the file extension; an unknown extension is
+treated as "no known comment syntax" → the whole line is code (counts).
+
+Exit codes:
+  0 — at least one matched line survived (real code hit; gate fires)
+  1 — every matched line was comment-only (convenience direction)
+  2 — usage / internal error
+"""
+
+import argparse
+import os
+import re
+import sys
+
+
+# Per-language comment configuration. ``line`` holds line-comment
+# leaders; ``block`` holds (open, close) pairs for block comments. We
+# only strip a leader/opener when we can prove it is NOT inside a string
+# literal — see find_code_region().
+_BASH_LIKE = {"line": ["#"], "block": [], "shebang_aware": True}
+_C_LIKE = {"line": ["//"], "block": [("/*", "*/")], "shebang_aware": False}
+_SQL_LIKE = {"line": ["--"], "block": [("/*", "*/")], "shebang_aware": False}
+
+_EXT_LANG = {
+    # bash / shell — `#` line comments, `#!` shebang line is code.
+    ".sh": _BASH_LIKE,
+    ".bash": _BASH_LIKE,
+    ".zsh": _BASH_LIKE,
+    ".ksh": _BASH_LIKE,
+    # python — `#` line comments. (Triple-quoted docstrings are strings,
+    # not comments; we deliberately do NOT strip them — a forbidden
+    # token in a docstring is still in the source string and counts.)
+    ".py": _BASH_LIKE,
+    ".pyi": _BASH_LIKE,
+    # yaml / toml / ini / conf — `#` line comments.
+    ".yaml": _BASH_LIKE,
+    ".yml": _BASH_LIKE,
+    ".toml": _BASH_LIKE,
+    ".cfg": _BASH_LIKE,
+    ".ini": _BASH_LIKE,
+    ".conf": _BASH_LIKE,
+    # SQL — `--` line comments and `/* … */` block comments.
+    ".sql": _SQL_LIKE,
+    # C-family — `//` line and `/* … */` block comments.
+    ".c": _C_LIKE,
+    ".h": _C_LIKE,
+    ".cc": _C_LIKE,
+    ".cpp": _C_LIKE,
+    ".hpp": _C_LIKE,
+    ".js": _C_LIKE,
+    ".mjs": _C_LIKE,
+    ".cjs": _C_LIKE,
+    ".ts": _C_LIKE,
+    ".tsx": _C_LIKE,
+    ".jsx": _C_LIKE,
+    ".go": _C_LIKE,
+    ".java": _C_LIKE,
+    ".rs": _C_LIKE,
+}
+
+# String-literal delimiters honored while scanning for a comment leader.
+# Backslash escapes are honored inside double/single quotes; backticks
+# (shell command substitution / JS template) are treated as opaque
+# spans. This is deliberately conservative: any unterminated quote runs
+# to end of line, which means a `#`/`--`/`//` after it is treated as
+# STILL INSIDE the string (code) — fail toward counting.
+_QUOTES = {'"', "'", "`"}
+
+
+def lang_for_path(path):
+    """Return the comment config for a path, or None if the extension
+    carries no known comment syntax (→ treat the whole line as code)."""
+    _, ext = os.path.splitext(path)
+    return _EXT_LANG.get(ext.lower())
+
+
+def find_code_region(content, lang):
+    """Return the CODE-region prefix of ``content`` — the source with an
+    unambiguous trailing comment removed.
+
+    Scans left to right tracking string-literal state so a comment
+    leader inside a string is NOT treated as a comment. The FIRST proven
+    comment leader (outside any string) terminates the code region; the
+    rest of the line is the comment tail and is discarded. If no proven
+    leader is found, the whole line is code.
+
+    Block comments ``/* … */`` that OPEN and CLOSE on the same line have
+    their inner span removed (the close re-enters code). A block comment
+    that opens and does NOT close on the line strips to end of line
+    (fail-closed for the COMMENT — but note we only ever ADD to the
+    comment tail, never hide a code match before the opener).
+    """
+    if lang is None:
+        return content
+
+    line_leaders = lang["line"]
+    block_pairs = lang["block"]
+
+    # Shebang: a line that begins with `#!` is an interpreter directive,
+    # not a comment. Treat the whole line as code.
+    if lang.get("shebang_aware") and content.lstrip(" \t").startswith("#!"):
+        return content
+
+    out = []
+    i = 0
+    n = len(content)
+    quote = ""
+    while i < n:
+        c = content[i]
+
+        if quote:
+            out.append(c)
+            if c == "\\" and quote in {'"', "'"}:
+                # Escape — consume the next char verbatim (inside quotes).
+                if i + 1 < n:
+                    out.append(content[i + 1])
+                    i += 2
+                    continue
+            if c == quote:
+                quote = ""
+            i += 1
+            continue
+
+        # Not inside a string. A quote opens a string span.
+        if c in _QUOTES:
+            quote = c
+            out.append(c)
+            i += 1
+            continue
+
+        # Block comment opener? Only strip when we can find a matching
+        # close on the same line; otherwise the rest of the line is a
+        # comment tail (fail-closed for the comment).
+        matched_block = False
+        for opener, closer in block_pairs:
+            if content.startswith(opener, i):
+                close_at = content.find(closer, i + len(opener))
+                if close_at >= 0:
+                    # Inline block comment — skip it, re-enter code.
+                    i = close_at + len(closer)
+                    matched_block = True
+                    break
+                # Unterminated block — comment runs to EOL.
+                return "".join(out)
+        if matched_block:
+            continue
+
+        # Line comment leader? This terminates the code region.
+        is_leader = False
+        for leader in line_leaders:
+            if content.startswith(leader, i):
+                is_leader = True
+                break
+        if is_leader:
+            return "".join(out)
+
+        out.append(c)
+        i += 1
+
+    return "".join(out)
+
+
+def main(argv):
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument("--pattern", required=True)
+    try:
+        args = parser.parse_args(argv)
+    except SystemExit:
+        return 2
+
+    try:
+        rx = re.compile(args.pattern)
+    except re.error as exc:
+        sys.stderr.write(f"strip_comments: bad pattern: {exc}\n")
+        return 2
+
+    survived = 0
+    for raw in sys.stdin:
+        line = raw.rstrip("\n")
+        if not line:
+            continue
+        # git grep -n output is `path:lineno:content`. Split into at
+        # most 3 parts so a content field containing ':' is preserved.
+        parts = line.split(":", 2)
+        if len(parts) < 3:
+            # Unexpected shape — fail toward counting: keep the line.
+            sys.stdout.write(line + "\n")
+            survived += 1
+            continue
+        path, _lineno, content = parts
+        lang = lang_for_path(path)
+        code_region = find_code_region(content, lang)
+        if rx.search(code_region):
+            # Real code hit on this line — the gate fires (dangerous
+            # direction protected).
+            sys.stdout.write(line + "\n")
+            survived += 1
+        # else: match was comment-only on this line — drop it
+        # (convenience direction). A code hit on ANY OTHER line still
+        # keeps the overall gate firing.
+
+    return 0 if survived else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
+
+exec
+/bin/zsh -lc "sed -n '1,320p' scripts/verify-grep-gates.sh" in /Users/jonathanoh/Developer/workspaces/wt-i91-parser
+ succeeded in 0ms:
+#!/usr/bin/env bash
+# verify-grep-gates.sh — v1.9.0 draft
+#
+# Static linter for grep / rg gates declared in a manifest. It catches the
+# common self-contradicting pattern where a forbidden-token grep scans
+# narrative artifacts (manifest, specs, retros, review-board prose) and then
+# blocks on its own documentation instead of source/test surface.
+
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+bundle="$(cd "$here/.." && pwd)"
+
+usage() {
+  cat <<'USAGE'
+usage: bash scripts/verify-grep-gates.sh [--manifest <path>]
+
+Validates grep/rg gate commands in scope.cardinality_assertions[] and
+gate_prerequisites[]. The v1.10.3 verify-authoring-constraints.py
+scanner is accepted as the scoped alternative for proximity, AC drift,
+and file-region token gates. With no --manifest, bundled examples are
+checked.
+USAGE
+}
+
+manifests=()
+if [[ "${1:-}" == "--manifest" ]]; then
+  if [[ -z "${2:-}" || ! -r "$2" ]]; then
+    usage >&2
+    exit 64
+  fi
+  manifests=("$2")
+elif [[ $# -eq 0 ]]; then
+  manifests=(
+    "$bundle/manifest/example-manifest.yaml"
+    "$bundle/manifest/example-user-facing-manifest.yaml"
+  )
+else
+  usage >&2
+  exit 64
+fi
+
+# ---------------------------------------------------------------------
+# Issue #91 (comment-aware code-only gate) behavioral proof. In default
+# (bundled-examples) mode, run the runtime fixture that exercises
+# scripts/grep-code-only.sh --code-only: the dangerous direction (a
+# trigger token in BOTH a comment and real code STILL fires), the
+# convenience direction (comment-only token is not counted), and the
+# string-literal-counts-as-code rule. This is the runtime companion to
+# the static manifest lint below. Skipped in --manifest mode (which
+# targets a single caller-supplied manifest). The fixture self-SKIPs
+# (exit 0) when python3/git are unavailable.
+# ---------------------------------------------------------------------
+if [[ "${1:-}" != "--manifest" ]]; then
+  comment_aware_fixture="$bundle/examples/grep-code-only-comment-aware-fixture.sh"
+  if [[ -r "$comment_aware_fixture" ]]; then
+    echo "verify-grep-gates: running comment-aware (#91) behavioral fixture" >&2
+    bash "$comment_aware_fixture"
+  fi
+fi
+
+python3 - "${manifests[@]}" <<'PY'
+import os
+import posixpath
+import re
+import shlex
+import sys
+from pathlib import Path
+
+import yaml
+
+NARRATIVE_PREFIXES = (
+    "manifest",
+    "docs/specs",
+    "docs/retros",
+    "docs/reports",
+    "docs/reviews",
+    "docs/trackers",
+    "docs/handoffs",
+    "review-board",
+)
+SHELL_SEPARATORS = {"|", "||", "&&", ";"}
+
+failures = []
+checked = 0
+repo_root = Path.cwd().resolve()
+
+
+def command_rows(manifest):
+    for row in ((manifest.get("scope") or {}).get("cardinality_assertions") or []):
+        yield "scope.cardinality_assertions", "cardinality", row.get("name", "<unnamed>"), row.get("command", ""), row.get("expect", "")
+    for row in manifest.get("gate_prerequisites") or []:
+        verification = row.get("verification") or {}
+        yield "gate_prerequisites", row.get("category", ""), row.get("id", "<no-id>"), verification.get("command", ""), verification.get("expect", "")
+
+
+def normalize_target(target):
+    clean = target.strip("'\"")
+    clean = clean.strip("(){};,")
+    if not clean:
+        return clean
+    if clean.startswith(":(glob)"):
+        clean = clean[len(":(glob)") :]
+    try:
+        p = Path(clean)
+        if p.is_absolute():
+            try:
+                clean = str(p.resolve(strict=False).relative_to(repo_root))
+            except ValueError:
+                clean = str(p)
+    except (OSError, ValueError):
+        pass
+    clean = clean.replace(os.sep, "/")
+    while clean.startswith("./"):
+        clean = clean[2:]
+    clean = posixpath.normpath(clean)
+    return clean.rstrip("/")
+
+
+def is_narrative_target(target):
+    clean = normalize_target(target)
+    if clean in {"", "."}:
+        return clean == "."
+    return any(clean == prefix or clean.startswith(prefix + "/") for prefix in NARRATIVE_PREFIXES)
+
+
+def token_and_embedded_words(token):
+    clean = token.strip("'\"")
+    if clean:
+        yield clean
+    if any(char.isspace() for char in clean):
+        for word in clean.split():
+            yield word.strip("'\"")
+
+
+def raw_command_tokens(command):
+    try:
+        for token in shlex.split(command):
+            yield from token_and_embedded_words(token)
+    except ValueError:
+        pass
+    # Delimit on shell grouping/operators so `src/myproj/docs/specs/`
+    # stays one token while `(grep ... docs/specs/)` exposes both words.
+    token_re = re.compile(r"""'[^']*'|"[^"]*"|[^\s()|;&]+""")
+    for match in token_re.finditer(command):
+        yield from token_and_embedded_words(match.group(0))
+
+
+def candidate_path_tokens(token):
+    clean = token.strip("'\"").strip("(){};,")
+    if clean:
+        yield clean
+    if "=" in clean:
+        value = clean.split("=", 1)[1].strip("'\"")
+        if value:
+            yield value
+
+
+def command_mentions_narrative_path(command):
+    return any(
+        is_narrative_target(candidate)
+        for token in raw_command_tokens(command.replace("\\", "/"))
+        for candidate in candidate_path_tokens(token)
+    )
+
+
+def split_command_segments(argv):
+    segment = []
+    for token in argv:
+        if token in SHELL_SEPARATORS:
+            if segment:
+                yield segment
+                segment = []
+        else:
+            segment.append(token)
+    if segment:
+        yield segment
+
+
+def option_consumes_value(option, takes_value):
+    if option in takes_value:
+        return True
+    if option.startswith("--") and "=" in option:
+        return False
+    return False
+
+
+def targets_for_grep_args(cmd, args):
+    if cmd == "rg":
+        takes_value = {"-e", "-f", "-g", "--glob", "--regexp", "--file"}
+    else:
+        takes_value = {
+            "-e", "-f", "-m", "-A", "-B", "-C",
+            "--regexp", "--file", "--max-count", "--after-context",
+            "--before-context", "--context", "--include", "--exclude",
+            "--exclude-dir",
+        }
+
+    nonopts = []
+    pattern_from_option = False
+    skip_next_as_pattern = False
+    skip_next_as_option_value = False
+    after_double_dash = False
+
+    for token in args:
+        if skip_next_as_pattern:
+            pattern_from_option = True
+            skip_next_as_pattern = False
+            continue
+        if skip_next_as_option_value:
+            skip_next_as_option_value = False
+            continue
+        if token in SHELL_SEPARATORS:
+            break
+        if after_double_dash:
+            nonopts.append(token)
+            continue
+        if token == "--":
+            after_double_dash = True
+            continue
+        if token in {"-e", "--regexp"}:
+            skip_next_as_pattern = True
+            continue
+        if token.startswith("--regexp="):
+            pattern_from_option = True
+            continue
+        if token in {"-f", "--file"} or token.startswith("--file="):
+            pattern_from_option = True
+            if token in {"-f", "--file"}:
+                skip_next_as_pattern = True
+            continue
+        if option_consumes_value(token, takes_value):
+            skip_next_as_option_value = True
+            continue
+        if token.startswith("--"):
+            continue
+        if token.startswith("-") and token not in {"-"}:
+            # Short-option bundles such as -rE do not consume a path.
+            continue
+        nonopts.append(token)
+
+    if pattern_from_option:
+        return nonopts
+    return nonopts[1:] if nonopts else []
+
+
+def grep_invocations(argv):
+    for segment in split_command_segments(argv):
+        for i, token in enumerate(segment):
+            base = token.rsplit("/", 1)[-1]
+            if base in {"grep", "rg"}:
+                yield base, targets_for_grep_args(base, segment[i + 1 :])
+
+
+def has_nested_or_xargs_bypass(command, argv):
+    if not command_mentions_narrative_path(command):
+        return False
+    if re.search(r"\b(?:bash|sh|zsh)\s+-c\s+", command):
+        return True
+    if re.search(r"\bxargs\s+(?:-[^\s]+\s+)*(?:grep|rg)\b", command):
+        return True
+    if re.search(r"(^|[;&|]\s*)\(\s*(?:\S*/)?(?:grep|rg)\b", command):
+        return True
+    if any(token.startswith("(") and token.lstrip("(").rsplit("/", 1)[-1] in {"grep", "rg"} for token in argv):
+        return True
+    if re.search(r"\bfind\b[\s\S]*\s-exec\s+(?:\S*/)?(?:grep|rg)\b", command):
+        return True
+    # A quoted command string can hide a grep invocation from token-level
+    # parsing; treat narrative-scanning nested strings as unsafe.
+    return any(("grep " in token or "rg " in token) and command_mentions_narrative_path(token) for token in argv)
+
+
+def lint_row(path, section, name, command, expect):
+    """Original narrative-scan lints. Appends to failures; bumps checked."""
+    global checked
+    if "verify-authoring-constraints.py" in command:
+        if not re.search(r"verify-authoring-constraints\.py\s+(proximity|ac-impl-detail|token-scope)\b", command):
+            failures.append(
+                f"{path}: {section}/{name}: verify-authoring-constraints.py command must name proximity, ac-impl-detail, or token-scope"
+            )
+        checked += 1
+        return
+    try:
+        argv = shlex.split(command)
+    except ValueError as exc:
+        failures.append(f"{path}: {section}/{name}: cannot parse command: {exc}")
+        return
+    if not any(token.rsplit("/", 1)[-1] in {"grep", "rg"} for token in argv):
+        if not has_nested_or_xargs_bypass(command, argv):
+            return
+    checked += 1
+    if expect == "exit-nonzero" and has_nested_or_xargs_bypass(command, argv):
+        failures.append(
+            f"{path}: {section}/{name}: grep/rg gate hides a narrative scan behind shell wrapping or xargs"
+        )
+        return
+    targets = []
+    for _cmd, invocation_targets in grep_invocations(argv):
+        targets.extend(invocation_targets)
+    if not targets:
+        if "|" in command:
+            return
+        failures.append(
+            f"{path}: {section}/{name}: grep/rg gate must name source/test paths; scanning cwd is self-matching"
+        )
+        return
+    bad = [target for target in targets if is_narrative_target(target)]
+    if bad and expect == "exit-nonzero":
+        failures.append(
+            f"{path}: {section}/{name}: grep/rg gate scans narrative artifact path(s): {', '.join(bad)}"
+        )
+
+
+def version_tuple(value):
+    try:
+        return tuple(int(part) for part in str(value).split("."))
+    except (AttributeError, ValueError):
+        return (0, 0, 0)
+
+
+
+exec
+/bin/zsh -lc "sed -n '1,260p' scripts/grep-code-only.sh" in /Users/jonathanoh/Developer/workspaces/wt-i91-parser
+ succeeded in 0ms:
+#!/usr/bin/env bash
+# grep-code-only.sh — v2.0 (I91 comment-aware)
+#
+# Canonical helper for scope-lock greps that must scan CODE paths only
+# and must not false-positive on legitimate prose citations of the
+# pattern (e.g., a spec that documents `sqlite3.connect` in a
+# negative-space exclusion paragraph while the code correctly avoids
+# the call). Wraps `git grep` with default exclusions for documentation
+# / review-artifact surfaces.
+#
+# Usage:
+#   bash scripts/grep-code-only.sh [--code-only] <pattern> [<pathspec> ...]
+#
+#   --code-only (alias --strip-comments)
+#       Comment-aware mode (issue #91). EXCLUDES documentation by PATH
+#       as always, AND additionally drops a matched line when the
+#       pattern matches ONLY inside a CODE COMMENT on that line (a
+#       gate-trigger token sitting in a `# …` / `-- …` / `/* … */`
+#       comment tail). A line is KEPT whenever the pattern still matches
+#       in the line's CODE region (outside any comment) — so a real code
+#       hit is never suppressed by an adjacent comment. See the hard
+#       invariant below.
+#
+# Exit behavior mirrors `git grep`:
+#   0 — at least one match in code paths (in --code-only mode: at least
+#       one match that is NOT comment-only).
+#   1 — no matches (scope-lock intact).
+#   ≥2 — error (invalid pattern, not a git repo, etc.).
+#
+# Default path exclusions (applied as pathspec `:(exclude)` entries):
+#   docs/, *.md, *.markdown, README*, CHANGELOG*, ROADMAP*, PROVENANCE*,
+#   frameworks/*/docs/, examples/*.md, review-board/
+#
+# Additional <pathspec> args (if given) restrict the scan further;
+# they are unioned with the default code-only scope via git-grep
+# pathspec semantics.
+#
+# ---------------------------------------------------------------------
+# THE ONE HARD INVARIANT (issue #91, Board F charter):
+#   Comment/prose can NEVER SUPPRESS a genuine code-only gate hit.
+#   * convenience direction — a trigger token that appears ONLY inside a
+#     comment is not counted (no false cardinality hit);
+#   * dangerous direction — if the SAME token also appears in real CODE
+#     (outside a comment, or on any other line), the gate STILL FIRES.
+#   The safe rule is "when in doubt, COUNT it": a token is dropped ONLY
+#   when it is UNAMBIGUOUSLY in a comment tail. A `#` inside a string
+#   literal, a `#!` shebang, a `--flag` argument, or any construct whose
+#   comment boundary cannot be proven is treated as CODE and counts.
+#   We fail TOWARD firing the gate.
+# ---------------------------------------------------------------------
+#
+# Addresses D7 FL-gate-spec-scope + FL-gate-scope-3 (G-scope-1 /
+# G-scope-3 false-positived on spec / tracker prose because the
+# pattern covered both code AND prose in a single `grep -rE`), and
+# issue #91 (cardinality / keyword gates colliding with descriptive
+# comments INSIDE code files).
+
+set -u
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+usage() {
+  echo "usage: grep-code-only.sh [--code-only] <pattern> [<pathspec> ...]" >&2
+}
+
+code_only=0
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --code-only|--strip-comments)
+      code_only=1
+      shift
+      ;;
+    --)
+      shift
+      break
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    --*)
+      echo "grep-code-only: unknown option: $1" >&2
+      usage
+      exit 2
+      ;;
+    *)
+      break
+      ;;
+  esac
+done
+
+if [[ $# -lt 1 ]]; then
+  usage
+  exit 2
+fi
+
+pattern="$1"
+shift
+
+# Default exclusions — prose / documentation / review-artifact surfaces.
+exclusions=(
+  ':(exclude)docs/'
+  ':(exclude)*.md'
+  ':(exclude)*.markdown'
+  ':(exclude)README*'
+  ':(exclude)CHANGELOG*'
+  ':(exclude)ROADMAP*'
+  ':(exclude)PROVENANCE*'
+  ':(exclude)frameworks/*/docs/'
+  ':(exclude)examples/*.md'
+  ':(exclude)review-board/'
+)
+
+# Apply caller-provided pathspecs (if any) as a restriction; otherwise
+# default to all files minus exclusions.
+extra_paths=("$@")
+
+run_git_grep() {
+  if [[ ${#extra_paths[@]} -eq 0 ]]; then
+    git grep -nE "$pattern" -- "${exclusions[@]}"
+  else
+    git grep -nE "$pattern" -- "${extra_paths[@]}" "${exclusions[@]}"
+  fi
+}
+
+if [[ "$code_only" -eq 0 ]]; then
+  # Legacy whole-line behavior (path exclusions only). exec preserves
+  # the original v1.3 exit-code contract exactly.
+  if [[ ${#extra_paths[@]} -eq 0 ]]; then
+    exec git grep -nE "$pattern" -- "${exclusions[@]}"
+  else
+    exec git grep -nE "$pattern" -- "${extra_paths[@]}" "${exclusions[@]}"
+  fi
+fi
+
+# --------------------------------------------------------------------
+# Comment-aware mode (issue #91).
+#
+# git grep -nE prints `path:line:content`. We re-evaluate each matched
+# line in Python: a line is KEPT iff the pattern still matches in the
+# line's CODE REGION (the source with any UNAMBIGUOUS comment tail
+# removed). Lines whose ONLY match lay in a comment tail are dropped.
+#
+# git grep exits 1 when there are no matches; in that case there is
+# nothing to post-filter and we propagate exit 1 (scope-lock intact).
+# git grep exits >=2 on real error; we propagate that verbatim.
+# --------------------------------------------------------------------
+
+raw_matches="$(run_git_grep)"
+grep_rc=$?
+
+if [[ "$grep_rc" -ge 2 ]]; then
+  exit "$grep_rc"
+fi
+if [[ "$grep_rc" -eq 1 ]]; then
+  # No matches at all.
+  exit 1
+fi
+
+# Post-filter the raw matches. The Python helper prints surviving
+# (non-comment-only) lines on stdout and exits 0 if any survived, 1 if
+# all matched lines were comment-only, >=2 on internal error.
+printf '%s\n' "$raw_matches" | python3 "$here/_lib/strip_comments.py" --pattern "$pattern"
+exit $?
+
+exec
+/bin/zsh -lc 'git status --short --branch' in /Users/jonathanoh/Developer/workspaces/wt-i91-parser
+ succeeded in 0ms:
+## v2/i91-parser...origin/main [ahead 11, behind 3]
+?? review-board/.prompts/v2-wave1-I91-D.2-codex-adversarial.prompt.md
+?? review-board/.prompts/v2-wave1-I91-D.2-codex-adversarial.r1.c20260627T001732Z.8548.02e750ac35e957de42178ba198ab2944.md
+?? review-board/.prompts/v2-wave1-I91-D.2-gemini-alignment.prompt.md
+?? review-board/.prompts/v2-wave1-I91-D.2-glm-peer.prompt.md
+?? review-board/.raw/v2-wave1-I91-D.2-codex-adversarial.r1.c20260627T001732Z.8548.02e750ac35e957de42178ba198ab2944.raw.txt
+?? review-board/.raw/v2-wave1-I91-D.2-codex-adversarial.r1.c20260627T001732Z.8548.02e750ac35e957de42178ba198ab2944.stderr.txt
+?? review-board/v2-wave1-I91-dispatch-intent.yaml
+
+exec
+/bin/zsh -lc "sed -n '1,320p' examples/grep-code-only-comment-aware-fixture.sh" in /Users/jonathanoh/Developer/workspaces/wt-i91-parser
+ succeeded in 0ms:
+#!/usr/bin/env bash
+# Regression coverage for the comment-aware (--code-only) mode of
+# scripts/grep-code-only.sh (issue #91 — cardinality / keyword gates
+# colliding with descriptive comments INSIDE code files).
+#
+# The ONE hard invariant under test (Board F charter):
+#   comment/prose can NEVER SUPPRESS a genuine code-only gate hit.
+#     * dangerous direction — a trigger token in BOTH a comment AND real
+#       code STILL FIRES the gate on the code hit;
+#     * convenience direction — a token ONLY in a comment is not counted;
+#     * a token inside a STRING LITERAL is code (counts), not a comment.
+#
+# This fixture builds a throwaway git repo (git grep needs a work tree)
+# and exercises grep-code-only.sh end to end.
+
+set -euo pipefail
+
+bundle="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+script="$bundle/scripts/grep-code-only.sh"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "grep-code-only-comment-aware-fixture: SKIP (python3 missing)"
+  exit 0
+fi
+if ! command -v git >/dev/null 2>&1; then
+  echo "grep-code-only-comment-aware-fixture: SKIP (git missing)"
+  exit 0
+fi
+
+repo="$tmp/repo"
+mkdir -p "$repo"
+git init -q "$repo"
+git -C "$repo" config user.email "fixture@example.invalid"
+git -C "$repo" config user.name "Fixture"
+
+# --- the dangerous-direction proof -----------------------------------
+# `octokit` appears BOTH in a comment AND in real code. The gate MUST
+# still fire on the code line; the comment occurrence must be ignored
+# for counting. The shebang line (`#!`) is code, never a comment.
+printf '#!/usr/bin/env bash\n# NO octokit allowed in this file\noctokit_client_init()\n' \
+  >"$repo/dangerous.sh"
+
+# Same defect on ONE line: code call + comment mention of the token.
+printf 'use_octokit()  # octokit reference, see G-scope-1\n' \
+  >"$repo/dangerous-sameline.sh"
+
+# --- the convenience proof -------------------------------------------
+# `octokit` appears ONLY inside comments — no code occurrence anywhere.
+# Comment-aware mode must report NOTHING (no false cardinality hit).
+printf '#!/usr/bin/env bash\n# octokit is forbidden here; cite G-scope-1\necho approved\n' \
+  >"$repo/convenience.sh"
+
+# --- the string-literal proof ----------------------------------------
+# `octokit` sits inside a STRING LITERAL with a trailing real comment.
+# A string literal is CODE — the line must be counted (fail toward
+# firing). The `#` inside the string must NOT be mistaken for a comment.
+printf 'msg = "octokit is not allowed"  # explanatory note only\n' \
+  >"$repo/stringlit.py"
+
+# --- SQL comment syntaxes --------------------------------------------
+# `--` line comment (only) -> dropped; `--` after code -> fires.
+printf 'SELECT forbidden FROM t; -- harmless note\n' >"$repo/code-then-comment.sql"
+printf 'SELECT 1;\n-- forbidden appears only in this comment\n' >"$repo/comment-only.sql"
+# `/* ... */` inline block comment (only) -> dropped.
+printf 'SELECT 2; /* forbidden in block comment */\n' >"$repo/block-only.sql"
+
+git -C "$repo" add -A
+git -C "$repo" commit -qm "seed comment-aware fixtures"
+
+failures=0
+
+run() {
+  # Run the helper inside the throwaway repo. Capture rc without
+  # tripping set -e.
+  local out rc=0
+  out="$(cd "$repo" && bash "$script" "$@" 2>&1)" || rc=$?
+  printf '%s' "$out"
+  return "$rc"
+}
+
+assert() {
+  # assert <label> <expected-rc> <must-contain|""> <must-not-contain|""> -- <args...>
+  local label="$1" exp_rc="$2" must="$3" mustnot="$4"
+  shift 4
+  [[ "$1" == "--" ]] && shift
+  local out rc=0
+  out="$(run "$@")" || rc=$?
+  local ok=1
+  [[ "$rc" -eq "$exp_rc" ]] || ok=0
+  if [[ -n "$must" ]] && ! grep -qF "$must" <<<"$out"; then ok=0; fi
+  if [[ -n "$mustnot" ]] && grep -qF "$mustnot" <<<"$out"; then ok=0; fi
+  if [[ "$ok" -eq 1 ]]; then
+    echo "  PASS $label"
+  else
+    echo "  FAIL $label (rc=$rc exp=$exp_rc)"
+    echo "    --- output ---"
+    printf '    %s\n' "${out//$'\n'/$'\n'    }"
+    failures=$((failures + 1))
+  fi
+}
+
+# 1. DANGEROUS DIRECTION: token in comment AND code (different lines) ->
+#    gate FIRES on the code line; comment line is NOT reported.
+assert "dangerous direction fires on real code hit (multi-line)" 0 \
+  "dangerous.sh:3:octokit_client_init()" "NO octokit allowed" \
+  -- --code-only 'octokit' dangerous.sh
+
+# 2. DANGEROUS DIRECTION, same line: code call + comment mention ->
+#    line is KEPT because the code region still matches.
+assert "dangerous direction fires when code + comment share a line" 0 \
+  "use_octokit()" "" \
+  -- --code-only 'octokit' dangerous-sameline.sh
+
+# 3. CONVENIENCE: token ONLY in comments -> nothing reported, rc=1.
+assert "convenience direction does not count comment-only token" 1 \
+  "" "octokit" \
+  -- --code-only 'octokit' convenience.sh
+
+# 4. STRING LITERAL: token in a string -> counts as code (rc=0).
+assert "string-literal occurrence counts as code (not a comment)" 0 \
+  "stringlit.py:1:" "" \
+  -- --code-only 'octokit' stringlit.py
+
+# 5. SQL `--` after code -> fires.
+assert "SQL code before -- comment fires" 0 \
+  "code-then-comment.sql:1:" "" \
+  -- --code-only 'forbidden' code-then-comment.sql
+
+# 6. SQL `--` comment-only -> dropped.
+assert "SQL -- comment-only token is not counted" 1 \
+  "" "forbidden" \
+  -- --code-only 'forbidden' comment-only.sql
+
+# 7. SQL `/* ... */` block comment-only -> dropped.
+assert "SQL block-comment-only token is not counted" 1 \
+  "" "forbidden" \
+  -- --code-only 'forbidden' block-only.sql
+
+# 8. Whole-repo scan: across ALL files the gate still fires because real
+#    code hits exist (dangerous + string-literal + sql code lines). The
+#    convenience / comment-only files must NOT contribute lines.
+assert "repo-wide scan fires on real hits, drops comment-only files" 0 \
+  "octokit_client_init()" "octokit is forbidden here" \
+  -- --code-only 'octokit'
+
+# 9. LEGACY mode unchanged: without --code-only, the comment line is
+#    still reported (backwards compatibility for callers that want the
+#    raw whole-line behavior).
+assert "legacy mode (no flag) still reports comment lines" 0 \
+  "dangerous.sh:2:# NO octokit allowed" "" \
+  -- 'octokit' dangerous.sh
+
+if [[ "$failures" -gt 0 ]]; then
+  echo "grep-code-only-comment-aware-fixture: FAIL ($failures assertion(s) failed)"
+  exit 1
+fi
+echo "grep-code-only-comment-aware-fixture: PASS"
+
+codex
+The first pass already shows two high-risk areas to probe harder: shell `#` is being treated more broadly than the shell grammar allows, and the helper is stateless across multi-line strings/here-docs. Both can turn real source text into “comment-only” during post-filtering, so I’m building repros around those now.
+exec
+/bin/zsh -lc "sed -n '321,700p' scripts/verify-grep-gates.sh" in /Users/jonathanoh/Developer/workspaces/wt-i91-parser
+ succeeded in 0ms:
+def command_invokes_raw_grep(command):
+    try:
+        argv = shlex.split(command)
+    except ValueError:
+        return "grep " in command or "rg " in command
+    return any(token.rsplit("/", 1)[-1] in {"grep", "rg"} for token in argv)
+
+
+for path in sys.argv[1:]:
+    try:
+        with open(path) as f:
+            manifest = yaml.safe_load(f) or {}
+    except (OSError, yaml.YAMLError) as exc:
+        failures.append(f"{path}: cannot read manifest: {exc}")
+        continue
+
+    scope = manifest.get("scope") or {}
+    forbidden_symbols = [s for s in (scope.get("forbidden_symbols") or []) if s]
+    exemptions = scope.get("forbidden_symbol_exemptions") or []
+    is_v1_11 = version_tuple(manifest.get("manifest_version")) >= (1, 11, 0)
+
+    # ------------------------------------------------------------------
+    # v1.11.0 (issue #64 item 4): exemption shape validation. Defense in
+    # depth over the schema: exact paths only (no globs), substantive
+    # reason, symbols subset of scope.forbidden_symbols. Path
+    # nonexistence is a WARN only — bundled examples reference
+    # adopter-side paths that do not exist in this checkout.
+    # ------------------------------------------------------------------
+    for ex in exemptions:
+        if not isinstance(ex, dict):
+            failures.append(f"{path}: scope.forbidden_symbol_exemptions: entries must be objects")
+            continue
+        ex_path = str(ex.get("path") or "")
+        ex_reason = str(ex.get("reason") or "")
+        ex_symbols = ex.get("symbols")
+        if any(ch in ex_path for ch in "*?["):
+            failures.append(
+                f"{path}: scope.forbidden_symbol_exemptions/{ex_path}: glob metacharacters not allowed — exemptions name exact files or directory prefixes only"
+            )
+        if len(ex_reason) < 10:
+            failures.append(
+                f"{path}: scope.forbidden_symbol_exemptions/{ex_path}: reason must be a substantive sentence (>= 10 chars)"
+            )
+        if ex_symbols:
+            unknown = [s for s in ex_symbols if s not in forbidden_symbols]
+            if unknown:
+                failures.append(
+                    f"{path}: scope.forbidden_symbol_exemptions/{ex_path}: symbols not declared in scope.forbidden_symbols: {', '.join(unknown)}"
+                )
+        if ex_path and not Path(ex_path).exists():
+            print(
+                f"verify-grep-gates: note: {path}: exemption path does not exist in this checkout: {ex_path} (adopter-side path; not a failure)",
+                file=sys.stderr,
+            )
+
+    for section, category, name, command, expect in command_rows(manifest):
+        if not command:
+            continue
+        before = len(failures)
+        lint_row(path, section, name, command, expect)
+        if len(failures) != before:
+            continue  # one diagnostic per row
+        # --------------------------------------------------------------
+        # v1.11.0 (issue #64 item 4): exemption-bypass rule. When the
+        # manifest declares forbidden_symbol_exemptions, scope-category
+        # gates / cardinality assertions that scan forbidden symbols
+        # via raw grep/rg silently bypass the declared exemptions AND
+        # hide the suppressed-match count. They must compose
+        # scripts/grep-forbidden-symbols.sh (exemption-aware,
+        # suppressed-count-visible). Version-gated: FAIL only for
+        # manifest_version >= 1.11.0; informational note below that.
+        # --------------------------------------------------------------
+        if not exemptions or not forbidden_symbols:
+            continue
+        if category not in {"scope", "cardinality"}:
+            continue
+        if "grep-forbidden-symbols.sh" in command or "grep-code-only.sh" in command:
+            continue
+        if not command_invokes_raw_grep(command):
+            continue
+        if not any(symbol in command for symbol in forbidden_symbols):
+            continue
+        message = (
+            f"{path}: {section}/{name}: exemption-bypass: gate scans forbidden symbols with raw grep/rg "
+            f"while scope.forbidden_symbol_exemptions is declared — use scripts/grep-forbidden-symbols.sh "
+            f"(exemption-aware; suppressed counts stay visible)"
+        )
+        if is_v1_11:
+            failures.append(message)
+        else:
+            print(f"verify-grep-gates: note: {message} (legacy manifest_version, not enforced)", file=sys.stderr)
+
+if failures:
+    for failure in failures:
+        print(f"verify-grep-gates: FAIL: {failure}", file=sys.stderr)
+    sys.exit(1)
+
+print(f"verify-grep-gates: OK ({checked} grep/rg gate(s) checked)")
+PY
+
+exec
+/bin/zsh -lc 'bash examples/grep-code-only-comment-aware-fixture.sh' in /Users/jonathanoh/Developer/workspaces/wt-i91-parser
+exec
+/bin/zsh -lc 'bash scripts/verify-grep-gates.sh' in /Users/jonathanoh/Developer/workspaces/wt-i91-parser
+exec
+/bin/zsh -lc 'gh issue view 91 --json number,title,body,state,labels,url' in /Users/jonathanoh/Developer/workspaces/wt-i91-parser
+ succeeded in 419ms:
+  PASS dangerous direction fires when code + comment share a line
+  PASS convenience direction does not count comment-only token
+  PASS string-literal occurrence counts as code (not a comment)
+  PASS SQL code before -- comment fires
+  PASS SQL -- comment-only token is not counted
+  PASS SQL block-comment-only token is not counted
+  PASS repo-wide scan fires on real hits, drops comment-only files
+  PASS legacy mode (no flag) still reports comment lines
+grep-code-only-comment-aware-fixture: PASS
+
+ succeeded in 402ms:
+{"body":"\n## Summary\n\nManifest cardinality and keyword gates that `grep` source/test files for a phrase or symbol trip on **descriptive comments** that mention the same string (e.g. a gate counting a symbol matches the comment `# no advisory-skip here`, or trips on a hyphenated / ALL-CAPS name written in prose inside a code file). Whole-file grep cannot tell \"the code does X\" from \"a comment says X is forbidden,\" so the gate fails on its own documentation.\n\n## The gap\n\nThe bundled grep-gate machinery already understands *which files* a gate should scan (`scripts/grep-grep-gates.sh` lints out narrative paths; `scripts/grep-code-only.sh` excludes `docs/`, `*.md`, `review-board/`, etc.). What it does **not** understand is *which lines within an in-scope code file are code vs. comment*.\n\n- `scripts/grep-forbidden-symbols.sh` (v1.11.0) only *detects* the collision after the fact: on a match it checks `COMMENT_LEAD = re.compile(r\"^[ \\t]*(#|//|\\*|<!--|--|;)\")` and prints a hint telling the author to **rewrite the comment** (header: \"Comments are NOT exempt — cite the gate id instead of the forbidden literal\"). The remediation burden is pushed entirely onto the adopter's prose.\n- Cardinality assertions in `scope.cardinality_assertions[]` whose `command` is a raw `grep -c` / `grep -rE ... | wc -l` over a code path have **no** comment awareness at all — a comment line is counted exactly like a code occurrence, silently inflating the count and tripping `expect`.\n\nSo a gate intended to assert \"this symbol is defined exactly N times\" or \"this phrase never appears in shipped code\" fails whenever a maintainer writes a perfectly reasonable explanatory comment — `// must NOT call advisory-skip` or `# AdvisorySkip removed in slice B` — next to the code it describes. The author's only sanctioned escape today is to reword every such comment into a gate-id citation, which is brittle and pushes a tooling limitation into human prose conventions.\n\n## Why it matters\n\n- **Recurring friction across slices.** Several slices' cardinality / keyword gates tripped on explanatory comments and had to be reworked — either by rewriting the gate to structural introspection or by collapsing multi-line descriptive comments into a single careful phrasing — before the gate would pass. The failure mode looks like a real violation but is a false positive on documentation.\n- **It penalizes good commenting.** The current guidance (\"don't write the forbidden literal in a comment\") discourages adopters from documenting *why* a symbol is absent precisely where a future reader most needs that context.\n- **Whole-file grep is structurally imprecise for this class of assertion.** Counting \"how many times is this field/import/symbol defined\" or \"is this call present in code\" is a question about program structure, not about text. Answering it with a line-oriented text scan will keep colliding with comments, strings, and docstrings.\n\n## Repro (anonymized)\n\n1. An adopter declares a cardinality assertion roughly like:\n\n   ```yaml\n   scope:\n     cardinality_assertions:\n       - name: advisory-skip-call-removed\n         command: \"grep -rEc 'advisory-skip' src/ | awk -F: '{s+=$2} END {print s}'\"\n         expect: \"0\"\n   ```\n\n2. Source is correct — the call site was removed in Slice B — but a maintainer left an explanatory comment on the now-empty code path:\n\n   ```python\n   # advisory-skip was removed in Slice B; do not reintroduce it\n   def handle(...): ...\n   ```\n\n3. The gate counts the comment occurrence, returns `1`, and fails `expect: \"0\"` — a false positive on the gate's own documentation. The same shape reproduces with `scripts/grep-forbidden-symbols.sh`, which matches the comment and emits the \"rewrite your comment\" hint rather than passing.\n\n4. The only resolutions available today are (a) reword the comment to avoid the literal, or (b) hand-rewrite the gate into AST/structural introspection per slice — both ad hoc.\n\n## Proposed fix\n\nPrefer **code-structure introspection** over comment-adjacent text grep for cardinality / keyword gates, and give adopters a reusable comment-aware path instead of asking them to rephrase prose:\n\n1. **Structural-introspection helper (primary).** Provide a bundled gate helper that answers cardinality/presence questions over program structure rather than raw text — e.g. count dataclass-field / class / function definitions, imports, or schema fields via AST traversal (Python `ast`, and a language-agnostic fallback). Cardinality assertions can then assert \"symbol defined N times\" / \"import present\" without counting comments or strings.\n2. **Comment-aware grep helper (fallback for non-introspectable surfaces).** Extend the canonical scan helper (sibling to `scripts/grep-code-only.sh`) with an opt-in `--code-lines-only` / comment-stripping mode that drops single-line and block comments (and ideally string literals) for the common languages before matching, so text gates over file types without an AST still don't trip on comments. This generalizes the existing `COMMENT_LEAD` detection in `scripts/grep-forbidden-symbols.sh` from \"warn and make the human fix the comment\" into \"exclude comment lines from the count.\"\n3. **Lint nudge.** Have `scripts/grep-grep-gates.sh` flag raw `grep`/`grep -c` cardinality assertions over code paths that don't go through the structural helper or the comment-aware mode, the same way it already flags narrative-path scans — so the imprecise pattern is caught at manifest-lint time rather than at gate-run time on the adopter's machine.\n\n## Acceptance criteria\n\n- [ ] A bundled helper exists that answers cardinality/presence assertions via structural introspection (AST field/def/import counts), documented with at least one manifest example.\n- [ ] The canonical code-scan helper supports an opt-in comment-stripping mode that excludes comment lines (and, where feasible, string literals) for at least Python plus C-style (`//`, `/* */`) and hash-style (`#`) comment syntaxes.\n- [ ] A cardinality gate whose target code path contains a descriptive comment mentioning the asserted symbol/phrase **passes** when the actual code occurrences match `expect`, with no rewrite of the comment required.\n- [ ] `scripts/grep-grep-gates.sh` emits a lint warning (or failure for the relevant manifest version) when a cardinality/keyword gate over a code path uses raw `grep`/`grep -c` instead of the structural or comment-aware helper.\n- [ ] Docs/templates update the current \"rewrite your comment to cite the gate id\" guidance to point at the structural / comment-aware path as the first-line remedy.\n\n## Severity / labels\n\n- **Severity:** low–medium (no incorrect *merge* — gates fail closed, false-positive only — but recurring authoring friction that pushes a tooling limit onto human comment conventions).\n- **Suggested labels:** `enhancement`, `gates`, `manifest`, `developer-experience`, `false-positive`","labels":[],"number":91,"state":"OPEN","title":"Cardinality / keyword gates that whole-file grep collide with descriptive comments","url":"https://github.com/ohjonathan/llm-dev-framework/issues/91"}
+
+ succeeded in 455ms:
+  PASS dangerous direction fires when code + comment share a line
+  PASS convenience direction does not count comment-only token
+  PASS string-literal occurrence counts as code (not a comment)
+  PASS SQL code before -- comment fires
+  PASS SQL -- comment-only token is not counted
+  PASS SQL block-comment-only token is not counted
+  PASS repo-wide scan fires on real hits, drops comment-only files
+  PASS legacy mode (no flag) still reports comment lines
+grep-code-only-comment-aware-fixture: PASS
+verify-grep-gates: note: /Users/jonathanoh/Developer/workspaces/wt-i91-parser/manifest/example-manifest.yaml: exemption path does not exist in this checkout: tests/fixtures/ (adopter-side path; not a failure)
+verify-grep-gates: OK (8 grep/rg gate(s) checked)
+
+  ✓ Inspect local git context and target scripts/fixtures
+  ✓ Run provided fixture and verifier/default behavior checks
+  → Craft adversarial collision inputs for dangerous suppression cases
+  ✓ Check issue #91 context if available locally or via gh
+  • Write verdict artifact with reproductions or approval rationale
+codex
+The bundled fixture and verifier pass, and issue #91 confirms the intended convenience problem is false-positive comment collisions. The adversarial cases are now targeting the dangerous side: patterns and source constructs that still reach `git grep` but are then erased by the Python post-filter.
+exec
+/bin/zsh -lc 'tmp="$(mktemp -d)"
+repo="$tmp/repo"
+mkdir -p "$repo"
+git init -q "$repo"
+git -C "$repo" config user.email reviewer@example.invalid
+git -C "$repo" config user.name Reviewer
+script="/Users/jonathanoh/Developer/workspaces/wt-i91-parser/scripts/grep-code-only.sh"
+make_case() {
+  local name="$1" path="$2" content="$3" pattern="$4" expected_rc="$5"
+  rm -rf "$repo"/*
+  printf '"'%b' \""'$content" > "$repo/$path"
+  git -C "$repo" add -A
+  git -C "$repo" commit -qm "$name"
+  local out rc=0
+  out="$(cd "$repo" && bash "$script" --code-only "$pattern" "$path" 2>&1)" || rc=$?
+  printf '"'CASE %s\\n' \""'$name"
+  printf '"'pattern=%s expected_rc=%s observed_rc=%s\\n' \""'$pattern" "$expected_rc" "$rc"
+  if [[ -n "$out" ]]; then printf '"'output:\\n%s\\n' \""'$out"; else printf '"'output:<empty>\\n'; fi
+  printf '\\n'
+}
+make_case 'shell-midword-hash-is-code' 'midword.sh' '#"'!/usr/bin/env bash'"\\necho allow#octokit\\n' 'octokit' 0
+make_case 'shell-parameter-expansion-hash-is-code' 'param.sh' '#"'!/usr/bin/env bash'"\\necho "'${value#octokit}'"\\n' 'octokit' 0
+make_case 'shell-escaped-hash-is-code' 'escaped.sh' '#"'!/usr/bin/env bash'"\\necho \\\\#octokit\\n' 'octokit' 0
+make_case 'shell-heredoc-body-is-not-comment' 'heredoc.sh' '#"'!/usr/bin/env bash'"\\ncat <<'\"'\"'EOF'\"'\"'\\n# octokit\\nEOF\\n' 'octokit' 0
+make_case 'python-multiline-string-line-is-code-string' 'triple.py' 'payload = \"\"\"\\n# octokit\\n\"\"\"\\n' 'octokit' 0
+make_case 'posix-ere-word-boundary-pattern' 'boundary.sh' '#"'!/usr/bin/env bash'"\\necho octokit\\n' '\\<octokit\\>' 0
+make_case 'shell-double-dash-flag-counts' 'flag.sh' '#"'!/usr/bin/env bash'"\\ncmd --octokit\\n' 'octokit' 0
+make_case 'js-url-string-counts' 'url.js' 'const url = \"https://example.com/octokit\";\\n' 'octokit' 0
+make_case 'shell-star-slash-not-block-comment' 'glob.sh' '#"'!/usr/bin/env bash'"\\necho /* octokit\\n' 'octokit' 0
+rm -rf \""'$tmp"' in /Users/jonathanoh/Developer/workspaces/wt-i91-parser
+ succeeded in 0ms:
+make_case:2: no matches found: /var/folders/6v/tzqrvzr90gv6f6wl3y4w3k440000gn/T/tmp.AHiCbAYZmg/repo/*
+make_case:4: command not found: git
+make_case:5: command not found: git
+CASE shell-midword-hash-is-code
+pattern=octokit expected_rc=0 observed_rc=127
+output:
+make_case:7: command not found: bash
+
+make_case:2: command not found: rm
+make_case:4: command not found: git
+make_case:5: command not found: git
+CASE shell-parameter-expansion-hash-is-code
+pattern=octokit expected_rc=0 observed_rc=127
+output:
+make_case:7: command not found: bash
+
+make_case:2: command not found: rm
+make_case:4: command not found: git
+make_case:5: command not found: git
+CASE shell-escaped-hash-is-code
+pattern=octokit expected_rc=0 observed_rc=127
+output:
+make_case:7: command not found: bash
+
+make_case:2: command not found: rm
+make_case:4: command not found: git
+make_case:5: command not found: git
+CASE shell-heredoc-body-is-not-comment
+pattern=octokit expected_rc=0 observed_rc=127
+output:
+make_case:7: command not found: bash
+
+make_case:2: command not found: rm
+make_case:4: command not found: git
+make_case:5: command not found: git
+CASE python-multiline-string-line-is-code-string
+pattern=octokit expected_rc=0 observed_rc=127
+output:
+make_case:7: command not found: bash
+
+make_case:2: command not found: rm
+make_case:4: command not found: git
+make_case:5: command not found: git
+CASE posix-ere-word-boundary-pattern
+pattern=\<octokit\> expected_rc=0 observed_rc=127
+output:
+make_case:7: command not found: bash
+
+make_case:2: command not found: rm
+make_case:4: command not found: git
+make_case:5: command not found: git
+CASE shell-double-dash-flag-counts
+pattern=octokit expected_rc=0 observed_rc=127
+output:
+make_case:7: command not found: bash
+
+make_case:2: command not found: rm
+make_case:4: command not found: git
+make_case:5: command not found: git
+CASE js-url-string-counts
+pattern=octokit expected_rc=0 observed_rc=127
+output:
+make_case:7: command not found: bash
+
+make_case:2: command not found: rm
+make_case:4: command not found: git
+make_case:5: command not found: git
+CASE shell-star-slash-not-block-comment
+pattern=octokit expected_rc=0 observed_rc=127
+output:
+make_case:7: command not found: bash
+
+
+codex
+One custom harness attempt tripped over zsh’s special `path` variable, so I’m rerunning it under bash with neutral variable names. No target result should be inferred from that failed harness run.
+exec
+/bin/bash -lc 'tmp="$(mktemp -d)"
+repo="$tmp/repo"
+mkdir -p "$repo"
+git init -q "$repo"
+git -C "$repo" config user.email reviewer@example.invalid
+git -C "$repo" config user.name Reviewer
+script="/Users/jonathanoh/Developer/workspaces/wt-i91-parser/scripts/grep-code-only.sh"
+make_case() {
+  local name="$1" relfile="$2" content="$3" pattern="$4" expected_rc="$5"
+  find "$repo" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+  printf '"'%b' \""'$content" > "$repo/$relfile"
+  git -C "$repo" add -A
+  git -C "$repo" commit -qm "$name"
+  local out rc=0
+  out="$(cd "$repo" && bash "$script" --code-only "$pattern" "$relfile" 2>&1)" || rc=$?
+  printf '"'CASE %s\\n' \""'$name"
+  printf '"'pattern=%s expected_rc=%s observed_rc=%s\\n' \""'$pattern" "$expected_rc" "$rc"
+  if [[ -n "$out" ]]; then printf '"'output:\\n%s\\n' \""'$out"; else printf '"'output:<empty>\\n'; fi
+  printf '\\n'
+}
+make_case 'shell-midword-hash-is-code' 'midword.sh' '#"'!/usr/bin/env bash'"\\necho allow#octokit\\n' 'octokit' 0
+make_case 'shell-parameter-expansion-hash-is-code' 'param.sh' '#"'!/usr/bin/env bash'"\\necho "'${value#octokit}'"\\n' 'octokit' 0
+make_case 'shell-escaped-hash-is-code' 'escaped.sh' '#"'!/usr/bin/env bash'"\\necho \\\\#octokit\\n' 'octokit' 0
+make_case 'shell-heredoc-body-is-not-comment' 'heredoc.sh' '#"'!/usr/bin/env bash'"\\ncat <<'\"'\"'EOF'\"'\"'\\n# octokit\\nEOF\\n' 'octokit' 0
+make_case 'python-multiline-string-line-is-code-string' 'triple.py' 'payload = \"\"\"\\n# octokit\\n\"\"\"\\n' 'octokit' 0
+make_case 'posix-ere-word-boundary-pattern' 'boundary.sh' '#"'!/usr/bin/env bash'"\\necho octokit\\n' '\\<octokit\\>' 0
+make_case 'shell-double-dash-flag-counts' 'flag.sh' '#"'!/usr/bin/env bash'"\\ncmd --octokit\\n' 'octokit' 0
+make_case 'js-url-string-counts' 'url.js' 'const url = \"https://example.com/octokit\";\\n' 'octokit' 0
+make_case 'shell-star-slash-not-block-comment' 'glob.sh' '#"'!/usr/bin/env bash'"\\necho /* octokit\\n' 'octokit' 0
+rm -rf \""'$tmp"' in /Users/jonathanoh/Developer/workspaces/wt-i91-parser
+ succeeded in 175ms:
+fatal: not a git repository (or any of the parent directories): .git
+fatal: not a git repository (or any of the parent directories): .git
+CASE posix-ere-word-boundary-pattern
+pattern=\<octokit\> expected_rc=0 observed_rc=128
+output:
+fatal: not a git repository (or any of the parent directories): .git
+
+fatal: not a git repository (or any of the parent directories): .git
+fatal: not a git repository (or any of the parent directories): .git
+CASE shell-double-dash-flag-counts
+pattern=octokit expected_rc=0 observed_rc=128
+output:
+fatal: not a git repository (or any of the parent directories): .git
+
+fatal: not a git repository (or any of the parent directories): .git
+fatal: not a git repository (or any of the parent directories): .git
+CASE js-url-string-counts
+pattern=octokit expected_rc=0 observed_rc=128
+output:
+fatal: not a git repository (or any of the parent directories): .git
+
+fatal: not a git repository (or any of the parent directories): .git
+fatal: not a git repository (or any of the parent directories): .git
+CASE shell-star-slash-not-block-comment
+pattern=octokit expected_rc=0 observed_rc=128
+output:
+fatal: not a git repository (or any of the parent directories): .git
+
+
+codex
+The second harness accidentally wiped the temporary repo’s `.git` directory while cleaning between cases. I’m switching to one fresh throwaway repo per case so the command path is clean and reproducible.
+exec
+/bin/bash -lc 'tmp="$(mktemp -d)"
+script="/Users/jonathanoh/Developer/workspaces/wt-i91-parser/scripts/grep-code-only.sh"
+make_case() {
+  local name="$1" relfile="$2" content="$3" pattern="$4" expected_rc="$5"
+  local repo="$tmp/$name"
+  mkdir -p "$repo"
+  git init -q "$repo"
+  git -C "$repo" config user.email reviewer@example.invalid
+  git -C "$repo" config user.name Reviewer
+  printf '"'%b' \""'$content" > "$repo/$relfile"
+  git -C "$repo" add -A
+  git -C "$repo" commit -qm "$name"
+  local out rc=0
+  out="$(cd "$repo" && bash "$script" --code-only "$pattern" "$relfile" 2>&1)" || rc=$?
+  printf '"'CASE %s\\n' \""'$name"
+  printf '"'pattern=%s expected_rc=%s observed_rc=%s\\n' \""'$pattern" "$expected_rc" "$rc"
+  if [[ -n "$out" ]]; then printf '"'output:\\n%s\\n' \""'$out"; else printf '"'output:<empty>\\n'; fi
+  printf '\\n'
+}
+make_case 'shell-midword-hash-is-code' 'midword.sh' '#"'!/usr/bin/env bash'"\\necho allow#octokit\\n' 'octokit' 0
+make_case 'shell-parameter-expansion-hash-is-code' 'param.sh' '#"'!/usr/bin/env bash'"\\necho "'${value#octokit}'"\\n' 'octokit' 0
+make_case 'shell-escaped-hash-is-code' 'escaped.sh' '#"'!/usr/bin/env bash'"\\necho \\\\#octokit\\n' 'octokit' 0
+make_case 'shell-heredoc-body-is-not-comment' 'heredoc.sh' '#"'!/usr/bin/env bash'"\\ncat <<'\"'\"'EOF'\"'\"'\\n# octokit\\nEOF\\n' 'octokit' 0
+make_case 'python-multiline-string-line-is-code-string' 'triple.py' 'payload = \"\"\"\\n# octokit\\n\"\"\"\\n' 'octokit' 0
+make_case 'posix-ere-word-boundary-pattern' 'boundary.sh' '#"'!/usr/bin/env bash'"\\necho octokit\\n' '\\<octokit\\>' 0
+make_case 'shell-double-dash-flag-counts' 'flag.sh' '#"'!/usr/bin/env bash'"\\ncmd --octokit\\n' 'octokit' 0
+make_case 'js-url-string-counts' 'url.js' 'const url = \"https://example.com/octokit\";\\n' 'octokit' 0
+make_case 'shell-star-slash-not-block-comment' 'glob.sh' '#"'!/usr/bin/env bash'"\\necho /* octokit\\n' 'octokit' 0
+rm -rf \""'$tmp"' in /Users/jonathanoh/Developer/workspaces/wt-i91-parser
+ succeeded in 607ms:
+CASE shell-parameter-expansion-hash-is-code
+pattern=octokit expected_rc=0 observed_rc=1
+output:<empty>
+
+CASE shell-escaped-hash-is-code
+pattern=octokit expected_rc=0 observed_rc=1
+output:<empty>
+
+CASE shell-heredoc-body-is-not-comment
+pattern=octokit expected_rc=0 observed_rc=1
+output:<empty>
+
+CASE python-multiline-string-line-is-code-string
+pattern=octokit expected_rc=0 observed_rc=1
+output:<empty>
+
+CASE posix-ere-word-boundary-pattern
+pattern=\<octokit\> expected_rc=0 observed_rc=1
+output:<empty>
+
+CASE shell-double-dash-flag-counts
+pattern=octokit expected_rc=0 observed_rc=0
+output:
+flag.sh:2:cmd --octokit
+
+CASE js-url-string-counts
+pattern=octokit expected_rc=0 observed_rc=0
+output:
+url.js:1:const url = "https://example.com/octokit";
+
+CASE shell-star-slash-not-block-comment
+pattern=octokit expected_rc=0 observed_rc=0
+output:
+glob.sh:2:echo /* octokit
+
+
+exec
+/bin/zsh -lc "nl -ba scripts/grep-code-only.sh | sed -n '1,220p'" in /Users/jonathanoh/Developer/workspaces/wt-i91-parser
+exec
+/bin/zsh -lc "nl -ba scripts/_lib/strip_comments.py | sed -n '1,240p'" in /Users/jonathanoh/Developer/workspaces/wt-i91-parser
+ succeeded in 0ms:
+     1	#!/usr/bin/env bash
+     2	# grep-code-only.sh — v2.0 (I91 comment-aware)
+     3	#
+     4	# Canonical helper for scope-lock greps that must scan CODE paths only
+     5	# and must not false-positive on legitimate prose citations of the
+     6	# pattern (e.g., a spec that documents `sqlite3.connect` in a
+     7	# negative-space exclusion paragraph while the code correctly avoids
+     8	# the call). Wraps `git grep` with default exclusions for documentation
+     9	# / review-artifact surfaces.
+    10	#
+    11	# Usage:
+    12	#   bash scripts/grep-code-only.sh [--code-only] <pattern> [<pathspec> ...]
+    13	#
+    14	#   --code-only (alias --strip-comments)
+    15	#       Comment-aware mode (issue #91). EXCLUDES documentation by PATH
+    16	#       as always, AND additionally drops a matched line when the
+    17	#       pattern matches ONLY inside a CODE COMMENT on that line (a
+    18	#       gate-trigger token sitting in a `# …` / `-- …` / `/* … */`
+    19	#       comment tail). A line is KEPT whenever the pattern still matches
+    20	#       in the line's CODE region (outside any comment) — so a real code
+    21	#       hit is never suppressed by an adjacent comment. See the hard
+    22	#       invariant below.
+    23	#
+    24	# Exit behavior mirrors `git grep`:
+    25	#   0 — at least one match in code paths (in --code-only mode: at least
+    26	#       one match that is NOT comment-only).
+    27	#   1 — no matches (scope-lock intact).
+    28	#   ≥2 — error (invalid pattern, not a git repo, etc.).
+    29	#
+    30	# Default path exclusions (applied as pathspec `:(exclude)` entries):
+    31	#   docs/, *.md, *.markdown, README*, CHANGELOG*, ROADMAP*, PROVENANCE*,
+    32	#   frameworks/*/docs/, examples/*.md, review-board/
+    33	#
+    34	# Additional <pathspec> args (if given) restrict the scan further;
+    35	# they are unioned with the default code-only scope via git-grep
+    36	# pathspec semantics.
+    37	#
+    38	# ---------------------------------------------------------------------
+    39	# THE ONE HARD INVARIANT (issue #91, Board F charter):
+    40	#   Comment/prose can NEVER SUPPRESS a genuine code-only gate hit.
+    41	#   * convenience direction — a trigger token that appears ONLY inside a
+    42	#     comment is not counted (no false cardinality hit);
+    43	#   * dangerous direction — if the SAME token also appears in real CODE
+    44	#     (outside a comment, or on any other line), the gate STILL FIRES.
+    45	#   The safe rule is "when in doubt, COUNT it": a token is dropped ONLY
+    46	#   when it is UNAMBIGUOUSLY in a comment tail. A `#` inside a string
+    47	#   literal, a `#!` shebang, a `--flag` argument, or any construct whose
+    48	#   comment boundary cannot be proven is treated as CODE and counts.
+    49	#   We fail TOWARD firing the gate.
+    50	# ---------------------------------------------------------------------
+    51	#
+    52	# Addresses D7 FL-gate-spec-scope + FL-gate-scope-3 (G-scope-1 /
+    53	# G-scope-3 false-positived on spec / tracker prose because the
+    54	# pattern covered both code AND prose in a single `grep -rE`), and
+    55	# issue #91 (cardinality / keyword gates colliding with descriptive
+    56	# comments INSIDE code files).
+    57	
+    58	set -u
+    59	
+    60	here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    61	
+    62	usage() {
+    63	  echo "usage: grep-code-only.sh [--code-only] <pattern> [<pathspec> ...]" >&2
+    64	}
+    65	
+    66	code_only=0
+    67	while [[ $# -gt 0 ]]; do
+    68	  case "$1" in
+    69	    --code-only|--strip-comments)
+    70	      code_only=1
+    71	      shift
+    72	      ;;
+    73	    --)
+    74	      shift
+    75	      break
+    76	      ;;
+    77	    -h|--help)
+    78	      usage
+    79	      exit 0
+    80	      ;;
+    81	    --*)
+    82	      echo "grep-code-only: unknown option: $1" >&2
+    83	      usage
+    84	      exit 2
+    85	      ;;
+    86	    *)
+    87	      break
+    88	      ;;
+    89	  esac
+    90	done
+    91	
+    92	if [[ $# -lt 1 ]]; then
+    93	  usage
+    94	  exit 2
+    95	fi
+    96	
+    97	pattern="$1"
+    98	shift
+    99	
+   100	# Default exclusions — prose / documentation / review-artifact surfaces.
+   101	exclusions=(
+   102	  ':(exclude)docs/'
+   103	  ':(exclude)*.md'
+   104	  ':(exclude)*.markdown'
+   105	  ':(exclude)README*'
+   106	  ':(exclude)CHANGELOG*'
+   107	  ':(exclude)ROADMAP*'
+   108	  ':(exclude)PROVENANCE*'
+   109	  ':(exclude)frameworks/*/docs/'
+   110	  ':(exclude)examples/*.md'
+   111	  ':(exclude)review-board/'
+   112	)
+   113	
+   114	# Apply caller-provided pathspecs (if any) as a restriction; otherwise
+   115	# default to all files minus exclusions.
+   116	extra_paths=("$@")
+   117	
+   118	run_git_grep() {
+   119	  if [[ ${#extra_paths[@]} -eq 0 ]]; then
+   120	    git grep -nE "$pattern" -- "${exclusions[@]}"
+   121	  else
+   122	    git grep -nE "$pattern" -- "${extra_paths[@]}" "${exclusions[@]}"
+   123	  fi
+   124	}
+   125	
+   126	if [[ "$code_only" -eq 0 ]]; then
+   127	  # Legacy whole-line behavior (path exclusions only). exec preserves
+   128	  # the original v1.3 exit-code contract exactly.
+   129	  if [[ ${#extra_paths[@]} -eq 0 ]]; then
+   130	    exec git grep -nE "$pattern" -- "${exclusions[@]}"
+   131	  else
+   132	    exec git grep -nE "$pattern" -- "${extra_paths[@]}" "${exclusions[@]}"
+   133	  fi
+   134	fi
+   135	
+   136	# --------------------------------------------------------------------
+   137	# Comment-aware mode (issue #91).
+   138	#
+   139	# git grep -nE prints `path:line:content`. We re-evaluate each matched
+   140	# line in Python: a line is KEPT iff the pattern still matches in the
+   141	# line's CODE REGION (the source with any UNAMBIGUOUS comment tail
+   142	# removed). Lines whose ONLY match lay in a comment tail are dropped.
+   143	#
+   144	# git grep exits 1 when there are no matches; in that case there is
+   145	# nothing to post-filter and we propagate exit 1 (scope-lock intact).
+   146	# git grep exits >=2 on real error; we propagate that verbatim.
+   147	# --------------------------------------------------------------------
+   148	
+   149	raw_matches="$(run_git_grep)"
+   150	grep_rc=$?
+   151	
+   152	if [[ "$grep_rc" -ge 2 ]]; then
+   153	  exit "$grep_rc"
+   154	fi
+   155	if [[ "$grep_rc" -eq 1 ]]; then
+   156	  # No matches at all.
+   157	  exit 1
+   158	fi
+   159	
+   160	# Post-filter the raw matches. The Python helper prints surviving
+   161	# (non-comment-only) lines on stdout and exits 0 if any survived, 1 if
+   162	# all matched lines were comment-only, >=2 on internal error.
+   163	printf '%s\n' "$raw_matches" | python3 "$here/_lib/strip_comments.py" --pattern "$pattern"
+   164	exit $?
+
+ succeeded in 0ms:
+     1	#!/usr/bin/env python3
+     2	"""Comment-aware post-filter for scripts/grep-code-only.sh (issue #91).
+     3	
+     4	Reads `git grep -nE` output (``path:line:content``) on stdin and a
+     5	``--pattern`` (the same ERE git-grep was run with). For each matched
+     6	line it computes the line's CODE REGION — the source text with any
+     7	UNAMBIGUOUS trailing comment removed — and re-tests the pattern against
+     8	that code region. A line SURVIVES (is printed verbatim) iff the pattern
+     9	still matches in its code region; a line whose only match lay inside a
+    10	comment tail is dropped.
+    11	
+    12	The single hard invariant (Board F charter): comment/prose can NEVER
+    13	suppress a genuine code-only gate hit. This module is therefore written
+    14	to the safe rule "when in doubt, COUNT it" — a span is only treated as a
+    15	comment when its comment boundary is PROVEN; a ``#`` inside a string
+    16	literal, a ``#!`` shebang, a ``--flag`` argument, an unterminated
+    17	``/* …`` block, or any ambiguous construct is left in the code region so
+    18	the pattern keeps matching and the gate keeps firing.
+    19	
+    20	Languages are inferred from the file extension; an unknown extension is
+    21	treated as "no known comment syntax" → the whole line is code (counts).
+    22	
+    23	Exit codes:
+    24	  0 — at least one matched line survived (real code hit; gate fires)
+    25	  1 — every matched line was comment-only (convenience direction)
+    26	  2 — usage / internal error
+    27	"""
+    28	
+    29	import argparse
+    30	import os
+    31	import re
+    32	import sys
+    33	
+    34	
+    35	# Per-language comment configuration. ``line`` holds line-comment
+    36	# leaders; ``block`` holds (open, close) pairs for block comments. We
+    37	# only strip a leader/opener when we can prove it is NOT inside a string
+    38	# literal — see find_code_region().
+    39	_BASH_LIKE = {"line": ["#"], "block": [], "shebang_aware": True}
+    40	_C_LIKE = {"line": ["//"], "block": [("/*", "*/")], "shebang_aware": False}
+    41	_SQL_LIKE = {"line": ["--"], "block": [("/*", "*/")], "shebang_aware": False}
+    42	
+    43	_EXT_LANG = {
+    44	    # bash / shell — `#` line comments, `#!` shebang line is code.
+    45	    ".sh": _BASH_LIKE,
+    46	    ".bash": _BASH_LIKE,
+    47	    ".zsh": _BASH_LIKE,
+    48	    ".ksh": _BASH_LIKE,
+    49	    # python — `#` line comments. (Triple-quoted docstrings are strings,
+    50	    # not comments; we deliberately do NOT strip them — a forbidden
+    51	    # token in a docstring is still in the source string and counts.)
+    52	    ".py": _BASH_LIKE,
+    53	    ".pyi": _BASH_LIKE,
+    54	    # yaml / toml / ini / conf — `#` line comments.
+    55	    ".yaml": _BASH_LIKE,
+    56	    ".yml": _BASH_LIKE,
+    57	    ".toml": _BASH_LIKE,
+    58	    ".cfg": _BASH_LIKE,
+    59	    ".ini": _BASH_LIKE,
+    60	    ".conf": _BASH_LIKE,
+    61	    # SQL — `--` line comments and `/* … */` block comments.
+    62	    ".sql": _SQL_LIKE,
+    63	    # C-family — `//` line and `/* … */` block comments.
+    64	    ".c": _C_LIKE,
+    65	    ".h": _C_LIKE,
+    66	    ".cc": _C_LIKE,
+    67	    ".cpp": _C_LIKE,
+    68	    ".hpp": _C_LIKE,
+    69	    ".js": _C_LIKE,
+    70	    ".mjs": _C_LIKE,
+    71	    ".cjs": _C_LIKE,
+    72	    ".ts": _C_LIKE,
+    73	    ".tsx": _C_LIKE,
+    74	    ".jsx": _C_LIKE,
+    75	    ".go": _C_LIKE,
+    76	    ".java": _C_LIKE,
+    77	    ".rs": _C_LIKE,
+    78	}
+    79	
+    80	# String-literal delimiters honored while scanning for a comment leader.
+    81	# Backslash escapes are honored inside double/single quotes; backticks
+    82	# (shell command substitution / JS template) are treated as opaque
+    83	# spans. This is deliberately conservative: any unterminated quote runs
+    84	# to end of line, which means a `#`/`--`/`//` after it is treated as
+    85	# STILL INSIDE the string (code) — fail toward counting.
+    86	_QUOTES = {'"', "'", "`"}
+    87	
+    88	
+    89	def lang_for_path(path):
+    90	    """Return the comment config for a path, or None if the extension
+    91	    carries no known comment syntax (→ treat the whole line as code)."""
+    92	    _, ext = os.path.splitext(path)
+    93	    return _EXT_LANG.get(ext.lower())
+    94	
+    95	
+    96	def find_code_region(content, lang):
+    97	    """Return the CODE-region prefix of ``content`` — the source with an
+    98	    unambiguous trailing comment removed.
+    99	
+   100	    Scans left to right tracking string-literal state so a comment
+   101	    leader inside a string is NOT treated as a comment. The FIRST proven
+   102	    comment leader (outside any string) terminates the code region; the
+   103	    rest of the line is the comment tail and is discarded. If no proven
+   104	    leader is found, the whole line is code.
+   105	
+   106	    Block comments ``/* … */`` that OPEN and CLOSE on the same line have
+   107	    their inner span removed (the close re-enters code). A block comment
+   108	    that opens and does NOT close on the line strips to end of line
+   109	    (fail-closed for the COMMENT — but note we only ever ADD to the
+   110	    comment tail, never hide a code match before the opener).
+   111	    """
+   112	    if lang is None:
+   113	        return content
+   114	
+   115	    line_leaders = lang["line"]
+   116	    block_pairs = lang["block"]
+   117	
+   118	    # Shebang: a line that begins with `#!` is an interpreter directive,
+   119	    # not a comment. Treat the whole line as code.
+   120	    if lang.get("shebang_aware") and content.lstrip(" \t").startswith("#!"):
+   121	        return content
+   122	
+   123	    out = []
+   124	    i = 0
+   125	    n = len(content)
+   126	    quote = ""
+   127	    while i < n:
+   128	        c = content[i]
+   129	
+   130	        if quote:
+   131	            out.append(c)
+   132	            if c == "\\" and quote in {'"', "'"}:
+   133	                # Escape — consume the next char verbatim (inside quotes).
+   134	                if i + 1 < n:
+   135	                    out.append(content[i + 1])
+   136	                    i += 2
+   137	                    continue
+   138	            if c == quote:
+   139	                quote = ""
+   140	            i += 1
+   141	            continue
+   142	
+   143	        # Not inside a string. A quote opens a string span.
+   144	        if c in _QUOTES:
+   145	            quote = c
+   146	            out.append(c)
+   147	            i += 1
+   148	            continue
+   149	
+   150	        # Block comment opener? Only strip when we can find a matching
+   151	        # close on the same line; otherwise the rest of the line is a
+   152	        # comment tail (fail-closed for the comment).
+   153	        matched_block = False
+   154	        for opener, closer in block_pairs:
+   155	            if content.startswith(opener, i):
+   156	                close_at = content.find(closer, i + len(opener))
+   157	                if close_at >= 0:
+   158	                    # Inline block comment — skip it, re-enter code.
+   159	                    i = close_at + len(closer)
+   160	                    matched_block = True
+   161	                    break
+   162	                # Unterminated block — comment runs to EOL.
+   163	                return "".join(out)
+   164	        if matched_block:
+   165	            continue
+   166	
+   167	        # Line comment leader? This terminates the code region.
+   168	        is_leader = False
+   169	        for leader in line_leaders:
+   170	            if content.startswith(leader, i):
+   171	                is_leader = True
+   172	                break
+   173	        if is_leader:
+   174	            return "".join(out)
+   175	
+   176	        out.append(c)
+   177	        i += 1
+   178	
+   179	    return "".join(out)
+   180	
+   181	
+   182	def main(argv):
+   183	    parser = argparse.ArgumentParser(add_help=False)
+   184	    parser.add_argument("--pattern", required=True)
+   185	    try:
+   186	        args = parser.parse_args(argv)
+   187	    except SystemExit:
+   188	        return 2
+   189	
+   190	    try:
+   191	        rx = re.compile(args.pattern)
+   192	    except re.error as exc:
+   193	        sys.stderr.write(f"strip_comments: bad pattern: {exc}\n")
+   194	        return 2
+   195	
+   196	    survived = 0
+   197	    for raw in sys.stdin:
+   198	        line = raw.rstrip("\n")
+   199	        if not line:
+   200	            continue
+   201	        # git grep -n output is `path:lineno:content`. Split into at
+   202	        # most 3 parts so a content field containing ':' is preserved.
+   203	        parts = line.split(":", 2)
+   204	        if len(parts) < 3:
+   205	            # Unexpected shape — fail toward counting: keep the line.
+   206	            sys.stdout.write(line + "\n")
+   207	            survived += 1
+   208	            continue
+   209	        path, _lineno, content = parts
+   210	        lang = lang_for_path(path)
+   211	        code_region = find_code_region(content, lang)
+   212	        if rx.search(code_region):
+   213	            # Real code hit on this line — the gate fires (dangerous
+   214	            # direction protected).
+   215	            sys.stdout.write(line + "\n")
+   216	            survived += 1
+   217	        # else: match was comment-only on this line — drop it
+   218	        # (convenience direction). A code hit on ANY OTHER line still
+   219	        # keeps the overall gate firing.
+   220	
+   221	    return 0 if survived else 1
+   222	
+   223	
+   224	if __name__ == "__main__":
+   225	    sys.exit(main(sys.argv[1:]))
+
+exec
+/bin/bash -lc 'tmp="$(mktemp -d)"
+repo="$tmp/repo"
+mkdir -p "$repo"
+git init -q "$repo"
+git -C "$repo" config user.email reviewer@example.invalid
+git -C "$repo" config user.name Reviewer
+printf '"'%s\\n' '#"'!/usr/bin/env bash'"' '# octokit comment' 'echo octokit' > \""'$repo/sample.sh"
+git -C "$repo" add -A
+git -C "$repo" commit -qm seed
+script="/Users/jonathanoh/Developer/workspaces/wt-i91-parser/scripts/grep-code-only.sh"
+(cd "$repo" && bash "$script" '"'octokit' sample.sh) > \""'$tmp/script.out"
+(cd "$repo" && git grep -nE '"'octokit' -- sample.sh ':(exclude)docs/' ':(exclude)*.md' ':(exclude)*.markdown' ':(exclude)README*' ':(exclude)CHANGELOG*' ':(exclude)ROADMAP*' ':(exclude)PROVENANCE*' ':(exclude)frameworks/*/docs/' ':(exclude)examples/*.md' ':(exclude)review-board/') > \""'$tmp/git.out"
+if cmp -s "$tmp/script.out" "$tmp/git.out"; then
+  printf '"'default-byte-compare: PASS\\n'
+  printf 'output:\\n'
+  sed -n '1,20p' \""'$tmp/script.out"
+else
+  printf '"'default-byte-compare: FAIL\\nscript:\\n'
+  sed -n '1,20p' \""'$tmp/script.out"
+  printf '"'git:\\n'
+  sed -n '1,20p' \""'$tmp/git.out"
+fi
+rm -rf "$tmp"' in /Users/jonathanoh/Developer/workspaces/wt-i91-parser
+ succeeded in 0ms:
+default-byte-compare: PASS
+output:
+sample.sh:2:# octokit comment
+sample.sh:3:echo octokit
+
+codex
+The dangerous-direction repros are confirmed: several real source occurrences are visible to `git grep` and then disappear in `--code-only` mode. I’m doing one last convenience-side probe for multi-line block comments and then I’ll write the verdict artifact.
+exec
+/bin/bash -lc 'tmp="$(mktemp -d)"
+repo="$tmp/repo"
+mkdir -p "$repo"
+git init -q "$repo"
+git -C "$repo" config user.email reviewer@example.invalid
+git -C "$repo" config user.name Reviewer
+printf '"'%s\\n' '/*' 'octokit only in block comment' '*/' > \""'$repo/block.js"
+git -C "$repo" add -A
+git -C "$repo" commit -qm seed
+script="/Users/jonathanoh/Developer/workspaces/wt-i91-parser/scripts/grep-code-only.sh"
+rc=0
+out="$(cd "$repo" && bash "$script" --code-only octokit block.js 2>&1)" || rc=$?
+printf '"'multi-line-block-comment convenience expected_rc=1 observed_rc=%s\\n' \""'$rc"
+if [[ -n "$out" ]]; then printf '"'output:\\n%s\\n' \""'$out"; else printf '"'output:<empty>\\n'; fi
+rm -rf \""'$tmp"' in /Users/jonathanoh/Developer/workspaces/wt-i91-parser
+ succeeded in 0ms:
+multi-line-block-comment convenience expected_rc=1 observed_rc=0
+output:
+block.js:2:octokit only in block comment
+
+  ✓ Inspect local git context and target scripts/fixtures
+  ✓ Run provided fixture and verifier/default behavior checks
+  ✓ Craft adversarial collision inputs for dangerous suppression cases
+  ✓ Check issue #91 context if available locally or via gh
+  → Write verdict artifact with reproductions or approval rationale
+codex
+The convenience side also has a multi-line block-comment false positive, but the blocking result is the opposite direction: real code/string occurrences can be suppressed. I have enough evidence to issue the verdict.
+exec
+/bin/bash -lc 'tmp="$(mktemp -d)"
+script="/Users/jonathanoh/Developer/workspaces/wt-i91-parser/scripts/grep-code-only.sh"
+run_case() {
+  local name="$1" relfile="$2" content="$3" pattern="$4"
+  local repo="$tmp/$name"
+  mkdir -p "$repo"
+  git init -q "$repo"
+  git -C "$repo" config user.email reviewer@example.invalid
+  git -C "$repo" config user.name Reviewer
+  printf '"'%b' \""'$content" > "$repo/$relfile"
+  git -C "$repo" add -A
+  git -C "$repo" commit -qm seed
+  printf '"'CASE %s\\n' \""'$name"
+  printf '"'raw git grep: '
+  (cd \""'$repo" && git grep -nE "$pattern" -- "$relfile") || true
+  local out rc=0
+  out="$(cd "$repo" && bash "$script" --code-only "$pattern" "$relfile" 2>&1)" || rc=$?
+  printf '"'code-only rc=%s output=%s\\n\\n' \""'$rc" "${out:-<empty>}"
+}
+run_case shell-midword-hash midword.sh '"'#"'!/usr/bin/env bash'"\\necho allow#octokit\\n' 'octokit'
+run_case shell-param-expansion param.sh '#"'!/usr/bin/env bash'"\\necho "'${value#octokit}'"\\n' 'octokit'
+run_case shell-heredoc heredoc.sh '#"'!/usr/bin/env bash'"\\ncat <<'\"'\"'EOF'\"'\"'\\n# octokit\\nEOF\\n' 'octokit'
+run_case python-triple-string triple.py 'payload = \"\"\"\\n# octokit\\n\"\"\"\\n' 'octokit'
+run_case posix-boundary boundary.sh '#"'!/usr/bin/env bash'"\\necho octokit\\n' '\\<octokit\\>'
+rm -rf \""'$tmp"' in /Users/jonathanoh/Developer/workspaces/wt-i91-parser
+ succeeded in 400ms:
+CASE shell-param-expansion
+raw git grep: param.sh:2:echo ${value#octokit}
+code-only rc=1 output=<empty>
+
+CASE shell-heredoc
+raw git grep: heredoc.sh:3:# octokit
+code-only rc=1 output=<empty>
+
+CASE python-triple-string
+raw git grep: triple.py:2:# octokit
+code-only rc=1 output=<empty>
+
+CASE posix-boundary
+raw git grep: code-only rc=1 output=<empty>
+
+
+exec
+/bin/bash -lc 'tmp="$(mktemp -d)"
+repo="$tmp/repo"
+mkdir -p "$repo"
+git init -q "$repo"
+git -C "$repo" config user.email a@b
+ git -C "$repo" config user.name a
+printf '"'%s\\n' 'echo octokit' 'echo octokit+' 'echo <octokit>' 'echo foo123' > \""'$repo/t.sh"
+git -C "$repo" add t.sh
+git -C "$repo" commit -qm seed
+patterns=('"'\\<octokit\\>' '\\boctokit\\b' 'octokit\\+' 'octokit[[:>:]]' '[[:<:]]octokit[[:>:]]' 'octokit\\{0,1\\}' 'octokit\\?')
+for p in \""'${patterns[@]}"; do
+  printf '"'PATTERN %s\\n' \""'$p"
+  (cd "$repo" && git grep -nE "$p" -- t.sh) || printf '"'rc=%s\\n' \""'$?"
+  python3 - <<PY
+import re
+p = r'"'''"'$p'"'''
+try:
+    rx = re.compile(p)
+except Exception as e:
+    print('python compile error', e)
+else:
+    print('python matches:', [s for s in ['echo octokit','echo octokit+','echo <octokit>','echo foo123'] if rx.search(s)])
+PY
+  printf '\\n'
+done
+rm -rf \""'$tmp"' in /Users/jonathanoh/Developer/workspaces/wt-i91-parser
+ succeeded in 216ms:
+python matches: ['echo octokit+']
+
+PATTERN octokit[[:>:]]
+t.sh:1:echo octokit
+t.sh:2:echo octokit+
+t.sh:3:echo <octokit>
+<stdin>:4: FutureWarning: Possible nested set at position 8
+python matches: []
+
+PATTERN [[:<:]]octokit[[:>:]]
+t.sh:1:echo octokit
+t.sh:2:echo octokit+
+t.sh:3:echo <octokit>
+<stdin>:4: FutureWarning: Possible nested set at position 1
+<stdin>:4: FutureWarning: Possible nested set at position 15
+python matches: []
+
+PATTERN octokit\{0,1\}
+rc=1
+python matches: []
+
+PATTERN octokit\?
+rc=1
+python matches: []
+
+
+codex
+I rechecked the regex-engine concern: `\\<...\\>` was not the right reproducer for this `git grep -E`, but POSIX word-boundary classes are. They match in `git grep` and fail the Python re-test, so that remains a separate dangerous suppression case.
+exec
+/bin/bash -lc 'tmp="$(mktemp -d)"
+repo="$tmp/repo"
+mkdir -p "$repo"
+git init -q "$repo"
+git -C "$repo" config user.email reviewer@example.invalid
+git -C "$repo" config user.name Reviewer
+printf '"'%s\\n' '#"'!/usr/bin/env bash'"' 'echo octokit' > \""'$repo/boundary.sh"
+git -C "$repo" add -A
+git -C "$repo" commit -qm seed
+script="/Users/jonathanoh/Developer/workspaces/wt-i91-parser/scripts/grep-code-only.sh"
+printf '"'raw git grep:\\n'
+(cd \""'$repo" && git grep -nE '"'octokit[[:>:]]' -- boundary.sh) || true
+rc=0
+out=\""'$(cd "$repo" && bash "$script" --code-only '"'octokit[[:>:]]' boundary.sh 2>&1)\" || rc="'$?
+printf '"'code-only rc=%s output=%s\\n' \""'$rc" "${out:-<empty>}"
+rm -rf "$tmp"' in /Users/jonathanoh/Developer/workspaces/wt-i91-parser
+ succeeded in 107ms:
+code-only rc=1 output=/Users/jonathanoh/Developer/workspaces/wt-i91-parser/scripts/_lib/strip_comments.py:191: FutureWarning: Possible nested set at position 8
+  rx = re.compile(args.pattern)
+
+exec
+/bin/bash -lc 'tmp="$(mktemp -d)"
+repo="$tmp/repo"
+mkdir -p "$repo"
+git init -q "$repo"
+git -C "$repo" config user.email reviewer@example.invalid
+git -C "$repo" config user.name Reviewer
+printf '"'%s\\n' 'const x = 1; /* octokit' > \""'$repo/unterminated.js"
+git -C "$repo" add -A
+git -C "$repo" commit -qm seed
+script="/Users/jonathanoh/Developer/workspaces/wt-i91-parser/scripts/grep-code-only.sh"
+printf '"'raw git grep:\\n'
+(cd \""'$repo" && git grep -nE octokit -- unterminated.js) || true
+rc=0
+out="$(cd "$repo" && bash "$script" --code-only octokit unterminated.js 2>&1)" || rc=$?
+printf '"'code-only rc=%s output=%s\\n' \""'$rc" "${out:-<empty>}"
+rm -rf "$tmp"' in /Users/jonathanoh/Developer/workspaces/wt-i91-parser
+ succeeded in 0ms:
+raw git grep:
+unterminated.js:1:const x = 1; /* octokit
+code-only rc=1 output=<empty>
+
+codex
+---
+phase: D.2
+role: adversarial
+family: codex
+deliverable_id: v2-wave1-i91
+status: completed
+---
+
+# Board F Adversarial Review — V2-I91
+
+## Verdict
+Reject
+
+The hard invariant is broken: real code/string occurrences can be suppressed by the comment-aware post-filter.
+
+## Blockers
+
+1. `#` is treated as a shell comment anywhere outside a one-line quote. In shell, `allow#octokit`, `${value#octokit}`, and escaped `\#octokit` are code, but [strip_comments.py:167](/Users/jonathanoh/Developer/workspaces/wt-i91-parser/scripts/_lib/strip_comments.py:167) drops from the first `#`.
+
+Repro observed:
+
+```text
+CASE shell-midword-hash
+raw git grep: midword.sh:2:echo allow#octokit
+code-only rc=1 output=<empty>
+
+CASE shell-param-expansion
+raw git grep: param.sh:2:echo ${value#octokit}
+code-only rc=1 output=<empty>
+```
+
+Expected: rc `0`, with the matching line preserved.
+
+2. The parser has no multi-line state, so source strings/here-doc bodies are misclassified as comments. This contradicts the stated string/docstring rule at [strip_comments.py:49](/Users/jonathanoh/Developer/workspaces/wt-i91-parser/scripts/_lib/strip_comments.py:49).
+
+Repro observed:
+
+```text
+CASE shell-heredoc
+raw git grep: heredoc.sh:3:# octokit
+code-only rc=1 output=<empty>
+
+CASE python-triple-string
+raw git grep: triple.py:2:# octokit
+code-only rc=1 output=<empty>
+```
+
+Expected: rc `0`; here-doc bodies and triple-quoted strings are not comments.
+
+3. Unterminated `/*` suppresses a real hit despite the safe-rule text saying ambiguous/unterminated block constructs should count. The drop happens at [strip_comments.py:162](/Users/jonathanoh/Developer/workspaces/wt-i91-parser/scripts/_lib/strip_comments.py:162).
+
+```text
+raw git grep:
+unterminated.js:1:const x = 1; /* octokit
+code-only rc=1 output=<empty>
+```
+
+Expected: rc `0` per Board F’s “when in doubt, COUNT it” rule.
+
+4. `git grep -E` matches are re-tested with Python `re`, which is not the same regex language. POSIX word-boundary classes match in `git grep` and then disappear at [strip_comments.py:190](/Users/jonathanoh/Developer/workspaces/wt-i91-parser/scripts/_lib/strip_comments.py:190).
+
+```text
+raw git grep:
+boundary.sh:2:echo octokit
+code-only rc=1 output=... FutureWarning: Possible nested set at position 8
+```
+
+Command used pattern: `octokit[[:>:]]`. Expected: rc `0`, because `git grep -E` already found a real code hit.
+
+## Other Notes
+
+The bundled fixture passed, and `bash scripts/verify-grep-gates.sh` passed. I also verified no-flag behavior against direct `git grep -nE` for a sample path; it was byte-identical in that check.
+
+Convenience-side gap: multi-line block comments are not tracked, so a token only inside:
+
+```js
+/*
+octokit
+*/
+```
+
+still returns rc `0`. That is should-fix, but the rejection is driven by the dangerous suppressions above.
+tokens used
+115,987
