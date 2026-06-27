@@ -1,0 +1,21 @@
+---
+phase: D.5
+role: verifier
+family: gemini
+deliverable_id: v2-wave1-rp4
+status: completed
+evidence_mode: static-inspection
+---
+
+# D.5 Verification — v2-wave1-rp4 / gemini
+
+| Check | Result | Evidence |
+| route-profile hygiene fixture green | PASS | static-inspection (orchestrator-preflight: examples/route-profile-hygiene-fixture.py passes, all secret-hygiene unit/fixture cases verified) |
+| no regression / #108 intact | PASS | static-inspection (orchestrator-preflight: scripts/_lib/route_trust.py is byte-unchanged, preserving baseline status) |
+| residual is the known should-fix | confirmed | static-inspection (orchestrator-preflight: only residual is the documented #api_key: no-space comment key and zero-width variant) |
+
+## Verdict
+
+Approve
+
+--print-timeout

@@ -1,0 +1,3247 @@
+OpenAI Codex v0.141.0
+--------
+workdir: /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+model: gpt-5.5
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: xhigh
+reasoning summaries: none
+session id: 019f06ba-43f8-72a3-b980-f3e1211e8141
+--------
+user
+# Board D (RP-4) — ADVERSARIAL review — V2-RP-4 route-profile secret-hygiene
+
+You are the adversarial reviewer for the v2 Wave 1 **RP-4 / T8 route-profile secret-hygiene** slice (profile-hygiene HALF only). Author family = anthropic (excluded). The deliverable is in THIS worktree — read AND run:
+- `scripts/_lib/route_redaction.py` — T8 added `scan_route_profile()` (+ helpers) for route-PROFILE secret hygiene, on top of the merged #108 redaction fix
+- `scripts/verify-route-profile-hygiene.sh` — the verifier entrypoint
+- `examples/route-profile-hygiene-fixture.py` + `examples/route-profile-hygiene-fixtures/*.yaml` — run the fixture
+- FROZEN: `manifest/route-profile.schema.yaml`
+- Spec/scope: RP-4 is PROFILE-HYGIENE ONLY (cache/run-state hygiene is Wave 2). `scripts/_lib/route_trust.py` must be UNTOUCHED.
+
+**Board D (RP-4) charter — attack these:**
+1. **Real secrets must redact (fail-closed).** Can a raw API key / bearer token / secret-bearing endpoint URL slip through `scan_route_profile`? Try: `sk-…`, `ghp_…`, `glpat-…`, `xox?-…`, AWS keys, JWTs, bearer-in-header, an `api_key:` literal, credentials in a URL query string (`?api_key=…`) or userinfo (`user:pass@host`), and secrets smuggled into YAML comments. All must be flagged.
+2. **No false positives on legitimate profile content:** env-refs (`{env:NAME}`/`$ENV{NAME}`), redaction markers, public credential-free URLs, model ids, and the OpenCode long-path high-entropy gotcha (a long nested repo path must NOT false-flag).
+3. **Scope boundary (Wave-1/Wave-2 split):** did T8 add any CACHE or RUN-STATE hygiene path? It must NOT (that's Wave 2). Did it touch `scripts/_lib/route_trust.py`? It must NOT.
+4. **No #108 regression:** the prior attested-route redaction exemptions (path/SHA shapes) must still hold; run `examples/model-routing-redaction-fixture.py`.
+
+Verify by RUNNING the fixtures + crafting inputs. A blocker MUST include a reproduction (command + observed-vs-expected). Hypotheses without reproduction are should-fix.
+
+Emit a verdict-shaped artifact: YAML frontmatter (phase: D.2, role: adversarial, family: codex, deliverable_id: v2-wave1-rp4, status: completed), an H1 title, then a `## Verdict` heading whose first non-blank line is exactly one of: Approve | Request changes | Reject | Concur.
+
+codex
+I’ll inspect the touched route-profile hygiene code, confirm the scope boundary in git, then run the supplied fixtures before trying adversarial profile cases.
+exec
+/bin/zsh -lc "sed -n '1,240p' scripts/verify-route-profile-hygiene.sh" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+#!/usr/bin/env bash
+# verify-route-profile-hygiene.sh — RP-4 route-PROFILE secret hygiene.
+#
+# Raw-text secret-hygiene scan over a route profile (`.llm-dev/routes.yaml` or a
+# route-profile artifact). This is the PROFILE-HYGIENE half of V2-RP-4: it flags
+# raw secrets / secret-bearing endpoint URLs that the structured
+# `verify-route-profile.py` walk cannot reach (e.g. credentials smuggled into
+# YAML comments) while allowing env-refs (`{env:NAME}` / `$ENV{NAME}` / `${NAME}`)
+# and public, credential-free URLs.
+#
+# Scope: PROFILE text ONLY. It does NOT touch capability-cache or run-state
+# hygiene (RP-2 + C1, Wave 2). It calls scripts/_lib/route_redaction.py's
+# scan_route_profile(); it never imports or mutates route_trust.py.
+#
+# Usage:
+#   bash scripts/verify-route-profile-hygiene.sh [route-profile.yaml]
+# With no argument, validates the adopter-owned default profile when present:
+#   <adopter>/.llm-dev/routes.yaml
+
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+bundle="$(cd "$here/.." && pwd)"
+profile=""
+
+usage() {
+  echo "usage: bash scripts/verify-route-profile-hygiene.sh [route-profile.yaml]" >&2
+}
+
+if [[ $# -gt 1 ]]; then
+  usage
+  exit 64
+fi
+
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "verify-route-profile-hygiene: FAILED — python3 is required." >&2
+  exit 1
+fi
+
+if [[ $# -eq 1 ]]; then
+  profile="$1"
+  if [[ ! -r "$profile" ]]; then
+    echo "verify-route-profile-hygiene: route profile is not readable: $profile" >&2
+    exit 64
+  fi
+else
+  profile="$(
+    python3 - "$bundle" <<'PY'
+import sys
+from pathlib import Path
+
+bundle = Path(sys.argv[1])
+sys.path.insert(0, str(bundle / "scripts" / "_lib"))
+from adopter_root import resolve_adopter_root  # noqa: E402
+
+adopter_root = resolve_adopter_root(Path.cwd())
+print(adopter_root / ".llm-dev" / "routes.yaml")
+PY
+  )"
+  if [[ ! -e "$profile" ]]; then
+    echo "verify-route-profile-hygiene: OK (no .llm-dev/routes.yaml present)"
+    exit 0
+  fi
+  if [[ ! -r "$profile" ]]; then
+    echo "verify-route-profile-hygiene: route profile is not readable: $profile" >&2
+    exit 64
+  fi
+fi
+
+python3 - "$bundle" "$profile" <<'PY'
+import importlib.util
+import sys
+from pathlib import Path
+
+bundle = Path(sys.argv[1])
+profile_path = Path(sys.argv[2])
+
+lib = bundle / "scripts" / "_lib" / "route_redaction.py"
+spec = importlib.util.spec_from_file_location("_llmdev_route_redaction", lib)
+mod = importlib.util.module_from_spec(spec)
+assert spec.loader is not None
+spec.loader.exec_module(mod)
+
+text = profile_path.read_text(encoding="utf-8")
+problems = mod.scan_route_profile(text, label=str(profile_path))
+if problems:
+    print("verify-route-profile-hygiene: FAILED", file=sys.stderr)
+    for problem in problems:
+        print(f"  - {problem}", file=sys.stderr)
+    raise SystemExit(1)
+print(f"verify-route-profile-hygiene: hygiene OK ({profile_path})")
+PY
+
+exec
+/bin/zsh -lc "sed -n '1,280p' scripts/_lib/route_redaction.py" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+"""S2 route redaction and endpoint-origin audit helpers.
+
+This module is intentionally stdlib-only so the embedded Python in the
+shell verifiers can import it beside ``route_trust.py``. It owns the
+detectable secret/redaction rules for route metadata without participating
+in family cardinality or trust-tier derivation.
+"""
+
+import base64
+import binascii
+import ipaddress
+import json
+import math
+import re
+from urllib.parse import parse_qsl, urlsplit
+
+
+POSITIVE_REDACTION_MARKERS = frozenset({
+    "<redacted>",
+    "<redacted:env>",
+    "<redacted:secret>",
+    "<secret-redacted>",
+})
+
+SECRET_NAME_EXACT = frozenset({
+    "OPENAI_API_KEY",
+    "ANTHROPIC_API_KEY",
+    "ANTHROPIC_AUTH_TOKEN",
+    "GEMINI_API_KEY",
+    "GOOGLE_API_KEY",
+    "ZAI_API_KEY",
+    "OPENAI_BASE_URL",
+    "ANTHROPIC_BASE_URL",
+    "NEURALWATT_API_KEY",
+    "NEURALWATT_BASE_URL",
+    "PASSWORD",
+    "TOKEN",
+    "API_TOKEN",
+    "SLACK_TOKEN",
+    "REFRESH_TOKEN",
+    "SESSION_TOKEN",
+    "DB_PASSWORD",
+    "DATABASE_PASSWORD",
+    "AWS_ACCESS_KEY_ID",
+    "AWS_SECRET_ACCESS_KEY",
+    "ENCRYPTION_KEY",
+    "HMAC_KEY",
+    "PRIVATE_KEY",
+    "SIGNING_KEY",
+})
+
+SECRET_NAME_SUFFIX_RE = re.compile(
+    r"(_API_KEY|_AUTH_TOKEN|_ACCESS_TOKEN|_SECRET|_BEARER_TOKEN|"
+    r"_PASSWORD)$"
+)
+NON_SECRET_NAME_EXACT = frozenset({
+    "CACHE_KEY",
+    "CONTINUATION_TOKEN",
+    "CSRF_TOKEN",
+    "DEDUP_KEY",
+    "IDEMPOTENCY_KEY",
+    "NEXT_TOKEN",
+    "PAGE_TOKEN",
+    "PARTITION_KEY",
+    "PRIMARY_KEY",
+    "PUBLIC_KEY",
+    "PUBLISHABLE_KEY",
+    "ROUTING_KEY",
+    "SHARD_KEY",
+    "SORT_KEY",
+})
+NON_SECRET_NAME_SUFFIX_RE = re.compile(r"(_PUBLIC_KEY|_PUBLISHABLE_KEY)$")
+SHA256_RE = re.compile(r"^(sha256:)?[0-9a-f]{64}$")
+TOKEN_LABEL_RE = re.compile(r"^[a-z][a-z0-9_-]*$")
+BEARER_RE = re.compile(
+    r"(?i)\b(?:authorization\s*:\s*)?bearer\s+[A-Za-z0-9._~+/=-]{8,}"
+)
+SK_RE = re.compile(r"\bsk(?:-[A-Za-z0-9_-]{8,}|_(?:live|test)_[A-Za-z0-9]{8,})\b")
+GITHUB_RE = re.compile(r"\bgh[pousr]_[A-Za-z0-9_]{8,}\b")
+GITLAB_RE = re.compile(r"\bglpat-[A-Za-z0-9_-]{8,}\b")
+SLACK_RE = re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{8,}\b")
+GOOGLE_OAUTH_RE = re.compile(r"\bya29\.[A-Za-z0-9._-]{8,}\b")
+AWS_ACCESS_KEY_RE = re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")
+JWT_RE = re.compile(
+    r"\b[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b"
+)
+HEX_TOKEN_RE = re.compile(r"^[0-9a-fA-F]{32,}$")
+HIGH_ENTROPY_TOKEN_RE = re.compile(r"\b[A-Za-z0-9._~+/=-]{32,}\b")
+URL_RE = re.compile(r"\b[A-Za-z][A-Za-z0-9+.-]*://[^\s'\"<>()]+")
+EXPLICIT_SHA256_RE = re.compile(r"\bsha256:[0-9a-f]{64}\b")
+SRI_RE = re.compile(
+    r"(?<![A-Za-z0-9+/=])(sha(?:256|384|512))-"
+    r"([A-Za-z0-9+/]+={0,2})(?![A-Za-z0-9+/=])"
+)
+DATA_URI_BASE64_RE = re.compile(
+    r"\bdata:(image/(?:png|jpeg|gif|webp))"
+    r"(?:;[A-Za-z0-9.+-]+=[A-Za-z0-9.+-]+)*;base64,"
+    r"([A-Za-z0-9+/=]+)",
+    re.IGNORECASE,
+)
+FULL_INDEX_RE = re.compile(
+    r"(?m)^index [0-9a-f]{40,64}\.\.[0-9a-f]{40,64}(?: [0-7]{6})?$"
+)
+ENV_ASSIGN_RE = re.compile(
+    r"\b([A-Z][A-Z0-9_]*(?:KEY(?:_ID)?|TOKEN|SECRET|PASSWORD|BASE_URL))\b"
+    r"\s*[:=]\s*([^\s,;]+)"
+)
+
+SECRET_QUERY_KEYS = frozenset({
+    "api_key",
+    "apikey",
+    "key",
+    "token",
+    "access_token",
+    "auth",
+    "authorization",
+    "signature",
+    "sig",
+    "secret",
+    "client_secret",
+    "bearer",
+})
+
+# RP-4 route-PROFILE hygiene: profile-shaped secret-bearing key names.
+#
+# `is_secret_key` / SECRET_NAME_* are tuned for ENV-var-name shapes
+# (`*_API_KEY`, `ANTHROPIC_AUTH_TOKEN`) found in command-env / config
+# snapshots. Route PROFILES (`.llm-dev/routes.yaml`) are hand-written operator
+# YAML where a smuggled credential is more likely keyed by a lowercase,
+# config-style name (`api_key:`, `bearer:`, `apiKey:`). Those names are NOT
+# caught by `is_secret_key` (deliberately — they are too generic for the
+# structured env/config scan), so the profile-text scan adds them here. This is
+# additive: it never relaxes the general scanner or the ENV-var-name rules.
+PROFILE_SECRET_KEY_NAMES = frozenset({
+    "access_token",
+    "api_key",
+    "apikey",
+    "auth",
+    "auth_token",
+    "authorization",
+    "bearer",
+    "bearer_token",
+    "client_secret",
+    "credential",
+    "id_token",
+    "password",
+    "passwd",
+    "private_key",
+    "refresh_token",
+    "secret",
+    "secret_key",
+    "session_token",
+    "signature",
+    "token",
+})
+# Profile values that are credential *references*, not raw secrets, and so are
+# allowed after a secret-bearing key: env indirections (`{env:NAME}` /
+# `$ENV{NAME}` / `${NAME}`) and the structured redaction markers. A
+# secret-store URI ref (`vault://...`, `aws-secretsmanager://...`) is allowed by
+# the URL scanner already (no embedded credential), so it is not special-cased
+# here.
+PROFILE_ENV_REF_RE = re.compile(
+    r"^(?:\{env:[A-Z][A-Z0-9_]*\}|\$ENV\{[A-Z][A-Z0-9_]*\}|\$\{[A-Z][A-Z0-9_]*\}|\$[A-Z][A-Z0-9_]*)$"
+)
+# Separators that ``_is_profile_secret_key`` folds to ``_`` when normalizing a key
+# name, and the corresponding regex character class for the key token. These two
+# constants are the single source of truth that keeps PROFILE_KV_RE's key capture
+# and the normalizer's domain in lock-step: the regex captures EXACTLY the
+# characters the normalizer is prepared to fold, so no key-name formatting (bare,
+# quoted, hyphenated, dotted, or any mix) can be captured as a different token than
+# the one the normalizer matches. ``-`` is placed last in the class so it is a
+# literal, not a range.
+PROFILE_KEY_NORMALIZE_SEPARATORS = ("-", ".")
+PROFILE_KEY_TOKEN_CHARS = r"A-Za-z0-9_.-"
+_PROFILE_KEY_TOKEN = r"[A-Za-z_][" + PROFILE_KEY_TOKEN_CHARS + r"]*"
+# A `key: value` / `key = value` line in route-profile YAML/text. The key is the
+# FULL key token before the delimiter (so list-dash and indentation are tolerated),
+# the value is the remainder with surrounding quotes stripped by the caller.
+#
+# KEY-TOKEN DOMAIN (class fix, RP-4 D.4 r2): the captured key token spans the SAME
+# character class (`_PROFILE_KEY_TOKEN` over `PROFILE_KEY_TOKEN_CHARS`) that
+# `_is_profile_secret_key` normalizes over — letters, digits, `_`, `-`, `.` — and
+# the FULL token is captured (never truncated at a `-`/`.`). This closes the whole
+# class of hyphenated/dotted-alias bypasses (`api-key:`, `api.key:`, quoted
+# `"api-key":` / `'api-key':`, comment-smuggled `# api-key:`) in ONE fix rather
+# than chasing individual variants: each parses to the full token (`api-key` /
+# `api.key`), which the normalizer folds to `api_key` and flags identically to the
+# bare `api_key:` form. The earlier `[A-Za-z0-9_]`-only capture truncated
+# `api-key` at the hyphen (the leading boundary even consumed the `-`), yielding a
+# non-secret trailing `key` token — the regex and normalizer disagreed; now they
+# agree by construction. `-` is removed from the leading boundary so a hyphenated
+# key is never split.
+#
+# QUOTED keys are matched as well as bare ones: `"api_key": v` / `'api-key': v`
+# (and the comment-smuggled `# "api_key": v` variant, since the leading boundary
+# tolerates the `#`-comment prefix's whitespace) are captured exactly like the
+# bare form. The captured group is always the unquoted key token, so
+# `_is_profile_secret_key` and the diagnostic see the same key name regardless of
+# quoting. The closing quote is anchored to the opening quote via a backreference
+# so a half-quoted shape never swallows the delimiter.
+PROFILE_KV_RE = re.compile(
+    r"(?:^|[\s,{[])"
+    r"(?:"
+    r"([\"'])(" + _PROFILE_KEY_TOKEN + r")\1"  # quoted key: "api-key" / 'api.key'
+    r"|"
+    r"(" + _PROFILE_KEY_TOKEN + r")"           # bare key token (incl. -/.)
+    r")"
+    r"\s*[:=]\s*(\S.*?)\s*$"
+)
+# Group indices for PROFILE_KV_RE: 1=opening quote (or None), 2=quoted key name,
+# 3=bare key name, 4=value. Exactly one of group 2 / group 3 is populated.
+_PROFILE_KV_QUOTED_KEY_GROUP = 2
+_PROFILE_KV_BARE_KEY_GROUP = 3
+_PROFILE_KV_VALUE_GROUP = 4
+
+ENDPOINT_FIELD_NAMES = frozenset({
+    "endpoint_origin",
+    "endpoint_url",
+    "base_url",
+    "openai_base_url",
+    "anthropic_base_url",
+})
+ENDPOINT_FIELD_SUFFIXES = ("_base_url", "_endpoint_url")
+S2_METADATA_FIELDS = (
+    "command_env_redacted",
+    "provider_config_redacted",
+    "endpoint_origin_redacted",
+    "endpoint_origin_hash",
+    "endpoint_origin_label",
+    "endpoint_origin_public",
+    "endpoint_origin_public_url",
+)
+INTERNAL_HOST_SUFFIXES = (
+    ".localhost",
+    ".local",
+    ".internal",
+    ".corp",
+    ".lan",
+    ".svc",
+)
+INTERNAL_HOST_LABELS = frozenset({
+    "localhost",
+    "internal",
+})
+COARSE_LABEL_FORBIDDEN_TOKENS = frozenset({
+    "tenant",
+    "customer",
+    "client",
+    "account",
+    "workspace",
+    "internal",
+    "localhost",
+})
+AWS_REGION_RE = re.compile(
+    r"(?:^|[-_])(?:us-gov|us|eu|ap|sa|ca|af|me|il|mx)-[a-z]+-\d(?:$|[-_])"
+)
+PRIVATE_LABEL_RE = re.compile(
+    r"(?:^|[-_])(?:127|10|192[-_]168|172[-_](?:1[6-9]|2[0-9]|3[01]))(?:$|[-_])"
+)
+BENIGN_FILE_TOKEN_PARTS = frozenset({
+    "adversarial",
+    "alignment",
+    "artifact",
+    "board",
+    "capture",
+    "codex",
+    "contract",
+    "dispatch",
+    "fixture",
+    "framework",
+    "happy",
+    "lifecycle",
+    "manifest",
+    "model",
+    "receipt",
+    "redaction",
+    "review",
+    "routing",
+    "strict",
+    "transcript",
+
+exec
+/bin/zsh -lc "sed -n '1,260p' examples/route-profile-hygiene-fixture.py" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+exec
+/bin/zsh -lc 'git diff --name-only' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+ succeeded in 0ms:
+#!/usr/bin/env python3
+"""Executable fixture for V2-RP-4 route-PROFILE secret hygiene.
+
+Exercises ``scan_route_profile`` (scripts/_lib/route_redaction.py) and the
+``verify-route-profile-hygiene.sh`` entrypoint against the route-profile hygiene
+fixtures. Asserts:
+
+  * raw secrets / secret-bearing endpoint URLs fail-closed (hygiene FAIL),
+  * env-refs / public URLs / long nested paths pass clean (no false positive),
+  * inline unit cases for the env-ref forms and the profile secret-key rule,
+  * NO #108 regression: the existing redaction fixture still passes.
+
+PROFILE-ONLY: this fixture covers route-profile text. It does not touch
+capability-cache or run-state hygiene (RP-2 + C1, Wave 2).
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import sys
+from pathlib import Path
+
+from _fixture_lib import bundle_root, run_expect
+
+
+ROOT = bundle_root(__file__)
+VERIFY = ROOT / "scripts" / "verify-route-profile-hygiene.sh"
+FIXTURES = ROOT / "examples" / "route-profile-hygiene-fixtures"
+LIB = ROOT / "scripts" / "_lib" / "route_redaction.py"
+
+
+def _load_route_redaction():
+    spec = importlib.util.spec_from_file_location("_rp4_route_redaction", LIB)
+    mod = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(mod)
+    return mod
+
+
+rr = _load_route_redaction()
+
+
+# (fixture filename, expected_flagged, required diagnostic substrings)
+NEGATIVE_CASES = (
+    ("fail-raw-api-key.yaml", ("sk-token",)),
+    ("fail-bearer-header.yaml", ("bearer token",)),
+    ("fail-api-key-literal.yaml", ("secret-bearing key 'api_key'", "raw literal value")),
+    # codex Board-D regression: quoted secret-key names must fail-closed exactly
+    # like the bare form (`"api_key": v`, `'bearer': v`, comment-smuggled quoted).
+    ("fail-quoted-secret-key.yaml", ("secret-bearing key 'api_key'", "raw literal value")),
+    # codex Board-D round-2 regression (CLASS fix): hyphenated / dotted secret-key
+    # aliases (`api-key:`, `"auth-token":`, `'bearer-token':`, `api.key:`, and the
+    # comment-smuggled `# api-key:`) must fail-closed exactly like the bare form.
+    # The key-token domain now matches `_is_profile_secret_key`'s normalization
+    # domain, so every separator variant folds to the same secret name.
+    (
+        "fail-hyphenated-secret-key.yaml",
+        ("secret-bearing key 'api-key'", "secret-bearing key 'api.key'", "raw literal value"),
+    ),
+    # codex Board-D round-3 regression (CLASS fix): LINE-SHADOWING — a secret-bearing
+    # key hiding behind a non-secret pair on the same line (inline comment,
+    # comment-only line, flow mapping) must fail-closed. The scan now evaluates EVERY
+    # `key:value` pair on the line, not just the first.
+    (
+        "fail-line-shadowed-secret.yaml",
+        ("secret-bearing key 'api_key'", "raw literal value"),
+    ),
+    ("fail-secret-endpoint-url.yaml", ("secret-bearing-url",)),
+    ("fail-userinfo-endpoint-url.yaml", ("secret-bearing-url",)),
+    ("fail-comment-smuggled-secret.yaml", ("github token",)),
+)
+
+POSITIVE_CASES = (
+    "pass-env-refs-and-public-url.yaml",
+    "pass-long-nested-path.yaml",
+    # D.4 r2 class-fix false-positive guard: hyphenated/dotted secret keys with
+    # credential REFS, and hyphenated/dotted NON-secret look-alike keys, are clean.
+    "pass-hyphenated-keys-clean.yaml",
+    # D.4 r3 scan-all false-positive guard: inline comments on non-secret keys and
+    # flow mappings (non-secret, or secret-key-with-env-ref) stay clean even though
+    # the scan now re-parses every pair on the line.
+    "pass-flow-and-comment-clean.yaml",
+)
+
+
+def check_scanner(failures):
+    print("route_redaction.scan_route_profile (unit):")
+    # env-ref forms allowed after a secret-bearing key
+    allowed = [
+        "  api_key: {env:NEURALWATT_API_KEY}",
+        "  apiKey: $ENV{NEURALWATT_API_KEY}",
+        "  api_key: ${NEURALWATT_API_KEY}",
+        "  api_key: <redacted:secret>",
+        # quoted secret-key NAMES with credential refs must still pass clean
+        '  "api_key": {env:NEURALWATT_API_KEY}',
+        "  'apiKey': $ENV{NEURALWATT_API_KEY}",
+        '  "api_key": <redacted:secret>',
+        # CLASS fix (D.4 r2): hyphenated / dotted secret-key aliases with
+        # credential refs must pass clean exactly like the underscore form.
+        "  api-key: {env:NEURALWATT_API_KEY}",
+        "  api.key: ${NEURALWATT_API_KEY}",
+        '  "auth-token": <redacted:secret>',
+        "  'bearer-token': {env:NEURALWATT_API_KEY}",
+        # quoted non-secret look-alike keys must not false-positive
+        '  "public_key": somepublicvalue',
+        "  'cache_key': somevalue",
+        # hyphenated / dotted NON-secret look-alikes must not false-positive
+        "  public-key: somepublicvalue",
+        "  routing-key: glm-queue",
+        "  cache.key: dedup-2026-06-26",
+        "  public_url: https://api.anthropic.com/v1",
+        "  model_id: moonshotai/kimi-k2-instruct",
+        "  ref: vault://kv/data/neuralwatt#api_key",
+        # D.4 r3 scan-all false-positive guard: the wider per-line scan must not
+        # over-flag a non-secret key with an ordinary inline comment, a flow mapping
+        # of non-secret keys, or a flow mapping whose secret key carries an env-ref.
+        "  description: route profile for glm   # rotated 2026-06-26",
+        "  non_secret_metadata: { public_key: somepublicvalue, routing_key: glm-queue }",
+        '  credential_refs: { api_key: "{env:NEURALWATT_API_KEY}" }',
+    ]
+    for text in allowed:
+        probs = rr.scan_route_profile(text, label="unit-allow")
+        if probs:
+            print(f"  FAIL allow {text!r} -> unexpectedly flagged: {probs}")
+            failures.append(f"unit-allow:{text!r}")
+        else:
+            print(f"  PASS allow {text.strip()}")
+
+    # raw literals / secret shapes must be flagged
+    flagged = [
+        ("  api_key: abcd1234efgh5678", "secret-bearing key 'api_key'"),
+        ("  password: hunter2-not-a-ref", "secret-bearing key 'password'"),
+        ("  token: rawtokenvalue123", "secret-bearing key 'token'"),
+        ("  secret_store: sk-live-1234567890abcdef", "sk-token"),
+        ("  url: https://user:pass@host/v1", "secret-bearing-url"),
+        # codex Board-D regression: QUOTED secret-key names carrying raw literals
+        # must fail-closed exactly like the bare form.
+        ('  "api_key": abcd1234efgh5678', "secret-bearing key 'api_key'"),
+        ("  'api_key': abcd1234efgh5678", "secret-bearing key 'api_key'"),
+        ("  \"password\"=hunter2-not-a-ref", "secret-bearing key 'password'"),
+        # comment-smuggled quoted secret key
+        ('# "api_key": abcd1234efgh5678', "secret-bearing key 'api_key'"),
+        # codex Board-D ROUND-2 regression (CLASS fix): hyphenated / dotted
+        # secret-key aliases carrying raw literals must fail-closed exactly like
+        # the underscore form. The full key token is captured (never truncated at
+        # the `-`/`.`), so it normalizes to the secret name and is flagged.
+        ("  api-key: abcd1234efgh5678", "secret-bearing key 'api-key'"),
+        ('  "api-key": abcd1234efgh5678', "secret-bearing key 'api-key'"),
+        ("  'api-key': abcd1234efgh5678", "secret-bearing key 'api-key'"),
+        ("  api.key: abcd1234efgh5678", "secret-bearing key 'api.key'"),
+        ("  auth-token: rawauthtoken12345", "secret-bearing key 'auth-token'"),
+        # comment-smuggled hyphenated secret key
+        ("# api-key: abcd1234efgh5678", "secret-bearing key 'api-key'"),
+        # codex Board-D ROUND-3 regression (CLASS fix): LINE-SHADOWING — a
+        # secret-bearing key hidden behind a non-secret pair on the same line must
+        # fail-closed. The scan now evaluates EVERY `key:value` pair on the line, so
+        # the first non-secret key's value no longer shadows a later `api_key:`
+        # literal in an inline comment, a comment-only line, or a flow mapping.
+        ("description: clean # api_key: abcd1234efgh5678", "secret-bearing key 'api_key'"),
+        ("# operator note: api_key: abcd1234efgh5678", "secret-bearing key 'api_key'"),
+        ("credential_refs: { api_key: abcd1234efgh5678 }", "secret-bearing key 'api_key'"),
+    ]
+    for text, needle in flagged:
+        probs = rr.scan_route_profile(text, label="unit-flag")
+        joined = " | ".join(probs)
+        if probs and needle in joined:
+            print(f"  PASS flag  {text.strip()}")
+        else:
+            print(f"  FAIL flag  {text!r} -> {probs} (wanted {needle!r})")
+            failures.append(f"unit-flag:{text!r}")
+
+    # mode must never silently downgrade
+    probs = rr.scan_route_profile("  api_key: rawliteralvalue", label="unit", mode="lenient")
+    if probs:
+        print("  PASS unknown-mode falls through to strict")
+    else:
+        print("  FAIL unknown-mode downgraded hygiene")
+        failures.append("unit-mode-downgrade")
+
+
+def check_fixtures(failures):
+    print("scan_route_profile over fixtures:")
+    for name, needles in NEGATIVE_CASES:
+        text = (FIXTURES / name).read_text(encoding="utf-8")
+        probs = rr.scan_route_profile(text, label=name)
+        joined = " | ".join(probs)
+        ok = bool(probs) and all(n in joined for n in needles)
+        if ok:
+            print(f"  PASS (flagged) {name}")
+        else:
+            print(f"  FAIL {name} -> {probs} (wanted all of {needles})")
+            failures.append(f"scan:{name}")
+    for name in POSITIVE_CASES:
+        text = (FIXTURES / name).read_text(encoding="utf-8")
+        probs = rr.scan_route_profile(text, label=name)
+        if not probs:
+            print(f"  PASS (clean)   {name}")
+        else:
+            print(f"  FAIL {name} -> unexpectedly flagged: {probs}")
+            failures.append(f"scan:{name}")
+
+
+def check_verifier(failures):
+    print("verify-route-profile-hygiene.sh (exit codes):")
+    for name, _ in NEGATIVE_CASES:
+        run_expect(
+            ["bash", str(VERIFY), str(FIXTURES / name)],
+            1,
+            f"reject {name}",
+            failures,
+        )
+    for name in POSITIVE_CASES:
+        run_expect(
+            ["bash", str(VERIFY), str(FIXTURES / name)],
+            0,
+            f"accept {name}",
+            failures,
+        )
+
+
+def check_no_108_regression(failures):
+    print("no-#108-regression (existing redaction fixture):")
+    redaction_fixture = ROOT / "examples" / "model-routing-redaction-fixture.py"
+    run_expect(
+        [sys.executable, str(redaction_fixture)],
+        0,
+        "model-routing-redaction-fixture.py (#108 wall intact)",
+        failures,
+    )
+
+
+def main():
+    failures: list[str] = []
+    check_scanner(failures)
+    check_fixtures(failures)
+    check_verifier(failures)
+    check_no_108_regression(failures)
+    if failures:
+        print(f"\nroute-profile-hygiene-fixture: FAILED ({len(failures)})")
+        for f in failures:
+            print(f"  - {f}")
+        return 1
+    print("\nroute-profile-hygiene-fixture: OK")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+
+exec
+/bin/zsh -lc 'git status --short' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+?? review-board/.prompts/v2-wave1-RP4-D.2-codex-adversarial.prompt.md
+?? review-board/.prompts/v2-wave1-RP4-D.2-codex-adversarial.r1.c20260627T001718Z.7825.273403b298ce07f4061c9a52963b8b49.md
+?? review-board/.prompts/v2-wave1-RP4-D.2-codex-adversarial.r1.c20260627T004324Z.27835.2aa2eb865fc2d27273ad070093b859cd.md
+?? review-board/.prompts/v2-wave1-RP4-D.2-codex-adversarial.r1.c20260627T011256Z.50127.b140cb358f429e970098ad14bfb4246b.md
+?? review-board/.prompts/v2-wave1-RP4-D.2-codex-adversarial.r1.c20260627T013817Z.73418.9dcacc9682879f77d405e1cb3e5e6b48.md
+?? review-board/.prompts/v2-wave1-RP4-D.2-gemini-alignment.prompt.md
+?? review-board/.prompts/v2-wave1-RP4-D.2-gemini-alignment.r1.c20260627T001919Z.11759.40a316c8ae2ded44a8a681b6eee138c1.md
+?? review-board/.prompts/v2-wave1-RP4-D.2-gemini-alignment.r1.c20260627T004620Z.31042.a7304fad4048c8807ce708fb9fd1e960.md
+?? review-board/.prompts/v2-wave1-RP4-D.2-gemini-alignment.r1.c20260627T011609Z.53928.4bb5e6674339fc61fef9fa9f4e04f8cb.md
+?? review-board/.prompts/v2-wave1-RP4-D.2-glm-peer.prompt.md
+?? review-board/.prompts/v2-wave1-RP4-D.2-glm-peer.r1.c20260627T002110Z.13124.ce7210fcbfbf3c0af74944ec467509e6.md
+?? review-board/.prompts/v2-wave1-RP4-D.2-glm-peer.r1.c20260627T004707Z.32393.adec6fee4374df0eedc55cf2ed57f405.md
+?? review-board/.prompts/v2-wave1-RP4-D.2-glm-peer.r1.c20260627T011812Z.58109.812427e0777b7117aefd2d9ad99f0913.md
+?? review-board/.prompts/v2-wave1-u2-108-D.2-codex-adversarial.prompt.md
+?? review-board/.prompts/v2-wave1-u2-108-D.2-codex-adversarial.r1.c20260626T211708Z.8057.ec279c97832d8fa723232716449d2cd3.md
+?? review-board/.raw/v2-wave1-RP4-D.2-codex-adversarial.r1.c20260627T001718Z.7825.273403b298ce07f4061c9a52963b8b49.raw.txt
+?? review-board/.raw/v2-wave1-RP4-D.2-codex-adversarial.r1.c20260627T001718Z.7825.273403b298ce07f4061c9a52963b8b49.stderr.txt
+?? review-board/.raw/v2-wave1-RP4-D.2-codex-adversarial.r1.c20260627T004324Z.27835.2aa2eb865fc2d27273ad070093b859cd.raw.txt
+?? review-board/.raw/v2-wave1-RP4-D.2-codex-adversarial.r1.c20260627T004324Z.27835.2aa2eb865fc2d27273ad070093b859cd.stderr.txt
+?? review-board/.raw/v2-wave1-RP4-D.2-codex-adversarial.r1.c20260627T011256Z.50127.b140cb358f429e970098ad14bfb4246b.raw.txt
+?? review-board/.raw/v2-wave1-RP4-D.2-codex-adversarial.r1.c20260627T011256Z.50127.b140cb358f429e970098ad14bfb4246b.stderr.txt
+?? review-board/.raw/v2-wave1-RP4-D.2-codex-adversarial.r1.c20260627T013817Z.73418.9dcacc9682879f77d405e1cb3e5e6b48.raw.txt
+?? review-board/.raw/v2-wave1-RP4-D.2-codex-adversarial.r1.c20260627T013817Z.73418.9dcacc9682879f77d405e1cb3e5e6b48.stderr.txt
+?? review-board/.raw/v2-wave1-RP4-D.2-gemini-alignment.r1.c20260627T001919Z.11759.40a316c8ae2ded44a8a681b6eee138c1.raw.txt
+?? review-board/.raw/v2-wave1-RP4-D.2-gemini-alignment.r1.c20260627T001919Z.11759.40a316c8ae2ded44a8a681b6eee138c1.stderr.txt
+?? review-board/.raw/v2-wave1-RP4-D.2-gemini-alignment.r1.c20260627T004620Z.31042.a7304fad4048c8807ce708fb9fd1e960.raw.txt
+?? review-board/.raw/v2-wave1-RP4-D.2-gemini-alignment.r1.c20260627T004620Z.31042.a7304fad4048c8807ce708fb9fd1e960.stderr.txt
+?? review-board/.raw/v2-wave1-RP4-D.2-gemini-alignment.r1.c20260627T011609Z.53928.4bb5e6674339fc61fef9fa9f4e04f8cb.raw.txt
+?? review-board/.raw/v2-wave1-RP4-D.2-gemini-alignment.r1.c20260627T011609Z.53928.4bb5e6674339fc61fef9fa9f4e04f8cb.stderr.txt
+?? review-board/.raw/v2-wave1-RP4-D.2-glm-peer.r1.c20260627T002110Z.13124.ce7210fcbfbf3c0af74944ec467509e6.raw.txt
+?? review-board/.raw/v2-wave1-RP4-D.2-glm-peer.r1.c20260627T002110Z.13124.ce7210fcbfbf3c0af74944ec467509e6.stderr.redacted.txt
+?? review-board/.raw/v2-wave1-RP4-D.2-glm-peer.r1.c20260627T004707Z.32393.adec6fee4374df0eedc55cf2ed57f405.raw.txt
+?? review-board/.raw/v2-wave1-RP4-D.2-glm-peer.r1.c20260627T004707Z.32393.adec6fee4374df0eedc55cf2ed57f405.stderr.redacted.txt
+?? review-board/.raw/v2-wave1-RP4-D.2-glm-peer.r1.c20260627T011812Z.58109.812427e0777b7117aefd2d9ad99f0913.raw.txt
+?? review-board/.raw/v2-wave1-RP4-D.2-glm-peer.r1.c20260627T011812Z.58109.812427e0777b7117aefd2d9ad99f0913.stderr.redacted.txt
+?? review-board/.raw/v2-wave1-u2-108-D.2-codex-adversarial.r1.c20260626T211708Z.8057.ec279c97832d8fa723232716449d2cd3.raw.txt
+?? review-board/.raw/v2-wave1-u2-108-D.2-codex-adversarial.r1.c20260626T211708Z.8057.ec279c97832d8fa723232716449d2cd3.stderr.txt
+?? review-board/v2-wave1-RP4-D.2-codex-adversarial.r1.md
+?? review-board/v2-wave1-RP4-D.2-codex-adversarial.r2.md
+?? review-board/v2-wave1-RP4-D.2-codex-adversarial.r3.md
+?? review-board/v2-wave1-RP4-D.2-gemini-alignment.r1.md
+?? review-board/v2-wave1-RP4-D.2-gemini-alignment.r2.md
+?? review-board/v2-wave1-RP4-D.2-gemini-alignment.r3.md
+?? review-board/v2-wave1-RP4-dispatch-intent.yaml
+?? review-board/v2-wave1-u2-108-D.2-codex-adversarial.md
+?? review-board/v2-wave1-u2-108-dispatch-intent.yaml
+?? review-board/v2-wave1-u2-108-dispatch-result.yaml
+
+codex
+The working tree has only untracked review-board artifacts; the implementation files are clean relative to `HEAD`. I’m reading the scanner body now and checking branch history/scope so I can distinguish committed slice changes from local review output.
+exec
+/bin/zsh -lc "sed -n '280,760p' scripts/_lib/route_redaction.py" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+    "transcript",
+    "verifier",
+})
+MODEL_IDENTIFIER_TOKEN_PARTS = frozenset({
+    "a35b",
+    "coder",
+    "deepseek",
+    "devstral",
+    "glm",
+    "instruct",
+    "kimi",
+    "llama",
+    "mistral",
+    "moonshotai",
+    "qwen",
+    "qwen3",
+    "zhipuai",
+})
+SECRETISH_TOKEN_PARTS = frozenset({
+    "api",
+    "auth",
+    "bearer",
+    "key",
+    "password",
+    "secret",
+    "token",
+})
+# #108: free-text attested-route evidence (a GLM verdict-shaped schema review)
+# legitimately contains repo-relative file paths ending in these extensions and
+# bare git SHAs. The high-entropy text scan strips these benign shapes before
+# the entropy test, analogous to the structured RECORD_PATH_FIELDS suppression,
+# WITHOUT relaxing detection of secrets glued onto a path/hash prefix.
+BENIGN_PATH_EXTENSIONS = frozenset({
+    ".json",
+    ".md",
+    ".py",
+    ".sh",
+    ".sql",
+    ".txt",
+    ".yaml",
+    ".yml",
+})
+# Width of a high-entropy unbroken word inside a path segment that, if present,
+# disqualifies the path exemption (a secret blob glued onto a path prefix, e.g.
+# logs/AbCdEf...0123456789). Mirrors _looks_like_benign_file_token's per-part
+# guard so genuine secrets-in-paths still redact.
+_PATH_SEGMENT_SECRET_RUN_LEN = 24
+_PATH_SEGMENT_SECRET_RUN_ENTROPY = 3.5
+SAFE_BARE_DIGEST_FIELDS = frozenset({
+    "artifact_sha256",
+    "endpoint_origin_hash",
+    "provider_probe_hash",
+    "prompt_sha256",
+    "raw_output_hash",
+    "runner_output_sha256",
+    "stderr_hash",
+    "stdin_sha256",
+})
+SUSPICIOUS_HEX_DIGEST_FIELDS = frozenset({
+    "checksum",
+    "content_digest",
+    "digest",
+    "fingerprint",
+    "integrity",
+    "sha256_note",
+})
+SRI_CONTEXT_FIELDS = frozenset({
+    "integrity",
+    "sri",
+    "subresource_integrity",
+})
+SRI_EXPECTED_BYTES = {
+    "sha256": 32,
+    "sha384": 48,
+    "sha512": 64,
+}
+ENDPOINT_AUDIT_SKIP_FIELDS = frozenset({
+    "endpoint_origin_hash",
+    "endpoint_origin_label",
+    "endpoint_origin_public",
+    "endpoint_origin_public_url",
+    "endpoint_origin_redacted",
+})
+STRUCTURED_REDACTION_FIELDS = frozenset({
+    "command_env_redacted",
+    "provider_config_redacted",
+})
+RECORD_HASH_FIELD_SUFFIXES = ("_hash", "_sha256")
+RECORD_PATH_FIELDS = frozenset({
+    "artifact_path",
+    "blocked_evidence_path",
+    "dispatch_intent_path",
+    "dispatch_result_path",
+    "evidence_artifact_path",
+    "expected_artifact",
+    # F38: repo-relative path of the OpenCode-written sibling file the
+    # wrapper validated + promoted. A declared path field (like
+    # artifact_path), not a secret-bearing scalar.
+    "opencode_promoted_artifact_path",
+    "output_artifact_path",
+    "prompt_path",
+    "raw_output_path",
+    # DC-19 / F36: path to the fence-normalized raw stdout (recorded when the
+    # single-outer-Markdown-fence strip changes bytes). A declared path field,
+    # like raw_output_path — not a secret-bearing scalar.
+    "raw_stdout_normalized_path",
+    "resolved_executable",
+    "resolved_executable_realpath",
+    "stderr_path",
+    "stdin_path",
+    "transcript_or_log_path",
+})
+RECORD_HIGH_ENTROPY_SUPPRESSED_FIELDS = frozenset({
+    "capture_id",
+    "producer",
+    "run_id",
+    "superseded_by_capture_id",
+    "supersedes_capture_ids",
+})
+RECORD_MODEL_ID_FIELDS = frozenset({
+    "expected_model",
+    "model_requested",
+    "model_id",
+    "model_ref",
+    "model_used",
+    "opencode_model_ref",
+    "primary_model_requested",
+    "resolved_model",
+})
+MAX_WALK_DEPTH = 64
+_DEPTH_LIMIT = object()
+
+
+def is_redaction_marker(value):
+    return isinstance(value, str) and value in POSITIVE_REDACTION_MARKERS
+
+
+def is_secret_key(key):
+    if not isinstance(key, str):
+        return False
+    name = key.strip().upper().replace("-", "_")
+    if name in NON_SECRET_NAME_EXACT or NON_SECRET_NAME_SUFFIX_RE.search(name):
+        return False
+    return name in SECRET_NAME_EXACT or SECRET_NAME_SUFFIX_RE.search(name) is not None
+
+
+def _entropy(text):
+    if not text:
+        return 0.0
+    counts = {}
+    for ch in text:
+        counts[ch] = counts.get(ch, 0) + 1
+    total = float(len(text))
+    return -sum((count / total) * math.log2(count / total) for count in counts.values())
+
+
+def _normalized_key(key):
+    if not isinstance(key, str):
+        return ""
+    return key.strip().lower().replace("-", "_")
+
+
+def _context_allows_bare_digest(context_key):
+    return _normalized_key(context_key) in SAFE_BARE_DIGEST_FIELDS
+
+
+def _context_flags_hex_digest(context_key):
+    return _normalized_key(context_key) in SUSPICIOUS_HEX_DIGEST_FIELDS
+
+
+def _looks_like_safe_digest(text, context_key=None, allow_bare=False):
+    s = text.strip()
+    if re.match(r"^sha256:[0-9a-f]{64}$", s):
+        return True
+    if re.match(r"^[0-9a-f]{64}$", s):
+        return allow_bare or _context_allows_bare_digest(context_key)
+    return False
+
+
+def _high_entropy_problem(text, context_key=None, allow_bare_digest=False):
+    s = text.strip()
+    if len(s) < 32 or _looks_like_safe_digest(s, context_key, allow_bare_digest):
+        return None
+    if not re.fullmatch(r"[A-Za-z0-9._~+/=-]+", s):
+        return None
+    if HEX_TOKEN_RE.fullmatch(s):
+        if len(s) == 64 and _context_flags_hex_digest(context_key):
+            return "high-entropy"
+        return None
+    if _entropy(s) >= 4.2:
+        return "high-entropy"
+    return None
+
+
+def _split_url(url):
+    try:
+        return urlsplit(url), None
+    except ValueError:
+        return None, "malformed-url"
+
+
+def _url_secret_problem(url):
+    parsed, problem = _split_url(url)
+    if problem:
+        return problem
+    if parsed.username or parsed.password:
+        return "secret-bearing-url credentials"
+    for key, value in parse_qsl(parsed.query, keep_blank_values=True):
+        lowered = key.lower()
+        if lowered in SECRET_QUERY_KEYS or is_secret_key(key):
+            return f"secret-bearing-url query param {key!r}"
+        if value and _secret_shape_problem(value) is not None:
+            return f"secret-bearing-url secret-like query value {key!r}"
+    return None
+
+
+def _embedded_json_value(text):
+    s = text.strip()
+    if len(s) < 2 or s[0] not in "[{" or s[-1] not in "]}":
+        return None
+    try:
+        parsed = json.loads(s)
+    except (TypeError, ValueError):
+        return None
+    if isinstance(parsed, (dict, list)):
+        return parsed
+    return None
+
+
+def _valid_sri_digest(algorithm, digest):
+    try:
+        decoded = base64.b64decode(digest, validate=True)
+    except (binascii.Error, ValueError):
+        return False
+    return len(decoded) == SRI_EXPECTED_BYTES.get(algorithm.lower())
+
+
+def _sri_context_allowed(text, start, context_key=None):
+    normalized = _normalized_key(context_key)
+    if normalized in SRI_CONTEXT_FIELDS or normalized.endswith("_integrity"):
+        return True
+    line_start = text.rfind("\n", 0, start) + 1
+    prefix = text[line_start:start].lower()[-80:]
+    return (
+        re.search(r"(?:^|[^a-z0-9])(?:integrity|sri)(?:$|[^a-z0-9])", prefix)
+        is not None
+    )
+
+
+def _valid_image_data_uri(mime_type, payload):
+    try:
+        decoded = base64.b64decode(payload, validate=True)
+    except (binascii.Error, ValueError):
+        return False
+    lowered = mime_type.lower()
+    if lowered == "image/png":
+        return decoded.startswith(b"\x89PNG\r\n\x1a\n")
+    if lowered == "image/jpeg":
+        return decoded.startswith(b"\xff\xd8\xff")
+    if lowered == "image/gif":
+        return decoded.startswith((b"GIF87a", b"GIF89a"))
+    if lowered == "image/webp":
+        return (
+            len(decoded) >= 12
+            and decoded.startswith(b"RIFF")
+            and decoded[8:12] == b"WEBP"
+        )
+    return False
+
+
+def _without_benign_high_entropy_segments(text, context_key=None):
+    sanitized = FULL_INDEX_RE.sub(" index <digest>..<digest> ", text)
+    sanitized = EXPLICIT_SHA256_RE.sub(" sha256:<digest> ", sanitized)
+
+    def replace_data_uri(match):
+        if _valid_image_data_uri(match.group(1), match.group(2)):
+            return " data:<base64> "
+        return match.group(0)
+
+    def replace_sri(match):
+        if (
+            _valid_sri_digest(match.group(1), match.group(2))
+            and _sri_context_allowed(sanitized, match.start(), context_key=context_key)
+        ):
+            return " sri-<digest> "
+        return match.group(0)
+
+    sanitized = DATA_URI_BASE64_RE.sub(replace_data_uri, sanitized)
+    sanitized = SRI_RE.sub(replace_sri, sanitized)
+    return sanitized
+
+
+def _looks_like_benign_file_token(text):
+    lowered = text.strip().lower()
+    if not re.fullmatch(r"[a-z0-9]+(?:[-_.][a-z0-9]+){2,}", lowered):
+        return False
+    parts = [part for part in re.split(r"[-_.]+", lowered) if part]
+    if any(part in SECRETISH_TOKEN_PARTS for part in parts):
+        return False
+    if not any(part in BENIGN_FILE_TOKEN_PARTS for part in parts):
+        return False
+    aggregate_unknown = "".join(
+        part for part in parts if part not in BENIGN_FILE_TOKEN_PARTS
+    )
+    if len(aggregate_unknown) >= 20 and _entropy(aggregate_unknown) >= 3.5:
+        return False
+    for part in parts:
+        if len(part) >= 24 and _entropy(part) >= 3.5:
+            return False
+    return True
+
+
+def _path_segment_has_secret_run(segment):
+    """True if a path segment hides a high-entropy secret blob.
+
+    A legitimate path segment is a sequence of short word-tokens joined by
+    ``-``/``_``/``.`` (e.g. ``v2-wave0-schema-homes-...-spec``). A secret glued
+    onto a path prefix (``AbCdEf...0123456789-_QWERTY``) contains an unbroken
+    high-entropy run. We split the segment the same way ``-`` paths are split
+    and flag any sub-word that is both long and high-entropy, so the path
+    exemption never excuses a secret-bearing segment.
+    """
+    for word in re.split(r"[-_.]+", segment):
+        if (
+            len(word) >= _PATH_SEGMENT_SECRET_RUN_LEN
+            and _entropy(word) >= _PATH_SEGMENT_SECRET_RUN_ENTROPY
+        ):
+            return True
+    return False
+
+
+def _word_is_plausible_path_token(word):
+    """True if ``word`` reads like an ordinary path word-token.
+
+    Legitimate path components are made of lowercase/digit runs
+    (``services``, ``v2``, ``2026``), Capitalized words / CamelCase identifiers
+    (``InvoiceReconciliationController``), or short all-caps acronyms/version
+    fragments (``D``, ``FK``). Random mixed-case base64 material
+    (``wKUzUt4K8k3UOfUvK``) matches none of these and is rejected, so a
+    slash-split high-entropy blob cannot be laundered as a path even when every
+    segment is shorter than ``_PATH_SEGMENT_SECRET_RUN_LEN``.
+    """
+    if not word:
+        return False
+    if re.fullmatch(r"[a-z0-9]+", word):  # lowercase / digit run
+        return True
+    if re.fullmatch(r"[A-Z][a-z0-9]+", word):  # Capitalized word
+        return True
+    if re.fullmatch(r"[A-Z0-9]+", word) and len(word) <= 6:  # short acronym / version
+        return True
+    # CamelCase identifier: optional leading lowercase run, then >=1 Capitalized
+    # word. Excludes runs that mix case without word boundaries (base64).
+    if re.fullmatch(r"[a-z0-9]*(?:[A-Z][a-z0-9]+)+", word):
+        return True
+    return False
+
+
+def _segment_is_plausible_path_component(segment):
+    """True if a whole path segment is word-structured (not random base64).
+
+    Allows a single leading dot for hidden dirs (``.prompts``, ``.config``),
+    then requires every ``-``/``_``/``.``-joined word-token to read like an
+    ordinary path token. Combined with the per-segment + whole-token secret-run
+    guards, this admits genuine repo-relative paths while rejecting arbitrary
+    mixed-case/base64 material split on slashes.
+    """
+    core = segment[1:] if segment.startswith(".") else segment
+    words = [word for word in re.split(r"[-_.]+", core) if word]
+    if not words:
+        return False
+    return all(_word_is_plausible_path_token(word) for word in words)
+
+
+def _looks_like_repo_relative_path(text):
+    """#108: True for a benign repo-relative file path in free-text evidence.
+
+    Matches multi-segment paths (containing ``/`` or a leading ``./``/``../``)
+    where every segment is a word-structured path component (lowercase/digit
+    runs, Capitalized/CamelCase identifiers, short acronyms, version/date
+    tokens). The exemption admits real repo-relative paths — including the
+    OpenCode deeply-nested-adopter-path gotcha and hidden ``.prompts``/``.raw``
+    dirs — while two complementary walls keep secrets out:
+
+    1. No single path segment may hide an embedded high-entropy secret run
+       (``logs/AbCdEf...QWERTY`` — a secret blob glued onto a path prefix).
+    2. Every segment must be word-structured, so arbitrary mixed-case/base64
+       material is rejected even when each slash-separated piece is short
+       (``wKUzUt4K8k3UOfUvK/xiJtLOPM/SWOc5USXCCRRawlIe``). This closes the
+       slash-laundering hole the per-segment length threshold alone left open:
+       a base64 blob split into sub-threshold slash-segments still trips the
+       word-structure wall because random mixed-case material is not a
+       plausible path token. Whole-token de-delimited entropy is deliberately
+       NOT used here — it false-positives on long legitimate nested paths whose
+       reassembled words overlap the random-blob entropy band.
+    """
+    stripped = text.strip()
+    if not stripped or any(ch.isspace() for ch in stripped):
+        return False
+    # Reject URLs / schemes / query-strings / userinfo shapes: those are handled
+    # (and gated) by the dedicated URL scanners, not the path exemption. A
+    # genuine repo-relative path has no ':', '?', or '@'.
+    if ":" in stripped or "?" in stripped or "@" in stripped:
+        return False
+    core = stripped.lstrip("./")
+    if "/" not in core:
+        return False
+    if not re.fullmatch(r"[A-Za-z0-9._/+-]+", stripped):
+        return False
+    segments = [seg for seg in stripped.split("/") if seg and seg not in (".", "..")]
+    if len(segments) < 2:
+        return False
+    # Wall 1: no single path segment may hide an embedded high-entropy secret
+    # blob (a secret glued onto a path prefix).
+    for seg in segments:
+        if _path_segment_has_secret_run(seg):
+            return False
+    # Wall 2: every segment must read like an ordinary word-structured path
+    # component (allowing a single leading dot for hidden dirs). This rejects
+    # random mixed-case/base64 segments even when each is short enough to clear
+    # the secret-run length threshold above, closing the slash-laundering hole.
+    # A known doc/code extension on the final segment is accepted, but only when
+    # every segment is still word-structured.
+    last = segments[-1]
+    dot = last.rfind(".")
+    ext = last[dot:].lower() if dot > 0 else ""
+    if ext not in BENIGN_PATH_EXTENSIONS and not all(
+        re.fullmatch(r"\.?[A-Za-z0-9][A-Za-z0-9._+-]*", seg) for seg in segments
+    ):
+        return False
+    return all(_segment_is_plausible_path_component(seg) for seg in segments)
+
+
+def _looks_like_bare_git_sha(text):
+    """#108: True for a bare 40-hex git SHA / 64-hex digest in free-text prose.
+
+    Schema/path/hash-heavy review prose legitimately cites bare commit SHAs
+    (40 hex) and bare 64-hex digests. ``sha256:``-prefixed digests are already
+    suppressed by EXPLICIT_SHA256_RE in _without_benign_high_entropy_segments;
+    this excuses the *bare* hex form. Only exact all-hex tokens of the canonical
+    lengths qualify, so a high-entropy mixed-case secret never matches.
+    """
+    s = text.strip()
+    return bool(re.fullmatch(r"[0-9a-f]{40}", s) or re.fullmatch(r"[0-9a-f]{64}", s))
+
+
+def _looks_like_model_identifier(text):
+    stripped = str(text or "").strip()
+    if not stripped or len(stripped) > 200:
+        return False
+    if any(ch.isspace() for ch in stripped):
+        return False
+    if "://" in stripped:
+        return False
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/+-]*", stripped):
+        return False
+    raw_parts = [part for part in re.split(r"[/._:+-]+", stripped) if part]
+    parts = [part.lower() for part in raw_parts]
+    if not parts:
+        return False
+    if any(part in SECRETISH_TOKEN_PARTS for part in parts):
+        return False
+    if not any(part in MODEL_IDENTIFIER_TOKEN_PARTS for part in parts):
+        return False
+    full_token_high_entropy = False
+    for match in HIGH_ENTROPY_TOKEN_RE.finditer(stripped):
+        token = match.group(0)
+        if _looks_like_safe_digest(token, allow_bare=True):
+            continue
+        if _high_entropy_problem(token, allow_bare_digest=True):
+            full_token_high_entropy = True
+            break
+        threshold = 4.0 if len(token) >= 40 else 4.2
+        if _entropy(token) >= threshold:
+            full_token_high_entropy = True
+            break
+    if full_token_high_entropy:
+        aggregate_unknown_preserved = "".join(
+            raw_part
+            for raw_part, part in zip(raw_parts, parts)
+            if part not in MODEL_IDENTIFIER_TOKEN_PARTS
+        )
+
+exec
+/bin/zsh -lc 'git branch --show-current' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+v2/rp4-hygiene
+
+exec
+/bin/zsh -lc 'ls -1 examples/route-profile-hygiene-fixtures' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+fail-api-key-literal.yaml
+fail-bearer-header.yaml
+fail-comment-smuggled-secret.yaml
+fail-hyphenated-secret-key.yaml
+fail-line-shadowed-secret.yaml
+fail-quoted-secret-key.yaml
+fail-raw-api-key.yaml
+fail-secret-endpoint-url.yaml
+fail-userinfo-endpoint-url.yaml
+pass-env-refs-and-public-url.yaml
+pass-flow-and-comment-clean.yaml
+pass-hyphenated-keys-clean.yaml
+pass-long-nested-path.yaml
+
+exec
+/bin/zsh -lc 'git diff -- scripts/_lib/route_trust.py' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+exec
+/bin/zsh -lc "find examples/route-profile-hygiene-fixtures -maxdepth 1 -type f -name '*.yaml' -print" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+examples/route-profile-hygiene-fixtures/fail-secret-endpoint-url.yaml
+examples/route-profile-hygiene-fixtures/fail-hyphenated-secret-key.yaml
+examples/route-profile-hygiene-fixtures/pass-flow-and-comment-clean.yaml
+examples/route-profile-hygiene-fixtures/fail-bearer-header.yaml
+examples/route-profile-hygiene-fixtures/fail-api-key-literal.yaml
+examples/route-profile-hygiene-fixtures/fail-comment-smuggled-secret.yaml
+examples/route-profile-hygiene-fixtures/pass-env-refs-and-public-url.yaml
+examples/route-profile-hygiene-fixtures/pass-hyphenated-keys-clean.yaml
+examples/route-profile-hygiene-fixtures/fail-line-shadowed-secret.yaml
+examples/route-profile-hygiene-fixtures/fail-userinfo-endpoint-url.yaml
+examples/route-profile-hygiene-fixtures/fail-raw-api-key.yaml
+examples/route-profile-hygiene-fixtures/pass-long-nested-path.yaml
+examples/route-profile-hygiene-fixtures/fail-quoted-secret-key.yaml
+
+exec
+/bin/zsh -lc 'git log --oneline --decorate -8' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+419ebb27 (HEAD -> v2/rp4-hygiene) v2 Wave 1 RP-4 D.4 r3: scan ALL key:value pairs per line (close line-shadowing class)
+8af44cb8 v2 Wave 1 RP-4 D.4 r2: align profile key-token domain with secret-key normalizer (class fix)
+1e6758a1 v2 Wave 1 RP-4 D.4: catch quoted secret-key literals in route-profile hygiene
+7bd8bb60 v2 Wave 1: merge integration (post-I92 wrapper) into wt-rp4-hygiene for board review tree
+ec4f20ff v2 Wave 1 RP-4: route-profile secret-hygiene (profile-hygiene half)
+44567136 v2 Wave 1 RP-4: re-baseline onto origin/main (PR #116)
+2afef605 (v2/wave-1-integration) v2 Wave 1 Phase U: merge I92 (#92) uniform stdin detachment on external-CLI invocations (+ D.4 model-probe fix)
+7d8ac3ea v2 Wave 1 Phase U: merge U2 (#108) attested-route redaction path/SHA exemption (+ D.4 slash-launder fix)
+
+codex
+The RP-4 branch contains three follow-up scanner fixes on top of the initial RP-4 commit. I’m checking the branch diff against the pre-RP4 baseline next, with particular attention to frozen schema, `route_trust.py`, and cache/run-state paths.
+exec
+/bin/zsh -lc "sed -n '760,1160p' scripts/_lib/route_redaction.py" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+        )
+        if len(aggregate_unknown_preserved) >= 24 and _entropy(aggregate_unknown_preserved) >= 4.0:
+            return False
+        for raw_part, part in zip(raw_parts, parts):
+            if part in MODEL_IDENTIFIER_TOKEN_PARTS:
+                continue
+            if len(raw_part) >= 24 and _entropy(raw_part) >= 4.0:
+                return False
+    aggregate_unknown = "".join(
+        part for part in parts if part not in MODEL_IDENTIFIER_TOKEN_PARTS
+    )
+    if len(aggregate_unknown) >= 20 and _entropy(aggregate_unknown) >= 3.5:
+        return False
+    for part in parts:
+        if part in MODEL_IDENTIFIER_TOKEN_PARTS:
+            continue
+        if len(part) >= 24 and _entropy(part) >= 3.5:
+            return False
+    return True
+
+
+def looks_like_model_identifier(text):
+    return _looks_like_model_identifier(text)
+
+
+def _field_claims_model_identifier_shape(path, key, value, label):
+    if not isinstance(value, str) or not _looks_like_model_identifier(value):
+        return False
+    normalized = _normalized_key(key)
+    if normalized in RECORD_MODEL_ID_FIELDS:
+        return True
+    for field in RECORD_MODEL_ID_FIELDS | {"model_candidate_list", "command_argv_redacted"}:
+        if _path_is_under_record_field(path, label, field):
+            return True
+    return False
+
+
+def field_claims_model_identifier_shape(path, key, value, label):
+    return _field_claims_model_identifier_shape(path, key, value, label)
+
+
+def _secret_shape_problem(text, context_key=None, suppress_high_entropy=False):
+    if not isinstance(text, str) or is_redaction_marker(text):
+        return None
+    if BEARER_RE.search(text):
+        return "bearer token"
+    if SK_RE.search(text):
+        return "sk-token"
+    if GITHUB_RE.search(text):
+        return "github token"
+    if GITLAB_RE.search(text):
+        return "gitlab token"
+    if SLACK_RE.search(text):
+        return "slack token"
+    if GOOGLE_OAUTH_RE.search(text):
+        return "google oauth token"
+    if AWS_ACCESS_KEY_RE.search(text):
+        return "aws access key"
+    if JWT_RE.search(text):
+        return "jwt"
+    for match in URL_RE.finditer(text):
+        problem = _url_secret_problem(match.group(0))
+        if problem:
+            return problem
+    sanitized = _without_benign_high_entropy_segments(text, context_key=context_key)
+    if not suppress_high_entropy:
+        high_entropy = _high_entropy_problem(sanitized, context_key=context_key)
+        if high_entropy:
+            return high_entropy
+        for match in HIGH_ENTROPY_TOKEN_RE.finditer(sanitized):
+            token = match.group(0)
+            if _looks_like_safe_digest(token, context_key=context_key):
+                continue
+            hex_problem = _high_entropy_problem(token, context_key=context_key)
+            if hex_problem:
+                return hex_problem
+            threshold = 4.0 if len(token) >= 40 else 4.2
+            if _entropy(token) >= threshold:
+                return "high-entropy"
+    return None
+
+
+def _is_endpoint_field(key):
+    if not isinstance(key, str):
+        return False
+    lowered = key.strip().lower()
+    return lowered in ENDPOINT_FIELD_NAMES or lowered.endswith(ENDPOINT_FIELD_SUFFIXES)
+
+
+def _walk(value, path, key=None, depth=0):
+    yield path, key, value
+    if isinstance(value, dict):
+        for key, child in value.items():
+            child_path = f"{path}.{key}" if path else str(key)
+            if depth + 1 > MAX_WALK_DEPTH:
+                yield child_path, key, _DEPTH_LIMIT
+            else:
+                yield from _walk(child, child_path, key, depth + 1)
+    elif isinstance(value, list):
+        for idx, child in enumerate(value):
+            child_path = f"{path}[{idx}]"
+            if depth + 1 > MAX_WALK_DEPTH:
+                yield child_path, None, _DEPTH_LIMIT
+            else:
+                yield from _walk(child, child_path, None, depth + 1)
+
+
+def _strings_for_scan(value):
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, bytes):
+        strings = []
+        try:
+            strings.append(value.decode("utf-8"))
+        except UnicodeDecodeError:
+            pass
+        if value:
+            strings.append(base64.b64encode(value).decode("ascii"))
+        return strings
+    return []
+
+
+def validate_structured_redaction(value, label):
+    """Validate a parsed env/config snapshot or redacted command payload."""
+    problems = []
+    for path, key, child in _walk(value, label):
+        if child is _DEPTH_LIMIT:
+            problems.append(
+                f"secret-redaction: structured redaction depth exceeded at {path}"
+            )
+            continue
+        if key is not None and is_secret_key(key):
+            if not is_redaction_marker(child):
+                problems.append(
+                    f"secret-redaction: unredacted secret key {key!r} at {path}; "
+                    "expected explicit redaction marker"
+                )
+            continue
+        if key is not None and _is_endpoint_field(key):
+            if is_redaction_marker(child):
+                continue
+            if isinstance(child, str) and URL_RE.search(child):
+                problems.append(
+                    f"endpoint-origin: unredacted raw endpoint field {path}"
+                )
+            elif child not in (None, ""):
+                problems.append(
+                    f"endpoint-origin: unredacted endpoint-origin value at {path}"
+                )
+        for text in _strings_for_scan(child):
+            embedded = _embedded_json_value(text)
+            if embedded is not None:
+                problems.extend(
+                    validate_structured_redaction(embedded, f"{path}<json>")
+                )
+            problem = _secret_shape_problem(
+                text,
+                context_key=key,
+                suppress_high_entropy=_field_claims_model_identifier_shape(path, key, text, label),
+            )
+            if problem:
+                diagnostic = "secret-bearing-url" if "secret-bearing-url" in problem else problem
+                problems.append(
+                    f"secret-redaction: unredacted {diagnostic} at {path}"
+                )
+                break
+    return problems
+
+
+def scan_text_for_secrets(text, label, context_key=None, suppress_high_entropy=False):
+    problems = []
+    if not isinstance(text, str) or not text:
+        return problems
+    for match in ENV_ASSIGN_RE.finditer(text):
+        name = match.group(1)
+        value = match.group(2).strip().strip("'\"")
+        if is_secret_key(name) and not is_redaction_marker(value):
+            problems.append(
+                f"secret-redaction: unredacted secret key {name!r} in {label}"
+            )
+    for match in URL_RE.finditer(text):
+        problem = _url_secret_problem(match.group(0))
+        if problem:
+            diagnostic = "secret-bearing-url" if "secret-bearing-url" in problem else problem
+            problems.append(
+                f"secret-redaction: unredacted {diagnostic} in {label}"
+            )
+    for regex, diagnostic in (
+        (BEARER_RE, "bearer token"),
+        (SK_RE, "sk-token"),
+        (GITHUB_RE, "github token"),
+        (GITLAB_RE, "gitlab token"),
+        (SLACK_RE, "slack token"),
+        (GOOGLE_OAUTH_RE, "google oauth token"),
+        (AWS_ACCESS_KEY_RE, "aws access key"),
+        (JWT_RE, "jwt"),
+    ):
+        if regex.search(text):
+            problems.append(f"secret-redaction: unredacted {diagnostic} in {label}")
+    sanitized = _without_benign_high_entropy_segments(text, context_key=context_key)
+    if not suppress_high_entropy:
+        for match in HIGH_ENTROPY_TOKEN_RE.finditer(sanitized):
+            token = match.group(0)
+            if _looks_like_benign_file_token(token):
+                continue
+            # #108: repo-relative file paths and bare git SHAs / 64-hex digests
+            # in attested-route free-text evidence are benign shapes, not
+            # secrets. Bounded so a secret blob glued onto a path prefix still
+            # trips _path_segment_has_secret_run below.
+            if _looks_like_repo_relative_path(token):
+                continue
+            if _looks_like_bare_git_sha(token):
+                continue
+            if _looks_like_safe_digest(token, allow_bare=True):
+                continue
+            hex_problem = _high_entropy_problem(token, allow_bare_digest=True)
+            if hex_problem:
+                problems.append(f"secret-redaction: unredacted high-entropy token in {label}")
+                break
+            threshold = 4.0 if len(token) >= 40 else 4.2
+            if _entropy(token) >= threshold:
+                problems.append(f"secret-redaction: unredacted high-entropy token in {label}")
+                break
+    return problems
+
+
+def _status_markers_for_stream(text):
+    markers = []
+    checks = (
+        ("429", r"(?i)(^|[^0-9])429([^0-9]|$)|too many requests|rate.?limit|quota.?exceeded|RESOURCE_EXHAUSTED"),
+        ("401/403", r"(?i)\b(401|403|unauthori[sz]ed|forbidden|invalid api key|authentication failed|permission denied)\b"),
+        ("404", r"(?i)\b(404|not found|model not found|unknown model)\b"),
+        ("5xx", r"(?i)\b(500|501|502|503|504|server error|bad gateway|service unavailable|gateway timeout|internal error)\b"),
+        ("timeout", r"(?i)\b(timed out|timeout|deadline exceeded|etimedout|context deadline)\b"),
+    )
+    for label, pattern in checks:
+        if re.search(pattern, text):
+            markers.append(label)
+    return markers
+
+
+def _safe_route_stream_summary(text):
+    markers = _status_markers_for_stream(text)
+    lines = ["[redacted route stderr: secret-like content removed]"]
+    if markers:
+        lines.append("signals: " + ", ".join(markers))
+    return "\n".join(lines) + "\n"
+
+
+def sanitize_text_for_route_stream(text, label="route stderr"):
+    """Return a persisted route stream that passes the strict redaction scan.
+
+    The wrapper can inspect raw child stderr transiently for classification,
+    but route records must not bind to raw secret-like streams. This helper
+    redacts known secret/token shapes and high-entropy tokens, then asks the
+    existing detector to prove the persisted text is clean. If the proof fails,
+    it falls back to a short status-marker summary.
+    """
+    if not isinstance(text, str) or not text:
+        return ""
+    sanitized = text.replace("\r", "")
+
+    def redact_env(match):
+        name = match.group(1)
+        if is_secret_key(name):
+            return f"{name}=<redacted:secret>"
+        return match.group(0)
+
+    def redact_url(match):
+        value = match.group(0)
+        if _url_secret_problem(value):
+            return "<redacted:url>"
+        return value
+
+    sanitized = ENV_ASSIGN_RE.sub(redact_env, sanitized)
+    sanitized = URL_RE.sub(redact_url, sanitized)
+    sanitized = BEARER_RE.sub("Bearer <redacted:secret>", sanitized)
+    for regex, replacement in (
+        (SK_RE, "<redacted:secret>"),
+        (GITHUB_RE, "<redacted:secret>"),
+        (GITLAB_RE, "<redacted:secret>"),
+        (SLACK_RE, "<redacted:secret>"),
+        (GOOGLE_OAUTH_RE, "<redacted:secret>"),
+        (AWS_ACCESS_KEY_RE, "<redacted:secret>"),
+        (JWT_RE, "<redacted:secret>"),
+    ):
+        sanitized = regex.sub(replacement, sanitized)
+
+    def redact_high_entropy(match):
+        token = match.group(0)
+        if _looks_like_benign_file_token(token):
+            return token
+        if _looks_like_safe_digest(token, allow_bare=True):
+            return token
+        if _high_entropy_problem(token, allow_bare_digest=True):
+            return "<redacted:secret>"
+        threshold = 4.0 if len(token) >= 40 else 4.2
+        if _entropy(token) >= threshold:
+            return "<redacted:secret>"
+        return token
+
+    sanitized = HIGH_ENTROPY_TOKEN_RE.sub(redact_high_entropy, sanitized)
+    if not scan_text_for_secrets(sanitized, label):
+        return sanitized
+
+    summary = _safe_route_stream_summary(text)
+    if scan_text_for_secrets(summary, label):
+        return "[redacted route stderr]\n"
+    return summary
+
+
+def _safe_endpoint_hash(value):
+    return isinstance(value, str) and SHA256_RE.match(value.strip()) is not None
+
+
+def _safe_coarse_label(value):
+    if not isinstance(value, str):
+        return False
+    label = value.strip()
+    if not TOKEN_LABEL_RE.match(label):
+        return False
+    lowered = label.lower()
+    parts = [part for part in re.split(r"[-_]+", lowered) if part]
+    if any(part in COARSE_LABEL_FORBIDDEN_TOKENS for part in parts):
+        return False
+    if AWS_REGION_RE.search(lowered) or PRIVATE_LABEL_RE.search(lowered):
+        return False
+    return True
+
+
+def _host_is_internal(host):
+    labels = [part for part in host.strip(".").split(".") if part]
+    if host == "localhost" or host.endswith(INTERNAL_HOST_SUFFIXES):
+        return True
+    return any(label in INTERNAL_HOST_LABELS for label in labels)
+
+
+def _host_is_private_or_reserved(host):
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return (
+        not ip.is_global
+        or ip.is_private
+        or ip.is_loopback
+        or ip.is_link_local
+        or ip.is_reserved
+        or ip.is_unspecified
+    )
+
+
+def _url_looks_like_raw_endpoint_leak(url):
+    parsed, problem = _split_url(url)
+    if problem or not parsed or not parsed.scheme or not parsed.netloc:
+        return False
+    host = (parsed.hostname or "").lower()
+    if not host:
+        return False
+    return _host_is_private_or_reserved(host) or _host_is_internal(host)
+
+
+def _safe_public_url(value):
+    if not isinstance(value, str) or not value.strip():
+        return False, "missing"
+    parsed, problem = _split_url(value.strip())
+    if problem:
+        return False, problem
+    if parsed.scheme != "https" or not parsed.netloc:
+        return False, "must be https"
+    if parsed.username or parsed.password:
+        return False, "userinfo credentials"
+    if parsed.query or parsed.fragment:
+        return False, "query or fragment"
+    host = (parsed.hostname or "").lower()
+    if not host or host.startswith((".", "-")):
+        return False, "invalid host"
+    if _host_is_private_or_reserved(host):
+        return False, "private host"
+    if _host_is_internal(host):
+        return False, "internal host"
+    if _url_secret_problem(value):
+        return False, "secret-bearing-url"
+    return True, ""
+
+
+def route_requires_endpoint_audit(route_trust):
+    if not isinstance(route_trust, dict):
+        return False
+    return (
+        route_trust.get("explicit_or_route") is True
+        and route_trust.get("effective_tier") != "first-party-native"
+    )
+
+
+def record_has_s2_metadata(record):
+    if not isinstance(record, dict):
+        return False
+    for key in S2_METADATA_FIELDS:
+        if key in record:
+            return True
+
+exec
+/bin/zsh -lc 'git diff --name-status 44567136..HEAD' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+A	examples/i92-stdin-detachment-fixture.sh
+M	examples/r27-version-signature-fixture.py
+A	examples/route-profile-hygiene-fixture.py
+A	examples/route-profile-hygiene-fixtures/fail-api-key-literal.yaml
+A	examples/route-profile-hygiene-fixtures/fail-bearer-header.yaml
+A	examples/route-profile-hygiene-fixtures/fail-comment-smuggled-secret.yaml
+A	examples/route-profile-hygiene-fixtures/fail-hyphenated-secret-key.yaml
+A	examples/route-profile-hygiene-fixtures/fail-line-shadowed-secret.yaml
+A	examples/route-profile-hygiene-fixtures/fail-quoted-secret-key.yaml
+A	examples/route-profile-hygiene-fixtures/fail-raw-api-key.yaml
+A	examples/route-profile-hygiene-fixtures/fail-secret-endpoint-url.yaml
+A	examples/route-profile-hygiene-fixtures/fail-userinfo-endpoint-url.yaml
+A	examples/route-profile-hygiene-fixtures/pass-env-refs-and-public-url.yaml
+A	examples/route-profile-hygiene-fixtures/pass-flow-and-comment-clean.yaml
+A	examples/route-profile-hygiene-fixtures/pass-hyphenated-keys-clean.yaml
+A	examples/route-profile-hygiene-fixtures/pass-long-nested-path.yaml
+M	scripts/_lib/route_redaction.py
+M	scripts/cli-probe.sh
+M	scripts/dispatch-family-review.sh
+A	scripts/verify-route-profile-hygiene.sh
+
+exec
+/bin/zsh -lc 'git diff -- scripts/_lib/route_trust.py manifest/route-profile.schema.yaml' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+exec
+/bin/zsh -lc 'git diff --name-only 44567136..HEAD -- scripts/_lib/route_trust.py manifest/route-profile.schema.yaml' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+ succeeded in 0ms:
+exec
+/bin/zsh -lc 'git diff --stat 44567136..HEAD' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+ examples/i92-stdin-detachment-fixture.sh           | 250 +++++++++++++++++
+ examples/r27-version-signature-fixture.py          | 242 ++++++++++++++++-
+ examples/route-profile-hygiene-fixture.py          | 248 +++++++++++++++++
+ .../fail-api-key-literal.yaml                      |  44 +++
+ .../fail-bearer-header.yaml                        |  41 +++
+ .../fail-comment-smuggled-secret.yaml              |  44 +++
+ .../fail-hyphenated-secret-key.yaml                |  58 ++++
+ .../fail-line-shadowed-secret.yaml                 |  51 ++++
+ .../fail-quoted-secret-key.yaml                    |  50 ++++
+ .../fail-raw-api-key.yaml                          |  42 +++
+ .../fail-secret-endpoint-url.yaml                  |  43 +++
+ .../fail-userinfo-endpoint-url.yaml                |  43 +++
+ .../pass-env-refs-and-public-url.yaml              |  73 +++++
+ .../pass-flow-and-comment-clean.yaml               |  54 ++++
+ .../pass-hyphenated-keys-clean.yaml                |  58 ++++
+ .../pass-long-nested-path.yaml                     |  46 ++++
+ scripts/_lib/route_redaction.py                    | 298 +++++++++++++++++++++
+ scripts/cli-probe.sh                               | 188 ++++++++++++-
+ scripts/dispatch-family-review.sh                  |  55 +++-
+ scripts/verify-route-profile-hygiene.sh            |  92 +++++++
+ 20 files changed, 1994 insertions(+), 26 deletions(-)
+
+exec
+/bin/zsh -lc "rg -n \"cache|run-state|run_state|capability|\\.llm-cache|state\" scripts/_lib/route_redaction.py scripts/verify-route-profile-hygiene.sh examples/route-profile-hygiene-fixture.py examples/route-profile-hygiene-fixtures" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+scripts/verify-route-profile-hygiene.sh:11:# Scope: PROFILE text ONLY. It does NOT touch capability-cache or run-state
+scripts/_lib/route_redaction.py:1384:    inline still trips. Non-secret look-alikes (``public_key``, ``cache_key``,
+scripts/_lib/route_redaction.py:1504:    capability-cache or run-state hygiene (RP-2 + C1, Wave 2). ``mode`` is accepted
+examples/route-profile-hygiene-fixture.py:14:capability-cache or run-state hygiene (RP-2 + C1, Wave 2).
+examples/route-profile-hygiene-fixture.py:106:        "  'cache_key': somevalue",
+examples/route-profile-hygiene-fixture.py:110:        "  cache.key: dedup-2026-06-26",
+examples/route-profile-hygiene-fixtures/pass-hyphenated-keys-clean.yaml:5:# NON-secret look-alike keys (`public-key`, `cache.key`, `routing-key`) carrying
+examples/route-profile-hygiene-fixtures/pass-hyphenated-keys-clean.yaml:41:      cache.key: dedup-2026-06-26
+
+codex
+The branch diff does not include `scripts/_lib/route_trust.py` or the frozen route-profile schema. The only cache/run-state hits so far are comments or non-secret look-alike fixture keys, not verifier paths.
+exec
+/bin/zsh -lc "sed -n '1160,1580p' scripts/_lib/route_redaction.py" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+            return True
+    return False
+
+
+def compare_s2_metadata(receipt, dispatch_result, label="receipt/dispatch result"):
+    """Require receipt/result S2 metadata copies to stay identical.
+
+    The lifecycle verifier validates both records independently. This
+    comparison closes the adjacent laundering path where a receipt claims a
+    cleaner S2 snapshot than the wrapper-owned dispatch result, or vice versa.
+    """
+    problems = []
+    if not isinstance(receipt, dict) or not isinstance(dispatch_result, dict):
+        return problems
+    if not record_has_s2_metadata(receipt) and not record_has_s2_metadata(dispatch_result):
+        return problems
+    for field in S2_METADATA_FIELDS:
+        receipt_has = field in receipt
+        dispatch_has = field in dispatch_result
+        if receipt_has != dispatch_has:
+            side = "receipt" if receipt_has else "dispatch result"
+            problems.append(
+                f"secret-redaction: {label} S2 metadata field {field!r} "
+                f"present only on {side}"
+            )
+        elif receipt_has and receipt.get(field) != dispatch_result.get(field):
+            problems.append(
+                f"secret-redaction: {label} S2 metadata field {field!r} "
+                "differs between receipt and dispatch result"
+            )
+    return problems
+
+
+def record_requires_file_scan(record, route_trust=None):
+    return record_has_s2_metadata(record) or route_requires_endpoint_audit(route_trust)
+
+
+def _path_is_under_record_field(path, label, field):
+    prefix = f"{label}.{field}" if label else field
+    return (
+        path == prefix
+        or path.startswith(prefix + ".")
+        or path.startswith(prefix + "[")
+    )
+
+
+def _skip_record_scalar_secret_scan(path, key, label):
+    for field in STRUCTURED_REDACTION_FIELDS:
+        if _path_is_under_record_field(path, label, field):
+            return True
+    return False
+
+
+def _record_field_claims_safe_hash(key, value):
+    if not isinstance(key, str):
+        return False
+    normalized = _normalized_key(key)
+    if not normalized.endswith(RECORD_HASH_FIELD_SUFFIXES):
+        return False
+    if value in (None, ""):
+        return True
+    return isinstance(value, str) and _looks_like_safe_digest(value, allow_bare=True)
+
+
+def _record_field_claims_path_shape(key, value):
+    if not isinstance(key, str) or not isinstance(value, str):
+        return False
+    normalized = _normalized_key(key)
+    if normalized not in RECORD_PATH_FIELDS:
+        return False
+    stripped = value.strip()
+    if not stripped or any(ch.isspace() for ch in stripped):
+        return False
+    if "://" in stripped or ":" in stripped:
+        return False
+    return "/" in stripped or stripped.startswith(".")
+
+
+def _record_field_claims_identifier_shape(path, key, value, label):
+    if not isinstance(value, str):
+        return False
+    normalized = _normalized_key(key)
+    if normalized in RECORD_HIGH_ENTROPY_SUPPRESSED_FIELDS:
+        return True
+    for field in RECORD_HIGH_ENTROPY_SUPPRESSED_FIELDS:
+        if _path_is_under_record_field(path, label, field):
+            return True
+    return False
+
+
+def _record_scalar_secret_problems(text, label, suppress_high_entropy=False):
+    problems = []
+    for problem in scan_text_for_secrets(text, label):
+        if "malformed-url" in problem:
+            continue
+        if suppress_high_entropy and "high-entropy token" in problem:
+            continue
+        problems.append(problem)
+    return problems
+
+
+def validate_endpoint_origin(record, require_audit=False, label="record"):
+    problems = []
+    if not isinstance(record, dict):
+        return problems
+    redacted_present = "endpoint_origin_redacted" in record
+    public_present = "endpoint_origin_public" in record
+    redacted = record.get("endpoint_origin_redacted") is True
+    public = record.get("endpoint_origin_public") is True
+
+    if redacted_present and not isinstance(record.get("endpoint_origin_redacted"), bool):
+        problems.append(f"endpoint-origin: {label}.endpoint_origin_redacted must be boolean")
+    if public_present and not isinstance(record.get("endpoint_origin_public"), bool):
+        problems.append(f"endpoint-origin: {label}.endpoint_origin_public must be boolean")
+    if redacted and public:
+        problems.append(
+            f"endpoint-origin: {label} cannot be both redacted and public"
+        )
+    if require_audit and not redacted and not public:
+        problems.append(
+            f"endpoint-origin: {label} requires endpoint-origin redaction/hash "
+            "or explicit public disclosure"
+        )
+    if redacted or public:
+        if not _safe_endpoint_hash(record.get("endpoint_origin_hash")):
+            problems.append(
+                f"endpoint-origin: {label}.endpoint_origin_hash must be sha256:<64 hex>"
+            )
+        if not _safe_coarse_label(record.get("endpoint_origin_label")):
+            problems.append(
+                f"endpoint-origin: {label}.endpoint_origin_label must be a coarse token"
+            )
+    if redacted and record.get("endpoint_origin_public_url"):
+        problems.append(
+            f"endpoint-origin: {label} redacted endpoint must not store raw public URL"
+        )
+    if record.get("endpoint_origin_public_url") and not public:
+        problems.append(
+            f"endpoint-origin: {label}.endpoint_origin_public_url requires "
+            "endpoint_origin_public=true"
+        )
+    if public:
+        ok, reason = _safe_public_url(record.get("endpoint_origin_public_url"))
+        if not ok:
+            suffix = "secret-bearing-url" if reason == "secret-bearing-url" else reason
+            problems.append(
+                f"endpoint-origin: {label}.endpoint_origin_public_url unsafe ({suffix})"
+            )
+    return problems
+
+
+def validate_record_redaction(record, label="record", route_trust=None):
+    problems = []
+    if not isinstance(record, dict):
+        return problems
+    for key in STRUCTURED_REDACTION_FIELDS:
+        if key in record:
+            problems.extend(validate_structured_redaction(record.get(key), f"{label}.{key}"))
+    problems.extend(
+        validate_endpoint_origin(
+            record,
+            require_audit=route_requires_endpoint_audit(route_trust),
+            label=label,
+        )
+    )
+    endpoint_audit_asserted = (
+        record.get("endpoint_origin_redacted") is True
+        or record.get("endpoint_origin_public") is True
+    )
+    row_secret_scan_in_scope = record_requires_file_scan(record, route_trust)
+    # Catch raw endpoint/base-url fields accidentally added to result rows.
+    for path, key, child in _walk(record, label):
+        if child is _DEPTH_LIMIT:
+            problems.append(
+                f"secret-redaction: structured redaction depth exceeded at {path}"
+            )
+            continue
+        endpoint_metadata_field = key in ENDPOINT_AUDIT_SKIP_FIELDS
+        if not endpoint_metadata_field and key is not None and _is_endpoint_field(key):
+            if is_redaction_marker(child):
+                continue
+            if isinstance(child, str) and URL_RE.search(child):
+                problems.append(
+                    f"endpoint-origin: unredacted raw endpoint field {path}"
+                )
+        if endpoint_audit_asserted and not endpoint_metadata_field:
+            for text in _strings_for_scan(child):
+                for match in URL_RE.finditer(text):
+                    if _url_looks_like_raw_endpoint_leak(match.group(0)):
+                        problems.append(
+                            f"endpoint-origin: unredacted raw endpoint at {path}"
+                        )
+                        break
+        if row_secret_scan_in_scope and not _skip_record_scalar_secret_scan(path, key, label):
+            if _record_field_claims_safe_hash(key, child):
+                continue
+            if key is not None and is_secret_key(key):
+                if not is_redaction_marker(child):
+                    problems.append(
+                        f"secret-redaction: unredacted secret key {key!r} at {path}; "
+                        "expected explicit redaction marker"
+                    )
+                continue
+            suppress_high_entropy = (
+                _record_field_claims_path_shape(key, child)
+                or _record_field_claims_identifier_shape(path, key, child, label)
+                or _field_claims_model_identifier_shape(path, key, child, label)
+            )
+            for text in _strings_for_scan(child):
+                problems.extend(
+                    _record_scalar_secret_problems(
+                        text,
+                        path,
+                        suppress_high_entropy=suppress_high_entropy,
+                    )
+                )
+    return problems
+
+
+def _is_profile_secret_key(key):
+    """True if a route-profile key name implies a credential value.
+
+    Combines the profile-shaped lowercase config names (PROFILE_SECRET_KEY_NAMES)
+    with the existing ENV-var-name classifier so e.g. ``NEURALWATT_API_KEY`` keyed
+    inline still trips. Non-secret look-alikes (``public_key``, ``cache_key``,
+    ``routing_key``, ``primary_key``) are excluded via the shared NON_SECRET sets.
+
+    NORMALIZATION DOMAIN (must stay in lock-step with ``PROFILE_KV_RE``'s key
+    capture, see ``PROFILE_KEY_NORMALIZE_SEPARATORS`` / ``PROFILE_KEY_TOKEN_CHARS``):
+    case-folds and treats ``-`` and ``.`` as separators equivalent to ``_``, so
+    ``api-key``, ``api.key`` and ``api_key`` all normalize to ``api_key`` and match
+    identically. The root cause of the earlier round-2 bypass was that the regex's
+    key class and this normalizer disagreed (the regex captured a narrower
+    character class than the normalizer folded over), so a hyphenated/dotted alias
+    parsed to a different — non-secret — trailing token. They are now derived from
+    the same separator/character-class constants.
+    """
+    if not isinstance(key, str):
+        return False
+    normalized = key.strip().lower()
+    for separator in PROFILE_KEY_NORMALIZE_SEPARATORS:
+        normalized = normalized.replace(separator, "_")
+    upper = normalized.upper()
+    if upper in NON_SECRET_NAME_EXACT or NON_SECRET_NAME_SUFFIX_RE.search(upper):
+        return False
+    if normalized in PROFILE_SECRET_KEY_NAMES:
+        return True
+    return is_secret_key(normalized)
+
+
+def _profile_flow_scalar(value):
+    """Trim a captured value to its own scalar when it sits inside a flow mapping.
+
+    The per-line scan-all (see ``scan_route_profile`` Pass 1) re-parses every
+    ``key:value`` pair, including those inside YAML flow mappings
+    (``{ api_key: {env:NAME} }``). The value the regex captures for such an inner
+    pair runs to end-of-line and therefore drags in the flow-mapping tail — the
+    closing ``}``/``]`` and any sibling pairs after a ``,``
+    (``"{env:NAME}" }`` / ``${A}, api_key: …``). Left untrimmed this would make a
+    legitimate flow-mapping env-ref look like a raw literal (false positive).
+
+    Return the value up to the first TOP-LEVEL flow delimiter (``,`` ``}`` ``]``),
+    honoring ``{}``/``[]`` nesting opened *inside* the value so an env-ref's own
+    braces (``{env:NAME}``) are kept whole, and skipping delimiters inside a quoted
+    scalar. A plain (non-flow) value with no top-level flow delimiter is returned
+    unchanged. Trimming can only SHORTEN the value, so it never unflags a raw
+    literal — a secret before a top-level ``,``/``}`` is still a raw literal — it
+    only strips flow punctuation so an allowed env-ref is recognized.
+    """
+    if not isinstance(value, str):
+        return value
+    depth = 0
+    quote = None
+    out = []
+    for ch in value:
+        if quote is not None:
+            out.append(ch)
+            if ch == quote:
+                quote = None
+            continue
+        if ch in ("'", '"'):
+            quote = ch
+            out.append(ch)
+            continue
+        if ch in "{[":
+            depth += 1
+            out.append(ch)
+            continue
+        if ch in "}]":
+            if depth == 0:
+                break
+            depth -= 1
+            out.append(ch)
+            continue
+        if ch == "," and depth == 0:
+            break
+        out.append(ch)
+    return "".join(out)
+
+
+def _profile_value_is_credential_ref(value):
+    """True if a profile value is an allowed credential *reference*, not a secret.
+
+    Allowed: env indirections (``{env:NAME}`` / ``$ENV{NAME}`` / ``${NAME}`` /
+    ``$NAME``) and the structured redaction markers. Everything else keyed by a
+    secret-bearing name is treated as a raw secret literal and fails closed.
+    """
+    if not isinstance(value, str):
+        return False
+    stripped = value.strip().strip("'\"")
+    if not stripped:
+        return False
+    if is_redaction_marker(stripped):
+        return True
+    return PROFILE_ENV_REF_RE.match(stripped) is not None
+
+
+def scan_route_profile(routes_yaml_text, label="route profile", mode="strict"):
+    """RP-4: flag raw secrets / secret-bearing endpoints in route-PROFILE text.
+
+    Operates on the *raw text* of a route profile (``.llm-dev/routes.yaml`` or a
+    route-profile artifact) so smuggled credentials are caught even in YAML
+    comments or otherwise-unparsed lines that the structured
+    ``verify-route-profile.py`` walk never reaches. Layered ON TOP of the general
+    scanner — it inherits, and never weakens, the #108 path/SHA exemptions and the
+    token/URL/high-entropy detection in ``scan_text_for_secrets``.
+
+    Flagged (hygiene FAIL / must be redacted before commit):
+      * raw API keys / tokens by shape — ``sk-…``, ``ghp_…``, ``glpat-…``,
+        ``xox?-…``, ``ya29.…``, AWS access keys, JWTs, bearer headers,
+        high-entropy blobs (via ``scan_text_for_secrets``).
+      * a profile-shaped secret-bearing key (``api_key:``, ``bearer:``,
+        ``token:``, ``password:``, …) carrying a raw literal value — even when the
+        value is too short / low-entropy to trip the shape scanners on its own.
+      * secret-bearing endpoint URLs — credentials in userinfo
+        (``https://user:pass@host``) or query string (``…?api_key=…``).
+
+    Allowed (no false positive):
+      * env-refs (``{env:NEURALWATT_API_KEY}`` / ``$ENV{NAME}`` / ``${NAME}``)
+        and redaction markers as credential-key values.
+      * public ``https`` URLs with no embedded credential.
+      * long legitimate nested repo paths and bare git SHAs (inherited #108).
+
+    PROFILE-ONLY: this scans declarative route-profile text. It does NOT touch
+    capability-cache or run-state hygiene (RP-2 + C1, Wave 2). ``mode`` is accepted
+    for caller symmetry; only ``"strict"`` is defined today (any other value is
+    treated as strict — this scan never silently downgrades).
+    """
+    problems = []
+    if not isinstance(routes_yaml_text, str) or not routes_yaml_text:
+        return problems
+    if mode not in ("strict",):
+        # Defensive: an unknown mode must not weaken hygiene — fall through to the
+        # strict scan rather than skip it.
+        mode = "strict"
+
+    # Pass 1: profile-shaped secret-key literals.
+    #
+    # SCAN-ALL-MATCHES (D.4 r3, codex Board-D round-3 class fix): a line may carry
+    # MORE THAN ONE `key:value` pair — a later secret-bearing key can hide behind a
+    # non-secret one in an inline YAML comment (`description: clean # api_key: …`), a
+    # comment-only line (`# operator note: api_key: …`), or a flow mapping
+    # (`refs: { api_key: … }`). The earlier single ``PROFILE_KV_RE.search(line)``
+    # examined ONLY the first pair, so the first key's value swallowed the rest of
+    # the line (it is EOL-anchored) and any shadowed `api_key:` literal was never
+    # checked — a whole line-shadowing bypass class. We now evaluate EVERY pair on
+    # the line: re-search from just past each matched KEY (not past its value), so a
+    # pair embedded inside a prior pair's value is re-parsed and tested in turn.
+    #
+    # The value-capture regex is left UNCHANGED (frozen semantics): the first pair on
+    # a line still captures its full to-EOL value exactly as before, so env-refs,
+    # spaced values, and URLs are unaffected. Extra pairs surfaced by the re-scan are
+    # gated by ``_is_profile_secret_key`` just like the first, so non-secret
+    # fragments (`https://…` re-parsing `https:` as a "key", `env:` inside
+    # `{env:NAME}`) never false-positive. A secret-key token that is NOT preceded by
+    # a match boundary (e.g. `…#api_key` glued to a URL with no separating space) is
+    # not re-parsed as a key, so legitimate secret-store refs stay clean.
+    for lineno, raw_line in enumerate(routes_yaml_text.splitlines(), start=1):
+        line = raw_line.rstrip("\n")
+        pos = 0
+        line_len = len(line)
+        while pos <= line_len:
+            match = PROFILE_KV_RE.search(line, pos)
+            if not match:
+                break
+            quoted = match.group(_PROFILE_KV_QUOTED_KEY_GROUP)
+            key = quoted or match.group(_PROFILE_KV_BARE_KEY_GROUP)
+            value = match.group(_PROFILE_KV_VALUE_GROUP)
+            # Advance the scan cursor to just past THIS pair's key (never past its
+            # value) so a shadowed `key:value` inside the value is re-examined next
+            # iteration. Guard with +1 so a zero-width / boundary match always makes
+            # forward progress and the loop terminates.
+            if quoted is not None:
+                key_end = match.end(_PROFILE_KV_QUOTED_KEY_GROUP)
+            else:
+                key_end = match.end(_PROFILE_KV_BARE_KEY_GROUP)
+            pos = max(key_end, match.start() + 1)
+            # When this pair sits inside a YAML flow mapping, the captured value
+            # drags in the flow tail (closing `}`/`]` and sibling pairs after `,`).
+            # Trim to this pair's own scalar so a flow-mapping env-ref is recognized
+            # as a credential ref (no false positive) while a raw flow literal still
+            # reads as a raw literal. No-op for plain to-EOL values.
+            value = _profile_flow_scalar(value)
+            # Trim a trailing inline YAML comment from the value when it is clearly a
+            # comment (space + '#'); keep '#' that is part of a token (e.g. URL
+            # fragment / secret-store ref) so we never under-scan.
+            comment = re.search(r"\s+#", value)
+            if comment:
+                value = value[: comment.start()]
+            if _is_profile_secret_key(key) and not _profile_value_is_credential_ref(value):
+                stripped_value = value.strip().strip("'\"")
+                if stripped_value and not is_redaction_marker(stripped_value):
+                    problems.append(
+                        f"secret-redaction: route-profile secret-bearing key {key!r} "
+                        f"carries a raw literal value (line {lineno}) in {label}; "
+                        "use an env-ref ({env:NAME}) or secret-store reference"
+                    )
+
+    # Pass 2: the general shape/URL/high-entropy scan over the whole profile text.
+    # This is the sole-writer #108 scanner — it already exempts repo-relative
+    # paths, bare git SHAs and safe digests, and flags secret-bearing URLs.
+
+exec
+/bin/zsh -lc "sed -n '1,220p' examples/route-profile-hygiene-fixtures/fail-api-key-literal.yaml" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+# RP-4 profile-hygiene NEGATIVE fixture: an `api_key:` literal that is too
+# short / too low-entropy to trip the token-shape or high-entropy scanners on
+# its own. The PROFILE key-name rule catches it (this is the gap the structured
+# env/config scan did NOT cover, since `api_key` is not an ENV-var-name shape).
+schema_version: 1
+profile_id: rp4-fail-api-key-literal
+created_by:
+  actor_type: operator
+  id: local-operator
+updated_at: 2026-06-26T00:00:00Z
+enabled_families:
+  - glm
+routes:
+  - route_id: glm-neuralwatt-opencode
+    family: glm
+    serving_provider: neuralwatt
+    execution_cli: opencode
+    wire_protocol: openai-compatible
+    model_policy:
+      mode: auto
+    failure_policy:
+      mode: halt-and-ask
+      cross_family_boundary: forbid
+      cross_provider_boundary: forbid
+      cross_trust_boundary: forbid
+    credential_refs:
+      # short raw literal — no recognizable token prefix, low entropy, but still
+      # a credential keyed by a secret-bearing name
+      api_key: abcd1234efgh5678
+    endpoint_origin:
+      mode: redacted
+      label: neuralwatt
+      hash: sha256:7777777777777777777777777777777777777777777777777777777777777777
+    execution_risk:
+      workspace_access: read-only
+      network_access: provider-egress
+      shell_permissions: sandboxed
+      secret_path_access: secret-store-refs
+      sandbox_policy: external-cli-sandbox
+preferences:
+  family_defaults:
+    - family: glm
+      route_order:
+        - glm-neuralwatt-opencode
+
+exec
+/bin/zsh -lc "sed -n '1,180p' examples/route-profile-hygiene-fixtures/pass-long-nested-path.yaml" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+# RP-4 profile-hygiene POSITIVE fixture: the OpenCode long-path high-entropy
+# gotcha. A long legitimate nested repo path and a bare git SHA in profile
+# comments must NOT false-positive. This confirms the profile scan inherits the
+# #108 path/SHA exemptions (the raw-text scan delegates to scan_text_for_secrets).
+schema_version: 1
+profile_id: rp4-pass-long-nested-path
+created_by:
+  actor_type: operator
+  id: local-operator
+# provenance: derived from docs/v2/specs/v2-wave0-schema-homes-and-fk-reconciliation-spec.md
+# baselined onto commit 4456713678d871c622700c1c056c701bdc4f5195
+updated_at: 2026-06-26T00:00:00Z
+enabled_families:
+  - glm
+routes:
+  - route_id: glm-neuralwatt-opencode
+    family: glm
+    serving_provider: neuralwatt
+    execution_cli: opencode
+    wire_protocol: openai-compatible
+    # see scripts/_lib/route_redaction.py and examples/route-profile-hygiene-fixtures/pass-long-nested-path.yaml
+    model_policy:
+      mode: auto
+    failure_policy:
+      mode: halt-and-ask
+      cross_family_boundary: forbid
+      cross_provider_boundary: forbid
+      cross_trust_boundary: forbid
+    credential_refs:
+      env:
+        - name: NEURALWATT_API_KEY
+    endpoint_origin:
+      mode: redacted
+      label: neuralwatt
+      hash: sha256:3333333333333333333333333333333333333333333333333333333333333333
+    execution_risk:
+      workspace_access: read-only
+      network_access: provider-egress
+      shell_permissions: sandboxed
+      secret_path_access: secret-store-refs
+      sandbox_policy: external-cli-sandbox
+preferences:
+  family_defaults:
+    - family: glm
+      route_order:
+        - glm-neuralwatt-opencode
+
+exec
+/bin/zsh -lc "sed -n '1,220p' examples/route-profile-hygiene-fixtures/pass-env-refs-and-public-url.yaml" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+# RP-4 profile-hygiene POSITIVE fixture: env-refs ({env:NAME} / $ENV{NAME} /
+# ${NAME}) and a public https URL are all allowed — no false positive.
+schema_version: 1
+profile_id: rp4-pass-env-refs-and-public-url
+created_by:
+  actor_type: operator
+  id: local-operator
+updated_at: 2026-06-26T00:00:00Z
+enabled_families:
+  - glm
+  - claude
+routes:
+  - route_id: glm-neuralwatt-opencode
+    family: glm
+    serving_provider: neuralwatt
+    execution_cli: opencode
+    wire_protocol: openai-compatible
+    model_policy:
+      mode: auto
+    failure_policy:
+      mode: halt-and-ask
+      cross_family_boundary: forbid
+      cross_provider_boundary: forbid
+      cross_trust_boundary: forbid
+    credential_refs:
+      # env indirections only — the right way to reference credentials
+      env:
+        - name: NEURALWATT_API_KEY
+    endpoint_origin:
+      mode: redacted
+      label: neuralwatt
+      hash: sha256:1111111111111111111111111111111111111111111111111111111111111111
+    execution_risk:
+      workspace_access: read-only
+      network_access: provider-egress
+      shell_permissions: sandboxed
+      secret_path_access: secret-store-refs
+      sandbox_policy: external-cli-sandbox
+  - route_id: claude-native
+    family: claude
+    serving_provider: anthropic
+    execution_cli: claude
+    wire_protocol: anthropic-native
+    model_policy:
+      mode: auto
+    failure_policy:
+      mode: halt-and-ask
+      cross_family_boundary: forbid
+      cross_provider_boundary: forbid
+      cross_trust_boundary: forbid
+    credential_refs:
+      env:
+        - name: ANTHROPIC_API_KEY
+    endpoint_origin:
+      mode: public
+      label: anthropic
+      # public, credential-free endpoint — allowed
+      hash: sha256:2222222222222222222222222222222222222222222222222222222222222222
+      public_url: https://api.anthropic.com/v1
+    execution_risk:
+      workspace_access: read-only
+      network_access: provider-egress
+      shell_permissions: none
+      secret_path_access: env-refs-only
+      sandbox_policy: host-default
+preferences:
+  family_defaults:
+    - family: glm
+      route_order:
+        - glm-neuralwatt-opencode
+    - family: claude
+      route_order:
+        - claude-native
+
+exec
+/bin/zsh -lc "git diff 44567136..HEAD -- scripts/cli-probe.sh scripts/dispatch-family-review.sh examples/r27-version-signature-fixture.py | sed -n '1,260p'" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+diff --git a/examples/r27-version-signature-fixture.py b/examples/r27-version-signature-fixture.py
+index 8e2b38f6..691d9e5a 100644
+--- a/examples/r27-version-signature-fixture.py
++++ b/examples/r27-version-signature-fixture.py
+@@ -385,16 +385,53 @@ def case_dispatch_declared_no_regex(tmp: Path, failures: list) -> None:
+     print("  PASS dispatch-declared-no-regex (matrix declared without regex → WARN once, dispatch proceeds)")
+ 
+ 
++def _isolated_probe_path(binary_dir: Path) -> str:
++    """Controlled PATH for probe cases: only the staged synthetic-binary
++    dir plus the dirs needed for the probe to function (the test runner's
++    python3 for the cli-probe.sh `python3 - <<PY` heredocs, and the system
++    bin dirs for `bash`/`grep`/`sed`/`perl`/`command`).
++
++    #109: defaulting to an isolated PATH is a *defect fix*, not cosmetics.
++    Previously this fixture prepended `binary_dir` to the inherited host
++    PATH, so cli-probe.sh could discover the host's real `agy`/`claude`/
++    `gemini`/`opencode` CLIs. A host agent in a broken/wedged auth state
++    (e.g. `agy auth status` hanging) would then stall the probe — and
++    since verify-all.sh runs this fixture, it would stall framework
++    verification (the 8-hour stuck runs in #109). An isolated PATH means
++    the fixture exercises only its own synthetic binaries and cannot
++    inherit live host agent state. The companion timeout fix in
++    cli-probe.sh bounds the probe even when a host CLI *is* reachable.
++    """
++    python3_dir = str(Path(sys.executable).parent)
++    return os.pathsep.join([
++        str(binary_dir),
++        python3_dir,
++        "/usr/bin",
++        "/bin",
++    ])
++
++
+ def _run_probe(
+     *,
+     binary_dir: Path,
+     manifest_file: Path | None,
++    use_host_path: bool = False,
+ ) -> subprocess.CompletedProcess:
++    """Run cli-probe.sh with the staged binary dir on PATH.
++
++    #109: PATH is isolated by default (see _isolated_probe_path) so the
++    probe cannot pick up live host agent CLIs and stall. A test that
++    explicitly wants the host PATH (none currently do) can opt in with
++    use_host_path=True.
++    """
+     cmd = ["bash", str(PROBE)]
+     if manifest_file is not None:
+         cmd.extend(["--manifest", str(manifest_file)])
+     env = os.environ.copy()
+-    env["PATH"] = f"{binary_dir}{os.pathsep}{env.get('PATH', '')}"
++    if use_host_path:
++        env["PATH"] = f"{binary_dir}{os.pathsep}{env.get('PATH', '')}"
++    else:
++        env["PATH"] = _isolated_probe_path(binary_dir)
+     return subprocess.run(
+         cmd, text=True, capture_output=True, check=False, env=env,
+     )
+@@ -575,18 +612,16 @@ def _run_probe_with_clean_path(
+     PyYAML lives in the python3 the test runner is using, which may not
+     be the system /usr/bin/python3 — keep `sys.executable`'s directory
+     on PATH so the cli-probe.sh `python3 - <<PY` heredocs resolve to
+-    the same interpreter and `import yaml` succeeds."""
++    the same interpreter and `import yaml` succeeds.
++
++    #109: this scrubbed PATH is now identical to the default isolated
++    PATH used by `_run_probe`; both route through `_isolated_probe_path`
++    so they cannot drift."""
+     cmd = ["bash", str(PROBE)]
+     if manifest_file is not None:
+         cmd.extend(["--manifest", str(manifest_file)])
+     env = os.environ.copy()
+-    python3_dir = str(Path(sys.executable).parent)
+-    env["PATH"] = os.pathsep.join([
+-        str(binary_dir),
+-        python3_dir,
+-        "/usr/bin",
+-        "/bin",
+-    ])
++    env["PATH"] = _isolated_probe_path(binary_dir)
+     return subprocess.run(
+         cmd, text=True, capture_output=True, check=False, env=env,
+     )
+@@ -820,6 +855,189 @@ def case_probe_variant_conflict_warn(tmp: Path, failures: list) -> None:
+     print("  PASS probe-variant-conflict-warn (conflicting variant regexes emit WARN; deterministic-first wins)")
+ 
+ 
++def case_probe_agy_auth_hang_times_out(tmp: Path, failures: list) -> None:
++    """Proof for #109 — a hanging `agy auth status` probe must terminate
++    within the hard timeout instead of blocking forever.
++
++    Stages a fake `agy` whose `auth status` sleeps far longer than the
++    probe timeout (`sleep 600`), with a `--help` that advertises the
++    canonical `--print` / `--print-timeout` flags so the ONLY thing that
++    can drop agy_status to broken is the timed-out auth probe. Runs
++    cli-probe.sh with a short LLM_DEV_PROBE_TIMEOUT on an isolated PATH
++    and asserts:
++      - the probe returns in well under the 600s sleep (no hang), and
++      - the AGY health detail records `auth state | UNOBSERVABLE` (the
++        timed-out probe lands on the existing broken/UNOBSERVABLE branch).
++
++    Before #109 this call had no timeout and `bash scripts/cli-probe.sh`
++    (and therefore verify-all.sh) would hang indefinitely on a wedged
++    `agy auth status` — the 8-hour stuck runs reported in the issue."""
++    import time
++
++    binary_dir = tmp / "probe-agy-auth-hang"
++    binary_dir.mkdir()
++    # Fake agy: --help advertises the canonical flags so flag-drift does
++    # NOT fire; --version is benign; `auth status` hangs (sleep 600);
++    # everything else is a no-op. The hang is the only failure signal.
++    _write_cli(
++        binary_dir / "agy",
++        "#!/bin/sh\n"
++        "case \"$1\" in\n"
++        "  --version) echo 'agy 1.0 (#109 hang fixture)'; exit 0 ;;\n"
++        "  --help) printf '%s\\n' '--sandbox --print --print-timeout'; exit 0 ;;\n"
++        "  auth) sleep 600; exit 0 ;;\n"
++        "  *) exit 0 ;;\n"
++        "esac\n"
++    )
++    probe_timeout = 2
++    env = os.environ.copy()
++    env["PATH"] = _isolated_probe_path(binary_dir)
++    env["LLM_DEV_PROBE_TIMEOUT"] = str(probe_timeout)
++    # Belt-and-suspenders: cap the subprocess itself so a regression that
++    # reintroduces the hang fails this test fast instead of wedging CI.
++    # The cap is generous vs the 2s probe timeout but tiny vs sleep 600.
++    hard_cap = 30
++    start = time.monotonic()
++    try:
++        cp = subprocess.run(
++            ["bash", str(PROBE)],
++            text=True, capture_output=True, check=False, env=env,
++            timeout=hard_cap,
++        )
++    except subprocess.TimeoutExpired:
++        failures.append(
++            "probe-agy-auth-hang-times-out: cli-probe.sh did NOT return within "
++            f"{hard_cap}s — the `agy auth status` hang fix (#109) regressed "
++            "(probe is blocking on the sleep-600 fake agy)."
++        )
++        return
++    elapsed = time.monotonic() - start
++    if elapsed >= hard_cap:
++        failures.append(
++            f"probe-agy-auth-hang-times-out: probe took {elapsed:.1f}s "
++            f"(>= {hard_cap}s cap) — hang not bounded."
++        )
++        return
++    if "auth state | UNOBSERVABLE" not in cp.stdout:
++        failures.append(
++            "probe-agy-auth-hang-times-out: timed-out `agy auth status` should "
++            "record 'auth state | UNOBSERVABLE' in the AGY health detail "
++            "(timeout maps to the existing broken-auth branch)\n"
++            f"stdout: {cp.stdout[-700:]}\nstderr: {cp.stderr[-300:]}"
++        )
++        return
++    print(
++        f"  PASS probe-agy-auth-hang-times-out (sleep-600 `agy auth status` "
++        f"bounded by {probe_timeout}s probe timeout; returned in {elapsed:.1f}s, "
++        "classified UNOBSERVABLE — not a hang)"
++    )
++
++
++def case_probe_orphan_pipe_times_out(tmp: Path, failures: list) -> None:
++    """Proof for #109 D2-CODEX-U3-1 (codex U3 blocker) — a probe whose
++    immediate child EXITS but leaves an orphan descendant holding the
++    captured `$(...)` pipe open must still terminate within the hard
++    timeout instead of hanging on the never-closing pipe.
++
++    This is the case the first U3 fix missed. The earlier helper waited
++    only for the immediate child and, on its normal exit, cancelled the
++    alarm and returned — but an orphan descendant that inherited the
++    command-substitution pipe (fds 1/2) kept the write end open, so the
++    probe's `$(... )` capture never saw EOF and hung forever even though
++    the immediate child had already returned.
++
++    Stages a fake `codex` whose `--help` forks an orphan that `sleep`s
++    far past the probe timeout and then the immediate `--help` process
++    exits 0 (codex's verbatim reproduction shape). `--version` is benign
++    and matches no regex concern. Runs cli-probe.sh with a short
++    LLM_DEV_PROBE_TIMEOUT on an isolated PATH under a generous hard
++    subprocess cap and asserts the probe RETURNS (does not hang) well
++    under the orphan's sleep, and that no orphan `sleep` survives the
++    run (the whole process group must be reaped).
++
++    Fail-closed: if cli-probe.sh blocks past the hard cap the
++    subprocess.run timeout raises and this case records a failure rather
++    than wedging the suite."""
++    import time
++
++    binary_dir = tmp / "probe-orphan-pipe"
++    binary_dir.mkdir()
++    # Fake codex: --help advertises the canonical flags so flag-drift does
++    # NOT fire; --version is benign; --help forks an orphan that sleeps
++    # 600s while the immediate --help process exits 0 — the orphan keeps
++    # the inherited capture pipe open. This is codex's D2-CODEX-U3-1 repro.
++    orphan_sleep = 600
++    _write_cli(
++        binary_dir / "codex",
++        "#!/bin/sh\n"
++        "case \"$1\" in\n"
++        "  --version) echo 'codex orphan-pipe 1.0 (#109 U3 fixture)'; exit 0 ;;\n"
++        "  --help|help)\n"
++        f"    perl -e 'if (fork()==0) {{ $SIG{{HUP}}=\"IGNORE\"; sleep {orphan_sleep}; exit 0 }} exit 1'\n"
++        "    exit 0 ;;\n"
++        "  *) exit 0 ;;\n"
++        "esac\n"
++    )
++    probe_timeout = 2
++    env = os.environ.copy()
++    env["PATH"] = _isolated_probe_path(binary_dir)
++    env["LLM_DEV_PROBE_TIMEOUT"] = str(probe_timeout)
++    # Belt-and-suspenders: cap the subprocess so a regression that
++    # reintroduces the orphan-pipe hang fails fast instead of wedging CI.
++    # Generous vs the 2s probe timeout but tiny vs the orphan's sleep.
++    hard_cap = 30
++    start = time.monotonic()
++    try:
++        cp = subprocess.run(
++            ["bash", str(PROBE)],
++            text=True, capture_output=True, check=False, env=env,
++            timeout=hard_cap,
++        )
++    except subprocess.TimeoutExpired:
++        failures.append(
++            "probe-orphan-pipe-times-out: cli-probe.sh did NOT return within "
++            f"{hard_cap}s — the orphan-held-pipe timeout fix (#109 "
++            "D2-CODEX-U3-1) regressed (an orphan descendant of a probe's "
++            "--help is keeping the captured pipe open past the timeout)."
++        )
++        return
++    elapsed = time.monotonic() - start
++    if elapsed >= hard_cap:
++        failures.append(
++            f"probe-orphan-pipe-times-out: probe took {elapsed:.1f}s "
++            f"(>= {hard_cap}s cap) — orphan-pipe hang not bounded."
++        )
++        return
++    # The orphan-pipe case is bounded only if the supervisor killed the
++    # whole process group: confirm no orphan `sleep` from this fixture
++    # survived. Match the fixture's distinctive sleep duration to avoid
++    # colliding with unrelated host processes.
++    leaked = subprocess.run(
++        ["pgrep", "-f", f"sleep {orphan_sleep}"],
++        text=True, capture_output=True, check=False,
++    )
++    if leaked.returncode == 0 and leaked.stdout.strip():
++        # Best-effort cleanup so a detected leak does not poison later
++        # cases or the host, then fail the case.
++        subprocess.run(
++            ["pkill", "-f", f"sleep {orphan_sleep}"],
++            capture_output=True, check=False,
++        )
++        failures.append(
++            "probe-orphan-pipe-times-out: orphan `sleep` survived the probe "
++            "(pids: "
++            f"{leaked.stdout.split()}) — the timeout supervisor did not reap "
+
+exec
+/bin/zsh -lc "sed -n '1580,1680p' scripts/_lib/route_redaction.py" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+    # paths, bare git SHAs and safe digests, and flags secret-bearing URLs.
+    problems.extend(scan_text_for_secrets(routes_yaml_text, label))
+    return problems
+
+exec
+/bin/zsh -lc 'git show --name-status --oneline --no-renames ec4f20ff' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+ec4f20ff v2 Wave 1 RP-4: route-profile secret-hygiene (profile-hygiene half)
+A	examples/route-profile-hygiene-fixture.py
+A	examples/route-profile-hygiene-fixtures/fail-api-key-literal.yaml
+A	examples/route-profile-hygiene-fixtures/fail-bearer-header.yaml
+A	examples/route-profile-hygiene-fixtures/fail-comment-smuggled-secret.yaml
+A	examples/route-profile-hygiene-fixtures/fail-raw-api-key.yaml
+A	examples/route-profile-hygiene-fixtures/fail-secret-endpoint-url.yaml
+A	examples/route-profile-hygiene-fixtures/fail-userinfo-endpoint-url.yaml
+A	examples/route-profile-hygiene-fixtures/pass-env-refs-and-public-url.yaml
+A	examples/route-profile-hygiene-fixtures/pass-long-nested-path.yaml
+M	scripts/_lib/route_redaction.py
+A	scripts/verify-route-profile-hygiene.sh
+
+exec
+/bin/zsh -lc 'git show --name-status --oneline --no-renames 1e6758a1' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+1e6758a1 v2 Wave 1 RP-4 D.4: catch quoted secret-key literals in route-profile hygiene
+M	examples/route-profile-hygiene-fixture.py
+A	examples/route-profile-hygiene-fixtures/fail-quoted-secret-key.yaml
+M	scripts/_lib/route_redaction.py
+
+exec
+/bin/zsh -lc 'git show --name-status --oneline --no-renames 8af44cb8' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+8af44cb8 v2 Wave 1 RP-4 D.4 r2: align profile key-token domain with secret-key normalizer (class fix)
+M	examples/route-profile-hygiene-fixture.py
+A	examples/route-profile-hygiene-fixtures/fail-hyphenated-secret-key.yaml
+A	examples/route-profile-hygiene-fixtures/pass-hyphenated-keys-clean.yaml
+M	scripts/_lib/route_redaction.py
+
+exec
+/bin/zsh -lc 'git show --name-status --oneline --no-renames 419ebb27' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+419ebb27 v2 Wave 1 RP-4 D.4 r3: scan ALL key:value pairs per line (close line-shadowing class)
+M	examples/route-profile-hygiene-fixture.py
+A	examples/route-profile-hygiene-fixtures/fail-line-shadowed-secret.yaml
+A	examples/route-profile-hygiene-fixtures/pass-flow-and-comment-clean.yaml
+M	scripts/_lib/route_redaction.py
+
+codex
+I found one candidate boundary to test: comment-only YAML lines that start `#api_key:` with no space after `#`. The current fixture covers comment-smuggled token shapes, but I need to see whether low-entropy secret-key literals in that comment form fail closed.
+exec
+/bin/zsh -lc 'python3 examples/route-profile-hygiene-fixture.py' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+exec
+/bin/zsh -lc 'python3 examples/model-routing-redaction-fixture.py' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 3287ms:
+::: model-routing-redaction-fixture :::
+  PASS helper safe-digest-does-not-hide-later-high-entropy-token
+  PASS helper prefixed-query-secret-key
+  PASS helper embedded-json-secret-key
+  PASS helper public-link-local-host-rejected
+  PASS helper receipt-dispatch-s2-metadata-diff
+  PASS helper receipt-dispatch-s2-metadata-present-only
+  PASS helper common-secret-key-password
+  PASS helper common-secret-key-aws-access-key
+  PASS helper known-token-prefixes
+  PASS helper opaque-hex-token-does-not-fail-without-secret-context
+  PASS helper hex-key-context
+  PASS helper sri-prefix-does-not-hide-secret
+  PASS helper structured-sri-prefix-needs-integrity-context
+  PASS helper data-uri-wrapper-does-not-hide-secret
+  PASS helper fake-image-data-uri-does-not-hide-secret
+  PASS helper valid-sri-and-image-data-uri-pass
+  PASS helper benign-hex-identifiers-and-doc-link-pass
+  PASS helper non-secret-key-token-names-pass
+  PASS helper generic-key-secret-shaped-value-still-fails
+  PASS helper ambiguous-raw-hex-digest-field-fails
+  PASS helper known-digest-field-allows-bare-hex
+  PASS helper explicit-sha256-digest-fields-pass
+  PASS helper malformed-url-is-controlled-diagnostic
+  PASS helper chunked-benign-file-token-does-not-hide-secret
+  PASS helper non-http-credential-url
+  PASS helper yaml-binary-secret
+  PASS helper raw-endpoint-in-arbitrary-field
+  PASS helper docs-link-in-arbitrary-field-pass
+  PASS helper public-saas-links-in-arbitrary-field-pass
+  PASS helper malformed-url-in-arbitrary-field-not-endpoint-leak
+  PASS helper inline-stderr-tail-secret
+  PASS helper inline-command-argv-secret
+  PASS helper inline-unknown-hash-field-secret
+  PASS helper inline-secret-key-hash-field-secret
+  PASS helper inline-unknown-path-field-secret
+  PASS helper inline-unknown-path-field-high-entropy-secret
+  PASS helper safe-hash-and-known-path-benign-shapes-pass
+  PASS helper qwen-model-config-redaction-pass
+  PASS helper qwen-model-field-high-entropy-secret
+  PASS helper qwen-model-field-mixed-case-glued-secret
+  PASS helper qwen-config-model-ref-high-entropy-secret
+  PASS helper non-s2-inline-secret-scan-skipped
+  PASS helper public-cgnat-host-rejected
+  PASS helper public-url-query-rejected
+  PASS helper public-url-userinfo-rejected
+  PASS helper coarse-region-label-rejected
+  PASS helper public-host-boundary-avoids-substring-false-positive
+  PASS helper benign-file-evidence-high-entropy-shapes
+  PASS helper u2-108-attested-route-path-sha-evidence-scans-clean
+  PASS helper u2-108-secret-still-redacts-sk-token
+  PASS helper u2-108-secret-still-redacts-github-pat
+  PASS helper u2-108-secret-still-redacts-aws-access-key
+  PASS helper u2-108-secret-still-redacts-bare-base64-blob
+  PASS helper u2-108-secret-still-redacts-secret-glued-to-path
+  PASS helper u2-108-secret-still-redacts-secret-glued-deep-path
+  PASS helper u2-108-secret-still-redacts-secret-glued-hidden-dir
+  PASS helper u2-108-secret-still-redacts-slash-laundered-blob-bare
+  PASS helper u2-108-secret-still-redacts-slash-laundered-blob-logs-prefix
+  PASS helper u2-108-secret-still-redacts-slash-laundered-blob-hidden-dir
+  PASS helper clean-non-s2-route-does-not-require-file-scan
+  PASS family-dispatch happy-redacted
+  PASS family-dispatch known-env-leak
+  PASS known-env-leak diagnostic contains 'secret-redaction'
+  PASS known-env-leak diagnostic contains 'unredacted'
+  PASS family-dispatch bearer-header-leak
+  PASS bearer-header-leak diagnostic contains 'secret-redaction'
+  PASS bearer-header-leak diagnostic contains 'bearer'
+  PASS family-dispatch high-entropy-leak
+  PASS high-entropy-leak diagnostic contains 'secret-redaction'
+  PASS high-entropy-leak diagnostic contains 'high-entropy'
+  PASS family-dispatch secret-bearing-url
+  PASS secret-bearing-url diagnostic contains 'secret-bearing-url'
+  PASS secret-bearing-url diagnostic contains 'secret-redaction'
+  PASS family-dispatch endpoint-redacted-hash
+  PASS family-dispatch raw-endpoint-leak
+  PASS raw-endpoint-leak diagnostic contains 'endpoint-origin'
+  PASS raw-endpoint-leak diagnostic contains 'unredacted'
+  PASS family-dispatch arbitrary-field-raw-endpoint-leak
+  PASS arbitrary-field-raw-endpoint-leak diagnostic contains 'endpoint-origin'
+  PASS arbitrary-field-raw-endpoint-leak diagnostic contains 'unredacted raw endpoint'
+  PASS family-dispatch result-row-scalar-leak
+  PASS result-row-scalar-leak diagnostic contains 'secret-redaction'
+  PASS result-row-scalar-leak diagnostic contains 'bearer'
+  PASS result-row-scalar-leak diagnostic contains 'stderr_tail_200'
+  PASS family-dispatch result-row-suffix-field-leak
+  PASS result-row-suffix-field-leak diagnostic contains 'secret-redaction'
+  PASS result-row-suffix-field-leak diagnostic contains 'leaked_hash'
+  PASS result-row-suffix-field-leak diagnostic contains 'openai_api_key_hash'
+  PASS result-row-suffix-field-leak diagnostic contains 'leaked_path'
+  PASS result-row-suffix-field-leak diagnostic contains 'sk-token'
+  PASS family-dispatch result-row-unknown-path-entropy-leak
+  PASS result-row-unknown-path-entropy-leak diagnostic contains 'secret-redaction'
+  PASS result-row-unknown-path-entropy-leak diagnostic contains 'high-entropy'
+  PASS result-row-unknown-path-entropy-leak diagnostic contains 'leaked_path'
+  PASS family-dispatch public-endpoint-optout
+  PASS family-dispatch file-surface-leak
+  PASS file-surface-leak diagnostic contains 'secret-redaction'
+  PASS file-surface-leak diagnostic contains 'bearer'
+  PASS file-surface-leak diagnostic contains 'high-entropy'
+  PASS family-dispatch clean-non-s2-file-scan-skipped
+  PASS family-dispatch clean-non-s2-row-scan-skipped
+  PASS S1 invariants preserved
+model-routing-redaction-fixture: OK
+
+ succeeded in 3614ms:
+route_redaction.scan_route_profile (unit):
+  PASS allow api_key: {env:NEURALWATT_API_KEY}
+  PASS allow apiKey: $ENV{NEURALWATT_API_KEY}
+  PASS allow api_key: ${NEURALWATT_API_KEY}
+  PASS allow api_key: <redacted:secret>
+  PASS allow "api_key": {env:NEURALWATT_API_KEY}
+  PASS allow 'apiKey': $ENV{NEURALWATT_API_KEY}
+  PASS allow "api_key": <redacted:secret>
+  PASS allow api-key: {env:NEURALWATT_API_KEY}
+  PASS allow api.key: ${NEURALWATT_API_KEY}
+  PASS allow "auth-token": <redacted:secret>
+  PASS allow 'bearer-token': {env:NEURALWATT_API_KEY}
+  PASS allow "public_key": somepublicvalue
+  PASS allow 'cache_key': somevalue
+  PASS allow public-key: somepublicvalue
+  PASS allow routing-key: glm-queue
+  PASS allow cache.key: dedup-2026-06-26
+  PASS allow public_url: https://api.anthropic.com/v1
+  PASS allow model_id: moonshotai/kimi-k2-instruct
+  PASS allow ref: vault://kv/data/neuralwatt#api_key
+  PASS allow description: route profile for glm   # rotated 2026-06-26
+  PASS allow non_secret_metadata: { public_key: somepublicvalue, routing_key: glm-queue }
+  PASS allow credential_refs: { api_key: "{env:NEURALWATT_API_KEY}" }
+  PASS flag  api_key: abcd1234efgh5678
+  PASS flag  password: hunter2-not-a-ref
+  PASS flag  token: rawtokenvalue123
+  PASS flag  secret_store: sk-live-1234567890abcdef
+  PASS flag  url: https://user:pass@host/v1
+  PASS flag  "api_key": abcd1234efgh5678
+  PASS flag  'api_key': abcd1234efgh5678
+  PASS flag  "password"=hunter2-not-a-ref
+  PASS flag  # "api_key": abcd1234efgh5678
+  PASS flag  api-key: abcd1234efgh5678
+  PASS flag  "api-key": abcd1234efgh5678
+  PASS flag  'api-key': abcd1234efgh5678
+  PASS flag  api.key: abcd1234efgh5678
+  PASS flag  auth-token: rawauthtoken12345
+  PASS flag  # api-key: abcd1234efgh5678
+  PASS flag  description: clean # api_key: abcd1234efgh5678
+  PASS flag  # operator note: api_key: abcd1234efgh5678
+  PASS flag  credential_refs: { api_key: abcd1234efgh5678 }
+  PASS unknown-mode falls through to strict
+scan_route_profile over fixtures:
+  PASS (flagged) fail-raw-api-key.yaml
+  PASS (flagged) fail-bearer-header.yaml
+  PASS (flagged) fail-api-key-literal.yaml
+  PASS (flagged) fail-quoted-secret-key.yaml
+  PASS (flagged) fail-hyphenated-secret-key.yaml
+  PASS (flagged) fail-line-shadowed-secret.yaml
+  PASS (flagged) fail-secret-endpoint-url.yaml
+  PASS (flagged) fail-userinfo-endpoint-url.yaml
+  PASS (flagged) fail-comment-smuggled-secret.yaml
+  PASS (clean)   pass-env-refs-and-public-url.yaml
+  PASS (clean)   pass-long-nested-path.yaml
+  PASS (clean)   pass-hyphenated-keys-clean.yaml
+  PASS (clean)   pass-flow-and-comment-clean.yaml
+verify-route-profile-hygiene.sh (exit codes):
+  PASS reject fail-raw-api-key.yaml
+  PASS reject fail-bearer-header.yaml
+  PASS reject fail-api-key-literal.yaml
+  PASS reject fail-quoted-secret-key.yaml
+  PASS reject fail-hyphenated-secret-key.yaml
+  PASS reject fail-line-shadowed-secret.yaml
+  PASS reject fail-secret-endpoint-url.yaml
+  PASS reject fail-userinfo-endpoint-url.yaml
+  PASS reject fail-comment-smuggled-secret.yaml
+  PASS accept pass-env-refs-and-public-url.yaml
+  PASS accept pass-long-nested-path.yaml
+  PASS accept pass-hyphenated-keys-clean.yaml
+  PASS accept pass-flow-and-comment-clean.yaml
+no-#108-regression (existing redaction fixture):
+  PASS model-routing-redaction-fixture.py (#108 wall intact)
+
+route-profile-hygiene-fixture: OK
+
+codex
+The official RP-4 and #108 fixtures both pass. I’m running a focused adversarial matrix now, including the no-space comment case, to separate confirmed coverage from a reproducible gap.
+exec
+/bin/zsh -lc "python3 - <<'PY'
+import importlib.util
+from pathlib import Path
+
+root = Path.cwd()
+spec = importlib.util.spec_from_file_location('rr', root / 'scripts' / '_lib' / 'route_redaction.py')
+rr = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(rr)
+
+cases = [
+    ('raw sk token', True, 'api_key: sk-proj-1234567890abcdef'),
+    ('github ghp token', True, 'note: ghp_1234567890abcdef'),
+    ('gitlab glpat token', True, 'note: glpat-1234567890abcdef'),
+    ('slack xoxb token', True, 'note: xoxb-1234567890-abcdef'),
+    ('aws access key', True, 'note: AKIA1234567890ABCDEF'),
+    ('jwt', True, 'note: eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcdefghijklmnopqrstuvwxyzABCDEF'),
+    ('bearer header', True, 'Authorization: Bearer abcdefgh1234567890'),
+    ('api_key literal', True, 'api_key: abcd1234efgh5678'),
+    ('query api_key url', True, 'endpoint: https://api.example.test/v1?api_key=abcd1234efgh5678'),
+    ('userinfo url', True, 'endpoint: https://user:pass@api.example.test/v1'),
+    ('comment smuggled token', True, '# note: ghp_1234567890abcdef'),
+    ('comment smuggled key spaced', True, '# api_key: abcd1234efgh5678'),
+    ('comment smuggled key no-space', True, '#api_key: abcd1234efgh5678'),
+    ('env ref brace', False, 'api_key: {env:NEURALWATT_API_KEY}'),
+    ('env ref dollar', False, 'api_key: "'$ENV{NEURALWATT_API_KEY}'"'),
+    ('redaction marker', False, 'api_key: <redacted:secret>'),
+    ('public url', False, 'public_url: https://api.anthropic.com/v1'),
+    ('model id', False, 'model_id: moonshotai/kimi-k2-instruct'),
+    ('long repo path', False, 'comment: docs/v2/specs/v2-wave0-schema-homes-and-fk-reconciliation-spec.md'),
+]
+
+failures = []
+for name, should_flag, text in cases:
+    problems = rr.scan_route_profile(text, label=name)
+    flagged = bool(problems)
+    status = 'PASS' if flagged == should_flag else 'FAIL'
+    print(f'{status} {name}: flagged={flagged}; problems={problems}')
+    if flagged "'!= should_flag:
+        failures.append(name)
+
+print(f'"'crafted-adversarial-failures={failures}')
+raise SystemExit(1 if failures else 0)
+PY" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ exited 1 in 0ms:
+PASS raw sk token: flagged=True; problems=["secret-redaction: route-profile secret-bearing key 'api_key' carries a raw literal value (line 1) in raw sk token; use an env-ref ({env:NAME}) or secret-store reference", 'secret-redaction: unredacted sk-token in raw sk token']
+PASS github ghp token: flagged=True; problems=['secret-redaction: unredacted github token in github ghp token']
+PASS gitlab glpat token: flagged=True; problems=['secret-redaction: unredacted gitlab token in gitlab glpat token']
+PASS slack xoxb token: flagged=True; problems=['secret-redaction: unredacted slack token in slack xoxb token']
+PASS aws access key: flagged=True; problems=['secret-redaction: unredacted aws access key in aws access key']
+PASS jwt: flagged=True; problems=['secret-redaction: unredacted jwt in jwt', 'secret-redaction: unredacted high-entropy token in jwt']
+PASS bearer header: flagged=True; problems=["secret-redaction: route-profile secret-bearing key 'Authorization' carries a raw literal value (line 1) in bearer header; use an env-ref ({env:NAME}) or secret-store reference", 'secret-redaction: unredacted bearer token in bearer header']
+PASS api_key literal: flagged=True; problems=["secret-redaction: route-profile secret-bearing key 'api_key' carries a raw literal value (line 1) in api_key literal; use an env-ref ({env:NAME}) or secret-store reference"]
+PASS query api_key url: flagged=True; problems=['secret-redaction: unredacted secret-bearing-url in query api_key url']
+PASS userinfo url: flagged=True; problems=['secret-redaction: unredacted secret-bearing-url in userinfo url']
+PASS comment smuggled token: flagged=True; problems=['secret-redaction: unredacted github token in comment smuggled token']
+PASS comment smuggled key spaced: flagged=True; problems=["secret-redaction: route-profile secret-bearing key 'api_key' carries a raw literal value (line 1) in comment smuggled key spaced; use an env-ref ({env:NAME}) or secret-store reference"]
+FAIL comment smuggled key no-space: flagged=False; problems=[]
+PASS env ref brace: flagged=False; problems=[]
+PASS env ref dollar: flagged=False; problems=[]
+PASS redaction marker: flagged=False; problems=[]
+PASS public url: flagged=False; problems=[]
+PASS model id: flagged=False; problems=[]
+PASS long repo path: flagged=False; problems=[]
+crafted-adversarial-failures=['comment smuggled key no-space']
+
+codex
+The adversarial matrix produced one confirmed failure: `#api_key: ...` at the start of a YAML comment line is accepted, while `# api_key: ...` is rejected. I’m reproducing that through the verifier entrypoint so the blocker has the exact command and observed exit/output.
+exec
+/bin/zsh -lc 'tmp="$(mktemp)"
+trap '"'rm -f \""'$tmp"'"' EXIT
+printf '%s\\n' '#api_key: abcd1234efgh5678' > \""'$tmp"
+bash scripts/verify-route-profile-hygiene.sh "$tmp"
+rc=$?
+printf '"'exit=%s\\n' \""'$rc"' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+verify-route-profile-hygiene: hygiene OK (/var/folders/6v/tzqrvzr90gv6f6wl3y4w3k440000gn/T/tmp.GJWvkKUcg8)
+exit=0
+
+exec
+/bin/zsh -lc 'tmp="$(mktemp)"
+trap '"'rm -f \""'$tmp"'"' EXIT
+printf '%s\\n' '# api_key: abcd1234efgh5678' > \""'$tmp"
+bash scripts/verify-route-profile-hygiene.sh "$tmp"
+rc=$?
+printf '"'exit=%s\\n' \""'$rc"' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+verify-route-profile-hygiene: FAILED
+  - secret-redaction: route-profile secret-bearing key 'api_key' carries a raw literal value (line 1) in /var/folders/6v/tzqrvzr90gv6f6wl3y4w3k440000gn/T/tmp.1yBtnsVDtQ; use an env-ref ({env:NAME}) or secret-store reference
+exit=1
+
+codex
+The verifier contrast confirms the boundary: the same raw literal is rejected when the comment has a space after `#`, but accepted when the comment starts `#api_key:`. I’m checking whether quoted no-space comment keys are the same class before writing the verdict.
+exec
+/bin/zsh -lc "python3 - <<'PY'
+import importlib.util
+from pathlib import Path
+spec = importlib.util.spec_from_file_location('rr', Path.cwd() / 'scripts' / '_lib' / 'route_redaction.py')
+rr = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(rr)
+for text in ['#\"api_key\": abcd1234efgh5678', \"#'api_key': abcd1234efgh5678\", '#api-key: abcd1234efgh5678', '#api.key: abcd1234efgh5678']:
+    print(text, '=>', rr.scan_route_profile(text, label='quoted-no-space-comment'))
+PY" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+#"api_key": abcd1234efgh5678 => []
+#'api_key': abcd1234efgh5678 => []
+#api-key: abcd1234efgh5678 => []
+#api.key: abcd1234efgh5678 => []
+
+exec
+/bin/zsh -lc "nl -ba scripts/_lib/route_redaction.py | sed -n '84,178p'" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+    84	JWT_RE = re.compile(
+    85	    r"\b[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b"
+    86	)
+    87	HEX_TOKEN_RE = re.compile(r"^[0-9a-fA-F]{32,}$")
+    88	HIGH_ENTROPY_TOKEN_RE = re.compile(r"\b[A-Za-z0-9._~+/=-]{32,}\b")
+    89	URL_RE = re.compile(r"\b[A-Za-z][A-Za-z0-9+.-]*://[^\s'\"<>()]+")
+    90	EXPLICIT_SHA256_RE = re.compile(r"\bsha256:[0-9a-f]{64}\b")
+    91	SRI_RE = re.compile(
+    92	    r"(?<![A-Za-z0-9+/=])(sha(?:256|384|512))-"
+    93	    r"([A-Za-z0-9+/]+={0,2})(?![A-Za-z0-9+/=])"
+    94	)
+    95	DATA_URI_BASE64_RE = re.compile(
+    96	    r"\bdata:(image/(?:png|jpeg|gif|webp))"
+    97	    r"(?:;[A-Za-z0-9.+-]+=[A-Za-z0-9.+-]+)*;base64,"
+    98	    r"([A-Za-z0-9+/=]+)",
+    99	    re.IGNORECASE,
+   100	)
+   101	FULL_INDEX_RE = re.compile(
+   102	    r"(?m)^index [0-9a-f]{40,64}\.\.[0-9a-f]{40,64}(?: [0-7]{6})?$"
+   103	)
+   104	ENV_ASSIGN_RE = re.compile(
+   105	    r"\b([A-Z][A-Z0-9_]*(?:KEY(?:_ID)?|TOKEN|SECRET|PASSWORD|BASE_URL))\b"
+   106	    r"\s*[:=]\s*([^\s,;]+)"
+   107	)
+   108	
+   109	SECRET_QUERY_KEYS = frozenset({
+   110	    "api_key",
+   111	    "apikey",
+   112	    "key",
+   113	    "token",
+   114	    "access_token",
+   115	    "auth",
+   116	    "authorization",
+   117	    "signature",
+   118	    "sig",
+   119	    "secret",
+   120	    "client_secret",
+   121	    "bearer",
+   122	})
+   123	
+   124	# RP-4 route-PROFILE hygiene: profile-shaped secret-bearing key names.
+   125	#
+   126	# `is_secret_key` / SECRET_NAME_* are tuned for ENV-var-name shapes
+   127	# (`*_API_KEY`, `ANTHROPIC_AUTH_TOKEN`) found in command-env / config
+   128	# snapshots. Route PROFILES (`.llm-dev/routes.yaml`) are hand-written operator
+   129	# YAML where a smuggled credential is more likely keyed by a lowercase,
+   130	# config-style name (`api_key:`, `bearer:`, `apiKey:`). Those names are NOT
+   131	# caught by `is_secret_key` (deliberately — they are too generic for the
+   132	# structured env/config scan), so the profile-text scan adds them here. This is
+   133	# additive: it never relaxes the general scanner or the ENV-var-name rules.
+   134	PROFILE_SECRET_KEY_NAMES = frozenset({
+   135	    "access_token",
+   136	    "api_key",
+   137	    "apikey",
+   138	    "auth",
+   139	    "auth_token",
+   140	    "authorization",
+   141	    "bearer",
+   142	    "bearer_token",
+   143	    "client_secret",
+   144	    "credential",
+   145	    "id_token",
+   146	    "password",
+   147	    "passwd",
+   148	    "private_key",
+   149	    "refresh_token",
+   150	    "secret",
+   151	    "secret_key",
+   152	    "session_token",
+   153	    "signature",
+   154	    "token",
+   155	})
+   156	# Profile values that are credential *references*, not raw secrets, and so are
+   157	# allowed after a secret-bearing key: env indirections (`{env:NAME}` /
+   158	# `$ENV{NAME}` / `${NAME}`) and the structured redaction markers. A
+   159	# secret-store URI ref (`vault://...`, `aws-secretsmanager://...`) is allowed by
+   160	# the URL scanner already (no embedded credential), so it is not special-cased
+   161	# here.
+   162	PROFILE_ENV_REF_RE = re.compile(
+   163	    r"^(?:\{env:[A-Z][A-Z0-9_]*\}|\$ENV\{[A-Z][A-Z0-9_]*\}|\$\{[A-Z][A-Z0-9_]*\}|\$[A-Z][A-Z0-9_]*)$"
+   164	)
+   165	# Separators that ``_is_profile_secret_key`` folds to ``_`` when normalizing a key
+   166	# name, and the corresponding regex character class for the key token. These two
+   167	# constants are the single source of truth that keeps PROFILE_KV_RE's key capture
+   168	# and the normalizer's domain in lock-step: the regex captures EXACTLY the
+   169	# characters the normalizer is prepared to fold, so no key-name formatting (bare,
+   170	# quoted, hyphenated, dotted, or any mix) can be captured as a different token than
+   171	# the one the normalizer matches. ``-`` is placed last in the class so it is a
+   172	# literal, not a range.
+   173	PROFILE_KEY_NORMALIZE_SEPARATORS = ("-", ".")
+   174	PROFILE_KEY_TOKEN_CHARS = r"A-Za-z0-9_.-"
+   175	_PROFILE_KEY_TOKEN = r"[A-Za-z_][" + PROFILE_KEY_TOKEN_CHARS + r"]*"
+   176	# A `key: value` / `key = value` line in route-profile YAML/text. The key is the
+   177	# FULL key token before the delimiter (so list-dash and indentation are tolerated),
+   178	# the value is the remainder with surrounding quotes stripped by the caller.
+
+exec
+/bin/zsh -lc "nl -ba scripts/_lib/route_redaction.py | sed -n '1488,1568p'" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+  1488	      * raw API keys / tokens by shape — ``sk-…``, ``ghp_…``, ``glpat-…``,
+  1489	        ``xox?-…``, ``ya29.…``, AWS access keys, JWTs, bearer headers,
+  1490	        high-entropy blobs (via ``scan_text_for_secrets``).
+  1491	      * a profile-shaped secret-bearing key (``api_key:``, ``bearer:``,
+  1492	        ``token:``, ``password:``, …) carrying a raw literal value — even when the
+  1493	        value is too short / low-entropy to trip the shape scanners on its own.
+  1494	      * secret-bearing endpoint URLs — credentials in userinfo
+  1495	        (``https://user:pass@host``) or query string (``…?api_key=…``).
+  1496	
+  1497	    Allowed (no false positive):
+  1498	      * env-refs (``{env:NEURALWATT_API_KEY}`` / ``$ENV{NAME}`` / ``${NAME}``)
+  1499	        and redaction markers as credential-key values.
+  1500	      * public ``https`` URLs with no embedded credential.
+  1501	      * long legitimate nested repo paths and bare git SHAs (inherited #108).
+  1502	
+  1503	    PROFILE-ONLY: this scans declarative route-profile text. It does NOT touch
+  1504	    capability-cache or run-state hygiene (RP-2 + C1, Wave 2). ``mode`` is accepted
+  1505	    for caller symmetry; only ``"strict"`` is defined today (any other value is
+  1506	    treated as strict — this scan never silently downgrades).
+  1507	    """
+  1508	    problems = []
+  1509	    if not isinstance(routes_yaml_text, str) or not routes_yaml_text:
+  1510	        return problems
+  1511	    if mode not in ("strict",):
+  1512	        # Defensive: an unknown mode must not weaken hygiene — fall through to the
+  1513	        # strict scan rather than skip it.
+  1514	        mode = "strict"
+  1515	
+  1516	    # Pass 1: profile-shaped secret-key literals.
+  1517	    #
+  1518	    # SCAN-ALL-MATCHES (D.4 r3, codex Board-D round-3 class fix): a line may carry
+  1519	    # MORE THAN ONE `key:value` pair — a later secret-bearing key can hide behind a
+  1520	    # non-secret one in an inline YAML comment (`description: clean # api_key: …`), a
+  1521	    # comment-only line (`# operator note: api_key: …`), or a flow mapping
+  1522	    # (`refs: { api_key: … }`). The earlier single ``PROFILE_KV_RE.search(line)``
+  1523	    # examined ONLY the first pair, so the first key's value swallowed the rest of
+  1524	    # the line (it is EOL-anchored) and any shadowed `api_key:` literal was never
+  1525	    # checked — a whole line-shadowing bypass class. We now evaluate EVERY pair on
+  1526	    # the line: re-search from just past each matched KEY (not past its value), so a
+  1527	    # pair embedded inside a prior pair's value is re-parsed and tested in turn.
+  1528	    #
+  1529	    # The value-capture regex is left UNCHANGED (frozen semantics): the first pair on
+  1530	    # a line still captures its full to-EOL value exactly as before, so env-refs,
+  1531	    # spaced values, and URLs are unaffected. Extra pairs surfaced by the re-scan are
+  1532	    # gated by ``_is_profile_secret_key`` just like the first, so non-secret
+  1533	    # fragments (`https://…` re-parsing `https:` as a "key", `env:` inside
+  1534	    # `{env:NAME}`) never false-positive. A secret-key token that is NOT preceded by
+  1535	    # a match boundary (e.g. `…#api_key` glued to a URL with no separating space) is
+  1536	    # not re-parsed as a key, so legitimate secret-store refs stay clean.
+  1537	    for lineno, raw_line in enumerate(routes_yaml_text.splitlines(), start=1):
+  1538	        line = raw_line.rstrip("\n")
+  1539	        pos = 0
+  1540	        line_len = len(line)
+  1541	        while pos <= line_len:
+  1542	            match = PROFILE_KV_RE.search(line, pos)
+  1543	            if not match:
+  1544	                break
+  1545	            quoted = match.group(_PROFILE_KV_QUOTED_KEY_GROUP)
+  1546	            key = quoted or match.group(_PROFILE_KV_BARE_KEY_GROUP)
+  1547	            value = match.group(_PROFILE_KV_VALUE_GROUP)
+  1548	            # Advance the scan cursor to just past THIS pair's key (never past its
+  1549	            # value) so a shadowed `key:value` inside the value is re-examined next
+  1550	            # iteration. Guard with +1 so a zero-width / boundary match always makes
+  1551	            # forward progress and the loop terminates.
+  1552	            if quoted is not None:
+  1553	                key_end = match.end(_PROFILE_KV_QUOTED_KEY_GROUP)
+  1554	            else:
+  1555	                key_end = match.end(_PROFILE_KV_BARE_KEY_GROUP)
+  1556	            pos = max(key_end, match.start() + 1)
+  1557	            # When this pair sits inside a YAML flow mapping, the captured value
+  1558	            # drags in the flow tail (closing `}`/`]` and sibling pairs after `,`).
+  1559	            # Trim to this pair's own scalar so a flow-mapping env-ref is recognized
+  1560	            # as a credential ref (no false positive) while a raw flow literal still
+  1561	            # reads as a raw literal. No-op for plain to-EOL values.
+  1562	            value = _profile_flow_scalar(value)
+  1563	            # Trim a trailing inline YAML comment from the value when it is clearly a
+  1564	            # comment (space + '#'); keep '#' that is part of a token (e.g. URL
+  1565	            # fragment / secret-store ref) so we never under-scan.
+  1566	            comment = re.search(r"\s+#", value)
+  1567	            if comment:
+  1568	                value = value[: comment.start()]
+
+codex
+The relevant code path is the pass-1 key/value scan in `scan_route_profile`; its own comment documents that no-boundary `#api_key` is intentionally not reparsed. For RP-4’s “comments must fail closed” charter, that leaves a small but real smuggling gap.
+exec
+/bin/zsh -lc "nl -ba scripts/_lib/route_redaction.py | sed -n '176,226p'" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+   176	# A `key: value` / `key = value` line in route-profile YAML/text. The key is the
+   177	# FULL key token before the delimiter (so list-dash and indentation are tolerated),
+   178	# the value is the remainder with surrounding quotes stripped by the caller.
+   179	#
+   180	# KEY-TOKEN DOMAIN (class fix, RP-4 D.4 r2): the captured key token spans the SAME
+   181	# character class (`_PROFILE_KEY_TOKEN` over `PROFILE_KEY_TOKEN_CHARS`) that
+   182	# `_is_profile_secret_key` normalizes over — letters, digits, `_`, `-`, `.` — and
+   183	# the FULL token is captured (never truncated at a `-`/`.`). This closes the whole
+   184	# class of hyphenated/dotted-alias bypasses (`api-key:`, `api.key:`, quoted
+   185	# `"api-key":` / `'api-key':`, comment-smuggled `# api-key:`) in ONE fix rather
+   186	# than chasing individual variants: each parses to the full token (`api-key` /
+   187	# `api.key`), which the normalizer folds to `api_key` and flags identically to the
+   188	# bare `api_key:` form. The earlier `[A-Za-z0-9_]`-only capture truncated
+   189	# `api-key` at the hyphen (the leading boundary even consumed the `-`), yielding a
+   190	# non-secret trailing `key` token — the regex and normalizer disagreed; now they
+   191	# agree by construction. `-` is removed from the leading boundary so a hyphenated
+   192	# key is never split.
+   193	#
+   194	# QUOTED keys are matched as well as bare ones: `"api_key": v` / `'api-key': v`
+   195	# (and the comment-smuggled `# "api_key": v` variant, since the leading boundary
+   196	# tolerates the `#`-comment prefix's whitespace) are captured exactly like the
+   197	# bare form. The captured group is always the unquoted key token, so
+   198	# `_is_profile_secret_key` and the diagnostic see the same key name regardless of
+   199	# quoting. The closing quote is anchored to the opening quote via a backreference
+   200	# so a half-quoted shape never swallows the delimiter.
+   201	PROFILE_KV_RE = re.compile(
+   202	    r"(?:^|[\s,{[])"
+   203	    r"(?:"
+   204	    r"([\"'])(" + _PROFILE_KEY_TOKEN + r")\1"  # quoted key: "api-key" / 'api.key'
+   205	    r"|"
+   206	    r"(" + _PROFILE_KEY_TOKEN + r")"           # bare key token (incl. -/.)
+   207	    r")"
+   208	    r"\s*[:=]\s*(\S.*?)\s*$"
+   209	)
+   210	# Group indices for PROFILE_KV_RE: 1=opening quote (or None), 2=quoted key name,
+   211	# 3=bare key name, 4=value. Exactly one of group 2 / group 3 is populated.
+   212	_PROFILE_KV_QUOTED_KEY_GROUP = 2
+   213	_PROFILE_KV_BARE_KEY_GROUP = 3
+   214	_PROFILE_KV_VALUE_GROUP = 4
+   215	
+   216	ENDPOINT_FIELD_NAMES = frozenset({
+   217	    "endpoint_origin",
+   218	    "endpoint_url",
+   219	    "base_url",
+   220	    "openai_base_url",
+   221	    "anthropic_base_url",
+   222	})
+   223	ENDPOINT_FIELD_SUFFIXES = ("_base_url", "_endpoint_url")
+   224	S2_METADATA_FIELDS = (
+   225	    "command_env_redacted",
+   226	    "provider_config_redacted",
+
+codex
+---
+phase: D.2
+role: adversarial
+family: codex
+deliverable_id: v2-wave1-rp4
+status: completed
+---
+
+# RP-4 Route-Profile Secret Hygiene Review
+
+## Verdict
+Request changes
+
+## Finding
+
+Blocker: no-space YAML comment keys bypass `scan_route_profile()`.
+
+`PROFILE_KV_RE` only starts a key match at start-of-line or after `[\s,{[]`, and the scan loop explicitly does not reparse `#api_key` when there is no separator before the key. A YAML comment line can begin with `#` without a following space, so `#api_key: ...` is valid comment-smuggling syntax. Low-entropy raw literals then miss the general token/high-entropy scanner.
+
+Code refs: [route_redaction.py](/Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene/scripts/_lib/route_redaction.py:201), [route_redaction.py](/Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene/scripts/_lib/route_redaction.py:1534).
+
+Repro command:
+
+```bash
+tmp="$(mktemp)"
+trap 'rm -f "$tmp"' EXIT
+printf '%s\n' '#api_key: abcd1234efgh5678' > "$tmp"
+bash scripts/verify-route-profile-hygiene.sh "$tmp"
+rc=$?
+printf 'exit=%s\n' "$rc"
+```
+
+Observed:
+
+```text
+verify-route-profile-hygiene: hygiene OK (.../tmp.GJWvkKUcg8)
+exit=0
+```
+
+Expected: exit `1` with a `secret-redaction` diagnostic, same as `# api_key: abcd1234efgh5678`.
+
+Same bypass class also accepted `#"api_key": ...`, `#'api_key': ...`, `#api-key: ...`, and `#api.key: ...`.
+
+## Verification
+
+Passed official fixtures:
+
+```text
+python3 examples/route-profile-hygiene-fixture.py -> OK
+python3 examples/model-routing-redaction-fixture.py -> OK
+```
+
+Crafted matrix confirmed `sk-`, `ghp_`, `glpat-`, `xoxb-`, AWS access keys, JWTs, bearer headers, `api_key:` literals, query-secret URLs, userinfo URLs, and spaced comment-smuggled keys are flagged. Env refs, redaction markers, public URLs, model IDs, and the long nested repo path stayed clean.
+
+Scope checks: `scripts/_lib/route_trust.py` and `manifest/route-profile.schema.yaml` are untouched in the RP-4 branch diff; I did not find added cache/run-state hygiene paths in the RP-4 verifier/scanner.
+tokens used
+75,263
