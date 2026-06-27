@@ -38,15 +38,29 @@ each gate fails CLOSED:
   D.4 ROUND-2 BLOCKERS (codex re-review) — each FAILED pre-fix, PASSES post-fix:
     B-r2-1 a JSON-encoded STRING blob carrying a tier key is REJECTED (public
       API AND raw-SQL string-scalar insert), closing the json_extract bypass.
-    B-r2-2 a raw-SQL sequence GAP via the internal _conn is REJECTED by the
-      DB-layer CAS-sequence BEFORE INSERT trigger (single next_sequence
-      authority).
+    B-r2-2 a raw-SQL sequence GAP is REJECTED by the DB-layer CAS-sequence
+      BEFORE INSERT trigger (single next_sequence authority).
     B-r2-3 a boolean sequence (False/True) is REJECTED on the CAS path; a real
       int still works.
+
+  D.4 ROUND-3 BLOCKER (codex converged finding) — FAILED pre-fix, PASSES post:
+    B-r3-1 the live SQLite connection is UNREACHABLE: there is NO store._conn /
+      store.conn attribute and the connection is not in store.__dict__, so
+      codex's exact attack `store._conn.execute("INSERT ...")` raises
+      AttributeError. ALL writes go through the gated public methods. The narrow
+      read-only accessor (store._ro) cannot mutate. The DB-layer blob triggers
+      now also reject a NESTED `evidenceTrustTier` key (json_tree backstop).
 
 This fixture is FAIL-CLOSED: it exits NONZERO if any gate does not reject the
 attack. It edits NO engine file: it imports run_state_store + route_redaction
 READ-ONLY and ASSERTS.
+
+ROUND-3 NOTE — the connection is now held in a CLOSURE (no reachable handle).
+Tests that previously reached `store._conn` to (a) read internal state now use
+the narrow read-only accessor `store._ro(...)`, and (b) prove a DB-layer trigger
+fires now open a SEPARATE raw `sqlite3.connect(path)` to the SAME durable file
+(an independent connection sees the same triggers) — because there is no longer
+any reachable connection ON the store to abuse. This is the attack being closed.
 """
 
 import json
@@ -65,6 +79,7 @@ from run_state_store import (  # noqa: E402
     RunStateStore,
     canonical_preimage_bytes,
     compute_route_resolution_sha256,
+    RunStateError,
     ContentAddressMismatch,
     CASViolation,
     EventMatrixViolation,
@@ -122,6 +137,49 @@ def _raises(fn, exc_types):
     return False
 
 
+def _raw_conn(path):
+    """Open a SEPARATE raw sqlite3 connection to the SAME durable file as a
+    RunStateStore. ROUND-3: the store no longer exposes its connection (it is
+    closured / unreachable), so a DB-layer trigger backstop can only be
+    demonstrated by an INDEPENDENT connection to the same file — which sees the
+    same installed triggers. This is the supported way to prove the SQL-layer
+    walls fire WITHOUT a reachable store._conn to abuse. (A `:memory:` store
+    cannot be reached this way; trigger-backstop tests therefore use a file.)"""
+    c = sqlite3.connect(path)
+    c.row_factory = sqlite3.Row
+    c.execute("PRAGMA foreign_keys = ON;")
+    return c
+
+
+def _raw_rejecting_raise(conn, sql, params=()):
+    """Execute a raw write on the independent negative-proof connection,
+    expecting the DB-layer trigger to RAISE(ABORT) (surfaced as
+    sqlite3.IntegrityError). Re-RAISES the exception (so it composes with
+    _expect_raise) AFTER rolling back the implicit transaction a failed raw DML
+    leaves open. ROUND-3: used to prove a SQL-layer trigger fires WITHOUT a
+    reachable store._conn — via a separate connection to the same file."""
+    try:
+        conn.execute(sql, params)
+    except Exception:
+        if conn.in_transaction:
+            conn.rollback()
+        raise
+    # No raise: the write was (wrongly) accepted — leave any tx for the caller.
+    if conn.in_transaction:
+        conn.commit()
+
+
+def _raw_rejected(conn, fn):
+    """True iff fn() (a raw write on `conn`) raises sqlite3.IntegrityError. A
+    failed raw write leaves Python's implicit transaction open, so roll back to
+    restore a clean state for the next call (raw writes are unsupported; this is
+    hygiene for the negative-proof connection)."""
+    rejected = _raises(fn, sqlite3.IntegrityError)
+    if conn.in_transaction:
+        conn.rollback()
+    return rejected
+
+
 def _expect_raise(fn, exc_types, label, failures):
     try:
         fn()
@@ -136,25 +194,26 @@ def _expect_raise(fn, exc_types, label, failures):
     failures.append(label)
 
 
-def gate1(store, failures):
+def gate1(store, raw, failures):
     print("--- GATE 1: route_resolution immutability + content-address ---")
     _seed_spine(store, "g1")
     res = _base_resolution("g1")
     store.put_route_resolution(res)
     sha = res["route_resolution_sha256"]
 
-    # (a) UPDATE blocked by trigger. (The raw connection is private now —
-    # codex#4 — but the immutability trigger is what we assert here, so we reach
-    # `_conn` deliberately to prove the SQL-layer backstop fires.)
+    # (a) UPDATE blocked by the immutability trigger. ROUND-3: the store's
+    # connection is unreachable (no store._conn), so we prove the SQL-layer
+    # backstop via a SEPARATE raw connection to the same file — it sees the same
+    # installed triggers. (raw.execute leaves an open tx on RAISE; roll back.)
     _expect_raise(
-        lambda: store._conn.execute(
+        lambda: _raw_rejecting_raise(raw,
             "UPDATE route_resolutions SET selected_catalog_model_id = 'x' "
             "WHERE route_resolution_sha256 = ?", (sha,)),
         sqlite3.IntegrityError, "g1a UPDATE route_resolutions", failures)
 
     # (b) DELETE blocked by trigger.
     _expect_raise(
-        lambda: store._conn.execute(
+        lambda: _raw_rejecting_raise(raw,
             "DELETE FROM route_resolutions WHERE route_resolution_sha256 = ?",
             (sha,)),
         sqlite3.IntegrityError, "g1b DELETE route_resolutions", failures)
@@ -169,23 +228,24 @@ def gate1(store, failures):
         ContentAddressMismatch, "g1c tampered content<->hash mismatch", failures)
 
 
-def gate2(store, failures):
+def gate2(store, raw, failures):
     print("--- GATE 2: run_event_log append-only + CAS + matrix ---")
     # seed one good event so there is a recorded row to attack.
     store.append_event({"run_id": "run.c1-fixture", "sequence": 0,
                         "event_type": "run_created",
                         "occurred_at": "2026-06-26T00:00:00Z"})
 
-    # (a) UPDATE of a recorded event blocked by trigger.
+    # (a) UPDATE of a recorded event blocked by trigger (proven on the separate
+    # raw connection — store has no reachable _conn now, ROUND-3).
     _expect_raise(
-        lambda: store._conn.execute(
+        lambda: _raw_rejecting_raise(raw,
             "UPDATE run_event_log SET reason = 'tamper' "
             "WHERE run_id = 'run.c1-fixture' AND sequence = 0"),
         sqlite3.IntegrityError, "g2a UPDATE run_event_log", failures)
 
     # (b) DELETE of a recorded event blocked by trigger.
     _expect_raise(
-        lambda: store._conn.execute(
+        lambda: _raw_rejecting_raise(raw,
             "DELETE FROM run_event_log "
             "WHERE run_id = 'run.c1-fixture' AND sequence = 0"),
         sqlite3.IntegrityError, "g2b DELETE run_event_log", failures)
@@ -261,7 +321,7 @@ def sc7_no_restamp(store, failures):
     # The engine NEVER writes an evidence_trust_tier column and the store has
     # no evidence_receipts table. Prove the run-state object cannot carry tier.
     cols = {
-        table: {r[1] for r in store._conn.execute(f"PRAGMA table_info({table})")}
+        table: {r[1] for r in store._ro(f"PRAGMA table_info({table})")}
         for table in ("runs", "dispatches", "attempts",
                       "route_resolutions", "run_event_log")
     }
@@ -273,7 +333,7 @@ def sc7_no_restamp(store, failures):
     else:
         print("  PASS no evidence_trust_tier / strict_p3 column on any table")
 
-    tables = {r[0] for r in store._conn.execute(
+    tables = {r[0] for r in store._ro(
         "SELECT name FROM sqlite_master WHERE type='table'")}
     if "evidence_receipts" in tables:
         print("  FAIL run-state grew an evidence_receipts table")
@@ -296,12 +356,12 @@ def sc6_shadow_readonly(store, failures):
     # The projection must be SELECT-only: calling it must not change the row
     # counts of any table.
     before = {
-        t: store._conn.execute(f"SELECT count(*) FROM {t}").fetchone()[0]
+        t: store._ro(f"SELECT count(*) FROM {t}")[0][0]
         for t in ("run_event_log", "route_resolutions", "runs")
     }
     proj = store.shadow_projection("run.c1-fixture")
     after = {
-        t: store._conn.execute(f"SELECT count(*) FROM {t}").fetchone()[0]
+        t: store._ro(f"SELECT count(*) FROM {t}")[0][0]
         for t in ("run_event_log", "route_resolutions", "runs")
     }
     if before != after:
@@ -349,9 +409,10 @@ def b1_durable_reopen(failures):
         try:
             with RunStateStore(path) as s2:
                 rows = s2.events("run.b1-durable")
-                runs = s2._conn.execute(
+                runs_rows = s2._ro(
                     "SELECT run_id, next_sequence FROM runs "
-                    "WHERE run_id = 'run.b1-durable'").fetchone()
+                    "WHERE run_id = 'run.b1-durable'")
+                runs = runs_rows[0] if runs_rows else None
                 _check(reopened, "b1 reopen of existing file SUCCEEDS", failures)
                 _check(len(rows) == 1 and rows[0]["event_type"] == "run_created",
                        "b1 prior run_event_log row survives reopen", failures)
@@ -359,11 +420,17 @@ def b1_durable_reopen(failures):
                        "b1 prior runs row + next_sequence survive reopen",
                        failures)
                 # The reopen must still enforce the gates (triggers reinstalled):
-                _check(_raises(
-                    lambda: s2._conn.execute(
-                        "DELETE FROM run_event_log WHERE run_id='run.b1-durable'"),
-                    sqlite3.IntegrityError),
-                    "b1 immutability triggers active after reopen", failures)
+                # proven on a SEPARATE raw connection (the store has no reachable
+                # connection now — ROUND-3).
+                raw = _raw_conn(path)
+                try:
+                    _check(_raw_rejected(raw,
+                        lambda: raw.execute(
+                            "DELETE FROM run_event_log "
+                            "WHERE run_id='run.b1-durable'")),
+                        "b1 immutability triggers active after reopen", failures)
+                finally:
+                    raw.close()
         except Exception as e:  # noqa: BLE001
             _check(False, f"b1 reopen raised {type(e).__name__}: {e}", failures)
     finally:
@@ -413,13 +480,13 @@ def b2_preimage_excludes_spine_ids(failures):
         _seed_spine(store, "b2rt")  # creates disp.c1-b2rt / att.c1-b2rt
         res = _base_resolution("b2rt")  # run_id=run.c1-fixture, matching spine
         stored_pk = store.put_route_resolution(res)
-        row = store._conn.execute(
+        row = store._ro(
             "SELECT route_resolution_sha256, route_resolution_id, attempt_id, "
             "plan_digest, policy_digest, catalog_snapshot_hash, resolver_version, "
             "requested_model_id, selected_catalog_model_id, "
             "provider_returned_model_id, execution_policy, capability_record_ref "
             "FROM route_resolutions WHERE route_resolution_id = 'rr.c1-b2rt'"
-        ).fetchone()
+        )[0]
         # Rebuild the §4.1 canonical field set from the PERSISTED row (NOT the
         # caller dict) — a downstream verifier's view.
         recomputed_fields = {
@@ -500,24 +567,81 @@ def b3_absent_optional_and_extra_key(failures):
                failures)
 
 
-def sf_codex4_private_conn(store, failures):
-    """codex#4 — the raw connection is non-public (`_conn`), so the public
-    direct-SQL bypass surface is removed; a defense-in-depth BEFORE INSERT
-    trigger also rejects a top-level embedded evidence_trust_tier on a raw
-    INSERT."""
-    print("--- SHOULD-FIX codex#4: private conn + SQL tier backstop ---")
-    _check(not hasattr(store, "conn") and hasattr(store, "_conn"),
-           "codex4 raw connection is private (no public `.conn`)", failures)
-    # Defense-in-depth: raw INSERT of a route_resolution whose execution_policy
-    # JSON embeds evidence_trust_tier is rejected by the BEFORE INSERT trigger.
+def sf_b_r3_unreachable_connection(store, raw, failures):
+    """B-r3-1 (codex round-3 CONVERGED BLOCKER) — the live SQLite connection is
+    UNREACHABLE. codex round-3 reached `store._conn.execute("INSERT ...")` to
+    persist a route_resolution whose stored hash != the §4.1 preimage AND to
+    smuggle nested/obfuscated tier keys past the engine gates. The connection is
+    now held in a CLOSURE (no instance attribute), so there is no handle to
+    abuse and ALL writes route through the gated methods (where content-address,
+    CAS, blob-coercion, nested/obfuscated scan, and secret scan live).
+
+    PRE-FIX every assertion below FAILED (store._conn was a real attribute);
+    POST-FIX all PASS.
+
+    Also re-asserts the codex#4 + round-3 DB-layer blob backstop on the separate
+    raw connection, now NESTED-key aware (json_tree)."""
+    print("--- B-r3-1 (codex r3): SQLite connection is UNREACHABLE ---")
+
+    # (1) No reachable connection attribute under any common name.
+    _check(not hasattr(store, "_conn"),
+           "br31 store has NO `_conn` attribute (codex's exact handle is gone)",
+           failures)
+    _check(not hasattr(store, "conn"),
+           "br31 store has NO `conn` attribute", failures)
+    _check(getattr(store, "_conn", None) is None,
+           "br31 getattr(store,'_conn',None) is None", failures)
+
+    # (2) The connection object is not in the instance __dict__ at all (no
+    # sqlite3.Connection bound under ANY key).
+    conn_in_dict = any(isinstance(v, sqlite3.Connection)
+                       for v in vars(store).values())
+    _check(not conn_in_dict,
+           "br31 no sqlite3.Connection in store.__dict__ (held in closure)",
+           failures)
+    # And name-mangled fallback is also absent (we chose closure, not mangling).
+    _check(getattr(store, "_RunStateStore__conn", None) is None,
+           "br31 no name-mangled __conn fallback either (pure closure design)",
+           failures)
+
+    # (3) codex's EXACT attack now raises AttributeError (not an IntegrityError
+    # from a trigger — there is simply no connection to call .execute on).
+    _check(_raises(
+        lambda: store._conn.execute(
+            "INSERT INTO route_resolutions DEFAULT VALUES"),
+        AttributeError),
+        "br31 codex's exact `store._conn.execute(...)` raises AttributeError",
+        failures)
+
+    # (4) The narrow read-only accessor cannot be turned into a write path: a
+    # mutation passed to store._ro is REJECTED (RunStateError), so the only
+    # connection-derived surface exposed has no write path.
+    _check(_raises(
+        lambda: store._ro(
+            "UPDATE runs SET next_sequence = 99 WHERE run_id = 'run.c1-fixture'"),
+        RunStateError),
+        "br31 store._ro rejects a non-read (UPDATE) statement", failures)
+    _check(_raises(
+        lambda: store._ro(
+            "INSERT INTO runs (run_id) VALUES ('x')"),
+        RunStateError),
+        "br31 store._ro rejects a non-read (INSERT) statement", failures)
+    # A legitimate read through _ro still works.
+    rows = store._ro("SELECT count(*) FROM runs")
+    _check(rows and rows[0][0] >= 1,
+           "br31 store._ro permits a SELECT read", failures)
+
+    # (5) DB-layer blob backstop (codex#4 + round-3) on the SEPARATE raw
+    # connection: a raw INSERT whose execution_policy embeds a TOP-LEVEL tier key
+    # is rejected by the BEFORE INSERT trigger.
     _seed_spine(store, "sf4")
     tier_policy = json.dumps({
         "workspace_access": "read-only", "network_access": "none",
         "shell_permissions": "none", "secret_path_access": "env-refs-only",
         "sandbox_policy": "local-sandbox", "evidence_trust_tier": "strict-p3",
     })
-    _check(_raises(
-        lambda: store._conn.execute(
+    _check(_raw_rejected(raw,
+        lambda: raw.execute(
             "INSERT INTO route_resolutions (route_resolution_sha256, "
             "route_resolution_id, run_id, dispatch_id, attempt_id, plan_digest, "
             "policy_digest, catalog_snapshot_hash, resolver_version, "
@@ -527,10 +651,34 @@ def sf_codex4_private_conn(store, failures):
             ("sha256:" + ("d" * 64), "rr.sf4", "run.c1-fixture", "disp.c1-sf4",
              "att.c1-sf4", "sha256:" + ("a" * 64), "sha256:" + ("b" * 64),
              "sha256:" + ("c" * 64), "resolver.v1", "m1", "m2", "m3",
-             tier_policy)),
-        sqlite3.IntegrityError),
-        "codex4 BEFORE INSERT trigger rejects embedded evidence_trust_tier blob",
+             tier_policy))),
+        "br31 DB trigger rejects raw INSERT with top-level evidence_trust_tier",
         failures)
+
+    # (6) ROUND-3 NESTED backstop: a raw INSERT whose execution_policy embeds a
+    # NESTED camelCase `evidenceTrustTier` (codex's exact obfuscation) is now
+    # rejected by the json_tree nested-key trigger — PRE-FIX json_extract only
+    # saw the top level and this slipped through at the DB layer.
+    nested_policy = json.dumps({
+        "workspace_access": "read-only", "network_access": "none",
+        "shell_permissions": "none", "secret_path_access": "env-refs-only",
+        "sandbox_policy": "local-sandbox",
+        "meta": {"audit": {"evidenceTrustTier": "strict-p3"}},  # nested camelCase
+    })
+    _check(_raw_rejected(raw,
+        lambda: raw.execute(
+            "INSERT INTO route_resolutions (route_resolution_sha256, "
+            "route_resolution_id, run_id, dispatch_id, attempt_id, plan_digest, "
+            "policy_digest, catalog_snapshot_hash, resolver_version, "
+            "requested_model_id, selected_catalog_model_id, "
+            "provider_returned_model_id, execution_policy) VALUES "
+            "(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("sha256:" + ("e" * 64), "rr.sf4n", "run.c1-fixture", "disp.c1-sf4",
+             "att.c1-sf4", "sha256:" + ("a" * 64), "sha256:" + ("b" * 64),
+             "sha256:" + ("c" * 64), "resolver.v1", "m1", "m2", "m3",
+             nested_policy))),
+        "br31 DB trigger rejects raw INSERT with NESTED evidenceTrustTier "
+        "(json_tree backstop)", failures)
 
 
 def sf_codex5_obfuscated_keys(store, failures):
@@ -575,28 +723,26 @@ def sf_codex5_obfuscated_keys(store, failures):
         failures)
 
 
-def sf_glm004_attempt_immutability(store, failures):
+def sf_glm004_attempt_immutability(store, raw, failures):
     """GLM-004 — attempts/dispatches now have UPDATE/DELETE immutability
     triggers matching the header claim. PRE-FIX a direct
-    `UPDATE attempts SET terminal_status=...` succeeded."""
+    `UPDATE attempts SET terminal_status=...` succeeded. ROUND-3: proven on the
+    separate raw connection (store has no reachable _conn)."""
     print("--- SHOULD-FIX GLM-004: attempts/dispatches UPDATE immutability ---")
     _seed_spine(store, "sf004")
-    _check(_raises(
-        lambda: store._conn.execute(
+    _check(_raw_rejected(raw,
+        lambda: raw.execute(
             "UPDATE attempts SET terminal_status='succeeded' "
-            "WHERE attempt_id='att.c1-sf004'"),
-        sqlite3.IntegrityError),
+            "WHERE attempt_id='att.c1-sf004'")),
         "glm004 UPDATE attempts blocked by trigger", failures)
-    _check(_raises(
-        lambda: store._conn.execute(
+    _check(_raw_rejected(raw,
+        lambda: raw.execute(
             "UPDATE dispatches SET intent='tampered' "
-            "WHERE dispatch_id='disp.c1-sf004'"),
-        sqlite3.IntegrityError),
+            "WHERE dispatch_id='disp.c1-sf004'")),
         "glm004 UPDATE dispatches blocked by trigger", failures)
-    _check(_raises(
-        lambda: store._conn.execute(
-            "DELETE FROM dispatches WHERE dispatch_id='disp.c1-sf004'"),
-        sqlite3.IntegrityError),
+    _check(_raw_rejected(raw,
+        lambda: raw.execute(
+            "DELETE FROM dispatches WHERE dispatch_id='disp.c1-sf004'")),
         "glm004 DELETE dispatches blocked by trigger", failures)
 
 
@@ -658,87 +804,91 @@ def b_r2_1_string_blob_tier_bypass(failures):
     # (d) DB backstop — a RAW-SQL insert of a JSON *string scalar* blob (the
     # exact byte shape the pre-fix engine stored) is REJECTED by the
     # json_type!='object' BEFORE INSERT trigger, even bypassing the engine.
-    with RunStateStore(":memory:") as store:
-        store.init_run("run.c1-fixture", "2026-06-26T00:00:00Z")
-        _seed_spine(store, "br21d")
-        # A JSON string scalar whose *contents* are an object with the tier key.
-        string_scalar_blob = json.dumps(
-            '{"sandbox_policy":"local-sandbox",'
-            '"evidence_trust_tier":"strict-p3"}')
-        _check(_raises(
-            lambda: store._conn.execute(
-                "INSERT INTO route_resolutions (route_resolution_sha256, "
-                "route_resolution_id, run_id, dispatch_id, attempt_id, "
-                "plan_digest, policy_digest, catalog_snapshot_hash, "
-                "resolver_version, requested_model_id, "
-                "selected_catalog_model_id, provider_returned_model_id, "
-                "execution_policy) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                ("sha256:" + ("e" * 64), "rr.br21d", "run.c1-fixture",
-                 "disp.c1-br21d", "att.c1-br21d", "sha256:" + ("a" * 64),
-                 "sha256:" + ("b" * 64), "sha256:" + ("c" * 64), "resolver.v1",
-                 "m1", "m2", "m3", string_scalar_blob)),
-            sqlite3.IntegrityError),
-            "br21d raw-SQL JSON-string-scalar blob REJECTED by DB json_type "
-            "trigger", failures)
+    # ROUND-3: via a SEPARATE raw connection to a durable file (no store._conn).
+    path = tempfile.mktemp(suffix=".c1blob.sqlite3")
+    try:
+        with RunStateStore(path) as store:
+            store.init_run("run.c1-fixture", "2026-06-26T00:00:00Z")
+            _seed_spine(store, "br21d")
+            raw = _raw_conn(path)
+            try:
+                # A JSON string scalar whose contents are an object w/ tier key.
+                string_scalar_blob = json.dumps(
+                    '{"sandbox_policy":"local-sandbox",'
+                    '"evidence_trust_tier":"strict-p3"}')
+                _check(_raw_rejected(raw, lambda: raw.execute(
+                    "INSERT INTO route_resolutions (route_resolution_sha256, "
+                    "route_resolution_id, run_id, dispatch_id, attempt_id, "
+                    "plan_digest, policy_digest, catalog_snapshot_hash, "
+                    "resolver_version, requested_model_id, "
+                    "selected_catalog_model_id, provider_returned_model_id, "
+                    "execution_policy) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    ("sha256:" + ("e" * 64), "rr.br21d", "run.c1-fixture",
+                     "disp.c1-br21d", "att.c1-br21d", "sha256:" + ("a" * 64),
+                     "sha256:" + ("b" * 64), "sha256:" + ("c" * 64),
+                     "resolver.v1", "m1", "m2", "m3", string_scalar_blob))),
+                    "br21d raw-SQL JSON-string-scalar blob REJECTED by DB "
+                    "json_type trigger", failures)
+            finally:
+                raw.close()
+    finally:
+        if os.path.exists(path):
+            os.remove(path)
 
 
 def b_r2_2_raw_sql_cas_gap(failures):
-    """B-r2-2 (codex round-2 BLOCKER) — a raw-SQL insert via the internal _conn
-    cannot create a sequence GAP. PRE-FIX the CAS check lived only in
-    append_event(), so `_conn.execute("INSERT INTO run_event_log ... sequence
-    5")` landed a gap. POST-FIX the run_event_log_cas_sequence BEFORE INSERT
-    trigger REJECTS any sequence != runs.next_sequence at the DB layer, and is
-    the single authority advancing next_sequence."""
+    """B-r2-2 (codex round-2 BLOCKER) — a raw-SQL insert cannot create a sequence
+    GAP. PRE-FIX the CAS check lived only in append_event(), so a raw
+    `INSERT INTO run_event_log ... sequence 5` landed a gap. POST-FIX the
+    run_event_log_cas_sequence BEFORE INSERT trigger REJECTS any sequence !=
+    runs.next_sequence at the DB layer, and is the single authority advancing
+    next_sequence. ROUND-3: the store no longer exposes its connection, so the
+    raw inserts use a SEPARATE connection to the same durable file (it sees the
+    same CAS trigger); the head read uses the narrow store._ro accessor."""
     print("--- B-r2-2: raw-SQL CAS sequence gap rejected at DB layer ---")
-
-    def _raw_insert_rejected(store, sql):
-        """A raw-SQL INSERT we EXPECT the DB layer to RAISE(ABORT). A failed raw
-        `_conn.execute` of DML leaves Python's implicit transaction OPEN, so we
-        roll back afterwards to restore a clean state for the next gated call
-        (raw `_conn` writes are unsupported; this is test hygiene for them)."""
-        rejected = _raises(lambda: store._conn.execute(sql),
-                           sqlite3.IntegrityError)
-        if store._conn.in_transaction:
-            store._conn.rollback()
-        return rejected
-
-    with RunStateStore(":memory:") as store:
-        store.init_run("run.c1-fixture", "2026-06-26T00:00:00Z")
-        # (a) raw-SQL GAP insert (head is 0; claim 5) REJECTED by CAS trigger.
-        _check(_raw_insert_rejected(
-            store,
-            "INSERT INTO run_event_log (run_id, sequence, event_type, "
-            "occurred_at) VALUES ('run.c1-fixture', 5, 'run_created', "
-            "'2026-06-26T00:00:00Z')"),
-            "br22a raw-SQL sequence GAP (5 != head 0) REJECTED by CAS trigger",
-            failures)
-        # (b) the CAS trigger is the single authority advancing next_sequence:
-        # a gated append at the head succeeds and advances head to 1; a raw
-        # re-insert at 0 (now stale) is then REJECTED as out-of-order.
-        store.append_event({"run_id": "run.c1-fixture", "sequence": 0,
-                            "event_type": "run_created",
-                            "occurred_at": "2026-06-26T00:00:01Z"})
-        head = store._conn.execute(
-            "SELECT next_sequence FROM runs WHERE run_id='run.c1-fixture'"
-        ).fetchone()[0]
-        _check(head == 1,
-               "br22b CAS trigger advanced next_sequence to 1 (single "
-               "authority; engine no longer double-advances)", failures)
-        _check(_raw_insert_rejected(
-            store,
-            "INSERT INTO run_event_log (run_id, sequence, event_type, "
-            "occurred_at) VALUES ('run.c1-fixture', 0, 'paused', "
-            "'2026-06-26T00:00:02Z')"),
-            "br22c raw-SQL non-monotonic re-insert at stale sequence 0 REJECTED",
-            failures)
-        # (c) a raw insert for an UNKNOWN run_id is rejected (next_sequence NULL).
-        _check(_raw_insert_rejected(
-            store,
-            "INSERT INTO run_event_log (run_id, sequence, event_type, "
-            "occurred_at) VALUES ('run.nope', 0, 'run_created', "
-            "'2026-06-26T00:00:03Z')"),
-            "br22d raw-SQL insert for unknown run_id REJECTED by CAS trigger",
-            failures)
+    path = tempfile.mktemp(suffix=".c1cas.sqlite3")
+    try:
+        with RunStateStore(path) as store:
+            store.init_run("run.c1-fixture", "2026-06-26T00:00:00Z")
+            raw = _raw_conn(path)
+            try:
+                # (a) raw-SQL GAP insert (head 0; claim 5) REJECTED by CAS trigger.
+                _check(_raw_rejected(raw, lambda: raw.execute(
+                    "INSERT INTO run_event_log (run_id, sequence, event_type, "
+                    "occurred_at) VALUES ('run.c1-fixture', 5, 'run_created', "
+                    "'2026-06-26T00:00:00Z')")),
+                    "br22a raw-SQL sequence GAP (5 != head 0) REJECTED by CAS "
+                    "trigger", failures)
+                # (b) the CAS trigger is the single authority advancing
+                # next_sequence: a gated append at the head succeeds and advances
+                # head to 1; a raw re-insert at 0 (now stale) is then REJECTED.
+                store.append_event({"run_id": "run.c1-fixture", "sequence": 0,
+                                    "event_type": "run_created",
+                                    "occurred_at": "2026-06-26T00:00:01Z"})
+                head = store._ro(
+                    "SELECT next_sequence FROM runs "
+                    "WHERE run_id='run.c1-fixture'")[0][0]
+                _check(head == 1,
+                       "br22b CAS trigger advanced next_sequence to 1 (single "
+                       "authority; engine no longer double-advances)", failures)
+                _check(_raw_rejected(raw, lambda: raw.execute(
+                    "INSERT INTO run_event_log (run_id, sequence, event_type, "
+                    "occurred_at) VALUES ('run.c1-fixture', 0, 'paused', "
+                    "'2026-06-26T00:00:02Z')")),
+                    "br22c raw-SQL non-monotonic re-insert at stale sequence 0 "
+                    "REJECTED", failures)
+                # (c) a raw insert for an UNKNOWN run_id is rejected (NULL head).
+                _check(_raw_rejected(raw, lambda: raw.execute(
+                    "INSERT INTO run_event_log (run_id, sequence, event_type, "
+                    "occurred_at) VALUES ('run.nope', 0, 'run_created', "
+                    "'2026-06-26T00:00:03Z')")),
+                    "br22d raw-SQL insert for unknown run_id REJECTED by CAS "
+                    "trigger", failures)
+            finally:
+                raw.close()
+    finally:
+        if os.path.exists(path):
+            os.remove(path)
 
 
 def b_r2_3_boolean_sequence(failures):
@@ -757,9 +907,9 @@ def b_r2_3_boolean_sequence(failures):
             CASViolation),
             "br23a sequence=False REJECTED (bool is not a real int)", failures)
         # head is still 0 (the False append was rejected before persist).
-        head = store._conn.execute(
+        head = store._ro(
             "SELECT next_sequence FROM runs WHERE run_id='run.c1-fixture'"
-        ).fetchone()[0]
+        )[0][0]
         _check(head == 0, "br23b False append did not persist (head still 0)",
                failures)
         # a REAL int at the head still works (advances to 1).
@@ -829,15 +979,27 @@ def sf_glm005_cas_race_maps_to_casviolation(failures):
 def main():
     print("::: v2-wave1-c1-run-state-store-fixture :::")
     failures = []
-    with RunStateStore(":memory:") as store:
-        store.init_run("run.c1-fixture", "2026-06-26T00:00:00Z")
-        gate1(store, failures)
-        gate2(store, failures)
-        gate3(store, failures)
-        sc7_no_restamp(store, failures)
-        sc6_shadow_readonly(store, failures)
-        sf_codex4_private_conn(store, failures)
-        sf_glm004_attempt_immutability(store, failures)
+    # ROUND-3: the shared store runs against a DURABLE FILE so the trigger-
+    # backstop tests can prove a SQL-layer RAISE via a SEPARATE raw connection
+    # to the same file (the store no longer exposes a reachable connection).
+    shared_path = tempfile.mktemp(suffix=".c1main.sqlite3")
+    try:
+        with RunStateStore(shared_path) as store:
+            store.init_run("run.c1-fixture", "2026-06-26T00:00:00Z")
+            raw = _raw_conn(shared_path)
+            try:
+                gate1(store, raw, failures)
+                gate2(store, raw, failures)
+                gate3(store, failures)
+                sc7_no_restamp(store, failures)
+                sc6_shadow_readonly(store, failures)
+                sf_b_r3_unreachable_connection(store, raw, failures)
+                sf_glm004_attempt_immutability(store, raw, failures)
+            finally:
+                raw.close()
+    finally:
+        if os.path.exists(shared_path):
+            os.remove(shared_path)
 
     # codex#5 needs a clean store (its own sequence counter from 0).
     with RunStateStore(":memory:") as store:

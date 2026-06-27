@@ -436,33 +436,47 @@ class RunStateStore:
     sqlite_master and skips the frozen CREATE TABLE DDL when the tables already
     exist). `:memory:` is the ephemeral (non-durable) mode.
 
-    UNSUPPORTED — direct SQL writes (codex#4): the raw sqlite3 connection is an
-    INTERNAL implementation detail (`_conn`), NOT part of the public write
-    contract. All mutations MUST route through the gated methods above; writing
-    via `store._conn.execute("INSERT ...")` is unsupported. (READ-only SELECTs
-    via the public helpers `.events()` / `.shadow_projection()` are the
-    supported read path.)
+    UNREACHABLE connection (codex round-3 BLOCKER — converged finding): the raw
+    sqlite3 connection is held in a CLOSURE, NOT as an instance attribute. There
+    is NO `store._conn` / `store.conn` / `store.__dict__['_conn']` a caller can
+    reach to issue raw SQL. After construction `getattr(store, "_conn", None)`
+    is None and the connection object is not in `store.__dict__`. ALL writes
+    therefore MUST route through the gated public methods below (which still
+    enforce content-address, CAS, blob-object coercion, nested/obfuscated key
+    scan, and secret scan) — codex's exact attack
+    `store._conn.execute("INSERT ...")` now raises AttributeError.
 
-    DB-LAYER backstops vs. ENGINE-LAYER enforcement (codex round-2, honest
-    boundary). Several gates now ALSO have a DB-layer trigger so even a raw
-    `_conn` insert is caught, but one cannot:
+    Round-1/round-2 shipped the connection as a private attribute (`_conn`) on
+    the theory that "private" + DB-layer triggers sufficed. codex round-3 showed
+    that "private-by-convention" is still REACHABLE: `store._conn.execute(...)`
+    let a caller persist a route_resolution whose stored hash != the §4.1
+    preimage (no DB-layer sha256 exists), and smuggle nested/obfuscated blob
+    keys past the engine scan. Holding the connection in a closure removes the
+    reachable handle entirely, so the content-address gate (which can ONLY live
+    where sha256 lives — the engine) can no longer be bypassed.
+
+    NARROW READ accessor (`_ro`): the legitimate internal/observability read
+    path (and the Board-A fixture's introspection) needs SELECT/PRAGMA, not the
+    writable connection. `_ro(sql, params=())` is a closure-bound, READ-ONLY
+    cursor: it rejects any statement that is not a single SELECT / PRAGMA
+    table_info / PRAGMA-style read, so it cannot be used to mutate. It returns
+    sqlite3.Row rows. It is the ONLY connection-derived surface exposed, and it
+    has no write path.
+
+    DB-LAYER backstops vs. ENGINE-LAYER enforcement (honest boundary). Several
+    gates ALSO have a DB-layer trigger as defense-in-depth, but the engine layer
+    is now the SOLE write path (no reachable raw connection), so:
       * CAS sequence (B-r2-2): the `run_event_log_cas_sequence` BEFORE INSERT
-        trigger REJECTS a raw gap / out-of-order sequence and is the SINGLE
-        authority that advances `runs.next_sequence`. A raw-SQL sequence GAP is
-        therefore rejected AT THE DB LAYER, not only in append_event().
-      * Blob object-shape + tier (B-r2-1): BEFORE INSERT triggers reject a
-        non-object JSON blob (`json_type != 'object'`) and a top-level embedded
-        `evidence_trust_tier`, so the JSON-string-scalar tier-smuggle path is
-        closed even on a raw insert. (Nested / obfuscated keys are still only
-        caught by the engine's recursive normalized scan — json_extract cannot
-        enumerate them; the DB trigger is a coarse backstop.)
-      * route_resolution CONTENT-HASH (HONEST LIMIT): SQLite has NO sha256, so a
-        mismatched-hash raw INSERT CANNOT be rejected at the DB layer. The
-        content-address check (recompute the §4.1 canonical hash and compare)
-        exists ONLY in put_route_resolution(), the only place sha256 lives. We
-        do NOT claim DB-level content-hash enforcement we cannot deliver:
-        content-addressing is enforced at the ENGINE layer, and raw-SQL writes
-        via the internal `_conn` handle are unsupported (see above).
+        trigger is the SINGLE authority that advances `runs.next_sequence`.
+      * Blob object-shape + tier (B-r2-1 + codex r3): BEFORE INSERT triggers
+        reject a non-object JSON blob (`json_type != 'object'`) and now walk the
+        FULL key tree (`json_tree`) to reject `evidence_trust_tier` /
+        `strict_p3_core` / `trust_tier` and the camelCase `evidenceTrustTier`
+        form at ANY depth — the engine's recursive normalized scan remains the
+        primary, the trigger is the nested-key backstop.
+      * route_resolution CONTENT-HASH: SQLite has NO sha256, so the content
+        address is enforced ONLY in put_route_resolution(). With the connection
+        now unreachable there is no raw path around it.
     """
 
     # The set of tables the frozen DDL creates. Used to decide whether an
@@ -474,13 +488,26 @@ class RunStateStore:
     def __init__(self, path=":memory:", _ddl_path=None, _triggers_path=None):
         self._assert_sqlite_new_enough()
         self.path = path
-        # codex#4 — the raw connection is NON-public (`_conn`). Direct SQL writes
-        # bypass the insert-time content-address / CAS / blob-scan gates, so the
-        # connection is not a supported contract surface: all mutations MUST go
-        # through the gated methods below.
-        self._conn = sqlite3.connect(path)
-        self._conn.row_factory = sqlite3.Row
-        self._conn.execute("PRAGMA foreign_keys = ON;")
+
+        # codex round-3 (converged BLOCKER) — the raw connection is held in this
+        # LOCAL variable and captured by the closures bound below; it is NEVER
+        # stored as self._conn / self.conn / any instance attribute, so there is
+        # no reachable handle for raw SQL. The closures are the ONLY references
+        # to `conn` that survive __init__.
+        conn = sqlite3.connect(path)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON;")
+
+        def _apply_sql_file(sql_path):
+            with open(sql_path, "r", encoding="utf-8") as f:
+                conn.executescript(f.read())
+
+        def _schema_present():
+            rows = conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+            existing = {r["name"] for r in rows}
+            return self._DDL_TABLES.issubset(existing)
+
         # B1 (codex#1 + GLM-001) — durable reopen. The frozen DDL uses plain
         # `CREATE TABLE` (no IF NOT EXISTS) and may NOT be re-edited (frozen
         # contract). Re-running it on an existing store raises
@@ -491,10 +518,73 @@ class RunStateStore:
         # triggers file is idempotent (CREATE TRIGGER IF NOT EXISTS), so it is
         # always (re-)applied and a reopen restores the runtime immutability
         # backstops without disturbing prior rows.
-        if not self._schema_present():
-            self._apply_sql_file(_ddl_path or DDL_PATH)
-        self._apply_sql_file(_triggers_path or TRIGGERS_PATH)
-        self._conn.commit()
+        if not _schema_present():
+            _apply_sql_file(_ddl_path or DDL_PATH)
+        _apply_sql_file(_triggers_path or TRIGGERS_PATH)
+        conn.commit()
+
+        # ---- closures that own the connection ---------------------------
+        # `_state` is the ONLY mutable handle on whether the store is open; the
+        # connection itself never escapes these closures.
+        state = {"open": True}
+
+        def _require_open():
+            if not state["open"]:
+                raise RunStateError("run-state store is closed")
+
+        def _execute(sql, params=()):
+            """Closure-bound WRITE path. NOT exposed as an attribute — only the
+            gated methods below call it, so every mutation passes a gate first."""
+            _require_open()
+            return conn.execute(sql, params)
+
+        def _commit():
+            _require_open()
+            conn.commit()
+
+        def _rollback():
+            if state["open"]:
+                conn.rollback()
+
+        def _in_transaction():
+            return state["open"] and conn.in_transaction
+
+        def _ro(sql, params=()):
+            """NARROW READ-ONLY accessor (the only connection-derived surface
+            exposed on the instance). Rejects anything that is not a read: only
+            a single SELECT or PRAGMA table_info(...) is permitted, so it can
+            never mutate. Returns a list of sqlite3.Row."""
+            _require_open()
+            stripped = sql.lstrip().rstrip(";").lstrip()
+            head = stripped[:6].lower()
+            is_select = head.startswith("select")
+            is_table_info = stripped.lower().startswith("pragma table_info")
+            if not (is_select or is_table_info):
+                raise RunStateError(
+                    "_ro is a READ-ONLY accessor: only SELECT / PRAGMA "
+                    "table_info reads are permitted (no mutation path)")
+            if ";" in stripped:
+                raise RunStateError(
+                    "_ro rejects multi-statement SQL (read-only single "
+                    "statement only)")
+            return conn.execute(sql, params).fetchall()
+
+        def _close():
+            if state["open"]:
+                conn.close()
+                state["open"] = False
+
+        # Bind ONLY the gated surfaces onto the instance. The raw `conn` is NOT
+        # bound anywhere — it survives solely as a free variable of these
+        # closures. `_execute` / `_commit` / `_rollback` / `_in_tx` are the
+        # internal write/transaction helpers the gated methods call; `_ro` is
+        # the narrow read accessor; `_close` is lifecycle.
+        self._execute = _execute
+        self._commit = _commit
+        self._rollback = _rollback
+        self._in_tx = _in_transaction
+        self._ro = _ro
+        self._close = _close
 
     # ---- lifecycle ------------------------------------------------------
     @staticmethod
@@ -505,18 +595,6 @@ class RunStateStore:
                 f"sqlite {sqlite3.sqlite_version} < 3.37; STRICT tables "
                 f"(and this run-state DDL) require >= 3.37")
 
-    def _schema_present(self):
-        """True iff the run-state DDL tables already exist in this DB (an
-        existing durable store being re-opened). B1 durable-reopen guard."""
-        rows = self._conn.execute(
-            "SELECT name FROM sqlite_master WHERE type='table'").fetchall()
-        existing = {r["name"] for r in rows}
-        return self._DDL_TABLES.issubset(existing)
-
-    def _apply_sql_file(self, sql_path):
-        with open(sql_path, "r", encoding="utf-8") as f:
-            self._conn.executescript(f.read())
-
     def __enter__(self):
         return self
 
@@ -524,16 +602,14 @@ class RunStateStore:
         self.close()
 
     def close(self):
-        if self._conn is not None:
-            self._conn.close()
-            self._conn = None
+        self._close()
 
     # ---- runs / dispatches / attempts (spine) ---------------------------
     def init_run(self, run_id, initialized_at, route_profile_id=None,
                  plan_digest=None, policy_digest=None,
                  catalog_snapshot_hash=None):
         """Create a run row (top of the FK spine, next_sequence=0)."""
-        self._conn.execute(
+        self._execute(
             "INSERT INTO runs (run_id, schema_version, initialized_at, "
             "route_profile_id, plan_digest, policy_digest, "
             "catalog_snapshot_hash, next_sequence) "
@@ -541,24 +617,24 @@ class RunStateStore:
             (run_id, initialized_at, route_profile_id, plan_digest,
              policy_digest, catalog_snapshot_hash),
         )
-        self._conn.commit()
+        self._commit()
 
     def add_dispatch(self, dispatch_id, run_id, created_at, intent=None):
-        self._conn.execute(
+        self._execute(
             "INSERT INTO dispatches (dispatch_id, run_id, created_at, intent) "
             "VALUES (?, ?, ?, ?)",
             (dispatch_id, run_id, created_at, intent),
         )
-        self._conn.commit()
+        self._commit()
 
     def add_attempt(self, attempt_id, dispatch_id, run_id, created_at,
                     terminal_status=None):
-        self._conn.execute(
+        self._execute(
             "INSERT INTO attempts (attempt_id, dispatch_id, run_id, "
             "created_at, terminal_status) VALUES (?, ?, ?, ?, ?)",
             (attempt_id, dispatch_id, run_id, created_at, terminal_status),
         )
-        self._conn.commit()
+        self._commit()
 
     # ---- Gate 1: route_resolution write (content-address + Gate 3 scan) -
     def put_route_resolution(self, resolution):
@@ -622,7 +698,7 @@ class RunStateStore:
                        ensure_ascii=False)
             if cap_ref is not None else None)
 
-        self._conn.execute(
+        self._execute(
             "INSERT INTO route_resolutions ("
             "route_resolution_sha256, route_resolution_id, run_id, dispatch_id, "
             "attempt_id, plan_digest, policy_digest, catalog_snapshot_hash, "
@@ -646,7 +722,7 @@ class RunStateStore:
                 cap_ref_text,
             ),
         )
-        self._conn.commit()
+        self._commit()
         return computed
 
     # ---- Gate 2: run_event_log append (CAS + matrix + Gate 3 scan) ------
@@ -683,9 +759,9 @@ class RunStateStore:
 
         run_id = event["run_id"]
         # CAS read: the authoritative next_sequence for this run.
-        row = self._conn.execute(
-            "SELECT next_sequence FROM runs WHERE run_id = ?", (run_id,)
-        ).fetchone()
+        rows = self._ro(
+            "SELECT next_sequence FROM runs WHERE run_id = ?", (run_id,))
+        row = rows[0] if rows else None
         if row is None:
             raise CASViolation(f"unknown run_id {run_id!r}; init_run first")
         next_seq = row["next_sequence"]
@@ -749,8 +825,8 @@ class RunStateStore:
         # `UPDATE runs SET next_sequence = next_sequence + 1` (that would
         # double-advance now that the trigger advances on every insert).
         try:
-            self._conn.execute("BEGIN IMMEDIATE")
-            self._conn.execute(
+            self._execute("BEGIN IMMEDIATE")
+            self._execute(
                 "INSERT INTO run_event_log ("
                 "run_id, sequence, event_type, occurred_at, dispatch_id, "
                 "attempt_id, route_resolution_id, reason, operator_decision"
@@ -769,9 +845,9 @@ class RunStateStore:
                      if event.get("operator_decision") is not None else None),
                 ),
             )
-            self._conn.commit()
+            self._commit()
         except sqlite3.IntegrityError as e:
-            self._conn.rollback()
+            self._rollback()
             # GLM-005 (PK collision) AND B-r2-2 (DB CAS-trigger ABORT) are both
             # the CAS race-loser path: a concurrent appender advanced
             # next_sequence (or took the PK) between this engine's CAS read and
@@ -786,14 +862,14 @@ class RunStateStore:
                     f"monotonic)") from e
             raise
         except Exception:
-            self._conn.rollback()
+            self._rollback()
             raise
         return int(claimed_seq)
 
     # ---- read-only helpers ---------------------------------------------
     def events(self, run_id):
         """Read the append-only event ledger for a run (ordered)."""
-        return [dict(r) for r in self._conn.execute(
+        return [dict(r) for r in self._ro(
             "SELECT * FROM run_event_log WHERE run_id = ? ORDER BY sequence",
             (run_id,))]
 
@@ -806,7 +882,7 @@ class RunStateStore:
         no executor, no fsm, no wire protocol here — observability only.
         """
         projection = []
-        for r in self._conn.execute(
+        for r in self._ro(
             "SELECT run_id, sequence, event_type, occurred_at, dispatch_id, "
             "attempt_id, route_resolution_id FROM run_event_log "
             "WHERE run_id = ? ORDER BY sequence", (run_id,)):

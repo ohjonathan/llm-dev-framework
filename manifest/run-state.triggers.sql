@@ -105,38 +105,73 @@ BEGIN
 END;
 
 -- ---------------------------------------------------------------------------
--- codex#4 (defense-in-depth) — JSON-text-blob tier-key backstop at the SQL
--- layer. The primary Gate-3 scan (embedded evidence_trust_tier / strict-P3 key
--- + secret scan) runs in the engine, where the canonical normalizer and the
--- secret scanner live; the engine's raw connection is now PRIVATE so the
--- public direct-SQL bypass is removed. As a second wall, these BEFORE INSERT
--- triggers use json_extract to reject the canonical `$.evidence_trust_tier`
--- key embedded at the top level of a JSON-text blob even on a raw INSERT.
--- (json_extract cannot enumerate arbitrary nested / obfuscated keys, so this
--- is a coarse backstop — NOT a replacement for the engine's normalized
--- recursive scan; content-addressing also cannot be computed in SQL.)
+-- codex#4 + codex round-3 (defense-in-depth) — JSON-text-blob tier-key backstop
+-- at the SQL layer, now NESTED-KEY aware. The primary Gate-3 scan (embedded
+-- evidence_trust_tier / strict-P3 / trust_tier key at ANY depth, obfuscation-
+-- normalized + secret scan) runs in the engine, where the canonical normalizer
+-- and the secret scanner live; the engine's connection is now held in a CLOSURE
+-- (genuinely UNREACHABLE — no store._conn), so the engine layer is the sole
+-- write path. These BEFORE INSERT triggers are the DB-LAYER backstop.
+--
+-- Round-1/2 used json_extract($.evidence_trust_tier), which only saw the TOP
+-- LEVEL: a NESTED `{"meta":{"evidenceTrustTier":...}}` slipped past it. codex
+-- round-3 reached the (then-private) connection and persisted exactly such a
+-- nested/obfuscated blob. To close the DB-layer half, we now walk the ENTIRE
+-- key tree with json_tree() and RAISE if ANY key, after a (SQL-limited)
+-- normalization, matches a forbidden token. SQL has no NFKC fold, but we strip
+-- '_'/'-'/'.'/' ' and lowercase so the canonical snake_case AND the camelCase
+-- nested forms codex used (`evidenceTrustTier`, `evidence_trust_tier`,
+-- `evidence trust tier`, `evidence.trust.tier`, `strict_p3_core`, `trustTier`)
+-- all collapse to a skeleton we substring-match. The engine's normalized
+-- recursive scan remains the PRIMARY (it also catches full-width / zero-width /
+-- NFKC variants SQL cannot); this trigger is the nested-key backstop.
+-- (content-addressing still cannot be computed in SQL — sha256 lives only in
+-- the engine, now the sole reachable write path.)
+--
+-- Normalization helper (inline): lower(replace(replace(replace(replace(k,
+-- '_',''),'-',''),'.',''),' ','')) collapses underscores/dashes/dots/spaces and
+-- lowercases. Forbidden skeletons: 'evidencetrusttier', 'strictp3', 'trusttier'
+-- (the same tokens the engine's _FORBIDDEN_KEY_SUBSTRINGS uses).
 -- ---------------------------------------------------------------------------
 CREATE TRIGGER IF NOT EXISTS route_resolutions_blob_no_tier
 BEFORE INSERT ON route_resolutions
-WHEN (NEW.execution_policy IS NOT NULL
-      AND json_valid(NEW.execution_policy)
-      AND json_extract(NEW.execution_policy, '$.evidence_trust_tier') IS NOT NULL)
-   OR (NEW.capability_record_ref IS NOT NULL
-       AND json_valid(NEW.capability_record_ref)
-       AND json_extract(NEW.capability_record_ref, '$.evidence_trust_tier') IS NOT NULL)
+WHEN (NEW.execution_policy IS NOT NULL AND json_valid(NEW.execution_policy)
+      AND EXISTS (
+        SELECT 1 FROM json_tree(NEW.execution_policy)
+        WHERE json_tree.key IS NOT NULL
+          AND (
+            instr(lower(replace(replace(replace(replace(json_tree.key,'_',''),'-',''),'.',''),' ','')), 'evidencetrusttier') > 0
+            OR instr(lower(replace(replace(replace(replace(json_tree.key,'_',''),'-',''),'.',''),' ','')), 'strictp3') > 0
+            OR instr(lower(replace(replace(replace(replace(json_tree.key,'_',''),'-',''),'.',''),' ','')), 'trusttier') > 0
+          )))
+   OR (NEW.capability_record_ref IS NOT NULL AND json_valid(NEW.capability_record_ref)
+       AND EXISTS (
+        SELECT 1 FROM json_tree(NEW.capability_record_ref)
+        WHERE json_tree.key IS NOT NULL
+          AND (
+            instr(lower(replace(replace(replace(replace(json_tree.key,'_',''),'-',''),'.',''),' ','')), 'evidencetrusttier') > 0
+            OR instr(lower(replace(replace(replace(replace(json_tree.key,'_',''),'-',''),'.',''),' ','')), 'strictp3') > 0
+            OR instr(lower(replace(replace(replace(replace(json_tree.key,'_',''),'-',''),'.',''),' ','')), 'trusttier') > 0
+          )))
 BEGIN
   SELECT RAISE(ABORT,
-    'two-ledger wall: route_resolution JSON blob must not embed evidence_trust_tier (run-state carries no trust tier)');
+    'two-ledger wall: route_resolution JSON blob must not embed a trust-tier / strict-P3 key at ANY depth (run-state carries no trust tier)');
 END;
 
 CREATE TRIGGER IF NOT EXISTS run_event_log_blob_no_tier
 BEFORE INSERT ON run_event_log
-WHEN NEW.operator_decision IS NOT NULL
-     AND json_valid(NEW.operator_decision)
-     AND json_extract(NEW.operator_decision, '$.evidence_trust_tier') IS NOT NULL
+WHEN NEW.operator_decision IS NOT NULL AND json_valid(NEW.operator_decision)
+     AND EXISTS (
+        SELECT 1 FROM json_tree(NEW.operator_decision)
+        WHERE json_tree.key IS NOT NULL
+          AND (
+            instr(lower(replace(replace(replace(replace(json_tree.key,'_',''),'-',''),'.',''),' ','')), 'evidencetrusttier') > 0
+            OR instr(lower(replace(replace(replace(replace(json_tree.key,'_',''),'-',''),'.',''),' ','')), 'strictp3') > 0
+            OR instr(lower(replace(replace(replace(replace(json_tree.key,'_',''),'-',''),'.',''),' ','')), 'trusttier') > 0
+          ))
 BEGIN
   SELECT RAISE(ABORT,
-    'two-ledger wall: operator_decision JSON blob must not embed evidence_trust_tier (run-state carries no trust tier)');
+    'two-ledger wall: operator_decision JSON blob must not embed a trust-tier / strict-P3 key at ANY depth (run-state carries no trust tier)');
 END;
 
 -- ---------------------------------------------------------------------------
