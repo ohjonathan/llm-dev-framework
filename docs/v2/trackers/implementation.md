@@ -224,6 +224,34 @@ ledgers were accepted; zero triggers). These MUST clear before **any Wave-1 cont
    redaction false-positive) unblocks the 3rd (`glm`/neuralwatt); #109 additionally blocks a full
    `verify-all.sh`. (W0-L3 already cleared Concur 3/3.)
 
+## Wave 1 — Build Closure (2026-06-27)
+
+Eight slices built against the W0-frozen contracts on `v2/wave-1-integration` (PR
+#118). Cross-provider boards: codex (adversarial) + gemini-via-AGY (alignment) +
+attested-glm (peer/verifier); author family `anthropic` excluded. Full §9 closure
+report: `docs/v2/handoffs/2026-06-27_wave-1-closure-report.md`.
+
+| Slice | Issue | Board | Closure | Merge SHA |
+|---|---|---|---|---|
+| `V2-C1` run-state store | — | A (B.1+D.2+D.5, 3-family) | **strict-P3 certified** (`strict_p3_review_complete` + D.6 gate OK) | pending merge |
+| `V2-C2` coverage gate | #86 | B (B.1+D.2+D.5, 3-family) | **strict-P3 certified** | pending merge |
+| `V2-RP-2` W0-L3 conformance (T7′) | #113 | D (B.1+D.2+D.5, 3-family) | **strict-P3 certified** | pending merge |
+| `V2-RP-4` route-profile hygiene (T8) | #108 | D (B.1+D.2+D.5, 3-family) | **strict-P3 certified** | pending merge |
+| `V2-I91` comment-aware gate | #91 | F (B.1+D.2+D.5, 3-family) | **strict-P3 certified** | pending merge |
+| `V2-I92` stdin detachment | #92 | C (Phase U, pre-I92 wrapper) | merged at quiescence + smoke OK | in integration |
+| `V2-RP-1b` first-run setup | — | light track | D.6 gate OK (non-strict) | in integration |
+| `V2-I90` retro_shaped class | #90 | light track | D.6 gate OK (non-strict) | in integration |
+| `V2-I66` signed-provenance RFC | #66 | light/docs | D.6 gate OK (design-only) | in integration |
+
+- **D.6:** all 8 clear D.6 (`verify-d6-gate.sh`; strict-P3 variant for the 5 boarded slices).
+- **verify-all:** green on the deterministic subset (sole non-green = the operator-local
+  `model-routing-neuralwatt-opencode-live-probe.py`, a live network probe returning a transient
+  upstream `server-5xx`; skips in credential-free CI).
+- **W0-L1/L2 strict-P3 re-adjudication (done-criterion #7):** **deferred** — the W0-L1/L2 boards
+  remain codex-only; a real ≥3-family board needs the attested-glm endpoint, which is presently
+  returning `server-5xx`. To run when the endpoint recovers; gates Wave-2 start.
+- **Merge:** surfaced for user authorization; never auto-merged.
+
 ## Dependency Lanes
 
 ### Lane A: Route Planner
