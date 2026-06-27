@@ -27,9 +27,27 @@
 #       [--no-agents]                   # skip AGENTS.md block insertion
 #       [--force]                       # overwrite config + wrapper + re-pin
 #
+# First-run route-profile setup (RP-1b / RPUX-1b) — populates
+# .llm-dev/routes.yaml, the operator-owned route profile:
+#       [--setup-routes]                # also run first-run route setup
+#       [--non-interactive]             # never prompt; use flags/env/defaults
+#       [--enabled-family <claude|...>] # repeatable; default: claude
+#       [--profile-id <token>]          # default: adopter-default
+#       [--operator-id <id>]            # created_by.id; default: local-operator
+#   env LLMDEV_SETUP_UPDATED_AT=<ts>    # frozen updated_at (RFC3339 Z); the only
+#                                       # non-deterministic input is pinned here so
+#                                       # the non-interactive path is reproducible
+#                                       # (SC-7: same inputs -> byte-identical).
+#
+# RP-1b SCOPE (hard boundary): setup ONLY emits and schema-validates the
+# route profile. It performs ZERO dispatch-time resolution — no route
+# traversal, no eligibility computation, no model dispatch. Resolution is
+# RP-3's job, not setup's.
+#
 # Exit codes:
 #   0 — install or no-op succeeded
-#   1 — install failed (target not a git repo, missing source, etc.)
+#   1 — install failed (target not a git repo, missing source, invalid
+#       generated routes.yaml, etc.)
 #   2 — required dependency missing (git)
 
 set -euo pipefail
@@ -45,10 +63,18 @@ usage() {
 usage:
   install-adopter.sh [--target <path>] [--repo-url <url>] [--ref <ref>]
                      [--from <local-fw-path>] [--manifest-dir <relpath>]
-                     [--no-agents] [--force] [-h|--help]
+                     [--no-agents] [--force]
+                     [--setup-routes [--non-interactive]
+                                     [--enabled-family <family>]...
+                                     [--profile-id <token>]
+                                     [--operator-id <id>]]
+                     [-h|--help]
 
-Bootstraps llm-dev-framework into an adopter repo. See the script
-header for option semantics. Default target is $PWD.
+Bootstraps llm-dev-framework into an adopter repo. With --setup-routes,
+also runs first-run route-profile setup that writes (and schema-validates)
+.llm-dev/routes.yaml. Setup emits/validates the profile only; it performs
+ZERO dispatch-time resolution. See the script header for option semantics.
+Default target is $PWD.
 USAGE
 }
 
@@ -76,6 +102,11 @@ from_path=""
 manifest_dir=""
 install_agents=1
 force=0
+setup_routes_flag=0
+non_interactive=0
+profile_id=""
+operator_id=""
+enabled_families=()
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -99,6 +130,21 @@ while [[ $# -gt 0 ]]; do
       ;;
     --force)
       force=1
+      ;;
+    --setup-routes)
+      setup_routes_flag=1
+      ;;
+    --non-interactive)
+      non_interactive=1
+      ;;
+    --enabled-family)
+      shift; enabled_families+=("${1:-}")
+      ;;
+    --profile-id)
+      shift; profile_id="${1:-}"
+      ;;
+    --operator-id)
+      shift; operator_id="${1:-}"
       ;;
     -h|--help)
       usage; exit 0
@@ -328,6 +374,212 @@ if [[ "$install_agents" -eq 1 ]]; then
   bash "$wrapper_path" agents install
 else
   info "AGENTS.md block skipped (--no-agents)"
+fi
+
+# ---------------------------------------------------------------------------
+# 4b. First-run route-profile setup (RP-1b / RPUX-1b)
+#
+# Populates .llm-dev/routes.yaml — the operator-owned route profile — with
+# either an interactive prompt flow or a deterministic non-interactive path
+# (flags/env, for CI and fixtures). The generated profile is validated
+# against the FROZEN manifest/route-profile.schema.yaml.
+#
+# SCOPE WALL (RP-1b): this function ONLY emits and validates the profile.
+# It does NOT resolve a route, traverse route_order, compute eligibility,
+# or dispatch a model. There is intentionally no call to any dispatch /
+# resolve / eligibility script anywhere in this file. Route resolution is
+# RP-3; capability assessment is RP-2; neither runs at setup time.
+# ---------------------------------------------------------------------------
+
+# Per-family route stanza for the generated profile. Emits a conservative,
+# auto-policy, halt-and-ask, provider-egress route keyed deterministically
+# off the family token so the same family always yields byte-identical YAML.
+# These are first-party-native defaults; the operator edits routes.yaml
+# afterward to add pins, connectors, or extra routes.
+emit_family_route() {
+  local fam="$1"
+  local route_id serving_provider execution_cli wire_protocol cred_env public_url label hash
+  case "$fam" in
+    claude)
+      serving_provider="anthropic"; execution_cli="claude"; wire_protocol="anthropic-native"
+      cred_env="ANTHROPIC_API_KEY"; public_url="https://api.anthropic.com"; label="anthropic" ;;
+    gemini)
+      serving_provider="google"; execution_cli="gemini"; wire_protocol="gemini-native"
+      cred_env="GEMINI_API_KEY"; public_url="https://generativelanguage.googleapis.com"; label="google" ;;
+    codex|gpt)
+      serving_provider="openai"; execution_cli="$fam"; wire_protocol="openai-native"
+      cred_env="OPENAI_API_KEY"; public_url="https://api.openai.com"; label="openai" ;;
+    qwen)
+      serving_provider="alibaba"; execution_cli="qwen"; wire_protocol="openai-compatible"
+      cred_env="DASHSCOPE_API_KEY"; public_url="https://dashscope.aliyuncs.com"; label="alibaba" ;;
+    glm)
+      serving_provider="zhipu"; execution_cli="glm"; wire_protocol="openai-compatible"
+      cred_env="ZHIPUAI_API_KEY"; public_url="https://open.bigmodel.cn"; label="zhipu" ;;
+    kimi)
+      serving_provider="moonshot"; execution_cli="kimi"; wire_protocol="openai-compatible"
+      cred_env="MOONSHOT_API_KEY"; public_url="https://api.moonshot.cn"; label="moonshot" ;;
+    *)
+      die "setup-routes: unsupported family '$fam' (must be one of: claude gemini codex gpt qwen glm kimi)" ;;
+  esac
+  route_id="${fam}-native"
+  # Deterministic placeholder audit hash: stable per (family,label), never a secret.
+  hash="$(printf 'route-profile:%s:%s' "$fam" "$label" | shasum -a 256 | awk '{print $1}')"
+  cat <<ROUTE
+  - route_id: $route_id
+    family: $fam
+    serving_provider: $serving_provider
+    execution_cli: $execution_cli
+    wire_protocol: $wire_protocol
+    model_policy:
+      mode: auto
+    failure_policy:
+      mode: halt-and-ask
+      cross_family_boundary: forbid
+      cross_provider_boundary: forbid
+      cross_trust_boundary: forbid
+    credential_refs:
+      env:
+        - name: $cred_env
+    endpoint_origin:
+      mode: public
+      label: $label
+      hash: sha256:$hash
+      public_url: $public_url
+    execution_risk:
+      workspace_access: read-only
+      network_access: provider-egress
+      shell_permissions: none
+      secret_path_access: env-refs-only
+      sandbox_policy: host-default
+ROUTE
+}
+
+# Generate the full routes.yaml body to stdout from resolved inputs.
+# Pure function of its arguments + the LLMDEV_SETUP_UPDATED_AT env var:
+# no clock reads, no randomness, no network — same inputs => identical bytes.
+generate_routes_yaml() {
+  local prof_id="$1" op_id="$2" updated_at="$3"; shift 3
+  local families=("$@")
+  printf '%s\n' "# .llm-dev/routes.yaml — operator-owned route profile."
+  printf '%s\n' "# Generated by install-adopter.sh --setup-routes (RP-1b first-run setup)."
+  printf '%s\n' "# Edit freely: add pins, connector routes, or role/phase preferences."
+  printf '%s\n' "schema_version: 1"
+  printf 'profile_id: %s\n' "$prof_id"
+  printf '%s\n' "created_by:"
+  printf '%s\n' "  actor_type: operator"
+  printf '  id: %s\n' "$op_id"
+  printf 'updated_at: %s\n' "$updated_at"
+  printf '%s\n' "enabled_families:"
+  local fam
+  for fam in "${families[@]}"; do
+    printf '  - %s\n' "$fam"
+  done
+  printf '%s\n' "routes:"
+  for fam in "${families[@]}"; do
+    emit_family_route "$fam"
+  done
+  printf '%s\n' "preferences:"
+  printf '%s\n' "  family_defaults:"
+  for fam in "${families[@]}"; do
+    printf '    - family: %s\n' "$fam"
+    printf '%s\n' "      route_order:"
+    printf '        - %s-native\n' "$fam"
+  done
+}
+
+setup_routes() {
+  local routes_path="$target_root/.llm-dev/routes.yaml"
+
+  # Idempotency: never clobber an existing profile unless --force.
+  if [[ -e "$routes_path" && "$force" -eq 0 ]]; then
+    info "routes setup: kept $routes_path (already present; pass --force to regenerate)"
+    return 0
+  fi
+
+  # Resolve inputs. Interactive mode prompts only for the values not already
+  # supplied by flags; non-interactive mode uses flags/env/defaults and never
+  # reads stdin. A non-TTY stdin is treated as non-interactive (CI safety).
+  local prof_id="$profile_id" op_id="$operator_id"
+  # Copy the (possibly empty) flag-provided family list. The guarded
+  # expansion is required under `set -u` with macOS bash 3.2, where an
+  # empty-array `[@]` expansion is treated as unbound.
+  local families=()
+  if [[ "${#enabled_families[@]}" -gt 0 ]]; then
+    families=("${enabled_families[@]}")
+  fi
+  local interactive=1
+  if [[ "$non_interactive" -eq 1 || ! -t 0 ]]; then
+    interactive=0
+  fi
+
+  if [[ "$interactive" -eq 1 ]]; then
+    info "routes setup: first-run interactive route-profile setup"
+    if [[ -z "$prof_id" ]]; then
+      read -r -p "  profile_id [adopter-default]: " prof_id || true
+    fi
+    if [[ -z "$op_id" ]]; then
+      read -r -p "  operator id [local-operator]: " op_id || true
+    fi
+    if [[ "${#families[@]}" -eq 0 ]]; then
+      local fam_line
+      read -r -p "  enabled families (space-separated) [claude]: " fam_line || true
+      if [[ -n "$fam_line" ]]; then
+        # shellcheck disable=SC2206  # intentional word-split on user input
+        families=($fam_line)
+      fi
+    fi
+  fi
+
+  # Defaults (identical for interactive-empty and non-interactive paths).
+  [[ -n "$prof_id" ]] || prof_id="adopter-default"
+  [[ -n "$op_id" ]] || op_id="local-operator"
+  if [[ "${#families[@]}" -eq 0 ]]; then
+    families=("claude")
+  fi
+
+  # The ONLY non-deterministic input is the timestamp. Pin it via env so the
+  # non-interactive path is reproducible (SC-7). When unset, fall back to the
+  # current UTC time (real installs); CI/fixtures always set it.
+  local updated_at="${LLMDEV_SETUP_UPDATED_AT:-}"
+  if [[ -z "$updated_at" ]]; then
+    updated_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  fi
+
+  # Atomically write the generated profile. The temp file keeps a `.yaml`
+  # suffix so check-jsonschema infers YAML (it format-detects by extension;
+  # a bare mktemp name would be parsed as JSON and fail). We mint the temp
+  # under a private dir and clean the whole dir on exit.
+  local tmp_dir tmp
+  tmp_dir="$(mktemp -d)"
+  tmp="$tmp_dir/routes.yaml"
+  _setup_routes_tmp="$tmp_dir"
+  trap 'rm -rf "${_setup_routes_tmp:-}"' EXIT
+  generate_routes_yaml "$prof_id" "$op_id" "$updated_at" "${families[@]}" > "$tmp"
+
+  # Validate the GENERATED profile against the FROZEN schema before committing
+  # it to the adopter tree. Invalid output is a hard failure (exit 1) — we
+  # never leave a malformed routes.yaml behind.
+  local verifier="$fw_source/scripts/verify-route-profile.sh"
+  if [[ -x "$verifier" ]] || [[ -f "$verifier" ]]; then
+    if ! bash "$verifier" "$tmp" >/dev/null 2>&1; then
+      # Re-run without suppression so the operator sees the diagnostics.
+      bash "$verifier" "$tmp" >&2 || true
+      rm -rf "$tmp_dir"; _setup_routes_tmp=""
+      die "routes setup: generated routes.yaml failed schema/semantic validation (not written)"
+    fi
+  else
+    info "routes setup: verify-route-profile.sh unavailable; skipping post-generation validation"
+  fi
+
+  mv "$tmp" "$routes_path"
+  rm -rf "$tmp_dir"
+  _setup_routes_tmp=""
+  info "routes setup: wrote ${routes_path#"$target_root"/} (families: ${families[*]})"
+  info "routes setup: emit/validate only — zero dispatch-time resolution performed"
+}
+
+if [[ "$setup_routes_flag" -eq 1 ]]; then
+  setup_routes
 fi
 
 # ---------------------------------------------------------------------------
