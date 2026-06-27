@@ -392,6 +392,13 @@ coverage_gate() {
   # (recompute+verify reviewed_tree_digest/review_scope_digest binding; reject
   # empty governed scope). The regression fixture keys its pre-fix baseline on
   # the ABSENCE of this marker.
+  # C2-D4-R2-FIX-B4: stable sentinel — the D.4 ROUND-2 fix that closes codex
+  # blocker B4 (path_coverage VERIFICATION, not mere presence): every governed
+  # code FILE must have a path_coverage entry with reviewed:true; a governed
+  # path absent OR reviewed:false denies, and the §1.1 unique-by-path invariant
+  # is enforced. The B4 regression fixture keys its pre-fix baseline (the
+  # round-1 gate that HAS B1B2B3 but NOT this marker) on the ABSENCE of this
+  # marker.
   local cov_manifest="$coverage_manifest_path"
 
   # Resolve from frontmatter if not given on the CLI.
@@ -503,6 +510,30 @@ else:
 pc = doc.get("path_coverage")
 emit("path_coverage_present", "1" if isinstance(pc, list) and len(pc) > 0 else "0")
 
+# C2-D4-R2 B4: surface the per-path coverage entries so the gate can VERIFY
+# coverage, not just presence. For each well-formed record emit
+#   pc_entry <reviewed-bit> <path>
+# where <reviewed-bit> is "1" iff reviewed is True. A missing/false/non-bool
+# reviewed becomes "0" and is NOT proof of review per L2 section 1.1. The
+# unique-by-path invariant is enforced here because draft-07 cannot express
+# key-uniqueness: a second record for an already-seen path emits pc_dup so the
+# gate denies. A duplicate path could otherwise mark one governed path both
+# reviewed and unreviewed, defeating gap detection.
+if isinstance(pc, list):
+    seen_paths = set()
+    for entry in pc:
+        if not isinstance(entry, dict):
+            continue
+        p = entry.get("path")
+        if not isinstance(p, str) or not p:
+            continue
+        if p in seen_paths:
+            emit("pc_dup", p)
+            continue
+        seen_paths.add(p)
+        reviewed_bit = "1" if entry.get("reviewed") is True else "0"
+        emit("pc_entry", f"{reviewed_bit}\t{p}")
+
 # §3.2 (B1): distinguish ABSENT coverage_complete (⇒ false ⇒ deny) from an
 # explicit `coverage_complete: true`. Absent must NOT be treated as
 # acceptable just because the live diff is quiet.
@@ -514,7 +545,7 @@ COVPARSE
   # Decode the fixed protocol into bash state.
   local sha_ack_present=0 diff_present=0 govern_present=0 recorded_quiet=0
   local reviewed_treeish="" target_treeish="" self_asserted=0 parse_err=""
-  local path_coverage_present=0 complete_present=0
+  local path_coverage_present=0 complete_present=0 pc_dup_found=0
   local claimed_reviewed_tree_digest="" claimed_review_scope_digest=""
   local -a includes=() excludes=()
   local key val
@@ -534,6 +565,7 @@ COVPARSE
       include) includes+=("$val") ;;
       exclude) excludes+=("$val") ;;
       self_asserted_complete) self_asserted="$val" ;;
+      pc_dup) pc_dup_found=1 ;;
     esac
   done <<<"$parsed"
 
@@ -576,6 +608,14 @@ COVPARSE
     echo "verify-d6-gate: coverage DENIED — path_coverage absent ⇒ no path proven reviewed (fail-closed, L2 §3.2)" >&2
     return 1
   fi
+  # C2-D4-R2 (B4): §1.1 unique-by-`path` invariant. A duplicate path could mark
+  # one governed path both reviewed and unreviewed in the same manifest,
+  # defeating gap detection — draft-07 can't express key-uniqueness, so the
+  # verifier MUST enforce it. Deny on any duplicate path.
+  if [[ "$pc_dup_found" == "1" ]]; then
+    echo "verify-d6-gate: coverage DENIED — path_coverage carries a duplicate path (§1.1 unique-by-path invariant violated)" >&2
+    return 1
+  fi
   if [[ "$diff_present" != "1" || -z "$reviewed_treeish" || -z "$target_treeish" ]]; then
     echo "verify-d6-gate: coverage DENIED — diff_quiet_predicate / tree endpoints absent ⇒ coverage gap (fail-closed, L2 §3.2)" >&2
     return 1
@@ -611,6 +651,16 @@ COVPARSE
   local p
   for p in "${includes[@]}"; do pathspec_args+=("$p"); done
   for p in "${excludes[@]}"; do pathspec_args+=("$p"); done
+
+  # C2-D4-R2 (B4): the repo's canonical EMPTY-TREE OID (object-format aware —
+  # SHA-1 or SHA-256), used below to enumerate the governed FILE set as a diff
+  # of the empty tree against the reviewed tree. Computed from git, not a
+  # hard-coded SHA-1 constant, so it is correct for SHA-256 repos too.
+  local EMPTY_TREE_OID
+  if ! EMPTY_TREE_OID="$(git hash-object -t tree /dev/null 2>/dev/null)"; then
+    echo "verify-d6-gate: coverage DENIED — could not resolve the canonical empty-tree OID for governed-file enumeration" >&2
+    return 1
+  fi
 
   # §7.1 (B3): VERIFY the tree/scope digest binding instead of trusting the
   # manifest's claimed digests. We RECOMPUTE, from live git + the declared
@@ -787,6 +837,86 @@ B3PY
   fi
   if [[ "$recomputed_scope_digest" != "$claimed_review_scope_digest" ]]; then
     echo "verify-d6-gate: coverage DENIED — review_scope_digest binding FORGED: manifest claims $claimed_review_scope_digest but recomputes $recomputed_scope_digest (L2 §7.1)" >&2
+    return 1
+  fi
+
+  # --- C2-D4-R2 (B4): VERIFY per-path coverage, not just presence -----------
+  # The pre-fix gate reduced path_coverage to a "non-empty list present" bit,
+  # so a manifest whose path_coverage was [{path: <governed>, reviewed: false}]
+  # — or that simply omitted a governed path — still closed strict D.6. That is
+  # NOT proof the board reviewed the governed code (L2 §1.1, §3.2). Here we
+  # require that EVERY governed code path has a path_coverage entry with
+  # `reviewed: true`. Any governed path ABSENT from path_coverage, or present
+  # with `reviewed: false`, is a coverage gap ⇒ deny.
+  #
+  # Governed-FILE enumeration: we enumerate the governed code FILES present in
+  # the reviewed tree with the SAME pathspec semantics the §4 diff-quiet
+  # predicate uses — i.e. `git diff` over the include/exclude `pathspec_args`,
+  # NOT the §7.1 ls-tree listing. (ls-tree treats a `dir/**` include literally
+  # and would under-enumerate to the single `dir` tree node, whereas `git diff`
+  # — the predicate that DEFINES coverage — expands it to every file under the
+  # scope. The two must agree on WHAT is governed, so coverage is checked over
+  # the diff's file set.) We diff the canonical EMPTY tree against the reviewed
+  # tree, which lists exactly the governed FILES present in the reviewed tree
+  # (every file is an "add" relative to the empty tree); exclude magic is
+  # honored natively by git. `-z` keeps arbitrary path bytes intact. No eval.
+  local b4_gov b4_parsed b4_out
+  b4_gov="$(mktemp "${TMPDIR:-/tmp}/c2-b4gov-XXXXXX")"
+  if ! git diff --name-only -z "$EMPTY_TREE_OID" "$reviewed_treeish" -- "${pathspec_args[@]}" >"$b4_gov" 2>/dev/null; then
+    rm -f "$b4_gov"
+    echo "verify-d6-gate: coverage DENIED — could not enumerate governed code files over the reviewed tree $reviewed_treeish (L2 §1.1)" >&2
+    return 1
+  fi
+  # The reviewed:true path set is recovered DIRECTLY from the COVPARSE protocol
+  # output (`$parsed`) by the python reader — NOT from a bash variable, because
+  # bash silently DROPS NUL bytes from variables (which would run all paths
+  # together and defeat the per-path comparison). The reader reads the governed
+  # FILE set (NUL-delimited git output) and the COVPARSE lines (LF-delimited
+  # `pc_entry\t<bit>\t<path>` records) as argv FILES (the heredoc owns stdin),
+  # compares them, and prints the first uncovered governed file or empty. We
+  # redirect to a temp file rather than capture via $() — bash 3.2's
+  # command-substitution parser mis-scans a heredoc containing unbalanced parens
+  # (same pattern as B3PY above).
+  b4_parsed="$(mktemp "${TMPDIR:-/tmp}/c2-b4parsed-XXXXXX")"
+  b4_out="$(mktemp "${TMPDIR:-/tmp}/c2-b4out-XXXXXX")"
+  printf '%s\n' "$parsed" >"$b4_parsed"
+  python3 - "$b4_gov" "$b4_parsed" >"$b4_out" 2>/dev/null <<'B4PY'
+import sys
+with open(sys.argv[1], "rb") as f:
+    governed = [p for p in f.read().split(b"\x00") if p]
+# Recover the reviewed:true path set from the COVPARSE `pc_entry` lines:
+#   pc_entry \t <reviewed-bit> \t <path>
+# Only reviewed-bit == "1" counts; <path> may itself contain tabs, so split at
+# most twice and keep the remainder verbatim. (path bytes are UTF-8 from YAML.)
+reviewed = set()
+with open(sys.argv[2], "rb") as f:
+    for raw in f.read().split(b"\n"):
+        if not raw.startswith(b"pc_entry\t"):
+            continue
+        parts = raw.split(b"\t", 2)
+        if len(parts) == 3 and parts[1] == b"1" and parts[2]:
+            reviewed.add(parts[2])
+# A governed file proves reviewed ONLY if it has a reviewed:true path_coverage
+# entry. Absent OR reviewed:false ⇒ first uncovered file reported ⇒ deny.
+# An empty governed FILE set is itself a coverage gap (nothing proven reviewed):
+# emit a sentinel so the gate denies rather than vacuously passing.
+if not governed:
+    sys.stdout.write("\t__EMPTY_GOVERNED_SET__")
+else:
+    for p in governed:
+        if p not in reviewed:
+            sys.stdout.write(p.decode("utf-8", "replace"))
+            break
+B4PY
+  local uncovered
+  uncovered="$(cat "$b4_out")"
+  rm -f "$b4_gov" "$b4_parsed" "$b4_out"
+  if [[ "$uncovered" == $'\t__EMPTY_GOVERNED_SET__' ]]; then
+    echo "verify-d6-gate: coverage DENIED — governed code FILE set is empty over the reviewed tree $reviewed_treeish (no path proven reviewed, L2 §1.1/§3.2)" >&2
+    return 1
+  fi
+  if [[ -n "$uncovered" ]]; then
+    echo "verify-d6-gate: coverage DENIED — governed code path '$uncovered' is not proven reviewed (absent from path_coverage OR reviewed:false ⇒ coverage gap, L2 §1.1/§3.2)" >&2
     return 1
   fi
 

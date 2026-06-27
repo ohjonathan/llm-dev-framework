@@ -74,9 +74,69 @@ if ! git -C "$bundle" show "$v1_ref:scripts/verify-d6-gate.sh" >"$tmp_v1" 2>/dev
   echo "SKIP v2-c2-coverage-blocker-regressions: cannot retrieve pre-fix gate ($v1_ref)" >&2; exit 2
 fi
 
+# C2-D4-R2 (B4): a SECOND pre-fix baseline for the B4 repros — the most recent
+# committed gate that ALREADY carries the round-1 D.4 fix (C2-D4-BLOCKER-FIX-
+# B1B2B3) but does NOT yet carry the round-2 B4 marker (C2-D4-R2-FIX-B4). This
+# is the gate that closed B1/B2/B3 yet still reduced path_coverage to a mere
+# presence bit — so a reviewed:false / missing-path manifest STILL closed D.6
+# under it (the codex round-2 hole). Keying B4's pre-fix baseline on this gate
+# proves the B4 fix is load-bearing on top of round-1 (not vacuously inherited
+# from the older B1 path_coverage-presence check).
+tmp_v1_b4="$bundle/scripts/.verify-d6-gate.v1-b4-regress.$$.sh"
+trap 'rm -f "$tmp_v1" "$tmp_v1_b4"' EXIT
+v1_b4_ref=""
+for ref in $(git -C "$bundle" rev-list HEAD -- scripts/verify-d6-gate.sh 2>/dev/null); do
+  blob="$(git -C "$bundle" show "$ref:scripts/verify-d6-gate.sh" 2>/dev/null)" || continue
+  if grep -q 'C2-D4-BLOCKER-FIX-B1B2B3' <<<"$blob" \
+     && ! grep -q 'C2-D4-R2-FIX-B4' <<<"$blob"; then
+    v1_b4_ref="$ref"; break
+  fi
+done
+b4_enabled=1
+if [[ -z "$v1_b4_ref" ]]; then
+  echo "  (no round-1 (B1B2B3, pre-B4) gate baseline in history — B4 repros will SKIP)" >&2
+  b4_enabled=0
+elif ! git -C "$bundle" show "$v1_b4_ref:scripts/verify-d6-gate.sh" >"$tmp_v1_b4" 2>/dev/null; then
+  echo "  (cannot retrieve round-1 pre-B4 gate ($v1_b4_ref) — B4 repros will SKIP)" >&2
+  b4_enabled=0
+fi
+
 head_tree="$(git -C "$bundle" rev-parse 'HEAD^{tree}')"
 head_commit="$(git -C "$bundle" rev-parse HEAD)"
 empty_tree_digest="sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+empty_tree_oid="$(git -C "$bundle" hash-object -t tree /dev/null)"
+
+# C2-D4-R2 (B4): emit a COMPLETE `reviewed: true` path_coverage block over the
+# governed scripts/** scope, enumerated with the SAME pathspec semantics the
+# gate's B4 check uses (a `git diff` of the empty tree vs HEAD over the
+# include/exclude pathspec). Used to build the fully-covered (PASS) repro and,
+# minus one entry, the missing-path (DENY) repro.
+emit_full_pc() {
+  echo "path_coverage:"
+  git -C "$bundle" diff --name-only -z "$empty_tree_oid" "$head_tree" \
+      -- "scripts/**" ":(exclude)docs/**" ":(exclude)review-board/**" \
+    | while IFS= read -r -d '' f; do
+        printf '  - path: "%s"\n    reviewed: true\n' "$f"
+      done
+}
+# Same, but FLIP one governed file to reviewed:false (B4a) or DROP it (B4b).
+# arg1: mode (false|drop), arg2: the governed path to target.
+emit_pc_minus_one() {
+  local mode="$1" target_path="$2"
+  echo "path_coverage:"
+  git -C "$bundle" diff --name-only -z "$empty_tree_oid" "$head_tree" \
+      -- "scripts/**" ":(exclude)docs/**" ":(exclude)review-board/**" \
+    | while IFS= read -r -d '' f; do
+        if [[ "$f" == "$target_path" ]]; then
+          case "$mode" in
+            false) printf '  - path: "%s"\n    reviewed: false\n' "$f" ;;
+            drop)  : ;;  # omit this governed path entirely
+          esac
+        else
+          printf '  - path: "%s"\n    reviewed: true\n' "$f"
+        fi
+      done
+}
 
 # Compute the REAL §7.1 digests for the scripts/** governed scope over the
 # live HEAD tree (mirrors the gate: ls-tree includes-only + exclude
@@ -270,8 +330,102 @@ diff_quiet_predicate:
 coverage_complete: true
 YAML
 
+# --- C2-D4-R2 (B4) repros ------------------------------------------------
+# These carry REAL §7.1 digests and a (near-)complete path_coverage so they
+# pass B1/B2/B3 and isolate the path_coverage VERIFICATION hole. The governed
+# scope is scripts/** (many files); the gate now requires EVERY governed file
+# to be reviewed:true.
+b4_target="scripts/verify-d6-gate.sh"   # a real governed file under scripts/**
+
+# B4a — a governed path is present with reviewed:false (codex round-2 repro):
+#   path_coverage[scripts/verify-d6-gate.sh].reviewed = false ⇒ NOT proof of
+#   review ⇒ deny. (All other governed files reviewed:true, to isolate B4a.)
+{
+  cat <<YAML
+schema_version: 1
+run_id: c2-regress-b4a
+review_round: 1
+deliverable_id: lifecycle-strict-happy-fixture
+reviewed_tree_digest: "$tree_digest"
+review_scope_digest: "$scope_digest"
+base_tree_digest: "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+pathspec_version: coverage-pathspec-v1
+governed_code_pathspec:
+  pathspec_version: coverage-pathspec-v1
+  include: ["scripts/**"]
+  exclude: [":(exclude)docs/**", ":(exclude)review-board/**"]
+YAML
+  emit_pc_minus_one false "$b4_target"
+  cat <<YAML
+diff_quiet_predicate:
+  reviewed_treeish: "$head_tree"
+  target_treeish: "$head_tree"
+  pathspec_version: coverage-pathspec-v1
+  quiet: true
+coverage_complete: true
+YAML
+} >"$work/b4a.yaml"
+
+# B4b — a governed path is MISSING from path_coverage entirely ⇒ deny.
+#   (scripts/verify-d6-gate.sh dropped; all other governed files reviewed:true.)
+{
+  cat <<YAML
+schema_version: 1
+run_id: c2-regress-b4b
+review_round: 1
+deliverable_id: lifecycle-strict-happy-fixture
+reviewed_tree_digest: "$tree_digest"
+review_scope_digest: "$scope_digest"
+base_tree_digest: "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+pathspec_version: coverage-pathspec-v1
+governed_code_pathspec:
+  pathspec_version: coverage-pathspec-v1
+  include: ["scripts/**"]
+  exclude: [":(exclude)docs/**", ":(exclude)review-board/**"]
+YAML
+  emit_pc_minus_one drop "$b4_target"
+  cat <<YAML
+diff_quiet_predicate:
+  reviewed_treeish: "$head_tree"
+  target_treeish: "$head_tree"
+  pathspec_version: coverage-pathspec-v1
+  quiet: true
+coverage_complete: true
+YAML
+} >"$work/b4b.yaml"
+
+# B4c — ALL governed paths reviewed:true + matching tree ⇒ PASS (post-fix).
+#   The positive control: the fix denies gaps WITHOUT denying a fully-covered,
+#   quiet, correctly-bound manifest.
+{
+  cat <<YAML
+schema_version: 1
+run_id: c2-regress-b4c
+review_round: 1
+deliverable_id: lifecycle-strict-happy-fixture
+reviewed_tree_digest: "$tree_digest"
+review_scope_digest: "$scope_digest"
+base_tree_digest: "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+pathspec_version: coverage-pathspec-v1
+governed_code_pathspec:
+  pathspec_version: coverage-pathspec-v1
+  include: ["scripts/**"]
+  exclude: [":(exclude)docs/**", ":(exclude)review-board/**"]
+YAML
+  emit_full_pc
+  cat <<YAML
+diff_quiet_predicate:
+  reviewed_treeish: "$head_tree"
+  target_treeish: "$head_tree"
+  pathspec_version: coverage-pathspec-v1
+  quiet: true
+coverage_complete: true
+YAML
+} >"$work/b4c.yaml"
+
 echo "::: v2-c2-coverage-blocker-regressions :::"
 echo "  v1=pre-fix $v1_ref   v2=working tree (post-fix)"
+echo "  v1_b4=round-1 pre-B4 ${v1_b4_ref:-<none>}"
 echo "  (HEAD tree=$head_tree  HEAD commit=$head_commit)"
 
 # Run the EXACT codex command against a gate.
@@ -307,9 +461,48 @@ check "B2  commit target_treeish"       "$work/b2.yaml"
 check "B3a forged tree/scope digests"   "$work/b3a.yaml"
 check "B3b nonexistent-path empty scope" "$work/b3b.yaml"
 
+# --- C2-D4-R2 (B4) checks ------------------------------------------------
+# check_b4 <label> <manifest>: like check(), but the pre-fix baseline is the
+# ROUND-1 (B1B2B3, pre-B4) gate — it closed B1/B2/B3 yet STILL closed D.6 on a
+# reviewed:false / missing-path manifest (the codex round-2 hole). v1_b4 MUST
+# be 0 (hole present), v2 (working tree) MUST be 1 (closed).
+check_b4() {
+  local label="$1" man="$2"
+  if [[ "$b4_enabled" != "1" ]]; then
+    echo "  SKIP $label  (no round-1 pre-B4 baseline in history)"
+    return
+  fi
+  local v1 v2
+  v1="$(run_gate "$tmp_v1_b4" "$man")"
+  v2="$(run_gate "$v2_gate" "$man")"
+  if [[ "$v1" == "0" && "$v2" == "1" ]]; then
+    echo "  PASS $label  v1(round-1 pre-B4)=$v1 (hole) -> v2(post-fix)=$v2 (DENIED)"
+  elif [[ "$v1" != "0" ]]; then
+    echo "  FAIL $label  vacuous: round-1 gate already denied (v1=$v1); repro does not exercise the B4 hole" >&2
+    fail=1
+  else
+    echo "  FAIL $label  NOT CLOSED: post-fix gate did not deny (v2=$v2, want 1)" >&2
+    fail=1
+  fi
+}
+
+check_b4 "B4a governed path reviewed:false" "$work/b4a.yaml"
+check_b4 "B4b governed path missing from path_coverage" "$work/b4b.yaml"
+
+# B4c — positive control: ALL governed paths reviewed:true + matching tree ⇒
+# the POST-FIX gate must PASS (exit 0). Proves the B4 fix denies gaps WITHOUT
+# over-denying a fully-covered, quiet, correctly-bound manifest.
+b4c_rc="$(run_gate "$v2_gate" "$work/b4c.yaml")"
+if [[ "$b4c_rc" == "0" ]]; then
+  echo "  PASS B4c all-governed-paths reviewed:true  v2(post-fix)=$b4c_rc (PASS — full coverage accepted)"
+else
+  echo "  FAIL B4c all-governed-paths reviewed:true  v2(post-fix)=$b4c_rc (want 0 — full coverage wrongly denied)" >&2
+  fail=1
+fi
+
 if [[ "$fail" -ne 0 ]]; then
   echo "FAIL v2-c2-coverage-blocker-regressions — a Board-B blocker is not closed" >&2
   exit 1
 fi
-echo "PASS v2-c2-coverage-blocker-regressions — B1/B2/B3 closed (pre-fix=0 -> post-fix=1 on every repro)"
+echo "PASS v2-c2-coverage-blocker-regressions — B1/B2/B3/B4 closed (pre-fix=0 -> post-fix=1 on every gap repro; full coverage still passes)"
 exit 0

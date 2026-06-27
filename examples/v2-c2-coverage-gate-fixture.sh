@@ -145,6 +145,30 @@ clean_digests="$(compute_digests "$head_tree" "${clean_scope[@]}")"
 clean_scope_digest="$(printf '%s\n' "$clean_digests" | sed -n '1p')"
 clean_tree_digest="$(printf '%s\n' "$clean_digests" | sed -n '2p')"
 
+# C2-D4-R2 (B4): the gate now VERIFIES that EVERY governed code FILE is
+# reviewed:true in path_coverage (not just that path_coverage is non-empty).
+# Enumerate the governed FILE set with the SAME pathspec semantics the gate
+# uses (a `git diff` of the canonical empty tree vs the reviewed tree over the
+# include/exclude pathspec) and emit a complete `reviewed: true` path_coverage
+# block for the CLEAN manifest. This MIRRORS the gate's B4 enumeration exactly.
+empty_tree_oid="$(git -C "$bundle" hash-object -t tree /dev/null)"
+emit_full_path_coverage() {
+  # args: <tree> <include...> -- <exclude...>  → emits YAML path_coverage block.
+  local tree="$1"; shift
+  local -a inc=() exc=() acc=("inc")
+  local a
+  for a in "$@"; do
+    if [[ "$a" == "--" ]]; then acc=("exc"); continue; fi
+    if [[ "${acc[0]}" == "inc" ]]; then inc+=("$a"); else exc+=("$a"); fi
+  done
+  echo "path_coverage:"
+  git -C "$bundle" diff --name-only -z "$empty_tree_oid" "$tree" -- "${inc[@]}" "${exc[@]}" \
+    | while IFS= read -r -d '' f; do
+        printf '  - path: "%s"\n    reviewed: true\n' "$f"
+      done
+}
+clean_path_coverage="$(emit_full_path_coverage "$head_tree" "scripts/**" -- ":(exclude)docs/**" ":(exclude)review-board/**")"
+
 fail=0
 
 # run_gate <label> <expected_exit> -- <gate args...>
@@ -183,9 +207,7 @@ governed_code_pathspec:
   exclude:
     - ":(exclude)docs/**"
     - ":(exclude)review-board/**"
-path_coverage:
-  - path: "scripts/verify-d6-gate.sh"
-    reviewed: true
+$clean_path_coverage
 diff_quiet_predicate:
   reviewed_treeish: "$head_tree"
   target_treeish: "$head_tree"
