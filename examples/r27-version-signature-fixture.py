@@ -1155,6 +1155,336 @@ def case_probe_term_ignoring_child_hard_killed(tmp: Path, failures: list) -> Non
     )
 
 
+def case_probe_perl_primary_not_gnu_timeout(tmp: Path, failures: list) -> None:
+    """Proof for the 4th-reviewer P1 r2 (#109 reorder) — the perl
+    process-group supervisor must be the PRIMARY timeout path; GNU
+    `timeout`/`gtimeout` must NOT be preferred even when both are present
+    on PATH.
+
+    The earlier selection order was `timeout` > `gtimeout` > `perl`, and
+    the GNU branch ran `timeout <secs> <cmd>` with NO `-k` and NO
+    process-group cleanup. So on ANY host that ships GNU `timeout`/`gtimeout`
+    (Debian/Docker, macOS + coreutils) the UNHARDENED GNU branch was taken
+    and the hardened perl supervisor was bypassed: a child that ignores
+    TERM (`trap "" TERM`) was never hard-killed, so the probe hit an outer
+    cap instead of being bounded (the reviewer reproduced this in a
+    Debian/coreutils Docker container). The fix reorders to perl-first.
+
+    This case stages a FAKE `timeout` AND fake `gtimeout` FIRST on PATH —
+    both write a marker file when invoked and (mimicking the unhardened
+    GNU branch) only TERM the child, so a TERM-ignoring child survives them.
+    A fake `agy` whose `auth status` does `trap "" TERM; sleep 600` is the
+    only failure signal. The assertions prove the reorder:
+      - the fake-timeout marker is ABSENT (neither fake was invoked → the
+        perl supervisor was selected, not the GNU branch),
+      - the probe RETURNS well under the orphan sleep (bounded via perl's
+        hard KILL, not hung on the TERM-only fakes),
+      - no `sleep 600` orphan survives (perl reaped the whole group), and
+      - the timed-out auth probe still records `auth state | UNOBSERVABLE`.
+
+    Precondition: perl must be present (it is the primary path). perl ships
+    on every macOS and essentially every Linux dev host; if it is somehow
+    absent the test SKIPs rather than asserting a vacuous result."""
+    import time
+
+    if subprocess.run(
+        ["bash", "-c", "command -v perl"],
+        capture_output=True, check=False,
+    ).returncode != 0:
+        print("  SKIP probe-perl-primary-not-gnu-timeout (perl absent — the "
+              "perl-primary precondition does not hold on this host)")
+        return
+
+    binary_dir = tmp / "probe-perl-primary"
+    binary_dir.mkdir()
+    marker = tmp / "fake-gnu-timeout-invoked.marker"
+    term_ignore_sleep = 600
+
+    # Fake GNU `timeout`/`gtimeout`: placed FIRST on PATH (binary_dir) so
+    # the OLD `timeout > gtimeout > perl` order would pick them. Each writes
+    # the shared marker when invoked and only TERMs the child (no `-k`), so
+    # a TERM-ignoring child would survive them — exactly the unhardened GNU
+    # branch the reorder removes. If the perl-primary fix is in place these
+    # are NEVER invoked and the marker never appears.
+    fake_gnu_timeout = (
+        "#!/bin/sh\n"
+        f"echo \"invoked: $*\" >> '{marker}'\n"
+        # Crude TERM-only stand-in: drop the leading <secs> arg, run the
+        # rest, TERM it after <secs>, never KILL.
+        "secs=\"$1\"; shift\n"
+        "\"$@\" &\n"
+        "cpid=$!\n"
+        "( sleep \"$secs\" 2>/dev/null; kill -TERM \"$cpid\" 2>/dev/null ) &\n"
+        "wait \"$cpid\" 2>/dev/null\n"
+    )
+    _write_cli(binary_dir / "timeout", fake_gnu_timeout)
+    _write_cli(binary_dir / "gtimeout", fake_gnu_timeout)
+
+    # Fake agy: canonical --help flags (no flag-drift), benign --version,
+    # and a TERM-ignoring `auth status` that sleeps far past the timeout.
+    # Only a hard KILL via the perl supervisor bounds it; the TERM-only
+    # GNU fakes would let it hang.
+    _write_cli(
+        binary_dir / "agy",
+        "#!/bin/sh\n"
+        "case \"$1\" in\n"
+        "  --version) echo 'agy 1.0 (#109 perl-primary fixture)'; exit 0 ;;\n"
+        "  --help) printf '%s\\n' '--sandbox --print --print-timeout'; exit 0 ;;\n"
+        f"  auth) trap '' TERM; sleep {term_ignore_sleep}; exit 0 ;;\n"
+        "  *) exit 0 ;;\n"
+        "esac\n"
+    )
+
+    probe_timeout = 2
+    env = os.environ.copy()
+    env["PATH"] = _isolated_probe_path(binary_dir)
+    env["LLM_DEV_PROBE_TIMEOUT"] = str(probe_timeout)
+    hard_cap = 30
+    start = time.monotonic()
+    try:
+        cp = subprocess.run(
+            ["bash", str(PROBE)],
+            text=True, capture_output=True, check=False, env=env,
+            timeout=hard_cap,
+        )
+    except subprocess.TimeoutExpired:
+        # Best-effort cleanup before failing.
+        subprocess.run(
+            ["pkill", "-9", "-f", f"sleep {term_ignore_sleep}"],
+            capture_output=True, check=False,
+        )
+        failures.append(
+            "probe-perl-primary-not-gnu-timeout: cli-probe.sh did NOT return "
+            f"within {hard_cap}s — the GNU `timeout` branch (preferred over "
+            "perl in the pre-fix order) was taken and only TERMed a "
+            "TERM-ignoring child, so the probe hung (4th-reviewer P1 r2 / "
+            "#109 reorder regressed)."
+        )
+        return
+    elapsed = time.monotonic() - start
+
+    # PRIMARY-PATH assertion: neither fake GNU timeout may have been invoked.
+    if marker.exists():
+        invoked = marker.read_text().strip().splitlines()
+        subprocess.run(
+            ["pkill", "-9", "-f", f"sleep {term_ignore_sleep}"],
+            capture_output=True, check=False,
+        )
+        failures.append(
+            "probe-perl-primary-not-gnu-timeout: a FAKE GNU `timeout`/`gtimeout` "
+            "on PATH WAS invoked — cli-probe.sh prefers the unhardened GNU "
+            "branch over the perl supervisor (the pre-fix order). The selection "
+            "must be perl-first. Recorded invocations:\n"
+            + "\n".join(f"    {line}" for line in invoked)
+        )
+        return
+
+    if elapsed >= hard_cap:
+        failures.append(
+            f"probe-perl-primary-not-gnu-timeout: probe took {elapsed:.1f}s "
+            f"(>= {hard_cap}s cap) — TERM-ignoring hang not bounded by the "
+            "perl supervisor."
+        )
+        return
+
+    # Hard-KILL / group-reap proof: no orphan `sleep 600` may survive. The
+    # perl supervisor escalates to a non-catchable KILL and reaps the whole
+    # group; the TERM-only GNU fakes never would.
+    leaked = subprocess.run(
+        ["pgrep", "-f", f"sleep {term_ignore_sleep}"],
+        text=True, capture_output=True, check=False,
+    )
+    if leaked.returncode == 0 and leaked.stdout.strip():
+        subprocess.run(
+            ["pkill", "-9", "-f", f"sleep {term_ignore_sleep}"],
+            capture_output=True, check=False,
+        )
+        failures.append(
+            "probe-perl-primary-not-gnu-timeout: TERM-ignoring `sleep` survived "
+            f"the probe (pids: {leaked.stdout.split()}) — the perl supervisor's "
+            "deadline KILL + group reap did not fire (reorder/hardening "
+            "regressed)."
+        )
+        return
+
+    # Timed-out auth probe must still land on the existing broken/UNOBSERVABLE
+    # branch (timeout == broken auth, no new classification).
+    if "auth state | UNOBSERVABLE" not in cp.stdout:
+        failures.append(
+            "probe-perl-primary-not-gnu-timeout: hard-KILLed `agy auth status` "
+            "should record 'auth state | UNOBSERVABLE' in the AGY health detail\n"
+            f"stdout: {cp.stdout[-700:]}\nstderr: {cp.stderr[-300:]}"
+        )
+        return
+
+    print(
+        "  PASS probe-perl-primary-not-gnu-timeout (fake GNU timeout+gtimeout "
+        "first on PATH NOT invoked → perl supervisor is the primary path; "
+        f"TERM-ignoring `sleep {term_ignore_sleep}` hard-KILLed on the "
+        f"{probe_timeout}s deadline; returned in {elapsed:.1f}s, no orphan, "
+        "classified UNOBSERVABLE)"
+    )
+
+
+def case_probe_gnu_fallback_passes_kill_after(tmp: Path, failures: list) -> None:
+    """Focused proof that the perl-absent GNU fallback hardens its
+    invocation with `-k <grace>` (kill-after) so a TERM-ignoring child is
+    still hard-killed on the rare host that has GNU `timeout` but no perl.
+
+    perl is the primary path on real hosts, so to exercise the fallback we
+    must MASK perl. We stage a fake `timeout` (and `gtimeout`) that records
+    its full argv to a marker AND honors `-k` by escalating to KILL, then
+    run cli-probe.sh on a PATH that contains the fakes but NO perl. The
+    assertions:
+      - the fake timeout WAS invoked (we reached the GNU fallback), and
+      - every invocation carries `-k` (the kill-after grace) — without it
+        a TERM-ignoring child is not hard-killed (the P1 the fallback
+        hardening closes).
+
+    If perl cannot be masked on this host (it lives in one of the dirs the
+    probe also needs, e.g. /usr/bin) the case SKIPs — the primary-path test
+    above already proves the production behavior; this is a belt-and-braces
+    check on the fallback contract."""
+    import shutil
+
+    # Build a PATH that has the fakes + python3 but deliberately EXCLUDES
+    # any dir containing perl, so cli-probe.sh's selection falls through to
+    # the GNU `timeout` fallback. If perl shares a needed dir we cannot mask
+    # it without also losing a dependency → skip.
+    perl_path = shutil.which("perl")
+    if perl_path is None:
+        # No perl at all: the production path IS the GNU fallback. Proceed
+        # using the standard isolated PATH.
+        perl_dir = None
+    else:
+        perl_dir = str(Path(perl_path).resolve().parent)
+
+    python3_dir = str(Path(sys.executable).parent)
+    binary_dir = tmp / "probe-gnu-fallback"
+    binary_dir.mkdir()
+    needed_dirs = [str(binary_dir), python3_dir, "/usr/bin", "/bin"]
+
+    if perl_dir is not None and perl_dir in needed_dirs:
+        print("  SKIP probe-gnu-fallback-passes-kill-after (perl shares a "
+              f"required PATH dir [{perl_dir}]; cannot mask perl without "
+              "dropping a probe dependency — primary-path test covers "
+              "production behavior)")
+        return
+
+    masked_path = os.pathsep.join(d for d in needed_dirs if d != perl_dir)
+    # Sanity: confirm perl is actually unreachable on the masked PATH, else
+    # the fallback would not be exercised.
+    perl_reachable = subprocess.run(
+        ["bash", "-c", "command -v perl"],
+        capture_output=True, check=False,
+        env={**os.environ, "PATH": masked_path},
+    ).returncode == 0
+    if perl_reachable:
+        print("  SKIP probe-gnu-fallback-passes-kill-after (could not mask "
+              "perl on this host; primary-path test covers production)")
+        return
+
+    marker = tmp / "gnu-fallback-argv.marker"
+    # Fake GNU timeout that HONORS -k: records argv, parses
+    # `-k <grace> -s TERM <secs>`, TERMs then KILLs after the grace. This is
+    # what a real coreutils `timeout -k` does; the test asserts cli-probe.sh
+    # actually passes `-k`.
+    fake_kill_after_timeout = (
+        "#!/bin/sh\n"
+        f"echo \"argv: $*\" >> '{marker}'\n"
+        "grace=0; sig=TERM; secs=\"\"\n"
+        "while [ $# -gt 0 ]; do\n"
+        "  case \"$1\" in\n"
+        "    -k) grace=\"$2\"; shift 2 ;;\n"
+        "    -s) sig=\"$2\"; shift 2 ;;\n"
+        "    --) shift; break ;;\n"
+        "    -*) shift ;;\n"
+        "    *) secs=\"$1\"; shift; break ;;\n"
+        "  esac\n"
+        "done\n"
+        "\"$@\" &\n"
+        "cpid=$!\n"
+        "( sleep \"$secs\" 2>/dev/null; kill -\"$sig\" \"$cpid\" 2>/dev/null; "
+        "[ \"$grace\" != 0 ] && { sleep \"$grace\" 2>/dev/null; "
+        "kill -KILL \"$cpid\" 2>/dev/null; } ) &\n"
+        "wait \"$cpid\" 2>/dev/null\n"
+    )
+    _write_cli(binary_dir / "timeout", fake_kill_after_timeout)
+    _write_cli(binary_dir / "gtimeout", fake_kill_after_timeout)
+
+    # A TERM-ignoring agy auth so the `-k` KILL escalation is load-bearing.
+    term_ignore_sleep = 600
+    _write_cli(
+        binary_dir / "agy",
+        "#!/bin/sh\n"
+        "case \"$1\" in\n"
+        "  --version) echo 'agy 1.0 (#109 gnu-fallback fixture)'; exit 0 ;;\n"
+        "  --help) printf '%s\\n' '--sandbox --print --print-timeout'; exit 0 ;;\n"
+        f"  auth) trap '' TERM; sleep {term_ignore_sleep}; exit 0 ;;\n"
+        "  *) exit 0 ;;\n"
+        "esac\n"
+    )
+
+    probe_timeout = 2
+    env = os.environ.copy()
+    env["PATH"] = masked_path
+    env["LLM_DEV_PROBE_TIMEOUT"] = str(probe_timeout)
+    hard_cap = 30
+    try:
+        subprocess.run(
+            ["bash", str(PROBE)],
+            text=True, capture_output=True, check=False, env=env,
+            timeout=hard_cap,
+        )
+    except subprocess.TimeoutExpired:
+        subprocess.run(
+            ["pkill", "-9", "-f", f"sleep {term_ignore_sleep}"],
+            capture_output=True, check=False,
+        )
+        failures.append(
+            "probe-gnu-fallback-passes-kill-after: cli-probe.sh hung on the GNU "
+            f"fallback past {hard_cap}s — the `-k` kill-after was not applied "
+            "(TERM-ignoring child never hard-killed)."
+        )
+        return
+
+    if not marker.exists():
+        failures.append(
+            "probe-gnu-fallback-passes-kill-after: the GNU `timeout` fallback "
+            "was never invoked even with perl masked — selection did not fall "
+            "through to the timeout/gtimeout branch."
+        )
+        return
+
+    argv_lines = [
+        line for line in marker.read_text().splitlines() if line.strip()
+    ]
+    missing_k = [line for line in argv_lines if " -k " not in f" {line} "]
+    if missing_k:
+        subprocess.run(
+            ["pkill", "-9", "-f", f"sleep {term_ignore_sleep}"],
+            capture_output=True, check=False,
+        )
+        failures.append(
+            "probe-gnu-fallback-passes-kill-after: GNU `timeout` invoked WITHOUT "
+            "`-k` (kill-after grace) — a TERM-ignoring child would not be "
+            "hard-killed. Offending invocations:\n"
+            + "\n".join(f"    {line}" for line in missing_k)
+        )
+        return
+
+    # Belt-and-braces: no orphan survived (the `-k` KILL fired).
+    subprocess.run(
+        ["pkill", "-9", "-f", f"sleep {term_ignore_sleep}"],
+        capture_output=True, check=False,
+    )
+    print(
+        "  PASS probe-gnu-fallback-passes-kill-after (perl masked → GNU "
+        f"`timeout` fallback invoked WITH `-k`; {len(argv_lines)} invocation(s) "
+        "all carry the kill-after grace)"
+    )
+
+
 def main() -> int:
     failures: list[str] = []
     with tempfile.TemporaryDirectory(prefix="r27-version-signature-") as raw:
@@ -1181,6 +1511,13 @@ def main() -> int:
         # 4th-reviewer P1: a TERM-ignoring immediate child must be hard-
         # KILLed on the deadline, not allowed to hang the blocking wait.
         case_probe_term_ignoring_child_hard_killed(tmp, failures)
+        # 4th-reviewer P1 r2: the perl supervisor must be the PRIMARY
+        # timeout path — a fake GNU timeout+gtimeout first on PATH must NOT
+        # be invoked (proves the perl-first reorder); plus the perl-absent
+        # GNU fallback must pass `-k` (kill-after) so it hard-kills a
+        # TERM-ignoring child.
+        case_probe_perl_primary_not_gnu_timeout(tmp, failures)
+        case_probe_gnu_fallback_passes_kill_after(tmp, failures)
     if failures:
         print()
         print("r27-version-signature-fixture: FAIL")
