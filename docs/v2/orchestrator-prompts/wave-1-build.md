@@ -148,6 +148,14 @@ families** is restored → run all remaining Wave-1 boards as **real strict-P3**
 discharged. If a provider is still down → run the affected boards **recommendation-only** and
 **surface to the Meta Orchestrator** — never fake strict-P3.
 
+**Execution handles.** Wave 1 follows the v2 rule: docs remain canonical; GitHub issues are
+execution handles. Before dispatching any Phase-U fix or Wave-1 slice, record in
+`docs/v2/trackers/implementation.md` either the GitHub issue/PR handle or an explicit "no issue
+needed" note. The handle is an agent-facing work packet only; the tracker, proposal, manifest,
+review artifacts, and receipts define scope and certification truth. If issue prose disagrees with
+the tracker, correct the issue before dispatch. Do not close the issue until the slice's required
+review/D.6/validation evidence and tracker update are complete.
+
 Per `v2-execution-plan.md` §3/§4, slices verify as soon as ready — do **not** hold a finished slice
 waiting for the others. Each slice flows independently:
 **scope-lock → Phase C author (Template 13) → D.2 review (03/04/05) + D.5 verify (15) → D.4
