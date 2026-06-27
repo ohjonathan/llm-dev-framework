@@ -80,6 +80,33 @@ printf 'echo allow#octokit\n' >"$repo/midword.sh"
 # shellcheck disable=SC2016  # the literal ${...} text IS the fixture content
 printf 'echo "${value#octokit}"\n' >"$repo/param.sh"
 
+# (D.4r3-1) codex r3 blocker: shell parameter LENGTH expansion `${#octokit}`.
+# The `#` IMMEDIATELY AFTER `{` is the length operator, NOT a comment. The
+# pre-r3 parser had `{` in the word-boundary set AND no `${…}` span guard,
+# so it misclassified the `#` as a comment leader, truncated the code region
+# to `echo $`, and SUPPRESSED the real `octokit` code hit (dangerous-direction
+# violation). UNQUOTED here so the `#` is not merely inside `"…"`. CODE; rc=0.
+# shellcheck disable=SC2016  # the literal ${#...} text IS the fixture content
+printf 'echo ${#octokit}\n' >"$repo/param-len.sh"
+
+# (D.4r3-1b) Unquoted prefix-strip `${value#octokit}` (no surrounding `"…"`):
+# the `#` inside `${…}` is the remove-prefix operator, code via the span
+# guard (not merely via quote-tracking). CODE; rc=0.
+# shellcheck disable=SC2016  # the literal ${...} text IS the fixture content
+printf 'echo ${value#octokit}\n' >"$repo/param-strip.sh"
+
+# (D.4r3-1c) Unquoted longest-prefix-strip `${value##octokit}` — same rule.
+# CODE; rc=0.
+# shellcheck disable=SC2016  # the literal ${...} text IS the fixture content
+printf 'echo ${value##octokit}\n' >"$repo/param-strip2.sh"
+
+# (D.4r3-1d) CONVENIENCE contrast: a REAL `#` comment AFTER a balanced
+# `${x}` expansion. The span closes at `}` (depth back to 0), then the
+# whitespace+`#` is a genuine comment leader; the token lives only in that
+# comment. Code region is `echo ${x} ` -> no match -> dropped (rc=1).
+# shellcheck disable=SC2016  # the literal ${...} text IS the fixture content
+printf 'echo ${x}  # octokit only in this real comment\n' >"$repo/param-then-comment.sh"
+
 # (D.4-1c) Escaped `\#octokit` — the backslash escapes the `#`, so it is
 # a literal, not a comment leader. CODE; must be counted.
 printf 'echo \\#octokit\n' >"$repo/escaped.sh"
@@ -246,6 +273,30 @@ assert "[D.4] shell mid-word # (allow#octokit) is code, not a comment" 0 \
 assert "[D.4] shell parameter expansion \${value#octokit} is code" 0 \
   'param.sh:1:echo "${value#octokit}"' "" \
   -- --code-only 'octokit' param.sh
+
+# D.4r3-1 codex r3 blocker: parameter LENGTH expansion ${#octokit} is CODE.
+# Pre-r3 this rc=1 (real code hit suppressed); post-r3 rc=0, line preserved.
+# shellcheck disable=SC2016  # asserting on the literal ${#...} expansion text
+assert "[D.4r3] shell parameter LENGTH expansion \${#octokit} is code (codex r3)" 0 \
+  'param-len.sh:1:echo ${#octokit}' "" \
+  -- --code-only 'octokit' param-len.sh
+
+# D.4r3-1b Unquoted ${value#octokit} (no surrounding quotes) is CODE.
+# shellcheck disable=SC2016  # asserting on the literal ${...} expansion text
+assert "[D.4r3] unquoted prefix-strip \${value#octokit} is code" 0 \
+  'param-strip.sh:1:echo ${value#octokit}' "" \
+  -- --code-only 'octokit' param-strip.sh
+
+# D.4r3-1c Unquoted ${value##octokit} (longest-prefix) is CODE.
+# shellcheck disable=SC2016  # asserting on the literal ${...} expansion text
+assert "[D.4r3] unquoted longest-prefix-strip \${value##octokit} is code" 0 \
+  'param-strip2.sh:1:echo ${value##octokit}' "" \
+  -- --code-only 'octokit' param-strip2.sh
+
+# D.4r3-1d CONVENIENCE contrast: real # comment after a balanced ${x} drops.
+assert "[D.4r3] real # comment after balanced \${x} is NOT counted" 1 \
+  "" "octokit" \
+  -- --code-only 'octokit' param-then-comment.sh
 
 # D.4-1c Escaped \#octokit is CODE.
 assert "[D.4] escaped \\#octokit is code, not a comment" 0 \

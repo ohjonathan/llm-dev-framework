@@ -155,7 +155,14 @@ _QUOTES = {'"', "'", "`"}
 # Characters that, when they immediately precede a `#` in shell, make it
 # a word boundary (so `#` begins a comment). Mid-WORD `#` (preceded by a
 # word char or anything not below) is NOT a comment — it is code.
-_SHELL_WORD_BOUNDARY_BEFORE_HASH = set(" \t;&|(){}<>")
+#
+# `{` and `}` are DELIBERATELY EXCLUDED. In shell, a `#` immediately after
+# `{` is parameter LENGTH expansion (`${#var}`) and a `#` immediately
+# after `}` is mid-word (`${x}#tag`) — neither begins a comment. (The
+# stronger guard is the `param_depth` tracking in `find_code_region`, which
+# keeps EVERY `#` inside a `${…}` span as code; this boundary set is only
+# the line-local fallback for a bare `#`.)
+_SHELL_WORD_BOUNDARY_BEFORE_HASH = set(" \t;&|()<>")
 
 
 # ---------------------------------------------------------------------
@@ -309,6 +316,13 @@ def find_code_region(content, lang, in_block):
     i = 0
     n = len(content)
     quote = ""
+    # Unquoted ``${ … }`` parameter-expansion brace depth. Inside a
+    # parameter expansion a ``#`` is NEVER a comment leader — it is the
+    # LENGTH operator ``${#var}`` or the prefix-strip operator
+    # ``${var#pat}`` / ``${var##pat}``. We track depth so a ``#`` anywhere
+    # inside the span stays in the code region (the class-level fix for
+    # codex's ``echo ${#octokit}`` blocker). Only meaningful for shell.
+    param_depth = 0
     while i < n:
         c = content[i]
 
@@ -331,6 +345,23 @@ def find_code_region(content, lang, in_block):
             out.append(c)
             i += 1
             continue
+
+        # Shell parameter-expansion span tracking (`${ … }`). Enter on an
+        # unquoted `${`; leave on the matching `}`. While depth>0 a `#` is
+        # part of the expansion syntax, not a comment (see the `#` leader
+        # check below). Nested `${…}` are counted via depth.
+        if shell_hash:
+            if c == "$" and content.startswith("${", i):
+                param_depth += 1
+                out.append("$")
+                out.append("{")
+                i += 2
+                continue
+            if c == "}" and param_depth > 0:
+                param_depth -= 1
+                out.append(c)
+                i += 1
+                continue
 
         # Backslash outside a quote escapes the next char (so `\#octokit`
         # is code, not a comment): emit both verbatim and skip.
@@ -373,8 +404,15 @@ def find_code_region(content, lang, in_block):
             if leader == "#" and shell_hash:
                 # Shell rule: `#` is a comment only at start-of-line or
                 # immediately after unquoted whitespace / a shell
-                # metacharacter. Mid-word `#` (preceded by a word char or
-                # `$`/`}` etc.) is code.
+                # metacharacter, AND not inside a `${ … }` parameter
+                # expansion. A `#` inside `${…}` is the LENGTH operator
+                # `${#var}` or the prefix-strip `${var#pat}` /
+                # `${var##pat}` — code, never a comment. Mid-word `#`
+                # (preceded by a word char or `$`/`}` etc.) is also code.
+                if param_depth > 0:
+                    # Inside `${…}` → parameter-expansion `#`, not a
+                    # comment. Fall through (do not strip).
+                    continue
                 if i == 0:
                     is_leader = True
                     break
