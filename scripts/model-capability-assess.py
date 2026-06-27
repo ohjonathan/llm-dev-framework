@@ -28,6 +28,17 @@ from typing import Any
 HARNESS_VERSION = "rpux-2-v1"
 NEURALWATT_PROVIDER = "neuralwatt"
 OPENAI_WIRE = "openai-compatible"
+
+# Canonical mirror of the FROZEN W0-L3 `route_key.family` enum
+# (manifest/capability-record.schema.yaml #/definitions/family). This is a
+# producer-side guard ONLY: the schema is the contract; we never re-open it. A
+# catalog row whose reconciled family is NOT in this enum (e.g. an unknown
+# OpenCode family like `mistral` passed through by family_from_metadata) MUST
+# NOT be written into capability_records[] — the W0-L3 record would be
+# non-conformant. Such a row is SKIPPED from the W0-L3 view (with a logged
+# note); it remains in the flat advisory views (availability/probes/
+# recommendations) where no frozen family enum applies.
+W0L3_FAMILY_ENUM = ("claude", "gemini", "codex", "gpt", "qwen", "glm", "kimi")
 DEFAULT_ROLES = ("orchestrator", "reviewer", "advisor", "builder", "architect")
 PRIMARY_BASELINES = ("claude", "gpt-codex", "gemini")
 EXPECTED_ANSWER_KEYS = {"verdict", "findings", "citations", "steps_completed", "risks"}
@@ -1116,6 +1127,20 @@ def candidate_to_w0l3_record(
     layer (and its dependent composed fields) when unprobed (§1.3). Suite-running
     lives in runner/sandbox layers, NEVER in model_capabilities (§1).
     """
+    # Fail-closed guard: a W0-L3 record's route_key.family MUST be in the frozen
+    # schema enum. Callers (build_w0l3_records) already skip out-of-enum families
+    # from capability_records[]; this is a defense-in-depth assertion so a direct
+    # call can NEVER mint a non-conformant record (e.g. an unknown OpenCode
+    # family like `mistral`). We raise rather than silently coerce — coercion
+    # would forge identity, which §2/SC-9 forbids.
+    family = (candidate.family or "").strip().lower()
+    if family not in W0L3_FAMILY_ENUM:
+        raise ValueError(
+            "candidate_to_w0l3_record: refusing to emit a non-conformant W0-L3 "
+            f"record: family {candidate.family!r} (route {candidate.model_ref}) "
+            f"is not in the frozen W0-L3 family enum {list(W0L3_FAMILY_ENUM)}"
+        )
+
     record: dict[str, Any] = {
         "schema_version": 1,
         # route_key: every field looked-up from the reconciled registry on the
@@ -1185,10 +1210,34 @@ def build_w0l3_records(
     captured_at: str,
     expiry: str,
 ) -> list[dict[str, Any]]:
-    return [
-        candidate_to_w0l3_record(candidate, captured_at=captured_at, expiry=expiry)
-        for candidate in selected
-    ]
+    """Build the W0-L3 capability_records[] view from the selected candidates.
+
+    A candidate whose reconciled `family` is NOT in the FROZEN W0-L3 family enum
+    (W0L3_FAMILY_ENUM) is SKIPPED from this view, with a logged note to stderr.
+    Emitting such a record would write a non-conformant `route_key.family` that
+    the frozen schema rejects (e.g. an unknown OpenCode family like `mistral`
+    passed through by family_from_metadata). The skipped row is NOT lost: it
+    stays in the flat advisory views (availability/probes/recommendations), which
+    carry no frozen family enum. We NEVER emit a record with an out-of-enum
+    family, and we NEVER mutate the schema to admit one.
+    """
+    records: list[dict[str, Any]] = []
+    for candidate in selected:
+        family = (candidate.family or "").strip().lower()
+        if family not in W0L3_FAMILY_ENUM:
+            print(
+                "model-capability-assess: skipping W0-L3 capability record for "
+                f"route {candidate.model_ref} ({candidate.model_id}): family "
+                f"{candidate.family!r} is not in the frozen W0-L3 family enum "
+                f"{list(W0L3_FAMILY_ENUM)}; the row stays in the advisory "
+                "recommendations[]/availability views only.",
+                file=sys.stderr,
+            )
+            continue
+        records.append(
+            candidate_to_w0l3_record(candidate, captured_at=captured_at, expiry=expiry)
+        )
+    return records
 
 
 def availability_entry(candidate: ModelCandidate, api_error: str | None, opencode_error: str | None) -> dict[str, Any]:
