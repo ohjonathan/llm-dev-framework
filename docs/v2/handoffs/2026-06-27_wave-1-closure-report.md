@@ -51,4 +51,4 @@ contracts). Integration branch: `v2/wave-1-integration` (PR #118). Author family
 
 1. **PR #118 merge** authorization (the 8 Wave-1 slices). Never auto-merged.
 2. **Push** authorization to update the PR branch with this closure evidence (35+ commits ahead of origin, local only).
-3. **W0-L1/L2 re-adjudication** timing: run now once the glm endpoint recovers, or track as a Wave-2 prerequisite.
+3. **W0-L1/L2 re-adjudication** — **DONE 2026-06-27**: boards `v2-wave0-l1-readj` + `v2-wave0-l2-readj` certified strict-P3 (3-family codex/gemini/attested-GLM; `strict_p3_review_complete` + `verify-d6-gate --strict-p3` exit 0; PR #120). The earlier `server-5xx` was a local OpenCode-DB misdiagnosis, not a provider outage. Clears the Wave-2 prerequisite; awaiting merge authorization to carry the certification forward.
