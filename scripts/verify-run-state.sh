@@ -28,10 +28,13 @@ bundle="$(cd "$here/.." && pwd)"
 
 run_state_schema="$bundle/manifest/run-state.schema.yaml"
 run_state_ddl="$bundle/manifest/run-state.ddl.sql"
+run_state_triggers="$bundle/manifest/run-state.triggers.sql"
+run_state_store="$bundle/scripts/_lib/run_state_store.py"
 receipt_schema="$bundle/manifest/lifecycle-receipt-inventory.schema.yaml"
 grandfathered_receipt="$bundle/examples/lifecycle-receipt-fixtures/receipts-schema-grandfathered-pre-l4.yaml"
 tamper_fixture="$bundle/examples/v2-wave0-no-restamp-tamper-fixture.py"
 redaction_fixture="$bundle/examples/v2-wave0-run-state-redaction-fixture.py"
+c1_store_fixture="$bundle/examples/v2-wave1-c1-run-state-store-fixture.py"
 
 skip_exit=2
 
@@ -46,8 +49,9 @@ if ! command -v python3 >/dev/null 2>&1; then
   exit 1
 fi
 
-for f in "$run_state_schema" "$run_state_ddl" "$receipt_schema" \
-         "$grandfathered_receipt" "$tamper_fixture" "$redaction_fixture"; do
+for f in "$run_state_schema" "$run_state_ddl" "$run_state_triggers" \
+         "$run_state_store" "$receipt_schema" "$grandfathered_receipt" \
+         "$tamper_fixture" "$redaction_fixture" "$c1_store_fixture"; do
   if [[ ! -r "$f" ]]; then
     echo "verify-run-state: FAILED — required artifact missing: $f" >&2
     exit 1
@@ -64,10 +68,10 @@ if command -v sqlite3 >/dev/null 2>&1; then
   echo "verify-run-state: loading $run_state_ddl into sqlite3 :memory:"
   ddl_out="$(mktemp "${TMPDIR:-/tmp}/verify-run-state-ddl.XXXXXX")"
   trap 'rm -f "$ddl_out"' EXIT
-  if sqlite3 ":memory:" ".read $run_state_ddl" >"$ddl_out" 2>&1; then
-    echo "verify-run-state: OK (run-state DDL loads clean in sqlite3 :memory:)"
+  if sqlite3 ":memory:" ".read $run_state_ddl" ".read $run_state_triggers" >"$ddl_out" 2>&1; then
+    echo "verify-run-state: OK (run-state DDL + Wave-1 triggers load clean in sqlite3 :memory:)"
   else
-    echo "verify-run-state: FAILED — run-state DDL did not load in sqlite3 :memory:" >&2
+    echo "verify-run-state: FAILED — run-state DDL/triggers did not load in sqlite3 :memory:" >&2
     sed 's/^/  /' "$ddl_out" >&2
     exit 1
   fi
@@ -93,4 +97,24 @@ echo "verify-run-state: validating SC-7 grandfathered receipt $grandfathered_rec
 check-jsonschema --schemafile "$receipt_schema" "$grandfathered_receipt"
 echo "verify-run-state: OK (grandfathered pre-L4 receipt validates unchanged)"
 
-echo "verify-run-state: OK (all run-state Board-A checks passed)"
+# ---- 5. Wave-1 C1 runtime enforcement gates (3 gates + SC-6/SC-7) --------
+# Proves the three runtime gates the frozen DDL defers to Wave 1 are ENFORCED:
+#   G1 route_resolution immutability triggers + §4.1 content-address check;
+#   G2 run_event_log append-only triggers + CAS sequence + event-type matrix;
+#   G3 JSON-text-blob scan (embedded tier/strict-P3 key + secret scan).
+echo "verify-run-state: running $c1_store_fixture (Wave-1 C1 enforcement gates)"
+python3 "$c1_store_fixture"
+echo "verify-run-state: OK (C1 runtime enforcement gates fail-closed)"
+
+# ---- 6. SC-6: read-only shadow emitter — no FSM/scheduler/executor/wire ---
+# The C1 engine tree must carry NO runtime FSM/scheduler/executor/async import
+# and NO committed wire protocol. Grep the engine + fixture import surface.
+echo "verify-run-state: SC-6 grep — C1 tree has no FSM/scheduler/executor runtime import"
+if grep -rnE '^[[:space:]]*(import|from)[[:space:]]+(fsm|scheduler|executor|asyncio|threading|concurrent|multiprocessing)([[:space:]]|\.|$)' \
+     "$run_state_store" "$c1_store_fixture"; then
+  echo "verify-run-state: FAILED — SC-6 breached: C1 tree imports a runtime FSM/scheduler/executor." >&2
+  exit 1
+fi
+echo "verify-run-state: OK (SC-6 — C1 engine is schema/projection only, read-only shadow)"
+
+echo "verify-run-state: OK (all run-state Board-A + Wave-1 C1 checks passed)"
