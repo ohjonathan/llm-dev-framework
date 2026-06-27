@@ -1,0 +1,281 @@
+[0m
+> build · glm-5.2
+[0m
+[0m→ [0mRead scripts/_lib/route_redaction.py
+[0m→ [0mRead scripts/verify-route-profile-hygiene.sh
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead manifest/route-profile.schema.yaml
+[0m→ [0mRead scripts/_lib/route_redaction.py[90m [offset=1401][0m
+[0m✱ [0mGlob "examples/route-profile-hygiene-fixtures/*.yaml"[90m 13 matches[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m✱ [0mGlob "examples/_fixture_lib.py"[90m 1 match[0m
+[0m→ [0mRead examples/_fixture_lib.py
+[0m
+[0m$ [0mgit status && echo "=== LOG ===" && git log --oneline -12
+On branch v2/rp4-hygiene
+Your branch and 'origin/main' have diverged,
+and have 15 and 3 different commits each, respectively.
+  (use "git pull" if you want to integrate the remote branch with yours)
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+
+nothing added to commit but untracked files present (use "git add" to track)
+=== LOG ===
+419ebb27 v2 Wave 1 RP-4 D.4 r3: scan ALL key:value pairs per line (close line-shadowing class)
+8af44cb8 v2 Wave 1 RP-4 D.4 r2: align profile key-token domain with secret-key normalizer (class fix)
+1e6758a1 v2 Wave 1 RP-4 D.4: catch quoted secret-key literals in route-profile hygiene
+7bd8bb60 v2 Wave 1: merge integration (post-I92 wrapper) into wt-rp4-hygiene for board review tree
+ec4f20ff v2 Wave 1 RP-4: route-profile secret-hygiene (profile-hygiene half)
+44567136 v2 Wave 1 RP-4: re-baseline onto origin/main (PR #116)
+2afef605 v2 Wave 1 Phase U: merge I92 (#92) uniform stdin detachment on external-CLI invocations (+ D.4 model-probe fix)
+7d8ac3ea v2 Wave 1 Phase U: merge U2 (#108) attested-route redaction path/SHA exemption (+ D.4 slash-launder fix)
+bf905ba0 v2 Wave 1 Phase U: merge U3 (#109) portable cli-probe timeout + r27 PATH isolation
+29b207e3 v2 Wave 1 U3 (#109) D.4: supervise process group so orphan-held pipes can't outlive the timeout (codex blocker) + orphan fixture
+943c27c1 v2 Wave 1 U2 (#108) D.4: reject slash-laundered high-entropy blobs in path exemption (codex blocker) + negatives
+83da449a v2 Wave 1 I92 (#92) D.4: detach stdin on model-resolution probes (codex Board-C blocker) + harden static guard
+[0m
+[0m$ [0mgit diff --stat HEAD~6 2>/dev/null; echo "=== route_trust touched? ==="; git log --oneline -- scripts/_lib/route_trust.py | head -5
+CHANGELOG.md                                       |  20 ++
+ PROVENANCE.md                                      |   5 +-
+ ROADMAP.md                                         |  75 +++---
+ <redacted:secret>      | 114 ++++++++
+ docs/v2/route-planner-proposal.md                  |   6 +-
+ <redacted:secret>           | 250 +++++++++++++++++
+ <redacted:secret>          | 242 ++++++++++++++++-
+ <redacted:secret>          | 248 +++++++++++++++++
+ .../fail-api-key-literal.yaml                      |  44 +++
+ .../fail-bearer-header.yaml                        |  41 +++
+ .../fail-comment-smuggled-secret.yaml              |  44 +++
+ .../fail-hyphenated-secret-key.yaml                |  58 ++++
+ .../fail-line-shadowed-secret.yaml                 |  51 ++++
+ .../fail-quoted-secret-key.yaml                    |  50 ++++
+ .../fail-raw-api-key.yaml                          |  42 +++
+ .../fail-secret-endpoint-url.yaml                  |  43 +++
+ .../fail-userinfo-endpoint-url.yaml                |  43 +++
+ .../pass-env-refs-and-public-url.yaml              |  73 +++++
+ .../pass-flow-and-comment-clean.yaml               |  54 ++++
+ .../pass-hyphenated-keys-clean.yaml                |  58 ++++
+ .../pass-long-nested-path.yaml                     |  46 ++++
+ scripts/_lib/route_redaction.py                    | 298 +++++++++++++++++++++
+ scripts/cli-probe.sh                               | 188 ++++++++++++-
+ scripts/dispatch-family-review.sh                  |  55 +++-
+ scripts/verify-route-profile-hygiene.sh            |  92 +++++++
+ 25 files changed, 2177 insertions(+), 63 deletions(-)
+=== route_trust touched? ===
+eef1449f Bind route attestation to live probe sidecar
+9c2461c7 Add strict P3 route attestation profile
+bab01bc4 Implement S5 Claude Code Router exploration
+20fcadcd Consolidate route trust gates
+[0m
+[0m$ [0mecho "--- PASS fixture (expect 0) ---"; bash scripts/verify-route-profile-hygiene.sh <redacted:secret>; echo "rc=$?"; echo "--- FAIL fixture (expect 1) ---"; bash scripts/verify-route-profile-hygiene.sh <redacted:secret> 2>&1; echo "rc=$?"
+--- PASS fixture (expect 0) ---
+verify-route-profile-hygiene: hygiene OK (<redacted:secret>)
+rc=0
+--- FAIL fixture (expect 1) ---
+verify-route-profile-hygiene: FAILED
+  - secret-redaction: route-profile secret-bearing key 'api_key' carries a raw literal value (line 15) in <redacted:secret>; use an env-ref ({env:NAME}) or secret-store reference
+  - secret-redaction: route-profile secret-bearing key 'api_key' carries a raw literal value (line 17) in <redacted:secret>; use an env-ref ({env:NAME}) or secret-store reference
+  - secret-redaction: route-profile secret-bearing key 'api_key' carries a raw literal value (line 35) in <redacted:secret>; use an env-ref ({env:NAME}) or secret-store reference
+rc=1
+[0m
+[0m$ [0mls <redacted:secret> 2>&1; echo "--- #108 regression ---"; python3 <redacted:secret> >/dev/null 2>&1; echo "rc=$?"
+<redacted:secret>
+--- #108 regression ---
+rc=0
+[0m
+[0m$ [0mpython3 <redacted:secret> 2>&1; echo "=== FIXTURE RC=$? ==="
+route_redaction.scan_route_profile (unit):
+  PASS allow api_key: {env:NEURALWATT_API_KEY}
+  PASS allow apiKey: $ENV{NEURALWATT_API_KEY}
+  PASS allow api_key: ${NEURALWATT_API_KEY}
+  PASS allow api_key: <redacted:secret>
+  PASS allow "api_key": {env:NEURALWATT_API_KEY}
+  PASS allow 'apiKey': $ENV{NEURALWATT_API_KEY}
+  PASS allow "api_key": <redacted:secret>
+  PASS allow api-key: {env:NEURALWATT_API_KEY}
+  PASS allow api.key: ${NEURALWATT_API_KEY}
+  PASS allow "auth-token": <redacted:secret>
+  PASS allow 'bearer-token': {env:NEURALWATT_API_KEY}
+  PASS allow "public_key": somepublicvalue
+  PASS allow 'cache_key': somevalue
+  PASS allow public-key: somepublicvalue
+  PASS allow routing-key: glm-queue
+  PASS allow cache.key: dedup-2026-06-26
+  PASS allow public_url: https://api.anthropic.com/v1
+  PASS allow model_id: moonshotai/kimi-k2-instruct
+  PASS allow ref: vault://kv/data/neuralwatt#api_key
+  PASS allow description: route profile for glm   # rotated 2026-06-26
+  PASS allow non_secret_metadata: { public_key: somepublicvalue, routing_key: glm-queue }
+  PASS allow credential_refs: { api_key: "{env:NEURALWATT_API_KEY}" }
+  PASS flag  api_key: abcd1234efgh5678
+  PASS flag  password: hunter2-not-a-ref
+  PASS flag  token: rawtokenvalue123
+  PASS flag  secret_store: <redacted:secret>
+  PASS flag  url: <redacted:url>
+  PASS flag  "api_key": abcd1234efgh5678
+  PASS flag  'api_key': abcd1234efgh5678
+  PASS flag  "password"=hunter2-not-a-ref
+  PASS flag  # "api_key": abcd1234efgh5678
+  PASS flag  api-key: abcd1234efgh5678
+  PASS flag  "api-key": abcd1234efgh5678
+  PASS flag  'api-key': abcd1234efgh5678
+  PASS flag  api.key: abcd1234efgh5678
+  PASS flag  auth-token: rawauthtoken12345
+  PASS flag  # api-key: abcd1234efgh5678
+  PASS flag  description: clean # api_key: abcd1234efgh5678
+  PASS flag  # operator note: api_key: abcd1234efgh5678
+  PASS flag  credential_refs: { api_key: abcd1234efgh5678 }
+  PASS unknown-mode falls through to strict
+scan_route_profile over fixtures:
+  PASS (flagged) fail-raw-api-key.yaml
+  PASS (flagged) fail-bearer-header.yaml
+  PASS (flagged) fail-api-key-literal.yaml
+  PASS (flagged) fail-quoted-secret-key.yaml
+  PASS (flagged) fail-hyphenated-secret-key.yaml
+  PASS (flagged) fail-line-shadowed-secret.yaml
+  PASS (flagged) fail-secret-endpoint-url.yaml
+  PASS (flagged) fail-userinfo-endpoint-url.yaml
+  PASS (flagged) fail-comment-smuggled-secret.yaml
+  PASS (clean)   pass-env-refs-and-public-url.yaml
+  PASS (clean)   pass-long-nested-path.yaml
+  PASS (clean)   pass-hyphenated-keys-clean.yaml
+  PASS (clean)   pass-flow-and-comment-clean.yaml
+verify-route-profile-hygiene.sh (exit codes):
+  PASS reject fail-raw-api-key.yaml
+  PASS reject fail-bearer-header.yaml
+  PASS reject fail-api-key-literal.yaml
+  PASS reject fail-quoted-secret-key.yaml
+  PASS reject fail-hyphenated-secret-key.yaml
+  PASS reject fail-line-shadowed-secret.yaml
+  PASS reject fail-secret-endpoint-url.yaml
+  PASS reject fail-userinfo-endpoint-url.yaml
+  PASS reject fail-comment-smuggled-secret.yaml
+  PASS accept pass-env-refs-and-public-url.yaml
+  PASS accept pass-long-nested-path.yaml
+  PASS accept pass-hyphenated-keys-clean.yaml
+  PASS accept pass-flow-and-comment-clean.yaml
+no-#108-regression (existing redaction fixture):
+  PASS model-routing-redaction-fixture.py (#108 wall intact)
+
+route-profile-hygiene-fixture: OK
+=== FIXTURE RC=0 ===
+[0m
+[0m$ [0mpython3 - <<'PY'
+import importlib.util
+from pathlib import Path
+lib = Path("scripts/_lib/route_redaction.py")
+spec = importlib.util.spec_from_file_location("rr", lib)
+rr = importlib.util.module_from_spec(spec); spec.loader.exec_module(rr)
+
+cases = {
+  "block scalar (literal pipe)": "  api_key: |\n    <redacted:secret>",
+  "empty value": "  api_key:",
+  "quoted multiword": '  api_key: "my secret key value"',
+  "key with no val, comment only": "  api_key:    # set via env",
+  "flow seq of refs": "  keys: [ {env:A}, {env:B} ]",
+  "nested map under secret key": "  api_key:\n    env: NAME\n    ref: vault://x",
+}
+for label, text in cases.items():
+    probs = rr.scan_route_profile(text, label="t")
+    print(f"--- {label} ---")
+    print(repr(text))
+    for p in probs: print("  ", p)
+    if not probs: print("   (clean)")
+PY
+--- block scalar (literal pipe) ---
+'  api_key: |\n    <redacted:secret>'
+   secret-redaction: route-profile secret-bearing key 'api_key' carries a raw literal value (line 1) in t; use an env-ref ({env:NAME}) or secret-store reference
+   secret-redaction: unredacted sk-token in t
+   secret-redaction: unredacted high-entropy token in t
+--- empty value ---
+'  api_key:'
+   (clean)
+--- quoted multiword ---
+'  api_key: "my secret key value"'
+   secret-redaction: route-profile secret-bearing key 'api_key' carries a raw literal value (line 1) in t; use an env-ref ({env:NAME}) or secret-store reference
+--- key with no val, comment only ---
+'  api_key:    # set via env'
+   secret-redaction: route-profile secret-bearing key 'api_key' carries a raw literal value (line 1) in t; use an env-ref ({env:NAME}) or secret-store reference
+--- flow seq of refs ---
+'  keys: [ {env:A}, {env:B} ]'
+   (clean)
+--- nested map under secret key ---
+'  api_key:\n    env: NAME\n    ref: vault://x'
+   (clean)
+[0m
+[0m$ [0mls scripts/_lib/route_trust.py scripts/_lib/adopter_root.py 2>&1; echo "--- adopter_root has resolve_adopter_root? ---"; grep -l "def resolve_adopter_root" scripts/_lib/*.py 2>/dev/null
+scripts/_lib/adopter_root.py
+scripts/_lib/route_trust.py
+--- adopter_root has resolve_adopter_root? ---
+scripts/_lib/adopter_root.py
+[0m

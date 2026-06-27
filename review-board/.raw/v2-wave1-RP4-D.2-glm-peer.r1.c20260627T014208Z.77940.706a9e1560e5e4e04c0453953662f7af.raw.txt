@@ -1,0 +1,68 @@
+I'll start by reading the deliverable files in parallel to understand the scope.
+The `route_redaction.py` file was truncated at the `scan_route_profile` function. Let me read the rest of it and the fixtures in parallel.
+Now I have the full `scan_route_profile`. Let me read all the fixture YAML files and the fixture-lib helper in parallel.
+Now let me read the fixture lib helper, check git state, and confirm `route_trust.py` is untouched.
+The fixture lib is clear and `route_trust.py` history predates the RP-4 slice entirely. Now let me run the fixture suite and the verifier to confirm behavior.
+All tests pass cleanly. Let me probe a couple of edge cases to validate the design's robustness before finalizing.
+All edge cases behave coherently (block-scalar, empty value, nested maps, flow seqs all fail-closed or clean as appropriate). `route_trust.py` and `adopter_root.py` confirmed present/unaffected. I have everything needed to render the verdict.
+
+---
+```yaml
+---
+phase: D.2
+role: peer
+family: glm
+deliverable_id: v2-wave1-rp4
+status: completed
+---
+```
+
+# Board D (RP-4) — Peer review — V2-RP-4 route-profile secret-hygiene (profile half)
+
+## Verdict
+Approve
+
+`scan_route_profile` is well-designed, complete, and implementable without follow-up. The flag-vs-allow boundary is coherent, the verifier is clear with actionable messaging, the Wave-1/Wave-2 boundary is clean, `route_trust.py` is untouched, and there is no #108 regression. Fixture suite (47 unit + 13 fixtures + verifier exit codes + #108 wall) passes green; direct probes of block-scalar / empty / nested-map / flow-seq shapes all fail-closed or stay clean as appropriate.
+
+### Design quality
+
+**Two-pass layered architecture (sound).** Pass 1 is the profile-shaped secret-key rule over `PROFILE_KV_RE` pairs; Pass 2 delegates to `scan_text_for_secrets` over the whole text. This is *additive* — it inherits and never weakens the #108 path/SHA exemptions and the token/URL/high-entropy detectors. The profile rule closes the real gap the structured env/config scan cannot reach (`api_key` is not an ENV-var-name shape, and comments are never parsed), without duplicating the shape-scanner logic.
+
+**Single source of truth for the key-token domain (the key insight).** `PROFILE_KEY_TOKEN_CHARS` / `PROFILE_KEY_NORMALIZE_SEPARATORS` feed *both* the regex capture class and the `_is_profile_secret_key` normalizer, so they cannot disagree by construction. This is what let the D.4 r2 fix close the entire hyphenated/dotted-alias bypass *class* (`api-key` / `api.key` / `"auth-token"`) in one change rather than per-variant patching — and the leading boundary was concurrently fixed so a hyphenated key is never split. The lock-step comment block at `route_redaction.py:165-214` documents the contract precisely.
+
+**Scan-all-matches per line (D.4 r3).** Re-searching from just past each *key* (not its value) defeats line-shadowing in inline comments, comment-only lines, and flow mappings — three distinct bypass shapes closed by one mechanism. The `pos = max(key_end, match.start() + 1)` guard guarantees forward progress / termination. Extra pairs surfaced are still gated by `_is_profile_secret_key`, so non-fragments (`https:` re-parsing a scheme, `env:` inside `{env:NAME}`) never false-positive.
+
+**Flow-scalar trim + comment trim are safe by construction.** `_profile_flow_scalar` honors `{}`/`[]` nesting and quotes so an env-ref's own braces stay whole, and trimming can only *shorten* a value — a raw literal before a top-level `,`/`}` still reads as a raw literal. The `\s+#` comment trim requires whitespace before `#`, so a secret-store ref's fragment (`vault://…#api_key`, no preceding space) is preserved wholesale — which is exactly why that ref stays clean.
+
+**Fail-closed posture throughout.** Unknown `mode` coerces to `strict` (never downgrades; unit-tested). Empty values skip (`if stripped_value`). Block-scalar `|` and comment-only values over-flag on Pass 1, but the route still fails closed and Pass 2/actionable messaging carries the real signal — a conservative trade-off, not a defect.
+
+### Flag-vs-allow boundary (coherent)
+
+| Shape | Disposition | Why it holds |
+|---|---|---|
+| `api_key:` / `bearer:` / `token:` / `password:` + raw literal (incl. short/low-entropy) | **Flag** | profile secret-key rule catches what shape scanners miss |
+| `sk-…` / `ghp_…` / JWT / bearer / high-entropy / AWS keys | **Flag** | Pass 2 shape detection |
+| URL with userinfo creds or secret query param | **Flag** | `_url_secret_problem` |
+| `{env:NAME}` / `$ENV{NAME}` / `${NAME}` / `$NAME` / redaction markers under a secret key | **Allow** | `_profile_value_is_credential_ref` |
+| public `https` URL, no creds | **Allow** | URL scanner sees no userinfo/secret query |
+| `public_key` / `cache_key` / `routing_key` / `primary_key` look-alikes | **Allow** | `NON_SECRET_NAME_*` exclusions shared with the ENV classifier |
+| model ids (`moonshotai/kimi-k2-instruct`) | **Allow** | not a secret key; Pass 2 model-identifier shape |
+| `vault://kv/data/neuralwatt#api_key` | **Allow** | `#api_key` has no boundary char → not re-parsed as a key; URL has no embedded credential |
+| long repo-relative paths / bare git SHAs | **Allow** | inherited #108 exemption |
+
+The secret-store-ref case is the subtle one and it is handled correctly: the scan-all mechanism only re-parses a token preceded by a boundary (`^`/space/`,`/`{`/`[`), so a fragment glued to a path is never mistaken for a key, while the same scanner *would* catch `api_key:` appearing after a separating boundary.
+
+### Verifier entrypoint (clear, actionable)
+
+`verify-route-profile-hygiene.sh` validates `python3`, takes an optional profile path, and with no argument resolves the adopter default `<adopter>/.llm-dev/routes.yaml` via `adopter_root.resolve_adopter_root` — and gracefully OK-exits when no profile exists. Problems print to stderr as `  - secret-redaction: … (line N) in <label>; use an env-ref ({env:NAME}) or secret-store reference`, then exit 1. Each message names the line, the offending key, and the remediation — operator-actionable. Embedded Python loads `route_redaction.py` via `importlib` beside `route_trust.py` (stdlib-only, no host `sys.path` pollution), matching the module's stated "stdlib-only so the embedded Python can import it" contract.
+
+### Scope boundary (clean)
+
+PROFILE-ONLY is asserted consistently in the module docstring, `scan_route_profile` docstring, the verifier header, and the fixture docstring — and *enforced* by what the code touches: it scans declarative route-profile *text* only, calls neither capability-cache nor run-state surfaces, and never imports or mutates `route_trust.py` (confirmed: last `route_trust.py` touch predates the RP-4 commits; the #108 regression fixture `model-routing-redaction-fixture.py` still passes rc=0).
+
+### Observations (non-blocking, no change required for Wave 1)
+
+1. A block-scalar credential (`api_key: |\n  sk-live-…`) over-flags the `|` on Pass 1; the sk-token is still caught on Pass 2, so the route fails closed. Fixing the cosmetic over-flag (recognizing the `|`/`>` indicators) is a Wave-2 polish item if block-scalar credentials ever appear in the wild — they are non-idiomatic for route profiles today.
+2. A secret key with a comment-only value (`api_key:    # set via env`) is flagged as a raw literal. This is fail-closed and the remediation is correct (ask for an env-ref), but the message ("carries a raw literal value") is mildly imprecise when the value is absent. Acceptable conservative posture.
+
+Neither rises to a change request: both are consequences of the deliberate fail-closed stance and both yield actionable, correct-direction remediation. Approve for Wave 1.

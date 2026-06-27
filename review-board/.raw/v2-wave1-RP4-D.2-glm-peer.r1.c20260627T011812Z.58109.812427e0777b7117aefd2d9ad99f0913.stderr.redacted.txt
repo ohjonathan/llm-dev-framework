@@ -1,0 +1,159 @@
+[0m
+> build · glm-5.2
+[0m
+[0m→ [0mRead scripts/_lib/route_redaction.py
+[0m→ [0mRead scripts/verify-route-profile-hygiene.sh
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead manifest/route-profile.schema.yaml
+[0m→ [0mRead scripts/_lib/route_redaction.py[90m [offset=1401, limit=400][0m
+[0m✱ [0mGlob "examples/route-profile-hygiene-fixtures/*.yaml"[90m 11 matches[0m
+[0m✱ [0mGlob "examples/_fixture_lib.py"[90m 1 match[0m
+[0m✱ [0mGlob "<redacted:secret>"[90m 1 match[0m
+[0m→ [0mRead examples/_fixture_lib.py
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mgit -C /<redacted:secret> status --porcelain && echo "---DIFF-STAT---" && git -C /<redacted:secret> diff --stat && echo "---ROUTE_TRUST---" && git -C /<redacted:secret> diff --stat -- scripts/_lib/route_trust.py && echo "---MFD-EXISTS---" && git -C /<redacted:secret> diff --stat -- <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+---DIFF-STAT---
+---ROUTE_TRUST---
+---MFD-EXISTS---
+[0m
+[0m$ [0mcd /<redacted:secret> && echo "===GIT-LOG===" && git log --oneline -8 && echo "===GIT-BRANCH===" && git branch --show-current && echo "===ADOPTER-ROOT-HELPER===" && ls scripts/_lib/adopter_root.py 2>/dev/null && echo "===RUN-FIXTURE===" && python3 <redacted:secret>; echo "FIXTURE-RC=$?"
+===GIT-LOG===
+8af44cb8 v2 Wave 1 RP-4 D.4 r2: align profile key-token domain with secret-key normalizer (class fix)
+1e6758a1 v2 Wave 1 RP-4 D.4: catch quoted secret-key literals in route-profile hygiene
+7bd8bb60 v2 Wave 1: merge integration (post-I92 wrapper) into wt-rp4-hygiene for board review tree
+ec4f20ff v2 Wave 1 RP-4: route-profile secret-hygiene (profile-hygiene half)
+44567136 v2 Wave 1 RP-4: re-baseline onto origin/main (PR #116)
+2afef605 v2 Wave 1 Phase U: merge I92 (#92) uniform stdin detachment on external-CLI invocations (+ D.4 model-probe fix)
+7d8ac3ea v2 Wave 1 Phase U: merge U2 (#108) attested-route redaction path/SHA exemption (+ D.4 slash-launder fix)
+bf905ba0 v2 Wave 1 Phase U: merge U3 (#109) portable cli-probe timeout + r27 PATH isolation
+===GIT-BRANCH===
+v2/rp4-hygiene
+===ADOPTER-ROOT-HELPER===
+scripts/_lib/adopter_root.py
+===RUN-FIXTURE===
+route_redaction.scan_route_profile (unit):
+  PASS allow api_key: {env:NEURALWATT_API_KEY}
+  PASS allow apiKey: $ENV{NEURALWATT_API_KEY}
+  PASS allow api_key: ${NEURALWATT_API_KEY}
+  PASS allow api_key: <redacted:secret>
+  PASS allow "api_key": {env:NEURALWATT_API_KEY}
+  PASS allow 'apiKey': $ENV{NEURALWATT_API_KEY}
+  PASS allow "api_key": <redacted:secret>
+  PASS allow api-key: {env:NEURALWATT_API_KEY}
+  PASS allow api.key: ${NEURALWATT_API_KEY}
+  PASS allow "auth-token": <redacted:secret>
+  PASS allow 'bearer-token': {env:NEURALWATT_API_KEY}
+  PASS allow "public_key": somepublicvalue
+  PASS allow 'cache_key': somevalue
+  PASS allow public-key: somepublicvalue
+  PASS allow routing-key: glm-queue
+  PASS allow cache.key: dedup-2026-06-26
+  PASS allow public_url: https://api.anthropic.com/v1
+  PASS allow model_id: moonshotai/kimi-k2-instruct
+  PASS allow ref: vault://kv/data/neuralwatt#api_key
+  PASS flag  api_key: abcd1234efgh5678
+  PASS flag  password: hunter2-not-a-ref
+  PASS flag  token: rawtokenvalue123
+  PASS flag  secret_store: <redacted:secret>
+  PASS flag  url: <redacted:url>
+  PASS flag  "api_key": abcd1234efgh5678
+  PASS flag  'api_key': abcd1234efgh5678
+  PASS flag  "password"=hunter2-not-a-ref
+  PASS flag  # "api_key": abcd1234efgh5678
+  PASS flag  api-key: abcd1234efgh5678
+  PASS flag  "api-key": abcd1234efgh5678
+  PASS flag  'api-key': abcd1234efgh5678
+  PASS flag  api.key: abcd1234efgh5678
+  PASS flag  auth-token: rawauthtoken12345
+  PASS flag  # api-key: abcd1234efgh5678
+  PASS unknown-mode falls through to strict
+scan_route_profile over fixtures:
+  PASS (flagged) fail-raw-api-key.yaml
+  PASS (flagged) fail-bearer-header.yaml
+  PASS (flagged) fail-api-key-literal.yaml
+  PASS (flagged) fail-quoted-secret-key.yaml
+  PASS (flagged) fail-hyphenated-secret-key.yaml
+  PASS (flagged) fail-secret-endpoint-url.yaml
+  PASS (flagged) fail-userinfo-endpoint-url.yaml
+  PASS (flagged) fail-comment-smuggled-secret.yaml
+  PASS (clean)   pass-env-refs-and-public-url.yaml
+  PASS (clean)   pass-long-nested-path.yaml
+  PASS (clean)   pass-hyphenated-keys-clean.yaml
+verify-route-profile-hygiene.sh (exit codes):
+  PASS reject fail-raw-api-key.yaml
+  PASS reject fail-bearer-header.yaml
+  PASS reject fail-api-key-literal.yaml
+  PASS reject fail-quoted-secret-key.yaml
+  PASS reject fail-hyphenated-secret-key.yaml
+  PASS reject fail-secret-endpoint-url.yaml
+  PASS reject fail-userinfo-endpoint-url.yaml
+  PASS reject fail-comment-smuggled-secret.yaml
+  PASS accept pass-env-refs-and-public-url.yaml
+  PASS accept pass-long-nested-path.yaml
+  PASS accept pass-hyphenated-keys-clean.yaml
+no-#108-regression (existing redaction fixture):
+  PASS model-routing-redaction-fixture.py (#108 wall intact)
+
+route-profile-hygiene-fixture: OK
+FIXTURE-RC=0
+[0m
+[93m[1m! [0mpermission requested: external_directory (/tmp/*); auto-rejecting
+[0m✗ [0mcd /<redacted:secret> && for f delimited in fail-api-key-literal fail-secret-endpoint-url fail-comment-smuggled-secret fail-hyphenated-secret-key; do echo "===VERIFIER-STDERR: $f==="; bash scripts/verify-route-profile-hygiene.sh examples/route-profile-hygiene-fixtures/$f.yaml; echo "rc=$?"; done 2>&1; echo "===NO-ARG-NO-PROFILE==="; cd /tmp && bash /<redacted:secret> 2>&1; echo "rc=$?" failed
+[91m[1mError: [0mThe user rejected permission to use this specific tool call.

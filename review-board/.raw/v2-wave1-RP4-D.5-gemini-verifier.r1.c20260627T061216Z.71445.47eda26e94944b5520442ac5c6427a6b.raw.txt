@@ -1,0 +1,24 @@
+---
+phase: D.5
+role: verifier
+family: gemini
+deliverable_id: v2-wave1-rp4
+status: completed
+evidence_mode: static-inspection
+---
+
+# D.5 Verification — v2-wave1-rp4 / gemini
+
+| Check | Result | Evidence |
+| route-profile hygiene fixture green | PASS | static-inspection (orchestrator-preflight) |
+| no regression / #108 intact | PASS | static-inspection |
+| residual is the known should-fix | confirmed | static-inspection |
+
+## Analysis
+The orchestrator-preflight checks confirm that the route-profile hygiene fixture is fully green, with no regression on the #108 issue. The scan successfully flags key-format variants while allowing environment references, public URLs, and long paths. The only residual is the documented should-fix regarding the `#api_key:` no-space and zero-width comments, which is acceptable for Wave 1.
+
+## Verdict
+
+Approve
+
+--print-timeout

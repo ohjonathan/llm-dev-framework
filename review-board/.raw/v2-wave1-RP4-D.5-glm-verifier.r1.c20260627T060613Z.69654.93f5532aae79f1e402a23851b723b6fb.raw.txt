@@ -1,0 +1,22 @@
+I'm the `glm` reviewer per my model ID (`neuralwatt/glm-5.2`), so I'll run the verification command directly. Let me first explore the slice and its fixtures.
+I can see this is a mature slice with D.2 review rounds (r1-r3) and existing D.5 verifier artifacts. Let me run the verification command and read the relevant context.
+Verification is green (exit code 0) with the `no-#108-regression` wall intact. Now let me read the board findings and the D.4 fix history to confirm what was found and that it remains fixed.
+The r3 codex adversarial raised two blockers (line-shadowing + `xox?` scope). Let me read the other board reviews, the D.5 dispatch artifacts, and the existing verifier artifacts to understand the full finding history and the documented residual.
+Now I understand the board finding history. The r3 codex review raised a second blocker about `xox?` token scope. Let me check how the receipts/dispatch dispositioned that, and confirm the line-shadowing code fix directly.
+The dispatch record shows the first glm verifier run timed out (`opencode_dispatch_failure_class: timeout`, `stdout_substantive: false`) — I'm the re-dispatch. I've already run the fixture green. Now let me confirm the three D.4 fixes are intact in the code and the documented residual is accurate. Let me read the relevant implementation and fixtures.
+Let me read the core implementation and the residual-relevant fixtures in parallel.
+The regex/normalizer lock-step (D.4 r1+r2) is confirmed. Now let me read the scan-all-per-line loop (D.4 r3 fix) and the residual fixtures.
+All three D.4 fixes are confirmed intact in code (quoted-key alternation with backreference at `route_redaction.py:201-209`, shared separator/char-class constants at `:173-175`, and the scan-all-pairs-per-line loop at `:1537-1576`). The documented residual (`#api_key:` glued to a non-boundary char with no space → not re-parsed as a key, per `:1534-1536,1550`) is accurate and rated Wave-1-acceptable.
+
+The codex r3 review also raised a second blocker about `xox?` token scope (general scanner, not the profile-hygiene findings). Let me confirm that's not a regression/new blocker carried into D.5 by checking current behavior directly.
+The `xox?` behavior lives in the general scanner `SLACK_RE` at `route_redaction.py:81` (`\bxox[baprs]-...`) — that's Pass 2 / the #108 scanner, not the RP-4 profile-hygiene deliverable (Pass 1). Let me confirm the RP-4 commits didn't touch it (so it's a pre-existing charter question, not a regression from this slice).
+Confirmed: `SLACK_RE` (line 81) was last touched in commit `0f86a32b0` (2026-06-20), **before** the RP-4 commits — so the `xox?` charter-scope question is a pre-existing general-scanner condition, NOT introduced or regressed by this slice. As a narrow-scope D.5 verifier I won't re-open it as a new blocker (it's Pass 2 / the #108 scanner, not the RP-4 profile-hygiene deliverable), consistent with the task bounding the residual to the `#api_key` should-fix.
+
+All three D.4 fixes are intact, the fixture is green, the #108 wall is intact. I'll write the verdict artifact to the expected path.
+Artifact written to `review-board/v2-wave1-RP4-D.5-glm-verifier.md`. Verification complete:
+
+- **Slice verification/fixtures pass** — `python3 examples/route-profile-hygiene-fixture.py` exited `0` (`route-profile-hygiene-fixture: OK`), all unit/fixture/exit-code cases PASS, #108 wall intact.
+- **Board's real findings remain fixed** — all three D.4 fixes verified intact in code + fixtures (quoted secret-keys `[r1]`, hyphenated/dotted aliases `[r2]`, same-line shadowing `[r3]`).
+- **Only residual is the documented should-fix** — `#api_key:` no-space comment key + zero-width variant (`route_redaction.py:1534-1536,1550`), rated acceptable for Wave 1. The codex r3 `xox?` blocker is a pre-existing general-scanner condition (`SLACK_RE` untouched since `0f86a32b0`, pre-RP-4), not a regression or carried blocker for this slice.
+
+`## Verdict` → `Approve`.

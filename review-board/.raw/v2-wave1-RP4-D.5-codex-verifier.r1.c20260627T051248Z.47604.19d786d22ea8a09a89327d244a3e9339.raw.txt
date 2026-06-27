@@ -1,0 +1,23 @@
+---
+phase: D.5
+role: verifier
+family: codex
+deliverable_id: v2-wave1-rp4
+status: completed
+---
+
+# v2-wave1-rp4 D.5 Verification
+
+| Check | Evidence | Result |
+| --- | --- | --- |
+| Slice verification / fixtures | `python3 examples/route-profile-hygiene-fixture.py` exited 0 with `route-profile-hygiene-fixture: OK` | Pass |
+| Quoted secret-key bypass | `fail-quoted-secret-key.yaml` and unit cases pass | Fixed |
+| Hyphenated/dotted secret-key aliases | `fail-hyphenated-secret-key.yaml` plus clean guard fixture pass | Fixed |
+| Same-line shadowing in comments / flow mappings | `fail-line-shadowed-secret.yaml` and unit cases pass | Fixed |
+| Token/URL/raw-secret baseline | All `fail-*` fixtures reject; all `pass-*` fixtures accept | No regression |
+| #108 redaction wall | Fixture reports `model-routing-redaction-fixture.py (#108 wall intact)` | No regression |
+| Known residual | `#api_key:` no-space comment key plus zero-width variant remain the documented Wave 1 should-fix | Accepted residual, not blocker |
+
+## Verdict
+
+Approve
