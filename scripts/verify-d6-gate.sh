@@ -399,6 +399,19 @@ coverage_gate() {
   # is enforced. The B4 regression fixture keys its pre-fix baseline (the
   # round-1 gate that HAS B1B2B3 but NOT this marker) on the ABSENCE of this
   # marker.
+  # C2-D4-R3-FIX-B5-SCOPE-SHRINK: stable sentinel — the D.4 ROUND-3 fix that
+  # closes the codex Board-B scope-shrink BYPASS (§5 over-broad-exclude rule).
+  # A stale reviewed tree could PASS by SHRINKING the governed scope with
+  # over-broad `:(exclude)` entries for exactly the changed code files: those
+  # files then vanish from the §7.1 digest, the B4 per-path set, AND the §4
+  # `git diff --quiet`, hiding the drift (gate exits 0). L2 §5 makes excludes
+  # that remove governed CODE a SCOPE ERROR — coverage may only ADD strictness,
+  # never silently shrink the governed set; excludes may only carve out the
+  # canonical non-code surfaces (docs/, review-board/). This fix (a) requires
+  # both canonical non-code prefixes to be excluded and (b) rejects any exclude
+  # that drops a governed code path. The R3 regression fixture keys its pre-fix
+  # baseline (the round-2 gate that HAS B4 but NOT this marker) on the ABSENCE
+  # of this marker.
   local cov_manifest="$coverage_manifest_path"
 
   # Resolve from frontmatter if not given on the CLI.
@@ -839,6 +852,117 @@ B3PY
     echo "verify-d6-gate: coverage DENIED — review_scope_digest binding FORGED: manifest claims $claimed_review_scope_digest but recomputes $recomputed_scope_digest (L2 §7.1)" >&2
     return 1
   fi
+
+  # --- C2-D4-R3 (B5): governed-scope SHRINK guard (L2 §5 over-broad-exclude) -
+  # B3 above proves the manifest's digests are HONEST for the scope it DECLARES.
+  # But an honest digest over a SHRUNK scope is still a bypass: a stale reviewed
+  # tree passes by listing `include: scripts/**` while adding `:(exclude)`
+  # entries for exactly the changed code files. Those files then drop out of the
+  # §7.1 listing, the B4 per-path set, AND the §4 `git diff --quiet` — drift
+  # hidden, gate exits 0. L2 §5 forbids this: excludes may ONLY carve out the
+  # canonical NON-CODE surfaces (docs/, review-board/); an exclude that removes
+  # governed CODE is a SCOPE ERROR (coverage only ADDS strictness, never shrinks
+  # the governed set).
+  #
+  # Two enforcements, both pure functions of live git + the declared pathspec:
+  #   (1) Required-prefix MUST: docs/ and review-board/ must EACH be covered by
+  #       some exclude entry (accepting :(exclude)/:!/trailing-slash spellings).
+  #   (2) Over-broad-exclude rejection: compute the files the excludes REMOVE
+  #       from the include set (include-only set MINUS include+exclude set), on
+  #       BOTH the reviewed tree and HEAD (so a path that DIFFERS between them is
+  #       caught either way). Any removed path NOT under a canonical non-code
+  #       surface is a governed CODE path being shrunk out ⇒ deny.
+  # `git diff --name-only` honors :(exclude) magic natively (same enumeration
+  # semantics the B4 / §4 steps use). No eval; pathspecs are data after `--`.
+
+  # Canonical non-code surfaces coverage may legitimately exclude (L2 §5). A
+  # removed path is only OK if it lives under one of these subtrees.
+  local -a c2_noncode_prefixes=("docs/" "review-board/")
+
+  # (1) Required-prefix MUST — each canonical non-code prefix must be covered by
+  # some exclude entry. We normalize each exclude to its bare glob (strip
+  # :(...)/:! magic and a trailing slash) and accept it as covering a prefix if
+  # the glob is that prefix, that prefix + a wildcard tail, or the bare dir.
+  local req_prefix bare ex_entry covered
+  for req_prefix in "${c2_noncode_prefixes[@]}"; do
+    covered=0
+    local dir="${req_prefix%/}"   # e.g. docs
+    for ex_entry in "${excludes[@]:-}"; do
+      [[ -z "$ex_entry" ]] && continue
+      bare="$ex_entry"
+      # Strip git exclude magic: :(exclude,...) | :! | leading :
+      case "$bare" in
+        ":("*) bare="${bare#*)}" ;;
+        ":!"*) bare="${bare#:!}" ;;
+        ":"*)  bare="${bare#:}" ;;
+      esac
+      # Normalize a trailing slash (directory subtree) to the bare dir form.
+      bare="${bare%/}"
+      bare="${bare%/\*\*}"   # docs/** -> docs
+      bare="${bare%/\*}"     # docs/*  -> docs
+      if [[ "$bare" == "$dir" ]]; then
+        covered=1
+        break
+      fi
+    done
+    if [[ "$covered" != "1" ]]; then
+      echo "verify-d6-gate: coverage DENIED — governed_code_pathspec excludes do NOT cover the required non-code prefix '$req_prefix' (L2 §5: docs/ and review-board/ MUST each be excluded so coverage is code-only)" >&2
+      return 1
+    fi
+  done
+
+  # (2) Over-broad-exclude rejection. Enumerate, on a given tree:
+  #   I  = files matched by INCLUDE-only (no excludes)
+  #   E  = files matched by INCLUDE + the manifest's EXCLUDES
+  # The removed set R = I \ E is exactly what the excludes carved out. Any
+  # removed path NOT under a canonical non-code surface is governed CODE that
+  # the manifest shrank out of scope ⇒ scope error. We check on BOTH the
+  # reviewed tree AND HEAD so a path that differs between them (the drift-hiding
+  # case) is caught regardless of which endpoint it exists on.
+  local c2_shrink_tree
+  for c2_shrink_tree in "$reviewed_treeish" "HEAD"; do
+    local c2_inc_only c2_inc_exc c2_shrink_out
+    c2_inc_only="$(mktemp "${TMPDIR:-/tmp}/c2-incl-XXXXXX")"
+    c2_inc_exc="$(mktemp "${TMPDIR:-/tmp}/c2-inclexc-XXXXXX")"
+    c2_shrink_out="$(mktemp "${TMPDIR:-/tmp}/c2-shrink-XXXXXX")"
+    if ! git diff --name-only -z "$EMPTY_TREE_OID" "$c2_shrink_tree" -- "${includes[@]}" >"$c2_inc_only" 2>/dev/null; then
+      rm -f "$c2_inc_only" "$c2_inc_exc" "$c2_shrink_out"
+      echo "verify-d6-gate: coverage DENIED — could not enumerate the INCLUDE-only governed scope on $c2_shrink_tree (L2 §5 scope-shrink guard)" >&2
+      return 1
+    fi
+    if ! git diff --name-only -z "$EMPTY_TREE_OID" "$c2_shrink_tree" -- "${pathspec_args[@]}" >"$c2_inc_exc" 2>/dev/null; then
+      rm -f "$c2_inc_only" "$c2_inc_exc" "$c2_shrink_out"
+      echo "verify-d6-gate: coverage DENIED — could not enumerate the INCLUDE+EXCLUDE governed scope on $c2_shrink_tree (L2 §5 scope-shrink guard)" >&2
+      return 1
+    fi
+    # Reader: prints the FIRST removed (I \ E) path that is NOT under any
+    # canonical non-code prefix, or nothing. argv: <include-only> <inc+exc>
+    # <prefix...>. NUL-delimited git output is read as argv FILES (the heredoc
+    # owns stdin). Redirect to a file (not $()) — bash 3.2 parser + heredoc.
+    python3 - "$c2_inc_only" "$c2_inc_exc" "${c2_noncode_prefixes[@]}" >"$c2_shrink_out" 2>/dev/null <<'B5PY'
+import sys
+with open(sys.argv[1], "rb") as f:
+    inc_only = [p for p in f.read().split(b"\x00") if p]
+with open(sys.argv[2], "rb") as f:
+    inc_exc = set(p for p in f.read().split(b"\x00") if p)
+prefixes = [p.encode("utf-8") for p in sys.argv[3:]]
+# R = I \ E : paths the excludes carved out of the include set.
+removed = [p for p in inc_only if p not in inc_exc]
+# A removed path is LEGITIMATE only if it lives under a canonical non-code
+# surface; otherwise it is governed CODE shrunk out of scope ⇒ scope error.
+for p in removed:
+    if not any(p == pre.rstrip(b"/") or p.startswith(pre) for pre in prefixes):
+        sys.stdout.write(p.decode("utf-8", "replace"))
+        break
+B5PY
+    local c2_offender
+    c2_offender="$(cat "$c2_shrink_out")"
+    rm -f "$c2_inc_only" "$c2_inc_exc" "$c2_shrink_out"
+    if [[ -n "$c2_offender" ]]; then
+      echo "verify-d6-gate: coverage DENIED — over-broad exclude SHRINKS governed scope: code path '$c2_offender' (on $c2_shrink_tree) is removed by an exclude but is NOT a canonical non-code surface (docs/, review-board/). Excludes may only carve out non-code; removing governed code is a SCOPE ERROR (L2 §5)" >&2
+      return 1
+    fi
+  done
 
   # --- C2-D4-R2 (B4): VERIFY per-path coverage, not just presence -----------
   # The pre-fix gate reduced path_coverage to a "non-empty list present" bit,
