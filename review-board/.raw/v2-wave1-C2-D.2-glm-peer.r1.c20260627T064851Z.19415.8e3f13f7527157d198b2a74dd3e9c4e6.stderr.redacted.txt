@@ -1,0 +1,291 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mpwd && git status && git log --oneline -10
+/<redacted:secret>
+On branch v2/c2-coverage
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   <redacted:secret>
+	modified:   <redacted:secret>
+	modified:   review-board/v2-wave1-C2-receipts.yaml
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+
+no changes added to commit (use "git add" and/or "git commit -a")
+eb898deb v2 Wave 1 — v2-wave1-C2: .raw transcript+stderr attestation sidecars (strict-P3 evidence)
+06f53460 v2 Wave 1 — v2-wave1-C2: glm route-attestation live-probe sidecars (strict-P3 evidence)
+74f22463 v2 Wave 1 — C2 coverage gate: strict-P3 closure evidence
+5782892a v2 Wave 1 C2 (#86) P1-fix: fail-closed schema validation of coverage manifest
+bfa59493 v2 Wave 1 C2 D.4 r3: enforce §5 governed-scope-shrink guard (codex B5)
+3be9aa39 v2 Wave 1 C2 D.4 r2: VERIFY path_coverage, not just presence (codex B4)
+9ebb73aa v2 Wave 1 C2 D.4: close codex Board-B blockers B1/B2/B3 in coverage gate (#86)
+47e96263 v2 Wave 1 C2: merge integration (post-I92 wrapper) for Board B review tree
+00f56c41 v2 Wave 1 C2: Falsifier-B fixture resolves pre-C2 baseline via rev-list (board-prep, runs in board/CI context)
+b428bbf4 v2 Wave 1 C2: additive coverage_complete D.6 closure gate (#86)
+[0m
+[0m$ [0mls -la
+total 1232
+drwxr-xr-x@  19 jonathanoh  staff     608 Jun 26 14:54 .
+drwxr-xr-x@  21 jonathanoh  staff     672 Jun 26 21:44 ..
+-rw-r--r--@   1 jonathanoh  staff      95 Jun 22 17:54 .git
+-rw-r--r--@   1 jonathanoh  staff    1301 Jun 22 17:54 .gitattributes
+-rw-r--r--@   1 jonathanoh  staff     248 Jun 26 13:59 .gitignore
+-rw-r--r--@   1 jonathanoh  staff  192719 Jun 26 14:54 CHANGELOG.md
+-rw-r--r--@   1 jonathanoh  staff   11358 Jun 22 17:54 LICENSE
+-rw-r--r--@   1 jonathanoh  staff   23715 Jun 26 14:54 PROVENANCE.md
+-rw-r--r--@   1 jonathanoh  staff   23938 Jun 26 13:59 README.md
+-rw-r--r--@   1 jonathanoh  staff  100160 Jun 26 14:54 ROADMAP.md
+drwxr-xr-x@  33 jonathanoh  staff    1056 Jun 26 13:59 docs
+drwxr-xr-x@ 124 jonathanoh  staff    3968 Jun 26 21:14 examples
+-rw-r--r--@   1 jonathanoh  staff  119404 Jun 22 17:54 framework.md
+drwxr-xr-x@  35 jonathanoh  staff    1120 Jun 26 23:25 manifest
+-rw-r--r--@   1 jonathanoh  staff   98469 Jun 22 17:54 playbook.md
+drwxr-xr-x@ 487 jonathanoh  staff   15584 Jun 26 23:48 review-board
+drwxr-xr-x@  70 jonathanoh  staff    2240 Jun 26 23:47 scripts
+drwxr-xr-x@  27 jonathanoh  staff     864 Jun 22 17:54 templates
+-rw-r--r--@   1 jonathanoh  staff   31939 Jun 22 17:54 tokens.md
+[0m
+[0m$ [0mls -la scripts/verify-d6-gate.sh scripts/.verify-d6-gate.v1-b4-regress.*.sh 2>&1 | head -20
+-rw-r--r--@ 1 jonathanoh  staff  36826 Jun 26 23:47 <redacted:secret>
+-rw-r--r--@ 1 jonathanoh  staff  36826 Jun 26 22:11 <redacted:secret>
+-rw-r--r--@ 1 jonathanoh  staff  36826 Jun 26 22:18 <redacted:secret>
+-rw-r--r--@ 1 jonathanoh  staff  36826 Jun 26 22:19 <redacted:secret>
+-rw-r--r--@ 1 jonathanoh  staff  36826 Jun 26 23:21 <redacted:secret>
+-rw-r--r--@ 1 jonathanoh  staff  36826 Jun 26 23:35 <redacted:secret>
+-rw-r--r--@ 1 jonathanoh  staff  36826 Jun 26 23:36 <redacted:secret>
+-rwxr-xr-x@ 1 jonathanoh  staff  53702 Jun 26 21:13 scripts/verify-d6-gate.sh
+[0m
+[0m$ [0mls -la examples/v2-c2-coverage-gate-fixture.sh <redacted:secret> 2>&1
+-rwxr-xr-x@ 1 jonathanoh  staff  11638 Jun 26 18:04 examples/v2-c2-coverage-gate-fixture.sh
+-rwxr-xr-x@ 1 jonathanoh  staff   8088 Jun 26 15:35 <redacted:secret>
+[0m
+[0m$ [0mls examples/v2-c2-coverage-manifest-*.yaml 2>&1
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+[0m
+[0m$ [0mls -la manifest/coverage-manifest.schema.yaml <redacted:secret> 2>&1
+-rw-r--r--@ 1 jonathanoh  staff  29632 Jun 26 13:59 <redacted:secret>
+-rw-r--r--@ 1 jonathanoh  staff  29572 Jun 26 13:59 manifest/coverage-manifest.schema.yaml
+[0m
+[0m→ [0mRead scripts/verify-d6-gate.sh
+[0m→ [0mRead examples/v2-c2-coverage-gate-fixture.sh
+[0m→ [0mRead scripts/verify-d6-gate.sh[90m [offset=1133][0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mbash <redacted:secret> 2>&1; echo "EXIT=$?"
+::: v2-c2-falsifier-b-strict-core-fixture :::
+  v1=HEAD:scripts/verify-d6-gate.sh (pre-C2)   v2=working-tree (post-C2)
+  == d6-strict-fixture-passing.md [(plain)]  strict_p3_core v1=0 v2=0
+  == d6-strict-fixture-passing.md [--strict-p3]  strict_p3_core v1=1 v2=1
+  == d6-strict-fixture-passing.md [--strict-p3 --skip-dispatch-verification --manifest <redacted:secret>]  strict_p3_core v1=0 v2=0
+  == d6-strict-fixture-missing-row.md [(plain)]  strict_p3_core v1=0 v2=0
+  == d6-strict-fixture-missing-row.md [--strict-p3]  strict_p3_core v1=1 v2=1
+  == d6-gate-fixture.md [(plain)]  strict_p3_core v1=0 v2=0
+  == d6-gate-fixture-failed.md [(plain)]  strict_p3_core v1=1 v2=1
+  == drift strict_p3_core (plain, coverage inert) v1=0 v2=0 (core unchanged)
+  == drift overall D.6 (strict-P3 + coverage) v2=1 (DENY on coverage face — added strictness, allowed)
+PASS v2-c2-falsifier-b-strict-core-fixture — strict_p3_core verdict SET byte-identical v1↔v2; coverage only ADDS strictness
+EXIT=0
+[0m
+[0m$ [0mbash examples/v2-c2-coverage-gate-fixture.sh 2>&1; echo "EXIT=$?"
+::: v2-c2-coverage-gate-fixture :::
+  (HEAD tree=26f167988aeb556c84b4bb57a0cbeb2cc4eb88e6  HEAD <redacted:secret>)
+  PASS clean (live HEAD tree, quiet) exit=0
+  PASS drift (empty tree vs HEAD) exit=1
+  PASS absent coverage fields (fail-closed) exit=1
+  PASS sha_ack_override (forced false) exit=1
+  PASS commit-SHA reviewed_treeish (rejected) exit=1
+  PASS no coverage manifest (pre-C2 path) exit=0
+PASS v2-c2-coverage-gate-fixture
+EXIT=0
+[0m
+[0m$ [0mgrep -nE '^##+ |§[0-9]' <redacted:secret> | head -60
+20:additive `coverage_complete` D.6 closure gate (proposal §2.1, §7.3, §9 SC-3,
+21:§13).
+29:Source of truth for the homes/FK rules is the W0-T0 spec §5 (the L1↔L2 link).
+32:## 1. The coverage-manifest object
+37:a tree it never covered (proposal §3.1 #86, §7.3, §9 rung 2).
+44:| `run_id` | **FK to L1** (`run-state-v1`); referenced, never owned (§2). |
+56:| `governed_code_pathspec` | the versioned **code-only** scope (docs/review-board excluded) — §5. |
+57:| `path_coverage[]` | per-path coverage detail, tree-bound (per-path blob digests) — §1.1. |
+58:| `diff_quiet_predicate` | the **recorded shape** of the governed-path diff against HEAD — §4. |
+59:| `coverage_complete` | the additive D.6 closure result (absent ⇒ fail-closed `false`, §3.2) — §3. |
+60:| `sha_ack_override` | the constrained SHA-naming acknowledgment record, delta-bound; forces `coverage_complete: false` — §6. |
+65:### 1.1 Per-path coverage detail
+71:relaxation — coverage only adds strictness (§3).
+83:## 2. The `run_id` FK to L1 (no duplication, no orphan)
+86:its own `review_round` / `deliverable_id` round key (W0-T0 §2, §5). L2:
+93:  (W0-T0 §8 no-orphan-FK rule).
+95:Naming-collision caveat (W0-T0 §7.1): this v2 `run_id` is **not** the legacy
+100:## 3. `coverage_complete` — additive strictness (never relaxes strict_p3_core)
+109:This is strictly **stronger** than v1 (proposal §2.1, §7.3, §9 SC-3):
+112:  shipped (the diff-quiet predicate is `quiet`) **and no §6 override is
+113:  present** (an override forces `coverage_complete: false` — see §3.2 and §6).
+119:  unchanged family/trust predicate stays exactly as v1 (proposal §2.1).
+126:   `evidence_trust_tier` key at any level** (guardrail; W0-T0 §6, §9, §10),
+128:3. The only override (§6) is constrained so it can never preserve strict
+132:   "override + `coverage_complete: true`" shape FAILS validation (§6).
+139:   The fail-closed rule (§3.2) is thus enforced by the schema, not only by
+152:### 3.2 Absent-state semantics (fail closed — coverage only ADDS strictness)
+171:The B1 conditional (§3 item 4) additionally makes the `coverage_complete: true`
+181:## 4. The diff-quiet predicate record (data, not executed here)
+184:gate will run (proposal §7.3, §9 SC-3, §13.2 rung 2):
+196:  commit identity (§7). The field shape (40/64 hex) cannot by itself distinguish
+198:  enforced by the Wave-1 verifier rule in §7.2 (`git cat-file -t == tree`);
+210:TREE, not the commit (§7). W0-L2 does NOT run `git diff`; the engine that
+214:## 5. The code-only governed pathspec (docs / review-board excluded)
+217:computed over (proposal §7.5, §9 SC-3, §13.6). It records:
+229:receipt is re-hashed (proposal §13.5 over-binding rebuttal).
+243:## 6. The SHA-naming acknowledgment override (constrained by construction)
+246:the acknowledgment is recorded as `sha_ack_override`. Per proposal §7.3 #86, §13
+247:rung-2 note, and §9 SC-3, the override **must EITHER trigger another review of
+264:#### Override → `coverage_complete` mapping table (B2)
+268:| absent | `true` **+ B1 proof fields** (`diff_quiet_predicate.quiet: true`, `governed_code_pathspec`, `path_coverage`) | ✅ | coverage proven complete (quiet predicate) — strict closure may hold (Wave-1 still recomputes; §3) |
+269:| absent | `true` **without** the B1 proof fields | ❌ rejected | bare `coverage_complete: true` fails validation (B1, §3 item 4) |
+274:| present, any disposition | absent | ✅ | absent ⇒ `false` (fail-closed §3.2); same as the explicit-`false` rows |
+292:difference" in the abstract. Endpoints are tree object names (§7.2), never
+295:## 7. Tree-binding rationale (commit identity ≠ code identity)
+297:Coverage binds to the git **tree**, never to a commit SHA (proposal §13.1, §13.7,
+298:§16 open-question-7-RESOLVED; W0-T0 §5):
+308:- The diff-quiet endpoints (§4) are recorded as **tree object names**
+314:### 7.1 Canonical digest preimages (B3 — deterministic + reproducible)
+339:#### Canonical governed-tree listing (for `reviewed_tree_digest` / `base_tree_digest`)
+409:#### Canonical scope serialization for `review_scope_digest` (length-prefixed, injective)
+455:#### `reviewed_blob_digest` (per-path)
+479:### 7.2 Tree-identity (not commit) verifier rule (should-fix #4)
+497:## 8. What this contract does NOT do (Wave-0 boundaries + guardrails)
+506:  sole writer (wt-c1-state), never from L2 (W0-T0 §2, §5, §10).
+[0m
+[0m→ [0mRead manifest/coverage-manifest.schema.yaml
+[0m→ [0mRead <redacted:secret>[90m [offset=100, limit=230][0m
+[0m→ [0mRead <redacted:secret>[90m [offset=243, limit=280][0m
+[0m→ [0mRead <redacted:secret>[90m [limit=99][0m
+[0m
+[0m$ [0mls review-board/v2-wave1-C2-* 2>&1 | head -40
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+review-board/v2-wave1-C2-D.2-verdict.md
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+review-board/v2-wave1-C2-receipts.yaml
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead review-board/v2-wave1-C2-D.2-verdict.md
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mgit log --oneline 3be9aa39..HEAD -- scripts/verify-d6-gate.sh examples/ 2>&1 | head -20
+5782892a v2 Wave 1 C2 (#86) P1-fix: fail-closed schema validation of coverage manifest
+bfa59493 v2 Wave 1 C2 D.4 r3: enforce §5 governed-scope-shrink guard (codex B5)
+[0m
+[0m✱ [0mGrep "v2-c2|coverage-manifest|--coverage-manifest"[90m in scripts/verify-all.sh · 44 matches[0m
+[0m
+[0m$ [0mcd /<redacted:secret>
+# Pick an older tree (drifted vs HEAD) that has scripts/, per the drift showcase pattern.
+older_tree=$(git rev-parse 'HEAD~10^{tree}' 2>/dev/null)
+head_tree=$(git rev-parse 'HEAD^{tree}')
+echo "older_tree=$older_tree  head_tree=$head_tree"
+git cat-file -t "$older_tree"
+# Is scripts/** quiet between older_tree and HEAD? Expect NOT quiet.
+git diff --quiet "$older_tree" HEAD -- 'scripts/**' ':(exclude)docs/**' ':(exclude)review-board/**' && echo "QUIET" || echo "DRIFT (diff rc=$?)"
+<redacted:secret>  head_tree=26f167988aeb556c84b4bb57a0cbeb2cc4eb88e6
+tree
+DRIFT (diff rc=1)
+[0m
+[0m$ [0mcd /<redacted:secret>
+cat >/tmp/r1_probe.sh <<'OUTER'
+#!/usr/bin/env bash
+set -uo pipefail
+<redacted:secret>
+gate="$<redacted:secret>"
+target="$<redacted:secret>"
+deliverable="$<redacted:secret>"
+older_tree="$1"
+head_tree="$2"
+
+# Mirror the fixture's compute_digests over the OLDER tree.
+compute_digests() {
+  local tree="$1"; shift
+  local sf lf
+  sf="$(mktemp)"; lf="$(mktemp)"
+  local e; local -a inc=()
+  for e in "$@"; do printf '%s\0' "$e" >>"$sf"; case "$e" in include$'\t'*) inc+=("${e#include$'\t'}") ;; esac; done
+  git -C "$bundle" ls-tree -r -t -z --full-tree "$tree" -- "${inc[@]}" >"$lf" 2>/dev/null
+  python3 - "$lf" "$sf" <<'PY'
+import hashlib, re, sys
+with open(sys.argv[1],"rb") as f: L=f.read()
+with open(sys.argv[2],"rb") as f: S=f.read()
+LF=b"\n"; NUL=b"\x00"; inc=[]; exc=[]
+for line in S.split(b"\x00"):
+    if not line: continue
+    k,_,ps=line.partition(b"\t"); (inc if k==b"include" else exc).append(ps)
+def sm(ps):
+    if ps.startswith(b":("):
+        e=ps.find(b")")
+        if e!=-1: ps=ps[e+1:]
+    elif ps.startswith(b":!"): ps=ps[2:]
+    elif ps.startswith(b":"): ps=ps[1:]
+    if ps.endswith(b"/"): ps=ps+b"**"
+    return ps
+def w2r(g):
+    o=[];i=0;n=len(g)
+    while i<n:
+        c=g[i:i+1]
+        if c==b"*":
+            if g[i+1:i+2]==b"*": o.append(b".*"); i+=2; (i:=i+1 if g[i:i+1]==b"/" else i); 
+            else: o.append(b"[^/]*")
+        elif c==b"?": o.append(b"[^/]")
+        else: o.append(re.escape(c))
+        i+=1
+    return re.compile(b"^"+b"".join(o)+b"(/.*)?$")
+PY2
+  rm -f "$sf" "$lf"
+}
+echo skip
+OUTER
+echo "wrote probe; now run inline python instead"
+wrote probe; now run inline python instead
+[0m
+[93m[1m! [0mpermission requested: external_directory (/tmp/*); auto-rejecting
+[0m✗ [0mWrite /tmp/r1_probe.py failed
+[91m[1mError: [0mThe user rejected permission to use this specific tool call.
