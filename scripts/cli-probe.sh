@@ -90,14 +90,32 @@ opencode_status="unknown"
 # `auth_broken`; a missing `--help` flag stays MISSING/UNKNOWN), so
 # timeout == broken/UNOBSERVABLE without any new classification.
 #
-# Timeout source order:
-#   1. GNU `timeout` / `gtimeout` if present (kills the child cleanly).
-#   2. Portable `perl alarm` fallback. macOS ships neither GNU `timeout`
-#      nor `gtimeout` but always ships `perl`, so the fallback is what
-#      runs on the framework's primary dev hosts.
-#   3. If even `perl` is absent (should never happen), degrade to
+# Timeout source order (PRIMARY hardened path first):
+#   1. `perl` process-group SUPERVISOR (the PRIMARY hardened path). It is
+#      the only source that does a hard non-catchable KILL on the deadline
+#      AND reaps the whole process group, so a TERM-ignoring child or an
+#      orphan descendant holding the captured `$(...)` pipe cannot outlive
+#      the timeout (the #109 / 4th-reviewer hang classes). `perl` ships on
+#      every macOS and essentially every Linux dev host, so this is what
+#      runs almost everywhere.
+#   2. GNU `timeout` / `gtimeout` — FALLBACK only when `perl` is absent.
+#      Invoked with `-k <grace> -s TERM` so a TERM-ignoring direct child is
+#      still hard-killed. Residual (documented at the call site): GNU
+#      `timeout` signals only its DIRECT child, not the process group, so an
+#      orphan descendant that inherited the capture pipe can still survive.
+#      This branch is therefore STRICTLY INFERIOR to the perl supervisor and
+#      is taken only on the rare perl-absent host.
+#   3. If even `perl` AND GNU `timeout`/`gtimeout` are absent, degrade to
 #      running the command unbounded rather than failing the probe —
 #      the pre-#109 behavior — but warn once on stderr.
+#
+# The earlier ordering preferred GNU `timeout`/`gtimeout` over `perl`. A
+# 4th reviewer (reproduced in Debian/coreutils Docker) showed that put the
+# UNHARDENED GNU branch in front on every host that ships GNU `timeout`
+# (Debian/Docker, macOS + coreutils): `timeout` without `-k` does NOT
+# hard-kill a child that ignores TERM and does not clean up orphan
+# descendants, so the hardened perl supervisor was bypassed exactly where
+# it was needed. The order is now perl-first.
 #
 # Probe timeout default is short (a *liveness* check, not a dispatch).
 # Overridable via LLM_DEV_PROBE_TIMEOUT (seconds). This is distinct
@@ -109,16 +127,20 @@ if ! [[ "$PROBE_TIMEOUT_SECS" =~ ^[0-9]+$ ]] || [[ "$PROBE_TIMEOUT_SECS" -le 0 ]
   PROBE_TIMEOUT_SECS=10
 fi
 
+# Selection: perl supervisor FIRST (the only HARDENED path — hard KILL on
+# the deadline + whole-process-group reap), then GNU `timeout`/`gtimeout`
+# as a perl-absent fallback (hardened with `-k` below but still group-blind),
+# then unbounded as a last resort. See the order rationale above.
 _PROBE_TIMEOUT_KIND=""
-if command -v timeout >/dev/null 2>&1; then
+if command -v perl >/dev/null 2>&1; then
+  _PROBE_TIMEOUT_KIND="perl"
+elif command -v timeout >/dev/null 2>&1; then
   _PROBE_TIMEOUT_KIND="timeout"
 elif command -v gtimeout >/dev/null 2>&1; then
   _PROBE_TIMEOUT_KIND="gtimeout"
-elif command -v perl >/dev/null 2>&1; then
-  _PROBE_TIMEOUT_KIND="perl"
 else
   _PROBE_TIMEOUT_KIND="none"
-  echo "cli-probe: WARN: no 'timeout'/'gtimeout'/'perl' available — live CLI probes run UNBOUNDED (a wedged agent CLI can hang this probe; install GNU coreutils or perl)" >&2
+  echo "cli-probe: WARN: no 'perl'/'timeout'/'gtimeout' available — live CLI probes run UNBOUNDED (a wedged agent CLI can hang this probe; install perl or GNU coreutils)" >&2
 fi
 
 # run_with_timeout <seconds> <cmd> [args...]
@@ -126,13 +148,12 @@ fi
 run_with_timeout() {
   local _secs="$1"; shift
   case "$_PROBE_TIMEOUT_KIND" in
-    timeout|gtimeout)
-      "$_PROBE_TIMEOUT_KIND" "$_secs" "$@"
-      ;;
     perl)
-      # Portable hard-timeout *supervisor* via perl. macOS ships no GNU
-      # `timeout`/`gtimeout` but always ships perl, so this is what runs
-      # on the framework's primary dev hosts.
+      # PRIMARY hardened path: a hard-timeout *supervisor* via perl. perl
+      # ships on every macOS and essentially every Linux dev host, and it
+      # is the ONLY source here that does a non-catchable KILL on the
+      # deadline AND reaps the whole process group — so it is preferred
+      # over GNU `timeout`/`gtimeout` (which is group-blind; see below).
       #
       # Design (why a supervisor, not `alarm; exec`):
       #   We fork a child into ITS OWN process group (setpgrp(0,0), so the
@@ -249,6 +270,28 @@ run_with_timeout() {
         $reap_group->();
         exit($status & 127 ? 128 + ($status & 127) : ($status >> 8));
       ' "$_secs" "$@"
+      ;;
+    timeout|gtimeout)
+      # FALLBACK only when perl is absent (rare). Hardened with `-k`: send
+      # TERM at the deadline, then a non-catchable KILL after a short grace
+      # so a child that ignores/catches TERM (`trap "" TERM`) is still
+      # hard-killed instead of hanging the probe (the GNU equivalent of the
+      # perl supervisor's TERM -> grace -> KILL escalation). Without `-k`,
+      # GNU `timeout` only TERMs and a TERM-ignoring child survives — the
+      # exact 4th-reviewer P1 this fix closes.
+      #
+      # RESIDUAL (honest): GNU `timeout` signals only its DIRECT child, not
+      # the child's process group, so an orphan descendant that inherited
+      # the captured `$(...)` pipe (the #109 D2-CODEX-U3-1 orphan-pipe case)
+      # can still survive and hold the pipe open. This fallback is therefore
+      # STRICTLY INFERIOR to the perl process-group supervisor above and is
+      # only ever reached on a host with no perl. There is no portable GNU
+      # `timeout` flag that reaps the whole group (`--foreground` changes
+      # signal delivery, not group cleanup), so the orphan residual is
+      # accepted for this rare fallback; install perl to get the hardened
+      # supervisor.
+      local _grace=2
+      "$_PROBE_TIMEOUT_KIND" -k "${_grace}" -s TERM "$_secs" "$@"
       ;;
     *)
       # No portable timeout available — run unbounded (pre-#109 behavior).
