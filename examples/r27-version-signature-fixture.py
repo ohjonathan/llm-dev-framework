@@ -1038,6 +1038,123 @@ def case_probe_orphan_pipe_times_out(tmp: Path, failures: list) -> None:
     )
 
 
+def case_probe_term_ignoring_child_hard_killed(tmp: Path, failures: list) -> None:
+    """Proof for the 4th-reviewer P1 (#109 hang class) — a probed CLI that
+    IGNORES SIGTERM must still be hard-KILLed on the wall-clock deadline,
+    not allowed to hang.
+
+    The earlier U3 supervisor's timeout path TERMed the process group and
+    then did a BLOCKING `waitpid($pid, 0)` on the immediate child. If the
+    immediate child catches/ignores TERM (`trap "" TERM`), that TERM never
+    makes it exit, so the blocking wait never returns and the KILL
+    escalation is never reached → indefinite hang. The reviewer reproduced
+    this with `/bin/sh -c 'trap "" TERM; sleep 30'` at a 1s timeout: it
+    hung until an outer 6s guard killed it.
+
+    The fix replaces the blocking wait with a NON-BLOCKING poll loop
+    (waitpid WNOHANG + 50ms sleep) bounded by the alarm flag, so the code
+    ALWAYS reaches `$reap_group` on the deadline — which escalates
+    TERM -> ~2s grace -> non-catchable KILL -> reap. The KILL therefore
+    fires regardless of how the child handles TERM.
+
+    Stages a fake `agy` whose `auth status` does `trap "" TERM; sleep 600`
+    (ignores TERM, the harder direct-child variant of the reviewer's repro)
+    with a `--help` that advertises the canonical flags so the ONLY failure
+    signal is the TERM-ignoring auth hang. Runs cli-probe.sh with a short
+    LLM_DEV_PROBE_TIMEOUT on an isolated PATH and asserts the probe returns
+    in a few seconds (hard-KILLed, NOT hung) and that no surviving
+    `sleep 600` orphan remains (the whole group was reaped via KILL).
+
+    Fail-closed: if cli-probe.sh blocks past the hard cap the
+    subprocess.run timeout raises and this case records a failure rather
+    than wedging the suite — which is exactly what the PRE-fix code does."""
+    import time
+
+    binary_dir = tmp / "probe-term-ignoring-child"
+    binary_dir.mkdir()
+    # Fake agy: --help advertises the canonical flags so flag-drift does
+    # NOT fire; --version is benign; `auth status` IGNORES TERM and sleeps
+    # 600s. A TERM-only timeout path would hang here forever; only a hard
+    # KILL on the deadline bounds it. The trap is the whole point.
+    term_ignore_sleep = 600
+    _write_cli(
+        binary_dir / "agy",
+        "#!/bin/sh\n"
+        "case \"$1\" in\n"
+        "  --version) echo 'agy 1.0 (#109 TERM-ignore fixture)'; exit 0 ;;\n"
+        "  --help) printf '%s\\n' '--sandbox --print --print-timeout'; exit 0 ;;\n"
+        f"  auth) trap '' TERM; sleep {term_ignore_sleep}; exit 0 ;;\n"
+        "  *) exit 0 ;;\n"
+        "esac\n"
+    )
+    probe_timeout = 2
+    env = os.environ.copy()
+    env["PATH"] = _isolated_probe_path(binary_dir)
+    env["LLM_DEV_PROBE_TIMEOUT"] = str(probe_timeout)
+    # Belt-and-suspenders: cap the subprocess so the PRE-fix hang fails
+    # fast instead of wedging CI. Generous vs the 2s probe timeout (which
+    # adds a ~2s TERM->KILL grace) but tiny vs the 600s TERM-ignoring sleep.
+    hard_cap = 30
+    start = time.monotonic()
+    try:
+        cp = subprocess.run(
+            ["bash", str(PROBE)],
+            text=True, capture_output=True, check=False, env=env,
+            timeout=hard_cap,
+        )
+    except subprocess.TimeoutExpired:
+        failures.append(
+            "probe-term-ignoring-child-hard-killed: cli-probe.sh did NOT return "
+            f"within {hard_cap}s — a TERM-ignoring probed CLI hung the probe. "
+            "The timeout path is not a HARD timeout: it TERMs the group then "
+            "blocks on waitpid, so a `trap \"\" TERM` child never dies and the "
+            "KILL escalation is never reached (4th-reviewer P1 / #109 hang class)."
+        )
+        return
+    elapsed = time.monotonic() - start
+    if elapsed >= hard_cap:
+        failures.append(
+            f"probe-term-ignoring-child-hard-killed: probe took {elapsed:.1f}s "
+            f"(>= {hard_cap}s cap) — TERM-ignoring hang not bounded."
+        )
+        return
+    # Hard-KILL proof: no orphan `sleep 600` from this fixture may survive.
+    # If the child only died on TERM this would pass trivially; because it
+    # TRAPS TERM, a surviving sleep means the KILL never fired.
+    leaked = subprocess.run(
+        ["pgrep", "-f", f"sleep {term_ignore_sleep}"],
+        text=True, capture_output=True, check=False,
+    )
+    if leaked.returncode == 0 and leaked.stdout.strip():
+        subprocess.run(
+            ["pkill", "-9", "-f", f"sleep {term_ignore_sleep}"],
+            capture_output=True, check=False,
+        )
+        failures.append(
+            "probe-term-ignoring-child-hard-killed: TERM-ignoring `sleep` "
+            f"survived the probe (pids: {leaked.stdout.split()}) — the deadline "
+            "escalation never reached the non-catchable KILL; the timeout is "
+            "not a hard timeout (4th-reviewer P1 / #109)."
+        )
+        return
+    # The timed-out auth probe must still land on the existing
+    # broken/UNOBSERVABLE branch (timeout == broken auth, no new class).
+    if "auth state | UNOBSERVABLE" not in cp.stdout:
+        failures.append(
+            "probe-term-ignoring-child-hard-killed: timed-out (hard-KILLed) "
+            "`agy auth status` should record 'auth state | UNOBSERVABLE' in the "
+            "AGY health detail (timeout maps to the existing broken-auth branch)\n"
+            f"stdout: {cp.stdout[-700:]}\nstderr: {cp.stderr[-300:]}"
+        )
+        return
+    print(
+        f"  PASS probe-term-ignoring-child-hard-killed (TERM-ignoring "
+        f"`sleep {term_ignore_sleep}` hard-KILLed on the {probe_timeout}s "
+        f"deadline; returned in {elapsed:.1f}s, no orphan survived, "
+        "classified UNOBSERVABLE — not a hang)"
+    )
+
+
 def main() -> int:
     failures: list[str] = []
     with tempfile.TemporaryDirectory(prefix="r27-version-signature-") as raw:
@@ -1061,6 +1178,9 @@ def main() -> int:
         # descendant holds the captured pipe open — D2-CODEX-U3-1).
         case_probe_agy_auth_hang_times_out(tmp, failures)
         case_probe_orphan_pipe_times_out(tmp, failures)
+        # 4th-reviewer P1: a TERM-ignoring immediate child must be hard-
+        # KILLed on the deadline, not allowed to hang the blocking wait.
+        case_probe_term_ignoring_child_hard_killed(tmp, failures)
     if failures:
         print()
         print("r27-version-signature-fixture: FAIL")

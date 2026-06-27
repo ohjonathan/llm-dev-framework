@@ -155,15 +155,19 @@ run_with_timeout() {
       # The fix — the supervisor kills the ENTIRE process group on BOTH
       # paths so no descendant can outlive the timeout holding the pipe:
       #   * Timeout path: SIGALRM fires in the parent (handler survives
-      #     because the parent never exec'd). The handler TERMs the whole
-      #     group `-$pgid` *immediately* — this is load-bearing: Perl
-      #     auto-restarts the parent's `waitpid` across a deferred %SIG
-      #     handler, so the wait would otherwise NOT return when the
-      #     immediate child is itself the long-runner (the direct-child
-      #     `agy auth status` sleep-600 case). TERMing the group kills the
-      #     immediate child, the restarted `waitpid` then returns, and the
-      #     post-wait sweep KILLs+reaps any survivor before we exit 124
-      #     (GNU `timeout` convention).
+      #     because the parent never exec'd). The handler only SETS a flag;
+      #     the parent waits on the immediate child with a NON-BLOCKING
+      #     poll loop (waitpid WNOHANG + a short sleep) bounded by that
+      #     flag. This is load-bearing and the fix for the 4th-reviewer P1:
+      #     a BLOCKING `waitpid($pid, 0)` is NOT a hard timeout — if the
+      #     immediate child catches/ignores TERM (`trap "" TERM`), TERMing
+      #     the group never makes it exit, so a blocking wait never returns
+      #     and the KILL escalation is never reached → indefinite hang (the
+      #     exact #109 class). The poll loop instead ALWAYS observes the
+      #     deadline and falls through to `$reap_group`, which escalates
+      #     TERM -> ~2s grace -> non-catchable KILL -> reap, then we exit
+      #     124 (GNU `timeout` convention). The KILL therefore fires on the
+      #     wall-clock deadline regardless of how the child handles TERM.
       #   * Normal-exit path: after the immediate child is reaped we STILL
       #     TERM+KILL the group to sweep any orphan descendant that
       #     inherited the capture pipe, then propagate the child's real
@@ -207,20 +211,34 @@ run_with_timeout() {
         };
 
         my $timed_out = 0;
-        # On timeout, TERM the group from inside the handler so the
-        # immediate child dies and the (auto-restarted) waitpid below
-        # returns — Perl restarts waitpid across a deferred %SIG handler,
-        # so merely setting a flag would NOT unblock a wait on a child
-        # that is itself the long-runner.
-        $SIG{ALRM} = sub { $timed_out = 1; kill("TERM", -$pgid); };
+        # The handler ONLY records that the wall-clock deadline passed.
+        # It deliberately does NOT rely on TERM making the child exit:
+        # a TERM-ignoring immediate child (`trap "" TERM`) would never
+        # die, so a blocking wait that depended on TERM would hang. The
+        # poll loop below instead checks this flag every 50ms and bails
+        # out on the deadline no matter what the child does with signals.
+        $SIG{ALRM} = sub { $timed_out = 1; };
         alarm $s;
-        # Wait for the IMMEDIATE child. On timeout the handler has already
-        # signalled the group, so this returns with $timed_out set.
-        my $w = waitpid($pid, 0);
-        my $status = ($w == $pid) ? $? : -1;
+        # NON-BLOCKING poll for the IMMEDIATE child, bounded by the
+        # deadline flag. This is the hard-timeout guarantee: a blocking
+        # `waitpid($pid, 0)` is NOT a hard timeout because if the child
+        # catches/ignores TERM the wait never returns and the KILL
+        # escalation in $reap_group is never reached (#109 hang class,
+        # confirmed by the 4th reviewer). With WNOHANG we always observe
+        # $timed_out and fall through to $reap_group on the deadline.
+        my $status = -1;
+        while (1) {
+          my $r = waitpid($pid, WNOHANG);
+          if ($r == $pid) { $status = $?; last; }  # immediate child exited
+          last if $timed_out;                       # wall-clock deadline hit
+          select(undef, undef, undef, 0.05);        # 50ms poll
+        }
         alarm 0;
 
         if ($timed_out) {
+          # Deadline reached. $reap_group escalates TERM -> ~2s grace ->
+          # non-catchable KILL -> reap, so the hard KILL fires regardless
+          # of whether the child trapped/ignored TERM.
           $reap_group->();
           exit 124;
         }
