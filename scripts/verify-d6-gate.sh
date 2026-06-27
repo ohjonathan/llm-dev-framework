@@ -447,6 +447,45 @@ EXTRACT
     return 1
   fi
 
+  # C2-P1-FIX-SCHEMA-VALIDATION: fail-closed schema validation of the
+  # coverage manifest BEFORE any of its fields are read or trusted.
+  #
+  # P1 (4th external reviewer, PR #118): coverage_gate() parsed the manifest
+  # AD HOC and never validated it against the FROZEN
+  # manifest/coverage-manifest.schema.yaml. A schema-INVALID manifest (e.g.
+  # missing required `schema_version` / `base_tree_digest`, or a mismatched
+  # `pathspec_version`) is rejected by `check-jsonschema` yet still certified
+  # strict D.6 here — only the subset of fields the gate consumes had to be
+  # internally consistent. Malformed coverage records could thus CLOSE strict
+  # D.6. We now validate the resolved manifest against the frozen schema as
+  # the FIRST thing the gate does with it; a schema failure DENIES closure.
+  #
+  # Fail-closed on the tooling gap too (mirrors verify-coverage.sh, which
+  # SKIPs when check-jsonschema is absent — but a SKIP that PASSES is not
+  # acceptable here): under --strict-p3, an UNVALIDATED coverage record must
+  # never certify D.6, so a missing check-jsonschema DENIES (return 1) rather
+  # than silently trusting the manifest. (verify-coverage.sh's exit-2 SKIP is
+  # fine in its non-strict shape-only role; this is a strict closure decision.)
+  #
+  # This is ADDITIVE on the coverage face only — strict_p3_core accept/reject
+  # is untouched (coverage_gate runs ONLY when a coverage manifest resolves;
+  # Falsifier-B corpus supplies none, so this code never executes there).
+  local cov_schema
+  cov_schema="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/manifest/coverage-manifest.schema.yaml"
+  if [[ ! -r "$cov_schema" ]]; then
+    echo "verify-d6-gate: coverage DENIED — frozen coverage schema not found: $cov_schema (cannot validate coverage manifest)" >&2
+    return 1
+  fi
+  if ! command -v check-jsonschema >/dev/null 2>&1; then
+    echo "verify-d6-gate: coverage DENIED — check-jsonschema unavailable; strict-P3 closure must not proceed on an UNVALIDATED coverage manifest (install: pip install check-jsonschema)" >&2
+    return 1
+  fi
+  if ! check-jsonschema --schemafile "$cov_schema" "$cov_manifest" >/dev/null 2>&1; then
+    echo "verify-d6-gate: coverage DENIED — coverage manifest fails schema validation against $cov_schema: $cov_manifest" >&2
+    echo "verify-d6-gate: (re-run for detail: check-jsonschema --schemafile $cov_schema $cov_manifest)" >&2
+    return 1
+  fi
+
   # Parse the coverage manifest fields with a constrained python reader,
   # then DERIVE coverage_complete from live git below. The reader emits a
   # small, fixed key=value protocol on stdout; it never executes anything.
