@@ -66,6 +66,56 @@ printf 'SELECT 1;\n-- forbidden appears only in this comment\n' >"$repo/comment-
 # `/* ... */` inline block comment (only) -> dropped.
 printf 'SELECT 2; /* forbidden in block comment */\n' >"$repo/block-only.sql"
 
+# --- D.4 REGRESSIONS: codex Board-F Reject + glm RC --------------------
+# Each of these is a DANGEROUS-direction suppression proven against the
+# pre-D.4 parser (code/string hit silently dropped). Every code/string
+# case MUST yield rc=0 with the matching line preserved.
+
+# (D.4-1a) Shell mid-word `#`: `allow#octokit` is ONE word; the `#` is
+# NOT a comment leader. The token is CODE and must be counted.
+printf 'echo allow#octokit\n' >"$repo/midword.sh"
+
+# (D.4-1b) Shell parameter expansion `${value#octokit}` — the `#` is the
+# remove-prefix operator, not a comment. CODE; must be counted.
+# shellcheck disable=SC2016  # the literal ${...} text IS the fixture content
+printf 'echo "${value#octokit}"\n' >"$repo/param.sh"
+
+# (D.4-1c) Escaped `\#octokit` — the backslash escapes the `#`, so it is
+# a literal, not a comment leader. CODE; must be counted.
+printf 'echo \\#octokit\n' >"$repo/escaped.sh"
+
+# (D.4-2a) Shell here-doc body — a `# octokit` INSIDE a here-doc is
+# string/document content, not a comment. Must be counted (rc=0).
+printf 'cat <<EOF\n# octokit lives in this heredoc body\nEOF\n' >"$repo/heredoc.sh"
+
+# (D.4-2a') Quoted here-doc terminator `<<'\''EOF'\''` — same rule.
+printf 'cat <<'\''END'\''\n# octokit in a quoted heredoc\nEND\n' >"$repo/heredoc-quoted.sh"
+
+# (D.4-2b) Python triple-quoted string body — a `# octokit` inside a
+# `"""..."""` block is STRING content, not a comment. Must be counted.
+printf 'DOC = """\n# octokit appears in this docstring\n"""\n' >"$repo/triple.py"
+
+# (D.4-2b') Convenience contrast: a REAL python `#` comment (NOT inside a
+# string) with a token-only occurrence -> dropped (rc=1).
+printf 'x = 1  # octokit only in this real comment\n' >"$repo/pycomment.py"
+
+# (D.4-3) Unterminated `/* octokit` — ambiguous/unterminated block
+# construct. Per the safe rule it COUNTS (the close may be on an unseen
+# later line). Must be counted (rc=0), never silently dropped.
+printf 'const x = 1; /* octokit\n' >"$repo/unterminated.js"
+
+# (D.4-4, glm finding #2) POSIX character class in the pattern: git grep
+# (ERE) accepts `[[:space:]]`, Python `re` does not match it the same
+# way. A real code hit found by git grep must NOT be suppressed merely
+# because the re-test engine disagrees about the dialect. No comment on
+# the line at all. Must be counted (rc=0).
+printf '  family: agy\n' >"$repo/posixclass.sh"
+
+# (D.4 convenience polish) Multi-line C block comment whose OPENER also
+# matches: opener line counts (unterminated->safe), body line drops, a
+# real code hit after the close counts.
+printf '/* octokit opens here\nstill octokit inside block\n*/ octokit_call()\n' >"$repo/mlblock.js"
+
 git -C "$repo" add -A
 git -C "$repo" commit -qm "seed comment-aware fixtures"
 
@@ -151,6 +201,67 @@ assert "repo-wide scan fires on real hits, drops comment-only files" 0 \
 assert "legacy mode (no flag) still reports comment lines" 0 \
   "dangerous.sh:2:# NO octokit allowed" "" \
   -- 'octokit' dangerous.sh
+
+# ---------------------------------------------------------------------
+# D.4 REGRESSION ASSERTIONS — each FAILED on the pre-D.4 parser
+# (dangerous-direction suppression) and must PASS now. Every "code or
+# string occurrence" case asserts rc=0 with the line PRESERVED; the one
+# real-comment contrast case asserts rc=1.
+# ---------------------------------------------------------------------
+
+# D.4-1a Shell mid-word `#` is CODE (codex blocker 1).
+assert "[D.4] shell mid-word # (allow#octokit) is code, not a comment" 0 \
+  "midword.sh:1:echo allow#octokit" "" \
+  -- --code-only 'octokit' midword.sh
+
+# D.4-1b Shell parameter expansion ${value#octokit} is CODE.
+# shellcheck disable=SC2016  # asserting on the literal ${...} expansion text
+assert "[D.4] shell parameter expansion \${value#octokit} is code" 0 \
+  'param.sh:1:echo "${value#octokit}"' "" \
+  -- --code-only 'octokit' param.sh
+
+# D.4-1c Escaped \#octokit is CODE.
+assert "[D.4] escaped \\#octokit is code, not a comment" 0 \
+  'escaped.sh:1:echo \#octokit' "" \
+  -- --code-only 'octokit' escaped.sh
+
+# D.4-2a Shell here-doc body is STRING content (codex blocker 2).
+assert "[D.4] shell here-doc body # octokit is string content (counts)" 0 \
+  "heredoc.sh:2:# octokit lives in this heredoc body" "" \
+  -- --code-only 'octokit' heredoc.sh
+
+# D.4-2a' Quoted here-doc terminator is also a body region.
+assert "[D.4] quoted here-doc body # octokit is string content (counts)" 0 \
+  "heredoc-quoted.sh:2:# octokit in a quoted heredoc" "" \
+  -- --code-only 'octokit' heredoc-quoted.sh
+
+# D.4-2b Python triple-quoted string body is STRING content.
+assert "[D.4] python triple-quoted body # octokit is string content (counts)" 0 \
+  "triple.py:2:# octokit appears in this docstring" "" \
+  -- --code-only 'octokit' triple.py
+
+# D.4-2b' Convenience contrast: a REAL python comment-only token drops.
+assert "[D.4] python real # comment-only token is NOT counted" 1 \
+  "" "octokit" \
+  -- --code-only 'octokit' pycomment.py
+
+# D.4-3 Unterminated /* counts (codex blocker 3, safe rule).
+assert "[D.4] unterminated /* octokit COUNTS (safe rule), not dropped" 0 \
+  "unterminated.js:1:const x = 1; /* octokit" "" \
+  -- --code-only 'octokit' unterminated.js
+
+# D.4-4 POSIX-class pattern: dialect mismatch must NOT suppress a real
+#       code hit (glm finding #2). No comment on the line.
+assert "[D.4] POSIX-class pattern dialect mismatch does not suppress code hit" 0 \
+  "posixclass.sh:1:  family: agy" "" \
+  -- --code-only 'family:[[:space:]]' posixclass.sh
+
+# D.4 polish: multi-line block-comment convenience — body-only token in a
+# block whose opener is also in the matched stream is dropped, while the
+# unterminated opener and a real post-close code hit are kept.
+assert "[D.4] multi-line block: opener counts, body drops, post-close code counts" 0 \
+  "mlblock.js:3:*/ octokit_call()" "still octokit inside block" \
+  -- --code-only 'octokit' mlblock.js
 
 if [[ "$failures" -gt 0 ]]; then
   echo "grep-code-only-comment-aware-fixture: FAIL ($failures assertion(s) failed)"
