@@ -1,0 +1,132 @@
+I'll start by exploring the deliverable structure and reading the key files.
+Let me continue reading the gate script and the spec/fixtures in parallel.
+Now the fixtures and spec files in parallel.
+Now the spec and frozen schema.
+Now the frozen schema, and let me check for the verify-lifecycle script referenced, plus the strict-happy fixture.
+I have a thorough understanding of the design. Let me set up a task list and verify the fixtures actually run as designed.
+All deps present. Now run both fixtures in parallel.
+Both fixtures pass. Now let me inspect the actual deny diagnostics per fixture to confirm messaging is actionable — particularly whether the drift manifest denies at the B3 (empty-scope) stage rather than the §4 diff-quiet stage its comments imply.
+Interesting — the drift and override manifests short-circuit at the §3.2/§6 self-assertion checks before reaching the live-git diff-quiet recompute. Let me verify whether the canonical "derive-never-trust DENY" path (manifest asserts `coverage_complete: true` + `quiet: true` but the live diff is NOT quiet) is exercised anywhere, and confirm the override fixture's documentation matches the implementation ordering.
+The scope-shrink regression mentions a `stale_tree` with drifted files — let me inspect whether it exercises the §4 derive-never-trust DENY path (a manifest asserting `coverage_complete:true`/`quiet:true` whose live diff is NOT quiet).
+I have everything needed. All five chartered properties hold, all fixtures run as designed, and the regression suites (B1–B5, schema-validation) close cleanly. Two minor peer observations worth recording (non-blocking). Let me update todos and emit the verdict artifact.
+---
+
+````yaml
+---
+phase: D.2
+role: peer
+family: glm
+deliverable_id: v2-wave1-c2
+status: completed
+reviewed_tree: 26f167988aeb556c84b4bb57a0cbeb2cc4eb88e6
+head_commit: eb898deb514c50bfa07d822f10ab772034d9563e
+spec: docs/v2/specs/v2-wave0-l2-coverage-state-contract-spec.md
+frozen_schema: manifest/coverage-manifest.schema.yaml
+gate: scripts/verify-d6-gate.sh
+fixtures_run:
+  - examples/v2-c2-coverage-gate-fixture.sh (PASS, exit 0)
+  - examples/v2-c2-falsifier-b-strict-core-fixture.sh (PASS, exit 0)
+  - examples/v2-c2-coverage-blocker-regressions.sh (PASS, exit 0)
+  - examples/v2-c2-coverage-scope-shrink-regression.sh (PASS, exit 0)
+  - examples/v2-c2-coverage-schema-validation-regression.sh (PASS, exit 0)
+charter_claims_held:
+  additive_only: true
+  sc3_drift_strict_exits_nonzero: true
+  tree_bound_not_commit_sha: true
+  absent_implies_false: true
+  sha_ack_forces_false: true
+---
+````
+
+# Peer review — v2 Wave 1 C2 additive `coverage_complete` D.6 gate (#86)
+
+## Verdict
+Approve
+
+The additive gate is well-designed, complete, clear, and implementable without
+follow-up. The coverage-manifest binding is coherent, `coverage_complete :=
+diff_quiet AND NOT sha_ack_override` is plainly expressed at
+`scripts/verify-d6-gate.sh:632-635` (override) and `:1091-1101` (recompute),
+and the coverage face is cleanly separable from the untouched `strict_p3_core`
+path. All named fixtures and the three D.4 blocker-regression suites run green;
+Board-B charter claims (P1–P5) verify directly. Two minor non-blocking
+observations are recorded below.
+
+### Design quality — sound
+
+- **Additive separation is real and mechanically proven.** `coverage_gate ||
+  coverage_rc=$?` at `scripts/verify-d6-gate.sh:1126-1131` runs the conjunct
+  first; `return 3` (no coverage manifest resolvable) falls through to the
+  byte-unchanged `strict_p3_core` delegation. The Falsifier-B harness
+  (`examples/v2-c2-falsifier-b-strict-core-fixture.sh`) runs the SAME corpus
+  through the PRE-C2 and POST-C2 gate binaries and asserts the
+  `strict_p3_core` verdict SET is byte-identical across both ACCEPT and REJECT
+  cases (non-degeneracy guard at `:121-124`), then separately shows the
+  allowed divergence lives ONLY on the coverage face (`:135-152`). This is the
+  strongest mechanical form of the central guardrail.
+
+- **Derive-never-trust (L2 §3) is correctly layered.** The manifest's
+  `coverage_complete: true` is a NECESSARY (fail-closed at
+  `:642-649`) but NOT SUFFICIENT condition: the gate fully recomputes the
+  scope/tree/scope digests (B3, `:728-893`), per-path coverage (B4,
+  `:1006-1084`), the §5 scope-shrink guard (B5, `:895-1004`), and the §4
+  diff-quiet predicate (`:1091-1101`). The audit line at `:1108` surfaces the
+  self-asserted-vs-derived comparison, so the recomputed value — not the
+  stored bit — is visibly the verdict.
+
+- **Tree-binding (§7.2) is enforced on BOTH endpoints** (`:682-697`), with the
+  commit-SHA rejection tested by a dedicated fixture using the live HEAD
+  commit OID (`examples/v2-c2-coverage-gate-fixture.sh:219-246,265-266`).
+
+- **Fail-closed (§3.2) is enforcement-layered**, not just prose: the schema
+  B1 conditional (`manifest/coverage-manifest.schema.yaml:568-587`) makes
+  `coverage_complete: true` structurally require its proof fields, and the
+  gate denies on every absent input (`:642-674`). The P1 schema-validation
+  fix (`:450-487`) additionally fail-closes on the tooling gap — under
+  `--strict-p3`, a missing `check-jsonschema` DENIES rather than SKIP-passes,
+  the correct stricter reading for a closure decision.
+
+- **§6 override forces false BEFORE recompute** (`:632-635`), matching the
+  schema B2 conditional (`manifest/coverage-manifest.schema.yaml:545-553`) and
+  the override-fixture documentation that explicitly states denial happens
+  "BEFORE it even recomputes the diff."
+
+- **Messaging is actionable.** Every DENY cites the L2 section (§3.2/§6/§7.1/
+  §7.2/§1.1/§5), names the offending value (forged digest, shrunk code path,
+  uncovered governed path, duplicate `path`), and gives re-run instructions
+  for schema failures (`:484-485`). The security boundary is clean: the
+  Reproduction column is never eval'd, pathspecs are data after `--`, and the
+  constrained python readers emit a fixed `key\tvalue` protocol fed only to
+  git plumbing.
+
+### Completeness & clarity observations (non-blocking)
+
+1. **The SC-3 drift fixture does not exercise the live-git diff-quiet engine
+   it advertises.** `examples/v2-c2-coverage-manifest-drift.yaml:9-16` claims
+   the manifest "actually runs `git cat-file -t` + `git diff --quiet` over
+   live git" and denies at the diff-quiet stage. In the implemented gate the
+   manifest carries `coverage_complete: false`, so the gate short-circuits at
+   the §3.2 self-asserted-complete check (`scripts/verify-d6-gate.sh:646-649`)
+   and never reaches `git cat-file -t` / `git diff --quiet`. Exit code 1 is
+   correct; the *documented* derivation path is not. Contrast the override
+   fixture, whose "denies BEFORE it recomputes" comment
+   (`examples/v2-c2-coverage-manifest-sha-ack-override.yaml:8-10`) accurately
+   matches the §6-before-§4 ordering. Aligning the drift fixture's narrative
+   (or rebuilding it as `coverage_complete: true` + `quiet: true` against a
+   stale reviewed tree) would close the gap.
+
+2. **The §4 live-git diff-quiet RECOMPUTE-DENY path is the one case not
+   directly isolated by a named fixture.** PASS is covered (CLEAN,
+   `examples/v2-c2-coverage-gate-fixture.sh:254`), and B1a/B1b/B2/B3a/B3b/B4a
+   /B4b/B5a/B5c cover every earlier deny stage. But the closest stale-tree
+   case (B5a, `examples/v2-c2-coverage-scope-shrink-regression.sh:217-243`)
+   carries an over-broad scope exclude, so the gate denies at the B5
+   scope-shrink check before reaching the §4 recompute. A fixture with an
+   honest canonical scope + full `path_coverage` + `coverage_complete: true`
+   against a real prior tree (so `git diff <stale> HEAD -- scripts/**` is
+   genuinely not quiet) would isolate the `:1098-1101` diagnostic and
+   complete the derive-never-trust DENY matrix. The gate **code** for that
+   path is present and correct; only a dedicated fixture is missing.
+
+Neither observation affects the additive-only guarantee, the schema-binding
+coherence, or implementability; both are suitable as follow-up enhan

@@ -1,4 +1,4 @@
-manifest_version: "1.13.0"
+manifest_version: 1.13.0
 authoring_session_family: claude
 meta_orchestrator_family: claude
 deliverable_author_family: claude
@@ -9,56 +9,57 @@ review_board_classification:
   strict_p3_capable_evidence: true
   strict_p3_certified: false
   merge_authority: recommendation_only
-  rationale: "v2 Wave 1 Board B (C2 coverage_complete D.6 gate, #86) — 3-family strict-P3 (codex+gemini+attested-glm), author family anthropic excluded."
+  rationale: "v2 Wave 1 Board B (C2 coverage_complete D.6 gate, #86) \u2014 3-family strict-P3 (codex+gemini+attested-glm), author family anthropic excluded."
 dispatches:
-  - dispatch_id: v2-wave1-C2-D.2-codex-adversarial
-    family: codex
-    role: adversarial
-    review_mode: full-3-lens
-    expected_provider: codex
-    expected_cli: codex
-    expected_model: auto
-    expected_artifact: review-board/v2-wave1-C2-D.2-codex-adversarial.md
-    prompt_path: review-board/.prompts/v2-wave1-C2-D.2-codex-adversarial.prompt.md
-    evidence_cap: direct-run
-    dispatch_method: external-cli
-    fallback_models: []
-    scope: "Board B adversarial — Falsifier B (strict_p3_core byte-identical) + SC-3 drift + tree-identity."
-    status: pending
-  - dispatch_id: v2-wave1-C2-D.2-gemini-alignment
-    family: gemini
-    role: alignment
-    review_mode: full-3-lens
-    expected_provider: gemini
-    expected_cli: agy
-    expected_model: auto
-    expected_artifact: review-board/v2-wave1-C2-D.2-gemini-alignment.md
-    prompt_path: review-board/.prompts/v2-wave1-C2-D.2-gemini-alignment.prompt.md
-    evidence_cap: static-inspection
-    dispatch_method: external-cli
-    fallback_models: []
-    scope: "Board B alignment — conformance to frozen L2 contract + spec §3/§6/§7.2 + additive-only invariant."
-    status: pending
-  - dispatch_id: v2-wave1-C2-D.2-glm-peer
-    family: glm
-    role: peer
-    review_mode: full-3-lens
-    expected_provider: glm
-    expected_cli: opencode
-    expected_model: glm-5.2
-    expected_artifact: review-board/v2-wave1-C2-D.2-glm-peer.md
-    prompt_path: review-board/.prompts/v2-wave1-C2-D.2-glm-peer.prompt.md
-    evidence_cap: direct-run
-    dispatch_method: external-cli
-    serving_provider: neuralwatt
-    wire_protocol: openai-compatible
-    opencode_provider_id: neuralwatt
-    opencode_model_ref: neuralwatt/glm-5.2
-    opencode_base_url_env: NEURALWATT_BASE_URL
-    opencode_api_key_env: NEURALWATT_API_KEY
-    endpoint_origin_label: neuralwatt
-    evidence_trust_tier: attested-third-party
-    route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
-    fallback_models: []
-    scope: "Board B peer — design quality / completeness of the additive coverage gate; attested-GLM."
-    status: pending
+- dispatch_id: v2-wave1-C2-D.2-codex-adversarial
+  family: codex
+  role: adversarial
+  review_mode: full-3-lens
+  expected_provider: codex
+  expected_cli: codex
+  expected_model: auto
+  expected_artifact: review-board/v2-wave1-C2-D.2-codex-adversarial.md
+  prompt_path: review-board/.prompts/v2-wave1-C2-D.2-codex-adversarial.prompt.md
+  evidence_cap: direct-run
+  dispatch_method: external-cli
+  fallback_models: []
+  scope: "Board B adversarial \u2014 Falsifier B (strict_p3_core byte-identical) + SC-3 drift + tree-identity."
+  status: pending
+- dispatch_id: v2-wave1-C2-D.2-gemini-alignment
+  family: gemini
+  role: alignment
+  review_mode: full-3-lens
+  expected_provider: gemini
+  expected_cli: agy
+  expected_model: auto
+  expected_artifact: review-board/v2-wave1-C2-D.2-gemini-alignment.md
+  prompt_path: review-board/.prompts/v2-wave1-C2-D.2-gemini-alignment.prompt.md
+  evidence_cap: static-inspection
+  dispatch_method: external-cli
+  fallback_models: []
+  scope: "Board B alignment \u2014 conformance to frozen L2 contract + spec \xA73/\xA76/\xA77.2 + additive-only invariant."
+  status: pending
+- dispatch_id: v2-wave1-C2-D.2-glm-peer
+  family: glm
+  role: peer
+  review_mode: full-3-lens
+  expected_provider: glm
+  expected_cli: opencode
+  expected_model: glm-5.2
+  expected_artifact: review-board/v2-wave1-C2-D.2-glm-peer.md
+  prompt_path: review-board/.prompts/v2-wave1-C2-D.2-glm-peer.prompt.md
+  evidence_cap: direct-run
+  dispatch_method: external-cli
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  opencode_provider_id: neuralwatt
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  endpoint_origin_label: neuralwatt
+  evidence_trust_tier: attested-third-party
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  fallback_models: []
+  scope: "Board B peer \u2014 design quality / completeness of the additive coverage gate; attested-GLM."
+  status: pending
+deliverable_id: v2-wave1-c2
