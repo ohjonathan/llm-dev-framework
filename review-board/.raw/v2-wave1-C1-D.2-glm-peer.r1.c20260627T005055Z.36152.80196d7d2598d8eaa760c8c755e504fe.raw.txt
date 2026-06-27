@@ -1,0 +1,10 @@
+I'll start by exploring the worktree structure and reading the relevant files.
+Let me read the core deliverable files in parallel.
+Now let me read the triggers SQL, the fixture, and the frozen contracts in parallel.
+Let me read the rest of the fixture and the frozen contracts.
+Now let me run the fixture and read the schema YAML and spec in parallel.
+Fixture passes (exit 0). Now let me read the spec §4.1/§7, verify the route_redaction import, and run the SC-6 grep.
+Let me read the L1 spec §4.1 (canonical preimage) and §7 (Wave-1 requirements).
+Let me read the spec §4.1 and §7 sections directly.
+Let me run targeted probes to ground my peer observations (error-handling coherence + nested-schema completeness), and verify the SC-7 route_trust claim.
+Let me probe the nested-schema completeness boundary (by-design scope check) and the `_ro` CTE behavior.

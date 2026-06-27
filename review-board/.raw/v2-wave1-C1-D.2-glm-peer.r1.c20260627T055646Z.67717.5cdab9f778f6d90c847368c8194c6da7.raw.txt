@@ -1,0 +1,22 @@
+Now let me run the fixture and check the dependencies and grep claims.
+All fixture assertions pass. Let me independently verify the supporting claims: the SC-6 grep (no fsm/scheduler/wire protocol imports), the route_redaction dependency, the frozen-contract byte-unchanged status, and the verify script's grep half.
+The SC-6 grep pattern returns zero matches **in `run_state_store.py` itself** (the `wire_protocol` hits are in `route_trust.py`/`route_attestation.py`, unrelated field-name references). Frozen DDL/schema are unchanged vs HEAD. Let me verify the engine's import surface and the verify-script's grep half, plus confirm the engine doesn't transitively pull in route_trust/attestation.
+Let me run the full verify script and independently probe a couple of design-quality edge cases not explicitly in the fixture.
+Full verifier passes (SC-6 grep included). Let me independently probe the one design boundary I want to state precisely — whether the content-address has any DB-layer backstop (the docstring claims it lives "ONLY in put_route_resolution" since SQLite has no sha256), since every *other* gate has a DB-layer trigger as defense-in-depth.
+Confirmed: a raw insert with a forged content-hash **lands** (the content-address has no DB-layer backstop, unlike every other gate) — but this is exactly the honest, documented boundary at `run_state_store.py:499-501`, and the charter requires the *write-time* check (which exists, proven by g1c), not a DB trigger. My probe's trailing JSON error is a bug in the probe script, not the engine.
+
+Let me check the house verdict format to match conventions.
+Now I'll emit the verdict artifact following the house convention.
+## Verdict
+Approve
+
+I reviewed the v2 Wave-1 C1 run-state store as a peer (design quality, completeness, clarity). I read the engine (`scripts/_lib/run_state_store.py`), the triggers (`manifest/run-state.triggers.sql`), the fixture, the frozen DDL/schema, and the governing L1 spec; ran the fixture and `verify-run-state.sh`; and independently probed the one boundary I wanted to state precisely.
+
+All three carry-forward gates are **enforced at runtime** and verified fail-closed:
+- **Gate 1** — UPDATE/DELETE triggers fire; write-time §4.1 canonical-preimage content-hash check rejects mismatches (g1c). The preimage allowlist matches spec §4.1 exactly and round-trips from persisted fields (B2).
+- **Gate 2** — append-only triggers fire; CAS sequence is the single-authority DB trigger (gap/stale/unknown-run rejected — B-r2-2); event-type matrix mirrors the schema `allOf` and DDL CHECKs (g2d); CAS race → `CASViolation`, other `IntegrityError`s re-raised unchanged (GLM-005).
+- **Gate 3** — tier/strict-P3 keys rejected at any depth with obfuscation normalization (codex#5); secret scan runs (g3c); JSON-string-scalar bypass closed in engine + DB (B-r2-1).
+
+Frozen contracts are byte-unchanged vs HEAD; SC-6 (no fsm/scheduler/wire imports) and SC-7 (no tier column, `route_trust` doesn't read run-state) hold; the API is coherent and error handling is granular/fail-closed.
+
+One documented boundary I reproduced: the content-address has **no SQL-layer backstop** (SQLite lacks `sha256`), so a forged-hash raw insert lands — but this is exactly the honest residual stated at `run_state_store.py:499-501`, the closure+`__slots__` seal closes the casual/named write path (B-r3/r4), and the charter requires the *write-time* check (which exists), not a DB trigger. Concur-level, not a request-change. Artifact written to `review-board/v2-wave1-C1-D.2-glm-peer.r2.md`.

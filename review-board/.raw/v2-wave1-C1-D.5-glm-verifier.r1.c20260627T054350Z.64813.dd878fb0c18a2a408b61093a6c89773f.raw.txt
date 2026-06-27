@@ -1,0 +1,78 @@
+I'll act as the D.5 verifier for the v2 Wave 1 C1 run-state store. Since my model is GLM-5.2 (family: zhipu — neither anthropic nor gemini), I have direct-run capability. Let me set up the verification plan and begin.
+All deliverable files exist. The branch shows the 4 D.4 fix rounds (B1/B2/B3 + should-fixes, then r2, r3, r4). Now let me verify the frozen contracts are byte-unchanged vs origin/main and run the gates.
+The `--stat` diff for the frozen contracts is empty — they're byte-identical to origin/main. Let me confirm exhaustively and run both gates in parallel.
+All three gates are green: frozen contracts byte-identical (sha256 match), fixture exit 0, verify script exit 0. Let me update progress and inspect the source to confirm each Board-A fix is actually present in code.
+Both gates green. Now I'll inspect the source to confirm each Board-A fix is actually present in code. Let me examine the D.4 fix commits and the relevant code sections.
+The D.4 commits confirm the Board-A fixes. Let me read the key code sections to confirm they're actually implemented — the §4.1 explicit field list, blob coercion, boolean rejection, and closure-sealed connection.
+B2/B3 confirmed: explicit allowlist, omit-absent-optional, reject-extra. Now the blob coercion + boolean rejection + closure-sealed connection.
+All fix sites located. Let me read the closure construction and the boolean/seal blocks to confirm them in full.
+Closure seal confirmed (`__slots__`, local `conn`, no bound write helpers). Let me confirm the closure-local (not instance-bound) write helpers and the boolean rejection + trigger file.
+All engine-side fixes confirmed. Now the DB-level CAS + blob-object triggers in the triggers.sql file.
+All DB-level backstops present (json_tree tier scan, blob_object_only, cas_sequence trigger). Now let me confirm the documented residual is the known raw-`sqlite3.connect` external-connection bypass.
+Let me read the documented residual block to confirm it is exactly the known in-process bypass.
+Let me read the rest of the residual boundary statement (the content-hash/sha256 line) to fully capture the documented residual.
+The documented residual is confirmed exactly: content-address (Gate 1) is engine-only since SQLite has no sha256 (Lines 499-501), plus the in-process closure-cell/gc introspection residual (Lines 468-478), both explicitly accepted architectural limitations. Let me check the D.5 artifact convention to decide whether to also write a file.
+The D.5 convention is YAML files named `*-D.5-<family>-verifier-result.yaml`. Let me check the C1 manifest for the expected artifact location/pattern.
+The manifest designates `review-board/v2-wave1-C1-D.5-<family>-verifier.md` as the artifact (my family = glm). Let me check the review-board dir and any sibling verifier files to match the convention.
+A glm-verifier.md already exists (22:43, same time as the dispatch result). Let me read it plus the gemini sibling to understand the expected shape and whether I should overwrite/confirm.
+This is a critical finding. The existing `glm-verifier.md` (already written, status: completed, but verdict **Request changes**) flags an additional blocker the task brief does NOT mention: a `runs.next_sequence` anchor restamp bypass — a raw external `sqlite3.connect(file)` can `UPDATE runs SET next_sequence=N` then `INSERT run_event_log.sequence=N`, which the BEFORE INSERT CAS trigger accepts (N==N), creating a DB-consistent gap. It claims convergence with codex (gpt-5.5) and prior-glm-r1.
+
+I must independently verify this rather than rubber-stamp. Let me inspect the fixture's br22 probe path (to confirm raw external `sqlite3.connect(file)` is the established probe class) and reproduce the restamp myself.
+The fixture's OWN `_raw_conn(path)` (line 154-162) opens a separate raw `sqlite3.connect(file)` — and br22 uses EXACTLY this path to prove "raw gap rejected" + "single next_sequence authority" (fixture header line 41-42). So raw external connections ARE the established in-scope probe class for DB-layer triggers. Critically, line 641 already does `UPDATE runs SET next_sequence = 99`. Let me read that context + the full run_event_log DDL + br22 block, then independently reproduce the restamp gap myself.
+The line-641 probe only tests the engine-side `_ro` rejecting an UPDATE — it does NOT test whether a **separate raw connection** can mutate `next_sequence`. And br22 only tests direct gap INSERTs (with next_sequence at its legit value), never the restamp-then-insert combination. So the restamp gap is genuinely untested. Let me read the fixture's setup helpers, then independently reproduce the restamp myself with a fresh probe.
+I have what I need. The fixture proves raw-external-connection is the in-scope DB-trigger probe class, and br22 only tests direct gap INSERTs (never restamp-then-insert). Now let me independently reproduce the restamp gap myself with a clean probe. First the engine API signatures.
+I have everything. Now let me write and run an independent reproduction of the `next_sequence` restamp gap in the temp dir (it opens a separate raw `sqlite3.connect(file)` exactly like the fixture's `_raw_conn`).
+My independent reproduction **confirmed** the prior GLM verdict's finding:
+
+- `triggers ON runs = []` — no BEFORE UPDATE guard on the `runs` table (the CAS anchor is unprotected).
+- `UPDATE runs SET next_sequence=5` → **ACCEPTED** on the separate raw connection.
+- `INSERT run_event_log seq=5` → **ACCEPTED** by the CAS trigger (5 == 5).
+- Result: `present_sequences = [0, 5]`, `next_sequence = 6`, **GAP = [1,2,3,4]** — created and **NOT rejected** by the DB-layer CAS.
+
+This defeats B-r2-2's stated invariant ("raw gap rejected at DB-layer CAS" / "single next_sequence authority") via the SAME in-scope raw-`sqlite3.connect(file)` probe class the fixture's br22 uses — and it's a *closable* defect (a `BEFORE UPDATE ON runs` guard), distinct from the accepted unclosable no-sha256 residual. Let me confirm the codex convergence is grounded in the dispatch-result (evidence integrity) before finalizing.
+Convergence is grounded: the dispatch-result records codex's run (`[✓] Reproduce codex CAS restamp attack` L212; `RESULT: present_sequences=[0, 5] next_sequence=6` L551) — **identical** to my independent reproduction. gemini (static-inspection cap, couldn't run) Approved.
+
+Let me verify the existing artifact file isn't truncated on disk, then finalize a clean artifact reflecting my own verification.
+The file is complete (ends cleanly; the Read tool had only truncated its *display* of the long final line). My independent reproduction confirms the existing verdict exactly.
+
+I'll now refresh the designated artifact to reflect **my own** independent direct-run verification (with my exact fresh evidence) while preserving the grounded convergence, then emit it to stdout.
+The artifact is written to the designated path. Now I'll emit the verdict to stdout (the primary deliverable per the brief). Let me finalize the todos and clean up the temp probe.
+---
+phase: D.5
+role: verifier
+family: glm
+deliverable_id: v2-wave1-c1
+status: completed
+evidence_mode: direct-run
+---
+
+# D.5 Verification Report: V2-C1 Run-State Store
+
+Direct-run verification by family **glm** (glm-5.2, attested-third-party; author family = anthropic, excluded) of the v2 Wave 1 **C1 run-state store** after 4 D.4 fix rounds. Narrow Template-15 scope: confirm Board-A findings addressed + no regression — NOT a fresh full review. Branch `v2/c1-durable-state` HEAD `87d0b42f`; origin/main `8295376c`.
+
+## Blocker / regression checks
+
+| Check | Status | Evidence |
+|---|---:|---|
+| Gate fixtures pass | Pass | direct-run: `python3 examples/v2-wave1-c1-run-state-store-fixture.py` exited 0. All 3 runtime gates fail-closed (G1 immutability+§4.1 content-address; G2 append-only+CAS+matrix; G3 JSON-blob tier-key+secret scan) + SC-6 read-only emitter + SC-7 grandfathering + Board-A sub-suites B1/B2/B3, B-r2-1/2/3, B-r3-1, B-r4-1, GLM-004/005, codex#5 green. (`direct-run`) |
+| `bash scripts/verify-run-state.sh` | Pass | direct-run: exited 0. Schema metaschema ok; frozen DDL+triggers load clean in `sqlite3 :memory:`; W0 no-restamp tamper + redaction fixtures pass; SC-7 grandfathered pre-L4 receipt validates; SC-6 grep finds no FSM/scheduler/executor import; C1 gates fail-closed. (`direct-run`) |
+| Frozen contracts byte-unchanged vs origin/main | Pass | direct-run: `git diff --name-only origin/main -- manifest/run-state.ddl.sql manifest/run-state.schema.yaml` EMPTY; sha256 of both files == `git show origin/main:` (ddl `96fa099a…`, schema `46892824…`). (`direct-run`) |
+| §4.1 preimage from explicit field list (B2/B3) | Pass | static-inspection: allowlist `_PREIMAGE_REQUIRED_FIELDS`/`_PREIMAGE_OPTIONAL_FIELDS` + `_assert_no_extra_keys` (`run_state_store.py:143-186`); `run_id`/`dispatch_id` excluded; absent optional omitted (never `null`). Fixture b2/b3 pass. |
+| Durable reopen (B1) | Pass | static-inspection: `_schema_present()` introspects `sqlite_master`, skips frozen CREATE TABLE on reopen (`run_state_store.py:550-568`); idempotent triggers re-applied. Fixture b1 pass. |
+| String-blob coercion (B-r2-1) | Pass | static-inspection: `coerce_blob_object()` json.loads a str blob, requires a JSON object (`run_state_store.py:284`); DB `json_type!='object'` backstop (`triggers.sql:189-207`). Fixture br21 pass. |
+| Boolean-sequence rejection (B-r2-3) | Pass | static-inspection: `isinstance(claimed_seq,bool) or not isinstance(claimed_seq,int)` on the CAS path (`run_state_store.py:808-812`). Fixture br23 pass. |
+| Closure-sealed connection (B-r3-1/B-r4-1) | Pass | static-inspection: `conn` closured-local; `__slots__` (`run_state_store.py:516-522`) pins surface (no `__dict__`); no `_conn`/`_execute`/`_commit`/`_rollback`/`_write` slot; gated public methods sole write path (lines 583-597, 931-940). Fixtures br31/br41 pass. |
+| DB-level blob-object + nested tier-key triggers | Pass | static-inspection: `…_blob_no_tier` walk `json_tree` (any-depth normalized tier key); `…_blob_object_only` reject non-object JSON (`triggers.sql:136-207`). Fixture br31 nested-evidenceTrustTier pass. |
+| DB-level CAS trigger (B-r2-2) — direct gap INSERT | Pass | static-inspection + direct-run: `run_event_log_cas_sequence` BEFORE INSERT rejects `NEW.sequence != runs.next_sequence` at INSERT and is the sole +1 advancer (`triggers.sql:230-241`). Fixture br22a/c/d pass (gap/stale/unknown-run INSERTs rejected while anchor sits at its legit value); br22b head==1 (engine no longer double-advances). |
+| DB-level CAS trigger (B-r2-2) — **`runs.next_sequence` anchor restamp** | **Fail** | direct-run (independent reproduction): a SEPARATE raw `sqlite3.connect(file)` — the SAME in-scope probe class the fixture's `_raw_conn(path)` uses for br22 (`fixture.py:154-165`) — does `UPDATE runs SET next_sequence=5` (ACCEPTED; `SELECT name FROM sqlite_master WHERE type='trigger' AND tbl_name='runs'` → `[]`, NO BEFORE UPDATE guard) then `INSERT INTO run_event_log (run_id,sequence,event_type,occurred_at) VALUES (…,5,'run_aborted',…)` (ACCEPTED by the BEFORE INSERT CAS trigger, 5==5). Observed `present_sequences=[0,5]`, `next_sequence=6`, GAP `[1,2,3,4]` — NOT rejected. Contradicts B-r2-2's invariant (fixture header 41-42 "raw-SQL sequence GAP is REJECTED…single next_sequence authority"; `triggers.sql:220` "external appender via any path MUST satisfy CAS…raw gap insert is REJECTED"). Green br22 passes only because it inserts against the legit head and never probes restamp-then-insert. Converged: codex (gpt-5.5, direct-run) reproduced the identical probe (`dispatch-result.yaml:212,551` → `present_sequences=[0,5]  next_sequence=6`); this glm run reproduced it independently. (`direct-run`) |
+| Documented residual is the KNOWN one (brief pt 4) | **Fail** | Residual set BROADER than pt 4. Pt 4 names ONLY the engine-layer content-hash/secret-scan bypass (SQLite has no sha256/NFKC — unclosable, accepted). The `runs.next_sequence` restamp is a DISTINCT residual: the defeated predicate (`NEW.sequence == runs.next_sequence`) IS SQL-expressible and CLOSABLE (a `BEFORE UPDATE ON runs` guard restricting `next_sequence` mutation to the CAS-trigger path), unlike the no-sha256 residual — so its absence is a closable defect, not an accepted limitation. gemini (static-inspection cap, cannot execute) Approved; codex + glm (both direct-run) converge on Request changes. |
+
+## Verdict
+
+Request changes
+
+The required fixtures and `verify-run-state.sh` are green (both exit 0); the frozen contracts (`manifest/run-state.ddl.sql`, `manifest/run-state.schema.yaml`) are byte-identical to origin/main (empty `git diff`, matching sha256); and every Point-3 Board-A fix is present in code (explicit §4.1 preimage allowlist, durable reopen, string-blob coercion, boolean-sequence rejection, closure-sealed connection, DB-level blob-object + nested tier-key triggers). However, B-r2-2's stated DB-layer CAS invariant — "single next_sequence authority" / "a raw gap insert is REJECTED by the DB-layer CAS-trigger" — is **not** fully achieved. The `runs` table has NO BEFORE UPDATE trigger (`triggers_on_runs = []`), so `runs.next_sequence` (the CAS trigger's trusted anchor) is freely mutable by a second authority: a raw in-process `sqlite3.connect(file)` can `UPDATE runs SET next_sequence = N` (ACCEPTED, no guard) and then `INSERT run_event_log.sequence = N` (ACCEPTED by the BEFORE INSERT CAS trigger, N == N), creating a DB-consistent gap. I reproduced it directly: `present_sequences = [0, 5]`, `next_sequence = 6`, gap `[1, 2, 3, 4]` — NOT rejected. This is **not** the pt-4 accepted residual: that residual is the engine-layer content-hash/secret-scan bypass, unclosable because SQLite lacks sha256/NFKC. The anchor-restamp bypass is a **different, SQL-closable** defect (a `BEFORE UPDATE ON runs` guard restricting `next_sequence` mutation to the CAS-trigger path would close it), so pt 4 ("the *only* residual is the engine-layer content-hash/secret-scan bypass") is not satisfied. This is a **converged** finding — codex (gpt-5.5, direct-run, dispatch-result L212/L551) and this glm run independently reproduce the identical `[0, 5] / next_sequence=6` gap; gemini (static-inspection cap, cannot execute) Approved without running the probe. Suggested fix: add a `BEFORE UPDATE ON runs` trigger that denies direct mutation of `next_sequence` except via the CAS-trigger path (making the BEFORE INSERT CAS trigger the genuine sole authority for `next_sequence`), plus a fixture case that restamps `next_sequence` + inserts and asserts DB-layer rejection. Once the anchor is guarded so the CAS trigger is genuinely the single `next_sequence` authority, the residual reduces to the accepted engine-layer content-hash/secret-scan bypass and the verdict flips to Approve.
+
+---
+
+**Verdict: Request changes.** The fixtures pass and frozen contracts are byte-unchanged (all points 1–3 green), but point 4 fails: I independently reproduced (converged with codex) a **closable** `runs.next_sequence` anchor-restamp bypass — a raw `sqlite3.connect(file)` mutates the unguarded anchor (no `BEFORE UPDATE ON runs` trigger), then inserts a gap the BEFORE INSERT CAS trigger accepts (N==N: `present_sequences=[0,5]`, `next_sequence=6`, gap `[1,2,3,4]`). This is distinct from the accepted unclosable no-sha256 content-hash/secret-scan residual. Full artifact written to `review-board/v2-wave1-C1-D.5-glm-verifier.md`.

@@ -1,0 +1,39 @@
+I will wait for the zsh command to complete.
+---
+phase: D.2
+role: alignment
+family: gemini
+deliverable_id: v2-wave1-c1
+status: completed
+---
+
+# Board A Alignment Review — V2-C1 run-state store
+
+A detailed alignment verification was performed for the v2 Wave 1 (C1) run-state store implementation (`scripts/_lib/run_state_store.py` and `manifest/run-state.triggers.sql`) against the frozen Wave 0 L1 contract schema/DDL and the approved specs/invariants.
+
+## Constraint Verification
+
+| Constraint | Spec / Invariant Authority | Implementation Status | Verification Details |
+|---|---|---|---|
+| **1. Frozen DDL & Schema Stability** | `docs/v2/specs/v2-wave0-l1-run-state-contract-spec.md` §1 (line 18-22, 47-49); `docs/v2/v2-proposal.md` §11.1 | **PASSED** | Git diff versus `origin/main` for `manifest/run-state.ddl.sql` and `manifest/run-state.schema.yaml` is empty. Frozen contract is byte-stable. |
+| **2. Canonical Preimage (JCS)** | `docs/v2/specs/v2-wave0-l1-run-state-contract-spec.md` §4.1 (line 220-254) | **PASSED** | `canonical_preimage_bytes` in `run_state_store.py` builds the preimage from the explicit 10 required and 1 optional properties of the schema. Denormalized spine columns `run_id` and `dispatch_id` are excluded. Absent optionals are omitted (not `null`). JCS rules (lexicographic key sort recursively, compact separators, UTF-8 encode without trailing newline) are executed exactly. Hash is computed with `sha256:` prefix followed by 64 lowercase-hex characters. |
+| **3. Event Required-Field Matrix** | `docs/v2/specs/v2-wave0-l1-run-state-contract-spec.md` §3.1 (line 107-140); `run-state.schema.yaml` `allOf` (line 178-235) | **PASSED** | `_validate_event_matrix` and the table-level CHECK constraints on `run_event_log` in the DDL enforce the required columns per event_type exactly: `route_resolved` requires `dispatch_id`, `attempt_id`, and `route_resolution_id`; attempt lifecycle events require `dispatch_id` and `attempt_id`; `dispatch_created` requires `dispatch_id`; `operator_decision` requires `operator_decision` payload. |
+| **4. Two-Ledger Wall (No Trust Tier)** | `docs/v2/specs/v2-wave0-l1-run-state-contract-spec.md` §3 (line 79-106); `docs/v2/v2-proposal.md` §11.6 | **PASSED** | No `evidence_trust_tier` or `strict-P3` keys exist in any table schemas or are writable to the state. The store engine recursively checks and rejects JSON payloads (`execution_policy`, `capability_record_ref`, `operator_decision`) containing normalized variants of `evidence_trust_tier`, `strict_p3`, or `trust_tier` (catching obfuscated spellings). SQL triggers act as database-level backstops. |
+| **5. STRICT Table Enforcement** | `docs/v2/specs/v2-wave0-l1-run-state-contract-spec.md` §6 (line 259-267, 363-379) | **PASSED** | SQLite `STRICT` table definitions are unmodified. The store engine enforces a minimum SQLite version check of `3.37.0` at instantiation to guarantee typing enforcement for `runs.next_sequence` and `run_event_log.sequence`. |
+| **6. Write-Once & Append-Only** | `docs/v2/specs/v2-wave0-l1-run-state-contract-spec.md` §4 (line 153-156, 169-178) | **PASSED** | SQLite `BEFORE UPDATE` and `BEFORE DELETE` triggers prevent mutation of `route_resolutions`, `run_event_log`, `attempts`, and `dispatches`. The private connection (`_conn`) ensures all writes route through gated methods implementing CAS sequence checks. |
+
+## Deviations & Inconsistencies
+
+No deviations from the frozen contracts, `v2-wave0-l1-run-state-contract-spec.md`, or the `v2-proposal.md` §11 invariants were identified.
+
+All verification test fixtures passed successfully:
+- Immutability trigger checks for `route_resolutions`, `run_event_log`, `attempts`, and `dispatches` reject update/delete queries.
+- Canonical preimage hashing logic excludes denormalized spine IDs and correctly omits absent optionals.
+- Obfuscated and nested forbidden-key scans (`BlobWallViolation`) reject injected trust-tier/strict-P3 keys.
+- Secret scans of input JSON text blobs successfully catch unredacted secret-shaped values.
+- Monotonic sequence checks reject gapped appends, and concurrent sequence race conditions are successfully caught and mapped to `CASViolation`.
+- Durable reopen behavior correctly preserves existing data and restores live triggers.
+
+## Verdict
+
+Approve

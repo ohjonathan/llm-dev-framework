@@ -1,0 +1,13 @@
+I'll start by exploring the deliverable files and the frozen contracts they implement against.
+Let me read the rest of the fixture and the frozen contracts + spec.
+Now let me read the schema YAML, the governing spec, and the route_redaction dependency it imports.
+Now let me run the fixture and verify the SC-6 grep claims against the engine.
+Fixture passes (exit 0, all 60+ assertions). Let me verify the SC-6 grep claims and confirm the frozen contracts are byte-unchanged via git.
+The frozen contracts show no porcelain (byte-unchanged), SC-6 grep matches are only in docstrings/comments, and route_trust doesn't read run-state. The fixture passes cleanly.
+
+Now let me probe one concurrency claim more precisely — the GLM-005 test asserts it exercises the "PK-collision → CASViolation" mapping, but the sequencing (`other` commits+closes before the engine reads) suggests it may actually be hitting the engine's own stale-head check instead. Let me verify empirically, since the charter asks me to confirm CAS correctness under concurrency and a blocker needs a reproduction.
+Confirmed: GLM-005 hits the engine's stale-head check, not the PK-collision mapping it advertises. Now let me construct a TRUE concurrent race (threads all claiming sequence 0) to verify the actual race-loser path maps to `CASViolation` and no raw `IntegrityError` leaks — this is the charter's core "CAS correctness under concurrency" item.
+`ProgrammingError` — that's SQLite's `check_same_thread=True` default: a store's connection is bound to its creating thread, so a shared-store threaded probe is an unsupported pattern (the store is single-connection/thread-bound by design). The realistic concurrency model is multiple connections/stores to the same durable file. Let me reproduce a genuine two-connection PK-collision race with one store per thread to confirm the race-loser maps to `CASViolation` (not a raw `IntegrityError` leak).
+Definitive: across 5 runs (50 race attempts) the genuine multi-connection PK-collision race always produces exactly 1 winner + 9 `CASViolation` losers, **zero** raw `IntegrityError` leaks — both the stale-head and PK-collision paths map correctly. The CAS-under-concurrency design is sound.
+
+Let me probe two final error-handling coherence points (missing-required-field behavior) before writing the verdict.

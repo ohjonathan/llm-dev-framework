@@ -1,0 +1,410 @@
+[0m
+> build · glm-5.2
+[0m
+[0m# [0mTodos
+[•] Read the run_state_store.py engine file
+[ ] Read the triggers SQL file
+[ ] Read the fixture example file
+[ ] Read frozen DDL and schema YAML contracts
+[ ] Read governing spec (Wave-0 L1 contract spec)
+[ ] Run the fixture and capture output
+[ ] Verify gate 1: route_resolutions immutability + content-address
+[ ] Verify gate 2: run_event_log append-only + CAS + event-type matrix
+[ ] Verify gate 3: JSON-text-blob scan (trust_tier / strict-P3 rejection + secret scan)
+[ ] Verify SC-6 (shadow emitter read-only), SC-7 grandfathering, no evidence_trust_tier column
+[ ] Compose verdict YAML artifact
+[0m
+[0m→ [0mRead manifest/run-state.triggers.sql
+[0m→ [0mRead scripts/_lib/run_state_store.py
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead manifest/run-state.ddl.sql
+[0m→ [0mRead manifest/run-state.schema.yaml
+[0m→ [0mRead <redacted:secret>[90m [offset=1033][0m
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mpython3 <redacted:secret> 2>&1
+::: v2-wave1-c1-run-state-store-fixture :::
+--- GATE 1: route_resolution immutability + content-address ---
+  PASS g1a UPDATE route_resolutions REJECTED -> IntegrityError: route_resolutions is write-once: UPDATE forbidden (immutable content-a
+  PASS g1b DELETE route_resolutions REJECTED -> IntegrityError: route_resolutions is write-once: DELETE forbidden (immutable content-a
+  PASS g1c tampered content<->hash mismatch REJECTED -> ContentAddressMismatch: route_resolution_sha256 mismatch: claimed sha256:8ce248759dc21ac3a7885
+--- GATE 2: run_event_log append-only + CAS + matrix ---
+  PASS g2a UPDATE run_event_log REJECTED -> IntegrityError: run_event_log is append-only: UPDATE forbidden (recorded events are im
+  PASS g2b DELETE run_event_log REJECTED -> IntegrityError: run_event_log is append-only: DELETE forbidden (recorded events are im
+  PASS g2c gap sequence REJECTED -> CASViolation: CAS sequence mismatch for run 'run.c1-fixture': claimed 5, store head 
+  PASS g2d route_resolved missing required spine REJECTED -> EventMatrixViolation: event_type 'route_resolved' requires field 'dispatch_id' (event-type r
+--- GATE 3: JSON-text-blob scan ---
+  PASS g3a embedded evidence_trust_tier in operator_decision REJECTED -> BlobWallViolation: forbidden key 'evidence_trust_tier' in run_event.operator_decision: ru
+  PASS g3b embedded strict_p3 key in execution_policy REJECTED -> BlobWallViolation: forbidden key 'strict_p3_core' in route_resolution.execution_policy: r
+  PASS g3c raw secret in capability_record_ref REJECTED -> SecretInStateError: secret-shaped content in route_resolution.capability_record_ref: secre
+--- SC-7: grandfathering / no-restamp ---
+  PASS no evidence_trust_tier / strict_p3 column on any table
+  PASS no evidence_receipts table in the run-state store
+  PASS route_trust does not read any run-state construct
+--- SC-6: read-only shadow emitter ---
+  PASS shadow_projection is read-only (1 event(s) mirrored)
+  PASS shadow projection carries no tier key
+--- B-r3-1 (codex r3): SQLite connection is UNREACHABLE ---
+  PASS br31 store has NO `_conn` attribute (codex's exact handle is gone)
+  PASS br31 store has NO `conn` attribute
+  PASS br31 getattr(store,'_conn',None) is None
+  PASS br31 store has NO __dict__ (__slots__ pins the instance surface)
+  PASS br31 no sqlite3.Connection in any instance slot (held in closure)
+  PASS br31 no name-mangled __conn fallback either (pure closure design)
+  PASS br31 codex's exact `store._conn.execute(...)` raises AttributeError
+  PASS br31 store._ro rejects a non-read (UPDATE) statement
+  PASS br31 store._ro rejects a non-read (INSERT) statement
+  PASS br31 store._ro permits a SELECT read
+  PASS br31 DB trigger rejects raw INSERT with top-level evidence_trust_tier
+  PASS br31 DB trigger rejects raw INSERT with NESTED evidenceTrustTier (json_tree backstop)
+--- B-r4-1 (codex r4): NO reachable write-capable handle ---
+  PASS br41 store._execute is absent / None (no bound write helper)
+  PASS br41 store has NO `_execute` attribute
+  PASS br41 store._commit is absent / None (no bound write helper)
+  PASS br41 store has NO `_commit` attribute
+  PASS br41 store._rollback is absent / None (no bound write helper)
+  PASS br41 store has NO `_rollback` attribute
+  PASS br41 store._write is absent / None (no bound write helper)
+  PASS br41 store has NO `_write` attribute
+  PASS br41 store._in_tx is absent / None (no bound write helper)
+  PASS br41 store has NO `_in_tx` attribute
+  PASS br41 no sqlite3.Connection in store.__slots__ values
+  PASS br41 no sqlite3.Cursor bound on the instance either
+  PASS br41 codex's exact `store._execute("INSERT ...")` raises AttributeError
+  PASS br41 `store._commit()` raises AttributeError
+  PASS br41 `store._rollback()` raises AttributeError
+  PASS br41 cannot monkeypatch `store._conn` (no __dict__; __slots__)
+  PASS br41 cannot monkeypatch `store._execute` (no __dict__; __slots__)
+  PASS br41 gated append_event still works after the seal (returns sequence 0)
+  PASS br41 the gated write is readable back (public API is the sole write path)
+--- SHOULD-FIX GLM-004: attempts/dispatches UPDATE immutability ---
+  PASS glm004 UPDATE attempts blocked by trigger
+  PASS glm004 UPDATE dispatches blocked by trigger
+  PASS glm004 DELETE dispatches blocked by trigger
+--- SHOULD-FIX codex#5: obfuscated forbidden-key spellings ---
+  PASS codex5 obfuscation REJECTED: 'evidenceTrustTier' (camelCase)
+  PASS codex5 obfuscation REJECTED: 'trustTier' (camelCase short)
+  PASS codex5 obfuscation REJECTED: 'strictP3Core' (camelCase strict-P3)
+  PASS codex5 obfuscation REJECTED: 'evidence trust tier' (spaced)
+  PASS codex5 obfuscation REJECTED: 'evidence.trust.tier' (dotted)
+  PASS codex5 obfuscation REJECTED: 'evidence\u200btrust\u200btier' (zero-width-space spliced)
+  PASS codex5 obfuscation REJECTED: 'EVIDENCE_TRUST_TIER' (uppercase)
+  PASS codex5 legitimate operator_decision key still passes the wall
+--- B1: durable store reopen preserves prior rows ---
+  PASS b1 reopen of existing file SUCCEEDS
+  PASS b1 prior run_event_log row survives reopen
+  PASS b1 prior runs row + next_sequence survive reopen
+  PASS b1 immutability triggers active after reopen
+--- B2: §4.1 preimage excludes denormalized spine ids ---
+  PASS b2 hash(with run_id/dispatch_id) == hash(without them)
+  PASS b2 run_id/dispatch_id absent from canonical preimage
+  PASS b2 preimage keys == exact §4.1 field set
+  PASS b2 stored route_resolution_sha256 round-trips from persisted canonical fields
+--- B3: absent-optional omitted + extra-key rejected ---
+  PASS b3 capability_record_ref=None omitted from preimage (no `null`)
+  PASS b3 hash(cap_ref=None) == hash(cap_ref absent)
+  PASS b3 extra non-contract key rejected by canonical_preimage_bytes
+  PASS b3 put_route_resolution rejects extra non-contract key
+--- SHOULD-FIX GLM-005: CAS race maps to CASViolation ---
+  PASS glm005 sequence PK race re-raised as CASViolation (not raw IntegrityError)
+--- B-r2-1: JSON-encoded STRING blob tier bypass ---
+  PASS br21a string execution_policy with embedded tier key REJECTED (public API)
+  PASS br21b string operator_decision with embedded tier key REJECTED (public API)
+  PASS br21c non-object JSON string blob REJECTED (must be an object)
+  PASS br21d raw-SQL JSON-string-scalar blob REJECTED by DB json_type trigger
+--- B-r2-2: raw-SQL CAS sequence gap rejected at DB layer ---
+  PASS br22a raw-SQL sequence GAP (5 != head 0) REJECTED by CAS trigger
+  PASS br22b CAS trigger advanced next_sequence to 1 (single authority; engine no longer double-advances)
+  PASS br22c raw-SQL non-monotonic re-insert at stale sequence 0 REJECTED
+  PASS br22d raw-SQL insert for unknown run_id REJECTED by CAS trigger
+--- B-r2-3: boolean sequence rejected on the CAS path ---
+  PASS br23a sequence=False REJECTED (bool is not a real int)
+  PASS br23b False append did not persist (head still 0)
+  PASS br23c real int sequence=0 still appends
+  PASS br23d sequence=True REJECTED at head 1 (True == 1)
+v2-wave1-c1-run-state-store-fixture: OK (all 3 gates + SC-6/SC-7 fail-closed)
+[0m
+[0m$ [0mpython3 -c "import sqlite3; print('sqlite', sqlite3.sqlite_version)"
+sqlite 3.53.2
+[0m
+[0m✱ [0mGrep "import\s+(fsm|scheduler|executor)|wire_protocol|execution_loop|while\s+True"[90m in scripts/_lib/run_state_store.py · 11 matches[0m
+[0m✱ [0mGlob "scripts/_lib/route_redaction.py"[90m 1 match[0m
+[0m✱ [0mGlob "**/verify-run-state.sh"[90m 1 match[0m
+[0m
+[0m$ [0mgit status && echo "---DIFF stat---" && git diff --stat HEAD -- manifest/run-state.ddl.sql manifest/run-state.schema.yaml 2>/dev/null; echo "---LAST COMMIT---"; git log --oneline -5
+On branch v2/c1-durable-state
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	manifest/v2-wave1-C1.yaml
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	review-board/.route-attestation/
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	review-board/v2-wave1-C1-receipts.yaml
+	review/
+
+nothing added to commit but untracked files present (use "git add" to track)
+---DIFF stat---
+---LAST COMMIT---
+87d0b42f v2 Wave 1 C1 D.4 r4: remove reachable raw write helpers (close codex bypass)
+9ca2a637 v2 Wave 1 C1 D.4 r3: make SQLite connection unreachable (closure) + nested-blob trigger
+91574d9c v2 Wave 1 C1 D.4 r2: close codex round-2 blockers B-r2-1/2/3
+897e869b v2 Wave 1 C1 D.4: fix Board-A blockers B1/B2/B3 + 5 should-fixes
+974e37f7 v2 Wave 1 C1: merge integration (post-I92 wrapper + Phase U) for Board A review tree
+[0m
+[0m✱ [0mGrep "^import |^from "[90m in scripts/_lib/run_state_store.py · 35 matches[0m
+[0m→ [0mRead scripts/verify-run-state.sh
+[0m
+[0m$ [0mgit diff --stat HEAD -- scripts/_lib/run_state_store.py manifest/run-state.triggers.sql <redacted:secret>
+(no output)
+[0m
+[0m$ [0mbash scripts/verify-run-state.sh 2>&1 | tail -20
+--- B-r2-1: JSON-encoded STRING blob tier bypass ---
+  PASS br21a string execution_policy with embedded tier key REJECTED (public API)
+  PASS br21b string operator_decision with embedded tier key REJECTED (public API)
+  PASS br21c non-object JSON string blob REJECTED (must be an object)
+  PASS br21d raw-SQL JSON-string-scalar blob REJECTED by DB json_type trigger
+--- B-r2-2: raw-SQL CAS sequence gap rejected at DB layer ---
+  PASS br22a raw-SQL sequence GAP (5 != head 0) REJECTED by CAS trigger
+  PASS br22b CAS trigger advanced next_sequence to 1 (single authority; engine no longer double-advances)
+  PASS br22c raw-SQL non-monotonic re-insert at stale sequence 0 REJECTED
+  PASS br22d raw-SQL insert for unknown run_id REJECTED by CAS trigger
+--- B-r2-3: boolean sequence rejected on the CAS path ---
+  PASS br23a sequence=False REJECTED (bool is not a real int)
+  PASS br23b False append did not persist (head still 0)
+  PASS br23c real int sequence=0 still appends
+  PASS br23d sequence=True REJECTED at head 1 (True == 1)
+v2-wave1-c1-run-state-store-fixture: OK (all 3 gates + SC-6/SC-7 fail-closed)
+verify-run-state: OK (C1 runtime enforcement gates fail-closed)
+verify-run-state: SC-6 grep — C1 tree has no FSM/scheduler/executor runtime import
+verify-run-state: OK (SC-6 — C1 engine is schema/projection only, read-only shadow)
+verify-run-state: OK (all run-state Board-A + Wave-1 C1 checks passed)
+[0m
+[0m$ [0mcat <<'PY' | python3 2>&1
+import sys, os, json, sqlite3, tempfile
+sys.path.insert(0, "scripts/_lib")
+from run_state_store import RunStateStore, compute_route_resolution_sha256
+
+path = tempfile.mktemp(suffix=".probe.sqlite3")
+try:
+    with RunStateStore(path) as s:
+        s.init_run("run.probe", "2026-06-26T00:00:00Z")
+        s.add_dispatch("disp.probe", "run.probe", "2026-06-26T00:00:00Z")
+        s.add_attempt("att.probe", "disp.probe", "run.probe", "2026-06-26T00:00:00Z")
+
+    # Open an INDEPENDENT raw connection to the same file (no reachable store handle).
+    raw = sqlite3.connect(path)
+    raw.execute("PRAGMA foreign_keys = ON;")
+    # Forge a route_resolution whose route_resolution_sha256 is a valid sha256-shape
+    # but does NOT equal sha256(canonical preimage of its stored columns).
+    forged_hash = "sha256:" + ("f"*64)   # valid shape, NOT the real content hash
+    raw.execute(
+        "INSERT INTO route_resolutions (route_resolution_sha256, route_resolution_id, "
+        "run_id, dispatch_id, attempt_id, plan_digest, policy_digest, "
+        "catalog_snapshot_hash, resolver_version, requested_model_id, "
+        "selected_catalog_model_id, provider_returned_model_id, execution_policy) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        (forged_hash, "rr.forged", "run.probe", "disp.probe", "att.probe",
+         "sha256:"+"a"*64, "sha256:"+"b"*64, "sha256:"+"c"*64,
+         "resolver.v1", "m1", "m2", "m3",
+         json.dumps({"workspace_access":"read-only","network_access":"none",
+                     "shell_permissions":"none","secret_path_access":"env-refs-only",
+                     "sandbox_policy":"local-sandbox"})))
+    raw.commit()
+    # Read it back.
+    row = raw.execute(
+        "SELECT route_resolution_sha256 FROM route_resolutions "
+        "WHERE route_resolution_id='rr.forged'").fetchone()
+    print("raw insert with FORGED content-hash LANDED:", row[0]==forged_hash)
+    # Recompute the true content hash from the persisted columns.
+    cols = {k: row2[0] for k,row2 in zip(
+        ["route_resolution_id","attempt_id","plan_digest","policy_digest",
+         "catalog_snapshot_hash","resolver_version","requested_model_id",
+         "selected_catalog_model_id","provider_returned_model_id","execution_policy"],
+        raw.execute(
+            "SELECT route_resolution_id,attempt_id,plan_digest,policy_digest,"
+            "catalog_snapshot_hash,resolver_version,requested_model_id,"
+            "selected_catalog_model_id,provider_returned_model_id,execution_policy "
+            "FROM route_resolutions WHERE route_resolution_id='rr.forged'").fetchall()[0])}
+    cols["execution_policy"]=json.loads(cols["execution_policy"])
+    true = compute_route_resolution_sha256(cols)
+    print("stored hash matches canonical preimage of stored columns:", true==forged_hash)
+    print("=> content-address has NO DB-layer trigger backstop (sha256 lives only in engine)")
+    raw.close()
+finally:
+    if os.path.exists(path): os.remove(path)
+PY
+raw insert with FORGED content-hash LANDED: True
+Traceback (most recent call last):
+  File "<stdin>", line 46, in <module>
+  File "/opt/homebrew/Cellar/python@<redacted:secret>", line 352, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/opt/homebrew/Cellar/python@<redacted:secret>", line 345, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@<redacted:secret>", line 361, in raw_decode
+    obj, end = self.scan_once(s, idx)
+               ~~~~~~~~~~~~~~^^^^^^^^
+json.decoder.JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+[0m
+[0m$ [0mls review-board/*.md 2>/dev/null | head; echo "---existing glm-peer r1 head---"; sed -n '1,20p' <redacted:secret> 2>/dev/null || echo "(none)"
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+---existing glm-peer r1 head---
+---
+phase: D.2
+role: peer
+family: glm
+deliverable_id: v2-wave1-c1
+status: completed
+---
+
+# Board A Peer Review — V2-C1 Run-State Store
+
+## Verdict
+Request changes
+
+The supplied fixture (`<redacted:secret>`) and the
+Board-A gate verifier (`scripts/verify-run-state.sh`) pass end-to-end on this
+worktree, and the three runtime gates the frozen DDL explicitly defers to Wave
+1 fire fail-closed exactly as designed (Gate 1 UPDATE/DELETE triggers + content-
+address check, Gate 2 append-only triggers + CAS + event-matrix, Gate 3 JSON-
+blob tier/strict-P3 + secret scan). SC-6 (read-only shadow emitter, `import
+fsm`/scheduler/wire grep clean) and SC-7 (no tier column on any run-state
+[0m
+[0m✱ [0mGlob "review-board/v2-wave1-C1-D.2-glm-peer*.md"[90m 1 match[0m
+[0m
+[0m$ [0mgit ls-files --others --exclude-standard review-board/ | grep glm-peer | grep -E '\.md$' | sort
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+[0m
+[0m← [0mWrite <redacted:secret>
+Wrote file successfully.
+[0m
