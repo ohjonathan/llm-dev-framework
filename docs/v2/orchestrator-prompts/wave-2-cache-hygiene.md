@@ -166,7 +166,7 @@ execution-plan §3's owner-table (which lists RP-4 as sole writer of `route_trus
 slice modifies the trust predicate (per `wave-1-build.md` + proposal §5.2/§11.6), so the plan's
 chokepoint-guard intent (`STRICT_P3_ELIGIBLE_TRUST_TIERS`, L25 — no capability/route_resolution path
 may raise the tier) is preserved as the **§2 scope-violation prohibition**, not as RP-4 ownership.
-*(Flag exec-plan §3 lines 190/219 for a follow-up correction so the two docs stop disagreeing.)* The
+*(Exec-plan §3 lines 190/219 are **reconciled to this reading in the same PR** — the two docs no longer disagree.)* The
 `wt-c1-state` spine is OFF-LIMITS (C3/Wave 3).
 
 ### 7. Stop conditions (per-deliverable Orchestrator vocab — surface, don't self-resolve)
