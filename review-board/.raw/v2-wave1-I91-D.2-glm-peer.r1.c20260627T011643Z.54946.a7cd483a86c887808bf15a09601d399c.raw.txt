@@ -1,0 +1,14 @@
+Let me verify a couple of edge concerns the charter raises before finalizing.
+The D.4 r2 commit (fa3f24ae) is the round-2 fix responding to the prior glm-R2 + codex-R2 "Request changes" findings (the same-line POSIX-class collision). Let me independently confirm the codex repro outside the fixture harness, then verify the helpers are syntactically clean.
+The first run had a path bug; let me redo the codex repro correctly.
+Both prior glm "Request changes" findings (bash mid-word `#`, Python-`re`/POSIX-class suppression incl. the same-line collision) are addressed by the D.4 + D.4-r2 commits, and codex's exact repro is now green. Writing the verdict artifact.
+Fixing a copy-paste typo in the file-existence attestation.
+Verdict artifact written to `review-board/v2-wave1-I91-D.2-glm-peer.r3.md`.
+
+## Verdict
+
+**Approve**
+
+The D.4-r2 commit closes both prior glm "Request changes" findings: codex's exact same-line POSIX-class repro (`family: agy  # family:sagy` under `family:[[:space:]]*agy`) is now green (rc=0, line preserved) — independently re-verified by me outside the fixture — and a `[[:space:]]`/`[[:alpha:]]`/`[[:digit:]]` regression trio + convenience contrast guard it. The opt-in stays cleanly walled off from the unchanged `exec git grep` default, the bash/python `#`, SQL `--`/`/* */`, C `//`/`/* */` language model is coherent, the safe rule ("when in doubt, count it") is load-bearing in every ambiguity path (shebang, string-literal, here-doc/triple body, mid-word `#`, `${x#p}`, escaped `\#`, unterminated `/*`, unknown ext, unreadable file, missing grep, re-test error), and the fixture is 23/23 green end-to-end; `py_compile`/shellcheck/`bash -n` clean.
+
+Non-blocking candor noted in the artifact: (1) the docstring's "SAME engine" is slightly overstated — it's the same POSIX-ERE dialect via the C regex library, not the `git grep` binary literally, but that suffices for every POSIX construct the charter cares about; (2) the uniform `_QUOTES`/backtick treatment across languages and the `verify-grep-gates.sh` `--manifest` fixture skip carry forward unchanged as optional polish. No residual dangerous-direction suppression remains.

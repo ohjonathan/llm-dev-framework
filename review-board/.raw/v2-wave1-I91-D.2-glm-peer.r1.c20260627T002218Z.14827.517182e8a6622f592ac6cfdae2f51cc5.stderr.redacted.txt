@@ -1,0 +1,273 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mls -la
+total 1232
+drwxr-xr-x@  19 jonathanoh  staff     608 Jun 26 14:54 .
+drwxr-xr-x@  19 jonathanoh  staff     608 Jun 26 14:54 ..
+-rw-r--r--@   1 jonathanoh  staff      94 Jun 26 14:54 .git
+-rw-r--r--@   1 jonathanoh  staff    1301 Jun 26 14:54 .gitattributes
+-rw-r--r--@   1 jonathanoh  staff     248 Jun 26 14:54 .gitignore
+-rw-r--r--@   1 jonathanoh  staff  192719 Jun 26 14:54 CHANGELOG.md
+-rw-r--r--@   1 jonathanoh  staff   11358 Jun 26 14:54 LICENSE
+-rw-r--r--@   1 jonathanoh  staff   23715 Jun 26 14:54 PROVENANCE.md
+-rw-r--r--@   1 jonathanoh  staff   23938 Jun 26 14:54 README.md
+-rw-r--r--@   1 jonathanoh  staff  100160 Jun 26 14:54 ROADMAP.md
+drwxr-xr-x@  33 jonathanoh  staff    1056 Jun 26 14:54 docs
+drwxr-xr-x@ 116 jonathanoh  staff    3712 Jun 26 16:18 examples
+-rw-r--r--@   1 jonathanoh  staff  119404 Jun 26 14:54 framework.md
+drwxr-xr-x@  34 jonathanoh  staff    1088 Jun 26 14:54 manifest
+-rw-r--r--@   1 jonathanoh  staff   98469 Jun 26 14:54 playbook.md
+drwxr-xr-x@ 465 jonathanoh  staff   14880 Jun 26 17:22 review-board
+drwxr-xr-x@  63 jonathanoh  staff    2016 Jun 26 16:18 scripts
+drwxr-xr-x@  27 jonathanoh  staff     864 Jun 26 14:54 templates
+-rw-r--r--@   1 jonathanoh  staff   31939 Jun 26 14:54 tokens.md
+[0m
+[0m$ [0mls -la scripts/_lib/
+total 256
+drwxr-xr-x@ 12 jonathanoh  staff    384 Jun 26 17:17 .
+drwxr-xr-x@ 63 jonathanoh  staff   2016 Jun 26 16:18 ..
+drwxr-xr-x@  4 jonathanoh  staff    128 Jun 26 17:21 __pycache__
+-rw-r--r--@  1 jonathanoh  staff  13188 Jun 26 14:54 adopter_root.py
+-rw-r--r--@  1 jonathanoh  staff   3450 Jun 26 14:54 provider_equivalence.py
+-rw-r--r--@  1 jonathanoh  staff  12192 Jun 26 14:54 route_attestation.py
+-rw-r--r--@  1 jonathanoh  staff  45260 Jun 26 16:18 route_redaction.py
+-rw-r--r--@  1 jonathanoh  staff   8479 Jun 26 14:54 route_trust.py
+-rw-r--r--@  1 jonathanoh  staff   1241 Jun 26 14:54 semver.py
+-rw-r--r--@  1 jonathanoh  staff   8036 Jun 26 15:15 strip_comments.py
+-rw-r--r--@  1 jonathanoh  staff  15751 Jun 26 14:54 verdict_shape.py
+-rw-r--r--@  1 jonathanoh  staff   8024 Jun 26 14:54 visible_text.py
+[0m
+[0m→ [0mRead scripts/_lib/strip_comments.py
+[0m→ [0mRead scripts/grep-code-only.sh
+[0m→ [0mRead scripts/verify-grep-gates.sh
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mbash <redacted:secret>
+PASS dangerous direction fires on real code hit (multi-line)
+  PASS dangerous direction fires when code + comment share a line
+  PASS convenience direction does not count comment-only token
+  PASS string-literal occurrence counts as code (not a comment)
+  PASS SQL code before -- comment fires
+  PASS SQL -- comment-only token is not counted
+  PASS SQL block-comment-only token is not counted
+  PASS repo-wide scan fires on real hits, drops comment-only files
+  PASS legacy mode (no flag) still reports comment lines
+grep-code-only-comment-aware-fixture: PASS
+[0m
+[0m$ [0mbash scripts/verify-grep-gates.sh 2>&1 | tail -20
+verify-grep-gates: running comment-aware (#91) behavioral fixture
+  PASS dangerous direction fires on real code hit (multi-line)
+  PASS dangerous direction fires when code + comment share a line
+  PASS convenience direction does not count comment-only token
+  PASS string-literal occurrence counts as code (not a comment)
+  PASS SQL code before -- comment fires
+  PASS SQL -- comment-only token is not counted
+  PASS SQL block-comment-only token is not counted
+  PASS repo-wide scan fires on real hits, drops comment-only files
+  PASS legacy mode (no flag) still reports comment lines
+grep-code-only-comment-aware-fixture: PASS
+verify-grep-gates: note: /<redacted:secret>: exemption path does not exist in this checkout: tests/fixtures/ (adopter-side path; not a failure)
+verify-grep-gates: OK (8 grep/rg gate(s) checked)
+[0m
+[0m$ [0mtmp="$(mktemp -d)"; repo="$tmp/repo"; mkdir -p "$repo"; git init -q "$repo"; git -C "$repo" config user.email f@f.invalid; git -C "$repo" config user.name F
+# Bash: `#` mid-word is NOT a comment in bash (foo#bar is one word).
+printf 'octokit_call = a#b octokit_client\n' >"$repo/midword.sh"
+# Bash param-expansion operator `#`: ${x#prefix} — # is code, not comment.
+printf 'echo "${payload#octokit=}"\n' >"$repo/paramexp.sh"
+# Bare unquoted URL fragment with a token after the # (no string).
+printf 'curl https://host/path#octokit token_octokit\n' >"$repo/url.sh"
+git -C "$repo" add -A; git -C "$repo" commit -qms seed
+echo "=== mid-word # ==="; (cd "$repo" && bash "$PWD/../../scripts/grep-code-only.sh" --code-only 'octokit' midword.sh; echo "rc=$?")
+echo "=== param expansion # ==="; (cd "$repo" && bash "$PWD/../../scripts/grep-code-only.sh" --code-only 'octokit' paramexp.sh; echo "rc=$?")
+echo "=== url fragment ==="; (cd "$repo" && bash "$PWD/../../scripts/grep-code-only.sh" --code-only 'octokit' url.sh; echo "rc=$?")
+rm -rf "$tmp"
+error: pathspec 'seed' did not match any file(s) known to git
+=== mid-word # ===
+bash: /<redacted:secret>: No such file or directory
+rc=127
+=== param expansion # ===
+bash: /<redacted:secret>: No such file or directory
+bash: /<redacted:secret>: No such file or directory
+rc=127
+=== url fragment ===
+rc=127
+[0m
+[0m$ [0mtmp="$(mktemp -d)"; repo="$tmp/repo"; mkdir -p "$repo"; git init -q "$repo"; git -C "$repo" config user.email f@f.invalid; git -C "$repo" config user.name F
+printf 'octokit_call = a#b octokit_client\n' >"$repo/midword.sh"
+printf 'echo "${payload#octokit=}"\n' >"$repo/paramexp.sh"
+printf 'curl https://host/path#octokit token_octokit\n' >"$repo/url.sh"
+git -C "$repo" add -A && git -C "$repo" commit -qm "seed"
+<redacted:secret>
+echo "=== mid-word # (octokit after a#b) ==="; (cd "$repo" && bash "$SCRIPT" --code-only 'octokit' midword.sh; echo "rc=$?")
+echo "=== param expansion # inside double quotes ==="; (cd "$repo" && bash "$SCRIPT" --code-only 'octokit' paramexp.sh; echo "rc=$?")
+echo "=== url fragment unquoted # ==="; (cd "$repo" && bash "$SCRIPT" --code-only 'octokit' url.sh; echo "rc=$?")
+rm -rf "$tmp"
+=== mid-word # (octokit after a#b) ===
+midword.sh:1:octokit_call = a#b octokit_client
+rc=0
+=== param expansion # inside double quotes ===
+paramexp.sh:1:echo "${payload#octokit=}"
+rc=0
+=== url fragment unquoted # ===
+rc=1
+[0m
+[0m$ [0mtmp="$(mktemp -d)"; repo="$tmp/repo"; mkdir -p "$repo"; git init -q "$repo"; git -C "$repo" config user.email f@f.invalid; git -C "$repo" config user.name F
+<redacted:secret>
+# Token appears ONLY after a mid-word # (bash: a#b is ONE word, # is NOT a comment)
+printf 'x=a#b call_octokit_now\n' >"$repo/midword_only.sh"
+# Pure bash: echo a#b — does real bash treat # as comment here? NO.
+printf 'echo a#b\n' >"$repo/realmid.sh"
+echo "--- real bash sees a#b as one word (prints a#b): ---"
+bash "$repo/realmid.sh" </dev/null 2>&1 || true
+echo "--- code-only mode on midword_only (token ONLY after mid-word #): ---"
+(cd "$repo" && bash "$SCRIPT" --code-only 'octokit' midword_only.sh; echo "rc=$?")
+echo "--- legacy mode (no flag) for comparison: ---"
+(cd "$repo" && bash "$SCRIPT" 'octokit' midword_only.sh; echo "rc=$?")
+rm -rf "$tmp"
+--- real bash sees a#b as one word (prints a#b): ---
+a#b
+--- code-only mode on midword_only (token ONLY after mid-word #): ---
+rc=1
+--- legacy mode (no flag) for comparison: ---
+rc=1
+[0m
+[0m$ [0mtmp="$(mktemp -d)"; repo="$tmp/repo"; mkdir -p "$repo"; git init -q "$repo"; git -C "$repo" config user.email f@f.invalid; git -C "$repo" config user.name F
+<redacted:secret>
+printf 'x=a#b call_octokit_now\n' >"$repo/midword_only.sh"
+git -C "$repo" add -A && git -C "$repo" commit -qm "seed"
+echo "--- legacy mode (no flag) — real bash: a#b is ONE word, octokit is code: ---"
+(cd "$repo" && bash "$SCRIPT" 'octokit' midword_only.sh; echo "rc=$?")
+echo "--- --code-only mode (must NOT drop real code hit per charter): ---"
+(cd "$repo" && bash "$SCRIPT" --code-only 'octokit' midword_only.sh; echo "rc=$?")
+rm -rf "$tmp"
+--- legacy mode (no flag) — real bash: a#b is ONE word, octokit is code: ---
+midword_only.sh:1:x=a#b call_octokit_now
+rc=0
+--- --code-only mode (must NOT drop real code hit per charter): ---
+rc=1
+[0m
+[0m$ [0mrg -n "command:.*(grep|rg|grep-code-only)" -A1 manifest/example-manifest.yaml | head -40
+294:        command: "grep -rE 'requests\\.|httpx\\.|import asyncio' src/currency/ tests/test_currency.py"
+295-        expect: "exit-nonzero"
+--
+443:      command: "bash scripts/grep-forbidden-symbols.sh --manifest manifest/example-manifest.yaml"
+444-      expect: "exit-0"
+--
+449:      command: "git diff --name-only main..HEAD | grep -vE '^(src/currency/|tests/test_currency\\.py$)'"
+450-      expect: "exit-nonzero"
+--
+467:      command: "grep -c 'pure-Python' docs/specs/currency-converter-spec.md"
+468-      expect: "gte:1"
+--
+491:      command: "awk '/^## Preserved blockers/,/^## /' docs/reviews/currency-converter-*-verdict.md | grep -E '^- \\*\\*ID:\\*\\*'"
+492-      expect: "exit-nonzero"
+[0m
+[0m$ [0mrg -n '\[:\[' manifest/ scripts/ 2>/dev/null | head; echo "--- POSIX-class usage in patterns across repo ---"; rg -n "grep -r?n?E '[^']*\[:(alpha|space|digit|alnum|upper|lower)" 2>/dev/null | head
+scripts/dispatch-family-review.sh:3407:        resolved_model="$(grep -iE '^model:|using model[:[:space:]]' "$raw_stderr" 2>/dev/null | head -1 | sed -E 's/.*model[:[:space:]]+//i' | tr -d '[:space:]' || true)"
+--- POSIX-class usage in patterns across repo ---
+<redacted:secret>:163:    command: "grep -rnE '^[[:space:]]*family:[[:space:]]*agy([[:space:]]|$)' manifest/ examples/ | wc -l | tr -d ' '"
+<redacted:secret>:160:        command: "grep -E '^(framework_path|framework_repo_url|manifest_dir):[[:space:]]*(/Users/|/home/)' examples/llm-dev-config.example.yaml"
+<redacted:secret>:204:      command: "grep -rE '^(framework_path|manifest_dir):[[:space:]]*(/Users/|/home/)' examples/llm-dev-config.example.yaml"
+<redacted:secret>:175:    command: "grep -rnE '^[[:space:]]*family:[[:space:]]*agy([[:space:]]|$)' <redacted:secret> <redacted:secret>-*.yaml 2>/dev/null | grep -vE '#.*reject' | wc -l | tr -d ' '"
+<redacted:secret>:192:    command: "grep -rnE '^[[:space:]]*family:[[:space:]]*agy([[:space:]]|$)' <redacted:secret> <redacted:secret> <redacted:secret>-*.md 2>/dev/null | grep -vE '#.*reject' | wc -l | tr -d ' '"
+<redacted:secret>:186:    command: "grep -rnE '^[[:space:]]*family:[[:space:]]*agy([[:space:]]|$)' manifest/ examples/ | grep -vE '#.*reject' | wc -l | tr -d ' '"
+examples/install-adopter-fixture.sh:484:! grep -E '^(framework_path|framework_repo_url|manifest_dir):[[:space:]]*(/Users/|/home/)' "$adopter/.llm-dev/config.yaml" || status=1
+<redacted:secret>:47:| 19 | No maintainer-machine absolute paths in the adopter-facing config example. | PASSED | grep-empty | `grep -E '^(framework_path\|framework_repo_url\|manifest_dir):[[:space:]]*(/Users/\|/home/)' examples/llm-dev-config.example.yaml` (no match) |
+[0m
+[0m$ [0mtmp="$(mktemp -d)"; repo="$tmp/repo"; mkdir -p "$repo"; git init -q "$repo"; git -C "$repo" config user.email f@f.invalid; git -C "$repo" config user.name F
+<redacted:secret>
+printf '  family: agy\n' >"$repo/f.sh"
+git -C "$repo" add -A && git -C "$repo" commit -qm seed
+echo "--- legacy with POSIX [[:space:]] class (works in git grep/ERE): ---"
+(cd "$repo" && bash "$SCRIPT" '^[[:space:]]*family:' f.sh; echo "rc=$?")
+echo "--- --code-only with same POSIX class (Python re rejects it): ---"
+(cd "$repo" && bash "$SCRIPT" --code-only '^[[:space:]]*family:' f.sh; echo "rc=$?")
+rm -rf "$tmp"
+--- legacy with POSIX [[:space:]] class (works in git grep/ERE): ---
+f.sh:1:  family: agy
+rc=0
+--- --code-only with same POSIX class (Python re rejects it): ---
+/<redacted:secret>:191: FutureWarning: Possible nested set at position 2
+  rx = re.compile(args.pattern)
+rc=1
+[0m
+[0m$ [0mrg -n "grep-code-only\.sh.*--code-only" --type-add 'sh:*.sh' --type sh -g '!review-board/**' 2>/dev/null | head; echo "=== callers of grep-code-only anywhere ==="; rg -rn "grep-code-only\.sh" -g '!review-board/**' -g '!**/*.md' 2>/dev/null | head -20
+scripts/verify-grep-gates.sh:46:# scripts/grep-code-only.sh --code-only: the dangerous direction (a
+scripts/grep-code-only.sh:12:#   bash scripts/grep-code-only.sh [--code-only] <pattern> [<pathspec> ...]
+scripts/grep-code-only.sh:63:  echo "usage: grep-code-only.sh [--code-only] <pattern> [<pathspec> ...]" >&2
+=== callers of grep-code-only anywhere ===
+scripts/verify-grep-gates.sh:# scripts/n --code-only: the dangerous direction (a
+scripts/verify-grep-gates.sh:        if "grep-forbidden-symbols.sh" in command or "n" in command:
+scripts/grep-code-only.sh:# n — v2.0 (I91 comment-aware)
+scripts/grep-code-only.sh:#   bash scripts/n [--code-only] <pattern> [<pathspec> ...]
+scripts/grep-code-only.sh:  echo "usage: n [--code-only] <pattern> [<pathspec> ...]" >&2
+scripts/grep-forbidden-symbols.sh:# scripts/n. scope.forbidden_symbol_exemptions[]
+scripts/grep-forbidden-symbols.sh:grep_code_only = os.path.join(here, "n")
+scripts/_lib/strip_comments.py:"""Comment-aware post-filter for scripts/n (issue #91).
+<redacted:secret>:# scripts/n (issue #91 — cardinality / keyword gates
+<redacted:secret>:# and exercises n end to end.
+<redacted:secret>:script="$bundle/scripts/n"
+manifest/coverage-manifest.schema.yaml:  # `scripts/n` exclusions). Inclusions are plain pathspecs;
+[0m
+[0m$ [0mls review-board/ | head -30; echo "=== recent verdict examples ==="; ls -t review-board/*verdict*.md 2>/dev/null | head -3
+_baselines
+_invalidated
+d8-runtime-state-dispatch-intent.yaml
+<redacted:secret>
+<redacted:secret>
+framework-integrity-remediation-B.1-gemini-adversarial.md
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+framework-integrity-remediation-D.2-codex-alignment.md
+framework-integrity-remediation-D.2-dispatch-intent.yaml
+=== recent verdict examples ===
+review-board/v1.4.0-spec-verdict.md
+<redacted:secret>
+review-board/v1.3.0-spec-verdict.md
+[0m
+[0m→ [0mRead <redacted:secret>[90m [limit=40][0m
+[0m
+[0m$ [0mgit branch --show-current; git rev-parse HEAD; git ls-files scripts/grep-code-only.sh scripts/_lib/strip_comments.py scripts/verify-grep-gates.sh <redacted:secret>; echo "--- on-disk present? ---"; ls scripts/grep-code-only.sh scripts/_lib/strip_comments.py scripts/verify-grep-gates.sh <redacted:secret> 2>&1; echo "--- linecounts ---"; wc -l scripts/grep-code-only.sh scripts/_lib/strip_comments.py scripts/verify-grep-gates.sh <redacted:secret>
+v2/i91-parser
+4646c08c705d24e296446c08f0c62980b9c80a97
+<redacted:secret>
+scripts/_lib/strip_comments.py
+scripts/grep-code-only.sh
+scripts/verify-grep-gates.sh
+--- on-disk present? ---
+<redacted:secret>
+scripts/_lib/strip_comments.py
+scripts/grep-code-only.sh
+scripts/verify-grep-gates.sh
+--- linecounts ---
+     164 scripts/grep-code-only.sh
+     225 scripts/_lib/strip_comments.py
+     419 scripts/verify-grep-gates.sh
+     159 <redacted:secret>
+     967 total
+[0m
+[0m← [0mWrite review-board/v2-wave1-i91-glm-peer.md
+Wrote file successfully.
+[0m
+[0m→ [0mRead review-board/v2-wave1-i91-glm-peer.md[90m [limit=22][0m

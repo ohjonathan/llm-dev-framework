@@ -1,0 +1,60 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mls -la
+total 1232
+drwxr-xr-x@  19 jonathanoh  staff     608 Jun 26 14:54 .
+drwxr-xr-x@  21 jonathanoh  staff     672 Jun 26 21:44 ..
+-rw-r--r--@   1 jonathanoh  staff      94 Jun 26 14:54 .git
+-rw-r--r--@   1 jonathanoh  staff    1301 Jun 26 14:54 .gitattributes
+-rw-r--r--@   1 jonathanoh  staff     248 Jun 26 14:54 .gitignore
+-rw-r--r--@   1 jonathanoh  staff  192719 Jun 26 14:54 CHANGELOG.md
+-rw-r--r--@   1 jonathanoh  staff   11358 Jun 26 14:54 LICENSE
+-rw-r--r--@   1 jonathanoh  staff   23715 Jun 26 14:54 PROVENANCE.md
+-rw-r--r--@   1 jonathanoh  staff   23938 Jun 26 14:54 README.md
+-rw-r--r--@   1 jonathanoh  staff  100160 Jun 26 14:54 ROADMAP.md
+drwxr-xr-x@  33 jonathanoh  staff    1056 Jun 26 14:54 docs
+drwxr-xr-x@ 116 jonathanoh  staff    3712 Jun 26 18:29 examples
+-rw-r--r--@   1 jonathanoh  staff  119404 Jun 26 14:54 framework.md
+drwxr-xr-x@  34 jonathanoh  staff    1088 Jun 26 14:54 manifest
+-rw-r--r--@   1 jonathanoh  staff   98469 Jun 26 14:54 playbook.md
+drwxr-xr-x@ 486 jonathanoh  staff   15552 Jun 26 23:24 review-board
+drwxr-xr-x@  63 jonathanoh  staff    2016 Jun 26 17:58 scripts
+drwxr-xr-x@  27 jonathanoh  staff     864 Jun 26 14:54 templates
+-rw-r--r--@   1 jonathanoh  staff   31939 Jun 26 14:54 tokens.md
+[0m
+[0m✱ [0mGlob "**/strip_comments.py"[90m 1 match[0m
+[0m✱ [0mGlob "**/grep-code-only.sh"[90m 1 match[0m
+[0m✱ [0mGlob "**/verify-grep-gates.sh"[90m 1 match[0m
+[0m→ [0mRead scripts/_lib/strip_comments.py
+[0m→ [0mRead scripts/grep-code-only.sh
+[0m→ [0mRead scripts/verify-grep-gates.sh
+[0m✱ [0mGrep "v2-wave1-i91|wave1-i91|i91"[90m in review-board · 100 matches[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m✱ [0mGrep "dangerous direction|dangerous-direction|Board F|never suppress|suppressed by"[90m in framework.md · 100 matches[0m
+[0m✱ [0mGrep "dangerous direction|dangerous-direction|B1-CX-1|preselector|anchor|\$"[90m in review-board · 100 matches[0m
+[0m✱ [0mGrep "octokit|forbidden_symbols|cardinality|git grep -nE|\\$"[90m in manifest/example-manifest.yaml · 100 matches[0m
+[0m
+[0m$ [0mcd /<redacted:secret> && rg -n 'dangerous|suppress|Board F|B1-CX-1|preselector|monoton' <redacted:secret> <redacted:secret> <redacted:secret> 2>/dev/null | head -50
+<redacted:secret>:50:so it can only OVER-count, never suppress a real code hit. Common
+<redacted:secret>:63:dangerous-direction suppression and no regression of the legacy no-flag
+<redacted:secret>:19:| **Shell `#` / Parameter Expansion** | Fixed | Correctly handles mid-word `allow#octokit`, escaped `\#octokit`, unquoted prefix-strip `${value#octokit}`, `${value##octokit}`, and parameter length expansion `${#octokit}` without suppressing hits. |
+<redacted:secret>:22:| **POSIX bracket classes & Engine Parity** | Fixed | Code region re-test is executed using `grep -E` (same engine as the gate) instead of Python `re`, resolving same-line comment suppression defects for `[[:space:]]`, `[[:alpha:]]`, and `[[:digit:]]`. |
+[0m
+[0m$ [0mcd /<redacted:secret> && ls scripts/_lib/visible_text.py scripts/_lib/strip_comments.py 2>&1 && echo "---imports---" && rg -n '^import|^from' scripts/_lib/strip_comments.py
+scripts/_lib/strip_comments.py
+scripts/_lib/visible_text.py
+---imports---
+58:import argparse
+59:import os
+60:import re
+61:import shutil
+62:import subprocess
+63:import sys
+[0m
+[0m← [0mWrite <redacted:secret>
+Wrote file successfully.
+[0m

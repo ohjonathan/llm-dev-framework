@@ -1,0 +1,8 @@
+I'll start by exploring the worktree to understand the design under review.
+Found the three core files. Let me read them along with the Wave-0 contract documentation.
+Now let me read the verify-grep-gates.sh and look for the Wave-0 contract documentation and issue #91 references.
+Let me find the Wave-0 frozen contract, the Board F charter, and the slice specification.
+Let me read the Wave-1 build prompt's Board F contract section and the existing B.1 review artifacts.
+Let me read the existing B.1 review artifacts and the runtime negative fixture to align my assessment.
+Let me read the gemini-alignment B.1 review and empirically verify the codex-adversarial finding by running it.
+The test file must be inside the repo. Let me redo the empirical check properly inside the worktree.
