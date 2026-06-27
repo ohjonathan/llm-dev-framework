@@ -1,0 +1,38 @@
+I'll start by exploring the codebase to find all the relevant files.
+Let me locate and read all the key files for this review.
+Let me read the primary deliverable and the frozen schema in parallel.
+Now let me read the spec and the example fixtures in parallel.
+Now let me read the three coverage manifest fixtures and check the fixtures directory.
+Let me look at the supporting artifacts referenced by the fixtures and the test orchestration.
+Now let me verify the environment dependencies and run the gate fixtures.
+Dependencies present. Now let me run the two example fixtures.
+Both fixtures pass. Let me inspect the actual failure messaging (PEER lens: actionable diagnostics) by running the gate directly with stderr visible.
+Let me see the clean (success) and commit-SHA rejection messaging, and verify the frontmatter `coverage_manifest_path` resolution path works.
+My frontmatter test artifact had a malformed strict-P3 row (trailing period with no suffix). Let me redo it correctly using the real passing fixture to actually exercise the frontmatter `coverage_manifest_path` resolution path.
+The frontmatter resolution path works and the audit trail surfaces the self-asserted vs derived comparison. Now let me probe the critical **derive-never-trust** guarantee with a "liar" manifest: self-asserts `coverage_complete: true` + `quiet: true`, but the reviewed tree is the empty tree so the live diff is NOT quiet (no override present). The gate must DENY, ignoring the self-asserted true.
+Let me probe a potential gap: the spec §5 marks exclusion-form-precision + over-exclude + docs/review-board-required as **Wave-1 verifier rules**. Does the gate detect a degenerate/self-cancelling pathspec? Let me test an empty-result scope (include cancelled by a same-`:(exclude)` include) and a plain (non-magic) exclude.
+Stray backtick in my command. Let me rerun.
+Significant finding. The self-cancelling-scope case **passes** (rc=0) — a manifest with `include: scripts/**` + `:(exclude)scripts/**` produces an empty pathspec, `git diff` over an empty set is vacuously quiet, and coverage is falsely derived complete against the empty tree. The spec §5 marks over-exclude detection + docs/review-board-required as **Wave-1 MUST verifier rules** and they are unimplemented.
+
+Let me check another §3.2 fail-closed rule: the matrix says absent `path_coverage ⇒ denied`. The gate checks `govern_present` and `diff_present` but I don't see a `path_coverage` presence check. Let me test a manifest missing only `path_coverage`.
+This confirms a second, more material gap. The §3.2 absent-state matrix explicitly lists `path_coverage[]` absent ⇒ **denied**, and the gate's own header (L46–47) claims "Absent coverage fields ⇒ false (fail-closed, §3.2)". Yet a manifest omitting `path_coverage` entirely **passes** (rc=0). Let me confirm `path_coverage` is never consulted, and check whether the gate runs any schema validation against the manifest.
+Confirmed: `path_coverage` appears nowhere in `verify-d6-gate.sh`, and the gate does not invoke `check-jsonschema`. There is a separate `scripts/verify-coverage.sh` (Wave-0 schema conformance). Let me check what the CI loop (`verify-all.sh`) actually runs, to see whether the gaps are covered elsewhere.
+Let me check whether the two Wave-1 C2 fixtures are wired into `verify-all.sh` (CI loop).
+The two new Wave-1 C2 fixtures are not wired into `verify-all.sh`. Let me read the d6 strict fixture loop and confirm there's no other harness invoking them.
+The two Wave-1 C2 fixtures are **not** wired into `verify-all.sh`, and the `d6_strict_fixtures` loop has no `--coverage-manifest` entries — so the CI loop never exercises the C2 coverage conjunct (the drift entry's exit 1 comes from the pre-C2 "no manifest" hard-fail, not the coverage face). Let me read the sibling Board-B reviews to calibrate severity and avoid duplicating findings.
+The codex adversarial review independently corroborates my G1 (path_coverage/absent coverage_complete pass) and G2 (degenerate scope → empty-tree pass) findings, and adds two more I should verify rather than assume: **G3** — `target_treeish` is parsed but never `git cat-file -t` type-checked (only `reviewed_treeish` is; §7.2 normatively applies to *both* endpoints), and **G4** — the four content digests are surfaced for diagnostics only, never recomputed/verified. Let me reproduce G3 directly.
+G3 confirmed: `target_treeish` set to a commit OID is accepted (only `reviewed_treeish` is type-checked), and the diff proceeds against live HEAD regardless. I now have a comprehensive, independently-verified finding set (corroborated by the codex adversarial review). Let me verify one last thing — that `review_scope_digest`/`base_tree_digest` are never read by the gate (G4) — then write the verdict.
+All findings verified. `review_scope_digest`, `base_tree_digest`, and `reviewed_blob_digest` are never read by the gate; `reviewed_tree_digest` is read only for diagnostics. Writing the verdict artifact now.
+Verdict artifact written to `review-board/v2-wave1-C2-D.2-glm-peer.md`.
+
+**Verdict: Request changes**
+
+The additive architecture is sound and the primary charter guarantees hold and are well-tested (Falsifier-B byte-identity, SC-3 drift, `reviewed_treeish` tree-identity, override⇒false, absent governed/diff_quiet⇒false all pass; liar manifest correctly denied). But the Wave-1 gate is incomplete vs its own normative contract in four bounded, additive-only places:
+
+- **F1 (§3.2/§1.1):** `path_coverage` is never read — a manifest omitting it passes when the diff is quiet, violating the fail-closed matrix the gate's own header claims to implement.
+- **F2 (§5):** scope validation unimplemented — a self-cancelling `include`/`:(exclude)` produces an empty pathspec, `git diff` over the empty set is vacuously quiet, and coverage is falsely derived `true` against the empty tree.
+- **F3 (§7.2):** only `reviewed_treeish` is `cat-file -t` checked; `target_treeish` is unverified, so a commit-shaped target endpoint is accepted.
+- **F5 (CI):** neither C2 fixture is wired into `verify-all.sh` and the `d6_strict_fixtures` loop has zero `--coverage-manifest` entries, so the coverage conjunct has no regression guard.
+- F4 (§7.1, should-fix): the four content digests are diagnostics-only, never recomputed.
+
+F1–F3 are independently corroborated by the codex adversarial review. All fixes only add strictness.

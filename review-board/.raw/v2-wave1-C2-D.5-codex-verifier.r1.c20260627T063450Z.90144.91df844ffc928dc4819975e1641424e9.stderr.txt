@@ -1,0 +1,78 @@
+OpenAI Codex v0.141.0
+--------
+workdir: /Users/jonathanoh/Developer/workspaces/wt-c2-coverage
+model: gpt-5.5
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: xhigh
+reasoning summaries: none
+session id: 019f07c9-c153-7d50-aa18-dab735d21e67
+--------
+user
+# D.5 Verifier — v2-wave1-c2 (codex)
+
+You are the **codex** D.5 verifier (final code, after D.4 fixes). Author family = anthropic (excluded). Narrow scope (Template 15): confirm the board findings were addressed and there is NO regression — not a fresh review.
+
+RUN this verification command and confirm it is GREEN: `bash examples/v2-c2-coverage-gate-fixture.sh && bash examples/v2-c2-falsifier-b-strict-core-fixture.sh`
+
+Confirm: (1) the command passes (no regression); (2) the board's real findings remain fixed; (3) the only residual is the KNOWN documented should-fix: none material; the gate is purely additive — NOT a new blocker.
+
+Emit a verdict-shaped artifact (stdout): YAML frontmatter with EXACTLY these keys —
+phase: D.5
+role: verifier
+family: codex
+deliverable_id: v2-wave1-c2
+status: completed
+— then an H1 title, a brief no-regression table, then a `## Verdict` heading whose first non-blank line is exactly `Approve` (or `Request changes` if a fix regressed). Use `Approve` when the command passes and no regression is found.
+
+codex
+I’ll run the requested gate exactly, then check the relevant repo context only as needed to confirm the fixed findings are still represented without doing a fresh review.
+exec
+/bin/zsh -lc 'bash examples/v2-c2-coverage-gate-fixture.sh && bash examples/v2-c2-falsifier-b-strict-core-fixture.sh' in /Users/jonathanoh/Developer/workspaces/wt-c2-coverage
+ succeeded in 2882ms:
+  PASS clean (live HEAD tree, quiet) exit=0
+  PASS drift (empty tree vs HEAD) exit=1
+  PASS absent coverage fields (fail-closed) exit=1
+  PASS sha_ack_override (forced false) exit=1
+  PASS commit-SHA reviewed_treeish (rejected) exit=1
+  PASS no coverage manifest (pre-C2 path) exit=0
+PASS v2-c2-coverage-gate-fixture
+::: v2-c2-falsifier-b-strict-core-fixture :::
+  v1=HEAD:scripts/verify-d6-gate.sh (pre-C2)   v2=working-tree (post-C2)
+  == d6-strict-fixture-passing.md [(plain)]  strict_p3_core v1=0 v2=0
+  == d6-strict-fixture-passing.md [--strict-p3]  strict_p3_core v1=1 v2=1
+  == d6-strict-fixture-passing.md [--strict-p3 --skip-dispatch-verification --manifest examples/lifecycle-receipt-fixtures/manifest-strict-happy.yaml]  strict_p3_core v1=0 v2=0
+  == d6-strict-fixture-missing-row.md [(plain)]  strict_p3_core v1=0 v2=0
+  == d6-strict-fixture-missing-row.md [--strict-p3]  strict_p3_core v1=1 v2=1
+  == d6-gate-fixture.md [(plain)]  strict_p3_core v1=0 v2=0
+  == d6-gate-fixture-failed.md [(plain)]  strict_p3_core v1=1 v2=1
+  == drift strict_p3_core (plain, coverage inert) v1=0 v2=0 (core unchanged)
+  == drift overall D.6 (strict-P3 + coverage) v2=1 (DENY on coverage face — added strictness, allowed)
+PASS v2-c2-falsifier-b-strict-core-fixture — strict_p3_core verdict SET byte-identical v1↔v2; coverage only ADDS strictness
+
+codex
+---
+phase: D.5
+role: verifier
+family: codex
+deliverable_id: v2-wave1-c2
+status: completed
+---
+
+# D.5 Verifier No-Regression Result
+
+| Check | Result | Notes |
+|---|---:|---|
+| Requested command | GREEN | `bash examples/v2-c2-coverage-gate-fixture.sh && bash examples/v2-c2-falsifier-b-strict-core-fixture.sh` exited 0 |
+| Board findings | Fixed | Coverage gate still fail-closes the real C2 cases and rejects SHA/override regressions |
+| Strict core | No regression | `strict_p3_core` verdict set remains byte-identical v1 to v2 |
+| Residual | None material | Known documented should-fix only; gate is purely additive, not a new blocker |
+
+## Verdict
+
+Approve
+
+The command passed and no regression was found.
+tokens used
+21,036
