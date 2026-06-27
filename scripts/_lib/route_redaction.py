@@ -166,9 +166,29 @@ PROFILE_ENV_REF_RE = re.compile(
 # trailing identifier token before the delimiter (so list-dash and indentation
 # are tolerated), the value is the remainder with surrounding quotes stripped by
 # the caller.
+#
+# QUOTED keys are matched as well as bare identifiers: `"api_key": v`,
+# `'api_key': v` (and the comment-smuggled `# "api_key": v` variant, since the
+# leading boundary tolerates the `#`-comment prefix's whitespace) are captured
+# exactly like the bare `api_key: v` form. The captured group is always the BARE
+# identifier (quotes excluded), so `_is_profile_secret_key` and the diagnostic
+# see the same key name regardless of quoting. The closing quote is anchored to
+# the opening quote via a backreference so a half-quoted shape never swallows the
+# delimiter.
 PROFILE_KV_RE = re.compile(
-    r"(?:^|[\s,{[-])([A-Za-z_][A-Za-z0-9_]*)\s*[:=]\s*(\S.*?)\s*$"
+    r"(?:^|[\s,{[-])"
+    r"(?:"
+    r"([\"'])([A-Za-z_][A-Za-z0-9_]*)\1"  # quoted key: "api_key" / 'api_key'
+    r"|"
+    r"([A-Za-z_][A-Za-z0-9_]*)"            # bare identifier key
+    r")"
+    r"\s*[:=]\s*(\S.*?)\s*$"
 )
+# Group indices for PROFILE_KV_RE: 1=opening quote (or None), 2=quoted key name,
+# 3=bare key name, 4=value. Exactly one of group 2 / group 3 is populated.
+_PROFILE_KV_QUOTED_KEY_GROUP = 2
+_PROFILE_KV_BARE_KEY_GROUP = 3
+_PROFILE_KV_VALUE_GROUP = 4
 
 ENDPOINT_FIELD_NAMES = frozenset({
     "endpoint_origin",
@@ -1416,7 +1436,10 @@ def scan_route_profile(routes_yaml_text, label="route profile", mode="strict"):
         match = PROFILE_KV_RE.search(line)
         if not match:
             continue
-        key, value = match.group(1), match.group(2)
+        key = match.group(_PROFILE_KV_QUOTED_KEY_GROUP) or match.group(
+            _PROFILE_KV_BARE_KEY_GROUP
+        )
+        value = match.group(_PROFILE_KV_VALUE_GROUP)
         # Trim a trailing inline YAML comment from the value when it is clearly a
         # comment (space + '#'); keep '#' that is part of a token (e.g. URL fragment
         # / secret-store ref) so we never under-scan.

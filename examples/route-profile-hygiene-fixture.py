@@ -45,6 +45,9 @@ NEGATIVE_CASES = (
     ("fail-raw-api-key.yaml", ("sk-token",)),
     ("fail-bearer-header.yaml", ("bearer token",)),
     ("fail-api-key-literal.yaml", ("secret-bearing key 'api_key'", "raw literal value")),
+    # codex Board-D regression: quoted secret-key names must fail-closed exactly
+    # like the bare form (`"api_key": v`, `'bearer': v`, comment-smuggled quoted).
+    ("fail-quoted-secret-key.yaml", ("secret-bearing key 'api_key'", "raw literal value")),
     ("fail-secret-endpoint-url.yaml", ("secret-bearing-url",)),
     ("fail-userinfo-endpoint-url.yaml", ("secret-bearing-url",)),
     ("fail-comment-smuggled-secret.yaml", ("github token",)),
@@ -64,6 +67,13 @@ def check_scanner(failures):
         "  apiKey: $ENV{NEURALWATT_API_KEY}",
         "  api_key: ${NEURALWATT_API_KEY}",
         "  api_key: <redacted:secret>",
+        # quoted secret-key NAMES with credential refs must still pass clean
+        '  "api_key": {env:NEURALWATT_API_KEY}',
+        "  'apiKey': $ENV{NEURALWATT_API_KEY}",
+        '  "api_key": <redacted:secret>',
+        # quoted non-secret look-alike keys must not false-positive
+        '  "public_key": somepublicvalue',
+        "  'cache_key': somevalue",
         "  public_url: https://api.anthropic.com/v1",
         "  model_id: moonshotai/kimi-k2-instruct",
         "  ref: vault://kv/data/neuralwatt#api_key",
@@ -83,6 +93,13 @@ def check_scanner(failures):
         ("  token: rawtokenvalue123", "secret-bearing key 'token'"),
         ("  secret_store: sk-live-1234567890abcdef", "sk-token"),
         ("  url: https://user:pass@host/v1", "secret-bearing-url"),
+        # codex Board-D regression: QUOTED secret-key names carrying raw literals
+        # must fail-closed exactly like the bare form.
+        ('  "api_key": abcd1234efgh5678', "secret-bearing key 'api_key'"),
+        ("  'api_key': abcd1234efgh5678", "secret-bearing key 'api_key'"),
+        ("  \"password\"=hunter2-not-a-ref", "secret-bearing key 'password'"),
+        # comment-smuggled quoted secret key
+        ('# "api_key": abcd1234efgh5678', "secret-bearing key 'api_key'"),
     ]
     for text, needle in flagged:
         probs = rr.scan_route_profile(text, label="unit-flag")
