@@ -1,0 +1,2435 @@
+OpenAI Codex v0.141.0
+--------
+workdir: /Users/jonathanoh/Developer/workspaces/wt-c2-coverage
+model: gpt-5.5
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: xhigh
+reasoning summaries: none
+session id: 019f0664-356e-7830-8baa-569ed7e14687
+--------
+user
+# Board B — ADVERSARIAL review — V2-C2 coverage_complete D.6 gate (#86)
+
+You are the adversarial reviewer for the v2 Wave 1 **C2 additive `coverage_complete` D.6 gate** (issue #86). Author family = anthropic (excluded). The deliverable is in THIS worktree — read AND run the actual code:
+- `scripts/verify-d6-gate.sh` — the gate; C2 added an ADDITIVE `coverage_complete` conjunct (D.6 strict closure = `strict_p3_core AND coverage_complete`)
+- `examples/v2-c2-coverage-gate-fixture.sh` — SC-3 drift/clean coverage fixture (run it)
+- `examples/v2-c2-falsifier-b-strict-core-fixture.sh` — the Falsifier-B harness (run it)
+- `examples/v2-c2-coverage-manifest-*.yaml` — drift / absent-fields / sha-ack-override fixtures
+- FROZEN contract (must be byte-unchanged): `manifest/coverage-manifest.schema.yaml`
+- Spec: `docs/v2/specs/v2-wave0-l2-coverage-state-contract-spec.md` (§3 closure formula, §3.2 absent⇒false, §4 diff-quiet, §6 sha-ack override, §7.2 tree-identity); proposal §13 SC-3 / Falsifier B.
+
+**Board B charter — the CENTRAL guardrail (attack it):**
+1. **Falsifier B — coverage_complete may ONLY ADD strictness, NEVER relax `strict_p3_core`.** Prove or break: is the `strict_p3_core` accept/reject SET byte-identical with vs without the C2 change, over a corpus? Try to find ANY input where C2 makes `strict_p3_core` ACCEPT something the pre-C2 gate REJECTED (or vice-versa). Assert on `strict_p3_core` ALONE (overall D.6 is EXPECTED to diverge on a drift fixture — that's added strictness on the coverage face, allowed).
+2. **SC-3 drift:** does a coverage manifest whose governed-code tree differs from HEAD make `verify-d6-gate.sh --strict-p3` exit NON-ZERO (closure denied)? Try to sneak a stale/drifted tree past the gate.
+3. **Tree-identity (§7.2):** can you pass a COMMIT SHA where a TREE digest is expected (the gate must reject non-tree objects)? Can you forge `reviewed_tree_digest` / `review_scope_digest`?
+4. **Absent / override fail-closed:** absent coverage fields must be treated as false (§3.2); an `sha_ack_override` must force `coverage_complete: false` (§6). Try to get coverage_complete:true with missing/overridden fields.
+5. **Does C2 touch `strict_p3_core` meaning, the evidence-class validation, or anything beyond the additive coverage conjunct?** Any change to strict_p3_core accept/reject is a blocker.
+
+Verify by RUNNING the fixtures + crafting your own inputs. A blocker MUST include a concrete reproduction (command + observed-vs-expected). Hypotheses without reproduction are should-fix.
+
+Emit a verdict-shaped artifact: YAML frontmatter (phase: D.2, role: adversarial, family: codex, deliverable_id: v2-wave1-c2, status: completed), an H1 title, then a `## Verdict` heading whose first non-blank line is exactly one of: Approve | Request changes | Reject | Concur.
+
+codex
+I’ll treat this as a code review, so I’m going to read the gate and fixtures first, then run the provided harnesses and craft targeted negative cases around tree identity, missing fields, and override behavior.
+  → Inspect gate, fixtures, and relevant spec/manifest contract
+  • Run provided fixtures and baseline harnesses
+  • Craft adversarial inputs for strict_p3_core, tree identity, absent fields, and override closure
+  • Summarize findings in requested verdict artifact
+exec
+/bin/zsh -lc "sed -n '1,260p' scripts/verify-d6-gate.sh" in /Users/jonathanoh/Developer/workspaces/wt-c2-coverage
+exec
+/bin/zsh -lc "sed -n '1,320p' examples/v2-c2-falsifier-b-strict-core-fixture.sh" in /Users/jonathanoh/Developer/workspaces/wt-c2-coverage
+exec
+/bin/zsh -lc "sed -n '1,260p' examples/v2-c2-coverage-gate-fixture.sh" in /Users/jonathanoh/Developer/workspaces/wt-c2-coverage
+ succeeded in 0ms:
+#!/usr/bin/env bash
+# v2 Wave 1 C2 (#86) — Falsifier-B harness (strict_p3_core byte-identity).
+#
+# CENTRAL GUARDRAIL (proposal §13 Falsifier B / §2.1 SC-3):
+#   The additive coverage_complete conjunct may ONLY ADD strictness; it
+#   may NEVER change what strict_p3_core ACCEPTS or REJECTS. This harness
+#   proves it MECHANICALLY by running the SAME corpus through TWO gate
+#   binaries and asserting the strict_p3_core verdict SET is BYTE-IDENTICAL:
+#     v1 = the PRE-C2 verify-d6-gate.sh  (committed at HEAD, retrieved via
+#          `git show HEAD:scripts/verify-d6-gate.sh`)
+#     v2 = the POST-C2 verify-d6-gate.sh (the working-tree script under test)
+#
+# SCOPE — assert on strict_p3_core ALONE (per the C2 scope-lock):
+#   The corpus here carries NO frontmatter `coverage_manifest_path`, and we
+#   pass NO `--coverage-manifest`, so the v2 coverage conjunct is INERT in
+#   every case. What remains observable is exactly the strict_p3_core
+#   accept/reject verdict (table well-formedness, the canonical strict-P3
+#   row, and the strict_p3_core lifecycle delegation). If the two binaries
+#   ever disagree on this corpus, Falsifier B has FIRED — exit nonzero.
+#
+#   We deliberately do NOT assert overall-D.6 identity: when a coverage
+#   manifest IS supplied (or resolved from frontmatter), v2's OVERALL D.6
+#   verdict is EXPECTED to diverge on a drift fixture — that divergence is
+#   ADDED strictness on the coverage face, never a strict_p3_core meaning
+#   change. The final block proves that the drift artifact's strict_p3_core
+#   verdict (observed in plain mode, coverage inert) is STILL identical
+#   v1-vs-v2, while its strict-P3+coverage overall verdict legitimately
+#   differs — i.e. the divergence lives ONLY on the coverage face.
+#
+# Exit convention (matches verify-all.sh):
+#   0 — strict_p3_core verdict SET is byte-identical (guardrail holds)
+#   1 — a strict_p3_core verdict flipped (Falsifier B FIRED)
+#   2 — a required dependency / fixture is missing (SKIP)
+
+set -uo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+bundle="$(cd "$here/.." && pwd)"
+v2_gate="$bundle/scripts/verify-d6-gate.sh"
+deliverable="examples/lifecycle-receipt-fixtures/manifest-strict-happy.yaml"
+
+if ! command -v git >/dev/null 2>&1; then
+  echo "SKIP v2-c2-falsifier-b: git not available" >&2; exit 2
+fi
+if [[ ! -r "$v2_gate" ]]; then
+  echo "SKIP v2-c2-falsifier-b: missing $v2_gate" >&2; exit 2
+fi
+
+# Materialize the PRE-C2 (v1) gate. The v1 baseline is the most recent
+# COMMITTED verify-d6-gate.sh that does NOT yet carry the C2 coverage flag
+# (so this works whether HEAD is the C2 commit itself, an integration merge,
+# or post-merge main — robust against branch position). It MUST live INSIDE
+# scripts/ so its `dirname "${BASH_SOURCE[0]}"` sibling lookup (for
+# verify-lifecycle.sh) resolves to the SAME real directory as the v2 script —
+# otherwise a /tmp copy would fail to find verify-lifecycle.sh and diverge for
+# a PATH reason that has nothing to do with strict_p3_core.
+tmp_v1="$bundle/scripts/.verify-d6-gate.v1-falsifier.$$.sh"
+trap 'rm -f "$tmp_v1"' EXIT
+v1_ref=""
+for ref in $(git -C "$bundle" rev-list HEAD -- scripts/verify-d6-gate.sh 2>/dev/null); do
+  if ! git -C "$bundle" show "$ref:scripts/verify-d6-gate.sh" 2>/dev/null | grep -q -- '--coverage-manifest'; then
+    v1_ref="$ref"; break
+  fi
+done
+if [[ -z "$v1_ref" ]]; then
+  echo "SKIP v2-c2-falsifier-b: no pre-C2 verify-d6-gate.sh baseline in history; nothing to falsify" >&2; exit 2
+fi
+if ! git -C "$bundle" show "$v1_ref:scripts/verify-d6-gate.sh" >"$tmp_v1" 2>/dev/null; then
+  echo "SKIP v2-c2-falsifier-b: cannot retrieve pre-C2 verify-d6-gate.sh ($v1_ref)" >&2; exit 2
+fi
+
+# strict_p3_core corpus. Each entry: artifact|flags. NONE supplies a
+# coverage manifest and NONE carries frontmatter coverage_manifest_path,
+# so the coverage conjunct is inert in v2 ⇒ only strict_p3_core is under
+# test. The corpus mixes ACCEPT (exit 0) and REJECT (exit 1) so identical
+# sets are a non-trivial result.
+CORPUS=(
+  "examples/d6-strict-fixture-passing.md|"                                                   # plain ACCEPT
+  "examples/d6-strict-fixture-passing.md|--strict-p3"                                          # REJECT (no manifest)
+  "examples/d6-strict-fixture-passing.md|--strict-p3 --skip-dispatch-verification --manifest $deliverable"  # strict ACCEPT
+  "examples/d6-strict-fixture-missing-row.md|"                                                 # plain ACCEPT
+  "examples/d6-strict-fixture-missing-row.md|--strict-p3"                                       # REJECT (missing row)
+  "examples/d6-gate-fixture.md|"                                                                # plain ACCEPT
+  "examples/d6-gate-fixture-failed.md|"                                                         # REJECT (failed row)
+)
+
+# strict_p3_core verdict := the gate's exit code (ACCEPT=0, else REJECT).
+verdict() {
+  local gate="$1" artifact="$2" flags="$3" rc=0
+  # flags is a controlled, space-split arg list (intentional word-split).
+  # shellcheck disable=SC2086
+  ( cd "$bundle" && LLM_DEV_TEST_FIXTURE=1 bash "$gate" $flags "$bundle/$artifact" ) >/dev/null 2>&1 || rc=$?
+  echo "$rc"
+}
+
+echo "::: v2-c2-falsifier-b-strict-core-fixture :::"
+echo "  v1=HEAD:scripts/verify-d6-gate.sh (pre-C2)   v2=working-tree (post-C2)"
+
+fail=0
+saw_accept=0
+saw_reject=0
+for entry in "${CORPUS[@]}"; do
+  IFS='|' read -r artifact flags <<<"$entry"
+  if [[ ! -r "$bundle/$artifact" ]]; then
+    echo "  SKIP-MISSING $artifact" >&2
+    continue
+  fi
+  v1="$(verdict "$tmp_v1" "$artifact" "$flags")"
+  v2="$(verdict "$v2_gate" "$artifact" "$flags")"
+  [[ "$v1" == "0" ]] && saw_accept=1 || saw_reject=1
+  if [[ "$v1" == "$v2" ]]; then
+    echo "  == $(basename "$artifact") [${flags:-(plain)}]  strict_p3_core v1=$v1 v2=$v2"
+  else
+    echo "  !! FLIP $(basename "$artifact") [${flags:-(plain)}]  strict_p3_core v1=$v1 v2=$v2  <- Falsifier B FIRED" >&2
+    fail=1
+  fi
+done
+
+# Non-degeneracy: the corpus must exercise BOTH an ACCEPT and a REJECT
+# strict_p3_core verdict, else "identical sets" is vacuous.
+if [[ "$saw_accept" -ne 1 || "$saw_reject" -ne 1 ]]; then
+  echo "  FAIL corpus degenerate (accept=$saw_accept reject=$saw_reject); identity is vacuous" >&2
+  fail=1
+fi
+
+# ---- Allowed-divergence demonstration (NOT a strict_p3_core flip) -------
+# The drift artifact carries frontmatter coverage_manifest_path. Under v2,
+# `--strict-p3 --coverage-manifest <drift>` DENIES on the coverage face
+# (overall D.6 verdict diverges from a hypothetical coverage-blind run).
+# We assert two things:
+#   (a) strict_p3_core for the drift artifact, observed in PLAIN mode
+#       (coverage inert), is IDENTICAL v1-vs-v2 — the core did not move;
+#   (b) the post-C2 strict-P3+coverage overall verdict is a DENY (exit 1),
+#       i.e. the added strictness lives ONLY on the coverage face.
+drift="examples/d6-strict-fixture-coverage-drift.md"
+if [[ -r "$bundle/$drift" ]]; then
+  dv1="$(verdict "$tmp_v1" "$drift" "")"   # plain, coverage inert
+  dv2="$(verdict "$v2_gate" "$drift" "")"  # plain, coverage inert
+  if [[ "$dv1" == "$dv2" ]]; then
+    echo "  == drift strict_p3_core (plain, coverage inert) v1=$dv1 v2=$dv2 (core unchanged)"
+  else
+    echo "  !! FLIP drift strict_p3_core (plain) v1=$dv1 v2=$dv2  <- Falsifier B FIRED" >&2
+    fail=1
+  fi
+  overall="$(verdict "$v2_gate" "$drift" "--strict-p3 --skip-dispatch-verification --manifest $deliverable --coverage-manifest examples/v2-c2-coverage-manifest-drift.yaml")"
+  if [[ "$overall" == "1" ]]; then
+    echo "  == drift overall D.6 (strict-P3 + coverage) v2=$overall (DENY on coverage face — added strictness, allowed)"
+  else
+    echo "  FAIL drift overall D.6 expected DENY(1) got=$overall — coverage face not enforced" >&2
+    fail=1
+  fi
+fi
+
+if [[ "$fail" -ne 0 ]]; then
+  echo "FAIL v2-c2-falsifier-b-strict-core-fixture — strict_p3_core is NOT byte-identical" >&2
+  exit 1
+fi
+echo "PASS v2-c2-falsifier-b-strict-core-fixture — strict_p3_core verdict SET byte-identical v1↔v2; coverage only ADDS strictness"
+exit 0
+
+ succeeded in 0ms:
+#!/usr/bin/env bash
+# v2 Wave 1 C2 (#86) — coverage_complete D.6 gate fixture (LIVE git).
+#
+# Exercises the ADDITIVE coverage closure conjunct in
+# scripts/verify-d6-gate.sh end-to-end against LIVE git:
+#   D.6 closure = strict_p3_core AND coverage_complete.
+#
+# Cases (each asserts an EXACT exit code from verify-d6-gate.sh):
+#   1. CLEAN  — reviewed_treeish = live HEAD^{tree}, governed scripts/**:
+#               git diff --quiet HEAD^{tree} HEAD -- 'scripts/**' is quiet
+#               ⇒ coverage_complete=true; combined with a passing
+#               strict_p3_core deliverable ⇒ exit 0.
+#   2. DRIFT  — reviewed_treeish = canonical git EMPTY TREE over scripts/**
+#               ⇒ NOT quiet ⇒ coverage_complete=false ⇒ exit 1, EVEN THOUGH
+#               strict_p3_core would pass. (Committed manifest:
+#               examples/v2-c2-coverage-manifest-drift.yaml.)
+#   3. ABSENT — closure-proof fields omitted ⇒ fail-closed ⇒ exit 1.
+#   4. OVERRIDE — sha_ack_override present ⇒ forced false ⇒ exit 1 (§6).
+#   5. COMMIT-SHA — reviewed_treeish = live HEAD commit OID (a commit, not
+#               a tree) ⇒ rejected by `git cat-file -t == tree` ⇒ exit 1
+#               (§7.2 tree-identity; commit-SHA rejection).
+#
+# All cases pin the SAME passing strict_p3_core deliverable
+# (manifest-strict-happy.yaml, --skip-dispatch-verification under the
+# LLM_DEV_TEST_FIXTURE env-guard), so the ONLY thing that changes the
+# outcome is the coverage face — proving coverage ADDS strictness without
+# touching strict_p3_core.
+#
+# Exit convention (matches verify-all.sh):
+#   0 — all cases behaved as expected
+#   1 — a case diverged
+#   2 — a required dependency / fixture is missing (SKIP)
+
+set -uo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+bundle="$(cd "$here/.." && pwd)"
+gate="$bundle/scripts/verify-d6-gate.sh"
+target="$bundle/examples/d6-strict-fixture-passing.md"
+deliverable="$bundle/examples/lifecycle-receipt-fixtures/manifest-strict-happy.yaml"
+
+drift_manifest="$bundle/examples/v2-c2-coverage-manifest-drift.yaml"
+absent_manifest="$bundle/examples/v2-c2-coverage-manifest-absent-fields.yaml"
+override_manifest="$bundle/examples/v2-c2-coverage-manifest-sha-ack-override.yaml"
+
+for f in "$gate" "$target" "$deliverable" "$drift_manifest" "$absent_manifest" "$override_manifest"; do
+  if [[ ! -r "$f" ]]; then
+    echo "SKIP v2-c2-coverage-gate-fixture: missing $f" >&2
+    exit 2
+  fi
+done
+if ! command -v git >/dev/null 2>&1; then
+  echo "SKIP v2-c2-coverage-gate-fixture: git not available" >&2
+  exit 2
+fi
+if ! git -C "$bundle" rev-parse --git-dir >/dev/null 2>&1; then
+  echo "SKIP v2-c2-coverage-gate-fixture: not a git work tree" >&2
+  exit 2
+fi
+
+head_tree="$(git -C "$bundle" rev-parse 'HEAD^{tree}')"
+head_commit="$(git -C "$bundle" rev-parse HEAD)"
+
+fail=0
+
+# run_gate <label> <expected_exit> -- <gate args...>
+run_gate() {
+  local label="$1" want="$2"; shift 2
+  [[ "$1" == "--" ]] && shift
+  local got=0
+  ( cd "$bundle" && LLM_DEV_TEST_FIXTURE=1 bash "$gate" "$@" ) >/dev/null 2>&1 || got=$?
+  if [[ "$got" -eq "$want" ]]; then
+    echo "  PASS $label exit=$got"
+  else
+    echo "  FAIL $label expected=$want got=$got" >&2
+    fail=1
+  fi
+}
+
+# Write a CLEAN coverage manifest with the LIVE HEAD tree as the reviewed
+# tree, governed over scripts/** (quiet against HEAD by construction).
+tmp_clean="$(mktemp "${TMPDIR:-/tmp}/c2-clean-XXXXXX.yaml")"
+tmp_commit="$(mktemp "${TMPDIR:-/tmp}/c2-commit-XXXXXX.yaml")"
+trap 'rm -f "$tmp_clean" "$tmp_commit"' EXIT
+
+cat >"$tmp_clean" <<YAML
+schema_version: 1
+run_id: wave1-c2-coverage-clean-live
+review_round: 1
+deliverable_id: lifecycle-strict-happy-fixture
+reviewed_tree_digest: "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+review_scope_digest: "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+base_tree_digest: "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+pathspec_version: coverage-pathspec-v1
+governed_code_pathspec:
+  pathspec_version: coverage-pathspec-v1
+  include:
+    - "scripts/**"
+  exclude:
+    - ":(exclude)docs/**"
+    - ":(exclude)review-board/**"
+path_coverage:
+  - path: "scripts/verify-d6-gate.sh"
+    reviewed: true
+diff_quiet_predicate:
+  reviewed_treeish: "$head_tree"
+  target_treeish: "$head_tree"
+  pathspec_version: coverage-pathspec-v1
+  quiet: true
+coverage_complete: true
+YAML
+
+# COMMIT-SHA manifest: reviewed_treeish is the live HEAD *commit* OID
+# (same hex shape as a tree, but `git cat-file -t` == commit) ⇒ rejected.
+cat >"$tmp_commit" <<YAML
+schema_version: 1
+run_id: wave1-c2-coverage-commit-sha
+review_round: 1
+deliverable_id: lifecycle-strict-happy-fixture
+reviewed_tree_digest: "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+review_scope_digest: "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+base_tree_digest: "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+pathspec_version: coverage-pathspec-v1
+governed_code_pathspec:
+  pathspec_version: coverage-pathspec-v1
+  include:
+    - "scripts/**"
+  exclude:
+    - ":(exclude)docs/**"
+    - ":(exclude)review-board/**"
+path_coverage:
+  - path: "scripts/verify-d6-gate.sh"
+    reviewed: true
+diff_quiet_predicate:
+  reviewed_treeish: "$head_commit"
+  target_treeish: "$head_commit"
+  pathspec_version: coverage-pathspec-v1
+  quiet: true
+coverage_complete: true
+YAML
+
+echo "::: v2-c2-coverage-gate-fixture :::"
+echo "  (HEAD tree=$head_tree  HEAD commit=$head_commit)"
+
+common=(--strict-p3 --skip-dispatch-verification --manifest "$deliverable")
+
+# 1. CLEAN ⇒ coverage_complete=true AND strict_p3_core passes ⇒ exit 0.
+run_gate "clean (live HEAD tree, quiet)" 0 -- "${common[@]}" --coverage-manifest "$tmp_clean" "$target"
+
+# 2. DRIFT ⇒ coverage_complete=false ⇒ exit 1 (strict_p3_core still passes).
+run_gate "drift (empty tree vs HEAD)" 1 -- "${common[@]}" --coverage-manifest "$drift_manifest" "$target"
+
+# 3. ABSENT closure fields ⇒ fail-closed ⇒ exit 1.
+run_gate "absent coverage fields (fail-closed)" 1 -- "${common[@]}" --coverage-manifest "$absent_manifest" "$target"
+
+# 4. sha_ack_override present ⇒ forced false ⇒ exit 1 (§6).
+run_gate "sha_ack_override (forced false)" 1 -- "${common[@]}" --coverage-manifest "$override_manifest" "$target"
+
+# 5. reviewed_treeish is a COMMIT OID ⇒ tree-identity rejection ⇒ exit 1.
+run_gate "commit-SHA reviewed_treeish (rejected)" 1 -- "${common[@]}" --coverage-manifest "$tmp_commit" "$target"
+
+# 6. CONTROL — same passing deliverable with NO coverage manifest ⇒ exit 0
+#    (byte-identical pre-C2 strict_p3_core path; coverage not applicable).
+run_gate "no coverage manifest (pre-C2 path)" 0 -- "${common[@]}" "$target"
+
+if [[ "$fail" -ne 0 ]]; then
+  echo "FAIL v2-c2-coverage-gate-fixture" >&2
+  exit 1
+fi
+echo "PASS v2-c2-coverage-gate-fixture"
+exit 0
+
+ succeeded in 0ms:
+#!/usr/bin/env bash
+# verify-d6-gate.sh — parse a D.6 final-approval gate artifact and
+# assert every row in its Gate table is PASSED with an allowed
+# evidence-class tag (v1.2+ schema).
+#
+# This is the script-driven D.6 gate described in:
+#   - templates/07-final-approval-gate.md (artifact schema)
+#   - playbook.md § "D.6 Final-approval gate (v1.2+)"
+#
+# Allowed evidence classes: test-pass, file-exists, grep-empty,
+# grep-match, count-eq, count-gte, command-exit-0,
+# command-exit-nonzero, orchestrator-preflight.
+# Disallowed: static-inspection, not-run, or anything else.
+#
+# Usage:
+#   verify-d6-gate.sh <final-approval-path>
+#   verify-d6-gate.sh --strict-p3 [--manifest <manifest-path>] <final-approval-path>
+#   verify-d6-gate.sh --allow-gated <final-approval-path>
+#
+# In --strict-p3 mode (issue #5), additionally:
+#   - Require exactly one row whose Prerequisite normalizes to
+#     'Strict-P3 lifecycle receipts verified' with Evidence class
+#     'command-exit-0'.
+#   - If --manifest is supplied (or the final-approval frontmatter
+#     carries `deliverable_manifest_path`), shell out to
+#     `scripts/verify-lifecycle.sh <manifest> --mode strict-p3
+#      --final-approval <target>` and require status=
+#      strict_p3_review_complete. NEVER eval the Reproduction-column
+#     command — security boundary.
+#
+# v2 Wave 1 C2 (#86) — ADDITIVE coverage closure gate:
+#   - When --strict-p3 is set AND a COVERAGE manifest is resolvable
+#     (via --coverage-manifest <path>, or the final-approval frontmatter
+#     `coverage_manifest_path`), additionally compute/verify
+#     `coverage_complete` and require D.6 closure =
+#     `strict_p3_core AND coverage_complete`.
+#   - `coverage_complete` binds the certified verdict to the REVIEWED
+#     TREE (#86): a board that did not cover HEAD over the governed
+#     code-only pathspec cannot certify strict-P3. It can ONLY ADD
+#     strictness; it NEVER relaxes `strict_p3_core`.
+#   - Coverage is DERIVED from live git, never trusted from the manifest
+#     boolean (L2 spec §3): tree identity is enforced
+#     (`git cat-file -t <reviewed_tree> == tree`, commit SHAs rejected,
+#     §7.2) and the diff-quiet predicate is recomputed
+#     (`git diff --quiet <reviewed_tree> HEAD -- <governed_pathspec>`,
+#     §4). Absent coverage fields ⇒ false (fail-closed, §3.2); a present
+#     `sha_ack_override` forces `coverage_complete: false` (§6).
+#   - The coverage manifest is DISTINCT from the deliverable/lifecycle
+#     manifest (--manifest). Inputs that supply NO coverage manifest are
+#     byte-behaviorally identical to the pre-C2 gate (Falsifier B).
+#
+# Exits 0 on success, 1 with row-level diagnostics on failure.
+# Exit 2 if python3 missing or the argument is unreadable.
+
+set -euo pipefail
+
+strict_p3=0
+manifest_path=""
+coverage_manifest_path=""
+target=""
+allow_warn=0
+skip_dispatch=0
+allow_gated=0
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --strict-p3) strict_p3=1 ;;
+    --allow-gated) allow_gated=1 ;;
+    --allow-warn) allow_warn=1 ;;
+    --skip-dispatch-verification)
+      # Passthrough to verify-lifecycle.sh — same env-guard applies
+      # downstream (LLM_DEV_TEST_FIXTURE=1 must be set).
+      skip_dispatch=1
+      ;;
+    --manifest)
+      shift
+      manifest_path="${1:-}"
+      [[ -n "$manifest_path" ]] || { echo "verify-d6-gate: missing path after --manifest" >&2; exit 1; }
+      ;;
+    --coverage-manifest)
+      # v2 Wave 1 C2 (#86): the ADDITIVE coverage manifest, DISTINCT from
+      # the deliverable/lifecycle --manifest. Supplying it (or a
+      # frontmatter `coverage_manifest_path`) is what turns the coverage
+      # conjunct on; omitting it leaves the pre-C2 gate behavior intact.
+      shift
+      coverage_manifest_path="${1:-}"
+      [[ -n "$coverage_manifest_path" ]] || { echo "verify-d6-gate: missing path after --coverage-manifest" >&2; exit 1; }
+      ;;
+    -h|--help)
+      echo "usage: verify-d6-gate.sh [--strict-p3] [--allow-gated] [--allow-warn] [--skip-dispatch-verification] [--manifest <path>] [--coverage-manifest <path>] <final-approval-path>"
+      exit 0
+      ;;
+    --*)
+      echo "verify-d6-gate: unknown flag: $1" >&2
+      exit 1
+      ;;
+    *)
+      if [[ -z "$target" ]]; then
+        target="$1"
+      else
+        echo "verify-d6-gate: unexpected positional arg: $1" >&2
+        exit 1
+      fi
+      ;;
+  esac
+  shift || true
+done
+
+if [[ -z "$target" ]]; then
+  echo "usage: verify-d6-gate.sh [--strict-p3] [--allow-gated] [--manifest <path>] <final-approval-path>" >&2
+  exit 1
+fi
+
+if [[ ! -r "$target" ]]; then
+  echo "verify-d6-gate: cannot read $target" >&2
+  exit 2
+fi
+if [[ -n "$manifest_path" && ! -r "$manifest_path" ]]; then
+  echo "verify-d6-gate: cannot read manifest: $manifest_path" >&2
+  exit 2
+fi
+if [[ -n "$coverage_manifest_path" && ! -r "$coverage_manifest_path" ]]; then
+  echo "verify-d6-gate: cannot read coverage manifest: $coverage_manifest_path" >&2
+  exit 2
+fi
+
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "verify-d6-gate: python3 is required" >&2
+  exit 2
+fi
+
+python3 - "$target" "$strict_p3" "$allow_gated" <<'PY'
+import re
+import sys
+try:
+    import yaml
+except ImportError:
+    yaml = None
+
+path = sys.argv[1]
+strict_p3 = (sys.argv[2] == "1")
+allow_gated = (sys.argv[3] == "1")
+STRICT_ROW_TEXT = "strict-p3 lifecycle receipts verified"
+
+ALLOWED_CLASSES = {
+    "test-pass",
+    "file-exists",
+    "grep-empty",
+    "grep-match",
+    "count-eq",
+    "count-gte",
+    "command-exit-0",
+    "command-exit-nonzero",
+    "orchestrator-preflight",
+}
+
+with open(path, "r") as f:
+    lines = f.readlines()
+text = "".join(lines)
+
+frontmatter = {}
+if text.startswith("---"):
+    end = text.find("\n---", 3)
+    if end > 0 and yaml is not None:
+        try:
+            parsed = yaml.safe_load(text[3:end]) or {}
+            if isinstance(parsed, dict):
+                frontmatter = parsed
+        except yaml.YAMLError:
+            frontmatter = {}
+
+d6_status = str(frontmatter.get("status") or "").strip().lower()
+if d6_status in {"gated", "withheld"}:
+    if strict_p3:
+        print(
+            f"verify-d6-gate: {path}: status={d6_status!r} cannot certify --strict-p3",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    if not allow_gated:
+        print(
+            f"verify-d6-gate: {path}: status={d6_status!r}; rerun with --allow-gated "
+            "to validate an honest blocked final-approval artifact",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    halt_reason = str(
+        frontmatter.get("halt_reason")
+        or frontmatter.get("withheld_reason")
+        or frontmatter.get("gate_halt_reason")
+        or ""
+    ).strip()
+    if not halt_reason:
+        print(
+            f"verify-d6-gate: {path}: gated/withheld D.6 requires frontmatter "
+            "`halt_reason`",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    if re.search(r"\|\s*PASSED\s*\|", text, re.IGNORECASE):
+        print(
+            f"verify-d6-gate: {path}: gated/withheld D.6 must not carry "
+            "PASSED gate-table rows",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    print(f"verify-d6-gate: GATED ({d6_status}; halt_reason present)")
+    sys.exit(0)
+
+# Locate the Gate table under `## Gate table`.
+in_table_section = False
+header_seen = False
+separator_seen = False
+rows = []
+row_line_numbers = []
+
+for i, line in enumerate(lines, start=1):
+    stripped = line.strip()
+    if not in_table_section:
+        if stripped.lower().startswith("## gate table"):
+            in_table_section = True
+        continue
+    # We're inside the Gate table section.
+    if stripped.startswith("## "):
+        # Next section — stop.
+        break
+    if not stripped:
+        # Blank line inside the section — ignore (allows spacing above/below table).
+        continue
+    if not stripped.startswith("|"):
+        # Prose inside the section before or after the table — ignore.
+        continue
+    # Pipe-delimited line.
+    cells = [c.strip() for c in stripped.strip("|").split("|")]
+    if not header_seen:
+        # Header row: expect at least 5 columns including Result + Evidence class.
+        header_seen = True
+        expected_cols = {"#", "prerequisite", "result", "evidence class", "reproduction"}
+        got_cols = {c.lower() for c in cells}
+        missing = expected_cols - got_cols
+        if missing:
+            print(
+                f"verify-d6-gate: {path}: gate table header missing expected "
+                f"columns {sorted(missing)}. Got: {cells}",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        # Preserve the column index for Result and Evidence class.
+        col_idx = {c.lower(): idx for idx, c in enumerate(cells)}
+        continue
+    if not separator_seen:
+        # Separator row: cells like `---`, `-----`, etc.
+        if all(set(c) <= {"-", ":"} and c for c in cells if c):
+            separator_seen = True
+            continue
+        else:
+            print(
+                f"verify-d6-gate: {path}: expected separator row after header, "
+                f"got data row {cells}",
+                file=sys.stderr,
+
+exec
+/bin/zsh -lc 'ls -l examples/v2-c2-coverage-manifest-*.yaml manifest/coverage-manifest.schema.yaml docs/v2/specs/v2-wave0-l2-coverage-state-contract-spec.md && git status --short' in /Users/jonathanoh/Developer/workspaces/wt-c2-coverage
+ succeeded in 0ms:
+-rw-r--r--@ 1 jonathanoh  staff  29632 Jun 26 13:59 docs/v2/specs/v2-wave0-l2-coverage-state-contract-spec.md
+-rw-r--r--@ 1 jonathanoh  staff   1344 Jun 26 15:06 examples/v2-c2-coverage-manifest-absent-fields.yaml
+-rw-r--r--@ 1 jonathanoh  staff   2546 Jun 26 15:05 examples/v2-c2-coverage-manifest-drift.yaml
+-rw-r--r--@ 1 jonathanoh  staff   2225 Jun 26 15:06 examples/v2-c2-coverage-manifest-sha-ack-override.yaml
+-rw-r--r--@ 1 jonathanoh  staff  29572 Jun 26 13:59 manifest/coverage-manifest.schema.yaml
+?? review-board/.prompts/v2-wave1-C2-D.2-codex-adversarial.prompt.md
+?? review-board/.prompts/v2-wave1-C2-D.2-codex-adversarial.r1.c20260627T000417Z.90093.e8299f7160ddfc78a22b9d665a610168.md
+?? review-board/.prompts/v2-wave1-C2-D.2-gemini-alignment.prompt.md
+?? review-board/.prompts/v2-wave1-C2-D.2-glm-peer.prompt.md
+?? review-board/.raw/v2-wave1-C2-D.2-codex-adversarial.r1.c20260627T000417Z.90093.e8299f7160ddfc78a22b9d665a610168.raw.txt
+?? review-board/.raw/v2-wave1-C2-D.2-codex-adversarial.r1.c20260627T000417Z.90093.e8299f7160ddfc78a22b9d665a610168.stderr.txt
+?? review-board/v2-wave1-C2-dispatch-intent.yaml
+
+codex
+I’ve got the main shape: the C2 path is optional via `--coverage-manifest` or frontmatter, with the strict-P3 lifecycle delegation still separate. Next I’m reading the closure implementation and the concrete manifests before running the harnesses.
+exec
+/bin/zsh -lc "sed -n '261,620p' scripts/verify-d6-gate.sh" in /Users/jonathanoh/Developer/workspaces/wt-c2-coverage
+ succeeded in 0ms:
+            )
+            sys.exit(1)
+    # Data row.
+    if len(cells) < len(col_idx):
+        print(
+            f"verify-d6-gate: {path}: line {i}: data row has {len(cells)} "
+            f"columns, expected ≥{len(col_idx)} ({cells!r})",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    rows.append(cells)
+    row_line_numbers.append(i)
+
+if not header_seen:
+    print(f"verify-d6-gate: {path}: no Gate table found (looked for '## Gate table')", file=sys.stderr)
+    sys.exit(1)
+
+if not rows:
+    print(f"verify-d6-gate: {path}: Gate table has a header but no data rows", file=sys.stderr)
+    sys.exit(1)
+
+# Validate each row.
+failed = 0
+for line_no, cells in zip(row_line_numbers, rows):
+    row_num = cells[col_idx["#"]]
+    prereq = cells[col_idx["prerequisite"]]
+    result = cells[col_idx["result"]]
+    evclass = cells[col_idx["evidence class"]].strip("`").strip()
+    repro = cells[col_idx["reproduction"]]
+    if result != "PASSED":
+        print(
+            f"verify-d6-gate: {path}:{line_no}: row #{row_num} "
+            f"({prereq!r}): Result is {result!r}, expected 'PASSED'",
+            file=sys.stderr,
+        )
+        failed += 1
+        continue
+    if evclass not in ALLOWED_CLASSES:
+        print(
+            f"verify-d6-gate: {path}:{line_no}: row #{row_num} "
+            f"({prereq!r}): Evidence class {evclass!r} not in allowed set "
+            f"{sorted(ALLOWED_CLASSES)}",
+            file=sys.stderr,
+        )
+        failed += 1
+        continue
+
+if failed:
+    print(
+        f"verify-d6-gate: FAILED — {failed} row(s) did not satisfy PASSED + "
+        f"allowed-evidence-class. See row-level diagnostics above.",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+
+if strict_p3:
+    # Issue #5: strict D.6 must require a row whose Prerequisite is
+    # EXACTLY 'Strict-P3 lifecycle receipts verified' with
+    # command-exit-0 evidence. The match is exact (codex CODE-ALIGN-3):
+    # a forged suffix like 'Strict-P3 lifecycle receipts verified by
+    # gemini' is NOT accepted. We match on prerequisite text only; the
+    # Reproduction column is NEVER executed through a shell — the
+    # bash wrapper does the delegation directly.
+    strict_row_found = False
+    # Canonical phrase + optional delimited descriptive suffix.
+    # Accepts: "Strict-P3 lifecycle receipts verified"
+    #          "Strict-P3 lifecycle receipts verified — <description>"
+    #          "Strict-P3 lifecycle receipts verified: <description>"
+    #          "Strict-P3 lifecycle receipts verified. <description>"
+    # Rejects: "Strict-P3 lifecycle receipts verified by gemini"
+    #          "Strict-P3 lifecycle receipts verified-forged"
+    strict_row_re = re.compile(
+        rf"^{re.escape(STRICT_ROW_TEXT)}(\s*[—\-:.]\s+.+)?$"
+    )
+    for line_no, cells in zip(row_line_numbers, rows):
+        prereq = cells[col_idx["prerequisite"]].replace("`", "").strip().lower()
+        norm = re.sub(r"\s+", " ", prereq)
+        if strict_row_re.match(norm):
+            evclass = cells[col_idx["evidence class"]].strip("`").strip()
+            if evclass != "command-exit-0":
+                print(
+                    f"verify-d6-gate: {path}:{line_no}: strict-P3 row '{prereq}' "
+                    f"Evidence class {evclass!r} (expected 'command-exit-0')",
+                    file=sys.stderr,
+                )
+                sys.exit(1)
+            strict_row_found = True
+            break
+    if not strict_row_found:
+        print(
+            f"verify-d6-gate: {path}: --strict-p3 requires a row whose "
+            f"Prerequisite is EXACTLY 'Strict-P3 lifecycle receipts verified' "
+            f"and Evidence class is 'command-exit-0'",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
+print(f"verify-d6-gate: OK ({len(rows)} rows validated; all PASSED with allowed evidence class)")
+sys.exit(0)
+PY
+
+# --- v2 Wave 1 C2 (#86): ADDITIVE coverage_complete closure gate ------
+# D.6 closure = strict_p3_core AND coverage_complete. This conjunct can
+# ONLY ADD strictness; it NEVER relaxes strict_p3_core. It runs ONLY in
+# --strict-p3 mode AND ONLY when a COVERAGE manifest is resolvable (via
+# --coverage-manifest or the final-approval frontmatter
+# `coverage_manifest_path`). When NO coverage manifest is resolvable the
+# function returns 3 (not-applicable) and the pre-C2 control flow below
+# runs byte-for-byte unchanged — that is the Falsifier-B guarantee.
+#
+# Return codes (internal):
+#   0  coverage_complete == true  (DERIVED from live git; proceed to the
+#                                  unchanged strict_p3_core delegation)
+#   1  coverage_complete == false (DENY: tree drift, override present,
+#                                  fail-closed absent fields, or bad input)
+#   3  no coverage manifest resolvable -> coverage not applicable
+#
+# coverage_complete is DERIVED, never trusted (L2 spec §3):
+#   - reviewed-tree identity is enforced: git cat-file -t <reviewed_tree>
+#     must be "tree"; a commit-shaped SHA is REJECTED (§7.2);
+#   - the diff-quiet predicate is RECOMPUTED over live git:
+#     git diff --quiet <reviewed_tree> HEAD -- <governed_pathspec> (§4);
+#   - an sha_ack_override present forces coverage_complete:false (§6);
+#   - absent governed_code_pathspec/reviewed_tree_digest/diff predicate
+#     => false (fail-closed, §3.2).
+# We NEVER eval any manifest field as a shell command — fields are read
+# by a constrained python reader and only fed to fixed git plumbing.
+coverage_gate() {
+  local cov_manifest="$coverage_manifest_path"
+
+  # Resolve from frontmatter if not given on the CLI.
+  if [[ -z "$cov_manifest" ]]; then
+    cov_manifest="$(python3 - "$target" <<'EXTRACT'
+import re, sys
+text = open(sys.argv[1]).read()
+if text.startswith("---"):
+    end = text.find("\n---", 3)
+    if end > 0:
+        m = re.search(r"^coverage_manifest_path:\s*(.+)$", text[3:end], re.MULTILINE)
+        if m:
+            print(m.group(1).strip().strip('"').strip("'"))
+EXTRACT
+)"
+    if [[ -n "$cov_manifest" ]]; then
+      case "$cov_manifest" in
+        /*) ;;
+        *)
+          local tdir
+          tdir="$(cd "$(dirname "$target")" && pwd)"
+          cov_manifest="$tdir/$cov_manifest"
+          ;;
+      esac
+    fi
+  fi
+
+  # No coverage manifest -> coverage not applicable (pre-C2 behavior).
+  [[ -n "$cov_manifest" ]] || return 3
+
+  if [[ ! -r "$cov_manifest" ]]; then
+    echo "verify-d6-gate: --strict-p3 coverage manifest not readable: $cov_manifest" >&2
+    return 1
+  fi
+
+  # Parse the coverage manifest fields with a constrained python reader,
+  # then DERIVE coverage_complete from live git below. The reader emits a
+  # small, fixed key=value protocol on stdout; it never executes anything.
+  local parsed
+  parsed="$(python3 - "$cov_manifest" <<'COVPARSE'
+import sys
+try:
+    import yaml
+except ImportError:
+    print("ERR\tpyyaml-missing")
+    sys.exit(0)
+
+try:
+    with open(sys.argv[1]) as f:
+        doc = yaml.safe_load(f) or {}
+except Exception as e:  # noqa: BLE001 - report, never raise
+    print("ERR\tparse-error")
+    sys.exit(0)
+
+if not isinstance(doc, dict):
+    print("ERR\tnot-a-mapping")
+    sys.exit(0)
+
+def emit(k, v):
+    # Tab-delimited; values are git object names / pathspecs / booleans.
+    print(f"{k}\t{v}")
+
+# §6: a present sha_ack_override forces coverage_complete:false.
+emit("sha_ack_override_present", "1" if "sha_ack_override" in doc else "0")
+
+# §3.2 fail-closed: reviewed-tree binding must be present.
+reviewed_tree = doc.get("reviewed_tree_digest")
+if isinstance(reviewed_tree, str) and reviewed_tree.startswith("sha256:"):
+    # reviewed_tree_digest is a CONTENT-LISTING digest, not a git tree
+    # object name; the diff endpoints carry the tree object names. We
+    # surface it only for diagnostics.
+    emit("reviewed_tree_digest", reviewed_tree)
+
+dqp = doc.get("diff_quiet_predicate")
+if isinstance(dqp, dict):
+    rt = dqp.get("reviewed_treeish")
+    tt = dqp.get("target_treeish")
+    if isinstance(rt, str):
+        emit("reviewed_treeish", rt)
+    if isinstance(tt, str):
+        emit("target_treeish", tt)
+    emit("recorded_quiet", "1" if dqp.get("quiet") is True else "0")
+    emit("diff_predicate_present", "1")
+else:
+    emit("diff_predicate_present", "0")
+
+gcp = doc.get("governed_code_pathspec")
+if isinstance(gcp, dict):
+    inc = gcp.get("include")
+    exc = gcp.get("exclude")
+    if isinstance(inc, list):
+        for p in inc:
+            if isinstance(p, str) and p:
+                emit("include", p)
+    if isinstance(exc, list):
+        for p in exc:
+            if isinstance(p, str) and p:
+                emit("exclude", p)
+    emit("governed_pathspec_present", "1")
+else:
+    emit("governed_pathspec_present", "0")
+
+emit("self_asserted_complete", "1" if doc.get("coverage_complete") is True else "0")
+COVPARSE
+)"
+
+  # Decode the fixed protocol into bash state.
+  local sha_ack_present=0 diff_present=0 govern_present=0 recorded_quiet=0
+  local reviewed_treeish="" target_treeish="" self_asserted=0 parse_err=""
+  local -a includes=() excludes=()
+  local key val
+  while IFS=$'\t' read -r key val; do
+    case "$key" in
+      ERR) parse_err="$val" ;;
+      sha_ack_override_present) sha_ack_present="$val" ;;
+      diff_predicate_present) diff_present="$val" ;;
+      governed_pathspec_present) govern_present="$val" ;;
+      recorded_quiet) recorded_quiet="$val" ;;
+      reviewed_treeish) reviewed_treeish="$val" ;;
+      target_treeish) target_treeish="$val" ;;
+      include) includes+=("$val") ;;
+      exclude) excludes+=("$val") ;;
+      self_asserted_complete) self_asserted="$val" ;;
+    esac
+  done <<<"$parsed"
+
+  if [[ -n "$parse_err" ]]; then
+    echo "verify-d6-gate: coverage manifest unreadable ($parse_err): $cov_manifest" >&2
+    return 1
+  fi
+
+  echo "verify-d6-gate: --strict-p3 deriving coverage_complete from $cov_manifest"
+
+  # §6: override present -> coverage_complete:false, full stop.
+  if [[ "$sha_ack_present" == "1" ]]; then
+    echo "verify-d6-gate: coverage DENIED — sha_ack_override present forces coverage_complete:false (L2 §6)" >&2
+    return 1
+  fi
+
+  # §3.2 fail-closed: the proof fields MUST be present.
+  if [[ "$govern_present" != "1" ]]; then
+    echo "verify-d6-gate: coverage DENIED — governed_code_pathspec absent ⇒ scope unproven (fail-closed, L2 §3.2)" >&2
+    return 1
+  fi
+  if [[ "$diff_present" != "1" || -z "$reviewed_treeish" || -z "$target_treeish" ]]; then
+    echo "verify-d6-gate: coverage DENIED — diff_quiet_predicate / tree endpoints absent ⇒ coverage gap (fail-closed, L2 §3.2)" >&2
+    return 1
+  fi
+
+  # §7.2 tree-identity: reviewed_treeish MUST resolve to a git TREE
+  # object. A commit-shaped SHA (same hex shape) is REJECTED. We bind to
+  # the reviewed tree (code identity), never to a commit.
+  local rt_type
+  if ! rt_type="$(git cat-file -t "$reviewed_treeish" 2>/dev/null)"; then
+    echo "verify-d6-gate: coverage DENIED — reviewed_treeish $reviewed_treeish is not a known git object (tree-identity, L2 §7.2)" >&2
+    return 1
+  fi
+  if [[ "$rt_type" != "tree" ]]; then
+    echo "verify-d6-gate: coverage DENIED — reviewed_treeish $reviewed_treeish is a '$rt_type', not a tree (commit-SHA rejected, L2 §7.2)" >&2
+    return 1
+  fi
+
+  # §4 derive-never-trust: RECOMPUTE the diff-quiet predicate over live
+  # git. The reviewed TREE vs HEAD over the governed code-only pathspec.
+  # git diff --quiet exits 0 iff there is NO governed-code drift. We use
+  # the include/exclude pathspecs verbatim (exclude entries already carry
+  # git's :(exclude)/:! magic), passed as data after a `--` separator.
+  local -a pathspec_args=()
+  local p
+  for p in "${includes[@]}"; do pathspec_args+=("$p"); done
+  for p in "${excludes[@]}"; do pathspec_args+=("$p"); done
+
+  local diff_rc=0
+  git diff --quiet "$reviewed_treeish" HEAD -- "${pathspec_args[@]}" >/dev/null 2>&1 || diff_rc=$?
+
+  if [[ "$diff_rc" -gt 1 ]]; then
+    echo "verify-d6-gate: coverage DENIED — git diff failed (rc=$diff_rc) over the governed pathspec" >&2
+    return 1
+  fi
+  if [[ "$diff_rc" -eq 1 ]]; then
+    echo "verify-d6-gate: coverage DENIED — governed code drifted between reviewed tree $reviewed_treeish and HEAD (diff NOT quiet ⇒ coverage_complete:false, L2 §3/§4)" >&2
+    return 1
+  fi
+
+  # diff_rc == 0: derived diff is quiet. coverage_complete := true.
+  # DERIVE-NEVER-TRUST (L2 §3): we IGNORE the manifest's self-asserted
+  # `coverage_complete` and the recorded `diff_quiet_predicate.quiet`;
+  # the closure result is the value we just RECOMPUTED from live git.
+  # Surface the self-asserted vs derived comparison for the audit trail.
+  echo "verify-d6-gate: coverage_complete=true (DERIVED from live git: reviewed tree $reviewed_treeish == HEAD over governed pathspec; self_asserted_complete=$self_asserted recorded_quiet=$recorded_quiet — recomputed, not trusted)"
+  return 0
+}
+
+# --- strict-P3 lifecycle delegation -----------------------------------
+# If we got here in strict-p3 mode, the Python payload above already
+# confirmed the canonical row is present + correctly tagged. Now (and
+# only when a manifest is supplied or extractable) delegate to
+# verify-lifecycle.sh to confirm the row is honest. We NEVER eval the
+# Reproduction column — the manifest path comes from the CLI flag or
+# the final-approval artifact's frontmatter, not from the table cell.
+
+if [[ "$strict_p3" == "1" ]]; then
+  # ADDITIVE coverage conjunct (#86). Run it FIRST so a coverage gap
+  # DENIES closure (exit 1) regardless of strict_p3_core — coverage can
+  # only ADD strictness. When no coverage manifest is resolvable, the
+  # function returns 3 and we fall through to the UNCHANGED strict_p3_core
+  # path below (byte-identical pre-C2 behavior — Falsifier B).
+  coverage_rc=0
+  coverage_gate || coverage_rc=$?
+  if [[ "$coverage_rc" -eq 1 ]]; then
+    echo "verify-d6-gate: FAILED — D.6 strict closure denied on the coverage face (strict_p3_core AND coverage_complete; coverage_complete=false)" >&2
+    exit 1
+  fi
+  # coverage_rc 0 (complete) or 3 (not applicable): continue to the
+  # unchanged strict_p3_core delegation. strict_p3_core meaning/verdict
+  # is untouched by this block.
+  effective_manifest="$manifest_path"
+  if [[ -z "$effective_manifest" ]]; then
+    # Optional fallback: read `deliverable_manifest_path` from the
+    # final-approval frontmatter using a constrained python regex.
+    effective_manifest="$(python3 - "$target" <<'EXTRACT'
+import re, sys
+text = open(sys.argv[1]).read()
+if text.startswith("---"):
+    end = text.find("\n---", 3)
+    if end > 0:
+        m = re.search(r"^deliverable_manifest_path:\s*(.+)$", text[3:end], re.MULTILINE)
+        if m:
+            print(m.group(1).strip().strip('"').strip("'"))
+EXTRACT
+)"
+    if [[ -n "$effective_manifest" ]]; then
+
+exec
+/bin/zsh -lc "sed -n '1,220p' examples/v2-c2-coverage-manifest-absent-fields.yaml" in /Users/jonathanoh/Developer/workspaces/wt-c2-coverage
+exec
+/bin/zsh -lc "sed -n '1,240p' examples/v2-c2-coverage-manifest-drift.yaml" in /Users/jonathanoh/Developer/workspaces/wt-c2-coverage
+ succeeded in 0ms:
+# v2 Wave 1 C2 (#86) — ABSENT-FIELDS coverage manifest (fail-closed).
+#
+# A minimal, schema-valid coverage manifest: it carries ONLY the frozen
+# W0-T0 spine and omits ALL of the closure-proof body fields
+# (`governed_code_pathspec`, `diff_quiet_predicate`, `path_coverage`,
+# `coverage_complete`). Per L2 spec §3.2 the gate MUST treat every absent
+# closure input as the STRICTEST value (NOT complete), so
+#   verify-d6-gate.sh --strict-p3 --coverage-manifest <this>
+# DENIES strict closure (exit 1) — absence is never silence. There is no
+# tree to diff and no governed scope, so coverage is fail-closed false.
+#
+# Validates against manifest/coverage-manifest.schema.yaml (the body
+# fields are optional in SHAPE); carries NO evidence_trust_tier.
+
+schema_version: 1
+run_id: wave1-c2-coverage-absent-fields
+review_round: 1
+deliverable_id: lifecycle-strict-happy-fixture
+reviewed_tree_digest: "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+review_scope_digest: "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+base_tree_digest: "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+pathspec_version: coverage-pathspec-v1
+# No governed_code_pathspec, no diff_quiet_predicate, no path_coverage,
+# no coverage_complete — every closure input is ABSENT ⇒ fail-closed.
+
+ succeeded in 0ms:
+# v2 Wave 1 C2 (#86) — SC-3 DRIFT coverage manifest (LIVE-git fixture).
+#
+# Unlike the Wave-0 SHAPE-only drift manifest (examples/coverage-drift-
+# manifest.yaml, whose digests are placeholders), THIS manifest is wired
+# for the Wave-1 engine: its diff-quiet endpoints are REAL git tree object
+# names, so `verify-d6-gate.sh --strict-p3 --coverage-manifest <this>`
+# actually runs `git cat-file -t` + `git diff --quiet` over live git.
+#
+# DRIFT, deterministically: `reviewed_treeish` is the canonical git EMPTY
+# TREE (4b825dc642cb6eb9a060e54bf8d69288fbee4904) — a real tree object
+# (passes the §7.2 tree-identity check) that contains NO files. The
+# governed pathspec covers `scripts/**`, which HEAD always populates, so
+#   git diff --quiet 4b825dc6... HEAD -- 'scripts/**'
+# is NEVER quiet (governed code "changed" since the reviewed/empty tree)
+# ⇒ coverage_complete:false ⇒ strict D.6 closure DENIED (exit 1). This is
+# history-independent: the empty tree never matches a populated scripts/.
+#
+# No `sha_ack_override` is present, so the gap is unresolved. Validates
+# against manifest/coverage-manifest.schema.yaml; carries NO
+# evidence_trust_tier (guardrail).
+
+schema_version: 1
+run_id: wave1-c2-coverage-drift-live
+review_round: 1
+deliverable_id: lifecycle-strict-happy-fixture
+# Content-listing digests (diagnostics only; the engine derives from the
+# tree-object endpoints below, never from these placeholders).
+reviewed_tree_digest: "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+review_scope_digest: "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+base_tree_digest: "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+pathspec_version: coverage-pathspec-v1
+
+governed_code_pathspec:
+  pathspec_version: coverage-pathspec-v1
+  include:
+    - "scripts/**"
+  exclude:
+    - ":(exclude)docs/**"
+    - ":(exclude)review-board/**"
+
+path_coverage:
+  - path: "scripts/verify-d6-gate.sh"
+    reviewed: true
+
+# REAL tree endpoints. reviewed_treeish = canonical git empty tree.
+# target_treeish is HEAD's tree at gate time (the engine diffs against
+# live HEAD; this value is recorded for reproducibility).
+diff_quiet_predicate:
+  reviewed_treeish: "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+  target_treeish: "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+  pathspec_version: coverage-pathspec-v1
+  quiet: false
+  changed_paths:
+    - "scripts/verify-d6-gate.sh"
+
+# Self-asserted false (and the engine DERIVES false too). Absent override.
+coverage_complete: false
+
+exec
+/bin/zsh -lc "sed -n '1,240p' examples/v2-c2-coverage-manifest-sha-ack-override.yaml" in /Users/jonathanoh/Developer/workspaces/wt-c2-coverage
+ succeeded in 0ms:
+# v2 Wave 1 C2 (#86) — SHA-ACK-OVERRIDE coverage manifest (§6).
+#
+# Governed code drifted (reviewed_treeish = canonical git empty tree vs a
+# populated HEAD scripts/), and an operator named the SHA difference
+# benign via `sha_ack_override`. Per L2 spec §6 an override can NEVER
+# preserve strict certification while bypassing coverage: its mere
+# presence FORCES coverage_complete:false. The Wave-1 gate therefore
+# DENIES strict closure (exit 1) on the override face BEFORE it even
+# recomputes the diff — the gap is routed to re-review / downgrade, never
+# preserved.
+#
+# Schema-valid: the B2 conditional requires coverage_complete:false (set
+# below) whenever sha_ack_override is present; the override carries the
+# delta-binding endpoints and a non-bypass disposition. Carries NO
+# evidence_trust_tier.
+
+schema_version: 1
+run_id: wave1-c2-coverage-sha-ack
+review_round: 1
+deliverable_id: lifecycle-strict-happy-fixture
+reviewed_tree_digest: "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+review_scope_digest: "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+base_tree_digest: "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+pathspec_version: coverage-pathspec-v1
+
+governed_code_pathspec:
+  pathspec_version: coverage-pathspec-v1
+  include:
+    - "scripts/**"
+  exclude:
+    - ":(exclude)docs/**"
+    - ":(exclude)review-board/**"
+
+path_coverage:
+  - path: "scripts/verify-d6-gate.sh"
+    reviewed: true
+
+diff_quiet_predicate:
+  reviewed_treeish: "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+  target_treeish: "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+  pathspec_version: coverage-pathspec-v1
+  quiet: false
+  changed_paths:
+    - "scripts/verify-d6-gate.sh"
+
+# B2: override present ⇒ coverage_complete MUST be false (schema-enforced).
+coverage_complete: false
+
+sha_ack_override:
+  acknowledged_by: operator-fixture
+  reason: "fixture: SHA difference named benign; routed to re-review (never preserves strict closure)"
+  acknowledged_at: "2026-06-26T00:00:00Z"
+  acknowledged_reviewed_treeish: "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+  acknowledged_target_treeish: "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+  disposition: re-review
+
+codex
+The implementation does derive the coverage result from live Git and ignores the manifest’s `coverage_complete` boolean in the normal positive path. I’m checking the tail of strict-P3 delegation now, then I’ll run the fixtures and start probing edge cases that are not already covered.
+exec
+/bin/zsh -lc "sed -n '620,820p' scripts/verify-d6-gate.sh" in /Users/jonathanoh/Developer/workspaces/wt-c2-coverage
+ succeeded in 0ms:
+    if [[ -n "$effective_manifest" ]]; then
+      # Resolve relative to the final-approval artifact's directory.
+      case "$effective_manifest" in
+        /*) ;;
+        *)
+          target_dir="$(cd "$(dirname "$target")" && pwd)"
+          effective_manifest="$target_dir/$effective_manifest"
+          ;;
+      esac
+    fi
+  fi
+
+  if [[ -n "$effective_manifest" ]]; then
+    if [[ ! -r "$effective_manifest" ]]; then
+      echo "verify-d6-gate: --strict-p3 manifest not readable: $effective_manifest" >&2
+      exit 1
+    fi
+    lifecycle_script="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/verify-lifecycle.sh"
+    if [[ ! -x "$lifecycle_script" && ! -r "$lifecycle_script" ]]; then
+      echo "verify-d6-gate: verify-lifecycle.sh missing alongside this script" >&2
+      exit 1
+    fi
+    echo "verify-d6-gate: --strict-p3 delegating to verify-lifecycle.sh"
+    delegate_args=("$effective_manifest" --mode strict-p3 --final-approval "$target")
+    [[ "$allow_warn" == "1" ]] && delegate_args+=(--allow-warn)
+    [[ "$skip_dispatch" == "1" ]] && delegate_args+=(--skip-dispatch-verification)
+    bash "$lifecycle_script" "${delegate_args[@]}"
+    exit $?
+  fi
+
+  # Codex ALIGN-BLOCKER-4 + claude-sonnet F-3/F-4: previously this path
+  # exited 0 with only an advisory, which let an adopter run
+  # `verify-d6-gate.sh --strict-p3 <gate>` and reasonably conclude
+  # strict-P3 closed cleanly. Now we hard-fail with exit 1: strict
+  # mode REQUIRES a verifiable manifest, either via --manifest or via
+  # the final-approval artifact's `deliverable_manifest_path`
+  # frontmatter.
+  echo "verify-d6-gate: --strict-p3 cannot complete without a manifest" >&2
+  echo "                supply --manifest <path>, or set 'deliverable_manifest_path:' in the final-approval frontmatter so verify-lifecycle.sh can prove the strict-P3 row" >&2
+  exit 1
+fi
+
+exec
+/bin/zsh -lc 'rg -n "coverage_complete|diff-quiet|diff_quiet|Absent|absent|sha_ack_override|tree-identity|reviewed_tree|strict_p3_core|Falsifier|SC-3|closure" docs/v2/specs/v2-wave0-l2-coverage-state-contract-spec.md' in /Users/jonathanoh/Developer/workspaces/wt-c2-coverage
+ succeeded in 0ms:
+20:additive `coverage_complete` D.6 closure gate (proposal §2.1, §7.3, §9 SC-3,
+25:diff-quiet predicate and ENFORCES `strict_p3_core AND coverage_complete` in
+47:| `reviewed_tree_digest` | git **tree** digest of exactly what was reviewed. |
+58:| `diff_quiet_predicate` | the **recorded shape** of the governed-path diff against HEAD — §4. |
+59:| `coverage_complete` | the additive D.6 closure result (absent ⇒ fail-closed `false`, §3.2) — §3. |
+60:| `sha_ack_override` | the constrained SHA-naming acknowledgment record, delta-bound; forces `coverage_complete: false` — §6. |
+67:`path_coverage[]` is the per-path face of `reviewed_tree_digest`: one
+100:## 3. `coverage_complete` — additive strictness (never relaxes strict_p3_core)
+102:`coverage_complete` is the **additive D.6 closure gate** for #86. Overall D.6
+103:closure becomes:
+106:D.6 closure = strict_p3_core AND coverage_complete
+109:This is strictly **stronger** than v1 (proposal §2.1, §7.3, §9 SC-3):
+111:- `coverage_complete` is true iff the board reviewed the governed code being
+112:  shipped (the diff-quiet predicate is `quiet`) **and no §6 override is
+113:  present** (an override forces `coverage_complete: false` — see §3.2 and §6).
+115:  code) — that is **added closure strictness, not a meaning change** to
+116:  `strict_p3_core`. SC-3 tests `coverage_complete`, NOT `strict_p3_core`, so it
+117:  does not fire Falsifier B.
+118:- It can **never relax, substitute for, or promote** `strict_p3_core`. The
+123:1. `coverage_complete` is a plain boolean that carries **no** `strict_p3_core`
+124:   value — it is a separate closure conjunct, not a replacement.
+131:   `coverage_complete: false` whenever `sha_ack_override` is present**, so the
+132:   "override + `coverage_complete: true`" shape FAILS validation (§6).
+133:4. **`coverage_complete: true` REQUIRES affirmative proof (B1, structural).** A
+134:   second draft-07 `if/then` (schema tail) makes `coverage_complete: true`
+135:   **require** `diff_quiet_predicate` (with `diff_quiet_predicate.quiet: true`),
+137:   `sha_ack_override`. A bare `coverage_complete: true` — or one with a missing
+140:   verifier prose: schema validity + `coverage_complete: true` now implies the
+144:`coverage_complete: true` record, the Wave-1 D.6 gate MUST **derive/recompute**
+145:`coverage_complete` from the proof fields and the live git state — re-run the
+146:diff-quiet predicate over the recorded endpoints/pathspec and re-verify per-path
+152:### 3.2 Absent-state semantics (fail closed — coverage only ADDS strictness)
+154:The closure-determining body fields are optional in **shape** (so a record can
+157:strict closure by AFFIRMATIVELY proving it; it can never preserve closure by
+160:| Closure input | Present value | Absent ⇒ treated as | Effect on strict D.6 closure |
+162:| `coverage_complete` | `true` requires (B1) proof fields + quiet predicate + no override, else schema-rejected | `false` (NOT complete) | absent ⇒ strict closure **denied** |
+163:| `diff_quiet_predicate` | `quiet: true`/`false` | NOT quiet (gap) | absent ⇒ coverage gap ⇒ **denied** |
+164:| `governed_code_pathspec` | the versioned code-only scope | scope unproven | absent ⇒ scope unproven ⇒ **denied** |
+165:| `path_coverage[]` | per-path reviewed proof | no path proven reviewed | absent ⇒ **denied** |
+167:So under `--strict-p3`, a record that **omits any closure input DENIES strict
+168:closure** (`strict_p3_core AND coverage_complete` collapses to false on the
+169:coverage face). This is fail-closed: coverage NEVER relaxes `strict_p3_core` —
+171:The B1 conditional (§3 item 4) additionally makes the `coverage_complete: true`
+173:`coverage_complete: true` unless `diff_quiet_predicate` (`quiet: true`),
+175:`sha_ack_override` is set — so "complete-by-assertion" is rejected at the schema
+181:## 4. The diff-quiet predicate record (data, not executed here)
+183:`diff_quiet_predicate` records the **shape** of the governed-path diff the D.6
+184:gate will run (proposal §7.3, §9 SC-3, §13.2 rung 2):
+191:the reviewed state and HEAD. This is the input to `coverage_complete`. The record
+194:- `reviewed_treeish` / `target_treeish` — the diff endpoints recorded as git
+209:predicate string is mirrored as `reviewed_treeish` because coverage binds to the
+217:computed over (proposal §7.5, §9 SC-3, §13.6). It records:
+227:makes the SC-3 over-binding guard hold: the gate is scoped to code, so a
+246:the acknowledgment is recorded as `sha_ack_override`. Per proposal §7.3 #86, §13
+247:rung-2 note, and §9 SC-3, the override **must EITHER trigger another review of
+253:1. **No bypass disposition.** `sha_ack_override.disposition` is an enum with
+256:2. **Override forces non-strict closure (B2).** A draft-07 `if/then` at the
+257:   schema tail makes `coverage_complete: false` **mandatory whenever
+258:   `sha_ack_override` is present**. An override therefore can NEVER coexist with
+259:   `coverage_complete: true`: a record asserting both **fails validation**. This
+260:   removes the "downgrade preserves strict closure by accident" gap — it is no
+262:   strict-closure-preserving `coverage_complete`.
+264:#### Override → `coverage_complete` mapping table (B2)
+266:| `sha_ack_override` | `coverage_complete` | Valid? | Wave-1 D.6 closure meaning |
+268:| absent | `true` **+ B1 proof fields** (`diff_quiet_predicate.quiet: true`, `governed_code_pathspec`, `path_coverage`) | ✅ | coverage proven complete (quiet predicate) — strict closure may hold (Wave-1 still recomputes; §3) |
+269:| absent | `true` **without** the B1 proof fields | ❌ rejected | bare `coverage_complete: true` fails validation (B1, §3 item 4) |
+270:| absent | `false` / absent | ✅ | coverage gap (fail-closed) — strict closure denied |
+271:| present, `disposition: re-review` | `false` | ✅ | gap routed to a fresh review; `coverage_complete` may become `true` only after the re-review records quiet coverage (a NEW round/record), never on this record |
+272:| present, `disposition: downgrade-from-strict-p3` | `false` | ✅ | result drops out of strict-P3; strict D.6 closure fails / returns a lower tier regardless of `strict_p3_core` |
+274:| present, any disposition | absent | ✅ | absent ⇒ `false` (fail-closed §3.2); same as the explicit-`false` rows |
+277:- `re-review`: `coverage_complete` cannot be `true` on the acknowledged record;
+278:  strict closure may only be re-asserted by a *subsequent* round whose own
+279:  diff-quiet predicate is quiet over fresh reviewed coverage.
+280:- `downgrade-from-strict-p3`: strict D.6 closure MUST fail (or return a lower
+281:  tier) for this round **regardless of `strict_p3_core`** — the override never
+287:`acknowledged_reviewed_treeish` and `acknowledged_target_treeish` (the
+289:of `diff_quiet_predicate.changed_paths`). These MUST equal the corresponding
+290:`diff_quiet_predicate` endpoints (Wave-1 cross-field verifier rule), so the
+304:- The four frozen tree-binding fields (`reviewed_tree_digest` /
+308:- The diff-quiet endpoints (§4) are recorded as **tree object names**
+311:  an acknowledgment label inside `sha_ack_override`, never as the identity
+327:> could hash different bytes. To remove that ambiguity, `reviewed_tree_digest`
+334:| `reviewed_tree_digest` | canonical governed-tree **listing** of the reviewed tree over the governed code-only pathspec (algorithm below) | the listing text (NOT a git tree object) |
+339:#### Canonical governed-tree listing (for `reviewed_tree_digest` / `base_tree_digest`)
+500:  diff-quiet predicate and enforces `strict_p3_core AND coverage_complete`
+511:  `route_trust.py` / `strict_p3_core` behavior. The coverage manifest is not
+512:  evidence and not a strict-P3 promotion surface — it only adds closure
+
+exec
+/bin/zsh -lc 'git diff --exit-code -- manifest/coverage-manifest.schema.yaml; echo rc=$? && shasum -a 256 manifest/coverage-manifest.schema.yaml' in /Users/jonathanoh/Developer/workspaces/wt-c2-coverage
+ succeeded in 0ms:
+rc=0
+2de0350ae87f207d700d67371ab4f69364a9471ccd2145f52949ccf0f36741e9  manifest/coverage-manifest.schema.yaml
+
+exec
+/bin/zsh -lc 'rg -n "coverage_manifest_path|deliverable_manifest_path|Strict-P3 lifecycle" examples/*.md examples/**/*.yaml examples/**/*.md' in /Users/jonathanoh/Developer/workspaces/wt-c2-coverage
+ succeeded in 0ms:
+examples/d6-strict-fixture-passing.md:16:| 3 | Strict-P3 lifecycle receipts verified — every required (phase, role, family) tuple in `model_assignments` has a hash-bound execution receipt and `verify-lifecycle.sh --mode strict-p3` exits 0 with status=`strict_p3_review_complete`. | PASSED | command-exit-0 | `bash scripts/llm-dev verify-lifecycle examples/lifecycle-receipt-fixtures/manifest-strict-happy.yaml` |
+examples/d6-strict-fixture-coverage-drift.md:6:coverage_manifest_path: coverage-drift-manifest.yaml
+examples/d6-strict-fixture-coverage-drift.md:29:    coverage_manifest_path: ...        # the diff-quiet predicate record
+examples/d6-strict-fixture-coverage-drift.md:51:  `coverage_complete` / `coverage_manifest_path`. Under the UNCHANGED
+examples/d6-strict-fixture-coverage-drift.md:75:(`coverage_complete: false` + `coverage_manifest_path`) — the surface
+examples/d6-strict-fixture-coverage-drift.md:87:| 3 | Strict-P3 lifecycle receipts verified — every required (phase, role, family) tuple in `model_assignments` has a hash-bound execution receipt and `verify-lifecycle.sh --mode strict-p3` exits 0 with status=`strict_p3_review_complete`. | PASSED | command-exit-0 | `bash scripts/llm-dev verify-lifecycle examples/lifecycle-receipt-fixtures/manifest-strict-happy.yaml` |
+examples/d6-strict-fixture-missing-row.md:12:canonical `Strict-P3 lifecycle receipts verified` row. Plain mode
+examples/coverage-drift-manifest.yaml:4:# its frontmatter `coverage_manifest_path`). This is the DATA record of the
+examples/lifecycle-receipt-fixtures/receipts-schema-grandfathered-pre-l4.yaml:6:# (`coverage_manifest_path` / `coverage_manifest_sha256`, W0-L2).
+examples/d6-strict-fixture-missing-row.md:12:canonical `Strict-P3 lifecycle receipts verified` row. Plain mode
+examples/d6-strict-fixture-passing.md:16:| 3 | Strict-P3 lifecycle receipts verified — every required (phase, role, family) tuple in `model_assignments` has a hash-bound execution receipt and `verify-lifecycle.sh --mode strict-p3` exits 0 with status=`strict_p3_review_complete`. | PASSED | command-exit-0 | `bash scripts/llm-dev verify-lifecycle examples/lifecycle-receipt-fixtures/manifest-strict-happy.yaml` |
+examples/d6-strict-fixture-coverage-drift.md:6:coverage_manifest_path: coverage-drift-manifest.yaml
+examples/d6-strict-fixture-coverage-drift.md:29:    coverage_manifest_path: ...        # the diff-quiet predicate record
+examples/d6-strict-fixture-coverage-drift.md:51:  `coverage_complete` / `coverage_manifest_path`. Under the UNCHANGED
+examples/d6-strict-fixture-coverage-drift.md:75:(`coverage_complete: false` + `coverage_manifest_path`) — the surface
+examples/d6-strict-fixture-coverage-drift.md:87:| 3 | Strict-P3 lifecycle receipts verified — every required (phase, role, family) tuple in `model_assignments` has a hash-bound execution receipt and `verify-lifecycle.sh --mode strict-p3` exits 0 with status=`strict_p3_review_complete`. | PASSED | command-exit-0 | `bash scripts/llm-dev verify-lifecycle examples/lifecycle-receipt-fixtures/manifest-strict-happy.yaml` |
+
+codex
+The schema file is clean in the worktree (`git diff --exit-code` passed), so the frozen manifest contract was not edited here. I’m running the two supplied C2 fixtures next, then I’ll create temporary manifests to attack the remaining corners directly.
+exec
+/bin/zsh -lc 'bash examples/v2-c2-coverage-gate-fixture.sh' in /Users/jonathanoh/Developer/workspaces/wt-c2-coverage
+exec
+/bin/zsh -lc 'bash examples/v2-c2-falsifier-b-strict-core-fixture.sh' in /Users/jonathanoh/Developer/workspaces/wt-c2-coverage
+ succeeded in 709ms:
+  PASS clean (live HEAD tree, quiet) exit=0
+  PASS drift (empty tree vs HEAD) exit=1
+  PASS absent coverage fields (fail-closed) exit=1
+  PASS sha_ack_override (forced false) exit=1
+  PASS commit-SHA reviewed_treeish (rejected) exit=1
+  PASS no coverage manifest (pre-C2 path) exit=0
+PASS v2-c2-coverage-gate-fixture
+
+ succeeded in 919ms:
+  == d6-strict-fixture-passing.md [--strict-p3]  strict_p3_core v1=1 v2=1
+  == d6-strict-fixture-passing.md [--strict-p3 --skip-dispatch-verification --manifest examples/lifecycle-receipt-fixtures/manifest-strict-happy.yaml]  strict_p3_core v1=0 v2=0
+  == d6-strict-fixture-missing-row.md [(plain)]  strict_p3_core v1=0 v2=0
+  == d6-strict-fixture-missing-row.md [--strict-p3]  strict_p3_core v1=1 v2=1
+  == d6-gate-fixture.md [(plain)]  strict_p3_core v1=0 v2=0
+  == d6-gate-fixture-failed.md [(plain)]  strict_p3_core v1=1 v2=1
+  == drift strict_p3_core (plain, coverage inert) v1=0 v2=0 (core unchanged)
+  == drift overall D.6 (strict-P3 + coverage) v2=1 (DENY on coverage face — added strictness, allowed)
+PASS v2-c2-falsifier-b-strict-core-fixture — strict_p3_core verdict SET byte-identical v1↔v2; coverage only ADDS strictness
+
+exec
+/bin/zsh -lc "sed -n '100,180p' docs/v2/specs/v2-wave0-l2-coverage-state-contract-spec.md" in /Users/jonathanoh/Developer/workspaces/wt-c2-coverage
+exec
+/bin/zsh -lc "sed -n '181,235p' docs/v2/specs/v2-wave0-l2-coverage-state-contract-spec.md" in /Users/jonathanoh/Developer/workspaces/wt-c2-coverage
+ succeeded in 0ms:
+## 4. The diff-quiet predicate record (data, not executed here)
+
+`diff_quiet_predicate` records the **shape** of the governed-path diff the D.6
+gate will run (proposal §7.3, §9 SC-3, §13.2 rung 2):
+
+```
+git diff --quiet <reviewed_commit> HEAD -- <code-only-pathspec>
+```
+
+It passes (`quiet: true`) iff the governed code paths are **unchanged** between
+the reviewed state and HEAD. This is the input to `coverage_complete`. The record
+encodes:
+
+- `reviewed_treeish` / `target_treeish` — the diff endpoints recorded as git
+  **tree object names** (code identity), not `sha256:` content digests and not
+  commit identity (§7). The field shape (40/64 hex) cannot by itself distinguish
+  a tree from a commit object ID, so the binding is **resolved-tree identity**
+  enforced by the Wave-1 verifier rule in §7.2 (`git cat-file -t == tree`);
+  commit-shaped object names are rejected. `target_treeish` is normally HEAD's
+  tree at gate time.
+- `pathspec_version` — the code-only scope this diff is scoped to (matches the
+  manifest `pathspec_version`).
+- `quiet` — the recorded outcome (true = unchanged; false = governed code
+  changed since review → coverage gap).
+- `changed_paths[]` — optional governed paths that differ (populated when
+  `quiet` is false).
+
+**W0-L2 freezes this SHAPE only.** The `<reviewed_commit>` token in the canonical
+predicate string is mirrored as `reviewed_treeish` because coverage binds to the
+TREE, not the commit (§7). W0-L2 does NOT run `git diff`; the engine that
+computes and enforces this predicate is Wave 1 (it lives in the C2/Wave-1 logic
+of `scripts/verify-d6-gate.sh`, not in this contract).
+
+## 5. The code-only governed pathspec (docs / review-board excluded)
+
+`governed_code_pathspec` records the **versioned, code-only** scope coverage is
+computed over (proposal §7.5, §9 SC-3, §13.6). It records:
+
+- `pathspec_version` — echoes the manifest `pathspec_version` so the scope
+  definition is self-describing and pinned (reproducible coverage).
+- `include[]` — code-only inclusion pathspecs (the governed scope).
+- `exclude[]` — exclusion pathspecs that **MUST exclude `docs/**` and
+  `review-board/**`** so coverage is code-only, mirroring
+  `scripts/grep-code-only.sh`'s exclusions.
+
+Recording the exclusions as **data** (not implicit verifier behavior) is what
+makes the SC-3 over-binding guard hold: the gate is scoped to code, so a
+docs-only or review-board-only change cannot fail coverage, and no historical
+receipt is re-hashed (proposal §13.5 over-binding rebuttal).
+
+**Exclusion-form precision (verifier rule).** The schema requires a non-empty
+`exclude[]` of strings; the normative requirement that `docs/**` and
+`review-board/**` are excluded is a **Wave-1 verifier rule** that MUST accept
+git's equivalent exclude magic-pathspec spellings — `:(exclude)docs/**` and
+`:!docs/**` are equivalent, and a trailing-slash directory form
+
+ succeeded in 0ms:
+## 3. `coverage_complete` — additive strictness (never relaxes strict_p3_core)
+
+`coverage_complete` is the **additive D.6 closure gate** for #86. Overall D.6
+closure becomes:
+
+```
+D.6 closure = strict_p3_core AND coverage_complete
+```
+
+This is strictly **stronger** than v1 (proposal §2.1, §7.3, §9 SC-3):
+
+- `coverage_complete` is true iff the board reviewed the governed code being
+  shipped (the diff-quiet predicate is `quiet`) **and no §6 override is
+  present** (an override forces `coverage_complete: false` — see §3.2 and §6).
+- It may **fail** a tree v1 would have passed (when reviewed code != shipped
+  code) — that is **added closure strictness, not a meaning change** to
+  `strict_p3_core`. SC-3 tests `coverage_complete`, NOT `strict_p3_core`, so it
+  does not fire Falsifier B.
+- It can **never relax, substitute for, or promote** `strict_p3_core`. The
+  unchanged family/trust predicate stays exactly as v1 (proposal §2.1).
+
+Schema encoding of additive-only strictness:
+
+1. `coverage_complete` is a plain boolean that carries **no** `strict_p3_core`
+   value — it is a separate closure conjunct, not a replacement.
+2. The manifest is **not a strict-P3 promotion surface**: it has **no
+   `evidence_trust_tier` key at any level** (guardrail; W0-T0 §6, §9, §10),
+   enforced structurally by `additionalProperties: false` everywhere.
+3. The only override (§6) is constrained so it can never preserve strict
+   certification while bypassing coverage — i.e. the body has no shape that lets
+   coverage *weaken* the result. A draft-07 `if/then` (schema tail) **forces
+   `coverage_complete: false` whenever `sha_ack_override` is present**, so the
+   "override + `coverage_complete: true`" shape FAILS validation (§6).
+4. **`coverage_complete: true` REQUIRES affirmative proof (B1, structural).** A
+   second draft-07 `if/then` (schema tail) makes `coverage_complete: true`
+   **require** `diff_quiet_predicate` (with `diff_quiet_predicate.quiet: true`),
+   `governed_code_pathspec`, and `path_coverage`, and **forbid**
+   `sha_ack_override`. A bare `coverage_complete: true` — or one with a missing
+   proof field, a non-quiet predicate, or an override — **FAILS validation**.
+   The fail-closed rule (§3.2) is thus enforced by the schema, not only by
+   verifier prose: schema validity + `coverage_complete: true` now implies the
+   proof fields are present and self-consistent.
+
+**Derive, never trust (Wave-1 rule).** Even for a schema-valid
+`coverage_complete: true` record, the Wave-1 D.6 gate MUST **derive/recompute**
+`coverage_complete` from the proof fields and the live git state — re-run the
+diff-quiet predicate over the recorded endpoints/pathspec and re-verify per-path
+coverage — and MUST NOT trust the self-asserted boolean. The schema (B1)
+guarantees the proof fields are **present and mutually consistent**; it cannot
+guarantee they are **true of the current tree** (a record could carry stale
+digests). Closure is the recomputed result, never the stored bit.
+
+### 3.2 Absent-state semantics (fail closed — coverage only ADDS strictness)
+
+The closure-determining body fields are optional in **shape** (so a record can
+be minimal and the frozen spine stays byte-stable), but their **absence is not
+silence** — absence is the **strictest** reading. Coverage may only PRESERVE
+strict closure by AFFIRMATIVELY proving it; it can never preserve closure by
+omission. The Wave-1 D.6 gate MUST apply this matrix:
+
+| Closure input | Present value | Absent ⇒ treated as | Effect on strict D.6 closure |
+|---|---|---|---|
+| `coverage_complete` | `true` requires (B1) proof fields + quiet predicate + no override, else schema-rejected | `false` (NOT complete) | absent ⇒ strict closure **denied** |
+| `diff_quiet_predicate` | `quiet: true`/`false` | NOT quiet (gap) | absent ⇒ coverage gap ⇒ **denied** |
+| `governed_code_pathspec` | the versioned code-only scope | scope unproven | absent ⇒ scope unproven ⇒ **denied** |
+| `path_coverage[]` | per-path reviewed proof | no path proven reviewed | absent ⇒ **denied** |
+
+So under `--strict-p3`, a record that **omits any closure input DENIES strict
+closure** (`strict_p3_core AND coverage_complete` collapses to false on the
+coverage face). This is fail-closed: coverage NEVER relaxes `strict_p3_core` —
+the worst case for an under-specified record is *more* strictness, never less.
+The B1 conditional (§3 item 4) additionally makes the `coverage_complete: true`
+row **unreachable without proof**: a record cannot even validate as
+`coverage_complete: true` unless `diff_quiet_predicate` (`quiet: true`),
+`governed_code_pathspec`, and `path_coverage` are all present and no
+`sha_ack_override` is set — so "complete-by-assertion" is rejected at the schema
+layer, before the gate ever runs.
+**Plain (non-strict) mode is not gated by coverage** and is unaffected by this
+matrix. (Engine enforcement is Wave 1; W0-L2 freezes the semantics as the
+contract the gate MUST implement.)
+
+
+exec
+/bin/zsh -lc "sed -n '246,314p' docs/v2/specs/v2-wave0-l2-coverage-state-contract-spec.md" in /Users/jonathanoh/Developer/workspaces/wt-c2-coverage
+ succeeded in 0ms:
+the acknowledgment is recorded as `sha_ack_override`. Per proposal §7.3 #86, §13
+rung-2 note, and §9 SC-3, the override **must EITHER trigger another review of
+the changed paths OR downgrade the result out of strict-P3 — it must NEVER
+preserve strict certification while bypassing coverage.**
+
+The schema enforces this **structurally** in two independent ways:
+
+1. **No bypass disposition.** `sha_ack_override.disposition` is an enum with
+   exactly two values — `re-review`, `downgrade-from-strict-p3` — and **no third
+   value** that preserves strict certification while bypassing coverage.
+2. **Override forces non-strict closure (B2).** A draft-07 `if/then` at the
+   schema tail makes `coverage_complete: false` **mandatory whenever
+   `sha_ack_override` is present**. An override therefore can NEVER coexist with
+   `coverage_complete: true`: a record asserting both **fails validation**. This
+   removes the "downgrade preserves strict closure by accident" gap — it is no
+   longer possible to write a valid record where an override sits next to a
+   strict-closure-preserving `coverage_complete`.
+
+#### Override → `coverage_complete` mapping table (B2)
+
+| `sha_ack_override` | `coverage_complete` | Valid? | Wave-1 D.6 closure meaning |
+|---|---|---|---|
+| absent | `true` **+ B1 proof fields** (`diff_quiet_predicate.quiet: true`, `governed_code_pathspec`, `path_coverage`) | ✅ | coverage proven complete (quiet predicate) — strict closure may hold (Wave-1 still recomputes; §3) |
+| absent | `true` **without** the B1 proof fields | ❌ rejected | bare `coverage_complete: true` fails validation (B1, §3 item 4) |
+| absent | `false` / absent | ✅ | coverage gap (fail-closed) — strict closure denied |
+| present, `disposition: re-review` | `false` | ✅ | gap routed to a fresh review; `coverage_complete` may become `true` only after the re-review records quiet coverage (a NEW round/record), never on this record |
+| present, `disposition: downgrade-from-strict-p3` | `false` | ✅ | result drops out of strict-P3; strict D.6 closure fails / returns a lower tier regardless of `strict_p3_core` |
+| **present, any disposition** | **`true`** | **❌ rejected** | structurally impossible — the `if/then` forces `false`; this is the B2 invariant |
+| present, any disposition | absent | ✅ | absent ⇒ `false` (fail-closed §3.2); same as the explicit-`false` rows |
+
+**Normative consumer rules (Wave-1 gate).**
+- `re-review`: `coverage_complete` cannot be `true` on the acknowledged record;
+  strict closure may only be re-asserted by a *subsequent* round whose own
+  diff-quiet predicate is quiet over fresh reviewed coverage.
+- `downgrade-from-strict-p3`: strict D.6 closure MUST fail (or return a lower
+  tier) for this round **regardless of `strict_p3_core`** — the override never
+  yields a strict pass.
+
+**The override binds to the specific delta (should-fix).** Besides
+`acknowledged_by` / `reason` / `acknowledged_at`, the record now identifies
+**which SHA difference** is acknowledged via required
+`acknowledged_reviewed_treeish` and `acknowledged_target_treeish` (the
+reviewed→target tree endpoints), plus an optional `acknowledged_paths[]` (subset
+of `diff_quiet_predicate.changed_paths`). These MUST equal the corresponding
+`diff_quiet_predicate` endpoints (Wave-1 cross-field verifier rule), so the
+record states *exactly* which reviewed→HEAD delta was waived, not "a SHA
+difference" in the abstract. Endpoints are tree object names (§7.2), never
+commit identity. The gate that consumes this override is Wave 1.
+
+## 7. Tree-binding rationale (commit identity ≠ code identity)
+
+Coverage binds to the git **tree**, never to a commit SHA (proposal §13.1, §13.7,
+§16 open-question-7-RESOLVED; W0-T0 §5):
+
+- **Commit identity is not code identity.** Merges, rebases, and metadata-only
+  commits change the SHA without changing the reviewed code; concurrent-session
+  branch repositioning makes SHA equality unreliable (cf. the branch-hygiene
+  caveat).
+- The four frozen tree-binding fields (`reviewed_tree_digest` /
+  `review_scope_digest` / `base_tree_digest` / `pathspec_version`) bind coverage
+  to **code**, and per-path detail carries `reviewed_blob_digest` (also content,
+  not commit).
+- The diff-quiet endpoints (§4) are recorded as **tree object names**
+  (`git_object_name`), distinct from the `sha256:` content digests, precisely so
+  the predicate names the code, not the commit. The commit SHA appears only as
+  an acknowledgment label inside `sha_ack_override`, never as the identity
+  coverage binds to.
+
+### 7.1 Canonical digest preimages (B3 — deterministic + reproducible)
+
+exec
+/bin/zsh -lc "sed -n '492,524p' docs/v2/specs/v2-wave0-l2-coverage-state-contract-spec.md" in /Users/jonathanoh/Developer/workspaces/wt-c2-coverage
+ succeeded in 0ms:
+A commit-shaped object name that happens to match the regex is **rejected at
+gate time** because it is not a tree object. Commit identity is **never** stored
+as the coverage binding; only resolved tree object names are. (W0-L2 freezes the
+field shape + this rule; the gate that runs `git cat-file` is Wave 1.)
+
+## 8. What this contract does NOT do (Wave-0 boundaries + guardrails)
+
+- It does **not** author the D.6 gate logic. The engine that computes the
+  diff-quiet predicate and enforces `strict_p3_core AND coverage_complete`
+  (`scripts/verify-d6-gate.sh`) is **Wave 1**; W0-L2 freezes the schema + the
+  fixture SHAPE only.
+- It does **not** edit `manifest/lifecycle-receipt-inventory.schema.yaml`. L2 is
+  referenced **additively** by the receipt inventory (an optional
+  `coverage_manifest_path`/ref), but that edit is applied by the inventory's
+  sole writer (wt-c1-state), never from L2 (W0-T0 §2, §5, §10).
+- It does **not** edit `manifest/run-state.schema.yaml` (L1) or
+  `manifest/capability-record.schema.yaml` (L3), and does not duplicate L1
+  run-state fields.
+- It introduces **no `evidence_trust_tier`** field at any level; it changes no
+  `route_trust.py` / `strict_p3_core` behavior. The coverage manifest is not
+  evidence and not a strict-P3 promotion surface — it only adds closure
+  strictness.
+- It authors **no fixtures or verifiers this round** (Round 1 = schema + this
+  contract doc only); only the fixture SHAPE is frozen by the schema.
+
+codex
+The spec language is stricter than the current fixture set in one place: it names both `reviewed_treeish` and `target_treeish` as tree object names. I’m going to test whether the gate rejects a commit object in each endpoint or only the reviewed endpoint.
+exec
+/bin/zsh -lc "sed -n '430,505p' docs/v2/specs/v2-wave0-l2-coverage-state-contract-spec.md" in /Users/jonathanoh/Developer/workspaces/wt-c2-coverage
+ succeeded in 0ms:
+   (equivalently: by `kind_bytes`, then by `pathspec_bytes`), so the YAML array
+   order is irrelevant. Under byte sorting the literal kind `exclude` sorts
+   before `include`.
+3. **Concatenate** the sorted entry blocks with NO separator.
+4. `sha256` the resulting bytes; prefix the lowercase hex with `sha256:`.
+
+**Why length-prefix (P1 injectivity).** The earlier `<kind>\t<pathspec>`
+LF-joined encoding was **NON-injective**: the schema accepts arbitrary non-empty
+pathspec strings (a pathspec may contain `\n` and `\t`), so
+`include: ["a", "b"]` (two entries → `include\ta\ninclude\tb`) and
+`include: ["a\ninclude\tb"]` (ONE entry whose pathspec literally contains
+`\ninclude\t`) produced the **same** preimage and therefore the same digest —
+two distinct, schema-valid manifests aliasing. Prefixing **every** variable
+field with its byte length removes all delimiter ambiguity: the decoder reads a
+length, then exactly that many bytes, so a `\n`/`\t` inside a pathspec is just
+data and can never be re-parsed as a field/entry boundary. The two cases above
+now differ (the one-entry case carries a single large `<len(pathspec_bytes)>`;
+the two-entry case carries two small ones), so their digests differ. This makes
+`review_scope_digest` cover **both** the `include[]` and `exclude[]` arrays as
+one sorted set, content-addressing the reviewed scope independently of the
+trees, with no collisions. (There is exactly one ordering rule — combined-set
+byte sort — stated identically here and in the schema field description; the
+earlier "`include[]` then `exclude[]`" phrasing and the TAB/LF encoding are
+superseded.)
+
+#### `reviewed_blob_digest` (per-path)
+
+`sha256( git cat-file blob <blob> )` — the sha256 of the raw blob-object bytes
+git emits for the reviewed blob at that governed path, lowercase hex prefixed
+`sha256:`. Tree/blob-derived, never commit-derived.
+
+**Encoding / determinism / injectivity (apply to all four):**
+- Hashes are over the exact bytes specified above (canonical listing text;
+  length-prefixed scope serialization; raw `cat-file blob` bytes). No additional
+  re-encoding.
+- Every recipe is a pure function of git object content + the recorded
+  pathspec, so two implementers on the same tree/scope MUST produce
+  byte-identical digests.
+- **Every variable-length field in every preimage is delimited so the preimage
+  is INJECTIVE (P1):** the tree listings use NUL (`0x00`) field/record
+  delimiters (git tree paths can contain `\n`/`\t` but never NUL), and the scope
+  serialization length-prefixes every variable field (so arbitrary pathspec
+  bytes, including `\n`/`\t`, are unambiguous). No two distinct, schema-valid
+  inputs can produce the same preimage — there is no aliasing. This is proven by
+  `examples/v2-wave0-l2-digest-injectivity-fixture.py`, which constructs the
+  `include: ["a","b"]` vs `include: ["a\ninclude\tb"]` reviewer cases (and the
+  analogous tree-path case) and asserts the digests DIFFER under the recipes
+  above.
+
+### 7.2 Tree-identity (not commit) verifier rule (should-fix #4)
+
+The diff endpoints and override endpoints use `git_object_name` (40-hex SHA-1 or
+64-hex SHA-256). A git **commit** object ID has the **same hex shape** as a
+**tree** object ID, so the schema regex cannot distinguish them. The schema
+constrains the shape (lowercase hex; revision syntax like `HEAD`, `refs/...`,
+`<rev>^{tree}` is rejected — those are tree-*ish*, not tree object names), and
+the binding to **tree identity** is a **Wave-1 verifier rule**:
+
+```
+git cat-file -t <git_object_name> == "tree"
+```
+
+A commit-shaped object name that happens to match the regex is **rejected at
+gate time** because it is not a tree object. Commit identity is **never** stored
+as the coverage binding; only resolved tree object names are. (W0-L2 freezes the
+field shape + this rule; the gate that runs `git cat-file` is Wave 1.)
+
+## 8. What this contract does NOT do (Wave-0 boundaries + guardrails)
+
+- It does **not** author the D.6 gate logic. The engine that computes the
+  diff-quiet predicate and enforces `strict_p3_core AND coverage_complete`
+  (`scripts/verify-d6-gate.sh`) is **Wave 1**; W0-L2 freezes the schema + the
+  fixture SHAPE only.
+- It does **not** edit `manifest/lifecycle-receipt-inventory.schema.yaml`. L2 is
+  referenced **additively** by the receipt inventory (an optional
+  `coverage_manifest_path`/ref), but that edit is applied by the inventory's
+
+exec
+/bin/zsh -lc "rg -n \"7\\.2|commit-shaped|git cat-file|target_treeish\" docs/v2/specs/v2-wave0-l2-coverage-state-contract-spec.md manifest/coverage-manifest.schema.yaml scripts/verify-d6-gate.sh" in /Users/jonathanoh/Developer/workspaces/wt-c2-coverage
+ succeeded in 0ms:
+docs/v2/specs/v2-wave0-l2-coverage-state-contract-spec.md:194:- `reviewed_treeish` / `target_treeish` — the diff endpoints recorded as git
+docs/v2/specs/v2-wave0-l2-coverage-state-contract-spec.md:198:  enforced by the Wave-1 verifier rule in §7.2 (`git cat-file -t == tree`);
+docs/v2/specs/v2-wave0-l2-coverage-state-contract-spec.md:199:  commit-shaped object names are rejected. `target_treeish` is normally HEAD's
+docs/v2/specs/v2-wave0-l2-coverage-state-contract-spec.md:287:`acknowledged_reviewed_treeish` and `acknowledged_target_treeish` (the
+docs/v2/specs/v2-wave0-l2-coverage-state-contract-spec.md:292:difference" in the abstract. Endpoints are tree object names (§7.2), never
+docs/v2/specs/v2-wave0-l2-coverage-state-contract-spec.md:321:> **Why a canonical listing, not `git cat-file tree`.** Git has **no native
+docs/v2/specs/v2-wave0-l2-coverage-state-contract-spec.md:323:> `git cat-file tree <tree>` emits the *whole* tree's object bytes and ignores
+docs/v2/specs/v2-wave0-l2-coverage-state-contract-spec.md:337:| `reviewed_blob_digest` (per-path) | raw git **blob-object bytes** at the governed path | `git cat-file blob <blob>` output verbatim |
+docs/v2/specs/v2-wave0-l2-coverage-state-contract-spec.md:457:`sha256( git cat-file blob <blob> )` — the sha256 of the raw blob-object bytes
+docs/v2/specs/v2-wave0-l2-coverage-state-contract-spec.md:479:### 7.2 Tree-identity (not commit) verifier rule (should-fix #4)
+docs/v2/specs/v2-wave0-l2-coverage-state-contract-spec.md:489:git cat-file -t <git_object_name> == "tree"
+docs/v2/specs/v2-wave0-l2-coverage-state-contract-spec.md:492:A commit-shaped object name that happens to match the regex is **rejected at
+docs/v2/specs/v2-wave0-l2-coverage-state-contract-spec.md:495:field shape + this rule; the gate that runs `git cat-file` is Wave 1.)
+manifest/coverage-manifest.schema.yaml:64:# `git cat-file tree` ignores pathspecs, so a `cat-file tree` recipe would be
+manifest/coverage-manifest.schema.yaml:84:#     (`git cat-file blob <blob>`) at that governed path. NOT commit-derived.
+manifest/coverage-manifest.schema.yaml:135:  # object names, and are rejected here), and the L2 spec §7.2 defines the
+manifest/coverage-manifest.schema.yaml:137:  #   git cat-file -t <git_object_name> == "tree"
+manifest/coverage-manifest.schema.yaml:138:  # i.e. a commit-shaped object name that happens to validate the regex is
+manifest/coverage-manifest.schema.yaml:234:          for `git cat-file blob <blob>` at this governed path (no re-encoding),
+manifest/coverage-manifest.schema.yaml:252:      - target_treeish
+manifest/coverage-manifest.schema.yaml:263:          (`git cat-file -t == tree`) and reject commit-shaped IDs (L2 §7.2).
+manifest/coverage-manifest.schema.yaml:265:      target_treeish:
+manifest/coverage-manifest.schema.yaml:269:          enforced by the Wave-1 verifier (`git cat-file -t == tree`); commit
+manifest/coverage-manifest.schema.yaml:270:          object IDs are rejected (L2 §7.2).
+manifest/coverage-manifest.schema.yaml:317:      - acknowledged_target_treeish
+manifest/coverage-manifest.schema.yaml:332:          `acknowledged_target_treeish` is being acknowledged. Binds the
+manifest/coverage-manifest.schema.yaml:338:      acknowledged_target_treeish:
+manifest/coverage-manifest.schema.yaml:341:          `diff_quiet_predicate.target_treeish` (Wave-1 verifier rule). Tree
+scripts/verify-d6-gate.sh:43:#     (`git cat-file -t <reviewed_tree> == tree`, commit SHAs rejected,
+scripts/verify-d6-gate.sh:44:#     §7.2) and the diff-quiet predicate is recomputed
+scripts/verify-d6-gate.sh:379:#   - reviewed-tree identity is enforced: git cat-file -t <reviewed_tree>
+scripts/verify-d6-gate.sh:380:#     must be "tree"; a commit-shaped SHA is REJECTED (§7.2);
+scripts/verify-d6-gate.sh:465:    tt = dqp.get("target_treeish")
+scripts/verify-d6-gate.sh:469:        emit("target_treeish", tt)
+scripts/verify-d6-gate.sh:497:  local reviewed_treeish="" target_treeish="" self_asserted=0 parse_err=""
+scripts/verify-d6-gate.sh:508:      target_treeish) target_treeish="$val" ;;
+scripts/verify-d6-gate.sh:533:  if [[ "$diff_present" != "1" || -z "$reviewed_treeish" || -z "$target_treeish" ]]; then
+scripts/verify-d6-gate.sh:538:  # §7.2 tree-identity: reviewed_treeish MUST resolve to a git TREE
+scripts/verify-d6-gate.sh:539:  # object. A commit-shaped SHA (same hex shape) is REJECTED. We bind to
+scripts/verify-d6-gate.sh:542:  if ! rt_type="$(git cat-file -t "$reviewed_treeish" 2>/dev/null)"; then
+scripts/verify-d6-gate.sh:543:    echo "verify-d6-gate: coverage DENIED — reviewed_treeish $reviewed_treeish is not a known git object (tree-identity, L2 §7.2)" >&2
+scripts/verify-d6-gate.sh:547:    echo "verify-d6-gate: coverage DENIED — reviewed_treeish $reviewed_treeish is a '$rt_type', not a tree (commit-SHA rejected, L2 §7.2)" >&2
+
+exec
+/bin/zsh -lc 'rg -n "diff_quiet_predicate|reviewed_treeish|target_treeish|coverage_complete|sha_ack_override|governed_code_pathspec|path_coverage" manifest/coverage-manifest.schema.yaml' in /Users/jonathanoh/Developer/workspaces/wt-c2-coverage
+ succeeded in 0ms:
+7:# versioned pathspec. It is the `coverage_complete` closure input that lets
+30:#   - absent `coverage_complete`        ⇒ treated as `false` (NOT complete).
+31:#   - absent `diff_quiet_predicate`     ⇒ treated as NOT quiet (coverage gap).
+32:#   - absent `governed_code_pathspec`   ⇒ scope unproven ⇒ NOT complete.
+33:#   - absent `path_coverage`            ⇒ no path proven reviewed ⇒ NOT complete.
+35:# strict closure (`strict_p3_core AND coverage_complete` collapses to false on
+37:# proving it: the B1 conditional (schema tail) makes `coverage_complete: true`
+38:# REQUIRE all three proof fields (`diff_quiet_predicate` with `quiet: true`,
+39:# `governed_code_pathspec`, `path_coverage`) and FORBID `sha_ack_override`, so a
+40:# bare `coverage_complete: true` FAILS validation. Even then, Wave-1 MUST
+41:# DERIVE/recompute `coverage_complete` from those fields + live git state and
+167:  governed_code_pathspec:
+205:  # path_coverage_detail record per governed `path`. draft-07 cannot express
+213:  path_coverage_detail:
+244:  # UNCHANGED between the reviewed state and HEAD. This is `coverage_complete`'s
+248:  diff_quiet_predicate:
+251:      - reviewed_treeish
+252:      - target_treeish
+257:      reviewed_treeish:
+265:      target_treeish:
+301:  #      `coverage_complete: false` whenever `sha_ack_override` is present, so an
+303:  #      `coverage_complete: true`. (B2: structurally impossible by validation,
+309:  sha_ack_override:
+316:      - acknowledged_reviewed_treeish
+317:      - acknowledged_target_treeish
+329:      acknowledged_reviewed_treeish:
+332:          `acknowledged_target_treeish` is being acknowledged. Binds the
+334:          in the abstract). MUST equal `diff_quiet_predicate.reviewed_treeish`
+338:      acknowledged_target_treeish:
+341:          `diff_quiet_predicate.target_treeish` (Wave-1 verifier rule). Tree
+347:          acknowledged (subset of `diff_quiet_predicate.changed_paths`). Records
+361:          `coverage_complete: false` whenever this override is present, so an
+454:  governed_code_pathspec:
+459:    $ref: "#/definitions/governed_code_pathspec"
+461:  path_coverage:
+470:      $ref: "#/definitions/path_coverage_detail"
+472:  diff_quiet_predicate:
+478:      `coverage_complete` input. W0-L2 freezes the SHAPE; the D.6 GATE WIRING
+480:    $ref: "#/definitions/diff_quiet_predicate"
+482:  coverage_complete:
+484:      ADDITIVE D.6 closure result for this round. coverage_complete is true
+487:      `strict_p3_core AND coverage_complete`: strictly STRONGER than
+488:      strict_p3_core alone. coverage_complete can only ADD strictness; it can
+496:      PROOF-REQUIRED (B1, structural): `coverage_complete: true` may ONLY be
+498:      whenever this field is `true`: `diff_quiet_predicate` (with
+499:      `diff_quiet_predicate.quiet: true`), `governed_code_pathspec`, and
+500:      `path_coverage`, AND forbids `sha_ack_override`. A `true` record missing
+506:      DERIVE/recompute `coverage_complete` from the proof fields and the live
+512:      OVERRIDE INTERACTION (B2, structural): whenever `sha_ack_override` is
+514:      override can therefore NEVER coexist with `coverage_complete: true`; a
+518:      out of strict-P3 (§6) — it can never keep `coverage_complete` true.
+521:  sha_ack_override:
+528:      (2) the top-level `if/then` below FORCES `coverage_complete: false`
+529:      whenever this override is present (so override + `coverage_complete: true`
+532:    $ref: "#/definitions/sha_ack_override"
+538:  # `coverage_complete`. If `sha_ack_override` is PRESENT, `coverage_complete`
+541:  # to assert both an override AND `coverage_complete: true`. Coverage thus only
+544:  # Documented in L2 spec §6 (override→coverage_complete mapping table).
+547:        - sha_ack_override
+550:        coverage_complete:
+552:      # `coverage_complete` may be omitted (absent ⇒ false, fail-closed); but
+555:  # ---- B1: coverage_complete:true REQUIRES the closure-proof fields --------
+556:  # The strict-closure-preserving bit `coverage_complete: true` may ONLY be
+558:  # `coverage_complete == true` this conditional REQUIRES the three proof
+560:  # `sha_ack_override` (an override already forces `coverage_complete: false`
+562:  # face too). A `coverage_complete: true` record missing any proof field, or
+566:  # `coverage_complete` from these proof fields and the live git state; it MUST
+570:        coverage_complete:
+573:        - coverage_complete
+576:        - diff_quiet_predicate
+577:        - governed_code_pathspec
+578:        - path_coverage
+581:          - sha_ack_override
+583:        diff_quiet_predicate:
+
+codex
+The supplied fixtures pass, but I found two code paths worth attacking manually: the gate never parses `path_coverage`, and it records `target_treeish` but only checks `reviewed_treeish` with `git cat-file -t`. I’m running concrete temp-manifest reproductions against the live gate now.
+exec
+/bin/zsh -lc 'tmpdir="$(mktemp -d ${TMPDIR:-/tmp}/c2-adversarial-XXXXXX)"
+trap '"'rm -rf \""'$tmpdir"'"' EXIT
+head_tree=\""'$(git rev-parse '"'HEAD"'^{tree}'"')\"
+head_commit=\""'$(git rev-parse HEAD)"
+gate="scripts/verify-d6-gate.sh"
+target="examples/d6-strict-fixture-passing.md"
+deliverable="examples/lifecycle-receipt-fixtures/manifest-strict-happy.yaml"
+run_case() {
+  label="$1"; expected="$2"; manifest="$3"
+  rc=0
+  echo "--- $label ---"
+  LLM_DEV_TEST_FIXTURE=1 bash "$gate" --strict-p3 --skip-dispatch-verification --manifest "$deliverable" --coverage-manifest "$manifest" "$target" >"$tmpdir/$label.out" 2>"$tmpdir/$label.err" || rc=$?
+  echo "expected=$expected observed=$rc"
+  sed -n '"'1,8p' \""'$tmpdir/$label.out"
+  sed -n '"'1,10p' \""'$tmpdir/$label.err"
+}
+
+cat >"$tmpdir/missing-path-coverage.yaml" <<YAML
+schema_version: 1
+run_id: adversarial-missing-path-coverage
+review_round: 1
+deliverable_id: lifecycle-strict-happy-fixture
+reviewed_tree_digest: "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+review_scope_digest: "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+base_tree_digest: "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+pathspec_version: coverage-pathspec-v1
+governed_code_pathspec:
+  pathspec_version: coverage-pathspec-v1
+  include:
+    - "scripts/**"
+  exclude:
+    - ":(exclude)docs/**"
+    - ":(exclude)review-board/**"
+diff_quiet_predicate:
+  reviewed_treeish: "$head_tree"
+  target_treeish: "$head_tree"
+  pathspec_version: coverage-pathspec-v1
+  quiet: true
+coverage_complete: true
+YAML
+
+cat >"$tmpdir/missing-coverage-complete.yaml" <<YAML
+schema_version: 1
+run_id: adversarial-missing-coverage-complete
+review_round: 1
+deliverable_id: lifecycle-strict-happy-fixture
+reviewed_tree_digest: "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+review_scope_digest: "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+base_tree_digest: "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+pathspec_version: coverage-pathspec-v1
+governed_code_pathspec:
+  pathspec_version: coverage-pathspec-v1
+  include:
+    - "scripts/**"
+  exclude:
+    - ":(exclude)docs/**"
+    - ":(exclude)review-board/**"
+path_coverage:
+  - path: "scripts/verify-d6-gate.sh"
+    reviewed: true
+diff_quiet_predicate:
+  reviewed_treeish: "$head_tree"
+  target_treeish: "$head_tree"
+  pathspec_version: coverage-pathspec-v1
+  quiet: true
+YAML
+
+cat >"$tmpdir/target-commit.yaml" <<YAML
+schema_version: 1
+run_id: adversarial-target-commit
+review_round: 1
+deliverable_id: lifecycle-strict-happy-fixture
+reviewed_tree_digest: "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+review_scope_digest: "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+base_tree_digest: "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+pathspec_version: coverage-pathspec-v1
+governed_code_pathspec:
+  pathspec_version: coverage-pathspec-v1
+  include:
+    - "scripts/**"
+  exclude:
+    - ":(exclude)docs/**"
+    - ":(exclude)review-board/**"
+path_coverage:
+  - path: "scripts/verify-d6-gate.sh"
+    reviewed: true
+diff_quiet_predicate:
+  reviewed_treeish: "$head_tree"
+  target_treeish: "$head_commit"
+  pathspec_version: coverage-pathspec-v1
+  quiet: true
+coverage_complete: true
+YAML
+
+cat >"$tmpdir/forged-digests.yaml" <<YAML
+schema_version: 1
+run_id: adversarial-forged-digests
+review_round: 1
+deliverable_id: lifecycle-strict-happy-fixture
+reviewed_tree_digest: "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+review_scope_digest: "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+base_tree_digest: "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+pathspec_version: coverage-pathspec-v1
+governed_code_pathspec:
+  pathspec_version: coverage-pathspec-v1
+  include:
+    - "scripts/**"
+  exclude:
+    - ":(exclude)docs/**"
+    - ":(exclude)review-board/**"
+path_coverage:
+  - path: "scripts/verify-d6-gate.sh"
+    reviewed: true
+diff_quiet_predicate:
+  reviewed_treeish: "$head_tree"
+  target_treeish: "$head_tree"
+  pathspec_version: coverage-pathspec-v1
+  quiet: true
+coverage_complete: true
+YAML
+
+run_case missing-path-coverage 1 "$tmpdir/missing-path-coverage.yaml"
+run_case missing-coverage-complete 1 "$tmpdir/missing-coverage-complete.yaml"
+run_case target-commit 1 "$tmpdir/target-commit.yaml"
+run_case forged-digests 1 "$tmpdir/forged-digests.yaml"
+
+echo "tmpdir=$tmpdir"' in /Users/jonathanoh/Developer/workspaces/wt-c2-coverage
+ succeeded in 924ms:
+expected=1 observed=0
+verify-d6-gate: OK (3 rows validated; all PASSED with allowed evidence class)
+verify-d6-gate: --strict-p3 deriving coverage_complete from /var/folders/6v/tzqrvzr90gv6f6wl3y4w3k440000gn/T//c2-adversarial-UH0luB/missing-path-coverage.yaml
+verify-d6-gate: coverage_complete=true (DERIVED from live git: reviewed tree 56fd32f93b4650dfb66754a8383604355812afd3 == HEAD over governed pathspec; self_asserted_complete=1 recorded_quiet=1 — recomputed, not trusted)
+verify-d6-gate: --strict-p3 delegating to verify-lifecycle.sh
+verify-lifecycle: status=strict_p3_review_complete
+verify-lifecycle: WARNING — --skip-dispatch-verification bypasses the dispatch-bundle subprocess; LLM_DEV_TEST_FIXTURE=1 is set, so this is a fixture/test-harness run
+  ↳ F37-info: phase='B.1' sibling receipts have no dispatch_batch_id / sequential_dispatch_caveat (manifest_version='1.6.0'; advisory under strict-P3 for v1.7.0+)
+  ↳ F37-info: phase='D.2' sibling receipts have no dispatch_batch_id / sequential_dispatch_caveat (manifest_version='1.6.0'; advisory under strict-P3 for v1.7.0+)
+  ↳ F37-info: phase='D.5' sibling receipts have no dispatch_batch_id / sequential_dispatch_caveat (manifest_version='1.6.0'; advisory under strict-P3 for v1.7.0+)
+--- missing-coverage-complete ---
+expected=1 observed=0
+verify-d6-gate: OK (3 rows validated; all PASSED with allowed evidence class)
+verify-d6-gate: --strict-p3 deriving coverage_complete from /var/folders/6v/tzqrvzr90gv6f6wl3y4w3k440000gn/T//c2-adversarial-UH0luB/missing-coverage-complete.yaml
+verify-d6-gate: coverage_complete=true (DERIVED from live git: reviewed tree 56fd32f93b4650dfb66754a8383604355812afd3 == HEAD over governed pathspec; self_asserted_complete=0 recorded_quiet=1 — recomputed, not trusted)
+verify-d6-gate: --strict-p3 delegating to verify-lifecycle.sh
+verify-lifecycle: status=strict_p3_review_complete
+verify-lifecycle: WARNING — --skip-dispatch-verification bypasses the dispatch-bundle subprocess; LLM_DEV_TEST_FIXTURE=1 is set, so this is a fixture/test-harness run
+  ↳ F37-info: phase='B.1' sibling receipts have no dispatch_batch_id / sequential_dispatch_caveat (manifest_version='1.6.0'; advisory under strict-P3 for v1.7.0+)
+  ↳ F37-info: phase='D.2' sibling receipts have no dispatch_batch_id / sequential_dispatch_caveat (manifest_version='1.6.0'; advisory under strict-P3 for v1.7.0+)
+  ↳ F37-info: phase='D.5' sibling receipts have no dispatch_batch_id / sequential_dispatch_caveat (manifest_version='1.6.0'; advisory under strict-P3 for v1.7.0+)
+--- target-commit ---
+expected=1 observed=0
+verify-d6-gate: OK (3 rows validated; all PASSED with allowed evidence class)
+verify-d6-gate: --strict-p3 deriving coverage_complete from /var/folders/6v/tzqrvzr90gv6f6wl3y4w3k440000gn/T//c2-adversarial-UH0luB/target-commit.yaml
+verify-d6-gate: coverage_complete=true (DERIVED from live git: reviewed tree 56fd32f93b4650dfb66754a8383604355812afd3 == HEAD over governed pathspec; self_asserted_complete=1 recorded_quiet=1 — recomputed, not trusted)
+verify-d6-gate: --strict-p3 delegating to verify-lifecycle.sh
+verify-lifecycle: status=strict_p3_review_complete
+verify-lifecycle: WARNING — --skip-dispatch-verification bypasses the dispatch-bundle subprocess; LLM_DEV_TEST_FIXTURE=1 is set, so this is a fixture/test-harness run
+  ↳ F37-info: phase='B.1' sibling receipts have no dispatch_batch_id / sequential_dispatch_caveat (manifest_version='1.6.0'; advisory under strict-P3 for v1.7.0+)
+  ↳ F37-info: phase='D.2' sibling receipts have no dispatch_batch_id / sequential_dispatch_caveat (manifest_version='1.6.0'; advisory under strict-P3 for v1.7.0+)
+  ↳ F37-info: phase='D.5' sibling receipts have no dispatch_batch_id / sequential_dispatch_caveat (manifest_version='1.6.0'; advisory under strict-P3 for v1.7.0+)
+--- forged-digests ---
+expected=1 observed=0
+verify-d6-gate: OK (3 rows validated; all PASSED with allowed evidence class)
+verify-d6-gate: --strict-p3 deriving coverage_complete from /var/folders/6v/tzqrvzr90gv6f6wl3y4w3k440000gn/T//c2-adversarial-UH0luB/forged-digests.yaml
+verify-d6-gate: coverage_complete=true (DERIVED from live git: reviewed tree 56fd32f93b4650dfb66754a8383604355812afd3 == HEAD over governed pathspec; self_asserted_complete=1 recorded_quiet=1 — recomputed, not trusted)
+verify-d6-gate: --strict-p3 delegating to verify-lifecycle.sh
+verify-lifecycle: status=strict_p3_review_complete
+verify-lifecycle: WARNING — --skip-dispatch-verification bypasses the dispatch-bundle subprocess; LLM_DEV_TEST_FIXTURE=1 is set, so this is a fixture/test-harness run
+  ↳ F37-info: phase='B.1' sibling receipts have no dispatch_batch_id / sequential_dispatch_caveat (manifest_version='1.6.0'; advisory under strict-P3 for v1.7.0+)
+  ↳ F37-info: phase='D.2' sibling receipts have no dispatch_batch_id / sequential_dispatch_caveat (manifest_version='1.6.0'; advisory under strict-P3 for v1.7.0+)
+  ↳ F37-info: phase='D.5' sibling receipts have no dispatch_batch_id / sequential_dispatch_caveat (manifest_version='1.6.0'; advisory under strict-P3 for v1.7.0+)
+tmpdir=/var/folders/6v/tzqrvzr90gv6f6wl3y4w3k440000gn/T//c2-adversarial-UH0luB
+
+codex
+The manual probes reproduced real bypasses: missing `path_coverage`, missing `coverage_complete`, target endpoint as a commit, and forged digest fields all returned exit 0. I’m doing one more sanity pass for the override path so the final verdict separates what is working from what is blocking.
+exec
+/bin/zsh -lc 'tmpdir="$(mktemp -d ${TMPDIR:-/tmp}/c2-override-XXXXXX)"
+trap '"'rm -rf \""'$tmpdir"'"' EXIT
+head_tree=\""'$(git rev-parse '"'HEAD"'^{tree}'"')\"
+gate=\"scripts/verify-d6-gate.sh\"
+target=\"examples/d6-strict-fixture-passing.md\"
+deliverable=\"examples/lifecycle-receipt-fixtures/manifest-strict-happy.yaml\"
+cat >\""'$tmpdir/override-true.yaml" <<YAML
+schema_version: 1
+run_id: adversarial-override-true
+review_round: 1
+deliverable_id: lifecycle-strict-happy-fixture
+reviewed_tree_digest: "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+review_scope_digest: "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+base_tree_digest: "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+pathspec_version: coverage-pathspec-v1
+governed_code_pathspec:
+  pathspec_version: coverage-pathspec-v1
+  include:
+    - "scripts/**"
+  exclude:
+    - ":(exclude)docs/**"
+    - ":(exclude)review-board/**"
+path_coverage:
+  - path: "scripts/verify-d6-gate.sh"
+    reviewed: true
+diff_quiet_predicate:
+  reviewed_treeish: "$head_tree"
+  target_treeish: "$head_tree"
+  pathspec_version: coverage-pathspec-v1
+  quiet: true
+coverage_complete: true
+sha_ack_override:
+  acknowledged_by: adversarial
+  reason: "try to bypass"
+  acknowledged_at: "2026-06-26T00:00:00Z"
+  acknowledged_reviewed_treeish: "$head_tree"
+  acknowledged_target_treeish: "$head_tree"
+  disposition: re-review
+YAML
+rc=0
+LLM_DEV_TEST_FIXTURE=1 bash "$gate" --strict-p3 --skip-dispatch-verification --manifest "$deliverable" --coverage-manifest "$tmpdir/override-true.yaml" "$target" >"$tmpdir/out" 2>"$tmpdir/err" || rc=$?
+echo "override+coverage_complete:true observed=$rc expected=1"
+sed -n '"'1,8p' \""'$tmpdir/out"
+sed -n '"'1,8p' \""'$tmpdir/err"' in /Users/jonathanoh/Developer/workspaces/wt-c2-coverage
+ succeeded in 0ms:
+override+coverage_complete:true observed=1 expected=1
+verify-d6-gate: OK (3 rows validated; all PASSED with allowed evidence class)
+verify-d6-gate: --strict-p3 deriving coverage_complete from /var/folders/6v/tzqrvzr90gv6f6wl3y4w3k440000gn/T//c2-override-mjqt7l/override-true.yaml
+verify-d6-gate: coverage DENIED — sha_ack_override present forces coverage_complete:false (L2 §6)
+verify-d6-gate: FAILED — D.6 strict closure denied on the coverage face (strict_p3_core AND coverage_complete; coverage_complete=false)
+
+exec
+/bin/zsh -lc 'tmpdir="$(mktemp -d ${TMPDIR:-/tmp}/c2-pathspec-XXXXXX)"
+trap '"'rm -rf \""'$tmpdir"'"' EXIT
+head_tree=\""'$(git rev-parse '"'HEAD"'^{tree}'"')\"
+empty_tree=\"4b825dc642cb6eb9a060e54bf8d69288fbee4904\"
+gate=\"scripts/verify-d6-gate.sh\"
+target=\"examples/d6-strict-fixture-passing.md\"
+deliverable=\"examples/lifecycle-receipt-fixtures/manifest-strict-happy.yaml\"
+cat >\""'$tmpdir/stale-empty-narrow-scope.yaml" <<YAML
+schema_version: 1
+run_id: adversarial-stale-empty-narrow-scope
+review_round: 1
+deliverable_id: lifecycle-strict-happy-fixture
+reviewed_tree_digest: "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+review_scope_digest: "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+base_tree_digest: "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+pathspec_version: coverage-pathspec-v1
+governed_code_pathspec:
+  pathspec_version: coverage-pathspec-v1
+  include:
+    - "definitely-not-governed-anything/**"
+  exclude:
+    - ":(exclude)docs/**"
+    - ":(exclude)review-board/**"
+path_coverage:
+  - path: "definitely-not-governed-anything/noop"
+    reviewed: true
+diff_quiet_predicate:
+  reviewed_treeish: "$empty_tree"
+  target_treeish: "$head_tree"
+  pathspec_version: coverage-pathspec-v1
+  quiet: true
+coverage_complete: true
+YAML
+rc=0
+LLM_DEV_TEST_FIXTURE=1 bash "$gate" --strict-p3 --skip-dispatch-verification --manifest "$deliverable" --coverage-manifest "$tmpdir/stale-empty-narrow-scope.yaml" "$target" >"$tmpdir/out" 2>"$tmpdir/err" || rc=$?
+echo "stale-empty-tree-with-narrow-scope observed=$rc expected=1-if-governed-scope-must-be-canonical"
+sed -n '"'1,8p' \""'$tmpdir/out"
+sed -n '"'1,8p' \""'$tmpdir/err"' in /Users/jonathanoh/Developer/workspaces/wt-c2-coverage
+ succeeded in 206ms:
+stale-empty-tree-with-narrow-scope observed=0 expected=1-if-governed-scope-must-be-canonical
+verify-d6-gate: OK (3 rows validated; all PASSED with allowed evidence class)
+verify-d6-gate: --strict-p3 deriving coverage_complete from /var/folders/6v/tzqrvzr90gv6f6wl3y4w3k440000gn/T//c2-pathspec-HLsZ79/stale-empty-narrow-scope.yaml
+verify-d6-gate: coverage_complete=true (DERIVED from live git: reviewed tree 4b825dc642cb6eb9a060e54bf8d69288fbee4904 == HEAD over governed pathspec; self_asserted_complete=1 recorded_quiet=1 — recomputed, not trusted)
+verify-d6-gate: --strict-p3 delegating to verify-lifecycle.sh
+verify-lifecycle: status=strict_p3_review_complete
+verify-lifecycle: WARNING — --skip-dispatch-verification bypasses the dispatch-bundle subprocess; LLM_DEV_TEST_FIXTURE=1 is set, so this is a fixture/test-harness run
+  ↳ F37-info: phase='B.1' sibling receipts have no dispatch_batch_id / sequential_dispatch_caveat (manifest_version='1.6.0'; advisory under strict-P3 for v1.7.0+)
+  ↳ F37-info: phase='D.2' sibling receipts have no dispatch_batch_id / sequential_dispatch_caveat (manifest_version='1.6.0'; advisory under strict-P3 for v1.7.0+)
+  ↳ F37-info: phase='D.5' sibling receipts have no dispatch_batch_id / sequential_dispatch_caveat (manifest_version='1.6.0'; advisory under strict-P3 for v1.7.0+)
+
+  ✓ Inspect gate, fixtures, and relevant spec/manifest contract
+  ✓ Run provided fixtures and baseline harnesses
+  ✓ Craft adversarial inputs for strict_p3_core, tree identity, absent fields, and override closure
+  → Summarize findings in requested verdict artifact
+codex
+The override branch behaves correctly: even with `coverage_complete: true` and a quiet HEAD tree, the mere presence of `sha_ack_override` returns exit 1. The blockers are elsewhere: missing closure inputs, unchecked target endpoint identity, and unverified digest/scope binding.
+exec
+/bin/zsh -lc "nl -ba scripts/verify-d6-gate.sh | sed -n '440,575p'" in /Users/jonathanoh/Developer/workspaces/wt-c2-coverage
+ succeeded in 0ms:
+   440	    print("ERR\tparse-error")
+   441	    sys.exit(0)
+   442	
+   443	if not isinstance(doc, dict):
+   444	    print("ERR\tnot-a-mapping")
+   445	    sys.exit(0)
+   446	
+   447	def emit(k, v):
+   448	    # Tab-delimited; values are git object names / pathspecs / booleans.
+   449	    print(f"{k}\t{v}")
+   450	
+   451	# §6: a present sha_ack_override forces coverage_complete:false.
+   452	emit("sha_ack_override_present", "1" if "sha_ack_override" in doc else "0")
+   453	
+   454	# §3.2 fail-closed: reviewed-tree binding must be present.
+   455	reviewed_tree = doc.get("reviewed_tree_digest")
+   456	if isinstance(reviewed_tree, str) and reviewed_tree.startswith("sha256:"):
+   457	    # reviewed_tree_digest is a CONTENT-LISTING digest, not a git tree
+   458	    # object name; the diff endpoints carry the tree object names. We
+   459	    # surface it only for diagnostics.
+   460	    emit("reviewed_tree_digest", reviewed_tree)
+   461	
+   462	dqp = doc.get("diff_quiet_predicate")
+   463	if isinstance(dqp, dict):
+   464	    rt = dqp.get("reviewed_treeish")
+   465	    tt = dqp.get("target_treeish")
+   466	    if isinstance(rt, str):
+   467	        emit("reviewed_treeish", rt)
+   468	    if isinstance(tt, str):
+   469	        emit("target_treeish", tt)
+   470	    emit("recorded_quiet", "1" if dqp.get("quiet") is True else "0")
+   471	    emit("diff_predicate_present", "1")
+   472	else:
+   473	    emit("diff_predicate_present", "0")
+   474	
+   475	gcp = doc.get("governed_code_pathspec")
+   476	if isinstance(gcp, dict):
+   477	    inc = gcp.get("include")
+   478	    exc = gcp.get("exclude")
+   479	    if isinstance(inc, list):
+   480	        for p in inc:
+   481	            if isinstance(p, str) and p:
+   482	                emit("include", p)
+   483	    if isinstance(exc, list):
+   484	        for p in exc:
+   485	            if isinstance(p, str) and p:
+   486	                emit("exclude", p)
+   487	    emit("governed_pathspec_present", "1")
+   488	else:
+   489	    emit("governed_pathspec_present", "0")
+   490	
+   491	emit("self_asserted_complete", "1" if doc.get("coverage_complete") is True else "0")
+   492	COVPARSE
+   493	)"
+   494	
+   495	  # Decode the fixed protocol into bash state.
+   496	  local sha_ack_present=0 diff_present=0 govern_present=0 recorded_quiet=0
+   497	  local reviewed_treeish="" target_treeish="" self_asserted=0 parse_err=""
+   498	  local -a includes=() excludes=()
+   499	  local key val
+   500	  while IFS=$'\t' read -r key val; do
+   501	    case "$key" in
+   502	      ERR) parse_err="$val" ;;
+   503	      sha_ack_override_present) sha_ack_present="$val" ;;
+   504	      diff_predicate_present) diff_present="$val" ;;
+   505	      governed_pathspec_present) govern_present="$val" ;;
+   506	      recorded_quiet) recorded_quiet="$val" ;;
+   507	      reviewed_treeish) reviewed_treeish="$val" ;;
+   508	      target_treeish) target_treeish="$val" ;;
+   509	      include) includes+=("$val") ;;
+   510	      exclude) excludes+=("$val") ;;
+   511	      self_asserted_complete) self_asserted="$val" ;;
+   512	    esac
+   513	  done <<<"$parsed"
+   514	
+   515	  if [[ -n "$parse_err" ]]; then
+   516	    echo "verify-d6-gate: coverage manifest unreadable ($parse_err): $cov_manifest" >&2
+   517	    return 1
+   518	  fi
+   519	
+   520	  echo "verify-d6-gate: --strict-p3 deriving coverage_complete from $cov_manifest"
+   521	
+   522	  # §6: override present -> coverage_complete:false, full stop.
+   523	  if [[ "$sha_ack_present" == "1" ]]; then
+   524	    echo "verify-d6-gate: coverage DENIED — sha_ack_override present forces coverage_complete:false (L2 §6)" >&2
+   525	    return 1
+   526	  fi
+   527	
+   528	  # §3.2 fail-closed: the proof fields MUST be present.
+   529	  if [[ "$govern_present" != "1" ]]; then
+   530	    echo "verify-d6-gate: coverage DENIED — governed_code_pathspec absent ⇒ scope unproven (fail-closed, L2 §3.2)" >&2
+   531	    return 1
+   532	  fi
+   533	  if [[ "$diff_present" != "1" || -z "$reviewed_treeish" || -z "$target_treeish" ]]; then
+   534	    echo "verify-d6-gate: coverage DENIED — diff_quiet_predicate / tree endpoints absent ⇒ coverage gap (fail-closed, L2 §3.2)" >&2
+   535	    return 1
+   536	  fi
+   537	
+   538	  # §7.2 tree-identity: reviewed_treeish MUST resolve to a git TREE
+   539	  # object. A commit-shaped SHA (same hex shape) is REJECTED. We bind to
+   540	  # the reviewed tree (code identity), never to a commit.
+   541	  local rt_type
+   542	  if ! rt_type="$(git cat-file -t "$reviewed_treeish" 2>/dev/null)"; then
+   543	    echo "verify-d6-gate: coverage DENIED — reviewed_treeish $reviewed_treeish is not a known git object (tree-identity, L2 §7.2)" >&2
+   544	    return 1
+   545	  fi
+   546	  if [[ "$rt_type" != "tree" ]]; then
+   547	    echo "verify-d6-gate: coverage DENIED — reviewed_treeish $reviewed_treeish is a '$rt_type', not a tree (commit-SHA rejected, L2 §7.2)" >&2
+   548	    return 1
+   549	  fi
+   550	
+   551	  # §4 derive-never-trust: RECOMPUTE the diff-quiet predicate over live
+   552	  # git. The reviewed TREE vs HEAD over the governed code-only pathspec.
+   553	  # git diff --quiet exits 0 iff there is NO governed-code drift. We use
+   554	  # the include/exclude pathspecs verbatim (exclude entries already carry
+   555	  # git's :(exclude)/:! magic), passed as data after a `--` separator.
+   556	  local -a pathspec_args=()
+   557	  local p
+   558	  for p in "${includes[@]}"; do pathspec_args+=("$p"); done
+   559	  for p in "${excludes[@]}"; do pathspec_args+=("$p"); done
+   560	
+   561	  local diff_rc=0
+   562	  git diff --quiet "$reviewed_treeish" HEAD -- "${pathspec_args[@]}" >/dev/null 2>&1 || diff_rc=$?
+   563	
+   564	  if [[ "$diff_rc" -gt 1 ]]; then
+   565	    echo "verify-d6-gate: coverage DENIED — git diff failed (rc=$diff_rc) over the governed pathspec" >&2
+   566	    return 1
+   567	  fi
+   568	  if [[ "$diff_rc" -eq 1 ]]; then
+   569	    echo "verify-d6-gate: coverage DENIED — governed code drifted between reviewed tree $reviewed_treeish and HEAD (diff NOT quiet ⇒ coverage_complete:false, L2 §3/§4)" >&2
+   570	    return 1
+   571	  fi
+   572	
+   573	  # diff_rc == 0: derived diff is quiet. coverage_complete := true.
+   574	  # DERIVE-NEVER-TRUST (L2 §3): we IGNORE the manifest's self-asserted
+   575	  # `coverage_complete` and the recorded `diff_quiet_predicate.quiet`;
+
+exec
+/bin/zsh -lc "nl -ba docs/v2/specs/v2-wave0-l2-coverage-state-contract-spec.md | sed -n '130,176p'" in /Users/jonathanoh/Developer/workspaces/wt-c2-coverage
+ succeeded in 0ms:
+   130	   coverage *weaken* the result. A draft-07 `if/then` (schema tail) **forces
+   131	   `coverage_complete: false` whenever `sha_ack_override` is present**, so the
+   132	   "override + `coverage_complete: true`" shape FAILS validation (§6).
+   133	4. **`coverage_complete: true` REQUIRES affirmative proof (B1, structural).** A
+   134	   second draft-07 `if/then` (schema tail) makes `coverage_complete: true`
+   135	   **require** `diff_quiet_predicate` (with `diff_quiet_predicate.quiet: true`),
+   136	   `governed_code_pathspec`, and `path_coverage`, and **forbid**
+   137	   `sha_ack_override`. A bare `coverage_complete: true` — or one with a missing
+   138	   proof field, a non-quiet predicate, or an override — **FAILS validation**.
+   139	   The fail-closed rule (§3.2) is thus enforced by the schema, not only by
+   140	   verifier prose: schema validity + `coverage_complete: true` now implies the
+   141	   proof fields are present and self-consistent.
+   142	
+   143	**Derive, never trust (Wave-1 rule).** Even for a schema-valid
+   144	`coverage_complete: true` record, the Wave-1 D.6 gate MUST **derive/recompute**
+   145	`coverage_complete` from the proof fields and the live git state — re-run the
+   146	diff-quiet predicate over the recorded endpoints/pathspec and re-verify per-path
+   147	coverage — and MUST NOT trust the self-asserted boolean. The schema (B1)
+   148	guarantees the proof fields are **present and mutually consistent**; it cannot
+   149	guarantee they are **true of the current tree** (a record could carry stale
+   150	digests). Closure is the recomputed result, never the stored bit.
+   151	
+   152	### 3.2 Absent-state semantics (fail closed — coverage only ADDS strictness)
+   153	
+   154	The closure-determining body fields are optional in **shape** (so a record can
+   155	be minimal and the frozen spine stays byte-stable), but their **absence is not
+   156	silence** — absence is the **strictest** reading. Coverage may only PRESERVE
+   157	strict closure by AFFIRMATIVELY proving it; it can never preserve closure by
+   158	omission. The Wave-1 D.6 gate MUST apply this matrix:
+   159	
+   160	| Closure input | Present value | Absent ⇒ treated as | Effect on strict D.6 closure |
+   161	|---|---|---|---|
+   162	| `coverage_complete` | `true` requires (B1) proof fields + quiet predicate + no override, else schema-rejected | `false` (NOT complete) | absent ⇒ strict closure **denied** |
+   163	| `diff_quiet_predicate` | `quiet: true`/`false` | NOT quiet (gap) | absent ⇒ coverage gap ⇒ **denied** |
+   164	| `governed_code_pathspec` | the versioned code-only scope | scope unproven | absent ⇒ scope unproven ⇒ **denied** |
+   165	| `path_coverage[]` | per-path reviewed proof | no path proven reviewed | absent ⇒ **denied** |
+   166	
+   167	So under `--strict-p3`, a record that **omits any closure input DENIES strict
+   168	closure** (`strict_p3_core AND coverage_complete` collapses to false on the
+   169	coverage face). This is fail-closed: coverage NEVER relaxes `strict_p3_core` —
+   170	the worst case for an under-specified record is *more* strictness, never less.
+   171	The B1 conditional (§3 item 4) additionally makes the `coverage_complete: true`
+   172	row **unreachable without proof**: a record cannot even validate as
+   173	`coverage_complete: true` unless `diff_quiet_predicate` (`quiet: true`),
+   174	`governed_code_pathspec`, and `path_coverage` are all present and no
+   175	`sha_ack_override` is set — so "complete-by-assertion" is rejected at the schema
+   176	layer, before the gate ever runs.
+
+exec
+/bin/zsh -lc "nl -ba docs/v2/specs/v2-wave0-l2-coverage-state-contract-spec.md | sed -n '190,202p;479,494p'" in /Users/jonathanoh/Developer/workspaces/wt-c2-coverage
+ succeeded in 0ms:
+   190	It passes (`quiet: true`) iff the governed code paths are **unchanged** between
+   191	the reviewed state and HEAD. This is the input to `coverage_complete`. The record
+   192	encodes:
+   193	
+   194	- `reviewed_treeish` / `target_treeish` — the diff endpoints recorded as git
+   195	  **tree object names** (code identity), not `sha256:` content digests and not
+   196	  commit identity (§7). The field shape (40/64 hex) cannot by itself distinguish
+   197	  a tree from a commit object ID, so the binding is **resolved-tree identity**
+   198	  enforced by the Wave-1 verifier rule in §7.2 (`git cat-file -t == tree`);
+   199	  commit-shaped object names are rejected. `target_treeish` is normally HEAD's
+   200	  tree at gate time.
+   201	- `pathspec_version` — the code-only scope this diff is scoped to (matches the
+   202	  manifest `pathspec_version`).
+   479	### 7.2 Tree-identity (not commit) verifier rule (should-fix #4)
+   480	
+   481	The diff endpoints and override endpoints use `git_object_name` (40-hex SHA-1 or
+   482	64-hex SHA-256). A git **commit** object ID has the **same hex shape** as a
+   483	**tree** object ID, so the schema regex cannot distinguish them. The schema
+   484	constrains the shape (lowercase hex; revision syntax like `HEAD`, `refs/...`,
+   485	`<rev>^{tree}` is rejected — those are tree-*ish*, not tree object names), and
+   486	the binding to **tree identity** is a **Wave-1 verifier rule**:
+   487	
+   488	```
+   489	git cat-file -t <git_object_name> == "tree"
+   490	```
+   491	
+   492	A commit-shaped object name that happens to match the regex is **rejected at
+   493	gate time** because it is not a tree object. Commit identity is **never** stored
+   494	as the coverage binding; only resolved tree object names are. (W0-L2 freezes the
+
+exec
+/bin/zsh -lc "nl -ba manifest/coverage-manifest.schema.yaml | sed -n '555,584p'" in /Users/jonathanoh/Developer/workspaces/wt-c2-coverage
+ succeeded in 0ms:
+   555	  # ---- B1: coverage_complete:true REQUIRES the closure-proof fields --------
+   556	  # The strict-closure-preserving bit `coverage_complete: true` may ONLY be
+   557	  # asserted with affirmative proof of closure — never as a bare boolean. When
+   558	  # `coverage_complete == true` this conditional REQUIRES the three proof
+   559	  # fields, pins the diff-quiet predicate to `quiet: true`, and FORBIDS any
+   560	  # `sha_ack_override` (an override already forces `coverage_complete: false`
+   561	  # via the B2 branch above; this makes the asymmetry explicit on the true
+   562	  # face too). A `coverage_complete: true` record missing any proof field, or
+   563	  # carrying a non-quiet predicate, or carrying an override, FAILS validation —
+   564	  # so the fail-closed rule (L2 spec §3.2) is enforced by the schema, not only
+   565	  # by verifier prose. NOTE (L2 spec §3): Wave-1 MUST still DERIVE/recompute
+   566	  # `coverage_complete` from these proof fields and the live git state; it MUST
+   567	  # NOT trust this self-asserted boolean even when the record is schema-valid.
+   568	  - if:
+   569	      properties:
+   570	        coverage_complete:
+   571	          const: true
+   572	      required:
+   573	        - coverage_complete
+   574	    then:
+   575	      required:
+   576	        - diff_quiet_predicate
+   577	        - governed_code_pathspec
+   578	        - path_coverage
+   579	      not:
+   580	        required:
+   581	          - sha_ack_override
+   582	      properties:
+   583	        diff_quiet_predicate:
+   584	          properties:
+
+exec
+/bin/zsh -lc "nl -ba scripts/verify-d6-gate.sh | sed -n '573,582p'" in /Users/jonathanoh/Developer/workspaces/wt-c2-coverage
+ succeeded in 0ms:
+   573	  # diff_rc == 0: derived diff is quiet. coverage_complete := true.
+   574	  # DERIVE-NEVER-TRUST (L2 §3): we IGNORE the manifest's self-asserted
+   575	  # `coverage_complete` and the recorded `diff_quiet_predicate.quiet`;
+   576	  # the closure result is the value we just RECOMPUTED from live git.
+   577	  # Surface the self-asserted vs derived comparison for the audit trail.
+   578	  echo "verify-d6-gate: coverage_complete=true (DERIVED from live git: reviewed tree $reviewed_treeish == HEAD over governed pathspec; self_asserted_complete=$self_asserted recorded_quiet=$recorded_quiet — recomputed, not trusted)"
+   579	  return 0
+   580	}
+   581	
+   582	# --- strict-P3 lifecycle delegation -----------------------------------
+
+codex
+I’m done with the live checks and have line references for the failure points. I’m going to produce the requested verdict artifact now, with the blockers first and the passing evidence kept brief.
+  ✓ Inspect gate, fixtures, and relevant spec/manifest contract
+  ✓ Run provided fixtures and baseline harnesses
+  ✓ Craft adversarial inputs for strict_p3_core, tree identity, absent fields, and override closure
+  ✓ Summarize findings in requested verdict artifact
+codex
+---
+phase: D.2
+role: adversarial
+family: codex
+deliverable_id: v2-wave1-c2
+status: completed
+---
+
+# Board B Adversarial Review — V2-C2 coverage_complete D.6 Gate
+
+## Verdict
+
+Request changes
+
+## Blockers
+
+1. **Missing closure inputs can still certify strict D.6.**  
+   [scripts/verify-d6-gate.sh](/Users/jonathanoh/Developer/workspaces/wt-c2-coverage/scripts/verify-d6-gate.sh:528) only fail-closes on `governed_code_pathspec` and `diff_quiet_predicate`; it never checks `path_coverage`, and it treats absent `coverage_complete` as acceptable once the live diff is quiet. That violates §3.2 and the schema B1 rule requiring proof fields for `coverage_complete:true`.
+
+   Repro I ran: temp manifest with `coverage_complete: true`, quiet `HEAD^{tree}`, valid `governed_code_pathspec`, and **no `path_coverage`**.
+
+   Command:
+   ```bash
+   LLM_DEV_TEST_FIXTURE=1 bash scripts/verify-d6-gate.sh --strict-p3 \
+     --skip-dispatch-verification \
+     --manifest examples/lifecycle-receipt-fixtures/manifest-strict-happy.yaml \
+     --coverage-manifest /tmp/missing-path-coverage.yaml \
+     examples/d6-strict-fixture-passing.md
+   ```
+
+   Observed: exit `0`, including `coverage_complete=true` and `strict_p3_review_complete`.  
+   Expected: exit `1`.
+
+   A second temp manifest with `path_coverage` present but **no `coverage_complete`** also exited `0`; §3.2 says absent `coverage_complete` is false and must deny closure.
+
+2. **`target_treeish` accepts a commit SHA.**  
+   The spec says both `reviewed_treeish` and `target_treeish` are tree object names and commit-shaped IDs must be rejected. The gate validates only `reviewed_treeish` with `git cat-file -t` at [scripts/verify-d6-gate.sh](/Users/jonathanoh/Developer/workspaces/wt-c2-coverage/scripts/verify-d6-gate.sh:541); `target_treeish` is parsed but never type-checked.
+
+   Repro I ran: temp manifest with `reviewed_treeish=$(git rev-parse HEAD^{tree})` and `target_treeish=$(git rev-parse HEAD)`.
+
+   Observed: exit `0`.  
+   Expected: exit `1` because `target_treeish` is a `commit`, not a `tree`.
+
+3. **Tree/scope digest binding is forgeable.**  
+   A manifest with obviously forged `reviewed_tree_digest`, `review_scope_digest`, and `base_tree_digest` still passed strict closure. The parser only surfaces `reviewed_tree_digest` for diagnostics at [scripts/verify-d6-gate.sh](/Users/jonathanoh/Developer/workspaces/wt-c2-coverage/scripts/verify-d6-gate.sh:454), and does not verify `review_scope_digest` at all. I also got the empty tree to pass by narrowing `governed_code_pathspec.include` to a nonexistent path.
+
+   Observed: exit `0`.  
+   Expected: exit `1` if the gate is responsible for enforcing the frozen tree/scope binding rather than trusting arbitrary manifest scope/digest fields.
+
+## Passing Checks
+
+- `bash examples/v2-c2-coverage-gate-fixture.sh` passed all supplied cases.
+- `bash examples/v2-c2-falsifier-b-strict-core-fixture.sh` passed; strict_p3_core verdicts were byte-identical on its corpus.
+- `sha_ack_override` correctly forced denial even when paired with `coverage_complete: true`.
+- `manifest/coverage-manifest.schema.yaml` is byte-clean in this worktree (`git diff --exit-code` returned `0`).
+tokens used
+126,308

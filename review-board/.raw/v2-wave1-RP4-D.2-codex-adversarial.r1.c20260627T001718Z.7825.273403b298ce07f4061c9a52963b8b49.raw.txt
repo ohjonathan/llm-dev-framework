@@ -1,0 +1,13 @@
+Created the adversarial review artifact: [v2-wave1-RP4-D.2-codex-adversarial.md](/Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene/review-board/v2-wave1-RP4-D.2-codex-adversarial.md).
+
+Verdict is `Request changes`. Blocker: `scan_route_profile()` misses low-entropy raw credential literals when the YAML key is quoted, e.g. `"api_key": abcd1234efgh5678`, and the CLI exits `0`.
+
+Ran:
+```text
+python3 examples/route-profile-hygiene-fixture.py
+python3 examples/model-routing-redaction-fixture.py
+bash scripts/verify-route-profile-hygiene.sh ...pass fixtures
+bash scripts/verify-route-profile-hygiene.sh ...fail-raw-api-key.yaml
+```
+
+I only added the review artifact; source files were not modified.

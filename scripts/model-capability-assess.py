@@ -28,6 +28,17 @@ from typing import Any
 HARNESS_VERSION = "rpux-2-v1"
 NEURALWATT_PROVIDER = "neuralwatt"
 OPENAI_WIRE = "openai-compatible"
+
+# Canonical mirror of the FROZEN W0-L3 `route_key.family` enum
+# (manifest/capability-record.schema.yaml #/definitions/family). This is a
+# producer-side guard ONLY: the schema is the contract; we never re-open it. A
+# catalog row whose reconciled family is NOT in this enum (e.g. an unknown
+# OpenCode family like `mistral` passed through by family_from_metadata) MUST
+# NOT be written into capability_records[] — the W0-L3 record would be
+# non-conformant. Such a row is SKIPPED from the W0-L3 view (with a logged
+# note); it remains in the flat advisory views (availability/probes/
+# recommendations) where no frozen family enum applies.
+W0L3_FAMILY_ENUM = ("claude", "gemini", "codex", "gpt", "qwen", "glm", "kimi")
 DEFAULT_ROLES = ("orchestrator", "reviewer", "advisor", "builder", "architect")
 PRIMARY_BASELINES = ("claude", "gpt-codex", "gemini")
 EXPECTED_ANSWER_KEYS = {"verdict", "findings", "citations", "steps_completed", "risks"}
@@ -1034,6 +1045,201 @@ def candidate_to_route_key(candidate: ModelCandidate) -> dict[str, str]:
     }
 
 
+# ---------------------------------------------------------------------------
+# W0-L3 capability-record adapter (T7′ / RP-2).
+#
+# This adapter emits, for each probed route, a record conformant with the FROZEN
+# W0-L3 contract `manifest/capability-record.schema.yaml` ($id:
+# capability-record-v1). It does NOT re-open or modify that schema; it is a
+# strict producer of instances the schema already accepts. The existing flat
+# `recommendations[]` / `probes` output is kept verbatim as a derived VIEW; the
+# W0-L3 record is the canonical compositional shape that view is derived from.
+#
+# Contract anchors (docs/v2/specs/v2-wave0-l3-capability-record-contract-spec.md):
+#   §1.2  reach lattices are total orders declared ascending; each composed reach
+#         is min(source, applicable policy cap); an OMITTED policy cap means NO
+#         ceiling (compose using the source alone).
+#   §1.3  an OMITTED source layer means do-not-compose: the dependent composed
+#         field is omitted, never defaulted; an omitted boolean is unknown, not
+#         false. We populate composed fields ONLY when their source layers are
+#         present, so `effective = min(source, cap)` is always satisfied (never
+#         contradictory / INVALID).
+#   §2    route_key identity is LOOKED-UP from the reconciled registry (the
+#         ModelCandidate fields family/serving_provider/execution_cli/
+#         wire_protocol), NEVER parsed from the model_id string. model_id is
+#         carried opaque (minLength:1) and is read by NOTHING here.
+#   §3    HARD WALL: the record carries NO evidence_trust_tier and no receipt /
+#         run-state FK. We never add such a key; the schema's
+#         additionalProperties:false would reject one anyway.
+# ---------------------------------------------------------------------------
+
+# Frozen W0-L3 reach lattices (total orders, declared ascending — §1.2 / §5).
+FILESYSTEM_REACH_LATTICE = ("none", "read-only", "scoped-write", "full-write")
+NETWORK_REACH_LATTICE = ("none", "provider-egress", "public-egress", "unrestricted")
+
+# Coarse TTL backstop for `expiry` (secondary to registry-owned fingerprint
+# invalidation, which is Wave 1+ and external to this shape — §2). 14 days.
+CAPABILITY_RECORD_TTL = dt.timedelta(days=14)
+
+
+def reach_min(lattice: tuple[str, ...], source: str | None, cap: str | None) -> str | None:
+    """Composed reach = min(source, cap) under a frozen ascending lattice.
+
+    Returns None (do-not-compose) when the SOURCE layer is omitted (§1.3). An
+    omitted policy cap means NO ceiling: composition uses the source alone
+    (§1.2). A value off-lattice is treated as omitted on that side so we never
+    emit a contradictory composed field.
+    """
+    if source is None or source not in lattice:
+        return None
+    if cap is None or cap not in lattice:
+        return source
+    return lattice[min(lattice.index(source), lattice.index(cap))]
+
+
+def harness_sandbox_layer() -> dict[str, Any]:
+    """The sandbox the harness ACTUALLY grants each route probe.
+
+    `run_opencode_probe` / `run_primary_probe` execute inside an isolated temp
+    workspace (`make_fixture_workspace`) scoped by `--dir`; the route may write
+    within that scratch dir (scoped-write) and reach its serving provider's API
+    (provider-egress). This is a SANDBOX property (what the sandbox PERMITS),
+    never a model property and never a trust signal.
+    """
+    return {
+        "sandbox_mode": "external-cli-sandbox",
+        "filesystem_access": "scoped-write",
+        "network_access": "provider-egress",
+    }
+
+
+def candidate_to_w0l3_record(
+    candidate: ModelCandidate,
+    *,
+    captured_at: str,
+    expiry: str,
+) -> dict[str, Any]:
+    """Build a W0-L3-conformant capability record for one probed route.
+
+    Compositional model (§1): six independent source layers compose into the
+    derived `effective_route_capabilities` view. Every source layer is OPTIONAL;
+    we emit a layer ONLY from data the harness actually observed, and omit a
+    layer (and its dependent composed fields) when unprobed (§1.3). Suite-running
+    lives in runner/sandbox layers, NEVER in model_capabilities (§1).
+    """
+    # Fail-closed guard: a W0-L3 record's route_key.family MUST be in the frozen
+    # schema enum. Callers (build_w0l3_records) already skip out-of-enum families
+    # from capability_records[]; this is a defense-in-depth assertion so a direct
+    # call can NEVER mint a non-conformant record (e.g. an unknown OpenCode
+    # family like `mistral`). We raise rather than silently coerce — coercion
+    # would forge identity, which §2/SC-9 forbids.
+    family = (candidate.family or "").strip().lower()
+    if family not in W0L3_FAMILY_ENUM:
+        raise ValueError(
+            "candidate_to_w0l3_record: refusing to emit a non-conformant W0-L3 "
+            f"record: family {candidate.family!r} (route {candidate.model_ref}) "
+            f"is not in the frozen W0-L3 family enum {list(W0L3_FAMILY_ENUM)}"
+        )
+
+    record: dict[str, Any] = {
+        "schema_version": 1,
+        # route_key: every field looked-up from the reconciled registry on the
+        # ModelCandidate — NOT parsed from model_id (§2 / SC-9).
+        "route_key": candidate_to_route_key(candidate),
+        "captured_at": captured_at,
+        "expiry": expiry,
+    }
+
+    # --- model_capabilities: model-API properties ONLY (§1, §5.2). ---
+    model_caps: dict[str, Any] = {}
+    if candidate.context_tokens is not None and candidate.context_tokens >= 1:
+        model_caps["context_window_tokens"] = int(candidate.context_tokens)
+    if candidate.max_output_tokens is not None and candidate.max_output_tokens >= 1:
+        model_caps["max_output_tokens"] = int(candidate.max_output_tokens)
+    if candidate.supports_json is not None:
+        model_caps["json_mode"] = bool(candidate.supports_json)
+    if model_caps:
+        record["model_capabilities"] = model_caps
+
+    # --- protocol_capabilities: wire/API surface (§1, §5.2). ---
+    protocol_caps: dict[str, Any] = {}
+    if candidate.supports_tools is not None:
+        # `supports_tools` is a PROTOCOL property (the wire speaks a tool-call
+        # protocol); it does NOT assert the model can EXECUTE tools (runner).
+        protocol_caps["tool_call_protocol"] = (
+            "openai-tools" if candidate.supports_tools else "none"
+        )
+    if protocol_caps:
+        record["protocol_capabilities"] = protocol_caps
+
+    # --- sandbox_capabilities: what the harness sandbox PERMITS (§1, §5.2). ---
+    sandbox_caps = harness_sandbox_layer()
+    record["sandbox_capabilities"] = sandbox_caps
+
+    # --- policy_caps: operator clamp. The harness sets NO clamp, so this layer
+    #     is OMITTED entirely; an omitted cap means NO ceiling (§1.2). ---
+
+    # --- effective_route_capabilities: derived composition (§1.2). ---
+    # An omitted policy cap (no clamp) means composed reach = source reach.
+    effective: dict[str, Any] = {}
+    composed_fs = reach_min(
+        FILESYSTEM_REACH_LATTICE, sandbox_caps.get("filesystem_access"), None
+    )
+    if composed_fs is not None:
+        effective["composed_filesystem_access"] = composed_fs
+    composed_net = reach_min(
+        NETWORK_REACH_LATTICE, sandbox_caps.get("network_access"), None
+    )
+    if composed_net is not None:
+        effective["composed_network_access"] = composed_net
+    # can_run_suite: post-clamp AND of runner.test_suite_exec, the effective
+    # reach the suite needs, and policy_caps.shell_exec_allowed (§1.2). The
+    # harness does NOT probe a runner layer (it scores text answers, it does not
+    # certify the route can run THIS project's suite), so runner.test_suite_exec
+    # is UNPROBED → can_run_suite is OMITTED (do-not-compose, §1.3) — never an
+    # implicit false. effective_route_capabilities is required as an object but
+    # nothing inside it is individually required.
+    record["effective_route_capabilities"] = effective
+
+    return record
+
+
+def build_w0l3_records(
+    selected: list[ModelCandidate],
+    *,
+    captured_at: str,
+    expiry: str,
+) -> list[dict[str, Any]]:
+    """Build the W0-L3 capability_records[] view from the selected candidates.
+
+    A candidate whose reconciled `family` is NOT in the FROZEN W0-L3 family enum
+    (W0L3_FAMILY_ENUM) is SKIPPED from this view, with a logged note to stderr.
+    Emitting such a record would write a non-conformant `route_key.family` that
+    the frozen schema rejects (e.g. an unknown OpenCode family like `mistral`
+    passed through by family_from_metadata). The skipped row is NOT lost: it
+    stays in the flat advisory views (availability/probes/recommendations), which
+    carry no frozen family enum. We NEVER emit a record with an out-of-enum
+    family, and we NEVER mutate the schema to admit one.
+    """
+    records: list[dict[str, Any]] = []
+    for candidate in selected:
+        family = (candidate.family or "").strip().lower()
+        if family not in W0L3_FAMILY_ENUM:
+            print(
+                "model-capability-assess: skipping W0-L3 capability record for "
+                f"route {candidate.model_ref} ({candidate.model_id}): family "
+                f"{candidate.family!r} is not in the frozen W0-L3 family enum "
+                f"{list(W0L3_FAMILY_ENUM)}; the row stays in the advisory "
+                "recommendations[]/availability views only.",
+                file=sys.stderr,
+            )
+            continue
+        records.append(
+            candidate_to_w0l3_record(candidate, captured_at=captured_at, expiry=expiry)
+        )
+    return records
+
+
 def availability_entry(candidate: ModelCandidate, api_error: str | None, opencode_error: str | None) -> dict[str, Any]:
     problems = []
     if api_error:
@@ -1431,10 +1637,21 @@ def run_assessment(args: argparse.Namespace) -> int:
             }
         )
 
+    # W0-L3 capability records: the canonical compositional shape (T7′ / RP-2).
+    # The flat `recommendations[]` / `probes` view above is DERIVED from the same
+    # probes; these records are the frozen-schema-conformant form. captured_at is
+    # the run's generated_at; expiry is a coarse TTL backstop (§2). route_key on
+    # each is looked-up from the registry, never parsed from model_id (§2/SC-9).
+    generated_at = iso_now()
+    record_expiry = (utc_now() + CAPABILITY_RECORD_TTL).strftime("%Y-%m-%dT%H:%M:%SZ")
+    capability_records = build_w0l3_records(
+        selected, captured_at=generated_at, expiry=record_expiry
+    )
+
     summary = {
         "schema_version": 1,
         "run_id": run_id,
-        "generated_at": iso_now(),
+        "generated_at": generated_at,
         "harness_version": HARNESS_VERSION,
         "mode": args.mode,
         "catalog_snapshot_sha256": catalog_fingerprint,
@@ -1443,6 +1660,7 @@ def run_assessment(args: argparse.Namespace) -> int:
         "roles": list(roles),
         "availability": availability,
         "probes": probes,
+        "capability_records": capability_records,
         "recommendations": recommendations,
         "recommendation_truncation": recommendation_truncation,
         "baseline_comparisons": baseline_comparisons,
@@ -1453,6 +1671,8 @@ def run_assessment(args: argparse.Namespace) -> int:
             "Raw transcripts stay under the operator-local raw run directory.",
             "Default variants only; OpenCode variants are recorded but not exercised.",
             "Scores do not promote family cardinality or strict-P3 eligibility.",
+            "capability_records[] are W0-L3-conformant (capability-record-v1); "
+            "recommendations[] is a derived view over the same probes.",
         ],
     }
     sanitized = sanitize_obj(summary, redact)
@@ -1470,6 +1690,27 @@ def run_assessment(args: argparse.Namespace) -> int:
     md_path = report_root / f"{run_id}.md"
     json_path.write_text(summary_text + "\n", encoding="utf-8")
     md_path.write_text(markdown_text, encoding="utf-8")
+
+    # T7′ / RP-2: optionally emit the LIVE W0-L3 capability records as a
+    # standalone JSON array so an external conformance check (verify-capability.sh)
+    # can validate each record against capability-record.schema.yaml. The records
+    # are taken from the already-sanitized summary (no raw secrets).
+    if args.emit_capability_records is not None:
+        records_path = Path(args.emit_capability_records)
+        if not records_path.is_absolute():
+            records_path = (repo_root / records_path).resolve()
+        records_path.parent.mkdir(parents=True, exist_ok=True)
+        records_payload = sanitized.get("capability_records", [])
+        records_text = json.dumps(records_payload, indent=2, sort_keys=True)
+        if "evidence_trust_tier" in records_text:
+            raise SystemExit(
+                "model-capability-assess: internal error: capability records contain evidence_trust_tier"
+            )
+        records_path.write_text(records_text + "\n", encoding="utf-8")
+        print(
+            "model-capability-assess: wrote "
+            f"{records_path.relative_to(repo_root) if records_path.is_relative_to(repo_root) else records_path}"
+        )
 
     print(f"model-capability-assess: wrote {json_path.relative_to(repo_root) if json_path.is_relative_to(repo_root) else json_path}")
     print(f"model-capability-assess: wrote {md_path.relative_to(repo_root) if md_path.is_relative_to(repo_root) else md_path}")
@@ -1500,6 +1741,11 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--timeout-seconds", type=int, default=180)
     parser.add_argument("--include-primary", action="store_true")
     parser.add_argument("--allow-gemini-fallback", action="store_true")
+    parser.add_argument(
+        "--emit-capability-records",
+        help="Write the LIVE W0-L3 capability records (capability-record-v1) as a "
+        "JSON array to this path, for conformance checking against the frozen schema.",
+    )
     return parser.parse_args(argv)
 
 

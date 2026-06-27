@@ -1,0 +1,10 @@
+schema_version: 1
+producer: dispatch-family-review.sh
+status: passed
+profile_id: neuralwatt-opencode-glm-5-2-v1
+family: glm
+model_id: glm-5.2
+artifact_source: worker_file
+captured_at: '2026-06-27T00:53:37Z'
+prompt_sha256: sha256:a64dc5e4e7710bf42c56bce83152551e97da528ee5f0dac80fe9d76049336987
+artifact_sha256: sha256:b23d6482695e87aeb0754d184bf3147f3db9cbf4d9607a44796dfceeaa0c50c1

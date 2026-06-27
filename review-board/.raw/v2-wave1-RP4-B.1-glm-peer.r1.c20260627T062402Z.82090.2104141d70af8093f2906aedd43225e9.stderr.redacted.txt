@@ -1,0 +1,119 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mgit log --oneline -15
+419ebb27 v2 Wave 1 RP-4 D.4 r3: scan ALL key:value pairs per line (close line-shadowing class)
+8af44cb8 v2 Wave 1 RP-4 D.4 r2: align profile key-token domain with secret-key normalizer (class fix)
+1e6758a1 v2 Wave 1 RP-4 D.4: catch quoted secret-key literals in route-profile hygiene
+7bd8bb60 v2 Wave 1: merge integration (post-I92 wrapper) into wt-rp4-hygiene for board review tree
+ec4f20ff v2 Wave 1 RP-4: route-profile secret-hygiene (profile-hygiene half)
+44567136 v2 Wave 1 RP-4: re-baseline onto origin/main (PR #116)
+2afef605 v2 Wave 1 Phase U: merge I92 (#92) uniform stdin detachment on external-CLI invocations (+ D.4 model-probe fix)
+7d8ac3ea v2 Wave 1 Phase U: merge U2 (#108) attested-route redaction path/SHA exemption (+ D.4 slash-launder fix)
+bf905ba0 v2 Wave 1 Phase U: merge U3 (#109) portable cli-probe timeout + r27 PATH isolation
+29b207e3 v2 Wave 1 U3 (#109) D.4: supervise process group so orphan-held pipes can't outlive the timeout (codex blocker) + orphan fixture
+943c27c1 v2 Wave 1 U2 (#108) D.4: reject slash-laundered high-entropy blobs in path exemption (codex blocker) + negatives
+83da449a v2 Wave 1 I92 (#92) D.4: detach stdin on model-resolution probes (codex Board-C blocker) + harden static guard
+3716d760 v2 Wave 1 U2 (#108): exempt path/SHA shapes from attested-route high-entropy redaction (keep real-secret wall)
+8d5aa588 v2 Wave 1 U3 (#109): portable hard timeout on cli-probe live CLI probes + r27 PATH isolation
+73735f05 v2 Wave 1 I92 (#92): detach stdin (</dev/null) on all external-CLI arg-prompt + probe invocations
+[0m
+[0m✱ [0mGlob "**/route-profile.schema.yaml"[90m 1 match[0m
+[0m✱ [0mGlob "**/route_redaction.py"[90m 1 match[0m
+[0m✱ [0mGlob "**/route_trust.py"[90m 1 match[0m
+[0m✱ [0mGlob "**/manifest*.{yaml,yml,json}"[90m 63 matches[0m
+[0m→ [0mRead manifest/route-profile.schema.yaml
+[0m→ [0mRead scripts/_lib/route_redaction.py
+[0m→ [0mRead scripts/_lib/route_redaction.py[90m [offset=1401][0m
+[0m✱ [0mGlob "**/verify-route-profile.py"[90m 1 match[0m
+[0m→ [0mRead scripts/verify-route-profile.py
+[0m
+[0m$ [0mgit log --oneline -- scripts/_lib/route_trust.py | head -5; echo "---DIFF vs origin/main---"; git diff origin/main -- scripts/_lib/route_trust.py | head -40
+eef1449f Bind route attestation to live probe sidecar
+9c2461c7 Add strict P3 route attestation profile
+bab01bc4 Implement S5 Claude Code Router exploration
+20fcadcd Consolidate route trust gates
+---DIFF vs origin/main---
+[0m
+[0m✱ [0mGrep "scan_route_profile"[90m 100 matches[0m
+[0m✱ [0mGlob "**/route-profile*.md"[90m 0 matches[0m
+[0m✱ [0mGlob "**/*wave0*"[90m 39 matches[0m
+[0m✱ [0mGlob "**/RP-4*"[90m 0 matches[0m
+[0m→ [0mRead scripts/verify-route-profile-hygiene.sh
+[0m✱ [0mGlob "examples/route-profile-hygiene-fixtures/*"[90m 13 matches[0m
+[0m
+[0m$ [0mecho "=== schema frozen? (empty=unchanged) ==="; git diff --stat origin/main HEAD -- manifest/route-profile.schema.yaml; echo "=== route_trust.py frozen? ==="; git diff --stat origin/main HEAD -- scripts/_lib/route_trust.py; echo "=== schema PR #103 in log ==="; git log --oneline -- manifest/route-profile.schema.yaml | head -6
+=== schema frozen? (empty=unchanged) ===
+=== route_trust.py frozen? ===
+=== schema PR #103 in log ===
+69334339 Add v2 route profile contract
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m✱ [0mGlob "docs/v2/specs/*wave1*rp4*"[90m 0 matches[0m
+[0m✱ [0mGlob "docs/v2/**/*rp*4*"[90m 0 matches[0m
+[0m✱ [0mGlob "review-board/v2-wave1-RP4-*"[90m 21 matches[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mpython3 - <<'PY'
+import importlib.util, pathlib
+lib = pathlib.Path("scripts/_lib/route_redaction.py")
+spec = importlib.util.spec_from_file_location("rr", lib)
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+def probe(txt): return m.scan_route_profile(txt, "t")
+
+print("no-space comment key '#api_key:' :", probe("#api_key: abcd1234efgh5678"))
+print("space comment '# api_key:'      :", probe("# api_key: abcd1234efgh5678"))
+print("zero-width ': secretval'        :", probe(": secretval"))
+print("flow glpat (shadowed)           :", probe("description: clean # <redacted:secret>"))
+print("bare api_key literal            :", probe("api_key: rawliteralvalue"))
+print("env-ref allowed                 :", probe('api_key: "{env:NEURALWATT_API_KEY}"'))
+print("public URL allowed              :", probe("base_url: https://api.anthropic.com"))
+PY
+no-space comment key '#api_key:' : []
+space comment '# api_key:'      : ["secret-redaction: route-profile secret-bearing key 'api_key' carries a raw literal value (line 1) in t; use an env-ref ({env:NAME}) or secret-store reference"]
+zero-width ': secretval'        : []
+flow glpat (shadowed)           : ['secret-redaction: unredacted gitlab token in t', 'secret-redaction: unredacted high-entropy token in t']
+bare api_key literal            : ["secret-redaction: route-profile secret-bearing key 'api_key' carries a raw literal value (line 1) in t; use an env-ref ({env:NAME}) or secret-store reference"]
+env-ref allowed                 : []
+public URL allowed              : []
+[0m
+[0m$ [0mls examples/ | grep -i "model-routing-redaction\|route-profile-hygiene"
+model-routing-redaction-fixture.py
+model-routing-redaction-fixtures
+route-profile-hygiene-fixture.py
+route-profile-hygiene-fixtures
+[0m
+[0m$ [0mpython3 <redacted:secret> 2>&1 | tail -20; echo "=== exit=$? ==="
+PASS (clean)   pass-hyphenated-keys-clean.yaml
+  PASS (clean)   pass-flow-and-comment-clean.yaml
+verify-route-profile-hygiene.sh (exit codes):
+  PASS reject fail-raw-api-key.yaml
+  PASS reject fail-bearer-header.yaml
+  PASS reject fail-api-key-literal.yaml
+  PASS reject fail-quoted-secret-key.yaml
+  PASS reject fail-hyphenated-secret-key.yaml
+  PASS reject fail-line-shadowed-secret.yaml
+  PASS reject fail-secret-endpoint-url.yaml
+  PASS reject fail-userinfo-endpoint-url.yaml
+  PASS reject fail-comment-smuggled-secret.yaml
+  PASS accept pass-env-refs-and-public-url.yaml
+  PASS accept pass-long-nested-path.yaml
+  PASS accept pass-hyphenated-keys-clean.yaml
+  PASS accept pass-flow-and-comment-clean.yaml
+no-#108-regression (existing redaction fixture):
+  PASS model-routing-redaction-fixture.py (#108 wall intact)
+
+route-profile-hygiene-fixture: OK
+=== exit=0 ===
+[0m
+[0m← [0mWrite <redacted:secret>
+Wrote file successfully.
+[0m

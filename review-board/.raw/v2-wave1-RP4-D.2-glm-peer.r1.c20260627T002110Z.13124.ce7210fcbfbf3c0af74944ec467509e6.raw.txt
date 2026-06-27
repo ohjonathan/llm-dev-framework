@@ -1,0 +1,67 @@
+I have enough evidence. Confirming the central finding before writing the verdict.
+---
+```yaml
+---
+phase: D.2
+role: peer
+family: glm
+deliverable_id: v2-wave1-rp4
+status: completed
+---
+```
+
+# Board D (RP-4) peer review — V2-RP-4 route-profile secret-hygiene (profile-hygiene half)
+
+## Verdict
+Request changes
+
+### One-line summary
+A clean, well-layered scan with a solid fixture suite and an intact scope boundary — blocked by one demonstrable coherence defect: the remediation message advertises a `secret-store reference` form that Pass 1 of the scanner itself rejects under any secret-bearing key, so the messaging is non-actionable.
+
+### What was verified (passing)
+- `route_redaction.py:1372` `scan_route_profile()` runs the documented two-pass model: Pass 1 = profile-shaped secret-key literals (`scripts/_lib/route_redaction.py:1336`), Pass 2 = inherited `scan_text_for_secrets` (#108 wall intact).
+- `bash scripts/verify-route-profile-hygiene.sh` and `python3 examples/route-profile-hygiene-fixture.py` both green: 6 negatives fail-closed, 2 positives pass clean, unit allow/flag matrix green, unknown-`mode` falls through to strict (no silent downgrade), `model-routing-redaction-fixture.py` #108 wall intact.
+- Scope boundary is clean: `git diff origin/main..HEAD` shows **0 lines** changed in `scripts/_lib/route_trust.py` and `manifest/route-profile.schema.yaml` (frozen). No cache/run-state path present — Wave-2 boundary honored.
+- Verifier entrypoint is clear: `python3` guard, exit 64 on misuse/unreadable, exit 0 graceful when no `.llm-dev/routes.yaml` present (verified: default-path run prints `OK (no .llm-dev/routes.yaml present)`), exit 1 on hygiene FAIL. Comment-stripping at `route_redaction.py:1423` carefully keeps `#` inside tokens (URL fragment / `vault://...#ref`) and only trims a space-prefixed inline comment — correct.
+- Key-name set is reasonable; `_is_profile_secret_key` correctly excludes `public_key`/`cache_key`/`routing_key`/`primary_key` via the shared `NON_SECRET_*` sets, and falls back to `is_secret_key` so `NEURALWATT_API_KEY:` keyed inline still trips.
+
+### Blocking finding — flag-vs-allow boundary gap (remediation non-actionable)
+`scan_route_profile`'s remediation text (`route_redaction.py:1432`) literally tells the operator:
+> `use an env-ref ({env:NAME}) or secret-store reference`
+
+But Pass 1's allowlist `_profile_value_is_credential_ref` (`route_redaction.py:1355`) only honors env-refs (`{env:NAME}` / `$ENV{NAME}` / `${NAME}` / `$NAME`) and redaction markers. **It does not recognize any secret-store URI form.** So the exact remediation the scanner recommends is itself rejected:
+
+```
+$ # value literally recommended by the scanner's own diagnostic:
+  api_key: vault://kv/data/neuralwatt#api_key
+  -> ["secret-redaction: route-profile secret-bearing key 'api_key' carries a raw literal value ... use an env-ref ({env:NAME}) or secret-store reference"]
+  api_key: aws-secretsmanager://prod/neuralwatt/api_key   -> FLAGGED (same message)
+  api_key: gcp-secretmanager://projects/p/secrets/s      -> FLAGGED (same message)
+```
+
+The author's block comment at `route_redaction.py:156` rationalizes this away ("A secret-store URI ref (`vault://...`, `aws-secretsmanager://...`) is allowed by the URL scanner already (no embedded credential), so it is not special-cased here.") — but that conflates **Pass 2 (URL scanner)** with **Pass 1 (profile-key rule)**: Pass 2 not flagging a credential-free URL does not help when Pass 1 fires first on the same `key: value` line and fails closed on "raw literal under a secret-bearing key". The schema itself endorses the pattern (`manifest/route-profile.schema.yaml:269` `secret_path_access: secret-store-refs`; the passing fixture `pass-env-refs-and-public-url.yaml:37` sets `secret_path_access: secret-store-refs`), so the intended allow contract is real.
+
+Test-coverage hole that masks this: `examples/route-profile-hygiene-fixture.py:69` asserts `ref: vault://kv/data/neuralwatt#api_key` is allowed — but the key there is `ref:` (non-secret), so the line never exercises Pass 1. There is **no** fixture with `api_key: <secret-store URI>`, which is why this slipped through.
+
+**Fix (small, choose one):**
+- Preferred — extend `_profile_value_is_credential_ref` to recognize secret-store URI schemes (`vault://`, `aws-secretsmanager://`, `gcp-secretmanager://`, `azure-key-vault://`, …) as credential refs, honoring the remediation message + block-comment intent + schema contract. Add a regression fixture `pass-secret-store-ref-under-secret-key.yaml` (`api_key: vault://kv/data/neuralwatt#api_key`) plus a unit case in `check_scanner`'s `allowed` list keyed under `api_key:`, not `ref:`.
+- Minimal alternative — rewrite the remediation message and the `route_redaction.py:156` block comment to drop "secret-store reference" and say only "use an env-ref ({env:NAME}) or `<redacted:secret>` marker". This is internally consistent but arbitrarily forbids a legitimate, schema-endorsed indirection pattern, so it is the weaker choice.
+
+### Non-blocking observations (design quality / completeness)
+- `passphrase` is not in `PROFILE_SECRET_KEY_NAMES` (`route_redaction.py:134`) and `is_secret_key` won't catch it (no `_PASSPHRASE` suffix rule). A `passphrase:` literal is realistically a credential and currently passes clean. Consider adding `passphrase` to the set; leave `client_id`/`client_secret` as-is (`client_secret` already trips via the set).
+- `mode` parameter is accepted-but-vestigial. The defensive fall-through to `strict` is good, but since only `strict` is defined and the function never branches on it after the guard, `mode` adds surface area with no behavior. Either drop it from the signature in Wave 1, or add a brief note that it is a forward-compatible hook for Wave 2 (cache/run-state) so reviewers don't read it as dead code.
+- `_is_profile_secret_key` lowercases via `replace("-", "_")` but the `PROFILE_SECRET_KEY_NAMES` entries are already lowercase/snakelike; `apiKey` (camelCase) is caught only because `apikey` is in the set. Fine, but worth a one-line comment so a future contributor doesn't "tidy" `apiKey` out of the set thinking the camelCase variant is unreachable.
+
+### Charter checklist
+- [x] raw secrets / secret-bearing endpoints flagged (fail-closed)
+- [x] env-refs / public URLs / long paths not false-flagged
+- [x] profile-hygiene only (no cache/run-state)
+- [x] `route_trust.py` untouched
+- [x] no #108 regression
+- [~] flag-vs-allow boundary coherent — **one gap** (secret-store ref under secret key)
+- [~] remediation messaging actionable — **non-actionable for the secret-store path it advertises**
+- [x] verifier entrypoint clear
+- [x] Wave-1/Wave-2 scope boundary clean
+
+### Recommendation
+Request changes — address the single blocking coherence gap (extend the allowlist or rewrite the message + comment) and the two fixtures/comment that currently mask it. No re-architecting needed; the design is otherwise sound and the fail-closed direction is preserved throughout (no leak risk introduced by the gap).

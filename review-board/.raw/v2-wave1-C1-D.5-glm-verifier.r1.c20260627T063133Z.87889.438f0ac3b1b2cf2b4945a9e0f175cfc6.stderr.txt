@@ -1,0 +1,690 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mls -la
+total 1232
+drwxr-xr-x@  20 jonathanoh  staff     640 Jun 26 17:12 .
+drwxr-xr-x@  21 jonathanoh  staff     672 Jun 26 21:44 ..
+-rw-r--r--@   1 jonathanoh  staff      92 Jun 22 17:54 .git
+-rw-r--r--@   1 jonathanoh  staff    1301 Jun 22 17:54 .gitattributes
+-rw-r--r--@   1 jonathanoh  staff     248 Jun 26 13:59 .gitignore
+-rw-r--r--@   1 jonathanoh  staff  192719 Jun 26 14:54 CHANGELOG.md
+-rw-r--r--@   1 jonathanoh  staff   11358 Jun 22 17:54 LICENSE
+-rw-r--r--@   1 jonathanoh  staff   23715 Jun 26 14:54 PROVENANCE.md
+-rw-r--r--@   1 jonathanoh  staff   23938 Jun 26 13:59 README.md
+-rw-r--r--@   1 jonathanoh  staff  100160 Jun 26 14:54 ROADMAP.md
+drwxr-xr-x@  33 jonathanoh  staff    1056 Jun 26 13:59 docs
+drwxr-xr-x@ 117 jonathanoh  staff    3744 Jun 26 17:22 examples
+-rw-r--r--@   1 jonathanoh  staff  119404 Jun 22 17:54 framework.md
+drwxr-xr-x@  36 jonathanoh  staff    1152 Jun 26 23:23 manifest
+-rw-r--r--@   1 jonathanoh  staff   98469 Jun 22 17:54 playbook.md
+drwxr-xr-x@   3 jonathanoh  staff      96 Jun 26 17:12 review
+drwxr-xr-x@ 485 jonathanoh  staff   15520 Jun 26 23:31 review-board
+drwxr-xr-x@  63 jonathanoh  staff    2016 Jun 26 15:28 scripts
+drwxr-xr-x@  27 jonathanoh  staff     864 Jun 22 17:54 templates
+-rw-r--r--@   1 jonathanoh  staff   31939 Jun 22 17:54 tokens.md
+[0m
+[0m$ [0mgit log --oneline -15
+87d0b42f v2 Wave 1 C1 D.4 r4: remove reachable raw write helpers (close codex bypass)
+9ca2a637 v2 Wave 1 C1 D.4 r3: make SQLite connection unreachable (closure) + nested-blob trigger
+91574d9c v2 Wave 1 C1 D.4 r2: close codex round-2 blockers B-r2-1/2/3
+897e869b v2 Wave 1 C1 D.4: fix Board-A blockers B1/B2/B3 + 5 should-fixes
+974e37f7 v2 Wave 1 C1: merge integration (post-I92 wrapper + Phase U) for Board A review tree
+58bc36c9 v2 Wave 1 C1: durable run-state SQLite engine + 3 runtime enforcement gates
+2afef605 v2 Wave 1 Phase U: merge I92 (#92) uniform stdin detachment on external-CLI invocations (+ D.4 model-probe fix)
+7d8ac3ea v2 Wave 1 Phase U: merge U2 (#108) attested-route redaction path/SHA exemption (+ D.4 slash-launder fix)
+bf905ba0 v2 Wave 1 Phase U: merge U3 (#109) portable cli-probe timeout + r27 PATH isolation
+29b207e3 v2 Wave 1 U3 (#109) D.4: supervise process group so orphan-held pipes can't outlive the timeout (codex blocker) + orphan fixture
+943c27c1 v2 Wave 1 U2 (#108) D.4: reject slash-laundered high-entropy blobs in path exemption (codex blocker) + negatives
+83da449a v2 Wave 1 I92 (#92) D.4: detach stdin on model-resolution probes (codex Board-C blocker) + harden static guard
+3716d760 v2 Wave 1 U2 (#108): exempt path/SHA shapes from attested-route high-entropy redaction (keep real-secret wall)
+8d5aa588 v2 Wave 1 U3 (#109): portable hard timeout on cli-probe live CLI probes + r27 PATH isolation
+73735f05 v2 Wave 1 I92 (#92): detach stdin (</dev/null) on all external-CLI arg-prompt + probe invocations
+[0m
+[0m→ [0mRead examples/v2-wave1-c1-run-state-store-fixture.py
+[0m→ [0mRead scripts/verify-run-state.sh
+[0m
+[0m$ [0mls -la review review-board | head -50
+review:
+total 0
+drwxr-xr-x@  3 jonathanoh  staff   96 Jun 26 17:12 .
+drwxr-xr-x@ 20 jonathanoh  staff  640 Jun 26 17:12 ..
+drwxr-xr-x@  3 jonathanoh  staff   96 Jun 26 17:12 v2-wave1-c1
+
+review-board:
+total 10464
+drwxr-xr-x@ 485 jonathanoh  staff  15520 Jun 26 23:31 .
+drwxr-xr-x@  20 jonathanoh  staff    640 Jun 26 17:12 ..
+drwxr-xr-x@ 323 jonathanoh  staff  10336 Jun 26 23:31 .prompts
+drwxr-xr-x@ 419 jonathanoh  staff  13408 Jun 26 23:31 .raw
+drwxr-xr-x@  11 jonathanoh  staff    352 Jun 26 23:30 .route-attestation
+drwxr-xr-x@   3 jonathanoh  staff     96 Jun 22 17:54 _baselines
+drwxr-xr-x@  11 jonathanoh  staff    352 Jun 22 17:54 _invalidated
+-rw-r--r--@   1 jonathanoh  staff   7066 Jun 22 17:54 d8-runtime-state-dispatch-intent.yaml
+-rw-r--r--@   1 jonathanoh  staff  25156 Jun 22 17:54 framework-integrity-remediation-B.1-claude-sonnet-peer.md
+-rw-r--r--@   1 jonathanoh  staff  13210 Jun 22 17:54 framework-integrity-remediation-B.1-codex-alignment.md
+-rw-r--r--@   1 jonathanoh  staff   6075 Jun 22 17:54 framework-integrity-remediation-B.1-gemini-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff  26882 Jun 22 17:54 framework-integrity-remediation-B.1-r5-claude-sonnet-peer.md
+-rw-r--r--@   1 jonathanoh  staff  11661 Jun 22 17:54 framework-integrity-remediation-B.1-r5-codex-alignment.md
+-rw-r--r--@   1 jonathanoh  staff   7380 Jun 22 17:54 framework-integrity-remediation-B.1-r5-gemini-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff  21705 Jun 22 17:54 framework-integrity-remediation-B.1-r6-claude-sonnet-peer.md
+-rw-r--r--@   1 jonathanoh  staff  10454 Jun 22 17:54 framework-integrity-remediation-B.1-r6-codex-alignment.md
+-rw-r--r--@   1 jonathanoh  staff   8482 Jun 22 17:54 framework-integrity-remediation-B.1-r6-gemini-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff  35074 Jun 22 17:54 framework-integrity-remediation-B.1-r7-claude-sonnet-peer.md
+-rw-r--r--@   1 jonathanoh  staff  11654 Jun 22 17:54 framework-integrity-remediation-B.1-r7-codex-alignment.md
+-rw-r--r--@   1 jonathanoh  staff   7523 Jun 22 17:54 framework-integrity-remediation-B.1-r7-gemini-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff  28293 Jun 22 17:54 framework-integrity-remediation-B.1-r8-claude-sonnet-peer.md
+-rw-r--r--@   1 jonathanoh  staff   8951 Jun 22 17:54 framework-integrity-remediation-B.1-r8-codex-alignment.md
+-rw-r--r--@   1 jonathanoh  staff   9231 Jun 22 17:54 framework-integrity-remediation-B.1-r8-gemini-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff  23523 Jun 22 17:54 framework-integrity-remediation-B.1-r9-claude-sonnet-peer.md
+-rw-r--r--@   1 jonathanoh  staff  11005 Jun 22 17:54 framework-integrity-remediation-B.1-r9-codex-alignment.md
+-rw-r--r--@   1 jonathanoh  staff   1921 Jun 22 17:54 framework-integrity-remediation-B.1-r9-gemini-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff  13666 Jun 22 17:54 framework-integrity-remediation-B.3-r5-verdict.md
+-rw-r--r--@   1 jonathanoh  staff  13124 Jun 22 17:54 framework-integrity-remediation-B.3-r6-verdict.md
+-rw-r--r--@   1 jonathanoh  staff  10751 Jun 22 17:54 framework-integrity-remediation-B.3-r7-verdict.md
+-rw-r--r--@   1 jonathanoh  staff  10739 Jun 22 17:54 framework-integrity-remediation-B.3-r8-verdict.md
+-rw-r--r--@   1 jonathanoh  staff   9910 Jun 22 17:54 framework-integrity-remediation-B.3-r9-verdict.md
+-rw-r--r--@   1 jonathanoh  staff  16199 Jun 22 17:54 framework-integrity-remediation-B.3-verdict.md
+-rw-r--r--@   1 jonathanoh  staff  25248 Jun 22 17:54 framework-integrity-remediation-D.2-claude-sonnet-peer.md
+-rw-r--r--@   1 jonathanoh  staff  12356 Jun 22 17:54 framework-integrity-remediation-D.2-codex-alignment.md
+-rw-r--r--@   1 jonathanoh  staff  17382 Jun 22 17:54 framework-integrity-remediation-D.2-dispatch-intent.yaml
+-rw-r--r--@   1 jonathanoh  staff   7241 Jun 22 17:54 framework-integrity-remediation-D.2-dispatch-result.yaml
+-rw-r--r--@   1 jonathanoh  staff   3776 Jun 22 17:54 framework-integrity-remediation-D.2-gemini-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff  16017 Jun 22 17:54 framework-integrity-remediation-D.3-verdict.md
+-rw-r--r--@   1 jonathanoh  staff  15895 Jun 22 17:54 framework-integrity-remediation-D.4-fix-summary.md
+-rw-r--r--@   1 jonathanoh  staff  14006 Jun 22 17:54 framework-integrity-remediation-D.5-claude-sonnet-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   5490 Jun 22 17:54 framework-integrity-remediation-D.5-codex-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   4787 Jun 22 17:54 framework-integrity-remediation-D.5-dispatch-result.yaml
+[0m
+[0m$ [0mls -R review/v2-wave1-c1 2>/dev/null | head -60
+peer-glm-v2-wave1-c1-verdict.md
+[0m
+[0m$ [0mpython3 examples/v2-wave1-c1-run-state-store-fixture.py && bash scripts/verify-run-state.sh
+::: v2-wave1-c1-run-state-store-fixture :::
+--- GATE 1: route_resolution immutability + content-address ---
+  PASS g1a UPDATE route_resolutions REJECTED -> IntegrityError: route_resolutions is write-once: UPDATE forbidden (immutable content-a
+  PASS g1b DELETE route_resolutions REJECTED -> IntegrityError: route_resolutions is write-once: DELETE forbidden (immutable content-a
+  PASS g1c tampered content<->hash mismatch REJECTED -> ContentAddressMismatch: route_resolution_sha256 mismatch: claimed sha256:8ce248759dc21ac3a7885
+--- GATE 2: run_event_log append-only + CAS + matrix ---
+  PASS g2a UPDATE run_event_log REJECTED -> IntegrityError: run_event_log is append-only: UPDATE forbidden (recorded events are im
+  PASS g2b DELETE run_event_log REJECTED -> IntegrityError: run_event_log is append-only: DELETE forbidden (recorded events are im
+  PASS g2c gap sequence REJECTED -> CASViolation: CAS sequence mismatch for run 'run.c1-fixture': claimed 5, store head 
+  PASS g2d route_resolved missing required spine REJECTED -> EventMatrixViolation: event_type 'route_resolved' requires field 'dispatch_id' (event-type r
+--- GATE 3: JSON-text-blob scan ---
+  PASS g3a embedded evidence_trust_tier in operator_decision REJECTED -> BlobWallViolation: forbidden key 'evidence_trust_tier' in run_event.operator_decision: ru
+  PASS g3b embedded strict_p3 key in execution_policy REJECTED -> BlobWallViolation: forbidden key 'strict_p3_core' in route_resolution.execution_policy: r
+  PASS g3c raw secret in capability_record_ref REJECTED -> SecretInStateError: secret-shaped content in route_resolution.capability_record_ref: secre
+--- SC-7: grandfathering / no-restamp ---
+  PASS no evidence_trust_tier / strict_p3 column on any table
+  PASS no evidence_receipts table in the run-state store
+  PASS route_trust does not read any run-state construct
+--- SC-6: read-only shadow emitter ---
+  PASS shadow_projection is read-only (1 event(s) mirrored)
+  PASS shadow projection carries no tier key
+--- B-r3-1 (codex r3): SQLite connection is UNREACHABLE ---
+  PASS br31 store has NO `_conn` attribute (codex's exact handle is gone)
+  PASS br31 store has NO `conn` attribute
+  PASS br31 getattr(store,'_conn',None) is None
+  PASS br31 store has NO __dict__ (__slots__ pins the instance surface)
+  PASS br31 no sqlite3.Connection in any instance slot (held in closure)
+  PASS br31 no name-mangled __conn fallback either (pure closure design)
+  PASS br31 codex's exact `store._conn.execute(...)` raises AttributeError
+  PASS br31 store._ro rejects a non-read (UPDATE) statement
+  PASS br31 store._ro rejects a non-read (INSERT) statement
+  PASS br31 store._ro permits a SELECT read
+  PASS br31 DB trigger rejects raw INSERT with top-level evidence_trust_tier
+  PASS br31 DB trigger rejects raw INSERT with NESTED evidenceTrustTier (json_tree backstop)
+--- B-r4-1 (codex r4): NO reachable write-capable handle ---
+  PASS br41 store._execute is absent / None (no bound write helper)
+  PASS br41 store has NO `_execute` attribute
+  PASS br41 store._commit is absent / None (no bound write helper)
+  PASS br41 store has NO `_commit` attribute
+  PASS br41 store._rollback is absent / None (no bound write helper)
+  PASS br41 store has NO `_rollback` attribute
+  PASS br41 store._write is absent / None (no bound write helper)
+  PASS br41 store has NO `_write` attribute
+  PASS br41 store._in_tx is absent / None (no bound write helper)
+  PASS br41 store has NO `_in_tx` attribute
+  PASS br41 no sqlite3.Connection in store.__slots__ values
+  PASS br41 no sqlite3.Cursor bound on the instance either
+  PASS br41 codex's exact `store._execute("INSERT ...")` raises AttributeError
+  PASS br41 `store._commit()` raises AttributeError
+  PASS br41 `store._rollback()` raises AttributeError
+  PASS br41 cannot monkeypatch `store._conn` (no __dict__; __slots__)
+  PASS br41 cannot monkeypatch `store._execute` (no __dict__; __slots__)
+  PASS br41 gated append_event still works after the seal (returns sequence 0)
+  PASS br41 the gated write is readable back (public API is the sole write path)
+--- SHOULD-FIX GLM-004: attempts/dispatches UPDATE immutability ---
+  PASS glm004 UPDATE attempts blocked by trigger
+  PASS glm004 UPDATE dispatches blocked by trigger
+  PASS glm004 DELETE dispatches blocked by trigger
+--- SHOULD-FIX codex#5: obfuscated forbidden-key spellings ---
+  PASS codex5 obfuscation REJECTED: 'evidenceTrustTier' (camelCase)
+  PASS codex5 obfuscation REJECTED: 'trustTier' (camelCase short)
+  PASS codex5 obfuscation REJECTED: 'strictP3Core' (camelCase strict-P3)
+  PASS codex5 obfuscation REJECTED: 'evidence trust tier' (spaced)
+  PASS codex5 obfuscation REJECTED: 'evidence.trust.tier' (dotted)
+  PASS codex5 obfuscation REJECTED: 'evidence\u200btrust\u200btier' (zero-width-space spliced)
+  PASS codex5 obfuscation REJECTED: 'EVIDENCE_TRUST_TIER' (uppercase)
+  PASS codex5 legitimate operator_decision key still passes the wall
+--- B1: durable store reopen preserves prior rows ---
+  PASS b1 reopen of existing file SUCCEEDS
+  PASS b1 prior run_event_log row survives reopen
+  PASS b1 prior runs row + next_sequence survive reopen
+  PASS b1 immutability triggers active after reopen
+--- B2: §4.1 preimage excludes denormalized spine ids ---
+  PASS b2 hash(with run_id/dispatch_id) == hash(without them)
+  PASS b2 run_id/dispatch_id absent from canonical preimage
+  PASS b2 preimage keys == exact §4.1 field set
+  PASS b2 stored route_resolution_sha256 round-trips from persisted canonical fields
+--- B3: absent-optional omitted + extra-key rejected ---
+  PASS b3 capability_record_ref=None omitted from preimage (no `null`)
+  PASS b3 hash(cap_ref=None) == hash(cap_ref absent)
+  PASS b3 extra non-contract key rejected by canonical_preimage_bytes
+  PASS b3 put_route_resolution rejects extra non-contract key
+--- SHOULD-FIX GLM-005: CAS race maps to CASViolation ---
+  PASS glm005 sequence PK race re-raised as CASViolation (not raw IntegrityError)
+--- B-r2-1: JSON-encoded STRING blob tier bypass ---
+  PASS br21a string execution_policy with embedded tier key REJECTED (public API)
+  PASS br21b string operator_decision with embedded tier key REJECTED (public API)
+  PASS br21c non-object JSON string blob REJECTED (must be an object)
+  PASS br21d raw-SQL JSON-string-scalar blob REJECTED by DB json_type trigger
+--- B-r2-2: raw-SQL CAS sequence gap rejected at DB layer ---
+  PASS br22a raw-SQL sequence GAP (5 != head 0) REJECTED by CAS trigger
+  PASS br22b CAS trigger advanced next_sequence to 1 (single authority; engine no longer double-advances)
+  PASS br22c raw-SQL non-monotonic re-insert at stale sequence 0 REJECTED
+  PASS br22d raw-SQL insert for unknown run_id REJECTED by CAS trigger
+--- B-r2-3: boolean sequence rejected on the CAS path ---
+  PASS br23a sequence=False REJECTED (bool is not a real int)
+  PASS br23b False append did not persist (head still 0)
+  PASS br23c real int sequence=0 still appends
+  PASS br23d sequence=True REJECTED at head 1 (True == 1)
+v2-wave1-c1-run-state-store-fixture: OK (all 3 gates + SC-6/SC-7 fail-closed)
+verify-run-state: checking /Users/jonathanoh/Developer/workspaces/wt-c1-state/manifest/run-state.schema.yaml is a valid draft-07 schema
+ok -- validation done
+verify-run-state: OK (run-state schema is a valid draft-07 metaschema)
+verify-run-state: loading /Users/jonathanoh/Developer/workspaces/wt-c1-state/manifest/run-state.ddl.sql into sqlite3 :memory:
+verify-run-state: OK (run-state DDL + Wave-1 triggers load clean in sqlite3 :memory:)
+verify-run-state: running /Users/jonathanoh/Developer/workspaces/wt-c1-state/examples/v2-wave0-no-restamp-tamper-fixture.py
+::: v2-wave0-no-restamp-tamper-fixture :::
+  PASS run-state schema carries no strict-P3/evidence-tier key
+  PASS run-state schema retains its 'NOT a strict-P3 surface' contract
+  PASS route_trust references no run-state-only construct
+  PASS strict-P3 eligibility keyed on route-trust lineage tiers only
+  PASS run-state tamper altered no derived strict-P3 tier (stable: first-party-native)
+  PASS strict-P3 eligibility unchanged by tamper (eligible=True)
+  PASS run-state object was genuinely tampered (invariance is non-trivial)
+v2-wave0-no-restamp-tamper-fixture: OK
+verify-run-state: OK (no-restamp tamper fixture passed)
+verify-run-state: running /Users/jonathanoh/Developer/workspaces/wt-c1-state/examples/v2-wave0-run-state-redaction-fixture.py
+::: v2-wave0-run-state-redaction-fixture :::
+  PASS planted run-state secrets flagged (4 finding(s))
+      - secret-redaction: unredacted secret key 'OPENAI_API_KEY' in run-state-snapshot
+      - secret-redaction: unredacted bearer token in run-state-snapshot
+      - secret-redaction: unredacted sk-token in run-state-snapshot
+      - secret-redaction: unredacted high-entropy token in run-state-snapshot
+  PASS sk-token-in-model-id independently flagged
+  PASS bearer-in-event-reason independently flagged
+  PASS env-secret-in-rationale independently flagged
+  PASS benign short path field not false-flagged ('logs/run-state/snapshot.json')
+  PASS de-planted run-state snapshot scans clean
+v2-wave0-run-state-redaction-fixture: OK
+verify-run-state: OK (run-state redaction fixture passed)
+verify-run-state: validating SC-7 grandfathered receipt /Users/jonathanoh/Developer/workspaces/wt-c1-state/examples/lifecycle-receipt-fixtures/receipts-schema-grandfathered-pre-l4.yaml
+ok -- validation done
+verify-run-state: OK (grandfathered pre-L4 receipt validates unchanged)
+verify-run-state: running /Users/jonathanoh/Developer/workspaces/wt-c1-state/examples/v2-wave1-c1-run-state-store-fixture.py (Wave-1 C1 enforcement gates)
+::: v2-wave1-c1-run-state-store-fixture :::
+--- GATE 1: route_resolution immutability + content-address ---
+  PASS g1a UPDATE route_resolutions REJECTED -> IntegrityError: route_resolutions is write-once: UPDATE forbidden (immutable content-a
+  PASS g1b DELETE route_resolutions REJECTED -> IntegrityError: route_resolutions is write-once: DELETE forbidden (immutable content-a
+  PASS g1c tampered content<->hash mismatch REJECTED -> ContentAddressMismatch: route_resolution_sha256 mismatch: claimed sha256:8ce248759dc21ac3a7885
+--- GATE 2: run_event_log append-only + CAS + matrix ---
+  PASS g2a UPDATE run_event_log REJECTED -> IntegrityError: run_event_log is append-only: UPDATE forbidden (recorded events are im
+  PASS g2b DELETE run_event_log REJECTED -> IntegrityError: run_event_log is append-only: DELETE forbidden (recorded events are im
+  PASS g2c gap sequence REJECTED -> CASViolation: CAS sequence mismatch for run 'run.c1-fixture': claimed 5, store head 
+  PASS g2d route_resolved missing required spine REJECTED -> EventMatrixViolation: event_type 'route_resolved' requires field 'dispatch_id' (event-type r
+--- GATE 3: JSON-text-blob scan ---
+  PASS g3a embedded evidence_trust_tier in operator_decision REJECTED -> BlobWallViolation: forbidden key 'evidence_trust_tier' in run_event.operator_decision: ru
+  PASS g3b embedded strict_p3 key in execution_policy REJECTED -> BlobWallViolation: forbidden key 'strict_p3_core' in route_resolution.execution_policy: r
+  PASS g3c raw secret in capability_record_ref REJECTED -> SecretInStateError: secret-shaped content in route_resolution.capability_record_ref: secre
+--- SC-7: grandfathering / no-restamp ---
+  PASS no evidence_trust_tier / strict_p3 column on any table
+  PASS no evidence_receipts table in the run-state store
+  PASS route_trust does not read any run-state construct
+--- SC-6: read-only shadow emitter ---
+  PASS shadow_projection is read-only (1 event(s) mirrored)
+  PASS shadow projection carries no tier key
+--- B-r3-1 (codex r3): SQLite connection is UNREACHABLE ---
+  PASS br31 store has NO `_conn` attribute (codex's exact handle is gone)
+  PASS br31 store has NO `conn` attribute
+  PASS br31 getattr(store,'_conn',None) is None
+  PASS br31 store has NO __dict__ (__slots__ pins the instance surface)
+  PASS br31 no sqlite3.Connection in any instance slot (held in closure)
+  PASS br31 no name-mangled __conn fallback either (pure closure design)
+  PASS br31 codex's exact `store._conn.execute(...)` raises AttributeError
+  PASS br31 store._ro rejects a non-read (UPDATE) statement
+  PASS br31 store._ro rejects a non-read (INSERT) statement
+  PASS br31 store._ro permits a SELECT read
+  PASS br31 DB trigger rejects raw INSERT with top-level evidence_trust_tier
+  PASS br31 DB trigger rejects raw INSERT with NESTED evidenceTrustTier (json_tree backstop)
+--- B-r4-1 (codex r4): NO reachable write-capable handle ---
+  PASS br41 store._execute is absent / None (no bound write helper)
+  PASS br41 store has NO `_execute` attribute
+  PASS br41 store._commit is absent / None (no bound write helper)
+  PASS br41 store has NO `_commit` attribute
+  PASS br41 store._rollback is absent / None (no bound write helper)
+  PASS br41 store has NO `_rollback` attribute
+  PASS br41 store._write is absent / None (no bound write helper)
+  PASS br41 store has NO `_write` attribute
+  PASS br41 store._in_tx is absent / None (no bound write helper)
+  PASS br41 store has NO `_in_tx` attribute
+  PASS br41 no sqlite3.Connection in store.__slots__ values
+  PASS br41 no sqlite3.Cursor bound on the instance either
+  PASS br41 codex's exact `store._execute("INSERT ...")` raises AttributeError
+  PASS br41 `store._commit()` raises AttributeError
+  PASS br41 `store._rollback()` raises AttributeError
+  PASS br41 cannot monkeypatch `store._conn` (no __dict__; __slots__)
+  PASS br41 cannot monkeypatch `store._execute` (no __dict__; __slots__)
+  PASS br41 gated append_event still works after the seal (returns sequence 0)
+  PASS br41 the gated write is readable back (public API is the sole write path)
+--- SHOULD-FIX GLM-004: attempts/dispatches UPDATE immutability ---
+  PASS glm004 UPDATE attempts blocked by trigger
+  PASS glm004 UPDATE dispatches blocked by trigger
+  PASS glm004 DELETE dispatches blocked by trigger
+--- SHOULD-FIX codex#5: obfuscated forbidden-key spellings ---
+  PASS codex5 obfuscation REJECTED: 'evidenceTrustTier' (camelCase)
+  PASS codex5 obfuscation REJECTED: 'trustTier' (camelCase short)
+  PASS codex5 obfuscation REJECTED: 'strictP3Core' (camelCase strict-P3)
+  PASS codex5 obfuscation REJECTED: 'evidence trust tier' (spaced)
+  PASS codex5 obfuscation REJECTED: 'evidence.trust.tier' (dotted)
+  PASS codex5 obfuscation REJECTED: 'evidence\u200btrust\u200btier' (zero-width-space spliced)
+  PASS codex5 obfuscation REJECTED: 'EVIDENCE_TRUST_TIER' (uppercase)
+  PASS codex5 legitimate operator_decision key still passes the wall
+--- B1: durable store reopen preserves prior rows ---
+  PASS b1 reopen of existing file SUCCEEDS
+  PASS b1 prior run_event_log row survives reopen
+  PASS b1 prior runs row + next_sequence survive reopen
+  PASS b1 immutability triggers active after reopen
+--- B2: §4.1 preimage excludes denormalized spine ids ---
+  PASS b2 hash(with run_id/dispatch_id) == hash(without them)
+  PASS b2 run_id/dispatch_id absent from canonical preimage
+  PASS b2 preimage keys == exact §4.1 field set
+  PASS b2 stored route_resolution_sha256 round-trips from persisted canonical fields
+--- B3: absent-optional omitted + extra-key rejected ---
+  PASS b3 capability_record_ref=None omitted from preimage (no `null`)
+  PASS b3 hash(cap_ref=None) == hash(cap_ref absent)
+  PASS b3 extra non-contract key rejected by canonical_preimage_bytes
+  PASS b3 put_route_resolution rejects extra non-contract key
+--- SHOULD-FIX GLM-005: CAS race maps to CASViolation ---
+  PASS glm005 sequence PK race re-raised as CASViolation (not raw IntegrityError)
+--- B-r2-1: JSON-encoded STRING blob tier bypass ---
+  PASS br21a string execution_policy with embedded tier key REJECTED (public API)
+  PASS br21b string operator_decision with embedded tier key REJECTED (public API)
+  PASS br21c non-object JSON string blob REJECTED (must be an object)
+  PASS br21d raw-SQL JSON-string-scalar blob REJECTED by DB json_type trigger
+--- B-r2-2: raw-SQL CAS sequence gap rejected at DB layer ---
+  PASS br22a raw-SQL sequence GAP (5 != head 0) REJECTED by CAS trigger
+  PASS br22b CAS trigger advanced next_sequence to 1 (single authority; engine no longer double-advances)
+  PASS br22c raw-SQL non-monotonic re-insert at stale sequence 0 REJECTED
+  PASS br22d raw-SQL insert for unknown run_id REJECTED by CAS trigger
+--- B-r2-3: boolean sequence rejected on the CAS path ---
+  PASS br23a sequence=False REJECTED (bool is not a real int)
+  PASS br23b False append did not persist (head still 0)
+  PASS br23c real int sequence=0 still appends
+  PASS br23d sequence=True REJECTED at head 1 (True == 1)
+v2-wave1-c1-run-state-store-fixture: OK (all 3 gates + SC-6/SC-7 fail-closed)
+verify-run-state: OK (C1 runtime enforcement gates fail-closed)
+verify-run-state: SC-6 grep — C1 tree has no FSM/scheduler/executor runtime import
+verify-run-state: OK (SC-6 — C1 engine is schema/projection only, read-only shadow)
+verify-run-state: OK (all run-state Board-A + Wave-1 C1 checks passed)
+[0m
+[0m$ [0mls review-board/ | grep -iE 'wave1-c1|D\.5|D\.4' | head -40
+framework-integrity-remediation-D.4-fix-summary.md
+framework-integrity-remediation-D.5-claude-sonnet-verifier.md
+framework-integrity-remediation-D.5-codex-verifier.md
+framework-integrity-remediation-D.5-dispatch-result.yaml
+framework-integrity-remediation-D.5-gemini-verifier.md
+framework-integrity-remediation-dispatch-intent-D.5-snapshot.yaml
+industrialized-adopter-onboarding-D.4-fix-summary.md
+industrialized-adopter-onboarding-D.5-claude-sonnet-verifier.md
+industrialized-adopter-onboarding-D.5-codex-verifier.md
+industrialized-adopter-onboarding-D.5-gemini-verifier.md
+issue-3-provider-limited-fallback-handoffs-D.5-claude-sonnet-verifier.md
+issue-3-provider-limited-fallback-handoffs-D.5-codex-verifier.md
+issue-3-provider-limited-fallback-handoffs-D.5-gemini-verifier.md
+issue-5-lifecycle-receipts-D.5-claude-sonnet-verifier-r2.md
+issue-5-lifecycle-receipts-D.5-claude-sonnet-verifier-r4.md
+issue-5-lifecycle-receipts-D.5-claude-sonnet-verifier.md
+issue-5-lifecycle-receipts-D.5-claude-verifier-r3.md
+issue-5-lifecycle-receipts-D.5-codex-verifier-r5.md
+issue-5-lifecycle-receipts-D.5-codex-verifier-r6.md
+issue-5-lifecycle-receipts-D.5-codex-verifier.md
+issue-5-lifecycle-receipts-D.5-dispatch-intent.yaml
+issue-5-lifecycle-receipts-D.5-dispatch-result.yaml
+issue-5-lifecycle-receipts-D.5-gemini-verifier-r5.md
+issue-5-lifecycle-receipts-D.5-gemini-verifier-r6.md
+issue-5-lifecycle-receipts-D.5-gemini-verifier.md
+meta-orchestrator-role-D.4-fix-summary.md
+meta-orchestrator-role-D.5-codex-verifier.md
+meta-orchestrator-role-D.5-gemini-verifier.md
+model-routing-claude-code-router-exploration-D.5-claude-verifier.md
+model-routing-claude-code-router-exploration-D.5-claude-verifier.prompt.md
+model-routing-contract-gates-D.5-claude-verifier.md
+model-routing-contract-gates-D.5-claude-verifier.prompt.md
+model-routing-glm-neuralwatt-opencode-dogfood-D.5-claude-verifier.md
+model-routing-glm-neuralwatt-opencode-dogfood-D.5-claude-verifier.prompt.md
+model-routing-neuralwatt-opencode-dogfood-D.5-claude-verifier.md
+model-routing-neuralwatt-opencode-dogfood-D.5-claude-verifier.prompt.md
+model-routing-opencode-advisory-substrate-D.5-claude-verifier-r2.md
+model-routing-opencode-advisory-substrate-D.5-claude-verifier-r2.prompt.md
+model-routing-opencode-advisory-substrate-D.5-claude-verifier-r3.md
+model-routing-opencode-advisory-substrate-D.5-claude-verifier-r3.prompt.md
+[0m
+[0m$ [0mls -R review/v2-wave1-c1 2>/dev/null
+peer-glm-v2-wave1-c1-verdict.md
+[0m
+[0m$ [0mls review-board/.raw/ | grep -iE 'v2-wave1-c1' | head -80
+v2-wave1-C1-B.1-codex-adversarial.r1.c20260627T062048Z.72749.aaf85f3a6ba143436a829e09a801aa08.raw.txt
+v2-wave1-C1-B.1-codex-adversarial.r1.c20260627T062048Z.72749.aaf85f3a6ba143436a829e09a801aa08.stderr.txt
+v2-wave1-C1-B.1-gemini-alignment.r1.c20260627T062223Z.77453.2ca49de3ccada7996c524553867514cb.raw.txt
+v2-wave1-C1-B.1-gemini-alignment.r1.c20260627T062223Z.77453.2ca49de3ccada7996c524553867514cb.stderr.txt
+v2-wave1-C1-B.1-glm-peer.r1.c20260627T062233Z.77927.9a22114584ca5cd8ace584ee4bddab44.raw.txt
+v2-wave1-C1-B.1-glm-peer.r1.c20260627T062233Z.77927.9a22114584ca5cd8ace584ee4bddab44.stderr.redacted.txt
+v2-wave1-C1-D.2-codex-adversarial.r1.c20260626T223433Z.65040.c2a5da573a147ecc00a8a9d48e38ad27.raw.txt
+v2-wave1-C1-D.2-codex-adversarial.r1.c20260626T223433Z.65040.c2a5da573a147ecc00a8a9d48e38ad27.stderr.txt
+v2-wave1-C1-D.2-codex-adversarial.r1.c20260626T231509Z.29584.ab56c949e4e4d2856d7509cfe738f29a.raw.txt
+v2-wave1-C1-D.2-codex-adversarial.r1.c20260626T231509Z.29584.ab56c949e4e4d2856d7509cfe738f29a.stderr.txt
+v2-wave1-C1-D.2-codex-adversarial.r1.c20260626T234105Z.77373.71842b298845339d2ffb2f16042cdc5b.raw.txt
+v2-wave1-C1-D.2-codex-adversarial.r1.c20260626T234105Z.77373.71842b298845339d2ffb2f16042cdc5b.stderr.txt
+v2-wave1-C1-D.2-codex-adversarial.r1.c20260627T000344Z.89005.ad5ff9eccfef0ae566afc8ce5b9a1837.raw.txt
+v2-wave1-C1-D.2-codex-adversarial.r1.c20260627T000344Z.89005.ad5ff9eccfef0ae566afc8ce5b9a1837.stderr.txt
+v2-wave1-C1-D.2-codex-adversarial.r1.c20260627T004241Z.26509.382f3b4b3e94521c3405ca806a9dabc9.raw.txt
+v2-wave1-C1-D.2-codex-adversarial.r1.c20260627T004241Z.26509.382f3b4b3e94521c3405ca806a9dabc9.stderr.txt
+v2-wave1-C1-D.2-gemini-alignment.r1.c20260626T223844Z.68557.d4e288b4882f793d60a4daa7ce2a7b75.raw.txt
+v2-wave1-C1-D.2-gemini-alignment.r1.c20260626T223844Z.68557.d4e288b4882f793d60a4daa7ce2a7b75.stderr.txt
+v2-wave1-C1-D.2-gemini-alignment.r1.c20260626T231920Z.54848.9934739cd2d5d6828edbf347454404ad.raw.txt
+v2-wave1-C1-D.2-gemini-alignment.r1.c20260626T231920Z.54848.9934739cd2d5d6828edbf347454404ad.stderr.txt
+v2-wave1-C1-D.2-gemini-alignment.r1.c20260626T234628Z.79261.8930a0056d874409885d7454f05382a8.raw.txt
+v2-wave1-C1-D.2-gemini-alignment.r1.c20260626T234628Z.79261.8930a0056d874409885d7454f05382a8.stderr.txt
+v2-wave1-C1-D.2-gemini-alignment.r1.c20260627T000801Z.95421.b055d88d80404b98fd485561a82dc1a6.raw.txt
+v2-wave1-C1-D.2-gemini-alignment.r1.c20260627T000801Z.95421.b055d88d80404b98fd485561a82dc1a6.stderr.txt
+v2-wave1-C1-D.2-gemini-alignment.r1.c20260627T004828Z.33793.15442781ae0f2a506f17d89644abec3c.raw.txt
+v2-wave1-C1-D.2-gemini-alignment.r1.c20260627T004828Z.33793.15442781ae0f2a506f17d89644abec3c.stderr.txt
+v2-wave1-C1-D.2-glm-peer.r1.c20260626T224043Z.69251.297dfd0bc3b1fdcc6a95b5b486d0a34a.raw.txt
+v2-wave1-C1-D.2-glm-peer.r1.c20260626T224043Z.69251.297dfd0bc3b1fdcc6a95b5b486d0a34a.stderr.redacted.txt
+v2-wave1-C1-D.2-glm-peer.r1.c20260626T232046Z.57468.fd3465ae25cff47ea3fbbc0ac35a1442.raw.txt
+v2-wave1-C1-D.2-glm-peer.r1.c20260626T232046Z.57468.fd3465ae25cff47ea3fbbc0ac35a1442.stderr.redacted.txt
+v2-wave1-C1-D.2-glm-peer.r1.c20260626T234916Z.79728.e05395a0b06f314f8431a8c0f62828a3.raw.txt
+v2-wave1-C1-D.2-glm-peer.r1.c20260626T234916Z.79728.e05395a0b06f314f8431a8c0f62828a3.stderr.redacted.txt
+v2-wave1-C1-D.2-glm-peer.r1.c20260627T000924Z.98103.bd1f73e18e406e0d4c794698fc443320.raw.txt
+v2-wave1-C1-D.2-glm-peer.r1.c20260627T000924Z.98103.bd1f73e18e406e0d4c794698fc443320.stderr.redacted.txt
+v2-wave1-C1-D.2-glm-peer.r1.c20260627T005055Z.36152.80196d7d2598d8eaa760c8c755e504fe.raw.txt
+v2-wave1-C1-D.2-glm-peer.r1.c20260627T005055Z.36152.80196d7d2598d8eaa760c8c755e504fe.stderr.redacted.txt
+v2-wave1-C1-D.2-glm-peer.r1.c20260627T051023Z.42522.e3af5b6b058a5f3f3e209330099ddf9b.raw.txt
+v2-wave1-C1-D.2-glm-peer.r1.c20260627T051023Z.42522.e3af5b6b058a5f3f3e209330099ddf9b.stderr.redacted.txt
+v2-wave1-C1-D.2-glm-peer.r1.c20260627T052321Z.59707.6f3bcd50a173204ca42a0fbe48db6727.raw.txt
+v2-wave1-C1-D.2-glm-peer.r1.c20260627T052321Z.59707.6f3bcd50a173204ca42a0fbe48db6727.stderr.redacted.txt
+v2-wave1-C1-D.2-glm-peer.r1.c20260627T052540Z.60484.ed571cdd08ea6a81ddb83d6319816647.raw.txt
+v2-wave1-C1-D.2-glm-peer.r1.c20260627T052540Z.60484.ed571cdd08ea6a81ddb83d6319816647.stderr.redacted.txt
+v2-wave1-C1-D.2-glm-peer.r1.c20260627T053016Z.61422.c0c67cc666b7a989a1aecf7382c62627.raw.txt
+v2-wave1-C1-D.2-glm-peer.r1.c20260627T053016Z.61422.c0c67cc666b7a989a1aecf7382c62627.stderr.redacted.txt
+v2-wave1-C1-D.2-glm-peer.r1.c20260627T055646Z.67717.5cdab9f778f6d90c847368c8194c6da7.raw.txt
+v2-wave1-C1-D.2-glm-peer.r1.c20260627T055646Z.67717.5cdab9f778f6d90c847368c8194c6da7.stderr.redacted.txt
+v2-wave1-C1-D.5-codex-verifier.r1.c20260627T051613Z.51384.620fd58e9943775d4a3d10539715ddcd.raw.txt
+v2-wave1-C1-D.5-codex-verifier.r1.c20260627T051613Z.51384.620fd58e9943775d4a3d10539715ddcd.stderr.txt
+v2-wave1-C1-D.5-codex-verifier.r1.c20260627T062902Z.85142.4e6c66388dbfa738aa55ad0d61fb9a61.raw.txt
+v2-wave1-C1-D.5-codex-verifier.r1.c20260627T062902Z.85142.4e6c66388dbfa738aa55ad0d61fb9a61.stderr.txt
+v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T051850Z.55243.cdedcd7b8ff44cd9727ae6e9a2ec4a1a.raw.txt
+v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T051850Z.55243.cdedcd7b8ff44cd9727ae6e9a2ec4a1a.stderr.txt
+v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T053228Z.61932.fe865f20e8f2b110cb93886f1a1d148b.raw.txt
+v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T053228Z.61932.fe865f20e8f2b110cb93886f1a1d148b.stderr.txt
+v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T053424Z.62675.296180dfdd68b2f255c10680068c9c73.raw.txt
+v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T053424Z.62675.296180dfdd68b2f255c10680068c9c73.stderr.txt
+v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T053623Z.63124.3f0205cf0fd533d644b2fa276f71feda.raw.txt
+v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T053623Z.63124.3f0205cf0fd533d644b2fa276f71feda.stderr.txt
+v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T062934Z.85682.f0f90cd01f9fe2503cd09c9363bb06ab.raw.txt
+v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T062934Z.85682.f0f90cd01f9fe2503cd09c9363bb06ab.stderr.txt
+v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T062943Z.85968.6c98a96f02b5bfab7ec753afc778df50.raw.txt
+v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T062943Z.85968.6c98a96f02b5bfab7ec753afc778df50.stderr.txt
+v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T062951Z.86243.776649bbbed1d6caed20f520cd9238dc.raw.txt
+v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T062951Z.86243.776649bbbed1d6caed20f520cd9238dc.stderr.txt
+v2-wave1-C1-D.5-glm-verifier.r1.c20260627T052029Z.59165.bd571e9091837d0a624ab359f21a9d6c.raw.txt
+v2-wave1-C1-D.5-glm-verifier.r1.c20260627T052029Z.59165.bd571e9091837d0a624ab359f21a9d6c.stderr.redacted.txt
+v2-wave1-C1-D.5-glm-verifier.r1.c20260627T053758Z.63584.c81c7fa017c02af478d56c2eae6764b8.raw.txt
+v2-wave1-C1-D.5-glm-verifier.r1.c20260627T053758Z.63584.c81c7fa017c02af478d56c2eae6764b8.stderr.redacted.txt
+v2-wave1-C1-D.5-glm-verifier.r1.c20260627T054016Z.64211.76013bb607fb5b9177bd629b3cec328d.raw.txt
+v2-wave1-C1-D.5-glm-verifier.r1.c20260627T054016Z.64211.76013bb607fb5b9177bd629b3cec328d.stderr.redacted.txt
+v2-wave1-C1-D.5-glm-verifier.r1.c20260627T054350Z.64813.dd878fb0c18a2a408b61093a6c89773f.raw.txt
+v2-wave1-C1-D.5-glm-verifier.r1.c20260627T054350Z.64813.dd878fb0c18a2a408b61093a6c89773f.stderr.redacted.txt
+v2-wave1-C1-D.5-glm-verifier.r1.c20260627T063000Z.86518.e069d116956c3e4d8ef638ffe5ddd429.raw.txt
+v2-wave1-C1-D.5-glm-verifier.r1.c20260627T063000Z.86518.e069d116956c3e4d8ef638ffe5ddd429.stderr.redacted.txt
+v2-wave1-C1-D.5-glm-verifier.r1.c20260627T063039Z.87157.beca0fad9189c0c2463277e9be718521.raw.txt
+v2-wave1-C1-D.5-glm-verifier.r1.c20260627T063039Z.87157.beca0fad9189c0c2463277e9be718521.stderr.redacted.txt
+v2-wave1-C1-D.5-glm-verifier.r1.c20260627T063111Z.87538.35d641ff5e88362fb4b1c152e3b035fe.raw.txt
+v2-wave1-C1-D.5-glm-verifier.r1.c20260627T063111Z.87538.35d641ff5e88362fb4b1c152e3b035fe.stderr.redacted.txt
+v2-wave1-C1-D.5-glm-verifier.r1.c20260627T063133Z.87889.438f0ac3b1b2cf2b4945a9e0f175cfc6.raw.txt
+v2-wave1-C1-D.5-glm-verifier.r1.c20260627T063133Z.87889.438f0ac3b1b2cf2b4945a9e0f175cfc6.stderr.txt
+[0m
+[0m$ [0mls review-board/ | grep -iE 'v2-wave1-c1' | head -60
+v2-wave1-C1-B.1-codex-adversarial.md
+v2-wave1-C1-B.1-dispatch-intent.yaml
+v2-wave1-C1-B.1-dispatch-result.yaml
+v2-wave1-C1-B.1-gemini-alignment.md
+v2-wave1-C1-B.1-glm-peer.md
+v2-wave1-C1-D.2-codex-adversarial.md
+v2-wave1-C1-D.2-codex-adversarial.r1.md
+v2-wave1-C1-D.2-codex-adversarial.r2.md
+v2-wave1-C1-D.2-codex-adversarial.r3.md
+v2-wave1-C1-D.2-codex-adversarial.r4.md
+v2-wave1-C1-D.2-gemini-alignment.md
+v2-wave1-C1-D.2-gemini-alignment.r1.md
+v2-wave1-C1-D.2-gemini-alignment.r4.md
+v2-wave1-C1-D.2-glm-peer.md
+v2-wave1-C1-D.2-glm-peer.r1.md
+v2-wave1-C1-D.2-glm-peer.r2.md
+v2-wave1-C1-D.5-codex-verifier.md
+v2-wave1-C1-D.5-dispatch-intent.yaml
+v2-wave1-C1-D.5-dispatch-result.yaml
+v2-wave1-C1-D.5-gemini-verifier.md
+v2-wave1-C1-D.5-glm-verifier.md
+v2-wave1-C1-dispatch-intent.yaml
+v2-wave1-C1-dispatch-result.yaml
+v2-wave1-C1-receipts.yaml
+[0m
+[0m→ [0mRead review-board/v2-wave1-C1-D.5-glm-verifier.md
+[0m→ [0mRead review-board/v2-wave1-C1-D.5-codex-verifier.md
+[0m→ [0mRead review-board/v2-wave1-C1-B.1-codex-adversarial.md
+[0m
+[0m$ [0mgit status --porcelain; echo "---DIFFSTAT vs origin/main---"; git diff --stat origin/main -- manifest/run-state.ddl.sql manifest/run-state.schema.yaml manifest/run-state.triggers.sql 2>/dev/null | head; echo "---exit:$?---"
+?? manifest/v2-wave1-C1.yaml
+?? review-board/.prompts/v2-wave1-C1-B.1-codex-adversarial.prompt.md
+?? review-board/.prompts/v2-wave1-C1-B.1-codex-adversarial.r1.c20260627T062048Z.72749.aaf85f3a6ba143436a829e09a801aa08.md
+?? review-board/.prompts/v2-wave1-C1-B.1-gemini-alignment.prompt.md
+?? review-board/.prompts/v2-wave1-C1-B.1-gemini-alignment.r1.c20260627T062223Z.77453.2ca49de3ccada7996c524553867514cb.md
+?? review-board/.prompts/v2-wave1-C1-B.1-glm-peer.prompt.md
+?? review-board/.prompts/v2-wave1-C1-B.1-glm-peer.r1.c20260627T062233Z.77927.9a22114584ca5cd8ace584ee4bddab44.md
+?? review-board/.prompts/v2-wave1-C1-D.2-codex-adversarial.prompt.md
+?? review-board/.prompts/v2-wave1-C1-D.2-codex-adversarial.r1.c20260626T223433Z.65040.c2a5da573a147ecc00a8a9d48e38ad27.md
+?? review-board/.prompts/v2-wave1-C1-D.2-codex-adversarial.r1.c20260626T231509Z.29584.ab56c949e4e4d2856d7509cfe738f29a.md
+?? review-board/.prompts/v2-wave1-C1-D.2-codex-adversarial.r1.c20260626T234105Z.77373.71842b298845339d2ffb2f16042cdc5b.md
+?? review-board/.prompts/v2-wave1-C1-D.2-codex-adversarial.r1.c20260627T000344Z.89005.ad5ff9eccfef0ae566afc8ce5b9a1837.md
+?? review-board/.prompts/v2-wave1-C1-D.2-codex-adversarial.r1.c20260627T004241Z.26509.382f3b4b3e94521c3405ca806a9dabc9.md
+?? review-board/.prompts/v2-wave1-C1-D.2-codex-adversarial.r2.c20260626T231335Z.22588.f9aa286b08ba145284eef81702e833e5.md
+?? review-board/.prompts/v2-wave1-C1-D.2-gemini-alignment.prompt.md
+?? review-board/.prompts/v2-wave1-C1-D.2-gemini-alignment.r1.c20260626T223844Z.68557.d4e288b4882f793d60a4daa7ce2a7b75.md
+?? review-board/.prompts/v2-wave1-C1-D.2-gemini-alignment.r1.c20260626T231920Z.54848.9934739cd2d5d6828edbf347454404ad.md
+?? review-board/.prompts/v2-wave1-C1-D.2-gemini-alignment.r1.c20260626T234628Z.79261.8930a0056d874409885d7454f05382a8.md
+?? review-board/.prompts/v2-wave1-C1-D.2-gemini-alignment.r1.c20260627T000801Z.95421.b055d88d80404b98fd485561a82dc1a6.md
+?? review-board/.prompts/v2-wave1-C1-D.2-gemini-alignment.r1.c20260627T004828Z.33793.15442781ae0f2a506f17d89644abec3c.md
+?? review-board/.prompts/v2-wave1-C1-D.2-gemini-alignment.r2.c20260626T231336Z.22705.f70385de6b42b296aa6e7fe3ac16aca2.md
+?? review-board/.prompts/v2-wave1-C1-D.2-glm-peer.prompt.md
+?? review-board/.prompts/v2-wave1-C1-D.2-glm-peer.r1.c20260626T224043Z.69251.297dfd0bc3b1fdcc6a95b5b486d0a34a.md
+?? review-board/.prompts/v2-wave1-C1-D.2-glm-peer.r1.c20260626T232046Z.57468.fd3465ae25cff47ea3fbbc0ac35a1442.md
+?? review-board/.prompts/v2-wave1-C1-D.2-glm-peer.r1.c20260626T234916Z.79728.e05395a0b06f314f8431a8c0f62828a3.md
+?? review-board/.prompts/v2-wave1-C1-D.2-glm-peer.r1.c20260627T000924Z.98103.bd1f73e18e406e0d4c794698fc443320.md
+?? review-board/.prompts/v2-wave1-C1-D.2-glm-peer.r1.c20260627T005055Z.36152.80196d7d2598d8eaa760c8c755e504fe.md
+?? review-board/.prompts/v2-wave1-C1-D.2-glm-peer.r1.c20260627T051023Z.42522.e3af5b6b058a5f3f3e209330099ddf9b.md
+?? review-board/.prompts/v2-wave1-C1-D.2-glm-peer.r1.c20260627T052321Z.59707.6f3bcd50a173204ca42a0fbe48db6727.md
+?? review-board/.prompts/v2-wave1-C1-D.2-glm-peer.r1.c20260627T052540Z.60484.ed571cdd08ea6a81ddb83d6319816647.md
+?? review-board/.prompts/v2-wave1-C1-D.2-glm-peer.r1.c20260627T053016Z.61422.c0c67cc666b7a989a1aecf7382c62627.md
+?? review-board/.prompts/v2-wave1-C1-D.2-glm-peer.r1.c20260627T055646Z.67717.5cdab9f778f6d90c847368c8194c6da7.md
+?? review-board/.prompts/v2-wave1-C1-D.2-glm-peer.r2.c20260626T231338Z.22842.d3e940b8730428756f69e810869ff8db.md
+?? review-board/.prompts/v2-wave1-C1-D.5-codex-verifier.r1.c20260627T051613Z.51384.620fd58e9943775d4a3d10539715ddcd.md
+?? review-board/.prompts/v2-wave1-C1-D.5-codex-verifier.r1.c20260627T062902Z.85142.4e6c66388dbfa738aa55ad0d61fb9a61.md
+?? review-board/.prompts/v2-wave1-C1-D.5-codex.prompt.md
+?? review-board/.prompts/v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T051850Z.55243.cdedcd7b8ff44cd9727ae6e9a2ec4a1a.md
+?? review-board/.prompts/v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T053228Z.61932.fe865f20e8f2b110cb93886f1a1d148b.md
+?? review-board/.prompts/v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T053424Z.62675.296180dfdd68b2f255c10680068c9c73.md
+?? review-board/.prompts/v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T053623Z.63124.3f0205cf0fd533d644b2fa276f71feda.md
+?? review-board/.prompts/v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T062934Z.85682.f0f90cd01f9fe2503cd09c9363bb06ab.md
+?? review-board/.prompts/v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T062943Z.85968.6c98a96f02b5bfab7ec753afc778df50.md
+?? review-board/.prompts/v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T062951Z.86243.776649bbbed1d6caed20f520cd9238dc.md
+?? review-board/.prompts/v2-wave1-C1-D.5-gemini.prompt.md
+?? review-board/.prompts/v2-wave1-C1-D.5-glm-verifier.r1.c20260627T052029Z.59165.bd571e9091837d0a624ab359f21a9d6c.md
+?? review-board/.prompts/v2-wave1-C1-D.5-glm-verifier.r1.c20260627T053758Z.63584.c81c7fa017c02af478d56c2eae6764b8.md
+?? review-board/.prompts/v2-wave1-C1-D.5-glm-verifier.r1.c20260627T054016Z.64211.76013bb607fb5b9177bd629b3cec328d.md
+?? review-board/.prompts/v2-wave1-C1-D.5-glm-verifier.r1.c20260627T054350Z.64813.dd878fb0c18a2a408b61093a6c89773f.md
+?? review-board/.prompts/v2-wave1-C1-D.5-glm-verifier.r1.c20260627T063000Z.86518.e069d116956c3e4d8ef638ffe5ddd429.md
+?? review-board/.prompts/v2-wave1-C1-D.5-glm-verifier.r1.c20260627T063039Z.87157.beca0fad9189c0c2463277e9be718521.md
+?? review-board/.prompts/v2-wave1-C1-D.5-glm-verifier.r1.c20260627T063111Z.87538.35d641ff5e88362fb4b1c152e3b035fe.md
+?? review-board/.prompts/v2-wave1-C1-D.5-glm-verifier.r1.c20260627T063133Z.87889.438f0ac3b1b2cf2b4945a9e0f175cfc6.md
+?? review-board/.prompts/v2-wave1-C1-D.5-glm.prompt.md
+?? review-board/.prompts/v2-wave1-C1-D.5-verifier.prompt.md
+?? review-board/.raw/v2-wave1-C1-B.1-codex-adversarial.r1.c20260627T062048Z.72749.aaf85f3a6ba143436a829e09a801aa08.raw.txt
+?? review-board/.raw/v2-wave1-C1-B.1-codex-adversarial.r1.c20260627T062048Z.72749.aaf85f3a6ba143436a829e09a801aa08.stderr.txt
+?? review-board/.raw/v2-wave1-C1-B.1-gemini-alignment.r1.c20260627T062223Z.77453.2ca49de3ccada7996c524553867514cb.raw.txt
+?? review-board/.raw/v2-wave1-C1-B.1-gemini-alignment.r1.c20260627T062223Z.77453.2ca49de3ccada7996c524553867514cb.stderr.txt
+?? review-board/.raw/v2-wave1-C1-B.1-glm-peer.r1.c20260627T062233Z.77927.9a22114584ca5cd8ace584ee4bddab44.raw.txt
+?? review-board/.raw/v2-wave1-C1-B.1-glm-peer.r1.c20260627T062233Z.77927.9a22114584ca5cd8ace584ee4bddab44.stderr.redacted.txt
+?? review-board/.raw/v2-wave1-C1-D.2-codex-adversarial.r1.c20260626T223433Z.65040.c2a5da573a147ecc00a8a9d48e38ad27.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.2-codex-adversarial.r1.c20260626T223433Z.65040.c2a5da573a147ecc00a8a9d48e38ad27.stderr.txt
+?? review-board/.raw/v2-wave1-C1-D.2-codex-adversarial.r1.c20260626T231509Z.29584.ab56c949e4e4d2856d7509cfe738f29a.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.2-codex-adversarial.r1.c20260626T231509Z.29584.ab56c949e4e4d2856d7509cfe738f29a.stderr.txt
+?? review-board/.raw/v2-wave1-C1-D.2-codex-adversarial.r1.c20260626T234105Z.77373.71842b298845339d2ffb2f16042cdc5b.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.2-codex-adversarial.r1.c20260626T234105Z.77373.71842b298845339d2ffb2f16042cdc5b.stderr.txt
+?? review-board/.raw/v2-wave1-C1-D.2-codex-adversarial.r1.c20260627T000344Z.89005.ad5ff9eccfef0ae566afc8ce5b9a1837.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.2-codex-adversarial.r1.c20260627T000344Z.89005.ad5ff9eccfef0ae566afc8ce5b9a1837.stderr.txt
+?? review-board/.raw/v2-wave1-C1-D.2-codex-adversarial.r1.c20260627T004241Z.26509.382f3b4b3e94521c3405ca806a9dabc9.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.2-codex-adversarial.r1.c20260627T004241Z.26509.382f3b4b3e94521c3405ca806a9dabc9.stderr.txt
+?? review-board/.raw/v2-wave1-C1-D.2-gemini-alignment.r1.c20260626T223844Z.68557.d4e288b4882f793d60a4daa7ce2a7b75.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.2-gemini-alignment.r1.c20260626T223844Z.68557.d4e288b4882f793d60a4daa7ce2a7b75.stderr.txt
+?? review-board/.raw/v2-wave1-C1-D.2-gemini-alignment.r1.c20260626T231920Z.54848.9934739cd2d5d6828edbf347454404ad.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.2-gemini-alignment.r1.c20260626T231920Z.54848.9934739cd2d5d6828edbf347454404ad.stderr.txt
+?? review-board/.raw/v2-wave1-C1-D.2-gemini-alignment.r1.c20260626T234628Z.79261.8930a0056d874409885d7454f05382a8.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.2-gemini-alignment.r1.c20260626T234628Z.79261.8930a0056d874409885d7454f05382a8.stderr.txt
+?? review-board/.raw/v2-wave1-C1-D.2-gemini-alignment.r1.c20260627T000801Z.95421.b055d88d80404b98fd485561a82dc1a6.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.2-gemini-alignment.r1.c20260627T000801Z.95421.b055d88d80404b98fd485561a82dc1a6.stderr.txt
+?? review-board/.raw/v2-wave1-C1-D.2-gemini-alignment.r1.c20260627T004828Z.33793.15442781ae0f2a506f17d89644abec3c.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.2-gemini-alignment.r1.c20260627T004828Z.33793.15442781ae0f2a506f17d89644abec3c.stderr.txt
+?? review-board/.raw/v2-wave1-C1-D.2-glm-peer.r1.c20260626T224043Z.69251.297dfd0bc3b1fdcc6a95b5b486d0a34a.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.2-glm-peer.r1.c20260626T224043Z.69251.297dfd0bc3b1fdcc6a95b5b486d0a34a.stderr.redacted.txt
+?? review-board/.raw/v2-wave1-C1-D.2-glm-peer.r1.c20260626T232046Z.57468.fd3465ae25cff47ea3fbbc0ac35a1442.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.2-glm-peer.r1.c20260626T232046Z.57468.fd3465ae25cff47ea3fbbc0ac35a1442.stderr.redacted.txt
+?? review-board/.raw/v2-wave1-C1-D.2-glm-peer.r1.c20260626T234916Z.79728.e05395a0b06f314f8431a8c0f62828a3.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.2-glm-peer.r1.c20260626T234916Z.79728.e05395a0b06f314f8431a8c0f62828a3.stderr.redacted.txt
+?? review-board/.raw/v2-wave1-C1-D.2-glm-peer.r1.c20260627T000924Z.98103.bd1f73e18e406e0d4c794698fc443320.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.2-glm-peer.r1.c20260627T000924Z.98103.bd1f73e18e406e0d4c794698fc443320.stderr.redacted.txt
+?? review-board/.raw/v2-wave1-C1-D.2-glm-peer.r1.c20260627T005055Z.36152.80196d7d2598d8eaa760c8c755e504fe.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.2-glm-peer.r1.c20260627T005055Z.36152.80196d7d2598d8eaa760c8c755e504fe.stderr.redacted.txt
+?? review-board/.raw/v2-wave1-C1-D.2-glm-peer.r1.c20260627T051023Z.42522.e3af5b6b058a5f3f3e209330099ddf9b.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.2-glm-peer.r1.c20260627T051023Z.42522.e3af5b6b058a5f3f3e209330099ddf9b.stderr.redacted.txt
+?? review-board/.raw/v2-wave1-C1-D.2-glm-peer.r1.c20260627T052321Z.59707.6f3bcd50a173204ca42a0fbe48db6727.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.2-glm-peer.r1.c20260627T052321Z.59707.6f3bcd50a173204ca42a0fbe48db6727.stderr.redacted.txt
+?? review-board/.raw/v2-wave1-C1-D.2-glm-peer.r1.c20260627T052540Z.60484.ed571cdd08ea6a81ddb83d6319816647.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.2-glm-peer.r1.c20260627T052540Z.60484.ed571cdd08ea6a81ddb83d6319816647.stderr.redacted.txt
+?? review-board/.raw/v2-wave1-C1-D.2-glm-peer.r1.c20260627T053016Z.61422.c0c67cc666b7a989a1aecf7382c62627.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.2-glm-peer.r1.c20260627T053016Z.61422.c0c67cc666b7a989a1aecf7382c62627.stderr.redacted.txt
+?? review-board/.raw/v2-wave1-C1-D.2-glm-peer.r1.c20260627T055646Z.67717.5cdab9f778f6d90c847368c8194c6da7.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.2-glm-peer.r1.c20260627T055646Z.67717.5cdab9f778f6d90c847368c8194c6da7.stderr.redacted.txt
+?? review-board/.raw/v2-wave1-C1-D.5-codex-verifier.r1.c20260627T051613Z.51384.620fd58e9943775d4a3d10539715ddcd.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.5-codex-verifier.r1.c20260627T051613Z.51384.620fd58e9943775d4a3d10539715ddcd.stderr.txt
+?? review-board/.raw/v2-wave1-C1-D.5-codex-verifier.r1.c20260627T062902Z.85142.4e6c66388dbfa738aa55ad0d61fb9a61.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.5-codex-verifier.r1.c20260627T062902Z.85142.4e6c66388dbfa738aa55ad0d61fb9a61.stderr.txt
+?? review-board/.raw/v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T051850Z.55243.cdedcd7b8ff44cd9727ae6e9a2ec4a1a.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T051850Z.55243.cdedcd7b8ff44cd9727ae6e9a2ec4a1a.stderr.txt
+?? review-board/.raw/v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T053228Z.61932.fe865f20e8f2b110cb93886f1a1d148b.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T053228Z.61932.fe865f20e8f2b110cb93886f1a1d148b.stderr.txt
+?? review-board/.raw/v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T053424Z.62675.296180dfdd68b2f255c10680068c9c73.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T053424Z.62675.296180dfdd68b2f255c10680068c9c73.stderr.txt
+?? review-board/.raw/v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T053623Z.63124.3f0205cf0fd533d644b2fa276f71feda.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T053623Z.63124.3f0205cf0fd533d644b2fa276f71feda.stderr.txt
+?? review-board/.raw/v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T062934Z.85682.f0f90cd01f9fe2503cd09c9363bb06ab.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T062934Z.85682.f0f90cd01f9fe2503cd09c9363bb06ab.stderr.txt
+?? review-board/.raw/v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T062943Z.85968.6c98a96f02b5bfab7ec753afc778df50.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T062943Z.85968.6c98a96f02b5bfab7ec753afc778df50.stderr.txt
+?? review-board/.raw/v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T062951Z.86243.776649bbbed1d6caed20f520cd9238dc.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.5-gemini-verifier.r1.c20260627T062951Z.86243.776649bbbed1d6caed20f520cd9238dc.stderr.txt
+?? review-board/.raw/v2-wave1-C1-D.5-glm-verifier.r1.c20260627T052029Z.59165.bd571e9091837d0a624ab359f21a9d6c.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.5-glm-verifier.r1.c20260627T052029Z.59165.bd571e9091837d0a624ab359f21a9d6c.stderr.redacted.txt
+?? review-board/.raw/v2-wave1-C1-D.5-glm-verifier.r1.c20260627T053758Z.63584.c81c7fa017c02af478d56c2eae6764b8.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.5-glm-verifier.r1.c20260627T053758Z.63584.c81c7fa017c02af478d56c2eae6764b8.stderr.redacted.txt
+?? review-board/.raw/v2-wave1-C1-D.5-glm-verifier.r1.c20260627T054016Z.64211.76013bb607fb5b9177bd629b3cec328d.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.5-glm-verifier.r1.c20260627T054016Z.64211.76013bb607fb5b9177bd629b3cec328d.stderr.redacted.txt
+?? review-board/.raw/v2-wave1-C1-D.5-glm-verifier.r1.c20260627T054350Z.64813.dd878fb0c18a2a408b61093a6c89773f.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.5-glm-verifier.r1.c20260627T054350Z.64813.dd878fb0c18a2a408b61093a6c89773f.stderr.redacted.txt
+?? review-board/.raw/v2-wave1-C1-D.5-glm-verifier.r1.c20260627T063000Z.86518.e069d116956c3e4d8ef638ffe5ddd429.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.5-glm-verifier.r1.c20260627T063000Z.86518.e069d116956c3e4d8ef638ffe5ddd429.stderr.redacted.txt
+?? review-board/.raw/v2-wave1-C1-D.5-glm-verifier.r1.c20260627T063039Z.87157.beca0fad9189c0c2463277e9be718521.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.5-glm-verifier.r1.c20260627T063039Z.87157.beca0fad9189c0c2463277e9be718521.stderr.redacted.txt
+?? review-board/.raw/v2-wave1-C1-D.5-glm-verifier.r1.c20260627T063111Z.87538.35d641ff5e88362fb4b1c152e3b035fe.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.5-glm-verifier.r1.c20260627T063111Z.87538.35d641ff5e88362fb4b1c152e3b035fe.stderr.redacted.txt
+?? review-board/.raw/v2-wave1-C1-D.5-glm-verifier.r1.c20260627T063133Z.87889.438f0ac3b1b2cf2b4945a9e0f175cfc6.raw.txt
+?? review-board/.raw/v2-wave1-C1-D.5-glm-verifier.r1.c20260627T063133Z.87889.438f0ac3b1b2cf2b4945a9e0f175cfc6.stderr.txt
+?? review-board/.route-attestation/
+?? review-board/v2-wave1-C1-B.1-codex-adversarial.md
+?? review-board/v2-wave1-C1-B.1-dispatch-intent.yaml
+?? review-board/v2-wave1-C1-B.1-dispatch-result.yaml
+?? review-board/v2-wave1-C1-B.1-gemini-alignment.md
+?? review-board/v2-wave1-C1-B.1-glm-peer.md
+?? review-board/v2-wave1-C1-D.2-codex-adversarial.md
+?? review-board/v2-wave1-C1-D.2-codex-adversarial.r1.md
+?? review-board/v2-wave1-C1-D.2-codex-adversarial.r2.md
+?? review-board/v2-wave1-C1-D.2-codex-adversarial.r3.md
+?? review-board/v2-wave1-C1-D.2-codex-adversarial.r4.md
+?? review-board/v2-wave1-C1-D.2-gemini-alignment.md
+?? review-board/v2-wave1-C1-D.2-gemini-alignment.r1.md
+?? review-board/v2-wave1-C1-D.2-gemini-alignment.r4.md
+?? review-board/v2-wave1-C1-D.2-glm-peer.md
+?? review-board/v2-wave1-C1-D.2-glm-peer.r1.md
+?? review-board/v2-wave1-C1-D.2-glm-peer.r2.md
+?? review-board/v2-wave1-C1-D.5-codex-verifier.md
+?? review-board/v2-wave1-C1-D.5-dispatch-intent.yaml
+?? review-board/v2-wave1-C1-D.5-dispatch-result.yaml
+?? review-board/v2-wave1-C1-D.5-gemini-verifier.md
+?? review-board/v2-wave1-C1-D.5-glm-verifier.md
+?? review-board/v2-wave1-C1-dispatch-intent.yaml
+?? review-board/v2-wave1-C1-dispatch-result.yaml
+?? review-board/v2-wave1-C1-receipts.yaml
+?? review/
+---DIFFSTAT vs origin/main---
+ manifest/run-state.triggers.sql | 242 ++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 242 insertions(+)
+---exit:0---
+[0m
+[0m$ [0mpython3 examples/v2-wave1-c1-run-state-store-fixture.py >/dev/null 2>&1; echo "fixture exit=$?"; bash scripts/verify-run-state.sh >/dev/null 2>&1; echo "verify-run-state exit=$?"
+fixture exit=0
+verify-run-state exit=0
+[0m
+[0m$ [0mecho "= DDL/SCHEMA (frozen W0) vs HEAD ="; git diff --exit-code --stat -- manifest/run-state.ddl.sql manifest/run-state.schema.yaml; echo "ddl/schema diff-exit=$?"; echo "= TRIGGERS (Wave-1 addition) line count ="; wc -l manifest/run-state.triggers.sql
+= DDL/SCHEMA (frozen W0) vs HEAD =
+ddl/schema diff-exit=0
+= TRIGGERS (Wave-1 addition) line count =
+     242 manifest/run-state.triggers.sql
+[0m
+[0m← [0mWrite review-board/v2-wave1-C1-D.5-glm-verifier.md
+Wrote file successfully.
+[0m
+[0m$ [0mecho "= frontmatter keys ="; sed -n '2,7p' review-board/v2-wave1-C1-D.5-glm-verifier.md; echo "= verdict block ="; awk '/^## Verdict$/{f=1} f' review-board/v2-wave1-C1-D.5-glm-verifier.md
+= frontmatter keys =
+phase: D.5
+role: verifier
+family: glm
+deliverable_id: v2-wave1-c1
+status: completed
+evidence_mode: direct-run
+= verdict block =
+## Verdict
+
+Approve
+[0m

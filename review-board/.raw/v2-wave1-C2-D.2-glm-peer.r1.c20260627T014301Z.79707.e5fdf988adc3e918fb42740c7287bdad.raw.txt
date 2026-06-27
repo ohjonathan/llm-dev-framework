@@ -1,0 +1,26 @@
+I'll start by exploring the worktree structure and reading the relevant files in parallel.
+Let me read all the key files in parallel.
+Now let me read the fixtures and spec in parallel.
+Now let me read the manifest fixtures, schema, and spec in parallel.
+Now let me read the frozen schema and the spec, and check git log for context.
+Let me read the spec file and check git history in parallel.
+Now let me check the referenced fixtures exist and run the gate help, plus examine git log for the C2 deliverable context.
+Let me check dependencies and run the gate help and both fixtures in parallel.
+The coverage gate fixture passes all 6 cases. Now the Falsifier B fixture, plus a diagnostic run to understand the drift manifest's actual failure path.
+Both fixtures pass. Now let me capture the actual denial messages for the drift and other cases to verify which code path denies each — this tests whether the messaging is actionable.
+Interesting — the drift manifest denies on the self-asserted `coverage_complete: false` *before* the live diff is recomputed. This means the drift fixture does not actually exercise the §4 derive-never-trust path. Let me verify the gate's §4 recompute correctly catches drift on a manifest that *asserts* `true`+`quiet:true` over a stale real tree (the strongest derive-never-trust negative case).
+Now let me build a "lying" manifest (asserts `coverage_complete:true` + `quiet:true` with honest digests over the stale tree) and confirm the gate recomputes the diff and denies at §4 — proving derive-never-trust works even though no committed fixture covers it.
+The parse error is because I omitted the `path_coverage:` key header before the list. Let me fix and re-run.
+The gate's §4 derive-never-trust path works correctly — a lying `coverage_complete:true`+`quiet:true` over a stale real tree is caught by recomputation. Let me run the two regression fixtures (B1–B5 blockers) to see which negative paths the committed suite actually covers.
+Both regression suites pass, covering B1–B5. Let me confirm where review verdicts are conventionally written so I place the artifact correctly.
+Let me check the frontmatter convention used in an existing peer review artifact to match repo style.
+I have everything I need. I verified both fixtures pass, the B1–B5 regression suites pass, the additive separation and Falsifier-B byte-identity hold, and I independently confirmed the §4 derive-never-trust path works. The one completeness gap: no committed fixture exercises the derive-never-trust *negative* (a `coverage_complete:true`+`quiet:true` record over a stale drifted real tree caught by recomputation). Let me write the verdict artifact.
+Verdict written to `review-board/v2-wave1-c2-D.2-glm-peer.md`.
+
+**Request changes** — narrow, evidence-only.
+
+- Gate design is sound; I verified it by direct run. All committed fixtures pass: the 6-case gate fixture, Falsifier-B (strict_p3_core byte-identical v1↔v2), and the B1–B5 regression suites.
+- Additive separation is clean: `coverage_gate` runs first, `coverage_rc==1` denies regardless of `strict_p3_core`, `==3` (no manifest) falls through to the unchanged pre-C2 path.
+- Derive-never-trust is genuinely implemented (closure = recomputed `git diff`, not the manifest boolean). I confirmed the §4 path catches a *lying* `coverage_complete:true`+`quiet:true` record over a stale drifted real tree (denied at `verify-d6-gate.sh:1059-1062`).
+
+**Blocking item (RC-1):** no committed fixture exercises the derive-never-trust *negative* — every committed "deny" case asserts `coverage_complete:false` and denies at the self-asserted-bit check (`:607-610`) before the diff is ever recomputed. The drift fixture's narrative claims the engine derives false, but it actually fails-closed on the self-asserted boolean (RC-2). Fix: add one committed fixture asserting `true`+`quiet:true` with honest digests over a populated real tree that differs from HEAD. No gate-logic rework required.

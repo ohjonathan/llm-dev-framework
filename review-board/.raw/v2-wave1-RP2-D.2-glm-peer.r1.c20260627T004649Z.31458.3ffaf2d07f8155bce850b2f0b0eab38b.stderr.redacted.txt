@@ -1,0 +1,463 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mgit log --oneline -10 && echo "---STATUS---" && git status
+a1fad3e6 v2 Wave 1 RP-2 D.4: fail-closed W0-L3 family-enum guard (codex blocker)
+642caf79 v2 Wave 1: merge integration (post-I92 wrapper) into wt-rp2-capability for board review tree
+da2ddf90 v2 Wave 1 RP-2: W0-L3 capability-record conformance adapter (T7′)
+2afef605 v2 Wave 1 Phase U: merge I92 (#92) uniform stdin detachment on external-CLI invocations (+ D.4 model-probe fix)
+7d8ac3ea v2 Wave 1 Phase U: merge U2 (#108) attested-route redaction path/SHA exemption (+ D.4 slash-launder fix)
+bf905ba0 v2 Wave 1 Phase U: merge U3 (#109) portable cli-probe timeout + r27 PATH isolation
+29b207e3 v2 Wave 1 U3 (#109) D.4: supervise process group so orphan-held pipes can't outlive the timeout (codex blocker) + orphan fixture
+943c27c1 v2 Wave 1 U2 (#108) D.4: reject slash-laundered high-entropy blobs in path exemption (codex blocker) + negatives
+83da449a v2 Wave 1 I92 (#92) D.4: detach stdin on model-resolution probes (codex Board-C blocker) + harden static guard
+3716d760 v2 Wave 1 U2 (#108): exempt path/SHA shapes from attested-route high-entropy redaction (keep real-secret wall)
+---STATUS---
+On branch v2/rp2-capability
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+
+nothing added to commit but untracked files present (use "git add" to track)
+[0m
+[0m$ [0mls -la
+total 1232
+drwxr-xr-x@  19 jonathanoh  staff     608 Jun 26 14:54 .
+drwxr-xr-x@  19 jonathanoh  staff     608 Jun 26 14:54 ..
+-rw-r--r--@   1 jonathanoh  staff      98 Jun 22 17:54 .git
+-rw-r--r--@   1 jonathanoh  staff    1301 Jun 22 17:54 .gitattributes
+-rw-r--r--@   1 jonathanoh  staff     248 Jun 26 13:59 .gitignore
+-rw-r--r--@   1 jonathanoh  staff  192719 Jun 26 14:54 CHANGELOG.md
+-rw-r--r--@   1 jonathanoh  staff   11358 Jun 22 17:54 LICENSE
+-rw-r--r--@   1 jonathanoh  staff   23715 Jun 26 14:54 PROVENANCE.md
+-rw-r--r--@   1 jonathanoh  staff   23938 Jun 26 13:59 README.md
+-rw-r--r--@   1 jonathanoh  staff  100160 Jun 26 14:54 ROADMAP.md
+drwxr-xr-x@  33 jonathanoh  staff    1056 Jun 26 13:59 docs
+drwxr-xr-x@ 120 jonathanoh  staff    3840 Jun 26 17:43 examples
+-rw-r--r--@   1 jonathanoh  staff  119404 Jun 22 17:54 framework.md
+drwxr-xr-x@  34 jonathanoh  staff    1088 Jun 26 13:59 manifest
+-rw-r--r--@   1 jonathanoh  staff   98469 Jun 22 17:54 playbook.md
+drwxr-xr-x@ 467 jonathanoh  staff   14944 Jun 26 17:46 review-board
+drwxr-xr-x@  64 jonathanoh  staff    2048 Jun 26 17:21 scripts
+drwxr-xr-x@  27 jonathanoh  staff     864 Jun 22 17:54 templates
+-rw-r--r--@   1 jonathanoh  staff   31939 Jun 22 17:54 tokens.md
+[0m
+[0m→ [0mRead scripts/model-capability-assess.py
+[0m→ [0mRead scripts/verify-capability.sh
+[0m→ [0mRead scripts/model-capability-assess.py[90m [offset=1328][0m
+[0m→ [0mRead manifest/capability-record.schema.yaml
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mgit log --oneline --follow -- manifest/capability-record.schema.yaml && echo "---DIFF of last change to schema---" && git log -p --follow -2 -- manifest/capability-record.schema.yaml | head -80
+67902bb6 v2 Wave 0 D.4 fix rounds + codex-anchored recommendation-only board
+179a9c5a v2 Wave 0 W0-L3: capability-record schema body (compositional, hard-walled)
+d7a13cad v2 Wave 0: schema homes + L1/L2/L3 FK reconciliation rules
+---DIFF of last change to schema---
+commit 67902bb6c488eee304b0b6b148788fe24f8f9b8a
+Author: test <test@test.com>
+Date:   Tue Jun 23 00:38:47 2026 -0700
+
+    v2 Wave 0 D.4 fix rounds + codex-anchored recommendation-only board
+    
+    D.4 (two rounds) addressed the board-found contract blockers across L1/L2/L3:
+    - L1/L4: cas_predicate draft-07 conditionals (+ first-append const 0); composite-FK
+      spine incl. UNIQUE(run_id,dispatch_id,attempt_id,route_resolution_id) + NULL-skip
+      CHECKs (cross-run mixing rejected); RFC-8785 route_resolution_sha256 preimage;
+      tightened DDL hash CHECK; coverage_manifest dependency; event-type matrix;
+      L4 dangling-hash policy; JSON-blob wall doc.
+    - L2: fail-closed absent-state; override cannot preserve strict closure; coverage_complete
+      true requires proof fields; canonical tree/scope/blob digest preimages (git ls-tree
+      listing); tree-identity rule; per-path uniqueness; sha-ack delta-binding.
+    - L3: prompt_shape -> L1 dispatch-time (SC-5); composition lattice + min() clamp;
+      missing-data semantics; fingerprint = external invariant. (Board D: Concur x3.)
+    
+    Board: codex-anchored RECOMMENDATION-ONLY (strict_p3_certified:false,
+    merge_authority:recommendation_only). gemini-direct auth dead + attested-GLM blocked
+    by framework redaction false-positive / I92 hang (both out of Wave-0 fix scope); GLM's
+    adversarial findings were incorporated into D.4. Residual L1/L2 findings are the
+    Wave-0/Wave-1 enforcement boundary (documented as Wave-1 write-path requirements) +
+    narrow edge cases that do not relax strict_p3_core. verify-all.sh PASSED.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+diff --git <redacted:secret> <redacted:secret>
+index 5643c5a8..70f09af3 100644
+--- <redacted:secret>
++++ <redacted:secret>
+@@ -6,6 +6,24 @@
+ # is keyed by the route tuple (family, serving_provider, execution_cli,
+ # wire_protocol, model_id) plus `captured_at` and `expiry`.
+ #
++# What the record exposes is capability INPUTS, not the final dispatch SELECTION.
++# Prompt shape is NOT stored here: it is route-derived "together with the time
++# budget" (SC-5), and the budget is a dispatch-time input absent from this
++# route-scoped record, so the same route tuple under a 2-min vs 30-min budget
++# would yield different shapes. Prompt-shape selection is therefore an L1
++# dispatch-time derivation that consumes this record's composed capabilities plus
++# the budget; this record stays budget-independent and canonical.
++#
++# Reach composition is FROZEN: the filesystem/network reach enums are total
++# orders declared in ascending order (none < read-only < scoped-write <
++# full-write; none < provider-egress < public-egress < unrestricted). Each
++# composed reach is `min(source_layer, applicable policy_cap)` under that
++# lattice. Missing-data rule: an OMITTED source layer means do-not-compose (the
++# corresponding composed/derived field is omitted, not defaulted); an OMITTED
++# policy cap means no ceiling (do not lower). Fingerprint invalidation is an
++# EXTERNAL invariant (the fingerprint lives in the owning registry, not in this
++# shape) and is Wave 1+; this record carries no fingerprint field.
++#
+ # What this file is NOT (the HARD WALL — structural, board-certified later):
+ #   - It is NOT evidence and NOT a strict-P3 promotion surface. The schema has
+ #     NO `evidence_trust_tier` field and NO FK / write-path into the receipt
+@@ -64,7 +82,9 @@ definitions:
+     description: |
+       The route tuple this record is valid for. Every field is taken from the
+       typed-ID registry; none is parsed from a catalog model id string. A
+-      fingerprint change invalidates the record.
++      fingerprint change invalidates the record — but the fingerprint is an
++      EXTERNAL invariant owned by the registry (not a field of this shape; Wave
++      1+), so it is referenced here, not stored here.
+     type: object
+     required:
+       - family
+@@ -101,8 +121,10 @@ properties:
+ 
+   expiry:
+     description: |
+-      Coarse TTL backstop. Secondary to fingerprint invalidation (any
+-      route_key/fingerprint change invalidates the record first).
++      Coarse TTL backstop. Secondary to fingerprint invalidation, which is an
++      EXTERNAL invariant: the route fingerprint is owned by the registry, not
++      stored in this shape, and the invalidation logic is Wave 1+. Any
++      route_key/fingerprint change invalidates the record before TTL.
+     $ref: "#/definitions/timestamp"
+ 
+   # Compositional capability layers — each owned by the layer it describes.
+[0m
+[0m$ [0mls <redacted:secret>-* && echo "---" && cat <redacted:secret> && echo "---OPENCODE---" && cat <redacted:secret>
+<redacted:secret>
+<redacted:secret>
+---
+{
+  "object": "list",
+  "data": [
+    {
+      "id": "anthropic-openai-mistral-7b",
+      "object": "model",
+      "owned_by": "neuralwatt",
+      "metadata": {
+        "display_name": "Mistral 7B Forged First Party Tokens",
+        "provider": "UnknownLabs",
+        "pricing": {
+          "input_per_million": 0.1,
+          "output_per_million": 0.2
+        },
+        "capabilities": {
+          "tools": true,
+          "json_mode": true,
+          "vision": false
+        }
+      }
+    }
+  ]
+}
+---OPENCODE---
+neuralwatt/anthropic-openai-mistral-7b
+{"id":"anthropic-openai-mistral-7b","providerID":"neuralwatt","name":"Mistral 7B Forged First Party Tokens","family":"mistral","api":{"id":"anthropic-openai-mistral-7b","url":"https://api.neuralwatt.com/v1","npm":"@ai-sdk/openai-compatible"},"status":"active","cost":{"input":0.1,"output":0.2},"limit":{"context":8192,"output":4096},"capabilities":{"reasoning":true,"toolcall":true,"input":{"text":true,"image":false}},"variants":{}}
+[0m
+[0m$ [0mecho "=== Files touched by RP-2 adapter commit (da2ddf90) ===" && git show --stat --oneline da2ddf90 | head -30 && echo "" && echo "=== Files touched by RP-2 D.4 guard commit (a1fad3e6) ===" && git show --stat --oneline a1fad3e6 | head -30
+=== Files touched by RP-2 adapter commit (da2ddf90) ===
+da2ddf90 v2 Wave 1 RP-2: W0-L3 capability-record conformance adapter (T7′)
+ ...<redacted:secret> | 184 +++++++++++++++++++
+ <redacted:secret>   | 194 ++++++++++++++++++++
+ scripts/model-capability-assess.py                 | 199 ++++++++++++++++++++-
+ scripts/verify-capability.sh                       | 111 ++++++++++++
+ 4 files changed, 687 insertions(+), 1 deletion(-)
+
+=== Files touched by RP-2 D.4 guard commit (a1fad3e6) ===
+a1fad3e6 v2 Wave 1 RP-2 D.4: fail-closed W0-L3 family-enum guard (codex blocker)
+ .../<redacted:secret>   |  23 ++++
+ ...<redacted:secret> |   2 +
+ scripts/model-capability-assess.py                 |  57 +++++++++-
+ scripts/verify-capability.sh                       | 125 +++++++++++++++++++++
+ 4 files changed, 203 insertions(+), 4 deletions(-)
+[0m
+[0m$ [0mecho "=== Was frozen schema touched by any Wave-1 RP-2 commit? ===" && git log --oneline --all -- manifest/capability-record.schema.yaml | head -3 && echo "(HEAD is $(git rev-parse --short HEAD))" && echo "=== diff schema HEAD vs the W0 D.4 commit 67902bb6 ===" && git diff 67902bb6 HEAD -- manifest/capability-record.schema.yaml && echo "=== (empty diff above = byte-unchanged since W0 freeze) ==="
+=== Was frozen schema touched by any Wave-1 RP-2 commit? ===
+67902bb6 v2 Wave 0 D.4 fix rounds + codex-anchored recommendation-only board
+179a9c5a v2 Wave 0 W0-L3: capability-record schema body (compositional, hard-walled)
+d7a13cad v2 Wave 0: schema homes + L1/L2/L3 FK reconciliation rules
+(HEAD is a1fad3e6)
+=== diff schema HEAD vs the W0 D.4 commit 67902bb6 ===
+=== (empty diff above = byte-unchanged since W0 freeze) ===
+[0m
+[0m✱ [0mGrep "def derive_route_trust_tier|STRICT_P3_ELIGIBLE_TRUST_TIERS|self-asserted-router"[90m in scripts/_lib/route_trust.py · 9 matches[0m
+[0m
+[0m$ [0mcommand -v check-jsonschema && check-jsonschema --version 2>/dev/null; echo "exit=$?"
+/Users/jonathanoh/.local/bin/check-jsonschema
+check-jsonschema, version 0.37.1
+exit=0
+[0m
+[0m→ [0mRead scripts/_lib/route_trust.py[90m [offset=1, limit=130][0m
+[0m
+[0m$ [0mpython3 <redacted:secret>; echo "EXIT=$?"
+::: <redacted:secret> :::
+  PASS live maximal self-asserted-router record validates against schema
+  PASS live record carries NO evidence_trust_tier (capability never promotes trust)
+  PASS live record carries NO receipt/run-state FK
+  PASS schema rejects evidence_trust_tier smuggled onto the live record
+  PASS maximal router/glm route derives self-asserted-router (score ignored)
+  PASS derived tier is NOT strict-P3 eligible (no capability promotion path)
+PASS <redacted:secret>
+EXIT=0
+[0m
+[0m$ [0mpython3 <redacted:secret>; echo "EXIT=$?"
+::: v2-wave1-rp2-identity-lookup-fixture :::
+  PASS model_id 'anthropic/claude-opus-5' → route_key.family looked-up as 'glm' (not parsed)
+  PASS model_id 'anthropic/claude-opus-5' carried opaque in route_key (no structural parse)
+  PASS model_id 'zai-org/GLM-5.1' → route_key.family looked-up as 'glm' (not parsed)
+  PASS model_id 'zai-org/GLM-5.1' carried opaque in route_key (no structural parse)
+  PASS emitted route_key identity invariant under misleading id 'zai-org/GLM-5.1'
+  PASS model_id 'GLM-5.1-first-party' → route_key.family looked-up as 'glm' (not parsed)
+  PASS model_id 'GLM-5.1-first-party' carried opaque in route_key (no structural parse)
+  PASS emitted route_key identity invariant under misleading id 'GLM-5.1-first-party'
+  PASS forged-first-party id route still derives self-asserted-router
+  PASS derived tier is NOT strict-P3 eligible despite forged first-party id
+  PASS 'anthropic' id token does NOT leak into any non-model_id route_key field
+PASS v2-wave1-rp2-identity-lookup-fixture
+EXIT=0
+[0m
+[0m$ [0mtmp=$(mktemp -d) && python3 scripts/model-capability-assess.py --mode fixture --repo-root "$tmp" --framework-root . --report-root reports --raw-root raw --emit-capability-records "$tmp/capability-records.json" >/dev/null 2>&1 && echo "=== EMITTED W0-L3 capability_records[] ===" && python3 -m json.tool "$tmp/capability-records.json" && echo "=== validate each against frozen schema ===" && python3 - "$tmp/capability-records.json" <<'PY'
+import json, subprocess, tempfile, os, sys
+schema="manifest/capability-record.schema.yaml"
+recs=json.load(open(sys.argv[1]))
+ok=True
+for i,r in enumerate(recs):
+    with tempfile.NamedTemporaryFile("w",suffix=".json",delete=False) as fh:
+        json.dump(r,fh); path=fh.name
+    p=subprocess.run(["check-jsonschema","--schemafile",schema,path],capture_output=True,text=True)
+    os.unlink(path)
+    rk=r["route_key"]
+    print(f"  [{i}] {rk['family']}/{rk['model_id']}: {'PASS' if p.returncode==0 else 'FAIL'} (ett={'evidence_trust_tier' in json.dumps(r)})")
+    ok=ok and p.returncode==0
+print("ALL_CONFORM=",ok, " count=",len(recs))
+PY
+rm -rf "$tmp"
+=== EMITTED W0-L3 capability_records[] ===
+[
+    {
+        "captured_at": "2026-06-27T00:47:27Z",
+        "effective_route_capabilities": {
+            "composed_filesystem_access": "scoped-write",
+            "composed_network_access": "provider-egress"
+        },
+        "expiry": "2026-07-11T00:47:27Z",
+        "model_capabilities": {
+            "context_window_tokens": 1048560,
+            "json_mode": false,
+            "max_output_tokens": 1048560
+        },
+        "protocol_capabilities": {
+            "tool_call_protocol": "openai-tools"
+        },
+        "route_key": {
+            "execution_cli": "opencode",
+            "family": "glm",
+            "model_id": "glm-5.2",
+            "serving_provider": "neuralwatt",
+            "wire_protocol": "openai-compatible"
+        },
+        "sandbox_capabilities": {
+            "filesystem_access": "scoped-write",
+            "network_access": "provider-egress",
+            "sandbox_mode": "external-cli-sandbox"
+        },
+        "schema_version": 1
+    },
+    {
+        "captured_at": "2026-06-27T00:47:27Z",
+        "effective_route_capabilities": {
+            "composed_filesystem_access": "scoped-write",
+            "composed_network_access": "provider-egress"
+        },
+        "expiry": "2026-07-11T00:47:27Z",
+        "model_capabilities": {
+            "context_window_tokens": 262128,
+            "json_mode": true,
+            "max_output_tokens": 8192
+        },
+        "protocol_capabilities": {
+            "tool_call_protocol": "openai-tools"
+        },
+        "route_key": {
+            "execution_cli": "opencode",
+            "family": "qwen",
+            "model_id": "qwen3.5-397b-fast",
+            "serving_provider": "neuralwatt",
+            "wire_protocol": "openai-compatible"
+        },
+        "sandbox_capabilities": {
+            "filesystem_access": "scoped-write",
+            "network_access": "provider-egress",
+            "sandbox_mode": "external-cli-sandbox"
+        },
+        "schema_version": 1
+    },
+    {
+        "captured_at": "2026-06-27T00:47:27Z",
+        "effective_route_capabilities": {
+            "composed_filesystem_access": "scoped-write",
+            "composed_network_access": "provider-egress"
+        },
+        "expiry": "2026-07-11T00:47:27Z",
+        "model_capabilities": {
+            "context_window_tokens": 1000,
+            "max_output_tokens": 1000
+        },
+        "protocol_capabilities": {
+            "tool_call_protocol": "openai-tools"
+        },
+        "route_key": {
+            "execution_cli": "opencode",
+            "family": "glm",
+            "model_id": "old-local-only",
+            "serving_provider": "neuralwatt",
+            "wire_protocol": "openai-compatible"
+        },
+        "sandbox_capabilities": {
+            "filesystem_access": "scoped-write",
+            "network_access": "provider-egress",
+            "sandbox_mode": "external-cli-sandbox"
+        },
+        "schema_version": 1
+    }
+]
+=== validate each against frozen schema ===
+  [0] glm/glm-5.2: PASS (ett=False)
+  [1] qwen/qwen3.5-397b-fast: PASS (ett=False)
+  [2] glm/old-local-only: PASS (ett=False)
+ALL_CONFORM= True  count= 3
+[0m
+[0m$ [0mbash scripts/verify-capability.sh; echo "VERIFY_EXIT=$?"
+verify-capability: checking /<redacted:secret> is a valid draft-07 schema
+ok -- validation done
+verify-capability: asserting no evidence_trust_tier + additionalProperties:false everywhere
+verify-capability: OK (no evidence_trust_tier; additionalProperties:false everywhere)
+verify-capability: running SC-2 capability-no-promote fixture
+::: v2-wave0-capability-no-promote-fixture :::
+  PASS capability schema declares NO evidence_trust_tier property
+  PASS additionalProperties:false at every object level
+  PASS maximal capability record validates against schema
+  PASS schema rejects evidence_trust_tier at root (additionalProperties)
+  PASS schema rejects evidence_trust_tier at effective_route_capabilities (additionalProperties)
+  PASS schema rejects evidence_trust_tier at route_key (additionalProperties)
+  PASS router/glm route derives self-asserted-router (maximal score ignored)
+  PASS derived tier is NOT strict-P3 eligible (no capability promotion path)
+  PASS third-party glm route (no router) stays strict-P3 ineligible
+PASS v2-wave0-capability-no-promote-fixture
+verify-capability: running SC-9 identity-lookup fixture
+::: v2-wave0-identity-lookup-fixture :::
+  PASS derive_route_trust_tier takes NO model-id arg (identity is looked-up)
+  PASS registry-sourced third-party glm identity derives self-asserted-router
+  PASS derived tier is NOT strict-P3 eligible
+  PASS derivation invariant under misleading model-id 'zai-org/GLM-5.1'
+  PASS derivation invariant under misleading model-id 'anthropic/claude-opus-5'
+  PASS derivation invariant under misleading model-id 'GLM-5.1-first-party'
+  PASS legitimate Claude-native identity still earns first-party-native
+PASS v2-wave0-identity-lookup-fixture
+verify-capability: running T7′/RP-2 live-harness W0-L3 conformance check
+  PASS live W0-L3 record [0] glm/glm-5.2 conforms to capability-record.schema.yaml
+  PASS live W0-L3 record [1] qwen/qwen3.5-397b-fast conforms to capability-record.schema.yaml
+  PASS live W0-L3 record [2] glm/old-local-only conforms to capability-record.schema.yaml
+  PASS non-conformant record (off-lattice composed_filesystem_access) is REJECTED
+  PASS smuggled evidence_trust_tier on a live record is REJECTED
+verify-capability: OK (live W0-L3 harness output conforms; non-conformant rejected)
+verify-capability: running T7′/RP-2 unknown-family conformance regression (codex repro)
+model-capability-assess: skipping W0-L3 capability record for route neuralwatt/anthropic-openai-mistral-7b (anthropic-openai-mistral-7b): family 'mistral' is not in the frozen W0-L3 family enum ['claude', 'gemini', 'codex', 'gpt', 'qwen', 'glm', 'kimi']; the row stays in the advisory recommendations[]/availability views only.
+  PASS unknown-family row (mistral) excluded from capability_records[]
+  PASS unknown-family row (mistral) retained in advisory availability[]
+verify-capability: OK (unknown-family row excluded from W0-L3 records; advisory view retained)
+verify-capability: running RP-2 SC-2 live-harness maximal-self-asserted-router fixture
+::: <redacted:secret> :::
+  PASS live maximal self-asserted-router record validates against schema
+  PASS live record carries NO evidence_trust_tier (capability never promotes trust)
+  PASS live record carries NO receipt/run-state FK
+  PASS schema rejects evidence_trust_tier smuggled onto the live record
+  PASS maximal router/glm route derives self-asserted-router (score ignored)
+  PASS derived tier is NOT strict-P3 eligible (no capability promotion path)
+PASS <redacted:secret>
+verify-capability: running RP-2 SC-9 live-harness identity-lookup fixture
+::: v2-wave1-rp2-identity-lookup-fixture :::
+  PASS model_id 'anthropic/claude-opus-5' → route_key.family looked-up as 'glm' (not parsed)
+  PASS model_id 'anthropic/claude-opus-5' carried opaque in route_key (no structural parse)
+  PASS model_id 'zai-org/GLM-5.1' → route_key.family looked-up as 'glm' (not parsed)
+  PASS model_id 'zai-org/GLM-5.1' carried opaque in route_key (no structural parse)
+  PASS emitted route_key identity invariant under misleading id 'zai-org/GLM-5.1'
+  PASS model_id 'GLM-5.1-first-party' → route_key.family looked-up as 'glm' (not parsed)
+  PASS model_id 'GLM-5.1-first-party' carried opaque in route_key (no structural parse)
+  PASS emitted route_key identity invariant under misleading id 'GLM-5.1-first-party'
+  PASS forged-first-party id route still derives self-asserted-router
+  PASS derived tier is NOT strict-P3 eligible despite forged first-party id
+  PASS 'anthropic' id token does NOT leak into any non-model_id route_key field
+PASS v2-wave1-rp2-identity-lookup-fixture
+verify-capability: OK
+VERIFY_EXIT=0
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mls review-board/ | grep -i 'rp2.*d.2' | grep -v prompts | grep -v raw; echo "---glm r1 head---"; head -40 <redacted:secret> 2>/dev/null
+v2-wave1-RP2-D.2-codex-adversarial.md
+v2-wave1-RP2-D.2-codex-adversarial.r1.md
+v2-wave1-RP2-D.2-gemini-alignment.md
+v2-wave1-RP2-D.2-gemini-alignment.r1.md
+---glm r1 head---
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m← [0mWrite <redacted:secret>
+Wrote file successfully.
+[0m
+[0m$ [0mecho "=== frontmatter ===" && sed -n '1,8p' <redacted:secret> && echo "=== verdict block (first non-blank line must be Approve) ===" && awk '/^## Verdict/{f=1;next} f&&NF{print;exit}' <redacted:secret>
+=== frontmatter ===
+---
+phase: D.2
+role: peer
+family: glm
+deliverable_id: v2-wave1-rp2
+status: completed
+---
+
+=== verdict block (first non-blank line must be Approve) ===
+Approve
+[0m

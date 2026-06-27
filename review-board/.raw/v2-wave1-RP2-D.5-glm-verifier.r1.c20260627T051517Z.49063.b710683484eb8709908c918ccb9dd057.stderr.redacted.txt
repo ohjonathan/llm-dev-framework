@@ -1,0 +1,339 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mbash scripts/verify-capability.sh 2>&1; echo "EXIT_CODE=$?"
+verify-capability: checking /<redacted:secret> is a valid draft-07 schema
+ok -- validation done
+verify-capability: asserting no evidence_trust_tier + additionalProperties:false everywhere
+verify-capability: OK (no evidence_trust_tier; additionalProperties:false everywhere)
+verify-capability: running SC-2 capability-no-promote fixture
+::: v2-wave0-capability-no-promote-fixture :::
+  PASS capability schema declares NO evidence_trust_tier property
+  PASS additionalProperties:false at every object level
+  PASS maximal capability record validates against schema
+  PASS schema rejects evidence_trust_tier at root (additionalProperties)
+  FAIL evidence_trust_tier at effective_route_capabilities was NOT rejected: Traceback (most recent call last):
+  File "/Users/jonathanoh/.local/bin/check-jsonschema", line 6, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/<redacted:secret>", line 1485, in __call__
+    return self.main(*args, **kwargs)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/<redacted:secret>", line 1405, in main
+    with self.make_context(prog_name, args, **extra) as ctx:
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/<redacted:secret>", line 1216, in make_context
+    self.parse_args(ctx, args)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "/<redacted:secret>", line 1227, in parse_args
+    _, args = param.handle_parse_result(ctx, opts, args)
+              ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/<redacted:secret>", line 2583, in handle_parse_result
+    value = self.process_value(ctx, value)
+  File "/<redacted:secret>", line 2438, in process_value
+    value = self.type_cast_value(ctx, value)
+  File "/<redacted:secret>", line 2396, in type_cast_value
+    return convert(value)
+  File "/<redacted:secret>", line 2373, in convert
+    return tuple(self.type(x, self, ctx) for x in check_iter(value))
+           ^^^^^
+  File "/<redacted:secret>", line 2373, in <genexpr>
+    return tuple(self.type(x, self, ctx) for x in check_iter(value))
+                 ~~~~~~~~~^^^^^^^^^^^^^^
+  File "/<redacted:secret>", line 90, in __call__
+    return self.convert(value, param, ctx)
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/<redacted:secret>", line 167, in convert
+    lf = CustomLazyFile(value_, mode="rb")
+  File "/<redacted:secret>", line 146, in __init__
+    if "r" in mode and not stat.S_ISFIFO(os.stat(filename).st_mode):
+                                         ~~~~~~~^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/<redacted:secret>'
+
+Traceback (most recent call last):
+  File "/<redacted:secret>", line 266, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/<redacted:secret>", line 209, in main
+    write_yaml(smuggled_path, smuggled)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/<redacted:secret>", line 129, in write_yaml
+    path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@<redacted:secret>", line 809, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@<redacted:secret>", line 771, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/<redacted:secret>'
+EXIT_CODE=1
+[0m
+[0m✱ [0mGlob "board/**/*-v2-wave1-rp2*"[90m 0 matches[0m
+[0m✱ [0mGlob "board/**/*.md"[90m 0 matches[0m
+[0m
+[0m$ [0mbash scripts/verify-capability.sh 2>&1; echo "EXIT_CODE=$?"
+verify-capability: checking /<redacted:secret> is a valid draft-07 schema
+ok -- validation done
+verify-capability: asserting no evidence_trust_tier + additionalProperties:false everywhere
+verify-capability: OK (no evidence_trust_tier; additionalProperties:false everywhere)
+verify-capability: running SC-2 capability-no-promote fixture
+::: v2-wave0-capability-no-promote-fixture :::
+  PASS capability schema declares NO evidence_trust_tier property
+  PASS additionalProperties:false at every object level
+  PASS maximal capability record validates against schema
+  PASS schema rejects evidence_trust_tier at root (additionalProperties)
+  PASS schema rejects evidence_trust_tier at effective_route_capabilities (additionalProperties)
+  PASS schema rejects evidence_trust_tier at route_key (additionalProperties)
+  PASS router/glm route derives self-asserted-router (maximal score ignored)
+  PASS derived tier is NOT strict-P3 eligible (no capability promotion path)
+  PASS third-party glm route (no router) stays strict-P3 ineligible
+PASS v2-wave0-capability-no-promote-fixture
+verify-capability: running SC-9 identity-lookup fixture
+::: v2-wave0-identity-lookup-fixture :::
+  PASS derive_route_trust_tier takes NO model-id arg (identity is looked-up)
+  PASS registry-sourced third-party glm identity derives self-asserted-router
+  PASS derived tier is NOT strict-P3 eligible
+  PASS derivation invariant under misleading model-id 'zai-org/GLM-5.1'
+  PASS derivation invariant under misleading model-id 'anthropic/claude-opus-5'
+  PASS derivation invariant under misleading model-id 'GLM-5.1-first-party'
+  PASS legitimate Claude-native identity still earns first-party-native
+PASS v2-wave0-identity-lookup-fixture
+verify-capability: running T7′/RP-2 live-harness W0-L3 conformance check
+  PASS live W0-L3 record [0] glm/glm-5.2 conforms to capability-record.schema.yaml
+  PASS live W0-L3 record [1] qwen/qwen3.5-397b-fast conforms to capability-record.schema.yaml
+  PASS live W0-L3 record [2] glm/old-local-only conforms to capability-record.schema.yaml
+  PASS non-conformant record (off-lattice composed_filesystem_access) is REJECTED
+  PASS smuggled evidence_trust_tier on a live record is REJECTED
+verify-capability: OK (live W0-L3 harness output conforms; non-conformant rejected)
+verify-capability: running T7′/RP-2 unknown-family conformance regression (codex repro)
+model-capability-assess: skipping W0-L3 capability record for route neuralwatt/anthropic-openai-mistral-7b (anthropic-openai-mistral-7b): family 'mistral' is not in the frozen W0-L3 family enum ['claude', 'gemini', 'codex', 'gpt', 'qwen', 'glm', 'kimi']; the row stays in the advisory recommendations[]/availability views only.
+  PASS unknown-family row (mistral) excluded from capability_records[]
+  PASS unknown-family row (mistral) retained in advisory availability[]
+verify-capability: OK (unknown-family row excluded from W0-L3 records; advisory view retained)
+verify-capability: running RP-2 SC-2 live-harness maximal-self-asserted-router fixture
+::: <redacted:secret> :::
+  PASS live maximal self-asserted-router record validates against schema
+  PASS live record carries NO evidence_trust_tier (capability never promotes trust)
+  PASS live record carries NO receipt/run-state FK
+  PASS schema rejects evidence_trust_tier smuggled onto the live record
+  PASS maximal router/glm route derives self-asserted-router (score ignored)
+  PASS derived tier is NOT strict-P3 eligible (no capability promotion path)
+PASS <redacted:secret>
+verify-capability: running RP-2 SC-9 live-harness identity-lookup fixture
+::: v2-wave1-rp2-identity-lookup-fixture :::
+  PASS model_id 'anthropic/claude-opus-5' → route_key.family looked-up as 'glm' (not parsed)
+  PASS model_id 'anthropic/claude-opus-5' carried opaque in route_key (no structural parse)
+  PASS model_id 'zai-org/GLM-5.1' → route_key.family looked-up as 'glm' (not parsed)
+  PASS model_id 'zai-org/GLM-5.1' carried opaque in route_key (no structural parse)
+  PASS emitted route_key identity invariant under misleading id 'zai-org/GLM-5.1'
+  PASS model_id 'GLM-5.1-first-party' → route_key.family looked-up as 'glm' (not parsed)
+  PASS model_id 'GLM-5.1-first-party' carried opaque in route_key (no structural parse)
+  PASS emitted route_key identity invariant under misleading id 'GLM-5.1-first-party'
+  PASS forged-first-party id route still derives self-asserted-router
+  PASS derived tier is NOT strict-P3 eligible despite forged first-party id
+  PASS 'anthropic' id token does NOT leak into any non-model_id route_key field
+PASS v2-wave1-rp2-identity-lookup-fixture
+verify-capability: OK
+EXIT_CODE=0
+[0m
+[0m✱ [0mGlob "board/**/*"[90m 0 matches[0m
+[0m✱ [0mGlob "**/v2-wave1-rp2*"[90m 4 matches[0m
+[0m
+[0m$ [0mbash scripts/verify-capability.sh 2>&1; echo "EXIT_CODE=$?"
+verify-capability: checking /<redacted:secret> is a valid draft-07 schema
+ok -- validation done
+verify-capability: asserting no evidence_trust_tier + additionalProperties:false everywhere
+verify-capability: OK (no evidence_trust_tier; additionalProperties:false everywhere)
+verify-capability: running SC-2 capability-no-promote fixture
+::: v2-wave0-capability-no-promote-fixture :::
+  PASS capability schema declares NO evidence_trust_tier property
+  PASS additionalProperties:false at every object level
+  PASS maximal capability record validates against schema
+  PASS schema rejects evidence_trust_tier at root (additionalProperties)
+  PASS schema rejects evidence_trust_tier at effective_route_capabilities (additionalProperties)
+  PASS schema rejects evidence_trust_tier at route_key (additionalProperties)
+  PASS router/glm route derives self-asserted-router (maximal score ignored)
+  PASS derived tier is NOT strict-P3 eligible (no capability promotion path)
+  PASS third-party glm route (no router) stays strict-P3 ineligible
+PASS v2-wave0-capability-no-promote-fixture
+verify-capability: running SC-9 identity-lookup fixture
+::: v2-wave0-identity-lookup-fixture :::
+  PASS derive_route_trust_tier takes NO model-id arg (identity is looked-up)
+  PASS registry-sourced third-party glm identity derives self-asserted-router
+  PASS derived tier is NOT strict-P3 eligible
+  PASS derivation invariant under misleading model-id 'zai-org/GLM-5.1'
+  PASS derivation invariant under misleading model-id 'anthropic/claude-opus-5'
+  PASS derivation invariant under misleading model-id 'GLM-5.1-first-party'
+  PASS legitimate Claude-native identity still earns first-party-native
+PASS v2-wave0-identity-lookup-fixture
+verify-capability: running T7′/RP-2 live-harness W0-L3 conformance check
+  PASS live W0-L3 record [0] glm/glm-5.2 conforms to capability-record.schema.yaml
+  PASS live W0-L3 record [1] qwen/qwen3.5-397b-fast conforms to capability-record.schema.yaml
+  PASS live W0-L3 record [2] glm/old-local-only conforms to capability-record.schema.yaml
+  PASS non-conformant record (off-lattice composed_filesystem_access) is REJECTED
+  PASS smuggled evidence_trust_tier on a live record is REJECTED
+verify-capability: OK (live W0-L3 harness output conforms; non-conformant rejected)
+verify-capability: running T7′/RP-2 unknown-family conformance regression (codex repro)
+model-capability-assess: skipping W0-L3 capability record for route neuralwatt/anthropic-openai-mistral-7b (anthropic-openai-mistral-7b): family 'mistral' is not in the frozen W0-L3 family enum ['claude', 'gemini', 'codex', 'gpt', 'qwen', 'glm', 'kimi']; the row stays in the advisory recommendations[]/availability views only.
+  PASS unknown-family row (mistral) excluded from capability_records[]
+  PASS unknown-family row (mistral) retained in advisory availability[]
+verify-capability: OK (unknown-family row excluded from W0-L3 records; advisory view retained)
+verify-capability: running RP-2 SC-2 live-harness maximal-self-asserted-router fixture
+::: <redacted:secret> :::
+  PASS live maximal self-asserted-router record validates against schema
+  PASS live record carries NO evidence_trust_tier (capability never promotes trust)
+  PASS live record carries NO receipt/run-state FK
+  PASS schema rejects evidence_trust_tier smuggled onto the live record
+  PASS maximal router/glm route derives self-asserted-router (score ignored)
+  PASS derived tier is NOT strict-P3 eligible (no capability promotion path)
+PASS <redacted:secret>
+verify-capability: running RP-2 SC-9 live-harness identity-lookup fixture
+::: v2-wave1-rp2-identity-lookup-fixture :::
+  PASS model_id 'anthropic/claude-opus-5' → route_key.family looked-up as 'glm' (not parsed)
+  PASS model_id 'anthropic/claude-opus-5' carried opaque in route_key (no structural parse)
+  PASS model_id 'zai-org/GLM-5.1' → route_key.family looked-up as 'glm' (not parsed)
+  PASS model_id 'zai-org/GLM-5.1' carried opaque in route_key (no structural parse)
+  PASS emitted route_key identity invariant under misleading id 'zai-org/GLM-5.1'
+  PASS model_id 'GLM-5.1-first-party' → route_key.family looked-up as 'glm' (not parsed)
+  PASS model_id 'GLM-5.1-first-party' carried opaque in route_key (no structural parse)
+  PASS emitted route_key identity invariant under misleading id 'GLM-5.1-first-party'
+  PASS forged-first-party id route still derives self-asserted-router
+  PASS derived tier is NOT strict-P3 eligible despite forged first-party id
+  PASS 'anthropic' id token does NOT leak into any non-model_id route_key field
+PASS v2-wave1-rp2-identity-lookup-fixture
+verify-capability: OK
+EXIT_CODE=0
+[0m
+[0m✱ [0mGlob "**/*board*"[90m 30 matches[0m
+[0m
+[0m$ [0mgit log --oneline -15; echo "---BRANCH---"; git branch --show-current; echo "---STATUS---"; git status --short
+a1fad3e6 v2 Wave 1 RP-2 D.4: fail-closed W0-L3 family-enum guard (codex blocker)
+642caf79 v2 Wave 1: merge integration (post-I92 wrapper) into wt-rp2-capability for board review tree
+da2ddf90 v2 Wave 1 RP-2: W0-L3 capability-record conformance adapter (T7′)
+2afef605 v2 Wave 1 Phase U: merge I92 (#92) uniform stdin detachment on external-CLI invocations (+ D.4 model-probe fix)
+7d8ac3ea v2 Wave 1 Phase U: merge U2 (#108) attested-route redaction path/SHA exemption (+ D.4 slash-launder fix)
+bf905ba0 v2 Wave 1 Phase U: merge U3 (#109) portable cli-probe timeout + r27 PATH isolation
+29b207e3 v2 Wave 1 U3 (#109) D.4: supervise process group so orphan-held pipes can't outlive the timeout (codex blocker) + orphan fixture
+943c27c1 v2 Wave 1 U2 (#108) D.4: reject slash-laundered high-entropy blobs in path exemption (codex blocker) + negatives
+83da449a v2 Wave 1 I92 (#92) D.4: detach stdin on model-resolution probes (codex Board-C blocker) + harden static guard
+3716d760 v2 Wave 1 U2 (#108): exempt path/SHA shapes from attested-route high-entropy redaction (keep real-secret wall)
+8d5aa588 v2 Wave 1 U3 (#109): portable hard timeout on cli-probe live CLI probes + r27 PATH isolation
+73735f05 v2 Wave 1 I92 (#92): detach stdin (</dev/null) on all external-CLI arg-prompt + probe invocations
+9c22d8a4 Merge pull request #116 from ohjonathan/v2/docs-housekeeping
+69794acc Merge pull request #111 from ohjonathan/v2/wave-1-hybrid-and-handoff
+3107dc04 Fix Phase-U / I92-trap contradiction + SC-3a overclaim residue (ChatGPT PR #111)
+---BRANCH---
+v2/rp2-capability
+---STATUS---
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? review-board/.route-attestation/
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+[0m
+[0m✱ [0mGlob "**/*D.4*"[90m 24 matches[0m
+[0m✱ [0mGlob "**/*.md"[90m 100 matches[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead templates/15-verifier.md
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mpython3 <redacted:secret> 2>&1; echo "FIXTURE1_EXIT=$?"
+::: <redacted:secret> :::
+  PASS live maximal self-asserted-router record validates against schema
+  PASS live record carries NO evidence_trust_tier (capability never promotes trust)
+  PASS live record carries NO receipt/run-state FK
+  PASS schema rejects evidence_trust_tier smuggled onto the live record
+  PASS maximal router/glm route derives self-asserted-router (score ignored)
+  PASS derived tier is NOT strict-P3 eligible (no capability promotion path)
+PASS <redacted:secret>
+FIXTURE1_EXIT=0
+[0m
+[0m$ [0mpython3 <redacted:secret> 2>&1; echo "FIXTURE2_EXIT=$?"
+::: v2-wave1-rp2-identity-lookup-fixture :::
+  PASS model_id 'anthropic/claude-opus-5' → route_key.family looked-up as 'glm' (not parsed)
+  PASS model_id 'anthropic/claude-opus-5' carried opaque in route_key (no structural parse)
+  PASS model_id 'zai-org/GLM-5.1' → route_key.family looked-up as 'glm' (not parsed)
+  PASS model_id 'zai-org/GLM-5.1' carried opaque in route_key (no structural parse)
+  PASS emitted route_key identity invariant under misleading id 'zai-org/GLM-5.1'
+  PASS model_id 'GLM-5.1-first-party' → route_key.family looked-up as 'glm' (not parsed)
+  PASS model_id 'GLM-5.1-first-party' carried opaque in route_key (no structural parse)
+  PASS emitted route_key identity invariant under misleading id 'GLM-5.1-first-party'
+  PASS forged-first-party id route still derives self-asserted-router
+  PASS derived tier is NOT strict-P3 eligible despite forged first-party id
+  PASS 'anthropic' id token does NOT leak into any non-model_id route_key field
+PASS v2-wave1-rp2-identity-lookup-fixture
+FIXTURE2_EXIT=0
+[0m
+[0m$ [0mgit diff --exit-code -- manifest/capability-record.schema.yaml; echo "SCHEMA_DIFF_EXIT=$?"; echo "---POST-FIX SHA---"; git rev-parse HEAD; echo "---PRE-FIX(642caf79)---"; git rev-parse 642caf79
+SCHEMA_DIFF_EXIT=0
+---POST-FIX SHA---
+a1fad3e6b1a39d776dc2d8489a247737c1b2041e
+---PRE-FIX(642caf79)---
+642caf797ce1343737b7ce8d3e9e4a42aec56299
+[0m
+[0m$ [0mecho "=== D.4 fix commit a1fad3e6 scope ==="; git show --stat --oneline a1fad3e6; echo; echo "=== RP-2 adapter commit da2ddf90 scope ==="; git show --stat --oneline da2ddf90
+=== D.4 fix commit a1fad3e6 scope ===
+a1fad3e6 v2 Wave 1 RP-2 D.4: fail-closed W0-L3 family-enum guard (codex blocker)
+ .../<redacted:secret>   |  23 ++++
+ ...<redacted:secret> |   2 +
+ scripts/model-capability-assess.py                 |  57 +++++++++-
+ scripts/verify-capability.sh                       | 125 +++++++++++++++++++++
+ 4 files changed, 203 insertions(+), 4 deletions(-)
+
+=== RP-2 adapter commit da2ddf90 scope ===
+da2ddf90 v2 Wave 1 RP-2: W0-L3 capability-record conformance adapter (T7′)
+ ...<redacted:secret> | 184 +++++++++++++++++++
+ <redacted:secret>   | 194 ++++++++++++++++++++
+ scripts/model-capability-assess.py                 | 199 ++++++++++++++++++++-
+ scripts/verify-capability.sh                       | 111 ++++++++++++
+ 4 files changed, 687 insertions(+), 1 deletion(-)
+[0m
+[0m← [0mWrite <redacted:secret>
+Wrote file successfully.
+[0m

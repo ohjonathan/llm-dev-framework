@@ -1,0 +1,222 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mls -la
+total 1232
+drwxr-xr-x@  19 jonathanoh  staff     608 Jun 26 14:54 .
+drwxr-xr-x@  21 jonathanoh  staff     672 Jun 26 21:44 ..
+-rw-r--r--@   1 jonathanoh  staff      95 Jun 26 13:59 .git
+-rw-r--r--@   1 jonathanoh  staff    1301 Jun 26 13:59 .gitattributes
+-rw-r--r--@   1 jonathanoh  staff     248 Jun 26 13:59 .gitignore
+-rw-r--r--@   1 jonathanoh  staff  192719 Jun 26 14:54 CHANGELOG.md
+-rw-r--r--@   1 jonathanoh  staff   11358 Jun 26 13:59 LICENSE
+-rw-r--r--@   1 jonathanoh  staff   23715 Jun 26 14:54 PROVENANCE.md
+-rw-r--r--@   1 jonathanoh  staff   23938 Jun 26 13:59 README.md
+-rw-r--r--@   1 jonathanoh  staff  100160 Jun 26 14:54 ROADMAP.md
+drwxr-xr-x@  33 jonathanoh  staff    1056 Jun 26 13:59 docs
+drwxr-xr-x@ 118 jonathanoh  staff    3776 Jun 26 22:13 examples
+-rw-r--r--@   1 jonathanoh  staff  119404 Jun 26 13:59 framework.md
+drwxr-xr-x@  34 jonathanoh  staff    1088 Jun 26 13:59 manifest
+-rw-r--r--@   1 jonathanoh  staff   98469 Jun 26 13:59 playbook.md
+drwxr-xr-x@ 480 jonathanoh  staff   15360 Jun 26 22:16 review-board
+drwxr-xr-x@  64 jonathanoh  staff    2048 Jun 26 16:18 scripts
+drwxr-xr-x@  27 jonathanoh  staff     864 Jun 26 13:59 templates
+-rw-r--r--@   1 jonathanoh  staff   31939 Jun 26 13:59 tokens.md
+[0m
+[0m$ [0mgit log --oneline -10
+419ebb27 v2 Wave 1 RP-4 D.4 r3: scan ALL key:value pairs per line (close line-shadowing class)
+8af44cb8 v2 Wave 1 RP-4 D.4 r2: align profile key-token domain with secret-key normalizer (class fix)
+1e6758a1 v2 Wave 1 RP-4 D.4: catch quoted secret-key literals in route-profile hygiene
+7bd8bb60 v2 Wave 1: merge integration (post-I92 wrapper) into wt-rp4-hygiene for board review tree
+ec4f20ff v2 Wave 1 RP-4: route-profile secret-hygiene (profile-hygiene half)
+44567136 v2 Wave 1 RP-4: re-baseline onto origin/main (PR #116)
+2afef605 v2 Wave 1 Phase U: merge I92 (#92) uniform stdin detachment on external-CLI invocations (+ D.4 model-probe fix)
+7d8ac3ea v2 Wave 1 Phase U: merge U2 (#108) attested-route redaction path/SHA exemption (+ D.4 slash-launder fix)
+bf905ba0 v2 Wave 1 Phase U: merge U3 (#109) portable cli-probe timeout + r27 PATH isolation
+29b207e3 v2 Wave 1 U3 (#109) D.4: supervise process group so orphan-held pipes can't outlive the timeout (codex blocker) + orphan fixture
+[0m
+[0m$ [0mgit status
+On branch v2/rp4-hygiene
+Your branch and 'origin/main' have diverged,
+and have 15 and 3 different commits each, respectively.
+  (use "git pull" if you want to integrate the remote branch with yours)
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	review-board/.route-attestation/
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+
+nothing added to commit but untracked files present (use "git add" to track)
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mpython3 <redacted:secret>
+route_redaction.scan_route_profile (unit):
+  PASS allow api_key: {env:NEURALWATT_API_KEY}
+  PASS allow apiKey: $ENV{NEURALWATT_API_KEY}
+  PASS allow api_key: ${NEURALWATT_API_KEY}
+  PASS allow api_key: <redacted:secret>
+  PASS allow "api_key": {env:NEURALWATT_API_KEY}
+  PASS allow 'apiKey': $ENV{NEURALWATT_API_KEY}
+  PASS allow "api_key": <redacted:secret>
+  PASS allow api-key: {env:NEURALWATT_API_KEY}
+  PASS allow api.key: ${NEURALWATT_API_KEY}
+  PASS allow "auth-token": <redacted:secret>
+  PASS allow 'bearer-token': {env:NEURALWATT_API_KEY}
+  PASS allow "public_key": somepublicvalue
+  PASS allow 'cache_key': somevalue
+  PASS allow public-key: somepublicvalue
+  PASS allow routing-key: glm-queue
+  PASS allow cache.key: dedup-2026-06-26
+  PASS allow public_url: https://api.anthropic.com/v1
+  PASS allow model_id: moonshotai/kimi-k2-instruct
+  PASS allow ref: vault://kv/data/neuralwatt#api_key
+  PASS allow description: route profile for glm   # rotated 2026-06-26
+  PASS allow non_secret_metadata: { public_key: somepublicvalue, routing_key: glm-queue }
+  PASS allow credential_refs: { api_key: "{env:NEURALWATT_API_KEY}" }
+  PASS flag  api_key: abcd1234efgh5678
+  PASS flag  password: hunter2-not-a-ref
+  PASS flag  token: rawtokenvalue123
+  PASS flag  secret_store: <redacted:secret>
+  PASS flag  url: <redacted:url>
+  PASS flag  "api_key": abcd1234efgh5678
+  PASS flag  'api_key': abcd1234efgh5678
+  PASS flag  "password"=hunter2-not-a-ref
+  PASS flag  # "api_key": abcd1234efgh5678
+  PASS flag  api-key: abcd1234efgh5678
+  PASS flag  "api-key": abcd1234efgh5678
+  PASS flag  'api-key': abcd1234efgh5678
+  PASS flag  api.key: abcd1234efgh5678
+  PASS flag  auth-token: rawauthtoken12345
+  PASS flag  # api-key: abcd1234efgh5678
+  PASS flag  description: clean # api_key: abcd1234efgh5678
+  PASS flag  # operator note: api_key: abcd1234efgh5678
+  PASS flag  credential_refs: { api_key: abcd1234efgh5678 }
+  PASS unknown-mode falls through to strict
+scan_route_profile over fixtures:
+  PASS (flagged) fail-raw-api-key.yaml
+  PASS (flagged) fail-bearer-header.yaml
+  PASS (flagged) fail-api-key-literal.yaml
+  PASS (flagged) fail-quoted-secret-key.yaml
+  PASS (flagged) fail-hyphenated-secret-key.yaml
+  PASS (flagged) fail-line-shadowed-secret.yaml
+  PASS (flagged) fail-secret-endpoint-url.yaml
+  PASS (flagged) fail-userinfo-endpoint-url.yaml
+  PASS (flagged) fail-comment-smuggled-secret.yaml
+  PASS (clean)   pass-env-refs-and-public-url.yaml
+  PASS (clean)   pass-long-nested-path.yaml
+  PASS (clean)   pass-hyphenated-keys-clean.yaml
+  PASS (clean)   pass-flow-and-comment-clean.yaml
+verify-route-profile-hygiene.sh (exit codes):
+  PASS reject fail-raw-api-key.yaml
+  PASS reject fail-bearer-header.yaml
+  PASS reject fail-api-key-literal.yaml
+  PASS reject fail-quoted-secret-key.yaml
+  PASS reject fail-hyphenated-secret-key.yaml
+  PASS reject fail-line-shadowed-secret.yaml
+  PASS reject fail-secret-endpoint-url.yaml
+  PASS reject fail-userinfo-endpoint-url.yaml
+  PASS reject fail-comment-smuggled-secret.yaml
+  PASS accept pass-env-refs-and-public-url.yaml
+  PASS accept pass-long-nested-path.yaml
+  PASS accept pass-hyphenated-keys-clean.yaml
+  PASS accept pass-flow-and-comment-clean.yaml
+no-#108-regression (existing redaction fixture):
+  PASS model-routing-redaction-fixture.py (#108 wall intact)
+
+route-profile-hygiene-fixture: OK
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead scripts/_lib/route_redaction.py[90m [offset=70, limit=35][0m
+[0m→ [0mRead scripts/_lib/route_redaction.py[90m [offset=1460, limit=130][0m
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mrg -n "xox" scripts/ examples/ docs/ manifest/ ROADMAP.md framework.md playbook.md 2>/dev/null | head -40
+scripts/_lib/route_redaction.py:81:SLACK_RE = re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{8,}\b")
+scripts/_lib/route_redaction.py:1489:        ``xox?-…``, ``ya29.…``, AWS access keys, JWTs, bearer headers,
+<redacted:secret>:422:                "slack": "xox" + "b-2401-1234567890123-abcdef1234567890",
+[0m

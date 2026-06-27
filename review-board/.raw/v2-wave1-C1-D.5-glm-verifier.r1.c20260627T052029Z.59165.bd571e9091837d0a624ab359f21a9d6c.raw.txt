@@ -1,0 +1,45 @@
+I'll verify the C1 run-state store deliverable. Let me start by exploring the structure and running the verification commands.
+Let me read the triggers SQL, frozen contracts, the verify script, and the rest of the fixture.
+Now let me run the verification commands and check the frozen contracts against origin/main.
+Fixture is fully green. The `git diff --stat` returned empty. Let me confirm the frozen files exist on origin/main (empty diff could also mean untracked). Running the verify script and checking origin/main blob existence.
+Both gates green, frozen contracts hash-identical to origin/main. Let me confirm the Board-A fixes are present in code and check the harness convention for the verdict output (whether to write a file).
+The codex verifier issued "Request changes" citing a CAS restamp bypass (a raw `sqlite3.connect(path)` can `UPDATE runs SET next_sequence=N` then insert a gap). My prompt pre-defines the only accepted residual as the content-hash/secret-scan bypass (no sha256/NFKC in SQL). I must independently reproduce codex's attack — it's not the listed residual and it's expressible in SQL, so it could be a genuine unaddressed Board-A finding (B-r2-2 claims a raw-SQL gap "IS REJECTED"). Let me reproduce it and read the gemini verdict.
+Confirmed: codex's CAS restamp attack is **reproducible**. A raw external `sqlite3.connect(path)` can `UPDATE runs SET next_sequence=5` (no trigger on `runs`) then `INSERT run_event_log sequence=5` → CAS trigger passes, gap created (sequences `[0,5]`, next_sequence=6). This is a raw-SQL sequence gap that is NOT rejected — violating B-r2-2's literal claim — and it is NOT the accepted sha256/NFKC residual (the CAS check IS SQL-expressible; the hole is the unprotected `runs.next_sequence` anchor). Gemini (static-inspection, didn't run) missed it; codex (direct-run) flagged it. I'm direct-run too, so honesty requires flagging it.
+
+Let me record the verdict artifact to the expected path and emit it to stdout.
+Verdict artifact written to `review-board/v2-wave1-C1-D.5-glm-verifier.md`. Emitting to stdout:
+
+---
+phase: D.5
+role: verifier
+family: glm
+deliverable_id: v2-wave1-c1
+status: completed
+---
+
+# D.5 Verification Report: V2-C1 Run-State Store
+
+Direct-run verification (evidence_cap: direct-run) of the v2 Wave 1 **C1 run-state store** after 4 D.4 fix rounds. Scope is narrow (Template 15): confirm Board-A findings addressed + no regression. Branch `v2/c1-durable-state` (HEAD `87d0b42f`).
+
+## Blocker / regression checks
+
+| Check | Status | Evidence |
+|---|---:|---|
+| Gate fixtures pass | Pass | `python3 examples/v2-wave1-c1-run-state-store-fixture.py` exited 0. All 3 runtime gates fail-closed (Gate 1 immutability + §4.1 content-address; Gate 2 append-only + CAS + matrix; Gate 3 JSON-blob tier-key + secret scan) plus SC-6 read-only emitter and SC-7 grandfathering. B1/B2/B3, B-r2-1/2/3, B-r3-1, B-r4-1, GLM-004/005, codex#5 sub-suites green. |
+| `bash scripts/verify-run-state.sh` | Pass | Exited 0. Schema metaschema ok; frozen DDL + Wave-1 triggers load clean in `sqlite3 :memory:`; W0 tamper + redaction fixtures pass; SC-7 grandfathered receipt validates unchanged; SC-6 grep finds no FSM/scheduler/executor import. |
+| Frozen contracts byte-unchanged vs origin/main | Pass | `manifest/run-state.ddl.sql` worktree blob `c2825084…` == origin/main `c2825084…`; `manifest/run-state.schema.yaml` worktree `8342e087…` == origin/main `8342e087…`. `git diff --numstat origin/main` empty. Both files exist on origin/main. |
+| §4.1 preimage from explicit field list (B2/B3) | Pass | Allowlist `_PREIMAGE_REQUIRED_FIELDS`/`_OPTIONAL_FIELDS` + `_assert_no_extra_keys` (`scripts/_lib/run_state_store.py:143-187`); `run_id`/`dispatch_id` excluded; absent optional omitted (no `null`). Fixture b2/b3 pass. |
+| Durable reopen (B1) | Pass | `_schema_present()` introspects `sqlite_master` and skips the frozen CREATE TABLE on reopen (`run_state_store.py:550-568`); triggers re-applied (idempotent). Fixture b1 pass. |
+| String-blob coercion (B-r2-1) | Pass | `coerce_blob_object()` json.loads a str blob and requires a JSON object before scan/persist (`run_state_store.py:284-320`); DB `json_type!='object'` backstop present (`triggers.sql:189-207`). Fixture br21 pass. |
+| Boolean-sequence rejection (B-r2-3) | Pass | `isinstance(claimed_seq, bool) or not isinstance(claimed_seq, int)` on the CAS path (`run_state_store.py:808-812`). Fixture br23 pass. |
+| Closure-sealed connection (B-r3-1/B-r4-1) | Pass | `conn` held in a closure-local var; `__slots__` pins the instance surface (no `__dict__`); no `_conn`/`conn`/`_execute`/`_commit`/`_rollback`/`_write` slot; monkeypatch blocked. Gated public methods are the sole write path (`run_state_store.py:531-940`). Fixtures br31/br41 pass. |
+| DB-level blob-object + nested tier-key triggers | Pass | `route_resolutions_blob_no_tier`/`run_event_log_blob_no_tier` walk `json_tree` (any-depth tier key); `…_blob_object_only` reject non-object JSON (`triggers.sql:136-207`). |
+| DB-level CAS trigger (B-r2-2) — **direct gap** | Pass | `run_event_log_cas_sequence` BEFORE INSERT rejects `NEW.sequence != runs.next_sequence` and is the single authority advancing `next_sequence` (`triggers.sql:230-241`). Fixture br22a-c pass (direct gap insert rejected). |
+| DB-level CAS trigger (B-r2-2) — **restamp bypass** | **Fail** | `runs` has NO BEFORE UPDATE trigger, so `runs.next_sequence` is directly mutable. Reproduced via a raw `sqlite3.connect(path)`: after one legit append (seq 0, head 1), `UPDATE runs SET next_sequence=5` succeeds, then `INSERT run_event_log (…, sequence=5, …)` PASSES the CAS trigger → result `present_sequences=[0,5]`, `next_sequence=6` (gap 1-4 missing). This is a raw-SQL sequence GAP that is NOT rejected — B-r2-2's literal claim ("a raw-SQL sequence GAP is REJECTED by the DB-layer CAS-trigger", "single next_sequence authority") is violated. Independent reproduction confirms codex's finding. |
+| Documented residual is the known one | **Fail** | The prompt lists the only accepted residual as the external-connection bypass of the *engine-layer content-hash/secret scan* (SQL has no sha256/NFKC — a fundamental limitation). The CAS restamp is a *different* external-connection bypass of a Board-A fix's stated DB-layer invariant, and the CAS check **is** SQL-expressible (the trigger exists); the hole is the unprotected `runs.next_sequence` anchor, which is closable in SQL (e.g. a runs `next_sequence` immutability trigger / restructure so only the CAS trigger mutates it). It is not the no-sha256/NFKC residual, so the residual set is broader than listed. |
+
+## Verdict
+
+Request changes
+
+The required fixtures and `verify-run-state.sh` are green, the frozen contracts are byte-identical to origin/main, and every Board-A fix is present in code. However B-r2-2's stated DB-layer CAS invariant is **not** achieved: `runs.next_sequence` has no BEFORE UPDATE trigger, so a raw in-process `sqlite3.connect(file)` can restamp `next_sequence` to N and then insert `run_event_log.sequence=N`, creating a DB-consistent gap that the CAS trigger accepts (reproduced: sequences `[0,5]`, `next_sequence=6`). This is a raw-SQL sequence gap that is *not* rejected, and it is **not** the accepted sha256/NFKC content-hash/secret-scan residual (the CAS check is expressible in SQL; the unprotected anchor is the defect). This matches codex's independent direct-run finding. Fix: deny direct UPDATE of `runs.next_sequence` at the DB layer (or otherwise make `next_sequence` advance reachable only through the CAS trigger), then add a fixture case that restamps + inserts and asserts rejection.

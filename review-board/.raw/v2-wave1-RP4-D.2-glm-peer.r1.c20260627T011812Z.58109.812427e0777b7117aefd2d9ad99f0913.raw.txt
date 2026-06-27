@@ -1,0 +1,5 @@
+I'll start by reading the deliverable files in parallel to understand the scope.
+The redaction file was capped at line 1400. Let me read the rest (where `scan_route_profile` lives) plus the fixtures and helper lib in parallel.
+Now let me read all the fixtures, the helper lib, and confirm `route_trust.py` is untouched via git.
+`route_trust.py` diff is empty (untouched). Now let me run the executable fixture plus the verifier against each fixture, and check git log context for the #108 relationship.
+All fixture cases pass cleanly. Let me inspect the verifier's actual operator-facing remediation messaging (stderr) on a few failing fixtures and verify the default-path resolution + a couple of edge cases.

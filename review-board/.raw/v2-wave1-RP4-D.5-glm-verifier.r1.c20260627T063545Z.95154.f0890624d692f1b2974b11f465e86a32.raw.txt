@@ -1,0 +1,20 @@
+Verification complete.
+
+- Command: `python3 examples/route-profile-hygiene-fixture.py` → exit 0, `route-profile-hygiene-fixture: OK` (68 PASS / 0 FAIL).
+- Board findings (D.2 B1): all three line-shadowing/comment-smuggled/flow-mapping repros now fail-closed (`PASS flag`); quoted/hyphenated/dotted aliases fixed; #108 wall intact.
+- Residual: the known Wave 1 should-fix (no-space `#api_key:` comment key + zero-width variant, intentionally not re-parsed to keep secret-store URL-fragment refs clean) — not a new blocker.
+
+Verdict artifact written to `review-board/v2-wave1-RP4-D.5-glm-verifier.md`:
+
+```yaml
+phase: D.5
+role: verifier
+family: glm
+deliverable_id: v2-wave1-rp4
+status: completed
+evidence_mode: direct-run
+```
+
+## Verdict
+
+Approve

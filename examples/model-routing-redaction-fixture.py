@@ -915,6 +915,65 @@ def main():
         "benign-file-evidence-high-entropy-shapes",
         scan_text_for_secrets(benign_evidence, "helper-file-evidence"),
     )
+    # U2 (#108) POSITIVE: an attested-route (GLM) verdict-shaped schema review
+    # legitimately cites long repo-relative paths (incl. deeply nested adopter
+    # paths and hidden .prompts dirs), 40-hex git SHAs, bare 64-hex digests, and
+    # sha256:-prefixed digests. Before the fix the high-entropy text scan
+    # false-flagged these as secrets, making GLM evidence unusable on any
+    # schema/path/hash-heavy review. They must now scan clean.
+    glm_schema_review_evidence = "\n".join(
+        [
+            "Reviewed docs/v2/specs/"
+            "v2-wave0-schema-homes-and-fk-reconciliation-spec.md against the FK plan.",
+            "Cross-checked docs/logs/"
+            "2026-06-20_model-routing-redaction-gemini-substitution.md and",
+            "examples/model-routing-redaction-fixtures/secret-redaction-rules.yaml.",
+            "Deeply nested adopter path: adopters/acme-corp/services/billing/"
+            "internal/handlers/v2/InvoiceReconciliationController.java",
+            "Hidden dir path: review-board/.prompts/"
+            "model-routing-redaction-D.5-gpt-verifier",
+            "Pinned at commit 3107dc04a1b2c3d4e5f60718293a4b5c6d7e8f90 "
+            "(merge-base 69794acc1122334455667788990011223344556677).",
+            "Digest sha256:" + ("a" * 64) + " and bare 64-hex " + ("d" * 64) + ".",
+        ]
+    )
+    expect_helper_clean(
+        failures,
+        "u2-108-attested-route-path-sha-evidence-scans-clean",
+        scan_text_for_secrets(glm_schema_review_evidence, "helper-glm-schema-review"),
+    )
+    # U2 (#108) NEGATIVE: the path/SHA exemption must NOT weaken real-secret
+    # detection. Genuine credentials and high-entropy secret blobs — including a
+    # secret glued onto a path/hidden-dir prefix (the OpenCode long-path gotcha
+    # turned adversarial) — must STILL redact (fail-closed).
+    #
+    # D.4 (codex blocker): a slash-containing random base64 blob must NOT be
+    # laundered through the repo-relative-path exemption. Before the D.4 fix
+    # _looks_like_repo_relative_path admitted such a token because each
+    # slash-separated segment was shorter than the per-segment secret-run
+    # threshold; the word-structure wall now rejects the random mixed-case
+    # segments so the blob still redacts in bare text and under both a plain
+    # (logs/) and a hidden-dir (.config/) path prefix.
+    slash_laundered_blob = "wKUzUt4K8k3UOfUvK/xiJtLOPM/SWOc5USXCCRRawlIe"
+    u2_secret_cases = {
+        "sk-token": "OPENAI_API_KEY=sk-live-1234567890abcdefghijklmnop",
+        "github-pat": "ghp_ABCDEFGHIJ1234567890abcdefghijklmnopqrst",
+        "aws-access-key": "creds AKIA1234567890ABCDEF in env",
+        "bare-base64-blob": "blob aGVsbG8gd29ybGQgdGhpcyBpcyBhIHNlY3JldCBibG9i==",
+        "secret-glued-to-path": "logs/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_QWERTY",
+        "secret-glued-deep-path": "a/b/c/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789QWERTYxyz",
+        "secret-glued-hidden-dir": ".config/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789QWERTYz",
+        "slash-laundered-blob-bare": "blob " + slash_laundered_blob,
+        "slash-laundered-blob-logs-prefix": "logs/" + slash_laundered_blob,
+        "slash-laundered-blob-hidden-dir": ".config/" + slash_laundered_blob,
+    }
+    for case_name, secret_text in u2_secret_cases.items():
+        expect_helper_problem(
+            failures,
+            f"u2-108-secret-still-redacts-{case_name}",
+            scan_text_for_secrets(secret_text, f"helper-u2-{case_name}"),
+            ["secret-redaction"],
+        )
     expect_helper_clean(
         failures,
         "clean-non-s2-route-does-not-require-file-scan",

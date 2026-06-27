@@ -1,0 +1,11 @@
+I'll review the v2 Wave 1 C2 additive `coverage_complete` D.6 gate. Let me start by exploring the deliverable structure and reading the relevant files.
+Let me read the rest of the script and the example fixtures in parallel.
+Now let me read the manifest fixtures, the frozen schema, and the spec.
+Now let me read the manifest fixtures in parallel and run the fixtures.
+Now let me run the fixtures and verify the gate behaves as designed.
+The coverage gate fixture passes all 6 cases. Now let me run the Falsifier-B fixture and the D.6 gate itself.
+Both fixtures pass. Let me check the drift artifact's frontmatter resolution and verify schema validation behavior with a couple of targeted probes.
+Let me verify the B1/B2 schema invariants hold structurally (these are central to the additive-only design).
+Both B1/B2 schema invariants fire correctly. Let me run the gate at full verbosity on a couple of cases to confirm the failure messaging is actionable.
+The drift manifest denies via the self-asserted `coverage_complete: false` before recomputing. Let me verify the derive-never-trust property actually catches a manifest that **lies** with `coverage_complete: true` while the live diff is not quiet — this is the core of the §3 derive-never-trust guarantee.
+The schema's B1 conditional catches the bare-true lie structurally. Let me construct a *schema-valid* lie — real reviewed tree with full proof fields that differ from HEAD — to confirm the diff-quiet recompute actually executes and catches drift (the §3 derive-never-trust core).

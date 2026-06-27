@@ -1,0 +1,44 @@
+I'll start by exploring the codebase structure and locating the relevant files for this design review.
+Let me read the key files: the frozen contract, the implementation, route_trust.py, and related fixtures.
+Let me continue reading the route_redaction.py file from where it was truncated, focusing on the `scan_route_profile` function.
+Let me verify the route_trust.py is untouched across this slice, check the dispatch intent/result for scope, and look at the hygiene fixture.
+`route_trust.py` and the schema are byte-unchanged vs origin/main (0 diff). Let me confirm the entrypoint wiring and run the fixture to verify the design realizes the contract, plus check the known residual behavior.
+Fixture passes cleanly. Let me confirm the known-residual behavior (`#api_key:` no-space + zero-width variant) and the profile-only scope (no Wave-2 surface), then check the freeze provenance.
+Let me confirm the entrypoint is a read-only scanner (no Wave-2 cache/run-state write path) to finalize scope verification.
+Design verification complete. Findings confirm the design soundly realizes the frozen contract.
+
+---
+
+```yaml
+---
+phase: B.1
+role: peer
+family: glm
+deliverable_id: v2-wave1-rp4
+status: completed
+---
+```
+
+# B.1 Design Review — v2-wave1-rp4 (route-profile secret-hygiene)
+
+## Assessment
+
+| Criterion | Finding |
+|---|---|
+| Contract fidelity — schema frozen | `manifest/route-profile.schema.yaml` byte-unchanged vs origin/main (0 diff). ✔ |
+| Contract fidelity — `route_trust.py` untouched | Byte-unchanged vs origin/main (0 diff, no commits in slice); entrypoint explicitly never imports/mutates it. ✔ |
+| Design realizes contract intent | `scan_route_profile` is the **semantic** hygiene layer over raw profile text, correctly layered ON TOP of the structural JSON-Schema walk in `verify-route-profile.py` — catches smuggled secrets the structured walk cannot reach (YAML comments, unparsed lines). Faithful. ✔ |
+| Key-format variant coverage | Unquoted / quoted / hyphenated / dotted all normalize to the same secret name. Regex key-token domain (`PROFILE_KEY_TOKEN_CHARS`) and normalizer domain (`PROFILE_KEY_NORMALIZE_SEPARATORS`) are derived from **shared constants** — single source of truth closes the whole alias-bypass class by construction rather than per-variant patching. Sound. ✔ |
+| Scan-all-matches-per-line | Evaluates EVERY `key:value` pair on a line; re-search from just past each matched KEY so a shadowed `api_key:` in an inline comment / comment-only line / flow mapping is caught. Cursor `max(key_end, start+1)` guarantees forward-progress. Sound. ✔ |
+| Allowlist / false-positive control | env-refs (`{env:NAME}`/`$ENV{}`/`${}`) + redaction markers pass as credential-key values; public credential-free URLs, long nested repo paths, bare git SHAs allowed via inherited #108 exemptions. `_profile_flow_scalar` trims flow-mapping tails so legit env-refs aren't misread as raw literals. ✔ |
+| Fail-closed posture | Unknown `mode` falls through to strict (never silently downgrades). ✔ |
+| Additivity / no weakening | New rule is strictly additive; Pass 2 delegates to the unchanged #108 `scan_text_for_secrets`. No regression — fixture confirms #108 wall intact. ✔ |
+| Scope correctness (no Wave-2 surface) | Profile-hygiene ONLY. Entrypoint is a pure read-only scanner (`read_text` → scan → exit code); no capability-cache or run-state path. ✔ |
+| Verification | Fixture + verifier exit-codes all pass (9 flagged cases, clean cases, #108 regression). ✔ |
+| Known residual | `#api_key:` (no space after `#`) and zero-width-key variant NOT flagged (confirmed at runtime). Documented should-fix, rated acceptable for Wave 1. Not a blocker. |
+
+## Verdict
+
+Approve
+
+The design is a sound, complete realization of the frozen Wave-0 contract. The two-pass approach (profile-shaped secret-key literals + inherited general shape/URL/high-entropy scan) faithfully realizes the contract's no-raw-secret invariant; the shared-constant key-token/normalizer coupling and scan-all-matches-per-line loop close the alias-bypass and line-shadowing classes by construction. Scope is correctly profile-only with no Wave-2 surface, `route_trust.py` and the schema are byte-unchanged, and the only residual is the documented should-fix (no-space comment key + zero-width variant) rated acceptable for Wave 1.

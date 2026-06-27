@@ -17,19 +17,26 @@ module path from `$(pwd)`.
 Public API:
 
     classify_verdict_shape(text: str, require_h1: bool = False) -> dict
+    classify_artifact_shape(text: str, *, expected_class=None,
+                            require_h1: bool = False) -> dict
+    validate_retro_shaped(text: str, require_h1: bool = False) -> dict
     strip_bounded_leading_preamble(text: str) -> tuple[str, dict]
     expected_shape_contract(require_h1: bool = False) -> list
+    expected_retro_shape_contract(require_h1: bool = False) -> list
 
-Returned dict shape:
+Returned dict shape (classify_verdict_shape / validate_retro_shaped):
 
     {
-        "shape": "verdict_shaped" | "shape_invalid",
+        "shape": "verdict_shaped" | "retro_shaped" | "shape_invalid",
         "frontmatter": dict | None,           # parsed YAML when present
         "missing": list[str],                  # human-readable missing parts
         "verdict_vocab":                       # normalized verdict on success
             "approve" | "request_changes" | "reject" | "concur" | None,
         "reason": str,                         # short diagnostic string
     }
+
+`classify_artifact_shape()` additionally sets `"artifact_class"` to
+`"verdict"`, `"retro"`, or `None` (on `shape_invalid`).
 
 `verdict_shaped` requires ALL of:
   1. Leading YAML frontmatter fenced by `---` lines (whitespace before
@@ -51,6 +58,40 @@ Any other input — including code-fenced artifacts where the fence
 opens before the YAML frontmatter, summary stubs ("I wrote …"), prompt
 echoes, meta-commentary, or empty strings — returns shape_invalid with
 the `missing` list naming the failing requirements.
+
+`retro_shaped` (issue #90) is a SECOND, additive artifact class for
+closeout/retrospective narratives, which are NOT verdict-bearing.
+`validate_retro_shaped()` requires ALL of:
+  1. Leading YAML frontmatter (same fence/parse rules as above).
+  2. Frontmatter keys `phase`, `role`, `family`, `deliverable_id`,
+     `status` (non-empty strings) — the SAME binding as a verdict
+     artifact, so a retro cannot drift from its intent.
+  3. `status` is `completed` or `approved` (case-insensitive).
+  4. At least one ATX heading (or H1 when `require_h1=True`).
+  5. A genuine retro section heading — `## Retro`, `## Retrospective`,
+     `## What went well`, `## What hurt`, or `## Carry-forward`
+     (case-insensitive; leading whitespace tolerated).
+
+THE SMUGGLING GUARD (hard invariant): `retro_shaped` MUST NOT be a way
+to slip a verdict-bearing/normal artifact past the `## Verdict` gate.
+A retro is therefore REJECTED when it ALSO carries a `## Verdict`
+heading whose first non-blank body line parses to a bare verdict word
+(`Approve | Request changes | Reject | Concur`). Such an artifact is a
+disguised verdict artifact — it must go through `classify_verdict_shape`
+and satisfy the full verdict shape, not skip it by claiming to be a
+retro. (A `## Verdict` heading with NO bare-verdict line beneath it is
+not a smuggled verdict and does not trip the guard — but it is still
+pointless on a retro and the diagnostic says so.) The default
+(non-retro) class is unchanged: it still requires the full verdict
+shape including `## Verdict` + bare-verdict line.
+
+`classify_artifact_shape(text, expected_class=...)` is the dispatcher:
+`expected_class="retro"` runs the retro validator; `"verdict"` or
+`None` runs `classify_verdict_shape` unchanged. When `expected_class`
+is None and the artifact frontmatter declares `artifact_class: retro`
+(or `retro_shaped: true`), the retro validator is selected — so a
+self-declared retro is held to the retro contract (and its smuggling
+guard), never silently waved through the verdict path or vice-versa.
 
 Strict-P3 invariants this enforces:
   - Forces explicit frontmatter binding (phase/role/family/deliverable
@@ -100,6 +141,20 @@ _FRONTMATTER_CLOSE = re.compile(r"^[ \t]*---[ \t]*$")
 _ATX_HEADING = re.compile(r"^#{1,6}[ \t]+\S")
 _H1_HEADING = re.compile(r"^#[ \t]+\S")
 _VERDICT_HEADING = re.compile(r"^[ \t]*##[ \t]+verdict\b", re.IGNORECASE)
+
+# Retro-section headings (issue #90). Any ONE of these, at H2+ depth,
+# marks a genuine retrospective narrative. Matched case-insensitively
+# with leading whitespace tolerated, mirroring the verdict-heading rule.
+_RETRO_HEADING = re.compile(
+    r"^[ \t]*#{2,6}[ \t]+"
+    r"(retro(spective)?|what[ \t]+went[ \t]+well|what[ \t]+hurt|"
+    r"carry[ \t-]*forward)\b",
+    re.IGNORECASE,
+)
+
+# Frontmatter signals an author can use to self-declare a retro so the
+# dispatcher routes it to the retro contract (and its smuggling guard).
+_RETRO_CLASS_VALUES: Tuple[str, ...] = ("retro", "retro_shaped", "retrospective")
 
 
 def _split_frontmatter(text: str) -> Tuple[Optional[str], Optional[str], List[str]]:
@@ -182,6 +237,32 @@ def _find_verdict_section(body: str) -> Tuple[Optional[int], List[str]]:
     if heading_idx is None:
         return None, ["missing `## Verdict` section"]
     return heading_idx + 1, []
+
+
+def _has_retro_section(body: str) -> bool:
+    for line in body.splitlines():
+        if _RETRO_HEADING.match(line):
+            return True
+    return False
+
+
+def _carries_bare_verdict(body: str) -> bool:
+    """True iff `body` has a `## Verdict` heading whose first non-blank
+    line beneath it is a bare verdict word.
+
+    This is the smuggling-guard probe: an artifact that satisfies this is
+    a verdict-bearing artifact and must NOT be accepted as a retro (it
+    would be skipping the verdict gate by mislabelling). A `## Verdict`
+    heading with no recognized verdict line beneath it does NOT count —
+    it is not a smuggled verdict, just a stray heading.
+    """
+    after_idx, missing = _find_verdict_section(body)
+    if after_idx is None or missing:
+        return False
+    candidate = _first_nonblank_below(body.splitlines(), after_idx)
+    if candidate is None:
+        return False
+    return _classify_verdict_text(candidate) is not None
 
 
 def _classify_verdict_text(line: str) -> Optional[str]:
@@ -307,6 +388,32 @@ def expected_shape_contract(require_h1: bool = False) -> list:
     ]
 
 
+def expected_retro_shape_contract(require_h1: bool = False) -> list:
+    """Canonical operator-facing retro-shape contract (issue #90).
+
+    Mirrors `expected_shape_contract()` but for the `retro_shaped`
+    class: same frontmatter binding, a retro section instead of a
+    `## Verdict` section, and the explicit smuggling-guard clause.
+    """
+    heading_requirement = (
+        "at least one H1 heading (# ...) outside frontmatter"
+        if require_h1
+        else "at least one ATX heading (# ...) outside frontmatter"
+    )
+    return [
+        "leading YAML frontmatter fenced by --- lines",
+        "frontmatter keys phase, role, family, deliverable_id, status "
+        "(non-empty strings)",
+        "status is completed or approved",
+        heading_requirement,
+        "a retro section heading: ## Retro | ## Retrospective | "
+        "## What went well | ## What hurt | ## Carry-forward",
+        "MUST NOT carry a ## Verdict heading with a bare verdict line "
+        "(Approve | Request changes | Reject | Concur) beneath it — a "
+        "verdict-bearing artifact cannot be smuggled in as a retro",
+    ]
+
+
 def _first_nonblank_below(lines: List[str], start_idx: int) -> Optional[str]:
     for line in lines[start_idx:]:
         if line.strip() == "":
@@ -412,9 +519,167 @@ def classify_verdict_shape(text: str, require_h1: bool = False) -> Dict[str, Any
     }
 
 
+def validate_retro_shaped(text: str, require_h1: bool = False) -> Dict[str, Any]:
+    """Validate `text` as a `retro_shaped` artifact (issue #90).
+
+    Returns a dict in the same shape as `classify_verdict_shape`, with
+    `shape` set to `retro_shaped` on success or `shape_invalid` on
+    failure. `verdict_vocab` is always None for a retro.
+
+    A retro requires the same frontmatter binding as a verdict artifact
+    (so it cannot drift from its intent) plus a genuine retro section,
+    and it MUST NOT carry a smuggled verdict. Never raises.
+    """
+    if not isinstance(text, str):
+        return {
+            "shape": "shape_invalid",
+            "frontmatter": None,
+            "missing": ["input was not a string"],
+            "verdict_vocab": None,
+            "reason": "non-string input",
+        }
+
+    fm_yaml, body, fm_missing = _split_frontmatter(text)
+    if fm_yaml is None:
+        return {
+            "shape": "shape_invalid",
+            "frontmatter": None,
+            "missing": fm_missing,
+            "verdict_vocab": None,
+            "reason": fm_missing[0] if fm_missing else "frontmatter not found",
+        }
+
+    fm, parse_missing = _parse_frontmatter(fm_yaml)
+    if fm is None:
+        return {
+            "shape": "shape_invalid",
+            "frontmatter": None,
+            "missing": parse_missing,
+            "verdict_vocab": None,
+            "reason": parse_missing[0] if parse_missing else "frontmatter parse failed",
+        }
+
+    missing: List[str] = []
+    missing.extend(_check_required_keys(fm))
+    if not any(m.startswith("frontmatter missing key `status`") for m in missing):
+        missing.extend(_check_status(fm))
+
+    assert body is not None  # _split_frontmatter contract
+    if not _has_any_heading(body):
+        missing.append("missing any markdown heading after frontmatter")
+    if require_h1 and not _has_h1_heading(body):
+        missing.append("missing H1 heading (`# ...`) required for stdout/dispatch parity")
+
+    # A retro must genuinely BE a retro: it needs a retro section.
+    if not _has_retro_section(body):
+        missing.append(
+            "missing a retro section heading "
+            "(## Retro | ## Retrospective | ## What went well | "
+            "## What hurt | ## Carry-forward); a retro_shaped artifact "
+            "must genuinely be a retrospective"
+        )
+
+    # THE SMUGGLING GUARD: a verdict-bearing artifact tagged as a retro
+    # to skip the `## Verdict` gate is rejected. We reject only when a
+    # *bare verdict line* is present beneath a `## Verdict` heading —
+    # that is the artifact a forger would use to launder a real verdict
+    # through the retro path.
+    if _carries_bare_verdict(body):
+        missing.append(
+            "retro-smuggling-rejected: this artifact carries a `## Verdict` "
+            "heading with a bare verdict line beneath it, so it is a "
+            "verdict-bearing artifact — it must satisfy the full verdict "
+            "shape via classify_verdict_shape, not be accepted as a retro"
+        )
+
+    if missing:
+        return {
+            "shape": "shape_invalid",
+            "frontmatter": fm,
+            "missing": missing,
+            "verdict_vocab": None,
+            "reason": missing[0],
+        }
+
+    return {
+        "shape": "retro_shaped",
+        "frontmatter": fm,
+        "missing": [],
+        "verdict_vocab": None,
+        "reason": "retro_shaped",
+    }
+
+
+def _declared_artifact_class(fm: Optional[Dict[str, Any]]) -> Optional[str]:
+    """Return 'retro' if frontmatter self-declares a retro, else None.
+
+    Recognizes `artifact_class: retro` (and its synonyms) and a boolean
+    `retro_shaped: true`. Used by the dispatcher to route a self-declared
+    retro to the retro contract (and its smuggling guard) rather than
+    silently accepting or rejecting it under the wrong class.
+    """
+    if not isinstance(fm, dict):
+        return None
+    ac = fm.get("artifact_class")
+    if isinstance(ac, str) and ac.strip().lower() in _RETRO_CLASS_VALUES:
+        return "retro"
+    rs = fm.get("retro_shaped")
+    if rs is True:
+        return "retro"
+    if isinstance(rs, str) and rs.strip().lower() in ("true", "yes", "1"):
+        return "retro"
+    return None
+
+
+def classify_artifact_shape(
+    text: str,
+    *,
+    expected_class: Optional[str] = None,
+    require_h1: bool = False,
+) -> Dict[str, Any]:
+    """Unified dispatcher over verdict and retro artifact classes (#90).
+
+    - `expected_class="retro"` -> runs `validate_retro_shaped`.
+    - `expected_class="verdict"` -> runs `classify_verdict_shape`.
+    - `expected_class=None` -> inspects the frontmatter: a self-declared
+      retro (`artifact_class: retro` / `retro_shaped: true`) routes to
+      the retro validator; everything else routes to the verdict path
+      (unchanged default behavior, so existing callers see no change).
+
+    The result is the same dict as the underlying validator plus an
+    `artifact_class` key (`"verdict"`, `"retro"`, or None on
+    shape_invalid). Never raises.
+    """
+    chosen = expected_class
+    if chosen is None:
+        # Peek at frontmatter to honor a self-declared retro. A parse
+        # failure here is harmless — we fall through to the verdict path,
+        # which will report the frontmatter problem itself.
+        fm_yaml, _body, _missing = _split_frontmatter(text) if isinstance(text, str) else (None, None, [])
+        fm = None
+        if fm_yaml is not None:
+            fm, _ = _parse_frontmatter(fm_yaml)
+        if _declared_artifact_class(fm) == "retro":
+            chosen = "retro"
+        else:
+            chosen = "verdict"
+
+    if chosen == "retro":
+        result = validate_retro_shaped(text, require_h1=require_h1)
+        result["artifact_class"] = "retro" if result["shape"] == "retro_shaped" else None
+        return result
+
+    result = classify_verdict_shape(text, require_h1=require_h1)
+    result["artifact_class"] = "verdict" if result["shape"] == "verdict_shaped" else None
+    return result
+
+
 __all__ = [
     "classify_verdict_shape",
+    "classify_artifact_shape",
+    "validate_retro_shaped",
     "expected_shape_contract",
+    "expected_retro_shape_contract",
     "strip_bounded_leading_preamble",
     "REQUIRED_FRONTMATTER_KEYS",
     "ACCEPTED_STATUS_VALUES",

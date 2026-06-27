@@ -1,0 +1,254 @@
+[0m
+> build · glm-5.2
+[0m
+[0m✱ [0mGlob "**/*.py"[90m 65 matches[0m
+[0m✱ [0mGlob "**/*.yaml"[90m 100 matches[0m
+[0m
+[0m$ [0mgit log --oneline -20
+419ebb27 v2 Wave 1 RP-4 D.4 r3: scan ALL key:value pairs per line (close line-shadowing class)
+8af44cb8 v2 Wave 1 RP-4 D.4 r2: align profile key-token domain with secret-key normalizer (class fix)
+1e6758a1 v2 Wave 1 RP-4 D.4: catch quoted secret-key literals in route-profile hygiene
+7bd8bb60 v2 Wave 1: merge integration (post-I92 wrapper) into wt-rp4-hygiene for board review tree
+ec4f20ff v2 Wave 1 RP-4: route-profile secret-hygiene (profile-hygiene half)
+44567136 v2 Wave 1 RP-4: re-baseline onto origin/main (PR #116)
+2afef605 v2 Wave 1 Phase U: merge I92 (#92) uniform stdin detachment on external-CLI invocations (+ D.4 model-probe fix)
+7d8ac3ea v2 Wave 1 Phase U: merge U2 (#108) attested-route redaction path/SHA exemption (+ D.4 slash-launder fix)
+bf905ba0 v2 Wave 1 Phase U: merge U3 (#109) portable cli-probe timeout + r27 PATH isolation
+29b207e3 v2 Wave 1 U3 (#109) D.4: supervise process group so orphan-held pipes can't outlive the timeout (codex blocker) + orphan fixture
+943c27c1 v2 Wave 1 U2 (#108) D.4: reject slash-laundered high-entropy blobs in path exemption (codex blocker) + negatives
+83da449a v2 Wave 1 I92 (#92) D.4: detach stdin on model-resolution probes (codex Board-C blocker) + harden static guard
+3716d760 v2 Wave 1 U2 (#108): exempt path/SHA shapes from attested-route high-entropy redaction (keep real-secret wall)
+8d5aa588 v2 Wave 1 U3 (#109): portable hard timeout on cli-probe live CLI probes + r27 PATH isolation
+73735f05 v2 Wave 1 I92 (#92): detach stdin (</dev/null) on all external-CLI arg-prompt + probe invocations
+9c22d8a4 Merge pull request #116 from ohjonathan/v2/docs-housekeeping
+69794acc Merge pull request #111 from ohjonathan/v2/wave-1-hybrid-and-handoff
+3107dc04 Fix Phase-U / I92-trap contradiction + SC-3a overclaim residue (ChatGPT PR #111)
+d6c9b680 Wave-1 kickoff handoff + freeze report: GLM PR #111 review nits
+38e8c3ed v2 doc housekeeping: ROADMAP/CHANGELOG/PROVENANCE catch-up + salvage #98 decision log
+[0m
+[0m$ [0mgit status
+On branch v2/rp4-hygiene
+Your branch and 'origin/main' have diverged,
+and have 15 and 3 different commits each, respectively.
+  (use "git pull" if you want to integrate the remote branch with yours)
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	review-board/.route-attestation/
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+
+nothing added to commit but untracked files present (use "git add" to track)
+[0m
+[0m→ [0mRead manifest/route-profile.schema.yaml
+[0m→ [0mRead scripts/_lib/route_redaction.py
+[0m→ [0mRead scripts/_lib/route_trust.py
+[0m→ [0mRead scripts/_lib/route_redaction.py[90m [offset=1400, limit=400][0m
+[0m
+[0m$ [0mgit diff origin/main -- scripts/_lib/route_trust.py | head -5
+(no output)
+[0m
+[0m$ [0mgit log --oneline origin/main..HEAD -- scripts/_lib/route_trust.py; echo "---route_trust diff vs origin/main (byte check)---"; git diff origin/main -- scripts/_lib/route_trust.py | wc -l
+---route_trust diff vs origin/main (byte check)---
+       0
+[0m
+[0m$ [0mgit log --oneline origin/main..HEAD -- manifest/route-profile.schema.yaml; echo "---schema diff vs origin/main---"; git diff origin/main -- manifest/route-profile.schema.yaml | wc -l
+---schema diff vs origin/main---
+       0
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mls examples/route-profile-hygiene-fixtures/
+fail-api-key-literal.yaml
+fail-bearer-header.yaml
+fail-comment-smuggled-secret.yaml
+fail-hyphenated-secret-key.yaml
+fail-line-shadowed-secret.yaml
+fail-quoted-secret-key.yaml
+fail-raw-api-key.yaml
+fail-secret-endpoint-url.yaml
+fail-userinfo-endpoint-url.yaml
+pass-env-refs-and-public-url.yaml
+pass-flow-and-comment-clean.yaml
+pass-hyphenated-keys-clean.yaml
+pass-long-nested-path.yaml
+[0m
+[0m✱ [0mGlob "scripts/verify-route-profile-hygiene.sh"[90m 1 match[0m
+[0m
+[0m$ [0mpython3 <redacted:secret> 2>&1 | tail -25
+PASS (flagged) fail-secret-endpoint-url.yaml
+  PASS (flagged) fail-userinfo-endpoint-url.yaml
+  PASS (flagged) fail-comment-smuggled-secret.yaml
+  PASS (clean)   pass-env-refs-and-public-url.yaml
+  PASS (clean)   pass-long-nested-path.yaml
+  PASS (clean)   pass-hyphenated-keys-clean.yaml
+  PASS (clean)   pass-flow-and-comment-clean.yaml
+verify-route-profile-hygiene.sh (exit codes):
+  PASS reject fail-raw-api-key.yaml
+  PASS reject fail-bearer-header.yaml
+  PASS reject fail-api-key-literal.yaml
+  PASS reject fail-quoted-secret-key.yaml
+  PASS reject fail-hyphenated-secret-key.yaml
+  PASS reject fail-line-shadowed-secret.yaml
+  PASS reject fail-secret-endpoint-url.yaml
+  PASS reject fail-userinfo-endpoint-url.yaml
+  PASS reject fail-comment-smuggled-secret.yaml
+  PASS accept pass-env-refs-and-public-url.yaml
+  PASS accept pass-long-nested-path.yaml
+  PASS accept pass-hyphenated-keys-clean.yaml
+  PASS accept pass-flow-and-comment-clean.yaml
+no-#108-regression (existing redaction fixture):
+  PASS model-routing-redaction-fixture.py (#108 wall intact)
+
+route-profile-hygiene-fixture: OK
+[0m
+[0m$ [0mpython3 -c "
+import importlib.util
+spec = importlib.util.spec_from_file_location('rr','scripts/_lib/route_redaction.py')
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+
+# Known residual #1: comment-glued key with NO space (#api_key:) - documented should-fix
+print('#api_key no-space:', m.scan_route_profile('#api_key: abcd1234efgh5678','t'))
+print('# api_key WITH space:', m.scan_route_profile('# api_key: abcd1234efgh5678','t'))
+
+# Known residual #2: zero-width variant
+print('zero-width key :=:', m.scan_route_profile(': secretval','t'))
+"
+#api_key no-space: []
+# api_key WITH space: ["secret-redaction: route-profile secret-bearing key 'api_key' carries a raw literal value (line 1) in t; use an env-ref ({env:NAME}) or secret-store reference"]
+zero-width key :=: []
+[0m
+[0m✱ [0mGrep "scan_route_profile|capability|run.state|cache|wave2|wave-2"[90m in . · 7 matches[0m
+[0m
+[0m$ [0mgrep -rn "scan_route_profile" scripts/ examples/ | grep -v "\.pyc"
+scripts/_lib/route_redaction.py:1413:    The per-line scan-all (see ``scan_route_profile`` Pass 1) re-parses every
+scripts/_lib/route_redaction.py:1477:def scan_route_profile(routes_yaml_text, label="route profile", mode="strict"):
+scripts/verify-route-profile-hygiene.sh:13:# scan_route_profile(); it never imports or mutates route_trust.py.
+scripts/verify-route-profile-hygiene.sh:85:problems = mod.scan_route_profile(text, label=str(profile_path))
+<redacted:secret>:4:Exercises ``scan_route_profile`` (scripts/_lib/route_redaction.py) and the
+<redacted:secret>:87:    print("route_redaction.scan_route_profile (unit):")
+<redacted:secret>:122:        probs = rr.scan_route_profile(text, label="unit-allow")
+<redacted:secret>:164:        probs = rr.scan_route_profile(text, label="unit-flag")
+<redacted:secret>:173:    probs = rr.scan_route_profile("  api_key: rawliteralvalue", label="unit", mode="lenient")
+<redacted:secret>:182:    print("scan_route_profile over fixtures:")
+<redacted:secret>:185:        probs = rr.scan_route_profile(text, label=name)
+<redacted:secret>:195:        probs = rr.scan_route_profile(text, label=name)
+[0m
+[0m→ [0mRead scripts/verify-route-profile-hygiene.sh

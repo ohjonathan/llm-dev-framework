@@ -1,0 +1,26 @@
+Ran the slice verification — it's green (exit 0, `route-profile-hygiene-fixture: OK`, including the `no-#108-regression` sub-check). Confirmed in source that the board's real findings remain fixed: the r3 scan-all-matches loop ([route_redaction.py:1541-1576](scripts/_lib/route_redaction.py)) closes line-shadowing, the r2 key-token/normalizer lock-step closes hyphenated/dotted aliases, and `fail-quoted-secret-key.yaml` covers the r1 quoted-key bypass. The only residual is the documented `#api_key:` no-space comment-key (+ zero-width variant) Wave-1 should-fix.
+
+```
+---
+phase: D.5
+role: verifier
+family: glm
+deliverable_id: v2-wave1-rp4
+status: completed
+---
+
+# v2-wave1-rp4 D.5 Verification
+
+| Check | Evidence | Result |
+| --- | --- | --- |
+| Slice verification / fixtures | `python3 examples/route-profile-hygiene-fixture.py` -> exit 0, `route-profile-hygiene-fixture: OK` (13 fixtures + 30 unit cases) | Pass |
+| Quoted secret-key bypass (r1) | `fail-quoted-secret-key.yaml` + `"api_key":`/`'apiKey':` unit cases flag | Fixed |
+| Hyphenated/dotted secret-key aliases (r2 class fix) | `fail-hyphenated-secret-key.yaml` + clean guard `pass-hyphenated-keys-clean.yaml`; key-token domain matches `_is_profile_secret_key` normalizer | Fixed |
+| Same-line shadowing in comments / flow mappings (r3 class fix) | `fail-line-shadowed-secret.yaml` + scan-all-matches loop at `route_redaction.py:1541-1576`; 3 unit cases (`description: clean # api_key:`, `# operator note: api_key:`, `credential_refs: { api_key: }`) flag | Fixed |
+| Token/URL/raw-secret baseline | All 9 `fail-*` fixtures reject (exit 1); all 4 `pass-*` fixtures accept (exit 0) | No regression |
+| #108 redaction wall | `model-routing-redaction-fixture.py` -> `PASS (#108 wall intact)` via no-#108-regression sub-check | No regression |
+| Known residual | `#api_key:` no-space comment key + zero-width variant remains the documented Wave 1 should-fix (spaced `# api-key:` form IS flagged; the no-space glued form is the accepted gap) | Accepted residual, not blocker |
+
+## Verdict
+
+Approve

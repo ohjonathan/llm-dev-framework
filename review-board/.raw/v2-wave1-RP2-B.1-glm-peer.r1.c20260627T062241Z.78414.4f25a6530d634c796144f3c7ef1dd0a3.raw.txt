@@ -1,0 +1,23 @@
+I'll start by exploring the workspace structure to understand the design under review and the frozen contract.
+Let me read the review prompt itself and the key design documents in parallel.
+Now let me find the key design artifacts - the frozen schema, the harness, the adapter, and verify-capability.sh.
+Let me read the frozen schema and the key implementation files in parallel.
+Now let me read the adapter implementation and the verify-capability.sh conformance check, plus the route_trust engine.
+Let me examine the route_key construction, the trust engine, and the unknown-family guard added in the D.4 follow-up commit.
+Let me verify the D.4 family-enum guard implementation and check the unknown-family catalogs and the SC-10/scope considerations.
+Let me verify the frozen schema is byte-unchanged across these commits and check the contract spec's key invariants.
+Let me read the contract spec's key invariant sections to confirm design alignment, and check the scope/Wave-boundary discussions.
+I have a thorough understanding now. Let me quickly check the sibling B.1 reviews to ensure I'm not missing a known design concern, then verify the conformance checks actually pass.
+Both sibling reviews Approve, matching my independent analysis. Let me confirm the conformance enforcement actually holds by running the verifier (I have direct-run evidence cap).
+All conformance enforcement holds: live W0-L3 records conform, off-lattice composed reach and smuggled `evidence_trust_tier` are rejected fail-closed, the out-of-enum `mistral` family is excluded from canonical records while retained advisory, and SC-2/SC-9 hold on live adapter output. Writing the verdict artifact.
+Verdict written to `review-board/v2-wave1-RP2-B.1-glm-peer.md`.
+
+**Approve.** Independent design review confirms the W0-L3 conformance adapter soundly realizes the frozen contract:
+
+- **Frozen fidelity** — schema byte-unchanged across both commits; `route_trust.py` untouched; adapter is a strict producer, never reopens the schema.
+- **Composition (§1.2/§1.3)** — `reach_min` = `min(source, cap)` over the ascending lattice; omitted cap → source-alone, omitted source → do-not-compose; `can_run_suite` omitted (unprobed, never implicit false).
+- **SC-2 / SC-9 on live output** — cap-maximal self-asserted-router stays non-strict with no `evidence_trust_tier`; forged `anthropic/claude-opus-5` id leaves registry identity `glm` and tier self-asserted.
+- **Out-of-enum (D.4)** — `mistral` family skipped from `capability_records[]`, retained advisory, with defense-in-depth raise (no identity coercion).
+- **Scope clean** — `--emit-capability-records` is opt-in validation-only; no cache path, no L3→L1 evidence edge, `recommendations[]` kept as derived view, no probe re-authoring.
+
+Direct run of `verify-capability.sh` passes all legs (live records conform; off-lattice reach + smuggled `evidence_trust_tier` rejected fail-closed; unknown-family excluded/retained; SC-2/SC-9 live fixtures pass). The only residual is the documented "conformance adapter only" limitation — in-scope, non-blocking.

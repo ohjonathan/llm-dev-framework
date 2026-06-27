@@ -1,0 +1,145 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mbash examples/v2-c2-coverage-gate-fixture.sh && bash <redacted:secret>
+::: v2-c2-coverage-gate-fixture :::
+  (HEAD tree=00d796cfc76c29bbd96b400d10f634cebe03d066  HEAD <redacted:secret>)
+  PASS clean (live HEAD tree, quiet) exit=0
+  PASS drift (empty tree vs HEAD) exit=1
+  PASS absent coverage fields (fail-closed) exit=1
+  PASS sha_ack_override (forced false) exit=1
+  PASS commit-SHA reviewed_treeish (rejected) exit=1
+  PASS no coverage manifest (pre-C2 path) exit=0
+PASS v2-c2-coverage-gate-fixture
+::: v2-c2-falsifier-b-strict-core-fixture :::
+  v1=HEAD:scripts/verify-d6-gate.sh (pre-C2)   v2=working-tree (post-C2)
+  == d6-strict-fixture-passing.md [(plain)]  strict_p3_core v1=0 v2=0
+  == d6-strict-fixture-passing.md [--strict-p3]  strict_p3_core v1=1 v2=1
+  == d6-strict-fixture-passing.md [--strict-p3 --skip-dispatch-verification --manifest <redacted:secret>]  strict_p3_core v1=0 v2=0
+  == d6-strict-fixture-missing-row.md [(plain)]  strict_p3_core v1=0 v2=0
+  == d6-strict-fixture-missing-row.md [--strict-p3]  strict_p3_core v1=1 v2=1
+  == d6-gate-fixture.md [(plain)]  strict_p3_core v1=0 v2=0
+  == d6-gate-fixture-failed.md [(plain)]  strict_p3_core v1=1 v2=1
+  == drift strict_p3_core (plain, coverage inert) v1=0 v2=0 (core unchanged)
+  == drift overall D.6 (strict-P3 + coverage) v2=1 (DENY on coverage face — added strictness, allowed)
+PASS v2-c2-falsifier-b-strict-core-fixture — strict_p3_core verdict SET byte-identical v1↔v2; coverage only ADDS strictness
+[0m
+[0m$ [0mgit log --oneline -5 && git status
+5782892a v2 Wave 1 C2 (#86) P1-fix: fail-closed schema validation of coverage manifest
+bfa59493 v2 Wave 1 C2 D.4 r3: enforce §5 governed-scope-shrink guard (codex B5)
+3be9aa39 v2 Wave 1 C2 D.4 r2: VERIFY path_coverage, not just presence (codex B4)
+9ebb73aa v2 Wave 1 C2 D.4: close codex Board-B blockers B1/B2/B3 in coverage gate (#86)
+47e96263 v2 Wave 1 C2: merge integration (post-I92 wrapper) for Board B review tree
+On branch v2/c2-coverage
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	manifest/v2-wave1-C2.yaml
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	review-board/.route-attestation/
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	review-board/v2-wave1-C2-receipts.yaml
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+
+nothing added to commit but untracked files present (use "git add" to track)
+[0m

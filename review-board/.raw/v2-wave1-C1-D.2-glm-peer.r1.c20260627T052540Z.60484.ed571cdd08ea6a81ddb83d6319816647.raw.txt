@@ -1,0 +1,26 @@
+I'll start by exploring the worktree structure and reading the key files for this review.
+Let me create a todo list and start reading the key files.
+Let me read the rest of the fixture and the frozen contracts in parallel.
+Now let me read the governing spec (especially §4.1 and §7) and verify the frozen contracts haven't changed.
+Now let me update the todos, run the fixture, and verify key claims in parallel.
+The route_trust grep output seems off (shows run_state_store.py). Let me verify route_trust.py exists and run the fixture + targeted checks.
+The fixture passes fully (exit 0), and SC-7 is confirmed (route_trust.py references neither `run_state_store` nor `run_event_log`). Now let me independently verify the gates rather than trusting the fixture alone — starting with the §4.1 canonical preimage hash and the three gates.
+Independent JCS hash matches engine exactly. Let me probe concurrency (CAS under parallel connections) and the secret-scan backstop independently.
+Concurrency CAS is correct (1 winner per sequence, 19 losers got `CASViolation`, no dupes/gaps/other-errors). Secret scan runs and catches tokens in free-text rationale. Let me confirm gap-free progression when losers retry, and check the `_ro` read-only wall plus one design nuance around the hash being computed over coerced blobs.
+The non-retry concurrency test cleanly proved CAS correctness (1 winner, 19 `CASViolation`, no dupes/gaps). The retry test stalled at 1 winner — let me diagnose whether that's my harness (SQLite busy-timeout) or a real progress issue, by capturing all exception types per attempt.
+450 `CASViolation`s, zero other errors, yet only sequence 0 ever persisted — `next_sequence` advanced to 1 but no retrying thread won sequence 1. That's a real signal. Let me reproduce the exact "fresh-connection retry after a win" sequence single-threaded to isolate it.
+That's a test-harness bug, not a store bug: `append_event` correctly **requires** `expected_prior_sequence` for appends to a non-empty log (the CAS swap), and my retry worker omitted it — so every post-win retry was correctly rejected as a CASViolation. Let me re-run with the correct CAS argument to confirm progress.
+Corrected CAS argument: 15 concurrent retrying writers → gap-free 0..14, all won, zero giveups. **Concurrency correctness fully verified.** The earlier "stall" was itself proof the engine strictly enforces the `expected_prior_sequence` swap. Let me do a final sweep confirming "no tier column anywhere" and SC-7's strict_p3_core non-alteration, then write the verdict.
+All confirmed: no tier column exists anywhere (only forbidden-key tokens); route_trust.py is untouched by Wave-1 and reads no run-state construct — SC-7 holds. Let me check the existing peer-review artifact location/format before writing my verdict.
+There's a prior verdict file here (also "Approve", with three should-fixes). I must independently verify those findings rather than inherit them. Let me reproduce each (SF-1 nested-optional omission, SF-2 glm005 coverage, SF-3 raw-SQL next_sequence restamp) against the current code.
+All three should-fixes reproduced independently against current code (SF-1 nested-`None` preimage divergence, SF-2 `glm005` mapper not exercised, SF-3 raw-SQL `next_sequence` restamp → gap) — none breach the gates on the engine write path. Let me finalize the todos and write the verdict.
+Verdict written to `review/v2-wave1-c1/peer-glm-v2-wave1-c1-verdict.md`.
+
+**Verdict: Approve.**
+
+I ran the fixture (exit 0), independently cross-checked the §4.1 JCS content-address hash (byte-identical to the engine), stress-tested CAS with 15 concurrent writers (gap-free 0..14), probed the secret-scan and `_ro` read-only wall, and confirmed frozen contracts are byte-unchanged and SC-6/SC-7 grep claims hold. All three W0-carry-forward gates fire fail-closed at runtime (engine + DB-layer backstop).
+
+Three reproduced **should-fixes** (none breach a gate on the engine write path, so not blockers):
+- **SF-1** `run_state_store.py:220-238` — §4.1 nested optional `capability_record_sha256=None` is serialized as `null`, not omitted → cross-implementation hash divergence (engine round-trip stays self-consistent, so not an engine-path breach).
+- **SF-2** `fixture.py:1039` — the `glm005` race-mapping helpers (`_is_sequence_pk_collision`/`_is_sequence_cas_abort`) record 0 invocations; the test rejects at the pre-read, so the DB-layer mapping isn't actually exercised.
+- **SF-3** `triggers.sql:79-105` — `runs` has no BEFORE UPDATE trigger, so a raw `sqlite3.connect(path)` can restamp `next_sequence` and insert a gap (`[0,5]`). Engine path is gap-free; this is a closeable raw-file residual (unlike the content-hash bypass, which is fundamental since SQLite has no sha256).

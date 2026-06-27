@@ -72,6 +72,243 @@ agy_status="unknown"
 gemini_status="unknown"
 opencode_status="unknown"
 
+# ---------------------------------------------------------------------
+# Portable hard timeout for live CLI probes (#109)
+#
+# Every live probe in this script shells out to an external agent CLI
+# (`claude`/`codex`/`gemini` `--version`/`--help`, `agy --help`,
+# `agy auth status`, `opencode run --help`). When an agent's auth is
+# broken/unobservable or the binary wedges, those calls can hang
+# *forever* — #109 observed 8-hour-stuck verify-all.sh runs because
+# `agy auth status` (formerly unbounded, ~L557) never returned.
+#
+# A liveness probe must be bounded. `run_with_timeout <secs> <cmd...>`
+# enforces a hard wall-clock limit and exits non-zero (124, GNU-timeout
+# convention) when the limit is hit. A timed-out probe therefore lands
+# on the *same* non-zero / failure branch the code already uses for a
+# broken probe (e.g. `agy auth status` failure drops agy_status to
+# `auth_broken`; a missing `--help` flag stays MISSING/UNKNOWN), so
+# timeout == broken/UNOBSERVABLE without any new classification.
+#
+# Timeout source order (PRIMARY hardened path first):
+#   1. `perl` process-group SUPERVISOR (the PRIMARY hardened path). It is
+#      the only source that does a hard non-catchable KILL on the deadline
+#      AND reaps the whole process group, so a TERM-ignoring child or an
+#      orphan descendant holding the captured `$(...)` pipe cannot outlive
+#      the timeout (the #109 / 4th-reviewer hang classes). `perl` ships on
+#      every macOS and essentially every Linux dev host, so this is what
+#      runs almost everywhere.
+#   2. GNU `timeout` / `gtimeout` — FALLBACK only when `perl` is absent.
+#      Invoked with `-k <grace> -s TERM` so a TERM-ignoring direct child is
+#      still hard-killed. Residual (documented at the call site): GNU
+#      `timeout` signals only its DIRECT child, not the process group, so an
+#      orphan descendant that inherited the capture pipe can still survive.
+#      This branch is therefore STRICTLY INFERIOR to the perl supervisor and
+#      is taken only on the rare perl-absent host.
+#   3. If even `perl` AND GNU `timeout`/`gtimeout` are absent, degrade to
+#      running the command unbounded rather than failing the probe —
+#      the pre-#109 behavior — but warn once on stderr.
+#
+# The earlier ordering preferred GNU `timeout`/`gtimeout` over `perl`. A
+# 4th reviewer (reproduced in Debian/coreutils Docker) showed that put the
+# UNHARDENED GNU branch in front on every host that ships GNU `timeout`
+# (Debian/Docker, macOS + coreutils): `timeout` without `-k` does NOT
+# hard-kill a child that ignores TERM and does not clean up orphan
+# descendants, so the hardened perl supervisor was bypassed exactly where
+# it was needed. The order is now perl-first.
+#
+# Probe timeout default is short (a *liveness* check, not a dispatch).
+# Overridable via LLM_DEV_PROBE_TIMEOUT (seconds). This is distinct
+# from LLM_DEV_AGY_TIMEOUT, which is the 10m *dispatch* timeout.
+# ---------------------------------------------------------------------
+PROBE_TIMEOUT_SECS="${LLM_DEV_PROBE_TIMEOUT:-10}"
+if ! [[ "$PROBE_TIMEOUT_SECS" =~ ^[0-9]+$ ]] || [[ "$PROBE_TIMEOUT_SECS" -le 0 ]]; then
+  echo "cli-probe: invalid LLM_DEV_PROBE_TIMEOUT '$PROBE_TIMEOUT_SECS' (expected positive integer seconds); using 10" >&2
+  PROBE_TIMEOUT_SECS=10
+fi
+
+# Selection: perl supervisor FIRST (the only HARDENED path — hard KILL on
+# the deadline + whole-process-group reap), then GNU `timeout`/`gtimeout`
+# as a perl-absent fallback (hardened with `-k` below but still group-blind),
+# then unbounded as a last resort. See the order rationale above.
+_PROBE_TIMEOUT_KIND=""
+if command -v perl >/dev/null 2>&1; then
+  _PROBE_TIMEOUT_KIND="perl"
+elif command -v timeout >/dev/null 2>&1; then
+  _PROBE_TIMEOUT_KIND="timeout"
+elif command -v gtimeout >/dev/null 2>&1; then
+  _PROBE_TIMEOUT_KIND="gtimeout"
+else
+  _PROBE_TIMEOUT_KIND="none"
+  echo "cli-probe: WARN: no 'perl'/'timeout'/'gtimeout' available — live CLI probes run UNBOUNDED (a wedged agent CLI can hang this probe; install perl or GNU coreutils)" >&2
+fi
+# Perl is the recommended prerequisite: it is the only fully-hardened timeout
+# path (hard KILL on the deadline + whole-process-group reap). If we fell back
+# to GNU timeout (perl absent), make the residual VISIBLE at runtime: GNU
+# timeout is hardened with `-k` for a hard kill of a TERM-ignoring DIRECT child,
+# but it signals only that child, not its process group, so an orphan descendant
+# holding a captured `$(...)` pipe could still survive (the #109 defect class).
+if [[ "$_PROBE_TIMEOUT_KIND" == "timeout" || "$_PROBE_TIMEOUT_KIND" == "gtimeout" ]]; then
+  echo "cli-probe: NOTE: 'perl' not found — using the GNU '$_PROBE_TIMEOUT_KIND' fallback. It hard-kills a TERM-ignoring direct child (via -k) but is process-group-BLIND, so an orphan descendant could survive. Install perl for the fully-hardened supervisor (#109 should-fix for perl-absent hosts)." >&2
+fi
+
+# run_with_timeout <seconds> <cmd> [args...]
+# Returns the command's exit status, or 124 if the hard timeout fired.
+run_with_timeout() {
+  local _secs="$1"; shift
+  case "$_PROBE_TIMEOUT_KIND" in
+    perl)
+      # PRIMARY hardened path: a hard-timeout *supervisor* via perl. perl
+      # ships on every macOS and essentially every Linux dev host, and it
+      # is the ONLY source here that does a non-catchable KILL on the
+      # deadline AND reaps the whole process group — so it is preferred
+      # over GNU `timeout`/`gtimeout` (which is group-blind; see below).
+      #
+      # Design (why a supervisor, not `alarm; exec`):
+      #   We fork a child into ITS OWN process group (setpgrp(0,0), so the
+      #   child's pgid == the child's pid) and exec the real command there.
+      #   The perl PARENT never exec's — it stays alive as the supervisor,
+      #   owning the timer and the process group. Crucially the parent
+      #   reaps the WHOLE GROUP, not just the immediate child.
+      #
+      # The #109 D2-CODEX-U3-1 blocker this fixes:
+      #   The prior helper waitpid()'d the immediate child and, on its
+      #   normal exit, cancelled the alarm and exited. But a CLI's
+      #   `--help`/`--version` can fork an orphan descendant (e.g. a
+      #   backgrounded helper) that INHERITS the caller's `$(...)` capture
+      #   pipe (fds 1/2). The immediate child exiting does NOT close that
+      #   pipe — the orphan keeps the write end open, so the caller's
+      #   command substitution never sees EOF and HANGS, even though the
+      #   probe's immediate child returned. Bounding only the immediate
+      #   child is therefore not enough.
+      #
+      # The fix — the supervisor kills the ENTIRE process group on BOTH
+      # paths so no descendant can outlive the timeout holding the pipe:
+      #   * Timeout path: SIGALRM fires in the parent (handler survives
+      #     because the parent never exec'd). The handler only SETS a flag;
+      #     the parent waits on the immediate child with a NON-BLOCKING
+      #     poll loop (waitpid WNOHANG + a short sleep) bounded by that
+      #     flag. This is load-bearing and the fix for the 4th-reviewer P1:
+      #     a BLOCKING `waitpid($pid, 0)` is NOT a hard timeout — if the
+      #     immediate child catches/ignores TERM (`trap "" TERM`), TERMing
+      #     the group never makes it exit, so a blocking wait never returns
+      #     and the KILL escalation is never reached → indefinite hang (the
+      #     exact #109 class). The poll loop instead ALWAYS observes the
+      #     deadline and falls through to `$reap_group`, which escalates
+      #     TERM -> ~2s grace -> non-catchable KILL -> reap, then we exit
+      #     124 (GNU `timeout` convention). The KILL therefore fires on the
+      #     wall-clock deadline regardless of how the child handles TERM.
+      #   * Normal-exit path: after the immediate child is reaped we STILL
+      #     TERM+KILL the group to sweep any orphan descendant that
+      #     inherited the capture pipe, then propagate the child's real
+      #     exit status (or 128+signal). The immediate child is already
+      #     dead, so this only reaps stragglers — fast/normal probes with
+      #     no orphan see an empty group and return their true exit code
+      #     and output unchanged.
+      #
+      # The child inherits fds 0/1/2, so the command's stdout/stderr flow
+      # straight to the caller's `$(...)` capture — the supervisor never
+      # buffers or rewrites output.
+      perl -e '
+        use POSIX ":sys_wait_h";
+        my $s = shift @ARGV;
+        my $pid = fork();
+        die "fork failed: $!" unless defined $pid;
+        if ($pid == 0) {
+          # New process group; pgid == our pid. Child + every descendant
+          # it spawns share this group unless they deliberately leave it.
+          setpgrp(0, 0);
+          exec @ARGV or do { exit 127; };
+        }
+        my $pgid = $pid;  # setpgrp(0,0) above makes the group id == child pid
+
+        # Reap the whole group, TERM then KILL after a short grace, so an
+        # orphan descendant holding the captured pipe cannot survive.
+        my $reap_group = sub {
+          # Polite first.
+          kill("TERM", -$pgid);
+          # Grace window: give the group up to ~2s to die on TERM,
+          # polling so we exit promptly once it is gone.
+          for (1 .. 20) {
+            select(undef, undef, undef, 0.1);
+            # kill 0 to a pgid returns true while ANY member survives.
+            last unless kill(0, -$pgid);
+          }
+          # Anything still alive gets the non-catchable signal.
+          kill("KILL", -$pgid) if kill(0, -$pgid);
+          # Reap every group member we can so none linger as zombies.
+          1 while waitpid(-$pgid, WNOHANG) > 0;
+        };
+
+        my $timed_out = 0;
+        # The handler ONLY records that the wall-clock deadline passed.
+        # It deliberately does NOT rely on TERM making the child exit:
+        # a TERM-ignoring immediate child (`trap "" TERM`) would never
+        # die, so a blocking wait that depended on TERM would hang. The
+        # poll loop below instead checks this flag every 50ms and bails
+        # out on the deadline no matter what the child does with signals.
+        $SIG{ALRM} = sub { $timed_out = 1; };
+        alarm $s;
+        # NON-BLOCKING poll for the IMMEDIATE child, bounded by the
+        # deadline flag. This is the hard-timeout guarantee: a blocking
+        # `waitpid($pid, 0)` is NOT a hard timeout because if the child
+        # catches/ignores TERM the wait never returns and the KILL
+        # escalation in $reap_group is never reached (#109 hang class,
+        # confirmed by the 4th reviewer). With WNOHANG we always observe
+        # $timed_out and fall through to $reap_group on the deadline.
+        my $status = -1;
+        while (1) {
+          my $r = waitpid($pid, WNOHANG);
+          if ($r == $pid) { $status = $?; last; }  # immediate child exited
+          last if $timed_out;                       # wall-clock deadline hit
+          select(undef, undef, undef, 0.05);        # 50ms poll
+        }
+        alarm 0;
+
+        if ($timed_out) {
+          # Deadline reached. $reap_group escalates TERM -> ~2s grace ->
+          # non-catchable KILL -> reap, so the hard KILL fires regardless
+          # of whether the child trapped/ignored TERM.
+          $reap_group->();
+          exit 124;
+        }
+
+        # Normal immediate-child exit: still sweep the group for orphans
+        # that inherited the capture pipe (the D2-CODEX-U3-1 case), then
+        # propagate the real exit status.
+        $reap_group->();
+        exit($status & 127 ? 128 + ($status & 127) : ($status >> 8));
+      ' "$_secs" "$@"
+      ;;
+    timeout|gtimeout)
+      # FALLBACK only when perl is absent (rare). Hardened with `-k`: send
+      # TERM at the deadline, then a non-catchable KILL after a short grace
+      # so a child that ignores/catches TERM (`trap "" TERM`) is still
+      # hard-killed instead of hanging the probe (the GNU equivalent of the
+      # perl supervisor's TERM -> grace -> KILL escalation). Without `-k`,
+      # GNU `timeout` only TERMs and a TERM-ignoring child survives — the
+      # exact 4th-reviewer P1 this fix closes.
+      #
+      # RESIDUAL (honest): GNU `timeout` signals only its DIRECT child, not
+      # the child's process group, so an orphan descendant that inherited
+      # the captured `$(...)` pipe (the #109 D2-CODEX-U3-1 orphan-pipe case)
+      # can still survive and hold the pipe open. This fallback is therefore
+      # STRICTLY INFERIOR to the perl process-group supervisor above and is
+      # only ever reached on a host with no perl. There is no portable GNU
+      # `timeout` flag that reaps the whole group (`--foreground` changes
+      # signal delivery, not group cleanup), so the orphan residual is
+      # accepted for this rare fallback; install perl to get the hardened
+      # supervisor.
+      local _grace=2
+      "$_PROBE_TIMEOUT_KIND" -k "${_grace}" -s TERM "$_secs" "$@"
+      ;;
+    *)
+      # No portable timeout available — run unbounded (pre-#109 behavior).
+      "$@"
+      ;;
+  esac
+}
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --output)
@@ -332,7 +569,7 @@ probe_family() {
     return
   fi
 
-  version_out="$("$binary" --version 2>&1 | head -1 || true)"
+  version_out="$(run_with_timeout "$PROBE_TIMEOUT_SECS" "$binary" --version 2>&1 | head -1 || true)"
   local version_signature_note=""
   if [[ -n "$manifest_file" ]]; then
     local execution_cli="$family"
@@ -366,9 +603,10 @@ probe_family() {
   fi
 
   # Use --help if the binary supports it; fall back to help subcommand for codex.
-  if help_out="$("$binary" --help 2>&1)"; then
+  # Both probes are timeout-bounded — a wedged CLI's --help must not hang the probe.
+  if help_out="$(run_with_timeout "$PROBE_TIMEOUT_SECS" "$binary" --help 2>&1)"; then
     :
-  elif help_out="$("$binary" help 2>&1)"; then
+  elif help_out="$(run_with_timeout "$PROBE_TIMEOUT_SECS" "$binary" help 2>&1)"; then
     :
   else
     help_out=""
@@ -516,7 +754,7 @@ agy_health_detail() {
     emit "| timeout-shaped stdout | UNKNOWN | binary not installed |"
   else
     emit "| binary presence | INSTALLED | \`$agy_bin\` |"
-    if agy_help="$("$agy_bin" --help 2>&1)"; then
+    if agy_help="$(run_with_timeout "$PROBE_TIMEOUT_SECS" "$agy_bin" --help 2>&1)"; then
       if printf "%s" "$agy_help" | grep -qF -- "--print"; then
         agy_print_ok="OK"
       else
@@ -554,7 +792,15 @@ agy_health_detail() {
     # therefore drops agy_status to `auth_broken` (if not already in
     # a worse state) so the combined Google-family resolution check
     # below correctly halts when paired with broken/missing Gemini.
-    if "$agy_bin" auth status >/dev/null 2>&1; then
+    # #109: `agy auth status` previously had NO timeout. When AGY auth is
+    # broken/unobservable the call can hang forever, wedging cli-probe.sh
+    # and any caller (the r27 fixture → verify-all.sh; 8-hour stuck runs
+    # observed). It is now timeout-bounded: a hang trips the hard limit,
+    # run_with_timeout returns 124 (non-zero), and we fall through to the
+    # existing UNOBSERVABLE → auth_broken branch — i.e. a timed-out probe
+    # is treated exactly like a broken auth probe (not healthy for default
+    # dispatch), with no new classification.
+    if run_with_timeout "$PROBE_TIMEOUT_SECS" "$agy_bin" auth status >/dev/null 2>&1; then
       agy_auth_state="OBSERVABLE"
     else
       agy_auth_state="UNOBSERVABLE"
@@ -610,7 +856,7 @@ opencode_health_detail() {
   fi
 
   emit "| binary presence | INSTALLED | \`$opencode_bin\` |"
-  if run_help="$("$opencode_bin" run --help 2>&1)"; then
+  if run_help="$(run_with_timeout "$PROBE_TIMEOUT_SECS" "$opencode_bin" run --help 2>&1)"; then
     if printf "%s" "$run_help" | grep -qF -- "--model"; then
       run_model_ok="OK"
     else

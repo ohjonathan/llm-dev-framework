@@ -1,0 +1,509 @@
+[0m
+> build · glm-5.2
+[0m
+[0m→ [0mRead scripts/_lib/run_state_store.py
+[0m→ [0mRead manifest/run-state.triggers.sql
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>[90m [offset=1033][0m
+[0m→ [0mRead manifest/run-state.ddl.sql
+[0m→ [0mRead manifest/run-state.schema.yaml
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mpython3 <redacted:secret> 2>&1; echo "EXIT=$?"
+::: v2-wave1-c1-run-state-store-fixture :::
+--- GATE 1: route_resolution immutability + content-address ---
+  PASS g1a UPDATE route_resolutions REJECTED -> IntegrityError: route_resolutions is write-once: UPDATE forbidden (immutable content-a
+  PASS g1b DELETE route_resolutions REJECTED -> IntegrityError: route_resolutions is write-once: DELETE forbidden (immutable content-a
+  PASS g1c tampered content<->hash mismatch REJECTED -> ContentAddressMismatch: route_resolution_sha256 mismatch: claimed sha256:8ce248759dc21ac3a7885
+--- GATE 2: run_event_log append-only + CAS + matrix ---
+  PASS g2a UPDATE run_event_log REJECTED -> IntegrityError: run_event_log is append-only: UPDATE forbidden (recorded events are im
+  PASS g2b DELETE run_event_log REJECTED -> IntegrityError: run_event_log is append-only: DELETE forbidden (recorded events are im
+  PASS g2c gap sequence REJECTED -> CASViolation: CAS sequence mismatch for run 'run.c1-fixture': claimed 5, store head 
+  PASS g2d route_resolved missing required spine REJECTED -> EventMatrixViolation: event_type 'route_resolved' requires field 'dispatch_id' (event-type r
+--- GATE 3: JSON-text-blob scan ---
+  PASS g3a embedded evidence_trust_tier in operator_decision REJECTED -> BlobWallViolation: forbidden key 'evidence_trust_tier' in run_event.operator_decision: ru
+  PASS g3b embedded strict_p3 key in execution_policy REJECTED -> BlobWallViolation: forbidden key 'strict_p3_core' in route_resolution.execution_policy: r
+  PASS g3c raw secret in capability_record_ref REJECTED -> SecretInStateError: secret-shaped content in route_resolution.capability_record_ref: secre
+--- SC-7: grandfathering / no-restamp ---
+  PASS no evidence_trust_tier / strict_p3 column on any table
+  PASS no evidence_receipts table in the run-state store
+  PASS route_trust does not read any run-state construct
+--- SC-6: read-only shadow emitter ---
+  PASS shadow_projection is read-only (1 event(s) mirrored)
+  PASS shadow projection carries no tier key
+--- B-r3-1 (codex r3): SQLite connection is UNREACHABLE ---
+  PASS br31 store has NO `_conn` attribute (codex's exact handle is gone)
+  PASS br31 store has NO `conn` attribute
+  PASS br31 getattr(store,'_conn',None) is None
+  PASS br31 store has NO __dict__ (__slots__ pins the instance surface)
+  PASS br31 no sqlite3.Connection in any instance slot (held in closure)
+  PASS br31 no name-mangled __conn fallback either (pure closure design)
+  PASS br31 codex's exact `store._conn.execute(...)` raises AttributeError
+  PASS br31 store._ro rejects a non-read (UPDATE) statement
+  PASS br31 store._ro rejects a non-read (INSERT) statement
+  PASS br31 store._ro permits a SELECT read
+  PASS br31 DB trigger rejects raw INSERT with top-level evidence_trust_tier
+  PASS br31 DB trigger rejects raw INSERT with NESTED evidenceTrustTier (json_tree backstop)
+--- B-r4-1 (codex r4): NO reachable write-capable handle ---
+  PASS br41 store._execute is absent / None (no bound write helper)
+  PASS br41 store has NO `_execute` attribute
+  PASS br41 store._commit is absent / None (no bound write helper)
+  PASS br41 store has NO `_commit` attribute
+  PASS br41 store._rollback is absent / None (no bound write helper)
+  PASS br41 store has NO `_rollback` attribute
+  PASS br41 store._write is absent / None (no bound write helper)
+  PASS br41 store has NO `_write` attribute
+  PASS br41 store._in_tx is absent / None (no bound write helper)
+  PASS br41 store has NO `_in_tx` attribute
+  PASS br41 no sqlite3.Connection in store.__slots__ values
+  PASS br41 no sqlite3.Cursor bound on the instance either
+  PASS br41 codex's exact `store._execute("INSERT ...")` raises AttributeError
+  PASS br41 `store._commit()` raises AttributeError
+  PASS br41 `store._rollback()` raises AttributeError
+  PASS br41 cannot monkeypatch `store._conn` (no __dict__; __slots__)
+  PASS br41 cannot monkeypatch `store._execute` (no __dict__; __slots__)
+  PASS br41 gated append_event still works after the seal (returns sequence 0)
+  PASS br41 the gated write is readable back (public API is the sole write path)
+--- SHOULD-FIX GLM-004: attempts/dispatches UPDATE immutability ---
+  PASS glm004 UPDATE attempts blocked by trigger
+  PASS glm004 UPDATE dispatches blocked by trigger
+  PASS glm004 DELETE dispatches blocked by trigger
+--- SHOULD-FIX codex#5: obfuscated forbidden-key spellings ---
+  PASS codex5 obfuscation REJECTED: 'evidenceTrustTier' (camelCase)
+  PASS codex5 obfuscation REJECTED: 'trustTier' (camelCase short)
+  PASS codex5 obfuscation REJECTED: 'strictP3Core' (camelCase strict-P3)
+  PASS codex5 obfuscation REJECTED: 'evidence trust tier' (spaced)
+  PASS codex5 obfuscation REJECTED: 'evidence.trust.tier' (dotted)
+  PASS codex5 obfuscation REJECTED: 'evidence\u200btrust\u200btier' (zero-width-space spliced)
+  PASS codex5 obfuscation REJECTED: 'EVIDENCE_TRUST_TIER' (uppercase)
+  PASS codex5 legitimate operator_decision key still passes the wall
+--- B1: durable store reopen preserves prior rows ---
+  PASS b1 reopen of existing file SUCCEEDS
+  PASS b1 prior run_event_log row survives reopen
+  PASS b1 prior runs row + next_sequence survive reopen
+  PASS b1 immutability triggers active after reopen
+--- B2: §4.1 preimage excludes denormalized spine ids ---
+  PASS b2 hash(with run_id/dispatch_id) == hash(without them)
+  PASS b2 run_id/dispatch_id absent from canonical preimage
+  PASS b2 preimage keys == exact §4.1 field set
+  PASS b2 stored route_resolution_sha256 round-trips from persisted canonical fields
+--- B3: absent-optional omitted + extra-key rejected ---
+  PASS b3 capability_record_ref=None omitted from preimage (no `null`)
+  PASS b3 hash(cap_ref=None) == hash(cap_ref absent)
+  PASS b3 extra non-contract key rejected by canonical_preimage_bytes
+  PASS b3 put_route_resolution rejects extra non-contract key
+--- SHOULD-FIX GLM-005: CAS race maps to CASViolation ---
+  PASS glm005 sequence PK race re-raised as CASViolation (not raw IntegrityError)
+--- B-r2-1: JSON-encoded STRING blob tier bypass ---
+  PASS br21a string execution_policy with embedded tier key REJECTED (public API)
+  PASS br21b string operator_decision with embedded tier key REJECTED (public API)
+  PASS br21c non-object JSON string blob REJECTED (must be an object)
+  PASS br21d raw-SQL JSON-string-scalar blob REJECTED by DB json_type trigger
+--- B-r2-2: raw-SQL CAS sequence gap rejected at DB layer ---
+  PASS br22a raw-SQL sequence GAP (5 != head 0) REJECTED by CAS trigger
+  PASS br22b CAS trigger advanced next_sequence to 1 (single authority; engine no longer double-advances)
+  PASS br22c raw-SQL non-monotonic re-insert at stale sequence 0 REJECTED
+  PASS br22d raw-SQL insert for unknown run_id REJECTED by CAS trigger
+--- B-r2-3: boolean sequence rejected on the CAS path ---
+  PASS br23a sequence=False REJECTED (bool is not a real int)
+  PASS br23b False append did not persist (head still 0)
+  PASS br23c real int sequence=0 still appends
+  PASS br23d sequence=True REJECTED at head 1 (True == 1)
+v2-wave1-c1-run-state-store-fixture: OK (all 3 gates + SC-6/SC-7 fail-closed)
+EXIT=0
+[0m
+[0m→ [0mRead scripts/_lib/route_redaction.py
+[0m→ [0mRead examples/_fixture_lib.py
+[0m
+[0m$ [0mecho "=== SC-6 grep in run_state_store.py ==="; rg -n "import fsm|scheduler|wire protocol|fsm\.|executor|wire_protocol" scripts/_lib/run_state_store.py || echo "(no matches — SC-6 clean)"; echo; echo "=== git status for frozen contracts ==="; git status --porcelain manifest/run-state.ddl.sql manifest/run-state.schema.yaml; echo "=== git log (frozen contracts) ==="; git log --oneline -5 -- manifest/run-state.ddl.sql manifest/run-state.schema.yaml; echo "=== verify-run-state.sh grep half (SC-6) ==="; rg -n "import fsm|fsm |scheduler|wire protocol" scripts/_lib/run_state_store.py; echo "---route_trust does not import run_state_store---"; rg -n "run_state_store|run_event_log" scripts/_lib/route_trust.py || echo "(route_trust clean — no run-state read)"
+=== SC-6 grep in run_state_store.py ===
+42:NOT import any fsm/scheduler/executor, ships NO wire protocol, and has NO
+908:            no scheduler, no executor, no fsm, no wire protocol here.
+
+=== git status for frozen contracts ===
+=== git log (frozen contracts) ===
+9879ec04 v2 Wave 0 L1 round-3: DDL NOT NULL PKs + event-type CHECK matrix + STRICT integer typing
+67902bb6 v2 Wave 0 D.4 fix rounds + codex-anchored recommendation-only board
+88a13f5f v2 Wave 0 W0-L1/L4/L5: run-state schema + DDL, route_resolution_sha256 binding, .framework-version lock format
+d7a13cad v2 Wave 0: schema homes + L1/L2/L3 FK reconciliation rules
+=== verify-run-state.sh grep half (SC-6) ===
+42:NOT import any fsm/scheduler/executor, ships NO wire protocol, and has NO
+908:            no scheduler, no executor, no fsm, no wire protocol here.
+---route_trust does not import run_state_store---
+(route_trust clean — no run-state read)
+[0m
+[0m$ [0mecho "=== files changed in worktree vs base ==="; git status --porcelain; echo; echo "=== recent commits ==="; git log --oneline -8
+=== files changed in worktree vs base ===
+?? manifest/v2-wave1-C1.yaml
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? review-board/.route-attestation/
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? review-board/v2-wave1-C1-receipts.yaml
+?? review/
+
+=== recent commits ===
+87d0b42f v2 Wave 1 C1 D.4 r4: remove reachable raw write helpers (close codex bypass)
+9ca2a637 v2 Wave 1 C1 D.4 r3: make SQLite connection unreachable (closure) + nested-blob trigger
+91574d9c v2 Wave 1 C1 D.4 r2: close codex round-2 blockers B-r2-1/2/3
+897e869b v2 Wave 1 C1 D.4: fix Board-A blockers B1/B2/B3 + 5 should-fixes
+974e37f7 v2 Wave 1 C1: merge integration (post-I92 wrapper + Phase U) for Board A review tree
+58bc36c9 v2 Wave 1 C1: durable run-state SQLite engine + 3 runtime enforcement gates
+2afef605 v2 Wave 1 Phase U: merge I92 (#92) uniform stdin detachment on external-CLI invocations (+ D.4 model-probe fix)
+7d8ac3ea v2 Wave 1 Phase U: merge U2 (#108) attested-route redaction path/SHA exemption (+ D.4 slash-launder fix)
+[0m
+[0m$ [0mcat > /tmp/probe_cas.py <<'PY'
+import sqlite3, sys, os, tempfile
+sys.path.insert(0, "scripts/_lib")
+from run_state_store import RunStateStore, CASViolation, _is_sequence_pk_collision, _is_sequence_cas_abort
+
+path = tempfile.mktemp(suffix=".probe.sqlite3")
+try:
+    with RunStateStore(path) as store:
+        store.init_run("run.probe", "2026-06-26T00:00:00Z")
+        # Replicate the GLM-005 sequence exactly: other conn inserts+commits+closes FIRST.
+        other = sqlite3.connect(path)
+        other.execute("PRAGMA foreign_keys = ON;")
+        other.execute("BEGIN IMMEDIATE")
+        other.execute("INSERT INTO run_event_log (run_id, sequence, event_type, occurred_at) "
+                      "VALUES ('run.probe', 0, 'run_created', '2026-06-26T00:00:00Z')")
+        other.commit()
+        other.close()
+        # Now read the head the engine's _ro will see (AFTER other committed).
+        head = store._ro("SELECT next_sequence FROM runs WHERE run_id='run.probe'")[0][0]
+        print(f"head the engine sees at append time = {head}")
+        print(f"  -> engine's claimed_seq (0) == head? {0 == head}")
+        try:
+            store.append_event({"run_id":"run.probe","sequence":0,
+                                "event_type":"run_created","occurred_at":"2026-06-26T00:00:01Z"})
+            print("UNEXPECTED: append SUCCEEDED (no raise)")
+        except CASViolation as e:
+            msg = str(e)
+            print(f"raised CASViolation: {msg[:90]}")
+            # was it the head-check path (claimed != head) or the PK-collision path?
+            if "CAS sequence mismatch" in msg and "store head" in msg:
+                print("  -> PATH = engine stale-head check (claimed != next_seq), NOT PK collision")
+            elif "CAS sequence collision" in msg:
+                print("  -> PATH = PK collision / CAS-trigger ABORT mapping")
+        except sqlite3.IntegrityError as e:
+            print(f"UNMAPPED raw IntegrityError: {e}")
+finally:
+    if os.path.exists(path): os.remove(path)
+PY
+python3 /tmp/probe_cas.py; echo "EXIT=$?"
+head the engine sees at append time = 1
+  -> engine's claimed_seq (0) == head? False
+raised CASViolation: CAS sequence mismatch for run 'run.probe': claimed 0, store head is 1 (append-only sequenc
+  -> PATH = engine stale-head check (claimed != next_seq), NOT PK collision
+EXIT=0
+[0m
+[0m$ [0mcat > /tmp/probe_race.py <<'PY'
+import sqlite3, sys, os, tempfile, threading
+sys.path.insert(0, "scripts/_lib")
+from run_state_store import RunStateStore, CASViolation, RunStateError
+
+path = tempfile.mktemp(suffix=".race.sqlite3")
+results = {}
+lock = threading.Lock()
+try:
+    with RunStateStore(path) as store:
+        store.init_run("run.race", "2026-06-26T00:00:00Z")
+        N = 12
+        barrier = threading.Barrier(N)
+        def worker(i):
+            barrier.wait()  # release all at once
+            outcome = None
+            try:
+                seq = store.append_event({
+                    "run_id":"run.race","sequence":0,
+                    "event_type":"run_created","occurred_at":"2026-06-26T00:00:00Z"})
+                outcome = ("ok", seq)
+            except CASViolation as e:
+                outcome = ("CASViolation", str(e)[:50])
+            except sqlite3.IntegrityError as e:
+                outcome = ("RAW-IntegrityError", str(e)[:50])
+            except RunStateError as e:
+                outcome = ("RunStateError", str(e)[:50])
+            except Exception as e:
+                outcome = (type(e).__name__, str(e)[:50])
+            with lock:
+                results[i] = outcome
+        ts = [threading.Thread(target=worker, args=(i,)) for i in range(N)]
+        for t in ts: t.start()
+        for t in ts: t.join()
+        # How many winners (exactly one seq 0 should persist)?
+        persisted = store._ro("SELECT count(*) FROM run_event_log WHERE run_id='run.race' AND sequence=0")
+        head = store._ro("SELECT next_sequence FROM runs WHERE run_id='run.race'")[0][0]
+        print("=== per-thread outcomes ===")
+        from collections import Counter
+        c = Counter(v[0] for v in results.values())
+        for k,n in sorted(c.items()):
+            print(f"  {k}: {n}")
+        print(f"persisted rows at sequence 0 = {persisted[0][0]} (expect 1)")
+        print(f"final runs.next_sequence     = {head} (expect 1)")
+        print(f"raw IntegrityError leaked?   = {any(v[0]=='RAW-IntegrityError' for v in results.values())}")
+        # show one CASViolation sample to confirm mapping not raw
+        for v in results.values():
+            if v[0] == "CASViolation":
+                print(f"sample loser msg: {v[1]}"); break
+finally:
+    if os.path.exists(path): os.remove(path)
+PY
+for run in 1 2 3; do echo "=== RUN $run ==="; python3 /tmp/probe_race.py; done
+=== RUN 1 ===
+=== per-thread outcomes ===
+  ProgrammingError: 12
+persisted rows at sequence 0 = 0 (expect 1)
+final runs.next_sequence     = 0 (expect 1)
+raw IntegrityError leaked?   = False
+=== RUN 2 ===
+=== per-thread outcomes ===
+  ProgrammingError: 12
+persisted rows at sequence 0 = 0 (expect 1)
+final runs.next_sequence     = 0 (expect 1)
+raw IntegrityError leaked?   = False
+=== RUN 3 ===
+=== per-thread outcomes ===
+  ProgrammingError: 12
+persisted rows at sequence 0 = 0 (expect 1)
+final runs.next_sequence     = 0 (expect 1)
+raw IntegrityError leaked?   = False
+[0m
+[0m$ [0mcat > /tmp/probe_race2.py <<'PY'
+import sqlite3, sys, os, tempfile, threading
+sys.path.insert(0, "scripts/_lib")
+from run_state_store import RunStateStore, CASViolation, RunStateError
+
+path = tempfile.mktemp(suffix=".race2.sqlite3")
+# init on the main thread first
+store0 = RunStateStore(path)
+store0.init_run("run.race", "2026-06-26T00:00:00Z")
+store0.close()
+
+N = 10
+results = {}
+rlock = threading.Lock()
+barrier = threading.Barrier(N)
+
+def worker(i):
+    barrier.wait()
+    store = RunStateStore(path)            # own connection, thread-bound
+    outcome = None
+    try:
+        seq = store.append_event({"run_id":"run.race","sequence":0,
+                                  "event_type":"run_created",
+                                  "occurred_at":"2026-06-26T00:00:00Z"})
+        outcome = ("ok", seq)
+    except CASViolation as e:
+        outcome = ("CASViolation", str(e)[:48])
+    except sqlite3.IntegrityError as e:
+        outcome = ("RAW-IntegrityError-LEAK", str(e)[:48])
+    except Exception as e:
+        outcome = (type(e).__name__, str(e)[:48])
+    finally:
+        store.close()
+    with rlock:
+        results[i] = outcome
+
+ts = [threading.Thread(target=worker, args=(i,)) for i in range(N)]
+for t in ts: t.start()
+for t in ts: t.join()
+
+from collections import Counter
+c = Counter(v[0] for v in results.values())
+print("=== per-thread outcome counts ===")
+for k,n in sorted(c.items()):
+    print(f"  {n:>2} x {k}")
+winners = sum(1 for v in results.values() if v[0]=="ok")
+print(f"winners (seq 0 persisted) = {winners} (expect 1)")
+print(f"raw IntegrityError leak? = {any(v[0].startswith('RAW') for v in results.values())}")
+cas = [v for v in results.values() if v[0]=="CASViolation"]
+if cas:
+    # show whether any loser hit the PK-collision mapped message (vs stale-head)
+    mining = sum(1 for v in cas if "collision" in v[1].lower())
+    stale  = sum(1 for v in cas if "mismatch" in v[1].lower())
+    print(f"CASViolation losers: {len(cas)} total; of which PK-collision-mapped={mining}, stale-head={stale}")
+os.remove(path)
+PY
+for run in 1 2 3 4 5; do echo "=== RUN $run ==="; python3 /tmp/probe_race2.py; done
+=== RUN 1 ===
+=== per-thread outcome counts ===
+   9 x CASViolation
+   1 x ok
+winners (seq 0 persisted) = 1 (expect 1)
+raw IntegrityError leak? = False
+CASViolation losers: 9 total; of which PK-collision-mapped=6, stale-head=3
+=== RUN 2 ===
+=== per-thread outcome counts ===
+   9 x CASViolation
+   1 x ok
+winners (seq 0 persisted) = 1 (expect 1)
+raw IntegrityError leak? = False
+CASViolation losers: 9 total; of which PK-collision-mapped=7, stale-head=2
+=== RUN 3 ===
+=== per-thread outcome counts ===
+   9 x CASViolation
+   1 x ok
+winners (seq 0 persisted) = 1 (expect 1)
+raw IntegrityError leak? = False
+CASViolation losers: 9 total; of which PK-collision-mapped=9, stale-head=0
+=== RUN 4 ===
+=== per-thread outcome counts ===
+   9 x CASViolation
+   1 x ok
+winners (seq 0 persisted) = 1 (expect 1)
+raw IntegrityError leak? = False
+CASViolation losers: 9 total; of which PK-collision-mapped=2, stale-head=7
+=== RUN 5 ===
+=== per-thread outcome counts ===
+   9 x CASViolation
+   1 x ok
+winners (seq 0 persisted) = 1 (expect 1)
+raw IntegrityError leak? = False
+CASViolation losers: 9 total; of which PK-collision-mapped=4, stale-head=5
+[0m
+[0m$ [0mcat > /tmp/probe_errors.py <<'PY'
+import sys
+sys.path.insert(0, "scripts/_lib")
+from run_state_store import RunStateStore, run_state_store as _
+import run_state_store as R
+
+def show(label, fn):
+    try:
+        fn(); print(f"{label}: NO RAISE (unexpected)")
+    except Exception as e:
+        print(f"{label}: {type(e).__name__}: {str(e)[:70]}")
+
+# (a) missing execution_policy (a REQUIRED preimage + NOT NULL DDL field)
+with RunStateStore(":memory:") as s:
+    s.init_run("run.e", "2026-06-26T00:00:00Z")
+    s.add_dispatch("disp.e", "run.e", "2026-06-26T00:00:00Z")
+    s.add_attempt("att.e", "disp.e", "run.e", "2026-06-26T00:00:00Z")
+    res = {
+        "route_resolution_id":"rr.e", "run_id":"run.e", "dispatch_id":"disp.e",
+        "attempt_id":"att.e", "plan_digest":"sha256:"+("a"*64),
+        "policy_digest":"sha256:"+("b"*64),
+        "catalog_snapshot_hash":"sha256:"+("c"*64), "resolver_version":"resolver.v1",
+        "requested_model_id":"m1","selected_catalog_model_id":"m2",
+        "provider_returned_model_id":"m3",
+        # execution_policy INTENTIONALLY OMITTED
+    }
+    res["route_resolution_sha256"] = R.compute_route_resolution_sha256(res)
+    show("missing execution_policy", lambda: s.put_route_resolution(res))
+
+# (b) the canonical preimage silently OMITS a missing required field instead of rejecting
+pre = {k:v for k,v in res.items() if k not in ("route_resolution_sha256","run_id","dispatch_id")}
+# drop execution_policy from the preimage input
+pre.pop("execution_policy", None)
+try:
+    b = R.canonical_preimage_bytes(pre)
+    print("canonical_preimage_bytes on dict MISSING execution_policy: NO RAISE; bytes=", b[:40])
+    print("  -> preimage does NOT contain 'execution_policy':", b"execution_policy" not in b)
+except Exception as e:
+    print(f"canonical_preimage_bytes missing required field raised {type(e).__name__}: {e}")
+
+# (c) append_event missing run_id (base required field) -> what error type?
+with RunStateStore(":memory:") as s:
+    s.init_run("run.e2", "2026-06-26T00:00:00Z")
+    show("append_event missing run_id",
+         lambda: s.append_event({"sequence":0,"event_type":"run_created","occurred_at":"t"}))
+    show("append_event missing occurred_at",
+         lambda: s.append_event({"run_id":"run.e2","sequence":0,"event_type":"run_created"}))
+PY
+python3 /tmp/probe_errors.py; echo "EXIT=$?"
+Traceback (most recent call last):
+  File "/tmp/probe_errors.py", line 3, in <module>
+    from run_state_store import RunStateStore, run_state_store as _
+ImportError: cannot import name 'run_state_store' from 'run_state_store' (/<redacted:secret>). Did you mean: 'RunStateStore'?
+EXIT=1
+[0m
+[0m$ [0msed -i '' 's/from run_state_store import RunStateStore, run_state_store as _//' /tmp/probe_errors.py && python3 /tmp/probe_errors.py; echo "EXIT=$?"
+Traceback (most recent call last):
+  File "/tmp/probe_errors.py", line 13, in <module>
+    with RunStateStore(":memory:") as s:
+         ^^^^^^^^^^^^^
+NameError: name 'RunStateStore' is not defined
+EXIT=1
+[0m
+[93m[1m! [0mpermission requested: external_directory (/tmp/*); auto-rejecting
+[0m✗ [0mEdit /tmp/probe_errors.py failed
+[91m[1mError: [0mThe user rejected permission to use this specific tool call.

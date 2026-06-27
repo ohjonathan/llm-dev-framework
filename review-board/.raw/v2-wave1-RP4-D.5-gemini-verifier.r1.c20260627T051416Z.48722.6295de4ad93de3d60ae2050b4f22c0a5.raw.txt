@@ -1,0 +1,24 @@
+---
+phase: D.5
+role: verifier
+family: gemini
+deliverable_id: v2-wave1-rp4
+status: completed
+---
+
+# v2-wave1-rp4 D.5 Verification
+
+This document presents the verification review for the v2 Wave 1 RP-4 route-profile secret-hygiene slice, confirming that the board findings have been addressed, fixtures pass cleanly, and no regressions have been introduced.
+
+| Check | Target / Fixture | Status | Verification Detail |
+| :--- | :--- | :--- | :--- |
+| **Slice verification / fixtures** | [route-profile-hygiene-fixture.py](file:///Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene/examples/route-profile-hygiene-fixture.py) | **Pass** | Relied on orchestrator-preflight confirming the verification command exits 0 and prints `route-profile-hygiene-fixture: OK`. |
+| **Quoted secret-key bypass** | [fail-quoted-secret-key.yaml](file:///Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene/examples/route-profile-hygiene-fixtures/fail-quoted-secret-key.yaml) | **Fixed** | Verified [PROFILE_KV_RE](file:///Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene/scripts/_lib/route_redaction.py#L201-L209) captures quoted key matching (`"api_key":`, `'bearer':`) and extracts the unquoted key token, which is normalized and checked. |
+| **Hyphenated/dotted secret-key aliases** | [fail-hyphenated-secret-key.yaml](file:///Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene/examples/route-profile-hygiene-fixtures/fail-hyphenated-secret-key.yaml) | **Fixed** | Verified [PROFILE_KEY_TOKEN_CHARS](file:///Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene/scripts/_lib/route_redaction.py#L174) includes `.` and `-` for full token capture. [_is_profile_secret_key](file:///Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene/scripts/_lib/route_redaction.py#L1379-L1407) folds separators (`-`, `.`) to `_` to normalize aliases. |
+| **Same-line shadowing in comments / flow mappings** | [fail-line-shadowed-secret.yaml](file:///Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene/examples/route-profile-hygiene-fixtures/fail-line-shadowed-secret.yaml) | **Fixed** | Verified [scan_route_profile](file:///Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene/scripts/_lib/route_redaction.py#L1477-L1582) scans all pairs on a line by advancing search past key end, preventing shadowing in flow mappings and inline comments. |
+| **No regression (#108 redaction wall)** | [model-routing-redaction-fixture.py](file:///Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene/examples/model-routing-redaction-fixture.py) | **No regression** | Confirmed the high-entropy path/SHA exemptions wall remains intact and passes cleanly. |
+| **Known residual** | `#api_key:` no-space comment key + zero-width variant | **Accepted** | Confirmed that the accepted should-fix residual remains documented and does not block Wave 1. |
+
+## Verdict
+
+Approve

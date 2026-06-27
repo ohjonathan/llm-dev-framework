@@ -1,0 +1,22 @@
+Now let me look at the frozen contracts and the governing spec.
+Now let me read the governing spec and the schema YAML contracts.
+Now let me run the fixture and check the schema YAML and related files.
+Let me verify the SC-6 read-only shadow emitter grep claim and inspect the route_redaction scanner dependencies.
+Let me verify the schema YAML is untouched by checking git status, and check the attempts immutability gap.
+Let me probe specific design issues empirically — specifically the §4.1 canonical-preimage handling of absent-optional and extra-key fields, the `attempts` UPDATE gap, and CAS error typing under concurrency.
+Let me calibrate my verdict against prior comparable Board A verdicts in the repo.
+The codex-adversarial review already flagged §4.1 over-inclusion of denormalized `run_id`/`dispatch_id`. Let me verify whether the schema YAML treats those as route_resolution properties.
+I have what I need. The fixture passes cleanly and the three required gates fire fail-closed; the frozen DDL/schema YAML are byte-unchanged; SC-6 grep holds; SC-7 grandfathering holds. From the **peer** lens (design quality / completeness / clarity), I confirmed three substantive design gaps with concrete reproductions. Let me write the verdict-shaped artifact.
+Verdict artifact written to `review-board/v2-wave1-C1-D.2-glm-peer.md`.
+
+**Verdict: Request changes**
+
+The fixture and `scripts/verify-run-state.sh` both pass end-to-end on this worktree; the three runtime gates (G1 immutability+content-address, G2 append-only+CAS+matrix, G3 JSON-blob scan) fire fail-closed exactly as designed; SC-6 (read-only shadow, no `import fsm`/scheduler/wire) and SC-7 (no tier column, no `evidence_receipts`, `route_trust` reads no run-state) hold; frozen DDL/schema YAML are byte-unchanged by commit `58bc36c9`. From the peer lens I surfaced three design/completeness gaps with reproductions:
+
+- **V2C1-PEER-GLM-001 (major)** — "durable store" can't be re-opened: `__init__` re-runs the DDL via `executescript` and `CREATE TABLE` has no `IF NOT EXISTS`, so reopening a file DB throws `OperationalError: table runs already exists`. Only `:memory:` works — the *non*-durable mode.
+- **V2C1-PEER-GLM-002 (major)** — `canonical_preimage_bytes` (run_state_store.py:121) only excludes `route_resolution_sha256`, so it hashes the denormalized `run_id`/`dispatch_id` that §4.1 step 1 omits from the canonical 11-field list. A verifier recomputing per spec gets a different hash than the stored PK — breaks L4 receipt binding.
+- **V2C1-PEER-GLM-003 (should-fix)** — same root cause as 002: absent optionals are emitted as `null` (spec says OMITTED), and extra non-contract keys are silently hashed but not persisted, so the stored `route_resolution_sha256` no longer matches the hash of the persisted bytes (round-trip fails for a downstream verifier).
+- **V2C1-PEER-GLM-004 (should-fix)** — `manifest/run-state.triggers.sql:62-69` header claims attempts/dispatches are UPDATE-immutable but only `attempts_no_delete` is declared; a direct `UPDATE attempts SET terminal_status='succeeded'` succeeds.
+- **V2C1-PEER-GLM-005 (should-fix)** — multi-connection CAS race fails-closed via the PK `UNIQUE(run_id, sequence)` and surfaces as `IntegrityError`, not the engine's `CASViolation`; retry-aware callers won't catch it.
+
+All reproductions (commands + observed output) are in the verdict file.

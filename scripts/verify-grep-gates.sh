@@ -40,6 +40,25 @@ else
   exit 64
 fi
 
+# ---------------------------------------------------------------------
+# Issue #91 (comment-aware code-only gate) behavioral proof. In default
+# (bundled-examples) mode, run the runtime fixture that exercises
+# scripts/grep-code-only.sh --code-only: the dangerous direction (a
+# trigger token in BOTH a comment and real code STILL fires), the
+# convenience direction (comment-only token is not counted), and the
+# string-literal-counts-as-code rule. This is the runtime companion to
+# the static manifest lint below. Skipped in --manifest mode (which
+# targets a single caller-supplied manifest). The fixture self-SKIPs
+# (exit 0) when python3/git are unavailable.
+# ---------------------------------------------------------------------
+if [[ "${1:-}" != "--manifest" ]]; then
+  comment_aware_fixture="$bundle/examples/grep-code-only-comment-aware-fixture.sh"
+  if [[ -r "$comment_aware_fixture" ]]; then
+    echo "verify-grep-gates: running comment-aware (#91) behavioral fixture" >&2
+    bash "$comment_aware_fixture"
+  fi
+fi
+
 python3 - "${manifests[@]}" <<'PY'
 import os
 import posixpath
