@@ -1,0 +1,155 @@
+manifest_version: 1.14.0
+id: v2-wave1-rp4
+slug: v2-wave1-rp4
+summary: 'v2 Wave 1 Board D: strict-P3 review of the RP-4 (T8) route-profile secret-hygiene
+  scan_route_profile() — raw secrets / secret-bearing endpoints flagged across key-format
+  variants; env-refs/public-URLs/long-paths allowed; profile-hygiene only (cache/run-state
+  is Wave 2); route_trust.py byte-unchanged. Author family anthropic excluded.'
+owners:
+- Jonathan Oh
+scope:
+  allowed_paths:
+  - scripts/_lib/route_redaction.py
+  - manifest/v2-wave1-RP4.yaml
+  allowed_path_patterns:
+  - examples/route-profile-hygiene-*
+  - review-board/v2-wave1-RP4*
+  - review-board/.prompts/v2-wave1-RP4*
+  forbidden_paths:
+  - docs/logs/
+  forbidden_symbols: []
+  cardinality_assertions:
+  - name: route_trust.py byte-unchanged (strict_p3_core firewall — adjacent file)
+    command: git diff origin/main..HEAD -- scripts/_lib/route_trust.py | wc -l
+    expect: eq:0
+  - name: frozen route-profile schema byte-unchanged (PR #103)
+    command: git diff origin/main..HEAD -- manifest/route-profile.schema.yaml | wc -l
+    expect: eq:0
+artifacts:
+  spec: docs/v2/specs/v2-route-profile-contract-spec.md
+  family_verdict: review-board/v2-wave1-RP4-<phase>-<family>-<role>.md
+  canonical_verdict: review-board/v2-wave1-RP4-<phase>-verdict.md
+  fix_summary: review-board/v2-wave1-RP4-D.4-fix-summary.md
+  verification: review-board/v2-wave1-RP4-D.5-<family>-verifier.md
+  final_approval: review-board/v2-wave1-RP4-final-approval.md
+  retro: docs/v2/retros/v2-wave1-rp4-retro.md
+model_assignments:
+- phase: C
+  assignments:
+    claude-opus: implementation-author
+- phase: B.1
+  assignments:
+    codex: adversarial
+    gemini: alignment
+    glm: peer
+- phase: D.2
+  assignments:
+    codex: adversarial
+    gemini: alignment
+    glm: peer
+- phase: D.5
+  assignments:
+    codex: verifier
+    gemini: verifier
+    glm: verifier
+- phase: D.6
+  assignments:
+    claude-opus: final-approval
+cli_capability_matrix:
+  claude-opus:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  codex:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  gemini:
+    shell: false
+    git: false
+    test_runner: false
+    doc_index: true
+    evidence_cap: static-inspection
+    writes_files_non_interactively: false
+  glm:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+smoke_checks:
+- phase: D.2
+  checks:
+  - name: route-profile secret-hygiene fixture passes (variants flagged; benign allowed)
+    command: python3 examples/route-profile-hygiene-fixture.py
+    expect: exit-0
+regression_guards: []
+lifecycle_receipt_inventory_path: review-board/v2-wave1-RP4-receipts.yaml
+required_dispatch_bundles:
+- phase: B.1
+  intent_path: review-board/v2-wave1-RP4-B.1-dispatch-intent.yaml
+  result_path: review-board/v2-wave1-RP4-B.1-dispatch-result.yaml
+- phase: D.2
+  intent_path: review-board/v2-wave1-RP4-dispatch-intent.yaml
+  result_path: review-board/v2-wave1-RP4-dispatch-result.yaml
+- phase: D.5
+  intent_path: review-board/v2-wave1-RP4-D.5-dispatch-intent.yaml
+  result_path: review-board/v2-wave1-RP4-D.5-dispatch-result.yaml
+gate_prerequisites:
+- id: G-test-1
+  category: test
+  description: 'Route-profile secret-hygiene fixture passes (raw secrets / secret-bearing endpoints flagged across key-format variants; benign env-refs/public-URLs/long-paths allowed).'
+  verification:
+    command: python3 examples/route-profile-hygiene-fixture.py
+    expect: exit-0
+- id: G-scope-1
+  category: scope
+  description: 'Scope-lock intact: route_redaction.py present; route_trust.py + frozen route-profile schema byte-unchanged.'
+  verification:
+    command: 'test -f scripts/_lib/route_redaction.py && test "$(git diff origin/main..HEAD -- scripts/_lib/route_trust.py | wc -l)" -eq 0 && echo ok'
+    expect: literal:ok
+- id: G-cardinality-1
+  category: cardinality
+  description: 'Frozen route-profile schema (PR #103) byte-unchanged.'
+  verification:
+    command: 'test "$(git diff origin/main..HEAD -- manifest/route-profile.schema.yaml | wc -l)" -eq 0 && echo ok'
+    expect: literal:ok
+- id: G-verdict-1
+  category: verdict-presence
+  description: 'D.2 three-family verdicts (codex adversarial + gemini alignment + glm peer) present.'
+  verification:
+    command: ls review-board/v2-wave1-RP4-D.2-*-*.md 2>/dev/null | grep -vE '\.r1\.md$' | wc -l
+    expect: gte:3
+- id: G-blocker-1
+  category: blocker-closure
+  description: No unresolved preserved blocker lines in the canonical verdict.
+  verification:
+    command: awk '/^## Preserved blockers/,/^## /' review-board/v2-wave1-RP4-D.2-verdict.md 2>/dev/null | grep -E '^- \*\*ID:\*\*'
+    expect: exit-nonzero
+- id: G-branch-1
+  category: branch
+  description: Branch is ahead of origin/main by at least 1 commit.
+  verification:
+    command: git rev-list --count origin/main..HEAD
+    expect: gte:1
+tracker:
+  path: docs/v2/trackers/implementation.md
+  columns:
+  - phase
+  - owner
+  - status
+  - artifact
+  - evidence
+  - timestamp
+branch_map:
+  default: v2/wave-1-integration
+references:
+- path: manifest/route-profile.schema.yaml
+  version: 'PR #103'
+  relevance: The frozen route-profile contract whose secret-hygiene the scan enforces (profile-hygiene only).
+sibling_deliverable_ids: []
+review_rounds: []
+self_review_caveats: []
+consolidation_mode: fast-path
+reviewer_family_substitutes: []
