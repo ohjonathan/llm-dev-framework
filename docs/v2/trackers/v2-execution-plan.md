@@ -187,7 +187,7 @@ Begins once **C1-impl is merged** (engine real). C2 is **not** here — it ran i
 | Team | Slice | Worktree / branch | Contract owner / shared file | Review tier |
 |---|---|---|---|---|
 | T1 | **V2-RP-2** capability harness — cache **write path** against C1-impl (probe logic + role recs + evidence caps/expiry landed in W1 as T7) | `wt-rp2-capability` | capability-cache fixtures; reads C1 contract | **Board D** |
-| T2 | **V2-RP-4** cache/run-state secret hygiene (profile-hygiene half landed W1) | `wt-rp4-hygiene` / `v2/rp4-hygiene` | **sole writer of `scripts/_lib/route_trust.py` + `route_redaction.py`** | **Board A** (run-state) / **Board D** (cache) |
+| T2 | **V2-RP-4** cache/run-state secret hygiene (profile-hygiene half landed W1) | `wt-rp4-hygiene` / `v2/rp4-hygiene` | **sole writer of `scripts/_lib/route_redaction.py`** (`route_trust.py` has **NO writer** — no Wave-2 slice modifies the trust predicate; see the owner table) | **Board A** (run-state) / **Board D** (cache) |
 | T3 | **V2-I94 template** (sibling-object hardening register + Phase-C section) | `wt-i94-template` / `v2/i94-template` | handoff templates + `check-handoff.sh` | light (template) |
 
 ### Wave 3 — Resolver + state-bug closures (3 teams concurrent)
@@ -216,7 +216,7 @@ pre-bless at Board E.
 |---|---|---|
 | `manifest/run-state.schema.yaml` + SQLite DDL | C1 team (`wt-c1-state`) | published as Wave-0 merge; consumers pin to merged commit |
 | `scripts/verify-all.sh` (24-entry `checks=()` array **+** bespoke body blocks) | **rotating integration owner at merge time** — no feature branch edits it directly | each slice delivers its `verify-*.sh` + its array entry **or multi-line body block** as a patch + its negatives; owner **hand-merges** per wave, runs `verify-all.sh` once per merge in a single queue |
-| `scripts/_lib/route_trust.py` | RP-4 only (Wave 2) | chokepoint `STRICT_P3_ELIGIBLE_TRUST_TIERS` (L25); **no consumer may add a path letting capability/route_resolution raise the tier** |
+| `scripts/_lib/route_trust.py` | **NO writer** (Wave 2) | the chokepoint `STRICT_P3_ELIGIBLE_TRUST_TIERS` (L25) is a hard **prohibition**, not an ownership — no Wave-2 slice modifies the trust predicate (per `wave-1-build.md` + proposal §5.2/§11.6); **no consumer may add a path letting capability/route_resolution raise the tier** |
 | `scripts/_lib/route_redaction.py` | RP-4 only | secret-redaction at write time |
 | `scripts/verify-d6-gate.sh` | C2 only (Wave 1) | `coverage_complete` ANDed on top; `strict_p3_core` accept/reject path untouched |
 | `manifest/route-profile.schema.yaml` | **frozen (PR #103)** — no writer | RP-1b validates against it; never edits it |
