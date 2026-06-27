@@ -25,8 +25,10 @@ scope:
   - name: frozen coverage-manifest schema byte-unchanged vs origin/main
     command: git diff origin/main..HEAD -- manifest/coverage-manifest.schema.yaml | wc -l
     expect: eq:0
-  - name: coverage-manifest carries no evidence_trust_tier key
-    command: grep -c 'evidence_trust_tier' manifest/coverage-manifest.schema.yaml
+  - name: coverage-manifest declares no evidence_trust_tier FIELD (the 2 raw 'evidence_trust_tier'
+      mentions are both in comment lines documenting the guardrail, not a field; a naive grep -c
+      yields 2, so this asserts the code-only/comment-aware field-key count)
+    command: 'grep -cE ''^[[:space:]]*evidence_trust_tier[[:space:]]*:'' manifest/coverage-manifest.schema.yaml'
     expect: eq:0
 artifacts:
   spec: docs/v2/specs/v2-wave0-l2-coverage-state-contract-spec.md

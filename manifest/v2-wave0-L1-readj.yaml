@@ -34,9 +34,14 @@ scope:
   - name: frozen receipt-inventory schema (L4 route_resolution_sha256 home) byte-unchanged vs origin/main
     command: git diff origin/main..HEAD -- manifest/lifecycle-receipt-inventory.schema.yaml | wc -l
     expect: eq:0
-  - name: run_event_log / route_resolution carry no evidence_trust_tier (two-ledger wall)
-    command: 'grep -c ''evidence_trust_tier'' manifest/run-state.schema.yaml manifest/run-state.ddl.sql
-      | awk -F: ''{s+=$2} END{print s}'''
+  - name: run-state SCHEMA declares no evidence_trust_tier FIELD (two-ledger wall; the 12 raw
+      'evidence_trust_tier' mentions are all wall-documenting description prose, not a field — a
+      naive grep -c yields 12, so this asserts the code-only/comment-aware field-key count)
+    command: 'grep -cE ''^[[:space:]]*evidence_trust_tier[[:space:]]*:'' manifest/run-state.schema.yaml'
+    expect: eq:0
+  - name: run-state DDL declares no evidence_trust_tier COLUMN (the 9 raw mentions are all inside
+      -- comments documenting the wall; comment-stripped count is 0)
+    command: 'sed -E ''s/--.*$//'' manifest/run-state.ddl.sql | grep -c evidence_trust_tier'
     expect: eq:0
 artifacts:
   spec: docs/v2/specs/v2-wave0-l1-run-state-contract-spec.md
@@ -128,10 +133,14 @@ gate_prerequisites:
     expect: exit-nonzero
 - id: G-cardinality-1
   category: cardinality
-  description: run_event_log / route_resolution carry no evidence_trust_tier (two-ledger wall).
+  description: run-state schema/DDL declare no evidence_trust_tier FIELD or COLUMN (two-ledger wall).
+    The 21 raw 'evidence_trust_tier' string mentions across both files are ALL wall-documenting prose
+    (YAML description blocks) / SQL -- comments, not real fields — this counts the code-only field-key
+    + comment-stripped column occurrences (code-only/comment-aware semantics), which is 0.
   verification:
-    command: 'grep -c ''evidence_trust_tier'' manifest/run-state.schema.yaml manifest/run-state.ddl.sql
-      | awk -F: ''{s+=$2} END{print s}'''
+    command: '{ grep -cE ''^[[:space:]]*evidence_trust_tier[[:space:]]*:'' manifest/run-state.schema.yaml;
+      sed -E ''s/--.*$//'' manifest/run-state.ddl.sql | grep -c evidence_trust_tier; } | awk ''{s+=$1}
+      END{print s}'''
     expect: eq:0
 - id: G-verdict-1
   category: verdict-presence
