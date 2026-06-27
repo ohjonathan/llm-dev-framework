@@ -1,0 +1,23 @@
+I'll review the C2 additive `coverage_complete` D.6 gate deliverable. Let me start by exploring the worktree structure and reading the key files.
+Let me read the core deliverable files in parallel.
+Now let me read the manifest fixtures, frozen schema, and run the fixtures in parallel.
+Both fixtures pass. Let me read the L2 spec and the remaining blocker-regressions fixture to understand the spec requirements the gate must satisfy.
+Let me run the blocker-regressions fixture and verify the manifests validate against the frozen schema.
+All fixtures green and all manifests validate against the frozen schema. Let me probe two design-clarity points: the schema's structural invariants (B1/B2), and whether the §4 recomputed-diff NON-quiet deny branch is actually exercised by any fixture.
+Let me capture the actual deny messages for the committed drift and override manifests, plus confirm the §4 rc=1 recompute-deny branch is reached.
+Key finding: the committed drift manifest denies via the self-asserted-`false` check (`coverage_complete is not true`), never reaching the §4 diff recompute; and no fixture asserts `coverage_complete: true` against a non-HEAD tree, so the §4 recomputed-diff NON-quiet (rc=1) deny branch at `scripts/verify-d6-gate.sh:935` is unexercised. Let me check the review-board for verdict-artifact voice/placement conventions before writing.
+Let me read an existing D.2 peer artifact to match house format/voice, and confirm no C2 peer artifact already exists.
+There are already `v2-wave1-C2-D.2-glm-peer.r1.md` and `.r2.md` — so this is round 3. Let me read the prior glm-peer rounds plus the other boards' latest to position findings without duplicating prior-round items.
+Critical context: this is round 3 — r2 (`v2-wave1-C2-D.2-glm-peer.r2.md`) already "Request changes" with the exact R1 finding I independently rediscovered (derive-never-trust negative unexercised; drift fixture mislabels its denial). I must check what the author has addressed since r2 (commit `9ebb73aa`). Let me check the current state against each r2 finding.
+Clear picture now. The only commit since r2 (`9ebb73aa`) is `3be9aa39` (the B4 per-path verification round). I can see the r2 findings' status:
+- **R4 (§1.1 unique-by-path):** CLOSED by the B4 round (`pc_dup` check at gate:530-531 + deny at 615-618).
+- **R1 (derive-never-trust negative), R2 (CI wiring), R3 (§5 exclude-prefix), R5 (base/blob digests):** all carried forward UNADDRESSED — including the headline R1.
+
+Let me run the two remaining checks r2 cited (`verify-coverage.sh` + frozen-schema byte-clean) to ground the round-3 evidence, then write the r3 artifact.
+All evidence confirms the position. Let me pin the exact gate line numbers for the r3 references before writing the artifact.
+Evidence complete. The only delta since r2 is the B4 per-path round (`3be9aa39`), which closed r2's R4 (§1.1 unique-by-path) but left R1/R2/R3/R5 unaddressed — including the headline derive-never-trust gap. Writing the round-3 artifact.
+Wrote `review-board/v2-wave1-C2-D.2-glm-peer.r3.md` (round 3, this is family glm's established deliverable line — r1/r2 already existed).
+
+**Verdict: Request changes** — concurring with r2. The only delta since r2 (`9ebb73aa`) is the B4 round (`3be9aa39`), which cleanly **closed** r2's R4 (§1.1 unique-by-`path`, now enforced via `pc_dup` at `verify-d6-gate.sh:531`) plus the codex per-path blocker — no regression, architecture still sound, all charter invariants mechanically proven.
+
+But the headline **R1** is untouched: derive-never-trust runs only on the happy path. I traced every committed fixture case to its *actual* deny site — none supplies `coverage_complete: true` over a drifted tree, so the §4 `diff NOT quiet` deny branch (`verify-d6-gate.sh:936`) is never exercised; the committed drift manifest still denies earlier on the self-asserted `false` (`:595`), and its header's causal story still mismatches the emitted message. **R2** (no `verify-all.sh` wiring → CI coverage-face guard absent), **R3** (§5 docs/review-board exclude-prefix rule unenforced), **R5** (`base_tree_digest`/`reviewed_blob_digest` still data-only) all carry forward. All fixes are additive-only; add the R1 negative fixture + fix the drift comments + wire CI before certifying as Wave-1 closure engine.
