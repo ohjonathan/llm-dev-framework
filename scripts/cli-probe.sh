@@ -142,6 +142,15 @@ else
   _PROBE_TIMEOUT_KIND="none"
   echo "cli-probe: WARN: no 'perl'/'timeout'/'gtimeout' available — live CLI probes run UNBOUNDED (a wedged agent CLI can hang this probe; install perl or GNU coreutils)" >&2
 fi
+# Perl is the recommended prerequisite: it is the only fully-hardened timeout
+# path (hard KILL on the deadline + whole-process-group reap). If we fell back
+# to GNU timeout (perl absent), make the residual VISIBLE at runtime: GNU
+# timeout is hardened with `-k` for a hard kill of a TERM-ignoring DIRECT child,
+# but it signals only that child, not its process group, so an orphan descendant
+# holding a captured `$(...)` pipe could still survive (the #109 defect class).
+if [[ "$_PROBE_TIMEOUT_KIND" == "timeout" || "$_PROBE_TIMEOUT_KIND" == "gtimeout" ]]; then
+  echo "cli-probe: NOTE: 'perl' not found — using the GNU '$_PROBE_TIMEOUT_KIND' fallback. It hard-kills a TERM-ignoring direct child (via -k) but is process-group-BLIND, so an orphan descendant could survive. Install perl for the fully-hardened supervisor (#109 should-fix for perl-absent hosts)." >&2
+fi
 
 # run_with_timeout <seconds> <cmd> [args...]
 # Returns the command's exit status, or 124 if the hard timeout fired.
