@@ -159,7 +159,7 @@ results:
     active: false
   gemini_via_agy_substrate: true
 - dispatch_id: v2-wave0-L1-readj-D.5-glm-verifier
-  capture_id: v2-wave0-L1-readj-D.5-glm-verifier.r1.c20260627T183336Z.36655.5064feac09e6fa60208e17534fc52aee
+  capture_id: v2-wave0-L1-readj-D.5-glm-verifier.r1.c20260627T193938Z.73432.5013ecea274db9354cbb2b50633d8a36
   round: 1
   family: glm
   actual_executed_family: glm
@@ -185,24 +185,24 @@ results:
   - --dir
   - <repo-root>
   - <prompt-body-redacted>
-  prompt_path: review-board/.prompts/v2-wave0-L1-readj-D.5-glm-verifier.r1.c20260627T183336Z.36655.5064feac09e6fa60208e17534fc52aee.md
-  prompt_sha256: sha256:78d63238522c6d20450b4d859da3825fa31bdc25962b3fb6b0386910d6d2a7ea
+  prompt_path: review-board/.prompts/v2-wave0-L1-readj-D.5-glm-verifier.r1.c20260627T193938Z.73432.5013ecea274db9354cbb2b50633d8a36.md
+  prompt_sha256: sha256:1f3329f1d07904c9761f07321a5fc4905d1df6fb44356765b83c56b1f5a9ced6
   stdin_path: null
   stdin_sha256: null
   exit_code: 0
-  started_at: '2026-06-27T18:33:37Z'
-  ended_at: '2026-06-27T18:35:41Z'
-  raw_output_path: review-board/.raw/v2-wave0-L1-readj-D.5-glm-verifier.r1.c20260627T183336Z.36655.5064feac09e6fa60208e17534fc52aee.raw.txt
-  raw_output_hash: sha256:94df5e996326abe609fa261743d315be36aa5513829cd7bc7bfa6075dcca77ac
-  stderr_path: review-board/.raw/v2-wave0-L1-readj-D.5-glm-verifier.r1.c20260627T183336Z.36655.5064feac09e6fa60208e17534fc52aee.stderr.redacted.txt
-  stderr_hash: sha256:91d3a217cc18974ea7e6b19ca8f4730f14f21e08739c39f7b3ce9eb464594d52
+  started_at: '2026-06-27T19:39:38Z'
+  ended_at: '2026-06-27T19:40:24Z'
+  raw_output_path: review-board/.raw/v2-wave0-L1-readj-D.5-glm-verifier.r1.c20260627T193938Z.73432.5013ecea274db9354cbb2b50633d8a36.raw.txt
+  raw_output_hash: sha256:cf5564ef3f53a75fae109cbdabb2ec8cd15555400f787c9ca1a81d2b7734da8f
+  stderr_path: review-board/.raw/v2-wave0-L1-readj-D.5-glm-verifier.r1.c20260627T193938Z.73432.5013ecea274db9354cbb2b50633d8a36.stderr.redacted.txt
+  stderr_hash: sha256:6d631e6c0bf87739f253d7f831bdd33f8b3d5800449ae01128ca354a9855e909
   evidence_cap: direct-run
   evidence_labels_used:
   - direct-run
-  - static-inspection
+  - orchestrator-preflight
   evidence_cap_violations: 0
   artifact_path: review-board/v2-wave0-L1-readj-D.5-glm-verifier.md
-  artifact_sha256: sha256:0bc22989350b9d58ca977f8b3b3e068fc9588fb4254f04aa77d195b8cd43b3ba
+  artifact_sha256: sha256:5aaea39d86e4043a08f41a96c2f462f77dc870d530b3ffb263c15cdf8a57a1a3
   status: completed
   dispatch_method: external-cli
   test_mode: false
@@ -214,18 +214,23 @@ results:
     mode: primary
     model_requested: glm-5.2
     exit_code: 0
-    started_at: '2026-06-27T18:33:37Z'
-    ended_at: '2026-06-27T18:35:41Z'
+    started_at: '2026-06-27T19:39:38Z'
+    ended_at: '2026-06-27T19:40:24Z'
     detected_429: false
-    stderr_tail_200: "<redacted:secret> ===\n## Verdict\nApprove\n--- bytes:     5715\
-      \ ---\n\e[0m\n\e[0m\u2190 \e[0mWrite <redacted:secret>\nWrote file successfully.\n\
-      \e[0m"
-    stdout_substantive: false
+    stderr_tail_200: "Grep \"STRICT|NOT NULL|FOREIGN KEY|REFERENCES|CHECK\"\e[90m\
+      \ in manifest/run-state.ddl.sql \xB7 100 matches\e[0m\n\e[0m\u2731 \e[0mGrep\
+      \ \"additionalProperties\"\e[90m in manifest/run-state.schema.yaml \xB7 100\
+      \ matches\e[0m"
+    stdout_substantive: true
   fallback_reason: none
   wrapper_429_classification: none
-  artifact_source: worker_file
+  artifact_source: raw_transcript_promoted
   artifact_write_conflict: false
   artifact_prewrite_sha256: null
+  raw_transcript_sha256: sha256:cf5564ef3f53a75fae109cbdabb2ec8cd15555400f787c9ca1a81d2b7734da8f
+  promoted_artifact_sha256: sha256:5aaea39d86e4043a08f41a96c2f462f77dc870d530b3ffb263c15cdf8a57a1a3
+  recovery_caveat: 'raw_transcript_promoted_after_fence_or_preamble: artifact present
+    but failed prior checks'
   intent_model_restrictions:
     family: glm
     execution_cli: opencode
@@ -258,15 +263,15 @@ results:
   route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
   route_attestation_evidence:
     live_probe:
-      artifact_sha256: sha256:0bc22989350b9d58ca977f8b3b3e068fc9588fb4254f04aa77d195b8cd43b3ba
-      artifact_source: worker_file
-      captured_at: '2026-06-27T18:35:41Z'
-      evidence_artifact_path: review-board/.route-attestation/v2-wave0-L1-readj-D.5-glm-verifier.r1.c20260627T183336Z.36655.5064feac09e6fa60208e17534fc52aee.live-probe.yaml
-      evidence_artifact_sha256: sha256:3a6c87dfe7ee47f5430b8a928db838e998fe5bcedb1f10293b9f4659952d7273
+      artifact_sha256: sha256:5aaea39d86e4043a08f41a96c2f462f77dc870d530b3ffb263c15cdf8a57a1a3
+      artifact_source: raw_transcript_promoted
+      captured_at: '2026-06-27T19:40:24Z'
+      evidence_artifact_path: review-board/.route-attestation/v2-wave0-L1-readj-D.5-glm-verifier.r1.c20260627T193938Z.73432.5013ecea274db9354cbb2b50633d8a36.live-probe.yaml
+      evidence_artifact_sha256: sha256:28f462af57ca676ff7d8d48790c0a74e6bc3e4c9639bb25b158b1625c2076d7e
       family: glm
       model_id: glm-5.2
       producer: dispatch-family-review.sh
       profile_id: neuralwatt-opencode-glm-5-2-v1
-      prompt_sha256: sha256:78d63238522c6d20450b4d859da3825fa31bdc25962b3fb6b0386910d6d2a7ea
+      prompt_sha256: sha256:1f3329f1d07904c9761f07321a5fc4905d1df6fb44356765b83c56b1f5a9ced6
       schema_version: 1
       status: passed

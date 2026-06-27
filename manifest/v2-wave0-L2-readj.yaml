@@ -108,10 +108,14 @@ gate_prerequisites:
     expect: exit-0
 - id: G-scope-1
   category: scope
-  description: 'Scope-lock intact: no changes outside the readj board artifacts; the frozen
-    coverage-manifest schema must NOT appear in the diff (byte-frozen).'
+  description: 'Scope-lock intact (reproducible on the combined re-adjudication PR head): every
+    changed file belongs to the W0 re-adjudication PR scope — the two `-readj` board artifact sets
+    (manifests + review-board incl. .prompts/.raw/.route-attestation) plus the two tracker/closure
+    files (implementation.md + the Wave-1 closure report). The frozen coverage-manifest schema and any
+    scripts MUST NOT appear in the diff (byte-frozen — drift is caught here + by the cardinality
+    assertions).'
   verification:
-    command: git diff --name-only origin/main..HEAD | grep -vE '^(manifest/v2-wave0-L2-readj\.yaml$|review-board/(\.prompts/|\.raw/|\.route-attestation/)?v2-wave0-L2-readj)'
+    command: git diff --name-only origin/main..HEAD | grep -vE '^(manifest/v2-wave0-L[12]-readj\.yaml$|review-board/(\.prompts/|\.raw/|\.route-attestation/)?v2-wave0-L[12]-readj|docs/v2/trackers/implementation\.md$|docs/v2/handoffs/2026-06-27_wave-1-closure-report\.md$)'
     expect: exit-nonzero
 - id: G-cardinality-1
   category: cardinality
