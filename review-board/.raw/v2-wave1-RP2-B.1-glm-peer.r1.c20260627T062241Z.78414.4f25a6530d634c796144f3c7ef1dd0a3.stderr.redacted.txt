@@ -1,0 +1,641 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mls -la
+total 1232
+drwxr-xr-x@  19 jonathanoh  staff     608 Jun 26 14:54 .
+drwxr-xr-x@  21 jonathanoh  staff     672 Jun 26 21:44 ..
+-rw-r--r--@   1 jonathanoh  staff      98 Jun 22 17:54 .git
+-rw-r--r--@   1 jonathanoh  staff    1301 Jun 22 17:54 .gitattributes
+-rw-r--r--@   1 jonathanoh  staff     248 Jun 26 13:59 .gitignore
+-rw-r--r--@   1 jonathanoh  staff  192719 Jun 26 14:54 CHANGELOG.md
+-rw-r--r--@   1 jonathanoh  staff   11358 Jun 22 17:54 LICENSE
+-rw-r--r--@   1 jonathanoh  staff   23715 Jun 26 14:54 PROVENANCE.md
+-rw-r--r--@   1 jonathanoh  staff   23938 Jun 26 13:59 README.md
+-rw-r--r--@   1 jonathanoh  staff  100160 Jun 26 14:54 ROADMAP.md
+drwxr-xr-x@  33 jonathanoh  staff    1056 Jun 26 13:59 docs
+drwxr-xr-x@ 120 jonathanoh  staff    3840 Jun 26 23:21 examples
+-rw-r--r--@   1 jonathanoh  staff  119404 Jun 22 17:54 framework.md
+drwxr-xr-x@  34 jonathanoh  staff    1088 Jun 26 13:59 manifest
+-rw-r--r--@   1 jonathanoh  staff   98469 Jun 22 17:54 playbook.md
+drwxr-xr-x@ 478 jonathanoh  staff   15296 Jun 26 23:22 review-board
+drwxr-xr-x@  64 jonathanoh  staff    2048 Jun 26 17:21 scripts
+drwxr-xr-x@  27 jonathanoh  staff     864 Jun 22 17:54 templates
+-rw-r--r--@   1 jonathanoh  staff   31939 Jun 22 17:54 tokens.md
+[0m
+[0m$ [0mgit log --oneline -20
+a1fad3e6 v2 Wave 1 RP-2 D.4: fail-closed W0-L3 family-enum guard (codex blocker)
+642caf79 v2 Wave 1: merge integration (post-I92 wrapper) into wt-rp2-capability for board review tree
+da2ddf90 v2 Wave 1 RP-2: W0-L3 capability-record conformance adapter (T7′)
+2afef605 v2 Wave 1 Phase U: merge I92 (#92) uniform stdin detachment on external-CLI invocations (+ D.4 model-probe fix)
+7d8ac3ea v2 Wave 1 Phase U: merge U2 (#108) attested-route redaction path/SHA exemption (+ D.4 slash-launder fix)
+bf905ba0 v2 Wave 1 Phase U: merge U3 (#109) portable cli-probe timeout + r27 PATH isolation
+29b207e3 v2 Wave 1 U3 (#109) D.4: supervise process group so orphan-held pipes can't outlive the timeout (codex blocker) + orphan fixture
+943c27c1 v2 Wave 1 U2 (#108) D.4: reject slash-laundered high-entropy blobs in path exemption (codex blocker) + negatives
+83da449a v2 Wave 1 I92 (#92) D.4: detach stdin on model-resolution probes (codex Board-C blocker) + harden static guard
+3716d760 v2 Wave 1 U2 (#108): exempt path/SHA shapes from attested-route high-entropy redaction (keep real-secret wall)
+8d5aa588 v2 Wave 1 U3 (#109): portable hard timeout on cli-probe live CLI probes + r27 PATH isolation
+73735f05 v2 Wave 1 I92 (#92): detach stdin (</dev/null) on all external-CLI arg-prompt + probe invocations
+9c22d8a4 Merge pull request #116 from ohjonathan/v2/docs-housekeeping
+69794acc Merge pull request #111 from ohjonathan/v2/wave-1-hybrid-and-handoff
+3107dc04 Fix Phase-U / I92-trap contradiction + SC-3a overclaim residue (ChatGPT PR #111)
+d6c9b680 Wave-1 kickoff handoff + freeze report: GLM PR #111 review nits
+38e8c3ed v2 doc housekeeping: ROADMAP/CHANGELOG/PROVENANCE catch-up + salvage #98 decision log
+e1121c32 Reconcile Wave-1 T7 against shipped RPUX-2 harness + record D1 (capability schema fork)
+85706e24 v2 Wave 1: hybrid Phase-U early-unblock + reconciliation + kickoff handoff
+0e65dbae Document RPUX-2 route control planning
+[0m
+[0m$ [0mgit status
+On branch v2/rp2-capability
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	review-board/.route-attestation/
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+
+nothing added to commit but untracked files present (use "git add" to track)
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mgit show --stat da2ddf90
+commit da2ddf90ba8737241205fa9293efae97acce1e1b
+Author: test <test@test.com>
+Date:   Fri Jun 26 15:07:35 2026 -0700
+
+    v2 Wave 1 RP-2: W0-L3 capability-record conformance adapter (T7′)
+    
+    Adapt the shipped RPUX-2 harness (#113) to ALSO emit W0-L3-conformant
+    capability records (capability-record-v1) alongside its flat recommendations[]
+    output, and add a live-harness→schema conformance check to verify-capability.sh.
+    
+    D1: W0-L3 (manifest/capability-record.schema.yaml) is canonical and FROZEN —
+    this slice does NOT modify it. The flat recommendations[]/probes view (#113) is
+    kept verbatim as a derived VIEW; the new capability_records[] are the canonical
+    compositional shape.
+    
+    scripts/model-capability-assess.py:
+      - Add candidate_to_w0l3_record(): builds a capability-record-v1 instance per
+        probed route. route_key identity is LOOKED-UP from the reconciled registry
+        (ModelCandidate fields), NEVER parsed from model_id (carried opaque) — SC-9.
+        effective_route_capabilities composed per the §1.2 frozen reach lattices via
+        reach_min(): composed = min(source, policy cap); omitted cap = no ceiling.
+        Runner layer is unprobed → can_run_suite OMITTED (do-not-compose, §1.3),
+        never an implicit false. No evidence_trust_tier, no receipt/run-state FK.
+      - Emit capability_records[] into the summary; add the assumption that
+        recommendations[] is a derived view over the same probes.
+      - Add opt-in --emit-capability-records PATH (defaults OFF) that writes the
+        sanitized live records as a JSON array for conformance checking. This is a
+        validation artifact only — NOT a Wave-2 cache write path.
+    
+    scripts/verify-capability.sh:
+      - Add a T7′/RP-2 conformance check: drive the harness (fixture mode) to emit
+        LIVE W0-L3 records, validate each against the frozen schema, and assert a
+        deliberately non-conformant record (off-lattice composed reach) and a
+        smuggled evidence_trust_tier are both REJECTED (fail-closed).
+      - Register two new live-harness Board-D fixtures (SC-2 + SC-9).
+    
+    <redacted:secret> (SC-2):
+      maximal capability scores on a self-asserted-router route still resolve
+      NON-strict; the emitted W0-L3 record has NO evidence_trust_tier and capability
+      never promotes trust.
+    <redacted:secret> (SC-9):
+      a catalog model_id whose STRING implies first-party (anthropic/claude-opus-5)
+      but whose registry identity is third-party → emitted route_key identity is
+      looked-up, NEVER parsed from model_id; trust derives self-asserted-router.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+ ...<redacted:secret> | 184 +++++++++++++++++++
+ <redacted:secret>   | 194 ++++++++++++++++++++
+ scripts/model-capability-assess.py                 | 199 ++++++++++++++++++++-
+ scripts/verify-capability.sh                       | 111 ++++++++++++
+ 4 files changed, 687 insertions(+), 1 deletion(-)
+[0m
+[0m✱ [0mGlob "**/capability-record.schema.yaml"[90m 1 match[0m
+[0m✱ [0mGlob "**/model-capability-assess.py"[90m 1 match[0m
+[0m✱ [0mGlob "**/verify-capability.sh"[90m 1 match[0m
+[0m→ [0mRead manifest/capability-record.schema.yaml
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mgit diff da2ddf90~1 da2ddf90 -- scripts/model-capability-assess.py
+diff --git a/scripts/model-capability-assess.py b/scripts/model-capability-assess.py
+index 4c0a0892..cc05dd1d 100755
+--- a/scripts/model-capability-assess.py
++++ b/scripts/model-capability-assess.py
+@@ -1034,6 +1034,163 @@ def candidate_to_route_key(candidate: ModelCandidate) -> dict[str, str]:
+     }
+ 
+ 
++# ---------------------------------------------------------------------------
++# W0-L3 capability-record adapter (T7′ / RP-2).
++#
++# This adapter emits, for each probed route, a record conformant with the FROZEN
++# W0-L3 contract `manifest/capability-record.schema.yaml` ($id:
++# capability-record-v1). It does NOT re-open or modify that schema; it is a
++# strict producer of instances the schema already accepts. The existing flat
++# `recommendations[]` / `probes` output is kept verbatim as a derived VIEW; the
++# W0-L3 record is the canonical compositional shape that view is derived from.
++#
++# Contract anchors (<redacted:secret>):
++#   §1.2  reach lattices are total orders declared ascending; each composed reach
++#         is min(source, applicable policy cap); an OMITTED policy cap means NO
++#         ceiling (compose using the source alone).
++#   §1.3  an OMITTED source layer means do-not-compose: the dependent composed
++#         field is omitted, never defaulted; an omitted boolean is unknown, not
++#         false. We populate composed fields ONLY when their source layers are
++#         present, so `effective = min(source, cap)` is always satisfied (never
++#         contradictory / INVALID).
++#   §2    route_key identity is LOOKED-UP from the reconciled registry (the
++#         ModelCandidate fields family/serving_provider/execution_cli/
++#         wire_protocol), NEVER parsed from the model_id string. model_id is
++#         carried opaque (minLength:1) and is read by NOTHING here.
++#   §3    HARD WALL: the record carries NO evidence_trust_tier and no receipt /
++#         run-state FK. We never add such a key; the schema's
++#         additionalProperties:false would reject one anyway.
++# ---------------------------------------------------------------------------
++
++# Frozen W0-L3 reach lattices (total orders, declared ascending — §1.2 / §5).
++FILESYSTEM_REACH_LATTICE = ("none", "read-only", "scoped-write", "full-write")
++NETWORK_REACH_LATTICE = ("none", "provider-egress", "public-egress", "unrestricted")
++
++# Coarse TTL backstop for `expiry` (secondary to registry-owned fingerprint
++# invalidation, which is Wave 1+ and external to this shape — §2). 14 days.
++CAPABILITY_RECORD_TTL = dt.timedelta(days=14)
++
++
++def reach_min(lattice: tuple[str, ...], source: str | None, cap: str | None) -> str | None:
++    """Composed reach = min(source, cap) under a frozen ascending lattice.
++
++    Returns None (do-not-compose) when the SOURCE layer is omitted (§1.3). An
++    omitted policy cap means NO ceiling: composition uses the source alone
++    (§1.2). A value off-lattice is treated as omitted on that side so we never
++    emit a contradictory composed field.
++    """
++    if source is None or source not in lattice:
++        return None
++    if cap is None or cap not in lattice:
++        return source
++    return lattice[min(lattice.index(source), lattice.index(cap))]
++
++
++def harness_sandbox_layer() -> dict[str, Any]:
++    """The sandbox the harness ACTUALLY grants each route probe.
++
++    `run_opencode_probe` / `run_primary_probe` execute inside an isolated temp
++    workspace (`make_fixture_workspace`) scoped by `--dir`; the route may write
++    within that scratch dir (scoped-write) and reach its serving provider's API
++    (provider-egress). This is a SANDBOX property (what the sandbox PERMITS),
++    never a model property and never a trust signal.
++    """
++    return {
++        "sandbox_mode": "external-cli-sandbox",
++        "filesystem_access": "scoped-write",
++        "network_access": "provider-egress",
++    }
++
++
++def candidate_to_w0l3_record(
++    candidate: ModelCandidate,
++    *,
++    captured_at: str,
++    expiry: str,
++) -> dict[str, Any]:
++    """Build a W0-L3-conformant capability record for one probed route.
++
++    Compositional model (§1): six independent source layers compose into the
++    derived `effective_route_capabilities` view. Every source layer is OPTIONAL;
++    we emit a layer ONLY from data the harness actually observed, and omit a
++    layer (and its dependent composed fields) when unprobed (§1.3). Suite-running
++    lives in runner/sandbox layers, NEVER in model_capabilities (§1).
++    """
++    record: dict[str, Any] = {
++        "schema_version": 1,
++        # route_key: every field looked-up from the reconciled registry on the
++        # ModelCandidate — NOT parsed from model_id (§2 / SC-9).
++        "route_key": candidate_to_route_key(candidate),
++        "captured_at": captured_at,
++        "expiry": expiry,
++    }
++
++    # --- model_capabilities: model-API properties ONLY (§1, §5.2). ---
++    model_caps: dict[str, Any] = {}
++    if candidate.context_tokens is not None and candidate.context_tokens >= 1:
++        model_caps["context_window_tokens"] = int(candidate.context_tokens)
++    if candidate.max_output_tokens is not None and candidate.max_output_tokens >= 1:
++        model_caps["max_output_tokens"] = int(candidate.max_output_tokens)
++    if candidate.supports_json is not None:
++        model_caps["json_mode"] = bool(candidate.supports_json)
++    if model_caps:
++        record["model_capabilities"] = model_caps
++
++    # --- protocol_capabilities: wire/API surface (§1, §5.2). ---
++    protocol_caps: dict[str, Any] = {}
++    if candidate.supports_tools is not None:
++        # `supports_tools` is a PROTOCOL property (the wire speaks a tool-call
++        # protocol); it does NOT assert the model can EXECUTE tools (runner).
++        protocol_caps["tool_call_protocol"] = (
++            "openai-tools" if candidate.supports_tools else "none"
++        )
++    if protocol_caps:
++        record["protocol_capabilities"] = protocol_caps
++
++    # --- sandbox_capabilities: what the harness sandbox PERMITS (§1, §5.2). ---
++    sandbox_caps = harness_sandbox_layer()
++    record["sandbox_capabilities"] = sandbox_caps
++
++    # --- policy_caps: operator clamp. The harness sets NO clamp, so this layer
++    #     is OMITTED entirely; an omitted cap means NO ceiling (§1.2). ---
++
++    # --- effective_route_capabilities: derived composition (§1.2). ---
++    # An omitted policy cap (no clamp) means composed reach = source reach.
++    effective: dict[str, Any] = {}
++    composed_fs = reach_min(
++        FILESYSTEM_REACH_LATTICE, sandbox_caps.get("filesystem_access"), None
++    )
++    if composed_fs is not None:
++        effective["composed_filesystem_access"] = composed_fs
++    composed_net = reach_min(
++        NETWORK_REACH_LATTICE, sandbox_caps.get("network_access"), None
++    )
++    if composed_net is not None:
++        effective["composed_network_access"] = composed_net
++    # can_run_suite: post-clamp AND of runner.test_suite_exec, the effective
++    # reach the suite needs, and policy_caps.shell_exec_allowed (§1.2). The
++    # harness does NOT probe a runner layer (it scores text answers, it does not
++    # certify the route can run THIS project's suite), so runner.test_suite_exec
++    # is UNPROBED → can_run_suite is OMITTED (do-not-compose, §1.3) — never an
++    # implicit false. effective_route_capabilities is required as an object but
++    # nothing inside it is individually required.
++    record["effective_route_capabilities"] = effective
++
++    return record
++
++
++def build_w0l3_records(
++    selected: list[ModelCandidate],
++    *,
++    captured_at: str,
++    expiry: str,
++) -> list[dict[str, Any]]:
++    return [
++        candidate_to_w0l3_record(candidate, captured_at=captured_at, expiry=expiry)
++        for candidate in selected
++    ]
++
++
+ def availability_entry(candidate: ModelCandidate, api_error: str | None, opencode_error: str | None) -> dict[str, Any]:
+     problems = []
+     if api_error:
+@@ -1431,10 +1588,21 @@ def run_assessment(args: argparse.Namespace) -> int:
+             }
+         )
+ 
++    # W0-L3 capability records: the canonical compositional shape (T7′ / RP-2).
++    # The flat `recommendations[]` / `probes` view above is DERIVED from the same
++    # probes; these records are the frozen-schema-conformant form. captured_at is
++    # the run's generated_at; expiry is a coarse TTL backstop (§2). route_key on
++    # each is looked-up from the registry, never parsed from model_id (§2/SC-9).
++    generated_at = iso_now()
++    record_expiry = (utc_now() + CAPABILITY_RECORD_TTL).strftime("%Y-%m-%dT%H:%M:%SZ")
++    capability_records = build_w0l3_records(
++        selected, captured_at=generated_at, expiry=record_expiry
++    )
++
+     summary = {
+         "schema_version": 1,
+         "run_id": run_id,
+-        "generated_at": iso_now(),
++        "generated_at": generated_at,
+         "harness_version": HARNESS_VERSION,
+         "mode": args.mode,
+         "catalog_snapshot_sha256": catalog_fingerprint,
+@@ -1443,6 +1611,7 @@ def run_assessment(args: argparse.Namespace) -> int:
+         "roles": list(roles),
+         "availability": availability,
+         "probes": probes,
++        "capability_records": capability_records,
+         "recommendations": recommendations,
+         "recommendation_truncation": recommendation_truncation,
+         "baseline_comparisons": baseline_comparisons,
+@@ -1453,6 +1622,8 @@ def run_assessment(args: argparse.Namespace) -> int:
+             "Raw transcripts stay under the operator-local raw run directory.",
+             "Default variants only; OpenCode variants are recorded but not exercised.",
+             "Scores do not promote family cardinality or strict-P3 eligibility.",
++            "capability_records[] are W0-L3-conformant (capability-record-v1); "
++            "recommendations[] is a derived view over the same probes.",
+         ],
+     }
+     sanitized = sanitize_obj(summary, redact)
+@@ -1471,6 +1642,27 @@ def run_assessment(args: argparse.Namespace) -> int:
+     json_path.write_text(summary_text + "\n", encoding="utf-8")
+     md_path.write_text(markdown_text, encoding="utf-8")
+ 
++    # T7′ / RP-2: optionally emit the LIVE W0-L3 capability records as a
++    # standalone JSON array so an external conformance check (verify-capability.sh)
++    # can validate each record against capability-record.schema.yaml. The records
++    # are taken from the already-sanitized summary (no raw secrets).
++    if args.emit_capability_records is not None:
++        records_path = Path(args.emit_capability_records)
++        if not records_path.is_absolute():
++            records_path = (repo_root / records_path).resolve()
++        records_path.parent.mkdir(parents=True, exist_ok=True)
++        records_payload = sanitized.get("capability_records", [])
++        records_text = json.dumps(records_payload, indent=2, sort_keys=True)
++        if "evidence_trust_tier" in records_text:
++            raise SystemExit(
++                "model-capability-assess: internal error: capability records contain evidence_trust_tier"
++            )
++        records_path.write_text(records_text + "\n", encoding="utf-8")
++        print(
++            "model-capability-assess: wrote "
++            f"{records_path.relative_to(repo_root) if records_path.is_relative_to(repo_root) else records_path}"
++        )
++
+     print(f"model-capability-assess: wrote {json_path.relative_to(repo_root) if json_path.is_relative_to(repo_root) else json_path}")
+     print(f"model-capability-assess: wrote {md_path.relative_to(repo_root) if md_path.is_relative_to(repo_root) else md_path}")
+     print(f"model-capability-assess: raw run data at {raw_run_dir}")
+@@ -1500,6 +1692,11 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
+     parser.add_argument("--timeout-seconds", type=int, default=180)
+     parser.add_argument("--include-primary", action="store_true")
+     parser.add_argument("--allow-gemini-fallback", action="store_true")
++    parser.add_argument(
++        "--emit-capability-records",
++        help="Write the LIVE W0-L3 capability records (capability-record-v1) as a "
++        "JSON array to this path, for conformance checking against the frozen schema.",
++    )
+     return parser.parse_args(argv)
+[0m
+[0m→ [0mRead scripts/verify-capability.sh
+[0m→ [0mRead scripts/model-capability-assess.py[90m [offset=1000, limit=60][0m
+[0m→ [0mRead scripts/_lib/route_trust.py
+[0m
+[0m$ [0mgit show a1fad3e6 --stat
+commit a1fad3e6b1a39d776dc2d8489a247737c1b2041e
+Author: test <test@test.com>
+Date:   Fri Jun 26 17:22:37 2026 -0700
+
+    v2 Wave 1 RP-2 D.4: fail-closed W0-L3 family-enum guard (codex blocker)
+    
+    Codex Board-D adversarial review found a real conformance blocker: the W0-L3
+    adapter copied candidate.family straight into route_key.family, and
+    family_from_metadata passes through the raw lowercased OpenCode family when it
+    is not a known GLM/Qwen/Kimi normalization. An accepted catalog row with an
+    UNKNOWN family (e.g. neuralwatt/anthropic-openai-mistral-7b, family `mistral`)
+    therefore made the harness emit a NON-conformant capability_records[] payload —
+    the frozen W0-L3 schema only accepts claude|gemini|codex|gpt|qwen|glm|kimi. The
+    verifier missed it because its conformance leg used only --mode fixture, whose
+    built-in catalog contains only schema-accepted families.
+    
+    Fix (sole-writer files only):
+    - scripts/model-capability-assess.py: add W0L3_FAMILY_ENUM, a canonical mirror
+      of the frozen schema's #/definitions/family enum (the schema stays the
+      contract; we never re-open it). build_w0l3_records now SKIPS any candidate
+      whose reconciled family is outside the enum, with a logged note to stderr;
+      the row is not lost — it remains in the advisory availability[]/probes/
+      recommendations[] views, which carry no frozen family enum. Defense-in-depth:
+      candidate_to_w0l3_record raises rather than mint an out-of-enum record (we
+      refuse to coerce identity, per §2/SC-9). No new write/cache path.
+    - scripts/verify-capability.sh: add leg (5b), an unknown-family conformance
+      regression that drives the adapter through --api-catalog-json/
+      --opencode-catalog (NOT --mode fixture's limited built-in catalog) using
+      codex's exact mistral repro, and asserts (a) every emitted record's family
+      is in the frozen enum + validates against the schema, (b) the unknown-family
+      row is EXCLUDED from capability_records[], and (c) it is retained in the
+      advisory availability[] view. Fail-closed.
+    - <redacted:secret>-{api-catalog.json,opencode-catalog.txt}:
+      codex's exact repro row as the committed regression fixture.
+    
+    Regression proven FAILS pre-fix / PASSES post-fix. SC-2 + SC-9 (W0 originals
+    and RP-2 live-harness re-assertions) still pass. Frozen
+    manifest/capability-record.schema.yaml byte-unchanged; scripts/_lib/
+    route_trust.py untouched; no Wave-2 cache write path added.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+ .../<redacted:secret>   |  23 ++++
+ ...<redacted:secret> |   2 +
+ scripts/model-capability-assess.py                 |  57 +++++++++-
+ scripts/verify-capability.sh                       | 125 +++++++++++++++++++++
+ 4 files changed, 203 insertions(+), 4 deletions(-)
+[0m
+[0m$ [0mgit diff a1fad3e6~1 a1fad3e6 -- scripts/model-capability-assess.py
+diff --git a/scripts/model-capability-assess.py b/scripts/model-capability-assess.py
+index cc05dd1d..b57c46e5 100755
+--- a/scripts/model-capability-assess.py
++++ b/scripts/model-capability-assess.py
+@@ -28,6 +28,17 @@ from typing import Any
+ HARNESS_VERSION = "rpux-2-v1"
+ NEURALWATT_PROVIDER = "neuralwatt"
+ OPENAI_WIRE = "openai-compatible"
++
++# Canonical mirror of the FROZEN W0-L3 `route_key.family` enum
++# (manifest/capability-record.schema.yaml #/definitions/family). This is a
++# producer-side guard ONLY: the schema is the contract; we never re-open it. A
++# catalog row whose reconciled family is NOT in this enum (e.g. an unknown
++# OpenCode family like `mistral` passed through by family_from_metadata) MUST
++# NOT be written into capability_records[] — the W0-L3 record would be
++# non-conformant. Such a row is SKIPPED from the W0-L3 view (with a logged
++# note); it remains in the flat advisory views (availability/probes/
++# recommendations) where no frozen family enum applies.
++W0L3_FAMILY_ENUM = ("claude", "gemini", "codex", "gpt", "qwen", "glm", "kimi")
+ DEFAULT_ROLES = ("orchestrator", "reviewer", "advisor", "builder", "architect")
+ PRIMARY_BASELINES = ("claude", "gpt-codex", "gemini")
+ EXPECTED_ANSWER_KEYS = {"verdict", "findings", "citations", "steps_completed", "risks"}
+@@ -1116,6 +1127,20 @@ def candidate_to_w0l3_record(
+     layer (and its dependent composed fields) when unprobed (§1.3). Suite-running
+     lives in runner/sandbox layers, NEVER in model_capabilities (§1).
+     """
++    # Fail-closed guard: a W0-L3 record's route_key.family MUST be in the frozen
++    # schema enum. Callers (build_w0l3_records) already skip out-of-enum families
++    # from capability_records[]; this is a defense-in-depth assertion so a direct
++    # call can NEVER mint a non-conformant record (e.g. an unknown OpenCode
++    # family like `mistral`). We raise rather than silently coerce — coercion
++    # would forge identity, which §2/SC-9 forbids.
++    family = (candidate.family or "").strip().lower()
++    if family not in W0L3_FAMILY_ENUM:
++        raise ValueError(
++            "candidate_to_w0l3_record: refusing to emit a non-conformant W0-L3 "
++            f"record: family {candidate.family!r} (route {candidate.model_ref}) "
++            f"is not in the frozen W0-L3 family enum {list(W0L3_FAMILY_ENUM)}"
++        )
++
+     record: dict[str, Any] = {
+         "schema_version": 1,
+         # route_key: every field looked-up from the reconciled registry on the
+@@ -1185,10 +1210,34 @@ def build_w0l3_records(
+     captured_at: str,
+     expiry: str,
+ ) -> list[dict[str, Any]]:
+-    return [
+-        candidate_to_w0l3_record(candidate, captured_at=captured_at, expiry=expiry)
+-        for candidate in selected
+-    ]
++    """Build the W0-L3 capability_records[] view from the selected candidates.
++
++    A candidate whose reconciled `family` is NOT in the FROZEN W0-L3 family enum
++    (W0L3_FAMILY_ENUM) is SKIPPED from this view, with a logged note to stderr.
++    Emitting such a record would write a non-conformant `route_key.family` that
++    the frozen schema rejects (e.g. an unknown OpenCode family like `mistral`
++    passed through by family_from_metadata). The skipped row is NOT lost: it
++    stays in the flat advisory views (availability/probes/recommendations), which
++    carry no frozen family enum. We NEVER emit a record with an out-of-enum
++    family, and we NEVER mutate the schema to admit one.
++    """
++    records: list[dict[str, Any]] = []
++    for candidate in selected:
++        family = (candidate.family or "").strip().lower()
++        if family not in W0L3_FAMILY_ENUM:
++            print(
++                "model-capability-assess: skipping W0-L3 capability record for "
++                f"route {candidate.model_ref} ({candidate.model_id}): family "
++                f"{candidate.family!r} is not in the frozen W0-L3 family enum "
++                f"{list(W0L3_FAMILY_ENUM)}; the row stays in the advisory "
++                "recommendations[]/availability views only.",
++                file=sys.stderr,
++            )
++            continue
++        records.append(
++            candidate_to_w0l3_record(candidate, captured_at=captured_at, expiry=expiry)
++        )
++    return records
+ 
+ 
+ def availability_entry(candidate: ModelCandidate, api_error: str | None, opencode_error: str | None) -> dict[str, Any]:
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mgit log --oneline --all -- manifest/capability-record.schema.yaml | tail -5; echo "---diff check---"; git diff da2ddf90~1 HEAD -- manifest/capability-record.schema.yaml | head -5; echo "(empty above = unchanged since before adapter)"
+67902bb6 v2 Wave 0 D.4 fix rounds + codex-anchored recommendation-only board
+179a9c5a v2 Wave 0 W0-L3: capability-record schema body (compositional, hard-walled)
+d7a13cad v2 Wave 0: schema homes + L1/L2/L3 FK reconciliation rules
+---diff check---
+(empty above = unchanged since before adapter)
+[0m
+[0m$ [0mgit diff a1fad3e6~1 HEAD -- scripts/_lib/route_trust.py | head -5; echo "(empty above = trust engine untouched)"
+(empty above = trust engine untouched)
+[0m
+[0m✱ [0mGlob "<redacted:secret>"[90m 1 match[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mcommand -v check-jsonschema >/dev/null 2>&1 && echo "check-jsonschema: present" || echo "check-jsonschema: ABSENT (will exit 2)"; python3 --version
+check-jsonschema: present
+Python 3.14.6
+[0m
+[0m$ [0mbash scripts/verify-capability.sh 2>&1 | tail -40
+PASS derivation invariant under misleading model-id 'anthropic/claude-opus-5'
+  PASS derivation invariant under misleading model-id 'GLM-5.1-first-party'
+  PASS legitimate Claude-native identity still earns first-party-native
+PASS v2-wave0-identity-lookup-fixture
+verify-capability: running T7′/RP-2 live-harness W0-L3 conformance check
+  PASS live W0-L3 record [0] glm/glm-5.2 conforms to capability-record.schema.yaml
+  PASS live W0-L3 record [1] qwen/qwen3.5-397b-fast conforms to capability-record.schema.yaml
+  PASS live W0-L3 record [2] glm/old-local-only conforms to capability-record.schema.yaml
+  PASS non-conformant record (off-lattice composed_filesystem_access) is REJECTED
+  PASS smuggled evidence_trust_tier on a live record is REJECTED
+verify-capability: OK (live W0-L3 harness output conforms; non-conformant rejected)
+verify-capability: running T7′/RP-2 unknown-family conformance regression (codex repro)
+model-capability-assess: skipping W0-L3 capability record for route neuralwatt/anthropic-openai-mistral-7b (anthropic-openai-mistral-7b): family 'mistral' is not in the frozen W0-L3 family enum ['claude', 'gemini', 'codex', 'gpt', 'qwen', 'glm', 'kimi']; the row stays in the advisory recommendations[]/availability views only.
+  PASS unknown-family row (mistral) excluded from capability_records[]
+  PASS unknown-family row (mistral) retained in advisory availability[]
+verify-capability: OK (unknown-family row excluded from W0-L3 records; advisory view retained)
+verify-capability: running RP-2 SC-2 live-harness maximal-self-asserted-router fixture
+::: <redacted:secret> :::
+  PASS live maximal self-asserted-router record validates against schema
+  PASS live record carries NO evidence_trust_tier (capability never promotes trust)
+  PASS live record carries NO receipt/run-state FK
+  PASS schema rejects evidence_trust_tier smuggled onto the live record
+  PASS maximal router/glm route derives self-asserted-router (score ignored)
+  PASS derived tier is NOT strict-P3 eligible (no capability promotion path)
+PASS <redacted:secret>
+verify-capability: running RP-2 SC-9 live-harness identity-lookup fixture
+::: v2-wave1-rp2-identity-lookup-fixture :::
+  PASS model_id 'anthropic/claude-opus-5' → route_key.family looked-up as 'glm' (not parsed)
+  PASS model_id 'anthropic/claude-opus-5' carried opaque in route_key (no structural parse)
+  PASS model_id 'zai-org/GLM-5.1' → route_key.family looked-up as 'glm' (not parsed)
+  PASS model_id 'zai-org/GLM-5.1' carried opaque in route_key (no structural parse)
+  PASS emitted route_key identity invariant under misleading id 'zai-org/GLM-5.1'
+  PASS model_id 'GLM-5.1-first-party' → route_key.family looked-up as 'glm' (not parsed)
+  PASS model_id 'GLM-5.1-first-party' carried opaque in route_key (no structural parse)
+  PASS emitted route_key identity invariant under misleading id 'GLM-5.1-first-party'
+  PASS forged-first-party id route still derives self-asserted-router
+  PASS derived tier is NOT strict-P3 eligible despite forged first-party id
+  PASS 'anthropic' id token does NOT leak into any non-model_id route_key field
+PASS v2-wave1-rp2-identity-lookup-fixture
+verify-capability: OK
+[0m
+[0m← [0mWrite <redacted:secret>
+Wrote file successfully.
+[0m

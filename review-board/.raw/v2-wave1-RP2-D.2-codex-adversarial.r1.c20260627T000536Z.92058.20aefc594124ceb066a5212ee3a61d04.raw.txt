@@ -1,0 +1,22 @@
+---
+phase: D.2
+role: adversarial
+family: codex
+deliverable_id: v2-wave1-rp2
+status: completed
+---
+
+# RP-2 W0-L3 Capability Conformance Adapter Adversarial Review
+
+## Verdict
+Request changes
+
+Artifact written to [review-board/v2-wave1-RP2-D.2-codex-adversarial.md](/Users/jonathanoh/Developer/workspaces/wt-rp2-capability/review-board/v2-wave1-RP2-D.2-codex-adversarial.md).
+
+Blocking finding: the harness can emit a schema-invalid `capability_records[]` record for an accepted catalog row with an unsupported family such as `mistral`, while `verify-capability.sh` still passes because it only validates the built-in fixture catalog. The artifact includes the full reproduction command, observed schema rejection, and expected fail-closed behavior.
+
+Verification run:
+- `bash scripts/verify-capability.sh` passed.
+- Both RP-2 SC-2 and SC-9 fixtures passed.
+- Hostile catalog reproduction failed schema validation as expected, but the stock verifier returned 0.
+- `manifest/capability-record.schema.yaml` is byte-clean relative to the index.
