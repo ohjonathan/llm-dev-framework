@@ -167,10 +167,10 @@ distinct eligible providers (GLM live-probe verified 2026-06-22). NOT provider-l
 | Contract | Scope | Owner worktree | Board | Status |
 | --- | --- | --- | --- | --- |
 | `W0-T0` | Schema homes (run-state / coverage-manifest / capability-record) + L1↔L2↔L3 FK reconciliation rules; serial pre-step the 3 contract worktrees branch FROM. | `wt-schema-arch` (`v2/schema-arch`) | feeds A/B/D | frozen |
-| `W0-L1` | `manifest/run-state.schema.yaml` body + SQLite DDL: FK spine, CAS predicate, append-only `run_event_log`, immutable content-addressed `route_resolution`, two-ledger no-cross-write wall, read-only shadow-emitter interface. | `wt-c1-state` (`v2/c1-durable-state`) | A | Request-changes → recommendation-only (residual = Wave-1 enforcement reqs) |
-| `W0-L4` | Additive `route_resolution_sha256` field on `lifecycle-receipt-inventory.schema.yaml` (backward-compatible; existing receipts grandfathered). Sole writer `wt-c1-state`. | `wt-c1-state` | A | Request-changes → recommendation-only (folded with L1) |
+| `W0-L1` | `manifest/run-state.schema.yaml` body + SQLite DDL: FK spine, CAS predicate, append-only `run_event_log`, immutable content-addressed `route_resolution`, two-ledger no-cross-write wall, read-only shadow-emitter interface. | `wt-c1-state` (`v2/c1-durable-state`) | A | **strict_p3_certified: true** — re-adjudicated 2026-06-27 (board `v2-wave0-l1-readj`: codex + gemini-via-AGY + attested-GLM, B.1+D.2+D.5, author=anthropic excluded; all 9 verdicts Approve, no preserved blocker). Supersedes the Wave-0 codex-only recommendation-only basis. Contract byte-unchanged. |
+| `W0-L4` | Additive `route_resolution_sha256` field on `lifecycle-receipt-inventory.schema.yaml` (backward-compatible; existing receipts grandfathered). Sole writer `wt-c1-state`. | `wt-c1-state` | A | **strict_p3_certified: true** — re-adjudicated 2026-06-27 as a rider on board `v2-wave0-l1-readj` (the `route_resolution_sha256` field is in board scope, reviewed by all 3 families). Supersedes the Wave-0 recommendation-only basis. Field byte-unchanged. |
 | `W0-L5` | `.framework-version` repo-root lock-format spec + per-slice check contract. | `wt-c1-state` | schema/fixture review | frozen (light review; no dedicated board) |
-| `W0-L2` | `manifest/coverage-manifest.schema.yaml` body (tree-binding) + the additive coverage reference on the inventory (applied by `wt-c1-state`, not L2). | `wt-c2-coverage` (`v2/c2-coverage`) | B | peer Concur; adv/verifier Request-changes → recommendation-only |
+| `W0-L2` | `manifest/coverage-manifest.schema.yaml` body (tree-binding) + the additive coverage reference on the inventory (applied by `wt-c1-state`, not L2). | `wt-c2-coverage` (`v2/c2-coverage`) | B | **strict_p3_certified: true** — re-adjudicated 2026-06-27 (board `v2-wave0-l2-readj`: codex + gemini-via-AGY + attested-GLM, B.1+D.2+D.5, author=anthropic excluded; all 9 verdicts Approve, no preserved blocker). Supersedes the Wave-0 codex-only recommendation-only basis. Contract byte-unchanged. |
 | `W0-L3` | `manifest/capability-record.schema.yaml` body; hard wall — no `evidence_trust_tier`, no receipt-inventory write path. | `wt-rp2-capability` (`v2/rp2-capability`) | D | Concur 3/3 (clean) |
 
 **Freeze-gate verdict (2026-06-23) — RECOMMENDATION-ONLY.** Frozen tree: `v2/wave0-integration`
@@ -217,12 +217,14 @@ ledgers were accepted; zero triggers). These MUST clear before **any Wave-1 cont
 3. **JSON-text-blob scan** (named by the DDL itself) — parse `route_resolutions.execution_policy` /
    `route_resolutions.capability_record_ref` / `run_event_log.operator_decision`; reject embedded
    `evidence_trust_tier`/strict-P3 keys + run the secret scanner before persist.
-4. **Strict-P3 re-adjudication of W0-L1/L2** — a real ≥3-family board must reach
-   `strict_p3_certified: true`; the W0 codex-only recommendation-only basis does NOT carry forward.
-   Gated on **both #107 AND #108**: author=anthropic excluded, `codex` (openai) is the 1st eligible
-   family only — **#107** (gemini/AGY) restores the 2nd (google) and **#108** (attested-GLM
-   redaction false-positive) unblocks the 3rd (`glm`/neuralwatt); #109 additionally blocks a full
-   `verify-all.sh`. (W0-L3 already cleared Concur 3/3.)
+4. **Strict-P3 re-adjudication of W0-L1/L2** — ✅ **CLEARED 2026-06-27.** Real ≥3-family boards
+   `v2-wave0-l1-readj` (W0-L1 + W0-L4) and `v2-wave0-l2-readj` (W0-L2) ran codex (openai) +
+   gemini-via-AGY (google) + attested-GLM (`glm`/neuralwatt) across B.1+D.2+D.5, author=anthropic
+   excluded. All 18 verdicts Approve, no preserved blocker (no contract re-open). Both boards reach
+   `verify-lifecycle.sh --mode strict-p3` = `status=strict_p3_review_complete` and
+   `verify-d6-gate.sh --strict-p3` exit 0; glm receipts carry `attested-third-party` + committed
+   live-probe sidecars; frozen contracts byte-unchanged. The W0 codex-only recommendation-only basis
+   is superseded. (W0-L3 already cleared Concur 3/3; W0-L5 light-review.)
 
 ## Wave 1 — Build Closure (2026-06-27)
 
@@ -247,9 +249,12 @@ report: `docs/v2/handoffs/2026-06-27_wave-1-closure-report.md`.
 - **verify-all:** green on the deterministic subset (sole non-green = the operator-local
   `model-routing-neuralwatt-opencode-live-probe.py`, a live network probe returning a transient
   upstream `server-5xx`; skips in credential-free CI).
-- **W0-L1/L2 strict-P3 re-adjudication (done-criterion #7):** **deferred** — the W0-L1/L2 boards
-  remain codex-only; a real ≥3-family board needs the attested-glm endpoint, which is presently
-  returning `server-5xx`. To run when the endpoint recovers; gates Wave-2 start.
+- **W0-L1/L2 strict-P3 re-adjudication (done-criterion #7):** ✅ **DONE 2026-06-27** — boards
+  `v2-wave0-l1-readj` (W0-L1 + W0-L4) and `v2-wave0-l2-readj` (W0-L2) ran a real 3-family board
+  (codex + gemini-via-AGY + attested-GLM, author=anthropic excluded; all 18 verdicts Approve),
+  both reaching `strict_p3_review_complete` + `verify-d6-gate --strict-p3` exit 0. The attested-glm
+  endpoint was healthy (the earlier `server-5xx` was a local OpenCode-DB misdiagnosis); live-probe
+  PASS. Frozen contracts byte-unchanged. **Wave-2 prerequisite cleared.**
 - **Merge:** surfaced for user authorization; never auto-merged.
 
 ## Dependency Lanes
