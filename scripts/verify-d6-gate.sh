@@ -386,6 +386,12 @@ PY
 # We NEVER eval any manifest field as a shell command — fields are read
 # by a constrained python reader and only fed to fixed git plumbing.
 coverage_gate() {
+  # C2-D4-BLOCKER-FIX-B1B2B3: stable sentinel — the D.4 fix round that closes
+  # codex Board-B blockers B1 (path_coverage + explicit coverage_complete
+  # required, absent⇒deny), B2 (target_treeish tree-identity), and B3
+  # (recompute+verify reviewed_tree_digest/review_scope_digest binding; reject
+  # empty governed scope). The regression fixture keys its pre-fix baseline on
+  # the ABSENCE of this marker.
   local cov_manifest="$coverage_manifest_path"
 
   # Resolve from frontmatter if not given on the CLI.
@@ -451,13 +457,16 @@ def emit(k, v):
 # §6: a present sha_ack_override forces coverage_complete:false.
 emit("sha_ack_override_present", "1" if "sha_ack_override" in doc else "0")
 
-# §3.2 fail-closed: reviewed-tree binding must be present.
+# §3.2/§7.1 (B3): the CLAIMED tree/scope digests. These are
+# manifest-asserted; the gate RECOMPUTES them from live git + the declared
+# pathspec and compares (forged digests are rejected). We surface the
+# claimed values so the bash side can verify the binding.
 reviewed_tree = doc.get("reviewed_tree_digest")
 if isinstance(reviewed_tree, str) and reviewed_tree.startswith("sha256:"):
-    # reviewed_tree_digest is a CONTENT-LISTING digest, not a git tree
-    # object name; the diff endpoints carry the tree object names. We
-    # surface it only for diagnostics.
-    emit("reviewed_tree_digest", reviewed_tree)
+    emit("claimed_reviewed_tree_digest", reviewed_tree)
+review_scope = doc.get("review_scope_digest")
+if isinstance(review_scope, str) and review_scope.startswith("sha256:"):
+    emit("claimed_review_scope_digest", review_scope)
 
 dqp = doc.get("diff_quiet_predicate")
 if isinstance(dqp, dict):
@@ -488,6 +497,16 @@ if isinstance(gcp, dict):
 else:
     emit("governed_pathspec_present", "0")
 
+# §3.2 fail-closed (B1): path_coverage is a REQUIRED proof field for
+# coverage_complete:true. Absent (or not a non-empty list) ⇒ no path proven
+# reviewed ⇒ deny.
+pc = doc.get("path_coverage")
+emit("path_coverage_present", "1" if isinstance(pc, list) and len(pc) > 0 else "0")
+
+# §3.2 (B1): distinguish ABSENT coverage_complete (⇒ false ⇒ deny) from an
+# explicit `coverage_complete: true`. Absent must NOT be treated as
+# acceptable just because the live diff is quiet.
+emit("coverage_complete_present", "1" if "coverage_complete" in doc else "0")
 emit("self_asserted_complete", "1" if doc.get("coverage_complete") is True else "0")
 COVPARSE
 )"
@@ -495,6 +514,8 @@ COVPARSE
   # Decode the fixed protocol into bash state.
   local sha_ack_present=0 diff_present=0 govern_present=0 recorded_quiet=0
   local reviewed_treeish="" target_treeish="" self_asserted=0 parse_err=""
+  local path_coverage_present=0 complete_present=0
+  local claimed_reviewed_tree_digest="" claimed_review_scope_digest=""
   local -a includes=() excludes=()
   local key val
   while IFS=$'\t' read -r key val; do
@@ -503,9 +524,13 @@ COVPARSE
       sha_ack_override_present) sha_ack_present="$val" ;;
       diff_predicate_present) diff_present="$val" ;;
       governed_pathspec_present) govern_present="$val" ;;
+      path_coverage_present) path_coverage_present="$val" ;;
+      coverage_complete_present) complete_present="$val" ;;
       recorded_quiet) recorded_quiet="$val" ;;
       reviewed_treeish) reviewed_treeish="$val" ;;
       target_treeish) target_treeish="$val" ;;
+      claimed_reviewed_tree_digest) claimed_reviewed_tree_digest="$val" ;;
+      claimed_review_scope_digest) claimed_review_scope_digest="$val" ;;
       include) includes+=("$val") ;;
       exclude) excludes+=("$val") ;;
       self_asserted_complete) self_asserted="$val" ;;
@@ -525,9 +550,30 @@ COVPARSE
     return 1
   fi
 
+  # §3.2 fail-closed (B1): an ABSENT `coverage_complete` is treated as FALSE
+  # and DENIES closure — absence is never silence, and a quiet live diff does
+  # NOT make a manifest that never asserted coverage_complete acceptable. A
+  # bare/explicit `coverage_complete: true` is required (the schema B1
+  # conditional additionally requires it carry its proof fields).
+  if [[ "$complete_present" != "1" ]]; then
+    echo "verify-d6-gate: coverage DENIED — coverage_complete absent ⇒ treated as false (fail-closed, L2 §3.2)" >&2
+    return 1
+  fi
+  if [[ "$self_asserted" != "1" ]]; then
+    echo "verify-d6-gate: coverage DENIED — coverage_complete is not true (L2 §3.2)" >&2
+    return 1
+  fi
+
   # §3.2 fail-closed: the proof fields MUST be present.
   if [[ "$govern_present" != "1" ]]; then
     echo "verify-d6-gate: coverage DENIED — governed_code_pathspec absent ⇒ scope unproven (fail-closed, L2 §3.2)" >&2
+    return 1
+  fi
+  # §3.2 fail-closed (B1): path_coverage is a REQUIRED proof field. Absent ⇒
+  # no governed path proven reviewed ⇒ deny. Previously the gate never checked
+  # it, so a quiet diff certified closure with NO per-path coverage proof.
+  if [[ "$path_coverage_present" != "1" ]]; then
+    echo "verify-d6-gate: coverage DENIED — path_coverage absent ⇒ no path proven reviewed (fail-closed, L2 §3.2)" >&2
     return 1
   fi
   if [[ "$diff_present" != "1" || -z "$reviewed_treeish" || -z "$target_treeish" ]]; then
@@ -535,10 +581,12 @@ COVPARSE
     return 1
   fi
 
-  # §7.2 tree-identity: reviewed_treeish MUST resolve to a git TREE
-  # object. A commit-shaped SHA (same hex shape) is REJECTED. We bind to
-  # the reviewed tree (code identity), never to a commit.
-  local rt_type
+  # §7.2 tree-identity: BOTH reviewed_treeish AND target_treeish MUST resolve
+  # to git TREE objects. A commit-shaped SHA (same hex shape) is REJECTED. We
+  # bind to the reviewed/target trees (code identity), never to a commit.
+  # (B2: previously only reviewed_treeish was type-checked, so a
+  # target_treeish carrying a commit OID passed.)
+  local rt_type tt_type
   if ! rt_type="$(git cat-file -t "$reviewed_treeish" 2>/dev/null)"; then
     echo "verify-d6-gate: coverage DENIED — reviewed_treeish $reviewed_treeish is not a known git object (tree-identity, L2 §7.2)" >&2
     return 1
@@ -547,17 +595,206 @@ COVPARSE
     echo "verify-d6-gate: coverage DENIED — reviewed_treeish $reviewed_treeish is a '$rt_type', not a tree (commit-SHA rejected, L2 §7.2)" >&2
     return 1
   fi
+  if ! tt_type="$(git cat-file -t "$target_treeish" 2>/dev/null)"; then
+    echo "verify-d6-gate: coverage DENIED — target_treeish $target_treeish is not a known git object (tree-identity, L2 §7.2)" >&2
+    return 1
+  fi
+  if [[ "$tt_type" != "tree" ]]; then
+    echo "verify-d6-gate: coverage DENIED — target_treeish $target_treeish is a '$tt_type', not a tree (commit-SHA rejected, L2 §7.2)" >&2
+    return 1
+  fi
+
+  # Assemble the governed pathspec (include then exclude, verbatim — exclude
+  # entries already carry git's :(exclude)/:! magic). Used by BOTH the B3
+  # digest recompute and the §4 diff-quiet recompute below.
+  local -a pathspec_args=()
+  local p
+  for p in "${includes[@]}"; do pathspec_args+=("$p"); done
+  for p in "${excludes[@]}"; do pathspec_args+=("$p"); done
+
+  # §7.1 (B3): VERIFY the tree/scope digest binding instead of trusting the
+  # manifest's claimed digests. We RECOMPUTE, from live git + the declared
+  # pathspec:
+  #   - the canonical governed-tree LISTING digest of reviewed_treeish, and
+  #   - the length-prefixed review-scope digest of the include/exclude set,
+  # then compare to the manifest's claimed reviewed_tree_digest /
+  # review_scope_digest (mismatch ⇒ forged ⇒ deny). We also REJECT a
+  # governed pathspec that resolves to an EMPTY/nonexistent scope over the
+  # reviewed tree (coverage over nothing cannot be certified). The recompute
+  # is a pure function of git object content + the recorded pathspec (no eval;
+  # ls-tree output is fed to a constrained python reader on stdin).
+  if [[ -z "$claimed_reviewed_tree_digest" || -z "$claimed_review_scope_digest" ]]; then
+    echo "verify-d6-gate: coverage DENIED — reviewed_tree_digest / review_scope_digest absent ⇒ binding unproven (fail-closed, L2 §3.2/§7.1)" >&2
+    return 1
+  fi
+
+  # Materialize the raw `git ls-tree -z` bytes for the reviewed tree over the
+  # governed scope into a temp file (NUL bytes don't survive a bash variable).
+  # NOTE: `git ls-tree` does NOT support exclude (`:(exclude)`/`:!`) pathspec
+  # magic — it errors on it — so we enumerate with the INCLUDE pathspecs only
+  # and apply the EXCLUDE pathspecs as a post-filter in the python reader
+  # (mirroring git's exclude semantics). This yields the §7.1 canonical
+  # governed-tree listing (include minus exclude). The constrained reader
+  # hashes from these files; nothing is eval'd.
+  local b3_data
+  b3_data="$(mktemp "${TMPDIR:-/tmp}/c2-b3-XXXXXX")"
+  if ! git ls-tree -r -t -z --full-tree "$reviewed_treeish" -- "${includes[@]}" >"$b3_data" 2>/dev/null; then
+    rm -f "$b3_data"
+    echo "verify-d6-gate: coverage DENIED — git ls-tree failed over the governed include pathspec on reviewed tree $reviewed_treeish" >&2
+    return 1
+  fi
+
+  # Serialize the scope entries (`<kind>\t<pathspec>`, NUL-terminated) to a
+  # second temp file so arbitrary pathspec bytes (incl. embedded newlines)
+  # are unambiguous to the reader.
+  local b3_scope
+  b3_scope="$(mktemp "${TMPDIR:-/tmp}/c2-scope-XXXXXX")"
+  local e
+  for e in "${includes[@]:-}"; do [[ -n "$e" ]] && printf 'include\t%s\0' "$e" >>"$b3_scope"; done
+  for e in "${excludes[@]:-}"; do [[ -n "$e" ]] && printf 'exclude\t%s\0' "$e" >>"$b3_scope"; done
+
+  # Recompute both digests from live git + the declared pathspec (§7.1
+  # canonical preimages). argv: <ls-tree-z-file> <scope-file>. The python
+  # script comes via heredoc on stdin; the data comes via argv files (so the
+  # heredoc and the data never contend for stdin). The reader applies the
+  # EXCLUDE pathspecs as a post-filter (git ls-tree can't), prints the
+  # filtered-record COUNT first (0 ⇒ empty governed scope ⇒ deny), then the
+  # tree digest, then the scope digest.
+  # Run the reader writing to a temp file (NOT captured via $() — bash 3.2's
+  # command-substitution parser mis-scans a heredoc that contains unbalanced
+  # parens, so we redirect to a file and read it back with sed).
+  local b3_out
+  b3_out="$(mktemp "${TMPDIR:-/tmp}/c2-b3out-XXXXXX")"
+  python3 - "$b3_data" "$b3_scope" >"$b3_out" 2>/dev/null <<'B3PY'
+import hashlib, sys
+
+with open(sys.argv[1], "rb") as f:
+    lstree = f.read()
+with open(sys.argv[2], "rb") as f:
+    scope_lines = f.read()
+
+# Parse the scope entries; keep raw include/exclude pathspec bytes.
+includes = []
+excludes = []
+for line in scope_lines.split(b"\x00"):
+    if not line:
+        continue
+    kind, _, pathspec = line.partition(b"\t")
+    if kind == b"include":
+        includes.append(pathspec)
+    elif kind == b"exclude":
+        excludes.append(pathspec)
+
+def strip_magic(ps: bytes) -> bytes:
+    # Normalize git exclude magic to the bare glob:
+    #   :(exclude)<glob> | :(exclude,...)<glob> | :!<glob> | <glob>
+    if ps.startswith(b":("):
+        end = ps.find(b")")
+        if end != -1:
+            ps = ps[end + 1:]
+    elif ps.startswith(b":!"):
+        ps = ps[2:]
+    elif ps.startswith(b":"):
+        ps = ps[1:]
+    # A trailing slash means the directory subtree.
+    if ps.endswith(b"/"):
+        ps = ps + b"**"
+    return ps
+
+def wild_to_re(glob: bytes):
+    # Translate a git-style pathspec glob to a regex over the full path.
+    # `**` matches across `/`; `*` matches within a path segment; `?` one char.
+    import re
+    out = []
+    i = 0
+    n = len(glob)
+    while i < n:
+        c = glob[i:i+1]
+        if c == b"*":
+            if glob[i+1:i+2] == b"*":
+                out.append(b".*")
+                i += 2
+                # swallow a following slash so `**/` matches zero dirs too
+                if glob[i:i+1] == b"/":
+                    i += 1
+                continue
+            out.append(b"[^/]*")
+        elif c == b"?":
+            out.append(b"[^/]")
+        else:
+            out.append(re.escape(c))
+        i += 1
+    return re.compile(b"^" + b"".join(out) + b"(/.*)?$")
+
+exclude_res = [wild_to_re(strip_magic(x)) for x in excludes]
+
+def excluded(path: bytes) -> bool:
+    return any(r.match(path) for r in exclude_res)
+
+# --- reviewed_tree_digest: NUL field+record listing, path-sorted (§7.1) ---
+# Apply the exclude post-filter (git ls-tree can't honor exclude magic).
+NUL = b"\x00"
+recs = []
+for rec in lstree.split(b"\x00"):
+    if not rec:
+        continue
+    # `<mode> SP <type> SP <object> TAB <path>`
+    meta, _, path = rec.partition(b"\t")
+    parts = meta.split(b" ")
+    if len(parts) < 3:
+        continue
+    if excluded(path):
+        continue
+    mode, typ, obj = parts[0], parts[1], parts[2]
+    block = mode + NUL + typ + NUL + obj + NUL + path + NUL
+    recs.append((path, block))
+recs.sort(key=lambda x: x[0])
+tree_digest = "sha256:" + hashlib.sha256(b"".join(b for _, b in recs)).hexdigest()
+
+# --- review_scope_digest: length-prefixed, combined-set byte sort (§7.1) ---
+LF = b"\n"
+blocks = []
+for kind, ps in [(b"include", p) for p in includes] + [(b"exclude", p) for p in excludes]:
+    blocks.append(
+        str(len(kind)).encode() + LF + kind + LF
+        + str(len(ps)).encode() + LF + ps
+    )
+blocks.sort()
+scope_digest = "sha256:" + hashlib.sha256(b"".join(blocks)).hexdigest()
+
+print(len(recs))
+print(tree_digest)
+print(scope_digest)
+B3PY
+  local recomputed_count recomputed_tree_digest recomputed_scope_digest
+  recomputed_count="$(sed -n '1p' "$b3_out")"
+  recomputed_tree_digest="$(sed -n '2p' "$b3_out")"
+  recomputed_scope_digest="$(sed -n '3p' "$b3_out")"
+  rm -f "$b3_data" "$b3_scope" "$b3_out"
+
+  # B3: an EMPTY governed set means the pathspec resolves to nothing in the
+  # reviewed tree (e.g. include narrowed to a nonexistent path, or excluded
+  # away entirely). Coverage over nothing is not certifiable — deny BEFORE
+  # accepting the digests.
+  if [[ "$recomputed_count" == "0" ]]; then
+    echo "verify-d6-gate: coverage DENIED — governed_code_pathspec resolves to an EMPTY scope on reviewed tree $reviewed_treeish (cannot certify coverage over nothing, L2 §5/§7.1)" >&2
+    return 1
+  fi
+
+  if [[ "$recomputed_tree_digest" != "$claimed_reviewed_tree_digest" ]]; then
+    echo "verify-d6-gate: coverage DENIED — reviewed_tree_digest binding FORGED: manifest claims $claimed_reviewed_tree_digest but live git recomputes $recomputed_tree_digest (L2 §7.1)" >&2
+    return 1
+  fi
+  if [[ "$recomputed_scope_digest" != "$claimed_review_scope_digest" ]]; then
+    echo "verify-d6-gate: coverage DENIED — review_scope_digest binding FORGED: manifest claims $claimed_review_scope_digest but recomputes $recomputed_scope_digest (L2 §7.1)" >&2
+    return 1
+  fi
 
   # §4 derive-never-trust: RECOMPUTE the diff-quiet predicate over live
   # git. The reviewed TREE vs HEAD over the governed code-only pathspec.
   # git diff --quiet exits 0 iff there is NO governed-code drift. We use
   # the include/exclude pathspecs verbatim (exclude entries already carry
   # git's :(exclude)/:! magic), passed as data after a `--` separator.
-  local -a pathspec_args=()
-  local p
-  for p in "${includes[@]}"; do pathspec_args+=("$p"); done
-  for p in "${excludes[@]}"; do pathspec_args+=("$p"); done
-
   local diff_rc=0
   git diff --quiet "$reviewed_treeish" HEAD -- "${pathspec_args[@]}" >/dev/null 2>&1 || diff_rc=$?
 

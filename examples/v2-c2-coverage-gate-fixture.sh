@@ -61,6 +61,90 @@ fi
 head_tree="$(git -C "$bundle" rev-parse 'HEAD^{tree}')"
 head_commit="$(git -C "$bundle" rev-parse HEAD)"
 
+# Compute the CANONICAL §7.1 digests (review_scope_digest / reviewed_tree_digest)
+# for a tree + governed pathspec, so the CLEAN manifest carries REAL digests
+# the gate's B3 binding check will accept. The recipe MIRRORS the gate exactly,
+# including the ls-tree-can't-exclude workaround: ls-tree is run with the
+# INCLUDE pathspecs only, and the EXCLUDE pathspecs are applied as a post-filter.
+#   review_scope_digest = sha256 of the length-prefixed scope serialization of
+#     the (kind, pathspec) entries, combined-set byte-sorted.
+#   reviewed_tree_digest = sha256 of the NUL-field/record canonical listing of
+#     the include-then-exclude-filtered records, per-record
+#     `<mode> NUL <type> NUL <object> NUL <path> NUL`, path-sorted.
+# Args: <tree> then scope entries each prefixed `include\t` / `exclude\t`.
+# Emits two lines: scope_digest then tree_digest.
+compute_digests() {
+  local tree="$1"; shift
+  local scope_file lstree_file
+  scope_file="$(mktemp "${TMPDIR:-/tmp}/c2fx-scope-XXXXXX")"
+  lstree_file="$(mktemp "${TMPDIR:-/tmp}/c2fx-lstree-XXXXXX")"
+  local entry
+  local -a includes=()
+  for entry in "$@"; do
+    printf '%s\0' "$entry" >>"$scope_file"
+    case "$entry" in include$'\t'*) includes+=("${entry#include$'\t'}") ;; esac
+  done
+  git -C "$bundle" ls-tree -r -t -z --full-tree "$tree" -- "${includes[@]}" >"$lstree_file" 2>/dev/null
+  python3 - "$lstree_file" "$scope_file" <<'PY'
+import hashlib, re, sys
+with open(sys.argv[1], "rb") as f: lstree = f.read()
+with open(sys.argv[2], "rb") as f: scope = f.read()
+LF = b"\n"; NUL = b"\x00"
+includes = []; excludes = []
+for line in scope.split(b"\x00"):
+    if not line: continue
+    kind, _, ps = line.partition(b"\t")
+    (includes if kind == b"include" else excludes).append(ps)
+def strip_magic(ps):
+    if ps.startswith(b":("):
+        end = ps.find(b")")
+        if end != -1: ps = ps[end+1:]
+    elif ps.startswith(b":!"): ps = ps[2:]
+    elif ps.startswith(b":"): ps = ps[1:]
+    if ps.endswith(b"/"): ps = ps + b"**"
+    return ps
+def wild_to_re(g):
+    out=[]; i=0; n=len(g)
+    while i<n:
+        c=g[i:i+1]
+        if c==b"*":
+            if g[i+1:i+2]==b"*":
+                out.append(b".*"); i+=2
+                if g[i:i+1]==b"/": i+=1
+                continue
+            out.append(b"[^/]*")
+        elif c==b"?": out.append(b"[^/]")
+        else: out.append(re.escape(c))
+        i+=1
+    return re.compile(b"^"+b"".join(out)+b"(/.*)?$")
+ex=[wild_to_re(strip_magic(x)) for x in excludes]
+def excluded(p): return any(r.match(p) for r in ex)
+# scope digest
+blocks=[]
+for kind,ps in [(b"include",p) for p in includes]+[(b"exclude",p) for p in excludes]:
+    blocks.append(str(len(kind)).encode()+LF+kind+LF+str(len(ps)).encode()+LF+ps)
+blocks.sort()
+print("sha256:" + hashlib.sha256(b"".join(blocks)).hexdigest())
+# tree digest
+recs=[]
+for rec in lstree.split(b"\x00"):
+    if not rec: continue
+    meta,_,path=rec.partition(b"\t"); parts=meta.split(b" ")
+    if len(parts)<3 or excluded(path): continue
+    recs.append((path, parts[0]+NUL+parts[1]+NUL+parts[2]+NUL+path+NUL))
+recs.sort(key=lambda x:x[0])
+print("sha256:" + hashlib.sha256(b"".join(b for _, b in recs)).hexdigest())
+PY
+  rm -f "$scope_file" "$lstree_file"
+}
+
+# Governed scope for the CLEAN manifest: scripts/** with docs/review-board
+# excluded. Compute the real digests over the live HEAD tree.
+clean_scope=( $'include\tscripts/**' $'exclude\t:(exclude)docs/**' $'exclude\t:(exclude)review-board/**' )
+clean_digests="$(compute_digests "$head_tree" "${clean_scope[@]}")"
+clean_scope_digest="$(printf '%s\n' "$clean_digests" | sed -n '1p')"
+clean_tree_digest="$(printf '%s\n' "$clean_digests" | sed -n '2p')"
+
 fail=0
 
 # run_gate <label> <expected_exit> -- <gate args...>
@@ -88,8 +172,8 @@ schema_version: 1
 run_id: wave1-c2-coverage-clean-live
 review_round: 1
 deliverable_id: lifecycle-strict-happy-fixture
-reviewed_tree_digest: "sha256:1111111111111111111111111111111111111111111111111111111111111111"
-review_scope_digest: "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+reviewed_tree_digest: "$clean_tree_digest"
+review_scope_digest: "$clean_scope_digest"
 base_tree_digest: "sha256:3333333333333333333333333333333333333333333333333333333333333333"
 pathspec_version: coverage-pathspec-v1
 governed_code_pathspec:
