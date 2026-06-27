@@ -1,0 +1,31 @@
+I'll review the v2 Wave 1 C1 run-state store implementation. Let me start by reading the key files and running the fixture.
+All files exist. Let me read the implementation files in parallel.
+Now let me read the triggers SQL, fixture, DDL, schema, and spec in parallel.
+Now let me read the schema and fixture, then run the fixture.
+Now let me run the fixture and read the route_redaction dependency.
+The fixture passes all gates. Let me read the fixture and the route_redaction dependency to verify the claims.
+Let me read the rest of the fixture and verify the SC-6/SC-7 claims with grep.
+Let me verify the SC-6/SC-7 grep claims, the route_redaction dependency, and contract integrity in parallel.
+Let me probe a couple of edge cases the fixture doesn't cover, to validate design-boundary observations with reproductions.
+Let me check whether there's a convention in the repo for where board verdict artifacts are written.
+There's an existing convention. Let me read the existing peer verdict slot and an example verdict to match the format.
+Let me read my existing peer verdict, the latest adversarial round, and the dispatch result to align with the current state.
+I have my prior peer verdict slot. Let me verify the two should-fixes are still present in the current code and check the latest adversarial round for context.
+Both should-fixes confirmed still present. Let me check the latest adversarial round for any converged finding I should weigh.
+The codex r4 raises three blockers. Let me reproduce each against the CURRENT code to determine which are stale vs. still live, since my fixture run shows the round-4 seal is in place.
+codex r4 BLOCKER 1 is stale (round-4 `__slots__` seal remediated it). BLOCKER 2 (next_sequence restamp via raw SQL) and BLOCKER 3 (raw hash mismatch) are live but require raw-SQL file access. Let me confirm the `verify-run-state.sh` harness still passes (my prior verdict cited it) before finalizing.
+The fixture and `verify-run-state.sh` both pass on the current round-4 code; frozen contracts are byte-unchanged. I have a complete, refreshed picture. Let me update my peer verdict artifact to reflect this review (re-verified should-fixes + codex-r4 disposition + one new defense-in-depth finding).
+Let me verify the updated verdict artifact reads coherently end-to-end.
+Two line references drifted. Let me correct them for accuracy.
+Verdict artifact written to `review/v2-wave1-c1/peer-glm-v2-wave1-c1-verdict.md`.
+
+## Verdict: Approve
+
+Ran both the fixture (`python3 examples/v2-wave1-c1-run-state-store-fixture.py` → OK) and `bash scripts/verify-run-state.sh` (→ OK, incl. SC-6 grep + SC-7) against the current round-4 engine. All three W0-carry-forward runtime gates fire fail-closed; frozen DDL/schema are byte-unchanged (`git status` clean); the connection is genuinely unreachable now (`__slots__`, no `_execute`/`_conn`, `store._execute(...)` → `AttributeError`).
+
+Three should-fixes (all reproduced, none blocks the engine write path):
+- **SF-1** — `capability_record_sha256=None` still serializes as `null` in the §4.1 preimage (spec says OMIT); cross-impl hash divergence risk for L4 (`run_state_store.py:189-238`).
+- **SF-2** — `glm005` passes via the engine preload CAS check; the DB-layer race-mappers are invoked 0× (not reproduction-tested).
+- **SF-3** — `runs.next_sequence` has no `BEFORE UPDATE` trigger, so a raw `sqlite3.connect(path)` can restamp the head and create a CAS gap (codex-r4 B2). Engine path is gap-free; closeable with a SQL trigger.
+
+codex-r4 disposition (each reproduced against current code): **B1 STALE** (`_execute` remediated by the round-4 `__slots__` seal), **B2 LIVE** (raw-SQL only = SF-3), **B3 LIVE but fundamental** (no `sha256` in stdlib SQLite; honestly documented at `run_state_store.py:499-501`).

@@ -1,0 +1,42 @@
+I'll run the verification command and explore the workspace context to confirm the board findings.
+The command passes GREEN. Let me confirm the board findings and the known documented should-fix about the raw `sqlite3.connect` bypass.
+Let me confirm the frozen contracts are byte-unchanged and that the documented residual appears in the fixture's B-r4-1 docstring.
+The grep returned matches across many files. Let me focus on the fixture's documented residual around the raw `sqlite3.connect` bypass.
+Verification is GREEN and all board findings remain fixed. The documented residual is confirmed in the fixture's B-r3-1/B-r4-1 docstring (lines 63-66): *"HONEST RESIDUAL: a determined caller can still recover the Connection via deep closure / gc introspection … this closes the CASUAL / named handles …"* — the `sqlite3.connect(file)` independent external-connection bypass of the engine-layer content-hash/secret scan, the accepted architectural limitation. Frozen W0 DDL/schema are byte-unchanged (`diff-exit=0`).
+
+The verdict artifact:
+
+```
+---
+phase: D.5
+role: verifier
+family: glm
+deliverable_id: v2-wave1-c1
+status: completed
+evidence_mode: direct-run
+---
+
+# D.5 Verifier — v2-wave1-c1 / glm
+
+Narrow scope (Template 15; author family = anthropic, excluded): confirm the Board-A findings remain addressed post-D.4-fixes and there is NO regression. Not a fresh review.
+
+Verification command run: `python3 examples/v2-wave1-c1-run-state-store-fixture.py && bash scripts/verify-run-state.sh` -> both exited 0 (fixture=0, verify-run-state=0; GREEN). Frozen W0 contracts byte-unchanged (`git diff --exit-code -- manifest/run-state.ddl.sql manifest/run-state.schema.yaml` = 0); `manifest/run-state.triggers.sql` is the Wave-1 enforcement layer.
+
+| Check | Result | Evidence |
+|---|---:|---|
+| Verification command | GREEN | Fixture OK (all 3 gates + SC-6/SC-7 fail-closed); `verify-run-state.sh` OK across schema metaschema, DDL+Wave-1 trigger load, Wave-0 no-restamp/redaction fixtures, SC-7 grandfathered receipt, C1 gates, SC-6 grep. |
+| No regression | Pass | No gate regressed; runtime gates, Wave-0 fixtures, SC-6/SC-7 all green; frozen W0 DDL/schema unchanged. |
+| B-r2-1 — JSON-encoded STRING blob tier bypass | Fixed | `br21a-d` PASS: string tier-key blob rejected (public API); non-object blob rejected; raw-SQL JSON-string-scalar blocked by `json_type` trigger. |
+| B-r2-2 — raw-SQL CAS gap at DB layer | Fixed | `br22a-d` PASS: gap rejected by CAS BEFORE INSERT trigger; `next_sequence` advanced by trigger (single authority); non-monotonic + unknown-run_id inserts rejected. |
+| B-r2-3 — boolean sequence on CAS path | Fixed | `br23a-d` PASS: `sequence=False`/`True` rejected; `False` not persisted; real int 0 still appends. |
+| B-r3-1 (codex r3) — live SQLite connection UNREACHABLE | Fixed | 12 PASS: no `_conn`/`conn`/`__conn`; `__slots__` pins instance (no `__dict__`); `store._conn.execute(...)` raises `AttributeError`; `_ro` rejects UPDATE/INSERT, permits SELECT; DB trigger blocks top-level + nested `evidenceTrustTier`. |
+| B-r4-1 (codex r4) — no reachable write-capable handle | Fixed | 17 PASS: `_execute`/`_commit`/`_rollback`/`_write`/`_in_tx` all absent; no Connection/Cursor in `__slots__`; monkeypatch impossible; yet gated `append_event` still works + readable — public API is sole write path. |
+| SHOULD-FIX GLM-004 — attempts/dispatches immutability | Fixed | 3 PASS: UPDATE attempts + UPDATE/DELETE dispatches blocked by trigger. |
+| SHOULD-FIX codex#5 — obfuscated forbidden-key spellings | Fixed | 8 PASS: camelCase/short/strict-P3-camel/spaced/dotted/zero-width-space/uppercase all rejected; legitimate key still passes. |
+| SHOULD-FIX GLM-005 — CAS race maps to CASViolation | Fixed | PASS: sequence PK race re-raised as `CASViolation` (not raw `IntegrityError`). |
+| Gates 1/2/3 + SC-6/SC-7 + B1/B2/B3 | Intact | route_resolution immutability + §4.1 content-address; append-only + CAS + matrix; blob tier-key + secret scan; read-only shadow emitter; grandfathering/no-restamp; durable reopen; §4.1 preimage field set; absent-optional omission + extra-key rejection — all green. |
+| Residual | Known only | The ONLY residual is the documented should-fix: a determined in-process raw `sqlite3.connect(file)` external-connection bypass of the engine-layer content-hash/secret scan (SQL has no sha256/NFKC). Asserted as accepted architectural limitation in the fixture's B-r3-1/B-r4-1 docstring — NOT a new blocker. |
+
+## Verdict
+
+Approve

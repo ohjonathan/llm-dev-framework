@@ -1,0 +1,62 @@
+---
+phase: D.2
+role: alignment
+family: gemini
+deliverable_id: v2-wave1-c1
+status: completed
+---
+
+# Board A Alignment Review — V2-C1 run-state store
+
+This document evaluates the alignment of the Wave 1 C1 run-state store implementation with the frozen Wave 0 Level 1 (W0-L1) contract and the approved v2 specs/invariants.
+
+## Executive Summary
+
+The Wave-1 engine implementation in [run_state_store.py](file:///Users/jonathanoh/Developer/workspaces/wt-c1-state/scripts/_lib/run_state_store.py) and the database-level triggers in [run-state.triggers.sql](file:///Users/jonathanoh/Developer/workspaces/wt-c1-state/manifest/run-state.triggers.sql) strictly conform to the frozen contract specifications. All constraints regarding the canonical preimage algorithm, the event required-field matrix, the two-ledger wall, and runtime immutability are satisfied without deviation.
+
+---
+
+## 1. Frozen Contract Preservation
+As verified by the preflight check, the frozen contract artifacts—[run-state.ddl.sql](file:///Users/jonathanoh/Developer/workspaces/wt-c1-state/manifest/run-state.ddl.sql) and `run-state.schema.yaml`—remain byte-unchanged relative to `origin/main`. The Wave-1 engine implementation layers runtime validation and database triggers on top of these structural invariants without modifying the table schemas or existing columns.
+
+## 2. Canonical Preimage Algorithm (§4.1)
+The method [canonical_preimage_bytes](file:///Users/jonathanoh/Developer/workspaces/wt-c1-state/scripts/_lib/run_state_store.py#L189-L238) strictly conforms to the recipe specified in [v2-wave0-l1-run-state-contract-spec.md](file:///Users/jonathanoh/Developer/workspaces/wt-c1-state/docs/v2/specs/v2-wave0-l1-run-state-contract-spec.md#L220-L257):
+- **Included Fields**: Preimage keys are constructed from an explicit allowlist matching the 10 required properties (`route_resolution_id`, `attempt_id`, `plan_digest`, `policy_digest`, `catalog_snapshot_hash`, `resolver_version`, `requested_model_id`, `selected_catalog_model_id`, `provider_returned_model_id`, `execution_policy`) and the 1 optional property (`capability_record_ref`).
+- **Exclusion of Spine Keys**: Denormalized column keys `run_id` and `dispatch_id` are explicitly prevented from entering the preimage bytes via [_assert_no_extra_keys](file:///Users/jonathanoh/Developer/workspaces/wt-c1-state/scripts/_lib/run_state_store.py#L175-L187).
+- **Optional Field Omission**: If `capability_record_ref` is absent or `None`, it is completely omitted from the preimage object rather than serialized as `null`.
+- **RFC 8785 (JCS) Serialization**: Canonical serialization is achieved recursively using `json.dumps(..., sort_keys=True, separators=(",", ":"), ensure_ascii=False)` followed by UTF-8 encoding.
+- **Formatting**: The resulting byte stream contains no trailing newline or BOM, and the resulting hash is prefixed with `sha256:` followed by a 64-character lowercase hexadecimal string via [compute_route_resolution_sha256](file:///Users/jonathanoh/Developer/workspaces/wt-c1-state/scripts/_lib/run_state_store.py#L241-L246).
+
+## 3. Event-Type Required-Field Matrix (§3.1)
+The engine method [_validate_event_matrix](file:///Users/jonathanoh/Developer/workspaces/wt-c1-state/scripts/_lib/run_state_store.py#L369-L380) enforces field requirements based on the event type:
+- `route_resolved` requires `dispatch_id`, `attempt_id`, and `route_resolution_id`.
+- Attempt lifecycle events (`attempt_started`, `attempt_submitted`, `attempt_succeeded`, `attempt_failed`) require `dispatch_id` and `attempt_id`.
+- `dispatch_created` requires `dispatch_id`.
+- `operator_decision` requires `operator_decision`.
+These requirements are duplicated as database CHECK constraints in [run-state.ddl.sql](file:///Users/jonathanoh/Developer/workspaces/wt-c1-state/manifest/run-state.ddl.sql#L299-L317) to provide defense-in-depth.
+
+## 4. Two-Ledger Wall Enforcement (Invariants 3, 6, 9)
+The engine and database layers actively block the storage of `evidence_trust_tier` or any strict-P3 promotion keys in operational run-state records:
+- **Obfuscation Resistance**: Keys are recursively scanned inside JSON-text blobs. Keys are normalized in [_normalize_key](file:///Users/jonathanoh/Developer/workspaces/wt-c1-state/scripts/_lib/run_state_store.py#L252-L264) by lowercasing, NFKC folding, and removing all non-alphanumeric characters. Obfuscated variants of forbidden keys (e.g. containing dots, dashes, spaces, or zero-width joiners) collapse to `evidencetrusttier`, `strictp3`, or `trusttier` and are successfully intercepted.
+- **JSON-encoded String Bypass**: The helper [coerce_blob_object](file:///Users/jonathanoh/Developer/workspaces/wt-c1-state/scripts/_lib/run_state_store.py#L284-L321) ensures that any incoming JSON-text blob passed as a serialized string is unpacked and validated as a dict/object before scanning and persistence, closing the string-scalar smuggling bypass.
+- **SQL Backstop Triggers**: The triggers `route_resolutions_blob_no_tier` and `run_event_log_blob_no_tier` in [run-state.triggers.sql](file:///Users/jonathanoh/Developer/workspaces/wt-c1-state/manifest/run-state.triggers.sql#L119-L140) enforce the top-level exclusion of `evidence_trust_tier` at the database level.
+- **Blob Type Enforcement**: Database triggers `route_resolutions_blob_object_only` and `run_event_log_blob_object_only` enforce that the columns are stored as JSON objects (`json_type == 'object'`), blocking JSON string scalars.
+
+---
+
+## 5. Constraint Verification Matrix
+
+| Constraint / Spec | Spec Authority | Implementation File & Line | Status / Notes |
+|---|---|---|---|
+| **Preimage Fields Allowlist** | [v2-wave0-l1-run-state-contract-spec.md#L230-L238](file:///Users/jonathanoh/Developer/workspaces/wt-c1-state/docs/v2/specs/v2-wave0-l1-run-state-contract-spec.md#L230-L238) | [run_state_store.py#L143-L172](file:///Users/jonathanoh/Developer/workspaces/wt-c1-state/scripts/_lib/run_state_store.py#L143-L172) | **Aligned**. `run_id` and `dispatch_id` are excluded. |
+| **JCS Canonical Preimage** | [v2-wave0-l1-run-state-contract-spec.md#L239-L257](file:///Users/jonathanoh/Developer/workspaces/wt-c1-state/docs/v2/specs/v2-wave0-l1-run-state-contract-spec.md#L239-L257) | [run_state_store.py#L189-L246](file:///Users/jonathanoh/Developer/workspaces/wt-c1-state/scripts/_lib/run_state_store.py#L189-L246) | **Aligned**. Compact formatting, no newline, sorting active at all levels. |
+| **Event matrix enforcement** | [v2-wave0-l1-run-state-contract-spec.md#L107-L140](file:///Users/jonathanoh/Developer/workspaces/wt-c1-state/docs/v2/specs/v2-wave0-l1-run-state-contract-spec.md#L107-L140) | [run_state_store.py#L351-L380](file:///Users/jonathanoh/Developer/workspaces/wt-c1-state/scripts/_lib/run_state_store.py#L351-L380) | **Aligned**. Verified in code; mirrored in DDL CHECK constraints. |
+| **Two-ledger wall (no trust tier)** | [v2-wave0-l1-run-state-contract-spec.md#L96-L104](file:///Users/jonathanoh/Developer/workspaces/wt-c1-state/docs/v2/specs/v2-wave0-l1-run-state-contract-spec.md#L96-L104) | [run_state_store.py#L85-L96](file:///Users/jonathanoh/Developer/workspaces/wt-c1-state/scripts/_lib/run_state_store.py#L85-L96), [run_state_store.py#L266-L344](file:///Users/jonathanoh/Developer/workspaces/wt-c1-state/scripts/_lib/run_state_store.py#L266-L344) | **Aligned**. Obstruction-proof scan on keys; string-encoded coercion prevents bypass. |
+| **Immutability of Spine Records** | [v2-wave0-l1-run-state-contract-spec.md#L153-L156](file:///Users/jonathanoh/Developer/workspaces/wt-c1-state/docs/v2/specs/v2-wave0-l1-run-state-contract-spec.md#L153-L156) | [run-state.triggers.sql#L28-L106](file:///Users/jonathanoh/Developer/workspaces/wt-c1-state/manifest/run-state.triggers.sql#L28-L106) | **Aligned**. Triggers block updates/deletes on resolutions, dispatches, attempts, and event logs. |
+| **Monotonic CAS Sequence** | [v2-wave0-l1-run-state-contract-spec.md#L259-L266](file:///Users/jonathanoh/Developer/workspaces/wt-c1-state/docs/v2/specs/v2-wave0-l1-run-state-contract-spec.md#L259-L266) | [run_state_store.py#L684-L714](file:///Users/jonathanoh/Developer/workspaces/wt-c1-state/scripts/_lib/run_state_store.py#L684-L714), [run-state.triggers.sql#L195-L207](file:///Users/jonathanoh/Developer/workspaces/wt-c1-state/manifest/run-state.triggers.sql#L195-L207) | **Aligned**. Sequence must match `runs.next_sequence` and is advanced atomically. |
+| **Strict Typing Enforcement** | [v2-wave0-l1-run-state-contract-spec.md#L363-L378](file:///Users/jonathanoh/Developer/workspaces/wt-c1-state/docs/v2/specs/v2-wave0-l1-run-state-contract-spec.md#L363-L378) | [run-state.ddl.sql#L80-L338](file:///Users/jonathanoh/Developer/workspaces/wt-c1-state/manifest/run-state.ddl.sql#L80-L338) | **Aligned**. STRICT tables prevent float sequence injection. |
+| **Execution Risk vs Evidence Trust** | [v2-proposal.md#L853](file:///Users/jonathanoh/Developer/workspaces/wt-c1-state/docs/v2/v2-proposal.md#L853) | [run_state_store.py#L31-L36](file:///Users/jonathanoh/Developer/workspaces/wt-c1-state/scripts/_lib/run_state_store.py#L31-L36) | **Aligned**. Execution risk (Gate 3 scan) is handled separately from trust-tier derivation. |
+
+## Verdict
+
+Approve

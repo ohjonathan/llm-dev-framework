@@ -1,0 +1,26 @@
+---
+phase: D.5
+role: verifier
+family: openai
+deliverable_id: v2-wave1-c1
+status: completed
+---
+
+# V2-C1 Run-State Store Verification
+
+| Blocker / regression check | Status | Evidence |
+|---|---:|---|
+| Gate fixtures pass | Pass | `python3 examples/v2-wave1-c1-run-state-store-fixture.py` exited 0. |
+| Repository verifier pass | Pass | `bash scripts/verify-run-state.sh` exited 0. |
+| Frozen contracts byte-unchanged | Pass | `git diff --exit-code origin/main -- manifest/run-state.ddl.sql manifest/run-state.schema.yaml` exited 0. |
+| §4.1 explicit preimage field list | Pass | Allowlist excludes `run_id` / `dispatch_id`; extra keys rejected in `scripts/_lib/run_state_store.py:143-245`. |
+| Durable reopen, string-blob coercion, boolean sequence rejection, closure-sealed connection | Pass | Present in `run_state_store.py`; fixture B1, B-r2-1, B-r2-3, B-r3/B-r4 all pass. |
+| DB-level blob-object and nested tier-key triggers | Pass | `json_tree` and `json_type != 'object'` triggers present in `manifest/run-state.triggers.sql:136-207`. |
+| DB-level CAS / Board-A raw gap closure | **Fail** | CAS trigger exists, but a raw `sqlite3.connect(path)` can still `UPDATE runs SET next_sequence = 5` and then insert `run_event_log.sequence = 5`; probe observed `GAP_INSERT_SUCCEEDED [(5,)] next_sequence=6`. This is not the accepted content-hash/secret-scan residual. |
+| Known residual only | Fail | The accepted residual is raw external-connection bypass of engine-only content-hash / secret / NFKC scans because SQL lacks sha256/NFKC. The surviving `runs.next_sequence` restamp creates a separate CAS gap bypass. |
+
+## Verdict
+
+Request changes
+
+The required fixtures are green, but the Board-A CAS restamp blocker is not closed: `runs.next_sequence` remains externally mutable, so the DB CAS trigger can be satisfied after a raw restamp while leaving missing earlier event sequences.

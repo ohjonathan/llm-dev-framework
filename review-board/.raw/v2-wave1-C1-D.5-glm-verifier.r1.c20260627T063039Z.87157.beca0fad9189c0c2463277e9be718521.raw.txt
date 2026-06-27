@@ -1,0 +1,42 @@
+I'll start by exploring the codebase structure and then run the verification command.
+The verification command passes (GREEN). Let me examine the template and prior D.5 verifier artifacts to follow the exact format conventions.
+The verification command is GREEN. Let me confirm the frozen contracts are unchanged vs `origin/main` and that the existing verifier artifact is in sync (no-regression check).
+Verification complete. The verification command is GREEN (exit 0), frozen contracts `manifest/run-state.ddl.sql` + `manifest/run-state.schema.yaml` are byte-unchanged vs `origin/main` (empty diff → no regression), and every board finding remains fixed (B-r3-1, B-r4-1, B-r2-1, B-r2-2, B-r2-3, GLM-004, codex#5, GLM-005 all PASS). The sole residual is the documented should-fix (in-process raw `sqlite3.connect(file)` bypass — accepted architectural limitation), not a new blocker.
+
+The verdict-shaped artifact is already in place at `review-board/v2-wave1-C1-D.5-glm-verifier.md` (untracked, awaiting orchestrator commit per Template 15's workers-write-orchestrator-commits rule), in sync with the GREEN runtime:
+
+```yaml
+---
+phase: D.5
+role: verifier
+family: glm
+deliverable_id: v2-wave1-c1
+status: completed
+evidence_mode: direct-run
+---
+```
+
+# D.5 Verifier — v2-wave1-c1 / glm
+
+Narrow scope (Template 15): confirm board findings remain addressed post-D.4-fixes and there is NO regression. Not a fresh review.
+
+Verification command run: `python3 examples/v2-wave1-c1-run-state-store-fixture.py && bash scripts/verify-run-state.sh` → exited 0 (GREEN). Frozen DDL/schema byte-unchanged vs `origin/main` (empty `git diff --stat`).
+
+| Check | Result | Evidence |
+|---|---:|---|
+| Verification command | GREEN | Fixture OK (3 gates + SC-6/SC-7 fail-closed); `verify-run-state.sh` OK across schema metaschema, DDL+Wave-1 triggers, Wave-0 no-restamp/redaction, SC-6/SC-7 grep. |
+| No regression | Pass | No gate regressed; runtime gates + Wave-0 fixtures + SC-6/SC-7 all green; frozen DDL/schema unchanged. |
+| B-r3-1 (codex r3) — SQLite conn UNREACHABLE | Fixed | 12 PASS: no `_conn`/`conn`/`__conn`, `__slots__`-pinned, codex's `store._conn.execute(...)` raises `AttributeError`, `_ro` rejects write/permits SELECT, DB trigger blocks top-level + nested forbidden keys. |
+| B-r4-1 (codex r4) — no reachable write handle | Fixed | 17 PASS: `_execute`/`_commit`/`_rollback`/`_write`/`_in_tx` absent, no Connection/Cursor in `__slots__`, monkeypatch impossible, gated `append_event` still works (sole write path). |
+| B-r2-1 — JSON-string blob tier bypass | Fixed | 4 PASS: string tier key rejected (public API), non-object blob rejected, raw-SQL scalar blocked by `json_type` trigger. |
+| B-r2-2 — raw-SQL CAS sequence gap at DB layer | Fixed | 4 PASS: gap rejected by CAS trigger, single-author `next_sequence`, stale re-insert rejected, unknown `run_id` rejected. |
+| B-r2-3 — boolean sequence on CAS path | Fixed | 4 PASS: `False`/`True` rejected (bool≠int), `False` not persisted, real int 0 still appends. |
+| SHOULD-FIX GLM-004 — attempts/dispatches immutability | Fixed | 3 PASS: UPDATE `attempts`/`dispatches` + DELETE `dispatches` blocked by trigger. |
+| SHOULD-FIX codex#5 — obfuscated forbidden-key spellings | Fixed | 8 PASS: camelCase/short/strict-P3/spaced/dotted/zero-width-space/uppercase rejected; legit key still passes wall. |
+| SHOULD-FIX GLM-005 — CAS race → CASViolation | Fixed | PASS: sequence PK race re-raised as `CASViolation` (not raw `IntegrityError`). |
+| Gates 1/2/3 + SC-6/SC-7 + B1/B2/B3 | Intact | immutability+content-address, append-only+CAS+matrix, blob-wall+secret scan, read-only shadow, no-restamp, durable reopen, §4.1 preimage, absent-optional/extra-key — all green. |
+| Residual | Known only | Documented should-fix only: determined in-process raw `sqlite3.connect(file)` external-connection bypass of engine-layer content-hash/secret scan — accepted architectural limitation, NOT a new blocker. |
+
+## Verdict
+
+Approve
