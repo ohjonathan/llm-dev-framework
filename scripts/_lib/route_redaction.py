@@ -162,25 +162,48 @@ PROFILE_SECRET_KEY_NAMES = frozenset({
 PROFILE_ENV_REF_RE = re.compile(
     r"^(?:\{env:[A-Z][A-Z0-9_]*\}|\$ENV\{[A-Z][A-Z0-9_]*\}|\$\{[A-Z][A-Z0-9_]*\}|\$[A-Z][A-Z0-9_]*)$"
 )
+# Separators that ``_is_profile_secret_key`` folds to ``_`` when normalizing a key
+# name, and the corresponding regex character class for the key token. These two
+# constants are the single source of truth that keeps PROFILE_KV_RE's key capture
+# and the normalizer's domain in lock-step: the regex captures EXACTLY the
+# characters the normalizer is prepared to fold, so no key-name formatting (bare,
+# quoted, hyphenated, dotted, or any mix) can be captured as a different token than
+# the one the normalizer matches. ``-`` is placed last in the class so it is a
+# literal, not a range.
+PROFILE_KEY_NORMALIZE_SEPARATORS = ("-", ".")
+PROFILE_KEY_TOKEN_CHARS = r"A-Za-z0-9_.-"
+_PROFILE_KEY_TOKEN = r"[A-Za-z_][" + PROFILE_KEY_TOKEN_CHARS + r"]*"
 # A `key: value` / `key = value` line in route-profile YAML/text. The key is the
-# trailing identifier token before the delimiter (so list-dash and indentation
-# are tolerated), the value is the remainder with surrounding quotes stripped by
-# the caller.
+# FULL key token before the delimiter (so list-dash and indentation are tolerated),
+# the value is the remainder with surrounding quotes stripped by the caller.
 #
-# QUOTED keys are matched as well as bare identifiers: `"api_key": v`,
-# `'api_key': v` (and the comment-smuggled `# "api_key": v` variant, since the
-# leading boundary tolerates the `#`-comment prefix's whitespace) are captured
-# exactly like the bare `api_key: v` form. The captured group is always the BARE
-# identifier (quotes excluded), so `_is_profile_secret_key` and the diagnostic
-# see the same key name regardless of quoting. The closing quote is anchored to
-# the opening quote via a backreference so a half-quoted shape never swallows the
-# delimiter.
+# KEY-TOKEN DOMAIN (class fix, RP-4 D.4 r2): the captured key token spans the SAME
+# character class (`_PROFILE_KEY_TOKEN` over `PROFILE_KEY_TOKEN_CHARS`) that
+# `_is_profile_secret_key` normalizes over — letters, digits, `_`, `-`, `.` — and
+# the FULL token is captured (never truncated at a `-`/`.`). This closes the whole
+# class of hyphenated/dotted-alias bypasses (`api-key:`, `api.key:`, quoted
+# `"api-key":` / `'api-key':`, comment-smuggled `# api-key:`) in ONE fix rather
+# than chasing individual variants: each parses to the full token (`api-key` /
+# `api.key`), which the normalizer folds to `api_key` and flags identically to the
+# bare `api_key:` form. The earlier `[A-Za-z0-9_]`-only capture truncated
+# `api-key` at the hyphen (the leading boundary even consumed the `-`), yielding a
+# non-secret trailing `key` token — the regex and normalizer disagreed; now they
+# agree by construction. `-` is removed from the leading boundary so a hyphenated
+# key is never split.
+#
+# QUOTED keys are matched as well as bare ones: `"api_key": v` / `'api-key': v`
+# (and the comment-smuggled `# "api_key": v` variant, since the leading boundary
+# tolerates the `#`-comment prefix's whitespace) are captured exactly like the
+# bare form. The captured group is always the unquoted key token, so
+# `_is_profile_secret_key` and the diagnostic see the same key name regardless of
+# quoting. The closing quote is anchored to the opening quote via a backreference
+# so a half-quoted shape never swallows the delimiter.
 PROFILE_KV_RE = re.compile(
-    r"(?:^|[\s,{[-])"
+    r"(?:^|[\s,{[])"
     r"(?:"
-    r"([\"'])([A-Za-z_][A-Za-z0-9_]*)\1"  # quoted key: "api_key" / 'api_key'
+    r"([\"'])(" + _PROFILE_KEY_TOKEN + r")\1"  # quoted key: "api-key" / 'api.key'
     r"|"
-    r"([A-Za-z_][A-Za-z0-9_]*)"            # bare identifier key
+    r"(" + _PROFILE_KEY_TOKEN + r")"           # bare key token (incl. -/.)
     r")"
     r"\s*[:=]\s*(\S.*?)\s*$"
 )
@@ -1360,16 +1383,28 @@ def _is_profile_secret_key(key):
     with the existing ENV-var-name classifier so e.g. ``NEURALWATT_API_KEY`` keyed
     inline still trips. Non-secret look-alikes (``public_key``, ``cache_key``,
     ``routing_key``, ``primary_key``) are excluded via the shared NON_SECRET sets.
+
+    NORMALIZATION DOMAIN (must stay in lock-step with ``PROFILE_KV_RE``'s key
+    capture, see ``PROFILE_KEY_NORMALIZE_SEPARATORS`` / ``PROFILE_KEY_TOKEN_CHARS``):
+    case-folds and treats ``-`` and ``.`` as separators equivalent to ``_``, so
+    ``api-key``, ``api.key`` and ``api_key`` all normalize to ``api_key`` and match
+    identically. The root cause of the earlier round-2 bypass was that the regex's
+    key class and this normalizer disagreed (the regex captured a narrower
+    character class than the normalizer folded over), so a hyphenated/dotted alias
+    parsed to a different — non-secret — trailing token. They are now derived from
+    the same separator/character-class constants.
     """
     if not isinstance(key, str):
         return False
-    normalized = key.strip().lower().replace("-", "_")
+    normalized = key.strip().lower()
+    for separator in PROFILE_KEY_NORMALIZE_SEPARATORS:
+        normalized = normalized.replace(separator, "_")
     upper = normalized.upper()
     if upper in NON_SECRET_NAME_EXACT or NON_SECRET_NAME_SUFFIX_RE.search(upper):
         return False
     if normalized in PROFILE_SECRET_KEY_NAMES:
         return True
-    return is_secret_key(key)
+    return is_secret_key(normalized)
 
 
 def _profile_value_is_credential_ref(value):

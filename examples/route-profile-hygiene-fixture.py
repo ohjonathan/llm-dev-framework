@@ -48,6 +48,15 @@ NEGATIVE_CASES = (
     # codex Board-D regression: quoted secret-key names must fail-closed exactly
     # like the bare form (`"api_key": v`, `'bearer': v`, comment-smuggled quoted).
     ("fail-quoted-secret-key.yaml", ("secret-bearing key 'api_key'", "raw literal value")),
+    # codex Board-D round-2 regression (CLASS fix): hyphenated / dotted secret-key
+    # aliases (`api-key:`, `"auth-token":`, `'bearer-token':`, `api.key:`, and the
+    # comment-smuggled `# api-key:`) must fail-closed exactly like the bare form.
+    # The key-token domain now matches `_is_profile_secret_key`'s normalization
+    # domain, so every separator variant folds to the same secret name.
+    (
+        "fail-hyphenated-secret-key.yaml",
+        ("secret-bearing key 'api-key'", "secret-bearing key 'api.key'", "raw literal value"),
+    ),
     ("fail-secret-endpoint-url.yaml", ("secret-bearing-url",)),
     ("fail-userinfo-endpoint-url.yaml", ("secret-bearing-url",)),
     ("fail-comment-smuggled-secret.yaml", ("github token",)),
@@ -56,6 +65,9 @@ NEGATIVE_CASES = (
 POSITIVE_CASES = (
     "pass-env-refs-and-public-url.yaml",
     "pass-long-nested-path.yaml",
+    # D.4 r2 class-fix false-positive guard: hyphenated/dotted secret keys with
+    # credential REFS, and hyphenated/dotted NON-secret look-alike keys, are clean.
+    "pass-hyphenated-keys-clean.yaml",
 )
 
 
@@ -71,9 +83,19 @@ def check_scanner(failures):
         '  "api_key": {env:NEURALWATT_API_KEY}',
         "  'apiKey': $ENV{NEURALWATT_API_KEY}",
         '  "api_key": <redacted:secret>',
+        # CLASS fix (D.4 r2): hyphenated / dotted secret-key aliases with
+        # credential refs must pass clean exactly like the underscore form.
+        "  api-key: {env:NEURALWATT_API_KEY}",
+        "  api.key: ${NEURALWATT_API_KEY}",
+        '  "auth-token": <redacted:secret>',
+        "  'bearer-token': {env:NEURALWATT_API_KEY}",
         # quoted non-secret look-alike keys must not false-positive
         '  "public_key": somepublicvalue',
         "  'cache_key': somevalue",
+        # hyphenated / dotted NON-secret look-alikes must not false-positive
+        "  public-key: somepublicvalue",
+        "  routing-key: glm-queue",
+        "  cache.key: dedup-2026-06-26",
         "  public_url: https://api.anthropic.com/v1",
         "  model_id: moonshotai/kimi-k2-instruct",
         "  ref: vault://kv/data/neuralwatt#api_key",
@@ -100,6 +122,17 @@ def check_scanner(failures):
         ("  \"password\"=hunter2-not-a-ref", "secret-bearing key 'password'"),
         # comment-smuggled quoted secret key
         ('# "api_key": abcd1234efgh5678', "secret-bearing key 'api_key'"),
+        # codex Board-D ROUND-2 regression (CLASS fix): hyphenated / dotted
+        # secret-key aliases carrying raw literals must fail-closed exactly like
+        # the underscore form. The full key token is captured (never truncated at
+        # the `-`/`.`), so it normalizes to the secret name and is flagged.
+        ("  api-key: abcd1234efgh5678", "secret-bearing key 'api-key'"),
+        ('  "api-key": abcd1234efgh5678', "secret-bearing key 'api-key'"),
+        ("  'api-key': abcd1234efgh5678", "secret-bearing key 'api-key'"),
+        ("  api.key: abcd1234efgh5678", "secret-bearing key 'api.key'"),
+        ("  auth-token: rawauthtoken12345", "secret-bearing key 'auth-token'"),
+        # comment-smuggled hyphenated secret key
+        ("# api-key: abcd1234efgh5678", "secret-bearing key 'api-key'"),
     ]
     for text, needle in flagged:
         probs = rr.scan_route_profile(text, label="unit-flag")
