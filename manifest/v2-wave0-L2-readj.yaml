@@ -1,0 +1,163 @@
+manifest_version: 1.14.0
+id: v2-wave0-l2-readj
+slug: v2-wave0-l2-readj
+summary: 'v2 Wave 0 Board B re-adjudication: ≥3-family strict-P3 re-review (for certification, not
+  re-author) of the FROZEN L2 coverage-manifest schema (coverage_complete adds-strictness-only,
+  tree-binding not commit-binding, injective digest preimages, constrained SHA-ack override).
+  Author family anthropic excluded → codex (openai) + gemini (google) + attested-glm (neuralwatt).
+  Contract stays byte-frozen; a new merge-blocker is a contract re-open (STOP+escalate), not an edit.'
+owners:
+- Jonathan Oh
+scope:
+  allowed_paths:
+  - manifest/coverage-manifest.schema.yaml
+  - manifest/v2-wave0-L2-readj.yaml
+  - docs/v2/specs/v2-wave0-l2-coverage-state-contract-spec.md
+  allowed_path_patterns:
+  - review-board/v2-wave0-L2-readj*
+  - review-board/.prompts/v2-wave0-L2-readj*
+  - review-board/.raw/v2-wave0-L2-readj*
+  - review-board/.route-attestation/v2-wave0-L2-readj*
+  forbidden_paths:
+  - docs/logs/
+  forbidden_symbols: []
+  cardinality_assertions:
+  - name: frozen coverage-manifest schema byte-unchanged vs origin/main
+    command: git diff origin/main..HEAD -- manifest/coverage-manifest.schema.yaml | wc -l
+    expect: eq:0
+  - name: coverage-manifest carries no evidence_trust_tier key
+    command: grep -c 'evidence_trust_tier' manifest/coverage-manifest.schema.yaml
+    expect: eq:0
+artifacts:
+  spec: docs/v2/specs/v2-wave0-l2-coverage-state-contract-spec.md
+  family_verdict: review-board/v2-wave0-L2-readj-<phase>-<family>-<role>.md
+  canonical_verdict: review-board/v2-wave0-L2-readj-<phase>-verdict.md
+  fix_summary: review-board/v2-wave0-L2-readj-D.4-fix-summary.md
+  verification: review-board/v2-wave0-L2-readj-D.5-<family>-verifier.md
+  final_approval: review-board/v2-wave0-L2-readj-final-approval.md
+  retro: docs/v2/retros/v2-wave0-l2-readj-retro.md
+model_assignments:
+- phase: A
+  assignments:
+    claude-opus: spec-author
+- phase: B.1
+  assignments:
+    codex: adversarial
+    gemini: alignment
+    glm: peer
+- phase: D.2
+  assignments:
+    codex: adversarial
+    gemini: alignment
+    glm: peer
+- phase: D.5
+  assignments:
+    codex: verifier
+    gemini: verifier
+    glm: verifier
+- phase: D.6
+  assignments:
+    claude-opus: final-approval
+cli_capability_matrix:
+  claude-opus:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  codex:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  gemini:
+    shell: false
+    git: false
+    test_runner: false
+    doc_index: true
+    evidence_cap: static-inspection
+    writes_files_non_interactively: false
+  glm:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+smoke_checks:
+- phase: D.2
+  checks:
+  - name: coverage-manifest schema validates as draft-07 / fixtures still pass
+    command: bash scripts/verify-wave0-deterministic.sh
+    expect: exit-0
+regression_guards: []
+lifecycle_receipt_inventory_path: review-board/v2-wave0-L2-readj-receipts.yaml
+required_dispatch_bundles:
+- phase: B.1
+  intent_path: review-board/v2-wave0-L2-readj-B.1-dispatch-intent.yaml
+  result_path: review-board/v2-wave0-L2-readj-B.1-dispatch-result.yaml
+- phase: D.2
+  intent_path: review-board/v2-wave0-L2-readj-D.2-dispatch-intent.yaml
+  result_path: review-board/v2-wave0-L2-readj-D.2-dispatch-result.yaml
+- phase: D.5
+  intent_path: review-board/v2-wave0-L2-readj-D.5-dispatch-intent.yaml
+  result_path: review-board/v2-wave0-L2-readj-D.5-dispatch-result.yaml
+gate_prerequisites:
+- id: G-test-1
+  category: test
+  description: 'Deterministic schema/fixture conformance for the frozen L2 contract.'
+  verification:
+    command: bash scripts/verify-wave0-deterministic.sh
+    expect: exit-0
+- id: G-scope-1
+  category: scope
+  description: 'Scope-lock intact: no changes outside the readj board artifacts; the frozen
+    coverage-manifest schema must NOT appear in the diff (byte-frozen).'
+  verification:
+    command: git diff --name-only origin/main..HEAD | grep -vE '^(manifest/v2-wave0-L2-readj\.yaml$|review-board/(\.prompts/|\.raw/|\.route-attestation/)?v2-wave0-L2-readj)'
+    expect: exit-nonzero
+- id: G-cardinality-1
+  category: cardinality
+  description: sha_ack_override.disposition enum has exactly the two non-bypass values.
+  verification:
+    command: grep -cE '^\s+- (re-review|downgrade-from-strict-p3)$' manifest/coverage-manifest.schema.yaml
+    expect: gte:2
+- id: G-verdict-1
+  category: verdict-presence
+  description: 'D.2 three-family verdicts (codex adversarial + gemini alignment + glm peer) present.'
+  verification:
+    command: ls review-board/v2-wave0-L2-readj-D.2-*-*.md 2>/dev/null | grep -vE '\.r[0-9]+\.md$' | wc -l
+    expect: gte:3
+- id: G-blocker-1
+  category: blocker-closure
+  description: No unresolved preserved blocker lines in the canonical verdict (a preserved
+    merge-blocker = contract re-open → STOP+escalate, do NOT edit the frozen contract).
+  verification:
+    command: awk '/^## Preserved blockers/,/^## /' review-board/v2-wave0-L2-readj-D.2-verdict.md 2>/dev/null | grep -E '^- \*\*ID:\*\*'
+    expect: exit-nonzero
+- id: G-branch-1
+  category: branch
+  description: Branch is ahead of origin/main by at least 1 commit.
+  verification:
+    command: git rev-list --count origin/main..HEAD
+    expect: gte:1
+tracker:
+  path: docs/v2/trackers/implementation.md
+  columns:
+  - phase
+  - owner
+  - status
+  - artifact
+  - evidence
+  - timestamp
+branch_map:
+  default: v2/w0-readjudication
+references:
+- path: docs/v2/specs/v2-wave0-l2-coverage-state-contract-spec.md
+  version: '2026-06-22'
+  relevance: The frozen W0-L2 coverage-manifest contract under re-adjudication.
+- path: manifest/coverage-manifest.schema.yaml
+  version: '2026-06-22'
+  relevance: The L2 coverage-manifest schema home under review (byte-frozen).
+sibling_deliverable_ids: []
+review_rounds: []
+self_review_caveats: []
+consolidation_mode: fast-path
+reviewer_family_substitutes: []
