@@ -1,0 +1,64 @@
+manifest_version: "1.13.0"
+authoring_session_family: claude
+meta_orchestrator_family: claude
+deliverable_author_family: claude
+artifact_root: review-board
+strict_p3_claim: true
+review_board_classification:
+  mode: wave1_board_d_rp4_strict_p3
+  strict_p3_capable_evidence: true
+  strict_p3_certified: false
+  merge_authority: recommendation_only
+  rationale: "v2 Wave 1 Board D (RP-4 / T8 route-profile secret-hygiene) — 3-family strict-P3 (codex+gemini+attested-glm), author family anthropic excluded."
+dispatches:
+  - dispatch_id: v2-wave1-RP4-D.2-codex-adversarial
+    family: codex
+    role: adversarial
+    review_mode: full-3-lens
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/v2-wave1-RP4-D.2-codex-adversarial.md
+    prompt_path: review-board/.prompts/v2-wave1-RP4-D.2-codex-adversarial.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: "Board D RP-4 adversarial — raw secrets fail-closed; no false-positives; Wave-1/Wave-2 scope; no route_trust.py touch; no #108 regression."
+    status: pending
+  - dispatch_id: v2-wave1-RP4-D.2-gemini-alignment
+    family: gemini
+    role: alignment
+    review_mode: full-3-lens
+    expected_provider: gemini
+    expected_cli: agy
+    expected_model: auto
+    expected_artifact: review-board/v2-wave1-RP4-D.2-gemini-alignment.md
+    prompt_path: review-board/.prompts/v2-wave1-RP4-D.2-gemini-alignment.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: "Board D RP-4 alignment — no-raw-secrets invariant + Wave-1 profile-only scope + route_trust.py untouched."
+    status: pending
+  - dispatch_id: v2-wave1-RP4-D.2-glm-peer
+    family: glm
+    role: peer
+    review_mode: full-3-lens
+    expected_provider: glm
+    expected_cli: opencode
+    expected_model: glm-5.2
+    expected_artifact: review-board/v2-wave1-RP4-D.2-glm-peer.md
+    prompt_path: review-board/.prompts/v2-wave1-RP4-D.2-glm-peer.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    serving_provider: neuralwatt
+    wire_protocol: openai-compatible
+    opencode_provider_id: neuralwatt
+    opencode_model_ref: neuralwatt/glm-5.2
+    opencode_base_url_env: NEURALWATT_BASE_URL
+    opencode_api_key_env: NEURALWATT_API_KEY
+    endpoint_origin_label: neuralwatt
+    evidence_trust_tier: attested-third-party
+    route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+    fallback_models: []
+    scope: "Board D RP-4 peer — design quality / completeness of scan_route_profile; attested-GLM."
+    status: pending
