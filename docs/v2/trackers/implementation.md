@@ -6,6 +6,7 @@ status: active
 date: 2026-06-22
 depends_on:
   - v2-master-proposal
+  - v2-artifact-library-proposal
   - v2-route-planner-proposal
   - v2-route-planner-tracker
   - model-routing-and-tooling-abstraction-tracker
@@ -14,6 +15,7 @@ depends_on:
 # v2 Implementation Tracker
 
 Proposal: `docs/v2/v2-proposal.md`
+Artifact Library proposal: `docs/v2/artifact-library-proposal.md`
 
 This tracker turns the v2 master proposal into implementation slices. It sits
 above the route-planner tracker and keeps two things explicit:
@@ -42,6 +44,7 @@ Not started:
 - D.6 reviewed-tree coverage binding;
 - FSM shadow migration;
 - v2 independent point-fixes for #90, #91, #92, #94;
+- V2 Artifact Library adapter/user-surface slice (`V2-I95`);
 - signed-provenance RFC follow-up for #66.
 
 ## Preserved Invariants
@@ -83,6 +86,7 @@ be complete.
 
 | Handle | Applies to | Canonical home |
 | --- | --- | --- |
+| Proposal PR | `V2-I95` Artifact Library proposal. No GitHub issue exists yet; this docs-only proposal PR is the execution handle until a dedicated issue is filed. | `docs/v2/artifact-library-proposal.md`; this tracker |
 | PR #103 | `V2-RP-1a` route-profile contract already completed before this rule. | `docs/v2/trackers/route-planner.md`; `docs/v2/route-planner-proposal.md` |
 | PR #113 | `V2-RP-2` advisory capability harness already completed before this rule; Wave-1 T7' still binds it to W0-L3. | D1 below + `V2-RP-2` row; W0-L3 canonical schema `manifest/capability-record.schema.yaml` |
 | #66 | `V2-I66` signed-provenance RFC and threat model. | `V2-I66` row; `docs/r28-r29-signed-provenance-design.md` |
@@ -109,6 +113,7 @@ be complete.
 | `V2-C3` | State bug closures for #88/#89/#93: prior-round artifact rebinding, in-flight dispatch registry, and repo-root `.framework-version` lock. | `V2-C1` | `V2-C2`, `V2-RP-3`, template-only part of `V2-I94` | open |
 | `V2-C4` | Shadow reconstruction equivalence: prove shadow state equals artifact reconstruction on the fixture corpus; reconstruction remains authoritative for scheduling until this passes. | `V2-C1`, `V2-C2`, `V2-C3` | Independent point-fixes only | open |
 | `V2-C5` | Optional authority flip for scheduling only; certification remains receipt/verifier-based. | `V2-C4` plus strict-P3-capable board approval | None recommended | deferred |
+| `V2-I95` | Artifact Library: non-gating adapter/user-surface library for reusable artifact accelerators, starting with the GitHub boundary six (PR description, PR review comment, review response matrix, issue intake, issue closeout, changelog entry). | None; independent docs/template slice. Must preserve templates `00`-`24` lifecycle semantics and `lifecycle_effect: none`. | `V2-I94` template-only work, `V2-I90`, `V2-I91`, docs-only `V2-I66` | proposal registered; implementation open |
 | `V2-I90` | #90 retro artifact shape: first-class `retro_shaped` artifact class without `## Verdict` requirement. | None; independent point-fix | `V2-RP-1b`, `V2-RP-2`, `V2-C1`, `V2-I91`, `V2-I92` | open |
 | `V2-I91` | #91 structural/code-aware parser for grep gates so comments and prose do not trip code-only checks. | None; independent point-fix | `V2-RP-1b`, `V2-RP-2`, `V2-C1`, `V2-I90`, `V2-I92` | open |
 | `V2-I92` | #92 stdin detachment: uniformly detach stdin on external-CLI branches that do not deliver prompts through stdin. | None; tactical point-fix | Most slices; keep separate because it touches dispatch behavior | open |
@@ -292,6 +297,7 @@ V2-I92 stdin detachment
 V2-I91 structural parser
 V2-I90 retro artifact shape
 V2-I94 template-only handoff extension
+V2-I95 Artifact Library adapter templates
 V2-I66 design-only RFC
 ```
 
@@ -309,6 +315,7 @@ Can run concurrently:
 - `V2-I92` stdin detachment.
 - `V2-I91` structural parser design/implementation.
 - `V2-I90` retro artifact shape.
+- `V2-I95` Artifact Library proposal-to-library implementation.
 - docs-only `V2-I66` signed-provenance RFC refinement.
 
 Do not bundle these into one PR. They are parallel because they touch different

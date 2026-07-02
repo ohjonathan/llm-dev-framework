@@ -4,6 +4,7 @@ type: reference
 status: active
 depends_on:
   - v2-master-proposal
+  - v2-artifact-library-proposal
   - v2-implementation-tracker
   - v2-execution-plan
   - v2-route-planner-proposal
@@ -23,6 +24,10 @@ logs.
   (multi-connector/model support, FSM-adoption readiness, and the full open-issue
   backlog) while preserving every v1 invariant. Sits above the route-planner
   pillar below, which it absorbs and restates.
+- [Artifact Library proposal](artifact-library-proposal.md) — registers
+  `V2-I95`, a non-gating adapter/user-surface slice for reusable artifact
+  accelerators such as PR descriptions, review comments, issue intake, and
+  changelog entries.
 - [v2 implementation tracker](trackers/implementation.md) — slice table,
   dependency lanes, completed work, and concurrency guidance for implementing
   the v2 master proposal.
