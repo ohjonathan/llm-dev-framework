@@ -1518,6 +1518,59 @@ else
 fi
 echo
 
+# engineering-health EH-1: positive strict-P3 eligibility-derivation pins
+# for route_trust.py (previously only the negative boundary was pinned).
+echo "::: route-trust-derivation-fixture.py (EH-1) :::"
+if python3 "$bundle/examples/route-trust-derivation-fixture.py"; then
+  :
+else
+  failed+=("route-trust-derivation-fixture.py")
+fi
+echo
+
+# engineering-health EH-2: direct pins for route_attestation.py — the
+# strict-P3 promotion path for attested third-party routes (previously
+# zero direct-import coverage).
+echo "::: route-attestation-profile-fixture.py (EH-2) :::"
+if python3 "$bundle/examples/route-attestation-profile-fixture.py"; then
+  :
+else
+  failed+=("route-attestation-profile-fixture.py")
+fi
+echo
+
+# engineering-health EH-5: direct pins for strip_comments.py — the
+# Board-F fail-toward-firing invariant + grep -E engine parity.
+echo "::: strip-comments-invariant-fixture.py (EH-5) :::"
+if python3 "$bundle/examples/strip-comments-invariant-fixture.py"; then
+  :
+else
+  failed+=("strip-comments-invariant-fixture.py")
+fi
+echo
+
+# engineering-health EH-6: cross-file drift pin — the fallback
+# reason-code enum in dispatch-family-review.sh must equal the copy in
+# verify-family-dispatch.sh (the PROVIDER_EQUIVALENCE drift class).
+echo "::: fallback-enum-drift-fixture.py (EH-6) :::"
+if python3 "$bundle/examples/fallback-enum-drift-fixture.py"; then
+  :
+else
+  failed+=("fallback-enum-drift-fixture.py")
+fi
+echo
+
+# engineering-health EH-7: contracts of the shared helpers NEW scripts
+# must use (_lib/common.sh 0-1-2 exit convention; _lib/frontmatter.py
+# fail-closed frontmatter parse).
+echo "::: lib-common-helpers-fixture.py (EH-7) :::"
+if python3 "$bundle/examples/lib-common-helpers-fixture.py"; then
+  :
+else
+  failed+=("lib-common-helpers-fixture.py")
+fi
+echo
+
 # v1.12.0 D.4: success-path smoke for the supplemental-review append
 # tool (the v1.11.0 feature shipped with no success-path coverage).
 echo "::: append-supplemental-smoke-fixture.sh :::"
