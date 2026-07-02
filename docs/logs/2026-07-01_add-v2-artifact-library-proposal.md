@@ -1,5 +1,5 @@
 ---
-id: log_20260701_merge-pull-request-120-from-ohjonathan-v2-w0-read
+id: log_20260701_add-v2-artifact-library-proposal
 type: log
 status: active
 event_type: v2-artifact-library-proposal
