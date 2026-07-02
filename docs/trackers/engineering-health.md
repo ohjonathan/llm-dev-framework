@@ -16,16 +16,33 @@ only"); fold-in items ride the owning v2 slice's scope-lock.
 | EH-6 duplication drift-pins | drift-extraction fixture + registration | fixture review | NOW | authored — review pending | PR pending |
 | EH-7 common.sh + frontmatter.py | additive `_lib` helpers + own fixture + doctrine | docs/schema + fixture review | NOW (creation) | authored — review pending | PR pending |
 | EH-8 _lib I/O hardening | exceptions-not-exits; I/O try/except | lifecycle board | fold-in → RP-3 + Wave-2 T1 | registered on the v2 tracker rows | — |
-| EH-9 dispatch producer-path fixture | fake-CLI end-to-end receipt-append fixture | per spike result | spike NOW | spike result recorded below | — |
+| EH-9 dispatch producer-path fixture | fake-CLI end-to-end receipt-append fixture | fixture review (no wrapper hook needed) | gap-analysis then one small fixture | **spike done — ZERO-EDIT-FEASIBLE; see below** | spike 2026-07-01 |
 | EH-10 God-file decomposition | one extraction per touching slice | rides RP-3/C3 boards | opportunistic | standing checklist on Wave-3 rows | — |
 | EH-11 capability-assess split | I/O-vs-scoring module split | rides owning slice | conditional fold-in | deferred | — |
 | EH-12 verify-all registration ergonomics | table-driven fixture-runner array | lifecycle board | wave boundary 2→3 | deferred | — |
 | EH-13 arg-parse/dir-anchor migration | under EH-7 doctrine only | per touched verifier | opportunistic; never standalone | deferred | — |
 
-## EH-9 spike result
+## EH-9 spike result (2026-07-01)
 
-- (recorded when the feasibility spike completes; verdict =
-  ZERO-EDIT-FEASIBLE / HOOK-NEEDED / INFEASIBLE + recipe or blocking evidence)
+**Verdict: ZERO-EDIT-FEASIBLE — and the audit's "producer path untested"
+claim was a third overclaim** (recorded per the proposal-§1 honesty rule):
+
+- The wrapper has a DESIGNED test path: `--cli-binary <path>` +
+  `--test-mode` (R-8, `dispatch-family-review.sh` §header ~line 147/369),
+  which tags the result entry `test_mode: true` (refused by
+  `verify-family-dispatch.sh --require-complete` by design).
+- Six fixtures already use it; two exercise the receipt-append producer
+  path end-to-end: `examples/model-routing-strict-p3-attestation-fixture.py`
+  drives `dispatch-family-review.sh ... --append-receipt` with synthetic
+  binaries (its `wrapper-append-receipt` case), and
+  `examples/f36-wrapper-integration-fixture.py` covers the four
+  strict-P3-hardening recovery paths with exit-code + result-entry +
+  artifact-byte assertions.
+- **Remaining gap (small):** the attestation fixture's append path runs
+  the S6a/GLM shape; a plain first-party dispatch → receipt append →
+  `verify-lifecycle` accepts-the-appended-receipt round-trip is not
+  separately pinned. Scope EH-9 down to that one fixture; fixture-review
+  tier; no wrapper hook, no board.
 
 ## Honest-status notes
 
