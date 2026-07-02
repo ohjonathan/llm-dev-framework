@@ -1233,8 +1233,10 @@ suite as the equivalence proof — no big-bang rewrites.
 
 **Shared shell/frontmatter helpers (engineering-health).** The same
 forward-only rule applies to the shared shell helpers
-(`scripts/_lib/common.sh`: dir anchoring, `die`, `require_cmd` with
-the exit-2 skip convention) and the frontmatter helper
+(`scripts/_lib/common.sh` public names: `llm_dev_anchor` for the
+`here`/`bundle` dir anchoring, `llm_dev_die`, `llm_dev_skip`, and
+`llm_dev_require_cmd` with the exit-2 skip convention) and the
+frontmatter helper
 (`scripts/_lib/frontmatter.py`), registered by the
 engineering-health workstream (`docs/engineering-health-proposal.md`,
 EH-7): NEW scripts use them from day one; existing scripts migrate

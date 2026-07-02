@@ -52,10 +52,15 @@ the corrections are recorded here so the register is not oversold:
 
 Verified duplication (drift risk, not integrity risk): the arg-parse loop in
 ~30 scripts (+9 in `scripts/llm-dev`); the dir-anchor idiom ~36×; frontmatter
-parsing in awk plus three separate embedded-python blocks; intra-file allowlist
-copies (e.g. `ALLOWED_FALLBACK_REASON_CODES` twice inside
-`verify-family-dispatch.sh` — the same drift class the embedded-python ceiling
-documents for `PROVIDER_EQUIVALENCE`).
+parsing in awk plus three separate embedded-python blocks; and the
+**cross-file** fallback reason-code enum pair — the wrapper's
+`allowed_codes_enum` heredoc (`scripts/dispatch-family-review.sh` ~line 625)
+vs the verifier's `ALLOWED_FALLBACK_REASON_CODES` frozenset
+(`scripts/verify-family-dispatch.sh` line 323) — the same drift class the
+embedded-python ceiling documents for `PROVIDER_EQUIVALENCE`. (A fourth
+correction in the §1 spirit: the initially-claimed *intra-file* duplication of
+`ALLOWED_FALLBACK_REASON_CODES` was false on spot-check — one definition, two
+references; the real drift pair is the cross-file one above.)
 
 ## 2. Standing decisions (doctrine anchors)
 
@@ -104,8 +109,8 @@ Tier legend: **strict-P3-capable board** (pins codify strict-P3 semantics) /
 | Id | Item | Scope | Tier | Sequencing |
 |---|---|---|---|---|
 | **EH-5** | `strip_comments.py` direct pins | Fail-toward-firing invariant (ambiguity → keep), `grep -E` engine parity, unterminated `/*`, mid-token `#`, subprocess-error → keep. | lifecycle board (light) | NOW |
-| **EH-6** | Duplication drift-pins | Fixture extracts the known duplicated regions (intra-file `ALLOWED_FALLBACK_REASON_CODES` copies; cross-file allowlists between the dispatch wrapper and `verify-family-dispatch.sh`) and FAILS when copies diverge — zero edits to either file. Precedent: `examples/adopter-root-anchoring-bash-fixture.sh` extracts real wrapper text at test time. | fixture review | NOW |
-| **EH-7** | `scripts/_lib/common.sh` + `scripts/_lib/frontmatter.py`, forward-only | `common.sh`: `anchor_here`, `die`, `require_cmd` (exit-2 skip convention), usage scaffold. `frontmatter.py`: extract + safe_load + JSON out, with its own fixture (three of the four frontmatter re-implementations are already python blocks). Doctrine: NEW scripts must use them; existing scripts opportunistic-only. | docs/schema + fixture review; first wiring into an existing verifier inherits that verifier's board | NOW (creation); wiring later |
+| **EH-6** | Duplication drift-pins | Fixture extracts the **cross-file** fallback reason-code enum pair (the wrapper's `allowed_codes_enum` heredoc vs the verifier's `ALLOWED_FALLBACK_REASON_CODES` frozenset) at test time, FAILS when the copies diverge, and cross-checks the canonical v1.10.0 fallback contract spec §3 — zero edits to either file. Precedent: `examples/adopter-root-anchoring-bash-fixture.sh` extracts real wrapper text at test time. | fixture review | NOW |
+| **EH-7** | `scripts/_lib/common.sh` + `scripts/_lib/frontmatter.py`, forward-only | `common.sh` public names: `llm_dev_anchor` (sets `here`/`bundle`), `llm_dev_die`, `llm_dev_skip`, `llm_dev_require_cmd` (the 0-1-2 exit convention). `frontmatter.py`: extract + safe_load + JSON out, with its own fixture (three of the four frontmatter re-implementations are already python blocks). Doctrine: NEW scripts must use them; existing scripts opportunistic-only. | docs/schema + fixture review; first wiring into an existing verifier inherits that verifier's board | NOW (creation); wiring later |
 | **EH-8** | `_lib` I/O hardening | Replace `sys.exit()` in `route_attestation.py` library paths with raised exceptions; try/except around file I/O in `adopter_root.py` / `route_attestation.py`; `run_state_store.py` hardening folds into Wave-2 T1. Robustness, not integrity (current failure mode is fail-closed-but-ugly). | lifecycle board | **fold-in → RP-3 (Wave 3) + Wave-2 T1** |
 | **EH-9** | `dispatch-family-review.sh` producer-path fixture | End-to-end: fake provider CLI on PATH → one dispatch → successful receipt append → the appended receipt validates. Feasibility spike result recorded in the tracker; if zero-edit → fixture review; if a wrapper hook is needed → strict-P3-capable board, rides Wave-3 RP-3. | per spike result | spike NOW; implementation per result |
 
