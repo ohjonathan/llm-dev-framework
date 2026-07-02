@@ -5,6 +5,7 @@ status: active
 depends_on:
   - v2-master-proposal
   - v2-artifact-library-proposal
+  - v2-loop-engineering-control-plane-proposal
   - v2-implementation-tracker
   - v2-execution-plan
   - v2-route-planner-proposal
@@ -28,6 +29,10 @@ logs.
   `V2-I95`, a non-gating adapter/user-surface slice for reusable artifact
   accelerators such as PR descriptions, review comments, issue intake, and
   changelog entries.
+- [Loop engineering control plane RFC](loop-engineering-control-plane-proposal.md) — the V2
+  backlog RFC that frames the loop-control plane as an executable FSM runtime:
+  guard registry, controller decisions, execution ledger, certification
+  semantics, concurrency envelope, and replayable lifecycle evidence.
 - [v2 implementation tracker](trackers/implementation.md) — slice table,
   dependency lanes, completed work, and concurrency guidance for implementing
   the v2 master proposal.

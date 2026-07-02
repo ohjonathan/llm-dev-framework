@@ -5,7 +5,6 @@ status: proposed
 slice: V2-I95
 depends_on:
   - v2-master-proposal
-  - v2-implementation-tracker
 ---
 
 # V2 Artifact Library Proposal

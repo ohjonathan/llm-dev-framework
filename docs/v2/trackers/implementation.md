@@ -7,6 +7,7 @@ date: 2026-06-22
 depends_on:
   - v2-master-proposal
   - v2-artifact-library-proposal
+  - v2-loop-engineering-control-plane-proposal
   - v2-route-planner-proposal
   - v2-route-planner-tracker
   - model-routing-and-tooling-abstraction-tracker
@@ -16,6 +17,7 @@ depends_on:
 
 Proposal: `docs/v2/v2-proposal.md`
 Artifact Library proposal: `docs/v2/artifact-library-proposal.md`
+Loop-control RFC: `docs/v2/loop-engineering-control-plane-proposal.md`
 
 This tracker turns the v2 master proposal into implementation slices. It sits
 above the route-planner tracker and keeps two things explicit:
@@ -45,7 +47,30 @@ Not started:
 - FSM shadow migration;
 - v2 independent point-fixes for #90, #91, #92, #94;
 - V2 Artifact Library adapter/user-surface slice (`V2-I95`);
-- signed-provenance RFC follow-up for #66.
+- signed-provenance RFC follow-up for #66;
+- loop-control-plane / FSM runtime guard registry, controller-decision,
+  and replay integration (`V2-LCP`);
+- policy-sovereign FSM governance tiers (`V2-FSM-GOV`, PR #74) — see the
+  FSM-proposals note below.
+
+## FSM Proposals — Registered, Consolidation Deferred
+
+Two FSM-related proposals are registered as **post-spine** backlog and are
+complementary layers of one thesis, not competitors:
+
+- `V2-LCP` (`docs/v2/loop-engineering-control-plane-proposal.md`) — the FSM
+  **runtime**: guard registry, controller decisions, execution ledger, replay.
+- `V2-FSM-GOV` / [PR #74](https://github.com/ohjonathan/llm-dev-framework/pull/74)
+  — the FSM **governance**: T0-T4 autonomy tiers, process-vs-evidence
+  sovereignty, downgrade discipline. (Proposal doc
+  `docs/proposals/policy-sovereign-fsm-governance-proposal.md` lands on #74's
+  merge; it is not yet on `main`.)
+
+`V2-LCP` depends on the `C1`-`C3` state core; `V2-FSM-GOV` additionally on `C4`
+(shadow-equivalence / replay). Both are post-spine backlog, so **consolidating
+them into one canonical FSM narrative is intentionally deferred until the spine
+is built (through Wave 4)** — do not open an FSM-consolidation workstream before
+then. Neither proposal weakens strict-P3, D.5/D.6, or merge authority.
 
 ## Preserved Invariants
 
@@ -87,6 +112,8 @@ be complete.
 | Handle | Applies to | Canonical home |
 | --- | --- | --- |
 | Proposal PR | `V2-I95` Artifact Library proposal. No GitHub issue exists yet; this docs-only proposal PR is the execution handle until a dedicated issue is filed. | `docs/v2/artifact-library-proposal.md`; this tracker |
+| Pending issue | `V2-LCP` Loop Engineering Control Plane / FSM Runtime umbrella registration (FSM **runtime** layer; complements `V2-FSM-GOV`/#74). | `docs/v2/loop-engineering-control-plane-proposal.md`; this tracker |
+| PR #74 (draft) | `V2-FSM-GOV` policy-sovereign FSM governance proposal (FSM **governance** layer; complements `V2-LCP`). | draft [PR #74](https://github.com/ohjonathan/llm-dev-framework/pull/74) (proposal doc `docs/proposals/policy-sovereign-fsm-governance-proposal.md` lands on merge — not yet on `main`); this tracker |
 | PR #103 | `V2-RP-1a` route-profile contract already completed before this rule. | `docs/v2/trackers/route-planner.md`; `docs/v2/route-planner-proposal.md` |
 | PR #113 | `V2-RP-2` advisory capability harness already completed before this rule; Wave-1 T7' still binds it to W0-L3. | D1 below + `V2-RP-2` row; W0-L3 canonical schema `manifest/capability-record.schema.yaml` |
 | #66 | `V2-I66` signed-provenance RFC and threat model. | `V2-I66` row; `docs/r28-r29-signed-provenance-design.md` |
@@ -113,6 +140,8 @@ be complete.
 | `V2-C3` | State bug closures for #88/#89/#93: prior-round artifact rebinding, in-flight dispatch registry, and repo-root `.framework-version` lock. | `V2-C1` | `V2-C2`, `V2-RP-3`, template-only part of `V2-I94` | open |
 | `V2-C4` | Shadow reconstruction equivalence: prove shadow state equals artifact reconstruction on the fixture corpus; reconstruction remains authoritative for scheduling until this passes. | `V2-C1`, `V2-C2`, `V2-C3` | Independent point-fixes only | open |
 | `V2-C5` | Optional authority flip for scheduling only; certification remains receipt/verifier-based. | `V2-C4` plus strict-P3-capable board approval | None recommended | deferred |
+| `V2-LCP` | Loop Engineering Control Plane / FSM Runtime umbrella (FSM **runtime** layer): define guard-registry, controller-decision, execution-ledger, certification, concurrency, and replay integration across the V2 state model; wrap existing v1.10.3 controls rather than reimplementing them. Complements `V2-FSM-GOV`. | `V2-C1`, `V2-C2`, `V2-C3`; v1.10.3 PR160 primitives | `V2-RP-3`, `V2-I90`, `V2-I91`, `V2-I94` | proposal registered; issue handle pending; consolidation with `V2-FSM-GOV` deferred until spine built |
+| `V2-FSM-GOV` | Policy-sovereign FSM governance (FSM **governance** layer, PR #74 draft): T0-T4 adaptive governance tiers, minimum-tier/downgrade discipline, process-vs-evidence sovereignty boundary, and replay/simulation before policy sovereignty. Complements `V2-LCP`. | `V2-C1`-`V2-C4` spine; `V2-LCP` | `V2-LCP` | proposal drafted (PR #74); registered, consolidation deferred |
 | `V2-I95` | Artifact Library: non-gating adapter/user-surface library for reusable artifact accelerators, starting with the GitHub boundary six (PR description, PR review comment, review response matrix, issue intake, issue closeout, changelog entry). | None; independent docs/template slice. Must preserve templates `00`-`24` lifecycle semantics and `lifecycle_effect: none`. | `V2-I94` template-only work, `V2-I90`, `V2-I91`, docs-only `V2-I66` | proposal registered; implementation open |
 | `V2-I90` | #90 retro artifact shape: first-class `retro_shaped` artifact class without `## Verdict` requirement. | None; independent point-fix | `V2-RP-1b`, `V2-RP-2`, `V2-C1`, `V2-I91`, `V2-I92` | open |
 | `V2-I91` | #91 structural/code-aware parser for grep gates so comments and prose do not trip code-only checks. | None; independent point-fix | `V2-RP-1b`, `V2-RP-2`, `V2-C1`, `V2-I90`, `V2-I92` | open |
