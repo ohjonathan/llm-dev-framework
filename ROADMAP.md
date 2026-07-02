@@ -1797,12 +1797,29 @@ adoption (express the lifecycle as a workflow definition; no engine embedded). A
 invariants are preserved verbatim (strict-P3 unchanged; `family` the sole cardinality
 axis; capability scores never promote trust).
 
-**Status (2026-06-26 — partially executed on `main`).** The RPUX-1a route-profile
-contract and the RPUX-2 capability harness are merged. Wave 0 froze the five state
-contracts **recommendation-only** (provider blockers #107/#108/#109 prevented a
-≥3-family strict-P3 board); Wave 1 (build against the frozen contracts) is staged. See
-[`docs/v2/trackers/implementation.md`](docs/v2/trackers/implementation.md) for the live
-slice status.
+**Status (2026-07-01 — spine through Wave 1 merged; Wave 2 ready).** Wave 0's five
+state contracts are **board-certified**: the originally-codex-only W0-L1/L4/L2 boards
+were re-adjudicated as a real ≥3-family board (codex + gemini-via-AGY + attested-GLM,
+author excluded) on 2026-06-27 (PR #120); W0-L3 was Concur 3/3 at freeze. **Wave 1
+merged to `main` via PR #118** (`e2e57e05`): the C1 SQLite run-state store with
+runtime integrity gates, the C2 `coverage_complete` D.6 gate (#86), T7′ W0-L3
+capability binding, RP-4 profile-hygiene, and point-fixes #90/#91/#92 + RP-1b + the
+design-only #66 RFC. **Wave 2** (capability cache write-path + hygiene) is staged on
+[`docs/v2/orchestrator-prompts/wave-2-cache-hygiene.md`](docs/v2/orchestrator-prompts/wave-2-cache-hygiene.md).
+A post-Wave-1 pressure test produced
+[`docs/v2/v2-addendum-1-post-wave-1.md`](docs/v2/v2-addendum-1-post-wave-1.md)
+(amendment-by-addendum convention; Q8 resolved, Q6/Q9/Q10 assigned; execution-risk
+policy home; certifying-fallback flow elements; the deferred-spec register **S1–S5**
+with freeze-before-consume ordering — S5 defines SC-4's equivalence protocol and
+BLOCKS the C4 board), registered post-proposal backlog **#121–#126** (#126 =
+strict-P3-board-only), the v1→v2 run-id coexistence spec, and the
+**engineering-health workstream**
+([`docs/engineering-health-proposal.md`](docs/engineering-health-proposal.md),
+EH-1…EH-13; certification-critical fixture pins for `route_trust.py` /
+`route_attestation.py` authored, board ratification pending). See
+[`docs/v2/trackers/implementation.md`](docs/v2/trackers/implementation.md) for live
+slice status and the continuation prompt at
+[`docs/v2/handoffs/2026-07-02_v2-continuation-meta-orchestrator-prompt.md`](docs/v2/handoffs/2026-07-02_v2-continuation-meta-orchestrator-prompt.md).
 
 **Why this is a major.** v2 adds a durable state layer + route-resolution surface
 beneath the lifecycle; adopters gain new state schemas and a route planner, but the

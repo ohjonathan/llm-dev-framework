@@ -18,6 +18,22 @@ execution-realism), and re-grounded against verified repo state. Anchored to
 `docs/v2/trackers/implementation.md`, `docs/v2/v2-proposal.md` (§2/§5/§6/§9/§11/§13/§14),
 `docs/v2/trackers/route-planner.md`.
 
+> **Post-Wave-1 reconciliation (2026-07-01; see
+> `docs/v2/v2-addendum-1-post-wave-1.md`).** Waves 0–1 are EXECUTED: Wave 0
+> contracts frozen and board-certified (W0-L1/L4/L2 re-adjudicated ≥3-family
+> 2026-06-27 via PR #120; W0-L3 Concur 3/3), Wave 1 **merged to `main` via PR
+> #118 (`e2e57e05`)**. Wave 2 is ready to launch on
+> `docs/v2/orchestrator-prompts/wave-2-cache-hygiene.md`. Sections §2 (Wave-0
+> contract table), the §3 Wave-0/1/2 tables, and §7 (kickoff sequence) are
+> **historical planning record** — the implementation tracker's wave sections
+> are the live status. The Wave-3/Wave-4 sections below remain operative and
+> now carry the addendum's gates: **deferred specs S1–S3 freeze before their
+> Wave-3 consuming boards convene, S4–S5 before Wave 4 (S5 is a BLOCKING
+> input to Board E/C4)**; EH-1/EH-2 board ratification is an RP-3 entry
+> criterion; backlog issues #121–#126 are registered on the implementation
+> tracker and are NOT pickable by any wave orchestrator without their named
+> gates (#126 = strict-P3-capable board, design-first).
+
 **Verified repo facts this plan rests on (re-checked, not assumed):**
 - `scripts/verify-all.sh` is **1735 lines, 73 `:::` sections**; the `checks=()` array (L59-83)
   holds only **24 entries**. The other ~49 sections are **bespoke multi-line body blocks** — e.g.
@@ -190,23 +206,58 @@ Begins once **C1-impl is merged** (engine real). C2 is **not** here — it ran i
 | T2 | **V2-RP-4** cache/run-state secret hygiene (profile-hygiene half landed W1) | `wt-rp4-hygiene` / `v2/rp4-hygiene` | **sole writer of `scripts/_lib/route_redaction.py`** (`route_trust.py` has **NO writer** — no Wave-2 slice modifies the trust predicate; see the owner table) | **Board A** (run-state) / **Board D** (cache) |
 | T3 | **V2-I94 template** (sibling-object hardening register + Phase-C section) | `wt-i94-template` / `v2/i94-template` | handoff templates + `check-handoff.sh` | light (template) |
 
-### Wave 3 — Resolver + state-bug closures (3 teams concurrent)
-Begins after C1-impl fully merged. **Two added gates:**
+### Wave 3 — Resolver + state-bug closures (3 teams concurrent + spec pre-step)
+Begins after C1-impl fully merged. **Gates (updated post-Wave-1 reconciliation):**
+- **Spec pre-step (serial, before any Wave-3 board convenes; authored by
+  per-deliverable spec-author sessions routed by the wave Orchestrator — the Meta
+  Orchestrator only verifies freeze, per M-NA2):** author + freeze **S1**
+  (`v2-wave3-run-state-recovery-and-retrieval-spec.md` — crash/partial-state semantics +
+  the receipt→attempt-chain retrieval contract; Board-A/C3 charter input), **S2**
+  (`v2-wave3-dispatch-failure-policy-and-certifying-fallback-spec.md` — Q9 failure
+  policies, #122 watchdog state semantics, #124 died/recovered recipe on the v1.8
+  provider-limited substrate, the full certifying-fallback operator-approval flow;
+  Board-C charter input, frozen before RP-3's B.1), and **S3**
+  (`v2-wave3-execution-risk-policy-schema-spec.md` — the addendum §4.1 home ruling's
+  schema body + §11.9 invariant walk). Authoring a consuming slice without its frozen
+  spec is a `spec-defect` halt (implementation-tracker deferred-spec register).
 - **RP-3 may not branch until `RP-1b` merged AND `C1-impl` merged AND `RP-2` merged.** RP-3
   consumes real RP-2 outputs, so RP-2 completion is on RP-3's path.
+- **RP-3 entry criteria additionally include EH-1/EH-2 board-ratified** (the route_trust /
+  route_attestation pins, `docs/trackers/engineering-health.md`) — the resolver builds
+  against pinned, board-ratified trust semantics, not unpinned ones.
 - **Wave 3 start is gated on RP-4's run-state-hygiene PR being merged**, so no Wave-2 run-state
   writer overlaps C3's start. `wt-c1-state` is **strictly serial** across C1-impl → C3 → C4.
 
 | Team | Slice | Worktree / branch | Contract owner / shared file | Review tier |
 |---|---|---|---|---|
-| T1 | **V2-C3** state bug closures #88/#89/#93 (prior-round rebind, in-flight registry, `.framework-version` lock) — reads+writes the **live store** | `wt-c1-state` (serial spine reuse) | run-state registry; `.framework-version` | **Board C** |
-| T2 | **V2-RP-3** route-resolution FSM (deterministic resolver + dispatch-attempt machine — **3 separate mechanisms, not one merged FSM**, §6.5); builds against real RP-2 outputs | `wt-rp3-fsm` / `v2/rp3-fsm` | resolver verifier (new) | **Board C** |
+| T1 | **V2-C3** state bug closures #88/#89/#93 (prior-round rebind, in-flight registry, `.framework-version` lock) — reads+writes the **live store**; consumes frozen **S1**; carries one **EH-10** extraction if it touches `verify-lifecycle.sh` + the `run_state_store.py` share of **EH-8** if touched | `wt-c1-state` (serial spine reuse) | run-state registry; `.framework-version` | **Board C** |
+| T2 | **V2-RP-3** route-resolution FSM (deterministic resolver + dispatch-attempt machine — **3 separate mechanisms, not one merged FSM**, §6.5); builds against real RP-2 outputs; consumes frozen **S2 + S3**; **acceptance includes the one-directionality negative fixture** (lifecycle layer has NO write path to `route_resolutions` — attempted write → rejected); folds in the `route_attestation.py`/`adopter_root.py` share of **EH-8** and one **EH-10** extraction if it touches `dispatch-family-review.sh` | `wt-rp3-fsm` / `v2/rp3-fsm` | resolver verifier (new) | **Board C** |
 | T3 | **V2-I94 route-state carryover** | `wt-i94-template` | consumes `route_resolution` | **Board C** |
+| T4 (optional, off-spine) | **V2-I122 tactical half** — first-class `--timeout` process-group kill in `dispatch-family-review.sh` (`estimated_duration` state semantics ride S2/RP-3, NOT this slice) | own worktree | `dispatch-family-review.sh` (single writer for the flag) | **Board C** (dispatch behavior) |
 
-### Wave 4 — Shadow equivalence (1 team, serialized capstone)
+**Also eligible during Wave 3 (independent, light):** `V2-I121` (permission allowlist),
+`V2-I123` (telemetry roll-up, advisory-only), `V2-I125` (defense-in-isolation convention;
+verifier-behavior tier if a lint ships), EH-9's small round-trip fixture, and EH-12 at the
+Wave-2→3 boundary. **`V2-I126` stays design-first behind a strict-P3-capable board — no
+wave orchestrator may pick it up as a point-fix.**
+
+### Wave 4 — Shadow equivalence (1 team, serialized capstone + spec pre-step)
+
+**Spec pre-step (before C4 branches; per-deliverable spec-author sessions, not the
+Meta Orchestrator — M-NA2):** author + freeze **S4**
+(`v2-wave4-vsm-transition-table-spec.md` — the formal state×event→state table over the
+§6.4 ten-state vocabulary, guard predicates, re-entrance rules, halt-reason vocabulary;
+also the required input to the **Q6 ownership ruling**, which must land before any
+V2-LCP / FSM-runtime work opens) and **S5**
+(`v2-wave4-sc4-shadow-equivalence-protocol-spec.md` — the definition of SC-4's "==",
+the fixture-corpus composition, and divergence classification). **S5 is a BLOCKING
+input to Board E: C4 cannot convene without S5 frozen, or the acceptance gate is
+unfalsifiable** (Wave 1 shipped only the read-only `shadow_projection()` interface — no
+comparison harness exists yet).
+
 | Team | Slice | Worktree | Review tier |
 |---|---|---|---|
-| T1 | **V2-C4** shadow == reconstruction equivalence on fixture corpus; reconstruction stays authoritative until pass | `wt-c1-state` | **Board E (spec-mandated by SC-4)** |
+| T1 | **V2-C4** shadow == reconstruction equivalence on fixture corpus per the frozen **S5 protocol**; reconstruction stays authoritative until pass | `wt-c1-state` | **Board E (spec-mandated by SC-4; S5 = blocking charter input)** |
 
 **C5 deferred** — needs C4 + strict-P3 board approval on the scheduling-authority flip. Do not
 pre-bless at Board E.
@@ -302,9 +353,9 @@ certified mechanically by `verify-lifecycle.sh --mode strict-p3`:**
 |---|---|---|---|
 | **A — State Core** | W0-L1, W0-L4, V2-C1, RP-4(run-state) | Store soundness: CAS/ordering, append-only, immutable `route_resolution`, no secrets in state, two-ledger wall, receipt-binding (L4) + SC-7 grandfathering, **no historical-receipt restamping** | §11.5; no-restamping stop condition; §11.9 (secondary lens) |
 | **B — Coverage Closure** | W0-L2, V2-C2 | Does `coverage_complete` ADD strictness without ever relaxing `strict_p3_core`? | §11.1, §11.3 |
-| **C — Dispatch Behavior** | V2-RP-3, V2-I92, V2-C3, V2-I94(route-state) | Dispatch run/retry/fallback: P14-at-dispatch, no silent fallback, 3 separate mechanisms, **family cardinality unchanged** | §11.1, §11.2, §11.4, §11.7 |
+| **C — Dispatch Behavior** | V2-RP-3, V2-I92, V2-C3, V2-I94(route-state), **V2-I122(tactical `--timeout`), V2-I124 (via frozen S2)** | Dispatch run/retry/fallback: P14-at-dispatch, no silent fallback, 3 separate mechanisms, **family cardinality unchanged**; the **S2 certifying-fallback operator-approval flow** (operator_decision event + revised board-plan + re-derived trust; visibility alone never keeps certification) | §11.1, §11.2, §11.4, §11.7 |
 | **D — Capability Firewall** | **W0-L3**, V2-RP-2 | Capability score NEVER promotes trust; identity looked-up-not-parsed | §11.6 |
-| **E — Shadow Equivalence** | V2-C4 | shadow == reconstructed on corpus before any flip (SC-4); forged state ≠ consensus | §11.1, O9 |
+| **E — Shadow Equivalence** | V2-C4 | shadow == reconstructed on corpus before any flip (SC-4) **per the frozen S5 protocol (blocking charter input — no S5, no board)**; forged state ≠ consensus | §11.1, O9 |
 | **F — Verifier Behavior** | V2-I91 | comment/prose can NEVER suppress a genuine code-only gate hit | §11.1, §11.3 |
 
 **Board ordering:** `A → {B, C, D, F parallel} → E` = **3 board-rounds deep**. Board F is **off the
@@ -325,7 +376,8 @@ certifies:**
 | **SC-7** + no-restamping | adding coverage context restamped/invalidated an existing receipt | every existing receipt validates **unchanged** after coverage schema version added (grandfathered) | A + B |
 | **SC-8** + §11.2/§11.5 | advisory open-model route produced strict-P3 evidence; connector minted a family slot | 1 run, 3 roles → 3 NeuralWatt models via 1 OpenCode connector; each its own `route_resolution_id`; zero strict-P3 receipts; family cardinality unchanged | C (+ D cross-check) |
 | **SC-4** + §6.6/O8/O9 | shadow diverged from reconstruction; forged state manufactured consensus | full-corpus equivalence harness; tampered `run_event_log`/state object alters no `strict_p3_core` verdict | E |
-| **§11.1/§11.4 (P14, no silent fallback)** | certifying fallback crossed family boundary with only a log; AI-authored cross-family pin slipped through | certifying cross-family fallback without operator-approval+board-plan-revision → rejected; AI-authored cross-family pin → rejected, operator pin → accepted | C |
+| **§11.1/§11.4 (P14, no silent fallback)** | certifying fallback crossed family boundary with only a log; AI-authored cross-family pin slipped through | certifying cross-family fallback without operator-approval+board-plan-revision → rejected; AI-authored cross-family pin → rejected, operator pin → accepted (the full flow = frozen S2) | C |
+| **resolver→lifecycle one-directionality (D6 wall, addendum §10)** | lifecycle-layer code wrote/mutated a `route_resolution` (the last convention-only wall) | attempted lifecycle-layer write to `route_resolutions` → rejected (same fail-closed discipline as the two-ledger wall fixtures) | C |
 | **no raw secrets in state** | secret / secret-bearing endpoint stored in profile/cache/run-state | redaction negatives for cache + run-state snapshots (mind the OpenCode long-path high-entropy gotcha) | A (run-state) + D (cache) |
 | **#88/#89 (C3)** | round-2 still needs `--artifact-path` re-cited; closure self-collides with in-flight entry | round-2 auto-binds (no `exit 64`); guard still fires on genuine drift; in-flight registry ≠ completed inventory | C |
 | **I91 (verifier behavior)** | a comment/prose string suppressed a genuine code-only gate hit | prose containing a gate-trigger token inside a comment → gate still fires on the real code hit | F |
@@ -388,7 +440,7 @@ unreliable here. Treat `verify-all.sh` slowness under concurrency as CLI content
 
 ---
 
-## 7. Kickoff Sequence (launch first)
+## 7. Kickoff Sequence (HISTORICAL — Wave 0 executed 2026-06-23; retained as record)
 
 **Step 1 — Run the Wave-0 schema-architecture pre-step (serial, ~half a round).** One owner
 authors the run-state home, coverage-manifest home, and capability-record home + the L1↔L2↔L3
