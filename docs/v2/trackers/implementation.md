@@ -6,6 +6,7 @@ status: active
 date: 2026-06-22
 depends_on:
   - v2-master-proposal
+  - v2-addendum-1-post-wave-1
   - v2-artifact-library-proposal
   - v2-loop-engineering-control-plane-proposal
   - v2-route-planner-proposal
@@ -28,26 +29,43 @@ above the route-planner tracker and keeps two things explicit:
 
 ## Status Summary
 
-v2 implementation has started, but only on the route-profile configuration
-surface.
+Updated 2026-07-01 (post-Wave-1 reconciliation; see
+`docs/v2/v2-addendum-1-post-wave-1.md`). Wave 0 (contract freeze) is
+board-certified: W0-L1/L4/L2 re-adjudicated as a real ≥3-family board on
+2026-06-27; W0-L3 Concur 3/3; W0-L5 light review. **Wave 1 is MERGED to `main`
+via PR #118 (`e2e57e05`, 2026-06-27).** Wave 2 (capability cache write-path +
+hygiene) is ready to launch per
+`docs/v2/orchestrator-prompts/wave-2-cache-hygiene.md`.
 
-Completed:
+Completed (on `main`):
 
 - `V2-RP-1a` / `RPUX-1a`: `.llm-dev/routes.yaml` route-profile contract,
-  schema, semantic verifier, fixtures, and v2 docs.
-- `V2-RP-2` / `RPUX-2`: advisory Neuralwatt/OpenCode capability harness,
-  fixture coverage, redacted report output, and operator-local raw run storage.
+  schema, semantic verifier, fixtures, and v2 docs (PR #103).
+- `V2-C1`: durable run-state store (SQLite, runtime integrity gates g1–g3,
+  immutable `route_resolution` records, read-only `shadow_projection()`
+  interface — no comparison harness yet; SC-4 protocol is deferred spec S5).
+- `V2-C2`: D.6 `coverage_complete` gate + reviewed-tree coverage binding.
+- `V2-RP-2` — **T7′ half only**: the shipped harness (#113) is bound to the
+  frozen W0-L3 `capability-record.schema.yaml`. The durable **cache write-path
+  half is Wave 2**, and route-resolver consumption is Wave 3 (RP-3).
+- `V2-RP-4` — **profile-hygiene half only** (T8). The **cache/run-state
+  hygiene half is Wave 2**.
+- `V2-I90` retro_shaped class, `V2-I91` comment-aware gates (multi-line
+  tokenization residual → Wave 2), `V2-I92` stdin detachment, `V2-RP-1b`
+  first-run setup, `V2-I66` signed-provenance RFC (design-only, unchanged P9).
 
 Not started:
 
-- durable run-state store;
-- route resolver;
-- durable capability cache / route-resolver consumption of capability output;
-- D.6 reviewed-tree coverage binding;
-- FSM shadow migration;
-- v2 independent point-fixes for #90, #91, #92, #94;
+- route resolver + dispatch-attempt state machine (`V2-RP-3`, Wave 3);
+- durable capability cache write-path / route-resolver consumption
+  (Wave 2 / Wave 3);
+- C3 state-bug closures (#88/#89/#93), C4 shadow equivalence, C5 authority
+  flip (deferred);
+- FSM shadow migration beyond the shipped read-only projection interface;
+- `V2-I94` handoff-template state (template-only part is Wave-2 T3);
 - V2 Artifact Library adapter/user-surface slice (`V2-I95`);
-- signed-provenance RFC follow-up for #66;
+- post-proposal backlog `V2-I121`–`V2-I126` (see the addendum §7 map);
+- deferred specs S1–S5 (see "Deferred-spec register" below);
 - loop-control-plane / FSM runtime guard registry, controller-decision,
   and replay integration (`V2-LCP`);
 - policy-sovereign FSM governance tiers (`V2-FSM-GOV`, PR #74) — see the
@@ -125,29 +143,41 @@ be complete.
 | #92 | `V2-I92` stdin detachment. | `V2-I92` row; `docs/v2/v2-proposal.md` §§7.5, 14 |
 | #94 | `V2-I94` handoff-template state. | `V2-I94` row; `docs/v2/v2-proposal.md` §§7.4, 14 |
 | #107, #108, #109 | Wave-1 Phase-U provider/verification unblocks. | `docs/v2/orchestrator-prompts/wave-1-build.md` §3 Phase U; Wave-1 carry-forward gate rows below |
+| #121 | `V2-I121` permission-allowlist template + `llm-dev init-permissions`. | `V2-I121` row; `docs/v2/v2-addendum-1-post-wave-1.md` §7 |
+| #122 | `V2-I122` dispatch watchdog — split: state semantics → S2/RP-3; tactical `--timeout` kill → Board-C slice (Wave 3). | `V2-I122` row; addendum §7; S2 register row |
+| #123 | `V2-I123` per-dispatch wall-clock telemetry roll-up (advisory-only, never evidence). | `V2-I123` row; addendum §7 |
+| #124 | `V2-I124` mid-lifecycle substrate died/recovered fallback — folds into S2 + RP-3. | `V2-I124` row; addendum §5/§7; `docs/specs/v1.8-provider-limited-fallback-spec.md` |
+| #125 | `V2-I125` defense-in-isolation test convention; guard for the C1 raw-connect residual. | `V2-I125` row; addendum §7/§11 |
+| #126 | `V2-I126` author-side adversarial production-path pass before D.6 — **strict-P3-capable board required; additive-gate-only framing; never light-track.** | `V2-I126` row; addendum §7 |
 
 ## Slice Table
 
 | Slice | Scope | Depends on | Can run with | Status |
 | --- | --- | --- | --- | --- |
 | `V2-RP-1a` | Route profile contract for `.llm-dev/routes.yaml`: schema, semantic verifier, fixtures, docs. | v1 model-routing S1-S6/S6a | Complete before dependent route-planner work | complete |
-| `V2-RP-1b` | First-run setup questions and non-interactive installer/profile inputs that populate or validate `.llm-dev/routes.yaml`. | `V2-RP-1a` | `V2-C1`, `V2-I90`, `V2-I91`, `V2-I92`, docs-only `V2-I66` | open |
-| `V2-RP-2` | Capability assessment harness for concrete route tuples such as GLM/Qwen/Kimi via OpenCode/Neuralwatt; role recommendations with evidence caps and expiry. | `V2-RP-1a`; preferably `V2-RP-1b` | `V2-C1`, `V2-C2`, `V2-I90`, `V2-I91`, `V2-I92` | harness shipped (#113) but emits a **flat shape that does NOT conform to the frozen W0-L3 `capability-record.schema.yaml`** (schema fork — see D1 below). Cache/resolver consumption deferred to Wave 2. Wave-1 **T7′** binds it to W0-L3. |
-| `V2-RP-3` | Route-resolution FSM: deterministic resolver plus dispatch-attempt state machine interface, separate from A/B/C/D/E lifecycle. | `V2-RP-1b`, `V2-C1`; uses `V2-RP-2` outputs when present | `V2-C2`, `V2-C3`, template-only part of `V2-I94` | open |
-| `V2-RP-4` | Profile, capability-cache, and run-state secret hygiene beyond the RPUX-1a route-profile checks. | `V2-RP-1a`; cache/run-state portions depend on `V2-RP-2` and `V2-C1` | `V2-RP-1b`, `V2-RP-2`, `V2-C1` | open |
-| `V2-C1` | Durable state core: SQLite store, run identifiers, append-only `run_event_log`, CAS/ordering semantics, immutable `route_resolution` records, and shadow emitter scaffolding. | v2 master proposal; `V2-RP-1a` for route profile snapshot shape | `V2-RP-1b`, `V2-RP-2`, `V2-I90`, `V2-I91`, `V2-I92` | open |
-| `V2-C2` | D.6 coverage binding for #86: reviewed tree/scope digest, governed-code pathspec diff, additive `coverage_complete` gate that never relaxes `strict_p3_core`. | `V2-C1` or a reviewed compatibility design for where coverage manifests live | `V2-RP-2`, `V2-RP-3`, `V2-I90`, `V2-I91`, `V2-I92` | open |
+| `V2-RP-1b` | First-run setup questions and non-interactive installer/profile inputs that populate or validate `.llm-dev/routes.yaml`. | `V2-RP-1a` | `V2-C1`, `V2-I90`, `V2-I91`, `V2-I92`, docs-only `V2-I66` | **complete** — Wave 1 light track, merged PR #118 (`e2e57e05`) |
+| `V2-RP-2` | Capability assessment harness for concrete route tuples such as GLM/Qwen/Kimi via OpenCode/Neuralwatt; role recommendations with evidence caps and expiry. | `V2-RP-1a`; preferably `V2-RP-1b` | `V2-C1`, `V2-C2`, `V2-I90`, `V2-I91`, `V2-I92` | **T7′ half complete** — harness (#113) bound to the frozen W0-L3 schema, strict-P3 certified (Board D), merged PR #118. The schema fork (D1 below) is resolved. **Cache write-path half = Wave 2 T1**; resolver consumption = Wave 3 (`V2-RP-3`). |
+| `V2-RP-3` | Route-resolution FSM: deterministic resolver plus dispatch-attempt state machine interface, separate from A/B/C/D/E lifecycle. **Acceptance includes a negative fixture proving the resolver→lifecycle interface is one-directional by verifier, not convention: lifecycle-layer code has no write path to `route_resolutions` (attempted write → rejected).** Charter consumes deferred specs S1–S3 (frozen before RP-3's B.1 convenes). | `V2-RP-1b`, `V2-C1`; uses `V2-RP-2` outputs when present | `V2-C2`, `V2-C3`, template-only part of `V2-I94` | open (Wave 3) |
+| `V2-RP-4` | Profile, capability-cache, and run-state secret hygiene beyond the RPUX-1a route-profile checks. | `V2-RP-1a`; cache/run-state portions depend on `V2-RP-2` and `V2-C1` | `V2-RP-1b`, `V2-RP-2`, `V2-C1` | **profile-hygiene half complete** (T8, strict-P3 certified Board D, merged PR #118; `#api_key:` comment-key residual → Wave 2). **Cache/run-state hygiene half = Wave 2 T2.** |
+| `V2-C1` | Durable state core: SQLite store, run identifiers, append-only `run_event_log`, CAS/ordering semantics, immutable `route_resolution` records, and shadow emitter scaffolding. | v2 master proposal; `V2-RP-1a` for route profile snapshot shape | `V2-RP-1b`, `V2-RP-2`, `V2-I90`, `V2-I91`, `V2-I92` | **complete** — strict-P3 certified (Board A), merged PR #118. Shadow emitter shipped as the read-only `shadow_projection()` interface only (no comparison harness — SC-4 protocol = deferred spec S5). Raw-`sqlite3.connect` bypass = documented deferred hardening (addendum §11). |
+| `V2-C2` | D.6 coverage binding for #86: reviewed tree/scope digest, governed-code pathspec diff, additive `coverage_complete` gate that never relaxes `strict_p3_core`. | `V2-C1` or a reviewed compatibility design for where coverage manifests live | `V2-RP-2`, `V2-RP-3`, `V2-I90`, `V2-I91`, `V2-I92` | **complete** — strict-P3 certified (Board B), merged PR #118 (`manifest/coverage-manifest.schema.yaml` + D.6 gate wiring). |
 | `V2-C3` | State bug closures for #88/#89/#93: prior-round artifact rebinding, in-flight dispatch registry, and repo-root `.framework-version` lock. | `V2-C1` | `V2-C2`, `V2-RP-3`, template-only part of `V2-I94` | open |
 | `V2-C4` | Shadow reconstruction equivalence: prove shadow state equals artifact reconstruction on the fixture corpus; reconstruction remains authoritative for scheduling until this passes. | `V2-C1`, `V2-C2`, `V2-C3` | Independent point-fixes only | open |
 | `V2-C5` | Optional authority flip for scheduling only; certification remains receipt/verifier-based. | `V2-C4` plus strict-P3-capable board approval | None recommended | deferred |
 | `V2-LCP` | Loop Engineering Control Plane / FSM Runtime umbrella (FSM **runtime** layer): define guard-registry, controller-decision, execution-ledger, certification, concurrency, and replay integration across the V2 state model; wrap existing v1.10.3 controls rather than reimplementing them. Complements `V2-FSM-GOV`. | `V2-C1`, `V2-C2`, `V2-C3`; v1.10.3 PR160 primitives | `V2-RP-3`, `V2-I90`, `V2-I91`, `V2-I94` | proposal registered; issue handle pending; consolidation with `V2-FSM-GOV` deferred until spine built |
 | `V2-FSM-GOV` | Policy-sovereign FSM governance (FSM **governance** layer, PR #74 draft): T0-T4 adaptive governance tiers, minimum-tier/downgrade discipline, process-vs-evidence sovereignty boundary, and replay/simulation before policy sovereignty. Complements `V2-LCP`. | `V2-C1`-`V2-C4` spine; `V2-LCP` | `V2-LCP` | proposal drafted (PR #74); registered, consolidation deferred |
 | `V2-I95` | Artifact Library: non-gating adapter/user-surface library for reusable artifact accelerators, starting with the GitHub boundary six (PR description, PR review comment, review response matrix, issue intake, issue closeout, changelog entry). | None; independent docs/template slice. Must preserve templates `00`-`24` lifecycle semantics and `lifecycle_effect: none`. | `V2-I94` template-only work, `V2-I90`, `V2-I91`, docs-only `V2-I66` | proposal registered; implementation open |
-| `V2-I90` | #90 retro artifact shape: first-class `retro_shaped` artifact class without `## Verdict` requirement. | None; independent point-fix | `V2-RP-1b`, `V2-RP-2`, `V2-C1`, `V2-I91`, `V2-I92` | open |
-| `V2-I91` | #91 structural/code-aware parser for grep gates so comments and prose do not trip code-only checks. | None; independent point-fix | `V2-RP-1b`, `V2-RP-2`, `V2-C1`, `V2-I90`, `V2-I92` | open |
-| `V2-I92` | #92 stdin detachment: uniformly detach stdin on external-CLI branches that do not deliver prompts through stdin. | None; tactical point-fix | Most slices; keep separate because it touches dispatch behavior | open |
-| `V2-I94` | #94 handoff-template state: sibling-object hardening register plus Phase-C refinement section. Template-only part is independent; route-resolution carryover depends on `V2-RP-3`/`V2-C1`. | Split: none for template-only; `V2-RP-3` and `V2-C1` for route-state carryover | `V2-RP-3`, `V2-C3` | open |
-| `V2-I66` | #66 signed-provenance RFC and threat model. Design-only for v2.0; no crypto/verifier implementation and Section P9 remains unchanged. | Prefer `V2-C2` coverage design first, because authenticity is rung 3 after coverage rung 2 | Docs-only can run with `V2-RP-1b`; implementation deferred | design-open |
+| `V2-I90` | #90 retro artifact shape: first-class `retro_shaped` artifact class without `## Verdict` requirement. | None; independent point-fix | `V2-RP-1b`, `V2-RP-2`, `V2-C1`, `V2-I91`, `V2-I92` | **complete** — Wave 1 light track, merged PR #118 |
+| `V2-I91` | #91 structural/code-aware parser for grep gates so comments and prose do not trip code-only checks. | None; independent point-fix | `V2-RP-1b`, `V2-RP-2`, `V2-C1`, `V2-I90`, `V2-I92` | **complete** — strict-P3 certified (Board F), merged PR #118. Multi-line shell-string / JS-template-literal tokenization residual → Wave 2 (verifier-behavior review). |
+| `V2-I92` | #92 stdin detachment: uniformly detach stdin on external-CLI branches that do not deliver prompts through stdin. | None; tactical point-fix | Most slices; keep separate because it touches dispatch behavior | **complete** — merged at Phase-U quiescence + post-merge smoke, merged PR #118 |
+| `V2-I94` | #94 handoff-template state: sibling-object hardening register plus Phase-C refinement section. Template-only part is independent; route-resolution carryover depends on `V2-RP-3`/`V2-C1`. | Split: none for template-only; `V2-RP-3` and `V2-C1` for route-state carryover | `V2-RP-3`, `V2-C3` | **template-only part = Wave 2 T3**; route-state carryover = Wave 3 |
+| `V2-I66` | #66 signed-provenance RFC and threat model. Design-only for v2.0; no crypto/verifier implementation and Section P9 remains unchanged. | Prefer `V2-C2` coverage design first, because authenticity is rung 3 after coverage rung 2 | Docs-only can run with `V2-RP-1b`; implementation deferred | **design complete** — Wave 1 light track, merged PR #118; implementation deferred (post-spine) |
+| `V2-I121` | #121 permission-allowlist template + `llm-dev init-permissions` so lifecycle commands bypass the fail-closed auto-mode safety classifier. Adopter-surface tooling; no state object. | None; independent point-fix (Lane C) | Most slices | open (any wave; light) |
+| `V2-I122` | #122 dispatch watchdog — **split**: (a) state semantics (`estimated_duration` dispatch metadata; timeout → `attempt_failed(reason=timeout)` in `run_event_log`) → S2/`V2-RP-3` charter; (b) tactical `--timeout` process-group kill in `dispatch-family-review.sh` → its own Board-C-tier slice. | (a) `V2-C1`, S2; (b) none | `V2-C3` | open (Wave 3; Board C for the dispatch-behavior half) |
+| `V2-I123` | #123 per-dispatch wall-clock telemetry roll-up seeding `estimated_duration`. `run_event_log` timestamps already carry the raw data; the roll-up is advisory-only, **never evidence**. | `V2-C1` (merged) | Most slices | open (any wave; light) |
+| `V2-I124` | #124 provider-limited fallback when a substrate dies or recovers mid-lifecycle. Folds into S2 + `V2-RP-3`; canonical substrate `docs/specs/v1.8-provider-limited-fallback-spec.md`; resolves part of open questions Q2/Q9. | S2, `V2-RP-3` | `V2-C3` | open (Wave 3; Board C) |
+| `V2-I125` | #125 defense-in-isolation test convention: prove each security control fires in isolation (guards against silently-no-op'd controls). Generalizes the negative-fixture discipline; the honest guard for the C1 raw-`sqlite3.connect` residual. | None; independent framework-quality slice | Most slices | open (verifier-behavior board if a `verify-*` lint ships; else docs) |
+| `V2-I126` | #126 author-side adversarial production-path pass before D.6. **Governance-sensitive: changes D.6 closure expectations. Additive-gate-only framing (like `coverage_complete` — may add strictness, never relaxes `strict_p3_core`); requires a strict-P3-capable review board; design-first; never light-track.** | Design doc first; `V2-C2` precedent | None recommended | open (Wave 3+; strict-P3-capable board) |
 
 ### D1 — Capability-record reconciliation (schema fork; operator decision 2026-06-26)
 
@@ -173,7 +203,7 @@ is **not** a Wave-1 slice — it is a post-RP-3 route-control item (≈ V2-RP-5)
 resolver FSM and must be reconciled against the §6.5 "three separate mechanisms / no merged FSM" rule
 before acceptance.
 
-## Wave 0 — Contract Freeze (in progress; started 2026-06-22)
+## Wave 0 — Contract Freeze (complete; certified 2026-06-27)
 
 **Mode label:** `framework lifecycle`. The per-wave Orchestrator owns these rows; workers author the
 deliverables (P1). Canonical runbook: `docs/v2/orchestrator-prompts/wave-0-contract-freeze.md`.
@@ -269,15 +299,15 @@ report: `docs/v2/handoffs/2026-06-27_wave-1-closure-report.md`.
 
 | Slice | Issue | Board | Closure | Merge SHA |
 |---|---|---|---|---|
-| `V2-C1` run-state store | — | A (B.1+D.2+D.5, 3-family) | **strict-P3 certified** (`strict_p3_review_complete` + D.6 gate OK) | pending merge |
-| `V2-C2` coverage gate | #86 | B (B.1+D.2+D.5, 3-family) | **strict-P3 certified** | pending merge |
-| `V2-RP-2` W0-L3 conformance (T7′) | #113 | D (B.1+D.2+D.5, 3-family) | **strict-P3 certified** | pending merge |
-| `V2-RP-4` route-profile hygiene (T8) | #108 | D (B.1+D.2+D.5, 3-family) | **strict-P3 certified** | pending merge |
-| `V2-I91` comment-aware gate | #91 | F (B.1+D.2+D.5, 3-family) | **strict-P3 certified** | pending merge |
-| `V2-I92` stdin detachment | #92 | C (Phase U, pre-I92 wrapper) | merged at quiescence + smoke OK | in integration |
-| `V2-RP-1b` first-run setup | — | light track | D.6 gate OK (non-strict) | in integration |
-| `V2-I90` retro_shaped class | #90 | light track | D.6 gate OK (non-strict) | in integration |
-| `V2-I66` signed-provenance RFC | #66 | light/docs | D.6 gate OK (design-only) | in integration |
+| `V2-C1` run-state store | — | A (B.1+D.2+D.5, 3-family) | **strict-P3 certified** (`strict_p3_review_complete` + D.6 gate OK) | **merged `e2e57e05` (PR #118, 2026-06-27)** |
+| `V2-C2` coverage gate | #86 | B (B.1+D.2+D.5, 3-family) | **strict-P3 certified** | **merged `e2e57e05` (PR #118, 2026-06-27)** |
+| `V2-RP-2` W0-L3 conformance (T7′) | #113 | D (B.1+D.2+D.5, 3-family) | **strict-P3 certified** | **merged `e2e57e05` (PR #118, 2026-06-27)** |
+| `V2-RP-4` route-profile hygiene (T8) | #108 | D (B.1+D.2+D.5, 3-family) | **strict-P3 certified** | **merged `e2e57e05` (PR #118, 2026-06-27)** |
+| `V2-I91` comment-aware gate | #91 | F (B.1+D.2+D.5, 3-family) | **strict-P3 certified** | **merged `e2e57e05` (PR #118, 2026-06-27)** |
+| `V2-I92` stdin detachment | #92 | C (Phase U, pre-I92 wrapper) | merged at quiescence + smoke OK | **merged `e2e57e05` (PR #118, 2026-06-27)** |
+| `V2-RP-1b` first-run setup | — | light track | D.6 gate OK (non-strict) | **merged `e2e57e05` (PR #118, 2026-06-27)** |
+| `V2-I90` retro_shaped class | #90 | light track | D.6 gate OK (non-strict) | **merged `e2e57e05` (PR #118, 2026-06-27)** |
+| `V2-I66` signed-provenance RFC | #66 | light/docs | D.6 gate OK (design-only) | **merged `e2e57e05` (PR #118, 2026-06-27)** |
 
 - **D.6:** all 8 clear D.6 (`verify-d6-gate.sh`; strict-P3 variant for the 5 boarded slices).
 - **verify-all:** green on the deterministic subset (sole non-green = the operator-local
@@ -289,7 +319,47 @@ report: `docs/v2/handoffs/2026-06-27_wave-1-closure-report.md`.
   both reaching `strict_p3_review_complete` + `verify-d6-gate --strict-p3` exit 0. The attested-glm
   endpoint was healthy (the earlier `server-5xx` was a local OpenCode-DB misdiagnosis); live-probe
   PASS. Frozen contracts byte-unchanged. **Wave-2 prerequisite cleared.**
-- **Merge:** surfaced for user authorization; never auto-merged.
+- **Merge:** surfaced for user authorization; **authorized and merged 2026-06-27
+  as PR #118 (`e2e57e05`)** — never auto-merged.
+
+## Wave 2 — Capability Cache Write-Path + Hygiene (ready to launch)
+
+Canonical runbook: `docs/v2/orchestrator-prompts/wave-2-cache-hygiene.md`. The
+per-wave Orchestrator records verdicts + merge SHAs in these rows (runbook §8
+done-criteria). Hard prerequisites (runbook §0) — Wave-1 merge and the W0-L1/L2
+re-adjudication — are **cleared**; GLM health + fresh worktrees are verified at
+launch. **Backlog issues #121–#126 are registered above and are NOT Wave-2
+scope** (picking any up is a `scope-violation` halt).
+
+| Team | Slice | Scope | Board | Verdict | Merge SHA |
+|---|---|---|---|---|---|
+| T1 | `V2-RP-2` cache write-path | Persist W0-L3-conformant records into the C1 store via the supported API; fingerprint/expiry honored (the **Q10 cache-side expiry decision is made at T1's B.1 board and recorded here**); cache read-back for recommendations; SC-2/SC-9 re-asserted on the durable cache. | D (B.1+D.2+D.5) | — | — |
+| T2 | `V2-RP-4` cache/run-state hygiene | Extend redaction/secret-hygiene to the capability cache and run-state snapshots; no raw secrets or secret-bearing endpoints persisted; C1 integrity gates unweakened. | A + D (B.1+D.2+D.5) | — | — |
+| T3 | `V2-I94` template-only | Handoff template: sibling-object hardening register + Phase-C refinement section; `check-handoff.sh` enforcement. Route-state carryover stays Wave 3. | light | — | — |
+
+Residual rows (Wave-1 should-fixes; fold into the owning slice, each with its
+negative fixture):
+
+| Residual | Owner | Verdict | Merge SHA |
+|---|---|---|---|
+| RP-4 `#api_key:` no-space comment-key + zero-width variant | T2 | — | — |
+| `cli-probe.sh` GNU-timeout process-group-blind fallback | T2 or micro-fix (`cli-probe.sh` scope-add owner) | — | — |
+| I91 multi-line shell-string / JS-template-literal tokenization | I91 follow-up (verifier-behavior review) | — | — |
+| C1 raw-`sqlite3.connect` bypass | **deferred hardening** — spine off-limits until C3; guarded by the `V2-I125` convention; any clean non-spine mitigation routes through the Meta Orchestrator | — | — |
+
+## Deferred-spec register (S1–S5)
+
+Pre-registered per `docs/v2/v2-addendum-1-post-wave-1.md` §8. Each spec must
+freeze **before** the board that consumes it convenes; authoring a consuming
+slice without its frozen spec is a `spec-defect` halt.
+
+| Spec | Covers | Authored | Consuming board |
+|---|---|---|---|
+| S1 `docs/v2/specs/v2-wave3-run-state-recovery-and-retrieval-spec.md` | crash/partial-state + forced-cancel semantics; `verify-all` posture over a partial-state store; receipt→attempt-chain retrieval contract | Wave-3 kickoff, before C3 branches | Board A (C3) |
+| S2 `docs/v2/specs/v2-wave3-dispatch-failure-policy-and-certifying-fallback-spec.md` | Q9 failure policies; #122 watchdog state semantics; #124 died/recovered recipe (v1.8 provider-limited substrate); the full certifying-fallback operator-approval flow (addendum §5) | Wave-3 kickoff, before RP-3 B.1 | Board C (RP-3) |
+| S3 `docs/v2/specs/v2-wave3-execution-risk-policy-schema-spec.md` | execution-risk policy schema body for the addendum §4.1 home ruling; §11.9 invariant walk | Wave 3 (RP-3 consumes) | schema review + Board-C invariant walk |
+| S4 `docs/v2/specs/v2-wave4-vsm-transition-table-spec.md` | formal state×event→state table over the ten-state vocabulary; guard predicates; re-entrance rules; halt-reason vocabulary; input to the Q6 ownership ruling | before Wave-4 / LCP work opens | docs+schema review; C4/LCP consume |
+| S5 `docs/v2/specs/v2-wave4-sc4-shadow-equivalence-protocol-spec.md` | SC-4 "==" definition; fixture-corpus composition; divergence classification (addendum §6) | before C4 branches | **blocking input to Board E / C4** |
 
 ## Dependency Lanes
 
@@ -335,6 +405,11 @@ scope. `V2-I94` should be split: the template-only extension can proceed early,
 but any route-resolution carryover must wait for `V2-RP-3` and `V2-C1`.
 
 ## Recommended Next Batches
+
+> **Superseded note (2026-07-01).** Batches 1–2 below are historical planning
+> guidance and are largely complete via Waves 0–1 (PR #118); the wave structure
+> above + `docs/v2/trackers/v2-execution-plan.md` are the operative sequencing.
+> Batch 3 remains directionally accurate for Wave 3.
 
 ### Batch 1: Low-Coupling Work
 

@@ -20,6 +20,8 @@ canonical_sources:
 # llm-dev-framework v2 Proposal
 
 > **Status banner.** This is a proposal. It commits no engine and no FSM-engine wire/transport protocol (framework-local state schemas are in scope), and it leaves strict-P3's acceptance predicate and evidence meaning unchanged (dispatcher/verifier/state-storage implementations may change). v2 changes how state is **held**, never what strict-P3 **means**. One-liner: **"v2 names the state; v1 already proved the evidence."**
+>
+> **Amended by** `docs/v2/v2-addendum-1-post-wave-1.md` (2026-07-01); §15 Q8 is resolved there and Q6/Q9/Q10 are assigned owners. The body below is byte-stable.
 
 ## Table of contents
 
