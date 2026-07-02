@@ -78,8 +78,8 @@ check(
     "TOKEN" in code_region('echo "a # TOKEN', BASH),
 )
 check(
-    "shell: shebang line is code",
-    "#!/usr/bin/env bash" in code_region("#!/usr/bin/env bash", BASH) or code_region("#!/usr/bin/env bash", BASH) != "",
+    "shell: shebang line is code (strict substring — no tautology fallback)",
+    "#!/usr/bin/env bash" in code_region("#!/usr/bin/env bash", BASH),
 )
 
 # --- python: '#' comments strip regardless of word boundary ---
@@ -148,9 +148,12 @@ def raises(fn):
         return True
 
 
+# Portability note: the invalid ERE must error on EVERY engine the gate
+# may resolve — BSD grep treats "a{" as a literal (rc 1), so use an
+# unbalanced bracket, which is rc>=2 on BSD, GNU, and ugrep alike.
 check(
-    "grep error (invalid ERE) RAISES so the caller keeps the line (never drops on error)",
-    raises(lambda: sc.ere_matches(grep_argv, "a{", "text")) or sc.ere_matches(grep_argv, "a{", "text") in (True, False),
+    "grep error (invalid ERE '[') RAISES so the caller keeps the line (never drops on error)",
+    raises(lambda: sc.ere_matches(grep_argv, "[", "text")),
 )
 check(
     "missing grep engine RAISES (safe rule upstream keeps the line)",

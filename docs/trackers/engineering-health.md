@@ -10,12 +10,12 @@ only"); fold-in items ride the owning v2 slice's scope-lock.
 |---|---|---|---|---|---|
 | EH-1 route_trust derivation pins | `examples/route-trust-derivation-fixture.py` + registration | strict-P3-capable board | NOW; RP-3 entry criterion | authored (38 pins green) — board pending | PR #132; issue #133 |
 | EH-2 route_attestation pins | `examples/route-attestation-profile-fixture.py` + registration | strict-P3-capable board | NOW; RP-3 entry criterion | authored (32 pins green) — board pending | PR #132; issue #134 |
-| EH-3 route_redaction depth audit | gap pins inside RP-4 validation expectations | rides RP-4 board | fold-in → Wave-2 T2 | registered on the v2 tracker row | — |
-| EH-4 run_state_store gate-edge pins | C1-fixture extension + raw-connect closure pin | rides Wave-2 T1 board | fold-in → Wave-2 T1 | registered on the v2 tracker row | — |
+| EH-3 route_redaction depth audit | gap pins inside RP-4 validation expectations | rides RP-4 board | fold-in → Wave-2 T2 | canonical status: v2 tracker **Wave-2 T2 (`V2-RP-4`) row** — no status kept here | — |
+| EH-4 run_state_store gate-edge pins | C1-fixture extension + raw-connect closure pin | rides Wave-2 T1 board | fold-in → Wave-2 T1 | canonical status: v2 tracker **Wave-2 T1 (`V2-RP-2` cache) row** — no status kept here | — |
 | EH-5 strip_comments pins | direct-import fixture + registration | lifecycle (light) | NOW | authored (30 pins green) — review pending | PR #132; issue #135 |
 | EH-6 duplication drift-pins | drift-extraction fixture + registration | fixture review | NOW | authored (green) — review pending | PR #132; issue #136 |
 | EH-7 common.sh + frontmatter.py | additive `_lib` helpers + own fixture + doctrine | docs/schema + fixture review | NOW (creation) | authored (21 pins green) — review pending | PR #132; issue #137 |
-| EH-8 _lib I/O hardening | exceptions-not-exits; I/O try/except | lifecycle board | fold-in → RP-3 + Wave-2 T1 | registered on the v2 tracker rows | — |
+| EH-8 _lib I/O hardening | exceptions-not-exits; I/O try/except | lifecycle board | fold-in → RP-3 + Wave-2 T1 | canonical status: v2 tracker **`V2-RP-3` + Wave-2 T1 rows** — no status kept here | — |
 | EH-9 dispatch producer-path fixture | fake-CLI end-to-end receipt-append fixture | fixture review (no wrapper hook needed) | gap-analysis then one small fixture | **spike done — ZERO-EDIT-FEASIBLE; see below** | spike 2026-07-01; issue #138 |
 | EH-10 God-file decomposition | one extraction per touching slice | rides RP-3/C3 boards | opportunistic | standing checklist on Wave-3 rows | — |
 | EH-11 capability-assess split | I/O-vs-scoring module split | rides owning slice | conditional fold-in | deferred | — |
