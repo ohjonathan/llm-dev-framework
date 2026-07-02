@@ -60,16 +60,17 @@ complementary layers of one thesis, not competitors:
 
 - `V2-LCP` (`docs/v2/loop-engineering-control-plane-proposal.md`) — the FSM
   **runtime**: guard registry, controller decisions, execution ledger, replay.
-- `V2-FSM-GOV` / PR #74
-  (`docs/proposals/policy-sovereign-fsm-governance-proposal.md`) — the FSM
-  **governance**: T0-T4 autonomy tiers, process-vs-evidence sovereignty,
-  downgrade discipline.
+- `V2-FSM-GOV` / [PR #74](https://github.com/ohjonathan/llm-dev-framework/pull/74)
+  — the FSM **governance**: T0-T4 autonomy tiers, process-vs-evidence
+  sovereignty, downgrade discipline. (Proposal doc
+  `docs/proposals/policy-sovereign-fsm-governance-proposal.md` lands on #74's
+  merge; it is not yet on `main`.)
 
-Both depend on the durable-state spine (`V2-C1`->`V2-C4`) existing, so neither
-can be implemented before Wave 4. **Consolidating them into one canonical FSM
-narrative is intentionally deferred until the spine is built** — do not open an
-FSM-consolidation workstream before then. Neither proposal weakens strict-P3,
-D.5/D.6, or merge authority.
+`V2-LCP` depends on the `C1`-`C3` state core; `V2-FSM-GOV` additionally on `C4`
+(shadow-equivalence / replay). Both are post-spine backlog, so **consolidating
+them into one canonical FSM narrative is intentionally deferred until the spine
+is built (through Wave 4)** — do not open an FSM-consolidation workstream before
+then. Neither proposal weakens strict-P3, D.5/D.6, or merge authority.
 
 ## Preserved Invariants
 
@@ -112,7 +113,7 @@ be complete.
 | --- | --- | --- |
 | Proposal PR | `V2-I95` Artifact Library proposal. No GitHub issue exists yet; this docs-only proposal PR is the execution handle until a dedicated issue is filed. | `docs/v2/artifact-library-proposal.md`; this tracker |
 | Pending issue | `V2-LCP` Loop Engineering Control Plane / FSM Runtime umbrella registration (FSM **runtime** layer; complements `V2-FSM-GOV`/#74). | `docs/v2/loop-engineering-control-plane-proposal.md`; this tracker |
-| PR #74 (draft) | `V2-FSM-GOV` policy-sovereign FSM governance proposal (FSM **governance** layer; complements `V2-LCP`). | `docs/proposals/policy-sovereign-fsm-governance-proposal.md`; this tracker |
+| PR #74 (draft) | `V2-FSM-GOV` policy-sovereign FSM governance proposal (FSM **governance** layer; complements `V2-LCP`). | draft [PR #74](https://github.com/ohjonathan/llm-dev-framework/pull/74) (proposal doc `docs/proposals/policy-sovereign-fsm-governance-proposal.md` lands on merge — not yet on `main`); this tracker |
 | PR #103 | `V2-RP-1a` route-profile contract already completed before this rule. | `docs/v2/trackers/route-planner.md`; `docs/v2/route-planner-proposal.md` |
 | PR #113 | `V2-RP-2` advisory capability harness already completed before this rule; Wave-1 T7' still binds it to W0-L3. | D1 below + `V2-RP-2` row; W0-L3 canonical schema `manifest/capability-record.schema.yaml` |
 | #66 | `V2-I66` signed-provenance RFC and threat model. | `V2-I66` row; `docs/r28-r29-signed-provenance-design.md` |

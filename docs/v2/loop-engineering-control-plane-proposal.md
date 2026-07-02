@@ -8,7 +8,6 @@ date: 2026-07-01
 target_release: v2.0.0
 depends_on:
   - v2-master-proposal
-  - v2-implementation-tracker
   - v2-wave0-l1-run-state-contract-spec
   - v2-wave0-l2-coverage-state-contract-spec
 canonical_sources:
