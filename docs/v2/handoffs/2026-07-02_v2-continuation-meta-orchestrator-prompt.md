@@ -131,10 +131,14 @@ the read-only `shadow_projection()`; no comparison harness exists). Then
 author the Wave-4 orchestrator prompt (M-A2) and route C4 execution. C5 stays
 deferred behind Board-E sign-off — never pre-bless.
 
-**Move 6 — post-spine backlog (design-first).** V2-I126 (author-side
+**Move 6 — post-spine backlog (design-first).** "Spine built" is defined
+precisely — **C1 merged (done, PR #118) AND C3 merged AND C4 passed its
+Board-E gate** — not any earlier milestone (V2-C2 being merged does NOT make
+the spine complete). Then: V2-I126 (author-side
 adversarial pass: strict-P3-capable board, additive-gate-only framing, never
 light-track), V2-I95 Artifact Library, V2-LCP + V2-FSM-GOV consolidation
-(intentionally deferred until the spine is built — do not open earlier), #66
+(intentionally deferred until the spine is built as defined above — do not
+open earlier), #66
 implementation (remains design-only unless the maintainer authorizes the
 signing path; Section P9 verbatim).
 
@@ -206,8 +210,11 @@ run-state become receipt evidence; (3) restamping/re-tiering any historical
 receipt; (4) a certifying fallback crossing family/provider/tier without the
 S2 operator-approval flow; (5) merge authorization of any kind (user-only);
 (6) a consuming board scheduled before its S-spec is frozen (`spec-defect`);
-(7) scope-violation attempts on #121–#126 inside a wave, or any pickup of
-V2-I126 outside a strict-P3-capable design-first track; (8) frozen-contract
+(7) scope-violation attempts on #121–#126 inside a wave whose scope-lock
+excludes them, and any **governance-tier mismatch**: light-track pickup of
+#126, or running any of #121–#125 below its declared tier (each backlog row's
+tier in the implementation tracker is binding — e.g. #125 requires the
+verifier-behavior board with the mechanical lint, never docs-only); (8) frozen-contract
 edits (byte-stable W0-L1..L5); (9) circuit breaker: 3 halts on the same
 `(deliverable, phase, role, family)` tuple. These are stop-only regardless of
 how healthy the CLIs are.
