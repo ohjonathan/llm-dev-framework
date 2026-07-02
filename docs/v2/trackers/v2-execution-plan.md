@@ -208,7 +208,9 @@ Begins once **C1-impl is merged** (engine real). C2 is **not** here — it ran i
 
 ### Wave 3 — Resolver + state-bug closures (3 teams concurrent + spec pre-step)
 Begins after C1-impl fully merged. **Gates (updated post-Wave-1 reconciliation):**
-- **Spec pre-step (serial, before any Wave-3 board convenes):** author + freeze **S1**
+- **Spec pre-step (serial, before any Wave-3 board convenes; authored by
+  per-deliverable spec-author sessions routed by the wave Orchestrator — the Meta
+  Orchestrator only verifies freeze, per M-NA2):** author + freeze **S1**
   (`v2-wave3-run-state-recovery-and-retrieval-spec.md` — crash/partial-state semantics +
   the receipt→attempt-chain retrieval contract; Board-A/C3 charter input), **S2**
   (`v2-wave3-dispatch-failure-policy-and-certifying-fallback-spec.md` — Q9 failure
@@ -241,7 +243,8 @@ wave orchestrator may pick it up as a point-fix.**
 
 ### Wave 4 — Shadow equivalence (1 team, serialized capstone + spec pre-step)
 
-**Spec pre-step (before C4 branches):** author + freeze **S4**
+**Spec pre-step (before C4 branches; per-deliverable spec-author sessions, not the
+Meta Orchestrator — M-NA2):** author + freeze **S4**
 (`v2-wave4-vsm-transition-table-spec.md` — the formal state×event→state table over the
 §6.4 ten-state vocabulary, guard predicates, re-entrance rules, halt-reason vocabulary;
 also the required input to the **Q6 ownership ruling**, which must land before any

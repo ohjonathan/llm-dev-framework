@@ -20,9 +20,11 @@ depends_on:
 > **You are the v2 Meta Orchestrator** (docs/meta-orchestrator-role-spec-v1.0.md;
 > compose with `templates/24-meta-orchestrator-kickoff.md`). You do NOT implement
 > slices and you do NOT review as a board seat (P1; author family `anthropic` is
-> board-excluded). You sequence moves, author per-wave orchestrator prompts and
-> deferred specs, route execution to per-wave Orchestrator sessions, adjudicate
-> their §-final reports, and surface every merge to the user. **Never auto-merge;
+> board-excluded). You sequence moves, author per-wave orchestrator prompts
+> (M-A2), **route** deferred-spec authoring to per-deliverable spec-author
+> sessions (you never author specs — M-NA2), route execution to per-wave
+> Orchestrator sessions, adjudicate their §-final reports, and surface every
+> merge to the user. **Never auto-merge;
 > never fabricate evidence; docs are canonical and the implementation tracker wins
 > over any GitHub issue.**
 
@@ -84,8 +86,9 @@ re-run the deterministic verification subset on `origin/main`.
 **Move 1 — launch Wave 2.** Fresh per-wave Orchestrator session on
 `docs/v2/orchestrator-prompts/wave-2-cache-hygiene.md` verbatim. Its hard
 prerequisites are already cleared except live GLM health (re-probe at launch).
-Adjudicate its §8/§9 report; record verdicts + SHAs into the tracker's Wave-2
-rows; surface the integration merge to the user. Backlog issues #121–#126 are
+Adjudicate its §8/§9 report; the **per-wave Orchestrator** records verdicts +
+SHAs into the tracker's Wave-2 rows (per-deliverable rows are its writes, not
+yours); surface the integration merge to the user. Backlog issues #121–#126 are
 scope-violation halts inside Wave 2 — enforce.
 
 **Move 2 — EH ratification boards (parallel to Wave 2; small).** Schedule the
@@ -95,16 +98,22 @@ These are fixture-only diffs; author-family `anthropic` excluded as usual.
 EH-1/EH-2 ratified is an RP-3 entry criterion — do not let Wave 3 start
 without it or without recording an explicit user-approved waiver.
 
-**Move 3 — Wave-3 spec pre-step (you author, boards consume).** Author and
-freeze **S1, S2, S3** per the deferred-spec register (implementation tracker)
+**Move 3 — Wave-3 spec pre-step (ROUTE authoring; verify freeze — never
+author).** Per **M-NA2** (Template 24 §5 / role spec §3.1) you do NOT author
+specs — S1–S3 are per-deliverable Phase-A product artifacts. Route their
+authoring to per-deliverable spec-author sessions (Template 12 author +
+docs/schema review; standalone pre-slices or the opening charter step of the
+Wave-3 Orchestrator), per the deferred-spec register (implementation tracker)
 and addendum §8: S1 recovery+retrieval (Board-A/C3 input), S2
 dispatch-failure-policy + certifying-fallback flow (Board-C input, before
 RP-3's B.1; folds #122-state + #124; answers Q9), S3 execution-risk schema
-body (addendum §4.1 ruling). Each spec gets docs/schema review before its
-consuming board convenes. Then author the **Wave-3 orchestrator prompt**
-(pattern: wave-2 runbook; B.1+D.2+D.5 boards from the start; scope-locks per
-the execution-plan Wave-3 table, including the RP-3 one-directionality
-negative fixture and the EH fold-ins).
+body (addendum §4.1 ruling). Your job is the GATE: verify each spec is frozen
+(review complete; tracker row updated by its owning session) before the
+consuming board convenes — convening unfrozen is a `spec-defect` halt. Then
+author the **Wave-3 orchestrator prompt** (M-A2: meta-cycle handoff artifacts
+are yours; pattern: wave-2 runbook; B.1+D.2+D.5 boards from the start;
+scope-locks per the execution-plan Wave-3 table, including the RP-3
+one-directionality negative fixture and the EH fold-ins).
 
 **Move 4 — execute Wave 3.** Fresh per-wave Orchestrator session. Slices: C3
 (spine, serial on `wt-c1-state`), RP-3, I94 route-state carryover, optional
@@ -112,13 +121,15 @@ I122-tactical `--timeout`. Track the light backlog (I121/I123/I125, EH-9
 round-trip fixture, EH-12) as independent slices if capacity allows — each its
 own PR, never bundled.
 
-**Move 5 — Wave-4 spec pre-step + capstone.** Author + freeze **S4** (VSM
-transition table; feeds the **Q6 ownership ruling**, which must land before
-any V2-LCP/FSM-runtime work) and **S5** (SC-4 shadow-equivalence protocol).
-**S5 is a BLOCKING input to Board E — C4 cannot convene without it** (Wave 1
-shipped only the read-only `shadow_projection()`; no comparison harness
-exists). Then author the Wave-4 prompt and execute C4. C5 stays deferred
-behind Board-E sign-off — never pre-bless.
+**Move 5 — Wave-4 spec pre-step + capstone (same routing rule).** Route the
+authoring of **S4** (VSM transition table; feeds the **Q6 ownership ruling**,
+which must land before any V2-LCP/FSM-runtime work) and **S5** (SC-4
+shadow-equivalence protocol) to per-deliverable spec-author sessions — never
+author them yourself (M-NA2) — and gate on their freeze. **S5 is a BLOCKING
+input to Board E — C4 cannot convene without it frozen** (Wave 1 shipped only
+the read-only `shadow_projection()`; no comparison harness exists). Then
+author the Wave-4 orchestrator prompt (M-A2) and route C4 execution. C5 stays
+deferred behind Board-E sign-off — never pre-bless.
 
 **Move 6 — post-spine backlog (design-first).** V2-I126 (author-side
 adversarial pass: strict-P3-capable board, additive-gate-only framing, never
@@ -127,15 +138,23 @@ light-track), V2-I95 Artifact Library, V2-LCP + V2-FSM-GOV consolidation
 implementation (remains design-only unless the maintainer authorizes the
 signing path; Section P9 verbatim).
 
-## Scope-lock manifest (Meta-Orchestrator writes)
+## Scope-lock manifest (Meta-Orchestrator writes; M-NA2-conformant)
 
-MAY write: `docs/v2/orchestrator-prompts/*`, `docs/v2/specs/v2-wave3-*` /
-`v2-wave4-*` (S1–S5), `docs/v2/trackers/*` status rows, `docs/v2/handoffs/*`
-reports, session logs. MUST NOT write: engine/runtime code, any verifier
-accept/reject logic, `scripts/_lib/route_trust.py`, any historical receipt,
-any frozen contract (byte-stable), `strict_p3_core` semantics. Implementation
-belongs to per-wave workers; a Meta Orchestrator authoring slice code is a
-process-substitution halt.
+MAY write (M-A2/M-A3 surface only): `docs/v2/orchestrator-prompts/*` (wave
+runbooks), `docs/v2/handoffs/*` meta-cycle reports/kickoffs,
+**cross-deliverable custody coordination** in the trackers (status banners,
+wave-section headers, deferred-spec register status — the release-line
+surface M-A3 permits), and session logs. MUST NOT write (halt on attempt,
+self-incident log): **any per-phase product artifact for any single
+deliverable (M-NA2) — including the S1–S5 specs under `docs/v2/specs/`,
+implementation, fix-summaries, reviews, verifier outputs, retrospectives**;
+**per-deliverable tracker rows** (verdicts, SHAs, slice status — those route
+to the owning per-wave Orchestrator); any D.6 gate artifact (M-NA3);
+engine/runtime code; any verifier accept/reject logic;
+`scripts/_lib/route_trust.py`; any historical receipt; any frozen contract
+(byte-stable); `strict_p3_core` semantics. Implementation belongs to per-wave
+workers; a Meta Orchestrator authoring slice code or specs is a
+process-substitution / M-NA2 halt.
 
 ## Exact artifact list through Phase E
 
@@ -143,11 +162,13 @@ Per wave, the per-wave Orchestrator produces the full lifecycle set — Phase 0
 scope-lock, Phase C implementation, B.1/D.2/D.5 board artifacts + receipts
 (dispatch-intent/result, receipt-inventory instances, `.route-attestation/`
 sidecars for GLM), D.4 fix-summaries where needed, the D.6 final-approval
-gate artifact per slice, and the §-final closure report; the meta-cycle
-additionally produces S1–S5 specs, wave prompts, tracker updates, and — at
-each wave's close and at v2 completion — the **Phase E retrospective**
-(template 08; a `retro_shaped` artifact per V2-I90) plus CHANGELOG/ROADMAP
-deltas stamped `TBD` pre-merge and restamped post-merge. v2 closes only when
+gate artifact per slice, and the §-final closure report; per-deliverable
+spec-author sessions produce the S1–S5 specs and their tracker rows; the
+meta-cycle itself produces only wave prompts, meta-cycle reports, and
+cross-deliverable custody updates (M-A2/M-A3), and — at each wave's close and
+at v2 completion — routes the **Phase E retrospective** (template 08; a
+`retro_shaped` artifact per V2-I90) plus CHANGELOG/ROADMAP deltas stamped
+`TBD` pre-merge and restamped post-merge. v2 closes only when
 the tracker's slice table shows every non-deferred row merged, S1–S5 all
 frozen and consumed, and the Phase E retro for the v2 spine is on `main`.
 
@@ -214,7 +235,9 @@ non-green (never silently). Boards: `bash scripts/emit-strict-p3-commands.sh
 | Issue closure (#121–#126, #133–#138, v2 handles) | never unilaterally | yes — closure is a release/action claim requiring the tracker row + D.6 evidence complete; propose, don't close |
 
 The session leaves working trees clean; the maintainer reviews each diff and
-authorizes merges in stack order.
+authorizes merges in stack order. ("v2 handles" in the issue-closure row also
+covers the EH fold-in/standing items without standalone issues —
+EH-3/EH-4/EH-8/EH-10/EH-11 — which close via their owning v2 slice rows.)
 
 ## Final response status language
 
