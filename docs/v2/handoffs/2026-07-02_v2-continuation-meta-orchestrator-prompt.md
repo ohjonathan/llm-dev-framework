@@ -31,7 +31,7 @@ depends_on:
 1. `git fetch origin` and confirm which of these merged to `origin/main`, in
    order: **PR #130** (post-Wave-1 reconciliation + Addendum 1) → **PR #131**
    (engineering-health registration) → **PR #132** (EH NOW-fixtures) → **PR
-   #133-adjacent** (this continuation-plan PR). They are STACKED in that order.
+   #139** (this continuation plan). They are STACKED in that order.
    Any unmerged prefix = surface to the user for merge authorization first;
    do not start Wave 2 until at least #130 is on `origin/main` (the Wave-2
    runbook's done-criteria write to tracker rows #130 creates).
