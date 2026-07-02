@@ -36,6 +36,12 @@ logs.
   — the adopter-facing migration story: disjoint id spaces, no back-migration,
   no restamping; upgrading = install the store and start minting; verifiers
   assert coexistence, never equivalence.
+- [**v2 continuation meta-orchestrator prompt**](handoffs/2026-07-02_v2-continuation-meta-orchestrator-prompt.md)
+  — seats a fresh Meta-Orchestrator session post-Wave-1: required start state
+  (stacked-PR merge order), the Move 0–6 sequence (Wave-2 launch → EH boards →
+  S1–S3 + Wave 3 → S4/S5 + Wave 4 → post-spine), scope-lock, and the full
+  strict/fallback/stop-only paths. Passes
+  `scripts/check-meta-orchestrator-handoff.sh` (9/9).
 - [Artifact Library proposal](artifact-library-proposal.md) — registers
   `V2-I95`, a non-gating adapter/user-surface slice for reusable artifact
   accelerators such as PR descriptions, review comments, issue intake, and
