@@ -10,7 +10,8 @@ already touches them. verify-frontmatter.sh's awk stays — it IS the
 frontmatter verifier and is self-contained.
 
 Intentionally stdlib+pyyaml only (pyyaml is a hard framework
-requirement). Fail-closed: malformed or absent frontmatter returns
+requirement; it is imported LAZILY inside ``load_frontmatter`` so
+``extract_frontmatter_text`` stays importable with zero dependencies). Fail-closed: malformed or absent frontmatter returns
 None / exits 1 — callers decide whether that is an error.
 """
 

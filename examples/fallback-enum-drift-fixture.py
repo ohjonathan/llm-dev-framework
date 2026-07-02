@@ -47,7 +47,9 @@ def extract_set(path, marker):
     if brace < 0:
         return None
     depth = 0
-    for i in range(brace, min(len(text), brace + 4000)):
+    # Scan to end of file — a fixed window would silently truncate a
+    # future enlarged enum and fail with a misleading "enum not found".
+    for i in range(brace, len(text)):
         if text[i] == "{":
             depth += 1
         elif text[i] == "}":
