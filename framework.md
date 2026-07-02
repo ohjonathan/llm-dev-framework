@@ -1231,6 +1231,17 @@ migrate opportunistically: each future fix touching one moves the
 touched logic to `_lib` in the same deliverable, with the fixture
 suite as the equivalence proof — no big-bang rewrites.
 
+**Shared shell/frontmatter helpers (engineering-health).** The same
+forward-only rule applies to the shared shell helpers
+(`scripts/_lib/common.sh`: dir anchoring, `die`, `require_cmd` with
+the exit-2 skip convention) and the frontmatter helper
+(`scripts/_lib/frontmatter.py`), registered by the
+engineering-health workstream (`docs/engineering-health-proposal.md`,
+EH-7): NEW scripts use them from day one; existing scripts migrate
+ONLY when a deliverable already touches that code region — bulk
+migration churns byte-pinned fixture suites for zero behavior gain
+and is explicitly forbidden (EH-13).
+
 ## Industrialized adopter surface (v1.5.0+)
 
 v1.5.0 ships a canonical adopter-side public interface so any repo
