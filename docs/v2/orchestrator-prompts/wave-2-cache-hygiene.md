@@ -72,13 +72,15 @@ run-state. Mode label: `framework lifecycle`.
 `docs/v2/v2-proposal.md` §5 (capability records, the firewall) + §11 (invariants) + §13 (SC-1..SC-9);
 the merged contracts (`manifest/capability-record.schema.yaml` W0-L3, `manifest/run-state.schema.yaml`
 + `run-state.ddl.sql` C1); `docs/v2/orchestrator-prompts/wave-1-build.md` §4/§7 (board mechanics +
-halt vocab, reused below).
+halt vocab, reused below). The §8 per-slice verdicts + merge SHAs land in the tracker's
+**"Wave 2 — rows"** (`docs/v2/trackers/implementation.md`), which also registers the post-proposal
+backlog (`docs/v2/v2-addendum-1-post-wave-1.md`).
 
 ### 1. The three teams (+ residual cleanup)
 
 | Team | Slice | Worktree / branch | Sole-writer file(s) | Review |
 |---|---|---|---|---|
-| **T1** | **V2-RP-2 cache write-path** — persist the **W0-L3-conformant** capability records (from Wave-1 T7′) into the durable **C1 store** via the supported store API; honor fingerprint/expiry; the cache is read-back-able for recommendations. Probe logic + role recs already shipped (#113/T7′) — **do NOT re-author them.** | `wt-rp2-capability` / `v2/w2-rp2-cache` (fresh from main) | capability-cache write path + cache fixtures (reads the C1 store contract; never writes the receipt inventory) | **Board D** (B.1+D.2+D.5) |
+| **T1** | **V2-RP-2 cache write-path** — persist the **W0-L3-conformant** capability records (from Wave-1 T7′) into the durable **C1 store** via the supported store API; honor fingerprint/expiry (the **cache-side Q10 expiry semantics are decided at this slice's B.1 design board and recorded to the tracker's Wave-2 rows** — addendum-1 §3); the cache is read-back-able for recommendations. Probe logic + role recs already shipped (#113/T7′) — **do NOT re-author them.** | `wt-rp2-capability` / `v2/w2-rp2-cache` (fresh from main) | capability-cache write path + cache fixtures (reads the C1 store contract; never writes the receipt inventory) | **Board D** (B.1+D.2+D.5) |
 | **T2** | **V2-RP-4 cache/run-state secret hygiene** — extend redaction/secret-hygiene (profile-hygiene landed W1) to the **capability cache** AND **run-state snapshots**; no raw secrets / secret-bearing endpoints persisted. | `wt-rp4-hygiene` / `v2/w2-rp4-hygiene` (fresh from main) | `scripts/_lib/route_redaction.py` + cache/run-state redaction fixtures | **Board A** (run-state hygiene) + **Board D** (cache hygiene) |
 | **T3** | **V2-I94 template-only** — handoff-template change: sibling-object hardening register + Phase-C refinement section (the **route-state carryover is Wave 3**, depends on RP-3/C1). | `wt-i94-template` / `v2/w2-i94-template` (fresh from main) | handoff templates + `scripts/check-handoff.sh` | **light** (template) |
 
@@ -106,6 +108,8 @@ Single-writer per slice. **Forbidden for every team (halt `scope-violation`):**
 - Another team's sole-writer file; the **`wt-c1-state` spine** (reserved for C3/Wave 3).
 - Engine-consuming Wave-3 work: **RP-3 resolver, C3 state-bug closures, I94 route-state carryover**
   are **Wave 3** — starting any is a scope-violation halt.
+- **Backlog issues #121–#126** are registered v2 backlog (tracker rows + `v2-addendum-1` §7 map),
+  **NOT Wave-2 scope** — picking any up is a scope-violation halt.
 
 ### 3. Execution model — PIPELINE (no spine slice this wave)
 

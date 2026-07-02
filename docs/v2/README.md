@@ -25,6 +25,17 @@ logs.
   (multi-connector/model support, FSM-adoption readiness, and the full open-issue
   backlog) while preserving every v1 invariant. Sits above the route-planner
   pillar below, which it absorbs and restates.
+- [**v2 Addendum 1 — post-Wave-1 reconciliation**](v2-addendum-1-post-wave-1.md)
+  — the first amendment record (2026-07-01): fact record of what Waves 0–1
+  shipped, open-question dispositions (Q8 resolved; Q6/Q9/Q10 assigned), the
+  execution-risk policy home ruling, the certifying-fallback flow elements, the
+  SC-4 protocol question, the #121–#126 backlog map, the S1–S5 deferred-spec
+  register, and the residual register. Amends the proposal by addendum; the
+  certified body stays byte-stable.
+- [v1→v2 run-id coexistence spec](specs/v2-v1-to-v2-run-id-migration-spec.md)
+  — the adopter-facing migration story: disjoint id spaces, no back-migration,
+  no restamping; upgrading = install the store and start minting; verifiers
+  assert coexistence, never equivalence.
 - [Artifact Library proposal](artifact-library-proposal.md) — registers
   `V2-I95`, a non-gating adapter/user-surface slice for reusable artifact
   accelerators such as PR descriptions, review comments, issue intake, and
