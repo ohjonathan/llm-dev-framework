@@ -128,8 +128,8 @@ required_dispatch_bundles:
   intent_path: review-board/v2-wave2-RP4-B.1-dispatch-intent.yaml
   result_path: review-board/v2-wave2-RP4-B.1-dispatch-result.yaml
 - phase: D.2
-  intent_path: review-board/v2-wave2-RP4-dispatch-intent.yaml
-  result_path: review-board/v2-wave2-RP4-dispatch-result.yaml
+  intent_path: review-board/v2-wave2-RP4-D.2-dispatch-intent.yaml
+  result_path: review-board/v2-wave2-RP4-D.2-dispatch-result.yaml
 - phase: D.5
   intent_path: review-board/v2-wave2-RP4-D.5-dispatch-intent.yaml
   result_path: review-board/v2-wave2-RP4-D.5-dispatch-result.yaml
