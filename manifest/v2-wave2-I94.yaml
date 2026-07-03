@@ -1,0 +1,137 @@
+manifest_version: 1.14.0
+id: v2-wave2-i94
+slug: v2-wave2-i94
+summary: 'v2 Wave 2 slice T3 (V2-I94 template-only): extend the phase-dispatch
+  handoff template (Template 02) with a sibling-object hardening register and a
+  Phase-C refinement section — the two kinds of selection state #94 identified as
+  silently dropped across slice handoffs — and make scripts/check-handoff.sh
+  ENFORCE both sections (a handoff missing either fails closed via the new
+  --handoff-doc Check E). Template + check-handoff.sh only. The route-state
+  carryover half of #94 is Wave 3 and is out of scope. Light review track;
+  still clears D.6.'
+owners:
+- Jonathan Oh
+scope:
+  allowed_paths:
+  - templates/02-phase-dispatch-handoff.md
+  - scripts/check-handoff.sh
+  - manifest/v2-wave2-I94.yaml
+  allowed_path_patterns:
+  - examples/v2-wave2-i94-*
+  - review-board/v2-wave2-I94*
+  - review-board/.prompts/v2-wave2-I94*
+  forbidden_paths:
+  - docs/logs/
+  - scripts/_lib/route_trust.py
+  - scripts/_lib/run_state_store.py
+  - scripts/_lib/route_redaction.py
+  - scripts/model-capability-assess.py
+  - scripts/verify-capability.sh
+  forbidden_symbols: []
+  cardinality_assertions:
+  - name: sibling-object hardening register section present in the handoff template
+    command: grep -ciE '^\s{0,3}#{2,4}\s+.*sibling-object hardening register' templates/02-phase-dispatch-handoff.md
+    expect: gte:1
+  - name: Phase-C refinement section present in the handoff template
+    command: grep -ciE '^\s{0,3}#{2,4}\s+.*phase-c refinement section' templates/02-phase-dispatch-handoff.md
+    expect: gte:1
+  - name: check-handoff.sh enforces a compliant handoff (exit 0)
+    command: bash scripts/check-handoff.sh --manifest manifest/v2-wave2-I94.yaml --handoff-doc examples/v2-wave2-i94-compliant-handoff.md
+    expect: exit-0
+  - name: check-handoff.sh fails closed on a handoff missing a required section (exit nonzero)
+    command: bash scripts/check-handoff.sh --manifest manifest/v2-wave2-I94.yaml --handoff-doc examples/v2-wave2-i94-noncompliant-handoff.md
+    expect: exit-nonzero
+  - name: route-state carryover NOT implemented (Wave 3 scope-lock; ignores explanatory comments)
+    command: grep -vE '^\s*#' scripts/check-handoff.sh | grep -cE 'route_resolution|route_trust|run_state_store' || true
+    expect: eq:0
+artifacts:
+  spec: docs/v2/v2-proposal.md
+  family_verdict: review-board/v2-wave2-I94-<phase>-<family>-<role>.md
+  canonical_verdict: review-board/v2-wave2-I94-<phase>-verdict.md
+  fix_summary: review-board/v2-wave2-I94-D.4-fix-summary.md
+  final_approval: review-board/v2-wave2-I94-final-approval.md
+  retro: docs/v2/retros/v2-wave2-i94-retro.md
+model_assignments:
+- phase: C
+  assignments:
+    claude-opus: implementation-author
+- phase: D.2
+  assignments:
+    codex: peer
+- phase: D.6
+  assignments:
+    claude-opus: final-approval
+cli_capability_matrix:
+  claude-opus:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  codex:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+smoke_checks:
+- phase: C
+  checks:
+  - name: check-handoff.sh syntax is valid
+    command: bash -n scripts/check-handoff.sh
+    expect: exit-0
+  - name: V2-I94 enforcement fixture (compliant passes + non-compliant fails closed)
+    command: bash examples/v2-wave2-i94-check-handoff-fixture.sh
+    expect: exit-0
+- phase: D.2
+  checks:
+  - name: V2-I94 enforcement fixture (compliant passes + non-compliant fails closed)
+    command: bash examples/v2-wave2-i94-check-handoff-fixture.sh
+    expect: exit-0
+regression_guards: []
+gate_prerequisites:
+- id: G-test-1
+  category: test
+  description: 'V2-I94 enforcement fixture passes: compliant handoff accepted, non-compliant fails closed.'
+  verification:
+    command: bash examples/v2-wave2-i94-check-handoff-fixture.sh
+    expect: exit-0
+- id: G-scope-1
+  category: scope
+  description: 'Scope-lock intact: template carries both new sections; check-handoff.sh gains --handoff-doc Check E; no Wave-3 route-state code (comments excluded).'
+  verification:
+    command: 'test "$(grep -vE ''^\s*#'' scripts/check-handoff.sh | grep -cE ''route_resolution|route_trust|run_state_store'')" -eq 0 && echo ok'
+    expect: literal:ok
+- id: G-cardinality-1
+  category: cardinality
+  description: 'Both #94 template sections present (sibling-object hardening register + Phase-C refinement section).'
+  verification:
+    command: 'test "$(grep -ciE ''^\s{0,3}#{2,4}\s+.*sibling-object hardening register'' templates/02-phase-dispatch-handoff.md)" -ge 1 && test "$(grep -ciE ''^\s{0,3}#{2,4}\s+.*phase-c refinement section'' templates/02-phase-dispatch-handoff.md)" -ge 1 && echo ok'
+    expect: literal:ok
+- id: G-branch-1
+  category: branch
+  description: Branch is ahead of origin/main by at least 1 commit.
+  verification:
+    command: git rev-list --count origin/main..HEAD
+    expect: gte:1
+tracker:
+  path: docs/v2/trackers/implementation.md
+  columns:
+  - phase
+  - owner
+  - status
+  - artifact
+  - evidence
+  - timestamp
+branch_map:
+  default: v2/w2-i94-template
+references:
+- path: docs/v2/v2-proposal.md
+  version: '2026-06-22'
+  relevance: '§§7.4, 14 — #94 handoff-template change: sibling-object hardening register + Phase-C refinement section (route-state carryover is Wave 3).'
+- path: docs/v2/orchestrator-prompts/wave-2-cache-hygiene.md
+  version: '2026-07-02'
+  relevance: 'Wave 2 T3 scope: template-only, light review, still clears D.6.'
+sibling_deliverable_ids: []
+review_rounds: []
+self_review_caveats: []
+consolidation_mode: fast-path
+reviewer_family_substitutes: []
