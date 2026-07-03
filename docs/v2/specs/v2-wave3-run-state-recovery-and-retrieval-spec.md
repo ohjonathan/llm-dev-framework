@@ -4,7 +4,7 @@ deliverable_id: v2-wave3-s1-recovery-retrieval-spec
 role: spec-author
 family: anthropic
 version: 1.0
-status: draft
+status: active
 ---
 
 # Spec v1.0 — v2-wave3-s1-recovery-retrieval-spec
@@ -134,7 +134,7 @@ author them):**
 | Prerequisite | Where | Why S1 needs it |
 |---|---|---|
 | W0-L1 run-state contract | `docs/v2/specs/v2-wave0-l1-run-state-contract-spec.md`; `manifest/run-state.schema.yaml`; `manifest/run-state.ddl.sql` | The object model, FK spine, append-only ordering, event-type matrix, and the two-ledger wall the recovery classifier and retrieval read over. |
-| C1 run-state engine (merged) | `scripts/_lib/run_state_store.py`; `manifest/run-state.triggers.sql` | The gated read API — the public `events(run_id)` and `shadow_projection(run_id)` methods and the store's already-bound read-only SELECT accessor `_ro` (`run_state_store.py` binds `self._ro`, used for the by-hash `route_resolutions` lookup in §4.4) — plus the `attempts_no_update` immutability trigger and the CAS trigger that guarantees `next_sequence == count(committed events)` — the recovery anchor. |
+| C1 run-state engine (merged) | `scripts/_lib/run_state_store.py`; `manifest/run-state.triggers.sql` | The public read API — `events(run_id)` and `shadow_projection(run_id)` — that the classifier/retrieval consume unchanged; the store also has a **private** narrow read-only SELECT/PRAGMA primitive (`self._ro`) which is why S1 requires the implementing slice to establish **a supported read-only accessor** for the by-hash `route_resolutions` lookup rather than depending on that private name (§4.4 step 1). Plus the `attempts_no_update` immutability trigger and the CAS trigger that guarantees `next_sequence == count(committed events)` — the recovery anchor. |
 | W0-L4 receipt↔resolution binding | `docs/v2/specs/v2-wave0-l4-receipt-resolution-binding-spec.md`; `manifest/lifecycle-receipt-inventory.schema.yaml` | The receipt's `route_resolution_sha256` field — the retrieval contract's *entry key* — and the dangling-hash / no-restamp policy the retrieval must honor. |
 | Deferred-spec register row (S1) | `docs/v2/trackers/implementation.md` "Deferred-spec register (S1–S5)"; `docs/v2/v2-addendum-1-post-wave-1.md` §8 | S1's charter and freeze-before-consume ordering (freeze before C3 branches). |
 
@@ -222,14 +222,42 @@ recoverable and how, using only committed rows — never mutating anything.
 | Recovery state | Committed-ledger condition | Recoverable? | Recovery rule |
 |---|---|---|---|
 | `clean-terminal` | Last event is a run-terminal event (`run_completed`, `run_aborted`, or a run-scoped `cancelled`); every attempt under the run has an attempt-scoped terminal **event** (`attempt_succeeded` / `attempt_failed` / attempt-scoped `cancelled`) in `run_event_log`. | n/a (already done) | No action. The run is complete; readers consume it as-is. |
-| `recoverable-open` | No run-terminal event yet, and no attempt is mid-flight (every started attempt reached `attempt_succeeded` / `attempt_failed`, or none started since the last dispatch). | **Yes** | The runtime MAY resume by *appending new events* under the existing CAS discipline (next `sequence == next_sequence`). Recovery itself writes nothing. |
+| `recoverable-open` | No run-terminal event yet, and no attempt is mid-flight — every started attempt reached an attempt-scoped terminal **event** (`attempt_succeeded` / `attempt_failed` / attempt-scoped `cancelled`), or none started since the last dispatch. (This includes the **mid-cancel crash window**: a crash between §4.2 cancel steps 2 and 3 leaves every in-flight attempt already carrying its attempt-scoped `cancelled` event but the run's run-terminal event not yet appended — that store is `recoverable-open`, not quarantined.) | **Yes** | The runtime MAY resume by *appending new events* under the existing CAS discipline (next `sequence == next_sequence`) — e.g. re-drive step 3 to append the missing run-terminal event. Recovery itself writes nothing. |
 | `recoverable-interrupted-attempt` | An attempt has `attempt_started` (and possibly `attempt_submitted`) but **no** `attempt_succeeded` / `attempt_failed` / `cancelled`, and no run-terminal event. | **Yes** | The interrupted attempt is treated as **non-terminal-unknown**: the runtime MUST NOT restamp it. Forward progress mints a **NEW** `attempt_id` (retry/fallback) per the frozen "every resubmission is a new attempt" rule; the interrupted attempt remains a permanent, un-restamped record. |
-| `terminal-unrecoverable` | Structural corruption detected (sequence gap, FK break, matrix-field missing, `next_sequence` mismatch) OR a run-terminal event is present but attempts are internally inconsistent with it. | **No** | The run is **quarantined for operator inspection**, not auto-repaired. `verify-all` reports it (§4.3). Recovery writes nothing. |
+| `terminal-unrecoverable` | Structural corruption detected (any one of: a `UNIQUE(run_id, sequence)` gap or non-monotonic `sequence`; a broken FK spine row; an event-type required-field-matrix violation; `next_sequence != count(committed events for the run)`) **OR** the run is **internally inconsistent** in the specific, enumerated sense that a run-terminal event (`run_completed` / `run_aborted` / run-scoped `cancelled`) is present **yet** at least one attempt under that run has **no** attempt-scoped terminal event (`attempt_succeeded` / `attempt_failed` / attempt-scoped `cancelled`) — i.e. the run claims to be done while an attempt it owns is still non-terminal in the ledger. (This condition is deliberately narrow: a store with attempt-terminal events but **no** run-terminal event is NOT internally inconsistent — it is the `recoverable-open` mid-cancel window above; only the presence of a run-terminal event **over** a still-open attempt is inconsistent.) | **No** | The run is **quarantined for operator inspection**, not auto-repaired. `verify-all` reports it (§4.3). Recovery writes nothing. |
+
+**Enum totality (every reachable run/attempt state matches exactly one row).**
+The four classifications above are **total and mutually exclusive** over any
+structurally-valid committed store, when read attempt-terminality-from-the-event-
+ledger:
+- A run with a run-terminal event **and** every attempt attempt-terminal →
+  `clean-terminal`.
+- A run with a run-terminal event but an attempt still non-terminal →
+  `terminal-unrecoverable` (the enumerated internal-inconsistency arm).
+- A run with **no** run-terminal event and **no** attempt mid-flight (every
+  started attempt reached `attempt_succeeded` / `attempt_failed` / attempt-scoped
+  `cancelled`) → `recoverable-open`. **The mid-cancel crash window (crash between
+  §4.2 steps 2 and 3) falls here** — attempts already carry attempt-scoped
+  `cancelled`, the run-terminal event is not yet appended — so it is
+  `recoverable-open`, NOT the fail-closed quarantine.
+- A run with **no** run-terminal event and **an attempt mid-flight**
+  (`attempt_started` / `attempt_submitted` with no attempt-terminal event) →
+  `recoverable-interrupted-attempt`.
+- Any structural break → `terminal-unrecoverable` (the corruption arm).
+
+No reachable state falls through to the fail-closed `terminal-unrecoverable`
+quarantine that a valid committed prefix should not — the mid-cancel window in
+particular is explicitly `recoverable-open` because attempt-scoped `cancelled` is
+counted as an attempt-terminal event in the `recoverable-open` condition above.
 
 **Observable acceptance criteria (§4.1):**
 - Over a store where the newest run's last event is `attempt_submitted` (no
   success/failure), classification is `recoverable-interrupted-attempt` and no
   row in the store is added, updated, or deleted by the classifier.
+- Over a store whose newest run's attempts have all reached attempt-scoped
+  `cancelled` but no run-terminal event has been appended (the mid-cancel crash
+  window), classification is `recoverable-open` — the run is re-drivable, NOT
+  quarantined — and the classifier mutates nothing.
 - Over a store whose newest run ends at `run_completed`, classification is
   `clean-terminal`.
 - Over a store with a deliberate `sequence` gap, classification is
@@ -278,11 +306,20 @@ append*, never a rewrite. In order:
 **Append-only discipline preserved.** No step deletes or updates a prior event
 or attempt row. The attempt's terminal outcome is recorded **as an
 attempt-scoped `cancelled` event appended to `run_event_log`** — the frozen
-engine never restamps `attempts.terminal_status` after INSERT, and the frozen
-triggers (`run-state.triggers.sql`: `attempts_no_update` / `attempts_no_delete`,
-`run_event_log` no-DELETE, `dispatches_no_update` / `dispatches_no_delete`)
-`RAISE(ABORT)` on any `UPDATE`/`DELETE` of `attempts`, `run_event_log`, or
-`route_resolutions`. Cancel therefore touches the attempt table not at all; it is
+engine never restamps `attempts.terminal_status` after INSERT, and the **full set
+of frozen append-only immutability triggers** in `run-state.triggers.sql`
+`RAISE(ABORT)` on any `UPDATE`/`DELETE` of the protected tables. That set is:
+- **Gate 1 — `route_resolutions` immutability:** `route_resolutions_no_update`,
+  `route_resolutions_no_delete` (write-once content-addressed record).
+- **Gate 2 — `run_event_log` append-only:** `run_event_log_no_update`,
+  `run_event_log_no_delete` (recorded events immutable).
+- **Attempts / dispatches immutability (GLM-004):** `attempts_no_update`,
+  `attempts_no_delete`, `dispatches_no_update`, `dispatches_no_delete`.
+
+(There are additionally the blob-`no_tier` / object-only guards and the CAS
+`run_event_log_cas_sequence` trigger; they enforce the two-ledger wall and gap-
+free ordering but are not part of the UPDATE/DELETE-immutability set cited here.)
+Cancel therefore touches the attempt and resolution tables not at all; it is
 purely a forward append to the event ledger. The cancel sequence claims the next
 monotonic `sequence` values under CAS; a concurrent appender losing CAS is the
 existing fail-closed path.
@@ -312,6 +349,11 @@ existing fail-closed path.
   the frozen append-only triggers (`attempts_no_update` / `attempts_no_delete`);
   the negative fixture proves the wall still fires.
 - After a completed forced cancel, the run classifies `clean-terminal` (§4.1).
+- If the process is killed **between** step 2 (attempt-scoped `cancelled` events
+  written) and step 3 (run-terminal event), the resulting store classifies
+  `recoverable-open` (§4.1.1) — re-drivable by appending the missing run-terminal
+  event — NOT `terminal-unrecoverable`; no state falls through to the fail-closed
+  quarantine.
 
 ### 4.3 Component: `verify-all` posture over a partial-state store
 
@@ -331,7 +373,7 @@ resolves to exactly one posture:
 | Posture | Condition | Exit disposition |
 |---|---|---|
 | **PASS (complete)** | Store is structurally valid AND every run is `clean-terminal`. | Green. |
-| **REPORTED-PARTIAL** | Store is structurally valid but at least one run is `recoverable-open` / `recoverable-interrupted-attempt` (a legitimately incomplete store). | **Not silently green** — emits an explicit partial-state report line naming the run(s) and their recovery state; disposition is a distinct *reported-incomplete* signal, not an unqualified PASS. |
+| **REPORTED-PARTIAL** | Store is structurally valid but at least one run is `recoverable-open` / `recoverable-interrupted-attempt` (a legitimately incomplete store). | **Not silently green** — emits an explicit partial-state **report line** naming each partial run and its recovery state. Under Q1's recommended option (b) the exit code equals PASS, so the *distinguishing disposition is the report-line CONTENT* (the named partial run(s) + recovery state), **not** the exit code; a complete store emits **no** such line. (If Board A adopts option (a), a distinct exit code is added on top — Q1.) |
 | **FAIL (corrupt)** | Store is structurally corrupt OR any run is `terminal-unrecoverable`. | Red / non-zero. |
 
 **Invocation contract (how the posture check receives a store and enumerates
@@ -369,11 +411,18 @@ completeness passes.*
 **Observable acceptance criteria (§4.3):**
 - Running the run-state verifier over a structurally valid store with one
   `recoverable-interrupted-attempt` run yields a **REPORTED-PARTIAL** posture
-  that names the run and its recovery state — not an unqualified green.
-- Running it over a store with a `sequence` gap yields **FAIL**.
-- Running it over a fully `clean-terminal` store yields **PASS**.
-- A partial store can never produce the same verifier disposition as a complete
-  one (no-silent-green).
+  whose output **contains an explicit partial-state report line naming that run
+  and its recovery state** — not an unqualified green. (Under Q1(b) the assertion
+  is on the report-line content, not on a distinct exit code.)
+- Running it over a store with a `sequence` gap yields **FAIL** (non-zero exit).
+- Running it over a fully `clean-terminal` store yields **PASS** and emits **no**
+  partial-state report line.
+- A partial store can never produce the same **observable output** as a complete
+  store (no-silent-green): the partial-state report line is present for the
+  partial store and absent for the complete store, so a consumer can always
+  distinguish "complete and verified" from "structurally valid but operationally
+  incomplete" from report content alone — independent of whether Board A later
+  adds a distinct exit code (Q1).
 
 ### 4.4 Component: receipt → attempt-chain retrieval contract (read-only)
 
@@ -392,17 +441,29 @@ it verbatim and never recomputes it):
 
 1. **Resolve the resolution.** Look up the `route_resolutions` row whose
    `route_resolution_sha256` (the row's content-addressed PK) equals the
-   receipt's value. **Read path:** the store exposes no public
-   read-a-resolution-by-hash method, so this is a single ordered `SELECT` over
-   `route_resolutions` issued through the store's **existing bound read-only SELECT
-   accessor** (`RunStateStore._ro` — the narrow, closure-scoped read primitive the
-   engine already binds for exactly this kind of read; see §12). The C3 slice adds
-   **no** new public store method: it consumes `_ro` as-is. If the row is
-   **absent**, the binding is **dangling** — honor the L4 dangling-hash policy:
-   retrieval returns an explicit *unresolved* result (a WARNING-class empty
-   chain), never a hard failure, and **never** restamps or rewrites the receipt
-   (SC-7). A dangling or even forged hash changes **no** strict-P3 verdict (§8; L4
-   §1.2 tamper invariant).
+   receipt's value. **Read path:** the store exposes no *public* read-a-resolution-
+   by-hash method, so this is a single ordered `SELECT` over `route_resolutions`
+   issued through **a supported read-only accessor** on the store. The store today
+   binds a narrow, closure-scoped read-only SELECT/PRAGMA primitive
+   (`self._ro`) that already performs exactly this kind of read; because that
+   accessor is **private** (underscore-prefixed) and this spec must not freeze a
+   private engine internal into a consumed contract, the implementing C3 slice
+   MUST reach the by-hash read through **a supported read-only accessor**, and the
+   slice OWNS establishing one of: (i) promoting the existing narrow read
+   primitive to a supported, documented read-only accessor (e.g. a public
+   `resolution_by_hash(sha256)` or a supported read-only-query surface) on
+   `run_state_store.py`, or (ii) if the engine owner prefers to keep the read in
+   the retrieval module, adding that supported read-only accessor is the slice's
+   named task and is called out to the C3 board — this spec does **not** silently
+   depend on `_ro` remaining a stable public-facing name. Whichever accessor is
+   used is **read-only** (SELECT/PRAGMA only, no writable handle) and adds no write
+   path. (Adding a *public* read accessor to the store is a store engine change
+   the C3 slice performs against this frozen spec; §9 keeps this spec's own PR
+   diff docs-only.) If the row is **absent**, the binding is **dangling** — honor
+   the L4 dangling-hash policy: retrieval returns an explicit *unresolved* result
+   (a WARNING-class empty chain), never a hard failure, and **never** restamps or
+   rewrites the receipt (SC-7). A dangling or even forged hash changes **no**
+   strict-P3 verdict (§8; L4 §1.2 tamper invariant).
 2. **Find the parent dispatch.** From the resolved row read its spine tuple
    `(run_id, dispatch_id, attempt_id)` (the denormalized FK spine every
    `route_resolutions` row carries). The parent dispatch is `dispatch_id`
@@ -413,32 +474,67 @@ it verbatim and never recomputes it):
    Python**. `events(run_id)` filters by `run_id` only, so the `(run_id,
    dispatch_id)` narrowing is a Python predicate over the already-ordered result —
    **not** a new store query method. (Equivalently the C3 slice MAY issue one
-   `(run_id, dispatch_id)`-filtered ordered `SELECT` through the same `_ro`
-   accessor used in step 1; both are read-only and add no public method. The
-   `events(run_id)` + Python-filter path is the recommended default because it
-   leans on a public method and keeps the filter obvious.) The chain is every
+   `(run_id, dispatch_id)`-filtered ordered `SELECT` through the same **supported
+   read-only accessor** used in step 1; both are read-only. The `events(run_id)` +
+   Python-filter path is the recommended default because it leans on the store's
+   existing **public** `events` method and keeps the filter obvious.) The chain is
+   every
    attempt-scoped and dispatch-scoped event under that dispatch:
    `dispatch_created`, then per attempt `attempt_started` → `route_resolved` →
    `attempt_submitted` → `attempt_succeeded` / `attempt_failed`, interleaved with
    `retry_scheduled` / `fallback_selected` transitions. Sequence order **is** the
    authoritative chain order — no reconstruction heuristic is needed or permitted.
-4. **Return.** An ordered list of `(sequence, event_type, dispatch_id,
-   attempt_id, route_resolution_id)` projections — the same read-only projection
-   *shape* the existing `shadow_projection` emits. Retrieval builds this shape in
-   its own module from the `events(run_id)` rows it filtered in step 3 (it does
-   **not** need to call `shadow_projection`, which is per-run and unfiltered);
-   reusing the shape keeps the return contract identical to the store's shadow
-   projection. The result is the ordered attempt/fallback chain; the caller sees
-   exactly which attempts fell back to which, in order.
+4. **Return.** An ordered list of `shadow_projection`-shaped rows — one **dict**
+   per event with the keys `run_id`, `sequence`, `event_type`, `emitted_at`
+   (always present), plus `dispatch_id`, `attempt_id`, `route_resolution_id`
+   **only when non-null** — i.e. the exact shape the frozen
+   `RunStateStore.shadow_projection` emits (`run_state_store.py`:
+   `{run_id, sequence, event_type, emitted_at=occurred_at, [dispatch_id],
+   [attempt_id], [route_resolution_id]}`). Retrieval builds this shape in its own
+   module from the `events(run_id)` rows it filtered in step 3 (it does **not**
+   need to call `shadow_projection`, which is per-run and unfiltered); reusing the
+   shape keeps the return contract identical to the store's shadow projection —
+   including `run_id` and `emitted_at`, which the frozen shape requires and which
+   an earlier draft's flat tuple wrongly omitted. The result is the ordered
+   attempt/fallback chain; the caller sees exactly which attempts fell back to
+   which, in order.
+
+**Writer-side dispatch-chain spine rule (finding-2 resolution — a stricter
+writer-side requirement on the implementing Wave-3 slice, NOT a change to the
+frozen run-state schema).** Any `retry_scheduled` or `fallback_selected` event
+that participates in a dispatch-attempt chain MUST be written with both
+`dispatch_id` and `attempt_id` populated. The frozen event matrix
+(`run-state.schema.yaml` `allOf` if/then rules) permits these two event types
+**without** `dispatch_id` — they are absent from every required-field arm — so a
+matrix-legal `retry_scheduled` / `fallback_selected` written with a NULL
+`dispatch_id` would silently **vanish** from the step-3 dispatch-filtered chain,
+handing the caller an incomplete, mis-scoped causal story. This rule closes that
+gap on the **writer path** so the receipt→attempt-chain retrieval reconstructs
+the complete, correctly-scoped chain. A chain-participating `retry_scheduled` /
+`fallback_selected` event lacking `dispatch_id` is **out-of-contract for the
+implementing C3 slice**, which MUST ship a negative fixture: a matrix-valid
+`fallback_selected` written **without** `dispatch_id` is rejected/flagged by the
+writer-side check, never silently admitted (§6 fixture #6). This is a strictly
+narrower writer rule layered on top of the frozen matrix — it adds no schema
+column, no event type, and loosens nothing; the frozen schema remains unchanged
+and the S2 session states the identical rule for its Q9 state semantics (shared
+normative content, not divergent). Because the retrieved chain is now guaranteed
+complete and correctly `dispatch_id`-scoped, this rule is the direct resolution
+of §8's named top risk ("retrieval mis-ordering / wrong causal story"): the
+missing spine ids that would drop a legal event from the chain can no longer be
+written for a chain-participating event.
 
 **Constraints.**
-- **Read-only, no new write path, no new store method.** Retrieval never
-  appends, never mutates, and holds no writable handle. It reaches the store only
-  through the store's **existing** read surface — the public `events(run_id)`
-  method (Python-filtered by `dispatch_id`) plus the store's already-bound
-  read-only SELECT accessor (`_ro`) for the by-hash `route_resolutions` lookup. It
-  adds **no** new public read method to `run_state_store.py` (adding one would be
-  a store engine change and is out of scope — §9).
+- **Read-only, no new write path.** Retrieval never appends, never mutates, and
+  holds no writable handle. It reaches the store only through **read-only**
+  surfaces — the public `events(run_id)` method (Python-filtered by `dispatch_id`)
+  plus **a supported read-only accessor** for the by-hash `route_resolutions`
+  lookup. The by-hash read is the one place S1 requires a supported read-only
+  accessor the store does not yet expose *publicly*; establishing it (promoting
+  the store's existing narrow read primitive to a supported/public read-only
+  accessor, or adding one) is the implementing C3 slice's task (§4.4 step 1) —
+  this spec neither freezes the private `_ro` name into its contract nor adds any
+  write path.
 - **Route profiles / run-state never become receipt evidence.** Retrieval reads
   run-state to *answer a query about* a receipt; it does not promote run-state
   into the evidence ledger, and it raises no `evidence_trust_tier` (§8; §11
@@ -460,12 +556,64 @@ it verbatim and never recomputes it):
   (row count unchanged).
 - A receipt binds to the chain **only** by `route_resolution_sha256` content,
   never by `run_id` string equality (L4 §4 naming-collision rule).
+- A chain-participating `retry_scheduled` / `fallback_selected` event written
+  **without** `dispatch_id` (matrix-legal but spine-less) is rejected/flagged by
+  the implementing slice's writer-side check (§4.4 spine rule) and therefore
+  cannot be silently dropped from the dispatch-filtered chain — negative fixture
+  #6 proves the writer-side rejection.
+- Retrieval returns each event as a `shadow_projection`-shaped **dict** carrying
+  `run_id` and `emitted_at` (plus `sequence` / `event_type` and the non-null spine
+  ids), matching the frozen `shadow_projection` shape exactly.
+
+### 4.5 How S1's primitives serve #88 and #89 (Board-A input mapping)
+
+S1 self-declares (§1) as the Board-A input for the C3 closures **#88 / #89 / #93**.
+S1 owns **no policy** for those closures (that is C3's slice) — it supplies the
+read/classify primitives they build on. The two state-shaped closures map onto
+S1's primitives with these **explicit** definitions so C3 has zero ambiguity:
+
+- **#88 — prior-round artifact rebinding (lookup DIRECTION).** #88 is: a round-2+
+  review dispatch fails `exit 64` because the prior round's artifact binding is
+  *re-derived from prompt text* instead of *read from held run state*. S1's
+  retrieval contract (§4.4) is the read primitive that closure uses, and its
+  lookup direction is **receipt → held run-state → binding**, never the reverse:
+  given the **prior round's receipt**, retrieval keys on that receipt's
+  `route_resolution_sha256` (content address, step 1), resolves the
+  `route_resolutions` row, and returns the ordered chain (steps 2–4). C3 reads the
+  artifact-path binding off that held run-state (the prior round's receipt +
+  resolved chain) rather than re-deriving it from prompt text. The direction is
+  **from the receipt/hash INTO run-state** — a read — and it is the L4 content
+  binding (never `run_id` string equality). S1 adds no write and no rebinding
+  policy; it guarantees only that the prior round's chain is deterministically and
+  completely retrievable by receipt content (the spine rule in §4.4 is what makes
+  "completely" true for retry/fallback events).
+
+- **#89 — cross-run in-flight (DEFINITION).** #89 is: a dispatch through the
+  wrapper self-collides with its own in-flight inventory entry because nothing
+  distinguishes in-flight runs from completed inventory. S1's recovery classifier
+  (§4.1) supplies the **in-flight definition** C3's in-flight registry needs, and
+  it is defined **across ALL runs in the store, not just the newest**: a run is
+  **in-flight** iff it classifies `recoverable-open` or
+  `recoverable-interrupted-attempt` (no run-terminal event yet); it is **completed
+  inventory** iff it classifies `clean-terminal` (a run-terminal event present with
+  every attempt attempt-terminal); a `terminal-unrecoverable` run is neither
+  (quarantined). Because the classifier (§4.1) runs over every `runs` row the store
+  names — not only the latest — the in-flight/completed partition is a **cross-run**
+  property of the whole committed store, which is exactly what a registry
+  distinguishing in-flight runs from completed inventory requires. S1 supplies the
+  definition and the read; the **registry object and the self-collision-avoidance
+  policy are C3's**, built on this partition. (This is a classification, not a
+  scheduling-authority decision — C5 authority does not flip; §9.)
+
+Both mappings are **read-only** and add no write path, no new event type, and no
+frozen-contract change; they name the direction (#88) and the cross-run definition
+(#89) so Board A consumes S1 without re-deriving them.
 
 ## 5. Open Questions
 
 | # | Question | Options | Recommendation | Status |
 |---|---|---|---|---|
-| Q1 | Should `verify-all`'s REPORTED-PARTIAL posture use a **distinct exit code** or a same-exit annotated report? | (a) distinct non-PASS/non-FAIL exit code; (b) PASS-with-explicit-report line; (c) fail. | **(b)** annotated report at run granularity: a legitimately partial store is not a build failure, but it must be *loud* — the no-silent-green rule (§4.3) is satisfied by an explicit report line, and a distinct exit code risks breaking existing `verify-all` aggregation contracts. C3 board confirms the exact reporting channel. | Recommended; resolve at Board A (C3). |
+| Q1 | Should `verify-all`'s REPORTED-PARTIAL posture use a **distinct exit code** or a same-exit annotated report? | (a) distinct non-PASS/non-FAIL exit code; (b) PASS-with-explicit-report line; (c) fail. | **(b)** annotated report at run granularity: a legitimately partial store is not a build failure, but it must be *loud* — the no-silent-green rule (§4.3) is satisfied by an explicit report line, and a distinct exit code risks breaking existing `verify-all` aggregation contracts. C3 board confirms the exact reporting channel. **Definition of "disposition" under option (b) (pinned so §4.3's acceptance criteria are testable):** because (b) keeps the **exit code equal to PASS**, the REPORTED-PARTIAL "disposition" is defined by **report CONTENT, not exit code** — specifically, an explicit partial-state **report line naming each partial run and its recovery state** on the verifier's output. The §4.3 acceptance test asserts on that report-line content (its presence and the named run/state), NOT on a distinct exit code; "never the same disposition as a complete store" therefore means "a complete store emits **no** such partial-state report line" — the distinguishing signal is the presence/absence of the report line, not the process exit status. (If Board A instead adopts option (a), "disposition" would additionally include a distinct exit code; the acceptance criteria are written to the (b) definition here.) | Recommended; resolve at Board A (C3). |
 | Q2 | On `recoverable-interrupted-attempt`, does the runtime resume the **same dispatch** with a new attempt, or open a new dispatch? | (a) new attempt under same `dispatch_id`; (b) new `dispatch_id`. | **(a)** — the frozen model is "a dispatch may spawn multiple attempts; every resubmission mints a NEW `attempt_id`". Resuming under the same `dispatch_id` with a new `attempt_id` is the contract-native path; a new dispatch would lose the fallback-chain linkage retrieval (§4.4) depends on. The *policy* of when to retry vs. abandon is **S2**, not S1. | Recommended; S1 fixes the *shape* (same dispatch, new attempt), S2 owns the *policy*. |
 | Q3 | Should retrieval expose **cross-dispatch** fallback (a fallback that spawned a new dispatch), or only within-dispatch? | (a) within parent `dispatch_id` only; (b) follow cross-dispatch fallback edges. | **(a)** for S1 — the charter is "the chain under the **parent dispatch**". Cross-dispatch fallback linkage (if S2 introduces it) is a follow-on retrieval extension, not S1's scope. Keeps the read deterministic and bounded. | Recommended; revisit if S2 defines cross-dispatch fallback. |
 | Q4 | How does the §4.3 posture check **receive the store(s) under test**, given the existing `verify-run-state.sh` takes no store-path argument and iterates no runs? | (a) C3 ships dedicated per-posture fixture-stores under `examples/` and the check iterates their runs read-only (no new argument surface); (b) the check *additionally* accepts an operator-supplied `--store <path>` argument to point at a real interrupted store; (c) both. | **(a)** as the mandatory path that satisfies the no-silent-green acceptance criteria without touching the current verifier's argument contract; **(c)** is the recommended eventual shape (add the optional operator store-path on top of the fixture path) but the operator-path detail is Board A's reporting-channel call. Either way the check is read-only and adds no store engine change. | Recommended; resolve at Board A (C3) alongside Q1. |
@@ -512,6 +660,13 @@ fixtures** (this spec ships none — docs-only).
    failure, receipt unmodified (proves L4 dangling-hash + no-restamp).
 5. **Tamper-invariant guard** → a forged `route_resolution_sha256` on a receipt
    changes **no** strict-P3 verdict (proves run-state never feeds strict-P3).
+6. **Spine-rule guard (writer-side dispatch-chain spine rule, §4.4)** → a
+   matrix-valid `fallback_selected` (and, symmetrically, `retry_scheduled`)
+   written **without** `dispatch_id` for a chain-participating event is
+   rejected/flagged by the writer-side check and never silently admitted (proves a
+   legal-but-`dispatch_id`-less chain event cannot vanish from the dispatch-
+   filtered retrieval chain). This is a writer-side check, not a frozen-schema
+   change.
 
 ## 7. Migration / Compatibility
 
@@ -535,7 +690,7 @@ fixtures** (this spec ships none — docs-only).
 |---|---|---|
 | A "recovery" that mutates / back-fills the ledger to look complete (silent corruption of the evidence substrate). | Recovery is **read-only by construction** — the classifier holds no writable handle; forward progress is a *new* append by the runtime under existing CAS, never a restamp. The frozen append-only triggers forbid `UPDATE`/`DELETE`. Negative fixture #3. | `verify-run-state.sh` FAILs any store with a gap / FK break; restamp-guard fixture. |
 | A partial store passing `verify-all` silently (a died-mid-write run mistaken for complete). | The no-silent-green rule (§4.3): a partial store is REPORTED-PARTIAL, never an unqualified PASS. Negative fixture #2. | Verifier posture check in CI; silent-green guard fixture. |
-| Retrieval mis-ordering the attempt/fallback chain (wrong causal story). | `sequence` — the frozen gap-free monotonic key — is the **sole** ordering authority; no timestamp/id heuristic. | Retrieval ordering unit test on a known multi-attempt chain. |
+| Retrieval mis-ordering **or silently dropping** an attempt/fallback event (wrong causal story). | Two-part: (1) `sequence` — the frozen gap-free monotonic key — is the **sole** ordering authority, no timestamp/id heuristic; (2) the **writer-side dispatch-chain spine rule** (§4.4) forces every chain-participating `retry_scheduled` / `fallback_selected` to carry `dispatch_id` + `attempt_id`, so a matrix-legal-but-`dispatch_id`-less event can no longer vanish from the step-3 dispatch-filtered chain. Negative fixture #6. | Retrieval ordering unit test on a known multi-attempt chain; spine-rule negative fixture (a `dispatch_id`-less `fallback_selected` is rejected/flagged, never silently admitted). |
 | A forged / dangling `route_resolution_sha256` on a receipt influencing a strict-P3 verdict via retrieval. | **Retrieval reads run-state to answer a query, never to promote it to evidence** — run-state never becomes receipt evidence and never raises `evidence_trust_tier` (§11 wall). L4 tamper invariant: a forged hash changes no strict-P3 verdict. Negative fixture #5. | Tamper-invariant guard fixture; strict-P3 verdict unchanged under forged hash. |
 | Conflating the Wave-2 capability-cache store's recovery with run-state recovery. | Explicit §2.1 out-of-scope: the cache is a separate content-addressed file store with its own T1-ratified read-time-invalidation discipline. | Scope statement reviewed at Board A. |
 | Widening `single-operator-crash-safe` into a multi-writer guarantee. | The concurrency envelope is stated per component (§4) and never claims mutual exclusion; the engine is single-connection single-writer. | Reviewer checks the stated envelope against any concurrency claim. |
@@ -679,11 +834,12 @@ slice ships.
 | 4.3 | `verify-all` posture enum | `FAIL` | `deferred` | C3 verifier extension in `verify-run-state.sh` (§4.3; §9) |
 | 4.4 | Retrieval entry key | `route_resolution_sha256` | `schema-field` | frozen L4 receipt binding + `route_resolutions` PK (`run-state.schema.yaml`; L4 §1) |
 | 4.4 | Retrieval read surface — event chain | `events(run_id)` (Python-filtered by `dispatch_id`) | `method` | frozen public `RunStateStore.events` (consumed read-only; §4.4 step 3). No new store method. |
-| 4.4 | Retrieval read surface — `route_resolutions` by-hash lookup | `_ro` (bound read-only SELECT accessor) | `method` | frozen `RunStateStore._ro` — the store already binds this narrow read primitive (`run_state_store.py`: `self._ro = _ro`); consumed as-is for the by-hash resolution read (§4.4 step 1). No new store method. |
-| 4.4 | Retrieval return shape | `(sequence, event_type, dispatch_id, attempt_id, route_resolution_id)` | `deferred` | Built in C3 `run_state_retrieval.py` (§4.4 step 4); mirrors the frozen `shadow_projection` shape without calling it. |
+| 4.4 | Retrieval read surface — `route_resolutions` by-hash lookup | a supported read-only accessor (SELECT/PRAGMA only) | `deferred` | The store has no *public* by-hash read method today (its existing read primitive `_ro` is private). The implementing C3 slice establishes a **supported read-only accessor** for this read — promoting the narrow private primitive to a supported/public read-only accessor on `run_state_store.py`, or adding one — as a read-only store change against this frozen spec (§4.4 step 1; §9). This spec does NOT freeze the private `_ro` name into its contract. |
+| 4.4 | Retrieval return shape | dict per event: `run_id`, `sequence`, `event_type`, `emitted_at` (always) + `dispatch_id` / `attempt_id` / `route_resolution_id` (when non-null) | `deferred` | Built in C3 `run_state_retrieval.py` (§4.4 step 4); mirrors the frozen `RunStateStore.shadow_projection` dict shape byte-for-byte — including `run_id` + `emitted_at` (mapped from `occurred_at`), which the frozen shape requires — without calling it. |
 | 4.4 | Chain event types read | `dispatch_created`, `attempt_started`, `route_resolved`, `attempt_submitted`, `attempt_succeeded`, `attempt_failed`, `retry_scheduled`, `fallback_selected` | `schema-field` | frozen `run_event.event_type` enum; DDL CHECK |
+| 4.4 | Writer-side dispatch-chain spine rule (chain-participating `retry_scheduled` / `fallback_selected` MUST carry `dispatch_id` + `attempt_id`) | writer-side constraint on the C3 slice | `deferred` | Enforced by the implementing C3 slice's writer-side check (stricter than the frozen matrix, which lacks a required-field rule for these two types); proven by negative fixture #6 (§4.4; §6; §9). No frozen-schema change. |
 | 4.4 | Dangling-hash disposition | unresolved / WARNING-class | `deferred` | C3 retrieval `run_state_retrieval.py` honoring L4 §1.2 (§4.4; §9) |
-| 6 | Negative fixtures | #1–#5 | `test` (`deferred`) | C3 slice ships fixtures (§6; §9) |
+| 6 | Negative fixtures | #1–#6 | `test` (`deferred`) | C3 slice ships fixtures (§6; §9) |
 
 No enum value in this spec lacks an anchor. Every value this spec *introduces*
 (recovery states, verify-all postures, dangling disposition, fixtures) is
@@ -699,7 +855,7 @@ it does **not** wrap-and-diverge from any of them.
 
 | Helper family | Extend / Diverge | Rationale |
 |---|---|---|
-| `RunStateStore` read API — public `events(run_id)` / `shadow_projection(run_id)` + the already-bound read-only SELECT accessor `_ro` — `scripts/_lib/run_state_store.py` | **Extend** | The classifier and retrieval call the store's existing read surface unchanged: recovery/verifier posture read via `events(run_id)`; retrieval reads the event chain via `events(run_id)` (Python-filtered by `dispatch_id`) and the by-hash `route_resolutions` row via the store's already-bound `_ro` accessor (`self._ro = _ro`). **No new public read method is added** to `run_state_store.py`; no method is overridden or re-implemented. The recovery/retrieval logic lives in *new* read-only modules that consume the store. (Adding a public read accessor would be a store engine change and is explicitly out of scope — §9.) |
+| `RunStateStore` read API — public `events(run_id)` / `shadow_projection(run_id)` (and a private narrow read-only SELECT primitive `_ro`) — `scripts/_lib/run_state_store.py` | **Extend** | The classifier and retrieval call the store's existing **public** read surface unchanged: recovery/verifier posture read via `events(run_id)`; retrieval reads the event chain via `events(run_id)` (Python-filtered by `dispatch_id`). The one read the public surface does not cover is the by-hash `route_resolutions` lookup; for that the implementing slice **establishes a supported read-only accessor** (promoting the private `_ro` primitive to a supported/public read-only accessor, or adding one) — a **read-only** store change performed by the C3 slice against this frozen spec (§4.4 step 1). No existing public method is overridden or re-implemented; the recovery/retrieval logic lives in *new* read-only modules that consume the store. This spec does **not** freeze the private `_ro` name into a consumed contract. |
 | `RunStateStore.append_event` (gated write) — `run_state_store.py` | **Extend** | Forced-cancel emits its ordered events through the existing gated append with no change to the method; it adds no new write surface. |
 | `verify-run-state.sh` — `scripts/` | **Extend** | The C3 slice adds a partial-state posture check that *consumes* the §4.1 classifier; it does not fork or re-implement the verifier's existing checks. |
 
@@ -719,8 +875,10 @@ row.
   (§4.3) with the §4.3 invocation contract (fixture-store + read-only run
   enumeration), and the retrieval walk (§4.4) as ordered steps against named
   frozen surfaces — including the concrete read path (public `events(run_id)`
-  Python-filtered by `dispatch_id`; `_ro` for the by-hash `route_resolutions`
-  lookup; no new store method); §6 names the fixtures.
+  Python-filtered by `dispatch_id`; a **supported read-only accessor the C3 slice
+  establishes** for the by-hash `route_resolutions` lookup, NOT the private `_ro`
+  name frozen into the contract); §6 names the fixtures (now #1–#6, incl. the
+  spine-rule guard).
 - **Terminality model faithful to the frozen engine.** Confirmed (post-review
   fix) — attempt terminality is expressed **solely** by attempt-scoped terminal
   **events** in `run_event_log` (`attempt_succeeded` / `attempt_failed` /
@@ -745,9 +903,12 @@ row.
   carry a recommendation + status (§5); Q4 (added post-review) pins the §4.3
   verifier invocation contract as a Board-A resolution.
 - **Every referenced file path exists (or is flagged CREATE).** Confirmed —
-  consumed inputs (`run_state_store.py` — incl. the bound `events` /
-  `shadow_projection` / `_ro` read surface and `add_attempt`'s INSERT-only
-  `terminal_status`; `run-state.schema.yaml`; `run-state.ddl.sql`;
+  consumed inputs (`run_state_store.py` — incl. the public `events` /
+  `shadow_projection` read surface, the private `_ro` primitive, and
+  `add_attempt`'s INSERT-only `terminal_status`; `run-state.schema.yaml` — incl.
+  the `allOf` event-type required-field matrix confirming `retry_scheduled` /
+  `fallback_selected` carry NO `dispatch_id` requirement, the gap the §4.4 spine
+  rule closes on the writer path; `run-state.ddl.sql`;
   `run-state.triggers.sql` — incl. `attempts_no_update`;
   `lifecycle-receipt-inventory.schema.yaml`; the two W0 specs; `implementation.md`;
   the addendum) all exist and were read; the existing MODIFY target
@@ -761,3 +922,29 @@ row.
   answers it structurally (no write path; frozen triggers block mutation; corrupt
   store FAILs), plus the forged-hash / strict-P3 wall and the concurrency-envelope
   risk. Risk level Medium is defended, not downplayed.
+- **Meta freeze-gate correction round applied (this revision).** Confirmed — all
+  correction items folded in, docs-only, no frozen-schema/code/fixture change:
+  (1) §4.1.1 `recoverable-open` now counts attempt-scoped `cancelled` as an
+  attempt-terminal event and explicitly places the mid-cancel crash window (§4.2
+  steps 2–3 gap) there, with a §4.1 enum-totality re-walk proving no reachable
+  state falls through to the fail-closed quarantine; (2) §4.4 states the shared
+  **writer-side dispatch-chain spine rule** (chain-participating `retry_scheduled`
+  / `fallback_selected` MUST carry `dispatch_id` + `attempt_id`; verified against
+  the frozen `run-state.schema.yaml` matrix which lacks such a rule), verbatim in
+  substance with the S2 session, cited as the §8 top-risk resolution, with
+  negative fixture #6; (3) `terminal-unrecoverable`'s "internally inconsistent"
+  arm is pinned to the enumerated "run-terminal event present over a still-open
+  attempt" condition; (4) #88 lookup DIRECTION (receipt→run-state) and #89
+  cross-run in-flight DEFINITION (in-flight = `recoverable-*` across all runs) are
+  mapped explicitly in §4.5; (5) §4.2 trigger enumeration completed to the full
+  Gate-1/Gate-2/GLM-004 immutability set (incl. `run_event_log_no_update` +
+  `route_resolutions_no_update`/`_no_delete`); (6) the private `_ro` name is no
+  longer frozen into the contract — §4.4/§11/§12/§3 require "a supported read-only
+  accessor" the C3 slice establishes; (7) the retrieval return shape is corrected
+  from a flat tuple to the frozen `shadow_projection` **dict** shape incl.
+  `run_id` + `emitted_at` (verified against `run_state_store.py`
+  `shadow_projection`); (8) Q1's "disposition" is pinned to report-line CONTENT
+  (not exit code) under option (b) so §4.3's no-silent-green acceptance criteria
+  are testable; (9) frontmatter `status: active` (freeze state lives in the
+  register row). §11 walls all intact (see wall attestation in the return
+  report); the deferred-spec register row was NOT touched this round.
