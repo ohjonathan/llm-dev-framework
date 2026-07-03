@@ -445,6 +445,41 @@ VERDICT
         echo "502 bad gateway from upstream" >&2
         exit 1
         ;;
+      local-cli-error)
+        # Faithful repro of a corrupt LOCAL opencode data dir (observed
+        # 2026-07-02, opencode 1.17.9): startup sqlite migration failure with
+        # bun:sqlite stack frames on stdout plus the local server's
+        # "Unexpected server error" wrapper on stderr. The stderr wording
+        # matches the server-5xx pattern, so this case also pins that strong
+        # local markers take precedence over the HTTP status classes.
+        echo "SQLiteError: no such column: replacement_seq"
+        echo "      at prepare (bun:sqlite:345:37)"
+        echo 'Error: {"name":"UnknownError","data":{"message":"Unexpected server error. Check server logs for details."}}' >&2
+        exit 1
+        ;;
+      server-5xx-sql-body)
+        # Negative control for D2-CX-001: a genuine UPSTREAM 5xx whose body
+        # happens to contain generic SQL phrases must KEEP its upstream
+        # class — only strong process-local markers (bun:sqlite / migration
+        # enum names) may claim local-cli-error.
+        echo "500 internal error: database is locked (no such table: sessions)" >&2
+        exit 1
+        ;;
+      server-5xx-sqliteerror-body)
+        # Negative control for D2-CX-005: an UPSTREAM 5xx body leaking a
+        # standalone SQLiteError class name (no OpenCode-local marker) must
+        # also stay server-5xx.
+        echo "500 internal error from upstream: SQLiteError: database is locked" >&2
+        exit 1
+        ;;
+      server-5xx-migrations-body)
+        # Negative control for D2-CX-008: generic migration PROSE in an
+        # UPSTREAM 5xx body must stay server-5xx — only the camelCase
+        # exit-code enum names (databaseMigrations/localMigrations) and the
+        # bun:sqlite module tag are process-local.
+        echo "500 internal error: failed to run database migrations" >&2
+        exit 1
+        ;;
       timeout)
         echo "request timed out after deadline exceeded" >&2
         exit 1
@@ -2351,10 +2386,35 @@ def main() -> int:
             "not-found-404",
             "rate-limit-429",
             "server-5xx",
+            "local-cli-error",
             "timeout",
             "malformed-output",
         ):
             run_wrapper_case(failures, tmp_root, stub, klass, 1, klass)
+        run_wrapper_case(
+            failures,
+            tmp_root,
+            stub,
+            "server-5xx-sql-body",
+            1,
+            "server-5xx",
+        )
+        run_wrapper_case(
+            failures,
+            tmp_root,
+            stub,
+            "server-5xx-sqliteerror-body",
+            1,
+            "server-5xx",
+        )
+        run_wrapper_case(
+            failures,
+            tmp_root,
+            stub,
+            "server-5xx-migrations-body",
+            1,
+            "server-5xx",
+        )
         run_wrapper_case(
             failures,
             tmp_root,
@@ -2388,6 +2448,7 @@ def main() -> int:
             "not-found-404",
             "rate-limit-429",
             "server-5xx",
+            "local-cli-error",
             "timeout",
             "malformed-output",
         ):
@@ -2407,6 +2468,7 @@ def main() -> int:
             "not-found-404",
             "rate-limit-429",
             "server-5xx",
+            "local-cli-error",
             "timeout",
             "malformed-output",
         ):

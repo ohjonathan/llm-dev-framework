@@ -1,0 +1,64 @@
+manifest_version: "1.14.0"
+authoring_session_family: claude
+meta_orchestrator_family: claude
+deliverable_author_family: claude
+artifact_root: review-board
+review_board_classification:
+  mode: point_fix_d2_three_lens
+  strict_p3_capable_evidence: true
+  strict_p3_certified: false
+  merge_authority: recommendation_only
+  rationale: "D.2 code-review round for the mr-local-cli-class-fix standalone point fix (dispatch/verifier-adjacent: new opencode failure class local-cli-error + advisory qwen probe leg). Three non-author families (codex + gemini + attested-glm; author family anthropic excluded). Recommendation-only: final merge authority is the user via PR review."
+dispatches:
+- dispatch_id: mr-local-cli-class-fix-D.2-codex-adversarial
+  family: codex
+  role: adversarial
+  review_mode: full-3-lens
+  expected_provider: codex
+  expected_cli: codex
+  expected_model: auto
+  expected_artifact: review-board/mr-local-cli-class-fix-D.2-codex-adversarial.md
+  prompt_path: review-board/.prompts/mr-local-cli-class-fix-D.2-codex-adversarial.prompt.md
+  evidence_cap: direct-run
+  dispatch_method: external-cli
+  fallback_models: []
+  scope: "D.2 adversarial — attack the point-fix diff: taxonomy sync across wrapper/verifier/probe/fixture/template, classifier precedence + false-positive surface, probe gating exit paths, catalog fail-open, fixture precedence pin, bash 3.2 heredoc hazard, blast radius."
+  status: pending
+- dispatch_id: mr-local-cli-class-fix-D.2-gemini-alignment
+  family: gemini
+  role: alignment
+  review_mode: full-3-lens
+  expected_provider: gemini
+  expected_cli: agy
+  expected_model: auto
+  expected_artifact: review-board/mr-local-cli-class-fix-D.2-gemini-alignment.md
+  prompt_path: review-board/.prompts/mr-local-cli-class-fix-D.2-gemini-alignment.prompt.md
+  evidence_cap: static-inspection
+  dispatch_method: external-cli
+  fallback_models: []
+  scope: "D.2 alignment — conformance of the point fix to S3/S4 substrate invariants, proposal governance discipline, taxonomy documentation consistency, and honest advisory-vs-attested gating doctrine."
+  status: pending
+- dispatch_id: mr-local-cli-class-fix-D.2-glm-peer
+  family: glm
+  role: peer
+  review_mode: full-3-lens
+  expected_provider: glm
+  expected_cli: opencode
+  expected_model: glm-5.2
+  expected_artifact: review-board/mr-local-cli-class-fix-D.2-glm-peer.md
+  prompt_path: review-board/.prompts/mr-local-cli-class-fix-D.2-glm-peer.prompt.md
+  evidence_cap: static-inspection
+  dispatch_method: external-cli
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  opencode_provider_id: neuralwatt
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  endpoint_origin_label: neuralwatt
+  evidence_trust_tier: attested-third-party
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  fallback_models: []
+  scope: "D.2 peer — correctness + completeness of the point-fix diff with reviewer-provided facts; attested-GLM (neuralwatt-opencode-glm-5-2-v1)."
+  status: pending
+deliverable_id: mr-local-cli-class-fix

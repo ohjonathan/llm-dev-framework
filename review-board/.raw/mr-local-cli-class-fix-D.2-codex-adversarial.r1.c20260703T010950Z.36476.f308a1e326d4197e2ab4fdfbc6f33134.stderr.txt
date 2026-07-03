@@ -1,0 +1,3119 @@
+OpenAI Codex v0.141.0
+--------
+workdir: /Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a
+model: gpt-5.5
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: xhigh
+reasoning summaries: none
+session id: 019f2586-5ed7-7423-a8c3-22f73944ec0f
+--------
+user
+# D.2 Point-Fix Correctness Review (adversarial) — mr-local-cli-class-fix
+
+You are the **codex adversarial** D.2 reviewer. Author family = anthropic (EXCLUDED).
+
+This is a D.2 line-level correctness audit of an IMPLEMENTED point-fix diff (code-first,
+user-gated). FINAL-ROUND CONTEXT: your round-1 and round-2 reviews (preserved beside the brief
+with `.rN.md` suffixes) raised seven blockers, all accepted and fixed on this branch —
+D2-CX-001 (local-signature regex tightened to process-local markers only; bare SQL phrases
+dropped; negative-control stub case added), D2-CX-002 (Template 02 no longer recommends the
+retired Qwen pin), and D2-CX-003 (the probe now runs verify-family-dispatch on a failed ADVISORY
+receipt BEFORE softening it to WARN and stays fatal on rejection; the attested failed path
+intentionally does not consult the verifier because the verifier hard-fails ANY non-advisory
+failed result on result-status alone — see the brief's D2-CX-003 note, including the live
+validation in both directions). D2-CX-004 (the probe now fails closed on any non-terminal result status — a queued/pending
+row can no longer pass the --allow-pending receipt verification as informational), and
+D2-CX-005 (the local-signature regex now requires a STRONG process-local marker — bun:sqlite or
+the migration exit-code enum names; a standalone SQLiteError class name is no longer sufficient,
+with a second negative-control stub pinning an upstream SQLiteError-leaking 500 as server-5xx
+and the local stub carrying a bun:sqlite frame for fidelity), and D2-CX-006 (a malformed
+catalog shape — data not a list — now fails open in fetch_catalog_model_ids instead of raising
+TypeError out of the helper; unit-checked against int/str/dict data, non-dict payloads, and
+non-JSON bodies), and D2-CX-007 (Request construction moved inside the try so malformed
+NEURALWATT_BASE_URL values fail open instead of raising at construction; unit-checked on both
+of your repros). Verify the D2-CX-007 required action actually landed, then re-attack the FULL
+current diff vs the PR #140 merge base:
+`git log --oneline -8` and `git diff $(git merge-base HEAD origin/main)..HEAD -- examples scripts
+templates` (the diff spans several commits; review-board and docs/logs commits are round
+bookkeeping, not code under review). Read
+`review-board/mr-local-cli-class-fix-review-brief.md` for the two defects, reproductions, and
+design decisions. Attack the diff as written — find a correctness hole the author missed.
+
+FILES UNDER REVIEW (the whole diff):
+- `examples/model-routing-neuralwatt-opencode-live-probe.py`
+- `scripts/dispatch-family-review.sh` (failure classifier + case allowlist)
+- `scripts/verify-family-dispatch.sh` (OPENCODE_FAILURE_CLASSES)
+- `examples/model-routing-opencode-fixture.py`
+- `templates/02-phase-dispatch-handoff.md`
+
+ADVERSARIAL CHECKLIST (try to break each):
+1. Classifier taxonomy sync: the new `local-cli-error` literal must be IDENTICAL across the
+   python classifier branch, the shell case allowlist a few lines below it, the verifier
+   frozenset, the probe FAILURE_CLASSES set, the fixture matrices, and Template 02 prose. Any
+   drift or typo anywhere = blocker.
+2. Classifier precedence + false positives: the local-signature regex fires on combined
+   lowercased stdout+stderr of FAILED opencode dispatches only. Can a genuine UPSTREAM failure
+   (5xx/429/404/auth) plausibly carry one of the local signatures and get misrouted? Is the
+   unanchored regex (no word boundaries) over-broad? Is losing `server error` precedence for text
+   that ALSO contains sqlite words acceptable in every failed-dispatch scenario you can construct?
+3. Probe gating semantics: enumerate every exit path of `run_probe()` and `main()`. Is there any
+   path where a FRAMEWORK-side violation (bad receipt, bad classifier output, verifier rejection,
+   missing sidecar) returns a non-gating status? Any path where the attested glm leg can silently
+   soften? What happens when the operator pins NEURALWATT_PROBE_FAMILY=qwen, when
+   NEURALWATT_GLM_MODEL_ID overrides to a non-attested glm model, when the catalog fetch returns
+   an empty/garbage payload, when the /models response is huge?
+4. `fetch_catalog_model_ids()`: fail-open on OSError/ValueError — can a partial/malformed catalog
+   FAIL a leg (it must not)? Is the urllib use safe (no secret leakage into output, timeout set,
+   env-provided base URL — same trust as the dispatch itself)?
+5. Fixture: do the new stub cases actually pin the precedence claim (stderr wording matches the
+   server-5xx pattern)? You MAY run `python3 examples/model-routing-opencode-fixture.py` (takes a
+   few minutes) — note it fails rc=65 on containment when run from inside a `.claude/worktrees/`
+   checkout (pre-existing environment behavior; see the brief).
+6. bash 3.2 hazard: the classifier lives inside a heredoc inside command substitution; confirm no
+   apostrophe/paren imbalance was introduced (`bash -n scripts/dispatch-family-review.sh`).
+7. Blast radius: grep for other consumers of the failure-class enum or the qwen default pin that
+   the diff missed.
+
+Emit a verdict-shaped artifact: YAML frontmatter (`phase: D.2`, `role: adversarial`,
+`family: codex`, `deliverable_id: mr-local-cli-class-fix`, `status: completed`), H1 title, a
+findings table (each finding: id, location file:line, severity, authority), then a `## Verdict`
+heading whose first non-blank line is exactly `Approve` (the diff is correct; only the brief's
+known residuals remain) or `Request changes` (a GENUINE new correctness blocker — give id +
+file:line + authority + required action).
+
+codex
+I’ll inspect the merge-base diff, the review brief, and the current implementations across the enum/classifier/probe paths, then run syntax and targeted grep checks before issuing the D.2 verdict.
+exec
+/bin/zsh -lc "sed -n '1,260p' review-board/mr-local-cli-class-fix-review-brief.md" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a
+ succeeded in 0ms:
+# Review brief — mr-local-cli-class-fix (standalone point fix, D.2 board input)
+
+Deliverable id: `mr-local-cli-class-fix`. Author family: **anthropic (claude) — EXCLUDED from review**.
+Mode label: framework lifecycle (code-first, user-gated 2026-07-02; the user reported both defects
+with reproductions and asked for a standalone point-fix PR routed through the normal review round).
+This brief is the board's INPUT; the dispatch intent/result receipts beside it are the evidence a
+round actually ran.
+
+## Scope
+
+Two verified defects (observed and reproduced 2026-07-02) in the NeuralWatt/OpenCode routing
+surface, fixed as one point-fix diff on branch `model-routing/local-cli-class-qwen-advisory`
+(single commit; base = merge of PR #140). NOT v2 Wave-2 scope.
+
+### Defect 1 — live probe qwen leg fails out of the box
+
+`examples/model-routing-neuralwatt-opencode-live-probe.py` pinned
+`DEFAULT_MODELS["qwen"] = "Qwen/Qwen3-Coder-480B-A35B-Instruct"`, which is no longer in the
+NeuralWatt catalog (live `GET $NEURALWATT_BASE_URL/models` serves qwen3.5-397b, qwen3.6-35b and
+fast/flex variants). The qwen leg therefore failed `not-found-404` whenever credentials were
+present, hard-failing verify-all on a leg whose dispatch is declared `advisory_only: true` /
+`evidence_trust_tier: self-asserted-router` — evidence that can never count for anything.
+
+### Defect 2 — local opencode faults misclassified as upstream server-5xx
+
+With a corrupt LOCAL opencode data dir (default XDG_DATA_HOME; opencode 1.17.9 sqlite migration
+failure), `opencode run` fails at startup BEFORE any upstream HTTP request. Captured signature:
+stdout carries the local server log including
+
+    SQLiteError: no such column: replacement_seq
+
+plus bun:sqlite stack frames and the opencode exit-code enum names databaseMigrations /
+localMigrations; stderr carries
+
+    Error: {"name":"UnknownError","data":{"message":"Unexpected server error. Check server logs for details."}}
+
+The wrapper's failure classifier matched the "server error" wording and emitted `server-5xx`,
+misattributing a local fault to the upstream provider (also recorded in the 2026-06-27 wave-1
+history: default data dir FAIL server-5xx, fresh XDG_DATA_HOME PASS).
+
+## The change (5 files)
+
+1. `examples/model-routing-neuralwatt-opencode-live-probe.py`
+   - `DEFAULT_MODELS["qwen"]` -> `qwen3.5-397b` (served; assessed usable in
+     docs/reports/model-capability).
+   - New `fetch_catalog_model_ids()` (stdlib urllib, 30s timeout, fail-open None on any
+     OSError/ValueError) and `is_s6a_attested()` (exact glm/glm-5.2 tuple). Fix round
+     (D2-CX-006, D2-CX-007): a malformed catalog shape (data not a list) and a malformed base
+     URL (Request construction inside the try) also fail open — unit-checked against data as
+     int/str/dict, non-dict payloads, non-JSON bodies, and malformed NEURALWATT_BASE_URL
+     values.
+   - `run_probe()` now returns a status string. Advisory legs (any non-S6a tuple) SKIP without
+     dispatching when the pinned model is absent from the live catalog, and WARN (non-gating) on
+     provider-side outcomes: subprocess timeout, or a failed result carrying a VALID failure
+     class. Framework-side contract violations still return "fail" on every leg: missing result
+     file, result row count != 1, failed result with missing/invalid failure class, completed
+     result carrying a failure class, S6a sidecar missing, verifier rejecting a completed receipt.
+   - The attested glm leg never consults the catalog and keeps hard-fail semantics; on
+     `local-cli-error` its FAIL message points at the local data dir and the fresh-XDG_DATA_HOME
+     workaround.
+   - Fix round (D2-CX-004): the probe fails closed on any non-terminal result status — a
+     queued/pending row would otherwise skip both status branches and pass the --allow-pending
+     receipt verification as informational.
+   - Fix round (D2-CX-003): a failed ADVISORY receipt is verifier-validated BEFORE it may soften
+     to a WARN — the verifier tolerates status=failed only on advisory_only dispatches while
+     still enforcing route metadata, endpoint audit, failed-artifact shape, and model lineage, so
+     its rejection is a framework-side violation and stays fatal. Validated live: a real failed
+     advisory receipt (corrupt data dir, classified local-cli-error) passes the verifier rc=0; a
+     synthetic failed advisory receipt with wrong model lineage is rejected. The attested failed
+     path does not consult the verifier (the verifier hard-fails ANY non-advisory failed result
+     on result-status alone, which would bury the actionable classification; the leg is already
+     fatal there).
+   - Rationale for catalog fail-open + advisory-only softening: the catalog is DYNAMIC — observed
+     2026-07-02 returning a transient 3-model partial listing between two 16-model listings
+     moments apart. Absence can only soften an advisory leg, never fail anything.
+2. `scripts/dispatch-family-review.sh` (classifier heredoc + case allowlist)
+   - New failure class `local-cli-error`, checked FIRST, before every HTTP-status pattern:
+
+         if re.search(
+             r"(bun:sqlite|databasemigrations|localmigrations"
+             r"|failed to run database migrations)",
+             text,
+         ):
+             print("local-cli-error")
+
+     Ordering rationale: the local failure's stderr contains "server error" wording, and local
+     stack dumps carry line/byte offsets that can collide with the numeric 4xx/5xx patterns.
+     Fix rounds (D2-CX-001, D2-CX-005): only STRONG process-local markers qualify — the bun
+     sqlite module tag and the OpenCode migration exit-code enum names. Bare SQL phrases (no
+     such column/table, database is locked/malformed) and even a standalone SQLiteError class
+     name were dropped because they can appear in genuine UPSTREAM error bodies ("co-occurrence
+     with a strong marker" reduces to the strong-marker-only regex). Recall is preserved: the
+     captured corrupt-data-dir dump carries bun:sqlite stack frames and the
+     databaseMigrations/localMigrations exit codes alongside the SQLite text (re-validated
+     live). A hypothetical local fault emitting ONLY a bare SQLiteError would fall to
+     server-5xx — the pre-fix status quo, accepted as the conservative direction.
+   - `local-cli-error` added to the shell-side case allowlist next to the existing classes.
+3. `scripts/verify-family-dispatch.sh` — `local-cli-error` added to `OPENCODE_FAILURE_CLASSES`
+   with a comment defining the class.
+4. `examples/model-routing-opencode-fixture.py` — new stub mode `local-cli-error` reproducing the
+   captured signature (sqlite line on stdout, UnknownError JSON with "Unexpected server error" on
+   stderr — deliberately carrying the server-5xx-looking wording so the case pins precedence), and
+   `local-cli-error` added to all three wrapper failure-class matrices (zai-glm, neuralwatt-glm,
+   neuralwatt-qwen). Fix rounds (D2-CX-001, D2-CX-005): plus two negative-control stub cases —
+   an upstream 500 body containing bare SQL phrases, and an upstream 500 body leaking a
+   standalone SQLiteError class name, must both classify server-5xx, not local-cli-error; the
+   local stub case carries a bun:sqlite stack frame for fidelity with the real capture.
+5. `templates/02-phase-dispatch-handoff.md` — taxonomy list gains `local-cli-error` plus two
+   sentences defining it and its precedence. Fix round (D2-CX-002): the S4a advisory tuple and the
+   slash-separated-id example no longer recommend the retired Qwen pin — the tuple now shows
+   qwen3.5-397b with a dynamic-catalog warning, and the historical slash form is labeled as
+   retired.
+
+## Verification already run (reviewers may re-run)
+
+- Deterministic: `python3 examples/model-routing-opencode-fixture.py` green (rc=0, zero FAIL) in a
+  clean clone at BOTH the base merge commit and the fix commit; the three new local-cli-error
+  cases pass classification and receipt verification.
+- Classifier triage on captured outputs: real corrupt-data-dir capture -> local-cli-error;
+  upstream "502 bad gateway" -> server-5xx (unchanged); stderr-only UnknownError without a local
+  sqlite signature -> server-5xx (conservative, see residuals).
+- Live (credentials set): probe against the corrupt default data dir now FAILs
+  `local-cli-error` with the actionable hint (previously `server-5xx`); with a fresh
+  XDG_DATA_HOME the probe PASSes end-to-end: glm attested + S6a sidecar, and the qwen leg with
+  qwen3.5-397b completed and verified (worker_file).
+- `bash -n` on both shell scripts (note: this repo is exercised under bash 3.2, whose command
+  substitution scanner rejects apostrophes inside the classifier heredoc — the new comment block
+  is written apostrophe-free).
+
+## Known residuals / pre-adjudicated (NOT new blockers)
+
+- A bare "Unexpected server error" WITHOUT any local sqlite/migration signature still classifies
+  as `server-5xx`: the shape is ambiguous (the local opencode server wraps internal errors
+  generically), so the classifier only claims `local-cli-error` on unambiguous local signatures.
+- The advisory qwen leg no longer hard-gates verify-all BY DESIGN — that behavior change is the
+  user-requested remedy, not an accident. The S6a-attested leg keeps identical gating.
+- `scripts/model-capability-assess.py` has its own separate failure taxonomy (already includes a
+  `cli-error` class) and is intentionally untouched.
+- Running the opencode fixture suite from inside a `.claude/worktrees/` checkout fails rc=65 on
+  adopter-root containment for its nested temp roots — pre-existing environment behavior,
+  unrelated to this diff (green in a normal clone at base and fix commits alike).
+- No executable-allowlist widening, no strict-P3 cardinality change, no schema file change, no
+  trust-tier change: the diff adds one member to the failure-class enum, one classifier branch
+  ahead of the existing patterns, and probe-side advisory gating.
+
+exec
+/bin/zsh -lc 'git log --oneline -8' in /Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a
+exec
+/bin/zsh -lc 'git merge-base HEAD origin/main' in /Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a
+ succeeded in 0ms:
+46db93dbefe9a1517190260b7b9133c768db68e2
+
+ succeeded in 0ms:
+3c65176e fix(model-routing): D.2 round-6 fix — catalog helper fails open on malformed base URL (D2-CX-007)
+75592d19 fix(model-routing): D.2 round-5 fix — malformed catalog shape fails open (D2-CX-006)
+3939a02a fix(model-routing): D.2 round-4 fix — require a strong process-local marker for local-cli-error (D2-CX-005)
+c480febc fix(model-routing): D.2 round-3 fix — probe fails closed on non-terminal result status (D2-CX-004)
+8d88ba79 fix(model-routing): D.2 round-2 fix — verifier-validate failed advisory receipts before softening (D2-CX-003)
+4f9d1e7b fix(model-routing): D.2 round-1 fixes — tighten local-cli-error to process-local markers; retire dead Qwen pins in Template 02
+7795bb1c review(mr-local-cli-class-fix): D.2 round 1 — codex Request-changes (D2-CX-001/002), gemini+glm Approve
+f86801ea fix(model-routing): local-cli-error failure class + advisory qwen probe leg
+
+exec
+/bin/zsh -lc "rg --files review-board | rg 'mr-local-cli-class-fix-review-brief\\.r[0-9]+\\.md"'$'"'" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a
+ exited 1 in 0ms:
+codex
+The brief confirms the intended fixes and the D2-CX-007 design: `Request` construction must be inside the fail-open helper. I’m now checking the actual branch diff and all enum/classifier touchpoints for drift or precedence problems.
+exec
+/bin/zsh -lc "nl -ba examples/model-routing-neuralwatt-opencode-live-probe.py | sed -n '1,280p'" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a
+ succeeded in 0ms:
+     1	#!/usr/bin/env python3
+     2	"""Optional live probe for S4/S4a Neuralwatt + OpenCode advisory routing.
+     3	
+     4	The probe is intentionally skipped unless the operator provides Neuralwatt
+     5	configuration through environment variables. It records no secrets and verifies
+     6	only the existing verdict/receipt shape.
+     7	
+     8	Only the S6a-attested leg (glm/glm-5.2) gates verify-all: it is the one leg
+     9	whose receipt counts as strict-P3 evidence. Advisory legs (qwen, or any
+    10	operator-overridden model) SKIP when their pinned model is absent from the
+    11	NeuralWatt /models catalog and WARN instead of failing on provider-side
+    12	dispatch failures; framework-side contract violations still fail on any leg.
+    13	"""
+    14	
+    15	from __future__ import annotations
+    16	
+    17	import json
+    18	import os
+    19	import shutil
+    20	import subprocess
+    21	import tempfile
+    22	import urllib.request
+    23	from pathlib import Path
+    24	
+    25	import yaml
+    26	
+    27	from _fixture_lib import bundle_root
+    28	
+    29	
+    30	ROOT = bundle_root(__file__)
+    31	DISPATCH = ROOT / "scripts" / "dispatch-family-review.sh"
+    32	VERIFY = ROOT / "scripts" / "verify-family-dispatch.sh"
+    33	DEFAULT_MODELS = {
+    34	    "glm": "glm-5.2",
+    35	    # 2026-07-02: the previous default (Qwen/Qwen3-Coder-480B-A35B-Instruct)
+    36	    # left the NeuralWatt catalog, so the leg failed not-found-404 out of the
+    37	    # box. qwen3.5-397b is a served replacement (assessed usable in
+    38	    # docs/reports/model-capability/neuralwatt-rpux2-comparison-matrix.md).
+    39	    "qwen": "qwen3.5-397b",
+    40	}
+    41	MODEL_ENV_BY_FAMILY = {
+    42	    "glm": "NEURALWATT_GLM_MODEL_ID",
+    43	    "qwen": "NEURALWATT_QWEN_MODEL_ID",
+    44	}
+    45	FAILURE_CLASSES = {
+    46	    "missing-auth",
+    47	    "auth-401-403",
+    48	    "not-found-404",
+    49	    "rate-limit-429",
+    50	    "server-5xx",
+    51	    "local-cli-error",
+    52	    "timeout",
+    53	    "malformed-output",
+    54	}
+    55	S6A_PROFILE_ID = "neuralwatt-opencode-glm-5-2-v1"
+    56	
+    57	
+    58	def write_text(path: Path, text: str) -> None:
+    59	    path.parent.mkdir(parents=True, exist_ok=True)
+    60	    path.write_text(text, encoding="utf-8")
+    61	
+    62	
+    63	def write_yaml(path: Path, data) -> None:
+    64	    path.parent.mkdir(parents=True, exist_ok=True)
+    65	    path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+    66	
+    67	
+    68	def select_probe_families() -> list[str] | None:
+    69	    """Families to probe this run. Default covers BOTH the S4 GLM dogfood
+    70	    target and the S4a Qwen target; pin one via NEURALWATT_PROBE_FAMILY."""
+    71	    pinned = os.environ.get("NEURALWATT_PROBE_FAMILY", "").strip().lower()
+    72	    if not pinned:
+    73	        return ["glm", "qwen"]
+    74	    if pinned not in DEFAULT_MODELS:
+    75	        print(
+    76	            "FAIL neuralwatt-opencode-live-probe: NEURALWATT_PROBE_FAMILY must be "
+    77	            f"one of {sorted(DEFAULT_MODELS)}, got {pinned!r}"
+    78	        )
+    79	        return None
+    80	    return [pinned]
+    81	
+    82	
+    83	def model_id_for(family: str) -> str:
+    84	    return (
+    85	        os.environ.get(MODEL_ENV_BY_FAMILY[family])
+    86	        or os.environ.get("NEURALWATT_MODEL_ID")
+    87	        or DEFAULT_MODELS[family]
+    88	    )
+    89	
+    90	
+    91	def is_s6a_attested(family: str, model_id: str) -> bool:
+    92	    """Only the exact S6a profile tuple produces countable strict-P3
+    93	    evidence; every other family/model combination is advisory."""
+    94	    return family == "glm" and model_id == "glm-5.2"
+    95	
+    96	
+    97	def fetch_catalog_model_ids() -> set[str] | None:
+    98	    """Model ids currently served by the NeuralWatt /models catalog, or
+    99	    None when the catalog is unreachable/unparseable (fail-open: the
+   100	    dispatch itself classifies provider failures).
+   101	
+   102	    The catalog is DYNAMIC — observed 2026-07-02 returning a transient
+   103	    partial listing between two full listings moments apart. Absence from
+   104	    the catalog is therefore only ever used to SKIP an advisory leg,
+   105	    never to fail one, and the attested leg does not consult it."""
+   106	    base = os.environ.get("NEURALWATT_BASE_URL", "").rstrip("/")
+   107	    if not base:
+   108	        return None
+   109	    # D2-CX-007: Request construction sits inside the try — a malformed
+   110	    # base URL raises ValueError at construction time and must fail open
+   111	    # like every other catalog fault (the dispatch itself will classify
+   112	    # the broken configuration).
+   113	    try:
+   114	        request = urllib.request.Request(
+   115	            base + "/models",
+   116	            headers={
+   117	                "Authorization": "Bearer " + os.environ.get("NEURALWATT_API_KEY", "")
+   118	            },
+   119	        )
+   120	        with urllib.request.urlopen(request, timeout=30) as response:
+   121	            payload = json.load(response)
+   122	    except (OSError, ValueError):
+   123	        return None
+   124	    rows = payload.get("data") if isinstance(payload, dict) else None
+   125	    # D2-CX-006: a malformed catalog shape (data not a list) must fail
+   126	    # open like any other unparseable catalog, never raise out of the
+   127	    # helper and hard-fail the probe.
+   128	    if not isinstance(rows, list):
+   129	        return None
+   130	    ids = {
+   131	        str(row.get("id")).strip()
+   132	        for row in rows
+   133	        if isinstance(row, dict) and row.get("id")
+   134	    }
+   135	    return ids or None
+   136	
+   137	
+   138	def run_probe(family: str, model_id: str, catalog: set[str] | None) -> str:
+   139	    """Run one live GLM/Qwen Neuralwatt/OpenCode dispatch. Returns "pass"
+   140	    on a clean completed+verified receipt (including an F38-promoted
+   141	    sibling file) and "fail" on any framework-side contract violation.
+   142	
+   143	    Advisory legs (anything that is not the exact S6a-attested tuple)
+   144	    never gate verify-all on PROVIDER-side outcomes: a pinned model
+   145	    missing from the catalog returns "advisory-skip" without dispatching,
+   146	    and a classified dispatch failure or timeout returns "advisory-warn".
+   147	    Framework-side violations (missing/duplicated result rows, invalid or
+   148	    misplaced failure classes, verifier rejection of a completed receipt
+   149	    or of a failed advisory receipt — the latter is verifier-validated
+   150	    BEFORE it may soften, per D2-CX-003; a failed attested receipt is
+   151	    already fatal via its classification) still return "fail" on every
+   152	    leg — those signal our own tooling broke, not the provider.
+   153	
+   154	    Uses an EXTERNAL adopter root (outside the framework checkout) so that
+   155	    when the real OpenCode CLI writes its verdict to a sibling file under
+   156	    --dir, F38 promotes a short adopter-relative path — matching a real
+   157	    adopter layout and avoiding framework-root pollution."""
+   158	    model_ref = f"neuralwatt/{model_id}"
+   159	    s6a_attested = is_s6a_attested(family, model_id)
+   160	    advisory = not s6a_attested
+   161	    if advisory and catalog is not None and model_id not in catalog:
+   162	        print(
+   163	            f"  SKIP neuralwatt-opencode-live-probe[{family}]: advisory model "
+   164	            f"{model_id} is not in the NeuralWatt /models catalog"
+   165	        )
+   166	        return "advisory-skip"
+   167	    with tempfile.TemporaryDirectory(prefix="nw-opencode-live-") as td:
+   168	        adopter = Path(td)
+   169	        rb = adopter / "review-board"
+   170	        did = f"s4-{family}-live"
+   171	        prompt = rb / ".prompts" / f"{did}.md"
+   172	        artifact = rb / f"{did}.md"
+   173	        intent = rb / f"{did}-dispatch-intent.yaml"
+   174	        result = rb / f"{did}-dispatch-result.yaml"
+   175	
+   176	        def arel(p: Path) -> str:
+   177	            return str(p.resolve().relative_to(adopter.resolve()))
+   178	
+   179	        # Bind the OUTPUT LOCATION: OpenCode is agentic and, given an unbound
+   180	        # prompt, may write the artifact to its own temp scratch dir (outside
+   181	        # the adopter root), which is correctly refused. Tell it the exact
+   182	        # artifact path under --dir (the relative path also equals the
+   183	        # --artifact-path the dispatcher passes, so a compliant write lands at
+   184	        # the expected path -> worker_file). Relative (not absolute) keeps the
+   185	        # prompt free of the random temp-dir path that would trip redaction.
+   186	        write_text(
+   187	            prompt,
+   188	            "You are reviewing code. Write the COMPLETE review artifact — and "
+   189	            f"nothing else — to the file '{arel(artifact)}' relative to the "
+   190	            "project working directory (the --dir you were given). Do not create "
+   191	            "any other files. Do not write to any temporary, scratch, or system "
+   192	            "directory. The file must contain exactly: YAML frontmatter with "
+   193	            f"phase: B.1, role: peer, family: {family}, deliverable_id: {did}, "
+   194	            "status: completed; then an H1 heading; then a '## Verdict' heading; "
+   195	            "then the single word Approve. Do not include reasoning. Do not print "
+   196	            "the artifact to stdout.\n",
+   197	        )
+   198	        dispatch = {
+   199	            "dispatch_id": did,
+   200	            "family": family,
+   201	            "role": "peer",
+   202	            "review_mode": "neuralwatt-opencode-live-probe",
+   203	            "expected_provider": family,
+   204	            "expected_cli": "opencode",
+   205	            "expected_model": model_id,
+   206	            "expected_artifact": arel(artifact),
+   207	            "evidence_cap": "static-inspection",
+   208	            "dispatch_method": "external-cli",
+   209	            "serving_provider": "neuralwatt",
+   210	            "wire_protocol": "openai-compatible",
+   211	            "opencode_provider_id": "neuralwatt",
+   212	            "opencode_model_ref": model_ref,
+   213	            "opencode_base_url_env": "NEURALWATT_BASE_URL",
+   214	            "opencode_api_key_env": "NEURALWATT_API_KEY",
+   215	            "endpoint_origin_label": "neuralwatt",
+   216	        }
+   217	        if s6a_attested:
+   218	            dispatch.update(
+   219	                {
+   220	                    "evidence_trust_tier": "attested-third-party",
+   221	                    "route_attestation_profile_id": S6A_PROFILE_ID,
+   222	                }
+   223	            )
+   224	        else:
+   225	            dispatch.update(
+   226	                {
+   227	                    "advisory_only": True,
+   228	                    "advisory_mode": "route",
+   229	                    "advisory_reason": f"optional S4 {family.upper()} Neuralwatt live response-shape probe",
+   230	                    "evidence_trust_tier": "self-asserted-router",
+   231	                }
+   232	            )
+   233	        write_yaml(
+   234	            intent,
+   235	            {
+   236	                "manifest_version": "1.13.0",
+   237	                "authoring_session_family": "codex",
+   238	                "meta_orchestrator_family": "codex",
+   239	                "deliverable_author_family": "codex",
+   240	                "artifact_root": "review-board",
+   241	                "dispatches": [dispatch],
+   242	            },
+   243	        )
+   244	
+   245	        try:
+   246	            proc = subprocess.run(
+   247	                [
+   248	                    "bash",
+   249	                    str(DISPATCH),
+   250	                    "--family",
+   251	                    family,
+   252	                    "--expected-cli",
+   253	                    "opencode",
+   254	                    "--lens",
+   255	                    "peer",
+   256	                    "--prompt-file",
+   257	                    arel(prompt),
+   258	                    "--model",
+   259	                    model_id,
+   260	                    "--dispatch-id",
+   261	                    did,
+   262	                    "--artifact-path",
+   263	                    arel(artifact),
+   264	                    "--intent-file",
+   265	                    arel(intent),
+   266	                    "--result-file",
+   267	                    arel(result),
+   268	                    "--adopter-root",
+   269	                    str(adopter),
+   270	                ],
+   271	                cwd=adopter,
+   272	                capture_output=True,
+   273	                text=True,
+   274	                timeout=180,
+   275	            )
+   276	        except subprocess.TimeoutExpired:
+   277	            if advisory:
+   278	                print(
+   279	                    f"  WARN neuralwatt-opencode-live-probe[{family}]: advisory leg "
+   280	                    "timed out (non-gating)"
+
+exec
+/bin/zsh -lc "nl -ba scripts/dispatch-family-review.sh | sed -n '1,260p'" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a
+ succeeded in 0ms:
+     1	#!/usr/bin/env bash
+     2	# dispatch-family-review.sh — minimal wrapper for v1.3+ external family
+     3	# dispatch. Reads an intent entry, invokes the real CLI, captures raw
+     4	# output, writes a result entry atomically, enforces provider-family
+     5	# match and evidence-cap post-run.
+     6	#
+     7	# This is the wrapper that closes the v1.3.0 incident class: orchestrator
+     8	# sessions can no longer hand-author dispatch-result entries or simulate
+     9	# provider diversity by spawning Claude subagents with foreign family
+    10	# labels. All external-CLI dispatches MUST go through this wrapper.
+    11	#
+    12	# Usage:
+    13	#   bash scripts/dispatch-family-review.sh \
+    14	#     --family <codex|gemini|claude|gpt> \
+    15	#     --lens <intent.role> \
+    16	#     --prompt-file <path> \
+    17	#     --model <auto|model-id> \
+    18	#     --dispatch-id <id matching intent.dispatches[].dispatch_id> \
+    19	#     --artifact-path <path> \
+    20	#     --intent-file <path to dispatch-intent.yaml> \
+    21	#     --result-file <path to dispatch-result.yaml> \
+    22	#     [--manifest <path to deliverable manifest>]
+    23	#
+    24	# Variant binding (v1.6+, issue #5 / PR #6 caveat fix):
+    25	#   --family-as <variant>     records the variant family (e.g. claude-sonnet,
+    26	#                             claude-opus, claude-haiku) in the dispatch
+    27	#                             result entry AND the appended receipt while
+    28	#                             keeping the binary allowlist tight on --family.
+    29	#                             The variant's provider stem MUST equal --family;
+    30	#                             --model MUST be a literal that matches the
+    31	#                             variant suffix (no --model auto). Without
+    32	#                             --family-as, the receipt records the bare
+    33	#                             --family value (legacy v1.3+ behavior).
+    34	#                             Example for a claude-sonnet peer review from
+    35	#                             a claude-opus orchestrator session:
+    36	#                               --family claude --family-as claude-sonnet \
+    37	#                               --model sonnet --orchestrator-family claude
+    38	#
+    39	# Strict-P3 receipt append (v1.6+, issue #5):
+    40	#   --append-receipt <inventory>  append one strict-P3 receipt entry to the
+    41	#                                 named inventory YAML after the dispatch-
+    42	#                                 result.yaml write succeeds. The other
+    43	#                                 three flags below are REQUIRED when
+    44	#                                 --append-receipt is set (strict-P3 has
+    45	#                                 no "unknown" loophole for receipt
+    46	#                                 provenance):
+    47	#   --phase <B.1|B.2|D.2|D.5>     receipt phase; other phases are not
+    48	#                                 strict-P3 receipt-bound.
+    49	#   --template-id <id>            template the prompt was rendered from
+    50	#                                 (e.g. 03-review-board-peer).
+    51	#   --template-version <ver>      semver-shaped template version.
+    52	#   --round <n>                   (optional, default 1) review round
+    53	#                                 number; uniqueness check uses
+    54	#                                 (phase, role, family, round).
+    55	#
+    56	# Model selection (v1.3+ R-2, P14):
+    57	#   --model auto              (default when --model is omitted) — the
+    58	#                             wrapper delegates model choice to the
+    59	#                             target CLI's own default configuration
+    60	#                             and records the resolved model via post-
+    61	#                             dispatch banner parse. For claude, this
+    62	#                             expands to the published alias 'opus'
+    63	#                             (CLI resolves to latest). For codex and
+    64	#                             gemini, the wrapper omits -m/--model and
+    65	#                             lets the CLI pick.
+    66	#   --model <literal>         requires --orchestrator-family to be
+    67	#                             declared AND match --family. Otherwise
+    68	#                             the wrapper exits 64 citing P14
+    69	#                             (orchestrator cannot specify model for
+    70	#                             another provider family).
+    71	#
+    72	# Optional:
+    73	#   --manifest <path>        (v1.10.1+ R-27) deliverable manifest used for
+    74	#                             cli_capability_matrix expected_version_regex
+    75	#                             checks. For new Gemini-family work,
+    76	#                             manifest_version >= 1.10.1 requires AGY by
+    77	#                             default; intentional Gemini-direct dispatch
+    78	#                             must include
+    79	#                             legacy_execution_cli_override_reason.
+    80	#   --artifact-root <path>    (v1.4+ M8) repo-relative path naming the
+    81	#                             boundary root under which expected_artifact,
+    82	#                             --result-file, .prompts/, and .raw/ all
+    83	#                             live. When absent, defaults to the intent
+    84	#                             file's top-level `artifact_root:` field
+    85	#                             if declared, else the legacy
+    86	#                             `<bundle>/review-board/` root (v1.3
+    87	#                             behavior preserved). If BOTH this flag
+    88	#                             and the intent's `artifact_root:` are
+    89	#                             given, they MUST match (mismatch →
+    90	#                             exit 64). Security invariants (F19 /
+    91	#                             F22 / F23 / F25 / F26 / F27 symlink +
+    92	#                             traversal + _invalidated/ checks) apply
+    93	#                             unchanged under the configured root.
+    94	#   --adopter-root <path>     (v1.6.1+ F31) absolute path naming the
+    95	#                             adopter repo root used as the anchor for
+    96	#                             repo-relative artifact_root resolution.
+    97	#                             When absent, the wrapper walks upward from
+    98	#                             the framework checkout looking for
+    99	#                             `.llm-dev/config.yaml` (primary marker),
+   100	#                             then `.git` / `manifests/`. Pre-v1.6.1
+   101	#                             dropped this discovery in adopter layouts
+   102	#                             (`<adopter>/.llm-dev/framework/`) and
+   103	#                             anchored under the framework submodule,
+   104	#                             desynchronizing wrapper writes from
+   105	#                             verifier reads (Issue #53). Explicit
+   106	#                             override is primarily for fixtures.
+   107	#
+   108	# Provider-capacity fallback (v1.4+ M5):
+   109	#   When the dispatch's intent entry declares an optional
+   110	#   `fallback_models: [<model>, ...]` list AND the primary CLI
+   111	#   invocation returns a non-zero exit with a 429-pattern stderr OR
+   112	#   Gemini exits 0 with a 429-pattern stderr and non-verdict stdout
+   113	#   (regex: (^|[^0-9])429([^0-9]|$) | too many requests | rate-?limit
+   114	#   | quota-?exceeded | RESOURCE_EXHAUSTED, case-insensitive), the
+   115	#   wrapper iterates the declared same-family chain bounded at 2
+   116	#   fallback attempts (3 total invocations max, including primary).
+   117	#   Each fallback invokes the CLI with the literal candidate model
+   118	#   (-m / --model) only after same-family validation; cross-family
+   119	#   substitution must be represented as a separate intent entry.
+   120	#   Success criterion for a fallback attempt: exit_code == 0 AND
+   121	#   verdict-shaped stdout AND (stderr does NOT match the 429 pattern
+   122	#   OR Gemini recovered internally with verdict-shaped stdout). On
+   123	#   success, the candidate's raw_stdout/raw_stderr are promoted to the
+   124	#   canonical paths; the result entry records fallback_reason,
+   125	#   fallback_candidate_chain, fallback_attempts[] (one entry per
+   126	#   attempt with model, exit_code, stderr_tail_200, started_at,
+   127	#   ended_at, 429_detected, stdout_substantive, resolved_model). When
+   128	#   429 is detected, stderr_tail_200 is a 429-centered excerpt so the
+   129	#   persisted result preserves the signal that authorized fallback.
+   130	#   On chain exhaustion, the
+   131	#   wrapper exits non-zero with fallback_reason='429_exhausted' and
+   132	#   prints the last attempt's stderr tail. No silent retry maze; no
+   133	#   unbounded loop; no behavior change when fallback_models is absent
+   134	#   or when the primary succeeds with verdict-shaped output.
+   135	#   Optional `model_restrictions` may appear either at intent top-level
+   136	#   keyed by family (`model_restrictions.gemini`) or on a dispatch
+   137	#   entry. `denied_models[]` rejects named fallback candidates before
+   138	#   CLI invocation. `allowed_models[]`, when non-empty, narrows named
+   139	#   fallback candidates to that exact set.
+   140	#   --orchestrator-family <f> the orchestrator session's own family.
+   141	#                             Required when passing a literal --model
+   142	#                             for same-family dispatch; otherwise
+   143	#                             ignored. Default (absent) treats any
+   144	#                             literal --model as cross-provider and
+   145	#                             rejects it — safe default under P14.
+   146	#   --cli-binary <path>       override PATH lookup. (v1.3+ R-8):
+   147	#                             requires --test-mode; rejected in
+   148	#                             production dispatch. Real dispatches
+   149	#                             MUST resolve the CLI binary via the
+   150	#                             PATH allowlist (codex|gemini|claude
+   151	#                             stem allowlist; see F1).
+   152	#   --test-mode               opt-in test-fixture mode. Required
+   153	#                             when --cli-binary is used. Records
+   154	#                             test_mode: true in the dispatch-result
+   155	#                             entry; verify-family-dispatch.sh
+   156	#                             --require-complete refuses result
+   157	#                             entries with test_mode: true (they are
+   158	#                             not production dispatches).
+   159	#   --evidence-cap <label>    override intent.evidence_cap (may only
+   160	#                             STRENGTHEN — narrower or equal to intent)
+   161	#
+   162	# Portability (v1.3 F15): prompt, stdin, and raw-stdout paths are
+   163	# normalized to live under review-board/ in the repo; the wrapper
+   164	# copies the input prompt to review-board/.prompts/<dispatch-id>.md if
+   165	# it is not already there. The dispatch-result.yaml records repo-
+   166	# relative paths for all three fields so the committed result is
+   167	# portable across checkouts (CI, reviewer machines) — the earlier
+   168	# host-local paths would have failed cross-host verification even with
+   169	# a correctly-dispatched verdict.
+   170	#
+   171	# Exit codes:
+   172	#   0   — dispatch complete, result entry appended, caps respected
+   173	#   1   — dispatch failure (CLI nonzero, provider mismatch, cap violation)
+   174	#   2   — prerequisite missing (python3/pyyaml/CLI binary)
+   175	#   64  — argument error
+   176	#
+   177	# References:
+   178	#   playbook.md § External family dispatch (v1.3+)
+   179	#   templates/02-phase-dispatch-handoff.md § Dispatch provenance contract
+   180	
+   181	set -euo pipefail
+   182	
+   183	# ---- defaults / args -------------------------------------------------
+   184	
+   185	family=""
+   186	lens=""
+   187	prompt_file=""
+   188	model=""
+   189	dispatch_id=""
+   190	artifact_path=""
+   191	intent_file=""
+   192	result_file=""
+   193	manifest_file=""
+   194	cli_binary_override=""
+   195	cap_override=""
+   196	orchestrator_family=""
+   197	artifact_root_arg=""
+   198	adopter_root_arg=""
+   199	test_mode=0
+   200	
+   201	# Issue #5: strict-P3 lifecycle receipt append. When --append-receipt is
+   202	# set, the wrapper appends one receipt entry to the named inventory
+   203	# after the dispatch-result.yaml has been written (and only on
+   204	# exit_code=0). The other three append-receipt-* flags (--phase,
+   205	# --template-id, --template-version) are required when --append-receipt
+   206	# is set — there is no "unknown" loophole; orchestrators MUST attest
+   207	# provenance explicitly.
+   208	append_receipt=""
+   209	receipt_phase=""
+   210	receipt_template_id=""
+   211	receipt_template_version=""
+   212	receipt_round=""
+   213	
+   214	# F37 (v1.7.0, Issue #16): parallel sibling-slot dispatch attestation.
+   215	# --dispatch-batch-id <id>  records a stable identifier shared by one
+   216	#                           coordinated strict-P3 sibling dispatch wave.
+   217	#                           Written to both dispatch-result.yaml and
+   218	#                           (when --append-receipt) the receipt.
+   219	# --allow-sequential <r>    records an explicit operator authorization
+   220	#                           that this dispatch ran sequentially rather
+   221	#                           than as part of a parallel batch (or as a
+   222	#                           one-slot retry). Captured as
+   223	#                           sequential_dispatch_caveat: {reason, timestamp}.
+   224	# Either or both may be set; verify-lifecycle.sh enforces that v1.7.0
+   225	# strict-P3 sibling phases satisfy ONE of (a) shared batch id, or (b)
+   226	# explicit caveat on every receipt.
+   227	dispatch_batch_id=""
+   228	sequential_dispatch_caveat_reason=""
+   229	sequential_dispatch_caveat_timestamp=""
+   230	# Issue #5 (PR #6 caveat): family_as is the variant family recorded in
+   231	# the receipt + dispatch_result, while --family stays constrained to
+   232	# the wrapper's binary allowlist {codex|gemini|claude}. When set, the
+   233	# wrapper enforces that --model matches the variant (so the actual
+   234	# invoked model can't drift from the declared variant — closes the
+   235	# bypass where claude-sonnet is claimed but the CLI default opus runs).
+   236	family_as=""
+   237	
+   238	# v1.10.0 Slice 2: explicit AGY execution-CLI substrate for Gemini-
+   239	# family work. AGY is selected only when intent declares
+   240	# `expected_cli: agy` AND the operator passes `--expected-cli agy`.
+   241	# Defaults preserve Gemini-default behavior — ordinary `--family gemini`
+   242	# dispatches continue to use Gemini CLI per the dispatch spec §4. The
+   243	# default flip is Slice 4, not this slice.
+   244	#
+   245	# agy_print_timeout (<CLI_AGY_TIMEOUT?>) is the wrapper-owned value
+   246	# passed as `--print-timeout`. Override with LLM_DEV_AGY_TIMEOUT.
+   247	# Default 10m matches the AGY health-detail block in
+   248	# scripts/cli-probe.sh and the architecture §5 example.
+   249	expected_cli_override=""
+   250	gemini_via_agy_substrate=0
+   251	opencode_advisory_route=0
+   252	opencode_attested_route=0
+   253	agy_print_timeout="${LLM_DEV_AGY_TIMEOUT:-10m}"
+   254	
+   255	# v1.10.0 Slice 5: AGY → Gemini intent fallback contract state. Populated
+   256	# by switch_to_gemini_fallback (defined below) when an AGY health failure
+   257	# routes through a policy-authorized fallback to Gemini CLI per
+   258	# docs/specs/v1.10.0-agy-fallback-contract-spec.md. Zero/empty on non-
+   259	# fallback dispatches so the result entry stays bit-compatible with
+   260	# pre-Slice-5 consumers.
+
+exec
+/bin/zsh -lc 'git diff 46db93dbefe9a1517190260b7b9133c768db68e2..HEAD -- examples scripts templates' in /Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a
+ succeeded in 0ms:
+diff --git a/examples/model-routing-neuralwatt-opencode-live-probe.py b/examples/model-routing-neuralwatt-opencode-live-probe.py
+index d7ed254f..4f03398e 100644
+--- a/examples/model-routing-neuralwatt-opencode-live-probe.py
++++ b/examples/model-routing-neuralwatt-opencode-live-probe.py
+@@ -4,15 +4,22 @@
+ The probe is intentionally skipped unless the operator provides Neuralwatt
+ configuration through environment variables. It records no secrets and verifies
+ only the existing verdict/receipt shape.
++
++Only the S6a-attested leg (glm/glm-5.2) gates verify-all: it is the one leg
++whose receipt counts as strict-P3 evidence. Advisory legs (qwen, or any
++operator-overridden model) SKIP when their pinned model is absent from the
++NeuralWatt /models catalog and WARN instead of failing on provider-side
++dispatch failures; framework-side contract violations still fail on any leg.
+ """
+ 
+ from __future__ import annotations
+ 
++import json
+ import os
+ import shutil
+ import subprocess
+-import sys
+ import tempfile
++import urllib.request
+ from pathlib import Path
+ 
+ import yaml
+@@ -25,7 +32,11 @@ DISPATCH = ROOT / "scripts" / "dispatch-family-review.sh"
+ VERIFY = ROOT / "scripts" / "verify-family-dispatch.sh"
+ DEFAULT_MODELS = {
+     "glm": "glm-5.2",
+-    "qwen": "Qwen/Qwen3-Coder-480B-A35B-Instruct",
++    # 2026-07-02: the previous default (Qwen/Qwen3-Coder-480B-A35B-Instruct)
++    # left the NeuralWatt catalog, so the leg failed not-found-404 out of the
++    # box. qwen3.5-397b is a served replacement (assessed usable in
++    # docs/reports/model-capability/neuralwatt-rpux2-comparison-matrix.md).
++    "qwen": "qwen3.5-397b",
+ }
+ MODEL_ENV_BY_FAMILY = {
+     "glm": "NEURALWATT_GLM_MODEL_ID",
+@@ -37,6 +48,7 @@ FAILURE_CLASSES = {
+     "not-found-404",
+     "rate-limit-429",
+     "server-5xx",
++    "local-cli-error",
+     "timeout",
+     "malformed-output",
+ }
+@@ -76,17 +88,82 @@ def model_id_for(family: str) -> str:
+     )
+ 
+ 
+-def run_probe(family: str, model_id: str) -> int:
+-    """Run one live GLM/Qwen Neuralwatt/OpenCode dispatch. Returns 0 on a
+-    clean completed+verified receipt (including an F38-promoted sibling
+-    file), 1 on any classified failure or rejection.
++def is_s6a_attested(family: str, model_id: str) -> bool:
++    """Only the exact S6a profile tuple produces countable strict-P3
++    evidence; every other family/model combination is advisory."""
++    return family == "glm" and model_id == "glm-5.2"
++
++
++def fetch_catalog_model_ids() -> set[str] | None:
++    """Model ids currently served by the NeuralWatt /models catalog, or
++    None when the catalog is unreachable/unparseable (fail-open: the
++    dispatch itself classifies provider failures).
++
++    The catalog is DYNAMIC — observed 2026-07-02 returning a transient
++    partial listing between two full listings moments apart. Absence from
++    the catalog is therefore only ever used to SKIP an advisory leg,
++    never to fail one, and the attested leg does not consult it."""
++    base = os.environ.get("NEURALWATT_BASE_URL", "").rstrip("/")
++    if not base:
++        return None
++    # D2-CX-007: Request construction sits inside the try — a malformed
++    # base URL raises ValueError at construction time and must fail open
++    # like every other catalog fault (the dispatch itself will classify
++    # the broken configuration).
++    try:
++        request = urllib.request.Request(
++            base + "/models",
++            headers={
++                "Authorization": "Bearer " + os.environ.get("NEURALWATT_API_KEY", "")
++            },
++        )
++        with urllib.request.urlopen(request, timeout=30) as response:
++            payload = json.load(response)
++    except (OSError, ValueError):
++        return None
++    rows = payload.get("data") if isinstance(payload, dict) else None
++    # D2-CX-006: a malformed catalog shape (data not a list) must fail
++    # open like any other unparseable catalog, never raise out of the
++    # helper and hard-fail the probe.
++    if not isinstance(rows, list):
++        return None
++    ids = {
++        str(row.get("id")).strip()
++        for row in rows
++        if isinstance(row, dict) and row.get("id")
++    }
++    return ids or None
++
++
++def run_probe(family: str, model_id: str, catalog: set[str] | None) -> str:
++    """Run one live GLM/Qwen Neuralwatt/OpenCode dispatch. Returns "pass"
++    on a clean completed+verified receipt (including an F38-promoted
++    sibling file) and "fail" on any framework-side contract violation.
++
++    Advisory legs (anything that is not the exact S6a-attested tuple)
++    never gate verify-all on PROVIDER-side outcomes: a pinned model
++    missing from the catalog returns "advisory-skip" without dispatching,
++    and a classified dispatch failure or timeout returns "advisory-warn".
++    Framework-side violations (missing/duplicated result rows, invalid or
++    misplaced failure classes, verifier rejection of a completed receipt
++    or of a failed advisory receipt — the latter is verifier-validated
++    BEFORE it may soften, per D2-CX-003; a failed attested receipt is
++    already fatal via its classification) still return "fail" on every
++    leg — those signal our own tooling broke, not the provider.
+ 
+     Uses an EXTERNAL adopter root (outside the framework checkout) so that
+     when the real OpenCode CLI writes its verdict to a sibling file under
+     --dir, F38 promotes a short adopter-relative path — matching a real
+     adopter layout and avoiding framework-root pollution."""
+     model_ref = f"neuralwatt/{model_id}"
+-    s6a_attested = family == "glm" and model_id == "glm-5.2"
++    s6a_attested = is_s6a_attested(family, model_id)
++    advisory = not s6a_attested
++    if advisory and catalog is not None and model_id not in catalog:
++        print(
++            f"  SKIP neuralwatt-opencode-live-probe[{family}]: advisory model "
++            f"{model_id} is not in the NeuralWatt /models catalog"
++        )
++        return "advisory-skip"
+     with tempfile.TemporaryDirectory(prefix="nw-opencode-live-") as td:
+         adopter = Path(td)
+         rb = adopter / "review-board"
+@@ -197,74 +274,132 @@ def run_probe(family: str, model_id: str) -> int:
+                 timeout=180,
+             )
+         except subprocess.TimeoutExpired:
++            if advisory:
++                print(
++                    f"  WARN neuralwatt-opencode-live-probe[{family}]: advisory leg "
++                    "timed out (non-gating)"
++                )
++                return "advisory-warn"
+             print(f"FAIL neuralwatt-opencode-live-probe[{family}]: timeout")
+-            return 1
++            return "fail"
+         if not result.exists():
+             print(
+                 f"FAIL neuralwatt-opencode-live-probe[{family}]: dispatcher produced no result "
+                 f"(rc={proc.returncode})"
+             )
+-            return 1
++            return "fail"
+ 
+         data = yaml.safe_load(result.read_text(encoding="utf-8")) or {}
+         rows = data.get("results") or []
+         if len(rows) != 1:
+             print(f"FAIL neuralwatt-opencode-live-probe[{family}]: result count {len(rows)}")
+-            return 1
++            return "fail"
+         row = rows[0]
+         failure_class = row.get("opencode_dispatch_failure_class")
++        # D2-CX-004: fail closed on non-terminal rows. A queued/pending row
++        # would skip both status branches below, and the receipt verifier in
++        # --allow-pending mode reports non-terminal rows as informational —
++        # without this gate a framework-side bad live receipt would print
++        # PASS on an advisory leg.
++        if row.get("status") not in ("completed", "failed"):
++            print(
++                f"FAIL neuralwatt-opencode-live-probe[{family}]: non-terminal result "
++                f"status ({row.get('status')!r})"
++            )
++            return "fail"
++        if row.get("status") == "failed" and failure_class not in FAILURE_CLASSES:
++            print(
++                f"FAIL neuralwatt-opencode-live-probe[{family}]: failed result missing valid "
++                f"failure class ({failure_class!r})"
++            )
++            return "fail"
++        if row.get("status") == "completed" and failure_class:
++            print(f"FAIL neuralwatt-opencode-live-probe[{family}]: completed result carried failure class")
++            return "fail"
++
++        def receipt_verifies() -> subprocess.CompletedProcess:
++            return subprocess.run(
++                [
++                    "bash",
++                    str(VERIFY),
++                    "--allow-pending",
++                    "--intent",
++                    str(intent),
++                    "--result",
++                    str(result),
++                    "--adopter-root",
++                    str(adopter),
++                ],
++                cwd=ROOT,
++                capture_output=True,
++                text=True,
++            )
++
+         if row.get("status") == "failed":
+-            if failure_class in FAILURE_CLASSES:
+-                print(f"FAIL neuralwatt-opencode-live-probe[{family}]: classified provider/tool failure {failure_class}")
+-            else:
++            if advisory:
++                # D2-CX-003: verifier-validate the failed advisory receipt
++                # BEFORE softening. The verifier tolerates status=failed
++                # only on advisory_only dispatches (result-status is a hard
++                # failure otherwise) while still enforcing route metadata,
++                # endpoint audit, failed-artifact shape, and model lineage —
++                # so its rejection here is a framework-side violation and
++                # stays fatal; only a failed receipt that itself passes
++                # framework validation may soften to a non-gating WARN.
++                verify = receipt_verifies()
++                if verify.returncode != 0:
++                    print(
++                        f"FAIL neuralwatt-opencode-live-probe[{family}]: verifier rejected "
++                        "failed advisory receipt"
++                    )
++                    print(verify.stdout[-400:])
++                    print(verify.stderr[-400:])
++                    return "fail"
+                 print(
+-                    f"FAIL neuralwatt-opencode-live-probe[{family}]: failed result missing valid "
+-                    f"failure class ({failure_class!r})"
++                    f"  WARN neuralwatt-opencode-live-probe[{family}]: advisory leg "
++                    f"classified {failure_class} (non-gating)"
+                 )
+-            return 1
+-        if row.get("status") == "completed" and failure_class:
+-            print(f"FAIL neuralwatt-opencode-live-probe[{family}]: completed result carried failure class")
+-            return 1
++                return "advisory-warn"
++            # Attested leg: the classified failure is already fatal; the
++            # verifier is not consulted here because it hard-fails any
++            # non-advisory failed result on result-status alone, which would
++            # bury the actionable classification below.
++            hint = ""
++            if failure_class == "local-cli-error":
++                hint = (
++                    " — local OpenCode CLI/data-dir fault, not the upstream "
++                    "provider; retry with a fresh XDG_DATA_HOME"
++                )
++            print(
++                f"FAIL neuralwatt-opencode-live-probe[{family}]: classified "
++                f"provider/tool failure {failure_class}{hint}"
++            )
++            return "fail"
+         if s6a_attested:
+             live_probe = (row.get("route_attestation_evidence") or {}).get("live_probe")
+             if not isinstance(live_probe, dict):
+                 print(f"FAIL neuralwatt-opencode-live-probe[{family}]: dispatcher did not emit S6a sidecar evidence")
+-                return 1
++                return "fail"
+             sidecar_path = live_probe.get("evidence_artifact_path")
+             sidecar_sha = live_probe.get("evidence_artifact_sha256")
+             if not isinstance(sidecar_path, str) or not (adopter / sidecar_path).is_file():
+                 print(f"FAIL neuralwatt-opencode-live-probe[{family}]: S6a sidecar path is missing")
+-                return 1
++                return "fail"
+             if not isinstance(sidecar_sha, str) or not sidecar_sha.startswith("sha256:"):
+                 print(f"FAIL neuralwatt-opencode-live-probe[{family}]: S6a sidecar hash is missing")
+-                return 1
+-
+-        verify = subprocess.run(
+-            [
+-                "bash",
+-                str(VERIFY),
+-                "--allow-pending",
+-                "--intent",
+-                str(intent),
+-                "--result",
+-                str(result),
+-                "--adopter-root",
+-                str(adopter),
+-            ],
+-            cwd=ROOT,
+-            capture_output=True,
+-            text=True,
+-        )
++                return "fail"
++
++        verify = receipt_verifies()
+         if verify.returncode != 0:
+             print(f"FAIL neuralwatt-opencode-live-probe[{family}]: verifier rejected live receipt")
+-            print(verify.stdout[-800:])
+-            return 1
++            print(verify.stdout[-400:])
++            print(verify.stderr[-400:])
++            return "fail"
+         promoted = row.get("artifact_source")
+         note = " (F38 promoted)" if promoted == "opencode_written_file_promoted" else f" ({promoted})"
+         if s6a_attested:
+             note += " + S6a sidecar"
+         print(f"  PASS neuralwatt-opencode-live-probe[{family}] {model_id}{note}")
+-    return 0
++    return "pass"
+ 
+ 
+ def main() -> int:
+@@ -289,12 +424,16 @@ def main() -> int:
+     if families is None:
+         return 1
+ 
++    catalog = fetch_catalog_model_ids()
++    statuses: dict[str, str] = {}
+     for family in families:
+-        rc = run_probe(family, model_id_for(family))
+-        if rc != 0:
+-            return rc
++        status = run_probe(family, model_id_for(family), catalog)
++        statuses[family] = status
++        if status == "fail":
++            return 1
+ 
+-    print("PASS neuralwatt-opencode-live-probe (" + ", ".join(families) + ")")
++    summary = ", ".join(f"{family}={statuses[family]}" for family in families)
++    print(f"PASS neuralwatt-opencode-live-probe ({summary})")
+     return 0
+ 
+ 
+diff --git a/examples/model-routing-opencode-fixture.py b/examples/model-routing-opencode-fixture.py
+index 2e72a26a..7295ff62 100755
+--- a/examples/model-routing-opencode-fixture.py
++++ b/examples/model-routing-opencode-fixture.py
+@@ -445,6 +445,33 @@ VERDICT
+         echo "502 bad gateway from upstream" >&2
+         exit 1
+         ;;
++      local-cli-error)
++        # Faithful repro of a corrupt LOCAL opencode data dir (observed
++        # 2026-07-02, opencode 1.17.9): startup sqlite migration failure with
++        # bun:sqlite stack frames on stdout plus the local server's
++        # "Unexpected server error" wrapper on stderr. The stderr wording
++        # matches the server-5xx pattern, so this case also pins that strong
++        # local markers take precedence over the HTTP status classes.
++        echo "SQLiteError: no such column: replacement_seq"
++        echo "      at prepare (bun:sqlite:345:37)"
++        echo 'Error: {"name":"UnknownError","data":{"message":"Unexpected server error. Check server logs for details."}}' >&2
++        exit 1
++        ;;
++      server-5xx-sql-body)
++        # Negative control for D2-CX-001: a genuine UPSTREAM 5xx whose body
++        # happens to contain generic SQL phrases must KEEP its upstream
++        # class — only strong process-local markers (bun:sqlite / migration
++        # enum names) may claim local-cli-error.
++        echo "500 internal error: database is locked (no such table: sessions)" >&2
++        exit 1
++        ;;
++      server-5xx-sqliteerror-body)
++        # Negative control for D2-CX-005: an UPSTREAM 5xx body leaking a
++        # standalone SQLiteError class name (no OpenCode-local marker) must
++        # also stay server-5xx.
++        echo "500 internal error from upstream: SQLiteError: database is locked" >&2
++        exit 1
++        ;;
+       timeout)
+         echo "request timed out after deadline exceeded" >&2
+         exit 1
+@@ -2351,10 +2378,27 @@ def main() -> int:
+             "not-found-404",
+             "rate-limit-429",
+             "server-5xx",
++            "local-cli-error",
+             "timeout",
+             "malformed-output",
+         ):
+             run_wrapper_case(failures, tmp_root, stub, klass, 1, klass)
++        run_wrapper_case(
++            failures,
++            tmp_root,
++            stub,
++            "server-5xx-sql-body",
++            1,
++            "server-5xx",
++        )
++        run_wrapper_case(
++            failures,
++            tmp_root,
++            stub,
++            "server-5xx-sqliteerror-body",
++            1,
++            "server-5xx",
++        )
+         run_wrapper_case(
+             failures,
+             tmp_root,
+@@ -2388,6 +2432,7 @@ def main() -> int:
+             "not-found-404",
+             "rate-limit-429",
+             "server-5xx",
++            "local-cli-error",
+             "timeout",
+             "malformed-output",
+         ):
+@@ -2407,6 +2452,7 @@ def main() -> int:
+             "not-found-404",
+             "rate-limit-429",
+             "server-5xx",
++            "local-cli-error",
+             "timeout",
+             "malformed-output",
+         ):
+diff --git a/scripts/dispatch-family-review.sh b/scripts/dispatch-family-review.sh
+index 808d5574..db386dd9 100755
+--- a/scripts/dispatch-family-review.sh
++++ b/scripts/dispatch-family-review.sh
+@@ -4286,7 +4286,29 @@ def read(path):
+         return ""
+ 
+ text = (read(stdout_path) + "\n" + read(stderr_path)).lower()
+-if re.search(r"\b(429|rate.?limit|too many requests|quota.?exceeded|resource_exhausted)\b", text):
++# Local OpenCode CLI/runtime faults are checked FIRST: a corrupt local
++# opencode data dir (XDG_DATA_HOME sqlite migration failure at startup)
++# makes the LOCAL OpenCode server print "Unexpected server error" before
++# any upstream HTTP request is made, which the server-5xx pattern below
++# would misattribute to the upstream provider. The local stack dump also
++# carries line/byte offsets that can collide with the numeric HTTP
++# patterns, so local signatures must win over every HTTP-status class.
++# Only STRONG process-local markers qualify: the bun sqlite module tag
++# and the OpenCode migration exit-code enum names. Bare SQL phrases
++# ("database is locked", "no such table") and even a standalone
++# SQLiteError class name can legitimately appear in a genuine UPSTREAM
++# error body and must keep their upstream classification (D2-CX-001,
++# D2-CX-005). Every observed local fault carries at least one strong
++# marker alongside the generic SQLite text (bun:sqlite stack frames and
++# the databaseMigrations/localMigrations exit codes in the captured
++# corrupt-data-dir dump), so recall is preserved.
++if re.search(
++    r"(bun:sqlite|databasemigrations|localmigrations"
++    r"|failed to run database migrations)",
++    text,
++):
++    print("local-cli-error")
++elif re.search(r"\b(429|rate.?limit|too many requests|quota.?exceeded|resource_exhausted)\b", text):
+     print("rate-limit-429")
+ elif re.search(r"\b(401|403|unauthori[sz]ed|forbidden|invalid api key|authentication failed|permission denied)\b", text):
+     print("auth-401-403")
+@@ -4303,7 +4325,7 @@ else:
+ PY
+ )"
+   case "$opencode_dispatch_failure_class" in
+-    missing-auth|auth-401-403|not-found-404|rate-limit-429|server-5xx|timeout|malformed-output) ;;
++    missing-auth|auth-401-403|not-found-404|rate-limit-429|server-5xx|local-cli-error|timeout|malformed-output) ;;
+     *) opencode_dispatch_failure_class="malformed-output" ;;
+   esac
+ fi
+diff --git a/scripts/verify-family-dispatch.sh b/scripts/verify-family-dispatch.sh
+index a0d0e0a7..62e86e3a 100755
+--- a/scripts/verify-family-dispatch.sh
++++ b/scripts/verify-family-dispatch.sh
+@@ -334,6 +334,11 @@ OPENCODE_FAILURE_CLASSES = frozenset({
+     "not-found-404",
+     "rate-limit-429",
+     "server-5xx",
++    # local-cli-error: the LOCAL opencode CLI/runtime failed before any
++    # upstream HTTP request (e.g. a corrupt XDG_DATA_HOME sqlite data dir
++    # failing migrations at startup). Distinguished from server-5xx so a
++    # local fault is never misattributed to the upstream provider.
++    "local-cli-error",
+     "timeout",
+     "malformed-output",
+ })
+diff --git a/templates/02-phase-dispatch-handoff.md b/templates/02-phase-dispatch-handoff.md
+index 3e5b0e9c..fbfe28cb 100644
+--- a/templates/02-phase-dispatch-handoff.md
++++ b/templates/02-phase-dispatch-handoff.md
+@@ -1213,20 +1213,23 @@ opencode_model_ref: <provider/model>
+ endpoint_origin_label: <coarse-token>
+ ```
+ 
+-The accepted S4a Neuralwatt/Qwen advisory tuple is:
++The accepted S4a Neuralwatt/Qwen advisory tuple is (model id must be a
++CURRENTLY SERVED catalog entry — the NeuralWatt catalog is dynamic and
++has retired earlier pins such as `Qwen/Qwen3-Coder-480B-A35B-Instruct`;
++keep this example synchronized with the live-probe default):
+ 
+ ```yaml
+ family: qwen
+ expected_provider: qwen
+ expected_cli: opencode
+-expected_model: Qwen/Qwen3-Coder-480B-A35B-Instruct
++expected_model: qwen3.5-397b
+ advisory_only: true
+ advisory_mode: route
+ serving_provider: neuralwatt
+ wire_protocol: openai-compatible
+ evidence_trust_tier: self-asserted-router
+ opencode_provider_id: neuralwatt
+-opencode_model_ref: neuralwatt/Qwen/Qwen3-Coder-480B-A35B-Instruct
++opencode_model_ref: neuralwatt/qwen3.5-397b
+ opencode_base_url_env: NEURALWATT_BASE_URL
+ opencode_api_key_env: NEURALWATT_API_KEY
+ endpoint_origin_label: neuralwatt
+@@ -1303,8 +1306,10 @@ leaks, or artifact leaks fail closed.
+ `opencode_model_ref` is `<provider>/<model-id>`. The provider segment
+ must match `opencode_provider_id`; the model id must match the declared
+ family lineage. S4a accepts safe slash-separated Neuralwatt Qwen model
+-ids after the provider prefix, for example
+-`neuralwatt/Qwen/Qwen3-Coder-480B-A35B-Instruct`. S4 GLM accepts the
++ids after the provider prefix (the historical
++`neuralwatt/Qwen/Qwen3-Coder-480B-A35B-Instruct` form — that specific
++model has since left the catalog; current flat ids look like
++`neuralwatt/qwen3.5-397b`). S4 GLM accepts the
+ provider/model wrapper `neuralwatt/glm-5.2`, but the GLM model segment
+ itself must remain a clean GLM id without slash-separated provider or
+ family laundering.
+@@ -1313,7 +1318,11 @@ OpenCode stdout is captured and promoted through the existing
+ verdict-shape gate. Non-verdict stdout fails closed even if the
+ process exits 0. Failed S3/S4a/S4 dispatches must classify into one of:
+ `missing-auth`, `auth-401-403`, `not-found-404`, `rate-limit-429`,
+-`server-5xx`, `timeout`, or `malformed-output`.
++`server-5xx`, `local-cli-error`, `timeout`, or `malformed-output`.
++`local-cli-error` marks a LOCAL OpenCode CLI/runtime fault (for
++example a corrupt local opencode data dir failing sqlite migrations at
++startup) and takes precedence over the HTTP-status classes, so a local
++fault is never misattributed to the upstream provider as `server-5xx`.
+ 
+ `scripts/verify-family-dispatch.sh` widens the executable allowlist
+ to include `opencode` only for the named
+
+exec
+/bin/zsh -lc "nl -ba scripts/verify-family-dispatch.sh | sed -n '1,260p'" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a
+ succeeded in 0ms:
+     1	#!/usr/bin/env bash
+     2	# verify-family-dispatch.sh — cross-verify dispatch-intent × dispatch-
+     3	# result × verdict artifacts for v1.3+ external family dispatch.
+     4	#
+     5	# Catches the v1.3.0 incident class: provider-mismatch (labeled gemini,
+     6	# produced by claude), missing artifacts, and evidence-cap violations.
+     7	#
+     8	# Two modes:
+     9	#   --allow-pending   (default; used by verify-all.sh)  — pending-status
+    10	#                     intent entries emit INFO, not FAIL. Missing result
+    11	#                     file is tolerated as long as no intent entry is
+    12	#                     marked `status: completed` prematurely.
+    13	#   --require-complete — every intent dispatch must have a matching
+    14	#                     result entry with status: completed, matching
+    15	#                     hashes, matching provider/CLI/model, and zero
+    16	#                     evidence-cap violations. Advisory-only entries
+    17	#                     may be non-gating only when they declare a
+    18	#                     rationale and name a completed superseding
+    19	#                     dispatch. Used by Template 06 before canonical
+    20	#                     consolidation.
+    21	#
+    22	# Default input discovery:
+    23	#   - Newest file matching review-board/v*.*.*-dispatch-intent.yaml
+    24	#     (glob sort; if multiple, highest version tag wins).
+    25	#   - If no intent file is discoverable, exits 0 with skip message —
+    26	#     this keeps verify-all green for adopters not using external
+    27	#     dispatch.
+    28	#
+    29	# Exit codes:
+    30	#   0 — all checks pass (including the no-intent-found path)
+    31	#   1 — FAIL (hash mismatch, provider mismatch, evidence-cap violation,
+    32	#       missing expected artifact, resolved_executable not in allowlist,
+    33	#       --require-complete with pending entries)
+    34	#   2 — prerequisite unavailable (python3 or pyyaml missing)
+    35	#
+    36	# Dependency: `python3` with pyyaml. `shasum` (macOS + BSD + GNU).
+    37	#
+    38	# Reference for intent/result schema: templates/02-phase-dispatch-
+    39	# handoff.md § Dispatch provenance contract (v1.3+).
+    40	
+    41	set -euo pipefail
+    42	
+    43	here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    44	bundle="$(cd "$here/.." && pwd)"
+    45	
+    46	# ---- arg parsing -----------------------------------------------------
+    47	
+    48	mode="allow-pending"
+    49	intent_override=""
+    50	result_override=""
+    51	host_audit="no"
+    52	adopter_root_override=""
+    53	manifest_override=""
+    54	
+    55	while [[ $# -gt 0 ]]; do
+    56	  case "$1" in
+    57	    --allow-pending)     mode="allow-pending" ;;
+    58	    --require-complete)  mode="require-complete" ;;
+    59	    --intent)            shift; intent_override="${1:-}" ;;
+    60	    --result)            shift; result_override="${1:-}" ;;
+    61	    --host-audit)        host_audit="yes" ;;
+    62	    --adopter-root)      shift; adopter_root_override="${1:-}" ;;
+    63	    --manifest)          shift; manifest_override="${1:-}" ;;
+    64	    -h|--help)
+    65	      cat <<'USAGE'
+    66	usage: verify-family-dispatch.sh [--allow-pending|--require-complete]
+    67	                                 [--intent <path>] [--result <path>]
+    68	                                 [--host-audit] [--adopter-root <path>]
+    69	                                 [--manifest <path>]
+    70	
+    71	Cross-verify v1.3+ external family dispatch attestation files. Reads
+    72	review-board/<ver>-dispatch-intent.yaml and review-board/<ver>-dispatch-
+    73	result.yaml, cross-checks provider/CLI/model match, artifact existence +
+    74	hash, executable allowlist, and evidence-cap enforcement.
+    75	
+    76	Modes:
+    77	  --allow-pending     (default) pending intent entries emit INFO
+    78	  --require-complete  pending or missing intent entries FAIL
+    79	  --host-audit        opt-in same-host audit: require that
+    80	                      resolved_executable_realpath exists as a regular
+    81	                      file on this host (host-local check; off by
+    82	                      default for portable cross-host verification).
+    83	  --adopter-root <p>  (v1.6.1+ F31) override the walk-up adopter-root
+    84	                      discovery and anchor at <p>. Use for fixtures or
+    85	                      self-tests where the framework checkout is not
+    86	                      hosted inside an adopter repo. When absent, walk
+    87	                      upward from intent_path / cwd / bundle looking
+    88	                      for .llm-dev/config.yaml, then .git, then
+    89	                      manifests/ (mirrors dispatch-family-review.sh).
+    90	  --manifest <p>      (v1.13.0 R-30/R30-B) opt-in capability↔receipt
+    91	                      cross-check. Reads cli_capability_matrix from <p>
+    92	                      and asserts that a family declared
+    93	                      writes_files_non_interactively: false (or any
+    94	                      gemini-via-agy dispatch) records a wrapper-capture
+    95	                      artifact_source (raw_stdout / raw_transcript_
+    96	                      promoted), not worker_file. FAIL under
+    97	                      --require-complete; INFO (non-gating) under
+    98	                      --allow-pending. Absent = no cross-check.
+    99	
+   100	Default discovery verifies EVERY *-dispatch-intent.yaml under review-
+   101	board/ (not just the latest); a bad earlier intent cannot be masked
+   102	by a pending later one.
+   103	
+   104	See templates/02-phase-dispatch-handoff.md § Dispatch provenance
+   105	contract for the schema definitions.
+   106	USAGE
+   107	      exit 0
+   108	      ;;
+   109	    *)
+   110	      echo "verify-family-dispatch: unknown arg: $1" >&2
+   111	      echo "run with -h for usage" >&2
+   112	      exit 1
+   113	      ;;
+   114	  esac
+   115	  shift || true
+   116	done
+   117	
+   118	# ---- prerequisite check ---------------------------------------------
+   119	
+   120	if ! command -v python3 >/dev/null 2>&1; then
+   121	  echo "verify-family-dispatch: SKIP (python3 missing)" >&2
+   122	  exit 2
+   123	fi
+   124	
+   125	if ! python3 -c "import yaml" >/dev/null 2>&1; then
+   126	  echo "verify-family-dispatch: SKIP (python3 pyyaml missing)" >&2
+   127	  exit 2
+   128	fi
+   129	
+   130	if [[ -n "$manifest_override" && ! -r "$manifest_override" ]]; then
+   131	  echo "verify-family-dispatch: --manifest <path> must be readable: $manifest_override" >&2
+   132	  exit 1
+   133	fi
+   134	
+   135	# ---- intent-file discovery ------------------------------------------
+   136	
+   137	if [[ -n "$intent_override" ]]; then
+   138	  intent_files=("$intent_override")
+   139	else
+   140	  # F8 + F16: discover ALL *-dispatch-intent.yaml files under review-board/
+   141	  # (not just the latest sort-V match). A review-board with multiple
+   142	  # adopter-named intents needs every one verified — an earlier bad
+   143	  # intent cannot be masked by a pending later one. sort -V keeps semver
+   144	  # natural ordering for adopter reporting; non-semver names sort
+   145	  # lexically.
+   146	  intent_files=()
+   147	  while IFS= read -r candidate; do
+   148	    intent_files+=("$candidate")
+   149	  done < <(find "$bundle/review-board" -maxdepth 1 -name '*-dispatch-intent.yaml' -type f 2>/dev/null | sort -V)
+   150	fi
+   151	
+   152	if [[ ${#intent_files[@]} -eq 0 ]]; then
+   153	  echo "verify-family-dispatch: no dispatch intent found; skipping"
+   154	  exit 0
+   155	fi
+   156	
+   157	# ---- main verification (python payload, run per intent file) --------
+   158	
+   159	rc_overall=0
+   160	for intent_file in "${intent_files[@]}"; do
+   161	  if [[ ! -r "$intent_file" ]]; then
+   162	    echo "verify-family-dispatch: cannot read intent: $intent_file" >&2
+   163	    rc_overall=1
+   164	    continue
+   165	  fi
+   166	  if [[ -n "$result_override" ]]; then
+   167	    result_file="$result_override"
+   168	  else
+   169	    # Sibling of intent (swap suffix).
+   170	    result_file="${intent_file%-dispatch-intent.yaml}-dispatch-result.yaml"
+   171	  fi
+   172	
+   173	  # `|| rc=$?` captures a non-zero exit without tripping `set -e`, so the
+   174	  # loop continues through all discovered intents and reports the worst
+   175	  # outcome via rc_overall.
+   176	  rc=0
+   177	  python3 - "$intent_file" "$result_file" "$mode" "$bundle" "$host_audit" "$adopter_root_override" "$manifest_override" <<'PY' || rc=$?
+   178	import importlib.util
+   179	import os, sys, yaml, hashlib, subprocess, re, unicodedata
+   180	from datetime import datetime, timezone
+   181	from pathlib import Path
+   182	from urllib.parse import urlparse
+   183	
+   184	intent_path, result_path, mode, bundle, host_audit_arg, adopter_root_override = sys.argv[1:7]
+   185	manifest_path = sys.argv[7] if len(sys.argv) > 7 else ""
+   186	
+   187	# R30-B (v1.13.0): load cli_capability_matrix from the optional manifest
+   188	# for the writes_files_non_interactively ↔ receipt artifact_source
+   189	# cross-check. Absent/empty --manifest disables the check entirely
+   190	# (back-compat: verify-all runs without --manifest, so it is a no-op there).
+   191	r30b_capability_matrix = {}
+   192	if manifest_path:
+   193	    try:
+   194	        with open(manifest_path) as _mf:
+   195	            _manifest = yaml.safe_load(_mf) or {}
+   196	        r30b_capability_matrix = _manifest.get("cli_capability_matrix") or {}
+   197	    except (OSError, yaml.YAMLError) as _exc:
+   198	        print(
+   199	            f"verify-family-dispatch: SKIP R30-B — cannot read --manifest "
+   200	            f"{manifest_path}: {_exc}",
+   201	            file=sys.stderr,
+   202	        )
+   203	        r30b_capability_matrix = {}
+   204	bundle = Path(bundle).resolve()
+   205	intent_path = Path(intent_path).expanduser()
+   206	result_path = Path(result_path).expanduser()
+   207	if not intent_path.is_absolute():
+   208	    intent_path = (Path.cwd() / intent_path).resolve()
+   209	if not result_path.is_absolute():
+   210	    result_path = (Path.cwd() / result_path).resolve()
+   211	
+   212	
+   213	def _load_lib_module(_lib_dir, _name):
+   214	    _p = os.path.join(str(_lib_dir), _name + ".py")
+   215	    if not os.path.isfile(_p):
+   216	        sys.exit(
+   217	            "verify-family-dispatch: framework _lib module missing: " + _p
+   218	            + " — refusing to import from elsewhere"
+   219	        )
+   220	    _spec = importlib.util.spec_from_file_location("_llmdev_lib_" + _name, _p)
+   221	    _mod = importlib.util.module_from_spec(_spec)
+   222	    _spec.loader.exec_module(_mod)
+   223	    return _mod
+   224	
+   225	
+   226	_rt = _load_lib_module(bundle / "scripts" / "_lib", "route_trust")
+   227	STRICT_P3_ELIGIBLE_TRUST_TIERS = _rt.STRICT_P3_ELIGIBLE_TRUST_TIERS
+   228	ATTESTED_THIRD_PARTY_S1_PROBLEM = _rt.ATTESTED_THIRD_PARTY_S1_PROBLEM
+   229	validate_route_trust_tier = _rt.validate_route_trust_tier
+   230	_rr = _load_lib_module(bundle / "scripts" / "_lib", "route_redaction")
+   231	validate_record_redaction = _rr.validate_record_redaction
+   232	record_requires_file_scan = _rr.record_requires_file_scan
+   233	scan_text_for_secrets = _rr.scan_text_for_secrets
+   234	# F38: reused to assert a promoted OpenCode sibling file is verdict-shaped.
+   235	_vs = _load_lib_module(bundle / "scripts" / "_lib", "verdict_shape")
+   236	classify_verdict_shape = _vs.classify_verdict_shape
+   237	
+   238	
+   239	def detect_repo_root(bundle_path, intent_path):
+   240	    """Find the adopter repo root for artifact paths.
+   241	
+   242	    Framework checkouts are used in two layouts:
+   243	      - repo/frameworks/<framework-name> during framework self-tests
+   244	      - repo/.llm-dev/framework in adopter repos
+   245	
+   246	    The old heuristic knew only the first layout. In adopter repos it treated
+   247	    `.llm-dev/framework` as the repo root, so repo-relative artifacts under
+   248	    `docs/reviews` were incorrectly searched under
+   249	    `.llm-dev/framework/docs/reviews`.
+   250	
+   251	    F31 (v1.6.1): promote `.llm-dev/config.yaml` to PRIMARY marker so this
+   252	    matches dispatch-family-review.sh:find_adopter_root exactly — both
+   253	    scripts must agree on the adopter boundary or committed receipts and
+   254	    re-verification disagree (Issue #53).
+   255	    """
+   256	    for start in (intent_path.parent, Path.cwd()):
+   257	        cur = start.resolve()
+   258	        for _ in range(8):
+   259	            if (cur / ".llm-dev" / "config.yaml").is_file():
+   260	                return cur
+
+codex
+The D2-CX-007 action is present in the live probe: `urllib.request.Request(...)` is inside the same `try` as `urlopen`, catching `ValueError` and `OSError`. I’m continuing with the adversarial pass over exit paths and blast radius rather than stopping at that confirmation.
+exec
+/bin/zsh -lc "nl -ba examples/model-routing-neuralwatt-opencode-live-probe.py | sed -n '276,470p'" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a
+ succeeded in 0ms:
+   276	        except subprocess.TimeoutExpired:
+   277	            if advisory:
+   278	                print(
+   279	                    f"  WARN neuralwatt-opencode-live-probe[{family}]: advisory leg "
+   280	                    "timed out (non-gating)"
+   281	                )
+   282	                return "advisory-warn"
+   283	            print(f"FAIL neuralwatt-opencode-live-probe[{family}]: timeout")
+   284	            return "fail"
+   285	        if not result.exists():
+   286	            print(
+   287	                f"FAIL neuralwatt-opencode-live-probe[{family}]: dispatcher produced no result "
+   288	                f"(rc={proc.returncode})"
+   289	            )
+   290	            return "fail"
+   291	
+   292	        data = yaml.safe_load(result.read_text(encoding="utf-8")) or {}
+   293	        rows = data.get("results") or []
+   294	        if len(rows) != 1:
+   295	            print(f"FAIL neuralwatt-opencode-live-probe[{family}]: result count {len(rows)}")
+   296	            return "fail"
+   297	        row = rows[0]
+   298	        failure_class = row.get("opencode_dispatch_failure_class")
+   299	        # D2-CX-004: fail closed on non-terminal rows. A queued/pending row
+   300	        # would skip both status branches below, and the receipt verifier in
+   301	        # --allow-pending mode reports non-terminal rows as informational —
+   302	        # without this gate a framework-side bad live receipt would print
+   303	        # PASS on an advisory leg.
+   304	        if row.get("status") not in ("completed", "failed"):
+   305	            print(
+   306	                f"FAIL neuralwatt-opencode-live-probe[{family}]: non-terminal result "
+   307	                f"status ({row.get('status')!r})"
+   308	            )
+   309	            return "fail"
+   310	        if row.get("status") == "failed" and failure_class not in FAILURE_CLASSES:
+   311	            print(
+   312	                f"FAIL neuralwatt-opencode-live-probe[{family}]: failed result missing valid "
+   313	                f"failure class ({failure_class!r})"
+   314	            )
+   315	            return "fail"
+   316	        if row.get("status") == "completed" and failure_class:
+   317	            print(f"FAIL neuralwatt-opencode-live-probe[{family}]: completed result carried failure class")
+   318	            return "fail"
+   319	
+   320	        def receipt_verifies() -> subprocess.CompletedProcess:
+   321	            return subprocess.run(
+   322	                [
+   323	                    "bash",
+   324	                    str(VERIFY),
+   325	                    "--allow-pending",
+   326	                    "--intent",
+   327	                    str(intent),
+   328	                    "--result",
+   329	                    str(result),
+   330	                    "--adopter-root",
+   331	                    str(adopter),
+   332	                ],
+   333	                cwd=ROOT,
+   334	                capture_output=True,
+   335	                text=True,
+   336	            )
+   337	
+   338	        if row.get("status") == "failed":
+   339	            if advisory:
+   340	                # D2-CX-003: verifier-validate the failed advisory receipt
+   341	                # BEFORE softening. The verifier tolerates status=failed
+   342	                # only on advisory_only dispatches (result-status is a hard
+   343	                # failure otherwise) while still enforcing route metadata,
+   344	                # endpoint audit, failed-artifact shape, and model lineage —
+   345	                # so its rejection here is a framework-side violation and
+   346	                # stays fatal; only a failed receipt that itself passes
+   347	                # framework validation may soften to a non-gating WARN.
+   348	                verify = receipt_verifies()
+   349	                if verify.returncode != 0:
+   350	                    print(
+   351	                        f"FAIL neuralwatt-opencode-live-probe[{family}]: verifier rejected "
+   352	                        "failed advisory receipt"
+   353	                    )
+   354	                    print(verify.stdout[-400:])
+   355	                    print(verify.stderr[-400:])
+   356	                    return "fail"
+   357	                print(
+   358	                    f"  WARN neuralwatt-opencode-live-probe[{family}]: advisory leg "
+   359	                    f"classified {failure_class} (non-gating)"
+   360	                )
+   361	                return "advisory-warn"
+   362	            # Attested leg: the classified failure is already fatal; the
+   363	            # verifier is not consulted here because it hard-fails any
+   364	            # non-advisory failed result on result-status alone, which would
+   365	            # bury the actionable classification below.
+   366	            hint = ""
+   367	            if failure_class == "local-cli-error":
+   368	                hint = (
+   369	                    " — local OpenCode CLI/data-dir fault, not the upstream "
+   370	                    "provider; retry with a fresh XDG_DATA_HOME"
+   371	                )
+   372	            print(
+   373	                f"FAIL neuralwatt-opencode-live-probe[{family}]: classified "
+   374	                f"provider/tool failure {failure_class}{hint}"
+   375	            )
+   376	            return "fail"
+   377	        if s6a_attested:
+   378	            live_probe = (row.get("route_attestation_evidence") or {}).get("live_probe")
+   379	            if not isinstance(live_probe, dict):
+   380	                print(f"FAIL neuralwatt-opencode-live-probe[{family}]: dispatcher did not emit S6a sidecar evidence")
+   381	                return "fail"
+   382	            sidecar_path = live_probe.get("evidence_artifact_path")
+   383	            sidecar_sha = live_probe.get("evidence_artifact_sha256")
+   384	            if not isinstance(sidecar_path, str) or not (adopter / sidecar_path).is_file():
+   385	                print(f"FAIL neuralwatt-opencode-live-probe[{family}]: S6a sidecar path is missing")
+   386	                return "fail"
+   387	            if not isinstance(sidecar_sha, str) or not sidecar_sha.startswith("sha256:"):
+   388	                print(f"FAIL neuralwatt-opencode-live-probe[{family}]: S6a sidecar hash is missing")
+   389	                return "fail"
+   390	
+   391	        verify = receipt_verifies()
+   392	        if verify.returncode != 0:
+   393	            print(f"FAIL neuralwatt-opencode-live-probe[{family}]: verifier rejected live receipt")
+   394	            print(verify.stdout[-400:])
+   395	            print(verify.stderr[-400:])
+   396	            return "fail"
+   397	        promoted = row.get("artifact_source")
+   398	        note = " (F38 promoted)" if promoted == "opencode_written_file_promoted" else f" ({promoted})"
+   399	        if s6a_attested:
+   400	            note += " + S6a sidecar"
+   401	        print(f"  PASS neuralwatt-opencode-live-probe[{family}] {model_id}{note}")
+   402	    return "pass"
+   403	
+   404	
+   405	def main() -> int:
+   406	    missing = [
+   407	        name
+   408	        for name in ("NEURALWATT_BASE_URL", "NEURALWATT_API_KEY")
+   409	        if not os.environ.get(name)
+   410	    ]
+   411	    if missing:
+   412	        print(
+   413	            "SKIP neuralwatt-opencode-live-probe: missing "
+   414	            + ", ".join(missing)
+   415	            + "; S4/S4a runtime is configured but live Neuralwatt evidence is pending."
+   416	        )
+   417	        return 0
+   418	
+   419	    if shutil.which("opencode") is None:
+   420	        print("FAIL neuralwatt-opencode-live-probe: opencode binary not found on PATH")
+   421	        return 1
+   422	
+   423	    families = select_probe_families()
+   424	    if families is None:
+   425	        return 1
+   426	
+   427	    catalog = fetch_catalog_model_ids()
+   428	    statuses: dict[str, str] = {}
+   429	    for family in families:
+   430	        status = run_probe(family, model_id_for(family), catalog)
+   431	        statuses[family] = status
+   432	        if status == "fail":
+   433	            return 1
+   434	
+   435	    summary = ", ".join(f"{family}={statuses[family]}" for family in families)
+   436	    print(f"PASS neuralwatt-opencode-live-probe ({summary})")
+   437	    return 0
+   438	
+   439	
+   440	if __name__ == "__main__":
+   441	    raise SystemExit(main())
+
+exec
+/bin/zsh -lc "nl -ba scripts/verify-family-dispatch.sh | sed -n '320,360p'" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a
+ succeeded in 0ms:
+   320	# docs/specs/v1.10.0-agy-fallback-contract-spec.md §3 in the same
+   321	# slice. The verifier rejects any other code at intent or result
+   322	# parse time.
+   323	ALLOWED_FALLBACK_REASON_CODES = frozenset({
+   324	    "agy-missing",
+   325	    "agy-flag-drift",
+   326	    "agy-auth-unobservable",
+   327	    "agy-disabled",
+   328	    "agy-unhealthy",
+   329	})
+   330	ALLOWED_FALLBACK_CLIS = frozenset({"gemini"})
+   331	OPENCODE_FAILURE_CLASSES = frozenset({
+   332	    "missing-auth",
+   333	    "auth-401-403",
+   334	    "not-found-404",
+   335	    "rate-limit-429",
+   336	    "server-5xx",
+   337	    # local-cli-error: the LOCAL opencode CLI/runtime failed before any
+   338	    # upstream HTTP request (e.g. a corrupt XDG_DATA_HOME sqlite data dir
+   339	    # failing migrations at startup). Distinguished from server-5xx so a
+   340	    # local fault is never misattributed to the upstream provider.
+   341	    "local-cli-error",
+   342	    "timeout",
+   343	    "malformed-output",
+   344	})
+   345	PROBE_HASH_RE = re.compile(r"^sha256:[a-f0-9]{64}$")
+   346	# Computed once from the active bundle plus the historical v1 bundle
+   347	# prefix so extracted checkouts and old dispatch records both resolve.
+   348	BUNDLE_PREFIXES = tuple(dict.fromkeys((f"frameworks/{bundle.name}/", "frameworks/llm-dev-v1/")))
+   349	# F18: dispatch_id must be a safe basename — the wrapper interpolates it
+   350	# into prompt/raw filenames, so traversal-unsafe values (e.g.,
+   351	# '../../playbook') could overwrite repo files. Reject during intent
+   352	# parse so malformed committed intents fail fast.
+   353	DISPATCH_ID_RE = re.compile(r"^[A-Za-z0-9._-]+$")
+   354	CAPTURE_ID_RE = DISPATCH_ID_RE
+   355	LEGACY_GEMINI_STDOUT_RESULT_KEYS = {
+   356	    (
+   357	        "docs/.project-internal/reviews/johnny-os-phase-3-ontos-reference-integration-scope-dispatch-result.yaml",
+   358	        "johnny-os-phase-3-proposal-r1-gemini",
+   359	        "sha256:11d55c83b6586db858a5136e27a1c0b7b3292db89b7bd495b4543be797a92470",
+   360	        "sha256:3c52c1929a3fd5b042496e938af99a4ccaceb3a3dbd8daa9b9039d028678c748",
+
+exec
+/bin/zsh -lc "nl -ba scripts/dispatch-family-review.sh | sed -n '4270,4335p'" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a
+ succeeded in 0ms:
+  4270	  fi
+  4271	fi
+  4272	
+  4273	opencode_dispatch_failure_class=""
+  4274	if [[ "$opencode_route" == "1" && "$artifact_status" != "completed" ]]; then
+  4275	  opencode_dispatch_failure_class="$(python3 - "$raw_stdout" "$raw_stderr" "$exit_code" "$artifact_status" <<'PY'
+  4276	import re
+  4277	import sys
+  4278	from pathlib import Path
+  4279	
+  4280	stdout_path, stderr_path, exit_code, artifact_status = sys.argv[1:5]
+  4281	
+  4282	def read(path):
+  4283	    try:
+  4284	        return Path(path).read_text(encoding="utf-8", errors="replace")
+  4285	    except OSError:
+  4286	        return ""
+  4287	
+  4288	text = (read(stdout_path) + "\n" + read(stderr_path)).lower()
+  4289	# Local OpenCode CLI/runtime faults are checked FIRST: a corrupt local
+  4290	# opencode data dir (XDG_DATA_HOME sqlite migration failure at startup)
+  4291	# makes the LOCAL OpenCode server print "Unexpected server error" before
+  4292	# any upstream HTTP request is made, which the server-5xx pattern below
+  4293	# would misattribute to the upstream provider. The local stack dump also
+  4294	# carries line/byte offsets that can collide with the numeric HTTP
+  4295	# patterns, so local signatures must win over every HTTP-status class.
+  4296	# Only STRONG process-local markers qualify: the bun sqlite module tag
+  4297	# and the OpenCode migration exit-code enum names. Bare SQL phrases
+  4298	# ("database is locked", "no such table") and even a standalone
+  4299	# SQLiteError class name can legitimately appear in a genuine UPSTREAM
+  4300	# error body and must keep their upstream classification (D2-CX-001,
+  4301	# D2-CX-005). Every observed local fault carries at least one strong
+  4302	# marker alongside the generic SQLite text (bun:sqlite stack frames and
+  4303	# the databaseMigrations/localMigrations exit codes in the captured
+  4304	# corrupt-data-dir dump), so recall is preserved.
+  4305	if re.search(
+  4306	    r"(bun:sqlite|databasemigrations|localmigrations"
+  4307	    r"|failed to run database migrations)",
+  4308	    text,
+  4309	):
+  4310	    print("local-cli-error")
+  4311	elif re.search(r"\b(429|rate.?limit|too many requests|quota.?exceeded|resource_exhausted)\b", text):
+  4312	    print("rate-limit-429")
+  4313	elif re.search(r"\b(401|403|unauthori[sz]ed|forbidden|invalid api key|authentication failed|permission denied)\b", text):
+  4314	    print("auth-401-403")
+  4315	elif re.search(r"\b(404|not found|model not found|unknown model)\b", text):
+  4316	    print("not-found-404")
+  4317	elif re.search(r"\b(500|501|502|503|504|server error|bad gateway|service unavailable|gateway timeout|internal error)\b", text):
+  4318	    print("server-5xx")
+  4319	elif re.search(r"\b(timed out|timeout|deadline exceeded|etimedout|context deadline)\b", text):
+  4320	    print("timeout")
+  4321	elif re.search(r"\b(api key missing|missing api key|no api key|missing auth|login required|not authenticated|credential(s)? missing|env var .*not set|environment variable .*not set)\b", text):
+  4322	    print("missing-auth")
+  4323	else:
+  4324	    print("malformed-output")
+  4325	PY
+  4326	)"
+  4327	  case "$opencode_dispatch_failure_class" in
+  4328	    missing-auth|auth-401-403|not-found-404|rate-limit-429|server-5xx|local-cli-error|timeout|malformed-output) ;;
+  4329	    *) opencode_dispatch_failure_class="malformed-output" ;;
+  4330	  esac
+  4331	fi
+  4332	
+  4333	if [[ "$opencode_route" == "1" ]]; then
+  4334	  redacted_stderr="$raw_abs_dir/${capture_id}.stderr.redacted.txt"
+  4335	  sanitize_opencode_stderr_capture "$raw_stderr" "$redacted_stderr"
+
+exec
+/bin/zsh -lc "nl -ba examples/model-routing-opencode-fixture.py | sed -n '430,480p' && nl -ba examples/model-routing-opencode-fixture.py | sed -n '2368,2465p'" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a
+ succeeded in 0ms:
+   430	        exit 1
+   431	        ;;
+   432	      auth-401-403)
+   433	        echo "401 unauthorized: invalid API key" >&2
+   434	        exit 1
+   435	        ;;
+   436	      not-found-404)
+   437	        echo "404 model not found" >&2
+   438	        exit 1
+   439	        ;;
+   440	      rate-limit-429)
+   441	        echo "HTTP 429 rate limit exceeded"
+   442	        exit 0
+   443	        ;;
+   444	      server-5xx)
+   445	        echo "502 bad gateway from upstream" >&2
+   446	        exit 1
+   447	        ;;
+   448	      local-cli-error)
+   449	        # Faithful repro of a corrupt LOCAL opencode data dir (observed
+   450	        # 2026-07-02, opencode 1.17.9): startup sqlite migration failure with
+   451	        # bun:sqlite stack frames on stdout plus the local server's
+   452	        # "Unexpected server error" wrapper on stderr. The stderr wording
+   453	        # matches the server-5xx pattern, so this case also pins that strong
+   454	        # local markers take precedence over the HTTP status classes.
+   455	        echo "SQLiteError: no such column: replacement_seq"
+   456	        echo "      at prepare (bun:sqlite:345:37)"
+   457	        echo 'Error: {"name":"UnknownError","data":{"message":"Unexpected server error. Check server logs for details."}}' >&2
+   458	        exit 1
+   459	        ;;
+   460	      server-5xx-sql-body)
+   461	        # Negative control for D2-CX-001: a genuine UPSTREAM 5xx whose body
+   462	        # happens to contain generic SQL phrases must KEEP its upstream
+   463	        # class — only strong process-local markers (bun:sqlite / migration
+   464	        # enum names) may claim local-cli-error.
+   465	        echo "500 internal error: database is locked (no such table: sessions)" >&2
+   466	        exit 1
+   467	        ;;
+   468	      server-5xx-sqliteerror-body)
+   469	        # Negative control for D2-CX-005: an UPSTREAM 5xx body leaking a
+   470	        # standalone SQLiteError class name (no OpenCode-local marker) must
+   471	        # also stay server-5xx.
+   472	        echo "500 internal error from upstream: SQLiteError: database is locked" >&2
+   473	        exit 1
+   474	        ;;
+   475	      timeout)
+   476	        echo "request timed out after deadline exceeded" >&2
+   477	        exit 1
+   478	        ;;
+   479	      malformed-output)
+   480	        echo "This is not a verdict-shaped artifact."
+  2368	            model_ref="neuralwatt/glm-5.2",
+  2369	            base_url_env="NEURALWATT_BASE_URL",
+  2370	            api_key_env="NEURALWATT_API_KEY",
+  2371	            diagnostic="must stay within QWEN lineage",
+  2372	        )
+  2373	        run_wrapper_case(failures, tmp_root, stub, "happy", 0, None)
+  2374	        run_wrapper_secret_stderr_case(failures, tmp_root, stub)
+  2375	        for klass in (
+  2376	            "missing-auth",
+  2377	            "auth-401-403",
+  2378	            "not-found-404",
+  2379	            "rate-limit-429",
+  2380	            "server-5xx",
+  2381	            "local-cli-error",
+  2382	            "timeout",
+  2383	            "malformed-output",
+  2384	        ):
+  2385	            run_wrapper_case(failures, tmp_root, stub, klass, 1, klass)
+  2386	        run_wrapper_case(
+  2387	            failures,
+  2388	            tmp_root,
+  2389	            stub,
+  2390	            "server-5xx-sql-body",
+  2391	            1,
+  2392	            "server-5xx",
+  2393	        )
+  2394	        run_wrapper_case(
+  2395	            failures,
+  2396	            tmp_root,
+  2397	            stub,
+  2398	            "server-5xx-sqliteerror-body",
+  2399	            1,
+  2400	            "server-5xx",
+  2401	        )
+  2402	        run_wrapper_case(
+  2403	            failures,
+  2404	            tmp_root,
+  2405	            stub,
+  2406	            "happy",
+  2407	            0,
+  2408	            None,
+  2409	            case_name="qwen-happy",
+  2410	            family="qwen",
+  2411	            expected_provider="qwen",
+  2412	            serving_provider="neuralwatt",
+  2413	            opencode_provider_id="neuralwatt",
+  2414	            expected_model=QWEN_MODEL,
+  2415	            model_ref=QWEN_MODEL_REF,
+  2416	            base_url_env="NEURALWATT_BASE_URL",
+  2417	            api_key_env="NEURALWATT_API_KEY",
+  2418	        )
+  2419	        run_wrapper_case(
+  2420	            failures,
+  2421	            tmp_root,
+  2422	            stub,
+  2423	            "happy",
+  2424	            0,
+  2425	            None,
+  2426	            case_name="glm-neuralwatt-happy",
+  2427	            **glm_neuralwatt_wrapper_kwargs,
+  2428	        )
+  2429	        for klass in (
+  2430	            "missing-auth",
+  2431	            "auth-401-403",
+  2432	            "not-found-404",
+  2433	            "rate-limit-429",
+  2434	            "server-5xx",
+  2435	            "local-cli-error",
+  2436	            "timeout",
+  2437	            "malformed-output",
+  2438	        ):
+  2439	            run_wrapper_case(
+  2440	                failures,
+  2441	                tmp_root,
+  2442	                stub,
+  2443	                klass,
+  2444	                1,
+  2445	                klass,
+  2446	                case_name=f"glm-neuralwatt-{klass}",
+  2447	                **glm_neuralwatt_wrapper_kwargs,
+  2448	            )
+  2449	        for klass in (
+  2450	            "missing-auth",
+  2451	            "auth-401-403",
+  2452	            "not-found-404",
+  2453	            "rate-limit-429",
+  2454	            "server-5xx",
+  2455	            "local-cli-error",
+  2456	            "timeout",
+  2457	            "malformed-output",
+  2458	        ):
+  2459	            run_wrapper_case(
+  2460	                failures,
+  2461	                tmp_root,
+  2462	                stub,
+  2463	                klass,
+  2464	                1,
+  2465	                klass,
+
+codex
+So far the taxonomy literal is consistent at the changed touchpoints, and the fixture’s local stub intentionally contains both `bun:sqlite` and “Unexpected server error,” so it does exercise precedence. I’m checking unmodified consumers and running syntax/targeted classifier checks next.
+exec
+/bin/zsh -lc 'bash -n scripts/verify-family-dispatch.sh' in /Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a
+ succeeded in 0ms:
+exec
+/bin/zsh -lc 'bash -n scripts/dispatch-family-review.sh' in /Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a
+ succeeded in 0ms:
+exec
+/bin/zsh -lc "nl -ba examples/model-routing-opencode-fixture.py | sed -n '2448,2498p'" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a
+ succeeded in 0ms:
+  2448	            )
+  2449	        for klass in (
+  2450	            "missing-auth",
+  2451	            "auth-401-403",
+  2452	            "not-found-404",
+  2453	            "rate-limit-429",
+  2454	            "server-5xx",
+  2455	            "local-cli-error",
+  2456	            "timeout",
+  2457	            "malformed-output",
+  2458	        ):
+  2459	            run_wrapper_case(
+  2460	                failures,
+  2461	                tmp_root,
+  2462	                stub,
+  2463	                klass,
+  2464	                1,
+  2465	                klass,
+  2466	                case_name=f"qwen-{klass}",
+  2467	                family="qwen",
+  2468	                expected_provider="qwen",
+  2469	                serving_provider="neuralwatt",
+  2470	                opencode_provider_id="neuralwatt",
+  2471	                expected_model=QWEN_MODEL,
+  2472	                model_ref=QWEN_MODEL_REF,
+  2473	                base_url_env="NEURALWATT_BASE_URL",
+  2474	                api_key_env="NEURALWATT_API_KEY",
+  2475	            )
+  2476	
+  2477	        # ---- F38: OpenCode advisory written-file promotion ----------------
+  2478	        glm_zai_tuple = {
+  2479	            "family": "glm",
+  2480	            "expected_provider": "glm",
+  2481	            "serving_provider": "zai",
+  2482	            "opencode_provider_id": "zai",
+  2483	            "expected_model": MODEL,
+  2484	            "model_ref": MODEL_REF,
+  2485	            "base_url_env": "OPENCODE_BASE_URL",
+  2486	            "api_key_env": "OPENCODE_API_KEY",
+  2487	        }
+  2488	        glm_nw_tuple = {
+  2489	            "family": "glm",
+  2490	            "expected_provider": "glm",
+  2491	            "serving_provider": "neuralwatt",
+  2492	            "opencode_provider_id": "neuralwatt",
+  2493	            "expected_model": GLM_NEURALWATT_MODEL,
+  2494	            "model_ref": GLM_NEURALWATT_MODEL_REF,
+  2495	            "base_url_env": "NEURALWATT_BASE_URL",
+  2496	            "api_key_env": "NEURALWATT_API_KEY",
+  2497	        }
+  2498	        qwen_nw_tuple = {
+
+exec
+/bin/zsh -lc "rg -n \"local-cli-error|OPENCODE_FAILURE_CLASSES|opencode_dispatch_failure_class|missing-auth|auth-401-403|server-5xx|Qwen/Qwen3-Coder-480B-A35B-Instruct|qwen3\\.5-397b\" examples scripts templates docs review-board --glob '"'!review-board/*.r*.md'"'" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a
+ succeeded in 0ms:
+docs/reports/model-capability/neuralwatt-rpux2-inventory-20260624T184041Z.md:33:- `neuralwatt/qwen3.5-397b-fast`: available (none)
+docs/reports/model-capability/neuralwatt-rpux2-comparison-matrix.md:20:| neuralwatt/qwen3.5-397b-fast | qwen | — | — | 77 | — | — |
+docs/reports/model-capability/neuralwatt-rpux2-comparison-matrix.md:29:| claude | claude | **86** | **86** | 77 | **81** | 29 (auth-401-403) |
+docs/reports/model-capability/neuralwatt-rpux2-comparison-matrix.md:49:| neuralwatt/qwen3.5-397b-fast | Neuralwatt / qwen | 1 | 1/5 | 53.6s | advisor 53.6s | advisor 53.6s | 4 roles unprobed |
+docs/reports/model-capability/neuralwatt-rpux2-comparison-matrix.md:52:| claude | Primary baseline / claude | 6 | 4/5 | 98.7s | reviewer 48.9s | advisor 197.4s | architect:auth-401-403 |
+docs/reports/model-capability/neuralwatt-rpux2-comparison-matrix.md:70:| neuralwatt/qwen3.5-397b-fast | available / ok | none |
+docs/reports/model-capability/neuralwatt-rpux2-live-20260624T184101Z.md:75:- `neuralwatt/qwen3.5-397b-fast`: probe-failed (live-probe:cli-missing)
+docs/reports/model-capability/neuralwatt-rpux2-live-20260624T184101Z.md:130:- advisor / `neuralwatt/qwen3.5-397b-fast`: 39 (avoid), failure=cli-missing, elapsed=58589ms
+docs/reports/model-capability/neuralwatt-rpux2-retry-primary-20260624T210451Z.md:54:- architect / `claude`: 29 (avoid), failure=auth-401-403, elapsed=226495ms
+docs/reports/model-capability/neuralwatt-rpux2-live-20260624T184101Z.json:282:      "route_id": "neuralwatt-qwen-qwen3.5-397b-a17b-fp8",
+docs/reports/model-capability/neuralwatt-rpux2-live-20260624T184101Z.json:337:      "model_ref": "neuralwatt/qwen3.5-397b-fast",
+docs/reports/model-capability/neuralwatt-rpux2-live-20260624T184101Z.json:345:      "route_id": "neuralwatt-qwen3.5-397b-fast",
+docs/reports/model-capability/neuralwatt-rpux2-live-20260624T184101Z.json:349:        "model_id": "qwen3.5-397b-fast",
+docs/reports/model-capability/neuralwatt-rpux2-live-20260624T184101Z.json:2710:        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/availability/neuralwatt-qwen-qwen3.5-397b-a17b-fp8/stderr.txt",
+docs/reports/model-capability/neuralwatt-rpux2-live-20260624T184101Z.json:2712:        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/availability/neuralwatt-qwen-qwen3.5-397b-a17b-fp8/stdout.txt",
+docs/reports/model-capability/neuralwatt-rpux2-live-20260624T184101Z.json:2761:        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen-qwen3.5-397b-a17b-fp8/orchestrator/stderr.txt",
+docs/reports/model-capability/neuralwatt-rpux2-live-20260624T184101Z.json:2763:        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen-qwen3.5-397b-a17b-fp8/orchestrator/stdout.txt",
+docs/reports/model-capability/neuralwatt-rpux2-live-20260624T184101Z.json:2816:        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen-qwen3.5-397b-a17b-fp8/reviewer/stderr.txt",
+docs/reports/model-capability/neuralwatt-rpux2-live-20260624T184101Z.json:2818:        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen-qwen3.5-397b-a17b-fp8/reviewer/stdout.txt",
+docs/reports/model-capability/neuralwatt-rpux2-live-20260624T184101Z.json:2869:        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen-qwen3.5-397b-a17b-fp8/advisor/stderr.txt",
+docs/reports/model-capability/neuralwatt-rpux2-live-20260624T184101Z.json:2871:        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen-qwen3.5-397b-a17b-fp8/advisor/stdout.txt",
+docs/reports/model-capability/neuralwatt-rpux2-live-20260624T184101Z.json:2922:        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen-qwen3.5-397b-a17b-fp8/builder/stderr.txt",
+docs/reports/model-capability/neuralwatt-rpux2-live-20260624T184101Z.json:2924:        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen-qwen3.5-397b-a17b-fp8/builder/stdout.txt",
+docs/reports/model-capability/neuralwatt-rpux2-live-20260624T184101Z.json:2976:        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen-qwen3.5-397b-a17b-fp8/architect/stderr.txt",
+docs/reports/model-capability/neuralwatt-rpux2-live-20260624T184101Z.json:2978:        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/probes/neuralwatt-qwen-qwen3.5-397b-a17b-fp8/architect/stdout.txt",
+docs/reports/model-capability/neuralwatt-rpux2-live-20260624T184101Z.json:3354:      "model_ref": "neuralwatt/qwen3.5-397b-fast",
+docs/reports/model-capability/neuralwatt-rpux2-live-20260624T184101Z.json:3356:        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/availability/neuralwatt-qwen3.5-397b-fast/stderr.txt",
+docs/reports/model-capability/neuralwatt-rpux2-live-20260624T184101Z.json:3358:        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-live-20260624T184101Z/availability/neuralwatt-qwen3.5-397b-fast/stdout.txt",
+docs/reports/model-capability/neuralwatt-rpux2-live-20260624T184101Z.json:3366:        "model_id": "qwen3.5-397b-fast",
+docs/reports/model-capability/neuralwatt-rpux2-live-20260624T184101Z.json:5299:      "model_ref": "neuralwatt/qwen3.5-397b-fast",
+review-board/model-routing-neuralwatt-opencode-dogfood-D.2-gemini-adversarial.md:19:- Validation contract enforces Qwen-only lineage checks (defaulting to `Qwen/Qwen3-Coder-480B-A35B-Instruct`), requiring a clean fail-closed state for non-Qwen identifiers.
+docs/reports/model-capability/neuralwatt-rpux2-retry-availability-20260624T202404Z.md:16:- `neuralwatt/qwen3.5-397b-fast`: 77 (usable), family `qwen`, cap `advisory`
+docs/reports/model-capability/neuralwatt-rpux2-retry-availability-20260624T202404Z.md:25:- `neuralwatt/qwen3.5-397b-fast`: available (none)
+docs/reports/model-capability/neuralwatt-rpux2-retry-availability-20260624T202404Z.md:30:- advisor / `neuralwatt/qwen3.5-397b-fast`: 76 (usable), failure=none, elapsed=6247ms
+docs/reports/model-capability/neuralwatt-rpux2-retry-availability-20260624T202404Z.md:31:- advisor / `neuralwatt/qwen3.5-397b-fast`: 77 (usable), failure=none, elapsed=53646ms
+docs/reports/model-capability/neuralwatt-rpux2-retry-primary-20260624T210451Z.json:121:        "failure_class": "auth-401-403",
+docs/reports/model-capability/neuralwatt-rpux2-retry-primary-20260624T210451Z.json:685:      "failure_class": "auth-401-403",
+docs/reports/model-capability/neuralwatt-rpux2-inventory-20260624T184041Z.json:280:      "route_id": "neuralwatt-qwen-qwen3.5-397b-a17b-fp8",
+docs/reports/model-capability/neuralwatt-rpux2-inventory-20260624T184041Z.json:335:      "model_ref": "neuralwatt/qwen3.5-397b-fast",
+docs/reports/model-capability/neuralwatt-rpux2-inventory-20260624T184041Z.json:341:      "route_id": "neuralwatt-qwen3.5-397b-fast",
+docs/reports/model-capability/neuralwatt-rpux2-inventory-20260624T184041Z.json:345:        "model_id": "qwen3.5-397b-fast",
+docs/reports/model-capability/neuralwatt-rpux2-inventory-20260624T184041Z.json:561:      "model_ref": "neuralwatt/qwen3.5-397b-fast",
+review-board/model-routing-opencode-advisory-substrate-D.5-claude-verifier-r3.prompt.md:10:  carrying `opencode_dispatch_failure_class` before the `--allow-pending` early
+docs/reports/model-capability/neuralwatt-rpux2-retry-availability-20260624T202404Z.json:85:      "model_ref": "neuralwatt/qwen3.5-397b-fast",
+docs/reports/model-capability/neuralwatt-rpux2-retry-availability-20260624T202404Z.json:91:      "route_id": "neuralwatt-qwen3.5-397b-fast",
+docs/reports/model-capability/neuralwatt-rpux2-retry-availability-20260624T202404Z.json:95:        "model_id": "qwen3.5-397b-fast",
+docs/reports/model-capability/neuralwatt-rpux2-retry-availability-20260624T202404Z.json:249:      "model_ref": "neuralwatt/qwen3.5-397b-fast",
+docs/reports/model-capability/neuralwatt-rpux2-retry-availability-20260624T202404Z.json:251:        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-retry-availability-20260624T202404Z/availability/neuralwatt-qwen3.5-397b-fast/stderr.txt",
+docs/reports/model-capability/neuralwatt-rpux2-retry-availability-20260624T202404Z.json:253:        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-retry-availability-20260624T202404Z/availability/neuralwatt-qwen3.5-397b-fast/stdout.txt",
+docs/reports/model-capability/neuralwatt-rpux2-retry-availability-20260624T202404Z.json:261:        "model_id": "qwen3.5-397b-fast",
+docs/reports/model-capability/neuralwatt-rpux2-retry-availability-20260624T202404Z.json:302:      "model_ref": "neuralwatt/qwen3.5-397b-fast",
+docs/reports/model-capability/neuralwatt-rpux2-retry-availability-20260624T202404Z.json:304:        "stderr_path": ".llm-dev/capability-runs/neuralwatt-rpux2-retry-availability-20260624T202404Z/probes/neuralwatt-qwen3.5-397b-fast/advisor/stderr.txt",
+docs/reports/model-capability/neuralwatt-rpux2-retry-availability-20260624T202404Z.json:306:        "stdout_path": ".llm-dev/capability-runs/neuralwatt-rpux2-retry-availability-20260624T202404Z/probes/neuralwatt-qwen3.5-397b-fast/advisor/stdout.txt",
+docs/reports/model-capability/neuralwatt-rpux2-retry-availability-20260624T202404Z.json:314:        "model_id": "qwen3.5-397b-fast",
+docs/reports/model-capability/neuralwatt-rpux2-retry-availability-20260624T202404Z.json:377:        "model_ref": "neuralwatt/qwen3.5-397b-fast",
+docs/reports/model-capability/neuralwatt-rpux2-retry-availability-20260624T202404Z.json:382:          "model_id": "qwen3.5-397b-fast",
+docs/reports/model-capability/neuralwatt-rpux2-retry-availability-20260624T202404Z.json:415:      "model_ref": "neuralwatt/qwen3.5-397b-fast",
+review-board/model-routing-glm-neuralwatt-opencode-dogfood-D.2-claude-peer.md:122:`opencode_dispatch_failure_class` is a closed enum
+review-board/model-routing-glm-neuralwatt-opencode-dogfood-D.2-claude-peer.md:123:(`missing-auth, auth-401-403, not-found-404, rate-limit-429, server-5xx,
+scripts/verify-family-dispatch.sh:331:OPENCODE_FAILURE_CLASSES = frozenset({
+scripts/verify-family-dispatch.sh:332:    "missing-auth",
+scripts/verify-family-dispatch.sh:333:    "auth-401-403",
+scripts/verify-family-dispatch.sh:336:    "server-5xx",
+scripts/verify-family-dispatch.sh:337:    # local-cli-error: the LOCAL opencode CLI/runtime failed before any
+scripts/verify-family-dispatch.sh:339:    # failing migrations at startup). Distinguished from server-5xx so a
+scripts/verify-family-dispatch.sh:341:    "local-cli-error",
+scripts/verify-family-dispatch.sh:2629:            failure_class = res.get("opencode_dispatch_failure_class")
+scripts/verify-family-dispatch.sh:2633:                    "opencode_dispatch_failure_class is only permitted on failed OpenCode route results",
+scripts/verify-family-dispatch.sh:3233:        failure_class = res.get("opencode_dispatch_failure_class")
+scripts/verify-family-dispatch.sh:3235:            if failure_class not in OPENCODE_FAILURE_CLASSES:
+scripts/verify-family-dispatch.sh:3237:                    "failed OpenCode advisory result requires opencode_dispatch_failure_class "
+scripts/verify-family-dispatch.sh:3238:                    f"in {sorted(OPENCODE_FAILURE_CLASSES)!r}, got {failure_class!r}"
+scripts/verify-family-dispatch.sh:3241:            add_problem("opencode_dispatch_failure_class is only permitted on failed OpenCode route results")
+templates/02-phase-dispatch-handoff.md:1218:has retired earlier pins such as `Qwen/Qwen3-Coder-480B-A35B-Instruct`;
+templates/02-phase-dispatch-handoff.md:1225:expected_model: qwen3.5-397b
+templates/02-phase-dispatch-handoff.md:1232:opencode_model_ref: neuralwatt/qwen3.5-397b
+templates/02-phase-dispatch-handoff.md:1310:`neuralwatt/Qwen/Qwen3-Coder-480B-A35B-Instruct` form — that specific
+templates/02-phase-dispatch-handoff.md:1312:`neuralwatt/qwen3.5-397b`). S4 GLM accepts the
+templates/02-phase-dispatch-handoff.md:1320:`missing-auth`, `auth-401-403`, `not-found-404`, `rate-limit-429`,
+templates/02-phase-dispatch-handoff.md:1321:`server-5xx`, `local-cli-error`, `timeout`, or `malformed-output`.
+templates/02-phase-dispatch-handoff.md:1322:`local-cli-error` marks a LOCAL OpenCode CLI/runtime fault (for
+templates/02-phase-dispatch-handoff.md:1325:fault is never misattributed to the upstream provider as `server-5xx`.
+review-board/v2-wave1-C2-D.5-dispatch-result.yaml:257:  opencode_dispatch_failure_class: malformed-output
+review-board/v2-wave1-C2-D.5-dispatch-result.yaml:357:  opencode_dispatch_failure_class: malformed-output
+review-board/v2-wave1-C1-dispatch-result.yaml:247:  opencode_dispatch_failure_class: auth-401-403
+review-board/v2-wave1-C1-dispatch-result.yaml:347:  opencode_dispatch_failure_class: auth-401-403
+review-board/v2-wave1-C1-dispatch-result.yaml:449:  opencode_dispatch_failure_class: auth-401-403
+review-board/v2-wave1-C1-dispatch-result.yaml:551:  opencode_dispatch_failure_class: auth-401-403
+review-board/v2-wave1-C1-dispatch-result.yaml:653:  opencode_dispatch_failure_class: auth-401-403
+scripts/model-capability-assess.py:94:            "id": "qwen3.5-397b-fast",
+scripts/model-capability-assess.py:144:neuralwatt/qwen3.5-397b-fast
+scripts/model-capability-assess.py:146:  "id": "qwen3.5-397b-fast",
+scripts/model-capability-assess.py:150:  "api": {"id": "qwen3.5-397b-fast", "url": "https://api.neuralwatt.com/v1", "npm": "@ai-sdk/openai-compatible"},
+scripts/model-capability-assess.py:407:        return "auth-401-403"
+scripts/model-capability-assess.py:413:        return "server-5xx"
+review-board/v2-wave1-RP4-B.1-dispatch-result.yaml:253:  opencode_dispatch_failure_class: timeout
+review-board/mr-local-cli-class-fix-D.2-gemini-alignment.md:19:| **Proposal §4.3 Discipline** | [model-routing-and-tooling-abstraction-proposal.md#L258-265](file:///Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a/docs/model-routing-and-tooling-abstraction-proposal.md#L258-265)<br>[model-routing-opencode-fixture.py:L2367-2455](file:///Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a/examples/model-routing-opencode-fixture.py#L2367-2455) | **CONFORMS** | The point-fix does not widen the executable allowlist. The introduction of the `local-cli-error` failure class is accompanied by a full fixture matrix covering the wrapper failure-class matrices (`zai-glm`, `neuralwatt-glm`, `neuralwatt-qwen`). It also includes a negative-control stub case `server-5xx-sql-body` to ensure upstream SQL errors are still categorized as `server-5xx`. |
+review-board/mr-local-cli-class-fix-D.2-gemini-alignment.md:20:| **Taxonomy Documentation** | [02-phase-dispatch-handoff.md:L1320-1321](file:///Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a/templates/02-phase-dispatch-handoff.md#L1320-1321)<br>[verify-family-dispatch.sh:L331-344](file:///Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a/scripts/verify-family-dispatch.sh#L331-344)<br>[dispatch-family-review.sh:L4302-4328](file:///Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a/scripts/dispatch-family-review.sh#L4302-4328) | **CONFORMS** | The enumerated class list in Template 02 matches the verifier's `OPENCODE_FAILURE_CLASSES` frozenset and the wrapper classifier exactly (all 8 members: `missing-auth`, `auth-401-403`, `not-found-404`, `rate-limit-429`, `server-5xx`, `local-cli-error`, `timeout`, and `malformed-output` are present with identical spelling). |
+review-board/mr-local-cli-class-fix-D.2-gemini-alignment.md:27:- [02-phase-dispatch-handoff.md](file:///Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a/templates/02-phase-dispatch-handoff.md) now refers to the correct active `qwen3.5-397b` model and flags the retired Qwen pin.
+review-board/v2-wave1-C2-dispatch-result.yaml:361:  opencode_dispatch_failure_class: malformed-output
+review-board/v2-wave1-C2-dispatch-result.yaml:463:  opencode_dispatch_failure_class: malformed-output
+review-board/v2-wave1-C2-dispatch-result.yaml:565:  opencode_dispatch_failure_class: malformed-output
+review-board/v2-wave1-C2-dispatch-result.yaml:667:  opencode_dispatch_failure_class: rate-limit-429
+review-board/model-routing-opencode-advisory-substrate-D.5-claude-verifier-r3.md:28:   `opencode` and `opencode_dispatch_failure_class` is present (not `None`/`""`),
+review-board/model-routing-opencode-advisory-substrate-D.5-claude-verifier-r3.md:37:   `opencode_dispatch_failure_class: timeout` and expects rc 1 with needle
+review-board/model-routing-neuralwatt-opencode-dogfood-D.2-claude-peer.md:85:  (`:2866-2884`). The default `Qwen/Qwen3-Coder-480B-A35B-Instruct` and routed
+review-board/model-routing-neuralwatt-opencode-dogfood-D.2-claude-peer.md:86:  `neuralwatt/Qwen/Qwen3-Coder-480B-A35B-Instruct` pass (safe slash-separated
+review-board/model-routing-neuralwatt-opencode-dogfood-D.2-claude-peer.md:110:  Closed enum `{missing-auth, auth-401-403, not-found-404, rate-limit-429,
+review-board/model-routing-neuralwatt-opencode-dogfood-D.2-claude-peer.md:111:  server-5xx, timeout, malformed-output}` is identical between verifier
+review-board/v2-wave1-RP2-D.2-glm-peer.md:59:  LIVE records (`glm/glm-5.2`, `qwen/qwen3.5-397b-fast`, `glm/old-local-only`),
+scripts/dispatch-family-review.sh:4273:opencode_dispatch_failure_class=""
+scripts/dispatch-family-review.sh:4275:  opencode_dispatch_failure_class="$(python3 - "$raw_stdout" "$raw_stderr" "$exit_code" "$artifact_status" <<'PY'
+scripts/dispatch-family-review.sh:4292:# any upstream HTTP request is made, which the server-5xx pattern below
+scripts/dispatch-family-review.sh:4310:    print("local-cli-error")
+scripts/dispatch-family-review.sh:4314:    print("auth-401-403")
+scripts/dispatch-family-review.sh:4318:    print("server-5xx")
+scripts/dispatch-family-review.sh:4322:    print("missing-auth")
+scripts/dispatch-family-review.sh:4327:  case "$opencode_dispatch_failure_class" in
+scripts/dispatch-family-review.sh:4328:    missing-auth|auth-401-403|not-found-404|rate-limit-429|server-5xx|local-cli-error|timeout|malformed-output) ;;
+scripts/dispatch-family-review.sh:4329:    *) opencode_dispatch_failure_class="malformed-output" ;;
+scripts/dispatch-family-review.sh:4490:  "$opencode_advisory_route" "$opencode_attested_route" "$opencode_dispatch_failure_class" \
+scripts/dispatch-family-review.sh:4662:        entry["opencode_dispatch_failure_class"] = opencode_failure_class
+review-board/model-routing-neuralwatt-opencode-dogfood-review-brief.md:43:`Qwen/Qwen3-Coder-480B-A35B-Instruct`; the routed model ref is
+review-board/model-routing-neuralwatt-opencode-dogfood-review-brief.md:44:`neuralwatt/Qwen/Qwen3-Coder-480B-A35B-Instruct`. Safe slash-separated model-id
+review-board/model-routing-opencode-advisory-substrate-D.5-claude-verifier.md:52:  closed `OPENCODE_FAILURE_CLASSES` frozenset on `failed` rows and forbids the
+docs/logs/2026-06-24_neuralwatt-rpux-2-capability-evaluation.md:30:    `glm-5.1-fast`, and `qwen3.5-397b-fast` remained availability-only or
+docs/logs/2026-06-24_neuralwatt-rpux-2-capability-evaluation.md:61:  - `neuralwatt/qwen3.5-397b-fast` recovered from availability
+docs/logs/2026-06-24_neuralwatt-rpux-2-capability-evaluation.md:73:    still failed, now classified as `auth-401-403` after a long run.
+examples/route-profile-fixtures/valid-operator-pinned-qwen.yaml:18:        model_id: Qwen/Qwen3-Coder-480B-A35B-Instruct
+review-board/v2-wave1-RP4-dispatch-result.yaml:250:  opencode_dispatch_failure_class: timeout
+review-board/mr-local-cli-class-fix-D.2-dispatch-result.yaml:60:      \ classifier, ahead of the rate-limit / auth / 404 / 5xx / timeout / missing-auth\
+review-board/mr-local-cli-class-fix-D.2-dispatch-result.yaml:173:    stderr_tail_200: 'pper classifier exactly (all 8 members: `missing-auth`, `auth-401-403`,
+review-board/mr-local-cli-class-fix-D.2-dispatch-result.yaml:174:      `not-found-404`, `rate-limit-429`, `server-5xx`, `local-cli-error`, `timeout`,
+examples/gemini-wrapper-maintenance-fixture.py:1941:            tmp_parent / "bad-cross-family-missing-authority",
+examples/gemini-wrapper-maintenance-fixture.py:2556:            tmp_parent / "bad-cross-family-adversarial-missing-author",
+examples/model-routing-neuralwatt-opencode-live-probe.py:35:    # 2026-07-02: the previous default (Qwen/Qwen3-Coder-480B-A35B-Instruct)
+examples/model-routing-neuralwatt-opencode-live-probe.py:37:    # box. qwen3.5-397b is a served replacement (assessed usable in
+examples/model-routing-neuralwatt-opencode-live-probe.py:39:    "qwen": "qwen3.5-397b",
+examples/model-routing-neuralwatt-opencode-live-probe.py:46:    "missing-auth",
+examples/model-routing-neuralwatt-opencode-live-probe.py:47:    "auth-401-403",
+examples/model-routing-neuralwatt-opencode-live-probe.py:50:    "server-5xx",
+examples/model-routing-neuralwatt-opencode-live-probe.py:51:    "local-cli-error",
+examples/model-routing-neuralwatt-opencode-live-probe.py:298:        failure_class = row.get("opencode_dispatch_failure_class")
+examples/model-routing-neuralwatt-opencode-live-probe.py:367:            if failure_class == "local-cli-error":
+review-board/mr-local-cli-class-fix-D.2-dispatch-intent.yaml:11:  rationale: "D.2 code-review round for the mr-local-cli-class-fix standalone point fix (dispatch/verifier-adjacent: new opencode failure class local-cli-error + advisory qwen probe leg). Three non-author families (codex + gemini + attested-glm; author family anthropic excluded). Recommendation-only: final merge authority is the user via PR review."
+examples/route-profile-fixtures/invalid-ai-owned-cross-family-pin.yaml:18:        model_id: Qwen/Qwen3-Coder-480B-A35B-Instruct
+docs/logs/2026-06-20_opencode-advisory-round2-optional-follow-up.md:26:`opencode_dispatch_failure_class`. That left a small receipt-honesty gap where a
+docs/logs/2026-06-20_opencode-advisory-round2-optional-follow-up.md:36:`opencode_dispatch_failure_class` before the pending early-continue path. Any
+review-board/v2-wave1-I91-B.1-dispatch-result.yaml:247:  opencode_dispatch_failure_class: malformed-output
+review-board/mr-local-cli-class-fix-D.2-glm-peer.md:13:| C1-class-spelling | the wrapper's python classifier print, the wrapper's shell case allowlist immediately below it, the verifier enum near the OpenCode failure-class frozenset, and the probe's local FAILURE_CLASSES set | — | confirmed: the literal `local-cli-error` is spelled identically in all four locations; the fixture stub matrices and the handoff template prose also carry the identical literal |
+review-board/mr-local-cli-class-fix-D.2-glm-peer.md:14:| C2-precedence-local-first | first branch of the wrapper's if/elif classifier, ahead of the rate-limit / auth / 404 / 5xx / timeout / missing-auth branches | — | confirmed: the local-signature branch is the first `if`; on a hit it prints the class and every subsequent HTTP-status `elif` is skipped, so a local "Unexpected server error" capture cannot fall through to `server-5xx` |
+review-board/mr-local-cli-class-fix-D.2-glm-peer.md:15:| C2b-signature-locality | the wrapper classifier's local regex alternation | — | confirmed plausibly local-only: the alternation matches the bun/JS exception class name (`sqliteerror`), the bun sqlite module tag (`bun:sqlite`), and the OpenCode migration exit-code enum names (`databasemigrations` / `localmigrations`) plus the explicit "failed to run database migrations" phrase. Bare SQL phrases (`no such column/table`, `database is locked`) are NOT matched here; the comment block states the rationale, and a negative-control fixture case (upstream 500 carrying bare SQL phrases asserts `server-5xx`) is present |
+review-board/mr-local-cli-class-fix-D.2-glm-peer.md:16:| C3-framework-fatal-both-legs | the probe's `run_probe` exit paths after the result is parsed | — | confirmed: every framework-side violation returns `"fail"` unconditionally of leg tier — missing result file, row count != 1, failed result with a failure class outside the allowed set, completed result carrying any failure class, S6a sidecar missing/malformed, verifier rejecting a completed receipt on either leg. Softening to `advisory-warn` happens ONLY for (a) `subprocess.TimeoutExpired` with `advisory` true and (b) a `status==failed` row on an advisory leg AFTER its receipt has passed `verify-family-dispatch.sh` rc=0 (D2-CX-003). The attested-failed branch does not consult the verifier and returns `"fail"` with the local-cli-error hint as applicable. The attested tuple check is exact: `family == "glm" and model_id == "glm-5.2"` |
+review-board/mr-local-cli-class-fix-D.2-glm-peer.md:18:| C5-residuals-honest | brief's "Known residuals" section vs. the current file states | — | confirmed: the classifier's local regex is intentionally narrow (process-local markers only), so a bare "Unexpected server error" without a local signature still reaches the `server-5xx` branch — consistent with the stated residual. The advisory qwen leg is non-gating by design via the `advisory-warn` path — consistent with the stated residual. No diff touches `model-capability-assess.py`'s `cli-error` taxonomy — consistent with the stated separate-taxonomy residual. The worktree-env rc=65 residual is environmental and unrelated to the diff |
+review-board/v2-wave1-C1-D.5-dispatch-result.yaml:245:  opencode_dispatch_failure_class: auth-401-403
+examples/model-capability-assess-fixture.py:152:        "neuralwatt/qwen3.5-397b-fast": "qwen",
+review-board/model-routing-strict-p3-attestation-D.2-claude-alignment.md:112:(`rate-limit-429`, `auth-401-403`, `not-found-404`, `server-5xx`, `timeout`,
+review-board/model-routing-strict-p3-attestation-D.2-claude-alignment.md:113:`missing-auth`, `malformed-output`) is computed from the raw stdout/stderr
+docs/logs/2026-06-20_s3-opencode-advisory-substrate.md:44:- Added closed failure classification for `missing-auth`, `auth-401-403`,
+docs/logs/2026-06-20_s3-opencode-advisory-substrate.md:45:  `not-found-404`, `rate-limit-429`, `server-5xx`, `timeout`, and
+docs/logs/2026-07-02_mr-local-cli-class-point-fix.md:11:# Point fix: local-cli-error failure class + advisory qwen probe leg
+docs/logs/2026-07-02_mr-local-cli-class-point-fix.md:19:`server-5xx`, misattributing a local CLI fault to the upstream provider.
+docs/logs/2026-07-02_mr-local-cli-class-point-fix.md:31:- **New qwen default `qwen3.5-397b`** (served; assessed usable in docs/reports/model-capability
+docs/logs/2026-07-02_mr-local-cli-class-point-fix.md:39:- **`local-cli-error` classifies on STRONG process-local markers only** (final state after the
+docs/logs/2026-07-02_mr-local-cli-class-point-fix.md:45:  bare "Unexpected server error" without a local marker intentionally stays `server-5xx`
+docs/logs/2026-07-02_mr-local-cli-class-point-fix.md:47:  verifier `OPENCODE_FAILURE_CLASSES`, the probe (with a fresh-XDG_DATA_HOME hint on the attested
+docs/logs/2026-07-02_mr-local-cli-class-point-fix.md:50:  server-5xx), and Template 02 prose.
+docs/logs/2026-07-02_mr-local-cli-class-point-fix.md:59:  commit (PR #140) and the fix commit; three new local-cli-error wrapper cases pass
+docs/logs/2026-07-02_mr-local-cli-class-point-fix.md:64:- Live: probe vs corrupt default data dir now FAILs `local-cli-error` with the actionable hint
+docs/logs/2026-07-02_mr-local-cli-class-point-fix.md:65:  (previously `server-5xx`); with a fresh XDG_DATA_HOME the probe PASSes end-to-end (glm attested
+docs/logs/2026-07-02_mr-local-cli-class-point-fix.md:67:- Classifier triage on captured outputs: real corrupt-dir capture → local-cli-error; upstream
+docs/logs/2026-07-02_mr-local-cli-class-point-fix.md:68:  "502 bad gateway" → server-5xx; stderr-only UnknownError → server-5xx (conservative).
+docs/logs/2026-07-02_mr-local-cli-class-point-fix.md:80:  appear in genuine UPSTREAM error bodies, misrouting upstream failures to local-cli-error.
+docs/logs/2026-07-02_mr-local-cli-class-point-fix.md:90:negative-control stub case added (upstream 500 body containing SQL phrases must stay server-5xx);
+docs/logs/2026-07-02_mr-local-cli-class-point-fix.md:91:Template 02 S4a tuple/example updated to qwen3.5-397b with a dynamic-catalog warning. codex and
+docs/logs/2026-07-02_mr-local-cli-class-point-fix.md:110:receipt (corrupt data dir → local-cli-error) passes the verifier and softens; the attested-leg
+docs/logs/2026-07-02_mr-local-cli-class-point-fix.md:138:  "SQLiteError: database is locked" would misroute to local-cli-error.
+docs/logs/2026-07-02_mr-local-cli-class-point-fix.md:144:SQLiteError-leaking 500 as server-5xx. Re-validated live: the corrupt-dir capture (which carries
+docs/logs/2026-07-02_mr-local-cli-class-point-fix.md:145:bun:sqlite frames and the migration exit codes) still classifies local-cli-error.
+review-board/model-routing-opencode-advisory-substrate-review-brief.md:49:OpenCode failures are closed-enum only: `missing-auth`, `auth-401-403`,
+review-board/model-routing-opencode-advisory-substrate-review-brief.md:50:`not-found-404`, `rate-limit-429`, `server-5xx`, `timeout`, or
+review-board/v2-wave0-L2-readj-B.1-dispatch-result.yaml:323:  opencode_dispatch_failure_class: malformed-output
+review-board/v2-wave0-L2-readj-B.1-dispatch-result.yaml:422:  opencode_dispatch_failure_class: malformed-output
+docs/logs/2026-06-20_s4a-neuralwatt-opencode-dogfood.md:30:  `neuralwatt/Qwen/Qwen3-Coder-480B-A35B-Instruct`.
+review-board/mr-local-cli-class-fix-review-brief.md:18:`DEFAULT_MODELS["qwen"] = "Qwen/Qwen3-Coder-480B-A35B-Instruct"`, which is no longer in the
+review-board/mr-local-cli-class-fix-review-brief.md:19:NeuralWatt catalog (live `GET $NEURALWATT_BASE_URL/models` serves qwen3.5-397b, qwen3.6-35b and
+review-board/mr-local-cli-class-fix-review-brief.md:24:### Defect 2 — local opencode faults misclassified as upstream server-5xx
+review-board/mr-local-cli-class-fix-review-brief.md:37:The wrapper's failure classifier matched the "server error" wording and emitted `server-5xx`,
+review-board/mr-local-cli-class-fix-review-brief.md:39:history: default data dir FAIL server-5xx, fresh XDG_DATA_HOME PASS).
+review-board/mr-local-cli-class-fix-review-brief.md:44:   - `DEFAULT_MODELS["qwen"]` -> `qwen3.5-397b` (served; assessed usable in
+review-board/mr-local-cli-class-fix-review-brief.md:59:     `local-cli-error` its FAIL message points at the local data dir and the fresh-XDG_DATA_HOME
+review-board/mr-local-cli-class-fix-review-brief.md:68:     advisory receipt (corrupt data dir, classified local-cli-error) passes the verifier rc=0; a
+review-board/mr-local-cli-class-fix-review-brief.md:77:   - New failure class `local-cli-error`, checked FIRST, before every HTTP-status pattern:
+review-board/mr-local-cli-class-fix-review-brief.md:84:             print("local-cli-error")
+review-board/mr-local-cli-class-fix-review-brief.md:96:     server-5xx — the pre-fix status quo, accepted as the conservative direction.
+review-board/mr-local-cli-class-fix-review-brief.md:97:   - `local-cli-error` added to the shell-side case allowlist next to the existing classes.
+review-board/mr-local-cli-class-fix-review-brief.md:98:3. `scripts/verify-family-dispatch.sh` — `local-cli-error` added to `OPENCODE_FAILURE_CLASSES`
+review-board/mr-local-cli-class-fix-review-brief.md:100:4. `examples/model-routing-opencode-fixture.py` — new stub mode `local-cli-error` reproducing the
+review-board/mr-local-cli-class-fix-review-brief.md:102:   stderr — deliberately carrying the server-5xx-looking wording so the case pins precedence), and
+review-board/mr-local-cli-class-fix-review-brief.md:103:   `local-cli-error` added to all three wrapper failure-class matrices (zai-glm, neuralwatt-glm,
+review-board/mr-local-cli-class-fix-review-brief.md:106:   standalone SQLiteError class name, must both classify server-5xx, not local-cli-error; the
+review-board/mr-local-cli-class-fix-review-brief.md:108:5. `templates/02-phase-dispatch-handoff.md` — taxonomy list gains `local-cli-error` plus two
+review-board/mr-local-cli-class-fix-review-brief.md:111:   qwen3.5-397b with a dynamic-catalog warning, and the historical slash form is labeled as
+review-board/mr-local-cli-class-fix-review-brief.md:117:  clean clone at BOTH the base merge commit and the fix commit; the three new local-cli-error
+review-board/mr-local-cli-class-fix-review-brief.md:119:- Classifier triage on captured outputs: real corrupt-data-dir capture -> local-cli-error;
+review-board/mr-local-cli-class-fix-review-brief.md:120:  upstream "502 bad gateway" -> server-5xx (unchanged); stderr-only UnknownError without a local
+review-board/mr-local-cli-class-fix-review-brief.md:121:  sqlite signature -> server-5xx (conservative, see residuals).
+review-board/mr-local-cli-class-fix-review-brief.md:123:  `local-cli-error` with the actionable hint (previously `server-5xx`); with a fresh
+review-board/mr-local-cli-class-fix-review-brief.md:125:  qwen3.5-397b completed and verified (worker_file).
+review-board/mr-local-cli-class-fix-review-brief.md:133:  as `server-5xx`: the shape is ambiguous (the local opencode server wraps internal errors
+review-board/mr-local-cli-class-fix-review-brief.md:134:  generically), so the classifier only claims `local-cli-error` on unambiguous local signatures.
+review-board/model-routing-opencode-advisory-substrate-D.5-claude-verifier-r2.md:77:   - Closed failure classes: `OPENCODE_FAILURE_CLASSES` is a 7-member frozenset
+review-board/model-routing-glm-neuralwatt-opencode-dogfood-D.5-claude-verifier.md:118:Peer reports `opencode_dispatch_failure_class` as a closed seven-value enum that
+review-board/model-routing-strict-p3-attestation-D.2-claude-peer.md:90:`opencode_dispatch_failure_class` (L4241–4276), then
+review-board/model-routing-neuralwatt-opencode-dogfood-D.5-claude-verifier.md:62:  ids fail closed. Default model `Qwen/Qwen3-Coder-480B-A35B-Instruct` and
+review-board/model-routing-neuralwatt-opencode-dogfood-D.5-claude-verifier.md:63:  routed ref `neuralwatt/Qwen/Qwen3-Coder-480B-A35B-Instruct` are admitted;
+review-board/model-routing-neuralwatt-opencode-dogfood-D.5-claude-verifier.md:90:- **Failure classes — enforced.** The closed enum `{missing-auth, auth-401-403,
+review-board/model-routing-neuralwatt-opencode-dogfood-D.5-claude-verifier.md:91:  not-found-404, rate-limit-429, server-5xx, timeout, malformed-output}` is
+examples/model-routing-redaction-fixture.py:763:                "model_id": "Qwen/Qwen3-Coder-480B-A35B-Instruct",
+examples/model-routing-redaction-fixture.py:766:                    "model_ref": "neuralwatt/Qwen/Qwen3-Coder-480B-A35B-Instruct",
+docs/v2/handoffs/2026-06-27_w0-l1-l2-readjudication-kickoff.md:15:> **DO NOT START until the attested-GLM serving endpoint is HEALTHY.** It returned `server-5xx` at
+examples/model-routing-opencode-fixture.py:27:QWEN_MODEL = "Qwen/Qwen3-Coder-480B-A35B-Instruct"
+examples/model-routing-opencode-fixture.py:428:      missing-auth)
+examples/model-routing-opencode-fixture.py:432:      auth-401-403)
+examples/model-routing-opencode-fixture.py:444:      server-5xx)
+examples/model-routing-opencode-fixture.py:448:      local-cli-error)
+examples/model-routing-opencode-fixture.py:453:        # matches the server-5xx pattern, so this case also pins that strong
+examples/model-routing-opencode-fixture.py:460:      server-5xx-sql-body)
+examples/model-routing-opencode-fixture.py:464:        # enum names) may claim local-cli-error.
+examples/model-routing-opencode-fixture.py:468:      server-5xx-sqliteerror-body)
+examples/model-routing-opencode-fixture.py:471:        # also stay server-5xx.
+examples/model-routing-opencode-fixture.py:653:    if mode != "missing-auth":
+examples/model-routing-opencode-fixture.py:699:        if row.get("opencode_dispatch_failure_class") == expected_class:
+examples/model-routing-opencode-fixture.py:703:                f"  FAIL wrapper {case_name or mode} class={row.get('opencode_dispatch_failure_class')!r} "
+examples/model-routing-opencode-fixture.py:1052:        if row.get("opencode_dispatch_failure_class") != "malformed-output":
+examples/model-routing-opencode-fixture.py:1053:            problems.append(f"failure_class={row.get('opencode_dispatch_failure_class')!r}")
+examples/model-routing-opencode-fixture.py:1119:        if row.get("opencode_dispatch_failure_class") != "malformed-output":
+examples/model-routing-opencode-fixture.py:1120:            problems.append(f"failure_class={row.get('opencode_dispatch_failure_class')!r}")
+examples/model-routing-opencode-fixture.py:1231:        if row.get("opencode_dispatch_failure_class"):
+examples/model-routing-opencode-fixture.py:1232:            problems.append(f"failure_class={row.get('opencode_dispatch_failure_class')!r}")
+examples/model-routing-opencode-fixture.py:1273:        if row.get("opencode_dispatch_failure_class") != "malformed-output":
+examples/model-routing-opencode-fixture.py:1274:            problems.append(f"failure_class={row.get('opencode_dispatch_failure_class')!r}")
+examples/model-routing-opencode-fixture.py:1851:            result_extra={"opencode_dispatch_failure_class": "timeout"},
+examples/model-routing-opencode-fixture.py:1867:                "opencode_dispatch_failure_class": "timeout",
+examples/model-routing-opencode-fixture.py:1894:            needles=["requires opencode_dispatch_failure_class"],
+examples/model-routing-opencode-fixture.py:1904:                "opencode_dispatch_failure_class": "dns-failure",
+examples/model-routing-opencode-fixture.py:1913:            needles=["requires opencode_dispatch_failure_class"],
+examples/model-routing-opencode-fixture.py:1922:                "opencode_dispatch_failure_class": "timeout",
+examples/model-routing-opencode-fixture.py:1940:                "opencode_dispatch_failure_class": "timeout",
+examples/model-routing-opencode-fixture.py:2376:            "missing-auth",
+examples/model-routing-opencode-fixture.py:2377:            "auth-401-403",
+examples/model-routing-opencode-fixture.py:2380:            "server-5xx",
+examples/model-routing-opencode-fixture.py:2381:            "local-cli-error",
+examples/model-routing-opencode-fixture.py:2390:            "server-5xx-sql-body",
+examples/model-routing-opencode-fixture.py:2392:            "server-5xx",
+examples/model-routing-opencode-fixture.py:2398:            "server-5xx-sqliteerror-body",
+examples/model-routing-opencode-fixture.py:2400:            "server-5xx",
+examples/model-routing-opencode-fixture.py:2430:            "missing-auth",
+examples/model-routing-opencode-fixture.py:2431:            "auth-401-403",
+examples/model-routing-opencode-fixture.py:2434:            "server-5xx",
+examples/model-routing-opencode-fixture.py:2435:            "local-cli-error",
+examples/model-routing-opencode-fixture.py:2450:            "missing-auth",
+examples/model-routing-opencode-fixture.py:2451:            "auth-401-403",
+examples/model-routing-opencode-fixture.py:2454:            "server-5xx",
+examples/model-routing-opencode-fixture.py:2455:            "local-cli-error",
+docs/v2/handoffs/2026-06-27_wave-1-closure-report.md:25:| **glm_attesting** | YES for all 5 strict-P3 boards — glm receipts carry `evidence_trust_tier: attested-third-party` (`route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1`) with committed `.route-attestation/*.live-probe.yaml` + `.raw/*` sidecars; route-trust validates them strict-P3-eligible. **NOTE (updated 2026-06-27):** the Wave-1-close `server-5xx` reading was a local OpenCode-DB misdiagnosis, not a NeuralWatt outage; the endpoint is healthy and the live-probe PASSes (re-confirmed during the W0-L1/L2 re-adjudication). |
+docs/v2/handoffs/2026-06-27_wave-1-closure-report.md:27:| **verify_all** | **Green on the deterministic subset** (single FAIL = the operator-local `model-routing-neuralwatt-opencode-live-probe.py`, an external live network probe returning a transient upstream `server-5xx`; pre-existing test, on `origin/main`; SKIPs in credential-free CI). Credential-free `verify-all.sh` run captured as the definitive green. **(Updated 2026-06-27:** that live-probe FAIL was the same OpenCode-local-DB misdiagnosis noted in `glm_attesting` / `w0_freeze_gates`, NOT a NeuralWatt outage; with the local OpenCode DB rebuilt the live-probe now **PASSes** — re-confirmed during the W0-L1/L2 re-adjudication. The board sidecars come from `dispatch-family-review.sh`, a different probe; the credential-free run remains the CI-definitive green.) |
+docs/v2/handoffs/2026-06-27_wave-1-closure-report.md:30:| **w0_freeze_gates** | **Complete (2026-06-27).** (a) Board A verified the three W0-freeze runtime integrity gates ENFORCED at runtime (not declared) via C1 — verify-run-state g1–g3 PASS. (b) The **W0-L1/L2 strict-P3 re-adjudication is DONE** — new ≥3-family boards `v2-wave0-l1-readj` (W0-L1 + W0-L4) and `v2-wave0-l2-readj` (W0-L2) ran codex (openai) + gemini-via-AGY (google) + attested-GLM (`glm`/neuralwatt, `neuralwatt-opencode-glm-5-2-v1`) across B.1+D.2+D.5, author=anthropic excluded. All 18 verdicts Approve; no preserved blocker (no contract re-open); glm receipts carry `attested-third-party` + committed live-probe sidecars; frozen contracts byte-unchanged. Both boards reach `verify-lifecycle --mode strict-p3` = `strict_p3_review_complete` and `verify-d6-gate --strict-p3` exit 0. The earlier `server-5xx` was a local OpenCode-DB misdiagnosis (live-probe now PASS). W0-L1/L4/L2 carry forward to Wave 2. |
+docs/v2/handoffs/2026-06-27_wave-1-closure-report.md:31:| **blocked** | Nothing blocked. (The earlier provider-availability condition — attested-glm `server-5xx` — was a local OpenCode-DB misdiagnosis and is resolved; the W0-L1/L2 re-adjudication ran and certified 2026-06-27.) |
+docs/v2/handoffs/2026-06-27_wave-1-closure-report.md:54:3. **W0-L1/L2 re-adjudication** — **DONE 2026-06-27**: boards `v2-wave0-l1-readj` + `v2-wave0-l2-readj` certified strict-P3 (3-family codex/gemini/attested-GLM; `strict_p3_review_complete` + `verify-d6-gate --strict-p3` exit 0; PR #120). The earlier `server-5xx` was a local OpenCode-DB misdiagnosis, not a provider outage. Clears the Wave-2 prerequisite; awaiting merge authorization to carry the certification forward.
+docs/v2/handoffs/2026-07-02_v2-continuation-meta-orchestrator-prompt.md:46:   `server-5xx`, first suspect the LOCAL OpenCode SQLite DB (rebuild
+docs/v2/handoffs/2026-07-02_wave-2-kickoff.md:65:`server-5xx` — that classification is the **local OpenCode state fault** (same misdiagnosis
+docs/v2/handoffs/2026-07-02_wave-2-kickoff.md:100:> `server-5xx` — a LOCAL OpenCode-state fault, not the provider; the qwen leg's failure is
+docs/v2/route-planner-proposal.md:167:model_id: Qwen/Qwen3-Coder-480B-A35B-Instruct
+docs/v2/trackers/implementation.md:315:  upstream `server-5xx`; skips in credential-free CI).
+docs/v2/trackers/implementation.md:320:  endpoint was healthy (the earlier `server-5xx` was a local OpenCode-DB misdiagnosis); live-probe
+docs/v2/orchestrator-prompts/wave-2-cache-hygiene.md:62:   *(The endpoint returned `server-5xx` at Wave-1 close — confirm recovery before any board.)*
+docs/v2/orchestrator-prompts/wave-2-cache-hygiene.md:205:prerequisites: { wave1_merged: <yes>, w0_l1l2_readjudication: <strict_p3_certified:true | deferred→HALTED-before-build>, glm_healthy: <yes | server-5xx→HALT>, worktrees_fresh: <yes> }   # deferred/5xx ⇒ build did NOT start (prereq unmet, halt+surface)
+docs/model-routing-and-tooling-abstraction-proposal.md:362:expected_model: Qwen/Qwen3-Coder-480B-A35B-Instruct
+docs/model-routing-and-tooling-abstraction-proposal.md:369:opencode_model_ref: neuralwatt/Qwen/Qwen3-Coder-480B-A35B-Instruct
+
+codex
+`bash -n` passes for both shell scripts, so the Bash 3.2 heredoc/parser hazard is not showing up. The broader grep mostly turned up historical docs and prior review artifacts; I’m narrowing that to executable consumers and validating the probe/catalog helper behavior directly.
+exec
+/bin/zsh -lc "nl -ba scripts/verify-family-dispatch.sh | sed -n '2608,2650p' && nl -ba scripts/verify-family-dispatch.sh | sed -n '3218,3250p'" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a
+ succeeded in 0ms:
+  2608	                file=sys.stderr,
+  2609	            )
+  2610	            fail_count += 1
+  2611	            continue
+  2612	        if mode == "require-complete":
+  2613	            print(f"FAIL pending:          {did} — no matching result entry", file=sys.stderr)
+  2614	            fail_count += 1
+  2615	        else:
+  2616	            print(f"INFO pending:          {did} — awaiting dispatch")
+  2617	            info_count += 1
+  2618	        continue
+  2619	
+  2620	    # orchestrator-consolidation entries: different schema (no CLI
+  2621	    # invocation, so no resolved_executable / provider_probe_hash).
+  2622	    # Still require matching family, role, model, artifact presence + hash.
+  2623	    res_status = res.get("status", "")
+  2624	    if res_status != "completed" and res_status != "failed":
+  2625	        if (
+  2626	            str(exp_cli or "").lower() == "opencode"
+  2627	            or str(res.get("execution_cli") or "").lower() == "opencode"
+  2628	        ):
+  2629	            failure_class = res.get("opencode_dispatch_failure_class")
+  2630	            if failure_class not in (None, ""):
+  2631	                print(
+  2632	                    f"FAIL non-terminal:     {did} — "
+  2633	                    "opencode_dispatch_failure_class is only permitted on failed OpenCode route results",
+  2634	                    file=sys.stderr,
+  2635	                )
+  2636	                fail_count += 1
+  2637	                continue
+  2638	        if mode == "require-complete":
+  2639	            print(f"FAIL non-terminal:     {did} — result.status={res_status!r}", file=sys.stderr)
+  2640	            fail_count += 1
+  2641	            continue
+  2642	        else:
+  2643	            print(f"INFO non-terminal:     {did} — result.status={res_status!r}")
+  2644	            info_count += 1
+  2645	            continue
+  2646	
+  2647	    if res_status == "failed" and not advisory_only:
+  2648	        print(f"FAIL result-status:    {did} — result.status=failed", file=sys.stderr)
+  2649	        fail_count += 1
+  2650	        continue
+  3218	                    f"OpenCode advisory result {model_field}={model_value_text!r} "
+  3219	                    f"is not in {str(fam).upper()} lineage"
+  3220	                )
+  3221	        model_candidate_list = res.get("model_candidate_list")
+  3222	        if model_candidate_list is not None:
+  3223	            if not isinstance(model_candidate_list, list):
+  3224	                add_problem("OpenCode advisory result model_candidate_list must be a list when present")
+  3225	            else:
+  3226	                for idx, candidate in enumerate(model_candidate_list):
+  3227	                    candidate_text = str(candidate or "").strip()
+  3228	                    if not candidate_text or not same_family_model(fam, candidate_text):
+  3229	                        add_problem(
+  3230	                            f"OpenCode advisory result model_candidate_list[{idx}]={candidate!r} "
+  3231	                            f"is not in {str(fam).upper()} lineage"
+  3232	                        )
+  3233	        failure_class = res.get("opencode_dispatch_failure_class")
+  3234	        if res_status == "failed":
+  3235	            if failure_class not in OPENCODE_FAILURE_CLASSES:
+  3236	                add_problem(
+  3237	                    "failed OpenCode advisory result requires opencode_dispatch_failure_class "
+  3238	                    f"in {sorted(OPENCODE_FAILURE_CLASSES)!r}, got {failure_class!r}"
+  3239	                )
+  3240	        elif failure_class not in (None, ""):
+  3241	            add_problem("opencode_dispatch_failure_class is only permitted on failed OpenCode route results")
+  3242	    if ccr_advisory_route_intent or str(res.get("router_substrate") or "").strip():
+  3243	        if not result_is_ccr_advisory_route:
+  3244	            add_problem(
+  3245	                f"Claude Code Router route must be family={fam}, execution_provider={fam}, "
+  3246	                "intent.expected_cli/result.execution_cli=claude, advisory_mode=route, "
+  3247	                "router_substrate=claude-code-router, wire_protocol=anthropic-compatible, "
+  3248	                "evidence_trust_tier=self-asserted-router, and endpoint audit metadata present"
+  3249	            )
+  3250	        if res.get("evidence_trust_tier") == "first-party-native":
+
+exec
+/bin/zsh -lc "rg -n \"OPENCODE_FAILURE_CLASSES|opencode_dispatch_failure_class|local-cli-error|QWEN_MODEL|QWEN_MODEL_REF|Qwen/Qwen3-Coder-480B-A35B-Instruct|qwen3\\.5-397b\" examples scripts templates --glob '"'!**/*.md'"' --glob '"'!docs/**'"' --glob '"'!review-board/**'"'" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a
+ succeeded in 0ms:
+scripts/verify-family-dispatch.sh:331:OPENCODE_FAILURE_CLASSES = frozenset({
+scripts/verify-family-dispatch.sh:337:    # local-cli-error: the LOCAL opencode CLI/runtime failed before any
+scripts/verify-family-dispatch.sh:341:    "local-cli-error",
+scripts/verify-family-dispatch.sh:2629:            failure_class = res.get("opencode_dispatch_failure_class")
+scripts/verify-family-dispatch.sh:2633:                    "opencode_dispatch_failure_class is only permitted on failed OpenCode route results",
+scripts/verify-family-dispatch.sh:3233:        failure_class = res.get("opencode_dispatch_failure_class")
+scripts/verify-family-dispatch.sh:3235:            if failure_class not in OPENCODE_FAILURE_CLASSES:
+scripts/verify-family-dispatch.sh:3237:                    "failed OpenCode advisory result requires opencode_dispatch_failure_class "
+scripts/verify-family-dispatch.sh:3238:                    f"in {sorted(OPENCODE_FAILURE_CLASSES)!r}, got {failure_class!r}"
+scripts/verify-family-dispatch.sh:3241:            add_problem("opencode_dispatch_failure_class is only permitted on failed OpenCode route results")
+scripts/model-capability-assess.py:94:            "id": "qwen3.5-397b-fast",
+scripts/model-capability-assess.py:144:neuralwatt/qwen3.5-397b-fast
+scripts/model-capability-assess.py:146:  "id": "qwen3.5-397b-fast",
+scripts/model-capability-assess.py:150:  "api": {"id": "qwen3.5-397b-fast", "url": "https://api.neuralwatt.com/v1", "npm": "@ai-sdk/openai-compatible"},
+scripts/dispatch-family-review.sh:4273:opencode_dispatch_failure_class=""
+scripts/dispatch-family-review.sh:4275:  opencode_dispatch_failure_class="$(python3 - "$raw_stdout" "$raw_stderr" "$exit_code" "$artifact_status" <<'PY'
+scripts/dispatch-family-review.sh:4310:    print("local-cli-error")
+scripts/dispatch-family-review.sh:4327:  case "$opencode_dispatch_failure_class" in
+scripts/dispatch-family-review.sh:4328:    missing-auth|auth-401-403|not-found-404|rate-limit-429|server-5xx|local-cli-error|timeout|malformed-output) ;;
+scripts/dispatch-family-review.sh:4329:    *) opencode_dispatch_failure_class="malformed-output" ;;
+scripts/dispatch-family-review.sh:4490:  "$opencode_advisory_route" "$opencode_attested_route" "$opencode_dispatch_failure_class" \
+scripts/dispatch-family-review.sh:4662:        entry["opencode_dispatch_failure_class"] = opencode_failure_class
+examples/route-profile-fixtures/invalid-ai-owned-cross-family-pin.yaml:18:        model_id: Qwen/Qwen3-Coder-480B-A35B-Instruct
+examples/route-profile-fixtures/valid-operator-pinned-qwen.yaml:18:        model_id: Qwen/Qwen3-Coder-480B-A35B-Instruct
+examples/model-routing-redaction-fixture.py:763:                "model_id": "Qwen/Qwen3-Coder-480B-A35B-Instruct",
+examples/model-routing-redaction-fixture.py:766:                    "model_ref": "neuralwatt/Qwen/Qwen3-Coder-480B-A35B-Instruct",
+examples/model-capability-assess-fixture.py:152:        "neuralwatt/qwen3.5-397b-fast": "qwen",
+examples/model-routing-neuralwatt-opencode-live-probe.py:35:    # 2026-07-02: the previous default (Qwen/Qwen3-Coder-480B-A35B-Instruct)
+examples/model-routing-neuralwatt-opencode-live-probe.py:37:    # box. qwen3.5-397b is a served replacement (assessed usable in
+examples/model-routing-neuralwatt-opencode-live-probe.py:39:    "qwen": "qwen3.5-397b",
+examples/model-routing-neuralwatt-opencode-live-probe.py:43:    "qwen": "NEURALWATT_QWEN_MODEL_ID",
+examples/model-routing-neuralwatt-opencode-live-probe.py:51:    "local-cli-error",
+examples/model-routing-neuralwatt-opencode-live-probe.py:298:        failure_class = row.get("opencode_dispatch_failure_class")
+examples/model-routing-neuralwatt-opencode-live-probe.py:367:            if failure_class == "local-cli-error":
+examples/model-routing-opencode-fixture.py:27:QWEN_MODEL = "Qwen/Qwen3-Coder-480B-A35B-Instruct"
+examples/model-routing-opencode-fixture.py:28:QWEN_MODEL_REF = f"neuralwatt/{QWEN_MODEL}"
+examples/model-routing-opencode-fixture.py:448:      local-cli-error)
+examples/model-routing-opencode-fixture.py:464:        # enum names) may claim local-cli-error.
+examples/model-routing-opencode-fixture.py:699:        if row.get("opencode_dispatch_failure_class") == expected_class:
+examples/model-routing-opencode-fixture.py:703:                f"  FAIL wrapper {case_name or mode} class={row.get('opencode_dispatch_failure_class')!r} "
+examples/model-routing-opencode-fixture.py:1052:        if row.get("opencode_dispatch_failure_class") != "malformed-output":
+examples/model-routing-opencode-fixture.py:1053:            problems.append(f"failure_class={row.get('opencode_dispatch_failure_class')!r}")
+examples/model-routing-opencode-fixture.py:1119:        if row.get("opencode_dispatch_failure_class") != "malformed-output":
+examples/model-routing-opencode-fixture.py:1120:            problems.append(f"failure_class={row.get('opencode_dispatch_failure_class')!r}")
+examples/model-routing-opencode-fixture.py:1231:        if row.get("opencode_dispatch_failure_class"):
+examples/model-routing-opencode-fixture.py:1232:            problems.append(f"failure_class={row.get('opencode_dispatch_failure_class')!r}")
+examples/model-routing-opencode-fixture.py:1273:        if row.get("opencode_dispatch_failure_class") != "malformed-output":
+examples/model-routing-opencode-fixture.py:1274:            problems.append(f"failure_class={row.get('opencode_dispatch_failure_class')!r}")
+examples/model-routing-opencode-fixture.py:1298:            "expected_model": QWEN_MODEL,
+examples/model-routing-opencode-fixture.py:1299:            "model_ref": QWEN_MODEL_REF,
+examples/model-routing-opencode-fixture.py:1385:            expected_model=QWEN_MODEL,
+examples/model-routing-opencode-fixture.py:1386:            model_ref=QWEN_MODEL_REF,
+examples/model-routing-opencode-fixture.py:1423:            expected_model=QWEN_MODEL,
+examples/model-routing-opencode-fixture.py:1424:            model_ref=f"zai/{QWEN_MODEL}",
+examples/model-routing-opencode-fixture.py:1517:            "expected_model": QWEN_MODEL,
+examples/model-routing-opencode-fixture.py:1518:            "model_ref": QWEN_MODEL_REF,
+examples/model-routing-opencode-fixture.py:1524:            result_model_id=QWEN_MODEL,
+examples/model-routing-opencode-fixture.py:1525:            result_resolved_model=QWEN_MODEL,
+examples/model-routing-opencode-fixture.py:1526:            result_model_candidate_list=[QWEN_MODEL],
+examples/model-routing-opencode-fixture.py:1726:                    "model_ref": QWEN_MODEL_REF,
+examples/model-routing-opencode-fixture.py:1753:                    "model_ref": QWEN_MODEL_REF,
+examples/model-routing-opencode-fixture.py:1851:            result_extra={"opencode_dispatch_failure_class": "timeout"},
+examples/model-routing-opencode-fixture.py:1867:                "opencode_dispatch_failure_class": "timeout",
+examples/model-routing-opencode-fixture.py:1894:            needles=["requires opencode_dispatch_failure_class"],
+examples/model-routing-opencode-fixture.py:1904:                "opencode_dispatch_failure_class": "dns-failure",
+examples/model-routing-opencode-fixture.py:1913:            needles=["requires opencode_dispatch_failure_class"],
+examples/model-routing-opencode-fixture.py:1922:                "opencode_dispatch_failure_class": "timeout",
+examples/model-routing-opencode-fixture.py:1940:                "opencode_dispatch_failure_class": "timeout",
+examples/model-routing-opencode-fixture.py:2306:                "expected_model": QWEN_MODEL,
+examples/model-routing-opencode-fixture.py:2307:                "model_ref": QWEN_MODEL_REF,
+examples/model-routing-opencode-fixture.py:2320:            expected_model=QWEN_MODEL,
+examples/model-routing-opencode-fixture.py:2335:            expected_model=QWEN_MODEL,
+examples/model-routing-opencode-fixture.py:2351:            expected_model=QWEN_MODEL,
+examples/model-routing-opencode-fixture.py:2352:            model_ref=QWEN_MODEL_REF,
+examples/model-routing-opencode-fixture.py:2381:            "local-cli-error",
+examples/model-routing-opencode-fixture.py:2414:            expected_model=QWEN_MODEL,
+examples/model-routing-opencode-fixture.py:2415:            model_ref=QWEN_MODEL_REF,
+examples/model-routing-opencode-fixture.py:2435:            "local-cli-error",
+examples/model-routing-opencode-fixture.py:2455:            "local-cli-error",
+examples/model-routing-opencode-fixture.py:2471:                expected_model=QWEN_MODEL,
+examples/model-routing-opencode-fixture.py:2472:                model_ref=QWEN_MODEL_REF,
+examples/model-routing-opencode-fixture.py:2503:            "expected_model": QWEN_MODEL,
+examples/model-routing-opencode-fixture.py:2504:            "model_ref": QWEN_MODEL_REF,
+
+exec
+/bin/zsh -lc "python3 - <<'PY'
+import re
+pattern = re.compile(r\"(bun:sqlite|databasemigrations|localmigrations|failed to run database migrations)\")
+server = re.compile(r\"\\b(500|501|502|503|504|server error|bad gateway|service unavailable|gateway timeout|internal error)\\b\")
+cases = {
+  'local': 'SQLiteError: no such column: replacement_seq\\n at prepare (bun:sqlite:345:37)\\nUnexpected server error',
+  'sql_body': '500 internal error: database is locked (no such table: sessions)',
+  'sqliteerror_body': '500 internal error from upstream: SQLiteError: database is locked',
+  'unknown_only': 'Unexpected server error. Check server logs for details.',
+}
+for name, text in cases.items():
+    t = text.lower()
+    klass = 'local-cli-error' if pattern.search(t) else 'server-5xx' if server.search(t) else 'other'
+    print(f'{name}: {klass}')
+PY" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a
+ succeeded in 0ms:
+local: local-cli-error
+sql_body: server-5xx
+sqliteerror_body: server-5xx
+unknown_only: server-5xx
+
+exec
+/bin/zsh -lc "python3 - <<'PY'
+import importlib.util, os, sys
+from pathlib import Path
+path = Path('examples/model-routing-neuralwatt-opencode-live-probe.py').resolve()
+spec = importlib.util.spec_from_file_location('probe', path)
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+old = os.environ.get('NEURALWATT_BASE_URL')
+try:
+    for value in ['http://%', 'http://[::1', '://bad']:
+        os.environ['NEURALWATT_BASE_URL'] = value
+        print(value, mod.fetch_catalog_model_ids())
+finally:
+    if old is None:
+        os.environ.pop('NEURALWATT_BASE_URL', None)
+    else:
+        os.environ['NEURALWATT_BASE_URL'] = old
+PY" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a
+ exited 1 in 0ms:
+Traceback (most recent call last):
+  File "<stdin>", line 6, in <module>
+  File "<frozen importlib._bootstrap_external>", line 759, in exec_module
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "/Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a/examples/model-routing-neuralwatt-opencode-live-probe.py", line 27, in <module>
+    from _fixture_lib import bundle_root
+ModuleNotFoundError: No module named '_fixture_lib'
+
+codex
+The helper import test needed the examples directory on `sys.path`; I’ll rerun that with the same module path the script gets when executed normally.
+exec
+/bin/zsh -lc "rg -n \"failed to run database migrations|bun:sqlite|databaseMigrations|localMigrations|local-cli-error\" . --glob '"'!review-board/**'"' --glob '"'!docs/**'"' --glob '"'!**/.git/**'"'" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a
+ succeeded in 0ms:
+./scripts/verify-family-dispatch.sh:337:    # local-cli-error: the LOCAL opencode CLI/runtime failed before any
+./scripts/verify-family-dispatch.sh:341:    "local-cli-error",
+./scripts/dispatch-family-review.sh:4302:# marker alongside the generic SQLite text (bun:sqlite stack frames and
+./scripts/dispatch-family-review.sh:4303:# the databaseMigrations/localMigrations exit codes in the captured
+./scripts/dispatch-family-review.sh:4306:    r"(bun:sqlite|databasemigrations|localmigrations"
+./scripts/dispatch-family-review.sh:4307:    r"|failed to run database migrations)",
+./scripts/dispatch-family-review.sh:4310:    print("local-cli-error")
+./scripts/dispatch-family-review.sh:4328:    missing-auth|auth-401-403|not-found-404|rate-limit-429|server-5xx|local-cli-error|timeout|malformed-output) ;;
+./templates/02-phase-dispatch-handoff.md:1321:`server-5xx`, `local-cli-error`, `timeout`, or `malformed-output`.
+./templates/02-phase-dispatch-handoff.md:1322:`local-cli-error` marks a LOCAL OpenCode CLI/runtime fault (for
+./examples/model-routing-neuralwatt-opencode-live-probe.py:51:    "local-cli-error",
+./examples/model-routing-neuralwatt-opencode-live-probe.py:367:            if failure_class == "local-cli-error":
+./examples/model-routing-opencode-fixture.py:448:      local-cli-error)
+./examples/model-routing-opencode-fixture.py:451:        # bun:sqlite stack frames on stdout plus the local server's
+./examples/model-routing-opencode-fixture.py:456:        echo "      at prepare (bun:sqlite:345:37)"
+./examples/model-routing-opencode-fixture.py:463:        # class — only strong process-local markers (bun:sqlite / migration
+./examples/model-routing-opencode-fixture.py:464:        # enum names) may claim local-cli-error.
+./examples/model-routing-opencode-fixture.py:2381:            "local-cli-error",
+./examples/model-routing-opencode-fixture.py:2435:            "local-cli-error",
+./examples/model-routing-opencode-fixture.py:2455:            "local-cli-error",
+
+exec
+/bin/zsh -lc 'git diff --check 46db93dbefe9a1517190260b7b9133c768db68e2..HEAD -- examples scripts templates' in /Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a
+ succeeded in 0ms:
+exec
+/bin/zsh -lc 'python3 -m py_compile examples/model-routing-neuralwatt-opencode-live-probe.py examples/model-routing-opencode-fixture.py' in /Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a
+ succeeded in 0ms:
+exec
+/bin/zsh -lc "python3 - <<'PY'
+import importlib.util, os, sys
+from pathlib import Path
+path = Path('examples/model-routing-neuralwatt-opencode-live-probe.py').resolve()
+sys.path.insert(0, str(path.parent))
+spec = importlib.util.spec_from_file_location('probe', path)
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+old_base = os.environ.get('NEURALWATT_BASE_URL')
+old_key = os.environ.get('NEURALWATT_API_KEY')
+try:
+    os.environ['NEURALWATT_API_KEY'] = 'redacted-test-key'
+    for value in ['http://%', 'http://[::1', '://bad', '']:
+        if value:
+            os.environ['NEURALWATT_BASE_URL'] = value
+        else:
+            os.environ.pop('NEURALWATT_BASE_URL', None)
+        try:
+            out = mod.fetch_catalog_model_ids()
+            print(repr(value), out)
+        except Exception as exc:
+            print(repr(value), type(exc).__name__, exc)
+finally:
+    if old_base is None:
+        os.environ.pop('NEURALWATT_BASE_URL', None)
+    else:
+        os.environ['NEURALWATT_BASE_URL'] = old_base
+    if old_key is None:
+        os.environ.pop('NEURALWATT_API_KEY', None)
+    else:
+        os.environ['NEURALWATT_API_KEY'] = old_key
+PY" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a
+ succeeded in 424ms:
+'http://%' None
+'http://[::1' None
+'://bad' None
+'' None
+
+codex
+The malformed-base repros now fail open as intended, and `py_compile` plus `git diff --check` are clean. One blast-radius item remains: several fixture/profile references still use the retired slash-separated Qwen id, so I’m distinguishing intentional lineage fixtures from actual live defaults.
+exec
+/bin/zsh -lc "nl -ba examples/model-routing-redaction-fixture.py | sed -n '740,780p'" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a
+ succeeded in 0ms:
+   740	            },
+   741	            "helper-record",
+   742	        ),
+   743	        ["secret-redaction", "high-entropy", "leaked_path"],
+   744	    )
+   745	    expect_helper_clean(
+   746	        failures,
+   747	        "safe-hash-and-known-path-benign-shapes-pass",
+   748	        validate_record_redaction(
+   749	            {
+   750	                **redacted_endpoint("neuralwatt"),
+   751	                "diagnostic_hash": "sha256:" + ("c" * 64),
+   752	                "prompt_path": "review-board/model-routing-redaction-D.5-gpt-verifier.md",
+   753	            },
+   754	            "helper-record",
+   755	        ),
+   756	    )
+   757	    expect_helper_clean(
+   758	        failures,
+   759	        "qwen-model-config-redaction-pass",
+   760	        validate_record_redaction(
+   761	            {
+   762	                **redacted_endpoint("neuralwatt"),
+   763	                "model_id": "Qwen/Qwen3-Coder-480B-A35B-Instruct",
+   764	                "provider_config_redacted": {
+   765	                    "provider_id": "neuralwatt",
+   766	                    "model_ref": "neuralwatt/Qwen/Qwen3-Coder-480B-A35B-Instruct",
+   767	                    "npm": "@ai-sdk/openai-compatible",
+   768	                    "options": {
+   769	                        "baseURL": "<redacted>",
+   770	                        "baseURL_env": "NEURALWATT_BASE_URL",
+   771	                        "apiKey": "<redacted:env>",
+   772	                        "apiKey_env": "NEURALWATT_API_KEY",
+   773	                    },
+   774	                },
+   775	            },
+   776	            "helper-record",
+   777	        ),
+   778	    )
+   779	    expect_helper_problem(
+   780	        failures,
+
+exec
+/bin/zsh -lc "nl -ba examples/route-profile-fixtures/valid-operator-pinned-qwen.yaml | sed -n '1,50p' && nl -ba examples/route-profile-fixtures/invalid-ai-owned-cross-family-pin.yaml | sed -n '1,50p'" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a
+ succeeded in 0ms:
+     1	schema_version: 1
+     2	profile_id: rpux-1a-operator-pinned-qwen
+     3	created_by:
+     4	  actor_type: operator
+     5	  id: local-operator
+     6	updated_at: 2026-06-22T00:00:00Z
+     7	enabled_families:
+     8	  - qwen
+     9	routes:
+    10	  - route_id: qwen-neuralwatt-opencode
+    11	    family: qwen
+    12	    serving_provider: neuralwatt
+    13	    execution_cli: opencode
+    14	    wire_protocol: openai-compatible
+    15	    model_policy:
+    16	      mode: pinned
+    17	      pin:
+    18	        model_id: Qwen/Qwen3-Coder-480B-A35B-Instruct
+    19	        family: qwen
+    20	        owned_by:
+    21	          actor_type: operator
+    22	          id: local-operator
+    23	          reason: Operator selected this Qwen coding route for advisory use.
+    24	          updated_at: 2026-06-22T00:00:00Z
+    25	    failure_policy:
+    26	      mode: same-family-fallback
+    27	      cross_family_boundary: forbid
+    28	      cross_provider_boundary: operator-approved-only
+    29	      cross_trust_boundary: operator-approved-only
+    30	    credential_refs:
+    31	      env:
+    32	        - name: NEURALWATT_API_KEY
+    33	        - name: NEURALWATT_BASE_URL
+    34	    endpoint_origin:
+    35	      mode: redacted
+    36	      label: neuralwatt
+    37	      hash: sha256:3333333333333333333333333333333333333333333333333333333333333333
+    38	    execution_risk:
+    39	      workspace_access: read-only
+    40	      network_access: provider-egress
+    41	      shell_permissions: sandboxed
+    42	      secret_path_access: env-refs-only
+    43	      sandbox_policy: external-cli-sandbox
+    44	preferences:
+    45	  family_defaults:
+    46	    - family: qwen
+    47	      route_order:
+    48	        - qwen-neuralwatt-opencode
+     1	schema_version: 1
+     2	profile_id: rpux-1a-invalid-ai-owned-cross-family-pin
+     3	created_by:
+     4	  actor_type: operator
+     5	  id: local-operator
+     6	updated_at: 2026-06-22T00:00:00Z
+     7	enabled_families:
+     8	  - glm
+     9	routes:
+    10	  - route_id: glm-neuralwatt-opencode
+    11	    family: glm
+    12	    serving_provider: neuralwatt
+    13	    execution_cli: opencode
+    14	    wire_protocol: openai-compatible
+    15	    model_policy:
+    16	      mode: pinned
+    17	      pin:
+    18	        model_id: Qwen/Qwen3-Coder-480B-A35B-Instruct
+    19	        family: qwen
+    20	        owned_by:
+    21	          actor_type: ai
+    22	          id: active-orchestrator
+    23	          reason: fixture attempts forbidden cross-family pin
+    24	          updated_at: 2026-06-22T00:00:00Z
+    25	    failure_policy:
+    26	      mode: halt-and-ask
+    27	      cross_family_boundary: forbid
+    28	      cross_provider_boundary: forbid
+    29	      cross_trust_boundary: forbid
+    30	    credential_refs:
+    31	      env:
+    32	        - name: NEURALWATT_API_KEY
+    33	    endpoint_origin:
+    34	      mode: redacted
+    35	      label: neuralwatt
+    36	      hash: sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+    37	    execution_risk:
+    38	      workspace_access: read-only
+    39	      network_access: provider-egress
+    40	      shell_permissions: sandboxed
+    41	      secret_path_access: env-refs-only
+    42	      sandbox_policy: external-cli-sandbox
+    43	preferences:
+    44	  family_defaults:
+    45	    - family: glm
+    46	      route_order:
+    47	        - glm-neuralwatt-opencode
+
+exec
+/bin/zsh -lc "nl -ba examples/model-routing-opencode-fixture.py | sed -n '1,45p' && nl -ba examples/model-routing-opencode-fixture.py | sed -n '1260,1310p' && nl -ba examples/model-routing-opencode-fixture.py | sed -n '2290,2360p'" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a
+ succeeded in 0ms:
+     1	#!/usr/bin/env python3
+     2	"""Executable fixture for S3 OpenCode advisory route substrate."""
+     3	
+     4	from __future__ import annotations
+     5	
+     6	import hashlib
+     7	import os
+     8	import shutil
+     9	import stat
+    10	import subprocess
+    11	import sys
+    12	import tempfile
+    13	from pathlib import Path
+    14	
+    15	import yaml
+    16	
+    17	from _fixture_lib import bundle_root, run_expect, sha256_file
+    18	
+    19	
+    20	ROOT = bundle_root(__file__)
+    21	DISPATCH = ROOT / "scripts" / "dispatch-family-review.sh"
+    22	VERIFY = ROOT / "scripts" / "verify-family-dispatch.sh"
+    23	MODEL = "glm-5.2"
+    24	MODEL_REF = "zai/glm-5.2"
+    25	GLM_NEURALWATT_MODEL = "glm-5.2"
+    26	GLM_NEURALWATT_MODEL_REF = f"neuralwatt/{GLM_NEURALWATT_MODEL}"
+    27	QWEN_MODEL = "Qwen/Qwen3-Coder-480B-A35B-Instruct"
+    28	QWEN_MODEL_REF = f"neuralwatt/{QWEN_MODEL}"
+    29	ZERO_SHA = "sha256:" + hashlib.sha256(b"").hexdigest()
+    30	
+    31	
+    32	def rel(path: Path) -> str:
+    33	    return str(Path(path).resolve().relative_to(ROOT))
+    34	
+    35	
+    36	def sha256_text(text: str) -> str:
+    37	    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+    38	
+    39	
+    40	def result_sha(path: Path) -> str:
+    41	    return "sha256:" + sha256_file(path)
+    42	
+    43	
+    44	def write_text(path: Path, text: str) -> None:
+    45	    path.parent.mkdir(parents=True, exist_ok=True)
+  1260	    env = _f38_env(tuple_kwargs, "temp-escape")
+  1261	    env["OPENCODE_FIXTURE_ESCAPE_PATH"] = str(escape)
+  1262	    env["OPENCODE_FIXTURE_OUTBODY"] = verdict_text("Temp-escape verdict", family=tuple_kwargs["family"])
+  1263	    proc, row = _f38_invoke(stub, adopter, did, tuple_kwargs, intent, result, prompt, artifact, env)
+  1264	    label = f"opencode-temp-escape-{name}"
+  1265	    problems = []
+  1266	    if proc.returncode != 1:
+  1267	        problems.append(f"rc={proc.returncode} (wanted 1)")
+  1268	    if row is None:
+  1269	        problems.append("no result row")
+  1270	    else:
+  1271	        if row.get("status") != "failed":
+  1272	            problems.append(f"status={row.get('status')!r}")
+  1273	        if row.get("opencode_dispatch_failure_class") != "malformed-output":
+  1274	            problems.append(f"failure_class={row.get('opencode_dispatch_failure_class')!r}")
+  1275	        if row.get("artifact_source") == F38_PROMOTE_SOURCE:
+  1276	            problems.append("outside-root temp file was promoted")
+  1277	    if artifact.exists():
+  1278	        problems.append("expected artifact exists (outside-root file must NOT be promoted)")
+  1279	    if problems:
+  1280	        print(f"  FAIL {label}: {problems}")
+  1281	        print(f"    stderr: {proc.stderr[:300]}")
+  1282	        failures.append(label)
+  1283	    else:
+  1284	        print(f"  PASS {label} outside-root temp write refused (fail-closed)")
+  1285	    run_verified(failures, f"{label}-verify", 0, intent, result, adopter_root=adopter)
+  1286	    shutil.rmtree(escape.parent, ignore_errors=True)
+  1287	
+  1288	
+  1289	def main() -> int:
+  1290	    print("::: model-routing-opencode-fixture :::")
+  1291	    failures: list[str] = []
+  1292	
+  1293	    with tempfile.TemporaryDirectory(prefix=".model-routing-opencode-", dir=ROOT / "examples") as td:
+  1294	        tmp_root = Path(td)
+  1295	        qwen_kwargs = {
+  1296	            "family": "qwen",
+  1297	            "expected_provider": "qwen",
+  1298	            "expected_model": QWEN_MODEL,
+  1299	            "model_ref": QWEN_MODEL_REF,
+  1300	            "opencode_provider_id": "neuralwatt",
+  1301	            "serving_provider": "neuralwatt",
+  1302	            "endpoint_label": "neuralwatt",
+  1303	            "base_url_env": "NEURALWATT_BASE_URL",
+  1304	            "api_key_env": "NEURALWATT_API_KEY",
+  1305	        }
+  1306	        glm_neuralwatt_kwargs = {
+  1307	            "family": "glm",
+  1308	            "expected_provider": "glm",
+  1309	            "expected_model": GLM_NEURALWATT_MODEL,
+  1310	            "model_ref": GLM_NEURALWATT_MODEL_REF,
+  2290	        run_wrapper_invalid_intent_case(
+  2291	            failures,
+  2292	            tmp_root,
+  2293	            stub,
+  2294	            "wrapper-glm-neuralwatt-env-without-provider",
+  2295	            base_url_env="NEURALWATT_BASE_URL",
+  2296	            api_key_env="NEURALWATT_API_KEY",
+  2297	            diagnostic="requires serving_provider=neuralwatt",
+  2298	        )
+  2299	        run_wrapper_invalid_intent_case(
+  2300	            failures,
+  2301	            tmp_root,
+  2302	            stub,
+  2303	            "wrapper-glm-neuralwatt-non-glm-logical",
+  2304	            **{
+  2305	                **glm_neuralwatt_wrapper_kwargs,
+  2306	                "expected_model": QWEN_MODEL,
+  2307	                "model_ref": QWEN_MODEL_REF,
+  2308	            },
+  2309	            diagnostic="must stay within GLM lineage",
+  2310	        )
+  2311	        run_wrapper_invalid_intent_case(
+  2312	            failures,
+  2313	            tmp_root,
+  2314	            stub,
+  2315	            "wrapper-qwen-slash-launder",
+  2316	            family="qwen",
+  2317	            expected_provider="qwen",
+  2318	            serving_provider="neuralwatt",
+  2319	            opencode_provider_id="neuralwatt",
+  2320	            expected_model=QWEN_MODEL,
+  2321	            model_ref="neuralwatt/qwen/glm-4.6",
+  2322	            base_url_env="NEURALWATT_BASE_URL",
+  2323	            api_key_env="NEURALWATT_API_KEY",
+  2324	            diagnostic="opencode_model_ref model segment must stay within QWEN lineage",
+  2325	        )
+  2326	        run_wrapper_invalid_intent_case(
+  2327	            failures,
+  2328	            tmp_root,
+  2329	            stub,
+  2330	            "wrapper-qwen-inverse-slash-launder",
+  2331	            family="qwen",
+  2332	            expected_provider="qwen",
+  2333	            serving_provider="neuralwatt",
+  2334	            opencode_provider_id="neuralwatt",
+  2335	            expected_model=QWEN_MODEL,
+  2336	            model_ref="neuralwatt/glm-4.6/qwen3",
+  2337	            base_url_env="NEURALWATT_BASE_URL",
+  2338	            api_key_env="NEURALWATT_API_KEY",
+  2339	            diagnostic="opencode_model_ref model segment must stay within QWEN lineage",
+  2340	        )
+  2341	
+  2342	        run_wrapper_invalid_intent_case(
+  2343	            failures,
+  2344	            tmp_root,
+  2345	            stub,
+  2346	            "wrapper-qwen-missing-neuralwatt-env",
+  2347	            family="qwen",
+  2348	            expected_provider="qwen",
+  2349	            serving_provider="neuralwatt",
+  2350	            opencode_provider_id="neuralwatt",
+  2351	            expected_model=QWEN_MODEL,
+  2352	            model_ref=QWEN_MODEL_REF,
+  2353	            base_url_env="",
+  2354	            api_key_env="",
+  2355	            diagnostic="requires opencode_base_url_env=NEURALWATT_BASE_URL",
+  2356	        )
+  2357	
+  2358	        run_wrapper_invalid_intent_case(
+  2359	            failures,
+  2360	            tmp_root,
+
+exec
+/bin/zsh -lc 'rg -n "expected_model: Qwen/Qwen3-Coder-480B-A35B-Instruct|neuralwatt/Qwen/Qwen3-Coder-480B-A35B-Instruct|QWEN_MODEL =|DEFAULT_MODELS|NEURALWATT_QWEN_MODEL_ID" examples scripts templates docs/v2 docs/model-routing-and-tooling-abstraction-proposal.md' in /Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a
+ succeeded in 0ms:
+docs/model-routing-and-tooling-abstraction-proposal.md:362:expected_model: Qwen/Qwen3-Coder-480B-A35B-Instruct
+docs/model-routing-and-tooling-abstraction-proposal.md:369:opencode_model_ref: neuralwatt/Qwen/Qwen3-Coder-480B-A35B-Instruct
+templates/02-phase-dispatch-handoff.md:1310:`neuralwatt/Qwen/Qwen3-Coder-480B-A35B-Instruct` form — that specific
+examples/model-routing-neuralwatt-opencode-live-probe.py:33:DEFAULT_MODELS = {
+examples/model-routing-neuralwatt-opencode-live-probe.py:43:    "qwen": "NEURALWATT_QWEN_MODEL_ID",
+examples/model-routing-neuralwatt-opencode-live-probe.py:74:    if pinned not in DEFAULT_MODELS:
+examples/model-routing-neuralwatt-opencode-live-probe.py:77:            f"one of {sorted(DEFAULT_MODELS)}, got {pinned!r}"
+examples/model-routing-neuralwatt-opencode-live-probe.py:87:        or DEFAULT_MODELS[family]
+examples/model-routing-opencode-fixture.py:27:QWEN_MODEL = "Qwen/Qwen3-Coder-480B-A35B-Instruct"
+examples/model-routing-redaction-fixture.py:766:                    "model_ref": "neuralwatt/Qwen/Qwen3-Coder-480B-A35B-Instruct",
+
+codex
+I found one concrete classifier edge that is not covered by the added negative controls: the regex still treats the generic phrase “failed to run database migrations” as a local marker by itself. I’m validating that against the current branch classifier before I finalize the request-changes artifact.
+exec
+/bin/zsh -lc "nl -ba scripts/dispatch-family-review.sh | sed -n '4296,4318p'" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a
+ succeeded in 0ms:
+  4296	# Only STRONG process-local markers qualify: the bun sqlite module tag
+  4297	# and the OpenCode migration exit-code enum names. Bare SQL phrases
+  4298	# ("database is locked", "no such table") and even a standalone
+  4299	# SQLiteError class name can legitimately appear in a genuine UPSTREAM
+  4300	# error body and must keep their upstream classification (D2-CX-001,
+  4301	# D2-CX-005). Every observed local fault carries at least one strong
+  4302	# marker alongside the generic SQLite text (bun:sqlite stack frames and
+  4303	# the databaseMigrations/localMigrations exit codes in the captured
+  4304	# corrupt-data-dir dump), so recall is preserved.
+  4305	if re.search(
+  4306	    r"(bun:sqlite|databasemigrations|localmigrations"
+  4307	    r"|failed to run database migrations)",
+  4308	    text,
+  4309	):
+  4310	    print("local-cli-error")
+  4311	elif re.search(r"\b(429|rate.?limit|too many requests|quota.?exceeded|resource_exhausted)\b", text):
+  4312	    print("rate-limit-429")
+  4313	elif re.search(r"\b(401|403|unauthori[sz]ed|forbidden|invalid api key|authentication failed|permission denied)\b", text):
+  4314	    print("auth-401-403")
+  4315	elif re.search(r"\b(404|not found|model not found|unknown model)\b", text):
+  4316	    print("not-found-404")
+  4317	elif re.search(r"\b(500|501|502|503|504|server error|bad gateway|service unavailable|gateway timeout|internal error)\b", text):
+  4318	    print("server-5xx")
+
+exec
+/bin/zsh -lc "python3 - <<'PY'
+import re
+
+def classify(text: str) -> str:
+    text = text.lower()
+    if re.search(
+        r\"(bun:sqlite|databasemigrations|localmigrations\"
+        r\"|failed to run database migrations)\",
+        text,
+    ):
+        return \"local-cli-error\"
+    if re.search(r\"\\b(429|rate.?limit|too many requests|quota.?exceeded|resource_exhausted)\\b\", text):
+        return \"rate-limit-429\"
+    if re.search(r\"\\b(401|403|unauthori[sz]ed|forbidden|invalid api key|authentication failed|permission denied)\\b\", text):
+        return \"auth-401-403\"
+    if re.search(r\"\\b(404|not found|model not found|unknown model)\\b\", text):
+        return \"not-found-404\"
+    if re.search(r\"\\b(500|501|502|503|504|server error|bad gateway|service unavailable|gateway timeout|internal error)\\b\", text):
+        return \"server-5xx\"
+    if re.search(r\"\\b(timed out|timeout|deadline exceeded|etimedout|context deadline)\\b\", text):
+        return \"timeout\"
+    if re.search(r\"\\b(api key missing|missing api key|no api key|missing auth|login required|not authenticated|credential(s)? missing|env var .*not set|environment variable .*not set)\\b\", text):
+        return \"missing-auth\"
+    return \"malformed-output\"
+
+for case in [
+    \"500 internal error: failed to run database migrations\",
+    \"502 bad gateway: failed to run database migrations on provider backend\",
+    \"Unexpected server error. Check server logs for details. failed to run database migrations\",
+]:
+    print(f\"{classify(case)} :: {case}\")
+PY" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a
+ succeeded in 0ms:
+local-cli-error :: 500 internal error: failed to run database migrations
+local-cli-error :: 502 bad gateway: failed to run database migrations on provider backend
+local-cli-error :: Unexpected server error. Check server logs for details. failed to run database migrations
+
+exec
+/bin/zsh -lc "nl -ba examples/model-routing-opencode-fixture.py | sed -n '460,474p'" in /Users/jonathanoh/Developer/workspaces/llm-dev-framework/.claude/worktrees/infallible-wescoff-892a4a
+ succeeded in 0ms:
+   460	      server-5xx-sql-body)
+   461	        # Negative control for D2-CX-001: a genuine UPSTREAM 5xx whose body
+   462	        # happens to contain generic SQL phrases must KEEP its upstream
+   463	        # class — only strong process-local markers (bun:sqlite / migration
+   464	        # enum names) may claim local-cli-error.
+   465	        echo "500 internal error: database is locked (no such table: sessions)" >&2
+   466	        exit 1
+   467	        ;;
+   468	      server-5xx-sqliteerror-body)
+   469	        # Negative control for D2-CX-005: an UPSTREAM 5xx body leaking a
+   470	        # standalone SQLiteError class name (no OpenCode-local marker) must
+   471	        # also stay server-5xx.
+   472	        echo "500 internal error from upstream: SQLiteError: database is locked" >&2
+   473	        exit 1
+   474	        ;;
+
+codex
+---
+phase: D.2
+role: adversarial
+family: codex
+deliverable_id: mr-local-cli-class-fix
+status: completed
+---
+
+# D.2 Point-Fix Correctness Review — mr-local-cli-class-fix
+
+| id | location | severity | authority |
+|---|---|---:|---|
+| D2-CX-008 | `scripts/dispatch-family-review.sh:4305` | blocker | D2-CX-005 invariant: `local-cli-error` must require strong process-local markers only |
+
+## Verdict
+Request changes
+
+D2-CX-007 did land: `urllib.request.Request(...)` is inside the `try` in `fetch_catalog_model_ids()`, and malformed base URLs fail open in my repro.
+
+New blocker: the classifier still treats the generic phrase `failed to run database migrations` as a local marker by itself. That is not an OpenCode process-local enum marker like `databaseMigrations` / `localMigrations`, and it can plausibly appear in a genuine upstream 500/502 body. Because this branch runs before `server-5xx`, `500 internal error: failed to run database migrations` classifies as `local-cli-error`.
+
+Required action: remove that generic phrase from the local regex or require it to co-occur with a true local marker, and add a negative-control fixture proving an upstream 5xx body with that phrase stays `server-5xx`.
+
+Checks run: `bash -n` on both shell scripts, `py_compile` for both Python examples, `git diff --check`, targeted classifier repros, and malformed-catalog-base repros.
+tokens used
+126,673

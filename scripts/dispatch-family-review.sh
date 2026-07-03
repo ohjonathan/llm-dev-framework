@@ -4286,7 +4286,27 @@ def read(path):
         return ""
 
 text = (read(stdout_path) + "\n" + read(stderr_path)).lower()
-if re.search(r"\b(429|rate.?limit|too many requests|quota.?exceeded|resource_exhausted)\b", text):
+# Local OpenCode CLI/runtime faults are checked FIRST: a corrupt local
+# opencode data dir (XDG_DATA_HOME sqlite migration failure at startup)
+# makes the LOCAL OpenCode server print "Unexpected server error" before
+# any upstream HTTP request is made, which the server-5xx pattern below
+# would misattribute to the upstream provider. The local stack dump also
+# carries line/byte offsets that can collide with the numeric HTTP
+# patterns, so local signatures must win over every HTTP-status class.
+# Only STRONG process-local markers qualify: the bun sqlite module tag
+# and the OpenCode migration exit-code enum names (camelCase lowercased,
+# no spaces — a prose phrase cannot match them). Bare SQL phrases
+# ("database is locked", "no such table"), a standalone SQLiteError
+# class name, and generic migration prose ("failed to run database
+# migrations") can all legitimately appear in a genuine UPSTREAM error
+# body and must keep their upstream classification (D2-CX-001,
+# D2-CX-005, D2-CX-008). Every observed local fault carries at least
+# one strong marker alongside the generic text (bun:sqlite stack frames
+# and the databaseMigrations/localMigrations exit codes in the captured
+# corrupt-data-dir dump), so recall is preserved.
+if re.search(r"(bun:sqlite|databasemigrations|localmigrations)", text):
+    print("local-cli-error")
+elif re.search(r"\b(429|rate.?limit|too many requests|quota.?exceeded|resource_exhausted)\b", text):
     print("rate-limit-429")
 elif re.search(r"\b(401|403|unauthori[sz]ed|forbidden|invalid api key|authentication failed|permission denied)\b", text):
     print("auth-401-403")
@@ -4303,7 +4323,7 @@ else:
 PY
 )"
   case "$opencode_dispatch_failure_class" in
-    missing-auth|auth-401-403|not-found-404|rate-limit-429|server-5xx|timeout|malformed-output) ;;
+    missing-auth|auth-401-403|not-found-404|rate-limit-429|server-5xx|local-cli-error|timeout|malformed-output) ;;
     *) opencode_dispatch_failure_class="malformed-output" ;;
   esac
 fi

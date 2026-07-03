@@ -1,0 +1,9 @@
+[0m
+> build · glm-5.2
+[0m
+[0m→ [0mRead review-board/mr-local-cli-class-fix-review-brief.md
+[0m→ [0mRead <redacted:secret>
+[0m✱ [0mGrep "opencode_dispatch_failure_class|local-cli-error"[90m in scripts/dispatch-family-review.sh · 15 matches[0m
+[0m✱ [0mGrep "OPENCODE_FAILURE_CLASSES|local-cli-error"[90m in scripts/verify-family-dispatch.sh · 7 matches[0m
+[0m→ [0mRead scripts/dispatch-family-review.sh[90m [offset=4270, limit=60][0m
+[0m→ [0mRead scripts/verify-family-dispatch.sh[90m [offset=328, limit=25][0m

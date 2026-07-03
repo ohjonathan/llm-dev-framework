@@ -4,15 +4,22 @@
 The probe is intentionally skipped unless the operator provides Neuralwatt
 configuration through environment variables. It records no secrets and verifies
 only the existing verdict/receipt shape.
+
+Only the S6a-attested leg (glm/glm-5.2) gates verify-all: it is the one leg
+whose receipt counts as strict-P3 evidence. Advisory legs (qwen, or any
+operator-overridden model) SKIP when their pinned model is absent from the
+NeuralWatt /models catalog and WARN instead of failing on provider-side
+dispatch failures; framework-side contract violations still fail on any leg.
 """
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
-import sys
 import tempfile
+import urllib.request
 from pathlib import Path
 
 import yaml
@@ -25,7 +32,11 @@ DISPATCH = ROOT / "scripts" / "dispatch-family-review.sh"
 VERIFY = ROOT / "scripts" / "verify-family-dispatch.sh"
 DEFAULT_MODELS = {
     "glm": "glm-5.2",
-    "qwen": "Qwen/Qwen3-Coder-480B-A35B-Instruct",
+    # 2026-07-02: the previous default (Qwen/Qwen3-Coder-480B-A35B-Instruct)
+    # left the NeuralWatt catalog, so the leg failed not-found-404 out of the
+    # box. qwen3.5-397b is a served replacement (assessed usable in
+    # docs/reports/model-capability/neuralwatt-rpux2-comparison-matrix.md).
+    "qwen": "qwen3.5-397b",
 }
 MODEL_ENV_BY_FAMILY = {
     "glm": "NEURALWATT_GLM_MODEL_ID",
@@ -37,6 +48,7 @@ FAILURE_CLASSES = {
     "not-found-404",
     "rate-limit-429",
     "server-5xx",
+    "local-cli-error",
     "timeout",
     "malformed-output",
 }
@@ -76,17 +88,87 @@ def model_id_for(family: str) -> str:
     )
 
 
-def run_probe(family: str, model_id: str) -> int:
-    """Run one live GLM/Qwen Neuralwatt/OpenCode dispatch. Returns 0 on a
-    clean completed+verified receipt (including an F38-promoted sibling
-    file), 1 on any classified failure or rejection.
+def is_s6a_attested(family: str, model_id: str) -> bool:
+    """Only the exact S6a profile tuple produces countable strict-P3
+    evidence; every other family/model combination is advisory."""
+    return family == "glm" and model_id == "glm-5.2"
+
+
+def fetch_catalog_model_ids() -> set[str] | None:
+    """Model ids currently served by the NeuralWatt /models catalog, or
+    None when the catalog is unreachable/unparseable (fail-open: the
+    dispatch itself classifies provider failures).
+
+    The catalog is DYNAMIC — observed 2026-07-02 returning a transient
+    partial listing between two full listings moments apart. Absence from
+    the catalog is therefore only ever used to SKIP an advisory leg,
+    never to fail one, and the attested leg does not consult it. Fetched
+    fresh PER advisory leg (PR #141 review obs 3): a snapshot shared
+    across legs could go stale mid-run, and attested-only runs skip the
+    network call entirely."""
+    base = os.environ.get("NEURALWATT_BASE_URL", "").rstrip("/")
+    if not base:
+        return None
+    # D2-CX-007: Request construction sits inside the try — a malformed
+    # base URL raises ValueError at construction time and must fail open
+    # like every other catalog fault (the dispatch itself will classify
+    # the broken configuration).
+    try:
+        request = urllib.request.Request(
+            base + "/models",
+            headers={
+                "Authorization": "Bearer " + os.environ.get("NEURALWATT_API_KEY", "")
+            },
+        )
+        with urllib.request.urlopen(request, timeout=30) as response:
+            payload = json.load(response)
+    except (OSError, ValueError):
+        return None
+    rows = payload.get("data") if isinstance(payload, dict) else None
+    # D2-CX-006: a malformed catalog shape (data not a list) must fail
+    # open like any other unparseable catalog, never raise out of the
+    # helper and hard-fail the probe.
+    if not isinstance(rows, list):
+        return None
+    ids = {
+        str(row.get("id")).strip()
+        for row in rows
+        if isinstance(row, dict) and row.get("id")
+    }
+    return ids or None
+
+
+def run_probe(family: str, model_id: str) -> str:
+    """Run one live GLM/Qwen Neuralwatt/OpenCode dispatch. Returns "pass"
+    on a clean completed+verified receipt (including an F38-promoted
+    sibling file) and "fail" on any framework-side contract violation.
+
+    Advisory legs (anything that is not the exact S6a-attested tuple)
+    never gate verify-all on PROVIDER-side outcomes: a pinned model
+    missing from the catalog returns "advisory-skip" without dispatching,
+    and a classified dispatch failure or timeout returns "advisory-warn".
+    Framework-side violations (missing/duplicated result rows, invalid or
+    misplaced failure classes, verifier rejection of a completed receipt
+    or of a failed advisory receipt — the latter is verifier-validated
+    BEFORE it may soften, per D2-CX-003; a failed attested receipt is
+    already fatal via its classification) still return "fail" on every
+    leg — those signal our own tooling broke, not the provider.
 
     Uses an EXTERNAL adopter root (outside the framework checkout) so that
     when the real OpenCode CLI writes its verdict to a sibling file under
     --dir, F38 promotes a short adopter-relative path — matching a real
     adopter layout and avoiding framework-root pollution."""
     model_ref = f"neuralwatt/{model_id}"
-    s6a_attested = family == "glm" and model_id == "glm-5.2"
+    s6a_attested = is_s6a_attested(family, model_id)
+    advisory = not s6a_attested
+    if advisory:
+        catalog = fetch_catalog_model_ids()
+        if catalog is not None and model_id not in catalog:
+            print(
+                f"  SKIP neuralwatt-opencode-live-probe[{family}]: advisory model "
+                f"{model_id} is not in the NeuralWatt /models catalog"
+            )
+            return "advisory-skip"
     with tempfile.TemporaryDirectory(prefix="nw-opencode-live-") as td:
         adopter = Path(td)
         rb = adopter / "review-board"
@@ -197,74 +279,132 @@ def run_probe(family: str, model_id: str) -> int:
                 timeout=180,
             )
         except subprocess.TimeoutExpired:
+            if advisory:
+                print(
+                    f"  WARN neuralwatt-opencode-live-probe[{family}]: advisory leg "
+                    "timed out (non-gating)"
+                )
+                return "advisory-warn"
             print(f"FAIL neuralwatt-opencode-live-probe[{family}]: timeout")
-            return 1
+            return "fail"
         if not result.exists():
             print(
                 f"FAIL neuralwatt-opencode-live-probe[{family}]: dispatcher produced no result "
                 f"(rc={proc.returncode})"
             )
-            return 1
+            return "fail"
 
         data = yaml.safe_load(result.read_text(encoding="utf-8")) or {}
         rows = data.get("results") or []
         if len(rows) != 1:
             print(f"FAIL neuralwatt-opencode-live-probe[{family}]: result count {len(rows)}")
-            return 1
+            return "fail"
         row = rows[0]
         failure_class = row.get("opencode_dispatch_failure_class")
-        if row.get("status") == "failed":
-            if failure_class in FAILURE_CLASSES:
-                print(f"FAIL neuralwatt-opencode-live-probe[{family}]: classified provider/tool failure {failure_class}")
-            else:
-                print(
-                    f"FAIL neuralwatt-opencode-live-probe[{family}]: failed result missing valid "
-                    f"failure class ({failure_class!r})"
-                )
-            return 1
+        # D2-CX-004: fail closed on non-terminal rows. A queued/pending row
+        # would skip both status branches below, and the receipt verifier in
+        # --allow-pending mode reports non-terminal rows as informational —
+        # without this gate a framework-side bad live receipt would print
+        # PASS on an advisory leg.
+        if row.get("status") not in ("completed", "failed"):
+            print(
+                f"FAIL neuralwatt-opencode-live-probe[{family}]: non-terminal result "
+                f"status ({row.get('status')!r})"
+            )
+            return "fail"
+        if row.get("status") == "failed" and failure_class not in FAILURE_CLASSES:
+            print(
+                f"FAIL neuralwatt-opencode-live-probe[{family}]: failed result missing valid "
+                f"failure class ({failure_class!r})"
+            )
+            return "fail"
         if row.get("status") == "completed" and failure_class:
             print(f"FAIL neuralwatt-opencode-live-probe[{family}]: completed result carried failure class")
-            return 1
+            return "fail"
+
+        def receipt_verifies() -> subprocess.CompletedProcess:
+            return subprocess.run(
+                [
+                    "bash",
+                    str(VERIFY),
+                    "--allow-pending",
+                    "--intent",
+                    str(intent),
+                    "--result",
+                    str(result),
+                    "--adopter-root",
+                    str(adopter),
+                ],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+            )
+
+        if row.get("status") == "failed":
+            if advisory:
+                # D2-CX-003: verifier-validate the failed advisory receipt
+                # BEFORE softening. The verifier tolerates status=failed
+                # only on advisory_only dispatches (result-status is a hard
+                # failure otherwise) while still enforcing route metadata,
+                # endpoint audit, failed-artifact shape, and model lineage —
+                # so its rejection here is a framework-side violation and
+                # stays fatal; only a failed receipt that itself passes
+                # framework validation may soften to a non-gating WARN.
+                verify = receipt_verifies()
+                if verify.returncode != 0:
+                    print(
+                        f"FAIL neuralwatt-opencode-live-probe[{family}]: verifier rejected "
+                        "failed advisory receipt"
+                    )
+                    print(verify.stdout[-400:])
+                    print(verify.stderr[-400:])
+                    return "fail"
+                print(
+                    f"  WARN neuralwatt-opencode-live-probe[{family}]: advisory leg "
+                    f"classified {failure_class} (non-gating)"
+                )
+                return "advisory-warn"
+            # Attested leg: the classified failure is already fatal; the
+            # verifier is not consulted here because it hard-fails any
+            # non-advisory failed result on result-status alone, which would
+            # bury the actionable classification below.
+            hint = ""
+            if failure_class == "local-cli-error":
+                hint = (
+                    " — local OpenCode CLI/data-dir fault, not the upstream "
+                    "provider; retry with a fresh XDG_DATA_HOME"
+                )
+            print(
+                f"FAIL neuralwatt-opencode-live-probe[{family}]: classified "
+                f"provider/tool failure {failure_class}{hint}"
+            )
+            return "fail"
         if s6a_attested:
             live_probe = (row.get("route_attestation_evidence") or {}).get("live_probe")
             if not isinstance(live_probe, dict):
                 print(f"FAIL neuralwatt-opencode-live-probe[{family}]: dispatcher did not emit S6a sidecar evidence")
-                return 1
+                return "fail"
             sidecar_path = live_probe.get("evidence_artifact_path")
             sidecar_sha = live_probe.get("evidence_artifact_sha256")
             if not isinstance(sidecar_path, str) or not (adopter / sidecar_path).is_file():
                 print(f"FAIL neuralwatt-opencode-live-probe[{family}]: S6a sidecar path is missing")
-                return 1
+                return "fail"
             if not isinstance(sidecar_sha, str) or not sidecar_sha.startswith("sha256:"):
                 print(f"FAIL neuralwatt-opencode-live-probe[{family}]: S6a sidecar hash is missing")
-                return 1
+                return "fail"
 
-        verify = subprocess.run(
-            [
-                "bash",
-                str(VERIFY),
-                "--allow-pending",
-                "--intent",
-                str(intent),
-                "--result",
-                str(result),
-                "--adopter-root",
-                str(adopter),
-            ],
-            cwd=ROOT,
-            capture_output=True,
-            text=True,
-        )
+        verify = receipt_verifies()
         if verify.returncode != 0:
             print(f"FAIL neuralwatt-opencode-live-probe[{family}]: verifier rejected live receipt")
-            print(verify.stdout[-800:])
-            return 1
+            print(verify.stdout[-400:])
+            print(verify.stderr[-400:])
+            return "fail"
         promoted = row.get("artifact_source")
         note = " (F38 promoted)" if promoted == "opencode_written_file_promoted" else f" ({promoted})"
         if s6a_attested:
             note += " + S6a sidecar"
         print(f"  PASS neuralwatt-opencode-live-probe[{family}] {model_id}{note}")
-    return 0
+    return "pass"
 
 
 def main() -> int:
@@ -289,12 +429,15 @@ def main() -> int:
     if families is None:
         return 1
 
+    statuses: dict[str, str] = {}
     for family in families:
-        rc = run_probe(family, model_id_for(family))
-        if rc != 0:
-            return rc
+        status = run_probe(family, model_id_for(family))
+        statuses[family] = status
+        if status == "fail":
+            return 1
 
-    print("PASS neuralwatt-opencode-live-probe (" + ", ".join(families) + ")")
+    summary = ", ".join(f"{family}={statuses[family]}" for family in families)
+    print(f"PASS neuralwatt-opencode-live-probe ({summary})")
     return 0
 
 
