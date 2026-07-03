@@ -90,8 +90,29 @@ gemini re-dispatched on the fix commit (round-1 codex artifact preserved as `.r1
 peer approval stands a fortiori — its precedence/signature finding covered the WIDER regex, and
 the fix strictly narrows it while every other reviewed surface is unchanged.
 
-- codex adversarial (re-dispatch): (verdict pending)
-- gemini alignment (re-dispatch): (verdict pending)
+Round 2 (on the D2-CX-001/002 fix commit):
+
+- codex adversarial: **Request changes** — confirmed both round-1 fixes landed, then raised
+  D2-CX-003: the probe softened a failed advisory receipt to WARN BEFORE the verifier ran, so a
+  malformed failed advisory receipt (wrong route metadata / model lineage) would bypass the
+  framework checks that verify-family-dispatch still applies to failed advisory results (it
+  hard-fails failed results only when NOT advisory_only). Validated by codex with a synthetic
+  bad receipt.
+- gemini alignment: Approve (explicitly confirmed both round-1 blockers addressed; re-validated
+  the 8-member taxonomy across Template 02 / verifier / wrapper).
+
+Fix round 2 (D2-CX-003): the failed-advisory probe path now runs verify-family-dispatch on the
+receipt FIRST and returns fatal on rejection; only a failed receipt that itself passes framework
+validation may soften to a non-gating WARN. Validated live both ways: a real failed advisory
+receipt (corrupt data dir → local-cli-error) passes the verifier and softens; the attested-leg
+corrupt-dir run still fails with the actionable classified message (that path intentionally does
+not consult the verifier, which would hard-fail any non-advisory failed result on result-status
+alone and bury the classification). All three lenses re-dispatched on the final code; superseded
+artifacts preserved with .rN.md suffixes.
+
+- codex adversarial (final round): (verdict pending)
+- gemini alignment (final round): (verdict pending)
+- glm peer (final round): (verdict pending)
 
 ## Operational learnings
 

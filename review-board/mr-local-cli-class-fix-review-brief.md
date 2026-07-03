@@ -54,6 +54,15 @@ history: default data dir FAIL server-5xx, fresh XDG_DATA_HOME PASS).
    - The attested glm leg never consults the catalog and keeps hard-fail semantics; on
      `local-cli-error` its FAIL message points at the local data dir and the fresh-XDG_DATA_HOME
      workaround.
+   - Fix round (D2-CX-003): a failed ADVISORY receipt is verifier-validated BEFORE it may soften
+     to a WARN — the verifier tolerates status=failed only on advisory_only dispatches while
+     still enforcing route metadata, endpoint audit, failed-artifact shape, and model lineage, so
+     its rejection is a framework-side violation and stays fatal. Validated live: a real failed
+     advisory receipt (corrupt data dir, classified local-cli-error) passes the verifier rc=0; a
+     synthetic failed advisory receipt with wrong model lineage is rejected. The attested failed
+     path does not consult the verifier (the verifier hard-fails ANY non-advisory failed result
+     on result-status alone, which would bury the actionable classification; the leg is already
+     fatal there).
    - Rationale for catalog fail-open + advisory-only softening: the catalog is DYNAMIC — observed
      2026-07-02 returning a transient 3-model partial listing between two 16-model listings
      moments apart. Absence can only soften an advisory leg, never fail anything.

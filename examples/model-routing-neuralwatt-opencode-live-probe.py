@@ -136,9 +136,11 @@ def run_probe(family: str, model_id: str, catalog: set[str] | None) -> str:
     missing from the catalog returns "advisory-skip" without dispatching,
     and a classified dispatch failure or timeout returns "advisory-warn".
     Framework-side violations (missing/duplicated result rows, invalid or
-    misplaced failure classes, verifier rejection of a completed receipt)
-    still return "fail" on every leg — those signal our own tooling broke,
-    not the provider.
+    misplaced failure classes, verifier rejection of a completed receipt
+    or of a failed advisory receipt — the latter is verifier-validated
+    BEFORE it may soften, per D2-CX-003; a failed attested receipt is
+    already fatal via its classification) still return "fail" on every
+    leg — those signal our own tooling broke, not the provider.
 
     Uses an EXTERNAL adopter root (outside the framework checkout) so that
     when the real OpenCode CLI writes its verdict to a sibling file under
@@ -285,19 +287,62 @@ def run_probe(family: str, model_id: str, catalog: set[str] | None) -> str:
             return "fail"
         row = rows[0]
         failure_class = row.get("opencode_dispatch_failure_class")
+        if row.get("status") == "failed" and failure_class not in FAILURE_CLASSES:
+            print(
+                f"FAIL neuralwatt-opencode-live-probe[{family}]: failed result missing valid "
+                f"failure class ({failure_class!r})"
+            )
+            return "fail"
+        if row.get("status") == "completed" and failure_class:
+            print(f"FAIL neuralwatt-opencode-live-probe[{family}]: completed result carried failure class")
+            return "fail"
+
+        def receipt_verifies() -> subprocess.CompletedProcess:
+            return subprocess.run(
+                [
+                    "bash",
+                    str(VERIFY),
+                    "--allow-pending",
+                    "--intent",
+                    str(intent),
+                    "--result",
+                    str(result),
+                    "--adopter-root",
+                    str(adopter),
+                ],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+            )
+
         if row.get("status") == "failed":
-            if failure_class not in FAILURE_CLASSES:
-                print(
-                    f"FAIL neuralwatt-opencode-live-probe[{family}]: failed result missing valid "
-                    f"failure class ({failure_class!r})"
-                )
-                return "fail"
             if advisory:
+                # D2-CX-003: verifier-validate the failed advisory receipt
+                # BEFORE softening. The verifier tolerates status=failed
+                # only on advisory_only dispatches (result-status is a hard
+                # failure otherwise) while still enforcing route metadata,
+                # endpoint audit, failed-artifact shape, and model lineage —
+                # so its rejection here is a framework-side violation and
+                # stays fatal; only a failed receipt that itself passes
+                # framework validation may soften to a non-gating WARN.
+                verify = receipt_verifies()
+                if verify.returncode != 0:
+                    print(
+                        f"FAIL neuralwatt-opencode-live-probe[{family}]: verifier rejected "
+                        "failed advisory receipt"
+                    )
+                    print(verify.stdout[-400:])
+                    print(verify.stderr[-400:])
+                    return "fail"
                 print(
                     f"  WARN neuralwatt-opencode-live-probe[{family}]: advisory leg "
                     f"classified {failure_class} (non-gating)"
                 )
                 return "advisory-warn"
+            # Attested leg: the classified failure is already fatal; the
+            # verifier is not consulted here because it hard-fails any
+            # non-advisory failed result on result-status alone, which would
+            # bury the actionable classification below.
             hint = ""
             if failure_class == "local-cli-error":
                 hint = (
@@ -308,9 +353,6 @@ def run_probe(family: str, model_id: str, catalog: set[str] | None) -> str:
                 f"FAIL neuralwatt-opencode-live-probe[{family}]: classified "
                 f"provider/tool failure {failure_class}{hint}"
             )
-            return "fail"
-        if row.get("status") == "completed" and failure_class:
-            print(f"FAIL neuralwatt-opencode-live-probe[{family}]: completed result carried failure class")
             return "fail"
         if s6a_attested:
             live_probe = (row.get("route_attestation_evidence") or {}).get("live_probe")
@@ -326,25 +368,11 @@ def run_probe(family: str, model_id: str, catalog: set[str] | None) -> str:
                 print(f"FAIL neuralwatt-opencode-live-probe[{family}]: S6a sidecar hash is missing")
                 return "fail"
 
-        verify = subprocess.run(
-            [
-                "bash",
-                str(VERIFY),
-                "--allow-pending",
-                "--intent",
-                str(intent),
-                "--result",
-                str(result),
-                "--adopter-root",
-                str(adopter),
-            ],
-            cwd=ROOT,
-            capture_output=True,
-            text=True,
-        )
+        verify = receipt_verifies()
         if verify.returncode != 0:
             print(f"FAIL neuralwatt-opencode-live-probe[{family}]: verifier rejected live receipt")
-            print(verify.stdout[-800:])
+            print(verify.stdout[-400:])
+            print(verify.stderr[-400:])
             return "fail"
         promoted = row.get("artifact_source")
         note = " (F38 promoted)" if promoted == "opencode_written_file_promoted" else f" ({promoted})"

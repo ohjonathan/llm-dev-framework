@@ -1,75 +1,4 @@
 results:
-- dispatch_id: mr-local-cli-class-fix-D.2-gemini-alignment
-  capture_id: mr-local-cli-class-fix-D.2-gemini-alignment.r1.c20260703T002718Z.22527.1d43ecc9e494dc4e33f89f2bad1ecdce
-  round: 1
-  family: gemini
-  actual_executed_family: gemini
-  role: alignment
-  execution_provider: gemini
-  execution_cli: agy
-  resolved_executable: /Users/jonathanoh/.local/bin/agy
-  resolved_executable_realpath: /Users/jonathanoh/.local/bin/agy
-  cli_version: 1.0.16
-  provider_probe_hash: sha256:938e60bf0e7173db40ff40b7ced3c1acee304dab0cdeed19c0e598b29ae1a8de
-  model_id: auto
-  resolved_model: cli-default-unknown
-  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
-  model_candidate_list:
-  - cli-config-default
-  model_selection_rule: cli-config-default+post-dispatch-best-effort
-  model_selection_rule_version: v1.3.0
-  command_argv_redacted:
-  - agy
-  - --sandbox
-  - --print
-  - --print-timeout
-  - 10m
-  prompt_path: review-board/.prompts/mr-local-cli-class-fix-D.2-gemini-alignment.r1.c20260703T002718Z.22527.1d43ecc9e494dc4e33f89f2bad1ecdce.md
-  prompt_sha256: sha256:6ead02fc4a4135383e2460f96e2758c19f97fa00291117827caf581d109c6430
-  stdin_path: review-board/.prompts/mr-local-cli-class-fix-D.2-gemini-alignment.r1.c20260703T002718Z.22527.1d43ecc9e494dc4e33f89f2bad1ecdce.md
-  stdin_sha256: sha256:6ead02fc4a4135383e2460f96e2758c19f97fa00291117827caf581d109c6430
-  exit_code: 0
-  started_at: '2026-07-03T00:27:21Z'
-  ended_at: '2026-07-03T00:28:19Z'
-  raw_output_path: review-board/.raw/mr-local-cli-class-fix-D.2-gemini-alignment.r1.c20260703T002718Z.22527.1d43ecc9e494dc4e33f89f2bad1ecdce.raw.txt
-  raw_output_hash: sha256:ed189c1475e7812f87ccd7264de77c6963c9bea5e4a8243a5a5ef82c98a9b0ee
-  stderr_path: review-board/.raw/mr-local-cli-class-fix-D.2-gemini-alignment.r1.c20260703T002718Z.22527.1d43ecc9e494dc4e33f89f2bad1ecdce.stderr.txt
-  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-  evidence_cap: static-inspection
-  evidence_labels_used:
-  - static-inspection
-  evidence_cap_violations: 0
-  artifact_path: review-board/mr-local-cli-class-fix-D.2-gemini-alignment.md
-  artifact_sha256: sha256:ed189c1475e7812f87ccd7264de77c6963c9bea5e4a8243a5a5ef82c98a9b0ee
-  status: completed
-  dispatch_method: external-cli
-  test_mode: false
-  primary_model_requested: null
-  model_used: cli-default-unknown
-  fallback_candidate_chain: []
-  fallback_attempts:
-  - attempt: 1
-    mode: primary
-    model_requested: ''
-    exit_code: 0
-    started_at: '2026-07-03T00:27:21Z'
-    ended_at: '2026-07-03T00:28:19Z'
-    detected_429: false
-    stderr_tail_200: ''
-    stdout_substantive: true
-  fallback_reason: none
-  wrapper_429_classification: none
-  artifact_source: raw_stdout
-  artifact_write_conflict: false
-  artifact_prewrite_sha256: null
-  credential_class: unknown
-  intent_model_restrictions:
-    family: gemini
-    execution_cli: agy
-    denied_models: []
-    allowed_models: []
-    active: false
-  gemini_via_agy_substrate: true
 - dispatch_id: mr-local-cli-class-fix-D.2-glm-peer
   capture_id: mr-local-cli-class-fix-D.2-glm-peer.r1.c20260703T002735Z.22743.d1e5b85907d32df00538c5aeaaac45d8
   round: 1
@@ -185,8 +114,83 @@ results:
       prompt_sha256: sha256:c4386adb05cb6c9078bbad4f1f544803d6a3b2779dca5a4397722635e947ebdb
       schema_version: 1
       status: passed
+- dispatch_id: mr-local-cli-class-fix-D.2-gemini-alignment
+  capture_id: mr-local-cli-class-fix-D.2-gemini-alignment.r1.c20260703T003628Z.36492.7f4341ddbf2fe5203ba69fcf19b49129
+  round: 1
+  family: gemini
+  actual_executed_family: gemini
+  role: alignment
+  execution_provider: gemini
+  execution_cli: agy
+  resolved_executable: /Users/jonathanoh/.local/bin/agy
+  resolved_executable_realpath: /Users/jonathanoh/.local/bin/agy
+  cli_version: 1.0.16
+  provider_probe_hash: sha256:938e60bf0e7173db40ff40b7ced3c1acee304dab0cdeed19c0e598b29ae1a8de
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - agy
+  - --sandbox
+  - --print
+  - --print-timeout
+  - 10m
+  prompt_path: review-board/.prompts/mr-local-cli-class-fix-D.2-gemini-alignment.r1.c20260703T003628Z.36492.7f4341ddbf2fe5203ba69fcf19b49129.md
+  prompt_sha256: sha256:e781d66ac45c6c64c3d8fee9702f0c90bea9a72bc37232f114f52b14b489502c
+  stdin_path: review-board/.prompts/mr-local-cli-class-fix-D.2-gemini-alignment.r1.c20260703T003628Z.36492.7f4341ddbf2fe5203ba69fcf19b49129.md
+  stdin_sha256: sha256:e781d66ac45c6c64c3d8fee9702f0c90bea9a72bc37232f114f52b14b489502c
+  exit_code: 0
+  started_at: '2026-07-03T00:36:30Z'
+  ended_at: '2026-07-03T00:38:01Z'
+  raw_output_path: review-board/.raw/mr-local-cli-class-fix-D.2-gemini-alignment.r1.c20260703T003628Z.36492.7f4341ddbf2fe5203ba69fcf19b49129.raw.txt
+  raw_output_hash: sha256:b73481a1c79eeef33d37b949d3fff9f78dc1da900544f90b0d6bea7a946492a8
+  stderr_path: review-board/.raw/mr-local-cli-class-fix-D.2-gemini-alignment.r1.c20260703T003628Z.36492.7f4341ddbf2fe5203ba69fcf19b49129.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/mr-local-cli-class-fix-D.2-gemini-alignment.md
+  artifact_sha256: sha256:b73481a1c79eeef33d37b949d3fff9f78dc1da900544f90b0d6bea7a946492a8
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-07-03T00:36:30Z'
+    ended_at: '2026-07-03T00:38:01Z'
+    detected_429: true
+    stderr_tail_200: 'pper classifier exactly (all 8 members: `missing-auth`, `auth-401-403`,
+      `not-found-404`, `rate-limit-429`, `server-5xx`, `local-cli-error`, `timeout`,
+      and `malformed-output` are present with'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: recovered-internal-retry
+  artifact_source: raw_stdout
+  artifact_write_conflict: true
+  artifact_prewrite_sha256: sha256:ed189c1475e7812f87ccd7264de77c6963c9bea5e4a8243a5a5ef82c98a9b0ee
+  gemini_429_caveat: stderr_throttle_warning
+  credential_class: unknown
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: agy
+    denied_models: []
+    allowed_models: []
+    active: false
+  gemini_via_agy_substrate: true
+  agy_dispatch_fatal_class: rate-limit
 - dispatch_id: mr-local-cli-class-fix-D.2-codex-adversarial
-  capture_id: mr-local-cli-class-fix-D.2-codex-adversarial.r1.c20260703T002715Z.22121.c09c13bb98a36f13077667a984e90dd7
+  capture_id: mr-local-cli-class-fix-D.2-codex-adversarial.r1.c20260703T003626Z.36082.de0ae43e618ea117b7a74e74eb69d1bd
   round: 1
   family: codex
   actual_executed_family: codex
@@ -212,22 +216,22 @@ results:
   - workspace-write
   - --skip-git-repo-check
   - '-'
-  prompt_path: review-board/.prompts/mr-local-cli-class-fix-D.2-codex-adversarial.r1.c20260703T002715Z.22121.c09c13bb98a36f13077667a984e90dd7.md
-  prompt_sha256: sha256:e2f017888fcc2793436013037deac4b2cb123d39e7e57e9e3b4872e68167636b
-  stdin_path: review-board/.prompts/mr-local-cli-class-fix-D.2-codex-adversarial.r1.c20260703T002715Z.22121.c09c13bb98a36f13077667a984e90dd7.md
-  stdin_sha256: sha256:e2f017888fcc2793436013037deac4b2cb123d39e7e57e9e3b4872e68167636b
+  prompt_path: review-board/.prompts/mr-local-cli-class-fix-D.2-codex-adversarial.r1.c20260703T003626Z.36082.de0ae43e618ea117b7a74e74eb69d1bd.md
+  prompt_sha256: sha256:111f79e6ecdc641a72d4f5b3d017b7d1bcde617516ddd2265522ff600611513f
+  stdin_path: review-board/.prompts/mr-local-cli-class-fix-D.2-codex-adversarial.r1.c20260703T003626Z.36082.de0ae43e618ea117b7a74e74eb69d1bd.md
+  stdin_sha256: sha256:111f79e6ecdc641a72d4f5b3d017b7d1bcde617516ddd2265522ff600611513f
   exit_code: 0
-  started_at: '2026-07-03T00:27:15Z'
-  ended_at: '2026-07-03T00:30:48Z'
-  raw_output_path: review-board/.raw/mr-local-cli-class-fix-D.2-codex-adversarial.r1.c20260703T002715Z.22121.c09c13bb98a36f13077667a984e90dd7.raw.txt
-  raw_output_hash: sha256:e62cb219005492f29ed8dec0015244ea6ddc811c65cbfaeab632305c9f19d650
-  stderr_path: review-board/.raw/mr-local-cli-class-fix-D.2-codex-adversarial.r1.c20260703T002715Z.22121.c09c13bb98a36f13077667a984e90dd7.stderr.txt
-  stderr_hash: sha256:cc1d65fda8af20fd9ff7f7e56ca9f2b3cef5cddd468d16c778655ac490df03b3
+  started_at: '2026-07-03T00:36:26Z'
+  ended_at: '2026-07-03T00:41:11Z'
+  raw_output_path: review-board/.raw/mr-local-cli-class-fix-D.2-codex-adversarial.r1.c20260703T003626Z.36082.de0ae43e618ea117b7a74e74eb69d1bd.raw.txt
+  raw_output_hash: sha256:c32169f0b3ca95c147b8e689bdc8863d401baf540125114fad1f510ad577a670
+  stderr_path: review-board/.raw/mr-local-cli-class-fix-D.2-codex-adversarial.r1.c20260703T003626Z.36082.de0ae43e618ea117b7a74e74eb69d1bd.stderr.txt
+  stderr_hash: sha256:c6becd424363405aced1b096e61618c4fd88f518c71112d6ae4c28d7d75043cb
   evidence_cap: direct-run
   evidence_labels_used: []
   evidence_cap_violations: 0
   artifact_path: review-board/mr-local-cli-class-fix-D.2-codex-adversarial.md
-  artifact_sha256: sha256:e62cb219005492f29ed8dec0015244ea6ddc811c65cbfaeab632305c9f19d650
+  artifact_sha256: sha256:c32169f0b3ca95c147b8e689bdc8863d401baf540125114fad1f510ad577a670
   status: completed
   dispatch_method: external-cli
   test_mode: false
@@ -239,21 +243,25 @@ results:
     mode: primary
     model_requested: ''
     exit_code: 0
-    started_at: '2026-07-03T00:27:15Z'
-    ended_at: '2026-07-03T00:30:48Z'
+    started_at: '2026-07-03T00:36:26Z'
+    ended_at: '2026-07-03T00:41:11Z'
     detected_429: false
-    stderr_tail_200: "classifier so upstream failures containing generic SQLite text\
-      \ cannot become `local-cli-error`; fix D2-CX-002 by removing the dead Qwen pin\
-      \ from Template 02\u2019s S4a tuple/examples.\ntokens used\n141,253"
+    stderr_tail_200: 'ifier probes classify local SQLiteError as `local-cli-error`
+      and SQL-body upstream 500 as `server-5xx`. The fixture run hit the documented
+      `.claude/worktrees` containment failure.
+
+      tokens used
+
+      301,737'
     stdout_substantive: true
   fallback_reason: none
   wrapper_429_classification: none
   artifact_source: raw_transcript_promoted
   artifact_write_conflict: false
   artifact_prewrite_sha256: null
-  raw_transcript_sha256: sha256:e62cb219005492f29ed8dec0015244ea6ddc811c65cbfaeab632305c9f19d650
-  promoted_artifact_sha256: sha256:e62cb219005492f29ed8dec0015244ea6ddc811c65cbfaeab632305c9f19d650
-  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at <expected-artifact>'
+  raw_transcript_sha256: sha256:c32169f0b3ca95c147b8e689bdc8863d401baf540125114fad1f510ad577a670
+  promoted_artifact_sha256: sha256:c32169f0b3ca95c147b8e689bdc8863d401baf540125114fad1f510ad577a670
+  recovery_caveat: 'raw_transcript_promoted: artifact present but failed prior checks'
   intent_model_restrictions:
     family: codex
     execution_cli: codex
