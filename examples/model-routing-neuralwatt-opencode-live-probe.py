@@ -287,6 +287,17 @@ def run_probe(family: str, model_id: str, catalog: set[str] | None) -> str:
             return "fail"
         row = rows[0]
         failure_class = row.get("opencode_dispatch_failure_class")
+        # D2-CX-004: fail closed on non-terminal rows. A queued/pending row
+        # would skip both status branches below, and the receipt verifier in
+        # --allow-pending mode reports non-terminal rows as informational —
+        # without this gate a framework-side bad live receipt would print
+        # PASS on an advisory leg.
+        if row.get("status") not in ("completed", "failed"):
+            print(
+                f"FAIL neuralwatt-opencode-live-probe[{family}]: non-terminal result "
+                f"status ({row.get('status')!r})"
+            )
+            return "fail"
         if row.get("status") == "failed" and failure_class not in FAILURE_CLASSES:
             print(
                 f"FAIL neuralwatt-opencode-live-probe[{family}]: failed result missing valid "

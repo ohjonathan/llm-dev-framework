@@ -26,6 +26,13 @@ the taxonomy lives (wrapper classifier + its shell allowlist, verifier enum, pro
 stub matrices, Template 02 prose). The deterministic fixture suite and a live probe run are green
 on the fix (author-verified; see the brief).
 
+FINAL-ROUND CONTEXT: since the first peer round, an adversarial reviewer had three blockers
+fixed — the local-signature list was tightened to process-local markers only (bare SQL phrases
+dropped, with a negative-control fixture case), the handoff template no longer recommends the
+retired qwen pin, and the probe now validates a failed advisory receipt with the verifier BEFORE
+softening it to a warning (staying fatal on rejection; the attested failed path is already fatal
+via its classification). Re-confirm your checklist on the CURRENT file states.
+
 READ (in this order, efficiently):
 1. `review-board/mr-local-cli-class-fix-review-brief.md`
 2. `examples/model-routing-neuralwatt-opencode-live-probe.py` — docstring, DEFAULT_MODELS,

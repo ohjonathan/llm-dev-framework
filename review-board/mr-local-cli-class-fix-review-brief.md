@@ -54,6 +54,9 @@ history: default data dir FAIL server-5xx, fresh XDG_DATA_HOME PASS).
    - The attested glm leg never consults the catalog and keeps hard-fail semantics; on
      `local-cli-error` its FAIL message points at the local data dir and the fresh-XDG_DATA_HOME
      workaround.
+   - Fix round (D2-CX-004): the probe fails closed on any non-terminal result status — a
+     queued/pending row would otherwise skip both status branches and pass the --allow-pending
+     receipt verification as informational.
    - Fix round (D2-CX-003): a failed ADVISORY receipt is verifier-validated BEFORE it may soften
      to a WARN — the verifier tolerates status=failed only on advisory_only dispatches while
      still enforcing route metadata, endpoint audit, failed-artifact shape, and model lineage, so

@@ -110,9 +110,24 @@ not consult the verifier, which would hard-fail any non-advisory failed result o
 alone and bury the classification). All three lenses re-dispatched on the final code; superseded
 artifacts preserved with .rN.md suffixes.
 
-- codex adversarial (final round): (verdict pending)
-- gemini alignment (final round): (verdict pending)
-- glm peer (final round): (verdict pending)
+Round 3 (on the D2-CX-003 fix commit):
+
+- gemini alignment: Approve (re-checked the advisory-softening axis on the current probe).
+- glm peer: Approve (re-confirmed the full checklist on the current file states; first-try
+  dispatch again).
+- codex adversarial: **Request changes** — confirmed D2-CX-003 landed, then raised D2-CX-004:
+  the probe accepted NON-TERMINAL result rows (queued/pending) — such a row skips both status
+  branches and the --allow-pending receipt verification reports it as informational, so a
+  framework-side bad live receipt printed PASS. Validated by codex with a synthetic queued
+  receipt.
+
+Fix round 3 (D2-CX-004): the probe fails closed on any result status other than
+completed/failed. codex re-dispatched on the final code (superseded artifact preserved as
+.r3.md). The gemini and glm round-3 approvals stand a fortiori: the change adds one fatal path
+on an axis both approved (advisory softening becomes strictly stricter); nothing they reviewed
+loosens.
+
+- codex adversarial (final): (verdict pending)
 
 ## Operational learnings
 

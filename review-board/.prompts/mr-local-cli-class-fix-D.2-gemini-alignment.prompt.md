@@ -15,12 +15,15 @@ live probe run; reproductions and full evidence are in the brief):
   qwen leg completed with the new default model), and correctly reports local-cli-error against a
   corrupt data dir.
 
-FIX-ROUND CONTEXT: a codex adversarial round-1 review raised two blockers, both since fixed on
-this branch: the local-signature regex was tightened to process-local markers only (bare SQL
-phrases dropped, negative-control fixture case added), and Template 02's S4a tuple/example no
-longer recommend the retired Qwen pin (now qwen3.5-397b with a dynamic-catalog warning). Your
-round-1 approval predates those edits — re-check the taxonomy documentation axis (Template 02)
-and re-confirm the other axes still hold on the current file states.
+FINAL-ROUND CONTEXT: codex adversarial rounds raised three blockers, all since fixed on this
+branch: the local-signature regex was tightened to process-local markers only (bare SQL phrases
+dropped, negative-control fixture case added); Template 02's S4a tuple/example no longer
+recommend the retired Qwen pin (now qwen3.5-397b with a dynamic-catalog warning); and the probe
+now verifier-validates a failed ADVISORY receipt BEFORE softening it to a WARN, staying fatal on
+rejection (the attested failed path is already fatal via its classification and intentionally
+does not consult the verifier — see the brief). Your earlier approvals predate the last edit —
+re-check the advisory-softening axis against the current probe state and re-confirm the other
+axes still hold.
 
 READ (file reads only):
 - `review-board/mr-local-cli-class-fix-review-brief.md` (defects, change surface, residuals)
