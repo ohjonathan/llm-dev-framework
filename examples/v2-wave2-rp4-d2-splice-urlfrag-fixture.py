@@ -88,6 +88,12 @@ def main() -> int:
     expect("url-fragment-colon", "https://example.com/docs#api_key:section", False)
     expect("url-fragment-equals", "https://host/p#api_key=anchor", False)
 
+    # --- D2-CODEX-RP4-001: `#api_key:` at the START of a JSON/quoted string value
+    # (byte before `#` is a quote) is still caught in serialized run-state bytes. ---
+    expect("json-string-comment-key", '{"reason":"#api_key: ' + FAKE + '"}', True)
+    expect("quoted-value-comment-key", 'note = "#api_key: ' + FAKE + '"', True)
+    expect("json-hashtag-not-secret", '{"note":"#hashtag not a secret"}', False)
+
     # --- the REAL residual is still caught; benign look-alikes stay clean. ---
     expect("no-space comment-key (still caught)", f"#api_key: {FAKE}", True)
     expect("spaced comment-key (still caught)", f"# api_key: {FAKE}", True)

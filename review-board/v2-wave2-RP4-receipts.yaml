@@ -138,9 +138,9 @@ receipts:
       schema_version: 1
       status: passed
   dispatch_batch_id: auto-v2-wave2-rp4-B.1-round-1
-- run_id: v2-wave2-RP4-D.2-codex-adversarial.r1.c20260703T051123Z.67384.3975ea344e05da6fd28cdf26f61d66b7-adversarial
+- run_id: v2-wave2-RP4-D.2-codex-adversarial.r1.c20260703T052106Z.12249.06bfab9006be89a29c5a02cebe13ef63-adversarial
   dispatch_id: v2-wave2-RP4-D.2-codex-adversarial
-  capture_id: v2-wave2-RP4-D.2-codex-adversarial.r1.c20260703T051123Z.67384.3975ea344e05da6fd28cdf26f61d66b7
+  capture_id: v2-wave2-RP4-D.2-codex-adversarial.r1.c20260703T052106Z.12249.06bfab9006be89a29c5a02cebe13ef63
   deliverable_id: v2-wave2-rp4
   phase: D.2
   round: 1
@@ -153,12 +153,12 @@ receipts:
   prompt_sha256: 8e7c37f274f4be29b70ea061be37eb15c9d31b530921f922da392f75deea050f
   input_artifact_sha256: 8e7c37f274f4be29b70ea061be37eb15c9d31b530921f922da392f75deea050f
   output_artifact_path: review-board/v2-wave2-RP4-D.2-codex-adversarial.md
-  output_artifact_sha256: f9788d6f7bdd1ec8d541b82ae031546e59d6467e4166ea7e7c11ffb889e0879f
-  transcript_or_log_path: review-board/.raw/v2-wave2-RP4-D.2-codex-adversarial.r1.c20260703T051123Z.67384.3975ea344e05da6fd28cdf26f61d66b7.raw.txt
-  stderr_path: review-board/.raw/v2-wave2-RP4-D.2-codex-adversarial.r1.c20260703T051123Z.67384.3975ea344e05da6fd28cdf26f61d66b7.stderr.txt
-  stderr_sha256: 815d79c6c66ba9f946204ebff6947f885cd8fe3c62b69da22e2b6e4c0c079c3a
-  started_at: '2026-07-03T05:11:24Z'
-  ended_at: '2026-07-03T05:15:12Z'
+  output_artifact_sha256: 62fef8404c6acaa4dff8f82d22f3f36f5b57b85cb8d75d7343f196563ace3101
+  transcript_or_log_path: review-board/.raw/v2-wave2-RP4-D.2-codex-adversarial.r1.c20260703T052106Z.12249.06bfab9006be89a29c5a02cebe13ef63.raw.txt
+  stderr_path: review-board/.raw/v2-wave2-RP4-D.2-codex-adversarial.r1.c20260703T052106Z.12249.06bfab9006be89a29c5a02cebe13ef63.stderr.txt
+  stderr_sha256: a9a4a02c5ea29776dc3abc97d52664e1c9438425df431545423dcdb8359e3d9a
+  started_at: '2026-07-03T05:21:06Z'
+  ended_at: '2026-07-03T05:23:14Z'
   exit_code: 0
   strict_p3_candidate: true
   provider_limited_fallback: false
@@ -167,7 +167,7 @@ receipts:
   meta_orchestrator_family: claude
   deliverable_author_family: claude
   artifact_source: raw_transcript_promoted
-  raw_transcript_sha256: f9788d6f7bdd1ec8d541b82ae031546e59d6467e4166ea7e7c11ffb889e0879f
-  promoted_artifact_sha256: f9788d6f7bdd1ec8d541b82ae031546e59d6467e4166ea7e7c11ffb889e0879f
+  raw_transcript_sha256: 62fef8404c6acaa4dff8f82d22f3f36f5b57b85cb8d75d7343f196563ace3101
+  promoted_artifact_sha256: 62fef8404c6acaa4dff8f82d22f3f36f5b57b85cb8d75d7343f196563ace3101
   recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at <expected-artifact>'
   dispatch_batch_id: auto-v2-wave2-rp4-D.2-round-1

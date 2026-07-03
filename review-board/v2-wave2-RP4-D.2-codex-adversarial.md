@@ -6,19 +6,35 @@ deliverable_id: v2-wave2-rp4
 status: completed
 ---
 
-# D.2 Code Correctness Review
+# D.2 Code Correctness Review — v2-wave2-rp4
 
-| id | location file:line | severity | authority |
+| id | location | severity | authority |
 |---|---|---:|---|
-| D2-CODEX-003 | `scripts/_lib/route_redaction.py:99` | High | Board A/D checklist 2: zero-width de-obfuscation |
-| D2-CODEX-004 | `scripts/cli-probe.sh:334` | High | Checklist 5 / #109: process-group kill |
-
-D2-CODEX-003: `_DEFAULT_IGNORABLE_EXTRA` includes BMP variation selectors `U+FE00..U+FE0F` but omits supplemental variation selectors `U+E0100..U+E01EF`. These are invisible `Mn` code points, not `Cf`, so `_strip_zero_width()` leaves them in place. Repro: `scan_text_for_secrets("note #api\\U000E0100key: rawliteralvalue123abcd", ...)` and `scan_route_profile("#api\\U000E0100key: rawliteralvalue123abcd", ...)` both return `[]`, while the visible key reads as `apikey`. Required action: strip the full supplemental variation-selector range, or implement a complete Default_Ignorable_Code_Point denylist/property equivalent.
-
-D2-CODEX-004: the GNU-timeout fallback assumes `$!` from `setsid timeout ... &` is the process group that contains the probed command and all descendants. A timeout monitor may place the monitored command in a separate process group; then the final `kill -- "-$leader"` only targets the timeout monitor group and misses an orphan that still holds the capture pipe. I reproduced this with a shimmed timeout that creates a separate command PGID: cli-probe printed `rc=0 kind=timeout setsid=1`, but the caller capture timed out after 8s with the orphan pipe still open. Required action: supervise the actual command PGID, or force a same-group mode before relying on `-$leader`, and add a fixture that models separate command PGID behavior.
+| D2-CODEX-RP4-001 | [scripts/_lib/route_redaction.py](/Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene/scripts/_lib/route_redaction.py:290) | blocker | Board A: run-state serialized-bytes scan must catch `#api_key:` residuals |
 
 ## Verdict
 
 Request changes
 
-Blockers: D2-CODEX-003 and D2-CODEX-004. Fixtures currently pass, but they do not cover either bypass shape.
+D2-CODEX-RP4-001: `PROFILE_KV_RE` only treats start/whitespace/comma/`{`/`[` as the boundary before optional `#`. That catches raw `#api_key: ...`, but misses the same residual when it is the first byte of a JSON string value, because serialized run-state bytes contain `"reason": "#api_key: ..."` and the byte before `#` is `"`, not a recognized boundary.
+
+Repro:
+
+```bash
+PYTHONPATH=scripts/_lib python3 - <<'PY'
+from run_state_store import scan_json_blob, SecretInStateError
+blob = {'run_event_log': [{'reason': '#api_key: abcd1234efgh5678'}]}
+try:
+    scan_json_blob(blob, 'run-state-snapshot')
+except SecretInStateError as exc:
+    print('BLOCKED', exc)
+else:
+    print('ESCAPED')
+PY
+```
+
+Observed: `ESCAPED`.
+
+Required action: make the shared secret-key literal scan catch comment-key residuals at serialized JSON string starts, without reintroducing URL-fragment false positives. The fix should also pin the zero-width variant at the same JSON string-start position.
+
+Verification run: target RP-4 fixtures and `verify-run-state.sh` pass, but they do not cover this start-of-string serialized residual.

@@ -287,7 +287,14 @@ _PROFILE_KEY_TOKEN = r"[A-Za-z_][" + PROFILE_KEY_TOKEN_CHARS + r"]*"
 # counts when it follows start-of-line or whitespace, which is what distinguishes a
 # comment marker from a URL fragment.
 PROFILE_KV_RE = re.compile(
-    r"(?:^|[\s,{[])#?"
+    # Boundary before the optional `#` comment marker includes `"`/`'`
+    # (D2-CODEX-RP4-001) so a `#api_key:`-shaped secret smuggled at the START of a
+    # JSON/quoted string value — `"reason":"#api_key: <literal>"` in a serialized
+    # run-state blob, where the byte before `#` is a quote — is still parsed as a
+    # comment key. A `#` glued to a NON-boundary token (URL fragment `docs#api_key`)
+    # is still NOT matched (D2-CODEX-002 stays fixed): the char before that `#` is a
+    # letter, not in the boundary class.
+    r"(?:^|[\s,{[\"'])#?"
     r"(?:"
     r"([\"'])(" + _PROFILE_KEY_TOKEN + r")\1"  # quoted key: "api-key" / 'api.key'
     r"|"

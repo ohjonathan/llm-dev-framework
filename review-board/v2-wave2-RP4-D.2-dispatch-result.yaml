@@ -1,6 +1,6 @@
 results:
 - dispatch_id: v2-wave2-RP4-D.2-codex-adversarial
-  capture_id: v2-wave2-RP4-D.2-codex-adversarial.r1.c20260703T051123Z.67384.3975ea344e05da6fd28cdf26f61d66b7
+  capture_id: v2-wave2-RP4-D.2-codex-adversarial.r1.c20260703T052106Z.12249.06bfab9006be89a29c5a02cebe13ef63
   round: 1
   family: codex
   actual_executed_family: codex
@@ -26,22 +26,22 @@ results:
   - workspace-write
   - --skip-git-repo-check
   - '-'
-  prompt_path: review-board/.prompts/v2-wave2-RP4-D.2-codex-adversarial.r1.c20260703T051123Z.67384.3975ea344e05da6fd28cdf26f61d66b7.md
+  prompt_path: review-board/.prompts/v2-wave2-RP4-D.2-codex-adversarial.r1.c20260703T052106Z.12249.06bfab9006be89a29c5a02cebe13ef63.md
   prompt_sha256: sha256:8e7c37f274f4be29b70ea061be37eb15c9d31b530921f922da392f75deea050f
-  stdin_path: review-board/.prompts/v2-wave2-RP4-D.2-codex-adversarial.r1.c20260703T051123Z.67384.3975ea344e05da6fd28cdf26f61d66b7.md
+  stdin_path: review-board/.prompts/v2-wave2-RP4-D.2-codex-adversarial.r1.c20260703T052106Z.12249.06bfab9006be89a29c5a02cebe13ef63.md
   stdin_sha256: sha256:8e7c37f274f4be29b70ea061be37eb15c9d31b530921f922da392f75deea050f
   exit_code: 0
-  started_at: '2026-07-03T05:11:24Z'
-  ended_at: '2026-07-03T05:15:12Z'
-  raw_output_path: review-board/.raw/v2-wave2-RP4-D.2-codex-adversarial.r1.c20260703T051123Z.67384.3975ea344e05da6fd28cdf26f61d66b7.raw.txt
-  raw_output_hash: sha256:f9788d6f7bdd1ec8d541b82ae031546e59d6467e4166ea7e7c11ffb889e0879f
-  stderr_path: review-board/.raw/v2-wave2-RP4-D.2-codex-adversarial.r1.c20260703T051123Z.67384.3975ea344e05da6fd28cdf26f61d66b7.stderr.txt
-  stderr_hash: sha256:815d79c6c66ba9f946204ebff6947f885cd8fe3c62b69da22e2b6e4c0c079c3a
+  started_at: '2026-07-03T05:21:06Z'
+  ended_at: '2026-07-03T05:23:14Z'
+  raw_output_path: review-board/.raw/v2-wave2-RP4-D.2-codex-adversarial.r1.c20260703T052106Z.12249.06bfab9006be89a29c5a02cebe13ef63.raw.txt
+  raw_output_hash: sha256:62fef8404c6acaa4dff8f82d22f3f36f5b57b85cb8d75d7343f196563ace3101
+  stderr_path: review-board/.raw/v2-wave2-RP4-D.2-codex-adversarial.r1.c20260703T052106Z.12249.06bfab9006be89a29c5a02cebe13ef63.stderr.txt
+  stderr_hash: sha256:a9a4a02c5ea29776dc3abc97d52664e1c9438425df431545423dcdb8359e3d9a
   evidence_cap: direct-run
   evidence_labels_used: []
   evidence_cap_violations: 0
   artifact_path: review-board/v2-wave2-RP4-D.2-codex-adversarial.md
-  artifact_sha256: sha256:f9788d6f7bdd1ec8d541b82ae031546e59d6467e4166ea7e7c11ffb889e0879f
+  artifact_sha256: sha256:62fef8404c6acaa4dff8f82d22f3f36f5b57b85cb8d75d7343f196563ace3101
   status: completed
   dispatch_method: external-cli
   test_mode: false
@@ -53,32 +53,26 @@ results:
     mode: primary
     model_requested: ''
     exit_code: 0
-    started_at: '2026-07-03T05:11:24Z'
-    ended_at: '2026-07-03T05:15:12Z'
+    started_at: '2026-07-03T05:21:06Z'
+    ended_at: '2026-07-03T05:23:14Z'
     detected_429: false
-    stderr_tail_200: 't models separate command PGID behavior.
+    stderr_tail_200: 'ant at the same JSON string-start position.
 
 
-      ## Verdict
-
-
-      Request changes
-
-
-      Blockers: D2-CODEX-003 and D2-CODEX-004. Fixtures currently pass, but they do
-      not cover either bypass shape.
+      Verification run: target RP-4 fixtures and `verify-run-state.sh` pass, but they
+      do not cover this start-of-string serialized residual.
 
       tokens used
 
-      101,286'
+      114,897'
     stdout_substantive: true
   fallback_reason: none
   wrapper_429_classification: none
   artifact_source: raw_transcript_promoted
   artifact_write_conflict: false
   artifact_prewrite_sha256: null
-  raw_transcript_sha256: sha256:f9788d6f7bdd1ec8d541b82ae031546e59d6467e4166ea7e7c11ffb889e0879f
-  promoted_artifact_sha256: sha256:f9788d6f7bdd1ec8d541b82ae031546e59d6467e4166ea7e7c11ffb889e0879f
+  raw_transcript_sha256: sha256:62fef8404c6acaa4dff8f82d22f3f36f5b57b85cb8d75d7343f196563ace3101
+  promoted_artifact_sha256: sha256:62fef8404c6acaa4dff8f82d22f3f36f5b57b85cb8d75d7343f196563ace3101
   recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at <expected-artifact>'
   intent_model_restrictions:
     family: codex
