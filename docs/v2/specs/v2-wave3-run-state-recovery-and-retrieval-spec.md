@@ -4,7 +4,7 @@ deliverable_id: v2-wave3-s1-recovery-retrieval-spec
 role: spec-author
 family: anthropic
 version: 1.0
-status: draft-for-review
+status: draft
 ---
 
 # Spec v1.0 — v2-wave3-s1-recovery-retrieval-spec
