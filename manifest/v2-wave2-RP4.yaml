@@ -30,6 +30,9 @@ scope:
   - name: no-space + zero-width comment-key variants covered
     command: python3 examples/v2-wave2-rp4-cache-run-state-hygiene-fixture.py >/dev/null 2>&1 && echo ok
     expect: literal:ok
+  - name: D2-CODEX-001/002 default-ignorable splice + URL-fragment regressions pinned
+    command: python3 examples/v2-wave2-rp4-d2-splice-urlfrag-fixture.py >/dev/null 2>&1 && echo ok
+    expect: literal:ok
   - name: cli-probe process-group kill present in the GNU-timeout fallback
     command: grep -cE 'setsid .*run_with_timeout|kill -(TERM|KILL) -- "-\$\{_leader\}"|_PROBE_HAS_SETSID' scripts/cli-probe.sh
     expect: gte:1

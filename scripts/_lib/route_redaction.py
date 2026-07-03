@@ -88,28 +88,54 @@ _ZERO_WIDTH_CHARS = frozenset(
     "​‌‍⁠﻿­᠎‎‏؜"
     "‪‫‬‭‮⁦⁧⁨⁩"
 )
+# RP-4 (Wave 2, D2-CODEX-001) — default-ignorable code points that are NOT
+# category `Cf`, so the `Cf` check below does not catch them, yet they render
+# invisibly and can splice a secret key name (e.g. U+034F COMBINING GRAPHEME
+# JOINER, category Mn: `api<CGJ>key` renders as `apikey` but the un-stripped token
+# never normalizes to a secret name). These are the non-Cf members of the Unicode
+# Default_Ignorable_Code_Point property (CGJ, Hangul/halfwidth fillers, Khmer
+# inherent vowels, Mongolian free variation selectors, variation selectors 1-16).
+# Stripping them is ADDITIVE: it can only reveal a hidden secret, never mask one.
+_DEFAULT_IGNORABLE_EXTRA = frozenset(
+    chr(c) for c in (
+        0x034F,                          # COMBINING GRAPHEME JOINER (Mn)
+        0x115F, 0x1160,                  # Hangul choseong/jungseong filler (Lo)
+        0x17B4, 0x17B5,                  # Khmer inherent vowels AQ/AA (Mn)
+        0x180B, 0x180C, 0x180D,          # Mongolian free variation selectors (Mn)
+        0x3164,                          # Hangul filler (Lo)
+        0xFFA0,                          # halfwidth Hangul filler (Lo)
+        *range(0xFE00, 0xFE10),          # variation selectors 1-16 (Mn)
+    )
+)
 
 
 def _strip_zero_width(text):
     """Remove zero-width / invisible-format code points from ``text``.
 
     De-obfuscates a secret whose key name (or value) was split by an invisible
-    character (``api​key``) so the normalized form matches the detectors.
-    Any Unicode ``Cf`` (format) character is dropped in addition to the explicit
-    zero-width set, so directional-override and other invisible tricks are also
-    neutralized. Returns ``text`` unchanged when it is not a string or contains no
-    such characters (the common case, so no allocation on clean input).
+    character (``api​key`` / ``api<CGJ>key``) so the normalized form matches the
+    detectors. Any Unicode ``Cf`` (format) character is dropped in addition to the
+    explicit zero-width set, so directional-override and other invisible tricks are
+    neutralized; the non-Cf default-ignorable code points (``_DEFAULT_IGNORABLE_EXTRA``,
+    D2-CODEX-001) are dropped too, closing the combining-grapheme-joiner / variation-
+    selector splice. Returns ``text`` unchanged when it is not a string or contains
+    no such characters (the common case, so no allocation on clean input).
     """
     if not isinstance(text, str) or not text:
         return text
     if not any(
-        ch in _ZERO_WIDTH_CHARS or unicodedata.category(ch) == "Cf" for ch in text
+        ch in _ZERO_WIDTH_CHARS
+        or ch in _DEFAULT_IGNORABLE_EXTRA
+        or unicodedata.category(ch) == "Cf"
+        for ch in text
     ):
         return text
     return "".join(
         ch
         for ch in text
-        if ch not in _ZERO_WIDTH_CHARS and unicodedata.category(ch) != "Cf"
+        if ch not in _ZERO_WIDTH_CHARS
+        and ch not in _DEFAULT_IGNORABLE_EXTRA
+        and unicodedata.category(ch) != "Cf"
     )
 
 
@@ -241,17 +267,19 @@ _PROFILE_KEY_TOKEN = r"[A-Za-z_][" + PROFILE_KEY_TOKEN_CHARS + r"]*"
 # `_is_profile_secret_key` and the diagnostic see the same key name regardless of
 # quoting. The closing quote is anchored to the opening quote via a backreference
 # so a half-quoted shape never swallows the delimiter.
-# LEADING BOUNDARY (RP-4 Wave 2, no-space comment-key residual): the boundary
-# class includes `#` so a secret-bearing key glued directly to a comment marker
-# with NO separating space — `#api_key: <literal>` — is captured exactly like the
-# space-separated `# api_key: <literal>` form (whose leading space already
-# satisfied `[\s]`). This closes the no-space comment-key bypass (Wave-1 redaction
-# only matched the spaced variant). It does NOT create a false positive on a
-# secret-store URI fragment (`vault://…#api_key`): the fragment token has no
-# trailing `:`/`=` + value, so the `\s*[:=]\s*(\S.*?)` tail never matches and the
-# ref stays clean.
+# LEADING BOUNDARY (RP-4 Wave 2, no-space comment-key residual): the key may be
+# preceded by an OPTIONAL `#` comment marker (`#?`) that ITSELF sits at a real
+# boundary (start-of-line / whitespace / `,` / `{` / `[`), so a secret-bearing key
+# glued directly to a comment marker with NO separating space — `#api_key:
+# <literal>` — is captured exactly like the space-separated `# api_key: <literal>`
+# form. D2-CODEX-002 FIX: the `#` is NOT itself a boundary character (the earlier
+# `[\s,{[#]` class made it one), so a `#` GLUED to a preceding non-boundary token —
+# a URL fragment like `https://host/docs#api_key:section` — is NOT parsed as a
+# comment key (there is no real boundary before that `#`). A comment `#` only
+# counts when it follows start-of-line or whitespace, which is what distinguishes a
+# comment marker from a URL fragment.
 PROFILE_KV_RE = re.compile(
-    r"(?:^|[\s,{[#])"
+    r"(?:^|[\s,{[])#?"
     r"(?:"
     r"([\"'])(" + _PROFILE_KEY_TOKEN + r")\1"  # quoted key: "api-key" / 'api.key'
     r"|"
