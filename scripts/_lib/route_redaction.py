@@ -1749,9 +1749,15 @@ def scan_route_profile(routes_yaml_text, label="route profile", mode="strict"):
 #   * capture-time scanning of NEW dispatch output (dispatch-family-review), or
 #   * the cache / run-state persist path (run_state_store.scan_json_blob,
 #     capability_cache) — both call `scan_text_for_secrets` directly.
-# VOID ON EDIT: the exemption keys on the file's exact content sha256, so ANY
-# byte change re-exposes the file to the full scanner (an edited historical
-# receipt is no longer the grandfathered artifact).
+# VOID ON EDIT: an edited historical receipt is no longer the grandfathered
+# artifact. That guarantee is anchored at the CALL SITES, not here: before the
+# re-scan, verify-family-dispatch gates the file's RAW-byte sha256 (`sha256_file`)
+# against the receipt's claimed `artifact_sha256` and only re-scans on a match, so
+# any raw-byte edit already trips that gate. `scan_committed_artifact` then keys
+# on the sha256 of the UTF-8-encoded DECODED content it is handed (not the raw
+# bytes); for the UTF-8 text receipts in scope the two hashes coincide, so an edit
+# also changes this function's key and misses the registry. The registry is a
+# grandfather list, never a raw-byte integrity primitive of its own.
 _AT_REST_EXEMPTIONS_PATH = os.path.join(
     "manifest", "redaction-at-rest-exemptions.yaml"
 )
@@ -1846,12 +1852,22 @@ def scan_committed_artifact(path, content, label, bundle_root=None):
     from capture-time scanning of new dispatch output, never from the cache /
     run-state persist path (both call ``scan_text_for_secrets`` directly).
 
-    ``path`` is the file's REPO-RELATIVE path; ``content`` its committed text.
-    If ``(path, sha256-of-content-bytes)`` is a registered exemption, the file is
-    grandfathered and NO problems are returned. Otherwise this delegates to the
-    unchanged ``scan_text_for_secrets``. Because the key pins the exact content
-    hash, editing an exempted file (any byte change) yields a different sha256,
-    misses the registry, and is scanned in full — the exemption is void on edit.
+    ``path`` is the file's REPO-RELATIVE path; ``content`` its committed text as
+    the caller decoded it. The registry key is ``(path, "sha256:" +
+    sha256(content.encode("utf-8")))`` — i.e. the hash of the UTF-8-encoded
+    DECODED ``content``, NOT the raw file bytes. If that pair is a registered
+    exemption the file is grandfathered and NO problems are returned; otherwise
+    this delegates to the unchanged ``scan_text_for_secrets``.
+
+    Void-on-edit against the raw file is NOT this function's guarantee to make on
+    its own: it is guarded upstream by the call sites in verify-family-dispatch,
+    which compute the file's RAW-byte ``sha256_file`` and require it to equal the
+    receipt's claimed ``artifact_sha256`` BEFORE the re-scan runs — so a raw-byte
+    edit is caught by that gate regardless of the registry. For the UTF-8 text
+    receipts pinned here the decoded-then-re-encoded bytes equal the raw bytes, so
+    an edit also changes this function's key and misses the registry; the two
+    checks agree. The registry is purely a grandfather list, never a raw-byte
+    integrity check of its own.
     """
     exemptions = load_at_rest_exemptions(bundle_root)
     if exemptions:

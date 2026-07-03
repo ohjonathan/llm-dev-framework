@@ -176,3 +176,47 @@ with its own tiny registry; no real credentials) proves all three required prope
 | SHA | Addressed | Message |
 |-----|-----------|---------|
 | _(see branch tip)_ | G1 | V2-RP-4: G1 hash-pinned at-rest redaction exemption (§11 historical GLM receipts) |
+
+---
+
+# Addendum — Meta re-review round 2 (2026-07-03)
+
+The Meta re-review cleared the G1 fix as sound end-to-end and asked for **two majors + fold-ins**,
+**no new board** (all fixture / gate-artifact work; scanner LOGIC untouched). Recorded here for the
+D.5 / D.6 audit trail.
+
+## Round-2 changes (this slice / PR #145)
+
+| # | Change | Kind | File(s) |
+|---|--------|------|---------|
+| M1 | **Closed-set pin on the exemption registry** — new fixture asserts `manifest/redaction-at-rest-exemptions.yaml` holds EXACTLY the 9 shipped `(path, sha256)` pairs (exact set + count + raw `- path:` line count); fails-closed on any add/remove/hash-change, verified adversarially. EH-6 drift-pin discipline applied to the allowlist, so a future exemption entry cannot land without a reviewed fixture diff. | fixture + gate | `examples/v2-wave2-rp4-at-rest-registry-closed-set-fixture.py`; registered in `scripts/verify-all.sh`; manifest `cardinality_assertions` (closed-set assertion) |
+| M2 | **Regenerated the D.6 final-approval artifact** for the delta round — now describes the G1 fix + exemption registry + round-2 delta board and states the D.5 outcome HONESTLY (gemini + glm Approve; codex Request-changes on a mid-review sequencing note, adjudicated resolved in the D.3 verdict). The prior artifact pre-dated G1 and contradicted the committed codex D.5. | gate artifact | `review-board/v2-wave2-RP4-final-approval.md` |
+| F5 | **Void-on-edit docstring de-overclaim** — `route_redaction.scan_committed_artifact` hashes the UTF-8-encoded DECODED content it is handed, not raw file bytes; the raw-byte void-on-edit guarantee is anchored by the call sites (`verify-family-dispatch` gates raw-byte `sha256_file` == receipt `artifact_sha256` before the re-scan). Docstring + module comment corrected to say so. **Docstring/comment only — no logic change.** | doc | `scripts/_lib/route_redaction.py` |
+| F6 | **rp2 SKIP branch now appends to `skipped`** — the absent-until-#144 `v2-wave2-rp2-*` fixtures print SKIP AND record into the `skipped` array, so `verify-all` reports them honestly instead of silently green (no-silent-caps discipline). | gate | `scripts/verify-all.sh` |
+
+Wave-2 fixture count on the shared `verify-all` surface is now **12** — **6** T2 `rp4-*`
+(fail-closed on this branch: cache/run-state hygiene, EH-3 depth-audit, cli-probe bounded-completion,
+D.2 splice/URL-frag, at-rest exemption, **at-rest registry closed-set**) + **6** T1 `rp2-*`
+(SKIP-and-recorded until RP-2 (#144) merges).
+
+## Receipt-inventory practice of the delta round (for the record — NOT a certification defect)
+
+The G1 delta re-dispatched D.2 (×3) and D.5 (×3) with fresh wrapper-attested receipts. Two
+book-keeping irregularities are noted so the audit trail is honest:
+
+1. **Superseded pre-G1 receipts were DROPPED from the inventory, not archived.** The pre-G1 D.2/D.5
+   verifier **artifacts** were preserved on disk as `*.pre-g1.md` sidecars (evidence retained), but the
+   pre-G1 **receipt-inventory entries** in `review-board/v2-wave2-RP4-receipts.yaml` were overwritten by
+   the delta capture rather than retained as an archived superseded round (e.g. under an incremented
+   round label or an `_invalidated/` archive). The inventory therefore records only the delta round.
+2. **Round labels are inconsistent across surfaces.** The delta receipts + `D.5-dispatch-result.yaml`
+   label the round `round: 1` / `dispatch_batch_id: …-round-1` (correct from the fresh re-dispatch's
+   own view), while the glm D.5 verifier artifact self-labels `round: 2` (counting the delta as the 2nd
+   human round) and the codex + gemini D.5 artifacts omit the `round:` field entirely.
+
+**Impact: none on certification.** The captured receipts are internally consistent and COMPLETE —
+`verify-lifecycle.sh --mode strict-p3` = `strict_p3_review_complete` and
+`verify-family-dispatch.sh --require-complete --manifest` exit 0 over the present inventory, which is
+what the arbiters key on; the pre-G1 artifacts remain on disk. A future delta round should (a) retain
+superseded receipts under an incremented round or an explicit archive rather than overwriting, and
+(b) stamp ONE consistent round number across artifact frontmatter + inventory + dispatch-result.

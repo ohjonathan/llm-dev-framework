@@ -1041,7 +1041,8 @@ for _v2w2_fx in \
   v2-wave2-rp4-eh3-depth-audit-fixture.py \
   v2-wave2-rp4-cli-probe-bounded-completion-fixture.py \
   v2-wave2-rp4-d2-splice-urlfrag-fixture.py \
-  v2-wave2-rp4-at-rest-exemption-fixture.py ; do
+  v2-wave2-rp4-at-rest-exemption-fixture.py \
+  v2-wave2-rp4-at-rest-registry-closed-set-fixture.py ; do
   echo "::: $_v2w2_fx :::"
   if python3 "$bundle/examples/$_v2w2_fx"; then
     :
@@ -1060,6 +1061,7 @@ for _v2w2_rp2_fx in \
   echo "::: $_v2w2_rp2_fx :::"
   if [[ ! -f "$bundle/examples/$_v2w2_rp2_fx" ]]; then
     echo "  SKIP $_v2w2_rp2_fx (RP-2 branch fixture; absent until v2/w2-rp2-cache merges)"
+    skipped+=("$_v2w2_rp2_fx")
   elif python3 "$bundle/examples/$_v2w2_rp2_fx"; then
     :
   else
