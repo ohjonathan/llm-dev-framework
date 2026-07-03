@@ -4,7 +4,7 @@ deliverable_id: v2-wave3-s2-dispatch-failure-spec
 role: spec-author
 family: anthropic
 version: 1.0
-status: draft
+status: active
 ---
 
 # Spec v1.0 — v2-wave3-s2-dispatch-failure-spec
@@ -101,7 +101,7 @@ posture, and deferral of every code-touching mechanism to the implementing slice
       This spec authors ONLY the resolver-side half and must COMPOSE with the
       cache-side ruling, never re-decide it.
 - [ ] **The receipt→attempt-chain retrieval contract** and crash/partial-state
-      recovery. Those are the S1 spec (`v2-wave3-run-state-recovery-and-retrieval`).
+      recovery. Those are the S1 spec (`v2-wave3-s1-recovery-retrieval-spec`).
 - [ ] **The C5 scheduling-authority flip.** Deferred; not pre-blessed here.
 - [ ] **Any change to `strict_p3_core` accept/reject meaning**, any restamping of
       historical receipts, any counting of serving_provider / execution_cli /
@@ -190,6 +190,25 @@ resolver represent a real blocked dispatch honestly:
   mutual-exclusion claim over `run_event_log` (that is the append-only
   sequence-allocator's job, L1 §4, and out of this spec's scope). Crash-recovery
   of a partial attempt is the S1 spec.
+
+**Writer-side dispatch-chain spine rule** (SHARED normative rule — the S1 §4.4
+receipt→attempt-chain retrieval depends on this exact writer-side requirement;
+stated here identically). This is a **stricter writer-side requirement on the
+implementing Wave-3 slice — NOT a change to the frozen run-state schema**: any
+`retry_scheduled` or `fallback_selected` event that participates in a
+dispatch-attempt chain MUST be written with both `dispatch_id` AND `attempt_id`
+populated. The frozen event matrix (`run-state.schema.yaml`) PERMITS these two
+events without `dispatch_id`; this rule closes that gap on the WRITER path so the
+S1 receipt→attempt-chain retrieval reconstructs the complete, correctly-scoped
+chain. A chain-participating `retry_scheduled` / `fallback_selected` event
+lacking `dispatch_id` is **out-of-contract for the implementing slice**, which
+MUST ship a negative fixture (a matrix-valid `fallback_selected` written WITHOUT
+`dispatch_id` is rejected/flagged by the writer-side check, never silently
+admitted). The §4.1 dispatch-attempt machine emits `retry_scheduled` /
+`fallback_selected` **on-spine** per this rule: every such event it emits in a
+chain carries both `dispatch_id` and `attempt_id`. (This is a writer-side
+tightening only — it does not re-open, restamp, or re-tier the frozen event
+matrix, and it adds no new event type or schema field.)
 
 ### 4.2 Component: Watchdog state model (#122 state half)
 
@@ -324,8 +343,18 @@ removed).**
    `dispatch_id` spine (element 1): the operator re-issues the plan only after (in
    `sequence` order) that `operator_decision`, so the audit trail on the shared
    `dispatch_id` links the re-issued family composition to the decision that
-   authorized it. This is a docs/manifest artifact, produced by the
-   operator/orchestrator, not a run-state write; the tie to the decision is the
+   authorized it. **P14 ownership (added strictness).** The new cross-family route
+   named in the re-issued `model_assignments` is an **operator-owned pin**: an
+   AI-orchestrator MAY draft the re-issued plan, but the cross-family selection is
+   OWNED by the operator, and its authority derives from the operator's approval
+   recorded in the `operator_decision` payload (element 1, `decided_by` +
+   `decision`) — NOT from the orchestrator authoring it. A cross-family pin that is
+   AI/orchestrator-authored WITHOUT a governing operator `operator_decision` is a
+   P14 violation (framework.md P14: no orchestrator, of any family, may pin another
+   family's model; operator-owned pins are distinguishable from AI-authored literal
+   pins) and MUST NOT keep certification. This is a docs/manifest artifact — the
+   operator owns and approves the cross-family selection (an AI-orchestrator may
+   draft it), NOT a run-state write; the tie to the authorizing decision is the
    shared `dispatch_id` + `sequence` ordering, not any run-state field the verifier
    mutates. This positive mechanism is exercised by the §6 integration test and is
    the exact inverse of the `certifying-fallback-plan-not-reissued` negative
@@ -390,7 +419,8 @@ an operational record, never strict-P3 evidence).
 ALONE never keeps certification. The operational log recording that a fallback
 happened is NECESSARY but NOT SUFFICIENT; certification is retained ONLY when all
 three elements are present AND the downstream `verify-p3` / `verify-lifecycle`
-board (run by ≥2 non-author families) adjudicates the re-issued plan and the
+board (run under the unchanged P3 / `strict_p3_core` requirements — ≥3
+non-author families, framework.md:18) adjudicates the re-issued plan and the
 re-derived trust. A run that shows `fallback_selected` / a cross-boundary
 `attempt_succeeded` in `run_event_log` but lacks the `operator_decision` +
 re-issued plan is NOT certified.
@@ -471,6 +501,13 @@ not author fixture bytes (docs-only).
   before an `operator_decision` exists.
 - A resolver lookup returning a stale/drifted profile tightens the recommendation
   ceiling to the conservative default and does NOT mark the route unselectable.
+- A chain-participating `retry_scheduled` / `fallback_selected` written WITHOUT
+  `dispatch_id` is rejected/flagged by the writer-side dispatch-chain spine check
+  (§4.1 spine rule), never silently admitted.
+- An `operator_decision` recorded on a DIFFERENT `dispatch_id` than the
+  replacement attempt does NOT release the certifying-fallback halt and does NOT
+  retain certification (the decision must sit on the SAME `dispatch_id` spine,
+  §4.4 element 1).
 
 **Integration (over the run-state store + v1.8 substrate).**
 - The full §4.4 flow: `attempt_failed` → `operator_decision` → re-issued plan →
@@ -489,10 +526,13 @@ not author fixture bytes (docs-only).
 |---|---|---|
 | `certifying-fallback-no-operator-decision` | a cross-boundary certifying fallback with NO `operator_decision` before the replacement attempt | FAILS certification — `run_event_log` visibility alone never keeps certification (§11.1) |
 | `certifying-fallback-decision-after-attempt` | an `operator_decision` whose `sequence` is AFTER the replacement `attempt_started.sequence` | FAILS — decision must precede the attempt (§4.4 added strictness) |
+| `certifying-fallback-decision-wrong-dispatch-id` | an `operator_decision` recorded on a DIFFERENT `dispatch_id` than the replacement attempt's (wrong spine) — visible in the log but not on the attempt's own `dispatch_id` chain | FAILS — certification NOT retained; the decision must sit on the SAME `dispatch_id` spine as the replacement attempt (§4.4 element 1), and a decision on a different dispatch does not release the halt |
 | `certifying-fallback-plan-not-reissued` | operator_decision present but board plan NOT re-issued to the new family | FAILS — `verify-p3` adjudicates the planned (wrong) board |
+| `certifying-fallback-ai-authored-pin-no-decision` | the re-issued `model_assignments` names a new cross-family route but there is NO governing operator `operator_decision` (an AI/orchestrator-authored cross-family pin) | FAILS — P14 violation; a cross-family pin is operator-owned and its authority is the `operator_decision` payload, never orchestrator authorship (§4.4 element 2, framework.md P14) |
 | `certifying-fallback-trust-carryover` | replacement attempt's trust NOT re-derived (carried over from the failed route) | FAILS — trust must derive from the new attempt's own lineage |
 | `stale-profile-unselectable-regression` | resolver marking a route unselectable purely because its profile is stale/drifted | FAILS — must tighten ceiling, not block (Q10 resolver-side) |
 | `timeout-bespoke-event-regression` | a timeout recorded as a NEW/bespoke event rather than `attempt_failed(reason=timeout)` | FAILS — timeout reuses the frozen vocabulary |
+| `chain-fallback-missing-dispatch-id` | a matrix-valid `fallback_selected` (or `retry_scheduled`) participating in a dispatch-attempt chain but written WITHOUT `dispatch_id` | FAILS — rejected/flagged by the writer-side dispatch-chain spine check (§4.1 spine rule); never silently admitted, so the S1 chain retrieval stays complete and correctly-scoped |
 
 ## 7. Migration / Compatibility
 
@@ -524,7 +564,8 @@ not author fixture bytes (docs-only).
 visible in `run_event_log`, therefore the round is honest, therefore certified."
 §4.4 + §11.1 answer it directly — visibility is necessary, never sufficient; the
 operator-approval flow + re-issued plan + re-derived trust are what keep
-certification, adjudicated by a downstream ≥2-non-author-family board.
+certification, adjudicated by a downstream board under the unchanged P3 /
+`strict_p3_core` requirements (≥3 non-author families, framework.md:18).
 
 ## 9. Exclusion List
 
@@ -552,9 +593,13 @@ This spec does NOT:
   cross-ledger write path.
 
 **Files NOT to touch (by the implementing slice or this spec):**
-`manifest/run-state.schema.yaml`, `manifest/run-state.ddl.sql`,
-`scripts/_lib/strict_p3_core*`, `scripts/verify-p3.sh` (meaning), the v1.8
-schema/verifier/fixtures, and any historical receipt inventory.
+`manifest/run-state.schema.yaml`, `manifest/run-state.ddl.sql`, the strict-P3
+enforcement surface — `scripts/_lib/route_trust.py` (trust/`strict_p3_core`
+derivation semantics) and `scripts/verify-p3.sh` / `scripts/verify-lifecycle.sh`
+(meaning) — the v1.8 schema/verifier/fixtures, and any historical receipt
+inventory. (There is no `scripts/_lib/strict_p3_core*` file; strict-P3
+acceptance is enforced by `route_trust.py` semantics adjudicated through
+`verify-p3` / `verify-lifecycle`.)
 
 ## 10. Diagrams
 
@@ -686,13 +731,14 @@ slice via `(deferred)`.
 | §4.3 | `reason=substrate-unavailable` (died) | schema-field + reason-vocab | frozen `attempt_failed` + free-text `reason` |
 | §4.3 | v1.8 `provider_limited_fallback` mode (recovered→blocked terminal) | schema-field | frozen v1.8 `fallback_evidence_mode` enum (consume-only) |
 | §4.4 | element 1: `operator_decision` payload (`decided_by`,`decision`,`rationale`) | schema-field | frozen `run-state.schema.yaml` `operator_decision` object |
-| §4.4 | element 2: re-issued board plan (`model_assignments`) | deferred | in-place re-issue of the affected-phase board manifest's `model_assignments` (the field `verify-p3.sh` / `verify-lifecycle.sh` already read, unchanged); tied to its governing `operator_decision` by the shared `dispatch_id` + `sequence` ordering (§4.4 element 2); operator/orchestrator artifact, no run-state write |
+| §4.4 | element 2: re-issued board plan (`model_assignments`) | deferred | in-place re-issue of the affected-phase board manifest's `model_assignments` (the field `verify-p3.sh` / `verify-lifecycle.sh` already read, unchanged); the cross-family route is an **operator-owned pin** (AI-orchestrator may draft; operator approval in the `operator_decision` payload owns it — P14-consistent, framework.md P14); tied to its governing `operator_decision` by the shared `dispatch_id` + `sequence` ordering (§4.4 element 2); no run-state write |
 | §4.4 | element 3: re-derived `evidence_trust_tier` | function | frozen `scripts/_lib/route_trust.py` (consume-only) |
 | §4.4 | ordering: decision `sequence` precedes replacement `attempt_started` `sequence` | test | acceptance criterion + `certifying-fallback-decision-after-attempt` fixture (§6); verifier body `(deferred)` to RP-3 slice (OQ-3) |
 | §4.5 | resolver-side Q10: conservative-default ceiling | deferred | RP-3 slice recommendation-ceiling logic (§9) |
 | §4.5 | cache-side: read-time invalidation / append-only / supersession | schema-field | FROZEN Wave-2 T1 (tracker T1 row, PR #144) — consume-only |
 | §5 | OQ-1 … OQ-5 | deferred | RP-3 B.1 ratification (OQ-1/OQ-2/OQ-3); OQ-4 resolved (reuse frozen vocab); OQ-5 resolved (advisory operator-local `estimated_duration`; durable home routed to #123/L1) |
-| §6 | six negative fixtures | test | RP-3 slice fixture corpus + `verify-all` wiring (§9 `(deferred)`) |
+| §4.1 | writer-side dispatch-chain spine rule (`retry_scheduled` / `fallback_selected` MUST carry `dispatch_id`+`attempt_id` when chain-participating) | test + deferred | SHARED normative rule (S1 §4.4 depends on it); writer-side check + negative fixture `chain-fallback-missing-dispatch-id` (§6); writer-side enforcement body `(deferred)` to the RP-3 slice — NOT a frozen-schema change |
+| §6 | nine negative fixtures | test | RP-3 slice fixture corpus + `verify-all` wiring (§9 `(deferred)`) |
 
 No enum value in this spec lacks an anchor. Every out-of-scope item resolves to a
 §9 `(deferred)` anchor or a frozen consume-only surface.
@@ -741,9 +787,33 @@ extended by this spec, so they need no divergence row.
 - **Every referenced file path exists (or is flagged CREATE).** [evidence]
   `manifest/run-state.schema.yaml`, `docs/v2/specs/v2-wave0-l1-run-state-contract-spec.md`,
   `docs/specs/v1.8-provider-limited-fallback-spec.md`, `docs/v2/v2-addendum-1-post-wave-1.md`,
-  `scripts/_lib/route_trust.py`, and the tracker T1 row all EXIST (read during
-  authoring). The only CREATE is this spec file itself; all RP-3 slice files are
-  explicitly flagged DEFERRED/CREATE-by-slice.
+  `scripts/_lib/route_trust.py`, `scripts/verify-p3.sh`, `scripts/verify-lifecycle.sh`,
+  and the tracker T1 row all EXIST (read during authoring). The strict-P3
+  enforcement surface is named by its REAL files — `route_trust.py` semantics
+  adjudicated through `verify-p3` / `verify-lifecycle` (there is no
+  `scripts/_lib/strict_p3_core*` file; §9 corrected). The only CREATE is this spec
+  file itself; all RP-3 slice files are explicitly flagged DEFERRED/CREATE-by-slice.
+- **Quorum / P3 floor stated correctly.** [evidence] Both downstream-board
+  citations (§4.4 §11.1 restatement, §8 adversarial note) cite the UNCHANGED P3 /
+  `strict_p3_core` requirement — ≥3 non-author families (framework.md:18) — never
+  "≥2". This spec does not change `strict_p3_core` accept/reject meaning; it cites
+  the frozen floor.
+- **P14 preserved on the cross-family pin.** [evidence] §4.4 element 2 (+ its §11
+  anchor and the `certifying-fallback-ai-authored-pin-no-decision` fixture) states
+  the re-issued `model_assignments` cross-family route is an OPERATOR-OWNED pin: an
+  AI-orchestrator may DRAFT the plan, but the cross-family selection's authority is
+  the operator's approval in the `operator_decision` payload, not orchestrator
+  authorship — consistent with framework.md P14 (no orchestrator, any family, pins
+  another family's model; operator-owned pins are distinguishable from AI-authored
+  literal pins).
+- **Writer-side dispatch-chain spine rule stated (SHARED with S1).** [evidence]
+  §4.1 states, with substance identical to S1's §4.4, that any chain-participating
+  `retry_scheduled` / `fallback_selected` MUST carry `dispatch_id`+`attempt_id`
+  (writer-side tightening only, NOT a frozen-schema change); the §4.1 machine emits
+  them on-spine; the `chain-fallback-missing-dispatch-id` negative fixture (§6) and
+  the §11 anchor row back it. Plus the wrong-spine
+  `certifying-fallback-decision-wrong-dispatch-id` fixture (§6) proves an
+  `operator_decision` on a DIFFERENT `dispatch_id` does not retain certification.
 - **Honest risk assessment defensible under adversarial review.** [evidence] §8
   names the sharpest attack (visibility-implies-certified) and answers it via
   §4.4 + §11.1; the HIGH level is not softened; every risk has a mitigation AND a
