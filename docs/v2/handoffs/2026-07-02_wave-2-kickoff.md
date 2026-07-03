@@ -125,8 +125,9 @@ pattern as 2026-06-27), NOT the provider. Operationally:
 > `docs/v2/handoffs/2026-07-02_wave-2-kickoff.md`** — it encodes the prompt-discipline and
 > verification gotchas that cost ~8 retries in Wave 1 (GLM stdout-verdict/no-fence/no-file-write
 > discipline; gemini no-shell discipline; fresh `XDG_DATA_HOME` per board with GLM dispatches
-> SERIAL across ALL sessions — including the EH-ratification session if it runs in parallel; R30-B
-> manifest-aware cert sweep; committed dot-dir sidecars).
+> SERIAL across ALL sessions — lock-enforced via the `/tmp/llm-dev-glm-dispatch.lock` mkdir-mutex
+> in learning #4, shared with the EH-ratification session; R30-B manifest-aware cert sweep;
+> committed dot-dir sidecars).
 >
 > **Scope-locks (halt `scope-violation`):** backlog **#121–#126**; `scripts/_lib/route_trust.py`
 > has **NO writer** this wave (the `strict_p3_core` firewall); the **`wt-c1-state` spine** and all
@@ -137,8 +138,11 @@ pattern as 2026-06-27), NOT the provider. Operationally:
 > **Check in at #1** (post-authoring: build status + GLM/3-family health) and **#2** (freeze/merge
 > gate: per-slice B.1+D.2+D.5 verdicts + D.6 gates + the §9 report). Certify per bundle with
 > `verify-family-dispatch.sh --require-complete --manifest <board>`, then `verify-lifecycle.sh
-> <manifest> --mode strict-p3` (final status string **`strict_p3_review_complete`**) and
-> `verify-d6-gate.sh --strict-p3` exit 0. If GLM is down after honest diagnosis, do NOT fake
+> <manifest> --mode strict-p3` (final status string **`strict_p3_review_complete`**) and, per
+> slice, `verify-d6-gate.sh --strict-p3 --manifest <board-manifest> <d6-final-approval-artifact>`
+> exit 0 (the final-approval artifact path is a REQUIRED positional; `--manifest` may be omitted
+> only when the artifact's `deliverable_manifest_path` frontmatter resolves the manifest). If GLM
+> is down after honest diagnosis, do NOT fake
 > cardinality — provider-limited fallback per the runbook §7 + surface. Status language is exact:
 > `strict_p3_review_complete`, or `provider_limited_fallback_complete; strict P3 not certified;
 > maintainer release actions deferred`. **Never auto-merge** — surface the integration merge to
@@ -164,8 +168,21 @@ Verified operational facts from the Wave-1 boards + W0 re-adjudication (they pos
    consolidator adjudicates the diminishing tail as should-fix/documented-limitation with operator
    sign-off.
 4. **opencode isolation:** fresh throwaway `XDG_DATA_HOME` per board; **GLM dispatches SERIAL** —
-   concurrent opencode load raises the no-write failure rate even with separate data dirs. This
-   serialization spans sessions: coordinate with the EH-ratification session if both are active.
+   concurrent opencode load raises the no-write failure rate even with separate data dirs. The
+   serialization spans sessions (Wave-2 AND EH-ratification) and is **lock-enforced, not
+   discipline-enforced**: wrap EVERY attested-GLM dispatch in the shared mkdir-mutex
+   `/tmp/llm-dev-glm-dispatch.lock` (atomic `mkdir`; macOS ships no `flock(1)`):
+
+   ```bash
+   lock=/tmp/llm-dev-glm-dispatch.lock
+   until mkdir "$lock" 2>/dev/null; do sleep 30; done  # atomic acquire — blocks, never collides
+   echo "<session>:<dispatch-id> $(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$lock/holder"
+   # ... exactly ONE dispatch-family-review.sh --family glm ... run ...
+   rm -f "$lock/holder"; rmdir "$lock"                 # release IMMEDIATELY after the wrapper exits
+   ```
+
+   If acquisition stalls >30 min: read `$lock/holder`, confirm no live GLM dispatch owns it
+   (`pgrep -fl opencode`), and only then clear a stale lock. Never dispatch GLM without holding it.
 5. **Round-2+ re-dispatch** is refused (`prompt-artifact-path-drift`) unless the prompt cites
    `--artifact-path` — usually easier to reset the result + receipts and re-run a fresh round-1 on
    the fixed code (preserve prior artifacts as `.rN.md`). A redaction-flagged GLM run DOES leave a

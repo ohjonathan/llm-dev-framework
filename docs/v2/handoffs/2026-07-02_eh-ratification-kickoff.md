@@ -9,6 +9,7 @@ depends_on:
   - engineering-health-proposal
   - v2-implementation-tracker
   - v2-continuation-meta-orchestrator-prompt
+  - v2-wave-2-kickoff-handoff
 ---
 
 # Engineering Health — EH-1/EH-2 Ratification Boards + EH-5/6/7 Light Reviews (Kickoff)
@@ -16,7 +17,9 @@ depends_on:
 > **Runs in parallel to Wave 2** (continuation prompt Move 2) with ONE hard coordination rule:
 > **GLM dispatches are SERIAL across ALL sessions** — never dispatch GLM while the Wave-2 session
 > has a GLM dispatch in flight (concurrent opencode load raises the no-write failure rate even
-> with separate data dirs). Everything else parallelizes freely.
+> with separate data dirs). This is **lock-enforced, not discipline-enforced**: wrap every
+> attested-GLM dispatch in the shared mkdir-mutex `/tmp/llm-dev-glm-dispatch.lock` per the
+> protocol in `2026-07-02_wave-2-kickoff.md` learning #4. Everything else parallelizes freely.
 
 ## Purpose
 
@@ -95,7 +98,9 @@ Per board, the mechanical arbiters (two verifiers + the manifest-aware dispatch 
 2. `verify-lifecycle.sh <manifest> --mode strict-p3` reports the final status string
    **`strict_p3_review_complete`** (it emits a status line — there is no literal
    `strict_p3_certified: true` output; the ≥3-family floor is `verify-p3.sh`'s).
-3. `verify-d6-gate.sh --strict-p3` exit 0.
+3. `verify-d6-gate.sh --strict-p3 --manifest <board-manifest> <d6-final-approval-artifact>` exit 0
+   (the final-approval artifact path is a REQUIRED positional; `--manifest` may be omitted only
+   when the artifact's `deliverable_manifest_path` frontmatter resolves the manifest).
 
 Then: (a) update the EH register rows (`docs/trackers/engineering-health.md`) — EH-1/EH-2 →
 board-ratified with board ids + verdicts; EH-5/6/7 → reviewed; these rows are THIS session's
@@ -129,8 +134,10 @@ scope creep beyond the five register rows; the circuit breaker (3 halts on the s
 > `route_trust.py`/`route_attestation.py`), run the two strict-P3 boards (B.1+D.2+D.5; codex +
 > gemini-via-AGY + attested-glm, author family `anthropic` excluded) and the three light reviews
 > at their register tiers, certify with `verify-family-dispatch --require-complete --manifest` +
-> `verify-lifecycle --mode strict-p3` (`strict_p3_review_complete`) + `verify-d6-gate --strict-p3`,
+> `verify-lifecycle <manifest> --mode strict-p3` (`strict_p3_review_complete`) +
+> `verify-d6-gate.sh --strict-p3 --manifest <board-manifest> <d6-final-approval-artifact>`,
 > update the EH register rows, propose (don't perform) closure of #133–#137, and surface for user
-> merge authorization. **Coordinate GLM dispatches with the Wave-2 session — one GLM dispatch in
-> flight globally.** Apply the Wave-1 board-execution learnings in
+> merge authorization. **GLM dispatches are serialized globally and lock-enforced: hold the
+> `/tmp/llm-dev-glm-dispatch.lock` mkdir-mutex around every attested-GLM dispatch (protocol:
+> wave-2 kickoff learning #4).** Apply the Wave-1 board-execution learnings in
 > `docs/v2/handoffs/2026-07-02_wave-2-kickoff.md` before your first dispatch.
