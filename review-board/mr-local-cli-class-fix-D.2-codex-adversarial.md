@@ -6,18 +6,18 @@ deliverable_id: mr-local-cli-class-fix
 status: completed
 ---
 
-# D.2 Adversarial Review
+# D.2 Point-Fix Correctness Review
 
-| id | location | severity | authority |
-|---|---|---:|---|
-| D2-CX-006 | `examples/model-routing-neuralwatt-opencode-live-probe.py:121` | blocker | Checklist 4; brief contract that catalog fetch is fail-open and partial/malformed catalog must not fail a leg |
+| ID | Location | Severity | Authority |
+| --- | --- | --- | --- |
+| D2-CX-007 | `examples/model-routing-neuralwatt-opencode-live-probe.py:109` | blocker | Brief/checklist: `fetch_catalog_model_ids()` must fail-open on `OSError`/`ValueError`; malformed/partial catalog fetch must not fail a leg. |
 
 ## Verdict
 
 Request changes
 
-D2-CX-006: `fetch_catalog_model_ids()` can still hard-fail the probe on malformed catalog shape. `json.load()` may succeed, but if the payload is `{"data": 123}`, the set comprehension iterates a non-iterable integer and raises `TypeError`, escaping `fetch_catalog_model_ids()` before either leg runs. I reproduced this directly against the function.
+D2-CX-007: `fetch_catalog_model_ids()` builds `urllib.request.Request(...)` before the `try`, so malformed `NEURALWATT_BASE_URL` values raise `ValueError` before the helper can fail-open. Repro confirmed with `NEURALWATT_BASE_URL=not-a-url` and `http://[::1`: both raise from `Request`, crashing the probe before dispatch/classification.
 
-Required action: treat non-list/non-iterable `data` as unparseable and return `None`, or broaden the parser guard/catch so malformed catalog schema fails open. The catalog path must not turn advisory model-discovery into a hard verify-all failure.
+Required action: move `Request(...)` construction inside the existing `try` or wrap it with the same fail-open handling, returning `None` on `ValueError` so the catalog helper cannot hard-fail advisory legs.
 
-Checks run: `bash -n` passed for both shell scripts, `git diff --check` passed, `py_compile` passed. The full opencode fixture hit the documented `.claude/worktrees` containment failure.
+Other checks: D2-CX-006 landed for non-list `data`; enum spelling is consistent; `bash -n`, `py_compile`, and `git diff --check` passed. The fixture run hit the documented `.claude/worktrees` containment behavior.

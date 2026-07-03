@@ -106,13 +106,17 @@ def fetch_catalog_model_ids() -> set[str] | None:
     base = os.environ.get("NEURALWATT_BASE_URL", "").rstrip("/")
     if not base:
         return None
-    request = urllib.request.Request(
-        base + "/models",
-        headers={
-            "Authorization": "Bearer " + os.environ.get("NEURALWATT_API_KEY", "")
-        },
-    )
+    # D2-CX-007: Request construction sits inside the try — a malformed
+    # base URL raises ValueError at construction time and must fail open
+    # like every other catalog fault (the dispatch itself will classify
+    # the broken configuration).
     try:
+        request = urllib.request.Request(
+            base + "/models",
+            headers={
+                "Authorization": "Bearer " + os.environ.get("NEURALWATT_API_KEY", "")
+            },
+        )
         with urllib.request.urlopen(request, timeout=30) as response:
             payload = json.load(response)
     except (OSError, ValueError):

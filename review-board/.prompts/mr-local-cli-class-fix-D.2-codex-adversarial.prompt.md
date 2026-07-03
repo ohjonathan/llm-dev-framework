@@ -4,7 +4,7 @@ You are the **codex adversarial** D.2 reviewer. Author family = anthropic (EXCLU
 
 This is a D.2 line-level correctness audit of an IMPLEMENTED point-fix diff (code-first,
 user-gated). FINAL-ROUND CONTEXT: your round-1 and round-2 reviews (preserved beside the brief
-with `.rN.md` suffixes) raised six blockers, all accepted and fixed on this branch —
+with `.rN.md` suffixes) raised seven blockers, all accepted and fixed on this branch —
 D2-CX-001 (local-signature regex tightened to process-local markers only; bare SQL phrases
 dropped; negative-control stub case added), D2-CX-002 (Template 02 no longer recommends the
 retired Qwen pin), and D2-CX-003 (the probe now runs verify-family-dispatch on a failed ADVISORY
@@ -19,7 +19,9 @@ with a second negative-control stub pinning an upstream SQLiteError-leaking 500 
 and the local stub carrying a bun:sqlite frame for fidelity), and D2-CX-006 (a malformed
 catalog shape — data not a list — now fails open in fetch_catalog_model_ids instead of raising
 TypeError out of the helper; unit-checked against int/str/dict data, non-dict payloads, and
-non-JSON bodies). Verify the D2-CX-006 required action actually landed, then re-attack the FULL
+non-JSON bodies), and D2-CX-007 (Request construction moved inside the try so malformed
+NEURALWATT_BASE_URL values fail open instead of raising at construction; unit-checked on both
+of your repros). Verify the D2-CX-007 required action actually landed, then re-attack the FULL
 current diff vs the PR #140 merge base:
 `git log --oneline -8` and `git diff $(git merge-base HEAD origin/main)..HEAD -- examples scripts
 templates` (the diff spans several commits; review-board and docs/logs commits are round

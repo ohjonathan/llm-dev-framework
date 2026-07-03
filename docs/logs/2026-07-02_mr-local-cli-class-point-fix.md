@@ -152,6 +152,15 @@ Fix round 5 (D2-CX-006): non-list catalog `data` now fails open (returns None) l
 unparseable catalog; unit-checked against data as int/str/dict, non-dict payloads, and non-JSON
 bodies.
 
+Round 6 (on the D2-CX-006 fix commit):
+
+- codex adversarial: **Request changes** — confirmed D2-CX-006 landed, then raised D2-CX-007:
+  Request construction sat outside the try, so a malformed NEURALWATT_BASE_URL raised
+  ValueError before the helper could fail open (repro: not-a-url and an unclosed IPv6 bracket).
+
+Fix round 6 (D2-CX-007): Request construction moved inside the try; malformed base URLs fail
+open; unit-checked on both codex repros.
+
 - codex adversarial (final): (verdict pending)
 
 ## Operational learnings
