@@ -445,6 +445,17 @@ VERDICT
         echo "502 bad gateway from upstream" >&2
         exit 1
         ;;
+      local-cli-error)
+        # Faithful repro of a corrupt LOCAL opencode data dir (observed
+        # 2026-07-02, opencode 1.17.9): startup sqlite migration failure on
+        # stdout plus the local server's "Unexpected server error" wrapper on
+        # stderr. The stderr wording matches the server-5xx pattern, so this
+        # case also pins that local signatures take precedence over the HTTP
+        # status classes.
+        echo "SQLiteError: no such column: replacement_seq"
+        echo 'Error: {"name":"UnknownError","data":{"message":"Unexpected server error. Check server logs for details."}}' >&2
+        exit 1
+        ;;
       timeout)
         echo "request timed out after deadline exceeded" >&2
         exit 1
@@ -2351,6 +2362,7 @@ def main() -> int:
             "not-found-404",
             "rate-limit-429",
             "server-5xx",
+            "local-cli-error",
             "timeout",
             "malformed-output",
         ):
@@ -2388,6 +2400,7 @@ def main() -> int:
             "not-found-404",
             "rate-limit-429",
             "server-5xx",
+            "local-cli-error",
             "timeout",
             "malformed-output",
         ):
@@ -2407,6 +2420,7 @@ def main() -> int:
             "not-found-404",
             "rate-limit-429",
             "server-5xx",
+            "local-cli-error",
             "timeout",
             "malformed-output",
         ):

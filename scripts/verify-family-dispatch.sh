@@ -334,6 +334,11 @@ OPENCODE_FAILURE_CLASSES = frozenset({
     "not-found-404",
     "rate-limit-429",
     "server-5xx",
+    # local-cli-error: the LOCAL opencode CLI/runtime failed before any
+    # upstream HTTP request (e.g. a corrupt XDG_DATA_HOME sqlite data dir
+    # failing migrations at startup). Distinguished from server-5xx so a
+    # local fault is never misattributed to the upstream provider.
+    "local-cli-error",
     "timeout",
     "malformed-output",
 })

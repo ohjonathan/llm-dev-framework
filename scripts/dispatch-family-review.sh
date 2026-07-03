@@ -4286,7 +4286,21 @@ def read(path):
         return ""
 
 text = (read(stdout_path) + "\n" + read(stderr_path)).lower()
-if re.search(r"\b(429|rate.?limit|too many requests|quota.?exceeded|resource_exhausted)\b", text):
+# Local OpenCode CLI/runtime faults are checked FIRST: a corrupt local
+# opencode data dir (XDG_DATA_HOME sqlite migration failure at startup)
+# makes the LOCAL OpenCode server print "Unexpected server error" before
+# any upstream HTTP request is made, which the server-5xx pattern below
+# would misattribute to the upstream provider. The local stack dump also
+# carries line/byte offsets that can collide with the numeric HTTP
+# patterns, so local signatures must win over every HTTP-status class.
+if re.search(
+    r"(sqliteerror|bun:sqlite|databasemigrations|localmigrations"
+    r"|failed to run database migrations|no such column|no such table"
+    r"|database is locked|database disk image is malformed)",
+    text,
+):
+    print("local-cli-error")
+elif re.search(r"\b(429|rate.?limit|too many requests|quota.?exceeded|resource_exhausted)\b", text):
     print("rate-limit-429")
 elif re.search(r"\b(401|403|unauthori[sz]ed|forbidden|invalid api key|authentication failed|permission denied)\b", text):
     print("auth-401-403")
@@ -4303,7 +4317,7 @@ else:
 PY
 )"
   case "$opencode_dispatch_failure_class" in
-    missing-auth|auth-401-403|not-found-404|rate-limit-429|server-5xx|timeout|malformed-output) ;;
+    missing-auth|auth-401-403|not-found-404|rate-limit-429|server-5xx|local-cli-error|timeout|malformed-output) ;;
     *) opencode_dispatch_failure_class="malformed-output" ;;
   esac
 fi

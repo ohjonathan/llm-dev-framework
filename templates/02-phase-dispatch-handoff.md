@@ -1313,7 +1313,11 @@ OpenCode stdout is captured and promoted through the existing
 verdict-shape gate. Non-verdict stdout fails closed even if the
 process exits 0. Failed S3/S4a/S4 dispatches must classify into one of:
 `missing-auth`, `auth-401-403`, `not-found-404`, `rate-limit-429`,
-`server-5xx`, `timeout`, or `malformed-output`.
+`server-5xx`, `local-cli-error`, `timeout`, or `malformed-output`.
+`local-cli-error` marks a LOCAL OpenCode CLI/runtime fault (for
+example a corrupt local opencode data dir failing sqlite migrations at
+startup) and takes precedence over the HTTP-status classes, so a local
+fault is never misattributed to the upstream provider as `server-5xx`.
 
 `scripts/verify-family-dispatch.sh` widens the executable allowlist
 to include `opencode` only for the named
