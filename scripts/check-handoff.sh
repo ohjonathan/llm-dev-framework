@@ -46,13 +46,25 @@
 #      (rc=1). Version-gated to manifest_version >= 1.3.0 (the field's
 #      introduction); pre-v1.3 manifests keep the NOTE.
 #
+#   E. (V2-I94, template-only) Handoff-preamble section presence.
+#      Optional: pass `--handoff-doc <path>` to enforce that a slice
+#      dispatch-handoff document (Template 02) carries BOTH of the #94
+#      point-fix sections that were silently dropped across handoffs:
+#        - the **Sibling-object hardening register**, and
+#        - the **Phase-C refinement section**.
+#      A handoff missing EITHER section FAILs closed (rc=1). This is the
+#      #94 fix: selection state (sibling-object hardening scope + mid-
+#      build Phase-C pivots) now has a declared home in the template and
+#      a mechanical gate at handoff-authoring time. The route-state
+#      carryover half of #94 is Wave 3 and is NOT checked here.
+#
 # Usage:
 #   bash scripts/check-handoff.sh --manifest <path> [--dispatch-intent <path>] \
-#       [--sibling-manifest <path> ...]
+#       [--sibling-manifest <path> ...] [--handoff-doc <path>]
 #
 # Exit codes:
-#   0  — Checks A/B/D pass; Check C WARNs only.
-#   1  — Check A, B, or D fails (see stderr for details).
+#   0  — Checks A/B/D/E pass; Check C WARNs only.
+#   1  — Check A, B, D, or E fails (see stderr for details).
 #   64 — usage error.
 
 set -u
@@ -60,6 +72,7 @@ set -u
 manifest=""
 dispatch_intent=""
 sibling_manifests=()
+handoff_doc=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -75,13 +88,17 @@ while [[ $# -gt 0 ]]; do
       shift
       sibling_manifests+=("${1:-}")
       ;;
+    --handoff-doc)
+      shift
+      handoff_doc="${1:-}"
+      ;;
     -h|--help)
-      sed -n '2,54p' "$0"
+      sed -n '2,68p' "$0"
       exit 0
       ;;
     *)
       echo "check-handoff: unknown argument: $1" >&2
-      echo "usage: bash scripts/check-handoff.sh --manifest <path> [--dispatch-intent <path>] [--sibling-manifest <path> ...]" >&2
+      echo "usage: bash scripts/check-handoff.sh --manifest <path> [--dispatch-intent <path>] [--sibling-manifest <path> ...] [--handoff-doc <path>]" >&2
       exit 64
       ;;
   esac
@@ -100,12 +117,21 @@ for sm in ${sibling_manifests[@]+"${sibling_manifests[@]}"}; do
   fi
 done
 
-python3 - "$manifest" "$dispatch_intent" ${sibling_manifests[@]+"${sibling_manifests[@]}"} <<'PY'
+if [[ -n "$handoff_doc" && ! -r "$handoff_doc" ]]; then
+  echo "check-handoff: --handoff-doc <path> must be readable: $handoff_doc" >&2
+  exit 64
+fi
+
+python3 - "$manifest" "$dispatch_intent" "$handoff_doc" -- ${sibling_manifests[@]+"${sibling_manifests[@]}"} <<'PY'
 import re, sys, yaml, os
 
 path = sys.argv[1]
 dispatch_intent_path = sys.argv[2] if len(sys.argv) > 2 else ""
-sibling_manifest_paths = sys.argv[3:]
+handoff_doc_path = sys.argv[3] if len(sys.argv) > 3 else ""
+# argv[4] is the "--" separator that fences the fixed-arity positionals
+# from the variadic sibling-manifest list, so a handoff_doc value can
+# never be misread as a sibling manifest (and vice versa).
+sibling_manifest_paths = sys.argv[5:]
 with open(path) as f:
     m = yaml.safe_load(f)
 
@@ -270,6 +296,63 @@ if dispatch_intent_path:
                     f"is the earlier catch. (v1.4 elevates to FAIL here.)",
                     file=sys.stderr,
                 )
+
+# ---------------------------------------------------------------
+# Check E (V2-I94, template-only): handoff-preamble section presence
+# ---------------------------------------------------------------
+# When --handoff-doc is supplied, require that the slice dispatch-handoff
+# document (Template 02) carries BOTH #94 point-fix sections. This is the
+# mechanical half of the #94 fix: the two kinds of state that the handoff
+# template used to drop silently — sibling-object hardening scope and
+# mid-build Phase-C pivots — now each have a declared section, and a
+# handoff missing either fails closed here. Not manifest_version-gated:
+# the sections are a template-document contract, independent of the
+# manifest schema version. The route-state carryover half of #94 is
+# Wave 3 and is intentionally NOT enforced here.
+if handoff_doc_path:
+    if not os.path.isfile(handoff_doc_path):
+        print(
+            f"check-handoff: {handoff_doc_path}: --handoff-doc is not a "
+            f"readable file; Check E cannot run (fail-closed).",
+            file=sys.stderr,
+        )
+        rc = 1
+    else:
+        with open(handoff_doc_path, encoding="utf-8") as f:
+            doc = f.read()
+
+        # Each required section is a markdown header (## or ###) whose
+        # title contains the canonical section name. Match on the header
+        # line so a passing mention in prose does not satisfy the gate.
+        REQUIRED_SECTIONS = [
+            ("Sibling-object hardening register",
+             re.compile(r"(?im)^\s{0,3}#{2,4}\s+.*sibling-object hardening register")),
+            ("Phase-C refinement section",
+             re.compile(r"(?im)^\s{0,3}#{2,4}\s+.*phase-c refinement section")),
+        ]
+        missing = [name for name, rx in REQUIRED_SECTIONS if not rx.search(doc)]
+        if missing:
+            print(
+                f"check-handoff: {handoff_doc_path}: handoff-preamble is "
+                f"missing required V2-I94 section(s): {', '.join(missing)}.",
+                file=sys.stderr,
+            )
+            print(
+                "    Resolution: the slice dispatch-handoff (Template 02) MUST "
+                "carry BOTH the `### Sibling-object hardening register` and the "
+                "`### Phase-C refinement section` headers — the two kinds of "
+                "state #94 identified as dropped across handoffs (sibling-object "
+                "hardening scope + mid-build Phase-C pivots). See "
+                "templates/02-phase-dispatch-handoff.md.",
+                file=sys.stderr,
+            )
+            rc = 1
+        elif rc == 0:
+            print(
+                f"check-handoff: OK — V2-I94 handoff sections present in "
+                f"{handoff_doc_path} (sibling-object hardening register + "
+                f"Phase-C refinement section)."
+            )
 
 siblings = m.get("sibling_deliverable_ids") or []
 
