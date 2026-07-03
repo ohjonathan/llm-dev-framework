@@ -1,7 +1,7 @@
 ---
 phase: D.4
 role: fix-author
-family: claude-opus
+family: codex
 deliverable_id: eh-1-route-trust-pins
 status: completed
 ---

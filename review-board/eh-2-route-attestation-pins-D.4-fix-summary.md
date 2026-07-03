@@ -1,7 +1,7 @@
 ---
 phase: D.4
 role: fix-author
-family: claude-opus
+family: codex
 deliverable_id: eh-2-route-attestation-pins
 status: completed
 ---
