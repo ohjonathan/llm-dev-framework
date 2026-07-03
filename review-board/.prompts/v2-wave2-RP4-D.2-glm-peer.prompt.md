@@ -6,9 +6,16 @@ the files, then emit your verdict to STDOUT. Do NOT write any file.
 CRITICAL OUTPUT RULES (failure = rejected):
 - Your reply's VERY FIRST character must be `-` (the start of the `---` frontmatter). NO prose
   preamble, NO "I'll read…", NO acknowledgement, NO markdown code fence (no triple-backtick). The
+- Read the files SILENTLY. Do NOT emit ANY narration of your process — no "Let me read…", no "Based
+  on my audit…", no plan, no step commentary, no "here is my verdict" lead-in. Any such text appearing
+  BEFORE the opening `---` frontmatter fence makes the artifact shape-invalid and the dispatch FAILS.
+  Your ENTIRE visible reply IS the verdict document; it begins at the `-` of `---`.
   reply IS the document, streamed to stdout.
 - Do NOT paste any git SHA, sha256 hash, full fixture path/filename, or any other long (>=40-char)
   unbroken high-entropy token. Do NOT echo long filenames in shell. Report file:line QUALITATIVELY
+- CONCRETE: a fixture filename WITH a line range (e.g. `some-cache-fixture.py:120-140`) is itself a
+  >=40-char token and REJECTS the artifact. Cite files by a SHORT bare name only ("the expiry
+  fixture", "capability_cache", "route_redaction"), never name+extension+line-range or a full path.
   (short paths + line numbers are fine; no hashes). Keep prose normal-width.
 - Minimal tool use: READ the files below.
 
