@@ -20,6 +20,7 @@ scope:
   - examples/v2-wave2-i94-*
   - review-board/v2-wave2-I94*
   - review-board/.prompts/v2-wave2-I94*
+  - review-board/.raw/v2-wave2-I94*
   forbidden_paths:
   - docs/logs/
   - scripts/_lib/route_trust.py
