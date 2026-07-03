@@ -62,14 +62,18 @@ history: default data dir FAIL server-5xx, fresh XDG_DATA_HOME PASS).
 
          if re.search(
              r"(sqliteerror|bun:sqlite|databasemigrations|localmigrations"
-             r"|failed to run database migrations|no such column|no such table"
-             r"|database is locked|database disk image is malformed)",
+             r"|failed to run database migrations)",
              text,
          ):
              print("local-cli-error")
 
      Ordering rationale: the local failure's stderr contains "server error" wording, and local
      stack dumps carry line/byte offsets that can collide with the numeric 4xx/5xx patterns.
+     Fix round (D2-CX-001): only process-local markers qualify — the bun/JS exception class
+     name, the bun sqlite module tag, and the OpenCode migration exit-code enum names. Bare SQL
+     phrases (no such column/table, database is locked/malformed) were dropped from the round-1
+     regex because they can appear in genuine UPSTREAM error bodies; every observed local fault
+     carries a process-local marker alongside the generic SQL text.
    - `local-cli-error` added to the shell-side case allowlist next to the existing classes.
 3. `scripts/verify-family-dispatch.sh` — `local-cli-error` added to `OPENCODE_FAILURE_CLASSES`
    with a comment defining the class.
@@ -77,9 +81,13 @@ history: default data dir FAIL server-5xx, fresh XDG_DATA_HOME PASS).
    captured signature (sqlite line on stdout, UnknownError JSON with "Unexpected server error" on
    stderr — deliberately carrying the server-5xx-looking wording so the case pins precedence), and
    `local-cli-error` added to all three wrapper failure-class matrices (zai-glm, neuralwatt-glm,
-   neuralwatt-qwen).
+   neuralwatt-qwen). Fix round (D2-CX-001): plus a negative-control stub case — an upstream 500
+   body containing bare SQL phrases must classify server-5xx, not local-cli-error.
 5. `templates/02-phase-dispatch-handoff.md` — taxonomy list gains `local-cli-error` plus two
-   sentences defining it and its precedence.
+   sentences defining it and its precedence. Fix round (D2-CX-002): the S4a advisory tuple and the
+   slash-separated-id example no longer recommend the retired Qwen pin — the tuple now shows
+   qwen3.5-397b with a dynamic-catalog warning, and the historical slash form is labeled as
+   retired.
 
 ## Verification already run (reviewers may re-run)
 

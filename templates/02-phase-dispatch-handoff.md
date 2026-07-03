@@ -1213,20 +1213,23 @@ opencode_model_ref: <provider/model>
 endpoint_origin_label: <coarse-token>
 ```
 
-The accepted S4a Neuralwatt/Qwen advisory tuple is:
+The accepted S4a Neuralwatt/Qwen advisory tuple is (model id must be a
+CURRENTLY SERVED catalog entry — the NeuralWatt catalog is dynamic and
+has retired earlier pins such as `Qwen/Qwen3-Coder-480B-A35B-Instruct`;
+keep this example synchronized with the live-probe default):
 
 ```yaml
 family: qwen
 expected_provider: qwen
 expected_cli: opencode
-expected_model: Qwen/Qwen3-Coder-480B-A35B-Instruct
+expected_model: qwen3.5-397b
 advisory_only: true
 advisory_mode: route
 serving_provider: neuralwatt
 wire_protocol: openai-compatible
 evidence_trust_tier: self-asserted-router
 opencode_provider_id: neuralwatt
-opencode_model_ref: neuralwatt/Qwen/Qwen3-Coder-480B-A35B-Instruct
+opencode_model_ref: neuralwatt/qwen3.5-397b
 opencode_base_url_env: NEURALWATT_BASE_URL
 opencode_api_key_env: NEURALWATT_API_KEY
 endpoint_origin_label: neuralwatt
@@ -1303,8 +1306,10 @@ leaks, or artifact leaks fail closed.
 `opencode_model_ref` is `<provider>/<model-id>`. The provider segment
 must match `opencode_provider_id`; the model id must match the declared
 family lineage. S4a accepts safe slash-separated Neuralwatt Qwen model
-ids after the provider prefix, for example
-`neuralwatt/Qwen/Qwen3-Coder-480B-A35B-Instruct`. S4 GLM accepts the
+ids after the provider prefix (the historical
+`neuralwatt/Qwen/Qwen3-Coder-480B-A35B-Instruct` form — that specific
+model has since left the catalog; current flat ids look like
+`neuralwatt/qwen3.5-397b`). S4 GLM accepts the
 provider/model wrapper `neuralwatt/glm-5.2`, but the GLM model segment
 itself must remain a clean GLM id without slash-separated provider or
 family laundering.

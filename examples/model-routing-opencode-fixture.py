@@ -456,6 +456,14 @@ VERDICT
         echo 'Error: {"name":"UnknownError","data":{"message":"Unexpected server error. Check server logs for details."}}' >&2
         exit 1
         ;;
+      server-5xx-sql-body)
+        # Negative control for D2-CX-001: a genuine UPSTREAM 5xx whose body
+        # happens to contain generic SQL phrases must KEEP its upstream
+        # class — only process-local markers (SQLiteError / bun:sqlite /
+        # migration enum names) may claim local-cli-error.
+        echo "500 internal error: database is locked (no such table: sessions)" >&2
+        exit 1
+        ;;
       timeout)
         echo "request timed out after deadline exceeded" >&2
         exit 1
@@ -2367,6 +2375,14 @@ def main() -> int:
             "malformed-output",
         ):
             run_wrapper_case(failures, tmp_root, stub, klass, 1, klass)
+        run_wrapper_case(
+            failures,
+            tmp_root,
+            stub,
+            "server-5xx-sql-body",
+            1,
+            "server-5xx",
+        )
         run_wrapper_case(
             failures,
             tmp_root,

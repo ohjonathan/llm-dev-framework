@@ -4293,10 +4293,15 @@ text = (read(stdout_path) + "\n" + read(stderr_path)).lower()
 # would misattribute to the upstream provider. The local stack dump also
 # carries line/byte offsets that can collide with the numeric HTTP
 # patterns, so local signatures must win over every HTTP-status class.
+# Only process-local markers qualify (the bun/JS exception class name,
+# the bun sqlite module tag, the OpenCode migration exit-code enum
+# names): bare SQL phrases like "database is locked" or "no such table"
+# can legitimately appear in a genuine UPSTREAM error body and must keep
+# their upstream classification (D2-CX-001). Every observed local fault
+# carries at least one of these markers alongside the generic SQL text.
 if re.search(
     r"(sqliteerror|bun:sqlite|databasemigrations|localmigrations"
-    r"|failed to run database migrations|no such column|no such table"
-    r"|database is locked|database disk image is malformed)",
+    r"|failed to run database migrations)",
     text,
 ):
     print("local-cli-error")

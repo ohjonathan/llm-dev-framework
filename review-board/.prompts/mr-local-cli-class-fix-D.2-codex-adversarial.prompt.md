@@ -3,8 +3,16 @@
 You are the **codex adversarial** D.2 reviewer. Author family = anthropic (EXCLUDED).
 
 This is a D.2 line-level correctness audit of an IMPLEMENTED point-fix diff (code-first,
-user-gated). The diff is the single commit on this branch; its base is the merge commit of PR
-#140. Inspect with `git log --oneline -3` and `git diff HEAD~1..HEAD`. Read
+user-gated). FIX-ROUND CONTEXT: your round-1 review (preserved beside the brief with an `.r1.md`
+suffix) raised two blockers, both accepted and fixed on this branch — D2-CX-001 (local-signature
+regex tightened to process-local markers only: sqliteerror / bun:sqlite / databasemigrations /
+localmigrations / failed-to-run-migrations; bare SQL phrases dropped; a negative-control stub
+case added asserting an upstream 500 body containing SQL phrases stays server-5xx) and D2-CX-002
+(Template 02 S4a tuple + slash-example no longer recommend the retired Qwen pin). Verify both
+required actions actually landed, then re-attack the FULL current diff vs the PR #140 merge base:
+`git log --oneline -6` and `git diff $(git merge-base HEAD origin/main)..HEAD -- examples scripts
+templates` (the diff now spans several commits; review-board and docs/logs commits are round
+bookkeeping, not code under review). Read
 `review-board/mr-local-cli-class-fix-review-brief.md` for the two defects, reproductions, and
 design decisions. Attack the diff as written — find a correctness hole the author missed.
 
