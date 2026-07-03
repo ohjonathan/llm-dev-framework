@@ -23,6 +23,7 @@ scope:
   - docs/v2/handoffs/2026-07-03_eh-ratification-closure-proposal.md
   - docs/logs/2026-07-03_i143-route-attestation-sha-shape-binding-fix-stric.md
   - docs/logs/2026-07-03_eh-2-re-ratification-board-certified.md
+  - docs/logs/2026-07-03_eh-2-reratification-review-feedback.md
   - manifest/eh-2-route-attestation-pins-reratification.yaml
   - docs/retros/eh-2-route-attestation-pins-reratification-retro.md
   - docs/v2/handoffs/2026-07-03_eh-2-reratification-closure-proposal.md
@@ -167,6 +168,9 @@ references:
 - path: docs/logs/2026-07-03_eh-2-re-ratification-board-certified.md
   version: current-branch
   relevance: Records promoted-transcript provenance, Gemini static-inspection limits, superseded codex attempt, and no-D4/no-retro caveats.
+- path: docs/logs/2026-07-03_eh-2-reratification-review-feedback.md
+  version: current-branch
+  relevance: Archives PR feedback remediation and verification reruns after Gemini/GLM review.
 sibling_deliverable_ids: []
 review_rounds: []
 self_review_caveats: []
