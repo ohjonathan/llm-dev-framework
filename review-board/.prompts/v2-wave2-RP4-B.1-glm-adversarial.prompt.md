@@ -55,8 +55,27 @@ Known + intended (NOT blockers — do not raise): `route_trust.py` + `run_state_
 is EXPECTED and CORRECT; the shared-helper refactor is deliberate; `scan_route_profile` `mode` accepts
 only `"strict"` by design.
 
-Emit a verdict-shaped artifact to STDOUT: YAML frontmatter (`phase: B.1`, `role: adversarial`,
-`family: glm`, `deliverable_id: v2-wave2-rp4`, `status: completed`, `round: 1`), H1 title, a findings
-table, then a `## Verdict` heading whose first non-blank line is exactly `Approve` (or `Concur`) when
-the design soundly realizes both charters and only known/intended items remain, or `Request changes`
-for a GENUINE new design soundness hole (id + charter/doc:section authority + required action).
+Output ONLY the document — reproduce THIS EXACT structure. TWO `---` fences (open AND close); the
+H1 comes AFTER the closing `---`; keep it TERSE (short cells, each ≤12 words); the `## Verdict`
+heading + bare word come LAST and are MANDATORY — do not run long and omit them.
+
+---
+phase: B.1
+role: adversarial
+family: glm
+deliverable_id: v2-wave2-rp4
+status: completed
+round: 1
+---
+
+# B.1 Design Review (adversarial) — V2-RP-4 cache/run-state hygiene
+
+(one TERSE findings table: id | location (SHORT bare name, e.g. `route_redaction`) | severity | authority)
+
+## Verdict
+
+Approve
+
+(the line under `## Verdict` is EXACTLY one bare word — `Approve`/`Concur` when it soundly conforms
+and only known/intended items remain, or `Request changes` for a GENUINE new blocker + authority.)
+
