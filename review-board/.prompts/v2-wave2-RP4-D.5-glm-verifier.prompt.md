@@ -16,6 +16,9 @@ CRITICAL OUTPUT RULES (failure = rejected):
 - REDACTION SAFETY: do NOT run the fixture/gate scripts (they name high-entropy fixture filenames in
   the transcript that trip the attested-route redaction scanner). Verify by READING only. Do NOT paste
   any git SHA, sha256 hash, full fixture path/filename, or any other long (>=40-char) unbroken token.
+- BREVITY IS MANDATORY: keep the ENTIRE artifact SHORT. Each check-table cell is ONE short phrase
+  (≤12 words) — NEVER a paragraph or a long slash-joined list. The `## Verdict` heading + bare word
+  come LAST and are MANDATORY; if you write long prose you run out and OMIT them → dispatch FAILS.
 - Do NOT REPRODUCE a literal secret-key example in your verdict. NEVER write a secret key-name token
   followed by a colon/equals and a value (any `<secret-key-name><colon-or-equals><value>` literal) —
   the attested redaction scan flags it and REJECTS your artifact. Refer to the residual ABSTRACTLY
