@@ -4,15 +4,20 @@ You are the **codex adversarial** D.2 reviewer. Author family = anthropic (EXCLU
 
 This is a D.2 line-level correctness audit of an IMPLEMENTED point-fix diff (code-first,
 user-gated). FINAL-ROUND CONTEXT: your round-1 and round-2 reviews (preserved beside the brief
-with `.r1.md`/`.r2.md` suffixes) raised three blockers, all accepted and fixed on this branch —
+with `.rN.md` suffixes) raised five blockers, all accepted and fixed on this branch —
 D2-CX-001 (local-signature regex tightened to process-local markers only; bare SQL phrases
 dropped; negative-control stub case added), D2-CX-002 (Template 02 no longer recommends the
 retired Qwen pin), and D2-CX-003 (the probe now runs verify-family-dispatch on a failed ADVISORY
 receipt BEFORE softening it to WARN and stays fatal on rejection; the attested failed path
 intentionally does not consult the verifier because the verifier hard-fails ANY non-advisory
 failed result on result-status alone — see the brief's D2-CX-003 note, including the live
-validation in both directions). Verify the D2-CX-003 required action actually landed, then
-re-attack the FULL current diff vs the PR #140 merge base:
+validation in both directions). D2-CX-004 (the probe now fails closed on any non-terminal result status — a queued/pending
+row can no longer pass the --allow-pending receipt verification as informational), and
+D2-CX-005 (the local-signature regex now requires a STRONG process-local marker — bun:sqlite or
+the migration exit-code enum names; a standalone SQLiteError class name is no longer sufficient,
+with a second negative-control stub pinning an upstream SQLiteError-leaking 500 as server-5xx
+and the local stub carrying a bun:sqlite frame for fidelity). Verify the D2-CX-005 required
+action actually landed, then re-attack the FULL current diff vs the PR #140 merge base:
 `git log --oneline -8` and `git diff $(git merge-base HEAD origin/main)..HEAD -- examples scripts
 templates` (the diff spans several commits; review-board and docs/logs commits are round
 bookkeeping, not code under review). Read

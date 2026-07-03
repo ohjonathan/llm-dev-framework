@@ -4293,14 +4293,17 @@ text = (read(stdout_path) + "\n" + read(stderr_path)).lower()
 # would misattribute to the upstream provider. The local stack dump also
 # carries line/byte offsets that can collide with the numeric HTTP
 # patterns, so local signatures must win over every HTTP-status class.
-# Only process-local markers qualify (the bun/JS exception class name,
-# the bun sqlite module tag, the OpenCode migration exit-code enum
-# names): bare SQL phrases like "database is locked" or "no such table"
-# can legitimately appear in a genuine UPSTREAM error body and must keep
-# their upstream classification (D2-CX-001). Every observed local fault
-# carries at least one of these markers alongside the generic SQL text.
+# Only STRONG process-local markers qualify: the bun sqlite module tag
+# and the OpenCode migration exit-code enum names. Bare SQL phrases
+# ("database is locked", "no such table") and even a standalone
+# SQLiteError class name can legitimately appear in a genuine UPSTREAM
+# error body and must keep their upstream classification (D2-CX-001,
+# D2-CX-005). Every observed local fault carries at least one strong
+# marker alongside the generic SQLite text (bun:sqlite stack frames and
+# the databaseMigrations/localMigrations exit codes in the captured
+# corrupt-data-dir dump), so recall is preserved.
 if re.search(
-    r"(sqliteerror|bun:sqlite|databasemigrations|localmigrations"
+    r"(bun:sqlite|databasemigrations|localmigrations"
     r"|failed to run database migrations)",
     text,
 ):

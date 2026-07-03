@@ -447,21 +447,29 @@ VERDICT
         ;;
       local-cli-error)
         # Faithful repro of a corrupt LOCAL opencode data dir (observed
-        # 2026-07-02, opencode 1.17.9): startup sqlite migration failure on
-        # stdout plus the local server's "Unexpected server error" wrapper on
-        # stderr. The stderr wording matches the server-5xx pattern, so this
-        # case also pins that local signatures take precedence over the HTTP
-        # status classes.
+        # 2026-07-02, opencode 1.17.9): startup sqlite migration failure with
+        # bun:sqlite stack frames on stdout plus the local server's
+        # "Unexpected server error" wrapper on stderr. The stderr wording
+        # matches the server-5xx pattern, so this case also pins that strong
+        # local markers take precedence over the HTTP status classes.
         echo "SQLiteError: no such column: replacement_seq"
+        echo "      at prepare (bun:sqlite:345:37)"
         echo 'Error: {"name":"UnknownError","data":{"message":"Unexpected server error. Check server logs for details."}}' >&2
         exit 1
         ;;
       server-5xx-sql-body)
         # Negative control for D2-CX-001: a genuine UPSTREAM 5xx whose body
         # happens to contain generic SQL phrases must KEEP its upstream
-        # class — only process-local markers (SQLiteError / bun:sqlite /
-        # migration enum names) may claim local-cli-error.
+        # class — only strong process-local markers (bun:sqlite / migration
+        # enum names) may claim local-cli-error.
         echo "500 internal error: database is locked (no such table: sessions)" >&2
+        exit 1
+        ;;
+      server-5xx-sqliteerror-body)
+        # Negative control for D2-CX-005: an UPSTREAM 5xx body leaking a
+        # standalone SQLiteError class name (no OpenCode-local marker) must
+        # also stay server-5xx.
+        echo "500 internal error from upstream: SQLiteError: database is locked" >&2
         exit 1
         ;;
       timeout)
@@ -2380,6 +2388,14 @@ def main() -> int:
             tmp_root,
             stub,
             "server-5xx-sql-body",
+            1,
+            "server-5xx",
+        )
+        run_wrapper_case(
+            failures,
+            tmp_root,
+            stub,
+            "server-5xx-sqliteerror-body",
             1,
             "server-5xx",
         )

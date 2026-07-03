@@ -127,6 +127,20 @@ completed/failed. codex re-dispatched on the final code (superseded artifact pre
 on an axis both approved (advisory softening becomes strictly stricter); nothing they reviewed
 loosens.
 
+Round 4 (on the D2-CX-004 fix commit):
+
+- codex adversarial: **Request changes** — confirmed D2-CX-004 landed (monkeypatched a queued
+  advisory receipt, STATUS=fail), then raised D2-CX-005: a standalone SQLiteError class name
+  (without OpenCode-local context) still preempted HTTP classes, so an upstream 500 body leaking
+  "SQLiteError: database is locked" would misroute to local-cli-error.
+
+Fix round 4 (D2-CX-005): the local-signature regex now requires a STRONG process-local marker
+(bun:sqlite / databaseMigrations / localMigrations / failed-to-run-migrations); a standalone
+SQLiteError is no longer sufficient ("co-occurrence" reduces to marker-only). The local stub
+case gained a bun:sqlite stack frame for fidelity; a second negative control pins the upstream
+SQLiteError-leaking 500 as server-5xx. Re-validated live: the corrupt-dir capture (which carries
+bun:sqlite frames and the migration exit codes) still classifies local-cli-error.
+
 - codex adversarial (final): (verdict pending)
 
 ## Operational learnings

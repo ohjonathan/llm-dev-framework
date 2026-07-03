@@ -10,18 +10,16 @@ status: completed
 
 | id | location file:line | severity | authority |
 |---|---:|---|---|
-| D2-CX-004 | `examples/model-routing-neuralwatt-opencode-live-probe.py:290` | blocker | Checklist 3: probe gating semantics; framework-side bad receipts must fail |
+| D2-CX-005 | `scripts/dispatch-family-review.sh:4303` | blocker | Checklist 2: classifier precedence / false positives |
 
-D2-CX-003 landed: failed advisory receipts now call `receipt_verifies()` before returning `advisory-warn`, and verifier rejection remains fatal.
+D2-CX-004 did land: `run_probe()` now fails closed on any status outside `completed` / `failed` before invoking the permissive `--allow-pending` verifier. I also monkeypatched a queued advisory result and confirmed it returns `STATUS=fail`.
 
-D2-CX-004: `run_probe()` does not require a terminal result status before accepting an advisory receipt. A row with `status: queued`/`pending`/any non-terminal value and no `opencode_dispatch_failure_class` skips the local `failed`/`completed` checks, then `receipt_verifies()` runs `verify-family-dispatch.sh --allow-pending`. The verifier treats that as informational pending and returns 0, after which the probe prints PASS and `main()` exits 0. That makes a framework-side bad live receipt non-gating.
+D2-CX-005: the tightened regex still lets standalone `SQLiteError` preempt real upstream HTTP failures. A plausible provider/gateway 500 body like `500 internal error from upstream: SQLiteError: database is locked` classifies as `local-cli-error`, not `server-5xx`, because `sqliteerror` is accepted without any OpenCode-local context. The added negative control only covers bare SQL phrases, so it misses this false positive.
 
-I validated the verifier side with a synthetic Qwen advisory result containing only `status: queued` and `execution_cli: opencode`; `verify-family-dispatch.sh --allow-pending` returned `VERIFY_RC=0` with `INFO non-terminal`.
+Required action: do not let `sqliteerror` alone win over HTTP classes. Require a stronger local OpenCode/process marker such as `bun:sqlite`, `databasemigrations`, `localmigrations`, or `failed to run database migrations`, or require `SQLiteError` to co-occur with one of those local markers. Update the fixture so the local stub includes a strong local marker, and add an upstream `500 ... SQLiteError ...` negative control that must remain `server-5xx`.
 
-Other checks: `bash -n` passed for both shell scripts; `git diff --check` passed; `python3 examples/model-routing-opencode-fixture.py` hit the documented `.claude/worktrees` containment failure before wrapper classifier assertions could run. I found no spelling drift for `local-cli-error`.
+Checks run: `bash -n` on both shell scripts passed, `git diff --check` passed. The opencode fixture hit the documented `.claude/worktrees` adopter-root containment failure, with wrapper cases reporting rc=65.
 
 ## Verdict
 
 Request changes
-
-Required action D2-CX-004: make the live probe fail closed on any result status other than `completed` or `failed`, or run the live receipt verifier in `--require-complete` mode so non-terminal rows cannot pass as pending.

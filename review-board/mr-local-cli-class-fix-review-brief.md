@@ -73,7 +73,7 @@ history: default data dir FAIL server-5xx, fresh XDG_DATA_HOME PASS).
    - New failure class `local-cli-error`, checked FIRST, before every HTTP-status pattern:
 
          if re.search(
-             r"(sqliteerror|bun:sqlite|databasemigrations|localmigrations"
+             r"(bun:sqlite|databasemigrations|localmigrations"
              r"|failed to run database migrations)",
              text,
          ):
@@ -81,11 +81,15 @@ history: default data dir FAIL server-5xx, fresh XDG_DATA_HOME PASS).
 
      Ordering rationale: the local failure's stderr contains "server error" wording, and local
      stack dumps carry line/byte offsets that can collide with the numeric 4xx/5xx patterns.
-     Fix round (D2-CX-001): only process-local markers qualify — the bun/JS exception class
-     name, the bun sqlite module tag, and the OpenCode migration exit-code enum names. Bare SQL
-     phrases (no such column/table, database is locked/malformed) were dropped from the round-1
-     regex because they can appear in genuine UPSTREAM error bodies; every observed local fault
-     carries a process-local marker alongside the generic SQL text.
+     Fix rounds (D2-CX-001, D2-CX-005): only STRONG process-local markers qualify — the bun
+     sqlite module tag and the OpenCode migration exit-code enum names. Bare SQL phrases (no
+     such column/table, database is locked/malformed) and even a standalone SQLiteError class
+     name were dropped because they can appear in genuine UPSTREAM error bodies ("co-occurrence
+     with a strong marker" reduces to the strong-marker-only regex). Recall is preserved: the
+     captured corrupt-data-dir dump carries bun:sqlite stack frames and the
+     databaseMigrations/localMigrations exit codes alongside the SQLite text (re-validated
+     live). A hypothetical local fault emitting ONLY a bare SQLiteError would fall to
+     server-5xx — the pre-fix status quo, accepted as the conservative direction.
    - `local-cli-error` added to the shell-side case allowlist next to the existing classes.
 3. `scripts/verify-family-dispatch.sh` — `local-cli-error` added to `OPENCODE_FAILURE_CLASSES`
    with a comment defining the class.
@@ -93,8 +97,10 @@ history: default data dir FAIL server-5xx, fresh XDG_DATA_HOME PASS).
    captured signature (sqlite line on stdout, UnknownError JSON with "Unexpected server error" on
    stderr — deliberately carrying the server-5xx-looking wording so the case pins precedence), and
    `local-cli-error` added to all three wrapper failure-class matrices (zai-glm, neuralwatt-glm,
-   neuralwatt-qwen). Fix round (D2-CX-001): plus a negative-control stub case — an upstream 500
-   body containing bare SQL phrases must classify server-5xx, not local-cli-error.
+   neuralwatt-qwen). Fix rounds (D2-CX-001, D2-CX-005): plus two negative-control stub cases —
+   an upstream 500 body containing bare SQL phrases, and an upstream 500 body leaking a
+   standalone SQLiteError class name, must both classify server-5xx, not local-cli-error; the
+   local stub case carries a bun:sqlite stack frame for fidelity with the real capture.
 5. `templates/02-phase-dispatch-handoff.md` — taxonomy list gains `local-cli-error` plus two
    sentences defining it and its precedence. Fix round (D2-CX-002): the S4a advisory tuple and the
    slash-separated-id example no longer recommend the retired Qwen pin — the tuple now shows
