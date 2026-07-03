@@ -31,7 +31,7 @@ READ:
 BOARD CHARTERS (both apply):
 - **Board A (run-state):** no raw secret / secret-bearing endpoint persists into a run-state snapshot;
   the two-ledger wall + C1 integrity gates stay intact (`verify-run-state.sh` g1-g3 still PASS).
-  Includes the `#api_key:` no-space + zero-width comment-key residual caught in the run-state
+  Includes the `#api_key` (no-space comment-key, colon-delimited) no-space + zero-width comment-key residual caught in the run-state
   serialized-bytes scan.
 - **Board D (cache):** no raw secret / secret-bearing endpoint persists into the capability cache;
   redaction blocks it fail-closed.
@@ -46,8 +46,8 @@ ADVERSARIAL DESIGN QUESTIONS (try to break each):
 3. Can the shared `_scan_secret_key_literals` refactor REGRESS the profile scan or FALSE-POSITIVE on
    `cache_key` / `public_key` / `routing_key` / env-refs (`{env:NAME}`) / model ids / a
    `vault://…#api_key` fragment?
-4. Can a secret still SMUGGLE past on either surface — a no-space `#api_key:` literal, a
-   zero-width-obfuscated `api<ZWSP>key:`, or a secret-bearing endpoint URL?
+4. Can a secret still SMUGGLE past on either surface — a no-space `#api_key` (no-space comment-key, colon-delimited) literal, a
+   zero-width-obfuscated `api<ZWSP>key` (zero-width-spliced), or a secret-bearing endpoint URL?
 5. Is the `setsid` process-group fix (#109) sound — could an orphan holding the captured pipe survive
    the perl-absent fallback, or the group-blind degrade path be reached silently?
 

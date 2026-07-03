@@ -35,12 +35,12 @@ READ:
 BOARD CHARTERS (both apply):
 - **Board A (run-state):** no raw secret / secret-bearing endpoint persists into a run-state snapshot;
   the two-ledger wall + C1 gates stay intact (`verify-run-state.sh` g1-g3 still PASS). Includes the
-  `#api_key:` no-space + zero-width comment-key residual in the run-state serialized-bytes scan.
+  `#api_key` (no-space comment-key, colon-delimited) no-space + zero-width comment-key residual in the run-state serialized-bytes scan.
 - **Board D (cache):** no raw secret / secret-bearing endpoint persists into the capability cache;
   redaction blocks it fail-closed.
 
 PEER CORRECTNESS CHECKLIST:
-1. Comment-key: `PROFILE_KV_RE` `#` leading boundary captures no-space `#api_key: <literal>`; a
+1. Comment-key: `PROFILE_KV_RE` `#` leading boundary captures no-space `#api_key (colon-delimited) <literal>`; a
    `vault://…#api_key` fragment stays clean (no `:`/`=`+value tail).
 2. Zero-width: `_strip_zero_width` (explicit set + Unicode `Cf`) applied at the entry of
    `scan_text_for_secrets`, per-line in the shared/profile scan, and in `_is_profile_secret_key`; no

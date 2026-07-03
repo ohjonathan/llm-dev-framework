@@ -33,7 +33,7 @@ Verify by READING:
    confirm qualitatively). Hygiene did NOT weaken C1.
 2. Read the six B.1 + D.2 board artifacts (`review-board/v2-wave2-RP4-B.1-*.md` and `…-D.2-*.md`) —
    confirm all conclude Approve / Concur.
-3. No new merge-blocker: the negative fixtures fail-closed (the `#api_key:` no-space + zero-width
+3. No new merge-blocker: the negative fixtures fail-closed (the `#api_key` (no-space comment-key, colon-delimited) no-space + zero-width
    comment-key residual blocked on the run-state surface; cache secret/endpoint blocked); the shared
    `_scan_secret_key_literals` refactor is additive (no regression / no false positive); the #109
    cli-probe process-group fix reaps the orphan; regressions clean.
