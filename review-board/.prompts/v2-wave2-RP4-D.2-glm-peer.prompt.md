@@ -13,6 +13,10 @@ CRITICAL OUTPUT RULES (failure = rejected):
   reply IS the document, streamed to stdout.
 - Do NOT paste any git SHA, sha256 hash, full fixture path/filename, or any other long (>=40-char)
   unbroken high-entropy token. Do NOT echo long filenames in shell. Report file:line QUALITATIVELY
+- Do NOT REPRODUCE a literal secret-key example in your verdict. NEVER write `api_key:` / `#api_key:`
+  / `apikey=` followed by ANY value — the attested redaction scan flags it and REJECTS your
+  artifact. Refer to the residual ABSTRACTLY ('the no-space api-key comment residual', 'a
+  zero-width-spliced api-key comment-key'); describe detection qualitatively, show NO key:value.
 - CONCRETE: a fixture filename WITH a line range (e.g. `some-cache-fixture.py:120-140`) is itself a
   >=40-char token and REJECTS the artifact. Cite files by a SHORT bare name only ("the expiry
   fixture", "capability_cache", "route_redaction"), never name+extension+line-range or a full path.
