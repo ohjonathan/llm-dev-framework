@@ -60,12 +60,17 @@ are inert.
 Q10 CACHE-SIDE EXPIRY (DECIDED — read-time invalidation, append-only)
 ---------------------------------------------------------------------
 An entry is a cache-MISS on read-back iff EITHER
-  (a) now >= expiry                      (coarse TTL backstop), OR
+  (a) now >= the VERIFIED BODY's OWN expiry  (coarse TTL backstop), OR
   (b) its route_key fingerprint != the current registry fingerprint
       (registry-owned primary invalidation).
-There is NO delete and NO restamp: a stale entry is simply never returned. The
-fingerprint is a stable hash of the typed route_key tuple (the registry-owned
-identity); a mismatch means the registry identity changed.
+There is NO delete and NO restamp: a stale entry is simply never returned.
+RP2-B1-01 (codex B.1 adversarial): read-time freshness keys on the VERIFIED
+BODY's OWN expiry, never an overrideable/forgeable index row — so an expired
+IMMUTABLE body can NOT be restamped into a fresh hit by a future-dated index
+expiry (the index captured_at/expiry are a content-derived MIRROR of the body's
+frozen fields; write rejects a divergent override, and lookup reads the body's
+own expiry). The fingerprint is a stable hash of the typed route_key tuple (the
+registry-owned identity); a mismatch means the registry identity changed.
 
 SC-9 IDENTITY LOOKUP
 --------------------
@@ -384,16 +389,34 @@ class CapabilityCache:
         route_tuple = normalize_route_key(route_key)
         fingerprint = route_key_fingerprint(route_key)
 
-        # captured_at / expiry: prefer explicit args, else the record's own
-        # frozen fields (the schema requires both on every record body).
-        entry_captured_at = captured_at if captured_at is not None else record.get("captured_at")
-        entry_expiry = expiry if expiry is not None else record.get("expiry")
-        if not isinstance(entry_captured_at, str) or not entry_captured_at:
+        # captured_at / expiry: the index row is a content-derived MIRROR of the
+        # body's OWN frozen fields (the schema requires both on every record body).
+        # RP2-B1-01 (codex B.1 adversarial): the index MUST NOT carry a
+        # captured_at/expiry that diverges from the body — a divergent (e.g.
+        # future-dated) index expiry would restamp an expired IMMUTABLE body into a
+        # fresh read-back hit WITHOUT changing its content hash, which Q10 forbids
+        # (append-only, no restamp; freshness keys on the body's OWN expiry). An
+        # explicit override is therefore accepted ONLY when it equals the body
+        # field; a divergent override is rejected fail-closed. (Read-back is also
+        # content-bound in lookup() as defense-in-depth.)
+        body_captured_at = record.get("captured_at")
+        body_expiry = record.get("expiry")
+        if not isinstance(body_captured_at, str) or not body_captured_at:
             raise CapabilityCacheError(
                 "capability record body requires a 'captured_at' timestamp")
-        if not isinstance(entry_expiry, str) or not entry_expiry:
+        if not isinstance(body_expiry, str) or not body_expiry:
             raise CapabilityCacheError(
                 "capability record body requires an 'expiry' timestamp")
+        if captured_at is not None and captured_at != body_captured_at:
+            raise CapabilityCacheError(
+                "captured_at override must equal the record body's captured_at "
+                "(no restamp: the index mirrors the body's own frozen field)")
+        if expiry is not None and expiry != body_expiry:
+            raise CapabilityCacheError(
+                "expiry override must equal the record body's expiry "
+                "(no restamp: the index mirrors the body's own frozen field)")
+        entry_captured_at = body_captured_at
+        entry_expiry = body_expiry
 
         # (3) Content address over the canonical bytes.
         canonical = canonical_record_bytes(record)
@@ -477,22 +500,26 @@ class CapabilityCache:
         for seq, entry in enumerate(self._read_index()):
             if entry.get("route_key") != want_tuple:
                 continue
-            # (a) coarse TTL backstop.
-            if now >= entry.get("expiry", ""):
-                continue
             # (b) registry-owned fingerprint invalidation.
             if entry.get("route_key_fingerprint") != current_fingerprint:
                 continue
-            # Freshness: newest captured_at wins; append order breaks ties.
-            sort_key = (entry.get("captured_at", ""), seq)
+            # RP2-B1-01 (codex B.1): load + verify the body FIRST, then evaluate
+            # freshness from the VERIFIED BODY's OWN expiry/captured_at — never the
+            # index row. A tampered/non-canonical body is inert (skipped). Binding
+            # freshness to the content-addressed body means a crafted index row can
+            # NOT restamp an expired immutable body into a fresh hit (the index is a
+            # mirror, not the source of truth for TTL).
+            sha256 = entry.get("capability_record_sha256")
+            try:
+                body = self._load_verified_body(sha256, where="lookup")
+            except ContentAddressMismatch:
+                continue
+            # (a) coarse TTL backstop — from the body's OWN expiry.
+            if now >= body.get("expiry", ""):
+                continue
+            # Freshness: newest body captured_at wins; append order breaks ties.
+            sort_key = (body.get("captured_at", ""), seq)
             if best_sort is None or sort_key > best_sort:
-                sha256 = entry.get("capability_record_sha256")
-                try:
-                    body = self._load_verified_body(sha256, where="lookup")
-                except ContentAddressMismatch:
-                    # A tampered/non-canonical body is inert: skip it. It is never
-                    # returned; a superseded VALID entry (if any) still can be.
-                    continue
                 best = body
                 best_sort = sort_key
         return best

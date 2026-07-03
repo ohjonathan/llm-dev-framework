@@ -133,6 +133,42 @@ def main() -> int:
         print(f"  FAIL index.jsonl line count unexpected: {len(lines)}")
         failures.append("index-line-count")
 
+    # (e) RP2-B1-01 (codex B.1 adversarial): NO RESTAMP. Read-time freshness keys
+    # on the VERIFIED BODY's OWN expiry, never an overrideable/forgeable index row,
+    # so an expired IMMUTABLE body can NOT be restamped into a fresh read-back hit.
+    restamp_dir = Path(tempfile.mkdtemp(prefix="v2-wave2-rp2-cache-restamp."))
+    restamp = cc.CapabilityCache(str(restamp_dir))
+    expired_body = record_at(rk, "2026-01-01T00:00:00Z", "2026-02-01T00:00:00Z", True)
+    # (e1) A divergent captured_at/expiry override is REJECTED fail-closed — the
+    # index mirrors the body; a future-dated override would be a restamp.
+    try:
+        restamp.write(expired_body, expiry="2099-01-01T00:00:00Z")
+        print("  FAIL divergent expiry override was accepted (restamp path open)")
+        failures.append("restamp-override-accepted")
+    except cc.CapabilityCacheError:
+        print("  PASS divergent expiry override rejected fail-closed (no restamp)")
+    # (e2) Even a HAND-FORGED index row claiming a future expiry for the expired
+    # body's content address is a cache-MISS: lookup evaluates freshness from the
+    # body's OWN expiry, not the index row.
+    restamp.write(expired_body)  # honest write: index expiry mirrors body (2026-02-01)
+    sha = cc.compute_capability_record_sha256(expired_body)
+    ridx = restamp_dir / cc.INDEX_FILENAME
+    forged = {
+        "route_key": list(cc.normalize_route_key(rk)),
+        "route_key_fingerprint": cc.route_key_fingerprint(rk),
+        "captured_at": "2099-01-01T00:00:00Z",
+        "expiry": "2099-12-31T00:00:00Z",  # a future expiry the BODY does not carry
+        "capability_record_sha256": sha,
+    }
+    with open(ridx, "a", encoding="utf-8") as fh:
+        fh.write(json.dumps(forged, sort_keys=True) + "\n")
+    restamp_miss = restamp.lookup(rk, now="2026-03-01T00:00:00Z")  # past the body's own expiry
+    if restamp_miss is None:
+        print("  PASS forged future-expiry index row cannot restamp an expired body (content-bound freshness)")
+    else:
+        print(f"  FAIL restamp via forged index row succeeded: {restamp_miss}")
+        failures.append("restamp-index-forge-succeeded")
+
     # (b) A fingerprint MISMATCH (registry identity changed) is a cache-MISS. We
     # simulate the registry drifting by REWRITING every index line's
     # route_key_fingerprint to a value that no longer matches the CURRENT
@@ -162,7 +198,7 @@ def main() -> int:
         failures.append("fingerprint-mismatch-returned")
 
     # Cleanup.
-    for d in (cache_dir, drift_dir):
+    for d in (cache_dir, drift_dir, restamp_dir):
         for child in d.iterdir():
             child.unlink()
         d.rmdir()

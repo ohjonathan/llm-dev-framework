@@ -184,7 +184,16 @@ deletes nothing.
    registry fingerprint source — and whether a future wave should thread a
    registry-supplied fingerprint into `lookup` rather than recomputing it from the
    tuple.
-4. **`captured_at`/`expiry` provenance.** The cache records `captured_at`/`expiry`
-   from the record body's own frozen fields (the schema requires both) unless the
-   caller overrides them. Confirm read-time freshness should key on the body's
-   `expiry` (as designed) rather than a cache-injected TTL.
+4. **`captured_at`/`expiry` provenance — ADJUDICATED (codex B.1 → RP2-B1-01, fixed).**
+   The B.1 adversarial review adjudicated this: read-time freshness MUST key on the
+   record body's OWN `expiry`, and the initial implementation left a restamp path
+   (an overrideable/divergent index `expiry` that `lookup` read for TTL, letting an
+   expired immutable body be restamped into a fresh hit without changing its hash).
+   **Resolution (implemented):** the index `captured_at`/`expiry` are now a
+   content-derived MIRROR of the body's frozen fields — `write_record` rejects a
+   divergent override fail-closed, and `lookup` evaluates freshness from the
+   VERIFIED body's own `expiry` (never the index row). The no-restamp property is
+   pinned by two regression cases in `examples/v2-wave2-rp2-cache-expiry-fixture.py`
+   (divergent-override rejected; a forged future-expiry index row cannot restamp an
+   expired body). This makes Q10's "no restamp / freshness keys on the body's own
+   expiry" structural rather than conventional.
