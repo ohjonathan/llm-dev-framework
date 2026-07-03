@@ -12,6 +12,7 @@ import ipaddress
 import json
 import math
 import re
+import unicodedata
 from urllib.parse import parse_qsl, urlsplit
 
 
@@ -70,6 +71,48 @@ NON_SECRET_NAME_EXACT = frozenset({
     "SORT_KEY",
 })
 NON_SECRET_NAME_SUFFIX_RE = re.compile(r"(_PUBLIC_KEY|_PUBLISHABLE_KEY)$")
+# RP-4 (Wave 2) zero-width / invisible-format de-obfuscation.
+#
+# A raw secret can be smuggled past a NAME-shaped detector by splicing a
+# zero-width / invisible character INTO the key so the visible glyphs still read
+# `api​key:` but the token no longer normalizes to `api_key`
+# (`api​key` != `apikey`). These code points render to nothing, so they have
+# no legitimate place in a route-profile key name, a run-state free-text field, or
+# any scanned scalar. We strip them BEFORE scanning so the de-obfuscated text
+# trips the existing detectors exactly like the un-obfuscated form. This is purely
+# additive: it can only turn a hidden secret back into a visible one — it never
+# removes a byte that a real detector would have flagged. The set is the common
+# zero-width run (ZWSP/ZWNJ/ZWJ/BOM/WORD-JOINER/soft-hyphen/…) plus every Unicode
+# `Cf` (format) code point, which covers directional-override tricks too.
+_ZERO_WIDTH_CHARS = frozenset(
+    "​‌‍⁠﻿­᠎‎‏؜"
+    "‪‫‬‭‮⁦⁧⁨⁩"
+)
+
+
+def _strip_zero_width(text):
+    """Remove zero-width / invisible-format code points from ``text``.
+
+    De-obfuscates a secret whose key name (or value) was split by an invisible
+    character (``api​key``) so the normalized form matches the detectors.
+    Any Unicode ``Cf`` (format) character is dropped in addition to the explicit
+    zero-width set, so directional-override and other invisible tricks are also
+    neutralized. Returns ``text`` unchanged when it is not a string or contains no
+    such characters (the common case, so no allocation on clean input).
+    """
+    if not isinstance(text, str) or not text:
+        return text
+    if not any(
+        ch in _ZERO_WIDTH_CHARS or unicodedata.category(ch) == "Cf" for ch in text
+    ):
+        return text
+    return "".join(
+        ch
+        for ch in text
+        if ch not in _ZERO_WIDTH_CHARS and unicodedata.category(ch) != "Cf"
+    )
+
+
 SHA256_RE = re.compile(r"^(sha256:)?[0-9a-f]{64}$")
 TOKEN_LABEL_RE = re.compile(r"^[a-z][a-z0-9_-]*$")
 BEARER_RE = re.compile(
@@ -198,8 +241,17 @@ _PROFILE_KEY_TOKEN = r"[A-Za-z_][" + PROFILE_KEY_TOKEN_CHARS + r"]*"
 # `_is_profile_secret_key` and the diagnostic see the same key name regardless of
 # quoting. The closing quote is anchored to the opening quote via a backreference
 # so a half-quoted shape never swallows the delimiter.
+# LEADING BOUNDARY (RP-4 Wave 2, no-space comment-key residual): the boundary
+# class includes `#` so a secret-bearing key glued directly to a comment marker
+# with NO separating space — `#api_key: <literal>` — is captured exactly like the
+# space-separated `# api_key: <literal>` form (whose leading space already
+# satisfied `[\s]`). This closes the no-space comment-key bypass (Wave-1 redaction
+# only matched the spaced variant). It does NOT create a false positive on a
+# secret-store URI fragment (`vault://…#api_key`): the fragment token has no
+# trailing `:`/`=` + value, so the `\s*[:=]\s*(\S.*?)` tail never matches and the
+# ref stays clean.
 PROFILE_KV_RE = re.compile(
-    r"(?:^|[\s,{[])"
+    r"(?:^|[\s,{[#])"
     r"(?:"
     r"([\"'])(" + _PROFILE_KEY_TOKEN + r")\1"  # quoted key: "api-key" / 'api.key'
     r"|"
@@ -930,6 +982,15 @@ def scan_text_for_secrets(text, label, context_key=None, suppress_high_entropy=F
     problems = []
     if not isinstance(text, str) or not text:
         return problems
+    # RP-4 (Wave 2): de-obfuscate zero-width / invisible-format smuggling BEFORE
+    # scanning so a secret whose key/value was split by an invisible character
+    # (`api​key=…`) is scanned in its visible-glyph form and trips the detectors
+    # exactly like the un-obfuscated bytes. Additive: stripping invisible
+    # code points can only reveal a hidden secret, never mask a real one. This
+    # covers the C1 Gate-3 run-state serialized-bytes scan (run_state_store calls
+    # this function READ-ONLY), so a zero-width comment-key residual smuggled into
+    # a run-state snapshot is caught too.
+    text = _strip_zero_width(text)
     for match in ENV_ASSIGN_RE.finditer(text):
         name = match.group(1)
         value = match.group(2).strip().strip("'\"")
@@ -1396,7 +1457,12 @@ def _is_profile_secret_key(key):
     """
     if not isinstance(key, str):
         return False
-    normalized = key.strip().lower()
+    # RP-4 (Wave 2) defense-in-depth: strip any residual zero-width / invisible
+    # character spliced INTO the key (`api​key`) before normalizing, so the
+    # de-obfuscated token folds to its real secret name even if a caller passes a
+    # key that was not pre-stripped by scan_route_profile. Belt-and-suspenders with
+    # the line-level _strip_zero_width in the profile scan.
+    normalized = _strip_zero_width(key).strip().lower()
     for separator in PROFILE_KEY_NORMALIZE_SEPARATORS:
         normalized = normalized.replace(separator, "_")
     upper = normalized.upper()
@@ -1535,7 +1601,14 @@ def scan_route_profile(routes_yaml_text, label="route profile", mode="strict"):
     # a match boundary (e.g. `…#api_key` glued to a URL with no separating space) is
     # not re-parsed as a key, so legitimate secret-store refs stay clean.
     for lineno, raw_line in enumerate(routes_yaml_text.splitlines(), start=1):
-        line = raw_line.rstrip("\n")
+        # RP-4 (Wave 2): de-obfuscate zero-width / invisible-format smuggling on
+        # the key side BEFORE the per-line KV scan so a secret-bearing key split by
+        # an invisible character (`api​key: <literal>`) normalizes to its visible
+        # form (`api_key`) and is flagged exactly like the un-obfuscated key.
+        # Stripping only removes invisible code points, so a legitimate key/value is
+        # untouched; Pass 2 additionally re-scans the raw text via
+        # scan_text_for_secrets (which strips too) for shape/URL/high-entropy hits.
+        line = _strip_zero_width(raw_line.rstrip("\n"))
         pos = 0
         line_len = len(line)
         while pos <= line_len:
