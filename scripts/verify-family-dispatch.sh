@@ -231,6 +231,12 @@ _rr = _load_lib_module(bundle / "scripts" / "_lib", "route_redaction")
 validate_record_redaction = _rr.validate_record_redaction
 record_requires_file_scan = _rr.record_requires_file_scan
 scan_text_for_secrets = _rr.scan_text_for_secrets
+# RP-4 (Wave 2, G1): the committed-artifact RE-SCAN of a historical capture file
+# goes through scan_committed_artifact so a hash-pinned at-rest exemption
+# (manifest/redaction-at-rest-exemptions.yaml) can grandfather illustrative fake
+# secrets in §11 historical GLM prose/stderr. Capture-time and cache/run-state
+# scanning still call scan_text_for_secrets directly (registry not consulted).
+scan_committed_artifact = _rr.scan_committed_artifact
 # F38: reused to assert a promoted OpenCode sibling file is verdict-shaped.
 _vs = _load_lib_module(bundle / "scripts" / "_lib", "verdict_shape")
 classify_verdict_shape = _vs.classify_verdict_shape
@@ -3791,7 +3797,14 @@ for d in dispatches:
             add_problem(f"artifact_sha256 mismatch: on-disk {actual_hash} vs result {claimed_hash}")
         elif redaction_scan_in_scope:
             artifact_text = resolved_artifact.read_text(encoding="utf-8", errors="replace")
-            for redaction_problem in scan_text_for_secrets(artifact_text, f"{did} artifact"):
+            # G1: committed-artifact RE-SCAN → scan_committed_artifact so a
+            # hash-pinned at-rest exemption can grandfather §11 historical GLM
+            # prose. Repo-relative path (canonical_repo_path_key) is the registry
+            # key; repo_root is the bundle root that locates the registry.
+            _artifact_rel = canonical_repo_path_key(artifact_path, rb_lexical)
+            for redaction_problem in scan_committed_artifact(
+                _artifact_rel, artifact_text, f"{did} artifact", bundle_root=repo_root
+            ):
                 add_problem(f"route-redaction: {redaction_problem}")
 
         # F38: a promoted OpenCode sibling file must itself be verdict-
@@ -4170,7 +4183,14 @@ for d in dispatches:
                 add_problem(f"{label}_sha256 mismatch: on-disk {actual} vs result {hash_val}")
             elif redaction_scan_in_scope:
                 text = p.read_text(encoding="utf-8", errors="replace")
-                for redaction_problem in scan_text_for_secrets(text, f"{did} {label}"):
+                # G1: committed-sidecar RE-SCAN (prompt/stdin/raw_output/stderr)
+                # → scan_committed_artifact so a hash-pinned at-rest exemption can
+                # grandfather §11 historical GLM stderr/prose. Repo-relative path
+                # is the registry key; repo_root locates the registry.
+                _sidecar_rel = canonical_repo_path_key(path_val, rb_lexical)
+                for redaction_problem in scan_committed_artifact(
+                    _sidecar_rel, text, f"{did} {label}", bundle_root=repo_root
+                ):
                     add_problem(f"route-redaction: {redaction_problem}")
 
     # Emit per-dispatch result.

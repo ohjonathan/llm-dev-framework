@@ -8,10 +8,13 @@ in family cardinality or trust-tier derivation.
 
 import base64
 import binascii
+import hashlib
 import ipaddress
 import json
 import math
+import os
 import re
+import unicodedata
 from urllib.parse import parse_qsl, urlsplit
 
 
@@ -70,6 +73,82 @@ NON_SECRET_NAME_EXACT = frozenset({
     "SORT_KEY",
 })
 NON_SECRET_NAME_SUFFIX_RE = re.compile(r"(_PUBLIC_KEY|_PUBLISHABLE_KEY)$")
+# RP-4 (Wave 2) zero-width / invisible-format de-obfuscation.
+#
+# A raw secret can be smuggled past a NAME-shaped detector by splicing a
+# zero-width / invisible character INTO the key so the visible glyphs still read
+# `api​key:` but the token no longer normalizes to `api_key`
+# (`api​key` != `apikey`). These code points render to nothing, so they have
+# no legitimate place in a route-profile key name, a run-state free-text field, or
+# any scanned scalar. We strip them BEFORE scanning so the de-obfuscated text
+# trips the existing detectors exactly like the un-obfuscated form. This is purely
+# additive: it can only turn a hidden secret back into a visible one — it never
+# removes a byte that a real detector would have flagged. The set is the common
+# zero-width run (ZWSP/ZWNJ/ZWJ/BOM/WORD-JOINER/soft-hyphen/…) plus every Unicode
+# `Cf` (format) code point, which covers directional-override tricks too.
+_ZERO_WIDTH_CHARS = frozenset(
+    "​‌‍⁠﻿­᠎‎‏؜"
+    "‪‫‬‭‮⁦⁧⁨⁩"
+)
+# RP-4 (Wave 2, D2-CODEX-001) — default-ignorable code points that are NOT
+# category `Cf`, so the `Cf` check below does not catch them, yet they render
+# invisibly and can splice a secret key name (e.g. U+034F COMBINING GRAPHEME
+# JOINER, category Mn: `api<CGJ>key` renders as `apikey` but the un-stripped token
+# never normalizes to a secret name). These are the non-Cf members of the Unicode
+# Default_Ignorable_Code_Point property (CGJ, Hangul/halfwidth fillers, Khmer
+# inherent vowels, Mongolian free variation selectors, variation selectors 1-16).
+# Stripping them is ADDITIVE: it can only reveal a hidden secret, never mask one.
+# The COMPLETE non-`Cf` membership of the Unicode Default_Ignorable_Code_Point
+# property (the `Cf` members are already stripped by the category check below), so
+# NO invisible/default-ignorable splice — assigned OR reserved — can survive
+# de-obfuscation (D2-CODEX-001 + D2-CODEX-003: the supplemental variation-selector
+# range U+E0100..U+E01EF, and the whole plane-14 tag block, were the gaps).
+_DEFAULT_IGNORABLE_EXTRA = frozenset(
+    chr(c) for c in (
+        0x034F,                          # COMBINING GRAPHEME JOINER (Mn)
+        0x115F, 0x1160,                  # Hangul choseong/jungseong filler (Lo)
+        0x17B4, 0x17B5,                  # Khmer inherent vowels AQ/AA (Mn)
+        0x180B, 0x180C, 0x180D,          # Mongolian free variation selectors (Mn)
+        0x2065,                          # reserved default-ignorable
+        0x3164,                          # Hangul filler (Lo)
+        0xFFA0,                          # halfwidth Hangul filler (Lo)
+        *range(0xFE00, 0xFE10),          # variation selectors 1-16 (Mn)
+        *range(0xFFF0, 0xFFF9),          # reserved default-ignorable
+        *range(0xE0000, 0xE1000),        # plane-14: tags + var-selectors 17-256 + reserved (all DI)
+    )
+)
+
+
+def _strip_zero_width(text):
+    """Remove zero-width / invisible-format code points from ``text``.
+
+    De-obfuscates a secret whose key name (or value) was split by an invisible
+    character (``api​key`` / ``api<CGJ>key``) so the normalized form matches the
+    detectors. Any Unicode ``Cf`` (format) character is dropped in addition to the
+    explicit zero-width set, so directional-override and other invisible tricks are
+    neutralized; the non-Cf default-ignorable code points (``_DEFAULT_IGNORABLE_EXTRA``,
+    D2-CODEX-001) are dropped too, closing the combining-grapheme-joiner / variation-
+    selector splice. Returns ``text`` unchanged when it is not a string or contains
+    no such characters (the common case, so no allocation on clean input).
+    """
+    if not isinstance(text, str) or not text:
+        return text
+    if not any(
+        ch in _ZERO_WIDTH_CHARS
+        or ch in _DEFAULT_IGNORABLE_EXTRA
+        or unicodedata.category(ch) == "Cf"
+        for ch in text
+    ):
+        return text
+    return "".join(
+        ch
+        for ch in text
+        if ch not in _ZERO_WIDTH_CHARS
+        and ch not in _DEFAULT_IGNORABLE_EXTRA
+        and unicodedata.category(ch) != "Cf"
+    )
+
+
 SHA256_RE = re.compile(r"^(sha256:)?[0-9a-f]{64}$")
 TOKEN_LABEL_RE = re.compile(r"^[a-z][a-z0-9_-]*$")
 BEARER_RE = re.compile(
@@ -198,8 +277,26 @@ _PROFILE_KEY_TOKEN = r"[A-Za-z_][" + PROFILE_KEY_TOKEN_CHARS + r"]*"
 # `_is_profile_secret_key` and the diagnostic see the same key name regardless of
 # quoting. The closing quote is anchored to the opening quote via a backreference
 # so a half-quoted shape never swallows the delimiter.
+# LEADING BOUNDARY (RP-4 Wave 2, no-space comment-key residual): the key may be
+# preceded by an OPTIONAL `#` comment marker (`#?`) that ITSELF sits at a real
+# boundary (start-of-line / whitespace / `,` / `{` / `[`), so a secret-bearing key
+# glued directly to a comment marker with NO separating space — `#api_key:
+# <literal>` — is captured exactly like the space-separated `# api_key: <literal>`
+# form. D2-CODEX-002 FIX: the `#` is NOT itself a boundary character (the earlier
+# `[\s,{[#]` class made it one), so a `#` GLUED to a preceding non-boundary token —
+# a URL fragment like `https://host/docs#api_key:section` — is NOT parsed as a
+# comment key (there is no real boundary before that `#`). A comment `#` only
+# counts when it follows start-of-line or whitespace, which is what distinguishes a
+# comment marker from a URL fragment.
 PROFILE_KV_RE = re.compile(
-    r"(?:^|[\s,{[])"
+    # Boundary before the optional `#` comment marker includes `"`/`'`
+    # (D2-CODEX-RP4-001) so a `#api_key:`-shaped secret smuggled at the START of a
+    # JSON/quoted string value — `"reason":"#api_key: <literal>"` in a serialized
+    # run-state blob, where the byte before `#` is a quote — is still parsed as a
+    # comment key. A `#` glued to a NON-boundary token (URL fragment `docs#api_key`)
+    # is still NOT matched (D2-CODEX-002 stays fixed): the char before that `#` is a
+    # letter, not in the boundary class.
+    r"(?:^|[\s,{[\"'])#?"
     r"(?:"
     r"([\"'])(" + _PROFILE_KEY_TOKEN + r")\1"  # quoted key: "api-key" / 'api.key'
     r"|"
@@ -930,6 +1027,15 @@ def scan_text_for_secrets(text, label, context_key=None, suppress_high_entropy=F
     problems = []
     if not isinstance(text, str) or not text:
         return problems
+    # RP-4 (Wave 2): de-obfuscate zero-width / invisible-format smuggling BEFORE
+    # scanning so a secret whose key/value was split by an invisible character
+    # (`api​key=…`) is scanned in its visible-glyph form and trips the detectors
+    # exactly like the un-obfuscated bytes. Additive: stripping invisible
+    # code points can only reveal a hidden secret, never mask a real one. This
+    # covers the C1 Gate-3 run-state serialized-bytes scan (run_state_store calls
+    # this function READ-ONLY), so a zero-width comment-key residual smuggled into
+    # a run-state snapshot is caught too.
+    text = _strip_zero_width(text)
     for match in ENV_ASSIGN_RE.finditer(text):
         name = match.group(1)
         value = match.group(2).strip().strip("'\"")
@@ -980,6 +1086,16 @@ def scan_text_for_secrets(text, label, context_key=None, suppress_high_entropy=F
             if _entropy(token) >= threshold:
                 problems.append(f"secret-redaction: unredacted high-entropy token in {label}")
                 break
+    # RP-4 (Wave 2) Board-A/D residual: a secret-bearing comment-key literal —
+    # `#api_key: <literal>` (no-space comment-key) or its zero-width-obfuscated
+    # sibling — whose value is too short / low-entropy to trip the shape or
+    # high-entropy passes above. Reusing the shared KV-literal scan here means the
+    # run-state (run_state_store Gate-3 serialized scan) and capability-cache
+    # hygiene paths catch this residual, not only the route-profile scan. Additive:
+    # env-refs, redaction markers and non-secret look-alike keys stay clean.
+    problems.extend(
+        _scan_secret_key_literals(text, label, diagnostic="unredacted")
+    )
     return problems
 
 
@@ -1396,7 +1512,12 @@ def _is_profile_secret_key(key):
     """
     if not isinstance(key, str):
         return False
-    normalized = key.strip().lower()
+    # RP-4 (Wave 2) defense-in-depth: strip any residual zero-width / invisible
+    # character spliced INTO the key (`api​key`) before normalizing, so the
+    # de-obfuscated token folds to its real secret name even if a caller passes a
+    # key that was not pre-stripped by scan_route_profile. Belt-and-suspenders with
+    # the line-level _strip_zero_width in the profile scan.
+    normalized = _strip_zero_width(key).strip().lower()
     for separator in PROFILE_KEY_NORMALIZE_SEPARATORS:
         normalized = normalized.replace(separator, "_")
     upper = normalized.upper()
@@ -1474,6 +1595,65 @@ def _profile_value_is_credential_ref(value):
     return PROFILE_ENV_REF_RE.match(stripped) is not None
 
 
+def _scan_secret_key_literals(text, label, diagnostic):
+    """Flag a secret-bearing ``key: <raw-literal>`` pair in arbitrary text.
+
+    RP-4 (Wave 2): shared per-line KV-literal scan, extracted from the profile
+    Pass-1 loop so the SAME comment-key / secret-key-literal detection covers both
+    route-PROFILE text AND the run-state / capability-cache serialized-bytes scan
+    (``scan_text_for_secrets``). This is what catches the ``#api_key: <literal>``
+    no-space comment-key residual and its zero-width-obfuscated sibling even when
+    the literal value is too short / low-entropy to trip the shape/high-entropy
+    scanners on its own — the exact Board-A run-state residual RP-4 must block.
+
+    It reuses the frozen profile machinery unchanged: the ``PROFILE_KV_RE`` scan
+    (whose leading boundary now includes ``#`` for the no-space comment-key), the
+    zero-width strip, the scan-all-pairs line loop, the flow-mapping scalar trim,
+    the inline-comment trim, ``_is_profile_secret_key`` (which folds
+    ``-``/``.``/zero-width and case), and the env-ref / redaction-marker allowance.
+    So a legitimate ``api_key: {env:NAME}`` / ``api_key: <redacted:secret>`` /
+    non-secret look-alike key (``cache_key``/``public_key``/``routing_key``) never
+    false-positives, while a raw literal after a secret-bearing key fails closed.
+    Additive: it only ADDS findings the shape/URL/entropy passes miss; it never
+    suppresses an existing finding.
+
+    ``diagnostic`` selects the message prefix so a run-state/cache finding reads in
+    the caller's terms rather than "route-profile".
+    """
+    problems = []
+    if not isinstance(text, str) or not text:
+        return problems
+    for lineno, raw_line in enumerate(text.splitlines(), start=1):
+        line = _strip_zero_width(raw_line.rstrip("\n"))
+        pos = 0
+        line_len = len(line)
+        while pos <= line_len:
+            match = PROFILE_KV_RE.search(line, pos)
+            if not match:
+                break
+            quoted = match.group(_PROFILE_KV_QUOTED_KEY_GROUP)
+            key = quoted or match.group(_PROFILE_KV_BARE_KEY_GROUP)
+            value = match.group(_PROFILE_KV_VALUE_GROUP)
+            if quoted is not None:
+                key_end = match.end(_PROFILE_KV_QUOTED_KEY_GROUP)
+            else:
+                key_end = match.end(_PROFILE_KV_BARE_KEY_GROUP)
+            pos = max(key_end, match.start() + 1)
+            value = _profile_flow_scalar(value)
+            comment = re.search(r"\s+#", value)
+            if comment:
+                value = value[: comment.start()]
+            if _is_profile_secret_key(key) and not _profile_value_is_credential_ref(value):
+                stripped_value = value.strip().strip("'\"")
+                if stripped_value and not is_redaction_marker(stripped_value):
+                    problems.append(
+                        f"secret-redaction: {diagnostic} secret-bearing key {key!r} "
+                        f"carries a raw literal value (line {lineno}) in {label}; "
+                        "use an env-ref ({env:NAME}) or secret-store reference"
+                    )
+    return problems
+
+
 def scan_route_profile(routes_yaml_text, label="route profile", mode="strict"):
     """RP-4: flag raw secrets / secret-bearing endpoints in route-PROFILE text.
 
@@ -1534,49 +1714,165 @@ def scan_route_profile(routes_yaml_text, label="route profile", mode="strict"):
     # `{env:NAME}`) never false-positive. A secret-key token that is NOT preceded by
     # a match boundary (e.g. `…#api_key` glued to a URL with no separating space) is
     # not re-parsed as a key, so legitimate secret-store refs stay clean.
-    for lineno, raw_line in enumerate(routes_yaml_text.splitlines(), start=1):
-        line = raw_line.rstrip("\n")
-        pos = 0
-        line_len = len(line)
-        while pos <= line_len:
-            match = PROFILE_KV_RE.search(line, pos)
-            if not match:
-                break
-            quoted = match.group(_PROFILE_KV_QUOTED_KEY_GROUP)
-            key = quoted or match.group(_PROFILE_KV_BARE_KEY_GROUP)
-            value = match.group(_PROFILE_KV_VALUE_GROUP)
-            # Advance the scan cursor to just past THIS pair's key (never past its
-            # value) so a shadowed `key:value` inside the value is re-examined next
-            # iteration. Guard with +1 so a zero-width / boundary match always makes
-            # forward progress and the loop terminates.
-            if quoted is not None:
-                key_end = match.end(_PROFILE_KV_QUOTED_KEY_GROUP)
-            else:
-                key_end = match.end(_PROFILE_KV_BARE_KEY_GROUP)
-            pos = max(key_end, match.start() + 1)
-            # When this pair sits inside a YAML flow mapping, the captured value
-            # drags in the flow tail (closing `}`/`]` and sibling pairs after `,`).
-            # Trim to this pair's own scalar so a flow-mapping env-ref is recognized
-            # as a credential ref (no false positive) while a raw flow literal still
-            # reads as a raw literal. No-op for plain to-EOL values.
-            value = _profile_flow_scalar(value)
-            # Trim a trailing inline YAML comment from the value when it is clearly a
-            # comment (space + '#'); keep '#' that is part of a token (e.g. URL
-            # fragment / secret-store ref) so we never under-scan.
-            comment = re.search(r"\s+#", value)
-            if comment:
-                value = value[: comment.start()]
-            if _is_profile_secret_key(key) and not _profile_value_is_credential_ref(value):
-                stripped_value = value.strip().strip("'\"")
-                if stripped_value and not is_redaction_marker(stripped_value):
-                    problems.append(
-                        f"secret-redaction: route-profile secret-bearing key {key!r} "
-                        f"carries a raw literal value (line {lineno}) in {label}; "
-                        "use an env-ref ({env:NAME}) or secret-store reference"
-                    )
+    # De-obfuscation (zero-width strip), the scan-all-pairs line loop, the flow /
+    # inline-comment trims, and the secret-key / env-ref gating all live in the
+    # shared _scan_secret_key_literals helper (RP-4 Wave 2), so route-profile and
+    # the run-state/cache serialized scan use ONE source of truth for the
+    # comment-key / secret-key-literal residual. Frozen semantics are preserved:
+    # the value capture is still to-EOL, extra pairs are re-scanned from just past
+    # each key, and non-secret / env-ref / redaction-marker values stay clean.
+    problems.extend(
+        _scan_secret_key_literals(routes_yaml_text, label, diagnostic="route-profile")
+    )
 
     # Pass 2: the general shape/URL/high-entropy scan over the whole profile text.
     # This is the sole-writer #108 scanner — it already exempts repo-relative
     # paths, bare git SHAs and safe digests, and flags secret-bearing URLs.
     problems.extend(scan_text_for_secrets(routes_yaml_text, label))
     return problems
+
+
+# RP-4 (Wave 2, G1) at-rest re-validation exemption registry.
+#
+# WHY THIS EXISTS: T2 hardened the KV-literal / comment-key scanner
+# (`scan_text_for_secrets` → `_scan_secret_key_literals`). On the integration
+# tree the committed-artifact RE-SCAN in verify-family-dispatch now trips on
+# ILLUSTRATIVE fake secrets (`#api_key: <literal>`, `token: <literal>`) baked
+# into a handful of HISTORICAL GLM review-prose / stderr sidecars that validated
+# clean before the hardening. Those receipts are §2-frozen (no restamping), so
+# the fix is a hash-pinned, AT-REST-ONLY exemption: a specific (path, sha256)
+# pair whose committed bytes are known-benign is skipped by the re-scan ONLY.
+#
+# STRICTLY SCOPED — the registry is consulted by exactly ONE function,
+# `scan_committed_artifact`, called ONLY from the committed-file re-scan sites in
+# verify-family-dispatch. It is NEVER consulted by:
+#   * capture-time scanning of NEW dispatch output (dispatch-family-review), or
+#   * the cache / run-state persist path (run_state_store.scan_json_blob,
+#     capability_cache) — both call `scan_text_for_secrets` directly.
+# VOID ON EDIT: an edited historical receipt is no longer the grandfathered
+# artifact. That guarantee is anchored at the CALL SITES, not here: before the
+# re-scan, verify-family-dispatch gates the file's RAW-byte sha256 (`sha256_file`)
+# against the receipt's claimed `artifact_sha256` and only re-scans on a match, so
+# any raw-byte edit already trips that gate. `scan_committed_artifact` then keys
+# on the sha256 of the UTF-8-encoded DECODED content it is handed (not the raw
+# bytes); for the UTF-8 text receipts in scope the two hashes coincide, so an edit
+# also changes this function's key and misses the registry. The registry is a
+# grandfather list, never a raw-byte integrity primitive of its own.
+_AT_REST_EXEMPTIONS_PATH = os.path.join(
+    "manifest", "redaction-at-rest-exemptions.yaml"
+)
+# Per-bundle-root cache: {resolved_registry_path: {(path, sha): reason}}.
+_AT_REST_EXEMPTIONS_CACHE = {}
+
+
+def _parse_at_rest_exemptions_text(text):
+    """Minimal stdlib parser for the fixed-shape exemptions YAML.
+
+    The registry is a hand-frozen file of a known, tiny shape — a top-level
+    ``exemptions:`` list whose entries each carry ``path:``, ``sha256:`` and
+    ``reason:`` scalars. We parse it WITHOUT importing ``yaml`` so this module
+    stays stdlib-only (it is imported by the embedded Python in the shell
+    verifiers beside ``route_trust.py``). We read only the three keys we need and
+    ignore everything else (``schema_version``, comments, blank lines), so an
+    unexpected extra key never crashes the scan. Returns
+    ``{(path, "sha256:<hex>"): reason}``.
+    """
+    exemptions = {}
+    cur = None
+
+    def _unquote(raw):
+        s = raw.strip()
+        if len(s) >= 2 and s[0] in "'\"" and s[-1] == s[0]:
+            return s[1:-1]
+        return s
+
+    def _flush(entry):
+        if entry and entry.get("path") and entry.get("sha256"):
+            exemptions[(entry["path"], entry["sha256"])] = entry.get("reason", "")
+
+    for raw_line in text.splitlines():
+        line = raw_line.rstrip("\n")
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        if stripped.startswith("- "):
+            # New list entry begins; flush the previous one.
+            _flush(cur)
+            cur = {}
+            stripped = stripped[2:].strip()
+            if not stripped:
+                continue
+        if cur is None:
+            # Not inside the list yet (e.g. schema_version); ignore.
+            continue
+        if ":" not in stripped:
+            continue
+        key, _, value = stripped.partition(":")
+        key = key.strip()
+        value = _unquote(value)
+        if key in ("path", "sha256", "reason"):
+            cur[key] = value
+    _flush(cur)
+    return exemptions
+
+
+def load_at_rest_exemptions(bundle_root=None):
+    """Load the at-rest re-validation exemption registry.
+
+    Resolves ``manifest/redaction-at-rest-exemptions.yaml`` relative to
+    ``bundle_root`` (or CWD when omitted) and returns
+    ``{(path, "sha256:<hex>"): reason}``. A MISSING file is tolerated (returns
+    ``{}``) so trees without the registry — or scans run outside a bundle root —
+    simply have no exemptions. Cached per resolved registry path.
+    """
+    root = str(bundle_root) if bundle_root else "."
+    registry_path = os.path.join(root, _AT_REST_EXEMPTIONS_PATH)
+    key = os.path.abspath(registry_path)
+    cached = _AT_REST_EXEMPTIONS_CACHE.get(key)
+    if cached is not None:
+        return cached
+    try:
+        with open(registry_path, "r", encoding="utf-8") as handle:
+            text = handle.read()
+    except (FileNotFoundError, NotADirectoryError, IsADirectoryError, OSError):
+        _AT_REST_EXEMPTIONS_CACHE[key] = {}
+        return {}
+    exemptions = _parse_at_rest_exemptions_text(text)
+    _AT_REST_EXEMPTIONS_CACHE[key] = exemptions
+    return exemptions
+
+
+def scan_committed_artifact(path, content, label, bundle_root=None):
+    """Re-scan a COMMITTED capture file, honoring the at-rest exemption registry.
+
+    This is the ONLY entry point that consults
+    ``manifest/redaction-at-rest-exemptions.yaml``. It is called from
+    verify-family-dispatch's committed-file re-scan sites (the artifact ``.md``,
+    the raw_output / stderr / prompt / stdin sidecars) and NOWHERE else — never
+    from capture-time scanning of new dispatch output, never from the cache /
+    run-state persist path (both call ``scan_text_for_secrets`` directly).
+
+    ``path`` is the file's REPO-RELATIVE path; ``content`` its committed text as
+    the caller decoded it. The registry key is ``(path, "sha256:" +
+    sha256(content.encode("utf-8")))`` — i.e. the hash of the UTF-8-encoded
+    DECODED ``content``, NOT the raw file bytes. If that pair is a registered
+    exemption the file is grandfathered and NO problems are returned; otherwise
+    this delegates to the unchanged ``scan_text_for_secrets``.
+
+    Void-on-edit against the raw file is NOT this function's guarantee to make on
+    its own: it is guarded upstream by the call sites in verify-family-dispatch,
+    which compute the file's RAW-byte ``sha256_file`` and require it to equal the
+    receipt's claimed ``artifact_sha256`` BEFORE the re-scan runs — so a raw-byte
+    edit is caught by that gate regardless of the registry. For the UTF-8 text
+    receipts pinned here the decoded-then-re-encoded bytes equal the raw bytes, so
+    an edit also changes this function's key and misses the registry; the two
+    checks agree. The registry is purely a grandfather list, never a raw-byte
+    integrity check of its own.
+    """
+    exemptions = load_at_rest_exemptions(bundle_root)
+    if exemptions:
+        content_bytes = content.encode("utf-8") if isinstance(content, str) else bytes(content)
+        content_sha = "sha256:" + hashlib.sha256(content_bytes).hexdigest()
+        if (path, content_sha) in exemptions:
+            return []
+    return scan_text_for_secrets(content, label)

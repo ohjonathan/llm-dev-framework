@@ -1,0 +1,2727 @@
+OpenAI Codex v0.141.0
+--------
+workdir: /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+model: gpt-5.5
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: xhigh
+reasoning summaries: none
+session id: 019f25ee-8d1d-7000-9bff-59aaf82893f4
+--------
+user
+# D.2 Code Correctness Review (adversarial) — v2-wave2-rp4 (cache/run-state secret hygiene)
+
+You are the **codex adversarial** D.2 reviewer. Author family = anthropic (EXCLUDED).
+
+This is a **D.2 line-level correctness audit** of the RP-4 (Wave 2 / T2) diff that extends
+`route_redaction` secret-hygiene to the capability CACHE (**Board D**) and RUN-STATE snapshots
+(**Board A**), hardens the comment-key residual, folds the EH-3 depth-audit pins, and closes the #109
+cli-probe orphan-pipe residual. Attack the code AS WRITTEN — find a correctness hole.
+
+FILES UNDER REVIEW (inspect the diff vs origin/main; you MAY run git):
+- `scripts/_lib/route_redaction.py` (the redaction engine diff — focus on `_scan_secret_key_literals`,
+  `_strip_zero_width`, `PROFILE_KV_RE`'s `#` leading boundary, `scan_text_for_secrets`,
+  `scan_route_profile`)
+- `scripts/cli-probe.sh` (the `setsid` process-group fix in the GNU-timeout fallback)
+- `examples/v2-wave2-rp4-cache-run-state-hygiene-fixture.py`,
+  `examples/v2-wave2-rp4-eh3-depth-audit-fixture.py`,
+  `examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py`
+
+BOARD CHARTERS (both apply):
+- **Board A (run-state):** no raw secret / secret-bearing endpoint persists into a run-state snapshot;
+  the two-ledger wall + C1 gates stay intact (`verify-run-state.sh` g1-g3 still PASS). Includes the
+  `#api_key:` no-space + zero-width comment-key residual in the run-state serialized-bytes scan
+  (`run_state_store` calls `scan_text_for_secrets` READ-ONLY at Gate-3).
+- **Board D (cache):** no raw secret / secret-bearing endpoint persists into the capability cache;
+  redaction blocks it fail-closed.
+
+CORRECTNESS CHECKLIST (try to break each):
+1. **Comment-key coverage:** `PROFILE_KV_RE`'s leading boundary now includes `#`, so `#api_key:
+   <literal>` (no space) is captured like `# api_key: <literal>`. Find any no-space / glued comment-key
+   shape that still escapes. Confirm a `vault://…#api_key` fragment does NOT false-positive (no
+   trailing `:`/`=`+value ⇒ KV tail never matches).
+2. **Zero-width de-obfuscation:** `_strip_zero_width` drops the explicit zero-width set + every Unicode
+   `Cf` code point at the entry of `scan_text_for_secrets`, per-line in the profile/shared scan, and
+   in `_is_profile_secret_key`. Find a splice (directional-override, other `Cf`, combining) that
+   still lets `api<X>key:` evade normalization to `api_key`.
+3. **Additivity of the `_scan_secret_key_literals` refactor:** the shared helper is called by BOTH
+   `scan_route_profile` (Pass 1) AND `scan_text_for_secrets`. Confirm it only ADDS findings (never
+   suppresses one, never lowers a threshold) and that frozen profile semantics (to-EOL value capture,
+   scan-all-pairs, flow-scalar trim, inline-comment trim, env-ref/redaction-marker allowance) are
+   preserved. Find any REGRESSION vs the Wave-1 profile scan.
+4. **No false positive:** non-secret look-alike keys (`cache_key` / `public_key` / `routing_key` /
+   `primary_key`), env-refs (`{env:NAME}` / `$ENV{NAME}` / `${NAME}` / `$NAME`), redaction markers,
+   model ids, short adopter-relative path fields, safe digests, public URLs must stay clean. Find one
+   the shared helper now wrongly flags.
+5. **Process-group kill:** in `cli-probe.sh`, the perl-absent fallback runs the bounded command as a
+   new process-group LEADER via `setsid` and signals the WHOLE group (`kill -TERM/-KILL -- "-$leader"`,
+   TERM → grace → KILL). Find a path where an orphan holding the captured pipe survives, the leader
+   pid ≠ pgid assumption breaks, or the group-blind `-k` degrade is reached when `setsid` is actually
+   present.
+6. **C1 not weakened:** the diff keeps `scan_text_for_secrets` / `validate_structured_redaction`
+   signatures + semantics backward-compatible so `run_state_store.py` needs no change and g1-g3 stay
+   green. Find any signature/semantic break.
+
+KNOWN + intended (NOT blockers — do not raise): `route_trust.py` and `run_state_store.py` are
+byte-unchanged vs origin/main (EXPECTED — no writer / C1 spine off-limits); the shared-helper refactor
+is deliberate; `scan_route_profile` `mode` accepts only `"strict"` by design.
+
+You MAY inspect files / run git. Emit a verdict-shaped artifact: YAML frontmatter (`phase: D.2`,
+`role: adversarial`, `family: codex`, `deliverable_id: v2-wave2-rp4`, `status: completed`), H1 title, a
+findings table (id, location file:line, severity, authority), then a `## Verdict` heading whose first
+non-blank line is exactly `Approve` (the code is correct; only known/intended items remain) or `Request
+changes` (a GENUINE new correctness blocker — id + file:line + authority + required action).
+
+codex
+I’ll inspect the target diff against `origin/main`, then stress the redaction paths and the process-group fallback against the checklist. I’ll keep the review grounded in exact changed lines and only raise issues that are new correctness blockers.
+exec
+/bin/zsh -lc 'git diff --stat origin/main -- scripts/_lib/route_redaction.py scripts/cli-probe.sh examples/v2-wave2-rp4-cache-run-state-hygiene-fixture.py examples/v2-wave2-rp4-eh3-depth-audit-fixture.py examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+ ...v2-wave2-rp4-cache-run-state-hygiene-fixture.py | 254 +++++++++++++++++
+ ...ve2-rp4-cli-probe-bounded-completion-fixture.py | 304 +++++++++++++++++++++
+ examples/v2-wave2-rp4-eh3-depth-audit-fixture.py   | 204 ++++++++++++++
+ scripts/_lib/route_redaction.py                    | 189 ++++++++++---
+ scripts/cli-probe.sh                               | 103 ++++++-
+ 5 files changed, 997 insertions(+), 57 deletions(-)
+
+exec
+/bin/zsh -lc 'git diff --name-status origin/main -- scripts/_lib/route_redaction.py scripts/cli-probe.sh examples/v2-wave2-rp4-cache-run-state-hygiene-fixture.py examples/v2-wave2-rp4-eh3-depth-audit-fixture.py examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+A	examples/v2-wave2-rp4-cache-run-state-hygiene-fixture.py
+A	examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py
+A	examples/v2-wave2-rp4-eh3-depth-audit-fixture.py
+M	scripts/_lib/route_redaction.py
+M	scripts/cli-probe.sh
+
+exec
+/bin/zsh -lc 'git status --short && git rev-parse --abbrev-ref HEAD && git rev-parse --show-toplevel' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+ M review-board/v2-wave2-RP4-B.1-dispatch-result.yaml
+ M review-board/v2-wave2-RP4-receipts.yaml
+?? review-board/.prompts/v2-wave2-RP4-B.1-glm-adversarial.r1.c20260703T030048Z.6012.1fcb780468770cd24f0a1f7b3840b9b1.md
+?? review-board/.prompts/v2-wave2-RP4-D.2-codex-adversarial.r1.c20260703T030337Z.21093.9cefdd46e633bed38cf96ef0de8eac49.md
+?? review-board/.raw/v2-wave2-RP4-B.1-glm-adversarial.r1.c20260703T030048Z.6012.1fcb780468770cd24f0a1f7b3840b9b1.raw.txt
+?? review-board/.raw/v2-wave2-RP4-B.1-glm-adversarial.r1.c20260703T030048Z.6012.1fcb780468770cd24f0a1f7b3840b9b1.stderr.redacted.txt
+?? review-board/.raw/v2-wave2-RP4-D.2-codex-adversarial.r1.c20260703T030337Z.21093.9cefdd46e633bed38cf96ef0de8eac49.raw.txt
+?? review-board/.raw/v2-wave2-RP4-D.2-codex-adversarial.r1.c20260703T030337Z.21093.9cefdd46e633bed38cf96ef0de8eac49.stderr.txt
+?? review-board/.route-attestation/v2-wave2-RP4-B.1-glm-adversarial.r1.c20260703T030048Z.6012.1fcb780468770cd24f0a1f7b3840b9b1.live-probe.yaml
+?? review-board/v2-wave2-RP4-B.1-glm-adversarial.md
+v2/w2-rp4-hygiene
+/Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+
+codex
+The worktree has unrelated review-board artifacts already dirty; I’m leaving those alone. The target diff is limited to the five files listed, with the redaction engine and `cli-probe.sh` as the only modified existing files.
+exec
+/bin/zsh -lc 'git diff --unified=100 origin/main -- scripts/cli-probe.sh' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+exec
+/bin/zsh -lc 'git diff --unified=80 origin/main -- scripts/_lib/route_redaction.py' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+diff --git a/scripts/cli-probe.sh b/scripts/cli-probe.sh
+index 17a1321e..9c1a130f 100755
+--- a/scripts/cli-probe.sh
++++ b/scripts/cli-probe.sh
+@@ -30,382 +30,455 @@
+ # path, all policy-authorized fallback paths, the no-policy halt
+ # variants, and the scope-creep + restriction-laundering guards.
+ #
+ # Usage:
+ #   bash scripts/cli-probe.sh                 # write stanza to stdout
+ #   bash scripts/cli-probe.sh --output FILE   # append stanza to FILE
+ #   bash scripts/cli-probe.sh --manifest FILE # enforce R-27 version signatures
+ #   bash scripts/cli-probe.sh --intent FILE   # warn on post-cutoff legacy Gemini paths
+ #
+ # Exit codes:
+ #   0 — all probed families produced a row with canonical flags
+ #       confirmed. AGY-missing or AGY-broken does not change the exit
+ #       code by itself — Google-family dispatch falls back to Gemini.
+ #       Only when BOTH AGY and Gemini are missing/broken does the
+ #       probe emit `no-google-family-cli-available` and exit 1.
+ #   1 — at least one family's binary missing; report still emitted
+ #       with notes.
+ #   2 — at least one canonical flag absent in the installed CLI's
+ #       --help (invocation likely drifted upstream; adopter must
+ #       re-derive).
+ #
+ # The script is deliberately adopter-friendly: missing binaries do not hard
+ # fail (exit 1, not 2) so adopters with only a subset of families still get
+ # a usable stanza. Canonical-flag drift fails louder (exit 2) because that
+ # is the failure mode that silently breaks dispatch.
+ 
+ set -u
+ 
+ output=""
+ manifest_file=""
+ intent_file=""
+ effective_date=""
+ exit_code=0
+ 
+ # Per-family health state, tracked across the family loop so the
+ # combined Google-family resolution check after the probes can
+ # distinguish "halt with no-google-family-cli-available" from the
+ # legacy partial / drift outcomes. AGY is a Gemini-family execution
+ # CLI substrate (v1.10.0+), not an essential family — AGY missing
+ # or AGY flag drift on its own MUST NOT mutate the global exit
+ # code, only the combined check below may.
+ agy_status="unknown"
+ gemini_status="unknown"
+ opencode_status="unknown"
+ 
+ # ---------------------------------------------------------------------
+ # Portable hard timeout for live CLI probes (#109)
+ #
+ # Every live probe in this script shells out to an external agent CLI
+ # (`claude`/`codex`/`gemini` `--version`/`--help`, `agy --help`,
+ # `agy auth status`, `opencode run --help`). When an agent's auth is
+ # broken/unobservable or the binary wedges, those calls can hang
+ # *forever* — #109 observed 8-hour-stuck verify-all.sh runs because
+ # `agy auth status` (formerly unbounded, ~L557) never returned.
+ #
+ # A liveness probe must be bounded. `run_with_timeout <secs> <cmd...>`
+ # enforces a hard wall-clock limit and exits non-zero (124, GNU-timeout
+ # convention) when the limit is hit. A timed-out probe therefore lands
+ # on the *same* non-zero / failure branch the code already uses for a
+ # broken probe (e.g. `agy auth status` failure drops agy_status to
+ # `auth_broken`; a missing `--help` flag stays MISSING/UNKNOWN), so
+ # timeout == broken/UNOBSERVABLE without any new classification.
+ #
+ # Timeout source order (PRIMARY hardened path first):
+ #   1. `perl` process-group SUPERVISOR (the PRIMARY hardened path). It is
+ #      the only source that does a hard non-catchable KILL on the deadline
+ #      AND reaps the whole process group, so a TERM-ignoring child or an
+ #      orphan descendant holding the captured `$(...)` pipe cannot outlive
+ #      the timeout (the #109 / 4th-reviewer hang classes). `perl` ships on
+ #      every macOS and essentially every Linux dev host, so this is what
+ #      runs almost everywhere.
+ #   2. GNU `timeout` / `gtimeout` — FALLBACK only when `perl` is absent.
+ #      Invoked with `-k <grace> -s TERM` so a TERM-ignoring direct child is
+ #      still hard-killed. Residual (documented at the call site): GNU
+ #      `timeout` signals only its DIRECT child, not the process group, so an
+ #      orphan descendant that inherited the capture pipe can still survive.
+ #      This branch is therefore STRICTLY INFERIOR to the perl supervisor and
+ #      is taken only on the rare perl-absent host.
+ #   3. If even `perl` AND GNU `timeout`/`gtimeout` are absent, degrade to
+ #      running the command unbounded rather than failing the probe —
+ #      the pre-#109 behavior — but warn once on stderr.
+ #
+ # The earlier ordering preferred GNU `timeout`/`gtimeout` over `perl`. A
+ # 4th reviewer (reproduced in Debian/coreutils Docker) showed that put the
+ # UNHARDENED GNU branch in front on every host that ships GNU `timeout`
+ # (Debian/Docker, macOS + coreutils): `timeout` without `-k` does NOT
+ # hard-kill a child that ignores TERM and does not clean up orphan
+ # descendants, so the hardened perl supervisor was bypassed exactly where
+ # it was needed. The order is now perl-first.
+ #
+ # Probe timeout default is short (a *liveness* check, not a dispatch).
+ # Overridable via LLM_DEV_PROBE_TIMEOUT (seconds). This is distinct
+ # from LLM_DEV_AGY_TIMEOUT, which is the 10m *dispatch* timeout.
+ # ---------------------------------------------------------------------
+ PROBE_TIMEOUT_SECS="${LLM_DEV_PROBE_TIMEOUT:-10}"
+ if ! [[ "$PROBE_TIMEOUT_SECS" =~ ^[0-9]+$ ]] || [[ "$PROBE_TIMEOUT_SECS" -le 0 ]]; then
+   echo "cli-probe: invalid LLM_DEV_PROBE_TIMEOUT '$PROBE_TIMEOUT_SECS' (expected positive integer seconds); using 10" >&2
+   PROBE_TIMEOUT_SECS=10
+ fi
+ 
+-# Selection: perl supervisor FIRST (the only HARDENED path — hard KILL on
++# Selection: perl supervisor FIRST (the primary HARDENED path — hard KILL on
+ # the deadline + whole-process-group reap), then GNU `timeout`/`gtimeout`
+-# as a perl-absent fallback (hardened with `-k` below but still group-blind),
+-# then unbounded as a last resort. See the order rationale above.
++# as a perl-absent fallback (hardened with `-k`, and additionally wrapped in a
++# `setsid` process-group supervisor when `setsid` is present — see below — so
++# the fallback also reaps the whole group; only when BOTH perl and setsid are
++# absent does it degrade to group-blind direct-child mode), then unbounded as a
++# last resort. See the order rationale above.
+ _PROBE_TIMEOUT_KIND=""
+ if command -v perl >/dev/null 2>&1; then
+   _PROBE_TIMEOUT_KIND="perl"
+ elif command -v timeout >/dev/null 2>&1; then
+   _PROBE_TIMEOUT_KIND="timeout"
+ elif command -v gtimeout >/dev/null 2>&1; then
+   _PROBE_TIMEOUT_KIND="gtimeout"
+ else
+   _PROBE_TIMEOUT_KIND="none"
+   echo "cli-probe: WARN: no 'perl'/'timeout'/'gtimeout' available — live CLI probes run UNBOUNDED (a wedged agent CLI can hang this probe; install perl or GNU coreutils)" >&2
+ fi
+ # Perl is the recommended prerequisite: it is the only fully-hardened timeout
+ # path (hard KILL on the deadline + whole-process-group reap). If we fell back
+ # to GNU timeout (perl absent), make the residual VISIBLE at runtime: GNU
+ # timeout is hardened with `-k` for a hard kill of a TERM-ignoring DIRECT child,
+ # but it signals only that child, not its process group, so an orphan descendant
+ # holding a captured `$(...)` pipe could still survive (the #109 defect class).
++# RP-4 (Wave 2) scope-add — process-GROUP kill for the GNU-timeout fallback.
++# `setsid`, when present, lets the fallback run the child as a new
++# process-group LEADER (pgid == the leader's pid) so we can signal the WHOLE
++# group — TERM -> grace -> non-catchable KILL — and reap an orphan descendant
++# that inherited the captured `$(...)` pipe (the #109 D2-CODEX-U3-1 orphan-pipe
++# class → 8h hangs). This closes the group-blind residual on perl-absent hosts
++# that ALSO have `setsid` (Linux/coreutils, util-linux; modern macOS ships it).
++# Only when BOTH perl AND setsid are absent do we degrade to the group-blind
++# `-k` direct-child behavior, and we say so at runtime.
++_PROBE_HAS_SETSID=""
++if command -v setsid >/dev/null 2>&1; then
++  _PROBE_HAS_SETSID="1"
++fi
+ if [[ "$_PROBE_TIMEOUT_KIND" == "timeout" || "$_PROBE_TIMEOUT_KIND" == "gtimeout" ]]; then
+-  echo "cli-probe: NOTE: 'perl' not found — using the GNU '$_PROBE_TIMEOUT_KIND' fallback. It hard-kills a TERM-ignoring direct child (via -k) but is process-group-BLIND, so an orphan descendant could survive. Install perl for the fully-hardened supervisor (#109 should-fix for perl-absent hosts)." >&2
++  if [[ -n "$_PROBE_HAS_SETSID" ]]; then
++    echo "cli-probe: NOTE: 'perl' not found — using the GNU '$_PROBE_TIMEOUT_KIND' fallback with a 'setsid' process-group supervisor (TERM -> grace -> KILL of the whole group), so an orphan descendant holding a captured pipe is reaped. Install perl for the primary supervisor." >&2
++  else
++    echo "cli-probe: NOTE: 'perl' not found AND 'setsid' not found — using the GNU '$_PROBE_TIMEOUT_KIND' fallback in DIRECT-CHILD mode. It hard-kills a TERM-ignoring direct child (via -k) but is process-group-BLIND, so an orphan descendant could survive. Install perl or setsid for a fully-hardened supervisor (#109 should-fix for perl-absent hosts)." >&2
++  fi
+ fi
+ 
+ # run_with_timeout <seconds> <cmd> [args...]
+ # Returns the command's exit status, or 124 if the hard timeout fired.
+ run_with_timeout() {
+   local _secs="$1"; shift
+   case "$_PROBE_TIMEOUT_KIND" in
+     perl)
+       # PRIMARY hardened path: a hard-timeout *supervisor* via perl. perl
+       # ships on every macOS and essentially every Linux dev host, and it
+       # is the ONLY source here that does a non-catchable KILL on the
+       # deadline AND reaps the whole process group — so it is preferred
+       # over GNU `timeout`/`gtimeout` (which is group-blind; see below).
+       #
+       # Design (why a supervisor, not `alarm; exec`):
+       #   We fork a child into ITS OWN process group (setpgrp(0,0), so the
+       #   child's pgid == the child's pid) and exec the real command there.
+       #   The perl PARENT never exec's — it stays alive as the supervisor,
+       #   owning the timer and the process group. Crucially the parent
+       #   reaps the WHOLE GROUP, not just the immediate child.
+       #
+       # The #109 D2-CODEX-U3-1 blocker this fixes:
+       #   The prior helper waitpid()'d the immediate child and, on its
+       #   normal exit, cancelled the alarm and exited. But a CLI's
+       #   `--help`/`--version` can fork an orphan descendant (e.g. a
+       #   backgrounded helper) that INHERITS the caller's `$(...)` capture
+       #   pipe (fds 1/2). The immediate child exiting does NOT close that
+       #   pipe — the orphan keeps the write end open, so the caller's
+       #   command substitution never sees EOF and HANGS, even though the
+       #   probe's immediate child returned. Bounding only the immediate
+       #   child is therefore not enough.
+       #
+       # The fix — the supervisor kills the ENTIRE process group on BOTH
+       # paths so no descendant can outlive the timeout holding the pipe:
+       #   * Timeout path: SIGALRM fires in the parent (handler survives
+       #     because the parent never exec'd). The handler only SETS a flag;
+       #     the parent waits on the immediate child with a NON-BLOCKING
+       #     poll loop (waitpid WNOHANG + a short sleep) bounded by that
+       #     flag. This is load-bearing and the fix for the 4th-reviewer P1:
+       #     a BLOCKING `waitpid($pid, 0)` is NOT a hard timeout — if the
+       #     immediate child catches/ignores TERM (`trap "" TERM`), TERMing
+       #     the group never makes it exit, so a blocking wait never returns
+       #     and the KILL escalation is never reached → indefinite hang (the
+       #     exact #109 class). The poll loop instead ALWAYS observes the
+       #     deadline and falls through to `$reap_group`, which escalates
+       #     TERM -> ~2s grace -> non-catchable KILL -> reap, then we exit
+       #     124 (GNU `timeout` convention). The KILL therefore fires on the
+       #     wall-clock deadline regardless of how the child handles TERM.
+       #   * Normal-exit path: after the immediate child is reaped we STILL
+       #     TERM+KILL the group to sweep any orphan descendant that
+       #     inherited the capture pipe, then propagate the child's real
+       #     exit status (or 128+signal). The immediate child is already
+       #     dead, so this only reaps stragglers — fast/normal probes with
+       #     no orphan see an empty group and return their true exit code
+       #     and output unchanged.
+       #
+       # The child inherits fds 0/1/2, so the command's stdout/stderr flow
+       # straight to the caller's `$(...)` capture — the supervisor never
+       # buffers or rewrites output.
+       perl -e '
+         use POSIX ":sys_wait_h";
+         my $s = shift @ARGV;
+         my $pid = fork();
+         die "fork failed: $!" unless defined $pid;
+         if ($pid == 0) {
+           # New process group; pgid == our pid. Child + every descendant
+           # it spawns share this group unless they deliberately leave it.
+           setpgrp(0, 0);
+           exec @ARGV or do { exit 127; };
+         }
+         my $pgid = $pid;  # setpgrp(0,0) above makes the group id == child pid
+ 
+         # Reap the whole group, TERM then KILL after a short grace, so an
+         # orphan descendant holding the captured pipe cannot survive.
+         my $reap_group = sub {
+           # Polite first.
+           kill("TERM", -$pgid);
+           # Grace window: give the group up to ~2s to die on TERM,
+           # polling so we exit promptly once it is gone.
+           for (1 .. 20) {
+             select(undef, undef, undef, 0.1);
+             # kill 0 to a pgid returns true while ANY member survives.
+             last unless kill(0, -$pgid);
+           }
+           # Anything still alive gets the non-catchable signal.
+           kill("KILL", -$pgid) if kill(0, -$pgid);
+           # Reap every group member we can so none linger as zombies.
+           1 while waitpid(-$pgid, WNOHANG) > 0;
+         };
+ 
+         my $timed_out = 0;
+         # The handler ONLY records that the wall-clock deadline passed.
+         # It deliberately does NOT rely on TERM making the child exit:
+         # a TERM-ignoring immediate child (`trap "" TERM`) would never
+         # die, so a blocking wait that depended on TERM would hang. The
+         # poll loop below instead checks this flag every 50ms and bails
+         # out on the deadline no matter what the child does with signals.
+         $SIG{ALRM} = sub { $timed_out = 1; };
+         alarm $s;
+         # NON-BLOCKING poll for the IMMEDIATE child, bounded by the
+         # deadline flag. This is the hard-timeout guarantee: a blocking
+         # `waitpid($pid, 0)` is NOT a hard timeout because if the child
+         # catches/ignores TERM the wait never returns and the KILL
+         # escalation in $reap_group is never reached (#109 hang class,
+         # confirmed by the 4th reviewer). With WNOHANG we always observe
+         # $timed_out and fall through to $reap_group on the deadline.
+         my $status = -1;
+         while (1) {
+           my $r = waitpid($pid, WNOHANG);
+           if ($r == $pid) { $status = $?; last; }  # immediate child exited
+           last if $timed_out;                       # wall-clock deadline hit
+           select(undef, undef, undef, 0.05);        # 50ms poll
+         }
+         alarm 0;
+ 
+         if ($timed_out) {
+           # Deadline reached. $reap_group escalates TERM -> ~2s grace ->
+           # non-catchable KILL -> reap, so the hard KILL fires regardless
+           # of whether the child trapped/ignored TERM.
+           $reap_group->();
+           exit 124;
+         }
+ 
+         # Normal immediate-child exit: still sweep the group for orphans
+         # that inherited the capture pipe (the D2-CODEX-U3-1 case), then
+         # propagate the real exit status.
+         $reap_group->();
+         exit($status & 127 ? 128 + ($status & 127) : ($status >> 8));
+       ' "$_secs" "$@"
+       ;;
+     timeout|gtimeout)
+       # FALLBACK only when perl is absent (rare). Hardened with `-k`: send
+       # TERM at the deadline, then a non-catchable KILL after a short grace
+       # so a child that ignores/catches TERM (`trap "" TERM`) is still
+       # hard-killed instead of hanging the probe (the GNU equivalent of the
+       # perl supervisor's TERM -> grace -> KILL escalation). Without `-k`,
+       # GNU `timeout` only TERMs and a TERM-ignoring child survives — the
+       # exact 4th-reviewer P1 this fix closes.
+-      #
+-      # RESIDUAL (honest): GNU `timeout` signals only its DIRECT child, not
+-      # the child's process group, so an orphan descendant that inherited
+-      # the captured `$(...)` pipe (the #109 D2-CODEX-U3-1 orphan-pipe case)
+-      # can still survive and hold the pipe open. This fallback is therefore
+-      # STRICTLY INFERIOR to the perl process-group supervisor above and is
+-      # only ever reached on a host with no perl. There is no portable GNU
+-      # `timeout` flag that reaps the whole group (`--foreground` changes
+-      # signal delivery, not group cleanup), so the orphan residual is
+-      # accepted for this rare fallback; install perl to get the hardened
+-      # supervisor.
+       local _grace=2
++      if [[ -n "$_PROBE_HAS_SETSID" ]]; then
++        # RP-4 (Wave 2) PROCESS-GROUP fallback (closes the #109 orphan-pipe
++        # residual on perl-absent hosts that have `setsid`):
++        #
++        # GNU `timeout` signals only its DIRECT child, not the child's process
++        # group, so an orphan descendant that inherited the captured `$(...)`
++        # pipe (the #109 D2-CODEX-U3-1 orphan-pipe case) could survive holding
++        # the pipe open → the caller's command substitution never sees EOF and
++        # HANGS (up to the 8h class). We fix that WITHOUT perl by running the
++        # bounded command as a new process-group LEADER via `setsid` and then
++        # signalling the WHOLE group — TERM, a short grace, then a non-catchable
++        # KILL — so no descendant can outlive the probe holding the pipe.
++        #
++        # Mechanics: `setsid` makes the launched process a session/group leader
++        # whose pgid EQUALS its pid. We background it so we learn that pid, then
++        # `wait` for its true exit status (timeout's own 124-on-deadline /
++        # 128+signal conventions propagate unchanged), and finally TERM->KILL the
++        # process group `-pgid` to sweep any straggler. Backgrounding does not
++        # buffer output: the group inherits fds 0/1/2, so stdout/stderr still
++        # flow straight to the caller's `$(...)` capture. A fast, orphan-free
++        # probe sees an already-empty group, so the sweep is a cheap no-op and
++        # its true exit status/output are returned unchanged.
++        setsid "$_PROBE_TIMEOUT_KIND" -k "${_grace}" -s TERM "$_secs" "$@" &
++        local _leader=$!   # setsid leader: pgid == this pid
++        local _status=0
++        wait "$_leader" || _status=$?
++        # Sweep the whole group so an orphan holding the pipe cannot survive.
++        # `kill -0 -pgid` is true while ANY member is alive; escalate to KILL
++        # after a bounded grace. Redirect errors: an already-empty group is the
++        # normal fast-path and must not print noise or change the exit status.
++        if kill -0 -- "-${_leader}" 2>/dev/null; then
++          kill -TERM -- "-${_leader}" 2>/dev/null || true
++          local _i
++          for _i in $(seq 1 20); do
++            kill -0 -- "-${_leader}" 2>/dev/null || break
++            sleep 0.1
++          done
++          kill -KILL -- "-${_leader}" 2>/dev/null || true
++        fi
++        return "$_status"
++      fi
++      # DIRECT-CHILD residual (only when BOTH perl AND setsid are absent):
++      # `-k` still hard-kills a TERM-ignoring direct child, but signals only
++      # that child, not its group, so an orphan descendant holding the captured
++      # pipe could survive. This path is strictly inferior to the perl and
++      # setsid supervisors and is announced at runtime; install perl or setsid.
+       "$_PROBE_TIMEOUT_KIND" -k "${_grace}" -s TERM "$_secs" "$@"
+       ;;
+     *)
+       # No portable timeout available — run unbounded (pre-#109 behavior).
+       "$@"
+       ;;
+   esac
+ }
+ 
++# RP-4 (Wave 2) BOUNDED-COMPLETION self-test seam. When
++# LLM_DEV_PROBE_SELFTEST_TIMEOUT is set, run EXACTLY ONE supervised command from
++# the remaining args through the real `run_with_timeout` helper (the same
++# selected/hardened path production uses), print its exit status, and exit —
++# BEFORE any probe/argument parsing. This lets the RP-4 bounded-completion
++# fixture prove cli-probe terminates even when the underlying CLI forks an orphan
++# that holds the captured `$(...)` pipe, exercising the actual supervisor
++# (perl primary, or the setsid process-group fallback under a shimmed PATH)
++# without a heavyweight full probe. It NEVER runs on the normal probe path (the
++# env var is unset) so it cannot alter production behavior.
++if [[ -n "${LLM_DEV_PROBE_SELFTEST_TIMEOUT:-}" ]]; then
++  _selftest_secs="${1:-5}"; shift || true
++  _selftest_rc=0
++  run_with_timeout "$_selftest_secs" "$@" || _selftest_rc=$?
++  echo "cli-probe-selftest: rc=${_selftest_rc} kind=${_PROBE_TIMEOUT_KIND} setsid=${_PROBE_HAS_SETSID:-0}" >&2
++  exit "$_selftest_rc"
++fi
++
+ while [[ $# -gt 0 ]]; do
+   case "$1" in
+     --output)
+       shift
+       output="${1:-}"
+       ;;
+     --manifest)
+       shift
+       manifest_file="${1:-}"
+       ;;
+     --intent)
+       shift
+       intent_file="${1:-}"
+       ;;
+     -h|--help)
+       sed -n '2,30p' "$0"
+       exit 0
+       ;;
+     *)
+       echo "cli-probe: unknown argument: $1" >&2
+       echo "usage: bash scripts/cli-probe.sh [--output FILE] [--manifest FILE] [--intent FILE]" >&2
+       exit 64
+       ;;
+   esac
+   shift || true
+ done
+ 
+ if [[ -n "$manifest_file" && ! -f "$manifest_file" ]]; then
+   echo "cli-probe: --manifest path does not exist: $manifest_file" >&2
+   exit 64
+ fi
+ 
+ if [[ -n "$intent_file" && ! -f "$intent_file" ]]; then
+   echo "cli-probe: --intent path does not exist: $intent_file" >&2
+   exit 64
+ fi
+ 
+ effective_date="${LLM_DEV_PROBE_DATE:-$(date -u +%Y-%m-%d)}"
+ if [[ -n "${LLM_DEV_PROBE_DATE:-}" ]]; then
+   if ! [[ "$LLM_DEV_PROBE_DATE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+     echo "cli-probe: invalid LLM_DEV_PROBE_DATE '$LLM_DEV_PROBE_DATE' (expected strict YYYY-MM-DD)" >&2
+     exit 64
+   fi
+   if ! python3 - "$LLM_DEV_PROBE_DATE" <<'PY' >/dev/null 2>&1
+ import sys
+ from datetime import date
+ 
+ try:
+     parsed = date.fromisoformat(sys.argv[1])
+ except ValueError:
+     sys.exit(1)
+ if parsed.isoformat() != sys.argv[1]:
+     sys.exit(1)
+ PY
+   then
+     echo "cli-probe: invalid LLM_DEV_PROBE_DATE '$LLM_DEV_PROBE_DATE' (expected strict YYYY-MM-DD)" >&2
+     exit 64
+   fi
+ fi
+ 
+ emit() {
+   if [[ -n "$output" ]]; then
+     printf "%s\n" "$*" >> "$output"
+   else
+     printf "%s\n" "$*"
+   fi
+ }
+ 
+ intent_legacy_gemini_triggers() {
+   [[ -n "$intent_file" ]] || return 0
+   python3 - "$intent_file" <<'PY'
+ import sys
+ from pathlib import Path
+ 
+ try:
+     import yaml
+ except Exception as exc:
+     print(f"cli-probe: intent-load-failed: PyYAML unavailable: {exc}", file=sys.stderr)
+     sys.exit(64)
+ 
+ path = Path(sys.argv[1])
+ try:
+     doc = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+ except Exception as exc:
+     print(f"cli-probe: intent-load-failed: {path}: {exc}", file=sys.stderr)
+     sys.exit(64)
+ 
+ triggers = set()
+ 
+ # Phase A is intentionally conservative: this advisory scan walks the
+ # entire supplied intent document and warns on any static Gemini-direct
+ # or Gemini-fallback declaration, including advisory/superseded rows.
+ # If this ever becomes gating rather than advisory, narrow the walk to
+ # active dispatch rows first.
+ def scalar_is_gemini(value):
+     return isinstance(value, str) and value.strip().lower() == "gemini"
+ 
+ def allowed_clis_contains_gemini(value):
+     if isinstance(value, list):
+         return any(scalar_is_gemini(item) for item in value)
+
+ succeeded in 0ms:
+diff --git a/scripts/_lib/route_redaction.py b/scripts/_lib/route_redaction.py
+index 466a99d6..c6cb0cde 100644
+--- a/scripts/_lib/route_redaction.py
++++ b/scripts/_lib/route_redaction.py
+@@ -1,282 +1,334 @@
+ """S2 route redaction and endpoint-origin audit helpers.
+ 
+ This module is intentionally stdlib-only so the embedded Python in the
+ shell verifiers can import it beside ``route_trust.py``. It owns the
+ detectable secret/redaction rules for route metadata without participating
+ in family cardinality or trust-tier derivation.
+ """
+ 
+ import base64
+ import binascii
+ import ipaddress
+ import json
+ import math
+ import re
++import unicodedata
+ from urllib.parse import parse_qsl, urlsplit
+ 
+ 
+ POSITIVE_REDACTION_MARKERS = frozenset({
+     "<redacted>",
+     "<redacted:env>",
+     "<redacted:secret>",
+     "<secret-redacted>",
+ })
+ 
+ SECRET_NAME_EXACT = frozenset({
+     "OPENAI_API_KEY",
+     "ANTHROPIC_API_KEY",
+     "ANTHROPIC_AUTH_TOKEN",
+     "GEMINI_API_KEY",
+     "GOOGLE_API_KEY",
+     "ZAI_API_KEY",
+     "OPENAI_BASE_URL",
+     "ANTHROPIC_BASE_URL",
+     "NEURALWATT_API_KEY",
+     "NEURALWATT_BASE_URL",
+     "PASSWORD",
+     "TOKEN",
+     "API_TOKEN",
+     "SLACK_TOKEN",
+     "REFRESH_TOKEN",
+     "SESSION_TOKEN",
+     "DB_PASSWORD",
+     "DATABASE_PASSWORD",
+     "AWS_ACCESS_KEY_ID",
+     "AWS_SECRET_ACCESS_KEY",
+     "ENCRYPTION_KEY",
+     "HMAC_KEY",
+     "PRIVATE_KEY",
+     "SIGNING_KEY",
+ })
+ 
+ SECRET_NAME_SUFFIX_RE = re.compile(
+     r"(_API_KEY|_AUTH_TOKEN|_ACCESS_TOKEN|_SECRET|_BEARER_TOKEN|"
+     r"_PASSWORD)$"
+ )
+ NON_SECRET_NAME_EXACT = frozenset({
+     "CACHE_KEY",
+     "CONTINUATION_TOKEN",
+     "CSRF_TOKEN",
+     "DEDUP_KEY",
+     "IDEMPOTENCY_KEY",
+     "NEXT_TOKEN",
+     "PAGE_TOKEN",
+     "PARTITION_KEY",
+     "PRIMARY_KEY",
+     "PUBLIC_KEY",
+     "PUBLISHABLE_KEY",
+     "ROUTING_KEY",
+     "SHARD_KEY",
+     "SORT_KEY",
+ })
+ NON_SECRET_NAME_SUFFIX_RE = re.compile(r"(_PUBLIC_KEY|_PUBLISHABLE_KEY)$")
++# RP-4 (Wave 2) zero-width / invisible-format de-obfuscation.
++#
++# A raw secret can be smuggled past a NAME-shaped detector by splicing a
++# zero-width / invisible character INTO the key so the visible glyphs still read
++# `api​key:` but the token no longer normalizes to `api_key`
++# (`api​key` != `apikey`). These code points render to nothing, so they have
++# no legitimate place in a route-profile key name, a run-state free-text field, or
++# any scanned scalar. We strip them BEFORE scanning so the de-obfuscated text
++# trips the existing detectors exactly like the un-obfuscated form. This is purely
++# additive: it can only turn a hidden secret back into a visible one — it never
++# removes a byte that a real detector would have flagged. The set is the common
++# zero-width run (ZWSP/ZWNJ/ZWJ/BOM/WORD-JOINER/soft-hyphen/…) plus every Unicode
++# `Cf` (format) code point, which covers directional-override tricks too.
++_ZERO_WIDTH_CHARS = frozenset(
++    "​‌‍⁠﻿­᠎‎‏؜"
++    "‪‫‬‭‮⁦⁧⁨⁩"
++)
++
++
++def _strip_zero_width(text):
++    """Remove zero-width / invisible-format code points from ``text``.
++
++    De-obfuscates a secret whose key name (or value) was split by an invisible
++    character (``api​key``) so the normalized form matches the detectors.
++    Any Unicode ``Cf`` (format) character is dropped in addition to the explicit
++    zero-width set, so directional-override and other invisible tricks are also
++    neutralized. Returns ``text`` unchanged when it is not a string or contains no
++    such characters (the common case, so no allocation on clean input).
++    """
++    if not isinstance(text, str) or not text:
++        return text
++    if not any(
++        ch in _ZERO_WIDTH_CHARS or unicodedata.category(ch) == "Cf" for ch in text
++    ):
++        return text
++    return "".join(
++        ch
++        for ch in text
++        if ch not in _ZERO_WIDTH_CHARS and unicodedata.category(ch) != "Cf"
++    )
++
++
+ SHA256_RE = re.compile(r"^(sha256:)?[0-9a-f]{64}$")
+ TOKEN_LABEL_RE = re.compile(r"^[a-z][a-z0-9_-]*$")
+ BEARER_RE = re.compile(
+     r"(?i)\b(?:authorization\s*:\s*)?bearer\s+[A-Za-z0-9._~+/=-]{8,}"
+ )
+ SK_RE = re.compile(r"\bsk(?:-[A-Za-z0-9_-]{8,}|_(?:live|test)_[A-Za-z0-9]{8,})\b")
+ GITHUB_RE = re.compile(r"\bgh[pousr]_[A-Za-z0-9_]{8,}\b")
+ GITLAB_RE = re.compile(r"\bglpat-[A-Za-z0-9_-]{8,}\b")
+ SLACK_RE = re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{8,}\b")
+ GOOGLE_OAUTH_RE = re.compile(r"\bya29\.[A-Za-z0-9._-]{8,}\b")
+ AWS_ACCESS_KEY_RE = re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")
+ JWT_RE = re.compile(
+     r"\b[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b"
+ )
+ HEX_TOKEN_RE = re.compile(r"^[0-9a-fA-F]{32,}$")
+ HIGH_ENTROPY_TOKEN_RE = re.compile(r"\b[A-Za-z0-9._~+/=-]{32,}\b")
+ URL_RE = re.compile(r"\b[A-Za-z][A-Za-z0-9+.-]*://[^\s'\"<>()]+")
+ EXPLICIT_SHA256_RE = re.compile(r"\bsha256:[0-9a-f]{64}\b")
+ SRI_RE = re.compile(
+     r"(?<![A-Za-z0-9+/=])(sha(?:256|384|512))-"
+     r"([A-Za-z0-9+/]+={0,2})(?![A-Za-z0-9+/=])"
+ )
+ DATA_URI_BASE64_RE = re.compile(
+     r"\bdata:(image/(?:png|jpeg|gif|webp))"
+     r"(?:;[A-Za-z0-9.+-]+=[A-Za-z0-9.+-]+)*;base64,"
+     r"([A-Za-z0-9+/=]+)",
+     re.IGNORECASE,
+ )
+ FULL_INDEX_RE = re.compile(
+     r"(?m)^index [0-9a-f]{40,64}\.\.[0-9a-f]{40,64}(?: [0-7]{6})?$"
+ )
+ ENV_ASSIGN_RE = re.compile(
+     r"\b([A-Z][A-Z0-9_]*(?:KEY(?:_ID)?|TOKEN|SECRET|PASSWORD|BASE_URL))\b"
+     r"\s*[:=]\s*([^\s,;]+)"
+ )
+ 
+ SECRET_QUERY_KEYS = frozenset({
+     "api_key",
+     "apikey",
+     "key",
+     "token",
+     "access_token",
+     "auth",
+     "authorization",
+     "signature",
+     "sig",
+     "secret",
+     "client_secret",
+     "bearer",
+ })
+ 
+ # RP-4 route-PROFILE hygiene: profile-shaped secret-bearing key names.
+ #
+ # `is_secret_key` / SECRET_NAME_* are tuned for ENV-var-name shapes
+ # (`*_API_KEY`, `ANTHROPIC_AUTH_TOKEN`) found in command-env / config
+ # snapshots. Route PROFILES (`.llm-dev/routes.yaml`) are hand-written operator
+ # YAML where a smuggled credential is more likely keyed by a lowercase,
+ # config-style name (`api_key:`, `bearer:`, `apiKey:`). Those names are NOT
+ # caught by `is_secret_key` (deliberately — they are too generic for the
+ # structured env/config scan), so the profile-text scan adds them here. This is
+ # additive: it never relaxes the general scanner or the ENV-var-name rules.
+ PROFILE_SECRET_KEY_NAMES = frozenset({
+     "access_token",
+     "api_key",
+     "apikey",
+     "auth",
+     "auth_token",
+     "authorization",
+     "bearer",
+     "bearer_token",
+     "client_secret",
+     "credential",
+     "id_token",
+     "password",
+     "passwd",
+     "private_key",
+     "refresh_token",
+     "secret",
+     "secret_key",
+     "session_token",
+     "signature",
+     "token",
+ })
+ # Profile values that are credential *references*, not raw secrets, and so are
+ # allowed after a secret-bearing key: env indirections (`{env:NAME}` /
+ # `$ENV{NAME}` / `${NAME}`) and the structured redaction markers. A
+ # secret-store URI ref (`vault://...`, `aws-secretsmanager://...`) is allowed by
+ # the URL scanner already (no embedded credential), so it is not special-cased
+ # here.
+ PROFILE_ENV_REF_RE = re.compile(
+     r"^(?:\{env:[A-Z][A-Z0-9_]*\}|\$ENV\{[A-Z][A-Z0-9_]*\}|\$\{[A-Z][A-Z0-9_]*\}|\$[A-Z][A-Z0-9_]*)$"
+ )
+ # Separators that ``_is_profile_secret_key`` folds to ``_`` when normalizing a key
+ # name, and the corresponding regex character class for the key token. These two
+ # constants are the single source of truth that keeps PROFILE_KV_RE's key capture
+ # and the normalizer's domain in lock-step: the regex captures EXACTLY the
+ # characters the normalizer is prepared to fold, so no key-name formatting (bare,
+ # quoted, hyphenated, dotted, or any mix) can be captured as a different token than
+ # the one the normalizer matches. ``-`` is placed last in the class so it is a
+ # literal, not a range.
+ PROFILE_KEY_NORMALIZE_SEPARATORS = ("-", ".")
+ PROFILE_KEY_TOKEN_CHARS = r"A-Za-z0-9_.-"
+ _PROFILE_KEY_TOKEN = r"[A-Za-z_][" + PROFILE_KEY_TOKEN_CHARS + r"]*"
+ # A `key: value` / `key = value` line in route-profile YAML/text. The key is the
+ # FULL key token before the delimiter (so list-dash and indentation are tolerated),
+ # the value is the remainder with surrounding quotes stripped by the caller.
+ #
+ # KEY-TOKEN DOMAIN (class fix, RP-4 D.4 r2): the captured key token spans the SAME
+ # character class (`_PROFILE_KEY_TOKEN` over `PROFILE_KEY_TOKEN_CHARS`) that
+ # `_is_profile_secret_key` normalizes over — letters, digits, `_`, `-`, `.` — and
+ # the FULL token is captured (never truncated at a `-`/`.`). This closes the whole
+ # class of hyphenated/dotted-alias bypasses (`api-key:`, `api.key:`, quoted
+ # `"api-key":` / `'api-key':`, comment-smuggled `# api-key:`) in ONE fix rather
+ # than chasing individual variants: each parses to the full token (`api-key` /
+ # `api.key`), which the normalizer folds to `api_key` and flags identically to the
+ # bare `api_key:` form. The earlier `[A-Za-z0-9_]`-only capture truncated
+ # `api-key` at the hyphen (the leading boundary even consumed the `-`), yielding a
+ # non-secret trailing `key` token — the regex and normalizer disagreed; now they
+ # agree by construction. `-` is removed from the leading boundary so a hyphenated
+ # key is never split.
+ #
+ # QUOTED keys are matched as well as bare ones: `"api_key": v` / `'api-key': v`
+ # (and the comment-smuggled `# "api_key": v` variant, since the leading boundary
+ # tolerates the `#`-comment prefix's whitespace) are captured exactly like the
+ # bare form. The captured group is always the unquoted key token, so
+ # `_is_profile_secret_key` and the diagnostic see the same key name regardless of
+ # quoting. The closing quote is anchored to the opening quote via a backreference
+ # so a half-quoted shape never swallows the delimiter.
++# LEADING BOUNDARY (RP-4 Wave 2, no-space comment-key residual): the boundary
++# class includes `#` so a secret-bearing key glued directly to a comment marker
++# with NO separating space — `#api_key: <literal>` — is captured exactly like the
++# space-separated `# api_key: <literal>` form (whose leading space already
++# satisfied `[\s]`). This closes the no-space comment-key bypass (Wave-1 redaction
++# only matched the spaced variant). It does NOT create a false positive on a
++# secret-store URI fragment (`vault://…#api_key`): the fragment token has no
++# trailing `:`/`=` + value, so the `\s*[:=]\s*(\S.*?)` tail never matches and the
++# ref stays clean.
+ PROFILE_KV_RE = re.compile(
+-    r"(?:^|[\s,{[])"
++    r"(?:^|[\s,{[#])"
+     r"(?:"
+     r"([\"'])(" + _PROFILE_KEY_TOKEN + r")\1"  # quoted key: "api-key" / 'api.key'
+     r"|"
+     r"(" + _PROFILE_KEY_TOKEN + r")"           # bare key token (incl. -/.)
+     r")"
+     r"\s*[:=]\s*(\S.*?)\s*$"
+ )
+ # Group indices for PROFILE_KV_RE: 1=opening quote (or None), 2=quoted key name,
+ # 3=bare key name, 4=value. Exactly one of group 2 / group 3 is populated.
+ _PROFILE_KV_QUOTED_KEY_GROUP = 2
+ _PROFILE_KV_BARE_KEY_GROUP = 3
+ _PROFILE_KV_VALUE_GROUP = 4
+ 
+ ENDPOINT_FIELD_NAMES = frozenset({
+     "endpoint_origin",
+     "endpoint_url",
+     "base_url",
+     "openai_base_url",
+     "anthropic_base_url",
+ })
+ ENDPOINT_FIELD_SUFFIXES = ("_base_url", "_endpoint_url")
+ S2_METADATA_FIELDS = (
+     "command_env_redacted",
+     "provider_config_redacted",
+     "endpoint_origin_redacted",
+     "endpoint_origin_hash",
+     "endpoint_origin_label",
+     "endpoint_origin_public",
+     "endpoint_origin_public_url",
+ )
+ INTERNAL_HOST_SUFFIXES = (
+     ".localhost",
+     ".local",
+     ".internal",
+     ".corp",
+     ".lan",
+     ".svc",
+ )
+ INTERNAL_HOST_LABELS = frozenset({
+     "localhost",
+     "internal",
+ })
+ COARSE_LABEL_FORBIDDEN_TOKENS = frozenset({
+     "tenant",
+     "customer",
+     "client",
+     "account",
+     "workspace",
+     "internal",
+     "localhost",
+ })
+ AWS_REGION_RE = re.compile(
+     r"(?:^|[-_])(?:us-gov|us|eu|ap|sa|ca|af|me|il|mx)-[a-z]+-\d(?:$|[-_])"
+ )
+ PRIVATE_LABEL_RE = re.compile(
+     r"(?:^|[-_])(?:127|10|192[-_]168|172[-_](?:1[6-9]|2[0-9]|3[01]))(?:$|[-_])"
+ )
+ BENIGN_FILE_TOKEN_PARTS = frozenset({
+     "adversarial",
+     "alignment",
+     "artifact",
+     "board",
+     "capture",
+     "codex",
+     "contract",
+     "dispatch",
+     "fixture",
+     "framework",
+     "happy",
+     "lifecycle",
+     "manifest",
+     "model",
+     "receipt",
+     "redaction",
+     "review",
+     "routing",
+     "strict",
+     "transcript",
+     "verifier",
+ })
+@@ -853,210 +905,229 @@ def _walk(value, path, key=None, depth=0):
+             child_path = f"{path}.{key}" if path else str(key)
+             if depth + 1 > MAX_WALK_DEPTH:
+                 yield child_path, key, _DEPTH_LIMIT
+             else:
+                 yield from _walk(child, child_path, key, depth + 1)
+     elif isinstance(value, list):
+         for idx, child in enumerate(value):
+             child_path = f"{path}[{idx}]"
+             if depth + 1 > MAX_WALK_DEPTH:
+                 yield child_path, None, _DEPTH_LIMIT
+             else:
+                 yield from _walk(child, child_path, None, depth + 1)
+ 
+ 
+ def _strings_for_scan(value):
+     if isinstance(value, str):
+         return [value]
+     if isinstance(value, bytes):
+         strings = []
+         try:
+             strings.append(value.decode("utf-8"))
+         except UnicodeDecodeError:
+             pass
+         if value:
+             strings.append(base64.b64encode(value).decode("ascii"))
+         return strings
+     return []
+ 
+ 
+ def validate_structured_redaction(value, label):
+     """Validate a parsed env/config snapshot or redacted command payload."""
+     problems = []
+     for path, key, child in _walk(value, label):
+         if child is _DEPTH_LIMIT:
+             problems.append(
+                 f"secret-redaction: structured redaction depth exceeded at {path}"
+             )
+             continue
+         if key is not None and is_secret_key(key):
+             if not is_redaction_marker(child):
+                 problems.append(
+                     f"secret-redaction: unredacted secret key {key!r} at {path}; "
+                     "expected explicit redaction marker"
+                 )
+             continue
+         if key is not None and _is_endpoint_field(key):
+             if is_redaction_marker(child):
+                 continue
+             if isinstance(child, str) and URL_RE.search(child):
+                 problems.append(
+                     f"endpoint-origin: unredacted raw endpoint field {path}"
+                 )
+             elif child not in (None, ""):
+                 problems.append(
+                     f"endpoint-origin: unredacted endpoint-origin value at {path}"
+                 )
+         for text in _strings_for_scan(child):
+             embedded = _embedded_json_value(text)
+             if embedded is not None:
+                 problems.extend(
+                     validate_structured_redaction(embedded, f"{path}<json>")
+                 )
+             problem = _secret_shape_problem(
+                 text,
+                 context_key=key,
+                 suppress_high_entropy=_field_claims_model_identifier_shape(path, key, text, label),
+             )
+             if problem:
+                 diagnostic = "secret-bearing-url" if "secret-bearing-url" in problem else problem
+                 problems.append(
+                     f"secret-redaction: unredacted {diagnostic} at {path}"
+                 )
+                 break
+     return problems
+ 
+ 
+ def scan_text_for_secrets(text, label, context_key=None, suppress_high_entropy=False):
+     problems = []
+     if not isinstance(text, str) or not text:
+         return problems
++    # RP-4 (Wave 2): de-obfuscate zero-width / invisible-format smuggling BEFORE
++    # scanning so a secret whose key/value was split by an invisible character
++    # (`api​key=…`) is scanned in its visible-glyph form and trips the detectors
++    # exactly like the un-obfuscated bytes. Additive: stripping invisible
++    # code points can only reveal a hidden secret, never mask a real one. This
++    # covers the C1 Gate-3 run-state serialized-bytes scan (run_state_store calls
++    # this function READ-ONLY), so a zero-width comment-key residual smuggled into
++    # a run-state snapshot is caught too.
++    text = _strip_zero_width(text)
+     for match in ENV_ASSIGN_RE.finditer(text):
+         name = match.group(1)
+         value = match.group(2).strip().strip("'\"")
+         if is_secret_key(name) and not is_redaction_marker(value):
+             problems.append(
+                 f"secret-redaction: unredacted secret key {name!r} in {label}"
+             )
+     for match in URL_RE.finditer(text):
+         problem = _url_secret_problem(match.group(0))
+         if problem:
+             diagnostic = "secret-bearing-url" if "secret-bearing-url" in problem else problem
+             problems.append(
+                 f"secret-redaction: unredacted {diagnostic} in {label}"
+             )
+     for regex, diagnostic in (
+         (BEARER_RE, "bearer token"),
+         (SK_RE, "sk-token"),
+         (GITHUB_RE, "github token"),
+         (GITLAB_RE, "gitlab token"),
+         (SLACK_RE, "slack token"),
+         (GOOGLE_OAUTH_RE, "google oauth token"),
+         (AWS_ACCESS_KEY_RE, "aws access key"),
+         (JWT_RE, "jwt"),
+     ):
+         if regex.search(text):
+             problems.append(f"secret-redaction: unredacted {diagnostic} in {label}")
+     sanitized = _without_benign_high_entropy_segments(text, context_key=context_key)
+     if not suppress_high_entropy:
+         for match in HIGH_ENTROPY_TOKEN_RE.finditer(sanitized):
+             token = match.group(0)
+             if _looks_like_benign_file_token(token):
+                 continue
+             # #108: repo-relative file paths and bare git SHAs / 64-hex digests
+             # in attested-route free-text evidence are benign shapes, not
+             # secrets. Bounded so a secret blob glued onto a path prefix still
+             # trips _path_segment_has_secret_run below.
+             if _looks_like_repo_relative_path(token):
+                 continue
+             if _looks_like_bare_git_sha(token):
+                 continue
+             if _looks_like_safe_digest(token, allow_bare=True):
+                 continue
+             hex_problem = _high_entropy_problem(token, allow_bare_digest=True)
+             if hex_problem:
+                 problems.append(f"secret-redaction: unredacted high-entropy token in {label}")
+                 break
+             threshold = 4.0 if len(token) >= 40 else 4.2
+             if _entropy(token) >= threshold:
+                 problems.append(f"secret-redaction: unredacted high-entropy token in {label}")
+                 break
++    # RP-4 (Wave 2) Board-A/D residual: a secret-bearing comment-key literal —
++    # `#api_key: <literal>` (no-space comment-key) or its zero-width-obfuscated
++    # sibling — whose value is too short / low-entropy to trip the shape or
++    # high-entropy passes above. Reusing the shared KV-literal scan here means the
++    # run-state (run_state_store Gate-3 serialized scan) and capability-cache
++    # hygiene paths catch this residual, not only the route-profile scan. Additive:
++    # env-refs, redaction markers and non-secret look-alike keys stay clean.
++    problems.extend(
++        _scan_secret_key_literals(text, label, diagnostic="unredacted")
++    )
+     return problems
+ 
+ 
+ def _status_markers_for_stream(text):
+     markers = []
+     checks = (
+         ("429", r"(?i)(^|[^0-9])429([^0-9]|$)|too many requests|rate.?limit|quota.?exceeded|RESOURCE_EXHAUSTED"),
+         ("401/403", r"(?i)\b(401|403|unauthori[sz]ed|forbidden|invalid api key|authentication failed|permission denied)\b"),
+         ("404", r"(?i)\b(404|not found|model not found|unknown model)\b"),
+         ("5xx", r"(?i)\b(500|501|502|503|504|server error|bad gateway|service unavailable|gateway timeout|internal error)\b"),
+         ("timeout", r"(?i)\b(timed out|timeout|deadline exceeded|etimedout|context deadline)\b"),
+     )
+     for label, pattern in checks:
+         if re.search(pattern, text):
+             markers.append(label)
+     return markers
+ 
+ 
+ def _safe_route_stream_summary(text):
+     markers = _status_markers_for_stream(text)
+     lines = ["[redacted route stderr: secret-like content removed]"]
+     if markers:
+         lines.append("signals: " + ", ".join(markers))
+     return "\n".join(lines) + "\n"
+ 
+ 
+ def sanitize_text_for_route_stream(text, label="route stderr"):
+     """Return a persisted route stream that passes the strict redaction scan.
+ 
+     The wrapper can inspect raw child stderr transiently for classification,
+     but route records must not bind to raw secret-like streams. This helper
+     redacts known secret/token shapes and high-entropy tokens, then asks the
+     existing detector to prove the persisted text is clean. If the proof fails,
+     it falls back to a short status-marker summary.
+     """
+     if not isinstance(text, str) or not text:
+         return ""
+     sanitized = text.replace("\r", "")
+ 
+     def redact_env(match):
+         name = match.group(1)
+         if is_secret_key(name):
+             return f"{name}=<redacted:secret>"
+         return match.group(0)
+ 
+     def redact_url(match):
+         value = match.group(0)
+         if _url_secret_problem(value):
+             return "<redacted:url>"
+         return value
+ 
+     sanitized = ENV_ASSIGN_RE.sub(redact_env, sanitized)
+     sanitized = URL_RE.sub(redact_url, sanitized)
+     sanitized = BEARER_RE.sub("Bearer <redacted:secret>", sanitized)
+     for regex, replacement in (
+         (SK_RE, "<redacted:secret>"),
+         (GITHUB_RE, "<redacted:secret>"),
+         (GITLAB_RE, "<redacted:secret>"),
+         (SLACK_RE, "<redacted:secret>"),
+         (GOOGLE_OAUTH_RE, "<redacted:secret>"),
+         (AWS_ACCESS_KEY_RE, "<redacted:secret>"),
+         (JWT_RE, "<redacted:secret>"),
+     ):
+         sanitized = regex.sub(replacement, sanitized)
+ 
+     def redact_high_entropy(match):
+         token = match.group(0)
+         if _looks_like_benign_file_token(token):
+             return token
+         if _looks_like_safe_digest(token, allow_bare=True):
+             return token
+         if _high_entropy_problem(token, allow_bare_digest=True):
+             return "<redacted:secret>"
+         threshold = 4.0 if len(token) >= 40 else 4.2
+         if _entropy(token) >= threshold:
+             return "<redacted:secret>"
+         return token
+ 
+     sanitized = HIGH_ENTROPY_TOKEN_RE.sub(redact_high_entropy, sanitized)
+     if not scan_text_for_secrets(sanitized, label):
+@@ -1319,264 +1390,298 @@ def validate_record_redaction(record, label="record", route_trust=None):
+         validate_endpoint_origin(
+             record,
+             require_audit=route_requires_endpoint_audit(route_trust),
+             label=label,
+         )
+     )
+     endpoint_audit_asserted = (
+         record.get("endpoint_origin_redacted") is True
+         or record.get("endpoint_origin_public") is True
+     )
+     row_secret_scan_in_scope = record_requires_file_scan(record, route_trust)
+     # Catch raw endpoint/base-url fields accidentally added to result rows.
+     for path, key, child in _walk(record, label):
+         if child is _DEPTH_LIMIT:
+             problems.append(
+                 f"secret-redaction: structured redaction depth exceeded at {path}"
+             )
+             continue
+         endpoint_metadata_field = key in ENDPOINT_AUDIT_SKIP_FIELDS
+         if not endpoint_metadata_field and key is not None and _is_endpoint_field(key):
+             if is_redaction_marker(child):
+                 continue
+             if isinstance(child, str) and URL_RE.search(child):
+                 problems.append(
+                     f"endpoint-origin: unredacted raw endpoint field {path}"
+                 )
+         if endpoint_audit_asserted and not endpoint_metadata_field:
+             for text in _strings_for_scan(child):
+                 for match in URL_RE.finditer(text):
+                     if _url_looks_like_raw_endpoint_leak(match.group(0)):
+                         problems.append(
+                             f"endpoint-origin: unredacted raw endpoint at {path}"
+                         )
+                         break
+         if row_secret_scan_in_scope and not _skip_record_scalar_secret_scan(path, key, label):
+             if _record_field_claims_safe_hash(key, child):
+                 continue
+             if key is not None and is_secret_key(key):
+                 if not is_redaction_marker(child):
+                     problems.append(
+                         f"secret-redaction: unredacted secret key {key!r} at {path}; "
+                         "expected explicit redaction marker"
+                     )
+                 continue
+             suppress_high_entropy = (
+                 _record_field_claims_path_shape(key, child)
+                 or _record_field_claims_identifier_shape(path, key, child, label)
+                 or _field_claims_model_identifier_shape(path, key, child, label)
+             )
+             for text in _strings_for_scan(child):
+                 problems.extend(
+                     _record_scalar_secret_problems(
+                         text,
+                         path,
+                         suppress_high_entropy=suppress_high_entropy,
+                     )
+                 )
+     return problems
+ 
+ 
+ def _is_profile_secret_key(key):
+     """True if a route-profile key name implies a credential value.
+ 
+     Combines the profile-shaped lowercase config names (PROFILE_SECRET_KEY_NAMES)
+     with the existing ENV-var-name classifier so e.g. ``NEURALWATT_API_KEY`` keyed
+     inline still trips. Non-secret look-alikes (``public_key``, ``cache_key``,
+     ``routing_key``, ``primary_key``) are excluded via the shared NON_SECRET sets.
+ 
+     NORMALIZATION DOMAIN (must stay in lock-step with ``PROFILE_KV_RE``'s key
+     capture, see ``PROFILE_KEY_NORMALIZE_SEPARATORS`` / ``PROFILE_KEY_TOKEN_CHARS``):
+     case-folds and treats ``-`` and ``.`` as separators equivalent to ``_``, so
+     ``api-key``, ``api.key`` and ``api_key`` all normalize to ``api_key`` and match
+     identically. The root cause of the earlier round-2 bypass was that the regex's
+     key class and this normalizer disagreed (the regex captured a narrower
+     character class than the normalizer folded over), so a hyphenated/dotted alias
+     parsed to a different — non-secret — trailing token. They are now derived from
+     the same separator/character-class constants.
+     """
+     if not isinstance(key, str):
+         return False
+-    normalized = key.strip().lower()
++    # RP-4 (Wave 2) defense-in-depth: strip any residual zero-width / invisible
++    # character spliced INTO the key (`api​key`) before normalizing, so the
++    # de-obfuscated token folds to its real secret name even if a caller passes a
++    # key that was not pre-stripped by scan_route_profile. Belt-and-suspenders with
++    # the line-level _strip_zero_width in the profile scan.
++    normalized = _strip_zero_width(key).strip().lower()
+     for separator in PROFILE_KEY_NORMALIZE_SEPARATORS:
+         normalized = normalized.replace(separator, "_")
+     upper = normalized.upper()
+     if upper in NON_SECRET_NAME_EXACT or NON_SECRET_NAME_SUFFIX_RE.search(upper):
+         return False
+     if normalized in PROFILE_SECRET_KEY_NAMES:
+         return True
+     return is_secret_key(normalized)
+ 
+ 
+ def _profile_flow_scalar(value):
+     """Trim a captured value to its own scalar when it sits inside a flow mapping.
+ 
+     The per-line scan-all (see ``scan_route_profile`` Pass 1) re-parses every
+     ``key:value`` pair, including those inside YAML flow mappings
+     (``{ api_key: {env:NAME} }``). The value the regex captures for such an inner
+     pair runs to end-of-line and therefore drags in the flow-mapping tail — the
+     closing ``}``/``]`` and any sibling pairs after a ``,``
+     (``"{env:NAME}" }`` / ``${A}, api_key: …``). Left untrimmed this would make a
+     legitimate flow-mapping env-ref look like a raw literal (false positive).
+ 
+     Return the value up to the first TOP-LEVEL flow delimiter (``,`` ``}`` ``]``),
+     honoring ``{}``/``[]`` nesting opened *inside* the value so an env-ref's own
+     braces (``{env:NAME}``) are kept whole, and skipping delimiters inside a quoted
+     scalar. A plain (non-flow) value with no top-level flow delimiter is returned
+     unchanged. Trimming can only SHORTEN the value, so it never unflags a raw
+     literal — a secret before a top-level ``,``/``}`` is still a raw literal — it
+     only strips flow punctuation so an allowed env-ref is recognized.
+     """
+     if not isinstance(value, str):
+         return value
+     depth = 0
+     quote = None
+     out = []
+     for ch in value:
+         if quote is not None:
+             out.append(ch)
+             if ch == quote:
+                 quote = None
+             continue
+         if ch in ("'", '"'):
+             quote = ch
+             out.append(ch)
+             continue
+         if ch in "{[":
+             depth += 1
+             out.append(ch)
+             continue
+         if ch in "}]":
+             if depth == 0:
+                 break
+             depth -= 1
+             out.append(ch)
+             continue
+         if ch == "," and depth == 0:
+             break
+         out.append(ch)
+     return "".join(out)
+ 
+ 
+ def _profile_value_is_credential_ref(value):
+     """True if a profile value is an allowed credential *reference*, not a secret.
+ 
+     Allowed: env indirections (``{env:NAME}`` / ``$ENV{NAME}`` / ``${NAME}`` /
+     ``$NAME``) and the structured redaction markers. Everything else keyed by a
+     secret-bearing name is treated as a raw secret literal and fails closed.
+     """
+     if not isinstance(value, str):
+         return False
+     stripped = value.strip().strip("'\"")
+     if not stripped:
+         return False
+     if is_redaction_marker(stripped):
+         return True
+     return PROFILE_ENV_REF_RE.match(stripped) is not None
+ 
+ 
++def _scan_secret_key_literals(text, label, diagnostic):
++    """Flag a secret-bearing ``key: <raw-literal>`` pair in arbitrary text.
++
++    RP-4 (Wave 2): shared per-line KV-literal scan, extracted from the profile
++    Pass-1 loop so the SAME comment-key / secret-key-literal detection covers both
++    route-PROFILE text AND the run-state / capability-cache serialized-bytes scan
++    (``scan_text_for_secrets``). This is what catches the ``#api_key: <literal>``
++    no-space comment-key residual and its zero-width-obfuscated sibling even when
++    the literal value is too short / low-entropy to trip the shape/high-entropy
++    scanners on its own — the exact Board-A run-state residual RP-4 must block.
++
++    It reuses the frozen profile machinery unchanged: the ``PROFILE_KV_RE`` scan
++    (whose leading boundary now includes ``#`` for the no-space comment-key), the
++    zero-width strip, the scan-all-pairs line loop, the flow-mapping scalar trim,
++    the inline-comment trim, ``_is_profile_secret_key`` (which folds
++    ``-``/``.``/zero-width and case), and the env-ref / redaction-marker allowance.
++    So a legitimate ``api_key: {env:NAME}`` / ``api_key: <redacted:secret>`` /
++    non-secret look-alike key (``cache_key``/``public_key``/``routing_key``) never
++    false-positives, while a raw literal after a secret-bearing key fails closed.
++    Additive: it only ADDS findings the shape/URL/entropy passes miss; it never
++    suppresses an existing finding.
++
++    ``diagnostic`` selects the message prefix so a run-state/cache finding reads in
++    the caller's terms rather than "route-profile".
++    """
++    problems = []
++    if not isinstance(text, str) or not text:
++        return problems
++    for lineno, raw_line in enumerate(text.splitlines(), start=1):
++        line = _strip_zero_width(raw_line.rstrip("\n"))
++        pos = 0
++        line_len = len(line)
++        while pos <= line_len:
++            match = PROFILE_KV_RE.search(line, pos)
++            if not match:
++                break
++            quoted = match.group(_PROFILE_KV_QUOTED_KEY_GROUP)
++            key = quoted or match.group(_PROFILE_KV_BARE_KEY_GROUP)
++            value = match.group(_PROFILE_KV_VALUE_GROUP)
++            if quoted is not None:
++                key_end = match.end(_PROFILE_KV_QUOTED_KEY_GROUP)
++            else:
++                key_end = match.end(_PROFILE_KV_BARE_KEY_GROUP)
++            pos = max(key_end, match.start() + 1)
++            value = _profile_flow_scalar(value)
++            comment = re.search(r"\s+#", value)
++            if comment:
++                value = value[: comment.start()]
++            if _is_profile_secret_key(key) and not _profile_value_is_credential_ref(value):
++                stripped_value = value.strip().strip("'\"")
++                if stripped_value and not is_redaction_marker(stripped_value):
++                    problems.append(
++                        f"secret-redaction: {diagnostic} secret-bearing key {key!r} "
++                        f"carries a raw literal value (line {lineno}) in {label}; "
++                        "use an env-ref ({env:NAME}) or secret-store reference"
++                    )
++    return problems
++
++
+ def scan_route_profile(routes_yaml_text, label="route profile", mode="strict"):
+     """RP-4: flag raw secrets / secret-bearing endpoints in route-PROFILE text.
+ 
+     Operates on the *raw text* of a route profile (``.llm-dev/routes.yaml`` or a
+     route-profile artifact) so smuggled credentials are caught even in YAML
+     comments or otherwise-unparsed lines that the structured
+     ``verify-route-profile.py`` walk never reaches. Layered ON TOP of the general
+     scanner — it inherits, and never weakens, the #108 path/SHA exemptions and the
+     token/URL/high-entropy detection in ``scan_text_for_secrets``.
+ 
+     Flagged (hygiene FAIL / must be redacted before commit):
+       * raw API keys / tokens by shape — ``sk-…``, ``ghp_…``, ``glpat-…``,
+         ``xox?-…``, ``ya29.…``, AWS access keys, JWTs, bearer headers,
+         high-entropy blobs (via ``scan_text_for_secrets``).
+       * a profile-shaped secret-bearing key (``api_key:``, ``bearer:``,
+         ``token:``, ``password:``, …) carrying a raw literal value — even when the
+         value is too short / low-entropy to trip the shape scanners on its own.
+       * secret-bearing endpoint URLs — credentials in userinfo
+         (``https://user:pass@host``) or query string (``…?api_key=…``).
+ 
+     Allowed (no false positive):
+       * env-refs (``{env:NEURALWATT_API_KEY}`` / ``$ENV{NAME}`` / ``${NAME}``)
+         and redaction markers as credential-key values.
+       * public ``https`` URLs with no embedded credential.
+       * long legitimate nested repo paths and bare git SHAs (inherited #108).
+ 
+     PROFILE-ONLY: this scans declarative route-profile text. It does NOT touch
+     capability-cache or run-state hygiene (RP-2 + C1, Wave 2). ``mode`` is accepted
+     for caller symmetry; only ``"strict"`` is defined today (any other value is
+     treated as strict — this scan never silently downgrades).
+     """
+     problems = []
+     if not isinstance(routes_yaml_text, str) or not routes_yaml_text:
+         return problems
+     if mode not in ("strict",):
+         # Defensive: an unknown mode must not weaken hygiene — fall through to the
+         # strict scan rather than skip it.
+         mode = "strict"
+ 
+     # Pass 1: profile-shaped secret-key literals.
+     #
+     # SCAN-ALL-MATCHES (D.4 r3, codex Board-D round-3 class fix): a line may carry
+     # MORE THAN ONE `key:value` pair — a later secret-bearing key can hide behind a
+     # non-secret one in an inline YAML comment (`description: clean # api_key: …`), a
+     # comment-only line (`# operator note: api_key: …`), or a flow mapping
+     # (`refs: { api_key: … }`). The earlier single ``PROFILE_KV_RE.search(line)``
+     # examined ONLY the first pair, so the first key's value swallowed the rest of
+     # the line (it is EOL-anchored) and any shadowed `api_key:` literal was never
+     # checked — a whole line-shadowing bypass class. We now evaluate EVERY pair on
+     # the line: re-search from just past each matched KEY (not past its value), so a
+     # pair embedded inside a prior pair's value is re-parsed and tested in turn.
+     #
+     # The value-capture regex is left UNCHANGED (frozen semantics): the first pair on
+     # a line still captures its full to-EOL value exactly as before, so env-refs,
+     # spaced values, and URLs are unaffected. Extra pairs surfaced by the re-scan are
+     # gated by ``_is_profile_secret_key`` just like the first, so non-secret
+     # fragments (`https://…` re-parsing `https:` as a "key", `env:` inside
+     # `{env:NAME}`) never false-positive. A secret-key token that is NOT preceded by
+     # a match boundary (e.g. `…#api_key` glued to a URL with no separating space) is
+     # not re-parsed as a key, so legitimate secret-store refs stay clean.
+-    for lineno, raw_line in enumerate(routes_yaml_text.splitlines(), start=1):
+-        line = raw_line.rstrip("\n")
+-        pos = 0
+-        line_len = len(line)
+-        while pos <= line_len:
+-            match = PROFILE_KV_RE.search(line, pos)
+-            if not match:
+-                break
+-            quoted = match.group(_PROFILE_KV_QUOTED_KEY_GROUP)
+-            key = quoted or match.group(_PROFILE_KV_BARE_KEY_GROUP)
+-            value = match.group(_PROFILE_KV_VALUE_GROUP)
+-            # Advance the scan cursor to just past THIS pair's key (never past its
+-            # value) so a shadowed `key:value` inside the value is re-examined next
+-            # iteration. Guard with +1 so a zero-width / boundary match always makes
+-            # forward progress and the loop terminates.
+-            if quoted is not None:
+-                key_end = match.end(_PROFILE_KV_QUOTED_KEY_GROUP)
+-            else:
+-                key_end = match.end(_PROFILE_KV_BARE_KEY_GROUP)
+-            pos = max(key_end, match.start() + 1)
+-            # When this pair sits inside a YAML flow mapping, the captured value
+-            # drags in the flow tail (closing `}`/`]` and sibling pairs after `,`).
+-            # Trim to this pair's own scalar so a flow-mapping env-ref is recognized
+-            # as a credential ref (no false positive) while a raw flow literal still
+-            # reads as a raw literal. No-op for plain to-EOL values.
+-            value = _profile_flow_scalar(value)
+-            # Trim a trailing inline YAML comment from the value when it is clearly a
+-            # comment (space + '#'); keep '#' that is part of a token (e.g. URL
+-            # fragment / secret-store ref) so we never under-scan.
+-            comment = re.search(r"\s+#", value)
+-            if comment:
+-                value = value[: comment.start()]
+-            if _is_profile_secret_key(key) and not _profile_value_is_credential_ref(value):
+-                stripped_value = value.strip().strip("'\"")
+-                if stripped_value and not is_redaction_marker(stripped_value):
+-                    problems.append(
+-                        f"secret-redaction: route-profile secret-bearing key {key!r} "
+-                        f"carries a raw literal value (line {lineno}) in {label}; "
+-                        "use an env-ref ({env:NAME}) or secret-store reference"
+-                    )
++    # De-obfuscation (zero-width strip), the scan-all-pairs line loop, the flow /
++    # inline-comment trims, and the secret-key / env-ref gating all live in the
++    # shared _scan_secret_key_literals helper (RP-4 Wave 2), so route-profile and
++    # the run-state/cache serialized scan use ONE source of truth for the
++    # comment-key / secret-key-literal residual. Frozen semantics are preserved:
++    # the value capture is still to-EOL, extra pairs are re-scanned from just past
++    # each key, and non-secret / env-ref / redaction-marker values stay clean.
++    problems.extend(
++        _scan_secret_key_literals(routes_yaml_text, label, diagnostic="route-profile")
++    )
+ 
+     # Pass 2: the general shape/URL/high-entropy scan over the whole profile text.
+     # This is the sole-writer #108 scanner — it already exempts repo-relative
+     # paths, bare git SHAs and safe digests, and flags secret-bearing URLs.
+     problems.extend(scan_text_for_secrets(routes_yaml_text, label))
+     return problems
+
+exec
+/bin/zsh -lc 'rg -n "PROFILE_KV_RE|_strip_zero_width|_scan_secret_key_literals|scan_text_for_secrets|scan_route_profile|validate_structured_redaction|setsid|timeout|kill -TERM|kill -KILL" scripts/_lib/route_redaction.py scripts/cli-probe.sh examples/v2-wave2-rp4-*.py' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+examples/v2-wave2-rp4-eh3-depth-audit-fixture.py:59:    return bool(rr.scan_text_for_secrets(text, "eh3", context_key=context_key))
+scripts/_lib/route_redaction.py:93:def _strip_zero_width(text):
+scripts/_lib/route_redaction.py:210:# constants are the single source of truth that keeps PROFILE_KV_RE's key capture
+scripts/_lib/route_redaction.py:253:PROFILE_KV_RE = re.compile(
+scripts/_lib/route_redaction.py:262:# Group indices for PROFILE_KV_RE: 1=opening quote (or None), 2=quoted key name,
+scripts/_lib/route_redaction.py:934:def validate_structured_redaction(value, label):
+scripts/_lib/route_redaction.py:965:                    validate_structured_redaction(embedded, f"{path}<json>")
+scripts/_lib/route_redaction.py:981:def scan_text_for_secrets(text, label, context_key=None, suppress_high_entropy=False):
+scripts/_lib/route_redaction.py:993:    text = _strip_zero_width(text)
+scripts/_lib/route_redaction.py:1052:        _scan_secret_key_literals(text, label, diagnostic="unredacted")
+scripts/_lib/route_redaction.py:1063:        ("5xx", r"(?i)\b(500|501|502|503|504|server error|bad gateway|service unavailable|gateway timeout|internal error)\b"),
+scripts/_lib/route_redaction.py:1064:        ("timeout", r"(?i)\b(timed out|timeout|deadline exceeded|etimedout|context deadline)\b"),
+scripts/_lib/route_redaction.py:1133:    if not scan_text_for_secrets(sanitized, label):
+scripts/_lib/route_redaction.py:1137:    if scan_text_for_secrets(summary, label):
+scripts/_lib/route_redaction.py:1323:    for problem in scan_text_for_secrets(text, label):
+scripts/_lib/route_redaction.py:1388:            problems.extend(validate_structured_redaction(record.get(key), f"{label}.{key}"))
+scripts/_lib/route_redaction.py:1458:    NORMALIZATION DOMAIN (must stay in lock-step with ``PROFILE_KV_RE``'s key
+scripts/_lib/route_redaction.py:1473:    # key that was not pre-stripped by scan_route_profile. Belt-and-suspenders with
+scripts/_lib/route_redaction.py:1474:    # the line-level _strip_zero_width in the profile scan.
+scripts/_lib/route_redaction.py:1475:    normalized = _strip_zero_width(key).strip().lower()
+scripts/_lib/route_redaction.py:1489:    The per-line scan-all (see ``scan_route_profile`` Pass 1) re-parses every
+scripts/_lib/route_redaction.py:1553:def _scan_secret_key_literals(text, label, diagnostic):
+scripts/_lib/route_redaction.py:1559:    (``scan_text_for_secrets``). This is what catches the ``#api_key: <literal>``
+scripts/_lib/route_redaction.py:1564:    It reuses the frozen profile machinery unchanged: the ``PROFILE_KV_RE`` scan
+scripts/_lib/route_redaction.py:1582:        line = _strip_zero_width(raw_line.rstrip("\n"))
+scripts/_lib/route_redaction.py:1586:            match = PROFILE_KV_RE.search(line, pos)
+scripts/_lib/route_redaction.py:1612:def scan_route_profile(routes_yaml_text, label="route profile", mode="strict"):
+scripts/_lib/route_redaction.py:1620:    token/URL/high-entropy detection in ``scan_text_for_secrets``.
+scripts/_lib/route_redaction.py:1625:        high-entropy blobs (via ``scan_text_for_secrets``).
+scripts/_lib/route_redaction.py:1657:    # (`refs: { api_key: … }`). The earlier single ``PROFILE_KV_RE.search(line)``
+scripts/_lib/route_redaction.py:1674:    # shared _scan_secret_key_literals helper (RP-4 Wave 2), so route-profile and
+scripts/_lib/route_redaction.py:1680:        _scan_secret_key_literals(routes_yaml_text, label, diagnostic="route-profile")
+scripts/_lib/route_redaction.py:1686:    problems.extend(scan_text_for_secrets(routes_yaml_text, label))
+scripts/cli-probe.sh:16:#     `--print-timeout` flag support, observable auth state, and the
+scripts/cli-probe.sh:76:# Portable hard timeout for live CLI probes (#109)
+scripts/cli-probe.sh:85:# A liveness probe must be bounded. `run_with_timeout <secs> <cmd...>`
+scripts/cli-probe.sh:86:# enforces a hard wall-clock limit and exits non-zero (124, GNU-timeout
+scripts/cli-probe.sh:91:# timeout == broken/UNOBSERVABLE without any new classification.
+scripts/cli-probe.sh:98:#      the timeout (the #109 / 4th-reviewer hang classes). `perl` ships on
+scripts/cli-probe.sh:101:#   2. GNU `timeout` / `gtimeout` — FALLBACK only when `perl` is absent.
+scripts/cli-probe.sh:104:#      `timeout` signals only its DIRECT child, not the process group, so an
+scripts/cli-probe.sh:108:#   3. If even `perl` AND GNU `timeout`/`gtimeout` are absent, degrade to
+scripts/cli-probe.sh:112:# The earlier ordering preferred GNU `timeout`/`gtimeout` over `perl`. A
+scripts/cli-probe.sh:114:# UNHARDENED GNU branch in front on every host that ships GNU `timeout`
+scripts/cli-probe.sh:115:# (Debian/Docker, macOS + coreutils): `timeout` without `-k` does NOT
+scripts/cli-probe.sh:120:# Probe timeout default is short (a *liveness* check, not a dispatch).
+scripts/cli-probe.sh:122:# from LLM_DEV_AGY_TIMEOUT, which is the 10m *dispatch* timeout.
+scripts/cli-probe.sh:131:# the deadline + whole-process-group reap), then GNU `timeout`/`gtimeout`
+scripts/cli-probe.sh:133:# `setsid` process-group supervisor when `setsid` is present — see below — so
+scripts/cli-probe.sh:134:# the fallback also reaps the whole group; only when BOTH perl and setsid are
+scripts/cli-probe.sh:140:elif command -v timeout >/dev/null 2>&1; then
+scripts/cli-probe.sh:141:  _PROBE_TIMEOUT_KIND="timeout"
+scripts/cli-probe.sh:142:elif command -v gtimeout >/dev/null 2>&1; then
+scripts/cli-probe.sh:143:  _PROBE_TIMEOUT_KIND="gtimeout"
+scripts/cli-probe.sh:146:  echo "cli-probe: WARN: no 'perl'/'timeout'/'gtimeout' available — live CLI probes run UNBOUNDED (a wedged agent CLI can hang this probe; install perl or GNU coreutils)" >&2
+scripts/cli-probe.sh:148:# Perl is the recommended prerequisite: it is the only fully-hardened timeout
+scripts/cli-probe.sh:150:# to GNU timeout (perl absent), make the residual VISIBLE at runtime: GNU
+scripts/cli-probe.sh:151:# timeout is hardened with `-k` for a hard kill of a TERM-ignoring DIRECT child,
+scripts/cli-probe.sh:154:# RP-4 (Wave 2) scope-add — process-GROUP kill for the GNU-timeout fallback.
+scripts/cli-probe.sh:155:# `setsid`, when present, lets the fallback run the child as a new
+scripts/cli-probe.sh:160:# that ALSO have `setsid` (Linux/coreutils, util-linux; modern macOS ships it).
+scripts/cli-probe.sh:161:# Only when BOTH perl AND setsid are absent do we degrade to the group-blind
+scripts/cli-probe.sh:164:if command -v setsid >/dev/null 2>&1; then
+scripts/cli-probe.sh:167:if [[ "$_PROBE_TIMEOUT_KIND" == "timeout" || "$_PROBE_TIMEOUT_KIND" == "gtimeout" ]]; then
+scripts/cli-probe.sh:169:    echo "cli-probe: NOTE: 'perl' not found — using the GNU '$_PROBE_TIMEOUT_KIND' fallback with a 'setsid' process-group supervisor (TERM -> grace -> KILL of the whole group), so an orphan descendant holding a captured pipe is reaped. Install perl for the primary supervisor." >&2
+scripts/cli-probe.sh:171:    echo "cli-probe: NOTE: 'perl' not found AND 'setsid' not found — using the GNU '$_PROBE_TIMEOUT_KIND' fallback in DIRECT-CHILD mode. It hard-kills a TERM-ignoring direct child (via -k) but is process-group-BLIND, so an orphan descendant could survive. Install perl or setsid for a fully-hardened supervisor (#109 should-fix for perl-absent hosts)." >&2
+scripts/cli-probe.sh:175:# run_with_timeout <seconds> <cmd> [args...]
+scripts/cli-probe.sh:176:# Returns the command's exit status, or 124 if the hard timeout fired.
+scripts/cli-probe.sh:177:run_with_timeout() {
+scripts/cli-probe.sh:181:      # PRIMARY hardened path: a hard-timeout *supervisor* via perl. perl
+scripts/cli-probe.sh:185:      # over GNU `timeout`/`gtimeout` (which is group-blind; see below).
+scripts/cli-probe.sh:206:      # paths so no descendant can outlive the timeout holding the pipe:
+scripts/cli-probe.sh:212:      #     a BLOCKING `waitpid($pid, 0)` is NOT a hard timeout — if the
+scripts/cli-probe.sh:219:      #     124 (GNU `timeout` convention). The KILL therefore fires on the
+scripts/cli-probe.sh:273:        # deadline flag. This is the hard-timeout guarantee: a blocking
+scripts/cli-probe.sh:274:        # `waitpid($pid, 0)` is NOT a hard timeout because if the child
+scripts/cli-probe.sh:303:    timeout|gtimeout)
+scripts/cli-probe.sh:309:      # GNU `timeout` only TERMs and a TERM-ignoring child survives — the
+scripts/cli-probe.sh:314:        # residual on perl-absent hosts that have `setsid`):
+scripts/cli-probe.sh:316:        # GNU `timeout` signals only its DIRECT child, not the child's process
+scripts/cli-probe.sh:321:        # bounded command as a new process-group LEADER via `setsid` and then
+scripts/cli-probe.sh:325:        # Mechanics: `setsid` makes the launched process a session/group leader
+scripts/cli-probe.sh:327:        # `wait` for its true exit status (timeout's own 124-on-deadline /
+scripts/cli-probe.sh:334:        setsid "$_PROBE_TIMEOUT_KIND" -k "${_grace}" -s TERM "$_secs" "$@" &
+scripts/cli-probe.sh:335:        local _leader=$!   # setsid leader: pgid == this pid
+scripts/cli-probe.sh:343:          kill -TERM -- "-${_leader}" 2>/dev/null || true
+scripts/cli-probe.sh:349:          kill -KILL -- "-${_leader}" 2>/dev/null || true
+scripts/cli-probe.sh:353:      # DIRECT-CHILD residual (only when BOTH perl AND setsid are absent):
+scripts/cli-probe.sh:357:      # setsid supervisors and is announced at runtime; install perl or setsid.
+scripts/cli-probe.sh:361:      # No portable timeout available — run unbounded (pre-#109 behavior).
+scripts/cli-probe.sh:369:# the remaining args through the real `run_with_timeout` helper (the same
+scripts/cli-probe.sh:374:# (perl primary, or the setsid process-group fallback under a shimmed PATH)
+scripts/cli-probe.sh:380:  run_with_timeout "$_selftest_secs" "$@" || _selftest_rc=$?
+scripts/cli-probe.sh:381:  echo "cli-probe-selftest: rc=${_selftest_rc} kind=${_PROBE_TIMEOUT_KIND} setsid=${_PROBE_HAS_SETSID:-0}" >&2
+scripts/cli-probe.sh:645:  version_out="$(run_with_timeout "$PROBE_TIMEOUT_SECS" "$binary" --version 2>&1 | head -1 || true)"
+scripts/cli-probe.sh:679:  # Both probes are timeout-bounded — a wedged CLI's --help must not hang the probe.
+scripts/cli-probe.sh:680:  if help_out="$(run_with_timeout "$PROBE_TIMEOUT_SECS" "$binary" --help 2>&1)"; then
+scripts/cli-probe.sh:682:  elif help_out="$(run_with_timeout "$PROBE_TIMEOUT_SECS" "$binary" help 2>&1)"; then
+scripts/cli-probe.sh:714:      notes="v1.10.0+ execution-CLI substrate for Gemini-family work. Records \`family: gemini\`, \`execution_cli: agy\`, \`provider_equivalence_class: google\` — NOT a separate strict-P3 family. Wrapper-owned argv: \`--sandbox\`, \`--print\`, \`--print-timeout\`; operator-supplied flags rejected. Kill switch: \`LLM_DEV_AGY_DISABLE=1\` forces Gemini CLI even when AGY is healthy. See AGY health detail below."
+scripts/cli-probe.sh:810:  local agy_bin agy_help agy_print_ok agy_print_timeout_ok agy_auth_state
+scripts/cli-probe.sh:825:    emit "| \`--print-timeout\` support | UNKNOWN | binary not installed |"
+scripts/cli-probe.sh:827:    emit "| timeout-shaped stdout | UNKNOWN | binary not installed |"
+scripts/cli-probe.sh:830:    if agy_help="$(run_with_timeout "$PROBE_TIMEOUT_SECS" "$agy_bin" --help 2>&1)"; then
+scripts/cli-probe.sh:843:      if printf "%s" "$agy_help" | grep -qF -- "--print-timeout"; then
+scripts/cli-probe.sh:844:        agy_print_timeout_ok="OK"
+scripts/cli-probe.sh:846:        agy_print_timeout_ok="MISSING"
+scripts/cli-probe.sh:853:      agy_print_timeout_ok="UNKNOWN"
+scripts/cli-probe.sh:856:    emit "| \`--print-timeout\` support | $agy_print_timeout_ok | wrapper-owned timeout flag (v1.10.0 dispatch contract; \`<CLI_AGY_TIMEOUT?>\`) |"
+scripts/cli-probe.sh:868:    # #109: `agy auth status` previously had NO timeout. When AGY auth is
+scripts/cli-probe.sh:871:    # observed). It is now timeout-bounded: a hang trips the hard limit,
+scripts/cli-probe.sh:872:    # run_with_timeout returns 124 (non-zero), and we fall through to the
+scripts/cli-probe.sh:876:    if run_with_timeout "$PROBE_TIMEOUT_SECS" "$agy_bin" auth status >/dev/null 2>&1; then
+scripts/cli-probe.sh:888:    emit "| timeout-shaped stdout | DEFERRED_TO_SLICE_2_F5 | wrapper hard-fails timeout text in stdout even when exit code is 0 (architecture § 6); proof lives in F5. |"
+scripts/cli-probe.sh:932:  if run_help="$(run_with_timeout "$PROBE_TIMEOUT_SECS" "$opencode_bin" run --help 2>&1)"; then
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:7:timeout. The #109 D2-CODEX-U3-1 "orphan-pipe" class: a probed CLI's
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:16:Wave-2 hardens the perl-ABSENT GNU-`timeout` FALLBACK: when `setsid` is present
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:20:This fixture is FAIL-CLOSED. For every timeout supervisor available on the host
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:21:it drives the REAL `run_with_timeout` helper (via cli-probe's
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:32:hosts) AND the `setsid`+`timeout` fallback under a shimmed PATH that hides perl
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:33:and provides faithful `setsid`/`timeout` shims, so the RP-4 fallback fix is
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:77:# Faithful `setsid` shim (os.setsid → new session/group leader, pgid == pid),
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:78:# used to force + exercise the RP-4 fallback path on hosts without a real setsid
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:79:# (e.g. macOS). It is a genuine setsid, not a stub, so the group-kill it enables
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:83:os.setsid()
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:87:# Faithful GNU-like `timeout` shim: timeout [-k DUR] [-s SIG] DURATION CMD...
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:88:# Signals only its DIRECT child (exactly like GNU timeout — group-blind), so the
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:89:# fixture proves the RP-4 setsid wrapper (not the shim) is what reaps the group.
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:147:    """Drive cli-probe's real run_with_timeout via the self-test seam.
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:166:        timeout=60,
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:174:# Legitimate wall-clock bound: 1s deadline + timeout `-k` grace (~2s) + the
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:212:    """A PATH that hides perl and provides setsid+timeout shims + coreutils.
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:214:    Forces cli-probe's perl-absent, setsid-present fallback so the RP-4
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:219:    _write_exec(shim_dir / "setsid", SETSID_SHIM)
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:220:    _write_exec(shim_dir / "timeout", TIMEOUT_SHIM)
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:244:        have_setsid = shutil.which("setsid") is not None
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:245:        have_timeout = shutil.which("timeout") or shutil.which("gtimeout")
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:251:        if have_perl or have_setsid or have_timeout:
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:252:            kind = "perl" if have_perl else ("timeout/gtimeout" if have_timeout else "?")
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:255:            _case("host: TERM-ignoring child + orphan hard-timeout", hang_cli, {}, "hang-line-ok", failures)
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:258:            print("host-selected supervisor: SKIP (no perl/timeout/setsid on host)")
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:260:        # (2) RP-4 setsid+timeout FALLBACK path, forced via a shimmed PATH that
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:272:        setsid_seen = subprocess.run(
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:273:            ["bash", "-c", "command -v setsid || true"],
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:276:        print("RP-4 setsid+timeout fallback (shimmed PATH, perl hidden):")
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:280:        elif not setsid_seen:
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:281:            print("  FAIL shim PATH did not expose setsid; fallback not forced")
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:282:            failures.append("shim:no-setsid")
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:285:            _case("fallback: TERM-ignoring child + orphan hard-timeout", hang_cli, forced_env, "hang-line-ok", failures)
+examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py:289:            print("  FAIL no timeout supervisor path could be exercised")
+examples/v2-wave2-rp4-cache-run-state-hygiene-fixture.py:10:(scripts/_lib/route_redaction: validate_record_redaction + scan_text_for_secrets),
+examples/v2-wave2-rp4-cache-run-state-hygiene-fixture.py:75:        return rr.scan_text_for_secrets(obj_or_text, label)
+examples/v2-wave2-rp4-cache-run-state-hygiene-fixture.py:77:    problems = list(rr.scan_text_for_secrets(serialized, label))
+examples/v2-wave2-rp4-cache-run-state-hygiene-fixture.py:170:        probs = rr.scan_text_for_secrets(serialized, "run-state-snapshot")
+examples/v2-wave2-rp4-cache-run-state-hygiene-fixture.py:178:            bool(rr.scan_text_for_secrets(no_space, "run-state")),
+examples/v2-wave2-rp4-cache-run-state-hygiene-fixture.py:183:            bool(rr.scan_text_for_secrets(zero_width, "run-state")),
+examples/v2-wave2-rp4-cache-run-state-hygiene-fixture.py:191:            bool(rr.scan_text_for_secrets(clean_path, "run-state-clean-path")),
+examples/v2-wave2-rp4-cache-run-state-hygiene-fixture.py:203:            bool(rr.scan_text_for_secrets(clean_ser, "clean-run-state")),
+
+codex
+I’m now checking the scanner behavior directly, not just the diff narrative. The main risk area is whether “invisible” normalization only covers Unicode `Cf` while other visually invisible code points can still split a key token before the KV matcher sees it.
+exec
+/bin/zsh -lc "nl -ba scripts/_lib/route_redaction.py | sed -n '70,120p;240,270p;970,1060p;1450,1615p;1670,1690p'" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+exec
+/bin/zsh -lc "nl -ba scripts/cli-probe.sh | sed -n '130,180p;303,360p;369,384p'" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+   130	# Selection: perl supervisor FIRST (the primary HARDENED path — hard KILL on
+   131	# the deadline + whole-process-group reap), then GNU `timeout`/`gtimeout`
+   132	# as a perl-absent fallback (hardened with `-k`, and additionally wrapped in a
+   133	# `setsid` process-group supervisor when `setsid` is present — see below — so
+   134	# the fallback also reaps the whole group; only when BOTH perl and setsid are
+   135	# absent does it degrade to group-blind direct-child mode), then unbounded as a
+   136	# last resort. See the order rationale above.
+   137	_PROBE_TIMEOUT_KIND=""
+   138	if command -v perl >/dev/null 2>&1; then
+   139	  _PROBE_TIMEOUT_KIND="perl"
+   140	elif command -v timeout >/dev/null 2>&1; then
+   141	  _PROBE_TIMEOUT_KIND="timeout"
+   142	elif command -v gtimeout >/dev/null 2>&1; then
+   143	  _PROBE_TIMEOUT_KIND="gtimeout"
+   144	else
+   145	  _PROBE_TIMEOUT_KIND="none"
+   146	  echo "cli-probe: WARN: no 'perl'/'timeout'/'gtimeout' available — live CLI probes run UNBOUNDED (a wedged agent CLI can hang this probe; install perl or GNU coreutils)" >&2
+   147	fi
+   148	# Perl is the recommended prerequisite: it is the only fully-hardened timeout
+   149	# path (hard KILL on the deadline + whole-process-group reap). If we fell back
+   150	# to GNU timeout (perl absent), make the residual VISIBLE at runtime: GNU
+   151	# timeout is hardened with `-k` for a hard kill of a TERM-ignoring DIRECT child,
+   152	# but it signals only that child, not its process group, so an orphan descendant
+   153	# holding a captured `$(...)` pipe could still survive (the #109 defect class).
+   154	# RP-4 (Wave 2) scope-add — process-GROUP kill for the GNU-timeout fallback.
+   155	# `setsid`, when present, lets the fallback run the child as a new
+   156	# process-group LEADER (pgid == the leader's pid) so we can signal the WHOLE
+   157	# group — TERM -> grace -> non-catchable KILL — and reap an orphan descendant
+   158	# that inherited the captured `$(...)` pipe (the #109 D2-CODEX-U3-1 orphan-pipe
+   159	# class → 8h hangs). This closes the group-blind residual on perl-absent hosts
+   160	# that ALSO have `setsid` (Linux/coreutils, util-linux; modern macOS ships it).
+   161	# Only when BOTH perl AND setsid are absent do we degrade to the group-blind
+   162	# `-k` direct-child behavior, and we say so at runtime.
+   163	_PROBE_HAS_SETSID=""
+   164	if command -v setsid >/dev/null 2>&1; then
+   165	  _PROBE_HAS_SETSID="1"
+   166	fi
+   167	if [[ "$_PROBE_TIMEOUT_KIND" == "timeout" || "$_PROBE_TIMEOUT_KIND" == "gtimeout" ]]; then
+   168	  if [[ -n "$_PROBE_HAS_SETSID" ]]; then
+   169	    echo "cli-probe: NOTE: 'perl' not found — using the GNU '$_PROBE_TIMEOUT_KIND' fallback with a 'setsid' process-group supervisor (TERM -> grace -> KILL of the whole group), so an orphan descendant holding a captured pipe is reaped. Install perl for the primary supervisor." >&2
+   170	  else
+   171	    echo "cli-probe: NOTE: 'perl' not found AND 'setsid' not found — using the GNU '$_PROBE_TIMEOUT_KIND' fallback in DIRECT-CHILD mode. It hard-kills a TERM-ignoring direct child (via -k) but is process-group-BLIND, so an orphan descendant could survive. Install perl or setsid for a fully-hardened supervisor (#109 should-fix for perl-absent hosts)." >&2
+   172	  fi
+   173	fi
+   174	
+   175	# run_with_timeout <seconds> <cmd> [args...]
+   176	# Returns the command's exit status, or 124 if the hard timeout fired.
+   177	run_with_timeout() {
+   178	  local _secs="$1"; shift
+   179	  case "$_PROBE_TIMEOUT_KIND" in
+   180	    perl)
+   303	    timeout|gtimeout)
+   304	      # FALLBACK only when perl is absent (rare). Hardened with `-k`: send
+   305	      # TERM at the deadline, then a non-catchable KILL after a short grace
+   306	      # so a child that ignores/catches TERM (`trap "" TERM`) is still
+   307	      # hard-killed instead of hanging the probe (the GNU equivalent of the
+   308	      # perl supervisor's TERM -> grace -> KILL escalation). Without `-k`,
+   309	      # GNU `timeout` only TERMs and a TERM-ignoring child survives — the
+   310	      # exact 4th-reviewer P1 this fix closes.
+   311	      local _grace=2
+   312	      if [[ -n "$_PROBE_HAS_SETSID" ]]; then
+   313	        # RP-4 (Wave 2) PROCESS-GROUP fallback (closes the #109 orphan-pipe
+   314	        # residual on perl-absent hosts that have `setsid`):
+   315	        #
+   316	        # GNU `timeout` signals only its DIRECT child, not the child's process
+   317	        # group, so an orphan descendant that inherited the captured `$(...)`
+   318	        # pipe (the #109 D2-CODEX-U3-1 orphan-pipe case) could survive holding
+   319	        # the pipe open → the caller's command substitution never sees EOF and
+   320	        # HANGS (up to the 8h class). We fix that WITHOUT perl by running the
+   321	        # bounded command as a new process-group LEADER via `setsid` and then
+   322	        # signalling the WHOLE group — TERM, a short grace, then a non-catchable
+   323	        # KILL — so no descendant can outlive the probe holding the pipe.
+   324	        #
+   325	        # Mechanics: `setsid` makes the launched process a session/group leader
+   326	        # whose pgid EQUALS its pid. We background it so we learn that pid, then
+   327	        # `wait` for its true exit status (timeout's own 124-on-deadline /
+   328	        # 128+signal conventions propagate unchanged), and finally TERM->KILL the
+   329	        # process group `-pgid` to sweep any straggler. Backgrounding does not
+   330	        # buffer output: the group inherits fds 0/1/2, so stdout/stderr still
+   331	        # flow straight to the caller's `$(...)` capture. A fast, orphan-free
+   332	        # probe sees an already-empty group, so the sweep is a cheap no-op and
+   333	        # its true exit status/output are returned unchanged.
+   334	        setsid "$_PROBE_TIMEOUT_KIND" -k "${_grace}" -s TERM "$_secs" "$@" &
+   335	        local _leader=$!   # setsid leader: pgid == this pid
+   336	        local _status=0
+   337	        wait "$_leader" || _status=$?
+   338	        # Sweep the whole group so an orphan holding the pipe cannot survive.
+   339	        # `kill -0 -pgid` is true while ANY member is alive; escalate to KILL
+   340	        # after a bounded grace. Redirect errors: an already-empty group is the
+   341	        # normal fast-path and must not print noise or change the exit status.
+   342	        if kill -0 -- "-${_leader}" 2>/dev/null; then
+   343	          kill -TERM -- "-${_leader}" 2>/dev/null || true
+   344	          local _i
+   345	          for _i in $(seq 1 20); do
+   346	            kill -0 -- "-${_leader}" 2>/dev/null || break
+   347	            sleep 0.1
+   348	          done
+   349	          kill -KILL -- "-${_leader}" 2>/dev/null || true
+   350	        fi
+   351	        return "$_status"
+   352	      fi
+   353	      # DIRECT-CHILD residual (only when BOTH perl AND setsid are absent):
+   354	      # `-k` still hard-kills a TERM-ignoring direct child, but signals only
+   355	      # that child, not its group, so an orphan descendant holding the captured
+   356	      # pipe could survive. This path is strictly inferior to the perl and
+   357	      # setsid supervisors and is announced at runtime; install perl or setsid.
+   358	      "$_PROBE_TIMEOUT_KIND" -k "${_grace}" -s TERM "$_secs" "$@"
+   359	      ;;
+   360	    *)
+   369	# the remaining args through the real `run_with_timeout` helper (the same
+   370	# selected/hardened path production uses), print its exit status, and exit —
+   371	# BEFORE any probe/argument parsing. This lets the RP-4 bounded-completion
+   372	# fixture prove cli-probe terminates even when the underlying CLI forks an orphan
+   373	# that holds the captured `$(...)` pipe, exercising the actual supervisor
+   374	# (perl primary, or the setsid process-group fallback under a shimmed PATH)
+   375	# without a heavyweight full probe. It NEVER runs on the normal probe path (the
+   376	# env var is unset) so it cannot alter production behavior.
+   377	if [[ -n "${LLM_DEV_PROBE_SELFTEST_TIMEOUT:-}" ]]; then
+   378	  _selftest_secs="${1:-5}"; shift || true
+   379	  _selftest_rc=0
+   380	  run_with_timeout "$_selftest_secs" "$@" || _selftest_rc=$?
+   381	  echo "cli-probe-selftest: rc=${_selftest_rc} kind=${_PROBE_TIMEOUT_KIND} setsid=${_PROBE_HAS_SETSID:-0}" >&2
+   382	  exit "$_selftest_rc"
+   383	fi
+   384	
+
+ succeeded in 0ms:
+    70	    "SHARD_KEY",
+    71	    "SORT_KEY",
+    72	})
+    73	NON_SECRET_NAME_SUFFIX_RE = re.compile(r"(_PUBLIC_KEY|_PUBLISHABLE_KEY)$")
+    74	# RP-4 (Wave 2) zero-width / invisible-format de-obfuscation.
+    75	#
+    76	# A raw secret can be smuggled past a NAME-shaped detector by splicing a
+    77	# zero-width / invisible character INTO the key so the visible glyphs still read
+    78	# `api​key:` but the token no longer normalizes to `api_key`
+    79	# (`api​key` != `apikey`). These code points render to nothing, so they have
+    80	# no legitimate place in a route-profile key name, a run-state free-text field, or
+    81	# any scanned scalar. We strip them BEFORE scanning so the de-obfuscated text
+    82	# trips the existing detectors exactly like the un-obfuscated form. This is purely
+    83	# additive: it can only turn a hidden secret back into a visible one — it never
+    84	# removes a byte that a real detector would have flagged. The set is the common
+    85	# zero-width run (ZWSP/ZWNJ/ZWJ/BOM/WORD-JOINER/soft-hyphen/…) plus every Unicode
+    86	# `Cf` (format) code point, which covers directional-override tricks too.
+    87	_ZERO_WIDTH_CHARS = frozenset(
+    88	    "​‌‍⁠﻿­᠎‎‏؜"
+    89	    "‪‫‬‭‮⁦⁧⁨⁩"
+    90	)
+    91	
+    92	
+    93	def _strip_zero_width(text):
+    94	    """Remove zero-width / invisible-format code points from ``text``.
+    95	
+    96	    De-obfuscates a secret whose key name (or value) was split by an invisible
+    97	    character (``api​key``) so the normalized form matches the detectors.
+    98	    Any Unicode ``Cf`` (format) character is dropped in addition to the explicit
+    99	    zero-width set, so directional-override and other invisible tricks are also
+   100	    neutralized. Returns ``text`` unchanged when it is not a string or contains no
+   101	    such characters (the common case, so no allocation on clean input).
+   102	    """
+   103	    if not isinstance(text, str) or not text:
+   104	        return text
+   105	    if not any(
+   106	        ch in _ZERO_WIDTH_CHARS or unicodedata.category(ch) == "Cf" for ch in text
+   107	    ):
+   108	        return text
+   109	    return "".join(
+   110	        ch
+   111	        for ch in text
+   112	        if ch not in _ZERO_WIDTH_CHARS and unicodedata.category(ch) != "Cf"
+   113	    )
+   114	
+   115	
+   116	SHA256_RE = re.compile(r"^(sha256:)?[0-9a-f]{64}$")
+   117	TOKEN_LABEL_RE = re.compile(r"^[a-z][a-z0-9_-]*$")
+   118	BEARER_RE = re.compile(
+   119	    r"(?i)\b(?:authorization\s*:\s*)?bearer\s+[A-Za-z0-9._~+/=-]{8,}"
+   120	)
+   240	# bare form. The captured group is always the unquoted key token, so
+   241	# `_is_profile_secret_key` and the diagnostic see the same key name regardless of
+   242	# quoting. The closing quote is anchored to the opening quote via a backreference
+   243	# so a half-quoted shape never swallows the delimiter.
+   244	# LEADING BOUNDARY (RP-4 Wave 2, no-space comment-key residual): the boundary
+   245	# class includes `#` so a secret-bearing key glued directly to a comment marker
+   246	# with NO separating space — `#api_key: <literal>` — is captured exactly like the
+   247	# space-separated `# api_key: <literal>` form (whose leading space already
+   248	# satisfied `[\s]`). This closes the no-space comment-key bypass (Wave-1 redaction
+   249	# only matched the spaced variant). It does NOT create a false positive on a
+   250	# secret-store URI fragment (`vault://…#api_key`): the fragment token has no
+   251	# trailing `:`/`=` + value, so the `\s*[:=]\s*(\S.*?)` tail never matches and the
+   252	# ref stays clean.
+   253	PROFILE_KV_RE = re.compile(
+   254	    r"(?:^|[\s,{[#])"
+   255	    r"(?:"
+   256	    r"([\"'])(" + _PROFILE_KEY_TOKEN + r")\1"  # quoted key: "api-key" / 'api.key'
+   257	    r"|"
+   258	    r"(" + _PROFILE_KEY_TOKEN + r")"           # bare key token (incl. -/.)
+   259	    r")"
+   260	    r"\s*[:=]\s*(\S.*?)\s*$"
+   261	)
+   262	# Group indices for PROFILE_KV_RE: 1=opening quote (or None), 2=quoted key name,
+   263	# 3=bare key name, 4=value. Exactly one of group 2 / group 3 is populated.
+   264	_PROFILE_KV_QUOTED_KEY_GROUP = 2
+   265	_PROFILE_KV_BARE_KEY_GROUP = 3
+   266	_PROFILE_KV_VALUE_GROUP = 4
+   267	
+   268	ENDPOINT_FIELD_NAMES = frozenset({
+   269	    "endpoint_origin",
+   270	    "endpoint_url",
+   970	                suppress_high_entropy=_field_claims_model_identifier_shape(path, key, text, label),
+   971	            )
+   972	            if problem:
+   973	                diagnostic = "secret-bearing-url" if "secret-bearing-url" in problem else problem
+   974	                problems.append(
+   975	                    f"secret-redaction: unredacted {diagnostic} at {path}"
+   976	                )
+   977	                break
+   978	    return problems
+   979	
+   980	
+   981	def scan_text_for_secrets(text, label, context_key=None, suppress_high_entropy=False):
+   982	    problems = []
+   983	    if not isinstance(text, str) or not text:
+   984	        return problems
+   985	    # RP-4 (Wave 2): de-obfuscate zero-width / invisible-format smuggling BEFORE
+   986	    # scanning so a secret whose key/value was split by an invisible character
+   987	    # (`api​key=…`) is scanned in its visible-glyph form and trips the detectors
+   988	    # exactly like the un-obfuscated bytes. Additive: stripping invisible
+   989	    # code points can only reveal a hidden secret, never mask a real one. This
+   990	    # covers the C1 Gate-3 run-state serialized-bytes scan (run_state_store calls
+   991	    # this function READ-ONLY), so a zero-width comment-key residual smuggled into
+   992	    # a run-state snapshot is caught too.
+   993	    text = _strip_zero_width(text)
+   994	    for match in ENV_ASSIGN_RE.finditer(text):
+   995	        name = match.group(1)
+   996	        value = match.group(2).strip().strip("'\"")
+   997	        if is_secret_key(name) and not is_redaction_marker(value):
+   998	            problems.append(
+   999	                f"secret-redaction: unredacted secret key {name!r} in {label}"
+  1000	            )
+  1001	    for match in URL_RE.finditer(text):
+  1002	        problem = _url_secret_problem(match.group(0))
+  1003	        if problem:
+  1004	            diagnostic = "secret-bearing-url" if "secret-bearing-url" in problem else problem
+  1005	            problems.append(
+  1006	                f"secret-redaction: unredacted {diagnostic} in {label}"
+  1007	            )
+  1008	    for regex, diagnostic in (
+  1009	        (BEARER_RE, "bearer token"),
+  1010	        (SK_RE, "sk-token"),
+  1011	        (GITHUB_RE, "github token"),
+  1012	        (GITLAB_RE, "gitlab token"),
+  1013	        (SLACK_RE, "slack token"),
+  1014	        (GOOGLE_OAUTH_RE, "google oauth token"),
+  1015	        (AWS_ACCESS_KEY_RE, "aws access key"),
+  1016	        (JWT_RE, "jwt"),
+  1017	    ):
+  1018	        if regex.search(text):
+  1019	            problems.append(f"secret-redaction: unredacted {diagnostic} in {label}")
+  1020	    sanitized = _without_benign_high_entropy_segments(text, context_key=context_key)
+  1021	    if not suppress_high_entropy:
+  1022	        for match in HIGH_ENTROPY_TOKEN_RE.finditer(sanitized):
+  1023	            token = match.group(0)
+  1024	            if _looks_like_benign_file_token(token):
+  1025	                continue
+  1026	            # #108: repo-relative file paths and bare git SHAs / 64-hex digests
+  1027	            # in attested-route free-text evidence are benign shapes, not
+  1028	            # secrets. Bounded so a secret blob glued onto a path prefix still
+  1029	            # trips _path_segment_has_secret_run below.
+  1030	            if _looks_like_repo_relative_path(token):
+  1031	                continue
+  1032	            if _looks_like_bare_git_sha(token):
+  1033	                continue
+  1034	            if _looks_like_safe_digest(token, allow_bare=True):
+  1035	                continue
+  1036	            hex_problem = _high_entropy_problem(token, allow_bare_digest=True)
+  1037	            if hex_problem:
+  1038	                problems.append(f"secret-redaction: unredacted high-entropy token in {label}")
+  1039	                break
+  1040	            threshold = 4.0 if len(token) >= 40 else 4.2
+  1041	            if _entropy(token) >= threshold:
+  1042	                problems.append(f"secret-redaction: unredacted high-entropy token in {label}")
+  1043	                break
+  1044	    # RP-4 (Wave 2) Board-A/D residual: a secret-bearing comment-key literal —
+  1045	    # `#api_key: <literal>` (no-space comment-key) or its zero-width-obfuscated
+  1046	    # sibling — whose value is too short / low-entropy to trip the shape or
+  1047	    # high-entropy passes above. Reusing the shared KV-literal scan here means the
+  1048	    # run-state (run_state_store Gate-3 serialized scan) and capability-cache
+  1049	    # hygiene paths catch this residual, not only the route-profile scan. Additive:
+  1050	    # env-refs, redaction markers and non-secret look-alike keys stay clean.
+  1051	    problems.extend(
+  1052	        _scan_secret_key_literals(text, label, diagnostic="unredacted")
+  1053	    )
+  1054	    return problems
+  1055	
+  1056	
+  1057	def _status_markers_for_stream(text):
+  1058	    markers = []
+  1059	    checks = (
+  1060	        ("429", r"(?i)(^|[^0-9])429([^0-9]|$)|too many requests|rate.?limit|quota.?exceeded|RESOURCE_EXHAUSTED"),
+  1450	def _is_profile_secret_key(key):
+  1451	    """True if a route-profile key name implies a credential value.
+  1452	
+  1453	    Combines the profile-shaped lowercase config names (PROFILE_SECRET_KEY_NAMES)
+  1454	    with the existing ENV-var-name classifier so e.g. ``NEURALWATT_API_KEY`` keyed
+  1455	    inline still trips. Non-secret look-alikes (``public_key``, ``cache_key``,
+  1456	    ``routing_key``, ``primary_key``) are excluded via the shared NON_SECRET sets.
+  1457	
+  1458	    NORMALIZATION DOMAIN (must stay in lock-step with ``PROFILE_KV_RE``'s key
+  1459	    capture, see ``PROFILE_KEY_NORMALIZE_SEPARATORS`` / ``PROFILE_KEY_TOKEN_CHARS``):
+  1460	    case-folds and treats ``-`` and ``.`` as separators equivalent to ``_``, so
+  1461	    ``api-key``, ``api.key`` and ``api_key`` all normalize to ``api_key`` and match
+  1462	    identically. The root cause of the earlier round-2 bypass was that the regex's
+  1463	    key class and this normalizer disagreed (the regex captured a narrower
+  1464	    character class than the normalizer folded over), so a hyphenated/dotted alias
+  1465	    parsed to a different — non-secret — trailing token. They are now derived from
+  1466	    the same separator/character-class constants.
+  1467	    """
+  1468	    if not isinstance(key, str):
+  1469	        return False
+  1470	    # RP-4 (Wave 2) defense-in-depth: strip any residual zero-width / invisible
+  1471	    # character spliced INTO the key (`api​key`) before normalizing, so the
+  1472	    # de-obfuscated token folds to its real secret name even if a caller passes a
+  1473	    # key that was not pre-stripped by scan_route_profile. Belt-and-suspenders with
+  1474	    # the line-level _strip_zero_width in the profile scan.
+  1475	    normalized = _strip_zero_width(key).strip().lower()
+  1476	    for separator in PROFILE_KEY_NORMALIZE_SEPARATORS:
+  1477	        normalized = normalized.replace(separator, "_")
+  1478	    upper = normalized.upper()
+  1479	    if upper in NON_SECRET_NAME_EXACT or NON_SECRET_NAME_SUFFIX_RE.search(upper):
+  1480	        return False
+  1481	    if normalized in PROFILE_SECRET_KEY_NAMES:
+  1482	        return True
+  1483	    return is_secret_key(normalized)
+  1484	
+  1485	
+  1486	def _profile_flow_scalar(value):
+  1487	    """Trim a captured value to its own scalar when it sits inside a flow mapping.
+  1488	
+  1489	    The per-line scan-all (see ``scan_route_profile`` Pass 1) re-parses every
+  1490	    ``key:value`` pair, including those inside YAML flow mappings
+  1491	    (``{ api_key: {env:NAME} }``). The value the regex captures for such an inner
+  1492	    pair runs to end-of-line and therefore drags in the flow-mapping tail — the
+  1493	    closing ``}``/``]`` and any sibling pairs after a ``,``
+  1494	    (``"{env:NAME}" }`` / ``${A}, api_key: …``). Left untrimmed this would make a
+  1495	    legitimate flow-mapping env-ref look like a raw literal (false positive).
+  1496	
+  1497	    Return the value up to the first TOP-LEVEL flow delimiter (``,`` ``}`` ``]``),
+  1498	    honoring ``{}``/``[]`` nesting opened *inside* the value so an env-ref's own
+  1499	    braces (``{env:NAME}``) are kept whole, and skipping delimiters inside a quoted
+  1500	    scalar. A plain (non-flow) value with no top-level flow delimiter is returned
+  1501	    unchanged. Trimming can only SHORTEN the value, so it never unflags a raw
+  1502	    literal — a secret before a top-level ``,``/``}`` is still a raw literal — it
+  1503	    only strips flow punctuation so an allowed env-ref is recognized.
+  1504	    """
+  1505	    if not isinstance(value, str):
+  1506	        return value
+  1507	    depth = 0
+  1508	    quote = None
+  1509	    out = []
+  1510	    for ch in value:
+  1511	        if quote is not None:
+  1512	            out.append(ch)
+  1513	            if ch == quote:
+  1514	                quote = None
+  1515	            continue
+  1516	        if ch in ("'", '"'):
+  1517	            quote = ch
+  1518	            out.append(ch)
+  1519	            continue
+  1520	        if ch in "{[":
+  1521	            depth += 1
+  1522	            out.append(ch)
+  1523	            continue
+  1524	        if ch in "}]":
+  1525	            if depth == 0:
+  1526	                break
+  1527	            depth -= 1
+  1528	            out.append(ch)
+  1529	            continue
+  1530	        if ch == "," and depth == 0:
+  1531	            break
+  1532	        out.append(ch)
+  1533	    return "".join(out)
+  1534	
+  1535	
+  1536	def _profile_value_is_credential_ref(value):
+  1537	    """True if a profile value is an allowed credential *reference*, not a secret.
+  1538	
+  1539	    Allowed: env indirections (``{env:NAME}`` / ``$ENV{NAME}`` / ``${NAME}`` /
+  1540	    ``$NAME``) and the structured redaction markers. Everything else keyed by a
+  1541	    secret-bearing name is treated as a raw secret literal and fails closed.
+  1542	    """
+  1543	    if not isinstance(value, str):
+  1544	        return False
+  1545	    stripped = value.strip().strip("'\"")
+  1546	    if not stripped:
+  1547	        return False
+  1548	    if is_redaction_marker(stripped):
+  1549	        return True
+  1550	    return PROFILE_ENV_REF_RE.match(stripped) is not None
+  1551	
+  1552	
+  1553	def _scan_secret_key_literals(text, label, diagnostic):
+  1554	    """Flag a secret-bearing ``key: <raw-literal>`` pair in arbitrary text.
+  1555	
+  1556	    RP-4 (Wave 2): shared per-line KV-literal scan, extracted from the profile
+  1557	    Pass-1 loop so the SAME comment-key / secret-key-literal detection covers both
+  1558	    route-PROFILE text AND the run-state / capability-cache serialized-bytes scan
+  1559	    (``scan_text_for_secrets``). This is what catches the ``#api_key: <literal>``
+  1560	    no-space comment-key residual and its zero-width-obfuscated sibling even when
+  1561	    the literal value is too short / low-entropy to trip the shape/high-entropy
+  1562	    scanners on its own — the exact Board-A run-state residual RP-4 must block.
+  1563	
+  1564	    It reuses the frozen profile machinery unchanged: the ``PROFILE_KV_RE`` scan
+  1565	    (whose leading boundary now includes ``#`` for the no-space comment-key), the
+  1566	    zero-width strip, the scan-all-pairs line loop, the flow-mapping scalar trim,
+  1567	    the inline-comment trim, ``_is_profile_secret_key`` (which folds
+  1568	    ``-``/``.``/zero-width and case), and the env-ref / redaction-marker allowance.
+  1569	    So a legitimate ``api_key: {env:NAME}`` / ``api_key: <redacted:secret>`` /
+  1570	    non-secret look-alike key (``cache_key``/``public_key``/``routing_key``) never
+  1571	    false-positives, while a raw literal after a secret-bearing key fails closed.
+  1572	    Additive: it only ADDS findings the shape/URL/entropy passes miss; it never
+  1573	    suppresses an existing finding.
+  1574	
+  1575	    ``diagnostic`` selects the message prefix so a run-state/cache finding reads in
+  1576	    the caller's terms rather than "route-profile".
+  1577	    """
+  1578	    problems = []
+  1579	    if not isinstance(text, str) or not text:
+  1580	        return problems
+  1581	    for lineno, raw_line in enumerate(text.splitlines(), start=1):
+  1582	        line = _strip_zero_width(raw_line.rstrip("\n"))
+  1583	        pos = 0
+  1584	        line_len = len(line)
+  1585	        while pos <= line_len:
+  1586	            match = PROFILE_KV_RE.search(line, pos)
+  1587	            if not match:
+  1588	                break
+  1589	            quoted = match.group(_PROFILE_KV_QUOTED_KEY_GROUP)
+  1590	            key = quoted or match.group(_PROFILE_KV_BARE_KEY_GROUP)
+  1591	            value = match.group(_PROFILE_KV_VALUE_GROUP)
+  1592	            if quoted is not None:
+  1593	                key_end = match.end(_PROFILE_KV_QUOTED_KEY_GROUP)
+  1594	            else:
+  1595	                key_end = match.end(_PROFILE_KV_BARE_KEY_GROUP)
+  1596	            pos = max(key_end, match.start() + 1)
+  1597	            value = _profile_flow_scalar(value)
+  1598	            comment = re.search(r"\s+#", value)
+  1599	            if comment:
+  1600	                value = value[: comment.start()]
+  1601	            if _is_profile_secret_key(key) and not _profile_value_is_credential_ref(value):
+  1602	                stripped_value = value.strip().strip("'\"")
+  1603	                if stripped_value and not is_redaction_marker(stripped_value):
+  1604	                    problems.append(
+  1605	                        f"secret-redaction: {diagnostic} secret-bearing key {key!r} "
+  1606	                        f"carries a raw literal value (line {lineno}) in {label}; "
+  1607	                        "use an env-ref ({env:NAME}) or secret-store reference"
+  1608	                    )
+  1609	    return problems
+  1610	
+  1611	
+  1612	def scan_route_profile(routes_yaml_text, label="route profile", mode="strict"):
+  1613	    """RP-4: flag raw secrets / secret-bearing endpoints in route-PROFILE text.
+  1614	
+  1615	    Operates on the *raw text* of a route profile (``.llm-dev/routes.yaml`` or a
+  1670	    # a match boundary (e.g. `…#api_key` glued to a URL with no separating space) is
+  1671	    # not re-parsed as a key, so legitimate secret-store refs stay clean.
+  1672	    # De-obfuscation (zero-width strip), the scan-all-pairs line loop, the flow /
+  1673	    # inline-comment trims, and the secret-key / env-ref gating all live in the
+  1674	    # shared _scan_secret_key_literals helper (RP-4 Wave 2), so route-profile and
+  1675	    # the run-state/cache serialized scan use ONE source of truth for the
+  1676	    # comment-key / secret-key-literal residual. Frozen semantics are preserved:
+  1677	    # the value capture is still to-EOL, extra pairs are re-scanned from just past
+  1678	    # each key, and non-secret / env-ref / redaction-marker values stay clean.
+  1679	    problems.extend(
+  1680	        _scan_secret_key_literals(routes_yaml_text, label, diagnostic="route-profile")
+  1681	    )
+  1682	
+  1683	    # Pass 2: the general shape/URL/high-entropy scan over the whole profile text.
+  1684	    # This is the sole-writer #108 scanner — it already exempts repo-relative
+  1685	    # paths, bare git SHAs and safe digests, and flags secret-bearing URLs.
+  1686	    problems.extend(scan_text_for_secrets(routes_yaml_text, label))
+  1687	    return problems
+
+exec
+/bin/zsh -lc "python3 - <<'PY'
+import unicodedata
+from scripts._lib import route_redaction as rr
+cases = {
+    'plain no-space comment': '#api_key: short',
+    'zwsp comment': '#api\\u200b_key: short',
+    'rlo comment': '#api\\u202e_key: short',
+    'combining grapheme joiner comment': '#api\\u034f_key: short',
+    'combining acute comment': '#api\\u0301_key: short',
+    'vault fragment clean': 'vault://secret/path#api_key',
+    'cache key clean': 'cache_key: short',
+    'env ref clean': 'api_key: {env:OPENAI_API_KEY}',
+}
+for name, text in cases.items():
+    probs = rr.scan_text_for_secrets(text, name)
+    profile = rr.scan_route_profile(text, name)
+    print(name)
+    print('  chars:', [(c, hex(ord(c)), unicodedata.name(c, '?'), unicodedata.category(c)) for c in text if ord(c)>127])
+    print('  scan_text:', probs)
+    print('  scan_profile:', profile)
+PY" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+plain no-space comment
+  chars: []
+  scan_text: ["secret-redaction: unredacted secret-bearing key 'api_key' carries a raw literal value (line 1) in plain no-space comment; use an env-ref ({env:NAME}) or secret-store reference"]
+  scan_profile: ["secret-redaction: route-profile secret-bearing key 'api_key' carries a raw literal value (line 1) in plain no-space comment; use an env-ref ({env:NAME}) or secret-store reference", "secret-redaction: unredacted secret-bearing key 'api_key' carries a raw literal value (line 1) in plain no-space comment; use an env-ref ({env:NAME}) or secret-store reference"]
+zwsp comment
+  chars: [('\u200b', '0x200b', 'ZERO WIDTH SPACE', 'Cf')]
+  scan_text: ["secret-redaction: unredacted secret-bearing key 'api_key' carries a raw literal value (line 1) in zwsp comment; use an env-ref ({env:NAME}) or secret-store reference"]
+  scan_profile: ["secret-redaction: route-profile secret-bearing key 'api_key' carries a raw literal value (line 1) in zwsp comment; use an env-ref ({env:NAME}) or secret-store reference", "secret-redaction: unredacted secret-bearing key 'api_key' carries a raw literal value (line 1) in zwsp comment; use an env-ref ({env:NAME}) or secret-store reference"]
+rlo comment
+  chars: [('\u202e', '0x202e', 'RIGHT-TO-LEFT OVERRIDE', 'Cf')]
+  scan_text: ["secret-redaction: unredacted secret-bearing key 'api_key' carries a raw literal value (line 1) in rlo comment; use an env-ref ({env:NAME}) or secret-store reference"]
+  scan_profile: ["secret-redaction: route-profile secret-bearing key 'api_key' carries a raw literal value (line 1) in rlo comment; use an env-ref ({env:NAME}) or secret-store reference", "secret-redaction: unredacted secret-bearing key 'api_key' carries a raw literal value (line 1) in rlo comment; use an env-ref ({env:NAME}) or secret-store reference"]
+combining grapheme joiner comment
+  chars: [('͏', '0x34f', 'COMBINING GRAPHEME JOINER', 'Mn')]
+  scan_text: []
+  scan_profile: []
+combining acute comment
+  chars: [('́', '0x301', 'COMBINING ACUTE ACCENT', 'Mn')]
+  scan_text: []
+  scan_profile: []
+vault fragment clean
+  chars: []
+  scan_text: []
+  scan_profile: []
+cache key clean
+  chars: []
+  scan_text: []
+  scan_profile: []
+env ref clean
+  chars: []
+  scan_text: []
+  scan_profile: []
+
+codex
+The first live probe found a concrete scanner bypass: `U+034F COMBINING GRAPHEME JOINER` survives `_strip_zero_width`, splits `api_key`, and both `scan_text_for_secrets` and `scan_route_profile` return clean on a short literal. I’m checking the process fallback and fixtures as well so the verdict does not stop at the first plausible issue.
+exec
+/bin/zsh -lc 'command -v timeout || true; command -v gtimeout || true; command -v setsid || true; command -v perl || true' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+/usr/bin/perl
+
+exec
+/bin/zsh -lc 'python3 examples/v2-wave2-rp4-eh3-depth-audit-fixture.py' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+::: v2-wave2-rp4-eh3-depth-audit-fixture :::
+EH-3 entropy scoring:
+  PASS high-entropy blob flagged
+  PASS repetitive low-entropy not flagged
+  PASS sub-floor short token not flagged
+  PASS entropy(random) > entropy(structured)
+  PASS entropy(random) >= 4.2 threshold
+EH-3 decode / suppression branches:
+  PASS valid png data-URI suppressed
+  PASS fake-image data-URI (non-PNG payload) still flagged
+  PASS random base64 blob flagged
+  PASS valid sha256 SRI in integrity context suppressed
+  PASS explicit sha256:<64hex> suppressed
+EH-3 URL query-string scanning:
+  PASS secret-named query param flagged
+  PASS secret-shaped query value flagged
+  PASS userinfo credentials flagged
+  PASS clean public URL not flagged
+  PASS token query param name flagged
+EH-3 endpoint-origin logic:
+  PASS redacted record leaking internal URL flagged
+  PASS public URL with userinfo flagged
+  PASS redacted+public contradiction flagged
+  PASS redacted-with-raw-public-URL flagged
+  PASS clean public endpoint passes
+  PASS require_audit with no disclosure flagged
+  PASS internal host recognized
+  PASS public host not a leak
+EH-3 adversarial false-negatives (per-detector, obvious fakes):
+  PASS sk-token flagged
+  PASS github token flagged
+  PASS gitlab token flagged
+  PASS slack token flagged
+  PASS google oauth flagged
+  PASS aws access key flagged
+  PASS jwt flagged
+  PASS bearer header flagged
+
+v2-wave2-rp4-eh3-depth-audit-fixture: OK
+
+exec
+/bin/zsh -lc 'python3 examples/v2-wave2-rp4-cache-run-state-hygiene-fixture.py' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+exec
+/bin/zsh -lc 'python3 examples/v2-wave2-rp4-cli-probe-bounded-completion-fixture.py' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 749ms:
+::: v2-wave2-rp4-cache-run-state-hygiene-fixture :::
+(a) capability-CACHE record hygiene (Board D):
+  PASS secret in cache record blocked
+  PASS secret-bearing endpoint in cache record blocked
+  PASS comment-key residual in cache record blocked
+  PASS clean cache record not false-positived
+(b) RUN-STATE snapshot hygiene incl. comment-key residual (Board A):
+  PASS run-state comment-key residual blocked
+  PASS no-space #api_key residual independently blocked
+  PASS zero-width api<ZWSP>key residual independently blocked
+  PASS benign short run-state path not false-positived
+  PASS de-planted run-state snapshot scans clean
+(c) C1 integrity gates still PASS (hygiene must not weaken C1):
+  PASS verify-run-state.sh g1-g3 PASS (C1 integrity intact)
+
+v2-wave2-rp4-cache-run-state-hygiene-fixture: OK
+
+ succeeded in 11566ms:
+::: v2-wave2-rp4-cli-probe-bounded-completion-fixture :::
+host-selected supervisor (perl):
+  PASS host: orphan-pipe exits promptly (returned in 0.35s, orphan reaped)
+  PASS host: TERM-ignoring child + orphan hard-timeout (returned in 3.09s, orphan reaped)
+RP-4 setsid+timeout fallback (shimmed PATH, perl hidden):
+  PASS fallback: orphan-pipe exits promptly (returned in 0.52s, orphan reaped)
+  PASS fallback: TERM-ignoring child + orphan hard-timeout (returned in 5.29s, orphan reaped)
+
+v2-wave2-rp4-cli-probe-bounded-completion-fixture: OK
+
+codex
+The supplied fixtures pass, including `verify-run-state.sh g1-g3` through the cache/run-state fixture and the bounded-completion self-test. That does not cover the non-`Cf` default-ignorable combining splice, so I’m testing the no-false-positive side and a couple of URL fragment shapes before writing the final artifact.
+exec
+/bin/zsh -lc "git show origin/main:scripts/_lib/route_redaction.py | nl -ba | sed -n '60,105p;230,260p;1430,1585p'" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+    60	    "DEDUP_KEY",
+    61	    "IDEMPOTENCY_KEY",
+    62	    "NEXT_TOKEN",
+    63	    "PAGE_TOKEN",
+    64	    "PARTITION_KEY",
+    65	    "PRIMARY_KEY",
+    66	    "PUBLIC_KEY",
+    67	    "PUBLISHABLE_KEY",
+    68	    "ROUTING_KEY",
+    69	    "SHARD_KEY",
+    70	    "SORT_KEY",
+    71	})
+    72	NON_SECRET_NAME_SUFFIX_RE = re.compile(r"(_PUBLIC_KEY|_PUBLISHABLE_KEY)$")
+    73	SHA256_RE = re.compile(r"^(sha256:)?[0-9a-f]{64}$")
+    74	TOKEN_LABEL_RE = re.compile(r"^[a-z][a-z0-9_-]*$")
+    75	BEARER_RE = re.compile(
+    76	    r"(?i)\b(?:authorization\s*:\s*)?bearer\s+[A-Za-z0-9._~+/=-]{8,}"
+    77	)
+    78	SK_RE = re.compile(r"\bsk(?:-[A-Za-z0-9_-]{8,}|_(?:live|test)_[A-Za-z0-9]{8,})\b")
+    79	GITHUB_RE = re.compile(r"\bgh[pousr]_[A-Za-z0-9_]{8,}\b")
+    80	GITLAB_RE = re.compile(r"\bglpat-[A-Za-z0-9_-]{8,}\b")
+    81	SLACK_RE = re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{8,}\b")
+    82	GOOGLE_OAUTH_RE = re.compile(r"\bya29\.[A-Za-z0-9._-]{8,}\b")
+    83	AWS_ACCESS_KEY_RE = re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")
+    84	JWT_RE = re.compile(
+    85	    r"\b[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b"
+    86	)
+    87	HEX_TOKEN_RE = re.compile(r"^[0-9a-fA-F]{32,}$")
+    88	HIGH_ENTROPY_TOKEN_RE = re.compile(r"\b[A-Za-z0-9._~+/=-]{32,}\b")
+    89	URL_RE = re.compile(r"\b[A-Za-z][A-Za-z0-9+.-]*://[^\s'\"<>()]+")
+    90	EXPLICIT_SHA256_RE = re.compile(r"\bsha256:[0-9a-f]{64}\b")
+    91	SRI_RE = re.compile(
+    92	    r"(?<![A-Za-z0-9+/=])(sha(?:256|384|512))-"
+    93	    r"([A-Za-z0-9+/]+={0,2})(?![A-Za-z0-9+/=])"
+    94	)
+    95	DATA_URI_BASE64_RE = re.compile(
+    96	    r"\bdata:(image/(?:png|jpeg|gif|webp))"
+    97	    r"(?:;[A-Za-z0-9.+-]+=[A-Za-z0-9.+-]+)*;base64,"
+    98	    r"([A-Za-z0-9+/=]+)",
+    99	    re.IGNORECASE,
+   100	)
+   101	FULL_INDEX_RE = re.compile(
+   102	    r"(?m)^index [0-9a-f]{40,64}\.\.[0-9a-f]{40,64}(?: [0-7]{6})?$"
+   103	)
+   104	ENV_ASSIGN_RE = re.compile(
+   105	    r"\b([A-Z][A-Z0-9_]*(?:KEY(?:_ID)?|TOKEN|SECRET|PASSWORD|BASE_URL))\b"
+   230	    "endpoint_origin_public",
+   231	    "endpoint_origin_public_url",
+   232	)
+   233	INTERNAL_HOST_SUFFIXES = (
+   234	    ".localhost",
+   235	    ".local",
+   236	    ".internal",
+   237	    ".corp",
+   238	    ".lan",
+   239	    ".svc",
+   240	)
+   241	INTERNAL_HOST_LABELS = frozenset({
+   242	    "localhost",
+   243	    "internal",
+   244	})
+   245	COARSE_LABEL_FORBIDDEN_TOKENS = frozenset({
+   246	    "tenant",
+   247	    "customer",
+   248	    "client",
+   249	    "account",
+   250	    "workspace",
+   251	    "internal",
+   252	    "localhost",
+   253	})
+   254	AWS_REGION_RE = re.compile(
+   255	    r"(?:^|[-_])(?:us-gov|us|eu|ap|sa|ca|af|me|il|mx)-[a-z]+-\d(?:$|[-_])"
+   256	)
+   257	PRIVATE_LABEL_RE = re.compile(
+   258	    r"(?:^|[-_])(?:127|10|192[-_]168|172[-_](?:1[6-9]|2[0-9]|3[01]))(?:$|[-_])"
+   259	)
+   260	BENIGN_FILE_TOKEN_PARTS = frozenset({
+  1430	        return value
+  1431	    depth = 0
+  1432	    quote = None
+  1433	    out = []
+  1434	    for ch in value:
+  1435	        if quote is not None:
+  1436	            out.append(ch)
+  1437	            if ch == quote:
+  1438	                quote = None
+  1439	            continue
+  1440	        if ch in ("'", '"'):
+  1441	            quote = ch
+  1442	            out.append(ch)
+  1443	            continue
+  1444	        if ch in "{[":
+  1445	            depth += 1
+  1446	            out.append(ch)
+  1447	            continue
+  1448	        if ch in "}]":
+  1449	            if depth == 0:
+  1450	                break
+  1451	            depth -= 1
+  1452	            out.append(ch)
+  1453	            continue
+  1454	        if ch == "," and depth == 0:
+  1455	            break
+  1456	        out.append(ch)
+  1457	    return "".join(out)
+  1458	
+  1459	
+  1460	def _profile_value_is_credential_ref(value):
+  1461	    """True if a profile value is an allowed credential *reference*, not a secret.
+  1462	
+  1463	    Allowed: env indirections (``{env:NAME}`` / ``$ENV{NAME}`` / ``${NAME}`` /
+  1464	    ``$NAME``) and the structured redaction markers. Everything else keyed by a
+  1465	    secret-bearing name is treated as a raw secret literal and fails closed.
+  1466	    """
+  1467	    if not isinstance(value, str):
+  1468	        return False
+  1469	    stripped = value.strip().strip("'\"")
+  1470	    if not stripped:
+  1471	        return False
+  1472	    if is_redaction_marker(stripped):
+  1473	        return True
+  1474	    return PROFILE_ENV_REF_RE.match(stripped) is not None
+  1475	
+  1476	
+  1477	def scan_route_profile(routes_yaml_text, label="route profile", mode="strict"):
+  1478	    """RP-4: flag raw secrets / secret-bearing endpoints in route-PROFILE text.
+  1479	
+  1480	    Operates on the *raw text* of a route profile (``.llm-dev/routes.yaml`` or a
+  1481	    route-profile artifact) so smuggled credentials are caught even in YAML
+  1482	    comments or otherwise-unparsed lines that the structured
+  1483	    ``verify-route-profile.py`` walk never reaches. Layered ON TOP of the general
+  1484	    scanner — it inherits, and never weakens, the #108 path/SHA exemptions and the
+  1485	    token/URL/high-entropy detection in ``scan_text_for_secrets``.
+  1486	
+  1487	    Flagged (hygiene FAIL / must be redacted before commit):
+  1488	      * raw API keys / tokens by shape — ``sk-…``, ``ghp_…``, ``glpat-…``,
+  1489	        ``xox?-…``, ``ya29.…``, AWS access keys, JWTs, bearer headers,
+  1490	        high-entropy blobs (via ``scan_text_for_secrets``).
+  1491	      * a profile-shaped secret-bearing key (``api_key:``, ``bearer:``,
+  1492	        ``token:``, ``password:``, …) carrying a raw literal value — even when the
+  1493	        value is too short / low-entropy to trip the shape scanners on its own.
+  1494	      * secret-bearing endpoint URLs — credentials in userinfo
+  1495	        (``https://user:pass@host``) or query string (``…?api_key=…``).
+  1496	
+  1497	    Allowed (no false positive):
+  1498	      * env-refs (``{env:NEURALWATT_API_KEY}`` / ``$ENV{NAME}`` / ``${NAME}``)
+  1499	        and redaction markers as credential-key values.
+  1500	      * public ``https`` URLs with no embedded credential.
+  1501	      * long legitimate nested repo paths and bare git SHAs (inherited #108).
+  1502	
+  1503	    PROFILE-ONLY: this scans declarative route-profile text. It does NOT touch
+  1504	    capability-cache or run-state hygiene (RP-2 + C1, Wave 2). ``mode`` is accepted
+  1505	    for caller symmetry; only ``"strict"`` is defined today (any other value is
+  1506	    treated as strict — this scan never silently downgrades).
+  1507	    """
+  1508	    problems = []
+  1509	    if not isinstance(routes_yaml_text, str) or not routes_yaml_text:
+  1510	        return problems
+  1511	    if mode not in ("strict",):
+  1512	        # Defensive: an unknown mode must not weaken hygiene — fall through to the
+  1513	        # strict scan rather than skip it.
+  1514	        mode = "strict"
+  1515	
+  1516	    # Pass 1: profile-shaped secret-key literals.
+  1517	    #
+  1518	    # SCAN-ALL-MATCHES (D.4 r3, codex Board-D round-3 class fix): a line may carry
+  1519	    # MORE THAN ONE `key:value` pair — a later secret-bearing key can hide behind a
+  1520	    # non-secret one in an inline YAML comment (`description: clean # api_key: …`), a
+  1521	    # comment-only line (`# operator note: api_key: …`), or a flow mapping
+  1522	    # (`refs: { api_key: … }`). The earlier single ``PROFILE_KV_RE.search(line)``
+  1523	    # examined ONLY the first pair, so the first key's value swallowed the rest of
+  1524	    # the line (it is EOL-anchored) and any shadowed `api_key:` literal was never
+  1525	    # checked — a whole line-shadowing bypass class. We now evaluate EVERY pair on
+  1526	    # the line: re-search from just past each matched KEY (not past its value), so a
+  1527	    # pair embedded inside a prior pair's value is re-parsed and tested in turn.
+  1528	    #
+  1529	    # The value-capture regex is left UNCHANGED (frozen semantics): the first pair on
+  1530	    # a line still captures its full to-EOL value exactly as before, so env-refs,
+  1531	    # spaced values, and URLs are unaffected. Extra pairs surfaced by the re-scan are
+  1532	    # gated by ``_is_profile_secret_key`` just like the first, so non-secret
+  1533	    # fragments (`https://…` re-parsing `https:` as a "key", `env:` inside
+  1534	    # `{env:NAME}`) never false-positive. A secret-key token that is NOT preceded by
+  1535	    # a match boundary (e.g. `…#api_key` glued to a URL with no separating space) is
+  1536	    # not re-parsed as a key, so legitimate secret-store refs stay clean.
+  1537	    for lineno, raw_line in enumerate(routes_yaml_text.splitlines(), start=1):
+  1538	        line = raw_line.rstrip("\n")
+  1539	        pos = 0
+  1540	        line_len = len(line)
+  1541	        while pos <= line_len:
+  1542	            match = PROFILE_KV_RE.search(line, pos)
+  1543	            if not match:
+  1544	                break
+  1545	            quoted = match.group(_PROFILE_KV_QUOTED_KEY_GROUP)
+  1546	            key = quoted or match.group(_PROFILE_KV_BARE_KEY_GROUP)
+  1547	            value = match.group(_PROFILE_KV_VALUE_GROUP)
+  1548	            # Advance the scan cursor to just past THIS pair's key (never past its
+  1549	            # value) so a shadowed `key:value` inside the value is re-examined next
+  1550	            # iteration. Guard with +1 so a zero-width / boundary match always makes
+  1551	            # forward progress and the loop terminates.
+  1552	            if quoted is not None:
+  1553	                key_end = match.end(_PROFILE_KV_QUOTED_KEY_GROUP)
+  1554	            else:
+  1555	                key_end = match.end(_PROFILE_KV_BARE_KEY_GROUP)
+  1556	            pos = max(key_end, match.start() + 1)
+  1557	            # When this pair sits inside a YAML flow mapping, the captured value
+  1558	            # drags in the flow tail (closing `}`/`]` and sibling pairs after `,`).
+  1559	            # Trim to this pair's own scalar so a flow-mapping env-ref is recognized
+  1560	            # as a credential ref (no false positive) while a raw flow literal still
+  1561	            # reads as a raw literal. No-op for plain to-EOL values.
+  1562	            value = _profile_flow_scalar(value)
+  1563	            # Trim a trailing inline YAML comment from the value when it is clearly a
+  1564	            # comment (space + '#'); keep '#' that is part of a token (e.g. URL
+  1565	            # fragment / secret-store ref) so we never under-scan.
+  1566	            comment = re.search(r"\s+#", value)
+  1567	            if comment:
+  1568	                value = value[: comment.start()]
+  1569	            if _is_profile_secret_key(key) and not _profile_value_is_credential_ref(value):
+  1570	                stripped_value = value.strip().strip("'\"")
+  1571	                if stripped_value and not is_redaction_marker(stripped_value):
+  1572	                    problems.append(
+  1573	                        f"secret-redaction: route-profile secret-bearing key {key!r} "
+  1574	                        f"carries a raw literal value (line {lineno}) in {label}; "
+  1575	                        "use an env-ref ({env:NAME}) or secret-store reference"
+  1576	                    )
+  1577	
+  1578	    # Pass 2: the general shape/URL/high-entropy scan over the whole profile text.
+  1579	    # This is the sole-writer #108 scanner — it already exempts repo-relative
+  1580	    # paths, bare git SHAs and safe digests, and flags secret-bearing URLs.
+  1581	    problems.extend(scan_text_for_secrets(routes_yaml_text, label))
+  1582	    return problems
+
+exec
+/bin/zsh -lc "python3 - <<'PY'
+from scripts._lib import route_redaction as rr
+cases = [
+    'cache_key: short',
+    'public_key: ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDemo',
+    'routing_key: route-a',
+    'primary_key: 123',
+    'api_key: {env:OPENAI_API_KEY}',
+    'api_key: "'$ENV{OPENAI_API_KEY}'"',
+    'api_key: "'${OPENAI_API_KEY}'"',
+    'api_key: "'$OPENAI_API_KEY'"',
+    'api_key: <redacted:secret>',
+    'model: gpt-4o-mini',
+    'path: examples/v2-wave2-rp4-cache-run-state-hygiene-fixture.py',
+    'digest: sha256:' + 'a'*64,
+    'url: https://example.com/public/path',
+    'url: vault://secret/path#api_key',
+    'url: https://example.com/docs#api_key: section',
+]
+for text in cases:
+    probs = rr.scan_text_for_secrets(text, 'case')
+    print(repr(text), '=>', probs)
+PY" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+'cache_key: short' => []
+'public_key: ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDemo' => []
+'routing_key: route-a' => []
+'primary_key: 123' => []
+'api_key: {env:OPENAI_API_KEY}' => []
+'api_key: $ENV{OPENAI_API_KEY}' => []
+'api_key: ${OPENAI_API_KEY}' => []
+'api_key: $OPENAI_API_KEY' => []
+'api_key: <redacted:secret>' => []
+'model: gpt-4o-mini' => []
+'path: examples/v2-wave2-rp4-cache-run-state-hygiene-fixture.py' => []
+'digest: sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' => []
+'url: https://example.com/public/path' => []
+'url: vault://secret/path#api_key' => []
+'url: https://example.com/docs#api_key: section' => ["secret-redaction: unredacted secret-bearing key 'api_key' carries a raw literal value (line 1) in case; use an env-ref ({env:NAME}) or secret-store reference"]
+
+exec
+/bin/zsh -lc "git show origin/main:scripts/cli-probe.sh | nl -ba | sed -n '130,170p;300,335p'" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+   130	# Selection: perl supervisor FIRST (the only HARDENED path — hard KILL on
+   131	# the deadline + whole-process-group reap), then GNU `timeout`/`gtimeout`
+   132	# as a perl-absent fallback (hardened with `-k` below but still group-blind),
+   133	# then unbounded as a last resort. See the order rationale above.
+   134	_PROBE_TIMEOUT_KIND=""
+   135	if command -v perl >/dev/null 2>&1; then
+   136	  _PROBE_TIMEOUT_KIND="perl"
+   137	elif command -v timeout >/dev/null 2>&1; then
+   138	  _PROBE_TIMEOUT_KIND="timeout"
+   139	elif command -v gtimeout >/dev/null 2>&1; then
+   140	  _PROBE_TIMEOUT_KIND="gtimeout"
+   141	else
+   142	  _PROBE_TIMEOUT_KIND="none"
+   143	  echo "cli-probe: WARN: no 'perl'/'timeout'/'gtimeout' available — live CLI probes run UNBOUNDED (a wedged agent CLI can hang this probe; install perl or GNU coreutils)" >&2
+   144	fi
+   145	# Perl is the recommended prerequisite: it is the only fully-hardened timeout
+   146	# path (hard KILL on the deadline + whole-process-group reap). If we fell back
+   147	# to GNU timeout (perl absent), make the residual VISIBLE at runtime: GNU
+   148	# timeout is hardened with `-k` for a hard kill of a TERM-ignoring DIRECT child,
+   149	# but it signals only that child, not its process group, so an orphan descendant
+   150	# holding a captured `$(...)` pipe could still survive (the #109 defect class).
+   151	if [[ "$_PROBE_TIMEOUT_KIND" == "timeout" || "$_PROBE_TIMEOUT_KIND" == "gtimeout" ]]; then
+   152	  echo "cli-probe: NOTE: 'perl' not found — using the GNU '$_PROBE_TIMEOUT_KIND' fallback. It hard-kills a TERM-ignoring direct child (via -k) but is process-group-BLIND, so an orphan descendant could survive. Install perl for the fully-hardened supervisor (#109 should-fix for perl-absent hosts)." >&2
+   153	fi
+   154	
+   155	# run_with_timeout <seconds> <cmd> [args...]
+   156	# Returns the command's exit status, or 124 if the hard timeout fired.
+   157	run_with_timeout() {
+   158	  local _secs="$1"; shift
+   159	  case "$_PROBE_TIMEOUT_KIND" in
+   160	    perl)
+   161	      # PRIMARY hardened path: a hard-timeout *supervisor* via perl. perl
+   162	      # ships on every macOS and essentially every Linux dev host, and it
+   163	      # is the ONLY source here that does a non-catchable KILL on the
+   164	      # deadline AND reaps the whole process group — so it is preferred
+   165	      # over GNU `timeout`/`gtimeout` (which is group-blind; see below).
+   166	      #
+   167	      # Design (why a supervisor, not `alarm; exec`):
+   168	      #   We fork a child into ITS OWN process group (setpgrp(0,0), so the
+   169	      #   child's pgid == the child's pid) and exec the real command there.
+   170	      #   The perl PARENT never exec's — it stays alive as the supervisor,
+   300	      # accepted for this rare fallback; install perl to get the hardened
+   301	      # supervisor.
+   302	      local _grace=2
+   303	      "$_PROBE_TIMEOUT_KIND" -k "${_grace}" -s TERM "$_secs" "$@"
+   304	      ;;
+   305	    *)
+   306	      # No portable timeout available — run unbounded (pre-#109 behavior).
+   307	      "$@"
+   308	      ;;
+   309	  esac
+   310	}
+   311	
+   312	while [[ $# -gt 0 ]]; do
+   313	  case "$1" in
+   314	    --output)
+   315	      shift
+   316	      output="${1:-}"
+   317	      ;;
+   318	    --manifest)
+   319	      shift
+   320	      manifest_file="${1:-}"
+   321	      ;;
+   322	    --intent)
+   323	      shift
+   324	      intent_file="${1:-}"
+   325	      ;;
+   326	    -h|--help)
+   327	      sed -n '2,30p' "$0"
+   328	      exit 0
+   329	      ;;
+   330	    *)
+   331	      echo "cli-probe: unknown argument: $1" >&2
+   332	      echo "usage: bash scripts/cli-probe.sh [--output FILE] [--manifest FILE] [--intent FILE]" >&2
+   333	      exit 64
+   334	      ;;
+   335	  esac
+
+codex
+There is also a no-space `#` boundary false-positive: a valid public URL fragment like `https://example.com/docs#api_key:section` is re-parsed as a secret-bearing KV pair. That is a separate checklist hit because public URLs with no embedded credential are supposed to remain clean.
+exec
+/bin/zsh -lc "python3 - <<'PY'
+from scripts._lib import route_redaction as rr
+for text in [
+    'https://example.com/docs#api_key:section',
+    'vault://secret/path#api_key:section',
+    'note #api_key: section',
+]:
+    print(text)
+    print(rr.scan_text_for_secrets(text, 'fragment-check'))
+PY" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+https://example.com/docs#api_key:section
+["secret-redaction: unredacted secret-bearing key 'api_key' carries a raw literal value (line 1) in fragment-check; use an env-ref ({env:NAME}) or secret-store reference"]
+vault://secret/path#api_key:section
+["secret-redaction: unredacted secret-bearing key 'api_key' carries a raw literal value (line 1) in fragment-check; use an env-ref ({env:NAME}) or secret-store reference"]
+note #api_key: section
+["secret-redaction: unredacted secret-bearing key 'api_key' carries a raw literal value (line 1) in fragment-check; use an env-ref ({env:NAME}) or secret-store reference"]
+
+exec
+/bin/zsh -lc "python3 - <<'PY'
+from scripts._lib import route_redaction as rr
+for text in ['#api\\u034f_key: short', '#apikey\\u034f: short', '#api\\ufe0f_key: short']:
+    print(repr(text), rr.scan_text_for_secrets(text, 'combining-check'))
+PY" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+'#api͏_key: short' []
+'#apikey͏: short' []
+'#api️_key: short' []
+
+codex
+I’ve got enough to produce the review. The process-group change passes the available fixture; the blockers I found are both in the redaction scanner.
+exec
+/bin/zsh -lc "python3 - <<'PY'
+from scripts._lib import route_redaction as rr
+for text in ['#api\\u034fkey: short', '#api\\u034f_key: short']:
+    print(text.encode('unicode_escape').decode(), rr.scan_text_for_secrets(text, 'cgjoiner'))
+PY" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+#api\u034fkey: short []
+#api\u034f_key: short []
+
+codex
+---
+phase: D.2
+role: adversarial
+family: codex
+deliverable_id: v2-wave2-rp4
+status: completed
+---
+
+# D.2 Code Correctness Review - v2-wave2-rp4
+
+| id | location file:line | severity | authority |
+|---|---:|---|---|
+| D2-CODEX-001 | `scripts/_lib/route_redaction.py:105` | High | Board A/D; checklist #2 |
+| D2-CODEX-002 | `scripts/_lib/route_redaction.py:254` | Medium | Checklist #1/#4 |
+
+## Verdict
+Request changes
+
+D2-CODEX-001: `_strip_zero_width` only removes the explicit set plus Unicode `Cf`. `U+034F COMBINING GRAPHEME JOINER` is category `Mn`, renders invisibly, and still splits the key before `PROFILE_KV_RE` can match. Repro: both `scan_text_for_secrets("#api\\u034fkey: short", ...)` and `scan_route_profile(...)` return `[]`. Required action: cover default-ignorable/non-rendering combining splices that can split secret key names, and add regressions for `scan_text_for_secrets` and `scan_route_profile`.
+
+D2-CODEX-002: adding `#` as a leading KV boundary causes valid public URL fragments to be parsed as comment keys. Repro: `scan_text_for_secrets("https://example.com/docs#api_key:section", ...)` flags a secret-bearing key even though this is a public URL with no credential. Required action: keep `#api_key:` comment coverage, but avoid matching `#` when it is part of a URL fragment/token span.
+
+Supplied fixtures passed, including cache/run-state hygiene, EH-3 depth audit, and cli-probe bounded completion.
+tokens used
+72,142

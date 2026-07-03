@@ -1,0 +1,66 @@
+manifest_version: "1.14.0"
+authoring_session_family: claude
+meta_orchestrator_family: claude
+deliverable_author_family: claude
+artifact_root: review-board
+strict_p3_claim: true
+review_board_classification:
+  mode: wave2_rp4_d2_strict_p3
+  strict_p3_capable_evidence: true
+  strict_p3_certified: false
+  merge_authority: recommendation_only
+  rationale: "D.2 code correctness review for v2-wave2-rp4 (Wave-2 T2 cache/run-state secret hygiene; 3-family strict-P3 codex+gemini+attested-glm, author family anthropic excluded). Line-audit route_redaction.py diff + cli-probe.sh + fixtures; additivity (no regression/no false positive); comment-key + zero-width coverage; process-group kill correctness."
+dispatches:
+- dispatch_id: v2-wave2-RP4-D.2-codex-adversarial
+  family: codex
+  role: adversarial
+  review_mode: full-3-lens
+  expected_provider: codex
+  expected_cli: codex
+  expected_model: auto
+  expected_artifact: review-board/v2-wave2-RP4-D.2-codex-adversarial.md
+  prompt_path: review-board/.prompts/v2-wave2-RP4-D.2-codex-adversarial.prompt.md
+  evidence_cap: direct-run
+  dispatch_method: external-cli
+  fallback_models: []
+  scope: "Board A+D D.2 adversarial — attack the route_redaction.py diff + cli-probe.sh for correctness holes: a secret that escapes the cache/run-state scan (no-space #api_key: / zero-width api<ZWSP>key: / secret-bearing endpoint), a regression or false positive from the shared _scan_secret_key_literals refactor (cache_key/public_key/routing_key/env-refs/model ids), or a process-group kill that leaks an orphan."
+  status: pending
+- dispatch_id: v2-wave2-RP4-D.2-gemini-alignment
+  family: gemini
+  role: alignment
+  review_mode: full-3-lens
+  expected_provider: gemini
+  expected_cli: agy
+  expected_model: auto
+  expected_artifact: review-board/v2-wave2-RP4-D.2-gemini-alignment.md
+  prompt_path: review-board/.prompts/v2-wave2-RP4-D.2-gemini-alignment.prompt.md
+  evidence_cap: static-inspection
+  dispatch_method: external-cli
+  fallback_models: []
+  scope: "Board A+D D.2 alignment — conformance of the route_redaction.py diff + cli-probe.sh AS WRITTEN to the two board charters: comment-key + zero-width residuals fail closed, the refactor is additive (shared helper is one source of truth, no threshold lowered), route_trust.py byte-unchanged, the setsid process-group kill signals the whole group."
+  status: pending
+- dispatch_id: v2-wave2-RP4-D.2-glm-peer
+  family: glm
+  role: peer
+  review_mode: full-3-lens
+  expected_provider: glm
+  expected_cli: opencode
+  expected_model: glm-5.2
+  expected_artifact: review-board/v2-wave2-RP4-D.2-glm-peer.md
+  prompt_path: review-board/.prompts/v2-wave2-RP4-D.2-glm-peer.prompt.md
+  evidence_cap: direct-run
+  dispatch_method: external-cli
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  opencode_provider_id: neuralwatt
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  endpoint_origin_label: neuralwatt
+  evidence_trust_tier: attested-third-party
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  advisory_only: false
+  fallback_models: []
+  scope: "Board A+D D.2 peer — line-level correctness + completeness of the route_redaction.py diff + cli-probe.sh + fixtures: comment-key + zero-width coverage, additivity/no-false-positive, process-group kill correctness; attested-GLM (neuralwatt-opencode-glm-5-2-v1)."
+  status: pending
+deliverable_id: v2-wave2-rp4

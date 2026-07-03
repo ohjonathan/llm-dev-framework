@@ -1,0 +1,32 @@
+---
+phase: B.1
+role: adversarial
+family: glm
+deliverable_id: v2-wave2-rp4
+status: completed
+round: 1
+---
+
+# B.1 Design Review (adversarial) — V2-RP-4 cache/run-state hygiene
+
+| id | location | severity | authority |
+|----|----------|----------|-----------|
+| F1 | route_redaction | low | Board D — fail-closed holds; noise only |
+| C1 | route_redaction | none | Board A — additive only, g1-g3 intact |
+| C2 | route_redaction | none | Board A — trust predicate untouched |
+| C3 | route_redaction | none | Boards A/D — no smuggling path |
+| C4 | cli-probe | none | #109 — degrade path logged, not silent |
+
+**F1 (the one genuine design oversight found).** `scan_route_profile` Pass 1 calls `_scan_secret_key_literals` explicitly (diagnostic=`route-profile`), then Pass 2 calls `scan_text_for_secrets`, which itself unconditionally re-invokes the same helper (diagnostic=`unredacted`). The profile surface therefore emits each KV-literal finding TWICE with a differing prefix. The design note's "ONE source of truth" claim missed this transitive double-invocation. Impact is strictly additive: over-reports, never suppresses; clean fixtures stay clean (no KV-literal match in either call); dirty fixtures still fail closed; no C1 gate breaks. Not a blocker — a cosmetic duplication only.
+
+**C1 — C1 / two-ledger wall not weakened.** `scan_text_for_secrets` additions (`_strip_zero_width` at entry; `_scan_secret_key_literals` at tail) only APPEND to the problem list. No threshold lowered, no finding suppressed, no gate short-circuited. `run_state_store.py` imports READ-ONLY and is byte-unchanged (manifest cardinality asserts 0 diff lines). g1-g3 can only gain findings, never lose them.
+
+**C2 — trust predicate untouched.** All new code lives in detection helpers (`_scan_secret_key_literals`, `_strip_zero_width`, `_is_profile_secret_key` defense). Nothing derives or mutates `evidence_trust_tier` / effective tier. Hygiene answers "is a secret persisted?" only; a FAIL blocks persistence, never re-tiers. `route_trust.py` byte-unchanged.
+
+**C3 — no smuggling path on either surface.** No-space `#api_key:`: matched — `PROFILE_KV_RE` leading-boundary class includes `#`, so the glued form captures identically to the spaced form. Zero-width `api<ZWSP>key`: matched — `_strip_zero_width` runs at `scan_text_for_secrets` entry (covers run-state/cache) AND per-line in the shared helper AND defensively in `_is_profile_secret_key`; the de-obfuscated token folds to `api_key` and trips. Secret-bearing endpoint URL: matched — `_url_secret_problem` catches userinfo + secret query params; unchanged by Wave 2. Benign shapes stay clean: `cache_key`/`public_key`/`routing_key`/`primary_key` excluded via `NON_SECRET_NAME_EXACT`; env-refs (`{env:NAME}`/`$ENV{}`/`${}`/`$NAME`) allowed by `PROFILE_ENV_REF_RE`; model ids (e.g. `model_id`) not in `PROFILE_SECRET_KEY_NAMES` and fail `is_secret_key`; `vault://…#api_key` fragment has no trailing `:`/`=`+value so the KV tail never matches.
+
+**C4 — setsid fix sound.** `setsid` launches the bounded command as a new process-group leader (pgid == leader pid == `$!`); after `wait`, the sweep `kill -TERM -- -pgid` → grace poll → `kill -KILL -- -pgid` reaps any orphan descendant holding the capture pipe. The group-blind direct-child degrade is reached ONLY when BOTH perl AND setsid are absent, and it is announced at runtime (stderr NOTE/WARN), not silent. The `LLM_DEV_PROBE_SELFTEST_TIMEOUT` seam never runs on the normal probe path (env unset) and exercises the real selected supervisor. No orphan-survival path found on the setsid branch.
+
+## Verdict
+
+Approve

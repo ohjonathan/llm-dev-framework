@@ -1,0 +1,26 @@
+---
+phase: D.5
+role: verifier
+family: glm
+deliverable_id: v2-wave2-rp4
+status: completed
+round: 1
+---
+
+# D.5 Verifier — RP-4 cache/run-state secret hygiene
+
+| Check | Evidence (qualitative) | Result |
+|---|---|---|
+| Scope-locks byte-stable | route_trust and run_state_store diff empty vs origin | PASS |
+| C1 gates g1-g3 hold | verify-run-state g1-g3 plus SC-6/7 green; hygiene additive only | PASS |
+| B.1 board conclusion | all three family lenses Approve; design note sound | Approve |
+| D.2 board conclusion | gemini and glm Approve; codex Request-changes adjudicated | Approve |
+| codex residual non-blocking | visible combining-mark splice; accepted should-fix, not blocker | OK |
+| Fixtures fail-closed | no-space and zero-width comment-key blocked; cache endpoint blocked | PASS |
+| Shared refactor additive | single helper only appends findings; no false positive | PASS |
+| cli-probe orphan reaped | setsid leader plus whole-group TERM then KILL | PASS |
+| Regressions clean | Wave-1 and #108 and W0 fixtures green | PASS |
+
+## Vereduct
+
+Approve
