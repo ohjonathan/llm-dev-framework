@@ -1,0 +1,105 @@
+---
+id: log_20260702_mr-local-cli-class-point-fix
+type: log
+status: active
+event_type: implementation
+source: claude
+branch: model-routing/local-cli-class-qwen-advisory
+created: 2026-07-02
+---
+
+# Point fix: local-cli-error failure class + advisory qwen probe leg
+
+## Goal
+
+Fix two user-reported, reproduced defects in the NeuralWatt/OpenCode routing surface as one
+standalone point-fix PR (explicitly NOT v2 Wave-2 scope), routed through a normal cross-provider
+D.2 review round: (1) the live probe's qwen default model left the NeuralWatt catalog, hard-failing
+verify-all on an advisory-only leg; (2) a corrupt local opencode data dir was classified
+`server-5xx`, misattributing a local CLI fault to the upstream provider.
+
+## Key Decisions
+
+- **Advisory legs never gate verify-all on provider-side outcomes.** The qwen leg is
+  `advisory_only` / `self-asserted-router` — evidence that can never count for review cardinality —
+  so a hard verify-all gate on its provider behavior enforced nothing and produced false alarms.
+  Advisory legs now SKIP when their pinned model is absent from the live catalog and WARN
+  (non-gating) on classified dispatch failures/timeouts. Framework-side contract violations
+  (missing/duplicated result rows, invalid or misplaced failure class, missing S6a sidecar,
+  verifier rejection) stay fatal on EVERY leg, and the S6a-attested tuple (glm/glm-5.2) keeps
+  identical hard-fail gating.
+- **New qwen default `qwen3.5-397b`** (served; assessed usable in docs/reports/model-capability
+  2026-06-24). Live run: the leg completed and verified end-to-end, so the earlier
+  malformed-output observation is flaky-model behavior, not a hard incapability — WARN semantics
+  cover both.
+- **The NeuralWatt catalog is dynamic.** Observed 2026-07-02: a transient 3-model partial listing
+  between two 16-model listings moments apart. Therefore the catalog preflight fails open
+  (unreachable/garbage → dispatch normally) and absence only ever SKIPs an advisory leg; the
+  attested leg never consults it.
+- **`local-cli-error` classifies on unambiguous local signatures only** (SQLiteError, bun:sqlite,
+  databaseMigrations/localMigrations, database is locked/malformed, no such column/table), checked
+  BEFORE every HTTP-status pattern: the reproduced failure carries "Unexpected server error" from
+  the LOCAL opencode server plus stack offsets that can collide with numeric 4xx/5xx patterns. A
+  bare "Unexpected server error" without a local signature intentionally stays `server-5xx`
+  (ambiguous wrapper shape). Added in lockstep to the wrapper classifier + shell allowlist,
+  verifier `OPENCODE_FAILURE_CLASSES`, the probe (with a fresh-XDG_DATA_HOME hint on the attested
+  leg), three fixture stub matrices (the stub case carries the 5xx-looking wording to pin
+  precedence), and Template 02 prose.
+- **bash 3.2 heredoc hazard re-confirmed:** an apostrophe inside the classifier heredoc (which
+  sits inside command substitution) breaks the whole script parse on macOS bash 3.2 — the new
+  comment block is written apostrophe-free (same class as the wrapper's existing R-17/R-24
+  notes).
+
+## Verification
+
+- Deterministic: opencode fixture suite green (rc=0) in a clean clone at BOTH the base merge
+  commit (PR #140) and the fix commit; three new local-cli-error wrapper cases pass
+  classification + receipt verification. Credential-free verify-all at the fix commit: every
+  fixture green except `model-routing-strict-p3-attestation-fixture.py`, which fails
+  IDENTICALLY at the base commit in that clone — its absolute path contains a high-entropy
+  (UUID) segment that trips the route-redaction scan; environment artifact, not the diff.
+- Live: probe vs corrupt default data dir now FAILs `local-cli-error` with the actionable hint
+  (previously `server-5xx`); with a fresh XDG_DATA_HOME the probe PASSes end-to-end (glm attested
+  + S6a sidecar; qwen completed + verified).
+- Classifier triage on captured outputs: real corrupt-dir capture → local-cli-error; upstream
+  "502 bad gateway" → server-5xx; stderr-only UnknownError → server-5xx (conservative).
+
+## Review round (D.2, three non-author lenses; author family anthropic excluded)
+
+Board input: `review-board/mr-local-cli-class-fix-review-brief.md`; receipts:
+`review-board/mr-local-cli-class-fix-D.2-dispatch-intent.yaml` /
+`...-D.2-dispatch-result.yaml` (recommendation-only; merge authority = user via PR).
+
+Round 1 (on the initial fix commit):
+
+- codex adversarial: **Request changes** — two genuine blockers. D2-CX-001: the local-signature
+  regex included bare SQL phrases (no such column/table, database is locked/malformed) that can
+  appear in genuine UPSTREAM error bodies, misrouting upstream failures to local-cli-error.
+  D2-CX-002: Template 02 still pinned the retired Qwen model in its S4a tuple and
+  slash-separated-id example.
+- gemini alignment (AGY, static-inspection): Approve (conformance table across substrate
+  invariants, §4.3 discipline, taxonomy documentation, evidence doctrine).
+- glm peer (attested neuralwatt-opencode-glm-5-2-v1): Approve (confirmed all five checklist
+  items; first-try dispatch with the hardened lean prompt, raw_transcript_promoted).
+
+Fix round: classifier tightened to process-local markers only (SQLiteError, bun:sqlite,
+databaseMigrations/localMigrations, failed-to-run-migrations — bare SQL phrases dropped);
+negative-control stub case added (upstream 500 body containing SQL phrases must stay server-5xx);
+Template 02 S4a tuple/example updated to qwen3.5-397b with a dynamic-catalog warning. codex and
+gemini re-dispatched on the fix commit (round-1 codex artifact preserved as `.r1.md`); the glm
+peer approval stands a fortiori — its precedence/signature finding covered the WIDER regex, and
+the fix strictly narrows it while every other reviewed surface is unchanged.
+
+- codex adversarial (re-dispatch): (verdict pending)
+- gemini alignment (re-dispatch): (verdict pending)
+
+## Operational learnings
+
+- **Dispatching from a `.claude/worktrees/` checkout requires `--adopter-root <worktree-root>`:**
+  the wrapper otherwise resolves the adopter root to the MAIN checkout, treats the worktree as an
+  embedded framework submodule, and refuses adopter-owned artifact paths (rc=65,
+  "path resolves under framework submodule but deliverable is adopter-owned"). The same rule is
+  why the opencode fixture suite cannot run green from inside such a worktree.
+- **Do not run redaction-scanned fixtures from a clone whose absolute path contains high-entropy
+  segments** (session UUIDs): the S6a require-complete check embeds absolute paths and the scan
+  flags them.
