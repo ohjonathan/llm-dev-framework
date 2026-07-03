@@ -46,9 +46,10 @@ store enforces that STRUCTURALLY at write time (fail-closed):
 
 APPEND-ONLY IMMUTABILITY (EH-4 raw-connect closure discipline)
 --------------------------------------------------------------
-A cache entry, once written, is NEVER mutated or deleted. There is NO
-`sqlite3.connect` anywhere in this module — the store is a content-addressed
-FILE store plus an append-only `index.jsonl`. A body file is written atomically
+A cache entry, once written, is NEVER mutated or deleted. There is NO raw SQLite
+connection anywhere in this module (no `sqlite3` connect call at all) — the store
+is a content-addressed FILE store plus an append-only `index.jsonl`. A body file
+is written atomically
 (temp file + os.replace) and only when it does not already exist; re-persisting an
 identical body is a content-addressed no-op on the body file and appends a fresh
 index line (idempotent write, new captured_at). Freshness is by SUPERSESSION: a
