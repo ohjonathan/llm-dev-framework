@@ -127,10 +127,13 @@ if ! [[ "$PROBE_TIMEOUT_SECS" =~ ^[0-9]+$ ]] || [[ "$PROBE_TIMEOUT_SECS" -le 0 ]
   PROBE_TIMEOUT_SECS=10
 fi
 
-# Selection: perl supervisor FIRST (the only HARDENED path — hard KILL on
+# Selection: perl supervisor FIRST (the primary HARDENED path — hard KILL on
 # the deadline + whole-process-group reap), then GNU `timeout`/`gtimeout`
-# as a perl-absent fallback (hardened with `-k` below but still group-blind),
-# then unbounded as a last resort. See the order rationale above.
+# as a perl-absent fallback (hardened with `-k`, and additionally wrapped in a
+# `setsid` process-group supervisor when `setsid` is present — see below — so
+# the fallback also reaps the whole group; only when BOTH perl and setsid are
+# absent does it degrade to group-blind direct-child mode), then unbounded as a
+# last resort. See the order rationale above.
 _PROBE_TIMEOUT_KIND=""
 if command -v perl >/dev/null 2>&1; then
   _PROBE_TIMEOUT_KIND="perl"
@@ -148,8 +151,25 @@ fi
 # timeout is hardened with `-k` for a hard kill of a TERM-ignoring DIRECT child,
 # but it signals only that child, not its process group, so an orphan descendant
 # holding a captured `$(...)` pipe could still survive (the #109 defect class).
+# RP-4 (Wave 2) scope-add — process-GROUP kill for the GNU-timeout fallback.
+# `setsid`, when present, lets the fallback run the child as a new
+# process-group LEADER (pgid == the leader's pid) so we can signal the WHOLE
+# group — TERM -> grace -> non-catchable KILL — and reap an orphan descendant
+# that inherited the captured `$(...)` pipe (the #109 D2-CODEX-U3-1 orphan-pipe
+# class → 8h hangs). This closes the group-blind residual on perl-absent hosts
+# that ALSO have `setsid` (Linux/coreutils, util-linux; modern macOS ships it).
+# Only when BOTH perl AND setsid are absent do we degrade to the group-blind
+# `-k` direct-child behavior, and we say so at runtime.
+_PROBE_HAS_SETSID=""
+if command -v setsid >/dev/null 2>&1; then
+  _PROBE_HAS_SETSID="1"
+fi
 if [[ "$_PROBE_TIMEOUT_KIND" == "timeout" || "$_PROBE_TIMEOUT_KIND" == "gtimeout" ]]; then
-  echo "cli-probe: NOTE: 'perl' not found — using the GNU '$_PROBE_TIMEOUT_KIND' fallback. It hard-kills a TERM-ignoring direct child (via -k) but is process-group-BLIND, so an orphan descendant could survive. Install perl for the fully-hardened supervisor (#109 should-fix for perl-absent hosts)." >&2
+  if [[ -n "$_PROBE_HAS_SETSID" ]]; then
+    echo "cli-probe: NOTE: 'perl' not found — using the GNU '$_PROBE_TIMEOUT_KIND' fallback with a 'setsid' process-group supervisor (TERM -> grace -> KILL of the whole group), so an orphan descendant holding a captured pipe is reaped. Install perl for the primary supervisor." >&2
+  else
+    echo "cli-probe: NOTE: 'perl' not found AND 'setsid' not found — using the GNU '$_PROBE_TIMEOUT_KIND' fallback in DIRECT-CHILD mode. It hard-kills a TERM-ignoring direct child (via -k) but is process-group-BLIND, so an orphan descendant could survive. Install perl or setsid for a fully-hardened supervisor (#109 should-fix for perl-absent hosts)." >&2
+  fi
 fi
 
 # run_with_timeout <seconds> <cmd> [args...]
@@ -288,18 +308,53 @@ run_with_timeout() {
       # perl supervisor's TERM -> grace -> KILL escalation). Without `-k`,
       # GNU `timeout` only TERMs and a TERM-ignoring child survives — the
       # exact 4th-reviewer P1 this fix closes.
-      #
-      # RESIDUAL (honest): GNU `timeout` signals only its DIRECT child, not
-      # the child's process group, so an orphan descendant that inherited
-      # the captured `$(...)` pipe (the #109 D2-CODEX-U3-1 orphan-pipe case)
-      # can still survive and hold the pipe open. This fallback is therefore
-      # STRICTLY INFERIOR to the perl process-group supervisor above and is
-      # only ever reached on a host with no perl. There is no portable GNU
-      # `timeout` flag that reaps the whole group (`--foreground` changes
-      # signal delivery, not group cleanup), so the orphan residual is
-      # accepted for this rare fallback; install perl to get the hardened
-      # supervisor.
       local _grace=2
+      if [[ -n "$_PROBE_HAS_SETSID" ]]; then
+        # RP-4 (Wave 2) PROCESS-GROUP fallback (closes the #109 orphan-pipe
+        # residual on perl-absent hosts that have `setsid`):
+        #
+        # GNU `timeout` signals only its DIRECT child, not the child's process
+        # group, so an orphan descendant that inherited the captured `$(...)`
+        # pipe (the #109 D2-CODEX-U3-1 orphan-pipe case) could survive holding
+        # the pipe open → the caller's command substitution never sees EOF and
+        # HANGS (up to the 8h class). We fix that WITHOUT perl by running the
+        # bounded command as a new process-group LEADER via `setsid` and then
+        # signalling the WHOLE group — TERM, a short grace, then a non-catchable
+        # KILL — so no descendant can outlive the probe holding the pipe.
+        #
+        # Mechanics: `setsid` makes the launched process a session/group leader
+        # whose pgid EQUALS its pid. We background it so we learn that pid, then
+        # `wait` for its true exit status (timeout's own 124-on-deadline /
+        # 128+signal conventions propagate unchanged), and finally TERM->KILL the
+        # process group `-pgid` to sweep any straggler. Backgrounding does not
+        # buffer output: the group inherits fds 0/1/2, so stdout/stderr still
+        # flow straight to the caller's `$(...)` capture. A fast, orphan-free
+        # probe sees an already-empty group, so the sweep is a cheap no-op and
+        # its true exit status/output are returned unchanged.
+        setsid "$_PROBE_TIMEOUT_KIND" -k "${_grace}" -s TERM "$_secs" "$@" &
+        local _leader=$!   # setsid leader: pgid == this pid
+        local _status=0
+        wait "$_leader" || _status=$?
+        # Sweep the whole group so an orphan holding the pipe cannot survive.
+        # `kill -0 -pgid` is true while ANY member is alive; escalate to KILL
+        # after a bounded grace. Redirect errors: an already-empty group is the
+        # normal fast-path and must not print noise or change the exit status.
+        if kill -0 -- "-${_leader}" 2>/dev/null; then
+          kill -TERM -- "-${_leader}" 2>/dev/null || true
+          local _i
+          for _i in $(seq 1 20); do
+            kill -0 -- "-${_leader}" 2>/dev/null || break
+            sleep 0.1
+          done
+          kill -KILL -- "-${_leader}" 2>/dev/null || true
+        fi
+        return "$_status"
+      fi
+      # DIRECT-CHILD residual (only when BOTH perl AND setsid are absent):
+      # `-k` still hard-kills a TERM-ignoring direct child, but signals only
+      # that child, not its group, so an orphan descendant holding the captured
+      # pipe could survive. This path is strictly inferior to the perl and
+      # setsid supervisors and is announced at runtime; install perl or setsid.
       "$_PROBE_TIMEOUT_KIND" -k "${_grace}" -s TERM "$_secs" "$@"
       ;;
     *)
@@ -308,6 +363,24 @@ run_with_timeout() {
       ;;
   esac
 }
+
+# RP-4 (Wave 2) BOUNDED-COMPLETION self-test seam. When
+# LLM_DEV_PROBE_SELFTEST_TIMEOUT is set, run EXACTLY ONE supervised command from
+# the remaining args through the real `run_with_timeout` helper (the same
+# selected/hardened path production uses), print its exit status, and exit —
+# BEFORE any probe/argument parsing. This lets the RP-4 bounded-completion
+# fixture prove cli-probe terminates even when the underlying CLI forks an orphan
+# that holds the captured `$(...)` pipe, exercising the actual supervisor
+# (perl primary, or the setsid process-group fallback under a shimmed PATH)
+# without a heavyweight full probe. It NEVER runs on the normal probe path (the
+# env var is unset) so it cannot alter production behavior.
+if [[ -n "${LLM_DEV_PROBE_SELFTEST_TIMEOUT:-}" ]]; then
+  _selftest_secs="${1:-5}"; shift || true
+  _selftest_rc=0
+  run_with_timeout "$_selftest_secs" "$@" || _selftest_rc=$?
+  echo "cli-probe-selftest: rc=${_selftest_rc} kind=${_PROBE_TIMEOUT_KIND} setsid=${_PROBE_HAS_SETSID:-0}" >&2
+  exit "$_selftest_rc"
+fi
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
