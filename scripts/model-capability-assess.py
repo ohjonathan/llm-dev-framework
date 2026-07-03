@@ -359,6 +359,27 @@ def load_route_trust(framework_root: Path):
     return mod
 
 
+def load_capability_cache(framework_root: Path):
+    """Import the durable capability-cache module (V2-RP-2) by path.
+
+    capability_cache does a READ-ONLY `from route_redaction import ...`, so
+    scripts/_lib must be importable when it executes; we put it on sys.path
+    (idempotently) before loading. We NEVER import route_trust here.
+    """
+    import importlib.util
+
+    lib_dir = framework_root / "scripts" / "_lib"
+    if str(lib_dir) not in sys.path:
+        sys.path.insert(0, str(lib_dir))
+    path = lib_dir / "capability_cache.py"
+    spec = importlib.util.spec_from_file_location("_capability_cache", path)
+    mod = importlib.util.module_from_spec(spec)
+    if spec.loader is None:
+        raise RuntimeError(f"cannot import {path}")
+    spec.loader.exec_module(mod)
+    return mod
+
+
 def build_redactor(extra_values: list[str] | None = None):
     values: list[str] = []
     for name in SECRET_ENV_NAMES:
@@ -1712,6 +1733,30 @@ def run_assessment(args: argparse.Namespace) -> int:
             f"{records_path.relative_to(repo_root) if records_path.is_relative_to(repo_root) else records_path}"
         )
 
+    # V2-RP-2: optionally persist each SANITIZED W0-L3 record into the durable,
+    # append-only, content-addressed capability cache (Wave 2). The records are
+    # taken from the already-sanitized summary (no raw secrets). The cache is NOT
+    # evidence: capability_cache.write re-runs the SC-2 firewall fail-closed, so a
+    # record carrying a raw secret or an evidence trust-tier key is rejected. The
+    # cache honors fingerprint/expiry (Q10) on read-back; here we only WRITE.
+    if args.write_cache is not None:
+        cache_dir = Path(args.write_cache)
+        if not cache_dir.is_absolute():
+            cache_dir = (repo_root / cache_dir).resolve()
+        capability_cache = load_capability_cache(framework_root)
+        cache = capability_cache.CapabilityCache(str(cache_dir))
+        cache_records = sanitized.get("capability_records", [])
+        written = 0
+        for record in cache_records:
+            # write() content-addresses the body and appends immutably; captured_at
+            # and expiry come from the record body's own frozen fields.
+            cache.write(record)
+            written += 1
+        print(
+            f"model-capability-assess: cached {written} W0-L3 record(s) into "
+            f"{cache_dir.relative_to(repo_root) if cache_dir.is_relative_to(repo_root) else cache_dir}"
+        )
+
     print(f"model-capability-assess: wrote {json_path.relative_to(repo_root) if json_path.is_relative_to(repo_root) else json_path}")
     print(f"model-capability-assess: wrote {md_path.relative_to(repo_root) if md_path.is_relative_to(repo_root) else md_path}")
     print(f"model-capability-assess: raw run data at {raw_run_dir}")
@@ -1745,6 +1790,16 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         "--emit-capability-records",
         help="Write the LIVE W0-L3 capability records (capability-record-v1) as a "
         "JSON array to this path, for conformance checking against the frozen schema.",
+    )
+    parser.add_argument(
+        "--write-cache",
+        default=None,
+        help="Durable capability-cache directory (default off). When set, each "
+        "SANITIZED W0-L3 record is persisted into the append-only, "
+        "content-addressed cache (scripts/_lib/capability_cache) under this "
+        "directory (e.g. .llm-dev/capability-cache). The cache is NOT evidence: "
+        "records carrying a raw secret or an evidence trust-tier key are "
+        "rejected fail-closed.",
     )
     return parser.parse_args(argv)
 

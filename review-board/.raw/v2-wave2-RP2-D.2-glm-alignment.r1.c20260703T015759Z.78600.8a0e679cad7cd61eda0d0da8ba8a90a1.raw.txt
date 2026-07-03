@@ -1,0 +1,5 @@
+Let me read the rest of the assess script and the five fixtures.
+Let me read all the V2-RP-2 fixtures (there are six matching the verify-capability.sh leg 8 set).
+Let me read the contract spec for the §3 hard wall authority and verify the `route_redaction` scanner functions exist.
+Based on my line-level audit of all read files, here is my alignment verdict.
+Approve. The capability-cache write-path + read-back conforms on all seven alignment axes: SC-2 firewall runs fail-closed before any body/index write, identity is looked-up via the typed 5-tuple (model_id never parsed), the content address mirrors the C1 JCS discipline and re-verifies raw+canonical on read-back, append-only holds with no sqlite3 anywhere (EH-4), and Q10 invalidation is content-bound. The cache has no path into route_trust or any receipt inventory — it is structurally not evidence. All six durable fixtures assert reject paths and fail-closed. No blocker found.

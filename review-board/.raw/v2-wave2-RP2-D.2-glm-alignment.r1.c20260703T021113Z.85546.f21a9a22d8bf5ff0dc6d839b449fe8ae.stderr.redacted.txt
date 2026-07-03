@@ -1,0 +1,16 @@
+[0m
+> build · glm-5.2
+[0m
+[0m→ [0mRead scripts/_lib/capability_cache.py
+[0m→ [0mRead scripts/model-capability-assess.py
+[0m→ [0mRead scripts/verify-capability.sh
+[0m→ [0mRead scripts/_lib/run_state_store.py
+[0m→ [0mRead <redacted:secret>
+[0m✱ [0mGlob "examples/v2-wave2-rp2-*.py"[90m 6 matches[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead scripts/model-capability-assess.py[90m [offset=1333][0m

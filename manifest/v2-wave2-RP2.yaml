@@ -1,0 +1,183 @@
+manifest_version: 1.14.0
+id: v2-wave2-rp2
+slug: v2-wave2-rp2
+summary: 'v2 Wave 2 Board D: strict-P3 review of the V2-RP-2 capability-cache WRITE
+  PATH + READ-BACK behind the shipped W0-L3 capability adapter. Adds a durable,
+  append-only, content-addressed store (scripts/_lib/capability_cache.py) of W0-L3
+  record BODIES under .llm-dev/capability-cache/, honoring fingerprint/expiry (Q10
+  read-time invalidation, supersession). Content address mirrors the C1 store JCS
+  discipline; SC-2 firewall + SC-9 typed-tuple read-back; EH-4 raw-connect closure
+  discipline (no sqlite3.connect). Frozen capability-record schema BYTE-UNCHANGED.
+  Author family anthropic excluded from review.'
+owners:
+- Jonathan Oh
+scope:
+  allowed_paths:
+  - scripts/model-capability-assess.py
+  - scripts/_lib/capability_cache.py
+  - scripts/verify-capability.sh
+  - manifest/v2-wave2-RP2.yaml
+  allowed_path_patterns:
+  - examples/v2-wave2-rp2-*
+  - review-board/v2-wave2-RP2*
+  - review-board/.prompts/v2-wave2-RP2*
+  forbidden_paths:
+  - scripts/_lib/route_trust.py
+  - scripts/_lib/route_redaction.py
+  - manifest/capability-record.schema.yaml
+  - scripts/_lib/run_state_store.py
+  - docs/logs/
+  forbidden_symbols: []
+  cardinality_assertions:
+  - name: cache write path PRESENT (write/put/persist method on the cache module)
+    command: grep -cE 'def (write|put|persist)_' scripts/_lib/capability_cache.py
+    expect: gte:1
+  - name: frozen capability-record schema byte-unchanged
+    command: git diff origin/main..HEAD -- manifest/capability-record.schema.yaml | wc -l
+    expect: eq:0
+  - name: SC-2 no evidence-tier WRITE path from the cache (only skeleton-normalized checks)
+    command: grep -cE "['\"]evidence_trust_tier['\"][[:space:]]*[]:=]" scripts/_lib/capability_cache.py
+    expect: eq:0
+  - name: SC-2 no receipt-inventory import in the cache (cache is not the receipt inventory)
+    command: grep -cE '^[[:space:]]*(from|import)[[:space:]].*(receipt|lifecycle_receipt)' scripts/_lib/capability_cache.py
+    expect: eq:0
+  - name: no raw sqlite3.connect in the cache (EH-4 raw-connect closure discipline)
+    command: grep -cE 'sqlite3\.connect' scripts/_lib/capability_cache.py
+    expect: eq:0
+artifacts:
+  spec: docs/v2/specs/v2-wave0-l3-capability-record-contract-spec.md
+  family_verdict: review-board/v2-wave2-RP2-<phase>-<family>-<role>.md
+  canonical_verdict: review-board/v2-wave2-RP2-<phase>-verdict.md
+  fix_summary: review-board/v2-wave2-RP2-D.4-fix-summary.md
+  verification: review-board/v2-wave2-RP2-D.5-<family>-verifier.md
+  final_approval: review-board/v2-wave2-RP2-final-approval.md
+  retro: docs/v2/retros/v2-wave2-rp2-retro.md
+model_assignments:
+- phase: C
+  assignments:
+    claude-opus: implementation-author
+- phase: B.1
+  assignments:
+    codex: adversarial
+    gemini: alignment
+    glm: peer
+- phase: D.2
+  assignments:
+    codex: peer
+    gemini: adversarial
+    glm: alignment
+- phase: D.5
+  assignments:
+    codex: verifier
+    gemini: verifier
+    glm: verifier
+- phase: D.6
+  assignments:
+    claude-opus: final-approval
+cli_capability_matrix:
+  claude-opus:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  codex:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  gemini:
+    shell: false
+    git: false
+    test_runner: false
+    doc_index: true
+    evidence_cap: static-inspection
+    writes_files_non_interactively: false
+  glm:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+smoke_checks:
+- phase: D.2
+  checks:
+  - name: V2-RP-2 capability-cache fixtures + SC-2/SC-9/Q10/EH-4 all fail-closed
+    command: bash scripts/verify-capability.sh
+    expect: exit-0
+regression_guards: []
+lifecycle_receipt_inventory_path: review-board/v2-wave2-RP2-receipts.yaml
+required_dispatch_bundles:
+- phase: B.1
+  intent_path: review-board/v2-wave2-RP2-B.1-dispatch-intent.yaml
+  result_path: review-board/v2-wave2-RP2-B.1-dispatch-result.yaml
+- phase: D.2
+  intent_path: review-board/v2-wave2-RP2-D.2-dispatch-intent.yaml
+  result_path: review-board/v2-wave2-RP2-D.2-dispatch-result.yaml
+- phase: D.5
+  intent_path: review-board/v2-wave2-RP2-D.5-dispatch-intent.yaml
+  result_path: review-board/v2-wave2-RP2-D.5-dispatch-result.yaml
+gate_prerequisites:
+- id: G-test-1
+  category: test
+  description: 'V2-RP-2 capability-cache fixtures pass (SC-2/SC-9/no-secrets/Q10/EH-4).'
+  verification:
+    command: bash scripts/verify-capability.sh
+    expect: exit-0
+- id: G-scope-1
+  category: scope
+  description: 'Scope-lock intact: cache module + CLI wiring + verifier present; frozen W0-L3 schema byte-unchanged.'
+  verification:
+    command: 'test -f scripts/_lib/capability_cache.py && test "$(git diff origin/main..HEAD -- manifest/capability-record.schema.yaml | wc -l)" -eq 0 && echo ok'
+    expect: literal:ok
+- id: G-cardinality-1
+  category: cardinality
+  description: 'Cache write path present; no raw sqlite3.connect (EH-4 closure).'
+  verification:
+    command: 'test "$(grep -cE ''def (write|put|persist)_'' scripts/_lib/capability_cache.py)" -ge 1 && test "$(grep -cE ''sqlite3\.connect'' scripts/_lib/capability_cache.py)" -eq 0 && echo ok'
+    expect: literal:ok
+- id: G-cardinality-2
+  category: cardinality
+  description: 'SC-2 firewall: no evidence-tier WRITE and no receipt-inventory import in the cache.'
+  verification:
+    command: 'test "$(grep -cE "[\x27\x22]evidence_trust_tier[\x27\x22][[:space:]]*[]:=]" scripts/_lib/capability_cache.py)" -eq 0 && test "$(grep -cE ''^[[:space:]]*(from|import)[[:space:]].*(receipt|lifecycle_receipt)'' scripts/_lib/capability_cache.py)" -eq 0 && echo ok'
+    expect: literal:ok
+- id: G-verdict-1
+  category: verdict-presence
+  description: 'D.2 three-family verdicts (codex peer + gemini adversarial + glm alignment) present.'
+  verification:
+    command: ls review-board/v2-wave2-RP2-D.2-*-*.md 2>/dev/null | grep -vE '\.r1\.md$' | wc -l
+    expect: gte:3
+- id: G-blocker-1
+  category: blocker-closure
+  description: No unresolved preserved blocker lines in the canonical verdict.
+  verification:
+    command: awk '/^## Preserved blockers/,/^## /' review-board/v2-wave2-RP2-D.2-verdict.md 2>/dev/null | grep -E '^- \*\*ID:\*\*'
+    expect: exit-nonzero
+- id: G-branch-1
+  category: branch
+  description: Branch is ahead of origin/main by at least 1 commit.
+  verification:
+    command: git rev-list --count origin/main..HEAD
+    expect: gte:1
+tracker:
+  path: docs/v2/trackers/implementation.md
+  columns:
+  - phase
+  - owner
+  - status
+  - artifact
+  - evidence
+  - timestamp
+branch_map:
+  default: v2/wave-2-integration
+references:
+- path: docs/v2/specs/v2-wave0-l3-capability-record-contract-spec.md
+  version: '2026-06-22'
+  relevance: The frozen W0-L3 capability-record contract whose BODIES the cache persists/reads back.
+- path: manifest/v2-wave1-RP2.yaml
+  version: '1.14.0'
+  relevance: The Wave-1 RP-2 conformance adapter this WRITE PATH sits behind (probe/role/record already shipped there).
+sibling_deliverable_ids: []
+review_rounds: []
+self_review_caveats: []
+consolidation_mode: fast-path
+reviewer_family_substitutes: []

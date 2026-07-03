@@ -340,4 +340,28 @@ python3 "$bundle/examples/v2-wave1-rp2-cap-maximal-self-asserted-router-fixture.
 echo "verify-capability: running RP-2 SC-9 live-harness identity-lookup fixture"
 python3 "$bundle/examples/v2-wave1-rp2-identity-lookup-fixture.py"
 
+# (8) V2-RP-2 (Wave 2): the durable capability-cache write-path + read-back
+#     fixtures. Each fails CLOSED. These exercise scripts/_lib/capability_cache.py
+#     (SC-2 durable firewall, SC-9 typed-tuple read-back, no-secrets write gate,
+#     Q10 read-time invalidation) plus the EH-4 run-state gate-edge regression
+#     pins (run_state_store imported READ-ONLY; NOT modified). They need only
+#     python3 (already required above); check-jsonschema is not used here.
+echo "verify-capability: running V2-RP-2 SC-2 durable cache-no-promote fixture"
+python3 "$bundle/examples/v2-wave2-rp2-cache-no-promote-fixture.py"
+
+echo "verify-capability: running V2-RP-2 SC-9 durable cache identity-lookup fixture"
+python3 "$bundle/examples/v2-wave2-rp2-cache-identity-lookup-fixture.py"
+
+echo "verify-capability: running V2-RP-2 cache no-secrets write-gate fixture"
+python3 "$bundle/examples/v2-wave2-rp2-cache-no-secrets-fixture.py"
+
+echo "verify-capability: running V2-RP-2 Q10 cache expiry/invalidation fixture"
+python3 "$bundle/examples/v2-wave2-rp2-cache-expiry-fixture.py"
+
+echo "verify-capability: running V2-RP-2 EH-4 run-state gate-edges regression fixture"
+python3 "$bundle/examples/v2-wave2-rp2-eh4-run-state-gate-edges-fixture.py"
+
+echo "verify-capability: running V2-RP-2 W0-L3 closed-shape gate fixture (RP2-B1-CX-01)"
+python3 "$bundle/examples/v2-wave2-rp2-cache-w0l3-shape-fixture.py"
+
 echo "verify-capability: OK"

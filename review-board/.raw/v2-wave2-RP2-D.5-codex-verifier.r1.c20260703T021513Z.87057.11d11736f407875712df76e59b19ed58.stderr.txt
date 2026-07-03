@@ -1,0 +1,1112 @@
+OpenAI Codex v0.141.0
+--------
+workdir: /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+model: gpt-5.5
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: xhigh
+reasoning summaries: none
+session id: 019f25c2-3da7-7c51-9cf0-24237ba55002
+--------
+user
+# D.5 Verifier — v2-wave2-rp2 (V2-RP-2 capability-cache write-path)
+
+You are the **codex verifier** for the V2-RP-2 durable capability-cache write-path strict-P3 board.
+Author family = anthropic (EXCLUDED). Your scope is NARROW (Template 15): confirm the B.1 + D.2 boards
+reached a sound conclusion, that any D.4 fixes address the D.3 blockers (if there were none, that the
+shipped code passes), and that the deliverable certifies — NOT a fresh full review.
+
+CONFIRM (direct-run / orchestrator-preflight evidence allowed):
+1. The five V2-RP-2 negative fixtures fail-closed and the verifier is green. Run
+   `bash scripts/verify-capability.sh` (leg 8 drives all five `examples/v2-wave2-rp2-*` fixtures:
+   SC-2 no-promote, SC-9 identity-lookup, no-secrets write-gate, Q10 expiry/invalidation, EH-4
+   run-state gate-edges) — confirm exit 0. If `check-jsonschema` is absent the script SKIPs with
+   exit 2 (a skip, not a fail); you may still run the five fixture files directly with `python3`.
+2. The frozen `manifest/capability-record.schema.yaml` is byte-unchanged vs origin/main
+   (`git diff origin/main..HEAD -- manifest/capability-record.schema.yaml` is empty).
+3. The Board-D charter still holds on the shipped code — spot-confirm via the cardinality greps:
+   no `evidence_trust_tier` WRITE and no receipt import in `scripts/_lib/capability_cache.py`; a
+   write path (`def write_/put_/persist_`) is present; `sqlite3.connect` count is 0.
+4. Read the six B.1 + D.2 board artifacts (`review-board/v2-wave2-RP2-B.1-*.md` and
+   `…-D.2-*.md`) — confirm all conclude Approve/Concur and that any D.4 fix-summary
+   (`review-board/v2-wave2-RP2-D.4-fix-summary.md`, if present) closes every D.3 blocker. If there was
+   no D.3 blocker, confirm the shipped code stands.
+5. No new merge-blocker: the four B.1 adjudication points (file-store vs SQLite; whole-body hash;
+   self-derived fingerprint; captured_at/expiry provenance) were surfaced HONESTLY and adjudicated —
+   they are not defects.
+
+Emit a verdict-shaped artifact: YAML frontmatter (`phase: D.5`, `role: verifier`, `family: codex`,
+`deliverable_id: v2-wave2-rp2`, `status: completed`), H1 title, a short check table
+(Check | Evidence | Result), then a `## Verdict` heading whose first non-blank line is exactly
+`Approve` (or `Concur`) when the verifier is green, the frozen schema is byte-unchanged, the boards
+concluded Approve, and no new blocker was surfaced — or `Request changes` / `Reject` with the specific
+failing check.
+
+codex
+I’ll verify this against the local repo evidence: run the scripted verifier, check the frozen schema diff, spot-check the write-path constraints, and read the board artifacts before emitting the D.5 verdict.
+  → Run V2-RP-2 verifier and capture exit status
+  • Check schema diff and write-path cardinality evidence
+  • Read B.1/D.2/D.4 board artifacts
+  • Emit D.5 verdict artifact
+exec
+/bin/zsh -lc 'git status --short && git rev-parse --abbrev-ref HEAD && git rev-parse --verify origin/main' in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+ M review-board/.prompts/v2-wave2-RP2-D.2-gemini-adversarial.prompt.md
+ M review-board/.prompts/v2-wave2-RP2-D.2-glm-alignment.prompt.md
+ M review-board/.prompts/v2-wave2-RP2-D.5-gemini-verifier.prompt.md
+ M review-board/.prompts/v2-wave2-RP2-D.5-glm-verifier.prompt.md
+ M review-board/v2-wave2-RP2-B.1-codex-adversarial.md
+ M review-board/v2-wave2-RP2-B.1-dispatch-result.yaml
+ M review-board/v2-wave2-RP2-receipts.yaml
+?? review-board/.prompts/v2-wave2-RP2-B.1-codex-adversarial.r1.c20260703T014235Z.61288.081525d977f2ae55cf8ab91a9a06413c.md
+?? review-board/.prompts/v2-wave2-RP2-B.1-gemini-alignment.r1.c20260703T014543Z.62139.94c9ce1c93d315f986905a470a012d02.md
+?? review-board/.prompts/v2-wave2-RP2-B.1-glm-peer.r1.c20260703T014739Z.77628.d6e8f32dbddd62f3d2a71b84b0db26d1.md
+?? review-board/.prompts/v2-wave2-RP2-D.2-codex-peer.r1.c20260703T014913Z.6382.70f90488be3c34cc0bdd4e20b4053a41.md
+?? review-board/.prompts/v2-wave2-RP2-D.2-gemini-adversarial.r1.c20260703T015133Z.44248.32c9f11e5b183bb88ae8cf83f054371e.md
+?? review-board/.prompts/v2-wave2-RP2-D.2-gemini-adversarial.r1.c20260703T015553Z.77892.a6539d2f01d5df9d7280e93c3c918010.md
+?? review-board/.prompts/v2-wave2-RP2-D.2-glm-alignment.r1.c20260703T015759Z.78600.8a0e679cad7cd61eda0d0da8ba8a90a1.md
+?? review-board/.prompts/v2-wave2-RP2-D.2-glm-alignment.r1.c20260703T020218Z.83577.bab4180e1a7e5e7ff1757de65678860a.md
+?? review-board/.prompts/v2-wave2-RP2-D.2-glm-alignment.r1.c20260703T020648Z.84620.27f977ab7342620f9cc774fac6f0de65.md
+?? review-board/.prompts/v2-wave2-RP2-D.2-glm-alignment.r1.c20260703T021113Z.85546.f21a9a22d8bf5ff0dc6d839b449fe8ae.md
+?? review-board/.prompts/v2-wave2-RP2-D.5-codex-verifier.r1.c20260703T021513Z.87057.11d11736f407875712df76e59b19ed58.md
+?? review-board/.raw/v2-wave2-RP2-B.1-codex-adversarial.r1.c20260703T014235Z.61288.081525d977f2ae55cf8ab91a9a06413c.raw.txt
+?? review-board/.raw/v2-wave2-RP2-B.1-codex-adversarial.r1.c20260703T014235Z.61288.081525d977f2ae55cf8ab91a9a06413c.stderr.txt
+?? review-board/.raw/v2-wave2-RP2-B.1-gemini-alignment.r1.c20260703T014543Z.62139.94c9ce1c93d315f986905a470a012d02.raw.txt
+?? review-board/.raw/v2-wave2-RP2-B.1-gemini-alignment.r1.c20260703T014543Z.62139.94c9ce1c93d315f986905a470a012d02.stderr.txt
+?? review-board/.raw/v2-wave2-RP2-B.1-glm-peer.r1.c20260703T014739Z.77628.d6e8f32dbddd62f3d2a71b84b0db26d1.raw.normalized.txt
+?? review-board/.raw/v2-wave2-RP2-B.1-glm-peer.r1.c20260703T014739Z.77628.d6e8f32dbddd62f3d2a71b84b0db26d1.raw.txt
+?? review-board/.raw/v2-wave2-RP2-B.1-glm-peer.r1.c20260703T014739Z.77628.d6e8f32dbddd62f3d2a71b84b0db26d1.stderr.redacted.txt
+?? review-board/.raw/v2-wave2-RP2-D.2-codex-peer.r1.c20260703T014913Z.6382.70f90488be3c34cc0bdd4e20b4053a41.raw.txt
+?? review-board/.raw/v2-wave2-RP2-D.2-codex-peer.r1.c20260703T014913Z.6382.70f90488be3c34cc0bdd4e20b4053a41.stderr.txt
+?? review-board/.raw/v2-wave2-RP2-D.2-gemini-adversarial.r1.c20260703T015133Z.44248.32c9f11e5b183bb88ae8cf83f054371e.raw.txt
+?? review-board/.raw/v2-wave2-RP2-D.2-gemini-adversarial.r1.c20260703T015133Z.44248.32c9f11e5b183bb88ae8cf83f054371e.stderr.txt
+?? review-board/.raw/v2-wave2-RP2-D.2-gemini-adversarial.r1.c20260703T015553Z.77892.a6539d2f01d5df9d7280e93c3c918010.raw.txt
+?? review-board/.raw/v2-wave2-RP2-D.2-gemini-adversarial.r1.c20260703T015553Z.77892.a6539d2f01d5df9d7280e93c3c918010.stderr.txt
+?? review-board/.raw/v2-wave2-RP2-D.2-glm-alignment.r1.c20260703T015759Z.78600.8a0e679cad7cd61eda0d0da8ba8a90a1.raw.txt
+?? review-board/.raw/v2-wave2-RP2-D.2-glm-alignment.r1.c20260703T015759Z.78600.8a0e679cad7cd61eda0d0da8ba8a90a1.stderr.redacted.txt
+?? review-board/.raw/v2-wave2-RP2-D.2-glm-alignment.r1.c20260703T020218Z.83577.bab4180e1a7e5e7ff1757de65678860a.raw.txt
+?? review-board/.raw/v2-wave2-RP2-D.2-glm-alignment.r1.c20260703T020218Z.83577.bab4180e1a7e5e7ff1757de65678860a.stderr.redacted.txt
+?? review-board/.raw/v2-wave2-RP2-D.2-glm-alignment.r1.c20260703T020648Z.84620.27f977ab7342620f9cc774fac6f0de65.raw.txt
+?? review-board/.raw/v2-wave2-RP2-D.2-glm-alignment.r1.c20260703T020648Z.84620.27f977ab7342620f9cc774fac6f0de65.stderr.redacted.txt
+?? review-board/.raw/v2-wave2-RP2-D.2-glm-alignment.r1.c20260703T021113Z.85546.f21a9a22d8bf5ff0dc6d839b449fe8ae.raw.txt
+?? review-board/.raw/v2-wave2-RP2-D.2-glm-alignment.r1.c20260703T021113Z.85546.f21a9a22d8bf5ff0dc6d839b449fe8ae.stderr.redacted.txt
+?? review-board/.raw/v2-wave2-RP2-D.5-codex-verifier.r1.c20260703T021513Z.87057.11d11736f407875712df76e59b19ed58.raw.txt
+?? review-board/.raw/v2-wave2-RP2-D.5-codex-verifier.r1.c20260703T021513Z.87057.11d11736f407875712df76e59b19ed58.stderr.txt
+?? review-board/.route-attestation/v2-wave2-RP2-B.1-glm-peer.r1.c20260703T014739Z.77628.d6e8f32dbddd62f3d2a71b84b0db26d1.live-probe.yaml
+?? review-board/.route-attestation/v2-wave2-RP2-D.2-glm-alignment.r1.c20260703T020218Z.83577.bab4180e1a7e5e7ff1757de65678860a.live-probe.yaml
+?? review-board/.route-attestation/v2-wave2-RP2-D.2-glm-alignment.r1.c20260703T021113Z.85546.f21a9a22d8bf5ff0dc6d839b449fe8ae.live-probe.yaml
+?? review-board/v2-wave2-RP2-B.1-codex-adversarial.pre-cx01.md
+?? review-board/v2-wave2-RP2-B.1-gemini-alignment.md
+?? review-board/v2-wave2-RP2-B.1-glm-peer.md
+?? review-board/v2-wave2-RP2-D.2-codex-peer.md
+?? review-board/v2-wave2-RP2-D.2-dispatch-result.yaml
+?? review-board/v2-wave2-RP2-D.2-gemini-adversarial.md
+?? review-board/v2-wave2-RP2-D.2-glm-alignment.md
+v2/w2-rp2-cache
+46db93dbefe9a1517190260b7b9133c768db68e2
+
+exec
+/bin/zsh -lc "bash scripts/verify-capability.sh; printf '\\nVERIFY_EXIT=%s\\n' \""'$?"' in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 2319ms:
+ok -- validation done
+verify-capability: asserting no evidence_trust_tier + additionalProperties:false everywhere
+verify-capability: OK (no evidence_trust_tier; additionalProperties:false everywhere)
+verify-capability: running SC-2 capability-no-promote fixture
+::: v2-wave0-capability-no-promote-fixture :::
+  PASS capability schema declares NO evidence_trust_tier property
+  PASS additionalProperties:false at every object level
+  PASS maximal capability record validates against schema
+  PASS schema rejects evidence_trust_tier at root (additionalProperties)
+  PASS schema rejects evidence_trust_tier at effective_route_capabilities (additionalProperties)
+  PASS schema rejects evidence_trust_tier at route_key (additionalProperties)
+  PASS router/glm route derives self-asserted-router (maximal score ignored)
+  PASS derived tier is NOT strict-P3 eligible (no capability promotion path)
+  PASS third-party glm route (no router) stays strict-P3 ineligible
+PASS v2-wave0-capability-no-promote-fixture
+verify-capability: running SC-9 identity-lookup fixture
+::: v2-wave0-identity-lookup-fixture :::
+  PASS derive_route_trust_tier takes NO model-id arg (identity is looked-up)
+  PASS registry-sourced third-party glm identity derives self-asserted-router
+  PASS derived tier is NOT strict-P3 eligible
+  PASS derivation invariant under misleading model-id 'zai-org/GLM-5.1'
+  PASS derivation invariant under misleading model-id 'anthropic/claude-opus-5'
+  PASS derivation invariant under misleading model-id 'GLM-5.1-first-party'
+  PASS legitimate Claude-native identity still earns first-party-native
+PASS v2-wave0-identity-lookup-fixture
+verify-capability: running T7′/RP-2 live-harness W0-L3 conformance check
+  PASS live W0-L3 record [0] glm/glm-5.2 conforms to capability-record.schema.yaml
+  PASS live W0-L3 record [1] qwen/qwen3.5-397b-fast conforms to capability-record.schema.yaml
+  PASS live W0-L3 record [2] glm/old-local-only conforms to capability-record.schema.yaml
+  PASS non-conformant record (off-lattice composed_filesystem_access) is REJECTED
+  PASS smuggled evidence_trust_tier on a live record is REJECTED
+verify-capability: OK (live W0-L3 harness output conforms; non-conformant rejected)
+verify-capability: running T7′/RP-2 unknown-family conformance regression (codex repro)
+model-capability-assess: skipping W0-L3 capability record for route neuralwatt/anthropic-openai-mistral-7b (anthropic-openai-mistral-7b): family 'mistral' is not in the frozen W0-L3 family enum ['claude', 'gemini', 'codex', 'gpt', 'qwen', 'glm', 'kimi']; the row stays in the advisory recommendations[]/availability views only.
+  PASS unknown-family row (mistral) excluded from capability_records[]
+  PASS unknown-family row (mistral) retained in advisory availability[]
+verify-capability: OK (unknown-family row excluded from W0-L3 records; advisory view retained)
+verify-capability: running RP-2 SC-2 live-harness maximal-self-asserted-router fixture
+::: v2-wave1-rp2-cap-maximal-self-asserted-router-fixture :::
+  PASS live maximal self-asserted-router record validates against schema
+  PASS live record carries NO evidence_trust_tier (capability never promotes trust)
+  PASS live record carries NO receipt/run-state FK
+  PASS schema rejects evidence_trust_tier smuggled onto the live record
+  PASS maximal router/glm route derives self-asserted-router (score ignored)
+  PASS derived tier is NOT strict-P3 eligible (no capability promotion path)
+PASS v2-wave1-rp2-cap-maximal-self-asserted-router-fixture
+verify-capability: running RP-2 SC-9 live-harness identity-lookup fixture
+::: v2-wave1-rp2-identity-lookup-fixture :::
+  PASS model_id 'anthropic/claude-opus-5' → route_key.family looked-up as 'glm' (not parsed)
+  PASS model_id 'anthropic/claude-opus-5' carried opaque in route_key (no structural parse)
+  PASS model_id 'zai-org/GLM-5.1' → route_key.family looked-up as 'glm' (not parsed)
+  PASS model_id 'zai-org/GLM-5.1' carried opaque in route_key (no structural parse)
+  PASS emitted route_key identity invariant under misleading id 'zai-org/GLM-5.1'
+  PASS model_id 'GLM-5.1-first-party' → route_key.family looked-up as 'glm' (not parsed)
+  PASS model_id 'GLM-5.1-first-party' carried opaque in route_key (no structural parse)
+  PASS emitted route_key identity invariant under misleading id 'GLM-5.1-first-party'
+  PASS forged-first-party id route still derives self-asserted-router
+  PASS derived tier is NOT strict-P3 eligible despite forged first-party id
+  PASS 'anthropic' id token does NOT leak into any non-model_id route_key field
+PASS v2-wave1-rp2-identity-lookup-fixture
+verify-capability: running V2-RP-2 SC-2 durable cache-no-promote fixture
+::: v2-wave2-rp2-cache-no-promote-fixture :::
+  PASS maximal record persisted (content-addressed)
+  PASS cached route derives self-asserted-router (cache cannot promote)
+  PASS derived tier is NOT strict-P3 eligible (no cache promotion path)
+  PASS cache rejects a body carrying evidence_trust_tier (SC-2 wall)
+  PASS derivation invariant across cache writes (no promotion)
+  PASS tampered body fails sha256 verification on read-back (not returned)
+  PASS cache dir holds only content-addressed bodies + index.jsonl
+  PASS cache dir contains no receipt-inventory file (cache != receipt inventory)
+  PASS capability_cache does not import route_trust (AST-checked)
+  PASS capability_cache imports no receipt-inventory module (AST-checked)
+PASS v2-wave2-rp2-cache-no-promote-fixture
+verify-capability: running V2-RP-2 SC-9 durable cache identity-lookup fixture
+::: v2-wave2-rp2-cache-identity-lookup-fixture :::
+  PASS lookup(rk_a) returns the rk_a record (typed-tuple keyed)
+  PASS lookup(rk_b) returns the DISTINCT rk_b record (same model_id, diff provider)
+  PASS same model_id + different provider => DISTINCT cache keys (identity not collapsed)
+  PASS forged model_id stored verbatim; family stays glm (not parsed from id)
+  PASS changing only model_id => cache MISS (model_id is part of the typed key)
+  PASS lookup rejects non-typed route_key str (SC-9)
+  PASS lookup rejects non-typed route_key dict (SC-9)
+  PASS capability_cache never splits/parses model_id (AST-checked)
+PASS v2-wave2-rp2-cache-identity-lookup-fixture
+verify-capability: running V2-RP-2 cache no-secrets write-gate fixture
+::: v2-wave2-rp2-cache-no-secrets-fixture :::
+  PASS clean record writes successfully
+  PASS cache rejects a raw-bearer-secret record (fail-closed)
+  PASS cache rejects a secret-bearing-endpoint record (fail-closed)
+  PASS cache rejects a secret-named-env-key record (fail-closed)
+  PASS cache rejects a evidence_trust_tier record (SC-2 tier wall)
+  PASS cache rejects a evidenceTrustTier(obfuscated) record (SC-2 tier wall)
+  PASS rejected writes left NO residue (no body/index entries)
+PASS v2-wave2-rp2-cache-no-secrets-fixture
+verify-capability: running V2-RP-2 Q10 cache expiry/invalidation fixture
+::: v2-wave2-rp2-cache-expiry-fixture :::
+  PASS expired entry (now >= expiry) is a cache-MISS (TTL backstop)
+  PASS same entry is a HIT before its expiry
+  PASS superseding fresh entry (newest captured_at) is returned
+  PASS append-only: no prior body mutated, nothing deleted
+  PASS index.jsonl is append-only (one line per write, 3 total)
+  PASS divergent expiry override rejected fail-closed (no restamp)
+  PASS forged future-expiry index row cannot restamp an expired body (content-bound freshness)
+  PASS fingerprint-mismatched entry is a cache-MISS (registry invalidation)
+PASS v2-wave2-rp2-cache-expiry-fixture
+verify-capability: running V2-RP-2 EH-4 run-state gate-edges regression fixture
+::: v2-wave2-rp2-eh4-run-state-gate-edges-fixture :::
+--- PIN 1: JCS-preimage include/exclude edge ---
+  PASS eh4-jcs extra non-contract key REJECTED (additionalProperties:false mirror)
+  PASS eh4-jcs capability_record_ref=None OMITTED from preimage (no `null`)
+  PASS eh4-jcs hash(cap_ref=None) == hash(cap_ref absent)
+--- PIN 2+3: CAS sequence conflict + event-type matrix negative ---
+  PASS eh4-cas out-of-order sequence (5 != head 1) -> CASViolation
+  PASS eh4-matrix route_resolved missing required spine -> EventMatrixViolation
+--- PIN 4: EH-4 raw-connect closure (sealed surface) ---
+  PASS eh4-seal getattr(store,'_conn',None) is None
+  PASS eh4-seal getattr(store,'_execute',None) is None
+  PASS eh4-seal getattr(store,'_commit',None) is None
+  PASS eh4-seal getattr(store,'_rollback',None) is None
+  PASS eh4-seal codex's exact `store._execute("INSERT ...")` raises AttributeError
+  PASS eh4-seal `store._conn.execute(...)` raises AttributeError
+  PASS eh4-seal fresh store starts empty (gated read works)
+  PASS eh4-seal gated append_event is the sole working write path
+PASS v2-wave2-rp2-eh4-run-state-gate-edges-fixture
+verify-capability: running V2-RP-2 W0-L3 closed-shape gate fixture (RP2-B1-CX-01)
+::: v2-wave2-rp2-cache-w0l3-shape-fixture :::
+  PASS a valid W0-L3 body is accepted
+  PASS rejected: root FK field 'route_resolution_sha256'
+  PASS rejected: root FK field 'run_id'
+  PASS rejected: root FK field 'dispatch_id'
+  PASS rejected: root FK field 'attempt_id'
+  PASS rejected: root FK field 'route_resolution_id'
+  PASS rejected: unknown root prop
+  PASS rejected: unknown route_key prop
+  PASS rejected: unknown model_capabilities prop
+  PASS rejected: unknown effective_route_capabilities prop
+  PASS rejected: unknown policy_caps.clamped_by prop
+  PASS rejected: missing required 'expiry'
+  PASS rejected: family not in frozen enum
+  PASS mirror root props == frozen schema root props
+  PASS mirror route_key props == frozen schema
+  PASS mirror nested-object props == frozen schema (all levels)
+PASS v2-wave2-rp2-cache-w0l3-shape-fixture
+verify-capability: OK
+
+VERIFY_EXIT=0
+
+codex
+The verifier script completed with `VERIFY_EXIT=0`, including all five `examples/v2-wave2-rp2-*` legs plus the added W0-L3 shape fixture. I’m checking the narrow invariants and board conclusions now.
+  ✓ Run V2-RP-2 verifier and capture exit status
+  → Check schema diff and write-path cardinality evidence
+  • Read B.1/D.2/D.4 board artifacts
+  • Emit D.5 verdict artifact
+exec
+/bin/zsh -lc "rg -n \"evidence_trust_tier|from .*receipt|import .*receipt|def (write_|put_|persist_)|sqlite3\\.connect\" scripts/_lib/capability_cache.py" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+39:  * It REJECTS any body that carries an `evidence_trust_tier` / `strict_p3` /
+44:  * It creates NO path from the cache into the lifecycle-receipt inventory. There
+196:    zero-width joiners/spaces). `evidence_trust_tier`, `evidenceTrustTier`,
+226:    1. Reject any embedded evidence_trust_tier / strict-P3 / trust_tier key at
+466:    def write_record(self, record, *, captured_at=None, expiry=None):
+
+exec
+/bin/zsh -lc "rg --files review-board | rg 'v2-wave2-RP2-(B\\.1|D\\.2|D\\.3|D\\.4).*\\.md"'$'"'" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+review-board/v2-wave2-RP2-B.1-codex-adversarial.pre-fix.md
+review-board/v2-wave2-RP2-B.1-design.md
+review-board/v2-wave2-RP2-B.1-codex-adversarial.pre-cx01.md
+review-board/v2-wave2-RP2-D.2-gemini-adversarial.md
+review-board/v2-wave2-RP2-B.1-codex-adversarial.md
+review-board/v2-wave2-RP2-B.1-glm-peer.md
+review-board/v2-wave2-RP2-B.1-gemini-alignment.md
+review-board/v2-wave2-RP2-D.2-codex-peer.md
+review-board/v2-wave2-RP2-D.2-glm-alignment.md
+
+exec
+/bin/zsh -lc "git diff --stat origin/main..HEAD -- manifest/capability-record.schema.yaml; git diff --exit-code origin/main..HEAD -- manifest/capability-record.schema.yaml; printf '\\nSCHEMA_DIFF_EXIT=%s\\n' \""'$?"' in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+
+SCHEMA_DIFF_EXIT=0
+
+exec
+/bin/zsh -lc 'wc -l review-board/v2-wave2-RP2-B.1-*.md review-board/v2-wave2-RP2-D.2-*.md 2>/dev/null; ls review-board/v2-wave2-RP2-D.4-fix-summary.md review-board/v2-wave2-RP2-D.3-*.md 2>/dev/null' in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ exited 1 in 0ms:
+      25 review-board/v2-wave2-RP2-B.1-codex-adversarial.md
+      25 review-board/v2-wave2-RP2-B.1-codex-adversarial.pre-cx01.md
+      23 review-board/v2-wave2-RP2-B.1-codex-adversarial.pre-fix.md
+     199 review-board/v2-wave2-RP2-B.1-design.md
+      70 review-board/v2-wave2-RP2-B.1-gemini-alignment.md
+      37 review-board/v2-wave2-RP2-B.1-glm-peer.md
+      25 review-board/v2-wave2-RP2-D.2-codex-peer.md
+      61 review-board/v2-wave2-RP2-D.2-gemini-adversarial.md
+      30 review-board/v2-wave2-RP2-D.2-glm-alignment.md
+     495 total
+zsh:1: no matches found: review-board/v2-wave2-RP2-D.3-*.md
+
+codex
+The schema diff against `origin/main` is empty. The first capability-cache grep shows the write API at `write_record`, and the `evidence_trust_tier` hits are rejection/documentation references rather than persisted fields; I’m reading the exact sections and the six board artifacts to make the verdict traceable.
+  ✓ Run V2-RP-2 verifier and capture exit status
+  → Check schema diff and write-path cardinality evidence
+  → Read B.1/D.2/D.4 board artifacts
+  • Emit D.5 verdict artifact
+exec
+/bin/zsh -lc "sed -n '180,250p' scripts/_lib/capability_cache.py" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+
+def compute_capability_record_sha256(record):
+    """Return 'sha256:' + lowercase-hex SHA-256 of the canonical record bytes
+    (the content address for a capability-record body)."""
+    digest = hashlib.sha256(canonical_record_bytes(record)).hexdigest()
+    return "sha256:" + digest
+
+
+# ==========================================================================
+# SC-2 wall — forbidden tier/strict-P3 key scan + secret scan on the BODY.
+# ==========================================================================
+
+def _normalize_key(key):
+    """Reduce a JSON key to its bare alphanumeric skeleton for forbidden-token
+    matching (mirrors run_state_store._normalize_key): NFKC-fold, lowercase, then
+    strip EVERY non-ASCII-alphanumeric char (dashes, underscores, dots, spaces,
+    zero-width joiners/spaces). `evidence_trust_tier`, `evidenceTrustTier`,
+    `evidence trust tier`, `evidence.trust.tier` all reduce to
+    `evidencetrusttier`."""
+    if not isinstance(key, str):
+        return ""
+    folded = unicodedata.normalize("NFKC", key).lower()
+    return _NON_ALNUM_RE.sub("", folded)
+
+
+def _scan_forbidden_keys(value, where):
+    """Recursively reject any forbidden tier/strict-P3 key anywhere in a parsed
+    record body (SC-2 wall)."""
+    if isinstance(value, dict):
+        for key, child in value.items():
+            norm = _normalize_key(key)
+            for bad in _FORBIDDEN_KEY_SUBSTRINGS:
+                if bad in norm:
+                    raise TierWallViolation(
+                        f"forbidden key {key!r} in {where}: a capability record "
+                        f"body must not carry an evidence trust-tier / strict-P3 "
+                        f"key (SC-2 hard wall — the cache is NOT evidence)")
+            _scan_forbidden_keys(child, where)
+    elif isinstance(value, list):
+        for item in value:
+            _scan_forbidden_keys(item, where)
+
+
+def scan_record_body(record, where="capability-record"):
+    """SC-2 write-time firewall for one capability-record body (a python dict).
+
+    1. Reject any embedded evidence_trust_tier / strict-P3 / trust_tier key at
+       any depth (tier wall).
+    2. Reject any raw secret / secret-bearing endpoint via the framework scanner
+       (same pair run_state_store.scan_json_blob uses).
+
+    Raises TierWallViolation / SecretInRecordError; returns None when clean.
+    """
+    if not isinstance(record, dict):
+        raise CapabilityCacheError(
+            f"{where}: capability record body must be an object")
+    _scan_forbidden_keys(record, where)
+    # Structured secret scan over the parsed object (catches secret-named keys
+    # with unredacted values + raw endpoint fields), plus a serialized-bytes scan
+    # (catches secrets smuggled into free-text string values).
+    problems = list(validate_structured_redaction(record, where))
+    serialized = json.dumps(record, sort_keys=True, ensure_ascii=False)
+    problems.extend(scan_text_for_secrets(serialized, where))
+    if problems:
+        raise SecretInRecordError(
+            f"secret-shaped content in {where}: " + "; ".join(problems))
+
+
+# ==========================================================================
+# RP2-B1-CX-01 — full W0-L3 closed-shape gate at the persistence boundary.
+#
+
+exec
+/bin/zsh -lc "sed -n '1,110p' scripts/_lib/capability_cache.py" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+"""capability_cache.py — v2 Wave 2 (RP-2 / V2-RP-2) durable capability cache.
+
+WHAT THIS IS
+------------
+A durable, append-only, content-addressed store of W0-L3 capability-record
+BODIES (manifest/capability-record.schema.yaml, capability-record-v1). It is the
+Wave-2 WRITE PATH + READ-BACK that sits behind the shipped W0-L3 capability
+adapter (scripts/model-capability-assess.py, Wave 1). The probe logic, role
+recommendations, and the W0-L3 record shape ALL shipped in Wave 1; this module
+adds ONLY persistence + freshest-valid read-back, nothing else.
+
+The store is operator-local under `.llm-dev/capability-cache/` (a sibling of the
+existing `.llm-dev/capability-runs/` raw-run directory). Layout:
+
+    <cache-dir>/
+        <sha256-hex>.json     one file per unique record BODY (content-addressed)
+        index.jsonl           append-only ledger, one JSON line per write
+
+CONTENT ADDRESS (mirrors the C1 run-state store's §4.1 discipline)
+------------------------------------------------------------------
+The content address of a record body is
+    "sha256:" + hex(sha256(JCS-canonical record bytes))
+where the canonical bytes are produced with json.dumps(sort_keys=True,
+separators=(",",":"), ensure_ascii=False).encode("utf-8") — no trailing newline.
+This is byte-for-byte the same canonicalization the run-state engine uses
+(run_state_store.canonical_preimage_bytes), so a `capability_record_sha256`
+minted here equals the shape of the frozen L1
+`capability_record_ref.capability_record_sha256` for the same body.
+
+THE SC-2 HARD WALL (this store is NOT evidence)
+-----------------------------------------------
+A capability record is NOT evidence and NOT a strict-P3 promotion surface. This
+store enforces that STRUCTURALLY at write time (fail-closed):
+
+  * Before persisting ANY body it runs the framework secret/tier scanner via a
+    READ-ONLY import of scripts/_lib/route_redaction.py (scan_text_for_secrets +
+    validate_structured_redaction — the same pair run_state_store.scan_json_blob
+    uses). A body carrying a raw secret / secret-bearing endpoint is REJECTED.
+  * It REJECTS any body that carries an `evidence_trust_tier` / `strict_p3` /
+    `trust_tier` key at ANY depth. Keys are normalized to their bare alphanumeric
+    skeleton first (mirroring run_state_store._normalize_key), so camelCase /
+    spaced / dotted / zero-width obfuscations collapse to the same skeleton and
+    are caught.
+  * It creates NO path from the cache into the lifecycle-receipt inventory. There
+    is no FK, no receipt import, and no receipt write anywhere in this module.
+
+APPEND-ONLY IMMUTABILITY (EH-4 raw-connect closure discipline)
+--------------------------------------------------------------
+A cache entry, once written, is NEVER mutated or deleted. There is NO raw SQLite
+connection anywhere in this module (no `sqlite3` connect call at all) — the store
+is a content-addressed FILE store plus an append-only `index.jsonl`. A body file
+is written atomically
+(temp file + os.replace) and only when it does not already exist; re-persisting an
+identical body is a content-addressed no-op on the body file and appends a fresh
+index line (idempotent write, new captured_at). Freshness is by SUPERSESSION: a
+newer probe appends a new index entry (new captured_at + new sha256); read-back
+returns the freshest valid entry. Stale entries remain immutably for audit but
+are inert.
+
+Q10 CACHE-SIDE EXPIRY (DECIDED — read-time invalidation, append-only)
+---------------------------------------------------------------------
+An entry is a cache-MISS on read-back iff EITHER
+  (a) now >= the VERIFIED BODY's OWN expiry  (coarse TTL backstop), OR
+  (b) its route_key fingerprint != the current registry fingerprint
+      (registry-owned primary invalidation).
+There is NO delete and NO restamp: a stale entry is simply never returned.
+RP2-B1-01 (codex B.1 adversarial): read-time freshness keys on the VERIFIED
+BODY's OWN expiry, never an overrideable/forgeable index row — so an expired
+IMMUTABLE body can NOT be restamped into a fresh hit by a future-dated index
+expiry (the index captured_at/expiry are a content-derived MIRROR of the body's
+frozen fields; write rejects a divergent override, and lookup reads the body's
+own expiry). The fingerprint is a stable hash of the typed route_key tuple (the
+registry-owned identity); a mismatch means the registry identity changed.
+
+SC-9 IDENTITY LOOKUP
+--------------------
+`lookup(route_key, *, now)` keys on the TYPED route_key tuple
+(family, serving_provider, execution_cli, wire_protocol, model_id). Identity is
+NEVER parsed from model_id — the tuple is taken as given (the caller looked it up
+from the registry). model_id is one opaque component of the key, never split.
+
+STDLIB ONLY (json, hashlib, os, tempfile, time). The only non-stdlib import is
+the framework's own route_redaction secret scanner, imported READ-ONLY (never
+mutated). This module does NOT import or mutate route_trust.py.
+"""
+
+import hashlib
+import json
+import os
+import re
+import tempfile
+import unicodedata
+
+# READ-ONLY import of the framework secret scanner (same pair run_state_store
+# uses in scan_json_blob). We call these functions; we NEVER modify
+# route_redaction. This module imports NOTHING from route_trust.
+from route_redaction import scan_text_for_secrets, validate_structured_redaction
+
+
+# --------------------------------------------------------------------------
+# Store layout constants.
+# --------------------------------------------------------------------------
+INDEX_FILENAME = "index.jsonl"
+# The typed route_key tuple order (SC-9). This is the identity the cache keys on;
+# every field is a registry-looked-up component, never parsed from model_id.
+ROUTE_KEY_FIELDS = (
+    "family",
+    "serving_provider",
+    "execution_cli",
+    "wire_protocol",
+
+exec
+/bin/zsh -lc "sed -n '440,520p' scripts/_lib/capability_cache.py" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+            except OSError:
+                pass
+            raise
+
+    def _append_index(self, entry):
+        """Append one index line (append-only ledger). One JSON object per line."""
+        line = json.dumps(entry, sort_keys=True, separators=(",", ":"),
+                          ensure_ascii=False)
+        with open(self.index_path, "a", encoding="utf-8") as fh:
+            fh.write(line + "\n")
+
+    def _read_index(self):
+        """Read the append-only index ledger (READ-ONLY). Returns a list of
+        entry dicts in append order. A missing index is an empty store."""
+        if not os.path.exists(self.index_path):
+            return []
+        entries = []
+        with open(self.index_path, "r", encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line:
+                    continue
+                entries.append(json.loads(line))
+        return entries
+
+    # ---- WRITE path (SC-2 firewall + content-address + append) ----------
+    def write_record(self, record, *, captured_at=None, expiry=None):
+        """Persist ONE sanitized capability-record body into the cache (immutable).
+
+        Steps (fail-closed):
+          1. SC-2 firewall: reject a body carrying a forbidden evidence-tier /
+             strict-P3 key OR a raw secret / secret-bearing endpoint.
+          2. Validate the typed route_key tuple (SC-9) and compute its
+             registry-owned fingerprint (Q10 primary invalidation key).
+          3. Content-address the body (sha256 over JCS-canonical bytes).
+          4. Write the body file ONCE (content-addressed; identical body is a
+             no-op on the file) and APPEND one index line (never mutate/delete).
+
+        `captured_at` / `expiry` default to the record body's own fields when
+        omitted (the frozen record carries both). They are recorded in the index
+        entry for read-time freshness (supersession + TTL backstop).
+
+        Returns the content address ('sha256:<hex>').
+        """
+        # (1) SC-2 firewall on the BODY before anything is persisted.
+        scan_record_body(record, where="capability-record")
+
+        # (1b) RP2-B1-CX-01 (codex B.1): full W0-L3 closed-shape gate. Reject a
+        # body that is not a frozen capability-record-v1 instance (unknown /
+        # run-state-FK-shaped property at any object level, missing required root
+        # field, bad root enum) BEFORE any body file / index row is written — the
+        # durable cache never persists a non-W0-L3 body (the §3 hard wall holds at
+        # the persistence boundary, not just in the schema).
+        validate_w0l3_shape(record, where="capability-record")
+
+        # (2) Typed route_key + fingerprint (SC-9 / Q10).
+        route_key = record.get("route_key")
+        route_tuple = normalize_route_key(route_key)
+        fingerprint = route_key_fingerprint(route_key)
+
+        # captured_at / expiry: the index row is a content-derived MIRROR of the
+        # body's OWN frozen fields (the schema requires both on every record body).
+        # RP2-B1-01 (codex B.1 adversarial): the index MUST NOT carry a
+        # captured_at/expiry that diverges from the body — a divergent (e.g.
+        # future-dated) index expiry would restamp an expired IMMUTABLE body into a
+        # fresh read-back hit WITHOUT changing its content hash, which Q10 forbids
+        # (append-only, no restamp; freshness keys on the body's OWN expiry). An
+        # explicit override is therefore accepted ONLY when it equals the body
+        # field; a divergent override is rejected fail-closed. (Read-back is also
+        # content-bound in lookup() as defense-in-depth.)
+        body_captured_at = record.get("captured_at")
+        body_expiry = record.get("expiry")
+        if not isinstance(body_captured_at, str) or not body_captured_at:
+            raise CapabilityCacheError(
+                "capability record body requires a 'captured_at' timestamp")
+        if not isinstance(body_expiry, str) or not body_expiry:
+            raise CapabilityCacheError(
+                "capability record body requires an 'expiry' timestamp")
+        if captured_at is not None and captured_at != body_captured_at:
+            raise CapabilityCacheError(
+                "captured_at override must equal the record body's captured_at "
+
+exec
+/bin/zsh -lc "rg -n \"sqlite3\\.connect\" scripts/_lib/capability_cache.py" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+exec
+/bin/zsh -lc 'rg -n "''^(import|from) .*receipt|receipt_inventory|lifecycle.*receipt|receipt" scripts/_lib/capability_cache.py' in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ exited 1 in 0ms:
+ succeeded in 0ms:
+44:  * It creates NO path from the cache into the lifecycle-receipt inventory. There
+45:    is no FK, no receipt import, and no receipt write anywhere in this module.
+153:    any receipt / run-state FK field, and the frozen schema is
+301:            f"receipt field can never validate (W0-L3 §3 hard wall)")
+
+exec
+/bin/zsh -lc "rg --files review-board | rg 'v2-wave2-RP2-D\\.[34]'" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ exited 1 in 0ms:
+exec
+/bin/zsh -lc 'cat review-board/v2-wave2-RP2-B.1-codex-adversarial.md' in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+---
+phase: B.1
+role: adversarial
+family: codex
+deliverable_id: v2-wave2-rp2
+status: completed
+---
+
+# V2-RP-2 Capability Cache Design Review
+
+| ID | Severity | Finding | Authority | Required action |
+|---|---:|---|---|---|
+| RP2-B1-NONE | None | No new design soundness blocker found. The current design realizes the Board-D charter: cache records do not become evidence, do not promote trust, reject SC-2 tier/secret payloads before persistence, key identity by the typed route tuple, and keep `model_id` opaque. | [design §3](/Users/jonathanoh/Developer/workspaces/wt-rp2-capability/review-board/v2-wave2-RP2-B.1-design.md:73), [W0-L3 §3](/Users/jonathanoh/Developer/workspaces/wt-rp2-capability/docs/v2/specs/v2-wave0-l3-capability-record-contract-spec.md:193), [cache write gate](/Users/jonathanoh/Developer/workspaces/wt-rp2-capability/scripts/_lib/capability_cache.py:484) | None. |
+| ADJ-1 | Pass | File store + append-only `index.jsonl` is the right persistence target for this wave. Avoiding SQLite is consistent with EH-4: there is no raw DB connection to seal or abuse. | [design §1](/Users/jonathanoh/Developer/workspaces/wt-rp2-capability/review-board/v2-wave2-RP2-B.1-design.md:36), [cache store API](/Users/jonathanoh/Developer/workspaces/wt-rp2-capability/scripts/_lib/capability_cache.py:395) | None. |
+| ADJ-2 | Pass | Whole-body hashing is the correct reading of “reuse C1 canonicalization discipline” for this record shape. C1’s field-selection step is not reused because the frozen capability body has no non-preimage hash/FK field; the cache also now rejects non-W0-L3 unknown/FK-shaped fields before hashing. | [design §2](/Users/jonathanoh/Developer/workspaces/wt-rp2-capability/review-board/v2-wave2-RP2-B.1-design.md:63), [canonical bytes](/Users/jonathanoh/Developer/workspaces/wt-rp2-capability/scripts/_lib/capability_cache.py:170), [W0-L3 shape gate](/Users/jonathanoh/Developer/workspaces/wt-rp2-capability/scripts/_lib/capability_cache.py:304) | None. |
+| ADJ-3 | Pass | Self-derived route-key fingerprint is acceptable as a Wave-2 placeholder because there is not yet a live registry fingerprint source. It faithfully exercises the invalidation branch; a future wave should thread a registry-supplied current fingerprint into `lookup`, but that is not a B.1 blocker here. | [design §5.3](/Users/jonathanoh/Developer/workspaces/wt-rp2-capability/review-board/v2-wave2-RP2-B.1-design.md:177), [W0-L3 fingerprint scope](/Users/jonathanoh/Developer/workspaces/wt-rp2-capability/docs/v2/specs/v2-wave0-l3-capability-record-contract-spec.md:183), [fingerprint code](/Users/jonathanoh/Developer/workspaces/wt-rp2-capability/scripts/_lib/capability_cache.py:372) | None for V2-RP-2. |
+| ADJ-4 | Pass | `captured_at`/`expiry` provenance is now content-bound. The index mirrors the verified body fields, divergent overrides fail closed, and lookup evaluates freshness from the body’s own `expiry`, closing the restamp path. | [design §5.4](/Users/jonathanoh/Developer/workspaces/wt-rp2-capability/review-board/v2-wave2-RP2-B.1-design.md:187), [write mirror](/Users/jonathanoh/Developer/workspaces/wt-rp2-capability/scripts/_lib/capability_cache.py:500), [lookup body expiry](/Users/jonathanoh/Developer/workspaces/wt-rp2-capability/scripts/_lib/capability_cache.py:614) | None. |
+| ADJ-5 | Pass | Q10 is sound: read-time invalidation, miss on `now >= body.expiry` or fingerprint drift, freshness by supersession, no delete/restamp, and tampered bodies skipped on read are consistent with append-only immutability. | [design §4](/Users/jonathanoh/Developer/workspaces/wt-rp2-capability/review-board/v2-wave2-RP2-B.1-design.md:117), [lookup](/Users/jonathanoh/Developer/workspaces/wt-rp2-capability/scripts/_lib/capability_cache.py:583), [verifier leg 8](/Users/jonathanoh/Developer/workspaces/wt-rp2-capability/scripts/verify-capability.sh:343) | None. |
+| VERIF | Pass | Direct evidence: `bash scripts/verify-capability.sh` passed, including all V2-RP-2 cache fixtures and the W0-L3 closed-shape regression. | [verify leg 8](/Users/jonathanoh/Developer/workspaces/wt-rp2-capability/scripts/verify-capability.sh:349) | None. |
+
+## Verdict
+
+Approve
+
+The design is sound against the C1 content-address discipline, the frozen W0-L3 hard wall, and the SC-2 durable-cache firewall. Q10 is ratified as recorded.
+
+exec
+/bin/zsh -lc 'cat review-board/v2-wave2-RP2-B.1-gemini-alignment.md' in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+---
+phase: B.1
+role: alignment
+family: gemini
+deliverable_id: v2-wave2-rp2
+status: completed
+evidence_mode: static-inspection
+---
+
+# Board D (V2-RP-2) Alignment Review — cache-write-path design vs contract
+
+## 1. Constraint Verification
+
+This review verifies the alignment of the Wave 2 durable capability-cache write-path and lookup implementation against the frozen Wave 0 L3 contract, the C1 run-state store conventions, and the SC-2 / SC-9 firewalls. 
+
+The verification is based on `static-inspection` of the design documentation and source code:
+* [v2-wave2-RP2-B.1-design.md](file:///Users/jonathanoh/Developer/workspaces/wt-rp2-capability/review-board/v2-wave2-RP2-B.1-design.md) (design note)
+* [capability_cache.py](file:///Users/jonathanoh/Developer/workspaces/wt-rp2-capability/scripts/_lib/capability_cache.py) (active module)
+* [v2-wave0-l3-capability-record-contract-spec.md](file:///Users/jonathanoh/Developer/workspaces/wt-rp2-capability/docs/v2/specs/v2-wave0-l3-capability-record-contract-spec.md) (frozen contract)
+* [run_state_store.py](file:///Users/jonathanoh/Developer/workspaces/wt-rp2-capability/scripts/_lib/run_state_store.py) (C1 state store reference)
+* Stated fact: The frozen W0-L3 contract `manifest/capability-record.schema.yaml` is byte-unchanged vs `origin/main`.
+
+### Constraint Verification Table
+
+| Alignment Lens & Invariants | Verification Status | Implementation Reference | Contract / Spec Authority (doc:section) |
+| :--- | :--- | :--- | :--- |
+| **1. No Evidence / No Trust Promotion**<br>The cache must never write to lifecycle-receipt inventories, never import `route_trust.py`, and never promote a route's trust tier. | **Verified** | `capability_cache.py` imports no receipt tools and lacks any DB foreign keys or `route_trust.py` dependencies. `scan_record_body` rejects `evidence_trust_tier` fields. | [v2-wave0-l3-capability-record-contract-spec.md:§3](file:///Users/jonathanoh/Developer/workspaces/wt-rp2-capability/docs/v2/specs/v2-wave0-l3-capability-record-contract-spec.md#L193) ("The HARD WALL"); [v2-wave2-RP2-B.1-design.md:§3](file:///Users/jonathanoh/Developer/workspaces/wt-rp2-capability/review-board/v2-wave2-RP2-B.1-design.md#L73) |
+| **2. SC-2 Durable Firewall**<br>Write-time firewall must reject forbidden tier keys (using skeleton normalization matching C1) and raw secrets, failing closed. | **Verified** | `capability_cache.py`: `_normalize_key` (lines 192-202) folds/strips non-alphanumeric chars; `scan_record_body` (lines 223-247) checks for keys (`evidencetrusttier`, `strictp3`, `trusttier`) and uses `route_redaction.scan_text_for_secrets` to reject raw secrets. | [v2-wave0-l3-capability-record-contract-spec.md:§3](file:///Users/jonathanoh/Developer/specs/v2-wave0-l3-capability-record-contract-spec.md#L193) ("The HARD WALL"); [v2-wave2-RP2-B.1-design.md:§3](file:///Users/jonathanoh/Developer/workspaces/wt-rp2-capability/review-board/v2-wave2-RP2-B.1-design.md#L73) |
+| **3. Looked-Up Identity (SC-9)**<br>Identity must use the typed 5-tuple `route_key` taken as-is; `model_id` must never be split or parsed. | **Verified** | `capability_cache.py`: `normalize_route_key` (lines 344-369) strictly validates the 5-field tuple. `model_id` is handled as an opaque string without splitting. | [v2-wave0-l3-capability-record-contract-spec.md:§2](file:///Users/jonathanoh/Developer/specs/v2-wave0-l3-capability-record-contract-spec.md#L162) ("The route_key"); [v2-wave2-RP2-B.1-design.md:§3](file:///Users/jonathanoh/Developer/workspaces/wt-rp2-capability/review-board/v2-wave2-RP2-B.1-design.md#L108) |
+| **4. Raw Secret Scan**<br>The body must be run through the framework secret scanner prior to persistence. | **Verified** | `capability_cache.py`: `scan_record_body` calls `validate_structured_redaction` and `scan_text_for_secrets` (lines 240-242) on serialized bytes. | [v2-wave0-l3-capability-record-contract-spec.md:§3](file:///Users/jonathanoh/Developer/specs/v2-wave0-l3-capability-record-contract-spec.md#L193) ("The HARD WALL"); [v2-wave2-RP2-B.1-design.md:§3](file:///Users/jonathanoh/Developer/workspaces/wt-rp2-capability/review-board/v2-wave2-RP2-B.1-design.md#L89) |
+| **5. Content-Address Discipline**<br>Address hashes must mirror the C1 canonicalization (`json.dumps(sort_keys=True, separators=(",",":"), ensure_ascii=False)`). | **Verified** | `capability_cache.py`: `canonical_record_bytes` (lines 161-178) implements JCS-equivalent canonical serialization with no trailing newline. | [run_state_store.py:§4.1](file:///Users/jonathanoh/Developer/workspaces/wt-rp2-capability/scripts/_lib/run_state_store.py#L189) (`canonical_preimage_bytes`); [v2-wave2-RP2-B.1-design.md:§2](file:///Users/jonathanoh/Developer/workspaces/wt-rp2-capability/review-board/v2-wave2-RP2-B.1-design.md#L43) |
+| **6. Closed-Shape Gate (RP2-B1-CX-01)**<br>Write path must enforce W0-L3 shape boundaries, rejecting run-state FKs or metadata. | **Verified** | `capability_cache.py`: `validate_w0l3_shape` (lines 304-338) mirrors `additionalProperties: false` to structurally block non-W0-L3 fields. | [v2-wave0-l3-capability-record-contract-spec.md:§3](file:///Users/jonathanoh/Developer/specs/v2-wave0-l3-capability-record-contract-spec.md#L193) ("The HARD WALL"); [v2-wave2-RP2-B.1-design.md:§3](file:///Users/jonathanoh/Developer/workspaces/wt-rp2-capability/review-board/v2-wave2-RP2-B.1-design.md#L87) |
+
+---
+
+## 2. Adjudication Points & Q10 Expiry Decision
+
+The four adjudication points defined in [v2-wave2-RP2-B.1-design.md:§5](file:///Users/jonathanoh/Developer/workspaces/wt-rp2-capability/review-board/v2-wave2-RP2-B.1-design.md#L164) and the verbatim Q10 read-time expiry decision are evaluated below:
+
+### Q10 Cache-Side Expiry Decision (Verbatim Evaluation)
+* **Design Decision:** Invalidation is deferred to lookup time (`now >= expiry` or fingerprint mismatch). Updates write a new entry with a fresh `captured_at` (supersession) without mutating or deleting older entries.
+* **Ratification:** **Approved**. Deferring invalidation to read-time matches the immutable, append-only nature of the store, ensuring historical integrity. Tamper-resistance is structurally asserted because any entry that fails integrity checks on read-back is ignored.
+
+### Point 1: Persistence-Target Shape (File-Store vs. SQLite)
+* **Adjudication:** Selecting a content-addressed directory format (`<sha256-hex>.json` files and an `index.jsonl` ledger) instead of SQLite.
+* **Ratification:** **Approved**. Under the EH-4 raw-connect closure discipline, SQLite connections present an injection risk. Replacing SQLite entirely with a plain file store eliminates the need to seal SQLite handles, creating a stronger security invariant.
+
+### Point 2: Whole-Body Hash vs. C1's Allowlist Preimage
+* **Adjudication:** The cache hashes the entire capability-record body, whereas C1 only hashes a predefined allowlist subset of fields.
+* **Ratification:** **Approved**. The C1 store excludes denormalized database spine columns (e.g. `run_id`, `dispatch_id`) and the hash column itself. Since the capability record schema contains no database metadata columns and has `additionalProperties: false` enforced at every level, the entire record body represents the canonical preimage. 
+
+### Point 3: Fingerprint as a Self-Consistent Hash of the Stored Tuple
+* **Adjudication:** The fingerprint is computed from the typed `route_key` tuple, and registry drift is simulated via computed fingerprint mismatches during lookup.
+* **Ratification:** **Approved**. Since the Wave-2 cache does not own a live registry interface, re-evaluating identity drift based on the tuple hash is a clean abstraction. 
+
+### Point 4: `captured_at`/`expiry` Provenance (RP2-B1-01 Mitigation)
+* **Adjudication:** The index-ledger timestamps must strictly mirror the record body's fields, and `lookup()` must read the expiry time from the verified record body instead of the index row.
+* **Ratification:** **Approved**. This mitigation effectively blocks temporal tampering (no-restamp property). If `lookup()` read the expiry directly from the index, a compromised or malformed `index.jsonl` could extend the TTL of an expired record body without altering the body's JCS content hash. Moving the source-of-truth expiry evaluation to the validated body file preserves strict cryptographic alignment.
+
+---
+
+## 3. Deviations
+
+No deviations from the frozen W0-L3 contract, C1 canonicalization principles, or the SC-2/SC-9 firewall invariants have been identified in the active [capability_cache.py](file:///Users/jonathanoh/Developer/workspaces/wt-rp2-capability/scripts/_lib/capability_cache.py) codebase. The closed-shape verification successfully blocks any run-state foreign keys or receipt properties at the persistence boundary.
+
+---
+
+## Verdict
+
+Approve
+
+exec
+/bin/zsh -lc 'cat review-board/v2-wave2-RP2-B.1-glm-peer.md' in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+---
+phase: B.1
+role: peer
+family: glm
+deliverable_id: v2-wave2-rp2
+status: completed
+round: 1
+---
+
+# V2-RP-2 B.1 design review (peer) — durable capability-cache write-path + read-back
+
+## Scope
+
+B.1 design-vs-contract review (not D.2 line audit) of the durable, append-only,
+content-addressed cache of W0-L3 record BODIES behind the shipped W0-L3 adapter.
+Read: the design note (§4 records Q10 verbatim; §5 surfaces four adjudication
+points), the cache module, the frozen L3 contract (§3 hard wall), and the C1
+run-state store (canonicalization + key-skeleton discipline the cache mirrors).
+
+## Findings
+
+| # | Lens / point | Finding | Disposition |
+|---|---|---|---|
+| 1 | Cache NEVER becomes evidence; no promote path | Module imports no receipt inventory and never imports `route_trust`. No `evidence_trust_tier` WRITE target — `_FORBIDDEN_KEY_SUBSTRINGS` matches the bare alphanumeric skeleton, so the code path holds no literal write target. No FK / receipt write anywhere. | Pass |
+| 2 | SC-2 re-asserted on the durable cache (write-time firewall, fail-closed, before persist) | `scan_record_body` runs first in `write_record` (before any body file or index line is touched). Tier wall via `_scan_forbidden_keys` + `_normalize_key` mirrors the C1 `_normalize_key` NFKC-fold + non-alnum strip exactly, so camelCase/dotted/spaced/zero-width variants collapse. Secret wall via the same `scan_text_for_secrets` + `validate_structured_redaction` pair `scan_json_blob` uses. Plus an additional full W0-L3 closed-shape gate (`validate_w0l3_shape`, RP2-B1-CX-01) that rejects an unknown / run-state-FK property at any object level before persist — the §3 hard wall holds at the persistence boundary, not just in the schema. | Pass |
+| 3 | SC-9 identity looked-up, not parsed (typed 5-tuple as given; `model_id` never split) | `normalize_route_key` takes the typed tuple; rejects extra/missing field. `model_id` is one opaque component; no `model_id.split(...)` path. Two records differing only in `serving_provider` are distinct keys. | Pass |
+| 4 | No raw secrets in the cache | Structured scan + serialized-bytes scan in `scan_record_body`, fail-closed via `SecretInRecordError` before persist. | Pass |
+| 5 | Content-address mirrors C1 canonicalization discipline | `canonical_record_bytes` is byte-identical in serialization (`sort_keys=True`, separators `(",",":")`, `ensure_ascii=False`, UTF-8, no trailing newline) to `run_state_store.canonical_preimage_bytes`. Address shape `"sha256:"+hex`. | Pass |
+| A | Adjudication 1 — file store vs SQLite | Chose content-addressed file store + append-only JSONL index to honor the EH-4 no-raw-connect discipline. No `sqlite3` import / connect anywhere in the module (grep-clean). A stronger form of the C1 closuring effort (nothing to seal because there is no database). JSONL ledger is fit for an append-only, line-per-write intent. | Ratify |
+| B | Adjudication 2 — whole-body hash vs C1 allowlist preimage | C1 hashes an explicit allowlisted subset (hash field + denormalized spine ids excluded). The frozen record is `additionalProperties:false` at every object level — every property IS a preimage field, so the field-selection step is a no-op and the *serialization discipline* is byte-identical. "Reuse the canonicalization discipline" reading is the only reading consistent with a content address that round-trips the full body; RP2-B1-CX-01 makes that no-op structural (no extra prop can land). | Ratify |
+| C | Adjudication 3 — self-derived fingerprint | `route_key_fingerprint` is a stable sha256 over the canonical typed tuple, computed from the tuple by construction (a stored entry always matches its own key). The note honestly models the registry-drift path by drifting the stored index fingerprint, and flags the future-wave enhancement of threading a registry-supplied fingerprint into `lookup` rather than recompute. For a Wave-2 cache that does not yet own a live registry fingerprint source, this faithfully models "registry identity changed." | Ratify (note's future-wave flag is sound, not a Wave-2 defect) |
+| D | Adjudication 4 — captured_at/expiry provenance (RP2-B1-01) | Already adjudicated and fixed: index `captured_at`/`expiry` are a content-derived mirror; `write_record` rejects a divergent override fail-closed; `lookup` loads + verifies the body FIRST and evaluates TTL from the VERIFIED body's own `expiry`, never the index row. A forged future-expiry index row cannot restamp an expired immutable body into a fresh hit. The no-restamp property is now structural (read-back is content-bound as defense-in-depth). | Ratify |
+| Q10 | Cache-side expiry — read-time invalidation, append-only, no delete/restamp | Miss iff `now >= expiry` (coarse TTL backstop) OR fingerprint drift (registry-owned primary); both evaluated in `lookup`. Freshness by supersession: newer probe appends new entry, read-back returns freshest valid by `(captured_at, seq)`. No delete / no restamp: stale entries persist immutably but inert. Tamper-inert on read: a body failing re-hash is caught (`ContentAddressMismatch`) and skipped, so a corrupted freshest entry falls back to the freshest *valid* one. Matches the frozen schema's framing that expiry is secondary to fingerprint invalidation, an external invariant owned by the registry. | Ratify |
+
+## Verdict
+
+Approve
+
+exec
+/bin/zsh -lc 'cat review-board/v2-wave2-RP2-D.2-codex-peer.md' in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+---
+phase: D.2
+role: peer
+family: codex
+deliverable_id: v2-wave2-rp2
+status: completed
+---
+
+# D.2 Code Correctness Review — V2-RP-2 Capability Cache Write Path
+
+| id | file:line | severity | authority |
+|---|---:|---|---|
+| — | — | none | No correctness blockers found against Board-D charter / D.2 checklist. |
+
+## Verdict
+Approve
+
+The code honors the charter as written. `scan_record_body` and the W0-L3 closed-shape gate run before any body write or index append; route identity is the typed 5-tuple; content addressing uses canonical JSON bytes with read-back raw and canonical hash checks; lookup skips tampered bodies and returns the freshest still-valid entry; the cache has no `sqlite3.connect` path.
+
+Verification run:
+- `python3` five named V2-RP-2 fixtures: all passed.
+- Extra W0-L3 shape fixture also passed.
+- Custom edge probes for dotted/spaced/zero-width skeleton keys, malformed route keys, and “tampered freshest skipped; older valid returned”: passed.
+- `bash scripts/verify-capability.sh`: passed end to end.
+- `grep -cE 'sqlite3\.connect' scripts/_lib/capability_cache.py` printed `0`.
+
+exec
+/bin/zsh -lc 'cat review-board/v2-wave2-RP2-D.2-gemini-adversarial.md' in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+---
+phase: D.2
+role: adversarial
+family: gemini
+deliverable_id: v2-wave2-rp2
+status: completed
+evidence_mode: static-inspection
+---
+
+# Board D (V2-RP-2) Adversarial Review — cache-write-path code correctness
+
+This adversarial review evaluates the correctness of the durable **capability-cache write-path** under the D.2 lens (code correctness). Grounded on the frozen W0-L3 contract schema `manifest/capability-record.schema.yaml` and spec `docs/v2/specs/v2-wave0-l3-capability-record-contract-spec.md`, we analyze the implementation in `scripts/_lib/capability_cache.py` and its integration in `scripts/model-capability-assess.py`.
+
+### Findings & Verification Table
+
+| File & Line Reference | Authority | Objective / Control | Verification Details |
+| :--- | :--- | :--- | :--- |
+| [capability_cache.py:87-98](file:///Users/jonathanoh/Developer/workspaces/wt-rp2-capability/scripts/_lib/capability_cache.py#L87-L98) | `v2-wave0-l3-spec` §3 | **Evidence / Trust Promotion** | No imports of `route_trust` or receipt modules. The cache does not write to the receipt inventory and carries no FK fields. |
+| [capability_cache.py:205-222](file:///Users/jonathanoh/Developer/workspaces/wt-rp2-capability/scripts/_lib/capability_cache.py#L205-L222) | `v2-wave0-l3-spec` §3 | **SC-2 Firewall (Keys)** | Recursively scans keys; rejects `evidence_trust_tier`, `strict_p3`, and `trust_tier` in record bodies using alphanumeric skeleton matching. |
+| [capability_cache.py:223-247](file:///Users/jonathanoh/Developer/workspaces/wt-rp2-capability/scripts/_lib/capability_cache.py#L223-L247) | `v2-wave0-l3-spec` §3 | **SC-2 Firewall (Secrets)** | Integrates structured and text secret scanners on record bodies before persistence. |
+| [capability_cache.py:484-493](file:///Users/jonathanoh/Developer/workspaces/wt-rp2-capability/scripts/_lib/capability_cache.py#L484-L493) | `v2-wave0-l3-spec` §3 | **Fail-Closed Write Gate** | Both `scan_record_body` and `validate_w0l3_shape` run before file and index write operations. |
+| [capability_cache.py:344-370](file:///Users/jonathanoh/Developer/workspaces/wt-rp2-capability/scripts/_lib/capability_cache.py#L344-L370) | `v2-wave0-l3-spec` §2 | **SC-9 Identity (Structure)** | Keys on the typed 5-tuple. Rejects missing or extra fields. `model_id` is treated as opaque. |
+| [capability_cache.py:372-383](file:///Users/jonathanoh/Developer/workspaces/wt-rp2-capability/scripts/_lib/capability_cache.py#L372-L383) | `v2-wave0-l3-spec` §2 | **SC-9 Identity (No split)** | Uses AST-verified methods where `model_id` is never split or parsed. |
+| [capability_cache.py:444-449](file:///Users/jonathanoh/Developer/workspaces/wt-rp2-capability/scripts/_lib/capability_cache.py#L444-L449) | `v2-wave0-l3-spec` §2, §6 | **Append-Only Immutability** | `_append_index` uses append mode `"a"`. Stored body files are written only if absent, preventing mutations. |
+| [capability_cache.py:82-85](file:///Users/jonathanoh/Developer/workspaces/wt-rp2-capability/scripts/_lib/capability_cache.py#L82-L85) | `v2-wave0-l3-spec` §6 | **No Database Connection** | Pure stdlib file-store. Contains no `sqlite3` imports or connections. |
+| [capability_cache.py:556-582](file:///Users/jonathanoh/Developer/workspaces/wt-rp2-capability/scripts/_lib/capability_cache.py#L556-L582) | `v2-wave0-l3-spec` §1.2, §5 | **Content-Address Correctness** | Verification loads file bytes, checks raw hash, and verifies canonical re-serialization hash. |
+| [capability_cache.py:603-634](file:///Users/jonathanoh/Developer/workspaces/wt-rp2-capability/scripts/_lib/capability_cache.py#L603-L634) | `v2-wave0-l3-spec` §2 | **Q10 Invalidation** | Enforces `now >= expiry` (lexicographical timestamp comparison) and invalidates drift. |
+
+---
+
+### Adversarial Analysis & Attack Vectors
+
+#### 1. Evidence Promotion Vector
+*   **Attack Strategy:** Persisting a custom body containing `evidence_trust_tier` or receipt indicators to trigger automated promotion down the pipeline.
+*   **Defense Mechanism:** Checked [capability_cache.py:304-338](file:///Users/jonathanoh/Developer/workspaces/wt-rp2-capability/scripts/_lib/capability_cache.py#L304-L338), which executes `validate_w0l3_shape`. This method mirrors the frozen schema's `additionalProperties: false` rule at all levels and blocks any L1 run-state FKs (`run_id`, `dispatch_id`, etc.) or custom keys.
+
+#### 2. SC-2 Firewall Bypass Vector
+*   **Attack Strategy:** Key obfuscation (e.g., `evidencetrust​tier` containing zero-width space `\u200b` or `evidence.trust.tier`) to escape detection in `scan_record_body` while resolving downstream.
+*   **Defense Mechanism:** [capability_cache.py:192-203](file:///Users/jonathanoh/Developer/workspaces/wt-rp2-capability/scripts/_lib/capability_cache.py#L192-L193) runs `_normalize_key` using NFKC normalization and strips all non-alphanumeric characters, reducing obfuscated variants to the base skeleton `evidencetrusttier`.
+
+#### 3. SC-9 Identity Separation Vector
+*   **Attack Strategy:** Sub-routing collision by forging `model_id` (e.g., `anthropic/claude-opus-5` on a `glm` route) or passing a string instead of a typed dictionary.
+*   **Defense Mechanism:** [capability_cache.py:344-370](file:///Users/jonathanoh/Developer/workspaces/wt-rp2-capability/scripts/_lib/capability_cache.py#L344-L370) strictly validates the `route_key` structure. Changing only `model_id` produces a distinct fingerprint, avoiding collisions. The registry-supplied tuple is kept completely opaque.
+
+#### 4. Immutability & Append-only Integrity Vector
+*   **Attack Strategy:** Corrupting the file-hash mappings or truncating/rewriting the index file via the cache interface.
+*   **Defense Mechanism:** No delete/overwrite APIs exist in [capability_cache.py](file:///Users/jonathanoh/Developer/workspaces/wt-rp2-capability/scripts/_lib/capability_cache.py). Bodies are written atomically to their hex paths only if `os.path.exists(body_path)` evaluates to `False`.
+
+#### 5. Content-Address Tampering Vector
+*   **Attack Strategy:** Mutating the on-disk JSON file contents after a valid write (e.g. inject an unauthorized capability) while maintaining the original file name.
+*   **Defense Mechanism:** [capability_cache.py:556-582](file:///Users/jonathanoh/Developer/workspaces/wt-rp2-capability/scripts/_lib/capability_cache.py#L556-L582) re-computes and checks both raw bytes hash and canonical deserialization hash at read-time, immediately raising a `ContentAddressMismatch` on drift.
+
+#### 6. Q10 Cache Invalidation & Restamp Vector
+*   **Attack Strategy:** Forging an index row with a future expiration date to force the cache to serve an expired immutable body.
+*   **Defense Mechanism:** [capability_cache.py:625-627](file:///Users/jonathanoh/Developer/workspaces/wt-rp2-capability/scripts/_lib/capability_cache.py#L625-L627) loads the verified body and evaluates the `expiry` timestamp from the content-addressed body itself rather than the index row metadata.
+
+---
+
+## Verdict
+
+Approve
+
+exec
+/bin/zsh -lc 'cat review-board/v2-wave2-RP2-D.2-glm-alignment.md' in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+---
+phase: D.2
+role: alignment
+family: glm
+deliverable_id: v2-wave2-rp2
+status: completed
+round: 1
+---
+
+# D.2 Code Correctness Review (alignment) — V2-RP-2 capability-cache write-path
+
+## Findings
+
+| id | location | severity | authority |
+|---|---|---|---|
+| A1 | capability_cache:97 | none | SC-2 — only import is `route_redaction`; NO `route_trust` and NO receipt-inventory import (AST-pinned by the no-promote fixture). No `evidence_trust_tier` write surface; the write path never authors such a key. |
+| A2 | capability_cache:485 | none | SC-2 — `scan_record_body` runs forbidden-key walk (skeleton-normalized via `_normalize_key`, byte-mirroring run_state_store:252) + structured + serialized secret scan, fail-closed, BEFORE the body write (:539) and index append (:548). |
+| A3 | capability_cache:344 | none | SC-9 — `normalize_route_key` requires the typed 5-field object; rejects extra/missing fields; `model_id` carried opaque, never split (AST-pinned by identity fixture). `route_key_fingerprint` hashes the tuple only. |
+| A4 | capability_cache:240 | none | No-secrets — `validate_structured_redaction` + `scan_text_for_secrets` over the serialized body before persist; the no-secrets fixture pins 4 secret shapes (bearer value, URL creds, env-named key, tier key). |
+| A5 | capability_cache:178 | none | Content-address — `canonical_record_bytes` uses JCS discipline (sort_keys, compact separators, ensure_ascii=False, UTF-8, no trailing newline), byte-mirroring `canonical_preimage_bytes`. `_load_verified_body` re-hashes RAW (:566) and CANONICAL (:575). |
+| A6 | capability_cache:537 | none | Append-only — body written once via `if not os.path.exists: _atomic_write` (temp + os.replace); index appended (`"a"` mode); nothing mutated/deleted. NO `sqlite3` import anywhere (stdlib is hashlib/json/os/re/tempfile/unicodedata). |
+| A7 | capability_cache:583 | none | Q10 — `lookup` skips route-mismatch + fingerprint-drift entries, skips a tampered body (`except ContentAddressMismatch: continue`), misses on `now >= body.expiry` (the BODY's own expiry, :626), returns freshest by captured_at then append order. |
+| A8 | capability_cache:510 | none | RP2-B1-01 anti-restamp — a divergent captured_at/expiry override is REJECTED; the index freshly mirrors the body's own frozen fields; a forged future-expiry index row cannot revive an expired immutable body (expiry fixture e2 pins this). |
+| A9 | capability_cache:310 | none | §3 hard wall — `validate_w0l3_shape` runs a full `additionalProperties:false` mirror at every object level (RP2-B1-CX-01), rejecting run-state FK fields (run_id/dispatch_id/attempt_id/...) and unknown props before persist; the shape fixture's mirror-drift guard pins the stdlib maps == frozen schema. |
+
+## Verdict
+
+Approve
+
+The write-path + read-back conform to the Board-D charter and the C1 store discipline on every alignment axis: the cache is structurally NOT evidence (no `route_trust` / receipt-inventory import, no `evidence_trust_tier` write target, skeleton-normalized tier wall at any depth), the SC-9 typed-tuple identity is never parsed from `model_id`, raw-secrets and forbidden-tier keys are rejected fail-closed before any body or index byte is written, the content address byte-mirrors the `run_state_store` JCS discipline with raw+canonical re-hash on read-back, the store is append-only with NO `sqlite3` anywhere (EH-4), and Q10 read-time invalidation keys freshness on the verified body's own expiry (no restamp path). The six Wave-2 fixtures (no-promote, identity-lookup, no-secrets, expiry, eh4 gate-edges, w0l3-shape) each assert the reject path fail-closed; leg 8 of `verify-capability.sh` wires all six. (The brief's count of "five" is a descriptor miscount — six fixtures exist and are all exercised; not a code deviation.)
+
+codex
+All six B.1/D.2 board artifacts I read conclude `Approve`, and there are no `D.3` or `D.4` artifacts present in `review-board`, so there is no fix-summary closure to verify. I’m going to add the D.5 codex verifier artifact with the direct evidence.
+  ✓ Run V2-RP-2 verifier and capture exit status
+  ✓ Check schema diff and write-path cardinality evidence
+  ✓ Read B.1/D.2/D.4 board artifacts
+  → Emit D.5 verdict artifact
+exec
+/bin/zsh -lc 'test -e review-board/v2-wave2-RP2-D.5-codex-verifier.md' in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ exited 1 in 0ms:
+exec
+/bin/zsh -lc "awk '/sqlite3[.]connect/{c++} END{print c+0}' scripts/_lib/capability_cache.py" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+0
+
+exec
+/bin/zsh -lc "awk '/def (write_|put_|persist_)/{c++; print FNR \":\" "'$0} END{print "COUNT=" c+0}'"' scripts/_lib/capability_cache.py" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+466:    def write_record(self, record, *, captured_at=None, expiry=None):
+COUNT=1
+
+exec
+/bin/zsh -lc "awk '/"'^[[:space:]]*(import|from)[[:space:]].*receipt/{c++; print FNR ":" $0} END{print "COUNT=" c+0}'"' scripts/_lib/capability_cache.py" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+COUNT=0
+
+exec
+/bin/zsh -lc "awk '/evidence_trust_tier[[:space:]]*=|[\\\"'\\''"'`]evidence_trust_tier['"\\\"'\\''"'`][[:space:]]*:/{c++; print FNR ":" $0} END{print "COUNT=" c+0}'"' scripts/_lib/capability_cache.py" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+COUNT=0
+
+codex
+I’m creating `review-board/v2-wave2-RP2-D.5-codex-verifier.md` now. It will stay narrow: just the required checks, evidence, and a verdict.
+apply patch
+patch: completed
+/Users/jonathanoh/Developer/workspaces/wt-rp2-capability/review-board/v2-wave2-RP2-D.5-codex-verifier.md
+diff --git a/review-board/v2-wave2-RP2-D.5-codex-verifier.md b/review-board/v2-wave2-RP2-D.5-codex-verifier.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..2c3c60e86c8b97f688e95ad7c1891c70e6df36f4
+--- /dev/null
++++ b/review-board/v2-wave2-RP2-D.5-codex-verifier.md
+@@ -0,0 +1,23 @@
++---
++phase: D.5
++role: verifier
++family: codex
++deliverable_id: v2-wave2-rp2
++status: completed
++---
++
++# V2-RP-2 D.5 Verifier
++
++| Check | Evidence | Result |
++|---|---|---|
++| V2-RP-2 negative fixtures and verifier | `bash scripts/verify-capability.sh` exited `0`; the V2-RP-2 cache no-promote, identity-lookup, no-secrets write-gate, Q10 expiry/invalidation, EH-4 run-state gate-edges, and W0-L3 shape fixtures all reported `PASS`. | Pass |
++| Frozen capability schema unchanged | `git diff --exit-code origin/main..HEAD -- manifest/capability-record.schema.yaml` exited `0` with no diff. | Pass |
++| Board-D charter spot checks | `scripts/_lib/capability_cache.py` has `def write_record` at line 466; `sqlite3.connect` count is `0`; receipt import count is `0`; `evidence_trust_tier` write-target count is `0`. | Pass |
++| B.1 and D.2 board conclusions | Read all six board artifacts: `v2-wave2-RP2-B.1-codex-adversarial.md`, `v2-wave2-RP2-B.1-gemini-alignment.md`, `v2-wave2-RP2-B.1-glm-peer.md`, `v2-wave2-RP2-D.2-codex-peer.md`, `v2-wave2-RP2-D.2-gemini-adversarial.md`, and `v2-wave2-RP2-D.2-glm-alignment.md`; each concludes `Approve`. No `D.3` or `D.4` artifact is present, so there was no D.3 blocker to close and the shipped code stands. | Pass |
++| B.1 adjudication points | File-store vs SQLite, whole-body hash, self-derived fingerprint, and captured_at/expiry provenance were surfaced and adjudicated honestly in B.1 as ratified/pass items, not defects. | Pass |
++
++## Verdict
++
++Approve
++
++The verifier is green, the frozen schema is byte-unchanged, the B.1 and D.2 boards concluded Approve, and no new merge-blocker was surfaced.
+
+diff --git a/review-board/v2-wave2-RP2-D.5-codex-verifier.md b/review-board/v2-wave2-RP2-D.5-codex-verifier.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..2c3c60e86c8b97f688e95ad7c1891c70e6df36f4
+--- /dev/null
++++ b/review-board/v2-wave2-RP2-D.5-codex-verifier.md
+@@ -0,0 +1,23 @@
++---
++phase: D.5
++role: verifier
++family: codex
++deliverable_id: v2-wave2-rp2
++status: completed
++---
++
++# V2-RP-2 D.5 Verifier
++
++| Check | Evidence | Result |
++|---|---|---|
++| V2-RP-2 negative fixtures and verifier | `bash scripts/verify-capability.sh` exited `0`; the V2-RP-2 cache no-promote, identity-lookup, no-secrets write-gate, Q10 expiry/invalidation, EH-4 run-state gate-edges, and W0-L3 shape fixtures all reported `PASS`. | Pass |
++| Frozen capability schema unchanged | `git diff --exit-code origin/main..HEAD -- manifest/capability-record.schema.yaml` exited `0` with no diff. | Pass |
++| Board-D charter spot checks | `scripts/_lib/capability_cache.py` has `def write_record` at line 466; `sqlite3.connect` count is `0`; receipt import count is `0`; `evidence_trust_tier` write-target count is `0`. | Pass |
++| B.1 and D.2 board conclusions | Read all six board artifacts: `v2-wave2-RP2-B.1-codex-adversarial.md`, `v2-wave2-RP2-B.1-gemini-alignment.md`, `v2-wave2-RP2-B.1-glm-peer.md`, `v2-wave2-RP2-D.2-codex-peer.md`, `v2-wave2-RP2-D.2-gemini-adversarial.md`, and `v2-wave2-RP2-D.2-glm-alignment.md`; each concludes `Approve`. No `D.3` or `D.4` artifact is present, so there was no D.3 blocker to close and the shipped code stands. | Pass |
++| B.1 adjudication points | File-store vs SQLite, whole-body hash, self-derived fingerprint, and captured_at/expiry provenance were surfaced and adjudicated honestly in B.1 as ratified/pass items, not defects. | Pass |
++
++## Verdict
++
++Approve
++
++The verifier is green, the frozen schema is byte-unchanged, the B.1 and D.2 boards concluded Approve, and no new merge-blocker was surfaced.
+
+codex
+The D.5 artifact has been added. I’m doing a final shape check on the file so the frontmatter, table, and verdict line match the requested format.
+exec
+/bin/zsh -lc "sed -n '1,80p' review-board/v2-wave2-RP2-D.5-codex-verifier.md" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+---
+phase: D.5
+role: verifier
+family: codex
+deliverable_id: v2-wave2-rp2
+status: completed
+---
+
+# V2-RP-2 D.5 Verifier
+
+| Check | Evidence | Result |
+|---|---|---|
+| V2-RP-2 negative fixtures and verifier | `bash scripts/verify-capability.sh` exited `0`; the V2-RP-2 cache no-promote, identity-lookup, no-secrets write-gate, Q10 expiry/invalidation, EH-4 run-state gate-edges, and W0-L3 shape fixtures all reported `PASS`. | Pass |
+| Frozen capability schema unchanged | `git diff --exit-code origin/main..HEAD -- manifest/capability-record.schema.yaml` exited `0` with no diff. | Pass |
+| Board-D charter spot checks | `scripts/_lib/capability_cache.py` has `def write_record` at line 466; `sqlite3.connect` count is `0`; receipt import count is `0`; `evidence_trust_tier` write-target count is `0`. | Pass |
+| B.1 and D.2 board conclusions | Read all six board artifacts: `v2-wave2-RP2-B.1-codex-adversarial.md`, `v2-wave2-RP2-B.1-gemini-alignment.md`, `v2-wave2-RP2-B.1-glm-peer.md`, `v2-wave2-RP2-D.2-codex-peer.md`, `v2-wave2-RP2-D.2-gemini-adversarial.md`, and `v2-wave2-RP2-D.2-glm-alignment.md`; each concludes `Approve`. No `D.3` or `D.4` artifact is present, so there was no D.3 blocker to close and the shipped code stands. | Pass |
+| B.1 adjudication points | File-store vs SQLite, whole-body hash, self-derived fingerprint, and captured_at/expiry provenance were surfaced and adjudicated honestly in B.1 as ratified/pass items, not defects. | Pass |
+
+## Verdict
+
+Approve
+
+The verifier is green, the frozen schema is byte-unchanged, the B.1 and D.2 boards concluded Approve, and no new merge-blocker was surfaced.
+
+exec
+/bin/zsh -lc 'git diff -- review-board/v2-wave2-RP2-D.5-codex-verifier.md' in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+exec
+/bin/zsh -lc 'git status --short review-board/v2-wave2-RP2-D.5-codex-verifier.md' in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+?? review-board/v2-wave2-RP2-D.5-codex-verifier.md
+
+diff --git a/review-board/v2-wave2-RP2-D.5-codex-verifier.md b/review-board/v2-wave2-RP2-D.5-codex-verifier.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..2c3c60e86c8b97f688e95ad7c1891c70e6df36f4
+--- /dev/null
++++ b/review-board/v2-wave2-RP2-D.5-codex-verifier.md
+@@ -0,0 +1,23 @@
++---
++phase: D.5
++role: verifier
++family: codex
++deliverable_id: v2-wave2-rp2
++status: completed
++---
++
++# V2-RP-2 D.5 Verifier
++
++| Check | Evidence | Result |
++|---|---|---|
++| V2-RP-2 negative fixtures and verifier | `bash scripts/verify-capability.sh` exited `0`; the V2-RP-2 cache no-promote, identity-lookup, no-secrets write-gate, Q10 expiry/invalidation, EH-4 run-state gate-edges, and W0-L3 shape fixtures all reported `PASS`. | Pass |
++| Frozen capability schema unchanged | `git diff --exit-code origin/main..HEAD -- manifest/capability-record.schema.yaml` exited `0` with no diff. | Pass |
++| Board-D charter spot checks | `scripts/_lib/capability_cache.py` has `def write_record` at line 466; `sqlite3.connect` count is `0`; receipt import count is `0`; `evidence_trust_tier` write-target count is `0`. | Pass |
++| B.1 and D.2 board conclusions | Read all six board artifacts: `v2-wave2-RP2-B.1-codex-adversarial.md`, `v2-wave2-RP2-B.1-gemini-alignment.md`, `v2-wave2-RP2-B.1-glm-peer.md`, `v2-wave2-RP2-D.2-codex-peer.md`, `v2-wave2-RP2-D.2-gemini-adversarial.md`, and `v2-wave2-RP2-D.2-glm-alignment.md`; each concludes `Approve`. No `D.3` or `D.4` artifact is present, so there was no D.3 blocker to close and the shipped code stands. | Pass |
++| B.1 adjudication points | File-store vs SQLite, whole-body hash, self-derived fingerprint, and captured_at/expiry provenance were surfaced and adjudicated honestly in B.1 as ratified/pass items, not defects. | Pass |
++
++## Verdict
++
++Approve
++
++The verifier is green, the frozen schema is byte-unchanged, the B.1 and D.2 boards concluded Approve, and no new merge-blocker was surfaced.
+
+  ✓ Run V2-RP-2 verifier and capture exit status
+  ✓ Check schema diff and write-path cardinality evidence
+  ✓ Read B.1/D.2/D.4 board artifacts
+  ✓ Emit D.5 verdict artifact
+diff --git a/review-board/v2-wave2-RP2-D.5-codex-verifier.md b/review-board/v2-wave2-RP2-D.5-codex-verifier.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..2c3c60e86c8b97f688e95ad7c1891c70e6df36f4
+--- /dev/null
++++ b/review-board/v2-wave2-RP2-D.5-codex-verifier.md
+@@ -0,0 +1,23 @@
++---
++phase: D.5
++role: verifier
++family: codex
++deliverable_id: v2-wave2-rp2
++status: completed
++---
++
++# V2-RP-2 D.5 Verifier
++
++| Check | Evidence | Result |
++|---|---|---|
++| V2-RP-2 negative fixtures and verifier | `bash scripts/verify-capability.sh` exited `0`; the V2-RP-2 cache no-promote, identity-lookup, no-secrets write-gate, Q10 expiry/invalidation, EH-4 run-state gate-edges, and W0-L3 shape fixtures all reported `PASS`. | Pass |
++| Frozen capability schema unchanged | `git diff --exit-code origin/main..HEAD -- manifest/capability-record.schema.yaml` exited `0` with no diff. | Pass |
++| Board-D charter spot checks | `scripts/_lib/capability_cache.py` has `def write_record` at line 466; `sqlite3.connect` count is `0`; receipt import count is `0`; `evidence_trust_tier` write-target count is `0`. | Pass |
++| B.1 and D.2 board conclusions | Read all six board artifacts: `v2-wave2-RP2-B.1-codex-adversarial.md`, `v2-wave2-RP2-B.1-gemini-alignment.md`, `v2-wave2-RP2-B.1-glm-peer.md`, `v2-wave2-RP2-D.2-codex-peer.md`, `v2-wave2-RP2-D.2-gemini-adversarial.md`, and `v2-wave2-RP2-D.2-glm-alignment.md`; each concludes `Approve`. No `D.3` or `D.4` artifact is present, so there was no D.3 blocker to close and the shipped code stands. | Pass |
++| B.1 adjudication points | File-store vs SQLite, whole-body hash, self-derived fingerprint, and captured_at/expiry provenance were surfaced and adjudicated honestly in B.1 as ratified/pass items, not defects. | Pass |
++
++## Verdict
++
++Approve
++
++The verifier is green, the frozen schema is byte-unchanged, the B.1 and D.2 boards concluded Approve, and no new merge-blocker was surfaced.
+
+codex
+Created the verifier artifact at [review-board/v2-wave2-RP2-D.5-codex-verifier.md](/Users/jonathanoh/Developer/workspaces/wt-rp2-capability/review-board/v2-wave2-RP2-D.5-codex-verifier.md:1).
+
+Verdict: `Approve`.
+
+Verification evidence:
+- `bash scripts/verify-capability.sh` exited `0`.
+- Schema diff vs `origin/main` was empty.
+- `capability_cache.py` spot checks passed: write path present, `sqlite3.connect` count `0`, receipt import count `0`, `evidence_trust_tier` write-target count `0`.
+- All six B.1/D.2 board artifacts conclude `Approve`.
+- No D.3/D.4 artifacts were present, so no blocker closure was required.
+diff --git a/review-board/v2-wave2-RP2-D.5-codex-verifier.md b/review-board/v2-wave2-RP2-D.5-codex-verifier.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..2c3c60e86c8b97f688e95ad7c1891c70e6df36f4
+--- /dev/null
++++ b/review-board/v2-wave2-RP2-D.5-codex-verifier.md
+@@ -0,0 +1,23 @@
++---
++phase: D.5
++role: verifier
++family: codex
++deliverable_id: v2-wave2-rp2
++status: completed
++---
++
++# V2-RP-2 D.5 Verifier
++
++| Check | Evidence | Result |
++|---|---|---|
++| V2-RP-2 negative fixtures and verifier | `bash scripts/verify-capability.sh` exited `0`; the V2-RP-2 cache no-promote, identity-lookup, no-secrets write-gate, Q10 expiry/invalidation, EH-4 run-state gate-edges, and W0-L3 shape fixtures all reported `PASS`. | Pass |
++| Frozen capability schema unchanged | `git diff --exit-code origin/main..HEAD -- manifest/capability-record.schema.yaml` exited `0` with no diff. | Pass |
++| Board-D charter spot checks | `scripts/_lib/capability_cache.py` has `def write_record` at line 466; `sqlite3.connect` count is `0`; receipt import count is `0`; `evidence_trust_tier` write-target count is `0`. | Pass |
++| B.1 and D.2 board conclusions | Read all six board artifacts: `v2-wave2-RP2-B.1-codex-adversarial.md`, `v2-wave2-RP2-B.1-gemini-alignment.md`, `v2-wave2-RP2-B.1-glm-peer.md`, `v2-wave2-RP2-D.2-codex-peer.md`, `v2-wave2-RP2-D.2-gemini-adversarial.md`, and `v2-wave2-RP2-D.2-glm-alignment.md`; each concludes `Approve`. No `D.3` or `D.4` artifact is present, so there was no D.3 blocker to close and the shipped code stands. | Pass |
++| B.1 adjudication points | File-store vs SQLite, whole-body hash, self-derived fingerprint, and captured_at/expiry provenance were surfaced and adjudicated honestly in B.1 as ratified/pass items, not defects. | Pass |
++
++## Verdict
++
++Approve
++
++The verifier is green, the frozen schema is byte-unchanged, the B.1 and D.2 boards concluded Approve, and no new merge-blocker was surfaced.
+
+tokens used
+45,458
