@@ -1,0 +1,2206 @@
+OpenAI Codex v0.141.0
+--------
+workdir: /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+model: gpt-5.5
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: xhigh
+reasoning summaries: none
+session id: 019f2718-2b7f-7ae0-b211-e023957df1da
+--------
+user
+# D.5 Verifier — G1 delta re-review (round 2) — v2-wave2-rp4 (at-rest redaction exemption)
+
+You are a **codex D.5 verifier** for the RP-4 (Wave 2 / T2) at-rest redaction-exemption fix (G1).
+Author family = anthropic (EXCLUDED). Your scope is NARROW (Template 15): confirm the D.2 board
+reached a sound conclusion on the G1 DELTA and that the deliverable re-certifies strict-P3 over the
+fix — NOT a fresh full review.
+
+CRITICAL OUTPUT RULES (failure = rejected):
+- Your reply's VERY FIRST character must be `-` (start of the `---` frontmatter). No preamble, no
+  "I'll read…", no "Here is my verdict". No markdown code fence (no triple-backtick). The reply IS the
+  document.
+- REDACTION SAFETY: do NOT paste any git SHA, sha256 hash, full fixture path/filename, or any other
+  long (>=40-char) unbroken token. Report results QUALITATIVELY ("lifecycle = strict_p3_review_complete",
+  "D.6 gate exit 0", "the at-rest fixture fail-closes", "verify-all clean bar the live probe"). Keep
+  prose normal-width.
+
+WHAT G1 IS: a hash-pinned, AT-REST-ONLY redaction exemption. T2's hardened scanner is correct at
+capture time, but verify-family-dispatch's committed-artifact RE-SCAN tripped on illustrative fake
+secrets in 9 historical GLM sidecars that validated clean before the hardening (breaching §8 / §11).
+G1 grandfathers each by exact `(path, sha256)` — void on any edit — consulted ONLY by the
+committed-file re-scan, never at capture time or on the cache / run-state persist path.
+
+Verify (evidence cap = direct-run — you MAY run the arbiters; keep results qualitative, do not echo
+long fixture filenames / hashes):
+1. **Arbiters green over the fix:** `bash scripts/verify-lifecycle.sh --mode strict-p3` reports
+   `strict_p3_review_complete`; `bash scripts/verify-d6-gate.sh --strict-p3` exits 0.
+2. **The G1 negative fixture fail-closes:** the at-rest exemption fixture proves (a) identical content
+   at a NON-exempt path still FLAGS; (b) an exempt path with EDITED content (different sha) FLAGS
+   (void-on-edit); (c) the capture-time path ignores the registry.
+3. **Credential-free `verify-all` is clean** on this branch save the one expected non-green — the
+   operator-local neuralwatt LIVE PROBE (no credentials in this environment). No route-redaction
+   violations remain on the 4 historical bundles.
+4. **D.2 delta conclusion holds:** read the three D.2 G1-delta board artifacts
+   (`review-board/v2-wave2-RP4-D.2-*.md`) — confirm all conclude Approve / Concur, and that the
+   exemption is at-rest-only, void-on-edit, exactly-pinned to the 9 files, and leaves
+   `scan_text_for_secrets` byte-unchanged (capture-time detection unweakened).
+
+ORCHESTRATOR-PREFLIGHT FACTS you may rely on (already verified by the meta board with direct-run):
+`scripts/_lib/route_trust.py` and `scripts/_lib/run_state_store.py` are byte-unchanged vs origin/main,
+and G1's `scan_text_for_secrets` def body is byte-unchanged vs its parent. Treat these as verified;
+you may confirm but need not re-derive.
+
+Output ONLY the document, starting with `---`:
+
+---
+phase: D.5
+role: verifier
+family: codex
+deliverable_id: v2-wave2-rp4
+status: completed
+---
+
+# D.5 Verifier — G1 delta (RP-4 at-rest redaction exemption)
+
+(a short check table: Check | Evidence (qualitative — NO hashes/paths) | Result)
+
+## Verdict
+
+(first non-blank line here EXACTLY one bare word: Approve OR Concur OR `Request changes` OR Reject —
+use Approve when the arbiters are green (lifecycle strict_p3_review_complete, D.6 gate exit 0), the
+at-rest fixture fail-closes, verify-all is clean bar the live probe, and the D.2 delta board concludes
+Approve/Concur)
+
+exec
+/bin/zsh -lc "pwd && rg --files | rg '("'^|/)review-board/v2-wave2-RP4-D'"\\.2-.*\\.md"'$|verify|secret|redact|fixture|verify-all)'"'" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ exited 2 in 0ms:
+/Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+rg: regex parse error:
+    (?:(^|/)review-board/v2-wave2-RP4-D\.2-.*\.md$|verify|secret|redact|fixture|verify-all))
+                                                                                           ^
+error: unopened group
+
+exec
+/bin/zsh -lc 'tmp=$(mktemp); status=0; bash scripts/verify-lifecycle.sh --mode strict-p3 >"$tmp" 2>&1 || status=$?; if rg -q '"'strict_p3_review_complete' \""'$tmp"; then lifecycle=present; else lifecycle=missing; fi; printf '"'lifecycle_exit=%s\\nlifecycle_marker=%s\\n' \""'$status" "$lifecycle"' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ exited 1 in 0ms:
+zsh:1: read-only variable: status
+
+exec
+/bin/zsh -lc 'tmp=$(mktemp); rc=0; bash scripts/verify-lifecycle.sh --mode strict-p3 >"$tmp" 2>&1 || rc=$?; if rg -q '"'strict_p3_review_complete' \""'$tmp"; then lifecycle=present; else lifecycle=missing; fi; printf '"'lifecycle_exit=%s\\nlifecycle_marker=%s\\n' \""'$rc" "$lifecycle"' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+lifecycle_exit=64
+lifecycle_marker=missing
+
+exec
+/bin/zsh -lc 'log=.codex_tmp_lifecycle.log; rc=0; bash scripts/verify-lifecycle.sh --mode strict-p3 >"$log" 2>&1 || rc=$?; printf '"'exit=%s\\n' \""'$rc"; tail -80 "$log" | sed -E '"'s/[[:alnum:]_+=\\/.-]{40,}/<redacted>/g'" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+exit=64
+verify-lifecycle: missing <manifest> path
+run with -h for usage
+
+exec
+/bin/zsh -lc "bash scripts/verify-lifecycle.sh -h | sed -E 's/[[:alnum:]_+=\\/.-]{40,}/<redacted>/g'" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+usage: verify-lifecycle.sh <manifest> --mode strict-p3
+                           [--receipt-inventory <path>]
+                           [--final-approval <path>]
+                           [--allow-warn]
+
+       verify-lifecycle.sh <manifest> --mode provider-limited-fallback
+                           [--receipt-inventory <path>]
+                           [--final-approval <path>]
+
+Lifecycle receipt verifier with two modes:
+
+  strict-p3 (legacy)
+    Validates strict-P3 receipts. --allow-warn tolerates a manifest
+    carrying the v1.5.1 `p3_exception` block (warning-only fallback)
+    and emits `provider_limited_fallback_complete`.
+
+  provider-limited-fallback (v1.8.0+, Issue #10)
+    Validates v1.8.0 fallback manifests honestly. Discharges missing
+    strict-P3 receipts against `harness_blocked_families[]` /
+    `harness_blocked_providers[]` evidence and accepts the new receipt
+    categories `provider_limited_fallback`, `operator_judged`, and
+    `mechanical_stub`. Requires `provider_limited_review_exception`
+    and (for judgment-bearing artifacts) a populated
+    `re_adjudication_queue[]`. Mutually exclusive with --allow-warn.
+
+Emits one status line. Exits 0 on strict_p3_review_complete,
+provider_limited_fallback_complete, or operator_judged_fallback_complete.
+
+exec
+/bin/zsh -lc "rg -n \"verify-lifecycle|strict_p3_review_complete|verify-d6-gate|verify-all|at-rest|exemption\" scripts review-board docs tests . 2>/dev/null | sed -E 's/[[:alnum:]_+=\\/.-]{40,}/<redacted>/g' | head -200" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+./tokens.md:91:before the backtick exemption shipped.
+./tokens.md:253:| `<MODE_LABEL?>` | (v1.4.1+) Canonical lifecycle mode label declared by the orchestrator. One of `framework lifecycle`, `outside-framework direct implementation`, `product-recovery review`. Optional in `templates/02-phase-dispatch-handoff.md`'s `optional_tokens` because the field defaults to `framework lifecycle` for v1.4.1+ adopters when undeclared (legacy adopters see the default rather than a hard break). The value flows from the orchestrator's tracker first row + `manifest.lifecycle_mode` (when declared) and is consumed by `scripts/verify-lifecycle-claim.sh` as the source-of-truth for mode-router branching (framework.md § Canonical lifecycle mode labels + § P18). | `framework lifecycle` |
+scripts/verify-portability.sh:45:# Filter out allowed exemptions line-by-line.
+<redacted>:72:   - a new verifier under `scripts/verify-lifecycle-claim.sh`, or
+<redacted>:74:     `check-handoff.sh` plus `verify-all.sh` wiring?
+<redacted>:137:- `<redacted>`
+<redacted>:163:- `bash <redacted>`
+./README.md:35:> ship without strict-P3 certification (`scripts/verify-lifecycle.sh`
+./README.md:36:> emits `strict_p3_review_complete`, `provider_limited_fallback_complete`,
+./README.md:214:| `scripts/llm-dev verify-lifecycle <manifest>` | Verify lifecycle receipts against strict-P3 or fallback modes. |
+./README.md:220:| `scripts/llm-dev post-merge --pr <n> --branch <branch> [--verify-all]` | Reconcile merged PR branches and run post-merge validation. |
+./README.md:254:- **Hash-bound execution receipts.** `scripts/verify-lifecycle.sh`
+./README.md:279:  `scripts/verify-lifecycle.sh`'s strict-tier statuses (see the
+./README.md:410:scripts/llm-dev verify-lifecycle <MANIFEST_DIR>/<deliverable-id>.yaml
+./README.md:412:bash <redacted> \
+./README.md:472:`verify-all.sh` treats that as skipped (not failed) and prints which
+scripts/verify-version-bump.sh:182:# exemption is keyed by version string only, so a hypothetical NEW
+docs/v1.3-build-plan.md:54:- `verify-all.sh` gains new checks; existing 10 must remain passing.
+docs/v1.3-build-plan.md:115:**Exit for Phase 1:** 1.1–1.6 land. `verify-all.sh` remains green; adds `cli-probe.sh` to 0-setup; v1.0/1.1/1.1.1/1.2 manifests still validate.
+docs/v1.3-build-plan.md:234:**Exit for Phase 4:** 4.1–4.4 land. `verify-all.sh` adds `post-rebase-tracker-restamp.sh` regression test.
+docs/v1.3-build-plan.md:253:- **Fix.** Add `scripts/verify-shellcheck.sh` running shellcheck on every `.sh` under `scripts/` + `examples/`. Add to `verify-all.sh`.
+docs/v1.3-build-plan.md:254:- **Files.** `scripts/verify-shellcheck.sh` (new), `scripts/verify-all.sh`.
+docs/v1.3-build-plan.md:266:- **Files.** `framework.md`, `scripts/verify-version-bump.sh` (new), `verify-all.sh`.
+docs/v1.3-build-plan.md:333:**Exit for Phase 5:** 5.1–5.15 land. `verify-all.sh` adds shellcheck + version-bump checks.
+docs/v1.3-build-plan.md:369:Files: `scripts/verify-all.sh`, `CHANGELOG.md`, `ROADMAP.md`, `PROVENANCE.md`, review-board output.
+docs/v1.3-build-plan.md:371:- `scripts/verify-all.sh` invokes new assertions: `cli-probe.sh` (Phase 1.1), `check-handoff.sh` regression test (Phase 3.1), `post-rebase-tracker-restamp.sh` regression test (Phase 4.2), `verify-shellcheck.sh` (Phase 5.2), `verify-version-bump.sh` (Phase 5.4), `verify-gate-commands.sh` (Phase 5.10), `verify-fix-anchors.sh` regression test (Phase 6.5). Target: `verify-all: PASSED` with N/N = 10 → 14+ depending on nice-to-have cuts.
+docs/v1.3-build-plan.md:436:`scripts/verify-tokens.sh` — backticked-region exemption (5.1).
+docs/v1.3-build-plan.md:438:`scripts/verify-all.sh` — adds all new checks.
+docs/v1.3-build-plan.md:458:1. **Per-phase regression.** After each Phase N atomic commit, run `bash scripts/verify-all.sh`. Must remain green with N increasing as new checks land.
+docs/v1.3-build-plan.md:474:> Activate Ontos per AGENTS.md. Read `<redacted>` and execute it phase by phase. Start with Phase 1 (dispatch-infrastructure cluster). Atomically commit per scope item (M-N or S-N tag in commit message). `verify-all.sh` green after every commit. Check in at each phase exit. Capture friction in `docs/retros/v1.3-build-retro.md` — produce the 7-point framework-learnings section at close.
+docs/v2/v2-addendum-1-post-wave-1.md:106:   family/route, so `verify-p3.sh` / `verify-lifecycle.sh` adjudicate the board
+docs/v2/v2-addendum-1-post-wave-1.md:164:| **S1** `<redacted>` | crash/partial-state semantics (a run that dies mid-write; forced cancel; what `verify-all.sh` asserts over a partial-state store) + the **receipt→attempt-chain retrieval contract**: given a receipt's `route_resolution_sha256`, reconstruct the ordered attempt/fallback sequence under the parent dispatch from `run_event_log` — read-only, no engine change | Wave-3 kickoff, before C3 branches | Board A (C3) |
+<redacted>:47:Manifests that set `require_lifecycle_dispatch_bundles: true` require strict lifecycle retros to cite `required_dispatch_bundles[]` for B.1, D.2, and D.5. `verify-lifecycle-claim.sh --manifest` must verify every cited intent/result pair with `verify-family-dispatch.sh --require-complete` and fail if any of those required phase bundles is absent; this is the strict happy-path counterpart to the warning-only exception bundle list.
+<redacted>:49:`verify-lifecycle-claim.sh` must fail non-exception warnings even when `--allow-warn` is supplied. With `--allow-warn`, it may pass only when all of the following are true:
+<redacted>:64:4. Update `verify-lifecycle-claim.sh --allow-warn` to accept only the named exception and to call `verify-family-dispatch.sh --require-complete` for every cited exception bundle.
+./framework.md:106:enforcement lives in `scripts/verify-lifecycle-claim.sh` (P18).
+./framework.md:169:`scripts/verify-lifecycle-claim.sh` cross-checks the mirror for
+./framework.md:231:strict-P3 receipt counts; `verify-lifecycle.sh` reports them on a
+./framework.md:306:equivalence-class predicate consulted from `verify-lifecycle.sh`,
+./framework.md:307:`verify-p3.sh`, and `verify-lifecycle-claim.sh`. The literal-stem
+./framework.md:434:`verify-lifecycle-claim.sh --allow-warn` is reserved for this named
+./framework.md:472:  warning-only evidence as full certification. `verify-lifecycle.sh
+./framework.md:473:  --mode strict-p3` will not return `strict_p3_review_complete` on a
+./framework.md:474:  fallback canonical, and `verify-lifecycle-claim.sh --allow-warn`
+./framework.md:545:enforced mechanically by `scripts/verify-d6-gate.sh --strict-p3` and
+./framework.md:546:proven honest by `scripts/verify-lifecycle.sh --mode strict-p3`, which
+./framework.md:554:forbidden unless `verify-lifecycle.sh --mode strict-p3` exits 0 with
+./framework.md:555:`status=strict_p3_review_complete` OR the manifest invokes the named
+./framework.md:1002:`scripts/verify-lifecycle-claim.sh`. The verifier rejects:
+./framework.md:1016:- a non-PASSING D.6 gate (delegated to `verify-d6-gate.sh`).
+./framework.md:1371:[`scripts/verify-lifecycle.sh`](scripts/verify-lifecycle.sh)) made
+./framework.md:1468:[`scripts/verify-lifecycle.sh`](scripts/verify-lifecycle.sh) enforces,
+./framework.md:1497:[`scripts/verify-lifecycle.sh`](scripts/verify-lifecycle.sh) (and
+./framework.md:1498:[`scripts/llm-dev`](scripts/llm-dev) `verify-lifecycle`) gain a
+./framework.md:1582:   `hygiene_exemptions[]` field naming exactly one
+./framework.md:1595:   §"Hygiene-exemption audit trail" describes the supersession
+./framework.md:1599:[`scripts/verify-hygiene-exemptions.sh`](scripts/verify-hygiene-exemptions.sh).
+./framework.md:1600:The script recomputes each exemption's sha256, asserts the named
+./framework.md:1602:matches the exemption's `artifact_sha256`, and rejects broad or
+./framework.md:1625:cannot collapse to `strict_p3_review_complete`.
+./framework.md:1628:[`scripts/verify-lifecycle.sh`](scripts/verify-lifecycle.sh)
+./framework.md:1678:1. **strict-P3 certified** — `verify-lifecycle.sh --mode strict-p3`
+./framework.md:1682:2. **provider-limited fallback complete** — `verify-lifecycle.sh --mode
+./framework.md:1752:- `scripts/verify-lifecycle.sh --mode provider-limited-fallback` —
+./framework.md:1757:  validator; wired into `scripts/verify-all.sh`.
+./framework.md:1758:- `scripts/llm-dev verify-lifecycle --mode provider-limited-fallback` —
+./framework.md:1813:verification block (`verify-family-dispatch`, `verify-lifecycle
+./framework.md:1814:--mode strict-p3`, `verify-d6-gate`) from manifest fields.
+./framework.md:1841:hash-binding gap; P2: `verify-all.sh` coverage gap) that the v1.9.1 D.5
+./framework.md:1881:**`verify-all.sh` coverage (v1.9.3 P2 fix).** A new
+./framework.md:1888:provenance branch surfaces here on every `verify-all` run.
+./framework.md:1910:`verify-all.sh` so future bundle conformance catches any drift. v1.9.1's
+./framework.md:1922:`scripts/verify-lifecycle.sh` that the strict, expected-fallback, and
+./framework.md:2044:`scripts/verify-lifecycle.sh --mode provider-limited-fallback`
+./framework.md:2077:fixtures (all eleven run end-to-end in `scripts/verify-all.sh`
+./framework.md:2102:- `verify-lifecycle.sh` matches receipts by explicit `capture_id` /
+./examples/verify-watch-item-fixture.py:6:verify-all.sh (S8 / r24 / r25 / r26 / m5 / m8 precedent).
+./examples/verify-watch-item-fixture.py:48:Runs as a self-test under verify-all.sh.
+scripts/verify-lifecycle-claim.sh:2:# verify-lifecycle-claim.sh — mechanical enforcement of P18
+scripts/verify-lifecycle-claim.sh:10:#   verify-lifecycle-claim.sh --retro       <path>
+scripts/verify-lifecycle-claim.sh:11:#   verify-lifecycle-claim.sh --archive-log <path>
+scripts/verify-lifecycle-claim.sh:12:#   verify-lifecycle-claim.sh --postmortem  <path>
+scripts/verify-lifecycle-claim.sh:31:        echo "verify-lifecycle-claim: cannot combine --retro / --archive-log / --postmortem" >&2
+scripts/verify-lifecycle-claim.sh:37:      [[ -n "$input_path" ]] || { echo "verify-lifecycle-claim: missing path after --$mode" >&2; exit 64; }
+scripts/verify-lifecycle-claim.sh:42:      [[ -n "$manifest_path" ]] || { echo "verify-lifecycle-claim: missing path after --manifest" >&2; exit 64; }
+scripts/verify-lifecycle-claim.sh:47:usage: verify-lifecycle-claim.sh [--allow-warn]
+scripts/verify-lifecycle-claim.sh:62:      echo "verify-lifecycle-claim: unknown arg: $1" >&2
+scripts/verify-lifecycle-claim.sh:71:  echo "verify-lifecycle-claim: must supply one of --retro / --archive-log / --postmortem" >&2
+scripts/verify-lifecycle-claim.sh:77:  echo "verify-lifecycle-claim: SKIP (python3 missing)" >&2
+scripts/verify-lifecycle-claim.sh:81:  echo "verify-lifecycle-claim: SKIP (python3 pyyaml missing)" >&2
+scripts/verify-lifecycle-claim.sh:86:  echo "verify-lifecycle-claim: cannot read input: $input_path" >&2
+scripts/verify-lifecycle-claim.sh:90:  echo "verify-lifecycle-claim: cannot read manifest: $manifest_path" >&2
+scripts/verify-lifecycle-claim.sh:114:    # module is a HARD fail (fail-closed even under verify-all's
+scripts/verify-lifecycle-claim.sh:122:            "verify-lifecycle-claim: framework _lib module missing: " + _p
+scripts/verify-lifecycle-claim.sh:132:d6_script = here / "verify-d6-gate.sh"
+scripts/verify-lifecycle-claim.sh:300:    print(f"verify-lifecycle-claim: FAIL — {msg}", file=sys.stderr)
+scripts/verify-lifecycle-claim.sh:441:        print(f"verify-lifecycle-claim: FAIL — cannot parse manifest: {e}", file=sys.stderr)
+scripts/verify-lifecycle-claim.sh:489:    print(f"verify-lifecycle-claim: OK postmortem ({input_path})")
+scripts/verify-lifecycle-claim.sh:534:    print(f"verify-lifecycle-claim: OK outside-framework ({input_path})")
+scripts/verify-lifecycle-claim.sh:549:    print(f"verify-lifecycle-claim: OK product-recovery ({input_path})")
+scripts/verify-lifecycle-claim.sh:761:            print("verify-lifecycle-claim: <redacted> — per-board cardinality cross-check requires --manifest with review_rounds[]", file=sys.stderr)
+scripts/verify-lifecycle-claim.sh:800:                problems.append(f"d6-gate-failed: verify-d6-gate.sh {d6_path} exited {r.returncode}")
+scripts/verify-lifecycle-claim.sh:837:            print(f"verify-lifecycle-claim: WARN (provider-limited-review-exception) - {len(problems)} strict-P3 issue(s) on {input_path}", file=sys.stderr)
+scripts/verify-lifecycle-claim.sh:845:    print(f"verify-lifecycle-claim: OK framework lifecycle ({input_path})")
+<redacted>:304:the exemption criteria.
+docs/v1.2-build-plan.md:58:- `verify-all.sh` gains new checks; the existing 8 must remain passing.
+docs/v1.2-build-plan.md:84:5. Run `bash scripts/verify-all.sh` after each commit — must remain
+docs/v1.2-build-plan.md:131:`scripts/verify-d6-gate.sh` (new).
+docs/v1.2-build-plan.md:161:### 1.2 — `scripts/verify-d6-gate.sh` (folio B-3 + johnny-os #8)
+docs/v1.2-build-plan.md:170:  - New `scripts/verify-d6-gate.sh <final-approval-path>`. Parses the
+docs/v1.2-build-plan.md:179:  - `scripts/verify-all.sh` does NOT invoke `verify-d6-gate.sh` per
+docs/v1.2-build-plan.md:184:`verify-d6-gate.sh` produces the same verdict as the v1.1 reviewer-based
+docs/v1.2-build-plan.md:227:Exit for Phase 1: 1.1 + 1.2 + 1.3 land. `verify-all.sh` remains green;
+docs/v1.2-build-plan.md:246:  first-party (runs `verify-all.sh` directly). Adopters need a unified
+docs/v1.2-build-plan.md:263:on a folio.love-style adopter manifest produces PASS. `verify-all.sh`
+docs/v1.2-build-plan.md:289:Exit for Phase 2: 2.1 + 2.2 land. `verify-all.sh` green. Adopter
+docs/v1.2-build-plan.md:451:- `scripts/verify-all.sh` invokes new assertions:
+docs/v1.2-build-plan.md:454:  - `verify-d6-gate.sh` regression test against a known-good fixture
+docs/v1.2-build-plan.md:456:- Suite remains green. Target: `verify-all: PASSED` with N/N matching
+docs/v1.2-build-plan.md:559:- `scripts/verify-d6-gate.sh` (new) — D.6 mechanical gate (Phase 1.2).
+docs/v1.2-build-plan.md:562:- `scripts/verify-all.sh` — adds new checks.
+scripts/verify-shellcheck.sh:10:# outer verify-all.sh harness surface the missing-tool dependency
+scripts/verify-shellcheck.sh:22:#   2 — shellcheck not installed (soft-skip for verify-all harness).
+<redacted>:360:  hollow-backing violation under `verify-lifecycle-claim.sh`.
+<redacted>:710:`bash <redacted>` runs:
+<redacted>:748:- `verify-d6-gate.sh` (fixture) — bundle fixture, gates structural
+<redacted>:750:- `verify-lifecycle-claim.sh` — lifecycle-backing-artifact integrity
+<redacted>:781:`verify-all.sh` itself MUST stay green on the merged tree (Success
+<redacted>:824:S-C 6. `bash <redacted>` PASSES on
+<redacted>:833:passes per `verify-d6-gate.sh` fixture schema.
+<redacted>:852:  `verify-lifecycle-claim.sh` (or add a small `verify-meta-cycle-
+<redacted>:890:paths (no prose substitutes; `verify-lifecycle-claim.sh` consumes the
+<redacted>:906:direct-run evidence). `verify-lifecycle-claim.sh` rejects a B.1 family
+docs/v2/v2-proposal.md:56:**This is a single self-contained proposal.** It absorbs and supersedes, for review purposes, the route-planner content of `docs/v2/route-planner-proposal.md` and the signed-provenance content of `<redacted>`: a reviewer needs no external reading to adjudicate it. Where those documents are cited, it is for provenance and exact terminology, not as a prerequisite. The proposal stays at **ideas altitude** — falsifiable claims a reviewer can check — and deliberately does not descend into a file-by-file implementation plan or a schema dump. Real repo paths appear only to anchor terms (e.g. `framework.md`, `scripts/verify-d6-gate.sh`, `scripts/grep-code-only.sh`, `scripts/dispatch-family-review.sh`).
+docs/v2/v2-proposal.md:93:**Falsifier B** (state-naming changes strict-P3's meaning): the promise "changes how state is held, never what strict-P3 means" is about a precise predicate, **`strict_p3_core`** — the family/trust predicate v1 already enforces: verified receipt evidence of >=3 distinct non-author families across B.1/B.2/D.2/D.5, no same-provider adversarial, no undeclared self-review, with trust verifier-derived. **Its meaning is unchanged, and Falsifier B applies here:** if naming the state forces a change to what `strict_p3_core` *means* (not merely how it is *computed*), the promise is violated and the proposal must be rejected on invariant grounds. *Test (mechanical):* run the v1 strict-P3 verifier (`verify-lifecycle.sh --mode strict-p3`) over the fixture corpus and **require identical `strict_p3_core` accept/reject verdicts** between v1 and the v2-shadow path; "how it is computed" may change freely as long as that verdict set is identical. If any `strict_p3_core` verdict flips, Falsifier B has fired.
+docs/v2/v2-proposal.md:140:- **#86** — strict-P3's D.6 gate (`scripts/verify-d6-gate.sh`) certifies a board with no `reviewed_tree_digest` binding receipts to the reviewed code (a tree binding, not commit-SHA equality), so late post-concurrence code can ship board-uncovered (a false-assurance, HIGH-severity face; also a coverage face under RC-3).
+docs/v2/v2-proposal.md:231:**strict-P3** = verified receipt evidence of **at least three distinct non-author review families** across phases **B.1 / B.2 / D.2 / D.5**, with **no same-provider adversarial** review and **no undeclared self-review** (the P13 caveat fires when families overlap). Provider, for the purpose of this adversarial-diversity rule, is the first hyphen-delimited segment of a **framework family token** — so `claude-opus` and `claude-sonnet` share a provider and cannot satisfy the adversarial-diversity rule against each other. This "first hyphen-delimited segment" rule is a property of *framework family tokens only*; it is **not** applied to catalog model identifiers (a discovered id like `zai-org/GLM-5.1-FP8` is never parsed for provider by string spelling — see Section 5.6). strict-P3 is the framework's single highest assurance bar, and `verify-lifecycle.sh --mode strict-p3` is its mechanical arbiter: it rejects self-attested D.6 completion by requiring one hash-bound execution receipt per expected `(phase, role, family)` tuple derived from the manifest.
+docs/v2/v2-proposal.md:265:- **`scripts/verify-lifecycle.sh`** — the strict-P3 lifecycle receipt verifier; asserts D.6 closure is backed by a complete, hash-bound, multi-family review/verifier record, validating each receipt's hashes, frontmatter, and author-family exclusion.
+docs/v2/v2-proposal.md:266:- **`scripts/verify-d6-gate.sh`** — parses the D.6 final-approval gate artifact and asserts every Gate-table row is PASSED with an allowed evidence class (e.g. `test-pass`, `command-exit-0`), rejecting `static-inspection` and `not-run`.
+docs/v2/v2-proposal.md:471:Goal 3 is the most easily over-read goal in this proposal, so it is bounded first by what it is *not*. v2 does **not** embed an engine, does **not** commit an FSM-engine wire/transport protocol, and does **not** rewrite the bash verifiers (`scripts/verify-d6-gate.sh`, `scripts/verify-lifecycle.sh`, `scripts/dispatch-family-review.sh`, et al.) onto a runtime in v2.0. v2's single Goal-3 deliverable is to make the framework's lifecycle **state expressible as a workflow definition** — explicit transitions, idempotency keys, gate-waits, and dispatch wait/result tracking — so that adoption *later* is a configuration step, not a rewrite. This is the same spine as Pillar I: **v2 makes route resolution and run coordination explicit while preserving receipt-based certification.** v2 names the state; v1 already proved the evidence.
+docs/v2/v2-proposal.md:540:The review-coverage state (`reviewed_tree_digest` / `review_scope_digest`) deserves emphasis because it is both **FSM-prerequisite and v1-shippable**: it is the review-coverage state object, and `scripts/verify-d6-gate.sh` can fail when the governed code paths differ between the last round's reviewed tree and HEAD over the code-only pathspec (docs and `review-board/` excluded) — `git diff --quiet <reviewed_commit> HEAD -- <governed-code-pathspec>` — *today*, before any engine exists. This is the **`coverage_complete`** closure gate: D.6 closure becomes `strict_p3_core AND coverage_complete`, where `strict_p3_core` (the unchanged family/trust predicate) is **never relaxed** and `coverage_complete` only **adds** strictness on top of it (Section 2.1). It may fail a tree v1 would have passed when reviewed code differs from shipped code — added strictness, not a change to what `strict_p3_core` means. The other three objects are FSM-prerequisites: they make run identity, version pinning, and route selection durable so the lifecycle can be replayed deterministically.
+docs/v2/v2-proposal.md:553:- **strict-P3 is a GATE CONDITION, not a phase and not a state.** It is the predicate evaluated at `waiting_on_gate` for merge approval: verified receipt evidence of >=3 distinct non-author review families across B.1/B.2/D.2/D.5, no same-provider adversarial, no undeclared self-review. The engine does not "know" strict-P3; it asks the llm-dev semantics layer "is the gate satisfied?" and the answer is computed by the existing verifiers (`verify-lifecycle.sh --mode strict-p3`, `verify-d6-gate.sh --strict-p3`). This is why FSM adoption cannot accidentally weaken strict-P3: the engine never owns the predicate.
+docs/v2/v2-proposal.md:759:   - **Tree-binding (#86).** Each review round records `reviewed_tree_digest` / `review_scope_digest`. The D.6 gate (`scripts/verify-d6-gate.sh`) fails unless the governed code paths are unchanged between the reviewed state and HEAD over the code-only pathspec — so a board can no longer certify a tree it did not cover.
+docs/v2/v2-proposal.md:914:3. **SC-3 — D.6 fails when the governed code paths changed since review.** This tests `coverage_complete` (the additive D.6 closure gate), NOT `strict_p3_core` — it deliberately *rejects* a tree v1 would accept when reviewed code differs from shipped code, which is added closure strictness, not a change to what `strict_p3_core` means (Section 2.1). Coverage is bound to the TREE, not to commit-SHA equality (commit identity != code identity: merges, rebases, and metadata commits change the SHA without changing reviewed code). At D.6, `scripts/verify-d6-gate.sh` fails strict closure unless the governed code paths are unchanged between the reviewed state and HEAD — e.g. `git diff --quiet <reviewed_commit> HEAD -- <governed-code-pathspec>` over the code-only pathspec (docs/review-board excluded) — recording the `reviewed_tree_digest` / `review_scope_digest` / `base_tree_digest` / `pathspec_version` coverage binding. The SHA-acknowledgment override must NOT preserve strict certification while bypassing coverage: it either triggers another review or downgrades the result out of strict-P3.
+<redacted>:11:Strict-P3 D.6 closure for Wave-1 slice **v2-wave1-rp4**. **Strict P3 IS certified** — every required `(phase, role, family)` tuple across B.1 + D.2 + D.5 (codex / gemini / glm; author family `anthropic` excluded) is backed by a wrapper-attested execution receipt in `review-board/v2-wave1-RP4-receipts.yaml`, and `verify-lifecycle.sh --mode strict-p3` exits 0 with `status=strict_p3_review_complete`. No blocker is preserved; the documented residual is a should-fix.
+<redacted>:21:| 5 | Strict-P3 lifecycle receipts verified — every required (phase, role, family) tuple has a wrapper-attested receipt; verify-lifecycle.sh exits 0 with status=strict_p3_review_complete. | PASSED | command-exit-0 | `bash scripts/verify-lifecycle.sh manifest/v2-wave1-RP4.yaml --mode strict-p3` |
+./templates/08-retrospective.md:70:implementation_sequencing_user_gate_ref: <ref>                    # REQUIRED when code-first-user-gated (verify-lifecycle-claim.sh enforces for manifest_version >= 1.11.0)
+./templates/08-retrospective.md:79:  # provider (P3 v1.2+ adversarial-family invariant). verify-lifecycle-
+./templates/08-retrospective.md:175:strict-P3 proof. `verify-lifecycle-claim.sh --allow-warn` rejects every
+./templates/08-retrospective.md:223:`scripts/verify-lifecycle-claim.sh`.
+./templates/08-retrospective.md:310:Did `verify-all.sh` catch real issues? Miss any? False positives?
+docs/adopter-v1-11-0-upgrade-guide.md:121:  declare narrow exemptions and switch the gate to the helper:
+docs/adopter-v1-11-0-upgrade-guide.md:125:  forbidden_symbol_exemptions:
+docs/adopter-v1-11-0-upgrade-guide.md:151:retro must mirror the declaration; `verify-lifecycle-claim.sh`
+docs/adopter-v1-11-0-upgrade-guide.md:183:`verify-lifecycle.sh` reports these on a separate line — "supplemental
+./examples/lib-import-guard-fixture.sh:89:# verify-lifecycle: resolves _lib relative to its own dir (here/_lib),
+./examples/lib-import-guard-fixture.sh:91:cp "$bundle/scripts/verify-lifecycle.sh" "$fake/scripts/"
+./examples/lib-import-guard-fixture.sh:93:assert_fail_closed "verify-lifecycle" bash "$fake/scripts/verify-lifecycle.sh" "$fake/lc.yaml" --mode strict-p3
+./examples/lib-import-guard-fixture.sh:95:# verify-lifecycle-claim: same here/_lib resolution.
+./examples/lib-import-guard-fixture.sh:96:cp "$<redacted>" "$fake/scripts/"
+./examples/lib-import-guard-fixture.sh:98:assert_fail_closed "verify-lifecycle-claim" bash "$fake/scripts/verify-lifecycle-claim.sh" --retro "$fake/retro.md"
+<redacted>:24:+ `verify-all.sh` registration ONLY, no engine code** — so the 7 downstream consumers build against
+<redacted>:104:All five contracts board-cleared (Boards A/B/D strict-P3 green via `verify-lifecycle.sh --mode
+<redacted>:106:`verify-all.sh` green, every existing receipt validates unchanged, and the tracker records the
+<redacted>:13:# Runs as a self-test under scripts/verify-all.sh.
+scripts/verify-all.sh:2:# verify-all.sh — run the full conformance suite. Exits non-zero if any
+scripts/verify-all.sh:17:usage: bash scripts/verify-all.sh [--adopter-mode --manifest <path>]
+scripts/verify-all.sh:48:    echo "verify-all: --adopter-mode requires --manifest <readable-path>" >&2
+scripts/verify-all.sh:51:  echo "verify-all: adopter-mode — skipping framework bundle self-fixtures"
+scripts/verify-all.sh:55:  echo "verify-all: --manifest is only valid with --adopter-mode" >&2
+scripts/verify-all.sh:71:  "verify-hygiene-exemptions.sh"
+scripts/verify-all.sh:109:# --allow-untagged-newest here because verify-all is the DEV/PR-window
+scripts/verify-all.sh:146:# v1.2 fixture regression: verify-d6-gate.sh runs per-deliverable, not
+scripts/verify-all.sh:150:echo "::: verify-d6-gate.sh (fixture) :::"
+scripts/verify-all.sh:151:if bash "$here/verify-d6-gate.sh" "$bundle/examples/d6-gate-fixture.md"; then
+scripts/verify-all.sh:156:    skipped+=("verify-d6-gate.sh(fixture)")
+scripts/verify-all.sh:158:    failed+=("verify-d6-gate.sh(fixture)")
+scripts/verify-all.sh:163:# v1.4.1 fixture regression: verify-lifecycle-claim.sh runs per-deliverable
+scripts/verify-all.sh:169:echo "::: verify-lifecycle-claim.sh (fixtures) :::"
+scripts/verify-all.sh:202:    bash "$here/verify-lifecycle-claim.sh" "$flag" "$bundle/examples/$name" --manifest "$bundle/examples/$manifest_rel" >/dev/null 2>&1 || got=$?
+scripts/verify-all.sh:204:    bash "$here/verify-lifecycle-claim.sh" "$flag" "$bundle/examples/$name" >/dev/null 2>&1 || got=$?
+scripts/verify-all.sh:222:bash "$here/verify-lifecycle-claim.sh" >/dev/null 2>&1 || got=$?
+scripts/verify-all.sh:233:  failed+=("verify-lifecycle-claim.sh(fixtures)")
+scripts/verify-all.sh:235:  skipped+=("verify-lifecycle-claim.sh(fixtures)")
+scripts/verify-all.sh:308:# v1.6.0 (issue #5) fixture loop: verify-lifecycle.sh + verify-d6-gate.sh
+scripts/verify-all.sh:319:echo "::: verify-lifecycle.sh (fixtures) :::"
+scripts/verify-all.sh:364:  LLM_DEV_TEST_FIXTURE=1 bash "$here/verify-lifecycle.sh" \
+scripts/verify-all.sh:384:bash "$here/verify-lifecycle.sh" \
+scripts/verify-all.sh:396:sup_out="$(LLM_DEV_TEST_FIXTURE=1 bash "$here/verify-lifecycle.sh" \
+scripts/verify-all.sh:402:  echo "  FAIL supplemental-summary-line-present — summary line missing from verify-lifecycle output"
+scripts/verify-all.sh:406:  failed+=("verify-lifecycle.sh(fixtures)")
+scripts/verify-all.sh:408:  skipped+=("verify-lifecycle.sh(fixtures)")
+scripts/verify-all.sh:424:echo "::: verify-lifecycle.sh --mode provider-limited-fallback (fixtures) :::"
+scripts/verify-all.sh:456:    LLM_DEV_TEST_FIXTURE=1 bash "$here/verify-lifecycle.sh" \
+scripts/verify-all.sh:474:  failed+=("verify-lifecycle.sh(v1.8.0-fallback-fixtures)")
+scripts/verify-all.sh:476:  skipped+=("verify-lifecycle.sh(v1.8.0-fallback-fixtures)")
+scripts/verify-all.sh:485:# branch surfaces here on every verify-all run.
+scripts/verify-all.sh:528:    bash "$here/verify-lifecycle.sh" \
+scripts/verify-all.sh:544:  failed+=("verify-lifecycle.sh(v1.9.x-fallback-fixtures)")
+scripts/verify-all.sh:546:  skipped+=("verify-lifecycle.sh(v1.9.x-fallback-fixtures)")
+
+exec
+/bin/zsh -lc "rg --files manifest review-board | rg 'v2-wave2|RP4|rp4|D\\.2|receipts|D\\.6|final|approval' | sed -E 's/[[:alnum:]_+=\\/.-]{40,}/<redacted>/g'" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+manifest/v2-wave2-RP4.yaml
+<redacted>
+manifest/v2-wave1-RP4.yaml
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+review-board/v2-wave0-L1-receipts.yaml
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+review-board/v2-wave2-RP4-receipts.yaml
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+review-board/v2-wave0-L2-receipts.yaml
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+review-board/v2-wave1-RP4-receipts.yaml
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+review-board/v2-wave1-C1-receipts.yaml
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+review-board/v2-wave1-C2-receipts.yaml
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+review-board/v2-wave1-C1-D.2-verdict.md
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+review-board/v2-wave1-RP2-receipts.yaml
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+review-board/v2-wave1-C2-D.2-verdict.md
+<redacted>
+review-board/v2-wave0-L3-receipts.yaml
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+review-board/v2-wave2-RP4-B.1-design.md
+review-board/v2-wave1-I91-receipts.yaml
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+<redacted>
+
+exec
+/bin/zsh -lc "rg -n \"final|approval|d6|D\\.6|receipt|inventory|review_rounds|deliverable_id\" manifest/v2-wave2-RP4.yaml review-board/v2-wave2-RP4-receipts.yaml | sed -E 's/[[:alnum:]_+=\\/.-]{40,}/<redacted>/g' | head -120" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+manifest/v2-wave2-RP4.yaml:60:  final_approval: <redacted>
+manifest/v2-wave2-RP4.yaml:81:- phase: D.6
+manifest/v2-wave2-RP4.yaml:83:    claude-opus: final-approval
+manifest/v2-wave2-RP4.yaml:134:lifecycle_receipt_inventory_path: review-board/v2-wave2-RP4-receipts.yaml
+manifest/v2-wave2-RP4.yaml:206:sibling_deliverable_ids:
+manifest/v2-wave2-RP4.yaml:208:review_rounds: []
+review-board/v2-wave2-RP4-receipts.yaml:2:deliverable_id: v2-wave2-rp4
+review-board/v2-wave2-RP4-receipts.yaml:3:receipts:
+review-board/v2-wave2-RP4-receipts.yaml:7:  deliverable_id: v2-wave2-rp4
+review-board/v2-wave2-RP4-receipts.yaml:19:  output_artifact_sha256: <redacted>
+review-board/v2-wave2-RP4-receipts.yaml:33:  raw_transcript_sha256: <redacted>
+review-board/v2-wave2-RP4-receipts.yaml:34:  promoted_artifact_sha256: <redacted>
+review-board/v2-wave2-RP4-receipts.yaml:40:  deliverable_id: v2-wave2-rp4
+review-board/v2-wave2-RP4-receipts.yaml:49:  prompt_sha256: <redacted>
+review-board/v2-wave2-RP4-receipts.yaml:50:  input_artifact_sha256: <redacted>
+review-board/v2-wave2-RP4-receipts.yaml:70:  deliverable_id: v2-wave2-rp4
+review-board/v2-wave2-RP4-receipts.yaml:79:  prompt_sha256: <redacted>
+review-board/v2-wave2-RP4-receipts.yaml:80:  input_artifact_sha256: <redacted>
+review-board/v2-wave2-RP4-receipts.yaml:137:      prompt_sha256: sha256:<redacted>
+review-board/v2-wave2-RP4-receipts.yaml:144:  deliverable_id: v2-wave2-rp4
+review-board/v2-wave2-RP4-receipts.yaml:159:  stderr_sha256: <redacted>
+review-board/v2-wave2-RP4-receipts.yaml:177:  deliverable_id: v2-wave2-rp4
+review-board/v2-wave2-RP4-receipts.yaml:189:  output_artifact_sha256: <redacted>
+review-board/v2-wave2-RP4-receipts.yaml:207:  deliverable_id: v2-wave2-rp4
+
+exec
+/bin/zsh -lc "sed -n '50,68p' manifest/v2-wave2-RP4.yaml | sed -E 's/[[:alnum:]_+=\\/.-]{40,}/<redacted>/g'" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+    expect: eq:0
+  - name: run_state_store.py byte-unchanged (C1 spine off-limits)
+    command: git diff origin/main..HEAD -- scripts/_lib/run_state_store.py | wc -l
+    expect: eq:0
+artifacts:
+  spec: <redacted>
+  family_verdict: review-board/v2-wave2-RP4-<phase>-<family>-<role>.md
+  canonical_verdict: review-board/v2-wave2-RP4-<phase>-verdict.md
+  fix_summary: <redacted>
+  verification: review-board/v2-wave2-RP4-D.5-<family>-verifier.md
+  final_approval: <redacted>
+  retro: docs/v2/retros/v2-wave2-rp4-retro.md
+model_assignments:
+- phase: C
+  assignments:
+    claude-opus: implementation-author
+- phase: B.1
+  assignments:
+    codex: peer
+
+exec
+/bin/zsh -lc 'log=.codex_tmp_lifecycle.log; rc=0; bash scripts/verify-lifecycle.sh manifest/v2-wave2-RP4.yaml --mode strict-p3 >"$log" 2>&1 || rc=$?; if rg -q '"'strict_p3_review_complete' \""'$log"; then marker=present; else marker=missing; fi; printf '"'lifecycle_exit=%s\\nlifecycle_marker=%s\\n' \""'$rc" "$marker"; tail -20 "$log" | sed -E '"'s/[[:alnum:]_+=\\/.-]{40,}/<redacted>/g'" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 281ms:
+lifecycle_exit=1
+lifecycle_marker=missing
+verify-lifecycle: FAIL — strict-P3 lifecycle verification rejected (3 issue(s))
+verify-lifecycle: problem groups:
+  - missing-receipt: 3
+  ↳ missing-receipt: phase=D.5 role=verifier family=codex
+  ↳ missing-receipt: phase=D.5 role=verifier family=gemini
+  ↳ missing-receipt: phase=D.5 role=verifier family=glm
+verify-lifecycle: status=review_pending
+
+exec
+/bin/zsh -lc "find manifest review-board -maxdepth 1 -type f | sed 's#"'^#FILE #'"' | rg -i 'g1|rp4|wave2' | sed -E 's/[[:alnum:]_+=\\/.-]{40,}/<redacted>/g'" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+FILE manifest/v2-wave1-RP4.yaml
+FILE manifest/v2-wave2-RP4.yaml
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE review-board/v2-wave2-RP4-receipts.yaml
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE review-board/v2-wave1-RP4-receipts.yaml
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE review-board/v2-wave2-RP4-B.1-design.md
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+FILE <redacted>
+
+exec
+/bin/zsh -lc 'git status --short && git branch --show-current' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+ M review-board/v2-wave2-RP4-D.2-dispatch-result.yaml
+ M review-board/v2-wave2-RP4-receipts.yaml
+?? .codex_tmp_lifecycle.log
+?? review-board/.prompts/v2-wave2-RP4-D.2-codex-adversarial.r1.c20260703T082139Z.41406.e6342ce076337ebbfbc5fd0803f42696.md
+?? review-board/.prompts/v2-wave2-RP4-D.2-gemini-alignment.r1.c20260703T082452Z.45371.d27b54fc82dab0f5fc0546b55b494cd2.md
+?? review-board/.prompts/v2-wave2-RP4-D.2-glm-peer.r1.c20260703T082615Z.49730.a0f9256418fab32aee850bcb8d1d1b86.md
+?? review-board/.prompts/v2-wave2-RP4-D.5-codex-verifier.r1.c20260703T082842Z.50398.a8bb23cfbaa97679079d8965ce97c417.md
+?? review-board/.raw/v2-wave2-RP4-D.2-codex-adversarial.r1.c20260703T082139Z.41406.e6342ce076337ebbfbc5fd0803f42696.raw.txt
+?? review-board/.raw/v2-wave2-RP4-D.2-codex-adversarial.r1.c20260703T082139Z.41406.e6342ce076337ebbfbc5fd0803f42696.stderr.txt
+?? review-board/.raw/v2-wave2-RP4-D.2-gemini-alignment.r1.c20260703T082452Z.45371.d27b54fc82dab0f5fc0546b55b494cd2.raw.txt
+?? review-board/.raw/v2-wave2-RP4-D.2-gemini-alignment.r1.c20260703T082452Z.45371.d27b54fc82dab0f5fc0546b55b494cd2.stderr.txt
+?? review-board/.raw/v2-wave2-RP4-D.2-glm-peer.r1.c20260703T082615Z.49730.a0f9256418fab32aee850bcb8d1d1b86.raw.txt
+?? review-board/.raw/v2-wave2-RP4-D.2-glm-peer.r1.c20260703T082615Z.49730.a0f9256418fab32aee850bcb8d1d1b86.stderr.redacted.txt
+?? review-board/.raw/v2-wave2-RP4-D.5-codex-verifier.r1.c20260703T082842Z.50398.a8bb23cfbaa97679079d8965ce97c417.raw.txt
+?? review-board/.raw/v2-wave2-RP4-D.5-codex-verifier.r1.c20260703T082842Z.50398.a8bb23cfbaa97679079d8965ce97c417.stderr.txt
+?? review-board/.route-attestation/v2-wave2-RP4-D.2-glm-peer.r1.c20260703T082615Z.49730.a0f9256418fab32aee850bcb8d1d1b86.live-probe.yaml
+?? review-board/v2-wave2-RP4-D.2-codex-adversarial.md
+?? review-board/v2-wave2-RP4-D.2-gemini-alignment.md
+?? review-board/v2-wave2-RP4-D.2-glm-peer.md
+v2/w2-rp4-hygiene
+
+exec
+/bin/zsh -lc "rg -n \"phase: D\\.5|family: codex|family: gemini|family: glm|role: verifier|verifier\" review-board/v2-wave2-RP4-receipts.yaml | sed -E 's/[[:alnum:]_+=\\/.-]{40,}/<redacted>/g'" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+11:  family: codex
+12:  actual_executed_family: codex
+44:  family: gemini
+45:  actual_executed_family: gemini
+74:  family: glm
+75:  actual_executed_family: glm
+133:      family: glm
+148:  family: codex
+149:  actual_executed_family: codex
+181:  family: gemini
+182:  actual_executed_family: gemini
+211:  family: glm
+212:  actual_executed_family: glm
+270:      family: glm
+
+exec
+/bin/zsh -lc "awk '
+  /"'^- phase:/ {phase=$3}
+  /''^  role:/ {role=$2}
+  /''^  family:/ {family=$2; if (phase || role) print "record phase=" phase " role=" role " family=" family}
+'"' review-board/v2-wave2-RP4-receipts.yaml" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+record phase= role=peer family=codex
+record phase= role=alignment family=gemini
+record phase= role=adversarial family=glm
+record phase= role=adversarial family=codex
+record phase= role=alignment family=gemini
+record phase= role=peer family=glm
+
+exec
+/bin/zsh -lc "awk '
+  /phase:/ {phase="'$2}
+  /role:/ {role=$2}
+  /family:/ {family=$2; if (phase || role) print "record phase=" phase " role=" role " family=" family}
+'"' review-board/v2-wave2-RP4-receipts.yaml" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+record phase=B.1 role=peer family=codex
+record phase=B.1 role=peer family=codex
+record phase=B.1 role=peer family=claude
+record phase=B.1 role=peer family=claude
+record phase=B.1 role=alignment family=gemini
+record phase=B.1 role=alignment family=gemini
+record phase=B.1 role=alignment family=claude
+record phase=B.1 role=alignment family=claude
+record phase=B.1 role=adversarial family=glm
+record phase=B.1 role=adversarial family=glm
+record phase=B.1 role=adversarial family=claude
+record phase=B.1 role=adversarial family=claude
+record phase=B.1 role=adversarial family=glm
+record phase=D.2 role=adversarial family=codex
+record phase=D.2 role=adversarial family=codex
+record phase=D.2 role=adversarial family=claude
+record phase=D.2 role=adversarial family=claude
+record phase=D.2 role=alignment family=gemini
+record phase=D.2 role=alignment family=gemini
+record phase=D.2 role=alignment family=claude
+record phase=D.2 role=alignment family=claude
+record phase=D.2 role=peer family=glm
+record phase=D.2 role=peer family=glm
+record phase=D.2 role=peer family=claude
+record phase=D.2 role=peer family=claude
+record phase=D.2 role=peer family=glm
+
+exec
+/bin/zsh -lc 'tmp=.codex_tmp_d6.log; rc=0; bash scripts/verify-d6-gate.sh --strict-p3 >"$tmp" 2>&1 || rc=$?; printf '"'d6_exit=%s\\n' \""'$rc"; tail -40 "$tmp" | sed -E '"'s/[[:alnum:]_+=\\/.-]{40,}/<redacted>/g'" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+d6_exit=1
+usage: verify-d6-gate.sh [--strict-p3] [--allow-gated] [--manifest <path>] <final-approval-path>
+
+exec
+/bin/zsh -lc 'final=$(awk '"'/final_approval:/ {print "'$2; exit}'"' manifest/v2-wave2-RP4.yaml); log=.codex_tmp_d6.log; rc=0; bash scripts/verify-d6-gate.sh --strict-p3 --manifest manifest/v2-wave2-RP4.yaml \""'$final" >"$log" 2>&1 || rc=$?; printf '"'d6_exit=%s\\n' \""'$rc"; tail -60 "$log" | sed -E '"'s/[[:alnum:]_+=\\/.-]{40,}/<redacted>/g'" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 342ms:
+d6_exit=1
+verify-d6-gate: OK (16 rows validated; all PASSED with allowed evidence class)
+verify-d6-gate: --strict-p3 delegating to verify-lifecycle.sh
+verify-lifecycle: FAIL — strict-P3 lifecycle verification rejected (3 issue(s))
+verify-lifecycle: problem groups:
+  - missing-receipt: 3
+  ↳ missing-receipt: phase=D.5 role=verifier family=codex
+  ↳ missing-receipt: phase=D.5 role=verifier family=gemini
+  ↳ missing-receipt: phase=D.5 role=verifier family=glm
+verify-lifecycle: status=review_pending
+
+exec
+/bin/zsh -lc "rg -n \"at-rest|at rest|fail-close|fail close|void-on-edit|void on edit|scan_text_for_secrets|redaction|exempt|hygiene\" scripts examples tests review-board 2>/dev/null | sed -E 's/[[:alnum:]_+=\\/.-]{40,}/<redacted>/g' | head -240" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+<redacted>:53:      receipt semantics, redaction policy, and S3/S4/S5 OpenCode/CCR precedents.
+<redacted>:84:A simpler trailing HTML-comment mask did fail closed (`RC 1`), so this finding is limited to quoted-attribute raw HTML tag parsing, not the already-closed comment case.
+scripts/verify-portability.sh:45:# Filter out allowed exemptions line-by-line.
+<redacted>:34:Confirmed fixed: bare `coverage_complete: true` now fails validation; `sha_ack_override` plus `coverage_complete: true` fails validation; override plus absent/false coverage is fail-closed; tree-object identity is specified as a Wave-1 verifier rule; duplicate per-path records are at least called out as verifier-rejected.
+<redacted>:14:Verification command run directly: `python3 <redacted> && bash scripts/verify-run-state.sh` -> both exited 0 (fixture `... OK (all 3 gates + SC-6/SC-7 fail-closed)`; `verify-run-state: OK (all run-state Board-A + Wave-1 C1 checks passed)`). Frozen W0 contracts byte-unchanged vs origin/main (`git diff --exit-code -- manifest/run-state.ddl.sql manifest/run-state.schema.yaml` = 0); the Wave-1 enforcement layer lives in the unfrozen `manifest/run-state.triggers.sql` + `scripts/_lib/run_state_store.py`.
+<redacted>:18:| Verification command | GREEN | direct-run — fixture OK (3 gates + SC-6/SC-7) and `verify-run-state.sh` OK across schema metaschema, DDL+Wave-1 trigger load, W0 no-restamp/redaction fixtures, SC-7 grandfathered receipt, C1 gates, SC-6 grep |
+<redacted>:5:Review the S2 implementation on branch `codex/model-routing-redaction`.
+<redacted>:6:S2 adds verifier-enforced redaction and endpoint-origin audit checks before
+<redacted>:14:- `scripts/_lib/route_redaction.py`
+<redacted>:22:- `<redacted>`
+<redacted>:23:- `<redacted>`
+<redacted>:29:S2 centralizes redaction and endpoint-origin policy in
+<redacted>:30:`scripts/_lib/route_redaction.py`. The helper recognizes only exact positive
+<redacted>:62:dispatch-result row so a receipt cannot launder cleaner redaction metadata than
+<redacted>:66:route/redaction metadata, or whose derived route trust requires endpoint-origin
+<redacted>:70:Stable diagnostic substrings expected by fixtures include `secret-redaction`,
+<redacted>:88:- Cardinality or trust-tier drift caused by optional redaction fields.
+<redacted>:100:- `python3 <redacted>`
+<redacted>:152:deferrable to the named contract/redaction slices in §12.
+<redacted>:21:fail-closed, and the docstrings honestly document the one genuine boundary
+<redacted>:62:  any OTHER `IntegrityError` is re-raised unchanged (fail-closed,
+<redacted>:70:- Secret scan via `route_redaction` (READ-ONLY import, `:57`); proven g3c →
+<redacted>:88:  sqlite3/unicodedata`) + `route_redaction` — grep for
+<redacted>:104:- Granular, fail-closed error model: `ContentAddressMismatch` /
+<redacted>:118:  `OK (all 3 gates + SC-6/SC-7 fail-closed)` (all ~70 assertions PASS).
+<redacted>:19:| P1 (schema-validation fail-closed) | Fixed | schema-invalid manifest denied post-fix; schema-valid still passes |
+<redacted>:17:| 1 | Slice verification passes on the integrated branch (no regression). | PASSED | test-pass | `python3 <redacted>` |
+<redacted>:18:| 2 | Scope-lock intact: sole-writer present; frozen contract(s) byte-unchanged. | PASSED | command-exit-0 | `test -f scripts/_lib/route_redaction.py && test "$(git diff origin/main..HEAD -- scripts/_lib/route_trust.py manifest/route-profile.schema.yaml | wc -l)" -eq 0 && echo ok` |
+scripts/verify-version-bump.sh:24:# `v<version>`. The newest entry is exempt because at PR time the
+scripts/verify-version-bump.sh:45:    # CHANGELOG entry is exempt from tag parity ONLY with this flag,
+scripts/verify-version-bump.sh:182:# exemption is keyed by version string only, so a hypothetical NEW
+scripts/verify-version-bump.sh:239:[[ "$allow_untagged_newest" -eq 1 ]] && newest_note="newest exempt (--allow-untagged-newest)"
+<redacted>:22:| D2-CODEX-001 | `_strip_zero_width` now strips non-`Cf` default-ignorable splices via `_DEFAULT_IGNORABLE_EXTRA` before KV capture, so an invisible default-ignorable code point can no longer split a secret-bearing key. | `<redacted>` — no-space + spaced comment-key still caught, both `scan_text_for_secrets` AND `scan_route_profile` | scripts/_lib/route_redaction.py:120 | direct-run |
+<redacted>:23:| D2-CODEX-002 | `#` demoted to an OPTIONAL comment marker that must follow a real boundary char (quote/space/brace/comma). No-space `#api_key:` is still captured; public URL fragments (`vault://…#api_key`) no longer false-positive. | `<redacted>` — benign URL/`cache_key`/`public_key`/`routing_key` clean cases, both scanners | scripts/_lib/route_redaction.py:289-304 | direct-run |
+<redacted>:24:| D2-CODEX-003 | Completed the default-ignorable property: added supplemental variation selectors U+E0100..E01EF and the plane-14 tag block so the full invisible-splice class is normalized away. | `<redacted>` — splice pins, both scanners | scripts/_lib/route_redaction.py:120-147 | direct-run |
+<redacted>:26:| D2-CODEX-RP4-001 | Added `"` / `'` to the leading boundary class so a comment-key at the START of a JSON/quoted string value (`{"reason": "#api_key: …"}`) is captured instead of evading the boundary. | `<redacted>` — quoted-value-leading comment-key pins, both scanners | scripts/_lib/route_redaction.py:289-304 | direct-run |
+<redacted>:31:these are secret-hygiene regression pins with no distinct spec §18 anchor.
+<redacted>:35:| <redacted> | splice / URL-fragment / quoted-value pins (both `scan_text_for_secrets` + `scan_route_profile`) | D2-CODEX-001, -002, -003, -RP4-001 | regression only — no §18 anchor | direct-run |
+<redacted>:54:  off-limits, inherits hygiene via read-only import of `scan_text_for_secrets` /
+<redacted>:55:  `validate_structured_redaction`.
+<redacted>:56:- **Allowed paths touched only** (manifest `allowed_paths`): `scripts/_lib/route_redaction.py` +
+<redacted>:70:| Lines changed (git diff --shortstat vs origin/main, scripts/) | +306 / -84 across `route_redaction.py` + `cli-probe.sh` (+ dispatch/verify helpers) |
+<redacted>:100:# G1 fix — hash-pinned at-rest redaction exemption (Meta-Orchestrator merge-gating defect)
+<redacted>:104:T2's hardened KV-literal / comment-key scanner (`route_redaction.scan_text_for_secrets` →
+<redacted>:114:The four bundles (all attested-GLM, so `record_requires_file_scan` puts them in redaction re-scan scope):
+<redacted>:118:## The fix — an at-rest-only, hash-pinned exemption (IN-SLICE; route_redaction.py is T2's sole-writer)
+<redacted>:120:1. **Exemption registry** `<redacted>` — pins each historical capture
+<redacted>:124:2. **`route_redaction.py`** — added, WITHOUT touching `scan_text_for_secrets`:
+<redacted>:125:   `load_at_rest_exemptions(bundle_root)` (a minimal stdlib line-parser for the fixed-shape registry —
+<redacted>:129:   unchanged `scan_text_for_secrets`. This is the **only** function that consults the registry.
+<redacted>:133:   bundle_root=repo_root)`. No other scan changed: `validate_record_redaction` and all capture-time /
+<redacted>:134:   cache / run-state paths still call `scan_text_for_secrets` directly.
+<redacted>:138:(`run_state_store.scan_json_blob`, `capability_cache`) call `scan_text_for_secrets` directly and NEVER
+<redacted>:140:hash, so any byte change to an exempted file yields a different sha256, misses the registry, and is
+<redacted>:145:`<redacted>` (self-contained; builds a throwaway bundle root
+<redacted>:150:| registered `(path, sha256)` → `scan_committed_artifact` returns `[]` | (+) genuine exemption works |
+<redacted>:151:| identical secret-shaped content at a NON-exempt path → FLAGGED | (a) exemption keys on path, not content alone |
+<redacted>:152:| exempted path with EDITED content (different sha) → FLAGGED | (b) void on edit |
+<redacted>:153:| `scan_text_for_secrets` directly on exempt content → FLAGGED; `scan_committed_artifact` on an unregistered path → FLAGGED | (c) registry not consulted at capture time |
+<redacted>:154:| missing registry → `load_at_rest_exemptions` returns `{}`; content still FLAGGED | loader tolerates absent file |
+<redacted>:158:- `<redacted>` registered in `scripts/verify-all.sh` and in the
+<redacted>:161:- All 11 Wave-2 fixtures registered in `scripts/verify-all.sh`: T2's 5 (`v2-wave2-rp4-*`) fail-closed on
+<redacted>:168:  `verify-all.sh` FAILS with 73 `route-redaction` violations across the 4 bundles (exit 1).
+<redacted>:169:- **After:** the same 4 bundles verify clean (0 route-redaction violations, exit 0 each); the only
+<redacted>:178:| _(see branch tip)_ | G1 | V2-RP-4: G1 hash-pinned at-rest redaction exemption (§11 historical GLM receipts) |
+examples/lib-import-guard-fixture.sh:65:    echo "  FAIL $label did not fail closed (rc=$rc):"
+<redacted>:9:metadata, OpenCode as execution tooling, redaction, failure classes, live-probe
+<redacted>:17:- The scope for adversarial review is properly focused on static inspection of Qwen lineage, Neuralwatt metadata boundaries, credential redactions, failure states, and ensuring that no strict-P3 promotion occurs.
+<redacted>:19:- Validation contract enforces Qwen-only lineage checks (defaulting to `Qwen/Qwen3-Coder-480B-A35B-Instruct`), requiring a clean fail-closed state for non-Qwen identifiers.
+<redacted>:24:- **Endpoint/Credential Exfiltration**: A malformed request or server-side failure during the OpenCode or Neuralwatt live probe could leak unredacted headers (e.g., `Authorization`, `X-API-Key`) or local configuration paths in the stack trace. The redirection and redaction layers must filter stderr streams and catch all raw exception dumps before write.
+<redacted>:28:- **No Static Inspection of Code Base**: Under the seat's strict execution limits, files including `scripts/dispatch-family-review.sh`, `scripts/verify-family-dispatch.sh`, `scripts/_lib/route_redaction.py`, `<redacted>`, `<redacted>`, and `<redacted>` could not be statically inspected. 
+<redacted>:29:- **Verification Gaps**: The inability to run `verify-all.sh` or execute local validation scripts prevents verification of regex robustness, env-missing skip logic, and active credential scrubbers in `route_redaction.py`.
+scripts/verify-lifecycle-claim.sh:114:    # module is a HARD fail (fail-closed even under verify-all's
+scripts/verify-lifecycle-claim.sh:464:    # fail-closed with a named diagnostic, not an accident.
+<redacted>:30:  - (α) **Whitespace/NFKC in frontmatter status:** `validate_backing_frontmatter` uses `.strip()` and exact string comparison (`!= "completed"`). This is fail-closed behavior: trailing/leading invisible characters or case-variants (e.g. `COMPLETED`) are safely rejected rather than bypassed.
+<redacted>:10:# D.2 Code Correctness Review (peer) — V2-RP-4 cache/run-state hygiene
+<redacted>:14:| C1 | route_redaction | none | `#` leading boundary captures no-space comment-key; URL-fragment form stays clean — §1 |
+<redacted>:15:| C2 | route_redaction | none | zero-width strip at text-scan entry, per-line helper, and key normalizer — §2 |
+<redacted>:16:| C3 | route_redaction | none | shared literal scan is single source; only adds findings; frozen semantics preserved — §3 |
+<redacted>:17:| C4 | route_redaction | none | look-alikes, env-refs, markers, public URLs, digests stay clean — §4 |
+<redacted>:19:| N1 | route_redaction | info | profile path runs shared helper twice; additive duplicate diagnostics, no hygiene gap |
+<redacted>:82:`v1_7_1-gemini-workspace-fixture.py`, `v1_7_1-hygiene-exemption-fixture.py`,
+<redacted>:61:      hygiene paths in the RP-4 verifier/scanner.
+<redacted>:312:    stderr_tail_200: "l bypass before declaring the\n profile-hygiene half complete.\
+<redacted>:43:   - Artifact anchor: `templates/07-final-approval-gate.md` (full file) — no Template-07 section mentions `closeout-proof` or its proof-script / live-doc-reconciliation / deferred-work / post-merge-hygiene defaults from Issue #10 P1 acceptance criteria. The string `closeout-proof` does not appear in any `scripts/*.sh` or `templates/*.md` file.
+<redacted>:44:   - Why it matters: Issue #10 P1 closeout-proof bullet requires "defaults to zero product-code edits", "requires proof test or proof script", "requires live-doc reconciliation, final report, deferred-work buckets, historical artifact preservation, and post-merge hygiene checklist." A schema enum with no consumer or template reference does not implement any of these acceptance criteria — it's only a label that the manifest can carry. The schema description's "enforcement is by manifest gate_prerequisites and D.6 review" promise has no D.6 template anchor.
+<redacted>:96:**PASS** — README v1.9.0 status note (README.md:24-34) does not re-claim v1.7.1 or v1.8.0 work. CHANGELOG v1.9.0 entry (CHANGELOG.md:6-26) builds on v1.7.1 / v1.8.0 explicitly. ROADMAP v1.9.0 § Still out of scope (lines 66-69) correctly excludes review-family chain-depth reporting and Phase-E live-doc hygiene from v1.9.0 claims. v1.7.1 entry is correctly stamped "Released 2026-05-21 (PR #20)". v1.8.0 entry preserved.
+<redacted>:110:# review-family chain-depth (DEFERRED), Phase-E live-doc hygiene (DEFERRED),
+<redacted>:118:# P0 receipt-safe artifact hygiene (closed v1.7.1 Workstream C),
+review-board/v1.1.1-spec-verdict.md:98:| Claude `PEER-MIN1` - template-level version hygiene for Templates 06/08 | defer to v1.2 version-normalization pass |
+review-board/v1.1.1-spec-verdict.md:103:| Claude `ADV-MIN1` - archive-ordering cross-reference is semantic, not lexical | defer as documentation hygiene |
+review-board/v1.1.1-spec-verdict.md:132:should-fix hygiene, while Codex returned Needs-Fixes because adopter-authority
+scripts/verify-all.sh:71:  "verify-hygiene-exemptions.sh"
+scripts/verify-all.sh:580:  # must fail closed with orchestrator-artifact-required-under-v3;
+scripts/verify-all.sh:839:# PR #80 S2 redaction fixture provenance. These descriptors are
+scripts/verify-all.sh:841:echo "::: model-routing redaction fixture-provenance loop :::"
+scripts/verify-all.sh:842:s2_redaction_fixtures_dir="$<redacted>"
+scripts/verify-all.sh:843:s2_redaction_required_fields=(
+scripts/verify-all.sh:850:s2_redaction_fail=0
+scripts/verify-all.sh:851:s2_redaction_skip=0
+scripts/verify-all.sh:852:if [[ ! -d "$s2_redaction_fixtures_dir" ]]; then
+scripts/verify-all.sh:853:  echo "  SKIP S2 redaction fixtures (directory missing)"
+scripts/verify-all.sh:854:  s2_redaction_skip=1
+scripts/verify-all.sh:857:  s2_redaction_fixture_files=("$s2_redaction_fixtures_dir"/*.yaml)
+scripts/verify-all.sh:859:  if [[ ${#s2_redaction_fixture_files[@]} -eq 0 ]]; then
+scripts/verify-all.sh:860:    echo "  SKIP S2 redaction fixtures (no *.yaml fixtures present in directory)"
+scripts/verify-all.sh:861:    s2_redaction_skip=1
+scripts/verify-all.sh:863:    for fx in "${s2_redaction_fixture_files[@]}"; do
+scripts/verify-all.sh:866:      for field in "${s2_redaction_required_fields[@]}"; do
+scripts/verify-all.sh:875:        s2_redaction_fail=1
+scripts/verify-all.sh:880:if [[ $s2_redaction_fail -ne 0 ]]; then
+scripts/verify-all.sh:881:  failed+=("verify-all.sh(<redacted>)")
+scripts/verify-all.sh:882:elif [[ $s2_redaction_skip -ne 0 ]]; then
+scripts/verify-all.sh:883:  skipped+=("verify-all.sh(<redacted>)")
+scripts/verify-all.sh:887:echo "::: model-routing-redaction-fixture.py :::"
+scripts/verify-all.sh:888:if python3 "$<redacted>"; then
+scripts/verify-all.sh:891:  failed+=("model-routing-redaction-fixture.py")
+scripts/verify-all.sh:984:# checks=() array above). Each is fail-closed: nonzero exit if its wall breaks.
+scripts/verify-all.sh:993:echo "::: v2-wave0-run-state-redaction-fixture.py :::"
+scripts/verify-all.sh:994:if python3 "$<redacted>"; then
+scripts/verify-all.sh:997:  failed+=("v2-wave0-run-state-redaction-fixture.py")
+scripts/verify-all.sh:1035:# on THIS branch and fail-closed. T1's RP-2 fixtures (rp2-*) live on the RP-2
+scripts/verify-all.sh:1040:  <redacted> \
+scripts/verify-all.sh:1044:  <redacted> ; do
+scripts/verify-all.sh:1440:# prompt hygiene.
+scripts/verify-all.sh:1603:# fail-closed frontmatter parse).
+scripts/verify-all.sh:1628:# consumer must fail closed when its _lib path lacks the module rather
+scripts/verify-all.sh:1697:# raw → promotion + provenance); Codex/GPT promotion fail-closed
+scripts/verify-all.sh:1747:# v1.7.1 Workstream C (Issue #11): receipt-safe artifact hygiene policy.
+scripts/verify-all.sh:1748:# Exercises verify-hygiene-exemptions.sh — exact path+sha+receipt+gate
+scripts/verify-all.sh:1749:# exemptions pass, hash mismatch / glob / directory / rule wildcard /
+scripts/verify-all.sh:1751:echo "::: v1_7_1-hygiene-exemption-fixture.py :::"
+scripts/verify-all.sh:1752:if python3 "$<redacted>"; then
+scripts/verify-all.sh:1755:  failed+=("v1_7_1-hygiene-exemption-fixture.py")
+<redacted>:21:fail-closed, and the docstrings honestly document the one genuine boundary
+<redacted>:62:  any OTHER `IntegrityError` is re-raised unchanged (fail-closed,
+<redacted>:70:- Secret scan via `route_redaction` (READ-ONLY import, `:57`); proven g3c →
+<redacted>:88:  sqlite3/unicodedata`) + `route_redaction` — grep for
+<redacted>:104:- Granular, fail-closed error model: `ContentAddressMismatch` /
+<redacted>:118:  `OK (all 3 gates + SC-6/SC-7 fail-closed)` (all ~70 assertions PASS).
+<redacted>:23:fail-closed matrix including `path_coverage`, (b) implement the §5 scope
+<redacted>:66:### F1 — §3.2 fail-closed matrix is incomplete: `path_coverage` is never read (material)
+<redacted>:70:`path_coverage` channel, and the bash fail-closed gates check only those two.
+<redacted>:88:Expected: exit `1` (absent `path_coverage` ⇒ no per-path proof ⇒ fail-closed).
+<redacted>:50:| Neuralwatt env/config metadata and redaction gaps. | Closed by checks for nested OpenCode config env bindings, endpoint hash/label metadata, Neuralwatt env redaction, and high-entropy model-field leak rejection. D.5 approves. |
+<redacted>:58:| 2 | S4a OpenCode fixture matrix passes, including Qwen/Neuralwatt happy path, rejected `family: opencode`, rejected `family: neuralwatt`, provider-cardinality preservation, non-Qwen model rejection, failure classes, and redaction cases. | PASSED | command-exit-0 | `python3 <redacted>` |
+<redacted>:60:| 4 | Adjacent S1 contract-gate and S2 redaction fixture matrices still pass. | PASSED | command-exit-0 | `python3 <redacted> && python3 <redacted>` |
+scripts/verify-coverage.sh:16:#      verdict SET — fail-closed if it ever does).
+<redacted>:94:**Endpoint and redaction coverage preserved — confirmed.**
+<redacted>:98:fail structured redaction (`raw-anthropic-base-url`), and the file-surface scan
+<redacted>:136:  `endpoint` key is not positively required to be a redaction marker. Coarse-only
+<redacted>:138:  redaction-marker discipline on nested endpoint-bearing keys regardless of host
+<redacted>:151:lineage/endpoint/redaction fixture matrix. The reserved
+scripts/verify-capability.sh:21:#      non-conformant record is REJECTED (fail-closed). The flat
+scripts/verify-capability.sh:42:# otherwise (fail-closed: the wall is broken).
+scripts/verify-capability.sh:118:# (3) + (4) Run the two firewall fixtures (each fail-closed).
+scripts/verify-capability.sh:279:#     each emitted record validates against the frozen schema (fail-closed: this
+<redacted>:23:failed only on branch hygiene: row #11 (`git status --porcelain`
+<redacted>:73:No rows failed; the substantive surface and branch hygiene are both at
+<redacted>:98:   merge-time hygiene attestation is required by P8.
+scripts/verify-route-profile-hygiene.sh:2:# verify-route-profile-hygiene.sh — RP-4 route-PROFILE secret hygiene.
+scripts/verify-route-profile-hygiene.sh:4:# Raw-text secret-hygiene scan over a route profile (`.llm-dev/routes.yaml` or a
+scripts/verify-route-profile-hygiene.sh:12:# hygiene (RP-2 + C1, Wave 2). It calls scripts/_lib/route_redaction.py's
+scripts/verify-route-profile-hygiene.sh:16:#   bash scripts/verify-route-profile-hygiene.sh [route-profile.yaml]
+scripts/verify-route-profile-hygiene.sh:27:  echo "usage: bash scripts/verify-route-profile-hygiene.sh [route-profile.yaml]" >&2
+scripts/verify-route-profile-hygiene.sh:36:  echo "verify-route-profile-hygiene: FAILED — python3 is required." >&2
+scripts/verify-route-profile-hygiene.sh:43:    echo "verify-route-profile-hygiene: route profile is not readable: $profile" >&2
+scripts/verify-route-profile-hygiene.sh:61:    echo "verify-route-profile-hygiene: OK (no .llm-dev/routes.yaml present)"
+scripts/verify-route-profile-hygiene.sh:65:    echo "verify-route-profile-hygiene: route profile is not readable: $profile" >&2
+scripts/verify-route-profile-hygiene.sh:78:lib = bundle / "scripts" / "_lib" / "route_redaction.py"
+scripts/verify-route-profile-hygiene.sh:79:spec = importlib.util.spec_from_file_location("_llmdev_route_redaction", lib)
+scripts/verify-route-profile-hygiene.sh:87:    print("verify-route-profile-hygiene: FAILED", file=sys.stderr)
+scripts/verify-route-profile-hygiene.sh:91:print(f"verify-route-profile-hygiene: hygiene OK ({profile_path})")
+<redacted>:220:  scripts — good hygiene, even where the promise outruns reality.
+<redacted>:17:1 fire fail-closed exactly as designed (Gate 1 UPDATE/DELETE triggers + content-
+<redacted>:214:race loser. That *is* fail-closed, but the loser surfaces as
+<redacted>:10:# D.3 Canonical Verdict — v2-wave2-rp4 (V2-RP-4 cache/run-state secret hygiene, strict-P3)
+<redacted>:12:Cross-provider strict-P3 board for the **V2-RP-4** cache/run-state secret-hygiene diff (Board A
+<redacted>:45:| **D2-CODEX-001** | `_strip_zero_width` missed non-`Cf` default-ignorable splices → added `_DEFAULT_IGNORABLE_EXTRA` so invisible default-ignorable code points are stripped before KV capture. | `89833cd1` | `<redacted>` (both `scan_text_for_secrets` + `scan_route_profile`) |
+<redacted>:51:All fixtures + the redaction regression suite + `scripts/verify-run-state.sh` (C1 g1-g3) pass.
+<redacted>:60:([route_redaction.py:120](<redacted>)).
+<redacted>:85:  byte-unchanged (C1 spine off-limits, consumes hygiene via read-only import).
+<redacted>:86:- **Board D (cache) upheld.** Cache/run-state scans reuse the single trusted `route_redaction`
+<redacted>:90:- **Scope lock intact.** Only `route_redaction.py` + `cli-probe.sh` + fixtures + manifest touched
+scripts/verify-route-profile.py:5:operator-owned pins, family lineage boundaries, secret hygiene, endpoint-origin
+scripts/verify-route-profile.py:33:route_redaction = _load_lib("route_redaction")
+scripts/verify-route-profile.py:148:            suppress_high_entropy = <redacted>(
+scripts/verify-route-profile.py:154:            for problem in route_redaction.scan_text_for_secrets(
+scripts/verify-route-profile.py:178:    return <redacted>(
+<redacted>:10:- `scripts/_lib/route_redaction.py`
+<redacted>:16:- `<redacted>`
+<redacted>:16:  under active restrictions all fail closed.
+<redacted>:31:3. **Blocker Resolution:** Running `v2-c2-coverage-blocker-regressions.sh` verifies that the adversarial gaps defined by the board (B1, B2, B3, and B4) are successfully closed by the engine and fail closed appropriately.
+review-board/v1.1.1-review-claude.md:43:| Peer        | Approve | 0             | Commit atomicity exemplary; cross-references clean; verify-all 8/8 green on direct-run; awk extractor, regex scope lock, hard-fail ergonomics all validated. Two should-fix items: ROADMAP v1.1.1 "Exit criteria met" paragraph is aspirational at stamp time (PEER-SF1); `PR #TBD` placeholder when PR#7 is already known (PEER-SF2). Four minors spanning template-version hygiene, awk extraction edge, `set -u` symmetry, grammar clarification. |
+review-board/v1.1.1-review-claude.md:100:- **Suggested action:** Either (a) add a footnote to Template 06's B-5 paragraph pointing at the v1.2 build-plan deferral, or (b) accept the gap explicitly in the v1.1.1 CHANGELOG. Do not block the patch release on this — it's a hygiene improvement, not a correctness gap. Consistent with prior v1.1.0 adversarial pattern (ADV-SF3: prose invariant with mechanical gap).
+review-board/v1.1.1-review-claude.md:216:hygiene-class:
+review-board/v1.1.1-review-claude.md:226:- One prose-only enforcement hygiene item (ADV-SF2) consistent with
+<redacted>:69:  while route-redaction strictness remains unchanged;
+<redacted>:88:| 1 | Local mechanical validation on PR #101 head passed. | PASSED | command-exit-0 | `git diff --check`; `bash -n scripts/dispatch-family-review.sh scripts/verify-family-dispatch.sh scripts/verify-lifecycle.sh`; `python3 <redacted>`; `python3 <redacted>`; `python3 <redacted>`; `bash scripts/verify-frontmatter.sh`; `bash scripts/verify-portability.sh`; `bash scripts/verify-all.sh`. |
+<redacted>:90:| 3 | Prior OpenCode stderr-redaction blocker is resolved without relaxing redaction. | PASSED | test-pass | `model-routing-opencode-fixture.py`, `<redacted>`, `model-routing-redaction-fixture.py`, and `verify-all` all passed; route stderr evidence is sanitized path/hash. |
+scripts/llm-dev:1546:            f"framework _lib ({_mod_file}) — refusing (fail-closed)"
+scripts/llm-dev:1736:#     absolute or escaping paths fail closed with a named hit instead
+scripts/llm-dev:1849:# then the exemption-aware forbidden-symbol scan, then scope-category
+<redacted>:9:# Board D (RP-4) Alignment Review — V2-RP-4 route-profile secret-hygiene
+<redacted>:11:This review evaluates the alignment of the Wave 1 RP-4/T8 route-profile secret-hygiene implementation against the contract, specs, and invariants outlined in the v2 Proposal.
+<redacted>:20:| **Solitary Scan Logic Location** | **Conforms** | [route_redaction.py](file:<redacted>) | Secret scanning and endpoint auditing logic live exclusively inside [route_redaction.py](file:<redacted>) (e.g., [scan_text_for_secrets()](file:<redacted>#L683-L730), [validate_record_redaction()](file:<redacted>#L1057-L1122)). [route_trust.py](file:<redacted>) is untouched. |
+<redacted>:21:| **"No Raw Secrets in Profiles" Invariant** | **Conforms** | [verify-route-profile.py](file:<redacted>#L185-L199) | Raw credentials/tokens in profiles trigger hygiene failures. Env-references (capitalized env names via `credential_refs.env`) and public endpoints/URLs are allowed. |
+<redacted>:22:| **No #108 Regression** (Attested-route path/SHA exemptions) | **Conforms** | [route_redaction.py](file:<redacted>#L959-L994) | Exemption checks such as [_record_field_claims_safe_hash()](file:<redacted>#L959-L968) and [_record_field_claims_path_shape()](file:<redacted>#L970-L982) remain intact, preventing false-positive secret warnings on valid artifact paths and hashes. |
+<redacted>:28:1. **Wave 1 Focus**: The scope of Wave 1 is limited to offline, static route-profile configuration hygiene. The implementation correctly implements this check via [verify-route-profile.sh](file:<redacted>) and [verify-route-profile.py](file:<redacted>).
+<redacted>:30:3. **Exemptions Handling**: Positive and negative fixtures inside [route-profile-fixture.py](file:<redacted>) and [route-profile-fixtures/](file:<redacted>) successfully demonstrate validation of secret redactions, environment credentials (env refs), and validation rules without regression.
+<redacted>:24:| §3.2 absent-state fail-closed matrix | absent `coverage_complete`/`governed_code_pathspec`/`path_coverage`/diff endpoints ⇒ deny each | ✅ |
+<redacted>:25:| §3 item4 / B1 structural proof | `check-jsonschema` validates manifest against **frozen** schema BEFORE any field is read/trusted; fail-closed (deny, not skip) on missing tool/schema/invalid manifest | ✅ |
+<redacted>:54:fail-closed on absence/forgery/commit-SHA/scope-shrink, schema-validated
+<redacted>:45:  secret-URL scans via `scan_text_for_secrets`) still run on the field. Path-shape
+<redacted>:48:- **Failure classes fail closed — PASS.** Dispatch derives a class only when
+<redacted>:80:- Inspected `git diff main...HEAD` for `route_redaction.py` (additive, +23)
+<redacted>:100:  artifact exists to verify, so it remains fail-closed. Optional: tighten to the
+<redacted>:38:- `python3 <redacted>` → `OK`.
+<redacted>:88:  rejected` confirm non-Qwen segments fail closed.
+<redacted>:101:  `SECRET_NAME_EXACT` (`route_redaction.py:34-35`); the route requires
+<redacted>:105:  endpoints, and high-entropy tokens are caught by the redaction walker.
+<redacted>:107:  `secret-url-leak`, `raw-endpoint-leak`, `file-surface-leak` all fail closed.
+<redacted>:160:redaction, failure-class handling, and live-probe skip all match the contract,
+<redacted>:2:id: <redacted>
+<redacted>:3:fixture_path: <redacted>
+<redacted>:12:  Active `model_restrictions` continue to fail closed under the Slice
+<redacted>:21:# F25 — Active restrictions fail closed under fallback (Slice 5)
+<redacted>:145:  fail closed regardless of fallback (existing Slice 2 guard).
+<redacted>:26:6. Secret and Config Leaking: Gaps in the redaction of `NEURALWATT_API_KEY` and `NEURALWATT_BASE_URL` in stdout/stderr, execution logs, or receipt structures could expose raw secrets or URLs.
+<redacted>:27:7. OpenCode Failure Handling: Failure rows might use invalid or terminal-state-inconsistent failure classes, bypassing checks for clean fail-closed behavior.
+<redacted>:32:2. Verification of Redaction: The regex patterns and logic in `route_redaction.py` were not checked, risking raw secret exposure in run receipts.
+<redacted>:11:Route-profile secret-hygiene `scan_route_profile()` in `scripts/_lib/route_redaction.py`, assessed at the **design** level against the frozen Wave-0 contract and Wave-1 scope.
+<redacted>:16:| Realizes contract intent | Yes — raw-text scan covers what the structured walk cannot (YAML comments / unparseable lines); env-ref semantics align with the schema's `credential_refs.env.name` pattern (`^[A-Z][A-Z0-9_]*$`) | `route_redaction.py:1477` docstring; `route_redaction.py:162` `PROFILE_ENV_REF_RE` |
+<redacted>:17:| Flag-vs-allow boundary | Coherent — secret-key literals + secret-bearing URLs fail closed; env-refs / redaction markers / credential-free public `https` / long repo paths / bare SHAs allowed | Pass 1 `route_redaction.py:1537`; Pass 2 delegates to merged #108 `scan_text_for_secrets` |
+<redacted>:18:| Key-format variant coverage | Closed by class-fix, not enumeration — regex key-token domain and the normalizer share one source of truth (`PROFILE_KEY_NORMALIZE_SEPARATORS` / `PROFILE_KEY_TOKEN_CHARS`), so bare/quoted/hyphenated/dotted all fold identically; scan-all-per-line closes line-shadowing | `route_redaction.py:173-214`, `:1379-1407` |
+<redacted>:19:| Missing enforcement | None at the design level — contract demands profile-hygiene only | fixtures `fail-quoted-secret-key`, `fail-hyphenated-secret-key`, `fail-line-shadowed-secret` all rejected |
+<redacted>:20:| Wave scope correct | Yes — profile-hygiene ONLY; no cache/run-state surface; `mode` only accepts `strict` and an unknown value falls through to strict, never a silent downgrade | `route_redaction.py:1503-1514`; `verify-route-profile-hygiene.sh:11-13` (declares PROFILE-ONLY, never imports/mutates `route_trust.py`) |
+<redacted>:25:- **Additive layering is clean.** `scan_route_profile` is a new entry point whose Pass 2 is the sole-writer #108 `scan_text_for_secrets`; the #108 wall is verified intact (`model-routing-redaction-fixture.py` passes). No general scanner is weakened.
+<redacted>:28:- **Scope boundary is explicit on both sides.** Both the scanner docstring and the verifier shell declare PROFILE-ONLY and defer capability-cache / run-state hygiene (RP-2 + C1) to Wave 2; nothing Wave-2 was added.
+<redacted>:32:- `python3 <redacted>` -> OK (13 fixtures: 9 `fail-*` rejected, 4 `pass-*` accepted; 30 unit cases).
+
+exec
+/bin/zsh -lc 'matches=($(rg -l '"'identical secret-shaped content at a NON-exempt|scan_committed_artifact|load_at_rest_exemptions' scripts examples review-board docs 2>/dev/null)); printf 'matches=%s\\n' \""'${#matches[@]}"; for f in "${matches[@]}"; do case "$f" in scripts/*|examples/*) printf '"'runnable_candidate=%s\\n' \""'$(basename "$f")";; esac; done | sed -E '"'s/[[:alnum:]_+=\\/.-]{40,}/<redacted>/g'" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+matches=7
+<redacted>
+runnable_candidate=route_redaction.py
+<redacted>
+
+exec
+/bin/zsh -lc "sed -n '1018,1070p' scripts/verify-all.sh | sed -E 's/[[:alnum:]_+=\\/.-]{40,}/<redacted>/g'" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+if python3 "$<redacted>"; then
+  :
+else
+  failed+=("<redacted>")
+fi
+echo
+
+echo "::: v2-wave0-identity-lookup-fixture.py :::"
+if python3 "$<redacted>"; then
+  :
+else
+  failed+=("v2-wave0-identity-lookup-fixture.py")
+fi
+echo
+
+# v2 Wave-2 falsifier fixtures (runbook §6 — the orchestrator owns fixture
+# registration on the shared verify-all surface). T2's RP-4 fixtures (rp4-*) live
+# on THIS branch and fail-closed. T1's RP-2 fixtures (rp2-*) live on the RP-2
+# branch (v2/w2-rp2-cache) — they are registered here so the wall exists the moment
+# RP-2 merges, but SKIP (non-failing) while their file is absent on this branch, so
+# verify-all stays green here until RP-2 lands. Once both merge, all 11 run green.
+for _v2w2_fx in \
+  <redacted> \
+  v2-wave2-rp4-eh3-depth-audit-fixture.py \
+  <redacted> \
+  <redacted> \
+  <redacted> ; do
+  echo "::: $_v2w2_fx :::"
+  if python3 "$bundle/examples/$_v2w2_fx"; then
+    :
+  else
+    failed+=("$_v2w2_fx")
+  fi
+  echo
+done
+for _v2w2_rp2_fx in \
+  <redacted> \
+  <redacted> \
+  <redacted> \
+  v2-wave2-rp2-cache-expiry-fixture.py \
+  <redacted> \
+  <redacted> ; do
+  echo "::: $_v2w2_rp2_fx :::"
+  if [[ ! -f "$bundle/examples/$_v2w2_rp2_fx" ]]; then
+    echo "  SKIP $_v2w2_rp2_fx (RP-2 branch fixture; absent until v2/w2-rp2-cache merges)"
+  elif python3 "$bundle/examples/$_v2w2_rp2_fx"; then
+    :
+  else
+    failed+=("$_v2w2_rp2_fx")
+  fi
+  echo
+done
+
+
+exec
+/bin/zsh -lc 'log=.codex_tmp_rp4_fixtures.log; : >"$log"; rc=0; count=0; failures=0; for f in examples/v2-wave2-rp4-*.py; do [ -e "$f" ] || continue; count=$((count+1)); python3 "$f" >>"$log" 2>&1 || { failures=$((failures+1)); rc=1; }; done; printf '"'rp4_fixture_count=%s\\nrp4_fixture_failures=%s\\n' \""'$count" "$failures"; tail -120 "$log" | sed -E '"'s/[[:alnum:]_+=\\/.-]{40,}/<redacted>/g'" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 10522ms:
+rp4_fixture_count=5
+rp4_fixture_failures=0
+::: v2-wave2-rp4-at-rest-exemption-fixture :::
+  PASS illustrative content is flagged by scan_text_for_secrets (setup)
+  PASS (+) registered (path, sha256) is EXEMPT (no problems)
+  PASS (a) identical content at NON-exempt path is FLAGGED
+  PASS (b) exempted path with EDITED content is FLAGGED (void on edit)
+  PASS (c1) scan_text_for_secrets (capture-time) still FLAGS exempt content
+  PASS (c2) exempt CONTENT at an unregistered path is FLAGGED
+  PASS missing registry loads as {} (tolerated)
+  PASS no-registry: exempt-shaped content is FLAGGED
+PASS v2-wave2-rp4-at-rest-exemption-fixture
+::: <redacted> :::
+(a) capability-CACHE record hygiene (Board D):
+  PASS secret in cache record blocked
+  PASS secret-bearing endpoint in cache record blocked
+  PASS comment-key residual in cache record blocked
+  PASS clean cache record not false-positived
+(b) RUN-STATE snapshot hygiene incl. comment-key residual (Board A):
+  PASS run-state comment-key residual blocked
+  PASS no-space #api_key residual independently blocked
+  PASS zero-width api<ZWSP>key residual independently blocked
+  PASS benign short run-state path not false-positived
+  PASS de-planted run-state snapshot scans clean
+(c) C1 integrity gates still PASS (hygiene must not weaken C1):
+  PASS verify-run-state.sh g1-g3 PASS (C1 integrity intact)
+
+<redacted>: OK
+::: <redacted> :::
+host-selected supervisor (perl):
+  PASS host: orphan-pipe exits promptly (returned in 0.39s, orphan reaped)
+  PASS host: TERM-ignoring child + orphan hard-timeout (returned in 3.10s, orphan reaped)
+RP-4 setsid+timeout fallback (shimmed PATH, perl hidden):
+  PASS fallback: orphan-pipe exits promptly (returned in 1.01s, orphan reaped)
+  PASS fallback: TERM-ignoring child + orphan hard-timeout (returned in 3.03s, orphan reaped)
+
+<redacted>: OK
+::: v2-wave2-rp4-d2-splice-urlfrag-fixture :::
+  PASS scan_text_for_secrets CGJ-splice: flagged (want flagged)
+  PASS scan_route_profile CGJ-splice: flagged (want flagged)
+  PASS scan_text_for_secrets variation-selector-splice: flagged (want flagged)
+  PASS scan_route_profile variation-selector-splice: flagged (want flagged)
+  PASS scan_text_for_secrets mongolian-fvs-splice: flagged (want flagged)
+  PASS scan_route_profile mongolian-fvs-splice: flagged (want flagged)
+  PASS scan_text_for_secrets zero-width-splice (baseline): flagged (want flagged)
+  PASS scan_route_profile zero-width-splice (baseline): flagged (want flagged)
+  PASS scan_text_for_secrets url-fragment-colon: clean (want clean)
+  PASS scan_route_profile url-fragment-colon: clean (want clean)
+  PASS scan_text_for_secrets url-fragment-equals: clean (want clean)
+  PASS scan_route_profile url-fragment-equals: clean (want clean)
+  PASS scan_text_for_secrets json-string-comment-key: flagged (want flagged)
+  PASS scan_route_profile json-string-comment-key: flagged (want flagged)
+  PASS scan_text_for_secrets quoted-value-comment-key: flagged (want flagged)
+  PASS scan_route_profile quoted-value-comment-key: flagged (want flagged)
+  PASS scan_text_for_secrets json-hashtag-not-secret: clean (want clean)
+  PASS scan_route_profile json-hashtag-not-secret: clean (want clean)
+  PASS scan_text_for_secrets no-space comment-key (still caught): flagged (want flagged)
+  PASS scan_route_profile no-space comment-key (still caught): flagged (want flagged)
+  PASS scan_text_for_secrets spaced comment-key (still caught): flagged (want flagged)
+  PASS scan_route_profile spaced comment-key (still caught): flagged (want flagged)
+  PASS scan_text_for_secrets benign cache_key: clean (want clean)
+  PASS scan_route_profile benign cache_key: clean (want clean)
+  PASS scan_text_for_secrets benign public_key: clean (want clean)
+  PASS scan_route_profile benign public_key: clean (want clean)
+  PASS scan_text_for_secrets benign routing_key: clean (want clean)
+  PASS scan_route_profile benign routing_key: clean (want clean)
+  PASS scan_text_for_secrets benign api_key: clean (want clean)
+  PASS scan_route_profile benign api_key: clean (want clean)
+  PASS scan_text_for_secrets benign api_key: clean (want clean)
+  PASS scan_route_profile benign api_key: clean (want clean)
+PASS v2-wave2-rp4-d2-splice-urlfrag-fixture
+::: v2-wave2-rp4-eh3-depth-audit-fixture :::
+EH-3 entropy scoring:
+  PASS high-entropy blob flagged
+  PASS repetitive low-entropy not flagged
+  PASS sub-floor short token not flagged
+  PASS entropy(random) > entropy(structured)
+  PASS entropy(random) >= 4.2 threshold
+EH-3 decode / suppression branches:
+  PASS valid png data-URI suppressed
+  PASS fake-image data-URI (non-PNG payload) still flagged
+  PASS random base64 blob flagged
+  PASS valid sha256 SRI in integrity context suppressed
+  PASS explicit sha256:<64hex> suppressed
+EH-3 URL query-string scanning:
+  PASS secret-named query param flagged
+  PASS secret-shaped query value flagged
+  PASS userinfo credentials flagged
+  PASS clean public URL not flagged
+  PASS token query param name flagged
+EH-3 endpoint-origin logic:
+  PASS redacted record leaking internal URL flagged
+  PASS public URL with userinfo flagged
+  PASS redacted+public contradiction flagged
+  PASS redacted-with-raw-public-URL flagged
+  PASS clean public endpoint passes
+  PASS require_audit with no disclosure flagged
+  PASS internal host recognized
+  PASS public host not a leak
+EH-3 adversarial false-negatives (per-detector, obvious fakes):
+  PASS sk-token flagged
+  PASS github token flagged
+  PASS gitlab token flagged
+  PASS slack token flagged
+  PASS google oauth flagged
+  PASS aws access key flagged
+  PASS jwt flagged
+  PASS bearer header flagged
+
+v2-wave2-rp4-eh3-depth-audit-fixture: OK
+
+exec
+/bin/zsh -lc 'log=.codex_tmp_verify_all.log; rc=0; bash scripts/verify-all.sh >"$log" 2>&1 || rc=$?; printf '"'verify_all_exit=%s\\n' \""'$rc"; tail -80 "$log" | sed -E '"'s/[[:alnum:]_+=\\/.-]{40,}/<redacted>/g'" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+exec
+/bin/zsh -lc "tail -60 .codex_tmp_verify_all.log | sed -E 's/[[:alnum:]_+=\\/.-]{40,}/<redacted>/g'" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+R-25 self-review fixture: PASS — legacy proxy semantics intact (cases A–G); F34 v1.7.0 explicit-identity branch (cases A2–G2) hard-fails on author/reviewer overlap, exempts cross-family substrate routing, exempts meta-orchestrator-only matches, and falls back to legacy when no explicit author set.
+
+::: m8-artifact-root-fixture.py :::
+M8 artifact-root fixture: PASS — legacy default preserved, configured root accepted, CLI/intent mismatch rejected, traversal + symlink walk rejection hold, artifact_root escape rejected (1.1-fix).
+
+::: gpt-via-codex-fixture.py :::
+  PASS native codex passes
+  PASS native gemini passes
+  PASS native claude passes
+  PASS gpt-via-codex happy
+  PASS gpt-via-codex missing exec_cli
+  PASS gpt-via-codex wrong exec_cli=claude
+  PASS gpt-via-codex wrong exec_cli=gemini
+  PASS gpt-via-codex intent expected_cli missing
+  PASS gpt-via-codex intent expected_cli=gpt
+  PASS gpt-via-codex intent expected_cli=gemini
+  PASS gpt-via-claude (foreign stem)
+  PASS gpt-via-gemini (foreign stem)
+  PASS codex-via-gpt-stem (impossible)
+  PASS gemini-via-codex (not gpt)
+  PASS claude-via-codex (not gpt)
+  PASS empty execution_provider skips B7
+
+PASS: gpt-via-codex-fixture (16 cases + 4 conjunction checks)
+
+::: adopter-root-anchoring-fixture.py :::
+  PASS self-test layout (frameworks/)
+  PASS adopter layout (.llm-dev/config.yaml primary)
+  PASS adopter without config marker (.git fallback)
+  PASS adopter with manifests/ marker only
+  PASS verifier intent_path walk
+  PASS adopter without any markers (final-fallback to parent.parent)
+
+PASS: adopter-root-anchoring-fixture (6 cases + 1 dominance check)
+
+::: adopter-root-anchoring-bash-fixture.sh :::
+  PASS self-test layout (.git at /repo)
+  PASS adopter layout (.llm-dev/config.yaml present)
+  PASS adopter .git fallback
+  PASS gitlink submodule (.git as file, not dir)
+  PASS manifests/ marker fallback
+  PASS no markers → fallback to bundle.parent.parent
+PASS: adopter-root-anchoring-bash-fixture (6 cases)
+
+::: embedded-python-adopter-root-fixture.sh :::
+  PASS case1 F19: artifact resolves under <adopter>/review-board/
+  PASS case1 F23: result-file resolves under <adopter>/review-board/
+  PASS case2 F19: legacy bundle-relative review-board/ unchanged
+  PASS case3 F19: traversal rejected (OUTSIDE)
+  PASS case4 F19: _invalidated/ component rejected
+  PASS case5 F19: absolute path outside repo rejected (OUTSIDE)
+  PASS case6 F19: symlinked artifact root rejected
+  PASS case7 F23: result-file traversal rejected (OUTSIDE)
+  PASS case8 F23: wrong suffix rejected
+PASS: embedded-python-adopter-root-fixture (8 cases)
+
+::: m5-fallback-chain-fixture.py :::
+M5 fallback-chain fixture: PASS — primary-success no-op, non-429 errors ignored, recovered-internal-retry classified, exit-0 non-verdict 429 falls back, empty chain escalates, 1-fallback success promotes, 2-fallback bound enforced (3rd never tried), chain exhaustion records reason, fallback recovered-internal-retry promotes, cross-family fallback literals reject, long non-verdict stdout rejects, 429-regex anchored against digit-adjacent false-positives.
+
+::: gemini-wrapper-maintenance-fixture.py :::
+
+ succeeded in 227688ms:
+verify_all_exit=1
+  PASS empty allowed_path_patterns is a no-op (opt-in, back-compat)
+  PASS no-op path emits the opt-in NOTE
+  PASS git :(glob) ** matches a deeply nested path (dialect parity)
+  PASS untracked out-of-scope file is caught
+  PASS untracked diagnostic names the offending path
+  PASS missing --base is a usage error (64)
+  PASS missing manifest is a prerequisite error (2)
+  PASS unknown base ref is a prerequisite error (2)
+
+r30-allowed-path-patterns-fixture: PASS — scope.allowed_path_patterns enforced as a git :(glob) changed-path scope lock; forbidden_paths hard-wins; empty patterns no-op; untracked files caught.
+
+::: r30-sibling-reciprocity-fixture.py (R30-D) :::
+  PASS A<->B reciprocal passes
+  PASS A->B one-directional fails
+  PASS one-directional diagnostic present
+  PASS declared sibling with no supplied manifest fails (unresolvable)
+  PASS unresolvable diagnostic present
+  PASS no --sibling-manifest keeps NOTE + exit 0 (back-compat)
+  PASS no-flag path emits the informational NOTE
+  PASS empty sibling_deliverable_ids is a no-op
+  PASS empty-siblings path emits no sibling output
+  PASS pre-v1.3 manifest keeps NOTE despite --sibling-manifest (version-gated)
+  PASS pre-v1.3 path falls back to NOTE
+  PASS two reciprocal siblings pass (maxItems: 2)
+  PASS one of two siblings non-reciprocal fails
+  PASS duplicate sibling id across manifests fails (no shadowing)
+  PASS duplicate-id diagnostic present
+  PASS unreadable --sibling-manifest is a usage error (64)
+
+r30-sibling-reciprocity-fixture: PASS — sibling_deliverable_ids reciprocity enforced when --sibling-manifest supplied; NOTE + exit 0 preserved otherwise; version-gated to manifest_version >= 1.3.0.
+
+::: r30-consolidation-mode-fixture.py (R30-C) :::
+  PASS author-direct + non-author external adversarial lens passes
+  PASS author-direct with no external adversarial lens fails
+  PASS lens-presence diagnostic present
+  PASS author-direct + author-family adversarial (via authorship.*) fails
+  PASS family-membership diagnostic present
+  PASS R30-C is the sole failure (author-review check silent)
+  PASS consolidation_mode external is a no-op for R30-C
+  PASS external mode emits no R30-C output
+  PASS absent consolidation_mode is a no-op for R30-C
+  PASS pre-1.2 manifest grandfathers R30-C (version-gated)
+  PASS author-direct with B.1 adversarial but no D.2 adversarial fails (per-phase)
+  PASS per-phase diagnostic names the lens-less phase D.2
+
+r30-consolidation-mode-fixture: PASS — author-direct-with-external-lens requires a non-author external adversarial lens; external/absent/pre-1.2 are no-ops; family-membership delta isolated from the existing author-review check.
+
+::: r30-writes-noninteractive-fixture.py (R30-B) :::
+  PASS false + worker_file fails under --require-complete
+  PASS false + omitted artifact_source fails (omission bypass closed)
+  PASS false + raw_stdout passes
+  PASS true + worker_file passes (no constraint)
+  PASS absent writes field defaults true + worker_file passes
+  PASS no --manifest is a no-op
+  PASS false + worker_file is non-gating INFO under --allow-pending
+  PASS unreadable --manifest is a usage error
+
+r30-writes-noninteractive-fixture: PASS — writes_files_non_interactively: false is cross-checked against receipt artifact_source (must be a wrapper capture); FAIL under --require-complete, INFO under --allow-pending; no --manifest is a no-op.
+
+::: r13-blind-review-fixture.py (R-13) :::
+  PASS clean (rubric + diff, both declared) passes
+  PASS laundered (undeclared free-form block) fails 64
+  PASS relabelled (sha256 mismatch) fails 64
+  PASS author_reasoning to non-author family fails 64
+  PASS declared block absent from prompt fails 64
+  PASS boundary (large legit diff) passes — size not decisive
+  PASS author-family dispatch is skipped (passes)
+  PASS no prompt_inputs is opt-in NOTE, passes
+  PASS result prompt_sha256 mismatch fails 64
+  PASS overlapping declared inputs (substring) pass — no order-dependent false 64
+  PASS no --result emits a binding-UNVERIFIED NOTE (passes)
+  PASS non-dict prompt_input entry maps to prereq exit 2
+  PASS byte-level coverage refuses a declared input absent from prompt bytes
+  PASS missing --intent is usage error 64
+  PASS unreadable --intent is prerequisite 2
+
+r13-blind-review-fixture: PASS — typed prompt_inputs enforced as a hash-coverage blind-review gate: <redacted> refuse (64); clean + large-diff boundary + author-family + no-inputs pass.
+
+<redacted>
+verify-all: FAILED: <redacted>
+
+exec
+/bin/zsh -lc "rg -n \"verify-all: FAILED|FAILED|FAIL|SKIP|live|probe|neuralwatt|route-redaction|violation|violations\" .codex_tmp_verify_all.log | sed -E 's/[[:alnum:]_+=\\/.-]{40,}/<redacted>/g' | tail -160" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+813:  PASS live W0-L3 record [1] qwen/qwen3.5-397b-fast conforms to capability-record.schema.yaml
+814:  PASS live W0-L3 record [2] glm/old-local-only conforms to capability-record.schema.yaml
+816:  PASS smuggled evidence_trust_tier on a live record is REJECTED
+817:verify-capability: OK (live W0-L3 harness output conforms; non-conformant rejected)
+819:model-capability-assess: skipping W0-L3 capability record for route neuralwatt/anthropic-openai-mistral-7b (anthropic-openai-mistral-7b): family 'mistral' is not in the frozen W0-L3 family enum ['claude', 'gemini', 'codex', 'gpt', 'qwen', 'glm', 'kimi']; the row stays in the advisory recommendations[]/availability views only.
+823:verify-capability: running RP-2 SC-2 live-harness maximal-self-asserted-router fixture
+825:  PASS live maximal self-asserted-router record validates against schema
+826:  PASS live record carries NO evidence_trust_tier (capability never promotes trust)
+827:  PASS live record carries NO receipt/run-state FK
+828:  PASS schema rejects evidence_trust_tier smuggled onto the live record
+832:verify-capability: running RP-2 SC-9 live-harness identity-lookup fixture
+852:::: llm-dev verify-live-docs :::
+853:verify-live-docs: PASS
+959:  PASS F1-cli-probe.yaml (all 5 provenance fields present; no forbidden secrets in frontmatter)
+1141:  PASS <redacted> (OpenCode provenance fields present)
+1142:  PASS <redacted> (OpenCode provenance fields present)
+1148:  PASS family-dispatch glm-neuralwatt-happy-route
+1149:  PASS glm-neuralwatt-happy-route diagnostic contains 'PASS advisory route'
+1150:  PASS glm-neuralwatt route records serving provider without cardinality promotion
+1151:  PASS family-dispatch qwen-neuralwatt-happy-route
+1152:  PASS qwen-neuralwatt-happy-route diagnostic contains 'PASS advisory route'
+1153:  PASS qwen-neuralwatt route records serving provider without cardinality promotion
+1156:  PASS family-dispatch family-neuralwatt-rejected
+1157:  PASS family-neuralwatt-rejected diagnostic contains "family 'neuralwatt' is not a review family"
+1160:  PASS family-dispatch qwen-nonneuralwatt-provider-rejected
+1161:  PASS qwen-nonneuralwatt-provider-rejected diagnostic contains 'requires serving_provider=neuralwatt'
+1168:  PASS family-dispatch <redacted>
+1169:  PASS <redacted> diagnostic contains 'execution_provider'
+1172:  PASS family-dispatch glm-neuralwatt-non-glm-expected-model
+1173:  PASS glm-neuralwatt-non-glm-expected-model diagnostic contains 'not in GLM lineage'
+1176:  PASS family-dispatch glm-neuralwatt-missing-env-metadata
+1177:  PASS glm-neuralwatt-missing-env-metadata diagnostic contains '<redacted>'
+1178:  PASS family-dispatch <redacted>
+1179:  PASS <redacted> diagnostic contains 'requires serving_provider=neuralwatt'
+1180:  PASS family-dispatch glm-neuralwatt-provider-prefix-mismatch
+1181:  PASS glm-neuralwatt-provider-prefix-mismatch diagnostic contains 'provider must match opencode_provider_id'
+1182:  PASS family-dispatch glm-neuralwatt-slash-launder-rejected
+1183:  PASS glm-neuralwatt-slash-launder-rejected diagnostic contains 'is not in GLM lineage'
+1184:  PASS family-dispatch <redacted>
+1185:  PASS <redacted> diagnostic contains 'is not in GLM lineage'
+1196:  PASS family-dispatch <redacted>
+1197:  PASS <redacted> diagnostic contains '<redacted>'
+1235:  PASS family-dispatch neuralwatt-api-key-leak
+1236:  PASS neuralwatt-api-key-leak diagnostic contains 'secret-redaction'
+1237:  PASS neuralwatt-api-key-leak diagnostic contains 'NEURALWATT_API_KEY'
+1238:  PASS family-dispatch glm-neuralwatt-api-key-leak
+1239:  PASS glm-neuralwatt-api-key-leak diagnostic contains 'secret-redaction'
+1240:  PASS glm-neuralwatt-api-key-leak diagnostic contains 'NEURALWATT_API_KEY'
+1253:  PASS wrapper wrapper-glm-neuralwatt-slash-launder invalid intent rejected
+1254:  PASS wrapper <redacted> invalid intent rejected
+1255:  PASS wrapper <redacted> invalid intent rejected
+1256:  PASS wrapper wrapper-glm-neuralwatt-missing-env invalid intent rejected
+1257:  PASS wrapper <redacted> invalid intent rejected
+1258:  PASS wrapper wrapper-glm-neuralwatt-non-glm-logical invalid intent rejected
+1261:  PASS wrapper wrapper-qwen-missing-neuralwatt-env invalid intent rejected
+1293:  PASS wrapper glm-neuralwatt-happy rc=0
+1294:  PASS wrapper glm-neuralwatt-happy completed advisory route metadata
+1295:  PASS family-dispatch wrapper-glm-neuralwatt-happy-verify
+1296:  PASS wrapper glm-neuralwatt-missing-auth rc=1
+1297:  PASS wrapper glm-neuralwatt-missing-auth failure class missing-auth
+1298:  PASS family-dispatch <redacted>
+1299:  PASS wrapper glm-neuralwatt-auth-401-403 rc=1
+1300:  PASS wrapper glm-neuralwatt-auth-401-403 failure class auth-401-403
+1301:  PASS family-dispatch <redacted>
+1302:  PASS wrapper glm-neuralwatt-not-found-404 rc=1
+1303:  PASS wrapper glm-neuralwatt-not-found-404 failure class not-found-404
+1304:  PASS family-dispatch <redacted>
+1305:  PASS wrapper glm-neuralwatt-rate-limit-429 rc=1
+1306:  PASS wrapper glm-neuralwatt-rate-limit-429 failure class rate-limit-429
+1307:  PASS family-dispatch <redacted>
+1308:  PASS wrapper glm-neuralwatt-server-5xx rc=1
+1309:  PASS wrapper glm-neuralwatt-server-5xx failure class server-5xx
+1310:  PASS family-dispatch <redacted>
+1311:  PASS wrapper glm-neuralwatt-timeout rc=1
+1312:  PASS wrapper glm-neuralwatt-timeout failure class timeout
+1313:  PASS family-dispatch wrapper-glm-neuralwatt-timeout-verify
+1314:  PASS wrapper glm-neuralwatt-malformed-output rc=1
+1315:  PASS wrapper glm-neuralwatt-malformed-output failure class malformed-output
+1316:  PASS family-dispatch <redacted>
+1340:  PASS f38-promote-dogfood-glm-neuralwatt promoted via write-message -> opencode_written_file_promoted
+1341:  PASS family-dispatch <redacted>
+1342:  PASS f38-promote-qwen-neuralwatt promoted via write-message -> opencode_written_file_promoted
+1343:  PASS family-dispatch f38-promote-qwen-neuralwatt-verify
+1352:  PASS opencode-fenced-glm-neuralwatt fenced stdout de-fenced -> raw_transcript_promoted
+1353:  PASS family-dispatch opencode-fenced-glm-neuralwatt-verify
+1354:  PASS opencode-temp-escape-glm-neuralwatt outside-root temp write refused (fail-closed)
+1355:  PASS family-dispatch <redacted>
+1388:::: <redacted> :::
+1389:FAIL neuralwatt-opencode-live-probe[glm]: classified provider/tool failure server-5xx
+1427:  PASS family-dispatch stale-live-probe
+1428:  PASS stale-live-probe diagnostic contains 'live_probe.captured_at'
+1441:  PASS family-dispatch missing-live-probe
+1442:  PASS missing-live-probe diagnostic contains 'live_probe'
+1445:  PASS family-dispatch family-neuralwatt-rejected
+1446:  PASS family-neuralwatt-rejected diagnostic contains "family 'neuralwatt' is not a review family"
+1462:  PASS route-profile positive valid-glm-neuralwatt-opencode.yaml
+1498:  PASS neuralwatt/glm-5.2 family=glm
+1499:  PASS neuralwatt/qwen3.5-397b-fast family=qwen
+1500:  PASS neuralwatt/old-local-only family=glm
+1531:  PASS stubbed live OpenCode run completes
+1532:  PASS live OpenCode argv uses canonical permission shape
+1533:  PASS live OpenCode receives inline config without printing it
+1535:  PASS live availability success uses live_probe_status, not problems
+1536:  PASS availability probe is excluded from advisor recommendations
+1537:  PASS all-failed live run exits nonzero with classified report
+1679:::: <redacted> :::
+1680:::: <redacted> :::
+1688:<redacted>: OK
+1739:  SKIP <redacted> (RP-2 branch fixture; absent until v2/w2-rp2-cache merges)
+1742:  SKIP <redacted> (RP-2 branch fixture; absent until v2/w2-rp2-cache merges)
+1745:  SKIP <redacted> (RP-2 branch fixture; absent until v2/w2-rp2-cache merges)
+1748:  SKIP v2-wave2-rp2-cache-expiry-fixture.py (RP-2 branch fixture; absent until v2/w2-rp2-cache merges)
+1751:  SKIP <redacted> (RP-2 branch fixture; absent until v2/w2-rp2-cache merges)
+1754:  SKIP <redacted> (RP-2 branch fixture; absent until v2/w2-rp2-cache merges)
+1803:::: <redacted> :::
+1804:::: <redacted> :::
+1810:SKIP claude-code-router-live-probe: set LLM_DEV_CCR_LIVE_PROBE=1 for an operator-owned live probe; static S5 fixtures remain complete.
+1815:  PASS stdin-prompt: AGY prompt is delivered through stdin and recorded
+1823:  PASS no-env-bypass: LLM_DEV_AGY_SKIP_PREFLIGHT ignored: preflight halts before AGY invocation
+1839:  PASS probe-shim-refused (shim --version mismatch → exit 2 + R-27 row in stanza)
+1840:  PASS probe-matching-passes (matching --version → no R-27 row, exit ∉ {2})
+1841:  PASS probe-no-manifest-silent (no --manifest → R-27 gate silent)
+1843:  PASS <redacted> (missing-binary does not downgrade R-27 exit 2)
+1845:  PASS probe-claude-variant-scan (variant-keyed matrix matches when probing wrapper-binary stem)
+1846:  PASS probe-variant-conflict-warn (conflicting variant regexes emit WARN; deterministic-first wins)
+1847:  PASS probe-agy-auth-hang-times-out (sleep-600 `agy auth status` bounded by 2s probe timeout; returned in 2.9s, classified UNOBSERVABLE — not a hang)
+1848:  PASS probe-orphan-pipe-times-out (orphan-held capture pipe bounded by 2s probe timeout; returned in 0.5s with the whole process group reaped — no orphan leak)
+1849:  PASS probe-term-ignoring-child-hard-killed (TERM-ignoring `sleep 600` hard-KILLed on the 2s deadline; returned in 4.8s, no orphan survived, classified UNOBSERVABLE — not a hang)
+1850:  PASS probe-perl-primary-not-gnu-timeout (fake GNU timeout+gtimeout first on PATH NOT invoked → perl supervisor is the primary path; TERM-ignoring `sleep 600` hard-KILLed on the 2s deadline; returned in 4.8s, no orphan, classified UNOBSERVABLE)
+1851:  SKIP probe-gnu-fallback-passes-kill-after (perl shares a required PATH dir [/usr/bin]; cannot mask perl without dropping a probe dependency — primary-path test covers production behavior)
+1853:r27-version-signature-fixture: PASS — R-27 per-family --version signature gate enforced at dispatch + probe time (CX-B1 shim attack class closed); manifests without expected_version_regex retain v1.9.6 behavior.
+1872:  PASS invalid probe date exits 64
+1897:::: verify-lifecycle.sh production strict-P3 (issue-5 deliverable) :::
+2038:  PASS scripts/llm-dev new fixture-deliverable exits 0
+2039:  PASS manifests/fixture-deliverable.yaml created
+2040:  PASS docs/trackers/fixture-deliverable.md created
+2086:  PASS (b) FAIL output carries the fix-the-prompt hint
+2147:  PASS GLM via neuralwatt/opencode derives self-asserted-router (attestation is separate)
+2184:  PASS live_probe model binding mismatch fails (same-capture discipline)
+2191:  PASS missing live_probe evidence fails
+2192:  PASS live_probe.status != passed fails
+2245:  PASS skip labels the message SKIP:
+2329:  PASS gpt substitute vs codex author FAILs at manifest_version 1.11.1
+2332:  PASS case-variant direct adversarial assignment FAILs at 1.11.1
+2334:  PASS whitespace-before-hyphen direct adversarial FAILs at 1.11.1
+2336:  PASS fullwidth-lookalike direct adversarial FAILs at 1.11.1 (NFKC)
+2338:  PASS case-variant GPT-4 substitute FAILs at 1.11.1 (stem normalization)
+2370:  PASS untagged NEWEST release FAILS by default (P1b)
+2378:::: live-docs-version-fixture.sh :::
+2410:live-docs-version-fixture: PASS
+2456:  PASS (2) hash mismatch → FAIL with redispatch/supersede hint
+2457:  PASS (3) glob metacharacter in artifact_path → FAIL
+2458:  PASS (4) directory entry → FAIL
+2459:  PASS (5) rule wildcard `*` → FAIL
+2460:  PASS (6) receipt run_id not in inventory → FAIL
+2461:  PASS (7) receipt sha256 disagrees with exemption sha256 → FAIL
+2553:  PASS empty sibling_deliverable_ids is a no-op
+2563:r30-sibling-reciprocity-fixture: PASS — sibling_deliverable_ids reciprocity enforced when --sibling-manifest supplied; NOTE + exit 0 preserved otherwise; version-gated to manifest_version >= 1.3.0.
+2591:r30-writes-noninteractive-fixture: PASS — writes_files_non_interactively: false is cross-checked against receipt artifact_source (must be a wrapper capture); FAIL under --require-complete, INFO under --allow-pending; no --manifest is a no-op.
+2613:verify-all: FAILED: <redacted>
+
+exec
+/bin/zsh -lc "rg -n \"route-redaction|route redaction|redaction violation|violations|dispatch-result|require-complete|G1|at-rest\" .codex_tmp_verify_all.log | sed -E 's/[[:alnum:]_+=\\/.-]{40,}/<redacted>/g' | head -200" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+113:Result:  <redacted> (3 completed, 0 pending)
+121:Result:  <redacted> (3 completed, 0 pending)
+129:Result:  <redacted> (3 completed, 0 pending)
+137:Result:  <redacted> (3 completed, 0 pending)
+145:Result:  <redacted> (3 completed, 0 pending)
+153:Result:  <redacted> (3 completed, 0 pending)
+161:Result:  <redacted> (3 completed, 0 pending)
+169:Result:  <redacted> (2 completed, 1 pending)
+177:Result:  <redacted> (2 completed, 0 pending)
+184:Result:  <redacted> (5 completed, 0 pending)
+194:Result:  <redacted> (5 completed, 0 pending)
+204:Result:  <redacted> (9 completed, 0 pending)
+218:Result:  <redacted> (4 completed, 0 pending)
+227:Result:  <redacted> (3 completed, 0 pending)
+235:Result:  <redacted> (3 completed, 0 pending)
+243:Result:  <redacted> (3 completed, 0 pending)
+251:Result:  <redacted> (3 completed, 0 pending)
+259:Result:  <redacted> (5 completed, 0 pending)
+269:Result:  <redacted> (3 completed, 1 pending)
+278:Result:  <redacted> (5 completed, 0 pending)
+288:Result:  <redacted> (1 completed, 0 pending)
+294:Result:  <redacted> (7 completed, 0 pending)
+306:Result:  <redacted> (15 completed, 0 pending)
+326:Result:  <redacted> (8 completed, 0 pending)
+339:Result:  <redacted> (7 completed, 0 pending)
+351:Result:  <redacted> (11 completed, 0 pending)
+367:Result:  <redacted> (4 completed, 1 pending)
+377:Result:  <redacted> (3 completed, 0 pending)
+385:Result:  <redacted> (3 completed, 0 pending)
+393:Result:  <redacted> (3 completed, 0 pending)
+401:Result:  <redacted> (3 completed, 0 pending)
+409:Result:  <redacted> (3 completed, 0 pending)
+417:Result:  <redacted> (3 completed, 0 pending)
+425:Result:  <redacted> (3 completed, 0 pending)
+433:Result:  <redacted> (3 completed, 0 pending)
+441:Result:  <redacted> (3 completed, 0 pending)
+449:Result:  <redacted> (3 completed, 0 pending)
+457:Result:  <redacted> (3 completed, 0 pending)
+465:Result:  <redacted> (3 completed, 0 pending)
+473:Result:  <redacted> (3 completed, 0 pending)
+481:Result:  <redacted> (3 completed, 0 pending)
+489:Result:  <redacted> (3 completed, 0 pending)
+497:Result:  <redacted> (3 completed, 0 pending)
+505:Result:  <redacted> (3 completed, 0 pending)
+513:Result:  <redacted> (3 completed, 0 pending)
+521:Result:  <redacted> (3 completed, 0 pending)
+529:Result:  <redacted> (3 completed, 0 pending)
+537:Result:  <redacted> (3 completed, 0 pending)
+545:Result:  <redacted> (3 completed, 0 pending)
+553:Result:  <redacted> (3 completed, 0 pending)
+561:Result:  <redacted> (3 completed, 0 pending)
+569:Result:  <redacted> (3 completed, 0 pending)
+577:Result:  <redacted> (3 completed, 0 pending)
+585:Result:  <redacted> (0 completed, 3 pending)
+876:  PASS dispatch-bundle-require-complete (exit=0)
+931:  PASS <redacted> --mode provider-limited-fallback (exit=1)
+1405:  PASS wrapper S6a dispatch verifies require-complete
+1726:::: <redacted> :::
+1727:::: v2-wave2-rp4-at-rest-exemption-fixture :::
+1736:PASS v2-wave2-rp4-at-rest-exemption-fixture
+2582:  PASS false + worker_file fails under --require-complete
+2591:r30-writes-noninteractive-fixture: PASS — writes_files_non_interactively: false is cross-checked against receipt artifact_source (must be a wrapper capture); FAIL under --require-complete, INFO under --allow-pending; no --manifest is a no-op.
+
+exec
+/bin/zsh -lc "sed -n '1660,1740p' scripts/verify-all.sh | sed -E 's/[[:alnum:]_+=\\/.-]{40,}/<redacted>/g'" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+    fi
+  fi
+  echo
+done
+
+# v1.11.1 verifier-correctness fixtures: adversarial-substitute
+# provider equivalence (verify-p3), strict-mode false-pass closure
+# (verify-gate-commands), hollow hard-required phases
+# (verify-lifecycle), and pre-A artifact schema gating. Each is
+# temp-dir sandboxed and prints its own SKIP when a dependency is
+# missing.
+for v1111_fixture in \
+  p3-substitute-equivalence-fixture.sh \
+  gate-commands-strict-fixture.sh \
+  lifecycle-hollow-phase-fixture.sh \
+  pre-a-schema-gating-fixture.sh \
+  tag-parity-fixture.sh \
+  live-docs-version-fixture.sh; do
+  echo "::: $v1111_fixture :::"
+  if bash "$bundle/examples/$v1111_fixture"; then
+    :
+  else
+    rcv=$?
+    if [[ "$rcv" -eq 2 ]]; then
+      skipped+=("$v1111_fixture")
+    else
+      failed+=("$v1111_fixture")
+    fi
+  fi
+  echo
+done
+
+# v1.7.0 F36 (Issue #17 + #18): wrapper-integration fixture covering
+# the four hardening recovery paths: Gemini stderr-429 shape-gated
+# recovery (verdict-shaped stdout + 429 stderr → caveat, completed);
+# Gemini stderr-429 empty stdout (still fails); Codex/GPT raw-
+# transcript promotion happy (summary-stub artifact + verdict-shaped
+# raw → promotion + provenance); Codex/GPT promotion fail-closed
+# (summary stub + non-verdict raw → fail, no write). Runs synthetic
+# CLI binaries via --test-mode + --cli-binary against a tmp adopter
+# layout.
+echo "::: f36-wrapper-integration-fixture.py :::"
+if python3 "$<redacted>"; then
+  :
+else
+  failed+=("f36-wrapper-integration-fixture.py")
+fi
+echo
+
+# v1.7.1 Workstream A (Issue #11): adopter-root realpath containment.
+# Exercises scripts/_lib/adopter_root.py against tempdir adopter
+# layouts — adopter-mode rejection of paths under .llm-dev/framework,
+# absolute-path-outside, symlink escape after realpath, self-test
+# mode containment, and the 6-line operator diagnostic shape.
+echo "::: <redacted> :::"
+if python3 "$<redacted>"; then
+  :
+else
+  failed+=("<redacted>")
+fi
+echo
+
+# v1.7.1 Workstream B (Issue #11): Gemini cwd anchored at adopter root.
+# Source-pin fixture asserting the gemini dispatch branch wraps the
+# CLI invocation in `(cd "$repo_root" && ...)` and the other family
+# branches (codex/claude/gpt) do NOT. Also pins the Workstream A
+# containment helper definition + call sites.
+echo "::: v1_7_1-gemini-workspace-fixture.py :::"
+if python3 "$<redacted>"; then
+  :
+else
+  failed+=("v1_7_1-gemini-workspace-fixture.py")
+fi
+echo
+
+# v1.7.1 Workstream D (Issue #11): strict-P3 required-phase clarity.
+# Runs verify-lifecycle.sh against synthesized manifests asserting
+# per-phase named diagnostics for v1.7.1 manifests (B.1 / D.2 / D.5)
+# and backward compat of the v1.7.0 collapsed message.
+echo "::: <redacted> :::"
+if python3 "$<redacted>"; then
+
+exec
+/bin/zsh -lc "sed -n '60,130p' scripts/verify-all.sh | sed -E 's/[[:alnum:]_+=\\/.-]{40,}/<redacted>/g'" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+  "verify-schema.sh"
+  "verify-tokens.sh"
+  "verify-frontmatter.sh"
+  "verify-p3.sh"
+  "verify-pre-a.sh"
+  "verify-gate-categories.sh"
+  # Static self-check (reserved names, entry shape) over the example
+  # manifests; the environment-dependent half is covered by
+  # examples/gate-env-fixture.sh further down.
+  "verify-gate-environment.sh"
+  "verify-artifact-paths.sh"
+  "verify-hygiene-exemptions.sh"
+  "verify-cross-repo-dependencies.sh"
+  "verify-merge-authority.sh"
+  "verify-historical-receipt-gaps.sh"
+  "verify-grep-gates.sh"
+  "verify-cleanliness-scope.sh"
+  "verify-v1-9-metadata.sh"
+  "verify-portability.sh"
+  "verify-circuit-breaker.sh"
+  "verify-family-dispatch.sh"
+  "verify-shellcheck.sh"
+  "verify-watch-item.sh"
+  "verify-self-review-caveat.sh"
+  "verify-advisory-stress-test.sh"
+  "verify-run-state.sh"
+  "verify-coverage.sh"
+  "verify-capability.sh"
+)
+
+failed=()
+skipped=()
+
+for c in "${checks[@]}"; do
+  echo "::: $c :::"
+  if bash "$here/$c"; then
+    :
+  else
+    status=$?
+    if [[ $status -eq 2 ]]; then
+      skipped+=("$c")
+    else
+      failed+=("$c")
+    fi
+  fi
+  echo
+done
+
+# v1.11.1 P1b (external review): verify-version-bump runs with
+# --allow-untagged-newest here because verify-all is the DEV/PR-window
+# context, where the newest released CHANGELOG entry legitimately may
+# not be tagged yet. Release preflight runs `verify-version-bump.sh
+# --remote` WITHOUT the flag, so an untagged newest release is caught
+# before publish (the v1.10.3-class drift cannot recur for the newest
+# release).
+echo "::: verify-version-bump.sh (--allow-untagged-newest) :::"
+if bash "$here/verify-version-bump.sh" --allow-untagged-newest; then
+  :
+else
+  status=$?
+  if [[ $status -eq 2 ]]; then
+    skipped+=("verify-version-bump.sh")
+  else
+    failed+=("verify-version-bump.sh")
+  fi
+fi
+echo
+
+# v1.11.1: live-docs sweep (B1). Bundle-only — it sweeps THIS repo's
+# README/CHANGELOG/docs against the CHANGELOG-derived current version,
+# so it must not run in adopter checkouts (adopter-mode exits before
+
+exec
+/bin/zsh -lc "rg -n \"redaction|scan_committed|at_rest|exempt|route-redaction|historical|bundle\" scripts/verify-family-dispatch.sh scripts/_lib/route_redaction.py scripts/verify-family-dispatch-fixture.sh examples 2>/dev/null | sed -E 's/[[:alnum:]_+=\\/.-]{40,}/<redacted>/g' | head -240" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+scripts/verify-family-dispatch.sh:44:bundle="$(cd "$here/.." && pwd)"
+scripts/verify-family-dispatch.sh:87:                      upward from intent_path / cwd / bundle looking
+scripts/verify-family-dispatch.sh:149:  done < <(find "$bundle/review-board" -maxdepth 1 -name '*-dispatch-intent.yaml' -type f 2>/dev/null | sort -V)
+scripts/verify-family-dispatch.sh:177:  python3 - "$intent_file" "$result_file" "$mode" "$bundle" "$host_audit" "$adopter_root_override" "$manifest_override" <<'PY' || rc=$?
+scripts/verify-family-dispatch.sh:184:intent_path, result_path, mode, bundle, host_audit_arg, adopter_root_override = sys.argv[1:7]
+scripts/verify-family-dispatch.sh:204:bundle = Path(bundle).resolve()
+scripts/verify-family-dispatch.sh:226:_rt = _load_lib_module(bundle / "scripts" / "_lib", "route_trust")
+scripts/verify-family-dispatch.sh:230:_rr = _load_lib_module(bundle / "scripts" / "_lib", "route_redaction")
+scripts/verify-family-dispatch.sh:231:validate_record_redaction = _rr.validate_record_redaction
+scripts/verify-family-dispatch.sh:234:# RP-4 (Wave 2, G1): the committed-artifact RE-SCAN of a historical capture file
+scripts/verify-family-dispatch.sh:235:# goes through scan_committed_artifact so a hash-pinned at-rest exemption
+scripts/verify-family-dispatch.sh:236:# (<redacted>) can grandfather illustrative fake
+scripts/verify-family-dispatch.sh:237:# secrets in §11 historical GLM prose/stderr. Capture-time and cache/run-state
+scripts/verify-family-dispatch.sh:239:scan_committed_artifact = _rr.scan_committed_artifact
+scripts/verify-family-dispatch.sh:241:_vs = _load_lib_module(bundle / "scripts" / "_lib", "verdict_shape")
+scripts/verify-family-dispatch.sh:245:def detect_repo_root(bundle_path, intent_path):
+scripts/verify-family-dispatch.sh:272:    if bundle_path.parent.name in {"frameworks", ".llm-dev"}:
+scripts/verify-family-dispatch.sh:273:        return bundle_path.parent.parent.resolve()
+scripts/verify-family-dispatch.sh:274:    return bundle_path
+scripts/verify-family-dispatch.sh:297:    repo_root = detect_repo_root(bundle, intent_path)
+scripts/verify-family-dispatch.sh:347:# Computed once from the active bundle plus the historical v1 bundle
+scripts/verify-family-dispatch.sh:349:BUNDLE_PREFIXES = tuple(dict.fromkeys((f"frameworks/{bundle.name}/", "frameworks/llm-dev-v1/")))
+scripts/verify-family-dispatch.sh:643:    if bundle.parent.name != "frameworks" and not any(rel_key.startswith(prefix) for prefix in BUNDLE_PREFIXES):
+scripts/verify-family-dispatch.sh:921:    0x034F, 0x180E,                            # CGJ + historical MVS
+scripts/verify-family-dispatch.sh:1272:    resolved = resolve_artifact_path(bundle, str(path_value), rb_lexical).resolve()
+scripts/verify-family-dispatch.sh:1279:def repo_or_bundle_prefixed_path(path_value):
+scripts/verify-family-dispatch.sh:1284:            if bundle.parent.name == "frameworks" or repo_candidate.exists():
+scripts/verify-family-dispatch.sh:1286:            return bundle / raw[len(prefix):]
+scripts/verify-family-dispatch.sh:1288:            return bundle
+scripts/verify-family-dispatch.sh:1336:def resolve_artifact_path(bundle, artifact_path, rb_lexical=None):
+scripts/verify-family-dispatch.sh:1340:    (bundle lives under frameworks/<bundle-name>). Paths starting with
+scripts/verify-family-dispatch.sh:1341:    'review-board/' are resolved relative to bundle in the v1.3 legacy
+scripts/verify-family-dispatch.sh:1346:      - Legacy mode (rb_lexical == bundle/review-board OR rb_lexical is
+scripts/verify-family-dispatch.sh:1347:        None): bundle-relative (v1.3 behavior).
+scripts/verify-family-dispatch.sh:1352:    legacy_rb = bundle / "review-board"
+scripts/verify-family-dispatch.sh:1354:    prefixed = repo_or_bundle_prefixed_path(artifact_path)
+scripts/verify-family-dispatch.sh:1358:        return bundle / artifact_path
+scripts/verify-family-dispatch.sh:1362:    return (bundle / artifact_path) if is_legacy else (repo_root / artifact_path)
+scripts/verify-family-dispatch.sh:1584:        "FAIL p14-model-pin-mixed-bundle: literal expected_model pins span "
+scripts/verify-family-dispatch.sh:1586:        "bundles, or use expected_model: auto for cross-provider entries.",
+scripts/verify-family-dispatch.sh:1716:            f"authoring GPT dispatch bundles, or switch expected_model to "
+scripts/verify-family-dispatch.sh:1750:# replaces the v1.3 bundle/review-board default.
+scripts/verify-family-dispatch.sh:1767:    _candidate_path = repo_or_bundle_prefixed_path(_intent_artifact_root) or (repo_root / _intent_artifact_root)
+scripts/verify-family-dispatch.sh:1784:    rb_lexical = bundle / "review-board"
+scripts/verify-family-dispatch.sh:1810:    lexical = resolve_artifact_path(bundle, exp_artifact, rb_lexical)
+scripts/verify-family-dispatch.sh:2961:    redaction_scan_in_scope = record_requires_file_scan(res, route_trust)
+scripts/verify-family-dispatch.sh:2962:    for redaction_problem in validate_record_redaction(
+scripts/verify-family-dispatch.sh:2967:        add_problem(f"route-redaction: {redaction_problem}")
+scripts/verify-family-dispatch.sh:3021:    # covered by the generic artifact re-hash / redaction scan.
+scripts/verify-family-dispatch.sh:3753:    resolved_artifact = resolve_artifact_path(bundle, artifact_path, rb_lexical)
+scripts/verify-family-dispatch.sh:3793:        elif redaction_scan_in_scope:
+scripts/verify-family-dispatch.sh:3795:            # G1: committed-artifact RE-SCAN → scan_committed_artifact so a
+scripts/verify-family-dispatch.sh:3796:            # hash-pinned at-rest exemption can grandfather §11 historical GLM
+scripts/verify-family-dispatch.sh:3798:            # key; repo_root is the bundle root that locates the registry.
+scripts/verify-family-dispatch.sh:3800:            for redaction_problem in scan_committed_artifact(
+scripts/verify-family-dispatch.sh:3801:                _artifact_rel, artifact_text, f"{did} artifact", bundle_root=repo_root
+scripts/verify-family-dispatch.sh:3803:                add_problem(f"route-redaction: {redaction_problem}")
+scripts/verify-family-dispatch.sh:3828:                        "(omitted fields require an allowlisted historical result key)"
+scripts/verify-family-dispatch.sh:3839:                raw_path = resolve_artifact_path(bundle, raw_path_value, rb_lexical)
+scripts/verify-family-dispatch.sh:4134:    # Legacy (rb_lexical == bundle/review-board) preserves v1.3
+scripts/verify-family-dispatch.sh:4160:            p = resolve_artifact_path(bundle, path_val, rb_lexical)
+scripts/verify-family-dispatch.sh:4179:            elif redaction_scan_in_scope:
+scripts/verify-family-dispatch.sh:4182:                # → scan_committed_artifact so a hash-pinned at-rest exemption can
+scripts/verify-family-dispatch.sh:4183:                # grandfather §11 historical GLM stderr/prose. Repo-relative path
+scripts/verify-family-dispatch.sh:4186:                for redaction_problem in scan_committed_artifact(
+scripts/verify-family-dispatch.sh:4187:                    _sidecar_rel, text, f"{did} {label}", bundle_root=repo_root
+scripts/verify-family-dispatch.sh:4189:                    add_problem(f"route-redaction: {redaction_problem}")
+scripts/_lib/route_redaction.py:1:"""S2 route redaction and endpoint-origin audit helpers.
+scripts/_lib/route_redaction.py:5:detectable secret/redaction rules for route metadata without participating
+scripts/_lib/route_redaction.py:237:# `$ENV{NAME}` / `${NAME}`) and the structured redaction markers. A
+scripts/_lib/route_redaction.py:373:    "redaction",
+scripts/_lib/route_redaction.py:420:# disqualifies the path exemption (a secret blob glued onto a path prefix, e.g.
+scripts/_lib/route_redaction.py:510:def is_redaction_marker(value):
+scripts/_lib/route_redaction.py:697:    exemption never excuses a secret-bearing segment.
+scripts/_lib/route_redaction.py:756:    tokens). The exemption admits real repo-relative paths — including the
+scripts/_lib/route_redaction.py:776:    # (and gated) by the dedicated URL scanners, not the path exemption. A
+scripts/_lib/route_redaction.py:899:    if not isinstance(text, str) or is_redaction_marker(text):
+scripts/_lib/route_redaction.py:979:def validate_structured_redaction(value, label):
+scripts/_lib/route_redaction.py:985:                f"secret-redaction: structured redaction depth exceeded at {path}"
+scripts/_lib/route_redaction.py:989:            if not is_redaction_marker(child):
+scripts/_lib/route_redaction.py:991:                    f"secret-redaction: unredacted secret key {key!r} at {path}; "
+scripts/_lib/route_redaction.py:992:                    "expected explicit redaction marker"
+scripts/_lib/route_redaction.py:996:            if is_redaction_marker(child):
+scripts/_lib/route_redaction.py:1010:                    validate_structured_redaction(embedded, f"{path}<json>")
+scripts/_lib/route_redaction.py:1020:                    f"secret-redaction: unredacted {diagnostic} at {path}"
+scripts/_lib/route_redaction.py:1042:        if is_secret_key(name) and not is_redaction_marker(value):
+scripts/_lib/route_redaction.py:1044:                f"secret-redaction: unredacted secret key {name!r} in {label}"
+scripts/_lib/route_redaction.py:1051:                f"secret-redaction: unredacted {diagnostic} in {label}"
+scripts/_lib/route_redaction.py:1064:            problems.append(f"secret-redaction: unredacted {diagnostic} in {label}")
+scripts/_lib/route_redaction.py:1083:                problems.append(f"secret-redaction: unredacted high-entropy token in {label}")
+scripts/_lib/route_redaction.py:1087:                problems.append(f"secret-redaction: unredacted high-entropy token in {label}")
+scripts/_lib/route_redaction.py:1095:    # env-refs, redaction markers and non-secret look-alike keys stay clean.
+scripts/_lib/route_redaction.py:1126:    """Return a persisted route stream that passes the strict redaction scan.
+scripts/_lib/route_redaction.py:1298:                f"secret-redaction: {label} S2 metadata field {field!r} "
+scripts/_lib/route_redaction.py:1303:                f"secret-redaction: {label} S2 metadata field {field!r} "
+scripts/_lib/route_redaction.py:1396:            f"endpoint-origin: {label} requires endpoint-origin redaction/hash "
+scripts/_lib/route_redaction.py:1427:def validate_record_redaction(record, label="record", route_trust=None):
+scripts/_lib/route_redaction.py:1433:            problems.extend(validate_structured_redaction(record.get(key), f"{label}.{key}"))
+scripts/_lib/route_redaction.py:1450:                f"secret-redaction: structured redaction depth exceeded at {path}"
+scripts/_lib/route_redaction.py:1455:            if is_redaction_marker(child):
+scripts/_lib/route_redaction.py:1473:                if not is_redaction_marker(child):
+scripts/_lib/route_redaction.py:1475:                        f"secret-redaction: unredacted secret key {key!r} at {path}; "
+scripts/_lib/route_redaction.py:1476:                        "expected explicit redaction marker"
+scripts/_lib/route_redaction.py:1585:    ``$NAME``) and the structured redaction markers. Everything else keyed by a
+scripts/_lib/route_redaction.py:1593:    if is_redaction_marker(stripped):
+scripts/_lib/route_redaction.py:1613:    ``-``/``.``/zero-width and case), and the env-ref / redaction-marker allowance.
+scripts/_lib/route_redaction.py:1648:                if stripped_value and not is_redaction_marker(stripped_value):
+scripts/_lib/route_redaction.py:1650:                        f"secret-redaction: {diagnostic} secret-bearing key {key!r} "
+scripts/_lib/route_redaction.py:1664:    scanner — it inherits, and never weakens, the #108 path/SHA exemptions and the
+scripts/_lib/route_redaction.py:1679:        and redaction markers as credential-key values.
+scripts/_lib/route_redaction.py:1723:    # each key, and non-secret / env-ref / redaction-marker values stay clean.
+scripts/_lib/route_redaction.py:1729:    # This is the sole-writer #108 scanner — it already exempts repo-relative
+scripts/_lib/route_redaction.py:1735:# RP-4 (Wave 2, G1) at-rest re-validation exemption registry.
+scripts/_lib/route_redaction.py:1743:# the fix is a hash-pinned, AT-REST-ONLY exemption: a specific (path, sha256)
+scripts/_lib/route_redaction.py:1747:# `scan_committed_artifact`, called ONLY from the committed-file re-scan sites in
+scripts/_lib/route_redaction.py:1752:# VOID ON EDIT: the exemption keys on the file's exact content sha256, so ANY
+scripts/_lib/route_redaction.py:1753:# byte change re-exposes the file to the full scanner (an edited historical
+scripts/_lib/route_redaction.py:1756:    "manifest", "redaction-at-rest-exemptions.yaml"
+scripts/_lib/route_redaction.py:1758:# Per-bundle-root cache: {resolved_registry_path: {(path, sha): reason}}.
+scripts/_lib/route_redaction.py:1762:def _parse_at_rest_exemptions_text(text):
+scripts/_lib/route_redaction.py:1763:    """Minimal stdlib parser for the fixed-shape exemptions YAML.
+scripts/_lib/route_redaction.py:1766:    ``exemptions:`` list whose entries each carry ``path:``, ``sha256:`` and
+scripts/_lib/route_redaction.py:1774:    exemptions = {}
+scripts/_lib/route_redaction.py:1785:            exemptions[(entry["path"], entry["sha256"])] = entry.get("reason", "")
+scripts/_lib/route_redaction.py:1810:    return exemptions
+scripts/_lib/route_redaction.py:1813:def load_at_rest_exemptions(bundle_root=None):
+scripts/_lib/route_redaction.py:1814:    """Load the at-rest re-validation exemption registry.
+scripts/_lib/route_redaction.py:1816:    Resolves ``<redacted>`` relative to
+scripts/_lib/route_redaction.py:1817:    ``bundle_root`` (or CWD when omitted) and returns
+scripts/_lib/route_redaction.py:1819:    ``{}``) so trees without the registry — or scans run outside a bundle root —
+scripts/_lib/route_redaction.py:1820:    simply have no exemptions. Cached per resolved registry path.
+scripts/_lib/route_redaction.py:1822:    root = str(bundle_root) if bundle_root else "."
+scripts/_lib/route_redaction.py:1834:    exemptions = _parse_at_rest_exemptions_text(text)
+scripts/_lib/route_redaction.py:1835:    _AT_REST_EXEMPTIONS_CACHE[key] = exemptions
+scripts/_lib/route_redaction.py:1836:    return exemptions
+scripts/_lib/route_redaction.py:1839:def scan_committed_artifact(path, content, label, bundle_root=None):
+scripts/_lib/route_redaction.py:1840:    """Re-scan a COMMITTED capture file, honoring the at-rest exemption registry.
+scripts/_lib/route_redaction.py:1843:    ``<redacted>``. It is called from
+scripts/_lib/route_redaction.py:1850:    If ``(path, sha256-of-content-bytes)`` is a registered exemption, the file is
+scripts/_lib/route_redaction.py:1853:    hash, editing an exempted file (any byte change) yields a different sha256,
+scripts/_lib/route_redaction.py:1854:    misses the registry, and is scanned in full — the exemption is void on edit.
+scripts/_lib/route_redaction.py:1856:    exemptions = load_at_rest_exemptions(bundle_root)
+scripts/_lib/route_redaction.py:1857:    if exemptions:
+scripts/_lib/route_redaction.py:1860:        if (path, content_sha) in exemptions:
+<redacted>:4:Builds a real dispatch bundle (intent + result + artifacts with valid
+<redacted>:20:deliberately NOT bundled here, and its coverage gap is acknowledged: for
+<redacted>:27:passing gemini+agy --require-complete bundle to exercise it in isolation is
+<redacted>:48:def find_bundle_root() -> Path:
+<redacted>:52:    raise RuntimeError("could not locate llm-dev bundle root")
+<redacted>:55:BUNDLE = find_bundle_root()
+<redacted>:73:def dispatch_bundle(tmp: Path, artifact_source: str) -> tuple[Path, Path]:
+<redacted>:74:    """Build a claude external-review bundle (passes --require-complete
+<redacted>:240:        i, r = dispatch_bundle(tmp, "worker_file")
+<redacted>:252:        i, r = dispatch_bundle(tmp, None)
+<redacted>:261:        i, r = dispatch_bundle(tmp, "raw_stdout")
+<redacted>:270:        i, r = dispatch_bundle(tmp, "worker_file")
+<redacted>:297:        i, r = dispatch_bundle(tmp, "worker_file")
+examples/walkthrough-user-facing.md:309:executed with only the bundle's templates, that is a framework gap and
+<redacted>:8:bundle="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+<redacted>:9:script="$<redacted>"
+<redacted>:29:# exemption exists for.
+<redacted>:43:  forbidden_symbol_exemptions:
+<redacted>:68:#    exactly once; exempted fake token is counted as suppressed.
+<redacted>:76:  && grep -qF "suppressed: 1 match(es) across 1 exempted path(s)" "$tmp/full.out" \
+<redacted>:85:# 2. --show-suppressed lists the exempted match.
+<redacted>:89:  echo "  PASS --show-suppressed lists the exempted fixture match"
+<redacted>:104:  && grep -qF "grep-forbidden-symbols: OK (no non-exempt matches on runtime surfaces)" "$tmp/clean.out" \
+<redacted>:105:  && grep -qF "suppressed: 1 match(es) across 1 exempted path(s)" "$tmp/clean.out"; then
+examples/m5-fallback-chain-fixture.py:451:        "review text mentions Gemini exit-0-on-429 as historical context\n",
+examples/lib-import-guard-fixture.sh:4:# by ABSOLUTE PATH under the verified bundle and FAIL CLOSED when that
+examples/lib-import-guard-fixture.sh:17:bundle="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+examples/lib-import-guard-fixture.sh:28:# Fake bundle with an EMPTY _lib (the modules are missing).
+examples/lib-import-guard-fixture.sh:29:fake="$tmp/fake-bundle"
+examples/lib-import-guard-fixture.sh:31:cp "$<redacted>" "$fake/manifest/" 2>/dev/null || true
+examples/lib-import-guard-fixture.sh:58:  # Run from the fake bundle dir so cwd ('' on sys.path) holds the shims.
+examples/lib-import-guard-fixture.sh:73:cp "$bundle/scripts/verify-p3.sh" "$fake/scripts/"
+examples/lib-import-guard-fixture.sh:91:cp "$bundle/scripts/verify-lifecycle.sh" "$fake/scripts/"
+examples/lib-import-guard-fixture.sh:96:cp "$<redacted>" "$fake/scripts/"
+<redacted>:10:(<redacted>) — the same engine the
+<redacted>:23:It edits NO engine file: it READS route_redaction and ASSERTS.
+<redacted>:32:from _fixture_lib import bundle_root
+<redacted>:34:ROOT = bundle_root(__file__)
+<redacted>:36:from route_redaction import scan_text_for_secrets  # noqa: E402
+<redacted>:52:        "run_id": "run.redaction-fixture",
+<redacted>:55:                "run_id": "run.redaction-fixture",
+<redacted>:71:                "route_resolution_id": "rr.redaction-0",
+<redacted>:72:                "attempt_id": "att.redaction-0",
+<redacted>:98:    print("::: v2-wave0-run-state-redaction-fixture :::")
+<redacted>:102:    with tempfile.TemporaryDirectory(prefix="v2w0-run-state-redaction-") as td:
+<redacted>:164:        print("v2-wave0-run-state-redaction-fixture: FAIL")
+<redacted>:168:    print("v2-wave0-run-state-redaction-fixture: OK")
+<redacted>:24:bundle="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+<redacted>:25:verify_staging="$bundle/scripts/verify-staging.sh"
+<redacted>:42:  cp "$bundle/scripts/_lib/adopter_root.py" .llm-dev/framework/scripts/_lib/
+examples/rp1b-setup-fixture.py:34:from _fixture_lib import bundle_root, run_expect, sha256_file
+examples/rp1b-setup-fixture.py:37:ROOT = bundle_root(__file__)
+<redacted>:34:from _fixture_lib import bundle_root
+<redacted>:37:ROOT = bundle_root(__file__)
+<redacted>:49:from _fixture_lib import bundle_root
+<redacted>:51:ROOT = bundle_root(__file__)
+<redacted>:18:bundle="$(cd "$here/.." && pwd)"
+<redacted>:28:' "$<redacted>" > "$extracted"
+<redacted>:102:# bundle.parent.parent. Synthesize a directory tree with no .git, no
+<redacted>:106:# ancestor markers within 8 levels of the bundle).
+<redacted>:110:# When walk exhausts and bundle.parent.name == ".llm-dev", fall back to
+<redacted>:111:# bundle.parent.parent. The tempdir is unlikely to have ancestor markers
+<redacted>:131:  assert_eq "no markers → fallback to bundle.parent.parent" "$got" "$expected_case6"
+<redacted>:42:from _fixture_lib import bundle_root
+<redacted>:45:ROOT = bundle_root(__file__)
+<redacted>:35:from _fixture_lib import bundle_root
+<redacted>:38:ROOT = bundle_root(__file__)
+<redacted>:6:bundle="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+<redacted>:7:script="$bundle/scripts/verify-post-d6-scope.sh"
+<redacted>:246:        "missing required command-env redaction marker fails",
+<redacted>:18:from _fixture_lib import bundle_root, run_expect
+<redacted>:21:BUNDLE = bundle_root(__file__)
+<redacted>:17:bundle="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+<redacted>:18:script="$bundle/scripts/verify-p3.sh"
+<redacted>:99:# and the same manifest at 1.10.3 must keep its historical pass
+<redacted>:142:  echo "  PASS case-variant direct adversarial keeps its historical pass at 1.10.3"
+<redacted>:211:  echo "  PASS fullwidth lookalike keeps its historical pass at 1.10.3"
+<redacted>:2:"""V2-RP-4 (Wave 2) G1 pin — hash-pinned at-rest redaction exemption.
+<redacted>:5:scanner (`route_redaction.scan_text_for_secrets` / `_scan_secret_key_literals`).
+<redacted>:8:historical GLM review-prose / stderr sidecars that validated clean before the
+<redacted>:10:AT-REST-ONLY exemption consulted by exactly ONE new function,
+<redacted>:11:`scan_committed_artifact`, and NEVER by capture-time or cache/run-state scanning.
+<redacted>:13:This fixture proves the exemption is correctly SCOPED and correctly VOID-ON-EDIT.
+<redacted>:14:It builds a throwaway bundle root with its own tiny exemption registry (so it is
+<redacted>:15:self-contained and does not depend on any committed bundle being present) and
+<redacted>:18:  (a) identical secret-shaped content at a NON-exempt path → scan_committed_artifact
+<redacted>:19:      still FLAGS it (the exemption keys on path, not just content).
+<redacted>:20:  (b) an exempted (path, sha256) whose CONTENT is modified → sha256 differs →
+<redacted>:21:      FLAGS it (exemption void on any edit).
+<redacted>:23:      `scan_committed_artifact` with a NON-registered path, both still FLAG the
+<redacted>:24:      exempt content — the registry is never consulted at capture time.
+<redacted>:25:  (+) a genuinely-registered (path, sha256) IS exempt via scan_committed_artifact.
+<redacted>:28:scans outside a bundle root simply have no exemptions.
+<redacted>:31:route_redaction and ASSERTS; it edits no engine file.
+<redacted>:42:from _fixture_lib import bundle_root
+<redacted>:45:ROOT = bundle_root(__file__)
+
+exec
+/bin/zsh -lc 'log=.codex_tmp_family_dispatch.log; rc=0; bash scripts/verify-family-dispatch.sh >"$log" 2>&1 || rc=$?; redaction_count=$(rg -c '"'route-redaction' \""'$log" || true); fail_count=$(rg -c '"'"'^FAIL|: FAIL|FAILED'"' \""'$log" || true); printf '"'family_dispatch_exit=%s\\nredaction_mentions=%s\\nfailure_mentions=%s\\n' \""'$rc" "$redaction_count" "$fail_count"; tail -40 "$log" | sed -E '"'s/[[:alnum:]_+=\\/.-]{40,}/<redacted>/g'" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 3694ms:
+family_dispatch_exit=0
+redaction_mentions=
+failure_mentions=
+=== verify-family-dispatch (allow-pending) ===
+Intent:  <redacted> (3 dispatches)
+Result:  <redacted> (3 completed, 0 pending)
+PASS v2-wave1-RP4-D.5-codex-verifier: codex/verifier — artifact v2-wave1-RP4-D.5-codex-verifier.md
+PASS v2-wave1-RP4-D.5-gemini-verifier: gemini/verifier — artifact v2-wave1-RP4-D.5-gemini-verifier.md
+PASS v2-wave1-RP4-D.5-glm-verifier: glm/verifier — artifact v2-wave1-RP4-D.5-glm-verifier.md
+---
+verify-family-dispatch: OK — 3 dispatches verified
+=== verify-family-dispatch (allow-pending) ===
+Intent:  <redacted> (3 dispatches)
+Result:  <redacted> (3 completed, 0 pending)
+PASS v2-wave1-RP4-D.2-codex-adversarial: codex/adversarial — artifact v2-wave1-RP4-D.2-codex-adversarial.md
+PASS v2-wave1-RP4-D.2-gemini-alignment: gemini/alignment — artifact v2-wave1-RP4-D.2-gemini-alignment.md
+PASS v2-wave1-RP4-D.2-glm-peer: glm/peer — artifact v2-wave1-RP4-D.2-glm-peer.md
+---
+verify-family-dispatch: OK — 3 dispatches verified
+=== verify-family-dispatch (allow-pending) ===
+Intent:  <redacted> (3 dispatches)
+Result:  <redacted> (3 completed, 0 pending)
+PASS v2-wave2-RP4-B.1-codex-peer: codex/peer — artifact v2-wave2-RP4-B.1-codex-peer.md
+PASS v2-wave2-RP4-B.1-gemini-alignment: gemini/alignment — artifact v2-wave2-RP4-B.1-gemini-alignment.md
+PASS v2-wave2-RP4-B.1-glm-adversarial: glm/adversarial — artifact v2-wave2-RP4-B.1-glm-adversarial.md
+---
+verify-family-dispatch: OK — 3 dispatches verified
+=== verify-family-dispatch (allow-pending) ===
+Intent:  <redacted> (3 dispatches)
+Result:  <redacted> (3 completed, 0 pending)
+PASS v2-wave2-RP4-D.2-codex-adversarial: codex/adversarial — artifact v2-wave2-RP4-D.2-codex-adversarial.md
+PASS v2-wave2-RP4-D.2-gemini-alignment: gemini/alignment — artifact v2-wave2-RP4-D.2-gemini-alignment.md
+PASS v2-wave2-RP4-D.2-glm-peer: glm/peer — artifact v2-wave2-RP4-D.2-glm-peer.md
+---
+verify-family-dispatch: OK — 3 dispatches verified
+=== verify-family-dispatch (allow-pending) ===
+Intent:  <redacted> (3 dispatches)
+Result:  <redacted> (0 completed, 3 pending)
+INFO pending:          v2-wave2-RP4-D.5-codex-verifier — awaiting dispatch
+INFO pending:          v2-wave2-RP4-D.5-gemini-verifier — awaiting dispatch
+INFO pending:          v2-wave2-RP4-D.5-glm-verifier — awaiting dispatch
+---
+verify-family-dispatch: OK — 0 verified, 3 pending (allow-pending)
+
+exec
+/bin/zsh -lc 'i=0; for f in review-board/v2-wave2-RP4-D.2-*.md; do [ -e "$f" ] || continue; i=$((i+1)); verdict=$(awk '"'BEGIN{v=\"unknown\"} /"'^(Approve|Concur|Request changes|Reject)$/ {v=$1; if ($2) v=v" "$2; exit} /Verdict/ && /Approve|Concur/ {if ($0 ~ /Approve/) v="Approve"; else if ($0 ~ /Concur/) v="Concur"} END{print v}'"' \""'$f"); atrest=$(rg -i -c '"'at-rest|at rest' \""'$f" || true); void=$(rg -i -c '"'void-on-edit|void on edit|void.*edit|edit.*sha|hash.*edit' \""'$f" || true); nine=$(rg -i -c '"'9 files|nine files|9 historical|nine historical|9 .*sidecars|exact.*9' \""'$f" || true); scanner=$(rg -c '"'scan_text_for_secrets' \""'$f" || true); byte=$(rg -i -c '"'byte-unchanged|unchanged.*scan_text_for_secrets|scan_text_for_secrets.*unchanged|capture-time.*unweakened|unweakened' \""'$f" || true); printf '"'board_%s verdict=%s atrest=%s void=%s nine=%s scanner_refs=%s unchanged_refs=%s\\n' \""'$i" "$verdict" "$atrest" "$void" "$nine" "$scanner" "$byte"; done; printf '"'board_count=%s\\n' \""'$i"' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 208ms:
+board_6 verdict=Approve atrest=10 void=3 nine=2 scanner_refs=7 unchanged_refs=2
+board_7 verdict=Approve atrest= void= nine= scanner_refs=4 unchanged_refs=1
+board_8 verdict=Approve atrest=3 void= nine=1 scanner_refs=1 unchanged_refs=1
+board_9 verdict=Approve atrest= void= nine= scanner_refs= unchanged_refs=
+board_10 verdict=Approve atrest= void= nine= scanner_refs=1 unchanged_refs=4
+board_count=10
+
+exec
+/bin/zsh -lc 'i=0; for f in review-board/v2-wave2-RP4-D.2-*.md; do [ -e "$f" ] || continue; i=$((i+1)); b=$(basename "$f" .md); short=${b#v2-wave2-RP4-D.2-}; short=$(printf '"'%s' \""'$short" | sed -E '"'s/\\.r[0-9].*"'$/.round/; s/'"\\.c[0-9].*"'$/.capture/'"'); verdict="'$(awk '"'BEGIN{v=\"unknown\"} /"'^(Approve|Concur|Request changes|Reject)$/ {v=$1; if ($2) v=v" "$2; exit} /Verdict/ && /Approve|Concur|Request changes|Reject/ {if ($0 ~ /Request changes/) v="Request changes"; else if ($0 ~ /Approve/) v="Approve"; else if ($0 ~ /Concur/) v="Concur"; else if ($0 ~ /Reject/) v="Reject"} END{print v}'"' \""'$f"); printf '"'%s %s %s\\n' \""'$i" "$short" "$verdict"; done' in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+1 codex-adversarial Approve
+2 codex-adversarial.pre-fix Request changes
+3 codex-adversarial.pre-fix2 Request changes
+4 codex-adversarial.pre-fix3 Request changes
+5 codex-adversarial.pre-g1 Request changes
+6 gemini-alignment Approve
+7 gemini-alignment.pre-g1 Approve
+8 glm-peer Approve
+9 glm-peer.pre-g1 Approve
+10 verdict Approve
+
+exec
+/bin/zsh -lc 'for f in review-board/v2-wave2-RP4-D.2-codex-adversarial.md review-board/v2-wave2-RP4-D.2-gemini-alignment.md review-board/v2-wave2-RP4-D.2-glm-peer.md; do role=$(basename "$f" .md | sed '"'s/"'^v2-wave2-RP4-D'"\\.2-//'); printf '--- %s ---\\n' \""'$role"; rg -n "''^(Approve|Concur|Request changes|Reject)$|at-rest|at rest|void|9 files|nine|scan_text_for_secrets|byte-unchanged|unchanged|capture-time|registry|exemption|sha" "$f" | sed -E '"'s/[[:alnum:]_+=\\/.-]{40,}/<redacted>/g' | head -80; done" in /Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene
+ succeeded in 0ms:
+--- codex-adversarial ---
+17:Approve
+19:The exemption is confined to `scan_committed_artifact` and only wired into the two committed-file re-scan sites in `verify-family-dispatch.sh`. Capture-time and persist paths still call `scan_text_for_secrets` directly (`dispatch-family-review.sh`, `run_state_store.scan_json_blob`), and `scan_text_for_secrets` is byte-unchanged in the G1 diff.
+21:I verified exact `(path, sha256)` matching, void-on-edit behavior, no path/sha fallback, 9 registry entries, and no receipt inventory edits in the G1 diff. Targeted fixtures passed: at-rest exemption, cache/run-state hygiene, D.2 splice/url-fragment, `py_compile`, and `bash -n`.
+--- gemini-alignment ---
+10:# G1 delta (RP-4 at-rest exemption) Alignment Review — code correctness vs charter
+12:This document presents the code correctness alignment review of the merge-gating G1 delta patch introduced on top of the approved v2 Wave 2 [RP-4](file:<redacted>) slice. This review evaluates the implementation's compliance with the at-rest-only, void-on-edit, exactly-pinned, and capture-time-unweakened charter constraints using static code inspection.
+16:The G1 delta introduces a hash-pinned, at-rest-only secret-scanning exemption registry to grandfather 9 historical review-prose and stderr sidecar files containing illustrative fake secrets. This mechanism restores compliance with runbook §8 (existing receipts validate unchanged) and §11 (grandfathered historical receipts) without requiring receipt restamping (violating §2).
+22:| **1. AT-REST-ONLY** | [route_redaction.py:1839-1863](file:<redacted>#L1839-L1863)<br>[verify-family-dispatch.sh:3800-3802](file:<redacted>#L3800-L3802)<br>[verify-family-dispatch.sh:4186-4188](file:<redacted>#L4186-L4188) | RP-4 at-rest only scope constraint | `scan_committed_artifact` is the sole entry point calling `load_at_rest_exemptions` and verifying against the registry. It is invoked exclusively at committed-file re-scan points (artifacts and sidecars) in `verify-family-dispatch.sh`. Capture-time, cache, and run-state scans call `scan_text_for_secrets` directly, ensuring the registry is never consulted. |
+23:| **2. Void-on-edit** | [route_redaction.py:1858-1862](file:<redacted>#L1858-L1862) | RP-4 void-on-edit requirement | Content is encoded and hashed using `hashlib.sha256`. Exemption lookup checks `(path, content_sha)`. Any byte change produces a mismatched hash, bypassing the registry and subjecting the edited file to the full `scan_text_for_secrets` scan. |
+24:| **3. Exactly-pinned** | [redaction-at-rest-exemptions.yaml:18-44](file:<redacted>#L18-L44) | RP-4 exact pinning rule | No glob patterns or prefix matching are supported. The YAML registry pins exactly the 9 historical GLM sidecar files (from eh-1, v2-wave1-RP4 B.1/D.2/D.5) using their specific path and content SHA256. |
+25:| **4. Capture-time unweakened** | [route_redaction.py:1026-1099](file:<redacted>#L1026-L1099) | RP-4 capture-time integrity | The body of `scan_text_for_secrets` is byte-unchanged from its parent commit. It does not invoke or import the registry, ensuring that all fresh capture-time dispatch runs and runtime state store validations continue to run at full strength. |
+26:| **5. Fixtures conform** | [<redacted>:90-145](file:<redacted>#L90-L145) | RP-4 test fixture coverage | Evaluated negative scenarios: identical content at a non-exempt path is flagged; modified content at an exempt path is flagged (void-on-edit); capture-time direct calls to `scan_text_for_secrets` still flag exempt content. |
+27:| **6. §8 / §11 Restored** | [redaction-at-rest-exemptions.yaml:1-45](file:<redacted>#L1-L45) | Runbook §8 (Receipts unchanged) and §11 (Historical receipts grandfathered) | Grandfathers historical receipts containing fake secrets without modifying their byte integrity or restamping them. Tolerates a missing registry by failing closed (no exemptions allowed). |
+32:   - The exemption registry is defined in `_AT_REST_EXEMPTIONS_PATH = os.path.join("manifest", "redaction-at-rest-exemptions.yaml")` at line 1755 of [route_redaction.py](file:<redacted>#L1755).
+33:   - This path is resolved only inside `load_at_rest_exemptions(bundle_root=None)` (lines 1813–1837), which is exclusively called by `scan_committed_artifact(path, content, label, bundle_root=None)` (lines 1839–1863).
+34:   - The capture-time pathway (`dispatch-family-review`) and runtime storage validations (`run_state_store.scan_json_blob`, `capability_cache`) bypass `scan_committed_artifact` entirely and invoke `scan_text_for_secrets` directly, preventing the registry from being used to bypass capture-time checks.
+38:   - The lookup in the loaded exemptions dictionary uses the exact repo-relative file path and the computed content SHA256: `(path, content_sha) in exemptions` (line 1860).
+39:   - If any character or byte is edited in an exempted receipt, its hash will change, causing a cache miss and forcing a full redaction check via `scan_text_for_secrets(content, label)` (line 1862).
+40:   - The parser `_parse_at_rest_exemptions_text` (lines 1762–1810) reads strictly the three fields (`path`, `sha256`, and `reason`) and gracefully ignores comments and blank lines without pulling in any external `yaml` dependency, maintaining the module's lightweight standard library dependency structure.
+41:   - A missing registry is safely caught and returns `{}` in `load_at_rest_exemptions` (line 1831–1833), ensuring the verifier falls back to standard strict scanning without runtime crashes.
+44:   - The negative fixture [<redacted>](file:<redacted>) verified:
+48:     - Direct `scan_text_for_secrets` calls and unregistered paths (lines 124–135) ignore the registry and flag content.
+49:     - Missing registry handling resolves to an empty dict and standard scanning behavior (lines 137–145).
+56:Approve
+--- glm-peer ---
+10:# D.2 code — G1 delta re-review (round 2) — V2-RP-4 at-rest exemption
+14:| G1-1 | route_redaction | info | sole registry consumer; capture/persist call base scanner directly |
+15:| G1-2 | route_redaction | info | key is (path, content-sha256) tuple; any byte edit yields new hash |
+16:| G1-3 | the exemptions registry | info | exact tuple equality; 9 pinned entries; no glob/prefix/hash-only fallback |
+17:| G1-4 | route_redaction | info | scan_text_for_secrets byte-unchanged; G1 purely additive |
+18:| G1-5 | the at-rest fixture | info | flags non-exempt path, edited-exempt content, capture-time wrong-path |
+20:| G1-7 | the at-rest fixture | info | missing-registry tolerated; loads {} and content still flagged |
+26:Approve
+
+codex
+---
+phase: D.5
+role: verifier
+family: codex
+deliverable_id: v2-wave2-rp4
+status: completed
+---
+
+# D.5 Verifier — G1 delta (RP-4 at-rest redaction exemption)
+
+| Check | Evidence (qualitative — NO hashes/paths) | Result |
+|---|---|---|
+| Arbiters green over the fix | Direct lifecycle run did not reach `strict_p3_review_complete`; it stayed pending because D.5 verifier receipts are still absent. D.6 structural rows passed, but strict-P3 delegation failed for the same lifecycle reason. | Not satisfied |
+| G1 negative fixture fail-closes | At-rest fixture passed: non-exempt path flags, edited exempt content flags, and capture-time scanning ignores the registry. | Satisfied |
+| Credential-free verify-all | Full suite was clean except the expected operator-local Neuralwatt live probe. No route-redaction violations remained in the historical bundle sweep. | Satisfied |
+| D.2 delta board | The three active D.2 G1 artifacts all conclude Approve. They confirm at-rest-only scope, void-on-edit behavior, exact nine-file pinning, and byte-unchanged `scan_text_for_secrets`. | Satisfied |
+
+## Verdict
+
+Request changes
+
+The G1 delta itself is sound on the narrow evidence: the exemption is at-rest-only, hash-pinned, void on edit, and does not weaken capture-time detection. The blocker is certification state, not G1 mechanics: strict-P3 is not re-certified until the pending D.5 verifier receipts are present and the lifecycle/D.6 arbiters turn green.
+tokens used
+184,980

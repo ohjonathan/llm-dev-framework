@@ -90,13 +90,77 @@ deferral. Recorded as a **tracked follow-up (should-fix)**, not an open blocker.
 - **Scope lock intact.** Only `route_redaction.py` + `cli-probe.sh` + fixtures + manifest touched
   (manifest `allowed_paths`); both `forbidden_paths` byte-unchanged.
 
+## G1 delta re-review round (D.4 → D.2/D.5)
+
+After the original D.2/D.5 board landed, a merge-gating defect surfaced on the **integration tree**
+and was fixed in-slice at D.4. A fresh 3-family delta board re-reviewed the G1-fixed code; this
+section records the G1 fix, the delta-board outcome, and the resulting Finding-B disposition update.
+
+**G1 = the hash-pinned, at-rest-only redaction exemption.** T2's hardened KV-literal / comment-key
+scanner (`route_redaction.scan_text_for_secrets`) is correct at capture time, but on the integration
+tree the committed-artifact RE-SCAN in `verify-family-dispatch.sh` retroactively FAILED
+`verify-family-dispatch` on **FOUR historical GLM bundles** —
+`eh-1-route-trust-pins-D.2-glm-peer` (merged via **PR #142**, on origin/main) plus the Wave-1 trio
+`v2-wave1-RP4` **B.1 / D.2 / D.5** glm bundles. The flagged bytes are *illustrative fake secrets*
+(`#api_key: <lit>`, `token: <lit>`, `api-key: <lit>`) baked into historical GLM review prose /
+stderr sidecars that validated clean before the hardening. That retroactive failure breached runbook
+**§8** ("existing receipts validate unchanged") and **§11** (grandfathered historical receipts), and
+editing those receipts to satisfy the new scanner is a **§2 hard stop** (no restamping).
+
+The fix (`manifest/redaction-at-rest-exemptions.yaml` + `route_redaction.scan_committed_artifact`,
+wired ONLY into verify-family-dispatch's two committed-file re-scan sites) restores §8/§11 **without
+modifying any historical receipt**: the registry pins each of the **9** flagged files read-only by
+exact `(path, sha256)`, and the exemption is **void on edit** (any byte change → different sha →
+scanned in full). `scan_text_for_secrets` is byte-unchanged; capture-time, cache, and run-state
+persist paths never consult the registry, so a new secret is caught exactly as before.
+
+**Delta board outcome.**
+
+| Phase | codex | gemini | glm | Result |
+|---|---|---|---|---|
+| D.2 delta (code) | Approve (adversarial) | Approve (alignment) | Approve (peer) | 3-family cert PASS |
+| D.5 delta (verify) | Request changes² (verifier) | Approve (verifier) | Approve (verifier) | Resolved → `strict_p3_review_complete` |
+
+- **D.2 delta — 3-family Approve.** codex verified at-rest-only scope (confined to
+  `scan_committed_artifact`, wired into the two re-scan sites only), void-on-edit, exact `(path,
+  sha256)` matching with no path/sha fallback, the 9 registry entries, `scan_text_for_secrets`
+  byte-unchanged, and no receipt-inventory edits.
+- **D.5 delta — gemini + glm Approve; codex "Request changes" ADJUDICATED as resolved.** codex's
+  verifier verdict was **Request changes**, but its ONLY "Not satisfied" row was a *mid-D.5
+  sequencing observation* — "lifecycle stayed pending because D.5 verifier receipts are still absent"
+  — i.e. the arbiters were not yet green because the D.5 board it was itself part of had not finished
+  landing its receipts. Every SUBSTANTIVE check was **Satisfied**: G1 is at-rest-only + void-on-edit +
+  does not weaken capture-time detection; the negative fixture fail-closes; credential-free verify-all
+  is clean bar the operator-local live-probe; and the D.2 delta board is all-Approve. That sequencing
+  state is now **RESOLVED**: with all three D.5 receipts present,
+  `verify-lifecycle.sh manifest/v2-wave2-RP4.yaml --mode strict-p3` returns
+  `status=strict_p3_review_complete` (exit 0, re-confirmed this round). It is **not** a code-fix
+  blocker.
+
+**Finding-B disposition update.** Finding B (the T2-hardened scanner retroactively failing
+`verify-family-dispatch` on the four historical GLM bundles, breaching §8/§11) was previously carried
+as an **accepted exemption / tooling follow-up**. It is now **FIXED in-slice via the G1 hash-pinned
+at-rest exemption; §8/§11 restored; the 3 negative fixtures prove at-rest-only + void-on-edit +
+capture-time-ignores-registry.**
+
 ## Preserved blockers
 
 **None.** The five codex findings are CLOSED (fixed + regression-pinned in-wave, not re-raised).
 D2-CODEX-RP4-002 is an ACCEPTED should-fix residual (visible obfuscation, unbounded class,
-cross-family Approve + operator sign-off) — a tracked follow-up, not a merge blocker. No blocker
-carries forward to D.4.
+cross-family Approve + operator sign-off) — a tracked follow-up, not a merge blocker. Finding B is
+FIXED in-slice by the G1 at-rest exemption (§8/§11 restored, no historical receipt modified). No
+blocker carries forward to D.4.
 
 ## Verdict
 
-Approve
+Approve³
+
+² codex's D.5 delta verdict reads **Request changes**, but — mirroring the codex-D.2 footnote above —
+its sole "Not satisfied" row is a mid-D.5 *sequencing* artifact ("lifecycle stayed pending because
+D.5 verifier receipts are still absent"), not a G1 code finding; every substantive check was
+Satisfied. RESOLVED once the three D.5 receipts landed:
+`verify-lifecycle.sh --mode strict-p3` = `strict_p3_review_complete` (exit 0). Not a merge blocker.
+
+³ Verdict **Approve** stands over the G1-fixed code: D.2 delta 3-family Approve; D.5 delta gemini +
+glm Approve with codex's Request-changes adjudicated (footnote ²) as a resolved sequencing note.
+Preserved blockers: None.
