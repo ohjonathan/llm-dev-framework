@@ -472,6 +472,14 @@ VERDICT
         echo "500 internal error from upstream: SQLiteError: database is locked" >&2
         exit 1
         ;;
+      server-5xx-migrations-body)
+        # Negative control for D2-CX-008: generic migration PROSE in an
+        # UPSTREAM 5xx body must stay server-5xx — only the camelCase
+        # exit-code enum names (databaseMigrations/localMigrations) and the
+        # bun:sqlite module tag are process-local.
+        echo "500 internal error: failed to run database migrations" >&2
+        exit 1
+        ;;
       timeout)
         echo "request timed out after deadline exceeded" >&2
         exit 1
@@ -2396,6 +2404,14 @@ def main() -> int:
             tmp_root,
             stub,
             "server-5xx-sqliteerror-body",
+            1,
+            "server-5xx",
+        )
+        run_wrapper_case(
+            failures,
+            tmp_root,
+            stub,
+            "server-5xx-migrations-body",
             1,
             "server-5xx",
         )

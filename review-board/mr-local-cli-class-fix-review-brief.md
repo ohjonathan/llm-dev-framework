@@ -76,17 +76,15 @@ history: default data dir FAIL server-5xx, fresh XDG_DATA_HOME PASS).
 2. `scripts/dispatch-family-review.sh` (classifier heredoc + case allowlist)
    - New failure class `local-cli-error`, checked FIRST, before every HTTP-status pattern:
 
-         if re.search(
-             r"(bun:sqlite|databasemigrations|localmigrations"
-             r"|failed to run database migrations)",
-             text,
-         ):
+         if re.search(r"(bun:sqlite|databasemigrations|localmigrations)", text):
              print("local-cli-error")
 
      Ordering rationale: the local failure's stderr contains "server error" wording, and local
      stack dumps carry line/byte offsets that can collide with the numeric 4xx/5xx patterns.
-     Fix rounds (D2-CX-001, D2-CX-005): only STRONG process-local markers qualify — the bun
-     sqlite module tag and the OpenCode migration exit-code enum names. Bare SQL phrases (no
+     Fix rounds (D2-CX-001, D2-CX-005, D2-CX-008): only STRONG process-local markers qualify —
+     the bun sqlite module tag and the OpenCode migration exit-code enum names (camelCase
+     lowercased, no spaces — prose cannot match them). Generic migration prose ("failed to run
+     database migrations") was also dropped as upstream-plausible. Bare SQL phrases (no
      such column/table, database is locked/malformed) and even a standalone SQLiteError class
      name were dropped because they can appear in genuine UPSTREAM error bodies ("co-occurrence
      with a strong marker" reduces to the strong-marker-only regex). Recall is preserved: the
@@ -101,9 +99,9 @@ history: default data dir FAIL server-5xx, fresh XDG_DATA_HOME PASS).
    captured signature (sqlite line on stdout, UnknownError JSON with "Unexpected server error" on
    stderr — deliberately carrying the server-5xx-looking wording so the case pins precedence), and
    `local-cli-error` added to all three wrapper failure-class matrices (zai-glm, neuralwatt-glm,
-   neuralwatt-qwen). Fix rounds (D2-CX-001, D2-CX-005): plus two negative-control stub cases —
-   an upstream 500 body containing bare SQL phrases, and an upstream 500 body leaking a
-   standalone SQLiteError class name, must both classify server-5xx, not local-cli-error; the
+   neuralwatt-qwen). Fix rounds (D2-CX-001, D2-CX-005, D2-CX-008): plus three negative-control stub cases —
+   upstream 500 bodies containing bare SQL phrases, a standalone SQLiteError class name, or
+   generic migration prose must all classify server-5xx, not local-cli-error; the
    local stub case carries a bun:sqlite stack frame for fidelity with the real capture.
 5. `templates/02-phase-dispatch-handoff.md` — taxonomy list gains `local-cli-error` plus two
    sentences defining it and its precedence. Fix round (D2-CX-002): the S4a advisory tuple and the

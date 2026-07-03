@@ -36,15 +36,18 @@ verify-all on an advisory-only leg; (2) a corrupt local opencode data dir was cl
   between two 16-model listings moments apart. Therefore the catalog preflight fails open
   (unreachable/garbage → dispatch normally) and absence only ever SKIPs an advisory leg; the
   attested leg never consults it.
-- **`local-cli-error` classifies on unambiguous local signatures only** (SQLiteError, bun:sqlite,
-  databaseMigrations/localMigrations, database is locked/malformed, no such column/table), checked
-  BEFORE every HTTP-status pattern: the reproduced failure carries "Unexpected server error" from
-  the LOCAL opencode server plus stack offsets that can collide with numeric 4xx/5xx patterns. A
-  bare "Unexpected server error" without a local signature intentionally stays `server-5xx`
+- **`local-cli-error` classifies on STRONG process-local markers only** (final state after the
+  board's tightening rounds: bun:sqlite, databaseMigrations/localMigrations), checked BEFORE every HTTP-status pattern: the reproduced failure
+  carries "Unexpected server error" from the LOCAL opencode server plus stack offsets that can
+  collide with numeric 4xx/5xx patterns. Bare SQL phrases and even a standalone SQLiteError class
+  name and generic migration prose stay with their upstream classes (they can appear in genuine
+  upstream error bodies), and a
+  bare "Unexpected server error" without a local marker intentionally stays `server-5xx`
   (ambiguous wrapper shape). Added in lockstep to the wrapper classifier + shell allowlist,
   verifier `OPENCODE_FAILURE_CLASSES`, the probe (with a fresh-XDG_DATA_HOME hint on the attested
-  leg), three fixture stub matrices (the stub case carries the 5xx-looking wording to pin
-  precedence), and Template 02 prose.
+  leg), three fixture stub matrices (the local stub carries the 5xx-looking wording AND a
+  bun:sqlite frame to pin precedence; three negative controls pin SQL-ish upstream 500 bodies as
+  server-5xx), and Template 02 prose.
 - **bash 3.2 heredoc hazard re-confirmed:** an apostrophe inside the classifier heredoc (which
   sits inside command substitution) breaks the whole script parse on macOS bash 3.2 — the new
   comment block is written apostrophe-free (same class as the wrapper's existing R-17/R-24
@@ -160,6 +163,17 @@ Round 6 (on the D2-CX-006 fix commit):
 
 Fix round 6 (D2-CX-007): Request construction moved inside the try; malformed base URLs fail
 open; unit-checked on both codex repros.
+
+Round 7 (on the D2-CX-007 fix commit):
+
+- codex adversarial: **Request changes** — confirmed D2-CX-007 landed, then raised D2-CX-008:
+  the generic prose phrase "failed to run database migrations" remained in the local regex and
+  could appear in a genuine upstream 5xx body.
+
+Fix round 7 (D2-CX-008): the phrase is dropped — the local set converges to exactly bun:sqlite
++ the camelCase migration exit-code enum names (prose cannot match them); third negative
+control pins an upstream 500 with migration prose as server-5xx. Re-validated on the captured
+dump (still local-cli-error) and all upstream controls.
 
 - codex adversarial (final): (verdict pending)
 

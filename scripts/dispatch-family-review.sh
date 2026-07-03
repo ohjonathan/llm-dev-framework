@@ -4294,19 +4294,17 @@ text = (read(stdout_path) + "\n" + read(stderr_path)).lower()
 # carries line/byte offsets that can collide with the numeric HTTP
 # patterns, so local signatures must win over every HTTP-status class.
 # Only STRONG process-local markers qualify: the bun sqlite module tag
-# and the OpenCode migration exit-code enum names. Bare SQL phrases
-# ("database is locked", "no such table") and even a standalone
-# SQLiteError class name can legitimately appear in a genuine UPSTREAM
-# error body and must keep their upstream classification (D2-CX-001,
-# D2-CX-005). Every observed local fault carries at least one strong
-# marker alongside the generic SQLite text (bun:sqlite stack frames and
-# the databaseMigrations/localMigrations exit codes in the captured
+# and the OpenCode migration exit-code enum names (camelCase lowercased,
+# no spaces — a prose phrase cannot match them). Bare SQL phrases
+# ("database is locked", "no such table"), a standalone SQLiteError
+# class name, and generic migration prose ("failed to run database
+# migrations") can all legitimately appear in a genuine UPSTREAM error
+# body and must keep their upstream classification (D2-CX-001,
+# D2-CX-005, D2-CX-008). Every observed local fault carries at least
+# one strong marker alongside the generic text (bun:sqlite stack frames
+# and the databaseMigrations/localMigrations exit codes in the captured
 # corrupt-data-dir dump), so recall is preserved.
-if re.search(
-    r"(bun:sqlite|databasemigrations|localmigrations"
-    r"|failed to run database migrations)",
-    text,
-):
+if re.search(r"(bun:sqlite|databasemigrations|localmigrations)", text):
     print("local-cli-error")
 elif re.search(r"\b(429|rate.?limit|too many requests|quota.?exceeded|resource_exhausted)\b", text):
     print("rate-limit-429")
