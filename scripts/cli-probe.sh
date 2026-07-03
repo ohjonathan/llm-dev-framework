@@ -331,14 +331,40 @@ run_with_timeout() {
         # flow straight to the caller's `$(...)` capture. A fast, orphan-free
         # probe sees an already-empty group, so the sweep is a cheap no-op and
         # its true exit status/output are returned unchanged.
-        setsid "$_PROBE_TIMEOUT_KIND" -k "${_grace}" -s TERM "$_secs" "$@" &
-        local _leader=$!   # setsid leader: pgid == this pid
+        # D2-CODEX-004 FIX: make the PROBED COMMAND ITSELF the new process-group
+        # leader (`setsid "$@"`), NOT `timeout`. Some `timeout` implementations
+        # place the monitored command in a SEPARATE process group, so a group
+        # sweep of `timeout`'s pgid would miss the command's orphans. With the
+        # command as the leader, EVERY descendant shares `-$_leader`, and a shell
+        # watchdog enforces the deadline (TERM -> grace -> KILL of the whole
+        # group) with NO dependency on any `timeout` binary's child-grouping.
+        # (Script context has job control OFF, so the backgrounded `setsid` execs
+        # and `$!` IS the new session leader whose pgid == its pid.)
+        local _tmo_marker
+        _tmo_marker="$(mktemp 2>/dev/null || echo "/tmp/cliprobe-tmo-$$")"
+        rm -f "$_tmo_marker" 2>/dev/null || true
+        setsid "$@" &
+        local _leader=$!
+        (
+          sleep "$_secs"
+          : > "$_tmo_marker" 2>/dev/null || true       # mark: deadline reached
+          kill -TERM -- "-${_leader}" 2>/dev/null || true
+          sleep "${_grace}"
+          kill -KILL -- "-${_leader}" 2>/dev/null || true
+        ) &
+        local _watchdog=$!
         local _status=0
         wait "$_leader" || _status=$?
-        # Sweep the whole group so an orphan holding the pipe cannot survive.
-        # `kill -0 -pgid` is true while ANY member is alive; escalate to KILL
-        # after a bounded grace. Redirect errors: an already-empty group is the
-        # normal fast-path and must not print noise or change the exit status.
+        # Command settled: stop the watchdog if it is still counting down.
+        kill "$_watchdog" 2>/dev/null || true
+        wait "$_watchdog" 2>/dev/null || true
+        # If the deadline fired, report the `timeout`-compatible 124 convention.
+        if [[ -f "$_tmo_marker" ]]; then _status=124; fi
+        rm -f "$_tmo_marker" 2>/dev/null || true
+        # Final sweep: no orphan in the leader's group may outlive the probe
+        # holding the captured pipe. `kill -0 -pgid` is true while ANY member is
+        # alive; escalate TERM -> bounded grace -> KILL. Redirect errors: an
+        # already-empty group is the fast-path and must not print noise.
         if kill -0 -- "-${_leader}" 2>/dev/null; then
           kill -TERM -- "-${_leader}" 2>/dev/null || true
           local _i

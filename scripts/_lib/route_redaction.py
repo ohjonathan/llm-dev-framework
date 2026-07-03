@@ -96,15 +96,23 @@ _ZERO_WIDTH_CHARS = frozenset(
 # Default_Ignorable_Code_Point property (CGJ, Hangul/halfwidth fillers, Khmer
 # inherent vowels, Mongolian free variation selectors, variation selectors 1-16).
 # Stripping them is ADDITIVE: it can only reveal a hidden secret, never mask one.
+# The COMPLETE non-`Cf` membership of the Unicode Default_Ignorable_Code_Point
+# property (the `Cf` members are already stripped by the category check below), so
+# NO invisible/default-ignorable splice — assigned OR reserved — can survive
+# de-obfuscation (D2-CODEX-001 + D2-CODEX-003: the supplemental variation-selector
+# range U+E0100..U+E01EF, and the whole plane-14 tag block, were the gaps).
 _DEFAULT_IGNORABLE_EXTRA = frozenset(
     chr(c) for c in (
         0x034F,                          # COMBINING GRAPHEME JOINER (Mn)
         0x115F, 0x1160,                  # Hangul choseong/jungseong filler (Lo)
         0x17B4, 0x17B5,                  # Khmer inherent vowels AQ/AA (Mn)
         0x180B, 0x180C, 0x180D,          # Mongolian free variation selectors (Mn)
+        0x2065,                          # reserved default-ignorable
         0x3164,                          # Hangul filler (Lo)
         0xFFA0,                          # halfwidth Hangul filler (Lo)
         *range(0xFE00, 0xFE10),          # variation selectors 1-16 (Mn)
+        *range(0xFFF0, 0xFFF9),          # reserved default-ignorable
+        *range(0xE0000, 0xE1000),        # plane-14: tags + var-selectors 17-256 + reserved (all DI)
     )
 )
 
