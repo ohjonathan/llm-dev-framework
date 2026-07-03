@@ -24,6 +24,7 @@ scope:
   - docs/logs/2026-07-03_i143-route-attestation-sha-shape-binding-fix-stric.md
   - docs/logs/2026-07-03_eh-2-re-ratification-board-certified.md
   - docs/logs/2026-07-03_eh-2-reratification-review-feedback.md
+  - docs/logs/2026-07-03_eh-2-reratification-merge-authorization.md
   - manifest/eh-2-route-attestation-pins-reratification.yaml
   - docs/retros/eh-2-route-attestation-pins-reratification-retro.md
   - docs/v2/handoffs/2026-07-03_eh-2-reratification-closure-proposal.md
@@ -171,6 +172,9 @@ references:
 - path: docs/logs/2026-07-03_eh-2-reratification-review-feedback.md
   version: current-branch
   relevance: Archives PR feedback remediation and verification reruns after Gemini/GLM review.
+- path: docs/logs/2026-07-03_eh-2-reratification-merge-authorization.md
+  version: current-branch
+  relevance: Archives user merge authorization and cleanup plan for PR #154.
 sibling_deliverable_ids: []
 review_rounds: []
 self_review_caveats: []
