@@ -322,30 +322,38 @@ report: `docs/v2/handoffs/2026-06-27_wave-1-closure-report.md`.
 - **Merge:** surfaced for user authorization; **authorized and merged 2026-06-27
   as PR #118 (`e2e57e05`)** — never auto-merged.
 
-## Wave 2 — Capability Cache Write-Path + Hygiene (ready to launch)
+## Wave 2 — Capability Cache Write-Path + Hygiene (COMPLETE — awaiting merge authorization)
 
 Canonical runbook: `docs/v2/orchestrator-prompts/wave-2-cache-hygiene.md`. The
 per-wave Orchestrator records verdicts + merge SHAs in these rows (runbook §8
-done-criteria). Hard prerequisites (runbook §0) — Wave-1 merge and the W0-L1/L2
-re-adjudication — are **cleared**; GLM health + fresh worktrees are verified at
-launch. **Backlog issues #121–#126 are registered above and are NOT Wave-2
-scope** (picking any up is a `scope-violation` halt).
+done-criteria). All three teams are **COMPLETE**; verdicts + PR refs are recorded
+below and the slice PRs are **awaiting merge authorization** (never auto-merged).
+Hard prerequisites (runbook §0) — Wave-1 merge and the W0-L1/L2 re-adjudication —
+were **cleared**; GLM health + fresh worktrees were verified at launch. **Backlog
+issues #121–#126 are registered above and were NOT Wave-2 scope** (picking any up
+is a `scope-violation` halt).
 
 | Team | Slice | Scope | Board | Verdict | Merge SHA |
 |---|---|---|---|---|---|
-| T1 | `V2-RP-2` cache write-path | Persist W0-L3-conformant records into the C1 store via the supported API; fingerprint/expiry honored (the **Q10 cache-side expiry decision is made at T1's B.1 board and recorded here**); cache read-back for recommendations; SC-2/SC-9 re-asserted on the durable cache. Validation folds in **EH-4** (`docs/trackers/engineering-health.md`): `run_state_store.py` gate-edge pins (JCS preimage edges, CAS sequence conflicts, event-type-matrix negatives) + the raw-connect closure pin, and the `run_state_store.py` I/O-hardening share of **EH-8**. | D (B.1+D.2+D.5) | — | — |
-| T2 | `V2-RP-4` cache/run-state hygiene | Extend redaction/secret-hygiene to the capability cache and run-state snapshots; no raw secrets or secret-bearing endpoints persisted; C1 integrity gates unweakened. Validation folds in **EH-3** (`docs/trackers/engineering-health.md`): `route_redaction.py` depth-audit gap pins (entropy scoring, decode branches, URL-query scanning, endpoint-origin logic, adversarial false negatives). | A + D (B.1+D.2+D.5) | — | — |
-| T3 | `V2-I94` template-only | Handoff template: sibling-object hardening register + Phase-C refinement section; `check-handoff.sh` enforcement. Route-state carryover stays Wave 3. | light | — | — |
+| T1 | `V2-RP-2` cache write-path | Persist W0-L3-conformant records into the C1 store via the supported API; fingerprint/expiry honored (the **Q10 cache-side expiry decision is made at T1's B.1 board and recorded here**); cache read-back for recommendations; SC-2/SC-9 re-asserted on the durable cache. Validation folds in **EH-4** (`docs/trackers/engineering-health.md`): `run_state_store.py` gate-edge pins (JCS preimage edges, CAS sequence conflicts, event-type-matrix negatives) + the raw-connect closure pin, and the `run_state_store.py` I/O-hardening share of **EH-8**. | D (B.1+D.2+D.5) | **Approve** — strict-P3 CERTIFIED (B.1+D.2+D.5, 3-family; D.6 PASSED). **Q10 decision: read-time invalidation, append-only, no delete/restamp** (miss on now≥body.expiry OR registry-fingerprint drift; freshness by supersession). codex B.1 found RP2-B1-01 (restamp bypass) + RP2-B1-CX-01 (missing W0-L3 shape gate) → both fixed with regressions → codex re-review Approve. | PR #144 (branch @ 7d6478cd) — awaiting merge authorization |
+| T2 | `V2-RP-4` cache/run-state hygiene | Extend redaction/secret-hygiene to the capability cache and run-state snapshots; no raw secrets or secret-bearing endpoints persisted; C1 integrity gates unweakened. Validation folds in **EH-3** (`docs/trackers/engineering-health.md`): `route_redaction.py` depth-audit gap pins (entropy scoring, decode branches, URL-query scanning, endpoint-origin logic, adversarial false negatives). | A + D (B.1+D.2+D.5) | **Approve** — strict-P3 CERTIFIED (Boards A+D, B.1+D.2+D.5; D.6 PASSED). codex D.2 found 5 findings (D2-CODEX-001/002/003/004 + RP4-001) → all fixed with regressions. D2-CODEX-RP4-002 (visible combining-mark splice) = accepted should-fix (cross-family + operator sign-off). Finding B (T2 hardening flags illustrative #api_key: fakes in 3 historical Wave-1 RP4 GLM review artifacts) = accepted redaction exemption; historical receipts not modified. | PR #145 (branch @ cc5f6235) — awaiting merge authorization |
+| T3 | `V2-I94` template-only | Handoff template: sibling-object hardening register + Phase-C refinement section; `check-handoff.sh` enforcement. Route-state carryover stays Wave 3. | light | **Approve** — light review + D.6 PASSED. #94 sibling-object-hardening register + Phase-C refinement section in templates/02; check-handoff.sh Check E enforcement; 9 placeholder tokens registered in tokens.md. | PR #146 (branch @ 589f52ab) — awaiting merge authorization |
 
 Residual rows (Wave-1 should-fixes; fold into the owning slice, each with its
 negative fixture):
 
 | Residual | Owner | Verdict | Merge SHA |
 |---|---|---|---|
-| RP-4 `#api_key:` no-space comment-key + zero-width variant | T2 | — | — |
-| `cli-probe.sh` GNU-timeout process-group-blind fallback | T2 or micro-fix (`cli-probe.sh` scope-add owner) | — | — |
-| I91 multi-line shell-string / JS-template-literal tokenization | I91 follow-up (verifier-behavior review) | — | — |
-| C1 raw-`sqlite3.connect` bypass | **deferred hardening** — spine off-limits until C3; guarded by the `V2-I125` convention; any clean non-spine mitigation routes through the Meta Orchestrator | — | — |
+| RP-4 `#api_key:` no-space comment-key + zero-width variant | T2 | **done (T2, PR #145)** | PR #145 |
+| `cli-probe.sh` GNU-timeout process-group-blind fallback | T2 or micro-fix (`cli-probe.sh` scope-add owner) | **done (T2, PR #145 — setsid command-as-PGID-leader + watchdog)** | PR #145 |
+| I91 multi-line shell-string / JS-template-literal tokenization | I91 follow-up (verifier-behavior review) | **deferred (tracked follow-up)** | — |
+| C1 raw-`sqlite3.connect` bypass | **deferred hardening** — spine off-limits until C3; guarded by the `V2-I125` convention; any clean non-spine mitigation routes through the Meta Orchestrator | **deferred (documented; #125 guard; route via Meta Orchestrator)** | — |
+
+**verify-all posture:** the deterministic slice subset is GREEN. The overall red is
+2 attributed non-slice legs — the accepted Wave-1-artifact exemption (finding B:
+illustrative `#api_key:` fakes in 3 historical Wave-1 RP4 GLM review artifacts, not
+modified) and the neuralwatt live-probe local-cli-error (advisory; fresh
+`XDG_DATA_HOME`).
 
 ## Deferred-spec register (S1–S5)
 
