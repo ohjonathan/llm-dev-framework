@@ -1,0 +1,28 @@
+manifest_version: "1.14.0"
+authoring_session_family: claude
+meta_orchestrator_family: claude
+deliverable_author_family: claude
+artifact_root: review-board
+strict_p3_claim: false
+review_board_classification:
+  mode: wave2_i94_d2_light_review
+  strict_p3_capable_evidence: false
+  strict_p3_certified: false
+  merge_authority: recommendation_only
+  rationale: "Light (template-only) code review for v2-wave2-i94 handoff-template change; single non-author codex peer + D.6 (route-state carryover is Wave 3, out of scope)."
+dispatches:
+- dispatch_id: v2-wave2-I94-D.2-codex-peer
+  family: codex
+  role: peer
+  review_mode: code-review
+  expected_provider: codex
+  expected_cli: codex
+  expected_model: auto
+  expected_artifact: review-board/v2-wave2-I94-D.2-codex-peer.md
+  prompt_path: review-board/.prompts/v2-wave2-I94-D.2-codex-peer.prompt.md
+  evidence_cap: direct-run
+  dispatch_method: external-cli
+  fallback_models: []
+  scope: "Light peer review of the #94 handoff-template change (sibling-object hardening register + Phase-C refinement section in templates/02-phase-dispatch-handoff.md) + scripts/check-handoff.sh Check E enforcement + the enforcement fixture. Route-state carryover is Wave 3 (out of scope)."
+  status: pending
+deliverable_id: v2-wave2-i94
