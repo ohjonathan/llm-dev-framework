@@ -4,7 +4,7 @@ deliverable_id: v2-wave3-s2-dispatch-failure-spec
 role: spec-author
 family: anthropic
 version: 1.0
-status: draft-for-review
+status: draft
 ---
 
 # Spec v1.0 — v2-wave3-s2-dispatch-failure-spec
