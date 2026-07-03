@@ -6,11 +6,26 @@ reached a sound conclusion and that the deliverable certifies — NOT a fresh fu
 
 OUTPUT DISCIPLINE (failure = rejected):
 - Your FIRST output character MUST be `-` (start of the YAML frontmatter). NO prose preamble, NO
+- Read the files SILENTLY. Do NOT emit ANY narration of your process — no "Let me read…", no "Based
+  on my audit…", no plan, no step commentary, no "here is my verdict" lead-in. Any such text appearing
+  BEFORE the opening `---` frontmatter fence makes the artifact shape-invalid and the dispatch FAILS.
+  Your ENTIRE visible reply IS the verdict document; it begins at the `-` of `---`.
   "I'll read…", NO "Here is my verdict", NO ``` code fence anywhere. The reply IS the document.
+- The frontmatter is TWO `---` lines: one BEFORE the keys and one AFTER (a line that is exactly
+  `---`), THEN a blank line, THEN the `# ` H1. NEVER omit the CLOSING `---` fence — an unclosed
+  frontmatter is shape-invalid and the dispatch FAILS.
 - Do NOT run shell commands. Verify by READING only. (Running the verifier script names a high-entropy
   fixture filename in the transcript that trips the attested-route redaction scanner.)
 - REDACTION SAFETY: do NOT paste any git SHA, sha256 hash, full fixture path/filename, or any other
   unbroken token ≥40 chars. Report results QUALITATIVELY ("the frozen schema diff is empty", "the
+- CONCRETE: a fixture filename WITH a line range (e.g. `some-cache-fixture.py:120-140`) is itself a
+  >=40-char token and REJECTS the artifact. Cite files by a SHORT bare name only ("the expiry
+  fixture", "capability_cache", "route_redaction"), never name+extension+line-range or a full path.
+- BREVITY IS MANDATORY: keep the ENTIRE artifact SHORT. Each check-table Evidence cell is ONE short
+  phrase (≤12 words) — NEVER a paragraph, NEVER a long slash-joined list like `a/b/c/d/e`. The
+  `## Verdict` heading and its bare verdict word come LAST and are MANDATORY; if you write long prose
+  you will run out of room and OMIT the verdict → the dispatch FAILS. Write a terse ≤5-row table, then
+  immediately the `## Verdict` heading and the bare word.
   capability verifier passes green", "the five negative fixtures fail-closed"). Keep prose
   normal-width.
 

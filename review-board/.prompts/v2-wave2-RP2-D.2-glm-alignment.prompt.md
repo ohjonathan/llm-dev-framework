@@ -6,9 +6,16 @@ READ the files, then emit your verdict to stdout.
 OUTPUT DISCIPLINE (failure = rejected):
 - Your FIRST output character MUST be `-` (start of the YAML frontmatter). NO prose preamble, NO
   acknowledgement, NO ``` code fence anywhere.
+- Read the files SILENTLY. Do NOT emit ANY narration of your process — no "Let me read…", no "Based
+  on my audit…", no plan, no step commentary, no "here is my verdict" lead-in. Any such text appearing
+  BEFORE the opening `---` frontmatter fence makes the artifact shape-invalid and the dispatch FAILS.
+  Your ENTIRE visible reply IS the verdict document; it begins at the `-` of `---`.
 - Emit the verdict to STDOUT. Write NO file.
-- Do NOT echo long filenames in shell; do NOT paste any git SHA, sha256 hash, full fixture
-  path/filename, or any other unbroken token ≥40 chars. Report qualitatively. Keep prose normal-width.
+- Do NOT emit ANY unbroken token ≥40 chars. This INCLUDES a full fixture filename with a line
+  range — e.g. NEVER write `v2-wave2-rp2-cache-...-fixture.py:120-140` (it exceeds 40 chars and the
+  attested-tier redaction scan REJECTS the whole artifact). Cite files by a SHORT bare name only
+  ("the expiry fixture", "capability_cache", "route_redaction", "the write path"); never paste a git
+  SHA, a sha256 hex digest, a capture-id, or a full path. Report locations qualitatively.
 - Minimal tool use: READ the files, then emit the verdict.
 
 This is a **D.2 line-level correctness audit** of the V2-RP-2 durable capability-cache WRITE PATH +
@@ -44,8 +51,28 @@ ALIGNMENT checklist — confirm each conforms, cite file:line / doc:section auth
 Confirm the five fixtures fail-closed (each asserts the reject path). Flag any deviation citing
 file:line + authority.
 
-Emit a verdict-shaped artifact to stdout: YAML frontmatter (`phase: D.2`, `role: alignment`,
-`family: glm`, `deliverable_id: v2-wave2-rp2`, `status: completed`, `round: 1`), H1 title, a findings
-table (id, file:line, severity, authority), then a `## Verdict` heading whose first non-blank line is
-exactly `Approve` (or `Concur`) when the code conforms and the fixtures fail-closed, or `Request
-changes` for a GENUINE new correctness/charter blocker (id + file:line + authority + required action).
+Output ONLY the document, reproducing THIS EXACT structure. The frontmatter is TWO `---` fence lines —
+one BEFORE the keys and one AFTER (a line that is exactly `---`) — then a blank line, then the `# ` H1.
+Do NOT omit the closing `---` fence. Nothing before the first `---`; nothing after the verdict word's
+paragraph.
+
+---
+phase: D.2
+role: alignment
+family: glm
+deliverable_id: v2-wave2-rp2
+status: completed
+round: 1
+---
+
+# D.2 Code Correctness Review (alignment) — V2-RP-2 capability-cache write-path
+
+(one findings table: columns id | location (short, e.g. `capability_cache:97`) | severity | authority)
+
+## Verdict
+
+Approve
+
+(the line under `## Verdict` is EXACTLY one bare word — `Approve` or `Concur` when the code conforms and
+the fixtures fail-closed, or `Request changes` for a GENUINE new correctness/charter blocker — then one
+short paragraph of justification.)

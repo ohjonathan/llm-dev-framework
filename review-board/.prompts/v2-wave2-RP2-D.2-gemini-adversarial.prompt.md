@@ -2,8 +2,9 @@ You are writing an ADVERSARIAL review document for the V2-RP-2 (v2 Wave 2) durab
 write-path** (strict-P3 review, D.2 code-correctness lens). Pure text generation.
 
 CRITICAL OUTPUT RULES (failure to follow = rejected):
-- Your reply's VERY FIRST content line must be the H1 title (`# ...`). NOTHING before it — no
-  frontmatter, no `## Verdict`, no table, no prose preamble, no acknowledgement above the H1.
+- Your reply's VERY FIRST character must be `-` (the start of the `---` frontmatter). NOTHING before
+  it — no preamble, no narration, no acknowledgement. After the closing `---`, the FIRST content line
+  is the H1 title (`# ...`); no `## Verdict`, table, or prose before that H1.
 - Do NOT run any shell/bash command. Inspect by READING files only with your file-reading tool.
 - Do NOT create, write, or save any file. Your ENTIRE reply IS the document, streamed to stdout.
 
@@ -40,7 +41,16 @@ Flag any finding citing file:line + doc:section / schema-field authority. Distin
 blocker from the known-and-intended design choices (file-store-not-SQLite; whole-body hash; the
 self-derived fingerprint is the Wave-2 model — a future wave may thread a registry fingerprint).
 
-Output ONLY the document, starting with the H1:
+Output ONLY the document, starting with `---`:
+
+---
+phase: D.2
+role: adversarial
+family: gemini
+deliverable_id: v2-wave2-rp2
+status: completed
+evidence_mode: static-inspection
+---
 
 # Board D (V2-RP-2) Adversarial Review — cache-write-path code correctness
 

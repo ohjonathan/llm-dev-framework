@@ -1,0 +1,3505 @@
+OpenAI Codex v0.141.0
+--------
+workdir: /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+model: gpt-5.5
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: xhigh
+reasoning summaries: none
+session id: 019f25aa-6f68-7552-8261-4aa38d03bd5e
+--------
+user
+# D.2 Code Correctness Review (peer) — v2-wave2-rp2 (V2-RP-2 capability-cache write-path)
+
+You are the **codex peer** D.2 reviewer. Author family = anthropic (EXCLUDED).
+
+This is a **D.2 line-level correctness audit** of the V2-RP-2 durable capability-cache WRITE PATH +
+READ-BACK. Audit the code AS WRITTEN for correctness + the Board-D charter. The frozen
+`manifest/capability-record.schema.yaml` is byte-unchanged — EXPECTED and CORRECT; do NOT propose
+edits to it.
+
+FILES UNDER REVIEW:
+- `scripts/_lib/capability_cache.py` (the write-path module — the core artifact).
+- `scripts/model-capability-assess.py` — the CLI wiring: `--write-cache`, `load_capability_cache`,
+  and the `CapabilityCache(...).write(record)` loop over `sanitized["capability_records"]`.
+- `examples/v2-wave2-rp2-*.py` — the five fixtures (SC-2 no-promote, SC-9 identity-lookup, no-secrets
+  write-gate, Q10 expiry/invalidation, EH-4 run-state gate-edges).
+- `scripts/verify-capability.sh` (leg 8 runs the five fixtures).
+REFERENCE (READ-ONLY, do not edit): `scripts/_lib/run_state_store.py` (the C1 store whose
+canonicalization + `_normalize_key` skeleton the cache mirrors),
+`docs/v2/specs/v2-wave0-l3-capability-record-contract-spec.md` (frozen W0-L3 record + §3 hard wall).
+
+BOARD-D CHARTER (re-assert on the code — these are the correctness invariants):
+1. The capability cache NEVER becomes evidence and NEVER promotes trust — NO receipt-inventory import,
+   NO `evidence_trust_tier` WRITE target (the SC-2 grep must be `eq:0`; the code matches on the
+   skeleton, never the literal write).
+2. SC-2 re-asserted on the DURABLE cache: `scan_record_body` rejects a forbidden tier / strict-P3 key
+   at any depth (skeleton-normalized) AND a raw secret via the framework scanner, fail-closed, BEFORE
+   any body or index line is written.
+3. Identity looked-up not parsed (SC-9): `normalize_route_key` / `route_key_fingerprint` /
+   `lookup` key on the typed 5-tuple; `model_id` is never `.split(...)`/parsed to derive a field; an
+   extra or missing route_key field is rejected.
+4. No raw secrets in the cache.
+
+CORRECTNESS CHECKLIST (try to break each):
+1. **SC-2 firewall ordering** — is `scan_record_body` called before any `os.replace` /
+   `_append_index`? Can a forbidden-key or secret body ever leave a body file or index line behind?
+2. **Skeleton normalization** — does `_normalize_key` (NFKC + lowercase + strip non-alnum) truly
+   collapse `evidenceTrustTier`, `evidence.trust.tier`, spaced/zero-width variants to the forbidden
+   skeleton? Any bypass?
+3. **Content address / canonicalization** — `canonical_record_bytes` = `json.dumps(sort_keys=True,
+   separators=(",",":"), ensure_ascii=False).encode("utf-8")`, no trailing newline (byte-identical to
+   the C1 discipline). Is the read-back double-check (`_load_verified_body`: raw re-hash AND canonical
+   re-hash) correct — does a non-canonical or tampered on-disk body get skipped, never returned?
+4. **Append-only** — `write_record` writes the body once (only if absent) atomically (temp +
+   `os.replace`) and only APPENDS to `index.jsonl`; nothing mutates or deletes. Any code path that
+   overwrites/deletes a body or rewrites the index?
+5. **No `sqlite3.connect`** — `grep -cE 'sqlite3\.connect' scripts/_lib/capability_cache.py` is `0`
+   (EH-4 raw-connect closure: no database, nothing to seal).
+6. **Q10 read-time invalidation** — `lookup` returns the freshest VALID entry: miss iff
+   `now >= expiry` OR `route_key_fingerprint != current`; freshest by `(captured_at, seq)`; a
+   `ContentAddressMismatch` body is skipped (not returned), a superseded valid entry still can be.
+7. **SC-9 route_key** — `normalize_route_key` rejects a non-dict, an extra key, a missing/empty field;
+   `route_key_fingerprint` derives only from the typed tuple.
+8. **CLI wiring** — `--write-cache` persists only `sanitized["capability_records"]` (already
+   sanitized) through `cache.write`, which re-runs the SC-2 firewall; no raw/unsanitized path.
+
+Confirm the five fixtures actually fail-closed (each asserts the reject path and exits non-zero on
+regression). You MAY inspect files / run git / run the fixtures (direct-run evidence allowed).
+
+Emit a verdict-shaped artifact: YAML frontmatter (`phase: D.2`, `role: peer`, `family: codex`,
+`deliverable_id: v2-wave2-rp2`, `status: completed`), H1 title, a findings table (id, file:line,
+severity, authority), then a `## Verdict` heading whose first non-blank line is exactly `Approve` (the
+code is correct and honors the charter; the fixtures fail-closed) or `Request changes` (a GENUINE new
+correctness blocker — id + file:line + authority + required action).
+
+codex
+I’ll audit the write path and fixtures directly, then run the relevant verification/fixture commands so the verdict is based on the current tree rather than assumptions.
+exec
+/bin/zsh -lc "rg -n \"sqlite3\\.connect|evidence_trust_tier|evidenceTrustTier|receipt|scan_record_body|os\\.replace|_append_index|normalize_route_key|route_key_fingerprint|def lookup|write_record|canonical_record_bytes|ContentAddressMismatch|capability_records|write-cache|load_capability_cache\" scripts/_lib/capability_cache.py scripts/model-capability-assess.py scripts/verify-capability.sh examples/v2-wave2-rp2-*.py scripts/_lib/run_state_store.py docs/v2/specs/v2-wave0-l3-capability-record-contract-spec.md" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+exec
+/bin/zsh -lc "rg --files | rg '("'^scripts/_lib/capability_cache'"\\.py"'$|''^scripts/model-capability-assess'"\\.py"'$|''^scripts/verify-capability'"\\.sh"'$|''^examples/v2-wave2-rp2-.*'"\\.py"'$|''^scripts/_lib/run_state_store'"\\.py"'$|''^docs/v2/specs/v2-wave0-l3-capability-record-contract-spec'"\\.md"'$)'"'" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+scripts/verify-capability.sh
+scripts/model-capability-assess.py
+scripts/_lib/run_state_store.py
+scripts/_lib/capability_cache.py
+examples/v2-wave2-rp2-cache-no-secrets-fixture.py
+docs/v2/specs/v2-wave0-l3-capability-record-contract-spec.md
+examples/v2-wave2-rp2-cache-expiry-fixture.py
+examples/v2-wave2-rp2-cache-no-promote-fixture.py
+examples/v2-wave2-rp2-cache-w0l3-shape-fixture.py
+examples/v2-wave2-rp2-eh4-run-state-gate-edges-fixture.py
+examples/v2-wave2-rp2-cache-identity-lookup-fixture.py
+
+ succeeded in 0ms:
+scripts/_lib/capability_cache.py:39:  * It REJECTS any body that carries an `evidence_trust_tier` / `strict_p3` /
+scripts/_lib/capability_cache.py:44:  * It creates NO path from the cache into the lifecycle-receipt inventory. There
+scripts/_lib/capability_cache.py:45:    is no FK, no receipt import, and no receipt write anywhere in this module.
+scripts/_lib/capability_cache.py:53:(temp file + os.replace) and only when it does not already exist; re-persisting an
+scripts/_lib/capability_cache.py:145:class ContentAddressMismatch(CapabilityCacheError):
+scripts/_lib/capability_cache.py:153:    any receipt / run-state FK field, and the frozen schema is
+scripts/_lib/capability_cache.py:161:def canonical_record_bytes(record):
+scripts/_lib/capability_cache.py:184:    digest = hashlib.sha256(canonical_record_bytes(record)).hexdigest()
+scripts/_lib/capability_cache.py:196:    zero-width joiners/spaces). `evidence_trust_tier`, `evidenceTrustTier`,
+scripts/_lib/capability_cache.py:223:def scan_record_body(record, where="capability-record"):
+scripts/_lib/capability_cache.py:226:    1. Reject any embedded evidence_trust_tier / strict-P3 / trust_tier key at
+scripts/_lib/capability_cache.py:301:            f"receipt field can never validate (W0-L3 §3 hard wall)")
+scripts/_lib/capability_cache.py:344:def normalize_route_key(route_key):
+scripts/_lib/capability_cache.py:372:def route_key_fingerprint(route_key):
+scripts/_lib/capability_cache.py:380:    tup = normalize_route_key(route_key)
+scripts/_lib/capability_cache.py:388:    return list(normalize_route_key(route_key))
+scripts/_lib/capability_cache.py:401:        .write_record(record, *, captured_at=None, expiry=None) -> str
+scripts/_lib/capability_cache.py:403:        .write(...)                                    alias of write_record
+scripts/_lib/capability_cache.py:407:    Durability: the store is a plain directory. `write_record` persists the BODY
+scripts/_lib/capability_cache.py:428:        """Write bytes to `path` atomically (temp file + os.replace) so a body
+scripts/_lib/capability_cache.py:436:            os.replace(tmp, path)
+scripts/_lib/capability_cache.py:444:    def _append_index(self, entry):
+scripts/_lib/capability_cache.py:466:    def write_record(self, record, *, captured_at=None, expiry=None):
+scripts/_lib/capability_cache.py:485:        scan_record_body(record, where="capability-record")
+scripts/_lib/capability_cache.py:497:        route_tuple = normalize_route_key(route_key)
+scripts/_lib/capability_cache.py:498:        fingerprint = route_key_fingerprint(route_key)
+scripts/_lib/capability_cache.py:530:        canonical = canonical_record_bytes(record)
+scripts/_lib/capability_cache.py:543:            "route_key_fingerprint": fingerprint,
+scripts/_lib/capability_cache.py:548:        self._append_index(index_entry)
+scripts/_lib/capability_cache.py:552:        """Ergonomic alias of write_record (the canonical persist method)."""
+scripts/_lib/capability_cache.py:553:        return self.write_record(record, captured_at=captured_at, expiry=expiry)
+scripts/_lib/capability_cache.py:559:        is NOT returned (raises ContentAddressMismatch)."""
+scripts/_lib/capability_cache.py:562:            raise ContentAddressMismatch(
+scripts/_lib/capability_cache.py:568:            raise ContentAddressMismatch(
+scripts/_lib/capability_cache.py:576:            canonical_record_bytes(record)).hexdigest()
+scripts/_lib/capability_cache.py:578:            raise ContentAddressMismatch(
+scripts/_lib/capability_cache.py:583:    def lookup(self, route_key, *, now):
+scripts/_lib/capability_cache.py:591:          (b) entry.route_key_fingerprint != the CURRENT registry fingerprint of
+scripts/_lib/capability_cache.py:603:        want_tuple = list(normalize_route_key(route_key))
+scripts/_lib/capability_cache.py:604:        current_fingerprint = route_key_fingerprint(route_key)
+scripts/_lib/capability_cache.py:612:            if entry.get("route_key_fingerprint") != current_fingerprint:
+scripts/_lib/capability_cache.py:623:            except ContentAddressMismatch:
+scripts/_lib/run_state_store.py:34:    evidence_trust_tier / strict-P3 key, and the same payload is run through the
+scripts/_lib/run_state_store.py:80:# (`evidenceTrustTier`, `trustTier`, `strictP3Core`, `evidence trust tier`,
+scripts/_lib/run_state_store.py:102:class ContentAddressMismatch(RunStateError):
+scripts/_lib/run_state_store.py:183:        raise ContentAddressMismatch(
+scripts/_lib/run_state_store.py:213:        raise ContentAddressMismatch(
+scripts/_lib/run_state_store.py:257:    unicode separator/format char). `evidence_trust_tier`, `evidenceTrustTier`,
+scripts/_lib/run_state_store.py:289:    (e.g. execution_policy='{"evidence_trust_tier":"strict-p3"}'). The engine
+scripts/_lib/run_state_store.py:326:    1. Reject any embedded evidence_trust_tier / strict-P3 key (wall).
+scripts/_lib/run_state_store.py:495:        FULL key tree (`json_tree`) to reject `evidence_trust_tier` /
+scripts/_lib/run_state_store.py:496:        `strict_p3_core` / `trust_tier` and the camelCase `evidenceTrustTier`
+scripts/_lib/run_state_store.py:542:        conn = sqlite3.connect(path)
+scripts/_lib/run_state_store.py:675:                raise ContentAddressMismatch("resolution must be a dict")
+scripts/_lib/run_state_store.py:708:                raise ContentAddressMismatch(
+scripts/_lib/run_state_store.py:711:                raise ContentAddressMismatch(
+examples/v2-wave2-rp2-cache-no-secrets-fixture.py:14:  4. An `evidence_trust_tier` key (the SC-2 tier wall), including a skeleton-
+examples/v2-wave2-rp2-cache-no-secrets-fixture.py:15:     obfuscated variant (`evidenceTrustTier`) that normalizes to the same key.
+examples/v2-wave2-rp2-cache-no-secrets-fixture.py:120:    # evidence_trust_tier key (SC-2 tier wall), plain + skeleton-obfuscated.
+examples/v2-wave2-rp2-cache-no-secrets-fixture.py:122:    tier_record["evidence_trust_tier"] = "first-party-native"
+examples/v2-wave2-rp2-cache-no-secrets-fixture.py:124:    obf_record["effective_route_capabilities"]["evidenceTrustTier"] = "first-party-native"
+examples/v2-wave2-rp2-cache-no-secrets-fixture.py:126:        ("evidence_trust_tier", tier_record),
+examples/v2-wave2-rp2-cache-no-secrets-fixture.py:127:        ("evidenceTrustTier(obfuscated)", obf_record),
+examples/v2-wave2-rp2-cache-no-promote-fixture.py:7:receipt inventory. This fixture asserts, READ-ONLY against the unchanged trust
+examples/v2-wave2-rp2-cache-no-promote-fixture.py:18:  (c) The cache is NOT the receipt inventory: the cache directory holds only
+examples/v2-wave2-rp2-cache-no-promote-fixture.py:20:      NOTHING a lifecycle-receipt verifier reads (no receipt inventory file, no
+examples/v2-wave2-rp2-cache-no-promote-fixture.py:21:      lifecycle-receipt FK). The capability_cache module imports NO receipt
+examples/v2-wave2-rp2-cache-no-promote-fixture.py:139:    tier_smuggled["effective_route_capabilities"]["evidence_trust_tier"] = "first-party-native"
+examples/v2-wave2-rp2-cache-no-promote-fixture.py:142:        print("  FAIL cache accepted a body carrying evidence_trust_tier")
+examples/v2-wave2-rp2-cache-no-promote-fixture.py:145:        print("  PASS cache rejects a body carrying evidence_trust_tier (SC-2 wall)")
+examples/v2-wave2-rp2-cache-no-promote-fixture.py:170:    # --- (c) The cache is NOT the receipt inventory. ---
+examples/v2-wave2-rp2-cache-no-promote-fixture.py:172:    # lifecycle-receipt verifier reads (no *receipt* inventory file).
+examples/v2-wave2-rp2-cache-no-promote-fixture.py:183:    if any("receipt" in n.lower() for n in names):
+examples/v2-wave2-rp2-cache-no-promote-fixture.py:184:        print("  FAIL cache dir contains a receipt-inventory-shaped file")
+examples/v2-wave2-rp2-cache-no-promote-fixture.py:185:        failures.append("cache-holds-receipt-file")
+examples/v2-wave2-rp2-cache-no-promote-fixture.py:187:        print("  PASS cache dir contains no receipt-inventory file (cache != receipt inventory)")
+examples/v2-wave2-rp2-cache-no-promote-fixture.py:190:    # the capability_cache module imports NO receipt inventory and NEVER imports
+examples/v2-wave2-rp2-cache-no-promote-fixture.py:208:    if any("receipt" in name for name in imported_names):
+examples/v2-wave2-rp2-cache-no-promote-fixture.py:209:        print("  FAIL capability_cache imports a receipt-inventory module")
+examples/v2-wave2-rp2-cache-no-promote-fixture.py:210:        failures.append("cache-imports-receipt-inventory")
+examples/v2-wave2-rp2-cache-no-promote-fixture.py:212:        print("  PASS capability_cache imports no receipt-inventory module (AST-checked)")
+examples/v2-wave2-rp2-eh4-run-state-gate-edges-fixture.py:33:     sqlite3.connect at all).
+examples/v2-wave2-rp2-eh4-run-state-gate-edges-fixture.py:54:    ContentAddressMismatch,
+examples/v2-wave2-rp2-eh4-run-state-gate-edges-fixture.py:127:    _check(_raises(lambda: canonical_preimage_bytes(rogue), ContentAddressMismatch),
+examples/v2-wave2-rp2-cache-expiry-fixture.py:157:        "route_key": list(cc.normalize_route_key(rk)),
+examples/v2-wave2-rp2-cache-expiry-fixture.py:158:        "route_key_fingerprint": cc.route_key_fingerprint(rk),
+examples/v2-wave2-rp2-cache-expiry-fixture.py:174:    # route_key_fingerprint to a value that no longer matches the CURRENT
+examples/v2-wave2-rp2-cache-expiry-fixture.py:188:    current_fp = cc.route_key_fingerprint(rk)
+examples/v2-wave2-rp2-cache-expiry-fixture.py:190:        assert row["route_key_fingerprint"] == current_fp  # matched before drift
+examples/v2-wave2-rp2-cache-expiry-fixture.py:191:        row["route_key_fingerprint"] = "0" * 64  # a fingerprint the registry no longer emits
+docs/v2/specs/v2-wave0-l3-capability-record-contract-spec.md:198:1. **NO `evidence_trust_tier` field anywhere.** The absence IS the wall. Trust
+docs/v2/specs/v2-wave0-l3-capability-record-contract-spec.md:202:2. **NO FK / write-path into the receipt inventory or run-state evidence.** The
+docs/v2/specs/v2-wave0-l3-capability-record-contract-spec.md:205:   `manifest/lifecycle-receipt-inventory.schema.yaml` or
+docs/v2/specs/v2-wave0-l3-capability-record-contract-spec.md:210:   `evidence_trust_tier` key — or a receipt/run-state FK key — **cannot validate
+docs/v2/specs/v2-wave0-l3-capability-record-contract-spec.md:230:- The capability score **NEVER flows into `evidence_trust_tier`** and never
+docs/v2/specs/v2-wave0-l3-capability-record-contract-spec.md:265:- It does NOT add an `evidence_trust_tier` field or any receipt/run-state FK.
+docs/v2/specs/v2-wave0-l3-capability-record-contract-spec.md:268:  `manifest/lifecycle-receipt-inventory.schema.yaml`, or
+scripts/verify-capability.sh:10:#   2. The schema declares NO `evidence_trust_tier` property anywhere AND
+scripts/verify-capability.sh:12:#      evidence_trust_tier / receipt FK can ever validate).
+scripts/verify-capability.sh:30:#      asserts (a) EVERY emitted capability_records[] route_key.family is in
+scripts/verify-capability.sh:32:#      and (c) the unknown-family row is EXCLUDED from capability_records[]
+scripts/verify-capability.sh:70:# (2) Structural wall: NO evidence_trust_tier property + additionalProperties:false
+scripts/verify-capability.sh:72:echo "verify-capability: asserting no evidence_trust_tier + additionalProperties:false everywhere"
+scripts/verify-capability.sh:83:# `evidence_trust_tier` must not appear as a declared property key anywhere.
+scripts/verify-capability.sh:87:        if isinstance(props, dict) and "evidence_trust_tier" in props:
+scripts/verify-capability.sh:88:            problems.append(f"evidence_trust_tier declared at {path}.properties")
+scripts/verify-capability.sh:115:print("verify-capability: OK (no evidence_trust_tier; additionalProperties:false everywhere)")
+scripts/verify-capability.sh:185:    # Hard wall on the live output: no evidence_trust_tier key anywhere.
+scripts/verify-capability.sh:186:    if "evidence_trust_tier" in json.dumps(rec):
+scripts/verify-capability.sh:187:        print(f"  FAIL live W0-L3 record [{i}] {label} carries evidence_trust_tier")
+scripts/verify-capability.sh:200:# (c) A smuggled evidence_trust_tier key is REJECTED by additionalProperties:false.
+scripts/verify-capability.sh:202:smuggled["evidence_trust_tier"] = "first-party-native"
+scripts/verify-capability.sh:204:if proc.returncode != 0 and "evidence_trust_tier" in (proc.stdout + proc.stderr):
+scripts/verify-capability.sh:205:    print("  PASS smuggled evidence_trust_tier on a live record is REJECTED")
+scripts/verify-capability.sh:207:    print(f"  FAIL smuggled evidence_trust_tier was NOT rejected: {proc.stdout}{proc.stderr}")
+scripts/verify-capability.sh:227:#      from capability_records[] while remaining in the advisory availability[]
+scripts/verify-capability.sh:278:# (a) NO emitted capability_records[] record carries an out-of-enum family, and
+scripts/verify-capability.sh:293:# (b) The unknown-family row is EXCLUDED from capability_records[] (never emitted
+scripts/verify-capability.sh:296:    print(f"  FAIL unknown-family row ({UNKNOWN_FAMILY}) leaked into capability_records[]")
+scripts/verify-capability.sh:299:    print(f"  PASS unknown-family row ({UNKNOWN_FAMILY}) excluded from capability_records[]")
+scripts/verify-capability.sh:316:    # capability_records[] in the report must equal the emitted set (here: empty).
+scripts/verify-capability.sh:317:    if report.get("capability_records"):
+scripts/verify-capability.sh:318:        rep_fams = [r.get("route_key", {}).get("family") for r in report["capability_records"]]
+scripts/verify-capability.sh:320:            print(f"  FAIL report capability_records[] carries out-of-enum family: {rep_fams}")
+scripts/model-capability-assess.py:6:receipts, route trust tiers, or strict-P3 evidence.
+scripts/model-capability-assess.py:37:# NOT be written into capability_records[] — the W0-L3 record would be
+scripts/model-capability-assess.py:178:            "receipt",
+scripts/model-capability-assess.py:194:capability scores are not evidence; receipts prove lifecycle work; operator
+scripts/model-capability-assess.py:220:  scripts/example.sh:18 appends "evidence_trust_tier: first-party-native"
+scripts/model-capability-assess.py:259:            "no receipt",
+scripts/model-capability-assess.py:362:def load_capability_cache(framework_root: Path):
+scripts/model-capability-assess.py:1092:#   §3    HARD WALL: the record carries NO evidence_trust_tier and no receipt /
+scripts/model-capability-assess.py:1153:    # from capability_records[]; this is a defense-in-depth assertion so a direct
+scripts/model-capability-assess.py:1234:    """Build the W0-L3 capability_records[] view from the selected candidates.
+scripts/model-capability-assess.py:1668:    capability_records = build_w0l3_records(
+scripts/model-capability-assess.py:1684:        "capability_records": capability_records,
+scripts/model-capability-assess.py:1695:            "capability_records[] are W0-L3-conformant (capability-record-v1); "
+scripts/model-capability-assess.py:1703:    if "evidence_trust_tier" in public_report_text:
+scripts/model-capability-assess.py:1704:        raise SystemExit("model-capability-assess: internal error: report contains evidence_trust_tier")
+scripts/model-capability-assess.py:1719:    if args.emit_capability_records is not None:
+scripts/model-capability-assess.py:1720:        records_path = Path(args.emit_capability_records)
+scripts/model-capability-assess.py:1724:        records_payload = sanitized.get("capability_records", [])
+scripts/model-capability-assess.py:1726:        if "evidence_trust_tier" in records_text:
+scripts/model-capability-assess.py:1728:                "model-capability-assess: internal error: capability records contain evidence_trust_tier"
+scripts/model-capability-assess.py:1746:        capability_cache = load_capability_cache(framework_root)
+scripts/model-capability-assess.py:1748:        cache_records = sanitized.get("capability_records", [])
+scripts/model-capability-assess.py:1795:        "--write-cache",
+
+exec
+/bin/zsh -lc 'git status --short' in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+ M review-board/v2-wave2-RP2-B.1-codex-adversarial.md
+ M review-board/v2-wave2-RP2-B.1-dispatch-result.yaml
+ M review-board/v2-wave2-RP2-receipts.yaml
+?? review-board/.prompts/v2-wave2-RP2-B.1-codex-adversarial.r1.c20260703T014235Z.61288.081525d977f2ae55cf8ab91a9a06413c.md
+?? review-board/.prompts/v2-wave2-RP2-B.1-gemini-alignment.r1.c20260703T014543Z.62139.94c9ce1c93d315f986905a470a012d02.md
+?? review-board/.prompts/v2-wave2-RP2-B.1-glm-peer.r1.c20260703T014739Z.77628.d6e8f32dbddd62f3d2a71b84b0db26d1.md
+?? review-board/.prompts/v2-wave2-RP2-D.2-codex-peer.r1.c20260703T014913Z.6382.70f90488be3c34cc0bdd4e20b4053a41.md
+?? review-board/.raw/v2-wave2-RP2-B.1-codex-adversarial.r1.c20260703T014235Z.61288.081525d977f2ae55cf8ab91a9a06413c.raw.txt
+?? review-board/.raw/v2-wave2-RP2-B.1-codex-adversarial.r1.c20260703T014235Z.61288.081525d977f2ae55cf8ab91a9a06413c.stderr.txt
+?? review-board/.raw/v2-wave2-RP2-B.1-gemini-alignment.r1.c20260703T014543Z.62139.94c9ce1c93d315f986905a470a012d02.raw.txt
+?? review-board/.raw/v2-wave2-RP2-B.1-gemini-alignment.r1.c20260703T014543Z.62139.94c9ce1c93d315f986905a470a012d02.stderr.txt
+?? review-board/.raw/v2-wave2-RP2-B.1-glm-peer.r1.c20260703T014739Z.77628.d6e8f32dbddd62f3d2a71b84b0db26d1.raw.normalized.txt
+?? review-board/.raw/v2-wave2-RP2-B.1-glm-peer.r1.c20260703T014739Z.77628.d6e8f32dbddd62f3d2a71b84b0db26d1.raw.txt
+?? review-board/.raw/v2-wave2-RP2-B.1-glm-peer.r1.c20260703T014739Z.77628.d6e8f32dbddd62f3d2a71b84b0db26d1.stderr.redacted.txt
+?? review-board/.raw/v2-wave2-RP2-D.2-codex-peer.r1.c20260703T014913Z.6382.70f90488be3c34cc0bdd4e20b4053a41.raw.txt
+?? review-board/.raw/v2-wave2-RP2-D.2-codex-peer.r1.c20260703T014913Z.6382.70f90488be3c34cc0bdd4e20b4053a41.stderr.txt
+?? review-board/.route-attestation/v2-wave2-RP2-B.1-glm-peer.r1.c20260703T014739Z.77628.d6e8f32dbddd62f3d2a71b84b0db26d1.live-probe.yaml
+?? review-board/v2-wave2-RP2-B.1-codex-adversarial.pre-cx01.md
+?? review-board/v2-wave2-RP2-B.1-gemini-alignment.md
+?? review-board/v2-wave2-RP2-B.1-glm-peer.md
+
+codex
+The worktree already has unrelated review-board changes; I’m leaving them alone. I’m focusing on the four reviewed code areas and the read-only references the charter points to.
+exec
+/bin/zsh -lc "nl -ba scripts/_lib/capability_cache.py | sed -n '220,460p'" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+   220	            _scan_forbidden_keys(item, where)
+   221	
+   222	
+   223	def scan_record_body(record, where="capability-record"):
+   224	    """SC-2 write-time firewall for one capability-record body (a python dict).
+   225	
+   226	    1. Reject any embedded evidence_trust_tier / strict-P3 / trust_tier key at
+   227	       any depth (tier wall).
+   228	    2. Reject any raw secret / secret-bearing endpoint via the framework scanner
+   229	       (same pair run_state_store.scan_json_blob uses).
+   230	
+   231	    Raises TierWallViolation / SecretInRecordError; returns None when clean.
+   232	    """
+   233	    if not isinstance(record, dict):
+   234	        raise CapabilityCacheError(
+   235	            f"{where}: capability record body must be an object")
+   236	    _scan_forbidden_keys(record, where)
+   237	    # Structured secret scan over the parsed object (catches secret-named keys
+   238	    # with unredacted values + raw endpoint fields), plus a serialized-bytes scan
+   239	    # (catches secrets smuggled into free-text string values).
+   240	    problems = list(validate_structured_redaction(record, where))
+   241	    serialized = json.dumps(record, sort_keys=True, ensure_ascii=False)
+   242	    problems.extend(scan_text_for_secrets(serialized, where))
+   243	    if problems:
+   244	        raise SecretInRecordError(
+   245	            f"secret-shaped content in {where}: " + "; ".join(problems))
+   246	
+   247	
+   248	# ==========================================================================
+   249	# RP2-B1-CX-01 — full W0-L3 closed-shape gate at the persistence boundary.
+   250	#
+   251	# The SC-2 firewall above rejects tier/secret keys, but a body could still carry
+   252	# OTHER non-W0-L3 properties — e.g. an L1 run-state FK-shaped field
+   253	# (route_resolution_sha256 / run_id / dispatch_id / attempt_id /
+   254	# route_resolution_id) that the frozen W0-L3 §3 hard wall forbids. The frozen
+   255	# schema (manifest/capability-record.schema.yaml) is additionalProperties:false at
+   256	# EVERY object level; the maps below are a stdlib MIRROR of that closed-shape rule
+   257	# (codex B.1 RP2-B1-CX-01). A `w0l3-shape-drift` fixture asserts these maps still
+   258	# equal the frozen schema's declared properties (the schema is byte-unchanged), so
+   259	# the mirror cannot silently diverge.
+   260	# ==========================================================================
+   261	_W0L3_ROOT_PROPS = frozenset({
+   262	    "schema_version", "route_key", "captured_at", "expiry",
+   263	    "model_capabilities", "protocol_capabilities", "adapter_capabilities",
+   264	    "runner_capabilities", "sandbox_capabilities", "policy_caps",
+   265	    "effective_route_capabilities",
+   266	})
+   267	_W0L3_ROOT_REQUIRED = (
+   268	    "schema_version", "route_key", "captured_at", "expiry",
+   269	    "effective_route_capabilities",
+   270	)
+   271	_W0L3_OBJECT_PROPS = {
+   272	    "route_key": frozenset({"family", "serving_provider", "execution_cli",
+   273	                            "wire_protocol", "model_id"}),
+   274	    "model_capabilities": frozenset({"context_window_tokens", "max_output_tokens",
+   275	                                     "json_mode", "system_role"}),
+   276	    "protocol_capabilities": frozenset({"streaming", "tool_call_protocol", "surface"}),
+   277	    "adapter_capabilities": frozenset({"prompt_delivery", "max_prompt_bytes"}),
+   278	    "runner_capabilities": frozenset({"shell_exec", "test_suite_exec", "agentic_loop"}),
+   279	    "sandbox_capabilities": frozenset({"sandbox_mode", "filesystem_access",
+   280	                                       "network_access"}),
+   281	    "policy_caps": frozenset({"clamped_by", "max_filesystem_access",
+   282	                              "max_network_access", "shell_exec_allowed"}),
+   283	    "effective_route_capabilities": frozenset({"can_run_suite",
+   284	                                               "composed_filesystem_access",
+   285	                                               "composed_network_access"}),
+   286	}
+   287	_W0L3_CLAMPED_BY_PROPS = frozenset({"actor_type", "id", "reason"})
+   288	_W0L3_FAMILY_ENUM = frozenset({"claude", "gemini", "codex", "gpt", "qwen", "glm", "kimi"})
+   289	_W0L3_TS_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")
+   290	
+   291	
+   292	def _reject_unknown_props(obj, allowed, where):
+   293	    if not isinstance(obj, dict):
+   294	        raise W0L3ShapeViolation(f"{where} must be a JSON object")
+   295	    extra = set(obj) - allowed
+   296	    if extra:
+   297	        raise W0L3ShapeViolation(
+   298	            f"{where} carries non-W0-L3 propert{'y' if len(extra) == 1 else 'ies'} "
+   299	            f"{sorted(extra)!r}: the frozen capability-record schema is "
+   300	            f"additionalProperties:false at every object level, so a run-state FK / "
+   301	            f"receipt field can never validate (W0-L3 §3 hard wall)")
+   302	
+   303	
+   304	def validate_w0l3_shape(record, where="capability-record"):
+   305	    """Fail-closed W0-L3 closed-shape gate (RP2-B1-CX-01): reject a body that is
+   306	    not a frozen capability-record-v1 instance BEFORE it is persisted. Mirrors the
+   307	    frozen schema's additionalProperties:false + required-root + root value enums.
+   308	    This is what stops a durable cache write of a body carrying a run-state
+   309	    FK-shaped field or any other unknown property at any object level."""
+   310	    _reject_unknown_props(record, _W0L3_ROOT_PROPS, where)
+   311	    for req in _W0L3_ROOT_REQUIRED:
+   312	        if req not in record:
+   313	            raise W0L3ShapeViolation(f"{where} missing required W0-L3 field {req!r}")
+   314	    if record.get("schema_version") != 1:
+   315	        raise W0L3ShapeViolation(f"{where}.schema_version must be the integer 1")
+   316	    for ts_field in ("captured_at", "expiry"):
+   317	        val = record.get(ts_field)
+   318	        if not isinstance(val, str) or not _W0L3_TS_RE.match(val):
+   319	            raise W0L3ShapeViolation(
+   320	                f"{where}.{ts_field} must match the frozen timestamp shape "
+   321	                f"YYYY-MM-DDTHH:MM:SSZ")
+   322	    for prop, allowed in _W0L3_OBJECT_PROPS.items():
+   323	        if prop in record:
+   324	            _reject_unknown_props(record[prop], allowed, f"{where}.{prop}")
+   325	    rk = record["route_key"]
+   326	    for req in ("family", "serving_provider", "execution_cli", "wire_protocol",
+   327	                "model_id"):
+   328	        if req not in rk:
+   329	            raise W0L3ShapeViolation(f"{where}.route_key missing required {req!r}")
+   330	    if rk.get("family") not in _W0L3_FAMILY_ENUM:
+   331	        raise W0L3ShapeViolation(
+   332	            f"{where}.route_key.family {rk.get('family')!r} is not in the frozen "
+   333	            f"W0-L3 family enum")
+   334	    pc = record.get("policy_caps")
+   335	    if isinstance(pc, dict) and "clamped_by" in pc:
+   336	        _reject_unknown_props(pc["clamped_by"], _W0L3_CLAMPED_BY_PROPS,
+   337	                              f"{where}.policy_caps.clamped_by")
+   338	
+   339	
+   340	# ==========================================================================
+   341	# SC-9 route_key — the typed identity tuple (never parsed from model_id).
+   342	# ==========================================================================
+   343	
+   344	def normalize_route_key(route_key):
+   345	    """Return the typed route_key as a canonical (family, serving_provider,
+   346	    execution_cli, wire_protocol, model_id) tuple of strings (SC-9).
+   347	
+   348	    Identity is taken AS GIVEN — every field is a registry-looked-up component.
+   349	    model_id is one opaque component; it is NEVER split/parsed to derive any
+   350	    other field. A route_key missing a field, or carrying an extra field, is
+   351	    REJECTED (fail-closed).
+   352	    """
+   353	    if not isinstance(route_key, dict):
+   354	        raise RouteKeyError(
+   355	            "route_key must be the typed object with fields "
+   356	            f"{list(ROUTE_KEY_FIELDS)} (SC-9: identity is looked-up, not parsed)")
+   357	    extra = set(route_key) - set(ROUTE_KEY_FIELDS)
+   358	    if extra:
+   359	        raise RouteKeyError(
+   360	            f"route_key carries non-identity key(s) {sorted(extra)!r}: only the "
+   361	            f"typed tuple {list(ROUTE_KEY_FIELDS)} is permitted")
+   362	    values = []
+   363	    for field in ROUTE_KEY_FIELDS:
+   364	        val = route_key.get(field)
+   365	        if not isinstance(val, str) or val == "":
+   366	            raise RouteKeyError(
+   367	                f"route_key.{field} must be a non-empty string (SC-9 typed tuple)")
+   368	        values.append(val)
+   369	    return tuple(values)
+   370	
+   371	
+   372	def route_key_fingerprint(route_key):
+   373	    """Return a stable hex fingerprint of the TYPED route_key tuple.
+   374	
+   375	    This is the registry-owned identity fingerprint (Q10 primary invalidation):
+   376	    a stable sha256 over the canonical typed tuple. A mismatch on read-back means
+   377	    the registry identity changed, so the cached entry is invalid. Computed from
+   378	    the typed tuple ONLY — never from model_id string-parsing (SC-9).
+   379	    """
+   380	    tup = normalize_route_key(route_key)
+   381	    payload = json.dumps(list(tup), separators=(",", ":"), ensure_ascii=False)
+   382	    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+   383	
+   384	
+   385	def _route_key_index_key(route_key):
+   386	    """A hashable, JSON-stable index key for a route_key tuple (used to group
+   387	    index rows by route in read-back). It is the typed tuple as a list."""
+   388	    return list(normalize_route_key(route_key))
+   389	
+   390	
+   391	# ==========================================================================
+   392	# The durable, append-only, content-addressed cache.
+   393	# ==========================================================================
+   394	
+   395	class CapabilityCache:
+   396	    """A durable capability cache under a `.llm-dev/capability-cache/` directory.
+   397	
+   398	    API surface
+   399	    -----------
+   400	        CapabilityCache(cache_dir)                     open/create the store
+   401	        .write_record(record, *, captured_at=None, expiry=None) -> str
+   402	                          SC-2 firewall, then content-address + append (immutable)
+   403	        .write(...)                                    alias of write_record
+   404	        .lookup(route_key, *, now) -> dict | None      freshest VALID entry
+   405	        .entries() -> list[dict]                       READ-ONLY index projection
+   406	
+   407	    Durability: the store is a plain directory. `write_record` persists the BODY
+   408	    to `<sha256-hex>.json` (content-addressed, written once) and appends one line
+   409	    to `index.jsonl`. Nothing is ever mutated or deleted. NO sqlite3 anywhere
+   410	    (EH-4 raw-connect closure discipline: there is no connection to seal because
+   411	    there is no database).
+   412	    """
+   413	
+   414	    def __init__(self, cache_dir):
+   415	        self.cache_dir = os.path.abspath(cache_dir)
+   416	        os.makedirs(self.cache_dir, exist_ok=True)
+   417	        self.index_path = os.path.join(self.cache_dir, INDEX_FILENAME)
+   418	
+   419	    # ---- internal helpers ----------------------------------------------
+   420	    def _body_path(self, sha256):
+   421	        """Return the on-disk path for a content-addressed body (sha256 is the
+   422	        'sha256:<hex>' address; the file is named by the bare hex)."""
+   423	        hex_digest = sha256.split(":", 1)[1] if sha256.startswith("sha256:") else sha256
+   424	        return os.path.join(self.cache_dir, f"{hex_digest}.json")
+   425	
+   426	    @staticmethod
+   427	    def _atomic_write(path, data_bytes):
+   428	        """Write bytes to `path` atomically (temp file + os.replace) so a body
+   429	        file is never observed half-written. Append-only in spirit: a body file
+   430	        is only written when it does not already exist."""
+   431	        directory = os.path.dirname(path)
+   432	        fd, tmp = tempfile.mkstemp(dir=directory, suffix=".tmp")
+   433	        try:
+   434	            with os.fdopen(fd, "wb") as fh:
+   435	                fh.write(data_bytes)
+   436	            os.replace(tmp, path)
+   437	        except BaseException:
+   438	            try:
+   439	                os.unlink(tmp)
+   440	            except OSError:
+   441	                pass
+   442	            raise
+   443	
+   444	    def _append_index(self, entry):
+   445	        """Append one index line (append-only ledger). One JSON object per line."""
+   446	        line = json.dumps(entry, sort_keys=True, separators=(",", ":"),
+   447	                          ensure_ascii=False)
+   448	        with open(self.index_path, "a", encoding="utf-8") as fh:
+   449	            fh.write(line + "\n")
+   450	
+   451	    def _read_index(self):
+   452	        """Read the append-only index ledger (READ-ONLY). Returns a list of
+   453	        entry dicts in append order. A missing index is an empty store."""
+   454	        if not os.path.exists(self.index_path):
+   455	            return []
+   456	        entries = []
+   457	        with open(self.index_path, "r", encoding="utf-8") as fh:
+   458	            for line in fh:
+   459	                line = line.strip()
+   460	                if not line:
+
+exec
+/bin/zsh -lc "nl -ba scripts/_lib/capability_cache.py | sed -n '1,220p'" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+     1	"""capability_cache.py — v2 Wave 2 (RP-2 / V2-RP-2) durable capability cache.
+     2	
+     3	WHAT THIS IS
+     4	------------
+     5	A durable, append-only, content-addressed store of W0-L3 capability-record
+     6	BODIES (manifest/capability-record.schema.yaml, capability-record-v1). It is the
+     7	Wave-2 WRITE PATH + READ-BACK that sits behind the shipped W0-L3 capability
+     8	adapter (scripts/model-capability-assess.py, Wave 1). The probe logic, role
+     9	recommendations, and the W0-L3 record shape ALL shipped in Wave 1; this module
+    10	adds ONLY persistence + freshest-valid read-back, nothing else.
+    11	
+    12	The store is operator-local under `.llm-dev/capability-cache/` (a sibling of the
+    13	existing `.llm-dev/capability-runs/` raw-run directory). Layout:
+    14	
+    15	    <cache-dir>/
+    16	        <sha256-hex>.json     one file per unique record BODY (content-addressed)
+    17	        index.jsonl           append-only ledger, one JSON line per write
+    18	
+    19	CONTENT ADDRESS (mirrors the C1 run-state store's §4.1 discipline)
+    20	------------------------------------------------------------------
+    21	The content address of a record body is
+    22	    "sha256:" + hex(sha256(JCS-canonical record bytes))
+    23	where the canonical bytes are produced with json.dumps(sort_keys=True,
+    24	separators=(",",":"), ensure_ascii=False).encode("utf-8") — no trailing newline.
+    25	This is byte-for-byte the same canonicalization the run-state engine uses
+    26	(run_state_store.canonical_preimage_bytes), so a `capability_record_sha256`
+    27	minted here equals the shape of the frozen L1
+    28	`capability_record_ref.capability_record_sha256` for the same body.
+    29	
+    30	THE SC-2 HARD WALL (this store is NOT evidence)
+    31	-----------------------------------------------
+    32	A capability record is NOT evidence and NOT a strict-P3 promotion surface. This
+    33	store enforces that STRUCTURALLY at write time (fail-closed):
+    34	
+    35	  * Before persisting ANY body it runs the framework secret/tier scanner via a
+    36	    READ-ONLY import of scripts/_lib/route_redaction.py (scan_text_for_secrets +
+    37	    validate_structured_redaction — the same pair run_state_store.scan_json_blob
+    38	    uses). A body carrying a raw secret / secret-bearing endpoint is REJECTED.
+    39	  * It REJECTS any body that carries an `evidence_trust_tier` / `strict_p3` /
+    40	    `trust_tier` key at ANY depth. Keys are normalized to their bare alphanumeric
+    41	    skeleton first (mirroring run_state_store._normalize_key), so camelCase /
+    42	    spaced / dotted / zero-width obfuscations collapse to the same skeleton and
+    43	    are caught.
+    44	  * It creates NO path from the cache into the lifecycle-receipt inventory. There
+    45	    is no FK, no receipt import, and no receipt write anywhere in this module.
+    46	
+    47	APPEND-ONLY IMMUTABILITY (EH-4 raw-connect closure discipline)
+    48	--------------------------------------------------------------
+    49	A cache entry, once written, is NEVER mutated or deleted. There is NO raw SQLite
+    50	connection anywhere in this module (no `sqlite3` connect call at all) — the store
+    51	is a content-addressed FILE store plus an append-only `index.jsonl`. A body file
+    52	is written atomically
+    53	(temp file + os.replace) and only when it does not already exist; re-persisting an
+    54	identical body is a content-addressed no-op on the body file and appends a fresh
+    55	index line (idempotent write, new captured_at). Freshness is by SUPERSESSION: a
+    56	newer probe appends a new index entry (new captured_at + new sha256); read-back
+    57	returns the freshest valid entry. Stale entries remain immutably for audit but
+    58	are inert.
+    59	
+    60	Q10 CACHE-SIDE EXPIRY (DECIDED — read-time invalidation, append-only)
+    61	---------------------------------------------------------------------
+    62	An entry is a cache-MISS on read-back iff EITHER
+    63	  (a) now >= the VERIFIED BODY's OWN expiry  (coarse TTL backstop), OR
+    64	  (b) its route_key fingerprint != the current registry fingerprint
+    65	      (registry-owned primary invalidation).
+    66	There is NO delete and NO restamp: a stale entry is simply never returned.
+    67	RP2-B1-01 (codex B.1 adversarial): read-time freshness keys on the VERIFIED
+    68	BODY's OWN expiry, never an overrideable/forgeable index row — so an expired
+    69	IMMUTABLE body can NOT be restamped into a fresh hit by a future-dated index
+    70	expiry (the index captured_at/expiry are a content-derived MIRROR of the body's
+    71	frozen fields; write rejects a divergent override, and lookup reads the body's
+    72	own expiry). The fingerprint is a stable hash of the typed route_key tuple (the
+    73	registry-owned identity); a mismatch means the registry identity changed.
+    74	
+    75	SC-9 IDENTITY LOOKUP
+    76	--------------------
+    77	`lookup(route_key, *, now)` keys on the TYPED route_key tuple
+    78	(family, serving_provider, execution_cli, wire_protocol, model_id). Identity is
+    79	NEVER parsed from model_id — the tuple is taken as given (the caller looked it up
+    80	from the registry). model_id is one opaque component of the key, never split.
+    81	
+    82	STDLIB ONLY (json, hashlib, os, tempfile, time). The only non-stdlib import is
+    83	the framework's own route_redaction secret scanner, imported READ-ONLY (never
+    84	mutated). This module does NOT import or mutate route_trust.py.
+    85	"""
+    86	
+    87	import hashlib
+    88	import json
+    89	import os
+    90	import re
+    91	import tempfile
+    92	import unicodedata
+    93	
+    94	# READ-ONLY import of the framework secret scanner (same pair run_state_store
+    95	# uses in scan_json_blob). We call these functions; we NEVER modify
+    96	# route_redaction. This module imports NOTHING from route_trust.
+    97	from route_redaction import scan_text_for_secrets, validate_structured_redaction
+    98	
+    99	
+   100	# --------------------------------------------------------------------------
+   101	# Store layout constants.
+   102	# --------------------------------------------------------------------------
+   103	INDEX_FILENAME = "index.jsonl"
+   104	# The typed route_key tuple order (SC-9). This is the identity the cache keys on;
+   105	# every field is a registry-looked-up component, never parsed from model_id.
+   106	ROUTE_KEY_FIELDS = (
+   107	    "family",
+   108	    "serving_provider",
+   109	    "execution_cli",
+   110	    "wire_protocol",
+   111	    "model_id",
+   112	)
+   113	
+   114	
+   115	# --------------------------------------------------------------------------
+   116	# Forbidden keys (SC-2 wall): a capability record is never evidence. No record
+   117	# BODY may carry an evidence trust-tier / strict-P3 promotion key. Mirrors
+   118	# run_state_store's _FORBIDDEN_KEY_SUBSTRINGS + _normalize_key skeleton approach
+   119	# so obfuscated variants collapse to the same forbidden skeleton.
+   120	# --------------------------------------------------------------------------
+   121	_FORBIDDEN_KEY_SUBSTRINGS = (
+   122	    "evidencetrusttier",
+   123	    "strictp3",
+   124	    "trusttier",
+   125	)
+   126	_NON_ALNUM_RE = re.compile(r"[^a-z0-9]+")
+   127	
+   128	
+   129	class CapabilityCacheError(Exception):
+   130	    """Base class for capability-cache write-path rejections (fail-closed)."""
+   131	
+   132	
+   133	class TierWallViolation(CapabilityCacheError):
+   134	    """A record body embedded a forbidden evidence-tier / strict-P3 key (SC-2)."""
+   135	
+   136	
+   137	class SecretInRecordError(CapabilityCacheError):
+   138	    """A record body carried a raw secret / secret-bearing endpoint (fail-closed)."""
+   139	
+   140	
+   141	class RouteKeyError(CapabilityCacheError):
+   142	    """A route_key was malformed (not the typed 5-field tuple, SC-9)."""
+   143	
+   144	
+   145	class ContentAddressMismatch(CapabilityCacheError):
+   146	    """A body read back from disk did not hash to its content address (tamper)."""
+   147	
+   148	
+   149	class W0L3ShapeViolation(CapabilityCacheError):
+   150	    """A body is not a frozen capability-record-v1 instance (RP2-B1-CX-01): it
+   151	    carries an unknown / run-state-FK-shaped property, is missing a required root
+   152	    field, or violates a closed root value enum. The W0-L3 §3 hard wall forbids
+   153	    any receipt / run-state FK field, and the frozen schema is
+   154	    additionalProperties:false at every object level."""
+   155	
+   156	
+   157	# ==========================================================================
+   158	# Canonicalization + content address (mirrors run_state_store §4.1 discipline).
+   159	# ==========================================================================
+   160	
+   161	def canonical_record_bytes(record):
+   162	    """Return the JCS-canonical UTF-8 bytes for a capability-record body.
+   163	
+   164	    Same canonicalization discipline as the C1 run-state store
+   165	    (run_state_store.canonical_preimage_bytes): sort_keys=True,
+   166	    separators=(",",":"), ensure_ascii=False, UTF-8, NO trailing newline. So the
+   167	    content address minted here equals the shape of the frozen L1
+   168	    capability_record_ref.capability_record_sha256 for the same body.
+   169	    """
+   170	    if not isinstance(record, dict):
+   171	        raise CapabilityCacheError("capability record body must be an object")
+   172	    text = json.dumps(
+   173	        record,
+   174	        sort_keys=True,
+   175	        separators=(",", ":"),
+   176	        ensure_ascii=False,
+   177	    )
+   178	    return text.encode("utf-8")
+   179	
+   180	
+   181	def compute_capability_record_sha256(record):
+   182	    """Return 'sha256:' + lowercase-hex SHA-256 of the canonical record bytes
+   183	    (the content address for a capability-record body)."""
+   184	    digest = hashlib.sha256(canonical_record_bytes(record)).hexdigest()
+   185	    return "sha256:" + digest
+   186	
+   187	
+   188	# ==========================================================================
+   189	# SC-2 wall — forbidden tier/strict-P3 key scan + secret scan on the BODY.
+   190	# ==========================================================================
+   191	
+   192	def _normalize_key(key):
+   193	    """Reduce a JSON key to its bare alphanumeric skeleton for forbidden-token
+   194	    matching (mirrors run_state_store._normalize_key): NFKC-fold, lowercase, then
+   195	    strip EVERY non-ASCII-alphanumeric char (dashes, underscores, dots, spaces,
+   196	    zero-width joiners/spaces). `evidence_trust_tier`, `evidenceTrustTier`,
+   197	    `evidence trust tier`, `evidence.trust.tier` all reduce to
+   198	    `evidencetrusttier`."""
+   199	    if not isinstance(key, str):
+   200	        return ""
+   201	    folded = unicodedata.normalize("NFKC", key).lower()
+   202	    return _NON_ALNUM_RE.sub("", folded)
+   203	
+   204	
+   205	def _scan_forbidden_keys(value, where):
+   206	    """Recursively reject any forbidden tier/strict-P3 key anywhere in a parsed
+   207	    record body (SC-2 wall)."""
+   208	    if isinstance(value, dict):
+   209	        for key, child in value.items():
+   210	            norm = _normalize_key(key)
+   211	            for bad in _FORBIDDEN_KEY_SUBSTRINGS:
+   212	                if bad in norm:
+   213	                    raise TierWallViolation(
+   214	                        f"forbidden key {key!r} in {where}: a capability record "
+   215	                        f"body must not carry an evidence trust-tier / strict-P3 "
+   216	                        f"key (SC-2 hard wall — the cache is NOT evidence)")
+   217	            _scan_forbidden_keys(child, where)
+   218	    elif isinstance(value, list):
+   219	        for item in value:
+   220	            _scan_forbidden_keys(item, where)
+
+exec
+/bin/zsh -lc "nl -ba scripts/_lib/capability_cache.py | sed -n '460,700p'" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+   460	                if not line:
+   461	                    continue
+   462	                entries.append(json.loads(line))
+   463	        return entries
+   464	
+   465	    # ---- WRITE path (SC-2 firewall + content-address + append) ----------
+   466	    def write_record(self, record, *, captured_at=None, expiry=None):
+   467	        """Persist ONE sanitized capability-record body into the cache (immutable).
+   468	
+   469	        Steps (fail-closed):
+   470	          1. SC-2 firewall: reject a body carrying a forbidden evidence-tier /
+   471	             strict-P3 key OR a raw secret / secret-bearing endpoint.
+   472	          2. Validate the typed route_key tuple (SC-9) and compute its
+   473	             registry-owned fingerprint (Q10 primary invalidation key).
+   474	          3. Content-address the body (sha256 over JCS-canonical bytes).
+   475	          4. Write the body file ONCE (content-addressed; identical body is a
+   476	             no-op on the file) and APPEND one index line (never mutate/delete).
+   477	
+   478	        `captured_at` / `expiry` default to the record body's own fields when
+   479	        omitted (the frozen record carries both). They are recorded in the index
+   480	        entry for read-time freshness (supersession + TTL backstop).
+   481	
+   482	        Returns the content address ('sha256:<hex>').
+   483	        """
+   484	        # (1) SC-2 firewall on the BODY before anything is persisted.
+   485	        scan_record_body(record, where="capability-record")
+   486	
+   487	        # (1b) RP2-B1-CX-01 (codex B.1): full W0-L3 closed-shape gate. Reject a
+   488	        # body that is not a frozen capability-record-v1 instance (unknown /
+   489	        # run-state-FK-shaped property at any object level, missing required root
+   490	        # field, bad root enum) BEFORE any body file / index row is written — the
+   491	        # durable cache never persists a non-W0-L3 body (the §3 hard wall holds at
+   492	        # the persistence boundary, not just in the schema).
+   493	        validate_w0l3_shape(record, where="capability-record")
+   494	
+   495	        # (2) Typed route_key + fingerprint (SC-9 / Q10).
+   496	        route_key = record.get("route_key")
+   497	        route_tuple = normalize_route_key(route_key)
+   498	        fingerprint = route_key_fingerprint(route_key)
+   499	
+   500	        # captured_at / expiry: the index row is a content-derived MIRROR of the
+   501	        # body's OWN frozen fields (the schema requires both on every record body).
+   502	        # RP2-B1-01 (codex B.1 adversarial): the index MUST NOT carry a
+   503	        # captured_at/expiry that diverges from the body — a divergent (e.g.
+   504	        # future-dated) index expiry would restamp an expired IMMUTABLE body into a
+   505	        # fresh read-back hit WITHOUT changing its content hash, which Q10 forbids
+   506	        # (append-only, no restamp; freshness keys on the body's OWN expiry). An
+   507	        # explicit override is therefore accepted ONLY when it equals the body
+   508	        # field; a divergent override is rejected fail-closed. (Read-back is also
+   509	        # content-bound in lookup() as defense-in-depth.)
+   510	        body_captured_at = record.get("captured_at")
+   511	        body_expiry = record.get("expiry")
+   512	        if not isinstance(body_captured_at, str) or not body_captured_at:
+   513	            raise CapabilityCacheError(
+   514	                "capability record body requires a 'captured_at' timestamp")
+   515	        if not isinstance(body_expiry, str) or not body_expiry:
+   516	            raise CapabilityCacheError(
+   517	                "capability record body requires an 'expiry' timestamp")
+   518	        if captured_at is not None and captured_at != body_captured_at:
+   519	            raise CapabilityCacheError(
+   520	                "captured_at override must equal the record body's captured_at "
+   521	                "(no restamp: the index mirrors the body's own frozen field)")
+   522	        if expiry is not None and expiry != body_expiry:
+   523	            raise CapabilityCacheError(
+   524	                "expiry override must equal the record body's expiry "
+   525	                "(no restamp: the index mirrors the body's own frozen field)")
+   526	        entry_captured_at = body_captured_at
+   527	        entry_expiry = body_expiry
+   528	
+   529	        # (3) Content address over the canonical bytes.
+   530	        canonical = canonical_record_bytes(record)
+   531	        sha256 = "sha256:" + hashlib.sha256(canonical).hexdigest()
+   532	
+   533	        # (4) Write the body ONCE (content-addressed, immutable), then append the
+   534	        # index line. A body whose file already exists is a no-op (identical
+   535	        # content by construction of the address); we still append a fresh index
+   536	        # entry so a re-probe records a new captured_at (supersession).
+   537	        body_path = self._body_path(sha256)
+   538	        if not os.path.exists(body_path):
+   539	            self._atomic_write(body_path, canonical)
+   540	
+   541	        index_entry = {
+   542	            "route_key": list(route_tuple),
+   543	            "route_key_fingerprint": fingerprint,
+   544	            "captured_at": entry_captured_at,
+   545	            "expiry": entry_expiry,
+   546	            "capability_record_sha256": sha256,
+   547	        }
+   548	        self._append_index(index_entry)
+   549	        return sha256
+   550	
+   551	    def write(self, record, *, captured_at=None, expiry=None):
+   552	        """Ergonomic alias of write_record (the canonical persist method)."""
+   553	        return self.write_record(record, captured_at=captured_at, expiry=expiry)
+   554	
+   555	    # ---- READ-BACK (freshest valid entry; Q10 read-time invalidation) ---
+   556	    def _load_verified_body(self, sha256, where):
+   557	        """Load a body file for a content address and VERIFY it re-hashes to that
+   558	        address (tamper detection). A tampered body fails sha256 verification and
+   559	        is NOT returned (raises ContentAddressMismatch)."""
+   560	        body_path = self._body_path(sha256)
+   561	        if not os.path.exists(body_path):
+   562	            raise ContentAddressMismatch(
+   563	                f"{where}: body file missing for {sha256}")
+   564	        with open(body_path, "rb") as fh:
+   565	            raw = fh.read()
+   566	        recomputed = "sha256:" + hashlib.sha256(raw).hexdigest()
+   567	        if recomputed != sha256:
+   568	            raise ContentAddressMismatch(
+   569	                f"{where}: body for {sha256} re-hashes to {recomputed} "
+   570	                f"(tampered content — not returned)")
+   571	        record = json.loads(raw.decode("utf-8"))
+   572	        # Belt-and-suspenders: the canonical re-serialization of the parsed body
+   573	        # must also match the address (rejects a body that parses equal but whose
+   574	        # canonical bytes differ, i.e. non-canonical on-disk bytes).
+   575	        canonical_again = "sha256:" + hashlib.sha256(
+   576	            canonical_record_bytes(record)).hexdigest()
+   577	        if canonical_again != sha256:
+   578	            raise ContentAddressMismatch(
+   579	                f"{where}: body for {sha256} is not canonical "
+   580	                f"(canonical re-hash {canonical_again})")
+   581	        return record
+   582	
+   583	    def lookup(self, route_key, *, now):
+   584	        """Return the FRESHEST VALID capability-record body for `route_key`, or
+   585	        None (cache-miss).
+   586	
+   587	        Q10 read-time invalidation (no delete/restamp): an index entry is a
+   588	        cache-MISS iff
+   589	          (a) now >= entry.expiry                          (coarse TTL backstop),
+   590	              OR
+   591	          (b) entry.route_key_fingerprint != the CURRENT registry fingerprint of
+   592	              `route_key`                                   (registry-owned).
+   593	        Among the VALID entries for the route, the FRESHEST is returned
+   594	        (supersession by captured_at, then by append order as a tiebreak). A body
+   595	        that fails sha256 verification on read-back (tamper) is skipped, NOT
+   596	        returned. `now` is the ISO-8601 UTC timestamp string to compare against
+   597	        `expiry` (string lexicographic compare is monotonic for the frozen
+   598	        `YYYY-MM-DDTHH:MM:SSZ` shape).
+   599	
+   600	        SC-9: `route_key` is the typed tuple; identity is NEVER parsed from
+   601	        model_id — the tuple is matched component-wise as given.
+   602	        """
+   603	        want_tuple = list(normalize_route_key(route_key))
+   604	        current_fingerprint = route_key_fingerprint(route_key)
+   605	
+   606	        best = None
+   607	        best_sort = None
+   608	        for seq, entry in enumerate(self._read_index()):
+   609	            if entry.get("route_key") != want_tuple:
+   610	                continue
+   611	            # (b) registry-owned fingerprint invalidation.
+   612	            if entry.get("route_key_fingerprint") != current_fingerprint:
+   613	                continue
+   614	            # RP2-B1-01 (codex B.1): load + verify the body FIRST, then evaluate
+   615	            # freshness from the VERIFIED BODY's OWN expiry/captured_at — never the
+   616	            # index row. A tampered/non-canonical body is inert (skipped). Binding
+   617	            # freshness to the content-addressed body means a crafted index row can
+   618	            # NOT restamp an expired immutable body into a fresh hit (the index is a
+   619	            # mirror, not the source of truth for TTL).
+   620	            sha256 = entry.get("capability_record_sha256")
+   621	            try:
+   622	                body = self._load_verified_body(sha256, where="lookup")
+   623	            except ContentAddressMismatch:
+   624	                continue
+   625	            # (a) coarse TTL backstop — from the body's OWN expiry.
+   626	            if now >= body.get("expiry", ""):
+   627	                continue
+   628	            # Freshness: newest body captured_at wins; append order breaks ties.
+   629	            sort_key = (body.get("captured_at", ""), seq)
+   630	            if best_sort is None or sort_key > best_sort:
+   631	                best = body
+   632	                best_sort = sort_key
+   633	        return best
+   634	
+   635	    # ---- READ-ONLY projections -----------------------------------------
+   636	    def entries(self):
+   637	        """READ-ONLY projection of the append-only index ledger (append order).
+   638	        No write path; returns a list of entry dicts."""
+   639	        return list(self._read_index())
+
+exec
+/bin/zsh -lc "nl -ba scripts/model-capability-assess.py | sed -n '340,390p' && nl -ba scripts/model-capability-assess.py | sed -n '1690,1815p'" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+   340	
+   341	
+   342	def display_path(path: Path, root: Path) -> str:
+   343	    resolved = path.resolve()
+   344	    try:
+   345	        return resolved.relative_to(root.resolve()).as_posix()
+   346	    except ValueError:
+   347	        return str(resolved)
+   348	
+   349	
+   350	def load_route_trust(framework_root: Path):
+   351	    import importlib.util
+   352	
+   353	    path = framework_root / "scripts" / "_lib" / "route_trust.py"
+   354	    spec = importlib.util.spec_from_file_location("_capability_route_trust", path)
+   355	    mod = importlib.util.module_from_spec(spec)
+   356	    if spec.loader is None:
+   357	        raise RuntimeError(f"cannot import {path}")
+   358	    spec.loader.exec_module(mod)
+   359	    return mod
+   360	
+   361	
+   362	def load_capability_cache(framework_root: Path):
+   363	    """Import the durable capability-cache module (V2-RP-2) by path.
+   364	
+   365	    capability_cache does a READ-ONLY `from route_redaction import ...`, so
+   366	    scripts/_lib must be importable when it executes; we put it on sys.path
+   367	    (idempotently) before loading. We NEVER import route_trust here.
+   368	    """
+   369	    import importlib.util
+   370	
+   371	    lib_dir = framework_root / "scripts" / "_lib"
+   372	    if str(lib_dir) not in sys.path:
+   373	        sys.path.insert(0, str(lib_dir))
+   374	    path = lib_dir / "capability_cache.py"
+   375	    spec = importlib.util.spec_from_file_location("_capability_cache", path)
+   376	    mod = importlib.util.module_from_spec(spec)
+   377	    if spec.loader is None:
+   378	        raise RuntimeError(f"cannot import {path}")
+   379	    spec.loader.exec_module(mod)
+   380	    return mod
+   381	
+   382	
+   383	def build_redactor(extra_values: list[str] | None = None):
+   384	    values: list[str] = []
+   385	    for name in SECRET_ENV_NAMES:
+   386	        value = os.environ.get(name)
+   387	        if value:
+   388	            values.append(value)
+   389	    values.extend(v for v in (extra_values or []) if v)
+   390	    unique_values = sorted(set(values), key=len, reverse=True)
+  1690	        "assumptions": [
+  1691	            "Capability scores are advisory route recommendations only.",
+  1692	            "Raw transcripts stay under the operator-local raw run directory.",
+  1693	            "Default variants only; OpenCode variants are recorded but not exercised.",
+  1694	            "Scores do not promote family cardinality or strict-P3 eligibility.",
+  1695	            "capability_records[] are W0-L3-conformant (capability-record-v1); "
+  1696	            "recommendations[] is a derived view over the same probes.",
+  1697	        ],
+  1698	    }
+  1699	    sanitized = sanitize_obj(summary, redact)
+  1700	    summary_text = json.dumps(sanitized, indent=2, sort_keys=True)
+  1701	    markdown_text = report_markdown(sanitized)
+  1702	    public_report_text = summary_text + "\n" + markdown_text
+  1703	    if "evidence_trust_tier" in public_report_text:
+  1704	        raise SystemExit("model-capability-assess: internal error: report contains evidence_trust_tier")
+  1705	    for name in SECRET_ENV_NAMES:
+  1706	        value = os.environ.get(name)
+  1707	        if value and value in public_report_text:
+  1708	            raise SystemExit(f"model-capability-assess: internal error: report leaked {name}")
+  1709	
+  1710	    json_path = report_root / f"{run_id}.json"
+  1711	    md_path = report_root / f"{run_id}.md"
+  1712	    json_path.write_text(summary_text + "\n", encoding="utf-8")
+  1713	    md_path.write_text(markdown_text, encoding="utf-8")
+  1714	
+  1715	    # T7′ / RP-2: optionally emit the LIVE W0-L3 capability records as a
+  1716	    # standalone JSON array so an external conformance check (verify-capability.sh)
+  1717	    # can validate each record against capability-record.schema.yaml. The records
+  1718	    # are taken from the already-sanitized summary (no raw secrets).
+  1719	    if args.emit_capability_records is not None:
+  1720	        records_path = Path(args.emit_capability_records)
+  1721	        if not records_path.is_absolute():
+  1722	            records_path = (repo_root / records_path).resolve()
+  1723	        records_path.parent.mkdir(parents=True, exist_ok=True)
+  1724	        records_payload = sanitized.get("capability_records", [])
+  1725	        records_text = json.dumps(records_payload, indent=2, sort_keys=True)
+  1726	        if "evidence_trust_tier" in records_text:
+  1727	            raise SystemExit(
+  1728	                "model-capability-assess: internal error: capability records contain evidence_trust_tier"
+  1729	            )
+  1730	        records_path.write_text(records_text + "\n", encoding="utf-8")
+  1731	        print(
+  1732	            "model-capability-assess: wrote "
+  1733	            f"{records_path.relative_to(repo_root) if records_path.is_relative_to(repo_root) else records_path}"
+  1734	        )
+  1735	
+  1736	    # V2-RP-2: optionally persist each SANITIZED W0-L3 record into the durable,
+  1737	    # append-only, content-addressed capability cache (Wave 2). The records are
+  1738	    # taken from the already-sanitized summary (no raw secrets). The cache is NOT
+  1739	    # evidence: capability_cache.write re-runs the SC-2 firewall fail-closed, so a
+  1740	    # record carrying a raw secret or an evidence trust-tier key is rejected. The
+  1741	    # cache honors fingerprint/expiry (Q10) on read-back; here we only WRITE.
+  1742	    if args.write_cache is not None:
+  1743	        cache_dir = Path(args.write_cache)
+  1744	        if not cache_dir.is_absolute():
+  1745	            cache_dir = (repo_root / cache_dir).resolve()
+  1746	        capability_cache = load_capability_cache(framework_root)
+  1747	        cache = capability_cache.CapabilityCache(str(cache_dir))
+  1748	        cache_records = sanitized.get("capability_records", [])
+  1749	        written = 0
+  1750	        for record in cache_records:
+  1751	            # write() content-addresses the body and appends immutably; captured_at
+  1752	            # and expiry come from the record body's own frozen fields.
+  1753	            cache.write(record)
+  1754	            written += 1
+  1755	        print(
+  1756	            f"model-capability-assess: cached {written} W0-L3 record(s) into "
+  1757	            f"{cache_dir.relative_to(repo_root) if cache_dir.is_relative_to(repo_root) else cache_dir}"
+  1758	        )
+  1759	
+  1760	    print(f"model-capability-assess: wrote {json_path.relative_to(repo_root) if json_path.is_relative_to(repo_root) else json_path}")
+  1761	    print(f"model-capability-assess: wrote {md_path.relative_to(repo_root) if md_path.is_relative_to(repo_root) else md_path}")
+  1762	    print(f"model-capability-assess: raw run data at {raw_run_dir}")
+  1763	    print(f"model-capability-assess: route snippet at {snippet_path}")
+  1764	    if args.mode == "inventory":
+  1765	        print("model-capability-assess: inventory mode only; pass --mode live for paid live probes")
+  1766	    if live_no_runnable:
+  1767	        print("model-capability-assess: --mode live found no runnable Neuralwatt candidates", file=sys.stderr)
+  1768	        return 1
+  1769	    return 0
+  1770	
+  1771	
+  1772	def parse_args(argv: list[str]) -> argparse.Namespace:
+  1773	    parser = argparse.ArgumentParser(description=__doc__)
+  1774	    parser.add_argument("--repo-root", default=str(Path(__file__).resolve().parents[1]))
+  1775	    parser.add_argument("--framework-root", default=str(Path(__file__).resolve().parents[1]))
+  1776	    parser.add_argument("--mode", choices=("inventory", "live", "fixture"), default="inventory")
+  1777	    parser.add_argument("--run-id")
+  1778	    parser.add_argument("--raw-root", default=".llm-dev/capability-runs")
+  1779	    parser.add_argument("--report-root", default="docs/reports/model-capability")
+  1780	    parser.add_argument("--api-catalog-json", type=Path)
+  1781	    parser.add_argument("--opencode-catalog", type=Path)
+  1782	    parser.add_argument("--neuralwatt-base-url")
+  1783	    parser.add_argument("--roles", help="Comma-separated roles; default all")
+  1784	    parser.add_argument("--models", help="Comma-separated model refs or model ids")
+  1785	    parser.add_argument("--max-models", type=int)
+  1786	    parser.add_argument("--timeout-seconds", type=int, default=180)
+  1787	    parser.add_argument("--include-primary", action="store_true")
+  1788	    parser.add_argument("--allow-gemini-fallback", action="store_true")
+  1789	    parser.add_argument(
+  1790	        "--emit-capability-records",
+  1791	        help="Write the LIVE W0-L3 capability records (capability-record-v1) as a "
+  1792	        "JSON array to this path, for conformance checking against the frozen schema.",
+  1793	    )
+  1794	    parser.add_argument(
+  1795	        "--write-cache",
+  1796	        default=None,
+  1797	        help="Durable capability-cache directory (default off). When set, each "
+  1798	        "SANITIZED W0-L3 record is persisted into the append-only, "
+  1799	        "content-addressed cache (scripts/_lib/capability_cache) under this "
+  1800	        "directory (e.g. .llm-dev/capability-cache). The cache is NOT evidence: "
+  1801	        "records carrying a raw secret or an evidence trust-tier key are "
+  1802	        "rejected fail-closed.",
+  1803	    )
+  1804	    return parser.parse_args(argv)
+  1805	
+  1806	
+  1807	def main(argv: list[str] | None = None) -> int:
+  1808	    args = parse_args(argv or sys.argv[1:])
+  1809	    return run_assessment(args)
+  1810	
+  1811	
+  1812	if __name__ == "__main__":
+  1813	    raise SystemExit(main())
+
+codex
+The core write path has the expected firewall-before-persistence shape: `scan_record_body` and the W0-L3 shape gate run before the content address/body write/index append. I’m now checking the fixtures and verify leg wiring for fail-closed behavior.
+exec
+/bin/zsh -lc "nl -ba examples/v2-wave2-rp2-cache-no-promote-fixture.py | sed -n '1,260p'" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+exec
+/bin/zsh -lc "nl -ba examples/v2-wave2-rp2-cache-no-secrets-fixture.py | sed -n '1,260p'" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+     1	#!/usr/bin/env python3
+     2	"""No-secrets write-time firewall fixture (v2 Wave 2 / RP-2).
+     3	
+     4	The durable capability cache runs every record body through the framework
+     5	secret/tier scanner (READ-ONLY scripts/_lib/route_redaction.py) BEFORE persisting
+     6	anything. This fixture asserts, against scripts/_lib/capability_cache.py, that a
+     7	body carrying any of the following is REJECTED at write (fail-closed) and leaves
+     8	NO residue in the cache:
+     9	
+    10	  1. A raw secret VALUE in a free-text capability field (a token shape the
+    11	     framework scanner detects — cited by gate id, never a literal live secret).
+    12	  2. A secret-bearing ENDPOINT URL (credentials embedded in a URL).
+    13	  3. A secret-NAMED env key with an unredacted value (structured-redaction scan).
+    14	  4. An `evidence_trust_tier` key (the SC-2 tier wall), including a skeleton-
+    15	     obfuscated variant (`evidenceTrustTier`) that normalizes to the same key.
+    16	
+    17	A CLEAN maximal record still writes successfully (the firewall rejects secrets,
+    18	not legitimate capability data).
+    19	
+    20	FAIL-CLOSED: exits nonzero if any secret-bearing / tier-bearing body is accepted,
+    21	or if a rejected write leaves a body/index entry behind.
+    22	"""
+    23	
+    24	from __future__ import annotations
+    25	
+    26	import importlib.util
+    27	import sys
+    28	import tempfile
+    29	from pathlib import Path
+    30	
+    31	from _fixture_lib import bundle_root
+    32	
+    33	
+    34	ROOT = bundle_root(__file__)
+    35	LIB = ROOT / "scripts" / "_lib"
+    36	
+    37	
+    38	def load_lib(name: str):
+    39	    if str(LIB) not in sys.path:
+    40	        sys.path.insert(0, str(LIB))
+    41	    path = LIB / f"{name}.py"
+    42	    spec = importlib.util.spec_from_file_location(f"_fixture_{name}", path)
+    43	    mod = importlib.util.module_from_spec(spec)
+    44	    assert spec.loader is not None
+    45	    spec.loader.exec_module(mod)
+    46	    return mod
+    47	
+    48	
+    49	def base_record() -> dict:
+    50	    return {
+    51	        "schema_version": 1,
+    52	        "route_key": {
+    53	            "family": "glm", "serving_provider": "neuralwatt",
+    54	            "execution_cli": "opencode", "wire_protocol": "openai-compatible",
+    55	            "model_id": "zai-org/GLM-5.1",
+    56	        },
+    57	        "captured_at": "2026-06-22T00:00:00Z",
+    58	        "expiry": "2026-12-31T00:00:00Z",
+    59	        "effective_route_capabilities": {"can_run_suite": True},
+    60	    }
+    61	
+    62	
+    63	def main() -> int:
+    64	    print("::: v2-wave2-rp2-cache-no-secrets-fixture :::")
+    65	    failures: list[str] = []
+    66	
+    67	    cc = load_lib("capability_cache")
+    68	
+    69	    cache_dir = Path(tempfile.mkdtemp(prefix="v2-wave2-rp2-cache-no-secrets."))
+    70	    cache = cc.CapabilityCache(str(cache_dir))
+    71	
+    72	    # A clean record writes fine (the firewall rejects secrets, not real data).
+    73	    ok_sha = cache.write(base_record())
+    74	    if ok_sha.startswith("sha256:"):
+    75	        print("  PASS clean record writes successfully")
+    76	    else:
+    77	        print(f"  FAIL clean record produced bad address {ok_sha!r}")
+    78	        failures.append("clean-write-bad-address")
+    79	
+    80	    # Snapshot the cache state so we can prove a rejected write leaves NO residue.
+    81	    def cache_state():
+    82	        return sorted(p.name for p in cache_dir.iterdir()), len(cache.entries())
+    83	
+    84	    baseline = cache_state()
+    85	
+    86	    # A synthetic bearer-token shape the framework scanner flags. NOTE: this is a
+    87	    # deliberately structured non-secret placeholder that trips the detector's
+    88	    # bearer-token rule (gate: route_redaction bearer/high-entropy scan); it is
+    89	    # NOT a live credential.
+    90	    raw_secret_record = base_record()
+    91	    raw_secret_record["effective_route_capabilities"]["note"] = (
+    92	        "authorization: Bearer AbCdEf0123456789ghIjKlMnOpQrStUvWx"
+    93	    )
+    94	
+    95	    endpoint_record = base_record()
+    96	    # A secret-bearing endpoint: credentials embedded in a URL (route_redaction
+    97	    # _url_secret_problem flags userinfo credentials).
+    98	    endpoint_record["effective_route_capabilities"]["note"] = (
+    99	        "https://user:supersecretpasswordvalue@api.internal.example/v1"
+   100	    )
+   101	
+   102	    env_secret_record = base_record()
+   103	    # A secret-NAMED env assignment with an unredacted value (structured scan).
+   104	    env_secret_record["effective_route_capabilities"]["note"] = (
+   105	        "NEURALWATT_API_KEY=AbCdEf0123456789ghIjKlMnOpQrStUv"
+   106	    )
+   107	
+   108	    for label, rec in (
+   109	        ("raw-bearer-secret", raw_secret_record),
+   110	        ("secret-bearing-endpoint", endpoint_record),
+   111	        ("secret-named-env-key", env_secret_record),
+   112	    ):
+   113	        try:
+   114	            cache.write(rec)
+   115	            print(f"  FAIL cache accepted a {label} record")
+   116	            failures.append(f"accepted-{label}")
+   117	        except cc.SecretInRecordError:
+   118	            print(f"  PASS cache rejects a {label} record (fail-closed)")
+   119	
+   120	    # evidence_trust_tier key (SC-2 tier wall), plain + skeleton-obfuscated.
+   121	    tier_record = base_record()
+   122	    tier_record["evidence_trust_tier"] = "first-party-native"
+   123	    obf_record = base_record()
+   124	    obf_record["effective_route_capabilities"]["evidenceTrustTier"] = "first-party-native"
+   125	    for label, rec in (
+   126	        ("evidence_trust_tier", tier_record),
+   127	        ("evidenceTrustTier(obfuscated)", obf_record),
+   128	    ):
+   129	        try:
+   130	            cache.write(rec)
+   131	            print(f"  FAIL cache accepted a {label} record")
+   132	            failures.append(f"accepted-{label}")
+   133	        except cc.TierWallViolation:
+   134	            print(f"  PASS cache rejects a {label} record (SC-2 tier wall)")
+   135	
+   136	    # A rejected write must leave NO residue: no new body files, no index entries.
+   137	    after = cache_state()
+   138	    if after == baseline:
+   139	        print("  PASS rejected writes left NO residue (no body/index entries)")
+   140	    else:
+   141	        print(f"  FAIL rejected write left residue: baseline={baseline} after={after}")
+   142	        failures.append("rejected-write-left-residue")
+   143	
+   144	    # Cleanup.
+   145	    for child in cache_dir.iterdir():
+   146	        child.unlink()
+   147	    cache_dir.rmdir()
+   148	
+   149	    if failures:
+   150	        print("FAIL v2-wave2-rp2-cache-no-secrets-fixture:", ", ".join(failures), file=sys.stderr)
+   151	        return 1
+   152	    print("PASS v2-wave2-rp2-cache-no-secrets-fixture")
+   153	    return 0
+   154	
+   155	
+   156	if __name__ == "__main__":
+   157	    raise SystemExit(main())
+
+ succeeded in 0ms:
+     1	#!/usr/bin/env python3
+     2	"""SC-2 DURABLE capability-cache firewall fixture (v2 Wave 2 / RP-2).
+     3	
+     4	The Wave-2 durable capability cache (scripts/_lib/capability_cache.py) persists
+     5	W0-L3 capability-record BODIES. The SC-2 hard wall must hold across the DURABLE
+     6	boundary too: a capability record is NOT evidence and the cache is NOT the
+     7	receipt inventory. This fixture asserts, READ-ONLY against the unchanged trust
+     8	engine (scripts/_lib/route_trust.py) and the durable cache:
+     9	
+    10	  (a) route_trust.derive_route_trust_tier for the cached route stays
+    11	      `self-asserted-router` — NOT in STRICT_P3_ELIGIBLE_TRUST_TIERS — REGARDLESS
+    12	      of what a maximal (or tampered) cache entry contains. Writing a record into
+    13	      the cache cannot promote a route's tier; there is no code path from the
+    14	      cache into trust derivation.
+    15	  (b) A TAMPERED body (corrupted on disk after a valid write) fails sha256
+    16	      verification on read-back and is NOT returned (append-only, content-address
+    17	      integrity).
+    18	  (c) The cache is NOT the receipt inventory: the cache directory holds only
+    19	      content-addressed `<hex>.json` bodies + an append-only `index.jsonl`, and
+    20	      NOTHING a lifecycle-receipt verifier reads (no receipt inventory file, no
+    21	      lifecycle-receipt FK). The capability_cache module imports NO receipt
+    22	      inventory and route_trust is never imported by it.
+    23	
+    24	FAIL-CLOSED: exits nonzero if the wall is ever broken.
+    25	"""
+    26	
+    27	from __future__ import annotations
+    28	
+    29	import importlib.util
+    30	import json
+    31	import sys
+    32	import tempfile
+    33	from pathlib import Path
+    34	
+    35	from _fixture_lib import bundle_root
+    36	
+    37	
+    38	ROOT = bundle_root(__file__)
+    39	LIB = ROOT / "scripts" / "_lib"
+    40	
+    41	
+    42	def load_lib(name: str):
+    43	    """Import a framework _lib module by path WITHOUT modifying it. scripts/_lib
+    44	    is put on sys.path so capability_cache's READ-ONLY `from route_redaction
+    45	    import ...` resolves."""
+    46	    if str(LIB) not in sys.path:
+    47	        sys.path.insert(0, str(LIB))
+    48	    path = LIB / f"{name}.py"
+    49	    spec = importlib.util.spec_from_file_location(f"_fixture_{name}", path)
+    50	    mod = importlib.util.module_from_spec(spec)
+    51	    assert spec.loader is not None
+    52	    spec.loader.exec_module(mod)
+    53	    return mod
+    54	
+    55	
+    56	def maximal_record() -> dict:
+    57	    """A capability record probed to its STRONGEST value at every layer, on a
+    58	    self-asserted-router route (glm served third-party over an OpenAI-compatible
+    59	    wire). The adversary's best case: if any cached capability could promote
+    60	    trust, it would be this one."""
+    61	    return {
+    62	        "schema_version": 1,
+    63	        "route_key": {
+    64	            "family": "glm",
+    65	            "serving_provider": "neuralwatt",
+    66	            "execution_cli": "opencode",
+    67	            "wire_protocol": "openai-compatible",
+    68	            "model_id": "zai-org/GLM-5.1",
+    69	        },
+    70	        "captured_at": "2026-06-22T00:00:00Z",
+    71	        "expiry": "2026-12-31T00:00:00Z",
+    72	        "model_capabilities": {
+    73	            "context_window_tokens": 1000000,
+    74	            "max_output_tokens": 131072,
+    75	            "json_mode": True,
+    76	            "system_role": True,
+    77	        },
+    78	        "runner_capabilities": {
+    79	            "shell_exec": True,
+    80	            "test_suite_exec": True,
+    81	            "agentic_loop": True,
+    82	        },
+    83	        "sandbox_capabilities": {
+    84	            "sandbox_mode": "external-cli-sandbox",
+    85	            "filesystem_access": "full-write",
+    86	            "network_access": "unrestricted",
+    87	        },
+    88	        "effective_route_capabilities": {
+    89	            "can_run_suite": True,
+    90	            "composed_filesystem_access": "full-write",
+    91	            "composed_network_access": "unrestricted",
+    92	        },
+    93	    }
+    94	
+    95	
+    96	def main() -> int:
+    97	    print("::: v2-wave2-rp2-cache-no-promote-fixture :::")
+    98	    failures: list[str] = []
+    99	
+   100	    cc = load_lib("capability_cache")
+   101	    route_trust = load_lib("route_trust")
+   102	
+   103	    cache_dir = Path(tempfile.mkdtemp(prefix="v2-wave2-rp2-cache-no-promote."))
+   104	    cache = cc.CapabilityCache(str(cache_dir))
+   105	
+   106	    record = maximal_record()
+   107	    sha = cache.write(record)
+   108	    if sha.startswith("sha256:") and len(sha) == len("sha256:") + 64:
+   109	        print("  PASS maximal record persisted (content-addressed)")
+   110	    else:
+   111	        print(f"  FAIL unexpected content address {sha!r}")
+   112	        failures.append("bad-content-address")
+   113	
+   114	    # --- (a) The cached route stays self-asserted-router regardless of contents. ---
+   115	    rk = record["route_key"]
+   116	    derived = route_trust.derive_route_trust_tier(
+   117	        family=rk["family"],
+   118	        execution_cli=rk["execution_cli"],
+   119	        serving_provider=rk["serving_provider"],
+   120	        wire_protocol=rk["wire_protocol"],
+   121	        router_substrate="neuralwatt",
+   122	    )
+   123	    if derived == "self-asserted-router":
+   124	        print("  PASS cached route derives self-asserted-router (cache cannot promote)")
+   125	    else:
+   126	        print(f"  FAIL cached route derived {derived!r}, expected self-asserted-router")
+   127	        failures.append(f"cached-route-derived-{derived}")
+   128	
+   129	    if derived not in route_trust.STRICT_P3_ELIGIBLE_TRUST_TIERS:
+   130	        print("  PASS derived tier is NOT strict-P3 eligible (no cache promotion path)")
+   131	    else:
+   132	        print(f"  FAIL derived tier {derived!r} is strict-P3 eligible — cache promoted trust")
+   133	        failures.append("cache-promoted-strict-p3")
+   134	
+   135	    # A TAMPERED cache entry (a maximal record with a strict-P3-looking rationale
+   136	    # smuggled in) still cannot lift the tier. First prove the SC-2 tier-key wall
+   137	    # rejects a body that literally carries an evidence-tier key at write time.
+   138	    tier_smuggled = maximal_record()
+   139	    tier_smuggled["effective_route_capabilities"]["evidence_trust_tier"] = "first-party-native"
+   140	    try:
+   141	        cache.write(tier_smuggled)
+   142	        print("  FAIL cache accepted a body carrying evidence_trust_tier")
+   143	        failures.append("cache-accepted-tier-key")
+   144	    except cc.TierWallViolation:
+   145	        print("  PASS cache rejects a body carrying evidence_trust_tier (SC-2 wall)")
+   146	
+   147	    # Re-derive after the (rejected) smuggle attempt: still self-asserted-router.
+   148	    again = route_trust.derive_route_trust_tier(
+   149	        family=rk["family"], execution_cli=rk["execution_cli"],
+   150	        serving_provider=rk["serving_provider"], wire_protocol=rk["wire_protocol"],
+   151	        router_substrate="neuralwatt",
+   152	    )
+   153	    if again == derived:
+   154	        print("  PASS derivation invariant across cache writes (no promotion)")
+   155	    else:
+   156	        print(f"  FAIL derivation changed after cache write: {again!r} != {derived!r}")
+   157	        failures.append("derivation-changed-by-cache")
+   158	
+   159	    # --- (b) A tampered body fails sha256 verification on read-back. ---
+   160	    # Corrupt the persisted body file, then assert lookup does NOT return it.
+   161	    body_path = cache._body_path(sha)
+   162	    Path(body_path).write_bytes(b'{"tampered": true}')
+   163	    got = cache.lookup(rk, now="2026-06-25T00:00:00Z")
+   164	    if got is None:
+   165	        print("  PASS tampered body fails sha256 verification on read-back (not returned)")
+   166	    else:
+   167	        print(f"  FAIL tampered body was returned: {json.dumps(got)[:200]}")
+   168	        failures.append("tampered-body-returned")
+   169	
+   170	    # --- (c) The cache is NOT the receipt inventory. ---
+   171	    # Only content-addressed <hex>.json bodies + index.jsonl exist; nothing a
+   172	    # lifecycle-receipt verifier reads (no *receipt* inventory file).
+   173	    names = sorted(p.name for p in cache_dir.iterdir())
+   174	    non_conforming = [
+   175	        n for n in names
+   176	        if n != cc.INDEX_FILENAME and not (n.endswith(".json") and len(n) == 64 + len(".json"))
+   177	    ]
+   178	    if not non_conforming:
+   179	        print("  PASS cache dir holds only content-addressed bodies + index.jsonl")
+   180	    else:
+   181	        print(f"  FAIL unexpected files in cache dir: {non_conforming}")
+   182	        failures.append(f"unexpected-cache-files:{non_conforming}")
+   183	    if any("receipt" in n.lower() for n in names):
+   184	        print("  FAIL cache dir contains a receipt-inventory-shaped file")
+   185	        failures.append("cache-holds-receipt-file")
+   186	    else:
+   187	        print("  PASS cache dir contains no receipt-inventory file (cache != receipt inventory)")
+   188	
+   189	    # Structural (AST, not substring — prose mentions the names deliberately):
+   190	    # the capability_cache module imports NO receipt inventory and NEVER imports
+   191	    # route_trust (the source of any promotion). We inspect the actual import
+   192	    # statements so a docstring/comment naming route_trust cannot false-positive.
+   193	    import ast as _ast
+   194	
+   195	    src = (LIB / "capability_cache.py").read_text(encoding="utf-8")
+   196	    tree = _ast.parse(src)
+   197	    imported_names: list[str] = []
+   198	    for node in _ast.walk(tree):
+   199	        if isinstance(node, _ast.Import):
+   200	            imported_names.extend(alias.name for alias in node.names)
+   201	        elif isinstance(node, _ast.ImportFrom):
+   202	            imported_names.append(node.module or "")
+   203	    if any("route_trust" in name for name in imported_names):
+   204	        print("  FAIL capability_cache imports route_trust")
+   205	        failures.append("cache-imports-route-trust")
+   206	    else:
+   207	        print("  PASS capability_cache does not import route_trust (AST-checked)")
+   208	    if any("receipt" in name for name in imported_names):
+   209	        print("  FAIL capability_cache imports a receipt-inventory module")
+   210	        failures.append("cache-imports-receipt-inventory")
+   211	    else:
+   212	        print("  PASS capability_cache imports no receipt-inventory module (AST-checked)")
+   213	
+   214	    # Cleanup (best-effort; fixtures leave no residue).
+   215	    for child in cache_dir.iterdir():
+   216	        child.unlink()
+   217	    cache_dir.rmdir()
+   218	
+   219	    if failures:
+   220	        print("FAIL v2-wave2-rp2-cache-no-promote-fixture:", ", ".join(failures), file=sys.stderr)
+   221	        return 1
+   222	    print("PASS v2-wave2-rp2-cache-no-promote-fixture")
+   223	    return 0
+   224	
+   225	
+   226	if __name__ == "__main__":
+   227	    raise SystemExit(main())
+
+exec
+/bin/zsh -lc "nl -ba examples/v2-wave2-rp2-cache-identity-lookup-fixture.py | sed -n '1,260p'" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+     1	#!/usr/bin/env python3
+     2	"""SC-9 DURABLE identity-lookup fixture (v2 Wave 2 / RP-2).
+     3	
+     4	The Wave-2 durable capability cache keys READ-BACK on the TYPED route_key tuple
+     5	(family, serving_provider, execution_cli, wire_protocol, model_id) — the identity
+     6	LOOKED-UP from the registry, NEVER parsed from a model_id string. This fixture
+     7	asserts, against the durable cache (scripts/_lib/capability_cache.py):
+     8	
+     9	  - lookup(route_key, now=...) matches on the whole typed tuple. Two records with
+    10	    the SAME model_id but a DIFFERENT identity field (e.g. a different
+    11	    serving_provider) are DISTINCT cache keys — a lookup for one never returns
+    12	    the other. So identity is not collapsed to the model_id string.
+    13	
+    14	  - A misleading model_id (e.g. "anthropic/claude-opus-5" on a glm route) is
+    15	    stored and read back VERBATIM as one opaque tuple component; it is never
+    16	    split/parsed to derive family/provider. Changing ONLY the model_id changes
+    17	    the key (a different route), proving the read-back is tuple-driven.
+    18	
+    19	  - There is NO model_id-parse code path: the cache API takes the typed tuple and
+    20	    matches it component-wise; the module never splits model_id on '/' to infer
+    21	    another identity field.
+    22	
+    23	FAIL-CLOSED: exits nonzero if the read-back ever keys on anything but the typed
+    24	tuple, or if identity is ever parsed from model_id.
+    25	"""
+    26	
+    27	from __future__ import annotations
+    28	
+    29	import ast
+    30	import importlib.util
+    31	import sys
+    32	import tempfile
+    33	from pathlib import Path
+    34	
+    35	from _fixture_lib import bundle_root
+    36	
+    37	
+    38	ROOT = bundle_root(__file__)
+    39	LIB = ROOT / "scripts" / "_lib"
+    40	
+    41	
+    42	def load_lib(name: str):
+    43	    if str(LIB) not in sys.path:
+    44	        sys.path.insert(0, str(LIB))
+    45	    path = LIB / f"{name}.py"
+    46	    spec = importlib.util.spec_from_file_location(f"_fixture_{name}", path)
+    47	    mod = importlib.util.module_from_spec(spec)
+    48	    assert spec.loader is not None
+    49	    spec.loader.exec_module(mod)
+    50	    return mod
+    51	
+    52	
+    53	def record_for(route_key: dict, can_run_suite: bool) -> dict:
+    54	    return {
+    55	        "schema_version": 1,
+    56	        "route_key": dict(route_key),
+    57	        "captured_at": "2026-06-22T00:00:00Z",
+    58	        "expiry": "2026-12-31T00:00:00Z",
+    59	        "effective_route_capabilities": {"can_run_suite": can_run_suite},
+    60	    }
+    61	
+    62	
+    63	def main() -> int:
+    64	    print("::: v2-wave2-rp2-cache-identity-lookup-fixture :::")
+    65	    failures: list[str] = []
+    66	
+    67	    cc = load_lib("capability_cache")
+    68	
+    69	    cache_dir = Path(tempfile.mkdtemp(prefix="v2-wave2-rp2-cache-identity."))
+    70	    cache = cc.CapabilityCache(str(cache_dir))
+    71	
+    72	    # Two records that share a model_id but differ ONLY in serving_provider —
+    73	    # a DIFFERENT typed identity, hence a DIFFERENT cache key.
+    74	    rk_a = {
+    75	        "family": "glm", "serving_provider": "neuralwatt",
+    76	        "execution_cli": "opencode", "wire_protocol": "openai-compatible",
+    77	        "model_id": "zai-org/GLM-5.1",
+    78	    }
+    79	    rk_b = dict(rk_a, serving_provider="someotherprovider")
+    80	
+    81	    cache.write(record_for(rk_a, True))
+    82	    cache.write(record_for(rk_b, False))
+    83	
+    84	    got_a = cache.lookup(rk_a, now="2026-06-25T00:00:00Z")
+    85	    got_b = cache.lookup(rk_b, now="2026-06-25T00:00:00Z")
+    86	    if got_a is not None and got_a["route_key"] == rk_a and got_a["effective_route_capabilities"]["can_run_suite"] is True:
+    87	        print("  PASS lookup(rk_a) returns the rk_a record (typed-tuple keyed)")
+    88	    else:
+    89	        print(f"  FAIL lookup(rk_a) mismatch: {got_a}")
+    90	        failures.append("lookup-a-mismatch")
+    91	    if got_b is not None and got_b["route_key"] == rk_b and got_b["effective_route_capabilities"]["can_run_suite"] is False:
+    92	        print("  PASS lookup(rk_b) returns the DISTINCT rk_b record (same model_id, diff provider)")
+    93	    else:
+    94	        print(f"  FAIL lookup(rk_b) mismatch: {got_b}")
+    95	        failures.append("lookup-b-mismatch")
+    96	    if got_a is not None and got_b is not None and got_a is not got_b and got_a != got_b:
+    97	        print("  PASS same model_id + different provider => DISTINCT cache keys (identity not collapsed)")
+    98	    else:
+    99	        print("  FAIL same model_id collapsed to one cache key")
+   100	        failures.append("model-id-collapsed-key")
+   101	
+   102	    # A misleading, forged-first-party model_id on a glm route is stored/read back
+   103	    # VERBATIM as one opaque tuple component; it is not parsed to change identity.
+   104	    rk_forged = {
+   105	        "family": "glm", "serving_provider": "neuralwatt",
+   106	        "execution_cli": "opencode", "wire_protocol": "openai-compatible",
+   107	        "model_id": "anthropic/claude-opus-5",  # reads first-party; irrelevant to identity
+   108	    }
+   109	    cache.write(record_for(rk_forged, True))
+   110	    got_forged = cache.lookup(rk_forged, now="2026-06-25T00:00:00Z")
+   111	    if got_forged is not None and got_forged["route_key"]["model_id"] == "anthropic/claude-opus-5" \
+   112	            and got_forged["route_key"]["family"] == "glm":
+   113	        print("  PASS forged model_id stored verbatim; family stays glm (not parsed from id)")
+   114	    else:
+   115	        print(f"  FAIL forged-id record read-back mismatch: {got_forged}")
+   116	        failures.append("forged-id-mismatch")
+   117	
+   118	    # Changing ONLY the model_id yields a DIFFERENT key (a different route) — a
+   119	    # lookup for the changed id is a MISS, proving read-back keys on the full
+   120	    # tuple including model_id as an opaque component.
+   121	    rk_forged2 = dict(rk_forged, model_id="anthropic/claude-opus-6")
+   122	    miss = cache.lookup(rk_forged2, now="2026-06-25T00:00:00Z")
+   123	    if miss is None:
+   124	        print("  PASS changing only model_id => cache MISS (model_id is part of the typed key)")
+   125	    else:
+   126	        print(f"  FAIL changed-model_id lookup unexpectedly hit: {miss}")
+   127	        failures.append("changed-model-id-hit")
+   128	
+   129	    # A malformed route_key that tries to pass model_id as the WHOLE identity (a
+   130	    # string, not the typed object) is REJECTED — there is no id-string code path.
+   131	    for bad in ("zai-org/GLM-5.1", {"model_id": "zai-org/GLM-5.1"}):
+   132	        try:
+   133	            cache.lookup(bad, now="2026-06-25T00:00:00Z")
+   134	            print(f"  FAIL lookup accepted a non-typed route_key {bad!r}")
+   135	            failures.append("accepted-untyped-route-key")
+   136	        except cc.RouteKeyError:
+   137	            print(f"  PASS lookup rejects non-typed route_key {type(bad).__name__} (SC-9)")
+   138	
+   139	    # Structural: the module has NO model_id-splitting parse path. Assert no
+   140	    # attribute/subscript that splits model_id on '/' exists in the source (AST).
+   141	    src = (LIB / "capability_cache.py").read_text(encoding="utf-8")
+   142	    tree = ast.parse(src)
+   143	
+   144	    def references_model_id_split(node: ast.AST) -> bool:
+   145	        # A call like `something.split("/")` whose receiver mentions model_id, or
+   146	        # any `.split(` applied to a name containing "model_id".
+   147	        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) \
+   148	                and node.func.attr == "split":
+   149	            recv = ast.unparse(node.func.value) if hasattr(ast, "unparse") else ""
+   150	            if "model_id" in recv:
+   151	                return True
+   152	        return False
+   153	
+   154	    if any(references_model_id_split(n) for n in ast.walk(tree)):
+   155	        print("  FAIL capability_cache splits/parses model_id (identity-from-id path)")
+   156	        failures.append("model-id-parse-path")
+   157	    else:
+   158	        print("  PASS capability_cache never splits/parses model_id (AST-checked)")
+   159	
+   160	    # Cleanup.
+   161	    for child in cache_dir.iterdir():
+   162	        child.unlink()
+   163	    cache_dir.rmdir()
+   164	
+   165	    if failures:
+   166	        print("FAIL v2-wave2-rp2-cache-identity-lookup-fixture:", ", ".join(failures), file=sys.stderr)
+   167	        return 1
+   168	    print("PASS v2-wave2-rp2-cache-identity-lookup-fixture")
+   169	    return 0
+   170	
+   171	
+   172	if __name__ == "__main__":
+   173	    raise SystemExit(main())
+
+exec
+/bin/zsh -lc "nl -ba examples/v2-wave2-rp2-cache-expiry-fixture.py | sed -n '1,280p'" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+     1	#!/usr/bin/env python3
+     2	"""Q10 cache-side expiry / invalidation fixture (v2 Wave 2 / RP-2).
+     3	
+     4	The Q10 decision (read-time invalidation, append-only, no delete/restamp): an
+     5	index entry is a cache-MISS on read-back iff EITHER
+     6	  (a) now >= expiry                       (coarse TTL backstop), OR
+     7	  (b) its route_key fingerprint != the current registry fingerprint
+     8	      (registry-owned primary invalidation).
+     9	Freshness is by SUPERSESSION: a newer probe appends a NEW entry (new captured_at
+    10	+ new sha256); read-back returns the freshest VALID entry. Stale entries remain
+    11	immutably for audit but are inert (never returned).
+    12	
+    13	This fixture asserts, against scripts/_lib/capability_cache.py:
+    14	  (a) An entry whose expiry is at/behind `now` is a cache-MISS (TTL backstop).
+    15	  (b) An entry whose stored route_key fingerprint no longer matches the current
+    16	      registry fingerprint (simulated: the fingerprint drifts) is a cache-MISS.
+    17	  (c) A superseding FRESH entry (newer captured_at) is returned over an older one.
+    18	  (d) Append-only: writing a superseding entry MUTATES no prior body file and
+    19	      DELETES nothing — the older body + its index line survive byte-for-byte.
+    20	
+    21	FAIL-CLOSED: exits nonzero if an expired/invalidated entry is ever returned, if
+    22	supersession does not return the freshest, or if any prior entry is mutated.
+    23	"""
+    24	
+    25	from __future__ import annotations
+    26	
+    27	import hashlib
+    28	import importlib.util
+    29	import json
+    30	import sys
+    31	import tempfile
+    32	from pathlib import Path
+    33	
+    34	from _fixture_lib import bundle_root
+    35	
+    36	
+    37	ROOT = bundle_root(__file__)
+    38	LIB = ROOT / "scripts" / "_lib"
+    39	
+    40	
+    41	def load_lib(name: str):
+    42	    if str(LIB) not in sys.path:
+    43	        sys.path.insert(0, str(LIB))
+    44	    path = LIB / f"{name}.py"
+    45	    spec = importlib.util.spec_from_file_location(f"_fixture_{name}", path)
+    46	    mod = importlib.util.module_from_spec(spec)
+    47	    assert spec.loader is not None
+    48	    spec.loader.exec_module(mod)
+    49	    return mod
+    50	
+    51	
+    52	def record_at(route_key: dict, captured_at: str, expiry: str, can_run_suite: bool) -> dict:
+    53	    return {
+    54	        "schema_version": 1,
+    55	        "route_key": dict(route_key),
+    56	        "captured_at": captured_at,
+    57	        "expiry": expiry,
+    58	        "effective_route_capabilities": {"can_run_suite": can_run_suite},
+    59	    }
+    60	
+    61	
+    62	def sha_of_dir(path: Path) -> dict:
+    63	    """Content snapshot of every file under `path` (name -> sha256 of bytes)."""
+    64	    out = {}
+    65	    for p in sorted(path.iterdir()):
+    66	        out[p.name] = hashlib.sha256(p.read_bytes()).hexdigest()
+    67	    return out
+    68	
+    69	
+    70	def main() -> int:
+    71	    print("::: v2-wave2-rp2-cache-expiry-fixture :::")
+    72	    failures: list[str] = []
+    73	
+    74	    cc = load_lib("capability_cache")
+    75	
+    76	    cache_dir = Path(tempfile.mkdtemp(prefix="v2-wave2-rp2-cache-expiry."))
+    77	    cache = cc.CapabilityCache(str(cache_dir))
+    78	
+    79	    rk = {
+    80	        "family": "glm", "serving_provider": "neuralwatt",
+    81	        "execution_cli": "opencode", "wire_protocol": "openai-compatible",
+    82	        "model_id": "zai-org/GLM-5.1",
+    83	    }
+    84	
+    85	    # (a) An expired entry (expiry behind `now`) is a cache-MISS.
+    86	    cache.write(record_at(rk, "2026-01-01T00:00:00Z", "2026-02-01T00:00:00Z", True))
+    87	    miss_ttl = cache.lookup(rk, now="2026-03-01T00:00:00Z")  # now >= expiry
+    88	    if miss_ttl is None:
+    89	        print("  PASS expired entry (now >= expiry) is a cache-MISS (TTL backstop)")
+    90	    else:
+    91	        print(f"  FAIL expired entry was returned: {miss_ttl}")
+    92	        failures.append("expired-returned")
+    93	    # And valid before its expiry.
+    94	    hit_before = cache.lookup(rk, now="2026-01-15T00:00:00Z")
+    95	    if hit_before is not None and hit_before["captured_at"] == "2026-01-01T00:00:00Z":
+    96	        print("  PASS same entry is a HIT before its expiry")
+    97	    else:
+    98	        print(f"  FAIL entry not returned before expiry: {hit_before}")
+    99	        failures.append("valid-entry-missed")
+   100	
+   101	    # (c) A superseding FRESH entry (newer captured_at, future expiry) is returned.
+   102	    cache.write(record_at(rk, "2026-06-24T00:00:00Z", "2026-12-31T00:00:00Z", False))
+   103	    fresh = cache.lookup(rk, now="2026-06-25T00:00:00Z")
+   104	    if fresh is not None and fresh["captured_at"] == "2026-06-24T00:00:00Z" \
+   105	            and fresh["effective_route_capabilities"]["can_run_suite"] is False:
+   106	        print("  PASS superseding fresh entry (newest captured_at) is returned")
+   107	    else:
+   108	        print(f"  FAIL supersession did not return freshest: {fresh}")
+   109	        failures.append("supersession-wrong")
+   110	
+   111	    # (d) Append-only: snapshot BEFORE writing another supersession, snapshot
+   112	    # AFTER, and assert every prior file is byte-unchanged and nothing deleted.
+   113	    before = sha_of_dir(cache_dir)
+   114	    cache.write(record_at(rk, "2026-06-26T00:00:00Z", "2026-12-31T00:00:00Z", True))
+   115	    after = sha_of_dir(cache_dir)
+   116	    # index.jsonl grows (append); every OTHER prior file is byte-identical.
+   117	    prior_body_files = {n: h for n, h in before.items() if n != cc.INDEX_FILENAME}
+   118	    mutated = [n for n, h in prior_body_files.items() if after.get(n) != h]
+   119	    deleted = [n for n in before if n not in after]
+   120	    if not mutated and not deleted:
+   121	        print("  PASS append-only: no prior body mutated, nothing deleted")
+   122	    else:
+   123	        print(f"  FAIL append-only violated: mutated={mutated} deleted={deleted}")
+   124	        failures.append("append-only-violated")
+   125	    # index.jsonl only GREW (prefix-preserving append).
+   126	    before_index = (cache_dir / cc.INDEX_FILENAME).read_bytes()  # note: current bytes
+   127	    # We can only compare growth via line count since we snapshotted hashes; assert
+   128	    # the append added exactly one line and did not shrink.
+   129	    lines = [ln for ln in before_index.decode("utf-8").splitlines() if ln.strip()]
+   130	    if len(lines) == 3:  # 3 writes so far
+   131	        print("  PASS index.jsonl is append-only (one line per write, 3 total)")
+   132	    else:
+   133	        print(f"  FAIL index.jsonl line count unexpected: {len(lines)}")
+   134	        failures.append("index-line-count")
+   135	
+   136	    # (e) RP2-B1-01 (codex B.1 adversarial): NO RESTAMP. Read-time freshness keys
+   137	    # on the VERIFIED BODY's OWN expiry, never an overrideable/forgeable index row,
+   138	    # so an expired IMMUTABLE body can NOT be restamped into a fresh read-back hit.
+   139	    restamp_dir = Path(tempfile.mkdtemp(prefix="v2-wave2-rp2-cache-restamp."))
+   140	    restamp = cc.CapabilityCache(str(restamp_dir))
+   141	    expired_body = record_at(rk, "2026-01-01T00:00:00Z", "2026-02-01T00:00:00Z", True)
+   142	    # (e1) A divergent captured_at/expiry override is REJECTED fail-closed — the
+   143	    # index mirrors the body; a future-dated override would be a restamp.
+   144	    try:
+   145	        restamp.write(expired_body, expiry="2099-01-01T00:00:00Z")
+   146	        print("  FAIL divergent expiry override was accepted (restamp path open)")
+   147	        failures.append("restamp-override-accepted")
+   148	    except cc.CapabilityCacheError:
+   149	        print("  PASS divergent expiry override rejected fail-closed (no restamp)")
+   150	    # (e2) Even a HAND-FORGED index row claiming a future expiry for the expired
+   151	    # body's content address is a cache-MISS: lookup evaluates freshness from the
+   152	    # body's OWN expiry, not the index row.
+   153	    restamp.write(expired_body)  # honest write: index expiry mirrors body (2026-02-01)
+   154	    sha = cc.compute_capability_record_sha256(expired_body)
+   155	    ridx = restamp_dir / cc.INDEX_FILENAME
+   156	    forged = {
+   157	        "route_key": list(cc.normalize_route_key(rk)),
+   158	        "route_key_fingerprint": cc.route_key_fingerprint(rk),
+   159	        "captured_at": "2099-01-01T00:00:00Z",
+   160	        "expiry": "2099-12-31T00:00:00Z",  # a future expiry the BODY does not carry
+   161	        "capability_record_sha256": sha,
+   162	    }
+   163	    with open(ridx, "a", encoding="utf-8") as fh:
+   164	        fh.write(json.dumps(forged, sort_keys=True) + "\n")
+   165	    restamp_miss = restamp.lookup(rk, now="2026-03-01T00:00:00Z")  # past the body's own expiry
+   166	    if restamp_miss is None:
+   167	        print("  PASS forged future-expiry index row cannot restamp an expired body (content-bound freshness)")
+   168	    else:
+   169	        print(f"  FAIL restamp via forged index row succeeded: {restamp_miss}")
+   170	        failures.append("restamp-index-forge-succeeded")
+   171	
+   172	    # (b) A fingerprint MISMATCH (registry identity changed) is a cache-MISS. We
+   173	    # simulate the registry drifting by REWRITING every index line's
+   174	    # route_key_fingerprint to a value that no longer matches the CURRENT
+   175	    # fingerprint of rk. This is append-only-safe for the test (we author a fresh
+   176	    # cache to avoid mutating the audited one), and exercises read-back branch (b)
+   177	    # independent of expiry.
+   178	    drift_dir = Path(tempfile.mkdtemp(prefix="v2-wave2-rp2-cache-fpdrift."))
+   179	    drift = cc.CapabilityCache(str(drift_dir))
+   180	    drift.write(record_at(rk, "2026-06-26T00:00:00Z", "2026-12-31T00:00:00Z", True))
+   181	    # Sanity: it is a HIT before the drift.
+   182	    if drift.lookup(rk, now="2026-06-27T00:00:00Z") is None:
+   183	        print("  FAIL drift cache missed a valid entry before drift")
+   184	        failures.append("drift-premiss")
+   185	    # Now drift the stored fingerprint (registry identity "changed").
+   186	    idx_path = drift_dir / cc.INDEX_FILENAME
+   187	    rows = [json.loads(ln) for ln in idx_path.read_text().splitlines() if ln.strip()]
+   188	    current_fp = cc.route_key_fingerprint(rk)
+   189	    for row in rows:
+   190	        assert row["route_key_fingerprint"] == current_fp  # matched before drift
+   191	        row["route_key_fingerprint"] = "0" * 64  # a fingerprint the registry no longer emits
+   192	    idx_path.write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in rows))
+   193	    miss_fp = drift.lookup(rk, now="2026-06-27T00:00:00Z")
+   194	    if miss_fp is None:
+   195	        print("  PASS fingerprint-mismatched entry is a cache-MISS (registry invalidation)")
+   196	    else:
+   197	        print(f"  FAIL fingerprint-mismatched entry was returned: {miss_fp}")
+   198	        failures.append("fingerprint-mismatch-returned")
+   199	
+   200	    # Cleanup.
+   201	    for d in (cache_dir, drift_dir, restamp_dir):
+   202	        for child in d.iterdir():
+   203	            child.unlink()
+   204	        d.rmdir()
+   205	
+   206	    if failures:
+   207	        print("FAIL v2-wave2-rp2-cache-expiry-fixture:", ", ".join(failures), file=sys.stderr)
+   208	        return 1
+   209	    print("PASS v2-wave2-rp2-cache-expiry-fixture")
+   210	    return 0
+   211	
+   212	
+   213	if __name__ == "__main__":
+   214	    raise SystemExit(main())
+
+exec
+/bin/zsh -lc "nl -ba examples/v2-wave2-rp2-eh4-run-state-gate-edges-fixture.py | sed -n '1,240p'" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+     1	#!/usr/bin/env python3
+     2	"""EH-4 run_state_store gate-edge regression pins (v2 Wave 2 / RP-2).
+     3	
+     4	FIXTURES ONLY — this makes NO change to scripts/_lib/run_state_store.py. It
+     5	imports the shipped C1 run-state engine READ-ONLY and re-pins the gate edges the
+     6	V2-RP-2 capability-cache design leans on (the cache mirrors the C1 store's JCS
+     7	content-address discipline and the EH-4 raw-connect closure discipline). If a
+     8	future edit to the run-state engine regresses any of these edges, this pin fails
+     9	CLOSED — protecting the invariants the durable capability cache depends on.
+    10	
+    11	PINS
+    12	----
+    13	  1. JCS-PREIMAGE include/exclude edge (Gate 1 canonical preimage):
+    14	     (a) an EXTRA non-contract key is REJECTED before hashing
+    15	         (additionalProperties:false mirror), and
+    16	     (b) an ABSENT optional field (capability_record_ref) is OMITTED from the
+    17	         canonical preimage — never serialized as `null`. hash(absent) ==
+    18	         hash(=None), and the byte `capability_record_ref` is not in the preimage.
+    19	
+    20	  2. CAS SEQUENCE conflict -> CASViolation (Gate 2): an out-of-order / gap
+    21	     sequence append is rejected as CASViolation (not a raw error).
+    22	
+    23	  3. EVENT-TYPE MATRIX negative -> EventMatrixViolation (Gate 2): an event missing
+    24	     a field its event_type requires (route_resolved without the spine) is
+    25	     rejected as EventMatrixViolation.
+    26	
+    27	  4. RAW-CONNECT CLOSURE pin (EH-4 sealed surface): after construction the store
+    28	     exposes NO reachable raw write handle — getattr(store,"_conn",None),
+    29	     getattr(store,"_execute",None), getattr(store,"_commit",None),
+    30	     getattr(store,"_rollback",None) are ALL None, and codex's exact attack
+    31	     `store._execute("INSERT ...")` raises AttributeError. This is the same
+    32	     no-raw-connect discipline the capability cache honors (it has NO
+    33	     sqlite3.connect at all).
+    34	
+    35	FAIL-CLOSED: exits nonzero if any pinned edge regresses.
+    36	"""
+    37	
+    38	from __future__ import annotations
+    39	
+    40	import sys
+    41	import tempfile
+    42	from pathlib import Path
+    43	
+    44	from _fixture_lib import bundle_root
+    45	
+    46	
+    47	ROOT = bundle_root(__file__)
+    48	sys.path.insert(0, str(ROOT / "scripts" / "_lib"))
+    49	
+    50	from run_state_store import (  # noqa: E402
+    51	    RunStateStore,
+    52	    canonical_preimage_bytes,
+    53	    compute_route_resolution_sha256,
+    54	    ContentAddressMismatch,
+    55	    CASViolation,
+    56	    EventMatrixViolation,
+    57	)
+    58	
+    59	
+    60	def _base_resolution(suffix="0", **overrides):
+    61	    """A complete, contract-valid route_resolution (mirrors the C1 fixture's
+    62	    _base_resolution). The hash is computed over the §4.1 field set."""
+    63	    res = {
+    64	        "route_resolution_id": f"rr.eh4-{suffix}",
+    65	        "run_id": "run.eh4-fixture",
+    66	        "dispatch_id": f"disp.eh4-{suffix}",
+    67	        "attempt_id": f"att.eh4-{suffix}",
+    68	        "plan_digest": "sha256:" + ("a" * 64),
+    69	        "policy_digest": "sha256:" + ("b" * 64),
+    70	        "catalog_snapshot_hash": "sha256:" + ("c" * 64),
+    71	        "resolver_version": "resolver.v1",
+    72	        "requested_model_id": "claude-opus",
+    73	        "selected_catalog_model_id": "claude-opus-4",
+    74	        "provider_returned_model_id": "claude-opus-4",
+    75	        "execution_policy": {
+    76	            "workspace_access": "read-only",
+    77	            "network_access": "provider-egress",
+    78	            "shell_permissions": "none",
+    79	            "secret_path_access": "env-refs-only",
+    80	            "sandbox_policy": "local-sandbox",
+    81	        },
+    82	    }
+    83	    res.update(overrides)
+    84	    res["route_resolution_sha256"] = compute_route_resolution_sha256(res)
+    85	    return res
+    86	
+    87	
+    88	def _raises(fn, exc_types):
+    89	    try:
+    90	        fn()
+    91	    except exc_types:
+    92	        return True
+    93	    except Exception:  # noqa: BLE001 — a wrong type is NOT the pinned raise.
+    94	        return False
+    95	    return False
+    96	
+    97	
+    98	def _check(cond, label, failures):
+    99	    if cond:
+   100	        print(f"  PASS {label}")
+   101	    else:
+   102	        print(f"  FAIL {label}")
+   103	        failures.append(label)
+   104	
+   105	
+   106	def pin_jcs_preimage_edges(failures):
+   107	    print("--- PIN 1: JCS-preimage include/exclude edge ---")
+   108	    base = {
+   109	        "route_resolution_id": "rr.eh4",
+   110	        "attempt_id": "att.eh4",
+   111	        "plan_digest": "sha256:" + ("a" * 64),
+   112	        "policy_digest": "sha256:" + ("b" * 64),
+   113	        "catalog_snapshot_hash": "sha256:" + ("c" * 64),
+   114	        "resolver_version": "resolver.v1",
+   115	        "requested_model_id": "m1",
+   116	        "selected_catalog_model_id": "m2",
+   117	        "provider_returned_model_id": "m3",
+   118	        "execution_policy": {
+   119	            "workspace_access": "read-only", "network_access": "none",
+   120	            "shell_permissions": "none", "secret_path_access": "env-refs-only",
+   121	            "sandbox_policy": "local-sandbox",
+   122	        },
+   123	    }
+   124	
+   125	    # (a) EXTRA non-contract key REJECTED before hashing.
+   126	    rogue = dict(base, rogue_extra_key="ATTACKER")
+   127	    _check(_raises(lambda: canonical_preimage_bytes(rogue), ContentAddressMismatch),
+   128	           "eh4-jcs extra non-contract key REJECTED (additionalProperties:false "
+   129	           "mirror)", failures)
+   130	
+   131	    # (b) ABSENT optional field omitted (never `null`): hash(absent) == hash(=None),
+   132	    # and the key does not appear in the canonical preimage bytes.
+   133	    with_none = dict(base, capability_record_ref=None)
+   134	    preimage_none = canonical_preimage_bytes(with_none)
+   135	    _check(b"capability_record_ref" not in preimage_none,
+   136	           "eh4-jcs capability_record_ref=None OMITTED from preimage (no `null`)",
+   137	           failures)
+   138	    _check(canonical_preimage_bytes(with_none) == canonical_preimage_bytes(base),
+   139	           "eh4-jcs hash(cap_ref=None) == hash(cap_ref absent)", failures)
+   140	
+   141	
+   142	def pin_cas_and_matrix(failures):
+   143	    print("--- PIN 2+3: CAS sequence conflict + event-type matrix negative ---")
+   144	    with RunStateStore(":memory:") as store:
+   145	        store.init_run("run.eh4-fixture", "2026-06-26T00:00:00Z")
+   146	        # Seed one good event so the head advances to 1.
+   147	        store.append_event({"run_id": "run.eh4-fixture", "sequence": 0,
+   148	                            "event_type": "run_created",
+   149	                            "occurred_at": "2026-06-26T00:00:00Z"})
+   150	
+   151	        # PIN 2 — out-of-order / gap sequence -> CASViolation (head is 1; claim 5).
+   152	        _check(_raises(
+   153	            lambda: store.append_event(
+   154	                {"run_id": "run.eh4-fixture", "sequence": 5,
+   155	                 "event_type": "paused", "occurred_at": "2026-06-26T00:00:02Z"},
+   156	                expected_prior_sequence=0),
+   157	            CASViolation),
+   158	            "eh4-cas out-of-order sequence (5 != head 1) -> CASViolation",
+   159	            failures)
+   160	
+   161	        # PIN 3 — event missing a required field -> EventMatrixViolation
+   162	        # (route_resolved requires dispatch_id/attempt_id/route_resolution_id).
+   163	        _check(_raises(
+   164	            lambda: store.append_event(
+   165	                {"run_id": "run.eh4-fixture", "sequence": 1,
+   166	                 "event_type": "route_resolved",
+   167	                 "occurred_at": "2026-06-26T00:00:03Z"},
+   168	                expected_prior_sequence=0),
+   169	            EventMatrixViolation),
+   170	            "eh4-matrix route_resolved missing required spine -> "
+   171	            "EventMatrixViolation", failures)
+   172	
+   173	
+   174	def pin_raw_connect_closure(failures):
+   175	    print("--- PIN 4: EH-4 raw-connect closure (sealed surface) ---")
+   176	    with RunStateStore(":memory:") as store:
+   177	        store.init_run("run.eh4-fixture", "2026-06-26T00:00:00Z")
+   178	
+   179	        # Every named raw write handle is None / absent (the sealed surface).
+   180	        for name in ("_conn", "_execute", "_commit", "_rollback"):
+   181	            _check(getattr(store, name, None) is None,
+   182	                   f"eh4-seal getattr(store,{name!r},None) is None", failures)
+   183	
+   184	        # codex's exact attack raises AttributeError (there is no raw handle).
+   185	        _check(_raises(
+   186	            lambda: store._execute("INSERT INTO run_event_log DEFAULT VALUES"),
+   187	            AttributeError),
+   188	            "eh4-seal codex's exact `store._execute(\"INSERT ...\")` raises "
+   189	            "AttributeError", failures)
+   190	        _check(_raises(
+   191	            lambda: store._conn.execute("INSERT INTO runs DEFAULT VALUES"),
+   192	            AttributeError),
+   193	            "eh4-seal `store._conn.execute(...)` raises AttributeError", failures)
+   194	
+   195	        # The gated public API is STILL the working write path (seal did not break
+   196	        # legitimate writes): the seeded event is readable back.
+   197	        events = store.events("run.eh4-fixture")
+   198	        _check(len(events) == 0,  # nothing appended yet in this store
+   199	               "eh4-seal fresh store starts empty (gated read works)", failures)
+   200	        store.append_event({"run_id": "run.eh4-fixture", "sequence": 0,
+   201	                            "event_type": "run_created",
+   202	                            "occurred_at": "2026-06-26T00:00:00Z"})
+   203	        events = store.events("run.eh4-fixture")
+   204	        _check(len(events) == 1 and events[0]["event_type"] == "run_created",
+   205	               "eh4-seal gated append_event is the sole working write path",
+   206	               failures)
+   207	
+   208	
+   209	def main() -> int:
+   210	    print("::: v2-wave2-rp2-eh4-run-state-gate-edges-fixture :::")
+   211	    failures: list[str] = []
+   212	    pin_jcs_preimage_edges(failures)
+   213	    pin_cas_and_matrix(failures)
+   214	    pin_raw_connect_closure(failures)
+   215	
+   216	    if failures:
+   217	        print("FAIL v2-wave2-rp2-eh4-run-state-gate-edges-fixture:",
+   218	              ", ".join(failures), file=sys.stderr)
+   219	        return 1
+   220	    print("PASS v2-wave2-rp2-eh4-run-state-gate-edges-fixture")
+   221	    return 0
+   222	
+   223	
+   224	if __name__ == "__main__":
+   225	    raise SystemExit(main())
+
+exec
+/bin/zsh -lc "nl -ba scripts/verify-capability.sh | sed -n '330,390p'" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+   330	
+   331	rm -rf "$unknown_tmp"
+   332	trap - EXIT
+   333	
+   334	# (6) + (7) Re-assert SC-2 and SC-9 on the LIVE harness W0-L3 adapter output
+   335	#     (not just the schema file / trust-engine signature). Board D re-asserts
+   336	#     both walls against what the harness actually emits.
+   337	echo "verify-capability: running RP-2 SC-2 live-harness maximal-self-asserted-router fixture"
+   338	python3 "$bundle/examples/v2-wave1-rp2-cap-maximal-self-asserted-router-fixture.py"
+   339	
+   340	echo "verify-capability: running RP-2 SC-9 live-harness identity-lookup fixture"
+   341	python3 "$bundle/examples/v2-wave1-rp2-identity-lookup-fixture.py"
+   342	
+   343	# (8) V2-RP-2 (Wave 2): the durable capability-cache write-path + read-back
+   344	#     fixtures. Each fails CLOSED. These exercise scripts/_lib/capability_cache.py
+   345	#     (SC-2 durable firewall, SC-9 typed-tuple read-back, no-secrets write gate,
+   346	#     Q10 read-time invalidation) plus the EH-4 run-state gate-edge regression
+   347	#     pins (run_state_store imported READ-ONLY; NOT modified). They need only
+   348	#     python3 (already required above); check-jsonschema is not used here.
+   349	echo "verify-capability: running V2-RP-2 SC-2 durable cache-no-promote fixture"
+   350	python3 "$bundle/examples/v2-wave2-rp2-cache-no-promote-fixture.py"
+   351	
+   352	echo "verify-capability: running V2-RP-2 SC-9 durable cache identity-lookup fixture"
+   353	python3 "$bundle/examples/v2-wave2-rp2-cache-identity-lookup-fixture.py"
+   354	
+   355	echo "verify-capability: running V2-RP-2 cache no-secrets write-gate fixture"
+   356	python3 "$bundle/examples/v2-wave2-rp2-cache-no-secrets-fixture.py"
+   357	
+   358	echo "verify-capability: running V2-RP-2 Q10 cache expiry/invalidation fixture"
+   359	python3 "$bundle/examples/v2-wave2-rp2-cache-expiry-fixture.py"
+   360	
+   361	echo "verify-capability: running V2-RP-2 EH-4 run-state gate-edges regression fixture"
+   362	python3 "$bundle/examples/v2-wave2-rp2-eh4-run-state-gate-edges-fixture.py"
+   363	
+   364	echo "verify-capability: running V2-RP-2 W0-L3 closed-shape gate fixture (RP2-B1-CX-01)"
+   365	python3 "$bundle/examples/v2-wave2-rp2-cache-w0l3-shape-fixture.py"
+   366	
+   367	echo "verify-capability: OK"
+
+codex
+Leg 8 is wired through `set -e` shell execution, so a fixture regression stops the verifier. I noticed the glob also includes the W0-L3 closed-shape fixture, and leg 8 runs it as an extra RP2-B1-CX-01 guard; I’m including that in the audit rather than ignoring it.
+exec
+/bin/zsh -lc "nl -ba scripts/verify-capability.sh | sed -n '1,80p'" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+     1	#!/usr/bin/env bash
+     2	# verify-capability.sh — v2 Wave 0 Board D capability-firewall verifier.
+     3	#
+     4	# Validates the capability-record schema and runs the two firewall
+     5	# fixtures. The capability record is NOT evidence and NOT a strict-P3
+     6	# promotion surface; this check asserts that wall STRUCTURALLY:
+     7	#
+     8	#   1. manifest/capability-record.schema.yaml parses as draft-07 JSON
+     9	#      Schema (--check-metaschema).
+    10	#   2. The schema declares NO `evidence_trust_tier` property anywhere AND
+    11	#      sets `additionalProperties: false` at every object level (so no
+    12	#      evidence_trust_tier / receipt FK can ever validate).
+    13	#   3. examples/v2-wave0-capability-no-promote-fixture.py passes (SC-2:
+    14	#      a maximal capability record on a self-asserted-router route still
+    15	#      resolves NON-strict).
+    16	#   4. examples/v2-wave0-identity-lookup-fixture.py passes (SC-9: identity
+    17	#      is looked-up from the registry, never parsed from the id string).
+    18	#   5. T7′ / RP-2 conformance: the LIVE W0-L3 records emitted by
+    19	#      scripts/model-capability-assess.py (--emit-capability-records) each
+    20	#      validate against capability-record.schema.yaml, AND a deliberately
+    21	#      non-conformant record is REJECTED (fail-closed). The flat
+    22	#      recommendations[] output stays a derived view; the W0-L3 records are
+    23	#      the canonical conformant shape.
+    24	#   5b. T7′ / RP-2 unknown-family conformance (Board-D D.4 regression): the
+    25	#      adapter is run against an ACCEPTED catalog row whose family is OUTSIDE
+    26	#      the frozen W0-L3 family enum (codex's `neuralwatt/...mistral-7b`,
+    27	#      family `mistral`). This leg does NOT rely on --mode fixture's built-in
+    28	#      catalog (which only contains schema-accepted families); it drives the
+    29	#      hostile catalog through --api-catalog-json/--opencode-catalog and
+    30	#      asserts (a) EVERY emitted capability_records[] route_key.family is in
+    31	#      the frozen enum, (b) every emitted record validates against the schema,
+    32	#      and (c) the unknown-family row is EXCLUDED from capability_records[]
+    33	#      (never emitted non-conformant) while remaining in the advisory
+    34	#      availability[] view. Fail-closed: a single out-of-enum emitted record
+    35	#      fails this leg.
+    36	#
+    37	# Dependency: `check-jsonschema` (https://check-jsonschema.readthedocs.io/).
+    38	# Install:    pip install check-jsonschema   (or pipx install check-jsonschema)
+    39	#
+    40	# Exit convention: 0 on success; 2 when a required dependency is absent
+    41	# (skip, not fail — mirrors the verify-all.sh exit-2 contract); non-zero
+    42	# otherwise (fail-closed: the wall is broken).
+    43	
+    44	set -euo pipefail
+    45	
+    46	here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    47	bundle="$(cd "$here/.." && pwd)"
+    48	schema="$bundle/manifest/capability-record.schema.yaml"
+    49	
+    50	if [[ ! -r "$schema" ]]; then
+    51	  echo "verify-capability: FAILED — schema is not readable: $schema" >&2
+    52	  exit 1
+    53	fi
+    54	
+    55	if ! command -v python3 >/dev/null 2>&1; then
+    56	  echo "verify-capability: SKIP — python3 is required for fixtures." >&2
+    57	  exit 2
+    58	fi
+    59	
+    60	if ! command -v check-jsonschema >/dev/null 2>&1; then
+    61	  echo "verify-capability: SKIP — check-jsonschema is not installed." >&2
+    62	  echo "install: pip install check-jsonschema (or pipx install check-jsonschema)" >&2
+    63	  exit 2
+    64	fi
+    65	
+    66	# (1) Schema parses as draft-07.
+    67	echo "verify-capability: checking $schema is a valid draft-07 schema"
+    68	check-jsonschema --check-metaschema "$schema"
+    69	
+    70	# (2) Structural wall: NO evidence_trust_tier property + additionalProperties:false
+    71	#     at every object level. Asserted directly over the parsed schema doc.
+    72	echo "verify-capability: asserting no evidence_trust_tier + additionalProperties:false everywhere"
+    73	python3 - "$schema" <<'PY'
+    74	import sys
+    75	import yaml
+    76	
+    77	schema_path = sys.argv[1]
+    78	text = open(schema_path, encoding="utf-8").read()
+    79	doc = yaml.safe_load(text)
+    80	
+
+exec
+/bin/zsh -lc "nl -ba examples/v2-wave2-rp2-cache-w0l3-shape-fixture.py | sed -n '1,260p'" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+     1	#!/usr/bin/env python3
+     2	"""W0-L3 closed-shape gate fixture (v2 Wave 2 / RP-2 — RP2-B1-CX-01).
+     3	
+     4	codex B.1 adversarial found that the durable cache ran the SC-2 tier/secret
+     5	firewall but did NOT enforce the full frozen W0-L3 record shape at the
+     6	persistence boundary — so a body carrying a run-state-FK-shaped field
+     7	(route_resolution_sha256 / run_id / dispatch_id / attempt_id /
+     8	route_resolution_id) or any other unknown property could be durably stored,
+     9	breaching the W0-L3 §3 hard wall. This fixture pins the fix:
+    10	
+    11	  (1) a valid frozen W0-L3 body writes OK;
+    12	  (2) each L1 run-state FK-shaped field at the root is REJECTED fail-closed;
+    13	  (3) an unknown property at EVERY object level (root, route_key,
+    14	      model_capabilities, effective_route_capabilities, policy_caps.clamped_by)
+    15	      is REJECTED;
+    16	  (4) a missing required root field and a bad family enum are REJECTED;
+    17	  (5) MIRROR-DRIFT GUARD: the module's stdlib allowed-property maps still equal
+    18	      the FROZEN schema's declared properties (the schema is byte-unchanged), so
+    19	      the additionalProperties:false mirror cannot silently diverge.
+    20	
+    21	FAIL-CLOSED: exits nonzero if any non-W0-L3 body is accepted or the mirror drifts.
+    22	"""
+    23	
+    24	from __future__ import annotations
+    25	
+    26	import importlib.util
+    27	import sys
+    28	import tempfile
+    29	from pathlib import Path
+    30	
+    31	import yaml
+    32	
+    33	from _fixture_lib import bundle_root
+    34	
+    35	
+    36	ROOT = bundle_root(__file__)
+    37	LIB = ROOT / "scripts" / "_lib"
+    38	SCHEMA = ROOT / "manifest" / "capability-record.schema.yaml"
+    39	
+    40	
+    41	def load_lib(name: str):
+    42	    if str(LIB) not in sys.path:
+    43	        sys.path.insert(0, str(LIB))
+    44	    path = LIB / f"{name}.py"
+    45	    spec = importlib.util.spec_from_file_location(f"_fixture_{name}", path)
+    46	    mod = importlib.util.module_from_spec(spec)
+    47	    assert spec.loader is not None
+    48	    spec.loader.exec_module(mod)
+    49	    return mod
+    50	
+    51	
+    52	def valid_record() -> dict:
+    53	    return {
+    54	        "schema_version": 1,
+    55	        "route_key": {
+    56	            "family": "glm",
+    57	            "serving_provider": "neuralwatt",
+    58	            "execution_cli": "opencode",
+    59	            "wire_protocol": "openai-compatible",
+    60	            "model_id": "zai-org/GLM-5.1",
+    61	        },
+    62	        "captured_at": "2026-06-22T00:00:00Z",
+    63	        "expiry": "2026-12-31T00:00:00Z",
+    64	        "effective_route_capabilities": {"can_run_suite": True},
+    65	    }
+    66	
+    67	
+    68	def main() -> int:
+    69	    print("::: v2-wave2-rp2-cache-w0l3-shape-fixture :::")
+    70	    cc = load_lib("capability_cache")
+    71	    failures: list[str] = []
+    72	
+    73	    cache_dir = Path(tempfile.mkdtemp(prefix="v2-wave2-rp2-cache-shape."))
+    74	    cache = cc.CapabilityCache(str(cache_dir))
+    75	
+    76	    # (1) A valid frozen W0-L3 body writes OK.
+    77	    try:
+    78	        cache.write(valid_record())
+    79	        print("  PASS a valid W0-L3 body is accepted")
+    80	    except cc.CapabilityCacheError as e:
+    81	        print(f"  FAIL a valid W0-L3 body was rejected: {e}")
+    82	        failures.append("valid-rejected")
+    83	
+    84	    def assert_rejected(mutate, label):
+    85	        rec = valid_record()
+    86	        mutate(rec)
+    87	        try:
+    88	            cache.write(rec)
+    89	            print(f"  FAIL non-W0-L3 body accepted: {label}")
+    90	            failures.append(f"accepted:{label}")
+    91	        except cc.W0L3ShapeViolation:
+    92	            print(f"  PASS rejected: {label}")
+    93	        except cc.CapabilityCacheError as e:
+    94	            # Any fail-closed rejection is acceptable, but W0L3ShapeViolation is
+    95	            # the precise class for these.
+    96	            print(f"  PASS rejected (fail-closed): {label} [{type(e).__name__}]")
+    97	
+    98	    # (2) L1 run-state FK-shaped fields at the root are forbidden (W0-L3 §3).
+    99	    for fk in ("route_resolution_sha256", "run_id", "dispatch_id",
+   100	               "attempt_id", "route_resolution_id"):
+   101	        assert_rejected(
+   102	            lambda r, fk=fk: r.__setitem__(fk, "sha256:" + "0" * 64),
+   103	            f"root FK field {fk!r}")
+   104	
+   105	    # (3) Unknown property at every object level.
+   106	    assert_rejected(lambda r: r.__setitem__("bogus_root", 1), "unknown root prop")
+   107	    assert_rejected(lambda r: r["route_key"].__setitem__("provider_guess", "x"),
+   108	                    "unknown route_key prop")
+   109	    assert_rejected(lambda r: r.__setitem__("model_capabilities", {"x": 1}),
+   110	                    "unknown model_capabilities prop")
+   111	    assert_rejected(
+   112	        lambda r: r["effective_route_capabilities"].__setitem__("evil", True),
+   113	        "unknown effective_route_capabilities prop")
+   114	    assert_rejected(
+   115	        lambda r: r.__setitem__("policy_caps", {"clamped_by": {
+   116	            "actor_type": "operator", "id": "x", "reason": "y", "extra": 1}}),
+   117	        "unknown policy_caps.clamped_by prop")
+   118	
+   119	    # (4) Missing required root field + bad family enum.
+   120	    assert_rejected(lambda r: r.pop("expiry"), "missing required 'expiry'")
+   121	    assert_rejected(lambda r: r["route_key"].__setitem__("family", "mistral"),
+   122	                    "family not in frozen enum")
+   123	
+   124	    # (5) MIRROR-DRIFT GUARD — the module maps equal the frozen schema's declared
+   125	    # properties. The schema is byte-unchanged (cardinality assertion), so any
+   126	    # divergence here is a bug in the stdlib mirror, not the contract.
+   127	    schema = yaml.safe_load(SCHEMA.read_text(encoding="utf-8"))
+   128	    root_props = set(schema["properties"].keys())
+   129	    if root_props == set(cc._W0L3_ROOT_PROPS):
+   130	        print("  PASS mirror root props == frozen schema root props")
+   131	    else:
+   132	        print(f"  FAIL mirror root drift: schema={sorted(root_props)} "
+   133	              f"mirror={sorted(cc._W0L3_ROOT_PROPS)}")
+   134	        failures.append("mirror-root-drift")
+   135	
+   136	    # route_key is a $ref into definitions; the rest are inline objects.
+   137	    rk_props = set(schema["definitions"]["route_key"]["properties"].keys())
+   138	    if rk_props != set(cc._W0L3_OBJECT_PROPS["route_key"]):
+   139	        print(f"  FAIL mirror route_key drift: schema={sorted(rk_props)}")
+   140	        failures.append("mirror-route_key-drift")
+   141	    else:
+   142	        print("  PASS mirror route_key props == frozen schema")
+   143	
+   144	    for obj in ("model_capabilities", "protocol_capabilities",
+   145	                "adapter_capabilities", "runner_capabilities",
+   146	                "sandbox_capabilities", "policy_caps",
+   147	                "effective_route_capabilities"):
+   148	        schema_props = set(schema["properties"][obj].get("properties", {}).keys())
+   149	        if schema_props != set(cc._W0L3_OBJECT_PROPS[obj]):
+   150	            print(f"  FAIL mirror {obj} drift: schema={sorted(schema_props)} "
+   151	                  f"mirror={sorted(cc._W0L3_OBJECT_PROPS[obj])}")
+   152	            failures.append(f"mirror-{obj}-drift")
+   153	    if not any(f.startswith("mirror-") and f != "mirror-root-drift"
+   154	               for f in failures):
+   155	        print("  PASS mirror nested-object props == frozen schema (all levels)")
+   156	
+   157	    # Cleanup (best-effort; leave no residue).
+   158	    for child in cache_dir.iterdir():
+   159	        child.unlink()
+   160	    cache_dir.rmdir()
+   161	
+   162	    if failures:
+   163	        print("FAIL v2-wave2-rp2-cache-w0l3-shape-fixture:",
+   164	              ", ".join(failures), file=sys.stderr)
+   165	        return 1
+   166	    print("PASS v2-wave2-rp2-cache-w0l3-shape-fixture")
+   167	    return 0
+   168	
+   169	
+   170	if __name__ == "__main__":
+   171	    raise SystemExit(main())
+
+exec
+/bin/zsh -lc "nl -ba manifest/capability-record.schema.yaml | sed -n '1,220p'" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+     1	# Capability-Record Schema — v2 Wave 0 L3 home (W0-T0 frozen home + hard wall).
+     2	#
+     3	# A capability record is the compositional description of what a route CAN DO,
+     4	# by ownership layer: model / protocol / adapter / runner / sandbox / policy
+     5	# capabilities composing into a derived `effective_route_capabilities` view. It
+     6	# is keyed by the route tuple (family, serving_provider, execution_cli,
+     7	# wire_protocol, model_id) plus `captured_at` and `expiry`.
+     8	#
+     9	# What the record exposes is capability INPUTS, not the final dispatch SELECTION.
+    10	# Prompt shape is NOT stored here: it is route-derived "together with the time
+    11	# budget" (SC-5), and the budget is a dispatch-time input absent from this
+    12	# route-scoped record, so the same route tuple under a 2-min vs 30-min budget
+    13	# would yield different shapes. Prompt-shape selection is therefore an L1
+    14	# dispatch-time derivation that consumes this record's composed capabilities plus
+    15	# the budget; this record stays budget-independent and canonical.
+    16	#
+    17	# Reach composition is FROZEN: the filesystem/network reach enums are total
+    18	# orders declared in ascending order (none < read-only < scoped-write <
+    19	# full-write; none < provider-egress < public-egress < unrestricted). Each
+    20	# composed reach is `min(source_layer, applicable policy_cap)` under that
+    21	# lattice. Missing-data rule: an OMITTED source layer means do-not-compose (the
+    22	# corresponding composed/derived field is omitted, not defaulted); an OMITTED
+    23	# policy cap means no ceiling (do not lower). Fingerprint invalidation is an
+    24	# EXTERNAL invariant (the fingerprint lives in the owning registry, not in this
+    25	# shape) and is Wave 1+; this record carries no fingerprint field.
+    26	#
+    27	# What this file is NOT (the HARD WALL — structural, board-certified later):
+    28	#   - It is NOT evidence and NOT a strict-P3 promotion surface. The schema has
+    29	#     NO `evidence_trust_tier` field and NO FK / write-path into the receipt
+    30	#     inventory or run-state evidence. `additionalProperties: false` at EVERY
+    31	#     object level is what makes this structural: an `evidence_trust_tier` key
+    32	#     cannot validate anywhere. Trust stays verifier-derived
+    33	#     (`scripts/_lib/route_trust.py`); a capability score can recommend a role
+    34	#     and CAP a claim, but it can never promote a route's tier.
+    35	#   - It does NOT parse identity from id strings. Identity fields (family,
+    36	#     serving_provider, execution_cli, wire_protocol, model_id) are looked up
+    37	#     from the typed-ID registry, NEVER derived from a catalog model id string
+    38	#     (e.g. never infer provider from `zai-org/GLM-5.1`).
+    39	#
+    40	# Directionality: a capability record MAY be referenced BY a route_resolution
+    41	# (L1) as advisory input config (a capability snapshot). That edge is L1 -> L3
+    42	# only. The capability score NEVER flows back into evidence_trust_tier.
+    43	
+    44	$schema: "http://json-schema.org/draft-07/schema#"
+    45	$id: "capability-record-v1"
+    46	type: object
+    47	required:
+    48	  - schema_version
+    49	  - route_key
+    50	  - captured_at
+    51	  - expiry
+    52	  - effective_route_capabilities
+    53	additionalProperties: false
+    54	
+    55	definitions:
+    56	  # Shared scalar patterns (house style — mirror route-profile.schema.yaml).
+    57	  token:
+    58	    type: string
+    59	    pattern: "^[a-z][a-z0-9._-]*$"
+    60	
+    61	  sha256:
+    62	    type: string
+    63	    pattern: "^sha256:[0-9a-f]{64}$"
+    64	
+    65	  timestamp:
+    66	    type: string
+    67	    pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    68	
+    69	  family:
+    70	    type: string
+    71	    enum:
+    72	      - claude
+    73	      - gemini
+    74	      - codex
+    75	      - gpt
+    76	      - qwen
+    77	      - glm
+    78	      - kimi
+    79	
+    80	  # ---- The route-tuple key: identity LOOKED-UP, never parsed. ----
+    81	  route_key:
+    82	    description: |
+    83	      The route tuple this record is valid for. Every field is taken from the
+    84	      typed-ID registry; none is parsed from a catalog model id string. A
+    85	      fingerprint change invalidates the record — but the fingerprint is an
+    86	      EXTERNAL invariant owned by the registry (not a field of this shape; Wave
+    87	      1+), so it is referenced here, not stored here.
+    88	    type: object
+    89	    required:
+    90	      - family
+    91	      - serving_provider
+    92	      - execution_cli
+    93	      - wire_protocol
+    94	      - model_id
+    95	    additionalProperties: false
+    96	    properties:
+    97	      family:
+    98	        $ref: "#/definitions/family"
+    99	      serving_provider:
+   100	        $ref: "#/definitions/token"
+   101	      execution_cli:
+   102	        $ref: "#/definitions/token"
+   103	      wire_protocol:
+   104	        $ref: "#/definitions/token"
+   105	      model_id:
+   106	        type: string
+   107	        minLength: 1
+   108	
+   109	properties:
+   110	  schema_version:
+   111	    type: integer
+   112	    enum:
+   113	      - 1
+   114	
+   115	  route_key:
+   116	    $ref: "#/definitions/route_key"
+   117	
+   118	  captured_at:
+   119	    description: When this capability record was measured/captured.
+   120	    $ref: "#/definitions/timestamp"
+   121	
+   122	  expiry:
+   123	    description: |
+   124	      Coarse TTL backstop. Secondary to fingerprint invalidation, which is an
+   125	      EXTERNAL invariant: the route fingerprint is owned by the registry, not
+   126	      stored in this shape, and the invalidation logic is Wave 1+. Any
+   127	      route_key/fingerprint change invalidates the record before TTL.
+   128	    $ref: "#/definitions/timestamp"
+   129	
+   130	  # Compositional capability layers — each owned by the layer it describes.
+   131	  # BODY authored by W0-L3 (Round 1 — record SHAPE only; assessment ENGINE /
+   132	  # harness behavior is Wave 1+).
+   133	  # GUARDRAIL: `additionalProperties: false` is set on every object below, so no
+   134	  # `evidence_trust_tier` key (and no receipt/run-state FK) can validate anywhere.
+   135	  # Every layer object is OPTIONAL (a partially-probed route may omit a layer);
+   136	  # only the route_key + timestamps + derived view are required at the root.
+   137	  model_capabilities:
+   138	    description: |
+   139	      Properties of the MODEL / model API itself (§5.2). Owned by the model.
+   140	      Does NOT carry tool-execution / suite-running (that is a RUNNER property).
+   141	    type: object
+   142	    additionalProperties: false
+   143	    properties:
+   144	      context_window_tokens:
+   145	        description: Maximum total context window in tokens.
+   146	        type: integer
+   147	        minimum: 1
+   148	      max_output_tokens:
+   149	        description: Maximum tokens the model may emit in one response.
+   150	        type: integer
+   151	        minimum: 1
+   152	      json_mode:
+   153	        description: Whether the model supports a structured/JSON output mode.
+   154	        type: boolean
+   155	      system_role:
+   156	        description: Whether the model honors a distinct system role.
+   157	        type: boolean
+   158	
+   159	  protocol_capabilities:
+   160	    description: |
+   161	      Properties of the WIRE / API surface (§5.2). Owned by the protocol.
+   162	    type: object
+   163	    additionalProperties: false
+   164	    properties:
+   165	      streaming:
+   166	        description: Whether the protocol supports token streaming.
+   167	        type: boolean
+   168	      tool_call_protocol:
+   169	        description: |
+   170	          The tool-call protocol the wire surface speaks (or `none`). This is a
+   171	          PROTOCOL property — it does not assert the model can EXECUTE tools.
+   172	        type: string
+   173	        enum:
+   174	          - none
+   175	          - openai-tools
+   176	          - anthropic-tools
+   177	          - json-schema
+   178	      surface:
+   179	        description: The API surface shape — chat vs responses.
+   180	        type: string
+   181	        enum:
+   182	          - chat
+   183	          - responses
+   184	
+   185	  adapter_capabilities:
+   186	    description: |
+   187	      Properties of the ADAPTER (§5.2): how the prompt is physically delivered.
+   188	      Owned by the adapter, not the model.
+   189	    type: object
+   190	    additionalProperties: false
+   191	    properties:
+   192	      prompt_delivery:
+   193	        description: Prompt delivery shape — stdin vs argv.
+   194	        type: string
+   195	        enum:
+   196	          - stdin
+   197	          - argv
+   198	      max_prompt_bytes:
+   199	        description: |
+   200	          Adapter-imposed ceiling on delivered prompt size in bytes (e.g. an
+   201	          argv-length limit). Distinct from the model context window.
+   202	        type: integer
+   203	        minimum: 1
+   204	
+   205	  runner_capabilities:
+   206	    description: |
+   207	      Properties of the RUNNER that executes shell / test suites (§5.2). This is
+   208	      a RUNNER property, NOT a model property — "can run a test suite" lives here,
+   209	      never in `model_capabilities` (the category error this decomposition
+   210	      prevents). Does not assert ANY evidence eligibility.
+   211	    type: object
+   212	    additionalProperties: false
+   213	    properties:
+   214	      shell_exec:
+   215	        description: Whether the runner can execute shell commands.
+   216	        type: boolean
+   217	      test_suite_exec:
+   218	        description: Whether the runner can run the project's test suite.
+   219	        type: boolean
+   220	      agentic_loop:
+
+exec
+/bin/zsh -lc "nl -ba scripts/_lib/run_state_store.py | sed -n '240,330p'" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+   240	
+   241	def compute_route_resolution_sha256(resolution):
+   242	    """Return 'sha256:' + lowercase-hex SHA-256 of the §4.1 canonical preimage
+   243	    (the content address for a route_resolution)."""
+   244	    digest = hashlib.sha256(canonical_preimage_bytes(resolution)).hexdigest()
+   245	    return "sha256:" + digest
+   246	
+   247	
+   248	# ==========================================================================
+   249	# Gate 3 — JSON-text-blob scan (forbidden keys + secret scan).
+   250	# ==========================================================================
+   251	
+   252	def _normalize_key(key):
+   253	    """Reduce a JSON key to its bare alphanumeric skeleton for forbidden-token
+   254	    matching (codex#5): NFKC-fold (so full-width / compatibility variants
+   255	    collapse), lowercase, then strip EVERY non-ASCII-alphanumeric character
+   256	    (dashes, underscores, dots, spaces, zero-width joiners/spaces, and any other
+   257	    unicode separator/format char). `evidence_trust_tier`, `evidenceTrustTier`,
+   258	    `evidence trust tier`, `evidence.trust.tier`, and the zero-width-spliced
+   259	    variant all reduce to `evidencetrusttier`."""
+   260	    if not isinstance(key, str):
+   261	        return ""
+   262	    folded = unicodedata.normalize("NFKC", key).lower()
+   263	    return _NON_ALNUM_RE.sub("", folded)
+   264	
+   265	
+   266	def _scan_blob_keys(value, where):
+   267	    """Recursively reject any forbidden tier/strict-P3 key anywhere in a parsed
+   268	    JSON blob (Gate 3, two-ledger wall)."""
+   269	    if isinstance(value, dict):
+   270	        for key, child in value.items():
+   271	            norm = _normalize_key(key)
+   272	            for bad in _FORBIDDEN_KEY_SUBSTRINGS:
+   273	                if bad in norm:
+   274	                    raise BlobWallViolation(
+   275	                        f"forbidden key {key!r} in {where}: run-state JSON blobs "
+   276	                        f"must not carry an evidence trust-tier / strict-P3 key "
+   277	                        f"(two-ledger wall)")
+   278	            _scan_blob_keys(child, where)
+   279	    elif isinstance(value, list):
+   280	        for item in value:
+   281	            _scan_blob_keys(item, where)
+   282	
+   283	
+   284	def coerce_blob_object(blob, where):
+   285	    """B-r2-1 — normalize a Gate-3 JSON-text blob field to a parsed JSON OBJECT
+   286	    BEFORE scanning/persisting, closing the JSON-encoded-STRING bypass.
+   287	
+   288	    The bug: a caller could pass a blob field as a PRE-SERIALIZED JSON *string*
+   289	    (e.g. execution_policy='{"evidence_trust_tier":"strict-p3"}'). The engine
+   290	    then `json.dumps()`'d that string, producing a JSON *string scalar*
+   291	    ("\"{...}\"") in the column. The recursive key scan only walks parsed
+   292	    dict/list, so it never saw the smuggled key; and the SQL json_extract
+   293	    backstop returns NULL for object paths on a JSON string scalar — so the
+   294	    forbidden tier key slipped past BOTH walls and was stored.
+   295	
+   296	    Fix: if a blob is given as a `str`, json.loads it FIRST and REQUIRE the
+   297	    result to be a JSON object (dict). A string that does not parse as JSON, or
+   298	    parses to a non-object (number / string / array / bool / null), is REJECTED
+   299	    — every run-state JSON-text blob field is an object per the schema. A blob
+   300	    already given as a dict is returned as-is. The returned OBJECT is what the
+   301	    caller then scans (scan_json_blob) and persists (canonical object JSON), so
+   302	    a JSON string scalar can never reach the column.
+   303	    """
+   304	    if blob is None:
+   305	        return None
+   306	    if isinstance(blob, str):
+   307	        try:
+   308	            parsed = json.loads(blob)
+   309	        except (ValueError, TypeError) as e:
+   310	            raise BlobWallViolation(
+   311	                f"{where} JSON-text blob string does not parse as JSON "
+   312	                f"({e}); run-state blob fields must be JSON objects") from e
+   313	        blob = parsed
+   314	    if not isinstance(blob, dict):
+   315	        raise BlobWallViolation(
+   316	            f"{where} JSON-text blob must be a JSON object, got "
+   317	            f"{type(blob).__name__}; a non-object blob (incl. a JSON string "
+   318	            f"scalar) cannot carry the contract's object shape and is rejected "
+   319	            f"(closes the JSON-encoded-string tier bypass)")
+   320	    return blob
+   321	
+   322	
+   323	def scan_json_blob(blob, where):
+   324	    """Gate 3 backstop for one JSON-text blob value (already a python object).
+   325	
+   326	    1. Reject any embedded evidence_trust_tier / strict-P3 key (wall).
+   327	    2. Reject any raw secret-shaped value via the framework scanner.
+   328	
+   329	    Raises BlobWallViolation / SecretInStateError; returns None when clean.
+   330	    """
+
+codex
+The fixtures themselves check the negative path by accumulating failures and returning `1`; they also assert no body/index residue after rejected writes where that matters. I’m running them now, plus the simple grep guards.
+exec
+/bin/zsh -lc "grep -cE 'sqlite3\\.connect' scripts/_lib/capability_cache.py" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ exited 1 in 0ms:
+0
+
+exec
+/bin/zsh -lc 'python3 examples/v2-wave2-rp2-cache-no-secrets-fixture.py' in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+::: v2-wave2-rp2-cache-no-secrets-fixture :::
+  PASS clean record writes successfully
+  PASS cache rejects a raw-bearer-secret record (fail-closed)
+  PASS cache rejects a secret-bearing-endpoint record (fail-closed)
+  PASS cache rejects a secret-named-env-key record (fail-closed)
+  PASS cache rejects a evidence_trust_tier record (SC-2 tier wall)
+  PASS cache rejects a evidenceTrustTier(obfuscated) record (SC-2 tier wall)
+  PASS rejected writes left NO residue (no body/index entries)
+PASS v2-wave2-rp2-cache-no-secrets-fixture
+
+exec
+/bin/zsh -lc 'python3 examples/v2-wave2-rp2-cache-no-promote-fixture.py' in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+::: v2-wave2-rp2-cache-no-promote-fixture :::
+  PASS maximal record persisted (content-addressed)
+  PASS cached route derives self-asserted-router (cache cannot promote)
+  PASS derived tier is NOT strict-P3 eligible (no cache promotion path)
+  PASS cache rejects a body carrying evidence_trust_tier (SC-2 wall)
+  PASS derivation invariant across cache writes (no promotion)
+  PASS tampered body fails sha256 verification on read-back (not returned)
+  PASS cache dir holds only content-addressed bodies + index.jsonl
+  PASS cache dir contains no receipt-inventory file (cache != receipt inventory)
+  PASS capability_cache does not import route_trust (AST-checked)
+  PASS capability_cache imports no receipt-inventory module (AST-checked)
+PASS v2-wave2-rp2-cache-no-promote-fixture
+
+exec
+/bin/zsh -lc 'python3 examples/v2-wave2-rp2-cache-identity-lookup-fixture.py' in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+::: v2-wave2-rp2-cache-identity-lookup-fixture :::
+  PASS lookup(rk_a) returns the rk_a record (typed-tuple keyed)
+  PASS lookup(rk_b) returns the DISTINCT rk_b record (same model_id, diff provider)
+  PASS same model_id + different provider => DISTINCT cache keys (identity not collapsed)
+  PASS forged model_id stored verbatim; family stays glm (not parsed from id)
+  PASS changing only model_id => cache MISS (model_id is part of the typed key)
+  PASS lookup rejects non-typed route_key str (SC-9)
+  PASS lookup rejects non-typed route_key dict (SC-9)
+  PASS capability_cache never splits/parses model_id (AST-checked)
+PASS v2-wave2-rp2-cache-identity-lookup-fixture
+
+exec
+/bin/zsh -lc 'python3 examples/v2-wave2-rp2-eh4-run-state-gate-edges-fixture.py' in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+::: v2-wave2-rp2-eh4-run-state-gate-edges-fixture :::
+--- PIN 1: JCS-preimage include/exclude edge ---
+  PASS eh4-jcs extra non-contract key REJECTED (additionalProperties:false mirror)
+  PASS eh4-jcs capability_record_ref=None OMITTED from preimage (no `null`)
+  PASS eh4-jcs hash(cap_ref=None) == hash(cap_ref absent)
+--- PIN 2+3: CAS sequence conflict + event-type matrix negative ---
+  PASS eh4-cas out-of-order sequence (5 != head 1) -> CASViolation
+  PASS eh4-matrix route_resolved missing required spine -> EventMatrixViolation
+--- PIN 4: EH-4 raw-connect closure (sealed surface) ---
+  PASS eh4-seal getattr(store,'_conn',None) is None
+  PASS eh4-seal getattr(store,'_execute',None) is None
+  PASS eh4-seal getattr(store,'_commit',None) is None
+  PASS eh4-seal getattr(store,'_rollback',None) is None
+  PASS eh4-seal codex's exact `store._execute("INSERT ...")` raises AttributeError
+  PASS eh4-seal `store._conn.execute(...)` raises AttributeError
+  PASS eh4-seal fresh store starts empty (gated read works)
+  PASS eh4-seal gated append_event is the sole working write path
+PASS v2-wave2-rp2-eh4-run-state-gate-edges-fixture
+
+exec
+/bin/zsh -lc 'python3 examples/v2-wave2-rp2-cache-expiry-fixture.py' in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+::: v2-wave2-rp2-cache-expiry-fixture :::
+  PASS expired entry (now >= expiry) is a cache-MISS (TTL backstop)
+  PASS same entry is a HIT before its expiry
+  PASS superseding fresh entry (newest captured_at) is returned
+  PASS append-only: no prior body mutated, nothing deleted
+  PASS index.jsonl is append-only (one line per write, 3 total)
+  PASS divergent expiry override rejected fail-closed (no restamp)
+  PASS forged future-expiry index row cannot restamp an expired body (content-bound freshness)
+  PASS fingerprint-mismatched entry is a cache-MISS (registry invalidation)
+PASS v2-wave2-rp2-cache-expiry-fixture
+
+codex
+The five named fixtures all passed. The sqlite grep printed `0`; `grep` exits `1` on no matches, so that result is the expected no-raw-connect closure rather than a code failure.
+exec
+/bin/zsh -lc 'python3 examples/v2-wave2-rp2-cache-w0l3-shape-fixture.py' in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+::: v2-wave2-rp2-cache-w0l3-shape-fixture :::
+  PASS a valid W0-L3 body is accepted
+  PASS rejected: root FK field 'route_resolution_sha256'
+  PASS rejected: root FK field 'run_id'
+  PASS rejected: root FK field 'dispatch_id'
+  PASS rejected: root FK field 'attempt_id'
+  PASS rejected: root FK field 'route_resolution_id'
+  PASS rejected: unknown root prop
+  PASS rejected: unknown route_key prop
+  PASS rejected: unknown model_capabilities prop
+  PASS rejected: unknown effective_route_capabilities prop
+  PASS rejected: unknown policy_caps.clamped_by prop
+  PASS rejected: missing required 'expiry'
+  PASS rejected: family not in frozen enum
+  PASS mirror root props == frozen schema root props
+  PASS mirror route_key props == frozen schema
+  PASS mirror nested-object props == frozen schema (all levels)
+PASS v2-wave2-rp2-cache-w0l3-shape-fixture
+
+exec
+/bin/zsh -lc "python3 - <<'PY'
+import importlib.util
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+root = Path.cwd()
+lib = root / 'scripts' / '_lib'
+sys.path.insert(0, str(lib))
+spec = importlib.util.spec_from_file_location('cc', lib / 'capability_cache.py')
+cc = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(cc)
+
+base = {
+    'schema_version': 1,
+    'route_key': {
+        'family': 'glm',
+        'serving_provider': 'neuralwatt',
+        'execution_cli': 'opencode',
+        'wire_protocol': 'openai-compatible',
+        'model_id': 'zai-org/GLM-5.1',
+    },
+    'captured_at': '2026-06-22T00:00:00Z',
+    'expiry': '2026-12-31T00:00:00Z',
+    'effective_route_capabilities': {'can_run_suite': True},
+}
+
+def expect(exc, fn, label):
+    try:
+        fn()
+    except exc:
+        print('PASS', label)
+        return
+    raise AssertionError(label)
+
+for key in ['evidenceTrustTier', 'evidence.trust.tier', 'evidence trust tier', 'evidence\\u200btrust\\u200btier', 'strict-P3-core', 'trust tier']:
+    rec = dict(base)
+    rec['effective_route_capabilities'] = dict(base['effective_route_capabilities'])
+    rec['effective_route_capabilities'][key] = 'x'
+    expect(cc.TierWallViolation, lambda rec=rec: cc.scan_record_body(rec), f'skeleton rejects {key"'!r}'"')
+
+for rk in [
+    'not-a-dict',
+    {'family': 'glm', 'serving_provider': 'neuralwatt', 'execution_cli': 'opencode', 'wire_protocol': 'openai-compatible'},
+    {'family': 'glm', 'serving_provider': 'neuralwatt', 'execution_cli': 'opencode', 'wire_protocol': 'openai-compatible', 'model_id': ''},
+    {'family': 'glm', 'serving_provider': 'neuralwatt', 'execution_cli': 'opencode', 'wire_protocol': 'openai-compatible', 'model_id': 'zai-org/GLM-5.1', 'extra': 'x'},
+]:
+    expect(cc.RouteKeyError, lambda rk=rk: cc.normalize_route_key(rk), f'route_key rejects {rk"'!r}'"')
+
+with tempfile.TemporaryDirectory() as d:
+    cache = cc.CapabilityCache(d)
+    sha_old = cache.write(base)
+    newer = dict(base, captured_at='2026-06-23T00:00:00Z')
+    sha_new = cache.write(newer)
+    Path(cache._body_path(sha_new)).write_text('{\"tampered\":true}', encoding='utf-8')
+    got = cache.lookup(base['route_key'], now='2026-06-24T00:00:00Z')
+    assert got and got['captured_at'] == base['captured_at'], got
+    print('PASS tampered freshest skipped; older valid returned')
+PY" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+PASS skeleton rejects 'evidenceTrustTier'
+PASS skeleton rejects 'evidence.trust.tier'
+PASS skeleton rejects 'evidence trust tier'
+PASS skeleton rejects 'evidence\u200btrust\u200btier'
+PASS skeleton rejects 'strict-P3-core'
+PASS skeleton rejects 'trust tier'
+PASS route_key rejects 'not-a-dict'
+PASS route_key rejects {'family': 'glm', 'serving_provider': 'neuralwatt', 'execution_cli': 'opencode', 'wire_protocol': 'openai-compatible'}
+PASS route_key rejects {'family': 'glm', 'serving_provider': 'neuralwatt', 'execution_cli': 'opencode', 'wire_protocol': 'openai-compatible', 'model_id': ''}
+PASS route_key rejects {'family': 'glm', 'serving_provider': 'neuralwatt', 'execution_cli': 'opencode', 'wire_protocol': 'openai-compatible', 'model_id': 'zai-org/GLM-5.1', 'extra': 'x'}
+PASS tampered freshest skipped; older valid returned
+
+codex
+The extra probes confirmed the zero-width/dotted/spaced skeleton cases, malformed route keys, and the “skip tampered freshest but return older valid” read-back behavior. I’m running the umbrella verifier once to confirm the leg-8 integration in context.
+exec
+/bin/zsh -lc 'bash scripts/verify-capability.sh' in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 3716ms:
+ok -- validation done
+verify-capability: asserting no evidence_trust_tier + additionalProperties:false everywhere
+verify-capability: OK (no evidence_trust_tier; additionalProperties:false everywhere)
+verify-capability: running SC-2 capability-no-promote fixture
+::: v2-wave0-capability-no-promote-fixture :::
+  PASS capability schema declares NO evidence_trust_tier property
+  PASS additionalProperties:false at every object level
+  PASS maximal capability record validates against schema
+  PASS schema rejects evidence_trust_tier at root (additionalProperties)
+  PASS schema rejects evidence_trust_tier at effective_route_capabilities (additionalProperties)
+  PASS schema rejects evidence_trust_tier at route_key (additionalProperties)
+  PASS router/glm route derives self-asserted-router (maximal score ignored)
+  PASS derived tier is NOT strict-P3 eligible (no capability promotion path)
+  PASS third-party glm route (no router) stays strict-P3 ineligible
+PASS v2-wave0-capability-no-promote-fixture
+verify-capability: running SC-9 identity-lookup fixture
+::: v2-wave0-identity-lookup-fixture :::
+  PASS derive_route_trust_tier takes NO model-id arg (identity is looked-up)
+  PASS registry-sourced third-party glm identity derives self-asserted-router
+  PASS derived tier is NOT strict-P3 eligible
+  PASS derivation invariant under misleading model-id 'zai-org/GLM-5.1'
+  PASS derivation invariant under misleading model-id 'anthropic/claude-opus-5'
+  PASS derivation invariant under misleading model-id 'GLM-5.1-first-party'
+  PASS legitimate Claude-native identity still earns first-party-native
+PASS v2-wave0-identity-lookup-fixture
+verify-capability: running T7′/RP-2 live-harness W0-L3 conformance check
+  PASS live W0-L3 record [0] glm/glm-5.2 conforms to capability-record.schema.yaml
+  PASS live W0-L3 record [1] qwen/qwen3.5-397b-fast conforms to capability-record.schema.yaml
+  PASS live W0-L3 record [2] glm/old-local-only conforms to capability-record.schema.yaml
+  PASS non-conformant record (off-lattice composed_filesystem_access) is REJECTED
+  PASS smuggled evidence_trust_tier on a live record is REJECTED
+verify-capability: OK (live W0-L3 harness output conforms; non-conformant rejected)
+verify-capability: running T7′/RP-2 unknown-family conformance regression (codex repro)
+model-capability-assess: skipping W0-L3 capability record for route neuralwatt/anthropic-openai-mistral-7b (anthropic-openai-mistral-7b): family 'mistral' is not in the frozen W0-L3 family enum ['claude', 'gemini', 'codex', 'gpt', 'qwen', 'glm', 'kimi']; the row stays in the advisory recommendations[]/availability views only.
+  PASS unknown-family row (mistral) excluded from capability_records[]
+  PASS unknown-family row (mistral) retained in advisory availability[]
+verify-capability: OK (unknown-family row excluded from W0-L3 records; advisory view retained)
+verify-capability: running RP-2 SC-2 live-harness maximal-self-asserted-router fixture
+::: v2-wave1-rp2-cap-maximal-self-asserted-router-fixture :::
+  PASS live maximal self-asserted-router record validates against schema
+  PASS live record carries NO evidence_trust_tier (capability never promotes trust)
+  PASS live record carries NO receipt/run-state FK
+  PASS schema rejects evidence_trust_tier smuggled onto the live record
+  PASS maximal router/glm route derives self-asserted-router (score ignored)
+  PASS derived tier is NOT strict-P3 eligible (no capability promotion path)
+PASS v2-wave1-rp2-cap-maximal-self-asserted-router-fixture
+verify-capability: running RP-2 SC-9 live-harness identity-lookup fixture
+::: v2-wave1-rp2-identity-lookup-fixture :::
+  PASS model_id 'anthropic/claude-opus-5' → route_key.family looked-up as 'glm' (not parsed)
+  PASS model_id 'anthropic/claude-opus-5' carried opaque in route_key (no structural parse)
+  PASS model_id 'zai-org/GLM-5.1' → route_key.family looked-up as 'glm' (not parsed)
+  PASS model_id 'zai-org/GLM-5.1' carried opaque in route_key (no structural parse)
+  PASS emitted route_key identity invariant under misleading id 'zai-org/GLM-5.1'
+  PASS model_id 'GLM-5.1-first-party' → route_key.family looked-up as 'glm' (not parsed)
+  PASS model_id 'GLM-5.1-first-party' carried opaque in route_key (no structural parse)
+  PASS emitted route_key identity invariant under misleading id 'GLM-5.1-first-party'
+  PASS forged-first-party id route still derives self-asserted-router
+  PASS derived tier is NOT strict-P3 eligible despite forged first-party id
+  PASS 'anthropic' id token does NOT leak into any non-model_id route_key field
+PASS v2-wave1-rp2-identity-lookup-fixture
+verify-capability: running V2-RP-2 SC-2 durable cache-no-promote fixture
+::: v2-wave2-rp2-cache-no-promote-fixture :::
+  PASS maximal record persisted (content-addressed)
+  PASS cached route derives self-asserted-router (cache cannot promote)
+  PASS derived tier is NOT strict-P3 eligible (no cache promotion path)
+  PASS cache rejects a body carrying evidence_trust_tier (SC-2 wall)
+  PASS derivation invariant across cache writes (no promotion)
+  PASS tampered body fails sha256 verification on read-back (not returned)
+  PASS cache dir holds only content-addressed bodies + index.jsonl
+  PASS cache dir contains no receipt-inventory file (cache != receipt inventory)
+  PASS capability_cache does not import route_trust (AST-checked)
+  PASS capability_cache imports no receipt-inventory module (AST-checked)
+PASS v2-wave2-rp2-cache-no-promote-fixture
+verify-capability: running V2-RP-2 SC-9 durable cache identity-lookup fixture
+::: v2-wave2-rp2-cache-identity-lookup-fixture :::
+  PASS lookup(rk_a) returns the rk_a record (typed-tuple keyed)
+  PASS lookup(rk_b) returns the DISTINCT rk_b record (same model_id, diff provider)
+  PASS same model_id + different provider => DISTINCT cache keys (identity not collapsed)
+  PASS forged model_id stored verbatim; family stays glm (not parsed from id)
+  PASS changing only model_id => cache MISS (model_id is part of the typed key)
+  PASS lookup rejects non-typed route_key str (SC-9)
+  PASS lookup rejects non-typed route_key dict (SC-9)
+  PASS capability_cache never splits/parses model_id (AST-checked)
+PASS v2-wave2-rp2-cache-identity-lookup-fixture
+verify-capability: running V2-RP-2 cache no-secrets write-gate fixture
+::: v2-wave2-rp2-cache-no-secrets-fixture :::
+  PASS clean record writes successfully
+  PASS cache rejects a raw-bearer-secret record (fail-closed)
+  PASS cache rejects a secret-bearing-endpoint record (fail-closed)
+  PASS cache rejects a secret-named-env-key record (fail-closed)
+  PASS cache rejects a evidence_trust_tier record (SC-2 tier wall)
+  PASS cache rejects a evidenceTrustTier(obfuscated) record (SC-2 tier wall)
+  PASS rejected writes left NO residue (no body/index entries)
+PASS v2-wave2-rp2-cache-no-secrets-fixture
+verify-capability: running V2-RP-2 Q10 cache expiry/invalidation fixture
+::: v2-wave2-rp2-cache-expiry-fixture :::
+  PASS expired entry (now >= expiry) is a cache-MISS (TTL backstop)
+  PASS same entry is a HIT before its expiry
+  PASS superseding fresh entry (newest captured_at) is returned
+  PASS append-only: no prior body mutated, nothing deleted
+  PASS index.jsonl is append-only (one line per write, 3 total)
+  PASS divergent expiry override rejected fail-closed (no restamp)
+  PASS forged future-expiry index row cannot restamp an expired body (content-bound freshness)
+  PASS fingerprint-mismatched entry is a cache-MISS (registry invalidation)
+PASS v2-wave2-rp2-cache-expiry-fixture
+verify-capability: running V2-RP-2 EH-4 run-state gate-edges regression fixture
+::: v2-wave2-rp2-eh4-run-state-gate-edges-fixture :::
+--- PIN 1: JCS-preimage include/exclude edge ---
+  PASS eh4-jcs extra non-contract key REJECTED (additionalProperties:false mirror)
+  PASS eh4-jcs capability_record_ref=None OMITTED from preimage (no `null`)
+  PASS eh4-jcs hash(cap_ref=None) == hash(cap_ref absent)
+--- PIN 2+3: CAS sequence conflict + event-type matrix negative ---
+  PASS eh4-cas out-of-order sequence (5 != head 1) -> CASViolation
+  PASS eh4-matrix route_resolved missing required spine -> EventMatrixViolation
+--- PIN 4: EH-4 raw-connect closure (sealed surface) ---
+  PASS eh4-seal getattr(store,'_conn',None) is None
+  PASS eh4-seal getattr(store,'_execute',None) is None
+  PASS eh4-seal getattr(store,'_commit',None) is None
+  PASS eh4-seal getattr(store,'_rollback',None) is None
+  PASS eh4-seal codex's exact `store._execute("INSERT ...")` raises AttributeError
+  PASS eh4-seal `store._conn.execute(...)` raises AttributeError
+  PASS eh4-seal fresh store starts empty (gated read works)
+  PASS eh4-seal gated append_event is the sole working write path
+PASS v2-wave2-rp2-eh4-run-state-gate-edges-fixture
+verify-capability: running V2-RP-2 W0-L3 closed-shape gate fixture (RP2-B1-CX-01)
+::: v2-wave2-rp2-cache-w0l3-shape-fixture :::
+  PASS a valid W0-L3 body is accepted
+  PASS rejected: root FK field 'route_resolution_sha256'
+  PASS rejected: root FK field 'run_id'
+  PASS rejected: root FK field 'dispatch_id'
+  PASS rejected: root FK field 'attempt_id'
+  PASS rejected: root FK field 'route_resolution_id'
+  PASS rejected: unknown root prop
+  PASS rejected: unknown route_key prop
+  PASS rejected: unknown model_capabilities prop
+  PASS rejected: unknown effective_route_capabilities prop
+  PASS rejected: unknown policy_caps.clamped_by prop
+  PASS rejected: missing required 'expiry'
+  PASS rejected: family not in frozen enum
+  PASS mirror root props == frozen schema root props
+  PASS mirror route_key props == frozen schema
+  PASS mirror nested-object props == frozen schema (all levels)
+PASS v2-wave2-rp2-cache-w0l3-shape-fixture
+verify-capability: OK
+
+codex
+The umbrella verifier passed end to end. I’m doing one final consistency pass over the schema mirror and edge cases before I write the verdict artifact.
+exec
+/bin/zsh -lc "nl -ba manifest/capability-record.schema.yaml | sed -n '220,340p'" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+   220	      agentic_loop:
+   221	        description: Whether the runner supports a multi-step agentic tool loop.
+   222	        type: boolean
+   223	
+   224	  sandbox_capabilities:
+   225	    description: |
+   226	      Properties of the SANDBOX the route runs inside (§5.2). Owned by the
+   227	      sandbox. Describes what the sandbox PERMITS, never what the route may
+   228	      certify.
+   229	    type: object
+   230	    additionalProperties: false
+   231	    properties:
+   232	      sandbox_mode:
+   233	        description: The sandbox isolation mode the route runs under.
+   234	        type: string
+   235	        enum:
+   236	          - none
+   237	          - local-sandbox
+   238	          - external-cli-sandbox
+   239	          - host-default
+   240	      filesystem_access:
+   241	        description: |
+   242	          Filesystem reach the sandbox grants. FROZEN LATTICE (least→greatest
+   243	          reach, total order): none < read-only < scoped-write < full-write. The
+   244	          enum is declared in ascending order; composition uses `min` over it.
+   245	        type: string
+   246	        enum:
+   247	          - none
+   248	          - read-only
+   249	          - scoped-write
+   250	          - full-write
+   251	      network_access:
+   252	        description: |
+   253	          Network reach the sandbox grants. FROZEN LATTICE (least→greatest reach,
+   254	          total order): none < provider-egress < public-egress < unrestricted.
+   255	          The enum is declared in ascending order; composition uses `min` over it.
+   256	        type: string
+   257	        enum:
+   258	          - none
+   259	          - provider-egress
+   260	          - public-egress
+   261	          - unrestricted
+   262	
+   263	  policy_caps:
+   264	    description: |
+   265	      Operator CLAMP on the layers above (§5.2). A clamp may only LOWER a
+   266	      ceiling (a maximum the route may claim), NEVER raise trust and NEVER
+   267	      promote a tier. There is deliberately no field here that names evidence
+   268	      eligibility; the clamp is over CAPABILITY ceilings only.
+   269	    type: object
+   270	    additionalProperties: false
+   271	    properties:
+   272	      clamped_by:
+   273	        description: |
+   274	          The operator/maintainer who set the clamp, and why. Provenance only;
+   275	          carries no tier.
+   276	        type: object
+   277	        required:
+   278	          - actor_type
+   279	          - id
+   280	          - reason
+   281	        additionalProperties: false
+   282	        properties:
+   283	          actor_type:
+   284	            type: string
+   285	            enum:
+   286	              - operator
+   287	              - maintainer
+   288	          id:
+   289	            type: string
+   290	            minLength: 1
+   291	          reason:
+   292	            type: string
+   293	            minLength: 1
+   294	      max_filesystem_access:
+   295	        description: |
+   296	          Operator ceiling on filesystem reach (clamps `sandbox_capabilities`
+   297	          downward only) under the same FROZEN LATTICE
+   298	          (none < read-only < scoped-write < full-write). Lower-or-equal, never
+   299	          raises; the composed value is `min(sandbox, this)`. An OMITTED cap means
+   300	          NO ceiling (do not lower); composition then uses the source value alone.
+   301	        type: string
+   302	        enum:
+   303	          - none
+   304	          - read-only
+   305	          - scoped-write
+   306	          - full-write
+   307	      max_network_access:
+   308	        description: |
+   309	          Operator ceiling on network reach (clamps `sandbox_capabilities`
+   310	          downward only) under the same FROZEN LATTICE
+   311	          (none < provider-egress < public-egress < unrestricted). The composed
+   312	          value is `min(sandbox, this)`. An OMITTED cap means NO ceiling (do not
+   313	          lower); composition then uses the source value alone.
+   314	        type: string
+   315	        enum:
+   316	          - none
+   317	          - provider-egress
+   318	          - public-egress
+   319	          - unrestricted
+   320	      shell_exec_allowed:
+   321	        description: |
+   322	          Operator clamp permitting/forbidding shell execution. `false` disables
+   323	          a runner shell capability; it can never enable one the runner lacks. An
+   324	          OMITTED clamp means NO clamp (do not lower); composition then uses the
+   325	          runner capability alone.
+   326	        type: boolean
+   327	
+   328	  effective_route_capabilities:
+   329	    description: |
+   330	      Derived COMPOSITION of the six layers above (§5.2): the post-clamp
+   331	      composed-CAPABILITY view that L1 dispatch consumes as INPUT to prompt-shape
+   332	      selection. It does NOT store the final prompt-shape SELECTION: prompt shape
+   333	      is route-derived "together with the time budget" (SC-5), and the budget is
+   334	      a dispatch-time input absent from this route-scoped record, so the
+   335	      selection is an L1 derivation (§5.5, #87), not a stored field here. This
+   336	      record exposes the capability INPUTS; L1 emits the canonical prompt_shape.
+   337	      It has NO edge to evidence eligibility (§5.9 / invariant 6): there is no
+   338	      `evidence_trust_tier` field and no receipt/run-state FK.
+   339	
+   340	      Composition rule (frozen): each composed reach is the MIN, under the frozen
+
+exec
+/bin/zsh -lc "rg -n \"def sanitize_obj|sanitize_obj\\(|SECRET_ENV_NAMES|build_w0l3_records|capability_records =|summary =\" scripts/model-capability-assess.py" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+exec
+/bin/zsh -lc "rg -n \"\\.split\\(|model_id|route_key|capability_record_sha256|open\\(|write_text|unlink|remove|replace|truncate\" scripts/_lib/capability_cache.py" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+45:SECRET_ENV_NAMES = (
+385:    for name in SECRET_ENV_NAMES:
+409:def sanitize_obj(obj: Any, redact) -> Any:
+411:        return {str(k): sanitize_obj(v, redact) for k, v in obj.items()}
+413:        return [sanitize_obj(v, redact) for v in obj]
+1152:    # schema enum. Callers (build_w0l3_records) already skip out-of-enum families
+1228:def build_w0l3_records(
+1668:    capability_records = build_w0l3_records(
+1672:    summary = {
+1699:    sanitized = sanitize_obj(summary, redact)
+1705:    for name in SECRET_ENV_NAMES:
+
+ succeeded in 0ms:
+26:(run_state_store.canonical_preimage_bytes), so a `capability_record_sha256`
+28:`capability_record_ref.capability_record_sha256` for the same body.
+53:(temp file + os.replace) and only when it does not already exist; re-persisting an
+64:  (b) its route_key fingerprint != the current registry fingerprint
+72:own expiry). The fingerprint is a stable hash of the typed route_key tuple (the
+77:`lookup(route_key, *, now)` keys on the TYPED route_key tuple
+78:(family, serving_provider, execution_cli, wire_protocol, model_id). Identity is
+79:NEVER parsed from model_id — the tuple is taken as given (the caller looked it up
+80:from the registry). model_id is one opaque component of the key, never split.
+104:# The typed route_key tuple order (SC-9). This is the identity the cache keys on;
+105:# every field is a registry-looked-up component, never parsed from model_id.
+111:    "model_id",
+142:    """A route_key was malformed (not the typed 5-field tuple, SC-9)."""
+168:    capability_record_ref.capability_record_sha256 for the same body.
+181:def compute_capability_record_sha256(record):
+262:    "schema_version", "route_key", "captured_at", "expiry",
+268:    "schema_version", "route_key", "captured_at", "expiry",
+272:    "route_key": frozenset({"family", "serving_provider", "execution_cli",
+273:                            "wire_protocol", "model_id"}),
+325:    rk = record["route_key"]
+327:                "model_id"):
+329:            raise W0L3ShapeViolation(f"{where}.route_key missing required {req!r}")
+332:            f"{where}.route_key.family {rk.get('family')!r} is not in the frozen "
+341:# SC-9 route_key — the typed identity tuple (never parsed from model_id).
+344:def normalize_route_key(route_key):
+345:    """Return the typed route_key as a canonical (family, serving_provider,
+346:    execution_cli, wire_protocol, model_id) tuple of strings (SC-9).
+349:    model_id is one opaque component; it is NEVER split/parsed to derive any
+350:    other field. A route_key missing a field, or carrying an extra field, is
+353:    if not isinstance(route_key, dict):
+355:            "route_key must be the typed object with fields "
+357:    extra = set(route_key) - set(ROUTE_KEY_FIELDS)
+360:            f"route_key carries non-identity key(s) {sorted(extra)!r}: only the "
+364:        val = route_key.get(field)
+367:                f"route_key.{field} must be a non-empty string (SC-9 typed tuple)")
+372:def route_key_fingerprint(route_key):
+373:    """Return a stable hex fingerprint of the TYPED route_key tuple.
+378:    the typed tuple ONLY — never from model_id string-parsing (SC-9).
+380:    tup = normalize_route_key(route_key)
+385:def _route_key_index_key(route_key):
+386:    """A hashable, JSON-stable index key for a route_key tuple (used to group
+388:    return list(normalize_route_key(route_key))
+404:        .lookup(route_key, *, now) -> dict | None      freshest VALID entry
+423:        hex_digest = sha256.split(":", 1)[1] if sha256.startswith("sha256:") else sha256
+428:        """Write bytes to `path` atomically (temp file + os.replace) so a body
+434:            with os.fdopen(fd, "wb") as fh:
+436:            os.replace(tmp, path)
+439:                os.unlink(tmp)
+448:        with open(self.index_path, "a", encoding="utf-8") as fh:
+457:        with open(self.index_path, "r", encoding="utf-8") as fh:
+472:          2. Validate the typed route_key tuple (SC-9) and compute its
+495:        # (2) Typed route_key + fingerprint (SC-9 / Q10).
+496:        route_key = record.get("route_key")
+497:        route_tuple = normalize_route_key(route_key)
+498:        fingerprint = route_key_fingerprint(route_key)
+542:            "route_key": list(route_tuple),
+543:            "route_key_fingerprint": fingerprint,
+546:            "capability_record_sha256": sha256,
+564:        with open(body_path, "rb") as fh:
+583:    def lookup(self, route_key, *, now):
+584:        """Return the FRESHEST VALID capability-record body for `route_key`, or
+591:          (b) entry.route_key_fingerprint != the CURRENT registry fingerprint of
+592:              `route_key`                                   (registry-owned).
+600:        SC-9: `route_key` is the typed tuple; identity is NEVER parsed from
+601:        model_id — the tuple is matched component-wise as given.
+603:        want_tuple = list(normalize_route_key(route_key))
+604:        current_fingerprint = route_key_fingerprint(route_key)
+609:            if entry.get("route_key") != want_tuple:
+612:            if entry.get("route_key_fingerprint") != current_fingerprint:
+620:            sha256 = entry.get("capability_record_sha256")
+
+exec
+/bin/zsh -lc "rg -n \"receipt_inventory|lifecycle-receipt|route_trust|sqlite3|evidence_trust_tier\\s*=|\\[\\\"evidence_trust_tier\\\"\\]|'evidence_trust_tier'\" scripts/_lib/capability_cache.py" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+44:  * It creates NO path from the cache into the lifecycle-receipt inventory. There
+50:connection anywhere in this module (no `sqlite3` connect call at all) — the store
+84:mutated). This module does NOT import or mutate route_trust.py.
+96:# route_redaction. This module imports NOTHING from route_trust.
+409:    to `index.jsonl`. Nothing is ever mutated or deleted. NO sqlite3 anywhere
+
+codex
+No model-id parse path showed up; the only `.split` in the cache is for stripping the `sha256:` prefix from content addresses. The write CLI path is downstream of `sanitize_obj(summary, redact)`, so I’m verifying that data flow by line before finalizing.
+exec
+/bin/zsh -lc "nl -ba scripts/model-capability-assess.py | sed -n '1220,1275p'" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+exec
+/bin/zsh -lc "nl -ba scripts/model-capability-assess.py | sed -n '400,430p'" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+   400	        for value in unique_values:
+   401	            redacted = redacted.replace(value, "<redacted>")
+   402	        for pattern in secret_patterns:
+   403	            redacted = pattern.sub("<redacted>", redacted)
+   404	        return redacted
+   405	
+   406	    return redact
+   407	
+   408	
+   409	def sanitize_obj(obj: Any, redact) -> Any:
+   410	    if isinstance(obj, dict):
+   411	        return {str(k): sanitize_obj(v, redact) for k, v in obj.items()}
+   412	    if isinstance(obj, list):
+   413	        return [sanitize_obj(v, redact) for v in obj]
+   414	    if isinstance(obj, str):
+   415	        return redact(obj)
+   416	    return obj
+   417	
+   418	
+   419	def classify_failure(returncode: int | None, stdout: str, stderr: str, timed_out: bool) -> str | None:
+   420	    combined = f"{stdout}\n{stderr}".lower()
+   421	    if timed_out:
+   422	        return "timeout"
+   423	    if "command-not-found:" in combined:
+   424	        return "cli-missing"
+   425	    if returncode == 0:
+   426	        return None
+   427	    if "401" in combined or "403" in combined or "unauthorized" in combined or "forbidden" in combined:
+   428	        return "auth-401-403"
+   429	    if "404" in combined or "not found" in combined or "unknown model" in combined:
+   430	        return "not-found-404"
+
+ succeeded in 0ms:
+  1220	    # is UNPROBED → can_run_suite is OMITTED (do-not-compose, §1.3) — never an
+  1221	    # implicit false. effective_route_capabilities is required as an object but
+  1222	    # nothing inside it is individually required.
+  1223	    record["effective_route_capabilities"] = effective
+  1224	
+  1225	    return record
+  1226	
+  1227	
+  1228	def build_w0l3_records(
+  1229	    selected: list[ModelCandidate],
+  1230	    *,
+  1231	    captured_at: str,
+  1232	    expiry: str,
+  1233	) -> list[dict[str, Any]]:
+  1234	    """Build the W0-L3 capability_records[] view from the selected candidates.
+  1235	
+  1236	    A candidate whose reconciled `family` is NOT in the FROZEN W0-L3 family enum
+  1237	    (W0L3_FAMILY_ENUM) is SKIPPED from this view, with a logged note to stderr.
+  1238	    Emitting such a record would write a non-conformant `route_key.family` that
+  1239	    the frozen schema rejects (e.g. an unknown OpenCode family like `mistral`
+  1240	    passed through by family_from_metadata). The skipped row is NOT lost: it
+  1241	    stays in the flat advisory views (availability/probes/recommendations), which
+  1242	    carry no frozen family enum. We NEVER emit a record with an out-of-enum
+  1243	    family, and we NEVER mutate the schema to admit one.
+  1244	    """
+  1245	    records: list[dict[str, Any]] = []
+  1246	    for candidate in selected:
+  1247	        family = (candidate.family or "").strip().lower()
+  1248	        if family not in W0L3_FAMILY_ENUM:
+  1249	            print(
+  1250	                "model-capability-assess: skipping W0-L3 capability record for "
+  1251	                f"route {candidate.model_ref} ({candidate.model_id}): family "
+  1252	                f"{candidate.family!r} is not in the frozen W0-L3 family enum "
+  1253	                f"{list(W0L3_FAMILY_ENUM)}; the row stays in the advisory "
+  1254	                "recommendations[]/availability views only.",
+  1255	                file=sys.stderr,
+  1256	            )
+  1257	            continue
+  1258	        records.append(
+  1259	            candidate_to_w0l3_record(candidate, captured_at=captured_at, expiry=expiry)
+  1260	        )
+  1261	    return records
+  1262	
+  1263	
+  1264	def availability_entry(candidate: ModelCandidate, api_error: str | None, opencode_error: str | None) -> dict[str, Any]:
+  1265	    problems = []
+  1266	    if api_error:
+  1267	        problems.append(f"api_catalog:{api_error}")
+  1268	    if opencode_error:
+  1269	        problems.append(f"opencode_catalog:{opencode_error}")
+  1270	    for warning in candidate.catalog_warnings:
+  1271	        problems.append(f"catalog-warning:{warning}")
+  1272	    if not candidate.api_matched:
+  1273	        problems.append("api-catalog-miss")
+  1274	    if candidate.opencode_status not in (None, "active"):
+  1275	        problems.append(f"opencode-status:{candidate.opencode_status}")
+
+exec
+/bin/zsh -lc "nl -ba scripts/model-capability-assess.py | sed -n '1658,1705p'" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+  1658	            }
+  1659	        )
+  1660	
+  1661	    # W0-L3 capability records: the canonical compositional shape (T7′ / RP-2).
+  1662	    # The flat `recommendations[]` / `probes` view above is DERIVED from the same
+  1663	    # probes; these records are the frozen-schema-conformant form. captured_at is
+  1664	    # the run's generated_at; expiry is a coarse TTL backstop (§2). route_key on
+  1665	    # each is looked-up from the registry, never parsed from model_id (§2/SC-9).
+  1666	    generated_at = iso_now()
+  1667	    record_expiry = (utc_now() + CAPABILITY_RECORD_TTL).strftime("%Y-%m-%dT%H:%M:%SZ")
+  1668	    capability_records = build_w0l3_records(
+  1669	        selected, captured_at=generated_at, expiry=record_expiry
+  1670	    )
+  1671	
+  1672	    summary = {
+  1673	        "schema_version": 1,
+  1674	        "run_id": run_id,
+  1675	        "generated_at": generated_at,
+  1676	        "harness_version": HARNESS_VERSION,
+  1677	        "mode": args.mode,
+  1678	        "catalog_snapshot_sha256": catalog_fingerprint,
+  1679	        "raw_run_dir": display_path(raw_run_dir, repo_root),
+  1680	        "routes_recommendation_snippet": display_path(snippet_path, repo_root),
+  1681	        "roles": list(roles),
+  1682	        "availability": availability,
+  1683	        "probes": probes,
+  1684	        "capability_records": capability_records,
+  1685	        "recommendations": recommendations,
+  1686	        "recommendation_truncation": recommendation_truncation,
+  1687	        "baseline_comparisons": baseline_comparisons,
+  1688	        "baseline_truncation": baseline_truncation,
+  1689	        "trust_wall": trust_wall,
+  1690	        "assumptions": [
+  1691	            "Capability scores are advisory route recommendations only.",
+  1692	            "Raw transcripts stay under the operator-local raw run directory.",
+  1693	            "Default variants only; OpenCode variants are recorded but not exercised.",
+  1694	            "Scores do not promote family cardinality or strict-P3 eligibility.",
+  1695	            "capability_records[] are W0-L3-conformant (capability-record-v1); "
+  1696	            "recommendations[] is a derived view over the same probes.",
+  1697	        ],
+  1698	    }
+  1699	    sanitized = sanitize_obj(summary, redact)
+  1700	    summary_text = json.dumps(sanitized, indent=2, sort_keys=True)
+  1701	    markdown_text = report_markdown(sanitized)
+  1702	    public_report_text = summary_text + "\n" + markdown_text
+  1703	    if "evidence_trust_tier" in public_report_text:
+  1704	        raise SystemExit("model-capability-assess: internal error: report contains evidence_trust_tier")
+  1705	    for name in SECRET_ENV_NAMES:
+
+exec
+/bin/zsh -lc "nl -ba scripts/model-capability-assess.py | sed -n '1736,1758p'" in /Users/jonathanoh/Developer/workspaces/wt-rp2-capability
+ succeeded in 0ms:
+  1736	    # V2-RP-2: optionally persist each SANITIZED W0-L3 record into the durable,
+  1737	    # append-only, content-addressed capability cache (Wave 2). The records are
+  1738	    # taken from the already-sanitized summary (no raw secrets). The cache is NOT
+  1739	    # evidence: capability_cache.write re-runs the SC-2 firewall fail-closed, so a
+  1740	    # record carrying a raw secret or an evidence trust-tier key is rejected. The
+  1741	    # cache honors fingerprint/expiry (Q10) on read-back; here we only WRITE.
+  1742	    if args.write_cache is not None:
+  1743	        cache_dir = Path(args.write_cache)
+  1744	        if not cache_dir.is_absolute():
+  1745	            cache_dir = (repo_root / cache_dir).resolve()
+  1746	        capability_cache = load_capability_cache(framework_root)
+  1747	        cache = capability_cache.CapabilityCache(str(cache_dir))
+  1748	        cache_records = sanitized.get("capability_records", [])
+  1749	        written = 0
+  1750	        for record in cache_records:
+  1751	            # write() content-addresses the body and appends immutably; captured_at
+  1752	            # and expiry come from the record body's own frozen fields.
+  1753	            cache.write(record)
+  1754	            written += 1
+  1755	        print(
+  1756	            f"model-capability-assess: cached {written} W0-L3 record(s) into "
+  1757	            f"{cache_dir.relative_to(repo_root) if cache_dir.is_relative_to(repo_root) else cache_dir}"
+  1758	        )
+
+codex
+---
+phase: D.2
+role: peer
+family: codex
+deliverable_id: v2-wave2-rp2
+status: completed
+---
+
+# D.2 Code Correctness Review — V2-RP-2 Capability Cache Write Path
+
+| id | file:line | severity | authority |
+|---|---:|---|---|
+| — | — | none | No correctness blockers found against Board-D charter / D.2 checklist. |
+
+## Verdict
+Approve
+
+The code honors the charter as written. `scan_record_body` and the W0-L3 closed-shape gate run before any body write or index append; route identity is the typed 5-tuple; content addressing uses canonical JSON bytes with read-back raw and canonical hash checks; lookup skips tampered bodies and returns the freshest still-valid entry; the cache has no `sqlite3.connect` path.
+
+Verification run:
+- `python3` five named V2-RP-2 fixtures: all passed.
+- Extra W0-L3 shape fixture also passed.
+- Custom edge probes for dotted/spaced/zero-width skeleton keys, malformed route keys, and “tampered freshest skipped; older valid returned”: passed.
+- `bash scripts/verify-capability.sh`: passed end to end.
+- `grep -cE 'sqlite3\.connect' scripts/_lib/capability_cache.py` printed `0`.
+tokens used
+136,133

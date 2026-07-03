@@ -4,8 +4,9 @@ NARROW: confirm the B.1 + D.2 boards reached a sound conclusion and no new merge
 surfaced — NOT a fresh full review.
 
 CRITICAL OUTPUT RULES (failure to follow = rejected):
-- Your reply's VERY FIRST content line must be the H1 title (`# ...`). NOTHING before it — no
-  frontmatter, no `## Verdict`, no table, no prose preamble above the H1.
+- Your reply's VERY FIRST character must be `-` (the start of the `---` frontmatter). NOTHING before
+  it — no preamble, no narration, no acknowledgement. After the closing `---`, the FIRST content line
+  is the H1 title (`# ...`); no `## Verdict`, table, or prose before that H1.
 - Do NOT run any shell/bash command. Verify by READING files only with your file-reading tool.
 - Do NOT create, write, or save any file. Your ENTIRE reply IS the document, streamed to stdout.
 
@@ -26,7 +27,16 @@ Verify by READING:
    they are not defects. The Board-D charter (cache never evidence, never promotes trust; SC-2 on the
    durable cache; SC-9 identity looked-up; no raw secrets) is upheld by the board conclusions.
 
-Output ONLY the document, starting with the H1:
+Output ONLY the document, starting with `---`:
+
+---
+phase: D.5
+role: verifier
+family: gemini
+deliverable_id: v2-wave2-rp2
+status: completed
+evidence_mode: static-inspection
+---
 
 # D.5 Verifier — V2-RP-2 capability-cache write-path
 
