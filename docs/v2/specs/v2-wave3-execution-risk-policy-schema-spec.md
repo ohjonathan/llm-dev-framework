@@ -4,7 +4,7 @@ deliverable_id: v2-wave3-s3-execution-risk-spec
 role: spec-author
 family: anthropic
 version: 1.0
-status: draft
+status: active
 ---
 
 # Spec v1.0 — v2-wave3-s3-execution-risk-spec
@@ -62,8 +62,11 @@ enumerated, replayable table (§10.1 + §8), not prose.
 - [x] The **§11.9 field-by-field invariant walk** demonstrating the two
       non-cross-feeding directions (execution → trust and trust → execution),
       written as the replayable Board-C review artifact.
-- [x] The **negative fixtures** the implementing Wave-3 slice MUST ship to prove
-      the wall and the clamp fire (named in §6; authored by the slice, not here).
+- [x] The **fixture corpus** the implementing Wave-3 slice MUST ship — the
+      negative fixtures proving the wall and the clamp fire, plus the positive
+      template-default fixture proving §4.1's conservative defaults — is NAMED in
+      §6 here but **authored and shipped by the slice, not by this PR**. This
+      docs-only PR ships no fixture (§6 fixture-corpus ownership note).
 
 **Out of scope (with rationale):**
 
@@ -79,12 +82,24 @@ enumerated, replayable table (§10.1 + §8), not prose.
       semantic clamp (`validate_execution_risk`) and the forbidden-key wall
       (`FORBIDDEN_KEYS`) already exist and are described here for alignment, not
       modified. Implementation deferred to the Wave-3 slice.
-- [ ] **The resolver's snapshot-write path** (how `execution_risk` config becomes
-      `execution_policy` run record) — that is the RP-3 resolver's behavior,
-      specified by the S2/RP-3 charter, not here. This spec fixes the two SHAPES
-      and their alignment; the copy step is RP-3.
-- [ ] **Expiry/TTL semantics** of a route profile — addendum §3 (Q10) assigns
-      the resolver-side behavior to RP-3 via the S2 spec. Not here.
+- [ ] **The resolver's snapshot-write *mechanism*** (the code path that reads the
+      `execution_risk` config and writes the `execution_policy` run record) — the
+      IMPLEMENTATION is the RP-3 resolver's behavior, built by the RP-3 slice, not
+      by this docs-only PR. **However, the copy-step is NOT left un-owned:** this
+      spec owns the config↔snapshot *alignment contract* and names its acceptance
+      criteria in **§4.5** (assigning them to the RP-3 implementing slice), so the
+      pointer does not dead-end. In scope here = the two SHAPES, their
+      byte-identity, and the copy-step acceptance criteria the RP-3 slice must
+      satisfy (§4.5); out of scope here = the resolver code that performs the copy.
+- [ ] **Expiry/TTL semantics** of a **capability profile/record** — addendum §3
+      (Q10) is about *capability-profile* expiry (`manifest/capability-record.schema.yaml`,
+      the W0-L3 `capability-record-v1` home, which carries the `expiry` field and
+      the fingerprint-drift invalidation). It is **NOT** about the RP-1a route
+      profile, which has no `expiry` field at all (verified against
+      `manifest/route-profile.schema.yaml`). Q10 splits: the cache-side
+      fingerprint/TTL invalidation of the stored capability record is the Wave-2
+      T1 B.1 board's; the resolver-side behavior of an expired capability profile
+      is RP-3 / Wave 3 via the S2 spec. Neither belongs here.
 - [ ] **Any change to `evidence_trust_tier` derivation** (`route_trust.py`) or to
       `strict_p3_core` accept/reject meaning (§9; §11 walls).
 - [ ] **Scheduling authority (C5)** — deferred; not pre-blessed (§9).
@@ -145,15 +160,24 @@ contract).** A `route.execution_risk` object with five required fields,
 | `secret_path_access` | string enum | `none`, `env-refs-only`, `secret-store-refs` | how the route may reach secret-bearing config |
 | `sandbox_policy` | string enum | `none`, `local-sandbox`, `external-cli-sandbox`, `host-default` | sandbox regime applied to the route |
 
-**Defaults (conservative-by-construction, per proposal §5.7).** An adopter
-template emits, for an external open-weight advisory route, the least-privilege
-combination — `workspace_access: read-only`, `network_access: provider-egress`,
+**Defaults (conservative-by-construction, per proposal §5.7) — a normative
+requirement on the implementing slice, not a claim about a shipped artifact.**
+The schema imposes NO default value (all five fields are `required`, no
+`default:` — verified against `manifest/route-profile.schema.yaml`
+`definitions.execution_risk`), so "default" here can only mean "what a generated
+adopter template writes," never "what the schema fills in." This spec does not
+assert that any template ships these values today; it makes them a requirement
+on the slice. **The implementing Wave-3 slice MUST make its adopter route-profile
+template emit, for an external open-weight advisory route, the least-privilege
+combination:** `workspace_access: read-only`, `network_access: provider-egress`,
 `shell_permissions: none` or `read-only`, `secret_path_access: none` or
 `env-refs-only`, `sandbox_policy: local-sandbox` or `external-cli-sandbox`.
-Writing or shell privilege is never implied by a route being advisory; it is an
-explicit operator opt-in **plus** a sandbox (proposal §5.7 defaults). The
-schema does not impose a default value (all five are `required`), so "default"
-here means "what the generated template writes," not "what the schema fills in."
+Writing or shell privilege is never implied by a route being advisory; it MUST
+be an explicit operator opt-in **plus** a sandbox (proposal §5.7 defaults). This
+requirement is verifiable: the slice ships a positive template fixture asserting
+exactly these conservative values (§6), so the "template default" claim becomes a
+grep-checkable test rather than an unbacked assertion. (This normativity is
+consistent with §6, which declares every claim in this spec grep-checkable.)
 
 **Constraints.** The block is operator config only. It is NOT run state, NOT
 evidence, NOT a receipt, NOT a strict-P3 promotion surface (schema header,
@@ -193,6 +217,9 @@ Component A's vocabulary).
   write-once `route_resolution` is content-addressed and immutable
   (L1 §4 CAS predicate is create-once for `route_resolution`). This spec makes
   no multi-writer guarantee over the run record and none over the config file.
+
+The *copy* that populates this run record from the config block (its
+acceptance criteria, and the RP-3-vs-here ownership split) is specified in §4.5.
 
 ### 4.3 Component C — validation semantics for the RP-1a route-profile schema extension
 
@@ -237,13 +264,30 @@ clamp; the spec documents it as the semantics the board replays.
 > exactly the 3-field scope, so any future widening to 5 fields is a visible,
 > reviewed spec change rather than a silent verifier drift.
 
-**Layer 3 — the wall (forbidden-key scan, same verifier).** The route-profile
-verifier already rejects any `evidence_trust_tier`, `route_resolution`,
-`run_event_log`, `capability_score`, `receipt`, or other evidence/run-state key
-anywhere in the profile (`FORBIDDEN_KEYS` in `scripts/verify-route-profile.py`).
-This is the structural half of the §11.9 config-side wall: an execution-risk
-config file **cannot** carry an evidence tier because the key is forbidden by the
-verifier, not merely absent by convention.
+**Layer 3 — the wall (two enforcers, in order).** The §11.9 config-side wall — an
+execution-risk config file **cannot** carry an `evidence_trust_tier` (or any
+receipt / run-state / capability key) — is enforced by **two** layers, and the
+ORDER matters (verified against `scripts/verify-route-profile.sh`, which runs
+`check-jsonschema` before the Python checker under `set -euo pipefail`):
+
+1. **Structural closure (`check-jsonschema`, fires first).** The schema is
+   `additionalProperties: false` at every object level — top level, `route`, and
+   `execution_risk` (`manifest/route-profile.schema.yaml`). Any unknown key,
+   including `evidence_trust_tier`, is rejected by the **structural** layer before
+   the Python checker runs. For a bare forbidden key, THIS is the layer that
+   fires; the `.sh` aborts and `scan_for_forbidden_state` is never reached.
+2. **Forbidden-key backstop (`FORBIDDEN_KEYS`, defense-in-depth).**
+   `scan_for_forbidden_state` in `scripts/verify-route-profile.py` walks the
+   profile and rejects `evidence_trust_tier`, `route_resolution`, `run_event_log`,
+   `capability_score`, `receipt(s)`, and the rest of `FORBIDDEN_KEYS`. Because the
+   structural layer pre-empts it for a bare key, this backstop is what would catch
+   a forbidden key **if the schema's `additionalProperties: false` were ever
+   loosened** — it makes the wall redundant, not merely conventional.
+
+The wall is thus enforced structurally (not by convention): an execution-risk
+config file cannot carry an evidence tier because the schema forbids the unknown
+key AND a second scan forbids it by name. §6 wall fixtures WF-1/WF-2/WF-3 assert
+each enforcer at the layer that actually fires it.
 
 **What the slice must do.** Nothing to the schema or verifier files (they already
 carry all three layers). The slice's deliverable is the **negative fixture
@@ -262,6 +306,46 @@ the field, the axis it belongs to, and the structural reason it cannot reach the
 other axis. "Structural reason" means a schema `additionalProperties: false` or
 a verifier forbidden-key entry — a grep-able anchor, not an assurance.
 
+### 4.5 The config→snapshot copy-step — alignment contract (this spec owns the criteria; RP-3 owns the mechanism)
+
+**Purpose.** The resolver copies the operator's `execution_risk` config
+(Component A) into the write-once `route_resolutions.execution_policy` run record
+(Component B) once per attempt. The addendum §4.1 ruling calls this "the resolved
+snapshot," but before this correction no spec named the acceptance criteria that
+copy must satisfy — the pointer dead-ended (§2 said "the copy step is RP-3"
+without stating what "done correctly" means). This subsection closes that gap.
+
+**Ownership split (explicit).**
+- **This spec owns the *alignment contract*** — the acceptance criteria below.
+  Because this spec owns the two SHAPES and their byte-identity (Components A/B,
+  §8, OQ-3), it is the correct home for the criteria that the copy preserves that
+  alignment.
+- **The RP-3 implementing slice owns the *mechanism*** — the resolver code that
+  reads YAML config and writes the run record. This docs-only PR writes no such
+  code; §2 lists the write-*mechanism* as out of scope. The slice implements the
+  copy so that it satisfies AC-CP-1..4 below.
+
+**Acceptance criteria the RP-3 slice MUST satisfy (named HERE):**
+
+| ID | Acceptance criterion (observable behavior) |
+|---|---|
+| AC-CP-1 | For a selected route, every key present in the resolved `execution_policy` run record equals the value of the same key in that route's `execution_risk` config **as clamped by Layer 2** — i.e. the run record reflects the *applied* (post-clamp) policy, never a value broader than the config declared. |
+| AC-CP-2 | The run record carries **exactly** the five execution-risk keys and no others (no `evidence_trust_tier`, no receipt/run-state key) — it is `additionalProperties: false` over the same five-key vocabulary as the config block (byte-identical enums; §8, OQ-3). |
+| AC-CP-3 | The copy is **one-directional and one-shot**: the config value flows into the run record at resolution time only; no read path flows a banked `execution_policy` back into `.llm-dev/routes.yaml`, and no later config edit restamps a banked record (§4.2 separation; L1 §2 attempt-terminal). |
+| AC-CP-4 | `execution_policy` participates in the `route_resolution_sha256` preimage exactly as L1 §4.1 already specifies; the copy adds no field to and removes no field from that preimage. |
+
+**Concurrency envelope for the copy:** `single-operator-crash-safe` — the run
+record is written once into the content-addressed, immutable `route_resolution`
+(L1 §4 create-once CAS predicate). This subsection makes no multi-writer
+guarantee and no scheduling claim (C5 stays deferred).
+
+**§11.9 note.** AC-CP-2 restates the config-side wall on the run-record side: the
+copy MUST NOT introduce a tier key. The copy carries execution risk only; it
+never reads or writes `evidence_trust_tier`. Verification of these criteria is
+the RP-3 slice's fixture set (§6), replayed by the Board-C check — this spec
+proves the *shapes* align (§8); the slice proves the *copy* preserves the
+alignment.
+
 ## 5. Open Questions
 
 | # | Question | Options | Recommendation | Status |
@@ -276,12 +360,31 @@ beyond this spec, and all are resolvable before Phase B closes.
 
 ## 6. Test Strategy
 
-Tests are authored/shipped by the **implementing Wave-3 slice**, not by this
-docs-only PR. This spec NAMES the coverage the board must see.
+**Fixture-corpus ownership (explicit).** This docs-only PR ships **no** fixture,
+test, schema, or verifier file — its entire diff is this spec plus one register
+row. Every fixture named below is **authored and shipped by the implementing
+Wave-3 slice**, against this frozen spec; this section only NAMES the coverage
+the Board-C review must see and states, per case, the exact tool and layer that
+must produce the pass/fail. "Slice MUST ship" = the slice's PR, not this one.
+Every named expectation is grep-checkable against the shipped
+`manifest/route-profile.schema.yaml`, `manifest/run-state.schema.yaml`, and
+`scripts/verify-route-profile.py` (validation order defined by
+`scripts/verify-route-profile.sh`: `check-jsonschema` structural first, then the
+Python semantic checker).
 
 **Structural (schema) — positive:**
 - A route profile with a fully-specified conservative `execution_risk` block
   validates (`verify-route-profile.sh` OK).
+
+**Template default — positive fixture (slice MUST ship, per §4.1 normative
+requirement):** the slice's generated adopter route-profile template, for an
+external open-weight advisory route, is asserted to emit the conservative
+least-privilege values named in §4.1 (`workspace_access: read-only`,
+`network_access: provider-egress`, `shell_permissions: none`/`read-only`,
+`secret_path_access: none`/`env-refs-only`,
+`sandbox_policy: local-sandbox`/`external-cli-sandbox`). This fixture makes the
+§4.1 "template default" requirement a passing test rather than an unbacked
+claim, and fails if a future template regresses toward a broader default.
 
 **Structural (schema) — negative fixtures (slice MUST ship):**
 - `execution_risk` missing a required field → schema FAIL.
@@ -304,19 +407,60 @@ fixture freezes the 3-field surface so a future widening to five fields (or a
 regression) is a visible, failing-test spec change, not silent drift.
 
 **Wall (§11.9) — negative fixtures (slice MUST ship, defense-in-isolation per
-addendum §7 #125):**
-- a route profile with an `evidence_trust_tier` key placed anywhere (route
-  level, inside `execution_risk`, top level) → verifier FAIL via `FORBIDDEN_KEYS`
-  (proves execution config cannot carry an evidence tier).
-- a route profile with a `route_resolution` / `run_event_log` / `capability_score`
-  key → verifier FAIL (proves no run-state/evidence key rides in on the config
-  side).
+addendum §7 #125). Corrected to the failure that genuinely replays.**
+
+> **Which layer actually rejects a forbidden KEY — verified against the shipped
+> validation order.** `scripts/verify-route-profile.sh` runs
+> `check-jsonschema --schemafile route-profile.schema.yaml` **first**, then (only
+> on success, under `set -euo pipefail`) the Python `verify-route-profile.py`
+> whose `scan_for_forbidden_state` walks `FORBIDDEN_KEYS`. The schema is
+> `additionalProperties: false` at **every** object level — top level (`$` line),
+> the `route` object, and the `execution_risk` block (verified in
+> `manifest/route-profile.schema.yaml`). So an `evidence_trust_tier` key placed
+> at any of the three named placements (route level, inside `execution_risk`, top
+> level) is rejected by the **structural `check-jsonschema` layer FIRST**; the
+> `.sh` aborts before the Python `FORBIDDEN_KEYS` scan runs. A fixture asserting
+> "→ FAIL via `FORBIDDEN_KEYS`" for those placements would NOT replay to the
+> failure it names. The wall on the config side is therefore the structural
+> `additionalProperties: false` rejection; `FORBIDDEN_KEYS` is the
+> **defense-in-depth backstop** that fires only if that structural closure is
+> ever loosened.
+
+- **Wall fixture WF-1 (structural rejection — the config-side wall that fires
+  today).** A route profile with an `evidence_trust_tier` key placed at the route
+  level → `verify-route-profile.sh` FAIL, produced by the `check-jsonschema`
+  **structural** layer via `additionalProperties: false` on the `route` object
+  (the run of the whole `.sh` fails; the assertion is `rc != 0` and the
+  structural error names the unexpected `evidence_trust_tier` property). Repeat at
+  the two other placements (inside `execution_risk`; top level) — each is rejected
+  by `additionalProperties: false` at that object level. This is the fixture that
+  proves execution config cannot carry an evidence tier **as the wall actually
+  fires**.
+- **Wall fixture WF-2 (`FORBIDDEN_KEYS` backstop — proves the second layer is
+  wired).** To exercise `scan_for_forbidden_state`/`FORBIDDEN_KEYS` itself (which
+  the structural layer otherwise pre-empts for a bare key), the slice ships a
+  targeted unit fixture that calls `verify-route-profile.py`'s
+  `scan_for_forbidden_state` **directly** on an in-memory profile dict carrying a
+  forbidden key (e.g. `evidence_trust_tier`, `route_resolution`, `run_event_log`,
+  `capability_score`) → the function returns a non-empty problem list naming that
+  key as forbidden. This asserts the backstop is live and would catch a forbidden
+  key if a future schema change ever loosened `additionalProperties`, without
+  falsely claiming the end-to-end `.sh` reaches it for a bare key today.
+- **Wall fixture WF-3 (structural rejection of other run-state/evidence keys).**
+  A route profile with a `route_resolution` / `run_event_log` / `capability_score`
+  key at any object level → `verify-route-profile.sh` FAIL via the same structural
+  `additionalProperties: false` closure (proves no run-state/evidence key rides in
+  on the config side); these keys are ALSO in `FORBIDDEN_KEYS`, so WF-2's direct
+  unit call covers the backstop for them too.
 
 **Manual / review:** the §8 field-by-field walk is replayed by a reviewer (and by
 the Board-C invariant check) against the two live schema files — each row's
 byte-identity and each forbidden-key claim is `grep`-checkable against
 `manifest/route-profile.schema.yaml`, `manifest/run-state.schema.yaml`, and
-`scripts/verify-route-profile.py`.
+`scripts/verify-route-profile.py`. The wall-fixture layer attribution above is
+itself grep-checkable: `additionalProperties: false` on the `route` and
+`execution_risk` objects in the schema, and the `check-jsonschema`-then-Python
+order in `scripts/verify-route-profile.sh`.
 
 ## 7. Migration / Compatibility
 
@@ -347,7 +491,7 @@ axis:
 
 | Execution-risk field | Lives in (config) | Lives in (run record) | Why it cannot feed `evidence_trust_tier` |
 |---|---|---|---|
-| `workspace_access` | `routes[].execution_risk` | `route_resolutions.execution_policy` | Trust is derived by `scripts/_lib/route_trust.py` from route **lineage** (family/attestation), which does not read `execution_policy`; and the config profile cannot even carry a tier key (`FORBIDDEN_KEYS`). |
+| `workspace_access` | `routes[].execution_risk` | `route_resolutions.execution_policy` | Trust is derived by `scripts/_lib/route_trust.py` from route **lineage** (family/attestation), which does not read `execution_policy`; and the config profile cannot even carry a tier key — the schema's `additionalProperties: false` rejects it structurally (fires first), with `FORBIDDEN_KEYS` as the backstop (§4.3 Layer 3). |
 | `network_access` | same | same | same — no code path reads `execution_policy` into a tier; the record blob is `additionalProperties: false` with no tier key. |
 | `shell_permissions` | same | same | same. |
 | `secret_path_access` | same | same | same. |
@@ -356,9 +500,13 @@ axis:
 The structural backstops, all grep-able:
 - `route_resolutions.execution_policy` is `additionalProperties: false` and
   carries **no** `evidence_trust_tier` key (L1 §4; run-state.schema.yaml).
-- The route profile's `FORBIDDEN_KEYS` set rejects `evidence_trust_tier`,
-  `capability_score`, `route_resolution`, `run_event_log`, `receipt(s)` anywhere
-  in the profile (`scripts/verify-route-profile.py`).
+- The route profile cannot carry `evidence_trust_tier`, `capability_score`,
+  `route_resolution`, `run_event_log`, or `receipt(s)`: the schema's
+  `additionalProperties: false` (top level, `route`, `execution_risk`) rejects the
+  unknown key **structurally and first**, and the `FORBIDDEN_KEYS` scan in
+  `scripts/verify-route-profile.py` is the defense-in-depth backstop for that
+  closure (§4.3 Layer 3; §6 WF-1/WF-2). Neither layer parses these keys into a
+  tier — both simply forbid them.
 - Trust derivation lives in `scripts/_lib/route_trust.py` and consumes lineage,
   never `execution_policy` — this spec asserts no execution field is an input to
   that derivation, and changes nothing there.
@@ -433,8 +581,13 @@ This spec does NOT:
   trust/capability value into an execution-risk field.
 - Change `strict_p3_core` accept/reject meaning, restamp or re-tier any
   historical receipt, or alter `evidence_trust_tier` derivation.
-- Specify the resolver's snapshot-write path (RP-3 owns it) or profile
-  expiry/TTL (RP-3 via S2 owns it).
+- Implement the resolver's snapshot-write *mechanism* (the RP-3 slice builds the
+  code; this spec owns only the config↔snapshot *alignment* acceptance criteria in
+  §4.5, not the resolver code).
+- Specify **capability profile/record** expiry/TTL — Q10 concerns
+  `capability-record-v1` (`manifest/capability-record.schema.yaml`), owned by the
+  Wave-2 T1 B.1 board (cache-side) and RP-3 via S2 (resolver-side); the RP-1a
+  route profile has no `expiry` field and this spec adds none.
 - **Widen the semantic clamp** to cover `secret_path_access` or `sandbox_policy`
   (OQ-4 / §8.4). Widening `validate_execution_risk` from its current 3-of-5-field
   scope is a verifier change requiring verifier authority; it is DEFERRED to a
@@ -448,8 +601,9 @@ the deferred-spec register in `docs/v2/trackers/implementation.md`.
 
 **Approaches NOT to take:** do not "design around" any §11 wall; do not add a
 schema `default:` that lets an under-specified profile validate at a silent
-privilege level; do not fold expiry, the resolver copy-step, or the
-certifying-fallback flow into this spec.
+privilege level; do not fold capability-profile/record expiry, the resolver
+copy-step *mechanism* (only its alignment acceptance criteria are owned here,
+§4.5), or the certifying-fallback flow into this spec.
 
 ## 10. Diagrams
 
@@ -467,14 +621,17 @@ certifying-fallback flow into this spec.
                                     │ validated by (Component C)
                                     v
                     ┌──────────────────────────────────────────────┐
-                    │  manifest/route-profile.schema.yaml (frozen)  │
-                    │  definitions.execution_risk  [structural]     │
-                    │  scripts/verify-route-profile.py:             │
-                    │    validate_execution_risk  [semantic clamp]  │
-                    │    FORBIDDEN_KEYS           [§11.9 wall]       │
+                    │  VALIDATION (Component C), in order:          │
+                    │  1. check-jsonschema vs route-profile.schema  │
+                    │     additionalProperties:false  [structural,  │
+                    │     fires FIRST; rejects unknown/tier keys]    │
+                    │  2. verify-route-profile.py:                  │
+                    │     validate_execution_risk  [semantic clamp] │
+                    │     FORBIDDEN_KEYS   [§11.9 wall — backstop]   │
                     └───────────────┬──────────────────────────────┘
                                     │ resolver captures ONCE at resolution
-                                    │ (RP-3 copy-step — OUT OF SCOPE here)
+                                    │ (copy MECHANISM = RP-3 slice; copy
+                                    │  ALIGNMENT criteria owned here §4.5)
                                     v
                     ┌──────────────────────────────────────────────┐
                     │  RUN RECORD (write-once, immutable)           │
@@ -487,7 +644,8 @@ certifying-fallback flow into this spec.
    §11.9 WALLS (both blocked, shown as //X):
 
    execution_risk / execution_policy  --//X-->  evidence_trust_tier
-        (no code edge; blob has no tier key; FORBIDDEN_KEYS rejects it)
+        (no code edge; blob has no tier key; schema additionalProperties:false
+         rejects a tier key structurally-first; FORBIDDEN_KEYS is the backstop)
 
    evidence_trust_tier / capability_score  --//X-->  execution_risk
         (operator-set, least-privilege; clamp only TIGHTENS, never widens)
@@ -526,9 +684,11 @@ Operator        verify-route-profile          route-profile.schema      FORBIDDE
    |                    |                             |                          |
    |  === FAILURE PATHS ===                           |                          |
    | evidence_trust_tier|                             |                          |
-   | key present -----> | scan_for_forbidden_state ------------------------------>|
-   |                    |<------ FAIL: forbidden key ---------------------------- |  (§11.9 wall fires)
-   |<-- FAILED ---------|                             |                          |
+   | key present -----> | structural validate ------->|                          |
+   |                    |<-- FAIL: additionalProperties (unknown key) -|          |  (§11.9 wall fires
+   |<-- FAILED ---------|  [structural layer, FIRST; check-jsonschema aborts .sh] |   structurally-first;
+   |                    |  (FORBIDDEN_KEYS backstop would catch it if schema      |   FORBIDDEN_KEYS is
+   |                    |   were ever loosened — WF-2 unit-tests that directly)   |   the backstop)
    |                    |                             |                          |
    | advisory route +   |                             |                          |
    | full-write ------> | validate_execution_risk ----------------------------->|
@@ -540,8 +700,13 @@ Operator        verify-route-profile          route-profile.schema      FORBIDDE
    |<-- FAILED ---------|                             |                          |
 ```
 
-Both the happy path (top) and three distinct failure paths (forbidden-key wall,
-semantic clamp, structural enum) are shown; each maps to a §6 negative fixture.
+Both the happy path (top) and three distinct failure paths are shown: the
+forbidden-key wall (rejected by the structural `additionalProperties:false` layer
+first — §6 WF-1; the `FORBIDDEN_KEYS` backstop is unit-tested directly by WF-2),
+the semantic clamp (§6 semantic negative fixtures), and the structural enum
+(§6 structural negative fixtures). In the happy path the Python
+`scan_for_forbidden_state` and `validate_execution_risk` DO run, because the
+structural layer passed; they only pre-empt each other in the failure ordering.
 Every actor named here appears in prose (§4.3, §6, §8).
 
 ## 11. Contract enumeration checklist
@@ -564,16 +729,20 @@ enforcement is deferred to the implementing slice it is marked `(deferred → §
 | Semantic clamp (§4.3 Layer 2) | advisory route ↛ `full-write` / `unrestricted` on 3 fields (`workspace_access`, `network_access`, `shell_permissions`); `secret_path_access` / `sandbox_policy` NOT clamped (OQ-4 / §8.4) | function | `scripts/verify-route-profile.py::validate_execution_risk` (3-of-5-field scope, verified) |
 | Clamp-scope assertion (§6 / §8.4) | 3-of-5-field clamp scope pinned; two uncapped fields pass | test | (deferred → §6; slice ships scope-asserting fixture) |
 | Clamp widening to 5 fields (§8.4 / §9) | `secret_path_access` / `sandbox_policy` clamp | deferred | (deferred → §9; later spec revision with verifier authority) |
-| Forbidden-key wall (§4.3 Layer 3 / §8) | `evidence_trust_tier`, `route_resolution`, `run_event_log`, `capability_score`, `receipt(s)`, … | function + constant | `scripts/verify-route-profile.py::scan_for_forbidden_state` over `FORBIDDEN_KEYS` |
+| Forbidden-key wall Layer 1 — structural (§4.3 Layer 3 / §6 WF-1 / §8) | a tier/run-state/capability key at any object level → rejected by `additionalProperties: false` (fires FIRST) | schema-field | `manifest/route-profile.schema.yaml` `additionalProperties: false` on top level, `definitions.route`, `definitions.execution_risk` |
+| Forbidden-key wall Layer 2 — backstop (§4.3 Layer 3 / §6 WF-2 / §8) | `evidence_trust_tier`, `route_resolution`, `run_event_log`, `capability_score`, `receipt(s)`, … caught IF schema loosened | function + constant | `scripts/verify-route-profile.py::scan_for_forbidden_state` over `FORBIDDEN_KEYS` |
+| Validation order (§4.3 / §6 / §10.2) | structural (`check-jsonschema`) before Python semantic, `set -euo pipefail` aborts | cli-flag / script | `scripts/verify-route-profile.sh` (lines invoking `check-jsonschema` then `verify-route-profile.py`) |
+| Template default (§4.1 normative req / §6) | advisory route → conservative least-privilege on all 5 fields | test | (deferred → §6; slice ships positive template-default fixture) |
 | §8.1 walk rows (execution ↛ trust) | 5 fields, each blocked | test + schema-field | replayed by Board-C invariant check; anchored on the two schema files + `route_trust.py` (unchanged) |
 | §8.2 walk rows (trust ↛ execution) | tier + capability, both blocked | test | replayed by Board-C invariant check; §6 wall fixtures |
 | §6 structural negative fixtures | missing field / out-of-enum / unknown key | test | (deferred → §6; slice ships) |
 | §6 semantic negative fixtures | advisory + broad privilege | test | (deferred → §6; slice ships) |
-| §6 wall negative fixtures | tier / run-state / capability key present | test | (deferred → §6; slice ships) |
-| Resolver copy-step (config → record) | — | deferred | (deferred → §9; RP-3 / S2 own it) |
-| Profile expiry/TTL | — | deferred | (deferred → §9; RP-3 / S2, addendum §3 Q10) |
+| §6 wall fixtures WF-1/WF-2/WF-3 | tier/run-state/capability key → structural FAIL (WF-1/WF-3) + `FORBIDDEN_KEYS` unit backstop (WF-2) | test | (deferred → §6; slice ships) |
+| Copy-step alignment contract (§4.5 AC-CP-1..4) | config→record byte-alignment, one-shot/one-directional, tier-free, preimage-stable | acceptance-criteria (owned here) + deferred impl | criteria in §4.5; MECHANISM deferred → RP-3 slice (§2, §4.5) |
+| Profile/record expiry/TTL (§2 Q10) | — | deferred | (deferred → RP-3 / S2 + Wave-2 T1 B.1; addendum §3 Q10, `capability-record-v1` — NOT the route profile) |
 
-No enum value above lacks an anchor. Deferred items each link to §9 or §6.
+No enum value above lacks an anchor. Deferred items each link to §9, §6, §4.5, or
+the Q10 owners.
 
 ## 12. Helper-divergence disclosure
 
@@ -600,26 +769,36 @@ wraps or modifies any helper, there is no divergence to disclose.
 - **No TBD/placeholder.** Confirmed — every section is filled; no `TODO`,
   `TBD`, `???`, or placeholder remains.
 - **Implementable by an unfamiliar dev.** Confirmed — the field vocabulary,
-  enums, required set, defaults, three validation layers, and the negative
-  fixture list are concrete; a mid-level engineer can ship the fixtures and the
-  spec-conformance note without follow-up. (Evidence: §4 + §6 name exact fields
-  and exact fixture cases.)
+  enums, required set, template-default requirement (§4.1, now normative on the
+  slice), three validation layers, the config→snapshot alignment acceptance
+  criteria (§4.5 AC-CP-1..4), and the fixture corpus (§6: template-default
+  positive fixture; structural / semantic / clamp-scope / wall WF-1/WF-2/WF-3) are
+  concrete; a mid-level engineer can ship the fixtures, the copy-step, and the
+  spec-conformance note without follow-up. (Evidence: §4 + §4.5 + §6 name exact
+  fields, exact acceptance criteria, and exact fixture cases.)
 - **Both diagrams present + pass criteria.** Confirmed — §10.1 (architecture /
   data-flow; every box named in prose; external adopter file marked `==>`;
-  §11.9 walls shown as `//X`) and §10.2 (sequence; one happy path + three
-  distinct failure paths). Diagram/prose reconciled: every node appears in §4 /
-  §6 / §8.
+  §11.9 walls shown as `//X`; validation shown in true order — structural
+  `additionalProperties:false` FIRST, then Python clamp + `FORBIDDEN_KEYS`
+  backstop; copy-step annotated as MECHANISM=RP-3 / ALIGNMENT=§4.5) and §10.2
+  (sequence; one happy path + three distinct failure paths, with the forbidden-key
+  path correctly rejected by the structural layer first). Diagram/prose
+  reconciled: every node appears in §4 / §4.5 / §6 / §8.
 - **Every open question has a recommendation.** Confirmed — OQ-1/OQ-2/OQ-3/OQ-4
   each carry a recommendation and status. (OQ-4 surfaces the 3-of-5-field clamp
   coverage gap and recommends freezing the current scope with a §6 scope-asserting
   fixture; a reviewer with verifier authority may overturn toward widening.)
 - **Every referenced file path exists (or is flagged CREATE).** Confirmed —
   `manifest/route-profile.schema.yaml`, `manifest/run-state.schema.yaml`,
-  `scripts/verify-route-profile.py`, `scripts/_lib/route_trust.py`,
+  `manifest/capability-record.schema.yaml` (the W0-L3 `capability-record-v1` home
+  that carries `expiry`, cited for the Q10 relabel), `scripts/verify-route-profile.py`,
+  `scripts/verify-route-profile.sh` (the validation-order source of truth:
+  `check-jsonschema` then Python), `scripts/_lib/route_trust.py`,
   `docs/v2/v2-addendum-1-post-wave-1.md`, `docs/v2/v2-proposal.md`, and
   `docs/v2/specs/v2-wave0-l1-run-state-contract-spec.md` all read during
-  authoring; this spec file itself is the sole CREATE. The §6 negative fixtures
-  are flagged as slice-authored (not asserted to exist).
+  authoring; this spec file itself is the sole CREATE. The §6 fixtures (positive
+  template-default + negatives) are flagged as slice-authored (not asserted to
+  exist); this docs-only PR ships none.
 - **Honest risk assessment, defensible under adversarial review.** Confirmed —
   §8 states the walk (not the shape) is the load-bearing risk, and mitigates it
   with an enumerated, grep-able, replayable table rather than prose. §8.4 openly
