@@ -252,7 +252,7 @@ empty when the orchestrator has nothing to inject.
 | `<IMPLEMENTATION_SEQUENCING_NOTE?>` | (v1.11.0+) Code-first sequencing note inlined into B.1 / B.2 / D.2 Runtime facts; required when the manifest declares `implementation_sequencing.mode: code-first-user-gated`, empty otherwise. Names `implementation_ref` and carries the "review the real diff, not only spec/override inputs" sentence — see `02-phase-dispatch-handoff.md` § Code-first sequencing context. | `artifact under review is the resolved implementation at feat/pr3b2 @ 4f0c2e1; review the real diff, not only spec/override inputs` |
 | `<MODE_LABEL?>` | (v1.4.1+) Canonical lifecycle mode label declared by the orchestrator. One of `framework lifecycle`, `outside-framework direct implementation`, `product-recovery review`. Optional in `templates/02-phase-dispatch-handoff.md`'s `optional_tokens` because the field defaults to `framework lifecycle` for v1.4.1+ adopters when undeclared (legacy adopters see the default rather than a hard break). The value flows from the orchestrator's tracker first row + `manifest.lifecycle_mode` (when declared) and is consumed by `scripts/verify-lifecycle-claim.sh` as the source-of-truth for mode-router branching (framework.md § Canonical lifecycle mode labels + § P18). | `framework lifecycle` |
 
-## Category 13 — #94 handoff register / Phase-C refinement placeholders (V2-I94)
+## Category 15 — #94 handoff register / Phase-C refinement placeholders (V2-I94)
 
 Template-local example placeholders for `templates/02-phase-dispatch-handoff.md`'s
 **Sibling-object hardening register** and **Phase-C refinement section** (#94). All
