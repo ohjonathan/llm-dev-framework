@@ -20,8 +20,30 @@ trust).
 - **RPUX-2 capability harness** (#113, #115): advisory Neuralwatt/OpenCode capability
   assessment (`scripts/model-capability-assess.py`) — role-shaped probes, redacted
   reports, operator-local raw runs. Advisory only; never promotes strict-P3.
-- **v2 Wave 1 orchestrator prompt + execution plan** (#105): the
-  build-against-frozen-contracts runbook; staged, not yet launched.
+- **v2 Wave 1 — build against the frozen contracts** (#105 runbook; merged #118,
+  `e2e57e05`): the C1 SQLite run-state store with runtime integrity gates, the C2
+  `coverage_complete` D.6 gate (#86), T7′ W0-L3 capability binding, RP-4 profile-hygiene,
+  and point-fixes #90/#91/#92 + RP-1b + the design-only #66 RFC. W0-L1/L4/L2 strict-P3
+  re-adjudicated 3-family (author excluded) and merged (#120).
+- **v2 Wave 2 — capability cache write-path + hygiene** (merged 2026-07-03; runbook
+  `docs/v2/orchestrator-prompts/wave-2-cache-hygiene.md`): persists W0-L3 capability records
+  into a durable content-addressed cache under `.llm-dev/capability-cache/` (T1 / `V2-RP-2`,
+  **#144 `bff842f7`**), extends `route_redaction` secret-hygiene to the capability cache +
+  run-state snapshots and closes the `#api_key:` comment-key + cli-probe residuals (T2 /
+  `V2-RP-4`, **#145 `32dd94eb`**), and hardens the #94 handoff template (T3 / `V2-I94`,
+  **#146 `0c40e0c0`**); tracker rows **#147 `79701bb4`**. Both strict slices certified
+  strict-P3 (machine status `strict_p3_review_complete`; codex + gemini-via-AGY + attested-GLM,
+  author excluded, B.1+D.2+D.5). A Meta-adjudicated merge-gating defect (a shared-scanner
+  hardening un-grandfathering committed historical receipts) was fixed in-slice with a
+  hash-pinned **at-rest-only** redaction exemption + closed-set drift-pin (§8/§11 restored
+  **through `verify-family-dispatch`'s committed-artifact re-scan**, no historical receipt
+  modified; hooking the exemption into the `verify-lifecycle` re-scan is the #153 follow-up).
+  SC-2 cache-evidence wall + C1 integrity intact; `route_trust.py` / `run_state_store.py`
+  byte-unchanged. Q10 (cache expiry) ruled read-time-invalidation / append-only / no-restamp.
+  Follow-ups: #149 (pre-existing R30-B directory-sweep backlog), #150 (I91 multi-line
+  tokenization), #153 (verify-lifecycle re-scan not yet hooked to the at-rest exemption), and
+  the adopter-registry governance question (the closed-set pin hard-pins framework-repo paths;
+  adopters have no path to grandfather their own historical receipts).
 
 ## v1.14.0 — Model Routing, OpenCode & Route Profiles (released 2026-06-22)
 
