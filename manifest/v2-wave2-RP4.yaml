@@ -15,8 +15,11 @@ owners:
 scope:
   allowed_paths:
   - scripts/_lib/route_redaction.py
+  - scripts/verify-family-dispatch.sh
+  - scripts/verify-all.sh
   - scripts/cli-probe.sh
   - manifest/v2-wave2-RP4.yaml
+  - manifest/redaction-at-rest-exemptions.yaml
   allowed_path_patterns:
   - examples/v2-wave2-rp4-*
   - review-board/v2-wave2-RP4*
@@ -33,6 +36,12 @@ scope:
   - name: D2-CODEX-001/002 default-ignorable splice + URL-fragment regressions pinned
     command: python3 examples/v2-wave2-rp4-d2-splice-urlfrag-fixture.py >/dev/null 2>&1 && echo ok
     expect: literal:ok
+  - name: G1 hash-pinned at-rest redaction exemption (scoped + void-on-edit)
+    command: python3 examples/v2-wave2-rp4-at-rest-exemption-fixture.py >/dev/null 2>&1 && echo ok
+    expect: literal:ok
+  - name: at-rest exemption registry pins one entry per pre-fix-flagged historical file
+    command: grep -c '^- path:' manifest/redaction-at-rest-exemptions.yaml
+    expect: eq:9
   - name: cli-probe process-group kill present in the GNU-timeout fallback
     command: grep -cE 'setsid .*run_with_timeout|kill -(TERM|KILL) -- "-\$\{_leader\}"|_PROBE_HAS_SETSID' scripts/cli-probe.sh
     expect: gte:1

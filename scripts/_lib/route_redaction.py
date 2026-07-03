@@ -8,9 +8,11 @@ in family cardinality or trust-tier derivation.
 
 import base64
 import binascii
+import hashlib
 import ipaddress
 import json
 import math
+import os
 import re
 import unicodedata
 from urllib.parse import parse_qsl, urlsplit
@@ -1728,3 +1730,133 @@ def scan_route_profile(routes_yaml_text, label="route profile", mode="strict"):
     # paths, bare git SHAs and safe digests, and flags secret-bearing URLs.
     problems.extend(scan_text_for_secrets(routes_yaml_text, label))
     return problems
+
+
+# RP-4 (Wave 2, G1) at-rest re-validation exemption registry.
+#
+# WHY THIS EXISTS: T2 hardened the KV-literal / comment-key scanner
+# (`scan_text_for_secrets` → `_scan_secret_key_literals`). On the integration
+# tree the committed-artifact RE-SCAN in verify-family-dispatch now trips on
+# ILLUSTRATIVE fake secrets (`#api_key: <literal>`, `token: <literal>`) baked
+# into a handful of HISTORICAL GLM review-prose / stderr sidecars that validated
+# clean before the hardening. Those receipts are §2-frozen (no restamping), so
+# the fix is a hash-pinned, AT-REST-ONLY exemption: a specific (path, sha256)
+# pair whose committed bytes are known-benign is skipped by the re-scan ONLY.
+#
+# STRICTLY SCOPED — the registry is consulted by exactly ONE function,
+# `scan_committed_artifact`, called ONLY from the committed-file re-scan sites in
+# verify-family-dispatch. It is NEVER consulted by:
+#   * capture-time scanning of NEW dispatch output (dispatch-family-review), or
+#   * the cache / run-state persist path (run_state_store.scan_json_blob,
+#     capability_cache) — both call `scan_text_for_secrets` directly.
+# VOID ON EDIT: the exemption keys on the file's exact content sha256, so ANY
+# byte change re-exposes the file to the full scanner (an edited historical
+# receipt is no longer the grandfathered artifact).
+_AT_REST_EXEMPTIONS_PATH = os.path.join(
+    "manifest", "redaction-at-rest-exemptions.yaml"
+)
+# Per-bundle-root cache: {resolved_registry_path: {(path, sha): reason}}.
+_AT_REST_EXEMPTIONS_CACHE = {}
+
+
+def _parse_at_rest_exemptions_text(text):
+    """Minimal stdlib parser for the fixed-shape exemptions YAML.
+
+    The registry is a hand-frozen file of a known, tiny shape — a top-level
+    ``exemptions:`` list whose entries each carry ``path:``, ``sha256:`` and
+    ``reason:`` scalars. We parse it WITHOUT importing ``yaml`` so this module
+    stays stdlib-only (it is imported by the embedded Python in the shell
+    verifiers beside ``route_trust.py``). We read only the three keys we need and
+    ignore everything else (``schema_version``, comments, blank lines), so an
+    unexpected extra key never crashes the scan. Returns
+    ``{(path, "sha256:<hex>"): reason}``.
+    """
+    exemptions = {}
+    cur = None
+
+    def _unquote(raw):
+        s = raw.strip()
+        if len(s) >= 2 and s[0] in "'\"" and s[-1] == s[0]:
+            return s[1:-1]
+        return s
+
+    def _flush(entry):
+        if entry and entry.get("path") and entry.get("sha256"):
+            exemptions[(entry["path"], entry["sha256"])] = entry.get("reason", "")
+
+    for raw_line in text.splitlines():
+        line = raw_line.rstrip("\n")
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        if stripped.startswith("- "):
+            # New list entry begins; flush the previous one.
+            _flush(cur)
+            cur = {}
+            stripped = stripped[2:].strip()
+            if not stripped:
+                continue
+        if cur is None:
+            # Not inside the list yet (e.g. schema_version); ignore.
+            continue
+        if ":" not in stripped:
+            continue
+        key, _, value = stripped.partition(":")
+        key = key.strip()
+        value = _unquote(value)
+        if key in ("path", "sha256", "reason"):
+            cur[key] = value
+    _flush(cur)
+    return exemptions
+
+
+def load_at_rest_exemptions(bundle_root=None):
+    """Load the at-rest re-validation exemption registry.
+
+    Resolves ``manifest/redaction-at-rest-exemptions.yaml`` relative to
+    ``bundle_root`` (or CWD when omitted) and returns
+    ``{(path, "sha256:<hex>"): reason}``. A MISSING file is tolerated (returns
+    ``{}``) so trees without the registry — or scans run outside a bundle root —
+    simply have no exemptions. Cached per resolved registry path.
+    """
+    root = str(bundle_root) if bundle_root else "."
+    registry_path = os.path.join(root, _AT_REST_EXEMPTIONS_PATH)
+    key = os.path.abspath(registry_path)
+    cached = _AT_REST_EXEMPTIONS_CACHE.get(key)
+    if cached is not None:
+        return cached
+    try:
+        with open(registry_path, "r", encoding="utf-8") as handle:
+            text = handle.read()
+    except (FileNotFoundError, NotADirectoryError, IsADirectoryError, OSError):
+        _AT_REST_EXEMPTIONS_CACHE[key] = {}
+        return {}
+    exemptions = _parse_at_rest_exemptions_text(text)
+    _AT_REST_EXEMPTIONS_CACHE[key] = exemptions
+    return exemptions
+
+
+def scan_committed_artifact(path, content, label, bundle_root=None):
+    """Re-scan a COMMITTED capture file, honoring the at-rest exemption registry.
+
+    This is the ONLY entry point that consults
+    ``manifest/redaction-at-rest-exemptions.yaml``. It is called from
+    verify-family-dispatch's committed-file re-scan sites (the artifact ``.md``,
+    the raw_output / stderr / prompt / stdin sidecars) and NOWHERE else — never
+    from capture-time scanning of new dispatch output, never from the cache /
+    run-state persist path (both call ``scan_text_for_secrets`` directly).
+
+    ``path`` is the file's REPO-RELATIVE path; ``content`` its committed text.
+    If ``(path, sha256-of-content-bytes)`` is a registered exemption, the file is
+    grandfathered and NO problems are returned. Otherwise this delegates to the
+    unchanged ``scan_text_for_secrets``. Because the key pins the exact content
+    hash, editing an exempted file (any byte change) yields a different sha256,
+    misses the registry, and is scanned in full — the exemption is void on edit.
+    """
+    exemptions = load_at_rest_exemptions(bundle_root)
+    if exemptions:
+        content_bytes = content.encode("utf-8") if isinstance(content, str) else bytes(content)
+        content_sha = "sha256:" + hashlib.sha256(content_bytes).hexdigest()
+        if (path, content_sha) in exemptions:
+            return []
+    return scan_text_for_secrets(content, label)

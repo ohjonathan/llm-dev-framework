@@ -94,3 +94,85 @@ section was amended.
 | 89833cd1 | D2-CODEX-001, D2-CODEX-002 | V2-RP-4: fix D2-CODEX-001 (default-ignorable splice) + D2-CODEX-002 (URL-fragment false positive) |
 | 61e14382 | D2-CODEX-003, D2-CODEX-004 | V2-RP-4: fix D2-CODEX-003 (complete default-ignorable set) + D2-CODEX-004 (cli-probe command-as-PGID-leader) |
 | ecf2e70f | D2-CODEX-RP4-001 | V2-RP-4: fix D2-CODEX-RP4-001 (comment-key at start of a JSON/quoted string value) |
+
+---
+
+# G1 fix — hash-pinned at-rest redaction exemption (Meta-Orchestrator merge-gating defect)
+
+## The defect (G1)
+
+T2's hardened KV-literal / comment-key scanner (`route_redaction.scan_text_for_secrets` →
+`_scan_secret_key_literals`) is correct at capture time, but on the **integration tree** the
+committed-artifact RE-SCAN in `scripts/verify-family-dispatch.sh` (which re-reads and re-scans already
+committed board artifacts) now FAILS on **four historical GLM bundles** that validated clean before the
+hardening. The flagged bytes are **illustrative fake secrets** in historical GLM review PROSE / stderr
+sidecars — e.g. `#api_key: abcd1234efgh5678`, `token: <literal>`, `api-key: <literal>` — written to
+DOCUMENT the very `#api_key:` comment-key bypass this wave closes. This breaches runbook **§8**
+("existing receipts validate unchanged") and **§11** (grandfathered historical receipts). Editing those
+artifacts to satisfy the new scanner is a **§2 hard stop** (no restamping receipts).
+
+The four bundles (all attested-GLM, so `record_requires_file_scan` puts them in redaction re-scan scope):
+`eh-1-route-trust-pins-D.2-glm-peer` (merged via PR #142, on origin/main), and the Wave-1 trio
+`v2-wave1-RP4-B.1-glm-peer`, `v2-wave1-RP4-D.2-glm-peer`, `v2-wave1-RP4-D.5-glm-verifier`.
+
+## The fix — an at-rest-only, hash-pinned exemption (IN-SLICE; route_redaction.py is T2's sole-writer)
+
+1. **Exemption registry** `manifest/redaction-at-rest-exemptions.yaml` — pins each historical capture
+   file by exact repo-relative path + content `sha256`. **9 entries** (one per file the pre-fix
+   verify-all reported flagged): eh-1 (stderr); B.1 (artifact + prompt + stderr); D.2 (artifact +
+   stderr); D.5 (artifact + prompt + stderr).
+2. **`route_redaction.py`** — added, WITHOUT touching `scan_text_for_secrets`:
+   `load_at_rest_exemptions(bundle_root)` (a minimal stdlib line-parser for the fixed-shape registry —
+   the module stays stdlib-only; no `yaml` import; cached per bundle root; tolerates a missing file) and
+   `scan_committed_artifact(path, content, label, bundle_root)` — computes
+   `sha256(content_bytes)`, returns `[]` iff `(path, sha)` is registered, else delegates to the
+   unchanged `scan_text_for_secrets`. This is the **only** function that consults the registry.
+3. **`scripts/verify-family-dispatch.sh`** — the two committed-file re-scan sites (the artifact `.md`,
+   line ~3789; and the prompt/stdin/raw_output/stderr loop, line ~4168) now call
+   `scan_committed_artifact(<repo-relative path via canonical_repo_path_key>, text, label,
+   bundle_root=repo_root)`. No other scan changed: `validate_record_redaction` and all capture-time /
+   cache / run-state paths still call `scan_text_for_secrets` directly.
+
+**Scope guarantee.** The registry is consulted ONLY by the committed-artifact re-scan. Capture-time
+scanning of NEW dispatch output (`dispatch-family-review`) and the cache / run-state persist path
+(`run_state_store.scan_json_blob`, `capability_cache`) call `scan_text_for_secrets` directly and NEVER
+see the registry — a new secret is caught exactly as before. **Void on edit:** the key pins the content
+hash, so any byte change to an exempted file yields a different sha256, misses the registry, and is
+scanned in full.
+
+## Regression pin — negative fixture
+
+`examples/v2-wave2-rp4-at-rest-exemption-fixture.py` (self-contained; builds a throwaway bundle root
+with its own tiny registry; no real credentials) proves all three required properties plus the positive:
+
+| Assertion | Proves |
+|-----------|--------|
+| registered `(path, sha256)` → `scan_committed_artifact` returns `[]` | (+) genuine exemption works |
+| identical secret-shaped content at a NON-exempt path → FLAGGED | (a) exemption keys on path, not content alone |
+| exempted path with EDITED content (different sha) → FLAGGED | (b) void on edit |
+| `scan_text_for_secrets` directly on exempt content → FLAGGED; `scan_committed_artifact` on an unregistered path → FLAGGED | (c) registry not consulted at capture time |
+| missing registry → `load_at_rest_exemptions` returns `{}`; content still FLAGGED | loader tolerates absent file |
+
+## Registration (runbook §6 — orchestrator owns the shared verify-all surface)
+
+- `examples/v2-wave2-rp4-at-rest-exemption-fixture.py` registered in `scripts/verify-all.sh` and in the
+  manifest `cardinality_assertions` (plus a `grep -c '^- path:' == 9` assertion pinning the registry
+  entry count).
+- All 11 Wave-2 fixtures registered in `scripts/verify-all.sh`: T2's 5 (`v2-wave2-rp4-*`) fail-closed on
+  this branch; T1's 6 (`v2-wave2-rp2-*`) are registered but SKIP-if-absent (they live on the RP-2 branch
+  `v2/w2-rp2-cache`), so they run green once RP-2 also merges.
+
+## Evidence
+
+- **Before:** on the integration tree (origin/main + this branch merged), a credential-free
+  `verify-all.sh` FAILS with 73 `route-redaction` violations across the 4 bundles (exit 1).
+- **After:** the same 4 bundles verify clean (0 route-redaction violations, exit 0 each); the only
+  remaining non-green in `verify-all.sh` is the operator-local neuralwatt live-probe.
+- `route_trust.py` + `run_state_store.py` remain byte-unchanged vs origin/main; strict-P3 lifecycle =
+  `strict_p3_review_complete`; D.6 gate exit 0.
+
+## Commits (G1)
+
+| SHA | Addressed | Message |
+|-----|-----------|---------|
+| _(see branch tip)_ | G1 | V2-RP-4: G1 hash-pinned at-rest redaction exemption (§11 historical GLM receipts) |

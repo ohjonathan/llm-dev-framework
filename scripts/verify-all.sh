@@ -1030,6 +1030,44 @@ else
 fi
 echo
 
+# v2 Wave-2 falsifier fixtures (runbook §6 — the orchestrator owns fixture
+# registration on the shared verify-all surface). T2's RP-4 fixtures (rp4-*) live
+# on THIS branch and fail-closed. T1's RP-2 fixtures (rp2-*) live on the RP-2
+# branch (v2/w2-rp2-cache) — they are registered here so the wall exists the moment
+# RP-2 merges, but SKIP (non-failing) while their file is absent on this branch, so
+# verify-all stays green here until RP-2 lands. Once both merge, all 11 run green.
+for _v2w2_fx in \
+  v2-wave2-rp4-cache-run-state-hygiene-fixture.py \
+  v2-wave2-rp4-eh3-depth-audit-fixture.py \
+  v2-wave2-rp4-cli-probe-bounded-completion-fixture.py \
+  v2-wave2-rp4-d2-splice-urlfrag-fixture.py \
+  v2-wave2-rp4-at-rest-exemption-fixture.py ; do
+  echo "::: $_v2w2_fx :::"
+  if python3 "$bundle/examples/$_v2w2_fx"; then
+    :
+  else
+    failed+=("$_v2w2_fx")
+  fi
+  echo
+done
+for _v2w2_rp2_fx in \
+  v2-wave2-rp2-cache-no-promote-fixture.py \
+  v2-wave2-rp2-cache-identity-lookup-fixture.py \
+  v2-wave2-rp2-cache-no-secrets-fixture.py \
+  v2-wave2-rp2-cache-expiry-fixture.py \
+  v2-wave2-rp2-eh4-run-state-gate-edges-fixture.py \
+  v2-wave2-rp2-cache-w0l3-shape-fixture.py ; do
+  echo "::: $_v2w2_rp2_fx :::"
+  if [[ ! -f "$bundle/examples/$_v2w2_rp2_fx" ]]; then
+    echo "  SKIP $_v2w2_rp2_fx (RP-2 branch fixture; absent until v2/w2-rp2-cache merges)"
+  elif python3 "$bundle/examples/$_v2w2_rp2_fx"; then
+    :
+  else
+    failed+=("$_v2w2_rp2_fx")
+  fi
+  echo
+done
+
 # PR #100 S5 Claude Code Router exploratory metadata fixture provenance.
 echo "::: model-routing Claude Code Router fixture-provenance loop :::"
 s5_ccr_fixtures_dir="$here/../examples/model-routing-claude-code-router-fixtures"
