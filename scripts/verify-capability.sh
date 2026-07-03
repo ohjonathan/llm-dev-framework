@@ -361,4 +361,7 @@ python3 "$bundle/examples/v2-wave2-rp2-cache-expiry-fixture.py"
 echo "verify-capability: running V2-RP-2 EH-4 run-state gate-edges regression fixture"
 python3 "$bundle/examples/v2-wave2-rp2-eh4-run-state-gate-edges-fixture.py"
 
+echo "verify-capability: running V2-RP-2 W0-L3 closed-shape gate fixture (RP2-B1-CX-01)"
+python3 "$bundle/examples/v2-wave2-rp2-cache-w0l3-shape-fixture.py"
+
 echo "verify-capability: OK"

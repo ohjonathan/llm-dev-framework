@@ -1,0 +1,36 @@
+schema_version: 1
+deliverable_id: v2-wave2-rp2
+receipts:
+- run_id: v2-wave2-RP2-B.1-codex-adversarial.r1.c20260703T013343Z.59680.70f37162ccc64b56e4603f36a16ae8a1-adversarial
+  dispatch_id: v2-wave2-RP2-B.1-codex-adversarial
+  capture_id: v2-wave2-RP2-B.1-codex-adversarial.r1.c20260703T013343Z.59680.70f37162ccc64b56e4603f36a16ae8a1
+  deliverable_id: v2-wave2-rp2
+  phase: B.1
+  round: 1
+  role: adversarial
+  family: codex
+  actual_executed_family: codex
+  provider: codex
+  template_id: 05-review-board-adversarial
+  template_version: 1.0.0
+  prompt_sha256: 820ecac205d13eceb1f85c09a1047d94a430497b40ee6a9b50169f5185340c74
+  input_artifact_sha256: 820ecac205d13eceb1f85c09a1047d94a430497b40ee6a9b50169f5185340c74
+  output_artifact_path: review-board/v2-wave2-RP2-B.1-codex-adversarial.md
+  output_artifact_sha256: 98d8fec874001c3092ce4dd8523e792179d702943e269df52c09c2c592b9af83
+  transcript_or_log_path: review-board/.raw/v2-wave2-RP2-B.1-codex-adversarial.r1.c20260703T013343Z.59680.70f37162ccc64b56e4603f36a16ae8a1.raw.txt
+  stderr_path: review-board/.raw/v2-wave2-RP2-B.1-codex-adversarial.r1.c20260703T013343Z.59680.70f37162ccc64b56e4603f36a16ae8a1.stderr.txt
+  stderr_sha256: 683ca30deb62590ab9d59386b6a914ade312cc6718190957f07a937086574c57
+  started_at: '2026-07-03T01:33:43Z'
+  ended_at: '2026-07-03T01:36:56Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/v2-wave2-RP2-B.1-dispatch-intent.yaml
+  dispatch_result_path: review-board/v2-wave2-RP2-B.1-dispatch-result.yaml
+  meta_orchestrator_family: claude
+  deliverable_author_family: claude
+  artifact_source: raw_transcript_promoted
+  raw_transcript_sha256: 98d8fec874001c3092ce4dd8523e792179d702943e269df52c09c2c592b9af83
+  promoted_artifact_sha256: 98d8fec874001c3092ce4dd8523e792179d702943e269df52c09c2c592b9af83
+  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at <expected-artifact>'
+  dispatch_batch_id: auto-v2-wave2-rp2-B.1-round-1

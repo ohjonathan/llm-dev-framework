@@ -146,6 +146,14 @@ class ContentAddressMismatch(CapabilityCacheError):
     """A body read back from disk did not hash to its content address (tamper)."""
 
 
+class W0L3ShapeViolation(CapabilityCacheError):
+    """A body is not a frozen capability-record-v1 instance (RP2-B1-CX-01): it
+    carries an unknown / run-state-FK-shaped property, is missing a required root
+    field, or violates a closed root value enum. The W0-L3 §3 hard wall forbids
+    any receipt / run-state FK field, and the frozen schema is
+    additionalProperties:false at every object level."""
+
+
 # ==========================================================================
 # Canonicalization + content address (mirrors run_state_store §4.1 discipline).
 # ==========================================================================
@@ -235,6 +243,98 @@ def scan_record_body(record, where="capability-record"):
     if problems:
         raise SecretInRecordError(
             f"secret-shaped content in {where}: " + "; ".join(problems))
+
+
+# ==========================================================================
+# RP2-B1-CX-01 — full W0-L3 closed-shape gate at the persistence boundary.
+#
+# The SC-2 firewall above rejects tier/secret keys, but a body could still carry
+# OTHER non-W0-L3 properties — e.g. an L1 run-state FK-shaped field
+# (route_resolution_sha256 / run_id / dispatch_id / attempt_id /
+# route_resolution_id) that the frozen W0-L3 §3 hard wall forbids. The frozen
+# schema (manifest/capability-record.schema.yaml) is additionalProperties:false at
+# EVERY object level; the maps below are a stdlib MIRROR of that closed-shape rule
+# (codex B.1 RP2-B1-CX-01). A `w0l3-shape-drift` fixture asserts these maps still
+# equal the frozen schema's declared properties (the schema is byte-unchanged), so
+# the mirror cannot silently diverge.
+# ==========================================================================
+_W0L3_ROOT_PROPS = frozenset({
+    "schema_version", "route_key", "captured_at", "expiry",
+    "model_capabilities", "protocol_capabilities", "adapter_capabilities",
+    "runner_capabilities", "sandbox_capabilities", "policy_caps",
+    "effective_route_capabilities",
+})
+_W0L3_ROOT_REQUIRED = (
+    "schema_version", "route_key", "captured_at", "expiry",
+    "effective_route_capabilities",
+)
+_W0L3_OBJECT_PROPS = {
+    "route_key": frozenset({"family", "serving_provider", "execution_cli",
+                            "wire_protocol", "model_id"}),
+    "model_capabilities": frozenset({"context_window_tokens", "max_output_tokens",
+                                     "json_mode", "system_role"}),
+    "protocol_capabilities": frozenset({"streaming", "tool_call_protocol", "surface"}),
+    "adapter_capabilities": frozenset({"prompt_delivery", "max_prompt_bytes"}),
+    "runner_capabilities": frozenset({"shell_exec", "test_suite_exec", "agentic_loop"}),
+    "sandbox_capabilities": frozenset({"sandbox_mode", "filesystem_access",
+                                       "network_access"}),
+    "policy_caps": frozenset({"clamped_by", "max_filesystem_access",
+                              "max_network_access", "shell_exec_allowed"}),
+    "effective_route_capabilities": frozenset({"can_run_suite",
+                                               "composed_filesystem_access",
+                                               "composed_network_access"}),
+}
+_W0L3_CLAMPED_BY_PROPS = frozenset({"actor_type", "id", "reason"})
+_W0L3_FAMILY_ENUM = frozenset({"claude", "gemini", "codex", "gpt", "qwen", "glm", "kimi"})
+_W0L3_TS_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")
+
+
+def _reject_unknown_props(obj, allowed, where):
+    if not isinstance(obj, dict):
+        raise W0L3ShapeViolation(f"{where} must be a JSON object")
+    extra = set(obj) - allowed
+    if extra:
+        raise W0L3ShapeViolation(
+            f"{where} carries non-W0-L3 propert{'y' if len(extra) == 1 else 'ies'} "
+            f"{sorted(extra)!r}: the frozen capability-record schema is "
+            f"additionalProperties:false at every object level, so a run-state FK / "
+            f"receipt field can never validate (W0-L3 §3 hard wall)")
+
+
+def validate_w0l3_shape(record, where="capability-record"):
+    """Fail-closed W0-L3 closed-shape gate (RP2-B1-CX-01): reject a body that is
+    not a frozen capability-record-v1 instance BEFORE it is persisted. Mirrors the
+    frozen schema's additionalProperties:false + required-root + root value enums.
+    This is what stops a durable cache write of a body carrying a run-state
+    FK-shaped field or any other unknown property at any object level."""
+    _reject_unknown_props(record, _W0L3_ROOT_PROPS, where)
+    for req in _W0L3_ROOT_REQUIRED:
+        if req not in record:
+            raise W0L3ShapeViolation(f"{where} missing required W0-L3 field {req!r}")
+    if record.get("schema_version") != 1:
+        raise W0L3ShapeViolation(f"{where}.schema_version must be the integer 1")
+    for ts_field in ("captured_at", "expiry"):
+        val = record.get(ts_field)
+        if not isinstance(val, str) or not _W0L3_TS_RE.match(val):
+            raise W0L3ShapeViolation(
+                f"{where}.{ts_field} must match the frozen timestamp shape "
+                f"YYYY-MM-DDTHH:MM:SSZ")
+    for prop, allowed in _W0L3_OBJECT_PROPS.items():
+        if prop in record:
+            _reject_unknown_props(record[prop], allowed, f"{where}.{prop}")
+    rk = record["route_key"]
+    for req in ("family", "serving_provider", "execution_cli", "wire_protocol",
+                "model_id"):
+        if req not in rk:
+            raise W0L3ShapeViolation(f"{where}.route_key missing required {req!r}")
+    if rk.get("family") not in _W0L3_FAMILY_ENUM:
+        raise W0L3ShapeViolation(
+            f"{where}.route_key.family {rk.get('family')!r} is not in the frozen "
+            f"W0-L3 family enum")
+    pc = record.get("policy_caps")
+    if isinstance(pc, dict) and "clamped_by" in pc:
+        _reject_unknown_props(pc["clamped_by"], _W0L3_CLAMPED_BY_PROPS,
+                              f"{where}.policy_caps.clamped_by")
 
 
 # ==========================================================================
@@ -383,6 +483,14 @@ class CapabilityCache:
         """
         # (1) SC-2 firewall on the BODY before anything is persisted.
         scan_record_body(record, where="capability-record")
+
+        # (1b) RP2-B1-CX-01 (codex B.1): full W0-L3 closed-shape gate. Reject a
+        # body that is not a frozen capability-record-v1 instance (unknown /
+        # run-state-FK-shaped property at any object level, missing required root
+        # field, bad root enum) BEFORE any body file / index row is written — the
+        # durable cache never persists a non-W0-L3 body (the §3 hard wall holds at
+        # the persistence boundary, not just in the schema).
+        validate_w0l3_shape(record, where="capability-record")
 
         # (2) Typed route_key + fingerprint (SC-9 / Q10).
         route_key = record.get("route_key")
