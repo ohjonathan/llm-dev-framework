@@ -335,8 +335,8 @@ is a `scope-violation` halt).
 
 | Team | Slice | Scope | Board | Verdict | Merge SHA |
 |---|---|---|---|---|---|
-| T1 | `V2-RP-2` cache write-path | Persist W0-L3-conformant records into the C1 store via the supported API; fingerprint/expiry honored (the **Q10 cache-side expiry decision is made at T1's B.1 board and recorded here**); cache read-back for recommendations; SC-2/SC-9 re-asserted on the durable cache. Validation folds in **EH-4** (`docs/trackers/engineering-health.md`): `run_state_store.py` gate-edge pins (JCS preimage edges, CAS sequence conflicts, event-type-matrix negatives) + the raw-connect closure pin, and the `run_state_store.py` I/O-hardening share of **EH-8**. | D (B.1+D.2+D.5) | **Approve** — strict-P3 CERTIFIED (B.1+D.2+D.5, 3-family; D.6 PASSED). **Q10 decision: read-time invalidation, append-only, no delete/restamp** (miss on now≥body.expiry OR registry-fingerprint drift; freshness by supersession). codex B.1 found RP2-B1-01 (restamp bypass) + RP2-B1-CX-01 (missing W0-L3 shape gate) → both fixed with regressions → codex re-review Approve. | PR #144 (branch @ 7d6478cd) — awaiting merge authorization |
-| T2 | `V2-RP-4` cache/run-state hygiene | Extend redaction/secret-hygiene to the capability cache and run-state snapshots; no raw secrets or secret-bearing endpoints persisted; C1 integrity gates unweakened. Validation folds in **EH-3** (`docs/trackers/engineering-health.md`): `route_redaction.py` depth-audit gap pins (entropy scoring, decode branches, URL-query scanning, endpoint-origin logic, adversarial false negatives). | A + D (B.1+D.2+D.5) | **Approve** — strict-P3 CERTIFIED (Boards A+D, B.1+D.2+D.5; D.6 PASSED). codex D.2 found 5 findings (D2-CODEX-001/002/003/004 + RP4-001) → all fixed with regressions. D2-CODEX-RP4-002 (visible combining-mark splice) = accepted should-fix (cross-family + operator sign-off). Finding B (T2 hardening flags illustrative #api_key: fakes in 3 historical Wave-1 RP4 GLM review artifacts) = accepted redaction exemption; historical receipts not modified. | PR #145 (branch @ cc5f6235) — awaiting merge authorization |
+| T1 | `V2-RP-2` cache write-path | Persist W0-L3-conformant records into the C1 store via the supported API; fingerprint/expiry honored (the **Q10 cache-side expiry decision is made at T1's B.1 board and recorded here**); cache read-back for recommendations; SC-2/SC-9 re-asserted on the durable cache. Validation folds in **EH-4** (`docs/trackers/engineering-health.md`): `run_state_store.py` gate-edge pins (JCS preimage edges, CAS sequence conflicts, event-type-matrix negatives) + the raw-connect closure pin, and the `run_state_store.py` I/O-hardening share of **EH-8**. | D (B.1+D.2+D.5) | **Approve** — strict-P3 CERTIFIED (B.1+D.2+D.5, 3-family; D.6 PASSED). **Q10 decision: read-time invalidation, append-only, no delete/restamp** (miss on now≥body.expiry OR registry-fingerprint drift; freshness by supersession). codex B.1 found RP2-B1-01 (restamp bypass) + RP2-B1-CX-01 (missing W0-L3 shape gate) → both fixed with regressions → codex re-review Approve. | PR #144 (branch @ 9e6b6e88) — awaiting merge authorization |
+| T2 | `V2-RP-4` cache/run-state hygiene | Extend redaction/secret-hygiene to the capability cache and run-state snapshots; no raw secrets or secret-bearing endpoints persisted; C1 integrity gates unweakened. Validation folds in **EH-3** (`docs/trackers/engineering-health.md`): `route_redaction.py` depth-audit gap pins (entropy scoring, decode branches, URL-query scanning, endpoint-origin logic, adversarial false negatives). | A + D (B.1+D.2+D.5) | **Approve** — strict-P3 CERTIFIED (Boards A+D, B.1+D.2+D.5; D.6 PASSED). codex D.2 found 5 findings (D2-CODEX-001/002/003/004 + RP4-001) → all fixed with regressions. D2-CODEX-RP4-002 (visible combining-mark splice) = accepted should-fix (cross-family + operator sign-off). Finding B (T2 hardening flags illustrative #api_key: fakes in 3 historical Wave-1 RP4 GLM review artifacts) = accepted redaction exemption; historical receipts not modified. | PR #145 (branch @ 60ecf815) — awaiting merge authorization |
 | T3 | `V2-I94` template-only | Handoff template: sibling-object hardening register + Phase-C refinement section; `check-handoff.sh` enforcement. Route-state carryover stays Wave 3. | light | **Approve** — light review + D.6 PASSED. #94 sibling-object-hardening register + Phase-C refinement section in templates/02; check-handoff.sh Check E enforcement; 9 placeholder tokens registered in tokens.md. | PR #146 (branch @ 589f52ab) — awaiting merge authorization |
 
 Residual rows (Wave-1 should-fixes; fold into the owning slice, each with its
@@ -350,10 +350,15 @@ negative fixture):
 | C1 raw-`sqlite3.connect` bypass | **deferred hardening** — spine off-limits until C3; guarded by the `V2-I125` convention; any clean non-spine mitigation routes through the Meta Orchestrator | **deferred (documented; #125 guard; route via Meta Orchestrator)** | — |
 
 **verify-all posture:** the deterministic slice subset is GREEN. The overall red is
-2 attributed non-slice legs — the accepted Wave-1-artifact exemption (finding B:
-illustrative `#api_key:` fakes in 3 historical Wave-1 RP4 GLM review artifacts, not
-modified) and the neuralwatt live-probe local-cli-error (advisory; fresh
-`XDG_DATA_HOME`).
+attributed non-slice legs, none Wave-2-caused: (1) the accepted Wave-1-artifact
+exemption (finding B: illustrative `#api_key:` fakes in 3 historical Wave-1 RP4 GLM
+review artifacts, not modified — a committed/historical-artifact redaction-exemption
+path is a small tooling follow-up); (2) the neuralwatt live-probe local-cli-error
+(advisory; fresh `XDG_DATA_HOME`); and (3) **pre-existing on `origin/main`** —
+`model-routing-strict-p3-attestation-fixture` / `s6a-wrapper-peer`
+(`verify-family-dispatch: 1 violation`), reproduced on `main`, tracked as **issue
+#143** (`fix/i143-attestation-sha-binding`), **NOT Wave-2-attributable** (called out
+so a future `verify-all` re-green pass is not misattributed to Wave 2).
 
 ## Deferred-spec register (S1–S5)
 
