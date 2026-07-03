@@ -1581,6 +1581,57 @@ Forbidden symbols:  <FORBIDDEN_SYMBOLS>
 Cardinality checks: <CARDINALITY_ASSERTIONS>
 ```
 
+### Sibling-object hardening register (V2-I94)
+
+_(Carries the sibling-object hardening scope that #94 identified as
+silently dropped across slice handoffs. The "governed object" is the
+file/field/schema this slice writes; a **sibling verb** is any OTHER
+operation — in this slice or a sibling slice — that writes the SAME
+governed object. Selection state without this register is what let
+one slice harden a write path while a sibling verb re-opened it.)_
+
+For each governed object this slice writes, list the sibling verbs that
+write the same object and the hardening obligation each inherits. If the
+slice writes no shared governed object, state `none — sole writer` so the
+absence is a recorded decision, not a dropped section.
+
+| Governed object | This slice's verb | Sibling verb(s) writing the same object | Hardening obligation carried across the handoff |
+| --- | --- | --- | --- |
+| `<GOVERNED_OBJECT>` | `<THIS_SLICE_VERB>` | `<SIBLING_VERBS_OR_NONE>` | `<HARDENING_OBLIGATION>` |
+
+- If a sibling verb lives in another slice's worktree, name the slice's
+  `deliverable_id` so the reciprocal register can be cross-checked at
+  0-setup (see § Parallel-execution context above).
+- A `none — sole writer` row is only valid when the scope lock proves
+  exclusivity; if a forbidden-path or cardinality assertion would be
+  violated by a sibling verb, that verb belongs in this register.
+
+### Phase-C refinement section (V2-I94)
+
+_(Carries mid-build Phase-C architectural pivots that #94 identified as
+silently dropped across slice handoffs. A Phase-C author who refines the
+approach after Phase A/B — a changed interface, a dropped sub-approach, a
+narrowed scope — must record the pivot here so the downstream reviewer
+and any sibling/continuation slice inherit the CURRENT design, not the
+pre-pivot spec.)_
+
+Record every mid-build refinement to the Phase-A/B design that survives
+into the shipped implementation. If Phase C implemented the spec without
+deviation, state `none — implemented as specified` so the absence is a
+recorded decision, not a dropped section.
+
+| Refinement | Pre-pivot design (spec/plan) | Post-pivot design (as shipped) | Why the pivot | Downstream impact |
+| --- | --- | --- | --- | --- |
+| `<REFINEMENT_ID>` | `<PRE_PIVOT>` | `<POST_PIVOT>` | `<RATIONALE>` | `<DOWNSTREAM_IMPACT>` |
+
+- A pivot that changes a reviewed interface or a scope-lock path MUST
+  cite the tracker row that authorizes it; an unauthorized mid-build
+  pivot is a scope transition, not a refinement (see § Allowed mode
+  transitions below).
+- The **route-state carryover** (consuming `route_resolution` records so
+  selection state survives the handoff) is **Wave 3** and is explicitly
+  NOT part of this section; do not add a route-state row here.
+
 ### Smoke checks to run before completion
 
 ```
