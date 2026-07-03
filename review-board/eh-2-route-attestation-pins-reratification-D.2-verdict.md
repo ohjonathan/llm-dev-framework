@@ -7,7 +7,7 @@ status: completed
 consolidation_mode: fast-path
 ---
 
-# D.2 Canonical Verdict - EH-2 Re-ratification
+# D.3 Canonical Verdict - EH-2 Re-ratification
 
 Strict-P3 board for EH-2 issue #134 after PR #148 fixed issue #143. The board re-reviewed `examples/route-attestation-profile-fixture.py` against the fixed, merged `scripts/_lib/route_attestation.py` semantics. The re-ratification branch did not edit `scripts/_lib/route_attestation.py` or `scripts/_lib/route_trust.py`; both are reviewed read-only.
 

@@ -2,6 +2,8 @@ You are the glm D.5 verifier for deliverable eh-2-route-attestation-pins-reratif
 
 CRITICAL OUTPUT RULES:
 - The very first output character must be - for YAML frontmatter.
+- The first line must be exactly three hyphens followed by a newline: no trailing spaces.
+- Do not emit trailing whitespace on any line.
 - No prose before frontmatter.
 - No markdown code fences.
 - Do not write files.
@@ -12,6 +14,8 @@ CRITICAL OUTPUT RULES:
 Facts supplied by the coordinating session: this board re-ratifies EH-2 after PR #148 fixed the old hash-binding module defect. The fixture passed preflight with 57 PASS assertions. B.1 has three current approve/concur verdicts from codex, gemini, and glm. D.2 has three current approve/concur verdicts from codex, gemini, and glm. No current artifact preserves a blocker or STOP finding. The re-ratification branch has no diffs to the attestation module or the trust-derivation module. The 2026-07-02 halt artifact is preserved as historical evidence and not overwritten.
 
 Verifier goal: confirm the completed B.1 and D.2 board outcome supports EH-2 strict-P3 re-ratification.
+
+Redispatch artifact path: review-board/eh-2-route-attestation-pins-reratification-D.5-glm-verifier.md.
 
 Verify:
 - All current review artifacts approve or concur.

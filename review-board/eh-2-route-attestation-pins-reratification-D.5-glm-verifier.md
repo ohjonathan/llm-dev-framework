@@ -1,4 +1,4 @@
---- 
+---
 phase: D.5
 role: verifier
 family: glm
@@ -9,9 +9,13 @@ status: completed
 # EH-2 Re-ratification D.5 Verifier
 
 ## Checks
-- All current review artifacts approve or concur: confirmed, B.1 and D.2 each carry three current approve/concur verdicts from codex, gemini, and glm, and the family-author exclusion (anthropic) does not remove any required signatory.
-- No preserved blocker or STOP finding exists: confirmed, no current artifact preserves a blocker or STOP finding; the 2026-07-02 halt artifact is retained only as historical evidence and not treated as a live finding.
-- Evidence supports certification without further module modification: confirmed, PR #148 remediated the hash-binding defect, preflight fixture passed with 57 PASS assertions, and the re-ratification branch introduces no diffs to the attestation module or the trust-derivation module.
+
+- All current review artifacts approve or concur: PASS. B.1 holds three current approve/concur verdicts (codex, gemini, glm). D.2 holds three current approve/concur verdicts (codex, gemini, glm). No dissents or standing objections remain.
+- No preserved blocker or STOP finding exists: PASS. No current artifact preserves a blocker or STOP finding. The 2026-07-02 halt artifact is retained as historical evidence and is not treated as an active finding.
+- Evidence supports certification without further module modification: PASS. PR #148 corrected the prior hash-binding module defect; preflight returned 57 PASS assertions. The re-ratification branch carries no diffs to the attestation module or the trust-derivation module, so no additional modification is required.
 
 ## Verdict
+
 Approve
+
+All three checks pass. The completed B.1 and D.2 board outcomes support EH-2 strict-P3 re-ratification.

@@ -48,6 +48,8 @@ claim was a third overclaim** (recorded per the proposal-§1 honesty rule):
 
 Author family for the authored fixtures is `claude` (anthropic); board
 review with author-family exclusion is required before any strict-P3-adjacent
-EH pin is treated as ratified semantics. EH-1 is ratified. EH-2 is explicitly
-not ratified: the board halted on EH2-B1-STOP-001 and re-ratification waits
-for the separately-authorized #143 module fix path.
+EH pin is treated as ratified semantics. EH-1 and EH-2 are ratified. EH-2's
+original 2026-07-02 board halted on EH2-B1-STOP-001 and remains historical
+evidence under `eh-2-route-attestation-pins`; after PR #148 fixed #143, the
+separate `eh-2-route-attestation-pins-reratification` board reached
+`strict_p3_review_complete`.

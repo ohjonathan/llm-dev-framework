@@ -22,6 +22,7 @@ scope:
   - docs/v2/handoffs/2026-07-02_wave-2-kickoff.md
   - docs/v2/handoffs/2026-07-03_eh-ratification-closure-proposal.md
   - docs/logs/2026-07-03_i143-route-attestation-sha-shape-binding-fix-stric.md
+  - docs/logs/2026-07-03_eh-2-re-ratification-board-certified.md
   - manifest/eh-2-route-attestation-pins-reratification.yaml
   - docs/retros/eh-2-route-attestation-pins-reratification-retro.md
   - docs/v2/handoffs/2026-07-03_eh-2-reratification-closure-proposal.md
@@ -163,6 +164,9 @@ references:
 - path: review-board/eh-2-route-attestation-pins-B.1-codex-adversarial.md
   version: 'PR #142 historical halt'
   relevance: Preserved 2026-07-02 halt record; not superseded in place.
+- path: docs/logs/2026-07-03_eh-2-re-ratification-board-certified.md
+  version: current-branch
+  relevance: Records promoted-transcript provenance, Gemini static-inspection limits, superseded codex attempt, and no-D4/no-retro caveats.
 sibling_deliverable_ids: []
 review_rounds: []
 self_review_caveats: []
