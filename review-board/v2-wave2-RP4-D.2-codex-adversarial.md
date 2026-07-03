@@ -6,35 +6,18 @@ deliverable_id: v2-wave2-rp4
 status: completed
 ---
 
-# D.2 Code Correctness Review — v2-wave2-rp4
+# RP-4 D.2 Correctness Review
 
-| id | location | severity | authority |
-|---|---|---:|---|
-| D2-CODEX-RP4-001 | [scripts/_lib/route_redaction.py](/Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene/scripts/_lib/route_redaction.py:290) | blocker | Board A: run-state serialized-bytes scan must catch `#api_key:` residuals |
+| id | location file:line | severity | authority |
+|---|---:|---|---|
+| D2-CODEX-RP4-002 | [route_redaction.py](/Users/jonathanoh/Developer/workspaces/wt-rp4-hygiene/scripts/_lib/route_redaction.py:120) | blocker | Board A + Board D; checklist #2 zero-width/combining de-obfuscation |
 
 ## Verdict
 
 Request changes
 
-D2-CODEX-RP4-001: `PROFILE_KV_RE` only treats start/whitespace/comma/`{`/`[` as the boundary before optional `#`. That catches raw `#api_key: ...`, but misses the same residual when it is the first byte of a JSON string value, because serialized run-state bytes contain `"reason": "#api_key: ..."` and the byte before `#` is `"`, not a recognized boundary.
+D2-CODEX-RP4-002: `_strip_zero_width()` strips `Cf` plus default-ignorable extras, but ordinary combining marks still split secret-bearing keys before `PROFILE_KV_RE` can capture them. Repro: `scan_text_for_secrets('{"reason": "#api\\u0301key: rawliteralvalue123abcd"}', 'run-state-snapshot')` returns `[]`, and `scan_route_profile()` also returns `[]`. That leaves a low-entropy raw literal under a visually spliced `#apíkey:` key in run-state/cache serialized bytes.
 
-Repro:
+Required action: normalize or reject combining-mark key splices in the candidate KV path so `api<X>key` cannot evade `_is_profile_secret_key`, and add pins for both `scan_text_for_secrets` and `scan_route_profile`.
 
-```bash
-PYTHONPATH=scripts/_lib python3 - <<'PY'
-from run_state_store import scan_json_blob, SecretInStateError
-blob = {'run_event_log': [{'reason': '#api_key: abcd1234efgh5678'}]}
-try:
-    scan_json_blob(blob, 'run-state-snapshot')
-except SecretInStateError as exc:
-    print('BLOCKED', exc)
-else:
-    print('ESCAPED')
-PY
-```
-
-Observed: `ESCAPED`.
-
-Required action: make the shared secret-key literal scan catch comment-key residuals at serialized JSON string starts, without reintroducing URL-fragment false positives. The fix should also pin the zero-width variant at the same JSON string-start position.
-
-Verification run: target RP-4 fixtures and `verify-run-state.sh` pass, but they do not cover this start-of-string serialized residual.
+Verification run: RP-4 cache/run-state fixture, EH-3 fixture, D2 splice/url-fragment fixture, `verify-run-state.sh`, cli-probe bounded-completion fixture, `py_compile`, and `bash -n scripts/cli-probe.sh` all passed aside from the new repro above.
