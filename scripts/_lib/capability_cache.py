@@ -292,12 +292,13 @@ class CapabilityCache:
     API surface
     -----------
         CapabilityCache(cache_dir)                     open/create the store
-        .write(record, *, captured_at=None, expiry=None) -> str
+        .write_record(record, *, captured_at=None, expiry=None) -> str
                           SC-2 firewall, then content-address + append (immutable)
+        .write(...)                                    alias of write_record
         .lookup(route_key, *, now) -> dict | None      freshest VALID entry
         .entries() -> list[dict]                       READ-ONLY index projection
 
-    Durability: the store is a plain directory. `write` persists the record BODY
+    Durability: the store is a plain directory. `write_record` persists the BODY
     to `<sha256-hex>.json` (content-addressed, written once) and appends one line
     to `index.jsonl`. Nothing is ever mutated or deleted. NO sqlite3 anywhere
     (EH-4 raw-connect closure discipline: there is no connection to seal because
@@ -356,7 +357,7 @@ class CapabilityCache:
         return entries
 
     # ---- WRITE path (SC-2 firewall + content-address + append) ----------
-    def write(self, record, *, captured_at=None, expiry=None):
+    def write_record(self, record, *, captured_at=None, expiry=None):
         """Persist ONE sanitized capability-record body into the cache (immutable).
 
         Steps (fail-closed):
@@ -414,6 +415,10 @@ class CapabilityCache:
         }
         self._append_index(index_entry)
         return sha256
+
+    def write(self, record, *, captured_at=None, expiry=None):
+        """Ergonomic alias of write_record (the canonical persist method)."""
+        return self.write_record(record, captured_at=captured_at, expiry=expiry)
 
     # ---- READ-BACK (freshest valid entry; Q10 read-time invalidation) ---
     def _load_verified_body(self, sha256, where):
