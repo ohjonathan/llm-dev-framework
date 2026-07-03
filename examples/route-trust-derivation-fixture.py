@@ -168,8 +168,8 @@ check(
 )
 check(
     "overstated first-party-native does not become effective",
-    overstated["effective_tier"] != "first-party-native"
-    or overstated["problems"],  # problems present means verifiers reject the row
+    overstated["effective_tier"] == "self-asserted-router"
+    and overstated["effective_tier"] not in rt.STRICT_P3_ELIGIBLE_TRUST_TIERS,
 )
 
 attested_no_claim = rt.validate_route_trust_tier(

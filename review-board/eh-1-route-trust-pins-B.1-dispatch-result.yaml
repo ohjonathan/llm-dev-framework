@@ -1,0 +1,264 @@
+results:
+- dispatch_id: eh-1-route-trust-pins-B.1-codex-adversarial
+  capture_id: eh-1-route-trust-pins-B.1-codex-adversarial.r1.c20260703T023216Z.42512.c1a3b8772b1eea7177b30b31a8a1a4fa
+  round: 1
+  family: codex
+  actual_executed_family: codex
+  role: adversarial
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.141.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.141.0
+  provider_probe_hash: sha256:f2205c74d6fd6b19c43b8ba6464f176be8d2c8c862b3463f30fde7c19a84e414
+  model_id: auto
+  resolved_model: gpt-5.5
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - '-'
+  prompt_path: review-board/.prompts/eh-1-route-trust-pins-B.1-codex-adversarial.r1.c20260703T023216Z.42512.c1a3b8772b1eea7177b30b31a8a1a4fa.md
+  prompt_sha256: sha256:34108aa24d07ca559aac80b244b555f5172a52b9620ce8268425dd985c507da0
+  stdin_path: review-board/.prompts/eh-1-route-trust-pins-B.1-codex-adversarial.r1.c20260703T023216Z.42512.c1a3b8772b1eea7177b30b31a8a1a4fa.md
+  stdin_sha256: sha256:34108aa24d07ca559aac80b244b555f5172a52b9620ce8268425dd985c507da0
+  exit_code: 0
+  started_at: '2026-07-03T02:32:17Z'
+  ended_at: '2026-07-03T02:33:44Z'
+  raw_output_path: review-board/.raw/eh-1-route-trust-pins-B.1-codex-adversarial.r1.c20260703T023216Z.42512.c1a3b8772b1eea7177b30b31a8a1a4fa.raw.txt
+  raw_output_hash: sha256:62d613bb0d45f21584d9701d42a0aacf3624237a700eafd70cbfc29c9f84b9ed
+  stderr_path: review-board/.raw/eh-1-route-trust-pins-B.1-codex-adversarial.r1.c20260703T023216Z.42512.c1a3b8772b1eea7177b30b31a8a1a4fa.stderr.txt
+  stderr_hash: sha256:1bdb3ee002741509d5725bad446ee0d278cbdcfb5488cfbd10328bb86ac8c126
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/eh-1-route-trust-pins-B.1-codex-adversarial.md
+  artifact_sha256: sha256:62d613bb0d45f21584d9701d42a0aacf3624237a700eafd70cbfc29c9f84b9ed
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.5
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-07-03T02:32:17Z'
+    ended_at: '2026-07-03T02:33:44Z'
+    detected_429: false
+    stderr_tail_200: 'TOP/escalate module-level trust-predicate finding. The merged
+      EH-1 fixture design covers the current `route_trust` strict-P3 trust-derivation
+      wall at the intended B.1 design level.
+
+      tokens used
+
+      84,649'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_transcript_promoted
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  raw_transcript_sha256: sha256:62d613bb0d45f21584d9701d42a0aacf3624237a700eafd70cbfc29c9f84b9ed
+  promoted_artifact_sha256: sha256:62d613bb0d45f21584d9701d42a0aacf3624237a700eafd70cbfc29c9f84b9ed
+  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at <expected-artifact>'
+  intent_model_restrictions:
+    family: codex
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+- dispatch_id: eh-1-route-trust-pins-B.1-gemini-alignment
+  capture_id: eh-1-route-trust-pins-B.1-gemini-alignment.r1.c20260703T023345Z.45126.b9e1bce44ff3f6a58249a5eb71ff888d
+  round: 1
+  family: gemini
+  actual_executed_family: gemini
+  role: alignment
+  execution_provider: gemini
+  execution_cli: agy
+  resolved_executable: /Users/jonathanoh/.local/bin/agy
+  resolved_executable_realpath: /Users/jonathanoh/.local/bin/agy
+  cli_version: 1.0.16
+  provider_probe_hash: sha256:938e60bf0e7173db40ff40b7ced3c1acee304dab0cdeed19c0e598b29ae1a8de
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - agy
+  - --sandbox
+  - --print
+  - --print-timeout
+  - 10m
+  prompt_path: review-board/.prompts/eh-1-route-trust-pins-B.1-gemini-alignment.r1.c20260703T023345Z.45126.b9e1bce44ff3f6a58249a5eb71ff888d.md
+  prompt_sha256: sha256:ec4b5c8b3c3cfbd7e8cf79358d8d4b02a4f546710f58041fac54bd92f0e224f4
+  stdin_path: review-board/.prompts/eh-1-route-trust-pins-B.1-gemini-alignment.r1.c20260703T023345Z.45126.b9e1bce44ff3f6a58249a5eb71ff888d.md
+  stdin_sha256: sha256:ec4b5c8b3c3cfbd7e8cf79358d8d4b02a4f546710f58041fac54bd92f0e224f4
+  exit_code: 0
+  started_at: '2026-07-03T02:33:47Z'
+  ended_at: '2026-07-03T02:34:47Z'
+  raw_output_path: review-board/.raw/eh-1-route-trust-pins-B.1-gemini-alignment.r1.c20260703T023345Z.45126.b9e1bce44ff3f6a58249a5eb71ff888d.raw.txt
+  raw_output_hash: sha256:8ea0697587efdfee4d51655ccf230bc9eec54dc649d2a06e131ff8ed120634ae
+  stderr_path: review-board/.raw/eh-1-route-trust-pins-B.1-gemini-alignment.r1.c20260703T023345Z.45126.b9e1bce44ff3f6a58249a5eb71ff888d.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/eh-1-route-trust-pins-B.1-gemini-alignment.md
+  artifact_sha256: sha256:8ea0697587efdfee4d51655ccf230bc9eec54dc649d2a06e131ff8ed120634ae
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-07-03T02:33:47Z'
+    ended_at: '2026-07-03T02:34:47Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_stdout
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  credential_class: unknown
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: agy
+    denied_models: []
+    allowed_models: []
+    active: false
+  gemini_via_agy_substrate: true
+- dispatch_id: eh-1-route-trust-pins-B.1-glm-peer
+  capture_id: eh-1-route-trust-pins-B.1-glm-peer.r1.c20260703T023514Z.52971.779264e5db1094d2d62bfc7d124d5dd1
+  round: 1
+  family: glm
+  actual_executed_family: glm
+  role: peer
+  execution_provider: glm
+  execution_cli: opencode
+  resolved_executable: /Users/jonathanoh/.opencode/bin/opencode
+  resolved_executable_realpath: /Users/jonathanoh/.opencode/bin/opencode
+  cli_version: 1.17.9
+  provider_probe_hash: sha256:f235441a0ea1bdd255317fabdd5dcfbf0474ca1677246775f8d0488e4c895bc4
+  model_id: glm-5.2
+  resolved_model: glm-5.2
+  model_probe_command: (intent) OpenCode advisory route logical model_id with opencode_model_ref
+  model_candidate_list:
+  - glm-5.2
+  model_selection_rule: operator-declared-advisory-route
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - opencode
+  - run
+  - --model
+  - neuralwatt/glm-5.2
+  - --dir
+  - <repo-root>
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/eh-1-route-trust-pins-B.1-glm-peer.r1.c20260703T023514Z.52971.779264e5db1094d2d62bfc7d124d5dd1.md
+  prompt_sha256: sha256:a3d3c557081fbc7ea1e0d560c00a601ff65ad01a74edfae89022ac5251efe512
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-03T02:35:14Z'
+  ended_at: '2026-07-03T02:36:09Z'
+  raw_output_path: review-board/.raw/eh-1-route-trust-pins-B.1-glm-peer.r1.c20260703T023514Z.52971.779264e5db1094d2d62bfc7d124d5dd1.raw.txt
+  raw_output_hash: sha256:3a9609d4f4243d36d20d80d1fa3e128066b95002259d2ec5a17708f41112123f
+  stderr_path: review-board/.raw/eh-1-route-trust-pins-B.1-glm-peer.r1.c20260703T023514Z.52971.779264e5db1094d2d62bfc7d124d5dd1.stderr.redacted.txt
+  stderr_hash: sha256:8953b90cf568aaed33bb5aa66036232002ab9d30e192dd5d4129fa439557c35d
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/eh-1-route-trust-pins-B.1-glm-peer.md
+  artifact_sha256: sha256:3a9609d4f4243d36d20d80d1fa3e128066b95002259d2ec5a17708f41112123f
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: glm-5.2
+  model_used: glm-5.2
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: glm-5.2
+    exit_code: 0
+    started_at: '2026-07-03T02:35:14Z'
+    ended_at: '2026-07-03T02:36:08Z'
+    detected_429: false
+    stderr_tail_200: "gineering-health-proposal.md\n\e[0m\u2192 \e[0mRead <redacted:secret>\n\
+      \e[0m\u2192 \e[0mRead <redacted:secret>\n\e[0m\u2192 \e[0mRead scripts/_lib/route_trust.py"
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_transcript_promoted
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  raw_transcript_sha256: sha256:3a9609d4f4243d36d20d80d1fa3e128066b95002259d2ec5a17708f41112123f
+  promoted_artifact_sha256: sha256:3a9609d4f4243d36d20d80d1fa3e128066b95002259d2ec5a17708f41112123f
+  recovery_caveat: 'raw_transcript_promoted_after_fence_or_preamble: expected artifact
+    not produced at <expected-artifact>'
+  intent_model_restrictions:
+    family: glm
+    execution_cli: opencode
+    denied_models: []
+    allowed_models: []
+    active: false
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  route_attestation_evidence:
+    live_probe:
+      artifact_sha256: sha256:3a9609d4f4243d36d20d80d1fa3e128066b95002259d2ec5a17708f41112123f
+      artifact_source: raw_transcript_promoted
+      captured_at: '2026-07-03T02:36:09Z'
+      evidence_artifact_path: review-board/.route-attestation/eh-1-route-trust-pins-B.1-glm-peer.r1.c20260703T023514Z.52971.779264e5db1094d2d62bfc7d124d5dd1.live-probe.yaml
+      evidence_artifact_sha256: sha256:4fe304013b06316e32249aef1c8082492ba4226418e848c429a42c82d1eda05b
+      family: glm
+      model_id: glm-5.2
+      producer: dispatch-family-review.sh
+      profile_id: neuralwatt-opencode-glm-5-2-v1
+      prompt_sha256: sha256:a3d3c557081fbc7ea1e0d560c00a601ff65ad01a74edfae89022ac5251efe512
+      schema_version: 1
+      status: passed

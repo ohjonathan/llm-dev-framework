@@ -8,13 +8,13 @@ only"); fold-in items ride the owning v2 slice's scope-lock.
 
 | item | scope | tier | sequencing | status | evidence |
 |---|---|---|---|---|---|
-| EH-1 route_trust derivation pins | `examples/route-trust-derivation-fixture.py` + registration | strict-P3-capable board | NOW; RP-3 entry criterion | authored (38 pins green) — board pending | PR #132; issue #133 |
-| EH-2 route_attestation pins | `examples/route-attestation-profile-fixture.py` + registration | strict-P3-capable board | NOW; RP-3 entry criterion | authored (32 pins green) — board pending | PR #132; issue #134 |
+| EH-1 route_trust derivation pins | `examples/route-trust-derivation-fixture.py` + registration | strict-P3-capable board | NOW; RP-3 entry criterion | board-ratified 2026-07-03 — board id `eh-1-route-trust-pins`; `strict_p3_review_complete` | PR #142; issue #133; `review-board/eh-1-route-trust-pins-D.2-verdict.md`; `review-board/eh-1-route-trust-pins-final-approval.md` |
+| EH-2 route_attestation pins | `examples/route-attestation-profile-fixture.py` + registration | strict-P3-capable board | NOW; RP-3 entry criterion | board halted 2026-07-02 on module-level finding EH2-B1-STOP-001 → issue #143; NOT ratified; re-ratification pending the fix — RP-3 entry criterion unmet | PR #142; issue #134 remains open; halt evidence `review-board/eh-2-route-attestation-pins-B.1-codex-adversarial.md` |
 | EH-3 route_redaction depth audit | gap pins inside RP-4 validation expectations | rides RP-4 board | fold-in → Wave-2 T2 | canonical status: v2 tracker **Wave-2 T2 (`V2-RP-4`) row** — no status kept here | — |
 | EH-4 run_state_store gate-edge pins | C1-fixture extension + raw-connect closure pin | rides Wave-2 T1 board | fold-in → Wave-2 T1 | canonical status: v2 tracker **Wave-2 T1 (`V2-RP-2` cache) row** — no status kept here | — |
-| EH-5 strip_comments pins | direct-import fixture + registration | lifecycle (light) | NOW | authored (30 pins green) — review pending | PR #132; issue #135 |
-| EH-6 duplication drift-pins | drift-extraction fixture + registration | fixture review | NOW | authored (green) — review pending | PR #132; issue #136 |
-| EH-7 common.sh + frontmatter.py | additive `_lib` helpers + own fixture + doctrine | docs/schema + fixture review | NOW (creation) | authored (21 pins green) — review pending | PR #132; issue #137 |
+| EH-5 strip_comments pins | direct-import fixture + registration | lifecycle (light) | NOW | reviewed 2026-07-03 at register tier | PR #142; issue #135; `review-board/eh-5-strip-comments-pins-light-review.md`; `review-board/eh-5-strip-comments-pins-final-approval.md` |
+| EH-6 duplication drift-pins | drift-extraction fixture + registration | fixture review | NOW | reviewed 2026-07-03 at register tier | PR #142; issue #136; `review-board/eh-6-fallback-enum-drift-pins-light-review.md`; `review-board/eh-6-fallback-enum-drift-pins-final-approval.md` |
+| EH-7 common.sh + frontmatter.py | additive `_lib` helpers + own fixture + doctrine | docs/schema + fixture review | NOW (creation) | reviewed 2026-07-03 at register tier | PR #142; issue #137; `review-board/eh-7-lib-common-frontmatter-helpers-light-review.md`; `review-board/eh-7-lib-common-frontmatter-helpers-final-approval.md` |
 | EH-8 _lib I/O hardening | exceptions-not-exits; I/O try/except | lifecycle board | fold-in → RP-3 + Wave-2 T1 | canonical status: v2 tracker **`V2-RP-3` + Wave-2 T1 rows** — no status kept here | — |
 | EH-9 dispatch producer-path fixture | fake-CLI end-to-end receipt-append fixture | fixture review (no wrapper hook needed) | gap-analysis then one small fixture | **spike done — ZERO-EDIT-FEASIBLE; see below** | spike 2026-07-01; issue #138 |
 | EH-10 God-file decomposition | one extraction per touching slice | rides RP-3/C3 boards | opportunistic | standing checklist on Wave-3 rows | — |
@@ -47,6 +47,7 @@ claim was a third overclaim** (recorded per the proposal-§1 honesty rule):
 ## Honest-status notes
 
 Author family for the authored fixtures is `claude` (anthropic); board
-review with author-family exclusion is required before any EH pin is treated
-as ratified semantics. Until the EH-1/EH-2 boards run, the pins document
-current behavior but do not certify it.
+review with author-family exclusion is required before any strict-P3-adjacent
+EH pin is treated as ratified semantics. EH-1 is ratified. EH-2 is explicitly
+not ratified: the board halted on EH2-B1-STOP-001 and re-ratification waits
+for the separately-authorized #143 module fix path.
