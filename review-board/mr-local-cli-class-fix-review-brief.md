@@ -44,7 +44,9 @@ history: default data dir FAIL server-5xx, fresh XDG_DATA_HOME PASS).
    - `DEFAULT_MODELS["qwen"]` -> `qwen3.5-397b` (served; assessed usable in
      docs/reports/model-capability).
    - New `fetch_catalog_model_ids()` (stdlib urllib, 30s timeout, fail-open None on any
-     OSError/ValueError) and `is_s6a_attested()` (exact glm/glm-5.2 tuple).
+     OSError/ValueError) and `is_s6a_attested()` (exact glm/glm-5.2 tuple). Fix round
+     (D2-CX-006): a malformed catalog shape (data not a list) also fails open — unit-checked
+     against data as int/str/dict, non-dict payloads, and non-JSON bodies.
    - `run_probe()` now returns a status string. Advisory legs (any non-S6a tuple) SKIP without
      dispatching when the pinned model is absent from the live catalog, and WARN (non-gating) on
      provider-side outcomes: subprocess timeout, or a failed result carrying a VALID failure

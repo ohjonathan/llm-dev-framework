@@ -118,9 +118,14 @@ def fetch_catalog_model_ids() -> set[str] | None:
     except (OSError, ValueError):
         return None
     rows = payload.get("data") if isinstance(payload, dict) else None
+    # D2-CX-006: a malformed catalog shape (data not a list) must fail
+    # open like any other unparseable catalog, never raise out of the
+    # helper and hard-fail the probe.
+    if not isinstance(rows, list):
+        return None
     ids = {
         str(row.get("id")).strip()
-        for row in rows or []
+        for row in rows
         if isinstance(row, dict) and row.get("id")
     }
     return ids or None

@@ -141,6 +141,17 @@ case gained a bun:sqlite stack frame for fidelity; a second negative control pin
 SQLiteError-leaking 500 as server-5xx. Re-validated live: the corrupt-dir capture (which carries
 bun:sqlite frames and the migration exit codes) still classifies local-cli-error.
 
+Round 5 (on the D2-CX-005 fix commit):
+
+- codex adversarial: **Request changes** — confirmed D2-CX-005 landed, then raised D2-CX-006:
+  `fetch_catalog_model_ids()` raised TypeError out of the helper on a malformed catalog shape
+  ({"data": 123}), turning advisory model-discovery into a hard probe crash — violating the
+  fail-open contract.
+
+Fix round 5 (D2-CX-006): non-list catalog `data` now fails open (returns None) like any other
+unparseable catalog; unit-checked against data as int/str/dict, non-dict payloads, and non-JSON
+bodies.
+
 - codex adversarial (final): (verdict pending)
 
 ## Operational learnings
