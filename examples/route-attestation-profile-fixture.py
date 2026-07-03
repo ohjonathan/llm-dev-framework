@@ -419,6 +419,126 @@ with tempfile.TemporaryDirectory() as tmp:
         not ok and has_problem(problems, "router_substrate is excluded by profile"),
     )
 
+    # --- issue #143: same-capture hash bindings must be SHA-shaped ---
+    def rebind_sidecar(record, tag, overrides):
+        """Rewrite the sidecar with overridden fields and a self-consistent
+        evidence_artifact_sha256 (the file hash is recomputed over the forged
+        content, so only field-level binding checks can reject it)."""
+        live = record["route_attestation_evidence"]["live_probe"]
+        fields = {
+            "producer": "dispatch-family-review.sh",
+            "status": "passed",
+            "profile_id": ra.PROFILE_ID_NEURALWATT_GLM,
+            "family": "glm",
+            "model_id": "glm-5.2",
+            "artifact_source": "worker_file",
+            "captured_at": f"'{record['ended_at']}'",
+            "prompt_sha256": live["prompt_sha256"],
+            "artifact_sha256": live["artifact_sha256"],
+        }
+        fields.update(overrides)
+        sidecar_rel = f"review-board/.route-attestation/eh2-fixture-{tag}.live-probe.yaml"
+        sidecar_path = Path(tmp) / sidecar_rel
+        sidecar_path.write_text(
+            "\n".join(f"{k}: {v}" for k, v in fields.items()) + "\n",
+            encoding="utf-8",
+        )
+        live["evidence_artifact_path"] = sidecar_rel
+        live["evidence_artifact_sha256"] = "sha256:" + sha_hex(sidecar_path.read_bytes())
+        return record
+
+    r = copy.deepcopy(valid)
+    for field, forged in (("prompt_sha256", "not-a-sha"), ("artifact_sha256", "also-not-a-sha")):
+        r[field] = forged
+        r["route_attestation_evidence"]["live_probe"][field] = forged
+    r = rebind_sidecar(
+        r, "malformed", {"prompt_sha256": "not-a-sha", "artifact_sha256": "also-not-a-sha"}
+    )
+    ok, problems, _ = ra.validate_attestation_record(r)
+    check(
+        "issue-143: malformed-but-consistent hash bindings fail closed",
+        not ok
+        and has_problem(problems, "route-attestation: prompt_sha256 must be sha256:<64-hex>")
+        and has_problem(problems, "route-attestation: artifact_sha256 must be sha256:<64-hex>"),
+    )
+    check(
+        "issue-143: malformed live_probe hash actuals get distinct problems",
+        has_problem(problems, "live_probe.prompt_sha256 must be sha256:<64-hex>")
+        and has_problem(problems, "live_probe.artifact_sha256 must be sha256:<64-hex>"),
+    )
+    check(
+        "issue-143: malformed sidecar hash actuals get distinct problems",
+        has_problem(problems, "live_probe sidecar prompt_sha256 must be sha256:<64-hex>")
+        and has_problem(problems, "live_probe sidecar artifact_sha256 must be sha256:<64-hex>"),
+    )
+
+    r = copy.deepcopy(valid)
+    r["prompt_sha256"] = "sha256:" + r["prompt_sha256"]
+    ok, problems, _ = ra.validate_attestation_record(r)
+    check(
+        "issue-143: sha256:-prefixed vs bare same-hash equivalence still validates ok",
+        ok is True and problems == [],
+    )
+
+    # --- issue #143 (D.2 codex): YAML numeric coercion must not launder a
+    # non-str scalar into a hash-shaped string. An unquoted 64-digit (or
+    # underscore-separated) sidecar scalar is parsed by PyYAML as an int;
+    # the record/live_probe actuals arrive int-typed the same way. The
+    # shape check is type-strict, so all three fail closed even though the
+    # stringified form would match SHA_RE. ---
+    numeric_sha = int("1" * 64)
+    r = copy.deepcopy(valid)
+    r["prompt_sha256"] = numeric_sha
+    r["route_attestation_evidence"]["live_probe"]["prompt_sha256"] = numeric_sha
+    # rebind_sidecar writes "prompt_sha256: 1111...1111" unquoted, so the
+    # sidecar loads the value as an int too (self-consistent file hash).
+    r = rebind_sidecar(r, "numeric-coercion", {"prompt_sha256": "1" * 64})
+    ok, problems, _ = ra.validate_attestation_record(r)
+    check(
+        "issue-143: YAML-coerced numeric hash bindings fail closed at all three locations",
+        not ok
+        and has_problem(problems, "route-attestation: prompt_sha256 must be sha256:<64-hex>")
+        and has_problem(problems, "live_probe.prompt_sha256 must be sha256:<64-hex>")
+        and has_problem(problems, "live_probe sidecar prompt_sha256 must be sha256:<64-hex>"),
+    )
+
+    # --- issue #143 (D.2 codex r2): a trailing newline must not escape the
+    # shape check. SHA_RE ends in `$`, which under re.match accepts a value
+    # like "<64-hex>\n" (the `$` anchors before the final newline); _same_hash
+    # then strips it, so pre-fullmatch all three locations passed. _sha_shaped
+    # uses fullmatch, so the newline-suffixed value fails closed. The sidecar
+    # copy must be QUOTED so PyYAML preserves the newline rather than folding
+    # it as plain-scalar whitespace. ---
+    nl_hash = sha_hex(b"prompt") + "\n"
+    r = copy.deepcopy(valid)
+    r["prompt_sha256"] = nl_hash
+    r["route_attestation_evidence"]["live_probe"]["prompt_sha256"] = nl_hash
+    # Double-quoted YAML scalar so PyYAML decodes \n as a real newline the
+    # sidecar preserves (a single-quoted scalar would keep a literal backslash-n).
+    r = rebind_sidecar(r, "trailing-newline", {"prompt_sha256": '"' + sha_hex(b"prompt") + '\\n"'})
+    ok, problems, _ = ra.validate_attestation_record(r)
+    check(
+        "issue-143: trailing-newline hash bindings fail closed at all three locations",
+        not ok
+        and has_problem(problems, "route-attestation: prompt_sha256 must be sha256:<64-hex>")
+        and has_problem(problems, "live_probe.prompt_sha256 must be sha256:<64-hex>")
+        and has_problem(problems, "live_probe sidecar prompt_sha256 must be sha256:<64-hex>"),
+    )
+
+    # --- EH2-B1-001: sidecar content forgery with a self-consistent file hash ---
+    r = rebind_sidecar(
+        copy.deepcopy(valid),
+        "forged-content",
+        {"prompt_sha256": sha_hex(b"some-other-prompt")},
+    )
+    ok, problems, _ = ra.validate_attestation_record(r)
+    check(
+        "eh2-b1-001: sidecar content mismatch with self-consistent file hash fails",
+        not ok
+        and has_problem(problems, "live_probe sidecar prompt_sha256 does not bind this capture")
+        and not has_problem(problems, "sidecar sha256 mismatch"),
+    )
+
 if failures:
     print(f"route-attestation-profile-fixture: FAIL ({len(failures)} assertion(s) failed)")
     sys.exit(1)
