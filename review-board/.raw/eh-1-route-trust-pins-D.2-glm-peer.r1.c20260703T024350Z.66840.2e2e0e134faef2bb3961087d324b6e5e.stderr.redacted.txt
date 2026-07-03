@@ -1,0 +1,57 @@
+[0m
+> build · glm-5.2
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead scripts/_lib/route_trust.py
+[0m→ [0mRead scripts/verify-all.sh
+[0m✱ [0mGrep "route-trust-derivation-fixture"[90m in . · 100 matches[0m
+[0m
+[0m$ [0mgrep -n "route-trust" /<redacted:secret>
+1523:echo "::: route-trust-derivation-fixture.py (EH-1) :::"
+1524:if python3 "$<redacted:secret>"; then
+1527:  failed+=("route-trust-derivation-fixture.py")
+[0m
+[0m→ [0mRead scripts/verify-all.sh[90m [limit=20, offset=1518][0m
+[0m
+[0m$ [0mpython3 /<redacted:secret>; echo "exit=$?"
+PASS EVIDENCE_TRUST_TIERS is the closed four-value enum
+  PASS STRICT_P3_ELIGIBLE_TRUST_TIERS is exactly {first-party-native, attested-third-party}
+  PASS self-asserted-router is NEVER strict-P3 eligible
+  PASS legacy-unattested is NEVER strict-P3 eligible
+  PASS token: blank normalizes to empty string
+  PASS token: whitespace-only normalizes to empty
+  PASS token: valid lowercase passes through
+  PASS token: uppercase is rejected (None)
+  PASS token: non-string is rejected (None)
+  PASS token: leading digit is rejected
+  PASS anthropic native: claude family + claude CLI derives first-party-native
+  PASS google native: gemini family + agy CLI derives first-party-native (agy=google slot)
+  PASS google native: gemini CLI also derives first-party-native
+  PASS openai native: codex family + codex CLI derives first-party-native
+  PASS openai native: gpt family stem also qualifies via codex CLI
+  PASS empty wire_protocol is native for a native lineage
+  PASS router_substrate present forces self-asserted-router
+  PASS serving-provider mismatch forces self-asserted-router
+  PASS non-native wire protocol forces self-asserted-router
+  PASS CLI mismatch forces self-asserted-router (claude family via opencode)
+  PASS invalid (uppercase) serving token fails closed to self-asserted-router
+  PASS GLM via neuralwatt/opencode derives self-asserted-router (attestation is separate)
+  PASS unknown provider class never derives first-party-native
+  PASS no metadata + no stored tier -> legacy-unattested
+  PASS legacy path reports explicit_or_route=False
+  PASS legacy path reports no problems
+  PASS route metadata without stored tier is a problem
+  PASS stored tier outside the closed enum is a problem
+  PASS stored first-party-native over a router route is flagged as overstating
+  PASS overstated first-party-native does not become effective
+  PASS attested-third-party WITHOUT an attestation claim downgrades to self-asserted-router
+  PASS the downgrade carries the S1 no-attestation problem string
+  PASS attested-third-party with an UNKNOWN profile downgrades to self-asserted-router
+  PASS the unknown-profile problem is surfaced
+  PASS honest first-party-native row validates clean
+  PASS honest self-asserted-router row validates clean and stays ineligible
+  PASS route_trust loads route_attestation from the sibling file (S6a handoff)
+  PASS route_trust loads provider_equivalence from the sibling file
+route-trust-derivation-fixture: PASS
+exit=0
+[0m

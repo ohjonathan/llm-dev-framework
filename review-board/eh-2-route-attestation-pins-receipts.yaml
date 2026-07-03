@@ -1,0 +1,36 @@
+schema_version: 1
+deliverable_id: eh-2-route-attestation-pins
+receipts:
+- run_id: eh-2-route-attestation-pins-B.1-codex-adversarial.r1.c20260703T025834Z.1547.3ab40ae7f072a6e939ff0566fb082c2d-adversarial
+  dispatch_id: eh-2-route-attestation-pins-B.1-codex-adversarial
+  capture_id: eh-2-route-attestation-pins-B.1-codex-adversarial.r1.c20260703T025834Z.1547.3ab40ae7f072a6e939ff0566fb082c2d
+  deliverable_id: eh-2-route-attestation-pins
+  phase: B.1
+  round: 1
+  role: adversarial
+  family: codex
+  actual_executed_family: codex
+  provider: codex
+  template_id: 01-adversarial
+  template_version: 1.0.0
+  prompt_sha256: 51fef2c8f3a39795f444ff69825ee125dfd0e2d51869b4a60fb223ecdd62b749
+  input_artifact_sha256: 51fef2c8f3a39795f444ff69825ee125dfd0e2d51869b4a60fb223ecdd62b749
+  output_artifact_path: review-board/eh-2-route-attestation-pins-B.1-codex-adversarial.md
+  output_artifact_sha256: 5d1046aebce958810186a43de7e3fd962fd9252e74599ec7633d82618e5cc0ad
+  transcript_or_log_path: review-board/.raw/eh-2-route-attestation-pins-B.1-codex-adversarial.r1.c20260703T025834Z.1547.3ab40ae7f072a6e939ff0566fb082c2d.raw.txt
+  stderr_path: review-board/.raw/eh-2-route-attestation-pins-B.1-codex-adversarial.r1.c20260703T025834Z.1547.3ab40ae7f072a6e939ff0566fb082c2d.stderr.txt
+  stderr_sha256: e19ff20cfb4ee7a0d42cac811912c09d6d52b7c560b643ad98129a823cef0444
+  started_at: '2026-07-03T02:58:35Z'
+  ended_at: '2026-07-03T03:01:05Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/eh-2-route-attestation-pins-B.1-dispatch-intent.yaml
+  dispatch_result_path: review-board/eh-2-route-attestation-pins-B.1-dispatch-result.yaml
+  meta_orchestrator_family: claude-opus
+  deliverable_author_family: claude-opus
+  artifact_source: raw_transcript_promoted
+  raw_transcript_sha256: 5d1046aebce958810186a43de7e3fd962fd9252e74599ec7633d82618e5cc0ad
+  promoted_artifact_sha256: 5d1046aebce958810186a43de7e3fd962fd9252e74599ec7633d82618e5cc0ad
+  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at <expected-artifact>'
+  dispatch_batch_id: auto-eh-2-route-attestation-pins-B.1-round-1

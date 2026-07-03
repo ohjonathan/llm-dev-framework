@@ -40,6 +40,24 @@ def has_problem(problems, needle):
     return any(needle in p for p in problems)
 
 
+def profile_load_exit_message(profile_yaml):
+    original_profile_file = ra.PROFILE_FILE
+    original_profiles = ra._PROFILES
+    with tempfile.TemporaryDirectory() as tmp:
+        profile_file = Path(tmp) / "route-attestation-profiles.yaml"
+        profile_file.write_text(profile_yaml, encoding="utf-8")
+        try:
+            ra.PROFILE_FILE = profile_file
+            ra._PROFILES = None
+            ra.profiles_by_id()
+        except SystemExit as exc:
+            return str(exc)
+        finally:
+            ra.PROFILE_FILE = original_profile_file
+            ra._PROFILES = original_profiles
+    return ""
+
+
 # --- module constants (framework-owned trust-gate surface) ---
 check(
     "PROFILE_FILE points at manifest/route-attestation-profiles.yaml",
@@ -88,6 +106,19 @@ ok, problems, profile = ra.validate_attestation_record(
 check(
     "unknown profile fails closed",
     ok is False and has_problem(problems, "unknown profile"),
+)
+check(
+    "profiles manifest with non-list profiles fails closed",
+    "profiles must be a list" in profile_load_exit_message("profiles:\n  bad: value\n"),
+)
+check(
+    "profiles manifest with non-mapping entry fails closed",
+    "each profile must be a mapping"
+    in profile_load_exit_message("profiles:\n  - not-a-mapping\n"),
+)
+check(
+    "profiles manifest entry missing profile_id fails closed",
+    "profile missing profile_id" in profile_load_exit_message("profiles:\n  - status: active\n"),
 )
 
 
@@ -188,6 +219,27 @@ with tempfile.TemporaryDirectory() as tmp:
     ok, problems, _ = ra.validate_attestation_record(r)
     check("family mismatch vs profile fails", not ok and has_problem(problems, "family"))
 
+    for field, bad_value in {
+        "serving_provider": "other-provider",
+        "execution_cli": "other-cli",
+        "wire_protocol": "other-protocol",
+        "evidence_trust_tier": "self-asserted-router",
+        "endpoint_origin_label": "other-origin",
+        "opencode_provider_id": "other-provider",
+        "opencode_model_ref": "other-provider/glm-5.2",
+        "opencode_base_url_env": "OTHER_BASE_URL",
+        "opencode_api_key_env": "OTHER_API_KEY",
+    }.items():
+        r = copy.deepcopy(valid)
+        r[field] = bad_value
+        ok, problems, _ = ra.validate_attestation_record(r)
+        check(
+            f"{field} exact-match mismatch vs profile fails",
+            not ok
+            and has_problem(problems, field)
+            and has_problem(problems, "does not match profile"),
+        )
+
     r = copy.deepcopy(valid)
     r["model_id"] = "glm-4"
     r["opencode_model_ref"] = "neuralwatt/glm-4"
@@ -262,6 +314,32 @@ with tempfile.TemporaryDirectory() as tmp:
         "missing provider_config_redacted.options fails",
         not ok and has_problem(problems, "provider_config_redacted.options is required"),
     )
+
+    for key, bad_value in {
+        "provider_id": "other-provider",
+        "model_ref": "neuralwatt/glm-4",
+    }.items():
+        r = copy.deepcopy(valid)
+        r["provider_config_redacted"][key] = bad_value
+        ok, problems, _ = ra.validate_attestation_record(r)
+        check(
+            f"provider_config_redacted.{key} mismatch fails",
+            not ok and has_problem(problems, f"provider_config_redacted.{key}"),
+        )
+
+    for key, bad_value in {
+        "baseURL": "<secret-redacted>",
+        "baseURL_env": "OTHER_BASE_URL",
+        "apiKey": "<secret-redacted>",
+        "apiKey_env": "OTHER_API_KEY",
+    }.items():
+        r = copy.deepcopy(valid)
+        r["provider_config_redacted"]["options"][key] = bad_value
+        ok, problems, _ = ra.validate_attestation_record(r)
+        check(
+            f"provider_config_redacted.options.{key} exact option mismatch fails",
+            not ok and has_problem(problems, f"provider_config_redacted.options.{key}"),
+        )
 
     r = copy.deepcopy(valid)
     r["artifact_source"] = "orchestrator_paste"

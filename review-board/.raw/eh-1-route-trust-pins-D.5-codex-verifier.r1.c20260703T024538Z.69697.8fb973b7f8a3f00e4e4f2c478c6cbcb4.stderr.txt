@@ -1,0 +1,638 @@
+2026-07-03T02:45:39.791195Z  WARN codex_core_plugins::manifest: ignoring interface.defaultPrompt: maximum of 3 prompts is supported path=/Users/jonathanoh/.codex/plugins/cache/openai-primary-runtime/template-creator/26.630.12135/.codex-plugin/plugin.json
+2026-07-03T02:45:39.792246Z  WARN codex_core_plugins::manifest: ignoring interface.defaultPrompt: maximum of 3 prompts is supported path=/Users/jonathanoh/.codex/plugins/cache/openai-primary-runtime/template-creator/26.630.12135/.codex-plugin/plugin.json
+2026-07-03T02:45:39.845549Z  WARN codex_core_plugins::manifest: ignoring interface.defaultPrompt: maximum of 3 prompts is supported path=/Users/jonathanoh/.codex/plugins/cache/openai-primary-runtime/template-creator/26.630.12135/.codex-plugin/plugin.json
+2026-07-03T02:45:39.848935Z  WARN codex_core_plugins::manifest: ignoring interface.defaultPrompt: maximum of 3 prompts is supported path=/Users/jonathanoh/.codex/plugins/cache/openai-primary-runtime/template-creator/26.630.12135/.codex-plugin/plugin.json
+2026-07-03T02:45:39.928043Z  WARN codex_core_plugins::manifest: ignoring interface.defaultPrompt[0]: prompt must be at most 128 characters path=/Users/jonathanoh/.codex/.tmp/plugins/plugins/ngs-analysis/.codex-plugin/plugin.json
+2026-07-03T02:45:39.932347Z  WARN codex_core_plugins::manifest: ignoring interface.defaultPrompt[0]: prompt must be at most 128 characters path=/Users/jonathanoh/.codex/.tmp/plugins/plugins/ngs-analysis/.codex-plugin/plugin.json
+OpenAI Codex v0.141.0
+--------
+workdir: /Users/jonathanoh/Developer/workspaces/wt-eh-ratification
+model: gpt-5.5
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: xhigh
+reasoning summaries: none
+session id: 019f25de-170a-7aa2-940d-83f5b735323a
+--------
+user
+You are the codex D.5 verifier for deliverable eh-1-route-trust-pins. Author family is anthropic and excluded.
+
+Verifier goal: confirm the B.1 and D.2 review evidence supports certification of the EH-1 route_trust pins.
+
+Read:
+- review-board/eh-1-route-trust-pins-B.1-codex-adversarial.md
+- review-board/eh-1-route-trust-pins-B.1-gemini-alignment.md
+- review-board/eh-1-route-trust-pins-B.1-glm-peer.md
+- review-board/eh-1-route-trust-pins-D.2-codex-adversarial.md
+- review-board/eh-1-route-trust-pins-D.2-gemini-alignment.md
+- review-board/eh-1-route-trust-pins-D.2-glm-peer.md
+- examples/route-trust-derivation-fixture.py
+
+You may run the EH-1 fixture. Do not edit files.
+
+Verify:
+- All B.1 and D.2 artifacts conclude Approve or Concur.
+- No preserved blocker or STOP finding exists.
+- Fixture execution is green.
+- No route_trust.py or route_attestation.py edit is needed or proposed.
+
+Output begins with:
+---
+phase: D.5
+role: verifier
+family: codex
+deliverable_id: eh-1-route-trust-pins
+status: completed
+---
+
+Include a brief check table and a ## Verdict section whose first nonblank line is exactly Approve, Concur, Request changes, or Reject.
+
+2026-07-03T02:45:41.225806Z  WARN codex_core_plugins::manifest: ignoring interface.defaultPrompt: maximum of 3 prompts is supported path=/Users/jonathanoh/.cache/codex-runtimes/codex-primary-runtime/plugins/openai-primary-runtime/plugins/template-creator/.codex-plugin/plugin.json
+2026-07-03T02:45:41.232152Z  WARN codex_core_plugins::manifest: ignoring interface.defaultPrompt[0]: prompt must be at most 128 characters path=/Users/jonathanoh/.codex/.tmp/plugins/plugins/ngs-analysis/.codex-plugin/plugin.json
+2026-07-03T02:45:41.248981Z  WARN codex_core_skills::loader: ignoring interface.icon_small: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:41.249005Z  WARN codex_core_skills::loader: ignoring interface.icon_large: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:41.249654Z  WARN codex_core_skills::loader: ignoring interface.icon_small: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:41.249662Z  WARN codex_core_skills::loader: ignoring interface.icon_large: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:41.250689Z  WARN codex_core_skills::loader: ignoring interface.icon_small: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:41.250711Z  WARN codex_core_skills::loader: ignoring interface.icon_large: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:41.251034Z  WARN codex_core_skills::loader: ignoring interface.icon_small: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:41.251040Z  WARN codex_core_skills::loader: ignoring interface.icon_large: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:41.251360Z  WARN codex_core_skills::loader: ignoring interface.icon_small: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:41.251366Z  WARN codex_core_skills::loader: ignoring interface.icon_large: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:41.252087Z  WARN codex_core_skills::loader: ignoring interface.icon_small: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:41.252092Z  WARN codex_core_skills::loader: ignoring interface.icon_large: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:42.019522Z  WARN codex_core_plugins::manifest: ignoring interface.defaultPrompt: maximum of 3 prompts is supported path=/Users/jonathanoh/.cache/codex-runtimes/codex-primary-runtime/plugins/openai-primary-runtime/plugins/template-creator/.codex-plugin/plugin.json
+2026-07-03T02:45:42.027809Z  WARN codex_core_plugins::manifest: ignoring interface.defaultPrompt[0]: prompt must be at most 128 characters path=/Users/jonathanoh/.codex/.tmp/plugins/plugins/ngs-analysis/.codex-plugin/plugin.json
+2026-07-03T02:45:42.046332Z  WARN codex_core_skills::loader: ignoring interface.icon_small: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:42.046376Z  WARN codex_core_skills::loader: ignoring interface.icon_large: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:42.047396Z  WARN codex_core_skills::loader: ignoring interface.icon_small: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:42.048953Z  WARN codex_core_skills::loader: ignoring interface.icon_large: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:42.049927Z  WARN codex_core_skills::loader: ignoring interface.icon_small: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:42.049954Z  WARN codex_core_skills::loader: ignoring interface.icon_large: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:42.050368Z  WARN codex_core_skills::loader: ignoring interface.icon_small: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:42.050378Z  WARN codex_core_skills::loader: ignoring interface.icon_large: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:42.050787Z  WARN codex_core_skills::loader: ignoring interface.icon_small: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:42.050798Z  WARN codex_core_skills::loader: ignoring interface.icon_large: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:42.051688Z  WARN codex_core_skills::loader: ignoring interface.icon_small: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:42.051701Z  WARN codex_core_skills::loader: ignoring interface.icon_large: icon path with '..' must resolve under plugin assets/
+codex
+I’ll verify this strictly from the requested artifacts and the fixture run, without touching the worktree. First I’m reading the review evidence and fixture source so the verdict is based on the preserved record.
+exec
+/bin/zsh -lc "sed -n '1,260p' review-board/eh-1-route-trust-pins-B.1-glm-peer.md" in /Users/jonathanoh/Developer/workspaces/wt-eh-ratification
+exec
+/bin/zsh -lc "sed -n '1,260p' review-board/eh-1-route-trust-pins-B.1-codex-adversarial.md" in /Users/jonathanoh/Developer/workspaces/wt-eh-ratification
+exec
+/bin/zsh -lc "sed -n '1,260p' review-board/eh-1-route-trust-pins-D.2-codex-adversarial.md" in /Users/jonathanoh/Developer/workspaces/wt-eh-ratification
+ succeeded in 0ms:
+---
+phase: B.1
+role: peer
+family: glm
+deliverable_id: eh-1-route-trust-pins
+status: completed
+---
+
+# EH-1 Peer Review - B.1 Design
+
+## Findings
+
+Against `scripts/_lib/route_trust.py` (source) and `examples/route-trust-derivation-fixture.py` (38 pins), measured to the EH-1 row scope and the six peer checks:
+
+- **Closed enum + eligible set (covered).** Pins 1–4 assert the exact four-value `EVIDENCE_TRUST_TIERS` and the two-value `STRICT_P3_ELIGIBLE_TRUST_TIERS`, plus explicit "never eligible" guards for `self-asserted-router` and `legacy-unattested`. Any widening of either frozenset fires.
+- **Token validation + fail-closed unknown (covered).** Pins 5–10 exercise `route_metadata_token`: blank/whitespace → `""`, uppercase → `None`, non-string → `None`, leading-digit → `None`. Pin 28 fail-closes a stored tier (`"super-trusted"`) outside the closed enum. Composite tokens (`-`/`.`/`_`) are implicitly exercised via wire_protocol/serving_provider values in the derivation pins.
+- **Native lineage across family/CLI/provider/protocol (covered).** Pins 11–16 pin all three first-party-native derivations: anthropic (claude+claude), google (gemini+agy and gemini+gemini), openai (codex+codex and gpt+codex), including the empty-wire-protocol native case. All four input axes are exercised.
+- **Router + mismatch → self-asserted (covered).** Pins 17–23 cover every downgrade path: router_substrate set, serving/provider mismatch, non-native wire protocol, CLI mismatch, uppercase serving token, GLM-needs-attestation, and unknown provider class fallthrough.
+- **Stored tier never promotes (covered).** Pins 29–36 pin the overstatement-guard (`first-party-native` over a router route is flagged and does not become effective), attested-without-claim → self-asserted + S1 problem, attested-with-unknown-profile → self-asserted + surfaced, and two honest rows validating clean. Effective tier is verifier-derived; stored value cannot raise it.
+- **Attested-third-party handoff (covered).** Pin 37 asserts `_ra.validate_attestation_record` is callable (structural S6a handoff); pin 38 asserts `_pe.norm_equivalence_class` is callable. The unknown-profile pin (33–34) functionally exercises the `_ra` call returning problems.
+
+**Cross-checks:** Pin count (38) matches the kickoff manifest claim. Fixture imports the live module, so pins are tautologically current-behavior pins (regression, not aspirational). No pin mis-states source. No module-level/trust-predicate finding — the pinned semantics (stored-never-promotes, fail-closed-everywhere) are correct.
+
+**Minor (non-blocking) note:** a dedicated positive composite-token pin (`"neu-ral.watt_x"` → passthrough) would make the regex's middle-char class explicit, but the class is already reached indirectly through derivation inputs.
+
+## Verdict
+
+Approve
+
+ succeeded in 0ms:
+---
+phase: B.1
+role: adversarial
+family: codex
+deliverable_id: eh-1-route-trust-pins
+status: completed
+---
+
+## Findings
+
+| Area | Result | Evidence |
+|---|---|---|
+| Closed trust-tier enum and strict-P3 membership | Covered | Fixture pins the four-value enum and exact eligible set in [route-trust-derivation-fixture.py](/Users/jonathanoh/Developer/workspaces/wt-eh-ratification/examples/route-trust-derivation-fixture.py:34), matching [route_trust.py](/Users/jonathanoh/Developer/workspaces/wt-eh-ratification/scripts/_lib/route_trust.py:18). |
+| Route metadata token validation | Covered | Blank normalization plus uppercase, non-string, and leading-digit rejection are pinned against `route_metadata_token`. |
+| Native lineage vs router/self-asserted fallback | Covered | Fixture exercises first-party Anthropic, Google, OpenAI paths and negative router substrate, provider mismatch, wire mismatch, CLI mismatch, invalid token, GLM/router, and unknown provider cases. |
+| Stored tier cannot promote trust | Covered | Overstated `first-party-native` on a GLM/OpenCode route is flagged, and verifier consumers treat route-trust problems as blocking in strict flows. |
+| Attested third-party handoff | Covered for EH-1 boundary | Fixture pins no-claim and unknown-profile downgrade, plus dynamic sibling load of `route_attestation`; full profile semantics remain correctly scoped to EH-2. |
+| Registration and execution | Covered | EH-1 is registered in [verify-all.sh](/Users/jonathanoh/Developer/workspaces/wt-eh-ratification/scripts/verify-all.sh:1521). Direct run passed: `python3 examples/route-trust-derivation-fixture.py`. |
+
+## Verdict
+
+Approve
+
+No STOP/escalate module-level trust-predicate finding. The merged EH-1 fixture design covers the current `route_trust` strict-P3 trust-derivation wall at the intended B.1 design level.
+
+ succeeded in 0ms:
+---
+phase: D.2
+role: adversarial
+family: codex
+deliverable_id: eh-1-route-trust-pins
+status: completed
+---
+
+## Findings
+
+None.
+
+The EH-1 fixture accurately pins current `route_trust.py` behavior: closed tier enum, strict-P3 eligible set, native derivation paths, router/provider/wire/CLI fail-closed cases, stored-tier non-promotion, and attested-third-party downgrade without a valid S6a claim.
+
+I ran:
+
+```sh
+python3 examples/route-trust-derivation-fixture.py
+```
+
+Result: PASS, all 38 assertions passed.
+
+`verify-all.sh` registration is present at `scripts/verify-all.sh:1521`, invoking `examples/route-trust-derivation-fixture.py` and adding the expected failure label. I found no module-level trust-predicate STOP/escalate issue: lifecycle and dispatch callers validate through `validate_route_trust_tier()` before checking `effective_tier` against `STRICT_P3_ELIGIBLE_TRUST_TIERS`.
+
+## Verdict
+
+Approve
+
+exec
+/bin/zsh -lc "sed -n '1,260p' review-board/eh-1-route-trust-pins-D.2-gemini-alignment.md" in /Users/jonathanoh/Developer/workspaces/wt-eh-ratification
+ succeeded in 0ms:
+---
+phase: D.2
+role: alignment
+family: gemini
+deliverable_id: eh-1-route-trust-pins
+status: completed
+evidence_mode: static-inspection
+---
+
+# EH-1 Alignment Review - D.2 Fixture Code
+
+## Findings
+
+A static inspection of the fixture code, routing trust logic, build/conformance scripts, and engineering health proposal was conducted:
+1. **Fixture Accuracy**: All assertions in [route-trust-derivation-fixture.py](file:///Users/jonathanoh/Developer/workspaces/wt-eh-ratification/examples/route-trust-derivation-fixture.py) map correctly to the current behavior of [route_trust.py](file:///Users/jonathanoh/Developer/workspaces/wt-eh-ratification/scripts/_lib/route_trust.py). The closed enum members, metadata normalization, lineage-specific trust checks, and validator branches were matched line-for-line.
+2. **Negative Cases**: The fixture contains appropriate negative cases covering:
+   - Router substrates (e.g. `ccr` substrate input).
+   - Mismatches in CLI commands, serving provider, or wire protocols.
+   - Unknown evidence trust tiers (e.g., `'super-trusted'`).
+   - Missing or invalid S1 attestation profiles (e.g., `'no-such-profile'`).
+3. **Non-Tautological Assertions**: Assertions verify logical output state against independent hardcoded expectations instead of verifying tautologies.
+4. **Registration Validation**: The registration block for `route-trust-derivation-fixture.py` exists in [verify-all.sh](file:///Users/jonathanoh/Developer/workspaces/wt-eh-ratification/scripts/verify-all.sh) under lines 1521–1529 and executes correctly.
+5. **No Code Edits**: The fixture functions correctly against the codebase. No module edits are required to certify these pins.
+
+## Verdict
+
+Approve
+
+exec
+/bin/zsh -lc "sed -n '1,260p' review-board/eh-1-route-trust-pins-D.2-glm-peer.md" in /Users/jonathanoh/Developer/workspaces/wt-eh-ratification
+exec
+/bin/zsh -lc "sed -n '1,260p' review-board/eh-1-route-trust-pins-B.1-gemini-alignment.md" in /Users/jonathanoh/Developer/workspaces/wt-eh-ratification
+ succeeded in 0ms:
+---
+phase: B.1
+role: alignment
+family: gemini
+deliverable_id: eh-1-route-trust-pins
+status: completed
+evidence_mode: static-inspection
+---
+
+# EH-1 Alignment Review - B.1 Design
+
+## Findings
+- **Closed Trust-Tier Enum and Strict-P3 Eligibility**: The fixture [`examples/route-trust-derivation-fixture.py`](file:///Users/jonathanoh/Developer/workspaces/wt-eh-ratification/examples/route-trust-derivation-fixture.py) properly covers the closed four-value enum `EVIDENCE_TRUST_TIERS` and the membership checks for `STRICT_P3_ELIGIBLE_TRUST_TIERS` to ensure only `first-party-native` and `attested-third-party` are eligible.
+- **Token Validation and Fail-Closed Behavior**: The fixture asserts proper behavior for the `route_metadata_token` normalization function across valid tokens, uppercase inputs, non-strings, and leading numbers. It also validates that invalid tokens trigger fail-closed routes to `self-asserted-router`.
+- **Native Derivation Paths**: The fixture exercises all native provider/CLI/lineage/protocol configurations (Anthropic/Claude, Google/agy/Gemini, OpenAI/Codex/GPT) to confirm they resolve correctly to `first-party-native`.
+- **Promotion Restrictions**: The fixture asserts that stored tiers cannot overstate verifier-derived trust (stored `first-party-native` over a router-derived path generates problems and fails to promote).
+- **Handoff and Downgrade**: The fixture validates that the `attested-third-party` tier correctly downgrades to `self-asserted-router` if the S1 attestation record or profile is missing or invalid, exercising the dynamic import handoff to `route_attestation.py` (`_ra`) and `provider_equivalence.py` (`_pe`).
+- **No Behavior Changes**: The fixture is completely non-intrusive and additive. The contract and implementation in [`scripts/_lib/route_trust.py`](file:///Users/jonathanoh/Developer/workspaces/wt-eh-ratification/scripts/_lib/route_trust.py) remain unchanged.
+
+## Verdict
+
+Approve
+
+ succeeded in 0ms:
+---
+phase: D.2
+role: peer
+family: glm
+deliverable_id: eh-1-route-trust-pins
+status: completed
+---
+
+# EH-1 Peer Review - D.2 Fixture Code
+
+## Findings
+
+**Pin accuracy (current-behavior mapping).** All 38 assertions in `examples/route-trust-derivation-fixture.py` were traced line-for-line against `scripts/_lib/route_trust.py`:
+
+- Closed enum + strict-P3 eligible set (fixture:34-59) match `route_trust.py:19-25` exactly, including the explicit "self-asserted-router / legacy-unattested never eligible" negatives.
+- Token normalization (fixture:62-67) traces to `route_metadata_token` (route_trust.py:79-87): blank→"", whitespace→"", valid lowercase pass-through, uppercase→None, non-string→None, leading-digit→None. All correct.
+- The three first-party-native lineages (fixture:70-98) map to `derive_route_trust_tier` branches at route_trust.py:118-123 (anthropic/claude+claude, google/gemini+{agy,gemini}, openai/{codex,gpt}+codex), including empty wire-protocol acceptance via the `""` native member.
+- Fail-closed derive cases (fixture:100-137) cover router_substrate, serving mismatch, non-native wire, CLI mismatch, uppercase serving token, GLM-via-neuralwatt/opencode, and unknown provider class. Each lands in "self-asserted-router" per route_trust.py:111-117,124.
+
+Assertions pin current behavior, not future-desired semantics — consistent with the fixture docstring (dated 2026-07-01).
+
+**Negative / overstated-stored-tier coverage.** The validator pins (fixture:139-221) are comprehensive:
+- Legacy/unattested + missing-required-tier + bad-enum cases.
+- Overstated `first-party-native` over a GLM router route (fixture:162-173): asserts both the "overstates verifier-derived" problem string AND `effective_tier == "self-asserted-router"` AND `not in STRICT_P3_ELIGIBLE_TRUST_TIERS`. This is a tight, fail-closed triple-conjunction — the weak pin flagged in the codex D.2 r1 has been resolved (per D.4-fix-summary) and no longer permits `effective_tier == "first-party-native"` slip-through.
+- Attested-third-party without a claim downgrades to self-asserted-router and carries `ATTESTED_THIRD_PARTY_S1_PROBLEM`.
+- Attested-third-party with an unknown profile id downgrades to self-asserted-router and surfaces the unknown-profile problem.
+- Honest first-party-native and honest self-asserted-router rows validate clean.
+
+**Attestation handoff coverage.** Meaningful: fixture:224-231 pins the S6a dynamic-load handoff (`_ra.validate_attestation_record` and `_pe.norm_equivalence_class` callable), and the attested-third-party validator cases exercise the actual `_ra.validate_attestation_record` call path end-to-end (no-claim + unknown-profile), not just symbol existence.
+
+**Registration.** `scripts/verify-all.sh:1521-1528` registers the fixture with the EH-1 comment header, invokes `python3 "$bundle/examples/route-trust-derivation-fixture.py"`, and appends the failure label on nonzero exit. Present and correct.
+
+**Module-level trust concern.** No STOP/escalate. The `_load_provider_equivalence` / `_load_route_attestation` loaders (route_trust.py:37-72) are fail-closed (`sys.exit` on missing sibling file, refuse to import from elsewhere). The fixture's `sys.path` insertion follows the standard example-fixture pattern.
+
+**Independent run.** Executed `python3 examples/route-trust-derivation-fixture.py` → 38 PASS, exit 0. Consistent with the orchestrator's "EH-1 fixture was run before dispatch and passed."
+
+## Verdict
+
+Approve
+
+exec
+/bin/zsh -lc "sed -n '1,320p' examples/route-trust-derivation-fixture.py" in /Users/jonathanoh/Developer/workspaces/wt-eh-ratification
+ succeeded in 0ms:
+"""Unit fixture for scripts/_lib/route_trust.py (engineering-health EH-1).
+
+Pins the POSITIVE strict-P3 eligibility derivation — the highest
+certification-integrity surface in _lib. Until now only the negative
+boundary (run-state isolation) was pinned; a silent regression in
+derive_route_trust_tier / validate_route_trust_tier could grant
+strict-P3 eligibility to a self-asserted route with nothing firing.
+
+Pins codify CURRENT behavior read from source (2026-07-01); they are
+regression pins, not aspirational semantics. Board review with
+author-family exclusion ratifies them (docs/trackers/engineering-health.md).
+"""
+
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent / "scripts" / "_lib"))
+
+import route_trust as rt  # noqa: E402
+
+failures = []
+
+
+def check(label, cond):
+    if cond:
+        print(f"  PASS {label}")
+    else:
+        print(f"  FAIL {label}")
+        failures.append(label)
+
+
+# --- closed enums (any widening is a strict-P3 semantics change) ---
+check(
+    "EVIDENCE_TRUST_TIERS is the closed four-value enum",
+    rt.EVIDENCE_TRUST_TIERS
+    == frozenset(
+        {
+            "first-party-native",
+            "attested-third-party",
+            "self-asserted-router",
+            "legacy-unattested",
+        }
+    ),
+)
+check(
+    "STRICT_P3_ELIGIBLE_TRUST_TIERS is exactly {first-party-native, attested-third-party}",
+    rt.STRICT_P3_ELIGIBLE_TRUST_TIERS
+    == frozenset({"first-party-native", "attested-third-party"}),
+)
+check(
+    "self-asserted-router is NEVER strict-P3 eligible",
+    "self-asserted-router" not in rt.STRICT_P3_ELIGIBLE_TRUST_TIERS,
+)
+check(
+    "legacy-unattested is NEVER strict-P3 eligible",
+    "legacy-unattested" not in rt.STRICT_P3_ELIGIBLE_TRUST_TIERS,
+)
+
+# --- route metadata token discipline ---
+check("token: blank normalizes to empty string", rt.route_metadata_token(None) == "")
+check("token: whitespace-only normalizes to empty", rt.route_metadata_token("  ") == "")
+check("token: valid lowercase passes through", rt.route_metadata_token("neuralwatt") == "neuralwatt")
+check("token: uppercase is rejected (None)", rt.route_metadata_token("NeuralWatt") is None)
+check("token: non-string is rejected (None)", rt.route_metadata_token(7) is None)
+check("token: leading digit is rejected", rt.route_metadata_token("1router") is None)
+
+# --- derive_route_trust_tier: the three first-party-native lineages ---
+check(
+    "anthropic native: claude family + claude CLI derives first-party-native",
+    rt.derive_route_trust_tier("claude-opus", "claude", "anthropic", "anthropic-native")
+    == "first-party-native",
+)
+check(
+    "google native: gemini family + agy CLI derives first-party-native (agy=google slot)",
+    rt.derive_route_trust_tier("gemini-pro", "agy", "google", "gemini-cli")
+    == "first-party-native",
+)
+check(
+    "google native: gemini CLI also derives first-party-native",
+    rt.derive_route_trust_tier("gemini-pro", "gemini", "google", "google-native")
+    == "first-party-native",
+)
+check(
+    "openai native: codex family + codex CLI derives first-party-native",
+    rt.derive_route_trust_tier("codex-cli", "codex", "openai", "openai-responses")
+    == "first-party-native",
+)
+check(
+    "openai native: gpt family stem also qualifies via codex CLI",
+    rt.derive_route_trust_tier("gpt-5", "codex", "openai", "") == "first-party-native",
+)
+check(
+    "empty wire_protocol is native for a native lineage",
+    rt.derive_route_trust_tier("claude-opus", "claude", "anthropic", "")
+    == "first-party-native",
+)
+
+# --- derive_route_trust_tier: fail-closed to self-asserted-router ---
+check(
+    "router_substrate present forces self-asserted-router",
+    rt.derive_route_trust_tier(
+        "claude-opus", "claude", "anthropic", "anthropic-native", router_substrate="ccr"
+    )
+    == "self-asserted-router",
+)
+check(
+    "serving-provider mismatch forces self-asserted-router",
+    rt.derive_route_trust_tier("claude-opus", "claude", "neuralwatt", "anthropic-native")
+    == "self-asserted-router",
+)
+check(
+    "non-native wire protocol forces self-asserted-router",
+    rt.derive_route_trust_tier("claude-opus", "claude", "anthropic", "openai-compatible")
+    == "self-asserted-router",
+)
+check(
+    "CLI mismatch forces self-asserted-router (claude family via opencode)",
+    rt.derive_route_trust_tier("claude-opus", "opencode", "anthropic", "anthropic-native")
+    == "self-asserted-router",
+)
+check(
+    "invalid (uppercase) serving token fails closed to self-asserted-router",
+    rt.derive_route_trust_tier("claude-opus", "claude", "Anthropic", "anthropic-native")
+    == "self-asserted-router",
+)
+check(
+    "GLM via neuralwatt/opencode derives self-asserted-router (attestation is separate)",
+    rt.derive_route_trust_tier("glm", "opencode", "neuralwatt", "openai-compatible")
+    == "self-asserted-router",
+)
+check(
+    "unknown provider class never derives first-party-native",
+    rt.derive_route_trust_tier("mistral-large", "mistral", "mistral", "")
+    == "self-asserted-router",
+)
+
+# --- validate_route_trust_tier: legacy + required-tier rules ---
+legacy = rt.validate_route_trust_tier("claude-opus", "claude", None, None, None)
+check("no metadata + no stored tier -> legacy-unattested", legacy["effective_tier"] == "legacy-unattested")
+check("legacy path reports explicit_or_route=False", legacy["explicit_or_route"] is False)
+check("legacy path reports no problems", legacy["problems"] == [])
+
+missing_tier = rt.validate_route_trust_tier(
+    "claude-opus", "claude", "anthropic", "anthropic-native", None
+)
+check(
+    "route metadata without stored tier is a problem",
+    any("evidence_trust_tier is required" in p for p in missing_tier["problems"]),
+)
+
+bad_enum = rt.validate_route_trust_tier(
+    "claude-opus", "claude", "anthropic", "anthropic-native", "super-trusted"
+)
+check(
+    "stored tier outside the closed enum is a problem",
+    any("not in closed enum" in p for p in bad_enum["problems"]),
+)
+
+# --- validate_route_trust_tier: stored tier can never promote ---
+overstated = rt.validate_route_trust_tier(
+    "glm", "opencode", "neuralwatt", "openai-compatible", "first-party-native"
+)
+check(
+    "stored first-party-native over a router route is flagged as overstating",
+    any("overstates verifier-derived" in p for p in overstated["problems"]),
+)
+check(
+    "overstated first-party-native does not become effective",
+    overstated["effective_tier"] == "self-asserted-router"
+    and overstated["effective_tier"] not in rt.STRICT_P3_ELIGIBLE_TRUST_TIERS,
+)
+
+attested_no_claim = rt.validate_route_trust_tier(
+    "glm", "opencode", "neuralwatt", "openai-compatible", "attested-third-party"
+)
+check(
+    "attested-third-party WITHOUT an attestation claim downgrades to self-asserted-router",
+    attested_no_claim["effective_tier"] == "self-asserted-router",
+)
+check(
+    "the downgrade carries the S1 no-attestation problem string",
+    rt.ATTESTED_THIRD_PARTY_S1_PROBLEM in attested_no_claim["problems"],
+)
+
+attested_bad_claim = rt.validate_route_trust_tier(
+    "glm",
+    "opencode",
+    "neuralwatt",
+    "openai-compatible",
+    "attested-third-party",
+    route_attestation_profile_id="no-such-profile",
+)
+check(
+    "attested-third-party with an UNKNOWN profile downgrades to self-asserted-router",
+    attested_bad_claim["effective_tier"] == "self-asserted-router",
+)
+check(
+    "the unknown-profile problem is surfaced",
+    any("unknown profile" in p for p in attested_bad_claim["problems"]),
+)
+
+honest_native = rt.validate_route_trust_tier(
+    "claude-opus", "claude", "anthropic", "anthropic-native", "first-party-native"
+)
+check(
+    "honest first-party-native row validates clean",
+    honest_native["effective_tier"] == "first-party-native"
+    and honest_native["problems"] == [],
+)
+
+honest_self = rt.validate_route_trust_tier(
+    "glm", "opencode", "neuralwatt", "openai-compatible", "self-asserted-router"
+)
+check(
+    "honest self-asserted-router row validates clean and stays ineligible",
+    honest_self["effective_tier"] == "self-asserted-router"
+    and honest_self["problems"] == []
+    and honest_self["effective_tier"] not in rt.STRICT_P3_ELIGIBLE_TRUST_TIERS,
+)
+
+# --- the S6a dynamic-load handoff (route_trust -> route_attestation) ---
+check(
+    "route_trust loads route_attestation from the sibling file (S6a handoff)",
+    callable(getattr(rt._ra, "validate_attestation_record", None)),
+)
+check(
+    "route_trust loads provider_equivalence from the sibling file",
+    callable(getattr(rt._pe, "norm_equivalence_class", None)),
+)
+
+if failures:
+    print(f"route-trust-derivation-fixture: FAIL ({len(failures)} assertion(s) failed)")
+    sys.exit(1)
+print("route-trust-derivation-fixture: PASS")
+
+2026-07-03T02:45:55.576718Z  WARN codex_core_plugins::manifest: ignoring interface.defaultPrompt: maximum of 3 prompts is supported path=/Users/jonathanoh/.cache/codex-runtimes/codex-primary-runtime/plugins/openai-primary-runtime/plugins/template-creator/.codex-plugin/plugin.json
+2026-07-03T02:45:55.612133Z  WARN codex_core_plugins::manifest: ignoring interface.defaultPrompt[0]: prompt must be at most 128 characters path=/Users/jonathanoh/.codex/.tmp/plugins/plugins/ngs-analysis/.codex-plugin/plugin.json
+2026-07-03T02:45:55.631320Z  WARN codex_core_skills::loader: ignoring interface.icon_small: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:55.631345Z  WARN codex_core_skills::loader: ignoring interface.icon_large: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:55.632036Z  WARN codex_core_skills::loader: ignoring interface.icon_small: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:55.632046Z  WARN codex_core_skills::loader: ignoring interface.icon_large: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:55.633059Z  WARN codex_core_skills::loader: ignoring interface.icon_small: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:55.633069Z  WARN codex_core_skills::loader: ignoring interface.icon_large: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:55.633387Z  WARN codex_core_skills::loader: ignoring interface.icon_small: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:55.633396Z  WARN codex_core_skills::loader: ignoring interface.icon_large: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:55.633707Z  WARN codex_core_skills::loader: ignoring interface.icon_small: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:55.633713Z  WARN codex_core_skills::loader: ignoring interface.icon_large: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:55.634411Z  WARN codex_core_skills::loader: ignoring interface.icon_small: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:45:55.634416Z  WARN codex_core_skills::loader: ignoring interface.icon_large: icon path with '..' must resolve under plugin assets/
+codex
+The six review artifacts all end in `Approve`; none of the read content preserves a STOP or blocker finding. I’m running the fixture now and doing a targeted evidence scan for the specific certification conditions.
+exec
+/bin/zsh -lc "rg -n \"Approve|Concur|Request changes|Reject|STOP|blocker|module edit|code edit|No Code Edits|No Behavior Changes|route_trust\\.py|route_attestation\\.py|proposed|required\" review-board/eh-1-route-trust-pins-B.1-codex-adversarial.md review-board/eh-1-route-trust-pins-B.1-gemini-alignment.md review-board/eh-1-route-trust-pins-B.1-glm-peer.md review-board/eh-1-route-trust-pins-D.2-codex-adversarial.md review-board/eh-1-route-trust-pins-D.2-gemini-alignment.md review-board/eh-1-route-trust-pins-D.2-glm-peer.md examples/route-trust-derivation-fixture.py" in /Users/jonathanoh/Developer/workspaces/wt-eh-ratification
+ succeeded in 0ms:
+review-board/eh-1-route-trust-pins-B.1-glm-peer.md:13:Against `scripts/_lib/route_trust.py` (source) and `examples/route-trust-derivation-fixture.py` (38 pins), measured to the EH-1 row scope and the six peer checks:
+review-board/eh-1-route-trust-pins-B.1-glm-peer.md:28:Approve
+review-board/eh-1-route-trust-pins-B.1-gemini-alignment.md:17:- **Handoff and Downgrade**: The fixture validates that the `attested-third-party` tier correctly downgrades to `self-asserted-router` if the S1 attestation record or profile is missing or invalid, exercising the dynamic import handoff to `route_attestation.py` (`_ra`) and `provider_equivalence.py` (`_pe`).
+review-board/eh-1-route-trust-pins-B.1-gemini-alignment.md:18:- **No Behavior Changes**: The fixture is completely non-intrusive and additive. The contract and implementation in [`scripts/_lib/route_trust.py`](file:///Users/jonathanoh/Developer/workspaces/wt-eh-ratification/scripts/_lib/route_trust.py) remain unchanged.
+review-board/eh-1-route-trust-pins-B.1-gemini-alignment.md:22:Approve
+review-board/eh-1-route-trust-pins-D.2-codex-adversarial.md:13:The EH-1 fixture accurately pins current `route_trust.py` behavior: closed tier enum, strict-P3 eligible set, native derivation paths, router/provider/wire/CLI fail-closed cases, stored-tier non-promotion, and attested-third-party downgrade without a valid S6a claim.
+review-board/eh-1-route-trust-pins-D.2-codex-adversarial.md:23:`verify-all.sh` registration is present at `scripts/verify-all.sh:1521`, invoking `examples/route-trust-derivation-fixture.py` and adding the expected failure label. I found no module-level trust-predicate STOP/escalate issue: lifecycle and dispatch callers validate through `validate_route_trust_tier()` before checking `effective_tier` against `STRICT_P3_ELIGIBLE_TRUST_TIERS`.
+review-board/eh-1-route-trust-pins-D.2-codex-adversarial.md:27:Approve
+review-board/eh-1-route-trust-pins-D.2-gemini-alignment.md:15:1. **Fixture Accuracy**: All assertions in [route-trust-derivation-fixture.py](file:///Users/jonathanoh/Developer/workspaces/wt-eh-ratification/examples/route-trust-derivation-fixture.py) map correctly to the current behavior of [route_trust.py](file:///Users/jonathanoh/Developer/workspaces/wt-eh-ratification/scripts/_lib/route_trust.py). The closed enum members, metadata normalization, lineage-specific trust checks, and validator branches were matched line-for-line.
+review-board/eh-1-route-trust-pins-D.2-gemini-alignment.md:23:5. **No Code Edits**: The fixture functions correctly against the codebase. No module edits are required to certify these pins.
+review-board/eh-1-route-trust-pins-D.2-gemini-alignment.md:27:Approve
+review-board/eh-1-route-trust-pins-B.1-codex-adversarial.md:13:| Closed trust-tier enum and strict-P3 membership | Covered | Fixture pins the four-value enum and exact eligible set in [route-trust-derivation-fixture.py](/Users/jonathanoh/Developer/workspaces/wt-eh-ratification/examples/route-trust-derivation-fixture.py:34), matching [route_trust.py](/Users/jonathanoh/Developer/workspaces/wt-eh-ratification/scripts/_lib/route_trust.py:18). |
+review-board/eh-1-route-trust-pins-B.1-codex-adversarial.md:22:Approve
+review-board/eh-1-route-trust-pins-B.1-codex-adversarial.md:24:No STOP/escalate module-level trust-predicate finding. The merged EH-1 fixture design covers the current `route_trust` strict-P3 trust-derivation wall at the intended B.1 design level.
+review-board/eh-1-route-trust-pins-D.2-glm-peer.md:13:**Pin accuracy (current-behavior mapping).** All 38 assertions in `examples/route-trust-derivation-fixture.py` were traced line-for-line against `scripts/_lib/route_trust.py`:
+review-board/eh-1-route-trust-pins-D.2-glm-peer.md:15:- Closed enum + strict-P3 eligible set (fixture:34-59) match `route_trust.py:19-25` exactly, including the explicit "self-asserted-router / legacy-unattested never eligible" negatives.
+review-board/eh-1-route-trust-pins-D.2-glm-peer.md:16:- Token normalization (fixture:62-67) traces to `route_metadata_token` (route_trust.py:79-87): blank→"", whitespace→"", valid lowercase pass-through, uppercase→None, non-string→None, leading-digit→None. All correct.
+review-board/eh-1-route-trust-pins-D.2-glm-peer.md:17:- The three first-party-native lineages (fixture:70-98) map to `derive_route_trust_tier` branches at route_trust.py:118-123 (anthropic/claude+claude, google/gemini+{agy,gemini}, openai/{codex,gpt}+codex), including empty wire-protocol acceptance via the `""` native member.
+review-board/eh-1-route-trust-pins-D.2-glm-peer.md:18:- Fail-closed derive cases (fixture:100-137) cover router_substrate, serving mismatch, non-native wire, CLI mismatch, uppercase serving token, GLM-via-neuralwatt/opencode, and unknown provider class. Each lands in "self-asserted-router" per route_trust.py:111-117,124.
+review-board/eh-1-route-trust-pins-D.2-glm-peer.md:23:- Legacy/unattested + missing-required-tier + bad-enum cases.
+review-board/eh-1-route-trust-pins-D.2-glm-peer.md:33:**Module-level trust concern.** No STOP/escalate. The `_load_provider_equivalence` / `_load_route_attestation` loaders (route_trust.py:37-72) are fail-closed (`sys.exit` on missing sibling file, refuse to import from elsewhere). The fixture's `sys.path` insertion follows the standard example-fixture pattern.
+review-board/eh-1-route-trust-pins-D.2-glm-peer.md:39:Approve
+examples/route-trust-derivation-fixture.py:1:"""Unit fixture for scripts/_lib/route_trust.py (engineering-health EH-1).
+examples/route-trust-derivation-fixture.py:139:# --- validate_route_trust_tier: legacy + required-tier rules ---
+examples/route-trust-derivation-fixture.py:150:    any("evidence_trust_tier is required" in p for p in missing_tier["problems"]),
+
+exec
+/bin/zsh -lc 'python3 examples/route-trust-derivation-fixture.py' in /Users/jonathanoh/Developer/workspaces/wt-eh-ratification
+ succeeded in 0ms:
+  PASS EVIDENCE_TRUST_TIERS is the closed four-value enum
+  PASS STRICT_P3_ELIGIBLE_TRUST_TIERS is exactly {first-party-native, attested-third-party}
+  PASS self-asserted-router is NEVER strict-P3 eligible
+  PASS legacy-unattested is NEVER strict-P3 eligible
+  PASS token: blank normalizes to empty string
+  PASS token: whitespace-only normalizes to empty
+  PASS token: valid lowercase passes through
+  PASS token: uppercase is rejected (None)
+  PASS token: non-string is rejected (None)
+  PASS token: leading digit is rejected
+  PASS anthropic native: claude family + claude CLI derives first-party-native
+  PASS google native: gemini family + agy CLI derives first-party-native (agy=google slot)
+  PASS google native: gemini CLI also derives first-party-native
+  PASS openai native: codex family + codex CLI derives first-party-native
+  PASS openai native: gpt family stem also qualifies via codex CLI
+  PASS empty wire_protocol is native for a native lineage
+  PASS router_substrate present forces self-asserted-router
+  PASS serving-provider mismatch forces self-asserted-router
+  PASS non-native wire protocol forces self-asserted-router
+  PASS CLI mismatch forces self-asserted-router (claude family via opencode)
+  PASS invalid (uppercase) serving token fails closed to self-asserted-router
+  PASS GLM via neuralwatt/opencode derives self-asserted-router (attestation is separate)
+  PASS unknown provider class never derives first-party-native
+  PASS no metadata + no stored tier -> legacy-unattested
+  PASS legacy path reports explicit_or_route=False
+  PASS legacy path reports no problems
+  PASS route metadata without stored tier is a problem
+  PASS stored tier outside the closed enum is a problem
+  PASS stored first-party-native over a router route is flagged as overstating
+  PASS overstated first-party-native does not become effective
+  PASS attested-third-party WITHOUT an attestation claim downgrades to self-asserted-router
+  PASS the downgrade carries the S1 no-attestation problem string
+  PASS attested-third-party with an UNKNOWN profile downgrades to self-asserted-router
+  PASS the unknown-profile problem is surfaced
+  PASS honest first-party-native row validates clean
+  PASS honest self-asserted-router row validates clean and stays ineligible
+  PASS route_trust loads route_attestation from the sibling file (S6a handoff)
+  PASS route_trust loads provider_equivalence from the sibling file
+route-trust-derivation-fixture: PASS
+
+2026-07-03T02:46:04.621909Z  WARN codex_core_plugins::manifest: ignoring interface.defaultPrompt: maximum of 3 prompts is supported path=/Users/jonathanoh/.cache/codex-runtimes/codex-primary-runtime/plugins/openai-primary-runtime/plugins/template-creator/.codex-plugin/plugin.json
+2026-07-03T02:46:04.650162Z  WARN codex_core_plugins::manifest: ignoring interface.defaultPrompt[0]: prompt must be at most 128 characters path=/Users/jonathanoh/.codex/.tmp/plugins/plugins/ngs-analysis/.codex-plugin/plugin.json
+2026-07-03T02:46:04.665340Z  WARN codex_core_skills::loader: ignoring interface.icon_small: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:46:04.665364Z  WARN codex_core_skills::loader: ignoring interface.icon_large: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:46:04.666036Z  WARN codex_core_skills::loader: ignoring interface.icon_small: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:46:04.666045Z  WARN codex_core_skills::loader: ignoring interface.icon_large: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:46:04.667049Z  WARN codex_core_skills::loader: ignoring interface.icon_small: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:46:04.667059Z  WARN codex_core_skills::loader: ignoring interface.icon_large: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:46:04.667462Z  WARN codex_core_skills::loader: ignoring interface.icon_small: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:46:04.667467Z  WARN codex_core_skills::loader: ignoring interface.icon_large: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:46:04.667796Z  WARN codex_core_skills::loader: ignoring interface.icon_small: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:46:04.667802Z  WARN codex_core_skills::loader: ignoring interface.icon_large: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:46:04.668575Z  WARN codex_core_skills::loader: ignoring interface.icon_small: icon path with '..' must resolve under plugin assets/
+2026-07-03T02:46:04.668581Z  WARN codex_core_skills::loader: ignoring interface.icon_large: icon path with '..' must resolve under plugin assets/
+codex
+---
+phase: D.5
+role: verifier
+family: codex
+deliverable_id: eh-1-route-trust-pins
+status: completed
+---
+
+| Check | Result | Evidence |
+|---|---:|---|
+| B.1 artifacts conclude Approve/Concur | Pass | codex, gemini, and glm all conclude `Approve`. |
+| D.2 artifacts conclude Approve/Concur | Pass | codex, gemini, and glm all conclude `Approve`. |
+| Author-family exclusion | Pass | Reviewed families are codex/gemini/glm; anthropic evidence is not used. |
+| Preserved blocker or STOP finding | Pass | No preserved blocker; STOP references explicitly say no STOP/escalate issue. |
+| Fixture execution | Pass | `python3 examples/route-trust-derivation-fixture.py` passed with all 38 checks and exit 0. |
+| `route_trust.py` / `route_attestation.py` edits | Pass | Reviews state fixture is additive/current-behavior and no module edits are required; no edit is proposed. |
+
+## Verdict
+
+Approve
+
+The B.1 and D.2 evidence supports certification of the EH-1 `route_trust` pins. No files were edited.
+tokens used
+14,004
