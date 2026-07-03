@@ -252,6 +252,25 @@ empty when the orchestrator has nothing to inject.
 | `<IMPLEMENTATION_SEQUENCING_NOTE?>` | (v1.11.0+) Code-first sequencing note inlined into B.1 / B.2 / D.2 Runtime facts; required when the manifest declares `implementation_sequencing.mode: code-first-user-gated`, empty otherwise. Names `implementation_ref` and carries the "review the real diff, not only spec/override inputs" sentence — see `02-phase-dispatch-handoff.md` § Code-first sequencing context. | `artifact under review is the resolved implementation at feat/pr3b2 @ 4f0c2e1; review the real diff, not only spec/override inputs` |
 | `<MODE_LABEL?>` | (v1.4.1+) Canonical lifecycle mode label declared by the orchestrator. One of `framework lifecycle`, `outside-framework direct implementation`, `product-recovery review`. Optional in `templates/02-phase-dispatch-handoff.md`'s `optional_tokens` because the field defaults to `framework lifecycle` for v1.4.1+ adopters when undeclared (legacy adopters see the default rather than a hard break). The value flows from the orchestrator's tracker first row + `manifest.lifecycle_mode` (when declared) and is consumed by `scripts/verify-lifecycle-claim.sh` as the source-of-truth for mode-router branching (framework.md § Canonical lifecycle mode labels + § P18). | `framework lifecycle` |
 
+## Category 13 — #94 handoff register / Phase-C refinement placeholders (V2-I94)
+
+Template-local example placeholders for `templates/02-phase-dispatch-handoff.md`'s
+**Sibling-object hardening register** and **Phase-C refinement section** (#94). All
+optional: each is a table-cell placeholder an author fills per handoff, or leaves as
+the section's `none — sole writer` / `none — implemented as specified` default row.
+
+| Token | Meaning | Example fill |
+|-------|---------|--------------|
+| `<GOVERNED_OBJECT?>` | The file / field / schema this slice writes (register row) | `scripts/_lib/route_redaction.py` |
+| `<THIS_SLICE_VERB?>` | This slice's operation on the governed object | `extend redaction scan` |
+| `<SIBLING_VERBS_OR_NONE?>` | Sibling verb(s) writing the same object, or `none — sole writer` | `none — sole writer` |
+| `<HARDENING_OBLIGATION?>` | Hardening obligation carried across the handoff | `keep C1 g1-g3 intact` |
+| `<REFINEMENT_ID?>` | Id of a mid-build Phase-C refinement, or `none — implemented as specified` | `RF-1` |
+| `<PRE_PIVOT?>` | Pre-pivot design (spec/plan) | `single scanner entry point` |
+| `<POST_PIVOT?>` | Post-pivot design as shipped | `shared KV-literal helper` |
+| `<RATIONALE?>` | Why the pivot | `close the run-state Gate-3 residual` |
+| `<DOWNSTREAM_IMPACT?>` | Downstream impact of the refinement | `reviewer inherits the shared-helper shape` |
+
 ## Category 11 — End-to-end authoring (templates 12–15)
 
 | Token | Meaning | Example fill |

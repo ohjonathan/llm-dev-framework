@@ -31,6 +31,15 @@ optional_tokens:
   - CLI_AGY_DISABLE
   - CLI_AGY_TIMEOUT
   - IMPLEMENTATION_SEQUENCING_NOTE
+  - GOVERNED_OBJECT
+  - THIS_SLICE_VERB
+  - SIBLING_VERBS_OR_NONE
+  - HARDENING_OBLIGATION
+  - REFINEMENT_ID
+  - PRE_PIVOT
+  - POST_PIVOT
+  - RATIONALE
+  - DOWNSTREAM_IMPACT
 depends_on: [00-orchestrator-runbook.md, 01-worker-session-contract.md]
 ---
 
