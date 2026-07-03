@@ -1,6 +1,7 @@
 ---
 id: v2-wave-2-retrospective
 deliverable_id: v2-wave-2
+deliverable_id_note: "synthetic wave-rollup id; not a registered slice (rollup of the registered slice deliverables v2-wave2-rp2, v2-wave2-rp4, v2-wave2-i94)"
 phase: E
 role: retrospective
 family: claude
@@ -10,7 +11,7 @@ retro_shaped: true
 date: 2026-07-03
 depends_on:
   - v2-implementation-tracker
-  - 2026-07-02_wave-2-kickoff
+  - v2-wave-2-kickoff-handoff
 ---
 
 # Retrospective — v2 Wave 2 (Capability Cache Write-Path + Hygiene)
@@ -47,7 +48,7 @@ excluded from every reviewer slot; boards ran **codex** (openai) + **gemini-via-
 - **Observation:** Author-excluded 3-family strict-P3 boards caught real, non-obvious bugs the author would not have. **Evidence:** codex B.1 found the T1 restamp bypass (RP2-B1-01) and the missing W0-L3 shape gate (RP2-B1-CX-01) *at the design board, before code hardened*; codex D.2 found the invisible default-ignorable splice class (D2-CODEX-001/003). **Generalizable?** yes — keep the design-board (B.1) as a first-class bug surface, not a rubber stamp.
 - **Observation:** Scope-locks held under sustained pressure. **Evidence:** `route_trust.py` + `run_state_store.py` byte-unchanged vs `origin/main` across the entire wave (cardinality assertions + regression guards; re-verified post-merge). The C1 spine and the trust firewall were never touched even while T2 rewrote the shared scanner. **Generalizable?** yes — the "sole-writer + forbidden_paths byte-unchanged" manifest pattern is worth inheriting verbatim.
 - **Observation:** The B.1 design board is where a genuinely hard architectural call got ratified cleanly. **Evidence:** the Q10 cache-expiry decision and the persistence deviation (below) were both adjudicated at T1's B.1 by all three families, not deferred or unilaterally chosen.
-- **Observation:** The hash-pinned at-rest exemption fixed G1 without weakening the scanner or restamping a single historical receipt. **Evidence:** post-merge integration sweep = **0 route-redaction violations** across all bundles incl. eh-1 + wave1-RP4, with `scan_text_for_secrets` byte-unchanged; §8/§11 restored.
+- **Observation:** The hash-pinned at-rest exemption fixed G1 without weakening the scanner or restamping a single historical receipt. **Evidence:** post-merge integration sweep = **0 route-redaction violations** across all bundles incl. eh-1 + wave1-RP4, with `scan_text_for_secrets` byte-unchanged; §8/§11 restored **through the `verify-family-dispatch` committed-artifact re-scan** (the path the defect surfaced on). **Caveat (not fully general):** the exemption is not yet hooked into `verify-lifecycle --mode strict-p3`'s re-scan sites, so grandfathering is **incomplete on the lifecycle path** — the historical wave1-RP4 receipts still fail there (~62 route-redaction violations). Tracked as **#153**; not Wave-2-attributable to fix (the lifecycle re-scan hook is the follow-up).
 
 ## What hurt
 
@@ -55,6 +56,7 @@ excluded from every reviewer slot; boards ran **codex** (openai) + **gemini-via-
 - **Observation:** My first G1 disposition ("accepted exemption + tooling follow-up") was **insufficient** and I under-reported the blast radius (missed eh-1 from a sibling PR). **Evidence:** Meta merge-gating G1. **Root cause:** I A/B'd only my slice's own artifacts, not the full integration tree. **Mitigation applied:** Meta forced the correct in-slice fix; I now A/B the FULL integration tree (clean `origin/main` + slice merge) before classing a scanner change as clean. **Framework update:** none needed in a template — this is an orchestrator-discipline learning (saved to memory).
 - **Observation:** The regenerated-artifact discipline is easy to miss. The T2 D.6 final-approval **predated** the G1 fix and described D.5 as all-Approve, contradicting the committed codex D.5. **Evidence:** Meta re-review round-2 Major M2. **Root cause:** a D.6 gate that passes on structured rows + lifecycle delegation does NOT catch stale *prose*. **Mitigation applied:** regenerated the final-approval to state the D.5 outcome honestly (codex Request-changes adjudicated resolved). **Framework update:** after any D.4 fix that materially changes the board, **regenerate** the D.6 artifact; a gate-green artifact can still be prose-stale.
 - **Observation:** GLM (attested tier) is a strong adversarial reviewer but operationally expensive and discipline-fragile. **Evidence:** repeated F35 shape-invalid failures (prose narration; ≥40-char fixture-filename tokens tripping attested redaction; missing `## Verdict`), serial ~15 min/dispatch under the mkdir-mutex. **Root cause:** attested-tier redaction + strict verdict shape vs a chatty model. **Mitigation applied:** hardened every GLM prompt (frontmatter-first, no long tokens, verdict-to-stdout-only) — captured in memory. **Framework update:** fold the GLM prompt-discipline checklist into the dispatch template's GLM branch.
+- **Observation:** I mis-attributed a `verify-all` red to the `s6a-wrapper-peer` / `model-routing-strict-p3-attestation-fixture` as "pre-existing on `origin/main` (#143)." **Evidence:** the RETRACTED bullet in the #147 tracker — Meta re-review could not reproduce it (the fixture passes rc=0 standalone on BOTH `origin/main` and the integration tree, and the #143 over-acceptance defect cannot mechanically cause a validation FAILURE). **Root cause:** three sessions were dispatching concurrently at the time; the red was an unreproduced single-environment transient that I pinned to a named fixture. **Mitigation applied:** retracted the attribution in the tracker; the real #143 defect was separately fixed + closed via #148. **Framework update:** orchestrator discipline — **do not attribute a concurrent-session transient to a fixture; reproduce a red in isolation before pinning it to a named cause** (saved to memory).
 
 ## Surprises
 
@@ -86,7 +88,7 @@ Good. `cardinality_assertions` as code-only greps + the `sole-writer/forbidden_p
 5. Target: `templates/08-retrospective`. Change: align its section headings with the `retro_shaped` validator vocabulary. Rationale: subsection 1.
 
 ### 7. Parallel-execution friction
-The three slices pipelined (C1 already merged, no critical-spine barrier) and ran concurrently with a sibling EH-ratification session sharing the GLM mkdir-mutex — the main friction was **GLM serialization wall-clock** (~15 min/dispatch, lock-shared) and **origin/main advancing twice** under sibling `model-routing` merges (branches stayed clean; reconciled at merge). Tracker SHA staleness was handled by backfilling real merge SHAs into #147 before merging it last. No scope-isolation near-miss.
+The three slices pipelined (C1 already merged, no critical-spine barrier) and ran concurrently with a sibling EH-ratification session sharing the GLM mkdir-mutex — the main friction was **GLM serialization wall-clock** (~15 min/dispatch, lock-shared) and **origin/main advancing twice** under two *different* sibling workstreams — **#141 (model-routing)** and **#142 (EH-boards)** (branches stayed clean; reconciled at merge). Tracker SHA staleness was handled by backfilling real merge SHAs into #147 before merging it last. No scope-isolation near-miss. (See also the What-hurt lesson on not attributing a concurrent-session transient red to a fixture — the retracted #143 s6a-fixture false-red.)
 
 ## Recommended framework updates
 
@@ -106,7 +108,10 @@ Wave 3 should inherit: (a) the `sole-writer + forbidden_paths byte-unchanged` sc
 - **#150** — I91 multi-line shell-string / JS-template-literal tokenization residual in `grep-code-only.sh`; `wt-i91-parser` verifier-behavior slice at Wave-3 planning.
 - **D2-CODEX-RP4-002** — visible combining-mark splice; accepted should-fix (unbounded visible-obfuscation class), tracked follow-up.
 - **C1 raw-`sqlite3.connect` bypass** — documented deferred hardening; spine off-limits until C3; any clean non-spine mitigation routes through the Meta Orchestrator (#125 guard).
-- **Wave 3 unblocked** — RP-3 (needs RP-2 merged) and C3 (needs RP-4 run-state hygiene merged) prerequisites are now met.
+- **#153** — the G1 at-rest exemption is hooked into `verify-family-dispatch`'s committed-artifact re-scan but **NOT** into `verify-lifecycle --mode strict-p3`'s re-scan sites, so the historical wave1-RP4 receipts still fail through the lifecycle path (~62 route-redaction violations). G1 grandfathering is therefore **incomplete on the lifecycle path**; the fix is to hook the exemption into the lifecycle re-scan. NOT Wave-2 scope.
+- **Adopter-registry governance (open question)** — the closed-set drift-pin hard-pins **9 framework-repo paths**; there is no path for a downstream **adopter** to grandfather *their own* historical receipts under the same doctrine. If the shared-scanner-hardening pattern generalizes, adopters need a per-repo exemption registry (or a documented convention) rather than a framework-repo-only allowlist. Route to the Meta Orchestrator as a governance decision before the pattern is reused.
+- **EH-2 re-ratification (#134, OPEN)** — the `route_attestation.py` direct pins are still board-running; RP-3's B.1 entry criterion requires EH-2 ratified. Gates Wave-3 RP-3 (see next).
+- **Wave 3 — Wave-2-owed prerequisites met, but not fully unblocked.** RP-2 merged (RP-3's data dependency) and RP-4 run-state hygiene merged (C3's dependency). **RP-3's B.1 is ADDITIONALLY gated on EH-2 re-ratification (#134), which is NOT yet ratified** (board still running). So: C3's Wave-2-owed prerequisite is met; RP-3 is Wave-2-unblocked but EH-2-gated. Do not read "Wave 3 unblocked" as unconditional.
 
 ## Q-decisions and deviations ratified this wave (for the record)
 

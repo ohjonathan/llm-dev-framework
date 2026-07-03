@@ -1797,7 +1797,7 @@ adoption (express the lifecycle as a workflow definition; no engine embedded). A
 invariants are preserved verbatim (strict-P3 unchanged; `family` the sole cardinality
 axis; capability scores never promote trust).
 
-**Status (2026-07-03 — Wave 2 merged; Wave 3 unblocked).** Wave 0's five
+**Status (2026-07-03 — Wave 2 merged; Wave 3 Wave-2-unblocked but RP-3 still EH-2-gated).** Wave 0's five
 state contracts are **board-certified**: the originally-codex-only W0-L1/L4/L2 boards
 were re-adjudicated as a real ≥3-family board (codex + gemini-via-AGY + attested-GLM,
 author excluded) on 2026-06-27 (PR #120); W0-L3 was Concur 3/3 at freeze. **Wave 1
@@ -1807,17 +1807,23 @@ capability binding, RP-4 profile-hygiene, and point-fixes #90/#91/#92 + RP-1b + 
 design-only #66 RFC. **Wave 2** (capability cache write-path + hygiene) **merged to `main`
 2026-07-03**: RP-2 cache write-path (#144 `bff842f7`), RP-4 cache/run-state hygiene (#145
 `32dd94eb`), I94 handoff template (#146 `0c40e0c0`), tracker (#147 `79701bb4`) — both strict
-slices strict-P3 certified (codex + gemini-via-AGY + attested-GLM, author excluded), T1 on a
+slices strict-P3 certified (machine status `strict_p3_review_complete`; codex + gemini-via-AGY
++ attested-GLM, author excluded), T1 on a
 B.1-ratified content-addressed file store (`.llm-dev/capability-cache/`, not the C1 SQLite
 store; `capability_record_ref` stays advisory). A Meta-adjudicated merge-gating defect (a
 shared-scanner hardening un-grandfathering committed historical receipts) was fixed in-slice
 with a hash-pinned **at-rest-only** redaction exemption + closed-set drift-pin (§8/§11
-restored, no historical receipt modified). Runbook:
+restored **through `verify-family-dispatch`'s committed-artifact re-scan**, no historical
+receipt modified; hooking the exemption into `verify-lifecycle --mode strict-p3`'s re-scan —
+where the historical wave1-RP4 receipts still fail — is follow-up **#153**). Runbook:
 [`docs/v2/orchestrator-prompts/wave-2-cache-hygiene.md`](docs/v2/orchestrator-prompts/wave-2-cache-hygiene.md);
 closure report [`docs/v2/handoffs/2026-07-03_wave-2-closure-report.md`](docs/v2/handoffs/2026-07-03_wave-2-closure-report.md);
 retro [`docs/v2/retros/v2-wave-2-retrospective.md`](docs/v2/retros/v2-wave-2-retrospective.md).
-**Wave 3** (RP-3 route-resolution FSM + C3 state) is now unblocked — RP-3 needs RP-2 merged;
-C3 needs RP-4 run-state hygiene merged.
+**Wave 3** (RP-3 route-resolution FSM + C3 state): the **Wave-2-owed** prerequisites are met —
+RP-2 merged (RP-3's data dependency) and RP-4 run-state hygiene merged (C3's dependency). But
+**RP-3's B.1 is ADDITIONALLY gated on EH-2 re-ratification (#134), which is NOT yet ratified**
+(the `route_attestation.py` direct-pins board is still running), so Wave 3 is Wave-2-unblocked,
+not unconditionally unblocked.
 A post-Wave-1 pressure test produced
 [`docs/v2/v2-addendum-1-post-wave-1.md`](docs/v2/v2-addendum-1-post-wave-1.md)
 (amendment-by-addendum convention; Q8 resolved, Q6/Q9/Q10 assigned; execution-risk
