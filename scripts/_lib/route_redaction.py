@@ -1041,6 +1041,16 @@ def scan_text_for_secrets(text, label, context_key=None, suppress_high_entropy=F
             if _entropy(token) >= threshold:
                 problems.append(f"secret-redaction: unredacted high-entropy token in {label}")
                 break
+    # RP-4 (Wave 2) Board-A/D residual: a secret-bearing comment-key literal —
+    # `#api_key: <literal>` (no-space comment-key) or its zero-width-obfuscated
+    # sibling — whose value is too short / low-entropy to trip the shape or
+    # high-entropy passes above. Reusing the shared KV-literal scan here means the
+    # run-state (run_state_store Gate-3 serialized scan) and capability-cache
+    # hygiene paths catch this residual, not only the route-profile scan. Additive:
+    # env-refs, redaction markers and non-secret look-alike keys stay clean.
+    problems.extend(
+        _scan_secret_key_literals(text, label, diagnostic="unredacted")
+    )
     return problems
 
 
@@ -1540,6 +1550,65 @@ def _profile_value_is_credential_ref(value):
     return PROFILE_ENV_REF_RE.match(stripped) is not None
 
 
+def _scan_secret_key_literals(text, label, diagnostic):
+    """Flag a secret-bearing ``key: <raw-literal>`` pair in arbitrary text.
+
+    RP-4 (Wave 2): shared per-line KV-literal scan, extracted from the profile
+    Pass-1 loop so the SAME comment-key / secret-key-literal detection covers both
+    route-PROFILE text AND the run-state / capability-cache serialized-bytes scan
+    (``scan_text_for_secrets``). This is what catches the ``#api_key: <literal>``
+    no-space comment-key residual and its zero-width-obfuscated sibling even when
+    the literal value is too short / low-entropy to trip the shape/high-entropy
+    scanners on its own — the exact Board-A run-state residual RP-4 must block.
+
+    It reuses the frozen profile machinery unchanged: the ``PROFILE_KV_RE`` scan
+    (whose leading boundary now includes ``#`` for the no-space comment-key), the
+    zero-width strip, the scan-all-pairs line loop, the flow-mapping scalar trim,
+    the inline-comment trim, ``_is_profile_secret_key`` (which folds
+    ``-``/``.``/zero-width and case), and the env-ref / redaction-marker allowance.
+    So a legitimate ``api_key: {env:NAME}`` / ``api_key: <redacted:secret>`` /
+    non-secret look-alike key (``cache_key``/``public_key``/``routing_key``) never
+    false-positives, while a raw literal after a secret-bearing key fails closed.
+    Additive: it only ADDS findings the shape/URL/entropy passes miss; it never
+    suppresses an existing finding.
+
+    ``diagnostic`` selects the message prefix so a run-state/cache finding reads in
+    the caller's terms rather than "route-profile".
+    """
+    problems = []
+    if not isinstance(text, str) or not text:
+        return problems
+    for lineno, raw_line in enumerate(text.splitlines(), start=1):
+        line = _strip_zero_width(raw_line.rstrip("\n"))
+        pos = 0
+        line_len = len(line)
+        while pos <= line_len:
+            match = PROFILE_KV_RE.search(line, pos)
+            if not match:
+                break
+            quoted = match.group(_PROFILE_KV_QUOTED_KEY_GROUP)
+            key = quoted or match.group(_PROFILE_KV_BARE_KEY_GROUP)
+            value = match.group(_PROFILE_KV_VALUE_GROUP)
+            if quoted is not None:
+                key_end = match.end(_PROFILE_KV_QUOTED_KEY_GROUP)
+            else:
+                key_end = match.end(_PROFILE_KV_BARE_KEY_GROUP)
+            pos = max(key_end, match.start() + 1)
+            value = _profile_flow_scalar(value)
+            comment = re.search(r"\s+#", value)
+            if comment:
+                value = value[: comment.start()]
+            if _is_profile_secret_key(key) and not _profile_value_is_credential_ref(value):
+                stripped_value = value.strip().strip("'\"")
+                if stripped_value and not is_redaction_marker(stripped_value):
+                    problems.append(
+                        f"secret-redaction: {diagnostic} secret-bearing key {key!r} "
+                        f"carries a raw literal value (line {lineno}) in {label}; "
+                        "use an env-ref ({env:NAME}) or secret-store reference"
+                    )
+    return problems
+
+
 def scan_route_profile(routes_yaml_text, label="route profile", mode="strict"):
     """RP-4: flag raw secrets / secret-bearing endpoints in route-PROFILE text.
 
@@ -1600,53 +1669,16 @@ def scan_route_profile(routes_yaml_text, label="route profile", mode="strict"):
     # `{env:NAME}`) never false-positive. A secret-key token that is NOT preceded by
     # a match boundary (e.g. `…#api_key` glued to a URL with no separating space) is
     # not re-parsed as a key, so legitimate secret-store refs stay clean.
-    for lineno, raw_line in enumerate(routes_yaml_text.splitlines(), start=1):
-        # RP-4 (Wave 2): de-obfuscate zero-width / invisible-format smuggling on
-        # the key side BEFORE the per-line KV scan so a secret-bearing key split by
-        # an invisible character (`api​key: <literal>`) normalizes to its visible
-        # form (`api_key`) and is flagged exactly like the un-obfuscated key.
-        # Stripping only removes invisible code points, so a legitimate key/value is
-        # untouched; Pass 2 additionally re-scans the raw text via
-        # scan_text_for_secrets (which strips too) for shape/URL/high-entropy hits.
-        line = _strip_zero_width(raw_line.rstrip("\n"))
-        pos = 0
-        line_len = len(line)
-        while pos <= line_len:
-            match = PROFILE_KV_RE.search(line, pos)
-            if not match:
-                break
-            quoted = match.group(_PROFILE_KV_QUOTED_KEY_GROUP)
-            key = quoted or match.group(_PROFILE_KV_BARE_KEY_GROUP)
-            value = match.group(_PROFILE_KV_VALUE_GROUP)
-            # Advance the scan cursor to just past THIS pair's key (never past its
-            # value) so a shadowed `key:value` inside the value is re-examined next
-            # iteration. Guard with +1 so a zero-width / boundary match always makes
-            # forward progress and the loop terminates.
-            if quoted is not None:
-                key_end = match.end(_PROFILE_KV_QUOTED_KEY_GROUP)
-            else:
-                key_end = match.end(_PROFILE_KV_BARE_KEY_GROUP)
-            pos = max(key_end, match.start() + 1)
-            # When this pair sits inside a YAML flow mapping, the captured value
-            # drags in the flow tail (closing `}`/`]` and sibling pairs after `,`).
-            # Trim to this pair's own scalar so a flow-mapping env-ref is recognized
-            # as a credential ref (no false positive) while a raw flow literal still
-            # reads as a raw literal. No-op for plain to-EOL values.
-            value = _profile_flow_scalar(value)
-            # Trim a trailing inline YAML comment from the value when it is clearly a
-            # comment (space + '#'); keep '#' that is part of a token (e.g. URL
-            # fragment / secret-store ref) so we never under-scan.
-            comment = re.search(r"\s+#", value)
-            if comment:
-                value = value[: comment.start()]
-            if _is_profile_secret_key(key) and not _profile_value_is_credential_ref(value):
-                stripped_value = value.strip().strip("'\"")
-                if stripped_value and not is_redaction_marker(stripped_value):
-                    problems.append(
-                        f"secret-redaction: route-profile secret-bearing key {key!r} "
-                        f"carries a raw literal value (line {lineno}) in {label}; "
-                        "use an env-ref ({env:NAME}) or secret-store reference"
-                    )
+    # De-obfuscation (zero-width strip), the scan-all-pairs line loop, the flow /
+    # inline-comment trims, and the secret-key / env-ref gating all live in the
+    # shared _scan_secret_key_literals helper (RP-4 Wave 2), so route-profile and
+    # the run-state/cache serialized scan use ONE source of truth for the
+    # comment-key / secret-key-literal residual. Frozen semantics are preserved:
+    # the value capture is still to-EOL, extra pairs are re-scanned from just past
+    # each key, and non-secret / env-ref / redaction-marker values stay clean.
+    problems.extend(
+        _scan_secret_key_literals(routes_yaml_text, label, diagnostic="route-profile")
+    )
 
     # Pass 2: the general shape/URL/high-entropy scan over the whole profile text.
     # This is the sole-writer #108 scanner — it already exempts repo-relative
