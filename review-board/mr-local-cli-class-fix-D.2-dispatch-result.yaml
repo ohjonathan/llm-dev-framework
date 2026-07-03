@@ -190,7 +190,7 @@ results:
   gemini_via_agy_substrate: true
   agy_dispatch_fatal_class: rate-limit
 - dispatch_id: mr-local-cli-class-fix-D.2-codex-adversarial
-  capture_id: mr-local-cli-class-fix-D.2-codex-adversarial.r1.c20260703T010950Z.36476.f308a1e326d4197e2ab4fdfbc6f33134
+  capture_id: mr-local-cli-class-fix-D.2-codex-adversarial.r1.c20260703T011407Z.37534.5a92f5ce8c76e277b344fabf3158ca68
   round: 1
   family: codex
   actual_executed_family: codex
@@ -216,22 +216,22 @@ results:
   - workspace-write
   - --skip-git-repo-check
   - '-'
-  prompt_path: review-board/.prompts/mr-local-cli-class-fix-D.2-codex-adversarial.r1.c20260703T010950Z.36476.f308a1e326d4197e2ab4fdfbc6f33134.md
-  prompt_sha256: sha256:419748f3b00a551b7dd47d75a7e644df1b8ae5a1bd85b5b413fec2a94699bacd
-  stdin_path: review-board/.prompts/mr-local-cli-class-fix-D.2-codex-adversarial.r1.c20260703T010950Z.36476.f308a1e326d4197e2ab4fdfbc6f33134.md
-  stdin_sha256: sha256:419748f3b00a551b7dd47d75a7e644df1b8ae5a1bd85b5b413fec2a94699bacd
+  prompt_path: review-board/.prompts/mr-local-cli-class-fix-D.2-codex-adversarial.r1.c20260703T011407Z.37534.5a92f5ce8c76e277b344fabf3158ca68.md
+  prompt_sha256: sha256:31aab489d4c2569394756efe0614cdc338f6bd949e3348ae3edc01032d3f390d
+  stdin_path: review-board/.prompts/mr-local-cli-class-fix-D.2-codex-adversarial.r1.c20260703T011407Z.37534.5a92f5ce8c76e277b344fabf3158ca68.md
+  stdin_sha256: sha256:31aab489d4c2569394756efe0614cdc338f6bd949e3348ae3edc01032d3f390d
   exit_code: 0
-  started_at: '2026-07-03T01:09:50Z'
-  ended_at: '2026-07-03T01:12:22Z'
-  raw_output_path: review-board/.raw/mr-local-cli-class-fix-D.2-codex-adversarial.r1.c20260703T010950Z.36476.f308a1e326d4197e2ab4fdfbc6f33134.raw.txt
-  raw_output_hash: sha256:afbbb0a7e0de441e2f09f4370adc7f5436d021a541f2164bcd2081e9dac67eb0
-  stderr_path: review-board/.raw/mr-local-cli-class-fix-D.2-codex-adversarial.r1.c20260703T010950Z.36476.f308a1e326d4197e2ab4fdfbc6f33134.stderr.txt
-  stderr_hash: sha256:2c8da0e63589e6f9281286af412b7c305c62ef12e64e0de63dcb9dd519d56dee
+  started_at: '2026-07-03T01:14:08Z'
+  ended_at: '2026-07-03T01:18:30Z'
+  raw_output_path: review-board/.raw/mr-local-cli-class-fix-D.2-codex-adversarial.r1.c20260703T011407Z.37534.5a92f5ce8c76e277b344fabf3158ca68.raw.txt
+  raw_output_hash: sha256:1a97b99552cd8d27e559f522aeb3e9ba908c78590057d1150da01b17f995447a
+  stderr_path: review-board/.raw/mr-local-cli-class-fix-D.2-codex-adversarial.r1.c20260703T011407Z.37534.5a92f5ce8c76e277b344fabf3158ca68.stderr.txt
+  stderr_hash: sha256:42b7f1be5aeb4c08ce3efaaa8c477cc0b2c46d2f794dc2f6c480a6b9ff3ed38c
   evidence_cap: direct-run
   evidence_labels_used: []
   evidence_cap_violations: 0
   artifact_path: review-board/mr-local-cli-class-fix-D.2-codex-adversarial.md
-  artifact_sha256: sha256:afbbb0a7e0de441e2f09f4370adc7f5436d021a541f2164bcd2081e9dac67eb0
+  artifact_sha256: sha256:1a97b99552cd8d27e559f522aeb3e9ba908c78590057d1150da01b17f995447a
   status: completed
   dispatch_method: external-cli
   test_mode: false
@@ -243,26 +243,24 @@ results:
     mode: primary
     model_requested: ''
     exit_code: 0
-    started_at: '2026-07-03T01:09:50Z'
-    ended_at: '2026-07-03T01:12:22Z'
+    started_at: '2026-07-03T01:14:08Z'
+    ended_at: '2026-07-03T01:18:30Z'
     detected_429: false
-    stderr_tail_200: 'erver-5xx`.
-
-
-      Checks run: `bash -n` on both shell scripts, `py_compile` for both Python examples,
-      `git diff --check`, targeted classifier repros, and malformed-catalog-base repros.
+    stderr_tail_200: '02 uses `qwen3.5-397b`, `bash -n` passes for both shell scripts,
+      `git diff --check` passes. The full fixture run hit the documented `.claude/worktrees`
+      rc=65 containment failure.
 
       tokens used
 
-      126,673'
+      101,585'
     stdout_substantive: true
   fallback_reason: none
   wrapper_429_classification: none
   artifact_source: raw_transcript_promoted
   artifact_write_conflict: false
   artifact_prewrite_sha256: null
-  raw_transcript_sha256: sha256:afbbb0a7e0de441e2f09f4370adc7f5436d021a541f2164bcd2081e9dac67eb0
-  promoted_artifact_sha256: sha256:afbbb0a7e0de441e2f09f4370adc7f5436d021a541f2164bcd2081e9dac67eb0
+  raw_transcript_sha256: sha256:1a97b99552cd8d27e559f522aeb3e9ba908c78590057d1150da01b17f995447a
+  promoted_artifact_sha256: sha256:1a97b99552cd8d27e559f522aeb3e9ba908c78590057d1150da01b17f995447a
   recovery_caveat: 'raw_transcript_promoted: artifact present but failed prior checks'
   intent_model_restrictions:
     family: codex

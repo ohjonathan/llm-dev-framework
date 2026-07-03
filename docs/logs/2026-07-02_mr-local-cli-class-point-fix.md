@@ -37,13 +37,14 @@ verify-all on an advisory-only leg; (2) a corrupt local opencode data dir was cl
   (unreachable/garbage → dispatch normally) and absence only ever SKIPs an advisory leg; the
   attested leg never consults it.
 - **`local-cli-error` classifies on STRONG process-local markers only** (final state after the
-  board's tightening rounds: bun:sqlite, databaseMigrations/localMigrations), checked BEFORE every HTTP-status pattern: the reproduced failure
+  board's tightening rounds: bun:sqlite plus the camelCase databaseMigrations/localMigrations
+  exit-code enum names), checked BEFORE every HTTP-status pattern: the reproduced failure
   carries "Unexpected server error" from the LOCAL opencode server plus stack offsets that can
-  collide with numeric 4xx/5xx patterns. Bare SQL phrases and even a standalone SQLiteError class
-  name and generic migration prose stay with their upstream classes (they can appear in genuine
-  upstream error bodies), and a
-  bare "Unexpected server error" without a local marker intentionally stays `server-5xx`
-  (ambiguous wrapper shape). Added in lockstep to the wrapper classifier + shell allowlist,
+  collide with numeric 4xx/5xx patterns. Bare SQL phrases, a standalone SQLiteError class name,
+  and generic migration prose all stay with their upstream classes (each can appear in a genuine
+  upstream error body), and a bare "Unexpected server error" without a local marker intentionally
+  stays `server-5xx` (ambiguous wrapper shape). Added in lockstep to the wrapper classifier +
+  shell allowlist,
   verifier `OPENCODE_FAILURE_CLASSES`, the probe (with a fresh-XDG_DATA_HOME hint on the attested
   leg), three fixture stub matrices (the local stub carries the 5xx-looking wording AND a
   bun:sqlite frame to pin precedence; three negative controls pin SQL-ish upstream 500 bodies as
@@ -175,7 +176,31 @@ Fix round 7 (D2-CX-008): the phrase is dropped — the local set converges to ex
 control pins an upstream 500 with migration prose as server-5xx. Re-validated on the captured
 dump (still local-cli-error) and all upstream controls.
 
-- codex adversarial (final): (verdict pending)
+Round 8 (on the D2-CX-008 fix commit) — FINAL:
+
+- codex adversarial: **Request changes** — confirmed D2-CX-008 landed (upstream migration prose
+  now server-5xx), then raised D2-CX-009: an upstream 500 body could theoretically leak
+  `bun:sqlite` stack text (a provider/proxy implemented with Bun) and preempt server-5xx.
+
+**D2-CX-009 orchestrator adjudication: documented-limitation, operator sign-off requested (not
+fixed).** Rationale: (1) the finding indicts the text-marker heuristic itself, not a fixable
+defect within it — by the same argument an upstream could leak the camelCase enum names, and
+every OTHER class in this taxonomy (auth/404/429/5xx) matches the same combined text with the
+same theoretical leak-through; (2) the suggested stream-limiting is unsound on the real capture
+(local content appears on BOTH streams: the sqlite dump on stdout, the UnknownError wrapper on
+stderr); (3) impact is a diagnostic label on an ALREADY-FAILED dispatch — gating is identical in
+both classifications (advisory → WARN either way, attested → FAIL either way; only the hint text
+differs); (4) likelihood is far-fetched for an openai-compatible provider whose error bodies are
+JSON error shapes; (5) eight prior findings (D2-CX-001..008) were all accepted and fixed —
+this is the non-converging adversarial tail the Wave-1 boards documented ("do not chase to
+zero; the consolidator adjudicates the diminishing tail as should-fix + documented-limitation
+with operator sign-off"). The codex round-8 artifact is committed as the standing record.
+
+Final board state: gemini alignment Approve + glm peer (attested) Approve on the final code;
+codex adversarial Request-changes with the single D2-CX-009 residual adjudicated above;
+`verify-family-dispatch.sh --require-complete` passes on the intent/result (3/3 completed:
+codex raw capture, gemini raw_stdout, glm raw_transcript_promoted + attested-third-party +
+live_probe sidecar).
 
 ## Operational learnings
 
