@@ -102,7 +102,10 @@ def fetch_catalog_model_ids() -> set[str] | None:
     The catalog is DYNAMIC — observed 2026-07-02 returning a transient
     partial listing between two full listings moments apart. Absence from
     the catalog is therefore only ever used to SKIP an advisory leg,
-    never to fail one, and the attested leg does not consult it."""
+    never to fail one, and the attested leg does not consult it. Fetched
+    fresh PER advisory leg (PR #141 review obs 3): a snapshot shared
+    across legs could go stale mid-run, and attested-only runs skip the
+    network call entirely."""
     base = os.environ.get("NEURALWATT_BASE_URL", "").rstrip("/")
     if not base:
         return None
@@ -135,7 +138,7 @@ def fetch_catalog_model_ids() -> set[str] | None:
     return ids or None
 
 
-def run_probe(family: str, model_id: str, catalog: set[str] | None) -> str:
+def run_probe(family: str, model_id: str) -> str:
     """Run one live GLM/Qwen Neuralwatt/OpenCode dispatch. Returns "pass"
     on a clean completed+verified receipt (including an F38-promoted
     sibling file) and "fail" on any framework-side contract violation.
@@ -158,12 +161,14 @@ def run_probe(family: str, model_id: str, catalog: set[str] | None) -> str:
     model_ref = f"neuralwatt/{model_id}"
     s6a_attested = is_s6a_attested(family, model_id)
     advisory = not s6a_attested
-    if advisory and catalog is not None and model_id not in catalog:
-        print(
-            f"  SKIP neuralwatt-opencode-live-probe[{family}]: advisory model "
-            f"{model_id} is not in the NeuralWatt /models catalog"
-        )
-        return "advisory-skip"
+    if advisory:
+        catalog = fetch_catalog_model_ids()
+        if catalog is not None and model_id not in catalog:
+            print(
+                f"  SKIP neuralwatt-opencode-live-probe[{family}]: advisory model "
+                f"{model_id} is not in the NeuralWatt /models catalog"
+            )
+            return "advisory-skip"
     with tempfile.TemporaryDirectory(prefix="nw-opencode-live-") as td:
         adopter = Path(td)
         rb = adopter / "review-board"
@@ -424,10 +429,9 @@ def main() -> int:
     if families is None:
         return 1
 
-    catalog = fetch_catalog_model_ids()
     statuses: dict[str, str] = {}
     for family in families:
-        status = run_probe(family, model_id_for(family), catalog)
+        status = run_probe(family, model_id_for(family))
         statuses[family] = status
         if status == "fail":
             return 1

@@ -202,6 +202,20 @@ codex adversarial Request-changes with the single D2-CX-009 residual adjudicated
 codex raw capture, gemini raw_stdout, glm raw_transcript_promoted + attested-third-party +
 live_probe sidecar).
 
+## PR #141 review follow-ups (independent GLM-5.2 review: Approve, 3 non-blocking minors)
+
+- Obs 1 (failed attested receipts skip the verifier — diagnostic gap): **declined with
+  rationale.** The verifier's output on any non-advisory failed receipt always contains the
+  result-status violation, so surfacing it as supplementary diagnostics would print a
+  misleading violation on every legitimate provider failure, and filtering specific violations
+  out of its stderr is brittle. The gap is diagnostic-only on a path that is already fatal.
+- Obs 2 (D2-CX-009 residual): reviewer concurs with the documented-limitation adjudication —
+  no action.
+- Obs 3 (single-fetch catalog shared across legs could go stale): **fixed** — the catalog is
+  now fetched fresh PER advisory leg (same request count in the default run, which has exactly
+  one advisory leg; attested-only runs skip the network call entirely). Re-validated live:
+  full probe PASS (glm attested + S6a sidecar, qwen advisory completed + verified).
+
 ## Operational learnings
 
 - **Dispatching from a `.claude/worktrees/` checkout requires `--adopter-root <worktree-root>`:**
