@@ -1,0 +1,66 @@
+manifest_version: "1.14.0"
+authoring_session_family: claude-fable
+meta_orchestrator_family: claude-fable
+deliverable_author_family: claude-fable
+artifact_root: review-board
+strict_p3_claim: true
+review_board_classification:
+  mode: i143_attestation_sha_binding_b1_design_review
+  strict_p3_capable_evidence: true
+  strict_p3_certified: false
+  merge_authority: recommendation_only
+  rationale: "B.1 design review for the issue-143 SHA-shape binding fix; author family anthropic excluded."
+dispatches:
+- dispatch_id: i143-sha-binding-B.1-codex-adversarial
+  family: codex
+  role: adversarial
+  review_mode: spec-review
+  expected_provider: codex
+  expected_cli: codex
+  expected_model: auto
+  expected_artifact: review-board/i143-sha-binding-B.1-codex-adversarial.md
+  prompt_path: review-board/.prompts/i143-sha-binding-B.1-codex-adversarial.prompt.md
+  evidence_cap: direct-run
+  dispatch_method: external-cli
+  fallback_models: []
+  scope: "i143 B.1 adversarial design review: does SHA-shape enforcement on the same-capture hash bindings tighten the attestation wall without relaxing any acceptance?"
+  status: pending
+- dispatch_id: i143-sha-binding-B.1-gemini-alignment
+  family: gemini
+  role: alignment
+  review_mode: spec-review
+  expected_provider: gemini
+  expected_cli: agy
+  expected_model: auto
+  expected_artifact: review-board/i143-sha-binding-B.1-gemini-alignment.md
+  prompt_path: review-board/.prompts/i143-sha-binding-B.1-gemini-alignment.prompt.md
+  evidence_cap: static-inspection
+  dispatch_method: external-cli
+  fallback_models: []
+  scope: "i143 B.1 alignment review: does the binding-shape fix design align with the v2 proposal preserved invariants and the module contract?"
+  status: pending
+- dispatch_id: i143-sha-binding-B.1-glm-peer
+  family: glm
+  role: peer
+  review_mode: spec-review
+  expected_provider: glm
+  expected_cli: opencode
+  expected_model: glm-5.2
+  expected_artifact: review-board/i143-sha-binding-B.1-glm-peer.md
+  prompt_path: review-board/.prompts/i143-sha-binding-B.1-glm-peer.prompt.md
+  evidence_cap: direct-run
+  dispatch_method: external-cli
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  opencode_provider_id: neuralwatt
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  endpoint_origin_label: neuralwatt
+  evidence_trust_tier: attested-third-party
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  advisory_only: false
+  fallback_models: []
+  scope: "i143 B.1 peer review: design quality and completeness of the SHA-shape binding fix under attested GLM."
+  status: pending
+deliverable_id: i143-sha-binding

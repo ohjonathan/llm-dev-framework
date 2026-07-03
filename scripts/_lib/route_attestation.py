@@ -98,6 +98,19 @@ def _same_hash(a, b):
     return aa.removeprefix("sha256:") == bb.removeprefix("sha256:")
 
 
+def _sha_shaped(value):
+    """True iff ``value`` is a str already in sha256:<64-hex> shape.
+
+    Type-strict on purpose: the raw value is matched without ``_text``
+    coercion or whitespace stripping, so a non-str (e.g. a YAML scalar
+    PyYAML parsed as an int) or a value that only becomes hash-shaped
+    after normalization fails closed. ``fullmatch`` (not ``match``) is
+    required so ``SHA_RE``'s trailing ``$`` cannot accept a value with a
+    trailing newline (e.g. ``<64-hex>\\n``), which ``match`` would allow.
+    """
+    return isinstance(value, str) and bool(SHA_RE.fullmatch(value))
+
+
 def _profile(profile_id):
     return profiles_by_id().get(_text(profile_id))
 
@@ -278,9 +291,20 @@ def validate_attestation_record(record):
             "prompt_sha256": _text(record.get("prompt_sha256")),
             "artifact_sha256": _record_artifact_sha(record),
         }
+        # Raw (pre-normalization) record-side hash values so shape
+        # enforcement rejects non-str YAML coercions, not just the
+        # stringified form.
+        raw_record_hash = {
+            "prompt_sha256": record.get("prompt_sha256"),
+            "artifact_sha256": record.get("artifact_sha256") or record.get("output_artifact_sha256"),
+        }
         for key, expected in bindings.items():
             actual = _text(live_probe.get(key))
             if key in {"prompt_sha256", "artifact_sha256"}:
+                if not _sha_shaped(raw_record_hash[key]):
+                    problems.append(f"route-attestation: {key} must be sha256:<64-hex>")
+                if not _sha_shaped(live_probe.get(key)):
+                    problems.append(f"route-attestation: live_probe.{key} must be sha256:<64-hex>")
                 if not _same_hash(actual, expected):
                     problems.append(f"route-attestation: live_probe.{key} does not bind this capture")
             elif actual != expected:
@@ -288,6 +312,8 @@ def validate_attestation_record(record):
             if isinstance(sidecar, dict):
                 sidecar_actual = _text(sidecar.get(key))
                 if key in {"prompt_sha256", "artifact_sha256"}:
+                    if not _sha_shaped(sidecar.get(key)):
+                        problems.append(f"route-attestation: live_probe sidecar {key} must be sha256:<64-hex>")
                     if not _same_hash(sidecar_actual, expected):
                         problems.append(f"route-attestation: live_probe sidecar {key} does not bind this capture")
                 elif sidecar_actual != expected:
