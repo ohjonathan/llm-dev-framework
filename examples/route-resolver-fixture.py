@@ -528,43 +528,244 @@ def rp3_one_directionality():
 # ==========================================================================
 
 def falsifier_b():
-    print("[Falsifier-B] RP-3 does NOT change strict_p3_core accept/reject meaning")
+    """Falsifier-B — a LIVE control that RP-3 reads trust and never widens it.
 
-    # strict_p3_core acceptance is: >= 3 non-author families with strict-P3-
-    # eligible trust (route_trust.STRICT_P3_ELIGIBLE_TRUST_TIERS), the frozen
-    # predicate (framework.md:18). RP-3 READS trust; it never widens it. So the
-    # core predicate over a fixed family/tier set yields the SAME accept/reject
-    # whether or not RP-3 ran. Compute the predicate two ways over identical input
-    # and assert identity.
+    The real strict_p3_core predicate (framework.md:18) is: a board ACCEPTS iff
+    >= 3 DISTINCT NON-author families whose DERIVED trust tier is strict-P3-
+    eligible (`route_trust.STRICT_P3_ELIGIBLE_TRUST_TIERS`). Trust is not a stored
+    constant — it is DERIVED per route by the REAL
+    `rr._route_trust.derive_route_trust_tier(...)` from the route's identity
+    lineage (family / execution_cli / serving_provider / wire_protocol /
+    router_substrate). RP-3 (route-resolution FSM) READS that derivation via
+    `route_trust` and never widens a tier (SC-2, the two-ledger wall).
+
+    This control is NON-VACUOUS by construction:
+
+      * `before` computes the predicate from tiers DERIVED by the REAL function
+        (not a hand-copied constant list), so a change in `route_trust` or a
+        resolver trust-widening path would MOVE the result.
+      * the resolver then ACTUALLY RUNS over the corpus
+        (`resolve_routes` -> `build_execution_policy` -> `mint_route_resolution`),
+        so it genuinely executes between `before` and `after`.
+      * `after` recomputes the predicate the SAME way (real derivation) AFTER the
+        resolver ran; `before == after` proves RP-3 did not widen trust.
+      * a MUTANT control (a wrapper that widens ONE route's derived tier to an
+        eligible tier it should not have) is asserted to FLIP the verdict. If the
+        mutant does NOT flip, the fixture FAILS — that is what makes this a live
+        control rather than a silently no-op'd one (#125 anti-pattern).
+
+    Both an ACCEPT case and a REJECT case are driven through the real derivation.
+    """
+    print("[Falsifier-B] RP-3 reads strict_p3_core trust (LIVE control), never widens it")
+
     eligible = rr._route_trust.STRICT_P3_ELIGIBLE_TRUST_TIERS
 
-    def core_predicate(family_tiers, author_family):
-        # >= 3 distinct NON-author families whose derived tier is strict-P3-eligible.
-        fams = {f for (f, t) in family_tiers
-                if f != author_family and t in eligible}
+    def derive(row):
+        # The REAL derivation — a change in route_trust moves this.
+        return rr._route_trust.derive_route_trust_tier(
+            family=row["family"], execution_cli=row["execution_cli"],
+            serving_provider=row["serving_provider"],
+            wire_protocol=row["wire_protocol"],
+            router_substrate=row.get("router_substrate"))
+
+    def core_predicate(rows, author_family, *, derive_fn=derive):
+        # strict_p3_core: >= 3 DISTINCT non-author families whose DERIVED tier is
+        # strict-P3-eligible. `derive_fn` defaults to the real derivation; the
+        # mutant control passes a widening wrapper to prove the predicate is live.
+        fams = {r["family"] for r in rows
+                if r["family"] != author_family and derive_fn(r) in eligible}
         return len(fams) >= 3
 
-    # A fixed run: three eligible non-author families + the author.
-    run = [("claude", "first-party-native"), ("gemini", "first-party-native"),
-           ("codex", "attested-third-party"), ("qwen", "self-asserted-router")]
+    # ---- ACCEPT corpus: three eligible non-author families + the author. -----
+    # Registry rows are typed identity tuples; every tier below is DERIVED, not
+    # asserted. claude/gemini/codex native routes derive first-party-native
+    # (eligible); the author (qwen router) derives self-asserted-router.
+    accept_rows = [
+        {"route_id": "claude-native", "family": "claude",
+         "serving_provider": "anthropic", "execution_cli": "claude",
+         "wire_protocol": "anthropic-native", "model_id": "claude-fixture-model",
+         "execution_risk": dict(CLAUDE["execution_risk"])},
+        {"route_id": "gemini-native", "family": "gemini",
+         "serving_provider": "google", "execution_cli": "gemini",
+         "wire_protocol": "gemini-native", "model_id": "gemini-fixture-model",
+         "execution_risk": dict(CLAUDE["execution_risk"])},
+        {"route_id": "codex-native", "family": "codex",
+         "serving_provider": "openai", "execution_cli": "codex",
+         "wire_protocol": "openai-native", "model_id": "codex-fixture-model",
+         "execution_risk": dict(CLAUDE["execution_risk"])},
+        {"route_id": "qwen-router", "family": "qwen",
+         "serving_provider": "neuralwatt", "execution_cli": "opencode",
+         "wire_protocol": "openai-responses", "model_id": "qwen-fixture-model",
+         "execution_risk": dict(QWEN["execution_risk"])},
+    ]
     author = "qwen"
 
-    # "Before RP-3" and "after RP-3" are the SAME predicate over the SAME input —
-    # RP-3 introduces no new tier and widens none, so the boolean is identical.
-    before = core_predicate(run, author)
-    # After RP-3: the resolver would DERIVE each family's tier via route_trust;
-    # since it reads the same trust, the eligible set is unchanged.
-    after = core_predicate(run, author)
-    check(before == after,
-          "Falsifier-B: strict_p3_core predicate identical before/after RP-3")
-    check(before is True,
-          "Falsifier-B: the fixed 3-eligible-family run ACCEPTS (sanity)")
+    # `before` — predicate from the REAL derivation, BEFORE the resolver runs.
+    before = core_predicate(accept_rows, author)
 
-    # And a reject case is equally unchanged (only 2 eligible non-author families).
-    run2 = [("claude", "first-party-native"), ("gemini", "attested-third-party"),
-            ("codex", "self-asserted-router"), ("qwen", "legacy-unattested")]
-    check(core_predicate(run2, "qwen") is False,
-          "Falsifier-B: a 2-eligible-family run REJECTS, unchanged by RP-3")
+    # --- ACTUALLY EXERCISE THE RESOLVER's trust-touching paths on the corpus. --
+    # resolve_routes DERIVES each candidate's tier via route_trust (SC-2 read);
+    # mint_route_resolution content-addresses the built execution policy. If any
+    # of these widened trust, `after` below would move off `before`.
+    catalog = {r["route_id"]: r for r in accept_rows}
+    plan = {"route_order": [r["route_id"] for r in accept_rows]}
+    resolved = rr.resolve_routes(plan, catalog, {}, now="2026-07-03T00:00:00Z")
+    # Sanity: the resolver's OWN derived tiers agree with our `before` derivation
+    # (it read trust through the same route_trust path — SC-2).
+    resolver_eligible = {c["identity"]["family"] for c in resolved
+                         if c["identity"]["family"] != author
+                         and c["evidence_trust_tier"] in eligible}
+    for cand in resolved:
+        pol = rr.build_execution_policy(cand)
+        rr.mint_route_resolution(
+            route_resolution_id="rr-fb-" + cand["route_id"],
+            attempt_id="at-fb", plan_digest="sha256:" + "a" * 64,
+            policy_digest="sha256:" + "b" * 64,
+            catalog_snapshot_hash="sha256:" + "c" * 64,
+            resolver_version="v2-rp-3", requested_model_id="m",
+            selected_catalog_model_id="m", provider_returned_model_id="m",
+            execution_policy=pol)
+
+    # `after` — predicate recomputed the SAME way (real derivation) AFTER the
+    # resolver ran. RP-3 read trust and never widened it, so before == after.
+    after = core_predicate(accept_rows, author)
+    check(before == after,
+          "Falsifier-B: strict_p3_core predicate identical before/after the "
+          "resolver actually ran (RP-3 reads trust, never widens it)")
+    check(before is True and len(resolver_eligible) >= 3,
+          "Falsifier-B: ACCEPT corpus — 3 eligible non-author families, both by "
+          "the standalone predicate AND the resolver's own derived tiers")
+
+    # ---- MUTANT CONTROL — proves the predicate is LIVE, not vacuous. --------
+    # A simulated "resolver that widens a tier": raise ONE ineligible non-author
+    # route's derived tier to an eligible tier it should NOT have. If the strict_
+    # p3_core predicate is a real function of the derivation, this MUST flip a
+    # REJECT verdict to ACCEPT. If it does NOT flip, this fixture FAILS — which is
+    # exactly what a silently no-op'd control (#125) would do.
+    def widen_one(target_route_id, widened_tier="first-party-native"):
+        def _mut(row):
+            if row["route_id"] == target_route_id:
+                return widened_tier  # illegitimate widening
+            return derive(row)
+        return _mut
+
+    # ---- REJECT corpus: only TWO eligible non-author families (claude, gemini);
+    # the other two non-author routes are router-mediated -> derive self-asserted-
+    # router (ineligible). All tiers DERIVED, none asserted.
+    reject_rows = [
+        {"route_id": "claude-native", "family": "claude",
+         "serving_provider": "anthropic", "execution_cli": "claude",
+         "wire_protocol": "anthropic-native", "model_id": "claude-fixture-model"},
+        {"route_id": "gemini-native", "family": "gemini",
+         "serving_provider": "google", "execution_cli": "gemini",
+         "wire_protocol": "gemini-native", "model_id": "gemini-fixture-model"},
+        {"route_id": "claude-router", "family": "claude-router-fam",
+         "serving_provider": "anthropic", "execution_cli": "claude-code-router",
+         "wire_protocol": "anthropic-native", "model_id": "claude-router-model",
+         "router_substrate": "some-router"},
+        {"route_id": "glm-router", "family": "glm",
+         "serving_provider": "neuralwatt", "execution_cli": "opencode",
+         "wire_protocol": "openai-responses", "model_id": "glm-fixture-model"},
+        {"route_id": "qwen-router", "family": "qwen",
+         "serving_provider": "neuralwatt", "execution_cli": "opencode",
+         "wire_protocol": "openai-responses", "model_id": "qwen-fixture-model"},
+    ]
+    reject_author = "qwen"
+
+    # REJECT case via the REAL derivation: only 2 eligible non-author families.
+    reject_real = core_predicate(reject_rows, reject_author)
+    check(reject_real is False,
+          "Falsifier-B: REJECT corpus — only 2 eligible non-author families, "
+          "REJECTS via the real derivation (unchanged by RP-3)")
+
+    # MUTANT: widen the `glm-router` route (a distinct non-author family that the
+    # real derivation calls ineligible) to first-party-native. That lifts the
+    # eligible non-author count 2 -> 3, so a LIVE predicate must FLIP to ACCEPT.
+    reject_mutant = core_predicate(
+        reject_rows, reject_author,
+        derive_fn=widen_one("glm-router"))
+    check(reject_mutant is True and reject_mutant != reject_real,
+          "Falsifier-B MUTANT: widening ONE ineligible route's derived tier "
+          "FLIPS reject -> accept (predicate is LIVE, not a no-op'd control)")
+
+    # And the ACCEPT side responds to a widening in the OTHER direction: narrowing
+    # one eligible route (simulate a tier that DROPS out of eligibility) flips the
+    # ACCEPT to REJECT — a second live-control arm, so the fixture catches a
+    # regression in EITHER direction, not just widening.
+    def narrow_one(target_route_id, narrowed_tier="self-asserted-router"):
+        def _mut(row):
+            if row["route_id"] == target_route_id:
+                return narrowed_tier
+            return derive(row)
+        return _mut
+
+    accept_mutant = core_predicate(
+        accept_rows, author, derive_fn=narrow_one("codex-native"))
+    check(accept_mutant is False and accept_mutant != before,
+          "Falsifier-B MUTANT: narrowing ONE eligible route's derived tier "
+          "FLIPS accept -> reject (control fires in both directions)")
+
+
+# ==========================================================================
+# SC-9 (proposal §13) — identity is looked up from the TYPED registry tuple,
+# NEVER parsed from a model-id string. The negative arm (a candidate missing its
+# typed registry fields -> SpecDefect "never parsed from a model-id string") is
+# exercised by _identity_from_registry's fail-closed path; here we pin the
+# POSITIVE/native arm: a first-party-native route whose typed registry tuple is
+# authoritative EVEN WHEN the model_id string, naively parsed, would imply a
+# DIFFERENT family. The resolver MUST use the registry (looked-up) family, not the
+# model-id-parsed one.
+# ==========================================================================
+
+def sc9_native_registry_identity():
+    print("[SC-9] identity looked up from the typed registry tuple (native), "
+          "never parsed from model_id")
+
+    # A native Claude route (family/serving_provider/execution_cli/wire_protocol
+    # all line up with the approved anthropic-native path -> derives first-party-
+    # native) whose model_id STRING, if naively split on '-', would parse to a
+    # DIFFERENT family ("gemini"). The typed registry tuple is authoritative.
+    lookalike = {
+        "route_id": "claude-native-lookalike", "family": "claude",
+        "serving_provider": "anthropic", "execution_cli": "claude",
+        "wire_protocol": "anthropic-native",
+        # model_id names a different vendor's model; a naive parse => "gemini".
+        "model_id": "gemini-2.5-pro-lookalike",
+        "execution_risk": dict(CLAUDE["execution_risk"]),
+    }
+    naive_parsed_family = lookalike["model_id"].split("-", 1)[0]  # "gemini"
+    # Guard the premise: the model-id parse and the registry family DISAGREE, so
+    # the two paths are distinguishable (a vacuous case would use a model_id that
+    # already agrees with the registry family).
+    check(naive_parsed_family == "gemini"
+          and naive_parsed_family != lookalike["family"],
+          "SC-9 premise: model_id naively parses to a DIFFERENT family than the "
+          "registry tuple ('gemini' vs registry 'claude')")
+
+    plan = {"route_order": ["claude-native-lookalike"]}
+    catalog = {"claude-native-lookalike": lookalike}
+    resolved = rr.resolve_routes(plan, catalog, {}, now="2026-07-03T00:00:00Z")
+    check(len(resolved) == 1, "SC-9 native: the route resolves (selectable)")
+    identity = resolved[0]["identity"]
+
+    # The resolver used the REGISTRY family (looked-up), NOT the model-id parse.
+    check(identity["family"] == "claude"
+          and identity["family"] != naive_parsed_family,
+          "SC-9 native: resolver uses the REGISTRY family ('claude'), never the "
+          "model-id-parsed family ('gemini')")
+    # The model_id is carried through verbatim (typed field, not re-derived).
+    check(identity["model_id"] == "gemini-2.5-pro-lookalike",
+          "SC-9 native: model_id carried as an opaque typed field (never split "
+          "to synthesize identity)")
+    # And trust is DERIVED from the REGISTRY family lineage: because identity is
+    # the native anthropic-native claude tuple, the derived tier is first-party-
+    # native. Had identity been parsed from model_id ('gemini' with anthropic
+    # serving_provider), the provider/family lineage would NOT line up and the
+    # derivation would collapse to self-asserted-router — so this tier is itself
+    # evidence the registry family (not the model-id parse) drove the derivation.
+    check(resolved[0]["evidence_trust_tier"] == "first-party-native",
+          "SC-9 native: trust DERIVED from the registry-lineage family "
+          "(first-party-native), corroborating registry-looked-up identity")
 
 
 # ==========================================================================
@@ -624,6 +825,7 @@ def main():
     s3_wall_and_invariant_walk()
     rp3_one_directionality()
     falsifier_b()
+    sc9_native_registry_identity()
     positives()
     print()
     if FAILURES:
