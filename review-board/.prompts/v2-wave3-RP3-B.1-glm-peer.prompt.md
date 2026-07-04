@@ -32,3 +32,7 @@ Evaluate at the DESIGN level: does the approach faithfully realize the two froze
 Peer lens: as an engineering peer, is this design a sound, complete realization of the frozen S2 + S3 contracts and the Board-C invariants — would you approve this design approach?
 
 VERDICT SHAPE (frontmatter-first; this exact shape avoids the F35 prose-narration shape-invalid failure): Begin your output with YAML frontmatter (phase: B.1, role: peer, family: glm, deliverable_id: v2-wave3-rp3, status: completed), then a single H1 title, then a brief assessment table (one row per Board-C dimension above with an Approve/Concern note), then a `## Verdict` heading whose FIRST non-blank line is exactly one bare word — `Approve` (or `Request changes` if the design has a real blocker). Enumerate any findings as numbered items under the verdict. Use `Approve` if the design soundly realizes both frozen specs and the Board-C invariants.
+
+CRITICAL OUTPUT-FORMAT RULES (a prior attempt failed the shape gate — comply exactly):
+1. The VERY FIRST characters of your entire response MUST be the three-dash line `---` that opens the YAML frontmatter. Do NOT emit ANY narration, preamble, "I'll read...", "Let me...", or "Here is my review" text before it. Do your reading/analysis silently and emit only the final artifact.
+2. Do NOT wrap the frontmatter (or the whole artifact) in a ```yaml, ```markdown, or any other code fence. The frontmatter is delimited ONLY by the opening and closing `---` lines — no backticks anywhere around it.

@@ -1,0 +1,258 @@
+[0m
+> build · glm-5.2
+[0m
+[0m→ [0mRead scripts/_lib/route_resolver.py
+[0m
+[0m$ [0mbash scripts/verify-route-resolver.sh; echo "EXIT: $?"
+::: route-resolver-fixture.py (S2 §6 negatives + S3 walls + RP-3 + Falsifier-B) :::
+=== V2-RP-3 route-resolver fixture corpus ===
+[S2 §6] nine dispatch-failure / certifying-fallback negatives
+  PASS certifying-fallback-no-operator-decision (FAILS certification)
+  PASS certifying-fallback-decision-after-attempt (FAILS)
+  PASS <redacted:secret> (FAILS)
+  PASS certifying-fallback-plan-not-reissued (FAILS)
+  PASS <redacted:secret> (P14 FAILS)
+  PASS certifying-fallback-trust-carryover (trust re-derived, not carried)
+  PASS stale-profile-unselectable-regression (tightens ceiling, stays selectable)
+  PASS timeout-bespoke-event-regression (reuses frozen vocabulary)
+  PASS timeout policy maps to attempt_failed reason=timeout
+  PASS chain-fallback-missing-dispatch-id (writer-side spine rule FAILS closed)
+[S3] WF-2 FORBIDDEN_KEYS backstop + §11.9 invariant walk
+  PASS WF-2 FORBIDDEN_KEYS backstop names 'evidence_trust_tier'
+  PASS WF-2 FORBIDDEN_KEYS backstop names 'route_resolution'
+  PASS WF-2 FORBIDDEN_KEYS backstop names 'run_event_log'
+  PASS WF-2 FORBIDDEN_KEYS backstop names 'capability_score'
+  PASS §11.9 walk: execution_policy has exactly the five keys
+  PASS §11.9 walk: execution_policy carries NO evidence_trust_tier key
+  PASS §11.9 walk: the five execution-risk keys are NOT in FORBIDDEN_KEYS
+  PASS §11.9 walk: evidence_trust_tier IS in FORBIDDEN_KEYS (backstop)
+  PASS §11.9 walk: run-record preimage REJECTS a smuggled evidence_trust_tier
+  PASS §11.9 walk: a recommendation ceiling only TIGHTENS, never widens
+[RP-3] one-directionality (lifecycle CANNOT write route_resolutions)
+  PASS resolver exposes NO lifecycle write path (one-directional interface)
+  PASS lifecycle write into route_resolution REJECTED by the verifier (not by convention; addendum §10)
+[Falsifier-B] RP-3 does NOT change strict_p3_core accept/reject meaning
+  PASS Falsifier-B: strict_p3_core predicate identical before/after RP-3
+  PASS Falsifier-B: the fixed 3-eligible-family run ACCEPTS (sanity)
+  PASS Falsifier-B: a 2-eligible-family run REJECTS, unchanged by RP-3
+[positive] copy-step AC-CP-1..4 + §4.4 certifying-fallback release
+  PASS AC-CP-1: run record is the APPLIED (post-clamp) value
+  PASS AC-CP-2: exactly the five keys, no tier/receipt/run-state key
+  PASS AC-CP-4: route_resolution_sha256 matches the FROZEN L1 §4.1 preimage
+  PASS §4.4 certifying-fallback release OK (all three elements present)
+  PASS §4.4 HALT-first: certifying cross-boundary fallback halts
+
+route-resolver-fixture: OK (all cases fail-closed / pinned)
+::: S3 route-profile wall / clamp fixtures :::
+  PASS WF-1 evidence_trust_tier key -> structural FAIL (rc=1)
+  PASS WF-3 capability/run-state key -> structural FAIL (rc=1)
+  PASS clamp advisory route + broad privilege -> semantic FAIL (rc=1)
+  PASS clamp-scope advisory + secret-store-refs/sandbox:none -> PASS (3-of-5 gap) (rc=0)
+::: template-default (.llm-dev/routes.yaml conservative least-privilege) :::
+  PASS template-default routes.yaml validates (S3 §4.1 conservative)
+
+verify-route-resolver: OK
+EXIT: 0
+[0m
+[0m$ [0mpython3 examples/route-resolver-fixture.py; echo "EXIT: $?"
+=== V2-RP-3 route-resolver fixture corpus ===
+[S2 §6] nine dispatch-failure / certifying-fallback negatives
+  PASS certifying-fallback-no-operator-decision (FAILS certification)
+  PASS certifying-fallback-decision-after-attempt (FAILS)
+  PASS <redacted:secret> (FAILS)
+  PASS certifying-fallback-plan-not-reissued (FAILS)
+  PASS <redacted:secret> (P14 FAILS)
+  PASS certifying-fallback-trust-carryover (trust re-derived, not carried)
+  PASS stale-profile-unselectable-regression (tightens ceiling, stays selectable)
+  PASS timeout-bespoke-event-regression (reuses frozen vocabulary)
+  PASS timeout policy maps to attempt_failed reason=timeout
+  PASS chain-fallback-missing-dispatch-id (writer-side spine rule FAILS closed)
+[S3] WF-2 FORBIDDEN_KEYS backstop + §11.9 invariant walk
+  PASS WF-2 FORBIDDEN_KEYS backstop names 'evidence_trust_tier'
+  PASS WF-2 FORBIDDEN_KEYS backstop names 'route_resolution'
+  PASS WF-2 FORBIDDEN_KEYS backstop names 'run_event_log'
+  PASS WF-2 FORBIDDEN_KEYS backstop names 'capability_score'
+  PASS §11.9 walk: execution_policy has exactly the five keys
+  PASS §11.9 walk: execution_policy carries NO evidence_trust_tier key
+  PASS §11.9 walk: the five execution-risk keys are NOT in FORBIDDEN_KEYS
+  PASS §11.9 walk: evidence_trust_tier IS in FORBIDDEN_KEYS (backstop)
+  PASS §11.9 walk: run-record preimage REJECTS a smuggled evidence_trust_tier
+  PASS §11.9 walk: a recommendation ceiling only TIGHTENS, never widens
+[RP-3] one-directionality (lifecycle CANNOT write route_resolutions)
+  PASS resolver exposes NO lifecycle write path (one-directional interface)
+  PASS lifecycle write into route_resolution REJECTED by the verifier (not by convention; addendum §10)
+[Falsifier-B] RP-3 does NOT change strict_p3_core accept/reject meaning
+  PASS Falsifier-B: strict_p3_core predicate identical before/after RP-3
+  PASS Falsifier-B: the fixed 3-eligible-family run ACCEPTS (sanity)
+  PASS Falsifier-B: a 2-eligible-family run REJECTS, unchanged by RP-3
+[positive] copy-step AC-CP-1..4 + §4.4 certifying-fallback release
+  PASS AC-CP-1: run record is the APPLIED (post-clamp) value
+  PASS AC-CP-2: exactly the five keys, no tier/receipt/run-state key
+  PASS AC-CP-4: route_resolution_sha256 matches the FROZEN L1 §4.1 preimage
+  PASS §4.4 certifying-fallback release OK (all three elements present)
+  PASS §4.4 HALT-first: certifying cross-boundary fallback halts
+
+route-resolver-fixture: OK (all cases fail-closed / pinned)
+EXIT: 0
+[0m
+[0m→ [0mRead scripts/verify-route-resolver.sh
+[0m→ [0mRead examples/route-resolver-fixture.py
+[0m→ [0mRead .llm-dev/routes.yaml
+[0m→ [0mRead scripts/_lib/route_trust.py
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead scripts/_lib/run_state_store.py[90m [limit=120][0m
+[0m✱ [0mGrep "def validate_execution_risk|def scan_for_forbidden_state|FORBIDDEN_KEYS"[90m in scripts/verify-route-profile.py · 5 matches[0m
+[0m
+[0m$ [0mgrep -n "4.4\|4.5\|certifying-fallback\|three-element" <redacted:secret> | head -50
+16:dispatch-attempt **failure policy** and the **certifying-fallback approval flow**
+31:4. **The full certifying-fallback flow** — ordering, halt semantics, the fate of
+49:**Risk level.** HIGH. This spec touches the certifying-fallback flow — the single
+71:- [x] The **full certifying-fallback flow**: ordering of the three addendum §5
+122:- **v2 Addendum 1 §5** (the three required certifying-fallback elements), §3
+138:  Wave-2 cache-side ruling, the two would be incoherent. *Mitigation:* §4.5 pins
+142:- *Blocker:* the certifying-fallback flow could be mis-implemented to let
+144:  *Mitigation:* §4.4 + §11.1 restate the invariant and §6 mandates a negative
+179:| **certifying-fallback** (crosses family/provider/tier on a certifying dispatch) | `operator_decision` (§4.4) BEFORE the replacement `attempt_started` | governed by §4.4 flow |
+194:**Writer-side dispatch-chain spine rule** (SHARED normative rule — the S1 §4.4
+291:  certifying, the §4.4 certifying-fallback flow is REQUIRED before any replacement
+303:  rerun when the blockage clears (v1.8 §4.4 re-adjudication is the existing
+310:  v2 certifying-fallback flow are distinct: v1.8 records an HONEST BLOCKED
+311:  outcome (no certification claimed); the §4.4 flow is what a **certifying**
+317:### 4.4 Component: The full certifying-fallback flow
+360:   the exact inverse of the `certifying-fallback-plan-not-reissued` negative
+406:fallback (historical-receipts-never-restamped wall). The certifying-fallback flow
+436:### 4.5 Component: Resolver-side Q10 (expired / fingerprint-drifted profile)
+482:| OQ-1 | Q9: which failure policies ship FIRST? | (a) the five-policy closed set in §4.1; (b) a larger set incl. exponential-backoff retry scheduling; (c) hard-fail + certifying-fallback only | **(a)** — the §4.1 five-policy set is the smallest closed set that represents a real blocked certifying dispatch honestly. Backoff scheduling is a later refinement (advisory timing, not a state-semantics gap). | Recommended; ratify at RP-3 B.1 |
+484:| OQ-3 | Does the §4.4 "operator_decision precedes replacement attempt" ordering need to be a verifier-enforced sequence check, or a documented convention? | (a) verifier-enforced (`sequence` ordering asserted by verify-lifecycle/verify-p3); (b) documented convention only | **(a)** — the append-only monotonic `sequence` makes "before" mechanically checkable; a convention-only wall is exactly what v2 exists to eliminate. Named as an acceptance criterion (§6) and RP-3 slice obligation, NOT authored as verifier code here (docs-only). | Recommended; verifier body deferred to RP-3 slice |
+508:  replacement attempt does NOT release the certifying-fallback halt and does NOT
+510:  §4.4 element 1).
+513:- The full §4.4 flow: `attempt_failed` → `operator_decision` → re-issued plan →
+527:| `certifying-fallback-no-operator-decision` | a cross-boundary certifying fallback with NO `operator_decision` before the replacement attempt | FAILS certification — `run_event_log` visibility alone never keeps certification (§11.1) |
+528:| `certifying-fallback-decision-after-attempt` | an `operator_decision` whose `sequence` is AFTER the replacement `attempt_started.sequence` | FAILS — decision must precede the attempt (§4.4 added strictness) |
+529:| `<redacted:secret>` | an `operator_decision` recorded on a DIFFERENT `dispatch_id` than the replacement attempt's (wrong spine) — visible in the log but not on the attempt's own `dispatch_id` chain | FAILS — certification NOT retained; the decision must sit on the SAME `dispatch_id` spine as the replacement attempt (§4.4 element 1), and a decision on a different dispatch does not release the halt |
+530:| `certifying-fallback-plan-not-reissued` | operator_decision present but board plan NOT re-issued to the new family | FAILS — `verify-p3` adjudicates the planned (wrong) board |
+531:| `<redacted:secret>` | the re-issued `model_assignments` names a new cross-family route but there is NO governing operator `operator_decision` (an AI/orchestrator-authored cross-family pin) | FAILS — P14 violation; a cross-family pin is operator-owned and its authority is the `operator_decision` payload, never orchestrator authorship (§4.4 element 2, framework.md P14) |
+532:| `certifying-fallback-trust-carryover` | replacement attempt's trust NOT re-derived (carried over from the failed route) | FAILS — trust must derive from the new attempt's own lineage |
+552:**Level: HIGH** (certifying-fallback flow + a strict-P3 soundness invariant).
+556:| A certifying fallback silently retains certification without operator approval | §4.4 HALT-first + the `certifying-fallback-no-operator-decision` and `-decision-after-attempt` negative fixtures | `verify-p3` / `verify-lifecycle` over the re-issued plan; the negative fixtures in `verify-all` |
+557:| Trust from a failed route carried onto the replacement attempt | Element 3 (re-derive via `route_trust.py`) + `certifying-fallback-trust-carryover` fixture | receipt-side trust derivation is verifier-owned; fixture pins the regression |
+561:| Banked receipts re-tiered by a later fallback | §4.4 banked-receipt fate = untouched; historical-receipts-never-restamped wall | wall attestation; no restamp path exists in the two-ledger contract |
+565:§4.4 + §11.1 answer it directly — visibility is necessary, never sufficient; the
+608:Every component below is named in prose (§4.1–§4.5). External dependencies
+619:  │  §4.1 Failure-state      §4.2 Watchdog        §4.3 Died/recovered     §4.5 Resolver-side  │
+624:  │            §4.4 Certifying-fallback flow  ◄──── recommendation ceiling / selectability     │
+655:### 10.2 State machine — dispatch attempt with failure + certifying-fallback paths
+710:re-issued plan, the v1.8 terminal) is named in §4.1–§4.4; every §4 component
+727:| §4.1 | `operator_decision` (policy: certifying-fallback) | schema-field | frozen `run-state.schema.yaml` `event_type` + `operator_decision` payload |
+733:| §4.4 | element 1: `operator_decision` payload (`decided_by`,`decision`,`rationale`) | schema-field | frozen `run-state.schema.yaml` `operator_decision` object |
+734:| §4.4 | element 2: re-issued board plan (`model_assignments`) | deferred | in-place re-issue of the affected-phase board manifest's `model_assignments` (the field `verify-p3.sh` / `verify-lifecycle.sh` already read, unchanged); the cross-family route is an **operator-owned pin** (AI-orchestrator may draft; operator approval in the `operator_decision` payload owns it — P14-consistent, framework.md P14); tied to its governing `operator_decision` by the shared `dispatch_id` + `sequence` ordering (§4.4 element 2); no run-state write |
+735:| §4.4 | element 3: re-derived `evidence_trust_tier` | function | frozen `scripts/_lib/route_trust.py` (consume-only) |
+736:| §4.4 | ordering: decision `sequence` precedes replacement `attempt_started` `sequence` | test | acceptance criterion + `certifying-fallback-decision-after-attempt` fixture (§6); verifier body `(deferred)` to RP-3 slice (OQ-3) |
+737:| §4.5 | resolver-side Q10: conservative-default ceiling | deferred | RP-3 slice recommendation-ceiling logic (§9) |
+738:| §4.5 | cache-side: read-time invalidation / append-only / supersession | schema-field | FROZEN Wave-2 T1 (tracker T1 row, PR #144) — consume-only |
+740:| §4.1 | writer-side dispatch-chain spine rule (`retry_scheduled` / `fallback_selected` MUST carry `dispatch_id`+`attempt_id` when chain-participating) | test + deferred | SHARED normative rule (S1 §4.4 depends on it); writer-side check + negative fixture `chain-fallback-missing-dispatch-id` (§6); writer-side enforcement body `(deferred)` to the RP-3 slice — NOT a frozen-schema change |
+775:  slice / an L1 amendment, never this spec. §4.4 element 2 names the concrete
+778:  `sequence`) so the certifying-fallback happy path is as testable as its negative
+797:  citations (§4.4 §11.1 restatement, §8 adversarial note) cite the UNCHANGED P3 /
+[0m
+[0m→ [0mRead <redacted:secret>[90m [offset=317, limit=170][0m
+[0m→ [0mRead scripts/verify-route-profile.py[90m [offset=230, limit=80][0m
+[0m
+[0m$ [0mgrep -n "4.5\|copy-step\|AC-CP\|five key\|execution_policy" <redacted:secret> | head -40
+57:      `route_resolutions.execution_policy` blob is a RUN RECORD that is captured
+79:      `route_resolutions.execution_policy` blob is a W0 frozen home
+86:      `execution_risk` config and writes the `execution_policy` run record) — the
+88:      by this docs-only PR. **However, the copy-step is NOT left un-owned:** this
+90:      criteria in **§4.5** (assigning them to the RP-3 implementing slice), so the
+92:      byte-identity, and the copy-step acceptance criteria the RP-3 slice must
+93:      satisfy (§4.5); out of scope here = the resolver code that performs the copy.
+114:  snapshot is the frozen `route_resolutions.execution_policy` blob.
+119:- `manifest/run-state.schema.yaml` `route_resolutions.execution_policy`
+122:  contract text: `execution_policy` "is a DISTINCT axis from evidence trust …
+188:### 4.2 Component B — the run-record snapshot (`route_resolutions.execution_policy`) and the config↔record separation
+194:**Files (slice):** none — `execution_policy` is a frozen required field of
+198:**Shape.** Field-identical to `execution_risk`: the same five keys, the same
+207:- The `route_resolutions.execution_policy` blob is a **run record**: written
+209:  (L1 §4.1 preimage includes `execution_policy`), immutable thereafter.
+211:  `execution_policy` is banked, no later read consults `.llm-dev/routes.yaml`
+214:  `route_resolution` carrying its own freshly-captured `execution_policy`
+222:acceptance criteria, and the RP-3-vs-here ownership split) is specified in §4.5.
+309:### 4.5 The config→snapshot copy-step — alignment contract (this spec owns the criteria; RP-3 owns the mechanism)
+312:(Component A) into the write-once `route_resolutions.execution_policy` run record
+326:  copy so that it satisfies AC-CP-1..4 below.
+332:| AC-CP-1 | For a selected route, every key present in the resolved `execution_policy` run record equals the value of the same key in that route's `execution_risk` config **as clamped by Layer 2** — i.e. the run record reflects the *applied* (post-clamp) policy, never a value broader than the config declared. |
+333:| AC-CP-2 | The run record carries **exactly** the five execution-risk keys and no others (no `evidence_trust_tier`, no receipt/run-state key) — it is `additionalProperties: false` over the same five-key vocabulary as the config block (byte-identical enums; §8, OQ-3). |
+334:| AC-CP-3 | The copy is **one-directional and one-shot**: the config value flows into the run record at resolution time only; no read path flows a banked `execution_policy` back into `.llm-dev/routes.yaml`, and no later config edit restamps a banked record (§4.2 separation; L1 §2 attempt-terminal). |
+335:| AC-CP-4 | `execution_policy` participates in the `route_resolution_sha256` preimage exactly as L1 §4.1 already specifies; the copy adds no field to and removes no field from that preimage. |
+342:**§11.9 note.** AC-CP-2 restates the config-side wall on the run-record side: the
+494:| `workspace_access` | `routes[].execution_risk` | `route_resolutions.execution_policy` | Trust is derived by `scripts/_lib/route_trust.py` from route **lineage** (family/attestation), which does not read `execution_policy`; and the config profile cannot even carry a tier key — the schema's `additionalProperties: false` rejects it structurally (fires first), with `FORBIDDEN_KEYS` as the backstop (§4.3 Layer 3). |
+495:| `network_access` | same | same | same — no code path reads `execution_policy` into a tier; the record blob is `additionalProperties: false` with no tier key. |
+501:- `route_resolutions.execution_policy` is `additionalProperties: false` and
+511:  never `execution_policy` — this spec asserts no execution field is an input to
+586:  §4.5, not the resolver code).
+605:copy-step *mechanism* (only its alignment acceptance criteria are owned here,
+606:§4.5), or the certifying-fallback flow into this spec.
+634:                                    │  ALIGNMENT criteria owned here §4.5)
+638:                    │  route_resolutions.execution_policy {         │
+646:   execution_risk / execution_policy  --//X-->  evidence_trust_tier
+658:`FORBIDDEN_KEYS`, `execution_policy` run record) is named in prose (§4, §8).
+727:| `execution_policy` (run record) (§4.2) | same 5 fields, byte-identical enums, no tier key | schema-field | `manifest/run-state.schema.yaml` `route_resolutions … execution_policy` (frozen, L1 §4) |
+741:| Copy-step alignment contract (§4.5 AC-CP-1..4) | config→record byte-alignment, one-shot/one-directional, tier-free, preimage-stable | acceptance-criteria (owned here) + deferred impl | criteria in §4.5; MECHANISM deferred → RP-3 slice (§2, §4.5) |
+744:No enum value above lacks an anchor. Deferred items each link to §9, §6, §4.5, or
+[0m
+[0m✱ [0mGrep "def compute_route_resolution_sha256|_CANONICAL|route_resolution_sha256"[90m in scripts/_lib/run_state_store.py · 18 matches[0m
+[0m→ [0mRead scripts/_lib/run_state_store.py[90m [limit=90, offset=127][0m
+[0m
+[0m$ [0mgit status --porcelain && echo "---FROZEN DIFF CHECK---" && git diff --stat -- scripts/_lib/route_trust.py manifest/route-profile.schema.yaml manifest/run-state.schema.yaml 2>/dev/null; echo "EXIT: $?"
+M <redacted:secret>
+ M <redacted:secret>
+ M <redacted:secret>
+ M <redacted:secret>
+ M <redacted:secret>
+ M <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+---FROZEN DIFF CHECK---
+EXIT: 0
+[0m
+[0m$ [0mgit log --oneline -5
+65dd0132 V2-RP-3 board: strict-P3 Board-C scaffolding for the route-resolution FSM
+c4d823f6 V2-RP-3: wire verify-route-resolver.sh into verify-all
+6960f314 V2-RP-3: resolver verifier + fixture corpus (Board-C acceptance surface)
+2eb63747 V2-RP-3: route resolver + dispatch-attempt machine + execution_risk copy-step
+da3ba9a2 Merge pull request #159 from ohjonathan/v2/w3-orchestrator-prompt
+[0m

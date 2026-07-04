@@ -1,0 +1,40 @@
+I'll start by reading all the required files in parallel to understand the design under review.
+Now reading the frozen specs and framework libs in parallel.
+Now reading the manifest schemas, routes template, clamp-scope fixture, and the remaining spec sections.
+Let me read the remaining spec sections and the run_state_store hasher + verify-route-profile to confirm the frozen surfaces.
+Reading the frozen hasher and the route-profile verifier clamp/forbidden-keys in parallel to confirm the wall.
+I have a thorough picture. Let me run the verifier to confirm the design's acceptance surface executes mechanically (appropriate for confirming design soundness, not code-line review).
+The design faithfully realizes both frozen specs and the Board-C invariants; the acceptance surface executes cleanly (exit 0). Writing the verdict.
+
+```yaml
+---
+phase: B.1
+role: peer
+family: glm
+deliverable_id: v2-wave3-rp3
+status: completed
+---
+```
+
+# B.1 Design Review — v2-wave3-rp3 route-resolution FSM
+
+| # | Board-C dimension | Note |
+|---|---|---|
+| 1 | Three mechanisms stay separate (§6.5) | Approve — `resolve_routes` (pure fn), the dispatch-attempt emitters (`mint_route_resolution`/`attempt_failed_event`/`chain_event`/`FAILURE_POLICIES`), and the lifecycle VSM (not imported, no write path) are distinct; none shares state or calls into another's transitions. Fixture asserts no lifecycle-write attribute exists. |
+| 2 | Resolver READS trust, never widens (SC-2) | Approve — `resolve_routes` annotates each candidate with `derive_route_trust_tier(...)`; `route_trust.derive_route_trust_tier` never trusts a stored tier for promotion. The minted `route_resolution` carries NO tier (two-ledger wall); the §11.9 walk proves the preimage hasher rejects a smuggled tier. |
+| 3 | Identity from registry tuple, not model-id string (SC-9) | Approve — `_identity_from_registry` reads the typed fields (`route_id`/`family`/`serving_provider`/`execution_cli`/`wire_protocol`/`model_id`) and raises `SpecDefect` on missing typed fields; `model_id` is carried opaquely, never split. |
+| 4 | One-directional resolver→lifecycle interface | Approve — no lifecycle import; no write path into `route_resolutions`. The RP-3 one-directionality fixture proves a smuggled `run_event_log` key is rejected by `_assert_no_extra_keys` (fail-closed, not by convention). |
+| 5 | Certifying-fallback three-element flow (S2 §4.4) | Approve — `require_certifying_fallback_halt` HALTs on any of {family,provider,trust} cross for certifying dispatches; `certifying_fallback_release_ok` enforces (1) same-`dispatch_id` `operator_decision` sequence-before replacement, (2) re-issued `model_assignments` family + P14 operator-ownership, and the no-tier guardrail. Visibility-alone fails (element 1 absent → not ok). Family is sole cardinality axis; provider/trust halt only. |
+| 6 | Execution-risk ⟂ evidence-trust (S3 §11.9) | Approve — `build_execution_policy` reads `execution_risk` config only, reuses the FROZEN `validate_execution_risk` clamp (3-of-5 scope, no drift), emits exactly the five keys (AC-CP-2 backstop rejects extras), and the Q10 ceiling only ever `_tighter`s. AC-CP-1/3/4 satisfied (applied/clamped, one-shot return, frozen preimage). |
+| 7 | Q10 correctness (S2 §4.5) | Approve — a cache MISS tightens the ceiling to the conservative floor per-dimension but keeps the candidate in `ordered`; only `_harness_blocked` (family/provider) drops a candidate → v1.8. `stale-profile-unselectable-regression` fixture pins this. Falsifier-B confirms `strict_p3_core` accept/reject is unchanged. |
+
+## Verdict
+
+Approve
+
+1. The three mechanisms are cleanly separated at the data/control-flow level (no shared mutable state, no cross-FSM reach-through); co-locating mechanisms 1 and 2 in one module file is not a §6.5 merge because neither invokes the other's transitions and the lifecycle VSM (mechanism 3) is neither imported nor writable.
+2. Element 3 of the certifying-fallback flow is enforced *structurally* rather than inline in `certifying_fallback_release_ok`: the minted `route_resolution` carries no tier (so nothing can carry over), trust is re-derived per-candidate in `resolve_routes`, and the receipt-side tier is verifier-owned. This matches S2 §4.4 element 3's "tier lives on the receipt, never written by run-state" — a faithful, if distributed, enforcement; the frozen preimage allowlist + `derive_route_trust_tier` purity are its two structural anchors. Non-blocking; worth a one-line note in the slice's conformance doc so a future maintainer does not relocate a tier check inline.
+3. Minor defense-in-depth observation (not a defect): `build_execution_policy` does not re-validate enum membership of each value; it relies on the upstream structural schema check (`check-jsonschema`). `_tighter`'s `else len(order)` default treats an unknown value as most-privileged, which is the SAFE direction (the conservative ceiling wins), so no widening can result — but a downstream run-state schema check is the backstop. Behaviour is safe; no change required.
+4. `apply_execution_risk_clamp` reuses the frozen `validate_execution_risk` for *detection* and applies the conservative tightening itself; this is a sound split (the frozen verifier rejects, the slice produces the APPLIED run-record value) and mirrors S3 §4.3's 3-of-5 scope exactly — no second, drifting clamp.
+
+The design is a sound, complete realization of the frozen S2 + S3 contracts and the Board-C invariants. The acceptance verifier passes end-to-end (exit 0); all nine S2 §6 negatives fail-closed, the §11.9 walk holds, RP-3 one-directionality is enforced structurally, and Falsifier-B confirms `strict_p3_core` meaning is unchanged.
