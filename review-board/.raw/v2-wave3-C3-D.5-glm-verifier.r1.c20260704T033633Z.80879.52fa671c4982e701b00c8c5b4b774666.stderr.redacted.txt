@@ -1,0 +1,396 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mbash scripts/verify-run-state.sh
+verify-run-state: checking /<redacted:secret> is a valid draft-07 schema
+ok -- validation done
+verify-run-state: OK (run-state schema is a valid draft-07 metaschema)
+verify-run-state: loading /<redacted:secret> into sqlite3 :memory:
+verify-run-state: OK (run-state DDL + Wave-1 triggers load clean in sqlite3 :memory:)
+verify-run-state: running /<redacted:secret>
+::: v2-wave0-no-restamp-tamper-fixture :::
+  PASS run-state schema carries no strict-P3/evidence-tier key
+  PASS run-state schema retains its 'NOT a strict-P3 surface' contract
+  PASS route_trust references no run-state-only construct
+  PASS strict-P3 eligibility keyed on route-trust lineage tiers only
+  PASS run-state tamper altered no derived strict-P3 tier (stable: first-party-native)
+  PASS strict-P3 eligibility unchanged by tamper (eligible=True)
+  PASS run-state object was genuinely tampered (invariance is non-trivial)
+v2-wave0-no-restamp-tamper-fixture: OK
+verify-run-state: OK (no-restamp tamper fixture passed)
+verify-run-state: running /<redacted:secret>
+::: v2-wave0-run-state-redaction-fixture :::
+  PASS planted run-state secrets flagged (6 finding(s))
+      - secret-redaction: unredacted secret key 'OPENAI_API_KEY' in run-state-snapshot
+      - secret-redaction: unredacted bearer token in run-state-snapshot
+      - secret-redaction: unredacted sk-token in run-state-snapshot
+      - secret-redaction: unredacted high-entropy token in run-state-snapshot
+      - secret-redaction: unredacted secret-bearing key 'Authorization' carries a raw literal value (line 8) in run-state-snapshot; use an env-ref ({env:NAME}) or secret-store reference
+      - secret-redaction: unredacted secret-bearing key 'OPENAI_API_KEY' carries a raw literal value (line 12) in run-state-snapshot; use an env-ref ({env:NAME}) or secret-store reference
+  PASS <redacted:secret> independently flagged
+  PASS bearer-in-event-reason independently flagged
+  PASS env-secret-in-rationale independently flagged
+  PASS benign short path field not false-flagged ('logs/run-state/snapshot.json')
+  PASS de-planted run-state snapshot scans clean
+v2-wave0-run-state-redaction-fixture: OK
+verify-run-state: OK (run-state redaction fixture passed)
+verify-run-state: validating SC-7 grandfathered receipt /<redacted:secret>
+ok -- validation done
+verify-run-state: OK (grandfathered pre-L4 receipt validates unchanged)
+verify-run-state: running /<redacted:secret> (Wave-1 C1 enforcement gates)
+::: v2-wave1-c1-run-state-store-fixture :::
+--- GATE 1: route_resolution immutability + content-address ---
+  PASS g1a UPDATE route_resolutions REJECTED -> IntegrityError: route_resolutions is write-once: UPDATE forbidden (immutable content-a
+  PASS g1b DELETE route_resolutions REJECTED -> IntegrityError: route_resolutions is write-once: DELETE forbidden (immutable content-a
+  PASS g1c tampered content<->hash mismatch REJECTED -> ContentAddressMismatch: route_resolution_sha256 mismatch: claimed sha256:8ce248759dc21ac3a7885
+--- GATE 2: run_event_log append-only + CAS + matrix ---
+  PASS g2a UPDATE run_event_log REJECTED -> IntegrityError: run_event_log is append-only: UPDATE forbidden (recorded events are im
+  PASS g2b DELETE run_event_log REJECTED -> IntegrityError: run_event_log is append-only: DELETE forbidden (recorded events are im
+  PASS g2c gap sequence REJECTED -> CASViolation: CAS sequence mismatch for run 'run.c1-fixture': claimed 5, store head 
+  PASS g2d route_resolved missing required spine REJECTED -> EventMatrixViolation: event_type 'route_resolved' requires field 'dispatch_id' (event-type r
+--- GATE 3: JSON-text-blob scan ---
+  PASS g3a embedded evidence_trust_tier in operator_decision REJECTED -> BlobWallViolation: forbidden key 'evidence_trust_tier' in run_event.operator_decision: ru
+  PASS g3b embedded strict_p3 key in execution_policy REJECTED -> BlobWallViolation: forbidden key 'strict_p3_core' in route_resolution.execution_policy: r
+  PASS g3c raw secret in capability_record_ref REJECTED -> SecretInStateError: secret-shaped content in route_resolution.capability_record_ref: secre
+--- SC-7: grandfathering / no-restamp ---
+  PASS no evidence_trust_tier / strict_p3 column on any table
+  PASS no evidence_receipts table in the run-state store
+  PASS route_trust does not read any run-state construct
+--- SC-6: read-only shadow emitter ---
+  PASS shadow_projection is read-only (1 event(s) mirrored)
+  PASS shadow projection carries no tier key
+--- B-r3-1 (codex r3): SQLite connection is UNREACHABLE ---
+  PASS br31 store has NO `_conn` attribute (codex's exact handle is gone)
+  PASS br31 store has NO `conn` attribute
+  PASS br31 getattr(store,'_conn',None) is None
+  PASS br31 store has NO __dict__ (__slots__ pins the instance surface)
+  PASS br31 no sqlite3.Connection in any instance slot (held in closure)
+  PASS br31 no name-mangled __conn fallback either (pure closure design)
+  PASS br31 codex's exact `store._conn.execute(...)` raises AttributeError
+  PASS br31 store._ro rejects a non-read (UPDATE) statement
+  PASS br31 store._ro rejects a non-read (INSERT) statement
+  PASS br31 store._ro permits a SELECT read
+  PASS br31 DB trigger rejects raw INSERT with top-level evidence_trust_tier
+  PASS br31 DB trigger rejects raw INSERT with NESTED evidenceTrustTier (json_tree backstop)
+--- B-r4-1 (codex r4): NO reachable write-capable handle ---
+  PASS br41 store._execute is absent / None (no bound write helper)
+  PASS br41 store has NO `_execute` attribute
+  PASS br41 store._commit is absent / None (no bound write helper)
+  PASS br41 store has NO `_commit` attribute
+  PASS br41 store._rollback is absent / None (no bound write helper)
+  PASS br41 store has NO `_rollback` attribute
+  PASS br41 store._write is absent / None (no bound write helper)
+  PASS br41 store has NO `_write` attribute
+  PASS br41 store._in_tx is absent / None (no bound write helper)
+  PASS br41 store has NO `_in_tx` attribute
+  PASS br41 no sqlite3.Connection in store.__slots__ values
+  PASS br41 no sqlite3.Cursor bound on the instance either
+  PASS br41 codex's exact `store._execute("INSERT ...")` raises AttributeError
+  PASS br41 `store._commit()` raises AttributeError
+  PASS br41 `store._rollback()` raises AttributeError
+  PASS br41 cannot monkeypatch `store._conn` (no __dict__; __slots__)
+  PASS br41 cannot monkeypatch `store._execute` (no __dict__; __slots__)
+  PASS br41 gated append_event still works after the seal (returns sequence 0)
+  PASS br41 the gated write is readable back (public API is the sole write path)
+--- SHOULD-FIX GLM-004: attempts/dispatches UPDATE immutability ---
+  PASS glm004 UPDATE attempts blocked by trigger
+  PASS glm004 UPDATE dispatches blocked by trigger
+  PASS glm004 DELETE dispatches blocked by trigger
+--- SHOULD-FIX codex#5: obfuscated forbidden-key spellings ---
+  PASS codex5 obfuscation REJECTED: 'evidenceTrustTier' (camelCase)
+  PASS codex5 obfuscation REJECTED: 'trustTier' (camelCase short)
+  PASS codex5 obfuscation REJECTED: 'strictP3Core' (camelCase strict-P3)
+  PASS codex5 obfuscation REJECTED: 'evidence trust tier' (spaced)
+  PASS codex5 obfuscation REJECTED: 'evidence.trust.tier' (dotted)
+  PASS codex5 obfuscation REJECTED: 'evidence\u200btrust\u200btier' (zero-width-space spliced)
+  PASS codex5 obfuscation REJECTED: 'EVIDENCE_TRUST_TIER' (uppercase)
+  PASS codex5 legitimate operator_decision key still passes the wall
+--- B1: durable store reopen preserves prior rows ---
+  PASS b1 reopen of existing file SUCCEEDS
+  PASS b1 prior run_event_log row survives reopen
+  PASS b1 prior runs row + next_sequence survive reopen
+  PASS b1 immutability triggers active after reopen
+--- B2: §4.1 preimage excludes denormalized spine ids ---
+  PASS b2 hash(with run_id/dispatch_id) == hash(without them)
+  PASS b2 run_id/dispatch_id absent from canonical preimage
+  PASS b2 preimage keys == exact §4.1 field set
+  PASS b2 stored route_resolution_sha256 round-trips from persisted canonical fields
+--- B3: absent-optional omitted + extra-key rejected ---
+  PASS b3 capability_record_ref=None omitted from preimage (no `null`)
+  PASS b3 hash(cap_ref=None) == hash(cap_ref absent)
+  PASS b3 extra non-contract key rejected by canonical_preimage_bytes
+  PASS b3 put_route_resolution rejects extra non-contract key
+--- SHOULD-FIX GLM-005: CAS race maps to CASViolation ---
+  PASS glm005 sequence PK race re-raised as CASViolation (not raw IntegrityError)
+--- B-r2-1: JSON-encoded STRING blob tier bypass ---
+  PASS br21a string execution_policy with embedded tier key REJECTED (public API)
+  PASS br21b string operator_decision with embedded tier key REJECTED (public API)
+  PASS br21c non-object JSON string blob REJECTED (must be an object)
+  PASS br21d raw-SQL JSON-string-scalar blob REJECTED by DB json_type trigger
+--- B-r2-2: raw-SQL CAS sequence gap rejected at DB layer ---
+  PASS br22a raw-SQL sequence GAP (5 != head 0) REJECTED by CAS trigger
+  PASS br22b CAS trigger advanced next_sequence to 1 (single authority; engine no longer double-advances)
+  PASS br22c raw-SQL non-monotonic re-insert at stale sequence 0 REJECTED
+  PASS br22d raw-SQL insert for unknown run_id REJECTED by CAS trigger
+--- B-r2-3: boolean sequence rejected on the CAS path ---
+  PASS br23a sequence=False REJECTED (bool is not a real int)
+  PASS br23b False append did not persist (head still 0)
+  PASS br23c real int sequence=0 still appends
+  PASS br23d sequence=True REJECTED at head 1 (True == 1)
+v2-wave1-c1-run-state-store-fixture: OK (all 3 gates + SC-6/SC-7 fail-closed)
+verify-run-state: OK (C1 runtime enforcement gates fail-closed)
+verify-run-state: SC-6 grep — C1 tree has no FSM/scheduler/executor runtime import
+verify-run-state: OK (SC-6 — C1 engine is schema/projection only, read-only shadow)
+verify-run-state: running /<redacted:secret> (C3 classifier + posture)
+::: v2-wave3-c3-recovery-posture-fixture :::
+--- S1 §4.1: four recovery states (direct) ---
+  PASS run_completed -> clean-terminal
+  PASS attempt_submitted (no terminal) -> recoverable-interrupted-attempt
+  PASS mid-cancel window (attempt cancelled, no run-terminal) -> recoverable-open (NOT quarantined)
+--- S1 §4.1: determinism + read-only proof ---
+  PASS classify_store is deterministic (identical output twice)
+  PASS classify_store is read-only (row counts unchanged)
+--- S1 §4.3: verify-all posture (PASS / REPORTED-PARTIAL / FAIL) ---
+  PASS complete store -> POSTURE_PASS, exit 0
+  PASS complete store emits NO partial-state report line (no-silent-green: absence is the PASS signal)
+  PASS partial store -> POSTURE_REPORTED-PARTIAL, exit 0 (Q1(b): not a build failure)
+  PASS partial report NAMES 'run.partial' + its recovery state (no-silent-green)
+  PASS partial report NAMES 'run.open' + recoverable-open
+  PASS clean run is NOT named in the partial report
+  PASS corrupt store (next_sequence != count) -> POSTURE_FAIL, exit 1
+  PASS corrupt run classifies terminal-unrecoverable (gap not silently recovered)
+--- S1 §4.5 (#89): cross-run in-flight registry partition ---
+  PASS completed-inventory == [run.done] (clean-terminal)
+  PASS in-flight == the two recoverable-* runs (cross-run, not just newest)
+  PASS quarantined empty (no terminal-unrecoverable run)
+v2-wave3-c3-recovery-posture-fixture: OK (classifier 4 states + posture PASS/PARTIAL/FAIL + registry)
+verify-run-state: OK (C3 recovery classifier + verify-all posture)
+verify-run-state: running /<redacted:secret> (C3 §6 negative fixtures)
+::: v2-wave3-c3-recovery-negative-fixtures :::
+--- #1 sequence-gap store -> terminal-unrecoverable / FAIL ---
+  PASS committed store has a genuine sequence gap [0, 2]
+  PASS sequence-gap run classifies terminal-unrecoverable (never silently recovered)
+  PASS sequence-gap store -> verifier posture FAIL (exit 1)
+--- #2 silent-green guard: incomplete store != unqualified PASS ---
+  PASS incomplete store -> REPORTED-PARTIAL (NOT PASS)
+  PASS incomplete store is NOT an unqualified PASS (no silent green)
+  PASS the incomplete run is NAMED in the report line with its recovery state (loud, not silent)
+  PASS complete store -> PASS with NO partial line (distinct observable output from the partial store)
+--- #3 restamp guard: UPDATE/DELETE rejected by frozen triggers ---
+  PASS restamp attempt.terminal_status via UPDATE is REJECTED (attempts_no_update / GLM-004)
+  PASS DELETE attempt is REJECTED (attempts_no_delete)
+  PASS rewrite a recorded event via UPDATE is REJECTED (run_event_log_no_update)
+  PASS DELETE a recorded event is REJECTED (run_event_log_no_delete)
+--- #4 dangling-hash retrieval: WARNING-class unresolved ---
+  PASS dangling hash -> unresolved result (resolved=False)
+  PASS dangling hash -> empty chain (WARNING-class, not hard error)
+  PASS dangling hash -> explicit WARNING message
+  PASS dangling retrieval does NOT raise (accepted-but-warned, L4 §1.2)
+  PASS the receipt is NOT modified / restamped by retrieval (SC-7)
+--- #5 tamper-invariant: forged sha256 changes NO strict-P3 verdict ---
+  PASS forged route_resolution_sha256 altered NO derived strict-P3 tier (stable: first-party-native)
+  PASS strict-P3 eligibility unchanged under a forged run-state hash (run-state never feeds strict-P3)
+--- #6 writer-side spine-rule: dispatch_id-less chain event rejected ---
+  PASS spine-less fallback_selected REJECTED by writer-side check (never silently admitted)
+  PASS retry_scheduled missing dispatch_id REJECTED (attempt_id alone is insufficient)
+  PASS fallback_selected WITH dispatch_id + attempt_id is accepted
+  PASS non-chain event (run_created) is not spine-checked (frozen matrix governs it)
+  PASS a spine-less fallback_selected DOES vanish from the dispatch-filtered chain (why the writer-side rule is mandatory)
+v2-wave3-c3-recovery-negative-fixtures: OK (all 6 §6 guards fail-closed)
+verify-run-state: OK (C3 six §6 negative fixtures fail-closed)
+verify-run-state: running /<redacted:secret> (C3 retrieval + cancel + #93)
+::: v2-wave3-c3-retrieval-cancel-versionlock-fixture :::
+--- S1 §4.4: multi-attempt fallback chain in sequence order ---
+  PASS retrieval resolves the spine (run.r / d.r) by content hash
+  PASS chain is in sequence order (sole ordering authority)
+  PASS chain shows the two fallbacks + two failures + one success
+  PASS each event is shadow_projection-shaped (run_id + emitted_at always present)
+  PASS retrieval is read-only (event count unchanged)
+  PASS receipt binds to the chain by route_resolution_sha256 content (not run_id string)
+--- S1 §4.2: forced-cancel append sequence ---
+  PASS one in-flight attempt before cancel
+  PASS cancel appends operator_decision -> attempt-scoped cancelled -> run-terminal cancelled (in order)
+  PASS the attempt-scoped cancelled carries dispatch_id + attempt_id (attempt's terminal outcome recorded in the ledger)
+  PASS the run-terminal cancelled is run-scoped (no attempt spine)
+  PASS the attempt ROW is untouched — terminal_status stays what INSERT set (None); no restamp (append-only preserved)
+  PASS after a completed forced cancel the run classifies clean-terminal
+  PASS crash between cancel step 2 and step 3 -> recoverable-open (re-drivable, NOT quarantined)
+--- W0-L5 §3 / #93: per-slice .framework-version check ---
+  PASS absent lock -> non-blocking informational note (W0-L5 §3 item 5)
+  PASS in-range lock + matching fingerprint -> PASS
+  PASS out-of-range bundle -> FAIL (fail-closed, W0-L5 §3 item 2)
+  PASS unknown lock_format_version -> FAIL (W0-L5 §3 item 1)
+  PASS schema-ceiling breach -> FAIL (W0-L5 §3 item 3)
+  PASS fingerprint drift -> FAIL (W0-L5 §3 item 4)
+  PASS the slice created NO live root .framework-version (W0-L5 intro: later release step)
+v2-wave3-c3-retrieval-cancel-versionlock-fixture: OK (retrieval + forced-cancel + version-lock)
+verify-run-state: OK (C3 retrieval + forced-cancel + version-lock check)
+verify-run-state: OK (all run-state Board-A + Wave-1 C1 + Wave-3 C3 checks passed)
+[0m
+[0m$ [0mgit log --oneline -5 && echo "---STATUS---" && git status --short
+63da15d7 V2-C3 board: strict-P3 Board-C scaffolding (#88/#89/#93)
+75552c67 V2-C3: six §6 negative fixtures + retrieval/cancel/#93 positive fixture + verifier wiring
+17fa1248 V2-C3: verify-all partial-state posture + posture fixture (S1 §4.3)
+48a39268 V2-C3: .framework-version per-slice check (W0-L5 §3, #93)
+183fb350 V2-C3: receipt->attempt-chain retrieval + forced-cancel semantics (S1 §4.4/§4.2)
+---STATUS---
+ M <redacted:secret>
+ M <redacted:secret>
+ M <redacted:secret>
+ M review-board/v2-wave3-C3-receipts.yaml
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? review-board/v2-wave3-C3-B.1-verdict.md
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? review-board/v2-wave3-C3-D.2-verdict.md
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+[0m
+[0m$ [0mgit diff head~5 -- manifest/run-state.schema.yaml manifest/run-state.ddl.sql src/route_trust.py 2>/dev/null; echo "DIFF-EXIT=$?"
+DIFF-EXIT=0
+[0m
+[0m$ [0mgit diff head~5 --stat -- 'manifest/*' 'docs/*' && echo "---SCHEMA-VERSION-CHECK---" && rg -n "schema_version" manifest/run-state.schema.yaml manifest/run-state.ddl.sql <redacted:secret> 2>/dev/null || echo "no schema_version key found"
+.../<redacted:secret>      | 149 ++++
+ .../orchestrator-prompts/wave-3-resolver-state.md  | 307 +++++++
+ ...-<redacted:secret> | 820 ++++++++++++++++++
+ .../<redacted:secret>  | 819 ++++++++++++++++++
+ ...-wave3-run-state-recovery-and-retrieval-spec.md | 950 +++++++++++++++++++++
+ docs/v2/trackers/implementation.md                 |  39 +-
+ manifest/v2-wave3-C3.yaml                          | 176 ++++
+ 7 files changed, 3257 insertions(+), 3 deletions(-)
+---SCHEMA-VERSION-CHECK---
+manifest/run-state.ddl.sql:51:--   `runs.next_sequence`, and `schema_version`). Marking each table `STRICT`
+manifest/run-state.ddl.sql:88:  schema_version        INTEGER NOT NULL CHECK (schema_version = 1),
+manifest/run-state.ddl.sql:102:) STRICT;  -- STRICT: enforces INTEGER typing on schema_version / next_sequence.
+manifest/run-state.schema.yaml:33:  - schema_version
+manifest/run-state.schema.yaml:708:  schema_version:
+[0m
+[0m$ [0mls review-board/v2-wave3-C3-B.1-verdict.md review-board/v2-wave3-C3-D.2-verdict.md 2>/dev/null && echo "---ROUTE-TRUST-LOC---" && ls manifest/run-state.schema.yaml manifest/run-state.ddl.sql src/route_trust.py 2>/dev/null
+review-board/v2-wave3-C3-B.1-verdict.md
+review-board/v2-wave3-C3-D.2-verdict.md
+---ROUTE-TRUST-LOC---
+manifest/run-state.ddl.sql
+manifest/run-state.schema.yaml
+[0m
+[0m$ [0mrg --files | rg -i "route_trust" && echo "---SCHEMA-DDL-HEAD~5-DIFF---" && git diff head~5 -- manifest/run-state.schema.yaml manifest/run-state.ddl.sql; echo "DONE-EXIT=$?"
+scripts/_lib/route_trust.py
+---SCHEMA-DDL-HEAD~5-DIFF---
+DONE-EXIT=0
+[0m
+[0m$ [0mgit diff head~5 -- scripts/_lib/route_trust.py; echo "RT-EXIT=$?"; echo "---HEAD~5-RT-EXISTS---"; git cat-file -e head~5:scripts/_lib/route_trust.py 2>&1 && echo "exists-at-head~5"
+RT-EXIT=0
+---HEAD~5-RT-EXISTS---
+exists-at-head~5
+[0m
+[0m$ [0mrg -n "schema_version" manifest/run-state.schema.yaml | head -3; git diff head~5 -- manifest/run-state.ddl.sql manifest/run-state.schema.yaml | rg "schema_version" || echo "schema_version unchanged"
+33:  - schema_version
+708:  schema_version:
+schema_version unchanged
+[0m
+[0m$ [0mgit diff head~8 --stat -- manifest/run-state.schema.yaml manifest/run-state.ddl.sql scripts/_lib/route_trust.py 2>/dev/null; echo "EXIT=$?"
+EXIT=0
+[0m
+[0m$ [0mgit log --oneline -8 --name-only --format="%h %s" | head -40
+63da15d7 V2-C3 board: strict-P3 Board-C scaffolding (#88/#89/#93)
+
+manifest/v2-wave3-C3.yaml
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+review-board/v2-wave3-C3-receipts.yaml
+75552c67 V2-C3: six §6 negative fixtures + retrieval/cancel/#93 positive fixture + verifier wiring
+
+<redacted:secret>
+<redacted:secret>
+scripts/verify-run-state.sh
+17fa1248 V2-C3: verify-all partial-state posture + posture fixture (S1 §4.3)
+
+<redacted:secret>
+scripts/_lib/run_state_posture.py
+48a39268 V2-C3: .framework-version per-slice check (W0-L5 §3, #93)
+
+scripts/_lib/run_state_version_lock.py
+183fb350 V2-C3: receipt->attempt-chain retrieval + forced-cancel semantics (S1 §4.4/§4.2)
+
+scripts/_lib/run_state_cancel.py
+scripts/_lib/run_state_retrieval.py
+b97eb669 V2-C3: recovery classifier + cross-run in-flight registry (S1 §4.1/§4.5, #89)
+
+scripts/_lib/run_state_recovery.py
+scripts/_lib/run_state_registry.py
+20a1d24d V2-C3: add supported read-only accessors to RunStateStore (S1 §4.4 step 1)
+
+scripts/_lib/run_state_store.py
+da3ba9a2 Merge pull request #159 from ohjonathan/v2/w3-orchestrator-prompt
+[0m
+[0m$ [0mls -la review-board/v2-wave3-C3-D.5-*.md 2>/dev/null; echo "---"; cat <redacted:secret> 2>/dev/null | head -30
+-rw-r--r--@ 1 jonathanoh  staff  1015 Jul  3 20:37 <redacted:secret>
+-rw-r--r--@ 1 jonathanoh  staff   784 Jul  3 20:36 <redacted:secret>
+---
+manifest_version: "1.13.0"
+authoring_session_family: claude
+meta_orchestrator_family: claude
+deliverable_author_family: claude
+artifact_root: review-board
+deliverable_id: v2-wave3-c3
+strict_p3_claim: true
+review_board_classification: {mode: wave3_c3_d5_verify, strict_p3_capable_evidence: true, strict_p3_certified: false, merge_authority: recommendation_only, rationale: "D.5 verifiers for v2-wave3-c3 state-bug closures #88/#89/#93 (3 families, author=anthropic excluded)."}
+dispatches:
+  - {dispatch_id: v2-wave3-C3-D.5-codex-verifier, family: codex, role: verifier, review_mode: meta-consolidation, expected_provider: codex, expected_cli: codex, expected_model: auto, expected_artifact: <redacted:secret>, prompt_path: <redacted:secret>, evidence_cap: direct-run, dispatch_method: external-cli, fallback_models: [], status: pending}
+  - {dispatch_id: v2-wave3-C3-D.5-gemini-verifier, family: gemini, role: verifier, review_mode: meta-consolidation, expected_provider: gemini, expected_cli: agy, expected_model: auto, expected_artifact: <redacted:secret>, prompt_path: <redacted:secret>, evidence_cap: static-inspection, dispatch_method: external-cli, fallback_models: [], status: pending}
+  - {dispatch_id: v2-wave3-C3-D.5-glm-verifier, family: glm, role: verifier, review_mode: meta-consolidation, expected_provider: glm, expected_cli: opencode, expected_model: glm-5.2, expected_artifact: <redacted:secret>, prompt_path: <redacted:secret>, evidence_cap: direct-run, dispatch_method: external-cli, serving_provider: neuralwatt, wire_protocol: openai-compatible, opencode_provider_id: neuralwatt, opencode_model_ref: neuralwatt/glm-5.2, opencode_base_url_env: NEURALWATT_BASE_URL, opencode_api_key_env: NEURALWATT_API_KEY, endpoint_origin_label: neuralwatt, evidence_trust_tier: attested-third-party, route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1, fallback_models: [], status: pending}
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m← [0mWrite <redacted:secret>
+Wrote file successfully.
+[0m

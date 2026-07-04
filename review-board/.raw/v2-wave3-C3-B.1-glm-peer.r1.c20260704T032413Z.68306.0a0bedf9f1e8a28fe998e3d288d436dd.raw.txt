@@ -1,0 +1,60 @@
+Verified the design against the frozen contracts. All frozen contract files (schema/DDL/triggers/S1/W0-L5) are byte-unchanged vs HEAD; `run_state_store.py` additions are the read-only accessors S1 §4.4 step 1 explicitly authorizes; `verify-run-state.sh` passes end-to-end.
+
+---
+```yaml
+---
+phase: B.1
+role: peer
+family: glm
+deliverable_id: v2-wave3-c3
+status: completed
+verdict: Approve
+reviewed_files:
+  - scripts/_lib/run_state_recovery.py
+  - scripts/_lib/run_state_registry.py
+  - scripts/_lib/run_state_retrieval.py
+  - scripts/_lib/run_state_cancel.py
+  - scripts/_lib/run_state_posture.py
+  - scripts/_lib/run_state_version_lock.py
+  - scripts/_lib/run_state_store.py
+  - scripts/verify-run-state.sh
+frozen_contracts:
+  - docs/v2/specs/v2-wave3-run-state-recovery-and-retrieval-spec.md
+  - docs/v2/specs/v2-wave0-l5-framework-version-lock-format-spec.md
+  - manifest/run-state.schema.yaml
+  - manifest/run-state.ddl.sql
+  - manifest/run-state.triggers.sql
+---
+```
+
+# B.1 Design Review (peer) — v2-wave3-c3
+
+## Assessment table
+
+| # | Board-C dimension (C3) | Result | Evidence |
+|---|---|---|---|
+| 1 | #88 lookup DIRECTION = receipt → held run-state → binding | Sound | `retrieve_chain(store, route_resolution_sha256)` resolves `route_resolutions` by content hash, reads spine, returns chain; never re-derives from prompt text (run_state_retrieval.py:148-203) |
+| 2 | #89 in-flight DEFINITION = recoverable-* across ALL runs | Sound | `build_registry` → `classify_store` iterates `store.run_ids()` (every run, not newest); `RECOVERABLE_OPEN`/`RECOVERABLE_INTERRUPTED_ATTEMPT` → `IN_FLIGHT` (run_state_registry.py:77-102, run_state_recovery.py:236-251) |
+| 3 | Classifier 4 states total + exclusive; mid-cancel = `recoverable-open` | Sound | `classify_events` returns exactly one of four; mid-cancel window: attempt-scoped `cancelled` counts terminal → empty `non_terminal_attempts` → no run-terminal → `RECOVERABLE_OPEN`, not quarantine (run_state_recovery.py:136-188) |
+| 4 | Retrieval read-only + dangling WARNING (no restamp) + writer-side spine rule | Sound | `retrieve_chain` holds no writable handle; dangling → `resolved=False`+warning, no raise, receipt untouched; `check_chain_event_spine` rejects `dispatch_id`-less `retry_scheduled`/`fallback_selected` (run_state_retrieval.py:60-88, 163-176) |
+| 5 | Posture never silent-green | Sound | partial → REPORTED-PARTIAL naming each run + state; complete → PASS with empty `report_lines`; Q1(b) exit-0 + report-line content is the discriminator (run_state_posture.py:86-118) |
+| 6 | #93 read-only per-slice check; creates NO live root `.framework-version` | Sound | `check_version_lock` only `_read_text`/`yaml.safe_load`; absent → `STATUS_ABSENT` non-blocking note; never writes; fixture asserts no live root created (run_state_version_lock.py:126-133) |
+| 7 | C1 integrity gates intact; run-state never feeds strict-P3 | Sound | frozen schema/DDL/triggers byte-unchanged vs HEAD; `verify-run-state.sh` runs Wave-1 g1-g3 fixture; negative #5 proves forged hash changes no strict-P3 tier |
+
+## Verdict
+
+Approve
+
+The design soundly realizes the frozen S1 and W0-L5 contracts across all six Board-C dimensions. Concretely:
+
+- **Frozen-contract hygiene verified.** `git diff --stat HEAD` is empty for `manifest/run-state.schema.yaml`, `manifest/run-state.ddl.sql`, `manifest/run-state.triggers.sql`, and both specs. The `run_state_store.py` edit is exactly the *additive, read-only* public accessor (`resolution_by_hash`, `read_only_query`, `run_ids`) that S1 §4.4 step 1 explicitly authorizes the implementing slice to add — all three route through the private `_ro` SELECT/PRAGMA-only primitive and add no write path. No frozen name (`_ro`) is leaked into a consumed contract.
+
+- **Read-only discipline is by-construction.** Every C3 module imports `run_state_store` read-only, holds no writable handle, and raises (EH-8) rather than bare-exiting. Recovery, retrieval, posture, and the version-lock check mutate nothing; `force_cancel` touches only the gated public `append_event` (CAS-wired) and never an attempt row; the frozen `attempts_no_update`/`run_event_log_no_update` triggers still reject any restamp (negative fixture #3, exercised live).
+
+- **Totality/exclusivity of the four-state enum holds.** `classify_events` is driven by (has-run-terminal) × (non-terminal-attempts-present); the mid-cancel crash window lands in `recoverable-open` because attempt-scoped `cancelled` is counted as an attempt-terminal event — matching S1 §4.1.1's total/med mutually-exclusive partition. The `terminal-unrecoverable` arm is deliberately narrow (structural break OR run-terminal-over-open-attempt).
+
+- **Open questions resolved with the recommended options and no follow-up.** Q1 → option (b) PASS-exit + report-line content (implemented in posture); Q4 → option (a) shipped fixture stores under `examples/`; Q2's shape (same dispatch, new attempt_id) and Q3's within-dispatch bound are honored by the retrieval walk. None requires a frozen-contract change or a §11-wall crossing.
+
+- **End-to-end verification passes.** `bash scripts/verify-run-state.sh` runs clean: the six §6 negative fixtures fail-closed, the posture fixture distinguishes PASS/REPORTED-PARTIAL/FAIL, the retrieval+cancel+version-lock fixture passes including the mid-cancel `recoverable-open` and `#93`-creates-no-live-lock assertions. The C1 g1-g3 gates remain PASS and tamper-invariant (#5) holds run-state out of strict-P3.
+
+The slice is implementable as-is; no design-level follow-up required.

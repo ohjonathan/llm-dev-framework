@@ -56,6 +56,18 @@ import unicodedata
 # functions and call them; we never modify route_redaction.
 from route_redaction import scan_text_for_secrets, validate_structured_redaction
 
+# V2-C3 (S1 §4.4) — the writer-side dispatch-chain spine rule. The rule (a
+# chain-participating retry_scheduled / fallback_selected MUST carry
+# dispatch_id + attempt_id) lives in the C3 retrieval module as the single
+# source of truth; the producer write path (append_event) WIRES it so a
+# spine-less chain event is rejected at the gate, not merely by a standalone
+# helper a direct writer could skip (codex B1-1 / D.2 cat-3). This is a
+# strictly NARROWER writer rule over the frozen matrix — no schema column, no
+# event type, nothing loosened; the frozen contract is byte-unchanged. The
+# import is safe from circular import: run_state_retrieval has NO top-level
+# imports (the store is passed to it as a parameter), so it never imports back.
+from run_state_retrieval import check_chain_event_spine, SpineRuleViolation
+
 
 # --------------------------------------------------------------------------
 # Locations of the frozen contract artifacts (resolved relative to this file:
@@ -428,6 +440,12 @@ class RunStateStore:
         .append_event(event: dict, expected_prior_sequence=None) -> sequence
                                                 Gate 2 (CAS + matrix) + Gate 3
         .shadow_projection(run_id) -> list      READ-ONLY observability mirror
+        .resolution_by_hash(sha256) -> dict|None READ-ONLY by-hash route_resolutions
+                                                lookup (V2-C3 / S1 §4.4 step 1)
+        .read_only_query(sql, params) -> list   READ-ONLY SELECT/PRAGMA surface
+                                                (V2-C3 / S1 §4.4 step 1)
+        .run_ids() -> list                      READ-ONLY committed run_id list
+                                                (V2-C3 / S1 §4.5 cross-run set)
         .close()
     Use as a context manager (`with RunStateStore(path) as s:`).
 
@@ -513,11 +531,20 @@ class RunStateStore:
     # set on an instance at all (AttributeError), so codex's exact attack
     # `store._execute("INSERT ...")` raises AttributeError because the name is
     # not a slot AND was never bound.
+    #
+    # V2-C3 (S1 §4.4 step 1) — SUPPORTED read-only accessors added below:
+    # `resolution_by_hash`, `read_only_query`, and `run_ids`. These are the
+    # public, documented read-only surface the run-state recovery/retrieval
+    # slice consumes so it never depends on the PRIVATE `_ro` name (S1 §4.4
+    # step 1; §11 anchor "a supported read-only accessor"). They are strictly
+    # additive and read-only: each is a closure over the SELECT/PRAGMA-only
+    # `_ro` primitive and holds no writable handle (no new write path).
     __slots__ = (
         "path",
         "init_run", "add_dispatch", "add_attempt",
         "put_route_resolution", "append_event",
         "events", "shadow_projection",
+        "resolution_by_hash", "read_only_query", "run_ids",
         "_ro", "_close",
     )
 
@@ -781,6 +808,19 @@ class RunStateStore:
 
             _validate_event_matrix(event)
 
+            # V2-C3 (S1 §4.4) writer-side dispatch-chain spine rule — WIRED into
+            # the producer path (codex B1-1 / D.2 cat-3). A chain-participating
+            # retry_scheduled / fallback_selected that omits dispatch_id (and/or
+            # attempt_id) is matrix-legal (the frozen matrix has no required-field
+            # arm for these two) yet would silently VANISH from the dispatch-
+            # filtered retrieval chain. Rejecting it here — at the gated public
+            # writer, not only via the standalone helper — closes the "a direct
+            # writer could admit a spine-less chain event" gap. Non-chain event
+            # types pass through untouched (check is a no-op for them). This adds
+            # no schema column and loosens nothing; SpineRuleViolation is a
+            # RunStateError-adjacent hard rejection, fail-closed.
+            check_chain_event_spine(event)
+
             # Gate 3 — scan operator_decision blob before persist.
             if event.get("operator_decision") is not None:
                 scan_json_blob(event.get("operator_decision"),
@@ -924,6 +964,55 @@ class RunStateStore:
                 projection.append(item)
             return projection
 
+        # ---- V2-C3 (S1 §4.4 step 1) SUPPORTED read-only accessors -------
+        # These promote the store's narrow read primitive to a documented,
+        # public read-only surface the recovery/retrieval slice consumes, so
+        # it never freezes the PRIVATE `_ro` name into its contract. All three
+        # are SELECT/PRAGMA-only (they route through `_ro`, which rejects any
+        # non-read statement) and add NO write path.
+
+        def resolution_by_hash(route_resolution_sha256):
+            """READ-ONLY by-hash lookup of a route_resolutions row (S1 §4.4
+            step 1). Returns the resolved row as a plain dict, or None when the
+            hash resolves to no committed row (a DANGLING binding — the caller
+            honors the L4 dangling-hash policy; this accessor never raises for a
+            well-formed-but-unresolvable hash and never restamps anything).
+
+            `route_resolution_sha256` is the content-addressed PK of the
+            immutable route_resolutions record. The read is a single ordered
+            SELECT through `_ro`, so it cannot mutate.
+            """
+            if not isinstance(route_resolution_sha256, str) \
+                    or not route_resolution_sha256:
+                raise RunStateError(
+                    "resolution_by_hash requires a non-empty "
+                    "route_resolution_sha256 string (content address)")
+            rows = _ro(
+                "SELECT * FROM route_resolutions "
+                "WHERE route_resolution_sha256 = ?",
+                (route_resolution_sha256,))
+            return dict(rows[0]) if rows else None
+
+        def read_only_query(sql, params=()):
+            """SUPPORTED read-only query surface (S1 §4.4 step 1 option i): a
+            single SELECT / PRAGMA table_info statement, returned as a list of
+            plain dicts. This is the documented public form of the private
+            `_ro` primitive — it delegates to `_ro` (which rejects any non-read
+            statement and multi-statement SQL), so it has NO write path. Use it
+            when a caller needs a `(run_id, dispatch_id)`-narrowed ordered read
+            without minting a new bespoke store method.
+            """
+            return [dict(r) for r in _ro(sql, params)]
+
+        def run_ids():
+            """READ-ONLY list of every run_id the store's committed `runs`
+            rows name, ordered by run_id (S1 §4.5 / §4.3: the classifier and
+            the verifier posture enumerate EVERY run, not just the newest).
+            Deterministic; read-only.
+            """
+            return [r["run_id"] for r in _ro(
+                "SELECT run_id FROM runs ORDER BY run_id")]
+
         # Bind ONLY the gated public methods, the narrow read accessor, and the
         # lifecycle closer. The raw `conn`, the closure-local `_write`/`_commit`/
         # `_rollback` write primitives, and `state` are NOT bound anywhere —
@@ -936,6 +1025,13 @@ class RunStateStore:
         self.append_event = append_event
         self.events = events
         self.shadow_projection = shadow_projection
+        # V2-C3 (S1 §4.4 step 1) supported read-only accessors — additive,
+        # read-only; each closes over `_ro` (SELECT/PRAGMA only) so no write
+        # path is added and the recovery/retrieval slice never depends on the
+        # private `_ro` name.
+        self.resolution_by_hash = resolution_by_hash
+        self.read_only_query = read_only_query
+        self.run_ids = run_ids
         self._ro = _ro
         self._close = _close
 

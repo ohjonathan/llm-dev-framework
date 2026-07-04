@@ -1,0 +1,26 @@
+---
+phase: D.5
+role: verifier
+family: codex
+deliverable_id: v2-wave3-c3
+status: completed
+---
+
+# v2-wave3-c3 D.5 Round-2 Verification
+
+| Check | Result | Evidence |
+|---|---:|---|
+| Fixed tree | PASS | `HEAD` is `e4cc0dad` (`v2/w3-c3`), the D.4 fix commit for the D.2 classifier/posture blockers. |
+| `bash scripts/verify-run-state.sh` | PASS | Exited 0; final line: all run-state Board-A + Wave-1 C1 + Wave-3 C3 checks passed. |
+| C1 integrity gates g1-g3 | PASS | Gate 1 immutability/content-address, Gate 2 append-only + CAS + matrix, and Gate 3 JSON blob scan all PASS. |
+| Board findings #88/#89/#93 | PASS | #88 hash-keyed retrieval, #89 cross-run in-flight registry, forced-cancel, and #93 W0-L5 version-lock checks all remain GREEN. |
+| D.2 blockers D2-1/D2-2 | PASS | Four structural-corruption classes now classify `terminal-unrecoverable` and posture FAIL exit 1 in the mandatory negative fixture. |
+| Frozen run-state schema/DDL/triggers + `route_trust.py` | PASS | `git diff --exit-code` is clean for `manifest/run-state.schema.yaml`, `manifest/run-state.ddl.sql` (including embedded triggers), and `scripts/_lib/route_trust.py`; same set is byte-unchanged across `e4cc0dad^..e4cc0dad`. |
+| `schema_version` bump | PASS | No bump; run-state DDL still enforces `schema_version = 1`, and no `schema_version` diff exists in the C3 runtime fix files. |
+| Residual | PASS | Known documented should-fix: none material; additive read-only recovery layer only, not a new blocker. |
+
+## Verdict
+
+Approve
+
+No regression found. The board's real findings remain fixed, C1 g1-g3 still PASS, frozen contract surfaces are byte-unchanged, and the fixed tree is acceptable for D.5.

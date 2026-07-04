@@ -35,6 +35,10 @@ grandfathered_receipt="$bundle/examples/lifecycle-receipt-fixtures/receipts-sche
 tamper_fixture="$bundle/examples/v2-wave0-no-restamp-tamper-fixture.py"
 redaction_fixture="$bundle/examples/v2-wave0-run-state-redaction-fixture.py"
 c1_store_fixture="$bundle/examples/v2-wave1-c1-run-state-store-fixture.py"
+# V2-C3 (Wave 3) recovery/retrieval/posture fixtures (S1 §4.1–§4.5, §6; W0-L5 #93).
+c3_posture_fixture="$bundle/examples/v2-wave3-c3-recovery-posture-fixture.py"
+c3_negative_fixture="$bundle/examples/v2-wave3-c3-recovery-negative-fixtures.py"
+c3_retrieval_fixture="$bundle/examples/v2-wave3-c3-retrieval-cancel-versionlock-fixture.py"
 
 skip_exit=2
 
@@ -51,7 +55,8 @@ fi
 
 for f in "$run_state_schema" "$run_state_ddl" "$run_state_triggers" \
          "$run_state_store" "$receipt_schema" "$grandfathered_receipt" \
-         "$tamper_fixture" "$redaction_fixture" "$c1_store_fixture"; do
+         "$tamper_fixture" "$redaction_fixture" "$c1_store_fixture" \
+         "$c3_posture_fixture" "$c3_negative_fixture" "$c3_retrieval_fixture"; do
   if [[ ! -r "$f" ]]; then
     echo "verify-run-state: FAILED — required artifact missing: $f" >&2
     exit 1
@@ -117,4 +122,23 @@ if grep -rnE '^[[:space:]]*(import|from)[[:space:]]+(fsm|scheduler|executor|asyn
 fi
 echo "verify-run-state: OK (SC-6 — C1 engine is schema/projection only, read-only shadow)"
 
-echo "verify-run-state: OK (all run-state Board-A + Wave-1 C1 checks passed)"
+# ---- 7. V2-C3 (Wave 3) recovery / retrieval / posture (S1 §4.1–§4.5, §6) --
+# Proves the C3 read-only recovery layer built on the frozen C1 store:
+#   §4.1 recovery classifier (four states) + determinism + read-only;
+#   §4.3 verify-all posture PASS / REPORTED-PARTIAL (no-silent-green) / FAIL;
+#   §4.5 (#89) cross-run in-flight registry partition;
+#   §6 the six mandatory negative fixtures (all fail-closed);
+#   §4.4 retrieval walk + §4.2 forced-cancel + W0-L5 #93 version-lock check.
+echo "verify-run-state: running $c3_posture_fixture (C3 classifier + posture)"
+python3 "$c3_posture_fixture"
+echo "verify-run-state: OK (C3 recovery classifier + verify-all posture)"
+
+echo "verify-run-state: running $c3_negative_fixture (C3 §6 negative fixtures)"
+python3 "$c3_negative_fixture"
+echo "verify-run-state: OK (C3 six §6 negative fixtures fail-closed)"
+
+echo "verify-run-state: running $c3_retrieval_fixture (C3 retrieval + cancel + #93)"
+python3 "$c3_retrieval_fixture"
+echo "verify-run-state: OK (C3 retrieval + forced-cancel + version-lock check)"
+
+echo "verify-run-state: OK (all run-state Board-A + Wave-1 C1 + Wave-3 C3 checks passed)"
