@@ -386,6 +386,21 @@ operator-local **neuralwatt live-probe** (`local-cli-error`; needs a fresh
   The earlier red was an **unreproduced single-environment observation** (three
   sessions were dispatching concurrently at the time), not an attributable leg.
 
+## Wave 3 — Resolver + State Bug Closures (strict-P3 certified — MERGED 2026-07-04)
+
+Canonical runbook: `docs/v2/orchestrator-prompts/wave-3-resolver-state.md`. The
+per-wave Orchestrator records verdicts + merge SHAs in these rows. Both slices are
+**strict-P3 CERTIFIED** on their branches; **PRs are open and awaiting merge
+authorization** (never auto-merged). Each consumed its frozen deferred spec(s)
+before its B.1 board convened (C3 ← S1; RP-3 ← S2+S3). Board C = 3-family
+(codex/gemini/glm, **anthropic excluded** as author family), B.1+D.2+D.5.
+**Merged on maintainer authorization 2026-07-04: C3 `9d2e99ab` (PR #160), RP-3 `0b26c464` (PR #161); tracker = this PR #162.**
+
+| Team | Slice | Scope | Board | Verdict | Merge SHA |
+|---|---|---|---|---|---|
+| C3 | `V2-C3` state bug closures (#88/#89/#93), spine `wt-c1-state` | Prior-round artifact rebinding, in-flight dispatch registry, repo-root `.framework-version` lock; recovery classifier + posture wired into the C1 spine. Consumed frozen **S1**. | C (B.1+D.2+D.5, 3-family) | **strict-P3 CERTIFIED** (machine status `strict_p3_review_complete`; `verify-lifecycle --mode strict-p3` = `strict_p3_review_complete`; D.6 gate PASSED — `verify-d6-gate --strict-p3` exit 0). One **D.4 round** closed two blockers: **D2-1** (recovery classifier under-detected 4 structural-corruption classes vs S1 §4.1.1) + **D2-2** (posture silent-green) → fixed `e4cc0dad`; the spine-rule was wired into `append_event` (closing B.1 should-fix **B1-1**). **B.1 blocker B1-2** — posture created + false-greened a *missing* store (S1 §4.3 silent-green + read-only violation, surfaced by cross-provider PR review) — fixed `edb1e3c8`: fail-closed exit 1, no file creation, fixture #8 pins it; the D.6 `G-blocker` gate was **widened to scan B.1+D.2** (it had only scanned D.2, which let B1-2 slip). Both B.1 blockers now RESOLVED (`preserved_blocker_ids: []`). C1 g1–g3 intact. | Branch `v2/w3-c3` tip `0d1ba7de`; **PR #160 MERGED `9d2e99ab`** (2026-07-04) |
+| RP-3 | `V2-RP-3` route-resolution FSM, `wt-rp3-fsm` | Deterministic resolver + dispatch-attempt state machine; two-ledger wall + one-directional resolver→`route_resolutions` interface (lifecycle-layer has no write path). Consumed frozen **S2+S3**. | C (B.1+D.2+D.5, 3-family) | **strict-P3 CERTIFIED** (machine status `strict_p3_review_complete`; D.6 gate PASSED). **Two D.4 rounds** closed **4** wall blockers via three separate mechanisms: **D5-BLK-01** (nested `evidence_trust_tier` in `execution_policy` — recursive wall) + **D5-BLK-02** (derived-trust certifying halt) at `a45096c5`; **CF** (approval-only certifying-fallback release) + **CP** (exact five-key mint shape) at `0b85cdea`. Two-ledger wall + resolver→`route_resolutions` one-directionality preserved. Post-review cleanup: B1-BLK-01 re-adjudicated (= D5-BLK-02) + D.6 gate widened to B.1+D.2; the mandatory **Falsifier-B** fixture hardened from a vacuous `before==after` control into a live one (real `strict_p3_core` derivation + resolver-in-between + widen/narrow mutant proofs) + native SC-9 added (fixture-only, `9698f833`; D.5 re-verified 3-family). | Branch `v2/w3-rp3-fsm` tip `335075df`; **PR #161 MERGED `0b26c464`** (2026-07-04) |
+
 ## #153 charter — verify-lifecycle at-rest exemption hook + adopter-registry doctrine
 
 Follow-up to Wave-2 G1 (GitHub issue #153, OPEN). The Wave-2 fix hooked the hash-pinned at-rest
