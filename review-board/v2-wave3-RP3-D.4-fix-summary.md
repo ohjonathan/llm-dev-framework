@@ -129,3 +129,108 @@ Check ONE:
 - Premise (unchanged both ways): native Claude lineage → `first-party-native`; router-mediated Claude lineage → `self-asserted-router`; same family, same provider, both explicit `evidence_trust_tier` absent.
 - BEFORE: `crosses_certifying_boundary(...)` == `[]`; `require_certifying_fallback_halt(..., is_certifying=True)` → returned (no halt).
 - AFTER: `crosses_certifying_boundary(...)` == `['trust']`; `require_certifying_fallback_halt(..., is_certifying=True)` → `ResolverHalt(crossed=('trust',))`. Advisory (`is_certifying=False`) still does not halt.
+
+---
+
+## Round 2 (CF/CP)
+
+The prior D.4 fix (`a45096c5`) closed D5-BLK-01 (nested-tier) + D5-BLK-02
+(derived-trust halt); codex round-2 D.2 CONFIRMED both closed but surfaced TWO
+NEW adjacent blockers on the same acceptance surface — categories **CF**
+(certifying-fallback) and **CP** (execution-risk wall + copy-step). Both were
+reproduced on HEAD with codex's probes before fixing and both are now closed to
+the frozen specs. Only `scripts/_lib/route_resolver.py` and
+`examples/route-resolver-fixture.py` changed; frozen `route_trust.py` /
+`route-profile.schema.yaml` / `run-state.schema.yaml` are byte-unchanged
+(`git diff origin/main..HEAD -- … | wc -l` == 0).
+
+### CF — certifying-fallback gate read any decision text as approval (S2 §4.4 / §11.1)
+
+**Root cause.** `certifying_fallback_release_ok` (Element 1) accepted any
+truthy `operator_decision.decision` string as a release: it only checked
+`payload.get("decision")` was non-empty. §4.4 is an operator-**APPROVAL**
+release, so an explicit **denial** (`deny-cross-family-fallback`), `halt`,
+`reject`, or any non-approval decision on the same spine, sequence-before the
+replacement, wrongly RETAINED certification.
+
+**Resolution (§-anchor: S2 §4.4 element 1; §11.1
+decision-presence-alone-never-keeps-certification).** Added a conservative
+**default-deny** approval predicate `is_certifying_fallback_approval(decision)`
+backed by an explicit allowlist `CERTIFYING_FALLBACK_APPROVAL_DECISIONS =
+{approve-cross-family-fallback, approve-cross-boundary-fallback}` (the canonical
+§4.4 token plus the boundary-general sibling; exact match, case-insensitive,
+whitespace-trimmed — deliberately NOT an `approve-*` prefix, so an adjacent/typo
+token cannot smuggle approval). The gate now sets `governing` ONLY when the
+sequence-valid same-spine decision is a genuine approval; a sequence-valid
+non-approval decision is tracked separately so the gate emits a precise
+"present-but-not-an-approval" problem rather than the generic "no decision" one.
+The rest of the §4.4 flow (decision present + same `dispatch_id` spine +
+sequence-before the replacement `attempt_started` + re-issued board-plan naming
+the new family + re-derived trust + P14 author check) is intact; the approval
+predicate composes with them.
+
+- BEFORE: same-spine, sequence-before `operator_decision.decision =
+  'deny-cross-family-fallback'` (also `'halt'`, `'reject'`) →
+  `certifying_fallback_release_ok(...)` returned `ok=True, problems=[]`
+  (certification RETAINED).
+- AFTER: the same input → `ok=False`, problem: `the governing operator_decision
+  on this dispatch_id spine is NOT an approval of the cross-boundary fallback
+  (decision='deny-cross-family-fallback'): the §4.4 gate is an operator-APPROVAL
+  release, so a denial / halt / reject leaves the halt UNRELEASED and
+  certification is NOT retained (§4.4 element 1; §11.1 decision-presence-alone-
+  never-keeps-certification)`. The happy-path approval
+  (`approve-cross-family-fallback`, all three elements) still releases `ok=True`.
+
+### CP — mint accepted an off-shape execution_policy (S3 §4.5 AC-CP-2)
+
+**Root cause.** `mint_route_resolution` validated a caller-supplied
+`execution_policy` ONLY through the recursive forbidden-key wall
+(`_assert_no_forbidden_state`). That wall rejects receipt/run-state/tier keys but
+does NOT catch a **missing** required key or an **extra non-forbidden** key
+(e.g. `operator_note`). The frozen hasher's `additionalProperties:false` mirror
+guards only the TOP level of the `route_resolution`, not the shape of the opaque
+`execution_policy` sub-object — so mint hashed and returned a 1-key or 6-key
+policy, banking a run record that is not the exact five-key shape L1 §4.1 defines.
+
+**Resolution (§-anchor: S3 §4.5 AC-CP-2 / §11.9).** Added
+`_assert_exact_five_key_shape(execution_policy, where)` — the top-level key set
+must be EXACTLY the five execution-risk keys (`workspace_access`,
+`network_access`, `shell_permissions`, `secret_path_access`, `sandbox_policy`):
+any missing required key OR any extra key (even a non-forbidden one) → `SpecDefect`
+BEFORE hashing, in addition to the existing recursive forbidden-key rejection.
+`mint_route_resolution` now calls the exact-shape wall then the forbidden-key wall
+before minting. `build_execution_policy`'s ad-hoc top-level extra-key check was
+replaced by the same shared invariant so the copy-step and the mint boundary
+enforce the identical shape (one authoritative wall, no drift).
+
+- BEFORE: `mint_route_resolution(..., execution_policy={'workspace_access':
+  'read-only'})` → ACCEPTED (`accepted_keys=['workspace_access']`); and
+  `execution_policy={<five keys>, 'operator_note': 'hi'}` → ACCEPTED
+  (six keys hashed + returned).
+- AFTER: missing-keys → `SpecDefect: $.execution_policy: execution_policy is not
+  the exact five-key shape (AC-CP-2): missing ['network_access', 'sandbox_policy',
+  'secret_path_access', 'shell_permissions'], extra [] …`; extra-key →
+  `SpecDefect: … missing [], extra ['operator_note'] …`. A well-formed five-key
+  policy still mints + content-addresses identically (positive preserved).
+
+### Fixtures (`examples/route-resolver-fixture.py`)
+- CF: `s2_negatives()` — a same-spine, sequence-before pre-attempt
+  `operator_decision` with a DENIAL decision (`deny-cross-family-fallback`,
+  `halt`, `reject`, `escalate-to-human`) → certification NOT retained
+  (`ok=False`, approval-problem present); plus a default-deny unit on
+  `is_certifying_fallback_approval`. The existing approval-path positive
+  (`§4.4 certifying-fallback release OK`) stays green.
+- CP: `s3_wall_and_invariant_walk()` — mint REJECTS (a) a policy missing ≥1
+  required key; (b) a policy with an extra non-forbidden key (`operator_note`,
+  with a premise assertion that it is NOT a FORBIDDEN_KEYS hit so only the
+  exact-shape wall catches it); plus a positive that the exact five-key policy
+  mints + content-addresses. All pre-existing cases stay green. Fake creds are
+  non-secret-shaped.
+
+### Round-2 verify results
+| Check | Result | Evidence |
+|-------|--------|----------|
+| `bash scripts/verify-route-resolver.sh` | PASS (rc=0) | `verify-route-resolver: OK` |
+| `python3 examples/route-resolver-fixture.py` | PASS (rc=0) | `route-resolver-fixture: OK` — all cases incl. new CF + CP green |
+| `git diff --check` | PASS | clean |
+| frozen-diff guard | PASS | `git diff origin/main..HEAD -- route_trust.py route-profile.schema.yaml run-state.schema.yaml | wc -l` == 0 |

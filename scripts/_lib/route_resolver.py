@@ -136,6 +136,44 @@ CONSERVATIVE_CEILING = {
     "sandbox_policy": "local-sandbox",
 }
 
+# ==========================================================================
+# S2 §4.4 certifying-fallback APPROVAL vocabulary (default-deny).
+# The §4.4 gate is an OPERATOR-APPROVAL release, NOT an "any decision text"
+# release: certification is RETAINED only when the governing operator_decision
+# GENUINELY APPROVES the cross-boundary fallback. We adopt a conservative
+# DEFAULT-DENY predicate: only an explicit approval token retains certification;
+# every other decision — a denial (`deny-*`), `halt`, `reject`, `abort`, or any
+# unrecognized free text — leaves the halt UNRELEASED (gate not-ok). This closes
+# the CF class where any non-empty `decision` string was read as approval
+# (§11.1: visibility/decision-presence alone never keeps certification).
+#
+# The canonical approval decision named by frozen §4.4 is
+# `approve-cross-family-fallback`; we allowlist that plus the boundary-general
+# sibling (`approve-cross-boundary-fallback`, since a crossing may be
+# family/provider/trust). The predicate is the SOLE authority; a token not on
+# this list is DENIED by default.
+CERTIFYING_FALLBACK_APPROVAL_DECISIONS = frozenset({
+    "approve-cross-family-fallback",
+    "approve-cross-boundary-fallback",
+})
+
+
+def is_certifying_fallback_approval(decision):
+    """Default-deny approval predicate for the §4.4 certifying-fallback gate.
+
+    Returns True ONLY for an explicit approval token that genuinely approves the
+    cross-boundary fallback. A denial (`deny-*`), `halt`, `reject`, empty/absent
+    text, or any unrecognized decision returns False — the halt stays unreleased
+    and certification is NOT retained. Matching is exact against the
+    CERTIFYING_FALLBACK_APPROVAL_DECISIONS allowlist (case-insensitive on the
+    token, whitespace-trimmed); we deliberately do NOT accept an arbitrary
+    `approve-*` prefix so a typo'd or adjacent token cannot smuggle approval.
+    """
+    if not isinstance(decision, str):
+        return False
+    return decision.strip().lower() in CERTIFYING_FALLBACK_APPROVAL_DECISIONS
+
+
 # Enum orderings (least -> most privilege) used ONLY to compute the tighter of
 # {config value, conservative ceiling} for the Q10 recommendation ceiling. These
 # mirror manifest/route-profile.schema.yaml `definitions.execution_risk` enums.
@@ -354,6 +392,36 @@ def _assert_no_forbidden_state(obj, where):
                 f"ANY depth (S3 §11.9 / AC-CP-2)")
 
 
+def _assert_exact_five_key_shape(execution_policy, where):
+    """Reject any execution_policy whose TOP-LEVEL key set is not EXACTLY the five
+    execution-risk keys (S3 §4.5 AC-CP-2): ALL five required keys present AND NO
+    extra key — even a non-forbidden one like `operator_note`.
+
+    The recursive forbidden-key wall (`_assert_no_forbidden_state`) only rejects
+    keys drawn from the receipt/run-state/tier vocabulary; it does NOT catch a
+    MISSING required key or an EXTRA key that merely isn't on the forbidden list.
+    The frozen hasher's additionalProperties:false mirror guards only the TOP
+    level of the route_resolution, NOT the shape of the opaque execution_policy
+    sub-object — so a mint boundary that skips this check content-addresses a
+    run record whose execution_policy is not the exact five-key shape L1 §4.1
+    banks (D5-BLK / CP). AC-CP-2: the run record carries EXACTLY the five keys,
+    no more and no fewer."""
+    if not isinstance(execution_policy, dict):
+        raise SpecDefect(
+            f"{where}: execution_policy must be a five-key object (AC-CP-2), "
+            f"got {type(execution_policy).__name__}")
+    keys = set(execution_policy)
+    required = set(EXECUTION_RISK_KEYS)
+    missing = required - keys
+    extra = keys - required
+    if missing or extra:
+        raise SpecDefect(
+            f"{where}: execution_policy is not the exact five-key shape "
+            f"(AC-CP-2): missing {sorted(missing)!r}, extra {sorted(extra)!r}. "
+            f"The run record carries EXACTLY the five execution-risk keys "
+            f"({list(EXECUTION_RISK_KEYS)!r}) — no key added or removed (S3 §4.5).")
+
+
 # ==========================================================================
 # S3 §4.3 Layer-2 semantic clamp reuse + the config->snapshot copy-step (§4.5).
 # ==========================================================================
@@ -423,13 +491,12 @@ def build_execution_policy(route_config, *, recommendation_ceiling=None):
             # A Q10 recommendation ceiling only ever TIGHTENS (S2 §4.5).
             value = _tighter(field, value, recommendation_ceiling[field])
         policy[field] = value
-    # AC-CP-2 backstop: never emit anything but the five keys (no tier key) at
-    # the TOP level ...
-    extra = set(policy) - set(EXECUTION_RISK_KEYS)
-    if extra:
-        raise SpecDefect(
-            f"execution_policy carries non-execution-risk key(s) {sorted(extra)!r}: "
-            f"the run record is exactly the five keys, no tier key (AC-CP-2)")
+    # AC-CP-2 backstop, ONE authoritative shape wall (shared with the mint
+    # boundary): the emitted policy is EXACTLY the five keys at the TOP level —
+    # all five present, no extra key (even a non-forbidden one). Built here by
+    # looping the five keys, but asserted through the shared invariant so the
+    # copy-step and mint_route_resolution enforce the identical shape.
+    _assert_exact_five_key_shape(policy, "$.execution_policy")
     # ... AND recursively at ANY depth (S3 §11.9): a forbidden receipt/run-state/
     # tier key nested inside a five-key VALUE (e.g. an object-valued
     # sandbox_policy carrying evidence_trust_tier) is rejected too — the
@@ -526,15 +593,22 @@ def mint_route_resolution(*, route_resolution_id, attempt_id, plan_digest,
     L1 §4.1 (AC-CP-4). The record carries NO evidence_trust_tier (trust is
     verifier-derived on the receipt side; two-ledger wall).
 
-    OUTPUT-BOUNDARY WALL (S3 §11.9 / AC-CP-2): a caller-supplied `execution_policy`
-    is validated through the recursive five-key wall BEFORE hashing — any
-    forbidden receipt/run-state/tier key (`evidence_trust_tier`,
-    `route_resolution`, `run_event_log`, `capability_score`, `receipt(s)`, ...)
-    nested at ANY depth is rejected with a SpecDefect. The frozen hasher's
-    additionalProperties:false mirror only guards the TOP level of the
-    route_resolution and does NOT recurse into execution_policy, so a NESTED
-    smuggled tier would otherwise be accepted and content-addressed (D5-BLK-01).
+    OUTPUT-BOUNDARY WALL (S3 §11.9 / §4.5 AC-CP-2): a caller-supplied
+    `execution_policy` is validated at the mint boundary BEFORE hashing on TWO
+    axes:
+      * EXACT-SHAPE: the top-level key set is EXACTLY the five execution-risk keys
+        — a MISSING required key or an EXTRA key (even a non-forbidden one like
+        `operator_note`) is rejected. The frozen hasher's additionalProperties:
+        false mirror guards only the TOP level of the route_resolution, NOT the
+        shape of the opaque execution_policy sub-object, so a mint that skips this
+        would content-address an off-shape run record (CP).
+      * NO-FORBIDDEN-STATE (recursive): any forbidden receipt/run-state/tier key
+        (`evidence_trust_tier`, `route_resolution`, `run_event_log`,
+        `capability_score`, `receipt(s)`, ...) nested at ANY depth is rejected —
+        the hasher does not recurse into execution_policy, so a NESTED smuggled
+        tier would otherwise be accepted and content-addressed (D5-BLK-01).
     """
+    _assert_exact_five_key_shape(execution_policy, "$.execution_policy")
     _assert_no_forbidden_state(execution_policy, "$.execution_policy")
     resolution = {
         "route_resolution_id": route_resolution_id,
@@ -644,7 +718,11 @@ def certifying_fallback_release_ok(events, *, dispatch_id, model_assignments,
       (1) an `operator_decision` event on the SAME dispatch_id spine, recorded
           BEFORE (sequence-before) the replacement `attempt_started`; payload
           carries decided_by + decision (optional rationale), NO
-          evidence_trust_tier.
+          evidence_trust_tier. The §4.4 gate is an operator-APPROVAL release, so
+          the `decision` MUST be a genuine approval of the cross-boundary
+          fallback (default-deny: `is_certifying_fallback_approval`). A DENIAL
+          (`deny-*`), `halt`, `reject`, or any non-approval decision leaves the
+          halt UNRELEASED — certification is NOT retained (CF).
       (2) a re-issued board-plan `model_assignments` naming the new family/route
           = an OPERATOR-OWNED pin. An AI-authored cross-family pin WITHOUT a
           governing operator_decision is a P14 violation.
@@ -653,13 +731,20 @@ def certifying_fallback_release_ok(events, *, dispatch_id, model_assignments,
           carried over — the replacement identity is used, not the failed one).
 
     `run_event_log` visibility ALONE never keeps certification (S2 §11.1): the
-    operator_decision + re-issued plan are NECESSARY, not merely a log entry.
+    operator_decision + re-issued plan are NECESSARY, not merely a log entry, and
+    the presence of a decision-of-any-text is NOT sufficient — only an APPROVAL
+    releases the halt.
     """
     problems = []
 
     # Element 1 — operator_decision on the SAME dispatch_id spine, sequence-before
-    # the replacement attempt_started.
+    # the replacement attempt_started, whose decision GENUINELY APPROVES the
+    # cross-boundary fallback. A non-approval decision (denial / halt / reject)
+    # that otherwise matches the spine+sequence is tracked separately so we emit a
+    # precise "present-but-not-an-approval" problem rather than a generic "no
+    # decision" one.
     governing = None
+    non_approval_governing = None
     for ev in events:
         if ev.get("event_type") != "operator_decision":
             continue
@@ -677,15 +762,35 @@ def certifying_fallback_release_ok(events, *, dispatch_id, model_assignments,
             continue
         if ev.get("sequence") is None:
             continue
-        if ev["sequence"] < replacement_attempt_started_sequence:
+        if ev["sequence"] >= replacement_attempt_started_sequence:
+            continue
+        # Sequence-before + spine + payload present. The §4.4 gate retains
+        # certification ONLY when this decision is a genuine APPROVAL of the
+        # cross-boundary fallback (default-deny). A denial/halt/reject is a
+        # sequence-valid decision that DENIES the release — record it as such and
+        # keep looking for an approval (an approval anywhere before the
+        # replacement releases; a denial never does).
+        if is_certifying_fallback_approval(payload.get("decision")):
             governing = ev
             break
+        if non_approval_governing is None:
+            non_approval_governing = ev
     if governing is None:
-        problems.append(
-            "no governing operator_decision on the same dispatch_id spine, "
-            "sequence-before the replacement attempt_started: the certifying-"
-            "fallback halt is NOT released and certification is NOT retained "
-            "(§4.4 element 1; §11.1 visibility-alone-never-keeps-certification)")
+        if non_approval_governing is not None:
+            problems.append(
+                "the governing operator_decision on this dispatch_id spine is NOT "
+                "an approval of the cross-boundary fallback (decision="
+                f"{(non_approval_governing.get('operator_decision') or {}).get('decision')!r}): "
+                "the §4.4 gate is an operator-APPROVAL release, so a denial / halt "
+                "/ reject leaves the halt UNRELEASED and certification is NOT "
+                "retained (§4.4 element 1; §11.1 decision-presence-alone-never-"
+                "keeps-certification)")
+        else:
+            problems.append(
+                "no governing operator_decision on the same dispatch_id spine, "
+                "sequence-before the replacement attempt_started: the certifying-"
+                "fallback halt is NOT released and certification is NOT retained "
+                "(§4.4 element 1; §11.1 visibility-alone-never-keeps-certification)")
 
     # Element 2 — re-issued board-plan model_assignments naming the new family,
     # as an OPERATOR-OWNED pin. Absence, or an AI-authored pin without a governing

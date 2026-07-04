@@ -199,6 +199,40 @@ def s2_negatives():
     check(not ok and any("P14" in p for p in probs),
           "certifying-fallback-ai-authored-pin-no-decision (P14 FAILS)")
 
+    # (5b) CF REGRESSION — a same-spine, sequence-BEFORE pre-attempt
+    # operator_decision whose decision DENIES the cross-boundary fallback
+    # (`deny-cross-family-fallback`) must NOT retain certification. The §4.4 gate
+    # is an operator-APPROVAL release: before the fix, ANY non-empty decision text
+    # (a denial, `halt`, `reject`) was read as approval and returned ok=True. The
+    # gate now applies a default-deny approval predicate
+    # (is_certifying_fallback_approval); only an explicit approval token releases.
+    for denial in ("deny-cross-family-fallback", "halt", "reject",
+                   "escalate-to-human"):
+        denied = [{
+            "run_id": "run-fixture", "sequence": 5,
+            "event_type": "operator_decision",
+            "occurred_at": "2026-07-03T00:00:00Z", "dispatch_id": "d1",
+            "operator_decision": {"decided_by": "local-operator",
+                                  "decision": denial}}]
+        ok, probs = rr.certifying_fallback_release_ok(
+            denied, dispatch_id="d1", model_assignments={"family": "qwen"},
+            replacement_attempt_started_sequence=6,
+            replacement_identity=REPL_IDENTITY, decision_author="operator")
+        check(not ok and any("approval" in p.lower() for p in probs),
+              f"certifying-fallback-denial-not-approval [{denial}] "
+              "(same-spine sequence-before denial does NOT retain certification, CF)")
+    # And the approval predicate itself: default-deny — only the allowlisted
+    # approval tokens are approvals; every other decision (incl. an adjacent
+    # `approve-`-prefixed typo) is denied.
+    check(rr.is_certifying_fallback_approval("approve-cross-family-fallback")
+          and rr.is_certifying_fallback_approval("approve-cross-boundary-fallback")
+          and rr.is_certifying_fallback_approval("APPROVE-Cross-Family-Fallback")
+          and not rr.is_certifying_fallback_approval("approve-anything-else")
+          and not rr.is_certifying_fallback_approval("deny-cross-family-fallback")
+          and not rr.is_certifying_fallback_approval("")
+          and not rr.is_certifying_fallback_approval(None),
+          "certifying-fallback approval predicate is default-deny (allowlist only, CF)")
+
     # (6) trust carryover: the replacement's trust must derive from its OWN
     # lineage; carrying the failed route's tier is a regression. We assert the
     # resolver DERIVES the replacement tier from its own identity (route_trust),
@@ -385,6 +419,46 @@ def s3_wall_and_invariant_walk():
         lambda: rr.build_execution_policy({"execution_risk": deep_forbidden_policy}),
         "§11.9 walk: build_execution_policy REJECTS a deeply-nested forbidden "
         "route_resolution key (D5-BLK-01, wall is depth-agnostic)")
+
+    # (f) CP REGRESSION — the mint boundary enforces the EXACT five-key shape.
+    #     mint_route_resolution content-addresses execution_policy opaquely; the
+    #     frozen hasher's additionalProperties:false mirror guards only the TOP
+    #     level of the route_resolution, NOT the shape of the execution_policy
+    #     sub-object. Before the fix, mint accepted a policy MISSING required keys
+    #     or carrying an EXTRA non-forbidden key (e.g. `operator_note`) — neither is
+    #     a FORBIDDEN_KEYS hit, so the recursive wall did not catch them — and
+    #     hashed it. mint now asserts the exact five-key shape (AC-CP-2) before
+    #     hashing.
+    _mint_common = dict(
+        route_resolution_id="rr-cp", attempt_id="at-cp",
+        plan_digest="sha256:" + "a" * 64, policy_digest="sha256:" + "b" * 64,
+        catalog_snapshot_hash="sha256:" + "c" * 64, resolver_version="v2-rp-3",
+        requested_model_id="m", selected_catalog_model_id="m",
+        provider_returned_model_id="m")
+    # (f.i) MISSING >= 1 required key -> rejected before hashing.
+    check_raises(
+        rr.SpecDefect,
+        lambda: rr.mint_route_resolution(
+            execution_policy={"workspace_access": "read-only"}, **_mint_common),
+        "CP: mint_route_resolution REJECTS an execution_policy MISSING required "
+        "keys (exact five-key shape, AC-CP-2)")
+    # (f.ii) EXTRA non-forbidden key (`operator_note`) alongside the five ->
+    #        rejected before hashing, even though the key is not on FORBIDDEN_KEYS.
+    _five = dict(rr.build_execution_policy(QWEN))
+    check("operator_note" not in vrp.FORBIDDEN_KEYS,
+          "CP premise: `operator_note` is NOT a forbidden key (so only the "
+          "exact-shape wall catches it, not the recursive forbidden-key wall)")
+    check_raises(
+        rr.SpecDefect,
+        lambda: rr.mint_route_resolution(
+            execution_policy={**_five, "operator_note": "hi"}, **_mint_common),
+        "CP: mint_route_resolution REJECTS an execution_policy with an EXTRA "
+        "non-forbidden key (exact five-key shape, AC-CP-2)")
+    # (f.iii) positive — the exact five-key policy mints and content-addresses.
+    _good = rr.mint_route_resolution(execution_policy=_five, **_mint_common)
+    check(set(_good["execution_policy"]) == set(rr.EXECUTION_RISK_KEYS)
+          and _good.get("route_resolution_sha256"),
+          "CP: mint_route_resolution ACCEPTS the exact five-key policy (positive)")
 
     # §11.9 direction 2 — evidence trust NEVER widens execution privilege. The
     # copy-step reads execution_risk config only; there is no trust/capability
