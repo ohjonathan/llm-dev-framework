@@ -83,6 +83,7 @@ checks=(
   "verify-self-review-caveat.sh"
   "verify-advisory-stress-test.sh"
   "verify-run-state.sh"
+  "verify-route-resolver.sh"
   "verify-coverage.sh"
   "verify-capability.sh"
 )
