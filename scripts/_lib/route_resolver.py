@@ -318,6 +318,43 @@ def _q10_recommendation_ceiling(registry_row, policy, *, now, capability_cache):
 
 
 # ==========================================================================
+# S3 §11.9 / AC-CP-2 execution-risk wall — RECURSIVE forbidden-key backstop.
+# The frozen five-key vocabulary is the ONLY thing an execution_policy run record
+# may carry. `additionalProperties:false` on the frozen schema pre-empts a
+# TOP-LEVEL rogue key, but the resolver's OUTPUT boundary (build_execution_policy
+# + mint_route_resolution) must ALSO reject any forbidden receipt/run-state/tier
+# key nested at ANY depth of the execution_policy object — the run-record hasher
+# (run_state_store.compute_route_resolution_sha256) only mirrors
+# additionalProperties:false at the TOP level of the route_resolution and does
+# NOT recurse into execution_policy, so a nested `evidence_trust_tier` (or
+# `route_resolution` / `run_event_log` / `capability_score` / `receipt(s)`) would
+# otherwise be accepted and hashed (D5-BLK-01). We REUSE the frozen
+# verify-route-profile `walk` + `FORBIDDEN_KEYS` recursion verbatim — the same
+# forbidden-key set the profile verifier enforces — so there is no second,
+# drifting wall.
+# ==========================================================================
+
+def _assert_no_forbidden_state(obj, where):
+    """Recursively reject any forbidden receipt/run-state/tier key at ANY depth of
+    `obj` (S3 §11.9 / AC-CP-2). Reuses the FROZEN verify-route-profile
+    `walk(...)` recursion + `FORBIDDEN_KEYS` set — the exact forbidden-key
+    vocabulary (`evidence_trust_tier`, `route_resolution`, `run_event_log`,
+    `capability_score`, `receipt(s)`, ...) the route-profile wall enforces. This
+    is defense-in-depth AT THE RESOLVER OUTPUT BOUNDARY: `additionalProperties:
+    false` on the frozen schema pre-empts a top-level rogue key, but the
+    execution_policy object is passed opaquely into the content-address preimage,
+    which does not recurse. A hit is a SpecDefect — the resolver never emits a
+    run record carrying a forbidden key nested anywhere."""
+    for path, key, _child in _verify_route_profile.walk(obj, where):
+        if isinstance(key, str) and key in _verify_route_profile.FORBIDDEN_KEYS:
+            raise SpecDefect(
+                f"{path}: execution_policy carries forbidden receipt/run-state/"
+                f"tier key {key!r} at nested depth: the run record is EXACTLY the "
+                f"five execution-risk keys with no tier/receipt/run-state key at "
+                f"ANY depth (S3 §11.9 / AC-CP-2)")
+
+
+# ==========================================================================
 # S3 §4.3 Layer-2 semantic clamp reuse + the config->snapshot copy-step (§4.5).
 # ==========================================================================
 
@@ -386,12 +423,18 @@ def build_execution_policy(route_config, *, recommendation_ceiling=None):
             # A Q10 recommendation ceiling only ever TIGHTENS (S2 §4.5).
             value = _tighter(field, value, recommendation_ceiling[field])
         policy[field] = value
-    # AC-CP-2 backstop: never emit anything but the five keys (no tier key).
+    # AC-CP-2 backstop: never emit anything but the five keys (no tier key) at
+    # the TOP level ...
     extra = set(policy) - set(EXECUTION_RISK_KEYS)
     if extra:
         raise SpecDefect(
             f"execution_policy carries non-execution-risk key(s) {sorted(extra)!r}: "
             f"the run record is exactly the five keys, no tier key (AC-CP-2)")
+    # ... AND recursively at ANY depth (S3 §11.9): a forbidden receipt/run-state/
+    # tier key nested inside a five-key VALUE (e.g. an object-valued
+    # sandbox_policy carrying evidence_trust_tier) is rejected too — the
+    # additionalProperties:false mirror in the hasher only guards the top level.
+    _assert_no_forbidden_state(policy, "$.execution_policy")
     return policy
 
 
@@ -482,7 +525,17 @@ def mint_route_resolution(*, route_resolution_id, attempt_id, plan_digest,
     never reimplement it, so `execution_policy` stays in the preimage exactly as
     L1 §4.1 (AC-CP-4). The record carries NO evidence_trust_tier (trust is
     verifier-derived on the receipt side; two-ledger wall).
+
+    OUTPUT-BOUNDARY WALL (S3 §11.9 / AC-CP-2): a caller-supplied `execution_policy`
+    is validated through the recursive five-key wall BEFORE hashing — any
+    forbidden receipt/run-state/tier key (`evidence_trust_tier`,
+    `route_resolution`, `run_event_log`, `capability_score`, `receipt(s)`, ...)
+    nested at ANY depth is rejected with a SpecDefect. The frozen hasher's
+    additionalProperties:false mirror only guards the TOP level of the
+    route_resolution and does NOT recurse into execution_policy, so a NESTED
+    smuggled tier would otherwise be accepted and content-addressed (D5-BLK-01).
     """
+    _assert_no_forbidden_state(execution_policy, "$.execution_policy")
     resolution = {
         "route_resolution_id": route_resolution_id,
         "attempt_id": attempt_id,
@@ -504,11 +557,50 @@ def mint_route_resolution(*, route_resolution_id, attempt_id, plan_digest,
 # S2 §4.4 — the certifying-fallback flow (HALT-first, three ordered elements).
 # ==========================================================================
 
+def _derived_boundary_tier(route):
+    """Return the DERIVED trust tier for a route's LINEAGE via the pure
+    route_trust.derive_route_trust_tier(...) function (element-3 lineage derivation,
+    S2 §4.4). This is the SAME pure lineage function the resolver already uses to
+    annotate candidates in resolve_routes; calling it here to decide a HALT does
+    NOT breach the two-ledger wall — it derives from route identity (family /
+    execution_cli / serving_provider / wire_protocol / router_substrate), never
+    from receipt evidence, and the resolver NEVER writes this derived tier into
+    the run-state / route_resolution as evidence (it is used ONLY to decide
+    whether the certifying-fallback halt/operator_decision flow is required).
+
+    router_substrate may live on the identity sub-object or on the route object's
+    top level (resolve_routes reads it from the registry row); we look in both.
+    """
+    ident = route.get("identity") or route
+    router_substrate = (
+        ident.get("router_substrate")
+        if ident.get("router_substrate") is not None
+        else route.get("router_substrate"))
+    return _route_trust.derive_route_trust_tier(
+        family=ident.get("family"),
+        execution_cli=ident.get("execution_cli"),
+        serving_provider=ident.get("serving_provider"),
+        wire_protocol=ident.get("wire_protocol"),
+        router_substrate=router_substrate,
+    )
+
+
 def crosses_certifying_boundary(failed_route, replacement_route):
     """Return the set of boundaries a replacement would cross relative to the
     failed route: any of family / provider / trust. Family is the SOLE strict-P3
     cardinality axis (S2 §4.4 constraint); provider/trust are additionally
     boundary-guarded for the halt but never counted toward strict-P3 cardinality.
+
+    The `trust` axis is decided on the DERIVED trust tier of each route's LINEAGE
+    (route_trust.derive_route_trust_tier), NOT only on the explicit
+    evidence_trust_tier fields (D5-BLK-02 / orchestrator adjudication). An
+    identity-only crossing — same explicit fields (both tiers absent) but a
+    lineage change (e.g. first-party-native native-Claude -> self-asserted-router
+    router-mediated Claude via an execution_cli / router_substrate change) — MUST
+    register as a trust crossing so the certifying-fallback halt fires (S2 §4.4
+    lists tier as a boundary axis). Deriving the boundary tier from lineage does
+    NOT make route data into receipt evidence and never writes/raises a derived
+    tier as evidence.
     """
     crossed = set()
     fi = failed_route.get("identity") or failed_route
@@ -517,8 +609,8 @@ def crosses_certifying_boundary(failed_route, replacement_route):
         crossed.add("family")
     if fi.get("serving_provider") != ri.get("serving_provider"):
         crossed.add("provider")
-    if (failed_route.get("evidence_trust_tier")
-            != replacement_route.get("evidence_trust_tier")):
+    # DERIVED-trust crossing (lineage), not merely explicit-field difference.
+    if _derived_boundary_tier(failed_route) != _derived_boundary_tier(replacement_route):
         crossed.add("trust")
     return crossed
 

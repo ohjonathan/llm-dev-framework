@@ -238,6 +238,64 @@ def s2_negatives():
             occurred_at="2026-07-03T00:00:00Z", dispatch_id="", attempt_id="at1"),
         "chain-fallback-missing-dispatch-id (writer-side spine rule FAILS closed)")
 
+    # (10) D5-BLK-02 REGRESSION — identity-only DERIVED-trust crossing on a
+    # CERTIFYING dispatch MUST HALT even when BOTH explicit evidence_trust_tier
+    # fields are ABSENT. The failed route is native Claude (lineage derives
+    # first-party-native); the replacement is a SAME-family / SAME-provider
+    # router-mediated Claude (lineage derives self-asserted-router via a
+    # router_substrate + execution_cli change). Neither route object carries an
+    # explicit tier, so the OLD explicit-field-only comparison saw no crossing and
+    # did NOT halt. The halt gate now derives the boundary tier from LINEAGE
+    # (route_trust.derive_route_trust_tier) and HALTS. This does NOT breach the
+    # two-ledger wall: the derived tier is used ONLY to decide the halt and is
+    # NEVER written into run-state / route_resolution as evidence.
+    native_claude = {
+        "identity": {
+            "route_id": "claude-native", "family": "claude",
+            "serving_provider": "anthropic", "execution_cli": "claude",
+            "wire_protocol": "anthropic-native", "model_id": "claude-fixture-model"}}
+    router_claude = {
+        "identity": {
+            "route_id": "claude-router", "family": "claude",
+            "serving_provider": "anthropic", "execution_cli": "claude-code-router",
+            "wire_protocol": "anthropic-native", "model_id": "claude-fixture-model"},
+        "router_substrate": "some-router"}
+    # Guard the premise: same family + same provider + both explicit tiers absent,
+    # yet the DERIVED lineage tiers cross.
+    derived_failed = rr._route_trust.derive_route_trust_tier(
+        family="claude", execution_cli="claude", serving_provider="anthropic",
+        wire_protocol="anthropic-native", router_substrate=None)
+    derived_repl = rr._route_trust.derive_route_trust_tier(
+        family="claude", execution_cli="claude-code-router",
+        serving_provider="anthropic", wire_protocol="anthropic-native",
+        router_substrate="some-router")
+    check(derived_failed == "first-party-native"
+          and derived_repl == "self-asserted-router"
+          and native_claude["identity"]["family"] == router_claude["identity"]["family"]
+          and native_claude["identity"]["serving_provider"]
+              == router_claude["identity"]["serving_provider"]
+          and "evidence_trust_tier" not in native_claude
+          and "evidence_trust_tier" not in router_claude,
+          "certifying-fallback-derived-trust-crossing premise (same family/"
+          "provider, explicit tiers absent, DERIVED lineage tiers cross)")
+    # crosses_certifying_boundary reports ONLY the trust axis (not family/provider).
+    crossed = rr.crosses_certifying_boundary(native_claude, router_claude)
+    check(crossed == {"trust"},
+          "certifying-fallback-derived-trust-crossing detects the trust axis only")
+    # And the HALT fires on a certifying dispatch (D5-BLK-02 fixed).
+    check_raises(
+        rr.ResolverHalt,
+        lambda: rr.require_certifying_fallback_halt(
+            native_claude, router_claude, dispatch_id="d-cert", is_certifying=True),
+        "certifying-fallback-derived-trust-crossing HALTS (identity-only, tiers "
+        "absent) — D5-BLK-02")
+    # Cross-check: a NON-certifying (advisory) dispatch on the same pair does NOT
+    # halt — the derived-trust crossing only gates the CERTIFYING flow (S2 §4.4).
+    check(rr.require_certifying_fallback_halt(
+              native_claude, router_claude, dispatch_id="d-adv",
+              is_certifying=False) is None,
+          "advisory dispatch does NOT halt on the same derived-trust crossing")
+
 
 # ==========================================================================
 # S3 — WF-2 backstop + §11.9 invariant walk (replayable).
@@ -287,6 +345,46 @@ def s3_wall_and_invariant_walk():
         rss.ContentAddressMismatch,
         lambda: rss.compute_route_resolution_sha256(tiered),
         "§11.9 walk: run-record preimage REJECTS a smuggled evidence_trust_tier")
+
+    # (d) D5-BLK-01 REGRESSION — a NESTED evidence_trust_tier (an object-valued
+    #     five-key field carrying the tier one level down) is REJECTED at the
+    #     resolver OUTPUT boundary by mint_route_resolution. The frozen hasher's
+    #     additionalProperties:false mirror only guards the TOP level of the
+    #     route_resolution and does NOT recurse into execution_policy, so before
+    #     the fix this NESTED tier was accepted + content-addressed. The recursive
+    #     five-key wall (route_resolver._assert_no_forbidden_state, reusing the
+    #     frozen verify-route-profile walk + FORBIDDEN_KEYS) now rejects it.
+    nested_tier_policy = {
+        "workspace_access": "read-only", "network_access": "provider-egress",
+        "shell_permissions": "none", "secret_path_access": "env-refs-only",
+        # object-valued sandbox_policy smuggling a NESTED tier key (>= 1 level):
+        "sandbox_policy": {"mode": "external-cli-sandbox",
+                           "evidence_trust_tier": "first-party-native"}}
+    check_raises(
+        rr.SpecDefect,
+        lambda: rr.mint_route_resolution(
+            route_resolution_id="rr-nested", attempt_id="at-nested",
+            plan_digest="sha256:" + "a" * 64, policy_digest="sha256:" + "b" * 64,
+            catalog_snapshot_hash="sha256:" + "c" * 64, resolver_version="v2-rp-3",
+            requested_model_id="m", selected_catalog_model_id="m",
+            provider_returned_model_id="m", execution_policy=nested_tier_policy),
+        "§11.9 walk: mint_route_resolution REJECTS a NESTED evidence_trust_tier "
+        "(D5-BLK-01, recursive five-key wall at the OUTPUT boundary)")
+
+    # (e) D5-BLK-01 REGRESSION (deeper nesting, non-tier forbidden key) — a
+    #     receipt/run-state key (route_resolution) nested TWO levels down inside a
+    #     five-key value is rejected too, confirming the wall is depth-agnostic
+    #     across the full FORBIDDEN_KEYS vocabulary, not just the tier key.
+    deep_forbidden_policy = {
+        "workspace_access": "read-only", "network_access": "provider-egress",
+        "shell_permissions": "none", "secret_path_access": "env-refs-only",
+        "sandbox_policy": {"mode": "external-cli-sandbox",
+                           "meta": {"route_resolution": {"id": "smuggled"}}}}
+    check_raises(
+        rr.SpecDefect,
+        lambda: rr.build_execution_policy({"execution_risk": deep_forbidden_policy}),
+        "§11.9 walk: build_execution_policy REJECTS a deeply-nested forbidden "
+        "route_resolution key (D5-BLK-01, wall is depth-agnostic)")
 
     # §11.9 direction 2 — evidence trust NEVER widens execution privilege. The
     # copy-step reads execution_risk config only; there is no trust/capability
