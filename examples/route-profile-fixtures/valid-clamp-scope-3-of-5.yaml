@@ -1,0 +1,54 @@
+# S3 §6 / §8.4 clamp-scope POSITIVE fixture (OQ-4).
+#
+# An advisory/router route (execution_cli: opencode) with the THREE clamped
+# dimensions conservative, but declaring the TWO un-clamped dimensions at their
+# broadest: secret_path_access: secret-store-refs and sandbox_policy: none.
+#
+# This route PASSES today, PROVING the shipped Layer-2 clamp
+# (validate_execution_risk) covers only 3 of the 5 execution-risk dimensions
+# (the documented OQ-4 3-of-5 gap). If a future change widened the clamp to
+# secret_path_access / sandbox_policy, this fixture would start FAILING — making
+# any such widening a visible, reviewed spec change rather than silent verifier
+# drift.
+schema_version: 1
+profile_id: rpux-1a-valid-clamp-scope-3-of-5
+created_by:
+  actor_type: operator
+  id: local-operator
+updated_at: 2026-07-03T00:00:00Z
+enabled_families:
+  - glm
+routes:
+  - route_id: glm-neuralwatt-opencode
+    family: glm
+    serving_provider: neuralwatt
+    execution_cli: opencode
+    wire_protocol: openai-compatible
+    model_policy:
+      mode: auto
+    failure_policy:
+      mode: halt-and-ask
+      cross_family_boundary: forbid
+      cross_provider_boundary: forbid
+      cross_trust_boundary: forbid
+    credential_refs:
+      env:
+        - name: NEURALWATT_API_KEY
+    endpoint_origin:
+      mode: redacted
+      label: neuralwatt
+      hash: sha256:5555555555555555555555555555555555555555555555555555555555555555
+    execution_risk:
+      # THREE clamped dimensions — conservative (well inside the clamp):
+      workspace_access: read-only
+      network_access: provider-egress
+      shell_permissions: none
+      # TWO un-clamped dimensions — broadest values, and yet this route PASSES,
+      # proving these two dimensions are NOT semantically clamped (OQ-4):
+      secret_path_access: secret-store-refs
+      sandbox_policy: none
+preferences:
+  family_defaults:
+    - family: glm
+      route_order:
+        - glm-neuralwatt-opencode
