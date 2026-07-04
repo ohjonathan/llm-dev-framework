@@ -32,25 +32,16 @@ status: completed
 |--------|------|---------|---------------|
 | glm | Peer | Approve | 0 |
 | gemini | Alignment | Approve | 0 |
-| codex | Adversarial | Request changes | 2 |
+| codex | Adversarial | Approve (round 2) | 0 |
 
 ## Preserved blockers (merge-blocking)
 
-- **ID:** D2-1
-  - **Raised by:** codex / adversarial (charter category 2 — recovery classifier four-state totality)
-  - **Description:** The recovery classifier under-detects corrupt / internally-inconsistent committed stores in multiple reproduced ways: (a) `_fk_spine_break` in `run_state_recovery.py` misses event/resolution FK spine breaks; (b) `classify_run` ignores committed `attempts` rows when checking terminal-run attempt terminality; (c) clean-terminal is implemented as "any run-terminal event exists" rather than "the LAST event is run-terminal", so a post-terminal appended event still classifies `clean-terminal`. Result: broken-event-FK → `recoverable-interrupted-attempt`; broken-resolution-FK → `recoverable-open`; terminal-over-unstarted-attempt and post-terminal-append → `clean-terminal`. None classify `terminal-unrecoverable` per S1 §4.1.1.
-  - **Location:** `run_state_recovery.py` (`_fk_spine_break`, `classify_run`, clean-terminal predicate)
-  - **Evidence:** direct-run (codex, INDEPENDENTLY RE-RUN by this consolidator) — `python3 review-board/v2-wave3-C3-D.2-codex-adversarial-repros.py broken-event-fk broken-resolution-fk terminal-over-unstarted-attempt post-terminal-append`. Observed states/postures matched the codex artifact exactly on re-run: two REPORTED-PARTIAL exit=0 and two PASS exit=0, all expected `terminal-unrecoverable` / FAIL.
-  - **Reproduction:** committed repro `review-board/v2-wave3-C3-D.2-codex-adversarial-repros.py` (in review-board scope; no slice source modified). Re-run confirmed.
-  - **Required action (for orchestrator D.4 decision):** Make FK-spine validation complete; include committed attempt rows in terminal-run consistency checks; change clean-terminal to a last-event-is-run-terminal predicate. ADJUDICATION NOTE for D.4: confirm whether each crafted store is a REACHABLE committed store given the frozen DDL/triggers (the FK-spine-break cases in particular may be constructed by bypassing the gated writer). If some are write-time-unreachable, severity may narrow — but the classifier accepting them is the reproduced defect. This runner does not decide the fix.
+None. Both D.2 blockers (D2-1, D2-2) were fixed at D.4 (commit `e4cc0dad`) and CLOSED by the codex adversarial **round-2** re-review (Approve), independently re-verified by the orchestrator via the now-green repro. See "Resolved blockers (round 2)" below.
 
-- **ID:** D2-2
-  - **Raised by:** codex / adversarial (charter category 4 — posture never silent-green), consequential on D2-1
-  - **Description:** verify-all posture emits a non-FAIL observable for corrupt / operationally-inconsistent stores: the terminal-over-unstarted-attempt and post-terminal-append stores return `PASS exit=0` (indistinguishable from a complete clean store — a SILENT GREEN, the exact invariant §4.3 forbids); the two FK-spine-break stores return `REPORTED-PARTIAL exit=0` rather than `FAIL exit=1`. Because posture derives its per-run buckets from the classifier (D2-1), it inherits the mis-classification.
-  - **Location:** `run_state_posture.py` (`assess_store`) driven by `run_state_recovery.py` classification
-  - **Evidence:** direct-run (codex, RE-RUN by this consolidator) — same repro commands as D2-1; observed `PASS exit=0` / `REPORTED-PARTIAL exit=0` for stores that should be FAIL.
-  - **Reproduction:** same committed repro script, posture columns.
-  - **Required action (for orchestrator D.4 decision):** Once D2-1's classifier is corrected, re-confirm a corrupt/inconsistent store maps to POSTURE_FAIL (exit 1), never PASS/REPORTED-PARTIAL. Fixing D2-1 is expected to close D2-2; verify jointly.
+## Resolved blockers (round 2)
+
+- **ID:** D2-1 — **RESOLVED** at D.4 `e4cc0dad`. `run_state_recovery.py` now gives complete FK-spine coverage, a committed-`attempts` union, and a last-event-is-run-terminal predicate; the four reproduced corruption classes (broken-event-FK, broken-resolution-FK, post-terminal-append, terminal-over-unstarted-attempt) all classify `terminal-unrecoverable` per S1 §4.1.1. Evidence: `python3 review-board/v2-wave3-C3-D.2-codex-adversarial-repros.py` now observed==expected for every case; codex round-2 adversarial: Approve, "D2-1 is CLOSED".
+- **ID:** D2-2 — **RESOLVED** (consequent) at D.4 `e4cc0dad`. With the classifier corrected, `run_state_posture.py` emits `FAIL exit=1` on the corrupt stores (never PASS/REPORTED-PARTIAL); legitimate partial stores still report a loud `REPORTED-PARTIAL` naming the run (S1 §4.3, no silent-green). Evidence: repro posture columns now FAIL; codex round-2: "D2-2 is CLOSED".
 
 ## Downgraded blockers (now should-fix)
 
@@ -90,4 +81,4 @@ No factual contradiction. gemini (alignment, static-inspection) and glm (peer, d
 (codex raised 2 formal blockers [cat 2, cat 4] + 1 self-declared should-fix [cat 3]; both blockers preserved.)
 
 ## Decision summary
-D.2 code review is **Needs Fixes**. Two of three lenses (gemini alignment, glm peer) returned Approve on the shipped code + fixtures; the read-only retrieval, cross-run registry, #88/#89 mapping, #93 check, and C1/strict-P3 walls are all sound and unanimously confirmed. The codex adversarial lens preserved two direct-run-reproduced blockers (D2-1 classifier under-detects corrupt/inconsistent committed stores; D2-2 posture consequently emits PASS/REPORTED-PARTIAL where FAIL is required — a silent-green violation), both re-run and confirmed by this consolidator. The spine-rule writer-boundary seam (B.1 B1-1) recurs here as a codex-declared should-fix. All blockers are surfaced for the orchestrator's D.4 decision; the classifier fix (D2-1) is expected to also close D2-2. This runner modified no slice code.
+D.2 code review is **Approve** (at round 2). Round 1 preserved two codex direct-run-reproduced blockers (D2-1 classifier under-detection; D2-2 consequent posture silent-green); both were fixed at D.4 (`e4cc0dad`) and CLOSED by codex round-2 re-review (Approve). Round 1: Two of three lenses (gemini alignment, glm peer) returned Approve on the shipped code + fixtures; the read-only retrieval, cross-run registry, #88/#89 mapping, #93 check, and C1/strict-P3 walls are all sound and unanimously confirmed. The codex adversarial lens preserved two direct-run-reproduced blockers (D2-1 classifier under-detects corrupt/inconsistent committed stores; D2-2 posture consequently emits PASS/REPORTED-PARTIAL where FAIL is required — a silent-green violation), both re-run and confirmed by this consolidator. The spine-rule writer-boundary seam (B.1 B1-1) recurs here as a codex-declared should-fix. All blockers are surfaced for the orchestrator's D.4 decision; the classifier fix (D2-1) is expected to also close D2-2. This runner modified no slice code.

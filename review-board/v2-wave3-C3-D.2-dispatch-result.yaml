@@ -256,3 +256,88 @@ results:
     denied_models: []
     allowed_models: []
     active: false
+  superseded_by_capture_id: v2-wave3-C3-D.2-codex-adversarial.r2.c20260704T040232Z.90545.d06af140acafc2111bef666fa603648b
+  superseded_at: '2026-07-04T04:05:41Z'
+  supersession_reason: redispatch round 2
+- dispatch_id: v2-wave3-C3-D.2-codex-adversarial
+  capture_id: v2-wave3-C3-D.2-codex-adversarial.r2.c20260704T040232Z.90545.d06af140acafc2111bef666fa603648b
+  round: 2
+  family: codex
+  actual_executed_family: codex
+  role: adversarial
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.141.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.141.0
+  provider_probe_hash: sha256:f2205c74d6fd6b19c43b8ba6464f176be8d2c8c862b3463f30fde7c19a84e414
+  model_id: auto
+  resolved_model: gpt-5.5
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - '-'
+  prompt_path: review-board/.prompts/v2-wave3-C3-D.2-codex-adversarial.r2.c20260704T040232Z.90545.d06af140acafc2111bef666fa603648b.md
+  prompt_sha256: sha256:89009a5bf07965131d77a8db68eaabf45c2400a02ec7804b83c1910b660e3d96
+  stdin_path: review-board/.prompts/v2-wave3-C3-D.2-codex-adversarial.r2.c20260704T040232Z.90545.d06af140acafc2111bef666fa603648b.md
+  stdin_sha256: sha256:89009a5bf07965131d77a8db68eaabf45c2400a02ec7804b83c1910b660e3d96
+  exit_code: 0
+  started_at: '2026-07-04T04:02:32Z'
+  ended_at: '2026-07-04T04:05:41Z'
+  raw_output_path: review-board/.raw/v2-wave3-C3-D.2-codex-adversarial.r2.c20260704T040232Z.90545.d06af140acafc2111bef666fa603648b.raw.txt
+  raw_output_hash: sha256:9f496567d82c4885b42c4756f3e855dd1a092eeffc0b3c43010e1165ec3d6192
+  stderr_path: review-board/.raw/v2-wave3-C3-D.2-codex-adversarial.r2.c20260704T040232Z.90545.d06af140acafc2111bef666fa603648b.stderr.txt
+  stderr_hash: sha256:f67ddb1a3f8fd4ad8f12c80905a8b9bc5f62fcd17e500d2d676232826238e77f
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/v2-wave3-C3-D.2-codex-adversarial.md
+  artifact_sha256: sha256:9400ee44fca92acaa6122e290cac61280c864a92f5583925d12b36a3815d7e36
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.5
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-07-04T04:02:32Z'
+    ended_at: '2026-07-04T04:05:41Z'
+    detected_429: false
+    stderr_tail_200: 'is CLOSED: those corrupt stores now produce verifier posture
+      `FAIL exit=1`, while legitimate partial stores remain loud `REPORTED-PARTIAL`.
+
+      +
+
+      +I found no new blocker in round 2.
+
+
+      tokens used
+
+      124,900'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  intent_model_restrictions:
+    family: codex
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - v2-wave3-C3-D.2-codex-adversarial.r1.c20260704T032844Z.75794.f38d9beae511895a301477e4e6971a05

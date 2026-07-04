@@ -4,7 +4,7 @@ CRITICAL EVIDENCE-LABEL RULE: the ONLY evidence label permitted anywhere in your
 
 FACTS (already confirmed for this branch — accept as given): `bash scripts/verify-run-state.sh` is GREEN — the C3 recovery classifier + verify-all partial-state posture + the six S1 negative fixtures + #88 retrieval + forced-cancel + #93 W0-L5 check all pass, AND the Wave-1 C1 integrity gates g1-g3 (immutability / append-only + CAS / blob-scan) still PASS. The frozen run-state schema/DDL/triggers + `route_trust.py` are byte-unchanged; no `schema_version` bump; run-state never feeds strict-P3. The only residual is a documented should-fix: none material; additive read-only recovery layer only.
 
-You are the **gemini** D.5 verifier (static-inspection cap) for the C3 state-bug closures #88/#89/#93. Confirm from these facts that the board findings were addressed, there is no regression (C1 g1-g3 still PASS), and the residual is the KNOWN should-fix.
+You are the **gemini** D.5 verifier (static-inspection cap) for the C3 state-bug closures #88/#89/#93. Confirm from these facts that the board findings were addressed, there is no regression (C1 g1-g3 still PASS), and the residual is the KNOWN should-fix. This is a ROUND 2 re-verify on the FIXED tree (fix commit `e4cc0dad`, which closed the D.2 classifier/posture blockers); the round-2 verdict artifact path is `review-board/v2-wave3-C3-D.5-gemini-verifier.md` (recorded here for provenance only — still output ONLY the document template below).
 
 Output EXACTLY this shape:
 

@@ -1,0 +1,2 @@
+I'll verify the C3 state-bug closures. Let me start by running the verification command and examining the repo structure in parallel.
+The verification command is GREEN. Now let me confirm the fix commit's scope, read the board's findings, and verify the frozen files are byte-unchanged.

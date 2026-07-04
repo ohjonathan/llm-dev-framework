@@ -1,0 +1,951 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mbash scripts/verify-run-state.sh 2>&1
+verify-run-state: checking /<redacted:secret> is a valid draft-07 schema
+ok -- validation done
+verify-run-state: OK (run-state schema is a valid draft-07 metaschema)
+verify-run-state: loading /<redacted:secret> into sqlite3 :memory:
+verify-run-state: OK (run-state DDL + Wave-1 triggers load clean in sqlite3 :memory:)
+verify-run-state: running /<redacted:secret>
+::: v2-wave0-no-restamp-tamper-fixture :::
+  PASS run-state schema carries no strict-P3/evidence-tier key
+  PASS run-state schema retains its 'NOT a strict-P3 surface' contract
+  PASS route_trust references no run-state-only construct
+  PASS strict-P3 eligibility keyed on route-trust lineage tiers only
+  PASS run-state tamper altered no derived strict-P3 tier (stable: first-party-native)
+  PASS strict-P3 eligibility unchanged by tamper (eligible=True)
+  PASS run-state object was genuinely tampered (invariance is non-trivial)
+v2-wave0-no-restamp-tamper-fixture: OK
+verify-run-state: OK (no-restamp tamper fixture passed)
+verify-run-state: running /<redacted:secret>
+::: v2-wave0-run-state-redaction-fixture :::
+  PASS planted run-state secrets flagged (6 finding(s))
+      - secret-redaction: unredacted secret key 'OPENAI_API_KEY' in run-state-snapshot
+      - secret-redaction: unredacted bearer token in run-state-snapshot
+      - secret-redaction: unredacted sk-token in run-state-snapshot
+      - secret-redaction: unredacted high-entropy token in run-state-snapshot
+      - secret-redaction: unredacted secret-bearing key 'Authorization' carries a raw literal value (line 8) in run-state-snapshot; use an env-ref ({env:NAME}) or secret-store reference
+      - secret-redaction: unredacted secret-bearing key 'OPENAI_API_KEY' carries a raw literal value (line 12) in run-state-snapshot; use an env-ref ({env:NAME}) or secret-store reference
+  PASS <redacted:secret> independently flagged
+  PASS bearer-in-event-reason independently flagged
+  PASS env-secret-in-rationale independently flagged
+  PASS benign short path field not false-flagged ('logs/run-state/snapshot.json')
+  PASS de-planted run-state snapshot scans clean
+v2-wave0-run-state-redaction-fixture: OK
+verify-run-state: OK (run-state redaction fixture passed)
+verify-run-state: validating SC-7 grandfathered receipt /<redacted:secret>
+ok -- validation done
+verify-run-state: OK (grandfathered pre-L4 receipt validates unchanged)
+verify-run-state: running /<redacted:secret> (Wave-1 C1 enforcement gates)
+::: v2-wave1-c1-run-state-store-fixture :::
+--- GATE 1: route_resolution immutability + content-address ---
+  PASS g1a UPDATE route_resolutions REJECTED -> IntegrityError: route_resolutions is write-once: UPDATE forbidden (immutable content-a
+  PASS g1b DELETE route_resolutions REJECTED -> IntegrityError: route_resolutions is write-once: DELETE forbidden (immutable content-a
+  PASS g1c tampered content<->hash mismatch REJECTED -> ContentAddressMismatch: route_resolution_sha256 mismatch: claimed sha256:8ce248759dc21ac3a7885
+--- GATE 2: run_event_log append-only + CAS + matrix ---
+  PASS g2a UPDATE run_event_log REJECTED -> IntegrityError: run_event_log is append-only: UPDATE forbidden (recorded events are im
+  PASS g2b DELETE run_event_log REJECTED -> IntegrityError: run_event_log is append-only: DELETE forbidden (recorded events are im
+  PASS g2c gap sequence REJECTED -> CASViolation: CAS sequence mismatch for run 'run.c1-fixture': claimed 5, store head 
+  PASS g2d route_resolved missing required spine REJECTED -> EventMatrixViolation: event_type 'route_resolved' requires field 'dispatch_id' (event-type r
+--- GATE 3: JSON-text-blob scan ---
+  PASS g3a embedded evidence_trust_tier in operator_decision REJECTED -> BlobWallViolation: forbidden key 'evidence_trust_tier' in run_event.operator_decision: ru
+  PASS g3b embedded strict_p3 key in execution_policy REJECTED -> BlobWallViolation: forbidden key 'strict_p3_core' in route_resolution.execution_policy: r
+  PASS g3c raw secret in capability_record_ref REJECTED -> SecretInStateError: secret-shaped content in route_resolution.capability_record_ref: secre
+--- SC-7: grandfathering / no-restamp ---
+  PASS no evidence_trust_tier / strict_p3 column on any table
+  PASS no evidence_receipts table in the run-state store
+  PASS route_trust does not read any run-state construct
+--- SC-6: read-only shadow emitter ---
+  PASS shadow_projection is read-only (1 event(s) mirrored)
+  PASS shadow projection carries no tier key
+--- B-r3-1 (codex r3): SQLite connection is UNREACHABLE ---
+  PASS br31 store has NO `_conn` attribute (codex's exact handle is gone)
+  PASS br31 store has NO `conn` attribute
+  PASS br31 getattr(store,'_conn',None) is None
+  PASS br31 store has NO __dict__ (__slots__ pins the instance surface)
+  PASS br31 no sqlite3.Connection in any instance slot (held in closure)
+  PASS br31 no name-mangled __conn fallback either (pure closure design)
+  PASS br31 codex's exact `store._conn.execute(...)` raises AttributeError
+  PASS br31 store._ro rejects a non-read (UPDATE) statement
+  PASS br31 store._ro rejects a non-read (INSERT) statement
+  PASS br31 store._ro permits a SELECT read
+  PASS br31 DB trigger rejects raw INSERT with top-level evidence_trust_tier
+  PASS br31 DB trigger rejects raw INSERT with NESTED evidenceTrustTier (json_tree backstop)
+--- B-r4-1 (codex r4): NO reachable write-capable handle ---
+  PASS br41 store._execute is absent / None (no bound write helper)
+  PASS br41 store has NO `_execute` attribute
+  PASS br41 store._commit is absent / None (no bound write helper)
+  PASS br41 store has NO `_commit` attribute
+  PASS br41 store._rollback is absent / None (no bound write helper)
+  PASS br41 store has NO `_rollback` attribute
+  PASS br41 store._write is absent / None (no bound write helper)
+  PASS br41 store has NO `_write` attribute
+  PASS br41 store._in_tx is absent / None (no bound write helper)
+  PASS br41 store has NO `_in_tx` attribute
+  PASS br41 no sqlite3.Connection in store.__slots__ values
+  PASS br41 no sqlite3.Cursor bound on the instance either
+  PASS br41 codex's exact `store._execute("INSERT ...")` raises AttributeError
+  PASS br41 `store._commit()` raises AttributeError
+  PASS br41 `store._rollback()` raises AttributeError
+  PASS br41 cannot monkeypatch `store._conn` (no __dict__; __slots__)
+  PASS br41 cannot monkeypatch `store._execute` (no __dict__; __slots__)
+  PASS br41 gated append_event still works after the seal (returns sequence 0)
+  PASS br41 the gated write is readable back (public API is the sole write path)
+--- SHOULD-FIX GLM-004: attempts/dispatches UPDATE immutability ---
+  PASS glm004 UPDATE attempts blocked by trigger
+  PASS glm004 UPDATE dispatches blocked by trigger
+  PASS glm004 DELETE dispatches blocked by trigger
+--- SHOULD-FIX codex#5: obfuscated forbidden-key spellings ---
+  PASS codex5 obfuscation REJECTED: 'evidenceTrustTier' (camelCase)
+  PASS codex5 obfuscation REJECTED: 'trustTier' (camelCase short)
+  PASS codex5 obfuscation REJECTED: 'strictP3Core' (camelCase strict-P3)
+  PASS codex5 obfuscation REJECTED: 'evidence trust tier' (spaced)
+  PASS codex5 obfuscation REJECTED: 'evidence.trust.tier' (dotted)
+  PASS codex5 obfuscation REJECTED: 'evidence\u200btrust\u200btier' (zero-width-space spliced)
+  PASS codex5 obfuscation REJECTED: 'EVIDENCE_TRUST_TIER' (uppercase)
+  PASS codex5 legitimate operator_decision key still passes the wall
+--- B1: durable store reopen preserves prior rows ---
+  PASS b1 reopen of existing file SUCCEEDS
+  PASS b1 prior run_event_log row survives reopen
+  PASS b1 prior runs row + next_sequence survive reopen
+  PASS b1 immutability triggers active after reopen
+--- B2: §4.1 preimage excludes denormalized spine ids ---
+  PASS b2 hash(with run_id/dispatch_id) == hash(without them)
+  PASS b2 run_id/dispatch_id absent from canonical preimage
+  PASS b2 preimage keys == exact §4.1 field set
+  PASS b2 stored route_resolution_sha256 round-trips from persisted canonical fields
+--- B3: absent-optional omitted + extra-key rejected ---
+  PASS b3 capability_record_ref=None omitted from preimage (no `null`)
+  PASS b3 hash(cap_ref=None) == hash(cap_ref absent)
+  PASS b3 extra non-contract key rejected by canonical_preimage_bytes
+  PASS b3 put_route_resolution rejects extra non-contract key
+--- SHOULD-FIX GLM-005: CAS race maps to CASViolation ---
+  PASS glm005 sequence PK race re-raised as CASViolation (not raw IntegrityError)
+--- B-r2-1: JSON-encoded STRING blob tier bypass ---
+  PASS br21a string execution_policy with embedded tier key REJECTED (public API)
+  PASS br21b string operator_decision with embedded tier key REJECTED (public API)
+  PASS br21c non-object JSON string blob REJECTED (must be an object)
+  PASS br21d raw-SQL JSON-string-scalar blob REJECTED by DB json_type trigger
+--- B-r2-2: raw-SQL CAS sequence gap rejected at DB layer ---
+  PASS br22a raw-SQL sequence GAP (5 != head 0) REJECTED by CAS trigger
+  PASS br22b CAS trigger advanced next_sequence to 1 (single authority; engine no longer double-advances)
+  PASS br22c raw-SQL non-monotonic re-insert at stale sequence 0 REJECTED
+  PASS br22d raw-SQL insert for unknown run_id REJECTED by CAS trigger
+--- B-r2-3: boolean sequence rejected on the CAS path ---
+  PASS br23a sequence=False REJECTED (bool is not a real int)
+  PASS br23b False append did not persist (head still 0)
+  PASS br23c real int sequence=0 still appends
+  PASS br23d sequence=True REJECTED at head 1 (True == 1)
+v2-wave1-c1-run-state-store-fixture: OK (all 3 gates + SC-6/SC-7 fail-closed)
+verify-run-state: OK (C1 runtime enforcement gates fail-closed)
+verify-run-state: SC-6 grep — C1 tree has no FSM/scheduler/executor runtime import
+verify-run-state: OK (SC-6 — C1 engine is schema/projection only, read-only shadow)
+verify-run-state: running /<redacted:secret> (C3 classifier + posture)
+::: v2-wave3-c3-recovery-posture-fixture :::
+--- S1 §4.1: four recovery states (direct) ---
+  PASS run_completed -> clean-terminal
+  PASS attempt_submitted (no terminal) -> recoverable-interrupted-attempt
+  PASS mid-cancel window (attempt cancelled, no run-terminal) -> recoverable-open (NOT quarantined)
+--- S1 §4.1: determinism + read-only proof ---
+  PASS classify_store is deterministic (identical output twice)
+  PASS classify_store is read-only (row counts unchanged)
+--- S1 §4.3: verify-all posture (PASS / REPORTED-PARTIAL / FAIL) ---
+  PASS complete store -> POSTURE_PASS, exit 0
+  PASS complete store emits NO partial-state report line (no-silent-green: absence is the PASS signal)
+  PASS partial store -> POSTURE_REPORTED-PARTIAL, exit 0 (Q1(b): not a build failure)
+  PASS partial report NAMES 'run.partial' + its recovery state (no-silent-green)
+  PASS partial report NAMES 'run.open' + recoverable-open
+  PASS clean run is NOT named in the partial report
+  PASS corrupt store (next_sequence != count) -> POSTURE_FAIL, exit 1
+  PASS corrupt run classifies terminal-unrecoverable (gap not silently recovered)
+--- S1 §4.5 (#89): cross-run in-flight registry partition ---
+  PASS completed-inventory == [run.done] (clean-terminal)
+  PASS in-flight == the two recoverable-* runs (cross-run, not just newest)
+  PASS quarantined empty (no terminal-unrecoverable run)
+v2-wave3-c3-recovery-posture-fixture: OK (classifier 4 states + posture PASS/PARTIAL/FAIL + registry)
+verify-run-state: OK (C3 recovery classifier + verify-all posture)
+verify-run-state: running /<redacted:secret> (C3 §6 negative fixtures)
+::: v2-wave3-c3-recovery-negative-fixtures :::
+--- #1 sequence-gap store -> terminal-unrecoverable / FAIL ---
+  PASS committed store has a genuine sequence gap [0, 2]
+  PASS sequence-gap run classifies terminal-unrecoverable (never silently recovered)
+  PASS sequence-gap store -> verifier posture FAIL (exit 1)
+--- #2 silent-green guard: incomplete store != unqualified PASS ---
+  PASS incomplete store -> REPORTED-PARTIAL (NOT PASS)
+  PASS incomplete store is NOT an unqualified PASS (no silent green)
+  PASS the incomplete run is NAMED in the report line with its recovery state (loud, not silent)
+  PASS complete store -> PASS with NO partial line (distinct observable output from the partial store)
+--- #3 restamp guard: UPDATE/DELETE rejected by frozen triggers ---
+  PASS restamp attempt.terminal_status via UPDATE is REJECTED (attempts_no_update / GLM-004)
+  PASS DELETE attempt is REJECTED (attempts_no_delete)
+  PASS rewrite a recorded event via UPDATE is REJECTED (run_event_log_no_update)
+  PASS DELETE a recorded event is REJECTED (run_event_log_no_delete)
+--- #4 dangling-hash retrieval: WARNING-class unresolved ---
+  PASS dangling hash -> unresolved result (resolved=False)
+  PASS dangling hash -> empty chain (WARNING-class, not hard error)
+  PASS dangling hash -> explicit WARNING message
+  PASS dangling retrieval does NOT raise (accepted-but-warned, L4 §1.2)
+  PASS the receipt is NOT modified / restamped by retrieval (SC-7)
+--- #5 tamper-invariant: forged sha256 changes NO strict-P3 verdict ---
+  PASS forged route_resolution_sha256 altered NO derived strict-P3 tier (stable: first-party-native)
+  PASS strict-P3 eligibility unchanged under a forged run-state hash (run-state never feeds strict-P3)
+--- #6 writer-side spine-rule: dispatch_id-less chain event rejected ---
+  PASS spine-less fallback_selected REJECTED by writer-side check (never silently admitted)
+  PASS retry_scheduled missing dispatch_id REJECTED (attempt_id alone is insufficient)
+  PASS fallback_selected WITH dispatch_id + attempt_id is accepted
+  PASS non-chain event (run_created) is not spine-checked (frozen matrix governs it)
+  PASS gated append_event REJECTS a spine-less fallback_selected (writer-side spine rule WIRED into the producer path, B1-1)
+  PASS the rejected spine-less append committed no row (ledger head unchanged at sequence 1)
+  PASS a spine-less fallback_selected (frozen-matrix-legal) DOES vanish from the dispatch-filtered chain (why the writer-side rule is mandatory)
+--- #7 structural-corruption classes -> terminal-unrecoverable / FAIL (D2-1) ---
+  PASS broken-event-fk: classifies terminal-unrecoverable (structural corruption, never silently recovered)
+  PASS broken-event-fk: verifier posture FAIL exit 1 (corrupt => FAIL, never silent-green)
+  PASS broken-resolution-fk: classifies terminal-unrecoverable (structural corruption, never silently recovered)
+  PASS broken-resolution-fk: verifier posture FAIL exit 1 (corrupt => FAIL, never silent-green)
+  PASS post-terminal-append: a non-terminal event AFTER a run-terminal event is corrupt (last event must be run-terminal for clean-terminal) -> terminal-unrecoverable
+  PASS post-terminal-append: verifier posture FAIL exit 1
+  PASS terminal-over-unstarted-attempt: run-terminal event over a committed attempts row with no attempt-scoped terminal event -> terminal-unrecoverable (internal-inconsistency arm, §4.1.1)
+  PASS terminal-over-unstarted-attempt: verifier posture FAIL exit 1
+v2-wave3-c3-recovery-negative-fixtures: OK (all 6 §6 guards + the 4 D2-1 structural-corruption classes fail-closed)
+verify-run-state: OK (C3 six §6 negative fixtures fail-closed)
+verify-run-state: running /<redacted:secret> (C3 retrieval + cancel + #93)
+::: v2-wave3-c3-retrieval-cancel-versionlock-fixture :::
+--- S1 §4.4: multi-attempt fallback chain in sequence order ---
+  PASS retrieval resolves the spine (run.r / d.r) by content hash
+  PASS chain is in sequence order (sole ordering authority)
+  PASS chain shows the two fallbacks + two failures + one success
+  PASS each event is shadow_projection-shaped (run_id + emitted_at always present)
+  PASS retrieval is read-only (event count unchanged)
+  PASS receipt binds to the chain by route_resolution_sha256 content (not run_id string)
+--- S1 §4.2: forced-cancel append sequence ---
+  PASS one in-flight attempt before cancel
+  PASS cancel appends operator_decision -> attempt-scoped cancelled -> run-terminal cancelled (in order)
+  PASS the attempt-scoped cancelled carries dispatch_id + attempt_id (attempt's terminal outcome recorded in the ledger)
+  PASS the run-terminal cancelled is run-scoped (no attempt spine)
+  PASS the attempt ROW is untouched — terminal_status stays what INSERT set (None); no restamp (append-only preserved)
+  PASS after a completed forced cancel the run classifies clean-terminal
+  PASS crash between cancel step 2 and step 3 -> recoverable-open (re-drivable, NOT quarantined)
+--- W0-L5 §3 / #93: per-slice .framework-version check ---
+  PASS absent lock -> non-blocking informational note (W0-L5 §3 item 5)
+  PASS in-range lock + matching fingerprint -> PASS
+  PASS out-of-range bundle -> FAIL (fail-closed, W0-L5 §3 item 2)
+  PASS unknown lock_format_version -> FAIL (W0-L5 §3 item 1)
+  PASS schema-ceiling breach -> FAIL (W0-L5 §3 item 3)
+  PASS fingerprint drift -> FAIL (W0-L5 §3 item 4)
+  PASS the slice created NO live root .framework-version (W0-L5 intro: later release step)
+v2-wave3-c3-retrieval-cancel-versionlock-fixture: OK (retrieval + forced-cancel + version-lock)
+verify-run-state: OK (C3 retrieval + forced-cancel + version-lock check)
+verify-run-state: OK (all run-state Board-A + Wave-1 C1 + Wave-3 C3 checks passed)
+[0m
+[0m$ [0mgit log --oneline -15 && echo "---STATUS---" && git status --short && echo "---HEAD---" && git rev-parse HEAD
+e4cc0dad V2-C3 fix: classifier detects 4 structural-corruption classes (D2-1/D2-2) + wire spine rule into append_event (B1-1)
+88a857a9 V2-C3 board: strict-P3 Board-C review (B.1/D.2/D.5) — #88/#89/#93 state-bug closures
+63da15d7 V2-C3 board: strict-P3 Board-C scaffolding (#88/#89/#93)
+75552c67 V2-C3: six §6 negative fixtures + retrieval/cancel/#93 positive fixture + verifier wiring
+17fa1248 V2-C3: verify-all partial-state posture + posture fixture (S1 §4.3)
+48a39268 V2-C3: .framework-version per-slice check (W0-L5 §3, #93)
+183fb350 V2-C3: receipt->attempt-chain retrieval + forced-cancel semantics (S1 §4.4/§4.2)
+b97eb669 V2-C3: recovery classifier + cross-run in-flight registry (S1 §4.1/§4.5, #89)
+20a1d24d V2-C3: add supported read-only accessors to RunStateStore (S1 §4.4 step 1)
+da3ba9a2 Merge pull request #159 from ohjonathan/v2/w3-orchestrator-prompt
+c597a31f docs(v2): record adopter-registry governance ruling + #153 charter
+b8297270 docs(v2): Wave-3 orchestrator prompt (Move 4 — M-A2)
+2de940fe Merge pull request #158 from ohjonathan/v2/w3-s3-execution-risk
+db2e6817 docs(v2): S3 freeze-gate correction — normative defaults + replayable wall fixture + Q10/copy-step
+6db03456 docs(v2): review remediation — Ontos-valid status + durable register row
+---STATUS---
+ M <redacted:secret>
+ M <redacted:secret>
+ M <redacted:secret>
+ M <redacted:secret>
+ M <redacted:secret>
+ M <redacted:secret>
+ M <redacted:secret>
+ M <redacted:secret>
+ D <redacted:secret>
+ D review-board/v2-wave3-C3-D.5-verdict.md
+ M review-board/v2-wave3-C3-receipts.yaml
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+---HEAD---
+e4cc0dadd99754167ff04ae06557ddfd4fefc1aa
+[0m
+[0m$ [0mls -la scripts/ verify-run-state.sh review-board/ 2>/dev/null; echo "---"; ls scripts/verify-run-state.sh 2>/dev/null && echo "exists"
+...output truncated...
+
+Full output saved to: /<redacted:secret>
+
+-rw-r--r--@   1 jonathanoh  staff   6753 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   1512 Jul  3 19:42 mr-local-cli-class-fix-D.2-codex-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff   2460 Jul  3 19:42 mr-local-cli-class-fix-D.2-codex-adversarial.r1.md
+-rw-r--r--@   1 jonathanoh  staff   2098 Jul  3 19:42 mr-local-cli-class-fix-D.2-codex-adversarial.r2.md
+-rw-r--r--@   1 jonathanoh  staff   1806 Jul  3 19:42 mr-local-cli-class-fix-D.2-codex-adversarial.r3.md
+-rw-r--r--@   1 jonathanoh  staff   1704 Jul  3 19:42 mr-local-cli-class-fix-D.2-codex-adversarial.r4.md
+-rw-r--r--@   1 jonathanoh  staff   1214 Jul  3 19:42 mr-local-cli-class-fix-D.2-codex-adversarial.r5.md
+-rw-r--r--@   1 jonathanoh  staff   1235 Jul  3 19:42 mr-local-cli-class-fix-D.2-codex-adversarial.r6.md
+-rw-r--r--@   1 jonathanoh  staff   1374 Jul  3 19:42 mr-local-cli-class-fix-D.2-codex-adversarial.r7.md
+-rw-r--r--@   1 jonathanoh  staff   3107 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  11904 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   5762 Jul  3 19:42 mr-local-cli-class-fix-D.2-gemini-alignment.md
+-rw-r--r--@   1 jonathanoh  staff   4992 Jul  3 19:42 mr-local-cli-class-fix-D.2-gemini-alignment.r2.md
+-rw-r--r--@   1 jonathanoh  staff   3840 Jul  3 19:42 mr-local-cli-class-fix-D.2-glm-peer.md
+-rw-r--r--@   1 jonathanoh  staff   5520 Jul  3 19:42 mr-local-cli-class-fix-D.2-glm-peer.r1.md
+-rw-r--r--@   1 jonathanoh  staff  10103 Jul  3 19:42 mr-local-cli-class-fix-review-brief.md
+-rw-r--r--@   1 jonathanoh  staff  22788 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  18039 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   9694 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  26729 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   3979 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   3125 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   5001 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   3840 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   3687 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   2038 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   4301 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  17490 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  16665 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   2839 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   2252 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   3822 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   2301 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   3745 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  13532 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   3419 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   2679 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   3535 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   2362 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   3224 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  11944 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   1943 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   2111 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   2923 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   1908 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   2808 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   8114 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   3536 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   2755 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   5030 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   2285 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   4516 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  12523 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   3663 Jul  3 19:42 v1-11-1-docs-truth-D.2-codex-adversarial-r2.md
+-rw-r--r--@   1 jonathanoh  staff   2170 Jul  3 19:42 v1-11-1-docs-truth-D.2-codex-adversarial-r3.md
+-rw-r--r--@   1 jonathanoh  staff   3891 Jul  3 19:42 v1-11-1-docs-truth-D.2-codex-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff    890 Jul  3 19:42 v1-11-1-docs-truth-D.2-codex-alignment.md
+-rw-r--r--@   1 jonathanoh  staff   1906 Jul  3 19:42 v1-11-1-docs-truth-D.2-codex-peer.md
+-rw-r--r--@   1 jonathanoh  staff   1863 Jul  3 19:42 v1-11-1-docs-truth-D.3-verdict.md
+-rw-r--r--@   1 jonathanoh  staff   2538 Jul  3 19:42 v1-11-1-docs-truth-D.4-fix-summary.md
+-rw-r--r--@   1 jonathanoh  staff   2468 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   3197 Jul  3 19:42 v1-11-1-docs-truth-D.6-orchestrator-gate.md
+-rw-r--r--@   1 jonathanoh  staff   5734 Jul  3 19:42 v1-11-1-docs-truth-dispatch-intent.yaml
+-rw-r--r--@   1 jonathanoh  staff  24568 Jul  3 19:42 v1-11-1-docs-truth-dispatch-result.yaml
+-rw-r--r--@   1 jonathanoh  staff  12451 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff    137 Jul  3 19:42 v1-11-1-release-integrity-B1-pre-fix-catch-evidence.txt
+-rw-r--r--@   1 jonathanoh  staff   3801 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   3672 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   3811 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   3322 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   3055 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   3264 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   3955 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   3276 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   3004 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   3388 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   4008 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   1548 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   2302 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   2367 Jul  3 19:42 v1-11-1-release-integrity-D.3-verdict.md
+-rw-r--r--@   1 jonathanoh  staff  13240 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   3654 Jul  3 19:42 v1-11-1-release-integrity-D.5-gemini-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   5360 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  14422 Jul  3 19:42 v1-11-1-release-integrity-dispatch-intent.yaml
+-rw-r--r--@   1 jonathanoh  staff  53580 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  32032 Jul  3 19:42 v1-11-1-release-integrity-lifecycle-receipts.yaml
+-rw-r--r--@   1 jonathanoh  staff   4206 Jul  3 19:42 v1-11-1-verifier-correctness-D.2-codex-adversarial-r2.md
+-rw-r--r--@   1 jonathanoh  staff   4402 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   2897 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   3472 Jul  3 19:42 v1-11-1-verifier-correctness-D.2-codex-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff   1328 Jul  3 19:42 v1-11-1-verifier-correctness-D.2-codex-alignment.md
+-rw-r--r--@   1 jonathanoh  staff   2524 Jul  3 19:42 v1-11-1-verifier-correctness-D.2-codex-peer.md
+-rw-r--r--@   1 jonathanoh  staff   2500 Jul  3 19:42 v1-11-1-verifier-correctness-D.3-verdict.md
+-rw-r--r--@   1 jonathanoh  staff   5015 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   2914 Jul  3 19:42 v1-11-1-verifier-correctness-D.5-gemini-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   5396 Jul  3 19:42 v1-11-1-verifier-correctness-D.6-orchestrator-gate.md
+-rw-r--r--@   1 jonathanoh  staff   9971 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  36337 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  15606 Jul  3 19:42 v1-11-1-verifier-correctness-lifecycle-receipts.yaml
+-rw-r--r--@   1 jonathanoh  staff   2641 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   1930 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   2781 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   2843 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   1565 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   1270 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   3419 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   4010 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   4451 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   5676 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  24939 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  12941 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   5360 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   9101 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  10857 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   4074 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   2960 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   3392 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   7888 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   9073 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  10570 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  10329 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   9657 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   6439 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   8355 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   7037 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  15020 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  16172 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  17261 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   9801 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   6419 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   6879 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   5720 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   8774 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   8848 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  11176 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  14457 Jul  3 19:42 <redacted:secret>
+drwxr-xr-x@   8 jonathanoh  staff    256 Jul  3 19:42 v1-9-6-codex-transcripts
+drwxr-xr-x@  14 jonathanoh  staff    448 Jul  3 19:42 v1-9-6-gemini-transcripts
+-rw-r--r--@   1 jonathanoh  staff   5207 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   3012 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   3013 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   3516 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   3621 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   5802 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   7716 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  28321 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  18217 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  20676 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  31645 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  14984 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  27732 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   5399 Jul  3 19:42 v1.0.0-rereview-claude.md
+-rw-r--r--@   1 jonathanoh  staff   5388 Jul  3 19:42 v1.0.0-rereview-codex.md
+-rw-r--r--@   1 jonathanoh  staff   6298 Jul  3 19:42 v1.0.0-rereview-dispatch.md
+-rw-r--r--@   1 jonathanoh  staff   2432 Jul  3 19:42 v1.0.0-rereview-gemini.md
+-rw-r--r--@   1 jonathanoh  staff   6170 Jul  3 19:42 v1.0.0-rereview-verdict.md
+-rw-r--r--@   1 jonathanoh  staff  39764 Jul  3 19:42 v1.0.0-review-claude-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff  51214 Jul  3 19:42 v1.0.0-review-claude-alignment.md
+-rw-r--r--@   1 jonathanoh  staff  33305 Jul  3 19:42 v1.0.0-review-claude-peer.md
+-rw-r--r--@   1 jonathanoh  staff  36416 Jul  3 19:42 v1.0.0-review-claude.md
+-rw-r--r--@   1 jonathanoh  staff  52333 Jul  3 19:42 v1.0.0-review-codex.md
+-rw-r--r--@   1 jonathanoh  staff  19939 Jul  3 19:42 v1.0.0-review-gemini.md
+-rw-r--r--@   1 jonathanoh  staff  12558 Jul  3 19:42 v1.0.0-spec-verdict-response.md
+-rw-r--r--@   1 jonathanoh  staff  27066 Jul  3 19:42 v1.0.0-spec-verdict.md
+-rw-r--r--@   1 jonathanoh  staff   6637 Jul  3 19:42 v1.1.0-rereview-claude.md
+-rw-r--r--@   1 jonathanoh  staff  22232 Jul  3 19:42 v1.1.0-review-claude-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff  13963 Jul  3 19:42 v1.1.0-review-claude-alignment.md
+-rw-r--r--@   1 jonathanoh  staff  18380 Jul  3 19:42 v1.1.0-review-claude-peer.md
+-rw-r--r--@   1 jonathanoh  staff  19478 Jul  3 19:42 v1.1.0-review-claude.md
+-rw-r--r--@   1 jonathanoh  staff   8450 Jul  3 19:42 v1.1.0-review-codex.md
+-rw-r--r--@   1 jonathanoh  staff   7760 Jul  3 19:42 v1.1.0-review-dispatch.md
+-rw-r--r--@   1 jonathanoh  staff  10886 Jul  3 19:42 v1.1.0-review-gemini-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff   7058 Jul  3 19:42 v1.1.0-review-gemini-alignment.md
+-rw-r--r--@   1 jonathanoh  staff   6963 Jul  3 19:42 v1.1.0-review-gemini-peer.md
+-rw-r--r--@   1 jonathanoh  staff   9360 Jul  3 19:42 v1.1.0-review-gemini.md
+-rw-r--r--@   1 jonathanoh  staff  25905 Jul  3 19:42 v1.1.0-spec-verdict-response.md
+-rw-r--r--@   1 jonathanoh  staff  13919 Jul  3 19:42 v1.1.0-spec-verdict.md
+-rw-r--r--@   1 jonathanoh  staff   2981 Jul  3 19:42 v1.1.1-gemini-audit.md
+-rw-r--r--@   1 jonathanoh  staff  27640 Jul  3 19:42 v1.1.1-review-claude-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff  24677 Jul  3 19:42 v1.1.1-review-claude-alignment.md
+-rw-r--r--@   1 jonathanoh  staff  19761 Jul  3 19:42 v1.1.1-review-claude-peer.md
+-rw-r--r--@   1 jonathanoh  staff  22935 Jul  3 19:42 v1.1.1-review-claude.md
+-rw-r--r--@   1 jonathanoh  staff  13113 Jul  3 19:42 v1.1.1-review-codex-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff  13685 Jul  3 19:42 v1.1.1-review-codex-alignment.md
+-rw-r--r--@   1 jonathanoh  staff  14292 Jul  3 19:42 v1.1.1-review-codex-peer.md
+-rw-r--r--@   1 jonathanoh  staff  11863 Jul  3 19:42 v1.1.1-review-codex.md
+-rw-r--r--@   1 jonathanoh  staff   9935 Jul  3 19:42 v1.1.1-spec-verdict.md
+-rw-r--r--@   1 jonathanoh  staff   3220 Jul  3 19:42 v1.2.0-gemini-audit.md
+-rw-r--r--@   1 jonathanoh  staff   8304 Jul  3 19:42 v1.2.0-rereview-codex.md
+-rw-r--r--@   1 jonathanoh  staff  21335 Jul  3 19:42 v1.2.0-review-claude-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff  27105 Jul  3 19:42 v1.2.0-review-claude-alignment.md
+-rw-r--r--@   1 jonathanoh  staff  27283 Jul  3 19:42 v1.2.0-review-claude-peer.md
+-rw-r--r--@   1 jonathanoh  staff  26086 Jul  3 19:42 v1.2.0-review-claude.md
+-rw-r--r--@   1 jonathanoh  staff  12776 Jul  3 19:42 v1.2.0-review-codex-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff  15359 Jul  3 19:42 v1.2.0-review-codex-alignment.md
+-rw-r--r--@   1 jonathanoh  staff  14238 Jul  3 19:42 v1.2.0-review-codex-peer.md
+-rw-r--r--@   1 jonathanoh  staff  14427 Jul  3 19:42 v1.2.0-review-codex.md
+-rw-r--r--@   1 jonathanoh  staff   5387 Jul  3 19:42 v1.2.0-review-gemini-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff   4433 Jul  3 19:42 v1.2.0-review-gemini-alignment.md
+-rw-r--r--@   1 jonathanoh  staff   3615 Jul  3 19:42 v1.2.0-review-gemini-peer.md
+-rw-r--r--@   1 jonathanoh  staff   3768 Jul  3 19:42 v1.2.0-review-gemini.md
+-rw-r--r--@   1 jonathanoh  staff  17695 Jul  3 19:42 v1.2.0-spec-verdict.md
+-rw-r--r--@   1 jonathanoh  staff  14603 Jul  3 19:42 v1.3.0-dispatch-intent.yaml
+-rw-r--r--@   1 jonathanoh  staff  17161 Jul  3 19:42 v1.3.0-dispatch-result.yaml
+-rw-r--r--@   1 jonathanoh  staff   6322 Jul  3 19:42 v1.3.0-gemini-audit.md
+-rw-r--r--@   1 jonathanoh  staff  37766 Jul  3 19:42 v1.3.0-review-claude-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff  36158 Jul  3 19:42 v1.3.0-review-claude-alignment.md
+-rw-r--r--@   1 jonathanoh  staff  33630 Jul  3 19:42 v1.3.0-review-claude-peer.md
+-rw-r--r--@   1 jonathanoh  staff  43395 Jul  3 19:42 v1.3.0-review-claude.md
+-rw-r--r--@   1 jonathanoh  staff  16626 Jul  3 19:42 v1.3.0-review-codex-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff  20726 Jul  3 19:42 v1.3.0-review-codex-alignment.md
+-rw-r--r--@   1 jonathanoh  staff  15681 Jul  3 19:42 v1.3.0-review-codex-peer.md
+-rw-r--r--@   1 jonathanoh  staff  14951 Jul  3 19:42 v1.3.0-review-codex-v2.md
+-rw-r--r--@   1 jonathanoh  staff  14599 Jul  3 19:42 v1.3.0-review-codex.md
+-rw-r--r--@   1 jonathanoh  staff   9211 Jul  3 19:42 v1.3.0-review-gemini-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff   4314 Jul  3 19:42 v1.3.0-review-gemini-alignment.md
+-rw-r--r--@   1 jonathanoh  staff   6505 Jul  3 19:42 v1.3.0-review-gemini-peer.md
+-rw-r--r--@   1 jonathanoh  staff  10045 Jul  3 19:42 v1.3.0-review-gemini.md
+-rw-r--r--@   1 jonathanoh  staff  42667 Jul  3 19:42 v1.3.0-spec-verdict-response.md
+-rw-r--r--@   1 jonathanoh  staff  14781 Jul  3 19:42 v1.3.0-spec-verdict.md
+drwxr-xr-x@  19 jonathanoh  staff    608 Jul  3 19:42 v1.4-phase-3-checkpoint
+-rw-r--r--@   1 jonathanoh  staff   4936 Jul  3 19:42 v1.4.0-gemini-audit.md
+-rw-r--r--@   1 jonathanoh  staff   9241 Jul  3 19:42 v1.4.0-release-dispatch-intent.yaml
+-rw-r--r--@   1 jonathanoh  staff   9024 Jul  3 19:42 v1.4.0-release-dispatch-result.yaml
+-rw-r--r--@   1 jonathanoh  staff  29695 Jul  3 19:42 v1.4.0-review-claude-peer.md
+-rw-r--r--@   1 jonathanoh  staff  14359 Jul  3 19:42 v1.4.0-review-codex-alignment.md
+-rw-r--r--@   1 jonathanoh  staff   1289 Jul  3 19:42 v1.4.0-review-gemini-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff  14766 Jul  3 19:42 v1.4.0-spec-verdict-response.md
+-rw-r--r--@   1 jonathanoh  staff  13153 Jul  3 19:42 v1.4.0-spec-verdict.md
+-rw-r--r--@   1 jonathanoh  staff   6632 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   2779 Jul  3 19:42 v2-wave0-L1-B.1-codex-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff   3246 Jul  3 19:42 v2-wave0-L1-B.1-codex-peer.md
+-rw-r--r--@   1 jonathanoh  staff   2973 Jul  3 19:42 v2-wave0-L1-D.5-codex-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   3282 Jul  3 19:42 v2-wave0-L1-dispatch-intent.yaml
+-rw-r--r--@   1 jonathanoh  staff  10300 Jul  3 19:42 v2-wave0-L1-dispatch-result.yaml
+-rw-r--r--@   1 jonathanoh  staff   2122 Jul  3 19:42 v2-wave0-L1-readj-B.1-codex-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff   2765 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  11549 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   8010 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   8177 Jul  3 19:42 v2-wave0-L1-readj-B.1-glm-peer.md
+-rw-r--r--@   1 jonathanoh  staff    818 Jul  3 19:42 v2-wave0-L1-readj-D.2-codex-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff   2835 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  11368 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   8099 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   5768 Jul  3 19:42 v2-wave0-L1-readj-D.2-glm-peer.md
+-rw-r--r--@   1 jonathanoh  staff   2989 Jul  3 19:42 v2-wave0-L1-readj-D.2-verdict.md
+-rw-r--r--@   1 jonathanoh  staff   1028 Jul  3 19:42 v2-wave0-L1-readj-D.5-codex-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   2212 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  11466 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   1203 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   2951 Jul  3 19:42 v2-wave0-L1-readj-D.5-glm-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   2828 Jul  3 19:42 v2-wave0-L1-readj-final-approval.md
+-rw-r--r--@   1 jonathanoh  staff  22085 Jul  3 19:42 v2-wave0-L1-readj-receipts.yaml
+-rw-r--r--@   1 jonathanoh  staff   5734 Jul  3 19:42 v2-wave0-L1-receipts.yaml
+-rw-r--r--@   1 jonathanoh  staff   3001 Jul  3 19:42 v2-wave0-L2-B.1-codex-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff   2004 Jul  3 19:42 v2-wave0-L2-B.1-codex-peer.md
+-rw-r--r--@   1 jonathanoh  staff   3668 Jul  3 19:42 v2-wave0-L2-D.5-codex-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   3282 Jul  3 19:42 v2-wave0-L2-dispatch-intent.yaml
+-rw-r--r--@   1 jonathanoh  staff  10312 Jul  3 19:42 v2-wave0-L2-dispatch-result.yaml
+-rw-r--r--@   1 jonathanoh  staff   2542 Jul  3 19:42 v2-wave0-L2-readj-B.1-codex-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff   2871 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  22784 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   4439 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   4357 Jul  3 19:42 v2-wave0-L2-readj-B.1-glm-peer.md
+-rw-r--r--@   1 jonathanoh  staff   1535 Jul  3 19:42 v2-wave0-L2-readj-D.2-codex-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff   2871 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  11579 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   3370 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   5105 Jul  3 19:42 v2-wave0-L2-readj-D.2-glm-peer.md
+-rw-r--r--@   1 jonathanoh  staff   2649 Jul  3 19:42 v2-wave0-L2-readj-D.2-verdict.md
+-rw-r--r--@   1 jonathanoh  staff   1478 Jul  3 19:42 v2-wave0-L2-readj-D.5-codex-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   2218 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  11380 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   1971 Jul  3 19:42 v2-wave0-L2-readj-D.5-gemini-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   2620 Jul  3 19:42 v2-wave0-L2-readj-D.5-glm-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   2578 Jul  3 19:42 v2-wave0-L2-readj-final-approval.md
+-rw-r--r--@   1 jonathanoh  staff  22085 Jul  3 19:42 v2-wave0-L2-readj-receipts.yaml
+-rw-r--r--@   1 jonathanoh  staff   5734 Jul  3 19:42 v2-wave0-L2-receipts.yaml
+-rw-r--r--@   1 jonathanoh  staff   1865 Jul  3 19:42 v2-wave0-L3-B.1-codex-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff   2075 Jul  3 19:42 v2-wave0-L3-B.1-codex-peer.md
+-rw-r--r--@   1 jonathanoh  staff   1956 Jul  3 19:42 v2-wave0-L3-D.5-codex-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   3282 Jul  3 19:42 v2-wave0-L3-dispatch-intent.yaml
+-rw-r--r--@   1 jonathanoh  staff  10302 Jul  3 19:42 v2-wave0-L3-dispatch-result.yaml
+-rw-r--r--@   1 jonathanoh  staff   5734 Jul  3 19:42 v2-wave0-L3-receipts.yaml
+-rw-r--r--@   1 jonathanoh  staff  12346 Jul  3 19:42 v2-wave0-boards-DISPATCH-PLAN.md
+-rw-r--r--@   1 jonathanoh  staff  16119 Jul  3 19:42 v2-wave0-freeze-gate-report.md
+-rw-r--r--@   1 jonathanoh  staff   1870 Jul  3 19:42 v2-wave1-C1-B.1-codex-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff   2053 Jul  3 19:42 v2-wave1-C1-B.1-dispatch-intent.yaml
+-rw-r--r--@   1 jonathanoh  staff  10942 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff    605 Jul  3 19:42 v2-wave1-C1-B.1-gemini-alignment.md
+-rw-r--r--@   1 jonathanoh  staff   7248 Jul  3 19:42 v2-wave1-C1-B.1-glm-peer.md
+-rw-r--r--@   1 jonathanoh  staff   3743 Jul  3 19:42 v2-wave1-C1-D.2-codex-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff   3855 Jul  3 19:42 v2-wave1-C1-D.2-codex-adversarial.r1.md
+-rw-r--r--@   1 jonathanoh  staff   5493 Jul  3 19:42 v2-wave1-C1-D.2-codex-adversarial.r2.md
+-rw-r--r--@   1 jonathanoh  staff   6075 Jul  3 19:42 v2-wave1-C1-D.2-codex-adversarial.r3.md
+-rw-r--r--@   1 jonathanoh  staff   4032 Jul  3 19:42 v2-wave1-C1-D.2-codex-adversarial.r4.md
+-rw-r--r--@   1 jonathanoh  staff   5853 Jul  3 19:42 v2-wave1-C1-D.2-gemini-alignment.md
+-rw-r--r--@   1 jonathanoh  staff    172 Jul  3 19:42 v2-wave1-C1-D.2-gemini-alignment.r1.md
+-rw-r--r--@   1 jonathanoh  staff   5504 Jul  3 19:42 v2-wave1-C1-D.2-gemini-alignment.r4.md
+-rw-r--r--@   1 jonathanoh  staff   7379 Jul  3 19:42 v2-wave1-C1-D.2-glm-peer.md
+-rw-r--r--@   1 jonathanoh  staff  12408 Jul  3 19:42 v2-wave1-C1-D.2-glm-peer.r1.md
+-rw-r--r--@   1 jonathanoh  staff   7379 Jul  3 19:42 v2-wave1-C1-D.2-glm-peer.r2.md
+-rw-r--r--@   1 jonathanoh  staff   1606 Jul  3 19:42 v2-wave1-C1-D.2-verdict.md
+-rw-r--r--@   1 jonathanoh  staff    899 Jul  3 19:42 v2-wave1-C1-D.5-codex-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   2101 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  15336 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff    554 Jul  3 19:42 v2-wave1-C1-D.5-gemini-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   2400 Jul  3 19:42 v2-wave1-C1-D.5-glm-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   2543 Jul  3 19:42 v2-wave1-C1-dispatch-intent.yaml
+-rw-r--r--@   1 jonathanoh  staff  31571 Jul  3 19:42 v2-wave1-C1-dispatch-result.yaml
+-rw-r--r--@   1 jonathanoh  staff   2432 Jul  3 19:42 v2-wave1-C1-final-approval.md
+-rw-r--r--@   1 jonathanoh  staff  20531 Jul  3 19:42 v2-wave1-C1-receipts.yaml
+-rw-r--r--@   1 jonathanoh  staff   1185 Jul  3 19:42 v2-wave1-C2-B.1-codex-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff   2053 Jul  3 19:42 v2-wave1-C2-B.1-dispatch-intent.yaml
+-rw-r--r--@   1 jonathanoh  staff  10924 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff    605 Jul  3 19:42 v2-wave1-C2-B.1-gemini-alignment.md
+-rw-r--r--@   1 jonathanoh  staff   5200 Jul  3 19:42 v2-wave1-C2-B.1-glm-peer.md
+-rw-r--r--@   1 jonathanoh  staff   2233 Jul  3 19:42 v2-wave1-C2-D.2-codex-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff   3192 Jul  3 19:42 v2-wave1-C2-D.2-codex-adversarial.r1.md
+-rw-r--r--@   1 jonathanoh  staff   3585 Jul  3 19:42 v2-wave1-C2-D.2-codex-adversarial.r2.md
+-rw-r--r--@   1 jonathanoh  staff   2932 Jul  3 19:42 v2-wave1-C2-D.2-codex-adversarial.r3.md
+-rw-r--r--@   1 jonathanoh  staff   4742 Jul  3 19:42 v2-wave1-C2-D.2-gemini-alignment.md
+-rw-r--r--@   1 jonathanoh  staff     58 Jul  3 19:42 v2-wave1-C2-D.2-gemini-alignment.r1.md
+-rw-r--r--@   1 jonathanoh  staff   4522 Jul  3 19:42 v2-wave1-C2-D.2-gemini-alignment.r2.md
+-rw-r--r--@   1 jonathanoh  staff   3875 Jul  3 19:42 v2-wave1-C2-D.2-gemini-alignment.r3.md
+-rw-r--r--@   1 jonathanoh  staff   1878 Jul  3 19:42 v2-wave1-C2-D.2-glm-peer.md
+-rw-r--r--@   1 jonathanoh  staff  11848 Jul  3 19:42 v2-wave1-C2-D.2-glm-peer.r1.md
+-rw-r--r--@   1 jonathanoh  staff  12386 Jul  3 19:42 v2-wave1-C2-D.2-glm-peer.r2.md
+-rw-r--r--@   1 jonathanoh  staff  11159 Jul  3 19:42 v2-wave1-C2-D.2-glm-peer.r3.md
+-rw-r--r--@   1 jonathanoh  staff   1257 Jul  3 19:42 v2-wave1-C2-D.2-verdict.md
+-rw-r--r--@   1 jonathanoh  staff    709 Jul  3 19:42 v2-wave1-C2-D.5-codex-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   2107 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  19087 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff    554 Jul  3 19:42 v2-wave1-C2-D.5-gemini-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   1182 Jul  3 19:42 v2-wave1-C2-D.5-glm-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   2531 Jul  3 19:42 v2-wave1-C2-dispatch-intent.yaml
+-rw-r--r--@   1 jonathanoh  staff  32417 Jul  3 19:42 v2-wave1-C2-dispatch-result.yaml
+-rw-r--r--@   1 jonathanoh  staff   2407 Jul  3 19:42 v2-wave1-C2-final-approval.md
+-rw-r--r--@   1 jonathanoh  staff  20778 Jul  3 19:42 v2-wave1-C2-receipts.yaml
+-rw-r--r--@   1 jonathanoh  staff    947 Jul  3 19:42 v2-wave1-I66-final-approval.md
+-rw-r--r--@   1 jonathanoh  staff   1126 Jul  3 19:42 v2-wave1-I90-final-approval.md
+-rw-r--r--@   1 jonathanoh  staff   1531 Jul  3 19:42 v2-wave1-I91-B.1-codex-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff   2063 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  15025 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff    607 Jul  3 19:42 v2-wave1-I91-B.1-gemini-alignment.md
+-rw-r--r--@   1 jonathanoh  staff   3951 Jul  3 19:42 v2-wave1-I91-B.1-glm-peer.md
+-rw-r--r--@   1 jonathanoh  staff   2305 Jul  3 19:42 v2-wave1-I91-D.2-codex-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff   2817 Jul  3 19:42 v2-wave1-I91-D.2-codex-adversarial.r1.md
+-rw-r--r--@   1 jonathanoh  staff    872 Jul  3 19:42 v2-wave1-I91-D.2-codex-adversarial.r2.md
+-rw-r--r--@   1 jonathanoh  staff   2122 Jul  3 19:42 v2-wave1-I91-D.2-codex-adversarial.r3.md
+-rw-r--r--@   1 jonathanoh  staff   6164 Jul  3 19:42 v2-wave1-I91-D.2-gemini-alignment.md
+-rw-r--r--@   1 jonathanoh  staff   3784 Jul  3 19:42 v2-wave1-I91-D.2-gemini-alignment.r1.md
+-rw-r--r--@   1 jonathanoh  staff   4946 Jul  3 19:42 v2-wave1-I91-D.2-gemini-alignment.r2.md
+-rw-r--r--@   1 jonathanoh  staff   3733 Jul  3 19:42 v2-wave1-I91-D.2-gemini-alignment.r3.md
+-rw-r--r--@   1 jonathanoh  staff  11521 Jul  3 19:42 v2-wave1-I91-D.2-glm-peer.md
+-rw-r--r--@   1 jonathanoh  staff  11192 Jul  3 19:42 v2-wave1-I91-D.2-glm-peer.r1.md
+-rw-r--r--@   1 jonathanoh  staff  12350 Jul  3 19:42 v2-wave1-I91-D.2-glm-peer.r2.md
+-rw-r--r--@   1 jonathanoh  staff  11777 Jul  3 19:42 v2-wave1-I91-D.2-glm-peer.r3.md
+-rw-r--r--@   1 jonathanoh  staff   1299 Jul  3 19:42 v2-wave1-I91-D.2-verdict.md
+-rw-r--r--@   1 jonathanoh  staff    702 Jul  3 19:42 v2-wave1-I91-D.5-codex-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   2118 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  10926 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff    556 Jul  3 19:42 v2-wave1-I91-D.5-gemini-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   2493 Jul  3 19:42 v2-wave1-I91-D.5-glm-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   2616 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  11227 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   2399 Jul  3 19:42 v2-wave1-I91-final-approval.md
+-rw-r--r--@   1 jonathanoh  staff  20625 Jul  3 19:42 v2-wave1-I91-receipts.yaml
+-rw-r--r--@   1 jonathanoh  staff   1170 Jul  3 19:42 v2-wave1-RP1B-final-approval.md
+-rw-r--r--@   1 jonathanoh  staff   1983 Jul  3 19:42 v2-wave1-RP2-B.1-codex-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff   2063 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  10616 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff    607 Jul  3 19:42 v2-wave1-RP2-B.1-gemini-alignment.md
+-rw-r--r--@   1 jonathanoh  staff   4019 Jul  3 19:42 v2-wave1-RP2-B.1-glm-peer.md
+-rw-r--r--@   1 jonathanoh  staff   2619 Jul  3 19:42 v2-wave1-RP2-D.2-codex-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff   5201 Jul  3 19:42 v2-wave1-RP2-D.2-codex-adversarial.r1.md
+-rw-r--r--@   1 jonathanoh  staff   4858 Jul  3 19:42 v2-wave1-RP2-D.2-gemini-alignment.md
+-rw-r--r--@   1 jonathanoh  staff   5156 Jul  3 19:42 v2-wave1-RP2-D.2-gemini-alignment.r1.md
+-rw-r--r--@   1 jonathanoh  staff  10046 Jul  3 19:42 v2-wave1-RP2-D.2-glm-peer.md
+-rw-r--r--@   1 jonathanoh  staff   1314 Jul  3 19:42 v2-wave1-RP2-D.2-verdict.md
+-rw-r--r--@   1 jonathanoh  staff    673 Jul  3 19:42 v2-wave1-RP2-D.5-codex-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   2118 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  10876 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff    556 Jul  3 19:42 v2-wave1-RP2-D.5-gemini-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   1972 Jul  3 19:42 v2-wave1-RP2-D.5-glm-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   2639 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  10928 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   2369 Jul  3 19:42 v2-wave1-RP2-final-approval.md
+-rw-r--r--@   1 jonathanoh  staff  20180 Jul  3 19:42 v2-wave1-RP2-receipts.yaml
+-rw-r--r--@   1 jonathanoh  staff   1101 Jul  3 19:42 v2-wave1-RP4-B.1-codex-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff   2063 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  15007 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff    590 Jul  3 19:42 v2-wave1-RP4-B.1-gemini-alignment.md
+-rw-r--r--@   1 jonathanoh  staff   5085 Jul  3 19:42 v2-wave1-RP4-B.1-glm-peer.md
+-rw-r--r--@   1 jonathanoh  staff   2040 Jul  3 19:42 v2-wave1-RP4-D.2-codex-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff   2708 Jul  3 19:42 v2-wave1-RP4-D.2-codex-adversarial.r1.md
+-rw-r--r--@   1 jonathanoh  staff   1928 Jul  3 19:42 v2-wave1-RP4-D.2-codex-adversarial.r2.md
+-rw-r--r--@   1 jonathanoh  staff   2931 Jul  3 19:42 v2-wave1-RP4-D.2-codex-adversarial.r3.md
+-rw-r--r--@   1 jonathanoh  staff   4585 Jul  3 19:42 v2-wave1-RP4-D.2-gemini-alignment.md
+-rw-r--r--@   1 jonathanoh  staff   6368 Jul  3 19:42 v2-wave1-RP4-D.2-gemini-alignment.r1.md
+-rw-r--r--@   1 jonathanoh  staff   6777 Jul  3 19:42 v2-wave1-RP4-D.2-gemini-alignment.r2.md
+-rw-r--r--@   1 jonathanoh  staff   3533 Jul  3 19:42 v2-wave1-RP4-D.2-gemini-alignment.r3.md
+-rw-r--r--@   1 jonathanoh  staff   6898 Jul  3 19:42 v2-wave1-RP4-D.2-glm-peer.md
+-rw-r--r--@   1 jonathanoh  staff   1323 Jul  3 19:42 v2-wave1-RP4-D.2-verdict.md
+-rw-r--r--@   1 jonathanoh  staff    659 Jul  3 19:42 v2-wave1-RP4-D.5-codex-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   2118 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  10955 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff    556 Jul  3 19:42 v2-wave1-RP4-D.5-gemini-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   1730 Jul  3 19:42 v2-wave1-RP4-D.5-glm-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   2646 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  18325 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   2406 Jul  3 19:42 v2-wave1-RP4-final-approval.md
+-rw-r--r--@   1 jonathanoh  staff  20506 Jul  3 19:42 v2-wave1-RP4-receipts.yaml
+-rw-r--r--@   1 jonathanoh  staff    836 Jul  3 19:42 v2-wave2-I94-D.2-codex-peer.md
+-rw-r--r--@   1 jonathanoh  staff   1264 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   3429 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   8577 Jul  3 19:42 v2-wave2-I94-final-approval.md
+-rw-r--r--@   1 jonathanoh  staff   1934 Jul  3 19:42 v2-wave2-I94-receipts.yaml
+-rw-r--r--@   1 jonathanoh  staff   4342 Jul  3 19:42 v2-wave2-RP2-B.1-codex-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff   4223 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   2928 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  11795 Jul  3 19:42 v2-wave2-RP2-B.1-design.md
+-rw-r--r--@   1 jonathanoh  staff   3404 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  11517 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   8798 Jul  3 19:42 v2-wave2-RP2-B.1-gemini-alignment.md
+-rw-r--r--@   1 jonathanoh  staff   5350 Jul  3 19:42 v2-wave2-RP2-B.1-glm-peer.md
+-rw-r--r--@   1 jonathanoh  staff   1118 Jul  3 19:42 v2-wave2-RP2-D.2-codex-peer.md
+-rw-r--r--@   1 jonathanoh  staff   3296 Jul  3 19:42 v2-wave2-RP2-D.2-dispatch-intent.yaml
+-rw-r--r--@   1 jonathanoh  staff  18598 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   6980 Jul  3 19:42 v2-wave2-RP2-D.2-gemini-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff   3815 Jul  3 19:42 v2-wave2-RP2-D.2-glm-alignment.md
+-rw-r--r--@   1 jonathanoh  staff   5525 Jul  3 19:42 v2-wave2-RP2-D.2-verdict.md
+-rw-r--r--@   1 jonathanoh  staff   1626 Jul  3 19:42 v2-wave2-RP2-D.5-codex-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   3001 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  15094 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   1259 Jul  3 19:42 v2-wave2-RP2-D.5-gemini-verifier.md
+-rw-r--r--@   1 jonathanoh  staff    659 Jul  3 19:42 v2-wave2-RP2-D.5-glm-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   9643 Jul  3 19:42 v2-wave2-RP2-final-approval.md
+-rw-r--r--@   1 jonathanoh  staff  21303 Jul  3 19:42 v2-wave2-RP2-receipts.yaml
+-rw-r--r--@   1 jonathanoh  staff   1301 Jul  3 19:42 v2-wave2-RP4-B.1-codex-peer.md
+-rw-r--r--@   1 jonathanoh  staff   7864 Jul  3 19:42 v2-wave2-RP4-B.1-design.md
+-rw-r--r--@   1 jonathanoh  staff   3290 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  11334 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   4688 Jul  3 19:42 v2-wave2-RP4-B.1-gemini-alignment.md
+-rw-r--r--@   1 jonathanoh  staff    646 Jul  3 19:42 v2-wave2-RP4-B.1-glm-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff    901 Jul  3 19:42 v2-wave2-RP4-D.2-codex-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff   1431 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   1912 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   1581 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   1380 Jul  3 19:42 v2-wave2-RP4-D.2-codex-adversarial.pre-g1.md
+-rw-r--r--@   1 jonathanoh  staff   3469 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  11313 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   7331 Jul  3 19:42 v2-wave2-RP4-D.2-gemini-alignment.md
+-rw-r--r--@   1 jonathanoh  staff   7008 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   1089 Jul  3 19:42 v2-wave2-RP4-D.2-glm-peer.md
+-rw-r--r--@   1 jonathanoh  staff    980 Jul  3 19:42 v2-wave2-RP4-D.2-glm-peer.pre-g1.md
+-rw-r--r--@   1 jonathanoh  staff  11588 Jul  3 19:42 v2-wave2-RP4-D.2-verdict.md
+-rw-r--r--@   1 jonathanoh  staff  17528 Jul  3 19:42 v2-wave2-RP4-D.4-fix-summary.md
+-rw-r--r--@   1 jonathanoh  staff   1457 Jul  3 19:42 v2-wave2-RP4-D.5-codex-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   1394 Jul  3 19:42 v2-wave2-RP4-D.5-codex-verifier.pre-g1.md
+-rw-r--r--@   1 jonathanoh  staff   3182 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  11208 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   1570 Jul  3 19:42 v2-wave2-RP4-D.5-gemini-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   3052 Jul  3 19:42 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   1534 Jul  3 19:42 v2-wave2-RP4-D.5-glm-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   1031 Jul  3 19:42 v2-wave2-RP4-D.5-glm-verifier.pre-g1.md
+-rw-r--r--@   1 jonathanoh  staff  14899 Jul  3 19:42 v2-wave2-RP4-final-approval.md
+-rw-r--r--@   1 jonathanoh  staff  21630 Jul  3 19:42 v2-wave2-RP4-receipts.yaml
+-rw-r--r--@   1 jonathanoh  staff   2995 Jul  3 20:26 v2-wave3-C3-B.1-codex-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff   2115 Jul  3 20:19 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff  15349 Jul  3 20:28 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff    843 Jul  3 20:24 v2-wave3-C3-B.1-gemini-alignment.md
+-rw-r--r--@   1 jonathanoh  staff   3516 Jul  3 20:28 v2-wave3-C3-B.1-glm-peer.md
+-rw-r--r--@   1 jonathanoh  staff   6796 Jul  3 20:29 v2-wave3-C3-B.1-verdict.md
+-rw-r--r--@   1 jonathanoh  staff   8186 Jul  3 20:33 v2-wave3-C3-D.2-codex-adversarial-repros.py
+-rw-r--r--@   1 jonathanoh  staff   4403 Jul  3 21:05 v2-wave3-C3-D.2-codex-adversarial.md
+-rw-r--r--@   1 jonathanoh  staff   2704 Jul  3 20:19 v2-wave3-C3-D.2-dispatch-intent.yaml
+-rw-r--r--@   1 jonathanoh  staff  14074 Jul  3 21:05 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   4336 Jul  3 20:30 v2-wave3-C3-D.2-gemini-alignment.md
+-rw-r--r--@   1 jonathanoh  staff   7756 Jul  3 20:32 v2-wave3-C3-D.2-glm-peer.md
+-rw-r--r--@   1 jonathanoh  staff   9412 Jul  3 20:36 v2-wave3-C3-D.2-verdict.md
+-rw-r--r--@   1 jonathanoh  staff  11125 Jul  3 20:55 v2-wave3-C3-D.4-fix-summary.md
+-rw-r--r--@   1 jonathanoh  staff   2416 Jul  3 21:11 v2-wave3-C3-D.5-codex-verifier.md
+-rw-r--r--@   1 jonathanoh  staff   2125 Jul  3 20:19 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff   6038 Jul  3 21:12 <redacted:secret>
+-rw-r--r--@   1 jonathanoh  staff    784 Jul  3 21:12 v2-wave3-C3-D.5-gemini-verifier.md
+-rw-r--r--@   1 jonathanoh  staff  18863 Jul  3 21:12 v2-wave3-C3-receipts.yaml
+
+scripts/:
+total 3168
+drwxr-xr-x@ 64 jonathanoh  staff    2048 Jul  3 19:59 .
+drwxr-xr-x@ 19 jonathanoh  staff     608 Jul  3 19:42 ..
+drwxr-xr-x@ 22 jonathanoh  staff     704 Jul  3 20:51 _lib
+-rwxr-xr-x@  1 jonathanoh  staff   24780 Jul  3 19:42 append-supplemental-review.sh
+-rwxr-xr-x@  1 jonathanoh  staff   21291 Jul  3 19:42 check-handoff.sh
+-rwxr-xr-x@  1 jonathanoh  staff    7312 Jul  3 19:42 check-meta-orchestrator-handoff.sh
+-rwxr-xr-x@  1 jonathanoh  staff    5698 Jul  3 19:42 clean-tree-scoped.sh
+-rwxr-xr-x@  1 jonathanoh  staff   50103 Jul  3 19:42 cli-probe.sh
+-rwxr-xr-x@  1 jonathanoh  staff  234823 Jul  3 19:42 dispatch-family-review.sh
+-rwxr-xr-x@  1 jonathanoh  staff    3857 Jul  3 19:42 emit-strict-p3-commands.sh
+-rwxr-xr-x@  1 jonathanoh  staff   36472 Jul  3 19:42 generate-overlays.sh
+-rwxr-xr-x@  1 jonathanoh  staff    5947 Jul  3 19:42 grep-code-only.sh
+-rwxr-xr-x@  1 jonathanoh  staff    7107 Jul  3 19:42 grep-forbidden-symbols.sh
+-rwxr-xr-x@  1 jonathanoh  staff   23426 Jul  3 19:42 install-adopter.sh
+-rwxr-xr-x@  1 jonathanoh  staff   86465 Jul  3 19:42 llm-dev
+-rwxr-xr-x@  1 jonathanoh  staff    5440 Jul  3 19:42 model-availability-probe.sh
+-rwxr-xr-x@  1 jonathanoh  staff   73877 Jul  3 19:42 model-capability-assess.py
+-rwxr-xr-x@  1 jonathanoh  staff    5694 Jul  3 19:42 post-rebase-tracker-restamp.sh
+-rwxr-xr-x@  1 jonathanoh  staff   14999 Jul  3 19:42 review-seats.sh
+-rwxr-xr-x@  1 jonathanoh  staff    5361 Jul  3 19:42 setup-neuralwatt-creds.sh
+-rwxr-xr-x@  1 jonathanoh  staff    3012 Jul  3 19:42 verify-adopter.sh
+-rwxr-xr-x@  1 jonathanoh  staff   11105 Jul  3 19:42 verify-advisory-stress-test.sh
+-rwxr-xr-x@  1 jonathanoh  staff   69477 Jul  3 19:42 verify-all.sh
+-rwxr-xr-x@  1 jonathanoh  staff    3864 Jul  3 19:42 verify-artifact-paths.sh
+-rwxr-xr-x@  1 jonathanoh  staff    9020 Jul  3 19:42 verify-authoring-constraints.py
+-rwxr-xr-x@  1 jonathanoh  staff   14617 Jul  3 19:42 verify-blind-review.sh
+-rwxr-xr-x@  1 jonathanoh  staff   16399 Jul  3 19:42 verify-capability.sh
+-rwxr-xr-x@  1 jonathanoh  staff    6162 Jul  3 19:42 verify-changed-path-scope.sh
+-rwxr-xr-x@  1 jonathanoh  staff    5623 Jul  3 19:42 verify-circuit-breaker.sh
+-rwxr-xr-x@  1 jonathanoh  staff    5305 Jul  3 19:42 verify-cleanliness-scope.sh
+-rwxr-xr-x@  1 jonathanoh  staff    6080 Jul  3 19:42 verify-coverage.sh
+-rwxr-xr-x@  1 jonathanoh  staff    5696 Jul  3 19:42 verify-cross-repo-dependencies.sh
+-rwxr-xr-x@  1 jonathanoh  staff   53702 Jul  3 19:42 verify-d6-gate.sh
+-rwxr-xr-x@  1 jonathanoh  staff    8877 Jul  3 19:42 verify-dispatch-shape.sh
+-rwxr-xr-x@  1 jonathanoh  staff  213878 Jul  3 19:42 verify-family-dispatch.sh
+-rwxr-xr-x@  1 jonathanoh  staff    2087 Jul  3 19:42 verify-frontmatter.sh
+-rwxr-xr-x@  1 jonathanoh  staff    1501 Jul  3 19:42 verify-gate-categories.sh
+-rwxr-xr-x@  1 jonathanoh  staff   14941 Jul  3 19:42 verify-gate-commands.sh
+-rwxr-xr-x@  1 jonathanoh  staff    7604 Jul  3 19:42 verify-gate-environment.sh
+-rwxr-xr-x@  1 jonathanoh  staff   15223 Jul  3 19:42 verify-grep-gates.sh
+-rwxr-xr-x@  1 jonathanoh  staff    2207 Jul  3 19:42 verify-handoff-base.sh
+-rwxr-xr-x@  1 jonathanoh  staff    3382 Jul  3 19:42 verify-historical-receipt-gaps.sh
+-rwxr-xr-x@  1 jonathanoh  staff   12323 Jul  3 19:42 verify-hygiene-exemptions.sh
+-rwxr-xr-x@  1 jonathanoh  staff   38055 Jul  3 19:42 verify-lifecycle-claim.sh
+-rwxr-xr-x@  1 jonathanoh  staff  193581 Jul  3 19:42 verify-lifecycle.sh
+-rwxr-xr-x@  1 jonathanoh  staff    3430 Jul  3 19:42 verify-merge-authority.sh
+-rwxr-xr-x@  1 jonathanoh  staff   48607 Jul  3 19:42 verify-p3.sh
+-rwxr-xr-x@  1 jonathanoh  staff    1981 Jul  3 19:42 verify-portability.sh
+-rwxr-xr-x@  1 jonathanoh  staff    2570 Jul  3 19:42 verify-post-d6-scope.sh
+-rwxr-xr-x@  1 jonathanoh  staff    4237 Jul  3 19:42 verify-pre-a.sh
+-rwxr-xr-x@  1 jonathanoh  staff    8913 Jul  3 19:42 verify-re-adjudication.sh
+-rwxr-xr-x@  1 jonathanoh  staff    2867 Jul  3 19:42 verify-route-profile-hygiene.sh
+-rwxr-xr-x@  1 jonathanoh  staff   12371 Jul  3 19:42 verify-route-profile.py
+-rwxr-xr-x@  1 jonathanoh  staff    2068 Jul  3 19:42 verify-route-profile.sh
+-rwxr-xr-x@  1 jonathanoh  staff    7418 Jul  3 19:59 verify-run-state.sh
+-rwxr-xr-x@  1 jonathanoh  staff    3921 Jul  3 19:42 verify-schema.sh
+-rwxr-xr-x@  1 jonathanoh  staff    9407 Jul  3 19:42 verify-self-review-caveat.sh
+-rwxr-xr-x@  1 jonathanoh  staff    2228 Jul  3 19:42 verify-shellcheck.sh
+-rwxr-xr-x@  1 jonathanoh  staff   12783 Jul  3 19:42 verify-staging.sh
+-rwxr-xr-x@  1 jonathanoh  staff    7338 Jul  3 19:42 verify-tokens.sh
+-rwxr-xr-x@  1 jonathanoh  staff    5157 Jul  3 19:42 verify-v1-9-metadata.sh
+-rwxr-xr-x@  1 jonathanoh  staff    9595 Jul  3 19:42 verify-version-bump.sh
+-rwxr-xr-x@  1 jonathanoh  staff    8110 Jul  3 19:42 verify-watch-item.sh
+-rwxr-xr-x@  1 jonathanoh  staff    2405 Jul  3 19:42 verify-wave0-deterministic.sh
+---
+scripts/verify-run-state.sh
+exists
+[0m
+[0m$ [0mecho "=== FIX COMMIT e4cc0dad STAT ===" && git show --stat --oneline e4cc0dad && echo "" && echo "=== files touched by fix ===" && git show --name-only --format="" e4cc0dad
+=== FIX COMMIT e4cc0dad STAT ===
+e4cc0dad V2-C3 fix: classifier detects 4 structural-corruption classes (D2-1/D2-2) + wire spine rule into append_event (B1-1)
+ <redacted:secret> | 246 +++++++++++++++++++--
+ <redacted:secret>        | 116 ++++++++++
+ scripts/_lib/run_state_recovery.py                 | 172 ++++++++++++--
+ scripts/_lib/run_state_store.py                    |  25 +++
+ 4 files changed, 516 insertions(+), 43 deletions(-)
+
+=== files touched by fix ===
+<redacted:secret>
+<redacted:secret>
+scripts/_lib/run_state_recovery.py
+scripts/_lib/run_state_store.py
+[0m
+[0m$ [0mecho "=== schema_version grep ===" && rg -n "schema_version" manifest/ src/ 2>/dev/null; echo "=== route_trust.py location ===" && rg -l "route_trust" --glob "*.py" -g '!*test*' -g '!examples/*' | head -20
+=== schema_version grep ===
+manifest/v2-wave3-C3.yaml:9:  contract edited, no schema_version bump. Author family anthropic excluded.'
+manifest/v2-wave3-C3.yaml:43:  - name: no schema_version bump on the frozen run-state schema
+manifest/v2-wave3-C3.yaml:44:    command: git diff origin/main..HEAD -- manifest/run-state.schema.yaml | grep -c schema_version
+manifest/v2-wave3-C3.yaml:132:  description: 'Frozen run-state schema + DDL + triggers byte-unchanged (no column, event type, trigger, or schema_version added).'
+manifest/capability-record.schema.yaml:48:  - schema_version
+manifest/capability-record.schema.yaml:110:  schema_version:
+manifest/run-state.schema.yaml:33:  - schema_version
+manifest/run-state.schema.yaml:708:  schema_version:
+<redacted:secret>:4:summary: "v1.9.5 framework slice: defines the framework-slice self-receipting convention deferred from v1.9.3 retro item #2 and split out of v1.9.4 per the orchestrator prompt's split rule (criteria 1/2/3 applied: new lifecycle statuses, broad template rewrites, honest-dogfood infeasibility). Bumps <redacted:secret> to schema_version 3 (additive on the inventory shape; v1/v2 inventories validate unchanged) and adds a new top-level array `orchestrator_artifacts[]` carrying hash-bound attestations for D.3 / D.4 / D.6 orchestrator-authored decision artifacts. `orchestrator_artifacts[]` is REQUIRED on v3 inventories with minItems: 1 (PR #36 P1 round-2 closure — the field's presence is the convention's load-bearing signal; a v3 inventory without it is rejected at both the schema layer via the v3 branch of allOf and the verifier layer via diagnostic `orchestrator-artifact-required-under-v3`) and FORBIDDEN under v1/v2 via allOf gating. Adopters who do NOT want the self-receipting convention stay on schema_version: 2. Receipts[] keep the closed B.1/B.2/D.2/D.5 phase enum and unchanged strict-P3 semantics — orchestrator artifacts NEVER discharge a missing receipt tuple and NEVER certify strict-P3 (defensive `counts_toward_strict_p3: false` constant; verifier hard-fails on `true`). Extends scripts/verify-lifecycle.sh: widens inv_schema guard from (1,2) to (1,2,3); adds a v3-shape guard (defense-in-depth — the verifier loads YAML directly without re-running check-jsonschema, so the schema-layer v3 branch is not sufficient on its own); adds _load_orchestrator_artifacts, _validate_orchestrator_artifact, and _orchestrator_artifacts_required_for; integrates discharge under --mode provider-limited-fallback so a framework-slice manifest declaring `lifecycle_receipt_inventory_path` with v3 inventory + complete orchestrator_artifacts exits 0 with provider_limited_fallback_complete instead of review_pending; enforces a frontmatter contract on D.3/D.4/D.6 artifacts (deliverable_id + phase match); requires re_adjudication_ref when phase ∈ {D.3, D.6} AND author_family overlaps the D.2/D.5 author_family set (judgment-bearing dogfood case). Six new diagnostics (no recycled names): orchestrator-artifact-hash-mismatch, orchestrator-artifact-tuple-missing, orchestrator-artifact-frontmatter-mismatch, orchestrator-artifact-re-adjudication-missing, orchestrator-artifact-strict-p3-claim-rejected (round-1), and orchestrator-artifact-required-under-v3 (round-2 P1 closure). Eleven new fixtures under <redacted:secret>/ prove all five acceptance criteria from the orchestrator prompt: (1) self-receipted provider-limited framework slice passes; (2) no inventory remains review_pending; (3) self-receipts cannot certify strict-P3 when families overlap; (4) bad self-receipt hashes fail (both receipt and orchestrator-artifact branches); (5) D.6 wording becomes mechanically backed (positive cites D.3/D.4 orchestrator_artifact shas verbatim; negative cites a bad sha). One additional fixture pins the defensive `counts_toward_strict_p3: false` constant. Three additional fixtures pin the PR #36 P1 round-2 v3-bypass closure (v3 inventory with missing / empty / non-list orchestrator_artifacts — all three fail closed with the new diagnostic). The --allow-warn-on-v3-with-legacy-p3-exception compatibility regression-guard fixture is deferred to v1.9.6 (its strict-P3 path requires verify-family-dispatch.sh-shaped dispatch files not worth building solely for the legacy-compat guard). Wires the new v1_9_5_self_receipting_fixtures loop into scripts/verify-all.sh end-to-end without --skip-dispatch-verification (all 11 fixtures PASS). Template updates: templates/07-final-approval-gate.md gains the G-self-receipt-* prerequisite rows for framework slices; templates/08-retrospective.md gains a self_receipting frontmatter block + narrative; templates/15-verifier.md gains a self-receipting mode section; <redacted:secret> gains a pipeline-position-interaction probe family (companion lesson carried from the v1.9.4 retro: when a refactor moves a check in a pipeline, the adversarial matrix MUST probe stricter-tier-rejects + looser-tier-would-silently-pass vectors — references PR #35 reviewer-P1 as the canonical past failure). Doctrine refresh: framework.md (schema v3 paragraph + orchestrator_artifacts convention note + 'REQUIRED on v3'), playbook.md (operator guidance for declaring lifecycle_receipt_inventory_path with orchestrator artifacts), README.md (schema v3 one-liner + 'REQUIRED on v3'), CHANGELOG.md (v1.9.5 entry + PR #36 round-2 + round-3 sections), ROADMAP.md (v1.9.5 released; v1.9.6 candidates queued), <redacted:secret> (v1.9.5 amendment block parallel to existing v1.9.3 / v1.9.4 amendments). The slice does NOT change scripts/verify-family-dispatch.sh (G-scope-1 carried forward), does NOT weaken strict-P3 (receipts side unchanged; existing issue-5 strict-P3 production fixture and all v1.8 / v1.9.x fallback fixtures continue to pass), and does NOT retroactively self-certify v1.9.3 or v1.9.4. Dogfooding: fixture-only proof is the load-bearing artifact; v1.9.5's own slice does NOT dogfood the convention on its own bytes (chicken-and-egg + same-family overlap with claude D.5 verifier); honest cross-family rerun queued for v1.9.6 as re-adjudication candidate ra-v195-claude-self-d5-verifier. Slice closed with PR #36 across four commits: round-1 implementation (Phase 0/A+C + D.2-E), round-2 P1 closure (v3 bypass at schema + verifier), round-3 docs-only sweep aligning live docs with the round-2 contract, and round-4 P2 docs-only sweep aligning canonical lifecycle artifacts (this manifest summary + D.6 § 6) with round-3."
+<redacted:secret>:15:#     schema_version: 2. Receipts side is UNCHANGED (the closed
+<redacted:secret>:99:#     `schema_version: 4` (adopters must be on bundle >= v1.11.0
+<redacted:secret>:136:  - schema_version
+<redacted:secret>:143:  schema_version:
+<redacted:secret>:154:      want the convention stay on schema_version: 2. v1 / v2
+<redacted:secret>:842:            Requires schema_version >= 2 when true. Receipts with
+<redacted:secret>:858:            completion by themselves. Requires schema_version >= 2
+<redacted:secret>:957:      on schema_version 2.
+<redacted:secret>:1097:      Forbidden under schema_version 1-3.
+<redacted:secret>:1203:# v1.8.0 — Receipt-category XOR enforcement and schema_version gating.
+<redacted:secret>:1219:        schema_version:
+<redacted:secret>:1221:      required: [schema_version]
+<redacted:secret>:1248:        schema_version:
+<redacted:secret>:1250:      required: [schema_version]
+<redacted:secret>:1257:        schema_version:
+<redacted:secret>:1259:      required: [schema_version]
+<redacted:secret>:1274:        schema_version:
+<redacted:secret>:1276:      required: [schema_version]
+<redacted:secret>:6:# re_adjudication_queue[], plus lifecycle-receipt-inventory schema_version 2)
+<redacted:secret>:17:summary: "v1.8.0 framework slice: formalize provider-limited fallback as a first-class non-certified lifecycle outcome alongside strict-P3. Adds harness_blocked_families[] / provider_limited_review_exception / re_adjudication_queue[] manifest fields; schema_version 2 receipt inventory with operator_judged / mechanical_stub categories and fallback_disclosure block; verify-lifecycle.sh --mode provider-limited-fallback; new verify-re-adjudication.sh; scripts/llm-dev re-adjudication subcommand; framework.md F38; template 07 D.6 one-of certification statement; template 08 fallback retro rows; 16 new fixtures wired into verify-all.sh. Closes the first P0 bullet of #10 (other #10 bullets and all of #11 backlog remain deferred to later slices)."
+<redacted:secret>:56:    - name: "v1.8.0 receipt inventory schema_version enum widened to [1, 2]"
+<redacted:secret>:231:  caveat_text: "Strict P3 is not certified for this deliverable; the named provider-limited-review-exception is warning-only and cannot be marketed as strict closure. The v1.8.0 features (harness_blocked_families[], provider_limited_review_exception, re_adjudication_queue[], schema_version 2 receipt inventory, --mode provider-limited-fallback, verify-re-adjudication.sh) ARE strict-P3-adjacent hardening for adopters; the implementation OF those features is direct."
+manifest/route-profile.schema.yaml:12:  - schema_version
+manifest/route-profile.schema.yaml:377:  schema_version:
+manifest/example-manifest.yaml:364:# supplemental_reviews[] (schema_version 4), appended via
+manifest/run-state.ddl.sql:51:--   `runs.next_sequence`, and `schema_version`). Marking each table `STRICT`
+manifest/run-state.ddl.sql:88:  schema_version        INTEGER NOT NULL CHECK (schema_version = 1),
+manifest/run-state.ddl.sql:102:) STRICT;  -- STRICT: enforces INTEGER typing on schema_version / next_sequence.
+manifest/coverage-manifest.schema.yaml:93:  - schema_version
+manifest/coverage-manifest.schema.yaml:374:  schema_version:
+manifest/redaction-at-rest-exemptions.yaml:1:schema_version: 1
+manifest/deliverable-manifest.schema.yaml:376:      `<redacted:secret>` schema_version 3
+manifest/deliverable-manifest.schema.yaml:427:      execution records live in receipt-inventory schema_version 4).
+manifest/deliverable-manifest.schema.yaml:1515:      inventory's `supplemental_reviews[]` array (schema_version 4),
+=== route_trust.py location ===
+scripts/model-capability-assess.py
+scripts/_lib/route_trust.py
+scripts/_lib/capability_cache.py
+scripts/_lib/route_redaction.py
+[0m
+[0m→ [0mRead review-board/v2-wave3-C3-D.2-verdict.md
+[0m
+[0m$ [0mecho "=== verify-run-state.sh itself unchanged by fix? (is it tracked/most recent) ===" && git log --oneline -3 -- scripts/verify-run-state.sh && echo "" && echo "=== frozen manifest files: changed in fix commit? ===" && git show --name-only --format="" e4cc0dad -- manifest/run-state.schema.yaml manifest/run-state.ddl.sql && echo "(empty above = NOT changed by fix commit — good)" && echo "" && echo "=== route_trust changed in fix? ===" && git show --name-only --format="" e4cc0dad | rg -i "route_trust" ; echo "(empty = not in fix)"
+=== verify-run-state.sh itself unchanged by fix? (is it tracked/most recent) ===
+75552c67 V2-C3: six §6 negative fixtures + retrieval/cancel/#93 positive fixture + verifier wiring
+58bc36c9 v2 Wave 1 C1: durable run-state SQLite engine + 3 runtime enforcement gates
+7e95d577 v2 Wave 0 Board A fixtures + verifier: SC-7 grandfathering, no-restamp tamper, no-secrets-in-state
+
+=== frozen manifest files: changed in fix commit? ===
+(empty above = NOT changed by fix commit — good)
+
+=== route_trust changed in fix? ===
+(empty = not in fix)
+[0m
+[0m$ [0mecho "=== any change to frozen schema/DDL/route_trust across C3 range b97eb669..HEAD ===" && git diff --stat b97eb669..HEAD -- manifest/run-state.schema.yaml manifest/run-state.ddl.sql scripts/_lib/route_trust.py && echo "(EMPTY = byte-unchanged across full C3 work — confirmed)" && echo "" && echo "=== schema_version value in frozen DDL ===" && rg -n "schema_version" manifest/run-state.ddl.sql && echo "" && echo "=== run-state.schema.yaml schema_version const ===" && rg -n "schema_version" manifest/run-state.schema.yaml
+=== any change to frozen schema/DDL/route_trust across C3 range b97eb669..HEAD ===
+(EMPTY = byte-unchanged across full C3 work — confirmed)
+
+=== schema_version value in frozen DDL ===
+51:--   `runs.next_sequence`, and `schema_version`). Marking each table `STRICT`
+88:  schema_version        INTEGER NOT NULL CHECK (schema_version = 1),
+102:) STRICT;  -- STRICT: enforces INTEGER typing on schema_version / next_sequence.
+
+=== run-state.schema.yaml schema_version const ===
+33:  - schema_version
+708:  schema_version:
+[0m

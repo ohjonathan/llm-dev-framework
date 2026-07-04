@@ -15,3 +15,5 @@ family: codex
 deliverable_id: v2-wave3-c3
 status: completed
 — then an H1 title, a brief no-regression table, then a `## Verdict` heading whose first non-blank line is exactly `Approve` (or `Request changes` if a fix regressed). Use `Approve` when the command passes, the C1 gates still PASS, and no regression is found.
+
+ROUND 2 re-verify on the FIXED tree (fix commit `e4cc0dad`, which closed the D.2 classifier/posture blockers). Write your round-2 verdict artifact to `review-board/v2-wave3-C3-D.5-codex-verifier.md`.
