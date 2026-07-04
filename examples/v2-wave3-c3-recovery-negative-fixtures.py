@@ -36,6 +36,14 @@ ASSERTS.
                                   posture FAIL exit 1, permanently fail-closed
                                   (S1 §4.1.1 corruption / internal-inconsistency
                                   arm), independent of the review-board repro.
+  #8 missing/empty store       -> `assess_store_path` on a MISSING path or an
+     (B1-2)                        EMPTY (zero-byte) file FAILs closed (exit 1,
+                                  "missing/invalid store") and does NOT create
+                                  the file. A missing/empty store is at least
+                                  corrupt: it can NEVER read as a silent
+                                  `PASS (0 run(s))`, and a read-only verifier
+                                  never mutates run-state (no create-on-open).
+                                  Guards the B.1 B1-2 create-and-green defect.
 
 Fake creds in fixtures are NON-secret-shaped (no real provider prefixes).
 """
@@ -63,6 +71,9 @@ from run_state_recovery import (  # noqa: E402
 )
 from run_state_posture import (  # noqa: E402
     assess_store,
+    assess_store_path,
+    main as posture_main,
+    MissingOrInvalidStore,
     POSTURE_PASS,
     POSTURE_REPORTED_PARTIAL,
     POSTURE_FAIL,
@@ -600,6 +611,70 @@ def fixture7_structural_corruption_classes(failures):
                failures)
 
 
+# ==========================================================================
+# #8 — missing / empty store path (B1-2): assess_store_path fails CLOSED and
+#      creates NO file. A missing/empty store is at least corrupt -> it can
+#      never read as a silent PASS, and a read-only verifier never mutates
+#      run-state (no create-on-open). Guards the B.1 B1-2 create-and-green
+#      defect: `RunStateStore(path)` -> `sqlite3.connect(path)` would otherwise
+#      CREATE the missing/empty file and report `posture[PASS] (0 run(s))`.
+# ==========================================================================
+def fixture8_missing_or_empty_store(failures):
+    print("--- #8 missing/empty store -> posture FAIL exit 1, file NOT created "
+          "(B1-2) ---")
+
+    # (a) MISSING path (parent dir exists, file absent): the pre-fix defect
+    #     created the DB and reported PASS (0 run(s)). Now it must fail-closed
+    #     WITHOUT creating the file.
+    missing = tempfile.mktemp(suffix=".c8-missing.sqlite3")
+    if os.path.exists(missing):
+        os.remove(missing)
+    try:
+        _check(_raises(lambda: assess_store_path(missing),
+                       MissingOrInvalidStore),
+               "assess_store_path on a MISSING path raises MissingOrInvalidStore "
+               "(missing store FAILs, never a silent PASS)", failures)
+        _check(not os.path.exists(missing),
+               "assess_store_path did NOT create the missing store file "
+               "(read-only verifier: no create-on-open)", failures)
+        # The CLI entry point maps it to a non-zero exit and still no file.
+        rc = posture_main([missing])
+        _check(rc == 1,
+               "posture CLI on a MISSING path exits 1 (fail-closed)", failures)
+        _check(not os.path.exists(missing),
+               "posture CLI did NOT create the missing store file", failures)
+    finally:
+        if os.path.exists(missing):
+            os.remove(missing)
+
+    # (b) EMPTY (zero-byte) file: sqlite3.connect would materialize the schema
+    #     into it and read as PASS (0 run(s)). An empty store is at least
+    #     corrupt -> FAIL.
+    empty = tempfile.mktemp(suffix=".c8-empty.sqlite3")
+    with open(empty, "w", encoding="utf-8"):
+        pass  # create a genuine zero-byte file
+    try:
+        _check(os.path.exists(empty) and os.path.getsize(empty) == 0,
+               "empty store fixture is a genuine zero-byte file", failures)
+        _check(_raises(lambda: assess_store_path(empty),
+                       MissingOrInvalidStore),
+               "assess_store_path on an EMPTY (zero-byte) file raises "
+               "MissingOrInvalidStore (empty store is corrupt -> FAIL, never "
+               "PASS)", failures)
+        _check(os.path.getsize(empty) == 0,
+               "assess_store_path did NOT write into the empty store file "
+               "(still zero bytes — no schema materialized)", failures)
+        rc = posture_main([empty])
+        _check(rc == 1,
+               "posture CLI on an EMPTY file exits 1 (fail-closed)", failures)
+        _check(os.path.getsize(empty) == 0,
+               "posture CLI left the empty file at zero bytes (no create/write)",
+               failures)
+    finally:
+        if os.path.exists(empty):
+            os.remove(empty)
+
+
 def main():
     print("::: v2-wave3-c3-recovery-negative-fixtures :::")
     failures = []
@@ -610,13 +685,15 @@ def main():
     fixture5_tamper_invariant(failures)
     fixture6_spine_rule(failures)
     fixture7_structural_corruption_classes(failures)
+    fixture8_missing_or_empty_store(failures)
     if failures:
         print("v2-wave3-c3-recovery-negative-fixtures: FAIL")
         for f in failures:
             print(f"  - {f}")
         return 1
     print("v2-wave3-c3-recovery-negative-fixtures: OK (all 6 §6 guards + the "
-          "4 D2-1 structural-corruption classes fail-closed)")
+          "4 D2-1 structural-corruption classes + the B1-2 missing/empty-store "
+          "cases fail-closed)")
     return 0
 
 

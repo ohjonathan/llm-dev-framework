@@ -141,9 +141,9 @@ gate_prerequisites:
     expect: gte:3
 - id: G-blocker-1
   category: blocker-closure
-  description: No unresolved preserved blocker lines in the canonical verdict.
+  description: No unresolved preserved blocker lines in EITHER canonical verdict (D.2 or B.1). Widened for B1-2 — the pre-fix gate only checked D.2, so a B.1-preserved blocker (B1-2) slipped the D.6 gate.
   verification:
-    command: awk '/^## Preserved blockers/,/^## /' review-board/v2-wave3-C3-D.2-verdict.md 2>/dev/null | grep -E '^- \*\*ID:\*\*'
+    command: '{ awk ''/^## Preserved blockers/{f=1;next} /^## /{f=0} f'' review-board/v2-wave3-C3-D.2-verdict.md 2>/dev/null; awk ''/^## Preserved blockers/{f=1;next} /^## /{f=0} f'' review-board/v2-wave3-C3-B.1-verdict.md 2>/dev/null; } | grep -E ''^- \*\*ID:\*\*'''
     expect: exit-nonzero
 - id: G-branch-1
   category: branch

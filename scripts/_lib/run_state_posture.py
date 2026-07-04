@@ -34,6 +34,8 @@ run-state). EH-8: raises in library code; the CLI entry point maps outcomes to
 exit codes.
 """
 
+import os
+import sqlite3
 import sys
 
 from run_state_store import RunStateStore
@@ -56,6 +58,64 @@ EXIT_OK = 0
 EXIT_FAIL = 1
 
 _PARTIAL_STATES = frozenset({RECOVERABLE_OPEN, RECOVERABLE_INTERRUPTED_ATTEMPT})
+
+
+class MissingOrInvalidStore(Exception):
+    """B1-2 (S1 §4.3 no-silent-green + read-only): the store path is missing,
+    is not a regular file, is empty (zero-byte), or is not a valid openable
+    SQLite store. The posture MUST fail-closed on such a path — a
+    missing/empty/invalid store is at least corrupt, so it can NEVER resolve to
+    PASS — and MUST NOT create the file (a read-only verifier never mutates
+    run-state). Raised BEFORE any RunStateStore(path) construction so no DB file
+    is ever created as a side-effect of assessing a nonexistent store."""
+
+
+def _assert_openable_store_path(path):
+    """Fail-closed read-only preflight for a store PATH before opening it
+    (B1-2). Guards the create-on-missing hazard: `RunStateStore(path)` calls
+    `sqlite3.connect(path)`, which CREATES a missing file and then applies the
+    DDL — turning a nonexistent store into a fresh empty one that reads as
+    `PASS (0 run(s))`. That is BOTH a write side-effect from a read-only
+    verifier AND the extreme silent-green S1 §4.3 forbids.
+
+    This guard raises MissingOrInvalidStore (never creates the file) when the
+    path is:
+      * missing / not a regular file (a directory, symlink-to-missing, fifo,
+        or a path whose parent does not exist), or
+      * empty (zero-byte — sqlite3.connect would materialize the schema into
+        it), or
+      * present but not a readable/openable SQLite store.
+
+    The openability probe uses sqlite3's read-only URI mode
+    (`file:<path>?mode=ro`), which NEVER creates the file — an absent path in
+    `mode=ro` raises `OperationalError: unable to open database file` instead of
+    creating it. `:memory:` (the ephemeral non-durable mode) is passed through
+    unguarded: it has no filesystem identity, is intentionally empty at open,
+    and cannot be a "missing store" hazard.
+    """
+    if path == ":memory:":
+        return
+    if not os.path.isfile(path):
+        raise MissingOrInvalidStore(
+            f"missing/invalid store: {path!r} is not a regular file "
+            f"(missing store paths FAIL — never PASS — and are NOT created)")
+    if os.path.getsize(path) == 0:
+        raise MissingOrInvalidStore(
+            f"missing/invalid store: {path!r} is an empty (zero-byte) file "
+            f"(an empty store is at least corrupt -> FAIL, never PASS)")
+    # Read-only openability probe. `mode=ro` opens WITHOUT creating and refuses
+    # to open a non-database file; we run a trivial read to force the header
+    # check, then close. Any failure => fail-closed (invalid/unopenable store).
+    try:
+        ro = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        try:
+            ro.execute("PRAGMA schema_version").fetchone()
+        finally:
+            ro.close()
+    except sqlite3.Error as e:
+        raise MissingOrInvalidStore(
+            f"missing/invalid store: {path!r} is not a valid openable SQLite "
+            f"store ({e}) -> FAIL, never PASS") from e
 
 
 class PostureResult:
@@ -120,7 +180,15 @@ def assess_store(store):
 
 def assess_store_path(path):
     """Open a store file read-only and assess it. Convenience for the verifier
-    fixture-store invocation contract (S1 §4.3 / Q4a)."""
+    fixture-store invocation contract (S1 §4.3 / Q4a).
+
+    B1-2: fail-closed BEFORE opening. A missing / non-regular-file / empty /
+    unopenable store path raises MissingOrInvalidStore and NO DB file is created
+    (the read-only posture never mutates run-state, and a missing/empty/invalid
+    store is at least corrupt so it can never be a silent PASS). `RunStateStore`
+    is only constructed once the path is proven to be an existing, non-empty,
+    openable store."""
+    _assert_openable_store_path(path)
     with RunStateStore(path) as store:
         return assess_store(store)
 
@@ -149,6 +217,10 @@ def main(argv=None):
     for path in argv:
         try:
             result = assess_store_path(path)
+        except MissingOrInvalidStore as e:  # B1-2: fail-closed, file NOT created.
+            print(f"posture[FAIL] {path}: {e}", file=sys.stderr)
+            worst_exit = EXIT_FAIL
+            continue
         except Exception as e:  # noqa: BLE001 — a store we cannot open FAILs.
             print(f"posture[FAIL] {path}: could not assess ({e})",
                   file=sys.stderr)

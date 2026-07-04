@@ -9,7 +9,7 @@ verdicts_consulted:
   - review-board/v2-wave3-C3-B.1-codex-adversarial.md
   - review-board/v2-wave3-C3-B.1-gemini-alignment.md
   - review-board/v2-wave3-C3-B.1-glm-peer.md
-preserved_blocker_ids: ["B1-1", "B1-2"]
+preserved_blocker_ids: []
 status: completed
 ---
 
@@ -36,21 +36,17 @@ status: completed
 
 ## Preserved blockers (merge-blocking)
 
-- **ID:** B1-1
-  - **Raised by:** codex / adversarial
-  - **Description:** The writer-side dispatch-chain spine rule is exposed only as the standalone helper `check_chain_event_spine()` in `run_state_retrieval.py`; it is NOT wired into the public gated writer `append_event()` (`run_state_store.py`). A caller using `append_event` directly can still admit a chain-participating `fallback_selected` / `retry_scheduled` without `dispatch_id`, after which retrieval silently drops it from the dispatch-filtered chain.
-  - **Location:** `run_state_retrieval.py` (`check_chain_event_spine`) vs `run_state_store.py` (`append_event`)
-  - **Evidence:** direct-run (codex) — seeded run/dispatch/attempt/resolution then appended a spine-less `fallback_selected`; observed `append_event` accepted it at sequence=2 and the retrieved chain omitted it (`event types=['dispatch_created']`).
-  - **Reproduction:** Python snippet seeding a store, appending `fallback_selected` without `dispatch_id`, then calling `retrieve_chain` (see codex B.1 artifact, Reproduction for B1-1).
-  - **Required action (for orchestrator D.4 decision):** Determine whether the spine rule must be enforced at the writer boundary vs by contract on callers. NOTE: `append_event` lives in the frozen store engine — a direct wiring may conflict with the frozen-contract / no-schema-bump constraint; this is a design-tension the orchestrator must adjudicate, not a change this runner makes.
+None. Both B.1 blockers (B1-1, B1-2) were resolved in the D.4 fix round — see "Resolved blockers" below. `preserved_blocker_ids: []`.
 
-- **ID:** B1-2
-  - **Raised by:** codex / adversarial
-  - **Description:** `assess_store_path()` opens the store via `RunStateStore(path)`, which CREATES a missing SQLite store on the filesystem and then reports `PASS (0 run(s))`. For a missing / never-opened store path this is neither read-only (it writes a new DB file) nor a safe observable posture (a nonexistent store reads as complete/verified green).
-  - **Location:** `run_state_posture.py` (`assess_store_path`)
-  - **Evidence:** direct-run (codex) — `PYTHONPATH=scripts/_lib python3 scripts/_lib/run_state_posture.py <nonexistent-path>` reported `posture[PASS] ... (0 run(s))` and created a new SQLite file at that path.
-  - **Reproduction:** see codex B.1 artifact, Reproduction for B1-2 (mktemp -u a nonexistent path, run posture CLI, `ls -l` shows the file was created).
-  - **Required action (for orchestrator D.4 decision):** Decide whether posture on a missing store path must fail-closed / open read-only-without-create rather than silently create-and-green. Surfaced for D.4; not fixed here.
+## Resolved blockers
+
+- **ID:** B1-1 — **RESOLVED** at D.4 `e4cc0dad`. The writer-side dispatch-chain spine rule (a chain-participating `fallback_selected` / `retry_scheduled` MUST carry `dispatch_id` + `attempt_id`) is now WIRED into the gated public writer `append_event()` (`run_state_store.py`), not merely exposed as the standalone helper `check_chain_event_spine()` a direct writer could skip. A spine-less chain event is rejected at the gate (`SpineRuleViolation`, fail-closed) before any DB write; the rule is a strictly narrower writer check over the frozen matrix (no schema column, no event type, nothing loosened — the frozen contract is byte-unchanged). Evidence: negative-fixture `#6` in `examples/v2-wave3-c3-recovery-negative-fixtures.py` asserts the gated `append_event` rejects a spine-less `fallback_selected` and the ledger head is unchanged. (This was the orchestrator's D.4 adjudication of the frozen-engine design tension: enforce at the writer boundary, additively.)
+
+- **ID:** B1-2 — **RESOLVED** at D.4 (this pass). `assess_store_path()` in `run_state_posture.py` no longer opens a missing store through `RunStateStore(path)` (which called `sqlite3.connect(path)`, CREATING the file and then reporting `posture[PASS] (0 run(s))` exit 0 — both a WRITE side-effect from a read-only verifier AND the extreme silent-green S1 §4.3 forbids). A fail-closed read-only preflight (`_assert_openable_store_path`) now runs BEFORE any `RunStateStore` construction: a path that is missing / not a regular file / empty (zero-byte) / not an openable SQLite store raises `MissingOrInvalidStore` and the CLI maps it to `POSTURE_FAIL` **exit 1** with a clear "missing/invalid store" line, creating NO file (the openability probe uses `sqlite3` read-only URI mode `file:<path>?mode=ro`, which never creates). Real-store PASS / REPORTED-PARTIAL / FAIL semantics (S1 §4.3) are unchanged; `:memory:` is passed through. Anchors: S1 §4.3 (no-silent-green — a missing/empty/invalid store is at least corrupt → FAIL, never PASS) and §4.1 (read-only recovery surface — a verifier never mutates run-state).
+  - **Location:** `run_state_posture.py` (`assess_store_path` / `_assert_openable_store_path` / `MissingOrInvalidStore`)
+  - **Before/after repro:** `python3 scripts/_lib/run_state_posture.py <nonexistent-path>` — BEFORE: `posture[PASS] ... (0 run(s))`, exit 0, and a new SQLite file created at that path. AFTER: `posture[FAIL] ...: missing/invalid store ...`, exit 1, and the file is NOT created (`ls` shows no file).
+  - **Fixture:** negative-fixture `#8` (missing-store + empty/zero-byte-store cases) in `examples/v2-wave3-c3-recovery-negative-fixtures.py` asserts posture FAIL exit 1 + the file is NOT created / not written.
+  - **Process gap closed:** the D.6 blocker-closure gate (`G-blocker-1`) formerly checked only `review-board/v2-wave3-C3-D.2-verdict.md` for preserved `- **ID:**` lines, so a B.1-preserved blocker (B1-2) slipped the gate. The gate (in `manifest/v2-wave3-C3.yaml` and the D.6 final-approval row) is now widened to grep the `## Preserved blockers` section of BOTH the D.2 and B.1 verdicts, still `expect: exit-nonzero`.
 
 ## Downgraded blockers (now should-fix)
 None.
@@ -74,16 +70,19 @@ No factual contradictions. gemini (static-inspection, alignment) and glm (direct
 | Counter | Value |
 |---------|-------|
 | Blockers claimed (all families)      | 2 |
-| Blockers preserved                    | 2 |
+| Blockers preserved (now, post-D.4)    | 0 |
+| Blockers resolved at D.4              | 2 |
 | Blockers downgraded to should-fix     | 0 |
 | Should-fix findings (total)           | 0 |
 | Minor findings (total)                | 0 |
 
-| Family | Claimed | Preserved | Downgraded | Evidence cap |
-|--------|---------|-----------|------------|--------------|
+| Family | Claimed | Preserved (now) | Resolved at D.4 | Evidence cap |
+|--------|---------|-----------------|-----------------|--------------|
 | glm    | 0 | 0 | 0 | direct-run |
 | gemini | 0 | 0 | 0 | static-inspection |
-| codex  | 2 | 2 | 0 | direct-run |
+| codex  | 2 | 0 | 2 | direct-run |
 
 ## Decision summary
-B.1 design review is **Needs Fixes**. Two of three lenses (gemini alignment, glm peer) returned Approve; the design faithfully realizes the frozen S1 §4.5 mapping (#88 receipt→run-state→binding direction, #89 cross-run in-flight definition), the total four-state classifier with mid-cancel→recoverable-open, the read-only #93 check, and leaves the C1 walls + frozen contracts intact. The codex adversarial lens preserved two direct-run-evidenced blockers on writer-boundary / missing-store edge cases (B1-1 spine rule not enforced at `append_event`; B1-2 posture creates-and-greens a missing store) that the Approve lenses did not exercise. Both are preserved for the orchestrator's D.4 decision; B1-1 in particular carries a frozen-contract tension (the writer is in the frozen engine) that this board runner does not resolve.
+B.1 design review is **Needs Fixes**. Two of three lenses (gemini alignment, glm peer) returned Approve; the design faithfully realizes the frozen S1 §4.5 mapping (#88 receipt→run-state→binding direction, #89 cross-run in-flight definition), the total four-state classifier with mid-cancel→recoverable-open, the read-only #93 check, and leaves the C1 walls + frozen contracts intact. The codex adversarial lens preserved two direct-run-evidenced blockers on writer-boundary / missing-store edge cases (B1-1 spine rule not enforced at `append_event`; B1-2 posture creates-and-greens a missing store) that the Approve lenses did not exercise. Both were surfaced for the orchestrator's D.4 decision; B1-1 in particular carries a frozen-contract tension (the writer is in the frozen engine) that the board runner did not resolve.
+
+**Post-D.4 resolution (both blockers now CLOSED — no blocker preserved):** B1-1 was resolved at D.4 `e4cc0dad` by wiring the writer-side spine rule into the gated `append_event()` additively (no frozen-contract edit, no schema bump — the orchestrator's adjudication of the frozen-engine tension). B1-2 was resolved at D.4 (this pass): `assess_store_path()` now runs a fail-closed read-only preflight before opening, so a missing / non-regular / empty / unopenable store path returns `POSTURE_FAIL` exit 1 with a "missing/invalid store" line and creates NO file (S1 §4.3 no-silent-green + §4.1 read-only). Both fixes are covered by permanent negative fixtures (`#6` spine-rule, `#8` missing/empty-store) in `examples/v2-wave3-c3-recovery-negative-fixtures.py`. The D.6 blocker-closure gate that let B1-2 slip (it checked only the D.2 verdict) is widened to also check this B.1 verdict. `preserved_blocker_ids: []`; the `## Preserved blockers` section carries no `- **ID:**` lines. Current disposition: **all B.1 blockers resolved.**

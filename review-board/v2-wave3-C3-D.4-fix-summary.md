@@ -56,6 +56,78 @@ confirm whether each crafted store is a *reachable* committed store.
 | codex D.2 cat-3 / B.1 B1-1 (spine rule not wired into `append_event`) | **addressed** | Wired the existing `check_chain_event_spine` (single source of truth in `run_state_retrieval.py`) into the gated public `append_event` (`run_state_store.py:822`), so the producer write path itself rejects a chain-participating `retry_scheduled`/`fallback_selected` lacking `dispatch_id`/`attempt_id` (S1 §4.4). Feasible without a frozen-contract edit: the rule is a strictly narrower writer check over the frozen matrix (no schema column, no event type, nothing loosened); `append_event` is in the additive C3 scope. Import is circular-safe (`run_state_retrieval` has NO top-level imports; the store is passed to it as a parameter). No C1/Wave-0 fixture appends a spine-less chain event (verified: the only such append anywhere was C3 fixture #6's demonstration), so no existing fixture breaks. Fixture #6 updated: it now asserts the gated writer REJECTS the spine-less event (and commits no row), and preserves the "vanishes from the chain" motivation by injecting the spine-less row via a raw connection (the frozen matrix still permits it, proving why the writer-side rule is mandatory). |
 | GLM peer minor notes (unused `repo_root` in `check_version_lock`; lazy import of `classify_run` in `is_in_flight`; `force_cancel` redundant terminal row) | **deferred** | Non-blocking author-discretion code-quality notes explicitly outside the preserved-blocker set; the `force_cancel` double-cancel is spec §4.2-correct (no cancel idempotency mandated). Not touched to keep this D.4 round blast-radius on the preserved blockers + the one adjudicated should-fix. |
 
+## B.1 blocker B1-2 — posture creates-and-greens a missing store (RESOLVED this round)
+
+The B.1 canonical verdict (`review-board/v2-wave3-C3-B.1-verdict.md`) preserved a
+second codex-adversarial blocker, **B1-2**, "for the D.4 decision; not fixed
+here." The D.4 round above (`e4cc0dad`) resolved D2-1 / D2-2 / B1-1 but never
+actioned B1-2. This pass closes it.
+
+- **Blocker:** `run_state_posture.assess_store_path()` opened the store via
+  `RunStateStore(path)`, which calls `sqlite3.connect(path)` — CREATING a missing
+  SQLite file and then reporting `posture[PASS] (0 run(s))` exit 0. Reproduced on
+  HEAD: `python3 scripts/_lib/run_state_posture.py <nonexistent-path>` →
+  `posture[PASS] ... (0 run(s))`, exit 0, **and the file was created** (parent dir
+  exists). This is BOTH (1) a WRITE side-effect from a declared read-only verifier
+  and (2) the extreme silent-green: a missing/empty/invalid store — at least
+  corrupt — read as complete/verified green.
+
+- **Spec anchors:** S1 §4.3 (no-silent-green — a corrupt/missing store must FAIL,
+  never PASS) and §4.1 (read-only recovery surface — a verifier never mutates
+  run-state, so it must not create-on-open).
+
+- **Fix (`scripts/_lib/run_state_posture.py`):** a fail-closed read-only preflight
+  `_assert_openable_store_path(path)` now runs BEFORE any `RunStateStore`
+  construction inside `assess_store_path`. It raises the new
+  `MissingOrInvalidStore` when the path is (a) missing / not a regular file, (b)
+  empty (zero-byte), or (c) present but not an openable SQLite store. The
+  openability probe opens `sqlite3.connect("file:<path>?mode=ro", uri=True)` —
+  read-only URI mode, which NEVER creates the file — runs a trivial
+  `PRAGMA schema_version` read, and closes. `:memory:` is passed through (no
+  filesystem identity). The CLI `main` maps `MissingOrInvalidStore` to
+  `POSTURE_FAIL` **exit 1** with a clear "missing/invalid store" report line.
+  Real-store PASS / REPORTED-PARTIAL / FAIL semantics (S1 §4.3) are unchanged.
+
+- **Sibling-module sweep:** `run_state_posture.assess_store_path` is the ONLY
+  read-only module that constructs a store from a PATH; `run_state_recovery`
+  (`classify_store`/`classify_run`), `run_state_registry` (`build_registry`),
+  `run_state_retrieval`, and `run_state_cancel` all take an already-open `store`
+  object (no create-on-missing hazard), and `run_state_version_lock`
+  (`check_version_lock`) already fails closed on a missing lock path
+  (`os.path.exists`). No sibling required the same fix.
+
+- **Before/after repro:**
+  - BEFORE: `python3 scripts/_lib/run_state_posture.py <nonexistent-path>` →
+    `posture[PASS] ... (0 run(s))`, exit 0, file created.
+  - AFTER: same command → `posture[FAIL] ...: missing/invalid store ...`, exit 1,
+    file **NOT** created (`ls` shows no file). Same fail-closed exit 1 for a
+    zero-byte file, a nested-missing path, and a non-SQLite regular file.
+
+- **Permanent fixture (§6):** negative-fixture **#8**
+  (`examples/v2-wave3-c3-recovery-negative-fixtures.py::fixture8_missing_or_empty_store`)
+  asserts, for both a MISSING path and an EMPTY (zero-byte) file, that
+  `assess_store_path` raises `MissingOrInvalidStore` and the CLI `main` exits 1,
+  AND that the file was NOT created / not written (missing path stays absent;
+  empty file stays zero bytes). All existing cases (incl. #7's 4 corruption
+  classes) stay green.
+
+- **Process gap closed (the D.6 gate only checked D.2).** The blocker-closure gate
+  `G-blocker-1` in `manifest/v2-wave3-C3.yaml` — and its mirror row + Reproduction
+  in `review-board/v2-wave3-C3-final-approval.md` — formerly grepped only the D.2
+  verdict's `## Preserved blockers` section for `^- \*\*ID:\*\*` lines, so a
+  B.1-preserved blocker (B1-2) could never trip it. Both are now widened to grep
+  the `## Preserved blockers` section of BOTH the D.2 AND B.1 verdicts, still
+  `expect: exit-nonzero` (no preserved `- **ID:**` line in EITHER verdict). The
+  awk range was also corrected to a flag-based in-section scan
+  (`/^## Preserved blockers/{f=1;next} /^## /{f=0} f`) so it actually reaches the
+  ID lines below the header (the prior `awk 'start,/^## /'` range closed on the
+  header line itself and never scanned the body).
+
+- **B.1 verdict re-adjudicated:** `review-board/v2-wave3-C3-B.1-verdict.md` now
+  carries `preserved_blocker_ids: []`, its `## Preserved blockers` section has NO
+  `- **ID:**` lines, and B1-1 (resolved via the spine wiring above) + B1-2 are
+  recorded under a new `## Resolved blockers` section.
+
 ## Spec deviations declared
 None. Every fix implements the frozen S1 spec as written:
 - D2-1 clean-terminal predicate change implements S1 §4.1.1 verbatim ("Last event
@@ -113,4 +185,5 @@ None. Every fix implements the frozen S1 spec as written:
 ## Commits
 | SHA | Blocker addressed | Message |
 |-----|-------------------|---------|
-| (this round) | D2-1, D2-2, should-fix (spine wiring) | `V2-C3 fix: classifier detects 4 structural-corruption classes (D2-1/D2-2) + wire spine rule into append_event (B1-1)` |
+| `e4cc0dad` | D2-1, D2-2, should-fix (spine wiring / B1-1) | `V2-C3 fix: classifier detects 4 structural-corruption classes (D2-1/D2-2) + wire spine rule into append_event (B1-1)` |
+| (this round) | B1-2 (+ D.6 blocker-gate widen to B.1) | `V2-C3 fix: B1-2 posture missing/invalid store fail-closed (no create) + widen D.6 blocker gate to B.1` |
