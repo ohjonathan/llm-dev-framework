@@ -44,6 +44,26 @@ trust).
   tokenization), #153 (verify-lifecycle re-scan not yet hooked to the at-rest exemption), and
   the adopter-registry governance question (the closed-set pin hard-pins framework-repo paths;
   adopters have no path to grandfather their own historical receipts).
+- **v2 Wave 3 — resolver state + state-bug closures** (merged 2026-07-04; runbook
+  `docs/v2/orchestrator-prompts/wave-3-resolver-state.md`): closes the #88/#89/#93 state bugs —
+  prior-round artifact rebinding, the in-flight dispatch registry, the repo-root
+  `.framework-version` lock — and wires a recovery-state classifier + posture into the C1 spine
+  (`V2-C3`, consumed frozen **S1**, **#160 `9d2e99ab`**), and ships the deterministic
+  route-resolution FSM + dispatch-attempt state machine as **three separate mechanisms** (the
+  recursive execution-risk wall, the derived-trust certifying halt, and the certifying-fallback
+  approval predicate + exact five-key mint shape) with a two-ledger wall and a one-directional
+  resolver→`route_resolutions` interface (`V2-RP-3`, consumed frozen **S2+S3**, **#161 `0b26c464`**);
+  tracker rows **#162 `09436120`**. Both strict slices certified strict-P3 (machine status both
+  strict slices `strict_p3_review_complete`, **D.6 gate exit 0** — `verify-d6-gate --strict-p3`;
+  codex + gemini-via-AGY + attested-GLM, author excluded, B.1+D.2+D.5). The **spec-freeze pre-step**
+  (author → adversarial-pre-review → freeze, PRs #156/#157/#158) caught four spec majors BEFORE
+  freeze so they never reached implementation. Post-merge **cross-provider PR review** caught two
+  misses the board missed: C3's B.1-preserved B1-2 (posture false-greened a missing store) — fixed
+  fail-closed + the D.6 `G-blocker` gate widened from a D.2-only to a B.1+D.2 scan; and RP-3's
+  vacuous Falsifier-B control (#125 anti-pattern) — hardened into a live non-vacuous control (real
+  `strict_p3_core` derivation + resolver-in-between + widen/narrow mutant proofs + native SC-9),
+  D.5 re-verified 3-family. C1 integrity gates g1–g3 intact; two-ledger wall + resolver
+  one-directionality preserved.
 
 ## v1.14.0 — Model Routing, OpenCode & Route Profiles (released 2026-06-22)
 
