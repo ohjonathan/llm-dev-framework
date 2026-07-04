@@ -59,7 +59,7 @@ depends_on:
 
 > You are the **per-deliverable spec author for S4**,
 > `docs/v2/specs/v2-wave4-vsm-transition-table-spec.md` (deliverable_id
-> `v2-wave4-s4-vsm-transition-spec`) — Phase A, Template 12, docs-only. Read FIRST:
+> `v2-wave4-s4-vsm-transition-table-spec`) — Phase A, Template 12, docs-only. Read FIRST:
 > `docs/v2/handoffs/2026-07-04_wave-4-spec-prestep-kickoff.md` (shared rules);
 > `docs/v2/v2-proposal.md` **§6.4** (the ten-state vocabulary and the D5 diagram — strict-P3 is a
 > GATE CONDITION expressed as `waiting_on_gate`, never a phase) and **§6.5** (the
@@ -76,7 +76,10 @@ depends_on:
 > coverage_complete — additive gates only; guards never relax `strict_p3_core`); (3)
 > **re-entrance rules** (which states are re-enterable and under what event, e.g. D.4 fix rounds
 > re-entering review); (4) the **halt-reason vocabulary**, composed with the Template-00 halt
-> classes, S1's terminal states, and the circuit-breaker tuple; (5) the A/B/C/D/E + Phase-0 +
+> classes (`templates/00-orchestrator-runbook.md`: `input-missing` / `scope-violation` /
+> `tool-gap` / `spec-defect` / `framework-defect` / `capability-mismatch` /
+> `process-substitution` — confirm this enumeration against that file at authoring time), S1's
+> terminal states, and the circuit-breaker tuple; (5) the A/B/C/D/E + Phase-0 +
 > pre-A mapping notes. EXPLICIT NON-GOALS you must state: this table does NOT absorb the
 > dispatch-attempt machine or the RP-3 resolver FSM (§6.5 — three separate mechanisms, no merged
 > FSM); it asserts NOTHING about the `ohjonathan/fsm` seed engine's internal states (proposal
@@ -88,7 +91,7 @@ depends_on:
 
 > You are the **per-deliverable spec author for S5**,
 > `docs/v2/specs/v2-wave4-sc4-shadow-equivalence-protocol-spec.md` (deliverable_id
-> `v2-wave4-s5-sc4-equivalence-spec`) — Phase A, Template 12, docs-only. **Your spec is the
+> `v2-wave4-s5-sc4-shadow-equivalence-spec`) — Phase A, Template 12, docs-only. **Your spec is the
 > BLOCKING input to Board E: C4 cannot convene without it frozen.** Read FIRST:
 > `docs/v2/handoffs/2026-07-04_wave-4-spec-prestep-kickoff.md`;
 > `docs/v2/v2-addendum-1-post-wave-1.md` **§6** (the three candidate "==" readings — byte-equal /
