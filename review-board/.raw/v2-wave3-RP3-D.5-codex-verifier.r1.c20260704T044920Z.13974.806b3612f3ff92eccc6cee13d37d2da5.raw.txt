@@ -1,0 +1,29 @@
+---
+phase: D.5
+role: verifier
+family: codex
+deliverable_id: v2-wave3-rp3
+status: completed
+evidence_mode: direct-run
+---
+
+# D.5 Verification - v2-wave3-rp3
+
+| Check | Result | Evidence |
+|---|---:|---|
+| `bash scripts/verify-route-resolver.sh` | PASS | `verify-route-resolver: OK` |
+| `python3 examples/route-resolver-fixture.py` | PASS | `route-resolver-fixture: OK (all cases fail-closed / pinned)` |
+| `route_trust.py` frozen diff | PASS | `0` |
+| `manifest/route-profile.schema.yaml` frozen diff | PASS | `0` |
+| `manifest/run-state.schema.yaml` frozen diff | PASS | `0` |
+| resolver write-path grep | PASS | output `0` |
+| D2-BLK-01 nested tier | PASS | pre `a45096c5^`: accepted; `HEAD`: `SpecDefect` |
+| D2-BLK-02 trust-boundary halt | PASS | pre `a45096c5^`: no halt; `HEAD`: `ResolverHalt` |
+| CF/CP round-2 probes | PASS | pre `0b85cdea^`: accepted; `HEAD`: fail-closed |
+| scope-lock diff | FAIL | 29 committed paths outside declared allowlist, including `manifest/v2-wave3-RP3.yaml`, `scripts/verify-all.sh`, `review-board/.raw/v2-wave3-RP3*`, and `review-board/.route-attestation/v2-wave3-RP3*` |
+
+## Verdict
+
+Request changes
+
+The code and fixture behavior is green, and the preserved D.2 blockers are closed. I cannot approve because the prompt explicitly makes any touch outside the scope-lock allowed paths a regression finding, and `origin/main..HEAD` has 29 such committed paths.

@@ -1,0 +1,152 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mgit diff origin/main..HEAD -- scripts/_lib/route_trust.py | wc -l
+0
+[0m
+[0m$ [0mpython3 examples/route-resolver-fixture.py 2>&1
+=== V2-RP-3 route-resolver fixture corpus ===
+[S2 §6] nine dispatch-failure / certifying-fallback negatives
+  PASS certifying-fallback-no-operator-decision (FAILS certification)
+  PASS certifying-fallback-decision-after-attempt (FAILS)
+  PASS <redacted:secret> (FAILS)
+  PASS certifying-fallback-plan-not-reissued (FAILS)
+  PASS <redacted:secret> (P14 FAILS)
+  PASS certifying-fallback-denial-not-approval [deny-cross-family-fallback] (same-spine sequence-before denial does NOT retain certification, CF)
+  PASS certifying-fallback-denial-not-approval [halt] (same-spine sequence-before denial does NOT retain certification, CF)
+  PASS certifying-fallback-denial-not-approval [reject] (same-spine sequence-before denial does NOT retain certification, CF)
+  PASS certifying-fallback-denial-not-approval [escalate-to-human] (same-spine sequence-before denial does NOT retain certification, CF)
+  PASS certifying-fallback approval predicate is default-deny (allowlist only, CF)
+  PASS certifying-fallback-trust-carryover (trust re-derived, not carried)
+  PASS stale-profile-unselectable-regression (tightens ceiling, stays selectable)
+  PASS timeout-bespoke-event-regression (reuses frozen vocabulary)
+  PASS timeout policy maps to attempt_failed reason=timeout
+  PASS chain-fallback-missing-dispatch-id (writer-side spine rule FAILS closed)
+  PASS <redacted:secret> premise (same family/provider, explicit tiers absent, DERIVED lineage tiers cross)
+  PASS <redacted:secret> detects the trust axis only
+  PASS <redacted:secret> HALTS (identity-only, tiers absent) — D5-BLK-02
+  PASS advisory dispatch does NOT halt on the same derived-trust crossing
+[S3] WF-2 FORBIDDEN_KEYS backstop + §11.9 invariant walk
+  PASS WF-2 FORBIDDEN_KEYS backstop names 'evidence_trust_tier'
+  PASS WF-2 FORBIDDEN_KEYS backstop names 'route_resolution'
+  PASS WF-2 FORBIDDEN_KEYS backstop names 'run_event_log'
+  PASS WF-2 FORBIDDEN_KEYS backstop names 'capability_score'
+  PASS §11.9 walk: execution_policy has exactly the five keys
+  PASS §11.9 walk: execution_policy carries NO evidence_trust_tier key
+  PASS §11.9 walk: the five execution-risk keys are NOT in FORBIDDEN_KEYS
+  PASS §11.9 walk: evidence_trust_tier IS in FORBIDDEN_KEYS (backstop)
+  PASS §11.9 walk: run-record preimage REJECTS a smuggled evidence_trust_tier
+  PASS §11.9 walk: mint_route_resolution REJECTS a NESTED evidence_trust_tier (D5-BLK-01, recursive five-key wall at the OUTPUT boundary)
+  PASS §11.9 walk: build_execution_policy REJECTS a deeply-nested forbidden route_resolution key (D5-BLK-01, wall is depth-agnostic)
+  PASS CP: mint_route_resolution REJECTS an execution_policy MISSING required keys (exact five-key shape, AC-CP-2)
+  PASS CP premise: `operator_note` is NOT a forbidden key (so only the exact-shape wall catches it, not the recursive forbidden-key wall)
+  PASS CP: mint_route_resolution REJECTS an execution_policy with an EXTRA non-forbidden key (exact five-key shape, AC-CP-2)
+  PASS CP: mint_route_resolution ACCEPTS the exact five-key policy (positive)
+  PASS §11.9 walk: a recommendation ceiling only TIGHTENS, never widens
+[RP-3] one-directionality (lifecycle CANNOT write route_resolutions)
+  PASS resolver exposes NO lifecycle write path (one-directional interface)
+  PASS lifecycle write into route_resolution REJECTED by the verifier (not by convention; addendum §10)
+[Falsifier-B] RP-3 reads strict_p3_core trust (LIVE control), never widens it
+  PASS Falsifier-B: strict_p3_core predicate identical before/after the resolver actually ran (RP-3 reads trust, never widens it)
+  PASS Falsifier-B: ACCEPT corpus — 3 eligible non-author families, both by the standalone predicate AND the resolver's own derived tiers
+  PASS Falsifier-B: REJECT corpus — only 2 eligible non-author families, REJECTS via the real derivation (unchanged by RP-3)
+  PASS Falsifier-B MUTANT: widening ONE ineligible route's derived tier FLIPS reject -> accept (predicate is LIVE, not a no-op'd control)
+  PASS Falsifier-B MUTANT: narrowing ONE eligible route's derived tier FLIPS accept -> reject (control fires in both directions)
+[SC-9] identity looked up from the typed registry tuple (native), never parsed from model_id
+  PASS SC-9 premise: model_id naively parses to a DIFFERENT family than the registry tuple ('gemini' vs registry 'claude')
+  PASS SC-9 native: the route resolves (selectable)
+  PASS SC-9 native: resolver uses the REGISTRY family ('claude'), never the model-id-parsed family ('gemini')
+  PASS SC-9 native: model_id carried as an opaque typed field (never split to synthesize identity)
+  PASS SC-9 native: trust DERIVED from the registry-lineage family (first-party-native), corroborating registry-looked-up identity
+[positive] copy-step AC-CP-1..4 + §4.4 certifying-fallback release
+  PASS AC-CP-1: run record is the APPLIED (post-clamp) value
+  PASS AC-CP-2: exactly the five keys, no tier/receipt/run-state key
+  PASS AC-CP-4: route_resolution_sha256 matches the FROZEN L1 §4.1 preimage
+  PASS §4.4 certifying-fallback release OK (all three elements present)
+  PASS §4.4 HALT-first: certifying cross-boundary fallback halts
+
+route-resolver-fixture: OK (all cases fail-closed / pinned)
+[0m
+[0m$ [0mgit diff origin/main..HEAD -- manifest/route-profile.schema.yaml | wc -l
+0
+[0m
+[0m$ [0mgit diff origin/main..HEAD -- manifest/run-state.schema.yaml | wc -l
+0
+[0m
+[0m$ [0mbash scripts/verify-route-resolver.sh 2>&1
+::: route-resolver-fixture.py (S2 §6 negatives + S3 walls + RP-3 + Falsifier-B) :::
+=== V2-RP-3 route-resolver fixture corpus ===
+[S2 §6] nine dispatch-failure / certifying-fallback negatives
+  PASS certifying-fallback-no-operator-decision (FAILS certification)
+  PASS certifying-fallback-decision-after-attempt (FAILS)
+  PASS <redacted:secret> (FAILS)
+  PASS certifying-fallback-plan-not-reissued (FAILS)
+  PASS <redacted:secret> (P14 FAILS)
+  PASS certifying-fallback-denial-not-approval [deny-cross-family-fallback] (same-spine sequence-before denial does NOT retain certification, CF)
+  PASS certifying-fallback-denial-not-approval [halt] (same-spine sequence-before denial does NOT retain certification, CF)
+  PASS certifying-fallback-denial-not-approval [reject] (same-spine sequence-before denial does NOT retain certification, CF)
+  PASS certifying-fallback-denial-not-approval [escalate-to-human] (same-spine sequence-before denial does NOT retain certification, CF)
+  PASS certifying-fallback approval predicate is default-deny (allowlist only, CF)
+  PASS certifying-fallback-trust-carryover (trust re-derived, not carried)
+  PASS stale-profile-unselectable-regression (tightens ceiling, stays selectable)
+  PASS timeout-bespoke-event-regression (reuses frozen vocabulary)
+  PASS timeout policy maps to attempt_failed reason=timeout
+  PASS chain-fallback-missing-dispatch-id (writer-side spine rule FAILS closed)
+  PASS <redacted:secret> premise (same family/provider, explicit tiers absent, DERIVED lineage tiers cross)
+  PASS <redacted:secret> detects the trust axis only
+  PASS <redacted:secret> HALTS (identity-only, tiers absent) — D5-BLK-02
+  PASS advisory dispatch does NOT halt on the same derived-trust crossing
+[S3] WF-2 FORBIDDEN_KEYS backstop + §11.9 invariant walk
+  PASS WF-2 FORBIDDEN_KEYS backstop names 'evidence_trust_tier'
+  PASS WF-2 FORBIDDEN_KEYS backstop names 'route_resolution'
+  PASS WF-2 FORBIDDEN_KEYS backstop names 'run_event_log'
+  PASS WF-2 FORBIDDEN_KEYS backstop names 'capability_score'
+  PASS §11.9 walk: execution_policy has exactly the five keys
+  PASS §11.9 walk: execution_policy carries NO evidence_trust_tier key
+  PASS §11.9 walk: the five execution-risk keys are NOT in FORBIDDEN_KEYS
+  PASS §11.9 walk: evidence_trust_tier IS in FORBIDDEN_KEYS (backstop)
+  PASS §11.9 walk: run-record preimage REJECTS a smuggled evidence_trust_tier
+  PASS §11.9 walk: mint_route_resolution REJECTS a NESTED evidence_trust_tier (D5-BLK-01, recursive five-key wall at the OUTPUT boundary)
+  PASS §11.9 walk: build_execution_policy REJECTS a deeply-nested forbidden route_resolution key (D5-BLK-01, wall is depth-agnostic)
+  PASS CP: mint_route_resolution REJECTS an execution_policy MISSING required keys (exact five-key shape, AC-CP-2)
+  PASS CP premise: `operator_note` is NOT a forbidden key (so only the exact-shape wall catches it, not the recursive forbidden-key wall)
+  PASS CP: mint_route_resolution REJECTS an execution_policy with an EXTRA non-forbidden key (exact five-key shape, AC-CP-2)
+  PASS CP: mint_route_resolution ACCEPTS the exact five-key policy (positive)
+  PASS §11.9 walk: a recommendation ceiling only TIGHTENS, never widens
+[RP-3] one-directionality (lifecycle CANNOT write route_resolutions)
+  PASS resolver exposes NO lifecycle write path (one-directional interface)
+  PASS lifecycle write into route_resolution REJECTED by the verifier (not by convention; addendum §10)
+[Falsifier-B] RP-3 reads strict_p3_core trust (LIVE control), never widens it
+  PASS Falsifier-B: strict_p3_core predicate identical before/after the resolver actually ran (RP-3 reads trust, never widens it)
+  PASS Falsifier-B: ACCEPT corpus — 3 eligible non-author families, both by the standalone predicate AND the resolver's own derived tiers
+  PASS Falsifier-B: REJECT corpus — only 2 eligible non-author families, REJECTS via the real derivation (unchanged by RP-3)
+  PASS Falsifier-B MUTANT: widening ONE ineligible route's derived tier FLIPS reject -> accept (predicate is LIVE, not a no-op'd control)
+  PASS Falsifier-B MUTANT: narrowing ONE eligible route's derived tier FLIPS accept -> reject (control fires in both directions)
+[SC-9] identity looked up from the typed registry tuple (native), never parsed from model_id
+  PASS SC-9 premise: model_id naively parses to a DIFFERENT family than the registry tuple ('gemini' vs registry 'claude')
+  PASS SC-9 native: the route resolves (selectable)
+  PASS SC-9 native: resolver uses the REGISTRY family ('claude'), never the model-id-parsed family ('gemini')
+  PASS SC-9 native: model_id carried as an opaque typed field (never split to synthesize identity)
+  PASS SC-9 native: trust DERIVED from the registry-lineage family (first-party-native), corroborating registry-looked-up identity
+[positive] copy-step AC-CP-1..4 + §4.4 certifying-fallback release
+  PASS AC-CP-1: run record is the APPLIED (post-clamp) value
+  PASS AC-CP-2: exactly the five keys, no tier/receipt/run-state key
+  PASS AC-CP-4: route_resolution_sha256 matches the FROZEN L1 §4.1 preimage
+  PASS §4.4 certifying-fallback release OK (all three elements present)
+  PASS §4.4 HALT-first: certifying cross-boundary fallback halts
+
+route-resolver-fixture: OK (all cases fail-closed / pinned)
+::: S3 route-profile wall / clamp fixtures :::
+  PASS WF-1 evidence_trust_tier key -> structural FAIL (rc=1)
+  PASS WF-3 capability/run-state key -> structural FAIL (rc=1)
+  PASS clamp advisory route + broad privilege -> semantic FAIL (rc=1)
+  PASS clamp-scope advisory + secret-store-refs/sandbox:none -> PASS (3-of-5 gap) (rc=0)
+::: template-default (.llm-dev/routes.yaml conservative least-privilege) :::
+  PASS template-default routes.yaml validates (S3 §4.1 conservative)
+
+verify-route-resolver: OK
+[0m
+[0m$ [0mgrep -cEi 'INSERT[[:space:]]+INTO[[:space:]]+route_resolutions|UPDATE[[:space:]]+route_resolutions|write_route_resolution|put_route_resolution' scripts/_lib/route_resolver.py 2>&1; echo "exit: $?"
+0
+exit: 1
+[0m

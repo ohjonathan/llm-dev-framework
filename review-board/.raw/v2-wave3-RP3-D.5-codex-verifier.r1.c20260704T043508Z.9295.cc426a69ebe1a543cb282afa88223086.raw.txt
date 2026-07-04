@@ -1,0 +1,28 @@
+---
+phase: D.5
+role: verifier
+family: codex
+deliverable_id: v2-wave3-rp3
+status: completed
+evidence_mode: direct-run
+---
+
+# D.5 Verification - v2-wave3-rp3
+
+| Check | Result | Evidence |
+|---|---:|---|
+| `bash scripts/verify-route-resolver.sh` | PASS | `verify-route-resolver: OK` |
+| `python3 examples/route-resolver-fixture.py` | PASS | `route-resolver-fixture: OK` |
+| Frozen `route_trust.py` diff | PASS | `0` |
+| Frozen `route-profile.schema.yaml` diff | PASS | `0` |
+| Frozen `run-state.schema.yaml` diff | PASS | `0` |
+| Resolver write-path grep | PASS | `0` |
+| Canonical D2-BLK-01/02 regression | PASS | pre `812eba2b` fixture rc `1`; post fixture rc `0`; direct probes changed from `ACCEPTED`/`NO_HALT` to `SpecDefect`/`HALT:trust` |
+| Active superseding D.2 CF blocker | FAIL | denial decision still releases certification: `ok=True, problems=[]` |
+| Active superseding D.2 CP blocker | FAIL | `mint_route_resolution` still accepts missing-key and extra non-forbidden `execution_policy` objects |
+| Scope-lock diff | FAIL | `origin/main..HEAD` has 29 out-of-allowlist paths, including `manifest/v2-wave3-RP3.yaml`, `scripts/verify-all.sh`, `review-board/.raw/v2-wave3-RP3*`, and `review-board/.route-attestation/v2-wave3-RP3*` |
+
+## Verdict
+Request changes
+
+The main verifier, fixture corpus, and frozen-contract cardinality assertions are green. However, the latest active D.2 codex findings CF and CP still reproduce on current HEAD, and the branch diff contains out-of-scope touches under the declared scope lock.

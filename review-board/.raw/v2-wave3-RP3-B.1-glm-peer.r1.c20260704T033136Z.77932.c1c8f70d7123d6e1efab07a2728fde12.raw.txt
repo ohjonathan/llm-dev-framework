@@ -1,0 +1,35 @@
+Let me read the remaining files to complete the review.
+Let me verify the frozen framework libs the resolver reads and check the relevant schema to validate design claims.
+Let me run the verifier to confirm the design works as claimed and check a few design-level edge cases.
+---
+phase: B.1
+role: peer
+family: glm
+deliverable_id: v2-wave3-rp3
+status: completed
+---
+
+# B.1 Design Review — v2-wave3-rp3 route-resolution FSM
+
+| # | Board-C dimension | Note |
+|---|---|---|
+| 1 | THREE mechanisms stay SEPARATE (§6.5) | Approve — `resolve_routes` is a pure function with no inter-call state; the dispatch-attempt machine's statuses are terminal-only (`succeeded\|failed\|cancelled`, no `retrying`); the module exposes no lifecycle import or write path. `mint_route_resolution` is a constructor for the immutable record, not a persist — the only persist path lives in the C1 store's `put_route_resolution`. |
+| 2 | Resolver READS trust, never widens it (SC-2) | Approve — `resolve_routes` annotates each candidate by calling `_route_trust.derive_route_trust_tier(...)` and forwards the result opaquely; no path raises, promotes, or turns a run-state datum into receipt evidence. `evidence_trust_tier` is read-only metadata on the candidate dict. |
+| 3 | Identity from typed registry tuple, never parsed from model-id (SC-9) | Approve — `_identity_from_registry` requires the typed fields (`route_id`, `family`, `serving_provider`, `execution_cli`, `wire_protocol`, `model_id`) and raises `SpecDefect` on any missing; `model_id` is forwarded as opaque string into `requested_model_id`/`selected_catalog_model_id`/`provider_returned_model_id` and never split. |
+| 4 | Resolver→lifecycle interface is ONE-DIRECTIONAL | Approve — the module holds no lifecycle import; the only run-state touch is the READ-ONLY `compute_route_resolution_sha256` (a pure hash). The `rp3_one_directionality` fixture proves structurally (no `lifecycle_write*`/`advance_vsm` names on `rr`) AND behaviorally (a smuggled `run_event_log` key in the preimage is rejected by the C1 content-address mirror). |
+| 5 | Certifying-fallback obeys S2 three-element flow | Approve — `require_certifying_fallback_halt` HALTs before any cross-boundary replacement on a certifying dispatch; `certifying_fallback_release_ok` enforces (1) `operator_decision` on the SAME `dispatch_id` spine with `sequence < replacement_attempt_started_sequence`, rejecting a tier key in the payload; (2) re-issued `model_assignments.family == replacement.family` with a P14 check on AI/orchestrator-authored pins; (3) element 3 (re-derived trust) is correctly delegated to the caller via `route_trust.py` on the new identity (never copied from `failed_route`). Visibility-alone-never-keeps-certification holds (no governing decision ⇒ problems non-empty). |
+| 6 | Execution-risk ⟂ evidence-trust (S3 §11.9) | Approve — `build_execution_policy` reads config only, emits exactly the five keys, has an `extra = set(policy) - set(EXECUTION_RISK_KEYS)` backstop that raises `SpecDefect` on any rogue key, and feeds the result to the frozen `compute_route_resolution_sha256` (AC-CP-4). The fixture proves the frozen store rejects a smuggled `evidence_trust_tier` in the preimage (`ContentAddressMismatch`). There is no edge from trust into `execution_risk`. |
+| 7 | Q10 correctness — stale tightens ceiling, stays selectable; only hard block drops | Approve — `resolve_routes` drops a candidate ONLY on `_harness_blocked` (family/provider block → v1.8, §4.3); `_q10_recommendation_ceiling` returns `("stale-profile-conservative-ceiling", tightened)` and the candidate stays in `ordered`. The fixture pins `len(ordered) == 1` with the stale reason on a cache-miss profile, and `_tighter` only ever reduces privilege. |
+
+## Verdict
+Approve
+
+The design soundly realizes both frozen specs and the seven Board-C invariants: the three mechanisms are kept strictly separate with a one-directional seam to the lifecycle; trust is read-only via `route_trust.py`; identity is registry-typed; the certifying-fallback HALT-first/three-element flow is enforced mechanically (not by convention) including the P14 cross-family-pin check; the copy-step emits exactly the five keys with no tier key and is preimage-stable; Q10 tightens rather than unselects. The verifier (`verify-route-resolver.sh`) replays every S2 §6 negative, the S3 walls, the RP-3 one-directionality wall, Falsifier-B, and the AC-CP positives and passes end-to-end on this worktree.
+
+Findings (non-blocking; no real blocker against the design approach):
+
+1. **Falsifier-B is tautological and does not actually falsify.** The fixture computes `core_predicate(run, author)` twice with identical inputs and asserts `before == after` — this proves only that a deterministic function is deterministic, not that RP-3 leaves `strict_p3_core` accept/reject meaning unchanged. A genuine Falsifier-B would derive the tiers via `_route_trust.derive_route_trust_tier(...)` (the exact edge RP-3 exercises) and run the strict-P3 predicate over the *derived* set, comparing against the raw-input set. The design of the resolver itself is sound (it reads trust and forwards it opaquely; there is no widening edge), so this is a fixture-strength gap rather than a design defect — but the falsification the slice advertises is not currently proven by the test that claims to prove it.
+
+2. **The copy-step additionally applies the Q10 recommendation ceiling to `execution_policy`, extending S3 §4.5 AC-CP-1's verbatim wording.** AC-CP-1 says the run record "equals the value of the same key in that route's `execution_risk` config **as clamped by Layer 2**" — it names only the Layer-2 clamp, not the S2 §4.5 Q10 ceiling. `build_execution_policy(route_config, recommendation_ceiling=...)` takes a Q10 ceiling and tightens the policy further. The interpretation is defensible — S2 §4.5 says the ceiling "TIGHTENS," S3 §8.2 confirms clamps only ever tighten, and the resulting value is still never broader than the config declared (AC-CP-1's invariant in spirit) — but a strict reading of AC-CP-1 would expect the run record to carry the Layer-2-clamped value with the Q10 ceiling as a *separate* recommendation signal. Worth ratifying explicitly in the spec (or in the copy-step's AC prose) that "applied policy = {Layer-2 clamp ∘ Q10 ceiling}" is the intended composition, so a future reviewer does not call this an AC-CP-1 deviation.
+
+3. **`apply_execution_risk_clamp` reuses the frozen `validate_execution_risk` for DETECTION but applies inline `if` blocks for TIGHTENING on the same three fields.** This is defense-in-depth (a route that reaches the resolver should already have passed `verify-route-profile.sh`, so the if-blocks are effectively dead-code safety net), not a competing clamp, and the docstring is honest about it. The minor maintainability risk is that a future OQ-4 widening of the Layer-2 clamp to all five fields would not automatically update the inline tightening. Not a design soundness issue today; flagging only so the seam between "frozen detection" and "applied tightening" is not mistaken for a second, drifting clamp in a later review.

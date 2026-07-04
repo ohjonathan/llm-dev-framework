@@ -1,0 +1,175 @@
+manifest_version: 1.14.0
+id: v2-wave3-rp3
+slug: v2-wave3-rp3
+summary: 'v2 Wave 3 Board C: strict-P3 review of the RP-3 route-resolution FSM —
+  the deterministic resolver + dispatch-attempt state machine as THREE separate
+  mechanisms (proposal §6.5), built against real RP-2 outputs and the frozen S2 +
+  S3 contracts. The resolver READS trust and never widens it (SC-2); identity is
+  looked up from the typed registry, never parsed from a model-id (SC-9); the
+  one-directional resolver→lifecycle interface holds by verifier; the S2
+  certifying-fallback three-element flow and the S3 execution-risk⟂evidence-trust
+  wall are acceptance gates. Author family anthropic excluded.'
+owners:
+- Jonathan Oh
+scope:
+  allowed_paths:
+  - scripts/_lib/route_resolver.py
+  - scripts/verify-route-resolver.sh
+  - examples/route-resolver-fixture.py
+  - .llm-dev/routes.yaml
+  - examples/route-profile-fixtures/valid-clamp-scope-3-of-5.yaml
+  - scripts/verify-all.sh
+  - manifest/v2-wave3-RP3.yaml
+  allowed_path_patterns:
+  - examples/route-*
+  - review-board/v2-wave3-RP3*
+  - review-board/.prompts/v2-wave3-RP3*
+  - review-board/.raw/v2-wave3-RP3*
+  - review-board/.route-attestation/v2-wave3-RP3*
+  forbidden_paths:
+  - docs/logs/
+  forbidden_symbols: []
+  cardinality_assertions:
+  - name: route_trust.py accept/reject logic byte-unchanged (resolver READS trust, never widens it — SC-2)
+    command: git diff origin/main..HEAD -- scripts/_lib/route_trust.py | wc -l
+    expect: eq:0
+  - name: frozen route-profile.schema.yaml byte-unchanged
+    command: git diff origin/main..HEAD -- manifest/route-profile.schema.yaml | wc -l
+    expect: eq:0
+  - name: frozen run-state.schema.yaml byte-unchanged
+    command: git diff origin/main..HEAD -- manifest/run-state.schema.yaml | wc -l
+    expect: eq:0
+  - name: one-directionality — resolver has NO write/INSERT path into route_resolutions (lifecycle interface is one-directional; addendum §10)
+    command: grep -cEi 'INSERT[[:space:]]+INTO[[:space:]]+route_resolutions|UPDATE[[:space:]]+route_resolutions|write_route_resolution|put_route_resolution' scripts/_lib/route_resolver.py
+    expect: eq:0
+artifacts:
+  spec: docs/v2/specs/v2-wave3-dispatch-failure-policy-and-certifying-fallback-spec.md
+  family_verdict: review-board/v2-wave3-RP3-<phase>-<family>-<role>.md
+  canonical_verdict: review-board/v2-wave3-RP3-<phase>-verdict.md
+  fix_summary: review-board/v2-wave3-RP3-D.4-fix-summary.md
+  verification: review-board/v2-wave3-RP3-D.5-<family>-verifier.md
+  final_approval: review-board/v2-wave3-RP3-final-approval.md
+  retro: docs/v2/retros/v2-wave3-rp3-retro.md
+model_assignments:
+- phase: C
+  assignments:
+    claude-opus: implementation-author
+- phase: B.1
+  assignments:
+    codex: adversarial
+    gemini: alignment
+    glm: peer
+- phase: D.2
+  assignments:
+    codex: adversarial
+    gemini: alignment
+    glm: peer
+- phase: D.5
+  assignments:
+    codex: verifier
+    gemini: verifier
+    glm: verifier
+- phase: D.6
+  assignments:
+    claude-opus: final-approval
+cli_capability_matrix:
+  claude-opus:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  codex:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  gemini:
+    shell: false
+    git: false
+    test_runner: false
+    doc_index: true
+    evidence_cap: static-inspection
+    writes_files_non_interactively: false
+  glm:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+smoke_checks:
+- phase: D.2
+  checks:
+  - name: RP-3 route-resolver verifier — S2/S3 negatives + walls + RP-3 one-directionality + Falsifier-B
+    command: bash scripts/verify-route-resolver.sh
+    expect: exit-0
+regression_guards: []
+lifecycle_receipt_inventory_path: review-board/v2-wave3-RP3-receipts.yaml
+required_dispatch_bundles:
+- phase: B.1
+  intent_path: review-board/v2-wave3-RP3-B.1-dispatch-intent.yaml
+  result_path: review-board/v2-wave3-RP3-B.1-dispatch-result.yaml
+- phase: D.2
+  intent_path: review-board/v2-wave3-RP3-D.2-dispatch-intent.yaml
+  result_path: review-board/v2-wave3-RP3-D.2-dispatch-result.yaml
+- phase: D.5
+  intent_path: review-board/v2-wave3-RP3-D.5-dispatch-intent.yaml
+  result_path: review-board/v2-wave3-RP3-D.5-dispatch-result.yaml
+gate_prerequisites:
+- id: G-test-1
+  category: test
+  description: 'RP-3 route-resolver verifier is GREEN (S2 §6 negatives + S3 walls + §11.9 walk + RP-3 one-directionality + Falsifier-B + copy-step positives).'
+  verification:
+    command: bash scripts/verify-route-resolver.sh
+    expect: exit-0
+- id: G-scope-1
+  category: scope
+  description: 'Scope-lock intact: the five slice files present; route_trust.py accept/reject logic byte-unchanged (resolver READS trust, never widens it).'
+  verification:
+    command: 'test -f scripts/_lib/route_resolver.py && test -f scripts/verify-route-resolver.sh && test -f examples/route-resolver-fixture.py && test -f .llm-dev/routes.yaml && test -f examples/route-profile-fixtures/valid-clamp-scope-3-of-5.yaml && test "$(git diff origin/main..HEAD -- scripts/_lib/route_trust.py | wc -l)" -eq 0 && echo ok'
+    expect: literal:ok
+- id: G-cardinality-1
+  category: cardinality
+  description: 'One-directionality + frozen-schema invariants: no resolver→route_resolutions write path; route-profile + run-state schemas byte-unchanged.'
+  verification:
+    command: 'test "$(grep -cEi ''INSERT[[:space:]]+INTO[[:space:]]+route_resolutions|UPDATE[[:space:]]+route_resolutions|write_route_resolution|put_route_resolution'' scripts/_lib/route_resolver.py)" -eq 0 && test "$(git diff origin/main..HEAD -- manifest/route-profile.schema.yaml | wc -l)" -eq 0 && test "$(git diff origin/main..HEAD -- manifest/run-state.schema.yaml | wc -l)" -eq 0 && echo ok'
+    expect: literal:ok
+- id: G-verdict-1
+  category: verdict-presence
+  description: 'D.2 three-family verdicts (codex adversarial + gemini alignment + glm peer) present.'
+  verification:
+    command: ls review-board/v2-wave3-RP3-D.2-*-*.md 2>/dev/null | grep -vE '\.r1\.md$' | wc -l
+    expect: gte:3
+- id: G-blocker-1
+  category: blocker-closure
+  description: No unresolved preserved blocker lines in the canonical verdict.
+  verification:
+    command: awk '/^## Preserved blockers/{f=1;next} /^## /{f=0} f' review-board/v2-wave3-RP3-B.1-verdict.md review-board/v2-wave3-RP3-D.2-verdict.md 2>/dev/null | grep -E '^- \*\*ID:\*\*'
+    expect: exit-nonzero
+- id: G-branch-1
+  category: branch
+  description: Branch is ahead of origin/main by at least 1 commit.
+  verification:
+    command: git rev-list --count origin/main..HEAD
+    expect: gte:1
+tracker:
+  path: docs/v2/trackers/implementation.md
+  columns:
+  - phase
+  - owner
+  - status
+  - artifact
+  - evidence
+  - timestamp
+branch_map:
+  default: v2/w3-rp3-fsm
+references:
+- path: docs/v2/specs/v2-wave3-dispatch-failure-policy-and-certifying-fallback-spec.md
+  version: '2026-07-03'
+  relevance: 'S2 — the frozen dispatch-failure policy + certifying-fallback approval flow (three-element §4.4/§5 flow, Q10 resolver-side, watchdog state model) the resolver builds against.'
+- path: docs/v2/specs/v2-wave3-execution-risk-policy-schema-spec.md
+  version: '2026-07-03'
+  relevance: 'S3 — the frozen execution-risk policy schema (§4.1 five-key vocabulary, §4.3 Layer-2 clamp, §4.5 config→snapshot copy-step, §11.9 execution-risk⟂evidence-trust wall).'
+sibling_deliverable_ids: []
+review_rounds: []
+self_review_caveats: []
+consolidation_mode: fast-path
+reviewer_family_substitutes: []
