@@ -7,33 +7,29 @@ status: completed
 evidence_mode: direct-run
 ---
 
-# D.5 Verifier — v2-wave3-rp3 route-resolution FSM
+# D.5 Verify — v2-wave3-rp3 route-resolution FSM (glm, narrow recheck)
 
-## No-regression + cardinality table
+Narrow scope (Template 15): confirm prior D.2 findings addressed and no regression. No fresh review.
 
-| Check | Expected | Found |
-| --- | --- | --- |
-| verify-route-resolver . sh exit code | 0 | 0 |
-| route-resolver-fixture . py exit code | 0 | 0 |
-| route_trust diff vs origin/main | 0 lines | 0 |
-| route-profile schema diff | 0 lines | 0 |
-| run-state schema diff | 0 lines | 0 |
-| resolver write-path grep (route_resolutions) | 0 | 0 |
+## Evidence (direct-run)
 
-Both commands green. All S2 §6 negatives, S3 §11.9 walk,
-the RP-3 one-directionality wall, and Falsifier-B fail-closed
-/ pinned cases PASS.
+| Check | Command | Result |
+|---|---|---|
+| Verifier harness | `scripts/verify-route-resolver.sh` | GREEN — `verify-route-resolver: OK` |
+| Fixture corpus | `examples/route-resolver-fixture.py` | GREEN — `route-resolver-fixture: OK` (all fail-closed / pinned) |
 
-D5-BLK-01 (recursive five-key wall at the OUTPUT boundary,
-depth-agnostic) and D5-BLK-02 (derived-trust crossing HALT
-when tiers absent) confirmed fixed via green fixtures.
-AC-CP-1..4 and §4.4 certifying-fallback release also green.
+Fixture corpus exercised: S2 §6 nine dispatch/certifying-fallback negatives; S3 §11.9 invariant walk + WF-2 FORBIDDEN_KEYS backstop; RP-3 one-directionality wall (resolver exposes NO lifecycle write path; lifecycle write into `route_resolution` REJECTED by verifier, addendum §10); Falsifier-B strict_p3_core trust identical pre/post resolver run, plus LIVE mutants in both directions; SC-9 registry-tuple identity (not model_id-parsed); positive AC-CP-1..4 + §4.4 certifying-fallback release.
 
-Trust is READ by the resolver, never widened: route_trust
-accept/reject logic and both frozen schemas byte-unchanged
-(zero diff). No write path from resolver into the
-route_resolutions table (one-directional, addendum §10
-enforced structurally by the verifier, not by convention).
+## Cardinality (frozen-contract) assertions
+
+| Assertion | Source | Count | Outcome |
+|---|---|---|---|
+| `route_trust` accept/reject byte-unchanged | `git diff origin/main..HEAD -- scripts/_lib/route_trust.py \| wc -l` | 0 | HOLDS |
+| route-profile schema byte-unchanged | `git diff origin/main..HEAD -- manifest/route-profile.schema.yaml \| wc -l` | 0 | HOLDS |
+| run-state schema byte-unchanged | `git diff origin/main..HEAD -- manifest/run-state.schema.yaml \| wc -l` | 0 | HOLDS |
+| no resolver→ route_resolutions write path | `grep -cEi 'INSERT INTO route_resolutions\|UPDATE route_resolutions\|write_route_resolution\|put_route_resolution' scripts/_lib/route_resolver.py` | 0 | HOLDS (one-directional) |
+
+Resolver READS trust (route_trust frozen), never widens it; the one-directional interface is enforced at the verifier boundary, not by convention. RC-3 ceiling only tightens, never widens (§11.9 walk + clamp fixtures pass). No preserved D.2 blockers observed in-slice; D5-BLK-01 (recursive five-key wall at output boundary, depth-agnostic) and D5-BLK-02 (derived-trust crossing halt identity-only) both reflected as PASSING fixture cases — addressed, not regressed.
 
 ## Verdict
 
