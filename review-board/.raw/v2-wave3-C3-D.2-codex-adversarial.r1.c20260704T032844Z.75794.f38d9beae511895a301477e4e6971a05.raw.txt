@@ -1,0 +1,21 @@
+---
+phase: D.2
+role: adversarial
+family: codex
+deliverable_id: v2-wave3-c3
+status: completed
+---
+# V2 Wave 3 C3 State-Bug Closures Adversarial Review
+
+| Category | Finding | Evidence |
+|---|---|---|
+| 1. #88/#89/#93 vs S1 §4.5 | No blocker. #88 retrieval keys from the receipt hash into held run-state via `run_state_retrieval.py::retrieve_chain` / `RunStateStore.resolution_by_hash`; a two-run probe returned `run.alpha` solely from `alpha_sha`. #89 registry is cross-run: older `run.oldflight` remained `in-flight` while newer `run.newdone` was `completed-inventory`. #93 did not create root `.framework-version`; W0-L5 §3 checks failed closed. | Ran `bash scripts/verify-run-state.sh`, all three `examples/v2-wave3-c3-*` fixtures, plus ad hoc probes. |
+| 2. Recovery classifier four-state totality | **BLOCKER.** The classifier under-detects corrupt/inconsistent stores: `_fk_spine_break` misses event/resolution FK spine breaks; `classify_run` ignores committed `attempts` rows for terminal-run attempt terminality; clean-terminal is implemented as “any run-terminal event exists” rather than “last event is run-terminal”. | Command: `python3 review-board/v2-wave3-C3-D.2-codex-adversarial-repros.py broken-event-fk broken-resolution-fk terminal-over-unstarted-attempt post-terminal-append`. Observed: recoverable partial or `PASS`; expected `terminal-unrecoverable` or at least not unqualified `PASS`. |
+| 3. Retrieval read-only + dangling + spine rule | No retrieval blocker. `retrieve_chain` worked through a facade exposing only `resolution_by_hash` and `events`, row counts stayed unchanged, and dangling hashes returned warning-class unresolved results. Residual: `check_chain_event_spine` rejects missing-spine fallback/retry, but raw `RunStateStore.append_event` still admits a spine-less `fallback_selected`; every writer must actually call the helper. | Ad hoc probe: `row_counts_unchanged=True`, `dangling_resolved=False`, `helper_rejected_spine_less=True`, `direct_store_append_spine_less=accepted 1`. |
+| 4. Posture never silent-green | **BLOCKER via category 2.** Corrupt/inconsistent stores can produce non-failing postures: broken FK spine returns `REPORTED-PARTIAL exit=0`; terminal-over-unstarted-attempt and post-terminal append return `PASS exit=0`. | Same repro command as category 2. Complete/partial/corrupt fixtures otherwise behaved correctly. |
+| 5. Walls + no-weakening | No blocker. C1 gates still pass; forged/dangling run-state hashes did not change strict-P3 eligibility; frozen schema/DDL/triggers and `route_trust.py` have no worktree diff. | `bash scripts/verify-run-state.sh`; `python3 examples/v2-wave3-c3-recovery-negative-fixtures.py`; frozen-file `git diff` produced no output. |
+
+## Verdict
+Request changes
+
+The review artifact is saved at `review-board/v2-wave3-C3-D.2-codex-adversarial.md`, with repros in `review-board/v2-wave3-C3-D.2-codex-adversarial-repros.py`. The fix should make FK-spine validation complete, include committed attempt rows in terminal-run consistency checks, and stop treating a run as clean-terminal after a non-terminal post-terminal append.

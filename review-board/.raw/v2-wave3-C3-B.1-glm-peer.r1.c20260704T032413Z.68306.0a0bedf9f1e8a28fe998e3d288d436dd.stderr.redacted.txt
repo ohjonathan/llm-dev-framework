@@ -1,0 +1,165 @@
+[0m
+> build · glm-5.2
+[0m
+[0m✱ [0mGlob "docs/v2/specs/v2-wave3-*.md"[90m 3 matches[0m
+[0m
+[0m$ [0mls scripts/_lib/ scripts/ 2>/dev/null | head -80
+scripts/:
+_lib
+append-supplemental-review.sh
+check-handoff.sh
+check-meta-orchestrator-handoff.sh
+clean-tree-scoped.sh
+cli-probe.sh
+dispatch-family-review.sh
+emit-strict-p3-commands.sh
+generate-overlays.sh
+grep-code-only.sh
+grep-forbidden-symbols.sh
+install-adopter.sh
+llm-dev
+model-availability-probe.sh
+model-capability-assess.py
+post-rebase-tracker-restamp.sh
+review-seats.sh
+setup-neuralwatt-creds.sh
+verify-adopter.sh
+verify-advisory-stress-test.sh
+verify-all.sh
+verify-artifact-paths.sh
+verify-authoring-constraints.py
+verify-blind-review.sh
+verify-capability.sh
+verify-changed-path-scope.sh
+verify-circuit-breaker.sh
+verify-cleanliness-scope.sh
+verify-coverage.sh
+verify-cross-repo-dependencies.sh
+verify-d6-gate.sh
+verify-dispatch-shape.sh
+verify-family-dispatch.sh
+verify-frontmatter.sh
+verify-gate-categories.sh
+verify-gate-commands.sh
+verify-gate-environment.sh
+verify-grep-gates.sh
+verify-handoff-base.sh
+verify-historical-receipt-gaps.sh
+verify-hygiene-exemptions.sh
+verify-lifecycle-claim.sh
+verify-lifecycle.sh
+verify-merge-authority.sh
+verify-p3.sh
+verify-portability.sh
+verify-post-d6-scope.sh
+verify-pre-a.sh
+verify-re-adjudication.sh
+verify-route-profile-hygiene.sh
+verify-route-profile.py
+verify-route-profile.sh
+verify-run-state.sh
+verify-schema.sh
+verify-self-review-caveat.sh
+verify-shellcheck.sh
+verify-staging.sh
+verify-tokens.sh
+verify-v1-9-metadata.sh
+verify-version-bump.sh
+verify-watch-item.sh
+verify-wave0-deterministic.sh
+
+scripts/_lib/:
+__pycache__
+adopter_root.py
+capability_cache.py
+common.sh
+frontmatter.py
+provider_equivalence.py
+route_attestation.py
+route_redaction.py
+route_trust.py
+run_state_cancel.py
+run_state_posture.py
+run_state_recovery.py
+run_state_registry.py
+run_state_retrieval.py
+run_state_store.py
+[0m
+[0m✱ [0mGlob "docs/v2/specs/v2-wave0-l5-*.md"[90m 1 match[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead scripts/_lib/run_state_recovery.py
+[0m→ [0mRead scripts/_lib/run_state_registry.py
+[0m→ [0mRead scripts/_lib/run_state_retrieval.py
+[0m→ [0mRead scripts/_lib/run_state_cancel.py
+[0m→ [0mRead scripts/_lib/run_state_posture.py
+[0m→ [0mRead scripts/verify-run-state.sh
+[0m→ [0mRead scripts/_lib/run_state_version_lock.py
+[0m✱ [0mGlob "examples/v2-wave3-c3-*.py"[90m 3 matches[0m
+[0m✱ [0mGrep "def (resolution_by_hash|events|run_ids|read_only_query|append_event)"[90m in scripts/_lib/run_state_store.py · 5 matches[0m
+[0m→ [0mRead scripts/_lib/run_state_store.py[90m [offset=900, limit=100][0m
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mgit status --short && echo "---DIFF-vs-base-for-frozen---" && git diff --stat HEAD -- manifest/run-state.schema.yaml manifest/run-state.ddl.sql manifest/run-state.triggers.sql <redacted:secret> <redacted:secret> 2>&1 | tail -20
+M <redacted:secret>
+ M <redacted:secret>
+ M <redacted:secret>
+ M review-board/v2-wave3-C3-receipts.yaml
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+---DIFF-vs-base-for-frozen---
+[0m
+[0m$ [0mls examples/_fixture_lib.py 2>&1; ls <redacted:secret> <redacted:secret> 2>&1
+examples/_fixture_lib.py
+<redacted:secret>
+<redacted:secret>
+[0m
+[0m$ [0mgit diff --stat HEAD -- scripts/_lib/run_state_store.py 2>&1; echo "---"; git log --oneline -5 2>&1
+---
+63da15d7 V2-C3 board: strict-P3 Board-C scaffolding (#88/#89/#93)
+75552c67 V2-C3: six §6 negative fixtures + retrieval/cancel/#93 positive fixture + verifier wiring
+17fa1248 V2-C3: verify-all partial-state posture + posture fixture (S1 §4.3)
+48a39268 V2-C3: .framework-version per-slice check (W0-L5 §3, #93)
+183fb350 V2-C3: receipt->attempt-chain retrieval + forced-cancel semantics (S1 §4.4/§4.2)
+[0m
+[0m$ [0mbash scripts/verify-run-state.sh 2>&1 | tail -30
+v2-wave3-c3-recovery-negative-fixtures: OK (all 6 §6 guards fail-closed)
+verify-run-state: OK (C3 six §6 negative fixtures fail-closed)
+verify-run-state: running /<redacted:secret> (C3 retrieval + cancel + #93)
+::: v2-wave3-c3-retrieval-cancel-versionlock-fixture :::
+--- S1 §4.4: multi-attempt fallback chain in sequence order ---
+  PASS retrieval resolves the spine (run.r / d.r) by content hash
+  PASS chain is in sequence order (sole ordering authority)
+  PASS chain shows the two fallbacks + two failures + one success
+  PASS each event is shadow_projection-shaped (run_id + emitted_at always present)
+  PASS retrieval is read-only (event count unchanged)
+  PASS receipt binds to the chain by route_resolution_sha256 content (not run_id string)
+--- S1 §4.2: forced-cancel append sequence ---
+  PASS one in-flight attempt before cancel
+  PASS cancel appends operator_decision -> attempt-scoped cancelled -> run-terminal cancelled (in order)
+  PASS the attempt-scoped cancelled carries dispatch_id + attempt_id (attempt's terminal outcome recorded in the ledger)
+  PASS the run-terminal cancelled is run-scoped (no attempt spine)
+  PASS the attempt ROW is untouched — terminal_status stays what INSERT set (None); no restamp (append-only preserved)
+  PASS after a completed forced cancel the run classifies clean-terminal
+  PASS crash between cancel step 2 and step 3 -> recoverable-open (re-drivable, NOT quarantined)
+--- W0-L5 §3 / #93: per-slice .framework-version check ---
+  PASS absent lock -> non-blocking informational note (W0-L5 §3 item 5)
+  PASS in-range lock + matching fingerprint -> PASS
+  PASS out-of-range bundle -> FAIL (fail-closed, W0-L5 §3 item 2)
+  PASS unknown lock_format_version -> FAIL (W0-L5 §3 item 1)
+  PASS schema-ceiling breach -> FAIL (W0-L5 §3 item 3)
+  PASS fingerprint drift -> FAIL (W0-L5 §3 item 4)
+  PASS the slice created NO live root .framework-version (W0-L5 intro: later release step)
+v2-wave3-c3-retrieval-cancel-versionlock-fixture: OK (retrieval + forced-cancel + version-lock)
+verify-run-state: OK (C3 retrieval + forced-cancel + version-lock check)
+verify-run-state: OK (all run-state Board-A + Wave-1 C1 + Wave-3 C3 checks passed)
+[0m

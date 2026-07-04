@@ -3,6 +3,7 @@ authoring_session_family: claude
 meta_orchestrator_family: claude
 deliverable_author_family: claude
 artifact_root: review-board
+deliverable_id: v2-wave3-c3
 strict_p3_claim: true
 review_board_classification: {mode: wave3_c3_d2_code_review, strict_p3_capable_evidence: true, strict_p3_certified: false, merge_authority: recommendation_only, rationale: "D.2 code review for v2-wave3-c3 state-bug closures #88/#89/#93 (3 families, author=anthropic excluded)."}
 dispatches:

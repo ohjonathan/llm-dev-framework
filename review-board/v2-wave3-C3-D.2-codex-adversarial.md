@@ -1,0 +1,21 @@
+---
+phase: D.2
+role: adversarial
+family: codex
+deliverable_id: v2-wave3-c3
+status: completed
+---
+# V2 Wave 3 C3 State-Bug Closures Adversarial Review
+
+| Category | Finding | Evidence |
+|---|---|---|
+| 1. #88/#89/#93 vs S1 §4.5 | No blocker. #88 retrieval keys from the receipt hash into held run-state via `run_state_retrieval.py::retrieve_chain` / `RunStateStore.resolution_by_hash`; a two-run probe with `run.alpha` and `run.beta` returned `run.alpha` solely from `alpha_sha`. #89 registry is cross-run: an older `run.oldflight` remained in `in-flight` while newer `run.newdone` was `completed-inventory`. #93 did not create root `.framework-version`; the five W0-L5 §3 checks failed closed. | Ran `bash scripts/verify-run-state.sh`, all three `examples/v2-wave3-c3-*` fixtures, plus ad hoc probes. Version-lock probe: unknown format, out-of-range bundle, ceiling breach, and fingerprint drift all returned `status=fail blocking=True`; absent/root-lock check returned `root_lock_exists=False`. |
+| 2. Recovery classifier four-state totality | **BLOCKER.** The classifier under-detects corrupt/inconsistent stores in three reproduced ways: `run_state_recovery.py::_fk_spine_break` misses event/resolution FK spine breaks; `classify_run` ignores committed `attempts` rows when checking terminal-run attempt terminality; and clean-terminal is implemented as "any run-terminal event exists" rather than "last event is run-terminal". | Commands: `python3 review-board/v2-wave3-C3-D.2-codex-adversarial-repros.py broken-event-fk broken-resolution-fk terminal-over-unstarted-attempt post-terminal-append`. Observed: broken event FK -> `recoverable-interrupted-attempt` / `REPORTED-PARTIAL exit=0`; broken resolution FK -> `recoverable-open` / `REPORTED-PARTIAL exit=0`; terminal-over-unstarted-attempt and post-terminal append -> `clean-terminal` / `PASS exit=0`. Expected: `terminal-unrecoverable` or at least not unqualified `PASS` under S1 §4.1.1. |
+| 3. Retrieval read-only + dangling + spine rule | No retrieval blocker. `retrieve_chain` worked through a facade exposing only `resolution_by_hash` and `events` (`facade_has_append_event=False`), row counts stayed unchanged, and a dangling hash returned `resolved=False`, warning text, and empty chain. Spine rule residual: `check_chain_event_spine` rejects missing-spine fallback/retry, but raw `RunStateStore.append_event` still admits a spine-less `fallback_selected` because frozen schema permits it; every writer must actually call the helper. | Ad hoc probe observed `row_counts_unchanged=True`, `dangling_resolved=False`, `helper_rejected_spine_less=True`, and `direct_store_append_spine_less=accepted 1`. This is a should-fix integration risk unless the C3 runtime writer path is proven to call `check_chain_event_spine` before append. |
+| 4. Posture never silent-green | **BLOCKER via category 2.** Corrupt/inconsistent stores can produce non-failing postures: broken FK spine returns `REPORTED-PARTIAL exit=0`; terminal-over-unstarted-attempt and post-terminal append return `PASS exit=0`. | Same repro commands as category 2. Complete/partial/corrupt fixture stores otherwise behaved correctly, and `run_state_posture.py::assess_store` emits named partial lines when the classifier supplies recoverable states. |
+| 5. Walls + no-weakening | No blocker. C1 gates still pass under `verify-run-state.sh`; forged/dangling run-state hashes did not change `route_trust.py`-derived strict-P3 eligibility; frozen schema/DDL/triggers and `route_trust.py` have no worktree diff. | Commands: `bash scripts/verify-run-state.sh`; `python3 examples/v2-wave3-c3-recovery-negative-fixtures.py`; `git diff -- manifest/run-state.schema.yaml manifest/run-state.ddl.sql manifest/run-state.triggers.sql scripts/_lib/route_trust.py` produced no output. |
+
+## Verdict
+Request changes
+
+The core read-only retrieval and version-lock closure paths are in good shape, but the recovery classifier is under-detecting corrupt or internally inconsistent committed stores. The fix should make FK-spine validation complete, include committed attempt rows in terminal-run consistency checks, and stop treating a run as clean-terminal when a non-terminal event is appended after the terminal event.
