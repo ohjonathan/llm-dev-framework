@@ -49,10 +49,9 @@ None. Gemini (static-inspection) and GLM (direct-run of the verifier) both Appro
 
 ## Preserved blockers
 
-- **ID:** B1-BLK-01
-- **Raised by:** codex / adversarial
-- **Description:** Certifying-fallback trust-boundary halt is not fail-closed for identity-only route objects. `crosses_certifying_boundary` compares only the supplied `evidence_trust_tier` fields; a same-family/same-provider fallback from native Claude (`first-party-native`) to router-mediated Claude (`self-asserted-router`) that omits those fields yields `None == None`, so `require_certifying_fallback_halt` does not halt — violating S2 §4.4's family/provider/tier boundary halt.
-- **Location:** `scripts/_lib/route_resolver.py` — `crosses_certifying_boundary` / `require_certifying_fallback_halt`
-- **Evidence:** direct-run — `scripts/verify-route-resolver.sh` passes but does not cover this path; scenario `trust-only-native-to-router`.
-- **Reproduction:** Construct a certifying-dispatch fallback where `failed_route` and `replacement_route` are same-family/same-provider Claude with the native→router identity shift but WITHOUT explicit `evidence_trust_tier` on either route object; observe `require_certifying_fallback_halt` does not halt.
-- **Required action:** (For orchestrator D.4 decision — NOT actioned by the runner.) Either derive the boundary tiers from typed identity via `route_trust` inside the boundary check, or fail closed when a certifying-boundary check lacks derived tiers; add a negative fixture for the `trust-only-native-to-router` case.
+None. B1-BLK-01 is RESOLVED — see "Resolved blockers" below.
+
+## Resolved blockers
+
+- **ID:** B1-BLK-01 — **RESOLVED** at D.4 `a45096c5` (carried forward as **D5-BLK-02**). The certifying-fallback boundary check no longer compares only explicit `evidence_trust_tier` fields: `_derived_boundary_tier` derives each route's tier from typed lineage via `route_trust.derive_route_trust_tier`, so a `first-party-native`→`self-asserted-router` identity shift with absent explicit tiers now HALTS (S2 §4.4). Fixture `trust-only-native-to-router` pins it. Two-ledger wall preserved (derived tier used only for the halt decision, never written as evidence). Orchestrator adjudication (codex-vs-glm) recorded in the D.4 fix-summary.
+

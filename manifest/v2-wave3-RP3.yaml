@@ -142,7 +142,7 @@ gate_prerequisites:
   category: blocker-closure
   description: No unresolved preserved blocker lines in the canonical verdict.
   verification:
-    command: awk '/^## Preserved blockers/,/^## /' review-board/v2-wave3-RP3-D.2-verdict.md 2>/dev/null | grep -E '^- \*\*ID:\*\*'
+    command: awk '/^## Preserved blockers/{f=1;next} /^## /{f=0} f' review-board/v2-wave3-RP3-B.1-verdict.md review-board/v2-wave3-RP3-D.2-verdict.md 2>/dev/null | grep -E '^- \*\*ID:\*\*'
     expect: exit-nonzero
 - id: G-branch-1
   category: branch
