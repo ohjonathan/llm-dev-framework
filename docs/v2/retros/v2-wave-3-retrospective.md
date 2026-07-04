@@ -39,8 +39,8 @@ both boards ran **codex** (openai) + **gemini-via-AGY** (google) + **attested-GL
 
 - **Phases executed:** spec pre-step (S1/S2/S3 author → adversarial pre-review → freeze,
   PRs #156/#157/#158) → C (author) → B.1 + D.2 + D.5 (both strict slices) → D.3 (consolidate)
-  → D.4 (fix) → D.6 (gate) → integration merge → **post-merge cross-provider PR review** (B1-2
-  on C3; Falsifier-B on RP-3) → E (this retro).
+  → D.4 (fix) → D.6 (gate) → **post-D.6 cross-provider PR review on the OPEN PRs** (B1-2
+  on C3; Falsifier-B on RP-3 — folded in pre-merge) → integration merge → E (this retro).
 - **Slices merged:** 2 strict-P3 build slices (C3, RP-3) + the tracker docs PR.
 - **Boards:** both **Board C** (B.1 + D.2 + D.5, 3-family, `anthropic` excluded, glm attested
   `neuralwatt-opencode-glm-5-2-v1`). Both reached `strict_p3_review_complete`; both D.6 gates
@@ -54,8 +54,8 @@ both boards ran **codex** (openai) + **gemini-via-AGY** (google) + **attested-GL
   plus genuine blockers closed at board + post-review — C3: D2-1, D2-2, B1-2; RP-3: D5-BLK-01,
   D5-BLK-02, CF, CP, Falsifier-B (hardened from a vacuous control). C3 B1-1 (spine-rule wiring)
   closed as a should-fix.
-- **Fix loops:** C3 = 1 D.4 round + 1 post-merge-review fix (B1-2). RP-3 = 2 D.4 rounds + 1
-  post-review fix (Falsifier-B hardening).
+- **Fix loops:** C3 = 1 D.4 round + 1 post-D.6, pre-merge review fix (B1-2). RP-3 = 2 D.4 rounds + 1
+  post-D.6, pre-merge review fix (Falsifier-B hardening).
 - **Final-approval gate outcome:** PASSED (both slices; D.6 `G-blocker` gate widened to scan
   B.1+D.2 on both — see the framework-learnings D.6-gate note).
 
@@ -77,7 +77,7 @@ both boards ran **codex** (openai) + **gemini-via-AGY** (google) + **attested-GL
   S3's normative execution-risk defaults + a replayable §11.9 wall fixture + the Q10
   conservative-ceiling copy-step. **Generalizable?** yes — **freeze-before-consume paid off:**
   a spec defect is far cheaper caught at the freeze gate than at D.2/D.5, and cheaper still than
-  post-merge. Keep the author → adversarial-pre-review → freeze pre-step as a first-class phase,
+  once code has shipped. Keep the author → adversarial-pre-review → freeze pre-step as a first-class phase,
   not an optional nicety.
 
 - **Observation:** The shared **writer-side spine rule** was a genuine cross-spec coordination
@@ -274,10 +274,10 @@ proof for any mandatory negative fixture.
 ## Carry-forward (open items)
 
 - **S4 / S5 freeze gates Wave 4.** Wave 4 (C4 shadow-equivalence + LCP/FSM) is gated on the
-  **S4 + S5** spec freeze. **S5** (`docs/v2/specs/v2-wave4-sc4-shadow-equivalence-protocol-spec.md`)
+  **S4 + S5** spec freeze. **S5** (`v2-wave4-sc4-shadow-equivalence-protocol-spec.md`, to be authored)
   is the SC-4 shadow-equivalence protocol and is a **BLOCKING input to Board E / C4 — C4 cannot
-  convene without S5 frozen**. **S4** (`docs/v2/specs/v2-wave4-vsm-transition-table-spec.md`) is the
-  VSM transition table. Run the same author → adversarial-pre-review → freeze pre-step before Board E.
+  convene without S5 frozen**. **S4** (`v2-wave4-vsm-transition-table-spec.md`, to be authored) is the
+  VSM transition table **and the required input to the Q6 ownership ruling that must land before any V2-LCP/FSM work opens**. Run the same author → adversarial-pre-review → freeze pre-step before Board E.
 - **C5 stays deferred** — never pre-blessed; not on the Wave-4 critical path.
 - **D.6 blocker-gate widening** — landed in both Wave-3 slices by hand; the scaffolding-template
   default is the follow-up (recommendation #1) so no future slice re-inherits the narrow range.

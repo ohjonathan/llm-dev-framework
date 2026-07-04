@@ -1829,8 +1829,8 @@ wall and a one-directional resolver→`route_resolutions` interface; consumed fr
 `0b26c464`), tracker (#162 `09436120`) — both strict slices strict-P3 certified (machine status
 both `strict_p3_review_complete`, `verify-d6-gate --strict-p3` exit 0; codex + gemini-via-AGY +
 attested-GLM, author excluded, B.1+D.2+D.5). The spec-freeze pre-step (author →
-adversarial-pre-review → freeze, #156/#157/#158) caught four spec majors before freeze; post-merge
-cross-provider PR review caught two board misses (C3's B.1-preserved B1-2 posture false-green — fixed
+adversarial-pre-review → freeze, #156/#157/#158) caught four spec majors before freeze; the post-D.6
+cross-provider PR review (on the OPEN PRs, pre-merge) caught two board misses (C3's B.1-preserved B1-2 posture false-green — fixed
 fail-closed + the D.6 `G-blocker` gate widened from D.2-only to B.1+D.2; and RP-3's vacuous
 Falsifier-B control — hardened into a live non-vacuous control, D.5 re-verified 3-family). C1
 integrity g1–g3 intact; two-ledger wall + resolver one-directionality preserved. Runbook:
@@ -1839,9 +1839,9 @@ closure report [`docs/v2/handoffs/2026-07-04_wave-3-closure-report.md`](docs/v2/
 retro [`docs/v2/retros/v2-wave-3-retrospective.md`](docs/v2/retros/v2-wave-3-retrospective.md).
 **Wave 4** (C4 shadow-equivalence + LCP/FSM) is **gated on the S4 + S5 spec freeze** (the Wave-4
 pre-step, same author → adversarial-pre-review → freeze recipe): **S4**
-([`docs/v2/specs/v2-wave4-vsm-transition-table-spec.md`](docs/v2/specs/v2-wave4-vsm-transition-table-spec.md))
-is the VSM transition table; **S5**
-([`docs/v2/specs/v2-wave4-sc4-shadow-equivalence-protocol-spec.md`](docs/v2/specs/v2-wave4-sc4-shadow-equivalence-protocol-spec.md))
+(`v2-wave4-vsm-transition-table-spec.md`, to be authored)
+is the VSM transition table **and the required input to the Q6 ownership ruling that must land before any V2-LCP/FSM work opens**; **S5**
+(`v2-wave4-sc4-shadow-equivalence-protocol-spec.md`, to be authored)
 is the SC-4 shadow-equivalence protocol and is a **BLOCKING input to Board E — C4 cannot convene
 without S5 frozen**. With C3 merged, C4's state prerequisite is met, so the freeze is the remaining
 gate. **C5 stays deferred** (never pre-blessed; not on the Wave-4 critical path).

@@ -57,7 +57,7 @@ trust).
   strict slices `strict_p3_review_complete`, **D.6 gate exit 0** — `verify-d6-gate --strict-p3`;
   codex + gemini-via-AGY + attested-GLM, author excluded, B.1+D.2+D.5). The **spec-freeze pre-step**
   (author → adversarial-pre-review → freeze, PRs #156/#157/#158) caught four spec majors BEFORE
-  freeze so they never reached implementation. Post-merge **cross-provider PR review** caught two
+  freeze so they never reached implementation. Post-D.6 **cross-provider PR review** (on the OPEN PRs, folded in pre-merge) caught two
   misses the board missed: C3's B.1-preserved B1-2 (posture false-greened a missing store) — fixed
   fail-closed + the D.6 `G-blocker` gate widened from a D.2-only to a B.1+D.2 scan; and RP-3's
   vacuous Falsifier-B control (#125 anti-pattern) — hardened into a live non-vacuous control (real
