@@ -379,3 +379,36 @@ receipts:
       schema_version: 1
       status: passed
   dispatch_batch_id: auto-v2-wave3-rp3-D.5-round-1
+- run_id: v2-wave3-RP3-D.5-codex-verifier.r1.c20260704T045536Z.16216.5224bf0965c7b1bf2f2aff90bdab0c4e-verifier
+  dispatch_id: v2-wave3-RP3-D.5-codex-verifier
+  capture_id: v2-wave3-RP3-D.5-codex-verifier.r1.c20260704T045536Z.16216.5224bf0965c7b1bf2f2aff90bdab0c4e
+  deliverable_id: v2-wave3-rp3
+  phase: D.5
+  round: 1
+  role: verifier
+  family: codex
+  actual_executed_family: codex
+  provider: codex
+  template_id: 15-verifier
+  template_version: 1.0.0
+  prompt_sha256: 8c75e6e5726ed0332b5855c6a1dec056db2066297c9f6a9f311333205fcc4402
+  input_artifact_sha256: 8c75e6e5726ed0332b5855c6a1dec056db2066297c9f6a9f311333205fcc4402
+  output_artifact_path: review-board/v2-wave3-RP3-D.5-codex-verifier.md
+  output_artifact_sha256: d41162f981bce390a70116c52c3f13aaf3c2992864911ddd2592be87891921ab
+  transcript_or_log_path: review-board/.raw/v2-wave3-RP3-D.5-codex-verifier.r1.c20260704T045536Z.16216.5224bf0965c7b1bf2f2aff90bdab0c4e.raw.txt
+  stderr_path: review-board/.raw/v2-wave3-RP3-D.5-codex-verifier.r1.c20260704T045536Z.16216.5224bf0965c7b1bf2f2aff90bdab0c4e.stderr.txt
+  stderr_sha256: fb89eab4a7312f549e4ed773692c9e64e46a6b669cd46451938def36c9bfd306
+  started_at: '2026-07-04T04:55:36Z'
+  ended_at: '2026-07-04T04:57:55Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/v2-wave3-RP3-D.5-dispatch-intent.yaml
+  dispatch_result_path: review-board/v2-wave3-RP3-D.5-dispatch-result.yaml
+  meta_orchestrator_family: claude
+  deliverable_author_family: claude
+  artifact_source: raw_transcript_promoted
+  raw_transcript_sha256: d41162f981bce390a70116c52c3f13aaf3c2992864911ddd2592be87891921ab
+  promoted_artifact_sha256: d41162f981bce390a70116c52c3f13aaf3c2992864911ddd2592be87891921ab
+  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at <expected-artifact>'
+  dispatch_batch_id: auto-v2-wave3-rp3-D.5-round-1

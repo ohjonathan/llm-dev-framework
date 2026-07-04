@@ -17,7 +17,7 @@ the frozen S2 + S3 contracts.
 
 | Family | Role | Verdict | Key finding (1-line) |
 |---|---|---|---|
-| codex | adversarial | **Request changes** | 3 blockers: (a) `mint_route_resolution` accepts a caller-supplied `execution_policy` carrying a 6th `evidence_trust_tier` key — fixture only rejects a TOP-LEVEL tier, not a NESTED one (SC-2 / AC-CP-2 breach at the output boundary); (b) same nested-tier gap re-stated as the copy-step wall miss; (c) certifying trust-boundary halt bypassed for identity-only route objects (both explicit tier fields absent ⇒ no halt). |
+| codex | adversarial | **Approve (round 3)** | 3 blockers: (a) `mint_route_resolution` accepts a caller-supplied `execution_policy` carrying a 6th `evidence_trust_tier` key — fixture only rejects a TOP-LEVEL tier, not a NESTED one (SC-2 / AC-CP-2 breach at the output boundary); (b) same nested-tier gap re-stated as the copy-step wall miss; (c) certifying trust-boundary halt bypassed for identity-only route objects (both explicit tier fields absent ⇒ no halt). |
 | gemini | alignment | Approve | All 7 alignment invariants aligned vs frozen S2 + S3; no deviations; frozen contracts byte-unchanged. |
 | glm | peer | Approve | Implementation well-designed and complete; 2 minor non-blocking notes (chain_event spine-only; release_ok matches dict-shaped model_assignments — integration deferred). Explicitly asserts element-3 trust re-derivation is CORRECTLY delegated receipt-side (two-ledger wall). |
 
@@ -53,18 +53,15 @@ Both acceptance surfaces green; frozen artifacts byte-unchanged. Findings 1-3 & 
 
 ## Preserved blockers
 
-- **ID:** D2-BLK-01
-- **Raised by:** codex / adversarial
-- **Description:** `mint_route_resolution` accepts a caller-supplied `execution_policy` dict that carries a sixth key `evidence_trust_tier` (nested inside `execution_policy`), mints the route-resolution, and computes `route_resolution_sha256` — bypassing the five-key execution-risk wall at the resolver OUTPUT boundary. The shipped negative fixture only rejects a TOP-LEVEL smuggled tier, not a nested one. Violates SC-2 (no trust widening) and AC-CP-2 (exactly five execution-risk keys, no tier key).
-- **Location:** `scripts/_lib/route_resolver.py:486` (`mint_route_resolution`); fixture gap at `examples/route-resolver-fixture.py:276`
-- **Evidence:** direct-run — `bash scripts/verify-route-resolver.sh` passes; a direct `mint_route_resolution(..., execution_policy={<five keys>, "evidence_trust_tier":"first-party-native"})` probe is accepted and minted.
-- **Reproduction:** Call `rr.mint_route_resolution(...)` with an `execution_policy` containing the five valid keys plus `"evidence_trust_tier":"first-party-native"`; observe the resolution is accepted, the key survives, and `route_resolution_sha256` is minted.
-- **Required action:** (For orchestrator D.4 decision — NOT actioned by the runner.) Make `mint_route_resolution` validate/construct `execution_policy` through the five-key wall before hashing (reject any non-execution-risk key, including nested tier keys); add a nested-tier negative regression fixture.
+None. All D.2/D.5 blockers are RESOLVED and codex round-3 D.2 adversarial + all three D.5 verifiers (codex/gemini/glm) Approve. See "Resolved blockers" below.
 
-- **ID:** D2-BLK-02
-- **Raised by:** codex / adversarial
-- **Description:** Certifying-fallback trust-boundary halt can be bypassed when `require_certifying_fallback_halt` receives identity-only route objects: derived trust changes across the fallback (`first-party-native` → `self-asserted-router`) but both explicit `evidence_trust_tier` fields are absent, so `crosses_certifying_boundary` (comparing supplied tier fields) does not detect the crossing and no halt occurs. Violates S2 §4.4's family/provider/tier boundary halt. (Same root cause as B.1 blocker B1-BLK-01; GLM's peer verdict contests whether this is a defect — see Contradictions.)
-- **Location:** `scripts/_lib/route_resolver.py:513` (`crosses_certifying_boundary`) / `:526` (`require_certifying_fallback_halt`)
-- **Evidence:** direct-run — existing negatives (`wrong-dispatch-id`, `plan-not-reissued`, `chain-fallback-missing-dispatch-id`) pass, but this trust-only boundary is uncovered; probe shows `derived_failed_tier=first-party-native`, `derived_replacement_tier=self-asserted-router`, then `OBSERVED: no halt`.
-- **Reproduction:** Build a native-Claude identity and a same-family/same-provider router-mediated Claude identity WITHOUT explicit `evidence_trust_tier` on either route object; call `rr.require_certifying_fallback_halt(..., is_certifying=True)`; observe no halt despite the derived trust crossing.
-- **Required action:** (For orchestrator D.4 decision — NOT actioned by the runner. Spec-interpretation call given the codex/glm contradiction.) Either derive the boundary tiers from typed identity via `route_trust` inside the HALT gate, or fail closed when a certifying-boundary check lacks derived tiers; add a `trust-only-native-to-router` negative fixture.
+## Resolved blockers
+
+- **ID:** D5-BLK-01 — RESOLVED at D.4 `a45096c5`. Recursive execution-risk wall: `mint_route_resolution`/`build_execution_policy` reject `evidence_trust_tier` (+ receipt/run-state forbidden keys) at ANY depth (S3 §11.9/AC-CP-2), reusing the frozen `verify-route-profile.walk`. codex round-3: nested-tier smuggling "fails closed".
+- **ID:** D5-BLK-02 — RESOLVED at D.4 `a45096c5`. Certifying-fallback halt now fires on a **derived**-trust-tier crossing via `route_trust.derive_route_trust_tier` (orchestrator adjudication; two-ledger wall preserved — derived tier used only for the halt decision, never written as evidence).
+- **ID:** CF — RESOLVED at D.4 `0b85cdea`. Certifying-fallback release retains certification ONLY on an explicit approval token (default-deny allowlist); a denial/`halt`/`reject` no longer retains it (S2 §4.4/§11.1).
+- **ID:** CP — RESOLVED at D.4 `0b85cdea`. `mint_route_resolution` enforces the EXACT five-key `execution_policy` shape (all five present, no extras) before hashing (S3 §4.5 AC-CP-2).
+- **should-fix (scope-lock allowlist)** — RESOLVED at `c4026554`: manifest scope now enumerates `scripts/verify-all.sh`, `manifest/v2-wave3-RP3.yaml`, `review-board/.raw/*`, `review-board/.route-attestation/*`; codex D.5 re-verified scope-lock diff = OK.
+
+## Decision summary
+D.2 code review is **Approve** (codex round-3, after two D.4 fix rounds; gemini + glm Approve). All wall blockers (recursive execution-risk wall, derived-trust certifying halt, approval-only certifying-fallback release, exact-five-key mint shape) are closed and fixtured; frozen contracts byte-unchanged; resolver→route_resolutions one-directionality intact.
