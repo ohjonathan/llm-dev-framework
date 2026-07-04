@@ -22,3 +22,8 @@ deliverable_id: v2-wave3-rp3
 status: completed
 evidence_mode: direct-run
 — then a single H1 title, then a brief no-regression / cardinality table, then a `## Verdict` heading whose FIRST non-blank line is exactly one bare word — `Approve` (or `Request changes`). Use `Approve` when the command + fixtures pass, the cardinality assertions hold, and no regression is found.
+
+CRITICAL OUTPUT-FORMAT RULES (prior board legs failed the gate — comply exactly):
+1. The VERY FIRST character of your entire response MUST be a hyphen `-` — specifically the `---` line that opens the YAML frontmatter. This is enforced by an automated gate: if even one word of prose appears before that `---` line, the whole review is REJECTED. Do ALL of your file reading, verifier runs, and analysis SILENTLY (emit nothing while you work). Do NOT write "Now let me read...", "Both pass...", "Let me...", "Here is my review", or ANY status/progress sentence. Your first emitted token is `---`.
+2. Do NOT wrap the frontmatter (or the whole artifact) in a ```yaml, ```markdown, or any other code fence. The frontmatter is delimited ONLY by the opening and closing `---` lines — no backticks anywhere around it.
+3. HARD LENGTH LIMIT (mechanical, not stylistic): your output MUST NOT contain ANY single unbroken run of 40 or more non-whitespace characters — such a run trips the route-redaction high-entropy scanner and fails the board. If any `module.attr.attr` dotted reference, any `a/b/c` slash-joined identifier list, or any long identifier would form 40+ consecutive non-space characters, INSERT A SPACE to break it (e.g. `_verify_route_profile` . `validate_execution_risk`, and `workspace_access` / `network_access`). Prefer short bare names over fully-qualified paths.
