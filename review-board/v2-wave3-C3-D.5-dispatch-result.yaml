@@ -1,6 +1,6 @@
 results:
 - dispatch_id: v2-wave3-C3-D.5-codex-verifier
-  capture_id: v2-wave3-C3-D.5-codex-verifier.r1.c20260704T041035Z.95448.a99b2cfc62c9717c8e658593349f34e0
+  capture_id: v2-wave3-C3-D.5-codex-verifier.r1.c20260704T151059Z.16657.f215cb078d97a86121c920a5e5e45349
   round: 1
   family: codex
   actual_executed_family: codex
@@ -8,9 +8,9 @@ results:
   execution_provider: codex
   execution_cli: codex
   resolved_executable: /opt/homebrew/bin/codex
-  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.141.0/codex-aarch64-apple-darwin
-  cli_version: codex-cli 0.141.0
-  provider_probe_hash: sha256:f2205c74d6fd6b19c43b8ba6464f176be8d2c8c862b3463f30fde7c19a84e414
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.142.5/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.142.5
+  provider_probe_hash: sha256:6496b0cd837347b2bffe3029bcdd8eb586767938e70d1d23fa79e59cb87d818c
   model_id: auto
   resolved_model: gpt-5.5
   model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
@@ -26,22 +26,22 @@ results:
   - workspace-write
   - --skip-git-repo-check
   - '-'
-  prompt_path: review-board/.prompts/v2-wave3-C3-D.5-codex-verifier.r1.c20260704T041035Z.95448.a99b2cfc62c9717c8e658593349f34e0.md
+  prompt_path: review-board/.prompts/v2-wave3-C3-D.5-codex-verifier.r1.c20260704T151059Z.16657.f215cb078d97a86121c920a5e5e45349.md
   prompt_sha256: sha256:ca09abf1b6da6b1f1709e52c791bc363394a0def2892303159d2b47d09669b80
-  stdin_path: review-board/.prompts/v2-wave3-C3-D.5-codex-verifier.r1.c20260704T041035Z.95448.a99b2cfc62c9717c8e658593349f34e0.md
+  stdin_path: review-board/.prompts/v2-wave3-C3-D.5-codex-verifier.r1.c20260704T151059Z.16657.f215cb078d97a86121c920a5e5e45349.md
   stdin_sha256: sha256:ca09abf1b6da6b1f1709e52c791bc363394a0def2892303159d2b47d09669b80
   exit_code: 0
-  started_at: '2026-07-04T04:10:35Z'
-  ended_at: '2026-07-04T04:12:07Z'
-  raw_output_path: review-board/.raw/v2-wave3-C3-D.5-codex-verifier.r1.c20260704T041035Z.95448.a99b2cfc62c9717c8e658593349f34e0.raw.txt
-  raw_output_hash: sha256:e780736647c23ad3051fbc933eae194e1beaa0cd041f6347e0609005c02654fe
-  stderr_path: review-board/.raw/v2-wave3-C3-D.5-codex-verifier.r1.c20260704T041035Z.95448.a99b2cfc62c9717c8e658593349f34e0.stderr.txt
-  stderr_hash: sha256:afd3481ff193ae538724870b43f56fb7095aff4b819c10299197febfac84870d
+  started_at: '2026-07-04T15:11:00Z'
+  ended_at: '2026-07-04T15:13:06Z'
+  raw_output_path: review-board/.raw/v2-wave3-C3-D.5-codex-verifier.r1.c20260704T151059Z.16657.f215cb078d97a86121c920a5e5e45349.raw.txt
+  raw_output_hash: sha256:e03b07d040a21b98fc1a2acb6a81d198effdc611eb1a0d51d40270fb7d5eb000
+  stderr_path: review-board/.raw/v2-wave3-C3-D.5-codex-verifier.r1.c20260704T151059Z.16657.f215cb078d97a86121c920a5e5e45349.stderr.txt
+  stderr_hash: sha256:2bb4c4ce4eb873eb2d87fdef77c7b451233ed2b1035965336fe85aadd71ae233
   evidence_cap: direct-run
   evidence_labels_used: []
   evidence_cap_violations: 0
   artifact_path: review-board/v2-wave3-C3-D.5-codex-verifier.md
-  artifact_sha256: sha256:c05dc23e521c0595c994c96b8fb2c42545c9b7794b737bb382794c1908cc33c7
+  artifact_sha256: sha256:e03b07d040a21b98fc1a2acb6a81d198effdc611eb1a0d51d40270fb7d5eb000
   status: completed
   dispatch_method: external-cli
   test_mode: false
@@ -53,17 +53,17 @@ results:
     mode: primary
     model_requested: ''
     exit_code: 0
-    started_at: '2026-07-04T04:10:35Z'
-    ended_at: '2026-07-04T04:12:07Z'
+    started_at: '2026-07-04T15:11:00Z'
+    ended_at: '2026-07-04T15:13:06Z'
     detected_429: false
-    stderr_tail_200: ', #88/#89/#93 and the D.2 classifier/posture findings remain
-      fixed, and the frozen run-state contract files plus `route_trust.py` are byte-unchanged
+    stderr_tail_200: 'grity gates still pass, the real board findings remain closed,
+      and the frozen run-state schema/DDL/triggers plus `route_trust.py` are byte-unchanged
       with no `schema_version` bump.
 
 
       tokens used
 
-      53,408'
+      69,410'
     stdout_substantive: true
   fallback_reason: none
   wrapper_429_classification: none
@@ -77,7 +77,7 @@ results:
     allowed_models: []
     active: false
 - dispatch_id: v2-wave3-C3-D.5-gemini-verifier
-  capture_id: v2-wave3-C3-D.5-gemini-verifier.r1.c20260704T041208Z.97581.bb9c9e359804e1df5831d888c486b9ea
+  capture_id: v2-wave3-C3-D.5-gemini-verifier.r1.c20260704T151307Z.17351.bf207f73a9240eb5f227f12c26a473fe
   round: 1
   family: gemini
   actual_executed_family: gemini
@@ -101,16 +101,16 @@ results:
   - --print
   - --print-timeout
   - 10m
-  prompt_path: review-board/.prompts/v2-wave3-C3-D.5-gemini-verifier.r1.c20260704T041208Z.97581.bb9c9e359804e1df5831d888c486b9ea.md
+  prompt_path: review-board/.prompts/v2-wave3-C3-D.5-gemini-verifier.r1.c20260704T151307Z.17351.bf207f73a9240eb5f227f12c26a473fe.md
   prompt_sha256: sha256:4f62ebb87f4b93f584aad8f9dfe45aec1a0f3df02026df8416ba3451db60f474
-  stdin_path: review-board/.prompts/v2-wave3-C3-D.5-gemini-verifier.r1.c20260704T041208Z.97581.bb9c9e359804e1df5831d888c486b9ea.md
+  stdin_path: review-board/.prompts/v2-wave3-C3-D.5-gemini-verifier.r1.c20260704T151307Z.17351.bf207f73a9240eb5f227f12c26a473fe.md
   stdin_sha256: sha256:4f62ebb87f4b93f584aad8f9dfe45aec1a0f3df02026df8416ba3451db60f474
   exit_code: 0
-  started_at: '2026-07-04T04:12:10Z'
-  ended_at: '2026-07-04T04:12:14Z'
-  raw_output_path: review-board/.raw/v2-wave3-C3-D.5-gemini-verifier.r1.c20260704T041208Z.97581.bb9c9e359804e1df5831d888c486b9ea.raw.txt
+  started_at: '2026-07-04T15:13:09Z'
+  ended_at: '2026-07-04T15:13:17Z'
+  raw_output_path: review-board/.raw/v2-wave3-C3-D.5-gemini-verifier.r1.c20260704T151307Z.17351.bf207f73a9240eb5f227f12c26a473fe.raw.txt
   raw_output_hash: sha256:101aaea507ec9c5d69d16ce242175465da4324d466b2e0351e79dbacec1828c8
-  stderr_path: review-board/.raw/v2-wave3-C3-D.5-gemini-verifier.r1.c20260704T041208Z.97581.bb9c9e359804e1df5831d888c486b9ea.stderr.txt
+  stderr_path: review-board/.raw/v2-wave3-C3-D.5-gemini-verifier.r1.c20260704T151307Z.17351.bf207f73a9240eb5f227f12c26a473fe.stderr.txt
   stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
   evidence_cap: static-inspection
   evidence_labels_used:
@@ -129,8 +129,8 @@ results:
     mode: primary
     model_requested: ''
     exit_code: 0
-    started_at: '2026-07-04T04:12:10Z'
-    ended_at: '2026-07-04T04:12:14Z'
+    started_at: '2026-07-04T15:13:09Z'
+    ended_at: '2026-07-04T15:13:17Z'
     detected_429: false
     stderr_tail_200: ''
     stdout_substantive: true
@@ -148,7 +148,7 @@ results:
     active: false
   gemini_via_agy_substrate: true
 - dispatch_id: v2-wave3-C3-D.5-glm-verifier
-  capture_id: v2-wave3-C3-D.5-glm-verifier.r1.c20260704T041248Z.98171.531f5201411bdc7aac8cedfe274b87c1
+  capture_id: v2-wave3-C3-D.5-glm-verifier.r1.c20260704T151319Z.17632.117df79e33e11576719a4a347a6d7ffe
   round: 1
   family: glm
   actual_executed_family: glm
@@ -174,23 +174,23 @@ results:
   - --dir
   - <repo-root>
   - <prompt-body-redacted>
-  prompt_path: review-board/.prompts/v2-wave3-C3-D.5-glm-verifier.r1.c20260704T041248Z.98171.531f5201411bdc7aac8cedfe274b87c1.md
+  prompt_path: review-board/.prompts/v2-wave3-C3-D.5-glm-verifier.r1.c20260704T151319Z.17632.117df79e33e11576719a4a347a6d7ffe.md
   prompt_sha256: sha256:1b076d621b11fb7e0a8b361383afa52c1b3d660276c440d1a835d18648002d5d
   stdin_path: null
   stdin_sha256: null
   exit_code: 0
-  started_at: '2026-07-04T04:12:49Z'
-  ended_at: '2026-07-04T04:17:37Z'
-  raw_output_path: review-board/.raw/v2-wave3-C3-D.5-glm-verifier.r1.c20260704T041248Z.98171.531f5201411bdc7aac8cedfe274b87c1.raw.txt
-  raw_output_hash: sha256:b8d491508fd5cade9e085f53603bf4594929f809bcd25e7b747e9eb144228e15
-  stderr_path: review-board/.raw/v2-wave3-C3-D.5-glm-verifier.r1.c20260704T041248Z.98171.531f5201411bdc7aac8cedfe274b87c1.stderr.redacted.txt
-  stderr_hash: sha256:3352c458a7ce780742d1172d168d4f7d0e9020e1ea9d36267e6b5432c04ae058
+  started_at: '2026-07-04T15:13:20Z'
+  ended_at: '2026-07-04T15:14:50Z'
+  raw_output_path: review-board/.raw/v2-wave3-C3-D.5-glm-verifier.r1.c20260704T151319Z.17632.117df79e33e11576719a4a347a6d7ffe.raw.txt
+  raw_output_hash: sha256:4d02a5b52f74cb3aa60414ad4efec63261997808d90e2d512f6c8a40bf3b2e60
+  stderr_path: review-board/.raw/v2-wave3-C3-D.5-glm-verifier.r1.c20260704T151319Z.17632.117df79e33e11576719a4a347a6d7ffe.stderr.redacted.txt
+  stderr_hash: sha256:44e16054afdcbfd2e8c100fb6812228d9709118d976023cc7273cf133c914522
   evidence_cap: direct-run
   evidence_labels_used:
   - direct-run
   evidence_cap_violations: 0
   artifact_path: review-board/v2-wave3-C3-D.5-glm-verifier.md
-  artifact_sha256: sha256:65b60d1860a77cd0c5703e2b2590e1188b1b0b02b646e25a1c97a9f5249c7e4f
+  artifact_sha256: sha256:f0ee9de35dd882b8b77687f50ced71f793846f37ed45aa2e88708c539c793d08
   status: completed
   dispatch_method: external-cli
   test_mode: false
@@ -202,12 +202,12 @@ results:
     mode: primary
     model_requested: glm-5.2
     exit_code: 0
-    started_at: '2026-07-04T04:12:49Z'
-    ended_at: '2026-07-04T04:17:37Z'
+    started_at: '2026-07-04T15:13:20Z'
+    ended_at: '2026-07-04T15:14:50Z'
     detected_429: false
-    stderr_tail_200: "version = 1),\n102:) STRICT;  -- STRICT: enforces INTEGER typing\
-      \ on schema_version / next_sequence.\n\n=== run-state.schema.yaml schema_version\
-      \ const ===\n33:  - schema_version\n708:  schema_version:\n\e[0m"
+    stderr_tail_200: "-<redacted:secret>\n=== schema_version enum (no bump check)\
+      \ ===\n708:  schema_version:\n\e[0m\n\e[0m\u2190 \e[0mWrite <redacted:secret>\n\
+      Wrote file successfully.\n\e[0m"
     stdout_substantive: false
   fallback_reason: none
   wrapper_429_classification: none
@@ -246,11 +246,11 @@ results:
   route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
   route_attestation_evidence:
     live_probe:
-      artifact_sha256: sha256:65b60d1860a77cd0c5703e2b2590e1188b1b0b02b646e25a1c97a9f5249c7e4f
+      artifact_sha256: sha256:f0ee9de35dd882b8b77687f50ced71f793846f37ed45aa2e88708c539c793d08
       artifact_source: worker_file
-      captured_at: '2026-07-04T04:17:37Z'
-      evidence_artifact_path: review-board/.route-attestation/v2-wave3-C3-D.5-glm-verifier.r1.c20260704T041248Z.98171.531f5201411bdc7aac8cedfe274b87c1.live-probe.yaml
-      evidence_artifact_sha256: sha256:ddd581d36f57855ab1e28ef5b4ff219856e66119bca2c6c4ae05839c3e6d7081
+      captured_at: '2026-07-04T15:14:50Z'
+      evidence_artifact_path: review-board/.route-attestation/v2-wave3-C3-D.5-glm-verifier.r1.c20260704T151319Z.17632.117df79e33e11576719a4a347a6d7ffe.live-probe.yaml
+      evidence_artifact_sha256: sha256:7593f921013c8917ac6c01ce3a50bb167bbbcb74319492712934bd091908b6b3
       family: glm
       model_id: glm-5.2
       producer: dispatch-family-review.sh
