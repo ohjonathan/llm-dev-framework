@@ -18,10 +18,14 @@ scope:
   - examples/route-resolver-fixture.py
   - .llm-dev/routes.yaml
   - examples/route-profile-fixtures/valid-clamp-scope-3-of-5.yaml
+  - scripts/verify-all.sh
+  - manifest/v2-wave3-RP3.yaml
   allowed_path_patterns:
   - examples/route-*
   - review-board/v2-wave3-RP3*
   - review-board/.prompts/v2-wave3-RP3*
+  - review-board/.raw/v2-wave3-RP3*
+  - review-board/.route-attestation/v2-wave3-RP3*
   forbidden_paths:
   - docs/logs/
   forbidden_symbols: []

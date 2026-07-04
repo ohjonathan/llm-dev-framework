@@ -7,20 +7,33 @@ status: completed
 evidence_mode: direct-run
 ---
 
-# D.5 Verify — v2-wave3-rp3 route-resolution FSM
+# D.5 Verifier — v2-wave3-rp3 route-resolution FSM
 
-## No-regression / cardinality
+## No-regression + cardinality table
 
-| Check | Result |
-|---|---|
-| `verify-route-resolver.sh` | GREEN (all cases pass) |
-| `route-resolver-fixture.py` | green: S2 §6, S3 §11.9, RP-3 wall, Falsifier-B, AC-CP |
-| `route_trust.py` diff vs origin/main | 0 lines (byte-unchanged) |
-| `route-profile.schema.yaml` diff | 0 lines |
-| `run-state.schema.yaml` diff | 0 lines |
-| resolver → `route_resolutions` write path | 0 (one-directional, READS trust only) |
+| Check | Expected | Found |
+| --- | --- | --- |
+| verify-route-resolver . sh exit code | 0 | 0 |
+| route-resolver-fixture . py exit code | 0 | 0 |
+| route_trust diff vs origin/main | 0 lines | 0 |
+| route-profile schema diff | 0 lines | 0 |
+| run-state schema diff | 0 lines | 0 |
+| resolver write-path grep (route_resolutions) | 0 | 0 |
 
-Resolver reads trust, never widens it. No D.2 blockers preserved; no regression observed across the frozen-contract surface.
+Both commands green. All S2 §6 negatives, S3 §11.9 walk,
+the RP-3 one-directionality wall, and Falsifier-B fail-closed
+/ pinned cases PASS.
+
+D5-BLK-01 (recursive five-key wall at the OUTPUT boundary,
+depth-agnostic) and D5-BLK-02 (derived-trust crossing HALT
+when tiers absent) confirmed fixed via green fixtures.
+AC-CP-1..4 and §4.4 certifying-fallback release also green.
+
+Trust is READ by the resolver, never widened: route_trust
+accept/reject logic and both frozen schemas byte-unchanged
+(zero diff). No write path from resolver into the
+route_resolutions table (one-directional, addendum §10
+enforced structurally by the verifier, not by convention).
 
 ## Verdict
 

@@ -138,39 +138,6 @@ receipts:
       schema_version: 1
       status: passed
   dispatch_batch_id: auto-v2-wave3-rp3-B.1-round-1
-- run_id: v2-wave3-RP3-D.2-codex-adversarial.r1.c20260704T033551Z.79825.52511694e26362972aa5839cfe2df85b-adversarial
-  dispatch_id: v2-wave3-RP3-D.2-codex-adversarial
-  capture_id: v2-wave3-RP3-D.2-codex-adversarial.r1.c20260704T033551Z.79825.52511694e26362972aa5839cfe2df85b
-  deliverable_id: v2-wave3-rp3
-  phase: D.2
-  round: 1
-  role: adversarial
-  family: codex
-  actual_executed_family: codex
-  provider: codex
-  template_id: 05-review-board-adversarial
-  template_version: 1.0.0
-  prompt_sha256: 25ff091f498ab258a107e192d52e3547a2f8950301125533dedb3e689437a0a3
-  input_artifact_sha256: 25ff091f498ab258a107e192d52e3547a2f8950301125533dedb3e689437a0a3
-  output_artifact_path: review-board/v2-wave3-RP3-D.2-codex-adversarial.md
-  output_artifact_sha256: 0758585aa5506188b49b77da92c641b87364556e16c083eada66ac20a21b162b
-  transcript_or_log_path: review-board/.raw/v2-wave3-RP3-D.2-codex-adversarial.r1.c20260704T033551Z.79825.52511694e26362972aa5839cfe2df85b.raw.txt
-  stderr_path: review-board/.raw/v2-wave3-RP3-D.2-codex-adversarial.r1.c20260704T033551Z.79825.52511694e26362972aa5839cfe2df85b.stderr.txt
-  stderr_sha256: d3255e446d991038b460ed93883cece8f86a4a690d2cb9fc75b091bfaf928d08
-  started_at: '2026-07-04T03:35:51Z'
-  ended_at: '2026-07-04T03:39:21Z'
-  exit_code: 0
-  strict_p3_candidate: true
-  provider_limited_fallback: false
-  dispatch_intent_path: review-board/v2-wave3-RP3-D.2-dispatch-intent.yaml
-  dispatch_result_path: review-board/v2-wave3-RP3-D.2-dispatch-result.yaml
-  meta_orchestrator_family: claude
-  deliverable_author_family: claude
-  artifact_source: raw_transcript_promoted
-  raw_transcript_sha256: 0758585aa5506188b49b77da92c641b87364556e16c083eada66ac20a21b162b
-  promoted_artifact_sha256: 0758585aa5506188b49b77da92c641b87364556e16c083eada66ac20a21b162b
-  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at <expected-artifact>'
-  dispatch_batch_id: auto-v2-wave3-rp3-D.2-round-1
 - run_id: v2-wave3-RP3-D.2-gemini-alignment.r1.c20260704T033929Z.81731.69f52d8c7237220ef63cd106fbc1568e-alignment
   dispatch_id: v2-wave3-RP3-D.2-gemini-alignment
   capture_id: v2-wave3-RP3-D.2-gemini-alignment.r1.c20260704T033929Z.81731.69f52d8c7237220ef63cd106fbc1568e
@@ -275,42 +242,42 @@ receipts:
       schema_version: 1
       status: passed
   dispatch_batch_id: auto-v2-wave3-rp3-D.2-round-1
-- run_id: v2-wave3-RP3-D.5-codex-verifier.r1.c20260704T041039Z.95892.213eb69da7dabbf6fab2e7024425a868-verifier
-  dispatch_id: v2-wave3-RP3-D.5-codex-verifier
-  capture_id: v2-wave3-RP3-D.5-codex-verifier.r1.c20260704T041039Z.95892.213eb69da7dabbf6fab2e7024425a868
+- run_id: v2-wave3-RP3-D.2-codex-adversarial.r1.c20260704T044713Z.13208.cd70a297d941545e08dec34556c4be09-adversarial
+  dispatch_id: v2-wave3-RP3-D.2-codex-adversarial
+  capture_id: v2-wave3-RP3-D.2-codex-adversarial.r1.c20260704T044713Z.13208.cd70a297d941545e08dec34556c4be09
   deliverable_id: v2-wave3-rp3
-  phase: D.5
+  phase: D.2
   round: 1
-  role: verifier
+  role: adversarial
   family: codex
   actual_executed_family: codex
   provider: codex
-  template_id: 15-verifier
+  template_id: 05-review-board-adversarial
   template_version: 1.0.0
-  prompt_sha256: 8c75e6e5726ed0332b5855c6a1dec056db2066297c9f6a9f311333205fcc4402
-  input_artifact_sha256: 8c75e6e5726ed0332b5855c6a1dec056db2066297c9f6a9f311333205fcc4402
-  output_artifact_path: review-board/v2-wave3-RP3-D.5-codex-verifier.md
-  output_artifact_sha256: 811cc374f7068c02022533017e749291f68cc97316188ece3aad427aa3658fa6
-  transcript_or_log_path: review-board/.raw/v2-wave3-RP3-D.5-codex-verifier.r1.c20260704T041039Z.95892.213eb69da7dabbf6fab2e7024425a868.raw.txt
-  stderr_path: review-board/.raw/v2-wave3-RP3-D.5-codex-verifier.r1.c20260704T041039Z.95892.213eb69da7dabbf6fab2e7024425a868.stderr.txt
-  stderr_sha256: d1de5c65393e78be5fb13d677026c968f2e3065de70bd49fb7f3cc0b95c2e59b
-  started_at: '2026-07-04T04:10:39Z'
-  ended_at: '2026-07-04T04:12:38Z'
+  prompt_sha256: 25ff091f498ab258a107e192d52e3547a2f8950301125533dedb3e689437a0a3
+  input_artifact_sha256: 25ff091f498ab258a107e192d52e3547a2f8950301125533dedb3e689437a0a3
+  output_artifact_path: review-board/v2-wave3-RP3-D.2-codex-adversarial.md
+  output_artifact_sha256: 5ec55dab09be3427c795ef62d3cd58de27f8b26b291b679c713df843aa09e136
+  transcript_or_log_path: review-board/.raw/v2-wave3-RP3-D.2-codex-adversarial.r1.c20260704T044713Z.13208.cd70a297d941545e08dec34556c4be09.raw.txt
+  stderr_path: review-board/.raw/v2-wave3-RP3-D.2-codex-adversarial.r1.c20260704T044713Z.13208.cd70a297d941545e08dec34556c4be09.stderr.txt
+  stderr_sha256: 33faa5b052005edf3d3c8d7e588f9ff9cbee6df3f1e9f5b08c858f657f0be1f9
+  started_at: '2026-07-04T04:47:13Z'
+  ended_at: '2026-07-04T04:48:45Z'
   exit_code: 0
   strict_p3_candidate: true
   provider_limited_fallback: false
-  dispatch_intent_path: review-board/v2-wave3-RP3-D.5-dispatch-intent.yaml
-  dispatch_result_path: review-board/v2-wave3-RP3-D.5-dispatch-result.yaml
+  dispatch_intent_path: review-board/v2-wave3-RP3-D.2-dispatch-intent.yaml
+  dispatch_result_path: review-board/v2-wave3-RP3-D.2-dispatch-result.yaml
   meta_orchestrator_family: claude
   deliverable_author_family: claude
   artifact_source: raw_transcript_promoted
-  raw_transcript_sha256: 811cc374f7068c02022533017e749291f68cc97316188ece3aad427aa3658fa6
-  promoted_artifact_sha256: 811cc374f7068c02022533017e749291f68cc97316188ece3aad427aa3658fa6
+  raw_transcript_sha256: 5ec55dab09be3427c795ef62d3cd58de27f8b26b291b679c713df843aa09e136
+  promoted_artifact_sha256: 5ec55dab09be3427c795ef62d3cd58de27f8b26b291b679c713df843aa09e136
   recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at <expected-artifact>'
-  dispatch_batch_id: auto-v2-wave3-rp3-D.5-round-1
-- run_id: v2-wave3-RP3-D.5-gemini-verifier.r1.c20260704T041249Z.98278.4abeb80924ee14f97d6e62170c5e103b-verifier
+  dispatch_batch_id: auto-v2-wave3-rp3-D.2-round-1
+- run_id: v2-wave3-RP3-D.5-gemini-verifier.r1.c20260704T045200Z.14721.e9c1a3ee99473c753001d5e7dca861b1-verifier
   dispatch_id: v2-wave3-RP3-D.5-gemini-verifier
-  capture_id: v2-wave3-RP3-D.5-gemini-verifier.r1.c20260704T041249Z.98278.4abeb80924ee14f97d6e62170c5e103b
+  capture_id: v2-wave3-RP3-D.5-gemini-verifier.r1.c20260704T045200Z.14721.e9c1a3ee99473c753001d5e7dca861b1
   deliverable_id: v2-wave3-rp3
   phase: D.5
   round: 1
@@ -324,11 +291,11 @@ receipts:
   input_artifact_sha256: ebe1510f0675fa7dc8962f58a42041501e66c43d467b55ccb1ba4347c2e766d7
   output_artifact_path: review-board/v2-wave3-RP3-D.5-gemini-verifier.md
   output_artifact_sha256: 5de5dcba629df68bb646be114d6b6b90edaab83d5e7db0e300e9a75a7b9523d3
-  transcript_or_log_path: review-board/.raw/v2-wave3-RP3-D.5-gemini-verifier.r1.c20260704T041249Z.98278.4abeb80924ee14f97d6e62170c5e103b.raw.txt
-  stderr_path: review-board/.raw/v2-wave3-RP3-D.5-gemini-verifier.r1.c20260704T041249Z.98278.4abeb80924ee14f97d6e62170c5e103b.stderr.txt
+  transcript_or_log_path: review-board/.raw/v2-wave3-RP3-D.5-gemini-verifier.r1.c20260704T045200Z.14721.e9c1a3ee99473c753001d5e7dca861b1.raw.txt
+  stderr_path: review-board/.raw/v2-wave3-RP3-D.5-gemini-verifier.r1.c20260704T045200Z.14721.e9c1a3ee99473c753001d5e7dca861b1.stderr.txt
   stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-  started_at: '2026-07-04T04:12:52Z'
-  ended_at: '2026-07-04T04:12:58Z'
+  started_at: '2026-07-04T04:52:01Z'
+  ended_at: '2026-07-04T04:52:07Z'
   exit_code: 0
   strict_p3_candidate: true
   provider_limited_fallback: false
@@ -338,9 +305,9 @@ receipts:
   deliverable_author_family: claude
   artifact_source: raw_stdout
   dispatch_batch_id: auto-v2-wave3-rp3-D.5-round-1
-- run_id: v2-wave3-RP3-D.5-glm-verifier.r1.c20260704T041309Z.99082.a315a873af737fb94c31a54141646961-verifier
+- run_id: v2-wave3-RP3-D.5-glm-verifier.r1.c20260704T045209Z.14999.76cf8451bf574694cc96db1e0314e9f7-verifier
   dispatch_id: v2-wave3-RP3-D.5-glm-verifier
-  capture_id: v2-wave3-RP3-D.5-glm-verifier.r1.c20260704T041309Z.99082.a315a873af737fb94c31a54141646961
+  capture_id: v2-wave3-RP3-D.5-glm-verifier.r1.c20260704T045209Z.14999.76cf8451bf574694cc96db1e0314e9f7
   deliverable_id: v2-wave3-rp3
   phase: D.5
   round: 1
@@ -353,12 +320,12 @@ receipts:
   prompt_sha256: 8e74bf8b6b7a4e1b40e09bdd39b8cf457abf26a269018facad3796f2f5baae48
   input_artifact_sha256: 8e74bf8b6b7a4e1b40e09bdd39b8cf457abf26a269018facad3796f2f5baae48
   output_artifact_path: review-board/v2-wave3-RP3-D.5-glm-verifier.md
-  output_artifact_sha256: 203ba7f4a853230d54d6fba8ae217935cbbbd17e56bf60b556379c8bdfb1644a
-  transcript_or_log_path: review-board/.raw/v2-wave3-RP3-D.5-glm-verifier.r1.c20260704T041309Z.99082.a315a873af737fb94c31a54141646961.raw.txt
-  stderr_path: review-board/.raw/v2-wave3-RP3-D.5-glm-verifier.r1.c20260704T041309Z.99082.a315a873af737fb94c31a54141646961.stderr.redacted.txt
-  stderr_sha256: 0d1056db1f8c67f1e06b93bfbdb35e433c39a3fa610889186a9b0c15145c3a32
-  started_at: '2026-07-04T04:13:09Z'
-  ended_at: '2026-07-04T04:13:59Z'
+  output_artifact_sha256: f276e3e28d1154cfa752abe067249cf89d912923c460aabdaea0cd0abb2970fb
+  transcript_or_log_path: review-board/.raw/v2-wave3-RP3-D.5-glm-verifier.r1.c20260704T045209Z.14999.76cf8451bf574694cc96db1e0314e9f7.raw.txt
+  stderr_path: review-board/.raw/v2-wave3-RP3-D.5-glm-verifier.r1.c20260704T045209Z.14999.76cf8451bf574694cc96db1e0314e9f7.stderr.redacted.txt
+  stderr_sha256: 457e699526705b92b719e6021963e80a4225339ef3709069164c4a8e73180ff0
+  started_at: '2026-07-04T04:52:10Z'
+  ended_at: '2026-07-04T04:53:20Z'
   exit_code: 0
   strict_p3_candidate: true
   provider_limited_fallback: false
@@ -367,8 +334,8 @@ receipts:
   meta_orchestrator_family: claude
   deliverable_author_family: claude
   artifact_source: raw_transcript_promoted
-  raw_transcript_sha256: 203ba7f4a853230d54d6fba8ae217935cbbbd17e56bf60b556379c8bdfb1644a
-  promoted_artifact_sha256: 203ba7f4a853230d54d6fba8ae217935cbbbd17e56bf60b556379c8bdfb1644a
+  raw_transcript_sha256: f276e3e28d1154cfa752abe067249cf89d912923c460aabdaea0cd0abb2970fb
+  promoted_artifact_sha256: f276e3e28d1154cfa752abe067249cf89d912923c460aabdaea0cd0abb2970fb
   recovery_caveat: 'raw_transcript_promoted_after_fence_or_preamble: expected artifact
     not produced at <expected-artifact>'
   execution_cli: opencode
@@ -399,11 +366,11 @@ receipts:
   route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
   route_attestation_evidence:
     live_probe:
-      artifact_sha256: sha256:203ba7f4a853230d54d6fba8ae217935cbbbd17e56bf60b556379c8bdfb1644a
+      artifact_sha256: sha256:f276e3e28d1154cfa752abe067249cf89d912923c460aabdaea0cd0abb2970fb
       artifact_source: raw_transcript_promoted
-      captured_at: '2026-07-04T04:13:59Z'
-      evidence_artifact_path: review-board/.route-attestation/v2-wave3-RP3-D.5-glm-verifier.r1.c20260704T041309Z.99082.a315a873af737fb94c31a54141646961.live-probe.yaml
-      evidence_artifact_sha256: sha256:5463abdcdac9db2dfac3aa91c51cc85c581f0bd3128d95e258b20411eaff10de
+      captured_at: '2026-07-04T04:53:20Z'
+      evidence_artifact_path: review-board/.route-attestation/v2-wave3-RP3-D.5-glm-verifier.r1.c20260704T045209Z.14999.76cf8451bf574694cc96db1e0314e9f7.live-probe.yaml
+      evidence_artifact_sha256: sha256:d05a428298333d8c34a9b1e9bef6067439b3a6fde7392c9ad2f545a18211132f
       family: glm
       model_id: glm-5.2
       producer: dispatch-family-review.sh

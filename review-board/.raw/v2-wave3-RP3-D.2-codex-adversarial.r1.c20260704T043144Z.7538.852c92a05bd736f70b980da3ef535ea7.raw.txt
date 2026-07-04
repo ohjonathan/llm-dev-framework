@@ -1,0 +1,22 @@
+---
+phase: D.2
+role: adversarial
+family: codex
+deliverable_id: v2-wave3-rp3
+status: completed
+---
+
+# V2-RP-3 Route-Resolution FSM Adversarial Review
+
+| ID | Category | Description | Location | Evidence | Reproduction | Observed vs expected |
+|---|---|---|---|---|---|---|
+| SC-2 | trust widening | No issue surfaced in this category. `resolve_routes` derives tier via `route_trust`, and nested tier smuggling into minted `execution_policy` fails closed. | [route_resolver.py:241](/Users/jonathanoh/Developer/workspaces/wt-rp3-fsm/scripts/_lib/route_resolver.py:241), [route_resolver.py:538](/Users/jonathanoh/Developer/workspaces/wt-rp3-fsm/scripts/_lib/route_resolver.py:538) | `§11.9 walk: mint_route_resolution REJECTS a NESTED evidence_trust_tier`; crafted `sc2-builder-smuggled-tier` emitted five keys and no tier. | `bash scripts/verify-route-resolver.sh`; targeted harness with smuggled `evidence_trust_tier`. | Observed fail-closed / clean output; expected same. |
+| SC-9 | identity parsing | No issue surfaced. Opaque `model_id` containing `anthropic/openai/claude` did not affect typed identity. | [route_resolver.py:181](/Users/jonathanoh/Developer/workspaces/wt-rp3-fsm/scripts/_lib/route_resolver.py:181) | Crafted `sc9-opaque-model-id` returned `family=qwen`, `serving_provider=neuralwatt`, tier `self-asserted-router`. | Targeted harness against `resolve_routes`. | Observed typed fields used; expected model_id not parsed. |
+| MM | Merged-mechanism / one-directionality | No issue surfaced. No retrying state or lifecycle write API found; lifecycle write field is rejected. | [route_resolver.py:444](/Users/jonathanoh/Developer/workspaces/wt-rp3-fsm/scripts/_lib/route_resolver.py:444) | Fixture cases `lifecycle write into route_resolution REJECTED`, `chain-fallback-missing-dispatch-id`; `rg` found no live retry/lifecycle writer path. | `python3 examples/route-resolver-fixture.py` | Observed fail-closed; expected no resolver write path into lifecycle/route_resolutions. |
+| CF | Certifying-fallback | Blocker: the release gate treats any non-empty `operator_decision.decision` as approval, so explicit `deny-cross-family-fallback` or `halt` retains certification. | [route_resolver.py:676](/Users/jonathanoh/Developer/workspaces/wt-rp3-fsm/scripts/_lib/route_resolver.py:676), [spec:411](/Users/jonathanoh/Developer/workspaces/wt-rp3-fsm/docs/v2/specs/v2-wave3-dispatch-failure-policy-and-certifying-fallback-spec.md:411) | Official negatives pass, but crafted denial returns OK. | `PYTHONPATH=scripts/_lib python3 - <<'PY'` with one same-spine pre-attempt `operator_decision.decision='deny-cross-family-fallback'`, matching `model_assignments={'family':'qwen'}`. | Observed `ok=True, problems=[]`; expected `ok=False` because the §4.4 gate is an operator-approval release, not any arbitrary decision text. |
+| CP | Execution-risk wall + copy-step | Blocker: `mint_route_resolution` accepts caller-supplied `execution_policy` objects that are missing required keys or carry extra non-forbidden keys, then hashes and returns them. | [route_resolver.py:538](/Users/jonathanoh/Developer/workspaces/wt-rp3-fsm/scripts/_lib/route_resolver.py:538), [run-state.schema.yaml:309](/Users/jonathanoh/Developer/workspaces/wt-rp3-fsm/manifest/run-state.schema.yaml:309) | Official fixture covers nested forbidden keys, but not exact five-key shape at mint boundary. | `PYTHONPATH=scripts/_lib python3 - <<'PY'` then call `rr.mint_route_resolution(..., execution_policy={'workspace_access':'read-only'})`. | Observed `accepted_keys=['workspace_access']`; also accepted a sixth `operator_note` key. Expected `SpecDefect`/`ContentAddressMismatch`: run record must carry exactly the five execution-risk keys. |
+
+## Verdict
+Request changes
+
+Verifier status: `bash scripts/verify-route-resolver.sh` and `python3 examples/route-resolver-fixture.py` both passed. Frozen files checked clean with `git diff --exit-code -- scripts/_lib/route_trust.py manifest/route-profile.schema.yaml manifest/run-state.schema.yaml`.

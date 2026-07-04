@@ -78,6 +78,9 @@ results:
     denied_models: []
     allowed_models: []
     active: false
+  superseded_by_capture_id: v2-wave3-RP3-D.2-codex-adversarial.r1.c20260704T043144Z.7538.852c92a05bd736f70b980da3ef535ea7
+  superseded_at: '2026-07-04T04:35:07Z'
+  supersession_reason: redispatch round 1
 - dispatch_id: v2-wave3-RP3-D.2-gemini-alignment
   capture_id: v2-wave3-RP3-D.2-gemini-alignment.r1.c20260704T033929Z.81731.69f52d8c7237220ef63cd106fbc1568e
   round: 1
@@ -262,3 +265,168 @@ results:
       prompt_sha256: sha256:0ce25158b7cca8cb15f2581a34d452ed37f96686d57bbdfa8de2d69e6be8fbdd
       schema_version: 1
       status: passed
+- dispatch_id: v2-wave3-RP3-D.2-codex-adversarial
+  capture_id: v2-wave3-RP3-D.2-codex-adversarial.r1.c20260704T043144Z.7538.852c92a05bd736f70b980da3ef535ea7
+  round: 1
+  family: codex
+  actual_executed_family: codex
+  role: adversarial
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.141.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.141.0
+  provider_probe_hash: sha256:f2205c74d6fd6b19c43b8ba6464f176be8d2c8c862b3463f30fde7c19a84e414
+  model_id: auto
+  resolved_model: gpt-5.5
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - '-'
+  prompt_path: review-board/.prompts/v2-wave3-RP3-D.2-codex-adversarial.r1.c20260704T043144Z.7538.852c92a05bd736f70b980da3ef535ea7.md
+  prompt_sha256: sha256:25ff091f498ab258a107e192d52e3547a2f8950301125533dedb3e689437a0a3
+  stdin_path: review-board/.prompts/v2-wave3-RP3-D.2-codex-adversarial.r1.c20260704T043144Z.7538.852c92a05bd736f70b980da3ef535ea7.md
+  stdin_sha256: sha256:25ff091f498ab258a107e192d52e3547a2f8950301125533dedb3e689437a0a3
+  exit_code: 0
+  started_at: '2026-07-04T04:31:44Z'
+  ended_at: '2026-07-04T04:35:07Z'
+  raw_output_path: review-board/.raw/v2-wave3-RP3-D.2-codex-adversarial.r1.c20260704T043144Z.7538.852c92a05bd736f70b980da3ef535ea7.raw.txt
+  raw_output_hash: sha256:abccca6c769c7a419c29b3f2a0c3384bd4cc365bc3ca7f475d3b9aed7b92c4f7
+  stderr_path: review-board/.raw/v2-wave3-RP3-D.2-codex-adversarial.r1.c20260704T043144Z.7538.852c92a05bd736f70b980da3ef535ea7.stderr.txt
+  stderr_hash: sha256:cea3bb6740d21be5539778a848f8364a1e0251bb8e2fe049ae29ef7b0bd0f876
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/v2-wave3-RP3-D.2-codex-adversarial.md
+  artifact_sha256: sha256:abccca6c769c7a419c29b3f2a0c3384bd4cc365bc3ca7f475d3b9aed7b92c4f7
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.5
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-07-04T04:31:44Z'
+    ended_at: '2026-07-04T04:35:07Z'
+    detected_429: false
+    stderr_tail_200: 'r-fixture.py` both passed. Frozen files checked clean with `git
+      diff --exit-code -- scripts/_lib/route_trust.py manifest/route-profile.schema.yaml
+      manifest/run-state.schema.yaml`.
+
+      tokens used
+
+      110,819'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_transcript_promoted
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  raw_transcript_sha256: sha256:abccca6c769c7a419c29b3f2a0c3384bd4cc365bc3ca7f475d3b9aed7b92c4f7
+  promoted_artifact_sha256: sha256:abccca6c769c7a419c29b3f2a0c3384bd4cc365bc3ca7f475d3b9aed7b92c4f7
+  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at <expected-artifact>'
+  intent_model_restrictions:
+    family: codex
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - v2-wave3-RP3-D.2-codex-adversarial.r1.c20260704T033551Z.79825.52511694e26362972aa5839cfe2df85b
+  superseded_by_capture_id: v2-wave3-RP3-D.2-codex-adversarial.r1.c20260704T044713Z.13208.cd70a297d941545e08dec34556c4be09
+  superseded_at: '2026-07-04T04:48:45Z'
+  supersession_reason: redispatch round 1
+- dispatch_id: v2-wave3-RP3-D.2-codex-adversarial
+  capture_id: v2-wave3-RP3-D.2-codex-adversarial.r1.c20260704T044713Z.13208.cd70a297d941545e08dec34556c4be09
+  round: 1
+  family: codex
+  actual_executed_family: codex
+  role: adversarial
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.141.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.141.0
+  provider_probe_hash: sha256:f2205c74d6fd6b19c43b8ba6464f176be8d2c8c862b3463f30fde7c19a84e414
+  model_id: auto
+  resolved_model: gpt-5.5
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - '-'
+  prompt_path: review-board/.prompts/v2-wave3-RP3-D.2-codex-adversarial.r1.c20260704T044713Z.13208.cd70a297d941545e08dec34556c4be09.md
+  prompt_sha256: sha256:25ff091f498ab258a107e192d52e3547a2f8950301125533dedb3e689437a0a3
+  stdin_path: review-board/.prompts/v2-wave3-RP3-D.2-codex-adversarial.r1.c20260704T044713Z.13208.cd70a297d941545e08dec34556c4be09.md
+  stdin_sha256: sha256:25ff091f498ab258a107e192d52e3547a2f8950301125533dedb3e689437a0a3
+  exit_code: 0
+  started_at: '2026-07-04T04:47:13Z'
+  ended_at: '2026-07-04T04:48:45Z'
+  raw_output_path: review-board/.raw/v2-wave3-RP3-D.2-codex-adversarial.r1.c20260704T044713Z.13208.cd70a297d941545e08dec34556c4be09.raw.txt
+  raw_output_hash: sha256:5ec55dab09be3427c795ef62d3cd58de27f8b26b291b679c713df843aa09e136
+  stderr_path: review-board/.raw/v2-wave3-RP3-D.2-codex-adversarial.r1.c20260704T044713Z.13208.cd70a297d941545e08dec34556c4be09.stderr.txt
+  stderr_hash: sha256:33faa5b052005edf3d3c8d7e588f9ff9cbee6df3f1e9f5b08c858f657f0be1f9
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/v2-wave3-RP3-D.2-codex-adversarial.md
+  artifact_sha256: sha256:5ec55dab09be3427c795ef62d3cd58de27f8b26b291b679c713df843aa09e136
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.5
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-07-04T04:47:13Z'
+    ended_at: '2026-07-04T04:48:45Z'
+    detected_429: false
+    stderr_tail_200: '-resolver-fixture.py`. Frozen-file check `git diff --name-only
+      -- scripts/_lib/route_trust.py manifest/route-profile.schema.yaml manifest/run-state.schema.yaml`
+      produced no output.
+
+      tokens used
+
+      74,690'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_transcript_promoted
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  raw_transcript_sha256: sha256:5ec55dab09be3427c795ef62d3cd58de27f8b26b291b679c713df843aa09e136
+  promoted_artifact_sha256: sha256:5ec55dab09be3427c795ef62d3cd58de27f8b26b291b679c713df843aa09e136
+  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at <expected-artifact>'
+  intent_model_restrictions:
+    family: codex
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - v2-wave3-RP3-D.2-codex-adversarial.r1.c20260704T043144Z.7538.852c92a05bd736f70b980da3ef535ea7
