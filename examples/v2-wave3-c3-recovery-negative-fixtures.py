@@ -25,8 +25,17 @@ ASSERTS.
   #6 writer-side spine-rule    -> a matrix-legal fallback_selected /
                                   retry_scheduled written WITHOUT dispatch_id for
                                   a chain-participating event is rejected/flagged
-                                  by the writer-side check, never silently
+                                  by the writer-side check, AND is now REJECTED by
+                                  the GATED public append_event (wired into the
+                                  producer path — codex B1-1), never silently
                                   admitted.
+  #7 structural-corruption      -> the four D2-1 (codex D.2 cat-2) corruption
+     classes (D2-1)                classes — broken-event-fk, broken-resolution-fk,
+                                  post-terminal-append, terminal-over-unstarted-
+                                  attempt — ALL classify terminal-unrecoverable +
+                                  posture FAIL exit 1, permanently fail-closed
+                                  (S1 §4.1.1 corruption / internal-inconsistency
+                                  arm), independent of the review-board repro.
 
 Fake creds in fixtures are NON-secret-shaped (no real provider prefixes).
 """
@@ -373,33 +382,221 @@ def fixture6_spine_rule(failures):
         "non-chain event (run_created) is not spine-checked (frozen matrix "
         "governs it)", failures)
 
-    # End-to-end: the spine-less event, if admitted, would vanish from the
-    # dispatch-filtered chain — prove that (motivating the writer-side rule).
+    # WIRED into the producer path (codex B1-1 / D.2 cat-3): the GATED public
+    # writer append_event now REJECTS a spine-less chain event, not merely the
+    # standalone helper. A direct writer can no longer admit one via the public
+    # API.
+    path = tempfile.mktemp(suffix=".c3spine.sqlite3")
+    try:
+        with RunStateStore(path) as s:
+            s.init_run("run.sp", "2026-07-03T00:00:00Z")
+            s.add_dispatch("d.sp", "run.sp", "2026-07-03T00:00:00Z")
+            s.add_attempt("a.sp", "d.sp", "run.sp", "2026-07-03T00:00:00Z")
+            real = _base_resolution("run.sp", "d.sp", "a.sp", "rr.sp")
+            sha = s.put_route_resolution(real)
+            s.append_event({"run_id": "run.sp", "sequence": 0,
+                            "event_type": "run_created",
+                            "occurred_at": "2026-07-03T00:00:00Z"})
+            s.append_event({"run_id": "run.sp", "sequence": 1,
+                            "event_type": "dispatch_created",
+                            "dispatch_id": "d.sp",
+                            "occurred_at": "2026-07-03T00:00:00Z"},
+                           expected_prior_sequence=0)
+            # The GATED public writer now rejects a matrix-legal but spine-less
+            # fallback_selected (B1-1 wiring proof): a direct caller of the
+            # public API cannot admit one.
+            _check(_raises(lambda: s.append_event(
+                {"run_id": "run.sp", "sequence": 2,
+                 "event_type": "fallback_selected",
+                 "occurred_at": "2026-07-03T00:00:00Z"},
+                expected_prior_sequence=1), SpineRuleViolation),
+                "gated append_event REJECTS a spine-less fallback_selected "
+                "(writer-side spine rule WIRED into the producer path, B1-1)",
+                failures)
+            # The rejected append persisted NOTHING (append is atomic / gated
+            # before any DB write): the ledger head is still sequence 1.
+            seqs = [e["sequence"] for e in s.events("run.sp")]
+            _check(seqs == [0, 1],
+                   "the rejected spine-less append committed no row (ledger "
+                   "head unchanged at sequence 1)", failures)
+
+        # End-to-end motivation: the frozen MATRIX still permits a spine-less
+        # chain event, so if one ever reached the ledger (e.g. an external raw
+        # write bypassing the engine) it WOULD vanish from the dispatch-filtered
+        # chain — which is exactly why the writer-side rule is mandatory. We
+        # inject it via a SEPARATE raw connection (the store exposes no reachable
+        # connection), through the frozen matrix + CAS trigger, to prove the
+        # drop and that the matrix alone does not catch it.
+        raw = sqlite3.connect(path)
+        raw.execute("PRAGMA foreign_keys = ON;")
+        # sequence 2 is the head (CAS trigger requires it) and the frozen matrix
+        # has no required-field arm for fallback_selected, so this raw insert is
+        # admitted at the DB layer (dispatch_id NULL) — only the engine's wired
+        # spine rule would have caught it.
+        raw.execute(
+            "INSERT INTO run_event_log (run_id, sequence, event_type, "
+            "occurred_at) VALUES ('run.sp', 2, 'fallback_selected', "
+            "'2026-07-03T00:00:00Z')")
+        raw.commit()
+        raw.close()
+        with RunStateStore(path) as s:
+            result = retrieve_chain(s, sha)
+            chain_types = [c["event_type"] for c in result.chain]
+            _check("fallback_selected" not in chain_types,
+                   "a spine-less fallback_selected (frozen-matrix-legal) DOES "
+                   "vanish from the dispatch-filtered chain (why the writer-side "
+                   "rule is mandatory)", failures)
+    finally:
+        if os.path.exists(path):
+            os.remove(path)
+
+
+# ==========================================================================
+# #7 — structural-corruption classes (D2-1 / codex D.2 cat-2): four classes
+#      that formerly UNDER-classified as recoverable-*/clean-terminal now all
+#      classify terminal-unrecoverable + posture FAIL, PERMANENTLY fail-closed
+#      (independent of the review-board repro script). S1 §4.1.1 corruption arm.
+# ==========================================================================
+def _raw_ddl_store(path):
+    """Open a raw sqlite3 connection over the frozen DDL (no runtime triggers)
+    so a corrupt/tampered committed store can be built that the live gated
+    engine would never admit. Caller closes + reopens via RunStateStore."""
+    raw = sqlite3.connect(path)
+    raw.executescript(DDL_PATH.read_text(encoding="utf-8"))
+    raw.commit()
+    return raw
+
+
+def _assert_corrupt(label, path, run_id, failures):
+    """Reopen a raw-built store via RunStateStore and assert the run classifies
+    terminal-unrecoverable AND the verifier posture is FAIL / exit 1."""
+    with RunStateStore(path) as s:
+        _check(classify_run(s, run_id) == TERMINAL_UNRECOVERABLE,
+               f"{label}: classifies terminal-unrecoverable "
+               f"(structural corruption, never silently recovered)", failures)
+        r = assess_store(s)
+        _check(r.posture == POSTURE_FAIL and r.exit_code == 1,
+               f"{label}: verifier posture FAIL exit 1 (corrupt => FAIL, "
+               f"never silent-green)", failures)
+
+
+def fixture7_structural_corruption_classes(failures):
+    print("--- #7 structural-corruption classes -> terminal-unrecoverable / "
+          "FAIL (D2-1) ---")
+
+    # (a) broken-event-fk: an event carries dispatch_id/attempt_id whose parent
+    #     rows do NOT exist (FK spine break on run_event_log -> dispatches /
+    #     attempts). Injected with FKs OFF on a raw connection.
+    path = tempfile.mktemp(suffix=".c7-broken-event-fk.sqlite3")
+    try:
+        raw = _raw_ddl_store(path)
+        raw.execute("PRAGMA foreign_keys = OFF")
+        raw.execute(
+            "INSERT INTO runs (run_id, schema_version, initialized_at, "
+            "next_sequence) VALUES ('run.brokenevfk', 1, "
+            "'2026-07-03T00:00:00Z', 1)")
+        raw.execute(
+            "INSERT INTO run_event_log (run_id, sequence, event_type, "
+            "occurred_at, dispatch_id, attempt_id) VALUES ('run.brokenevfk', 0, "
+            "'attempt_started', '2026-07-03T00:00:00Z', 'd.nope', 'a.nope')")
+        raw.commit()
+        raw.close()
+        _assert_corrupt("broken-event-fk", path, "run.brokenevfk", failures)
+    finally:
+        if os.path.exists(path):
+            os.remove(path)
+
+    # (b) broken-resolution-fk: a route_resolutions row references a
+    #     (run, dispatch, attempt) with no parent attempts row (FK spine break
+    #     on route_resolutions -> attempts).
+    path = tempfile.mktemp(suffix=".c7-broken-res-fk.sqlite3")
+    try:
+        raw = _raw_ddl_store(path)
+        raw.execute("PRAGMA foreign_keys = OFF")
+        raw.execute(
+            "INSERT INTO runs (run_id, schema_version, initialized_at, "
+            "next_sequence) VALUES ('run.brokenresfk', 1, "
+            "'2026-07-03T00:00:00Z', 1)")
+        res = _base_resolution("run.brokenresfk", "d.nope", "a.nope",
+                               "rr.brokenresfk")
+        exec_policy_text = (
+            '{"network_access":"none","sandbox_policy":"local-sandbox",'
+            '"secret_path_access":"env-refs-only","shell_permissions":"none",'
+            '"workspace_access":"read-only"}')
+        raw.execute(
+            "INSERT INTO route_resolutions (route_resolution_sha256, "
+            "route_resolution_id, run_id, dispatch_id, attempt_id, plan_digest, "
+            "policy_digest, catalog_snapshot_hash, resolver_version, "
+            "requested_model_id, selected_catalog_model_id, "
+            "provider_returned_model_id, execution_policy) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (res["route_resolution_sha256"], res["route_resolution_id"],
+             res["run_id"], res["dispatch_id"], res["attempt_id"],
+             res["plan_digest"], res["policy_digest"],
+             res["catalog_snapshot_hash"], res["resolver_version"],
+             res["requested_model_id"], res["selected_catalog_model_id"],
+             res["provider_returned_model_id"], exec_policy_text))
+        raw.execute(
+            "INSERT INTO run_event_log (run_id, sequence, event_type, "
+            "occurred_at) VALUES ('run.brokenresfk', 0, 'run_created', "
+            "'2026-07-03T00:00:00Z')")
+        raw.commit()
+        raw.close()
+        _assert_corrupt("broken-resolution-fk", path, "run.brokenresfk",
+                        failures)
+    finally:
+        if os.path.exists(path):
+            os.remove(path)
+
+    # (c) post-terminal-append: an event committed AFTER the run-terminal event
+    #     (run_created, run_completed, then paused). The LAST event is NOT
+    #     run-terminal -> corrupt (history appended over a done run). Built via
+    #     the GATED engine (all three appends are individually matrix/CAS legal).
     with RunStateStore(":memory:") as s:
-        s.init_run("run.sp", "2026-07-03T00:00:00Z")
-        s.add_dispatch("d.sp", "run.sp", "2026-07-03T00:00:00Z")
-        s.add_attempt("a.sp", "d.sp", "run.sp", "2026-07-03T00:00:00Z")
-        real = _base_resolution("run.sp", "d.sp", "a.sp", "rr.sp")
-        sha = s.put_route_resolution(real)
-        s.append_event({"run_id": "run.sp", "sequence": 0,
+        s.init_run("run.postterm", "2026-07-03T00:00:00Z")
+        s.append_event({"run_id": "run.postterm", "sequence": 0,
                         "event_type": "run_created",
                         "occurred_at": "2026-07-03T00:00:00Z"})
-        s.append_event({"run_id": "run.sp", "sequence": 1,
-                        "event_type": "dispatch_created", "dispatch_id": "d.sp",
+        s.append_event({"run_id": "run.postterm", "sequence": 1,
+                        "event_type": "run_completed",
                         "occurred_at": "2026-07-03T00:00:00Z"},
                        expected_prior_sequence=0)
-        # A matrix-legal fallback_selected WITHOUT dispatch_id (the writer-side
-        # check would have rejected it; here we show the store's frozen matrix
-        # permits it, and that it then vanishes from the dispatch-filtered chain).
-        s.append_event({"run_id": "run.sp", "sequence": 2,
-                        "event_type": "fallback_selected",
-                        "occurred_at": "2026-07-03T00:00:00Z"},
+        s.append_event({"run_id": "run.postterm", "sequence": 2,
+                        "event_type": "paused",
+                        "occurred_at": "2026-07-03T00:00:01Z"},
                        expected_prior_sequence=1)
-        result = retrieve_chain(s, sha)
-        chain_types = [c["event_type"] for c in result.chain]
-        _check("fallback_selected" not in chain_types,
-               "a spine-less fallback_selected DOES vanish from the "
-               "dispatch-filtered chain (why the writer-side rule is mandatory)",
+        _check(classify_run(s, "run.postterm") == TERMINAL_UNRECOVERABLE,
+               "post-terminal-append: a non-terminal event AFTER a run-terminal "
+               "event is corrupt (last event must be run-terminal for "
+               "clean-terminal) -> terminal-unrecoverable", failures)
+        r = assess_store(s)
+        _check(r.posture == POSTURE_FAIL and r.exit_code == 1,
+               "post-terminal-append: verifier posture FAIL exit 1", failures)
+
+    # (d) terminal-over-unstarted-attempt: a run-terminal event over an attempts
+    #     ROW that has NO attempt-scoped terminal event at all (the run claims
+    #     done while an attempt it owns is still non-terminal in the ledger).
+    #     Built via the GATED engine (add_attempt then run_created/run_completed).
+    with RunStateStore(":memory:") as s:
+        s.init_run("run.termover", "2026-07-03T00:00:00Z")
+        s.add_dispatch("d.termover", "run.termover", "2026-07-03T00:00:00Z")
+        s.add_attempt("a.termover", "d.termover", "run.termover",
+                      "2026-07-03T00:00:00Z")
+        s.append_event({"run_id": "run.termover", "sequence": 0,
+                        "event_type": "run_created",
+                        "occurred_at": "2026-07-03T00:00:00Z"})
+        s.append_event({"run_id": "run.termover", "sequence": 1,
+                        "event_type": "run_completed",
+                        "occurred_at": "2026-07-03T00:00:00Z"},
+                       expected_prior_sequence=0)
+        _check(classify_run(s, "run.termover") == TERMINAL_UNRECOVERABLE,
+               "terminal-over-unstarted-attempt: run-terminal event over a "
+               "committed attempts row with no attempt-scoped terminal event "
+               "-> terminal-unrecoverable (internal-inconsistency arm, §4.1.1)",
+               failures)
+        r = assess_store(s)
+        _check(r.posture == POSTURE_FAIL and r.exit_code == 1,
+               "terminal-over-unstarted-attempt: verifier posture FAIL exit 1",
                failures)
 
 
@@ -412,13 +609,14 @@ def main():
     fixture4_dangling_hash(failures)
     fixture5_tamper_invariant(failures)
     fixture6_spine_rule(failures)
+    fixture7_structural_corruption_classes(failures)
     if failures:
         print("v2-wave3-c3-recovery-negative-fixtures: FAIL")
         for f in failures:
             print(f"  - {f}")
         return 1
-    print("v2-wave3-c3-recovery-negative-fixtures: OK (all 6 §6 guards "
-          "fail-closed)")
+    print("v2-wave3-c3-recovery-negative-fixtures: OK (all 6 §6 guards + the "
+          "4 D2-1 structural-corruption classes fail-closed)")
     return 0
 
 

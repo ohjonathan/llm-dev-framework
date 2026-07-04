@@ -56,6 +56,18 @@ import unicodedata
 # functions and call them; we never modify route_redaction.
 from route_redaction import scan_text_for_secrets, validate_structured_redaction
 
+# V2-C3 (S1 §4.4) — the writer-side dispatch-chain spine rule. The rule (a
+# chain-participating retry_scheduled / fallback_selected MUST carry
+# dispatch_id + attempt_id) lives in the C3 retrieval module as the single
+# source of truth; the producer write path (append_event) WIRES it so a
+# spine-less chain event is rejected at the gate, not merely by a standalone
+# helper a direct writer could skip (codex B1-1 / D.2 cat-3). This is a
+# strictly NARROWER writer rule over the frozen matrix — no schema column, no
+# event type, nothing loosened; the frozen contract is byte-unchanged. The
+# import is safe from circular import: run_state_retrieval has NO top-level
+# imports (the store is passed to it as a parameter), so it never imports back.
+from run_state_retrieval import check_chain_event_spine, SpineRuleViolation
+
 
 # --------------------------------------------------------------------------
 # Locations of the frozen contract artifacts (resolved relative to this file:
@@ -795,6 +807,19 @@ class RunStateStore:
                     "run_event.operator_decision")
 
             _validate_event_matrix(event)
+
+            # V2-C3 (S1 §4.4) writer-side dispatch-chain spine rule — WIRED into
+            # the producer path (codex B1-1 / D.2 cat-3). A chain-participating
+            # retry_scheduled / fallback_selected that omits dispatch_id (and/or
+            # attempt_id) is matrix-legal (the frozen matrix has no required-field
+            # arm for these two) yet would silently VANISH from the dispatch-
+            # filtered retrieval chain. Rejecting it here — at the gated public
+            # writer, not only via the standalone helper — closes the "a direct
+            # writer could admit a spine-less chain event" gap. Non-chain event
+            # types pass through untouched (check is a no-op for them). This adds
+            # no schema column and loosens nothing; SpineRuleViolation is a
+            # RunStateError-adjacent hard rejection, fail-closed.
+            check_chain_event_spine(event)
 
             # Gate 3 — scan operator_decision blob before persist.
             if event.get("operator_decision") is not None:

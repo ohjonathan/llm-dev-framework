@@ -133,13 +133,23 @@ def _structural_break(events):
     return None
 
 
-def classify_events(events, next_sequence=None):
+def classify_events(events, next_sequence=None, committed_attempt_keys=None):
     """Classify ONE run from its sequence-ordered committed events (the
     `events(run_id)` shape) into a recovery state (S1 §4.1.1).
 
     `next_sequence`, when provided, is the run's `runs.next_sequence` cursor;
     the classifier asserts `next_sequence == len(events)` (the CAS recovery
     anchor — a mismatch is corruption). Read-only; deterministic.
+
+    `committed_attempt_keys`, when provided, is the set of (dispatch_id,
+    attempt_id) tuples for EVERY committed `attempts` row under this run (read
+    by `classify_run` from the store). The §4.1.1 internal-inconsistency arm is
+    evaluated over the UNION of attempts named by attempt-scoped events AND
+    committed attempts rows: a run-terminal event present over ANY attempt the
+    run owns that has no attempt-scoped terminal event is
+    `terminal-unrecoverable` — even when that attempt has no events at all
+    (D2-1 / codex D.2 cat-2: `terminal-over-unstarted-attempt`). When None, the
+    classifier falls back to the attempts named by events only.
     """
     # --- structural-corruption arm (fail-closed toward more terminal) -------
     reason = _structural_break(events)
@@ -149,9 +159,24 @@ def classify_events(events, next_sequence=None):
         return TERMINAL_UNRECOVERABLE
 
     # --- terminality signals read FROM THE EVENT LEDGER (never from a row) ---
-    has_run_terminal = any(
-        ev.get("event_type") in _RUN_TERMINAL_EVENTS and not _is_attempt_scoped(ev)
-        for ev in events)
+    # A run-terminal event is a run-scoped (NOT attempt-scoped) run_completed /
+    # run_aborted / cancelled (S1 §4.1.1). CLEAN-TERMINAL requires the LAST
+    # event to be run-terminal (spec: "Last event is a run-terminal event");
+    # ANY event committed AFTER a run-terminal event is corruption — the run
+    # claimed done, then more history was appended over it (D2-1 / codex D.2
+    # cat-2/"post-terminal-append"). We fail this closed to terminal-
+    # unrecoverable rather than treating a mere presence-of-terminal as done.
+    run_terminal_index = None
+    for i, ev in enumerate(events):
+        if (ev.get("event_type") in _RUN_TERMINAL_EVENTS
+                and not _is_attempt_scoped(ev)):
+            run_terminal_index = i
+            break
+    has_run_terminal = run_terminal_index is not None
+    if has_run_terminal and run_terminal_index != len(events) - 1:
+        # A non-terminal event exists AFTER the run-terminal event: the run is
+        # internally inconsistent / corrupt (history appended past done).
+        return TERMINAL_UNRECOVERABLE
 
     # Per-attempt terminality: an attempt is terminal iff SOME attempt-scoped
     # terminal event names it. Track the started attempts and which reached a
@@ -170,13 +195,29 @@ def classify_events(events, next_sequence=None):
             # A terminal event also implies the attempt existed.
             started.add(key)
 
+    # Attempts non-terminal PER THE EVENT LEDGER (those with a start/route event
+    # but no attempt-scoped terminal event). This drives the no-run-terminal
+    # arm — unchanged so the mid-cancel / recoverable-open cases do not regress.
     non_terminal_attempts = started - terminal
 
     # --- classification (mutually exclusive, total over a valid store) ------
     if has_run_terminal:
-        if non_terminal_attempts:
-            # Enumerated internal-inconsistency arm: run claims done while an
-            # attempt it owns is still non-terminal in the ledger.
+        # §4.1.1 internal-inconsistency arm (narrow): a run-terminal event is
+        # present, so EVERY attempt the run OWNS must be attempt-terminal in the
+        # ledger. "Owns" is the UNION of attempts named by attempt-scoped events
+        # AND every committed `attempts` row (an attempt row can exist with NO
+        # events at all — the terminal-over-unstarted-attempt corruption, D2-1).
+        # Terminality is read from the ledger (an attempt-scoped terminal
+        # EVENT), never from attempts.terminal_status (S1 §4.1 terminality
+        # model). This union is applied ONLY under has_run_terminal: with no
+        # run-terminal event, an attempts-table row that never started is "none
+        # started since the last dispatch" = recoverable-open, not interrupted.
+        owned = set(started)
+        if committed_attempt_keys is not None:
+            owned |= set(committed_attempt_keys)
+        if owned - terminal:
+            # Run claims done while an attempt it owns is still non-terminal in
+            # the ledger (incl. an attempts-table row with no terminal event).
             return TERMINAL_UNRECOVERABLE
         return CLEAN_TERMINAL
 
@@ -197,18 +238,74 @@ def _fk_spine_break(store):
     live INSERT cannot create a dangling FK; this backstop catches a store
     opened around externally-tampered rows (defense-in-depth for the
     terminal-unrecoverable corruption arm).
+
+    COMPLETE FK-SPINE COVERAGE (D2-1 / codex D.2 cat-2). Every FK the frozen DDL
+    declares is checked, mirroring `manifest/run-state.ddl.sql` EXACTLY (composite
+    keys included). A child column that is NULL does not participate in its FK
+    (SQLite MATCH SIMPLE / SQL FK semantics), so each check is NULL-guarded: only
+    a NON-NULL child spine that resolves to no parent row is a break. Prior
+    coverage missed:
+      * run_event_log -> dispatches / attempts / route_resolutions (the
+        `broken-event-fk` repro: an event carrying dispatch_id/attempt_id whose
+        parent rows do not exist classified recoverable-* instead of corrupt);
+      * route_resolutions -> attempts (the `broken-resolution-fk` repro).
+    The frozen DDL FK edges (run-state.ddl.sql):
+      dispatches(run_id) -> runs
+      attempts(run_id, dispatch_id) -> dispatches
+      route_resolutions(run_id, dispatch_id, attempt_id) -> attempts
+      run_event_log(run_id) -> runs
+      run_event_log(run_id, dispatch_id) -> dispatches
+      run_event_log(run_id, dispatch_id, attempt_id) -> attempts
+      run_event_log(run_id, dispatch_id, attempt_id, route_resolution_id)
+                                                       -> route_resolutions
     """
     checks = (
-        ("run_event_log referencing an unknown run",
-         "SELECT count(*) c FROM run_event_log e "
-         "LEFT JOIN runs r ON e.run_id = r.run_id WHERE r.run_id IS NULL"),
-        ("attempt referencing an unknown dispatch",
-         "SELECT count(*) c FROM attempts a "
-         "LEFT JOIN dispatches d ON a.dispatch_id = d.dispatch_id "
-         "WHERE d.dispatch_id IS NULL"),
+        # dispatches(run_id) -> runs
         ("dispatch referencing an unknown run",
          "SELECT count(*) c FROM dispatches d "
-         "LEFT JOIN runs r ON d.run_id = r.run_id WHERE r.run_id IS NULL"),
+         "LEFT JOIN runs r ON d.run_id = r.run_id "
+         "WHERE d.run_id IS NOT NULL AND r.run_id IS NULL"),
+        # attempts(run_id, dispatch_id) -> dispatches (composite)
+        ("attempt referencing an unknown (run, dispatch)",
+         "SELECT count(*) c FROM attempts a "
+         "LEFT JOIN dispatches d "
+         "ON a.run_id = d.run_id AND a.dispatch_id = d.dispatch_id "
+         "WHERE a.dispatch_id IS NOT NULL AND d.dispatch_id IS NULL"),
+        # route_resolutions(run_id, dispatch_id, attempt_id) -> attempts
+        ("route_resolution referencing an unknown (run, dispatch, attempt)",
+         "SELECT count(*) c FROM route_resolutions rr "
+         "LEFT JOIN attempts a "
+         "ON rr.run_id = a.run_id AND rr.dispatch_id = a.dispatch_id "
+         "AND rr.attempt_id = a.attempt_id "
+         "WHERE rr.attempt_id IS NOT NULL AND a.attempt_id IS NULL"),
+        # run_event_log(run_id) -> runs
+        ("run_event_log referencing an unknown run",
+         "SELECT count(*) c FROM run_event_log e "
+         "LEFT JOIN runs r ON e.run_id = r.run_id "
+         "WHERE e.run_id IS NOT NULL AND r.run_id IS NULL"),
+        # run_event_log(run_id, dispatch_id) -> dispatches
+        ("run_event_log event referencing an unknown (run, dispatch)",
+         "SELECT count(*) c FROM run_event_log e "
+         "LEFT JOIN dispatches d "
+         "ON e.run_id = d.run_id AND e.dispatch_id = d.dispatch_id "
+         "WHERE e.dispatch_id IS NOT NULL AND d.dispatch_id IS NULL"),
+        # run_event_log(run_id, dispatch_id, attempt_id) -> attempts
+        ("run_event_log event referencing an unknown (run, dispatch, attempt)",
+         "SELECT count(*) c FROM run_event_log e "
+         "LEFT JOIN attempts a "
+         "ON e.run_id = a.run_id AND e.dispatch_id = a.dispatch_id "
+         "AND e.attempt_id = a.attempt_id "
+         "WHERE e.attempt_id IS NOT NULL AND a.attempt_id IS NULL"),
+        # run_event_log(run_id, dispatch_id, attempt_id, route_resolution_id)
+        #   -> route_resolutions
+        ("run_event_log event referencing an unknown route_resolution",
+         "SELECT count(*) c FROM run_event_log e "
+         "LEFT JOIN route_resolutions rr "
+         "ON e.run_id = rr.run_id AND e.dispatch_id = rr.dispatch_id "
+         "AND e.attempt_id = rr.attempt_id "
+         "AND e.route_resolution_id = rr.route_resolution_id "
+         "WHERE e.route_resolution_id IS NOT NULL "
+         "AND rr.route_resolution_id IS NULL"),
     )
     for label, sql in checks:
         rows = store.read_only_query(sql)
@@ -217,20 +314,55 @@ def _fk_spine_break(store):
     return None
 
 
-def classify_run(store, run_id):
+_UNSET = object()
+
+
+def classify_run(store, run_id, _fk_break=_UNSET):
     """Classify one run in a live store by run_id (read-only). Reads the run's
-    events + next_sequence cursor through the store's public read surface."""
+    events + next_sequence cursor + committed attempt rows through the store's
+    public read surface.
+
+    The FK-spine check (`_fk_spine_break`) is evaluated store-wide here so a
+    per-run classification also fails closed on a broken FK spine anywhere in
+    the store (D2-1: the `broken-event-fk` / `broken-resolution-fk` repros open
+    a single-run store; `classify_run` is what the repro + posture call). A
+    store-wide spine break forces this run to terminal-unrecoverable.
+
+    `_fk_break` is an INTERNAL fast-path: `classify_store` computes the store-
+    wide FK-spine result ONCE and threads it in so a multi-run store does not
+    re-run the (store-wide) FK checks per run. A direct caller omits it and the
+    check runs here.
+    """
     try:
+        fk_break = (_fk_spine_break(store) if _fk_break is _UNSET
+                    else _fk_break)
         events = store.events(run_id)
         rows = store.read_only_query(
             "SELECT next_sequence FROM runs WHERE run_id = ?", (run_id,))
+        # Every committed attempts row under this run (the terminal-over-
+        # unstarted-attempt corruption needs the attempts TABLE, not just the
+        # attempts named by events). Keyed by the (dispatch_id, attempt_id)
+        # tuple the event-ledger terminality check also keys on.
+        attempt_rows = store.read_only_query(
+            "SELECT dispatch_id, attempt_id FROM attempts WHERE run_id = ?",
+            (run_id,))
     except Exception as e:  # noqa: BLE001 — surface as EH-8 classifier error.
         raise RecoveryClassificationError(
             f"could not read run {run_id!r} from store: {e}") from e
     if not rows:
         raise RecoveryClassificationError(
             f"unknown run_id {run_id!r} (no committed runs row)")
-    return classify_events(events, next_sequence=rows[0]["next_sequence"])
+    if fk_break is not None:
+        # A broken FK spine anywhere in the store is structural corruption: the
+        # store cannot be trusted, so every run classifies terminal-unrecoverable
+        # (S1 §4.1.1 corruption arm).
+        return TERMINAL_UNRECOVERABLE
+    committed_attempt_keys = {
+        (r["dispatch_id"], r["attempt_id"]) for r in attempt_rows}
+    return classify_events(
+        events,
+        next_sequence=rows[0]["next_sequence"],
+        committed_attempt_keys=committed_attempt_keys)
 
 
 def classify_store(store):
@@ -247,5 +379,7 @@ def classify_store(store):
         if fk_break is not None:
             result[run_id] = TERMINAL_UNRECOVERABLE
         else:
-            result[run_id] = classify_run(store, run_id)
+            # Thread the (None) FK result so classify_run does not re-run the
+            # store-wide FK checks per run.
+            result[run_id] = classify_run(store, run_id, _fk_break=fk_break)
     return result
