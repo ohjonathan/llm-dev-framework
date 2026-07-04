@@ -275,15 +275,29 @@ merge_decision: <awaiting-user-authorization>
 The per-wave Orchestrator does NOT action these; they are recorded here so the Meta cycle and the
 user can resolve them alongside Wave 3.
 
-- **Adopter-registry governance decision (OPEN — user ruling needed before the shared-scanner
-  at-rest-exemption pattern is reused).** The Wave-2 G1 fix hard-pinned 9 *framework-repo* paths in a
-  closed-set at-rest exemption registry; there is no path for a downstream **adopter** to grandfather
-  their own historical receipts under the same doctrine. Options: **(a) per-repo exemption registry**
-  (each adopter repo ships its own hash-pinned `redaction-at-rest-exemptions.yaml`, consulted only by
-  the committed-artifact re-scan — mirrors the framework pattern, gives adopters a real path);
-  **(b) documented convention only** (no per-repo mechanism; adopters re-scan+fix or take a documented
-  waiver — lighter, less tooling); **(c) defer** (Wave 3 does not reuse the pattern; revisit when an
-  adopter needs it). See `[[hardening-shared-scanner-ungrandfathers-receipts]]`.
+- **Adopter-registry governance decision — RULED (user-decided 2026-07-03 via meta escalation;
+  revisable by a later board per the addendum amendment convention).** The at-rest exemption
+  doctrine **generalizes per-repo, with the closed-set pin made MANDATORY**:
+  1. Any repo — framework or downstream adopter — MAY own its own root-scoped
+     `manifest/redaction-at-rest-exemptions.yaml`. In vendored/`--adopter-root` mode the adopter
+     root's registry governs; **#153's `verify-lifecycle` hook MUST use the SAME root-resolution
+     semantics as `verify-family-dispatch`'s** — one registry governs both arbiters per repo.
+  2. The non-negotiables carry over verbatim to adopter registries: **AT-REST-ONLY** (never at
+     capture time, never the cache/run-state persist path), one entry per file, exact
+     `(path, sha256)` pinning, **void-on-edit**, a human-readable reason per entry.
+  3. **MANDATORY new element:** a non-empty registry REQUIRES a repo-local **closed-set drift-pin
+     fixture** in that repo's verification chain (exact entry set + count; fails on any
+     add/remove/hash-change — the **EH-6** discipline). The framework's 9-entry
+     `v2-wave2-rp4-at-rest-registry-closed-set-fixture` is the exemplar and becomes the shipped
+     template. An unpinned registry is the confirmed abuse vector (silent pre-exemption of a future
+     secret-bearing receipt); the pin is what makes the pattern fail-closed, so it is not optional.
+  4. **Enforcement:** the framework verifier that consults a registry SHOULD flag a non-empty
+     registry lacking a detectable closed-set pin. WARN vs FAIL is a #153-board design detail —
+     fail-closed posture preferred; decide with rationale at the board.
+  5. **Implementation home:** alongside **#153** (the `verify-lifecycle` exemption hook) — ONE design
+     pass owns the hook, the root-resolution semantics, the adopter-guide doctrine docs, and the
+     fixture template. Not a separate slice. Recorded to the #153 charter (implementation tracker).
+  See `[[hardening-shared-scanner-ungrandfathers-receipts]]`.
 - **Follow-up register (not Wave-3 build scope):** **#149** (era-gate R30-B directory-sweep backlog,
   standalone slice per §11); **#150** (I91 multi-line shell-string / JS-template-literal tokenization
   residual — `wt-i91-parser` verifier-behavior slice); **#153** (the G1 at-rest exemption is hooked

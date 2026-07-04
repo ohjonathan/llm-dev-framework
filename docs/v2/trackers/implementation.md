@@ -386,6 +386,39 @@ operator-local **neuralwatt live-probe** (`local-cli-error`; needs a fresh
   The earlier red was an **unreproduced single-environment observation** (three
   sessions were dispatching concurrently at the time), not an attributable leg.
 
+## #153 charter — verify-lifecycle at-rest exemption hook + adopter-registry doctrine
+
+Follow-up to Wave-2 G1 (GitHub issue #153, OPEN). The Wave-2 fix hooked the hash-pinned at-rest
+exemption into `verify-family-dispatch`'s committed-artifact re-scan but NOT into
+`verify-lifecycle --mode strict-p3`'s re-scan sites, so the historical wave1-RP4 receipts still
+fail through the lifecycle path (~62 route-redaction violations); grandfathering is incomplete on
+the lifecycle path. **Not a Wave-3 build slice** — its own era-gated slice.
+
+**Adopter-registry governance ruling (user-decided 2026-07-03 via meta escalation; revisable by a
+later board per the addendum amendment convention).** The at-rest exemption doctrine **generalizes
+per-repo, with the closed-set pin made MANDATORY** — #153 owns implementing it in one design pass:
+
+1. **Per-repo ownership.** Any repo — framework or downstream adopter — MAY own its own root-scoped
+   `manifest/redaction-at-rest-exemptions.yaml`. In vendored/`--adopter-root` mode the adopter
+   root's registry governs. **#153's `verify-lifecycle` hook MUST adopt the SAME root-resolution
+   semantics as `verify-family-dispatch`'s** — one registry governs both arbiters per repo.
+2. **Non-negotiables (verbatim to adopter registries):** AT-REST-ONLY (never at capture time, never
+   the cache/run-state persist path), one entry per file, exact `(path, sha256)` pinning,
+   void-on-edit, a human-readable reason per entry.
+3. **Mandatory closed-set pin.** A non-empty registry REQUIRES a repo-local closed-set drift-pin
+   fixture in that repo's verification chain (exact entry set + count; fails on any
+   add/remove/hash-change — the **EH-6** discipline). The framework's 9-entry
+   `v2-wave2-rp4-at-rest-registry-closed-set-fixture` is the exemplar and becomes the shipped
+   template. An unpinned registry is the confirmed abuse vector (silent pre-exemption of a future
+   secret-bearing receipt) — the pin is what makes it fail-closed, so it is not optional.
+4. **Enforcement:** the framework verifier that consults a registry SHOULD flag a non-empty registry
+   lacking a detectable closed-set pin. WARN vs FAIL is decided at the #153 board with rationale
+   (fail-closed posture preferred).
+5. **Home:** one #153 design pass owns the `verify-lifecycle` hook, the root-resolution semantics,
+   the adopter-guide doctrine docs, and the fixture template — not a separate slice. Cross-ref
+   `docs/v2/orchestrator-prompts/wave-3-resolver-state.md` (Meta-cycle carry-forward) and the EH-6
+   row (`docs/trackers/engineering-health.md`).
+
 ## Deferred-spec register (S1–S5)
 
 Pre-registered per `docs/v2/v2-addendum-1-post-wave-1.md` §8. Each spec must
