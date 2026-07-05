@@ -5,6 +5,7 @@ status: active
 depends_on:
   - v2-master-proposal
   - v2-artifact-library-proposal
+  - v2-goal-mode-integration-proposal
   - v2-loop-engineering-control-plane-proposal
   - v2-implementation-tracker
   - v2-execution-plan
@@ -46,6 +47,10 @@ logs.
   `V2-I95`, a non-gating adapter/user-surface slice for reusable artifact
   accelerators such as PR descriptions, review comments, issue intake, and
   changelog entries.
+- [Goal-Mode Integration proposal](goal-mode-integration-proposal.md) —
+  registers `V2-I96`, a non-gating adapter/user-surface slice for generated
+  goal cards that a human orchestrator can paste into Codex, Claude Code, AGY,
+  or another goal-capable runtime without changing lifecycle evidence.
 - [Loop engineering control plane RFC](loop-engineering-control-plane-proposal.md) — the V2
   backlog RFC that frames the loop-control plane as an executable FSM runtime:
   guard registry, controller decisions, execution ledger, certification
