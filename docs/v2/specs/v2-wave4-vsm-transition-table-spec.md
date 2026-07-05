@@ -184,9 +184,9 @@ re-entry path.
 | G14 `replacement_attempt_minted` | `attempt_started` after `retry_scheduled` or `fallback_selected` creates a NEW `attempt_id` and a NEW immutable `route_resolution_id`. |
 | G15 `pause_requested` | `paused` records a halt, operator wait, or other non-terminal pause with a Template-00 halt class or compatible rationale. |
 | G16 `resume_to_recorded_target` | `resumed` names a stored non-terminal pause target: `created`, `ready`, `running`, `waiting_on_gate`, `waiting_on_dispatch`, or `retry_scheduled`. |
-| G17 `run_scoped_cancel` | `cancelled` is run-scoped; it is a run-terminal event. |
+| G17 `run_scoped_cancel` | `cancelled` is run-scoped, is a run-terminal event, and closes the run only when there is no still-open attempt. A run-scoped cancel over a still-open attempt is not a valid VSM transition and S1 classifies that history as `terminal-unrecoverable`. |
 | G18 `attempt_scoped_cancel` | `cancelled` is attempt-scoped; it is terminal only for that attempt and does not make the run terminal. |
-| G19 `run_completion` | `run_completed` closes Phase E with no open attempts. |
+| G19 `run_completion` | `run_completed` closes Phase E only after D.6 has passed under G6 (`strict_p3_core == true`, `coverage_complete == true`, and no withheld D.6 status) and there are no open attempts. |
 | G20 `run_abort` | `run_aborted` closes the run with no still-open attempt; otherwise S1 classifies the history as `terminal-unrecoverable`. |
 | G21 `halt_decision` | `operator_decision` records halt/force-cancel/await-input and transitions into `paused`, or extends an existing pause when already paused. |
 
@@ -195,6 +195,14 @@ verified receipt evidence of at least three distinct non-author review families
 across B.1 / B.2 / D.2 / D.5, no same-provider adversarial review, and no
 undeclared self-review. `coverage_complete` is additive D.6 strictness. Guards
 may require both; no guard may relax `strict_p3_core`.
+
+**Run terminal discipline.** Every `cancelled/G17`, `completed/G19`, and
+`failed/G20` cell inherits the relevant no-open-attempt precondition from the
+guard table. In particular, the `waiting_on_dispatch + cancelled` cell may use
+G17 only after the active attempt is already closed. If the event is
+attempt-scoped, the cell uses G18 and remains in `waiting_on_dispatch`; if a
+run-scoped terminal is stored over a still-open attempt, S1 classifies the
+history as `terminal-unrecoverable`.
 
 **Certifying fallback ordering.** Within-boundary retry/fallback uses
 `retry_scheduled` / `fallback_selected` under G12. A certifying fallback that
@@ -275,7 +283,7 @@ Halt composition with S1:
 | D.4 fix rounds | `waiting_on_gate -> running` under G5; this is re-entry into work, not a new state or phase. |
 | D.6 final approval | `waiting_on_gate -> running` under G6 only when D.6 passes with `strict_p3_core` and `coverage_complete`. If either guard fails, the table uses G5 to re-enter fixes or G21 to pause/halt. |
 | Certifying fallback | From `waiting_on_dispatch`, a cross-boundary certifying fallback halts until `operator_decision/G13`; that event carries approval plus replacement selection and moves to `retry_scheduled`. A subsequent `attempt_started/G14` mints the new attempt and route resolution. |
-| Phase E retrospective | `running` until `run_completed` moves to `completed`. |
+| Phase E retrospective | `running` until `run_completed` moves to `completed` under G19, which requires prior D.6/G6 closure and no open attempts. |
 
 ## 5. Open Questions
 
@@ -287,7 +295,7 @@ Halt composition with S1:
 | Can D.6 pass without `coverage_complete` if strict-P3 quorum exists? | (a) yes; (b) no. | (b). D.6 closure is `strict_p3_core AND coverage_complete`; coverage adds strictness and never relaxes strict-P3. |
 | Does this spec decide Q6 ownership? | (a) yes; (b) no. | (b). S4 is input to the maintainer ruling. |
 | Can setup be recorded while paused before Phase 0 completes? | (a) yes, allow `paused + run_setup_recorded`; (b) no, resume to `created` first. | (b). Setup is rejected while paused so scope/setup cannot race a halt decision; the operator resumes to `created`, then appends `run_setup_recorded`. |
-| Can `run_completed` be appended from paused, gate, or dispatch states? | (a) yes; (b) no, only from `running`. | (b). Completion closes active Phase E work; a paused run must resume to `running`, and gate/dispatch states must resolve before completion. |
+| Can `run_completed` be appended from paused, gate, or dispatch states? | (a) yes; (b) no, only from `running`. | (b). Completion closes active Phase E work after prior D.6/G6 closure; a paused run must resume to `running`, and gate/dispatch states must resolve before completion. |
 
 All open questions are resolved for Phase B review.
 
@@ -313,6 +321,8 @@ The Wave-4 implementing slice must cover these scenarios:
 - Setup: `created + run_setup_recorded -> ready`; duplicate setup is rejected.
 - Gate pass: `waiting_on_gate + operator_decision` reaches Phase E only when
   D.6 has both `strict_p3_core` and `coverage_complete`.
+- Completion: `running + run_completed` reaches `completed` only after the
+  D.6/G6 gate has already passed and no attempts remain open.
 - Gate reject/fix: a failed spec/review/D.6 gate re-enters `running` for fixes,
   preserving D.4 fix-round behavior.
 - Dispatch success: terminal attempt events remain operational and only move to
@@ -326,6 +336,9 @@ The Wave-4 implementing slice must cover these scenarios:
   replacement selection.
 - Mid-cancel window: attempt-scoped `cancelled` does not terminate the run; a
   crash before run-scoped `cancelled` classifies as S1 `recoverable-open`.
+- Run cancel: run-scoped `cancelled` reaches `cancelled` only when no attempt is
+  still open; a run-terminal cancel over an open attempt is S1
+  `terminal-unrecoverable`.
 - Terminals: `completed`, `failed`, and `cancelled` reject every later event.
 - Pause/resume: `paused + resumed` returns only to the stored non-terminal
   target state.
@@ -353,7 +366,7 @@ edit. After merge, replacement requires a new docs PR and review/freeze cycle.
 | strict-P3 becomes a phase or state. | High | The table only allows strict-P3 as part of G6 while in `waiting_on_gate`; no state/event carries strict-P3 evidence. |
 | Resolver and lifecycle are merged accidentally. | High | Section 2 and Section 9 explicitly exclude route resolver and dispatch-attempt ownership. |
 | Attempt retry reuses an old attempt. | High | G14 requires a new `attempt_id` and new immutable `route_resolution_id`. |
-| Mid-cancel crash is misclassified as terminal corrupt. | Medium | Attempt-scoped cancel uses G18 and does not enter `cancelled`; S1 `recoverable-open` is preserved. |
+| Mid-cancel crash is misclassified as terminal corrupt. | Medium | Attempt-scoped cancel uses G18 and does not enter `cancelled`; G17 requires attempts to be closed before a run-terminal cancel, so S1 `recoverable-open` and `terminal-unrecoverable` classifications stay distinct. |
 | Paused state loses its resume target. | Medium | G16 requires an explicit stored non-terminal target. |
 | S4 appears to decide Q6. | Medium | Section 2 and Section 9 say S4 is input only; maintainer decides Q6 after freeze. |
 | This docs-only PR mutates implementation files. | Medium | Scope and test plan restrict the diff to one spec file plus one register-row edit. |
@@ -445,16 +458,16 @@ flowchart TD
   GATE -->|"spec gate passed / G4"| DISP
   GATE -->|"fix round or gate reject / G5"| RUN
   GATE -->|"D.6 strict_p3_core AND coverage_complete / G6"| RUN
-  RUN -->|"run_completed / G19"| DONE
+  RUN -->|"run_completed after D.6, no open attempts / G19"| DONE
 
-  CREATED -->|"run-scoped cancelled / G17"| CANC
-  READY -->|"run-scoped cancelled / G17"| CANC
-  RUN -->|"run-scoped cancelled / G17"| CANC
-  GATE -->|"run-scoped cancelled / G17"| CANC
-  DISP -->|"run-scoped cancelled / G17"| CANC
+  CREATED -->|"run-scoped cancelled, no open attempts / G17"| CANC
+  READY -->|"run-scoped cancelled, no open attempts / G17"| CANC
+  RUN -->|"run-scoped cancelled, no open attempts / G17"| CANC
+  GATE -->|"run-scoped cancelled, no open attempts / G17"| CANC
+  DISP -->|"run-scoped cancelled after attempt closed / G17"| CANC
   DISP -->|"attempt-scoped cancelled / G18 (run still open)"| DISP
-  RETRY -->|"run-scoped cancelled / G17"| CANC
-  PAUSED -->|"run-scoped cancelled / G17"| CANC
+  RETRY -->|"run-scoped cancelled, no open attempts / G17"| CANC
+  PAUSED -->|"run-scoped cancelled, no open attempts / G17"| CANC
 
   CREATED -->|"run_aborted / G20"| FAIL
   READY -->|"run_aborted / G20"| FAIL
