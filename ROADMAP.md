@@ -1797,7 +1797,7 @@ adoption (express the lifecycle as a workflow definition; no engine embedded). A
 invariants are preserved verbatim (strict-P3 unchanged; `family` the sole cardinality
 axis; capability scores never promote trust).
 
-**Status (2026-07-03 — Wave 2 merged; Wave 3 Wave-2-unblocked but RP-3 still EH-2-gated).** Wave 0's five
+**Status (2026-07-04 — Wave 3 merged; Wave 4 gated on the S4 + S5 spec freeze).** Wave 0's five
 state contracts are **board-certified**: the originally-codex-only W0-L1/L4/L2 boards
 were re-adjudicated as a real ≥3-family board (codex + gemini-via-AGY + attested-GLM,
 author excluded) on 2026-06-27 (PR #120); W0-L3 was Concur 3/3 at freeze. **Wave 1
@@ -1819,11 +1819,32 @@ where the historical wave1-RP4 receipts still fail — is follow-up **#153**). R
 [`docs/v2/orchestrator-prompts/wave-2-cache-hygiene.md`](docs/v2/orchestrator-prompts/wave-2-cache-hygiene.md);
 closure report [`docs/v2/handoffs/2026-07-03_wave-2-closure-report.md`](docs/v2/handoffs/2026-07-03_wave-2-closure-report.md);
 retro [`docs/v2/retros/v2-wave-2-retrospective.md`](docs/v2/retros/v2-wave-2-retrospective.md).
-**Wave 3** (RP-3 route-resolution FSM + C3 state): the **Wave-2-owed** prerequisites are met —
-RP-2 merged (RP-3's data dependency) and RP-4 run-state hygiene merged (C3's dependency). But
-**RP-3's B.1 is ADDITIONALLY gated on EH-2 re-ratification (#134), which is NOT yet ratified**
-(the `route_attestation.py` direct-pins board is still running), so Wave 3 is Wave-2-unblocked,
-not unconditionally unblocked.
+**Wave 3** (RP-3 route-resolution FSM + C3 state) **merged to `main` 2026-07-04**: C3 state-bug
+closures (#88/#89/#93 — prior-round artifact rebinding, in-flight dispatch registry,
+`.framework-version` lock + a recovery classifier/posture wired into the C1 spine; consumed frozen
+S1; #160 `9d2e99ab`) and the RP-3 route-resolution FSM (deterministic resolver + dispatch-attempt
+state machine as **three separate mechanisms** — recursive execution-risk wall, derived-trust
+certifying halt, certifying-fallback approval predicate + five-key mint shape — with a two-ledger
+wall and a one-directional resolver→`route_resolutions` interface; consumed frozen S2+S3; #161
+`0b26c464`), tracker (#162 `09436120`) — both strict slices strict-P3 certified (machine status
+both `strict_p3_review_complete`, `verify-d6-gate --strict-p3` exit 0; codex + gemini-via-AGY +
+attested-GLM, author excluded, B.1+D.2+D.5). The spec-freeze pre-step (author →
+adversarial-pre-review → freeze, #156/#157/#158) caught four spec majors before freeze; the post-D.6
+cross-provider PR review (on the OPEN PRs, pre-merge) caught two board misses (C3's B.1-preserved B1-2 posture false-green — fixed
+fail-closed + the D.6 `G-blocker` gate widened from D.2-only to B.1+D.2; and RP-3's vacuous
+Falsifier-B control — hardened into a live non-vacuous control, D.5 re-verified 3-family). C1
+integrity g1–g3 intact; two-ledger wall + resolver one-directionality preserved. Runbook:
+[`docs/v2/orchestrator-prompts/wave-3-resolver-state.md`](docs/v2/orchestrator-prompts/wave-3-resolver-state.md);
+closure report [`docs/v2/handoffs/2026-07-04_wave-3-closure-report.md`](docs/v2/handoffs/2026-07-04_wave-3-closure-report.md);
+retro [`docs/v2/retros/v2-wave-3-retrospective.md`](docs/v2/retros/v2-wave-3-retrospective.md).
+**Wave 4** (C4 shadow-equivalence + LCP/FSM) is **gated on the S4 + S5 spec freeze** (the Wave-4
+pre-step, same author → adversarial-pre-review → freeze recipe): **S4**
+(`v2-wave4-vsm-transition-table-spec.md`, to be authored)
+is the VSM transition table **and the required input to the Q6 ownership ruling that must land before any V2-LCP/FSM work opens**; **S5**
+(`v2-wave4-sc4-shadow-equivalence-protocol-spec.md`, to be authored)
+is the SC-4 shadow-equivalence protocol and is a **BLOCKING input to Board E — C4 cannot convene
+without S5 frozen**. With C3 merged, C4's state prerequisite is met, so the freeze is the remaining
+gate. **C5 stays deferred** (never pre-blessed; not on the Wave-4 critical path).
 A post-Wave-1 pressure test produced
 [`docs/v2/v2-addendum-1-post-wave-1.md`](docs/v2/v2-addendum-1-post-wave-1.md)
 (amendment-by-addendum convention; Q8 resolved, Q6/Q9/Q10 assigned; execution-risk
