@@ -1,93 +1,72 @@
 # Changelog
 
-All notable changes to the `llm-dev-v1` framework bundle are documented here.
+All notable changes to the `llm-dev` framework bundle line are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
-## Unreleased — llm-dev-v2 (in progress)
+## v2.0.0 — llm-dev-v2 (released 2026-07-05; spine complete; main @ TBD)
 
-In-progress **llm-dev-v2** work (separate bundle direction; planning under
-[`docs/v2/`](docs/v2/)). Not a v1 bundle release — recorded here for visibility. v2 adds
-a durable **state layer** beneath v1's evidence layer; all v1 invariants are preserved
-(strict-P3 unchanged, `family` the sole cardinality axis, capability never promotes
-trust).
+Releases the **llm-dev-v2** spine: the durable state layer beneath v1's evidence layer. v2 names
+run state, coverage state, capability/cache state, route resolution, dispatch-attempt state, and
+shadow-equivalence state without changing the v1 trust model. The strict-P3 core remains unchanged;
+`family` remains the sole lineage/cardinality axis; capability, route, and run-state records never
+become receipt evidence. Maintainer-only tag and GitHub release publication remain deferred until
+after this release-prep PR merges.
 
-- **v2 Wave 0 — state-contract freeze (recommendation-only)** (#106, #110): the five v2
-  state contracts (run-state schema + DDL, coverage-manifest, capability-record,
-  receipt↔resolution `route_resolution_sha256` binding, `.framework-version` lock)
-  frozen as board-reviewed schemas + fixtures. Boards ran codex-anchored
-  recommendation-only — provider blockers #107/#108/#109 prevented a ≥3-family
-  strict-P3 board; `strict_p3_certified: false`, L1/L2 re-adjudication tracked.
-- **RPUX-2 capability harness** (#113, #115): advisory Neuralwatt/OpenCode capability
-  assessment (`scripts/model-capability-assess.py`) — role-shaped probes, redacted
-  reports, operator-local raw runs. Advisory only; never promotes strict-P3.
-- **v2 Wave 1 — build against the frozen contracts** (#105 runbook; merged #118,
-  `e2e57e05`): the C1 SQLite run-state store with runtime integrity gates, the C2
-  `coverage_complete` D.6 gate (#86), T7′ W0-L3 capability binding, RP-4 profile-hygiene,
-  and point-fixes #90/#91/#92 + RP-1b + the design-only #66 RFC. W0-L1/L4/L2 strict-P3
-  re-adjudicated 3-family (author excluded) and merged (#120).
-- **v2 Wave 2 — capability cache write-path + hygiene** (merged 2026-07-03; runbook
-  `docs/v2/orchestrator-prompts/wave-2-cache-hygiene.md`): persists W0-L3 capability records
-  into a durable content-addressed cache under `.llm-dev/capability-cache/` (T1 / `V2-RP-2`,
-  **#144 `bff842f7`**), extends `route_redaction` secret-hygiene to the capability cache +
-  run-state snapshots and closes the `#api_key:` comment-key + cli-probe residuals (T2 /
-  `V2-RP-4`, **#145 `32dd94eb`**), and hardens the #94 handoff template (T3 / `V2-I94`,
-  **#146 `0c40e0c0`**); tracker rows **#147 `79701bb4`**. Both strict slices certified
-  strict-P3 (machine status `strict_p3_review_complete`; codex + gemini-via-AGY + attested-GLM,
-  author excluded, B.1+D.2+D.5). A Meta-adjudicated merge-gating defect (a shared-scanner
-  hardening un-grandfathering committed historical receipts) was fixed in-slice with a
-  hash-pinned **at-rest-only** redaction exemption + closed-set drift-pin (§8/§11 restored
-  **through `verify-family-dispatch`'s committed-artifact re-scan**, no historical receipt
-  modified; hooking the exemption into the `verify-lifecycle` re-scan is the #153 follow-up).
-  SC-2 cache-evidence wall + C1 integrity intact; `route_trust.py` / `run_state_store.py`
-  byte-unchanged. Q10 (cache expiry) ruled read-time-invalidation / append-only / no-restamp.
-  Follow-ups: #149 (pre-existing R30-B directory-sweep backlog), #150 (I91 multi-line
-  tokenization), #153 (verify-lifecycle re-scan not yet hooked to the at-rest exemption), and
-  the adopter-registry governance question (the closed-set pin hard-pins framework-repo paths;
-  adopters have no path to grandfather their own historical receipts).
-- **v2 Wave 3 — resolver state + state-bug closures** (merged 2026-07-04; runbook
-  `docs/v2/orchestrator-prompts/wave-3-resolver-state.md`): closes the #88/#89/#93 state bugs —
-  prior-round artifact rebinding, the in-flight dispatch registry, the repo-root
-  `.framework-version` lock — and wires a recovery-state classifier + posture into the C1 spine
-  (`V2-C3`, consumed frozen **S1**, **#160 `9d2e99ab`**), and ships the deterministic
-  route-resolution FSM + dispatch-attempt state machine as **three separate mechanisms** (the
-  recursive execution-risk wall, the derived-trust certifying halt, and the certifying-fallback
-  approval predicate + exact five-key mint shape) with a two-ledger wall and a one-directional
-  resolver→`route_resolutions` interface (`V2-RP-3`, consumed frozen **S2+S3**, **#161 `0b26c464`**);
-  tracker rows **#162 `09436120`**. Both strict slices certified strict-P3 (machine status both
-  strict slices `strict_p3_review_complete`, **D.6 gate exit 0** — `verify-d6-gate --strict-p3`;
-  codex + gemini-via-AGY + attested-GLM, author excluded, B.1+D.2+D.5). The **spec-freeze pre-step**
-  (author → adversarial-pre-review → freeze, PRs #156/#157/#158) caught four spec majors BEFORE
-  freeze so they never reached implementation. Post-D.6 **cross-provider PR review** (on the OPEN PRs, folded in pre-merge) caught two
-  misses the board missed: C3's B.1-preserved B1-2 (posture false-greened a missing store) — fixed
-  fail-closed + the D.6 `G-blocker` gate widened from a D.2-only to a B.1+D.2 scan; and RP-3's
-  vacuous Falsifier-B control (#125 anti-pattern) — hardened into a live non-vacuous control (real
-  `strict_p3_core` derivation + resolver-in-between + widen/narrow mutant proofs + native SC-9),
-  D.5 re-verified 3-family. C1 integrity gates g1–g3 intact; two-ledger wall + resolver
-  one-directionality preserved.
-- **v2 Wave 4 — shadow-equivalence capstone; SPINE BUILT** (merged 2026-07-05; runbook
-  `docs/v2/orchestrator-prompts/wave-4-shadow-equivalence.md`): **V2-C4** shadow-reconstruction
-  equivalence — the SC-4 comparison harness proving the emitter's read-only
-  `shadow_projection(run_id)` **==** an artifact reconstruction over a fixture corpus, bound to the
-  **frozen S5** protocol (`v2-wave4-s5-sc4-shadow-equivalence-spec`, **#165 `60ab9bdd`**) with the
-  **S4** VSM transition table frozen alongside (`v2-wave4-s4-vsm-transition-table-spec`, **#166
-  `2508efc7`**); slice **#168 `23ed1636`**. The Wave-4 orchestrator prompt + the **Q6 ownership
-  ruling** (addendum-2 — llm-dev owns the canonical VSM definition; the fsm engine consumes it;
-  strict-P3 gate evaluation stays in llm-dev) merged **#167 `878e88b2`**. Board E (B.1 + D.2 + D.5,
-  3-family, author excluded, glm attested `neuralwatt-opencode-glm-5-2-v1`) unanimous Approve →
-  machine status `strict_p3_review_complete`, **D.6 gate exit 0** (`verify-d6-gate --strict-p3`).
-  The SC-4 **vacuity guard is discharged** (V2-I125): the known-divergent control is a hand-authored
-  independent literal diverging in exactly one selected field — neutering the comparator fails BOTH
-  the fixture suite AND `verify-c4-shadow-equivalence.sh`. **Post-D.6 cross-provider PR review** (on
-  the OPEN PR, folded in pre-merge) caught one P1 the board missed — a `recovery_states={}`
-  fail-closed bypass (byte-equal terminal-unrecoverable could pass) — closed before merge (now
-  RAISES) with **D.2/D.5 re-run 3-family** (B.1 stood). Frozen contracts byte-unchanged; SC-2
-  harness wall intact; reconstruction stays scheduling-authoritative — **C5 not flipped/pre-blessed**.
-  `verify-all` green on the credential-free/deterministic subset (the live-probe + strict-p3
-  attestation-fixture legs are env-dependent, byte-identical to `origin/main`, no C4 regression).
-  **SPINE BUILT = C1 (#118) + C3 (#160) + C4 (#168)** — opens **Move 6** (post-spine backlog,
-  design-first; V2-LCP additionally unblocked by the Q6 ruling). `main` @ `28f95127`. Closure report
-  `docs/v2/handoffs/2026-07-05_wave-4-closure-report.md`; retro
-  `docs/v2/retros/v2-wave-4-retrospective.md`.
+- **Wave 0 — state-contract freeze, then real re-adjudication.** The initial state-contract freeze
+  landed through #106 (`eee910f1`) and #110 (`2bbdd470`) as recommendation-only because provider
+  blockers prevented a real 3-family board. The debt was closed by #120 (`57ae633b`), which
+  re-adjudicated W0-L1/L4/L2 with a real author-excluded 3-family board. The frozen contracts
+  covered run-state schema + DDL, coverage-manifest, capability-record, receipt-resolution binding,
+  and the `.framework-version` lock format.
+- **Wave 1 — build against the frozen contracts.** #118 (`e2e57e05`) shipped the C1 SQLite
+  run-state store with runtime integrity gates, C2 `coverage_complete`, T7' W0-L3 capability
+  binding, RP-4 profile hygiene, RP-1b, V2-I90 `retro_shaped`, V2-I91 comment-aware gates, V2-I92
+  stdin detachment, and the design-only V2-I66 RFC.
+- **Engineering-health ratification.** #142 (`a212945a`), #148 (`ed29282a`), and #154
+  (`1285dfe3`) ratified the route-trust and route-attestation pins needed by the later resolver
+  work.
+- **Wave 2 — cache write-path + hygiene.** RP-2 cache write-path merged as #144 (`bff842f7`), RP-4
+  cache/run-state hygiene as #145 (`32dd94eb`), I94 template hardening as #146 (`0c40e0c0`), and
+  tracker close-out as #147 (`79701bb4`). Both strict slices reached machine status
+  `strict_p3_review_complete`. The G1 shared-scanner hardening issue was fixed with a hash-pinned
+  at-rest exemption and closed-set drift pin without restamping historical receipts.
+- **Wave 3 — resolver state + state-bug closures.** C3 merged as #160 (`9d2e99ab`) and RP-3 as
+  #161 (`0b26c464`). These consumed frozen S1-S3, closed the #88/#89/#93 state bugs, shipped the
+  deterministic route-resolution FSM and dispatch-attempt state machine, preserved the two-ledger
+  wall and resolver-to-`route_resolutions` one-directional interface, and reached
+  `strict_p3_review_complete`.
+- **Wave 4 — shadow-equivalence capstone; spine built.** S5 froze as #165 (`60ab9bdd`), S4 as #166
+  (`2508efc7`), the Wave-4 orchestrator prompt plus Q6 VSM ownership ruling as #167
+  (`878e88b2`), C4 as #168 (`23ed1636`), and close-out as #169 (`2f7108fa`). C4 proves the
+  emitter's read-only `shadow_projection(run_id)` equals artifact reconstruction over the fixture
+  corpus, bound to frozen S5. The SC-4 comparator is non-vacuous: neutering it fails both the
+  fixture suite and `verify-c4-shadow-equivalence.sh`. **SPINE BUILT = C1 (#118) + C3 (#160) + C4
+  (#168).**
+- **Roadmap transition.** v2.0.0 closes the spine, not the whole v2 backlog. Move 6 remains open:
+  V2-LCP is unblocked by the Q6 ruling; V2-FSM-GOV (#74), V2-I95, V2-I126, #66 implementation, and
+  the light/era-gated backlog remain post-2.0 work. C5 stays deferred and was never pre-blessed.
+
+**Known limitations (post-2.0 follow-ups).** These are post-spine items and do **not** affect new
+certification: the spine walls are green and the boarded slices reached `strict_p3_review_complete`.
+
+- **#149 R30-B era gate.** Pre-#120 GLM receipts fail the manifest-aware
+  `verify-family-dispatch --require-complete --manifest` form because they predate the R30-B
+  `writes_files_non_interactively` cross-check. This is invisible to `verify-all` and applies only
+  to historical-receipt re-verification.
+- **#153 lifecycle re-scan hook.** The Wave-2 at-rest redaction exemption is wired into
+  `verify-family-dispatch`'s committed-artifact re-scan, but `verify-lifecycle --mode strict-p3`
+  does not yet have the same at-rest exemption hook. G1 grandfathering is incomplete on that
+  lifecycle path.
+- **#150 I91 residual.** Multi-line shell-string / JavaScript-template-literal tokenization remains
+  a standalone verifier-behavior follow-up.
+- **C4 disclosed observations.** The divergence classifier uses greedy single-run event pairing,
+  RFC-8785 NFC normalization is not applied because the compared strings are ASCII, and one test
+  shim supplies a default covering recovery map for unit convenience only.
+- **C1 raw `sqlite3.connect` residual.** Direct raw connections remain a deferred hardening item
+  guarded by #125's defense-in-isolation follow-up.
+- **Strict-P3 attestation fixture nondeterminism.** `model-routing-strict-p3-attestation-fixture.py`
+  is cross-environment sensitive and may fail in some local states, including on byte-identical
+  `origin/main`; this is tracked separately and is not a C4 regression.
 
 ## v1.14.0 — Model Routing, OpenCode & Route Profiles (released 2026-06-22)
 
