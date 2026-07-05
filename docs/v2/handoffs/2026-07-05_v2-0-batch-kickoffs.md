@@ -79,13 +79,18 @@ family sits as `verifier` (see the D.5 note under the table).**
   `manifest/example-manifest.yaml` D.5). A peer/alignment/adversarial mapping at D.5 **passes
   `verify-p3` but fails `verify-lifecycle`** with *"D.5 hard-required for strict-P3 (verifier role)"*.
 
-- **`deliverable_id` lowercase; keep it short as a soft convention** (readable filenames), **not**
-  a redaction rule. Attested route-redaction flags a token only when it is ≥32 chars **AND** high
-  Shannon entropy (≥4.2); low-entropy hyphen-slugs are safe at *any* length
-  (`eh-2-route-attestation-pins-B.1-glm-peer` = 40 chars, H≈3.9 → safe, certifies on `main` today).
-  The real risk is embedding a random/base64/hex blob in an id, not id length. Commit the `.raw/` +
-  `.route-attestation/` + `.prompts/` sidecars; `--result-file` ends `-dispatch-result.yaml`;
-  round-2 = **reset** receipts/artifacts then rerun fresh (do not accumulate rounds).
+- **`deliverable_id` lowercase and short (≲15 chars) — a well-founded hedge, with the correct
+  reason.** Attested route-redaction (GLM legs only) flags a token only when it is ≥32 chars **AND**
+  Shannon entropy ≥4.2 — **length alone never trips.** But entropy *rises* with length + character
+  variety, so even a purely descriptive slug can graze the gate:
+  `v2-wave4-c4-shadow-equivalence-B.1-glm-peer` (43 chars) measures **H=4.20 → tripped**, while
+  `eh-2-route-attestation-pins-B.1-glm-peer` (40 chars, H=3.90) is safe and certifies on `main`.
+  Keeping the deliverable_id ≲15 chars keeps the derived `dispatch_id` (`<id>-<phase>-<family>-<role>`)
+  **under 32 = hard-safe** (the scanner returns before the entropy test). The other real risk is a
+  random/base64/hex blob in the id. **Pre-flight the exact dispatch_id:**
+  `python3 -c "import sys;sys.path.insert(0,'scripts/_lib');from route_redaction import scan_text_for_secrets as s;print(s('<full-dispatch-id>','x',context_key='dispatch_id'))"`.
+  Commit the `.raw/` + `.route-attestation/` + `.prompts/` sidecars; `--result-file` ends
+  `-dispatch-result.yaml`; round-2 = **reset** receipts/artifacts then rerun fresh (do not accumulate).
 - **GLM re-probe at session start.** First-fail `local-cli-error`/5xx ⇒ suspect the local
   OpenCode SQLite fault (fresh `XDG_DATA_HOME`), **never delete** the user's `opencode.db`. If GLM
   is genuinely unwireable ⇒ **HALT and surface** — this batch is full strict-P3; do not ship
