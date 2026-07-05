@@ -6,7 +6,7 @@ CRITICAL OUTPUT RULES:
 - No markdown code fences.
 - Do not write files.
 - Do not run shell commands.
-- Keep the verdict concise. Do not paste hashes, long identifiers, or long paths. Refer to files by short handles: the S5 spec section 4.x, the comparator module, the corpus, the test suite, the verify entry.
+- Keep the verdict concise. CRITICAL — the attested-redaction cert VOIDS this dispatch if your output contains ANY token longer than ~24 characters: do NOT quote or paste any code identifier, function name, TEST name, class/constant name, or file path that long. Paraphrase in plain prose instead (write "the known-divergent-pair vacuity test", not its literal function name; "the required-fields tuple", not the constant). Short names like run_id or route_resolution_id are fine; long snake_case names are NOT — describe them. Refer to files by short handles: the S5 spec section 4.x, the comparator module, the corpus, the test suite, the verify entry.
 
 Review goal: certify whether the C4 shadow-equivalence harness design faithfully implements the frozen S5 spec. This is a design certification, not a rewrite.
 
