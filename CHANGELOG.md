@@ -45,6 +45,8 @@ after this release-prep PR merges.
 - **Roadmap transition.** v2.0.0 closes the spine, not the whole v2 backlog. Move 6 remains open:
   V2-LCP is unblocked by the Q6 ruling; V2-FSM-GOV (#74), V2-I95, V2-I126, #66 implementation, and
   the light/era-gated backlog remain post-2.0 work. C5 stays deferred and was never pre-blessed.
+- **Schema/docs.** `manifest_version` enum widens additively to accept `"2.0.0"` so adopters can
+  stamp the v2 bundle.
 
 **Known limitations (post-2.0 follow-ups).** These are post-spine items and do **not** affect new
 certification: the spine walls are green and the boarded slices reached `strict_p3_review_complete`.
