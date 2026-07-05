@@ -64,6 +64,30 @@ trust).
   `strict_p3_core` derivation + resolver-in-between + widen/narrow mutant proofs + native SC-9),
   D.5 re-verified 3-family. C1 integrity gates g1–g3 intact; two-ledger wall + resolver
   one-directionality preserved.
+- **v2 Wave 4 — shadow-equivalence capstone; SPINE BUILT** (merged 2026-07-05; runbook
+  `docs/v2/orchestrator-prompts/wave-4-shadow-equivalence.md`): **V2-C4** shadow-reconstruction
+  equivalence — the SC-4 comparison harness proving the emitter's read-only
+  `shadow_projection(run_id)` **==** an artifact reconstruction over a fixture corpus, bound to the
+  **frozen S5** protocol (`v2-wave4-s5-sc4-shadow-equivalence-spec`, **#165 `60ab9bdd`**) with the
+  **S4** VSM transition table frozen alongside (`v2-wave4-s4-vsm-transition-table-spec`, **#166
+  `2508efc7`**); slice **#168 `23ed1636`**. The Wave-4 orchestrator prompt + the **Q6 ownership
+  ruling** (addendum-2 — llm-dev owns the canonical VSM definition; the fsm engine consumes it;
+  strict-P3 gate evaluation stays in llm-dev) merged **#167 `878e88b2`**. Board E (B.1 + D.2 + D.5,
+  3-family, author excluded, glm attested `neuralwatt-opencode-glm-5-2-v1`) unanimous Approve →
+  machine status `strict_p3_review_complete`, **D.6 gate exit 0** (`verify-d6-gate --strict-p3`).
+  The SC-4 **vacuity guard is discharged** (V2-I125): the known-divergent control is a hand-authored
+  independent literal diverging in exactly one selected field — neutering the comparator fails BOTH
+  the fixture suite AND `verify-c4-shadow-equivalence.sh`. **Post-D.6 cross-provider PR review** (on
+  the OPEN PR, folded in pre-merge) caught one P1 the board missed — a `recovery_states={}`
+  fail-closed bypass (byte-equal terminal-unrecoverable could pass) — closed before merge (now
+  RAISES) with **D.2/D.5 re-run 3-family** (B.1 stood). Frozen contracts byte-unchanged; SC-2
+  harness wall intact; reconstruction stays scheduling-authoritative — **C5 not flipped/pre-blessed**.
+  `verify-all` green on the credential-free/deterministic subset (the live-probe + strict-p3
+  attestation-fixture legs are env-dependent, byte-identical to `origin/main`, no C4 regression).
+  **SPINE BUILT = C1 (#118) + C3 (#160) + C4 (#168)** — opens **Move 6** (post-spine backlog,
+  design-first; V2-LCP additionally unblocked by the Q6 ruling). `main` @ `28f95127`. Closure report
+  `docs/v2/handoffs/2026-07-05_wave-4-closure-report.md`; retro
+  `docs/v2/retros/v2-wave-4-retrospective.md`.
 
 ## v1.14.0 — Model Routing, OpenCode & Route Profiles (released 2026-06-22)
 

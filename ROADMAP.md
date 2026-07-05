@@ -1797,7 +1797,7 @@ adoption (express the lifecycle as a workflow definition; no engine embedded). A
 invariants are preserved verbatim (strict-P3 unchanged; `family` the sole cardinality
 axis; capability scores never promote trust).
 
-**Status (2026-07-04 — Wave 3 merged; Wave 4 gated on the S4 + S5 spec freeze).** Wave 0's five
+**Status (2026-07-05 — Wave 4 merged; SPINE BUILT (C1+C3+C4); Move 6 post-spine backlog opens).** Wave 0's five
 state contracts are **board-certified**: the originally-codex-only W0-L1/L4/L2 boards
 were re-adjudicated as a real ≥3-family board (codex + gemini-via-AGY + attested-GLM,
 author excluded) on 2026-06-27 (PR #120); W0-L3 was Concur 3/3 at freeze. **Wave 1
@@ -1837,14 +1837,27 @@ integrity g1–g3 intact; two-ledger wall + resolver one-directionality preserve
 [`docs/v2/orchestrator-prompts/wave-3-resolver-state.md`](docs/v2/orchestrator-prompts/wave-3-resolver-state.md);
 closure report [`docs/v2/handoffs/2026-07-04_wave-3-closure-report.md`](docs/v2/handoffs/2026-07-04_wave-3-closure-report.md);
 retro [`docs/v2/retros/v2-wave-3-retrospective.md`](docs/v2/retros/v2-wave-3-retrospective.md).
-**Wave 4** (C4 shadow-equivalence + LCP/FSM) is **gated on the S4 + S5 spec freeze** (the Wave-4
-pre-step, same author → adversarial-pre-review → freeze recipe): **S4**
-(`v2-wave4-vsm-transition-table-spec.md`, to be authored)
-is the VSM transition table **and the required input to the Q6 ownership ruling that must land before any V2-LCP/FSM work opens**; **S5**
-(`v2-wave4-sc4-shadow-equivalence-protocol-spec.md`, to be authored)
-is the SC-4 shadow-equivalence protocol and is a **BLOCKING input to Board E — C4 cannot convene
-without S5 frozen**. With C3 merged, C4's state prerequisite is met, so the freeze is the remaining
-gate. **C5 stays deferred** (never pre-blessed; not on the Wave-4 critical path).
+**Wave 4** (C4 shadow-equivalence capstone) **merged to `main` 2026-07-05 — the spine is built:
+C1 (#118) + C3 (#160) + C4 (#168)**. The two-spec pre-step froze first (author →
+adversarial-pre-review → freeze): **S4** (VSM transition table,
+`v2-wave4-s4-vsm-transition-table-spec`, #166 `2508efc7`) and **S5** (SC-4 shadow-equivalence
+protocol, `v2-wave4-s5-sc4-shadow-equivalence-spec`, #165 `60ab9bdd`, the BLOCKING Board-E input).
+**V2-C4** is the SC-4 comparison harness proving the emitter's read-only `shadow_projection(run_id)`
+== an artifact reconstruction over a fixture corpus, bound to frozen S5; Board E (B.1 + D.2 + D.5,
+3-family, author excluded, glm attested) was unanimous Approve → machine status
+`strict_p3_review_complete`, `verify-d6-gate --strict-p3` exit 0 (**#168 `23ed1636`**). The Wave-4
+orchestrator prompt + the **Q6 ownership ruling** (addendum-2 — llm-dev owns the canonical VSM
+definition; the fsm engine consumes it; strict-P3 gate evaluation stays in llm-dev) merged **#167
+`878e88b2`**. The SC-4 vacuity guard is discharged (V2-I125); post-D.6 cross-provider PR review
+caught one P1 (a `recovery_states={}` fail-closed bypass) — closed pre-merge (now RAISES), D.2/D.5
+re-run 3-family (B.1 stood). Frozen contracts byte-unchanged; SC-2 harness wall intact;
+reconstruction stays scheduling-authoritative. **C5 stays deferred** (never pre-blessed; needs C4
+plus a separate strict-P3-capable board sign-off; not on any critical path). **Move 6 (post-spine
+backlog, design-first) now opens** — V2-I95 Artifact Library, V2-LCP (additionally unblocked by the
+Q6 ruling), V2-FSM-GOV #74, #66 implementation, and the light backlog. `main` @ `28f95127`.
+Runbook: [`docs/v2/orchestrator-prompts/wave-4-shadow-equivalence.md`](docs/v2/orchestrator-prompts/wave-4-shadow-equivalence.md);
+closure report [`docs/v2/handoffs/2026-07-05_wave-4-closure-report.md`](docs/v2/handoffs/2026-07-05_wave-4-closure-report.md);
+retro [`docs/v2/retros/v2-wave-4-retrospective.md`](docs/v2/retros/v2-wave-4-retrospective.md).
 A post-Wave-1 pressure test produced
 [`docs/v2/v2-addendum-1-post-wave-1.md`](docs/v2/v2-addendum-1-post-wave-1.md)
 (amendment-by-addendum convention; Q8 resolved, Q6/Q9/Q10 assigned; execution-risk
