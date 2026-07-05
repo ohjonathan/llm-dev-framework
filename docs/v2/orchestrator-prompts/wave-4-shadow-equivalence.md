@@ -11,10 +11,13 @@ depends_on:
   - v2-master-proposal
   - v2-implementation-tracker
   - v2-addendum-1-post-wave-1
+  - v2-addendum-2-q6-vsm-ownership-ruling
   - v2-wave4-s5-sc4-shadow-equivalence-spec
   - v2-wave4-s4-vsm-transition-table-spec
   - v2-wave-2-orchestrator-prompt
   - templates/00-orchestrator-runbook.md
+  - templates/01-worker-session-contract.md
+  - templates/02-phase-dispatch-handoff.md
   - templates/13-implementation-author.md
   - templates/14-fix-summary.md
   - templates/03-review-board-peer.md

@@ -40,8 +40,9 @@ proposal body is unchanged.
   semantics layer "is the gate satisfied?", answered by the existing verifiers
   (`verify-lifecycle.sh --mode strict-p3`, `verify-d6-gate.sh --strict-p3`). No change to
   `strict_p3_core` accept/reject meaning.
-- **The C1 SQLite store remains the authoritative run-state/event store** (tracker invariant). The
-  engine owning the *definition* is orthogonal to where run-state is *held*.
+- **The C1 SQLite store remains the authoritative run-state/event store** (tracker invariant).
+  *Which side owns the definition* (llm-dev, per this ruling) is orthogonal to *where run-state is
+  held* (the C1 store) — the engine executing the definition does not thereby own the run-state.
 - **The two systems stay separate (M-NA4).** This ruling sets the interface *direction*; it does
   **not** merge llm-dev and fsm into one system.
 
