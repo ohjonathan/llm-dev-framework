@@ -148,7 +148,9 @@ fixes.
 
 - **Do not** make the loose PR review a board phase, or make it certifiable — its
   power is that it is cheap, fresh, and unaccountable. EH-14 supplies the
-  board's internal adversariality instead.
+  board's internal adversariality instead. The loose instrument has its own
+  human-invoked, non-harness home: the **falsification review**
+  (`docs/v2/falsification-review-charter.md`).
 - **Not a rewrite of existing boards.** Forward-only: EH-14 applies to new
   boards; EH-15-A applies to new fix rounds. (Same doctrine as EH-7 "new scripts
   must use them; existing opportunistic-only.")
