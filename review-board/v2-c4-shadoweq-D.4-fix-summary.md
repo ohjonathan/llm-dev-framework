@@ -25,9 +25,15 @@ partial-store          via {} -> passed=True partial=False blockers=0   (before)
 
 **Tests** (`examples/v2-wave4-c4-shadow-equivalence-fixtures.py`): the `_cmp` unit shim now supplies a covering `clean-terminal` recovery map (instead of the unsafe `{}`), so unit tests no longer teach the bypass pattern. `test_recovery_states_mandatory_fail_closed` now asserts `{}`-over-non-empty RAISES, a map omitting a compared run RAISES, `{}` is permitted **only** for an empty (no-run) comparison, and adds regressions that `terminal-unrecoverable` and `partial-store` via `{}` RAISE. Suite green (209 checks).
 
-## [nit] `verify_all: green` claim precision
+## [nit] `verify_all: green` claim precision — corrected to environment-dependent
 
-**Raised by:** gemini + codex PR reviews. Bare `bash scripts/verify-all.sh` fails on the `model-routing-neuralwatt-opencode-live-probe.py` leg — the **documented local OpenCode data-dir fault**, not a C4 defect (`XDG_DATA_HOME=$(mktemp -d) bash scripts/verify-all.sh` passes; that is how the orchestrator ran it). The §9 report / PR body `verify_all: green` is amended to `verify_all: green (with a fresh XDG_DATA_HOME; the default-data-dir live-probe leg is the documented local OpenCode-state fault, not a provider/C4 failure)`. `verify-c4-shadow-equivalence.sh` itself is credential-free and passes bare.
+**Raised by:** gemini + codex PR reviews, plus a maintainer follow-up. The blanket `verify_all: green` was imprecise. Precise statement:
+
+- **`verify-c4-shadow-equivalence.sh` (the C4 leg) is deterministic and passes bare** — it is the only verify-all leg C4 adds/owns.
+- **Two other legs are live / local-state-sensitive and NOT deterministic across environments:** `model-routing-neuralwatt-opencode-live-probe.py` (needs a fresh `XDG_DATA_HOME` — the documented local OpenCode data-dir fault) and `model-routing-strict-p3-attestation-fixture.py`. In the orchestrator's environment `XDG_DATA_HOME=$(mktemp -d) bash scripts/verify-all.sh` is fully green (both legs pass, exit 0); a maintainer reproduced the attestation-fixture leg **failing** in their environment **and on `origin/main`**.
+- **C4 introduces no verify-all regression:** both legs are byte-identical to `origin/main` and untouched by C4 (`git diff origin/main..HEAD` on those paths is empty).
+
+The attestation-fixture leg's cross-environment non-determinism is a **pre-existing baseline / engineering-health item for separate triage**, not a C4 blocker. Corrected claim: `verify_all: C4 leg deterministic-green; two live/local-state legs (live-probe, attestation-fixture) are env-dependent and fail on origin/main too — no C4 regression`.
 
 ## [nit] RFC-8785 NFC normalization
 
