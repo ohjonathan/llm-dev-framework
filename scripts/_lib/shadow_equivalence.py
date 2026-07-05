@@ -441,6 +441,13 @@ def canonical_bytes(projection):
     insignificant whitespace; `ensure_ascii=False` keeps canonical UTF-8 bytes
     (no \\uXXXX escaping). No BOM, no trailing newline. `sequence` is the only
     integer; there are no floats. No raw delimiter concatenation is used.
+
+    NOTE (Unicode): this reuses the frozen L1 §4.1 JCS idiom, which does not
+    apply RFC-8785 §3.2.2 NFC string normalization. All projection strings today
+    are ASCII (`run_id`/`event_type` are lowercase-token shaped, timestamps are
+    ISO-8601 `...Z`), so NFC is not exercised. If non-ASCII identifiers are ever
+    admitted into the projection, add an `unicodedata.normalize("NFC", ...)` pass
+    before serialization so two NFC-equivalent strings cannot compare unequal.
     """
     ordered = sorted(projection, key=_sort_key)
     text = json.dumps(
@@ -664,11 +671,13 @@ def compare_projections(shadow_projection, reconstruction_input, label="",
     against a reconstruction-input, and return a `ComparisonReport`.
 
     `recovery_states` is MANDATORY (`{run_id: recovery_class}`; fail-closed). If
-    it is None the comparator RAISES `ShadowEquivalenceError` — it NEVER treats
+    it is None, OR if it omits a recovery class for any run present on either
+    projection, the comparator RAISES `ShadowEquivalenceError` — it NEVER treats
     "no recovery info" as passable, because a byte-equal terminal-unrecoverable
     (corrupt) store would then PASS SC-4 and a partial store would report
     partial=False (the "forgetful caller" S5 §4.2 says the harness must defend
-    against). The harness-owned `compare_run(...)` derives this itself; a direct
+    against). An empty mapping is accepted ONLY for a comparison that names no
+    runs. The harness-owned `compare_run(...)` derives this itself; a direct
     caller of `compare_projections` must supply it explicitly.
 
     This is the falsifiable SC-4 gate for one comparison. It:
@@ -715,8 +724,7 @@ def compare_projections(shadow_projection, reconstruction_input, label="",
     # FAIL-CLOSED (S5 §4.2): recovery_states is MANDATORY. `None` means the
     # caller supplied no recovery info — the harness MUST NOT treat that as
     # passable (a byte-equal terminal-unrecoverable store would otherwise PASS
-    # and a partial store would report partial=False). An EMPTY mapping is
-    # permitted (a comparison over projections that name no runs); `None` is not.
+    # and a partial store would report partial=False).
     if recovery_states is None:
         raise ShadowEquivalenceError(
             "recovery_states is MANDATORY (fail-closed, S5 §4.2): pass "
@@ -726,6 +734,29 @@ def compare_projections(shadow_projection, reconstruction_input, label="",
             "derive it from the store itself.")
 
     report = ComparisonReport(label=label)
+
+    shadow = normalize_shadow(shadow_projection)
+    reconstruction = normalize_reconstruction(reconstruction_input)
+
+    # FAIL-CLOSED coverage (S5 §4.2): EVERY run present on either projection MUST
+    # carry a recovery class. An EMPTY `recovery_states` is permitted ONLY when
+    # the comparison names no runs — otherwise a caller could pass `{}` and
+    # bypass the terminal-unrecoverable blocker and the partial derivation for
+    # real runs. `{}` is falsy, so a bare `if recovery_states:` would silently
+    # skip coverage; enforce it explicitly and RAISE (matching the `None`
+    # contract) — a missing recovery class is a caller-contract violation, not an
+    # equivalence result.
+    compared_run_ids = ({ev["run_id"] for ev in shadow}
+                        | {ev["run_id"] for ev in reconstruction})
+    missing_recovery = compared_run_ids - set(recovery_states or {})
+    if missing_recovery:
+        raise ShadowEquivalenceError(
+            "recovery_states is MANDATORY for every compared run (fail-closed, "
+            "S5 §4.2): no recovery class for run(s) %r. An empty mapping is "
+            "permitted only when the comparison names no runs. Use "
+            "compare_run(...) to derive it from the store."
+            % sorted(missing_recovery))
+
     if recovery_states:
         report.recovery_states = dict(recovery_states)
 
@@ -735,9 +766,6 @@ def compare_projections(shadow_projection, reconstruction_input, label="",
     # caller asked for partial OR the recovery classes make it partial.
     derived_partial = _derive_partial(report.recovery_states)
     report.partial = bool(partial) or derived_partial
-
-    shadow = normalize_shadow(shadow_projection)
-    reconstruction = normalize_reconstruction(reconstruction_input)
 
     shadow_bytes = canonical_bytes(shadow)
     recon_bytes = canonical_bytes(reconstruction)

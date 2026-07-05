@@ -192,11 +192,17 @@ def _compare_fixture(fx):
 def _cmp(shadow, recon, label="", **kw):
     """compare_projections shim for the pure-unit / vacuity tests that exercise
     the FIELD comparison in isolation (not the recovery disposition). It supplies
-    an EMPTY recovery_states={} by default — a deliberate "no runs to classify"
-    (permitted), NOT an omission (None, which fail-closed RAISES). Tests that DO
-    exercise the recovery disposition pass recovery_states explicitly and call
-    compare_projections directly."""
-    kw.setdefault("recovery_states", {})
+    a recovery map COVERING every run in the compared projections, defaulting each
+    to clean-terminal (a benign, non-blocking, non-partial class), so the field
+    comparison is exercised without tripping the §4.2 recovery-coverage guard —
+    and WITHOUT teaching the unsafe `recovery_states={}`-over-real-runs pattern
+    (PR #168 review residual). Tests that exercise the recovery disposition itself
+    pass recovery_states explicitly."""
+    if "recovery_states" not in kw:
+        run_ids = ({ev.get("run_id") for ev in shadow if isinstance(ev, dict)}
+                   | {ev.get("run_id") for ev in recon if isinstance(ev, dict)})
+        run_ids.discard(None)
+        kw["recovery_states"] = {rid: CLEAN_TERMINAL for rid in run_ids}
     return compare_projections(shadow, recon, label=label, **kw)
 
 
@@ -664,8 +670,8 @@ def test_route_resolution_id_exercised_on_passing_shadow():
 
 
 def test_recovery_states_mandatory_fail_closed():
-    print("[fail-closed] compare_projections with recovery_states=None RAISES "
-          "(a forgetful caller cannot pass a corrupt/partial store)")
+    print("[fail-closed] compare_projections requires recovery coverage for "
+          "every compared run (None OR an uncovering map RAISES)")
     # BLOCKER/MAJOR-C1(a): recovery_states is MANDATORY. Omitting it (None) must
     # RAISE, never silently treat "no recovery info" as passable — otherwise a
     # byte-equal terminal-unrecoverable store would PASS and a partial store
@@ -678,13 +684,44 @@ def test_recovery_states_mandatory_fail_closed():
             recovery_states=None),
         ShadowEquivalenceError,
         "compare_projections(recovery_states=None) RAISES (fail-closed)")
-    # An EMPTY mapping is a deliberate "no runs to classify" and is permitted
-    # (it is the pure-unit posture the field-comparison tests use).
-    ok = compare_projections(
-        shadow, fx["reconstruction_input"], label="empty-recovery",
-        recovery_states={})
-    check(ok.passed,
-          "an EXPLICIT empty recovery_states={} is permitted (not an omission)")
+    # BLOCKER/MAJOR-C1(a) RESIDUAL (PR #168 review): `{}` is falsy, so a bare
+    # `if recovery_states:` would silently skip coverage. An EMPTY map must NOT be
+    # accepted when the comparison names real runs, and a map that omits a
+    # compared run must also RAISE — otherwise the `{}`/omission path bypasses the
+    # terminal-unrecoverable blocker and the partial derivation for real runs.
+    check_raises(
+        lambda: compare_projections(
+            shadow, fx["reconstruction_input"], label="empty-over-nonempty",
+            recovery_states={}),
+        ShadowEquivalenceError,
+        "recovery_states={} over a NON-EMPTY projection RAISES (coverage, fail-closed)")
+    check_raises(
+        lambda: compare_projections(
+            shadow, fx["reconstruction_input"], label="missing-run",
+            recovery_states={"run.some-other": CLEAN_TERMINAL}),
+        ShadowEquivalenceError,
+        "recovery_states omitting a compared run RAISES (coverage, fail-closed)")
+    # `{}` is permitted ONLY for a comparison that names no runs at all.
+    empty_ok = compare_projections([], [], label="empty-empty", recovery_states={})
+    check(empty_ok.passed,
+          "recovery_states={} is permitted for an EMPTY comparison (no runs to classify)")
+    # Regression: the `{}` bypass cannot slip a corrupt or partial store through.
+    tu_fx = corpus.fixture(corpus.TERMINAL_UNRECOVERABLE)
+    _tu_store, tu_shadow = _seed_and_project(tu_fx)
+    check_raises(
+        lambda: compare_projections(
+            tu_shadow, tu_fx["reconstruction_input"], label="tu-empty",
+            recovery_states={}),
+        ShadowEquivalenceError,
+        "terminal-unrecoverable via recovery_states={} RAISES (cannot bypass the blocker)")
+    pt_fx = corpus.fixture(corpus.PARTIAL_STORE)
+    _pt_store, pt_shadow = _seed_and_project(pt_fx)
+    check_raises(
+        lambda: compare_projections(
+            pt_shadow, pt_fx["reconstruction_input"], label="partial-empty",
+            recovery_states={}),
+        ShadowEquivalenceError,
+        "partial-store via recovery_states={} RAISES (cannot mask partial as complete)")
 
 
 def test_compare_run_harness_owns_shadow_and_recovery():
