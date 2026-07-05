@@ -30,8 +30,11 @@ parallel.* Position carries time; colour carries criticality.
   - `c-green` — the **tag gate** / merge convergence.
 - **The GLM-mutex band** (bottom) is the critical-path spine: the serialized GLM legs in order.
 - **Why the constraint exists:** author family = codex/openai ⇒ `verify-p3` forces the board to
-  `gemini + claude + glm`; the **GLM leg is the only globally-serialized resource** (mkdir mutex),
-  so it is the throttle. gemini + claude legs run concurrently.
+  `gemini + claude + glm`; the **GLM leg is the resource the operator serializes by convention**
+  (an advisory `mkdir /tmp/llm-dev-glm-dispatch.lock` — the harness neither creates nor checks it;
+  no `verify-*` enforces it). The real contended resource is the shared **OpenCode substrate**
+  (XDG/SQLite, also used by qwen), so keep the one lock name. It is the throttle because it is
+  serialized, not because it is fast; gemini + claude legs run concurrently.
 
 ### Update protocol (each round)
 
@@ -50,7 +53,7 @@ EH-15-C (R3) opportunistic; tag held.
 ```svg
 <svg width="100%" viewBox="0 0 680 448" role="img" xmlns="http://www.w3.org/2000/svg">
 <title>v2.0.0 batch parallelization plan</title>
-<desc>Five slices across three rounds. Amber blocks are strict-P3 boards that serialize on the GLM mutex (the critical path); teal blocks are parallel work with no GLM leg. All roads converge on the v2.0.0 tag gate.</desc>
+<desc>Five slices across three rounds. Amber blocks are strict-P3 boards whose GLM leg serializes on an operator-run advisory lock over the shared OpenCode substrate (the critical path); teal blocks are parallel work with no GLM leg. All roads converge on the v2.0.0 tag gate.</desc>
 <defs>
 <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-end">
 <path d="M0 0 L10 5 L0 10 z" class="t" fill="currentColor"/>
@@ -104,7 +107,7 @@ EH-15-C (R3) opportunistic; tag held.
 <text class="ts" x="544" y="296" text-anchor="middle" dominant-baseline="central">won't block tag</text></g>
 <g class="box"><rect x="160" y="312" width="476" height="46" rx="8" stroke-width="0.5"/></g>
 <text class="th" x="44" y="331">GLM mutex</text>
-<text class="ts" x="44" y="345">serial = crit path</text>
+<text class="ts" x="44" y="345">operator-serial</text>
 <g class="node c-amber"><rect x="172" y="320" width="92" height="30" rx="6" stroke-width="0.5"/>
 <text class="t" x="218" y="335" text-anchor="middle" dominant-baseline="central">15A x3</text></g>
 <line x1="264" y1="335" x2="285" y2="335" class="arr" marker-end="url(#arrow)"/>

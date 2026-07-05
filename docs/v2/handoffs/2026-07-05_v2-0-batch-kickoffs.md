@@ -30,8 +30,10 @@ depends_on:
 > **The one hard consequence of author = codex.** `verify-p3` requires ≥3 distinct **non-author**
 > families on B.1/D.2/D.5 and bars the author family. With openai as author, the only valid
 > strict-P3 roster is **gemini + claude + glm** (there is no 4th family). The **GLM leg is the
-> single globally-serialized resource** (mkdir mutex) — it is the critical path; gemini + claude
-> legs run concurrently. See `docs/v2/v2-0-batch-plan.md` for the parallelization map.
+> practical critical path** — it runs on the shared OpenCode substrate, which the **operator must
+> serialize by convention** (`mkdir /tmp/llm-dev-glm-dispatch.lock` — an advisory lock the harness
+> does **not** create or check; no `verify-*` enforces it). gemini + claude legs run concurrently.
+> See `docs/v2/v2-0-batch-plan.md` for the parallelization map.
 
 ## Shared rules (all three sessions)
 
@@ -49,7 +51,11 @@ depends_on:
   The primary checkout may sit on an unrelated branch — do not build from it.
 - **Validation (every PR):** `git diff --check`, `bash scripts/verify-frontmatter.sh`,
   `bash scripts/verify-portability.sh`, plus your deliverable's own verifier(s) and
-  `bash scripts/verify-all.sh` before you report.
+  `bash scripts/verify-all.sh` before you report. **Note the coverage boundary:**
+  `verify-frontmatter` scans only `templates/*.md` and `verify-portability` excludes `docs/` —
+  so a **docs-only** change (e.g. the EH-14 spec) is *not* exercised by those two; for docs prose
+  the real checks are `git diff --check`, `verify-all`'s `llm-dev verify-live-docs` (a
+  stale-phrase/banner sweep, not frontmatter validation), and manual `depends_on` id-resolution.
 - **Never auto-merge; never cut a tag.** Surface the PR for maintainer merge authorization with an
   honest risk summary and the exact machine status strings (never a loose "certified").
 - **Report** per Template 24 §11 (routing/return report): what changed, the verifier status
@@ -57,18 +63,29 @@ depends_on:
 
 ## Board roster — strict-P3 sessions (EH-15-A now; EH-14 impl later)
 
-Forced by author = codex/openai. **B.1 + D.2 + D.5, three distinct non-author families each:**
+Forced by author = codex/openai. Three distinct non-author families on **each** of B.1, D.2, D.5.
+**B.1 + D.2 use the three engineering *lenses* below (one per family); D.5 is different — every
+family sits as `verifier` (see the D.5 note under the table).**
 
-| Seat | Family | Dispatch | Notes |
+| Seat (B.1 + D.2) | Family | Dispatch | Notes |
 |---|---|---|---|
 | **Adversarial** | **claude** | `--family claude --model opus` | version-manager carve-out is accepted by the wrapper **and** `verify-family-dispatch.sh` since v1.12.x; `-p` mode doesn't banner the model → the pre-dispatch model-attestation path handles it. Claude Code CLI is shell-capable → it **runs the repro**. |
 | **Alignment** | **gemini** | `--expected-cli gemini` (**NOT AGY**) | AGY streams narration before the artifact → F35 shape-fail on verdict-shaped dispatches. `evidence_cap: static-inspection` → gemini blockers downgrade unless another lens corroborates. Frontmatter-first. |
-| **Peer** | **glm** | `--family glm --model glm-5.2 --expected-cli opencode` | **load-bearing 3rd family.** Intent fields: `evidence_trust_tier: attested-third-party`, `route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1`, `advisory_only: false` + same-capture live-probe sidecar. Fresh throwaway `XDG_DATA_HOME` per dispatch; **serial across ALL sessions** via `mkdir /tmp/llm-dev-glm-dispatch.lock`; verdict to stdout, first char `-`, no ``` fence, no file-write, no tokens >24 chars. |
+| **Peer** | **glm** | `--family glm --model glm-5.2 --expected-cli opencode` | **load-bearing 3rd family.** Intent fields: `evidence_trust_tier: attested-third-party`, `route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1`, `advisory_only: false` + same-capture live-probe sidecar. Fresh throwaway `XDG_DATA_HOME` per dispatch; **serialize across ALL sessions by operator convention** (`mkdir /tmp/llm-dev-glm-dispatch.lock` — advisory, not harness-enforced). The true contended resource is the shared **OpenCode substrate** (XDG/SQLite), used by glm *and* qwen — keep this one lock name so every opencode-routed dispatch mutually excludes (do not rename it, or two names race). Verdict to stdout, first char `-`, no ``` fence, no file-write, no tokens >24 chars. |
 
-- **`deliverable_id` lowercase and short (≲15 chars)** — a long id yields a GLM `dispatch_id` ≥32
-  chars that trips attested route-redaction at cert. Commit the `.raw/` + `.route-attestation/` +
-  `.prompts/` sidecars; `--result-file` ends `-dispatch-result.yaml`; round-2 = **reset**
-  receipts/artifacts then rerun fresh (do not accumulate rounds).
+- **D.5 uses the `verifier` ROLE, not the engineering lenses.** All three non-author families
+  (claude + gemini + glm) sit at D.5 as `role: verifier` — **not** peer/alignment/adversarial.
+  `verify-lifecycle.sh --mode strict-p3` hard-requires ≥1 D.5 verifier (shape:
+  `manifest/example-manifest.yaml` D.5). A peer/alignment/adversarial mapping at D.5 **passes
+  `verify-p3` but fails `verify-lifecycle`** with *"D.5 hard-required for strict-P3 (verifier role)"*.
+
+- **`deliverable_id` lowercase; keep it short as a soft convention** (readable filenames), **not**
+  a redaction rule. Attested route-redaction flags a token only when it is ≥32 chars **AND** high
+  Shannon entropy (≥4.2); low-entropy hyphen-slugs are safe at *any* length
+  (`eh-2-route-attestation-pins-B.1-glm-peer` = 40 chars, H≈3.9 → safe, certifies on `main` today).
+  The real risk is embedding a random/base64/hex blob in an id, not id length. Commit the `.raw/` +
+  `.route-attestation/` + `.prompts/` sidecars; `--result-file` ends `-dispatch-result.yaml`;
+  round-2 = **reset** receipts/artifacts then rerun fresh (do not accumulate rounds).
 - **GLM re-probe at session start.** First-fail `local-cli-error`/5xx ⇒ suspect the local
   OpenCode SQLite fault (fresh `XDG_DATA_HOME`), **never delete** the user's `opencode.db`. If GLM
   is genuinely unwireable ⇒ **HALT and surface** — this batch is full strict-P3; do not ship
@@ -193,8 +210,9 @@ Forced by author = codex/openai. **B.1 + D.2 + D.5, three distinct non-author fa
   must not block the tag); **release-doc re-stamp (routed)** so CHANGELOG/README/ROADMAP/retro
   reflect the EH-14/EH-15/V2-I96 scope; final integration `verify-all` on `main`; **maintainer
   cuts the v2.0.0 tag** (never in-session).
-- **GLM is serial across ALL sessions** (this batch and any other) — one dispatch at a time via the
-  mutex. Keep it saturated; minimize D.4 fix-round re-dispatches with first-pass vacuity discipline.
+- **GLM is serial across ALL sessions by operator convention** (this batch and any other) — one
+  opencode-substrate dispatch at a time via the advisory `mkdir` lock (the harness does not enforce
+  it). Keep it saturated; minimize D.4 fix-round re-dispatches with first-pass vacuity discipline.
 - Freeze gate: **EH-14 spec must freeze before EH-14 implementation opens.** The tag is held until
   all batch slices merge + docs re-stamp + integration `verify-all` is green.
 
