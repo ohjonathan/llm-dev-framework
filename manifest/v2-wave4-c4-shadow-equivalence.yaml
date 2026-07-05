@@ -1,0 +1,155 @@
+manifest_version: 1.14.0
+id: v2-wave4-c4-shadow-equivalence
+slug: v2-wave4-c4-shadow-equivalence
+summary: 'SC-4 shadow-equivalence board for the C4 comparison harness, bound to the frozen S5 protocol spec. Certifies that the comparator (field-equal over JCS canonical projection), the nine-row hand-authored fixture corpus, and the test suite faithfully implement docs/v2/specs/v2-wave4-sc4-shadow-equivalence-protocol-spec.md without re-authoring the harness or touching any frozen contract. Reconstruction stays scheduling-authoritative until C4 passes AND C5 is separately approved; C5 is never pre-blessed here.'
+owners:
+- Jonathan Oh
+authorship:
+  deliverable_author_families:
+  - claude-opus
+  structural_orchestrator_families:
+  - claude-opus
+scope:
+  allowed_paths:
+  - scripts/_lib/shadow_equivalence.py
+  - examples/v2-wave4-c4-shadow-equivalence-fixtures.py
+  - examples/v2-wave4-c4-shadow-equivalence-fixtures/corpus.py
+  - examples/v2-wave4-c4-shadow-equivalence-fixtures/README.md
+  - scripts/verify-c4-shadow-equivalence.sh
+  - manifest/v2-wave4-c4-shadow-equivalence.yaml
+  - docs/v2/specs/v2-wave4-sc4-shadow-equivalence-protocol-spec.md
+  - docs/v2/trackers/implementation.md
+  allowed_path_patterns:
+  - review-board/v2-wave4-c4-shadow-equivalence*
+  - review-board/.prompts/v2-wave4-c4-shadow-equivalence*
+  - review-board/.raw/v2-wave4-c4-shadow-equivalence*
+  - review-board/.route-attestation/v2-wave4-c4-shadow-equivalence*
+  forbidden_paths: []
+  forbidden_symbols: []
+  cardinality_assertions:
+  - name: C4 fixture suite passes
+    command: python3 examples/v2-wave4-c4-shadow-equivalence-fixtures.py
+    expect: exit-0
+  - name: C4 verify entry passes
+    command: bash scripts/verify-c4-shadow-equivalence.sh
+    expect: exit-0
+  - name: frozen trust/store/schema modules byte-unchanged vs origin/main
+    command: git diff --name-only origin/main..HEAD -- scripts/_lib/route_trust.py scripts/_lib/run_state_store.py scripts/_lib/run_state_recovery.py manifest/run-state.schema.yaml | wc -l
+    expect: eq:0
+artifacts:
+  spec: docs/v2/specs/v2-wave4-sc4-shadow-equivalence-protocol-spec.md
+  family_verdict: review-board/v2-wave4-c4-shadow-equivalence-<phase>-<family>-<role>.md
+  canonical_verdict: review-board/v2-wave4-c4-shadow-equivalence-<phase>-verdict.md
+  fix_summary: review-board/v2-wave4-c4-shadow-equivalence-D.4-fix-summary.md
+  verification: review-board/v2-wave4-c4-shadow-equivalence-D.5-<family>-verifier.md
+  final_approval: review-board/v2-wave4-c4-shadow-equivalence-final-approval.md
+  retro: docs/v2/retros/v2-wave4-c4-shadow-equivalence-retro.md
+model_assignments:
+- phase: B.1
+  assignments:
+    codex: adversarial
+    gemini: alignment
+    glm: peer
+- phase: D.2
+  assignments:
+    codex: adversarial
+    gemini: alignment
+    glm: peer
+- phase: D.5
+  assignments:
+    codex: verifier
+    gemini: verifier
+    glm: verifier
+- phase: D.6
+  assignments:
+    claude-opus: final-approval
+cli_capability_matrix:
+  codex:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  gemini:
+    shell: false
+    git: false
+    test_runner: false
+    doc_index: true
+    evidence_cap: static-inspection
+    writes_files_non_interactively: false
+  glm:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+smoke_checks:
+- phase: D.2
+  checks:
+  - name: C4 fixture suite passes
+    command: python3 examples/v2-wave4-c4-shadow-equivalence-fixtures.py
+    expect: exit-0
+regression_guards: []
+lifecycle_receipt_inventory_path: review-board/v2-wave4-c4-shadow-equivalence-receipts.yaml
+required_dispatch_bundles:
+- phase: B.1
+  intent_path: review-board/v2-wave4-c4-shadow-equivalence-B.1-dispatch-intent.yaml
+  result_path: review-board/v2-wave4-c4-shadow-equivalence-B.1-dispatch-result.yaml
+- phase: D.2
+  intent_path: review-board/v2-wave4-c4-shadow-equivalence-D.2-dispatch-intent.yaml
+  result_path: review-board/v2-wave4-c4-shadow-equivalence-D.2-dispatch-result.yaml
+- phase: D.5
+  intent_path: review-board/v2-wave4-c4-shadow-equivalence-D.5-dispatch-intent.yaml
+  result_path: review-board/v2-wave4-c4-shadow-equivalence-D.5-dispatch-result.yaml
+gate_prerequisites:
+- id: G-test-1
+  category: test
+  description: The C4 fixture suite passes against the shadow-equivalence comparator.
+  verification:
+    command: python3 examples/v2-wave4-c4-shadow-equivalence-fixtures.py
+    expect: exit-0
+- id: G-test-2
+  category: test
+  description: The credential-free C4 verify entry passes.
+  verification:
+    command: bash scripts/verify-c4-shadow-equivalence.sh
+    expect: exit-0
+- id: G-scope-1
+  category: scope
+  description: C4 certification keeps the frozen trust/store/recovery/schema modules byte-unchanged; the only code the D.4 loop may touch is the C4 comparator/corpus/tests captured in the fix summary.
+  verification:
+    command: git diff --name-only origin/main..HEAD -- scripts/_lib/route_trust.py scripts/_lib/run_state_store.py scripts/_lib/run_state_recovery.py manifest/run-state.schema.yaml | wc -l
+    expect: eq:0
+- id: G-verdict-1
+  category: verdict-presence
+  description: D.2 three-family verdicts are present.
+  verification:
+    command: ls review-board/v2-wave4-c4-shadow-equivalence-D.2-*-*.md 2>/dev/null | grep -vE '\.r[0-9]+\.md$' | wc -l
+    expect: gte:3
+- id: G-blocker-1
+  category: blocker-closure
+  description: No unresolved preserved blocker in the canonical D.2 verdict.
+  verification:
+    command: awk '/^## Preserved blockers/,/^## /' review-board/v2-wave4-c4-shadow-equivalence-D.2-verdict.md 2>/dev/null | grep -E '^- \*\*ID:\*\*'
+    expect: exit-nonzero
+tracker:
+  path: docs/v2/trackers/implementation.md
+  columns:
+  - item
+  - scope
+  - tier
+  - sequencing
+  - status
+  - evidence
+branch_map:
+  default: v2/w4-c4-shadow-equivalence
+references:
+- path: docs/v2/specs/v2-wave4-sc4-shadow-equivalence-protocol-spec.md
+  version: S5 frozen
+  relevance: Frozen design contract / acceptance gate for C4.
+- path: scripts/_lib/shadow_equivalence.py
+  version: current-branch
+  relevance: The comparator under review.
+sibling_deliverable_ids: []
+review_rounds: []
+self_review_caveats: []
+consolidation_mode: fast-path
+reviewer_family_substitutes: []
