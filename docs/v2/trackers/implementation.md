@@ -8,6 +8,7 @@ depends_on:
   - v2-master-proposal
   - v2-addendum-1-post-wave-1
   - v2-artifact-library-proposal
+  - v2-goal-mode-integration-proposal
   - v2-loop-engineering-control-plane-proposal
   - v2-route-planner-proposal
   - v2-route-planner-tracker
@@ -68,6 +69,7 @@ and deferred specs **S1–S5 frozen** (#156/#157/#158/#166/#165).
 Not started (post-spine **Move 6** backlog, design-first — unblocked by the spine build):
 
 - V2 Artifact Library adapter/user-surface slice (`V2-I95`);
+- V2 Goal-Mode Integration adapter/user-surface slice (`V2-I96`);
 - loop-control-plane / FSM runtime guard registry, controller-decision, and replay
   integration (`V2-LCP`) — **additionally unblocked by the Q6 ownership ruling**
   (llm-dev owns the canonical VSM; addendum-2);
@@ -139,6 +141,7 @@ be complete.
 | Handle | Applies to | Canonical home |
 | --- | --- | --- |
 | Proposal PR | `V2-I95` Artifact Library proposal. No GitHub issue exists yet; this docs-only proposal PR is the execution handle until a dedicated issue is filed. | `docs/v2/artifact-library-proposal.md`; this tracker |
+| Pending issue | `V2-I96` Goal-Mode Integration proposal: generated goal cards for human-orchestrator-owned goal-mode launches. | `docs/v2/goal-mode-integration-proposal.md`; this tracker |
 | Pending issue | `V2-LCP` Loop Engineering Control Plane / FSM Runtime umbrella registration (FSM **runtime** layer; complements `V2-FSM-GOV`/#74). | `docs/v2/loop-engineering-control-plane-proposal.md`; this tracker |
 | PR #74 (draft) | `V2-FSM-GOV` policy-sovereign FSM governance proposal (FSM **governance** layer; complements `V2-LCP`). | draft [PR #74](https://github.com/ohjonathan/llm-dev-framework/pull/74) (proposal doc `docs/proposals/policy-sovereign-fsm-governance-proposal.md` lands on merge — not yet on `main`); this tracker |
 | PR #103 | `V2-RP-1a` route-profile contract already completed before this rule. | `docs/v2/trackers/route-planner.md`; `docs/v2/route-planner-proposal.md` |
@@ -176,6 +179,7 @@ be complete.
 | `V2-LCP` | Loop Engineering Control Plane / FSM Runtime umbrella (FSM **runtime** layer): define guard-registry, controller-decision, execution-ledger, certification, concurrency, and replay integration across the V2 state model; wrap existing v1.10.3 controls rather than reimplementing them. Complements `V2-FSM-GOV`. | `V2-C1`, `V2-C2`, `V2-C3`; v1.10.3 PR160 primitives | `V2-RP-3`, `V2-I90`, `V2-I91`, `V2-I94` | proposal registered; issue handle pending; **Move 6 eligible (spine built)** — consolidation with `V2-FSM-GOV` was gated on the spine being built |
 | `V2-FSM-GOV` | Policy-sovereign FSM governance (FSM **governance** layer, PR #74 draft): T0-T4 adaptive governance tiers, minimum-tier/downgrade discipline, process-vs-evidence sovereignty boundary, and replay/simulation before policy sovereignty. Complements `V2-LCP`. | `V2-C1`-`V2-C4` spine; `V2-LCP` | `V2-LCP` | proposal drafted (PR #74); registered; **Move 6 eligible (spine built; still gated on `V2-LCP`)** |
 | `V2-I95` | Artifact Library: non-gating adapter/user-surface library for reusable artifact accelerators, starting with the GitHub boundary six (PR description, PR review comment, review response matrix, issue intake, issue closeout, changelog entry). | None; independent docs/template slice. Must preserve templates `00`-`24` lifecycle semantics and `lifecycle_effect: none`. | `V2-I94` template-only work, `V2-I90`, `V2-I91`, docs-only `V2-I66` | proposal registered; implementation open |
+| `V2-I96` | Goal-Mode Integration: non-gating adapter/user-surface goal cards for human-orchestrator-owned `/goal` launches in Codex, Claude Code, AGY, or another goal-capable runtime. Cards summarize objective, context, boundaries, done criteria, and halt/surface rules while declaring `lifecycle_effect: none` and `evidence_effect: none`. | None; independent docs/tooling slice. Must preserve templates `00`-`24`, strict-P3 evidence semantics, worker-session contracts, receipts, and D.6 gates. | `V2-I95`, `V2-I94` template-only work, docs-only `V2-I66` | proposed — `docs/v2/goal-mode-integration-proposal.md`; issue handle pending |
 | `V2-I90` | #90 retro artifact shape: first-class `retro_shaped` artifact class without `## Verdict` requirement. | None; independent point-fix | `V2-RP-1b`, `V2-RP-2`, `V2-C1`, `V2-I91`, `V2-I92` | **complete** — Wave 1 light track, merged PR #118 |
 | `V2-I91` | #91 structural/code-aware parser for grep gates so comments and prose do not trip code-only checks. | None; independent point-fix | `V2-RP-1b`, `V2-RP-2`, `V2-C1`, `V2-I90`, `V2-I92` | **complete** — strict-P3 certified (Board F), merged PR #118. Multi-line shell-string / JS-template-literal tokenization residual → Wave 2 (verifier-behavior review). |
 | `V2-I92` | #92 stdin detachment: uniformly detach stdin on external-CLI branches that do not deliver prompts through stdin. | None; tactical point-fix | Most slices; keep separate because it touches dispatch behavior | **complete** — merged at Phase-U quiescence + post-merge smoke, merged PR #118 |
