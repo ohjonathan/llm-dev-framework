@@ -29,11 +29,11 @@ No frozen contract was modified: `route_trust.py`, `strict_p3_core`, the run-sta
 
 ## D.4 closure
 
-No D.4 round was required: no reviewer preserved a blocker across any phase.
+Board E passed unanimously, but the **PR #168 cross-provider review** (codex + gemini + glm on GitHub) then found **one P1 the board missed**: a `recovery_states={}` fail-closed bypass in `compare_projections` (a byte-equal `terminal-unrecoverable` store could pass; a partial store could look complete — for direct callers of the lower-level API). The D.4 fix enforces per-run recovery coverage (`{}` permitted only for a no-run comparison; else raises), with unit-shim and regression updates. See `review-board/v2-c4-shadoweq-D.4-fix-summary.md`. **D.2 and D.5 were re-run 3-family on the fixed tree** (this verdict) and all three families re-approved; **B.1 stands** (S5 binding unchanged; the fix strengthens an existing §4.2 invariant). Two reviewer nits (`verify_all` claim precision, an RFC-8785 NFC note) were applied; two others were flagged as defensible and left as-is.
 
 ## Preserved blockers
 
-None.
+None (the PR-#168 P1 is fixed and re-verified; no blocker survives in the certified tree).
 
 ## Verdict
 

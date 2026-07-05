@@ -7,26 +7,21 @@ status: completed
 ---
 
 ## Findings
+None.
 
-No blocking findings.
+Comparator matches S5 §4.1: selected fields are exactly `run_id`, `sequence`, `event_type`, `emitted_at`, plus optional `dispatch_id`, `attempt_id`, `route_resolution_id`; optionals are omitted and null optionals are rejected; canonical bytes are over arrays sorted by `(run_id, sequence)`. See [shadow_equivalence.py](/Users/jonathanoh/Developer/workspaces/wt-c1-state/scripts/_lib/shadow_equivalence.py:95), [shadow_equivalence.py](/Users/jonathanoh/Developer/workspaces/wt-c1-state/scripts/_lib/shadow_equivalence.py:323), and [shadow_equivalence.py](/Users/jonathanoh/Developer/workspaces/wt-c1-state/scripts/_lib/shadow_equivalence.py:423).
 
-- S5 §4.1 is satisfied: comparator uses exactly `run_id`, `sequence`, `event_type`, `emitted_at`, plus optional `dispatch_id`, `attempt_id`, `route_resolution_id`; rejects null optionals and extra fields; sorts by `(run_id, sequence)` before canonical JSON comparison. See [shadow_equivalence.py](/Users/jonathanoh/Developer/workspaces/wt-c1-state/scripts/_lib/shadow_equivalence.py:95) and [shadow_equivalence.py](/Users/jonathanoh/Developer/workspaces/wt-c1-state/scripts/_lib/shadow_equivalence.py:432).
+Non-vacuity is satisfied. Passing fixtures use hand-authored independent golden projections, not an events-to-projection helper or same-source transform. See [corpus.py](/Users/jonathanoh/Developer/workspaces/wt-c1-state/examples/v2-wave4-c4-shadow-equivalence-fixtures/corpus.py:14). The live negative control differs in exactly `route_resolution_id`, and the test asserts that this is the sole blocker field. See [corpus.py](/Users/jonathanoh/Developer/workspaces/wt-c1-state/examples/v2-wave4-c4-shadow-equivalence-fixtures/corpus.py:456) and [fixtures.py](/Users/jonathanoh/Developer/workspaces/wt-c1-state/examples/v2-wave4-c4-shadow-equivalence-fixtures.py:518).
 
-- S5 §4.5 non-vacuity is satisfied. Passing fixture goldens are hand-authored literals, not a shared `events -> projection` transform; the only loop over `store_seed["events"]` is store seeding. The live negative control differs in `route_resolution_id`: store has `rr0`, reconstruction has `rr-DIVERGENT`. The comparator reports that selected-field mismatch as a `blocker`, and the tests assert it is the sole named blocker.
+Fail-closed behavior is present: selected-field mismatches and optional presence mismatches are blockers, selected fields cannot be recorded deltas, and unclassified byte divergence fails closed to blocker. See [shadow_equivalence.py](/Users/jonathanoh/Developer/workspaces/wt-c1-state/scripts/_lib/shadow_equivalence.py:549), [shadow_equivalence.py](/Users/jonathanoh/Developer/workspaces/wt-c1-state/scripts/_lib/shadow_equivalence.py:592), and [shadow_equivalence.py](/Users/jonathanoh/Developer/workspaces/wt-c1-state/scripts/_lib/shadow_equivalence.py:801).
 
-- S5 §4.3 fail-closed behavior is present: selected fields cannot be recorded deltas, unknown recovery classes block, malformed projection inputs raise, and byte divergence without a classified blocker is converted to `unclassified-byte-divergence` with `blocker`.
+SC-2 wall holds: `compare_run` only reads `shadow_projection` and `classify_run`, the report has no receipt/trust/C5 approval surface, and tests assert store/projection/reconstruction inputs are unchanged. See [shadow_equivalence.py](/Users/jonathanoh/Developer/workspaces/wt-c1-state/scripts/_lib/shadow_equivalence.py:832), [fixtures.py](/Users/jonathanoh/Developer/workspaces/wt-c1-state/examples/v2-wave4-c4-shadow-equivalence-fixtures.py:871), and [fixtures.py](/Users/jonathanoh/Developer/workspaces/wt-c1-state/examples/v2-wave4-c4-shadow-equivalence-fixtures.py:1000).
 
-- S5 §4.4 wall is intact: the comparator only reads `shadow_projection` / `classify_run`, emits a plain `ComparisonReport`, carries no `evidence_trust_tier`, creates no receipt evidence, and keeps reconstruction scheduling-authoritative until C4 pass plus separate C5 approval.
+No scope breach found: current status/diff checks showed no modifications to `run_state_store.py`, `run_state_recovery.py`, route trust, or `manifest/run-state.schema.yaml`.
 
-- Scope check: no frozen trust/store/recovery/schema module appears in `git diff --name-only`; current diffs are review-board prompt/receipt files only.
-
-## Verification
-
-- `python3 examples/v2-wave4-c4-shadow-equivalence-fixtures.py` passed.
-- `bash scripts/verify-c4-shadow-equivalence.sh` passed.
+Verification run:
+`python3 examples/v2-wave4-c4-shadow-equivalence-fixtures.py` passed.
+`bash scripts/verify-c4-shadow-equivalence.sh` passed.
 
 ## Verdict
-
 Approve
-
-C4 is correct against frozen S5 §§4.1-4.5 and is non-vacuous.

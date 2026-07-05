@@ -8,7 +8,7 @@ deliverable_manifest_path: ../manifest/v2-c4-shadoweq.yaml
 
 # Final-Approval Gate - v2-c4-shadoweq
 
-Strict-P3 D.6 closure for the SC-4 C4 shadow-reconstruction equivalence harness. The board ratifies `v2-c4-shadoweq` after B.1, D.2, and D.5 three-family review (codex + gemini via AGY + attested GLM) with author family `anthropic` excluded. All nine family verdicts are Approve; no blocker was preserved in any phase, so no D.4 round was required. Reconstruction remains scheduling-authoritative — this gate is a C4 precondition only and does not flip or pre-bless C5.
+Strict-P3 D.6 closure for the SC-4 C4 shadow-reconstruction equivalence harness. The board ratifies `v2-c4-shadoweq` after B.1, D.2, and D.5 three-family review (codex + gemini via AGY + attested GLM) with author family `anthropic` excluded. Board E passed unanimously; the **PR #168 cross-provider review then found one P1** (a `recovery_states={}` fail-closed bypass in `compare_projections`), which was fixed in a **D.4 fix round** (per-run recovery coverage enforced; see `review-board/v2-c4-shadoweq-D.4-fix-summary.md`). **D.2 and D.5 were re-run 3-family on the fixed tree and re-approved (9/9 Approve); B.1 stands.** No blocker is preserved in the certified tree. Reconstruction remains scheduling-authoritative — this gate is a C4 precondition only and does not flip or pre-bless C5.
 
 ## Gate table
 

@@ -1,6 +1,6 @@
 results:
 - dispatch_id: v2-c4-shadoweq-D.5-codex-verifier
-  capture_id: v2-c4-shadoweq-D.5-codex-verifier.r1.c20260705T065728Z.32037.34932f97fd117195f8ff3a461a563cc7
+  capture_id: v2-c4-shadoweq-D.5-codex-verifier.r1.c20260705T151814Z.30981.559431654f002ef189991cd067729102
   round: 1
   family: codex
   actual_executed_family: codex
@@ -26,22 +26,22 @@ results:
   - workspace-write
   - --skip-git-repo-check
   - '-'
-  prompt_path: review-board/.prompts/v2-c4-shadoweq-D.5-codex-verifier.r1.c20260705T065728Z.32037.34932f97fd117195f8ff3a461a563cc7.md
+  prompt_path: review-board/.prompts/v2-c4-shadoweq-D.5-codex-verifier.r1.c20260705T151814Z.30981.559431654f002ef189991cd067729102.md
   prompt_sha256: sha256:5555484f02cd130b52441a6cd0ef02cb8ca444c3be677f1af52b422fad17b7ed
-  stdin_path: review-board/.prompts/v2-c4-shadoweq-D.5-codex-verifier.r1.c20260705T065728Z.32037.34932f97fd117195f8ff3a461a563cc7.md
+  stdin_path: review-board/.prompts/v2-c4-shadoweq-D.5-codex-verifier.r1.c20260705T151814Z.30981.559431654f002ef189991cd067729102.md
   stdin_sha256: sha256:5555484f02cd130b52441a6cd0ef02cb8ca444c3be677f1af52b422fad17b7ed
   exit_code: 0
-  started_at: '2026-07-05T06:57:28Z'
-  ended_at: '2026-07-05T06:59:35Z'
-  raw_output_path: review-board/.raw/v2-c4-shadoweq-D.5-codex-verifier.r1.c20260705T065728Z.32037.34932f97fd117195f8ff3a461a563cc7.raw.txt
-  raw_output_hash: sha256:e0462d7aee1cf6ffe22c4e2ee61fd5314483121b7db1f2305e2b9aeb39084412
-  stderr_path: review-board/.raw/v2-c4-shadoweq-D.5-codex-verifier.r1.c20260705T065728Z.32037.34932f97fd117195f8ff3a461a563cc7.stderr.txt
-  stderr_hash: sha256:14a34e6297b4be5c743a7570031b31469a9e1347daca175fc0a3cb072b7598fd
+  started_at: '2026-07-05T15:18:14Z'
+  ended_at: '2026-07-05T15:20:25Z'
+  raw_output_path: review-board/.raw/v2-c4-shadoweq-D.5-codex-verifier.r1.c20260705T151814Z.30981.559431654f002ef189991cd067729102.raw.txt
+  raw_output_hash: sha256:416c5befed75b5766fa8283473972c40ad33700acfbd1da574d7d17b84996a57
+  stderr_path: review-board/.raw/v2-c4-shadoweq-D.5-codex-verifier.r1.c20260705T151814Z.30981.559431654f002ef189991cd067729102.stderr.txt
+  stderr_hash: sha256:ffa8cc694bce65f1dfbdb53b3091454a762b7c251e570ad811411e98919f002d
   evidence_cap: direct-run
   evidence_labels_used: []
   evidence_cap_violations: 0
   artifact_path: review-board/v2-c4-shadoweq-D.5-codex-verifier.md
-  artifact_sha256: sha256:e0462d7aee1cf6ffe22c4e2ee61fd5314483121b7db1f2305e2b9aeb39084412
+  artifact_sha256: sha256:416c5befed75b5766fa8283473972c40ad33700acfbd1da574d7d17b84996a57
   status: completed
   dispatch_method: external-cli
   test_mode: false
@@ -53,15 +53,14 @@ results:
     mode: primary
     model_requested: ''
     exit_code: 0
-    started_at: '2026-07-05T06:57:28Z'
-    ended_at: '2026-07-05T06:59:35Z'
+    started_at: '2026-07-05T15:18:14Z'
+    ended_at: '2026-07-05T15:20:25Z'
     detected_429: false
-    stderr_tail_200: 'il C4 pass plus separate C5 approval; C5 is not flipped or pre-blessed.
-      |
+    stderr_tail_200: 'zen trust/store/recovery/schema paths checked above. I made
+      no file edits.
 
 
       ## Verdict
-
 
       Approve
 
@@ -71,15 +70,15 @@ results:
 
       tokens used
 
-      102,209'
+      164,596'
     stdout_substantive: true
   fallback_reason: none
   wrapper_429_classification: none
   artifact_source: raw_transcript_promoted
   artifact_write_conflict: false
   artifact_prewrite_sha256: null
-  raw_transcript_sha256: sha256:e0462d7aee1cf6ffe22c4e2ee61fd5314483121b7db1f2305e2b9aeb39084412
-  promoted_artifact_sha256: sha256:e0462d7aee1cf6ffe22c4e2ee61fd5314483121b7db1f2305e2b9aeb39084412
+  raw_transcript_sha256: sha256:416c5befed75b5766fa8283473972c40ad33700acfbd1da574d7d17b84996a57
+  promoted_artifact_sha256: sha256:416c5befed75b5766fa8283473972c40ad33700acfbd1da574d7d17b84996a57
   recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at <expected-artifact>'
   intent_model_restrictions:
     family: codex
@@ -88,7 +87,7 @@ results:
     allowed_models: []
     active: false
 - dispatch_id: v2-c4-shadoweq-D.5-gemini-verifier
-  capture_id: v2-c4-shadoweq-D.5-gemini-verifier.r1.c20260705T065936Z.57298.427b7d80ca4b1b9952f3f0cae578f780
+  capture_id: v2-c4-shadoweq-D.5-gemini-verifier.r1.c20260705T152026Z.31684.ea547bd5f341cf5e11bfe960164d9830
   round: 1
   family: gemini
   actual_executed_family: gemini
@@ -112,23 +111,23 @@ results:
   - --print
   - --print-timeout
   - 10m
-  prompt_path: review-board/.prompts/v2-c4-shadoweq-D.5-gemini-verifier.r1.c20260705T065936Z.57298.427b7d80ca4b1b9952f3f0cae578f780.md
+  prompt_path: review-board/.prompts/v2-c4-shadoweq-D.5-gemini-verifier.r1.c20260705T152026Z.31684.ea547bd5f341cf5e11bfe960164d9830.md
   prompt_sha256: sha256:09e73c76749b3e56feedc75805466f8c081a79b394475604e9ea6af186f0e6e0
-  stdin_path: review-board/.prompts/v2-c4-shadoweq-D.5-gemini-verifier.r1.c20260705T065936Z.57298.427b7d80ca4b1b9952f3f0cae578f780.md
+  stdin_path: review-board/.prompts/v2-c4-shadoweq-D.5-gemini-verifier.r1.c20260705T152026Z.31684.ea547bd5f341cf5e11bfe960164d9830.md
   stdin_sha256: sha256:09e73c76749b3e56feedc75805466f8c081a79b394475604e9ea6af186f0e6e0
   exit_code: 0
-  started_at: '2026-07-05T06:59:37Z'
-  ended_at: '2026-07-05T07:00:54Z'
-  raw_output_path: review-board/.raw/v2-c4-shadoweq-D.5-gemini-verifier.r1.c20260705T065936Z.57298.427b7d80ca4b1b9952f3f0cae578f780.raw.txt
-  raw_output_hash: sha256:06fb269ad7cf732b81f74e2355b7bf2c8ef6078bad65f9641df7ff017f308cb0
-  stderr_path: review-board/.raw/v2-c4-shadoweq-D.5-gemini-verifier.r1.c20260705T065936Z.57298.427b7d80ca4b1b9952f3f0cae578f780.stderr.txt
+  started_at: '2026-07-05T15:20:28Z'
+  ended_at: '2026-07-05T15:22:50Z'
+  raw_output_path: review-board/.raw/v2-c4-shadoweq-D.5-gemini-verifier.r1.c20260705T152026Z.31684.ea547bd5f341cf5e11bfe960164d9830.raw.txt
+  raw_output_hash: sha256:0c3f4d44037a55a0bf3c2e98775b94165e78158e375bb693d6029440605188f8
+  stderr_path: review-board/.raw/v2-c4-shadoweq-D.5-gemini-verifier.r1.c20260705T152026Z.31684.ea547bd5f341cf5e11bfe960164d9830.stderr.txt
   stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
   evidence_cap: static-inspection
   evidence_labels_used:
   - static-inspection
   evidence_cap_violations: 0
   artifact_path: review-board/v2-c4-shadoweq-D.5-gemini-verifier.md
-  artifact_sha256: sha256:06fb269ad7cf732b81f74e2355b7bf2c8ef6078bad65f9641df7ff017f308cb0
+  artifact_sha256: sha256:0c3f4d44037a55a0bf3c2e98775b94165e78158e375bb693d6029440605188f8
   status: completed
   dispatch_method: external-cli
   test_mode: false
@@ -140,8 +139,8 @@ results:
     mode: primary
     model_requested: ''
     exit_code: 0
-    started_at: '2026-07-05T06:59:37Z'
-    ended_at: '2026-07-05T07:00:54Z'
+    started_at: '2026-07-05T15:20:28Z'
+    ended_at: '2026-07-05T15:22:50Z'
     detected_429: false
     stderr_tail_200: ''
     stdout_substantive: true
@@ -159,7 +158,7 @@ results:
     active: false
   gemini_via_agy_substrate: true
 - dispatch_id: v2-c4-shadoweq-D.5-glm-verifier
-  capture_id: v2-c4-shadoweq-D.5-glm-verifier.r1.c20260705T070056Z.65862.dda2548c575be030a617aa9b57b16df4
+  capture_id: v2-c4-shadoweq-D.5-glm-verifier.r1.c20260705T152252Z.32129.2f60302429dd550b813a2457d17c663e
   round: 1
   family: glm
   actual_executed_family: glm
@@ -185,22 +184,22 @@ results:
   - --dir
   - <repo-root>
   - <prompt-body-redacted>
-  prompt_path: review-board/.prompts/v2-c4-shadoweq-D.5-glm-verifier.r1.c20260705T070056Z.65862.dda2548c575be030a617aa9b57b16df4.md
+  prompt_path: review-board/.prompts/v2-c4-shadoweq-D.5-glm-verifier.r1.c20260705T152252Z.32129.2f60302429dd550b813a2457d17c663e.md
   prompt_sha256: sha256:bb400b9c903d373d9b5db661def029515d064adf795a3da05107f2dc2b292d3d
   stdin_path: null
   stdin_sha256: null
   exit_code: 0
-  started_at: '2026-07-05T07:00:57Z'
-  ended_at: '2026-07-05T07:01:16Z'
-  raw_output_path: review-board/.raw/v2-c4-shadoweq-D.5-glm-verifier.r1.c20260705T070056Z.65862.dda2548c575be030a617aa9b57b16df4.raw.txt
-  raw_output_hash: sha256:4bacba7e4c82292c03ffad2f7b724b565410e57e1e3090819f5f6a31290fad58
-  stderr_path: review-board/.raw/v2-c4-shadoweq-D.5-glm-verifier.r1.c20260705T070056Z.65862.dda2548c575be030a617aa9b57b16df4.stderr.redacted.txt
+  started_at: '2026-07-05T15:22:53Z'
+  ended_at: '2026-07-05T15:23:05Z'
+  raw_output_path: review-board/.raw/v2-c4-shadoweq-D.5-glm-verifier.r1.c20260705T152252Z.32129.2f60302429dd550b813a2457d17c663e.raw.txt
+  raw_output_hash: sha256:1eaf199f11f0e711cda6ed0b6486765c6ecda50d315f4452516aab2ff5a78d0c
+  stderr_path: review-board/.raw/v2-c4-shadoweq-D.5-glm-verifier.r1.c20260705T152252Z.32129.2f60302429dd550b813a2457d17c663e.stderr.redacted.txt
   stderr_hash: sha256:15517a803ca3bfbe9d58051e272bdebcba0620dd34b7ea95c25a1dcb0d3d1761
   evidence_cap: direct-run
   evidence_labels_used: []
   evidence_cap_violations: 0
   artifact_path: review-board/v2-c4-shadoweq-D.5-glm-verifier.md
-  artifact_sha256: sha256:4bacba7e4c82292c03ffad2f7b724b565410e57e1e3090819f5f6a31290fad58
+  artifact_sha256: sha256:1eaf199f11f0e711cda6ed0b6486765c6ecda50d315f4452516aab2ff5a78d0c
   status: completed
   dispatch_method: external-cli
   test_mode: false
@@ -212,8 +211,8 @@ results:
     mode: primary
     model_requested: glm-5.2
     exit_code: 0
-    started_at: '2026-07-05T07:00:57Z'
-    ended_at: '2026-07-05T07:01:16Z'
+    started_at: '2026-07-05T15:22:53Z'
+    ended_at: '2026-07-05T15:23:05Z'
     detected_429: false
     stderr_tail_200: "\e[0m\n> build \xB7 glm-5.2\n\e[0m"
     stdout_substantive: true
@@ -222,8 +221,8 @@ results:
   artifact_source: raw_transcript_promoted
   artifact_write_conflict: false
   artifact_prewrite_sha256: null
-  raw_transcript_sha256: sha256:4bacba7e4c82292c03ffad2f7b724b565410e57e1e3090819f5f6a31290fad58
-  promoted_artifact_sha256: sha256:4bacba7e4c82292c03ffad2f7b724b565410e57e1e3090819f5f6a31290fad58
+  raw_transcript_sha256: sha256:1eaf199f11f0e711cda6ed0b6486765c6ecda50d315f4452516aab2ff5a78d0c
+  promoted_artifact_sha256: sha256:1eaf199f11f0e711cda6ed0b6486765c6ecda50d315f4452516aab2ff5a78d0c
   recovery_caveat: 'raw_transcript_promoted_after_fence_or_preamble: expected artifact
     not produced at <expected-artifact>'
   intent_model_restrictions:
@@ -258,11 +257,11 @@ results:
   route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
   route_attestation_evidence:
     live_probe:
-      artifact_sha256: sha256:4bacba7e4c82292c03ffad2f7b724b565410e57e1e3090819f5f6a31290fad58
+      artifact_sha256: sha256:1eaf199f11f0e711cda6ed0b6486765c6ecda50d315f4452516aab2ff5a78d0c
       artifact_source: raw_transcript_promoted
-      captured_at: '2026-07-05T07:01:16Z'
-      evidence_artifact_path: review-board/.route-attestation/v2-c4-shadoweq-D.5-glm-verifier.r1.c20260705T070056Z.65862.dda2548c575be030a617aa9b57b16df4.live-probe.yaml
-      evidence_artifact_sha256: sha256:599a6c35309ebf28c476010593390d83579d20202e2f7ed11a9e9e56e548d148
+      captured_at: '2026-07-05T15:23:05Z'
+      evidence_artifact_path: review-board/.route-attestation/v2-c4-shadoweq-D.5-glm-verifier.r1.c20260705T152252Z.32129.2f60302429dd550b813a2457d17c663e.live-probe.yaml
+      evidence_artifact_sha256: sha256:59af055de029a54d52fc1862b2e91a7e18f2396137ae0478b3c8e725d1c25888
       family: glm
       model_id: glm-5.2
       producer: dispatch-family-review.sh
