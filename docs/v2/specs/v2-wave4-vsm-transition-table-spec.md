@@ -107,7 +107,7 @@ therefore intentionally closed-set, guard-labeled, and explicit about non-goals.
 
 | VSM state | Meaning | Terminal? | Re-enterable? |
 |---|---|---:|---:|
-| `created` | Run identity exists; Phase 0 scope/setup has not completed. | No | No |
+| `created` | Run identity exists; Phase 0 scope/setup has not completed. | No | Yes, only by `resumed` from a recorded pre-setup pause target. |
 | `ready` | Setup and Phase 0 scope are recorded; lifecycle work may start. | No | Yes, only by `resumed` from a recorded pause target. |
 | `running` | A non-dispatch work span is active: Phase A authoring, Phase C implementation, D.4 fix work, or Phase E retrospective. | No | Yes |
 | `waiting_on_gate` | The lifecycle is waiting for a gate decision: spec approval, review consolidation, D.6, or a halt-and-ask decision. | No | Yes |
@@ -156,9 +156,8 @@ Cell notation:
 - `state/Gx` means transition to `state` when guard `Gx` is true.
 - `state/Gx; other/Gy` means both transitions are defined, and the event
   payload/context chooses exactly one guard.
-- `same/Gx` means remain in the current VSM state under guard `Gx`.
-- `TARGET/G13` from `paused` means the stored pre-pause target state, restricted
-  to the states named by guard G13.
+- `TARGET/G16` from `paused` means the stored pre-pause target state, restricted
+  to the states named by guard G16.
 
 **Birth note.** `run_created` is the birth event from no prior VSM state into
 `created`. Because the formal table is only over the ten existing VSM states,
@@ -181,21 +180,31 @@ re-entry path.
 | G10 `dispatch_set_pending` | The terminal attempt event does not complete the required dispatch set; the lifecycle still waits on dispatch. |
 | G11 `attempt_failure_recorded` | `attempt_failed` records a terminal attempt outcome; the follow-on policy is not applied until a later event. |
 | G12 `retry_or_fallback_follow_on` | `retry_scheduled` or `fallback_selected` follows a terminal attempt and participates in the same logical dispatch chain. |
-| G13 `certifying_fallback_approved` | `operator_decision` records the approval required before a certifying fallback crosses family, provider, or trust boundary; visibility alone is insufficient. |
+| G13 `certifying_fallback_approved` | `operator_decision` records the approval required before a certifying fallback crosses family, provider, or trust boundary; visibility alone is insufficient. From `waiting_on_dispatch`, this is the combined approval-plus-selection carrier for the replacement path. |
 | G14 `replacement_attempt_minted` | `attempt_started` after `retry_scheduled` or `fallback_selected` creates a NEW `attempt_id` and a NEW immutable `route_resolution_id`. |
 | G15 `pause_requested` | `paused` records a halt, operator wait, or other non-terminal pause with a Template-00 halt class or compatible rationale. |
-| G16 `resume_to_recorded_target` | `resumed` names a stored non-terminal pause target: `ready`, `running`, `waiting_on_gate`, `waiting_on_dispatch`, or `retry_scheduled`. |
+| G16 `resume_to_recorded_target` | `resumed` names a stored non-terminal pause target: `created`, `ready`, `running`, `waiting_on_gate`, `waiting_on_dispatch`, or `retry_scheduled`. |
 | G17 `run_scoped_cancel` | `cancelled` is run-scoped; it is a run-terminal event. |
 | G18 `attempt_scoped_cancel` | `cancelled` is attempt-scoped; it is terminal only for that attempt and does not make the run terminal. |
 | G19 `run_completion` | `run_completed` closes Phase E with no open attempts. |
 | G20 `run_abort` | `run_aborted` closes the run with no still-open attempt; otherwise S1 classifies the history as `terminal-unrecoverable`. |
-| G21 `halt_decision` | `operator_decision` records halt/force-cancel/await-input and leaves or enters `paused`. |
+| G21 `halt_decision` | `operator_decision` records halt/force-cancel/await-input and transitions into `paused`, or extends an existing pause when already paused. |
 
 **Gate discipline.** `strict_p3_core` is the unchanged family/trust predicate:
 verified receipt evidence of at least three distinct non-author review families
 across B.1 / B.2 / D.2 / D.5, no same-provider adversarial review, and no
 undeclared self-review. `coverage_complete` is additive D.6 strictness. Guards
 may require both; no guard may relax `strict_p3_core`.
+
+**Certifying fallback ordering.** Within-boundary retry/fallback uses
+`retry_scheduled` / `fallback_selected` under G12. A certifying fallback that
+crosses family, provider, or trust boundary does not use an automated
+`fallback_selected` event to preserve certification. From `waiting_on_dispatch`,
+`operator_decision/G13` is the combined approval-plus-selection record that moves
+the lifecycle to `retry_scheduled`; the next valid progress event is
+`attempt_started/G14`, which mints the replacement attempt and route resolution.
+From `retry_scheduled`, a later `operator_decision/G13` only amends or extends
+the already-recorded approval before attempt start.
 
 ### 4.4 Component: total state x event transition table
 
@@ -216,7 +225,7 @@ may require both; no guard may relax `strict_p3_core`.
 
 | State | Re-entry rule |
 |---|---|
-| `created` | Not re-enterable. Only the birth projection from no prior state enters it. |
+| `created` | Re-enterable only as a `paused` resume target after a pre-setup pause. A second `run_created` remains rejected. |
 | `ready` | Re-enterable only as a `paused` resume target under G16. It is not a second setup. |
 | `running` | Re-enterable under G5 for fix rounds and under G6 for Phase E after D.6 passes. D.4 fix rounds are modeled as `waiting_on_gate -> running`, not as a new phase. |
 | `waiting_on_gate` | Re-enterable whenever a work span or dispatch set reaches a gate. The gate context names whether this is spec approval, review consolidation, or D.6. |
@@ -265,6 +274,7 @@ Halt composition with S1:
 | Phase D review and verification | `running -> waiting_on_dispatch` for D.2/D.5 dispatches; completion returns to `waiting_on_gate`. |
 | D.4 fix rounds | `waiting_on_gate -> running` under G5; this is re-entry into work, not a new state or phase. |
 | D.6 final approval | `waiting_on_gate -> running` under G6 only when D.6 passes with `strict_p3_core` and `coverage_complete`. If either guard fails, the table uses G5 to re-enter fixes or G21 to pause/halt. |
+| Certifying fallback | From `waiting_on_dispatch`, a cross-boundary certifying fallback halts until `operator_decision/G13`; that event carries approval plus replacement selection and moves to `retry_scheduled`. A subsequent `attempt_started/G14` mints the new attempt and route resolution. |
 | Phase E retrospective | `running` until `run_completed` moves to `completed`. |
 
 ## 5. Open Questions
@@ -276,6 +286,8 @@ Halt composition with S1:
 | Does this spec define new `operator_decision.decision` values? | (a) yes; (b) no, it only constrains lifecycle effects of decisions. | (b). This avoids asserting a new schema/API surface in S4. |
 | Can D.6 pass without `coverage_complete` if strict-P3 quorum exists? | (a) yes; (b) no. | (b). D.6 closure is `strict_p3_core AND coverage_complete`; coverage adds strictness and never relaxes strict-P3. |
 | Does this spec decide Q6 ownership? | (a) yes; (b) no. | (b). S4 is input to the maintainer ruling. |
+| Can setup be recorded while paused before Phase 0 completes? | (a) yes, allow `paused + run_setup_recorded`; (b) no, resume to `created` first. | (b). Setup is rejected while paused so scope/setup cannot race a halt decision; the operator resumes to `created`, then appends `run_setup_recorded`. |
+| Can `run_completed` be appended from paused, gate, or dispatch states? | (a) yes; (b) no, only from `running`. | (b). Completion closes active Phase E work; a paused run must resume to `running`, and gate/dispatch states must resolve before completion. |
 
 All open questions are resolved for Phase B review.
 
@@ -309,7 +321,9 @@ The Wave-4 implementing slice must cover these scenarios:
   `retry_scheduled`; the replacement `attempt_started` creates a new attempt
   and route resolution.
 - Certifying fallback: cross-boundary certifying fallback is blocked unless the
-  prior `operator_decision` exists and precedes replacement attempt start.
+  prior `operator_decision` exists and precedes replacement attempt start; when
+  the decision is recorded from `waiting_on_dispatch`, it carries approval plus
+  replacement selection.
 - Mid-cancel window: attempt-scoped `cancelled` does not terminate the run; a
   crash before run-scoped `cancelled` classifies as S1 `recoverable-open`.
 - Terminals: `completed`, `failed`, and `cancelled` reject every later event.
@@ -425,7 +439,9 @@ flowchart TD
   DISP -->|"attempt_succeeded complete / G9"| GATE
   DISP -->|"attempt_failed / G11"| DISP
   DISP -->|"retry_scheduled or fallback_selected / G12"| RETRY
+  DISP -->|"operator_decision cert fallback approval+selection / G13"| RETRY
   RETRY -->|"attempt_started new attempt+resolution / G14"| DISP
+  RETRY -->|"operator_decision approval update / G13"| RETRY
   GATE -->|"spec gate passed / G4"| DISP
   GATE -->|"fix round or gate reject / G5"| RUN
   GATE -->|"D.6 strict_p3_core AND coverage_complete / G6"| RUN
@@ -454,6 +470,11 @@ flowchart TD
   GATE -->|"paused / G15"| PAUSED
   DISP -->|"paused / G15"| PAUSED
   RETRY -->|"paused / G15"| PAUSED
+  GATE -->|"operator_decision halt / G21"| PAUSED
+  DISP -->|"operator_decision halt / G21"| PAUSED
+  RETRY -->|"operator_decision halt / G21"| PAUSED
+  PAUSED -->|"operator_decision extends pause / G21"| PAUSED
+  PAUSED -->|"resumed / G16"| CREATED
   PAUSED -->|"resumed / G16"| READY
   PAUSED -->|"resumed / G16"| RUN
   PAUSED -->|"resumed / G16"| GATE
@@ -465,7 +486,8 @@ Diagram/prose reconciliation: every VSM state in Section 4.1 appears in both
 diagrams. The resolver and dispatch-attempt machine appear as separate
 components, and the evidence ledger is separate from `run_event_log`. Error and
 interrupt paths include retry/fallback, pause/resume, run abort, run-scoped
-cancel, and attempt-scoped cancel.
+cancel, attempt-scoped cancel, operator-decision halt, and certifying-fallback
+approval.
 
 ## 11. Contract enumeration checklist
 
