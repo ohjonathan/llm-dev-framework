@@ -1,0 +1,27 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mls
+CHANGELOG.md
+LICENSE
+PROVENANCE.md
+README.md
+ROADMAP.md
+docs
+examples
+framework.md
+manifest
+playbook.md
+review-board
+scripts
+templates
+tokens.md
+[0m
+[0m✱ [0mGlob "**/*comparator*"[90m 0 matches[0m
+[0m✱ [0mGlob "**/*c4*"[90m 20 matches[0m
+[0m✱ [0mGlob "**/*shadow*"[90m 24 matches[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>[90m [offset=1019][0m
+[0m✱ [0mGlob "<redacted:secret>/**"[90m 3 matches[0m
+[0m→ [0mRead <redacted:secret>
