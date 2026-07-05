@@ -111,8 +111,10 @@ family sits as `verifier` (see the D.5 note under the table).**
 > board roster); `docs/v2/review-harness-hardening-proposal.md` **§5 tier A** (your scope), **§6**
 > (non-goals), **§7** (sequencing); the EH-15 row of `docs/trackers/engineering-health.md`;
 > `templates/14-fix-summary.md`; `scripts/verify-d6-gate.sh`; `scripts/verify-all.sh` (~line 118
-> registration pattern); `scripts/verify-defense-in-isolation.sh` (the `V2-I125` negative-control
-> precedent). **SPECIFY + IMPLEMENT (tier A ONLY, forward-only):** (1) add a **required
+> registration pattern); `examples/v2-wave4-c4-shadow-equivalence-fixtures/corpus.py`
+> (`_known_divergent_pair` — an **on-main** must-fire negative-control precedent; note the `V2-I125`
+> `verify-defense-in-isolation.sh` lint is NOT yet on main — it is unmerged WIP on
+> `wip/preserve-v2i95-v2i125-move6`, so do not try to read it from main). **SPECIFY + IMPLEMENT (tier A ONLY, forward-only):** (1) add a **required
 > `Regression` field** to `templates/14-fix-summary.md` naming the fixture(s) that now fail-closed
 > for the fixed defect; (2) add enforcement — a `verify-*` check **or** a `verify-d6-gate`
 > conjunct — asserting *if a `<id>-D.4-fix-summary.md` exists, its `Regression` field must name a
