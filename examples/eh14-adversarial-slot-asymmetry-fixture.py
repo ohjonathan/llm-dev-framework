@@ -7,8 +7,10 @@ Pins the frozen EH-14 contract for Template 05:
     no author-risk prompt, a falsification stance, the four generic hunt-list
     classes, and repro-required-per-finding.
   * A clean adversarial dispatch prompt is composed only from declared
-    prompt_inputs[] blocks and passes verify-blind-review with
-    --max-residual-bytes 0. Any uncovered non-whitespace byte would fail.
+    prompt_inputs[] blocks and passes verify-blind-review's structural
+    byte-coverage check with --max-residual-bytes 0. Any uncovered
+    non-whitespace byte would fail; semantic sanitation is checked only by
+    this fixture's local assertions.
   * A source preflight bundle containing phrases such as "the suite passed" is
     rendered differently for Template 05 than for peer/alignment intake.
     Occurrences in the rubric are policy text only.
@@ -169,8 +171,8 @@ def assert_verdict_presence_counts_only_roster_artifacts(failures: list[str]) ->
 def assert_blocker_gate_detects_preserved_blocker(failures: list[str]) -> None:
     command = blocker_closure_command()
     require(
-        "/^## Preserved blockers/{f=1;next} /^## /{f=0} f" in command,
-        "G-blocker-closure uses non-collapsing awk range",
+        "/^## Preserved blockers/{f=1;next} /^## Downgraded blockers/{f=0} f" in command,
+        "G-blocker-closure uses canonical downgraded-blockers boundary",
         failures,
     )
 
@@ -193,6 +195,16 @@ def assert_blocker_gate_detects_preserved_blocker(failures: list[str]) -> None:
 
         verdict.write_text(
             "## Preserved blockers (merge-blocking)\n"
+            "## bypass\n"
+            "- **ID:** X-1b\n"
+            "- **Required action:** fix it\n\n"
+            "## Downgraded blockers\n"
+        )
+        proc = subprocess.run(command, shell=True, cwd=root, capture_output=True, text=True, check=False)
+        require(proc.returncode == 0, "G-blocker-closure detects blocker after intervening heading", failures)
+
+        verdict.write_text(
+            "## Preserved blockers (merge-blocking)\n"
             "\n"
             "| ID | Description | Required action |\n"
             "|----|-------------|-----------------|\n"
@@ -211,6 +223,14 @@ def assert_blocker_gate_detects_preserved_blocker(failures: list[str]) -> None:
         )
         proc = subprocess.run(command, shell=True, cwd=root, capture_output=True, text=True, check=False)
         require(proc.returncode == 0, "G-blocker-closure fails gate when preserved-blocker heading is missing", failures)
+
+        verdict.write_text(
+            "## Preserved blockers (merge-blocking)\n"
+            "\n"
+            "None.\n"
+        )
+        proc = subprocess.run(command, shell=True, cwd=root, capture_output=True, text=True, check=False)
+        require(proc.returncode == 0, "G-blocker-closure fails gate when downgraded-blocker heading is missing", failures)
 
         verdict.write_text(
             "## Preserved blockers (merge-blocking)\n"

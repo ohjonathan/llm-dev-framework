@@ -1,7 +1,7 @@
 manifest_version: 1.14.0
 id: eh14-advslot
 slug: eh14-advslot
-summary: "EH-14 implementation: Template 05 adversarial-slot asymmetry, zero-residual fixture coverage, verify-all registration, and strict-P3 board setup artifacts. The slice is forward-only, keeps dispatch wrappers and Templates 03/04/06 untouched, and leaves the board pending until external family dispatch completes."
+summary: "EH-14 implementation: Template 05 adversarial-slot asymmetry, fixture-local substantive-phrase checks, structural zero-residual byte coverage, verify-all registration, and strict-P3 board setup artifacts. The slice is forward-only, keeps dispatch wrappers and Templates 03/04/06 untouched, and leaves the board pending until external family dispatch completes."
 owners:
 - Jonathan Oh
 authorship:
@@ -113,7 +113,7 @@ required_dispatch_bundles:
 gate_prerequisites:
 - id: G-eh14-fixture
   category: test
-  description: EH-14 fixture proves Template 05 asymmetry, canonical substantive-phrase rejection inside fixture assertions, and zero-residual blind review coverage.
+  description: EH-14 fixture checks Template 05 asymmetry, fixture-local canonical substantive-phrase rejection, and structural zero-residual declared-byte coverage.
   verification:
     command: python3 examples/eh14-adversarial-slot-asymmetry-fixture.py
     expect: exit-0
@@ -165,7 +165,8 @@ gate_prerequisites:
     command: >-
       test -f review-board/eh14-advslot-D.2-verdict.md || { echo '- **ID:** missing-canonical-verdict'; exit 0; };
       grep -q '^## Preserved blockers' review-board/eh14-advslot-D.2-verdict.md || { echo '- **ID:** missing-preserved-blockers-section'; exit 0; };
-      awk '/^## Preserved blockers/{f=1;next} /^## /{f=0} f' review-board/eh14-advslot-D.2-verdict.md 2>/dev/null | grep -E '(^- \*\*ID:\*\*|^- ID:|^\|[[:space:]]*[A-Za-z0-9]+-[A-Za-z0-9_.:-]+[[:space:]]*\|)'
+      grep -q '^## Downgraded blockers' review-board/eh14-advslot-D.2-verdict.md || { echo '- **ID:** missing-downgraded-blockers-section'; exit 0; };
+      awk '/^## Preserved blockers/{f=1;next} /^## Downgraded blockers/{f=0} f' review-board/eh14-advslot-D.2-verdict.md 2>/dev/null | grep -E '(^- \*\*ID:\*\*|^- ID:|^\|[[:space:]]*[A-Za-z0-9]+-[A-Za-z0-9_.:-]+[[:space:]]*\|)'
     expect: exit-nonzero
 - id: G-branch
   category: branch
