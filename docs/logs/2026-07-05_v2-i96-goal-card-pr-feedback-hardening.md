@@ -28,12 +28,15 @@ positive authority claim in a reverse order that the verifier did not match.
 ## Fix Applied
 
 The verifier now treats persisted-card frontmatter as a closed four-key block,
-scans raw frontmatter text as well as body text, handles run-on periods as
-clause breaks, rejects comma-separated independent positive claims, and uses
-symmetric patterns for review/evidence and merge/release authority language.
-The fixture suite includes the PR repros plus path/command false-positive
-coverage, and docs now state that persisted-card frontmatter must not carry
-ordinary status/context fields.
+scans raw frontmatter text as well as body text, handles run-on periods,
+dash/parenthetical separators, and comma-separated independent positive claims,
+and uses symmetric patterns for review/evidence and merge/release authority
+language. A second feedback pass also fixed protective negation at the boundary
+between the prefix and claim span, so operator-authored lines such as "Never
+approve release until review passes" remain valid while positive authority
+claims still fail closed. The fixture suite includes the PR repros plus
+path/command false-positive coverage, and docs now state that persisted-card
+frontmatter must not carry ordinary status/context fields.
 
 ## Testing
 

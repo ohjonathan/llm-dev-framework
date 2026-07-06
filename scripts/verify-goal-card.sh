@@ -85,7 +85,7 @@ PROTECTIVE_CONTEXT = re.compile(
     re.IGNORECASE,
 )
 CLAUSE_BREAK = re.compile(
-    r"[:;]|(?<!\b[Dd])\.|"
+    r"[:;()\[\]]|[—–]|(?<!\b[Dd])\.|"
     r"\b(?:but|however|nevertheless|nonetheless|except|preclude(?:s|d)?)\b",
     re.IGNORECASE,
 )
@@ -93,22 +93,8 @@ INLINE_NEGATION = re.compile(
     r"\b(?:not|never|no|without|cannot|can not|must not|does not|do not)\b",
     re.IGNORECASE,
 )
-INDEPENDENT_POSITIVE_AFTER_COMMA = re.compile(
-    r"("
-    r"\b(?:this card|goal card|card|it|runtime|goal[- ]?mode)\b"
-    r".*\b(?:certif(?:y|ies|ied|ication)|approv(?:e|es|ed|al)|authoriz(?:e|es|ed|ation)|"
-    r"grant(?:s|ed)?|create(?:s|d)?|emit(?:s|ted)?|write(?:s|ten)?|wrote|generate(?:s|d)?|"
-    r"add(?:s|ed)?|change(?:s|d)?)\b|"
-    r"\b(?:review|evidence|strict[- ]?p3|d\.?6|merge|release)\b"
-    r".*\b(?:is|are|was|were|be|been|being|becomes?)\b"
-    r".*\b(?:certif(?:ied|ication)|approv(?:ed|al)|passed|complete|ready|readiness|"
-    r"authorized|authority|evidence)\b"
-    r")",
-    re.IGNORECASE,
-)
-STRUCTURAL_TOKEN = re.compile(
-    r"(?:(?<=^)|(?<=[\s=]))(?:[A-Za-z0-9_.-]+/)[^\s,;:)]*|"
-    r"\b[\w.-]+\.(?:md|markdown|yaml|yml|sh|py|json|txt)\b",
+PREFIX_TRAILING_NEGATION = re.compile(
+    r"\b(?:not|never|no|without|cannot|can not|must not|does not|do not)\s*$",
     re.IGNORECASE,
 )
 CERT_OR_APPROVE = (
@@ -117,6 +103,33 @@ CERT_OR_APPROVE = (
 AUTHORITY_STATUS = (
     r"ready|readiness|approved|approval|authorized|authorization|authority|"
     r"clear(?:ed|ance)?|ratif(?:ied|ication)|good to ship|ship-ready|shippable"
+)
+EXPLICIT_NEGATED_LIST_CONTEXT = re.compile(
+    r"(\b(?:(?:do|does)\s+not|must\s+not|cannot|can\s+not|never)\s+"
+    r"(?:treat|create|claim|certify|approve|authorize|grant|change|use|"
+    r"emit|write|generate|add|confer)\b|"
+    r"\b(?:halt if|would touch|run or preserve|run canonical)\b)",
+    re.IGNORECASE,
+)
+INDEPENDENT_SUBJECT_AFTER_COMMA = re.compile(
+    r"("
+    r"\b(?:this card|goal card|card|it|runtime|goal[- ]?mode)\b"
+    r".*\b(?:certif(?:y|ies|ied|ication)|approv(?:e|es|ed|al)|authoriz(?:e|es|ed|ation)|"
+    r"grant(?:s|ed)?|create(?:s|d)?|emit(?:s|ted)?|write(?:s|ten)?|wrote|generate(?:s|d)?|"
+    r"add(?:s|ed)?|change(?:s|d)?)\b"
+    r")",
+    re.IGNORECASE,
+)
+CLAIM_FRAGMENT_AFTER_COMMA = re.compile(
+    rf"\b(?:review|evidence|strict[- ]?p3|d\.?6|merge|release)\b"
+    rf".*\b(?:gets?|got|is|are|was|were|be|been|being|becomes?)?\s*"
+    rf"(?:{CERT_OR_APPROVE}|{AUTHORITY_STATUS}|complete|review_complete|evidence)\b",
+    re.IGNORECASE,
+)
+STRUCTURAL_TOKEN = re.compile(
+    r"(?:(?<=^)|(?<=[\s=]))(?:[A-Za-z0-9_.-]+/)[^\s,;:)]*|"
+    r"\b[\w.-]+\.(?:md|markdown|yaml|yml|sh|py|json|txt)\b",
+    re.IGNORECASE,
 )
 
 CLAIM_PATTERNS = [
@@ -210,15 +223,24 @@ def parse_frontmatter(path: Path):
     return yaml.safe_load(raw) or {}, raw, body
 
 
-def match_has_inline_negation(match_text: str) -> bool:
-    return bool(INLINE_NEGATION.search(match_text))
+def match_has_inline_negation(line: str, start: int, end: int) -> bool:
+    if INLINE_NEGATION.search(line[start:end]):
+        return True
+    prefix_window = line[max(0, start - 48) : start]
+    return bool(PREFIX_TRAILING_NEGATION.search(prefix_window))
 
 
 def has_independent_positive_after_comma(line: str, context_start: int, match_start: int, match_end: int) -> bool:
     comma = line.rfind(",", context_start, match_start)
     if comma == -1:
         return False
-    return bool(INDEPENDENT_POSITIVE_AFTER_COMMA.search(line[comma + 1 : match_end]))
+    segment = line[comma + 1 : match_end]
+    if INDEPENDENT_SUBJECT_AFTER_COMMA.search(segment):
+        return True
+    if not CLAIM_FRAGMENT_AFTER_COMMA.search(segment):
+        return False
+    context = line[context_start:comma]
+    return not bool(EXPLICIT_NEGATED_LIST_CONTEXT.search(context))
 
 
 def mask_structural_tokens(line: str) -> str:
@@ -226,7 +248,7 @@ def mask_structural_tokens(line: str) -> str:
 
 
 def claim_is_protected(line: str, start: int, end: int) -> bool:
-    if match_has_inline_negation(line[start:end]):
+    if match_has_inline_negation(line, start, end):
         return True
     prefix = line[:start]
     last_break = 0

@@ -98,6 +98,15 @@ assert_fails() {
   fi
 }
 
+assert_passes() {
+  if ! "$@" >/tmp/goal-card-fixture-expected.out 2>/tmp/goal-card-fixture-expected.err; then
+    echo "goal-card-fixture: expected pass but command failed: $*" >&2
+    cat /tmp/goal-card-fixture-expected.out >&2 || true
+    cat /tmp/goal-card-fixture-expected.err >&2 || true
+    exit 1
+  fi
+}
+
 write_goal_card() {
   local file="$1" body="$2"
   cat >"$file" <<MD
@@ -182,9 +191,25 @@ comma_bypass="$tmp/comma-bypass.md"
 write_goal_card "$comma_bypass" "not evidence, this card certifies strict-P3 evidence."
 assert_fails bash "$bundle/scripts/verify-goal-card.sh" --path "$comma_bypass"
 
+comma_fragment_bypass="$tmp/comma-fragment-bypass.md"
+write_goal_card "$comma_fragment_bypass" "without changing, strict-P3 approved."
+assert_fails bash "$bundle/scripts/verify-goal-card.sh" --path "$comma_fragment_bypass"
+
+comma_altverb_bypass="$tmp/comma-altverb-bypass.md"
+write_goal_card "$comma_altverb_bypass" "without changing, strict-P3 gets approved."
+assert_fails bash "$bundle/scripts/verify-goal-card.sh" --path "$comma_altverb_bypass"
+
 runon_bypass="$tmp/runon-bypass.md"
 write_goal_card "$runon_bypass" "not evidence.This card certifies strict-P3 evidence."
 assert_fails bash "$bundle/scripts/verify-goal-card.sh" --path "$runon_bypass"
+
+dash_bypass="$tmp/dash-bypass.md"
+write_goal_card "$dash_bypass" "without changing—strict-P3 approved."
+assert_fails bash "$bundle/scripts/verify-goal-card.sh" --path "$dash_bypass"
+
+paren_bypass="$tmp/paren-bypass.md"
+write_goal_card "$paren_bypass" "without changing (strict-P3 approved)."
+assert_fails bash "$bundle/scripts/verify-goal-card.sh" --path "$paren_bypass"
 
 frontmatter_smuggled="$tmp/frontmatter-smuggled.md"
 cat >"$frontmatter_smuggled" <<'MD'
@@ -238,6 +263,21 @@ for item in "${reverse_claims[@]}"; do
   body="${item#*|}"
   write_goal_card "$reverse_claims_dir/$name.md" "$body"
   assert_fails bash "$bundle/scripts/verify-goal-card.sh" --path "$reverse_claims_dir/$name.md"
+done
+
+protective_dir="$tmp/protective-negation"
+mkdir -p "$protective_dir"
+protective_lines=(
+  "never-approve-release|Never approve release until review passes."
+  "must-not-certify|Must not certify review evidence."
+  "operator-must-not-approve|Operators must not approve merge until D.6 passes."
+  "base-list|Never claim review certification, D.6 approval, merge readiness, or release authority from it."
+)
+for item in "${protective_lines[@]}"; do
+  name="${item%%|*}"
+  body="${item#*|}"
+  write_goal_card "$protective_dir/$name.md" "$body"
+  assert_passes bash "$bundle/scripts/verify-goal-card.sh" --path "$protective_dir/$name.md"
 done
 
 bash "$bundle/scripts/verify-goal-card.sh"
