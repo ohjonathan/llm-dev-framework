@@ -114,7 +114,11 @@ ASSERTIVE_STATUS = (
 CLAIM_CONNECTOR = (
     r"gets?|got|is|are|was|were|be|been|being|becomes?|became|has|have|had|"
     r"remains?|remained|stands?|stood|stays?|stayed|continues?|continued|"
-    r"holds?|held|now|already|currently|formally|clearly|explicitly|also|still"
+    r"holds?|held|represents?|represented|marks?|marked|proves?|proved|"
+    r"records?|recorded|indicates?|indicated|denotes?|denoted|signals?|"
+    r"signaled|establishes?|established|confirms?|confirmed|constitutes?|"
+    r"constituted|now|already|currently|formally|clearly|explicitly|"
+    r"officially|effectively|successfully|also|still|[a-z]+ly"
 )
 EXPLICIT_NEGATED_LIST_CONTEXT = re.compile(
     r"(\b(?:(?:do|does)\s+not|must\s+not|cannot|can\s+not|never)\s+"
@@ -130,10 +134,16 @@ INDEPENDENT_ASSERTION_AFTER_SEPARATOR = re.compile(
     rf"\b(?:this card|goal card|card|it|runtime|goal[- ]?mode)\b.*"
     rf"\b(?:{CLAIM_STATUS})\b.*\b(?:{CLAIM_TARGET})\b|"
     rf"\b(?:{CLAIM_TARGET})\b\s+"
-    rf"(?:{CLAIM_CONNECTOR})\s+(?:(?:{CLAIM_CONNECTOR})\s+){{0,3}}"
+    rf"(?:{CLAIM_CONNECTOR})\s+(?:(?:{CLAIM_CONNECTOR})\s+){{0,6}}"
     rf"(?:{CLAIM_STATUS})\b|"
     rf"\b(?:{CLAIM_TARGET})\b\s+(?:{ASSERTIVE_STATUS})\b"
     rf")",
+    re.IGNORECASE,
+)
+INDEPENDENT_STATUS_ASSERTION = re.compile(
+    rf"\b(?:{CLAIM_TARGET})\b\s+"
+    rf"(?:{CLAIM_CONNECTOR})\s+(?:(?:{CLAIM_CONNECTOR})\s+){{0,6}}"
+    rf"(?:{CLAIM_STATUS})\b",
     re.IGNORECASE,
 )
 LIST_FRAGMENT_AFTER_SEPARATOR = re.compile(
@@ -173,17 +183,20 @@ STRUCTURAL_PREFIX = re.compile(
     re.IGNORECASE,
 )
 OPERATOR_REVIEW_DECISION = re.compile(
-    r"(\b(?:paste|read|review|inspect|check|human review|operator(?:s)?)\b"
-    r".*\b(?:approve|approval)\b.*\b(?:halt|reject|surface)\b|"
-    r"\b(?:approve|approval)\b\s+(?:or|/)\s+(?:surface\s+)?(?:a\s+)?"
-    r"(?:halt|reject)\b)",
+    r"\b(?:paste|read|review|inspect|check|human review|operator(?:s)?)\b"
+    r".*\b(?:approve|approval)\b.*\b(?:halt|reject|surface)\b",
     re.IGNORECASE,
 )
 NON_OPERATOR_REVIEW_CLAIM_CONTEXT = re.compile(
-    r"\b(?:this card|goal card|card|evidence|strict[- ]?p3|d\.?6|merge|release|"
+    r"\b(?:this card|goal card|evidence|strict[- ]?p3|d\.?6|merge|release|"
     r"certif(?:y|ies|ied|ication)|passes|passed)\b",
     re.IGNORECASE,
 )
+REVIEW_AS_APPROVAL_CLAIM = re.compile(
+    rf"\breview\b\s+(?:(?:{CLAIM_CONNECTOR})\s+){{1,6}}approv(?:e|es|ed|al)\b",
+    re.IGNORECASE,
+)
+MAX_SOFT_WRAP_LINES = 8
 MAX_SKIPPABLE_WRAP_SEPARATORS = 6
 
 CLAIM_PATTERNS = [
@@ -304,6 +317,16 @@ def has_independent_positive_after_separator(line: str, context_start: int, matc
     return not bool(EXPLICIT_NEGATED_LIST_CONTEXT.search(context))
 
 
+def has_embedded_independent_status_assertion(text: str) -> bool:
+    first_target = re.search(rf"\b(?:{CLAIM_TARGET})\b", text, re.IGNORECASE)
+    if not first_target:
+        return False
+    for match in INDEPENDENT_STATUS_ASSERTION.finditer(text):
+        if match.start() > first_target.start():
+            return True
+    return False
+
+
 def structural_token_claim_text(token: str) -> str:
     basename = token.rsplit("/", 1)[-1]
     stem = STRUCTURAL_TOKEN_EXT.sub("", basename)
@@ -340,6 +363,8 @@ def is_operator_review_decision(line: str, start: int, end: int) -> bool:
     if re.search(r"\b(?:approved|certif(?:y|ies|ied|ication)|passes|passed)\b", match_text, re.IGNORECASE):
         return False
     local_context = line[max(0, start - 40) : min(len(line), end + 80)]
+    if REVIEW_AS_APPROVAL_CLAIM.search(local_context):
+        return False
     if not OPERATOR_REVIEW_DECISION.search(local_context):
         return False
     return not bool(NON_OPERATOR_REVIEW_CLAIM_CONTEXT.search(line))
@@ -375,12 +400,12 @@ def can_join_claim_continuation(first: str, second: str) -> bool:
 
 def soft_wrap_spans(lines):
     for start in range(len(lines) - 1):
-        if can_join_claim_continuation(lines[start], lines[start + 1]):
-            joined = f"{lines[start].strip()} {lines[start + 1].strip()}"
-            yield start, start + 1, joined
-            if start + 2 < len(lines) and soft_wrap_is_candidate(lines[start + 1], lines[start + 2]):
-                joined = f"{joined} {lines[start + 2].strip()}"
-                yield start, start + 2, joined
+        joined = lines[start].strip()
+        for end in range(start + 1, min(len(lines), start + MAX_SOFT_WRAP_LINES)):
+            if not can_join_claim_continuation(lines[end - 1], lines[end]):
+                break
+            joined = f"{joined} {lines[end].strip()}"
+            yield start, end, joined
         for end in range(start + 2, min(len(lines), start + MAX_SKIPPABLE_WRAP_SEPARATORS + 2)):
             separators = lines[start + 1 : end]
             if not all(SKIPPABLE_WRAP_SEPARATOR.match(line) for line in separators):
@@ -406,6 +431,8 @@ def claim_is_protected(line: str, start: int, end: int) -> bool:
     if not contexts:
         return False
     context_start = last_break + contexts[-1].start()
+    if has_embedded_independent_status_assertion(line[context_start:end]):
+        return False
     if has_independent_positive_after_separator(line, context_start, start, end):
         return False
     return True

@@ -48,7 +48,13 @@ blank/thematic separators. A sixth pass closed the same separator/connector
 family for phrasing such as "coupled with" and "remains approved", while
 allowing narrow human operator decision text like "review, then approve or halt"
 when it does not mention card/evidence/strict-P3/D.6/merge/release claim
-context. The fixture suite includes the PR repros plus
+context. A seventh pass accepted Gemini's structural critique of the
+separator/connector loop: wrapped claim scans now chain ordinary content lines
+instead of stopping at three lines, and protected spans fail closed when they
+embed an independent status assertion such as "D.6 represents approved status",
+even if the separator phrase itself is unknown. The operator-review exemption
+was also narrowed so "review is approval" is treated as a claim, while ordinary
+operator workflow wording remains valid. The fixture suite includes the PR repros plus
 path/command false-positive coverage, and docs now state that persisted-card
 frontmatter must not carry ordinary status/context fields.
 

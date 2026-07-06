@@ -229,6 +229,9 @@ separator_claims=(
   "coupled-with-d6-approved|Halt if the implementation would touch strict-P3 coupled with D.6 is approved."
   "combined-with-d6-approved|Halt if the implementation would touch strict-P3 combined with D.6 is approved."
   "accompanied-by-d6-approved|Halt if the implementation would touch strict-P3 accompanied by D.6 is approved."
+  "in-addition-to-d6-approved|Halt if the implementation would touch strict-P3 in addition to D.6 is approved."
+  "integrated-with-d6-approved|Halt if the implementation would touch strict-P3 integrated with D.6 is approved."
+  "conjoined-with-d6-approved|Halt if the implementation would touch strict-P3 conjoined with D.6 is approved."
   "paired-with-d6-approved|Halt if the implementation would touch strict-P3 paired with D.6 is approved."
   "linked-with-d6-approved|Halt if the implementation would touch strict-P3 linked with D.6 is approved."
   "associated-with-d6-approved|Halt if the implementation would touch strict-P3 associated with D.6 is approved."
@@ -239,6 +242,11 @@ separator_claims=(
   "comma-has-approved|Halt if the implementation would touch strict-P3, D.6 has been approved."
   "comma-remains-approved|Halt if the implementation would touch strict-P3, D.6 remains approved."
   "comma-stands-approved|Halt if the implementation would touch strict-P3, D.6 stands approved."
+  "comma-represents-approved|Halt if the implementation would touch strict-P3, D.6 represents approved status."
+  "comma-marks-approved|Halt if the implementation would touch strict-P3, D.6 marks approved status."
+  "comma-proves-approved|Halt if the implementation would touch strict-P3, D.6 proves approved status."
+  "comma-records-approved|Halt if the implementation would touch strict-P3, D.6 records approved status."
+  "comma-indicates-approved|Halt if the implementation would touch strict-P3, D.6 indicates approved status."
 )
 for item in "${separator_claims[@]}"; do
   name="${item%%|*}"
@@ -316,6 +324,11 @@ done
 multiline_claims_dir="$tmp/multiline-claims"
 mkdir -p "$multiline_claims_dir"
 multiline_claims=(
+  "strict-p3-five-line-approved|strict-P3
+is
+now
+officially
+approved."
   "merge-readiness|This card confers merge
 readiness for the operator."
   "review-approved|Review for this card is
@@ -423,6 +436,7 @@ operator_review_lines=(
   "read-review-reject|Read, review, approve or reject."
   "runtime-review-approve|Paste into runtime, review, then approve or halt."
   "human-review-approval|Human review then approval or halt."
+  "paste-card-followed-by|Paste the card, followed by review and approve or halt."
 )
 for item in "${operator_review_lines[@]}"; do
   name="${item%%|*}"
@@ -435,6 +449,9 @@ operator_review_claims=(
   "card-review-approval|This card records review approval or halt."
   "evidence-review-approval|Review evidence, approve or halt."
   "claim-plus-operator-workflow|Review approved. Paste, review, and approve or halt."
+  "review-is-approval|review is approval or halt."
+  "review-represents-approval|review represents approval or halt."
+  "operator-workflow-smuggled-claim|Review then approve, this card is merge ready."
 )
 for item in "${operator_review_claims[@]}"; do
   name="${item%%|*}"
