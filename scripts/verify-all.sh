@@ -1938,6 +1938,15 @@ else
 fi
 echo
 
+# EH-14: adversarial-slot asymmetry and zero-residual prompt input coverage.
+echo "::: eh14-adversarial-slot-asymmetry-fixture.py (EH-14) :::"
+if python3 "$bundle/examples/eh14-adversarial-slot-asymmetry-fixture.py"; then
+  :
+else
+  failed+=("eh14-adversarial-slot-asymmetry-fixture.py")
+fi
+echo
+
 echo "-----------------------------------------------------------------"
 if [[ ${#failed[@]} -gt 0 ]]; then
   echo "verify-all: FAILED: ${failed[*]}"

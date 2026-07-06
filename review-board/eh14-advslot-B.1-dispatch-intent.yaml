@@ -1,0 +1,87 @@
+manifest_version: "1.14.0"
+authoring_session_family: codex
+meta_orchestrator_family: codex
+deliverable_author_family: codex
+artifact_root: review-board
+strict_p3_claim: true
+review_board_classification:
+  mode: eh14_advslot_b1_design_review
+  strict_p3_capable_evidence: true
+  strict_p3_certified: false
+  merge_authority: recommendation_only
+  rationale: "B.1 strict-P3 design review for EH-14 Template 05 adversarial-slot asymmetry. The board is pending; no review completion is claimed."
+dispatches:
+- dispatch_id: eh14-advslot-B.1-claude-adversarial
+  family: claude
+  role: adversarial
+  review_mode: implementation-review
+  expected_provider: claude
+  expected_cli: claude
+  expected_model: auto
+  expected_artifact: review-board/eh14-advslot-B.1-claude-adversarial.md
+  prompt_path: review-board/.prompts/eh14-advslot-B.1-claude-adversarial.prompt.md
+  evidence_cap: direct-run
+  dispatch_method: external-cli
+  fallback_models: []
+  template_id: 05-review-board-adversarial
+  template_version: 1.1.0
+  prompt_input_policy: "At dispatch time, declare task_instruction plus operational_preflight, diff, and spec review_input blocks; do not declare author_reasoning or substantive facts."
+  prompt_inputs:
+  - kind: task_instruction
+    path: review-board/.prompts/eh14-advslot-B.1-claude-adversarial.task.md
+    sha256: sha256:c5f751450d12924158f845226db9727c86e1f964d8c649618ffbb29d54647bfc
+  - kind: review_input
+    path: review-board/eh14-advslot-operational-preflight.md
+    sha256: sha256:dda4ca6e479cbadcf66d537bc4690ecfcad3e68380f9cbf5962040b8b7437e9d
+  - kind: review_input
+    path: review-board/eh14-advslot-diff-artifact-input.md
+    sha256: sha256:7cea6eaf1118eadd81de69c414e235b17b28fc0b22b32eb6b064e542ba9214f4
+  - kind: review_input
+    path: docs/v2/specs/v2-eh14-adversarial-slot-asymmetry-spec.md
+    sha256: sha256:4bdd2af738594276081e47c442115b4a3acb8bdf87f31ee3d981433ca08e3773
+  scope: "EH-14 B.1 adversarial design review: attack the Template 05 prompt boundary, fixed falsification stance, hunt-list, repro discipline, fixture design, and no-wrapper-change scope. Planned CLI route uses claude --model opus."
+  status: pending
+- dispatch_id: eh14-advslot-B.1-gemini-alignment
+  family: gemini
+  role: alignment
+  review_mode: implementation-review
+  expected_provider: gemini
+  expected_cli: agy
+  expected_model: auto
+  expected_artifact: review-board/eh14-advslot-B.1-gemini-alignment.md
+  prompt_path: review-board/.prompts/eh14-advslot-B.1-gemini-alignment.prompt.md
+  evidence_cap: static-inspection
+  dispatch_method: external-cli
+  fallback_models: []
+  template_id: 04-review-board-alignment
+  template_version: 1.0.0
+  scope: "EH-14 B.1 alignment review: compare the implementation plan and Template 05 changes against the frozen EH-14 spec and kickoff scope."
+  status: pending
+- dispatch_id: eh14-advslot-B.1-glm-peer
+  family: glm
+  role: peer
+  review_mode: implementation-review
+  expected_provider: glm
+  expected_cli: opencode
+  expected_model: glm-5.2
+  expected_artifact: review-board/eh14-advslot-B.1-glm-peer.md
+  prompt_path: review-board/.prompts/eh14-advslot-B.1-glm-peer.prompt.md
+  evidence_cap: direct-run
+  dispatch_method: external-cli
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  opencode_provider_id: neuralwatt
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  endpoint_origin_label: neuralwatt
+  evidence_trust_tier: attested-third-party
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  advisory_only: false
+  fallback_models: []
+  glm_operator_lock: /tmp/llm-dev-glm-dispatch.lock
+  template_id: 03-review-board-peer
+  template_version: 1.0.0
+  scope: "EH-14 B.1 peer review: inspect implementation quality, fixture clarity, manifest/board setup, and scope boundaries under the frozen spec."
+  status: pending
+deliverable_id: eh14-advslot

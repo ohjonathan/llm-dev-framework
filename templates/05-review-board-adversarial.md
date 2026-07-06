@@ -1,6 +1,6 @@
 ---
 id: review-board-adversarial
-version: 1.0.0
+version: 1.1.0
 role: meta-prompt
 audience: worker
 wraps: 01-worker-session-contract.md
@@ -11,7 +11,6 @@ required_tokens:
   - FAMILY
   - ARTIFACT_OUTPUT_PATHS
 optional_tokens:
-  - AUTHOR_RISK_LEVEL
   - EVIDENCE_CAP
 depends_on: [framework.md, 01-worker-session-contract.md, 02-phase-dispatch-handoff.md]
 ---
@@ -47,66 +46,123 @@ the same-provider dispatch in section 10. See `framework.md § P3`.
 **Core question.** How does this fail? What inputs break it? What
 assumptions are wrong? What security, regression, or edge-case risks exist?
 
-**Mandatory stance.** Your default stance is skeptical.
-{{#if AUTHOR_RISK_LEVEL}}The author rated this `<AUTHOR_RISK_LEVEL>`.
-Prove them wrong.{{/if}}{{#unless AUTHOR_RISK_LEVEL}}The author did not
-declare a risk level; assume they would rate this low, and prove that
-wrong.{{/unless}} An artifact with zero adversarial blockers either has
-been reviewed by a sharp adversary (rare) or has not been stressed hard
-enough (common).
+## EH-14 prompt-input boundary
 
-(Conditional syntax: the orchestrator or manifest generator substitutes
-this block before dispatch — see `tokens.md` § Grammar.)
+This adversarial slot is deliberately asymmetric with Peer and Alignment.
+You receive only:
+
+1. **Operational preflight**: identity, location, process, output-hygiene,
+   command syntax, source-reference, and raw-inventory facts needed to run
+   the review.
+2. **Diff / artifact bytes**: the actual reviewed change or artifact bytes.
+3. **Spec / governing reference**: the approved contract to re-derive
+   invariants from.
+
+You do **not** receive correctness, coverage, compliance, suite-result,
+guard-discharged, prior-approval, or already-proved claims as prefilled
+facts. The sentence "the suite passed" is substantive and withheld. So are
+"the guard is discharged", "the implementation matches the spec", "the
+prior reviewer approved", "coverage is sufficient", and equivalent result
+or assurance claims. If a preflight fact is ambiguous, treat it as
+substantive and ignore it unless it appears in the diff or spec itself.
+
+Operational command syntax is allowed; command outcomes are not. For
+example, a prompt may tell you to run `bash scripts/verify-all.sh`, but it
+must not tell you that the command passed or failed. If a log path is
+provided, treat it as review input only when the prompt does not summarize
+the log's result.
+
+**Falsification stance.**
+
+```text
+Falsify, do not confirm.
+Assume the author and a prior board approved this and still missed something.
+Do not trust the description's correctness claims.
+Re-derive the invariant from the spec and diff, then try to break it.
+No repro means no blocker.
+```
+
+**Standing bug-class hunt-list.** Keep this list generic. Do not rely on a
+deliverable-specific checklist supplied by the orchestrator.
+
+| Hunt-list class | What to attack |
+|---|---|
+| Empty, null, or falsy collections in fail-closed guards | Look for checks where an explicit empty value bypasses validation, recovery, or failure handling. |
+| Vacuous negative controls | Look for tests or controls that pass even if the protection is removed or never reaches the defended path. |
+| Boundary inputs | Try empty, max-size, malformed, missing, duplicate, type-edge, and boundary-order cases. |
+| Ordering and normalization | Look for unstable ordering, lossy normalization, path/case/encoding drift, and comparator asymmetry. |
+
+**Fresh attack-surface derivation (v1.9.0+, EH-14 tightened).** Before
+reading prior review findings, derive the current artifact's attack
+surfaces from the spec, trust boundary, touched paths, and the diff. Your
+verdict MUST include a short table:
+
+| Attack surface | In scope? | Evidence attempted | Result |
+| --- | --- | --- | --- |
+
+List surfaces you intentionally leave out of scope with the reason. Do not
+let prior findings become the whole review agenda. Do not accept
+orchestrator-supplied highest-risk-surface claims as facts; derive them
+yourself from the review inputs.
 
 **What to look for.**
 
-- Inputs the author did not consider (empty, max size, malformed, adversarial).
+- Inputs the author did not consider: empty, null, max-size, missing,
+  duplicate, malformed, adversarial, type-edge, and order-edge values.
 - Race conditions, reentrancy, and concurrent-state hazards.
 - Regression risks: what established behavior does this change?
 - Security: authN, authZ, injection, unsafe defaults, secret exposure.
 - Scope creep or scope regression: does this silently change unrelated
   behavior?
-- Mutation of shared state where an immutable contract was implied (common
-  subtle bug).
+- Mutation of shared state where an immutable contract was implied.
 - Diagram and prose disagreeing on error paths.
-
-**Fresh attack-surface derivation (v1.9.0+, Issue #10).** Before
-reading prior review findings, derive the current artifact's attack
-surfaces from the spec, trust boundary, and touched paths. Your verdict
-MUST include a short table:
-
-| Attack surface | In scope? | Evidence attempted | Result |
-| --- | --- | --- | --- |
-
-List surfaces you intentionally leave out of scope with the reason.
-Do not let prior findings become the whole review agenda; repeated
-findings are useful only after the fresh surface pass exists.
+- Tests that prove only a happy path while the guarded invariant remains
+  unexercised.
 
 **What is NOT your lens.**
 
-- Clarity or design taste → Peer.
-- Compliance with approved docs → Alignment.
+- Clarity or design taste -> Peer.
+- Compliance with approved docs -> Alignment.
+- Confirmation that the author's stated claims are already true.
 
-**Evidence rule (strict).** An adversarial blocker MUST include a reproduction.
-A failure hypothesis without reproduction is a should-fix, not a blocker. If
-you cannot construct a reproduction, label the finding `static-inspection`
-and place it in should-fix or minor, not blockers.
+## Evidence and repro discipline
+
+**Repro required per finding.** Every finding, at every severity, MUST
+include one of:
+
+- a runnable repro command;
+- exact steps and input bytes a shell-capable reviewer would run;
+- or, for non-code/static-inspection findings, an explicit statement that
+  no runnable repro exists and why.
+
+For docs-only or static contract findings, a deterministic grep, parser, or
+short script that checks the cited lines is a reproduction. A narrative
+assertion that a citation is false, a slot is missing, or a normative
+statement is inconsistent is not blocker-eligible unless it includes exact
+cited lines plus a rerunnable proof or is corroborated by evidence the
+consolidator may preserve under Template 06 P5.
+
+**Evidence rule (strict).** An adversarial blocker MUST include a
+reproduction and must fit the existing evidence labels. A failure
+hypothesis without reproduction is a should-fix or minor finding, not a
+blocker. If you cannot construct a reproduction, label the finding
+`static-inspection` and place it in should-fix or minor, not blockers.
 
 **Evidence cap (v1.2+).** Your family's `<EVIDENCE_CAP?>` (from
 `cli_capability_matrix[<FAMILY>].evidence_cap` in the manifest) is the
 maximum evidence class you may claim for blocker-grade findings. If
 absent or empty, the cap defaults to `direct-run` (no effective cap).
-If set to `orchestrator-preflight`, do not claim `direct-run` — flag
+If set to `orchestrator-preflight`, do not claim `direct-run` -- flag
 findings as `orchestrator-preflight` and name what command the
 orchestrator ran. If set to `static-inspection`, do not claim anything
-stronger — all your findings belong in should-fix or minor, not
+stronger -- all your findings belong in should-fix or minor, not
 blockers. Template 06 auto-downgrades any blocker whose claimed
 evidence exceeds the cap, so an inflated claim does not survive
 consolidation; declaring the correct class on your side avoids the
 reactive downgrade.
 
 **File-existence verification (v1.3+).** Before claiming a file, path,
-or section is absent — or that any `grep`/`ls` came up empty — run
+or section is absent -- or that any `grep`/`ls` came up empty -- run
 this three-command attestation and cite the output in your finding:
 
 ```bash
@@ -118,7 +174,7 @@ git ls-files <path>          # Confirm whether the path is tracked
 "File not found" / "path missing" findings without this attestation
 are downgraded to `static-inspection` at consolidation (Template 06)
 and cannot gate phase advance on their own. Addresses folio F-052
-(working tree silently switched during subprocess inheritance —
+(working tree silently switched during subprocess inheritance --
 reviewer read the wrong tree state) + F-053 (reviewer reported "file
 missing" when it could not `ls` from its working directory, without
 verifying via git).
@@ -129,7 +185,7 @@ new halt class, new scope-lock pattern), construct ONE concrete
 adversarial input that reaches the rule end-to-end. An unreachable
 rule is a gift to the adversary: it looks like coverage but isn't.
 List rules whose triggering inputs you could NOT construct in your
-"should-fix" section labeled "Reachability gaps" — each such gap is
+"should-fix" section labeled "Reachability gaps" -- each such gap is
 a latent exploit surface (upstream filter / guard / earlier rule
 may be suppressing the input). Evidence: folio F-057 (slice 6b.1
 `supported_relation` gate rule was unreachable end-to-end; peer /
@@ -152,9 +208,9 @@ git grep -nE "assertNotRaises|assertFalse\(raised|pytest\.mark\.xfail.*spec|skip
 Each hit is either (a) a legitimate isolation comment ("does not
 raise under valid input") or (b) a blessing-test that documents a
 spec-vs-code gap without escalating. Category (b) is **blocker-grade**
-— the underlying spec-vs-code divergence is shipping-as-verified via
+-- the underlying spec-vs-code divergence is shipping-as-verified via
 a test that passes the wrong thing. Escalate per Template 01's
-Phase-C "Spec-vs-implementation divergence" halt (v1.3+) — Phase C
+Phase-C "Spec-vs-implementation divergence" halt (v1.3+) -- Phase C
 should have halted, but did not.
 
 Adversarial has a head-start on this audit: blessing-tests are a
@@ -162,17 +218,19 @@ canonical failure-mode pattern that Peer frequently grades minor
 (the test itself looks clean) while Adversarial recognizes the
 latent spec deviation. When Peer grades a blessing-test row as
 minor but the underlying divergence is real, Adversarial MUST
-upgrade — the v1.3 meta-consolidator fast-path blocker-count-parity
+upgrade -- the v1.3 meta-consolidator fast-path blocker-count-parity
 rule (Phase 6.1 clarification) does not hide this.
 
 Skip on Phase B (no Phase-C code yet). Addresses folio F-062.
 
+## Provider-limited fallback labeling
+
 **Provider-limited fallback labeling (v1.5.x+).** When this Adversarial
 review is authored under the user-authorized
 `provider-limited-review-exception` (framework.md § P3 / Provider-limited
-review exception) — for example, when strict cross-provider review-board
+review exception) -- for example, when strict cross-provider review-board
 dispatch is unavailable in the orchestrator's session and the user has
-explicitly authorized warning-only continuation — the artifact MUST
+explicitly authorized warning-only continuation -- the artifact MUST
 carry the canonical fallback frontmatter fields AND the canonical
 top-banner snippet shown below. Strict-P3 review artifacts OMIT these
 fields entirely; absence is the strict default. Setting
@@ -185,7 +243,7 @@ preserved).** The strict-mode same-provider adversarial halt at this
 template's § Halt conditions is preserved unchanged. Strict mode
 continues to reject same-provider adversarial as strict-P3 evidence.
 Under fallback labeling, a same-provider adversarial review MAY proceed
-as warning-only, non-canonical evidence — the banner + frontmatter make
+as warning-only, non-canonical evidence -- the banner + frontmatter make
 explicit that it is NOT strict-P3 adversarial proof, NOT provider
 diversity, and NOT external-family certification. The fallback flag
 does NOT relax the strict invariant; it surfaces honest authorship of
@@ -210,46 +268,11 @@ before § 1, on every fallback artifact):
 > This artifact is NOT external-family review evidence and does NOT certify framework strict-P3 closure.
 ```
 
-**Codex targeted-prompt pattern (v1.2+).** Codex adversarial workers
-converge faster and produce higher-signal findings when the dispatch
-prompt is targeted rather than open-ended. Folio.love's Slice-4
-workaround (F-042, F-044) is codified here as the framework's
-prescribed pattern for Codex adversarial sessions — apply when
-`<FAMILY>` is Codex and the artifact under review has a well-defined
-attack surface:
+## Output
 
-1. **Role (unchanged).** Keep this template's role header — Codex
-   benefits from the same skeptical-stance preamble as other families.
-2. **Sparingly-read file list.** Do NOT dump the full artifact path
-   tree into the dispatch preamble. Enumerate the 2–5 files (or
-   specific sections of large files) the reviewer should read, each
-   with a one-line relevance note. Other files remain accessible via
-   grep, but aren't pre-loaded. Keeps the Codex context tight and
-   focused on the likely attack surface.
-3. **Explicit target failure modes.** Instead of "find problems",
-   pre-declare 3–5 failure categories the orchestrator wants audited:
-   e.g., `{authN bypass, injection, race, unchecked error path,
-   resource exhaustion}`. The reviewer produces a row per category
-   (even if the finding is "no issue surfaced in this category").
-   Makes it mechanical to detect when the reviewer missed a category
-   the orchestrator explicitly surfaced.
-4. **Classified output.** Findings are classified by failure category
-   (aligning with §3's list) AND by evidence class. Column order in
-   the blocker table: ID / Category / Description / Location /
-   Evidence / Reproduction / Observed vs expected / Suggested action.
-
-This pattern does NOT replace the output scaffolding below — it
-front-loads the dispatch preamble so the reviewer arrives with a
-scoped task rather than an open-ended "audit this". Use it for Codex;
-other families may benefit but are less sensitive to open-endedness.
-
-**Output.** Write to the path in `<ARTIFACT_OUTPUT_PATHS>`. The fixed
-scaffolding below is mandatory; the specific attacks and failure modes
-are custom per deliverable. The orchestrator identifies the 2–3
-highest-risk surfaces before dispatch; address those in sections 1–5.
-When using the Codex targeted-prompt pattern above, add a Category
-column to the §8 blocker / should-fix / minor tables so the mapping
-between pre-declared failure categories and findings is explicit.
+Write to the path in `<ARTIFACT_OUTPUT_PATHS>`. The fixed scaffolding
+below is mandatory; the specific attacks and failure modes are derived
+from the operational preflight, diff, and spec only.
 
 ```markdown
 ---
@@ -268,55 +291,59 @@ status: completed | halted
 
 # Adversarial Review — <DELIVERABLE_ID> / <PHASE_ID> / <FAMILY>
 
-## 1. Assumption attack
-| Assumption | Why it might be wrong | Impact if wrong |
-|------------|------------------------|-----------------|
+## 1. Input boundary attestation
+Confirm the prompt exposed operational preflight, diff/artifact bytes, and
+spec/reference bytes only. If you see suite outcomes, prior approvals, guard
+discharge, coverage sufficiency, or similar correctness claims as prefilled
+facts, record a blocker against the prompt assembly.
 
-## 2. Failure mode analysis
-| Failure | How it happens | Would we notice? |
-|---------|----------------|-------------------|
+## 2. Invariant re-derivation
+State the invariant(s) you derive from the spec and diff. Do not restate
+author claims unless they are directly visible in the artifact under review.
 
-## 3. Diagram completeness attack
+## 3. Assumption attack
+| Assumption | Why it might be wrong | Impact if wrong | Reproduction / proof |
+|------------|------------------------|-----------------|----------------------|
+
+## 4. Failure mode analysis
+| Failure | How it happens | Would we notice? | Reproduction / proof |
+|---------|----------------|------------------|----------------------|
+
+## 5. Diagram completeness attack
 Error paths described in prose but missing from the state/sequence
 diagram? Components in prose absent from the architecture diagram?
-Mismatches are **blocking**.
+Mismatches are **blocking** when backed by cited lines and a reproducible
+proof.
 
-## 4. Edge case inventory
-Specific inputs or scenarios that could break the artifact. Empty,
-maximum-size, malformed, adversarial inputs; null / undefined; boundary
-values; encoding corner cases.
+## 6. Edge case inventory
+Specific inputs or scenarios that could break the artifact. Include empty,
+null, falsy, maximum-size, malformed, missing, duplicate, type-edge,
+boundary-order, encoding, and normalization cases.
 
-## 5. Security surface
+## 7. Security surface
 Attack vectors relevant to this artifact: authN / authZ, injection
 (SQL, command, path, template), unsafe defaults, secret exposure,
 deserialization, SSRF, race conditions leading to auth bypass.
-
-## 6. Blind-spot identification
-What is the author not seeing? What seems too simple? Where does the
-design rely on "users will not do X"? Which components are undertested
-relative to their risk?
-
-## 7. Risk-assessment override
-Does the reviewer agree with the author's risk rating
-{{#if AUTHOR_RISK_LEVEL}}(`<AUTHOR_RISK_LEVEL>`){{/if}}? If not, what
-should the rating be, and why?
 
 ## 8. Issues found
 
 ### Blocking (Critical)
 Each blocker must include a reproduction. A failure hypothesis without
-reproduction is **not** a blocker — it is a should-fix.
+reproduction is **not** a blocker -- it is a should-fix or minor finding.
 
 | ID | Description | Location | Evidence | Reproduction | Observed vs expected | Suggested action |
 |----|-------------|----------|----------|--------------|----------------------|------------------|
-| X-<n> | … | file:line | direct-run / orchestrator-preflight | … | … | … |
+| X-<n> | ... | file:line | direct-run / orchestrator-preflight | ... | ... | ... |
 
 ### Should-fix (Major)
-Same shape; `static-inspection` evidence allowed.
+Same shape. `static-inspection` evidence allowed. Every row still includes
+a reproduction, exact steps/input bytes, or an explicit non-code reason why
+no runnable reproduction exists.
 
 ### Minor
+Same shape. Every row still includes reproduction/proof context.
 
-## 9. Verdict
+## Verdict
 Approve | Request changes | Reject | Concur
 
 Verdict-line discipline: the first non-blank line under `## Verdict`
@@ -326,13 +353,13 @@ reasoning on following lines only. Full shape contract: Template 02
 § Verdict artifact shape contract (F35); preflight a captured artifact
 with `scripts/llm-dev lint-artifact` before re-dispatch.
 
-## 10. Notes
+## Notes
 ```
 
 **Halt conditions (extending the contract's Adversarial entry).**
 
 - You cannot construct a failure hypothesis with a reproduction. Do not
-  halt — downgrade to static-inspection and label accordingly. Only halt if
+  halt -- downgrade to static-inspection and label accordingly. Only halt if
   the artifact under review is not executable in your environment AND you
   have no shared state with an orchestrator who can run checks.
 - **Same-provider adversarial dispatch under a v1.2+ manifest.** `<FAMILY>`
@@ -349,8 +376,8 @@ with `scripts/llm-dev lint-artifact` before re-dispatch.
 ## Pipeline-position-interaction probe family (v1.9.5+)
 
 When the artifact under review introduces or refactors a multi-tier
-pipeline check (e.g., a verifier with strict tier → fallback tier →
-loose tier; a dispatch lookup with exact → prefix → family/role
+pipeline check (e.g., a verifier with strict tier -> fallback tier ->
+loose tier; a dispatch lookup with exact -> prefix -> family/role
 tiers; a status filter relocated across pipeline stages), the
 adversarial matrix MUST include the **tier-fallthrough soundness**
 probe family:
@@ -359,7 +386,7 @@ probe family:
 > scenario where *T* has a structural match but every match in *T*
 > is rejected by the per-tier filter (status, hash, etc.) AND a
 > looser downstream tier would silently pass with an unrelated
-> entry. The honest behavior is for *T* to remain TERMINAL — i.e.,
+> entry. The honest behavior is for *T* to remain TERMINAL -- i.e.,
 > the rejection in *T* surfaces; the looser tier does NOT silently
 > back the rejected receipt.
 

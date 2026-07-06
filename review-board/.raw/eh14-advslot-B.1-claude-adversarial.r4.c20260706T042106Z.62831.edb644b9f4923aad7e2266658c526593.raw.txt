@@ -1,0 +1,17 @@
+Adversarial verdict written to `review-board/eh14-advslot-B.1-claude-adversarial.md`.
+
+**Verdict: Request changes** — no blockers; two reproducible should-fix items.
+
+Summary of the review:
+
+- **Input boundary: clean.** The prompt exposed only operational preflight, diff/artifact bytes, and spec bytes. No prefilled suite-outcome, guard-discharge, prior-approval, or coverage claims. Author `codex` vs adversarial `claude` are distinct providers — no same-provider halt.
+
+- **Invariants that held (attacked, survived):** scope lock (0 forbidden-path diffs; Templates 03/04/06 + dispatcher byte-unchanged), `strict_p3_core` untouched, frontmatter⇔body sync after `AUTHOR_RISK_LEVEL` removal (`verify-frontmatter.sh` rc=0), `G-blocker-closure` fail-closed across missing/populated/empty cases, `$bundle` defined before the verify-all block, and roster maps claude→adversarial with codex barred from review seats.
+
+- **S-1 (should-fix, direct-run):** The manifest's own `G-branch` gate is currently RED — `origin/main` drifted ahead (advanced to `bffbbbc` via an unrelated eh15a merge) while HEAD is `855176de`, so `git merge-base --is-ancestor origin/main HEAD` returns 1. The declared `base_ref: origin/main` is polluted (~8k lines of eh15a deletions), and strict-P3 lifecycle/D.6 will fail until the branch is rebased.
+
+- **S-2 (should-fix, direct-run + static):** The fixture's headline "unsanitized substantive preflight is rejected" negative control is self-referential — it feeds a hardcoded phrase into the fixture's own substring helper, never rendering a prompt or reading Template 05. It passes regardless of whether the EH-14 asymmetry exists, so it's the "Vacuous negative control" the fixture itself lists, and doesn't implement spec §6's Template-05-vs-03/04 withholding proof. (The template-text pins do provide real regression protection.)
+
+- **Minors:** fixture PASS-banner overclaim (M-1); de-numbered `## Verdict`/`## Notes` — F35-compliant, cosmetic only (M-2).
+
+One note worth surfacing to you as orchestrator beyond the artifact: **S-1 is the branch-hygiene hazard from prior sessions** — the review was dispatched against a `base_ref` that a concurrent eh15a merge repositioned. The branch should be rebased onto current `origin/main` before the D.2 board runs, or the `origin/main`-based gates (G-branch, scope-lock, strict-P3 lifecycle) will keep comparing against a moving target.
