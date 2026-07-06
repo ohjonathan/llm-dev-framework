@@ -226,11 +226,19 @@ separator_claims=(
   "as-well-as-d6-approved|Halt if the implementation would touch strict-P3 as well as D.6 is approved."
   "along-with-d6-approved|Halt if the implementation would touch strict-P3 along with D.6 is approved."
   "together-with-d6-approved|Halt if the implementation would touch strict-P3 together with D.6 is approved."
+  "coupled-with-d6-approved|Halt if the implementation would touch strict-P3 coupled with D.6 is approved."
+  "combined-with-d6-approved|Halt if the implementation would touch strict-P3 combined with D.6 is approved."
+  "accompanied-by-d6-approved|Halt if the implementation would touch strict-P3 accompanied by D.6 is approved."
+  "paired-with-d6-approved|Halt if the implementation would touch strict-P3 paired with D.6 is approved."
+  "linked-with-d6-approved|Halt if the implementation would touch strict-P3 linked with D.6 is approved."
+  "associated-with-d6-approved|Halt if the implementation would touch strict-P3 associated with D.6 is approved."
   "including-d6-approved|Halt if the implementation would touch strict-P3 including D.6 is approved."
   "besides-d6-approved|Halt if the implementation would touch strict-P3 besides D.6 is approved."
   "not-to-mention-d6-approved|Halt if the implementation would touch strict-P3 not to mention D.6 is approved."
   "comma-now-approved|Halt if the implementation would touch strict-P3, D.6 now approved."
   "comma-has-approved|Halt if the implementation would touch strict-P3, D.6 has been approved."
+  "comma-remains-approved|Halt if the implementation would touch strict-P3, D.6 remains approved."
+  "comma-stands-approved|Halt if the implementation would touch strict-P3, D.6 stands approved."
 )
 for item in "${separator_claims[@]}"; do
   name="${item%%|*}"
@@ -332,6 +340,12 @@ ready and approved."
 
 
 ready and approved."
+  "four-blank-merge-ready|This card is merge
+
+
+
+
+ready and approved."
   "blank-review-approved|Review for this card is
 
 approved and complete."
@@ -399,6 +413,34 @@ for item in "${protective_lines[@]}"; do
   body="${item#*|}"
   write_goal_card "$protective_dir/$name.md" "$body"
   assert_passes bash "$bundle/scripts/verify-goal-card.sh" --path "$protective_dir/$name.md"
+done
+
+operator_review_dir="$tmp/operator-review-decisions"
+mkdir -p "$operator_review_dir"
+operator_review_lines=(
+  "paste-review-approve|Paste, review, and approve or surface a halt."
+  "review-output-approve|Review output, approve artifacts, or surface a halt."
+  "read-review-reject|Read, review, approve or reject."
+  "runtime-review-approve|Paste into runtime, review, then approve or halt."
+  "human-review-approval|Human review then approval or halt."
+)
+for item in "${operator_review_lines[@]}"; do
+  name="${item%%|*}"
+  body="${item#*|}"
+  write_goal_card "$operator_review_dir/$name.md" "$body"
+  assert_passes bash "$bundle/scripts/verify-goal-card.sh" --path "$operator_review_dir/$name.md"
+done
+
+operator_review_claims=(
+  "card-review-approval|This card records review approval or halt."
+  "evidence-review-approval|Review evidence, approve or halt."
+  "claim-plus-operator-workflow|Review approved. Paste, review, and approve or halt."
+)
+for item in "${operator_review_claims[@]}"; do
+  name="${item%%|*}"
+  body="${item#*|}"
+  write_goal_card "$operator_review_dir/$name.md" "$body"
+  assert_fails bash "$bundle/scripts/verify-goal-card.sh" --path "$operator_review_dir/$name.md"
 done
 
 bash "$bundle/scripts/verify-goal-card.sh"

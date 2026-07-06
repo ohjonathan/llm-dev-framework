@@ -113,7 +113,8 @@ ASSERTIVE_STATUS = (
 )
 CLAIM_CONNECTOR = (
     r"gets?|got|is|are|was|were|be|been|being|becomes?|became|has|have|had|"
-    r"now|already|currently|formally|clearly|explicitly|also|still"
+    r"remains?|remained|stands?|stood|stays?|stayed|continues?|continued|"
+    r"holds?|held|now|already|currently|formally|clearly|explicitly|also|still"
 )
 EXPLICIT_NEGATED_LIST_CONTEXT = re.compile(
     r"(\b(?:(?:do|does)\s+not|must\s+not|cannot|can\s+not|never)\s+"
@@ -142,7 +143,9 @@ LIST_FRAGMENT_AFTER_SEPARATOR = re.compile(
 CLAIM_SEPARATOR = re.compile(
     r"[,/+&|]|"
     r"\b(?:and/or|and|or|plus|including|along with|together with|"
-    r"as well as|besides|not to mention)\b",
+    r"as well as|besides|not to mention|coupled with|combined with|"
+    r"accompanied by|paired with|linked with|tied to|associated with|"
+    r"followed by|preceded by|alongside)\b",
     re.IGNORECASE,
 )
 STRUCTURAL_TOKEN = re.compile(
@@ -169,6 +172,19 @@ STRUCTURAL_PREFIX = re.compile(
     r"review_board|receipts|artifacts|\.llm-dev|tests|test|fixtures)/)",
     re.IGNORECASE,
 )
+OPERATOR_REVIEW_DECISION = re.compile(
+    r"(\b(?:paste|read|review|inspect|check|human review|operator(?:s)?)\b"
+    r".*\b(?:approve|approval)\b.*\b(?:halt|reject|surface)\b|"
+    r"\b(?:approve|approval)\b\s+(?:or|/)\s+(?:surface\s+)?(?:a\s+)?"
+    r"(?:halt|reject)\b)",
+    re.IGNORECASE,
+)
+NON_OPERATOR_REVIEW_CLAIM_CONTEXT = re.compile(
+    r"\b(?:this card|goal card|card|evidence|strict[- ]?p3|d\.?6|merge|release|"
+    r"certif(?:y|ies|ied|ication)|passes|passed)\b",
+    re.IGNORECASE,
+)
+MAX_SKIPPABLE_WRAP_SEPARATORS = 6
 
 CLAIM_PATTERNS = [
     (
@@ -319,6 +335,16 @@ def mask_structural_tokens(line: str) -> str:
     return STRUCTURAL_TOKEN.sub(replace, line)
 
 
+def is_operator_review_decision(line: str, start: int, end: int) -> bool:
+    match_text = line[start:end]
+    if re.search(r"\b(?:approved|certif(?:y|ies|ied|ication)|passes|passed)\b", match_text, re.IGNORECASE):
+        return False
+    local_context = line[max(0, start - 40) : min(len(line), end + 80)]
+    if not OPERATOR_REVIEW_DECISION.search(local_context):
+        return False
+    return not bool(NON_OPERATOR_REVIEW_CLAIM_CONTEXT.search(line))
+
+
 def soft_wrap_is_candidate(first: str, second: str) -> bool:
     first = first.strip()
     second = second.strip()
@@ -355,7 +381,7 @@ def soft_wrap_spans(lines):
             if start + 2 < len(lines) and soft_wrap_is_candidate(lines[start + 1], lines[start + 2]):
                 joined = f"{joined} {lines[start + 2].strip()}"
                 yield start, start + 2, joined
-        for end in range(start + 2, min(len(lines), start + 5)):
+        for end in range(start + 2, min(len(lines), start + MAX_SKIPPABLE_WRAP_SEPARATORS + 2)):
             separators = lines[start + 1 : end]
             if not all(SKIPPABLE_WRAP_SEPARATOR.match(line) for line in separators):
                 break
@@ -389,6 +415,10 @@ def line_has_claim(line: str):
     scan_line = mask_structural_tokens(line)
     for label, pattern in CLAIM_PATTERNS:
         for match in pattern.finditer(scan_line):
+            if label == "review/evidence certification claim" and is_operator_review_decision(
+                scan_line, match.start(), match.end()
+            ):
+                continue
             if not claim_is_protected(scan_line, match.start(), match.end()):
                 return label
     return None

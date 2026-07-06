@@ -44,7 +44,11 @@ approved", and manually split claims across one blank/header separator or a
 status-looking terminal continuation. A fifth pass addressed the repeated
 pattern directly by broadening separator coverage, keeping non-path slash claim
 phrases visible to the scanner, and scanning wrapped claims across multiple
-blank/thematic separators. The fixture suite includes the PR repros plus
+blank/thematic separators. A sixth pass closed the same separator/connector
+family for phrasing such as "coupled with" and "remains approved", while
+allowing narrow human operator decision text like "review, then approve or halt"
+when it does not mention card/evidence/strict-P3/D.6/merge/release claim
+context. The fixture suite includes the PR repros plus
 path/command false-positive coverage, and docs now state that persisted-card
 frontmatter must not carry ordinary status/context fields.
 
