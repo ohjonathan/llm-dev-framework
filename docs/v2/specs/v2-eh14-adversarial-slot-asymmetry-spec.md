@@ -166,6 +166,15 @@ or summarize the log's result; if the log is provided to Template 05, it is
 review input, not preflight assurance, and must be declared as such through the
 existing dispatch provenance mechanisms.
 
+**Neutral names only.** Operational path, branch, artifact, and capture names
+are allowed only when the name itself does not encode an outcome claim. A path
+such as `logs/verify-all-passed.log`, a branch named `all-green`, or an artifact
+alias containing `approved`, `passed`, `green`, `complete`, `certified`, or a
+similar result word is substantive unless it is already an immutable historical
+artifact identifier being reviewed as source input. The future implementation
+SHOULD render neutral capture names or withhold the outcome-bearing alias from
+Template 05.
+
 **Existing contract citation.** The current generic dispatch preamble has
 `Runtime facts` and renders `Preflight evidence already in the tracker:
 <PREFLIGHT_EVIDENCE?>` in `templates/02-phase-dispatch-handoff.md`. `tokens.md`
@@ -206,6 +215,14 @@ orthogonal to preflight asymmetry:
   `Reproduction` and `Observed vs expected` columns for blockers.
 - `## 9. Verdict` keeps the existing verdict-line discipline.
 - The same-provider adversarial halt remains unchanged.
+- Existing provider-limited fallback labeling remains allowed only as canonical
+  warning-only review provenance. `provider_limited_fallback`,
+  `canonical_p3_evidence: false`, `fallback_authorization_ref`, and a minimal
+  `strict_p3_gap` disclosure are operational when they identify the review mode,
+  evidence limitation, and user authorization without asserting artifact
+  correctness, suite outcomes, prior approvals, or guard discharge. If the gap
+  text contains outcome-bearing narrative, the implementation MUST either reduce
+  it to neutral provenance or withhold that narrative from Template 05.
 
 ### 4.3 Templates 03 and 04 retained intake
 
@@ -288,6 +305,13 @@ Every Template 05 finding MUST include one of:
 - or, for non-code/static-inspection findings, an explicit statement that no
   runnable repro exists and why.
 
+For docs-only or static contract findings, a deterministic grep, parser, or
+short script that checks the cited lines is a reproduction. A narrative assertion
+that a citation is false, a slot is missing, or a normative statement is
+inconsistent is not blocker-eligible unless it includes exact cited lines plus a
+rerunnable proof or is corroborated by evidence the consolidator may preserve
+under the existing P5 rules.
+
 Blocker-grade adversarial findings MUST include a reproduction and must fit the
 existing evidence labels. This is already aligned with Template 05's strict
 evidence rule: an adversarial blocker must include a reproduction; a hypothesis
@@ -309,7 +333,12 @@ Template 06 uses the existing P5 rules as the noise filter:
   reproduction from issues raised by one family without a reproduction.
 
 No second EH-14 filter is specified. Adding another filter would risk changing
-consolidation semantics instead of prompt content.
+consolidation semantics instead of prompt content. EH-14 also does not promote
+`static-inspection` findings into blocker evidence. When a docs-only or
+non-code issue is important but the reviewer is capped at `static-inspection`,
+the consolidator should seek direct-run or orchestrator-preflight corroboration,
+or retain the issue at the disposition allowed by existing Template 05 and
+Template 06 rules.
 
 ### 4.7 Runtime adversarial-family config vs EH-14 reviewer rosters
 
@@ -571,9 +600,12 @@ handled by existing Template 06 rules.
 
 ## 11. Contract enumeration checklist
 
-Rows marked `deferred` are implementation anchors for the future EH-14
-implementation slice. Rows marked `schema-field`, `template-field`, or
-`template-section` cite existing contracts consumed unchanged.
+Rows use Template 12's closed anchor-type set: `function`, `class`, `method`,
+`cli-flag`, `exception`, `schema-field`, `test`, or `deferred`. Rows marked
+`deferred` either name a future EH-14 implementation anchor or cite an existing
+contract that this docs-only Phase A PR consumes unchanged. The future
+implementation slice must turn the deferred EH-14 behavior rows into concrete
+template, renderer, or test anchors.
 
 | Enum table (Section ref) | Enum value | Implementation anchor | Anchor type |
 |---|---|---|---|
@@ -581,22 +613,22 @@ implementation slice. Rows marked `schema-field`, `template-field`, or
 | Section 4.1 preflight class | `substantive` | Future preflight classifier withholds from Template 05; may render to Template 03/04 through existing Template 02 runtime facts. | deferred |
 | Section 4.1 preflight class | `ambiguous-as-substantive` | Future classifier default-deny branch; negative fixture for ambiguous fact. | test |
 | Section 4.1 operational category | `identity-and-location` | Future classifier allow-list category. | deferred |
-| Section 4.1 operational category | `process-and-output-hygiene` | Future classifier allow-list category; consumes existing Template 05 `evidence_labels_used` and Template 02 allowed writes/no-touch prompt sections unchanged. | template-field |
+| Section 4.1 operational category | `process-and-output-hygiene` | Future classifier allow-list category; consumes existing Template 05 `evidence_labels_used` and Template 02 allowed writes/no-touch prompt sections unchanged. | deferred |
 | Section 4.1 operational category | `command-syntax` | Future classifier allow-list category; negative fixture separates command from outcome. | test |
-| Section 4.1 operational category | `source-references` | Future classifier allow-list category; consumes Template 02 `ARTIFACT_UNDER_REVIEW` / approved-reference intake unchanged. | template-field |
-| Section 4.1 operational category | `raw-uninterpreted-inventory` | Future classifier allow-list category; consumes existing prompt/result hash surfaces such as dispatch wrapper `prompt_sha256`. | template-field |
+| Section 4.1 operational category | `source-references` | Future classifier allow-list category; consumes Template 02 `ARTIFACT_UNDER_REVIEW` / approved-reference intake unchanged. | deferred |
+| Section 4.1 operational category | `raw-uninterpreted-inventory` | Future classifier allow-list category; consumes existing prompt/result hash surfaces such as dispatch wrapper `prompt_sha256`. | deferred |
 | Section 4.2 Template 05 input | `operational_preflight` | Future Template 05 slot. | deferred |
-| Section 4.2 Template 05 input | `{diff}` | Future Template 05 review input declared through existing `prompt_inputs[]` kind `review_input`. | template-field |
-| Section 4.2 Template 05 input | `{spec}` | Future Template 05 review input declared through existing `prompt_inputs[]` kind `review_input`. | template-field |
+| Section 4.2 Template 05 input | `{diff}` | Future Template 05 review input declared through existing `prompt_inputs[]` kind `review_input`. | deferred |
+| Section 4.2 Template 05 input | `{spec}` | Future Template 05 review input declared through existing `prompt_inputs[]` kind `review_input`. | deferred |
 | Section 4.2 Template 05 forbidden input | `substantive_facts` | Future Template 05 absence assertion and negative fixture proving substantive facts are omitted. | test |
 | Section 4.5 hunt-list class | `empty-null-falsy-collections-in-fail-closed-guards` | Future Template 05 generic hunt-list text. | deferred |
 | Section 4.5 hunt-list class | `vacuous-negative-controls` | Future Template 05 generic hunt-list text. | deferred |
 | Section 4.5 hunt-list class | `boundary-inputs` | Future Template 05 generic hunt-list text. | deferred |
 | Section 4.5 hunt-list class | `ordering-and-normalization` | Future Template 05 generic hunt-list text. | deferred |
-| Section 4.6 evidence label | `direct-run` | Existing review-template `evidence_labels_used` allowed value. | template-field |
-| Section 4.6 evidence label | `orchestrator-preflight` | Existing review-template `evidence_labels_used` allowed value. | template-field |
-| Section 4.6 evidence label | `static-inspection` | Existing review-template `evidence_labels_used` allowed value. | template-field |
-| Section 4.6 evidence label | `not-run` | Existing review-template `evidence_labels_used` allowed value. | template-field |
+| Section 4.6 evidence label | `direct-run` | Existing review-template `evidence_labels_used` allowed value; future implementation must preserve the label without redefining it. | deferred |
+| Section 4.6 evidence label | `orchestrator-preflight` | Existing review-template `evidence_labels_used` allowed value; future implementation must preserve the label without redefining it. | deferred |
+| Section 4.6 evidence label | `static-inspection` | Existing review-template `evidence_labels_used` allowed value; future implementation must preserve the label without redefining it. | deferred |
+| Section 4.6 evidence label | `not-run` | Existing review-template `evidence_labels_used` allowed value; future implementation must preserve the label without redefining it. | deferred |
 | Section 4.7 roster context | `runtime-default` | Future runtime assignment/config documentation; codex allowed only when non-author/cross-provider constraints permit. | deferred |
 | Section 4.7 roster context | `eh14-spec-docs-freeze-review` | This spec's review plan: cross-provider docs review, >=2 non-author families, not codex, no new Template 05. | deferred |
 | Section 4.7 roster context | `eh14-implementation-certification-board` | Future EH-14 implementation manifest/dispatch roster: claude adversarial because codex is author-barred. | deferred |
@@ -604,7 +636,8 @@ implementation slice. Rows marked `schema-field`, `template-field`, or
 
 No enum value in Section 1-Section 10 lacks an anchor. Values that introduce future behavior
 anchor to the EH-14 implementation slice; values that consume existing
-contracts cite existing template fields, template sections, or dispatch fields.
+contracts cite existing template fields, template sections, or dispatch fields
+while using only Template 12's allowed anchor-type values.
 
 ## 12. Helper-divergence disclosure
 
