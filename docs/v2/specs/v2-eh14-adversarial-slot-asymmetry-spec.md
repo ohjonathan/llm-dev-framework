@@ -17,8 +17,6 @@ depends_on:
   - review-board-alignment
   - review-board-adversarial
   - meta-consolidator
-  - tokens
-  - framework
 ---
 
 # Spec v1.0 - eh14-spec
