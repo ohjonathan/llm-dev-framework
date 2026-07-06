@@ -141,9 +141,12 @@ INDEPENDENT_ASSERTION_AFTER_SEPARATOR = re.compile(
     re.IGNORECASE,
 )
 INDEPENDENT_STATUS_ASSERTION = re.compile(
+    rf"("
     rf"\b(?:{CLAIM_TARGET})\b\s+"
     rf"(?:{CLAIM_CONNECTOR})\s+(?:(?:{CLAIM_CONNECTOR})\s+){{0,6}}"
-    rf"(?:{CLAIM_STATUS})\b",
+    rf"(?:{CLAIM_STATUS})\b|"
+    rf"\b(?:{CLAIM_TARGET})\b\s+(?:{ASSERTIVE_STATUS})\b"
+    rf")",
     re.IGNORECASE,
 )
 LIST_FRAGMENT_AFTER_SEPARATOR = re.compile(

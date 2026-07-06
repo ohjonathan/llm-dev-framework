@@ -230,8 +230,13 @@ separator_claims=(
   "combined-with-d6-approved|Halt if the implementation would touch strict-P3 combined with D.6 is approved."
   "accompanied-by-d6-approved|Halt if the implementation would touch strict-P3 accompanied by D.6 is approved."
   "in-addition-to-d6-approved|Halt if the implementation would touch strict-P3 in addition to D.6 is approved."
+  "in-addition-to-d6-verb-less-approved|Halt if the implementation would touch strict-P3 in addition to D.6 approved."
+  "in-addition-to-merge-verb-less-ready|Halt if the implementation would touch strict-P3 in addition to merge ready."
   "integrated-with-d6-approved|Halt if the implementation would touch strict-P3 integrated with D.6 is approved."
+  "integrated-with-merge-verb-less-ready|Halt if the implementation would touch strict-P3 integrated with merge ready."
   "conjoined-with-d6-approved|Halt if the implementation would touch strict-P3 conjoined with D.6 is approved."
+  "conjoined-with-d6-verb-less-approved|Halt if the implementation would touch strict-P3 conjoined with D.6 approved."
+  "conjoined-with-review-verb-less-certified|Halt if the implementation would touch strict-P3 conjoined with review certified."
   "paired-with-d6-approved|Halt if the implementation would touch strict-P3 paired with D.6 is approved."
   "linked-with-d6-approved|Halt if the implementation would touch strict-P3 linked with D.6 is approved."
   "associated-with-d6-approved|Halt if the implementation would touch strict-P3 associated with D.6 is approved."
@@ -420,6 +425,8 @@ protective_lines=(
   "base-list|Never claim review certification, D.6 approval, merge readiness, or release authority from it."
   "and-list|Halt if the implementation would touch strict-P3 and D.6 approval."
   "as-well-as-list|Halt if the implementation would touch strict-P3 as well as D.6 approval."
+  "in-addition-to-list|Halt if the implementation would touch strict-P3 in addition to D.6 approval."
+  "conjoined-with-list|Halt if the implementation would touch strict-P3 conjoined with merge readiness."
 )
 for item in "${protective_lines[@]}"; do
   name="${item%%|*}"

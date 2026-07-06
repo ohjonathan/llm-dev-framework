@@ -54,9 +54,13 @@ instead of stopping at three lines, and protected spans fail closed when they
 embed an independent status assertion such as "D.6 represents approved status",
 even if the separator phrase itself is unknown. The operator-review exemption
 was also narrowed so "review is approval" is treated as a claim, while ordinary
-operator workflow wording remains valid. The fixture suite includes the PR repros plus
-path/command false-positive coverage, and docs now state that persisted-card
-frontmatter must not carry ordinary status/context fields.
+operator workflow wording remains valid. An eighth pass closed the verb-less
+variant of the same shape, so an embedded assertion such as "D.6 approved" or
+"merge ready" fails even without a linking verb, while nominal protected lists
+such as "D.6 approval" and "merge readiness" remain valid. The fixture suite
+includes the PR repros plus path/command false-positive coverage, and docs now
+state that persisted-card frontmatter must not carry ordinary status/context
+fields.
 
 ## Testing
 
